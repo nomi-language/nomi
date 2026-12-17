@@ -274,35 +274,31 @@ end
 // deferred call runs: the jump is a safe point, as the tail call is.
 func TestLoop_ACanceledTaskStopsInItsLoop(t *testing.T) {
 	got := loopBothWays(t, `import
-    std::channels.Channel
-    std::channels.Receiver
-    std::channels.Sender
     std::io
-    std::tasks.Task
+    std::streams.{Emit, Stream}
 end
 
 fn spin(i: Int, n: Int) -> Int
     if i == n then i else spin(i + 1, n)
 end
 
+// The stream's producer is the task: Stream.stop cancels it while it
+// spins, and the block waits for it to unwind.
 fn main()
-    started = Channel.buffered<Int>(1)
-    outcome = concurrent
-        t = Task.spawn(fn ->
+    concurrent scope
+        started = Stream.new(scope, fn emit ->
             defer io.print("cleanup ran")
-            _ = Sender.send(started.sender, 1)
+            Emit.emit(emit, 1)
             n = spin(0, 1000000000000)
-            io.print("finished")
-            n
+            io.print("finished ${n}")
         end)
-        _ = Receiver.receive(started.receiver)
-        Task.cancel(t)
-        Task.outcome(t)
+        _ = Stream.next(started)
+        Stream.stop(started)
     end
-    dbg outcome
+    io.print("stopped")
 end
 `, []string{"spin"})
-	if strings.Contains(got, "finished") || !strings.Contains(got, "cleanup ran") || !strings.Contains(got, "outcome = Canceled") {
+	if strings.Contains(got, "finished") || !strings.Contains(got, "cleanup ran\nstopped") {
 		t.Fatalf("the canceled loop did not stop at its jump: %q", got)
 	}
 }

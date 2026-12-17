@@ -237,6 +237,61 @@ keyboard, so `.W` is the key above `.S` on every layout. `pointer_x` and `pointe
 where the mouse or the finger is, in stage units. `pointer_down` says the button is held,
 and `pointer_pressed` says it went down since the tick before.
 
+`input.controllers` lists each game controller connected, in order of its `slot`. A browser
+lists one only after a button on it is pressed. `left` and `right` are its sticks, each a
+`Stick` whose `x` and `y` run from -1 to 1, with y up as in a picture. `buttons` and
+`buttons_pressed` are sets of `Button`, named by where each sits, so `.South` is the bottom
+face button on every controller. `left_trigger` and `right_trigger` say how far each trigger
+is pressed, from 0 to 1. Tilt a controller's left stick to steer this rocket, and press South
+to bring it back:
+
+```nomi-run
+import
+    std::canvas.{self, Input}
+    std::picture.{self, Picture}
+end
+
+struct Ship
+    x: Float
+    y: Float
+end
+
+fn main()
+    canvas.run(Ship{x: 0, y: 0}, step, scene)
+end
+
+fn step(ship: Ship, input: Input) -> Ship
+    case input.controllers
+        [] ->
+            ship
+
+        [pad, ..] ->
+            if Set.contains?(pad.buttons_pressed, .South) then return Ship{x: 0, y: 0}
+
+            Ship{x: ship.x + 4 * pad.left.x, y: ship.y + 4 * pad.left.y}
+    end
+end
+
+fn scene(ship: Ship) -> Picture
+    picture.text("🚀", size: 40) |> picture.move(ship.x, ship.y)
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Save
+Move{x: 0.0, y: 0.0}
+Text{words: "🚀", size: 40.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Save
+Move{x: 0.0, y: 0.0}
+Text{words: "🚀", size: 40.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+reads input
+-->
+
 `step` and `scene` are pure: each computes its answer from its arguments
 and changes nothing. Showing frames and reading input is `canvas.run`'s
 job, and the display is the program's only effect. For a stage of another
@@ -399,7 +454,7 @@ struct Ship
 end
 
 fn step(ship: Ship, input: Input) -> Ship
-    if Set.contains?(input.keys, .ArrowRight) then {..ship, x: .. + 4} else ship
+    if Set.contains?(input.keys, .ArrowRight) then {..ship, x: old + 4} else ship
 end
 
 fn scene(ship: Ship) -> Picture

@@ -44,8 +44,7 @@ const (
 	// `phrase` there as names.
 	formDecl
 	// formPart is a part of another node, read by that node's lowering: a
-	// named argument, a pipe's `tap` or `then` stage, a capture's
-	// placeholder, a binding's `else`.
+	// named argument, a pipe's `tap` or `then` stage, a binding's `else`.
 	formPart
 	// formUnchecked is a node no checked tree holds: a parse error's.
 	formUnchecked
@@ -59,7 +58,6 @@ var nodeForms = map[string]nodeForm{
 	"Binary":             formValue,
 	"Block":              formValue | formStatement,
 	"Call":               formValue,
-	"Capture":            formValue,
 	"Case":               formValue,
 	"CodepointLit":       formValue,
 	"ConcurrentBlock":    formValue,
@@ -70,7 +68,6 @@ var nodeForms = map[string]nodeForm{
 	"DotVariant":         formValue,
 	"EmbeddedFiles":      formValue,
 	"FieldAccess":        formValue,
-	"FieldAccessor":      formValue,
 	"FloatLit":           formValue,
 	"GroupedExpr":        formValue,
 	"Ident":              formValue,
@@ -151,13 +148,11 @@ var nodeForms = map[string]nodeForm{
 	"OnceBinding":     formDecl,
 	"TestDecl":        formDecl,
 
-	"BindingElse":      formPart,
-	"FilePath":         formPart,
-	"NamedArg":         formPart,
-	"Placeholder":      formPart,
-	"PlaceholderParam": formPart,
-	"Tap":              formPart,
-	"Then":             formPart,
+	"BindingElse": formPart,
+	"FilePath":    formPart,
+	"NamedArg":    formPart,
+	"Tap":         formPart,
+	"Then":        formPart,
 
 	"Decorator": formUnchecked,
 	"ErrorNode": formUnchecked,

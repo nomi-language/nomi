@@ -13,9 +13,11 @@ import (
 // TestRtFuncs_WasmModules holds std/wasm/host's rows to what they do
 // through the generated adapters: a module compiles or is refused, `run`
 // answers bytes, and an instance's calls, runs, memory reads and writes,
-// size and drop act on the one instance. The memory an import is handed needs a
-// Nomi function to hand it to; std/wasm's attached tests run those rows,
-// and internal/stdwasm's tests run each row over the committed modules.
+// size and drop act on the one instance, and drop answers the state the
+// instance was made with, which crosses unread. The memory an import is
+// handed needs a Nomi function to hand it to; std/wasm's attached tests run
+// those rows, and internal/stdwasm's tests run each row over the committed
+// modules.
 func TestRtFuncs_WasmModules(t *testing.T) {
 	table, err := Bind(&hostadapt.Env{})
 	if err != nil {
@@ -62,7 +64,7 @@ func TestRtFuncs_WasmModules(t *testing.T) {
 
 	values := ok("wasm/host.compile", call("wasm/host.compile", fixture("values")))
 	none := rtList()
-	inst := ok("wasm/host.instantiate", call("wasm/host.instantiate", values, none, none, none, none, none, none, int64(1<<20)))
+	inst := ok("wasm/host.instantiate", call("wasm/host.instantiate", values, none, none, none, none, none, none, "the state", int64(1<<20)))
 	want("a run on an instance with no alloc", text(call("wasm/host.run_on", inst, "add_i32", rt.Bytes("x"))),
 		`results.Result/4.Err{0=[String("no_export"), String("alloc")]}`)
 	want("a call", text(call("wasm/host.call", inst, "add_i32", rtList(int64(0), int64(2), int64(0), int64(3)))),
@@ -76,6 +78,7 @@ func TestRtFuncs_WasmModules(t *testing.T) {
 		`results.Result/4.Err{0=[String("trapped"), String("unreachable")]}`)
 	want("a call after it", text(call("wasm/host.call", inst, "ready", rtList())),
 		`results.Result/4.Err{0=[String("dead"), String("unreachable")]}`)
-	call("wasm/host.drop", inst)
+	want("a drop", text(call("wasm/host.drop", inst)), `String("the state")`)
+	want("a second drop", text(call("wasm/host.drop", inst)), `String("the state")`)
 	want("the size once dropped", text(call("wasm/host.size", inst)), `results.Result/4.Err{0=[String("dropped")]}`)
 }

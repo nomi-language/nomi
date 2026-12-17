@@ -220,10 +220,13 @@ derive Debug for Listing
 ///   `page` is that rule over a list of entries.
 //! import std::storage::testing.Memory
 //!
-//! store: Store = Memory.new()
-//! assert Store.put(store, "notes/a.txt", String.to_bytes("hi"), "text/plain") == Ok(Unit)
-//! assert (must Store.get(store, "notes/a.txt")).data == String.to_bytes("hi")
-//! assert Store.exists(store, "notes/b.txt") == Ok(False)
+//! concurrent scope
+//!     store: Store = Memory.new(scope)
+//!     assert Store.put(store, "notes/a.txt", String.to_bytes("hi"), "text/plain") == Ok(Unit)
+//!     assert (must Store.get(store, "notes/a.txt")).data == String.to_bytes("hi")
+//!     assert Store.exists(store, "notes/b.txt") == Ok(False)
+//!     Ok(Unit)
+//! end
 //
 pub interface Store
     /// Stores `data` under `key` with `content_type`, replacing any object
@@ -354,7 +357,7 @@ pub fn page(entries: Iter<Entry>, options: ListOptions) -> Listing
             end
         end)
         |> Iter.chunk_by(fn (text, _) -> text)
-        |> Iter.flat_map(fn group -> Iter.first(group))
+        |> Iter.flat_map(Iter.first)
         |> Iter.filter(fn (text, _) ->
             case options.continuation
                 Some(after) -> text > after
@@ -401,13 +404,16 @@ end
 /// `next` to the last page.
 //! import std::storage::testing.Memory
 //!
-//! store = Memory.new()
-//! _ = Store.put(store, "a/1", String.to_bytes("x"), "text/plain")
-//! _ = Store.put(store, "a/2/z", String.to_bytes("y"), "text/plain")
-//! all = must list_all(store, prefix: "a/", delimiter: "/", page_size: 1)
-//! assert all.objects |> Iter.map(fn e -> e.key) |> Iter.to_list() == ["a/1"]
-//! assert all.prefixes == ["a/2/"]
-//! assert all.next == None
+//! concurrent scope
+//!     store = Memory.new(scope)
+//!     _ = Store.put(store, "a/1", String.to_bytes("x"), "text/plain")
+//!     _ = Store.put(store, "a/2/z", String.to_bytes("y"), "text/plain")
+//!     all = must list_all(store, prefix: "a/", delimiter: "/", page_size: 1)
+//!     assert all.objects |> Iter.map(fn e -> e.key) |> Iter.to_list() == ["a/1"]
+//!     assert all.prefixes == ["a/2/"]
+//!     assert all.next == None
+//!     Ok(Unit)
+//! end
 //
 pub fn list_all(
     store:     Store,
@@ -541,9 +547,10 @@ end
 /// `.nomi-storage/types/`. It reaches only what is under `dir`, so code
 /// handed it has no `std::fs` of its own, and a test hands it a `Dir` from
 /// `std::fs::testing.dir` to keep the store in memory.
-//! import std::fs::testing.{self, Sandbox}
+//! import std::fs
+//! import std::fs::testing.Sandbox
 //!
-//! d = testing.dir(Sandbox{})
+//! d = fs::testing.dir(Sandbox{})
 //! defer Dir.close(d)
 //!
 //! store = local_dir(d, public_base: Some(Url"/files/"))
@@ -553,7 +560,7 @@ end
 //! assert Dir.read_text(d, ".nomi-storage/types/a/b.txt") == Ok("text/plain")
 //! assert Result.map(Store.list(store, ListOptions{}), fn l -> Iter.count(l.objects)) == Ok(1)
 //!
-//! import std::storage::testing as storage_testing
+//! import std::storage
 //!
 //! // A store in a fresh directory under `root`, so each rule starts empty.
 //! fresh =
@@ -564,11 +571,11 @@ end
 //!         |> Result.map_err(fn e -> Error.Backend{code: "Io", message: "${e}"})
 //!     end
 //!
-//! assert storage_testing.conformance(fn -> fresh(d)) == []
+//! assert storage::testing.conformance(fn -> fresh(d)) == []
 //!
 //! fn on_disk(
-//!     check: (Dir) -> List<storage_testing.Broken>,
-//! ) -> Result<List<storage_testing.Broken>, io.Error>
+//!     check: (Dir) -> List<storage::testing.Broken>,
+//! ) -> Result<List<storage::testing.Broken>, io.Error>
 //!     path = try fs.make_temp_dir()
 //!     defer fs.remove_all_quietly(path)
 //!     root = try fs.open_dir(path)
@@ -576,7 +583,7 @@ end
 //!     Ok(check(root))
 //! end
 //!
-//! assert on_disk(fn root -> storage_testing.conformance(fn -> fresh(root))) == Ok([])
+//! assert on_disk(fn root -> storage::testing.conformance(fn -> fresh(root))) == Ok([])
 //
 pub fn local_dir(dir: Dir, public_base: Option<Url> = None) -> Store
     Local{root: ".", dir: Some(dir), public_base:}
@@ -937,20 +944,23 @@ end
 //! import std::http::testing
 //! import std::storage::testing.Memory
 //!
-//! store = Memory.new()
-//! _ = Store.put(store, "a/b.css", String.to_bytes("p{}"), "text/css")
-//! serve = handler(store)
+//! concurrent scope
+//!     store = Memory.new(scope)
+//!     _ = Store.put(store, "a/b.css", String.to_bytes("p{}"), "text/css")
+//!     serve = handler(store)
 //!
-//! found = serve(
-//!     Request.with_path_value(testing.request(Method.Get, "/files/a/b.css"), "key", "a/b.css")
-//! )
+//!     found = serve(
+//!         Request.with_path_value(testing.request(Method.Get, "/files/a/b.css"), "key", "a/b.css")
+//!     )
 //!
-//! assert found.status == Status.ok
-//! assert Headers.get(found.headers, "Content-Type") == Some("text/css")
-//! assert Response.text(found) == Ok("p{}")
+//!     assert found.status == Status.ok
+//!     assert Headers.get(found.headers, "Content-Type") == Some("text/css")
+//!     assert Response.text(found) == Ok("p{}")
 //!
-//! missing = serve(Request.with_path_value(testing.request(Method.Get, "/files/x"), "key", "x"))
-//! assert missing.status == Status.not_found
+//!     missing = serve(Request.with_path_value(testing.request(Method.Get, "/files/x"), "key", "x"))
+//!     assert missing.status == Status.not_found
+//!     Ok(Unit)
+//! end
 //
 pub fn handler(store: Store, param: String = "key") -> (Request) -> Response
     fn request ->
@@ -972,7 +982,7 @@ pub fn handler(store: Store, param: String = "key") -> (Request) -> Response
                 if typed then
                     {
                         ..response,
-                        headers: Headers.set(.., "Content-Type", object.info.content_type),
+                        headers: Headers.set(old, "Content-Type", object.info.content_type),
                     }
                 else
                     response

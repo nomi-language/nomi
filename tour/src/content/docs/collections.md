@@ -46,7 +46,7 @@ fn main()
             io.print("squaring ${n}")
             n * n
         end)
-        |> Iter.filter(&(&1 > 10))
+        |> Iter.filter(fn n -> n > 10)
         |> Iter.take(2)
         |> Iter.to_list()
 
@@ -99,7 +99,7 @@ fn main()
     xs = [1, 2, 3, 4, 5]
 
     xs
-    |> Iter.filter(&(&1 > 2))
+    |> Iter.filter(fn n -> n > 2)
     |> Iter.map(fn n -> n * n)
     |> Iter.sum()
     |> dbg
@@ -108,7 +108,7 @@ end
 <!-- expect
 dbg line 8:
   xs
-  |> Iter.filter(&(&1 > 2))
+  |> Iter.filter(fn n -> n > 2)
   |> Iter.map(fn n -> n * n)
   |> Iter.sum()
   = 50
@@ -215,8 +215,8 @@ replace a few entries, use a spread, shown [below](#spreads).
 
 - A key can be any value with equality, at any depth: a tuple, a list, a
   struct, a distinct value. Keys match by `==`.
-- A function, an `Iter` and a handle to running state (a `Task`, a
-  `Sender`) have no equality, so they can't be keys or set elements:
+- A function, an `Iter` and a handle to running state (a `Task`, an
+  `Actor`) have no equality, so they can't be keys or set elements:
   `` `Iter<Int>` cannot be a Map key: an Iter has no equality or hashing ``.
 - Map keys in a literal are expressions: `{key => 1}` reads the binding
   `key`. A string key is quoted.
@@ -327,23 +327,27 @@ a set. A spread can go anywhere in the literal, and a literal can have several:
 replaces `m`'s port, and `{"port" => "9090", ..m}` keeps it. In a list,
 vector or set, a spread can be any `Iter`, such as `[0, ..xs |> Iter.map(f)]`.
 
-In a map you are updating, a `..` with nothing after it means the value
+In a map you are updating, a `..` with nothing after it keeps the value
 already under that key:
 
 ```nomi-run
 fn main()
-    scores = {"ada" => [3]}
+    scores = {"ada" => [3, 1]}
     dbg {..scores, "ada" => [5, ..], "bob" => [1, ..]}
+    dbg {..scores, "ada" => Iter.sort(old)}
 end
 ```
 <!-- expect
-dbg line 3: {..scores, "ada" => [5, ..], "bob" => [1, ..]} = {"ada" => [5, 3], "bob" => [1]}
+dbg line 3: {..scores, "ada" => [5, ..], "bob" => [1, ..]} = {"ada" => [5, 3, 1], "bob" => [1]}
+dbg line 4: {..scores, "ada" => Iter.sort(old)} = {"ada" => [1, 3]}
 -->
 
 `"ada" => [5, ..]` puts 5 in front of Ada's scores. Without the `..`, the new
 list would replace the old one. For a key that is not there yet, `..` starts
-from an empty collection, so `"bob"` gets only `[1]`. A struct field updates
-the same way ([Updating a struct](/structs-enums-distinct/#updating-a-struct)).
+from an empty collection, so `"bob"` gets only `[1]`. To use the whole value
+under the key, write `old`: the second line sorts Ada's scores. A struct field
+updates the same way
+([Updating a struct](/structs-enums-distinct/#updating-a-struct)).
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
@@ -356,6 +360,9 @@ the same way ([Updating a struct](/structs-enums-distinct/#updating-a-struct)).
   error: `[..s]` asks you to write `s`.
 - A struct literal takes one spread, and it comes first. That is a struct
   update.
+- Under a map key, `..` and `old` need a collection value, since a key that
+  is missing has to start from something. For a number, as in a counter, use
+  [`Map.update`](/reference/maps/).
 - A [distinct type](/structs-enums-distinct/#distinct-types) over a
   collection writes its name before its literal, and that form takes no
   spread: with `type Kvs Map<String, Int> end`, `Kvs{..base, "a" => 1}` is an

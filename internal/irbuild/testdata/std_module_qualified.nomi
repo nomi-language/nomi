@@ -1,9 +1,9 @@
 // Std types named only through their module's qualifier, in a file that
-// declares its own `Task`, `Channel`, `Supervisor` and `Error`. The qualifier
+// declares its own `Task`, `Actor`, `Supervisor` and `Error`. The qualifier
 // is the only spelling left for std's, so each must resolve by the
 // declaration the analyzer bound it to, not by the bare name.
 import
-    std::channels
+    std::actors
     std::duration.Duration
     std::io
     std::json
@@ -20,7 +20,7 @@ struct Task
     end
 end
 
-struct Channel
+struct Actor
     id: Int
 end
 
@@ -33,15 +33,12 @@ enum Error
 end
 
 pub struct App
-    context: Context
-
     audit: supervisors.Supervisor
 end
 
 fn boot() -> Result<App, String>
     Ok(App{
-        context: Context.root(),
-        audit:   supervisors.Supervisor.new(shutdown_timeout: Duration.seconds(1), max_running: 2),
+        audit: supervisors.Supervisor.new(shutdown_timeout: Duration.seconds(1), max_running: 2),
     })
 end
 
@@ -65,26 +62,31 @@ end
 
 fn main()
     io.print(Task.label(Task{name: "mine"}))
-    io.print(Channel{id: 3}.id)
+    io.print(Actor{id: 3}.id)
     io.print(Supervisor{name: "local"}.name)
     io.print(mine(Error.Mine))
 
     n =
-        concurrent
-            t: tasks.Task<Int> = tasks.Task.spawn(fn -> 20 + 1)
+        concurrent scope
+            t: tasks.Task<Int> = tasks.Task.spawn(scope, fn -> 20 + 1)
             twice(tasks.Task.await(t))
         end
 
     io.print(n)
-    ch: channels.Channel<String> = channels.Channel.buffered<String>(1)
-    _ = channels.Sender.send(ch.sender, "hi")
-    io.print(channels.Receiver.receive(ch.receiver))
 
-    audited: tasks.Task<Unit> = supervisors.Supervisor.spawn(App.audit, fn ->
+    greeting =
+        concurrent scope
+            a: actors.Actor<String> = actors.Actor.new(scope, "hi")
+            must actors.Actor.get(a, fn s -> actors.Turn.Ready(Some(s)))
+        end
+
+    io.print(greeting)
+
+    audited: tasks.Task<Unit> = tasks.Owner.spawn(App.audit, fn ->
         io.print("supervised")
     end)
 
-    concurrent
+    concurrent _scope
         _ = tasks.Task.outcome(audited)
         Unit
     end

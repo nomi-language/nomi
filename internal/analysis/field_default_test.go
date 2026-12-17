@@ -395,13 +395,12 @@ func TestFieldDefault_LeavesTheLegitimateFormsAlone(t *testing.T) {
 		src  string
 	}{
 		{
-			// The one the `App`-as-a-struct landing rests on: nobody
-			// writes `Context.root()`, so it lives in the one position
-			// that was unchecked. A CALL, not a literal.
+			// A std host type's constructor call, the one position a
+			// literal check does not reach. A CALL, not a literal.
 			name: "a call returning exactly the field type",
 			src: `
 pub struct Cfg
-  context: Context = Context.root()
+  data: Bytes = Bytes.from_list([])
   port: Int = 3000
 end
 fn main()
@@ -417,7 +416,7 @@ end
 			name: "a call default beside a required type-parameter field",
 			src: `
 pub struct MyApp<T>
-  context: Context = Context.root()
+  data: Bytes = Bytes.from_list([])
   config: T
 end
 fn main()
@@ -674,10 +673,7 @@ end
 // `Listing`'s three), all on top-level structs.
 //
 // `tour (nomi-run)` reads 1 rather than 2 because the same cutover removed
-// the other site. `app-fields.md`'s "basic shape" block declared
-// `struct MyApp { context: Context = Context.root(); port: Int }` plus an
-// `impl App for MyApp`; migrated, the payload is `struct Config { port: Int }`
-// with no default and the `context` default lives on stdlib's `App`. The one
+// the other site. The one
 // survivor the census prints is `structs-enums-distinct.md:L29`'s `age@3:3`.
 //
 // The Exercism ports add 23, all on top-level structs: food-chain 2, grep 5
@@ -692,6 +688,8 @@ end
 // `app-fields.md`'s "Settings per environment" block adds
 // three, on the top-level struct `Config` (deployment, database_url,
 // max_connections), its development defaults.
+// `http.md`'s trace ID block adds one, on the top-level struct `App`
+// (`trace_id`).
 //
 // std/passwords and std/jwt add ten, all on top-level structs: `Pbkdf2`'s
 // three parameters, `Phc`'s `version` and `params`, and `Validation`'s
@@ -700,7 +698,7 @@ end
 var fieldDefaultDenominator = map[string]int{
 	"std":             332,
 	"tests":           76,
-	"tour (nomi-run)": 26,
+	"tour (nomi-run)": 27,
 	"tour (nomi)":     0,
 }
 
@@ -855,37 +853,15 @@ func fieldDefaultsInAST(nodes []ast.Node) []string {
 // file approximates rather than exercises: the defaulted struct declared in one
 // MODULE and reached from an IMPORTER.
 //
-// Asked for by AppStructLanding, whose held `App`-as-a-struct cutover rests on
-// exactly this shape — `pub struct App<T> { context: Context = Context.root();
-// config: T }` in `std/app.nomi`, read by every program. A user-declared copy
-// of the same struct in the entry file is a good approximation and it is not
-// the same object, for two reasons it named:
-//
-//   - `internal/irbuild` handles a stdlib field default as `fieldDef.stdDeflt`
-//     rather than `fieldDef.deflt`, and the two are mutually exclusive by
-//     assertion, because an AST default is evaluated in the DECLARING module's
-//     scope. `types.go` refuses `sibling file field default` for that shape.
-//     Whether the ANALYZER draws the same distinction where this rule runs was
-//     the open question.
-//   - `Context` is canonicalized PER BUILD and compared by pointer. A
-//     regression of exactly that shape has shipped before: a `*StructType`
-//     carried between builds brought the wrong `Context` instance and produced
-//     `expected Context, got Context` — identical names, unequal pointers.
-//
-// MEASURED against the real object as well as against this fixture. Taking
-// AppStructLanding's own `std/app.nomi` from `apx-work`, dropping it into this
-// worktree's `std/` and analyzing an importing program: `Context.root()` is
-// ADMITTED, and the same file with the default replaced by `5` reports
-// `std/app.nomi:45:22: field 'context' of App: expected Context, got Int`
-// through the importer. So the rule reaches a stdlib module's field default
-// from an importer's build, and it does not see two `Context` instances.
-// That measurement is now reproducible against the shipped `std/app.nomi`,
-// which carries exactly this shape since the cutover; the fixture below stays
-// because it is the half that does not depend on stdlib's contents.
+// A user-declared struct read from an importer: `internal/irbuild` handles a
+// field default declared in another module apart from one in the reading
+// file, since an AST default is evaluated in the declaring module's scope, and
+// this pins that the analyzer's rule reaches the declaring module's default
+// through the importer's build, admitting a right one and catching a wrong one.
 func TestFieldDefault_AcrossAModuleBoundary(t *testing.T) {
 	const moduleSrc = `
 pub struct Cfg
-  context: Context = Context.root()
+  data: Bytes = Bytes.from_list([])
   port: Int = 3000
 end
 
@@ -895,7 +871,7 @@ end
 `
 	const badModuleSrc = `
 pub struct Cfg
-  context: Context = 5
+  data: Bytes = 5
   port: Int = 3000
 end
 
@@ -942,7 +918,7 @@ end
 
 	t.Run("a correct module-level default survives the boundary", func(t *testing.T) {
 		if errs := run(t, moduleSrc); len(errs) != 0 {
-			t.Fatalf("module-level `context: Context = Context.root()` read from an importer "+
+			t.Fatalf("module-level `data: Bytes = Bytes.from_list([])` read from an importer "+
 				"produced diagnostics: %v", errs)
 		}
 	})
@@ -953,7 +929,7 @@ end
 	t.Run("a wrong module-level default is still caught", func(t *testing.T) {
 		errs := run(t, badModuleSrc)
 		for _, e := range errs {
-			if e.Message == "field 'context' of Cfg: expected Context, got Int" {
+			if e.Message == "field 'data' of Cfg: expected Bytes, got Int" {
 				t.Logf("line %d col %d: %s", e.Line, e.Col, e.Message)
 				return
 			}

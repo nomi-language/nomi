@@ -706,7 +706,6 @@ func storedDocumentErrors(c *FileCheck, entry bool, entryOwn int, red storedRedu
 	} else {
 		errs = append(errs, c.Check...)
 		errs = append(errs, red.App...)
-		errs = append(errs, CheckConcurrentScope(fa, own)...)
 		errs = append(errs, red.Boot...)
 		errs = append(errs, red.Once...)
 		errs = append(errs, CheckTaskLifetime(fa, own)...)

@@ -25,6 +25,7 @@ import
     std::random
     std::regex.Regex
     std::sql.{self, Row, Value}
+    std::tasks.Owner
     postgres::config
     postgres::messages
     postgres::session
@@ -101,9 +102,15 @@ once max_view_depth = 16
 
 /// Make a scratch database on the server at `url`, apply `migrations` to
 /// it in order, describe each of `statements` against the schema they
-/// build, and drop the database.
+/// build, and drop the database. Its connections run in a `concurrent`
+/// block of its own, which ends before it returns.
 pub fn describe(url: String, migrations: List<Migration>, statements: List<String>) -> Description
-    case described(url, migrations, statements)
+    answer =
+        concurrent scope
+            described(scope, url, migrations, statements)
+        end
+
+    case answer
         Ok(d)  -> d
         Err(d) -> d
     end
@@ -123,6 +130,7 @@ fn message(e: sql.Error) -> String
 end
 
 fn described(
+    owner:      Owner,
     url:        String,
     migrations: List<Migration>,
     statements: List<String>,
@@ -134,7 +142,7 @@ fn described(
         end)
 
     admin =
-        wire.open(settings)
+        wire.open(owner, settings)
         |> try Result.map_err(fn e ->
             failed("the development server does not answer: ${message(e)}")
         end)
@@ -153,7 +161,7 @@ fn described(
     defer drop(admin, name)
 
     link =
-        wire.open({..settings, database: name})
+        wire.open(owner, {..settings, database: name})
         |> try Result.map_err(fn e ->
             failed("cannot connect to the scratch database ${name}: ${message(e)}")
         end)
@@ -330,8 +338,11 @@ fn tables_of(link: Link) -> Result<List<Table>, sql.Error>
             }
 
             case tables
-                [last, ..rest] when last.name == table -> [{..last, columns: .. + [column]}, ..rest]
-                _ -> [Table{name: table, columns: [column], migration: ""}, ..tables]
+                [last, ..rest] when last.name == table ->
+                    [{..last, columns: old + [column]}, ..rest]
+
+                _ ->
+                    [Table{name: table, columns: [column], migration: ""}, ..tables]
             end
         end)
 

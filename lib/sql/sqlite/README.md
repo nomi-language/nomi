@@ -13,34 +13,39 @@ import
 end
 
 fn main() -> Result<Unit, Error>
-    db = sqlite.open("notes.db")?
-    defer sql.close_quietly(db)
+    concurrent scope
+        db = try sqlite.open(scope, "notes.db")
+        defer sql.close_quietly(db)
 
-    _ = Conn.exec(
-        db,
-        Sql"CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY, body TEXT NOT NULL)",
-    )?
-
-    _ = Conn.exec(db, Sql"INSERT INTO notes (body) VALUES (${"hello"})")?
-    rows = Conn.query(db, Sql"SELECT body FROM notes")?
-
-    Iter.each(rows, fn row ->
-        io.print(
-            Row.get<String>(row, "body")
-            |> Result.with_default("?")
+        _ = try Conn.exec(
+            db,
+            Sql"CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY, body TEXT NOT NULL)",
         )
-    end)
 
-    Conn.close(db)?
-    Ok(Unit)
+        _ = try Conn.exec(db, Sql"INSERT INTO notes (body) VALUES (${"hello"})")
+        rows = try Conn.query(db, Sql"SELECT body FROM notes")
+
+        Iter.each(rows, fn row ->
+            io.print(
+                Row.get<String>(row, "body")
+                |> Result.with_default("?")
+            )
+        end)
+
+        Conn.close(db)
+    end
 end
 ```
 
 ## What it does
 
-- `sqlite.open(path)` opens (or creates) a database file; `sqlite.memory()`
-  is a fresh in-memory database that lives as long as its connection, what a
-  test opens for each case. `sqlite.open_in(dir, name)` opens the database
+- `sqlite.open(owner, path)` opens (or creates) a database file;
+  `sqlite.memory(owner)` is a fresh in-memory database that lives as long
+  as its connection, what a test opens for each case. A connection is an
+  actor (std::actors), started under `owner`: a `concurrent` block's
+  scope, where it ends with the block, so close it there with
+  `defer sql.close_quietly(db)`, or a `Supervisor` an app's `boot` makes,
+  to keep in an app field. `sqlite.open_in(owner, dir, name)` opens the database
   `name` in a `Dir` the program opened (`fs.open_dir`), and reaches no file
   outside it: its journal is beside it, and its temporary files are in the
   `Dir` passed as `temp:`, or in `dir`. The `Dir`s stay the caller's to
@@ -50,24 +55,30 @@ end
   seconds: a statement that finds the file locked by another connection
   waits up to that long for it, then fails with `SQLITE_BUSY`.
 - Parameters are bound as `?1`, `?2`, ..., never spliced into the SQL.
-- `Conn.begin_transaction` on the connection is `BEGIN`; on a transaction it is a
-  savepoint, which `commit` releases and `rollback` rolls back to. Inside a
-  transaction, a statement must run on the innermost open transaction or
+- `Conn.transaction` on the connection is `BEGIN`, and `COMMIT` or
+  `ROLLBACK` when its body returns; on a transaction it is a savepoint,
+  released or rolled back to the same way. Inside a transaction, a statement must run on the innermost open transaction or
   savepoint: SQLite has one transaction per connection, so one sent through
   an outer transaction would belong to the savepoint, and the driver
   refuses it.
 - One `Conn` is meant to be shared by every task of a program, as an app
-  keeps it in an app field for every request. Tasks take turns on the
-  connection: a statement runs alone, and a transaction has the connection
-  to itself from `begin` until `commit` or `rollback`. A statement or
-  `begin` from another task meanwhile waits for the transaction to end,
-  then runs outside it; it never fails for it, and never joins it. The wait
-  lasts as long as the waiting task's context allows: past a
-  `Context.with_timeout` deadline, or once the task is canceled, it is
-  `Err(.Timeout)`. So keep transactions short, and inside one use only the
-  `Conn` its `begin` returned: a statement the transaction's own task sends
-  through the shared `Conn` waits for that same transaction, until the
-  task's deadline.
+  keeps it in an app field for every request. Each statement, and each
+  transaction whole, is one call to the connection's actor, which runs
+  them one at a time: a transaction has the connection to itself until its
+  body returns. A statement or a transaction from another task meanwhile
+  waits for the transaction to end, then runs outside it; it never fails
+  for it, and never joins it. A task canceled while it waits is withdrawn,
+  and its statement never runs. So keep transactions short, and inside one
+  use only the `Conn` its body was handed: a statement the transaction's
+  own task sends through the shared `Conn` waits for that same
+  transaction, which never ends. A body that returns `Err`, traps or whose
+  task is canceled rolls the transaction back, and a trap reaches the
+  task that called `Conn.transaction` with its text. A `Conn` a body kept
+  is `Finished` once the body has returned.
+- `Conn.close` closes the connection at once, without waiting for its
+  turn: a transaction open in another task, or in the body that closes
+  it, is rolled back, and every later call on the connection is
+  `Err(.Closed)`. Closing it again does nothing.
 - It passes `std/sql/testing`'s conformance suite (every rule;
   `sqlite_test.nomi`).
 
@@ -89,6 +100,11 @@ declared type:
 
 A column with no declared type (an expression, `count(*)`) keeps its
 storage class.
+
+SQLite stores JSON that is only a number (`7`) in a `JSON` column as the
+number, and the driver reads it back as `Json`. An `Int` past 64 bits on its
+own is refused, as an `Int` parameter is; inside an array or an object it is
+part of the text and stays exact.
 
 SQLite has no timestamp type: it compares and sorts timestamps as text. So
 an `Instant` is written in the form SQLite's own `CURRENT_TIMESTAMP` writes,
@@ -202,6 +218,11 @@ open on a machine compiles it, about half a second.
 - **Stopping.** A statement stops when its task does: SQLite asks the
   driver every 10,000 steps whether the task is stopping (its progress
   handler) and ends the statement when it is, and the connection goes on.
+  The file layer's table of open files is the instance's own state, which
+  each import takes and hands back, so it keeps every file SQLite opened
+  whatever happens to the task that called: a canceled transaction's
+  rollback reads its journal through it, and closing the connection
+  closes every file in it, after a trap in the engine too.
 - **Local time.** `localtime` and `utc` in a date function read the zone
   the machine is set to, `DateTime.local_zone` in std::calendar, at the
   offset each moment has there, daylight saving included. Where the
@@ -210,19 +231,20 @@ open on a machine compiles it, about half a second.
 - **Page cache.** 16 MiB a connection, where SQLite's default is 2 MiB: a
   page the cache misses is a call out of the engine.
 - **Effects.** A program that opens its databases with `open_in` reaches
-  `std::calendar` (the machine's zone), `std::channels`, `std::instant`,
-  `std::random`, `std::timer` and `std::wasm` in the driver's code, and no
-  `std::fs`: the files are reached through the `Dir`, which the program's
-  own `fs.open_dir` opened. Its `[dependencies]` entry can say so:
+  `std::actors`, `std::calendar` (the machine's zone), `std::instant`,
+  `std::random`, `std::supervisors` and `std::tasks` (the owners a
+  connection's actors start under), `std::timer` and `std::wasm` in the
+  driver's code, and no `std::fs`: the files are reached through the
+  `Dir`, which the program's own `fs.open_dir` opened. Its `[dependencies]` entry can say so:
 
   ```toml
   [dependencies]
-  sqlite = { repo = "github.com/nomi-language/nomi", subdir = "lib/sql/sqlite", version = "v0.0.1", effects = ["std::calendar", "std::channels", "std::instant", "std::random", "std::timer", "std::wasm"] }
+  sqlite = { repo = "github.com/nomi-language/nomi", subdir = "lib/sql/sqlite", version = "v0.0.1", effects = ["std::actors", "std::calendar", "std::instant", "std::random", "std::supervisors", "std::tasks", "std::timer", "std::wasm"] }
   ```
 
   `sqlite.open` and `sqlite.memory` open their directories themselves, so
   a program that calls either has `std::fs` in the driver too. The
-  package's own `nomi.toml` lists all seven.
+  package's own `nomi.toml` lists all nine.
 - **Targets.** On amd64 and arm64 the engine runs as machine code;
   other architectures interpret it, 20 to 50 times slower. A `js/wasm`
   build runs it on the browser's or Node's own engine. `wasip1/wasm` has no std::wasm, so `nomi build --target
@@ -239,6 +261,12 @@ It checks the amalgamation's SHA-256, prints the module's, and writes it
 to `engine/sqlite3.wasm.sha256`, which a test holds the committed module
 to; the same amalgamation and zig build the same bytes. The compile
 options are listed at the top of the script.
+
+## Background jobs
+
+`sqlite::jobs` keeps `std::jobs`' queue in a SQLite database:
+`sqlite::jobs.store(owner, db)` is a `JobStore`. [JOBS.md](JOBS.md) is its
+manual.
 
 ## Describing statements
 

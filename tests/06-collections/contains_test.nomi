@@ -14,7 +14,7 @@ end
 // Every value in `wanted` is in `c`, for any collection that implements
 // `Contains`.
 fn all_present?<C, T>(c: C, wanted: List<T>) -> Bool where C: Contains<T>
-    Iter.all_match?(wanted, &C.contains?(c, &1))
+    Iter.all_match?(wanted, fn item -> C.contains?(c, item))
 end
 
 test "a set holds its members"
@@ -103,7 +103,7 @@ test "a string holds substrings, regex matches and codepoints"
 end
 
 test "Iter.contains scans any iterable and stops at the first match"
-    assert Iter.contains?(Iter.map([1, 2, 3], &(&1 * 10)), 20)
+    assert Iter.contains?(Iter.map([1, 2, 3], fn m -> m * 10), 20)
     refute Iter.contains?(Iter.filter(1..=10, fn x -> Int.remainder(x, 2) == 0), 3)
     refute Iter.contains?([], 1)
     assert Iter.contains?(Iter.from(0), 1_000)

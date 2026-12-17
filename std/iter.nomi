@@ -134,7 +134,7 @@
 //# `partition`, `group_by`, `frequencies`, `min`, `max`, `min_by`, `max_by`,
 //# `sum`, `sum_by`, `product`, `product_by`, `mean`, `mean_by`, `count_by`,
 //# `String.join`, `Result.partition`, `Task.spawn_all`,
-//# `Supervisor.spawn_all`, and `reduce`, `each` and `map_reduce` when their
+//# `Task.spawn_each`, and `reduce`, `each` and `map_reduce` when their
 //# callback cannot `break`. The ones that may stop early do not: `first`,
 //# `find`, `any_match?`, `all_match?`, `contains?`, `get`, `empty?`,
 //# `each_while?`, `Option.collect`, `Result.collect`, and a `reduce`, `each` or
@@ -485,9 +485,9 @@ impl Iter<T>
     /// ends on an infinite source that holds one. `Iter.find` returns the
     /// element itself.
     //
-    //! assert Iter.find_index(["a", "b", "c"], &(&1 == "b")) == Some(1)
-    //! assert Iter.find_index([1, 2], &(&1 > 99)) == None
-    //! assert Iter.find_index(Iter.from(10), &(Int.remainder(&1, 7) == 0)) == Some(4)
+    //! assert Iter.find_index(["a", "b", "c"], fn text -> text == "b") == Some(1)
+    //! assert Iter.find_index([1, 2], fn n -> n > 99) == None
+    //! assert Iter.find_index(Iter.from(10), fn n -> Int.remainder(n, 7) == 0) == Some(4)
     //
     pub fn find_index<T>(source: Iter<T>, f: (T) -> Bool) -> Option<NonNegativeInt>
         source
@@ -524,22 +524,23 @@ impl Iter<T>
         direction: Direction = Direction.Ascending,
     ) -> List<T> where T: Comparable
         case direction
-            .Ascending  -> sort_with(source, &Comparable.compare(&1, &2))
+            .Ascending  -> sort_with(source, Comparable.compare)
             .Descending -> sort_with(source, fn a, b -> Comparable.compare(b, a))
         end
     end
 
     /// The elements as a List, sorted by the `Comparable` key that `key`
-    /// returns for each: `Iter.sort_by(people, .age)` is the people from
-    /// youngest to oldest. `.Descending` sorts from the greatest key to the
-    /// least. The sort is stable: elements with equal keys keep their order.
+    /// returns for each: `Iter.sort_by(people, fn person -> person.age)` is
+    /// the people from youngest to oldest. `.Descending` sorts from the
+    /// greatest key to the least. The sort is stable: elements with equal
+    /// keys keep their order.
     ///
     /// `direction` comes before `key`. A call may leave it out when `key` is
-    /// written as a lambda, a capture or a field accessor
-    /// (`Iter.sort_by(xs, .k)`).
+    /// a lambda or a function's name (`Iter.sort_by(xs, fn x -> x.k)`,
+    /// `Iter.sort_by(xs, String.length)`).
     //
-    //! assert Iter.sort_by(["bb", "a", "ccc"], &String.length(&1)) == ["a", "bb", "ccc"]
-    //! assert Iter.sort_by([{k: 2}, {k: 1}], .k) == [{k: 1}, {k: 2}]
+    //! assert Iter.sort_by(["bb", "a", "ccc"], String.length) == ["a", "bb", "ccc"]
+    //! assert Iter.sort_by([{k: 2}, {k: 1}], fn item -> item.k) == [{k: 1}, {k: 2}]
     //! assert Iter.sort_by(["bb", "a", "ccc"], .Descending, String.length) == ["ccc", "bb", "a"]
     //
     pub fn sort_by<T, K>(
@@ -597,7 +598,7 @@ impl Iter<T>
     /// `contains?` (the `Contains` interface, which `in` uses) may be faster.
     //
     //! assert Iter.contains?([1, 2, 3], 2)
-    //! refute Iter.contains?(Iter.map([1, 2], &(&1 * 10)), 2)
+    //! refute Iter.contains?(Iter.map([1, 2], fn n -> n * 10), 2)
     //! assert Iter.contains?(Iter.from(0), 1_000)
     //
     pub fn contains?<T>(source: Iter<T>, x: T) -> Bool where T: Equatable
@@ -697,7 +698,7 @@ impl Iter<T>
     /// `True`, then the rest. Each keeps the source's order. It reads the
     /// whole source.
     //
-    //! assert Iter.partition([1, 2, 3, 4], &(&1 > 2)) == ([3, 4], [1, 2])
+    //! assert Iter.partition([1, 2, 3, 4], fn n -> n > 2) == ([3, 4], [1, 2])
     //
     pub fn partition<T>(source: Iter<T>, f: (T) -> Bool) -> (List<T>, List<T>)
         state = reduce(source, ([], []), fn state, item ->
@@ -735,7 +736,7 @@ impl Iter<T>
         end)
 
         // Reverse each so groups end up in insertion order.
-        Map.map_values(bucketed, fn v -> NonEmptyList.reverse(v))
+        Map.map_values(bucketed, NonEmptyList.reverse)
     end
 
     /// Counts how often each element occurs, as a Map from each distinct
@@ -780,7 +781,7 @@ impl Iter<T>
     //! tens =
     //!     [1, 2, 3, 4]
     //!     |> Iter.filter(fn x -> Int.remainder(x, 2) == 0)
-    //!     |> Iter.map(&(&1 * 10))
+    //!     |> Iter.map(fn n -> n * 10)
     //!     |> Iter.to_vector()
     //!
     //! assert tens == [20, 40]
@@ -848,7 +849,7 @@ impl Iter<T>
     //!
     //! assert [1, 2] |> Iter.cycle() |> Iter.infinite?()
     //! refute [] |> Iter.cycle() |> Iter.infinite?()
-    //! assert [1, 2] |> Iter.filter(&(&1 > 5)) |> Iter.cycle() |> Iter.to_list() == []
+    //! assert [1, 2] |> Iter.filter(fn n -> n > 5) |> Iter.cycle() |> Iter.to_list() == []
     //
     pub fn cycle<T>(source: Iter<T>) -> Iter<T>
         Seq{run: fn yield: (T) -> Bool -> cycle_each?(source, yield)}
@@ -918,10 +919,10 @@ impl Iter<T>
     /// `continue` skips it and goes on.
     //
     //! assert Iter.from(1)
-    //! |> Iter.take_while(&(&1 < 4))
+    //! |> Iter.take_while(fn n -> n < 4)
     //! |> Iter.to_list() == [1, 2, 3]
     //!
-    //! refute Iter.from(1) |> Iter.take_while(&(&1 < 4)) |> Iter.infinite?()
+    //! refute Iter.from(1) |> Iter.take_while(fn n -> n < 4) |> Iter.infinite?()
     //
     pub fn take_while<T>(source: Iter<T>, pred: (T) -> Bool) -> Iter<T>
         Seq{run: fn yield: (T) -> Bool -> take_while_each?(source, pred, yield)}
@@ -970,8 +971,8 @@ impl Iter<T>
     ///
     /// The reject of an infinite source is infinite even if nothing is kept.
     //
-    //! assert [1, 2, 3, 4] |> Iter.reject(&(&1 > 2)) |> Iter.to_list() == [1, 2]
-    //! assert Iter.from(0) |> Iter.reject(&(Int.remainder(&1, 2) == 0)) |> Iter.infinite?()
+    //! assert [1, 2, 3, 4] |> Iter.reject(fn n -> n > 2) |> Iter.to_list() == [1, 2]
+    //! assert Iter.from(0) |> Iter.reject(fn n -> Int.remainder(n, 2) == 0) |> Iter.infinite?()
     //
     pub fn reject<T>(source: Iter<T>, pred: (T) -> Bool) -> Iter<T>
         Iter.filter(source, fn item -> not pred(item))
@@ -992,7 +993,7 @@ impl Iter<T>
     /// Lazy: skips elements while `pred` returns `True`, then yields the
     /// first for which it does not and every element after it.
     //
-    //! assert [1, 2, 3, 1] |> Iter.drop_while(&(&1 < 3)) |> Iter.to_list() == [3, 1]
+    //! assert [1, 2, 3, 1] |> Iter.drop_while(fn n -> n < 3) |> Iter.to_list() == [3, 1]
     //
     pub fn drop_while<T>(source: Iter<T>, pred: (T) -> Bool) -> Iter<T>
         Seq{run: fn yield: (T) -> Bool -> drop_while_each?(source, pred, yield)}
@@ -1018,7 +1019,7 @@ impl Iter<T>
     /// final chunk may be shorter. The size is a `PositiveInt`.
     //
     //! assert [1, 2, 3, 4, 5] |> Iter.chunks(2) |> Iter.to_list() == [[1, 2], [3, 4], [5]]
-    //! assert [1, 2, 3] |> Iter.chunks(2) |> Iter.map(&NonEmptyList.last(&1)) |> Iter.to_list() == [2, 3]
+    //! assert [1, 2, 3] |> Iter.chunks(2) |> Iter.map(NonEmptyList.last) |> Iter.to_list() == [2, 3]
     //
     pub fn chunks<T>(source: Iter<T>, size: PositiveInt) -> Iter<NonEmptyList<T>>
         Seq{run: fn yield: (List<T>) -> Bool -> chunks_each?(source, size, yield)}
@@ -1054,14 +1055,14 @@ impl Iter<T>
     /// non-adjacent elements. To group runs of equal elements themselves, use
     /// `Iter.chunk_equal`.
     //
-    //! assert [1, 2, 4, 5, 3] |> Iter.chunk_by(&Int.remainder(&1, 2)) |> Iter.to_list() == [
+    //! assert [1, 2, 4, 5, 3] |> Iter.chunk_by(fn n -> Int.remainder(n, 2)) |> Iter.to_list() == [
     //!     [1],
     //!     [2, 4],
     //!     [5, 3],
     //! ]
     //!
     //! assert ["ant", "ape", "bee", "bat", "cat"]
-    //!     |> Iter.chunk_by(&String.contains?(&1, "a"))
+    //!     |> Iter.chunk_by(fn text -> String.contains?(text, "a"))
     //!     |> Iter.to_list()
     //!     |> List.equal?([["ant", "ape"], ["bee"], ["bat", "cat"]])
     //
@@ -1156,7 +1157,7 @@ impl Iter<T>
     /// An infinite source that yields `x` over and over.
     //
     //! assert Iter.repeat("ha") |> Iter.take(3) |> Iter.to_list() == ["ha", "ha", "ha"]
-    //! assert Iter.repeat("ha") |> Iter.map(&String.length(&1)) |> Iter.infinite?()
+    //! assert Iter.repeat("ha") |> Iter.map(String.length) |> Iter.infinite?()
     //
     pub fn repeat<T>(x: T) -> Iter<T>
         Seq{run: fn yield: (T) -> Bool -> repeat_each?(x, yield)}
@@ -1176,11 +1177,11 @@ impl Iter<T>
     ///   instead, with `Iter.iterate(...) |> Iter.filter(...)`.
     ///
     /// It is `infinite?` unless the step can `break`, which may end it.
-    //! assert Iter.iterate(1, &(&1 * 2))
+    //! assert Iter.iterate(1, fn m -> m * 2)
     //! |> Iter.take(4)
     //! |> Iter.to_list() == [1, 2, 4, 8]
     //!
-    //! assert Iter.infinite?(Iter.iterate(1, &(&1 * 2)))
+    //! assert Iter.infinite?(Iter.iterate(1, fn m -> m * 2))
     //!
     //! assert Iter.iterate(0, fn n ->
     //!     if n > 5 then
@@ -1271,11 +1272,11 @@ impl Iter<T>
     /// It calls `pred` once per element, reads the whole source and traps on
     /// an infinite one.
     //
-    //! assert Iter.count_by([1, 2, 3, 4, 5], &(&1 > 2)) == 3
-    //! assert Iter.count_by("banana", &(&1 == "a")) == 3
+    //! assert Iter.count_by([1, 2, 3, 4, 5], fn n -> n > 2) == 3
+    //! assert Iter.count_by("banana", fn text -> text == "a") == 3
     //! assert Iter.count_by([True, False, True], fn yes -> yes) == 2
     //! none: List<Int> = []
-    //! assert Iter.count_by(none, &(&1 > 0)) == 0
+    //! assert Iter.count_by(none, fn n -> n > 0) == 0
     //
     pub fn count_by<T>(source: Iter<T>, pred: (T) -> Bool) -> NonNegativeInt
         as_count(reduce(source, 0, fn n, item -> if pred(item) then n + 1 else n))
@@ -1317,7 +1318,7 @@ impl Iter<T>
     /// elements with equal least keys, the first wins. It calls `key` once
     /// per element.
     //
-    //! assert Iter.min_by(["pear", "fig", "plum"], &String.length(&1)) == Some("fig")
+    //! assert Iter.min_by(["pear", "fig", "plum"], String.length) == Some("fig")
     //! assert Iter.min_by([(1, "a"), (0, "b"), (0, "c")], fn (n, _) -> n) == Some((0, "b"))
     //
     pub fn min_by<T, K>(source: Iter<T>, key: (T) -> K) -> Option<T> where K: Comparable
@@ -1337,7 +1338,7 @@ impl Iter<T>
     /// elements with equal greatest keys, the first wins. It calls `key` once
     /// per element.
     //
-    //! assert Iter.max_by(["pear", "fig", "plum"], &String.length(&1)) == Some("pear")
+    //! assert Iter.max_by(["pear", "fig", "plum"], String.length) == Some("pear")
     //! assert Iter.max_by([(1, "a"), (0, "b"), (1, "c")], fn (n, _) -> n) == Some((1, "a"))
     //
     pub fn max_by<T, K>(source: Iter<T>, key: (T) -> K) -> Option<T> where K: Comparable
@@ -1377,18 +1378,18 @@ impl Iter<T>
     end
 
     /// The sum of `key` of each element, added with `+`, left to right:
-    /// `Iter.sum_by(orders, .total)` is the sum of the orders' totals. An
-    /// empty source sums to `N.empty_sum()`.
+    /// `Iter.sum_by(orders, fn order -> order.total)` is the sum of the
+    /// orders' totals. An empty source sums to `N.empty_sum()`.
     ///
     /// `Iter.sum_by(xs, key)` is exactly `Iter.map(xs, key) |> Iter.sum()`.
     /// It reads the whole source, so it traps on an infinite one.
     //
     //! orders = [{id: 1, total: 5}, {id: 2, total: 7}]
-    //! assert Iter.sum_by(orders, .total) == 12
+    //! assert Iter.sum_by(orders, fn order -> order.total) == 12
     //! assert Iter.sum_by(["ab", "c"], String.length) == 3
-    //! assert Iter.sum_by([1.5, 2.5], &(&1 * 2.0)) == 8.0
+    //! assert Iter.sum_by([1.5, 2.5], fn x -> x * 2.0) == 8.0
     //! none: List<Int> = []
-    //! assert Iter.sum_by(none, &(&1 * 2)) == 0
+    //! assert Iter.sum_by(none, fn n -> n * 2) == 0
     //
     pub fn sum_by<T, N>(source: Iter<T>, key: (T) -> N) -> N where N: Add<N, N> and Summable
         reduce(source, N.empty_sum(), fn total, x -> total + key(x))
@@ -1423,14 +1424,15 @@ impl Iter<T>
     end
 
     /// The arithmetic mean of `key` of each element, or `None` for an empty
-    /// source: `Iter.mean_by(orders, .total)` is the orders' mean total.
-    /// `Iter.mean_by(xs, key)` is exactly `Iter.map(xs, key) |> Iter.mean()`,
-    /// and rounds as `Iter.mean` does. Calls `key` once per element.
+    /// source: `Iter.mean_by(orders, fn order -> order.total)` is the
+    /// orders' mean total. `Iter.mean_by(xs, key)` is exactly
+    /// `Iter.map(xs, key) |> Iter.mean()`, and rounds as `Iter.mean` does.
+    /// Calls `key` once per element.
     //
     //! orders = [{id: 1, total: 5}, {id: 2, total: 8}]
-    //! assert Iter.mean_by(orders, .total) == Some(6.5)
+    //! assert Iter.mean_by(orders, fn order -> order.total) == Some(6.5)
     //! assert Iter.mean_by(["ab", "c"], String.length) == Some(1.5)
-    //! assert Iter.mean_by([1.5d, 2.5d], &(&1 * 2d)) == Some(4d)
+    //! assert Iter.mean_by([1.5d, 2.5d], fn x -> x * 2d) == Some(4d)
     //! none: List<String> = []
     //! assert Iter.mean_by(none, String.length) == None
     //
@@ -1471,10 +1473,10 @@ impl Iter<T>
     /// it traps on an infinite one.
     //
     //! sides = [{w: 2, h: 3}, {w: 4, h: 1}]
-    //! assert Iter.product_by(sides, .w) == 8
-    //! assert Iter.product_by(1..=3, &(&1 + 1)) == 24
+    //! assert Iter.product_by(sides, fn side -> side.w) == 8
+    //! assert Iter.product_by(1..=3, fn n -> n + 1) == 24
     //! none: List<Int> = []
-    //! assert Iter.product_by(none, &(&1 * 2)) == 1
+    //! assert Iter.product_by(none, fn n -> n * 2) == 1
     //
     pub fn product_by<T, N>(
         source: Iter<T>,

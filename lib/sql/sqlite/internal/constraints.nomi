@@ -406,7 +406,7 @@ fn definition(text: String, tokens: Vector<Token>) -> List<Declared>
         if leads then
             ""
         else
-            first |> Option.map(.text) |> Option.with_default("")
+            first |> Option.map(fn t -> t.text) |> Option.with_default("")
         end
 
     clauses(text, tokens, if leads then 0 else 1, column, "", [])
@@ -436,7 +436,7 @@ fn clauses(
             column,
 
             token(tokens, i + 1)
-            |> Option.map(.text)
+            |> Option.map(fn label -> label.text)
             |> Option.with_default(""),
 
             out,
@@ -517,7 +517,7 @@ end
 fn declared_name(db: Db, table: String, kind: String, columns: List<String>) -> String
     constraints_of(table_sql(db, table))
     |> Iter.find(fn d -> d.kind == kind and d.name != "" and same_columns?(d.columns, columns))
-    |> Option.map(.name)
+    |> Option.map(fn d -> d.name)
     |> Option.with_default("")
 end
 
@@ -565,7 +565,7 @@ fn unique_index(db: Db, table: String, columns: List<String>) -> String
     |> Iter.find(fn index ->
         got =
             rows(db, "SELECT name FROM pragma_index_info(?1) ORDER BY seqno", [.Text(index)])
-            |> Iter.flat_map(&Iter.take(&1, 1))
+            |> Iter.flat_map(fn source -> Iter.take(source, 1))
             |> Iter.to_list()
 
         same_columns?(got, columns)
@@ -595,7 +595,7 @@ fn check_name(db: Db, reported: String, target: String) -> (String, String, Stri
             "SELECT name FROM sqlite_temp_schema WHERE type = 'table' UNION ALL SELECT name FROM sqlite_schema WHERE type = 'table'",
             [],
         )
-        |> Iter.flat_map(&Iter.take(&1, 1))
+        |> Iter.flat_map(fn source -> Iter.take(source, 1))
         |> Iter.to_list()
 
     tables = if target != "" then [target, ..every] else every
@@ -643,14 +643,14 @@ end
 /// `table`'s columns.
 fn column_names(db: Db, table: String) -> List<String>
     rows(db, "SELECT name FROM pragma_table_info(?1)", [.Text(table)])
-    |> Iter.flat_map(&Iter.take(&1, 1))
+    |> Iter.flat_map(fn source -> Iter.take(source, 1))
     |> Iter.to_list()
 end
 
 /// The columns an expression reads, each once, in the order they appear.
 fn read_columns(expr: String, columns: List<String>) -> List<String>
     tokenize(expr)
-    |> Iter.filter(.word)
+    |> Iter.filter(fn t -> t.word)
     |> Iter.reduce([], fn out: List<String>, t ->
         columns
         |> Iter.filter(fn c ->
@@ -773,7 +773,7 @@ fn foreign_key_check(db: Db) -> Option<Violation>
                             ),
                         ],
                     )
-                    |> Iter.flat_map(&Iter.take(&1, 1))
+                    |> Iter.flat_map(fn source -> Iter.take(source, 1))
                     |> Iter.to_list()
 
                 Some(Violation{table:, columns:})
@@ -811,8 +811,8 @@ fn constrained(message: String) -> (String, List<String>)
                 end)
                 |> Iter.to_list()
 
-            table = pairs |> Iter.last() |> Option.map(.first) |> Option.with_default("")
-            (table, pairs |> Iter.map(.second) |> Iter.to_list())
+            table = pairs |> Iter.last() |> Option.map(fn (t, _) -> t) |> Option.with_default("")
+            (table, pairs |> Iter.map(fn (_, col) -> col) |> Iter.to_list())
 
         _ ->
             ("", [])

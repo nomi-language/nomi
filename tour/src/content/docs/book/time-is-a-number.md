@@ -431,7 +431,7 @@ then **Play**, which lets it go on. Beside the button are the tick on the
 screen and a slider, which shows the narwhal at any moment.
 
 The program never moves a picture. It draws a new one many times a
-second, each with the narwhal a little further along. Seen one
+second, each with the narwhal a little farther along. Seen one
 after another, the pictures look like one narwhal swimming. A movie
 works the same way.
 

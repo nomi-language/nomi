@@ -96,7 +96,7 @@ end`,
     ks |> Iter.filter(fn k -> not k is .A) |> Iter.count()
 end`,
 		"in a capture": `fn f(ms: List<Option<Int>>) -> Int
-    ms |> Iter.reject(&(&1 is None)) |> Iter.count()
+    ms |> Iter.reject(fn x -> x is None) |> Iter.count()
 end`,
 	} {
 		if got := isErrors(t, body); len(got) != 0 {

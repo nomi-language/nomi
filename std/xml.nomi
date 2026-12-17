@@ -140,7 +140,7 @@ pub struct Element
     /// The first child element named `local`, in the namespace `space`, or
     /// in any namespace when `space` is `None`.
     //! doc = must decode("<r xmlns='urn:x'><k>1</k><k>2</k></r>")
-    //! assert Element.child(doc, "k") |> Option.map(&Element.text(&1)) == Some("1")
+    //! assert Element.child(doc, "k") |> Option.map(Element.text) == Some("1")
     //! assert Element.child(doc, "k", space: Some("urn:y")) == None
     //
     pub fn child(element: Element, local: String, space: Option<String> = None) -> Option<Element>
@@ -151,7 +151,7 @@ pub struct Element
     /// any namespace when `space` is `None`.
     //! doc = must decode("<r><k>1</k><j/><k>2</k></r>")
     //!
-    //! assert Element.children_named(doc, "k") |> Iter.map(&Element.text(&1)) |> Iter.to_list() == [
+    //! assert Element.children_named(doc, "k") |> Iter.map(Element.text) |> Iter.to_list() == [
     //!     "1",
     //!     "2",
     //! ]
@@ -177,7 +177,7 @@ pub struct Element
         local:   String,
         space:   Option<String> = None,
     ) -> Option<String>
-        Element.child(element, local, space:) |> Option.map(fn e -> Element.text(e))
+        Element.child(element, local, space:) |> Option.map(Element.text)
     end
 
     /// All the text in the element and the elements in it, in document
@@ -260,7 +260,7 @@ derive Equatable for Token
 derive Debug for Token
 
 /// Why XML could not be read or written.
-//! assert decode("<a><b></a>") |> Result.map_err(&Display.to_string(&1)) == Err(
+//! assert decode("<a><b></a>") |> Result.map_err(Display.to_string) == Err(
 //!     "line 1, column 7: <b> is closed by </a>"
 //! )
 //
@@ -305,9 +305,8 @@ end
 //!
 //! assert doc.name == Name{local: "ListBucketResult", space: "http://s3.amazonaws.com/doc/2006-03-01/"}
 //!
-//! assert Element.child(doc, "Contents") |> Option.flat_map(&Element.child_text(&1, "Key")) == Some(
-//!     "a&b.jpg"
-//! )
+//! assert Element.child(doc, "Contents")
+//! |> Option.flat_map(fn element -> Element.child_text(element, "Key")) == Some("a&b.jpg")
 //!
 //! assert decode("<a>&ext;</a>") == Err(Error.Syntax{
 //!         message: "invalid character entity &ext;",

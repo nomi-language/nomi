@@ -109,40 +109,30 @@ func networkRecordedHost(m *Machine, _ ir.Pos, args []any) (any, error) {
 	return m.settled(m.apply(found, []any{list}, m.hostFrame))
 }
 
-// networkRequestHost is `request_on(incoming, timeout, body, finish)`: call
-// body with the request's context (the one in force, with a deadline timeout
-// nanoseconds away unless timeout is negative) on a frame whose app Context
-// field reads it and which stops when the client goes away
-// (rt.EnterRequest), then hand its value to finish on the caller's frame.
+// networkRequestHost is `request_on(incoming, body, finish)`: call body on
+// a frame that stops when the client goes away (rt.EnterRequest), then
+// hand its value to finish on the caller's frame.
 func networkRequestHost(m *Machine, _ ir.Pos, args []any) (any, error) {
-	if len(args) != 4 {
-		return nil, fmt.Errorf("vm: %s: expected four operands, got %d", networkRequestKey, len(args))
+	if len(args) != 3 {
+		return nil, fmt.Errorf("vm: %s: expected three operands, got %d", networkRequestKey, len(args))
 	}
 	in, ok := args[0].(rt.HTTPIncoming)
 	if !ok {
 		return nil, fmt.Errorf("vm: %s: the request is %T, not an Incoming", networkRequestKey, args[0])
 	}
-	timeout, ok := args[1].(int64)
-	if !ok {
-		return nil, fmt.Errorf("vm: %s: the timeout is %T, not an Int", networkRequestKey, args[1])
+	body, ok := args[1].(*functionValue)
+	if !ok || body.arity != 0 {
+		return nil, fmt.Errorf("vm: %s: body must take no parameter", networkRequestKey)
 	}
-	body, ok := args[2].(*functionValue)
-	if !ok || body.arity != 1 {
-		return nil, fmt.Errorf("vm: %s: body must take one parameter", networkRequestKey)
-	}
-	finish, ok := args[3].(*functionValue)
+	finish, ok := args[2].(*functionValue)
 	if !ok || finish.arity != 1 {
 		return nil, fmt.Errorf("vm: %s: finish must take one parameter", networkRequestKey)
 	}
 	if m.hostFrame == nil {
 		return nil, fmt.Errorf("vm: %s: called with no frame", networkRequestKey)
 	}
-	c := rt.ActiveContext(m.hostFrame)
-	if timeout >= 0 {
-		c = rt.ContextWithTimeout(c, rt.Duration(timeout))
-	}
-	fr, release := rt.EnterRequest(m.hostFrame, in.Done(), c)
-	v, err := m.apply(body, []any{c}, fr)
+	fr, release := rt.EnterRequest(m.hostFrame, in.Done())
+	v, err := m.apply(body, nil, fr)
 	release()
 	if err != nil {
 		return m.settled(nil, err)

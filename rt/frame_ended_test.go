@@ -11,7 +11,7 @@ import (
 // wait by the cancel unwinds in between, and its deferred calls decide by
 // Ended whether to run with no safe point. Read from the flag, a cleanup
 // begun in that window was stopped at its first call once the flag landed,
-// and a `defer` that sends on a channel sent nothing (seen under the race
+// and a `defer` that sends to an actor sent nothing (seen under the race
 // detector's scheduling in tests/16-concurrency). The frame here is that
 // window, held still: the context has ended and the flag is not set.
 func TestFrame_EndedHoldsBeforeTheStopFlagIsSet(t *testing.T) {

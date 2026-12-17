@@ -6,7 +6,7 @@ import (
 )
 
 // irRetainedMarker is a zero-sized marker: a payload-free declaration, std's
-// host markers (`True`, `False`) or std's declared markers (`ChannelClosed`,
+// host markers (`True`, `False`) or std's declared markers (`TimedOut`,
 // `TimedOut`, stdMarkerSpecs). Each is a retained leaf (irRetainedLeafKind),
 // so a marker is an element, a field, a tuple part and a payload as any leaf
 // is. An absent inner kind can also describe an opaque host-backed payload,

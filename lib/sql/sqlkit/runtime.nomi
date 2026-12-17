@@ -56,7 +56,7 @@ fn read<T>(query: String, row: Row, position: Int) -> Result<T, sql.Error> where
                 |> Result.to_option()
                 |> Option.map(widenings)
                 |> Option.with_default([])
-                |> Iter.map(fn v -> T.from_sql(v))
+                |> Iter.map(T.from_sql)
                 |> Iter.find(Result.ok?)
 
             case widened

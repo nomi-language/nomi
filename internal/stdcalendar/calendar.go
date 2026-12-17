@@ -435,12 +435,15 @@ func offsetDateTimeAt(dt rt.NaiveDateTime, offsetSeconds int64) rt.OffsetDateTim
 // than a Go error so every caller reports the same variant. "Local" and ""
 // are not zone names: Go reads them as the machine's zone and as UTC, and a
 // program that wants the machine's zone asks for it by name (LocalZone),
-// which is an effect.
+// which is an effect. Go reads the zone through the file system first, so
+// it loads outside a virtual-clock bubble (rt.OutsideBubble).
 func LoadZone(zone string) (*time.Location, rt.CalendarError, bool) {
 	if zone == "" || zone == "Local" {
 		return nil, CalendarErr(rt.TagUnknownZone, zone), false
 	}
-	loc, err := time.LoadLocation(zone)
+	var loc *time.Location
+	var err error
+	rt.OutsideBubble(func() { loc, err = time.LoadLocation(zone) })
 	if err != nil {
 		return nil, CalendarErr(rt.TagUnknownZone, zone), false
 	}

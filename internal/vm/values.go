@@ -16,7 +16,7 @@ package vm
 //	a lazy Iter                rt.Seq[any]
 //	a host type's value        rt.HostHandle
 //	function values, tasks,    this package's types, each an rt.Opaque
-//	channels, contexts,        (a function value is an rt.Closure)
+//	contexts,                  (a function value is an rt.Closure)
 //	supervisors
 //
 // Equality, hashing and the three renderings are rt's kernels (rt.Equal,
@@ -317,10 +317,8 @@ var (
 	})
 	failureDesc = enumDesc("tasks.Failure", []rt.VariantSpec{
 		{Name: "Panicked", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotRef}}},
-		{Name: "Errored", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotRef}}},
+		{Name: "Trapped", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotRef}}},
 	})
-	channelDesc = structDesc(rt.ChannelTypeName, []rt.FieldSpec{
-		{Name: "sender", Type: rt.SlotRef}, {Name: "receiver", Type: rt.SlotRef}})
 	startupDesc = structDesc("startup.Startup", []rt.FieldSpec{
 		{Name: "env", Type: rt.SlotRef}, {Name: "args", Type: rt.SlotRef}})
 	setDesc   = structDesc("sets.Set", []rt.FieldSpec{{Name: "items", Type: rt.SlotRef}})

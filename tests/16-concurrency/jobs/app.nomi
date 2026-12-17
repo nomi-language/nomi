@@ -1,16 +1,24 @@
-// The app a worker test boots: in-memory queues, a worker over each, and a
-// channel each job reports on, so a test waits for jobs instead of
-// sleeping. `rated` starts at most two jobs a second. `first` and
-// `second` are two workers over one queue, as two processes would be, for
-// the schedule tests.
+// The app a worker test boots: in-memory stores, a worker over each, and an
+// actor each job reports to, from which a test takes the reports as they
+// come. `rated` starts at most two jobs a second. `first` and
+// `second` are two workers over one store, as two processes would be, for
+// the schedule tests. `crashing` runs over a store whose second claim
+// traps, which ends its claimer once. `fakes` owns the fake connections
+// jobs are enqueued on.
 import
-    std::channels.{Channel, Receiver, Sender}
+    std::actors.Actor
+    std::actors.Turn.Ready
     std::duration.Duration
+    std::instant.Instant
     std::io
-    std::jobs.{self, Failure, Job, Rate, Worker}
-    std::jobs::testing.Inline
+    std::jobs.{self, Claimed, Enqueued, Failure, Job, JobStore, NewJob, Rate, Settled, Worker}
+    std::jobs::testing.Memory
     std::json.{FromJson, ToJson}
+    std::sql.{self, Conn}
     std::sql::testing.Fake
+    std::supervisors.Supervisor
+    std::tasks.Owner
+    std::timer
 end
 
 pub struct Greeting
@@ -22,29 +30,33 @@ derive ToJson for Greeting
 derive FromJson for Greeting
 
 pub struct App
-    context:     Context
-    queue:       Inline
+    store:       Memory
     worker:      Worker
-    rated_queue: Inline
+    rated_store: Memory
     rated:       Worker
-    shared:      Inline
+    shared:      Memory
     first:       Worker
     second:      Worker
-    done:        Channel<String>
+    crashed:     Memory
+    crashing:    Worker
+    done:        Actor<List<String>>
+    fakes:       Supervisor
 end
 
 pub fn boot() -> Result<App, String>
-    queue = Inline.new()
-    rated_queue = Inline.new()
-    shared = Inline.new()
+    stores = Supervisor.new(max_running: 5)
+    store = Memory.new(stores)
+    rated_store = Memory.new(stores)
+    shared = Memory.new(stores)
+    crashed = Memory.new(stores)
+    reports = Supervisor.new(max_running: 1)
 
     Ok(App{
-        context: Context.root(),
-        queue:,
-        worker: Worker.new(queue, max_running: 2, poll: Duration.milliseconds(50)),
-        rated_queue:,
+        store:,
+        worker: Worker.new(store, max_running: 2, poll: Duration.milliseconds(50)),
+        rated_store:,
         rated: Worker.new(
-            rated_queue,
+            rated_store,
             max_running: 4,
             poll:        Duration.milliseconds(50),
             rate:        Some(Rate{count: 2, per: Duration.seconds(1)}),
@@ -52,28 +64,35 @@ pub fn boot() -> Result<App, String>
         shared:,
         first:  Worker.new(shared, max_running: 2, poll: Duration.seconds(1)),
         second: Worker.new(shared, max_running: 2, poll: Duration.seconds(1)),
-        done:   Channel.buffered(16),
+        crashed:,
+        crashing: Worker.new(
+            Crashing{inner: crashed, claims: Actor.new(stores, 0), crash_at: 2},
+            max_running: 2,
+            poll:        Duration.milliseconds(50),
+        ),
+        done:  Actor.new(reports, []),
+        fakes: Supervisor.new(max_running: 1),
     })
 end
 
 pub fn greet(greeting: Greeting) -> Result<Unit, Failure>
     case greeting.mood
         "grumpy" ->
-            _ = Sender.send(App.done.sender, "refused ${greeting.name}")
+            report("refused ${greeting.name}")
             Err(Failure.Retry("not today"))
 
         "hopeless" ->
-            _ = Sender.send(App.done.sender, "gave up on ${greeting.name}")
+            report("gave up on ${greeting.name}")
             Err(Failure.Discard("no point"))
 
         "trapping" ->
-            _ = Sender.send(App.done.sender, "trapping ${greeting.name}")
+            report("trapping ${greeting.name}")
             // `!` on None traps: the mood has 8 letters.
             _ = must NonZeroInt.option_from(String.length(greeting.mood) - 8)
             Ok(Unit)
 
         _ ->
-            _ = Sender.send(App.done.sender, "hello, ${greeting.name}")
+            report("hello, ${greeting.name}")
             Ok(Unit)
     end
 end
@@ -81,23 +100,125 @@ end
 pub once greet_job = Job.new("greet", greet)
 
 pub fn slow(greeting: Greeting) -> Result<Unit, Failure>
-    _ = Sender.send(App.done.sender, "started ${greeting.name}")
-    _ = Receiver.receive_within(Channel.buffered<Unit>(1).receiver, Duration.minutes(10))
+    report("started ${greeting.name}")
+    timer.sleep(Duration.minutes(10))
     Ok(Unit)
 end
 
 pub once slow_job = Job.new("slow", timeout: Duration.seconds(1), slow)
 
-// The next report from a job, or "nothing" after a while.
-pub fn next_report() -> String
-    case Receiver.receive_within(App.done.receiver, Duration.seconds(5))
-        Ok(Some(report)) -> report
-        _                -> "nothing"
+pub fn long(greeting: Greeting) -> Result<Unit, Failure>
+    report("started ${greeting.name}")
+    timer.sleep(Duration.minutes(10))
+    Ok(Unit)
+end
+
+pub once long_job = Job.new("long", timeout: Duration.hours(1), long)
+
+// `inner`, but its claim numbered `crash_at` traps, as a backend with a
+// bug would.
+struct Crashing
+    inner:    Memory
+    claims:   Actor<Int>
+    crash_at: Int
+end
+
+impl JobStore for Crashing
+    fn insert(store: Crashing, conn: Conn, job: NewJob) -> Result<Enqueued, sql.Error>
+        JobStore.insert(store.inner, conn, job)
+    end
+
+    fn claim(
+        store:  Crashing,
+        worker: String,
+        queues: List<String>,
+        kinds:  List<String>,
+        limit:  Int,
+        lease:  Duration,
+    ) -> Result<List<Claimed>, sql.Error>
+        n = must Actor.get_and_update(store.claims, fn n -> Ready((n + 1, n + 1)))
+        // `must` on `None` traps.
+        _ = must NonZeroInt.option_from(n - store.crash_at)
+        JobStore.claim(store.inner, worker, queues, kinds, limit, lease)
+    end
+
+    fn renew(
+        store:  Crashing,
+        worker: String,
+        job:    Claimed,
+        lease:  Duration,
+    ) -> Result<Bool, sql.Error>
+        JobStore.renew(store.inner, worker, job, lease)
+    end
+
+    fn settle(
+        store:  Crashing,
+        worker: String,
+        job:    Claimed,
+        how:    Settled,
+    ) -> Result<Bool, sql.Error>
+        JobStore.settle(store.inner, worker, job, how)
+    end
+
+    fn release(store: Crashing, worker: String) -> Result<Int, sql.Error>
+        JobStore.release(store.inner, worker)
+    end
+
+    fn rescue(store: Crashing) -> Result<Int, sql.Error>
+        JobStore.rescue(store.inner)
+    end
+
+    fn prune(store: Crashing) -> Result<Int, sql.Error>
+        JobStore.prune(store.inner)
+    end
+
+    fn watch(store: Crashing, owner: Owner, wake: () -> Unit) -> Unit
+        JobStore.watch(store.inner, owner, wake)
+    end
+
+    fn last_tick(store: Crashing, schedule: String) -> Result<Option<Instant>, sql.Error>
+        JobStore.last_tick(store.inner, schedule)
+    end
+
+    fn record_tick(
+        store:    Crashing,
+        schedule: String,
+        tick:     Instant,
+        job:      Option<NewJob>,
+    ) -> Result<Option<Enqueued>, sql.Error>
+        JobStore.record_tick(store.inner, schedule, tick, job)
+    end
+end
+
+fn report(text: String)
+    _ = Actor.send(App.done, fn texts -> texts + [text])
+end
+
+// The next report from a job, looking every 10 ms, or "nothing" after
+// `checks` looks.
+pub fn next_report(checks: Int = 500) -> String
+    taken = Actor.get_and_update(App.done, fn reports ->
+        case reports
+            [first, ..rest] -> Ready((Some(first), rest))
+            []              -> Ready((None, reports))
+        end
+    end)
+
+    case taken
+        Ok(Some(text)) ->
+            text
+
+        _ when checks == 0 ->
+            "nothing"
+
+        _ ->
+            timer.sleep(Duration.milliseconds(10))
+            next_report(checks: checks - 1)
     end
 end
 
 fn main()
     must Worker.start(App.worker, [greet_job, slow_job])
-    _ = jobs.enqueue(App.queue, Fake.new(), greet_job, Greeting{name: "Ada"})
+    _ = jobs.enqueue(App.store, Fake.new(App.fakes), greet_job, Greeting{name: "Ada"})
     io.print(next_report())
 end

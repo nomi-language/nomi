@@ -349,8 +349,8 @@ func calledByTheRuntime(fd *ast.FuncDef) bool {
 // keep)`, `xs |> Iter.map(keep)`, `Iter.reduce(xs, 0, keep)`). Nomi
 // has no non-local control flow, and its `break` and `continue` leave only
 // the function they are written in, as a signal to the iteration function
-// that called it. A call anywhere, the whole body of a callback lambda or
-// a capture (`&keep(&1)`) included, would carry that signal across the
+// that called it. A call anywhere, the whole body of a callback lambda
+// included, would carry that signal across the
 // caller's boundary too, and a value use is a call nobody can see.
 func (s *iterSensitivity) checkUses(nodes []ast.Node) map[*ast.FuncDef]bool {
 	used := map[*ast.FuncDef]bool{}
@@ -515,7 +515,7 @@ func firstOwnSignal(n ast.Node) ast.Node {
 		case *ast.Break, *ast.Continue:
 			found = m
 			return false
-		case *ast.Lambda, *ast.FuncDef, *ast.Capture, *ast.ConcurrentBlock:
+		case *ast.Lambda, *ast.FuncDef, *ast.ConcurrentBlock:
 			return false
 		}
 		return true
@@ -524,11 +524,11 @@ func firstOwnSignal(n ast.Node) ast.Node {
 }
 
 // reportStrayBreaks flags break/continue statements that no iteration can
-// catch: one outside every function and callback, one in a lambda or
-// capture that is not itself an iteration function's callback, one in a
-// function other than a top-level one (an impl's, a nested `fn`), and one
-// in a `concurrent` block, which runs as an activation of its own. A `break`
-// or `continue` in a top-level function's own scope makes it iter-sensitive,
+// catch: one outside every function and callback, one in a lambda that is
+// not itself an iteration function's callback, one in a function other
+// than a top-level one (an impl's, a nested `fn`), and one in a
+// `concurrent` block, which runs as an activation of its own. A `break` or
+// `continue` in a top-level function's own scope makes it iter-sensitive,
 // and checkUses checks where it is used.
 func (s *iterSensitivity) reportStrayBreaks(nodes []ast.Node) {
 	// A place says whether a signal at the current position is caught, by
@@ -577,8 +577,6 @@ func (s *iterSensitivity) reportStrayBreaks(nodes []ast.Node) {
 			if node.Body != nil {
 				walk(node.Body, place{caught: callbacks[node]})
 			}
-		case *ast.Capture:
-			walk(node.Body, place{caught: callbacks[node]})
 		case *ast.ConcurrentBlock:
 			if node.Body != nil {
 				walk(node.Body, place{concurrent: true})
@@ -721,7 +719,7 @@ func firstOwnContinue(n ast.Node) ast.Node {
 		case *ast.Continue:
 			found = m
 			return false
-		case *ast.Lambda, *ast.FuncDef, *ast.Capture, *ast.ConcurrentBlock:
+		case *ast.Lambda, *ast.FuncDef, *ast.ConcurrentBlock:
 			return false
 		}
 		return true

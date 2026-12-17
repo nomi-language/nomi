@@ -22,7 +22,7 @@ func TestUnreachable_BuildAcceptsItAndReachingItTraps(t *testing.T) {
 	mustWrite(t, entry, `import std::io
 
 fn position(n: Int, ns: List<Int>) -> Int
-    Some(i) = ns |> Iter.find_index(&(&1 == n)) else
+    Some(i) = ns |> Iter.find_index(fn x -> x == n) else
         unreachable "every number is listed"
     end
     i

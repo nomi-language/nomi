@@ -142,7 +142,7 @@ func TestOptionFrom_NoImplIsTheMismatch(t *testing.T) {
 			"`try` error type mismatch: expected Wrapped, got DiskError (the enclosing function returns Result<Int, Wrapped>); write `impl From<DiskError> for Wrapped` and the `try` converts the error, or convert it before the `try` with Result.map_err\nhelp: wrap the error in `Wrapped.Disk`: `|> try Result.map_err(Wrapped.Disk)`"},
 		{"two std types name no impl, which would be an orphan",
 			"fn code() -> Result<Int, Int>\n    Err(1)\nend\n\nfn f() -> Result<Int, String>\n    n = try code()\n    Ok(n)\nend\n",
-			"`try` error type mismatch: expected String, got Int (the enclosing function returns Result<Int, String>); convert the error before the `try`, for example with Result.map_err\nhelp: write the error as a String that says what failed: `|> try Result.map_err(&\"...: ${&1}\")`"},
+			"`try` error type mismatch: expected String, got Int (the enclosing function returns Result<Int, String>); convert the error before the `try`, for example with Result.map_err\nhelp: write the error as a String that says what failed: `|> try Result.map_err(fn e -> \"...: ${e}\")`"},
 		{"an inferred boundary does not convert",
 			"fn f() -> Result<Int, ApiError>\n    g = fn ->\n        n = try disk(True)\n        Ok(n)\n    end\n    r: Result<Int, ApiError> = g()\n    r\nend\n",
 			"type mismatch: expected Result<Int, ApiError>, got Result<Int, DiskError>"},

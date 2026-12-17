@@ -15,10 +15,10 @@
 
 import
     std::calendar.{Date, NaiveDateTime, Time}
-    std::channels.{Channel, Receiver, Sender}
     std::instant.Instant
     std::json.Json
     std::sql.{self, Conn, Row, Statement}
+    std::streams.{Emit, Stream}
     std::uuid.Uuid
     migrate as runner
 end
@@ -47,45 +47,33 @@ pub opaque struct Rows<T>
     /// one row at a time: the rows are never all in memory. A row that does
     /// not decode stops the fold with its error, and so does the database.
     pub fn fold<A>(rows: Rows<T>, initial: A, f: (A, T) -> A) -> Result<A, sql.Error>
-        // each_row's callback returns only whether to go on, so the
-        // accumulator waits in a channel between rows.
-        state: Channel<Result<A, sql.Error>> = Channel.buffered(1)
-        _ = Sender.send(state.sender, Ok(initial))
-
-        ran = Conn.each_row(rows.conn, rows.statement, fn row ->
-            case Receiver.receive(state.receiver)
-                Some(Ok(acc)) ->
-                    case rows.decode(row)
-                        Ok(item) ->
-                            _ = Sender.send(state.sender, Ok(f(acc, item)))
-                            True
-
-                        Err(e) ->
-                            _ = Sender.send(state.sender, Err(e))
-                            False
-                    end
-
-                Some(Err(e)) ->
-                    _ = Sender.send(state.sender, Err(e))
-                    False
-
-                None ->
-                    False
-            end
-        end)
-
-        Sender.close(state.sender)
-        try ran
-
-        case Receiver.receive(state.receiver)
-            Some(result) -> result
-            None         -> Err(sql.Error.Database{code: "", message: "Rows.fold lost its state"})
+        // each_row hands the rows to a callback, so a task reads them into
+        // a stream and this one folds them as they come.
+        concurrent scope
+            Stream.new(scope, fn emit: Emit<Result<T, sql.Error>> -> emit_rows(rows, emit))
+            |> Stream.iter()
+            |> Iter.reduce_ok(initial, fn acc, item -> Result.map(item, fn row -> f(acc, row)))
         end
     end
 
     /// Every row, in order: `Rows.fold` into a list.
     pub fn to_list(rows: Rows<T>) -> Result<List<T>, sql.Error>
         Rows.fold(rows, [], fn acc, item -> [item, ..acc]) |> Result.map(Iter.reverse)
+    end
+end
+
+// Emits each of `rows` decoded, in order, and then the error that stopped
+// the query, if one did. A row that does not decode is the last.
+fn emit_rows<T>(rows: Rows<T>, emit: Emit<Result<T, sql.Error>>) -> Unit
+    ran = Conn.each_row(rows.conn, rows.statement, fn row ->
+        item = rows.decode(row)
+        Emit.emit(emit, item)
+        Result.ok?(item)
+    end)
+
+    case ran
+        Ok(_)  -> Unit
+        Err(e) -> Emit.emit(emit, Err(e))
     end
 end
 

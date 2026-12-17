@@ -97,10 +97,6 @@ end
   io.inspect([1, 2, 3] ▮|> Iter.filter(fn x -> x > 2) |> Iter.to_list())
 end
 `, "`List<Int>` → `Iter.filter(source, pred)` → `Iter<Int>`\n\n```nomi\nfn filter(source: Iter<Int>, pred: (Int) -> Bool) -> Iter<Int>\n```\n\nThe piped value fills `source`."},
-		{"a then stage's capture", `fn main()
-  io.inspect(10 ▮|> then &divide(100, &1))
-end
-`, "`NonZeroInt` → `then &divide(100, &1)` → `Int`\n\n`&1` is the `NonZeroInt`; the stage returns the capture's result."},
 		{"a pipe inside a lambda body", `fn main()
   xs = [1, 2] |> Iter.map(fn n -> n ▮|> Int.to_string()) |> Iter.to_list()
   io.inspect(xs)

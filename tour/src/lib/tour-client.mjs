@@ -390,7 +390,8 @@ function dispatchDraw(runs) {
 }
 
 // postDisplay hands drawing run id what the reader does: key(code, down),
-// pointer(x, y), button(down), letGo() or stop(), resize(width, height)
+// pointer(x, y), button(down), pads(list) of the controllers (listenPads),
+// letGo() or stop(), resize(width, height)
 // for its canvas, pause() and resume() as the reader pauses it or loses
 // sight of it and as it goes on, or seek(tick) (stdcanvas.Browser.Events).
 // For a run that has ended the worker drops it.
@@ -1373,9 +1374,11 @@ function splitPanes(widget, main, bar, editors, panes, first) {
   };
 
   // pairedFiles answers whether the block is a solution and its test: two
-  // Nomi files besides any setup file, one of which declares tests, in a
-  // large view wide enough to show each at about 70 columns. The large view
-  // opens such a block the first time with the solution on the left and the
+  // Nomi files besides any setup file, one of which holds `test` or `group`
+  // blocks, in a large view wide enough to show each at about 70 columns. A
+  // file whose only tests are attached `//!` tests is a solution, not a test
+  // to show beside one. Which files' tests run is the compiler's answer
+  // (vmhost.LoadMarked), not this one. The large view opens such a block the first time with the solution on the left and the
   // test on the right, and the output below them.
   const PAIRED_MIN_WIDTH = 1100;
   const paired = () => {
@@ -1913,6 +1916,75 @@ const NO_OFFSCREEN_NOTE = "This browser cannot show the picture.";
 // The picture whose program runs, or null.
 let activeStage = null;
 
+// --- controllers ---
+// A worker cannot read the game controllers, so the page reads them
+// (navigator.getGamepads) once an animation frame while a picture listens
+// (listenPads) and the browser lists one, and hands each listener what it
+// read: each controller as stdcanvas.Browser's pads takes it, { index,
+// mapping, axes, values, pressed }, which the display reads (its package
+// doc, "Controllers"). With none listed it reads again when the browser
+// lists one (gamepadconnected), which it does once a button on it is
+// pressed. A browser with no Gamepad API lists none.
+const padListeners = new Set();
+let padFrame = 0;
+
+// The places of South and Start in the browser's standard mapping, which
+// start a game's picture (drawingStage).
+const PAD_START_BUTTONS = [0, 9];
+
+// readPads answers each controller the browser lists now.
+function readPads() {
+  let pads = [];
+  try {
+    pads = navigator.getGamepads() ?? [];
+  } catch {
+    // A page whose Permissions-Policy refuses the gamepad feature.
+  }
+  const read = [];
+  for (const pad of pads) {
+    if (!pad || pad.connected === false) continue;
+    read.push({
+      index: pad.index,
+      mapping: pad.mapping,
+      axes: Array.from(pad.axes, Number),
+      values: Array.from(pad.buttons, (b) => b.value),
+      pressed: Array.from(pad.buttons, (b) => b.pressed),
+    });
+  }
+  return read;
+}
+
+// pollPads hands each listener the controllers, hear(pads, claim), where
+// claim answers true to the first listener that calls it at this read, and
+// reads again at the next animation frame while one is listed.
+function pollPads() {
+  padFrame = 0;
+  if (padListeners.size === 0) return;
+  const pads = readPads();
+  let claimed = false;
+  const claim = () => !claimed && (claimed = true);
+  for (const hear of [...padListeners]) hear(pads, claim);
+  if (padListeners.size > 0 && pads.length > 0) padFrame = requestAnimationFrame(pollPads);
+}
+
+// wakePads reads the controllers at the next animation frame, when a
+// picture listens and no read is due.
+function wakePads() {
+  if (!padFrame && padListeners.size > 0) padFrame = requestAnimationFrame(pollPads);
+}
+
+// listenPads has hear hear the controllers at each read (pollPads) until
+// the function it answers is called.
+function listenPads(hear) {
+  if (typeof navigator === "undefined" || typeof navigator.getGamepads !== "function" || typeof requestAnimationFrame !== "function") {
+    return () => {};
+  }
+  padListeners.add(hear);
+  wakePads();
+  return () => padListeners.delete(hear);
+}
+if (typeof addEventListener === "function") addEventListener("gamepadconnected", wakePads);
+
 // The pictures whose still frame the worker draws, one the build recorded
 // no still list for (stillOf). A still's canvas goes to the worker, and a
 // worker that is replaced (restartWorker, failAll) may not have drawn it
@@ -2427,6 +2499,30 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
     e.preventDefault();
     stage.start();
   });
+  // So does a press of South or Start on a controller, while the picture is
+  // on screen: one picture takes each press (listenPads' claim). The
+  // press is not sent to the program, whose first read of the controllers
+  // holds back every button held then (wire). A button held when the
+  // picture comes on screen starts nothing until it goes down again.
+  if (launch && readsInput && supported && typeof IntersectionObserver === "function") {
+    let unlisten = null;
+    let before = null; // whether each controller held South or Start at the last read, by index
+    new IntersectionObserver((entries) => {
+      const on = entries.at(-1).isIntersecting;
+      if (on === (unlisten !== null)) return;
+      if (!on) {
+        unlisten();
+        unlisten = before = null;
+        return;
+      }
+      unlisten = listenPads((pads, claim) => {
+        const now = new Map(pads.filter((p) => p.mapping === "standard").map((p) => [p.index, PAD_START_BUTTONS.some((b) => p.pressed[b])]));
+        const pressed = before !== null && [...now].some(([index, down]) => down && !before.get(index));
+        before = now;
+        if (pressed && startable() && claim()) stage.start();
+      });
+    }).observe(el);
+  }
   // runs is the runs this picture's controls reach: its own, and its
   // partner's while that runs.
   const runs = () => [runId, partner?.running() ?? null].filter((id) => id !== null);
@@ -2510,6 +2606,27 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
     };
     on("pointerup", release);
     on("pointercancel", release);
+    // The controllers go to the run at each read that differs from the one
+    // sent last (listenPads), and the display starts with none. Each button
+    // held at the run's first read, such as the press that started it, is
+    // held back until it is let go, so the program never sees it pressed.
+    let sent = "[]";
+    let holding = null; // the buttons held back, by controller index
+    undo.push(
+      listenPads((pads) => {
+        holding ??= new Map(pads.map((p) => [p.index, new Set(p.pressed.flatMap((down, b) => (down ? [b] : [])))]));
+        const shown = pads.map((p) => {
+          const back = holding.get(p.index);
+          for (const b of back ?? []) if (!p.pressed[b]) back.delete(b);
+          if (!back?.size) return p;
+          return { ...p, values: p.values.map((v, b) => (back.has(b) ? 0 : v)), pressed: p.pressed.map((down, b) => down && !back.has(b)) };
+        });
+        const text = JSON.stringify(shown);
+        if (text === sent) return;
+        sent = text;
+        postDisplay(runId, "pads", shown);
+      }),
+    );
     // The programs pause while the canvas is out of the window or the
     // page is hidden, and go on when both are back (settle).
     let inView = true;

@@ -1,7 +1,7 @@
 // std's generic functions over a program's types and interface values: the
 // program's Equatable decides `Iter.contains?`, its Comparable `List.compare`
 // over tuples, and Debug renders an interface value or a std marker anywhere.
-import std::channels.ChannelClosed
+import std::sql.Sql
 
 struct Loose
     id:   Int
@@ -32,8 +32,8 @@ test "Debug of a tuple holding an interface value or a marker"
     d: Display = (7 as Display)
     assert Debug.inspect((d, 1)) == "(7, 1)"
     assert Debug.inspect({a: d}) == "{a: 7}"
-    r: Result<Mk, ChannelClosed> = Err(ChannelClosed)
-    assert Debug.inspect((r, 1)) == "(Err(ChannelClosed), 1)"
+    r: Result<Mk, Sql> = Err(Sql)
+    assert Debug.inspect((r, 1)) == "(Err(Sql), 1)"
 end
 
 test "an interface value inside a tuple entering a Map or a default"

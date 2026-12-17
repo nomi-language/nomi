@@ -63,8 +63,8 @@ func TestFormat_BodyThatIsOneBlockKeepsItsBraces(t *testing.T) {
 			"fn f(x: Int)\n    case x\n        _ ->\n            begin end\n    end\nend\n",
 		},
 		"concurrent": {
-			"fn f()\n    concurrent\n        begin end\n    end\nend\n",
-			"fn f()\n    concurrent\n        begin end\n    end\nend\n",
+			"fn f()\n    concurrent scope\n        begin end\n    end\nend\n",
+			"fn f()\n    concurrent scope\n        begin end\n    end\nend\n",
 		},
 	}
 	for name, c := range cases {

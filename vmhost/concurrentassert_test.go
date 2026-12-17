@@ -28,9 +28,9 @@ fn slow() -> Int
 end
 
 test "the block's value is the failure"
-  r: Result<Int, AssertionFailure> = concurrent
-    s = Task.spawn(fn -> slow())
-    t = Task.spawn(fn -> 1)
+  r: Result<Int, AssertionFailure> = concurrent scope
+    s = Task.spawn(scope, fn -> slow())
+    t = Task.spawn(scope, fn -> 1)
     x = Task.await(t)
     assert x == 2
     Ok(x + Task.await(s))
@@ -39,8 +39,8 @@ test "the block's value is the failure"
 end
 
 test "a block that is the body's value fails the case"
-  concurrent
-    t = Task.spawn(fn -> 1)
+  concurrent scope
+    t = Task.spawn(scope, fn -> 1)
     x = Task.await(t)
     assert x == 2
     Ok(x)
@@ -48,8 +48,8 @@ test "a block that is the body's value fails the case"
 end
 
 test "a passing assertion continues the block"
-  v = concurrent
-    t = Task.spawn(fn -> 2)
+  v = concurrent scope
+    t = Task.spawn(scope, fn -> 2)
     x = Task.await(t)
     assert x == 2
     Ok(x)

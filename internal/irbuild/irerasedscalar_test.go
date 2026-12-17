@@ -5,9 +5,8 @@ import "testing"
 // A scalar, a String or a scalar distinct runs where an interface is
 // expected in every position that stores it into the interface's register:
 // a function's result, an early `return`, `if` and `case` arms (as a result
-// and under a binding annotation), a partial application's bound argument on
-// either side of the hole, and a lambda's result under an annotated function
-// type. The existential holds the concrete value, so the move into it boxes
+// and under a binding annotation), an argument a lambda passes on, and a
+// lambda's result under an annotated function type. The existential holds the concrete value, so the move into it boxes
 // the value as its own type and the distinct keeps its impl.
 func TestIRErasedScalar_EveryPositionRuns(t *testing.T) {
 	if testing.Short() {
@@ -78,9 +77,9 @@ fn main()
         _ -> "other"
     end
     io.print(Display.to_string(e))
-    f = &both(5, &1)
+    f = fn x: Int -> both(5, x)
     io.print(f(3))
-    g = &both(Meters(7), &1)
+    g = fn x: Int -> both(Meters(7), x)
     io.print(g(4))
     h: (Int) -> Display = fn n -> n + 1
     io.print(Display.to_string(h(9)))

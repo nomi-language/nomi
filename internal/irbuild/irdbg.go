@@ -109,13 +109,12 @@ func irDebugValueKind(k kind) bool {
 		return true
 	}
 	if irConcHandleKind(k) {
-		// A channel half or a task renders as its placeholder (`<channel>`,
-		// `<task>`), rt.DebugText's Opaque arm, and a `Channel<T>` as the
-		// struct std declares around its two halves (rt.DebugText).
+		// A task renders as its placeholder (`<task>`), rt.DebugText's
+		// Opaque arm.
 		return true
 	}
 	if irStdMarkerKind(k) {
-		// std's payload-free marker (`ChannelClosed`) has no impl of its own
+		// std's payload-free marker (`TimedOut`) has no impl of its own
 		// and renders as its bare name, as rt's value does.
 		return true
 	}
@@ -575,13 +574,12 @@ func (bl *irScalarBuilder) nestedDebugImpls(at ast.Node, k kind, kt analysis.Typ
 		// and only its parts are walked. A part with no record is chosen
 		// by its kind.
 		machine := kt != nil && bl.g.debugByMachine(bl.g.stdIfaceCallRecord(stdDebug, "inspect", 1, kt).Callee, kt)
-		if !machine && (k.tag == tagFunc || irDynamicKind(k) || irContextKind(k) || irTypeWitnessKind(k)) {
+		if !machine && (k.tag == tagFunc || irDynamicKind(k) || irTypeWitnessKind(k)) {
 			// A function renders as rt.FunctionInspectText wherever it
 			// sits: a tuple's part, a list's element, a map's value. A
-			// Dynamic renders through rt.DynamicInspect and a Context
-			// through rt.ContextInspect, the host functions std's `impl
-			// Debug` of each declares, which rt.DebugText calls for one in
-			// any part, and a `Type<T>` witness through
+			// Dynamic renders through rt.DynamicInspect, the host function
+			// std's `impl Debug` declares, which rt.DebugText calls for one
+			// in any part, and a `Type<T>` witness through
 			// rt.TypeWitnessInspect.
 			return true
 		}
@@ -670,7 +668,7 @@ func (bl *irScalarBuilder) nestedDebugImpls(at ast.Node, k kind, kt analysis.Typ
 				return debugBody{sym: bl.g.irCalleeSym(plan.token, plan.name)}
 			})
 			if b.sym == nil {
-				// std's own markers (`ChannelClosed`) have no impl here and
+				// std's own markers (`TimedOut`) have no impl here and
 				// render as their name, structurally.
 				return irStdMarkerKind(k) || bl.g.debugByShape(k, kt) && parts(k, kt)
 			}
@@ -709,7 +707,7 @@ func (bl *irScalarBuilder) nestedDebugImpls(at ast.Node, k kind, kt analysis.Typ
 			return true
 		}
 		// A part the machine renders with no parts of its own (a scalar,
-		// a marker, a Dynamic, a Context) names nothing.
+		// a marker, a Dynamic) names nothing.
 		return irDebugValueKind(k) || machine && (k.comp == nil || len(k.comp.parts) == 0)
 	}
 	if !walk(k, kt) {

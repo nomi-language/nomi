@@ -22,11 +22,11 @@ import (
 // outside boot, a ROOT, and reports each call a root makes to a boot-only
 // function, at that call:
 //
-//   - `fn main`, and a test body;
+//   - `fn main`, and a test body, an attached test's (`//!`) included;
 //   - a function no function of the program calls, unless it is `pub`: a
 //     private one is dead code that would create a supervisor if it ran, and
 //     a public one is a library's API, which nothing here runs;
-//   - a lambda or capture, which runs whenever whoever holds it calls it,
+//   - a lambda, which runs whenever whoever holds it calls it,
 //     even one written in boot.
 //
 // A function a root calls is reported at the root's call, not at its own
@@ -34,7 +34,7 @@ import (
 // error, at main's call to handler, naming the chain. `boot`, and a function
 // a test group's `boot` calls, is no root: what it calls runs inside boot.
 //
-// A boot-only function named as a value (`Supervisor.spawn(s, make_group)`,
+// A boot-only function named as a value (`Owner.spawn(s, make_group)`,
 // `f = Worker.new`) is refused where it is named: a function value may be
 // called anywhere, which no check can follow.
 //
@@ -53,8 +53,7 @@ import (
 // code (bootGraphOf, bootGraph.report): a check and a reduction over stored
 // facts (reduceBoot) differ only in their keys.
 //
-// The runtime guard in rt.SupervisorNewExact stays as the backstop, with the
-// same message.
+// The runtime guard in rt.SupervisorNewExact stays as the backstop.
 func CheckBootScope(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	bootMu.Lock()
 	defer bootMu.Unlock()
@@ -77,7 +76,8 @@ type bootSummary struct {
 	// reads them.
 	fns map[*ast.FuncDef]*bootFnSummary
 	// bodies is the calls and function values of each function or test
-	// body the file's report has read, by its declaration.
+	// body the file's report has read, by its declaration, and of each
+	// attached test, by its body.
 	bodies map[ast.Node]*bootBody
 	// testBoots is the functions each test group's boot calls, nested
 	// groups' included.
@@ -101,11 +101,11 @@ type bootBody struct {
 	// calls are its calls outside any lambda, in order, each to
 	// Supervisor.new or to a function the program declares.
 	calls []bootRef
-	// lambdaCalls are the calls of each lambda and capture inside it,
+	// lambdaCalls are the calls of each lambda inside it,
 	// lambda by lambda in walk order, each outside the lambdas it holds.
 	lambdaCalls []bootRef
-	// values are the functions it names other than as a callee, in walk
-	// order.
+	// values are the functions the program declares that it names other
+	// than as a callee, in walk order.
 	values []bootValue
 }
 
@@ -116,7 +116,7 @@ type bootRef struct {
 	supervisor bool
 }
 
-// bootValue is a function named as a value, at pos.
+// bootValue is a function the program declares, named as a value at pos.
 type bootValue struct {
 	pos Pos
 	sym *Symbol
@@ -163,27 +163,19 @@ func (s *bootSummary) bodyOf(fa *FileAnalysis, decl ast.Node, body ast.Node) *bo
 // every function it calls, its lambdas' calls included, to called.
 func readBootBody(f *FileAnalysis, body ast.Node, called func(*Symbol)) *bootBody {
 	noteBootWalk(f, body)
-	b := &bootBody{calls: readBootRefs(f, body, called)}
+	b := &bootBody{}
+	b.calls = readBootRefs(f, body, called)
 	callees := map[Pos]bool{}
 	WalkNodes(body, func(n ast.Node) {
 		switch x := n.(type) {
 		case *ast.Call:
-			switch fn := x.Func.(type) {
-			case *ast.Ident:
-				callees[Pos{Line: fn.Line, Col: fn.Col}] = true
-			case *ast.TypeIdent:
-				callees[Pos{Line: fn.Line, Col: fn.Col}] = true
-			case *ast.FieldAccess:
-				if fn.Field != nil {
-					callees[Pos{Line: fn.Field.Line, Col: fn.Field.Col}] = true
-				}
+			if pos, ok := calleePos(x.Func); ok {
+				callees[pos] = true
 			}
 		case *ast.Lambda:
 			if x.Body != nil {
 				b.lambdaCalls = append(b.lambdaCalls, readBootRefs(f, x.Body, func(*Symbol) {})...)
 			}
-		case *ast.Capture:
-			b.lambdaCalls = append(b.lambdaCalls, readBootRefs(f, x.Body, func(*Symbol) {})...)
 		}
 	})
 	WalkNodes(body, func(n ast.Node) {
@@ -260,7 +252,8 @@ func (r bootReading[K]) target(sym *Symbol) BootTarget[K] {
 	k, own := r.key(fd)
 	if !own && r.std != nil && r.std(fd) != nil {
 		t.Std = true
-		t.StdDepth, t.StdSteps = stdBootFact(fd, r.std)
+		ans := stdBootFact(fd, r.std)
+		t.StdDepth, t.StdSteps = ans.depth, ans.steps
 		return t
 	}
 	t.Fn = k
@@ -307,8 +300,8 @@ func (r bootReading[K]) fns() []BootFnFact[K] {
 	return out
 }
 
-// visits is each function and test body of nodes, the file's, in the order
-// its report visits them, with fns its functions.
+// visits is each function, test body and attached test's body of nodes,
+// the file's, in the order its report visits them, with fns its functions.
 func (r bootReading[K]) visits(nodes []ast.Node, fns []BootFnFact[K]) []BootVisit[K] {
 	fnIndex := make(map[K]int, len(fns))
 	for i, bf := range fns {
@@ -331,6 +324,14 @@ func (r bootReading[K]) visits(nodes []ast.Node, fns []BootFnFact[K]) []BootVisi
 	var walk func(items []ast.Node)
 	walk = func(items []ast.Node) {
 		for _, node := range items {
+			// An attached test's body is a test body, keyed by its block.
+			for _, at := range ast.AttachedTestsOf(node) {
+				if at.Body != nil {
+					v := visit(r.s.bodyOf(r.fa, at.Body, at.Body))
+					v.Test = true
+					out = append(out, v)
+				}
+			}
 			switch n := node.(type) {
 			case *ast.FuncDef:
 				if n.Body == nil {
@@ -465,11 +466,12 @@ func (g *bootGraph[K]) steps(t BootTarget[K]) []string {
 	return out
 }
 
-// report is the boot-only errors of the file f reads: each call a root
-// makes to a boot-only function, its lambdas' included, each call any
-// function's lambdas make, and each boot-only function named as a value.
-// A function that is no root has its own calls reported where its callers
-// make them.
+// report is the errors of the file f reads.
+//
+// Each call a root makes to a boot-only function, its lambdas' included,
+// each call any function's lambdas make, and each boot-only function named
+// as a value. A function that is no root has its own calls reported where
+// its callers make them.
 func (g *bootGraph[K]) report(f BootFacts[K]) []TypeError {
 	var errs []TypeError
 	reported := map[Pos]bool{}
@@ -496,11 +498,11 @@ func (g *bootGraph[K]) report(f BootFacts[K]) []TypeError {
 	}
 	for i := range f.Visits {
 		v := &f.Visits[i]
+		calls := v.Calls
+		if v.Fn > 0 {
+			calls = f.Fns[v.Fn-1].Calls
+		}
 		if v.Test || !v.Boot && (v.Main || !g.called[v.Key] && !v.Public) {
-			calls := v.Calls
-			if v.Fn > 0 {
-				calls = f.Fns[v.Fn-1].Calls
-			}
 			for _, c := range calls {
 				call(c)
 			}
@@ -652,9 +654,9 @@ type stdBootAnswer struct {
 // stdBootFact answers fd's depth from Supervisor.new (0 when it is not
 // boot-only) and its chain's steps, in the graph of the std functions std
 // declares that fd reaches.
-func stdBootFact(fd *ast.FuncDef, std func(*ast.FuncDef) *FileAnalysis) (int, []string) {
+func stdBootFact(fd *ast.FuncDef, std func(*ast.FuncDef) *FileAnalysis) stdBootAnswer {
 	if ans, ok := stdBootFacts.load(fd); ok {
-		return ans.depth, ans.steps
+		return ans
 	}
 	var files []bootFile[*ast.FuncDef]
 	seen := map[*ast.FuncDef]bool{}
@@ -680,12 +682,11 @@ func stdBootFact(fd *ast.FuncDef, std func(*ast.FuncDef) *FileAnalysis) (int, []
 	}
 	g := bootGraphOf(files)
 	ans := stdBootAnswer{depth: g.depth[fd], steps: g.steps(BootTarget[*ast.FuncDef]{Fn: fd})}
-	ans = stdBootFacts.store(fd, ans)
-	return ans.depth, ans.steps
+	return stdBootFacts.store(fd, ans)
 }
 
 // stdBootFnOf is the std function fd of f as std's own graph reads it: its
-// first boot-only call when f takes its boot facts from the stdlib's facts
+// first boot-only call, when f takes its boot facts from the stdlib's facts
 // (stdFactsBootCalls), else its calls, read from its body.
 func stdBootFnOf(f *FileAnalysis, fd *ast.FuncDef) bootFile[*ast.FuncDef] {
 	if cached, ok := stdBootFns.Load(fd); ok {
@@ -708,8 +709,8 @@ func stdReading(f *FileAnalysis, s *bootSummary) bootReading[*ast.FuncDef] {
 	return bootReading[*ast.FuncDef]{fa: f, s: s, key: func(fd *ast.FuncDef) (*ast.FuncDef, bool) { return fd, true }}
 }
 
-// readBootRefs is body's calls outside lambdas, each to a function the
-// program declares or to Supervisor.new, resolved in f. Every function it
+// readBootRefs reads body's calls outside lambdas, resolved in f, each to
+// a function the program declares or to Supervisor.new. Every function it
 // sees called, lambdas' calls included, is passed to called.
 func readBootRefs(f *FileAnalysis, body ast.Node, called func(*Symbol)) []bootRef {
 	var refs []bootRef
@@ -725,16 +726,13 @@ func readBootRefs(f *FileAnalysis, body ast.Node, called func(*Symbol)) []bootRe
 					walk(x.Body, true)
 				}
 				return false
-			case *ast.Capture:
-				walk(x.Body, true)
-				return false
 			case *ast.Call:
-				sym := resolveCalleeSym(f, x.Func)
-				if isSupervisorNewSymbol(f, sym) {
+				switch sym := resolveCalleeSym(f, x.Func); {
+				case isSupervisorNewSymbol(f, sym):
 					if !inLambda {
 						refs = append(refs, bootRef{call: x, sym: sym, supervisor: true})
 					}
-				} else if funcDefOf(sym) != nil {
+				case funcDefOf(sym) != nil:
 					called(sym)
 					if !inLambda {
 						refs = append(refs, bootRef{call: x, sym: sym})
@@ -759,18 +757,8 @@ func funcDefOf(sym *Symbol) *ast.FuncDef {
 // resolveCalleeSym is the function a callee expression names in f, through
 // an import.
 func resolveCalleeSym(f *FileAnalysis, fn ast.Node) *Symbol {
-	var pos Pos
-	switch n := fn.(type) {
-	case *ast.Ident:
-		pos = Pos{Line: n.Line, Col: n.Col}
-	case *ast.TypeIdent:
-		pos = Pos{Line: n.Line, Col: n.Col}
-	case *ast.FieldAccess:
-		if n.Field == nil {
-			return nil
-		}
-		pos = Pos{Line: n.Field.Line, Col: n.Field.Col}
-	default:
+	pos, ok := calleePos(fn)
+	if !ok {
 		return nil
 	}
 	sym, ok := f.References[pos]
@@ -829,4 +817,31 @@ func bootName(sym *Symbol, fd *ast.FuncDef) string {
 func isSupervisorNewSymbol(fa *FileAnalysis, sym *Symbol) bool {
 	return sym != nil && sym.Kind == SymbolFunction &&
 		fa.StdFuncOf(sym.Node) == StdFunc{Module: "std/supervisors", Owner: "Supervisor", Name: "new"}
+}
+
+// isTaskFunctionSymbol reports whether sym is std's `Task.<name>`, by its
+// declaration (StdFuncOf): through an alias of `Task` or a selective
+// import too, and never a program type's function of the same name.
+func isTaskFunctionSymbol(fa *FileAnalysis, sym *Symbol, name string) bool {
+	return sym != nil && sym.Kind == SymbolFunction &&
+		fa.StdFuncOf(sym.Node) == StdFunc{Module: "std/tasks", Owner: "Task", Name: name}
+}
+
+// isTaskSpawnSymbol reports whether sym is one of the functions that start
+// a task a block owns and its caller must settle: `Task.spawn`,
+// `Task.spawn_all`, or std's internal `Task.spawn_with_timeout` under
+// `Task.with_timeout`. Every rule a block-owned task is held to (spec §16
+// *Static guarantees*) holds the batch form as it holds the single one.
+// `Owner.spawn` and `Task.spawn_each` are not: nobody need await their
+// tasks.
+func isTaskSpawnSymbol(fa *FileAnalysis, sym *Symbol) bool {
+	return isTaskFunctionSymbol(fa, sym, "spawn") || isTaskFunctionSymbol(fa, sym, "spawn_all") ||
+		isTaskFunctionSymbol(fa, sym, "spawn_with_timeout")
+}
+
+func resolvedSymbol(sym *Symbol) *Symbol {
+	for sym != nil && sym.Resolved != nil {
+		sym = sym.Resolved
+	}
+	return sym
 }

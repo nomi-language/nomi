@@ -61,7 +61,7 @@ end`,
     3 in xs |> Iter.to_set()
 end`,
 		"in a capture": `fn f(xs: List<Int>, seen: Set<Int>) -> Int
-    xs |> Iter.reject(&(&1 in seen)) |> Iter.count()
+    xs |> Iter.reject(fn x -> x in seen) |> Iter.count()
 end`,
 		"a bound": `fn f?<C, T>(c: C, x: T) -> Bool where C: Contains<T>
     x in c
@@ -190,7 +190,7 @@ end
 
 impl Contains for Bag<T> where T: Comparable
     fn contains?(c: Bag<T>, x: T) -> Bool
-        Iter.any_match?(c.items, &(Comparable.compare(&1, x) == .Equal))
+        Iter.any_match?(c.items, fn v -> Comparable.compare(v, x) == .Equal)
     end
 end
 
@@ -279,8 +279,8 @@ func TestIn_AnElementWithNoEqualityIsOneError(t *testing.T) {
 			"no impl of `Equatable` for `(Int, (Int) -> Int)` (required via membership test `in`) | " + holds("(Int, (Int) -> Int)"), 6, 17},
 		"an Iter": {"fn f?(xs: List<Iter<Int>>, x: Iter<Int>) -> Bool\n    x in xs\nend",
 			"no impl of `Equatable` for `Iter<Int>` (required via membership test `in`) | an Iter has no equality", 2, 10},
-		"a handle": {"fn f?(c: Context) -> Bool\n    c in [c]\nend",
-			"no impl of `Equatable` for `Context` (required via membership test `in`) | a handle to running state has no equality", 2, 10},
+		"a handle": {"import std::io.Reader\n\nfn f?(c: Reader) -> Bool\n    c in [c]\nend",
+			"no impl of `Equatable` for `Reader` (required via membership test `in`) | a handle to running state has no equality", 4, 10},
 	} {
 		fa, errs := checkSourceWithStdlib(tc.src + "\n")
 		errs = append(errs, analysis.FinalizeCoherence(fa)...)

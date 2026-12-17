@@ -144,7 +144,7 @@ fn apply?(f: (Int) -> Bool, n: Int) -> Bool
 end
 
 fn all?(p: P) -> Bool
-  positive?(p.x) and Check.valid?(p) and P.small?(p) and apply?(positive?, 1) and apply?(&positive?(&1), 2)
+  positive?(p.x) and Check.valid?(p) and P.small?(p) and apply?(positive?, 1) and apply?(positive?, 2)
 end
 `
 	_, errs := checkSource(src)

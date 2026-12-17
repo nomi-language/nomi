@@ -100,12 +100,20 @@ func writePortableKind(b *strings.Builder, k kind) {
 			b.WriteString(":" + stdIfaceSpecs[i].module + "." + stdIfaceSpecs[i].nomi)
 			break
 		}
+		if k.iface == structIfaceDef() {
+			// Process-wide too, over a declaration no file holds.
+			b.WriteString(":" + structIfaceModule + "." + structIfaceName)
+			break
+		}
 		writeDeclKey(b, k.iface.decl)
 		if len(k.iface.instArgs) > 0 {
 			b.WriteString("<" + portableArgsKey(k.iface.instArgs) + ">")
 		}
 	case k.tp != nil:
-		fmt.Fprintf(b, "@%p", k.tp)
+		// The declaring function's path and the parameter's name: two
+		// functions' `T` are two kinds and spell apart.
+		writeDeclKey(b, k.tp.decl)
+		b.WriteString("." + k.tp.nomi)
 	case k.comp != nil:
 		b.WriteString("(" + strings.Join(k.comp.names, ",") + ":" + portableArgsKey(k.comp.parts) + ")")
 	}
@@ -113,7 +121,10 @@ func writePortableKind(b *strings.Builder, k kind) {
 
 // writeDeclKey spells a declaration in a key: by its linkage path, the
 // same in every lowering and every process, a std declaration's or one of
-// a program being lowered (holdDeclKeys), and any other by its node.
+// a program being lowered (holdDeclKeys). Every lowering holds its
+// program's declarations while it runs, its abstract bodies' included, so
+// a declaration with neither is a builder bug: spelled by its address it
+// would name a different symbol in each process, so it panics instead.
 func writeDeclKey(b *strings.Builder, n ast.Node) {
 	if d, ok := stdLinkNames()[n]; ok {
 		b.WriteString("@" + d.String())
@@ -126,7 +137,10 @@ func writeDeclKey(b *strings.Builder, n ast.Node) {
 		b.WriteString("@" + k.name)
 		return
 	}
-	fmt.Fprintf(b, "@%p", n)
+	if n == nil {
+		panic("irbuild: a key names no declaration")
+	}
+	panic(fmt.Sprintf("irbuild: no lowering holds a linkage path for the %s declared at line %d, so it has no spelling that is the same in every process", n.NodeType(), n.LineNum()))
 }
 
 // declKey is a declaration's spelling in a key (writeDeclKey).

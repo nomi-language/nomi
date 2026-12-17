@@ -430,7 +430,6 @@ var failureFixtures = []string{
 	"assert_shape.nomi",
 	"assertable_subject_report.nomi",
 	"check_shape_report.nomi",
-	"context_values_report.nomi",
 	"dbg_surfaces.nomi",
 	"debug_display_surfaces.nomi",
 	"debug_embeds.nomi",

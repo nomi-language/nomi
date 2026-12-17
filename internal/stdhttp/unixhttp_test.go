@@ -10,6 +10,7 @@ import std::http.{self, Body, Client, ClientOptions, Listener, Request, Response
 import std::io
 import std::net
 import std::supervisors.Supervisor
+import std::tasks.Owner
 import std::url.Url
 
 struct App
@@ -27,7 +28,7 @@ end
 fn main()
     path = "DIR/api.sock"
     listener = must http.listen(Server{listener: Some(must net.listen_unix(path))})
-    _ = Supervisor.spawn(App.web, fn -> http.serve(listener, show, App.web))
+    _ = Owner.spawn(App.web, fn -> http.serve(listener, show, App.web))
     io.print("address ${Listener.address(listener) == path}")
 
     client = Client.new(ClientOptions{transport: {..Transport.default, unix_socket: Some(path)}})

@@ -73,7 +73,7 @@ func TestParseWithSeveralStatements(t *testing.T) {
 
 // A value may continue on the line after the `=`.
 func TestParseWithValueOnTheNextLine(t *testing.T) {
-	nodes := parse(t, "fn main()\n  with A.context =\n    Context.with_timeout(A.context, d)\n  run()\nend")
+	nodes := parse(t, "fn main()\n  with A.timeout =\n    Duration.seconds(d)\n  run()\nend")
 	w := nodes[0].(*ast.FuncDef).Body.Stmts[0].(*ast.With)
 	if _, ok := w.Value.(*ast.Call); !ok {
 		t.Fatalf("value: %#v", w.Value)

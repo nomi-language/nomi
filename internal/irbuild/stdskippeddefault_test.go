@@ -31,9 +31,8 @@ func stdSkippedDefaultProgram(t *testing.T, src, want string) {
 	verifyLambdaProgram(t, src, want)
 }
 
-// Each form a positional operand may take past an omitted default: a
-// lambda, a capture and a field accessor, in an impl function of NonEmptyList
-// and of NonEmptyVector, and as a pipe stage.
+// A positional lambda past an omitted default, in an impl function of
+// NonEmptyList and of NonEmptyVector, and as a pipe stage.
 func TestStdSkippedDefault_APositionalOperandPastADefault(t *testing.T) {
 	stdSkippedDefaultProgram(t, `import std::io
 enum Direction
@@ -46,8 +45,8 @@ struct P
 end
 fn main()
   io.print("${NonEmptyList.sort_by([3, 1, 2], fn n -> n)}")
-  io.print("${NonEmptyList.sort_by(["bb", "a", "ccc"], &String.length(&1))}")
-  io.inspect(NonEmptyList.sort_by([P{name: "a", age: 3}, P{name: "b", age: 1}], .age))
+  io.print("${NonEmptyList.sort_by(["bb", "a", "ccc"], fn s -> String.length(s))}")
+  io.inspect(NonEmptyList.sort_by([P{name: "a", age: 3}, P{name: "b", age: 1}], fn p -> p.age))
   io.print("${[3, 1, 2] |> NonEmptyList.sort_by(fn n -> 0 - n)}")
   io.print("${NonEmptyVector.sort_by(["bb", "a", "ccc"], fn s -> String.length(s))}")
   io.print("${NonEmptyList.sort_by([3, 1, 2], .Descending, fn n -> n)}")
@@ -69,7 +68,7 @@ Descending
 func TestStdSkippedDefault_InAnAssertion(t *testing.T) {
 	const src = `test "a positional operand past a generic std function's omitted default"
   assert NonEmptyList.sort_by(["bb", "a", "ccc"], fn s -> String.length(s)) == ["a", "bb", "ccc"]
-  assert (["bb", "a"] |> NonEmptyVector.sort_by(&String.length(&1))) == Vector["a", "bb"]
+  assert (["bb", "a"] |> NonEmptyVector.sort_by(fn s -> String.length(s))) == Vector["a", "bb"]
 end
 
 test "a failing one reports the call's value"

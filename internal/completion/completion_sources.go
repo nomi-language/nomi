@@ -125,13 +125,8 @@ func sameFileSymbol(fa *analysis.FileAnalysis, sym *analysis.Symbol) bool {
 // expects an enum, only its variants resolve there, so only they are
 // offered; otherwise every variant of every enum in scope is, and a name
 // several enums declare is one item whose detail and documentation name
-// each of them. Where the
-// position expects a function over a struct, the dot starts a field
-// accessor, and the struct's fields are offered instead.
+// each of them.
 func (r *completionRequest) variantCandidates() []candidate {
-	if fields, ok := r.accessorCandidates(); ok {
-		return fields
-	}
 	if et, ok := analysis.ResolveTypeVar(r.expected).(*analysis.EnumType); ok {
 		return r.enumVariantCandidates(et)
 	}

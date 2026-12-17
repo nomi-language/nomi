@@ -9,7 +9,7 @@ import (
 )
 
 // A built program whose main returns while SIGTERM's drain runs (its main
-// was blocked on a signal receiver the drain closed) still spends its
+// was blocked on a signal stream the drain ended) still spends its
 // supervisor's shutdown budget, runs boot's deferred calls and exits with
 // SIGTERM's status: main's own return waits for the drain, and the run
 // answers the signal's status rather than main's success.
@@ -23,11 +23,14 @@ func TestSignals_ABuiltProgramWhoseMainReturnsDuringTheDrainExitsWithTheSignalsS
 	dir := t.TempDir()
 	entry := filepath.Join(dir, "main.nomi")
 	mustWrite(t, entry, `import
-    std::channels.{Channel, Receiver, Sender}
+    std::actors.Actor
+    std::actors.Turn.Ready
     std::duration.Duration
     std::io
     std::signals.{self, Signal}
+    std::streams.Stream
     std::supervisors.Supervisor
+    std::tasks.Owner
     std::timer
 end
 
@@ -40,19 +43,30 @@ fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{work: Supervisor.new(max_running: 1, shutdown_timeout: Duration.milliseconds(200))})
 end
 
-fn work(started: Sender<Unit>) -> Unit
+fn work(started: Actor<Bool>) -> Unit
     defer io.print("work unwound")
-    _ = Sender.send(started, Unit)
+    _ = Actor.update(started, fn _ -> Ready(True))
     timer.sleep(Duration.seconds(60))
 end
 
+// wait_until_started returns once work has registered its deferred call.
+fn wait_until_started(started: Actor<Bool>)
+    if not (Actor.get(started, fn s -> Ready(s)) |> Result.with_default(False)) then
+        timer.sleep(Duration.milliseconds(5))
+        wait_until_started(started)
+    end
+end
+
 fn main()
-    started = Channel.unbuffered<Unit>()
-    _ = Supervisor.spawn(App.work, fn -> work(started.sender))
-    _ = Receiver.receive(started.receiver)
-    arrivals = must signals.receiver([Signal.Hangup])
-    io.print("waiting")
-    io.print("main got ${Receiver.receive(arrivals)}")
+    concurrent scope
+        started = Actor.new(scope, False)
+        _ = Owner.spawn(App.work, fn -> work(started))
+        wait_until_started(started)
+
+        arrivals = must signals.stream(scope, [Signal.Hangup])
+        io.print("waiting")
+        io.print("main got ${Stream.next(arrivals)}")
+    end
 end
 `)
 	env := buildEnv(t.TempDir())

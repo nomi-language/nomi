@@ -1,13 +1,17 @@
 package completion
 
-import "github.com/nomi-language/nomi/internal/token"
+import (
+	"github.com/nomi-language/nomi/internal/lexer"
+	"github.com/nomi-language/nomi/internal/token"
+)
 
 // bodySpans pairs each token that opens a body closed by `end` with the
 // index of that `end`, or -1 while the body is unclosed, reading the tokens
 // alone as a document mid-edit may not parse: a declaration keyword
 // starting a line (`fn name(`, `struct`, `enum`, `interface`, `impl`,
-// `test`), `case`, `begin`, and a `then`, a lambda's `->`, a binding's
-// `else`, `import` or `concurrent` that ends its line. An `else` of an
+// `test`), `case`, `begin`, a `then`, a lambda's `->`, a binding's `else`
+// or `import` that ends its line, and a `concurrent` block's head starting a
+// line (lexer.ConcurrentHead). An `else` of an
 // `if`'s block form opens nothing: it shares the `if`'s `end`. A function
 // signature inside an interface opens nothing either, since a required one
 // has no body.
@@ -75,7 +79,7 @@ func bodySpans(tokens []token.Token) map[int]int {
 			}
 		case token.IDENT:
 			switch {
-			case (t.Lexeme == "concurrent" || t.Lexeme == "group") && endsLine(i) && startsLine(i):
+			case startsLine(i) && concurrentHead(tokens, i), t.Lexeme == "group" && endsLine(i) && startsLine(i):
 				push(i, false, false)
 			case t.Lexeme == "group" && startsLine(i) && i+1 < len(tokens) && tokens[i+1].Line == t.Line &&
 				(tokens[i+1].Type == token.STRING_LITERAL || tokens[i+1].Type == token.STRING_START):
@@ -96,4 +100,11 @@ func innermostBody(spans map[int]int, at int) int {
 		}
 	}
 	return best
+}
+
+// concurrentHead reports whether tokens[i] opens a `concurrent` block
+// (lexer.ConcurrentHead).
+func concurrentHead(tokens []token.Token, i int) bool {
+	_, ok := lexer.ConcurrentHead(tokens, i)
+	return ok
 }

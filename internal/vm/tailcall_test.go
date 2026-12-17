@@ -278,8 +278,8 @@ fn count(n: Int, acc: Int) -> Int
 end
 
 fn main()
-  concurrent
-    worker = Task.spawn(fn -> count(500000, 0))
+  concurrent scope
+    worker = Task.spawn(scope, fn -> count(500000, 0))
     case Task.outcome(worker)
       .Completed(v) -> io.print("done: ${v}")
       .Canceled -> io.print("canceled")

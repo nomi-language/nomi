@@ -352,6 +352,9 @@ type Result struct {
 	// instNeeds is, for a kept lowering only, the listed std modules each
 	// of instMods' type arguments are declared in (stdInstances.needs).
 	instNeeds [][]string
+	// dispatchAsks are, for a kept lowering only, the asks its modules'
+	// bodies made for dispatch instances (keptDispatchAsks).
+	dispatchAsks []keptDispatchAsk
 	// kept is what Keep writes of the lowering (perfile.go).
 	kept *keptState
 	// perFileTables are, for a lowering of one file, the registry's
@@ -588,6 +591,11 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 		subtypes = append(subtypes, g.subtypes...)
 		subtypeRules = append(subtypeRules, g.subtypeRuleSites...)
 	}
+	// The linked modules' asks for dispatch instances, which their bodies
+	// made in the kept lowering, are the program's to serve to its blocks.
+	if linked != nil {
+		seedKeptDispatchAsks(p, gens, linked.asks)
+	}
 	// A generic function instance one file asked another for after that
 	// file's walk ended. See siblinggeneric.go.
 	irFlushLateInstances(gens)
@@ -664,6 +672,9 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	if p.noLinkStd {
 		res.synthRefused = synthRefused(gens)
 		res.instNeeds = insts.needs()
+		if res.dispatchAsks, err = keptDispatchAsks(p, gens, reg); err != nil {
+			return nil, nil, err
+		}
 	}
 	res.kept = keptStateOf(p, own, gens, reg, linked, cases != nil)
 	res.declines, res.refusals = declines.byFile(), refusalsByFile(unsupported)
@@ -688,7 +699,7 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	// lowering of one file, and one relinked through objects below, name
 	// other files' symbols as decoded objects, and build none.
 	if p.perFile == nil && !perFileHarness() && !(linksThroughObjects() && !p.noLinkStd) {
-		res.abstract = newAbstractLowering(gens, declines, insts)
+		res.abstract = newAbstractLowering(gens, declines, insts, reg.linkNames)
 	}
 	if perFileHarness() {
 		if err := res.relowerEachFile(p); err != nil {

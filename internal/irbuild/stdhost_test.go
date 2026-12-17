@@ -20,8 +20,7 @@ import (
 //
 // An ORIGIN row has no singleton to pair with, so what is checkable there is
 // only the rt type. Its identity is checked instead by
-// TestStdHostSpecsIdentifyExactlyOneWay and, from the outside, by
-// TestStdHostContextShadowDoesNotAnchor.
+// TestStdHostSpecsIdentifyExactlyOneWay.
 func TestStdHostSpecNamesMatchTheirSingleton(t *testing.T) {
 	for i := range stdHostSpecs {
 		s := &stdHostSpecs[i]
@@ -114,8 +113,8 @@ func TestStdHostDefsAreDistinctAndPackageNeutral(t *testing.T) {
 // AN ORIGIN ROW HAS TWO CHANNELS, NOT THREE, and this asserts the absence in
 // both directions rather than skipping it. The inferred channel is where a
 // solved type arrives with no scope to consult, so the only test available there
-// would be on the NAME — and a user's own `pub host type Context` would then
-// adopt rt's representation. `Context` is NOT a reserved name (it is not
+// would be on the NAME — and a user's own `pub host type Dynamic` would then
+// adopt rt's representation. `Dynamic` is NOT a reserved name (it is not
 // prelude-injected, so analysis' parent-scope reservation never reaches it —
 // the same line that leaves `App` and `Assertable` shadowable), which is
 // precisely why the singleton reasoning that makes the first three rows safe

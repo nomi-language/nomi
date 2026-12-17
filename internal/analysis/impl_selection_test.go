@@ -3,6 +3,7 @@ package analysis_test
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -96,7 +97,7 @@ fn main()
     variant: Bool = Box.holds?(b, Color.Red)
     piped: Bool = b |> Box.holds?("b")
     bounded: Bool = via?(b, 2)
-    partial: (String) -> Bool = &Holds.holds?(b, &1)
+    partial: (String) -> Bool = fn x -> Holds.holds?(b, x)
     _ok = direct and qualified and not variant and not piped and not bounded and not partial("z")
 end
 `, nil)
@@ -138,8 +139,8 @@ end
 
 func TestImplSelection_AnUndeterminedArgumentIsAnError(t *testing.T) {
 	for name, call := range map[string]string{
-		"variant":     "Box.holds?(b, .Red)",
-		"placeholder": "&Holds.holds?(b, &1)",
+		"variant": "Box.holds?(b, .Red)",
+		"lambda":  "fn x -> Holds.holds?(b, x)",
 	} {
 		t.Run(name, func(t *testing.T) {
 			errs := buildProjectExpectingErrors(t, holdsBox+`
@@ -688,4 +689,122 @@ end
 		"c": "pub struct Error\n    ok: Bool\nend\n",
 	})
 	expectRejected(t, errs, "`From.from` for `Failure` has impls at `a.Error` and `b.Error`, and none takes `c.Error`")
+}
+
+// libRun is a library whose `run` requires `E: From<Error>` of the error
+// type its body fails with, `Error` being the library's own. With
+// withImpl, the library's Error converts from itself.
+func libRun(withImpl bool) string {
+	src := "pub enum Error\n    Closed\nend\n\n"
+	if withImpl {
+		src += "impl From<Error> for Error\n    fn from(e: Error) -> Error\n        e\n    end\nend\n\n"
+	}
+	return src + `pub fn fails() -> Result<Int, Error>
+    Err(Error.Closed)
+end
+
+pub fn run<T, E>(body: () -> Result<T, E>) -> Result<T, E> where E: From<Error>
+    body()
+end
+`
+}
+
+// A bound is met by the impl of its type's own declaration. The impls are
+// keyed by the receiver's name, and the program's `impl From<lib.Error> for
+// Error` was taken as lib.Error's, whose receiver it is not, so the call was
+// refused with `Error does not implement From<Error>`.
+func TestImplSelection_ABoundIsMetByItsTypesOwnImplBesideASameNamedTypes(t *testing.T) {
+	errs := buildProjectExpectingErrors(t, `import
+    lib
+end
+
+enum Error
+    Lib lib.Error
+end
+
+impl From<lib.Error> for Error
+    fn from(e: lib.Error) -> Error
+        Error.Lib(e)
+    end
+end
+
+fn main()
+    answer: Result<Int, lib.Error> = lib.run(fn ->
+        n = try lib.fails()
+        Ok(n)
+    end)
+    _ = answer
+end
+`, map[string]string{"lib": libRun(true)})
+	expectSelectionClean(t, errs)
+}
+
+// A bound a type does not meet, beside another type of its name, names each
+// by its file: the type, the interface it lacks and the bound. The entry
+// here has no file name, so its file is named OriginEntry (`main.Error` in
+// `nomi check`).
+func TestImplSelection_AnUnmetBoundNamesSameNamedTypesByTheirFiles(t *testing.T) {
+	for _, tc := range []struct {
+		name, lib, entry string
+		args             []string
+	}{
+		{"the library's type, beside the program's impl", libRun(false), `import
+    lib
+end
+
+enum Error
+    Lib lib.Error
+end
+
+impl From<lib.Error> for Error
+    fn from(e: lib.Error) -> Error
+        Error.Lib(e)
+    end
+end
+
+fn main()
+    answer: Result<Int, lib.Error> = lib.run(fn ->
+        n = try lib.fails()
+        Ok(n)
+    end)
+    _ = answer
+end
+`, []string{"lib.Error", "From<lib.Error>", "E", "From<lib.Error>"}},
+		{"the program's type, beside the library's impl", libRun(true), `import
+    lib
+end
+
+enum Error
+    Mine
+end
+
+fn mine() -> Result<Int, Error>
+    Err(Error.Mine)
+end
+
+fn main()
+    answer = lib.run(fn ->
+        n = try mine()
+        Ok(n)
+    end)
+    _ = answer
+end
+`, []string{analysis.OriginEntry + ".Error", "From<lib.Error>", "E", "From<lib.Error>"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			errs := errorsBesidesUnused(buildProjectExpectingErrors(t, tc.entry, map[string]string{"lib": tc.lib}))
+			if len(errs) == 0 {
+				t.Fatalf("the program was accepted; want an %s error with %q", analysis.UnmetBoundCode, tc.args)
+			}
+			for _, e := range errs {
+				if e.Code != analysis.UnmetBoundCode {
+					t.Errorf("unexpected diagnostic at %d:%d: %s", e.Line, e.Col, diagText(e))
+					continue
+				}
+				if !slices.Equal(e.Args, tc.args) {
+					t.Errorf("the error names %q, want %q", e.Args, tc.args)
+				}
+			}
+		})
+	}
 }

@@ -7,17 +7,19 @@ import "testing"
 // the value where they join.
 func TestIRLoop_GuardConditionsThatBranch(t *testing.T) {
 	verifyLambdaProgram(t, `import
-    std::channels.{Channel, Receiver, Sender}
     std::io
+    std::io.Reader
 end
 
-fn fill(xs: List<Int>) -> Receiver<Int>
-    ch: Channel<Int> = Channel.buffered(10)
-    Iter.each(xs, fn x ->
-        _ = Sender.send(ch.sender, x)
-    end)
-    Sender.close(ch.sender)
-    ch.receiver
+fn fill(xs: List<Int>) -> Reader
+    Reader.from_text(String.join(Iter.map(xs, fn x -> "${x}\n")))
+end
+
+fn receive(input: Reader) -> Option<Int>
+    case Reader.read_line(input)
+        Ok(Some(line)) -> String.to_int(line)
+        _              -> None
+    end
 end
 
 fn small?(n: Int) -> Bool
@@ -85,7 +87,7 @@ fn main()
     // a continue guard with a branching condition
     inbox = fill([1, 2, 3, 4])
     Iter.loop(fn ->
-        Some(n) = Receiver.receive(inbox) else
+        Some(n) = receive(inbox) else
             break
         end
         if n == 1 or (n == 3 and not small?(n)) then continue

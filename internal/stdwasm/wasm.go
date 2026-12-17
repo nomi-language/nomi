@@ -248,9 +248,19 @@ func (m *module) linkImports() *rt.List[string] {
 // --- Instances -----------------------------------------------------------
 
 // Import is the Nomi function that answers one import: the calling
-// instance's memory and the arguments, two Int64s each (kind, bits), and
-// the results the same way, or a message the call traps with.
-type Import = func(fr *rt.Frame, mem rt.WasmMemory, args *rt.List[int64]) rt.Result[*rt.List[int64], string]
+// instance's memory, the instance's state, and the arguments, two Int64s
+// each (kind, bits), and the results the same way with the state the
+// instance holds after it, or a message the call traps with. The state is
+// std::wasm's `S`, the machine's own value, which Go never reads
+// (internal/hostgen package doc, "Type parameters").
+type Import = func(fr *rt.Frame, mem rt.WasmMemory, state rt.Value, args *rt.List[int64]) rt.Result[Answer, string]
+
+// Answer is what an import's Nomi function returns: its results and the
+// state after it.
+type Answer = struct {
+	F0 *rt.List[int64]
+	F1 rt.Value
+}
 
 // instance is one instance of a module. mu serializes the operations on it,
 // a call holding it for the call's length, so an import must not call its
@@ -264,8 +274,8 @@ type instance struct {
 	dropped bool
 	// imports answers the module's function imports, index for index, and
 	// stopping holds, for an import that declares them, the values it
-	// answers without running while the calling task is stopping (nil for
-	// one that runs then too).
+	// answers once the calling frame has ended (nil for one that runs to
+	// its end then too, on rt.Unstoppable's frame).
 	imports  []Import
 	stopping [][]uint64
 	// exports is each export a call named, as the engine answered it once.
@@ -279,27 +289,38 @@ type instance struct {
 	fr     *rt.Frame
 	unwind any
 	failed *trap
+	// state is the instance's std::wasm `S`, for its whole life: the state
+	// Instantiate was given, then what each import that returned Ok
+	// answered. Only serve reads and replaces it, under mu, and Drop hands
+	// it back. It is the one Nomi value an instance keeps.
+	state rt.Value
 }
 
 // serve answers import i over stack, with mem the calling instance's
 // memory (nil while the start function runs on an engine that has none to
-// give yet): it calls the Nomi function the instance was given for it, and
-// answers false when that failed, which stops the wasm. A call into an
-// instance is one call into the host, which a stop does not interrupt, so
-// while the calling task is stopping the function runs to its end, as a
-// deferred call does (rt.Unstoppable), and the task stops once the
-// instance's call returns; an import that declares an answer for that time
-// answers it instead, without running.
+// give yet): it calls the Nomi function the instance was given for it
+// with the instance's state, keeps the state it returns, and answers false
+// when that failed, which stops the wasm. A call into an instance is one
+// call into the host, which a stop does not interrupt. An import that
+// declares no answer for a stopping task runs on rt.Unstoppable's frame,
+// as a deferred call does, whether the calling frame ended before it was
+// called or ends while it runs, so it runs to its end and the task stops
+// once the instance's call returns. An import that declares an answer runs
+// on the calling frame: once that frame has ended it answers without
+// running, and when the stop unwinds its function partway it answers the
+// same. A deferred call's frame is rt.Unstoppable's already, which ends
+// only at its final stop, so its imports run as written until then.
 func (inst *instance) serve(i int, mem engineMemory, stack []uint64) bool {
 	imp := inst.module.info.imports[i]
 	full := imp.module + "." + imp.name
 	fr := inst.fr
-	if fr.Ended() {
-		if answer := inst.stopping[i]; answer != nil {
-			copy(stack, answer)
-			return true
-		}
+	answer := inst.stopping[i]
+	switch {
+	case answer == nil:
 		fr = rt.Unstoppable(fr)
+	case fr.Ended():
+		copy(stack, answer)
+		return true
 	}
 	var args *rt.List[int64]
 	for j := len(imp.typ.params) - 1; j >= 0; j-- {
@@ -307,16 +328,27 @@ func (inst *instance) serve(i int, mem engineMemory, stack []uint64) bool {
 		args = rt.Cons(k, rt.Cons(fromStack(k, stack[j]), args))
 	}
 	view := &memory{mem: mem, live: true}
-	var res rt.Result[*rt.List[int64], string]
+	var res rt.Result[Answer, string]
+	stopped := false
 	func() {
 		defer func() {
 			view.mem, view.live = nil, false
 			if r := recover(); r != nil {
+				if answer != nil && rt.Unwound(r) && fr.Ended() {
+					stopped = true
+					return
+				}
 				inst.unwind = r
 			}
 		}()
-		res = inst.imports[i](fr, rt.NewWasmMemory(view), args)
+		res = inst.imports[i](fr, rt.NewWasmMemory(view), inst.state, args)
 	}()
+	if stopped {
+		// The stop the answer is for unwound the function: the task stops at
+		// its next safe point once the instance's call returns.
+		copy(stack, answer)
+		return true
+	}
 	if inst.unwind != nil {
 		// The trap a later operation reports the instance died of.
 		inst.failed = &trap{kind: "import_failed", name: full, message: "its function trapped"}
@@ -326,8 +358,11 @@ func (inst *instance) serve(i int, mem engineMemory, stack []uint64) bool {
 		inst.failed = &trap{kind: "import_failed", name: full, message: res.Err}
 		return false
 	}
+	// The function returned, so its state stands, even if its results
+	// then trap the call: what it did, such as opening a file, is in it.
+	inst.state = res.Ok.F1
 	var got []int64
-	for c := res.Ok; c != nil; c = c.Tail {
+	for c := res.Ok.F0; c != nil; c = c.Tail {
 		got = append(got, c.Head)
 	}
 	if len(got) != 2*len(imp.typ.results) {
@@ -345,16 +380,16 @@ func (inst *instance) serve(i int, mem engineMemory, stack []uint64) bool {
 	return true
 }
 
-// Instantiate is `wasm.instantiate`: an instance of m whose function
-// imports are answered by fns, each by the import that names its module
-// and name and declares its params and results by kind, with memory
-// limited to limit bytes, in whole pages. stops holds, for each import,
-// what it answers while the calling task is stopping: nothing for one that
-// runs then too, else 1 and the values, two Int64s each. An import the
-// module does not name is unused. The module's `_initialize`, if it
-// exports one, runs first, on fr, as a reactor's toolchain expects;
-// `_start` does not.
-func Instantiate(fr *rt.Frame, h rt.WasmModule, modules, names *rt.List[string], params, results, stops *rt.List[*rt.List[int64]], fns *rt.List[Import], limit rt.Int) rt.Result[rt.WasmInstance, *rt.List[string]] {
+// Instantiate is `wasm.instantiate_with`: an instance of m holding state,
+// whose function imports are answered by fns, each by the import that
+// names its module and name and declares its params and results by kind,
+// with memory limited to limit bytes, in whole pages. stops holds, for
+// each import, what it answers once the calling frame has ended: nothing
+// for one that runs then too, else 1 and the values, two Int64s each. An
+// import the module does not name is unused. The module's `_initialize`,
+// if it exports one, runs first, on fr, as a reactor's toolchain expects,
+// and its imports see and may replace state. `_start` does not run.
+func Instantiate(fr *rt.Frame, h rt.WasmModule, modules, names *rt.List[string], params, results, stops *rt.List[*rt.List[int64]], fns *rt.List[Import], state rt.Value, limit rt.Int) rt.Result[rt.WasmInstance, *rt.List[string]] {
 	m := moduleOf(h)
 	type given struct {
 		params, results, stop []int64
@@ -366,7 +401,7 @@ func Instantiate(fr *rt.Frame, h rt.WasmModule, modules, names *rt.List[string],
 		byName[c.Head+"\x00"+ns.Head] = given{goInts(ps.Head), goInts(rs.Head), goInts(ss.Head), fs.Head}
 	}
 	imports := m.info.imports
-	inst := &instance{module: m, imports: make([]Import, len(imports)), stopping: make([][]uint64, len(imports)), exports: map[string]*export{}}
+	inst := &instance{module: m, imports: make([]Import, len(imports)), stopping: make([][]uint64, len(imports)), exports: map[string]*export{}, state: state}
 	for i, imp := range imports {
 		mod, name := imp.module, imp.name
 		g, ok := byName[mod+"\x00"+name]
@@ -503,15 +538,26 @@ func (inst *instance) exported(name string) *export {
 	return e
 }
 
-// Call is `Instance.call`: the export of inst called with args, two Int64s
-// each (kind, bits), answering its results the same way.
+// Call is `Instance.call`: the export of inst called with args, two
+// Int64s each (kind, bits), answering its results the same way.
 func Call(fr *rt.Frame, h rt.WasmInstance, name string, args *rt.List[int64]) rt.Result[*rt.List[int64], *rt.List[string]] {
 	inst := instanceOf(h)
+	return locked(inst, func() rt.Result[*rt.List[int64], *rt.List[string]] { return inst.call(fr, name, args) })
+}
+
+// locked runs op on inst with inst.mu held when inst is usable, and
+// answers op's result, or why inst takes no operation.
+func locked[T any](inst *instance, op func() rt.Result[T, *rt.List[string]]) rt.Result[T, *rt.List[string]] {
 	inst.mu.Lock()
 	defer inst.mu.Unlock()
 	if fail := inst.usable(); fail != nil {
-		return rt.Err[*rt.List[int64]](fail)
+		return rt.Err[T](fail)
 	}
+	return op()
+}
+
+// call is Call's operation: inst.mu is held and inst is usable.
+func (inst *instance) call(fr *rt.Frame, name string, args *rt.List[int64]) rt.Result[*rt.List[int64], *rt.List[string]] {
 	e := inst.exported(name)
 	if e == nil {
 		return rt.Err[*rt.List[int64]](failure("no_export", name))
@@ -548,9 +594,10 @@ func Call(fr *rt.Frame, h rt.WasmInstance, name string, args *rt.List[int64]) rt
 	return rt.Ok[*rt.List[int64], *rt.List[string]](results)
 }
 
-// Drop is `Instance.drop`: inst's memory freed, and every later operation
-// on it Err(Dropped). A second drop does nothing.
-func Drop(h rt.WasmInstance) rt.Unit {
+// Drop is `Instance.drop`: inst's memory freed, every later operation on
+// it Err(Dropped), and the state it holds handed back. A second drop frees
+// nothing and hands back the same state.
+func Drop(h rt.WasmInstance) rt.Value {
 	inst := instanceOf(h)
 	inst.mu.Lock()
 	defer inst.mu.Unlock()
@@ -559,7 +606,7 @@ func Drop(h rt.WasmInstance) rt.Unit {
 		inst.eng = nil
 	}
 	inst.dropped = true
-	return rt.Unit{}
+	return inst.state
 }
 
 // --- Memory --------------------------------------------------------------
@@ -718,16 +765,11 @@ func Run(h rt.WasmModule, name string, input rt.Bytes, limit rt.Int) rt.Result[r
 	return inst.convention(nil, name, input)
 }
 
-// RunOn is `Instance.run`: inst's export name called once, by convention,
-// on fr.
+// RunOn is `Instance.run`: inst's export name called once, by
+// convention, on fr.
 func RunOn(fr *rt.Frame, h rt.WasmInstance, name string, input rt.Bytes) rt.Result[rt.Bytes, *rt.List[string]] {
 	inst := instanceOf(h)
-	inst.mu.Lock()
-	defer inst.mu.Unlock()
-	if fail := inst.usable(); fail != nil {
-		return rt.Err[rt.Bytes](fail)
-	}
-	return inst.convention(fr, name, input)
+	return locked(inst, func() rt.Result[rt.Bytes, *rt.List[string]] { return inst.convention(fr, name, input) })
 }
 
 // convention calls inst's export name by the convention std/wasm's `run`

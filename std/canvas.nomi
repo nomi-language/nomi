@@ -285,8 +285,143 @@ once keys_by_code: Map<String, Key> =
     |> Iter.map(fn key -> (Key.code(key), key))
     |> Iter.to_map()
 
-/// What the reader holds and presses and where the pointer is, at one
-/// tick.
+/// A controller's stick, by how far it leans each way: `x` from -1 at the
+/// left to 1 at the right, and `y` from -1 at the bottom to 1 at the top,
+/// as a picture's `y` grows upward. A stick that leans less than 0.15 from
+/// its center reads 0, 0, so one at rest that drifts a little moves
+/// nothing. Past that its lean is scaled to grow from 0 to 1 at full tilt,
+/// and its length is never over 1, so a stick pushed into a corner goes
+/// no farther than one pushed straight.
+//! up = Stick{x: 0, y: 1}
+//! assert up.y > 0 and up.x == 0
+//
+pub struct Stick
+    x: Float
+    y: Float
+end
+
+derive Equatable for Stick
+derive Debug for Stick
+
+/// A button on a game controller. The four face buttons are named for
+/// where they sit, not for the letter or shape printed on them: `South`
+/// is the bottom one, A on an Xbox controller, Cross on a PlayStation one
+/// and B on a Nintendo one. `LeftShoulder` and `RightShoulder` are the
+/// bumpers above the triggers, `LeftStick` and `RightStick` a press of a
+/// stick, and `DpadUp` to `DpadRight` the directional pad. `Start` and
+/// `Select` are the two in the middle, and `Home` the one with the
+/// maker's logo. The triggers are not buttons: a `Controller` says how
+/// far each is pressed.
+//! held: Set<Button> = [.South, .DpadLeft]
+//! assert Set.contains?(held, .South)
+//! refute Set.contains?(held, .North)
+//
+pub enum Button
+    South
+    East
+    West
+    North
+    LeftShoulder
+    RightShoulder
+    LeftStick
+    RightStick
+    DpadUp
+    DpadDown
+    DpadLeft
+    DpadRight
+    Start
+    Select
+    Home
+end
+
+derive Equatable for Button
+derive Hashable for Button
+derive Debug for Button
+
+// Each button's place in the browser's standard mapping, the one table of
+// them: the compiler holds the case to name a place for every variant.
+// Places 6 and 7 are the triggers.
+fn standard_place(button: Button) -> Int
+    case button
+        .South         -> 0
+        .East          -> 1
+        .West          -> 2
+        .North         -> 3
+        .LeftShoulder  -> 4
+        .RightShoulder -> 5
+        .Select        -> 8
+        .Start         -> 9
+        .LeftStick     -> 10
+        .RightStick    -> 11
+        .DpadUp        -> 12
+        .DpadDown      -> 13
+        .DpadLeft      -> 14
+        .DpadRight     -> 15
+        .Home          -> 16
+    end
+end
+
+// Every variant of Button, in declaration order.
+once buttons: List<Button> = [
+    .South,
+    .East,
+    .West,
+    .North,
+    .LeftShoulder,
+    .RightShoulder,
+    .LeftStick,
+    .RightStick,
+    .DpadUp,
+    .DpadDown,
+    .DpadLeft,
+    .DpadRight,
+    .Start,
+    .Select,
+    .Home,
+]
+
+/// A game controller at one tick. `slot` tells controllers apart: it stays
+/// the same while the controller is connected, so player 2 stays player 2
+/// when player 1 unplugs. `left` and `right` are its sticks, and
+/// `left_trigger` and `right_trigger` how far each trigger is pressed,
+/// from 0 to 1. `buttons` holds each button held down, and
+/// `buttons_pressed` each that went down since the tick before, as `keys`
+/// and `keys_pressed` do for keys.
+//! jumped = {..Controller.idle, buttons_pressed: [.South]}
+//! assert Set.contains?(jumped.buttons_pressed, .South)
+//! refute Set.contains?(jumped.buttons, .South)
+//
+pub struct Controller
+    slot:            Int
+    left:            Stick
+    right:           Stick
+    left_trigger:    Float
+    right_trigger:   Float
+    buttons:         Set<Button>
+    buttons_pressed: Set<Button>
+
+    /// The controller in slot 0 with its sticks centered and nothing held
+    /// or pressed. A test changes the parts it needs:
+    /// `{..Controller.idle, buttons: [.South]}`.
+    //! assert Controller.idle.left == Stick{x: 0, y: 0}
+    //! assert Set.size(Controller.idle.buttons) == 0
+    //
+    pub once idle: Controller = Controller{
+        slot:            0,
+        left:            Stick{x: 0, y: 0},
+        right:           Stick{x: 0, y: 0},
+        left_trigger:    0,
+        right_trigger:   0,
+        buttons:         [],
+        buttons_pressed: [],
+    }
+end
+
+derive Equatable for Controller
+derive Debug for Controller
+
+/// What the reader holds and presses, where the pointer is, and the game
+/// controllers, at one tick.
 ///
 /// `keys` holds each key held down. A key is named for its place on the
 /// keyboard, so `.W` is the key above `.S` on every layout, and `.Other`
@@ -311,6 +446,11 @@ once keys_by_code: Map<String, Key> =
 /// `pointer_down` is whether its main button is held, and
 /// `pointer_pressed` whether it went down since the tick before, as for a
 /// key: a click between two ticks is pressed and not down.
+///
+/// `controllers` holds each game controller connected, in order of
+/// `slot`. A browser lists a controller only once a button on it has been
+/// pressed, and only one whose layout it knows; until then the list is
+/// empty.
 //! jumping = {..idle, keys: [.Space], keys_pressed: [.Space]}
 //! assert Set.contains?(jumping.keys_pressed, .Space)
 //! refute Set.contains?(jumping.keys, .W)
@@ -322,15 +462,18 @@ pub struct Input
     pointer_y:       Float
     pointer_down:    Bool
     pointer_pressed: Bool
+    controllers:     List<Controller>
 end
 
 derive Equatable for Input
 derive Debug for Input
 
-/// The input with nothing held or pressed and the pointer at 0, 0. A test
-/// changes the parts it needs: `{..idle, keys: [.Space]}`.
+/// The input with nothing held or pressed, the pointer at 0, 0 and no
+/// controller. A test changes the parts it needs: `{..idle, keys:
+/// [.Space]}`, `{..idle, controllers: [Controller.idle]}`.
 //! assert Set.size(idle.keys) == 0 and idle.pointer_x == 0
 //! assert Set.size(idle.keys_pressed) == 0
+//! assert idle.controllers == []
 //
 pub once idle: Input = Input{
     keys:            [],
@@ -339,6 +482,7 @@ pub once idle: Input = Input{
     pointer_y:       0,
     pointer_down:    False,
     pointer_pressed: False,
+    controllers:     [],
 }
 
 /// Shows `picture` on `stage` as the next frame, in place of the one
@@ -361,7 +505,7 @@ end
 /// Waits for the next tick and answers the input at that moment, or `None`
 /// once the screen has closed: the reader pressed Stop or left the page.
 pub fn next_input() -> Option<Input>
-    (open, keys, keys_pressed, pointer_x, pointer_y, pointer_down, pointer_pressed) = host.next_input()
+    (open, keys, keys_pressed, pointer_x, pointer_y, pointer_down, pointer_pressed, controllers) = host.next_input()
 
     if open then
         Some(
@@ -372,6 +516,7 @@ pub fn next_input() -> Option<Input>
                 pointer_y:,
                 pointer_down:,
                 pointer_pressed:,
+                controllers: controllers |> Iter.map(controller) |> Iter.to_list(),
             }
         )
     else
@@ -481,6 +626,27 @@ fn crossing(playing: Playing) -> host.Playing
     host.Playing{began: playing.began, voices: crossed(playing.sound)}
 end
 
+// `pad`, a controller as it crosses from the display, as `Input` holds it.
+fn controller(pad: host.Controller) -> Controller
+    Controller{
+        slot:            pad.slot,
+        left:            Stick{x: pad.left_x, y: pad.left_y},
+        right:           Stick{x: pad.right_x, y: pad.right_y},
+        left_trigger:    pad.left_trigger,
+        right_trigger:   pad.right_trigger,
+        buttons:         at_places(pad.buttons),
+        buttons_pressed: at_places(pad.buttons_pressed),
+    }
+end
+
+// The buttons at `places` in the standard mapping. A place no button has
+// is left out.
+fn at_places(places: List<Int>) -> Set<Button>
+    buttons
+    |> Iter.filter(fn button -> Iter.contains?(places, standard_place(button)))
+    |> Iter.to_set()
+end
+
 test "idle is the input with nothing held or pressed"
     input = {..idle, keys: [.ArrowRight], keys_pressed: [.ArrowRight]}
 
@@ -490,6 +656,38 @@ test "idle is the input with nothing held or pressed"
     assert input != idle
     assert {..input, keys: []} != idle
     assert {..input, keys: [], keys_pressed: []} == idle
+    assert idle.controllers == []
+end
+
+test "each button has a place of its own, and none is a trigger's"
+    places = buttons |> Iter.map(standard_place) |> Iter.to_set()
+
+    assert Set.size(places) == List.length(buttons)
+    refute Set.contains?(places, 6) or Set.contains?(places, 7)
+    assert at_places([0, 9, 12, 16]) == Set[Button.South, .Start, .DpadUp, .Home]
+end
+
+test "a controller crosses as Input holds it"
+    pad = host.Controller{
+        slot:            2,
+        left_x:          0.5,
+        left_y:          -1,
+        right_x:         0,
+        right_y:         0,
+        left_trigger:    0,
+        right_trigger:   0.25,
+        buttons:         [0, 3, 13, 17],
+        buttons_pressed: [9],
+    }
+
+    assert controller(pad) == {
+        ..Controller.idle,
+        slot:            2,
+        left:            Stick{x: 0.5, y: -1},
+        right_trigger:   0.25,
+        buttons:         [.South, .North, .DpadDown],
+        buttons_pressed: [.Start],
+    }
 end
 
 test "a key's code reads back as the key"

@@ -1,19 +1,19 @@
-//# A worker over an in-memory queue, end to end: it runs what is enqueued,
+//# A worker over an in-memory store, end to end: it runs what is enqueued,
 //# settles each way a handler can answer, holds to its timeout and its
 //# start rate. Virtual time makes the waits free.
 
 import
     std::duration.Duration
     std::instant.Instant
-    std::jobs.{self, Handler, Worker}
-    std::jobs::testing.{Inline, JobState}
+    std::jobs.{self, AnyJob, Worker}
+    std::jobs::testing.{JobState, Memory}
     std::sql::testing.Fake
     std::testing.Clock
     std::timer
     app.{self, App, Greeting, greet_job, next_report, slow_job}
 end
 
-fn handlers() -> List<Handler>
+fn known_jobs() -> List<AnyJob>
     [greet_job, slow_job]
 end
 
@@ -27,56 +27,56 @@ fn eventually?(checks: Int = 500, holds: () -> Bool) -> Bool
 end
 
 fn states() -> List<(JobState, Int)>
-    Inline.jobs(App.queue) |> Iter.map(fn job -> (job.state, job.attempt)) |> Iter.to_list()
+    Memory.jobs(App.store) |> Iter.map(fn job -> (job.state, job.attempt)) |> Iter.to_list()
 end
 
-group "a worker over an in-memory queue"
+group "a worker over an in-memory store"
     clock Clock.Virtual
 
     boot app.boot()
 
     test "it runs a job enqueued after it starts"
-        must Worker.start(App.worker, handlers())
-        _ = try jobs.enqueue(App.queue, Fake.new(), greet_job, Greeting{name: "Ada"})
+        must Worker.start(App.worker, known_jobs())
+        _ = try jobs.enqueue(App.store, Fake.new(App.fakes), greet_job, Greeting{name: "Ada"})
         assert next_report() == "hello, Ada"
     end
 
     test "it runs a job enqueued before it starts"
-        _ = try jobs.enqueue(App.queue, Fake.new(), greet_job, Greeting{name: "Grace"})
-        must Worker.start(App.worker, handlers())
+        _ = try jobs.enqueue(App.store, Fake.new(App.fakes), greet_job, Greeting{name: "Grace"})
+        must Worker.start(App.worker, known_jobs())
         assert next_report() == "hello, Grace"
     end
 
     test "a completed job is marked completed"
-        must Worker.start(App.worker, handlers())
-        _ = try jobs.enqueue(App.queue, Fake.new(), greet_job, Greeting{name: "Ada"})
+        must Worker.start(App.worker, known_jobs())
+        _ = try jobs.enqueue(App.store, Fake.new(App.fakes), greet_job, Greeting{name: "Ada"})
         _ = next_report()
         assert eventually?(fn -> states() == [(JobState.Completed, 1)])
     end
 
     test "a retry waits its backoff with the attempt counted"
-        must Worker.start(App.worker, handlers())
+        must Worker.start(App.worker, known_jobs())
 
         _ = try jobs.enqueue(
-            App.queue,
-            Fake.new(),
+            App.store,
+            Fake.new(App.fakes),
             greet_job,
             Greeting{name: "Oscar", mood: "grumpy"},
         )
 
         assert next_report() == "refused Oscar"
         assert eventually?(fn -> states() == [(JobState.Available, 1)])
-        job = must Iter.first(Inline.jobs(App.queue))
-        assert Iter.map(job.errors, &(&1.error)) |> Iter.to_list() == ["not today"]
+        job = must Iter.first(Memory.jobs(App.store))
+        assert Iter.map(job.errors, fn failure -> failure.error) |> Iter.to_list() == ["not today"]
         assert Instant.before?(Instant.now() + jobs.backoff(1) - Duration.seconds(1), job.run_at)
     end
 
     test "a discard is final"
-        must Worker.start(App.worker, handlers())
+        must Worker.start(App.worker, known_jobs())
 
         _ = try jobs.enqueue(
-            App.queue,
-            Fake.new(),
+            App.store,
+            Fake.new(App.fakes),
             greet_job,
             Greeting{name: "Eeyore", mood: "hopeless"},
         )
@@ -86,36 +86,36 @@ group "a worker over an in-memory queue"
     end
 
     test "a trap is a retry that names the trap"
-        must Worker.start(App.worker, handlers())
+        must Worker.start(App.worker, known_jobs())
 
         _ = try jobs.enqueue(
-            App.queue,
-            Fake.new(),
+            App.store,
+            Fake.new(App.fakes),
             greet_job,
             Greeting{name: "Zero", mood: "trapping"},
         )
 
         assert next_report() == "trapping Zero"
         assert eventually?(fn -> states() == [(JobState.Available, 1)])
-        job = must Iter.first(Inline.jobs(App.queue))
+        job = must Iter.first(Memory.jobs(App.store))
 
-        assert Iter.map(job.errors, &String.starts_with?(&1.error, "trapped: "))
+        assert Iter.map(job.errors, fn failure -> String.starts_with?(failure.error, "trapped: "))
         |> Iter.to_list() == [True]
     end
 
     test "a job past its timeout is canceled and retried"
-        must Worker.start(App.worker, handlers())
-        _ = try jobs.enqueue(App.queue, Fake.new(), slow_job, Greeting{name: "Sloth"})
+        must Worker.start(App.worker, known_jobs())
+        _ = try jobs.enqueue(App.store, Fake.new(App.fakes), slow_job, Greeting{name: "Sloth"})
         assert next_report() == "started Sloth"
         assert eventually?(fn -> states() == [(JobState.Available, 1)])
-        job = must Iter.first(Inline.jobs(App.queue))
-        assert Iter.map(job.errors, &(&1.error)) |> Iter.to_list() == ["timed out"]
+        job = must Iter.first(Memory.jobs(App.store))
+        assert Iter.map(job.errors, fn failure -> failure.error) |> Iter.to_list() == ["timed out"]
     end
 
-    test "two handlers of one kind are an error, and nothing starts"
+    test "two jobs of one kind are an error, and nothing starts"
         assert Err(message) = Worker.start(App.worker, [greet_job, slow_job, greet_job])
-        assert String.starts_with?(message, "two handlers for job kind ")
-        _ = try jobs.enqueue(App.queue, Fake.new(), greet_job, Greeting{name: "Ada"})
+        assert String.starts_with?(message, "two jobs of kind ")
+        _ = try jobs.enqueue(App.store, Fake.new(App.fakes), greet_job, Greeting{name: "Ada"})
         timer.sleep(Duration.seconds(1))
         assert states() == [(JobState.Available, 0)]
     end
@@ -128,11 +128,16 @@ group "a worker with a start rate"
 
     test "it starts no more jobs a second than its rate"
         Iter.each(1..=4, fn n ->
-            _ = jobs.enqueue(App.rated_queue, Fake.new(), greet_job, Greeting{name: "n${n}"})
+            _ = jobs.enqueue(
+                App.rated_store,
+                Fake.new(App.fakes),
+                greet_job,
+                Greeting{name: "n${n}"},
+            )
         end)
 
         started = Instant.now()
-        must Worker.start(App.rated, handlers())
+        must Worker.start(App.rated, known_jobs())
 
         Iter.each(1..=4, fn _ ->
             _ = next_report()

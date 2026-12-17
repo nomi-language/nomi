@@ -136,8 +136,8 @@ pub host type List<T>
     /// `Some` of the list without the element at zero-based `index`, or None
     /// when the index is outside the list. O(n): the elements before `index`
     /// are copied, and the ones after it are shared. For an index the code
-    /// knows is in range, `List.remove_at(list, index)!` returns the list and
-    /// traps on any other index.
+    /// knows is in range, `must List.remove_at(list, index)` returns the list
+    /// and traps on any other index.
     //! assert List.remove_at(["a", "b", "c"], 1) == Some(["a", "c"])
     //! assert must List.remove_at(["a", "b", "c"], 0) == ["b", "c"]
     //! assert List.remove_at(["a", "b", "c"], 3) == None
@@ -235,9 +235,9 @@ pub host type List<T>
     /// false. The rest is the list's own tail, shared, not copied; the run
     /// is a new list. `Iter.take_while` and `Iter.drop_while` give the two
     /// halves lazily, for any iterable.
-    //! assert List.split_while([1, 2, 3, 1], &(&1 < 3)) == ([1, 2], [3, 1])
-    //! assert List.split_while([5, 6], &(&1 < 3)) == ([], [5, 6])
-    //! assert List.split_while([1, 2], &(&1 < 3)) == ([1, 2], [])
+    //! assert List.split_while([1, 2, 3, 1], fn n -> n < 3) == ([1, 2], [3, 1])
+    //! assert List.split_while([5, 6], fn n -> n < 3) == ([], [5, 6])
+    //! assert List.split_while([1, 2], fn n -> n < 3) == ([1, 2], [])
     //
     pub fn split_while<T>(list: List<T>, pred: (T) -> Bool) -> (List<T>, List<T>)
         split_run(list, pred, [])
@@ -357,7 +357,7 @@ impl Debug for List<T> where T: Debug
     fn inspect(value: List<T>) -> String
         body =
             value
-            |> Iter.map(&Debug.inspect(&1))
+            |> Iter.map(Debug.inspect)
             |> String.join(", ")
 
         "[" + body + "]"
@@ -576,10 +576,14 @@ pub subtype NonEmptyList<T> List<T>
     /// The elements sorted by the key `key` returns for each, from the
     /// least key to the greatest, or from the greatest with `.Descending`,
     /// as `Iter.sort_by` sorts them; the sort is stable. A call may leave
-    /// `direction` out when `key` is written as a lambda, a capture or a
-    /// field accessor.
-    //! assert NonEmptyList.sort_by(["bb", "a", "ccc"], &String.length(&1)) == ["a", "bb", "ccc"]
-    //! assert NonEmptyList.sort_by([{k: 2}, {k: 1}], .k) == [{k: 1}, {k: 2}]
+    /// `direction` out when `key` is a lambda or a function's name.
+    //! assert NonEmptyList.sort_by(["bb", "a", "ccc"], String.length) == [
+    //!     "a",
+    //!     "bb",
+    //!     "ccc",
+    //! ]
+    //!
+    //! assert NonEmptyList.sort_by([{k: 2}, {k: 1}], fn item -> item.k) == [{k: 1}, {k: 2}]
     //! assert NonEmptyList.sort_by(["bb", "a", "ccc"], .Descending, String.length) == ["ccc", "bb", "a"]
     //
     pub fn sort_by<T, K>(

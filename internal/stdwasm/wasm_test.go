@@ -8,6 +8,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"github.com/nomi-language/nomi/rt"
 )
@@ -31,7 +33,7 @@ func mustCompile(t *testing.T, name string) rt.WasmModule {
 	return res.Ok
 }
 
-func newInstance(t *testing.T, m rt.WasmModule, limit int64, imports map[string]Import) rt.WasmInstance {
+func newInstance(t *testing.T, m rt.WasmModule, limit int64, imports map[string]stateless) rt.WasmInstance {
 	t.Helper()
 	inst, fail := instantiateWith(m, limit, imports)
 	if fail != nil {
@@ -43,13 +45,23 @@ func newInstance(t *testing.T, m rt.WasmModule, limit int64, imports map[string]
 
 // instantiateWith instantiates m with imports, each `module.name` declared
 // with the module's own types.
-func instantiateWith(m rt.WasmModule, limit int64, imports map[string]Import) (rt.WasmInstance, *rt.List[string]) {
+func instantiateWith(m rt.WasmModule, limit int64, imports map[string]stateless) (rt.WasmInstance, *rt.List[string]) {
 	return instantiateStopping(m, limit, imports, nil)
 }
 
 // instantiateStopping is instantiateWith, each import in stops answering
 // those values (kind, bits each) while the calling task is stopping.
-func instantiateStopping(m rt.WasmModule, limit int64, imports map[string]Import, stops map[string][]int64) (rt.WasmInstance, *rt.List[string]) {
+func instantiateStopping(m rt.WasmModule, limit int64, imports map[string]stateless, stops map[string][]int64) (rt.WasmInstance, *rt.List[string]) {
+	lifted := map[string]Import{}
+	for name, fn := range imports {
+		lifted[name] = lift(fn)
+	}
+	return instantiateHolding(m, limit, lifted, stops, rt.Unit{})
+}
+
+// instantiateHolding is instantiateStopping over imports that read and
+// replace the instance's state, which starts as state.
+func instantiateHolding(m rt.WasmModule, limit int64, imports map[string]Import, stops map[string][]int64, state rt.Value) (rt.WasmInstance, *rt.List[string]) {
 	var mods, names []string
 	var params, results, answers []*rt.List[int64]
 	var fns []Import
@@ -69,11 +81,25 @@ func instantiateStopping(m rt.WasmModule, limit int64, imports map[string]Import
 		}
 	}
 	fr := rt.NewFrame(context.Background())
-	res := Instantiate(fr, m, list(mods...), list(names...), list(params...), list(results...), list(answers...), list(fns...), rt.SmallInt(limit))
+	res := Instantiate(fr, m, list(mods...), list(names...), list(params...), list(results...), list(answers...), list(fns...), state, rt.SmallInt(limit))
 	if res.Tag != rt.TagOk {
 		return rt.WasmInstance{}, res.Err
 	}
 	return res.Ok, nil
+}
+
+// stateless is an import's function that keeps no state, as
+// `Import.plain` makes one; lift leaves the instance's state as it is.
+type stateless = func(fr *rt.Frame, mem rt.WasmMemory, args *rt.List[int64]) rt.Result[*rt.List[int64], string]
+
+func lift(f stateless) Import {
+	return func(fr *rt.Frame, mem rt.WasmMemory, state rt.Value, args *rt.List[int64]) rt.Result[Answer, string] {
+		res := f(fr, mem, args)
+		if res.Tag != rt.TagOk {
+			return rt.Err[Answer](res.Err)
+		}
+		return rt.Ok[Answer, string](Answer{F0: res.Ok, F1: state})
+	}
 }
 
 func call(inst rt.WasmInstance, export string, args ...int64) ([]int64, []string) {
@@ -253,7 +279,7 @@ func TestDrop(t *testing.T) {
 // results go back into the module.
 func TestImports_ReadAndWriteTheCallersMemory(t *testing.T) {
 	var kept rt.WasmMemory
-	inst := newInstance(t, mustCompile(t, "imports"), DefaultLimit, map[string]Import{
+	inst := newInstance(t, mustCompile(t, "imports"), DefaultLimit, map[string]stateless{
 		"env.shout": func(fr *rt.Frame, mem rt.WasmMemory, args *rt.List[int64]) rt.Result[*rt.List[int64], string] {
 			a := slice(args)
 			got := MemoryRead(mem, rt.SmallInt(a[1]), rt.SmallInt(a[3]))
@@ -289,7 +315,7 @@ func TestImports_AFailureTrapsTheCall(t *testing.T) {
 	m := mustCompile(t, "imports")
 	for _, tc := range []struct {
 		name string
-		fn   Import
+		fn   stateless
 		want []string
 	}{
 		{"an Err", func(*rt.Frame, rt.WasmMemory, *rt.List[int64]) rt.Result[*rt.List[int64], string] {
@@ -303,7 +329,7 @@ func TestImports_AFailureTrapsTheCall(t *testing.T) {
 		}, []string{"trapped", "import_failed", "env.twice", "it returned 0 values, and the module takes 1"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			inst := newInstance(t, m, DefaultLimit, map[string]Import{"env.shout": tc.fn, "env.twice": tc.fn})
+			inst := newInstance(t, m, DefaultLimit, map[string]stateless{"env.shout": tc.fn, "env.twice": tc.fn})
 			if _, fail := call(inst, "twice", kindI64, 1); !reflect.DeepEqual(fail, tc.want) {
 				t.Errorf("twice fails %q, want %q", fail, tc.want)
 			}
@@ -318,7 +344,7 @@ func TestImports_APanicUnwindsThroughTheCall(t *testing.T) {
 	panicking := func(*rt.Frame, rt.WasmMemory, *rt.List[int64]) rt.Result[*rt.List[int64], string] {
 		panic(nomiTrap{"boom"})
 	}
-	inst := newInstance(t, mustCompile(t, "imports"), DefaultLimit, map[string]Import{"env.shout": panicking, "env.twice": panicking})
+	inst := newInstance(t, mustCompile(t, "imports"), DefaultLimit, map[string]stateless{"env.shout": panicking, "env.twice": panicking})
 	func() {
 		defer func() {
 			if r := recover(); r != (nomiTrap{"boom"}) {
@@ -334,14 +360,37 @@ func TestImports_APanicUnwindsThroughTheCall(t *testing.T) {
 	}
 }
 
-// stoppingFrame is the frame of a task whose deadline has passed: it is
+// An import runs on the goroutine whose call reached it, in that call's
+// virtual-clock bubble when it has one, for an instance made in the bubble
+// too: a sleep in the import is the bubble's, so the call answers once the
+// bubble's clock has passed it and no real time has gone by.
+func TestImports_RunInTheCallersVirtualClockBubble(t *testing.T) {
+	m := mustCompile(t, "imports")
+	slow := func(_ *rt.Frame, _ rt.WasmMemory, args *rt.List[int64]) rt.Result[*rt.List[int64], string] {
+		time.Sleep(time.Second)
+		return rt.Ok[*rt.List[int64], string](list(kindI64, slice(args)[1]*2))
+	}
+	synctest.Test(t, func(t *testing.T) {
+		inst := newInstance(t, m, DefaultLimit, map[string]stateless{"env.shout": slow, "env.twice": slow})
+		start := time.Now()
+		if got, fail := call(inst, "twice", kindI64, 21); fail != nil || got[1] != 42 {
+			t.Errorf("twice(21) in a bubble = %v, %q, want 42", got, fail)
+		}
+		if took := time.Since(start); took != time.Second {
+			t.Errorf("the call took %v on the bubble's clock, want the import's 1s sleep", took)
+		}
+	})
+}
+
+// stoppingFrame is the frame of a call its host has stopped: it is
 // stopping, and its next safe point would unwind it.
 func stoppingFrame(t *testing.T) *rt.Frame {
 	t.Helper()
-	fr, release := rt.EnterDeadline(rt.NewFrame(context.Background()), rt.ContextWithDeadline(rt.ContextRoot(), rt.Instant(1)))
-	t.Cleanup(release)
+	host, endHost := context.WithCancel(context.Background())
+	endHost()
+	fr := rt.NewHostFrame(host)
 	if !fr.Stopping() {
-		t.Fatal("a frame past its deadline is not stopping")
+		t.Fatal("a frame its host stopped is not stopping")
 	}
 	return fr
 }
@@ -359,7 +408,7 @@ func TestImports_AStoppingTaskGetsTheDeclaredAnswer(t *testing.T) {
 		return rt.Ok[*rt.List[int64], string](list(kindI64, slice(args)[1]*2))
 	}
 	m := mustCompile(t, "imports")
-	answering, fail := instantiateStopping(m, DefaultLimit, map[string]Import{"env.shout": twice, "env.twice": twice}, map[string][]int64{"env.twice": {kindI64, 7}})
+	answering, fail := instantiateStopping(m, DefaultLimit, map[string]stateless{"env.shout": twice, "env.twice": twice}, map[string][]int64{"env.twice": {kindI64, 7}})
 	if fail != nil {
 		t.Fatalf("instantiate: %q", slice(fail))
 	}
@@ -372,7 +421,7 @@ func TestImports_AStoppingTaskGetsTheDeclaredAnswer(t *testing.T) {
 		t.Errorf("twice(21) after = %v, %q after %d runs, want 42 from one run", got, fail, ran)
 	}
 
-	running := newInstance(t, m, DefaultLimit, map[string]Import{"env.shout": twice, "env.twice": twice})
+	running := newInstance(t, m, DefaultLimit, map[string]stateless{"env.shout": twice, "env.twice": twice})
 	if got := Call(stopped, running, "twice", list(kindI64, 4)); got.Tag != rt.TagOk || slice(got.Ok)[1] != 8 || ran != 2 {
 		t.Errorf("twice(4) while stopping, with no answer declared = %+v after %d runs, want 8 from a run", got, ran)
 	}
@@ -381,12 +430,145 @@ func TestImports_AStoppingTaskGetsTheDeclaredAnswer(t *testing.T) {
 	}
 }
 
+// A deferred call runs as written (rt.Unstoppable): the cancel its task
+// stopped by does not end its frame, so an import it reaches runs even when
+// it declares an answer for a stopping task. The final stop the frame
+// carries, here its host's end, does end it, and from then the import
+// answers its declared values without running.
+func TestImports_ADeferredCallRunsItsImportsUntilTheFinalStop(t *testing.T) {
+	ran := 0
+	twice := func(_ *rt.Frame, _ rt.WasmMemory, args *rt.List[int64]) rt.Result[*rt.List[int64], string] {
+		ran++
+		return rt.Ok[*rt.List[int64], string](list(kindI64, slice(args)[1]*2))
+	}
+	inst, fail := instantiateStopping(mustCompile(t, "imports"), DefaultLimit, map[string]stateless{"env.shout": twice, "env.twice": twice}, map[string][]int64{"env.twice": {kindI64, 7}})
+	if fail != nil {
+		t.Fatalf("instantiate: %q", slice(fail))
+	}
+	t.Cleanup(func() { Drop(inst) })
+	host, endHost := context.WithCancel(context.Background())
+	defer endHost()
+	var cleanup *rt.Frame
+	inCanceledTaskUnder(rt.NewHostFrame(host), func(stopped *rt.Frame, cancel func()) {
+		cancel()
+		if !stopped.Ended() {
+			t.Fatal("a canceled task's frame has not ended")
+		}
+		cleanup = rt.Unstoppable(stopped)
+	})
+	if got := Call(cleanup, inst, "twice", list(kindI64, 21)); got.Tag != rt.TagOk || slice(got.Ok)[1] != 42 || ran != 1 {
+		t.Errorf("twice(21) in a deferred call of a stopped task = %+v after %d runs, want 42 from a run", got, ran)
+	}
+	endHost()
+	if got := Call(cleanup, inst, "twice", list(kindI64, 21)); got.Tag != rt.TagOk || !reflect.DeepEqual(slice(got.Ok), []int64{kindI64, 7}) || ran != 1 {
+		t.Errorf("twice(21) in a deferred call after the final stop = %+v after %d runs, want the declared 7 and no run", got, ran)
+	}
+}
+
+// inCanceledTask runs body as a task of a block, handing it a function
+// that cancels the task, and answers once the task has ended.
+func inCanceledTask(body func(fr *rt.Frame, cancel func())) {
+	inCanceledTaskUnder(rt.NewFrame(context.Background()), body)
+}
+
+// inCanceledTaskUnder is inCanceledTask with the block opened on root.
+func inCanceledTaskUnder(root *rt.Frame, body func(fr *rt.Frame, cancel func())) {
+	fr := rt.EnterScope(root)
+	defer rt.ScopeExit(fr, rt.Site{})
+	handle := make(chan rt.Task[int64], 1)
+	h := rt.ScopeStart(fr, rt.Site{}, rt.ScopeOf(fr), func(inner *rt.Frame) int64 {
+		task := <-handle
+		body(inner, func() { rt.TaskCancel(task) })
+		return 0
+	})
+	handle <- h
+	rt.TaskOutcomeOf(fr, rt.Site{}, h)
+}
+
+// A task canceled while an import with no answer declared for a stopping
+// task runs: the import's function runs to its end, a wait in it included,
+// and returns its values, so the instance stays usable. An import that
+// declares an answer, called afterward on the same frame, answers it
+// without running.
+func TestImports_AnImportTheCancelReachesRunsToItsEnd(t *testing.T) {
+	var cancel func()
+	shouted, slept, doubled := 0, 0, 0
+	shout := func(fr *rt.Frame, _ rt.WasmMemory, _ *rt.List[int64]) rt.Result[*rt.List[int64], string] {
+		shouted++
+		cancel()
+		rt.TimerSleep(fr, rt.Duration(time.Millisecond))
+		slept++
+		return rt.Ok[*rt.List[int64], string](nil)
+	}
+	twice := func(_ *rt.Frame, _ rt.WasmMemory, args *rt.List[int64]) rt.Result[*rt.List[int64], string] {
+		doubled++
+		return rt.Ok[*rt.List[int64], string](list(kindI64, slice(args)[1]*2))
+	}
+	inst, fail := instantiateStopping(mustCompile(t, "imports"), DefaultLimit, map[string]stateless{"env.shout": shout, "env.twice": twice}, map[string][]int64{"env.twice": {kindI64, 7}})
+	if fail != nil {
+		t.Fatalf("instantiate: %q", slice(fail))
+	}
+	t.Cleanup(func() { Drop(inst) })
+	var shoutRes, twiceRes rt.Result[*rt.List[int64], *rt.List[string]]
+	inCanceledTask(func(fr *rt.Frame, c func()) {
+		cancel = c
+		shoutRes = Call(fr, inst, "shout", list(kindI32, 0, kindI32, 0))
+		twiceRes = Call(fr, inst, "twice", list(kindI64, 21))
+	})
+	if shoutRes.Tag != rt.TagOk || shouted != 1 || slept != 1 {
+		t.Errorf("shout canceled in its import = %+v after %d calls and %d sleeps, want Ok after one of each", shoutRes, shouted, slept)
+	}
+	if twiceRes.Tag != rt.TagOk || !reflect.DeepEqual(slice(twiceRes.Ok), []int64{kindI64, 7}) || doubled != 0 {
+		t.Errorf("twice(21) after the cancel = %+v after %d runs, want the declared 7 and no run", twiceRes, doubled)
+	}
+	if got, fail := call(inst, "twice", kindI64, 21); fail != nil || got[1] != 42 || doubled != 1 {
+		t.Errorf("twice(21) after = %v, %q after %d runs, want 42 from one run", got, fail, doubled)
+	}
+}
+
+// A task canceled while an import that declares an answer for a stopping
+// task waits: the cancel ends the wait, and the import answers its declared
+// values, so the instance stays usable.
+func TestImports_AnAnsweringImportWhoseWaitTheCancelEndsAnswers(t *testing.T) {
+	var cancel func()
+	entered, slept := 0, 0
+	twice := func(fr *rt.Frame, _ rt.WasmMemory, args *rt.List[int64]) rt.Result[*rt.List[int64], string] {
+		entered++
+		if cancel != nil {
+			cancel()
+			rt.TimerSleep(fr, rt.Duration(time.Minute))
+			slept++
+		}
+		return rt.Ok[*rt.List[int64], string](list(kindI64, slice(args)[1]*2))
+	}
+	noop := func(*rt.Frame, rt.WasmMemory, *rt.List[int64]) rt.Result[*rt.List[int64], string] {
+		return rt.Ok[*rt.List[int64], string](nil)
+	}
+	inst, fail := instantiateStopping(mustCompile(t, "imports"), DefaultLimit, map[string]stateless{"env.shout": noop, "env.twice": twice}, map[string][]int64{"env.twice": {kindI64, 7}})
+	if fail != nil {
+		t.Fatalf("instantiate: %q", slice(fail))
+	}
+	t.Cleanup(func() { Drop(inst) })
+	var res rt.Result[*rt.List[int64], *rt.List[string]]
+	inCanceledTask(func(fr *rt.Frame, c func()) {
+		cancel = c
+		res = Call(fr, inst, "twice", list(kindI64, 21))
+	})
+	cancel = nil
+	if res.Tag != rt.TagOk || !reflect.DeepEqual(slice(res.Ok), []int64{kindI64, 7}) || entered != 1 || slept != 0 {
+		t.Errorf("twice(21) canceled in its import's wait = %+v after %d calls and %d sleeps, want the declared 7 after one call and no sleep", res, entered, slept)
+	}
+	if got, fail := call(inst, "twice", kindI64, 21); fail != nil || got[1] != 42 || entered != 2 {
+		t.Errorf("twice(21) after = %v, %q after %d calls, want 42 from a second", got, fail, entered)
+	}
+}
+
 // An answer for a stopping task must be values of the import's results.
 func TestInstantiate_ChecksTheStoppingAnswer(t *testing.T) {
 	noop := func(*rt.Frame, rt.WasmMemory, *rt.List[int64]) rt.Result[*rt.List[int64], string] {
 		return rt.Ok[*rt.List[int64], string](nil)
 	}
-	_, fail := instantiateStopping(mustCompile(t, "imports"), DefaultLimit, map[string]Import{"env.shout": noop, "env.twice": noop}, map[string][]int64{"env.twice": {kindF64, 0}})
+	_, fail := instantiateStopping(mustCompile(t, "imports"), DefaultLimit, map[string]stateless{"env.shout": noop, "env.twice": noop}, map[string][]int64{"env.twice": {kindF64, 0}})
 	want := []string{"mismatch", "the module's import env.twice returns [I64], and the Nomi function's answer while its task stops is [F64]"}
 	if !reflect.DeepEqual(slice(fail), want) {
 		t.Errorf("an F64 answer for an I64 result: %q, want %q", slice(fail), want)
@@ -401,13 +583,13 @@ func TestInstantiate_ChecksTheImports(t *testing.T) {
 	noop := func(*rt.Frame, rt.WasmMemory, *rt.List[int64]) rt.Result[*rt.List[int64], string] {
 		return rt.Ok[*rt.List[int64], string](nil)
 	}
-	if _, fail := instantiateWith(m, DefaultLimit, map[string]Import{"env.shout": noop}); !reflect.DeepEqual(slice(fail), []string{"missing_import", "env", "twice"}) {
+	if _, fail := instantiateWith(m, DefaultLimit, map[string]stateless{"env.shout": noop}); !reflect.DeepEqual(slice(fail), []string{"missing_import", "env", "twice"}) {
 		t.Errorf("without env.twice: %q", slice(fail))
 	}
 	fr := rt.NewFrame(context.Background())
 	res := Instantiate(fr, m, list("env", "env"), list("shout", "twice"),
 		list(list(kindI32, kindI32), list(kindI32)), list(list[int64](), list(kindI64)),
-		list(list[int64](), list[int64]()), list[Import](noop, noop), rt.SmallInt(DefaultLimit))
+		list(list[int64](), list[int64]()), list(lift(noop), lift(noop)), rt.Unit{}, rt.SmallInt(DefaultLimit))
 	want := []string{"mismatch", "the module's import env.twice takes [I64], and the Nomi function declares [I32]"}
 	if res.Tag == rt.TagOk || !reflect.DeepEqual(slice(res.Err), want) {
 		t.Errorf("env.twice declared over an I32: %+v, want %q", res, want)

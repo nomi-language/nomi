@@ -40,7 +40,7 @@ type ProjectImplIndex struct {
 
 	// ImplTypeArgSets appends every file's ImplTypeArgSets (interface
 	// type-argument templates), keyed [implTypeName][interfaceName]. Read
-	// by unify.go's lookupImplTypeArgs and lookupImplTypeArgSets after the
+	// by unify.go's implOfReceiver and lookupImplTypeArgSets after the
 	// file's own table.
 	ImplTypeArgSets map[string]map[string][]*ImplTypeArgs
 	// ImplBlocks is every file's FileAnalysis.ImplBlocks, by receiver and

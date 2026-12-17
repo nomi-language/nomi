@@ -22,10 +22,12 @@ fn pass(c: sql.Conn) -> sql.Conn
 end
 
 fn main()
-    h = Holder{db: Fake.new()}
-    held: List<sql.Conn> = [pass(h.db)]
-    io.print("${Iter.count(held)}")
-    sql.close_quietly(h.db)
+    concurrent scope
+        h = Holder{db: Fake.new(scope)}
+        held: List<sql.Conn> = [pass(h.db)]
+        io.print("${Iter.count(held)}")
+        sql.close_quietly(h.db)
+    end
 end
 `, "1\n")
 }
@@ -39,13 +41,14 @@ func TestQualifiedTypeName_AppFieldThroughItsModule(t *testing.T) {
 	irRunSource(t, `import std::io
 import std::sql
 import std::sql::testing.Fake
+import std::supervisors.Supervisor
 
 struct App
     db: sql.Conn
 end
 
 fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{db: Fake.new()})
+    Ok(App{db: Fake.new(Supervisor.new(max_running: 1))})
 end
 
 fn main()
@@ -95,7 +98,7 @@ impl Shape for Square
 end
 
 pub fn total(all: List<Shape>) -> Int
-    Iter.sum_by(all, &Shape.area(&1))
+    Iter.sum_by(all, Shape.area)
 end
 `,
 	}, "13\n")

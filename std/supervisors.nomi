@@ -1,6 +1,6 @@
 //# Supervisors: long-lived tasks that outlive the code that started them,
 //# restarted by policy when they stop. `Supervisor.new` makes one, and
-//# only during `boot`; `Supervisor.spawn` and `Supervisor.spawn_all` start
+//# only during `boot`; `Supervisor.spawn` and `Task.spawn_each` start
 //# work under it with a `Restart` disposition and a `Backoff` schedule,
 //# and `GiveUp` says what happens when the schedule runs out.
 //# `Supervisor.flush` waits for its tasks to finish. Where supervisors fit
@@ -8,11 +8,10 @@
 //# ([Concurrency](/spec/concurrency/)).
 
 import
+    bool.Bool
     duration.Duration
     int.PositiveInt
-    iter.Iter
-    lists.List
-    tasks.Task
+    tasks.{Closer, Owner, Task}
     unit.Unit
 end
 
@@ -45,7 +44,7 @@ pub enum Restart
     ///
     /// For work with no end, such as a worker draining a queue or a server
     /// reading an inbox. Such a task returning on its own is a bug: its loop
-    /// took a branch it should not have, or the channel it read was closed.
+    /// took a branch it should not have, or the stream it read ended.
     /// Under `Permanent` that is reported and the task restarted. Under the
     /// other two values the worker would stop with no report.
     Permanent
@@ -104,32 +103,6 @@ pub enum GiveUp
     Exit
 end
 
-/// How long `Supervisor.flush` may block.
-pub enum Wait
-    /// Block until the supervisor's work finishes, however long that takes.
-    Forever
-
-    /// Block until the work finishes or this much time passes, whichever
-    /// comes first. It returns as soon as the work is done. A bound past
-    /// about 292 years, the longest wait the clock counts, waits that long,
-    /// as `Forever` does.
-    UpTo Duration
-end
-
-/// How a `Supervisor.flush` ended.
-///
-/// A deadline on the `Context` in force stops the work that runs past
-/// it. A bound given to `flush` stops nothing and returns `TimedOut`, so
-/// the caller decides what a slow flush means.
-pub enum FlushOutcome
-    /// Every task outstanding when `flush` was called has finished.
-    Flushed
-
-    /// The bound ran out with work still outstanding. Nothing was
-    /// canceled: the work carries on, and shutdown still bounds it.
-    TimedOut
-end
-
 /// An owner for tasks that outlive the call that started them.
 ///
 /// A `concurrent` block does not produce its value until every task in
@@ -140,10 +113,11 @@ end
 /// one of these two owners.
 ///
 /// A supervisor is a set of tasks that share a policy. Its tasks share
-/// one `max_running` limit and wait on each other for a slot,
-/// `Supervisor.flush` waits for all of them, and shutdown drains all of
-/// them within one `shutdown_timeout`. Tasks under different supervisors
-/// do not affect each other. Put work under one supervisor when it
+/// one `max_running` limit and wait on each other for a slot, while its
+/// actors take no slot. `Supervisor.flush` waits for all of them but its
+/// actors, and shutdown drains all of them within one
+/// `shutdown_timeout`. Tasks under different supervisors do not affect
+/// each other. Put work under one supervisor when it
 /// should be treated the same way at shutdown and on failure, not
 /// because it serves the same feature.
 ///
@@ -152,16 +126,14 @@ end
 ///
 /// ```nomi
 /// struct App
-///     context: Context
-///     audit:   Supervisor
-///     notify:  Supervisor
+///     audit:  Supervisor
+///     notify: Supervisor
 /// end
 ///
 /// fn boot() -> Result<App, String>
 ///     Ok(App{
-///         context: Context.root(),
-///         audit:   Supervisor.new(shutdown_timeout: Duration.seconds(30), max_running: 4),
-///         notify:  Supervisor.new(shutdown_timeout: Duration.milliseconds(200), max_running: 50),
+///         audit:  Supervisor.new(shutdown_timeout: Duration.seconds(30), max_running: 4),
+///         notify: Supervisor.new(shutdown_timeout: Duration.milliseconds(200), max_running: 50),
 ///     })
 /// end
 /// ```
@@ -179,7 +151,11 @@ pub host type Supervisor
     /// knows that number. Work reaches a supervisor from call sites all
     /// over the program, so no limit would mean no limit for the whole
     /// run. A supervisor that holds one long-lived worker has
-    /// `max_running: 1`.
+    /// `max_running: 1`. The limit counts tasks only: an actor started
+    /// under the supervisor takes no slot, since it runs for the whole
+    /// program, and starts at once even when every slot is taken. A task
+    /// started on `Actor.as_owner` is one of the supervisor's tasks and takes
+    /// a slot.
     ///
     /// `shutdown_timeout` is how long shutdown lets this supervisor's work
     /// run before canceling it. Work that finishes within it is never
@@ -189,10 +165,15 @@ pub host type Supervisor
     /// wait for each other. When the timeout runs out, the runtime cancels
     /// what is left, waits up to one second for it to unwind and run its
     /// deferred calls, and then abandons it, so a task that never reaches
-    /// a safe point cannot hang shutdown. Boot's deferred calls run after
-    /// the drain, so they close what the work used only once the work has
-    /// stopped. A timeout past about 292 years, the longest wait the clock
-    /// counts, lets the work run until it finishes.
+    /// a safe point cannot hang shutdown. Actors are not work the timeout
+    /// waits for: they close after every supervisor's work has stopped,
+    /// one at a time, the one started last first, each running what is
+    /// queued and its `on_stop` function before the next closes. The longest
+    /// timeout among their supervisors bounds that phase, and the actors
+    /// still open when it runs out are canceled as work is. Boot's deferred
+    /// calls run after the drain, so they close what the work used only once
+    /// the work has stopped. A timeout past about 292 years, the longest
+    /// wait the clock counts, lets the work run until it finishes.
     ///
     /// `restart`, `backoff` and `on_give_up` say what happens when a task
     /// stops: see `Restart`, `Backoff` and `GiveUp`.
@@ -239,68 +220,101 @@ pub host type Supervisor
         on_give_up:       GiveUp,
     ) -> Supervisor
 
-    /// Starts `body` as a task under `supervisor` and returns at once.
-    ///
-    /// The call never blocks. When `max_running` tasks are already
-    /// running, the new task waits for a slot on its own.
-    ///
-    /// It returns a `Task`, as `Task.spawn` does, and this one need not be
-    /// awaited, because the supervisor drains it at shutdown. Use the
-    /// handle to cancel the task or to read its `Task.outcome`, or discard
-    /// it with `_ =`.
-    ///
-    /// The body must return `Unit`. Nobody has to await supervised work,
-    /// so a returned value would have nowhere to go, and a returned `Err`
-    /// would be dropped without a report. Wrap the call in a function that
-    /// handles the failure and reports it.
-    pub host fn spawn(supervisor: Supervisor, body: () -> Unit) -> Task<Unit>
+    // Starts `body` as a task under `supervisor` and returns at once, for
+    // `Owner.spawn`.
+    host fn start(supervisor: Supervisor, body: () -> Unit) -> Task<Unit>
 
-    /// Starts one task per item of `source` under `supervisor`, each
-    /// running `f` on its item.
-    ///
-    /// It takes no `max_running`: the supervisor's limit applies to these
-    /// tasks and to every other task spawned under it.
-    ///
-    /// `f` returns `Unit`, as all supervised work does, so there are no
-    /// values to collect. Use the handles to cancel tasks, or pass them to
-    /// `Task.await_all` to wait for this batch and not for everything
-    /// under the supervisor. It consumes the whole source, so a source that
-    /// is `Iter.infinite?` traps before any task is spawned.
-    pub host fn spawn_all<T>(
+    // Starts `body` as `start` does, and runs `ended` in the task once the
+    // supervisor will not run `body` again: after it returned and is not
+    // restarted, or after a failure the supervisor gave up on. Nothing runs
+    // between restarts, and a canceled task, as the drain cancels one, runs
+    // nothing. A trap in `ended` is reported as a task's failure is. std's
+    // own, for std::jobs' runs.
+    host fn spawn_with_end(
         supervisor: Supervisor,
-        source:     Iter<T>,
-        f:          (T) -> Unit,
-    ) -> List<Task<Unit>>
+        body:       () -> Unit,
+        ended:      () -> Unit,
+    ) -> Task<Unit>
+
+    // Starts `body` as `spawn_with_end` does, as a task that reads `inbox`
+    // until it closes, which the drain closes: a stream's when the drain
+    // starts, and an actor's after every supervisor's other tasks have
+    // ended, the actor started last first. A task the drain closed is not
+    // restarted. Answers `False`, starting nothing, once the drain has
+    // begun to close the actors. std's own, for `Owner.serve`.
+    host fn start_serving?(
+        supervisor: Supervisor,
+        inbox:      Closer,
+        body:       () -> Unit,
+        ended:      () -> Unit,
+    ) -> Bool
 
     /// Blocks until every task outstanding under `supervisor` has finished.
     ///
-    /// It cancels nothing. Shutdown cancels what is left when
-    /// `shutdown_timeout` runs out; `flush` waits and reports. Call it
+    /// It cancels nothing, and shutdown still cancels what is left when
+    /// `shutdown_timeout` runs out. Call it
     /// where queued work must have gone out before the program reports
     /// success, or in a test, so the background work a call started
     /// finishes before the test asserts on it.
     ///
-    /// A task is outstanding if it was spawned before the call: `spawn`
+    /// A task is outstanding if it was spawned before the call: `Supervisor.spawn`
     /// adds its task before it returns, so work started on an earlier line
     /// is always included, and work a flushed task spawns is waited for
-    /// too. Work spawned after the call is not waited for.
+    /// too. Work spawned after the call is not waited for. A stream's
+    /// producer is a task like these.
     ///
-    /// With no `bound` it waits as long as the work takes. Pass
-    /// `Wait.UpTo(d)` to limit the wait; when the time runs out it returns
-    /// `FlushOutcome.TimedOut` and the work carries on:
+    /// An actor under `supervisor` is not waited for: it runs until the
+    /// program drains, so one supervisor can hold an actor and the tasks
+    /// that use it. Nor is a task served under `Actor.as_owner`, which closes
+    /// with its actor. A task `Owner.spawn` starts on `Actor.as_owner(actor)`
+    /// is an ordinary task of the actor's supervisor, and is waited for.
+    ///
+    /// `flush` waits for the tasks, not for an actor's queue. A change a
+    /// task sends with `Actor.update` or another call has run by the time
+    /// the task ends. A change sent with `Actor.send` may still be queued
+    /// when `flush` returns, and a later `Actor.get` sees every change
+    /// queued before it.
+    ///
+    /// It waits as long as the work takes. `Task.with_timeout` around it limits the
+    /// wait, and `Err(TimedOut)` means the work carries on:
     ///
     /// ```nomi
-    /// case Supervisor.flush(App.notify, Wait.UpTo(Duration.seconds(5)))
-    ///     FlushOutcome.Flushed  -> report_sent()
-    ///     FlushOutcome.TimedOut -> carry_on()
+    /// case Task.with_timeout(Duration.seconds(5), fn -> Supervisor.flush(App.notify))
+    ///     Ok(_)         -> report_sent()
+    ///     Err(TimedOut) -> carry_on()
     /// end
     /// ```
-    pub fn flush(supervisor: Supervisor, bound = Wait.Forever) -> FlushOutcome
-        Supervisor.flush_bounded(supervisor, bound)
+    pub host fn flush(supervisor: Supervisor) -> Unit
+
+    // How many of `supervisor`'s tasks have started and not finished for
+    // good: running, waiting for a slot, or waiting to be restarted. A task
+    // started with `spawn_with_end` has left the count when its `ended`
+    // runs. std's own, for std::jobs' claimer, which counts its running
+    // jobs with it.
+    host fn unfinished(supervisor: Supervisor) -> Int
+end
+
+impl Owner for Supervisor
+    /// Starts `body` as a task under `owner` and returns at once.
+    ///
+    /// The call never blocks. When `max_running` tasks are already
+    /// running, the new task waits for a slot on its own. The supervisor
+    /// drains the task, so its handle need not be awaited: use it to cancel
+    /// the task or to read its `Task.outcome`, or discard it with `_ =`.
+    fn spawn(owner: Supervisor, body: () -> Unit) -> Task<Unit>
+        Supervisor.start(owner, body)
     end
 
-    // The two-argument extern, with no default of its own. See `new_exact`
-    // above: one owner for `bound: Wait = Wait.Forever`, and the only shape the
-    // IR builder lowers.
-    host fn flush_bounded(supervisor: Supervisor, bound: Wait) -> FlushOutcome
+    /// Starts `body` under `owner`, which closes `inbox` as the program
+    /// drains its supervisors. A stream's queue closes when the drain
+    /// starts, so a task reading it does not wait out a grace period. An
+    /// actor's inbox closes once every supervisor's other tasks have had
+    /// their grace period and ended, so their last calls are answered; the
+    /// actors then close one at a time, the one started last first, each
+    /// handling what is queued and ending before the next closes. `ended`
+    /// runs once the supervisor will not start `body` again, and at once
+    /// when the drain has begun to close the actors and `body` never starts.
+    fn serve(owner: Supervisor, inbox: Closer, body: () -> Unit, ended: () -> Unit) -> Unit
+        if not Supervisor.start_serving?(owner, inbox, body, ended) then ended()
+    end
 end

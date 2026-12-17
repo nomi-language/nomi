@@ -1965,36 +1965,7 @@ func TestParsePipeBindsTighterThanEquality(t *testing.T) {
 	}
 }
 
-// --- Captures ---
-
-func TestParsePlaceholder(t *testing.T) {
-	// "&add(1, &1)" → Capture{Call{Ident{"add"}, [IntLit{1}, Placeholder{1}]}}:
-	// a partial capture, whose `&1` is its call's open argument.
-	expr := parseExpr(t, "&add(1, &1)")
-	capture, ok := expr.(*ast.Capture)
-	if !ok {
-		t.Fatalf("expected *ast.Capture, got %T", expr)
-	}
-	call, ok := capture.Body.(*ast.Call)
-	if !ok || capture.PartialCall() != call {
-		t.Fatalf("expected a partial capture of a call, got %T", capture.Body)
-	}
-	fn, ok := call.Func.(*ast.Ident)
-	if !ok || fn.Name != "add" {
-		t.Errorf("expected Ident{add}, got %T %v", call.Func, call.Func)
-	}
-	if len(call.Args) != 2 {
-		t.Fatalf("expected 2 args, got %d", len(call.Args))
-	}
-	a1, ok := call.Args[0].(*ast.IntLit)
-	if !ok || a1.Value != 1 {
-		t.Errorf("expected IntLit{1}, got %T %v", call.Args[0], call.Args[0])
-	}
-	_, ok = call.Args[1].(*ast.Placeholder)
-	if !ok {
-		t.Errorf("expected Placeholder, got %T", call.Args[1])
-	}
-}
+// --- Multiline ---
 
 func TestParseMultilinePipe(t *testing.T) {
 	// "5\n|> double()" should parse same as "5 |> double()"
@@ -2116,45 +2087,6 @@ func TestParseEmptySetLiteral(t *testing.T) {
 	}
 	if len(set.Items) != 0 {
 		t.Fatalf("expected 0 items, got %d", len(set.Items))
-	}
-}
-
-func TestParsePipePlaceholder(t *testing.T) {
-	// "10 |> then &divide(100, &1)" → Binary{IntLit{10}, "|>", Then{Capture{Call{Ident{"divide"}, [IntLit{100}, Placeholder{1}]}}}}
-	expr := parseExpr(t, "10 |> then &divide(100, &1)")
-	bin, ok := expr.(*ast.Binary)
-	if !ok {
-		t.Fatalf("expected *ast.Binary, got %T", expr)
-	}
-	if bin.Op != "|>" {
-		t.Errorf("expected op |>, got %s", bin.Op)
-	}
-	left, ok := bin.Left.(*ast.IntLit)
-	if !ok || left.Value != 10 {
-		t.Errorf("expected left IntLit{10}, got %T %v", bin.Left, bin.Left)
-	}
-	then, ok := bin.Right.(*ast.Then)
-	if !ok || then.Capture == nil || then.Lambda != nil {
-		t.Fatalf("expected right *ast.Then applying a capture, got %T", bin.Right)
-	}
-	call, ok := then.Capture.Body.(*ast.Call)
-	if !ok {
-		t.Fatalf("expected the capture's body *ast.Call, got %T", then.Capture.Body)
-	}
-	fn, ok := call.Func.(*ast.Ident)
-	if !ok || fn.Name != "divide" {
-		t.Errorf("expected Ident{divide}, got %T %v", call.Func, call.Func)
-	}
-	if len(call.Args) != 2 {
-		t.Fatalf("expected 2 args, got %d", len(call.Args))
-	}
-	a1, ok := call.Args[0].(*ast.IntLit)
-	if !ok || a1.Value != 100 {
-		t.Errorf("expected IntLit{100}, got %T %v", call.Args[0], call.Args[0])
-	}
-	_, ok = call.Args[1].(*ast.Placeholder)
-	if !ok {
-		t.Errorf("expected Placeholder, got %T", call.Args[1])
 	}
 }
 
@@ -5299,15 +5231,12 @@ func TestParseRange_NoEndRejected(t *testing.T) {
 	}
 }
 
-// `(..)` is no full range: a `..` with no operand after it is the value
-// already at a field of an update, which the checker refuses outside one.
-func TestParseRange_FullFormIsTheCurrentValue(t *testing.T) {
-	g, ok := parseExpr(t, "(..)").(*ast.GroupedExpr)
-	if !ok {
-		t.Fatalf("`(..)` parsed as %T, want *ast.GroupedExpr", parseExpr(t, "(..)"))
-	}
-	if cv, ok := g.Expr.(*ast.CurrentValue); !ok || !cv.Operand {
-		t.Fatalf("`(..)` holds %T, want an operand *ast.CurrentValue", g.Expr)
+// `(..)` is no full range: a `..` with no operand after it stands where a
+// value goes, which a `..` never is.
+func TestParseRange_FullFormIsNoValue(t *testing.T) {
+	err := parseError(t, "(..)")
+	if pe, ok := err.(ParseError); !ok || pe.Code != DotDotOperandCode {
+		t.Fatalf("`(..)`: %v, want the %s error", err, DotDotOperandCode)
 	}
 }
 

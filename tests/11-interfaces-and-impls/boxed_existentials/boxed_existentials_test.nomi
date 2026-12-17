@@ -46,7 +46,7 @@ test "a parameter, a result, a list element, a field and a payload"
         7,
     ]
 
-    assert (xs |> Iter.map(&Show.show(&1)) |> String.join(",")) == "[i1],['s'],[[i2]],i7"
+    assert (xs |> Iter.map(Show.show) |> String.join(",")) == "[i1],['s'],[[i2]],i7"
     h = Holder{s: [8, 9]}
     assert Show.show(h.s) == "[i8 i9]"
     m: Option<Show> = Some(Vector["v"])
@@ -70,7 +70,7 @@ test "an embeds enum's struct variant beside its own variant and the struct"
     xs: List<Show> = [circle_shape(1), Shape.Dot, Circle{r: 2}]
 
     assert (xs
-    |> Iter.map(&Show.show(&1))
+    |> Iter.map(Show.show)
     |> String.join(", ")) == "shape circle 1, shape dot, circle 2"
 
     s: Show = circle_shape(3)

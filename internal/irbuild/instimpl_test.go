@@ -65,10 +65,54 @@ fn main()
     io.print(Bool.to_string(b |> Box.holds?("a")))
     io.print(Bool.to_string(via?(b, 2)))
     io.print(Bool.to_string(Box.holds_none?(b, ["x"])))
-    picks = Iter.filter([1, 2], &Holds.holds?(b, &1)) |> Iter.to_list()
+    picks = Iter.filter([1, 2], fn x -> Holds.holds?(b, x)) |> Iter.to_list()
     io.print(Debug.inspect(picks))
 end
 `, "True\nFalse\nTrue\nFalse\nTrue\n[1]\n")
+}
+
+// An interface function named as a value, where the receiver implements
+// the interface at several type arguments, runs the impl its expected
+// function type chooses, as the call in a lambda's body does.
+func TestInstImpl_AFunctionValueRunsTheImplItsTypeChooses(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; -short")
+	}
+	irRunSource(t, `import std::io
+
+interface Holds<T>
+    fn holds?(b: self, x: T) -> Bool
+end
+
+struct Box
+    n: Int
+    s: String
+end
+
+impl Holds<Int> for Box
+    fn holds?(b: Box, x: Int) -> Bool
+        b.n == x
+    end
+end
+
+impl Holds<String> for Box
+    fn holds?(b: Box, x: String) -> Bool
+        b.s == x
+    end
+end
+
+fn check?(f: (Box, String) -> Bool, b: Box) -> Bool
+    f(b, "a")
+end
+
+fn main()
+    b = Box{n: 1, s: "a"}
+    by_int: (Box, Int) -> Bool = Holds.holds?
+    io.print(Bool.to_string(by_int(b, 1)))
+    io.print(Bool.to_string(by_int(b, 2)))
+    io.print(Bool.to_string(check?(Holds.holds?, b)))
+end
+`, "True\nFalse\nTrue\n")
 }
 
 // A type argument only the result names is chosen by the expected type, for

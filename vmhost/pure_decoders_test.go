@@ -38,7 +38,7 @@ end
 
 pub fn csv_decode_rows() -> Result<List<Int>, csv.Error>
     rows = try csv.decode_rows("name,age\n\nAda,36\n\"Al\nan\",41\n")
-    Ok(rows |> Iter.map(.line) |> Iter.to_list())
+    Ok(rows |> Iter.map(fn r -> r.line) |> Iter.to_list())
 end
 
 pub fn xml_decode() -> Result<String, xml.Error>
@@ -93,7 +93,7 @@ pub fn http_multipart_form() -> Result<Option<String>, http.Error>
 end
 
 pub fn http_form_file() -> Result<String, http.Error>
-    Request.form_file(upload(), "doc") |> Result.map(.filename)
+    Request.form_file(upload(), "doc") |> Result.map(fn f -> f.filename)
 end
 
 pub fn http_json_as() -> Result<Map<String, Int>, http.Error>

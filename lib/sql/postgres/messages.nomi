@@ -358,7 +358,7 @@ end
 //! assert frame_length(Bytes.from_list([68, 0]), 0) == None
 //
 pub fn frame_length(data: Bytes, at: Int) -> Option<Int>
-    Bytes.int32_be_at(data, at + 1) |> Option.map(&(&1 + 1))
+    Bytes.int32_be_at(data, at + 1) |> Option.map(fn n -> n + 1)
 end
 
 /// The message of kind `kind` with body `body`, or why it does not read as

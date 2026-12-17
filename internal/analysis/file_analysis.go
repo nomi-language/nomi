@@ -272,11 +272,7 @@ type FileBodies struct {
 	// node, and ExpectedTypes maps every node checked against an expected
 	// type to that expected type: the declared parameter type at an argument,
 	// the annotation at a binding's value, the enclosing function's return
-	// type at its tail, the subject's type at a case arm. A partial
-	// capture's open argument whose position gives it a type
-	// (`&Iter.sum(&1)` mapped over a List of Lists) is recorded at that type
-	// against the slot it fills, so the view or coercion it takes there is
-	// recorded at the `&1` as at a written argument. Both are keyed by
+	// type at its tail, the subject's type at a case arm. Both are keyed by
 	// node, as PatternTypes is, and hold the checker's types as it left
 	// them, so a type variable inside one resolves through TypeVar.Resolved.
 	// The editor's completion reads them to know what a value is and what a
@@ -302,7 +298,7 @@ type FileBodies struct {
 	// RestatedPaths holds each operand in the new value of a field of an
 	// update that reads the field's current value by its path,
 	// `street: rename(ada.address.street)`, with the field's name
-	// (noteRestatedPaths). The editor shows a hint that `..` writes it.
+	// (noteRestatedPaths). The editor shows a hint that `old` writes it.
 	// Nil until the first record.
 	RestatedPaths map[*ast.FieldAccess]string
 	// PlainCounterparts holds each call whose Option result the value's
@@ -398,6 +394,18 @@ type FileBodies struct {
 	// (operator_impls.go). The editor's hover names it and go-to-definition
 	// opens its function. Nil until the first record.
 	OperatorImpls map[*ast.Binary]*OperatorImpl
+	// ImplFuncTypeParams maps each impl block's function that implements
+	// an interface function with type parameters of its own to its own type
+	// parameter that stands for each of the interface function's, by
+	// name: `T` to `U`
+	// for `fn within<U>` implementing `fn within<T>`. The impl may rename
+	// and reorder them, so they are matched by the signatures
+	// (implSigMatcher), and an interface function's type parameter the
+	// signature leaves unmatched has no entry. A call dispatched on an
+	// interface value at the interface function's type arguments reaches
+	// each implementor's function at its own through this record. Nil
+	// until the first record.
+	ImplFuncTypeParams map[*ast.FuncDef]map[string]string
 	// SubtypeLiterals maps each literal the checker typed as a subtype
 	// (`p: Port = 8080`, `Port(8080)`, a validated struct's literal with
 	// literal fields) to that subtype. The compiler evaluates its rules on
@@ -508,20 +516,10 @@ type FileBodies struct {
 	// lists a name's occurrences skips them (StandInReference). Nil until
 	// the first record.
 	StandIns map[Pos]bool
-	// FieldAccessors maps a field accessor (`.name`, `.address.city`) the
-	// checker accepted to the type it reads from: the parameter type of the
-	// function type its position expected. The IR builder lowers the
-	// accessor as a one-parameter closure over that type. Nil until the
-	// first record.
-	FieldAccessors map[*ast.FieldAccessor]Type
 	// TupleItems maps each field access that reads a tuple's item by its
 	// ordinal name (`pair.first`, a named tuple's `p.second`) to the item's
 	// zero-based index. A struct field named `first` is not in it.
 	TupleItems map[*ast.FieldAccess]int
-	// Placeholders holds each capture parameter `&N` the checker met, by
-	// position, with its length in bytes: the semantic tokens color it as a
-	// parameter. Nil until the first record.
-	Placeholders map[Pos]int
 	// ImplManifest records (interfaceName, typeName) pairs the file's
 	// call sites statically demand impls for, along with the list of
 	// Recording entries that each demanded the pair. Populated by the
@@ -871,7 +869,7 @@ func (fa *FileAnalysis) walkBodies(nodes []ast.Node, resetSymbols bool) bool {
 	return true
 }
 
-// recordPlaceholder records id, a bare `todo` that names no binding, as the
+// recordTodoPlaceholder records id, a bare `todo` that names no binding, as the
 // placeholder (TodoPlaceholders).
 func (fb *FileBodies) recordTodoPlaceholder(id *ast.Ident) {
 	if fb.TodoPlaceholders == nil {

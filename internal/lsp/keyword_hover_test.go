@@ -148,7 +148,7 @@ func TestHover_ContextualKeywords(t *testing.T) {
 			[]string{"a variant of this enum"}, nil},
 		{"open in an interface", "fn main() {}\n\ninterface Named\n  fn name(n: self) -> String\n\n  ▮open fn short(n: self) -> String\n    name(n)\n  end\nend\n",
 			[]string{"An open default of an interface"}, nil},
-		{"concurrent", "fn main()\n  x = ▮concurrent\n    1\n  end\n  io.inspect(x)\nend\n",
+		{"concurrent", "fn main()\n  x = ▮concurrent scope\n    1\n  end\n  io.inspect(x)\nend\n",
 			[]string{"opens a task scope", "/concurrency/"}, nil},
 		{"when before a guard", "fn f(n: Int) -> Int\n  case n\n    k ▮when k > 1 -> k\n    _ -> 0\n  end\nend\n",
 			[]string{"```nomi\nPattern when condition -> body\n```", "A guard"}, nil},

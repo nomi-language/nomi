@@ -57,9 +57,8 @@ func dumpErrors(b *strings.Builder, prefix string, errs []TypeError, path func(s
 // the checker gave every expression (by position and node kind), every
 // definition's type, what every reference resolves to and the type, call,
 // dispatch and `try` conversion it carries, every other fact the checker
-// records about a body node (expected types, target structs, field
-// accessors, lambda patterns,
-// subtests rows, application-field reads, punned labels, inferred bounds,
+// records about a body node (expected types, target structs, lambda
+// patterns, subtests rows, application-field reads, punned labels, inferred bounds,
 // type-method modules, block imports), the file's own impls and demands, its
 // imports, and its scopes from the module scope down. Two analyses of one file
 // that dump alike hold
@@ -135,14 +134,8 @@ func dumpFile(fa *FileAnalysis, errs []TypeError, root string, unused func(*Impl
 	for n, st := range fa.TargetStructs {
 		lines = append(lines, fmt.Sprintf("target %s = %s", at(n), typ(st)))
 	}
-	for n, t := range fa.FieldAccessors {
-		lines = append(lines, fmt.Sprintf("accessor %s = %s", at(n), typ(t)))
-	}
 	for n, i := range fa.TupleItems {
 		lines = append(lines, fmt.Sprintf("tuple item %s = %d", at(n), i))
-	}
-	for p, length := range fa.Placeholders {
-		lines = append(lines, fmt.Sprintf("placeholder %d:%d length %d", p.Line, p.Col, length))
 	}
 	for n, t := range fa.PatternTypes {
 		lines = append(lines, fmt.Sprintf("pattern %s = %s", at(n), typ(t)))
@@ -171,11 +164,14 @@ func dumpFile(fa *FileAnalysis, errs []TypeError, root string, unused func(*Impl
 	for n, why := range fa.HostJSONForms {
 		lines = append(lines, fmt.Sprintf("host json form %s = %q", at(n), why))
 	}
+	for fd, names := range fa.ImplFuncTypeParams {
+		lines = append(lines, fmt.Sprintf("impl fn type params %s = %v", at(fd), names))
+	}
 	for n, r := range fa.AppReads {
-		lines = append(lines, fmt.Sprintf("app read %s = %s.%s %s", at(n), typ(r.App), r.Field.Name, r.ContextField))
+		lines = append(lines, fmt.Sprintf("app read %s = %s.%s", at(n), typ(r.App), r.Field.Name))
 	}
 	for pos, r := range fa.AppReadsByPos {
-		lines = append(lines, fmt.Sprintf("app read %d:%d = %s.%s %s", pos.Line, pos.Col, typ(r.App), r.Field.Name, r.ContextField))
+		lines = append(lines, fmt.Sprintf("app read %d:%d = %s.%s", pos.Line, pos.Col, typ(r.App), r.Field.Name))
 	}
 	for pos, sym := range fa.PunnedFieldLabels {
 		if sym != nil {
@@ -329,7 +325,7 @@ func DumpProgramForTest(p *CheckedProgram) string {
 func syntaxErrors(errs []parser.ParseError) []TypeError {
 	out := make([]TypeError, len(errs))
 	for i, e := range errs {
-		out[i] = TypeError{Line: e.Line, Col: e.Col, Message: e.Message, Hints: e.Hints}
+		out[i] = TypeError{Line: e.Line, Col: e.Col, Code: e.Code, Message: e.Message, Hints: e.Hints}
 	}
 	return out
 }

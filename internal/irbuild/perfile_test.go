@@ -463,3 +463,34 @@ end
 		t.Fatalf("a rule check of the program main.nomi lowered on its own links names %s", split)
 	}
 }
+
+// TestRelowerEachFileSpellsTheStructInterface lowers a file that boxes its
+// structs into std's `Struct` interface and then lowers it on its own, which
+// spells the interface by its module: no file holds its declaration
+// (structIfaceDef).
+func TestRelowerEachFileSpellsTheStructInterface(t *testing.T) {
+	defer RelowerEachFile()()
+	path := filepath.Join(t.TempDir(), "main.nomi")
+	src := `struct Dog
+    name: String
+end
+
+fn count_shapes(shapes: List<Struct>) -> Int
+    Iter.count(shapes)
+end
+
+fn main()
+    dbg count_shapes([Dog{name: "Fido"}, {tag: "anon"}])
+end
+`
+	if err := os.WriteFile(path, []byte(src), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	p, err := Analyze(path)
+	if err != nil {
+		t.Fatalf("the front end rejects this, so nothing below is tested: %v", err)
+	}
+	if _, _, err := GenerateIR(p); err != nil {
+		t.Fatal(err)
+	}
+}

@@ -26,13 +26,13 @@ end
 
 impl Show for List<T> where T: Show
     fn show(xs: List<T>) -> String
-        "[" + (xs |> Iter.map(&T.show(&1)) |> String.join(" ")) + "]"
+        "[" + (xs |> Iter.map(T.show) |> String.join(" ")) + "]"
     end
 end
 
 impl Show for Vector<T> where T: Show
     fn show(xs: Vector<T>) -> String
-        "Vector[" + (xs |> Iter.map(&T.show(&1)) |> String.join(" ")) + "]"
+        "Vector[" + (xs |> Iter.map(T.show) |> String.join(" ")) + "]"
     end
 end
 
@@ -68,7 +68,7 @@ end
 
 impl Has<Int> for List<Int>
     fn count_of(xs: List<Int>, x: Int) -> Int
-        Iter.count_by(xs, &(&1 == x))
+        Iter.count_by(xs, fn n -> n == x)
     end
 end
 

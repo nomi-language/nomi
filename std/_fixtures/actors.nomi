@@ -1,0 +1,49 @@
+//# Test-only. An actor whose state holds a value of an interface this
+//# module declares and the program implements, kept in a struct this module
+//# declares: the actor's type is std::actors' generic `Actor` at a type that
+//# holds the interface. Loaded only by a test binary with
+//# NOMI_STD_FIXTURES=1 (std.FixturesLoaded).
+
+import
+    actors.Actor
+    actors.Turn.Ready
+    int.Int
+    results.Result.{self, Err, Ok}
+    strings.String
+end
+
+/// A name the program gives.
+pub interface Named
+    fn name(named: self) -> String
+end
+
+/// An actor that holds a name and how many times it was counted.
+pub struct Counter
+    actor: Actor<(Named, Int)>
+end
+
+/// Counts `named` `times` times in an actor, then answers its name and the
+/// count.
+pub fn count(named: Named, times: Int) -> String
+    got =
+        concurrent scope
+            counter = Counter{actor: Actor.new(scope, (named, 0))}
+            bump(counter, times)
+
+            Actor.get(counter.actor, fn held -> Ready(held))
+            |> Result.map(fn held -> "${Named.name(held.first)} ${held.second}")
+        end
+
+    case got
+        Ok(text) -> text
+        Err(_)   -> "stopped"
+    end
+end
+
+// Counts `times` more in `counter`'s actor.
+fn bump(counter: Counter, times: Int)
+    if times > 0 then
+        _ = Actor.update(counter.actor, fn (named, n) -> Ready((named, n + 1)))
+        bump(counter, times - 1)
+    end
+end

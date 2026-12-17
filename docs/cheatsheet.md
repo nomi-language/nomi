@@ -70,10 +70,9 @@ test result: ok. 1 passed, 0 failed
   `Shape.Circle{radius: 1.0}`, `.Circle{radius: 1.0}`, in an `if` or `case`
   head as anywhere else. A named tuple is its name and its elements:
   `Pair(1, "x")`.
-- A tuple's items are read by ordinal, counting from one as `&1` does:
-  `t.first`, `t.second`, ... `t.twentieth`, never `t.0`. A named tuple reads
-  them the same way, and so do accessors and captures: `Iter.map(.second)`,
-  `&(&1.first * 2)`.
+- A tuple's items are read by ordinal, counting from one: `t.first`,
+  `t.second`, ... `t.twentieth`, never `t.0`. A named tuple reads them the
+  same way.
 - A tuple is its parentheses with a comma inside: `(a, b)`; `(x)` only
   groups. Passed as a call's one argument it keeps its own parentheses,
   `f((a, b))`, and a function type taking one tuple is `((A, B)) -> C`.
@@ -89,9 +88,10 @@ test result: ok. 1 passed, 0 failed
   a struct, `key =>` a map. `{}` is the empty map, since an anonymous struct
   has at least one field.
 - An update copies a struct with fields changed: `{..p, y: 5}`. In a field's
-  new value, `..` is the value already there: `{..user, address: {..,
-  city: "NYC"}}` changes only the city, and `{..user, visits: .. + 1}` counts
-  one more. Write `..`, not the path again (`user.visits`).
+  new value, `..` is the rest of the value already there and `old` is that
+  value: `{..user, address: {.., city: "NYC"}}` changes only the city, and
+  `{..user, visits: old + 1}` counts one more. Write `old`, not the path
+  again (`user.visits`).
 - A field or a named argument whose value is a binding of its own name is
   punned with its colon: `Point{x:, y:}`, `{name:}`, `Response.json(body,
   status:)`. The name alone is no field: `Point{x}` is an error.
@@ -145,7 +145,7 @@ test "literals"
     pair = (2, "Ada")
 
     assert moved == Point{x: 1, y: 5}
-    assert {..moved, y: .. + 1} == Point{x: 1, y: 6}
+    assert {..moved, y: old + 1} == Point{x: 1, y: 6}
     assert {"a" => 1, "b" => 2} == {"b" => 2, "a" => 1}
     assert "${name} has ${count}" == "Ada has 2"
     assert pair.second == name
@@ -305,8 +305,8 @@ test result: ok. 1 passed, 0 failed
   or leaves it out.
 - There are no exceptions. A function that can fail returns `Option<T>`
   (`Some(v)`, `None`) or `Result<T, E>` (`Ok(v)`, `Err(e)`).
-- `try x` returns an `Err` or `None` from the enclosing function or test (in
-  a lambda, the lambda, as `return` does), and `must x` traps on one. Each
+- `try x` returns an `Err` or `None` from the innermost function, lambda
+  or test, as `return` does, and `must x` traps on one. Each
   binds as prefix `-`: `try load().name` tries the field. `main` may return
   a `Result`.
 - When the `Err`'s type is not the function's declared error type, `try`
@@ -416,8 +416,8 @@ test result: ok. 1 passed, 0 failed
 - A fold's starting value comes before its callback:
   `Iter.reduce(xs, 0, fn acc, x -> acc + x)`. So do `Iter.scan`,
   `Iter.map_reduce` and `Iter.loop`.
-- A capture is a short lambda: `&(&1 * 10)`, `&Map.get(m, &1)`,
-  `&"id ${&1}"`.
+- A callback is a function's name (`Iter.map(xs, String.length)`) or a
+  lambda (`fn user -> user.name`).
 - There are no `for` or `while` loops. Use `Iter` functions, recursion (tail
   calls run in constant stack), or `Iter.loop(start, fn state -> ...)` with
   `break`.
@@ -429,7 +429,7 @@ test "iteration and pipes"
     evens =
         1..=10
         |> Iter.filter(fn n -> Int.remainder(n, 2) == 0)
-        |> Iter.map(&(&1 * 10))
+        |> Iter.map(fn n -> n * 10)
         |> Iter.to_list()
 
     assert evens == [20, 40, 60, 80, 100]
@@ -458,11 +458,11 @@ test result: ok. 1 passed, 0 failed
   alone on its line, one per line below, then `end`. Unused imports are
   errors.
 - A file import binds the file's short name, the path's last segment (`io`,
-  `posts`), and nothing else: `db::posts.find(1)` after `import db::posts`
-  is an error. Importing a directory (`import db`) binds its name, and a
-  path below it reaches a file: `db::posts.find(1)`, `x: db::schema.Post`.
-  Two imports of one short name are an error; import their directories
-  instead, or alias one.
+  `posts`): `db::posts.find(1)` after `import db::posts` is an error. A path
+  below an imported directory's or file's name reaches a file below it:
+  `db::posts.find(1)` after `import db`, `http::testing` after
+  `import std::http`. Two imports of one short name are an error; import what
+  is above them and write the paths (`http::testing`), not `as`.
 - Names are snake_case, types PascalCase. A `Bool` function ends in `?`
   (`empty?`), a `Bool` value may (`near?`), nothing else.
 
@@ -509,8 +509,7 @@ entry_points = ["main"]
 
 - A program's configuration and dependencies are one app struct. The entry
   file's `fn boot(startup: Startup) -> Result<App, E>` builds it from the
-  arguments and environment. An `Err` stops the program before `main`. The
-  struct has at most one `Context` field, built with `Context.root()`.
+  arguments and environment. An `Err` stops the program before `main`.
 - Code reads a field as `App.field`. `with App.field = value` replaces
   one field to the end of the block. A closure keeps the fields in force
   where it is made.
@@ -523,17 +522,16 @@ entry_points = ["main"]
   the setup value with a pattern: `test "loads rows", db`. Each test runs
   clock, boot, setup and body afresh. `clock Clock.Virtual` makes waits
   instant.
-- Tasks start only in a `concurrent` block (on its own line, to `end`),
-  which waits for them: `Task.spawn(fn -> ...)` and `Task.await(task)`, from
-  `std::tasks`. Await or cancel each task; `Task.await_all_ok`, `Task.race`
-  and `Task.within` cancel the rest. `std::channels` splits a channel into a
-  `Sender` and `Receiver`. A `Supervisor` is made only in `boot`;
-  std::actors's `Agent` owns a value.
+- `concurrent scope` binds a block's `Scope`; the block waits for its
+  tasks: `Task.spawn(scope, fn -> ...)`. A function that spawns takes
+  `scope: Scope`, or `owner: Owner` (a scope, or a `Supervisor` from
+  `boot`) for `Actor.new` and `Owner.spawn`. Await or cancel each spawned
+  task; it and the scope stay in the block.
 
 ```nomi-run
 import
     std::io
-    std::tasks.Task
+    std::tasks.{Scope, Task}
 end
 
 struct App
@@ -562,15 +560,19 @@ group "greetings"
     end
 
     test "tasks"
-        total =
-            concurrent
-                a = Task.spawn(fn -> 20)
-                b = Task.spawn(fn -> 22)
-                Task.await(a) + Task.await(b)
+        n =
+            concurrent scope
+                sum(scope, 20, 22)
             end
 
-        assert total == 42
+        assert n == 42
     end
+end
+
+fn sum(scope: Scope, a: Int, b: Int) -> Int
+    x = Task.spawn(scope, fn -> a)
+    y = Task.spawn(scope, fn -> b)
+    Task.await(x) + Task.await(y)
 end
 ```
 <!-- expect

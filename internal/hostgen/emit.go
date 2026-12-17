@@ -258,6 +258,10 @@ func (g *Generator) boxed(b Binding, name string) (regCall, []byte, error) {
 		return regCall{}, nil, fmt.Errorf("a variadic Go function has no Nomi projection")
 	}
 	decl := b.Decl.Decl
+	// A generic declaration's type parameters, and those of the generic
+	// type whose body declares it, cross as the machine's own values
+	// (SParam).
+	defer g.res.TypeParams(append(slices.Clone(b.Decl.ReceiverParams), decl.TypeParams...))()
 	// A Go function whose first parameter is *rt.Frame is handed the
 	// caller's frame: it is a cancellation point or reads the activation,
 	// which is read off the signature rather than declared, as irbuild's
@@ -636,6 +640,9 @@ func (g *Generator) results(w *bytes.Buffer, key, shown string, want *Shape, val
 	for i, e := range want.Elems {
 		slots[i] = e.Slot()
 	}
+	if err := builtHolds(want); err != nil {
+		return "", err
+	}
 	d := g.tupleDesc(slots)
 	fmt.Fprintf(w, "\ttup := b.%s.New()\n", d)
 	offsets := layoutOffsets(slots)
@@ -655,6 +662,9 @@ func (g *Generator) results(w *bytes.Buffer, key, shown string, want *Shape, val
 func (g *Generator) store(w *bytes.Buffer, rec string, off int, s *Shape, t reflect.Type, expr string, boxed bool, wrap string) error {
 	if wrap == "" {
 		wrap = "err"
+	}
+	if s.Kind == SParam {
+		return paramInRecord(s)
 	}
 	if boxed {
 		switch s.Kind {
@@ -731,6 +741,11 @@ func (g *Generator) in(s *Shape, t reflect.Type) (string, error) {
 	fmt.Fprintf(&w, "// %s reads a %s as Go %s.\nfunc (b *bound) %s(fr *rt.Frame, v rt.Value) (out %s, err error) {\n", name, s, goT, name, goT)
 	fail := "\t\treturn out, err\n"
 	switch {
+	case s.Kind == SParam:
+		if !isMachineValue(t) {
+			return "", fmt.Errorf("type parameter %s crosses as Go rt.Value, not %s", s.Name, t)
+		}
+		w.WriteString("\treturn v, nil\n")
 	case isScalar(s):
 		if err := compatible(s, t); err != nil {
 			return "", err
@@ -987,6 +1002,11 @@ func (g *Generator) out(s *Shape, t reflect.Type) (string, error) {
 	var w bytes.Buffer
 	fmt.Fprintf(&w, "// %s builds a %s from Go %s.\nfunc (b *bound) %s(v %s) (rt.Value, error) {\n", name, s, goT, name, goT)
 	switch {
+	case s.Kind == SParam:
+		if !isMachineValue(t) {
+			return "", fmt.Errorf("type parameter %s crosses as Go rt.Value, not %s", s.Name, t)
+		}
+		w.WriteString("\treturn v, nil\n")
 	case isScalar(s):
 		x, err := g.widen(s, t, "v")
 		if err != nil {
@@ -1079,6 +1099,33 @@ func (g *Generator) out(s *Shape, t reflect.Type) (string, error) {
 // Go type its value is.
 func rtHeldRefusal(s *Shape, t reflect.Type) error {
 	return fmt.Errorf("%s crosses as Go %s, not %s", s.Name, rtHeld[s.Name], t)
+}
+
+// isMachineValue reports whether t is rt.Value, the Go type a type
+// parameter's value crosses as.
+func isMachineValue(t reflect.Type) bool {
+	return t.Kind() == reflect.Interface && t.NumMethod() == 0
+}
+
+// paramInRecord refuses a type parameter in a record the adapter builds: a
+// record's layout gives each field the bank of its type, so a tuple, struct
+// or variant holding a type parameter is laid out once per instance, and
+// the adapter has one layout to build with. Reading one the program built
+// is by its own layout, and a List or Map holds its elements boxed.
+func paramInRecord(s *Shape) error {
+	return fmt.Errorf("type parameter %s is in a record the adapter builds, whose layout differs per instance; "+
+		"return it on its own, in a List, or through a callback's argument", s.Name)
+}
+
+// builtHolds refuses a tuple the adapter builds from several Go results when
+// a component is a type parameter (paramInRecord).
+func builtHolds(s *Shape) error {
+	for _, e := range s.Elems {
+		if e.Kind == SParam {
+			return paramInRecord(e)
+		}
+	}
+	return nil
 }
 
 func isScalar(s *Shape) bool {
@@ -1344,7 +1391,7 @@ func inShapeKey(s *Shape) string { return shapeKeyOf(s, true) }
 
 func shapeKeyOf(s *Shape, ranges bool) string {
 	switch s.Kind {
-	case SStruct, SDistinct, SHost, SEnum:
+	case SStruct, SDistinct, SHost, SEnum, SParam:
 		return fmt.Sprintf("%d:%s", s.Kind, s.Name)
 	}
 	parts := make([]string, len(s.Elems))
@@ -1492,6 +1539,11 @@ func (g *Generator) typ(t reflect.Type) (string, error) {
 			fields[i] = f.Name + " " + s
 		}
 		return "struct{ " + strings.Join(fields, "; ") + " }", nil
+	case reflect.Interface:
+		if isMachineValue(t) {
+			// A type parameter's value (SParam).
+			return "rt.Value", nil
+		}
 	}
 	return "", fmt.Errorf("Go %s has no spelling the generator writes", t)
 }

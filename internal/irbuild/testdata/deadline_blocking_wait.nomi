@@ -1,61 +1,39 @@
-// A REBOUND DEADLINE MUST BOUND WHAT A SCOPE WAITS ON, not only what it reads.
+// A TIME LIMIT MUST END WHAT ITS BODY WAITS ON.
 //
-// `with Run.context = Context.with_timeout(…) { … }` writes the tightened Context into the
-// app-field cell, where `Context.deadline_remaining` reads it. Every BLOCKING
-// operation has to observe it as well. Eight of them select on the frame's Go
-// context: `timer.sleep`, `Sender.send`, `Receiver.receive`, `Task.await`,
-// `Task.outcome`, the `concurrent` scope wait, `Supervisor.flush`, and the
-// `CancelIfDone` safe point. So the rebound Nomi deadline has to reach that
-// Go context too.
+// `Task.with_timeout(timeout, body)` runs the body as a task and cancels it
+// when the time runs out. A body blocked in a wait must wake then: a
+// `timer.sleep`, a `Task.await`, a `Task.outcome`, a `concurrent` scope's
+// wait and `Supervisor.flush` all select on the task's Go context, and the
+// cancel ends it.
 //
 // Getting this wrong is invisible to most output comparisons, because a
-// deadline that is only too LOOSE produces no wrong string: a blocking call
-// that consulted the unfloored deadline would simply wait too long.
-// `rt.ContextWithFloor` and `rt/context.go` state the same requirement from
-// the runtime side.
-//
-// The shape is the tour's `concurrency.md:L812`, which bounds a five-minute
-// sleep with a 50ms deadline and answers in a fraction of a second. The corpus
-// carries the shape as well, so the check does not depend on the tour.
-//
-// A run that ignores the rebound deadline prints no wrong line here either. It
-// hangs for the hour `slow` sleeps, and the harness's timeout is what reports
-// it; the output rows below then say which scope was waiting and which was
-// not.
+// limit that is only too LOOSE produces no wrong string: a blocking call that
+// ignored the cancel would simply wait too long. A run that ignores it prints
+// no wrong line here either. It hangs for the hour `slow` sleeps, and the
+// harness's timeout is what reports it; the output rows below then say which
+// wait was bounded and which was not.
 //
 // # THE REAL CLOCK, DELIBERATELY, AND NOT A COUNTER
 //
 // No `clock Clock.Virtual` and no `group` that would put this in a
 // `testing/synctest` bubble. Virtual time makes a sleep INSTANT, so this file
-// would pass under it whether the deadline is observed or not — the bug
+// would pass under it whether the limit is observed or not — the bug
 // survives precisely where the sleep is real. The trade is that the file takes
 // real milliseconds; the sleeps are sized so a correct implementation finishes
 // in well under a second and a broken one takes an hour.
 //
 // It is also not a counter. Nothing here asserts "cancellation was polled N
 // times": the observable is that a bounded wait RESOLVES EARLY and reports
-// `Canceled`, which is what a reader of std/timer is promised
-// ("cancellation of that block's context ends the sleep early without
-// producing a user-visible error") and what no safe point can deliver, because
-// a blocking sleep reaches none of the three.
+// `TimedOut`, which no safe point can deliver, because a blocking sleep
+// reaches none.
 //
 // The unbounded control is what makes the bounded rows non-vacuous: without it
-// a build that reported `Canceled` for every task would pass.
+// a build that timed out every body would pass.
 import
     std::duration.Duration
     std::io
-    std::tasks.{Outcome, Task}
+    std::tasks.{Outcome, Task, TimedOut}
     std::timer
-end
-
-// The context is read and replaced as an application field, which needs a
-// boot to name the application type.
-struct Run
-    context: Context
-end
-
-fn boot() -> Result<Run, String>
-    Ok(Run{context: Context.root()})
 end
 
 // An hour, so a wait that is not bounded cannot finish inside any timeout.
@@ -69,20 +47,14 @@ fn quick() -> Int
     2
 end
 
-// The deadline covers `slow` and nothing else. `Task.outcome` sits outside it.
-fn slow_bounded() -> Int
-    with Run.context = Context.with_timeout(Run.context, Duration.milliseconds(20))
-    slow()
+fn describe(label: String, result: Result<Int, TimedOut>) -> Unit
+    case result
+        Ok(v)  -> io.print(label + ": completed " + Display.to_string(v))
+        Err(_) -> io.print(label + ": timed out")
+    end
 end
 
-// A deadline the work fits inside, so the bounded case is not "always
-// canceled". Same construct, opposite answer.
-fn quick_bounded() -> Int
-    with Run.context = Context.with_timeout(Run.context, Duration.seconds(30))
-    quick()
-end
-
-fn describe(label: String, outcome: Outcome<Int>) -> Unit
+fn describe_outcome(label: String, outcome: Outcome<Int>) -> Unit
     case outcome
         .Completed(v) -> io.print(label + ": completed " + Display.to_string(v))
         .Canceled     -> io.print(label + ": canceled")
@@ -91,44 +63,32 @@ fn describe(label: String, outcome: Outcome<Int>) -> Unit
 end
 
 fn main()
-    // BOUNDED AND EXCEEDED: the sleep must end early and the task unwind.
-    bounded =
-        concurrent
-            t = Task.spawn(fn -> slow_bounded())
-            Task.outcome(t)
-        end
-
-    describe("bounded", bounded)
+    // BOUNDED AND EXCEEDED: the sleep must end early and the body unwind.
+    describe("bounded", Task.with_timeout(Duration.milliseconds(20), fn -> slow()))
 
     // BOUNDED AND MET: the same construct with room to finish. The control that
-    // stops the row above from passing for a build that cancels everything.
-    met =
-        concurrent
-            t = Task.spawn(fn -> quick_bounded())
-            Task.outcome(t)
+    // stops the row above from passing for a build that times out everything.
+    describe("met", Task.with_timeout(Duration.seconds(30), fn -> quick()))
+
+    // A LIMIT AROUND A SCOPE: the body waits on a task of its own, and the
+    // cancel reaches that wait through the scope.
+    nested = Task.with_timeout(Duration.milliseconds(20), fn ->
+        concurrent scope
+            t = Task.spawn(scope, fn -> slow())
+            Task.await(t)
         end
+    end)
 
-    describe("met", met)
+    describe("nested", nested)
 
-    // NO REBIND AT ALL: a deadline-free scope must still complete, so the frame
-    // the rebind installs is shown to be scoped rather than sticky.
-    plain =
-        concurrent
-            t = Task.spawn(fn -> quick())
-            Task.outcome(t)
-        end
-
-    describe("plain", plain)
-
-    // AFTER the bounded scope has exited, in the SAME activation: the caller's
-    // own waits must not have inherited the child's deadline. This is what the
-    // frame restore buys, and a build that installed the deadline without
-    // restoring it would print `canceled` here.
+    // AFTER the bounded calls have returned, in the SAME activation: the
+    // caller's own waits must not have inherited a limit. A build that leaked
+    // one would print `canceled` here.
     after =
-        concurrent
-            t = Task.spawn(fn -> quick())
+        concurrent scope
+            t = Task.spawn(scope, fn -> quick())
             Task.outcome(t)
         end
 
-    describe("after", after)
+    describe_outcome("after", after)
 end

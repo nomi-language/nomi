@@ -13,8 +13,8 @@ import (
 // Bool) -> Option<Int>`, and where a `(String) -> Option<Int>` is expected it is
 // that function, whose call fills `strict` (spec §7, *Default Arguments*:
 // "Defaults fill a function value only where a shorter type is expected";
-// defaultFilledFuncValue). Its defaults, a lambda's own and a partial's open
-// ones belong to the name and its local copies: after `g = parse`, `g("1")`
+// defaultFilledFuncValue). Its defaults, and a lambda's own, belong to the
+// name and its local copies: after `g = parse`, `g("1")`
 // fills `strict`, as `h()` does after `h = fn x = 1 -> x`. A call through any
 // other value with no declaration behind it (a parameter, a field, a list
 // element, a `once`) passes every argument (checkCall, calleeIsNamelessValue,
@@ -63,7 +63,7 @@ func (c *checker) defaultFilledFuncValue(node ast.Node, ty, expected Type) Type 
 // (defaultFilledFuncValue), so the mismatch arises where the value is no
 // function's name (a local copy, `g = parse`) or where nothing was expected
 // when it was checked. arg is the
-// value's expression, used to name it in the suggested capture and, for a
+// value's expression, used to name it in the suggested lambda and, for a
 // named function, to count its defaults, which its value's type does not
 // carry (funcValueType).
 func (c *checker) defaultedFuncValueHint(expected, got Type, arg ast.Node) string {
@@ -96,24 +96,27 @@ func (c *checker) defaultedFuncValueHint(expected, got Type, arg ast.Node) strin
 	if name == "" {
 		name = "f"
 	}
+	params := make([]string, n)
+	for i := range params {
+		params[i] = fmt.Sprintf("x%d", i+1)
+	}
+	if n == 1 {
+		params[0] = "x"
+	}
+	args := strings.Join(params, ", ")
+	lead := "fn "
 	if n == 0 {
-		// A capture uses at least `&1`, so a function of no arguments is a
-		// lambda.
-		return "a function value takes its defaults only where its shorter type is expected, so pass a lambda that calls it: fn -> " + name + "()"
+		lead = "fn"
 	}
-	holes := make([]string, n)
-	for i := range holes {
-		holes[i] = fmt.Sprintf("&%d", i+1)
-	}
-	return "a function value takes its defaults only where its shorter type is expected, so pass a capture that calls it: &" +
-		name + "(" + strings.Join(holes, ", ") + ")"
+	return "a function value takes its defaults only where its shorter type is expected, so pass a lambda that calls it: " +
+		lead + args + " -> " + name + "(" + args + ")"
 }
 
 // namedFuncParams answers the declared parameters of the function node names
 // (`parse`, `Parser.parse`, `io.print`, `Display.to_string`): a `fn`, a
 // `host fn` or an interface function. A binding or a parameter that holds a
-// function is not one: a lambda's defaults and a partial's open defaults
-// belong to its binding (spec §7), a named function's to the function.
+// function is not one: a lambda's defaults belong to its binding (spec §7),
+// a named function's to the function.
 func (c *checker) namedFuncParams(node ast.Node) ([]ast.Param, bool) {
 	if na, ok := node.(*ast.NamedArg); ok {
 		node = na.Value

@@ -10,13 +10,9 @@ import (
 // A value whose type is a function type has no parameter names: a
 // parameter, a struct field, a binding that copies a function value, a
 // call's result, a value taken out of an Option or a list. A named argument
-// through one, full or `_`, is "no parameter named", at the name. The checker
-// knew no names for such a callee and skipped the name, so a full call
-// passed the checker and the IR builder declined it, and a named `_`
-// was dropped, typing the partial as the callee's result ("`String` is not a
-// function" at its next call). A parameter's symbol points at the function
-// that declares it, so a call through `g` in `fn f(port: Int, g: ...)` was
-// checked against f's names and `g(port: 1)` was admitted.
+// through one is "no parameter named", at the name. A parameter's symbol
+// points at the function that declares it, and a call through `g` in
+// `fn f(port: Int, g: ...)` is not checked against f's names.
 
 const namelessDecls = `
 struct Holder
@@ -41,11 +37,11 @@ func TestNamedArgThroughFunctionValue_IsAnError(t *testing.T) {
   x = holder.f(port: 1, host: "h")
   _ = x
 end`, "port: 1"},
-		{"struct field, named placeholder", `fn main()
+		{"struct field, in a lambda", `fn main()
   holder = Holder{f: connect}
-  x = &holder.f(port: &1, host: "h")
+  x = fn p: Int -> holder.f(port: p, host: "h")
   _ = x
-end`, "port: &1"},
+end`, "port: p"},
 		{"struct field, pipe", `fn main()
   holder = Holder{f: connect}
   x = "h" |> holder.f(port: 1)
@@ -57,8 +53,8 @@ end
 fn main()
   _ = through(connect)
 end`, "port: 1"},
-		{"parameter, named placeholder", `fn through(g: (String, Int) -> String) -> (String) -> String
-  &g(port: 1, host: &1)
+		{"parameter, in a lambda", `fn through(g: (String, Int) -> String) -> (String) -> String
+  fn x -> g(port: 1, host: x)
 end
 fn main()
   _ = through(connect)
@@ -139,19 +135,16 @@ end`, "port: 1"},
 	}
 }
 
-// The callees that have names keep them: a declared function, a lambda bound
-// to a name, a partial bound to a name, and a partial of a partial.
+// The callees that have names keep them: a declared function and a lambda
+// bound to a name.
 func TestNamedArgThroughFunctionValue_DeclaredCalleesKeepNames(t *testing.T) {
 	_, errs := checkSourceWithStdlib(namelessDecls + `fn main()
   a: String = connect(port: 1, host: "h")
   f = fn host: String, port: Int -> if port > 0 then host else ""
   b: String = f(port: 1, host: "h")
-  c = &connect(&1, port: &2)
-  d: String = c(port: 1, host: "h")
-  e: String = (&c(port: &1, host: "h"))(9)
   holder = Holder{f: connect}
   g: String = holder.f("h", 1)
-  _ = (a, b, d, e, g)
+  _ = (a, b, g)
 end
 `)
 	expectNoStdlibErrors(t, errs)

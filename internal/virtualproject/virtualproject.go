@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/frontend"
 )
 
 // Project is an in-memory Nomi project ready for the analyzer/runtime.
@@ -60,11 +61,17 @@ type Project struct {
 // expression, which TestFileMarkersMatch (internal/docscheck) holds.
 var FileMarker = regexp.MustCompile(`^\s*//\s*FILE:\s*([A-Za-z0-9_.\-/]+\.[A-Za-z0-9]+)(\s+\(base64\))?\s*$`)
 
-var (
-	hasTopLevelMain = regexp.MustCompile(`(?m)^fn\s+main\b`)
-	// declaresTests matches a file with a top-level `test` or `group`.
-	declaresTests = regexp.MustCompile(`(?m)^(test|group)\s+"`)
-)
+var hasTopLevelMain = regexp.MustCompile(`(?m)^fn\s+main\b`)
+
+// declaresTests reports whether a block's Nomi file declares a test case, a
+// `test` block or an attached `//!` test, by the answer `nomi test` gives a
+// file on disk (frontend.SourceDeclaresTests). A file that does not parse
+// counts as one that does, so the block loads it and reports its syntax
+// error as the compile error it is.
+func declaresTests(src string) bool {
+	declares, err := frontend.SourceDeclaresTests(src)
+	return declares || err != nil
+}
 
 // Marker is the path line's `// FILE:` marker names, and whether the
 // section is base64, or ok false for a line that is no marker.
@@ -217,7 +224,7 @@ func fromMarked(src, forced string, asPackages bool) (Project, error) {
 	project.First = path.Clean(firstName)
 	if err == nil && forced == "" {
 		for _, name := range candidates {
-			if path.Clean(name) != path.Clean(entry) && declaresTests.MatchString(files[name]) {
+			if path.Clean(name) != path.Clean(entry) && declaresTests(files[name]) {
 				project.TestFiles = append(project.TestFiles, name)
 			}
 		}
@@ -241,7 +248,7 @@ func entryOf(files map[string]string) string {
 // test file runs those tests, else its first Nomi file.
 func fallbackEntry(files map[string]string, nomiNames []string) string {
 	for _, name := range nomiNames {
-		if declaresTests.MatchString(files[name]) {
+		if declaresTests(files[name]) {
 			return name
 		}
 	}

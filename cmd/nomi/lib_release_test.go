@@ -123,8 +123,8 @@ func libRepoFiles(t *testing.T, root string, dirs []string) map[string]string {
 
 // libProject writes a project at dir that names every lib/ package at
 // libTestVersion, locked as lock says: the sqlkit shop example, with
-// main.nomi also rendering Markdown and fitting an image, and a test of
-// Markdown.
+// main.nomi also rendering Markdown and fitting an image and booting the
+// App the shop's tests read, and a test of Markdown.
 func libProject(t *testing.T, dir, lock string) {
 	t.Helper()
 	root := repoRoot(t)
@@ -170,6 +170,7 @@ const libProjectMain = `import
     std::html.Html
     std::io
     std::sql.{self, Error}
+    std::supervisors.Supervisor
     image.{self, Image}
     markdown
     queries
@@ -178,21 +179,31 @@ const libProjectMain = `import
     sqlkit
 end
 
+pub struct App
+    workers: Supervisor
+end
+
+pub fn boot() -> Result<App, String>
+    Ok(App{workers: Supervisor.new(max_running: 16)})
+end
+
 fn main() -> Result<Unit, Error>
     io.print(Html.to_string(markdown.render("# Shop")))
     photo = must image.decode(must fs.read("gradient.png"))
     small = Image.fit(photo, 60, 60)
     io.print("logo ${Image.width(small)} by ${Image.height(small)}")
 
-    db = try sqlite.memory()
-    defer sql.close_quietly(db)
+    concurrent scope
+        db = try sqlite.memory(scope)
+        defer sql.close_quietly(db)
 
-    try sqlkit.migrate(db, schema.migrations)
-    user_id = try queries.insert_user(db, "ada@example.com", Some("Ada"))
-    order_id = try queries.insert_order(db, user_id, 12.50d)
-    changed = try queries.set_status(db, order_id, .Paid)
-    io.print("order ${order_id} is paid (${changed.rows} row changed)")
-    Ok(Unit)
+        try sqlkit.migrate(db, schema.migrations)
+        user_id = try queries.insert_user(db, "ada@example.com", Some("Ada"))
+        order_id = try queries.insert_order(db, user_id, 12.50d)
+        changed = try queries.set_status(db, order_id, .Paid)
+        io.print("order ${order_id} is paid (${changed.rows} row changed)")
+        Ok(Unit)
+    end
 end
 `
 

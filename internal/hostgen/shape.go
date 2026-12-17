@@ -2,6 +2,8 @@ package hostgen
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
@@ -29,6 +31,9 @@ const (
 	SFunc     // Elems params, Ret
 	SMap      // Elems[0] key, Elems[1] value
 	SEnum     // Name, Variants
+	// SParam is a type parameter of the host function's declaration, by
+	// Name: the machine's own value, which crosses untouched as rt.Value.
+	SParam
 )
 
 // Shape is one Nomi type, resolved against its declarations.
@@ -142,8 +147,29 @@ type Resolver struct {
 	Modules map[string]*Module
 	cache   map[string]*Shape
 	// bound holds the type arguments of the generic subtype whose
-	// parent is being resolved, by its type parameters' names.
+	// parent is being resolved, by its type parameters' names, and while a
+	// generic host function's signature is resolved (TypeParams), each of
+	// its type parameters as an SParam.
 	bound map[string]*Shape
+}
+
+// TypeParams binds the type parameters of a host function's declaration,
+// each to an SParam, for the shapes resolved until the function it answers
+// is called.
+func (r *Resolver) TypeParams(tps []ast.TypeParam) (restore func()) {
+	saved := r.bound
+	if len(tps) == 0 {
+		return func() {}
+	}
+	bound := maps.Clone(saved)
+	if bound == nil {
+		bound = map[string]*Shape{}
+	}
+	for _, tp := range tps {
+		bound[tp.Name] = &Shape{Kind: SParam, Name: tp.Name}
+	}
+	r.bound = bound
+	return func() { r.bound = saved }
 }
 
 // NewResolver indexes modules.
@@ -457,19 +483,24 @@ func typeDecl(nodes []ast.Node, name string) ast.Node {
 	return nil
 }
 
-// importedModules is the first path segment of every import entry, which is
-// the module a stdlib file names its siblings by (`duration.Duration`).
+// importedModules is the file path of every import entry, which is the
+// module a stdlib file names its siblings by: `duration` in
+// `duration.Duration`, `streams/host` in `streams::host.Queue`.
 func importedModules(nodes []ast.Node) []string {
 	var out []string
 	add := func(s *ast.ImportStmt) {
 		if s == nil || len(s.ModulePath) == 0 {
 			return
 		}
-		name := identName(s.ModulePath[0])
-		if name == "std" && len(s.ModulePath) > 1 {
-			name = identName(s.ModulePath[1])
+		path, file := s.ModulePath, max(s.FileSegments, 1)
+		if identName(path[0]) == "std" && len(path) > 1 {
+			path, file = path[1:], max(file-1, 1)
 		}
-		if name != "" {
+		segs := make([]string, 0, file)
+		for _, seg := range path[:min(file, len(path))] {
+			segs = append(segs, identName(seg))
+		}
+		if name := strings.Join(segs, "/"); name != "" {
 			out = append(out, name)
 		}
 	}
@@ -501,16 +532,20 @@ func identName(n ast.Node) string {
 type HostFunc struct {
 	Module   *Module
 	Receiver string
-	Decl     *ast.ExternFunc
-	Keys     []string
+	// ReceiverParams are the type parameters of the block the declaration
+	// is in: a generic type's own, for a function in its body
+	// (`host type Inbox<M>`), whose signature names them as its own.
+	ReceiverParams []ast.TypeParam
+	Decl           *ast.ExternFunc
+	Keys           []string
 }
 
 // HostFuncs enumerates a module's `host fn` declarations, top level and in
 // `impl` blocks.
 func HostFuncs(mod *Module) []HostFunc {
 	var out []HostFunc
-	var walk func(receiver, iface string, nodes []ast.Node)
-	walk = func(receiver, iface string, nodes []ast.Node) {
+	var walk func(receiver, iface string, params []ast.TypeParam, nodes []ast.Node)
+	walk = func(receiver, iface string, params []ast.TypeParam, nodes []ast.Node) {
 		for _, n := range nodes {
 			switch d := n.(type) {
 			case *ast.ImplBlock:
@@ -522,14 +557,29 @@ func HostFuncs(mod *Module) []HostFunc {
 				if g, ok := d.Interface.(*ast.GenericType); ok {
 					inst = g.TypeString()
 				}
-				walk(recv, inst, d.Items)
+				walk(recv, inst, blockParams(d), d.Items)
 			case *ast.ExternFunc:
-				out = append(out, HostFunc{Module: mod, Receiver: receiver, Decl: d, Keys: keys(mod.Name, receiver, iface, d.Name)})
+				out = append(out, HostFunc{Module: mod, Receiver: receiver, ReceiverParams: params, Decl: d, Keys: keys(mod.Name, receiver, iface, d.Name)})
 			}
 		}
 	}
-	walk("", "", mod.Nodes)
+	walk("", "", nil, mod.Nodes)
 	return out
+}
+
+// blockParams are the type parameters an impl block's items may name: its
+// own, and for a type's body (ast.TypeBodyBlock) the type's, which its
+// receiver applies by name.
+func blockParams(d *ast.ImplBlock) []ast.TypeParam {
+	params := slices.Clone(d.Generics)
+	if g, ok := d.Receiver.(*ast.GenericType); ok && d.TypeBody {
+		for _, p := range g.Params {
+			if s, ok := p.(*ast.SimpleType); ok {
+				params = append(params, ast.TypeParam{Name: s.Name})
+			}
+		}
+	}
+	return params
 }
 
 // keys is hostpair.Pairing.Keys: every spelling a binding table may register

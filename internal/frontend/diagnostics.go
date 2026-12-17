@@ -221,7 +221,7 @@ func HintDiagnostics(path, src string, hints []analysis.TypeError) Diagnostics {
 func parseDiagnostics(path, src string, errs []parser.ParseError) Diagnostics {
 	tes := make([]analysis.TypeError, len(errs))
 	for i, e := range errs {
-		tes[i] = analysis.TypeError{Line: e.Line, Col: e.Col, Message: e.Message, Hints: e.Hints, Fix: e.Fix}
+		tes[i] = analysis.TypeError{Line: e.Line, Col: e.Col, Code: e.Code, Message: e.Message, Hints: e.Hints, Fix: e.Fix}
 	}
 	return typeDiagnostics(path, src, tes)
 }

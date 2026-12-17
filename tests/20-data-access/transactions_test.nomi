@@ -1,5 +1,7 @@
 import
-    std::channels.{Channel, Receiver, Sender}
+    std::actors.Actor
+    std::actors.Turn.Ready
+    std::fs
     std::sql.{self, Conn, Dialect, Row, Sql, Statement, Value}
     std::sql::testing.{self, Fake}
     std::tasks.{Outcome, Task}
@@ -11,114 +13,133 @@ fn insert(conn: Conn, name: String) -> Result<Unit, sql.Error>
 end
 
 fn names(statements: List<Statement>) -> List<Value>
-    statements |> Iter.flat_map(.params) |> Iter.to_list()
+    statements |> Iter.flat_map(fn statement -> statement.params) |> Iter.to_list()
 end
 
 test "the fake records every statement and answers with no rows"
-    fake = Fake.new()
-    assert Conn.query(fake, Sql"SELECT * FROM users") == Ok([])
-    assert Conn.exec(fake, Sql"DELETE FROM users WHERE id = ${3}") == Ok(0)
-    assert Fake.log(fake) == ["SELECT * FROM users", "DELETE FROM users WHERE id = ?1"]
+    concurrent scope
+        fake = Fake.new(scope)
+        assert Conn.query(fake, Sql"SELECT * FROM users") == Ok([])
+        assert Conn.exec(fake, Sql"DELETE FROM users WHERE id = ${3}") == Ok(0)
+        assert Fake.log(fake) == ["SELECT * FROM users", "DELETE FROM users WHERE id = ?1"]
 
-    assert Fake.statements(fake) == [
-        Sql"SELECT * FROM users",
-        Sql"DELETE FROM users WHERE id = ${3}",
-    ]
+        assert Fake.statements(fake) == [
+            Sql"SELECT * FROM users",
+            Sql"DELETE FROM users WHERE id = ${3}",
+        ]
 
-    assert Conn.ping(fake) == Ok(Unit)
-    assert Conn.dialect(fake) == Dialect.Other("fake")
+        assert Conn.ping(fake) == Ok(Unit)
+        assert Conn.dialect(fake) == Dialect.Other("fake")
+
+        Ok(Unit)
+    end
 end
 
 test "a fake answers each statement with the function it was given"
-    fake = Fake.new(
-        dialect: Dialect.Sqlite,
-        answer: fn statement, _ ->
-            if statement.parts == ["SELECT name FROM users"] then
-                Ok([Row.new("${statement}", [("name", Value.Text("Ada"))])])
-            else
-                Err(
-                    sql.Error.Constraint{
-                        kind:   .Unique,
-                        name:   "users_name_key",
-                        table:  Some("users"),
-                        column: None,
-                    }
-                )
-            end
-        end,
-    )
+    concurrent scope
+        fake = Fake.new(
+            scope,
+            dialect: Dialect.Sqlite,
+            answer: fn statement, _ ->
+                if statement.parts == ["SELECT name FROM users"] then
+                    Ok([Row.new("${statement}", [("name", Value.Text("Ada"))])])
+                else
+                    Err(
+                        sql.Error.Constraint{
+                            kind:   .Unique,
+                            name:   "users_name_key",
+                            table:  Some("users"),
+                            column: None,
+                        }
+                    )
+                end
+            end,
+        )
 
-    assert Conn.dialect(fake) == Dialect.Sqlite
-    assert Ok([row]) = Conn.query(fake, Sql"SELECT name FROM users")
-    assert Row.get<String>(row, "name") == Ok("Ada")
-    assert Err(sql.Error.Constraint{name:, ..}) = insert(fake, "Ada")
-    assert name == "users_name_key"
+        assert Conn.dialect(fake) == Dialect.Sqlite
+        assert Ok([row]) = Conn.query(fake, Sql"SELECT name FROM users")
+        assert Row.get<String>(row, "name") == Ok("Ada")
+        assert Err(sql.Error.Constraint{name:, ..}) = insert(fake, "Ada")
+        assert name == "users_name_key"
 
-    // A statement the answer refused took no effect.
-    assert Fake.committed(fake) == [Sql"SELECT name FROM users"]
+        // A statement the answer refused took no effect.
+        assert Fake.committed(fake) == [Sql"SELECT name FROM users"]
+
+        Ok(Unit)
+    end
 end
 
 test "each_row stops when the callback answers False"
     rows =
         [1, 2, 3] |> Iter.map(fn n -> Row.new("SELECT n", [("n", Value.Int(n))])) |> Iter.to_list()
 
-    fake = Fake.new(answer: fn _, _ -> Ok(rows))
-    seen: Channel<Int> = Channel.buffered(3)
+    (result, seen) =
+        concurrent scope
+            fake = Fake.new(scope, answer: fn _, _ -> Ok(rows))
+            seen: Actor<List<Int>> = Actor.new(scope, [])
 
-    result = Conn.each_row(fake, Sql"SELECT n", fn row ->
-        n = Row.get<Int>(row, "n") |> Result.with_default(0)
-        _ = Sender.send(seen.sender, n)
-        n < 2
-    end)
+            result = Conn.each_row(fake, Sql"SELECT n", fn row ->
+                n = Row.get<Int>(row, "n") |> Result.with_default(0)
+                _ = Actor.update(seen, fn list -> Ready(list + [n]))
+                n < 2
+            end)
+
+            (result, Actor.get(seen, fn ns -> Ready(ns)))
+        end
 
     assert result == Ok(Unit)
-    assert Receiver.receive(seen.receiver) == Some(1)
-    assert Receiver.receive(seen.receiver) == Some(2)
-    Sender.close(seen.sender)
-    assert Receiver.receive(seen.receiver) == None
+    assert seen == Ok([1, 2])
 end
 
 test "a transaction commits when its body returns Ok"
-    fake = Fake.new()
+    concurrent scope
+        fake = Fake.new(scope)
 
-    answer = sql.transaction(fake, fn tx ->
-        try insert(tx, "Ada")
-        try insert(tx, "Grace")
-        Ok(2)
-    end)
+        answer = Conn.transaction(fake, fn tx ->
+            try insert(tx, "Ada")
+            try insert(tx, "Grace")
+            Ok(2)
+        end)
 
-    assert answer == Ok(2)
+        assert answer == Ok(2)
 
-    assert Fake.log(fake) == [
-        "BEGIN",
-        "INSERT INTO users (name) VALUES (?1)",
-        "INSERT INTO users (name) VALUES (?1)",
-        "COMMIT",
-    ]
+        assert Fake.log(fake) == [
+            "BEGIN",
+            "INSERT INTO users (name) VALUES (?1)",
+            "INSERT INTO users (name) VALUES (?1)",
+            "COMMIT",
+        ]
 
-    assert names(Fake.committed(fake)) == [Value.Text("Ada"), Value.Text("Grace")]
+        assert names(Fake.committed(fake)) == [Value.Text("Ada"), Value.Text("Grace")]
+
+        Ok(Unit)
+    end
 end
 
 test "a transaction rolls back when its body returns Err, and answers that Err"
-    fake = Fake.new()
+    concurrent scope
+        fake = Fake.new(scope)
 
-    answer = sql.transaction<Int>(fake, fn tx ->
-        try insert(tx, "Ada")
-        Err(sql.Error.Timeout)
-    end)
+        answer: Result<Int, sql.Error> = Conn.transaction(fake, fn tx ->
+            try insert(tx, "Ada")
+            Err(sql.Error.Timeout)
+        end)
 
-    assert answer == Err(sql.Error.Timeout)
-    assert Fake.log(fake) == ["BEGIN", "INSERT INTO users (name) VALUES (?1)", "ROLLBACK"]
-    assert Fake.committed(fake) == []
+        assert answer == Err(sql.Error.Timeout)
+        assert Fake.log(fake) == ["BEGIN", "INSERT INTO users (name) VALUES (?1)", "ROLLBACK"]
+        assert Fake.committed(fake) == []
+
+        Ok(Unit)
+    end
 end
 
 test "a transaction rolls back when its body traps"
-    fake = Fake.new()
+    (outcome, log, committed) =
+        concurrent scope
+            fake = Fake.new(scope)
 
-    outcome =
-        concurrent
-            task = Task.spawn(fn ->
-                sql.transaction(fake, fn tx ->
+            task = Task.spawn(scope, fn ->
+                Conn.transaction(fake, fn tx ->
                     try insert(tx, "Ada")
                     // `!` on None traps.
                     divisor = must NonZeroInt.option_from(Iter.count([]))
@@ -126,195 +147,212 @@ test "a transaction rolls back when its body traps"
                 end)
             end)
 
-            Task.outcome(task)
+            (Task.outcome(task), Fake.log(fake), Fake.committed(fake))
         end
 
     assert Outcome.Failed(_) = outcome
-    assert Fake.log(fake) == ["BEGIN", "INSERT INTO users (name) VALUES (?1)", "ROLLBACK"]
-    assert Fake.committed(fake) == []
+    assert log == ["BEGIN", "INSERT INTO users (name) VALUES (?1)", "ROLLBACK"]
+    assert committed == []
 end
 
 test "a transaction inside a transaction is a savepoint"
-    fake = Fake.new()
+    concurrent scope
+        fake = Fake.new(scope)
 
-    answer = sql.transaction(fake, fn tx ->
-        try insert(tx, "Ada")
+        answer = Conn.transaction(fake, fn tx ->
+            try insert(tx, "Ada")
 
-        inner = sql.transaction(tx, fn sp ->
-            try insert(sp, "Grace")
-            Ok("kept")
-        end)
-
-        failed = sql.transaction(tx, fn sp ->
-            try insert(sp, "Edsger")
-
-            sql.transaction<Unit>(sp, fn deeper ->
-                try insert(deeper, "Barbara")
-                Err(sql.Error.Timeout)
+            inner = Conn.transaction(tx, fn sp ->
+                try insert(sp, "Grace")
+                Ok("kept")
             end)
+
+            failed = Conn.transaction(tx, fn sp ->
+                try insert(sp, "Edsger")
+
+                deeper: Result<Unit, sql.Error> = Conn.transaction(sp, fn deeper ->
+                    try insert(deeper, "Barbara")
+                    Err(sql.Error.Timeout)
+                end)
+
+                deeper
+            end)
+
+            Ok((inner, failed))
         end)
 
-        Ok((inner, failed))
-    end)
+        assert answer == Ok((Ok("kept"), Err(sql.Error.Timeout)))
 
-    assert answer == Ok((Ok("kept"), Err(sql.Error.Timeout)))
+        assert Fake.log(fake) == [
+            "BEGIN",
+            "INSERT INTO users (name) VALUES (?1)",
+            "SAVEPOINT sp1",
+            "INSERT INTO users (name) VALUES (?1)",
+            "RELEASE SAVEPOINT sp1",
+            "SAVEPOINT sp1",
+            "INSERT INTO users (name) VALUES (?1)",
+            "SAVEPOINT sp2",
+            "INSERT INTO users (name) VALUES (?1)",
+            "ROLLBACK TO SAVEPOINT sp2",
+            "ROLLBACK TO SAVEPOINT sp1",
+            "COMMIT",
+        ]
 
-    assert Fake.log(fake) == [
-        "BEGIN",
-        "INSERT INTO users (name) VALUES (?1)",
-        "SAVEPOINT sp1",
-        "INSERT INTO users (name) VALUES (?1)",
-        "RELEASE SAVEPOINT sp1",
-        "SAVEPOINT sp1",
-        "INSERT INTO users (name) VALUES (?1)",
-        "SAVEPOINT sp2",
-        "INSERT INTO users (name) VALUES (?1)",
-        "ROLLBACK TO SAVEPOINT sp2",
-        "ROLLBACK TO SAVEPOINT sp1",
-        "COMMIT",
-    ]
+        // Only the failed savepoints' writes are gone.
+        assert names(Fake.committed(fake)) == [Value.Text("Ada"), Value.Text("Grace")]
 
-    // Only the failed savepoints' writes are gone.
-    assert names(Fake.committed(fake)) == [Value.Text("Ada"), Value.Text("Grace")]
+        Ok(Unit)
+    end
 end
 
 test "a savepoint committed inside a transaction rolled back is rolled back with it"
-    fake = Fake.new()
-    assert Ok(tx) = Conn.begin_transaction(fake)
-    assert insert(tx, "Ada") == Ok(Unit)
-    assert Ok(sp) = Conn.begin_transaction(tx)
-    assert insert(sp, "Grace") == Ok(Unit)
-    assert Conn.commit(sp) == Ok(Unit)
-    assert Conn.rollback(tx) == Ok(Unit)
-    assert Fake.committed(fake) == []
+    concurrent scope
+        fake = Fake.new(scope)
+
+        answer: Result<Unit, sql.Error> = Conn.transaction(fake, fn tx ->
+            try insert(tx, "Ada")
+            try Conn.transaction(tx, fn sp -> insert(sp, "Grace"))
+            Err(sql.Error.Timeout)
+        end)
+
+        assert answer == Err(sql.Error.Timeout)
+        assert Fake.committed(fake) == []
+
+        Ok(Unit)
+    end
 end
 
-test "a finished transaction refuses commit and statements, and its rollback is a no-op"
-    fake = Fake.new()
-    assert Ok(tx) = Conn.begin_transaction(fake)
-    assert Conn.commit(tx) == Ok(Unit)
-    assert Conn.rollback(tx) == Ok(Unit)
-    assert Conn.commit(tx) == Err(sql.Error.Finished)
-    assert insert(tx, "Ada") == Err(sql.Error.Finished)
-    assert Conn.begin_transaction(tx) |> Result.err?()
-    assert Fake.log(fake) == ["BEGIN", "COMMIT"]
+test "a transaction's Conn kept after its body returns refuses statements and transactions"
+    concurrent scope
+        fake = Fake.new(scope)
+        assert Ok(tx) = Conn.transaction(fake, Ok)
+        assert insert(tx, "Ada") == Err(sql.Error.Finished)
+        assert Conn.transaction(tx, fn sp -> insert(sp, "Grace")) == Err(sql.Error.Finished)
+        assert Fake.log(fake) == ["BEGIN", "COMMIT"]
+
+        Ok(Unit)
+    end
 end
 
 test "the fake passes the conformance suite"
-    assert testing.conformance(fn -> Ok(Fake.new(answer: testing.conformance_answer))) == []
+    concurrent scope
+        assert testing.conformance(fn ->
+            Ok(Fake.new(scope, answer: testing.conformance_answer))
+        end) == []
+
+        Ok(Unit)
+    end
 end
 
 test "the suite names its rules"
     rules = testing.rules()
-    assert Iter.count(rules) == 29
-    assert Iter.contains?(rules, "rollback after commit is a no-op")
+    assert Iter.count(rules) == 23
+    assert Iter.contains?(rules, "a transaction's Conn kept after its body returns is Finished")
     assert Iter.contains?(rules, "savepoints nest")
-    assert Iter.contains?(rules, "sql.transaction rolls back on a trap")
+    assert Iter.contains?(rules, "a transaction rolls back on a trap")
     assert Iter.contains?(rules, "closing a transaction closes its connection")
 end
 
 test "the suite closes every connection it opens"
-    // One place per rule; the suite has rules, so the count is positive.
-    opened: Channel<Fake> = Channel.buffered(
-        must PositiveInt.option_from(Iter.count(testing.rules()))
-    )
+    (failures, opened) =
+        concurrent scope
+            opened: Actor<List<Fake>> = Actor.new(scope, [])
 
-    open =
-        fn ->
-            fake = Fake.new(answer: testing.conformance_answer)
-            _ = Sender.send(opened.sender, fake)
-            Ok(fake)
+            open =
+                fn ->
+                    fake = Fake.new(scope, answer: testing.conformance_answer)
+                    _ = Actor.update(opened, fn fakes -> Ready(fakes + [fake]))
+                    Ok(fake)
+                end
+
+            failures = testing.conformance(open)
+
+            closed =
+                Actor.get(opened, fn fakes -> Ready(fakes))
+                |> Result.map(fn fakes -> Iter.map(fakes, Fake.closed?) |> Iter.to_list())
+
+            (failures, closed)
         end
 
-    assert testing.conformance(open) == []
-    Sender.close(opened.sender)
-
-    fakes = Iter.loop([], fn fakes ->
-        case Receiver.receive(opened.receiver)
-            Some(fake) -> fakes + [fake]
-            None       -> break fakes
-        end
-    end)
-
-    assert Iter.count(fakes) == Iter.count(testing.rules())
-    assert Iter.all_match?(fakes, Fake.closed?)
+    assert failures == []
+    assert Ok(closed) = opened
+    assert Iter.count(closed) == Iter.count(testing.rules())
+    assert Iter.all_match?(closed, fn c -> c)
 end
 
-// A driver that sends rollback and ignores it: everything it rolls back
-// stays.
-struct ForgetsRollback
+// A driver with no transactions: it runs a transaction's body on the
+// connection itself, so every statement takes effect at once and nothing
+// rolls back.
+struct NoTransactions
     inner: Conn
 end
 
-impl Conn for ForgetsRollback
-    fn query(conn: ForgetsRollback, statement: Statement) -> Result<List<Row>, sql.Error>
+impl Conn for NoTransactions
+    fn query(conn: NoTransactions, statement: Statement) -> Result<List<Row>, sql.Error>
         Conn.query(conn.inner, statement)
     end
 
     fn each_row(
-        conn:      ForgetsRollback,
+        conn:      NoTransactions,
         statement: Statement,
         f:         (Row) -> Bool,
     ) -> Result<Unit, sql.Error>
         Conn.each_row(conn.inner, statement, f)
     end
 
-    fn exec(conn: ForgetsRollback, statement: Statement) -> Result<Int, sql.Error>
+    fn exec(conn: NoTransactions, statement: Statement) -> Result<Int, sql.Error>
         Conn.exec(conn.inner, statement)
     end
 
-    fn begin_transaction(conn: ForgetsRollback) -> Result<Conn, sql.Error>
-        tx = try Conn.begin_transaction(conn.inner)
-        Ok(ForgetsRollback{inner: tx})
+    fn transaction<T>(
+        conn: NoTransactions,
+        body: (Conn) -> Result<T, sql.Error>,
+    ) -> Result<T, sql.Error>
+        body(conn)
     end
 
-    fn commit(tx: ForgetsRollback) -> Result<Unit, sql.Error>
-        Conn.commit(tx.inner)
-    end
-
-    fn rollback(_: ForgetsRollback) -> Result<Unit, sql.Error>
-        Ok(Unit)
-    end
-
-    fn ping(conn: ForgetsRollback) -> Result<Unit, sql.Error>
+    fn ping(conn: NoTransactions) -> Result<Unit, sql.Error>
         Conn.ping(conn.inner)
     end
 
-    fn dialect(conn: ForgetsRollback) -> Dialect
+    fn dialect(conn: NoTransactions) -> Dialect
         Conn.dialect(conn.inner)
     end
 
-    fn close(conn: ForgetsRollback) -> Result<Unit, sql.Error>
+    fn close(conn: NoTransactions) -> Result<Unit, sql.Error>
         Conn.close(conn.inner)
     end
 end
 
 test "the suite names each rule a broken driver breaks"
-    open =
-        fn ->
-            inner: Conn = Fake.new(answer: testing.conformance_answer)
-            Ok(ForgetsRollback{inner:})
-        end
+    concurrent scope
+        open =
+            fn ->
+                inner: Conn = Fake.new(scope, answer: testing.conformance_answer)
+                Ok(NoTransactions{inner:})
+            end
 
-    failures = testing.conformance(open)
+        failures = testing.conformance(open)
 
-    assert Iter.map(failures, .rule) |> Iter.to_list() == [
-        "rollback discards a transaction's writes",
-        "rolling back a savepoint keeps the transaction's writes",
-        "a committed savepoint is rolled back with its transaction",
-        "savepoints nest",
-        "rollback after rollback is a no-op",
-        "sql.transaction rolls back on Err",
-        "sql.transaction rolls back on a trap",
-        "an inner sql.transaction that fails rolls back only its own work",
-        // Its rollback answers Ok even on a closed connection.
-        "every operation after close is Closed",
-        "closing a transaction closes its connection",
-        "closing a connection ends its transaction",
-    ]
+        assert Iter.map(failures, fn failure -> failure.rule) |> Iter.to_list() == [
+            "a transaction rolls back on Err",
+            "a transaction rolls back on a trap",
+            "a savepoint that fails rolls back only its own work",
+            "a committed savepoint is rolled back with its transaction",
+            "savepoints nest",
+            "a transaction's Conn kept after its body returns is Finished",
+            // A transaction on the closed connection runs its body, which
+            // answers Ok.
+            "every operation after close is Closed",
+            "closing a transaction closes its connection",
+            "closing a connection ends its transaction",
+        ]
 
-    assert Some(first) = Iter.first(failures)
-    assert "${first}" == "rollback discards a transaction's writes: expected the rows [], found [1]"
+        assert Some(first) = Iter.first(failures)
+        assert "${first}" == "a transaction rolls back on Err: expected the rows [], found [1]"
+
+        Ok(Unit)
+    end
 end
 
 // A driver whose close answers Ok and closes nothing.
@@ -339,17 +377,11 @@ impl Conn for NeverCloses
         Conn.exec(conn.inner, statement)
     end
 
-    fn begin_transaction(conn: NeverCloses) -> Result<Conn, sql.Error>
-        tx = try Conn.begin_transaction(conn.inner)
-        Ok(NeverCloses{inner: tx})
-    end
-
-    fn commit(tx: NeverCloses) -> Result<Unit, sql.Error>
-        Conn.commit(tx.inner)
-    end
-
-    fn rollback(tx: NeverCloses) -> Result<Unit, sql.Error>
-        Conn.rollback(tx.inner)
+    fn transaction<T>(
+        conn: NeverCloses,
+        body: (Conn) -> Result<T, sql.Error>,
+    ) -> Result<T, sql.Error>
+        Conn.transaction(conn.inner, fn tx -> body(NeverCloses{inner: tx}))
     end
 
     fn ping(conn: NeverCloses) -> Result<Unit, sql.Error>
@@ -366,27 +398,30 @@ impl Conn for NeverCloses
 end
 
 test "the suite names the close rules a driver that never closes breaks"
-    open =
-        fn ->
-            inner: Conn = Fake.new(answer: testing.conformance_answer)
-            Ok(NeverCloses{inner:})
-        end
+    concurrent scope
+        open =
+            fn ->
+                inner: Conn = Fake.new(scope, answer: testing.conformance_answer)
+                Ok(NeverCloses{inner:})
+            end
 
-    failures = testing.conformance(open)
+        failures = testing.conformance(open)
 
-    assert Iter.map(failures, .rule) |> Iter.to_list() == [
-        "every operation after close is Closed",
-        "closing a transaction closes its connection",
-        "closing a connection ends its transaction",
-        "a deferred sql.close_quietly closes on Ok",
-        "a deferred sql.close_quietly closes on Err",
-        "a deferred sql.close_quietly closes on a trap",
-    ]
+        assert Iter.map(failures, fn failure -> failure.rule) |> Iter.to_list() == [
+            "every operation after close is Closed",
+            "closing a transaction closes its connection",
+            "closing a connection ends its transaction",
+            "a deferred sql.close_quietly closes on Ok",
+            "a deferred sql.close_quietly closes on Err",
+            "a deferred sql.close_quietly closes on a trap",
+        ]
 
-    assert Some(first) = Iter.first(failures)
+        assert Some(first) = Iter.first(failures)
 
-    assert "${first}"
-        == "every operation after close is Closed: the connection's ping answered Ok, not Closed"
+        assert "${first}" == "every operation after close is Closed: the connection's ping answered Ok, not Closed"
+
+        Ok(Unit)
+    end
 end
 
 fn closed?<T>(result: Result<T, sql.Error>) -> Bool
@@ -400,57 +435,82 @@ fn all_closed?(conn: Conn) -> Bool
         closed?(Conn.query(conn, Sql"SELECT 1")),
         closed?(Conn.each_row(conn, Sql"SELECT 1", fn _ -> True)),
         closed?(insert(conn, "Edsger")),
-        closed?(Conn.begin_transaction(conn)),
-        closed?(Conn.commit(conn)),
-        closed?(Conn.rollback(conn)),
+        closed?(Conn.transaction(conn, fn tx -> insert(tx, "Barbara"))),
     ]
     |> Iter.all_match?(fn closed -> closed)
 end
 
 test "close ends every transaction, refuses everything after, and a second close is a no-op"
-    fake = Fake.new()
-    assert insert(fake, "Ada") == Ok(Unit)
-    assert Ok(tx) = Conn.begin_transaction(fake)
-    assert insert(tx, "Grace") == Ok(Unit)
-    assert Ok(sp) = Conn.begin_transaction(tx)
-    assert Conn.close(fake) == Ok(Unit)
-    assert Conn.close(fake) == Ok(Unit)
-    assert Fake.closed?(fake)
+    concurrent scope
+        fake = Fake.new(scope)
+        assert insert(fake, "Ada") == Ok(Unit)
+        handles: Actor<List<Conn>> = Actor.new(scope, [])
 
-    // The open transaction's write is gone; the committed one stays.
-    assert names(Fake.committed(fake)) == [Value.Text("Ada")]
+        answer = Conn.transaction(fake, fn tx ->
+            _ = Actor.update(handles, fn conns -> Ready(conns + [tx]))
+            try insert(tx, "Grace")
 
-    assert all_closed?(fake)
-    assert all_closed?(tx)
-    assert all_closed?(sp)
+            Conn.transaction(tx, fn sp ->
+                _ = Actor.update(handles, fn conns -> Ready(conns + [sp]))
+                Conn.close(fake)
+            end)
+        end)
 
-    assert Conn.dialect(tx) == Dialect.Other("fake")
+        // The savepoint's release and the transaction's commit find it closed.
+        assert answer == Err(sql.Error.Closed)
+        assert Conn.close(fake) == Ok(Unit)
+        assert Fake.closed?(fake)
+        assert Ok([tx, sp]) = Actor.get(handles, fn conns -> Ready(conns))
 
-    assert Fake.log(fake) == [
-        "INSERT INTO users (name) VALUES (?1)",
-        "BEGIN",
-        "INSERT INTO users (name) VALUES (?1)",
-        "SAVEPOINT sp1",
-        "CLOSE",
-    ]
+        // The open transaction's write is gone; the committed one stays.
+        assert names(Fake.committed(fake)) == [Value.Text("Ada")]
+
+        assert all_closed?(fake)
+        assert all_closed?(tx)
+        assert all_closed?(sp)
+
+        assert Conn.dialect(tx) == Dialect.Other("fake")
+
+        assert Fake.log(fake) == [
+            "INSERT INTO users (name) VALUES (?1)",
+            "BEGIN",
+            "INSERT INTO users (name) VALUES (?1)",
+            "SAVEPOINT sp1",
+            "CLOSE",
+        ]
+
+        Ok(Unit)
+    end
 end
 
 test "closing a transaction closes its connection"
-    fake = Fake.new()
-    assert Ok(tx) = Conn.begin_transaction(fake)
-    assert insert(tx, "Ada") == Ok(Unit)
-    assert Conn.close(tx) == Ok(Unit)
-    assert Fake.closed?(fake)
-    assert Conn.ping(fake) == Err(sql.Error.Closed)
-    assert Fake.committed(fake) == []
-    assert Fake.log(fake) == ["BEGIN", "INSERT INTO users (name) VALUES (?1)", "CLOSE"]
+    concurrent scope
+        fake = Fake.new(scope)
+
+        answer = Conn.transaction(fake, fn tx ->
+            try insert(tx, "Ada")
+            Conn.close(tx)
+        end)
+
+        assert answer == Err(sql.Error.Closed)
+        assert Fake.closed?(fake)
+        assert Conn.ping(fake) == Err(sql.Error.Closed)
+        assert Fake.committed(fake) == []
+        assert Fake.log(fake) == ["BEGIN", "INSERT INTO users (name) VALUES (?1)", "CLOSE"]
+
+        Ok(Unit)
+    end
 end
 
 test "a closed connection's transaction answers Closed"
-    fake = Fake.new()
-    assert Conn.close(fake) == Ok(Unit)
-    assert sql.transaction(fake, fn tx -> insert(tx, "Ada")) == Err(sql.Error.Closed)
-    assert Fake.log(fake) == ["CLOSE"]
+    concurrent scope
+        fake = Fake.new(scope)
+        assert Conn.close(fake) == Ok(Unit)
+        assert Conn.transaction(fake, fn tx -> insert(tx, "Ada")) == Err(sql.Error.Closed)
+        assert Fake.log(fake) == ["CLOSE"]
+
+        Ok(Unit)
+    end
 end
 
 // Holds conn as a function that opened it does: the close deferred first,
@@ -464,13 +524,17 @@ fn add_then(conn: Fake, outcome: Result<Unit, sql.Error>) -> Result<Unit, sql.Er
 end
 
 test "a deferred close_quietly closes the connection on Ok and on Err"
-    kept = Fake.new()
-    assert add_then(kept, Ok(Unit)) == Ok(Unit)
-    assert Fake.log(kept) == ["INSERT INTO users (name) VALUES (?1)", "CLOSE"]
+    concurrent scope
+        kept = Fake.new(scope)
+        assert add_then(kept, Ok(Unit)) == Ok(Unit)
+        assert Fake.log(kept) == ["INSERT INTO users (name) VALUES (?1)", "CLOSE"]
 
-    failed = Fake.new()
-    assert add_then(failed, Err(sql.Error.Timeout)) == Err(sql.Error.Timeout)
-    assert Fake.log(failed) == ["INSERT INTO users (name) VALUES (?1)", "CLOSE"]
+        failed = Fake.new(scope)
+        assert add_then(failed, Err(sql.Error.Timeout)) == Err(sql.Error.Timeout)
+        assert Fake.log(failed) == ["INSERT INTO users (name) VALUES (?1)", "CLOSE"]
+
+        Ok(Unit)
+    end
 end
 
 fn add_then_trap(conn: Fake) -> Result<Int, sql.Error>
@@ -482,55 +546,75 @@ fn add_then_trap(conn: Fake) -> Result<Int, sql.Error>
 end
 
 test "a deferred close_quietly closes the connection when the body traps"
-    fake = Fake.new()
-
-    outcome =
-        concurrent
-            task = Task.spawn(fn -> add_then_trap(fake))
-            Task.outcome(task)
+    (outcome, closed) =
+        concurrent scope
+            fake = Fake.new(scope)
+            task = Task.spawn(scope, fn -> add_then_trap(fake))
+            (Task.outcome(task), Fake.closed?(fake))
         end
 
     assert Outcome.Failed(_) = outcome
-    assert Fake.closed?(fake)
+    assert closed
 end
 
 test "a transaction commits before the deferred close"
-    fake = Fake.new()
+    concurrent scope
+        fake = Fake.new(scope)
 
-    answer =
-        begin
-            defer sql.close_quietly(fake)
-            sql.transaction(fake, fn tx -> insert(tx, "Ada"))
-        end
+        answer =
+            begin
+                defer sql.close_quietly(fake)
+                Conn.transaction(fake, fn tx -> insert(tx, "Ada"))
+            end
 
-    assert answer == Ok(Unit)
-    assert Fake.log(fake) == ["BEGIN", "INSERT INTO users (name) VALUES (?1)", "COMMIT", "CLOSE"]
-    assert names(Fake.committed(fake)) == [Value.Text("Ada")]
+        assert answer == Ok(Unit)
+
+        assert Fake.log(fake) == [
+            "BEGIN",
+            "INSERT INTO users (name) VALUES (?1)",
+            "COMMIT",
+            "CLOSE",
+        ]
+
+        assert names(Fake.committed(fake)) == [Value.Text("Ada")]
+
+        Ok(Unit)
+    end
 end
 
-// Registered before the close in the group's setup, so it runs after it: a
-// test's defers run last registered first, once the test has finished. A
-// `defer` cannot assert, so a connection left open traps here, which fails
-// the test as a failed cleanup.
-fn expect_closed(fake: Fake)
-    if not Fake.closed?(fake) then unreachable "the connection was left open"
-end
-
-group "a connection setup opens and a defer closes"
-    setup begin
-        fake = Fake.new()
-        defer expect_closed(fake)
-        defer sql.close_quietly(fake)
-        fake
-    end
-
-    test "the connection is open while the test runs", fake
-        assert insert(fake, "Ada") == Ok(Unit)
-        refute Fake.closed?(fake)
-    end
-
-    test "each test has its own connection", fake
+test "a new fake is open and has run nothing"
+    concurrent scope
+        fake = Fake.new(scope)
         assert Fake.log(fake) == []
         assert Conn.ping(fake) == Ok(Unit)
+        assert insert(fake, "Ada") == Ok(Unit)
+        refute Fake.closed?(fake)
+        Ok(Unit)
+    end
+end
+
+// Registered before the removal in the group's setup, so it runs after it:
+// a test's defers run last registered first, once the test has finished. A
+// `defer` cannot assert, so a directory left behind traps here, which fails
+// the test as a failed cleanup.
+fn expect_removed(dir: String)
+    if fs.exists(dir) != Ok(False) then unreachable "the directory was left behind"
+end
+
+group "a setup makes a directory and a defer removes it"
+    setup begin
+        dir = try fs.make_temp_dir()
+        defer expect_removed(dir)
+        defer fs.remove_all_quietly(dir)
+        dir
+    end
+
+    test "the directory is there while the test runs", dir
+        assert fs.write_text("${dir}/a.txt", "Ada") == Ok(Unit)
+        assert fs.exists("${dir}/a.txt") == Ok(True)
+    end
+
+    test "each test has its own directory", dir
+        assert fs.list(dir) == Ok([])
     end
 end

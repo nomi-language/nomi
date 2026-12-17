@@ -1,6 +1,6 @@
 ---
-title: "App Fields, Defer & Context"
-description: "Give a whole program settings and services through app fields, replace one for part of the program with `with`, clean up with `defer`, and set deadlines with a context."
+title: "App Fields & Defer"
+description: "Give a whole program settings and services through app fields, replace one for part of the program with `with`, and clean up with `defer`."
 ---
 
 A program can define a function named `boot`. It builds a struct that holds
@@ -8,22 +8,17 @@ the things the program needs everywhere, such as settings or a logger, and
 returns it in `Ok`. Any code can then read one of the struct's fields through
 the struct's type name, as in `App.port`. These are called app fields.
 
-The struct may have one field of type [`Context`](/reference/context/), with
-any name you like. A context carries a deadline, explained
-[below](#deadlines).
-
 ## The basic shape
 
 ```nomi-run
 import std::io
 
 struct App
-    port:    Int
-    context: Context
+    port: Int
 end
 
 fn boot() -> Result<App, String>
-    Ok(App{port: 8080, context: Context.root()})
+    Ok(App{port: 8080})
 end
 
 fn main()
@@ -46,47 +41,23 @@ read the environment or the command-line arguments, declare
 `fn boot(startup: Startup)` instead. `startup.env` is a
 `Map<String, String>` of environment variables, read with
 `Map.get(startup.env, "APP_ENV")`. `startup.args` is a `List<String>` of the
-arguments. `Startup` and `Context` are available everywhere, so you don't
-import them.
+arguments. `Startup` is available everywhere, so you don't import it.
 
 App fields can't be read until `boot` has returned. So `boot` builds the
 struct from its `startup` parameter, if it has one, and from the functions it
 calls. If a helper builds part of the struct, pass it what it needs from
 `startup`.
 
-`boot` makes the context with `Context.root()`, or with a narrower context
-made from that one, such as one with a deadline.
-
 The struct's fields are the app fields, with the same types. Here,
 `port: Int` makes `App.port` an `Int`. You can name the struct `App`,
 `Config`, or anything else. Another file that reads its fields imports it
-like any other type. The context field can have any name too:
-
-```nomi
-import std::duration.Duration
-
-struct Server
-    port:      Int
-    execution: Context
-end
-
-fn boot() -> Result<Server, String>
-    Ok(Server{port: 8080, execution: Context.root()})
-end
-
-fn bounded_work()
-    with Server.execution = Context.with_timeout(Server.execution, Duration.seconds(3))
-    serve(Server.port)
-end
-```
-
-Nomi finds the context field by its type, not its name.
+like any other type.
 
 `main` runs with the struct its file's `boot` returns in `Ok`. A test runs with
 the one its group's `boot` line returns (see
 [Testing code that reads app fields](#testing-code-that-reads-app-fields)).
-Code that reads `Server.port` must run under a `boot` that returns a
-`Server`. Code that reads no app field runs under any `boot`, or none.
+Code that reads `App.port` must run under a `boot` that returns an
+`App`. Code that reads no app field runs under any `boot`, or none.
 
 ## `with` replaces a field for the rest of the block
 
@@ -140,7 +111,7 @@ group "greetings"
             greet("Bob")
         end)
 
-        fields = Iter.map(got.records, .fields) |> Iter.to_list()
+        fields = Iter.map(got.records, fn record -> record.fields) |> Iter.to_list()
 
         assert fields == [
             [log.string("name", "World")],
@@ -205,6 +176,20 @@ psst, world
 
 A task's body is a closure too, so a task runs under the app fields in force
 where its body was made ([Concurrency](/concurrency/)).
+
+A value that follows one piece of work, such as a trace ID or the signed-in
+user, is an app field too. Set it with `with` where the work starts:
+
+```nomi
+fn handle(order: Order)
+    with App.trace_id = Some("order-${order.id}")
+    ship(order)
+end
+```
+
+Every call under it sees the new value, and so does every task started
+there, in a `concurrent` block or under a supervisor. When `handle` ends,
+the field is back to what it was.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
@@ -327,8 +312,8 @@ function fails after that line, through a `try`, a `return` of `Err` or
 `None`, or a trap:
 
 ```nomi
-fn open(path: String) -> Result<SqliteStore, sql.Error>
-    conn = try sqlite.open(path)
+fn open(owner: Owner, path: String) -> Result<SqliteStore, sql.Error>
+    conn = try sqlite.open(owner, path)
     defer on error sql.close_quietly(conn)
     _ = try Conn.exec(conn, Sql"CREATE TABLE IF NOT EXISTS notes (body TEXT)")
     Ok(SqliteStore{conn:})
@@ -467,31 +452,6 @@ environment, so a test picks the test settings with
 ([Testing code that reads app fields](#testing-code-that-reads-app-fields)).
 `nomi test` also sets `NOMI_ENV` to `test` in its own environment unless it
 is already set, which a program the tests start sees.
-
-## Deadlines
-
-A [`Context`](/reference/context/) carries a deadline. To set one for the
-rest of a block, replace the context field:
-`with App.context = Context.with_timeout(App.context, duration)`.
-[Concurrency](/concurrency/#a-tasks-own-context) shows what a deadline stops
-and how each task gets its own context.
-
-<div class="tour-details">
-<p class="tour-details-label">Fine print</p>
-
-- A deadline can only get shorter. A child context with a later deadline
-  than its parent keeps the parent's.
-- A program with no `Context` field runs under a root context with no
-  deadline. An app struct has at most one `Context` field, under any name.
-- `boot` gets no context. It builds one with `Context.root()` or a
-  deriver such as `Context.with_timeout(Context.root(), d)`.
-- A context also carries values keyed by their type, for metadata such as a
-  trace ID: `Context.with_value` adds one and `Context.value` reads it.
-
-Spec: [Context](/spec/program-execution/#context),
-[Context values](/spec/program-execution/#context-values).
-
-</div>
 
 ## Testing code that reads app fields
 

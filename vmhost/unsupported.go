@@ -211,7 +211,7 @@ func (p *Program) unsupportedDiagnostic(name string, u vm.Unretained) frontend.D
 			if d != nil {
 				path = d.Path
 			}
-			path, line, col, derived = p.declarationIn(name, u.Impl, path)
+			path, line, col, derived = p.declarationIn(name, u, path)
 		}
 	}
 	if analysis.IsSynthesizedLine(line) {
@@ -449,13 +449,21 @@ func (p *Program) modulePath(path string) *irbuild.Module {
 	return nil
 }
 
-// declarationIn locates the declaration name blames, as declarationOf does,
-// except that a function of impl block impl (`Equatable.equal? for Rec`) is
-// found in the impl block for its receiver, in the file prefer names first.
-// derived reports a block Nomi synthesized: its function is placed at the
-// `derive` declaration that asked for it, or at the type for the universal
-// Debug, since its own lines are no source.
-func (p *Program) declarationIn(name string, impl ir.ImplFunc, prefer string) (path string, line, col int, derived bool) {
+// declarationIn locates the declaration name blames, u as the reach walk
+// found it: the declaration its linkage name names (u.Link), when that is
+// source. Otherwise as declarationOf does, except that a function of impl
+// block u.Impl (`Equatable.equal? for Rec`) is found in the impl block for
+// its receiver, in the file prefer names first. derived reports a block Nomi
+// synthesized: its function is placed at the `derive` declaration that asked
+// for it, or at the type for the universal Debug, since its own lines are no
+// source.
+func (p *Program) declarationIn(name string, u vm.Unretained, prefer string) (path string, line, col int, derived bool) {
+	if file, decl, ok := p.prog.DeclarationOf(u.Link); ok {
+		if line, col := ast.Position(decl); line > 0 && !analysis.IsSynthesizedLine(line) {
+			return file, line, col, false
+		}
+	}
+	impl := u.Impl
 	if impl.Func != "" {
 		owner, method := impl.TypeName(), impl.Func
 		mods := make([]*irbuild.Module, 0, len(p.prog.Modules))

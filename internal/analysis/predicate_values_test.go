@@ -37,7 +37,7 @@ func TestPredicateName_BoolValuesMayHaveOne(t *testing.T) {
 		{"parameter and named argument", "fn shout(text: String, loud?: Bool = False) -> String\n    if loud? then \"${text}!\" else text\nend\n\nfn f() -> String\n    shout(\"a\", loud?: True)\nend\n"},
 		{"parameter pattern", "fn f?((a?, _n): (Bool, Int)) -> Bool\n    a?\nend\n"},
 		{"lambda parameter", "fn f(xs: List<Bool>) -> Int\n    xs |> Iter.filter(fn on? -> on?) |> Iter.count()\nend\n"},
-		{"struct field", "struct User\n    name: String\n    admin?: Bool\nend\n\nfn f?(admin?: Bool) -> Bool\n    a = User{name: \"a\", admin?:}\n    b = {..a, admin?: False}\n    User{admin?: was?, ..} = b\n    a.admin? and was? and Iter.any_match?([a, b], .admin?)\nend\n"},
+		{"struct field", "struct User\n    name: String\n    admin?: Bool\nend\n\nfn f?(admin?: Bool) -> Bool\n    a = User{name: \"a\", admin?:}\n    b = {..a, admin?: False}\n    User{admin?: was?, ..} = b\n    a.admin? and was? and Iter.any_match?([a, b], fn u -> u.admin?)\nend\n"},
 		{"struct pattern pun", "struct User\n    admin?: Bool\nend\n\nfn f?(u: User) -> Bool\n    User{admin?:} = u\n    admin?\nend\n"},
 		{"variant field", "enum Door\n    Gate {open?: Bool}\nend\n\nfn f?(d: Door) -> Bool\n    case d\n        .Gate{open?:} -> open?\n    end\nend\n"},
 		{"anonymous struct field", "fn f?(box: {ok?: Bool}) -> Bool\n    a = {ok?: True, n: 1}\n    box.ok? and a.ok?\nend\n"},

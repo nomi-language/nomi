@@ -1049,7 +1049,7 @@ end
 fn base64_lines(data: Bytes) -> String
     base64.encode(data)
     |> Iter.chunks(76)
-    |> Iter.map(fn chunk -> String.join(chunk))
+    |> Iter.map(String.join)
     |> String.join("\r\n")
 end
 

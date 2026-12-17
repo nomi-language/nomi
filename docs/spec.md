@@ -180,8 +180,8 @@ a variant or an anonymous struct, and a `once`: `near? = a > b`,
 `admin?: Bool` in a struct, and `even? = fn n: Int -> n > 0`. The `?` is
 written wherever the name is: a named argument (`f(strict?: True)`), a
 field in a literal, an update or a pattern (`User{admin?:}`,
-`{..user, admin?: False}`, `User{admin?:, ..}`), a field access
-(`user.admin?`) and a field accessor (`Iter.filter(users, .admin?)`). A
+`{..user, admin?: False}`, `User{admin?:, ..}`) and a field access
+(`user.admin?`). A
 derive that writes a field's name, as `derive ToJson` writes a JSON key,
 keeps the `?`. Only `Bool` itself counts here too, so a value of an
 `Option<Bool>`, a subtype of Bool or a type parameter has no `?`:
@@ -192,8 +192,7 @@ and every use of it.
 
 The `?` is written wherever the function is named: a call (`empty?(xs)`), a
 qualified name (`List.empty?(xs)`, `Iter.any_match?`), a function passed by
-name (`Iter.filter(xs, even?)`), a capture's callee
-(`&String.starts_with?(&1, "a")`) and an import (`import std::path.{absolute?}`).
+name (`Iter.filter(xs, even?)`) and an import (`import std::path.{absolute?}`).
 An import alias ends in `?` exactly when the name it renames does.
 
 A name that does not start with an uppercase letter takes the `?` written
@@ -242,7 +241,7 @@ These words have a meaning only where their construct stands, and are
 ordinary names elsewhere: `host` (§19), `open` and `derive` (§12),
 `embeds` (§4), `on` and `error` (§9), `phrase`, `noun` and `embed` (§18),
 `concurrent` (§16), and `group`, `clock`, `boot`, `setup` and `subtests`
-(§17), `todo` (§11), and `private` (§14).
+(§17), `todo` (§11), `private` (§14), and `old` (§4 *Struct Updates*).
 
 `todo` names anything a name can: a parameter, a binding, a field, a
 function, a pattern's binding, an import. Read as a value, a bare `todo` is
@@ -282,9 +281,8 @@ with it always starts a declaration. So `derive + 1` is an error
 | `=>` | map entry |
 | `=` | binding and declaration punctuation (below) |
 | `..` `..=` | ranges (§3); `..` is also a spread and a rest pattern |
-| `.` | field access, `.Variant`, field accessor |
+| `.` | field access, `.Variant` |
 | `::` | joins the segments of a file's path, with no space around it (§14) |
-| `&` | a capture, and `&1`, `&2`, ... its parameters (§7) |
 | `,` `:` `;` | separators |
 | `(` `)` `[` `]` `{` `}` | brackets |
 
@@ -805,8 +803,8 @@ defaults, `Kvs{}` the empty map of a type over one.
 
 - A struct literal names every value it gives. A value with no name is an
   error, never a field by position, so reordering a struct's fields cannot
-  swap two values of one type: `Student{&1.first, &1.second}` is
-  `` a struct literal names its fields; write `Student{name: &1.first, score: &1.second}` ``,
+  swap two values of one type: `Student{pair.first, pair.second}` is
+  `` a struct literal names its fields; write `Student{name: pair.first, score: pair.second}` ``,
   whose fix writes the names in declaration order. When the values do not
   fit the fields, the error counts them and names the fields instead.
 - A named literal always builds the type it names, never the underlying
@@ -1358,7 +1356,7 @@ Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#tuples).
 A tuple is written `(a, b, ...)`: fixed-size, positional, of mixed types,
 with at least two items. Its type is written the same way, `(Int, String)`,
 and so is its pattern. Its items are read by ordinal name, counting from
-one as captures do: `t.first`, `t.second`, `t.third`, ... up to
+one: `t.first`, `t.second`, `t.third`, ... up to
 `t.twentieth`. A tuple type is structural: two tuples of the same item types
 have the same type.
 
@@ -1561,7 +1559,7 @@ A struct literal names each field: `User{name: "Ada", age: 36}`. A field
 whose value is a binding of the same name may be punned: `User{name:, age:}`
 is `User{name: name, age: age}`, and punned and named fields mix. A struct
 has no positional construction. The name must be a struct's (or a
-struct-shaped variant's, `Shape.Rect{...}`): `Context{}` is `` `Context` is
+struct-shaped variant's, `Shape.Rect{...}`): std::tasks's `Scope{}` is `` `Scope` is
 a host type, not a struct, so a struct literal cannot build it ``, and an
 enum or an interface is the same error. A distinct type over a struct, or
 over a subtype of one, is named in front of the struct's braces: for
@@ -1736,14 +1734,14 @@ end
 `{.., city: "York"}`. A diagnostic names the type the mistake is in:
 `{..ada, address: {.., zip: 1}}` is `Address has no field 'zip'`.
 
-A `..` is also an operand anywhere in a field's or key's new value, and it
-is then the value already there, with the field's type: `visits: .. + 1`,
-`name: String.trim(..)`, `tags: .. |> Iter.filter(keep) |> Iter.to_list()`.
+Anywhere in a field's or key's new value, the word `old` is the value
+already there, with the field's type: `visits: old + 1`,
+`name: String.trim(old)`, `tags: old |> Iter.filter(keep) |> Iter.to_list()`.
 It belongs to the innermost field or key whose value holds it, so in
-`address: {.., street: rename(..)}` the first `..` is `address` and the one
-in `rename(..)` is `street`. It keeps that meaning inside a lambda written in
-the value (`street: Option.map(m, fn s -> s + ..)`). The update's base is
-evaluated once, however many `..`s read it.
+`address: {.., street: rename(old)}` the `..` is `address` and `old` is
+`street`. It keeps that meaning inside a lambda written in the value
+(`street: Option.map(m, fn s -> s + old)`). The update's base is evaluated
+once, however many `old`s read it.
 
 ```nomi
 struct Address
@@ -1759,22 +1757,25 @@ end
 
 fn main()
     a = Account{owner: " Ada ", visits: 2, address: Address{street: "Main", city: "Bath"}}
-    b = {..a, owner: String.trim(..), visits: .. + 1, address: {.., street: .. + " St"}}
+    b = {..a, owner: String.trim(old), visits: old + 1, address: {.., street: old + " St"}}
     dbg b // Account{owner: "Ada", visits: 3, address: Address{street: "Main St", city: "Bath"}}
+    dbg Struct.update(b, {visits: old * 2}).visits // 6
 end
 ```
 
-A `..` is an operand when what follows it is not one: `)`, `,`, `]`, `}`, a
-binary operator, `|>` or a line end. `..e` at the start of a literal's
-element is still a spread, and `a..b` still a range; a range needs both
-bounds and a call takes no spread, so `f(..)` means only this. A field whose
-whole value is `..` is
-`` a field or key whose value is `..` keeps the value it holds; leave it out ``.
-A `..` operand outside a field's or key's value in an update, such as
-`x = .. + 1` or in a named literal `Address{street: .., ...}`, is
-`` `..` means the value already at a field or key of an update, and this `..` is not in one ``.
+Elsewhere `old` is an ordinary name. In a field's value, a binding `old` in
+scope is `` `old` here could be the binding `old` or the value this field holds; rename the binding ``,
+and a spread `..old` is `` `..old` is the value this field holds: write `..` ``.
+`name: old` is
+`` a field or key whose value is `old` keeps the value it holds; leave it out ``.
+`visits: .. + 1` and `rename(..)` are
+`` `..` is not a value: write `old` for the value this field holds ``.
+The literal patch of a `Struct.update` call is an update too, so `old` at
+its fields is the value the field holds: `Struct.update(ada, {visits: old + 1})`.
+A patch held in a binding is no update, and an `old` in it is an
+ordinary name.
 
-The `..` is the one way to write the value already there. A nested struct
+Only `..` and `old` write the value already there. A nested struct
 update whose spread names that value as a path, the enclosing update's base
 followed by the field it is written at, is
 `` `..ada.address` is the value `address` already holds here: write `..` ``:
@@ -1787,15 +1788,15 @@ is a value like any other. A base that is not a binding or a chain of field
 reads of one, such as a call (`{..load(), address: {..load().address, ...}}`),
 has no such path, since a `..` would not run the call again. An operand
 that reads the field by its path, `street: rename(ada.address.street)` in
-an update of `ada.address`, means the same as `rename(..)` and is no error;
-the editor marks it with a hint that `..` writes it.
+an update of `ada.address`, means the same as `rename(old)` and is no
+error; the editor marks it with a hint that `old` writes it.
 
 | At a field or key holding | Write | Means |
 |---|---|---|
 | a struct | `{.., f: v}` | the struct with `f` replaced |
 | a distinct type over a struct | `{.., f: v}` | the same type, its struct with `f` replaced |
 | a map | `{.., k => v}` | `Map.merge(old, {k => v})` |
-| a list | `[x, ..]` or `[.., x]` | `[x, ..old]` or `[..old, x]` |
+| a list | `[x, ..]` or `[.., x]` | `[x] + old` or `old + [x]` |
 | a set | `[.., x]` | `Set.union(old, Set[x])` |
 | a vector | `[.., x]` or `[x, ..]` | `old` with `x` after, or before |
 
@@ -1806,7 +1807,7 @@ spread may, beside other spreads, and a literal takes one: a second is
 (`[..]`) is
 `` an update with nothing after `..` changes nothing; leave this field or key out ``.
 
-A bare `..`, as a spread or an operand, is legal only in the value of a
+A bare `..` is legal only in the value of a
 field or key of a literal that is itself an update: one with a named spread
 (`{..base, ...}`), one with a bare `..`, or the literal
 patch of a `Struct.update` call. Anywhere else, at the top of a plain
@@ -1829,10 +1830,10 @@ entries written, or a struct from the fields written and its defaults.
 Positions inside a missing value are missing too. A struct whose left-out
 field has no default is a compile error, never a trap:
 `` a missing key leaves `..` no Geo to update, and field 'city' has no default ``.
-A `..` operand there is the empty collection when the value is one
-(`{..lists, "a" => .. + [1]}`), and otherwise an error, since there is no
-value to read: `{..counts, "a" => .. + 1}` is
-`` a missing key leaves `..` no Int to read ``, whose help suggests
+An `old` there is the empty collection when the value is one
+(`{..lists, "a" => old + [1]}`), and otherwise an error, since there is no
+value to read: `{..counts, "a" => old + 1}` is
+`` a missing key leaves `old` no Int to read ``, whose help suggests
 `Map.update(m, key, default, f)`.
 
 ```nomi
@@ -2175,8 +2176,7 @@ the field,
 Past three such variants the message names three and counts the rest. The
 variants must also give the field one type, or the read is
 `field 'w' is Int in Shape.Rect and Float in Shape.Circle, so reading it off a Shape has no one type`,
-which is reported first when both hold. The accessor `.w` follows the same
-rule (§7 *Field Accessors*).
+which is reported first when both hold.
 
 #### Variants as Parameter Types
 
@@ -2298,7 +2298,7 @@ A type name is not a conversion, a function or a value:
   `` `Int` is a type, not a value ``. The names that are values are a
   variant, a distinct constructor, a zero-sized type, `True`, `False`,
   `Unit`, and a type name where a `Type<T>` witness is expected
-  (`Context.value(c, TraceId)`).
+  (§4 *Type witnesses*).
 - An opaque struct or distinct type has no call form outside its defining
   file.
 
@@ -2336,8 +2336,7 @@ The named literal checks each element: `Pair("x", 1)` is
 `element 1 of Pair: expected Int, got String`, and `Pair(1)` is
 `Pair wraps (Int, String), got Int`. Patterns mirror construction (§10).
 A named tuple reads its items by ordinal name, as its tuple does:
-`Pair(1, "x").second` is `"x"`, and `Iter.map(pairs, .first)` reads each
-pair's first item.
+`Pair(1, "x").second` is `"x"`.
 
 A distinct type over a struct is taken apart with the struct's pattern under
 its own name, `Admin{name:, ..}`, and a spread update builds the distinct
@@ -2622,7 +2621,7 @@ literal pattern matches a narrowed value as it matches the base's, one
 value of it, so a `case` over a `Port` whose arms are literals needs a
 `_` or `Port(n)` arm. A read and a pattern take the value as its base's
 too. With `subtype Right Point` over a struct, `r.x` reads the
-field, `Iter.map(rights, .x)` reads it from each, `Point{x:, y:} = r` and
+field, `Point{x:, y:} = r` and
 `{x:, ..} = r` take the struct apart, and `{..r, x: 1}` is a `Point`, since
 nothing has checked the update against Right's rule. A subtype of an enum
 is matched by the enum's variants, a subtype of a tuple by a tuple
@@ -2736,7 +2735,7 @@ derive FromJson for Server
 fn main()
     Json.decode_as<Server>(`{"host": "a", "ports": [80]}`) |> Result.ok?() |> dbg // True
     bad = Json.decode_as<Server>(`{"host": "a", "ports": [80, 0]}`)
-    dbg Result.map_err(bad, &Display.to_string(&1)) // Err("ports.[1]: expected Port, got 0")
+    dbg Result.map_err(bad, Display.to_string) // Err("ports.[1]: expected Port, got 0")
 end
 ```
 
@@ -3150,8 +3149,8 @@ would otherwise trap or be ignored takes one: `Int.pow`'s exponent,
 `Float.format_percent` and `Duration.clock` are `NonNegativeInt`s, so
 `Int.pow(2, -1)` and `Iter.take(xs, -1)` are
 ``-1 is not a NonNegativeInt: `fn n -> n >= 0` is false``; a size
-that must hold something is a `PositiveInt` (`Channel.buffered`'s
-capacity, `Reader.read`'s `max`, `Iter.chunks` and `Iter.windows`); and
+that must hold something is a `PositiveInt` (`Stream.new`'s
+`buffer`, `Reader.read`'s `max`, `Iter.chunks` and `Iter.windows`); and
 the divisor of a named function that divides is a `NonZeroInt`
 (`Int.modulo`, `Int.floor_div`) or a `NonZeroDecimal` (`Decimal.divide`,
 `Decimal.divide_exact`). Two bounds that must agree are one range of the
@@ -3413,7 +3412,7 @@ A user-declared subtype gets no arithmetic of its own; its value is a
 value of its ancestors, so with `s` a `subtype Small NonNegativeInt` whose rule is
 `fn n -> n < 10`, `s + s` is a `NonNegativeInt` (0 to 18), not a `Small`.
 
-The elements of some iterables have a range, and a lambda or capture
+The elements of some iterables have a range, and a lambda
 that a std `Iter` function calls with them takes it for the parameter
 that receives one: the element of `Iter.map`, `filter`, `reject`,
 `each`, `find`, `find_map`, `find_index`, `any_match?`, `all_match?`,
@@ -3424,8 +3423,7 @@ that receives one: the element of `Iter.map`, `filter`, `reject`,
 here, and converts where its range proves a subtype, as a binding with
 no type written does. A function passed by name is the same callback:
 with `fn verse(day: PositiveInt) -> String`, `1..=n |> Iter.map(verse)`
-is accepted as `Iter.map(&verse(&1))` and `Iter.map(fn d -> verse(d))`
-are, since every element is 1 or more. The elements with a range are
+is accepted as `Iter.map(fn d -> verse(d))` is, since every element is 1 or more. The elements with a range are
 those of:
 
 - a range literal of Ints: `a..=b` from the lowest value `a`'s range
@@ -3458,7 +3456,7 @@ fn divisors(n: PositiveInt) -> List<Int>
 end
 
 fn bits(byte: Int) -> List<Int>
-    Iter.map(0..8, &(byte >>> (7 - &1) &&& 1)) |> Iter.to_list()
+    Iter.map(0..8, fn i -> byte >>> (7 - i) &&& 1) |> Iter.to_list()
 end
 ```
 
@@ -3760,8 +3758,7 @@ a record are
 `Held.Span(...) takes a literal: Span is a validated struct, and a record computed when the program runs may not satisfy its rule`.
 The call form named as a
 function value is an error as a subtype's is, and so is the embedded
-spelling made a function, `Iter.map(ns, Amount.Percent)` or
-`&Amount.Percent(&1)`:
+spelling made a function, `Iter.map(ns, Amount.Percent)`:
 `` `Amount.Percent` builds a Percent, a validated type, and has no constructor function: its call form `Amount.Percent(...)` takes only a literal ``,
 with the help that names `Percent.option_from`. Destructuring,
 `Email(s) = e`, reads the inner value as any distinct type's does, and a
@@ -4019,6 +4016,12 @@ end
 The error is
 `` `grow` instantiates `grow` at `T = Box<T>`, a type that grows on every recursive call, so it needs infinitely many instances (polymorphic recursion); each generic function is instantiated per type, so this is rejected: recurse at the same type parameters, or through a non-generic helper or an interface-typed parameter ``.
 
+The rule holds through a call on an interface value: such a call of an
+interface function with type parameters of its own may reach every
+implementation of it, so an implementation that calls it that way at a
+type that grows (`Deep.go(held, [value], n - 1)` in `fn go<T>`, with
+`held: Deep`) is the same error.
+
 Recursion at the same type parameters, at a concrete type, or with the
 parameters permuted is allowed.
 
@@ -4072,7 +4075,7 @@ end
 
 Anywhere else a type name is a value only in the forms §4 *Distinct Types*
 lists, and otherwise `` `Int` is a type, not a value ``. No code builds or
-reads a `Type<T>` value. `Context.value(c, TraceId)` (§15) takes one. Two
+reads a `Type<T>` value. Two
 witnesses are equal when they name the same type (§5 *Equality*), and one
 inspects as `Type<TraceId>`.
 
@@ -4175,6 +4178,17 @@ operators*, §3 *Spreads*). With
 `argument 3: expected (Display) -> String, got (Float) -> String`; pass a
 lambda of the one type instead: `pick(c, float_str, fn x -> shown(x))`.
 
+In a call of a generic function or of an interface's function, a parameter
+whose function type returns `Unit` takes a function of any result but a
+`Result`, and each call drops that result: `Iter.each(xs, fn x -> x + 1)`
+and `Owner.spawn(scope, fn -> count())` run. A function that returns a
+`Result` is refused there, since dropping it would lose an `Err`:
+``this function returns Result<Unit, String>, but a function returning Unit is expected here, so an `Err` would be lost``.
+Handle the error in the function's body, or discard it there:
+`fn -> _ = save(row)`. In a call of any other function, such a parameter
+takes only a function that returns `Unit`:
+`argument 1: expected () -> Unit, got () -> Int`.
+
 ### Covariant conversion
 
 Values are immutable, so a list of `Int`s may stand where a list of
@@ -4196,7 +4210,7 @@ The rule applies again inside each type argument, at any depth.
 | `Map<K, V>`, `Result<T, E>` | both covariant |
 | a tuple, an anonymous record | each item and field covariant |
 | a function type | its result covariant, each parameter contravariant |
-| a struct, enum or distinct type the program declares | inferred from its fields, payloads or inner type |
+| a struct or distinct type the program declares, any enum | inferred from its fields, inner type or payloads |
 | `Iter<T>` | `T` covariant (§5 *Assignability*) |
 | any other std or host type, any other interface | invariant |
 
@@ -4350,8 +4364,6 @@ xs = [] // error: List<?>
 m = {} // error: Map<?, ?>
 
 x = None // error: Option<?>
-
-ch = Channel.buffered(4) // error: Channel<?>
 ```
 
 `xs = []` is
@@ -4362,8 +4374,6 @@ writes them:
 
 ```nomi
 xs: List<Int> = []
-
-ch = Channel.buffered<Int>(4)
 
 f1 = Some<Int>(42)
 ```
@@ -4458,9 +4468,18 @@ and the arguments before it left open:
   literal builds and how the branches join: `m: Option<Vector<Int>> =
   Some([1, 2])`.
 
+A lambda whose unannotated parameter's type names a type parameter that no
+argument before it gives is checked after a later argument that solves that
+parameter on its own: a name of a function or value that is not generic, a
+lambda with every parameter annotated, or a call on such arguments. In
+`drive(fn none -> emit(none, .Tick), step, .Tick)`, where `drive` takes
+`start: (Option<M>) -> S`, then `handle: (S, M) -> S`, and `step` takes an
+`Int` and a `Tick`, `step` gives `M`, so `none` is an `Option<Tick>` and
+`.Tick` names a variant of `Tick`. The arguments still run in the order they are written.
+
 A type parameter the result holds below its top comes from the arguments
 by the same rule, and the result converts (*Covariant conversion*):
-`Ok(Memory.new())` where a `Result<Store, Error>` is expected builds a
+`Ok(Memory.new(scope))` where a `Result<Store, Error>` is expected builds a
 `Result<Memory, Error>`, which converts to the `Result<Store, Error>`, and
 with `fn boxed<T>(v: T) -> Box<T>`, `b: Box<Display> = boxed(1)` builds a
 `Box<Int>` and converts it. Only a type parameter the result holds at an
@@ -4536,8 +4555,9 @@ call's own expected type fixes where no other argument does (`f: (Int) -> Int
 A parameter typed by a type parameter of the callee that nothing has solved
 yet, and called in the body, is a function: the call solves it to a
 function of its arguments' types, returning what the call's position needs.
-`Actor.start(workers, 0, fn s, f -> f(s))` makes the actor's message type
-`(Int) -> Int`, since the handler's result is the state, an `Int`.
+With `Folder<S, M>`'s `new(state: S, handle: (S, M) -> S)`,
+`Folder.new(0, fn s, f -> f(s))` makes `M` `(Int) -> Int`, since the
+handler's result is the state, an `Int`.
 A result nothing fixes leaves the type argument undetermined
 (§5 *Determined type arguments*).
 
@@ -4655,18 +4675,18 @@ Two `Type<T>` witnesses are equal when they name the same type, and hash by
 that type, so a witness can be a `Set` element or a `Map` key.
 
 These have no equality: a function, an `Iter`, and a handle to running state
-or to a resource outside the program. The handles are std's `Task`, `Sender`,
-`Receiver`, `Arm`, `Context` and `Supervisor`; std::io's `Reader`, `Writer`
-and `File`; std::fs's `FileSystem`; std::process's `Child` and `Fake`;
-std::http's `Client`, `Exchange`, `Listener`, `Incoming`, `Mux`, `Jar` and
-`Handle`, and std::tls, std::net and std::udp's `Certificate`, `TlsConfig`,
-`Conn` and `TcpListener`; std::csv's `Records` and std::xml's `Tokens`. A
-function's only identity is its closure, an `Iter` is a function over its
-source, and a handle names something running or held outside the program.
-`==` or `!=` on one is a compile error:
+or to a resource outside the program. The handles are std's `Task`, `Scope`,
+`Actor`, `Stream`, `Emit` and `Supervisor`; std::io's
+`Reader`, `Writer` and `File`; std::fs's `FileSystem`; std::process's `Child`
+and `Fake`; std::http's `Client`, `Exchange`, `Listener`, `Incoming`, `Mux`,
+`Jar` and `Handle`, and std::tls, std::net and std::udp's `Certificate`,
+`TlsConfig`, `Conn` and `TcpListener`; std::csv's `Records` and std::xml's
+`Tokens`. A function's only identity is its closure, an `Iter` is a function
+over its source, and a handle names something running or held outside the
+program. `==` or `!=` on one is a compile error:
 
 - `` `==` cannot compare `(Int) -> Int`: a function value has no equality ``;
-- `` `==` cannot compare `Sender<Int>`: a handle to running state has no equality ``.
+- `` `==` cannot compare `Task<Int>`: a handle to running state has no equality ``.
 
 A value that holds one, in a field, a tuple or record part, an element or a
 payload, has no equality either:
@@ -4957,7 +4977,7 @@ end
   `Type.f`, an interface function called on a value of a concrete type
   (`Display.to_string(money)`), a pipe stage or `tap` naming a function,
   and the lambda a `then` or `tap` stage applies. Every branch counts,
-  whether or not initialization takes it. A lambda, capture or nested `fn`
+  whether or not initialization takes it. A lambda or nested `fn`
   written anywhere else runs when something calls it, so a `once` that
   holds a lambda reading the `once` is no cycle:
   `once retry: () -> Int = fn -> retry() + 1`. Not followed are a call
@@ -4965,8 +4985,8 @@ end
   operator's implementation, and a default argument. A cycle closed through
   one of those traps when the read re-enters, at that read:
   `line 2: cyclic 'once' binding: 'a' depends on itself`.
-- **A function value has no defaults.** A `once` that holds a lambda or a
-  partial capture is a value, and a call through it passes every argument
+- **A function value has no defaults.** A `once` that holds a lambda is a
+  value, and a call through it passes every argument
   (§7 *Default Arguments*).
 
 ### A name declared twice
@@ -5098,8 +5118,7 @@ return and a `case` or `if` arm: where `apply` takes a `(String) ->
 Option<Int>`, `parse |> apply("1")` passes `parse` as `apply(parse, "1")`
 does. A local copy is not the function's name, so after `g = parse`,
 `apply(g, "1")` is
-`` argument 1: expected (String) -> Option<Int>, got (String, Bool) -> Option<Int> ``,
-whose help suggests the capture `&g(&1)`.
+`` argument 1: expected (String) -> Option<Int>, got (String, Bool) -> Option<Int> ``.
 
 ```nomi
 fn main()
@@ -5114,8 +5133,8 @@ end
 ```
 
 A `fn` declaration and a lambda bound to a name are two ways to name a
-function, and one rule covers both. A function's defaults, a lambda's own
-and a partial capture's open defaults stay with the name and the local
+function, and one rule covers both. A function's defaults and a lambda's
+own stay with the name and the local
 names that copy it: after `g = parse`, `g("12")` fills `strict`, and so
 does a copy of a copy, a pipe through it and a closure that captured it,
 as `h()` does after `h = fn x = 1 -> x`. That holds for a module function,
@@ -5125,9 +5144,8 @@ out of a container, bound with a type annotation or reached other than by a
 local name has none, and a call through it that leaves an
 argument out is `expected 2 arguments, got 1`, whose help is
 `a function type's parameters have no defaults; pass every argument`. A
-`once` that holds a lambda or a partial
-capture has none either: after `once ping = &connect(&1, port: &2)`,
-`ping("a")` is `expected 2 arguments, got 1`.
+`once` that holds a lambda has none either: after
+`once ping = fn host, port = 8080 -> connect(host, port:)`, `ping("a")` is `expected 2 arguments, got 1`.
 
 #### Parameter types from defaults
 
@@ -5273,8 +5291,8 @@ A call fills its parameters in this order:
 A named argument for a slot already filled, positionally or by an earlier
 name, is `parameter 'x' already has a value`, at the later one.
 
-A name needs a declaration to name. A declared `fn`, and a lambda or partial
-capture bound to a name, have parameter names. A value whose type is only a
+A name needs a declaration to name. A declared `fn`, and a lambda bound to a
+name, have parameter names. A value whose type is only a
 function type has none: a parameter or field of function type, a copy of a
 function value, a call's result, a value taken out of a container. A named
 argument through such a value is `no parameter named 'port'`, whose help is
@@ -5307,17 +5325,21 @@ end
 ```
 
 The parameter list decides the routing, not how the argument is written. A
-lambda, a field accessor (`Iter.sort_by(users, .age)`) and a capture route
-on sight. A bare name routes when the last parameter takes a function and
-the slot it would otherwise fill does not; where both take functions, the
-written order wins. A trailing positional after named arguments skips the
+lambda routes on sight. A
+name routes when the last parameter takes a function and the slot it would
+otherwise fill does not, whether it is bare (`double`) or names a function
+through a type, an interface, a type parameter or a file
+(`Iter.sort_by(words, String.length)`, `Shape.area`, `T.show`,
+`io.print`); where both take functions, the written order wins. A field of
+a value (`config.level`) is no name and fills the slot it is written
+in. A trailing positional after named arguments skips the
 slots they claimed. A positional written before a named argument fills the
 slot it sits in.
 
 #### No Auto-Currying
 
 A function is not curried: a call passes every argument, and a function of
-some of them is a partial capture (`&add(1, &1)`, *Captures*).
+some of them is a lambda (`fn x -> add(1, x)`).
 
 #### No Overloaded Functions
 
@@ -5364,7 +5386,7 @@ anything else after `fn` starts a lambda. `|x| x + 1` is not a lambda
 
 A body on the `->`'s line is one expression, and runs to the end of the
 enclosing expression. It may also be a discard of one,
-`fn i -> _ = Sender.send(out, i)`, which is the body below the `->` that
+`fn n -> _ = Actor.send(total, fn sum -> sum + n)`, which is the body below the `->` that
 holds that one statement, and has type `Unit`
 (§9 *Statements and the Unit rule*). No other statement stands on the
 `->`'s line: a binding of a name, a destructure, `return` and `break` go in
@@ -5423,124 +5445,6 @@ until something needs to know it: after `f = fn x: Int -> Ok(x)`,
 `io.print(f(1))` is
 ``Result<Int, _> needs Display (required by `where T: Display`), and nothing names the type its `_` stands for``,
 whose help writes the annotation, `f: (Int) -> Result<Int, String> = fn x -> Ok(x)`.
-
-### Captures
-
-Taught in [Functions & Lambdas](/functions-and-lambdas/#captures).
-
-A capture is a function written in place: `&` and the function's body, in
-which `&1`, `&2`, ... stand for its parameters. The `&` stands against its
-body, which is one of:
-
-- a call: `&Int.max(&1, 0)`, `&Some(&1 + 1)`, `&f(&2, &1)`;
-- a parenthesized expression: `&(&1 > 2)`, `&(&1 * 2 + 1)`, `&(not &1)`;
-- a literal or construction: `&Point{x: &1, y: 0}`, `&(&1, 0)`, `&[&1, 0]`,
-  and a string literal of any form, typed literals among them:
-  `&"id ${&1}"` is `fn x -> "id ${x}"`, and `&Sql"id = ${&1}"` is
-  `fn x -> Sql"id = ${x}"`.
-
-```nomi
-fn main()
-    Iter.filter([1, 3], &(&1 > 2)) |> Iter.to_list() |> dbg       // [3]
-    Iter.map(["ab"], &String.length(&1)) |> Iter.to_list() |> dbg // [2]
-    add: (Int, Int) -> Int = &(&1 + &2)
-    dbg add(1, 2) // 3
-    Iter.map([7], &"id ${&1}") |> Iter.to_list() |> dbg // ["id 7"]
-end
-```
-
-The body is one postfix-level operand, perhaps after a `try` or `must`
-(`&must half(&1)`), so `&f(&1) + 1` adds 1 to a capture;
-the function of the sum is `&(f(&1) + 1)`. Anything else after `&` is
-``a capture is `&` and a call, a parenthesized expression or a literal, as in `&f(&1)` or `&(&1 > 2)` ``:
-`&x`, `&f(&1).x` (write `&(f(&1).x)`), `&Int.max` (the function itself is
-`Int.max`), `&'a'`, `&-1`. `&not f(&1)` is the error that asks for
-parentheses, and `& (x)` with a space is
-``a capture's `&` is written against its body, with no space: `&(&1 > 2)`, `&f(&1)`, `&Point{x: &1}` ``.
-
-`&N` is parameter N of the capture around it. `&` and a decimal number from
-1 with no leading zero is one token; `&0` is
-``a capture's parameter is numbered from 1, with no leading zero: write `&1` for the first parameter, `&2` for the second``.
-Captures do not nest: `&f(&1, &g(&1))` is
-``captures do not nest; write the inner one as `fn x -> ...` ``. A lambda
-is a function of its own, so a capture inside a lambda inside a capture is
-not nesting.
-
-An `&N` outside every capture is
-`` `&1` is a capture's parameter: write the function as `&(...)` or `&f(...)` ``,
-whose help writes the capture it most likely belongs to
-(`Iter.map(xs, Int.max(&1, 0))` suggests `&Int.max(&1, 0)`). In the call
-form of a subtype or a validated type, which takes no value the program
-computes, the help writes the type's `option_from`: `Port(&1)` suggests
-`&Port.option_from(&1)`. The expression the `&N` stands in has no type, so
-it is that expression's one error: `ys = Iter.map(xs, Int.max(&1, 0))`
-reports nothing about the call's argument or about `ys`. A capture with
-no `&N` is ``a capture uses at least `&1` ``, whose help writes `fn -> f()`.
-`_` is not a parameter: as an argument, `add(1, _)` is
-`` `_` is a discard name, not a value ``, whose help writes `&add(1, &1)`;
-in a pipe stage, `|> add(100, _)`, the help writes `|> then &add(100, &1)`.
-
-#### Parameters and their types
-
-The function type a capture's position expects fixes its parameter count
-and types, as for an unannotated lambda. Each `&N` must name one of them:
-`Iter.map(xs, &(&2 + 1))` is
-`` `Iter.map` passes one argument; `&2` names a second ``, and against an
-annotation, ``the function expected here takes one argument; `&3` names a third``.
-A parameter no `&N` names is ignored, one `&N` may stand several times
-(`&(&1 * &1)`), and in any order. With no function type expected,
-`f = &(&1 > 2)` is ``cannot infer type for `&1` in `&(&1 > 2)` ``.
-`Some(&(&1 + 1))` is an `Option` holding a function; `&Some(&1 + 1)` is a
-function returning an `Option`.
-
-A **partial capture** needs no expected type. It is a capture whose body is
-a call taking each `&N` as one of its own arguments, positional or named,
-numbered in the order written, each once (`&add(1, &1)`,
-`&connect(&1, port: &2)`). It is a partial application: its parameters are
-the callee's at those slots, with their types, names and defaults, and it is
-held to the callee's argument count (`&add(&1, 1, 2)` is
-`expected 2 arguments, got 3`). A generic callee is solved from the expected
-function type when there is one. An expected function type with more
-parameters gives the extra ones, which it ignores. A call whose `&N`s repeat,
-come out of order or stand deeper than its own arguments is not a partial.
-
-```nomi
-fn main()
-    c = &connect(&1, port: &2)
-    dbg c(port: 80, host: "x") // "x:80/30"
-    dbg c("y")                 // "y:8080/30"
-end
-
-fn connect(host: String, port: Int = 8080, timeout: Int = 30) -> String
-    "${host}:${port}/${timeout}"
-end
-```
-
-A partial of an operator's function (`&Int.divide(12, &1)`) takes each open
-operand's type from the expected function type, which picks among the type's
-impls. With nothing expected, an open left operand is the type that
-qualifies the function (`f = &Int.divide(&1, 2)` takes an `Int`, and `f(9)`
-is 4), and an open right operand is the right-hand type of the type's one
-impl (`&Int.divide(12, &1)` takes a `NonZeroInt`); with several it is
-``cannot infer type for `&1` in `&Date.add(day, &1)` ``, whose help names
-the impls.
-
-Any other capture's parameters have no names and no defaults, except a
-struct literal whose `&N`s are its whole fields, each once, which takes the
-fields' names: after `mk: (Int) -> Point = &Point{x: &1, y: 0}`, `mk(x: 3)`
-works, while `big(lhs: 3)` after `big: (Int) -> Bool = &(&1 > 2)` is
-`no parameter named 'lhs'`.
-
-#### Evaluation
-
-A capture is a function value: nothing in its body runs when it is made,
-and a call evaluates the whole body, as the equivalent lambda does.
-`&(&1 > limit())` calls `limit` on every call. A partial capture's written
-arguments run in its call's order. A capture routes to a trailing callback as
-a lambda does, and it carries no starting value: `Iter.reduce(xs, &(&1 + &2))`
-is `expected 3 arguments, got 2`.
-In `&(&1 > 2) and ready`, nothing expects a function of the capture; the
-function of the whole condition is `&(&1 > 2 and ready)`.
 
 ### Closures
 
@@ -5613,17 +5517,12 @@ end
   it from, `f = Some` is
   `cannot infer type parameter T of generic constructor 'Some' used as a value: ...`.
 - A variant over a tuple takes the tuple: `Shape.Segment` is a
-  `((Int, Int)) -> Shape`. Its flat call is a call form of the one tuple,
-  and a partial capture leaves one element open
-  (`&Shape.Segment(&1, 0)` is an `(Int) -> Shape`). A distinct over a tuple
-  is the same: `Pair` is a `((Int, String)) -> Pair`, and `Pair(1, "x")`
+  `((Int, Int)) -> Shape`. Its flat call, `Shape.Segment(1, 2)`, is a call
+  form of the one tuple. A distinct over a tuple is the same: `Pair` is a `((Int, String)) -> Pair`, and `Pair(1, "x")`
   builds one from the elements.
-- A distinct type's call form is captured as a variant's is: `&Id(&1)` is
-  the `(Int) -> Id` that `Id` is, `&Ids(&1)` a `(List<Int>) -> Ids`, and
-  `&Pair(&1, "x")` an `(Int) -> Pair`. A subtype and a type with a rule
-  have no constructor function, so `&Port(&1)` is the error `Iter.map(xs,
-  Port)` is (§4 *Literals and `option_from`*), whose help names
-  `Port.option_from`.
+- A subtype and a type with a rule have no constructor function:
+  `Iter.map(xs, Port)` is an error (§4 *Literals and `option_from`*), whose
+  help names `Port.option_from`.
 - A bare variant is a value, not a function: `Shape.Point` is a `Shape`.
 - A struct and a struct-shaped variant are not function values:
   `f = Shape.Rectangle` is
@@ -5633,54 +5532,6 @@ end
   `f: (Float) -> Shape = .Circle` is an error whose help names
   `Shape.Circle`.
 - An opaque type's constructor is private outside its file, as a value too.
-
-#### Field Accessors
-
-Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#field-accessors).
-
-`.name` is a function that reads field `name` from its argument. A chain
-`.address.city` reads one field after another, and an ordinal reads a
-tuple's item (`.first`, `.second.first`, §4 *Tuples*). A lowercase name
-after the dot is a field; a capitalized one is a `.Variant`.
-
-```nomi
-struct User
-    name: String
-    age:  Int
-end
-
-fn main()
-    users = [User{name: "Ada", age: 36}, User{name: "Alan", age: 41}]
-    users |> Iter.map(.name) |> Iter.to_list() |> dbg // ["Ada", "Alan"]
-    age: (User) -> Int = .age
-    Iter.map(users, age) |> Iter.to_list() |> dbg // [36, 41]
-end
-```
-
-An accessor stands only where a function type `(S) -> R` of one parameter is
-expected, and `S` must be known at its position: an annotation, a declared
-parameter type, or a generic parameter an earlier argument or the piped value
-has pinned. `S` must be a struct, an anonymous struct, an enum or a tuple.
-An enum's field is read as `s.w` reads it, so every variant must have it
-(§4 *Enums (Algebraic Data Types)*). The accessor is `(S) -> F`, `F` the
-last field's type, and `R` unifies with `F`. A generic struct is read at its instance, and a field holding a function is
-returned, not called. As an argument, an accessor routes like a trailing
-lambda.
-
-The errors, each at the accessor:
-
-- No function expected:
-  `` `.name` reads a field only where a function is expected; write `x.name` to read it from a value ``.
-  As a pipe stage:
-  `` `.name` is not a pipe stage; read the field from the value instead, as in `x.name` ``.
-- The parameter type is not known yet, as in `apply(.name, user)` where a
-  later argument would give it:
-  `` `.name` needs the record type it reads from; annotate the binding, e.g. `f: (User) -> String = .name` ``.
-- No such field: `struct 'User' has no field 'nmae'`, with the help
-  `did you mean 'name'?`. A field only some of an enum's variants have is
-  the error a field read gives.
-- Not a record:
-  `` `.name` reads a field of a struct, an enum, a record or a tuple, and Int is none of those ``.
 
 ### Returning
 
@@ -5999,8 +5850,8 @@ Precedence, from loosest to tightest:
   List<Int>` ascribes the pipeline and `a == b as T` is `a == (b as T)`. It
   does not chain (§5 *Type ascription*).
 
-Other operator tokens: `=` (binding, §6), `.` (field access and
-qualification, *Field access*), and `&` (capture, §7 *Captures*).
+Other operator tokens: `=` (binding, §6) and `.` (field access and
+qualification, *Field access*).
 
 ### Arithmetic operators
 
@@ -6408,8 +6259,7 @@ passing as values (`Iter.reduce(flags, 0, Int.bitwise_or)`).
 - A `not` stands alone, after `and` or `or`, or after another `not`. As the
   operand of a tighter operator it is an error: `a == not b` is `` `not` binds
   looser than comparisons and arithmetic, so it cannot be their operand ``,
-  whose help shows `a == (not b)`. The same holds for `-not x` and a capture
-  body `&not f(&1)` (write `&(not f(&1))`).
+  whose help shows `a == (not b)`. The same holds for `-not x`.
 - `a and b` is `if a then b else False`, and `a or b` is `if a then True
   else b`: the right operand runs only when the left does not decide the
   result. The right operand may leave instead of returning (a block ending in
@@ -6461,7 +6311,7 @@ end
 
 fn main()
     blocks = [Block.Item("milk"), Block.Text("note"), Block.Item("eggs")]
-    blocks |> Iter.filter(&(&1 is .Item(_))) |> Iter.count() |> dbg // 2
+    blocks |> Iter.filter(fn b -> b is .Item(_)) |> Iter.count() |> dbg // 2
     dbg 3 is (1 or 2)                        // False
     dbg (not [1, 2] |> List.first() is None) // True
 end
@@ -6570,7 +6420,7 @@ fn main()
 end
 
 fn all_present?<C, T>(c: C, wanted: List<T>) -> Bool where C: Contains<T>
-    Iter.all_match?(wanted, &(&1 in c))
+    Iter.all_match?(wanted, fn w -> w in c)
 end
 ```
 
@@ -6585,9 +6435,6 @@ chains: `user.address.city`. A value of a subtype is read as its base's
 
 - A value of interface type or of type-parameter type has no fields (§14
   *Member access is fail-loud*).
-- Where a function is expected, `.name` with nothing before the dot is a
-  function that reads the field (`users |> Iter.map(.name)`, §7 *Field
-  Accessors*).
 - `.` also qualifies names (`users.new`, `Iter.map`). A qualifier is resolved
   at compile time; field access is an operation on a value.
 - There is no per-field visibility. A field is reachable wherever its struct
@@ -6657,11 +6504,6 @@ stage's.
   reference, so `x |> f`, `x |> io.print`, `x |> Ok` and `x |> Shape.area` are
   errors that name the call to write: `` a pipe stage is a call: write
   `io.print()` ``.
-- **The value fills only the first argument.** An `&N` in a call stage stands
-  outside every capture, so `x |> divide(100, &1)` is two errors: ``expected 2
-  arguments, got 3 (counting the piped value)``, and `` `&1` is a capture's
-  parameter: write the function as `&(...)` or `&f(...)` ``, whose help says
-  `` a pipe fills the first argument; write `|> then &divide(100, &1)` ``.
 - **A stage that does not take the value** is an error at the stage that
   names the argument the value fills, with a note at the value's source:
   `` `String.pad_start` takes a String as its first argument, but the pipe
@@ -6685,9 +6527,8 @@ stage's.
   body: in `Iter.map(xs, fn s -> String.to_int(s) |> Option.with_default(0))`
   the pipe is the lambda's. The exception is the lambda of a `then` or `tap`
   stage.
-- **A lambda or a capture is not a stage** without `then`: `xs |> fn n -> n *
-  2` is `` a lambda is not a pipe stage: write `then fn n -> ...` ``, and `x |>
-  &f(&1)` is `` a capture is not a pipe stage: write `then &f(&1)` ``.
+- **A lambda is not a stage** without `then`: `xs |> fn n -> n * 2` is
+  `` a lambda is not a pipe stage: write `then fn n -> ...` ``.
 
 `then` and `tap` are reserved words. `tap` stands only after `|>`, and
 `then` after `|>` or as an `if`'s (§8 *`if`/`else`*).
@@ -6697,21 +6538,25 @@ stage's.
 Taught in [Pipes](/pipes/#the-then-stage).
 
 `x |> then fn v -> body` applies the lambda to the piped value, as `(fn v ->
-body)(x)` would. `x |> then &f(a, &1)` applies the capture, as `(&f(a,
-&1))(x)` would, and `x` is checked as `f`'s argument at the `&1`.
+body)(x)` would.
 
 ```nomi
 fn main()
-    10 |> then &divide(100, &1) |> dbg // 10
-    3 |> then &add(&1, b: &1) |> dbg   // 6
+    10
+    |> then fn n -> subtract(100, n)
+    |> dbg // 90
+
+    3
+    |> then fn n -> add(n, b: n)
+    |> dbg // 6
 
     (1, 2)
     |> then fn (a, b) -> a + b
     |> dbg // 3
 end
 
-fn divide(a: Int, b: NonZeroInt) -> Int
-    a / b
+fn subtract(a: Int, b: Int) -> Int
+    a - b
 end
 
 fn add(a: Int, b: Int) -> Int
@@ -6719,28 +6564,17 @@ fn add(a: Int, b: Int) -> Int
 end
 ```
 
-- `then` is followed by a lambda or a capture. Anything else is the parse
-  error `` `then` takes a lambda or a capture: write `then fn v -> ...` or
-  `then &f(&1)` ``. For a function by name, `x |> then f` would be `x |> f()`,
+- `then` is followed by a lambda. Anything else is the parse error
+  `` `then` takes a lambda: write `then fn v -> ...` ``. For a function by name, `x |> then f` would be `x |> f()`,
   so it is that error with the help `` write `|> f()` for a function by name
   ``.
-- The function takes one parameter, the piped value. A lambda's parameter may
-  be a destructuring pattern. A capture's is `&1`, which may stand anywhere,
-  positional or named, as often as it is written, and is computed once:
-  `x |> then &connect(port: &1, "localhost")` is `connect("localhost", port:
-  x)`. A second parameter is an error: `then &add(&1, &2)` is `` the function
-  expected here takes one argument; `&2` names a second ``.
-- A capture ends with its body, so `10 |> then &divide(100, &1) |> dbg`
-  divides and then prints.
+- The lambda takes one parameter, the piped value, which may be a
+  destructuring pattern.
 - A bare lambda body ends at the next `|>` of the pipeline, so the stages after
   it stay in the pipeline. A body written below `then fn v ->` and closed by
   `end` keeps a pipe inside it, and so do parentheses: `|> then fn v -> (v |>
-  Iter.filter(.is_paid) |> Iter.count())`. A parameter of a bare `then` body
+  Iter.filter(fn order -> order.paid?) |> Iter.count())`. A parameter of a bare `then` body
   used in a later stage is an error that says where the body ended.
-- A partial capture that does not take the value at its `&1` is reported at
-  the `&1`, as a call stage is: `` `label` takes a String as its second
-  argument ``, or for a named `&1`, `` `label` takes a String as `text`, but
-  the pipe passes an Int ``.
 - `try then` is a `then` stage whose result is tried: `text |> try then fn t
   -> parse(t, 16)` applies the function and propagates an `Err` or `None` in
   its result. A `try` in the lambda's body belongs to the body and exits the
@@ -6752,7 +6586,7 @@ Taught in [Pipes](/pipes/#the-tap-stage).
 
 `x |> tap fn v -> body` runs the lambda on the piped value for its effect and
 passes the value on unchanged. `x |> tap io.print` does the same with a
-function by name, and `x |> tap &log(level, &1)` with a capture. The value is
+function by name. The value is
 computed once and the function runs once, at that point in the pipeline.
 
 ```nomi
@@ -6792,9 +6626,9 @@ This prints `got 3 words`, then `GO NORTH NOW`, then `12`.
   Int ``, or `` `tap` passes its input on unchanged, so its function must
   return Unit; `double` returns Int ``, whose help says to call it as a
   stage, `|> double()`. A name that holds no function is `` `tap` takes a
-  function, but `count` is an Int ``. Anything after `tap` other than a name,
-  a lambda or a capture is the parse error `` `tap` takes a function: write
-  `tap f`, `tap fn v -> ...` or `tap &f(&1)` ``.
+  function, but `count` is an Int ``. Anything after `tap` other than a name
+  or a lambda is the parse error `` `tap` takes a function: write `tap f` or
+  `tap fn v -> ...` ``.
 - A `try` or `return` in the lambda exits the lambda, so a body that uses
   `try` returns a `Result` or `Option` and is rejected.
 - `try tap` is `` `tap` passes its input on unchanged, so there is no result
@@ -7082,7 +6916,7 @@ it as its source text, and passes the value on.
 fn main()
     total =
         [1, 2, 3]
-        |> Iter.map(&(&1 * 2))
+        |> Iter.map(fn n -> n * 2)
         |> Iter.to_list()
         |> dbg // prints the list and passes it on
         |> Iter.sum()
@@ -7144,7 +6978,7 @@ fn main()
     io.print("computed")
 
     [1, 2, 3]
-    |> Iter.map(&(&1 * total))
+    |> Iter.map(fn n -> n * total)
     |> Iter.to_list()
     |> dbg
 end
@@ -7152,7 +6986,7 @@ end
 
 ### `defer`
 
-Taught in [App Fields, Defer and Context](/app-fields/#defer-runs-block-scoped-cleanup).
+Taught in [App Fields & Defer](/app-fields/#defer-runs-block-scoped-cleanup).
 
 `defer call(args)` registers a call to run when the enclosing block ends.
 
@@ -7174,8 +7008,11 @@ Taught in [App Fields, Defer and Context](/app-fields/#defer-runs-block-scoped-c
   callback's `break` or `continue`, a `try` that propagates a failure, and a
   trap.
   A task stopped by cancellation runs its pending deferred calls as it unwinds
-  (§16). A deferred call that traps does not stop the ones registered before
-  it, and does not hide the failure that ended the block.
+  (§16), and that stop does not stop them: their waits run to their end
+  unless time runs out (§16 *Safe points*). However a deferred call ends, by
+  returning, by a trap or cut short by a cancellation, the ones registered
+  before it still run, and its failure does not hide the failure that ended
+  the block.
 - **It is a statement.** `x = defer f()` is a parse error (``unexpected
   `defer` ``). At file level it is the error `this statement cannot be written
   at file level: a file holds declarations, and code runs inside a function`.
@@ -7280,9 +7117,11 @@ type's usual release or commit: `impl Release for Writer` calls
 `Writer.close(w)`. In std, `Reader` releases with `Reader.close_quietly`,
 `Writer` with `Writer.discard` and commits with `Writer.close`, `File` with
 `File.close_quietly`, `Child` with `Child.kill`, `http.StreamedResponse`
-(what `http.stream` returns) with `StreamedResponse.close`, `wasm.Instance`
-with `Instance.drop`, and `sql.Conn` with `sql.close_quietly`. A type of the
-program's own may implement either.
+(what `http.stream` returns) with `StreamedResponse.close`, and `sql.Conn`
+with `sql.close_quietly`. A body that is not one call makes the
+impl's own function the usual release: `wasm.Instance` releases with
+`Instance.release`, which drops the instance and discards the state
+`Instance.drop` returns. A type of the program's own may implement either.
 
 **An acquisition must be released.** An acquisition is a call whose result is
 a value of a Release type, or a `Result` with one in its `Ok`, and which
@@ -7290,8 +7129,8 @@ names no value of a Release type outside a lambda. Opening can fail
 (`fs.open`, `fs.create`, `process.spawn`, `http.stream`, a database
 driver's `open`) or not (`postgres.pool`, a program's `fn lock() -> Lock`).
 A call given a Release value returns a view of it that its own release
-covers: a transaction's `Conn` from `Conn.begin_transaction(conn)`, a child's
-`Child.stdout(child)`. Two calls that return a Release value directly are
+covers: a child's `Child.stdout(child)`, or a `Conn` a function answers for
+the `Conn` it was given. Two calls that return a Release value directly are
 no acquisition:
 
 - a constructor of a variant or distinct type (`Handle(raw)`), which builds
@@ -8346,9 +8185,9 @@ end
   then fn v -> ...` the lambda's result, and `|> try case ... end` the
   `case`'s value. `try tap` is an error (§8 *The `tap` stage*). At a
   pipeline's head, `try x |> f()` tries `x` alone.
-- **A boundary** is the enclosing `fn`, lambda or test body, or a `concurrent`
-  block (§16). A `try` in a lambda returns from the lambda, so the lambda's
-  result is a `Result` or `Option`. A failing `try` in a test body ends the
+- **A boundary** is the enclosing `fn`, lambda or test body, or a
+  `concurrent` block (§16). A `try` in a lambda returns from it,
+  so its result is a `Result` or `Option`. A failing `try` in a test body ends the
   test with a report of the `try` and its value (§17).
 - **Some places have no boundary.** A `try` written directly in a `once`
   initializer, a parameter or field default, or a `subtests` row or row name is
@@ -8382,7 +8221,7 @@ each checked at the `try`:
      *Foreign Types*). Its help writes the `map_err` stage when one is
      plain: the boundary enum's one variant whose payload is the error
      (`` |> try Result.map_err(AppError.Io) ``), or, for a `String` boundary
-     and an error with a `Display` impl, `` |> try Result.map_err(&"...: ${&1}") ``.
+     and an error with a `Display` impl, `` |> try Result.map_err(fn e -> "...: ${e}") ``.
 
 A domain error type writes one `From` impl for each error it wraps, and each
 `try` converts:
@@ -8439,7 +8278,7 @@ fn main()
 end
 
 fn port(text: String) -> Result<Int, String>
-    n = status(text) |> try Result.map_err(&"error ${&1}")
+    n = status(text) |> try Result.map_err(fn code -> "error ${code}")
     Ok(n)
 end
 
@@ -8455,8 +8294,8 @@ it. A body whose last expression is `Ok(...)` fixes only the success type.
 ```nomi
 // outcome: Result<Int, String>; String comes from `try Task.await(t)`
 outcome =
-    concurrent
-        t = Task.spawn(fn -> fetch()) // fetch(): Result<Int, String>
+    concurrent scope
+        t = Task.spawn(scope, fn -> fetch()) // fetch(): Result<Int, String>
         Ok(try Task.await(t))
     end
 ```
@@ -8498,7 +8337,7 @@ end
   of any form, a field (`must user.nickname`), a name (`must found`), a
   parenthesized expression (`must (a |> b())`). `(must user.address).city`
   reads the payload's `city`. In front of a pipe stage it unwraps the stage's
-  result. In a capture, `&must half(&1)` is `fn x -> must half(x)`. `not must
+  result. `not must
   found` negates the payload, and `must x == y` compares it.
 - **The operand must be a `Result` or an `Option`.** Anything else is an error at
   the `must`: `` `must` unwraps a Result or an Option, and `count(1)` is Int ``,
@@ -8560,8 +8399,6 @@ Beyond those, a run stops when it:
 - consumes the whole of an iterator that never ends (§13 *Infinite
   iterators*);
 - closes a `once` cycle through a function value (§6 *`once` Bindings*);
-- passes the deadline of the context in force while `main` waits on its
-  tasks (§16 *Errors and cancellation*);
 - reads, under `nomi run`, `nomi test` or the REPL, an embedded file whose
   contents changed on disk after the program was compiled (§18 *Embedded
   files*).
@@ -8781,7 +8618,7 @@ impl Shape for Dot end
 
 fn main()
     shapes: List<Shape> = [Circle{r: 2}, Dot{}]
-    shapes |> Iter.map(&Shape.area(&1)) |> Iter.to_list() |> dbg // [40, 1]
+    shapes |> Iter.map(Shape.area) |> Iter.to_list() |> dbg // [40, 1]
 end
 ```
 - An operation with no `self` that belongs with the interface goes in an
@@ -9429,9 +9266,9 @@ end
   module declares both, and points at the other block.
 - The orphan rule applies to each impl (*Foreign Types*).
 - **A call takes the impl its arguments' types choose,** statically, in every
-  call form: type- or interface-qualified, a pipe stage, a partial capture, an
+  call form: type- or interface-qualified, a pipe stage, an
   operator, and a generic call whose bound the call solves. An argument whose
-  type its parameter decides (`.Variant`, an open `&1`) does not choose.
+  type its parameter decides (`.Variant`) does not choose.
 - **An argument that fits several impls takes the most specific.** A type and
   the enum that embeds it are two instantiations: with `impl From<Circle> for
   F` and `impl From<Shape> for F`, a `Shape` takes the second, and a
@@ -9442,6 +9279,9 @@ end
   generic call's result-only type parameter is (§5): with `impl Make<Int> for
   Factory` and `impl Make<String> for Factory`, `n: Int = Factory.make(f)` calls
   the first.
+- The interface's function named as a value takes the impl the function
+  type its position expects chooses (§7 *Function values*):
+  `f: (Box, String) -> Bool = Holds.holds?` calls `Holds<String>`'s.
 - When nothing chooses, the call is an error naming the candidates: ``
   `Holds.holds?` for `Box` has impls at `Color` and `Shade`; the argument's type
   does not choose one: annotate it ``, `` `Make.make` for `Factory` has impls at
@@ -9590,6 +9430,10 @@ a `Scale` value can be used at are `Scale`, `Debug`, `Equatable` and
   parameter, so this call does not say which implementor of Sized runs ``.
   Through the implementing type or a bounded type parameter every such call is
   accepted.
+- A function with type parameters of its own is called through an interface
+  value as any other is: with `r: Runner`, `Runner.within(r, body)` runs
+  the held implementor's `within` at the call's type arguments, whatever
+  the implementation names its type parameters.
 - An ordering is a call of `Comparable.compare`, which takes two `self`
   arguments, so `<`, `<=`, `>` and `>=` with an operand held as `Comparable`,
   or as a conjunction holding it, are an error, whatever the other operand
@@ -9803,8 +9647,7 @@ type with neither.
 | `host type` | an impl | the bare type name, `T` |
 | interface value | the held value's | the held value's |
 | function or builtin value | none | `<function>` |
-| `Task`, `Sender`, `Receiver`, `Arm` | none | `<task>`, `<channel>`, `<arm>` |
-| `Context` | none | `<context>` |
+| `Task` | none | `<task>` |
 | `Type<T>` witness | none | `Type<T>` with the type as its declaration names it, `Type<TraceId>` |
 | lazy `Iter` (an adapter or constructor result, before materializing) | none | `<iter>` |
 
@@ -10137,7 +9980,7 @@ end
   the exception: they read the stream as they run
   ([std::io](/reference/io/#standard-streams)).
 - An `Iter<T>` is an ordinary value: a binding, a parameter, a result, a
-  field, a tuple or record part, a payload, a list element and a capture can
+  field, a tuple or record part, a payload, a list element and a closure can
   hold one. Holding it runs nothing, and each consumer runs it from its start.
 - Any source stands where an `Iter<T>` is expected (a `List`, `Vector`, `Set`,
   `Map`, `String`, `Bytes`, `Option`, range, or a type with an `impl Iter`) and
@@ -10257,8 +10100,8 @@ impl Iter for Countdown
 end
 
 fn main()
-    Countdown{remaining: 3} |> Iter.map(&(&1 * 10)) |> Iter.to_list() |> dbg // [30, 20, 10]
-    dbg Iter.sum(Countdown{remaining: 3})                                    // 6
+    Countdown{remaining: 3} |> Iter.map(fn n -> n * 10) |> Iter.to_list() |> dbg // [30, 20, 10]
+    dbg Iter.sum(Countdown{remaining: 3})                                        // 6
 end
 ```
 
@@ -10285,7 +10128,8 @@ end
   (§9 *`break` and `continue`*).
 - **The starting state** is `from`, written before the callback:
   `Iter.loop(5, fn n -> ...)`, `Iter.loop(5, step)`. It fixes `S`. A loop
-  with state and no starting state is `expected 2 arguments, got 1`.
+  with state and no starting state is
+  `expected 2 arguments, got 1: missing 'from'`.
 - **`break value`** ends the loop with `value`, which has type `S`: `break
   "hello"` in `Iter.loop(5, fn n -> ...)` is `break value type mismatch:
   expected Int, got String`.
@@ -10396,8 +10240,8 @@ A fold or loop takes its starting value before the callback:
 `Iter.reduce(values, 0, sum_valid)`.
 
 - Any call of it is an error at the call, since its signal would cross the
-  caller: as the whole body of a callback lambda (`fn x -> keep(x)`) or capture
-  (`&keep(&1)`), after a binding, in an arm, as an argument or operand, in
+  caller: as the whole body of a callback lambda (`fn x -> keep(x)`),
+  after a binding, in an arm, as an argument or operand, in
   another function, in a `defer` or a `concurrent` block, or outside every
   callback. So is naming it as a value (`f = keep`, `[keep]`).
 - The error suggests passing the function, in a call its parameters fit: the
@@ -10412,7 +10256,7 @@ A fold or loop takes its starting value before the callback:
 
   Inside a callback the help is ``to decide in this callback instead, return an
   `Option` or an enum from `keep` and write `continue` here``.
-- A `break` or `continue` in a lambda or capture that is not itself an
+- A `break` or `continue` in a lambda that is not itself an
   iteration callback, in a nested `fn`, or directly in a `concurrent` block is
   an error (§9 *`break` and `continue`*).
 - An iter-sensitive function may be internal or `pub`. Which of `break` and
@@ -10437,11 +10281,11 @@ A file's import path is its path from the package root, without `.nomi`, with `:
 | `users/helpers.nomi` | `users::helpers` |
 | `http/request.nomi` | `http::request` |
 
-File names are snake_case. A file cannot be reopened or split across files. Importing `http` does not import `http::request`: a file is imported on its own, or reached through an import of a directory above it (*Directory imports* below).
+File names are snake_case. A file cannot be reopened or split across files. Importing `http` does not import `http::request`: a file is imported on its own, or reached through a path below the name an import of a file or directory above it binds (`http::request.get(url)` after `import http`; *Directory imports* below).
 
 A **file API object** is the qualifier a path-only import binds: `import http::request` binds `request`, and `request.get(...)` calls its `pub fn get`. Inside a file, the last segment of its own path is also that file's qualifier when no top-level declaration of the file has that name: `users.nomi` may call its own `pub fn new` as `users.new(...)`. In `main.nomi`, `fn main` owns the name, so there is no `main` qualifier.
 
-**Import paths across packages.** Within a package, a path names a file of that package. A file may also start the path with its own package's short name, the `name` in its `nomi.toml` (`import my_app::models::user` inside `my_app`). A path into another package starts with the name the importing package gives it: the key of its entry in the importing package's `[dependencies]`. With `sqlite = { repo = "github.com/nomi-language/nomi", subdir = "lib/sql/sqlite", version = "v0.0.1" }`, `import sqlite::driver` names `driver.nomi` at the root of that package. The name is the importer's, so each package's files import through its own `[dependencies]`: a dependency's own files never see the names its consumer chose, and two dependencies with the same `[package].name` can both be used under different keys. An import that is a short name alone is an ordinary path inside its own package: inside `sqlite`, `import sqlite` names `sqlite.nomi` at the root, and with no such file and no directory `sqlite/`, the package's root directory (*Directory imports* below). From another package, a dependency's name alone names the file of that name at the dependency's root, so `import sqlite` is `import sqlite::sqlite` when the package holds `sqlite.nomi`, and binds `sqlite` either way. A dependency's name wins over a file of the same name in the importing package. A package with no such file is its root directory under its name alone: `import sqlite`, then `sqlite::driver.open(path)`.
+**Import paths across packages.** Within a package, a path names a file of that package. A file may also start the path with its own package's short name, the `name` in its `nomi.toml` (`import my_app::models::user` inside `my_app`). A path into another package starts with the name the importing package gives it: the key of its entry in the importing package's `[dependencies]`. With `sqlite = { repo = "github.com/nomi-language/nomi", subdir = "lib/sql/sqlite", version = "v0.0.1" }`, `import sqlite::driver` names `driver.nomi` at the root of that package. The name is the importer's, so each package's files import through its own `[dependencies]`: a dependency's own files never see the names its consumer chose, and two dependencies with the same `[package].name` can both be used under different keys. An import that is a short name alone is an ordinary path inside its own package: inside `sqlite`, `import sqlite` names `sqlite.nomi` at the root, and with no such file and no directory `sqlite/`, the package's root directory (*Directory imports* below). From another package, a dependency's name alone names the file of that name at the dependency's root, so `import sqlite` is `import sqlite::sqlite` when the package holds `sqlite.nomi`, and binds `sqlite` either way. A dependency's name wins over a file of the same name in the importing package. A package with no such file is its root directory under its name alone. Either way, and inside the package too, a path below the name reaches a file at the root: after `import sqlite`, `sqlite.open(path)` calls a function of `sqlite.nomi` and `sqlite::jobs.store(x)` one of `jobs.nomi`.
 
 ### Import forms
 
@@ -10480,7 +10324,7 @@ The rules:
 - A selector list cannot hold another: `import shapes.{self, Shape.{Circle, Square}}` is the error `a selector list cannot hold another list`. Write `shapes` and `shapes.Shape.{Circle, Square}` as two entries of a block.
 - A variant is imported through its enum. `import shape.Circle` is the error `` cannot import variant 'Circle' directly — use 'import shape.Shape.{Circle}' to lift specific variants, or 'import shape.{Shape}' and qualify as 'Shape.Circle' ``.
 - There is no glob import (`import path.*`).
-- Standard library modules start with `std::`: `import std::io`. A module that helps test another is nested in that module's directory as `testing`: `import std::fs::testing` binds `testing`, beside `import std::fs`, which binds `fs`. `std` alone names the standard library's root directory: `import std` binds it, and `std::io.print(x)` reaches `io.nomi` (*Directory imports*). A directory has no members to select, so `import std.io` is the error `` `std` is a package, not a file; an import names a file in it ``, with the hint ``did you mean `import std::io`?``.
+- Standard library modules start with `std::`: `import std::io`. A module that helps test another is nested in that module's directory as `testing`, and is reached below its parent's name: after `import std::fs`, `fs::testing.run(...)` (*Directory imports*). `import std::fs::testing` binds `testing`. `std` alone names the standard library's root directory: `import std` binds it, and `std::io.print(x)` reaches `io.nomi` (*Directory imports*). A directory has no members to select, so `import std.io` is the error `` `std` is a package, not a file; an import names a file in it ``, with the hint ``did you mean `import std::io`?``.
 
 Two imports that bind one name to two declarations are an error at the second: `import a.{Thing}` then `import b.{Thing}` is `'Thing' is already imported on line 1 from another file; two imports cannot bind one name`, with the hint to import one under another name (`Thing as OtherThing`). Importing the same declaration twice is an unused import.
 
@@ -10490,21 +10334,23 @@ A top-level declaration may not share a name with an imported item: `import othe
 
 Taught in [Modules & Imports](/modules-and-imports/#short-names-and-directory-imports).
 
-A path-only import binds one name, its **short name**: the last segment of its path or its `as` alias. `import db::posts` binds `posts`, and `posts.post_by_id(1)` calls the file's `pub fn post_by_id`. The import's path is not a name at a use: after `import db::posts`, `db::posts.post_by_id(1)` is the error `` `db::posts` is not a name in this file: `import db::posts` binds the file as `posts` ``, with the hint `` write `posts.post_by_id`, or import its directory (`import db`) and keep `db::posts.post_by_id` ``. The editor's quick fix, and its `source.fixAll`, write the short name. A path at a use starts with the name a directory import binds (*Directory imports* below); any other path is the error `` `views::admin::reports` is not imported ``, whose hint names the file import and the directory import that would reach the file.
+A path-only import binds one name, its **short name**: the last segment of its path or its `as` alias. `import db::posts` binds `posts`, and `posts.post_by_id(1)` calls the file's `pub fn post_by_id`. The import's path is not a name at a use: after `import db::posts`, `db::posts.post_by_id(1)` is the error `` `db::posts` is not a name in this file: `import db::posts` binds the file as `posts` ``, with the hint `` write `posts.post_by_id`, or import its directory (`import db`) and keep `db::posts.post_by_id` ``. The editor's quick fix, and its `source.fixAll`, write the short name. A path at a use starts with the name an import binds (*Directory imports* below); any other path is the error `` `views::admin::reports` is not imported ``, whose hint names the file import and the directory import that would reach the file.
 
-- **Two imports may not bind one name.** `import db::notifications` beside `import jobs::notifications` is the error at the second, `'notifications' is already imported on line 1 from db::notifications; two imports cannot bind one name`, with the hint `` import the directories (`import db` and `import jobs`) and write `db::notifications` and `jobs::notifications`, or import one under another name with `as` ``. A file and a directory of one name are the same error. The same file imported twice is an unused import. Two std modules nested under their parents (`std::fs::testing` and `std::process::testing`) have no directory to import, since `std::fs` is a file, so the hint renames one after its parent: `` import one under another name, as in `import std::process::testing as process_testing` ``.
-- **A declaration keeps its name.** A top-level declaration of the file named like an import's short name is what the name means, and the import is the error ``'users' is already defined in this scope as a function on line 3, so `import views::admin::users` cannot bind it``, with the hint `` import its directory (`import views::admin`) and write `admin::users`, or import it under another name with `as` ``. A file at the package root is reached through the package's root: `import my_app`, then `my_app::users`.
-- **A local keeps its name.** A local, a parameter or a pattern binding named like an import's short name wins in its scope, and `name.member` there reads the local. When a member access on it fails and the file imports a file of that short name, the error's hint says how to reach the file: `schema.post(1)` where `schema` is a local and `db::schema` is imported is `` Int has no field 'post' ``, with the hint `` `schema` here is the binding on line 4, not the file db::schema; import its directory (`import db`) and write `db::schema.post`, or import the file under another name with `as` ``.
+- **Two imports may not bind one name.** `import db::notifications` beside `import jobs::notifications` is the error at the second, `'notifications' is already imported on line 1 from db::notifications; two imports cannot bind one name`, with the hint `` import `db` and `jobs` and write `db::notifications` and `jobs::notifications` ``. A file and a directory of one name are the same error. The same file imported twice is an unused import. What is above a file may itself be a file: for `std::fs::testing` beside `std::process::testing` the hint is `` import `std::fs` and `std::process` and write `fs::testing` and `process::testing` ``. A top-level std module keeps its short name, since only `std` is above it: `import sqlite::jobs` beside `import std::jobs` has the hint `` import `sqlite` in place of `sqlite::jobs` and write `sqlite::jobs` ``. Only where neither file has anything above it to name does the hint alias one.
+- **A declaration keeps its name.** A top-level declaration of the file named like an import's short name is what the name means, and the import is the error ``'users' is already defined in this scope as a function on line 3, so `import views::admin::users` cannot bind it``, with the hint `` import `views::admin` in place of `views::admin::users` and write `admin::users` ``. A file at the package root is reached through the package's root: `import my_app`, then `my_app::users`.
+- **A local keeps its name.** A local, a parameter or a pattern binding named like an import's short name wins in its scope, and `name.member` there reads the local. When a member access on it fails and the file imports a file of that short name, the error's hint says how to reach the file: `schema.post(1)` where `schema` is a local and `db::schema` is imported is `` Int has no field 'post' ``, with the hint `` `schema` here is the binding on line 4, not the file db::schema; import `db` in place of `db::schema` and write `db::schema.post` ``.
 - An import that binds nothing, since another import or a declaration holds its name, is that error alone and not also an unused import.
 - An alias is a short name. `import jobs::mail as notifications` binds the file as `notifications` only.
 
-Prefer the short name. Where it is ambiguous or taken, import the directory and write `dir::file`; alias a file where a directory import does not help (Writing Nomi: *Imports*).
+Prefer the short name. Where it is ambiguous or taken, import what is above the file, a directory or a file, and write the path (`db::notifications`, `http::testing`). Alias a file only where nothing above it can be named (Writing Nomi: *Imports*).
 
 ### Directory imports
 
 Taught in [Modules & Imports](/modules-and-imports/#short-names-and-directory-imports).
 
-A path-only import whose path names a directory and no file binds the directory under its short name: `import views::admin` binds `admin` when `views/admin/` exists and `views/admin.nomi` does not. A path written below the name at a use reaches a file under the directory: `admin::users.index(rows)` calls `pub fn index` of `views/admin/users.nomi`, and `admin::reports::daily.show()` a function of `views/admin/reports/daily.nomi`. A directory import is how a file reaches several files under one directory with one import line.
+After an import whose path is P and which binds the name B, a path `B::rest` written at a use names the file `import P::rest` names, whether P names a directory, a file or a package. `.` after a name reaches a member of a file and `::` another file, so a path is never ambiguous.
+
+A path-only import whose path names a directory and no file binds the directory under its short name: `import views::admin` binds `admin` when `views/admin/` exists and `views/admin.nomi` does not. Then `admin::users.index(rows)` calls `pub fn index` of `views/admin/users.nomi`, and `admin::reports::daily.show()` a function of `views/admin/reports/daily.nomi`. An import of a file reaches what is below it the same way: after `import std::jobs`, `jobs::testing.Memory` is a type of `std::jobs::testing`, and after `import sqlite`, `sqlite::jobs.store(x)` calls a function of `jobs.nomi` at that package's root. `import std::jobs.{self, Worker}` binds `jobs` through `self`, so `jobs::testing` works there too; `import std::jobs.Worker` binds no `jobs`, and neither does `import std::jobs::testing`. One import line reaches several files below one name.
 
 ```nomi
 import views::admin
@@ -10516,12 +10362,12 @@ end
 
 - **Every position.** A path at a use stands wherever a file's short name does: a call (`admin::users.index(rows)`), a type (`admin::users.Row`, `std::http.Response<Int>`), a pattern (`db::schema.Kind.Draft`, `db::schema.Post{id:, title:}`), a struct literal (`db::schema.Post{id: 1, title: "x"}`), an owner function (`db::schema.Post.blank()`) and a variant (`db::schema.Kind.Published(4)`). Its last segment names a file and the segments between name directories. Like a short name, a path alone is not a value: `` `admin::users` is a file, not a value; name one of its members, as in `admin::users.name` ``.
 - **The directory's name is not a file.** `admin.users` is the error `` `admin` is a directory, not a file ``, with the hint `` reach a file in it with `::`, as in `admin::users.name` ``, and `admin` alone is `` `admin` is a directory, not a value ``.
-- **A path that names no file** is an error at the use that says what is there: `admin::user.render(u)` is `` `admin::user` names no file: views::admin has no user.nomi ``, with the hint `` did you mean `admin::users`? ``, or a list of the directory's files and directories when no name is close. A path that names a directory, `admin::reports.total()`, is `` `admin::reports` is a directory, not a file ``, whose hint names a file in it.
-- **Only the files a path reaches are part of the program.** Importing a directory loads no file under it. Each path the import's scope writes below the name loads the file it names, as an import of that file would, and the file's impls come with it. A directory import through which no path reaches a file is unused: `imported directory 'admin' is unused — remove the import`.
-- **A file wins over a directory of its name.** Where `views/admin.nomi` sits beside `views/admin/`, `import views::admin` names the file, since a parent file beside the directory of its children is the usual layout (*Cyclic imports* below). The directory is reached from its parent: `import views`, then `views::admin::users.index(rows)`.
-- **Package roots.** A package's own name alone names its root directory when the root holds no file and no directory of that name: inside package `my_app`, `import my_app` binds the root, and `my_app::users.count()` reaches `users.nomi` there. A dependency's name alone is its root in the same way when the dependency has no file of its name (*Modules and packages* above), and `import std` binds the standard library's root: `std::io.print(x)`. A path through `std` reaches an internal std module no more than an import does: `` `std::phrase::format` is internal to std::phrase ``.
+- **A path that names no file** is an error at the use that says what is there: `admin::user.render(u)` is `` `admin::user` names no file: views::admin has no user.nomi ``, with the hint `` did you mean `admin::users`? ``, or a list of the directory's files and directories when no name is close. Below a file's name the message says so: after `import std::io`, `io::nosuch.f()` is `` `io::nosuch` names no file: std::io has no nosuch.nomi below it ``, with the hint `` no file is below std::io ``. A path that names a directory, `admin::reports.total()`, is `` `admin::reports` is a directory, not a file ``, whose hint names a file in it.
+- **Only the files a path reaches are part of the program.** Importing a directory loads no file under it, and importing a file loads none below it. Each path the import's scope writes below the name loads the file it names, as an import of that file would, and the file's impls come with it. An import below whose name no path is written, and, for a file, none of whose members is named, is unused: `imported directory 'admin' is unused — remove the import`, or `imported module 'jobs' is unused — remove the import`.
+- **A file beside a directory of its name.** Where `views/admin.nomi` sits beside `views/admin/`, `import views::admin` names the file, since a parent file beside the directory of its children is the usual layout (*Cyclic imports* below), and a path below `admin` reaches the directory: `admin.title()` is a function of `views/admin.nomi`, and `admin::users.index(rows)` one of `views/admin/users.nomi`.
+- **Package roots.** A package's own name alone names its root directory when the root holds no file and no directory of that name: inside package `my_app`, `import my_app` binds the root, and `my_app::users.count()` reaches `users.nomi` there. When the root holds `my_app.nomi`, the import names that file, and `my_app::users` still reaches `users.nomi`. A dependency's name alone works the same way (*Modules and packages* above), and `import std` binds the standard library's root: `std::io.print(x)`. A path reaches an internal std module no more than an import does: `` `std::phrase::format` is internal to std::phrase ``.
 - **Another package's directory.** A directory that holds its own `nomi.toml` is another package's root, which no path of this package reaches. `import plugins::billing` is the error `` `plugins::billing` is another package's directory: it holds a nomi.toml ``, whose hint says to add the package with `nomi add` and import it by its name, and a path through it at a use is `` `plugins::billing::pay` is in another package's directory: plugins/billing/ holds a nomi.toml ``.
-- **Scope.** The directory's name is a short name like a file's (*Short names* above): an alias renames it (`import views::admin as pages`, then `pages::users.index(rows)`), an import at the top of a block binds it in that block only, and a local, a parameter or a pattern binding of the name wins in its scope, where a path through the name is the error `` `admin` here is the parameter on line 3, not the directory views::admin ``.
+- **Scope.** The name is a short name (*Short names* above): an alias renames it (`import views::admin as pages`, then `pages::users.index(rows)`; `import std::http as web`, then `web::testing.request(...)`), an import at the top of a block binds it in that block only, and a local, a parameter or a pattern binding of the name wins in its scope, where a path through the name is the error `` `admin` here is the parameter on line 3, not the directory views::admin `` (`not the file` for a file's name).
 
 **Placement.** Imports come first: at the top of a file, before any declaration, and at the top of a block, before any other statement. An import after a declaration is the error `imports must appear at the top of the file — 'std::io' came after another statement`, and one after a statement in a block is `imports must appear at the top of this block — 'std::io' came after another statement`.
 
@@ -10546,7 +10392,7 @@ Every file outside the standard library starts with the imports in `std/prelude.
 - `Option` with `Some` and `None`, and `Result` with `Ok` and `Err`;
 - std's subtypes of the primitive and collection types (§4 *Subtypes*): `NonZeroInt`, `NonNegativeInt` and `PositiveInt`, the same three for `Float` and `Decimal` (`NonZeroFloat`, `PositiveDecimal`), `NonEmptyString`, `NonEmptyList`, `NonEmptyVector`, `NonEmptyMap`, `NonEmptySet`, and `NonEmptyRange`, `ClosedRange` and `BoundedRange`;
 - the interfaces `Add`, `Subtract`, `Multiply`, `Divide`, `Remainder`, `BitwiseAnd`, `BitwiseOr`, `BitwiseXor`, `BitwiseNot`, `ShiftLeft`, `ShiftRight`, `Averageable`, `Comparable`, `Contains`, `Debug`, `Discrete`, `Display`, `Distinct`, `Equatable`, `Hashable`, `Iter`, `Productable`, `Steppable`, `Struct`, `Summable` and `Variants`, `From` (§11 *Propagating with `try`*) and `OptionFrom` (§12 *OptionFrom*), and `Release` and `Commit` (§9 *Releasing resources*);
-- `Ordering`, `Type`, `Startup` and `Context`;
+- `Ordering`, `Type` and `Startup`;
 - `Locale` (std::locale), and `Phrase` and `Noun` (§18 *Phrases*), so formatting a phrase needs no import.
 
 What it leaves out:
@@ -10750,7 +10596,7 @@ An **entry file** is a file that declares a top-level `fn main`. A program runs 
 
 `main` returns `Unit`, with or without the annotation, or `Result<Unit, E>` for any `E`. Any other result type is the error `` `main` must return `Unit` or `Result<Unit, E>` `` at the annotation, since a run would drop the value; its help says to print the value with `io.print` and return `Ok(Unit)`.
 
-`fn boot` is optional and is declared in the entry file beside `main` (*Scoped application fields* below). A program with no boot runs under a root context and has no application fields.
+`fn boot` is optional and is declared in the entry file beside `main` (*Scoped application fields* below). A program with no boot has no application fields.
 
 #### Exit status
 
@@ -10782,13 +10628,11 @@ A program that `SIGINT` or `SIGTERM` stops exits with status 130 or 143, the sta
 
 ### Scoped application fields
 
-Taught in [App Fields, Defer & Context](/app-fields/#the-basic-shape).
+Taught in [App Fields & Defer](/app-fields/#the-basic-shape).
 
 #### Boot and `Startup`
 
 An entry file may declare a boot, `fn boot() -> Result<App, E>` or `fn boot(startup: Startup) -> Result<App, E>`, for any struct `App` and any error type `E`. Boot builds the application value and returns it in `Ok`, or returns `Err` when the program cannot start. A boot that cannot fail still returns a `Result`, so adding a step that can fail does not change its signature. The struct in the `Ok` of an entry boot is an **application type**. Its name is not reserved and it needs no impl. A boot may also return an anonymous record (`fn boot() -> Result<{n: Int}, String>`); its fields are published, but no read can name them.
-
-An application type has at most one field of type `Context`, under any name. Boot receives no context; one that wants a `Context` field builds it with `Context.root()` or a deriver such as `Context.with_timeout(Context.root(), d)`. An application with no `Context` field runs under the root context.
 
 `Startup`, in the prelude, holds snapshots of the process's environment and arguments:
 
@@ -10823,7 +10667,6 @@ The boot's signature is checked:
 |---|---|
 | Any parameters but none or one `Startup` | `` boot must be `fn boot() -> Result<App, E>` or `fn boot(startup: Startup) -> Result<App, E>`, taking no parameter or one Startup and returning the application struct in a Result `` |
 | A result that is not a `Result` of a struct | `` boot must return `Result<App, E>`: the application struct, or the error that stops the program `` |
-| Two `Context` fields | `an application struct may have at most one Context-typed field` |
 | `fn boot` in a file with no `fn main` | `` `boot` belongs in an entry file, one that defines `fn main`; a `group` names an entry's boot with `boot entry.boot(startup)` `` |
 | A call of boot outside a test, or a reference to it as a value | `` entry-point boot cannot be called or captured as an ordinary function; a `group` calls it on its `boot` line, and a test may call it to check the Result it returns `` |
 
@@ -10835,7 +10678,7 @@ An entry boot is called in two places: a `group`'s `boot` line, which publishes 
 
 #### `with`
 
-Taught in [App Fields, Defer & Context](/app-fields/#with-replaces-a-field-for-the-rest-of-the-block).
+Taught in [App Fields & Defer](/app-fields/#with-replaces-a-field-for-the-rest-of-the-block).
 
 `with App.field = expr` is a statement that replaces one field from that line to the end of the enclosing block: the extent a `defer` on the same line would have. Every function called in that extent reads the replacement. However the block exits (its end, `return`, `try`, a failure), the previous value comes back. The value must have the field's type, and a `.Variant` value resolves against it. A struct literal needs no parentheses: `with App.store = FakeStore{}`.
 
@@ -10864,7 +10707,7 @@ An override changes the fields in force; it does not change values already compu
 
 Code runs with the app fields in force where it was written. A call passes them on, and a closure and a task keep them. An app field is an argument the program does not write: a call passes it to the callee, and a closure captures it as it captures any other value in scope (§7 *Closures*).
 
-A lambda, a capture, a nested `fn` and a named function used as a value each keep every field in force where the function value is made, replaced or not. The body runs under those fields wherever and whenever the value is called, and the caller's fields are back in force when it returns, however it leaves. A `with` in the body replaces a field for the rest of its block, as anywhere else. A task's body is a closure, so a task started with `Task.spawn` runs under the fields its body kept.
+A lambda, a nested `fn` and a named function used as a value each keep every field in force where the function value is made, replaced or not. The body runs under those fields wherever and whenever the value is called, and the caller's fields are back in force when it returns, however it leaves. A `with` in the body replaces a field for the rest of its block, as anywhere else. A task's body is a closure, so a task started with `Task.spawn` runs under the fields its body kept.
 
 ```nomi
 import std::io
@@ -10897,8 +10740,6 @@ Anything lazy that holds closures follows from this: an `Iter` pipeline built in
 
 A closure made where no application exists yet keeps nothing, and its body runs with the fields in force where it is called. That is a closure made while boot runs, and one made while a `once` initializer runs. Written out, such a closure would take the application from its caller as a parameter, since nothing in force where it was written could supply one.
 
-The `Context` field is an app field like the others: a closure keeps the context in force where it was made, its values and its deadline. Calling the closure puts its fields in force as `with` lines would, so a deadline in force at the call still bounds the body, as one does when a program replaces its context field (*Context* below). A supervised task keeps its body's fields and drops their deadline, since the task outlives the work that started it.
-
 #### Which boot code runs under
 
 Each entry's `main` runs under its file's boot, or none, and each test under its group's `boot` line, or none (§17 *Groups*). A boot must return the application type that every field read reachable from the code it runs names: the `main` or test body, a group's `setup`, and every function they call, across files and through callbacks and lambdas. Code that reads no field runs under any boot or none.
@@ -10911,11 +10752,9 @@ Each entry's `main` runs under its file's boot, or none, and each test under its
 | Reads of two application types | `` code this program runs reads `App.port` (main.nomi:12) and `Other.n` (other.nomi:4); one boot publishes one application type `` |
 | A read during boot, or in a `boot` line's argument | `` boot runs before any application field is published, but code it runs reads `App.port` (main.nomi:4) `` |
 
-The runtime finds the `Context` field by its type, so a field named `execution` is read and replaced as `App.execution` and gets the same protections.
-
 #### Cleanup and boot failure
 
-Taught in [App Fields, Defer & Context](/app-fields/#cleanup-and-failure-in-boot).
+Taught in [App Fields & Defer](/app-fields/#cleanup-and-failure-in-boot).
 
 A `defer` in the outer block of an entry boot runs after `main` returns and the tasks it owns have stopped. A `defer` in a test's boot or `setup` runs after that test and its work, and so does one in a boot a test calls directly. A `defer` anywhere else runs when its block ends. A deferred call keeps the arguments and the field values in force when it was registered. A failing cleanup does not hide the first failure or stop the rest of the cleanup.
 
@@ -10937,73 +10776,25 @@ end
 
 Run with no arguments, a program with this boot prints `boot cleanup`, then `error: pass a name` on standard error, and exits 1.
 
-### Context
-
-Taught in [App Fields, Defer & Context](/app-fields/#deadlines).
-
-A `Context` is an opaque value that carries a deadline and execution-scoped values through a call chain. Only the runtime, `Context.root()` and the `Context.with_*` derivers make one. A deadline is the only control state it carries. Stopping a task (`Task.cancel`, a supervisor's drain, shutdown) travels with task ownership and takes effect at safe points (§16 *Safe points*); it is never written onto a `Context`.
-
-A program holds its context in the application type's `Context` field and replaces it with `with`:
-
-```nomi
-struct Config
-    context: Context
-end
-
-fn handle(req: Request) -> Response
-    with Config.context = Context.with_timeout(Config.context, Duration.seconds(30))
-    do_expensive_work(req)
-end
-```
-
-The context is a field rather than an ambient value so that each `with` line is the one place a deadline is fixed: the runtime derives one wait context there for every blocking operation in its extent, not one per read. An embedder's cancellation and an inherited deadline stay in force when a program replaces its context field.
-
-A deadline is a timeout or a moment. `Context.with_timeout(c, d)` ends `d` of elapsed time after it is made, counted on the monotonic clock, so setting the system clock (by NTP, a resumed laptop or a user) neither ends it early nor holds it late. `Context.with_deadline(c, at)` ends when the wall clock reads `at`, and it is measured against the wall clock each time it is read, so setting the system clock moves it as it moves that moment. The deadline with the least time left anywhere along the chain is in force. `Context.deadline_remaining` is that time, and `Context.deadline` the `Instant` it ends at: the one named, or for a timeout the wall clock's reading plus the time left. The `with` line turns the deadline into time left, and the waits in its extent count that time down on the monotonic clock.
-
-#### Context values
-
-A context value is metadata that follows the current unit of work: a trace ID, an auth subject, a request ID. It is not how a program passes dependencies (use application fields such as `App.store`) or a locale (pass a `Locale`, [std::locale](/reference/locale/#how-code-gets-a-locale)).
-
-A value's Nomi type is its key. `Context.with_value(c, v)` returns a child of `c` holding `v` under `v`'s type, and `Context.value(c, TraceId)` the nearest value of that type from `c` up through its ancestors; `TraceId` there is a type witness (§4 *Type witnesses*). [std::context](/reference/context/) has the functions.
-
-```nomi
-import std::io
-
-type TraceId String end
-
-struct App
-    context: Context
-end
-
-fn boot() -> Result<App, String>
-    Ok(App{context: Context.root()})
-end
-
-fn main()
-    with App.context = Context.with_value(App.context, TraceId("trace-123"))
-
-    case Context.value(App.context, TraceId)
-        Some(TraceId(id)) -> io.print("trace ${id}") // trace trace-123
-        None              -> io.print("no trace")
-    end
-end
-```
-
-The functions of `Context` are in [std::context](/reference/context/).
-
 ## 16. Concurrency
 
-Every task has an owner: a `concurrent` block or a supervisor. There is no fire-and-forget task. Values are immutable, so tasks share no mutable state, and channels pass immutable values.
+Every task has an owner, a `concurrent` block or a supervisor, and the call that starts a task names it. There is no task without an owner. Values are immutable, so tasks share no mutable state. Tasks pass values to each other as a task's result, through an actor (`std::actors`), and through a stream (*Streams*).
 
 ### `concurrent` and tasks
 
 Taught in [Concurrency](/concurrency/#concurrent-taskspawn-taskawait).
 
-`concurrent` alone on its line, a body below it and `end`, is a block expression that opens a task scope. Its value is its last expression. `concurrent` is an ordinary name anywhere else, so a binding named `concurrent` read at the end of a line goes in parentheses. Every task started in it has finished or been canceled before the block's value is produced.
+`concurrent` and a name on one line, a body below it and `end`, is a block expression that opens a task scope. `concurrent scope` binds `scope`, in the body only, to the block's `Scope` from `std::tasks`, the value that owns the block's tasks. The name is the author's choice, and a nested block names its own. A `concurrent` with no name is the error `` a concurrent block names its scope: `concurrent scope` ``. The block's value is its last expression. `concurrent` is an ordinary name anywhere else, so a binding named `concurrent` read at the end of a line goes in parentheses. Every task of the block has finished or been canceled before the block's value is produced.
 
 Control flow in the block is scoped to the block, as in a lambda: `return`, `try`, `break` and `continue` leave the block, not the enclosing function. Any exit other than reaching the end cancels every task still running in the block before the exit continues outward.
 
-`Task<T>`, from `std::tasks`, is the handle of a running task; `T` is its body's result. `Task.spawn(body)` starts `body`, a function of no parameters, as a task of the enclosing block, and returns its `Task<T>` at once. The body runs alongside the code that started it, and the values it captures are shared, immutably. `Task.await(task)` waits for the task and returns its `T`. The other task operations (`Task.spawn_all`, `Task.await_all`, `Task.await_all_ok`, `Task.race`, `Task.within`, `Task.stream`, `Task.outcome`, `Task.cancel`) are in [std::tasks](/reference/tasks/).
+`Task<T>`, from `std::tasks`, is the handle of a running task; `T` is its body's result. `Task.spawn(scope, body)` starts `body`, a function of no parameters, as a task of the block `scope` names, and returns its `Task<T>` at once. The body runs alongside the code that started it, and the values it captures are shared, immutably. `Task.await(task)` waits for the task and returns its `T`. The other task operations (`Task.spawn_all`, `Task.await_all`, `Task.await_all_ok`, `Task.race`, `Task.with_timeout`, `Task.stream`, `Task.outcome`, `Task.cancel`) are in [std::tasks](/reference/tasks/). `Task.race`, `Task.with_timeout` and `Task.stream` take no scope: each runs its tasks in a block of its own.
+
+A task belongs to the block whose scope started it, wherever the call is written: in the block's body, in a function the scope is passed to (`fn fetch_all(scope: Scope, ...)`), in a task's body, or in a block nested inside. The block waits for it or cancels it, and its failure and cancellation are those of any task of that block. Canceling the task whose body started it does not cancel it.
+
+`Owner`, from `std::tasks`, is the interface of what owns a task. `Scope` and `Supervisor` (*Supervision* below) implement it, and so does the owner `Actor.as_owner(actor)` (`std::actors`) answers, whose tasks belong to that actor and run under its owner. `Owner.spawn(owner, body)` starts `body`, a function of no parameters returning `Unit`, as a task of `owner` and returns its `Task<Unit>` at once, a handle nobody has to await. `Actor.new` (`std::actors`) takes an owner too, so one function that takes an `owner: Owner` starts its work in a block when given the block's scope and under a supervisor when given one. `Owner.serve`, for code that builds an actor-like type, is in [std::tasks](/reference/tasks/).
+
+An owner that has ended starts nothing: a block's scope after the block's end, reached as an `Owner` or through a function that captured it, or a supervisor after the program drains it. A task started on it is `Canceled` before it runs, an actor made on it answers every call and change `Err(Stopped)`, and a stream made on it is empty.
 
 ```nomi
 import
@@ -11013,9 +10804,9 @@ end
 
 fn main()
     total =
-        concurrent
-            a = Task.spawn(fn -> square(3))
-            b = Task.spawn(fn -> square(4))
+        concurrent scope
+            a = Task.spawn(scope, fn -> square(3))
+            b = Task.spawn(scope, fn -> square(4))
             Task.await(a) + Task.await(b)
         end
 
@@ -11035,48 +10826,76 @@ A task body is a lambda, and an assertion in a lambda is an error (§17 *Asserti
 
 The compiler enforces three rules, which together rule out leaked tasks.
 
-1. **`Task.spawn` runs only inside the dynamic extent of a `concurrent` block.** A function that calls `Task.spawn` may itself be called from inside a block. A spawn that can run outside every block is the error `spawn outside concurrent block`. A task's body runs in its block's extent, so a spawn inside it, directly or through a helper at any depth (`Task.spawn(fn -> helper())` where `helper` spawns), joins that block: the block waits for the task, its failure and cancellation are those of a task spawned in the block's own body, and canceling the task that spawned it does not cancel it. A `concurrent` block inside a task body is a block of its own.
-2. **Every task is awaited or canceled.** A handle bound from `Task.spawn`, or a list of handles bound from `Task.spawn_all`, in a `concurrent` block is settled on every path from its binding to the end of the block that declares it. A reference settles it in these positions:
+1. **Nothing starts a task without an owner.** This holds by the signatures: `Task.spawn` and `Task.spawn_all` take a `Scope`, and `Owner.spawn`, `Task.spawn_each`, `Actor.new` and `Stream.new` take an owner. A function that starts a task takes its owner as a parameter, `scope: Scope` or `owner: Owner`, and its caller passes a block's scope or a supervisor. Such a function is an ordinary function: it may be used as a value and may be an interface's impl function. Code with no supervisor at hand, such as `main` or a test, opens a `concurrent` block to get a scope.
+2. **Every task is awaited or canceled.** A handle is a name bound from a call whose result is a `Task<T>` or a `List<Task<T>>`, or a name a tuple pattern binds to one in such a call's result: `t = Task.spawn(scope, body)`, `handles = Task.spawn_all(...)`, `t = start(scope)`, `(a, b) = start_two(scope)`. It is settled on every path from its binding to the end of the region that binds it: a `concurrent` block's body, or a function's, a lambda's or a test's body. A reference settles it in these positions:
     - an argument of a call of `Task.await`, `Task.await_all`, `Task.await_all_ok`, `Task.outcome` or `Task.cancel`;
-    - an argument of a call where another argument names one of those functions, or is a lambda or capture that calls one on its parameter on every path through its body: `Iter.each(handles, Task.cancel)`, `Iter.each(handles, fn t -> _ = Task.outcome(t))`;
-    - the left of a `|>` whose stage is such a call, names such a function, or is such a lambda: `handles |> Task.await_all()`, `handles |> Iter.map(Task.outcome)`.
+    - an argument of a call where another argument names one of those functions, or is a lambda that calls one on its parameter on every path through its body: `Iter.each(handles, Task.cancel)`, `Iter.each(handles, fn t -> _ = Task.outcome(t))`;
+    - the left of a `|>` whose stage is such a call, names such a function, or is such a lambda: `handles |> Task.await_all()`, `handles |> Iter.map(Task.outcome)`;
+    - in a function's or a lambda's body, the body's value, an item of a tuple or list literal that is the value, or a branch of an `if` or `case` that is: the function returns the handle, and its caller settles what it binds from the call.
 
-    An `if` settles a handle when both branches do, and an `if` with no `else` settles nothing; a `case` settles it when every arm does. A branch that always leaves the block (`return`, `break`, `continue`, `unreachable`, a loop that never ends) needs no settle, and neither does the path a `try` takes out: every exit from the block other than its end cancels the tasks still running in it (*Errors and cancellation* below). What runs only sometimes or later settles nothing outside it: the right of `and` or `or`, and the body of a lambda or capture, which may run many times or never, whether it is passed to a loop, bound to a name or returned. A settle in a nested `concurrent` block counts, since that block runs once in place.
+    An `if` settles a handle when both branches do, and an `if` with no `else` settles nothing; a `case` settles it when every arm does. A branch that always leaves the region (`return`, `break`, `continue`, `unreachable`, a loop that never ends) needs no settle, and neither does the path a `try` takes out: every exit from a block other than its end cancels the tasks still running in it, and a task a function leaves running is canceled when its block's body ends (*Errors and cancellation* below). What runs only sometimes or later settles nothing outside it: the right of `and` or `or`, and the body of a lambda, which may run many times or never, whether it is passed to a loop, bound to a name or returned. A settle in a nested `concurrent` block counts, since that block runs once in place.
 
-    No other use settles it: reading it (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name (`u = [t]`, `_ = t`), or passing it to a function the program declares. A handle that is not settled is the error `Task bound to 't' is never awaited or canceled`, which names the use the block makes of it, or `Task bound to 't' is not awaited or canceled on every path`, which names a branch that leaves it unsettled. A task a supervisor owns (*Supervision* below) is not held to this rule.
+    No other use settles it: reading it (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name (`u = [t]`, `_ = t`), or passing it to a function the program declares. A handle that is not settled is the error `Task bound to 't' is never awaited or canceled`, which names the use the region makes of it, or `Task bound to 't' is not awaited or canceled on every path`, which names a branch that leaves it unsettled. A handle discarded where it is bound, `_ = Task.spawn(scope, body)` or `_ = start(scope)`, is the error `` a task from `Task.spawn` is awaited or canceled, and `_ =` discards its handle ``, which names the function called and points to `Owner.spawn`. A name bound from a call of `Owner.spawn` or `Task.spawn_each` is not a handle: nobody need await those tasks. A function that returns such a task's handle as its own result gives a handle like any other.
 
-3. **A `Task<T>` does not leave its block.** It cannot be returned from the block, sent on a channel, or stored where it outlives the block: `Task<T> cannot escape its enclosing concurrent block`.
+3. **A `Scope` and a `Task<T>` do not leave their block.** Neither can be the block's value, be returned from the block, or be handed to another task from inside it (emitted on a stream, run as an actor's change by `Actor.send`, `Actor.send_or_drop`, `Actor.send_after`, `Actor.update` or `Actor.get_and_update`, as the function of `Actor.get` or the `on_undelivered` of `Actor.get_and_update`, or given as the `initial_state` of `Actor.new` or as its `on_stop` or `on_start`, unless the block's own scope is its owner), alone or held in a tuple, a list, a struct's field or a variant's payload (`Some(t)`, `Ok(scope)`): `Task<T> cannot escape its enclosing concurrent block`, and the same with `Scope`. A function that captures the block's scope or one of its handles is held to the same rule: a lambda or a nested `fn` whose body, or the body of a function written inside it, names one, and a name the block binds to such a function. One that leaves is the error ``this function captures `scope`, which cannot escape its enclosing concurrent block``, or ``this function captures the task `t` ...``. Used inside the block, such a function leaves nothing: passed to `Iter.each` or `Iter.map`, or as a task's body. A scope passed where an `Owner` is expected may be kept; a task started on it after the block has ended runs nothing (*`concurrent` and tasks* above).
 
-Under rule 2, the first two blocks below settle each handle, and the other three are errors:
+Under rule 2, the first three functions below settle each handle, and the other three are errors:
 
 ```nomi
-concurrent
-    first = Task.spawn(fn -> fetch(1))
-    rest = Task.spawn_all([2, 3], fetch, max_running: 2)
+fn start(scope: Scope) -> Task<Int>
+    t = Task.spawn(scope, fn -> fetch(1))
+    t // returned: its caller settles the handle it binds
+end
+
+fn head(scope: Scope) -> Int
+    first = start(scope)
+    rest = Task.spawn_all(scope, [2, 3], fetch, max_running: 2)
     Iter.each(rest, Task.cancel) // settles every handle in `rest`
     Task.await(first)
 end
 
-concurrent
-    t = Task.spawn(fn -> fetch(1))
-    n = try fetch(0) // an Err leaves the block and cancels t
-    Ok(n + try Task.await(t))
+fn total() -> Result<Int, Error>
+    concurrent scope
+        t = Task.spawn(scope, fn -> fetch(1))
+        n = try fetch(0) // an Err leaves the block and cancels t
+        Ok(n + try Task.await(t))
+    end
 end
 
-concurrent
-    t = Task.spawn(fn -> fetch(1))
+fn peek(scope: Scope) -> String
+    t = Task.spawn(scope, fn -> fetch(1))
     Task.inspect(t) // error: Task bound to 't' is never awaited or canceled
 end
 
-concurrent
-    t = Task.spawn(fn -> fetch(1)) // error: not awaited or canceled on every path
+fn maybe(scope: Scope, cached: Bool)
+    t = Task.spawn(scope, fn -> fetch(1)) // error: not awaited or canceled on every path
     // when `cached` is False, nothing awaits or cancels t
     if cached then use(Task.await(t))
 end
 
-concurrent
-    t = Task.spawn(fn -> fetch(1)) // error: never awaited or canceled
-    _check = fn -> Task.outcome(t) // a lambda that is never called
+fn later(scope: Scope)
+    t = Task.spawn(scope, fn -> fetch(1)) // error: never awaited or canceled
+    _check = fn -> Task.outcome(t)        // a lambda that is never called
+end
+```
+
+Under rule 3, the first function below is an error and the second is not:
+
+```nomi
+fn starter() -> () -> Task<Int>
+    concurrent scope
+        fn -> Task.spawn(scope, fn -> fetch(1)) // error: this function captures `scope`, which cannot escape its enclosing concurrent block
+    end
+end
+
+fn total(ids: List<Int>) -> Int
+    concurrent scope
+        // used inside the block, a function that captures the scope is no escape
+        Iter.map(ids, fn id -> Task.spawn(scope, fn -> fetch(id)))
+        |> Iter.to_list()
+        |> Task.await_all()
+        |> Iter.sum()
+    end
 end
 ```
 
@@ -11087,132 +10906,106 @@ Taught in [Concurrency](/concurrency/#errors-cancel-siblings).
 A task's error is a value. A fallible body returns `Result<T, E>`, and the code that awaits it decides what to do:
 
 ```nomi
-concurrent
-    a = Task.spawn(fn -> fetch_user(42))
-    b = Task.spawn(fn -> fetch_order(101))
+fn load() -> Result<(User, Order), Error>
+    concurrent scope
+        a = Task.spawn(scope, fn -> fetch_user(42))
+        b = Task.spawn(scope, fn -> fetch_order(101))
 
-    u = try Task.await(a) // an Err leaves the block and cancels b
+        u = try Task.await(a) // an Err leaves the block and cancels b
 
-    o =
-        case Task.await(b)
-            Ok(order) -> order
-            Err(_)    -> default_order // handled here; nothing is canceled
-        end
+        o =
+            case Task.await(b)
+                Ok(order) -> order
+                Err(_)    -> default_order // handled here; nothing is canceled
+            end
 
-    Ok((u, o))
+        Ok((u, o))
+    end
 end
 ```
 
 A task that fails is a different matter: its body trapped, so there is no value to return. `Task.await` propagates the failure to the code that awaits it, by design, as the trap would have surfaced had the body run inline, and awaiting a task that was canceled propagates the cancellation. On the main line either ends the program with the task's fault, as any trap does. `Task.await_all` propagates a failure the same way, as soon as a task in the block fails. `Task.outcome(task)` is the total form: it waits as `Task.await` does and returns how the task ended as a value, `Outcome<T>` (*Failures and restarts* below). Code that canceled a task, or that reports a task's failure instead of inheriting it, reads the task with `Task.outcome`.
 
+When a block's body returns, the block first waits for each task `Owner.spawn` started on its scope to finish, so such a task that never ends holds the block open until its starter cancels it. Then it cancels each of its other tasks still running and waits for it to stop. A failure no code reads is not lost: when a task of the block failed that no `Task.await`, `Task.await_all` or `Task.outcome` read, the block fails with the first such failure, after it has canceled and waited for its other tasks, as if it had awaited that task there. A task that was canceled, or whose body returned an `Err`, fails nothing.
+
+A task can ask its block to let it finish. `Owner.serve` starts such a task, which reads its inbox until the inbox closes, and `Actor.new` (`std::actors`) starts its task with it, as `Stream.new` starts its producer (*Streams*). When the block's body returns, after the tasks `Owner.spawn` started have finished, the block closes each stream's queue and waits for its producer to end. Then it closes the actors' inboxes one at a time, the actor started last first, and waits for each actor to run what is queued, run its `on_stop` function and end before it closes the next. An actor's `on_stop` function can therefore call the actors started before it. A task started under `Actor.as_owner(actor)` belongs to that actor and takes its place in this order, whenever it was started: the actor's tasks close just before it, the one started last first, and a task's own before it. So what an actor starts for itself after a later actor started, such as a pool's connection, is still open when that later actor's `on_stop` function calls it. Only then does the block cancel its other tasks. Once the first inbox closes, the block starts no new actor or stream of its own: one made then is made on an owner that has ended. A task under `Actor.as_owner(actor)` still starts while `actor` is open, and none starts once it has closed or ended. When an actor ends, its tasks end with it. The body returns at its end, and also when a `try` or `return` leaves the block. A block that ends by a trap or a cancellation lets no task finish and raises no task's failure: it cancels every task still running.
+
+An actor, `Actor<T>` from `std::actors`, is a task that holds state of type `T` and runs functions on it, one at a time, in the order they arrive. A call (`Actor.get`, `Actor.update` and `Actor.get_and_update`) waits for its answer. Its function runs in the actor, and one that traps answers that caller `Err(Trapped(message))` and leaves the state as it was. `Actor.send(actor, change)` returns once the change is queued, and a change sent that traps ends the actor's run. `Actor.send_or_drop(actor, change)` never waits: it queues the change when the inbox has room and answers `Ok(True)`, and answers `Ok(False)` when the inbox is full.
+
+`Actor.new(owner, initial_state, on_stop: f, on_start: g, on_restart: h)` runs `f` once in the actor's task with the last state, after the inbox has closed and everything queued has run, so a block waits for it and a supervisor's drain bounds it (*Flushing and shutdown*). A trap in `f` is a trap of the actor's task. A sent change that traps ends the task, and `f` does not run; under a supervisor that starts the actor again, `f` runs once, at the end of the last start. An actor on an owner that has ended never starts, and `f` never runs. `g` runs with the actor in its task each time the task starts, a restart included, before the first call or change, and a trap in `g` is a trap of the actor's task. Both default to doing nothing. `h` runs when a supervisor starts the actor again, before `g`: it is given the state the last run held, without the change that trapped, and answers the state the new run starts with. It defaults to answering the state it is given. A trap in `h` is a trap of the actor's task. A start that traps in `h` or `g` held no state, so the next start is given what that one was, and starts with `initial_state` when no run has held a state.
+
+`Actor.send_after(actor, delay, change)` sends `change` once `delay` has passed on the clock in force. No task waits for it, so a block whose body finished and a supervisor's drain end without waiting for a pending one, and an actor that has stopped by then drops it. On a full inbox it is queued past the inbox's size. A change an actor sends itself, from `on_start` or from a change, belongs to the run of the actor's task that sent it. When that run returns, traps or is canceled, the change is dropped, whether it is still pending or queued and not yet run. A change any other task sent, a task under `Actor.as_owner` among them, still arrives after a restart. So an actor arms a timer on itself from `on_start`, with a change that captures the actor, and a restart does not double it.
+
+A call's function answers a `Turn` (`std::actors`): `Ready(...)`, or `Wait` when the state is not ready for it yet. `Actor.get(actor, read)` answers the caller `Ok(answer)` once `read` answers `Ready(answer)`, and leaves the state as it was. `Actor.update(actor, change)` makes `next` the state once `change` answers `Ready(next)`, and answers `Ok(Unit)`. `Actor.get_and_update(actor, change)` answers `Ok(answer)` and makes `next` the state once `change` answers `Ready((answer, next))`. On `Wait` the state stays as it was, the caller keeps waiting, and the actor goes on with its inbox. The actor tries a caller once when its call arrives. After each call or change that changed the state, it tries every caller waiting, the oldest first, and after each caller whose function changed the state it starts again from the oldest. A `get` that is answered, and a function that trapped, leave the state as it was and try nobody. A caller that stops waiting takes nothing, and its function does not run again. Callers still waiting when the actor stops, or when a change sent with `send` traps and ends the run, answer `Err(Stopped)`. With `on_undelivered: f`, once the function of `Actor.get_and_update` has answered `v`, either the call returns `Ok(v)` or the actor runs `f(state, v)` as a change, once, unless it has stopped.
+
 Cancellation has two sources. Both stop the work at its next safe point (*Safe points* below), and the stop unwinds the task, running its deferred calls on the way out.
 
 - **The block exits early.** When a `concurrent` block exits by `try`, `return`, `break` or `continue`, it cancels every task still running in it. User code does not see this: the canceled body stops and unwinds.
-- **A deadline or the embedder.** Each `concurrent` block derives its context from the application context in force (§15 *Context*), and its tasks inherit it. When that context's deadline passes, or the embedder cancels the root, the work under it stops. A task settles `Canceled`, and the main line ends with the deadline's error: `` deadline exceeded: the context in force when `main` blocked ran out, so the remaining work was not run ``.
+- **A time limit or the embedder.** `Task.with_timeout(timeout, body)` runs `body` as a task of a block of its own and cancels it when `timeout` runs out first. The task settles `Canceled`, and the call answers `Err(TimedOut)`. An embedder that ends a run or a call stops the work under it, and its call answers its own context's error.
 
-A deadline is set with `with App.context = Context.with_timeout(App.context, d)` before the work, in the block that holds it. There is no handle that cancels a context. Exceeding the deadline is not a value the block returns: the rest of the region the `with` line governs is skipped, so code after the `concurrent` block in that same region cannot report the timeout. To observe it, put the deadline inside a spawned task and read `Task.outcome` from outside that region.
+A time limit is a value: the code after `Task.with_timeout` runs whether the body finished or not, and a `case` on the result says what a timeout means.
 
 ```nomi
-fn fetch_both()
-    with App.context = Context.with_timeout(App.context, Duration.milliseconds(50))
+fn fetch_both() -> Result<(Int, Int), TimedOut>
+    Task.with_timeout(Duration.milliseconds(50), both)
+end
 
-    concurrent
-        a = Task.spawn(fn -> slow_call())
-        b = Task.spawn(fn -> slow_call())
-        _ = Task.await(a)
-        _ = Task.await(b)
+fn both() -> (Int, Int)
+    concurrent scope
+        a = Task.spawn(scope, fn -> slow_call())
+        b = Task.spawn(scope, fn -> slow_call())
+        (Task.await(a), Task.await(b))
     end
 end
 ```
 
 ### Safe points
 
-A **safe point** is every function call, tail calls included; every loop iteration (an `Iter.loop` step, and each element an iteration passes along, including one with no callback); and every operation that waits (`timer.sleep`, `Sender.send`, `Receiver.receive`, `Task.await`, a read of standard input). Waiting operations also wait on the context, so cancellation and deadlines reach a task blocked in one.
+A **safe point** is every function call, tail calls included; every loop iteration (an `Iter.loop` step, and each element an iteration passes along, including one with no callback); and every operation that waits (`timer.sleep`, `Task.await`, an actor's call, `Emit.emit`, `Stream.next`, a read of standard input). Waiting operations also wait for a cancellation, so one reaches a task blocked in a wait.
 
-A task that was canceled, or whose deadline has passed, stops at the first safe point it reaches, so pure computation stops too. A single call to a host function is not interrupted; the work stops at the next safe point after it returns. A program must not depend on which safe point a stop lands on.
+A task that was canceled stops at the first safe point it reaches, so pure computation stops too. A single call to a host function is not interrupted; the work stops at the next safe point after it returns. A program must not depend on which safe point a stop lands on.
 
-### Channels
+The deferred calls a stopped task runs as it unwinds have no safe point, and their waits do not wake for the cancellation or withdrawn call that is unwinding the task, so a cleanup that calls an actor or sleeps finishes. Time running out still ends them: the end of the drain of the task's supervisor (*Flushing and shutdown*), the embedder ending the run, a test's time limit, the process exiting on a signal, and a deadlock (*Deadlock*).
 
-Taught in [Concurrency](/concurrency/#channels).
+### Streams
 
-A channel is a typed FIFO queue between tasks, held as two halves. `std::channels` declares `Channel<T>`, a struct of a `Sender<T>` (`ch.sender`) and a `Receiver<T>` (`ch.receiver`). A function that takes one half can use only that direction; nothing at run time keeps the halves apart.
+Taught in [Concurrency](/concurrency/#a-stream-of-values).
 
-- `Sender.send` returns an `Err` once the channel is closed, including a send waiting for room when it closes, and `Receiver.receive` returns `None` once it is closed and drained. `Receiver.iter` reads a channel's values as an `Iter` until then. Only a `Sender` closes it, and closing a closed channel does nothing. [std::channels](/reference/channels/) has the functions.
-- A `send`, `receive` or `select` blocked when its context is canceled unwinds like any canceled wait.
-- A channel belongs to no block. It may be made in one block, returned, and used in a later one, and its memory is reclaimed when nothing refers to it.
+`Stream<T>`, from `std::streams`, is values a task produces, read one at a time by the code that holds the stream. `Stream.new(owner, produce)` runs `produce` as a task under `owner`, started as `Owner.serve` starts one, and returns the stream at once. The producer hands each value over with `Emit.emit`, which waits while `buffer` values (16 unless the call gives another) are unread. `Stream.next` answers `Some` of the next value, waiting for one, and `None` once the producer has returned and its values are read. `Stream.iter` reads the rest as an `Iter`.
 
-```nomi
-import
-    std::channels.{Channel, Receiver, Sender}
-    std::io
-    std::tasks.Task
-end
+- **Stopping is cancellation.** `Stream.stop`, and the owner ending (a block's body finishing, a supervisor's drain), cancel the producer wherever it waits, and it unwinds through its deferred calls. Values not yet read are dropped, and `next` answers `None` from then on.
+- **`next` takes a value or nothing.** A `next` stopped while it waits, by a cancel or by a `Task.with_timeout` around it that runs out, has taken no value, which stays for the next read. `Task.with_timeout(d, fn -> Stream.next(s))` is how to wait with a limit.
+- **A trap in the producer** fails as any task of its owner fails, and `next` answers the values emitted before it, then `None`.
+- **A stream holds no task handle**, so it may leave the block that made it (rule 3 of *Static guarantees*). Read after its owner has ended, it answers `None`.
+- **A stream has one producer.** Values from several tasks meet in one actor (`std::actors`), whose inbox holds the changes they send in the order they arrived and runs them one at a time. A change sent with `Actor.send` waits while the inbox is full, as `Emit.emit` waits on a full buffer.
 
-fn main() -> Unit
-    ch: Channel<Int> = Channel.buffered(4)
-
-    total =
-        concurrent
-            p1 = Task.spawn(fn -> produce(ch.sender, 10))
-            p2 = Task.spawn(fn -> produce(ch.sender, 20))
-            cons = Task.spawn(fn -> consume(ch.receiver))
-            Task.await(p1)
-            Task.await(p2)
-            Sender.close(ch.sender)
-            Task.await(cons)
-        end
-
-    io.print("total=${total}") // total=30
-end
-
-fn produce(out: Sender<Int>, n: Int) -> Unit
-    case Sender.send(out, n)
-        Ok(u)  -> u
-        Err(_) -> io.print("send failed")
-    end
-end
-
-fn consume(inbox: Receiver<Int>) -> Int
-    Iter.loop(0, fn sum: Int ->
-        case Receiver.receive(inbox)
-            Some(v) -> sum + v
-            None    -> break sum
-        end
-    end)
-end
-```
-
-#### Waiting on several channels
-
-`Channel.select(arms)` waits until one of a non-empty list of arms can finish, runs that arm's handler and returns its result. An arm is an `Arm<R>`: `Arm.receive(receiver, handle)` passes `handle` the received `Option<T>`, `Arm.send(sender, value, handle)` passes it the send's `Result<Unit, ChannelClosed>`, and `Arm.after(wait, handle)` calls it with nothing once `wait` has passed. The arms may be on channels of different element types; every handler returns the one type `R`.
+std hands out a stream for each source of events outside the program: `signals.stream` for signals (*Flushing and shutdown*), `Watcher.events` for the changes `fs.watch` finds. Each ends when its owner ends, so a supervisor's drain at shutdown ends it.
 
 ```nomi
 import
-    std::channels.{Arm, Channel}
     std::duration.Duration
+    std::io
+    std::streams.{Emit, Stream}
+    std::tasks.Task
+    std::timer
 end
 
 fn main()
-    inbox = Channel.buffered<String>(1)
+    concurrent scope
+        squares = Stream.new(scope, buffer: 2, fn emit ->
+            Iter.each(1..=3, fn n -> Emit.emit(emit, n * n))
+            timer.sleep(Duration.hours(1))
+        end)
 
-    reply = Channel.select([
-        Arm.receive(inbox.receiver, fn message -> Option.with_default(message, "closed")),
-        Arm.after(Duration.seconds(0), fn -> "nothing yet"),
-    ])
+        Stream.iter(squares) |> Iter.take(3) |> Iter.each(fn n -> io.print("${n}")) // 1, 4, 9
 
-    dbg reply // "nothing yet"
+        case Task.with_timeout(Duration.milliseconds(10), fn -> Stream.next(squares))
+            Ok(next) -> io.print("then ${next}")
+            Err(_)   -> io.print("nothing more within 10 ms") // printed
+        end
+    end // the block's end stops the sleeping producer
 end
 ```
-
-- **The first listed ready arm wins.** When several arms can finish as the `select` starts, the first one in the list finishes and the others take and send nothing, so a run repeats exactly. An arm that is always ready therefore starves the arms listed after it; a loop that serves several channels fairly rotates its arms. While the `select` waits, the first arm to become ready wins.
-- **Closed channels are ready.** A receive arm on a closed and drained channel finishes at once with `None`, and a send arm on a closed channel with `Err(ChannelClosed)`. So a `select` whose channels are all closed runs its first listed channel arm.
-- **Timers count on the clock in force** from the start of the `select`: under `clock Clock.Virtual` a timer fires as soon as every task is waiting, with no real wait. A timer of zero or less is ready at once, so `Arm.after` of zero listed last makes a `select` that never waits.
-- **The arms are a `NonEmptyList<Arm<R>>`**, which a list literal of arms is, whatever its arms are (§4 *Subtypes*); a list built while the program runs goes through `NonEmptyList.option_from`.
-- **A waiting `select` is cancellable**: when its context is canceled it unwinds like any canceled wait, and no handler runs.
-
-`Receiver.receive_within(receiver, wait)` is the one-channel case: `Ok(Some(value))`, `Ok(None)` when the channel is closed and drained, or `Err(TimedOut)` when `wait` runs out first. A value already waiting is received even when `wait` is zero.
-
-Fan-in from producers that share one message type needs no `select`: they send on one channel of a tagged enum, as [std::channels](/reference/channels/#multiplexing) shows. `select` is for timeouts, sends that must not block, and channels of different types or owners.
 
 ### Deadlock
 
@@ -11221,25 +11014,26 @@ When every task of a program waits for another of its tasks, none can run again.
 ```console
 line 9: every task is waiting, so none can run again:
   main waits for a task to end at shop.nomi:9
-  the task spawned at shop.nomi:7 waits to receive on a channel at shop.nomi:4
+  the task spawned at shop.nomi:7 waits for an actor to answer a call at shop.nomi:4
 ```
 
-The waits it counts are a send, a receive, a `select`, `Task.await`, `Task.outcome` and `Task.await_all`, the end of a `concurrent` block, a `max_running` slot, and a `once` another task is computing. It reports only when nothing else could still end one of them. These could, so a program waiting on one is not reported, and runs until it ends or is stopped:
+The waits it counts are `Task.await`, `Task.outcome` and `Task.await_all`, an actor's call, a change waiting for room in an inbox, `Emit.emit` waiting for room in a stream's buffer, `Stream.next`, the end of a `concurrent` block, a `max_running` slot, and a `once` another task is computing. It reports only when nothing else could still end one of them. These could, so a program waiting on one is not reported, and runs until it ends or is stopped:
 
-- a timer: `Arm.after`, `Receiver.receive_within`, a deadline in force (§15 *Context*);
+- a timer: `Task.with_timeout`;
 - a task in a call outside the program: a socket, a process, standard input, a file, `timer.sleep`, a supervisor's restart delay;
-- a channel a signal feed sends on (`std::signals`), or one that `Sender.close_on_drain` closes when the program shuts down;
-- `Supervisor.flush`, and anything while the program shuts down.
+- a stream std feeds from outside the program (`signals.stream`, `Watcher.events`), or an actor's inbox a pending `Actor.send_after` sends to;
+- `Supervisor.flush`, and anything while the program shuts down;
+- an actor a supervisor owns, since shutdown, which Ctrl-C starts, closes its inbox. A test case that waits for good on such an actor fails at its time limit, or at once under a virtual clock.
 
 ### Supervision
 
 Taught in [Background Work](/background-work/#declaring-your-supervisors).
 
-Long-lived background work is owned by a `Supervisor`, from `std::supervisors`. A supervisor is a set of tasks that share one policy: a required `max_running` bound (a `PositiveInt`), a shutdown budget (`shutdown_timeout`, with a default for ordinary background work) and a restart policy. `max_running` is required because no default bound is safe for an unknown downstream.
+Long-lived background work is owned by a `Supervisor`, from `std::supervisors`. A supervisor is a set of tasks that share one policy: a required `max_running` bound (a `PositiveInt`), a shutdown budget (`shutdown_timeout`, with a default for ordinary background work) and a restart policy. `max_running` is required because no default bound is safe for an unknown downstream. It limits the supervisor's tasks: those `Owner.spawn` and `Task.spawn_each` start, a stream's producer, and a task started on `Actor.as_owner`. An actor under the supervisor takes no slot, before or after a restart, and starts at once even when every slot is taken.
 
 A supervisor is created only while `boot` builds the application value, in boot or in something boot calls, and is usually kept in an application field. Anywhere else, `Supervisor.new` is the error `` a supervisor here would be a new one every time this runs, and each is kept for the life of the program with a `max_running` of its own — so the bound would be per call rather than per downstream. Create it while `boot` builds the app value: in boot, or in something boot calls ``.
 
-The checker follows this across the whole program, std included. A function is *boot-only* when it calls `Supervisor.new` or another boot-only function, directly or through any chain of calls in any module: std::jobs's `Worker.new` is one, and so is an app's function that calls it. Code starts running outside boot in `fn main`, in a test body, in a lambda or capture (wherever it is written, since it runs whenever it is called), and in a private function nothing calls. Each call such code makes to a boot-only function is an error at that call, naming the chain down to `Supervisor.new`: `` `make_worker` creates a supervisor (through `Worker.new` at workers.nomi:4, then `Supervisor.new` at jobs.nomi:483), so it can only be called while `boot` builds the app value ``. A call inside a boot-only function is not itself an error; the call into that function is. A `pub` function nothing calls is not checked from inside: it is another package's to call. `boot`, and a function a test group's `boot` calls, runs inside boot, and so does an entry boot a test calls. A boot-only function named as a value (`f = Worker.new`) is an error where it is named, in boot too, since a function value may be called anywhere. The runtime traps with the same message as a backstop.
+The checker follows this across the whole program, std included. A function is *boot-only* when it calls `Supervisor.new` or another boot-only function, directly or through any chain of calls in any module: std::jobs's `Worker.new` is one, and so is an app's function that calls it. Code starts running outside boot in `fn main`, in a test body, in a lambda (wherever it is written, since it runs whenever it is called), and in a private function nothing calls. Each call such code makes to a boot-only function is an error at that call, naming the chain down to `Supervisor.new`: `` `make_worker` creates a supervisor (through `Worker.new` at workers.nomi:4, then `Supervisor.new` at jobs.nomi:483), so it can only be called while `boot` builds the app value ``. A call inside a boot-only function is not itself an error; the call into that function is. A `pub` function nothing calls is not checked from inside: it is another package's to call. `boot`, and a function a test group's `boot` calls, runs inside boot, and so does an entry boot a test calls. A boot-only function named as a value (`f = Worker.new`) is an error where it is named, in boot too, since a function value may be called anywhere. The runtime traps with the same message as a backstop.
 
 ```nomi
 import
@@ -11248,21 +11042,17 @@ import
 end
 
 struct App
-    context: Context
-    audit:   Supervisor
+    audit: Supervisor
 end
 
 fn boot() -> Result<App, String>
-    Ok(App{
-        context: Context.root(),
-        audit:   Supervisor.new(max_running: 4, shutdown_timeout: Duration.seconds(30)),
-    })
+    Ok(App{audit: Supervisor.new(max_running: 4, shutdown_timeout: Duration.seconds(30))})
 end
 ```
 
 #### Spawning under a supervisor
 
-`Supervisor.spawn(supervisor, body)` starts a task under the supervisor and returns a `Task<Unit>` at once. The body must return `Unit`, since nobody is required to await it: `argument 2: expected () -> Unit, got () -> Int`. The handle is the one task handle that may be discarded with `_ =`; it may also be canceled, inspected with `Task.outcome` or awaited.
+A `Supervisor` is an `Owner`. `Supervisor.spawn(supervisor, body)`, which is `Owner.spawn` called through the type, starts a task under it and returns a `Task<Unit>` at once, and `Task.spawn_each(supervisor, source, f)` starts one per item. Nobody is required to await the task, so its body's result is dropped, and a body that returns a `Result` is refused, since its `Err` would be lost (§5 *Assignability*). A handle may be discarded with `_ =`; it may also be canceled, inspected with `Task.outcome` or awaited. An actor that lives as long as the program is made on a supervisor in `boot` and kept in an application field.
 
 ```nomi
 fn handle_order(id: Int) -> Response
@@ -11276,9 +11066,11 @@ A supervised task may open its own `concurrent` block; the block owns the tasks 
 
 #### Flushing and shutdown
 
-The program drains every supervisor when `main` returns or the process receives `SIGINT` or `SIGTERM`. Supervisors drain at the same time, each within its own `shutdown_timeout`; when a budget runs out, the remaining work is canceled, and shutdown waits up to one second for it to unwind and run its deferred calls before abandoning it. Boot's deferred calls run after that (§15 *Cleanup and boot failure*). A second interrupt exits at once. When the drain starts, a terminal std::terminal holds in raw mode, or with echo off for a password, is put back in the mode it had before, so a program interrupted there leaves the terminal as it found it ([std::terminal](/reference/terminal/)).
+`Supervisor.flush(supervisor)` waits for the supervisor's tasks that are not actors: those `Supervisor.spawn` and `Task.spawn_each` started before the call, the work they spawn before they end, and a stream's producer. It does not wait for an actor, which runs until the drain closes it, nor for a task served under `Actor.as_owner`, which closes with its actor. A task `Owner.spawn` starts on `Actor.as_owner(actor)` is an ordinary task of the actor's supervisor, and flush waits for it. Flush cancels nothing. `Task.with_timeout(d, fn -> Supervisor.flush(supervisor))` limits the wait and answers `Err(TimedOut)` when it runs out, with the work still running. Flush waits for the tasks and not for the actor's queue: a change a task sends with `Actor.update` or another call has run by the time the task ends, a change sent with `Actor.send` may still be queued, and a later `Actor.get` sees every change queued before it.
 
-`SIGINT` and `SIGTERM` belong to the runtime: no program can catch, delay or ignore them, so a program always stops when asked, and one that needs longer to finish gives its supervisors a longer `shutdown_timeout`. `SIGHUP`, `SIGUSR1` and `SIGUSR2`, which ask a running program to do something and keep running, end the program until it subscribes to them; [std::signals](/reference/signals/)'s `signals.receiver` makes each arrival a value on a channel instead. `SIGWINCH`, a change in the terminal's size, is ignored until a program subscribes to it, and is then a value the same way. The drain closes those channels as it closes a listener, and a signal that arrives during it is dropped.
+The program drains every supervisor when `main` returns or the process receives `SIGINT` or `SIGTERM`. The drain ends the supervisors' tasks in two phases. First, streams close and every other task that is not an actor gets its supervisor's `shutdown_timeout`. Supervisors drain at the same time, each within its own `shutdown_timeout`; when a budget runs out, the remaining work is canceled, and shutdown waits up to one second for it to unwind and run its deferred calls before abandoning it, which ends a deferred call still waiting. Actors stay open through this phase, so a task's last calls and changes are answered. Second, the actors of every supervisor close one at a time, the one started last first, whichever supervisor holds it, each running what is queued and running its `on_stop` function before the next closes, as a block closes its own. An actor's `on_stop` function can therefore call what was started before it: a worker started in `main` can still reach a queue `boot` made. The longest `shutdown_timeout` among their supervisors bounds this phase; when it runs out, the actors still open are canceled as the first phase's work is. An actor the drain closed is not started again, and no actor starts once the second phase has begun, except under `Actor.as_owner` of an actor still open. Such a task closes just before its actor, as in a block, and a supervisor that starts an actor again starts it with none of the tasks its last start had. Boot's deferred calls run after that (§15 *Cleanup and boot failure*). A second interrupt exits at once. When the drain starts, a terminal std::terminal holds in raw mode, or with echo off for a password, is put back in the mode it had before, so a program interrupted there leaves the terminal as it found it ([std::terminal](/reference/terminal/)).
+
+`SIGINT` and `SIGTERM` belong to the runtime: no program can catch, delay or ignore them, so a program always stops when asked, and one that needs longer to finish gives its supervisors a longer `shutdown_timeout`. `SIGHUP`, `SIGUSR1` and `SIGUSR2`, which ask a running program to do something and keep running, end the program until it subscribes to them; [std::signals](/reference/signals/)'s `signals.stream` makes each arrival a value of a stream instead (*Streams*). `SIGWINCH`, a change in the terminal's size, is ignored until a program subscribes to it, and is then a value the same way. The drain ends those streams as it closes a listener, and a signal that arrives during it is dropped.
 
 #### Failures and restarts
 
@@ -11347,7 +11139,7 @@ end
 
 **Each test starts fresh.** For each test of a group: its clock is selected, the `boot` line's call runs and publishes the application value, `setup` runs, then the test's body. Nothing carries from one test to the next. A `defer` in the boot or the setup runs when that test finishes, after its body and its work.
 
-**`clock`.** `clock Clock.Virtual` or `clock Clock.System` (the default), with `Clock` from `std::testing`. Under a virtual clock, time moves only when every task in the test is blocked, so a test that sleeps or waits on a deadline costs no time and takes the same path every run. Work that can never finish is reported as a deadlock, and so is a wait on something outside the program (reading input, a network call), since that never lets a virtual clock move.
+**`clock`.** `clock Clock.Virtual` or `clock Clock.System` (the default), with `Clock` from `std::testing`. Under a virtual clock, time moves only when every task in the test is blocked, so a test that sleeps or waits on a time limit costs no time and takes the same path every run. Work that can never finish is reported as a deadlock, and so is a wait on something outside the program (reading input, a network call), since that never lets a virtual clock move.
 
 **`boot`.** The `boot` line calls an entry's boot (§15 *Scoped application fields*) as an ordinary call checked against the boot's signature: `boot server.boot()` calls a boot that takes no parameter or whose parameter has a default, and `boot server.boot(startup)` passes a `Startup`. The test file imports the entry file. A test outside a group, or in a group with no `boot` line, runs with no boot and cannot read application fields. A boot that returns `Err` fails each test it serves before the body runs, with the report of an early `try`: the `boot` line, and the `Err` it returned.
 
@@ -11384,8 +11176,8 @@ A test binds the setup's value with a pattern after its name: a name (`test "loa
 ```nomi
 group "store"
     setup begin
-        db = try sqlite.open("tasks.tsv")
-        defer sqlite.close(db)
+        db = try Store.open("tasks.tsv")
+        defer Store.close(db)
         db
     end
 
@@ -12151,13 +11943,13 @@ A Go program that embeds Nomi implements the `host fn`s its Nomi program declare
 
 ### Effects
 
-A function is pure when its result depends only on its inputs and nothing else happens. Its inputs are its arguments and the app fields it reads (§15 *Scoped application fields*). An effect is a call to a host function that is not marked pure (below): output, files, the network, the clock, the system's entropy, tasks and channels. Reading an app field is not an effect, and neither is replacing one with `with`, which rebinds an input for the rest of a block as a local binding shadows another. An effect reached through a field's value still counts: a function that calls `App.logger` and so reaches std::io has std::io's effect.
+A function is pure when its result depends only on its inputs and nothing else happens. Its inputs are its arguments and the app fields it reads (§15 *Scoped application fields*). An effect is a call to a host function that is not marked pure (below): output, files, the network, the clock, the system's entropy, tasks and actors. Reading an app field is not an effect, and neither is replacing one with `with`, which rebinds an input for the rest of a block as a local binding shadows another. An effect reached through a field's value still counts: a function that calls `App.logger` and so reaches std::io has std::io's effect.
 
 Some code must be pure: a subtype's or validated type's rule (§4 *Subtypes*, §4 *Validated types*), a typed literal's handler run at compile time and a checked literal's `check` (§18 *Typed literals*), and an expression a debugger evaluates. The compiler runs the first three with no app: it calls a rule with the value it checks and a handler with the literal's parts, and has no other value to pass. So they may read no app field, as they may use no other value that exists only while the program runs: ``the rule of Bounded reads `App.limit`: a rule is checked with the value alone, and an app field exists only while the program runs``. A debugger's expression runs in a running program and reads the app fields in force where it stopped.
 
 The standard library marks a std `host fn` pure when it computes its answer from its operands alone and acts on nothing outside the program. `String.uppercase`, `Map.get` and `Date.to_string` are pure. A function whose one call costs more as an operand's value grows, rather than its size, is pure and also marked unbounded, and is refused where evaluation must be bounded, as in all four places above, since a host function's call cannot be stopped partway: `String.repeat` and `Decimal.divide` are unbounded. A function whose answer is a hash keyed by the run's seed (§5 *Hashing and keys*) is pure and also marked seeded: `String.hash`, `Bytes.hash`, `Decimal.hash`, `Dynamic.hash`, and `Hashable.hash` of a value hashed by its shape. A call to one is no effect, and a debugger's expression may make one, but the first three places above refuse it, since the compiler runs them once and their answer must hold in every run. A function an embedder's host table implements is always an effect. Code reaches an effect when its body, or any function it may call, has one; a call through an interface counts every implementation of the method.
 
-An effects list in `nomi.toml` names a program's effects, by the std module the program's code called (`std::fs`), and an empty list allows none. A `dbg` (§8 *`dbg`*) prints and is an effect, but no list names it, since `nomi build` refuses a program that holds one. Using a value already made, such as reading from a reader, sending on a channel end or awaiting a task, is named where the value was made: opening the file, making the channel, starting the task. A std::fs `Dir` is such a value: `fs.open_dir` is the call a list names `std::fs`, and a call through the `Dir`, which reaches only what is under its directory, is named by none. A call through an interface value is one such use when the implementation it reaches is std's and only std code makes values of its type: `Store.put` on a store from `storage.local` is named `std::storage` at the `storage.local` call, and names nothing where the store is used. What a call costs is not an effect, and neither is failing.
+An effects list in `nomi.toml` names a program's effects, by the std module the program's code called (`std::fs`), and an empty list allows none. A `dbg` (§8 *`dbg`*) prints and is an effect, but no list names it, since `nomi build` refuses a program that holds one. Using a value already made, such as reading from a reader, casting to an actor or awaiting a task, is named where the value was made: opening the file, starting the actor, starting the task. A std::fs `Dir` is such a value: `fs.open_dir` is the call a list names `std::fs`, and a call through the `Dir`, which reaches only what is under its directory, is named by none. A call through an interface value is one such use when the implementation it reaches is std's and only std code makes values of its type: `Store.put` on a store from `storage.local` is named `std::storage` at the `storage.local` call, and names nothing where the store is used. What a call costs is not an effect, and neither is failing.
 
 Reading the program's own embedded files (§18 *Embedded files*) is not an effect, since an `embed` declaration is no call. A `boot` that takes a `Startup` reads the environment and the arguments, and is named `std::startup`. A call is named by the std module the code called, not by a module that does the work underneath: `net.dial` is `std::net` though std::net dials through std::http's functions. A function an embedder's host table implements is named `host:` and its key (§19 *`host` declarations and embedders*), which only that embedder's own list can allow.
 

@@ -59,10 +59,6 @@
           "named": true
         },
         {
-          "type": "capture",
-          "named": true
-        },
-        {
           "type": "case_expression",
           "named": true
         },
@@ -79,10 +75,6 @@
           "named": true
         },
         {
-          "type": "current_value",
-          "named": true
-        },
-        {
           "type": "dbg_expression",
           "named": true
         },
@@ -96,10 +88,6 @@
         },
         {
           "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "field_accessor",
           "named": true
         },
         {
@@ -148,10 +136,6 @@
         },
         {
           "type": "pipe_expression",
-          "named": true
-        },
-        {
-          "type": "placeholder",
           "named": true
         },
         {
@@ -363,10 +347,6 @@
           "named": true
         },
         {
-          "type": "capture",
-          "named": true
-        },
-        {
           "type": "case_expression",
           "named": true
         },
@@ -380,10 +360,6 @@
         },
         {
           "type": "continue_statement",
-          "named": true
-        },
-        {
-          "type": "current_value",
           "named": true
         },
         {
@@ -432,10 +408,6 @@
         },
         {
           "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "field_accessor",
           "named": true
         },
         {
@@ -520,10 +492,6 @@
         },
         {
           "type": "pipe_expression",
-          "named": true
-        },
-        {
-          "type": "placeholder",
           "named": true
         },
         {
@@ -678,10 +646,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -695,10 +659,6 @@
           },
           {
             "type": "continue_statement",
-            "named": true
-          },
-          {
-            "type": "current_value",
             "named": true
           },
           {
@@ -719,10 +679,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -771,10 +727,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -906,10 +858,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -926,10 +874,6 @@
             "named": true
           },
           {
-            "type": "current_value",
-            "named": true
-          },
-          {
             "type": "dbg_expression",
             "named": true
           },
@@ -943,10 +887,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -995,10 +935,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -1164,10 +1100,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -1181,10 +1113,6 @@
           },
           {
             "type": "continue_statement",
-            "named": true
-          },
-          {
-            "type": "current_value",
             "named": true
           },
           {
@@ -1205,10 +1133,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -1269,10 +1193,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -1454,10 +1374,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -1474,10 +1390,6 @@
             "named": true
           },
           {
-            "type": "current_value",
-            "named": true
-          },
-          {
             "type": "dbg_expression",
             "named": true
           },
@@ -1491,10 +1403,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -1555,10 +1463,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -1686,10 +1590,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -1706,10 +1606,6 @@
             "named": true
           },
           {
-            "type": "current_value",
-            "named": true
-          },
-          {
             "type": "dbg_expression",
             "named": true
           },
@@ -1723,10 +1619,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -1775,10 +1667,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -1918,10 +1806,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -1935,10 +1819,6 @@
           },
           {
             "type": "continue_statement",
-            "named": true
-          },
-          {
-            "type": "current_value",
             "named": true
           },
           {
@@ -1975,10 +1855,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -2055,10 +1931,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -2236,10 +2108,6 @@
           "named": true
         },
         {
-          "type": "capture",
-          "named": true
-        },
-        {
           "type": "case_expression",
           "named": true
         },
@@ -2256,10 +2124,6 @@
           "named": true
         },
         {
-          "type": "current_value",
-          "named": true
-        },
-        {
           "type": "dbg_expression",
           "named": true
         },
@@ -2273,10 +2137,6 @@
         },
         {
           "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "field_accessor",
           "named": true
         },
         {
@@ -2325,10 +2185,6 @@
         },
         {
           "type": "pipe_expression",
-          "named": true
-        },
-        {
-          "type": "placeholder",
           "named": true
         },
         {
@@ -2463,10 +2319,6 @@
           "named": true
         },
         {
-          "type": "capture",
-          "named": true
-        },
-        {
           "type": "case_expression",
           "named": true
         },
@@ -2487,10 +2339,6 @@
           "named": true
         },
         {
-          "type": "current_value",
-          "named": true
-        },
-        {
           "type": "dbg_expression",
           "named": true
         },
@@ -2504,10 +2352,6 @@
         },
         {
           "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "field_accessor",
           "named": true
         },
         {
@@ -2576,10 +2420,6 @@
         },
         {
           "type": "pipe_expression",
-          "named": true
-        },
-        {
-          "type": "placeholder",
           "named": true
         },
         {
@@ -2730,10 +2570,6 @@
           "named": true
         },
         {
-          "type": "capture",
-          "named": true
-        },
-        {
           "type": "case_expression",
           "named": true
         },
@@ -2747,10 +2583,6 @@
         },
         {
           "type": "continue_statement",
-          "named": true
-        },
-        {
-          "type": "current_value",
           "named": true
         },
         {
@@ -2799,10 +2631,6 @@
         },
         {
           "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "field_accessor",
           "named": true
         },
         {
@@ -2887,10 +2715,6 @@
         },
         {
           "type": "pipe_expression",
-          "named": true
-        },
-        {
-          "type": "placeholder",
           "named": true
         },
         {
@@ -3053,10 +2877,6 @@
           "named": true
         },
         {
-          "type": "capture",
-          "named": true
-        },
-        {
           "type": "case_expression",
           "named": true
         },
@@ -3070,10 +2890,6 @@
         },
         {
           "type": "continue_statement",
-          "named": true
-        },
-        {
-          "type": "current_value",
           "named": true
         },
         {
@@ -3122,10 +2938,6 @@
         },
         {
           "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "field_accessor",
           "named": true
         },
         {
@@ -3210,10 +3022,6 @@
         },
         {
           "type": "pipe_expression",
-          "named": true
-        },
-        {
-          "type": "placeholder",
           "named": true
         },
         {
@@ -3369,10 +3177,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -3389,10 +3193,6 @@
             "named": true
           },
           {
-            "type": "current_value",
-            "named": true
-          },
-          {
             "type": "dbg_expression",
             "named": true
           },
@@ -3406,10 +3206,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -3458,10 +3254,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -3589,10 +3381,6 @@
           "named": true
         },
         {
-          "type": "capture",
-          "named": true
-        },
-        {
           "type": "case_expression",
           "named": true
         },
@@ -3609,10 +3397,6 @@
           "named": true
         },
         {
-          "type": "current_value",
-          "named": true
-        },
-        {
           "type": "dbg_expression",
           "named": true
         },
@@ -3626,10 +3410,6 @@
         },
         {
           "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "field_accessor",
           "named": true
         },
         {
@@ -3678,10 +3458,6 @@
         },
         {
           "type": "pipe_expression",
-          "named": true
-        },
-        {
-          "type": "placeholder",
           "named": true
         },
         {
@@ -3901,10 +3677,6 @@
           "named": true
         },
         {
-          "type": "capture",
-          "named": true
-        },
-        {
           "type": "case_expression",
           "named": true
         },
@@ -3921,10 +3693,6 @@
           "named": true
         },
         {
-          "type": "current_value",
-          "named": true
-        },
-        {
           "type": "dbg_expression",
           "named": true
         },
@@ -3938,10 +3706,6 @@
         },
         {
           "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "field_accessor",
           "named": true
         },
         {
@@ -3990,10 +3754,6 @@
         },
         {
           "type": "pipe_expression",
-          "named": true
-        },
-        {
-          "type": "placeholder",
           "named": true
         },
         {
@@ -4080,86 +3840,6 @@
     }
   },
   {
-    "type": "capture",
-    "named": true,
-    "fields": {
-      "body": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "anon_struct",
-            "named": true
-          },
-          {
-            "type": "call_expression",
-            "named": true
-          },
-          {
-            "type": "list",
-            "named": true
-          },
-          {
-            "type": "map_construction",
-            "named": true
-          },
-          {
-            "type": "paren_expression",
-            "named": true
-          },
-          {
-            "type": "raw_string",
-            "named": true
-          },
-          {
-            "type": "raw_tagged_string",
-            "named": true
-          },
-          {
-            "type": "string",
-            "named": true
-          },
-          {
-            "type": "struct_construction",
-            "named": true
-          },
-          {
-            "type": "struct_update",
-            "named": true
-          },
-          {
-            "type": "tagged_type_string",
-            "named": true
-          },
-          {
-            "type": "tagged_type_triple_string",
-            "named": true
-          },
-          {
-            "type": "triple_string",
-            "named": true
-          },
-          {
-            "type": "try_expression",
-            "named": true
-          },
-          {
-            "type": "tuple_expression",
-            "named": true
-          },
-          {
-            "type": "typed_list",
-            "named": true
-          },
-          {
-            "type": "unwrap_expression",
-            "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
     "type": "case_branch",
     "named": true,
     "fields": {},
@@ -4208,10 +3888,6 @@
           "named": true
         },
         {
-          "type": "capture",
-          "named": true
-        },
-        {
           "type": "case_expression",
           "named": true
         },
@@ -4225,10 +3901,6 @@
         },
         {
           "type": "continue_statement",
-          "named": true
-        },
-        {
-          "type": "current_value",
           "named": true
         },
         {
@@ -4249,10 +3921,6 @@
         },
         {
           "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "field_accessor",
           "named": true
         },
         {
@@ -4313,10 +3981,6 @@
         },
         {
           "type": "pipe_expression",
-          "named": true
-        },
-        {
-          "type": "placeholder",
           "named": true
         },
         {
@@ -4455,10 +4119,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -4475,10 +4135,6 @@
             "named": true
           },
           {
-            "type": "current_value",
-            "named": true
-          },
-          {
             "type": "dbg_expression",
             "named": true
           },
@@ -4492,10 +4148,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -4544,10 +4196,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -4689,10 +4337,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -4709,10 +4353,6 @@
             "named": true
           },
           {
-            "type": "current_value",
-            "named": true
-          },
-          {
             "type": "dbg_expression",
             "named": true
           },
@@ -4726,10 +4366,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -4778,10 +4414,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -4900,6 +4532,16 @@
             "named": true
           }
         ]
+      },
+      "scope": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
       }
     }
   },
@@ -4947,11 +4589,6 @@
     }
   },
   {
-    "type": "current_value",
-    "named": true,
-    "fields": {}
-  },
-  {
     "type": "dbg_expression",
     "named": true,
     "fields": {
@@ -4992,10 +4629,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -5012,10 +4645,6 @@
             "named": true
           },
           {
-            "type": "current_value",
-            "named": true
-          },
-          {
             "type": "dbg_expression",
             "named": true
           },
@@ -5029,10 +4658,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -5081,10 +4706,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -5294,10 +4915,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -5314,10 +4931,6 @@
             "named": true
           },
           {
-            "type": "current_value",
-            "named": true
-          },
-          {
             "type": "dbg_expression",
             "named": true
           },
@@ -5331,10 +4944,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -5383,10 +4992,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -5566,10 +5171,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -5586,10 +5187,6 @@
             "named": true
           },
           {
-            "type": "current_value",
-            "named": true
-          },
-          {
             "type": "dbg_expression",
             "named": true
           },
@@ -5603,10 +5200,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -5655,10 +5248,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -5956,10 +5545,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -5976,10 +5561,6 @@
             "named": true
           },
           {
-            "type": "current_value",
-            "named": true
-          },
-          {
             "type": "dbg_expression",
             "named": true
           },
@@ -5993,10 +5574,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -6045,10 +5622,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -6175,10 +5748,6 @@
           "named": true
         },
         {
-          "type": "capture",
-          "named": true
-        },
-        {
           "type": "case_expression",
           "named": true
         },
@@ -6195,10 +5764,6 @@
           "named": true
         },
         {
-          "type": "current_value",
-          "named": true
-        },
-        {
           "type": "dbg_expression",
           "named": true
         },
@@ -6212,10 +5777,6 @@
         },
         {
           "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "field_accessor",
           "named": true
         },
         {
@@ -6268,10 +5829,6 @@
         },
         {
           "type": "pipe_expression",
-          "named": true
-        },
-        {
-          "type": "placeholder",
           "named": true
         },
         {
@@ -6421,10 +5978,6 @@
           "named": true
         },
         {
-          "type": "capture",
-          "named": true
-        },
-        {
           "type": "case_expression",
           "named": true
         },
@@ -6438,10 +5991,6 @@
         },
         {
           "type": "continue_statement",
-          "named": true
-        },
-        {
-          "type": "current_value",
           "named": true
         },
         {
@@ -6462,10 +6011,6 @@
         },
         {
           "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "field_accessor",
           "named": true
         },
         {
@@ -6526,10 +6071,6 @@
         },
         {
           "type": "pipe_expression",
-          "named": true
-        },
-        {
-          "type": "placeholder",
           "named": true
         },
         {
@@ -6693,10 +6234,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -6710,10 +6247,6 @@
           },
           {
             "type": "continue_statement",
-            "named": true
-          },
-          {
-            "type": "current_value",
             "named": true
           },
           {
@@ -6734,10 +6267,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -6786,10 +6315,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -6937,10 +6462,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -6957,10 +6478,6 @@
             "named": true
           },
           {
-            "type": "current_value",
-            "named": true
-          },
-          {
             "type": "dbg_expression",
             "named": true
           },
@@ -6974,10 +6491,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -7026,10 +6539,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -7173,10 +6682,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -7193,10 +6698,6 @@
             "named": true
           },
           {
-            "type": "current_value",
-            "named": true
-          },
-          {
             "type": "dbg_expression",
             "named": true
           },
@@ -7210,10 +6711,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -7266,10 +6763,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -7781,10 +7274,6 @@
           "named": true
         },
         {
-          "type": "capture",
-          "named": true
-        },
-        {
           "type": "case_expression",
           "named": true
         },
@@ -7801,10 +7290,6 @@
           "named": true
         },
         {
-          "type": "current_value",
-          "named": true
-        },
-        {
           "type": "dbg_expression",
           "named": true
         },
@@ -7818,10 +7303,6 @@
         },
         {
           "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "field_accessor",
           "named": true
         },
         {
@@ -7870,10 +7351,6 @@
         },
         {
           "type": "pipe_expression",
-          "named": true
-        },
-        {
-          "type": "placeholder",
           "named": true
         },
         {
@@ -7954,21 +7431,6 @@
         },
         {
           "type": "unwrap_expression",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "field_accessor",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": true,
-      "required": true,
-      "types": [
-        {
-          "type": "identifier",
           "named": true
         }
       ]
@@ -8072,10 +7534,6 @@
           "named": true
         },
         {
-          "type": "capture",
-          "named": true
-        },
-        {
           "type": "case_expression",
           "named": true
         },
@@ -8096,10 +7554,6 @@
           "named": true
         },
         {
-          "type": "current_value",
-          "named": true
-        },
-        {
           "type": "dbg_expression",
           "named": true
         },
@@ -8113,10 +7567,6 @@
         },
         {
           "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "field_accessor",
           "named": true
         },
         {
@@ -8173,10 +7623,6 @@
         },
         {
           "type": "pipe_expression",
-          "named": true
-        },
-        {
-          "type": "placeholder",
           "named": true
         },
         {
@@ -8582,10 +8028,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -8602,10 +8044,6 @@
             "named": true
           },
           {
-            "type": "current_value",
-            "named": true
-          },
-          {
             "type": "dbg_expression",
             "named": true
           },
@@ -8619,10 +8057,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -8671,10 +8105,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -8842,10 +8272,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -8862,10 +8288,6 @@
             "named": true
           },
           {
-            "type": "current_value",
-            "named": true
-          },
-          {
             "type": "dbg_expression",
             "named": true
           },
@@ -8879,10 +8301,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -8931,10 +8349,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -9070,10 +8484,6 @@
           "named": true
         },
         {
-          "type": "capture",
-          "named": true
-        },
-        {
           "type": "case_expression",
           "named": true
         },
@@ -9090,10 +8500,6 @@
           "named": true
         },
         {
-          "type": "current_value",
-          "named": true
-        },
-        {
           "type": "dbg_expression",
           "named": true
         },
@@ -9107,10 +8513,6 @@
         },
         {
           "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "field_accessor",
           "named": true
         },
         {
@@ -9159,10 +8561,6 @@
         },
         {
           "type": "pipe_expression",
-          "named": true
-        },
-        {
-          "type": "placeholder",
           "named": true
         },
         {
@@ -9294,10 +8692,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -9311,10 +8705,6 @@
           },
           {
             "type": "continue_statement",
-            "named": true
-          },
-          {
-            "type": "current_value",
             "named": true
           },
           {
@@ -9339,10 +8729,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -9391,10 +8777,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -9516,10 +8898,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -9536,10 +8914,6 @@
             "named": true
           },
           {
-            "type": "current_value",
-            "named": true
-          },
-          {
             "type": "dbg_expression",
             "named": true
           },
@@ -9553,10 +8927,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -9609,10 +8979,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -9738,10 +9104,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -9758,10 +9120,6 @@
             "named": true
           },
           {
-            "type": "current_value",
-            "named": true
-          },
-          {
             "type": "dbg_expression",
             "named": true
           },
@@ -9775,10 +9133,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -9827,10 +9181,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -10068,10 +9418,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -10088,10 +9434,6 @@
             "named": true
           },
           {
-            "type": "current_value",
-            "named": true
-          },
-          {
             "type": "dbg_expression",
             "named": true
           },
@@ -10105,10 +9447,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -10157,10 +9495,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -10843,10 +10177,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -10863,10 +10193,6 @@
             "named": true
           },
           {
-            "type": "current_value",
-            "named": true
-          },
-          {
             "type": "dbg_expression",
             "named": true
           },
@@ -10880,10 +10206,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -10944,10 +10266,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -11183,10 +10501,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -11203,10 +10517,6 @@
             "named": true
           },
           {
-            "type": "current_value",
-            "named": true
-          },
-          {
             "type": "dbg_expression",
             "named": true
           },
@@ -11220,10 +10530,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -11284,10 +10590,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -11433,10 +10735,6 @@
           "named": true
         },
         {
-          "type": "current_value",
-          "named": true
-        },
-        {
           "type": "dbg_expression",
           "named": true
         },
@@ -11450,10 +10748,6 @@
         },
         {
           "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "field_accessor",
           "named": true
         },
         {
@@ -11628,10 +10922,6 @@
           "named": true
         },
         {
-          "type": "current_value",
-          "named": true
-        },
-        {
           "type": "dbg_expression",
           "named": true
         },
@@ -11645,10 +10935,6 @@
         },
         {
           "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "field_accessor",
           "named": true
         },
         {
@@ -11823,10 +11109,6 @@
           "named": true
         },
         {
-          "type": "current_value",
-          "named": true
-        },
-        {
           "type": "dbg_expression",
           "named": true
         },
@@ -11840,10 +11122,6 @@
         },
         {
           "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "field_accessor",
           "named": true
         },
         {
@@ -12087,10 +11365,6 @@
           "named": true
         },
         {
-          "type": "capture",
-          "named": true
-        },
-        {
           "type": "case_expression",
           "named": true
         },
@@ -12111,10 +11385,6 @@
           "named": true
         },
         {
-          "type": "current_value",
-          "named": true
-        },
-        {
           "type": "dbg_expression",
           "named": true
         },
@@ -12128,10 +11398,6 @@
         },
         {
           "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "field_accessor",
           "named": true
         },
         {
@@ -12188,10 +11454,6 @@
         },
         {
           "type": "pipe_expression",
-          "named": true
-        },
-        {
-          "type": "placeholder",
           "named": true
         },
         {
@@ -12330,10 +11592,6 @@
           "named": true
         },
         {
-          "type": "capture",
-          "named": true
-        },
-        {
           "type": "case_expression",
           "named": true
         },
@@ -12350,10 +11608,6 @@
           "named": true
         },
         {
-          "type": "current_value",
-          "named": true
-        },
-        {
           "type": "dbg_expression",
           "named": true
         },
@@ -12367,10 +11621,6 @@
         },
         {
           "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "field_accessor",
           "named": true
         },
         {
@@ -12419,10 +11669,6 @@
         },
         {
           "type": "pipe_expression",
-          "named": true
-        },
-        {
-          "type": "placeholder",
           "named": true
         },
         {
@@ -12678,10 +11924,6 @@
           "named": true
         },
         {
-          "type": "capture",
-          "named": true
-        },
-        {
           "type": "case_expression",
           "named": true
         },
@@ -12698,10 +11940,6 @@
           "named": true
         },
         {
-          "type": "current_value",
-          "named": true
-        },
-        {
           "type": "dbg_expression",
           "named": true
         },
@@ -12715,10 +11953,6 @@
         },
         {
           "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "field_accessor",
           "named": true
         },
         {
@@ -12767,10 +12001,6 @@
         },
         {
           "type": "pipe_expression",
-          "named": true
-        },
-        {
-          "type": "placeholder",
           "named": true
         },
         {
@@ -12924,10 +12154,6 @@
           "named": true
         },
         {
-          "type": "capture",
-          "named": true
-        },
-        {
           "type": "case_expression",
           "named": true
         },
@@ -12941,10 +12167,6 @@
         },
         {
           "type": "continue_statement",
-          "named": true
-        },
-        {
-          "type": "current_value",
           "named": true
         },
         {
@@ -12965,10 +12187,6 @@
         },
         {
           "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "field_accessor",
           "named": true
         },
         {
@@ -13029,10 +12247,6 @@
         },
         {
           "type": "pipe_expression",
-          "named": true
-        },
-        {
-          "type": "placeholder",
           "named": true
         },
         {
@@ -13171,10 +12385,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -13191,10 +12401,6 @@
             "named": true
           },
           {
-            "type": "current_value",
-            "named": true
-          },
-          {
             "type": "dbg_expression",
             "named": true
           },
@@ -13208,10 +12414,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -13260,10 +12462,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -13470,10 +12668,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -13490,10 +12684,6 @@
             "named": true
           },
           {
-            "type": "current_value",
-            "named": true
-          },
-          {
             "type": "dbg_expression",
             "named": true
           },
@@ -13507,10 +12697,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -13559,10 +12745,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -13893,10 +13075,6 @@
           "named": true
         },
         {
-          "type": "capture",
-          "named": true
-        },
-        {
           "type": "case_expression",
           "named": true
         },
@@ -13917,10 +13095,6 @@
           "named": true
         },
         {
-          "type": "current_value",
-          "named": true
-        },
-        {
           "type": "dbg_expression",
           "named": true
         },
@@ -13934,10 +13108,6 @@
         },
         {
           "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "field_accessor",
           "named": true
         },
         {
@@ -13994,10 +13164,6 @@
         },
         {
           "type": "pipe_expression",
-          "named": true
-        },
-        {
-          "type": "placeholder",
           "named": true
         },
         {
@@ -14151,10 +13317,6 @@
           "named": true
         },
         {
-          "type": "capture",
-          "named": true
-        },
-        {
           "type": "case_expression",
           "named": true
         },
@@ -14171,10 +13333,6 @@
           "named": true
         },
         {
-          "type": "current_value",
-          "named": true
-        },
-        {
           "type": "dbg_expression",
           "named": true
         },
@@ -14188,10 +13346,6 @@
         },
         {
           "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "field_accessor",
           "named": true
         },
         {
@@ -14240,10 +13394,6 @@
         },
         {
           "type": "pipe_expression",
-          "named": true
-        },
-        {
-          "type": "placeholder",
           "named": true
         },
         {
@@ -14370,10 +13520,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -14390,10 +13536,6 @@
             "named": true
           },
           {
-            "type": "current_value",
-            "named": true
-          },
-          {
             "type": "dbg_expression",
             "named": true
           },
@@ -14407,10 +13549,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -14459,10 +13597,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -14584,10 +13718,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -14604,10 +13734,6 @@
             "named": true
           },
           {
-            "type": "current_value",
-            "named": true
-          },
-          {
             "type": "dbg_expression",
             "named": true
           },
@@ -14621,10 +13747,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -14673,10 +13795,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -14822,10 +13940,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -14842,10 +13956,6 @@
             "named": true
           },
           {
-            "type": "current_value",
-            "named": true
-          },
-          {
             "type": "dbg_expression",
             "named": true
           },
@@ -14859,10 +13969,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -14911,10 +14017,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -15144,10 +14246,6 @@
           "named": true
         },
         {
-          "type": "capture",
-          "named": true
-        },
-        {
           "type": "case_expression",
           "named": true
         },
@@ -15164,10 +14262,6 @@
           "named": true
         },
         {
-          "type": "current_value",
-          "named": true
-        },
-        {
           "type": "dbg_expression",
           "named": true
         },
@@ -15181,10 +14275,6 @@
         },
         {
           "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "field_accessor",
           "named": true
         },
         {
@@ -15237,10 +14327,6 @@
         },
         {
           "type": "pipe_if_expression",
-          "named": true
-        },
-        {
-          "type": "placeholder",
           "named": true
         },
         {
@@ -15375,10 +14461,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -15392,10 +14474,6 @@
           },
           {
             "type": "continue_statement",
-            "named": true
-          },
-          {
-            "type": "current_value",
             "named": true
           },
           {
@@ -15420,10 +14498,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -15472,10 +14546,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -15601,10 +14671,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -15621,10 +14687,6 @@
             "named": true
           },
           {
-            "type": "current_value",
-            "named": true
-          },
-          {
             "type": "dbg_expression",
             "named": true
           },
@@ -15638,10 +14700,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -15690,10 +14748,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -15889,10 +14943,6 @@
           "named": true
         },
         {
-          "type": "capture",
-          "named": true
-        },
-        {
           "type": "case_expression",
           "named": true
         },
@@ -15909,10 +14959,6 @@
           "named": true
         },
         {
-          "type": "current_value",
-          "named": true
-        },
-        {
           "type": "dbg_expression",
           "named": true
         },
@@ -15926,10 +14972,6 @@
         },
         {
           "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "field_accessor",
           "named": true
         },
         {
@@ -15978,10 +15020,6 @@
         },
         {
           "type": "pipe_expression",
-          "named": true
-        },
-        {
-          "type": "placeholder",
           "named": true
         },
         {
@@ -16149,10 +15187,6 @@
           "named": true
         },
         {
-          "type": "capture",
-          "named": true
-        },
-        {
           "type": "case_expression",
           "named": true
         },
@@ -16169,10 +15203,6 @@
           "named": true
         },
         {
-          "type": "current_value",
-          "named": true
-        },
-        {
           "type": "dbg_expression",
           "named": true
         },
@@ -16186,10 +15216,6 @@
         },
         {
           "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "field_accessor",
           "named": true
         },
         {
@@ -16238,10 +15264,6 @@
         },
         {
           "type": "pipe_expression",
-          "named": true
-        },
-        {
-          "type": "placeholder",
           "named": true
         },
         {
@@ -16378,10 +15400,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -16398,10 +15416,6 @@
             "named": true
           },
           {
-            "type": "current_value",
-            "named": true
-          },
-          {
             "type": "dbg_expression",
             "named": true
           },
@@ -16415,10 +15429,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -16467,10 +15477,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -16610,10 +15616,6 @@
           "named": true
         },
         {
-          "type": "capture",
-          "named": true
-        },
-        {
           "type": "case_expression",
           "named": true
         },
@@ -16627,10 +15629,6 @@
         },
         {
           "type": "continue_statement",
-          "named": true
-        },
-        {
-          "type": "current_value",
           "named": true
         },
         {
@@ -16679,10 +15677,6 @@
         },
         {
           "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "field_accessor",
           "named": true
         },
         {
@@ -16771,10 +15765,6 @@
         },
         {
           "type": "pipe_expression",
-          "named": true
-        },
-        {
-          "type": "placeholder",
           "named": true
         },
         {
@@ -16952,10 +15942,6 @@
           "named": true
         },
         {
-          "type": "capture",
-          "named": true
-        },
-        {
           "type": "case_expression",
           "named": true
         },
@@ -16972,10 +15958,6 @@
           "named": true
         },
         {
-          "type": "current_value",
-          "named": true
-        },
-        {
           "type": "dbg_expression",
           "named": true
         },
@@ -16989,10 +15971,6 @@
         },
         {
           "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "field_accessor",
           "named": true
         },
         {
@@ -17041,10 +16019,6 @@
         },
         {
           "type": "pipe_expression",
-          "named": true
-        },
-        {
-          "type": "placeholder",
           "named": true
         },
         {
@@ -17243,10 +16217,6 @@
           "named": true
         },
         {
-          "type": "capture",
-          "named": true
-        },
-        {
           "type": "case_expression",
           "named": true
         },
@@ -17263,10 +16233,6 @@
           "named": true
         },
         {
-          "type": "current_value",
-          "named": true
-        },
-        {
           "type": "dbg_expression",
           "named": true
         },
@@ -17280,10 +16246,6 @@
         },
         {
           "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "field_accessor",
           "named": true
         },
         {
@@ -17336,10 +16298,6 @@
         },
         {
           "type": "pipe_expression",
-          "named": true
-        },
-        {
-          "type": "placeholder",
           "named": true
         },
         {
@@ -17584,10 +16542,6 @@
           "named": true
         },
         {
-          "type": "capture",
-          "named": true
-        },
-        {
           "type": "case_expression",
           "named": true
         },
@@ -17604,10 +16558,6 @@
           "named": true
         },
         {
-          "type": "current_value",
-          "named": true
-        },
-        {
           "type": "dbg_expression",
           "named": true
         },
@@ -17621,10 +16571,6 @@
         },
         {
           "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "field_accessor",
           "named": true
         },
         {
@@ -17673,10 +16619,6 @@
         },
         {
           "type": "pipe_expression",
-          "named": true
-        },
-        {
-          "type": "placeholder",
           "named": true
         },
         {
@@ -17803,10 +16745,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -17823,10 +16761,6 @@
             "named": true
           },
           {
-            "type": "current_value",
-            "named": true
-          },
-          {
             "type": "dbg_expression",
             "named": true
           },
@@ -17840,10 +16774,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -17892,10 +16822,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -18033,10 +16959,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -18053,10 +16975,6 @@
             "named": true
           },
           {
-            "type": "current_value",
-            "named": true
-          },
-          {
             "type": "dbg_expression",
             "named": true
           },
@@ -18070,10 +16988,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -18122,10 +17036,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -18293,10 +17203,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -18313,10 +17219,6 @@
             "named": true
           },
           {
-            "type": "current_value",
-            "named": true
-          },
-          {
             "type": "dbg_expression",
             "named": true
           },
@@ -18330,10 +17232,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -18382,10 +17280,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -18540,16 +17434,6 @@
     "type": "tap_stage",
     "named": true,
     "fields": {
-      "capture": {
-        "multiple": false,
-        "required": false,
-        "types": [
-          {
-            "type": "capture",
-            "named": true
-          }
-        ]
-      },
       "function": {
         "multiple": false,
         "required": false,
@@ -18660,19 +17544,9 @@
     "type": "then_stage",
     "named": true,
     "fields": {
-      "capture": {
-        "multiple": false,
-        "required": false,
-        "types": [
-          {
-            "type": "capture",
-            "named": true
-          }
-        ]
-      },
       "lambda": {
         "multiple": false,
-        "required": false,
+        "required": true,
         "types": [
           {
             "type": "lambda",
@@ -18766,10 +17640,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -18786,10 +17656,6 @@
             "named": true
           },
           {
-            "type": "current_value",
-            "named": true
-          },
-          {
             "type": "dbg_expression",
             "named": true
           },
@@ -18803,10 +17669,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -18871,10 +17733,6 @@
           },
           {
             "type": "pipe_if_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -19006,10 +17864,6 @@
           "named": true
         },
         {
-          "type": "capture",
-          "named": true
-        },
-        {
           "type": "case_expression",
           "named": true
         },
@@ -19026,10 +17880,6 @@
           "named": true
         },
         {
-          "type": "current_value",
-          "named": true
-        },
-        {
           "type": "dbg_expression",
           "named": true
         },
@@ -19043,10 +17893,6 @@
         },
         {
           "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "field_accessor",
           "named": true
         },
         {
@@ -19095,10 +17941,6 @@
         },
         {
           "type": "pipe_expression",
-          "named": true
-        },
-        {
-          "type": "placeholder",
           "named": true
         },
         {
@@ -19524,10 +18366,6 @@
           "named": true
         },
         {
-          "type": "capture",
-          "named": true
-        },
-        {
           "type": "case_expression",
           "named": true
         },
@@ -19544,10 +18382,6 @@
           "named": true
         },
         {
-          "type": "current_value",
-          "named": true
-        },
-        {
           "type": "dbg_expression",
           "named": true
         },
@@ -19561,10 +18395,6 @@
         },
         {
           "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "field_accessor",
           "named": true
         },
         {
@@ -19613,10 +18443,6 @@
         },
         {
           "type": "pipe_expression",
-          "named": true
-        },
-        {
-          "type": "placeholder",
           "named": true
         },
         {
@@ -19858,10 +18684,6 @@
           "named": true
         },
         {
-          "type": "capture",
-          "named": true
-        },
-        {
           "type": "case_expression",
           "named": true
         },
@@ -19878,10 +18700,6 @@
           "named": true
         },
         {
-          "type": "current_value",
-          "named": true
-        },
-        {
           "type": "dbg_expression",
           "named": true
         },
@@ -19895,10 +18713,6 @@
         },
         {
           "type": "field_access",
-          "named": true
-        },
-        {
-          "type": "field_accessor",
           "named": true
         },
         {
@@ -19947,10 +18761,6 @@
         },
         {
           "type": "pipe_expression",
-          "named": true
-        },
-        {
-          "type": "placeholder",
           "named": true
         },
         {
@@ -20101,10 +18911,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -20121,10 +18927,6 @@
             "named": true
           },
           {
-            "type": "current_value",
-            "named": true
-          },
-          {
             "type": "dbg_expression",
             "named": true
           },
@@ -20138,10 +18940,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -20206,10 +19004,6 @@
           },
           {
             "type": "pipe_if_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -20341,10 +19135,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -20361,10 +19151,6 @@
             "named": true
           },
           {
-            "type": "current_value",
-            "named": true
-          },
-          {
             "type": "dbg_expression",
             "named": true
           },
@@ -20378,10 +19164,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -20430,10 +19212,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -20644,10 +19422,6 @@
             "named": true
           },
           {
-            "type": "capture",
-            "named": true
-          },
-          {
             "type": "case_expression",
             "named": true
           },
@@ -20664,10 +19438,6 @@
             "named": true
           },
           {
-            "type": "current_value",
-            "named": true
-          },
-          {
             "type": "dbg_expression",
             "named": true
           },
@@ -20681,10 +19451,6 @@
           },
           {
             "type": "field_access",
-            "named": true
-          },
-          {
-            "type": "field_accessor",
             "named": true
           },
           {
@@ -20733,10 +19499,6 @@
           },
           {
             "type": "pipe_expression",
-            "named": true
-          },
-          {
-            "type": "placeholder",
             "named": true
           },
           {
@@ -20837,10 +19599,6 @@
   },
   {
     "type": "${",
-    "named": false
-  },
-  {
-    "type": "&",
     "named": false
   },
   {
@@ -21153,10 +19911,6 @@
   },
   {
     "type": "percent",
-    "named": true
-  },
-  {
-    "type": "placeholder",
     "named": true
   },
   {

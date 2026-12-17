@@ -422,14 +422,13 @@
 //
 // The app fields in force are the runtime frame's rt.AppFields, an
 // immutable value every frame derived from it shares. A `with` line makes a
-// new one for the rest of its block (boot.go's storeAppField, context.go's
-// storeContext), and a RefScope and StoreScope pair puts back the one
-// before. A function value the program writes (ir.FuncValue.KeepsFields,
+// new one for the rest of its block (boot.go's storeAppField), and a
+// RefScope and StoreScope pair puts back the one before. A function value the program writes (ir.FuncValue.KeepsFields,
 // ir.Ref.KeepsFields) keeps the AppFields in force where it is made
 // (rt.KeptFields). Every call of a function value with an IR body, from
 // bytecode, from an iteration driver or from Go, runs the body on
-// rt.EnterKeptFields' frame: the caller's runtime frame with the kept
-// fields in force and their context floored by the caller's deadline. The
+// rt.WithKeptFields' frame: the caller's runtime frame with the kept
+// fields in force. The
 // caller's frame is not changed, so its fields are in force again however
 // the body leaves. A tail call through a function value enters them on the
 // frame it replaces (tail.go). When the kept fields are the caller's, as at
@@ -440,8 +439,7 @@
 // call the program's impl functions on a caller's behalf (an Iter view's
 // `each_while?`, a comparator) keeps nothing, and its calls run under the
 // caller's fields as a dispatched call's do. A supervised task starts from
-// its body's kept fields with their deadline dropped, and runs the body
-// under them as they are (supervisedOn).
+// its body's kept fields and runs the body under them (supervisedOn).
 //
 // # Iteration
 //
@@ -524,7 +522,7 @@
 // list names every crossing that is neither pure, held nor unlisted
 // (effects.go, listedCrossing): a held crossing (`intrinsic.held`,
 // `Binding.Held`) acts only through a value its operand already holds, a
-// Reader, a channel end or a task, and the list names the effect where
+// Reader, an actor or a task, and the list names the effect where
 // that value was made, as it does for a dispatch into a std implementation
 // of a type only std code makes (a store from `storage.local`), whose
 // effects are named at the call that makes the value (heldDispatch); the
@@ -615,9 +613,9 @@
 //
 // # Waits and deadlock
 //
-// Each intrinsic that can wait (a channel's send and receive,
-// `Channel.select`, the task waits, the end of a `concurrent` block, the
-// read of a `once` another task forces) hands rt its call's position as
+// Each intrinsic that can wait (the task waits, the end of a `concurrent`
+// block, the read of a `once` another task forces) hands rt its call's
+// position as
 // the wait's rt.Site, and each spawn hands the spawn's, so rt's deadlock
 // report names where every task waits and where it was spawned (rt package
 // doc, "Deadlock"). Main and Call run as a main line of rt's task registry
@@ -627,6 +625,20 @@
 // notes each call into Go on the calling task's record (Machine.noteGo,
 // rt.EnterGo), which is where a case that cannot be stopped waits
 // (caselimit.go).
+//
+// # Deferred calls
+//
+// An activation keeps its pending deferred calls (defer.go) and runs them,
+// most recent first, on every way out: a return, a failure it returns
+// (finish), a tail transfer, and a panic unwinding through it, a canceled
+// task's (execGuarded). However one of them ends, the ones registered
+// before it still run (unwindDefers). Its failure is joined after the
+// exit's, and a cancellation it unwinds by is held until the others have
+// run, then raised only when the exit was a normal return; an exit already
+// in progress stays the activation's outcome. A deferred call that runs
+// once the context it was registered under has ended runs on
+// rt.Unstoppable's frame, shielded from that stop until its final stop
+// (rt package doc, "Cleanups after a stop").
 //
 // # The fault edge
 //

@@ -45,15 +45,15 @@ fn note(label: String) -> Unit
 end
 
 fn main()
-  total = concurrent
+  total = concurrent scope
     defer note("first")
-    t = Task.spawn(fn -> 20 + 1)
+    t = Task.spawn(scope, fn -> 20 + 1)
     defer note("second")
     io.print("body")
     Task.await(t) * 2
   end
   io.print(total)
-  concurrent
+  concurrent _scope
     io.print("tail")
     defer note("tail")
   end

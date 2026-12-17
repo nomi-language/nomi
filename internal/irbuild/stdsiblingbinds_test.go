@@ -1,6 +1,9 @@
 package irbuild
 
 import (
+	"fmt"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/nomi-language/nomi/std"
@@ -54,4 +57,49 @@ func TestStdSiblingBinds_OneStdlibLoweringBindsAFixedNumberPerModule(t *testing.
 			"lowerStdlibModule's body loop).", n, lowered, budget, stdSiblingBindsPerModule)
 	}
 	t.Logf("%d sibling bindings over %d module lowerings of %d modules", n, lowered, modules)
+}
+
+// TestStdSiblingBinds_AProgramBindsEachModuleOnce holds the bindings a
+// program's std instances make to one per std module, however many
+// instances of the module's functions it asks for (stdInstances.siblings):
+// a binding copies the whole index, and an instance's gen keeps it for as
+// long as the program is held.
+//
+// Sequential for the counter, as the test above.
+func TestStdSiblingBinds_AProgramBindsEachModuleOnce(t *testing.T) {
+	const few, many = 2, 8
+	program := func(types int) string {
+		src, main := "", ""
+		for i := range types {
+			src += fmt.Sprintf("struct P%d\n    n: Int\nend\n\n", i)
+			main += fmt.Sprintf("    dbg Vector.remove_at(Vector[P%d{n: 1}, P%d{n: 2}], 0)\n", i, i)
+		}
+		return src + "fn main()\n" + main + "end\n"
+	}
+	binds := func(types int) int {
+		path := filepath.Join(t.TempDir(), "main.nomi")
+		if err := os.WriteFile(path, []byte(program(types)), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		lower := func() {
+			p, err := Analyze(path)
+			if err != nil {
+				t.Fatalf("the front end rejects this, so nothing is measured: %v", err)
+			}
+			if _, _, err := GenerateIR(p); err != nil {
+				t.Fatal(err)
+			}
+		}
+		lower() // what the process builds once
+		before := stdSiblingBinds.Load()
+		lower()
+		return int(stdSiblingBinds.Load() - before)
+	}
+	a, b := binds(few), binds(many)
+	if a < 1 {
+		t.Fatalf("a program of %d instances made %d sibling bindings; it no longer asks for a std instance", few, a)
+	}
+	if b != a {
+		t.Fatalf("instances at %d types made %d sibling bindings and at %d types %d: want one per std module", few, a, many, b)
+	}
 }

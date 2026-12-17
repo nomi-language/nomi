@@ -18,8 +18,8 @@ const filesTasksSrc = `import
 end
 
 fn write_all(prefix: String) -> List<Result<Unit, io.Error>>
-    concurrent
-        tasks = 1..=8 |> Iter.map(fn i -> Task.spawn(fn -> fs.write_text("${prefix}${i}.txt", "${i}"))) |> Iter.to_list()
+    concurrent scope
+        tasks = 1..=8 |> Iter.map(fn i -> Task.spawn(scope, fn -> fs.write_text("${prefix}${i}.txt", "${i}"))) |> Iter.to_list()
         tasks |> Iter.map(fn t -> Task.await(t)) |> Iter.to_list()
     end
 end

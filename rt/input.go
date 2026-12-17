@@ -24,7 +24,7 @@ import (
 // asks, and the read that asked waits for the answer or for its frame's
 // context to end, whichever is first. A read whose task is canceled, whose
 // `concurrent` scope is torn down, or whose case runs out of time unwinds as
-// a canceled channel receive does (raiseCanceled), and the bytes the pump
+// a canceled take from a queue does (raiseCanceled), and the bytes the pump
 // reads later are kept for the next read. Nothing read is lost: a line is
 // taken out of the buffer only once it is whole. The goroutine left blocked
 // in the operating system read keeps no program waiting: a process exits

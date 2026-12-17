@@ -122,11 +122,11 @@ end
 
 group "return a list of elements whose values equal the list value transformed by the mapping function"
     test "empty list"
-        assert list_ops.map([], &(&1 + 1)) == []
+        assert list_ops.map([], fn n -> n + 1) == []
     end
 
     test "non-empty list"
-        assert list_ops.map([1, 3, 5, 7], &(&1 + 1)) == [2, 4, 6, 8]
+        assert list_ops.map([1, 3, 5, 7], fn n -> n + 1) == [2, 4, 6, 8]
     end
 end
 

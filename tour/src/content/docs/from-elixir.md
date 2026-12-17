@@ -18,7 +18,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | Elixir | Nomi |
 |---|---|
 | `def f(x) do .. end` | `fn f(x: Int) -> Int` .. `end`, with parameter types and no `do` |
-| `Enum.map(xs, &(&1 * 2))` | `Iter.map(xs, &(&1 * 2))`, lazy until `Iter.to_list` |
+| `Enum.map(xs, &(&1 * 2))` | `Iter.map(xs, fn x -> x * 2)`, lazy until `Iter.to_list`. There is no `&` capture: pass a function by name |
 | `Enum.reduce(xs, 0, fn x, acc -> .. end)` | `Iter.reduce(xs, 0, fn acc, x -> ..)`: the accumulator comes first |
 | `{:ok, v}`, `{:error, e}` | `Ok(v)`, `Err(e)`, and `try` in front of each step instead of `with` |
 | `nil` | `None`, from `Option<T>` |
@@ -28,9 +28,9 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `%User{name: name} = user`, matching some keys | `User{name:, ..} = user`: a struct pattern names every field or ends in `..` |
 | `cond do`, `if .. do` | `case` alone on its line for `cond`, and `if .. then` .. `else` .. `end` for `if`. Without `else`, Elixir's gives `nil` when the condition fails; Nomi's is a statement with no value, and its branch must be `Unit` or leave. Nothing stands in for `nil` there: Elixir's `if c, do: x` is `if c then Some(x) else None`. |
 | `7 / 2` is `3.5`; `div(7, 2)`, `rem(-7, 3)` | `/` on two `Int`s is `div`: `7 / 2` is `3`, truncated toward zero. `rem` is `Int.remainder`: `Int.remainder(-7, 3)` is `-1`, and Elixir's `Integer.mod` is `Int.modulo`. Convert an operand with `Int.to_float` for a `Float` result. The divisor must be a `NonZeroInt`: a literal other than 0 is one, and so is `d` after `if d == 0 then return ..`. |
-| `Task.async(fn -> .. end)`, `Task.await(t)` | `Task.spawn(fn -> ..)` and `Task.await(t)` inside a `concurrent` ... `end` block, which waits for its tasks |
-| `Task.async_stream(xs, f, max_concurrency: 8)` | `Task.stream(xs, f, max_running: 8)`, a lazy stage that yields the results in order as they are read, or as they finish with `ordered: False`. For a batch, `Task.spawn_all(xs, f, max_running: 8)`, then `Task.await_all` for every result in order, or `Task.await_all_ok` to stop at the first `Err` and cancel the rest. `max_running` has no default. |
-| `send(pid, msg)`, `receive do .. end` | An actor's messages: `Actor.cast` and `Actor.call`, which its handler takes one at a time. Channels from `std::channels` are the layer underneath, for a stream of values between tasks. |
+| `Task.async(fn -> .. end)`, `Task.await(t)` | `Task.spawn(scope, fn -> ..)` and `Task.await(t)` inside a `concurrent scope` ... `end` block, which waits for its tasks |
+| `Task.async_stream(xs, f, max_concurrency: 8)` | `Task.stream(xs, f, max_running: 8)`, a lazy stage that yields the results in order as they are read, or as they finish with `ordered: False`. For a batch, `Task.spawn_all(scope, xs, f, max_running: 8)`, then `Task.await_all` for every result in order, or `Task.await_all_ok` to stop at the first `Err` and cancel the rest. `max_running` has no default. |
+| `send(pid, msg)`, `receive do .. end` | `Actor.send(actor, change)`: an actor's messages are functions, which it runs on its state one at a time, in the order they arrived. A task that produces values for another is a `Stream` (`std::streams`). |
 | `File.open(path, fn file -> .. end)` | `defer Reader.close_quietly(r)` on the line after opening; it runs when its block ends, and the checker requires it for a resource |
 
 ## Spelled differently
@@ -46,9 +46,11 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `defprotocol Speak`, `defimpl Speak, for: Dog` | `interface Speak`, `impl Speak for Dog` |
 | `alias MyApp.Db.Posts`, then `Posts.find(1)` | `import db::posts`, then `posts.find(1)`: a file is used by its path's last part. `import db` imports the directory, and `db::posts.find(1)` reaches the file through it. |
 | `Supervisor` | `Supervisor.new` in `boot` |
-| `Task.yield_many(tasks, timeout)`, or racing tasks | `Task.within(wait, f)`, `Err(TimedOut)` when the wait runs out, and `Task.race([..])`, the first body to finish. Both cancel what is still running. |
-| `Agent.start_link(fn -> 0 end)`, `Agent.update`, `Agent.get` | `Agent.start(supervisor, 0)` in `boot`, `Agent.update`, `Agent.get`, from `std::actors` |
-| `GenServer`, with `call` and `cast` | `Actor.start`, `Actor.call` and `Actor.cast` from `std::actors`: one task that folds each message into its state |
+| `Task.yield_many(tasks, timeout)`, or racing tasks | `Task.with_timeout(timeout, f)`, `Err(TimedOut)` when the time runs out, and `Task.race([..])`, the first body to finish. Both cancel what is still running. |
+| `Agent.start_link(fn -> 0 end)`, `Agent.update`, `Agent.get` | `Actor.new(supervisor, 0)` in `boot`, `Actor.update`, `Actor.get`, from `std::actors`. The owner is an argument, a supervisor or a block's `scope`, not the calling process. |
+| `GenServer` with client functions, `call`, `cast` and `terminate` | An `Actor` inside an opaque type, with a function for each thing a caller can do: `Actor.get_and_update` where it would `call`, `Actor.send` where it would `cast`. `Actor.new`'s `on_stop:` function gets the last state. See [Shared State](/shared-state/). |
+| `GenServer` that replies later (`:noreply`, then `GenServer.reply`) | The function given to `Actor.get`, `Actor.update` or `Actor.get_and_update` returns `Wait` until it has an answer, then `Ready(...)`: [Waiting until it's ready](/shared-state/#waiting-until-its-ready) |
+| `init` with `self()`, `Process.send_after(self(), msg, ms)` | `Actor.new(owner, initial_state, on_start: fn me -> ...)`, which runs at each start, and `Actor.send_after(me, delay, change)` |
 | The application callback, `start/2`, which starts the supervision tree; settings read with `Application.get_env` | `fn boot() -> Result<App, String>` builds an `App` struct, and starts any supervisors, before `main` runs. Any function reads a field as `App.repo`. A test replaces one with `with App.repo = ..`. See [App Fields](/app-fields/). |
 | `ExUnit` | `test "name"` ... `end` |
 | Phoenix's `get "/users/:id", UserController, :show`, with `%{"id" => id}` a string | `Route.to_with("GET /users/{id}", show)` with `fn show(Request, user: {id: Int}) -> Response`. The handler gets `user.id` already parsed, `/users/ann` gets a 404, and the pattern is checked when the program is. See [HTTP](/http/#handlers-and-routes) and [Frontends](/frontends/). |
@@ -118,8 +120,8 @@ end
 
 fn total(orders: List<Order>) -> Int
     orders
-    |> Iter.filter(&(&1.status == .Paid))
-    |> Iter.sum_by(.amount)
+    |> Iter.filter(fn o -> o.status == .Paid)
+    |> Iter.sum_by(fn o -> o.amount)
 end
 
 fn parse_amount(text: String) -> Result<Int, String>
@@ -145,5 +147,4 @@ ok the same program
 test result: ok. 1 passed, 0 failed
 -->
 
-`.amount` is a field accessor, a function that reads the field. `.Paid` is
-`Status.Paid`, with the enum taken from the type the comparison expects.
+`.Paid` is `Status.Paid`, with the enum taken from the type the comparison expects.

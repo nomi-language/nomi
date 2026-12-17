@@ -187,7 +187,7 @@ export fn describe(r: Result<Int, String>) -> String
 end
 
 export fn settle(l: Lookup) -> Lookup
-    {..l, answer: Result.map(l.answer, &String.uppercase(&1))}
+    {..l, answer: Result.map(l.answer, String.uppercase)}
 end
 `
 

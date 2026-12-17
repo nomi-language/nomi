@@ -8,8 +8,7 @@ package rt
 // has: two witnesses are equal when they name the same type
 // (TypeWitnessEqual, TypeWitnessHash), and one inspects as `Type<TraceId>`
 // (TypeWitnessInspect), which std's `impl Debug for Type<T>` answers through
-// the machine's rendering. The one consumer today is `std/context`'s value
-// store, which is keyed by type rather than by name.
+// the machine's rendering.
 //
 // # Why the payload is a *TypeID and not a name
 //
@@ -30,16 +29,13 @@ package rt
 // # Why T is on the Go type and carries no storage
 //
 // `T` is phantom: a `Type[T]` is one pointer at run time, whatever T is, and
-// the VM holds every witness as a `Type[any]` (internal/vm/context.go). A
-// Go caller that names T gets `ContextValue`'s `Option[T]` with T read off
-// the witness, instead of a second type argument nothing checks against
-// the first.
+// the VM holds every witness as a `Type[any]` (internal/vm/typewitness.go). A
+// Go caller that names T reads it off the witness, instead of a second type
+// argument nothing checks against the first.
 //
-// The zero value is deliberately not a valid witness: `TID` is nil, which
-// `ContextValue` cannot match against any stored node because a value node
-// always carries a non-nil TID. Every construction site writes the field, and
-// a nil TID reaching a lookup
-// answers None rather than matching everything.
+// The zero value is deliberately not a valid witness: `TID` is nil, and a
+// zero witness equals nothing (TypeWitnessEqual). Every construction site
+// writes the field.
 type Type[T any] struct {
 	// TID is the identity of the Nomi type this witnesses. Its address is the
 	// identity; nothing reads the value.

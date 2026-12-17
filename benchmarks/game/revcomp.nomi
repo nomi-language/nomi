@@ -36,7 +36,7 @@ fn flush(lines: List<String>)
     |> String.join()
     |> Iter.map(complement)
     |> Iter.chunks(60)
-    |> Iter.each(&io.print(String.join(&1)))
+    |> Iter.each(fn texts -> io.print(String.join(texts)))
 end
 
 fn main()

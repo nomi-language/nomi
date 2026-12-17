@@ -1,0 +1,190 @@
+//# Streams: values a task produces and the code that made the stream reads,
+//# one at a time. `Stream.new(owner, produce)` runs `produce` as a task
+//# under `owner`, a `concurrent` block's scope or a supervisor, and the
+//# producer hands each value over with `Emit.emit`. `Stream.next` reads the
+//# next value and `Stream.iter` reads the rest as an `Iter`. The producer
+//# runs at most `buffer` values ahead of its reader. `Stream.stop` cancels
+//# the producer, and so does its owner ending. `Task.with_timeout` around
+//# `Stream.next` waits with a time limit and loses no value.
+
+import
+    bool.Bool
+    int.PositiveInt
+    iter.Iter
+    lists.List
+    option.Option.{self, None, Some}
+    streams::host.Queue
+    tasks.{Owner, Task}
+    unit.Unit
+end
+
+/// Values a producer task hands over while it runs, read in the order it
+/// emitted them.
+///
+/// A stream holds no task handle, so it may leave the block that made it,
+/// as an `Actor` may. Once its owner has ended it is stopped, and `next`
+/// answers `None`.
+pub opaque struct Stream<T>
+    values: Queue<T>
+    // Closed when the stream is stopped: by `stop`, or by the owner as it
+    // ends. Nothing is put on it.
+    halt: Queue<Unit>
+
+    /// Runs `produce` as a task under `owner`, a supervisor or a
+    /// `concurrent` block's scope, and returns the stream at once.
+    /// `produce` hands values to the stream with `Emit.emit`, which waits
+    /// while `buffer` values are unread. The stream ends when `produce`
+    /// returns, once its values are read.
+    ///
+    /// A block stops its stream when its body finishes, so a reader that
+    /// leaves values unread does not hold the block open. A supervisor
+    /// stops it when the program drains. A trap in `produce` fails as any
+    /// task of that owner fails: a block fails when its body finishes, and
+    /// a supervisor applies its restart rule, which runs `produce` again
+    /// from the start. The values emitted before the trap are still read.
+    /// Under `Restart.Permanent`, `produce` starts again each time it
+    /// returns, so give a stream's supervisor `Temporary` or `Transient`.
+    /// On an owner that has ended, `produce` never runs and the stream is
+    /// empty.
+    //! numbers =
+    //!     concurrent scope
+    //!         stream = Stream.new(scope, fn emit ->
+    //!             Iter.each(1..=3, fn n -> Emit.emit(emit, n))
+    //!         end)
+    //!
+    //!         Stream.iter(stream) |> Iter.to_list()
+    //!     end
+    //!
+    //! assert numbers == [1, 2, 3]
+    //
+    pub fn new(owner: Owner, buffer: PositiveInt = 16, produce: (Emit<T>) -> Unit) -> Stream<T>
+        stream: Stream<T> = Stream{values: Queue.new(buffer), halt: Queue.new(1)}
+
+        Owner.serve(owner, Queue.closer(stream.halt), fn -> run(stream, produce), fn ->
+            finish(stream)
+        end)
+
+        stream
+    end
+
+    /// The next value, waiting for one. `None` once the producer has
+    /// returned and every value it emitted has been read, and every time
+    /// after the stream was stopped.
+    ///
+    /// `Task.with_timeout(Duration.seconds(30), fn -> Stream.next(stream))` waits at
+    /// most 30 seconds. A `next` stopped while it waits, because its task
+    /// was canceled or a `Task.with_timeout` around it ran out, has taken no
+    /// value: the value stays for the next read.
+    //! answers =
+    //!     concurrent scope
+    //!         stream = Stream.new(scope, fn emit -> Emit.emit(emit, "ready"))
+    //!         first = Stream.next(stream)
+    //!         (first, Stream.next(stream))
+    //!     end
+    //!
+    //! assert answers == (Option.Some("ready"), Option.None)
+    //
+    pub fn next(stream: Stream<T>) -> Option<T>
+        List.first(Queue.take(stream.values))
+    end
+
+    /// Stops the producer and ends the stream at once: `next` answers
+    /// `None` from now on, and values not yet read are dropped. The
+    /// producer is canceled, wherever it waits, and unwinds, running its
+    /// deferred calls; its owner waits for that, not `stop`. Stopping a
+    /// stream twice, or one that has ended, does nothing.
+    ///
+    /// A reader done early stops the stream rather than leaving its
+    /// producer to run until its owner ends:
+    /// `defer Stream.stop(stream)` on the line after `Stream.new`.
+    //! first =
+    //!     concurrent scope
+    //!         stream = Stream.new(scope, fn emit ->
+    //!             Iter.each(1..=1000, fn n -> Emit.emit(emit, n))
+    //!         end)
+    //!
+    //!         defer Stream.stop(stream)
+    //!         Stream.next(stream)
+    //!     end
+    //!
+    //! assert first == Option.Some(1)
+    //
+    pub fn stop(stream: Stream<T>) -> Unit
+        Queue.close(stream.halt)
+        drop_rest(stream)
+    end
+
+    /// The stream's remaining values as an `Iter`, each read with `next`
+    /// as the iterator is pulled. A consumer that stops early, as
+    /// `Iter.take` does, leaves the values after it in the stream.
+    //! firsts =
+    //!     concurrent scope
+    //!         stream = Stream.new(scope, fn emit ->
+    //!             Iter.each(1..=1000, fn n -> Emit.emit(emit, n * 10))
+    //!         end)
+    //!
+    //!         defer Stream.stop(stream)
+    //!         Stream.iter(stream) |> Iter.take(2) |> Iter.to_list()
+    //!     end
+    //!
+    //! assert firsts == [10, 20]
+    //
+    pub fn iter(stream: Stream<T>) -> Iter<T>
+        Iter.repeat(stream)
+        |> Iter.map(fn from ->
+            case Stream.next(from)
+                Some(value) -> value
+                None        -> break
+            end
+        end)
+    end
+end
+
+/// What a stream's producer hands values over with.
+pub opaque struct Emit<T>
+    values: Queue<T>
+
+    /// Hands `value` to the stream, waiting while `buffer` values are
+    /// unread. On a stream that has been stopped it drops `value` and
+    /// returns at once.
+    pub fn emit(emit: Emit<T>, value: T) -> Unit
+        _ = Queue.put?(emit.values, value)
+    end
+end
+
+// The producer's task: `produce` until it returns or the stream is
+// stopped, which cancels it. A supervisor that runs the task again after a
+// stop finds the stream stopped and runs nothing.
+fn run<T>(stream: Stream<T>, produce: (Emit<T>) -> Unit) -> Unit
+    if not stopped?(stream) then
+        Task.race([
+            fn -> produce(Emit{values: stream.values}),
+            fn -> halted(stream.halt),
+        ])
+    end
+end
+
+// Waits until the stream is stopped.
+fn halted(halt: Queue<Unit>) -> Unit
+    _ = Queue.take(halt)
+end
+
+// The producer will not run again: the stream ends after its values, or at
+// once when it was stopped.
+fn finish<T>(stream: Stream<T>) -> Unit
+    if stopped?(stream) then
+        drop_rest(stream)
+    else
+        Queue.close(stream.values)
+    end
+end
+
+fn stopped?<T>(stream: Stream<T>) -> Bool
+    Queue.closed?(stream.halt)
+end
+
+// Ends the stream and drops the values not yet read.
+fn drop_rest<T>(stream: Stream<T>) -> Unit
+    Queue.close(stream.values)
+    Iter.each(Stream.iter(stream), fn _ -> Unit)
+end

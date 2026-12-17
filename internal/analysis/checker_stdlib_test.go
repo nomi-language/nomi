@@ -315,8 +315,10 @@ func checkSourceNodesWithStdlib(src string) (*analysis.FileAnalysis, []ast.Node,
 // checkSourceAsWrittenWithStdlib is checkSourceNodesWithStdlib with no
 // imports added, so each line is where the source writes it.
 func checkSourceAsWrittenWithStdlib(src string) (*analysis.FileAnalysis, []ast.Node, []analysis.TypeError) {
-	tokens := lexer.Lex(src)
-	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes, err := analysis.ParseTestSource(src)
+	if err != nil {
+		panic(err)
+	}
 	// Lower type-body items and `for` blocks into
 	// top-level impl blocks so the BuildTypes and CheckTypes passes below
 	// see the impls. BuildFileWithStdlib lowers on its own internal
@@ -345,7 +347,7 @@ func checkSourceAsWrittenWithStdlib(src string) (*analysis.FileAnalysis, []ast.N
 func withStdlibTestImports(src string) string {
 	imports := make([]string, 0, 8)
 	addModule := func(name string) {
-		prefix := "std/" + name
+		prefix := "std::" + name
 		if hasQualifierUse(src, name) && !hasStdlibModuleNamespaceImport(src, name) {
 			imports = append(imports, "import "+prefix)
 		}
@@ -370,7 +372,7 @@ func withStdlibTestImports(src string) string {
 }
 
 func hasStdlibModuleNamespaceImport(src, name string) bool {
-	modulePath := "std/" + name
+	modulePath := "std::" + name
 	for _, line := range strings.Split(src, "\n") {
 		line = strings.TrimSpace(line)
 		line = strings.TrimPrefix(line, "import ")
@@ -394,7 +396,7 @@ func hasQualifierUse(src, name string) bool {
 			return false
 		}
 		idx += offset
-		if idx == 0 || (!isIdentChar(src[idx-1]) && src[idx-1] != '/') {
+		if idx == 0 || (!isIdentChar(src[idx-1]) && src[idx-1] != ':') {
 			return true
 		}
 		offset = idx + len(needle)
@@ -1436,44 +1438,6 @@ end
 `
 	_, errs := checkSourceWithStdlib(src)
 	expectNoStdlibErrors(t, errs)
-}
-
-// TestChecker_BareContextWithoutAppFieldErrors_WithStdlib: even when the
-// stdlib's `Context` type is loaded (so ContextType is non-nil),
-// referencing `context` bare must error. Context is read through an
-// app field, `^context`.
-func TestChecker_BareContextWithoutAppFieldErrors_WithStdlib(t *testing.T) {
-	src := `
-struct Config
-    context: Context
-end
-
-fn demo() -> Context
-  context
-end
-`
-	_, errs := checkSourceWithStdlib(src)
-	expectStdlibError(t, errs, "context")
-}
-
-// TestChecker_AcceptsAppContextField: an application type's Context field is
-// read as `App.context`, in a file with no boot as well, since the read
-// names its type.
-func TestChecker_AcceptsAppContextField(t *testing.T) {
-	src := `
-
-struct App
-  context: Context
-end
-
-fn read() -> Context
-  App.context
-end
-`
-	fa, _ := checkSourceWithStdlib(src)
-	if len(fa.TypeErrors) != 0 {
-		t.Fatalf("expected no type errors for App.context, got: %v", fa.TypeErrors)
-	}
 }
 
 // An interface-impl method must not collide with a same-name ordinary

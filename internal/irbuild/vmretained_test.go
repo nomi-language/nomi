@@ -51,7 +51,7 @@ import (
 // body compiled WithEntryCounts) and the run did not end in a machine
 // refusal (vmRefused). Whatever else ends the run is the body's answer on
 // the probe's made-up arguments: a trap, an `Err`, a `todo`, the step or
-// call-depth limit, waiting on a channel nothing answers, Supervisor.new
+// call-depth limit, waiting on a reply nothing sends, Supervisor.new
 // outside boot, a boot that returns `Err`, or a fault on a field the probe
 // could not build. The bytecode compiler never fails (a construct it cannot
 // run compiles to a refusal raised on arrival), so entry alone is not
@@ -354,7 +354,6 @@ func vmSearchLeaves() []any {
 		leaves = append(leaves, re)
 	}
 	leaves = append(leaves, vmCalendarValues()...)
-	leaves = append(leaves, vmChannelHalves()...)
 	return append(leaves, vmHandleLeaves()...)
 }
 
@@ -1210,8 +1209,8 @@ func TestIRRetainedPopulationRuns(t *testing.T) {
 		w := &vmProbeWatch{}
 		res, answered, bubbleErr := vmInBubble(func(ctx context.Context) vmProbeResult { return vmProbe(ctx, e, w) })
 		if !answered {
-			// Waiting on a channel nothing in isolation answers is the
-			// body's answer, when the machine entered it.
+			// Waiting on a reply nothing in isolation sends is the body's
+			// answer, when the machine entered it.
 			res = vmProbeResult{ran: w.entered(fn), err: vmBlockedError(fn, bubbleErr)}
 		} else if bubbleErr != nil {
 			t.Logf("  %s:%s answered, and then its bubble reported: %v", e.rel, fn.Name(), bubbleErr)
@@ -1480,7 +1479,7 @@ func vmProbeReceiver(err error) bool {
 }
 
 // vmHardFailure is a failure no other argument vector changes: a refusal,
-// or a wait on a channel nothing in isolation answers.
+// or a wait on a reply nothing in isolation sends.
 func vmHardFailure(err error) bool {
 	return vmRefused(err) || (err != nil && strings.Contains(err.Error(), vmBlockedText))
 }
@@ -1518,9 +1517,8 @@ func vmBlockedError(fn *ir.Func, bubbleErr error) error {
 // seconds) and concurrent_runtime_test's `long_sleep` (five) cost no real
 // time.
 //
-// A run that waits on a channel nothing will ever answer costs none either:
-// message_loop's `get` sends its request to the closed inbox the probe
-// supplies and then waits for a reply. The probe runs on its own goroutine and
+// A run that waits on a reply nothing will ever send costs none either, such
+// as a call to an actor the probe made up, which never answers. The probe runs on its own goroutine and
 // the bubble's root waits for it for vmProbeBound of virtual time. Once every
 // goroutine in the bubble is durably blocked, the clock jumps to the bound and
 // the root gives up at once. The blocked goroutine stays blocked, and synctest
@@ -1628,12 +1626,10 @@ func vmFirstWords(s string, n int) string {
 // vmHandleLeaves are values no literal in a retained body's parameters
 // builds: an idle Supervisor, which std's flush bodies receive, an empty
 // Map, which a generic body handing its parameters to Map.get receives as
-// both the map and the key, and a root Context, which std's deadline bodies
-// hand to Context.deadline, an empty Reader and standard output, which
+// both the map and the key, an empty Reader and standard output, which
 // std/io's stream bodies hand to their host calls, and a File that is not
-// open, which File's bodies hand to theirs (each answers Closed). A `Type<T>` witness is
-// typed per parameter (vmLeafForType), because it shares signatures with a
-// Context.
+// open, which File's bodies hand to theirs (each answers Closed). A `Type<T>`
+// witness is typed per parameter (vmLeafForType).
 //
 // Each is a vmBuildLeaf, built where the probe runs: the supervisor joins
 // rt's supervisor registry, and a probe in a virtual-time bubble
@@ -1645,7 +1641,6 @@ func vmHandleLeaves() []any {
 		vmBuildLeaf(func() any { return rt.ReaderFromText("") }),
 		vmBuildLeaf(func() any { return rt.IOStdout() }),
 		vmBuildLeaf(func() any { return rt.File{} }),
-		vmBuildLeaf(func() any { return rt.ContextRoot() }),
 	}
 }
 
@@ -1660,18 +1655,6 @@ func vmLeafValue(leaf any) any {
 		return build()
 	}
 	return leaf
-}
-
-// vmChannelHalves are a closed channel's Sender and Receiver, handles no
-// literal builds: a send answers Err and a receive None without blocking.
-func vmChannelHalves() []any {
-	ch, ok := vm.ClosedChannel().(*rt.Record)
-	if !ok {
-		return nil
-	}
-	sender, _ := ch.FieldNamed("sender")
-	receiver, _ := ch.FieldNamed("receiver")
-	return []any{sender, receiver}
 }
 
 var vmRegexHandle = sync.OnceValue(func() any {
@@ -1733,9 +1716,7 @@ func vmLeafForType(ty *ir.ValType) (any, bool) {
 	case ir.KindBytes:
 		return rt.Bytes("A"), true
 	case ir.KindHandle:
-		// A `Type<T>` witness beside a Context in one signature
-		// (`Context.value(c, witness)`) cannot share the Context's trial
-		// leaf. Any witness runs such a body.
+		// Any `Type<T>` witness runs a body that takes one.
 		if ty.Sym().Name() == "type.Type" {
 			return rt.Type[any]{TID: &rt.TIDInt}, true
 		}

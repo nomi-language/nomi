@@ -179,12 +179,21 @@ fn main()
     io.print(Debug.inspect(canvas.next_input()))
 end
 `
-	rec := vmhost.NewRecordingDisplay(vmhost.DisplayInput{Keys: []string{"ArrowRight", "KeyW", "Space"}, KeysPressed: []string{"KeyW", "KeyQ"}, PointerX: -7, PointerY: 9.25, PointerDown: true, PointerPressed: true})
+	rec := vmhost.NewRecordingDisplay(vmhost.DisplayInput{
+		Keys: []string{"ArrowRight", "KeyW", "Space"}, KeysPressed: []string{"KeyW", "KeyQ"}, PointerX: -7, PointerY: 9.25, PointerDown: true, PointerPressed: true,
+		Controllers: []vmhost.DisplayController{
+			{Slot: 0, LeftX: 0.5, LeftY: -1, RightTrigger: 0.25, Buttons: []int{0, 12, 6, 17}, ButtonsPressed: []int{9}},
+			{Slot: 2, RightX: -1, Buttons: []int{}, ButtonsPressed: []int{}},
+		},
+	})
 	out, err := runDrawing(t, src, vmhost.WithDisplay(rec))
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `Some(Input{keys: Set[ArrowRight, W, Space], keys_pressed: Set[W, Q], pointer_x: -7.0, pointer_y: 9.25, pointer_down: True, pointer_pressed: True})` + "\nNone\n"
+	// A place no button has, such as a trigger's, is no button.
+	want := `Some(Input{keys: Set[ArrowRight, W, Space], keys_pressed: Set[W, Q], pointer_x: -7.0, pointer_y: 9.25, pointer_down: True, pointer_pressed: True, controllers: [` +
+		`Controller{slot: 0, left: Stick{x: 0.5, y: -1.0}, right: Stick{x: 0.0, y: 0.0}, left_trigger: 0.0, right_trigger: 0.25, buttons: Set[South, DpadUp], buttons_pressed: Set[Start]}, ` +
+		`Controller{slot: 2, left: Stick{x: 0.0, y: 0.0}, right: Stick{x: -1.0, y: 0.0}, left_trigger: 0.0, right_trigger: 0.0, buttons: Set[], buttons_pressed: Set[]}]})` + "\nNone\n"
 	if out != want {
 		t.Errorf("the program printed\n%s\nwant\n%s", out, want)
 	}
@@ -563,7 +572,7 @@ func TestCheckRun_AProgramThatDrawsRunsInABrowser(t *testing.T) {
 
 // A program reads its input when a file of its own reads a field of the
 // Input its screen gives it, in a helper file as in main, in an access, a
-// field accessor or a pattern, or calls canvas.next_input. A program that
+// lambda or a pattern, or calls canvas.next_input. A program that
 // animates, or runs a step that ignores its input, does not.
 func TestDisplay_ReadsInput(t *testing.T) {
 	const imports = "import\n    std::canvas.{self, Input}\n    std::picture\nend\n\n"
@@ -580,7 +589,8 @@ func TestDisplay_ReadsInput(t *testing.T) {
 		{"it plays a sound", "import\n    std::sound\nend\n\nfn main()\n    sound.play(sound.empty)\nend\n", "", false},
 		{"its step ignores its input", imports + "fn grow(radius: Float, _: Input) -> Float\n    radius + 1\nend\n\n" + runs, "", false},
 		{"it destructures its input", imports + "fn grow(radius: Float, input: Input) -> Float\n    Input{keys:, ..} = input\n    if Set.contains?(keys, .Space) then radius + 1 else radius\nend\n\n" + runs, "", true},
-		{"it maps a field accessor over inputs", imports + "fn grow(radius: Float, input: Input) -> Float\n    radius + ([input] |> Iter.sum_by(.pointer_x))\nend\n\n" + runs, "", true},
+		{"it maps a lambda over inputs", imports + "fn grow(radius: Float, input: Input) -> Float\n    radius + ([input] |> Iter.sum_by(fn i -> i.pointer_x))\nend\n\n" + runs, "", true},
+		{"it reads input.controllers", imports + "fn grow(radius: Float, input: Input) -> Float\n    radius + Int.to_float(List.length(input.controllers))\nend\n\n" + runs, "", true},
 		{"it calls canvas.next_input", plain + "fn main()\n    picture.circle(30) |> canvas.show()\n    _ = canvas.next_input()\nend\n", "", true},
 	} {
 		block := "// FILE: main.nomi\n" + c.main

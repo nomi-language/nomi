@@ -61,13 +61,13 @@ test "an unwrapped set in a lambda a std call runs traps at the lambda"
         """
         fn main()
           rows = [Vector[1, 2], Vector[3]]
-          _ = rows |> Iter.map(&must Vector.set(&1, 1, 0)) |> Iter.to_list()
+          _ = rows |> Iter.map(fn row -> must Vector.set(row, 1, 0)) |> Iter.to_list()
         end
         """
         |> compiler.run()
 
     assert Err(message) = result
-    assert String.contains?(message, "line 3: `Vector.set(&1, 1, 0)` found nothing")
+    assert String.contains?(message, "line 3: `Vector.set(row, 1, 0)` found nothing")
 end
 
 test "get, set and remove_at answer None where their unwrapping traps"

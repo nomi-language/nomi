@@ -459,8 +459,8 @@ fn work(n: Int) -> Int
 end
 
 fn main()
-  v = concurrent
-    t = Task.spawn(fn -> work(21))
+  v = concurrent scope
+    t = Task.spawn(scope, fn -> work(21))
     Task.await(t)
   end
   io.print("${v}")

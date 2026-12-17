@@ -216,8 +216,9 @@ func findUnusedImports(fa *FileAnalysis, nodes []ast.Node) []UnusedImport {
 		if it.sym.Kind == SymbolEnumVariant {
 			byVariantName[it.sym.Name] = i
 		}
-		// A file reached through a directory import uses the import.
-		if it.directory && it.sym.Directory != nil {
+		// A file reached through a path below the import's name uses the
+		// import.
+		if it.sym.Directory != nil {
 			for _, file := range it.sym.Directory.Reached {
 				bySym[file] = i
 				byModuleName[file.Name] = i

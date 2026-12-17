@@ -35,10 +35,13 @@ import (
 // export.
 //
 // An import's Go function runs while JavaScript waits in the call into the
-// module, so it must not wait for anything that needs JavaScript's event
-// loop: in Node, a write to the process's output is one, and the program
-// stops with "all goroutines are asleep". A channel between tasks and a
-// timer's sleep are not.
+// module, on the goroutine that made the call, so it must not wait for
+// anything that needs JavaScript's event loop: in Node, a write to the
+// process's output is one, and the program stops with "all goroutines are
+// asleep". A stream between tasks and a timer's sleep are not. JavaScript
+// reaches every import through one Go function made at init (callImport),
+// outside any virtual-clock bubble, so an import called in a bubble runs
+// in it as its caller does.
 
 var (
 	wasmJS     = js.Global().Get("WebAssembly")
@@ -411,7 +414,65 @@ func jsResult(values []any) any {
 type jsInstance struct {
 	exports js.Value
 	mem     *jsMemory
-	funcs   []js.Func
+	// server is the instance's key in importServers, where serve, which
+	// answers its imports, is while a call into the module runs (entered).
+	server int
+	serve  importServer
+}
+
+// importServer answers import k of an instance's trampoline.
+type importServer func(k int, args []js.Value) any
+
+// callImport is the one Go function JavaScript calls for every import of
+// every instance, made at init. Each instance binds its import trampoline's
+// functions to it with the instance's key and the import's place in the
+// trampoline as the first two arguments, and callImport hands the call to
+// the instance's server in importServers. An instance is there only while a
+// call into it runs, since a module calls its imports at no other time: what
+// the table holds stays alive, and a program that ends with an instance open
+// would keep its functions, and so the whole program, for the life of the
+// process. A function syscall/js makes
+// inside a virtual-clock bubble enters the bubble when JavaScript calls
+// it, which panics on the goroutine already in it, the one whose call into
+// the instance reached the import (rt package doc, "A virtual-clock bubble
+// on js/wasm"). This one is made outside every bubble, so an import runs on
+// the calling goroutine as it is, in its bubble, where its Nomi code may
+// wait on the bubble's timers and queues.
+var (
+	importServersMu sync.Mutex
+	importServers   = map[int]importServer{}
+	lastServer      int
+
+	callImport = js.FuncOf(func(_ js.Value, args []js.Value) any {
+		importServersMu.Lock()
+		serve := importServers[args[0].Int()]
+		importServersMu.Unlock()
+		return serve(args[1].Int(), args[2:])
+	})
+)
+
+// newServer answers a key of importServers no instance has had.
+func newServer() int {
+	importServersMu.Lock()
+	defer importServersMu.Unlock()
+	lastServer++
+	return lastServer
+}
+
+// entered puts inst's server in importServers for a call into the module,
+// and answers what takes it out again once the call has returned.
+func (inst *jsInstance) entered() (left func()) {
+	if inst.serve == nil {
+		return func() {}
+	}
+	importServersMu.Lock()
+	defer importServersMu.Unlock()
+	importServers[inst.server] = inst.serve
+	return func() {
+		importServersMu.Lock()
+		defer importServersMu.Unlock()
+		delete(importServers, inst.server)
+	}
 }
 
 func (m *jsModule) instantiate(limit uint64, host hostFunc) (engineInstance, error) {
@@ -423,30 +484,30 @@ func (m *jsModule) instantiate(limit uint64, host hostFunc) (engineInstance, err
 	imports := object.New()
 	if tramp := m.importTrampoline(); tramp.Truthy() {
 		var failed js.Value
-		goFns := object.New()
-		for k, i := range m.firsts {
+		firsts := m.firsts
+		inst.server = newServer()
+		inst.serve = func(k int, args []js.Value) any {
+			i := firsts[k]
 			ft := m.info.imports[i].typ
-			i := i
-			f := js.FuncOf(func(_ js.Value, args []js.Value) any {
-				stack := make([]uint64, max(len(ft.params), len(ft.results)))
-				fromJS(ft.params, func(a int) js.Value { return args[a] }, stack)
-				var mem engineMemory
-				if inst.mem != nil {
-					inst.mem.stale = true
-					mem = inst.mem
-				}
-				if !host(i, mem, stack) {
-					failed.Set("value", 1)
-					clear(stack)
-				}
-				return jsResult(toJS(ft.results, stack))
-			})
-			inst.funcs = append(inst.funcs, f)
-			goFns.Set(strconv.Itoa(k), f)
+			stack := make([]uint64, max(len(ft.params), len(ft.results)))
+			fromJS(ft.params, func(a int) js.Value { return args[a] }, stack)
+			var mem engineMemory
+			if inst.mem != nil {
+				inst.mem.stale = true
+				mem = inst.mem
+			}
+			if !host(i, mem, stack) {
+				failed.Set("value", 1)
+				clear(stack)
+			}
+			return jsResult(toJS(ft.results, stack))
+		}
+		goFns := object.New()
+		for k := range firsts {
+			goFns.Set(strconv.Itoa(k), callImport.Call("bind", js.Null(), inst.server, k))
 		}
 		trampInst, err := hostInstance(tramp, js.ValueOf(map[string]any{"go": goFns}))
 		if err != nil {
-			inst.close()
 			return nil, err
 		}
 		served := trampInst.Get("exports")
@@ -461,9 +522,11 @@ func (m *jsModule) instantiate(limit uint64, host hostFunc) (engineInstance, err
 			ns.Set(imp.name, served.Get(strconv.Itoa(k)))
 		}
 	}
+	// Making the instance runs the module's start function.
+	left := inst.entered()
 	live, err := hostInstance(mod, imports)
+	left()
 	if err != nil {
-		inst.close()
 		return nil, err
 	}
 	inst.exports = live.Get("exports")
@@ -509,6 +572,7 @@ func allI32(ft funcType) bool {
 
 func (inst *jsInstance) call(fn engineFunc, stack []uint64) (err error) {
 	f := fn.(*jsFunc)
+	defer inst.entered()()
 	defer func() {
 		if inst.mem != nil {
 			inst.mem.stale = true
@@ -536,10 +600,7 @@ func (inst *jsInstance) memory() engineMemory {
 func (inst *jsInstance) refused() bool { return false }
 
 func (inst *jsInstance) close() {
-	for _, f := range inst.funcs {
-		f.Release()
-	}
-	inst.funcs = nil
+	inst.serve = nil
 	inst.exports, inst.mem = js.Value{}, nil
 }
 

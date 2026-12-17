@@ -11,7 +11,7 @@ import (
 
 // TestStdlibLowersTheSameWithoutLint holds what makes lintEmbeddedStdlib
 // sound to turn off in a built binary. `ir.Lint` is not only an assertion:
-// where a lambda, field accessor, host crossing or default accessor fails it,
+// where a lambda, host crossing or default accessor fails it,
 // the builder declines the body. So the embedded stdlib may skip lint only if
 // no stdlib body fails it.
 //

@@ -86,8 +86,6 @@ const (
 	BREAK
 	CONTINUE
 	UNDERSCORE
-	PLACEHOLDER // &1, &2, ...: a parameter of the capture around it
-	CAPTURE     // `&` before a capture's body: `&f(&1)`, `&(&1 > 2)`, `&Point{x: &1}`
 	INTERFACE   // Interface
 	IMPL        // impl
 	AS          // as
@@ -206,7 +204,8 @@ const (
 //
 // Problem is set only on an ILLEGAL token whose lexer diagnosis is a
 // complete message (a malformed codepoint literal); the parser reports it
-// verbatim instead of an "unexpected" error naming the token.
+// verbatim instead of an "unexpected" error naming the token. Code is the
+// diagnostic code of Problem, when it has one (AmpersandCode).
 //
 // EndCol is one past the source text of the last token a lexer step produced
 // (a string literal's closing quote, which its Lexeme leaves out), on line
@@ -221,6 +220,7 @@ type Token struct {
 	Lexeme  string
 	Tag     string
 	Problem string
+	Code    string
 	Line    int
 	Col     int
 	EndLine int
@@ -249,11 +249,14 @@ type DollarRef struct {
 	Col  int
 }
 
-// CaptureBodyProblem is the error for `&` against something that is no
-// capture's body (spec §7, *Captures*). The lexer reports it when the
-// character after `&` starts no body, and the parser when the operand
-// after `&` is none.
-const CaptureBodyProblem = "a capture is `&` and a call, a parenthesized expression or a literal, as in `&f(&1)` or `&(&1 > 2)`"
+// AmpersandProblem is the error for a `&` in code that starts no `&&&`
+// (bitwise and) and no `&&` (which has its own error), `&1` among them: a
+// function is passed by its name or a lambda (spec §7 *Lambdas*). The
+// lexer reads it as an ILLEGAL token with AmpersandCode.
+const AmpersandProblem = "Nomi has no `&` operator: to pass a function, write its name or a lambda such as `fn x -> f(x)`"
+
+// AmpersandCode is the diagnostic code of AmpersandProblem.
+const AmpersandCode = "ampersand"
 
 // QuestionProblem is the error for a `?` no name took, which the lexer reads
 // as an ILLEGAL token: a failure is passed up with the keyword `try` in

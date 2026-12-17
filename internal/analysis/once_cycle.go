@@ -28,10 +28,10 @@ import (
 //     name, a `Type.f` or method call on a receiver of a concrete type, an
 //     interface call the checker resolved to one impl (DispatchImpl), and a
 //     pipe stage or `tap` naming a function;
-//   - what a lambda or capture applied where it is written runs: a `then`
+//   - what a lambda applied where it is written runs: a `then`
 //     or `tap` stage's, and `(fn -> ...)()`.
 //
-// A lambda, capture or nested `fn` written anywhere else runs when whoever
+// A lambda or nested `fn` written anywhere else runs when whoever
 // holds it calls it, which may be never during initialization, so its body
 // adds no arc: a `once` that stores a lambda reading the `once` is no
 // cycle. A call through a function value or an interface value, a call
@@ -167,16 +167,13 @@ func readOnceRefs(f *FileAnalysis, body ast.Node) []onceRef {
 		}
 	}
 	var walk func(n ast.Node)
-	// applied walks the body of a lambda or capture that runs where it is
-	// written.
+	// applied walks the body of a lambda that runs where it is written.
 	applied := func(fn ast.Node) {
 		switch x := fn.(type) {
 		case *ast.Lambda:
 			if x.Body != nil {
 				walk(x.Body)
 			}
-		case *ast.Capture:
-			walk(x.Body)
 		}
 	}
 	walk = func(n ast.Node) {
@@ -189,7 +186,7 @@ func readOnceRefs(f *FileAnalysis, body ast.Node) []onceRef {
 			}
 			seen[m] = true
 			switch x := m.(type) {
-			case *ast.Lambda, *ast.Capture, *ast.FuncDef:
+			case *ast.Lambda, *ast.FuncDef:
 				return false
 			case *ast.Then:
 				applied(x.Fn())

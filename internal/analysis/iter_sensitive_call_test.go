@@ -119,11 +119,11 @@ end
 
 // Every call is an error at the call, which names the keyword the function
 // uses and suggests passing the function itself in a shape that fits it:
-// the whole body of a callback lambda or a capture, which once forwarded
-// the signal, a binding then the call, an `if` or `case` arm, a computed
-// argument, a call as another call's argument, a lambda or capture that is
-// not itself an iteration callback, a `defer`, a `concurrent` block, and a
-// call outside every callback. A value is an error too.
+// the whole body of a callback lambda, which once forwarded the signal, a
+// binding then the call, an `if` or `case` arm, a computed argument, a call
+// as another call's argument, a lambda that is not itself an iteration
+// callback, a `defer`, a `concurrent` block, and a call outside every
+// callback. A value is an error too.
 func TestIterSensitiveCall_RejectsEveryCall(t *testing.T) {
 	const both, cont = "`break` and `continue`", "`continue`"
 	const mapSkip, reduceKeep = "Iter.map(xs, skip)", "Iter.reduce(xs, <start>, keep)"
@@ -132,7 +132,6 @@ func TestIterSensitiveCall_RejectsEveryCall(t *testing.T) {
 		inCallback                       bool
 	}{
 		{"the whole body of a map lambda", "_ = Iter.map([1], fn x -> skip(x)) |> Iter.to_list()", "skip", both, mapSkip, true},
-		{"the whole body of a capture", "_ = Iter.map([1], &skip(&1)) |> Iter.to_list()", "skip", both, mapSkip, true},
 		{"the whole body of a find lambda", "_ = Iter.find([1], f: fn x -> big?(x))", "big?", cont, "Iter.find(xs, big?)", true},
 		{"the whole body of an iterate lambda", "_ = Iter.iterate(1, fn n -> step(n)) |> Iter.take(2) |> Iter.to_list()", "step", "`break`", "Iter.iterate(seed, step)", true},
 		{"the whole body of a reduce lambda", "_ = Iter.reduce([1], 0, fn acc, x -> keep(acc, x))", "keep", cont, reduceKeep, true},
@@ -147,10 +146,9 @@ func TestIterSensitiveCall_RejectsEveryCall(t *testing.T) {
 		{"an argument of another call", "_ = Iter.map([1], fn x -> apply(fn y -> y, skip(x))) |> Iter.to_list()", "skip", both, mapSkip, true},
 		{"an operand", "_ = Iter.map([1], fn x -> skip(x) + 1) |> Iter.to_list()", "skip", both, mapSkip, true},
 		{"a lambda passed to another function", "_ = Iter.map([1], fn x -> apply(fn y -> skip(y), x)) |> Iter.to_list()", "skip", both, mapSkip, true},
-		{"a capture passed to another function", "_ = Iter.map([1], fn x -> apply(&skip(&1), x)) |> Iter.to_list()", "skip", both, mapSkip, true},
-		{"a capture with a value argument", "_ = Iter.map([1], &keep(1, &1)) |> Iter.to_list()", "keep", cont, reduceKeep, true},
+		{"a lambda with a value argument", "_ = Iter.map([1], fn x -> keep(1, x)) |> Iter.to_list()", "keep", cont, reduceKeep, true},
 		{"a defer", "_ = Iter.map([1], fn x ->\n        defer io.print(skip(x))\n        x\n    end) |> Iter.to_list()", "skip", both, mapSkip, true},
-		{"a concurrent block", "_ = Iter.map([1], fn x ->\n        concurrent\n            _ = skip(x)\n        end\n        x\n    end) |> Iter.to_list()", "skip", both, mapSkip, true},
+		{"a concurrent block", "_ = Iter.map([1], fn x ->\n        concurrent _scope\n            _ = skip(x)\n        end\n        x\n    end) |> Iter.to_list()", "skip", both, mapSkip, true},
 		{"outside every callback", "_ = skip(1)", "skip", both, mapSkip, false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -306,7 +304,7 @@ func TestIterSensitiveCall_RejectsASignalInAConcurrentBlock(t *testing.T) {
 	for _, c := range []struct{ src, want string }{
 		{`fn main()
     _ = Iter.map([1, 2], fn x ->
-        concurrent
+        concurrent scope
             if x > 1 then continue
         end
         x
@@ -314,7 +312,7 @@ func TestIterSensitiveCall_RejectsASignalInAConcurrentBlock(t *testing.T) {
 end
 `, "'continue' cannot leave a `concurrent` block: the block runs as an activation of its own, so no iteration around it sees the signal"},
 		{`fn stop(x: Int) -> Int
-    concurrent
+    concurrent scope
         if x > 1 then break
     end
     x

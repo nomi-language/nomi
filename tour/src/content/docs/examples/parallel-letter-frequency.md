@@ -176,13 +176,12 @@ once workers: PositiveInt = 4
 /// finished.
 pub fn frequency(texts: List<String>) -> Map<String, Int>
     counts =
-        concurrent
-            texts
-            |> Task.spawn_all(letter_counts, max_running: workers)
+        concurrent scope
+            Task.spawn_all(scope, texts, letter_counts, max_running: workers)
             |> Task.await_all()
         end
 
-    Iter.reduce(counts, {}, &Map.merge_with(&1, &2, Int.add))
+    Iter.reduce(counts, {}, fn acc, count -> Map.merge_with(acc, count, Int.add))
 end
 
 /// How often each letter appears in `text`, ignoring case.
@@ -299,7 +298,7 @@ test result: ok. 13 passed, 0 failed
 
 ## How it's written
 
-- Each text is counted by its own task: `Task.spawn_all(letter_counts, max_running: workers)` inside a `concurrent { }` block, then `Task.await_all`, then the per-text maps are added up with `Map.merge_with(..., Int.add)`. The tasks share nothing and each answers a value, so there is no lock or channel; the block ends only when every task has.
+- Each text is counted by its own task: `Task.spawn_all(scope, texts, letter_counts, max_running: workers)` inside a `concurrent scope` block, then `Task.await_all`, then the per-text maps are added up with `Map.merge_with(..., Int.add)`. The tasks share nothing and each answers a value, so there is no lock and no shared state; the block ends only when every task has.
 - `spawn_all` requires a bound on how many tasks run at once. `workers` is 4, a `once` so the number has a name.
 - A text's counts are `String.lowercase`, `String.to_codepoints`, `Codepoint.letter?` and `Iter.frequencies`. `Codepoint.letter?` is Unicode's letter class, so the "Unicode letters" case (`本`, `φ`, `ほ`, `ø`) needs nothing special, and digits, punctuation and whitespace drop out.
 - The result is a `Map<String, Int>` keyed by each letter as a one-letter string, as the canonical data writes it. A codepoint literal is ASCII only, so the "Unicode letters" expectation (`本`, `φ`) could not be written as a `Map<Codepoint, Int>` literal. The rule is deliberate: above ASCII one visible character can be one codepoint or several (`é` precomposed or decomposed), and a literal would have to pick one. Keying by strings costs an `Iter.map(Codepoint.to_string)` after the letter test.

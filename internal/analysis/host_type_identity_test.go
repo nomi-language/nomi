@@ -58,7 +58,6 @@ func TestHostTypeIdentity_StdHostTypeAcrossTwoLoads(t *testing.T) {
 	first, second := std.Load(), std.Load()
 	for _, c := range []struct{ module, name string }{
 		{"dynamic", "Dynamic"},
-		{"context", "Context"},
 		{"supervisors", "Supervisor"},
 	} {
 		a := hostTypeOf(t, first.Modules[c.module], c.name)

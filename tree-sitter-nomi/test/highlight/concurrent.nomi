@@ -1,0 +1,20 @@
+// `concurrent` opens a block when it ends its line or stands before the
+// one name it binds, the block's scope, which reads as a variable, or as a
+// comment when it is a discard name. The caret lines below each line name
+// the highlight of the token they point at.
+import std::tasks.Owner
+
+fn run() -> Int
+    concurrent outer
+        // ^ keyword
+        //     ^^^^^ variable
+        _ =
+            concurrent _inner
+                // ^ keyword
+                //     ^^^^^^ comment
+                Owner.spawn(outer, fn -> Unit)
+            end
+
+        1
+    end
+end

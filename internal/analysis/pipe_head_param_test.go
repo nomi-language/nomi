@@ -48,17 +48,8 @@ end`,
 		"pipe with a named argument": `fn f() -> String
     [number, word] |> show_with(sep: ";")
 end`,
-		"then capture": `fn f() -> String
-    [number, word] |> then &show(&1)
-end`,
-		"then capture at a later slot": `fn f() -> String
-    ";" |> then &show_with([number, word], &1)
-end`,
 		"lambda head": `fn f() -> Int
     (fn x -> x + 1) |> apply(2)
-end`,
-		"capture head": `fn f() -> Int
-    &(&1 * 3) |> apply(2)
 end`,
 		"empty list head": `fn f() -> Int
     [] |> total()
@@ -106,10 +97,10 @@ end
 	}
 }
 
-// A partial capture of an interface's function whose result names the
-// interface's type parameter is a function of its open slot: where a
-// `(Gets<String>) -> String` is expected, T is String, not that function.
-func TestPartialCapture_OfAnInterfaceFunctionMeetsTheExpectedFunction(t *testing.T) {
+// An interface's function named as a value, whose result names the
+// interface's type parameter, meets the function type expected: where a
+// `(Gets<String>) -> String` is expected, T is String.
+func TestInterfaceFunctionValue_MeetsTheExpectedFunction(t *testing.T) {
 	const src = `interface Gets<T>
     fn got(value: self) -> T
 end
@@ -131,7 +122,7 @@ impl Gets<Int> for Box
 end
 
 fn f(texts: List<Gets<String>>) -> String
-    String.join(Iter.map(texts, &Gets.got(&1)), ",")
+    String.join(Iter.map(texts, Gets.got), ",")
 end
 `
 	_, errs := checkSourceWithStdlib(src)

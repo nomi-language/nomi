@@ -108,6 +108,11 @@ func containsParam(ps []*TypeParam_, p *TypeParam_) bool {
 	return false
 }
 
+// UninstantiatedFuncRefCode tags the error for a generic function, a
+// generic constructor or an interface function named as a value where
+// nothing solves one of its type parameters (`f = Shape.area`).
+const UninstantiatedFuncRefCode = "uninstantiated-function-value"
+
 // rejectUninstantiatedFuncRef reports a generic function named in a position
 // with no expected function type to instantiate it against.
 func (c *checker) rejectUninstantiatedFuncRef(node ast.Node, ty Type) Type {
@@ -115,9 +120,15 @@ func (c *checker) rejectUninstantiatedFuncRef(node ast.Node, ty Type) Type {
 	if !ok {
 		return ty
 	}
-	line, col := nodeLineCol(node)
-	c.addError(line, col, uninstantiatedRefMessage(name, own))
+	c.reportUninstantiatedFuncRef(node, name, own)
 	return nil
+}
+
+// reportUninstantiatedFuncRef reports node, the function name named as a
+// value, whose type parameters unsolved nothing solves.
+func (c *checker) reportUninstantiatedFuncRef(node ast.Node, name string, unsolved []*TypeParam_) {
+	line, col := nodeLineCol(node)
+	c.report(TypeError{Line: line, Col: col, Message: uninstantiatedRefMessage(name, unsolved), Code: UninstantiatedFuncRefCode})
 }
 
 // uninstantiatedRefMessage says a generic function or constructor used as a
@@ -152,7 +163,7 @@ func (c *checker) instantiateFuncRef(node ast.Node, ty, expected Type) Type {
 	line, col := nodeLineCol(node)
 	want, isFunc := resolveTypeVar(expected).(*FuncType)
 	if !isFunc {
-		c.addError(line, col, uninstantiatedRefMessage(name, own))
+		c.reportUninstantiatedFuncRef(node, name, own)
 		return nil
 	}
 	// The expected type may still hold the enclosing call's own unsolved
@@ -174,7 +185,7 @@ func (c *checker) instantiateFuncRef(node ast.Node, ty, expected Type) Type {
 	}
 	if len(unsolved) > 0 {
 		if unifyErr == nil {
-			c.addError(line, col, uninstantiatedRefMessage(name, unsolved))
+			c.reportUninstantiatedFuncRef(node, name, unsolved)
 			return nil
 		}
 		// A shape the expected type cannot take: the enclosing check reports

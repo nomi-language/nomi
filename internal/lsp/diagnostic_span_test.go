@@ -112,7 +112,7 @@ func TestPublishedDiagnostics_EmbedsEnum(t *testing.T) {
 func TestPublishedDiagnostics_ArityIsAtTheCall(t *testing.T) {
 	src := "fn main()\n    _ = Decimal.round(1d)\n    _ = String.trim(\"a\", \"b\")\nend\n"
 	diags := publishedFor(t, NewServer(), src, true)
-	if got := rangeText(findDiag(t, diags, "expected 3 arguments, got 1").Range); got != "1:8-1:25" {
+	if got := rangeText(findDiag(t, diags, "expected 3 arguments, got 1: missing 'scale'").Range); got != "1:8-1:25" {
 		t.Errorf("too-few range %s, want 1:8-1:25", got)
 	}
 	if got := rangeText(findDiag(t, diags, "expected 1 argument, got 2").Range); got != "2:25-2:28" {

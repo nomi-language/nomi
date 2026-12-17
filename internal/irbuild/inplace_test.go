@@ -13,7 +13,6 @@ import (
 // may write in place (`yes`), may when the caller hands over a parameter
 // (`own`), and which copy (`no`).
 const irInPlaceFixture = `import std::io
-import std::channels.{Channel, Sender}
 
 struct P
     x: Int
@@ -78,7 +77,7 @@ end
 // leave it eligible.
 fn field_reads_yes(i: Int) -> P
     p = P{x: i, y: 1}
-    {..p, x: .. + p.y, y: p.x}
+    {..p, x: old + p.y, y: p.x}
 end
 
 // Captured by a lambda.
@@ -117,14 +116,6 @@ fn boxed_no(i: Int) -> P
     {..p, x: 2}
 end
 
-// Sent on a channel.
-fn sent_no(i: Int) -> P
-    ch = Channel.buffered<P>(1)
-    p = P{x: i, y: 1}
-    _r = Sender.send(ch.sender, p)
-    {..p, x: 2}
-end
-
 // One branch updates p and the join reads it: the update is not the last
 // use on that path.
 fn branch_no(i: Int) -> Int
@@ -144,7 +135,7 @@ end
 fn loop_yes(n: Int) -> P
     Iter.loop(P{x: 0, y: 0}, fn s ->
         if s.x >= n then break s
-        {..s, x: .. + 1}
+        {..s, x: old + 1}
     end)
 end
 
@@ -262,7 +253,6 @@ func TestInPlaceUpdates_Eligibility(t *testing.T) {
 		"result_passed_yes": "yes",
 		"listed_no":         "no",
 		"boxed_no":          "no",
-		"sent_no":           "no",
 		"branch_no":         "no",
 		"branches_yes_yes":  "yes yes",
 		"loop_yes":          "yes",

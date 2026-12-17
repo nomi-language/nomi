@@ -265,9 +265,10 @@ func (s *Server) resolveImportDefinition(currentURI string, imp *ast.ImportStmt,
 	for i, node := range imp.ModulePath {
 		modPath[i] = ast.ImportNodeName(node)
 	}
-	// A file reached through a directory import (`admin::users` for
-	// `import views::admin`) is the directory's path with the use's
-	// segments after it.
+	// A file reached through a path below an import's name
+	// (`admin::users` for `import views::admin`, `jobs::testing` for
+	// `import std::jobs`) is the import's path with the use's segments
+	// after it.
 	if sym.Kind == analysis.SymbolModule && strings.Contains(sym.Name, ast.PathSeparator) {
 		rest := strings.Split(sym.Name, ast.PathSeparator)[1:]
 		modPath = append(modPath, rest...)
@@ -278,14 +279,15 @@ func (s *Server) resolveImportDefinition(currentURI string, imp *ast.ImportStmt,
 
 	// Stdlib imports route through the embedded stdlib's FileURI machinery
 	// rather than a project-relative path lookup. The "module" for jump
-	// purposes is the last path segment that names a stdlib module — for
-	// drill-through forms like `std.bool.Bool.{True}`, that's "bool"
-	// rather than "Bool" (an enum within bool).
+	// purposes is the longest prefix of the path that names a stdlib
+	// module: `jobs/testing` for `std::jobs::testing`, and for
+	// drill-through forms like `std.bool.Bool.{True}`, "bool" rather than
+	// "Bool" (an enum within bool).
 	if len(modPath) >= 2 && modPath[0] == "std" && s.std != nil {
 		moduleName := ""
-		for i := len(modPath) - 1; i >= 1; i-- {
-			if _, ok := s.std.Modules[modPath[i]]; ok {
-				moduleName = modPath[i]
+		for i := len(modPath); i >= 2; i-- {
+			if name := strings.Join(modPath[1:i], "/"); s.std.Modules[name] != nil {
+				moduleName = name
 				break
 			}
 		}

@@ -8,7 +8,7 @@ import "testing"
 func TestFormat_LambdaDiscardBodyKeepsItsLine(t *testing.T) {
 	for name, src := range map[string]string{
 		"a tail argument": "fn main()\n" +
-			"    Iter.each(items, fn i -> _ = Sender.send(out, i))\n" +
+			"    Iter.each(items, fn i -> _ = Actor.send(out, i))\n" +
 			"end\n",
 		"bound to a name": "fn main()\n" +
 			"    f = fn i: Int -> _ = check(i)\n" +
@@ -25,7 +25,7 @@ func TestFormat_LambdaDiscardBodyKeepsItsLine(t *testing.T) {
 			"end\n",
 		"below the arrow": "fn main()\n" +
 			"    Iter.each(items, fn i ->\n" +
-			"        _ = Sender.send(out, i)\n" +
+			"        _ = Actor.send(out, i)\n" +
 			"    end)\n" +
 			"end\n",
 	} {

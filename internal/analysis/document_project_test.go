@@ -200,7 +200,7 @@ func TestDocumentManager_AppFieldAccessResolvesAcrossFiles(t *testing.T) {
 end
 
 fn boot() -> Result<AppEnv, String>
-  Ok(env.load(Context.root()))
+  Ok(env.load("prod"))
 end
 
 fn main()
@@ -212,12 +212,12 @@ end
 end
 
 pub struct AppEnv
-  context: Context
+  name: String
   logger: Logger
 end
 
-pub fn load(context: Context) -> AppEnv
-  AppEnv{context:, logger: ProdLogger}
+pub fn load(name: String) -> AppEnv
+  AppEnv{name:, logger: ProdLogger}
 end
 
 `)

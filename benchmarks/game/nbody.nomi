@@ -141,8 +141,8 @@ fn interact(bodies: List<Body>, dt: Float) -> List<Body>
                 bm = b.mass * mag
                 om = o.mass * mag
 
-                b = {..b, vx: .. - dx * om, vy: .. - dy * om, vz: .. - dz * om}
-                o = {..o, vx: .. + dx * bm, vy: .. + dy * bm, vz: .. + dz * bm}
+                b = {..b, vx: old - dx * om, vy: old - dy * om, vz: old - dz * om}
+                o = {..o, vx: old + dx * bm, vy: old + dy * bm, vz: old + dz * bm}
                 (b, o)
             end)
 
@@ -151,7 +151,7 @@ fn interact(bodies: List<Body>, dt: Float) -> List<Body>
 end
 
 fn move(b: Body, dt: Float) -> Body
-    {..b, x: .. + dt * b.vx, y: .. + dt * b.vy, z: .. + dt * b.vz}
+    {..b, x: old + dt * b.vx, y: old + dt * b.vy, z: old + dt * b.vz}
 end
 
 fn advance(bodies: List<Body>, steps: Int) -> List<Body>

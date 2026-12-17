@@ -88,7 +88,7 @@ func (bl *irScalarBuilder) listMakeOf(at ast.Node, items []ast.Node, tail ast.No
 		return no()
 	}
 	// The VM's list holds values of every kind with a stored type (a
-	// function, an Iter, a Context, a list of structs), and each consumer of
+	// function, an Iter, a task, a list of structs), and each consumer of
 	// the list (Debug, equality, patterns) checks the element kinds it reads
 	// itself.
 	if !bl.g.irSpreadTailKind(k) {
@@ -313,7 +313,7 @@ func (bl *irScalarBuilder) lowerWant(at ast.Node, want kind) (ir.Temp, kind, boo
 // lowerTypedOperand supplies branch storage's type without moving coercion
 // ahead of the caller's effect-ordering and operand-forcing decisions.
 func (bl *irScalarBuilder) lowerTypedOperand(at ast.Node, want kind) (ir.Temp, kind, bool, bool) {
-	at = bl.g.holeRead(at)
+	at = bl.g.substRead(at)
 	// Parentheses are grammar: `describe((if up then c else s))` and
 	// `(if up then c else s) |> describe()` want the parameter's type of the
 	// `if` inside them, as the bare `if` does.
@@ -322,14 +322,14 @@ func (bl *irScalarBuilder) lowerTypedOperand(at ast.Node, want kind) (ir.Temp, k
 		if !grouped {
 			break
 		}
-		at = bl.g.holeRead(g.Expr)
+		at = bl.g.substRead(g.Expr)
 	}
 	// The routes below that try a shape and fall through: one that declined
 	// an operand abandons at, as lowerExact abandons a node.
 	defer bl.g.dc.frame()()
 	if x, witness := typeWitnessArg(want); witness {
 		// A type name where a `Type<T>` is expected is the witness, not the
-		// value a marker's name would otherwise be (ircontextvalue.go).
+		// value a marker's name would otherwise be (irtypewitness.go).
 		if v, ok := bl.typeWitnessValue(at, x, want); ok {
 			return v, want, true, true
 		}

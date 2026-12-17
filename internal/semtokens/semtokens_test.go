@@ -305,8 +305,8 @@ end
 
 func TestCollect_SelectiveStdEnumImportEmitsEnumToken(t *testing.T) {
 	src := `import
-  std::channels.{self, Channel}
-  std::context.{self, Context as Ctx}
+  std::tasks.{self, Task}
+  std::duration.{self, Duration as Span}
   std::iter.Iter
   std::supervisors.{self, Restart}
   std::testing.Clock
@@ -556,6 +556,40 @@ end
 		tok, ok := toks[analysis.Pos{Line: want.line, Col: want.col}]
 		if !ok || tok.Type != "enumMember" || tok.Length != len(want.name) {
 			t.Errorf("%s at %d:%d: token %+v (present %v), want enumMember of length %d", want.name, want.line, want.col, tok, ok, len(want.name))
+		}
+	}
+}
+
+// An `old` in an update's field value is the keyword for the value the
+// field holds; a binding named `old` elsewhere is a variable.
+func TestCollect_OldInAnUpdateIsAKeyword(t *testing.T) {
+	src := `struct P
+  n: Int
+end
+
+fn f(p: P) -> P
+  {..p, n: old + 1}
+end
+
+fn g() -> Int
+  old = 1
+  old
+end
+`
+	fa := highlight.Analyze(src, std.Load())
+	if fa == nil {
+		t.Fatal("Analyze returned nil")
+	}
+	types := map[analysis.Pos]string{}
+	for _, tok := range semtokens.Collect(fa) {
+		types[analysis.Pos{Line: tok.Line, Col: tok.Col}] = tok.Type
+	}
+	if got := types[analysis.Pos{Line: 6, Col: 12}]; got != "keyword" {
+		t.Errorf("`old` in the update is %q, want keyword", got)
+	}
+	for _, pos := range []analysis.Pos{{Line: 10, Col: 3}, {Line: 11, Col: 3}} {
+		if got := types[pos]; got != "variable" {
+			t.Errorf("the binding `old` at %d:%d is %q, want variable", pos.Line, pos.Col, got)
 		}
 	}
 }

@@ -226,7 +226,7 @@ end
 fn field(fields: List<(String, String)>, name: String) -> Result<String, String>
     fields
     |> Iter.find(fn (key, _) -> key == name)
-    |> Option.map(.second)
+    |> Option.map(fn (_, value) -> value)
     |> Option.to_result("the server's SCRAM message has no `${name}`")
 end
 

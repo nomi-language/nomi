@@ -27,7 +27,7 @@ fn spin(n: Int) -> Int
 end
 
 fn never_negative() -> Option<Int>
-    Iter.iterate(0, &(&1 + 1)) |> Iter.find(&(&1 < 0))
+    Iter.iterate(0, fn x -> x + 1) |> Iter.find(fn x -> x < 0)
 end
 
 test "spins"
@@ -39,9 +39,9 @@ test "loops inside the standard library"
 end
 
 test "tasks spin"
-    total = concurrent
-        a = Task.spawn(fn -> spin(0))
-        b = Task.spawn(fn -> spin(1))
+    total = concurrent scope
+        a = Task.spawn(scope, fn -> spin(0))
+        b = Task.spawn(scope, fn -> spin(1))
         Task.await(a) + Task.await(b)
     end
     assert total == 0
@@ -65,7 +65,7 @@ test "runs after"
 end
 
 fn through_std() -> Option<Int>
-    Option.map(Some(0), &spin(&1))
+    Option.map(Some(0), fn n -> spin(n))
 end
 
 test "loops through a standard library call"
@@ -127,10 +127,11 @@ func TestTestTimeout_StopsEachCaseThatDoesNotFinishAndRunsTheRest(t *testing.T) 
 			t.Errorf("%s: want the stack to end in the case's body, got %s", r.Name, outer.Name)
 		}
 		if r.Name == "loops through a standard library call" {
-			// spin, the capture, Option.map in the stdlib, then through_std's
-			// tail call into it, whose activation Option.map replaced.
-			if len(timedOut.Stack) != 5 || !timedOut.Stack[2].Pos.Stdlib() ||
-				timedOut.Stack[3].Name != "" || timedOut.Stack[3].Pos.Line() != 51 {
+			// spin, whose lambda's tail call left no frame, Option.map in the
+			// stdlib, then through_std's tail call into it, whose activation
+			// Option.map replaced.
+			if len(timedOut.Stack) != 4 || !timedOut.Stack[1].Pos.Stdlib() ||
+				timedOut.Stack[2].Name != "" || timedOut.Stack[2].Pos.Line() != 51 {
 				t.Errorf("%s: stack %+v", r.Name, timedOut.Stack)
 			}
 		}

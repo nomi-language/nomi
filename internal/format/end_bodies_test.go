@@ -64,8 +64,8 @@ func TestFormat_EndBodies(t *testing.T) {
 		},
 		{
 			"tests, subtests and concurrent",
-			"test \"t\"\n    subtests [1, 2], n\n        assert n > 0\n    end\nend\n\nfn f() -> Int\n    concurrent\n        1\n    end\nend\n",
-			"test \"t\"\n    subtests [1, 2], n\n        assert n > 0\n    end\nend\n\nfn f() -> Int\n    concurrent\n        1\n    end\nend\n",
+			"test \"t\"\n    subtests [1, 2], n\n        assert n > 0\n    end\nend\n\nfn f() -> Int\n    concurrent scope\n        1\n    end\nend\n",
+			"test \"t\"\n    subtests [1, 2], n\n        assert n > 0\n    end\nend\n\nfn f() -> Int\n    concurrent scope\n        1\n    end\nend\n",
 		},
 	} {
 		t.Run(c.name, func(t *testing.T) {

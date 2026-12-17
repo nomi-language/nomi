@@ -56,18 +56,17 @@ process.exit(0);
 const program = `
 import
   std::supervisors.Supervisor
-  std::tasks.Task
+  std::tasks.{Owner, Task}
   std::duration.Duration
   std::timer
 end
 
 struct Config
-  context: Context
   work: Supervisor
 end
 
 fn boot() -> Result<Config, String>
-  Ok(Config{context: Context.root(),
+  Ok(Config{
       work: Supervisor.new(shutdown_timeout: Duration.seconds(1), max_running: 2),
     })
 end
@@ -83,16 +82,16 @@ fn quick(n: Int) -> Int
 end
 
 fn main()
-  total = concurrent
-    a = Task.spawn(fn -> quick(10))
-    b = Task.spawn(fn -> quick(20))
-    doomed = Task.spawn(fn -> slow())
+  total = concurrent scope
+    a = Task.spawn(scope, fn -> quick(10))
+    b = Task.spawn(scope, fn -> quick(20))
+    doomed = Task.spawn(scope, fn -> slow())
     Task.cancel(doomed)
     _ = Task.outcome(doomed)
     Task.await(a) + Task.await(b)
   end
-  _ = Supervisor.spawn(Config.work, fn -> timer.sleep(Duration.milliseconds(10)))
-  _ = Supervisor.flush(Config.work)
+  _ = Owner.spawn(Config.work, fn -> timer.sleep(Duration.milliseconds(10)))
+  Supervisor.flush(Config.work)
   dbg total
 end
 `

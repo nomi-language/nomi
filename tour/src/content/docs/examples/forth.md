@@ -78,12 +78,12 @@ fn run(
         [":", name, ..rest] ->
             if String.to_int(name) |> Option.some?() then return Err(.IllegalOperation)
 
-            body = rest |> Iter.take_while(&(&1 != ";")) |> Iter.to_list()
+            body = rest |> Iter.take_while(fn text -> text != ";") |> Iter.to_list()
             after = rest |> Iter.drop(Iter.count(body) + 1) |> Iter.to_list()
 
             ops =
                 body
-                |> Iter.map(&resolve(words, &1))
+                |> Iter.map(fn text -> resolve(words, text))
                 |> try Result.collect()
 
             run(
@@ -134,7 +134,7 @@ fn apply(stack: List<Int>, op: Op) -> Result<List<Int>, Error>
         (.Add, [b, a, ..rest])      -> Ok([a + b, ..rest])
         (.Subtract, [b, a, ..rest]) -> Ok([a - b, ..rest])
         (.Multiply, [b, a, ..rest]) -> Ok([a * b, ..rest])
-        (.Divide, [b, a, ..rest])   -> divide(a, b) |> Result.map(&[&1, ..rest])
+        (.Divide, [b, a, ..rest])   -> divide(a, b) |> Result.map(fn quotient -> [quotient, ..rest])
     end
 end
 

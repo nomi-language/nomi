@@ -8,7 +8,7 @@
 -- Tests run through `nomi test --format json`, which prints one JSON record
 -- per test. Records are matched to discovered positions by FILE and FIRST
 -- LINE, never by name: a test's printed name is display text (an attached
--- test is `impl / buffered //! test lines 58-60`), while its first line is
+-- test is `Iter.repeat //! test lines 58-60`), while its first line is
 -- the one `nomi test --line N` selects.
 --
 -- neotest and nio are required when neotest calls in, not when this module
@@ -63,7 +63,7 @@ local function field_text(node, field, source)
   return child and vim.treesitter.get_node_text(child, source) or nil
 end
 
--- The owner an attached test is reported under (`impl / buffered`), shared
+-- The owner an attached test is reported under (`Iter.repeat`), shared
 -- with the terminal runner, which requires nothing of neotest's.
 local function attached_owner(prompt, source)
   return require('nomi.runner').attached_owner(prompt, source)

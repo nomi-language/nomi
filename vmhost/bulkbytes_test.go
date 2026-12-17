@@ -27,7 +27,7 @@ var bulkProbes = []struct{ name, body string }{
 	{"xor", "Bytes.xor(data, data) |> Option.map(Bytes.length) |> Option.with_default(-1)"},
 	{"xor_repeating", "Bytes.length(Bytes.xor_repeating(data, Bytes.from_list([1, 2, 3, 4])))"},
 	{"reverse", "Bytes.length(Bytes.reverse(data))"},
-	{"code_point_at", "Bytes.code_point_at(data, Bytes.length(data) - 1) |> Option.map(.second) |> Option.with_default(0)"},
+	{"code_point_at", "Bytes.code_point_at(data, Bytes.length(data) - 1) |> Option.map(fn p -> p.second) |> Option.with_default(0)"},
 	{"index_of_stop", "Bytes.index_of(data, String.to_bytes(\"b\"), stop: Bytes.length(data) - 1) |> Option.with_default(-1)"},
 	{"index_of_none", "Bytes.index_of_none(data, String.to_bytes(\"a\")) |> Option.with_default(-1)"},
 	{"last_index_of_none", "Bytes.last_index_of_none(data, String.to_bytes(\"a\")) |> Option.with_default(-1)"},
@@ -108,7 +108,7 @@ end
 fn feed(state: State, chunks: List<Bytes>) -> State
     case chunks
         [] -> state
-        [chunk, ..rest] -> feed({..state, hasher: Hasher.update(state.hasher, chunk), count: .. + 1}, rest)
+        [chunk, ..rest] -> feed({..state, hasher: Hasher.update(state.hasher, chunk), count: old + 1}, rest)
     end
 end
 

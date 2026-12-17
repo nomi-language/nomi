@@ -33,9 +33,14 @@ type (
 	DisplayGain    = stdcanvas.Gain
 )
 
-// DisplayInput is std::canvas's `Input`: the keys held and pressed and the
-// pointer at one tick.
-type DisplayInput = stdcanvas.Input
+// DisplayInput is std::canvas's `Input`: the keys held and pressed, the
+// pointer and the controllers at one tick, and DisplayController one
+// controller, its buttons by their places in the browser's standard
+// mapping.
+type (
+	DisplayInput      = stdcanvas.Input
+	DisplayController = stdcanvas.Controller
+)
 
 // RecordingDisplay is a Display for tests: it answers a script of inputs,
 // one per tick, then reports closed, and keeps every frame presented, what
@@ -76,7 +81,7 @@ func (p *Program) Presents() (draws, sound bool) {
 // ReadsInput reports whether the program reads the input its screen gives
 // it: whether a file of the program outside std (its own, and those of
 // the packages it depends on) reads a field of a std::canvas `Input`, in
-// a field access, a field accessor or a struct pattern that binds one, or
+// a field access or a struct pattern that binds one, or
 // calls `canvas.next_input`. It answers from what the checker recorded for
 // each file: the types of expressions and patterns, and the function each
 // call reaches. So a program that calls `canvas.run` and never looks at
@@ -109,9 +114,6 @@ func readsCanvasInput(fa *analysis.FileAnalysis, n ast.Node) bool {
 	case *ast.FieldAccess:
 		input, ok := canvasInput(fa.ExprTypes[n.Object])
 		return ok && n.Field != nil && slices.ContainsFunc(input.Fields, func(f analysis.FieldDef) bool { return f.Name == n.Field.Name })
-	case *ast.FieldAccessor:
-		_, ok := canvasInput(fa.FieldAccessors[n])
-		return ok
 	case *ast.StructPattern:
 		_, ok := canvasInput(fa.PatternTypes[n])
 		return ok && slices.ContainsFunc(n.Fields, func(f ast.StructPatternField) bool {

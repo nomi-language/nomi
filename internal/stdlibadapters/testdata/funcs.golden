@@ -1256,6 +1256,7 @@
 "compress/host.gzip_header#1(<<110, 111, 116, 32, 103, 122, 105, 112>>, 0)"	"value /3{0=String(\"\"), 1=String(\"\"), 2=Int(0), 3=Int(0), 4=Int(2), 5=Int(-1), 6=String(\"\")}"
 "compress/host.reader#0(0, Reader, None)"	"value rt.Reader"
 "compress/host.writer#0(0, Writer, -1, \"\", \"\", 0, 255, None)"	"value rt.Writer"
+"canvas/host.next_input#0()"	"fault this program draws, and nothing here can show it"
 "canvas/host.play#0(2.75, [Voice{gains: [[(0.5, 0.0), (0.625, 1.0)], []], hertz: 440.0, length: 0.25, slide_to: Some(880.0), source: \"square\", start: 0.5, volume: 0.75}, Voice{gains: [], hertz: 0.0, length: 2.5, slide_to: None, source: \"noise\", start: 1.5, volume: 0.125}])"	"fault this program draws, and nothing here can show it"
 "canvas/host.play#1(0.0, [])"	"fault this program draws, and nothing here can show it"
 "canvas/host.play#2(0.0, [None])"	"error canvas/host.play: arg 1: index 0: expected canvas/host.Voice, got a option.Option record"

@@ -33,8 +33,8 @@ end
 /// reads back. An `Int` past what an SQLite `INTEGER` holds, a signed
 /// 64-bit integer, is refused rather than written as text or a float,
 /// which would read back as another value; so is a `Decimal` of more
-/// digits than SQLite keeps, and an `Array`, since SQLite has no array
-/// type.
+/// digits than SQLite keeps, a `Json` that is only such an `Int`, and an
+/// `Array`, since SQLite has no array type.
 fn param(position: Int, value: Value) -> Result<Cell, sql.Error>
     case value
         .Array(_) ->
@@ -51,11 +51,7 @@ fn param(position: Int, value: Value) -> Result<Cell, sql.Error>
             if Int64.option_from(n) is Some(_) then
                 Ok(.Integer(n))
             else
-                Err(
-                    mismatch(
-                        "parameter ?${position} is the Int ${n}, past the signed 64-bit range of an SQLite INTEGER; write its text as a String into a TEXT column"
-                    )
-                )
+                Err(past_64_bits(position, n))
             end
 
         .Float(x) ->
@@ -99,9 +95,20 @@ fn param(position: Int, value: Value) -> Result<Cell, sql.Error>
         .Uuid(id) ->
             Ok(.Text("${id}"))
 
+        // A column declared JSON stores a lone number as a number, so one
+        // past 64 bits would be rounded; inside an array or object it is text.
+        .Json(Json.Int(n)) when Int64.option_from(n) == None ->
+            Err(past_64_bits(position, n))
+
         .Json(j) ->
             Ok(.Text(Json.encode(j)))
     end
+end
+
+fn past_64_bits(position: Int, n: Int) -> sql.Error
+    mismatch(
+        "parameter ?${position} is the Int ${n}, past the signed 64-bit range of an SQLite INTEGER; write its text as a String into a TEXT column"
+    )
 end
 
 /// The cells each parameter of `statement` is written as.
@@ -261,6 +268,13 @@ fn typed(declared: String, plain: Value) -> Value
 
             ("JSON", .Text(s)) ->
                 Json.decode(s) |> Result.to_option() |> Option.map(Value.Json)
+
+            // SQLite stores JSON text that is one number as the number.
+            ("JSON", .Int(n)) ->
+                Some(Value.Json(Json.Int(n)))
+
+            ("JSON", .Float(x)) when Float.finite?(x) ->
+                Some(Value.Json(Json.Float(x)))
 
             _ ->
                 None

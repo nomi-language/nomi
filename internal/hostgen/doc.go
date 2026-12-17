@@ -55,6 +55,8 @@
 //     rt-held type (rtHeld) the rt value itself.
 //   - A function: a Go func that takes *rt.Frame first and answers one value
 //     that is not an error (callback).
+//   - A type parameter of the declaration: rt.Value, the machine's own
+//     value, untouched ("Type parameters" below).
 //
 // A Go function whose first parameter is *rt.Frame is handed the caller's
 // frame. A Go function answers at least one value.
@@ -67,6 +69,27 @@
 // Generation refuses a row that breaks the rule and names the type to
 // declare. The adapter still narrows with a checked conversion, which a
 // value the declared range admits always passes.
+//
+// # Type parameters
+//
+// A generic `host fn` crosses each value of a type parameter as rt.Value,
+// the value as the machine holds it, with no conversion either way
+// (SParam). A type parameter of the generic `host type` whose body
+// declares the function (`M` in std/actors/host's `Inbox<M>`) is one of
+// the function's own (HostFunc.ReceiverParams). The Go function never reads it: it moves it, as
+// std/testing's `last_or` takes a `List<T>` as *rt.List[rt.Value] and
+// answers one of its items. A type parameter may be a parameter or the
+// result, a List's element, and a callback's argument or result. It may not be a part of a tuple,
+// a struct, an Option, a Result or an enum the adapter builds: a record's
+// layout is chosen per instance, a T at Int a word slot and at String a
+// reference, so an adapter built once cannot lay it out, and generation
+// refuses it by name (paramInRecord). A Go function answers such a pair
+// through a callback instead, whose argument the Nomi side builds at the
+// instance's layout. Reading a record the Nomi side built is unchanged,
+// since hostadapt reads a field of another layout by position, boxed. The
+// builder lowers a call at the signature the checker instantiated it at
+// (internal/irbuild's stdGenericHostSig), so one adapter serves every
+// instance.
 //
 // # Register forms
 //

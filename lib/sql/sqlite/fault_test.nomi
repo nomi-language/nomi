@@ -4,7 +4,6 @@
 //# runs from outside the package.
 
 import
-    std::channels.Channel
     std::sql
     sqlite
     sqlite::internal::engine.{self, Failure}
@@ -18,19 +17,24 @@ test "the engine's fault is an Engine error, not a Connection one"
     e = try engine.start(vfs.Place{})
     defer engine.stop(e)
 
-    shared = sqlite.Shared{
-        engine: e,
-        handle: 0,
-        turn:   Channel.buffered<Unit>(1),
-        state:  Channel.buffered<sqlite.State>(1),
-    }
-
+    c = sqlite.Connection{engine: e, handle: 0}
     fault = Failure.Fault{message: "an access was outside the module's memory or table"}
     answer = sql.Error.Engine{message: "an access was outside the module's memory or table"}
 
-    assert sqlite.failure(shared, fault, "SELECT 1", []) == answer
+    assert sqlite.failure(c, fault, "SELECT 1", []) == answer
     assert sqlite.unconnected(fault) == answer
 
     assert "${answer}"
         == "the database engine failed: an access was outside the module's memory or table"
+end
+
+// Closing a connection stops its engine, and an operation that reaches the
+// engine after that is Closed.
+test "a stopped engine's failure is Closed"
+    e = try engine.start(vfs.Place{})
+    engine.stop(e)
+    c = sqlite.Connection{engine: e, handle: 0}
+    assert sqlite.failure(c, .Stopped, "SELECT 1", []) == sql.Error.Closed
+    assert sqlite.unconnected(.Stopped) == sql.Error.Closed
+    assert engine.exec(e, 0, "SELECT 1", []) is Err(.Stopped)
 end

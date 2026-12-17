@@ -5,35 +5,35 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/rt"
 )
 
-// std's handles, Task, Sender, Context and the rest of rt.StdHandleTypes,
-// have no value to compare, and the runtime answers no equality for one. `==` over one used to pass the checker and stop the program with "not
-// supported yet"; the checker now rejects it as it rejects `==` on a
-// function (spec §5 *Equality and Ordering Semantics*).
+// std's handles, Task, Reader and the rest of rt.StdHandleTypes,
+// have no value to compare, and the runtime answers no equality for one.
+// The checker rejects `==` over one as it rejects `==` on a function
+// (spec §5 *Equality and Ordering Semantics*).
 func TestHandleEquality_IsRejected(t *testing.T) {
 	cases := []struct{ name, body, want string }{
-		{"sender", "ch: Channel<Int> = Channel.unbuffered()\n    _ = ch.sender == ch.sender",
-			"`==` cannot compare `Sender<Int>`: a handle to running state has no equality"},
-		{"receiver", "ch: Channel<Int> = Channel.unbuffered()\n    _ = ch.receiver != ch.receiver",
-			"`!=` cannot compare `Receiver<Int>`: a handle to running state has no equality"},
-		{"context", "c = Context.root()\n    _ = c == c",
-			"`==` cannot compare `Context`: a handle to running state has no equality"},
-		{"task", "_ = concurrent\n        t = Task.spawn(fn -> 1)\n        t == t\n    end",
+		{"reader", "r = Reader.from_text(\"x\")\n    _ = r == r",
+			"`==` cannot compare `Reader`: a handle to running state has no equality"},
+		{"task with !=", "_ = concurrent scope\n        t = Task.spawn(scope, fn -> 1)\n        t != t\n    end",
+			"`!=` cannot compare `Task<Int>`: a handle to running state has no equality"},
+		{"task", "_ = concurrent scope\n        t = Task.spawn(scope, fn -> 1)\n        t == t\n    end",
 			"`==` cannot compare `Task<Int>`: a handle to running state has no equality"},
-		{"held in an Option", "c = Some(Context.root())\n    _ = c == c",
-			"`==` cannot compare `Option<Context>`: it holds `Context`, and a handle to running state has no equality"},
-		{"held in a Vector", "v = Vector[Context.root()]\n    _ = v == v",
-			"`==` cannot compare `Vector<Context>`: it holds `Context`, and a handle to running state has no equality"},
+		{"held in an Option", "c = Some(Reader.from_text(\"x\"))\n    _ = c == c",
+			"`==` cannot compare `Option<Reader>`: it holds `Reader`, and a handle to running state has no equality"},
+		{"held in a Vector", "v = Vector[Reader.from_text(\"x\")]\n    _ = v == v",
+			"`==` cannot compare `Vector<Reader>`: it holds `Reader`, and a handle to running state has no equality"},
 		{"Iter held in a Vector", "v = Vector[Iter.from(1)]\n    _ = v == v",
 			"`==` cannot compare `Vector<Iter<Int>>`: it holds `Iter<Int>`, and an Iter has no equality; collect it into a list with `Iter.to_list` to compare its elements"},
-		{"map key", "m = {Context.root() => 1}\n    _ = m",
-			"`Context` cannot be a Map key: a handle to running state has no equality or hashing"},
+		{"map key", "m = {Reader.from_text(\"x\") => 1}\n    _ = m",
+			"`Reader` cannot be a Map key: a handle to running state has no equality or hashing"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			src := "import\n    std::channels.Channel\n    std::tasks.Task\nend\n\nfn main()\n    " + tc.body + "\nend\n"
+			src := "import\n    std::io.Reader\n    std::tasks.Task\nend\n\nfn main()\n    " + tc.body + "\nend\n"
 			_, errs := checkSourceWithStdlib(src)
 			var got []string
 			for _, e := range errs {
@@ -50,22 +50,39 @@ func TestHandleEquality_IsRejected(t *testing.T) {
 
 // Every std handle (rt.StdHandleTypes), a stream, a file, a process, a
 // connection among them, has no equality: `==` over one, alone or held in a
-// List, is rejected with the message a Sender's gets. Each is named by a
-// parameter's annotation, so no value of it needs building.
+// List, is rejected with the message a Task's gets. Each is named by a
+// parameter's annotation, at Int for each type parameter its declaration
+// has, so no value of it needs building. One internal to std (an actor's
+// Inbox, a stream's Queue) is named from a file inside std.
 func TestHandleEquality_EveryStdHandleIsRejected(t *testing.T) {
-	generic := map[string]string{"Task": "<Int>", "Sender": "<Int>", "Receiver": "<Int>", "Arm": "<Int>"}
+	lib := loadStd()
 	for _, h := range rt.StdHandleTypes() {
 		t.Run(h.Name, func(t *testing.T) {
-			typ := h.Name + generic[h.Name]
+			scope := lib.Modules[strings.TrimPrefix(h.Origin, "std/")]
+			if scope == nil {
+				t.Fatalf("no std module %s", h.Origin)
+			}
+			sym := scope.LookupLocal(h.Name)
+			if sym == nil {
+				t.Fatalf("%s declares no %s", h.Origin, h.Name)
+			}
+			typ := h.Name
+			if d, ok := sym.Type.(*analysis.DistinctType); ok && len(d.TypeParams) > 0 {
+				typ += "<" + strings.TrimSuffix(strings.Repeat("Int, ", len(d.TypeParams)), ", ") + ">"
+			}
 			body := "fn same?(a: " + typ + ", b: " + typ + ") -> Bool\n    a == b\nend\n\n" +
 				"fn both?(a: List<" + typ + ">) -> Bool\n    a == a\nend\n"
 			src := "import " + strings.ReplaceAll(h.Origin, "/", "::") + "." + h.Name + "\n\n" + body
-			_, errs := checkSourceWithStdlib(src)
+			path := ""
+			if sym.Visibility != ast.Public {
+				path = "std/handle_equality_fixture.nomi"
+			}
+			errs := checkSourceAtPathWithStdlib(src, path)
 			for _, e := range errs {
-				if strings.Contains(e.Message, "already in scope from the prelude") {
-					// A prelude name (Context, Dynamic) is not imported.
+				if e.Code == analysis.RedundantPreludeImportCode {
+					// A prelude name is not imported.
 					src = body
-					_, errs = checkSourceWithStdlib(src)
+					errs = checkSourceAtPathWithStdlib(src, path)
 					break
 				}
 			}
@@ -84,6 +101,22 @@ func TestHandleEquality_EveryStdHandleIsRejected(t *testing.T) {
 			}
 		})
 	}
+}
+
+// checkSourceAtPathWithStdlib checks src as the file at path ("" for none),
+// as checkSourceAsWrittenWithStdlib does, and returns its errors.
+func checkSourceAtPathWithStdlib(src, path string) []analysis.TypeError {
+	nodes, err := analysis.ParseTestSource(src)
+	if err != nil {
+		panic(err)
+	}
+	nodes, _ = analysis.LowerDerives(nodes)
+	lib := loadStd()
+	fa := analysis.BuildFileWithStdlibAtPath(nodes, lib.Primitives, lib.Modules, "", nil, path)
+	analysis.AttachStdlibProjectImpls(fa, lib.Files)
+	errs := append([]analysis.TypeError(nil), fa.TypeErrors...)
+	errs = append(errs, analysis.BuildTypes(fa, nodes)...)
+	return append(errs, analysis.CheckTypes(fa, nodes)...)
 }
 
 // A handle is no Set element or Map key, and meets no Hashable bound.
@@ -109,9 +142,11 @@ func TestHandleEquality_AReaderIsNoKey(t *testing.T) {
 // A struct with its own `impl Equatable` compares through that impl, so a
 // handle among its fields is no error.
 func TestHandleEquality_AdmitsATypeWithItsOwnImpl(t *testing.T) {
-	src := `struct Job
+	src := `import std::io.Reader
+
+struct Job
     id: Int
-    ctx: Context
+    input: Reader
 end
 
 impl Equatable for Job
@@ -121,7 +156,7 @@ impl Equatable for Job
 end
 
 fn main()
-    j = Job{id: 1, ctx: Context.root()}
+    j = Job{id: 1, input: Reader.from_text("x")}
     _ = j == j
 end
 `

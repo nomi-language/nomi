@@ -103,10 +103,10 @@ pub enum Json
     //! names: Result<Map<String, Int>, Json.Error> = Json.decode_as(`{"a": 1}`)
     //! assert names == Ok({"a" => 1})
     //!
-    //! shape = Json.decode_as<List<Int>>("[1, true]") |> Result.map_err(&Display.to_string(&1))
+    //! shape = Json.decode_as<List<Int>>("[1, true]") |> Result.map_err(Display.to_string)
     //! assert shape == Err("[1]: expected Int, got bool")
     //!
-    //! syntax = Json.decode_as<List<Int>>("[1,") |> Result.map_err(&Display.to_string(&1))
+    //! syntax = Json.decode_as<List<Int>>("[1,") |> Result.map_err(Display.to_string)
     //!
     //! assert syntax
     //!     == Err("json decode error at line 1, col 4: unexpected end of input: incomplete JSON value")
@@ -184,8 +184,9 @@ end
 
 // The element decoder arrives as a closure rather than being reached through
 // `T.from_json`: a type parameter's concrete binding lives on the activation
-// that supplied the type argument, so a capture written in the impl body
-// sees it (`&T.from_json(&1)`) but a separate generic helper does not.
+// that supplied the type argument, so a lambda written in the impl body
+// sees it (`fn item -> T.from_json(item)`) but a separate generic helper
+// does not.
 fn decode_list<T>(
     items:       List<Json>,
     index:       Int,
@@ -391,7 +392,7 @@ pub fn tagged_entry(
                     Err(Json.ShapeError{path: [], expected:, got: "object with no keys"})
 
                 _ ->
-                    keys = Map.keys(fields) |> Iter.map(&Debug.inspect(&1)) |> Iter.to_list()
+                    keys = Map.keys(fields) |> Iter.map(Debug.inspect) |> Iter.to_list()
 
                     Err(
                         Json.ShapeError{
@@ -455,7 +456,7 @@ end
 //! todo = Json.decode_as<{title: String, order: Option<Int>}>(`{"title": "milk", "id": 3}`)
 //! assert todo == Ok({title: "milk", order: None})
 //!
-//! missing = Json.decode_as<{title: String}>("{}") |> Result.map_err(&Display.to_string(&1))
+//! missing = Json.decode_as<{title: String}>("{}") |> Result.map_err(Display.to_string)
 //! assert missing == Err("title: expected String, got missing")
 //!
 //! assert Int.from_missing() == None
@@ -570,7 +571,7 @@ end
 impl ToJson for List<T> where T: ToJson
     fn to_json(value: List<T>) -> Json
         Json.Arr(
-            Iter.map(value, &ToJson.to_json(&1))
+            Iter.map(value, ToJson.to_json)
             |> Iter.to_list()
         )
     end
@@ -579,7 +580,7 @@ end
 impl FromJson for List<T> where T: FromJson
     fn from_json(json: Json) -> Result<List<T>, Json.ShapeError>
         case json
-            Json.Arr(items) -> decode_list(items, 0, [], &T.from_json(&1))
+            Json.Arr(items) -> decode_list(items, 0, [], T.from_json)
             _               -> Err(shape_error_root("List", json))
         end
     end
@@ -588,7 +589,7 @@ end
 impl ToJson for Vector<T> where T: ToJson
     fn to_json(value: Vector<T>) -> Json
         Json.Arr(
-            Iter.map(value, &ToJson.to_json(&1))
+            Iter.map(value, ToJson.to_json)
             |> Iter.to_list()
         )
     end
@@ -599,7 +600,7 @@ impl FromJson for Vector<T> where T: FromJson
     fn from_json(json: Json) -> Result<Vector<T>, Json.ShapeError>
         case json
             Json.Arr(items) ->
-                case decode_list(items, 0, [], &T.from_json(&1))
+                case decode_list(items, 0, [], T.from_json)
                     Ok(list) -> Ok(Iter.to_vector(list))
                     Err(e)   -> Err(e)
                 end
@@ -613,7 +614,7 @@ end
 impl ToJson for Set<T> where T: ToJson
     fn to_json(value: Set<T>) -> Json
         Json.Arr(
-            Iter.map(value, &ToJson.to_json(&1))
+            Iter.map(value, ToJson.to_json)
             |> Iter.to_list()
         )
     end
@@ -624,7 +625,7 @@ impl FromJson for Set<T> where T: FromJson
     fn from_json(json: Json) -> Result<Set<T>, Json.ShapeError>
         case json
             Json.Arr(items) ->
-                case decode_list(items, 0, [], &T.from_json(&1))
+                case decode_list(items, 0, [], T.from_json)
                     Ok(list) -> Ok(Iter.to_set(list))
                     Err(e)   -> Err(e)
                 end
@@ -690,12 +691,12 @@ impl FromJson for Result<T, E> where T: FromJson, E: FromJson
     //!
     //! both = Json.decode_as<Result<Int, String>>(`{"Ok": 3, "Err": "x"}`)
     //!
-    //! assert both |> Result.map_err(&Display.to_string(&1)) == Err(
+    //! assert both |> Result.map_err(Display.to_string) == Err(
     //!     "expected Result as {\"Ok\": value} or {\"Err\": error}, got object with keys \"Err\", \"Ok\""
     //! )
     //!
     //! wrong = Json.decode_as<Result<Int, String>>(`{"Ok": "3"}`)
-    //! assert wrong |> Result.map_err(&Display.to_string(&1)) == Err("Ok: expected Int, got string")
+    //! assert wrong |> Result.map_err(Display.to_string) == Err("Ok: expected Int, got string")
     //
     fn from_json(json: Json) -> Result<Result<T, E>, Json.ShapeError>
         case tagged_entry(json, `Result as {"Ok": value} or {"Err": error}`, ["Ok", "Err"])
@@ -720,7 +721,7 @@ end
 
 impl ToJson for Map<String, V> where V: ToJson
     fn to_json(value: Map<String, V>) -> Json
-        Json.Obj(Map.map_values(value, &ToJson.to_json(&1)))
+        Json.Obj(Map.map_values(value, ToJson.to_json))
     end
 end
 
@@ -781,7 +782,7 @@ impl FromJson for Instant
     //! assert Instant.from_json(Json.String("2023-11-14T23:13:20.25+01:00")) == Ok(i)
     //!
     //! assert Instant.from_json(Json.String("2023-11-14"))
-    //! |> Result.map_err(&Display.to_string(&1)) == Err(
+    //! |> Result.map_err(Display.to_string) == Err(
     //!     "expected RFC 3339 timestamp, got string \"2023-11-14\""
     //! )
     //
@@ -791,7 +792,7 @@ impl FromJson for Instant
         case json
             Json.String(text) ->
                 OffsetDateTime.parse(text)
-                |> Result.map(&Anchored.to_instant(&1))
+                |> Result.map(Anchored.to_instant)
                 |> Result.map_err(fn _ -> shape_error_text(expected, json))
 
             _ ->
@@ -814,7 +815,7 @@ impl FromJson for Date
     //! d = Date"2026-05-04"
     //! assert Date.from_json(ToJson.to_json(d)) == Ok(d)
     //!
-    //! assert Date.from_json(Json.String("2026-13-01")) |> Result.map_err(&Display.to_string(&1)) == Err(
+    //! assert Date.from_json(Json.String("2026-13-01")) |> Result.map_err(Display.to_string) == Err(
     //!     "expected date as YYYY-MM-DD, got string \"2026-13-01\""
     //! )
     //
@@ -847,7 +848,7 @@ impl FromJson for NaiveDateTime
     //! dt = NaiveDateTime"2026-05-04T12:30:05"
     //! assert NaiveDateTime.from_json(ToJson.to_json(dt)) == Ok(dt)
     //!
-    //! assert NaiveDateTime.from_json(Json.Int(0)) |> Result.map_err(&Display.to_string(&1)) == Err(
+    //! assert NaiveDateTime.from_json(Json.Int(0)) |> Result.map_err(Display.to_string) == Err(
     //!     "expected date-time as YYYY-MM-DDTHH:MM:SS, got int"
     //! )
     //
@@ -879,7 +880,7 @@ impl FromJson for Time
     //! t = Time"12:30:05"
     //! assert Time.from_json(ToJson.to_json(t)) == Ok(t)
     //!
-    //! assert Time.from_json(Json.String("12:30")) |> Result.map_err(&Display.to_string(&1)) == Err(
+    //! assert Time.from_json(Json.String("12:30")) |> Result.map_err(Display.to_string) == Err(
     //!     "expected time as HH:MM:SS, got string \"12:30\""
     //! )
     //
@@ -910,9 +911,7 @@ impl FromJson for Decimal
     /// Reads decimal text, as `to_json` writes it, exactly. A JSON number is
     /// read too: a whole number exactly, and one with a fraction only as
     /// exactly as `Json.decode` holds it, which is as a `Float`.
-    //! assert Decimal.from_json(ToJson.to_json(12.50d)) |> Result.map(&Display.to_string(&1)) == Ok(
-    //!     "12.50"
-    //! )
+    //! assert Decimal.from_json(ToJson.to_json(12.50d)) |> Result.map(Display.to_string) == Ok("12.50")
     //!
     //! assert Decimal.from_json(Json.String("123456789012345678901234567890.5"))
     //!     == Ok(123_456_789_012_345_678_901_234_567_890.5d)
@@ -920,7 +919,7 @@ impl FromJson for Decimal
     //! assert Decimal.from_json(Json.Int(7)) == Ok(7d)
     //! assert Decimal.from_json(Json.Float(2.5)) == Ok(2.5d)
     //!
-    //! assert Decimal.from_json(Json.String("1,5")) |> Result.map_err(&Display.to_string(&1)) == Err(
+    //! assert Decimal.from_json(Json.String("1,5")) |> Result.map_err(Display.to_string) == Err(
     //!     "expected decimal as text or a number, got string \"1,5\""
     //! )
     //
@@ -950,7 +949,7 @@ end
 // `Json.encode_as`, which takes a `ToJson` value: the instance knows the
 // type, so it dispatches statically and boxes nothing.
 fn export_argument<T>(text: String) -> Result<T, String> where T: FromJson
-    Json.decode_as<T>(text) |> Result.map_err(&Display.to_string(&1))
+    Json.decode_as<T>(text) |> Result.map_err(Display.to_string)
 end
 
 // What a missing key of an anonymous struct's field of type T reads as. The

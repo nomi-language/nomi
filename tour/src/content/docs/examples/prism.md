@@ -73,8 +73,8 @@ fn next_hit(beam: Laser, from: Option<Int>, prisms: List<Prism>) -> Option<Prism
         {prism:, along: dx * across + dy * up, off: Float.abs(dx * up - dy * across)}
     end)
     |> Iter.filter(fn hit -> hit.along > 0.0 and hit.off < hit.along * tolerance)
-    |> Iter.min_by(.along)
-    |> Option.map(.prism)
+    |> Iter.min_by(fn hit -> hit.along)
+    |> Option.map(fn hit -> hit.prism)
 end
 
 // FILE: prism_test.nomi
@@ -319,8 +319,9 @@ test "find sequence"
 end
 ```
 <!-- expect
+ok find_sequence //! test lines 28-29
 ok find sequence (14 cases)
-test result: ok. 14 passed, 0 failed
+test result: ok. 15 passed, 0 failed
 -->
 
 ## How it's written

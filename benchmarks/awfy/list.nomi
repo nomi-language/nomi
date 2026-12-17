@@ -60,5 +60,5 @@ fn benchmark() -> Int
 end
 
 fn main() -> Result<Unit, String>
-    harness.run("List", App.config, fn inner -> harness.repeat?(inner, benchmark, &(&1 == 10)))
+    harness.run("List", App.config, fn inner -> harness.repeat?(inner, benchmark, fn n -> n == 10))
 end

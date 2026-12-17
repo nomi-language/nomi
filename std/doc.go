@@ -23,8 +23,8 @@
 // games, over std::picture and std::canvas),
 // lib/sql/postgres (the Postgres driver, over std::net and std::tls),
 // lib/sql/migrate (the migration runner sqlkit's `migrate` calls),
-// lib/sql/sqlkit, lib/jobs/postgres and lib/storage/s3, which are Nomi
-// alone over std and the drivers. No lib package binds Go.
+// lib/sql/sqlkit and lib/storage/s3,
+// which are Nomi alone over std and the drivers. No lib package binds Go.
 //
 // Each lib package is a directory of this repository with its own
 // nomi.toml, and holds no Go. One release tag versions the repository, so
@@ -38,7 +38,8 @@
 // generated-code check and `nomi effects --check` on each. Its postgres
 // runs skip without `initdb` and `postgres` on PATH and on
 // Windows. The tour attaches the Nomi sources of each lib package a block
-// imports (internal/tourpackages package doc).
+// imports, read from the package's directory, which lib/embed.go, the one
+// Go file under lib/, embeds (internal/tourpackages package doc).
 //
 // # What host means
 //
@@ -72,7 +73,12 @@
 //
 // # Logging and actors
 //
-// std/log, std/log/testing and std/actors are Nomi alone, no `host fn`. A
+// std/log and std/log/testing are Nomi alone, no `host fn`, and so is
+// std/actors but for an actor's inbox and the slot a call waits on
+// (std/actors/host's `Inbox` and `Slot`, rt's ActorInbox and ReplySlot)
+// and what `Owner.serve` and `Owner.spawn` call: `Scope.start_serving?`,
+// `Supervisor.start_serving?`, and `Closer.start` and
+// `Closer.start_serving?` for `Actor.as_owner`. A
 // `Logger` is an opaque struct over a private `Sink`: text, JSON, discard,
 // or the recorder's, which writes each record as one JSON array (time in
 // nanoseconds, level, message, then `[key, kind, value]` per field) that
@@ -82,58 +88,177 @@
 // no prelude, so it imports `debug.Debug` for the synthesized `impl Debug`
 // headers, which the unused-import check counts as a use.
 //
-// An actor is a task under the caller's supervisor looping over
-// `Receiver.receive` on its inbox (64 messages unless `Actor.start` says
-// otherwise), folding each message into its state, ending when the inbox
-// closes. `Actor.call` sends a message around a one-slot reply channel and
-// waits with `Receiver.receive_within` (five seconds by default). Both
-// defaults sit before the trailing function, so an omitted one is filled as
-// in any cross-file call: the callback goes to the last slot and the
+// An actor is a task of the owner `Actor.new` is passed, a supervisor or
+// a block's scope, looping (`hold`) over `Inbox.take` on its inbox (64
+// letters unless the call says otherwise) and ending when the inbox
+// closes. It holds a private `Held`: the value, the callers whose
+// function answered `Wait`, oldest first, each its slot and its attempt,
+// whether the step just taken changed the value, and the length at which
+// that list is next pruned. The inbox holds `Letter`s: a
+// change sent with no caller, a call's step with its slot, and `Closed`,
+// which the inbox was made with and which `take` answers once it is
+// closed and drained, so a take answers a value of the type parameter on
+// its own and the generated adapter builds no Option around one. Each
+// letter's step is a function on `Held`. `Inbox<M>`'s parameter is
+// phantom to the builder (internal/irbuild's stdHostSpecs), since every
+// inbox is one rt handle; its functions that name `M` elsewhere cross it
+// as the machine's own value. `get_and_update`'s `on_undelivered` is a default
+// before the trailing function, so an omitted one is filled as in
+// any cross-file call: the callback goes to the last slot and the
 // instance's accessor fills the default (`slottedOperands`,
 // `methodInstAccessors` in internal/irbuild).
+//
+// A sent change runs in the actor's task, so its trap ends the run. A call
+// puts a `Slot` in its letter and waits on it. The slot is a `host type`
+// of the nested internal module std/actors/host, since a module lowered
+// with each program declares no `host type`; it holds a value of any type,
+// so a `Letter<T>` carries it whatever the call answers. The caller's
+// `defer on error`, which runs when the caller traps or is canceled and
+// does not wait, withdraws from it. The actor runs a call's step with
+// `Slot.run` (rt's ReplySlotRun, through `answer`): in the actor's own
+// task, stopped as a canceled task is when the caller withdraws, and not
+// run at all when it withdrew first. Its `Outcome` gives the next `Held`,
+// or keeps the old one when the step trapped (the caller gets `Trapped`
+// with the trap's text from the `Failed` outcome, and the trap fails no
+// block) or was stopped. The step answers the slot with `Slot.answer?`,
+// and the actor's `Trapped` or `Stopped` refuses it; neither waits. An
+// answer the slot refuses, or the caller's withdrawal finds and did not
+// return, goes to the caller's `back`. For a call given `on_undelivered`, that
+// sends the change `on_undelivered` makes of it with `Inbox.hand_back` (rt's
+// ActorInboxHandBack), which never waits, past the inbox's size, since the
+// actor's own task may hand an answer back into its own full inbox.
+// `Actor.send_or_drop` puts with `Inbox.put_now` (rt's ActorInboxPutNow),
+// which answers whether the inbox had room and never waits.
+// `Actor.send_after` puts with `Inbox.put_after` (rt's ActorInboxPutAfter):
+// a runtime timer, no task, that queues the change as a hand-back does
+// once it fires, and drops it on an inbox closed by then. A change the
+// actor's own task sent belongs to that run of the task: rt drops it,
+// pending or queued, when the run ends, so a restart that runs `on_start`
+// again does not double a timer.
+//
+// `get`, `update` and `get_and_update` send one kind of call, built by
+// `attempted`: its step runs the caller's attempt once, inside the call
+// (`arrived`). The attempt turns the function's `Turn` into a `Tried`:
+// `Answered` with the next value, `Waits`, or `Done` for a `get` that
+// was answered, which leaves the value as it was. Only an attempt that
+// waits is kept, as a `Waiter`, so a call answered at once keeps nothing.
+// After a step that changed the value, `settled` tries the callers
+// waiting, each attempt through `answer` on the caller's own slot, so a
+// caller that left is skipped and a trap answers its own caller
+// `Trapped`. A slot therefore runs as many times as its caller waits (rt's
+// ReplySlotRun makes each run's context afresh). An arrival that finds the
+// list at its prune length first drops the callers that left, found by a
+// `Slot.run` of nothing, which runs nothing on a withdrawn slot. A run that
+// ends with a trap or a cancellation (a `defer on error` per letter), and
+// the run's end, refuse each caller still waiting `Stopped`, since a
+// deferred call has no trap text. Both keep the state with the inbox too
+// (`run_ended`, rt's ActorInboxKeep), where a restart finds it: the run's
+// closure gives it to `on_restart`, which makes the state of the new run.
+// What is kept is dropped once `on_start` has returned, so a start that
+// traps before then leaves it for the next, and when the task has ended for
+// good. `on_start` runs at the start of each run, after `on_restart` and
+// before the first take.
+//
+// An actor that will not run again shuts its inbox (`shut`): it closes
+// the inbox and answers each queued call `Stopped`, so a later change or
+// call answers `Stopped` too. `Actor.new` starts the actor with
+// `Owner.serve`, the one function both owners answer, passing the
+// inbox's `Closer` (`Inbox.closer`, rt's Closer: the inbox with its
+// element type left out, so `Owner` stays non-generic and std's impls of
+// it are lowered once for the process) and `shut` as
+// the function to run once the task will not run again. A Scope serves
+// with `Scope.start_serving?` (rt's ScopeServe) and a Supervisor with
+// `Supervisor.start_serving?` (rt's SupervisorServe), `host fn`s std
+// declares without `pub`. Both owners end what they serve by one rule (rt
+// package doc, "Ending what an owner serves"): a stream's queue closes when
+// the owner begins to end, and the actors' inboxes close after the owner's
+// other tasks have ended (a block's spawned tasks, `Scope.start`, or every
+// supervisor's ordinary tasks after their grace period), one at a time,
+// the actor started last first, each ended before the next closes. So an
+// actor's `on_stop` function finds the actors started before it open,
+// whichever owner holds them. A block's task runs `ended` as it ends, on a
+// trap or a cancel among other ways; a supervisor runs `ended` once the
+// task has ended for good: it completed, or it failed and the restart rule
+// gave up. It never runs between restarts, so a restarted actor keeps its
+// queue and its place in the order. A task the drain closed is not
+// restarted. An owner that has ended, or whose actors have begun to close,
+// starts nothing, and `ended` runs at once. A completed actor's inbox is
+// already closed and empty, so `shut` does nothing there; a task the drain
+// cancels runs nothing, and its inbox is already closed.
+//
+// `Actor.as_owner(actor)` answers a third `Owner`, std::actors'
+// `ActorOwner`, which holds the actor's `Closer`. Its `serve`
+// calls `Closer.start_serving?` and its `spawn` `Closer.start`, std::tasks'
+// `host fn`s, which the machine answers on the actor's own owner, read
+// from rt (rt's ActorOwnerOf), with the actor as the task's parent: the
+// task is the actor's helper, which closes just before it and ends with
+// its run (rt/served.go, "An actor's helpers"). A spawn is an ordinary
+// task of the actor's owner, and on an actor that has closed or ended
+// nothing starts.
 //
 // # Background jobs
 //
 // std/jobs and std/jobs/testing are Nomi alone. A `Job<A>` erases to a
-// `Handler` through `impl Handler for Job<A> where A: FromJson`, so a worker
-// keys a `List<Handler>` of mixed argument types by kind in a `Map`. No
-// `Handler` or `Queue` function returns `self` or takes two `self` operands,
+// `AnyJob` through `impl AnyJob for Job<A> where A: FromJson`, so a worker
+// keys a `List<AnyJob>` of mixed argument types by kind in a `Map`. No
+// `AnyJob` or `JobStore` function returns `self` or takes two `self` operands,
 // so both dispatch on interface values. `jobs.enqueue<A>` is a free function
 // writing through `Queue.insert` on the caller's `Conn`.
 //
-// `run_one` runs the handler in a task plus a second task that waits on
-// `Task.outcome` and sends it on a channel, so the worker's `select` over
-// that channel and `Arm.after(timeout)` sees a trap at once and a timeout
-// before the handler ends; a timeout calls `Task.cancel`, which reaches a
-// host call in progress through the frame it runs on. A library cannot set `App.context`, so
-// the timeout is the worker's.
+// `run_one` runs the handler in a task and waits for its `Task.outcome`
+// under `Task.with_timeout(timeout)`, so it sees a trap at once and a timeout
+// before the handler ends; then it cancels the task, which reaches a host
+// call in progress through the frame it runs on. The timeout is the
+// worker's.
 //
 // `Worker.new` creates two supervisors, so it can run while boot builds the
-// app value: `loops` (`.Transient`, shutdown timeout two seconds longer than
-// the jobs') holds the claim loop, the queue's watcher and the scheduler;
-// `runs` holds the jobs, with `max_running`. Handlers arrive in
+// app value: `loops` (`.Transient`) holds the claimer, the scheduler and
+// what the queue's watcher starts; `runs` holds the jobs, with
+// `max_running`. Both have the worker's shutdown timeout. Handlers arrive in
 // `Worker.start`, in `main`, because boot runs what it references and a
-// handler reads app fields. The claim loop takes a slot (a buffered channel
-// of `max_running` units), claims one job, spawns it under `runs`, and
-// charges the rate's GCRA token bucket; an empty claim returns the slot,
-// runs `rescue` and `prune`, and waits on the wake channel or the poll.
-// Drain closes the wake channel; the loop then flushes `runs` for the grace
-// period, by which time `runs` has canceled the rest, and sends `release`
-// for its worker id. A task beside the handler renews the lease every third
-// of it.
+// handler reads app fields. The claimer is an actor of a private
+// `Claiming`, and each change it runs calls one `claim` with an `Event`:
+// `Woken` (from the queue's `watch`, sent with `Actor.send_or_drop`, so a
+// wake never waits), `SlotFreed` (from each run as it ends) and `TimerDue`
+// (its own, sent with `send_after`). `on_start` sends the first `Woken`
+// with `send_after` at once, at each start, and `on_restart` forgets the
+// timer, which ended with the run that armed it. Each change captures the
+// actor, which `claim` passes on to what arms a timer or starts a run.
+// Each change claims one job at a time while a slot is free and the
+// rate's `next_allowed` has passed, spawning
+// each under `runs` with `Supervisor.spawn_with_end`, whose `ended` sends
+// `SlotFreed`. A slot is free while `runs` has fewer than `max_running`
+// unfinished tasks (`Supervisor.unfinished`, rt's SupervisorUnfinished),
+// a count a run leaves before its `ended` runs, so the claimer keeps no
+// count of its own, and one its supervisor starts again after a crash
+// counts the runs still going. A freed slot claims only when the claimer
+// had stopped for want of one, since otherwise a wake or its timer comes
+// next. A claim moves `next_allowed` to `max(next_allowed, now - slack) +
+// interval`, with `slack` the burst's `interval * (burst - 1)`. An empty
+// claim runs `rescue` and `prune` and arms a tick a poll later; a rate that
+// says wait arms one at the instant it allows. One tick is armed at a time:
+// one that a sooner one replaced still arrives, as one more claim. Once the
+// program starts shutting down the claimer claims nothing (`timer.slept?`
+// of no time answers `False`). The drain gives `runs` its grace period and
+// cancels what is left, then closes the claimer's inbox before the store's
+// actors, which were started before it: it handles what was queued, and
+// its `on_stop` calls `release` for its worker id. A task beside the handler
+// renews the lease every third of it, and is canceled when the run ends.
 //
 // A unique key is resolved in Nomi: `Unique.key_for` writes kind, key and,
 // with a period, the period's start as one JSON array, so no two part lists
-// write one key; `NewJob` carries the string and the states it is held in.
+// write one key; `NewJob` carries the string and when the key is free again.
 // A backend compares strings only. Priority orders claims before due time.
 //
-// Schedules. Given any, `Worker.start` runs a loop in `loops` that calls
-// `enqueue_due` per schedule, then waits on a stop channel (closed on
-// drain) or the earliest next tick. `enqueue_due` reads `Queue.last_tick`,
+// Schedules. Given any, `Worker.start` starts a second actor in `loops`,
+// with one change, that calls `enqueue_due` per schedule and sends itself
+// the next with `send_after` at the earliest next tick, the first from
+// `on_start`; the drain drops that change. `enqueue_due` reads
+// `JobStore.last_tick`,
 // finds the latest tick at or before now, and passes its job to
-// `Queue.record_tick`, which records the tick and inserts the job in one
+// `JobStore.record_tick`, which records the tick and inserts the job in one
 // transaction. The job's unique key is the schedule's name and the tick,
-// held across every state, so a racing second process's duplicate is turned
+// held until the job is deleted, so a racing second process's duplicate is turned
 // away by the key; the record only spares the insert. With no record a
 // scheduler records now and enqueues nothing, which tells a new schedule
 // from one that was down. Interval ticks are whole multiples since the
@@ -148,20 +273,47 @@
 // then a walk forward. `Cron` is a `CheckedLiteral` refusing any slot, so
 // `build` cannot fail; `Cron.parse` is the same at check and run time.
 //
-// Postgres. lib/jobs/postgres is Nomi over lib/sql/postgres. Renew, settle
+// Postgres. postgres::jobs is jobs.nomi in lib/sql/postgres. Renew, settle
 // and release match on id, attempt and worker, so a settle after a rescue
 // changes nothing; the table name option rewrites `nomi_jobs` in each
-// statement. The watcher relays `Listener.forward` into a `select` with the
-// drain-closed stop channel, so it ends when shutdown starts. A unique key
+// statement. The watcher is an actor whose changes connect and report a
+// listener lost. `on_start` sends the first connect with `send_after`, and
+// `on_restart` drops the listener, which ended with the last run.
+// A connect opens a listener under the watcher (`Actor.as_owner`), known by
+// when it was opened, and starts a task under the worker's `loops` that
+// reads `Listener.stream`, wakes the worker for each notification, and
+// sends `lost` with that time when the stream ends with an error. `lost`
+// closes the listener and connects again five seconds later with
+// `send_after`, but only for the listener it holds: a restart ends the
+// earlier start's listener, whose reader runs on and reports it lost to
+// the new start. The drain stops the stream, so the reading task returns. A unique key
 // is a partial unique index over rows that hold one
-// (`unique_states = 'kept' OR state IN ('available', 'running')`); an insert
+// (`unique_until = 'deleted' OR state IN ('available', 'running')`); an insert
 // is `ON CONFLICT ... DO NOTHING`, then, if nothing was stored, a select of
 // the holder (the insert waits for an open transaction holding the key, so
 // the select sees its outcome). Ticks are rows of `<table>_schedules`,
-// upserted with `GREATEST`. `install` also runs schema_upgrade.sql's
-// `ADD COLUMN IF NOT EXISTS` statements. `std::jobs::testing.conformance` is the
-// backend suite: `Inline` passes it without the rollback rule, and
-// lib/jobs/postgres passes all of it on `postgres.scratch()`.
+// upserted with `GREATEST`. `install` also runs jobs_schema_upgrade.sql's
+// `ADD COLUMN IF NOT EXISTS` statements.
+//
+// SQLite. sqlite::jobs is jobs.nomi in lib/sql/sqlite, with the same
+// statements where SQLite has them. `install` runs jobs_schema.sql, which an
+// `embed` declaration carries, so the tables are written once. A claim is
+// one `UPDATE ... WHERE id IN (SELECT ... LIMIT n) RETURNING`, never a
+// select then an update, which a second connection's write would make
+// busy; RETURNING has no order, so the claim sorts. Every time is
+// `Instant.now()` bound as a parameter, written as the driver's UTC text,
+// which sorts in time order with or without a fraction. Queue and kind
+// lists are JSON arrays read by `json_each`. With no `NOTIFY`, the store
+// is an actor under the owner `store` takes, holding each worker's wake;
+// an insert that stores a job sends it, with `send_or_drop`, a change that
+// calls them. The woken claim runs on the store's connection, which runs a
+// statement only after a transaction open on it ends, so it sees the
+// enqueue once committed. Ticks are upserted with `max`.
+//
+// `std::jobs::testing.conformance` is the backend suite: `Memory` passes
+// it without the rollback rule, postgres::jobs passes all of it on
+// `postgres.scratch()`, and sqlite::jobs on an in-memory database and
+// on two connections to one file.
 //
 // # Mail
 //
@@ -321,8 +473,8 @@
 // temporary files) and decodes `%XX`. S3's `ListObjectsV2` pages on the
 // server with an opaque token.
 //
-// `Memory` keeps a `Map<String, Object>` in a `Channel<State>` of capacity
-// one, as `std::jobs::testing.Inline` does. `std::storage::testing.conformance` runs
+// `Memory` keeps a `Map<String, Object>` in an `Actor<State>`, as
+// `std::jobs::testing.Memory` does. `std::storage::testing.conformance` runs
 // each rule on a fresh store from `open`; `Memory` passes it, and the
 // corpus runs the local store through it in a sandbox and in a temporary
 // directory.
@@ -337,9 +489,9 @@
 // differs, so Go sends what was signed. Error documents and `ListObjectsV2`
 // pages are read with std/xml. Each attempt is signed afresh; one that ends
 // `Unavailable` (transport failure, 429 or 5xx) retries after 100 ms, then
-// 400 ms, plus up to half again from the clock's nanoseconds. A library
-// cannot read the context, so a retry does not check the deadline; a passed
-// deadline unwinds the task. Tests sign AWS's three published examples and
+// 400 ms, plus up to half again from the clock's nanoseconds. A retry
+// checks no time limit; a `Task.with_timeout` around the call cancels the
+// task, which unwinds it. Tests sign AWS's three published examples and
 // use std/http/testing, including a fake server over a `Memory` that runs
 // the conformance suite and refuses a request whose escaped path differs
 // from `uri_encode`'s. lib/storage/minio runs the suite against a real

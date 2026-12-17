@@ -3,8 +3,10 @@
 The Postgres driver for Nomi's `std/sql`, written in Nomi: it speaks
 Postgres's frontend/backend protocol (version 3) over `std::net` and
 `std::tls`, so a program that uses it needs no C compiler and no
-`libpq`. `postgres.pool(url)` returns a `Conn`, std/sql's
-interface, so code written against `Conn` runs on it unchanged.
+`libpq`. `postgres.pool(owner, url)` returns a `Conn`, std/sql's
+interface, so code written against `Conn` runs on it unchanged. Its
+connections run under `owner`: a `concurrent` block's scope, where they
+end with the block, or a supervisor, which an app's `boot` makes.
 
 ```sh
 nomi add github.com/nomi-language/nomi/lib/sql/postgres
@@ -22,38 +24,42 @@ import
 end
 
 fn main() -> Result<Unit, Error>
-    db = postgres.pool("postgres://localhost/notes")
-    defer sql.close_quietly(db)
+    concurrent scope
+        db = postgres.pool(scope, "postgres://localhost/notes")
+        defer sql.close_quietly(db)
 
-    _ = Conn.exec(
-        db,
-        Sql"CREATE TABLE IF NOT EXISTS notes (id BIGSERIAL PRIMARY KEY, body TEXT NOT NULL)",
-    )?
-
-    _ = Conn.exec(db, Sql"INSERT INTO notes (body) VALUES (${"hello"})")?
-    rows = Conn.query(db, Sql"SELECT body FROM notes")?
-
-    Iter.each(rows, fn row ->
-        io.print(
-            Row.get<String>(row, "body")
-            |> Result.with_default("?")
+        _ = try Conn.exec(
+            db,
+            Sql"CREATE TABLE IF NOT EXISTS notes (id BIGSERIAL PRIMARY KEY, body TEXT NOT NULL)",
         )
-    end)
 
-    Ok(Unit)
+        _ = try Conn.exec(db, Sql"INSERT INTO notes (body) VALUES (${"hello"})")
+        rows = try Conn.query(db, Sql"SELECT body FROM notes")
+
+        Iter.each(rows, fn row ->
+            io.print(
+                Row.get<String>(row, "body")
+                |> Result.with_default("?")
+            )
+        end)
+
+        Ok(Unit)
+    end
 end
 ```
 
 A program that uses the driver has the effects of `std::net` (it dials
-the server), `std::tls` (when the connection is TLS), `std::channels`
-(the pool's and each connection's state), `std::random` (the SCRAM nonce)
-and `std::instant` (the pool's ages and the reads' deadlines);
-`postgres.scratch()` adds `std::process`. `nomi effects --write` writes
-them into a project's `[effects]` tables.
+the server), `std::tls` (when the connection is TLS), `std::actors` and
+`std::tasks` (the pool, each connection and each transaction is an actor
+or an actor under the owner it is given), `std::streams`
+(`Listener.stream`), `std::random` (the SCRAM nonce) and
+`std::instant` (the pool's ages and the reads' deadlines);
+`postgres.scratch()` adds `std::process` and `std::timer`. `nomi
+effects --write` writes them into a project's `[effects]` tables.
 
 ## What it does
 
-- `postgres.pool(url)` is a pool of connections. It connects lazily: an
+- `postgres.pool(owner, url)` is a pool of connections. It connects lazily: an
   unreachable server, or a URL that does not parse, is `Error.Connection`
   from the first statement, so a program that must fail early calls
   `Conn.ping`. A statement runs on any connection of the pool, and waits
@@ -61,7 +67,7 @@ them into a project's `[effects]` tables.
   connection is dropped once it outlives `pool_max_conn_lifetime` (1 hour)
   or sits idle past `pool_max_conn_idle_time` (30 minutes), and one idle
   for over a second answers an empty query before a statement uses it.
-- `postgres.connect(url)` is one connection, opened now. A temporary table
+- `postgres.connect(owner, url)` is one connection, opened now. A temporary table
   lives on one connection, so code that uses one connects.
 - The URL is `postgres://user:password@host:port/name?key=value` or libpq's
   `key=value` words. The keys are `host`, `port`, `user`, `password`,
@@ -80,24 +86,24 @@ them into a project's `[effects]` tables.
   connection string itself is a `String` and shows it. Over TLS, SCRAM is
   bound to the connection (SCRAM-SHA-256-PLUS over `tls-server-end-point`)
   when the server offers it, as libpq does.
-- `Conn.begin_transaction` is `BEGIN` on a connection the transaction
-  holds until it commits or rolls back; on a transaction it is a
-  savepoint, which `commit` releases and `rollback` rolls back to. A
+- `Conn.transaction` is `BEGIN` on a connection the transaction holds
+  until its body returns and it commits or rolls back; on a transaction
+  it is a savepoint, released or rolled back to the same way. A
   statement must run on the innermost open transaction or savepoint, and
   the driver refuses one sent through an outer transaction.
 - One `Conn` may be shared by every task of a program. On a pool, a
   statement from another task while a transaction is open runs on another
   connection. On a `connect` connection, it waits for the transaction to
   end and then runs outside it; inside the transaction, use the `Conn` its
-  `begin` returned, since a statement through the connection would wait
+  body was handed, since a statement through the connection would wait
   for its own transaction.
 - Parameters are bound as `$1`, `$2`, ..., never spliced into the SQL. A
   statement is prepared the first time a connection runs its SQL and kept,
   so it runs in one round trip after that; a statement with no parameters
   given to `exec` is sent as a simple query, which may hold several
   statements, as a migration does.
-- A task that is canceled, or whose `Context.with_timeout` deadline
-  passes, while a statement runs stops within a tenth of a second. The
+- A task that is canceled while a statement runs, by `Task.cancel` or by a
+  `Task.with_timeout` around it, stops within a tenth of a second. The
   statement is canceled on the server, and the connection stays usable:
   the next statement on it reads what the server still sent for the
   stopped one first.
@@ -106,32 +112,31 @@ them into a project's `[effects]` tables.
   (`users_email_not_null`), which older servers do not report. A
   serialization failure or a deadlock is `Error.Serialization`; any other
   error is `Error.Database` with its SQLSTATE.
-- `postgres.listen(url, channel)` is a `Listener` on a connection of its
+- `postgres.listen(owner, url, channel)` is a `Listener` on a connection of its
   own: `Listener.wait` answers the next `Notification` sent on the
   channel (`NOTIFY` or `pg_notify`). `Listener.close` ends a `wait`
   running on another task with `Error.Closed`.
-- `Listener.receiver(listener, supervisor)` is the listener's
-  notifications as a channel, `Receiver<Result<Notification, Error>>`, so
-  one can be an arm of `Channel.select` beside a timer:
+- `Listener.stream(owner, listener)` is the listener's notifications as
+  a `Stream<Result<Notification, Error>>`: a task under the owner, an
+  app's supervisor or a `concurrent` block's scope, waits for each and
+  hands it over. `Stream.next` reads the next one, and `Task.with_timeout`
+  around it waits with a limit:
 
   ```nomi
-  notes = Listener.receiver(listener, App.workers)
+  notes = Listener.stream(App.workers, listener)
 
-  Channel.select([
-      Arm.receive(notes, fn note -> handle(note)),
-      Arm.after(Duration.seconds(30), fn -> poll()),
-  ])
+  case Task.with_timeout(Duration.seconds(30), fn -> Stream.next(notes))
+      Ok(Some(note)) -> handle(note)
+      Ok(None)       -> stop_listening()
+      Err(_)         -> poll()
+  end
   ```
 
-  A task under the supervisor, which an app creates in `boot`, runs
-  `Listener.forward`, which a program can also run in a task of its own.
-  The channel closes when the task ends: after `close`, when the task is
-  canceled (as the supervisor's drain does at shutdown), or after a
-  connection failure, which arrives first as a last value, `Err(e)`. So
-  `None` means the listener was closed or the program is stopping, and
-  `Err` means the connection failed. While the channel is full the task
-  looks every 200 milliseconds at whether the listener was closed, so
-  `close` ends it even when nothing reads the channel.
+  A connection failure arrives as the last value, `Err(e)`. After
+  `Listener.close` the stream ends once its notifications are read, so
+  `None` means the listener was closed or the stream stopped, and `Err`
+  means the connection failed. `Stream.stop` ends it at once, and so
+  does its owner ending (a block's end, a supervisor's drain).
 - `postgres.scratch()` is the URL of a fresh empty database on a
   throwaway server, for tests. The first call in a process starts the
   server with the `initdb` and `postgres` on `PATH`, in a temporary
@@ -154,6 +159,9 @@ them into a project's `[effects]` tables.
   Postgres 12 or later). A view's column is described through the view's
   definition, as the table column that one reads. It drops the scratch
   database before it answers.
+- `postgres::jobs` keeps `std::jobs`' queue in a Postgres table:
+  `postgres::jobs.store(db, url)` is a `JobStore`. [JOBS.md](JOBS.md) is
+  its manual.
 - In the browser (the tour's wasm build) std::net has no sockets, so every
   call answers `Error.Connection`.
 
@@ -186,15 +194,15 @@ list of ids, and an array column reads as a `List<T>`
 | `auth.nomi` | SCRAM-SHA-256, with or without channel binding, and MD5, as functions from the server's message to the client's. |
 | `types.nomi` | Each type's binary and text form, by OID. |
 | `failures.nomi` | The `sql.Error` of each SQLSTATE. |
-| `cell.nomi` | State several tasks share one at a time, which a stopped task never leaves taken. |
-| `wire.nomi` | One connection: opening it, sending, reading, canceling. |
+| `wire.nomi` | One connection, its reads and writes run by an actor: opening it, sending, reading, canceling. |
 | `session.nomi` | Statements on one connection: prepared, bound and executed, or simple. |
-| `pooled.nomi` | The pool, its permits and idle connections, and transactions. |
+| `pooled.nomi` | The pool, an actor that lends its connections in the order asked, and transactions, each an actor. |
 | `scratch.nomi` | The throwaway server. |
 | `describe.nomi` | What sqlkit asks of a schema. |
+| `jobs.nomi` | The job store, over the public API. |
 
-Everything but `wire.nomi`, `session.nomi`, `pooled.nomi`, `scratch.nomi`
-and `describe.nomi` is pure, tested against recorded bytes and the RFCs'
+Everything but `wire.nomi`, `session.nomi`, `pooled.nomi`, `scratch.nomi`,
+`describe.nomi` and `jobs.nomi` is pure, tested against recorded bytes and the RFCs'
 examples.
 
 ## Not built
@@ -218,5 +226,6 @@ examples.
 throwaway server, so they need `initdb` and `postgres` on `PATH`. Without
 them the tests fail, since a Nomi test cannot skip itself.
 `wire_test.nomi` answers a client's password with a server written in the
-test, for each method, and `messages_test.nomi` and
+test, for each method, and runs a pool of one connection and a listener
+against another, which answers every query; `messages_test.nomi` and
 `types_test.nomi` read recorded bytes.

@@ -10,11 +10,16 @@ import (
 	"github.com/nomi-language/nomi/vmhost"
 )
 
-const deadlockProgram = `import std::channels.{Channel, Receiver}
+const deadlockProgram = `import
+  std::actors.Actor
+  std::actors.Turn.{self, Wait}
+end
 
 pub fn wait_forever() -> Option<Int>
-  ch = Channel.unbuffered<Int>()
-  Receiver.receive(ch.receiver)
+  concurrent scope
+    silent = Actor.new(scope, Unit)
+    Actor.get(silent, fn _ -> Wait as Turn<Int>) |> Result.to_option()
+  end
 end
 
 pub fn add(a: Int, b: Int) -> Int
@@ -43,8 +48,8 @@ func TestCall_ADeadlockedCallAnswersTheReport(t *testing.T) {
 	if err == nil {
 		t.Fatal("a deadlocked call answered no error")
 	}
-	want := "line 5: " + rt.DeadlockText + "\n  wait_forever waits to receive on a channel at "
-	if !strings.HasPrefix(err.Error(), want) || !strings.HasSuffix(err.Error(), ":5") {
+	want := "line 9: " + rt.DeadlockText + "\n  wait_forever waits for an actor to answer a call"
+	if !strings.HasPrefix(err.Error(), want) {
 		t.Errorf("the call answered %q, want the report beginning %q", err, want)
 	}
 	got, err := p.Call(context.Background(), "add", 1, 2)

@@ -49,14 +49,10 @@ func (g *gen) appRead(n ast.Node) (analysis.AppRead, bool) {
 	return analysis.AppRead{}, false
 }
 
-// appFieldKind is the kind of an application field's value. The Context
-// field is the prelude Context, whatever spelling the checker resolved.
+// appFieldKind is the kind of an application field's value.
 func (g *gen) appFieldKind(read analysis.AppRead) kind {
 	if read.Field.Type == nil {
 		return kindInvalid
-	}
-	if analysis.SameScopedType(read.Field.Type, g.fa.Program().ContextType) {
-		return stdHostOriginKind("std/context", "Context")
 	}
 	return g.project(read.Field.Type)
 }

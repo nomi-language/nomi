@@ -15,7 +15,6 @@
 import
     bool.Bool.{self, False, True}
     bytes.Bytes
-    channels.{Channel, Receiver, Sender}
     compress
     http
     http.{
@@ -35,13 +34,13 @@ import
         Transport
     }
     http::host
-    io
     io.{Reader, Writer}
     iter.Iter
     lists.List
     net.Connection
     option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
+    streams.{Emit, Stream}
     strings.String
     tasks.Task
     tls.{Certificate, CertificateInfo, ClientConfig, Roots, ServerConfig}
@@ -158,24 +157,20 @@ end
 pub fn chunks(response: Response) -> List<Bytes>
     case response.body
         .Produce(produce) ->
-            sink: Channel<Bytes> = Channel.buffered(1)
-
-            concurrent
-                writing = Task.spawn(fn ->
-                    w = Writer.from_fn(close: fn ->
-                        Sender.close(sink.sender)
+            concurrent scope
+                sent = Stream.new(scope, fn emit ->
+                    w = Writer.from_fn(fn chunk ->
+                        Emit.emit(emit, chunk)
                         Ok(Unit)
-                    end, fn chunk ->
-                        Sender.send(sink.sender, chunk) |> Result.map_err(fn _ -> io.Error.Closed)
                     end)
 
                     _ = produce(w)
-                    Writer.close(w)
+                    _ = Writer.close(w)
                 end)
 
-                collected = gather(sink.receiver, [])
-                _ = Task.await(writing)
-                collected
+                Stream.iter(sent)
+                |> Iter.filter(fn bytes -> Bytes.length(bytes) > 0)
+                |> Iter.to_list()
             end
 
         other ->
@@ -209,14 +204,6 @@ pub fn decompressed(response: Response) -> Result<Bytes, Error>
         |> Result.map_err(fn e -> Error.Protocol{reason: "${e}"})
     else
         Ok(data)
-    end
-end
-
-fn gather(receiver: Receiver<Bytes>, taken: List<Bytes>) -> List<Bytes>
-    case Receiver.receive(receiver)
-        Some(chunk) when Bytes.length(chunk) > 0 -> gather(receiver, [..taken, chunk])
-        Some(_)                                  -> gather(receiver, taken)
-        None                                     -> taken
     end
 end
 
@@ -307,8 +294,8 @@ pub fn with_server<T>(
     scheme = if tls then "https" else "http"
     url = must Url.parse("${scheme}://${Listener.address(listener)}")
 
-    concurrent
-        serving = Task.spawn(fn -> http.serve_here(listener, handler))
+    concurrent scope
+        serving = Task.spawn(scope, fn -> http.serve_here(listener, handler))
         result = body(TestServer{url:, client:, certificate: info, listener:})
         Listener.shutdown(listener)
         Task.await(serving)
@@ -385,8 +372,8 @@ pub fn open_websocket<T>(
 
     protocol = Headers.get(response.headers, "Sec-WebSocket-Protocol")
 
-    concurrent
-        serving = Task.spawn(fn ->
+    concurrent scope
+        serving = Task.spawn(scope, fn ->
             on_connection(server)
             Connection.close(server)
         end)

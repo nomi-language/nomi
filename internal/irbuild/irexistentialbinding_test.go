@@ -3,8 +3,8 @@ package irbuild
 import "testing"
 
 // A name bound under an interface annotation has the interface's type, so a
-// record built from it has the record type the checker gives it, and a field
-// accessor over that record runs.
+// record built from it has the record type the checker gives it, and a
+// lambda reading a field of that record runs.
 func TestIRExistentialBindingHoldsTheInterface_Runs(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
@@ -14,7 +14,7 @@ func TestIRExistentialBindingHoldsTheInterface_Runs(t *testing.T) {
 fn main()
     d: Display = 1
     rs = [{x: 1, d:}, {x: 2, d:}]
-    io.inspect(rs |> Iter.map(.x) |> Iter.to_list())
+    io.inspect(rs |> Iter.map(fn r -> r.x) |> Iter.to_list())
     io.print(rs |> Iter.map(fn r -> Display.to_string(r.d)) |> String.join(","))
 end
 `
@@ -48,8 +48,8 @@ fn main()
     h = Holder{ds: [1, "a"]}
     io.print(all(h.ds))
     io.print(all([True, 2.5, "b"]))
-    xs = concurrent
-        ts = Task.spawn_all([1, 2, 3], show, max_running: 2)
+    xs = concurrent scope
+        ts = Task.spawn_all(scope, [1, 2, 3], show, max_running: 2)
         Task.await_all(ts)
     end
     io.inspect(xs)

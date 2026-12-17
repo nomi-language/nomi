@@ -1,4 +1,3 @@
 pub struct Settings
-    context: Context
-    tag:     String
+    tag: String
 end

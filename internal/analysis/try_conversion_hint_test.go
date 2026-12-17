@@ -13,7 +13,7 @@ func TestTryMismatch_WritesTheConversion(t *testing.T) {
 		name, src, want string
 	}{
 		{"a String boundary over a Display error", "fn f() -> Result<Int, String>\n  n = try bad()\n  Ok(n)\nend\n",
-			"`try` error type mismatch: expected String, got Bad (the enclosing function returns Result<Int, String>); write `impl From<Bad> for String` and the `try` converts the error, or convert it before the `try` with Result.map_err\nhelp: write the error as a String that says what failed: `|> try Result.map_err(&\"...: ${&1}\")`"},
+			"`try` error type mismatch: expected String, got Bad (the enclosing function returns Result<Int, String>); write `impl From<Bad> for String` and the `try` converts the error, or convert it before the `try` with Result.map_err\nhelp: write the error as a String that says what failed: `|> try Result.map_err(fn e -> \"...: ${e}\")`"},
 		{"an enum with one variant holding the error", "enum AppError\n  Failed(Bad)\n  Other(String)\nend\n\nfn f() -> Result<Int, AppError>\n  n = try bad()\n  Ok(n)\nend\n",
 			"`try` error type mismatch: expected AppError, got Bad (the enclosing function returns Result<Int, AppError>); write `impl From<Bad> for AppError` and the `try` converts the error, or convert it before the `try` with Result.map_err\nhelp: wrap the error in `AppError.Failed`: `|> try Result.map_err(AppError.Failed)`"},
 		{"an enum with two variants holding the error", "enum AppError\n  First(Bad)\n  Second(Bad)\nend\n\nfn f() -> Result<Int, AppError>\n  n = try bad()\n  Ok(n)\nend\n",

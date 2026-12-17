@@ -417,7 +417,7 @@ func typeParamDefsOf(t analysis.Type) []*analysis.TypeParam_ {
 // reason its declaring file does not have — a type cycle — so its
 // own reason wins; a declaration this gen makes carries the list and no
 // `why`. Reading the list is what keeps a use site of a `Config` whose
-// declaration said `non-scalar field type | Config.context: Context` from
+// declaration said `non-scalar field type | Config.cache: Cache` from
 // reporting a vaguer `unlowered type`. See cascadereason_test.go.
 //
 // The walk is bounded by a visited set rather than a depth cap because

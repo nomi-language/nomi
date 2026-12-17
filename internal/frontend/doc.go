@@ -82,8 +82,8 @@
 // once per program and kept on the Program until a summary or the file list
 // changes (programBootGraph); rebuilding it per file is quadratic. The
 // check runs when a file's diagnostics are assembled, never from a cached
-// check, so an edit that makes a function boot-only reaches its callers'
-// files when the language server re-analyzes a changed file's importers.
+// check, so an edit that makes a function boot-only, or makes it start a
+// task, reaches its callers' files when the language server re-analyzes a changed file's importers.
 //
 // # Syntax the parser settles
 //
@@ -116,46 +116,58 @@
 //
 // # Directory imports
 //
-// Every parse ends with parser.NotePathUses, which sets each path-only
-// import's PathUses: the paths its scope writes below the bound name
-// (analysis's file_paths.go describes the binding). The parser cannot tell
-// a file from a directory; resolution does. A loader returns a
-// *DirectoryError for a path that names a directory and no file (this
-// package's and stdcompiler's virtual files, a DocumentManager program's
-// texts and a check against interfaces' file set say so for what they
-// hold), and the builder asks the disk (DiskDirectory) for any other miss.
-// A directory holding a `nomi.toml` is another package's. `import std`, and a
-// package's or dependency's name alone with no file of that name, are their
-// roots.
+// Every parse ends with parser.NotePathUses, which sets the PathUses of each
+// import that binds a file or a directory under a name (a path-only import,
+// or a selective one with `self` naming its file): the paths its scope
+// writes below the bound name (analysis's file_paths.go describes the
+// binding). After an import of P that binds B, `B::rest` names the file
+// `import P::rest` names, whether P is a directory, a file or a package's
+// name. The parser cannot tell a file from a directory; resolution does. A
+// loader returns a *DirectoryError for a path that names a directory and
+// no file (this package's and stdcompiler's virtual files, a
+// DocumentManager program's texts and a check against interfaces' file set
+// say so for what they hold), and the builder asks the disk
+// (DiskDirectory) for any other miss. A directory holding a `nomi.toml` is
+// another package's. `import std`, and a package's or dependency's name
+// alone with no file of that name, are their roots.
 //
-// defineDirectoryImport binds a SymbolDirectory whose DirectoryBinding holds
-// the listing and, per path use, the file it reaches (resolveImportOrMiss,
-// resolveStdlibImport). A nested import's entries shadow a file-level
-// one's. An unresolvable use keeps its error in the binding, reported at
-// each site.
+// defineDirectoryImport binds a SymbolDirectory with a DirectoryBinding
+// that holds the directory's listing and, per path use, the file it
+// reaches (reachBelow, through resolveImportOrMiss and resolveStdlibImport
+// as the longer import would). An import of a file binds a SymbolModule,
+// which has a DirectoryBinding only when its scope writes a path below its
+// name, and that binding lists nothing: what is below a file (the
+// directory beside it, a package's root, or a std module's nested
+// modules) is worked out by belowFileAt only for a path that names no
+// file, and for the language server (BelowFile), so an import with no
+// path below it reads no directory. A nested import's entries shadow a
+// file-level one's. An unresolvable use keeps its error in the binding,
+// reported at each site.
 //
 // Discovery (importsOf) appends each import's reached paths, so it loads
-// exactly the files a directory import reaches, and every artifact built
-// from import paths (a check against interfaces' import closure, stored
-// interfaces' imports, an incremental recheck's dependents) depends on
-// those files and no other under the directory. PathUses is a field of the
-// import, so a body edit that adds or drops a path changes the file's
-// interface fingerprint (or a body's imports, for an import in a block) and
-// is checked as an import change, never a body-only rebuild.
+// exactly the files a path below an import's name reaches, and every
+// artifact built from import paths (a check against interfaces' import
+// closure, stored interfaces' imports, an incremental recheck's dependents)
+// depends on those files and no other below the name. PathUses is a field
+// of the import, so a body edit that adds or drops a path changes the
+// file's interface fingerprint (or a body's imports, for an import in a
+// block) and is checked as an import change, never a body-only rebuild.
 //
 // walkPath records the reached file at a path's first and last segments and
 // the directory between, for hover, go-to-definition and highlighting, and
 // reports any other path in the words of spec §14 *Short names*, with a
 // PathAtUseCode fix where an import binds the file or directory under
 // another name; the checker drops its unknown-type error at a reported path
-// (atPathError). bindShortName binds a path-only import's name: a second
-// import of it, or a declaration holding it, is an error at the import,
-// which markUnbound keeps out of the unused-import check
-// (collidesWithImportedModule reports the order when the import came
-// first). The language server completes a path one segment at a time from
-// the binding's listing and the disk (pathSegmentCandidates; a path with no
-// member never parses, so pathBeforeWord reads it from the text), and
-// applies every PathAtUseCode fix in `source.fixAll`.
+// (atPathError), and reads a reached file's members as it reads a short
+// name's. bindShortName binds an import's name: a second import of it, or
+// a declaration holding it, is an error at the import, whose hint imports
+// what is above the files and writes their paths, and which markUnbound
+// keeps out of the unused-import check (collidesWithImportedModule reports
+// the order when the import came first). The language server completes a
+// path one segment at a time from a directory import's listing, or
+// BelowFile below a file, and the disk (pathSegmentCandidates; a path with no member never parses, so
+// pathBeforeWord reads it from the text), and applies every PathAtUseCode
+// fix in `source.fixAll`.
 //
 // # Keyword declarations and their inputs
 //
@@ -284,7 +296,10 @@
 // named as the report prints it after `file :: ` (TestCase.FullName). A
 // group's `subtests` block makes one case per row and test, named with the
 // row's label (ast.GroupRowLabels, the copy irbuild's list shares), so a
-// row's cases exist before anything runs. SelectTests narrows the list by
+// row's cases exist before anything runs. An attached test is named by
+// AttachedTestName, a function of a type as `Type.fn`, and irbuild names
+// the cases it lowers with the same function, since vmhost finds a case's
+// lowered body by its name. SelectTests narrows the list by
 // TestOptions: `--line` (FilterTestCases), then `--run`, a regexp matched
 // against FullName. The VM runs only the selected cases, and a case boots
 // its own group, so a row none of whose cases is selected never boots. The

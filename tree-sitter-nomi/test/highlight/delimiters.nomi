@@ -474,22 +474,21 @@ fn function_calls(n: Int) -> String
 end
 
 fn pipe_constructs(n: Int) -> (Option<Int>, Result<Int, String>)
-    pair = (n |> Some(), n |> then &Ok(&1))
+    pair = (n |> Some(), n |> Ok())
     //     ^ type
     //               ^ type
     //                ^ type
-    //                                ^ type
-    //                                   ^ type
-    //                                    ^ type
+    //                          ^ type
+    //                           ^ type
+    //                            ^ type
     pair
 end
 
-// A partial capture of a constructor is @type too: its call parses as the
-// pattern `Two.Both(_, "c")` does.
+// A constructor call in a lambda's body is @type too.
 fn partial_constructor() -> Two
-    make = &Two.Both(&1, "c")
-    //              ^ type
-    //                      ^ type
+    make = fn v: Int -> Two.Both(v, "c")
+    //                          ^ type
+    //                                 ^ type
     make(1)
     //  ^ punctuation.bracket
     //    ^ punctuation.bracket

@@ -1,7 +1,7 @@
 // Package stdlibbindings is the one hand-maintained table of stdlib host
 // functions: which Go function implements each std `host fn`. A std
-// `host fn` is implemented either by a VM intrinsic (tasks, channels,
-// collection kernels, `io.print`) or by an adapter generated from a row
+// `host fn` is implemented either by a VM intrinsic (tasks, actors'
+// inboxes, collection kernels, `io.print`) or by an adapter generated from a row
 // here. The table holds two lists.
 //
 //   - Funcs: the stdlib modules whose implementation is Go (std/calendar,
@@ -14,9 +14,11 @@
 //     `String.join_list` (internal/stdformat), which read the program's CLDR
 //     data, and std/canvas/host's `present`, which takes a frame's steps
 //     as internal/stdcanvas's Step, the Go form of std::picture's `Step`
-//     enum (internal/stdcanvas package doc, "How a frame and a sound cross"), and its
+//     enum (internal/stdcanvas package doc, "How a frame and a sound cross"), its
 //     `sounding` and `play`, which take its own `Playing` and `Voice`
-//     structs as internal/stdcanvas's Playing and Voice. The VM calls them
+//     structs as internal/stdcanvas's Playing and Voice, and its
+//     `next_input`, which answers its own `Controller` structs as
+//     internal/stdcanvas's Controller. The VM calls them
 //     through generated adapters (internal/stdlibadapters).
 //   - RtFuncs: the functions over rt values the VM reaches for std's scalar,
 //     text, byte, checksum, JSON, Decimal and concurrency primitives, most
@@ -83,6 +85,12 @@
 // returning a Nomi struct must build it with the declared type's
 // descriptor, or every impl lookup on it misses.
 //
+// A generic `host fn` has a row like any other. Its Go function takes and
+// answers each value of a type parameter as rt.Value, untouched, and never
+// builds a tuple, struct, Option, Result or enum that holds one; it hands
+// such a value to a callback instead (internal/hostgen package doc, "Type
+// parameters"). std/testing's `last_or` is the smallest such row.
+//
 // # Effects and World
 //
 // Effect is the word a user reads: a function is pure, or it has effects.
@@ -120,9 +128,9 @@
 //
 // The VM's intrinsics say the same in their own table (internal/vm's
 // vm.go: `pure` and `held`, held by TestEveryIntrinsicDecidesItsWorld:
-// awaiting a task, sending and receiving on a channel end, a `concurrent`
-// scope and running a body under a fake are held; making a channel and
-// spawning a task are named) and std/compiler's hosts in theirs
+// awaiting a task, putting and taking on an actor's inbox or a stream's
+// queue, a `concurrent` scope and running a body under a fake are held;
+// spawning a task is named) and std/compiler's hosts in theirs
 // (internal/compilerhosts).
 //
 // World is a build fact, not something a user reads: whether a call acts
@@ -157,10 +165,7 @@
 //     apart.
 //   - Reading the clock is Outside when the program gets the reading or
 //     waits on it: `instant.Instant.now`, `Monotonic.now`, `timer.sleep`,
-//     `Context.with_timeout` and `deadline_remaining` (both read now),
-//     `Supervisor.flush_bounded` (a bound in real time). A deadline the
-//     program gives as an Instant is Inside (`Context.with_deadline`).
-//     Formatting or parsing a time is Inside. Reading the zone the machine
+//     `Supervisor.flush`. Formatting or parsing a time is Inside. Reading the zone the machine
 //     is set to (`calendar.local_zone_raw`: TZ, /etc/localtime or the
 //     host's Intl) is Outside, as the clock is.
 //   - Reading the system's entropy is Outside when it is the value the

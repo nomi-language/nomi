@@ -175,21 +175,29 @@ func (c *checker) routeCalleeHint(callee ast.Node, want, have Type) string {
 	return fmt.Sprintf("this route has parameters, `%s`; a `Route<Unit>` has none", haveP)
 }
 
-// deferCheckedLiterals moves to the end of order each argument that is a
-// checked literal (tagged, or untagged where its parameter's type has a
-// CheckedLiteral impl) whose parameter's type holds a type parameter of
-// the call that another argument solves on its own. The literal is then
-// checked against the solved type, as an annotation would give it:
-// `Route.to_with("PATCH /todos/{id}", update)` takes P from update's
-// `{id: Int}`, and the route is a `Route<{id: Int}>` held to it, where
-// checked first it would have defaulted to a String field per wildcard and
-// refused the handler. An argument solves a parameter on its own when its
-// type does not hang on the slot it fills: a name of a value whose type has
-// no type parameter, a lambda whose parameters are all annotated, or a
-// middleware's call on such arguments, `auth(update)` (typedOnItsOwn). A
-// lambda that leaves a parameter's type to the call (`fn _, p -> ...`)
-// takes it from the literal, which is then checked first, as written.
-func (c *checker) deferCheckedLiterals(order []int, args []ast.Node, posSlots []int, defParams []string, params []Type) []int {
+// deferUntilSolved moves to the end of order each argument whose slot holds
+// a type parameter of the call that another argument solves on its own, so
+// the argument is checked against the solved type, as an annotation would
+// give it. Two kinds of argument wait:
+//
+//   - a checked literal (tagged, or untagged where its parameter's type has
+//     a CheckedLiteral impl): `Route.to_with("PATCH /todos/{id}", update)`
+//     takes P from update's `{id: Int}`, and the route is a
+//     `Route<{id: Int}>` held to it, where checked first it would have
+//     defaulted to a String field per wildcard and refused the handler. A
+//     lambda that leaves a parameter's type to the call (`fn _, p -> ...`)
+//     takes it from the literal, which is then checked first, as written;
+//   - a lambda whose unannotated parameter's type names a type parameter
+//     that no argument before it can give and an argument after it solves
+//     on its own: in `drive(fn none -> emit(none, .Tick), step, .Tick)`,
+//     step's `(Int, Tick) -> Int` gives `none` its `Option<Tick>`, so
+//     `.Tick` in the lambda's body has its enum.
+//
+// An argument solves a parameter on its own when its type does not hang on
+// the slot it fills: a name of a value whose type has no type parameter, a
+// lambda whose parameters are all annotated, or a middleware's call on such
+// arguments, `auth(update)` (typedOnItsOwn).
+func (c *checker) deferUntilSolved(order []int, args []ast.Node, posSlots []int, defParams []string, params []Type) []int {
 	slotOf := func(i int) int {
 		if na, ok := args[i].(*ast.NamedArg); ok {
 			return namedArgSlot(na.Name, defParams)
@@ -200,17 +208,24 @@ func (c *checker) deferCheckedLiterals(order []int, args []ast.Node, posSlots []
 		return i
 	}
 	var deferred []int
-	for _, i := range order {
+	for k, i := range order {
 		slot := slotOf(i)
 		if slot < 0 || slot >= len(params) {
 			continue
 		}
 		mentioned := map[*TypeParam_]bool{}
 		collectTypeParamPtrs(params[slot], mentioned)
+		// from is where the solving argument may stand in order: anywhere
+		// for a literal, after it for a lambda.
+		from := 0
 		if !c.isCheckedLiteralArg(args[i], params[slot]) && !c.deferredNumericLiteral(args, i, slotOf, params, mentioned) {
-			continue
+			mentioned = lambdaWaitsFor(args[i], params[slot], order[:k], slotOf, params)
+			if len(mentioned) == 0 {
+				continue
+			}
+			from = k + 1
 		}
-		for _, j := range order {
+		for _, j := range order[from:] {
 			other := slotOf(j)
 			if j == i || other < 0 || other >= len(params) || !c.typedOnItsOwn(args[j]) {
 				continue
@@ -233,6 +248,37 @@ func (c *checker) deferCheckedLiterals(order []int, args []ast.Node, posSlots []
 		}
 	}
 	return append(out, deferred...)
+}
+
+// lambdaWaitsFor is the type parameters of the call that arg, a lambda,
+// takes through a parameter it leaves unannotated, less those a slot of an
+// argument checked before it names: what the lambda's parameters wait for.
+// Nil when arg is no lambda or waits for nothing.
+func lambdaWaitsFor(arg ast.Node, param Type, before []int, slotOf func(int) int, params []Type) map[*TypeParam_]bool {
+	lam, ok := ungroupedArg(valueOfArg(arg)).(*ast.Lambda)
+	if !ok {
+		return nil
+	}
+	fn, ok := resolveTypeVar(param).(*FuncType)
+	if !ok {
+		return nil
+	}
+	takes := map[*TypeParam_]bool{}
+	for pi, p := range lam.Params {
+		if p.TypeAnnotation == nil && pi < len(fn.Params) {
+			collectTypeParamPtrs(fn.Params[pi], takes)
+		}
+	}
+	for _, j := range before {
+		if slot := slotOf(j); slot >= 0 && slot < len(params) {
+			given := map[*TypeParam_]bool{}
+			collectTypeParamPtrs(params[slot], given)
+			for p := range given {
+				delete(takes, p)
+			}
+		}
+	}
+	return takes
 }
 
 // deferredNumericLiteral reports whether args[i] is a numeric literal
@@ -515,7 +561,7 @@ func (c *checker) monomorphicValueType(pos Pos) Type {
 // arguments solve its parameter's type parameters on their own: `"PATCH
 // /todos/{id}" |> Route.to_with(update)` checks the route as
 // `Route<{id: Int}>`, as `Route.to_with("PATCH /todos/{id}", update)`
-// does (deferCheckedLiterals). The head is checked before the stage, so
+// does (deferUntilSolved). The head is checked before the stage, so
 // only an argument whose type can be read without checking it counts (a
 // name of a value of known type, or a middleware's call on such names:
 // ownType), and the argument is checked with the stage. nil when

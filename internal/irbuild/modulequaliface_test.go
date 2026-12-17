@@ -53,15 +53,19 @@ fn main()
     io.print("direct ${shapes.Shape.area(Square{side: 4})}")
     io.print("label direct ${shapes.Shape.label(Square{side: 2})}")
     io.print("fn ${area_of(Square{side: 5})}")
-    io.print("mapped ${[sq] |> Iter.map(&shapes.Shape.area(&1)) |> Iter.to_list()}")
+    io.print("mapped ${[sq] |> Iter.map(shapes.Shape.area) |> Iter.to_list()}")
     io.print("local ${Shape.area(Dot{})}")
-    s: st.Store = Memory.new()
-    io.print("exists ${st.Store.exists(s, "x")}")
-    io.print("put ${Debug.inspect(st.Store.put(s, "x", Bytes.from_list([]), "text/plain"))}")
-    io.print("exists ${st.Store.exists(s, "x")}")
-    io.print("exists memory ${st.Store.exists(Memory.new(), "y")}")
-    c: sql.Conn = Fake.new()
-    io.print("dialect ${sql.Conn.dialect(c)}")
+
+    concurrent scope
+        s: st.Store = Memory.new(scope)
+        io.print("exists ${st.Store.exists(s, "x")}")
+        io.print("put ${Debug.inspect(st.Store.put(s, "x", Bytes.from_list([]), "text/plain"))}")
+        io.print("exists ${st.Store.exists(s, "x")}")
+        io.print("exists memory ${st.Store.exists(Memory.new(scope), "y")}")
+        c: sql.Conn = Fake.new(scope)
+        io.print("dialect ${sql.Conn.dialect(c)}")
+    end
+
     io.print("contained ${matcher.Matcher.contained_in?("an", "banana")}")
 end
 `,

@@ -114,9 +114,9 @@ func TestValidatedEmbed_AComputedValueIsRefused(t *testing.T) {
 }
 
 // The embedded spelling of a checked type's call form is no function, as
-// the type's own name is none: named as a value, or called with an open
-// `&N`, it would build the type from any value. Each is the one error, at
-// the variant's name, with the help that names `option_from`.
+// the type's own name is none: named as a value, it would build the type
+// from any value. Each is the one error, at the variant's name, with the
+// help that names `option_from`.
 func TestValidatedEmbed_TheCallFormIsNoFunction(t *testing.T) {
 	msg := func(name string) string {
 		return "`Amount." + name + "` builds " + map[string]string{"Percent": "a", "UserId": "a", "Ordered": "an"}[name] + " " + name +
@@ -125,14 +125,10 @@ func TestValidatedEmbed_TheCallFormIsNoFunction(t *testing.T) {
 	for _, tc := range []struct{ name, src, at, want, help string }{
 		{"named as a value", "fn f(ns: List<Int>) -> List<Amount>\n    Iter.map(ns, Amount.Percent) |> Iter.to_list()\nend\n", "Percent)",
 			msg("Percent"), "to check values when the program runs, pass `Percent.option_from`, a `(Int) -> Option<Percent>`"},
-		{"a partial capture", "fn f(ns: List<Int>) -> List<Amount>\n    Iter.map(ns, &Amount.Percent(&1)) |> Iter.to_list()\nend\n", "Percent(&1)",
-			msg("Percent"), "to check values when the program runs, pass `Percent.option_from`, a `(Int) -> Option<Percent>`"},
 		{"bound to a name", "fn f() -> (Int) -> Amount\n    Amount.Percent\nend\n", "Percent\nend",
 			msg("Percent"), "to check values when the program runs, pass `Percent.option_from`, a `(Int) -> Option<Percent>`"},
 		{"a type over a subtype", "fn f(ns: List<PositiveInt>) -> List<Amount>\n    Iter.map(ns, Amount.UserId) |> Iter.to_list()\nend\n", "UserId)",
 			msg("UserId"), "to check values when the program runs, pass `UserId.option_from`, a `(Int) -> Option<UserId>`"},
-		{"a tuple's elements", "fn f() -> (Int, Int) -> Amount\n    &Amount.Ordered(&1, &2)\nend\n", "Ordered(&1",
-			msg("Ordered"), "to check values when the program runs, pass `Ordered.option_from`, a `((Int, Int)) -> Option<Ordered>`"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := validatedEmbedDecls + tc.src
@@ -161,7 +157,7 @@ func TestValidatedEmbed_AnUncheckedVariantStaysAFunction(t *testing.T) {
 		"end\n" +
 		"\n" +
 		"fn f(ns: List<Int>) -> (List<Key>, List<Key>, List<Key>)\n" +
-		"    (Iter.map(ns, Key.Id) |> Iter.to_list(), Iter.map(ns, &Key.Id(&1)) |> Iter.to_list(), Iter.map(ns, Key.Flat) |> Iter.to_list())\n" +
+		"    (Iter.map(ns, Key.Id) |> Iter.to_list(), Iter.map(ns, Key.Id) |> Iter.to_list(), Iter.map(ns, Key.Flat) |> Iter.to_list())\n" +
 		"end\n")
 	if len(errs) != 0 {
 		t.Fatalf("the checker rejects a variant with no rule as a function: %v", errs)

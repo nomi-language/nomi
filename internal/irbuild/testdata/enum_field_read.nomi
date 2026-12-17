@@ -65,12 +65,6 @@ test "the tag decides which provider answers, not the declaration order"
     assert wrapped.radius + squared.radius == 13.0
 end
 
-test "an accessor reads the field as a field read does"
-    shapes: List<Shape> = [Shape.Wrap(Circle{radius: 4.0}), Shape.Square{radius: 9.0}]
-
-    assert shapes |> Iter.map(.radius) |> Iter.to_list() == [4.0, 9.0]
-end
-
 // A call as the subject. The read needs the tag AND a slot, so a lowering that
 // SPELLS the subject twice calls this twice — which is observable here and is
 // invisible to every other test in this file, because a local is pure and every

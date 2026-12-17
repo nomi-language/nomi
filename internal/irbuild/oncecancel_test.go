@@ -11,15 +11,13 @@ import (
 	"github.com/nomi-language/nomi/internal/vm"
 )
 
-// A `once` RHS runs under the FORCER's cancellation and deadline, and a
-// canceled force leaves the cell unforced. The failure modes each row guards:
-// an RHS run with no concurrent state, which a `Task.cancel` or a deadline
-// cannot reach, so the program waits out a five-minute sleep; and an RHS frame
-// built without its task or deadline, which reports `cancellation reached a
-// frame with no task to unwind`. The last row checks a field read straight off
-// a `once` (`p.x`).
+// A `once` RHS runs under the FORCER's cancellation, and a canceled force
+// leaves the cell unforced. The failure modes each row guards: an RHS run
+// with no concurrent state, which a `Task.cancel` or a time limit cannot
+// reach, so the program waits out a five-minute sleep; and an RHS frame built
+// without its task, which reports `cancellation reached a frame with no task
+// to unwind`. The last row checks a field read straight off a `once` (`p.x`).
 func TestOnceCancellation_RunsOnTheVM(t *testing.T) {
-	const deadline = "deadline exceeded: the context in force when `main` blocked ran out"
 	for _, tc := range []struct {
 		name, src, stdout, stderr string
 		exit                      int
@@ -36,8 +34,8 @@ once slow: Int = begin
 end
 
 fn main()
-  outcome = concurrent
-    t = Task.spawn(fn -> slow)
+  outcome = concurrent scope
+    t = Task.spawn(scope, fn -> slow)
     timer.sleep(Duration.milliseconds(20))
     Task.cancel(t)
     Task.outcome(t)
@@ -46,9 +44,10 @@ fn main()
   Unit
 end
 `, "dbg line 19: outcome = Canceled\n", "", 0},
-		{"deadline runs out while main forces", `import
+		{"a time limit runs out while forcing", `import
   std::duration.Duration
   std::io
+  std::tasks.Task
   std::timer
 end
 
@@ -58,50 +57,61 @@ once slow: Int = begin
 end
 
 fn main()
-  with Run.context = Context.with_timeout(Run.context, Duration.milliseconds(50))
   io.print("entered")
-  dbg slow
+  r = Task.with_timeout(Duration.milliseconds(50), fn -> slow)
+  dbg r
   Unit
 end
-struct Run
-  context: Context
-end
-
-fn boot() -> Result<Run, String>
-  Ok(Run{context: Context.root()})
-end
-`, "entered\n", deadline, 1},
+`, "entered\ndbg line 16: r = Err(TimedOut)\n", "", 0},
 		{"a later force re-runs the RHS", `import
-  std::channels.{Channel, Receiver, Sender}
+  std::actors.Actor
+  std::actors.Turn.Ready
+  std::duration.Duration
   std::io
+  std::supervisors.Supervisor
   std::tasks.Task
+  std::timer
 end
 
-once started: Channel<Int> = Channel.buffered(2)
+struct App
+  started: Actor<Bool>
+  gate: Actor<Bool>
+end
 
-once gate: Channel<Int> = Channel.buffered(1)
+fn boot() -> Result<App, String>
+  flags = Supervisor.new(max_running: 2)
+  Ok(App{started: Actor.new(flags, False), gate: Actor.new(flags, False)})
+end
+
+fn wait_for(flag: Actor<Bool>) -> Unit
+  Iter.loop(Unit, fn _ ->
+    if Actor.get(flag, fn open -> Ready(open)) == Ok(True) then break Unit
+    timer.sleep(Duration.milliseconds(1))
+  end
+  )
+end
 
 once slow: Int = begin
   io.print("forcing")
-  _ = Sender.send(started.sender, 1)
-  _ = Receiver.receive(gate.receiver)
+  _ = Actor.update(App.started, fn _ -> Ready(True))
+  wait_for(App.gate)
   1
 end
 
 fn main()
-  outcome = concurrent
-    t = Task.spawn(fn -> slow)
-    _ = Receiver.receive(started.receiver)
+  outcome = concurrent scope
+    t = Task.spawn(scope, fn -> slow)
+    wait_for(App.started)
     Task.cancel(t)
     Task.outcome(t)
   end
   dbg outcome
-  _ = Sender.send(gate.sender, 1)
+  _ = Actor.update(App.gate, fn _ -> Ready(True))
   dbg slow
   dbg slow
   Unit
 end
-`, "forcing\ndbg line 25: outcome = Canceled\nforcing\ndbg line 27: slow = 1\ndbg line 28: slow = 1\n", "", 0},
+`, "forcing\ndbg line 43: outcome = Canceled\nforcing\ndbg line 45: slow = 1\ndbg line 46: slow = 1\n", "", 0},
 		{"a field read off a once", `struct P
   x: Int
 end

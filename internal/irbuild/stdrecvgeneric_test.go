@@ -343,8 +343,8 @@ func parseStdTypeExpr(t *testing.T, src string) ast.TypeExpr {
 // and still carry a hidden precondition in how it INSTANTIATES that population.
 // This helper's caller iterates `stdGenStructSpecs` so an appended row needs no
 // edit, and an import-free source resolves only for the prelude-exported `Set`
-// and `Range`; a row such as `Channel<T>` would fail with
-// `unknown type "Channel"`.
+// and `Range`; a row such as `Generator<T>` would fail with
+// `unknown type "Generator"`.
 //
 // So the rule is: derive the instantiation from the same place as the
 // population. `item` is `"<origin>.<nomi>"` straight off the spec, which is

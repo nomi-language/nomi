@@ -7,22 +7,23 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// NotePathUses sets the PathUses of every path-only import in nodes, a
-// file's top-level nodes: the paths written below the name the import
-// binds, in the import's scope. A file-level import's scope is the file; an
-// import at the top of a block, the block. Every parse of a file runs it, so
-// a tree from source always carries them; a caller that builds or edits a
-// tree itself runs it again.
+// NotePathUses sets the PathUses of every import in nodes, a file's
+// top-level nodes, that binds a file or a directory under a name: a
+// path-only import, or one that selects `self` from a file. They are the
+// paths written below that name, in the import's scope. A file-level
+// import's scope is the file; an import at the top of a block, the block.
+// Every parse of a file runs it, so a tree from source always carries
+// them; a caller that builds or edits a tree itself runs it again.
 //
 // The parser does not know whether an import names a file or a directory.
-// Resolution decides that; when the import names a directory, PathUses are
-// the files it reaches (spec §14 *Directory imports*), and discovery loads
-// those and no other file under the directory.
+// Either way PathUses are the files it reaches below its name (spec §14
+// *Directory imports*), and discovery loads those and no other file below
+// it.
 func NotePathUses(nodes []ast.Node) {
 	notePathUsesIn(nodes)
 	for _, n := range nodes {
 		ast.Inspect(n, func(m ast.Node) bool {
-			if b, ok := m.(*ast.Block); ok && len(pathOnlyImports(b.Stmts)) > 0 {
+			if b, ok := m.(*ast.Block); ok && len(pathBindingImports(b.Stmts)) > 0 {
 				notePathUsesIn(b.Stmts)
 			}
 			return true
@@ -30,10 +31,10 @@ func NotePathUses(nodes []ast.Node) {
 	}
 }
 
-// notePathUsesIn sets the PathUses of the path-only imports among stmts
-// from the paths the other statements write.
+// notePathUsesIn sets the PathUses of the imports among stmts that bind a
+// file or a directory from the paths the other statements write.
 func notePathUsesIn(stmts []ast.Node) {
-	imports := pathOnlyImports(stmts)
+	imports := pathBindingImports(stmts)
 	if len(imports) == 0 {
 		return
 	}
@@ -85,12 +86,17 @@ func notePathUsesIn(stmts []ast.Node) {
 	}
 }
 
-// pathOnlyImports are the imports among stmts that bind a file or a
-// directory whole: no selected names.
-func pathOnlyImports(stmts []ast.Node) []*ast.ImportStmt {
+// pathBindingImports are the imports among stmts that bind a file or a
+// directory under a name: a path-only import, and `import std::jobs.{self,
+// Worker}`, whose `self` binds the file `jobs`. A `self` after an owner
+// (`shape.Shape.{self, Circle}`) binds a type.
+func pathBindingImports(stmts []ast.Node) []*ast.ImportStmt {
 	var out []*ast.ImportStmt
 	add := func(n *ast.ImportStmt) {
-		if n != nil && len(n.Names) == 0 && len(n.ModulePath) > 0 {
+		if n == nil || len(n.ModulePath) == 0 {
+			return
+		}
+		if _, file := n.ModulePath[len(n.ModulePath)-1].(*ast.Ident); len(n.Names) == 0 || (n.IncludeParent && file) {
 			out = append(out, n)
 		}
 	}
@@ -107,8 +113,8 @@ func pathOnlyImports(stmts []ast.Node) []*ast.ImportStmt {
 	return out
 }
 
-// importBinding is the name a path-only import binds: its alias, or its
-// path's last segment.
+// importBinding is the name an import of pathBindingImports binds: its
+// alias, or its path's last segment.
 func importBinding(n *ast.ImportStmt) string {
 	if n.ModuleAlias != nil {
 		return ast.ImportNodeName(n.ModuleAlias)

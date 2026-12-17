@@ -19,7 +19,7 @@ type Type interface {
 
 // PrimitiveType represents a type with no Nomi-visible structure: a built-in
 // primitive (`Int`, `String`, `Unit`, ...) or a non-generic `host type`
-// (`Regex`, `Context`, a user's `host type Handle`).
+// (`Regex`, `Dynamic`, a user's `host type Handle`).
 //
 // The two differ in identity. A built-in is one process-wide singleton below,
 // with no Origin, and is identified by pointer: `pub host type Int` in
@@ -307,7 +307,7 @@ type DistinctType struct {
 	OwningSourceFile string
 	// TypeParams / TypeParamDefs / TypeArgs carry generic-type-parameter
 	// information for generic opaque externs (`host type Task<T>`,
-	// `host type Channel<T>`). Empty on the non-generic case.
+	// `host type Vector<T>`). Empty on the non-generic case.
 	// TypeParams is the name list ["T"]; TypeParamDefs is the parallel
 	// list of TypeParam_ pointers shared between the declaration and
 	// every annotation site so unification through `Task<T>` actually

@@ -5,16 +5,15 @@ import (
 )
 
 // A GENERIC STD type instantiated at a PACKAGE-RELATIVE type argument —
-// `Channel<Request>`, `Set<Point>`, `Sender<Request>` — interned PER GEN.
+// `Set<Request>`, `Task<Request>` — interned PER GEN.
 //
-// A program such as `16-concurrency/message_loop/message_loop_test.nomi`
-// instantiates `Channel<Request>`, where `Request` is a struct one module
-// declares.
+// A program that keeps a `Set<Request>`, where `Request` is a struct one
+// module declares, instantiates one.
 //
 // # A representation, not a widening of `kind`
 //
 // An instance is the same `*typeDef` shape as a shared one (`genStructOf` +
-// `genStructArgs`, `rtDeclared` because rt declares `rt.Channel[T]`); the only
+// `genStructArgs`, `rtDeclared` because rt declares `rt.Set[T]`); the only
 // thing that differs is which table it is interned in. The prelude family has
 // the same split: `rt.Option[int64]` is process-wide and `rt.Option[NomiT_Point]`
 // is per gen (prelude.go's preludeInstanceOf). `project()` stays subtractive:
@@ -37,7 +36,7 @@ import (
 // TestGenStructPerGenInstanceIsNotPackageNeutral is invariant (1), for BOTH
 // families, with the paired positive that makes the negative readable.
 //
-// The pairing is the point: an assertion that `Channel<Request>` is not neutral
+// The pairing is the point: an assertion that `Set<Request>` is not neutral
 // says nothing on its own, because a door that returned no instance at all would
 // pass it the same way. So each half asserts an instance WAS produced first.
 func TestGenStructPerGenInstanceIsNotPackageNeutral(t *testing.T) {
@@ -48,9 +47,9 @@ func TestGenStructPerGenInstanceIsNotPackageNeutral(t *testing.T) {
 		name string
 		mk   func() (kind, bool)
 	}{
-		{"Channel<Request>", func() (kind, bool) { return g.genStructInstance(channelSpecForTest(t), named(local)) }},
-		{"Sender<Request>", func() (kind, bool) { return g.genHostInstance(senderSpec, named(local)) }},
-		{"Set<Point>", func() (kind, bool) { return g.genStructInstance(setSpec, kindInt) }},
+		{"Set<Request>", func() (kind, bool) { return g.genStructInstance(setSpec, named(local)) }},
+		{"Task<Request>", func() (kind, bool) { return g.genHostInstance(taskSpec, named(local)) }},
+		{"Set<Int>", func() (kind, bool) { return g.genStructInstance(setSpec, kindInt) }},
 	} {
 		k, ok := tc.mk()
 		if !ok {
@@ -75,21 +74,21 @@ func TestGenStructPerGenInstanceIsNotPackageNeutral(t *testing.T) {
 	if !setInt.packageNeutral() {
 		t.Error("Set<Int> is not package-neutral, so the control is wrong and the negative below proves nothing")
 	}
-	chReq, ok := g.genStructInstance(channelSpecForTest(t), named(local))
+	setReq, ok := g.genStructInstance(setSpec, named(local))
 	if !ok {
-		t.Fatal("Channel<Request> did not intern")
+		t.Fatal("Set<Request> did not intern")
 	}
-	if chReq.packageNeutral() {
-		t.Error("Channel<Request> reports package-neutral. A shared table elsewhere would then adopt a def " +
+	if setReq.packageNeutral() {
+		t.Error("Set<Request> reports package-neutral. A shared table elsewhere would then adopt a def " +
 			"whose Go text names NomiT_Request, a type one generated package declares. " +
 			"kind.packageNeutral's genStructOf arm exists to answer false here")
 	}
-	sndReq, ok := g.genHostInstance(senderSpec, named(local))
+	taskReq, ok := g.genHostInstance(taskSpec, named(local))
 	if !ok {
-		t.Fatal("Sender<Request> did not intern")
+		t.Fatal("Task<Request> did not intern")
 	}
-	if sndReq.packageNeutral() {
-		t.Error("Sender<Request> reports package-neutral; kind.packageNeutral's genHostOf arm exists to answer false here")
+	if taskReq.packageNeutral() {
+		t.Error("Task<Request> reports package-neutral; kind.packageNeutral's genHostOf arm exists to answer false here")
 	}
 }
 
@@ -98,10 +97,10 @@ func TestGenStructPerGenInstanceIsNotPackageNeutral(t *testing.T) {
 //
 // Both directions, because each failure is silent and they are opposite bugs.
 // Sharing across gens names a type the other package never declared; failing to
-// intern WITHIN a gen makes `Channel<Request>` unequal to itself, and kind
+// intern WITHIN a gen makes `Set<Request>` unequal to itself, and kind
 // equality is pointer equality on the def.
 func TestGenStructPerGenInstanceIsPerGen(t *testing.T) {
-	spec := channelSpecForTest(t)
+	spec := setSpec
 	local := &typeDef{nomi: "Request", lowerable: true}
 	g1, g2 := &gen{}, &gen{}
 
@@ -109,13 +108,13 @@ func TestGenStructPerGenInstanceIsPerGen(t *testing.T) {
 	b, ok2 := g1.genStructInstance(spec, named(local))
 	c, ok3 := g2.genStructInstance(spec, named(local))
 	if !ok1 || !ok2 || !ok3 {
-		t.Fatal("Channel<Request> did not intern; every assertion below is vacuous")
+		t.Fatal("Set<Request> did not intern; every assertion below is vacuous")
 	}
 	if a.def != b.def {
-		t.Error("two instantiations in ONE gen produced two defs, so `Channel<Request>` is not equal to itself")
+		t.Error("two instantiations in ONE gen produced two defs, so `Set<Request>` is not equal to itself")
 	}
 	if a.def == c.def {
-		t.Error("two gens SHARE one Channel<Request> def. Its Go text names NomiT_Request, which only " +
+		t.Error("two gens SHARE one Set<Request> def. Its Go text names NomiT_Request, which only " +
 			"one generated package declares, so the other would name a type it never wrote")
 	}
 	if len(g1.genStructOrder) != 1 {
@@ -128,13 +127,12 @@ func TestGenStructPerGenInstanceIsPerGen(t *testing.T) {
 // rather than a refusal.
 //
 // A `stdGenHostSpecs` row is a `pub host type` whose contents this builder may
-// not look inside: a `Sender<T>` holds a channel, a `Task<T>` holds a running
-// task. Without `rtOpaque`, arms written for a zero-sized marker answer for a
+// not look inside: a `Task<T>` holds a running task. Without `rtOpaque`, arms written for a zero-sized marker answer for a
 // value with a payload, so `a == b` on one answers true.
 //
 // The per-gen door is a second constructor of the same def as the shared
 // door, so the two can drift, and the failure is silent. Asserted over every
-// row rather than over `Sender`, so a row added later gets the check for free.
+// row rather than over `Task`, so a row added later gets the check for free.
 func TestGenHostPerGenInstanceKeepsTheOpaqueLeafShape(t *testing.T) {
 	local := &typeDef{nomi: "Probe", lowerable: true}
 	for i := range stdGenHostSpecs {
@@ -197,8 +195,6 @@ func TestGenHostPerGenInstanceKeepsTheOpaqueLeafShape(t *testing.T) {
 //	Range.start     T              the argument itself
 //	Range.end       Option<T>       preludeInstanceOf is shared-then-per-gen
 //	Range.inclusive Bool           a scalar
-//	Channel.sender  Sender<T>      genHostInstance is shared-then-per-gen
-//	Channel.receiver Receiver<T>   likewise
 //
 // So the guard is a belt: its population is empty rather than firing on real
 // input. It is kept because it turns a wrong-code class into an ordinary
@@ -271,7 +267,7 @@ func TestGenStructSpecFieldsBuildForEveryAdmittedArgument(t *testing.T) {
 // argument kinds in a different gen (stdprelude.go's header). A per-gen instance
 // in a std SIGNATURE would be a kind no call site in any gen could match, so
 // the projection with no gen asks sharedGenStructInstance and a std signature
-// mentioning `Channel<Request>` stays outside the subset.
+// mentioning `Set<Request>` stays outside the subset.
 //
 // Asserted through the nil-gen path, which is the same statement made where a
 // signature has no gen to intern into: `g == nil` must decline rather than
@@ -283,26 +279,12 @@ func TestGenStructSignatureBoundaryStaysProcessWide(t *testing.T) {
 			"must still answer at the signature boundary or every std signature mentioning Set refuses")
 	}
 	local := &typeDef{nomi: "Request", lowerable: true}
-	if _, ok := g.genStructInstance(channelSpecForTest(t), named(local)); ok {
-		t.Error("a nil gen produced Channel<Request>. There is no module to intern it into, so the " +
+	if _, ok := g.genStructInstance(setSpec, named(local)); ok {
+		t.Error("a nil gen produced Set<Request>. There is no module to intern it into, so the " +
 			"def could not be matched by pointer from any gen and the signature would silently " +
 			"admit a kind nothing can call")
 	}
-	if _, ok := g.genHostInstance(senderSpec, named(local)); ok {
-		t.Error("a nil gen produced Sender<Request>; same reason")
+	if _, ok := g.genHostInstance(taskSpec, named(local)); ok {
+		t.Error("a nil gen produced Task<Request>; same reason")
 	}
-}
-
-// channelSpecForTest is the `Channel` row, resolved by (origin, name) so a
-// reorder of the spec table cannot repoint these tests silently.
-func channelSpecForTest(t *testing.T) *stdGenStructSpec {
-	t.Helper()
-	for i := range stdGenStructSpecs {
-		s := &stdGenStructSpecs[i]
-		if s.origin == "std/channels" && s.nomi == "Channel" {
-			return s
-		}
-	}
-	t.Fatal("no std/channels.Channel row in stdGenStructSpecs")
-	return nil
 }

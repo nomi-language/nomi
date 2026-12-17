@@ -179,6 +179,12 @@ contexts:
     - match: '^(group)\b(?=[ \t]*(?:"|$))'
       captures:
         1: keyword.declaration.nomi
+    # `old` is a keyword only in the value of a field or key of an update
+    # (`visits: old + 1`), which a regex cannot see. It is colored as one
+    # wherever it is read, and stays a name where it is declared or called:
+    # `old: Int`, `old = 3`, `old(2)`, `p.old`.
+    - match: '(?<![.\w])old\b(?![?\w(]|\s*:(?!:)|\s*=(?![=>]))'
+      scope: keyword.control.nomi
     - match: '\b(if|then|else|begin|end|case|when|break|continue|return|concurrent|tap|try|must|assert|refute|dbg|todo|unreachable)\b'
       scope: keyword.control.nomi
     # Word operators are keywords, as the tree-sitter editors color them;
@@ -212,13 +218,6 @@ contexts:
         2: storage.type.nomi
     - match: '\b{{type_ident}}\b'
       scope: storage.type.nomi
-    # A capture's parameter, `&1`, and the capture's `&`, written against
-    # the function's body: `&(&1 > 2)`, `&f(&1)`, `&Point{x: &1}`,
-    # `&"id ${&1}"`.
-    - match: '&[1-9][0-9]*'
-      scope: variable.parameter.nomi
-    - match: '&(?=[(\[{.!A-Za-z"`])'
-      scope: keyword.other.capture.nomi
     - match: '\b_(?!_)[a-zA-Z0-9_]*\b'
       scope: comment.discard.nomi
     # A function: a name called (`half(4)`, `empty?(xs)`). A name may end

@@ -182,10 +182,36 @@ end
 dbg line 13: {..ada, address: {.., city: "NYC"}} = Person{name: "Ada", address: Address{street: "1 Main", city: "NYC"}}
 -->
 
-The `..` means the value the field already holds, so this changes the city and
-keeps the street. Spelling that value out, `{..ada.address, city: "NYC"}`, is
-an error that asks for the `..`. Inside a field's new value, `..` is that
-value too: `{..ada, name: String.trim(..), address: {.., city: .. + "!"}}`.
+The `..` keeps the rest of the value the field already holds, so this changes
+the city and keeps the street. Spelling that value out, `{..ada.address, city: "NYC"}`, is
+an error that asks for the `..`.
+
+Inside a field's new value, `old` is the value the field already holds:
+
+```nomi-run
+struct Address
+    street: String
+    city:   String
+end
+
+struct Person
+    name:    String
+    visits:  Int
+    address: Address
+end
+
+fn main()
+    ada = Person{name: " Ada ", visits: 3, address: {street: "1 Main", city: "Bath"}}
+    dbg {..ada, name: String.trim(old), visits: old + 1}
+    dbg {..ada, address: {.., city: old + "!"}}
+end
+```
+<!-- expect
+dbg line 14: {..ada, name: String.trim(old), visits: old + 1} = Person{name: "Ada", visits: 4, address: Address{street: "1 Main", city: "Bath"}}
+dbg line 15: {..ada, address: {.., city: old + "!"}} = Person{name: " Ada ", visits: 3, address: Address{street: "1 Main", city: "Bath!"}}
+-->
+
+`old` means this only there. Anywhere else it is an ordinary name.
 
 [`Struct.update`](/reference/structs/) does the same as a function call. It
 takes the changes as an argument:
@@ -221,7 +247,7 @@ dbg line 7: pair.second = 37
 A tuple groups a fixed number of values by position instead of by name. You
 write one as `(a, b)`, with at least two values, and its type the same way,
 `(String, Int)`. One value in parentheses is only grouped. You read an item by its
-ordinal, `.first`, `.second` and so on, counting from one as `&1` does, or
+ordinal, `.first`, `.second` and so on, counting from one, or
 take the tuple apart with a pattern like `(name, _)`. A named tuple,
 `type Pair (String, Int) end`, reads its items the same way.
 
@@ -229,55 +255,6 @@ Tuples suit small groupings used in one place, where the positions are
 obvious. When the values travel further, such as through a public function,
 give them names with a struct: a `User` with `name` and `score` fields says
 more than `(String, Int)`.
-
-## Field accessors
-
-```nomi-run
-struct User
-    name: String
-    age:  Int
-end
-
-fn main()
-    [User{name: "Alan", age: 41}, User{name: "Ada", age: 36}]
-    |> Iter.sort_by(.age)
-    |> Iter.map(.name)
-    |> Iter.to_list()
-    |> dbg
-end
-```
-<!-- expect
-dbg line 11:
-  [User{name: "Alan", age: 41}, User{name: "Ada", age: 36}]
-  |> Iter.sort_by(.age)
-  |> Iter.map(.name)
-  |> Iter.to_list()
-  = ["Ada", "Alan"]
--->
-
-`.name` is short for the lambda `fn user -> user.name`. You can use it wherever a
-function is expected and the argument's type is already known. In a pipe, the
-type comes from the collection before it.
-
-`.address.city` reads a field of a field. A tuple item works too:
-`Iter.map(pairs, .second)`. An accessor is only ever passed to a function. To read
-a field of a value you have, write `user.name`.
-
-<div class="tour-details">
-<p class="tour-details-label">Fine print</p>
-
-- Chains mix fields and items: `.second.first` reads the first item of the
-  second.
-- The record type must be known where the accessor stands. Where only a
-  later argument would give it, annotate a binding:
-  `f: (User) -> String = .name`.
-- An accessor is not a pipe stage: `user |> .name` is an error. Write
-  `user.name`.
-- A field that holds a function is returned, not called.
-
-Spec: [Field Accessors](/spec/functions-and-closures/#field-accessors).
-
-</div>
 
 ## Distinct types
 

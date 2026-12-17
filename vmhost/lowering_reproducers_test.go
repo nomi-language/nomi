@@ -371,22 +371,6 @@ end
 `,
 	},
 	{
-		name: "gapContextValueQualifiedWitness",
-		src: `// FILE: main.nomi
-import
-    std::io
-    domain
-end
-
-fn main()
-    c = Context.with_value(Context.root(), domain.Token(7))
-    io.inspect(Context.value(c, domain.Token))
-end
-// FILE: domain.nomi
-pub type Token Int end
-`,
-	},
-	{
 		name: "gapDistinctTupleCallformIterWiden",
 		src: `import std::io
 
@@ -455,7 +439,7 @@ end
 `,
 	},
 	{
-		name: "gapFieldAccessorRecordExistential",
+		name: "gapRecordExistentialFieldRead",
 		src: `import std::io
 
 fn main()
@@ -464,7 +448,7 @@ fn main()
 
     io.inspect(
         rs
-        |> Iter.map(.x)
+        |> Iter.map(fn r -> r.x)
         |> Iter.to_list()
     )
 end
@@ -795,35 +779,6 @@ end
 `,
 	},
 	{
-		name: "gapPartialCapturedLambda",
-		src: `import std::io
-
-fn main()
-    f = fn a: Int, b: Int -> a * b
-    g = fn -> &f(2, &1)
-    io.inspect(g()(3))
-end
-`,
-	},
-	{
-		name: "gapPartialOmittedNonliteralDefault",
-		src: `import std::io
-
-fn base() -> Int
-    10
-end
-
-fn conn(host: String, port: Int = base() + 1) -> String
-    "${host}:${port}"
-end
-
-fn main()
-    c = &conn(&1)
-    io.print(c("h"))
-end
-`,
-	},
-	{
 		name: "gapRecordFieldLiteralAttachDistinct",
 		src: `import std::io
 
@@ -1086,44 +1041,44 @@ end
 `,
 	},
 	{
-		name: "gapSupervisorSpawnAllNamedArg",
+		name: "gapTaskSpawnEachNamedArg",
 		src: `import
     std::io
     std::supervisors.Supervisor
+    std::tasks.Task
 end
 
 struct App
-    context: Context
     work: Supervisor
 end
 
 fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{context: Context.root(), work: Supervisor.new(2)})
+    Ok(App{work: Supervisor.new(2)})
 end
 
 fn main()
-    _ = Supervisor.spawn_all(App.work, [1, 2], f: fn n: Int -> io.inspect(n))
+    _ = Task.spawn_each(App.work, [1, 2], f: fn n: Int -> io.inspect(n))
 end
 `,
 	},
 	{
-		name: "gapSupervisorSpawnNamedArg",
+		name: "gapOwnerSpawnNamedArg",
 		src: `import
     std::io
     std::supervisors.Supervisor
+    std::tasks.Owner
 end
 
 struct App
-    context: Context
     work: Supervisor
 end
 
 fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{context: Context.root(), work: Supervisor.new(2)})
+    Ok(App{work: Supervisor.new(2)})
 end
 
 fn main()
-    _ = Supervisor.spawn(App.work, body: fn -> io.print("job"))
+    _ = Owner.spawn(App.work, body: fn -> io.print("job"))
 end
 `,
 	},
@@ -1135,8 +1090,8 @@ end
 end
 
 fn main()
-    n = concurrent
-        t = Task.spawn(fn -> 3)
+    n = concurrent scope
+        t = Task.spawn(scope, fn -> 3)
         Task.await(task: t)
     end
 
@@ -1156,8 +1111,9 @@ fn double(n: Int) -> Int
 end
 
 fn main()
-    xs = concurrent
+    xs = concurrent scope
         ts = Task.spawn_all(
+            scope,
             [1, 2, 3]
             |> Iter.to_vector(),
             double,
@@ -1389,60 +1345,59 @@ end
 	},
 	{
 		name: "gapTupleOfMarker",
-		src: `import std::channels.ChannelClosed
+		src: `import std::tasks.TimedOut
 
 test "tuple"
-    t = (ChannelClosed, 1)
+    t = (TimedOut, 1)
     assert t.second == 1
 end
 `,
 	},
 	{
 		name: "gapRecordOfMarker",
-		src: `import std::channels.ChannelClosed
+		src: `import std::tasks.TimedOut
 
 test "record"
-    r = {e: ChannelClosed, n: 1}
+    r = {e: TimedOut, n: 1}
     assert r.n == 1
 end
 `,
 	},
 	{
 		name: "gapWithIndexOfMarkers",
-		src: `import std::channels.ChannelClosed
+		src: `import std::tasks.TimedOut
 
 test "with_index"
-    assert Iter.with_index([ChannelClosed]) |> Iter.count() == 1
+    assert Iter.with_index([TimedOut]) |> Iter.count() == 1
 end
 `,
 	},
 	{
 		name: "gapZipOfMarkers",
-		src: `import std::channels.ChannelClosed
+		src: `import std::tasks.TimedOut
 
 test "zip"
-    assert Iter.zip([ChannelClosed], [1]) |> Iter.count() == 1
+    assert Iter.zip([TimedOut], [1]) |> Iter.count() == 1
 end
 `,
 	},
 	{
 		name: "gapToSetOfMarkers",
-		src: `import std::channels.ChannelClosed
+		src: `import std::tasks.TimedOut
 
 test "to_set"
-    assert Iter.to_set([ChannelClosed]) |> Iter.count() == 1
+    assert Iter.to_set([TimedOut]) |> Iter.count() == 1
 end
 `,
 	},
 	{
 		name: "gapMarkerPayloadPattern",
-		src: `import std::channels.{Channel, ChannelClosed, Sender}
+		src: `import std::tasks.TimedOut
 
 test "marker payload"
-    ch = Channel.buffered<Int>(1)
-    Sender.close(ch.sender)
-    n = case Sender.send(ch.sender, 1)
-        Err(ChannelClosed) -> 1
+    r: Result<Int, TimedOut> = Err(TimedOut)
+    n = case r
+        Err(TimedOut) -> 1
         Ok(_) -> 0
     end
     assert n == 1

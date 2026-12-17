@@ -350,13 +350,13 @@ locally determined.
 <p class="tour-details-label">Fine print</p>
 
 - A binding is refused only when its type is wholly unknown: `xs = []`,
-  `x = None`, `ch = Channel.buffered(4)`. `x = Ok(42)` is accepted as a
+  `x = None`. `x = Ok(42)` is accepted as a
   `Result<Int, E>` whose error type is fixed later.
 - A destructuring binding is refused when a name it binds still has a
   wholly unknown type once the file is checked: `(a, b) = (None, 1)` is an
   error unless a later use of `a` fixes its type.
 - Type arguments work on any call, constructors included: `Some<Int>(42)`,
-  `Channel.buffered<Int>(4)`.
+  `Json.decode_as<List<Int>>(text)`.
 - A lambda bound with no annotation, `f = fn x -> x`, is
   `cannot infer type for parameter x`. Annotate the parameter
   (`fn x: Int -> x`) or the binding (`f: (Int) -> Int = ...`).

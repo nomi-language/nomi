@@ -75,7 +75,7 @@ test "a discarded atomic writer leaves the old file and nothing beside it"
     Writer.discard(w)
 
     assert fs.read_text(p) == Ok("old")
-    assert fs.list(dir) |> Result.map(fn entries -> Iter.count(entries)) == Ok(1)
+    assert fs.list(dir) |> Result.map(Iter.count) == Ok(1)
 end
 
 test "a listing is sorted and names each entry's kind"

@@ -126,7 +126,7 @@ struct Game
 
     // Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
     fn aim(game: Game) -> Option<Place>
-        Narwhal.chosen(game.narwhal, game.enemies) |> Option.map(.place)
+        Narwhal.chosen(game.narwhal, game.enemies) |> Option.map(fn enemy -> enemy.place)
     end
 end
 
@@ -301,6 +301,7 @@ struct Drop
     place: Place
     worth: Int
 
+    /// Whether the narwhal is close enough to pick the sand dollar up.
     fn near?(drop: Drop, narwhal: Narwhal) -> Bool
         Place.distance(drop.place, narwhal.place) < narwhal.pickup
     end
@@ -366,8 +367,11 @@ struct Enemy
         Enemy{place:, kind:, health: Kind.traits(kind).health, stung: 0}
     end
 
-    // The `n`th enemy to arrive, just outside one of the four edges. Every
-    // sixth is a shark.
+    /// The `n`th enemy to arrive, right outside one of the four edges. Every
+    /// sixth is a shark.
+    //! assert Enemy.arriving(6).kind is .Shark
+    //! assert Enemy.arriving(7).kind is .Crab
+    //
     fn arriving(n: Int) -> Enemy
         across = Float.remainder(Int.to_float(n) * 137, screen.wide) - screen.wide / 2
         up = Float.remainder(Int.to_float(n) * 89, screen.high) - screen.high / 2
@@ -390,10 +394,12 @@ struct Enemy
         Enemy.new(edge, kind)
     end
 
+    /// What every enemy of this one's kind is like.
     fn traits(enemy: Enemy) -> Traits
         Kind.traits(enemy.kind)
     end
 
+    /// The enemy a tick later, nearer the narwhal at its kind's speed.
     fn stepped(enemy: Enemy, narwhal: Narwhal) -> Enemy
         {
             ..enemy,
@@ -402,18 +408,22 @@ struct Enemy
         }
     end
 
+    /// Whether the enemy is near enough to the narwhal to bite it.
     fn touching?(enemy: Enemy, narwhal: Narwhal) -> Bool
         Place.distance(enemy.place, narwhal.place) < Enemy.traits(enemy).size + 10
     end
 
+    /// The enemy with `hits` taken off its health. A hit makes it flash white.
     fn hit(enemy: Enemy, hits: Int) -> Enemy
         if hits > 0 then {..enemy, health: enemy.health - hits, stung: 8} else enemy
     end
 
+    /// Whether the enemy has no health left.
     fn beaten?(enemy: Enemy) -> Bool
         enemy.health <= 0
     end
 
+    /// The sand dollar the enemy leaves behind, worth what its kind is worth.
     fn dropped(enemy: Enemy) -> Drop
         Drop{place: enemy.place, worth: Enemy.traits(enemy).worth}
     end
@@ -544,11 +554,6 @@ fn shark(color: picture.Color) -> Picture
     picture.group([tail, fin, flipper, body, under, gills, mouth, eye(17, 3)])
 end
 
-test "every sixth enemy to arrive is a shark"
-    assert Enemy.arriving(6).kind is .Shark
-    assert Enemy.arriving(7).kind is .Crab
-end
-
 test "a crab touches the narwhal closer than 19, and not at 19"
     narwhal = Narwhal.new()
 
@@ -594,6 +599,7 @@ end
 // How far the top row sits above the middle of the screen.
 once row: Float = screen.high / 2 - 14
 
+/// The top row: the hearts, the time survived and the sand dollars.
 fn draw(health: Int, seconds: Int, dollars: Int) -> Picture
     [
         hearts(health),
@@ -621,6 +627,9 @@ fn heart() -> Picture
 end
 
 // Seconds as minutes and seconds: 65 is "1:05".
+//! assert time(65) == "1:05"
+//! assert time(600) == "10:00"
+//
 fn time(seconds: Int) -> String
     "${seconds / 60}:${String.pad_start("${Int.remainder(seconds, 60)}", 2, "0")}"
 end
@@ -649,6 +658,7 @@ fn board(runs: List<Run>) -> Picture
     |> picture.group()
 end
 
+/// The game-over screen, with how long the narwhal lasted and the best runs.
 fn game_over(seconds: Int, runs: List<Run>) -> Picture
     shade =
         picture.rectangle(screen.wide, screen.high)
@@ -677,11 +687,6 @@ test "the board keeps the three runs with the most sand dollars"
     ]
 
     assert Iter.map(best(runs), fn run -> run.dollars) |> Iter.to_list() == [80, 41, 30]
-end
-
-test "the time survived reads as minutes and seconds"
-    assert time(65) == "1:05"
-    assert time(600) == "10:00"
 end
 
 test "the hearts are as many as the health"
@@ -713,6 +718,7 @@ struct Narwhal
     range:  Float
     pickup: Float
 
+    /// A narwhal in the middle of the arena, as a game starts.
     fn new() -> Narwhal
         Narwhal{
             place:  Place{x: 0, y: 0},
@@ -725,6 +731,7 @@ struct Narwhal
         }
     end
 
+    /// One tick of swimming the way the player steers, kept inside the walls.
     fn steered(narwhal: Narwhal, input: Input) -> Narwhal
         side = screen.wide / 2 - 12
         top = screen.high / 2 - 32
@@ -748,16 +755,17 @@ struct Narwhal
         }
     end
 
-    // The enemy the narwhal goes for: a near one, and one its tusk already
-    // points toward. Each degree the tusk would have to turn counts as half a
-    // unit farther away, so the narwhal finishes what it is aiming at unless
-    // another enemy is a good deal nearer.
+    /// The enemy the narwhal goes for: a near one, and one its tusk already
+    /// points toward. Each degree the tusk would have to turn counts as half a
+    /// unit farther away, so the narwhal finishes what it is aiming at unless
+    /// another enemy is a good deal nearer.
     fn chosen(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
         Iter.min_by(enemies, fn enemy ->
             Place.distance(enemy.place, narwhal.place) + Narwhal.off(narwhal, enemy.place) * 0.5
         end)
     end
 
+    /// The enemy the narwhal aims at: the one it goes for, if it is in range.
     fn target(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
         case Narwhal.chosen(narwhal, enemies)
             Some(enemy) ->
@@ -772,7 +780,7 @@ struct Narwhal
         end
     end
 
-    // The narwhal turns its tusk toward the place it aims at.
+    /// The narwhal turns its tusk toward the place it aims at.
     fn turned(narwhal: Narwhal, aim: Option<Place>) -> Narwhal
         wanted = Option.map(aim, fn at ->
             Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
@@ -788,13 +796,13 @@ struct Narwhal
         Angle.difference(narwhal.pose.facing, wanted) |> Angle.as_degrees() |> Float.abs()
     end
 
-    // Whether the tusk points at a place, to within 15 degrees.
+    /// Whether the tusk points at a place, to within 15 degrees.
     fn aimed_at?(narwhal: Narwhal, at: Place) -> Bool
         Narwhal.off(narwhal, at) <= 15
     end
 
-    // Where a bubble leaves for a place: the tip of the tusk, 33 from the
-    // narwhal's middle, or the place itself when it is nearer than that.
+    /// Where a bubble leaves for a place: the tip of the tusk, 33 from the
+    /// narwhal's middle, or the place itself when it is nearer than that.
     fn muzzle(narwhal: Narwhal, at: Place) -> Place
         reach = Float.min(33, Place.distance(at, narwhal.place))
 
@@ -804,14 +812,17 @@ struct Narwhal
         }
     end
 
+    /// The narwhal with a heart taken off for each bite.
     fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
         {..narwhal, health: narwhal.health - bites}
     end
 
+    /// Whether the narwhal has no hearts left.
     fn beaten?(narwhal: Narwhal) -> Bool
         narwhal.health <= 0
     end
 
+    /// The narwhal at its place, in faint rings for its range and its reach.
     fn draw(narwhal: Narwhal) -> Picture
         ring =
             picture.circle(narwhal.range)
@@ -912,6 +923,10 @@ struct Place
         Float.hypot(a.x - b.x, a.y - b.y)
     end
 
+    /// `from`, moved toward `to` by at most `pace` across and `pace` up.
+    //! assert Place.toward(Place{x: 0, y: 0}, Place{x: 10, y: -10}, 2) == Place{x: 2, y: -2}
+    //! assert Place.toward(Place{x: 0, y: 0}, Place{x: 1, y: 0}, 2) == Place{x: 1, y: 0}
+    //
     fn toward(from: Place, to: Place, pace: Float) -> Place
         Place{
             x: from.x + between(to.x - from.x, -pace, pace),
@@ -919,6 +934,7 @@ struct Place
         }
     end
 
+    /// `shape`, moved from the middle of the arena to `place`.
     fn moved_to(shape: Picture, place: Place) -> Picture
         picture.move(shape, place.x, place.y)
     end
@@ -933,8 +949,8 @@ struct Drift
         Drift{across: 0, up: 0}
     end
 
-    // The drift a share of the way to the one that is wanted. Called every
-    // tick, it speeds a thing up gently and lets it glide to a stop.
+    /// The drift a share of the way to the one that is wanted. Called every
+    /// tick, it speeds a thing up gently and lets it glide to a stop.
     fn eased(drift: Drift, wanted: Drift, share: Float) -> Drift
         Drift{
             across: drift.across + (wanted.across - drift.across) * share,
@@ -942,28 +958,21 @@ struct Drift
         }
     end
 
+    /// How far the drift goes in a tick, whichever way it points.
     fn speed(drift: Drift) -> Float
         Float.hypot(drift.across, drift.up)
     end
 end
 
+/// `n`, or `low` or `high` if it is past one of them.
+//! assert between(5, 0, 10) == 5
+//! assert between(-3, 0, 10) == 0
+//! assert between(12, 0, 10) == 10
+//
 fn between(n: Float, low: Float, high: Float) -> Float
     capped = if n > high then high else n
 
     if capped < low then low else capped
-end
-
-test "between keeps a number inside its limits"
-    assert between(5, 0, 10) == 5
-    assert between(-3, 0, 10) == 0
-    assert between(12, 0, 10) == 10
-end
-
-test "toward moves no farther than the pace, and stops on arrival"
-    from = Place{x: 0, y: 0}
-
-    assert Place.toward(from, Place{x: 10, y: -10}, 2) == Place{x: 2, y: -2}
-    assert Place.toward(from, Place{x: 1, y: 0}, 2) == Place{x: 1, y: 0}
 end
 
 test "an eased drift goes a share of the way"
@@ -993,7 +1002,7 @@ struct Pose
         Pose{age: 0, stroke: 0, facing: Angle"0deg", roll: 1}
     end
 
-    // One tick of swimming at the drift now.
+    /// One tick of swimming at the drift now.
     fn swum(pose: Pose, now: Drift) -> Pose
         // The tail beats only while the narwhal moves.
         beat = if Drift.speed(now) > 0.2 then 1 else 0
@@ -1001,10 +1010,10 @@ struct Pose
         {..pose, age: pose.age + 1, stroke: pose.stroke + beat}
     end
 
-    // One tick of turning toward the angle that is wanted, if there is one,
-    // the short way around. The roll is 1 when the narwhal is upright and -1
-    // when it is mirrored; facing left it rolls over, a quarter of the way
-    // each tick, so it never swims on its back.
+    /// One tick of turning toward the angle that is wanted, if there is one,
+    /// the short way around. The roll is 1 when the narwhal is upright and -1
+    /// when it is mirrored; facing left it rolls over, a quarter of the way
+    /// each tick, so it never swims on its back.
     fn turned(pose: Pose, wanted: Option<Angle>) -> Pose
         facing =
             case wanted
@@ -1017,7 +1026,7 @@ struct Pose
         {..pose, facing:, roll: pose.roll + (upright - pose.roll) * 25%}
     end
 
-    // The narwhal at 0, 0, pointing its tusk along its facing.
+    /// The narwhal at 0, 0, pointing its tusk along its facing.
     fn draw(pose: Pose) -> Picture
         // The roll squeezes the narwhal from top to bottom and brings it back
         // as its mirror image. It is never drawn thinner than 70%: a flat
@@ -1041,10 +1050,20 @@ struct Pose
     end
 end
 
+//! assert swing(0) == -10
+//! assert swing(20) == 10
+//! assert swing(40) == swing(0)
+//! assert Float.equal_within?(swing(10), 0, 0.001)
+//
 fn swing(tick: Int) -> Float
     -10 * Angle.cos(Angle.turns(Int.to_float(tick) / 40))
 end
 
+//! assert blinking?(0)
+//! assert blinking?(5)
+//! assert not blinking?(6)
+//! assert blinking?(60)
+//
 fn blinking?(tick: Int) -> Bool
     Int.remainder(tick, 60) < 6
 end
@@ -1052,6 +1071,9 @@ end
 // How far the body is pulled sideways at `x`, when its tail end is pulled by
 // `pull`. The nose, at 11, stays put, and the pull grows toward the tail, at
 // -23, so the body bends in one smooth curl.
+//! assert curl(11, 9) == 0
+//! assert curl(-23, 9) == 9
+//
 fn curl(x: Float, pull: Float) -> Float
     along = (11 - x) / 34
 
@@ -1121,25 +1143,6 @@ fn eye(tick: Int) -> Picture
     |> picture.move(5, 3)
 end
 
-test "the swing starts at -10, reaches 10 halfway round and comes back"
-    assert swing(0) == -10
-    assert swing(20) == 10
-    assert swing(40) == swing(0)
-    assert Float.equal_within?(swing(10), 0, 0.001)
-end
-
-test "the narwhal blinks for 6 ticks of every 60"
-    assert blinking?(0)
-    assert blinking?(5)
-    assert not blinking?(6)
-    assert blinking?(60)
-end
-
-test "the nose does not curl and the tail end curls the whole pull"
-    assert curl(11, 9) == 0
-    assert curl(-23, 9) == 9
-end
-
 test "a turn goes 5 degrees a tick and stops at the angle wanted"
     first = Pose.turned(Pose.fresh(), Some(Angle"90deg"))
     there = Pose.turned({..Pose.fresh(), facing: Angle"88deg"}, Some(Angle"90deg"))
@@ -1191,6 +1194,7 @@ enum Size
     end
 end
 
+/// `text` in one of the three sizes, in `color`, at `x`, `y`.
 fn words(text: String, size: Size, color: picture.Color, x: Float, y: Float) -> Picture
     picture.text(text)
     |> picture.scale(Size.scale(size))
@@ -1198,6 +1202,7 @@ fn words(text: String, size: Size, color: picture.Color, x: Float, y: Float) -> 
     |> picture.move(x, y)
 end
 
+/// A dark card `width` across and `height` high, to put words on.
 fn card(width: Float, height: Float) -> Picture
     picture.rectangle(width, height)
     |> picture.fill(.Rgb((12, 32, 54)))
@@ -1205,6 +1210,7 @@ fn card(width: Float, height: Float) -> Picture
     |> picture.fade(8%)
 end
 
+/// A sand dollar and the amount `dollars` beside it, at `x`, `y`.
 fn purse(dollars: Int, x: Float, y: Float) -> Picture
     amount = "${dollars}"
     half = Int.to_float(String.length(amount)) * 2.7
@@ -1234,6 +1240,7 @@ struct Shot
     dy:    Float
     life:  Int
 
+    /// A bubble leaving the tusk for `enemy`, which gets there in 8 ticks.
     fn aimed(narwhal: Narwhal, enemy: Enemy) -> Shot
         from = Narwhal.muzzle(narwhal, enemy.place)
 
@@ -1245,6 +1252,7 @@ struct Shot
         }
     end
 
+    /// The bubble a tick later, with a tick less to live.
     fn moved(shot: Shot) -> Shot
         {
             ..shot,
@@ -1253,10 +1261,12 @@ struct Shot
         }
     end
 
+    /// Whether the bubble's life is over.
     fn spent?(shot: Shot) -> Bool
         shot.life <= 0
     end
 
+    /// Whether the bubble is close enough to the enemy to hit it.
     fn hit?(shot: Shot, enemy: Enemy) -> Bool
         Place.distance(shot.place, enemy.place) < Enemy.traits(enemy).size + 8
     end
@@ -1279,12 +1289,12 @@ ok a bubble for an enemy nearer than the tip starts at the enemy's distance
 ok a sand dollar in reach is gathered and one out of reach is not
 ok every crab takes its step each tick
 ok a crab that touches the narwhal bites and is gone
-ok every sixth enemy to arrive is a shark
+ok Enemy.arriving //! test lines 44-45
 ok a crab touches the narwhal closer than 19, and not at 19
 ok every arriving enemy starts outside the arena
 ok an enemy leaves a sand dollar where it was, worth what its kind is worth
+ok time //! test lines 46-47
 ok the board keeps the three runs with the most sand dollars
-ok the time survived reads as minutes and seconds
 ok the hearts are as many as the health
 ok the narwhal glides: it speeds up over several ticks
 ok the narwhal stays in the arena
@@ -1293,12 +1303,12 @@ ok of two enemies as near, the narwhal goes for the one its tusk points toward
 ok an enemy 10 nearer but a quarter turn to the side does not take over
 ok an enemy 80 nearer takes over, a quarter turn to the side
 ok the tusk is 0 degrees off straight ahead and 180 off behind
-ok between keeps a number inside its limits
-ok toward moves no farther than the pace, and stops on arrival
+ok Place.toward //! test lines 15-16
+ok between //! test lines 56-58
 ok an eased drift goes a share of the way
-ok the swing starts at -10, reaches 10 halfway round and comes back
-ok the narwhal blinks for 6 ticks of every 60
-ok the nose does not curl and the tail end curls the whole pull
+ok swing //! test lines 68-71
+ok blinking? //! test lines 77-80
+ok curl //! test lines 89-90
 ok a turn goes 5 degrees a tick and stops at the angle wanted
 ok with nothing to aim at, the narwhal keeps facing where it was
 ok the tail beats only while the narwhal moves
@@ -1732,6 +1742,7 @@ struct Drop
     place: Place
     worth: Int
 
+    /// Whether the narwhal is close enough to pick the sand dollar up.
     fn near?(drop: Drop, narwhal: Narwhal) -> Bool
         Place.distance(drop.place, narwhal.place) < narwhal.pickup
     end
@@ -1796,10 +1807,12 @@ struct Enemy
         Enemy{place:, kind:, health: Kind.traits(kind).health, stung: 0}
     end
 
+    /// What every enemy of this one's kind is like.
     fn traits(enemy: Enemy) -> Traits
         Kind.traits(enemy.kind)
     end
 
+    /// The enemy a tick later, nearer the narwhal at its speed times `boost`.
     fn stepped(enemy: Enemy, narwhal: Narwhal, boost: Float) -> Enemy
         {
             ..enemy,
@@ -1808,18 +1821,22 @@ struct Enemy
         }
     end
 
+    /// Whether the enemy is near enough to the narwhal to bite it.
     fn touching?(enemy: Enemy, narwhal: Narwhal) -> Bool
         Place.distance(enemy.place, narwhal.place) < Enemy.traits(enemy).size + 10
     end
 
+    /// The enemy with `hits` taken off its health. A hit makes it flash white.
     fn hit(enemy: Enemy, hits: Int) -> Enemy
         if hits > 0 then {..enemy, health: enemy.health - hits, stung: 8} else enemy
     end
 
+    /// Whether the enemy has no health left.
     fn beaten?(enemy: Enemy) -> Bool
         enemy.health <= 0
     end
 
+    /// The sand dollar the enemy leaves behind, worth what its kind is worth.
     fn dropped(enemy: Enemy) -> Drop
         Drop{place: enemy.place, worth: Enemy.traits(enemy).worth}
     end
@@ -1994,13 +2011,14 @@ struct Fight
     drops:   List<Drop>
     age:     Int
 
+    /// A fight in `wave`, with nothing in the water yet.
     fn new(wave: Wave) -> Fight
         Fight{wave:, enemies: [], shot: None, drops: [], age: 0}
     end
 
-    // One tick. The stages run in this order: time passes, an enemy may
-    // arrive, the enemies advance, the narwhal fires, the shot lands, enemies
-    // bite, and the narwhal gathers what is in reach.
+    /// One tick. The stages run in this order: time passes, an enemy may
+    /// arrive, the enemies advance, the narwhal fires, the shot lands, enemies
+    /// bite, and the narwhal gathers what is in reach.
     fn step(fight: Fight, narwhal: Narwhal) -> Outcome
         clashed =
             fight
@@ -2107,9 +2125,9 @@ struct Fight
         {..fight, drops: [..Iter.filter(fight.drops, fn drop -> not Drop.near?(drop, narwhal))]}
     end
 
-    // Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
+    /// Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
     fn aim(fight: Fight, narwhal: Narwhal) -> Option<Place>
-        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(.place)
+        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(fn enemy -> enemy.place)
     end
 
     fn draw(fight: Fight, narwhal: Narwhal) -> Picture
@@ -2212,6 +2230,7 @@ end
 // How far the top row sits above the middle of the screen.
 once row: Float = screen.high / 2 - 14
 
+/// The top row: the hearts, the wave and the sand dollars.
 fn draw(health: Int, wave: Int, dollars: Int) -> Picture
     [
         hearts(health),
@@ -2238,8 +2257,8 @@ fn heart() -> Picture
     |> picture.fill(.Red)
 end
 
-// A bar under the wave's name. `left` is the share of the wave still to
-// come, from 1 down to 0.
+/// A bar under the wave's name. `left` is the share of the wave still to
+/// come, from 1 down to 0.
 fn clock(left: Float) -> Picture
     track =
         picture.rectangle(70, 4)
@@ -2279,6 +2298,7 @@ fn board(runs: List<Run>) -> Picture
     |> picture.group()
 end
 
+/// The game-over screen, with the wave the narwhal reached and the best runs.
 fn game_over(wave: Int, runs: List<Run>) -> Picture
     shade =
         picture.rectangle(screen.wide, screen.high)
@@ -2339,6 +2359,7 @@ struct Narwhal
     range:  Float
     pickup: Float
 
+    /// A narwhal in the middle of the arena, as a game starts.
     fn new() -> Narwhal
         Narwhal{
             place:  Place{x: 0, y: 0},
@@ -2351,6 +2372,7 @@ struct Narwhal
         }
     end
 
+    /// One tick of swimming the way the player steers, kept inside the walls.
     fn steered(narwhal: Narwhal, input: Input) -> Narwhal
         side = screen.wide / 2 - 12
         top = screen.high / 2 - 32
@@ -2374,16 +2396,17 @@ struct Narwhal
         }
     end
 
-    // The enemy the narwhal goes for: a near one, and one its tusk already
-    // points toward. Each degree the tusk would have to turn counts as half a
-    // unit farther away, so the narwhal finishes what it is aiming at unless
-    // another enemy is a good deal nearer.
+    /// The enemy the narwhal goes for: a near one, and one its tusk already
+    /// points toward. Each degree the tusk would have to turn counts as half a
+    /// unit farther away, so the narwhal finishes what it is aiming at unless
+    /// another enemy is a good deal nearer.
     fn chosen(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
         Iter.min_by(enemies, fn enemy ->
             Place.distance(enemy.place, narwhal.place) + Narwhal.off(narwhal, enemy.place) * 0.5
         end)
     end
 
+    /// The enemy the narwhal aims at: the one it goes for, if it is in range.
     fn target(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
         case Narwhal.chosen(narwhal, enemies)
             Some(enemy) ->
@@ -2398,7 +2421,7 @@ struct Narwhal
         end
     end
 
-    // The narwhal turns its tusk toward the place it aims at.
+    /// The narwhal turns its tusk toward the place it aims at.
     fn turned(narwhal: Narwhal, aim: Option<Place>) -> Narwhal
         wanted = Option.map(aim, fn at ->
             Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
@@ -2414,13 +2437,13 @@ struct Narwhal
         Angle.difference(narwhal.pose.facing, wanted) |> Angle.as_degrees() |> Float.abs()
     end
 
-    // Whether the tusk points at a place, to within 15 degrees.
+    /// Whether the tusk points at a place, to within 15 degrees.
     fn aimed_at?(narwhal: Narwhal, at: Place) -> Bool
         Narwhal.off(narwhal, at) <= 15
     end
 
-    // Where a bubble leaves for a place: the tip of the tusk, 33 from the
-    // narwhal's middle, or the place itself when it is nearer than that.
+    /// Where a bubble leaves for a place: the tip of the tusk, 33 from the
+    /// narwhal's middle, or the place itself when it is nearer than that.
     fn muzzle(narwhal: Narwhal, at: Place) -> Place
         reach = Float.min(33, Place.distance(at, narwhal.place))
 
@@ -2430,14 +2453,17 @@ struct Narwhal
         }
     end
 
+    /// The narwhal with a heart taken off for each bite.
     fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
         {..narwhal, health: narwhal.health - bites}
     end
 
+    /// Whether the narwhal has no hearts left.
     fn beaten?(narwhal: Narwhal) -> Bool
         narwhal.health <= 0
     end
 
+    /// The narwhal at its place, in faint rings for its range and its reach.
     fn draw(narwhal: Narwhal) -> Picture
         ring =
             picture.circle(narwhal.range)
@@ -2538,6 +2564,10 @@ struct Place
         Float.hypot(a.x - b.x, a.y - b.y)
     end
 
+    /// `from`, moved toward `to` by at most `pace` across and `pace` up.
+    //! assert Place.toward(Place{x: 0, y: 0}, Place{x: 10, y: -10}, 2) == Place{x: 2, y: -2}
+    //! assert Place.toward(Place{x: 0, y: 0}, Place{x: 1, y: 0}, 2) == Place{x: 1, y: 0}
+    //
     fn toward(from: Place, to: Place, pace: Float) -> Place
         Place{
             x: from.x + between(to.x - from.x, -pace, pace),
@@ -2545,6 +2575,7 @@ struct Place
         }
     end
 
+    /// `shape`, moved from the middle of the arena to `place`.
     fn moved_to(shape: Picture, place: Place) -> Picture
         picture.move(shape, place.x, place.y)
     end
@@ -2559,8 +2590,8 @@ struct Drift
         Drift{across: 0, up: 0}
     end
 
-    // The drift a share of the way to the one that is wanted. Called every
-    // tick, it speeds a thing up gently and lets it glide to a stop.
+    /// The drift a share of the way to the one that is wanted. Called every
+    /// tick, it speeds a thing up gently and lets it glide to a stop.
     fn eased(drift: Drift, wanted: Drift, share: Float) -> Drift
         Drift{
             across: drift.across + (wanted.across - drift.across) * share,
@@ -2568,28 +2599,21 @@ struct Drift
         }
     end
 
+    /// How far the drift goes in a tick, whichever way it points.
     fn speed(drift: Drift) -> Float
         Float.hypot(drift.across, drift.up)
     end
 end
 
+/// `n`, or `low` or `high` if it is past one of them.
+//! assert between(5, 0, 10) == 5
+//! assert between(-3, 0, 10) == 0
+//! assert between(12, 0, 10) == 10
+//
 fn between(n: Float, low: Float, high: Float) -> Float
     capped = if n > high then high else n
 
     if capped < low then low else capped
-end
-
-test "between keeps a number inside its limits"
-    assert between(5, 0, 10) == 5
-    assert between(-3, 0, 10) == 0
-    assert between(12, 0, 10) == 10
-end
-
-test "toward moves no farther than the pace, and stops on arrival"
-    from = Place{x: 0, y: 0}
-
-    assert Place.toward(from, Place{x: 10, y: -10}, 2) == Place{x: 2, y: -2}
-    assert Place.toward(from, Place{x: 1, y: 0}, 2) == Place{x: 1, y: 0}
 end
 
 test "an eased drift goes a share of the way"
@@ -2619,7 +2643,7 @@ struct Pose
         Pose{age: 0, stroke: 0, facing: Angle"0deg", roll: 1}
     end
 
-    // One tick of swimming at the drift now.
+    /// One tick of swimming at the drift now.
     fn swum(pose: Pose, now: Drift) -> Pose
         // The tail beats only while the narwhal moves.
         beat = if Drift.speed(now) > 0.2 then 1 else 0
@@ -2627,10 +2651,10 @@ struct Pose
         {..pose, age: pose.age + 1, stroke: pose.stroke + beat}
     end
 
-    // One tick of turning toward the angle that is wanted, if there is one,
-    // the short way around. The roll is 1 when the narwhal is upright and -1
-    // when it is mirrored; facing left it rolls over, a quarter of the way
-    // each tick, so it never swims on its back.
+    /// One tick of turning toward the angle that is wanted, if there is one,
+    /// the short way around. The roll is 1 when the narwhal is upright and -1
+    /// when it is mirrored; facing left it rolls over, a quarter of the way
+    /// each tick, so it never swims on its back.
     fn turned(pose: Pose, wanted: Option<Angle>) -> Pose
         facing =
             case wanted
@@ -2643,7 +2667,7 @@ struct Pose
         {..pose, facing:, roll: pose.roll + (upright - pose.roll) * 25%}
     end
 
-    // The narwhal at 0, 0, pointing its tusk along its facing.
+    /// The narwhal at 0, 0, pointing its tusk along its facing.
     fn draw(pose: Pose) -> Picture
         // The roll squeezes the narwhal from top to bottom and brings it back
         // as its mirror image. It is never drawn thinner than 70%: a flat
@@ -2667,10 +2691,20 @@ struct Pose
     end
 end
 
+//! assert swing(0) == -10
+//! assert swing(20) == 10
+//! assert swing(40) == swing(0)
+//! assert Float.equal_within?(swing(10), 0, 0.001)
+//
 fn swing(tick: Int) -> Float
     -10 * Angle.cos(Angle.turns(Int.to_float(tick) / 40))
 end
 
+//! assert blinking?(0)
+//! assert blinking?(5)
+//! assert not blinking?(6)
+//! assert blinking?(60)
+//
 fn blinking?(tick: Int) -> Bool
     Int.remainder(tick, 60) < 6
 end
@@ -2678,6 +2712,9 @@ end
 // How far the body is pulled sideways at `x`, when its tail end is pulled by
 // `pull`. The nose, at 11, stays put, and the pull grows toward the tail, at
 // -23, so the body bends in one smooth curl.
+//! assert curl(11, 9) == 0
+//! assert curl(-23, 9) == 9
+//
 fn curl(x: Float, pull: Float) -> Float
     along = (11 - x) / 34
 
@@ -2747,25 +2784,6 @@ fn eye(tick: Int) -> Picture
     |> picture.move(5, 3)
 end
 
-test "the swing starts at -10, reaches 10 halfway round and comes back"
-    assert swing(0) == -10
-    assert swing(20) == 10
-    assert swing(40) == swing(0)
-    assert Float.equal_within?(swing(10), 0, 0.001)
-end
-
-test "the narwhal blinks for 6 ticks of every 60"
-    assert blinking?(0)
-    assert blinking?(5)
-    assert not blinking?(6)
-    assert blinking?(60)
-end
-
-test "the nose does not curl and the tail end curls the whole pull"
-    assert curl(11, 9) == 0
-    assert curl(-23, 9) == 9
-end
-
 test "a turn goes 5 degrees a tick and stops at the angle wanted"
     first = Pose.turned(Pose.fresh(), Some(Angle"90deg"))
     there = Pose.turned({..Pose.fresh(), facing: Angle"88deg"}, Some(Angle"90deg"))
@@ -2817,6 +2835,7 @@ enum Size
     end
 end
 
+/// `text` in one of the three sizes, in `color`, at `x`, `y`.
 fn words(text: String, size: Size, color: picture.Color, x: Float, y: Float) -> Picture
     picture.text(text)
     |> picture.scale(Size.scale(size))
@@ -2824,6 +2843,7 @@ fn words(text: String, size: Size, color: picture.Color, x: Float, y: Float) -> 
     |> picture.move(x, y)
 end
 
+/// A dark card `width` across and `height` high, to put words on.
 fn card(width: Float, height: Float) -> Picture
     picture.rectangle(width, height)
     |> picture.fill(.Rgb((12, 32, 54)))
@@ -2831,6 +2851,7 @@ fn card(width: Float, height: Float) -> Picture
     |> picture.fade(8%)
 end
 
+/// A sand dollar and the amount `dollars` beside it, at `x`, `y`.
 fn purse(dollars: Int, x: Float, y: Float) -> Picture
     amount = "${dollars}"
     half = Int.to_float(String.length(amount)) * 2.7
@@ -2860,6 +2881,7 @@ struct Shot
     dy:    Float
     life:  Int
 
+    /// A bubble leaving the tusk for `enemy`, which gets there in 8 ticks.
     fn aimed(narwhal: Narwhal, enemy: Enemy) -> Shot
         from = Narwhal.muzzle(narwhal, enemy.place)
 
@@ -2871,6 +2893,7 @@ struct Shot
         }
     end
 
+    /// The bubble a tick later, with a tick less to live.
     fn moved(shot: Shot) -> Shot
         {
             ..shot,
@@ -2879,10 +2902,12 @@ struct Shot
         }
     end
 
+    /// Whether the bubble's life is over.
     fn spent?(shot: Shot) -> Bool
         shot.life <= 0
     end
 
+    /// Whether the bubble is close enough to the enemy to hit it.
     fn hit?(shot: Shot, enemy: Enemy) -> Bool
         Place.distance(shot.place, enemy.place) < Enemy.traits(enemy).size + 8
     end
@@ -2909,19 +2934,24 @@ struct Wave
     gap:    Int
     boost:  Float
 
-    // Every wave is the same, for now.
+    /// Wave `number`: how long it lasts and how often an enemy arrives.
+    /// Every wave is the same, for now.
     fn at(number: Int) -> Wave
         Wave{number:, length: 900, gap: 60, boost: 1}
     end
 
+    /// The enemy that arrives on tick `age` of the wave, if one does.
     fn arrival(wave: Wave, age: Int) -> Option<Enemy>
         gap = wave.gap
 
         if gap != 0 and Int.remainder(age, gap) == 0 then Some(Wave.newcomer(age / gap)) else None
     end
 
-    // The `n`th enemy to arrive, just outside one of the four edges. Every
+    // The `n`th enemy to arrive, right outside one of the four edges. Every
     // sixth is a shark.
+    //! assert Wave.newcomer(6).kind is .Shark
+    //! assert Wave.newcomer(7).kind is .Crab
+    //
     fn newcomer(n: Int) -> Enemy
         across = Float.remainder(Int.to_float(n) * 137, screen.wide) - screen.wide / 2
         up = Float.remainder(Int.to_float(n) * 89, screen.high) - screen.high / 2
@@ -2950,11 +2980,6 @@ test "an enemy arrives when the gap says so"
 
     assert Wave.arrival(wave, 60) is Some(_)
     assert Wave.arrival(wave, 61) is None
-end
-
-test "every sixth newcomer is a shark"
-    assert Wave.newcomer(6).kind is .Shark
-    assert Wave.newcomer(7).kind is .Crab
 end
 
 test "every arriving enemy starts outside the arena"
@@ -3028,11 +3053,12 @@ A fight is done when its age reaches the wave's length. Add these to
 `Fight`, below `new`:
 
 ```nomi
+/// Whether the wave's time is up.
 fn done?(fight: Fight) -> Bool
     fight.age >= fight.wave.length
 end
 
-// The share of the wave still to come, from 1 down to 0.
+/// The share of the wave still to come, from 1 down to 0.
 fn time_left(fight: Fight) -> Float
     1 - Int.to_float(fight.age) / Int.to_float(fight.wave.length)
 end
@@ -3253,6 +3279,7 @@ struct Drop
     place: Place
     worth: Int
 
+    /// Whether the narwhal is close enough to pick the sand dollar up.
     fn near?(drop: Drop, narwhal: Narwhal) -> Bool
         Place.distance(drop.place, narwhal.place) < narwhal.pickup
     end
@@ -3317,10 +3344,12 @@ struct Enemy
         Enemy{place:, kind:, health: Kind.traits(kind).health, stung: 0}
     end
 
+    /// What every enemy of this one's kind is like.
     fn traits(enemy: Enemy) -> Traits
         Kind.traits(enemy.kind)
     end
 
+    /// The enemy a tick later, nearer the narwhal at its speed times `boost`.
     fn stepped(enemy: Enemy, narwhal: Narwhal, boost: Float) -> Enemy
         {
             ..enemy,
@@ -3329,18 +3358,22 @@ struct Enemy
         }
     end
 
+    /// Whether the enemy is near enough to the narwhal to bite it.
     fn touching?(enemy: Enemy, narwhal: Narwhal) -> Bool
         Place.distance(enemy.place, narwhal.place) < Enemy.traits(enemy).size + 10
     end
 
+    /// The enemy with `hits` taken off its health. A hit makes it flash white.
     fn hit(enemy: Enemy, hits: Int) -> Enemy
         if hits > 0 then {..enemy, health: enemy.health - hits, stung: 8} else enemy
     end
 
+    /// Whether the enemy has no health left.
     fn beaten?(enemy: Enemy) -> Bool
         enemy.health <= 0
     end
 
+    /// The sand dollar the enemy leaves behind, worth what its kind is worth.
     fn dropped(enemy: Enemy) -> Drop
         Drop{place: enemy.place, worth: Enemy.traits(enemy).worth}
     end
@@ -3515,22 +3548,24 @@ struct Fight
     drops:   List<Drop>
     age:     Int
 
+    /// A fight in `wave`, with nothing in the water yet.
     fn new(wave: Wave) -> Fight
         Fight{wave:, enemies: [], shot: None, drops: [], age: 0}
     end
 
+    /// Whether the wave's time is up.
     fn done?(fight: Fight) -> Bool
         fight.age >= fight.wave.length
     end
 
-    // The share of the wave still to come, from 1 down to 0.
+    /// The share of the wave still to come, from 1 down to 0.
     fn time_left(fight: Fight) -> Float
         1 - Int.to_float(fight.age) / Int.to_float(fight.wave.length)
     end
 
-    // One tick. The stages run in this order: time passes, an enemy may
-    // arrive, the enemies advance, the narwhal fires, the shot lands, enemies
-    // bite, and the narwhal gathers what is in reach.
+    /// One tick. The stages run in this order: time passes, an enemy may
+    /// arrive, the enemies advance, the narwhal fires, the shot lands, enemies
+    /// bite, and the narwhal gathers what is in reach.
     fn step(fight: Fight, narwhal: Narwhal) -> Outcome
         clashed =
             fight
@@ -3637,9 +3672,9 @@ struct Fight
         {..fight, drops: [..Iter.filter(fight.drops, fn drop -> not Drop.near?(drop, narwhal))]}
     end
 
-    // Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
+    /// Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
     fn aim(fight: Fight, narwhal: Narwhal) -> Option<Place>
-        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(.place)
+        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(fn enemy -> enemy.place)
     end
 
     fn draw(fight: Fight, narwhal: Narwhal) -> Picture
@@ -3742,6 +3777,7 @@ end
 // How far the top row sits above the middle of the screen.
 once row: Float = screen.high / 2 - 14
 
+/// The top row: the hearts, the wave and the sand dollars.
 fn draw(health: Int, wave: Int, dollars: Int) -> Picture
     [
         hearts(health),
@@ -3768,8 +3804,8 @@ fn heart() -> Picture
     |> picture.fill(.Red)
 end
 
-// A bar under the wave's name. `left` is the share of the wave still to
-// come, from 1 down to 0.
+/// A bar under the wave's name. `left` is the share of the wave still to
+/// come, from 1 down to 0.
 fn clock(left: Float) -> Picture
     track =
         picture.rectangle(70, 4)
@@ -3809,6 +3845,7 @@ fn board(runs: List<Run>) -> Picture
     |> picture.group()
 end
 
+/// The game-over screen, with the wave the narwhal reached and the best runs.
 fn game_over(wave: Int, runs: List<Run>) -> Picture
     shade =
         picture.rectangle(screen.wide, screen.high)
@@ -3869,6 +3906,7 @@ struct Narwhal
     range:  Float
     pickup: Float
 
+    /// A narwhal in the middle of the arena, as a game starts.
     fn new() -> Narwhal
         Narwhal{
             place:  Place{x: 0, y: 0},
@@ -3881,6 +3919,7 @@ struct Narwhal
         }
     end
 
+    /// One tick of swimming the way the player steers, kept inside the walls.
     fn steered(narwhal: Narwhal, input: Input) -> Narwhal
         side = screen.wide / 2 - 12
         top = screen.high / 2 - 32
@@ -3904,16 +3943,17 @@ struct Narwhal
         }
     end
 
-    // The enemy the narwhal goes for: a near one, and one its tusk already
-    // points toward. Each degree the tusk would have to turn counts as half a
-    // unit farther away, so the narwhal finishes what it is aiming at unless
-    // another enemy is a good deal nearer.
+    /// The enemy the narwhal goes for: a near one, and one its tusk already
+    /// points toward. Each degree the tusk would have to turn counts as half a
+    /// unit farther away, so the narwhal finishes what it is aiming at unless
+    /// another enemy is a good deal nearer.
     fn chosen(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
         Iter.min_by(enemies, fn enemy ->
             Place.distance(enemy.place, narwhal.place) + Narwhal.off(narwhal, enemy.place) * 0.5
         end)
     end
 
+    /// The enemy the narwhal aims at: the one it goes for, if it is in range.
     fn target(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
         case Narwhal.chosen(narwhal, enemies)
             Some(enemy) ->
@@ -3928,7 +3968,7 @@ struct Narwhal
         end
     end
 
-    // The narwhal turns its tusk toward the place it aims at.
+    /// The narwhal turns its tusk toward the place it aims at.
     fn turned(narwhal: Narwhal, aim: Option<Place>) -> Narwhal
         wanted = Option.map(aim, fn at ->
             Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
@@ -3944,13 +3984,13 @@ struct Narwhal
         Angle.difference(narwhal.pose.facing, wanted) |> Angle.as_degrees() |> Float.abs()
     end
 
-    // Whether the tusk points at a place, to within 15 degrees.
+    /// Whether the tusk points at a place, to within 15 degrees.
     fn aimed_at?(narwhal: Narwhal, at: Place) -> Bool
         Narwhal.off(narwhal, at) <= 15
     end
 
-    // Where a bubble leaves for a place: the tip of the tusk, 33 from the
-    // narwhal's middle, or the place itself when it is nearer than that.
+    /// Where a bubble leaves for a place: the tip of the tusk, 33 from the
+    /// narwhal's middle, or the place itself when it is nearer than that.
     fn muzzle(narwhal: Narwhal, at: Place) -> Place
         reach = Float.min(33, Place.distance(at, narwhal.place))
 
@@ -3960,14 +4000,17 @@ struct Narwhal
         }
     end
 
+    /// The narwhal with a heart taken off for each bite.
     fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
         {..narwhal, health: narwhal.health - bites}
     end
 
+    /// Whether the narwhal has no hearts left.
     fn beaten?(narwhal: Narwhal) -> Bool
         narwhal.health <= 0
     end
 
+    /// The narwhal at its place, in faint rings for its range and its reach.
     fn draw(narwhal: Narwhal) -> Picture
         ring =
             picture.circle(narwhal.range)
@@ -4068,6 +4111,10 @@ struct Place
         Float.hypot(a.x - b.x, a.y - b.y)
     end
 
+    /// `from`, moved toward `to` by at most `pace` across and `pace` up.
+    //! assert Place.toward(Place{x: 0, y: 0}, Place{x: 10, y: -10}, 2) == Place{x: 2, y: -2}
+    //! assert Place.toward(Place{x: 0, y: 0}, Place{x: 1, y: 0}, 2) == Place{x: 1, y: 0}
+    //
     fn toward(from: Place, to: Place, pace: Float) -> Place
         Place{
             x: from.x + between(to.x - from.x, -pace, pace),
@@ -4075,6 +4122,7 @@ struct Place
         }
     end
 
+    /// `shape`, moved from the middle of the arena to `place`.
     fn moved_to(shape: Picture, place: Place) -> Picture
         picture.move(shape, place.x, place.y)
     end
@@ -4089,8 +4137,8 @@ struct Drift
         Drift{across: 0, up: 0}
     end
 
-    // The drift a share of the way to the one that is wanted. Called every
-    // tick, it speeds a thing up gently and lets it glide to a stop.
+    /// The drift a share of the way to the one that is wanted. Called every
+    /// tick, it speeds a thing up gently and lets it glide to a stop.
     fn eased(drift: Drift, wanted: Drift, share: Float) -> Drift
         Drift{
             across: drift.across + (wanted.across - drift.across) * share,
@@ -4098,28 +4146,21 @@ struct Drift
         }
     end
 
+    /// How far the drift goes in a tick, whichever way it points.
     fn speed(drift: Drift) -> Float
         Float.hypot(drift.across, drift.up)
     end
 end
 
+/// `n`, or `low` or `high` if it is past one of them.
+//! assert between(5, 0, 10) == 5
+//! assert between(-3, 0, 10) == 0
+//! assert between(12, 0, 10) == 10
+//
 fn between(n: Float, low: Float, high: Float) -> Float
     capped = if n > high then high else n
 
     if capped < low then low else capped
-end
-
-test "between keeps a number inside its limits"
-    assert between(5, 0, 10) == 5
-    assert between(-3, 0, 10) == 0
-    assert between(12, 0, 10) == 10
-end
-
-test "toward moves no farther than the pace, and stops on arrival"
-    from = Place{x: 0, y: 0}
-
-    assert Place.toward(from, Place{x: 10, y: -10}, 2) == Place{x: 2, y: -2}
-    assert Place.toward(from, Place{x: 1, y: 0}, 2) == Place{x: 1, y: 0}
 end
 
 test "an eased drift goes a share of the way"
@@ -4149,7 +4190,7 @@ struct Pose
         Pose{age: 0, stroke: 0, facing: Angle"0deg", roll: 1}
     end
 
-    // One tick of swimming at the drift now.
+    /// One tick of swimming at the drift now.
     fn swum(pose: Pose, now: Drift) -> Pose
         // The tail beats only while the narwhal moves.
         beat = if Drift.speed(now) > 0.2 then 1 else 0
@@ -4157,10 +4198,10 @@ struct Pose
         {..pose, age: pose.age + 1, stroke: pose.stroke + beat}
     end
 
-    // One tick of turning toward the angle that is wanted, if there is one,
-    // the short way around. The roll is 1 when the narwhal is upright and -1
-    // when it is mirrored; facing left it rolls over, a quarter of the way
-    // each tick, so it never swims on its back.
+    /// One tick of turning toward the angle that is wanted, if there is one,
+    /// the short way around. The roll is 1 when the narwhal is upright and -1
+    /// when it is mirrored; facing left it rolls over, a quarter of the way
+    /// each tick, so it never swims on its back.
     fn turned(pose: Pose, wanted: Option<Angle>) -> Pose
         facing =
             case wanted
@@ -4173,7 +4214,7 @@ struct Pose
         {..pose, facing:, roll: pose.roll + (upright - pose.roll) * 25%}
     end
 
-    // The narwhal at 0, 0, pointing its tusk along its facing.
+    /// The narwhal at 0, 0, pointing its tusk along its facing.
     fn draw(pose: Pose) -> Picture
         // The roll squeezes the narwhal from top to bottom and brings it back
         // as its mirror image. It is never drawn thinner than 70%: a flat
@@ -4197,10 +4238,20 @@ struct Pose
     end
 end
 
+//! assert swing(0) == -10
+//! assert swing(20) == 10
+//! assert swing(40) == swing(0)
+//! assert Float.equal_within?(swing(10), 0, 0.001)
+//
 fn swing(tick: Int) -> Float
     -10 * Angle.cos(Angle.turns(Int.to_float(tick) / 40))
 end
 
+//! assert blinking?(0)
+//! assert blinking?(5)
+//! assert not blinking?(6)
+//! assert blinking?(60)
+//
 fn blinking?(tick: Int) -> Bool
     Int.remainder(tick, 60) < 6
 end
@@ -4208,6 +4259,9 @@ end
 // How far the body is pulled sideways at `x`, when its tail end is pulled by
 // `pull`. The nose, at 11, stays put, and the pull grows toward the tail, at
 // -23, so the body bends in one smooth curl.
+//! assert curl(11, 9) == 0
+//! assert curl(-23, 9) == 9
+//
 fn curl(x: Float, pull: Float) -> Float
     along = (11 - x) / 34
 
@@ -4277,25 +4331,6 @@ fn eye(tick: Int) -> Picture
     |> picture.move(5, 3)
 end
 
-test "the swing starts at -10, reaches 10 halfway round and comes back"
-    assert swing(0) == -10
-    assert swing(20) == 10
-    assert swing(40) == swing(0)
-    assert Float.equal_within?(swing(10), 0, 0.001)
-end
-
-test "the narwhal blinks for 6 ticks of every 60"
-    assert blinking?(0)
-    assert blinking?(5)
-    assert not blinking?(6)
-    assert blinking?(60)
-end
-
-test "the nose does not curl and the tail end curls the whole pull"
-    assert curl(11, 9) == 0
-    assert curl(-23, 9) == 9
-end
-
 test "a turn goes 5 degrees a tick and stops at the angle wanted"
     first = Pose.turned(Pose.fresh(), Some(Angle"90deg"))
     there = Pose.turned({..Pose.fresh(), facing: Angle"88deg"}, Some(Angle"90deg"))
@@ -4347,6 +4382,7 @@ enum Size
     end
 end
 
+/// `text` in one of the three sizes, in `color`, at `x`, `y`.
 fn words(text: String, size: Size, color: picture.Color, x: Float, y: Float) -> Picture
     picture.text(text)
     |> picture.scale(Size.scale(size))
@@ -4354,6 +4390,7 @@ fn words(text: String, size: Size, color: picture.Color, x: Float, y: Float) -> 
     |> picture.move(x, y)
 end
 
+/// A dark card `width` across and `height` high, to put words on.
 fn card(width: Float, height: Float) -> Picture
     picture.rectangle(width, height)
     |> picture.fill(.Rgb((12, 32, 54)))
@@ -4361,6 +4398,7 @@ fn card(width: Float, height: Float) -> Picture
     |> picture.fade(8%)
 end
 
+/// A sand dollar and the amount `dollars` beside it, at `x`, `y`.
 fn purse(dollars: Int, x: Float, y: Float) -> Picture
     amount = "${dollars}"
     half = Int.to_float(String.length(amount)) * 2.7
@@ -4390,6 +4428,7 @@ struct Shot
     dy:    Float
     life:  Int
 
+    /// A bubble leaving the tusk for `enemy`, which gets there in 8 ticks.
     fn aimed(narwhal: Narwhal, enemy: Enemy) -> Shot
         from = Narwhal.muzzle(narwhal, enemy.place)
 
@@ -4401,6 +4440,7 @@ struct Shot
         }
     end
 
+    /// The bubble a tick later, with a tick less to live.
     fn moved(shot: Shot) -> Shot
         {
             ..shot,
@@ -4409,10 +4449,12 @@ struct Shot
         }
     end
 
+    /// Whether the bubble's life is over.
     fn spent?(shot: Shot) -> Bool
         shot.life <= 0
     end
 
+    /// Whether the bubble is close enough to the enemy to hit it.
     fn hit?(shot: Shot, enemy: Enemy) -> Bool
         Place.distance(shot.place, enemy.place) < Enemy.traits(enemy).size + 8
     end
@@ -4439,19 +4481,24 @@ struct Wave
     gap:    Int
     boost:  Float
 
-    // Every wave is the same, for now.
+    /// Wave `number`: how long it lasts and how often an enemy arrives.
+    /// Every wave is the same, for now.
     fn at(number: Int) -> Wave
         Wave{number:, length: 900, gap: 60, boost: 1}
     end
 
+    /// The enemy that arrives on tick `age` of the wave, if one does.
     fn arrival(wave: Wave, age: Int) -> Option<Enemy>
         gap = wave.gap
 
         if gap != 0 and Int.remainder(age, gap) == 0 then Some(Wave.newcomer(age / gap)) else None
     end
 
-    // The `n`th enemy to arrive, just outside one of the four edges. Every
+    // The `n`th enemy to arrive, right outside one of the four edges. Every
     // sixth is a shark.
+    //! assert Wave.newcomer(6).kind is .Shark
+    //! assert Wave.newcomer(7).kind is .Crab
+    //
     fn newcomer(n: Int) -> Enemy
         across = Float.remainder(Int.to_float(n) * 137, screen.wide) - screen.wide / 2
         up = Float.remainder(Int.to_float(n) * 89, screen.high) - screen.high / 2
@@ -4480,11 +4527,6 @@ test "an enemy arrives when the gap says so"
 
     assert Wave.arrival(wave, 60) is Some(_)
     assert Wave.arrival(wave, 61) is None
-end
-
-test "every sixth newcomer is a shark"
-    assert Wave.newcomer(6).kind is .Shark
-    assert Wave.newcomer(7).kind is .Crab
 end
 
 test "every arriving enemy starts outside the arena"
@@ -4570,7 +4612,8 @@ In `scene`, add this arm above the others:
         .Start(waited)  -> draw_start(waited)
 ```
 
-Add `draw_start` and its two helpers above `draw_playing`. It is the
+Add `draw_start` and its two helpers, each with its test, above
+`draw_playing`. It is the
 screen from chapter 4 with two changes. Where that screen had a plain
 sand dollar, this one has the narwhal, drawn by `Pose.draw`. And it
 moves: everything on it is worked out from `waited`, as in
@@ -4614,6 +4657,10 @@ end
 // How high a bubble is that began at `from` and has risen for `waited`
 // ticks, a third of a unit a tick. Past the top of the screen, at 150, it
 // comes back in at the bottom, at -80.
+//! assert risen(70, 0) == 70
+//! assert risen(70, 30) == 80
+//! assert risen(70, 240) == -80
+//
 fn risen(from: Float, waited: Int) -> Float
     climbed = from + 80 + Int.to_float(waited) / 3
 
@@ -4622,6 +4669,10 @@ end
 
 // How far the waiting narwhal floats above or below its place: up and down
 // 3 units, once every 120 ticks.
+//! assert bob(0) == 0
+//! assert Float.equal_within?(bob(30), 3, 0.001)
+//! assert Float.equal_within?(bob(60), 0, 0.001)
+//
 fn bob(waited: Int) -> Float
     3 * Angle.sin(Angle.turns(Int.to_float(waited) / 120))
 end
@@ -4636,16 +4687,20 @@ end
 - `bob` floats the narwhal up and down with a sine, once every 120
   ticks.
 
-Last, add these tests at the end of `main.nomi`. A test presses Enter by
+Last, the tests. Above `fresh`, add a test that a new game waits at the
+start screen:
+
+```nomi
+//! assert fresh([]).phase is .Start(_)
+//
+```
+
+Then add these at the end of `main.nomi`. A test presses Enter by
 handing `step` an input where it went down,
 `{..canvas.idle, keys_pressed: [.Enter]}`. An input with Enter in `keys`
 alone is an Enter held down from a tick before:
 
 ```nomi
-test "a new game waits at the start screen"
-    assert fresh([]).phase is .Start(_)
-end
-
 test "Enter at the start screen begins wave 1 with every heart"
     enter = {..canvas.idle, keys_pressed: [.Enter]}
     game = step(fresh([]), enter)
@@ -4695,18 +4750,6 @@ test "the start screen counts the ticks it waits"
 
     assert waiting.phase == .Start(2)
 end
-
-test "a bubble rises a third of a unit a tick and comes back in at the bottom"
-    assert risen(70, 0) == 70
-    assert risen(70, 30) == 80
-    assert risen(70, 240) == -80
-end
-
-test "the waiting narwhal floats up and back"
-    assert bob(0) == 0
-    assert Float.equal_within?(bob(30), 3, 0.001)
-    assert Float.equal_within?(bob(60), 0, 0.001)
-end
 ```
 
 <!-- edit here -->
@@ -4751,6 +4794,8 @@ fn main()
     canvas.run(fresh([]), step, scene)
 end
 
+//! assert fresh([]).phase is .Start(_)
+//
 fn fresh(runs: List<hud.Run>) -> Game
     first = Wave.at(1)
 
@@ -4852,6 +4897,10 @@ end
 // How high a bubble is that began at `from` and has risen for `waited`
 // ticks, a third of a unit a tick. Past the top of the screen, at 150, it
 // comes back in at the bottom, at -80.
+//! assert risen(70, 0) == 70
+//! assert risen(70, 30) == 80
+//! assert risen(70, 240) == -80
+//
 fn risen(from: Float, waited: Int) -> Float
     climbed = from + 80 + Int.to_float(waited) / 3
 
@@ -4860,6 +4909,10 @@ end
 
 // How far the waiting narwhal floats above or below its place: up and down
 // 3 units, once every 120 ticks.
+//! assert bob(0) == 0
+//! assert Float.equal_within?(bob(30), 3, 0.001)
+//! assert Float.equal_within?(bob(60), 0, 0.001)
+//
 fn bob(waited: Int) -> Float
     3 * Angle.sin(Angle.turns(Int.to_float(waited) / 120))
 end
@@ -4900,10 +4953,6 @@ end
 
 fn draw_top(game: Game) -> Picture
     hud.draw(game.narwhal.health, game.wave.number, game.dollars)
-end
-
-test "a new game waits at the start screen"
-    assert fresh([]).phase is .Start(_)
 end
 
 test "Enter at the start screen begins wave 1 with every heart"
@@ -4956,18 +5005,6 @@ test "the start screen counts the ticks it waits"
     assert waiting.phase == .Start(2)
 end
 
-test "a bubble rises a third of a unit a tick and comes back in at the bottom"
-    assert risen(70, 0) == 70
-    assert risen(70, 30) == 80
-    assert risen(70, 240) == -80
-end
-
-test "the waiting narwhal floats up and back"
-    assert bob(0) == 0
-    assert Float.equal_within?(bob(30), 3, 0.001)
-    assert Float.equal_within?(bob(60), 0, 0.001)
-end
-
 // FILE: drops.nomi
 //# A sand dollar lying in the arena.
 
@@ -4981,6 +5018,7 @@ struct Drop
     place: Place
     worth: Int
 
+    /// Whether the narwhal is close enough to pick the sand dollar up.
     fn near?(drop: Drop, narwhal: Narwhal) -> Bool
         Place.distance(drop.place, narwhal.place) < narwhal.pickup
     end
@@ -5045,10 +5083,12 @@ struct Enemy
         Enemy{place:, kind:, health: Kind.traits(kind).health, stung: 0}
     end
 
+    /// What every enemy of this one's kind is like.
     fn traits(enemy: Enemy) -> Traits
         Kind.traits(enemy.kind)
     end
 
+    /// The enemy a tick later, nearer the narwhal at its speed times `boost`.
     fn stepped(enemy: Enemy, narwhal: Narwhal, boost: Float) -> Enemy
         {
             ..enemy,
@@ -5057,18 +5097,22 @@ struct Enemy
         }
     end
 
+    /// Whether the enemy is near enough to the narwhal to bite it.
     fn touching?(enemy: Enemy, narwhal: Narwhal) -> Bool
         Place.distance(enemy.place, narwhal.place) < Enemy.traits(enemy).size + 10
     end
 
+    /// The enemy with `hits` taken off its health. A hit makes it flash white.
     fn hit(enemy: Enemy, hits: Int) -> Enemy
         if hits > 0 then {..enemy, health: enemy.health - hits, stung: 8} else enemy
     end
 
+    /// Whether the enemy has no health left.
     fn beaten?(enemy: Enemy) -> Bool
         enemy.health <= 0
     end
 
+    /// The sand dollar the enemy leaves behind, worth what its kind is worth.
     fn dropped(enemy: Enemy) -> Drop
         Drop{place: enemy.place, worth: Enemy.traits(enemy).worth}
     end
@@ -5243,22 +5287,24 @@ struct Fight
     drops:   List<Drop>
     age:     Int
 
+    /// A fight in `wave`, with nothing in the water yet.
     fn new(wave: Wave) -> Fight
         Fight{wave:, enemies: [], shot: None, drops: [], age: 0}
     end
 
+    /// Whether the wave's time is up.
     fn done?(fight: Fight) -> Bool
         fight.age >= fight.wave.length
     end
 
-    // The share of the wave still to come, from 1 down to 0.
+    /// The share of the wave still to come, from 1 down to 0.
     fn time_left(fight: Fight) -> Float
         1 - Int.to_float(fight.age) / Int.to_float(fight.wave.length)
     end
 
-    // One tick. The stages run in this order: time passes, an enemy may
-    // arrive, the enemies advance, the narwhal fires, the shot lands, enemies
-    // bite, and the narwhal gathers what is in reach.
+    /// One tick. The stages run in this order: time passes, an enemy may
+    /// arrive, the enemies advance, the narwhal fires, the shot lands, enemies
+    /// bite, and the narwhal gathers what is in reach.
     fn step(fight: Fight, narwhal: Narwhal) -> Outcome
         clashed =
             fight
@@ -5365,9 +5411,9 @@ struct Fight
         {..fight, drops: [..Iter.filter(fight.drops, fn drop -> not Drop.near?(drop, narwhal))]}
     end
 
-    // Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
+    /// Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
     fn aim(fight: Fight, narwhal: Narwhal) -> Option<Place>
-        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(.place)
+        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(fn enemy -> enemy.place)
     end
 
     fn draw(fight: Fight, narwhal: Narwhal) -> Picture
@@ -5470,6 +5516,7 @@ end
 // How far the top row sits above the middle of the screen.
 once row: Float = screen.high / 2 - 14
 
+/// The top row: the hearts, the wave and the sand dollars.
 fn draw(health: Int, wave: Int, dollars: Int) -> Picture
     [
         hearts(health),
@@ -5496,8 +5543,8 @@ fn heart() -> Picture
     |> picture.fill(.Red)
 end
 
-// A bar under the wave's name. `left` is the share of the wave still to
-// come, from 1 down to 0.
+/// A bar under the wave's name. `left` is the share of the wave still to
+/// come, from 1 down to 0.
 fn clock(left: Float) -> Picture
     track =
         picture.rectangle(70, 4)
@@ -5537,6 +5584,7 @@ fn board(runs: List<Run>) -> Picture
     |> picture.group()
 end
 
+/// The game-over screen, with the wave the narwhal reached and the best runs.
 fn game_over(wave: Int, runs: List<Run>) -> Picture
     shade =
         picture.rectangle(screen.wide, screen.high)
@@ -5597,6 +5645,7 @@ struct Narwhal
     range:  Float
     pickup: Float
 
+    /// A narwhal in the middle of the arena, as a game starts.
     fn new() -> Narwhal
         Narwhal{
             place:  Place{x: 0, y: 0},
@@ -5609,6 +5658,7 @@ struct Narwhal
         }
     end
 
+    /// One tick of swimming the way the player steers, kept inside the walls.
     fn steered(narwhal: Narwhal, input: Input) -> Narwhal
         side = screen.wide / 2 - 12
         top = screen.high / 2 - 32
@@ -5632,16 +5682,17 @@ struct Narwhal
         }
     end
 
-    // The enemy the narwhal goes for: a near one, and one its tusk already
-    // points toward. Each degree the tusk would have to turn counts as half a
-    // unit farther away, so the narwhal finishes what it is aiming at unless
-    // another enemy is a good deal nearer.
+    /// The enemy the narwhal goes for: a near one, and one its tusk already
+    /// points toward. Each degree the tusk would have to turn counts as half a
+    /// unit farther away, so the narwhal finishes what it is aiming at unless
+    /// another enemy is a good deal nearer.
     fn chosen(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
         Iter.min_by(enemies, fn enemy ->
             Place.distance(enemy.place, narwhal.place) + Narwhal.off(narwhal, enemy.place) * 0.5
         end)
     end
 
+    /// The enemy the narwhal aims at: the one it goes for, if it is in range.
     fn target(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
         case Narwhal.chosen(narwhal, enemies)
             Some(enemy) ->
@@ -5656,7 +5707,7 @@ struct Narwhal
         end
     end
 
-    // The narwhal turns its tusk toward the place it aims at.
+    /// The narwhal turns its tusk toward the place it aims at.
     fn turned(narwhal: Narwhal, aim: Option<Place>) -> Narwhal
         wanted = Option.map(aim, fn at ->
             Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
@@ -5672,13 +5723,13 @@ struct Narwhal
         Angle.difference(narwhal.pose.facing, wanted) |> Angle.as_degrees() |> Float.abs()
     end
 
-    // Whether the tusk points at a place, to within 15 degrees.
+    /// Whether the tusk points at a place, to within 15 degrees.
     fn aimed_at?(narwhal: Narwhal, at: Place) -> Bool
         Narwhal.off(narwhal, at) <= 15
     end
 
-    // Where a bubble leaves for a place: the tip of the tusk, 33 from the
-    // narwhal's middle, or the place itself when it is nearer than that.
+    /// Where a bubble leaves for a place: the tip of the tusk, 33 from the
+    /// narwhal's middle, or the place itself when it is nearer than that.
     fn muzzle(narwhal: Narwhal, at: Place) -> Place
         reach = Float.min(33, Place.distance(at, narwhal.place))
 
@@ -5688,14 +5739,17 @@ struct Narwhal
         }
     end
 
+    /// The narwhal with a heart taken off for each bite.
     fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
         {..narwhal, health: narwhal.health - bites}
     end
 
+    /// Whether the narwhal has no hearts left.
     fn beaten?(narwhal: Narwhal) -> Bool
         narwhal.health <= 0
     end
 
+    /// The narwhal at its place, in faint rings for its range and its reach.
     fn draw(narwhal: Narwhal) -> Picture
         ring =
             picture.circle(narwhal.range)
@@ -5796,6 +5850,10 @@ struct Place
         Float.hypot(a.x - b.x, a.y - b.y)
     end
 
+    /// `from`, moved toward `to` by at most `pace` across and `pace` up.
+    //! assert Place.toward(Place{x: 0, y: 0}, Place{x: 10, y: -10}, 2) == Place{x: 2, y: -2}
+    //! assert Place.toward(Place{x: 0, y: 0}, Place{x: 1, y: 0}, 2) == Place{x: 1, y: 0}
+    //
     fn toward(from: Place, to: Place, pace: Float) -> Place
         Place{
             x: from.x + between(to.x - from.x, -pace, pace),
@@ -5803,6 +5861,7 @@ struct Place
         }
     end
 
+    /// `shape`, moved from the middle of the arena to `place`.
     fn moved_to(shape: Picture, place: Place) -> Picture
         picture.move(shape, place.x, place.y)
     end
@@ -5817,8 +5876,8 @@ struct Drift
         Drift{across: 0, up: 0}
     end
 
-    // The drift a share of the way to the one that is wanted. Called every
-    // tick, it speeds a thing up gently and lets it glide to a stop.
+    /// The drift a share of the way to the one that is wanted. Called every
+    /// tick, it speeds a thing up gently and lets it glide to a stop.
     fn eased(drift: Drift, wanted: Drift, share: Float) -> Drift
         Drift{
             across: drift.across + (wanted.across - drift.across) * share,
@@ -5826,28 +5885,21 @@ struct Drift
         }
     end
 
+    /// How far the drift goes in a tick, whichever way it points.
     fn speed(drift: Drift) -> Float
         Float.hypot(drift.across, drift.up)
     end
 end
 
+/// `n`, or `low` or `high` if it is past one of them.
+//! assert between(5, 0, 10) == 5
+//! assert between(-3, 0, 10) == 0
+//! assert between(12, 0, 10) == 10
+//
 fn between(n: Float, low: Float, high: Float) -> Float
     capped = if n > high then high else n
 
     if capped < low then low else capped
-end
-
-test "between keeps a number inside its limits"
-    assert between(5, 0, 10) == 5
-    assert between(-3, 0, 10) == 0
-    assert between(12, 0, 10) == 10
-end
-
-test "toward moves no farther than the pace, and stops on arrival"
-    from = Place{x: 0, y: 0}
-
-    assert Place.toward(from, Place{x: 10, y: -10}, 2) == Place{x: 2, y: -2}
-    assert Place.toward(from, Place{x: 1, y: 0}, 2) == Place{x: 1, y: 0}
 end
 
 test "an eased drift goes a share of the way"
@@ -5877,7 +5929,7 @@ struct Pose
         Pose{age: 0, stroke: 0, facing: Angle"0deg", roll: 1}
     end
 
-    // One tick of swimming at the drift now.
+    /// One tick of swimming at the drift now.
     fn swum(pose: Pose, now: Drift) -> Pose
         // The tail beats only while the narwhal moves.
         beat = if Drift.speed(now) > 0.2 then 1 else 0
@@ -5885,10 +5937,10 @@ struct Pose
         {..pose, age: pose.age + 1, stroke: pose.stroke + beat}
     end
 
-    // One tick of turning toward the angle that is wanted, if there is one,
-    // the short way around. The roll is 1 when the narwhal is upright and -1
-    // when it is mirrored; facing left it rolls over, a quarter of the way
-    // each tick, so it never swims on its back.
+    /// One tick of turning toward the angle that is wanted, if there is one,
+    /// the short way around. The roll is 1 when the narwhal is upright and -1
+    /// when it is mirrored; facing left it rolls over, a quarter of the way
+    /// each tick, so it never swims on its back.
     fn turned(pose: Pose, wanted: Option<Angle>) -> Pose
         facing =
             case wanted
@@ -5901,7 +5953,7 @@ struct Pose
         {..pose, facing:, roll: pose.roll + (upright - pose.roll) * 25%}
     end
 
-    // The narwhal at 0, 0, pointing its tusk along its facing.
+    /// The narwhal at 0, 0, pointing its tusk along its facing.
     fn draw(pose: Pose) -> Picture
         // The roll squeezes the narwhal from top to bottom and brings it back
         // as its mirror image. It is never drawn thinner than 70%: a flat
@@ -5925,10 +5977,20 @@ struct Pose
     end
 end
 
+//! assert swing(0) == -10
+//! assert swing(20) == 10
+//! assert swing(40) == swing(0)
+//! assert Float.equal_within?(swing(10), 0, 0.001)
+//
 fn swing(tick: Int) -> Float
     -10 * Angle.cos(Angle.turns(Int.to_float(tick) / 40))
 end
 
+//! assert blinking?(0)
+//! assert blinking?(5)
+//! assert not blinking?(6)
+//! assert blinking?(60)
+//
 fn blinking?(tick: Int) -> Bool
     Int.remainder(tick, 60) < 6
 end
@@ -5936,6 +5998,9 @@ end
 // How far the body is pulled sideways at `x`, when its tail end is pulled by
 // `pull`. The nose, at 11, stays put, and the pull grows toward the tail, at
 // -23, so the body bends in one smooth curl.
+//! assert curl(11, 9) == 0
+//! assert curl(-23, 9) == 9
+//
 fn curl(x: Float, pull: Float) -> Float
     along = (11 - x) / 34
 
@@ -6005,25 +6070,6 @@ fn eye(tick: Int) -> Picture
     |> picture.move(5, 3)
 end
 
-test "the swing starts at -10, reaches 10 halfway round and comes back"
-    assert swing(0) == -10
-    assert swing(20) == 10
-    assert swing(40) == swing(0)
-    assert Float.equal_within?(swing(10), 0, 0.001)
-end
-
-test "the narwhal blinks for 6 ticks of every 60"
-    assert blinking?(0)
-    assert blinking?(5)
-    assert not blinking?(6)
-    assert blinking?(60)
-end
-
-test "the nose does not curl and the tail end curls the whole pull"
-    assert curl(11, 9) == 0
-    assert curl(-23, 9) == 9
-end
-
 test "a turn goes 5 degrees a tick and stops at the angle wanted"
     first = Pose.turned(Pose.fresh(), Some(Angle"90deg"))
     there = Pose.turned({..Pose.fresh(), facing: Angle"88deg"}, Some(Angle"90deg"))
@@ -6075,6 +6121,7 @@ enum Size
     end
 end
 
+/// `text` in one of the three sizes, in `color`, at `x`, `y`.
 fn words(text: String, size: Size, color: picture.Color, x: Float, y: Float) -> Picture
     picture.text(text)
     |> picture.scale(Size.scale(size))
@@ -6082,6 +6129,7 @@ fn words(text: String, size: Size, color: picture.Color, x: Float, y: Float) -> 
     |> picture.move(x, y)
 end
 
+/// A dark card `width` across and `height` high, to put words on.
 fn card(width: Float, height: Float) -> Picture
     picture.rectangle(width, height)
     |> picture.fill(.Rgb((12, 32, 54)))
@@ -6089,6 +6137,7 @@ fn card(width: Float, height: Float) -> Picture
     |> picture.fade(8%)
 end
 
+/// A sand dollar and the amount `dollars` beside it, at `x`, `y`.
 fn purse(dollars: Int, x: Float, y: Float) -> Picture
     amount = "${dollars}"
     half = Int.to_float(String.length(amount)) * 2.7
@@ -6118,6 +6167,7 @@ struct Shot
     dy:    Float
     life:  Int
 
+    /// A bubble leaving the tusk for `enemy`, which gets there in 8 ticks.
     fn aimed(narwhal: Narwhal, enemy: Enemy) -> Shot
         from = Narwhal.muzzle(narwhal, enemy.place)
 
@@ -6129,6 +6179,7 @@ struct Shot
         }
     end
 
+    /// The bubble a tick later, with a tick less to live.
     fn moved(shot: Shot) -> Shot
         {
             ..shot,
@@ -6137,10 +6188,12 @@ struct Shot
         }
     end
 
+    /// Whether the bubble's life is over.
     fn spent?(shot: Shot) -> Bool
         shot.life <= 0
     end
 
+    /// Whether the bubble is close enough to the enemy to hit it.
     fn hit?(shot: Shot, enemy: Enemy) -> Bool
         Place.distance(shot.place, enemy.place) < Enemy.traits(enemy).size + 8
     end
@@ -6167,19 +6220,24 @@ struct Wave
     gap:    Int
     boost:  Float
 
-    // Every wave is the same, for now.
+    /// Wave `number`: how long it lasts and how often an enemy arrives.
+    /// Every wave is the same, for now.
     fn at(number: Int) -> Wave
         Wave{number:, length: 900, gap: 60, boost: 1}
     end
 
+    /// The enemy that arrives on tick `age` of the wave, if one does.
     fn arrival(wave: Wave, age: Int) -> Option<Enemy>
         gap = wave.gap
 
         if gap != 0 and Int.remainder(age, gap) == 0 then Some(Wave.newcomer(age / gap)) else None
     end
 
-    // The `n`th enemy to arrive, just outside one of the four edges. Every
+    // The `n`th enemy to arrive, right outside one of the four edges. Every
     // sixth is a shark.
+    //! assert Wave.newcomer(6).kind is .Shark
+    //! assert Wave.newcomer(7).kind is .Crab
+    //
     fn newcomer(n: Int) -> Enemy
         across = Float.remainder(Int.to_float(n) * 137, screen.wide) - screen.wide / 2
         up = Float.remainder(Int.to_float(n) * 89, screen.high) - screen.high / 2
@@ -6208,11 +6266,6 @@ test "an enemy arrives when the gap says so"
 
     assert Wave.arrival(wave, 60) is Some(_)
     assert Wave.arrival(wave, 61) is None
-end
-
-test "every sixth newcomer is a shark"
-    assert Wave.newcomer(6).kind is .Shark
-    assert Wave.newcomer(7).kind is .Crab
 end
 
 test "every arriving enemy starts outside the arena"
@@ -6309,6 +6362,8 @@ fn main()
     canvas.run(fresh([]), step, scene)
 end
 
+//! assert fresh([]).phase is .Start(_)
+//
 fn fresh(runs: List<hud.Run>) -> Game
     first = Wave.at(1)
 
@@ -6410,6 +6465,10 @@ end
 // How high a bubble is that began at `from` and has risen for `waited`
 // ticks, a third of a unit a tick. Past the top of the screen, at 150, it
 // comes back in at the bottom, at -80.
+//! assert risen(70, 0) == 70
+//! assert risen(70, 30) == 80
+//! assert risen(70, 240) == -80
+//
 fn risen(from: Float, waited: Int) -> Float
     climbed = from + 80 + Int.to_float(waited) / 3
 
@@ -6418,6 +6477,10 @@ end
 
 // How far the waiting narwhal floats above or below its place: up and down
 // 3 units, once every 120 ticks.
+//! assert bob(0) == 0
+//! assert Float.equal_within?(bob(30), 3, 0.001)
+//! assert Float.equal_within?(bob(60), 0, 0.001)
+//
 fn bob(waited: Int) -> Float
     3 * Angle.sin(Angle.turns(Int.to_float(waited) / 120))
 end
@@ -6458,10 +6521,6 @@ end
 
 fn draw_top(game: Game) -> Picture
     hud.draw(game.narwhal.health, game.wave.number, game.dollars)
-end
-
-test "a new game waits at the start screen"
-    assert fresh([]).phase is .Start(_)
 end
 
 test "Enter at the start screen begins wave 1 with every heart"
@@ -6514,18 +6573,6 @@ test "the start screen counts the ticks it waits"
     assert waiting.phase == .Start(2)
 end
 
-test "a bubble rises a third of a unit a tick and comes back in at the bottom"
-    assert risen(70, 0) == 70
-    assert risen(70, 30) == 80
-    assert risen(70, 240) == -80
-end
-
-test "the waiting narwhal floats up and back"
-    assert bob(0) == 0
-    assert Float.equal_within?(bob(30), 3, 0.001)
-    assert Float.equal_within?(bob(60), 0, 0.001)
-end
-
 // FILE: drops.nomi
 //# A sand dollar lying in the arena.
 
@@ -6539,6 +6586,7 @@ struct Drop
     place: Place
     worth: Int
 
+    /// Whether the narwhal is close enough to pick the sand dollar up.
     fn near?(drop: Drop, narwhal: Narwhal) -> Bool
         Place.distance(drop.place, narwhal.place) < narwhal.pickup
     end
@@ -6603,10 +6651,12 @@ struct Enemy
         Enemy{place:, kind:, health: Kind.traits(kind).health, stung: 0}
     end
 
+    /// What every enemy of this one's kind is like.
     fn traits(enemy: Enemy) -> Traits
         Kind.traits(enemy.kind)
     end
 
+    /// The enemy a tick later, nearer the narwhal at its speed times `boost`.
     fn stepped(enemy: Enemy, narwhal: Narwhal, boost: Float) -> Enemy
         {
             ..enemy,
@@ -6615,18 +6665,22 @@ struct Enemy
         }
     end
 
+    /// Whether the enemy is near enough to the narwhal to bite it.
     fn touching?(enemy: Enemy, narwhal: Narwhal) -> Bool
         Place.distance(enemy.place, narwhal.place) < Enemy.traits(enemy).size + 10
     end
 
+    /// The enemy with `hits` taken off its health. A hit makes it flash white.
     fn hit(enemy: Enemy, hits: Int) -> Enemy
         if hits > 0 then {..enemy, health: enemy.health - hits, stung: 8} else enemy
     end
 
+    /// Whether the enemy has no health left.
     fn beaten?(enemy: Enemy) -> Bool
         enemy.health <= 0
     end
 
+    /// The sand dollar the enemy leaves behind, worth what its kind is worth.
     fn dropped(enemy: Enemy) -> Drop
         Drop{place: enemy.place, worth: Enemy.traits(enemy).worth}
     end
@@ -6801,22 +6855,24 @@ struct Fight
     drops:   List<Drop>
     age:     Int
 
+    /// A fight in `wave`, with nothing in the water yet.
     fn new(wave: Wave) -> Fight
         Fight{wave:, enemies: [], shot: None, drops: [], age: 0}
     end
 
+    /// Whether the wave's time is up.
     fn done?(fight: Fight) -> Bool
         fight.age >= fight.wave.length
     end
 
-    // The share of the wave still to come, from 1 down to 0.
+    /// The share of the wave still to come, from 1 down to 0.
     fn time_left(fight: Fight) -> Float
         1 - Int.to_float(fight.age) / Int.to_float(fight.wave.length)
     end
 
-    // One tick. The stages run in this order: time passes, an enemy may
-    // arrive, the enemies advance, the narwhal fires, the shot lands, enemies
-    // bite, and the narwhal gathers what is in reach.
+    /// One tick. The stages run in this order: time passes, an enemy may
+    /// arrive, the enemies advance, the narwhal fires, the shot lands, enemies
+    /// bite, and the narwhal gathers what is in reach.
     fn step(fight: Fight, narwhal: Narwhal) -> Outcome
         clashed =
             fight
@@ -6923,9 +6979,9 @@ struct Fight
         {..fight, drops: [..Iter.filter(fight.drops, fn drop -> not Drop.near?(drop, narwhal))]}
     end
 
-    // Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
+    /// Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
     fn aim(fight: Fight, narwhal: Narwhal) -> Option<Place>
-        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(.place)
+        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(fn enemy -> enemy.place)
     end
 
     fn draw(fight: Fight, narwhal: Narwhal) -> Picture
@@ -7028,6 +7084,7 @@ end
 // How far the top row sits above the middle of the screen.
 once row: Float = screen.high / 2 - 14
 
+/// The top row: the hearts, the wave and the sand dollars.
 fn draw(health: Int, wave: Int, dollars: Int) -> Picture
     [
         hearts(health),
@@ -7054,8 +7111,8 @@ fn heart() -> Picture
     |> picture.fill(.Red)
 end
 
-// A bar under the wave's name. `left` is the share of the wave still to
-// come, from 1 down to 0.
+/// A bar under the wave's name. `left` is the share of the wave still to
+/// come, from 1 down to 0.
 fn clock(left: Float) -> Picture
     track =
         picture.rectangle(70, 4)
@@ -7095,6 +7152,7 @@ fn board(runs: List<Run>) -> Picture
     |> picture.group()
 end
 
+/// The game-over screen, with the wave the narwhal reached and the best runs.
 fn game_over(wave: Int, runs: List<Run>) -> Picture
     shade =
         picture.rectangle(screen.wide, screen.high)
@@ -7155,6 +7213,7 @@ struct Narwhal
     range:  Float
     pickup: Float
 
+    /// A narwhal in the middle of the arena, as a game starts.
     fn new() -> Narwhal
         Narwhal{
             place:  Place{x: 0, y: 0},
@@ -7167,6 +7226,7 @@ struct Narwhal
         }
     end
 
+    /// One tick of swimming the way the player steers, kept inside the walls.
     fn steered(narwhal: Narwhal, input: Input) -> Narwhal
         side = screen.wide / 2 - 12
         top = screen.high / 2 - 32
@@ -7190,16 +7250,17 @@ struct Narwhal
         }
     end
 
-    // The enemy the narwhal goes for: a near one, and one its tusk already
-    // points toward. Each degree the tusk would have to turn counts as half a
-    // unit farther away, so the narwhal finishes what it is aiming at unless
-    // another enemy is a good deal nearer.
+    /// The enemy the narwhal goes for: a near one, and one its tusk already
+    /// points toward. Each degree the tusk would have to turn counts as half a
+    /// unit farther away, so the narwhal finishes what it is aiming at unless
+    /// another enemy is a good deal nearer.
     fn chosen(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
         Iter.min_by(enemies, fn enemy ->
             Place.distance(enemy.place, narwhal.place) + Narwhal.off(narwhal, enemy.place) * 0.5
         end)
     end
 
+    /// The enemy the narwhal aims at: the one it goes for, if it is in range.
     fn target(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
         case Narwhal.chosen(narwhal, enemies)
             Some(enemy) when Place.distance(enemy.place, narwhal.place) < narwhal.range ->
@@ -7210,7 +7271,7 @@ struct Narwhal
         end
     end
 
-    // The narwhal turns its tusk toward the place it aims at.
+    /// The narwhal turns its tusk toward the place it aims at.
     fn turned(narwhal: Narwhal, aim: Option<Place>) -> Narwhal
         wanted = Option.map(aim, fn at ->
             Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
@@ -7226,13 +7287,13 @@ struct Narwhal
         Angle.difference(narwhal.pose.facing, wanted) |> Angle.as_degrees() |> Float.abs()
     end
 
-    // Whether the tusk points at a place, to within 15 degrees.
+    /// Whether the tusk points at a place, to within 15 degrees.
     fn aimed_at?(narwhal: Narwhal, at: Place) -> Bool
         Narwhal.off(narwhal, at) <= 15
     end
 
-    // Where a bubble leaves for a place: the tip of the tusk, 33 from the
-    // narwhal's middle, or the place itself when it is nearer than that.
+    /// Where a bubble leaves for a place: the tip of the tusk, 33 from the
+    /// narwhal's middle, or the place itself when it is nearer than that.
     fn muzzle(narwhal: Narwhal, at: Place) -> Place
         reach = Float.min(33, Place.distance(at, narwhal.place))
 
@@ -7242,14 +7303,17 @@ struct Narwhal
         }
     end
 
+    /// The narwhal with a heart taken off for each bite.
     fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
         {..narwhal, health: narwhal.health - bites}
     end
 
+    /// Whether the narwhal has no hearts left.
     fn beaten?(narwhal: Narwhal) -> Bool
         narwhal.health <= 0
     end
 
+    /// The narwhal at its place, in faint rings for its range and its reach.
     fn draw(narwhal: Narwhal) -> Picture
         ring =
             picture.circle(narwhal.range)
@@ -7350,6 +7414,10 @@ struct Place
         Float.hypot(a.x - b.x, a.y - b.y)
     end
 
+    /// `from`, moved toward `to` by at most `pace` across and `pace` up.
+    //! assert Place.toward(Place{x: 0, y: 0}, Place{x: 10, y: -10}, 2) == Place{x: 2, y: -2}
+    //! assert Place.toward(Place{x: 0, y: 0}, Place{x: 1, y: 0}, 2) == Place{x: 1, y: 0}
+    //
     fn toward(from: Place, to: Place, pace: Float) -> Place
         Place{
             x: from.x + between(to.x - from.x, -pace, pace),
@@ -7357,6 +7425,7 @@ struct Place
         }
     end
 
+    /// `shape`, moved from the middle of the arena to `place`.
     fn moved_to(shape: Picture, place: Place) -> Picture
         picture.move(shape, place.x, place.y)
     end
@@ -7371,8 +7440,8 @@ struct Drift
         Drift{across: 0, up: 0}
     end
 
-    // The drift a share of the way to the one that is wanted. Called every
-    // tick, it speeds a thing up gently and lets it glide to a stop.
+    /// The drift a share of the way to the one that is wanted. Called every
+    /// tick, it speeds a thing up gently and lets it glide to a stop.
     fn eased(drift: Drift, wanted: Drift, share: Float) -> Drift
         Drift{
             across: drift.across + (wanted.across - drift.across) * share,
@@ -7380,28 +7449,21 @@ struct Drift
         }
     end
 
+    /// How far the drift goes in a tick, whichever way it points.
     fn speed(drift: Drift) -> Float
         Float.hypot(drift.across, drift.up)
     end
 end
 
+/// `n`, or `low` or `high` if it is past one of them.
+//! assert between(5, 0, 10) == 5
+//! assert between(-3, 0, 10) == 0
+//! assert between(12, 0, 10) == 10
+//
 fn between(n: Float, low: Float, high: Float) -> Float
     capped = if n > high then high else n
 
     if capped < low then low else capped
-end
-
-test "between keeps a number inside its limits"
-    assert between(5, 0, 10) == 5
-    assert between(-3, 0, 10) == 0
-    assert between(12, 0, 10) == 10
-end
-
-test "toward moves no farther than the pace, and stops on arrival"
-    from = Place{x: 0, y: 0}
-
-    assert Place.toward(from, Place{x: 10, y: -10}, 2) == Place{x: 2, y: -2}
-    assert Place.toward(from, Place{x: 1, y: 0}, 2) == Place{x: 1, y: 0}
 end
 
 test "an eased drift goes a share of the way"
@@ -7431,7 +7493,7 @@ struct Pose
         Pose{age: 0, stroke: 0, facing: Angle"0deg", roll: 1}
     end
 
-    // One tick of swimming at the drift now.
+    /// One tick of swimming at the drift now.
     fn swum(pose: Pose, now: Drift) -> Pose
         // The tail beats only while the narwhal moves.
         beat = if Drift.speed(now) > 0.2 then 1 else 0
@@ -7439,10 +7501,10 @@ struct Pose
         {..pose, age: pose.age + 1, stroke: pose.stroke + beat}
     end
 
-    // One tick of turning toward the angle that is wanted, if there is one,
-    // the short way around. The roll is 1 when the narwhal is upright and -1
-    // when it is mirrored; facing left it rolls over, a quarter of the way
-    // each tick, so it never swims on its back.
+    /// One tick of turning toward the angle that is wanted, if there is one,
+    /// the short way around. The roll is 1 when the narwhal is upright and -1
+    /// when it is mirrored; facing left it rolls over, a quarter of the way
+    /// each tick, so it never swims on its back.
     fn turned(pose: Pose, wanted: Option<Angle>) -> Pose
         facing =
             case wanted
@@ -7455,7 +7517,7 @@ struct Pose
         {..pose, facing:, roll: pose.roll + (upright - pose.roll) * 25%}
     end
 
-    // The narwhal at 0, 0, pointing its tusk along its facing.
+    /// The narwhal at 0, 0, pointing its tusk along its facing.
     fn draw(pose: Pose) -> Picture
         // The roll squeezes the narwhal from top to bottom and brings it back
         // as its mirror image. It is never drawn thinner than 70%: a flat
@@ -7476,10 +7538,20 @@ struct Pose
     end
 end
 
+//! assert swing(0) == -10
+//! assert swing(20) == 10
+//! assert swing(40) == swing(0)
+//! assert Float.equal_within?(swing(10), 0, 0.001)
+//
 fn swing(tick: Int) -> Float
     -10 * Angle.cos(Angle.turns(Int.to_float(tick) / 40))
 end
 
+//! assert blinking?(0)
+//! assert blinking?(5)
+//! assert not blinking?(6)
+//! assert blinking?(60)
+//
 fn blinking?(tick: Int) -> Bool
     Int.remainder(tick, 60) < 6
 end
@@ -7487,6 +7559,9 @@ end
 // How far the body is pulled sideways at `x`, when its tail end is pulled by
 // `pull`. The nose, at 11, stays put, and the pull grows toward the tail, at
 // -23, so the body bends in one smooth curl.
+//! assert curl(11, 9) == 0
+//! assert curl(-23, 9) == 9
+//
 fn curl(x: Float, pull: Float) -> Float
     along = (11 - x) / 34
 
@@ -7556,25 +7631,6 @@ fn eye(tick: Int) -> Picture
     |> picture.move(5, 3)
 end
 
-test "the swing starts at -10, reaches 10 halfway round and comes back"
-    assert swing(0) == -10
-    assert swing(20) == 10
-    assert swing(40) == swing(0)
-    assert Float.equal_within?(swing(10), 0, 0.001)
-end
-
-test "the narwhal blinks for 6 ticks of every 60"
-    assert blinking?(0)
-    assert blinking?(5)
-    assert not blinking?(6)
-    assert blinking?(60)
-end
-
-test "the nose does not curl and the tail end curls the whole pull"
-    assert curl(11, 9) == 0
-    assert curl(-23, 9) == 9
-end
-
 test "a turn goes 5 degrees a tick and stops at the angle wanted"
     first = Pose.turned(Pose.fresh(), Some(Angle"90deg"))
     there = Pose.turned({..Pose.fresh(), facing: Angle"88deg"}, Some(Angle"90deg"))
@@ -7626,6 +7682,7 @@ enum Size
     end
 end
 
+/// `text` in one of the three sizes, in `color`, at `x`, `y`.
 fn words(text: String, size: Size, color: picture.Color, x: Float, y: Float) -> Picture
     picture.text(text)
     |> picture.scale(Size.scale(size))
@@ -7633,6 +7690,7 @@ fn words(text: String, size: Size, color: picture.Color, x: Float, y: Float) -> 
     |> picture.move(x, y)
 end
 
+/// A dark card `width` across and `height` high, to put words on.
 fn card(width: Float, height: Float) -> Picture
     picture.rectangle(width, height)
     |> picture.fill(.Rgb((12, 32, 54)))
@@ -7640,6 +7698,7 @@ fn card(width: Float, height: Float) -> Picture
     |> picture.fade(8%)
 end
 
+/// A sand dollar and the amount `dollars` beside it, at `x`, `y`.
 fn purse(dollars: Int, x: Float, y: Float) -> Picture
     amount = "${dollars}"
     half = Int.to_float(String.length(amount)) * 2.7
@@ -7669,6 +7728,7 @@ struct Shot
     dy:    Float
     life:  Int
 
+    /// A bubble leaving the tusk for `enemy`, which gets there in 8 ticks.
     fn aimed(narwhal: Narwhal, enemy: Enemy) -> Shot
         from = Narwhal.muzzle(narwhal, enemy.place)
 
@@ -7680,6 +7740,7 @@ struct Shot
         }
     end
 
+    /// The bubble a tick later, with a tick less to live.
     fn moved(shot: Shot) -> Shot
         {
             ..shot,
@@ -7688,10 +7749,12 @@ struct Shot
         }
     end
 
+    /// Whether the bubble's life is over.
     fn spent?(shot: Shot) -> Bool
         shot.life <= 0
     end
 
+    /// Whether the bubble is close enough to the enemy to hit it.
     fn hit?(shot: Shot, enemy: Enemy) -> Bool
         Place.distance(shot.place, enemy.place) < Enemy.traits(enemy).size + 8
     end
@@ -7718,19 +7781,24 @@ struct Wave
     gap:    Int
     boost:  Float
 
-    // Every wave is the same, for now.
+    /// Wave `number`: how long it lasts and how often an enemy arrives.
+    /// Every wave is the same, for now.
     fn at(number: Int) -> Wave
         Wave{number:, length: 900, gap: 60, boost: 1}
     end
 
+    /// The enemy that arrives on tick `age` of the wave, if one does.
     fn arrival(wave: Wave, age: Int) -> Option<Enemy>
         gap = wave.gap
 
         if gap != 0 and Int.remainder(age, gap) == 0 then Some(Wave.newcomer(age / gap)) else None
     end
 
-    // The `n`th enemy to arrive, just outside one of the four edges. Every
+    // The `n`th enemy to arrive, right outside one of the four edges. Every
     // sixth is a shark.
+    //! assert Wave.newcomer(6).kind is .Shark
+    //! assert Wave.newcomer(7).kind is .Crab
+    //
     fn newcomer(n: Int) -> Enemy
         across = Float.remainder(Int.to_float(n) * 137, screen.wide) - screen.wide / 2
         up = Float.remainder(Int.to_float(n) * 89, screen.high) - screen.high / 2
@@ -7761,11 +7829,6 @@ test "an enemy arrives when the gap says so"
     assert Wave.arrival(wave, 61) is None
 end
 
-test "every sixth newcomer is a shark"
-    assert Wave.newcomer(6).kind is .Shark
-    assert Wave.newcomer(7).kind is .Crab
-end
-
 test "every arriving enemy starts outside the arena"
     places = [..Iter.map(0..=19, fn n -> Wave.newcomer(n).place)]
 
@@ -7791,6 +7854,7 @@ struct Wave
     boost:  Float
     sharks: Option<Int>
 
+    /// Wave `number`, a little harder than the wave before it.
     fn at(number: Int) -> Wave
         Wave{
             number:,
@@ -7805,6 +7869,10 @@ struct Wave
 Then add these two below `at`:
 
 ```nomi
+//! assert Wave.gap_at(1) == 60
+//! assert Wave.gap_at(2) == 54
+//! assert Wave.gap_at(40) == 8
+//
 fn gap_at(number: Int) -> Int
     ticks = 60 * Float.pow(90%, Int.to_float(number - 1))
 
@@ -7814,6 +7882,9 @@ fn gap_at(number: Int) -> Int
     end
 end
 
+//! assert Wave.sharks_at(1) is None
+//! assert Wave.sharks_at(2) is Some(6)
+//
 fn sharks_at(number: Int) -> Option<Int>
     case number
         1             -> None
@@ -7842,7 +7913,8 @@ newcomer a shark, `Some(6)`. A few things in the formulas are new:
 `newcomer` reads `sharks`, so it takes the wave now. In `arrival`, change
 `Wave.newcomer(age / gap)` to `Wave.newcomer(wave, age / gap)`. Change
 the first line of `newcomer` to `fn newcomer(wave: Wave, n: Int) -> Enemy`,
-delete the comment above it, and change its `kind` and `edge` to these:
+delete the comment and the test above it, and change its `kind` and `edge`
+to these:
 
 ```nomi
         kind =
@@ -7868,10 +7940,12 @@ knows `every` is not 0. A plain `/ 60` was always fine, since 60 is not
 The edge is a `case` on a number now, with an arm for each of 0, 1 and 2,
 and `_` for 3, the one left.
 
-The tests at the end of `waves.nomi` change too: two new ones check
-`gap_at` and `sharks_at`, and the tests of `newcomer` hand it a wave.
-They are ready-made: press **Reset to this step**, and then **Are you
-sure?**, and read the two new tests.
+The tests of `gap_at` and `sharks_at` are the `//!` lines above them. A
+test of `newcomer` needs a wave now, so the one you deleted comes back as
+a `test` block at the end of `waves.nomi`, "every sixth newcomer of wave 2
+is a shark", and the test after it hands `newcomer` a wave too. They are
+ready-made: press **Reset to this step**, and then **Are you sure?**, and
+read them.
 
 <!-- edit here -->
 
@@ -7915,6 +7989,8 @@ fn main()
     canvas.run(fresh([]), step, scene)
 end
 
+//! assert fresh([]).phase is .Start(_)
+//
 fn fresh(runs: List<hud.Run>) -> Game
     first = Wave.at(1)
 
@@ -8016,6 +8092,10 @@ end
 // How high a bubble is that began at `from` and has risen for `waited`
 // ticks, a third of a unit a tick. Past the top of the screen, at 150, it
 // comes back in at the bottom, at -80.
+//! assert risen(70, 0) == 70
+//! assert risen(70, 30) == 80
+//! assert risen(70, 240) == -80
+//
 fn risen(from: Float, waited: Int) -> Float
     climbed = from + 80 + Int.to_float(waited) / 3
 
@@ -8024,6 +8104,10 @@ end
 
 // How far the waiting narwhal floats above or below its place: up and down
 // 3 units, once every 120 ticks.
+//! assert bob(0) == 0
+//! assert Float.equal_within?(bob(30), 3, 0.001)
+//! assert Float.equal_within?(bob(60), 0, 0.001)
+//
 fn bob(waited: Int) -> Float
     3 * Angle.sin(Angle.turns(Int.to_float(waited) / 120))
 end
@@ -8064,10 +8148,6 @@ end
 
 fn draw_top(game: Game) -> Picture
     hud.draw(game.narwhal.health, game.wave.number, game.dollars)
-end
-
-test "a new game waits at the start screen"
-    assert fresh([]).phase is .Start(_)
 end
 
 test "Enter at the start screen begins wave 1 with every heart"
@@ -8120,18 +8200,6 @@ test "the start screen counts the ticks it waits"
     assert waiting.phase == .Start(2)
 end
 
-test "a bubble rises a third of a unit a tick and comes back in at the bottom"
-    assert risen(70, 0) == 70
-    assert risen(70, 30) == 80
-    assert risen(70, 240) == -80
-end
-
-test "the waiting narwhal floats up and back"
-    assert bob(0) == 0
-    assert Float.equal_within?(bob(30), 3, 0.001)
-    assert Float.equal_within?(bob(60), 0, 0.001)
-end
-
 // FILE: drops.nomi
 //# A sand dollar lying in the arena.
 
@@ -8145,6 +8213,7 @@ struct Drop
     place: Place
     worth: Int
 
+    /// Whether the narwhal is close enough to pick the sand dollar up.
     fn near?(drop: Drop, narwhal: Narwhal) -> Bool
         Place.distance(drop.place, narwhal.place) < narwhal.pickup
     end
@@ -8209,10 +8278,12 @@ struct Enemy
         Enemy{place:, kind:, health: Kind.traits(kind).health, stung: 0}
     end
 
+    /// What every enemy of this one's kind is like.
     fn traits(enemy: Enemy) -> Traits
         Kind.traits(enemy.kind)
     end
 
+    /// The enemy a tick later, nearer the narwhal at its speed times `boost`.
     fn stepped(enemy: Enemy, narwhal: Narwhal, boost: Float) -> Enemy
         {
             ..enemy,
@@ -8221,18 +8292,22 @@ struct Enemy
         }
     end
 
+    /// Whether the enemy is near enough to the narwhal to bite it.
     fn touching?(enemy: Enemy, narwhal: Narwhal) -> Bool
         Place.distance(enemy.place, narwhal.place) < Enemy.traits(enemy).size + 10
     end
 
+    /// The enemy with `hits` taken off its health. A hit makes it flash white.
     fn hit(enemy: Enemy, hits: Int) -> Enemy
         if hits > 0 then {..enemy, health: enemy.health - hits, stung: 8} else enemy
     end
 
+    /// Whether the enemy has no health left.
     fn beaten?(enemy: Enemy) -> Bool
         enemy.health <= 0
     end
 
+    /// The sand dollar the enemy leaves behind, worth what its kind is worth.
     fn dropped(enemy: Enemy) -> Drop
         Drop{place: enemy.place, worth: Enemy.traits(enemy).worth}
     end
@@ -8407,22 +8482,24 @@ struct Fight
     drops:   List<Drop>
     age:     Int
 
+    /// A fight in `wave`, with nothing in the water yet.
     fn new(wave: Wave) -> Fight
         Fight{wave:, enemies: [], shot: None, drops: [], age: 0}
     end
 
+    /// Whether the wave's time is up.
     fn done?(fight: Fight) -> Bool
         fight.age >= fight.wave.length
     end
 
-    // The share of the wave still to come, from 1 down to 0.
+    /// The share of the wave still to come, from 1 down to 0.
     fn time_left(fight: Fight) -> Float
         1 - Int.to_float(fight.age) / Int.to_float(fight.wave.length)
     end
 
-    // One tick. The stages run in this order: time passes, an enemy may
-    // arrive, the enemies advance, the narwhal fires, the shot lands, enemies
-    // bite, and the narwhal gathers what is in reach.
+    /// One tick. The stages run in this order: time passes, an enemy may
+    /// arrive, the enemies advance, the narwhal fires, the shot lands, enemies
+    /// bite, and the narwhal gathers what is in reach.
     fn step(fight: Fight, narwhal: Narwhal) -> Outcome
         clashed =
             fight
@@ -8529,9 +8606,9 @@ struct Fight
         {..fight, drops: [..Iter.filter(fight.drops, fn drop -> not Drop.near?(drop, narwhal))]}
     end
 
-    // Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
+    /// Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
     fn aim(fight: Fight, narwhal: Narwhal) -> Option<Place>
-        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(.place)
+        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(fn enemy -> enemy.place)
     end
 
     fn draw(fight: Fight, narwhal: Narwhal) -> Picture
@@ -8634,6 +8711,7 @@ end
 // How far the top row sits above the middle of the screen.
 once row: Float = screen.high / 2 - 14
 
+/// The top row: the hearts, the wave and the sand dollars.
 fn draw(health: Int, wave: Int, dollars: Int) -> Picture
     [
         hearts(health),
@@ -8660,8 +8738,8 @@ fn heart() -> Picture
     |> picture.fill(.Red)
 end
 
-// A bar under the wave's name. `left` is the share of the wave still to
-// come, from 1 down to 0.
+/// A bar under the wave's name. `left` is the share of the wave still to
+/// come, from 1 down to 0.
 fn clock(left: Float) -> Picture
     track =
         picture.rectangle(70, 4)
@@ -8701,6 +8779,7 @@ fn board(runs: List<Run>) -> Picture
     |> picture.group()
 end
 
+/// The game-over screen, with the wave the narwhal reached and the best runs.
 fn game_over(wave: Int, runs: List<Run>) -> Picture
     shade =
         picture.rectangle(screen.wide, screen.high)
@@ -8761,6 +8840,7 @@ struct Narwhal
     range:  Float
     pickup: Float
 
+    /// A narwhal in the middle of the arena, as a game starts.
     fn new() -> Narwhal
         Narwhal{
             place:  Place{x: 0, y: 0},
@@ -8773,6 +8853,7 @@ struct Narwhal
         }
     end
 
+    /// One tick of swimming the way the player steers, kept inside the walls.
     fn steered(narwhal: Narwhal, input: Input) -> Narwhal
         side = screen.wide / 2 - 12
         top = screen.high / 2 - 32
@@ -8796,16 +8877,17 @@ struct Narwhal
         }
     end
 
-    // The enemy the narwhal goes for: a near one, and one its tusk already
-    // points toward. Each degree the tusk would have to turn counts as half a
-    // unit farther away, so the narwhal finishes what it is aiming at unless
-    // another enemy is a good deal nearer.
+    /// The enemy the narwhal goes for: a near one, and one its tusk already
+    /// points toward. Each degree the tusk would have to turn counts as half a
+    /// unit farther away, so the narwhal finishes what it is aiming at unless
+    /// another enemy is a good deal nearer.
     fn chosen(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
         Iter.min_by(enemies, fn enemy ->
             Place.distance(enemy.place, narwhal.place) + Narwhal.off(narwhal, enemy.place) * 0.5
         end)
     end
 
+    /// The enemy the narwhal aims at: the one it goes for, if it is in range.
     fn target(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
         case Narwhal.chosen(narwhal, enemies)
             Some(enemy) when Place.distance(enemy.place, narwhal.place) < narwhal.range ->
@@ -8816,7 +8898,7 @@ struct Narwhal
         end
     end
 
-    // The narwhal turns its tusk toward the place it aims at.
+    /// The narwhal turns its tusk toward the place it aims at.
     fn turned(narwhal: Narwhal, aim: Option<Place>) -> Narwhal
         wanted = Option.map(aim, fn at ->
             Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
@@ -8832,13 +8914,13 @@ struct Narwhal
         Angle.difference(narwhal.pose.facing, wanted) |> Angle.as_degrees() |> Float.abs()
     end
 
-    // Whether the tusk points at a place, to within 15 degrees.
+    /// Whether the tusk points at a place, to within 15 degrees.
     fn aimed_at?(narwhal: Narwhal, at: Place) -> Bool
         Narwhal.off(narwhal, at) <= 15
     end
 
-    // Where a bubble leaves for a place: the tip of the tusk, 33 from the
-    // narwhal's middle, or the place itself when it is nearer than that.
+    /// Where a bubble leaves for a place: the tip of the tusk, 33 from the
+    /// narwhal's middle, or the place itself when it is nearer than that.
     fn muzzle(narwhal: Narwhal, at: Place) -> Place
         reach = Float.min(33, Place.distance(at, narwhal.place))
 
@@ -8848,14 +8930,17 @@ struct Narwhal
         }
     end
 
+    /// The narwhal with a heart taken off for each bite.
     fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
         {..narwhal, health: narwhal.health - bites}
     end
 
+    /// Whether the narwhal has no hearts left.
     fn beaten?(narwhal: Narwhal) -> Bool
         narwhal.health <= 0
     end
 
+    /// The narwhal at its place, in faint rings for its range and its reach.
     fn draw(narwhal: Narwhal) -> Picture
         ring =
             picture.circle(narwhal.range)
@@ -8956,6 +9041,10 @@ struct Place
         Float.hypot(a.x - b.x, a.y - b.y)
     end
 
+    /// `from`, moved toward `to` by at most `pace` across and `pace` up.
+    //! assert Place.toward(Place{x: 0, y: 0}, Place{x: 10, y: -10}, 2) == Place{x: 2, y: -2}
+    //! assert Place.toward(Place{x: 0, y: 0}, Place{x: 1, y: 0}, 2) == Place{x: 1, y: 0}
+    //
     fn toward(from: Place, to: Place, pace: Float) -> Place
         Place{
             x: from.x + between(to.x - from.x, -pace, pace),
@@ -8963,6 +9052,7 @@ struct Place
         }
     end
 
+    /// `shape`, moved from the middle of the arena to `place`.
     fn moved_to(shape: Picture, place: Place) -> Picture
         picture.move(shape, place.x, place.y)
     end
@@ -8977,8 +9067,8 @@ struct Drift
         Drift{across: 0, up: 0}
     end
 
-    // The drift a share of the way to the one that is wanted. Called every
-    // tick, it speeds a thing up gently and lets it glide to a stop.
+    /// The drift a share of the way to the one that is wanted. Called every
+    /// tick, it speeds a thing up gently and lets it glide to a stop.
     fn eased(drift: Drift, wanted: Drift, share: Float) -> Drift
         Drift{
             across: drift.across + (wanted.across - drift.across) * share,
@@ -8986,28 +9076,21 @@ struct Drift
         }
     end
 
+    /// How far the drift goes in a tick, whichever way it points.
     fn speed(drift: Drift) -> Float
         Float.hypot(drift.across, drift.up)
     end
 end
 
+/// `n`, or `low` or `high` if it is past one of them.
+//! assert between(5, 0, 10) == 5
+//! assert between(-3, 0, 10) == 0
+//! assert between(12, 0, 10) == 10
+//
 fn between(n: Float, low: Float, high: Float) -> Float
     capped = if n > high then high else n
 
     if capped < low then low else capped
-end
-
-test "between keeps a number inside its limits"
-    assert between(5, 0, 10) == 5
-    assert between(-3, 0, 10) == 0
-    assert between(12, 0, 10) == 10
-end
-
-test "toward moves no farther than the pace, and stops on arrival"
-    from = Place{x: 0, y: 0}
-
-    assert Place.toward(from, Place{x: 10, y: -10}, 2) == Place{x: 2, y: -2}
-    assert Place.toward(from, Place{x: 1, y: 0}, 2) == Place{x: 1, y: 0}
 end
 
 test "an eased drift goes a share of the way"
@@ -9037,7 +9120,7 @@ struct Pose
         Pose{age: 0, stroke: 0, facing: Angle"0deg", roll: 1}
     end
 
-    // One tick of swimming at the drift now.
+    /// One tick of swimming at the drift now.
     fn swum(pose: Pose, now: Drift) -> Pose
         // The tail beats only while the narwhal moves.
         beat = if Drift.speed(now) > 0.2 then 1 else 0
@@ -9045,10 +9128,10 @@ struct Pose
         {..pose, age: pose.age + 1, stroke: pose.stroke + beat}
     end
 
-    // One tick of turning toward the angle that is wanted, if there is one,
-    // the short way around. The roll is 1 when the narwhal is upright and -1
-    // when it is mirrored; facing left it rolls over, a quarter of the way
-    // each tick, so it never swims on its back.
+    /// One tick of turning toward the angle that is wanted, if there is one,
+    /// the short way around. The roll is 1 when the narwhal is upright and -1
+    /// when it is mirrored; facing left it rolls over, a quarter of the way
+    /// each tick, so it never swims on its back.
     fn turned(pose: Pose, wanted: Option<Angle>) -> Pose
         facing =
             case wanted
@@ -9061,7 +9144,7 @@ struct Pose
         {..pose, facing:, roll: pose.roll + (upright - pose.roll) * 25%}
     end
 
-    // The narwhal at 0, 0, pointing its tusk along its facing.
+    /// The narwhal at 0, 0, pointing its tusk along its facing.
     fn draw(pose: Pose) -> Picture
         // The roll squeezes the narwhal from top to bottom and brings it back
         // as its mirror image. It is never drawn thinner than 70%: a flat
@@ -9082,10 +9165,20 @@ struct Pose
     end
 end
 
+//! assert swing(0) == -10
+//! assert swing(20) == 10
+//! assert swing(40) == swing(0)
+//! assert Float.equal_within?(swing(10), 0, 0.001)
+//
 fn swing(tick: Int) -> Float
     -10 * Angle.cos(Angle.turns(Int.to_float(tick) / 40))
 end
 
+//! assert blinking?(0)
+//! assert blinking?(5)
+//! assert not blinking?(6)
+//! assert blinking?(60)
+//
 fn blinking?(tick: Int) -> Bool
     Int.remainder(tick, 60) < 6
 end
@@ -9093,6 +9186,9 @@ end
 // How far the body is pulled sideways at `x`, when its tail end is pulled by
 // `pull`. The nose, at 11, stays put, and the pull grows toward the tail, at
 // -23, so the body bends in one smooth curl.
+//! assert curl(11, 9) == 0
+//! assert curl(-23, 9) == 9
+//
 fn curl(x: Float, pull: Float) -> Float
     along = (11 - x) / 34
 
@@ -9162,25 +9258,6 @@ fn eye(tick: Int) -> Picture
     |> picture.move(5, 3)
 end
 
-test "the swing starts at -10, reaches 10 halfway round and comes back"
-    assert swing(0) == -10
-    assert swing(20) == 10
-    assert swing(40) == swing(0)
-    assert Float.equal_within?(swing(10), 0, 0.001)
-end
-
-test "the narwhal blinks for 6 ticks of every 60"
-    assert blinking?(0)
-    assert blinking?(5)
-    assert not blinking?(6)
-    assert blinking?(60)
-end
-
-test "the nose does not curl and the tail end curls the whole pull"
-    assert curl(11, 9) == 0
-    assert curl(-23, 9) == 9
-end
-
 test "a turn goes 5 degrees a tick and stops at the angle wanted"
     first = Pose.turned(Pose.fresh(), Some(Angle"90deg"))
     there = Pose.turned({..Pose.fresh(), facing: Angle"88deg"}, Some(Angle"90deg"))
@@ -9232,6 +9309,7 @@ enum Size
     end
 end
 
+/// `text` in one of the three sizes, in `color`, at `x`, `y`.
 fn words(text: String, size: Size, color: picture.Color, x: Float, y: Float) -> Picture
     picture.text(text)
     |> picture.scale(Size.scale(size))
@@ -9239,6 +9317,7 @@ fn words(text: String, size: Size, color: picture.Color, x: Float, y: Float) -> 
     |> picture.move(x, y)
 end
 
+/// A dark card `width` across and `height` high, to put words on.
 fn card(width: Float, height: Float) -> Picture
     picture.rectangle(width, height)
     |> picture.fill(.Rgb((12, 32, 54)))
@@ -9246,6 +9325,7 @@ fn card(width: Float, height: Float) -> Picture
     |> picture.fade(8%)
 end
 
+/// A sand dollar and the amount `dollars` beside it, at `x`, `y`.
 fn purse(dollars: Int, x: Float, y: Float) -> Picture
     amount = "${dollars}"
     half = Int.to_float(String.length(amount)) * 2.7
@@ -9275,6 +9355,7 @@ struct Shot
     dy:    Float
     life:  Int
 
+    /// A bubble leaving the tusk for `enemy`, which gets there in 8 ticks.
     fn aimed(narwhal: Narwhal, enemy: Enemy) -> Shot
         from = Narwhal.muzzle(narwhal, enemy.place)
 
@@ -9286,6 +9367,7 @@ struct Shot
         }
     end
 
+    /// The bubble a tick later, with a tick less to live.
     fn moved(shot: Shot) -> Shot
         {
             ..shot,
@@ -9294,10 +9376,12 @@ struct Shot
         }
     end
 
+    /// Whether the bubble's life is over.
     fn spent?(shot: Shot) -> Bool
         shot.life <= 0
     end
 
+    /// Whether the bubble is close enough to the enemy to hit it.
     fn hit?(shot: Shot, enemy: Enemy) -> Bool
         Place.distance(shot.place, enemy.place) < Enemy.traits(enemy).size + 8
     end
@@ -9325,6 +9409,7 @@ struct Wave
     boost:  Float
     sharks: Option<Int>
 
+    /// Wave `number`, a little harder than the wave before it.
     fn at(number: Int) -> Wave
         Wave{
             number:,
@@ -9335,6 +9420,10 @@ struct Wave
         }
     end
 
+    //! assert Wave.gap_at(1) == 60
+    //! assert Wave.gap_at(2) == 54
+    //! assert Wave.gap_at(40) == 8
+    //
     fn gap_at(number: Int) -> Int
         ticks = 60 * Float.pow(90%, Int.to_float(number - 1))
 
@@ -9344,6 +9433,9 @@ struct Wave
         end
     end
 
+    //! assert Wave.sharks_at(1) is None
+    //! assert Wave.sharks_at(2) is Some(6)
+    //
     fn sharks_at(number: Int) -> Option<Int>
         case number
             1             -> None
@@ -9354,6 +9446,7 @@ struct Wave
         end
     end
 
+    /// The enemy that arrives on tick `age` of the wave, if one does.
     fn arrival(wave: Wave, age: Int) -> Option<Enemy>
         gap = wave.gap
 
@@ -9386,17 +9479,6 @@ struct Wave
 
         Enemy.new(edge, kind)
     end
-end
-
-test "enemies arrive sooner each wave, and never sooner than every 8 ticks"
-    assert Wave.gap_at(1) == 60
-    assert Wave.gap_at(2) == 54
-    assert Wave.gap_at(40) == 8
-end
-
-test "the first wave has no sharks"
-    assert Wave.sharks_at(1) is None
-    assert Wave.sharks_at(2) is Some(6)
 end
 
 test "an enemy arrives when the gap says so"
@@ -9482,6 +9564,8 @@ fn main()
     canvas.run(fresh([]), step, scene)
 end
 
+//! assert fresh([]).phase is .Start(_)
+//
 fn fresh(runs: List<hud.Run>) -> Game
     first = Wave.at(1)
 
@@ -9583,6 +9667,10 @@ end
 // How high a bubble is that began at `from` and has risen for `waited`
 // ticks, a third of a unit a tick. Past the top of the screen, at 150, it
 // comes back in at the bottom, at -80.
+//! assert risen(70, 0) == 70
+//! assert risen(70, 30) == 80
+//! assert risen(70, 240) == -80
+//
 fn risen(from: Float, waited: Int) -> Float
     climbed = from + 80 + Int.to_float(waited) / 3
 
@@ -9591,6 +9679,10 @@ end
 
 // How far the waiting narwhal floats above or below its place: up and down
 // 3 units, once every 120 ticks.
+//! assert bob(0) == 0
+//! assert Float.equal_within?(bob(30), 3, 0.001)
+//! assert Float.equal_within?(bob(60), 0, 0.001)
+//
 fn bob(waited: Int) -> Float
     3 * Angle.sin(Angle.turns(Int.to_float(waited) / 120))
 end
@@ -9631,10 +9723,6 @@ end
 
 fn draw_top(game: Game) -> Picture
     hud.draw(game.narwhal.health, game.wave.number, game.dollars)
-end
-
-test "a new game waits at the start screen"
-    assert fresh([]).phase is .Start(_)
 end
 
 test "Enter at the start screen begins wave 1 with every heart"
@@ -9687,18 +9775,6 @@ test "the start screen counts the ticks it waits"
     assert waiting.phase == .Start(2)
 end
 
-test "a bubble rises a third of a unit a tick and comes back in at the bottom"
-    assert risen(70, 0) == 70
-    assert risen(70, 30) == 80
-    assert risen(70, 240) == -80
-end
-
-test "the waiting narwhal floats up and back"
-    assert bob(0) == 0
-    assert Float.equal_within?(bob(30), 3, 0.001)
-    assert Float.equal_within?(bob(60), 0, 0.001)
-end
-
 // FILE: drops.nomi
 //# A sand dollar lying in the arena.
 
@@ -9712,6 +9788,7 @@ struct Drop
     place: Place
     worth: Int
 
+    /// Whether the narwhal is close enough to pick the sand dollar up.
     fn near?(drop: Drop, narwhal: Narwhal) -> Bool
         Place.distance(drop.place, narwhal.place) < narwhal.pickup
     end
@@ -9776,10 +9853,12 @@ struct Enemy
         Enemy{place:, kind:, health: Kind.traits(kind).health, stung: 0}
     end
 
+    /// What every enemy of this one's kind is like.
     fn traits(enemy: Enemy) -> Traits
         Kind.traits(enemy.kind)
     end
 
+    /// The enemy a tick later, nearer the narwhal at its speed times `boost`.
     fn stepped(enemy: Enemy, narwhal: Narwhal, boost: Float) -> Enemy
         {
             ..enemy,
@@ -9788,18 +9867,22 @@ struct Enemy
         }
     end
 
+    /// Whether the enemy is near enough to the narwhal to bite it.
     fn touching?(enemy: Enemy, narwhal: Narwhal) -> Bool
         Place.distance(enemy.place, narwhal.place) < Enemy.traits(enemy).size + 10
     end
 
+    /// The enemy with `hits` taken off its health. A hit makes it flash white.
     fn hit(enemy: Enemy, hits: Int) -> Enemy
         if hits > 0 then {..enemy, health: enemy.health - hits, stung: 8} else enemy
     end
 
+    /// Whether the enemy has no health left.
     fn beaten?(enemy: Enemy) -> Bool
         enemy.health <= 0
     end
 
+    /// The sand dollar the enemy leaves behind, worth what its kind is worth.
     fn dropped(enemy: Enemy) -> Drop
         Drop{place: enemy.place, worth: Enemy.traits(enemy).worth}
     end
@@ -9974,22 +10057,24 @@ struct Fight
     drops:   List<Drop>
     age:     Int
 
+    /// A fight in `wave`, with nothing in the water yet.
     fn new(wave: Wave) -> Fight
         Fight{wave:, enemies: [], shot: None, drops: [], age: 0}
     end
 
+    /// Whether the wave's time is up.
     fn done?(fight: Fight) -> Bool
         fight.age >= fight.wave.length
     end
 
-    // The share of the wave still to come, from 1 down to 0.
+    /// The share of the wave still to come, from 1 down to 0.
     fn time_left(fight: Fight) -> Float
         1 - Int.to_float(fight.age) / Int.to_float(fight.wave.length)
     end
 
-    // One tick. The stages run in this order: time passes, an enemy may
-    // arrive, the enemies advance, the narwhal fires, the shot lands, enemies
-    // bite, and the narwhal gathers what is in reach.
+    /// One tick. The stages run in this order: time passes, an enemy may
+    /// arrive, the enemies advance, the narwhal fires, the shot lands, enemies
+    /// bite, and the narwhal gathers what is in reach.
     fn step(fight: Fight, narwhal: Narwhal) -> Outcome
         clashed =
             fight
@@ -10096,9 +10181,9 @@ struct Fight
         {..fight, drops: [..Iter.filter(fight.drops, fn drop -> not Drop.near?(drop, narwhal))]}
     end
 
-    // Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
+    /// Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
     fn aim(fight: Fight, narwhal: Narwhal) -> Option<Place>
-        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(.place)
+        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(fn enemy -> enemy.place)
     end
 
     fn draw(fight: Fight, narwhal: Narwhal) -> Picture
@@ -10201,6 +10286,7 @@ end
 // How far the top row sits above the middle of the screen.
 once row: Float = screen.high / 2 - 14
 
+/// The top row: the hearts, the wave and the sand dollars.
 fn draw(health: Int, wave: Int, dollars: Int) -> Picture
     [
         hearts(health),
@@ -10227,8 +10313,8 @@ fn heart() -> Picture
     |> picture.fill(.Red)
 end
 
-// A bar under the wave's name. `left` is the share of the wave still to
-// come, from 1 down to 0.
+/// A bar under the wave's name. `left` is the share of the wave still to
+/// come, from 1 down to 0.
 fn clock(left: Float) -> Picture
     track =
         picture.rectangle(70, 4)
@@ -10268,6 +10354,7 @@ fn board(runs: List<Run>) -> Picture
     |> picture.group()
 end
 
+/// The game-over screen, with the wave the narwhal reached and the best runs.
 fn game_over(wave: Int, runs: List<Run>) -> Picture
     shade =
         picture.rectangle(screen.wide, screen.high)
@@ -10328,6 +10415,7 @@ struct Narwhal
     range:  Float
     pickup: Float
 
+    /// A narwhal in the middle of the arena, as a game starts.
     fn new() -> Narwhal
         Narwhal{
             place:  Place{x: 0, y: 0},
@@ -10340,6 +10428,7 @@ struct Narwhal
         }
     end
 
+    /// One tick of swimming the way the player steers, kept inside the walls.
     fn steered(narwhal: Narwhal, input: Input) -> Narwhal
         side = screen.wide / 2 - 12
         top = screen.high / 2 - 32
@@ -10363,16 +10452,17 @@ struct Narwhal
         }
     end
 
-    // The enemy the narwhal goes for: a near one, and one its tusk already
-    // points toward. Each degree the tusk would have to turn counts as half a
-    // unit farther away, so the narwhal finishes what it is aiming at unless
-    // another enemy is a good deal nearer.
+    /// The enemy the narwhal goes for: a near one, and one its tusk already
+    /// points toward. Each degree the tusk would have to turn counts as half a
+    /// unit farther away, so the narwhal finishes what it is aiming at unless
+    /// another enemy is a good deal nearer.
     fn chosen(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
         Iter.min_by(enemies, fn enemy ->
             Place.distance(enemy.place, narwhal.place) + Narwhal.off(narwhal, enemy.place) * 0.5
         end)
     end
 
+    /// The enemy the narwhal aims at: the one it goes for, if it is in range.
     fn target(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
         case Narwhal.chosen(narwhal, enemies)
             Some(enemy) when Place.distance(enemy.place, narwhal.place) < narwhal.range ->
@@ -10383,7 +10473,7 @@ struct Narwhal
         end
     end
 
-    // The narwhal turns its tusk toward the place it aims at.
+    /// The narwhal turns its tusk toward the place it aims at.
     fn turned(narwhal: Narwhal, aim: Option<Place>) -> Narwhal
         wanted = Option.map(aim, fn at ->
             Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
@@ -10399,13 +10489,13 @@ struct Narwhal
         Angle.difference(narwhal.pose.facing, wanted) |> Angle.as_degrees() |> Float.abs()
     end
 
-    // Whether the tusk points at a place, to within 15 degrees.
+    /// Whether the tusk points at a place, to within 15 degrees.
     fn aimed_at?(narwhal: Narwhal, at: Place) -> Bool
         Narwhal.off(narwhal, at) <= 15
     end
 
-    // Where a bubble leaves for a place: the tip of the tusk, 33 from the
-    // narwhal's middle, or the place itself when it is nearer than that.
+    /// Where a bubble leaves for a place: the tip of the tusk, 33 from the
+    /// narwhal's middle, or the place itself when it is nearer than that.
     fn muzzle(narwhal: Narwhal, at: Place) -> Place
         reach = Float.min(33, Place.distance(at, narwhal.place))
 
@@ -10415,14 +10505,17 @@ struct Narwhal
         }
     end
 
+    /// The narwhal with a heart taken off for each bite.
     fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
         {..narwhal, health: narwhal.health - bites}
     end
 
+    /// Whether the narwhal has no hearts left.
     fn beaten?(narwhal: Narwhal) -> Bool
         narwhal.health <= 0
     end
 
+    /// The narwhal at its place, in faint rings for its range and its reach.
     fn draw(narwhal: Narwhal) -> Picture
         ring =
             picture.circle(narwhal.range)
@@ -10523,6 +10616,10 @@ struct Place
         Float.hypot(a.x - b.x, a.y - b.y)
     end
 
+    /// `from`, moved toward `to` by at most `pace` across and `pace` up.
+    //! assert Place.toward(Place{x: 0, y: 0}, Place{x: 10, y: -10}, 2) == Place{x: 2, y: -2}
+    //! assert Place.toward(Place{x: 0, y: 0}, Place{x: 1, y: 0}, 2) == Place{x: 1, y: 0}
+    //
     fn toward(from: Place, to: Place, pace: Float) -> Place
         Place{
             x: from.x + between(to.x - from.x, -pace, pace),
@@ -10530,6 +10627,7 @@ struct Place
         }
     end
 
+    /// `shape`, moved from the middle of the arena to `place`.
     fn moved_to(shape: Picture, place: Place) -> Picture
         picture.move(shape, place.x, place.y)
     end
@@ -10544,8 +10642,8 @@ struct Drift
         Drift{across: 0, up: 0}
     end
 
-    // The drift a share of the way to the one that is wanted. Called every
-    // tick, it speeds a thing up gently and lets it glide to a stop.
+    /// The drift a share of the way to the one that is wanted. Called every
+    /// tick, it speeds a thing up gently and lets it glide to a stop.
     fn eased(drift: Drift, wanted: Drift, share: Float) -> Drift
         Drift{
             across: drift.across + (wanted.across - drift.across) * share,
@@ -10553,28 +10651,21 @@ struct Drift
         }
     end
 
+    /// How far the drift goes in a tick, whichever way it points.
     fn speed(drift: Drift) -> Float
         Float.hypot(drift.across, drift.up)
     end
 end
 
+/// `n`, or `low` or `high` if it is past one of them.
+//! assert between(5, 0, 10) == 5
+//! assert between(-3, 0, 10) == 0
+//! assert between(12, 0, 10) == 10
+//
 fn between(n: Float, low: Float, high: Float) -> Float
     capped = if n > high then high else n
 
     if capped < low then low else capped
-end
-
-test "between keeps a number inside its limits"
-    assert between(5, 0, 10) == 5
-    assert between(-3, 0, 10) == 0
-    assert between(12, 0, 10) == 10
-end
-
-test "toward moves no farther than the pace, and stops on arrival"
-    from = Place{x: 0, y: 0}
-
-    assert Place.toward(from, Place{x: 10, y: -10}, 2) == Place{x: 2, y: -2}
-    assert Place.toward(from, Place{x: 1, y: 0}, 2) == Place{x: 1, y: 0}
 end
 
 test "an eased drift goes a share of the way"
@@ -10604,7 +10695,7 @@ struct Pose
         Pose{age: 0, stroke: 0, facing: Angle"0deg", roll: 1}
     end
 
-    // One tick of swimming at the drift now.
+    /// One tick of swimming at the drift now.
     fn swum(pose: Pose, now: Drift) -> Pose
         // The tail beats only while the narwhal moves.
         beat = if Drift.speed(now) > 0.2 then 1 else 0
@@ -10612,10 +10703,10 @@ struct Pose
         {..pose, age: pose.age + 1, stroke: pose.stroke + beat}
     end
 
-    // One tick of turning toward the angle that is wanted, if there is one,
-    // the short way around. The roll is 1 when the narwhal is upright and -1
-    // when it is mirrored; facing left it rolls over, a quarter of the way
-    // each tick, so it never swims on its back.
+    /// One tick of turning toward the angle that is wanted, if there is one,
+    /// the short way around. The roll is 1 when the narwhal is upright and -1
+    /// when it is mirrored; facing left it rolls over, a quarter of the way
+    /// each tick, so it never swims on its back.
     fn turned(pose: Pose, wanted: Option<Angle>) -> Pose
         facing =
             case wanted
@@ -10628,7 +10719,7 @@ struct Pose
         {..pose, facing:, roll: pose.roll + (upright - pose.roll) * 25%}
     end
 
-    // The narwhal at 0, 0, pointing its tusk along its facing.
+    /// The narwhal at 0, 0, pointing its tusk along its facing.
     fn draw(pose: Pose) -> Picture
         // The roll squeezes the narwhal from top to bottom and brings it back
         // as its mirror image. It is never drawn thinner than 70%: a flat
@@ -10649,10 +10740,20 @@ struct Pose
     end
 end
 
+//! assert swing(0) == -10
+//! assert swing(20) == 10
+//! assert swing(40) == swing(0)
+//! assert Float.equal_within?(swing(10), 0, 0.001)
+//
 fn swing(tick: Int) -> Float
     -10 * Angle.cos(Angle.turns(Int.to_float(tick) / 40))
 end
 
+//! assert blinking?(0)
+//! assert blinking?(5)
+//! assert not blinking?(6)
+//! assert blinking?(60)
+//
 fn blinking?(tick: Int) -> Bool
     Int.remainder(tick, 60) < 6
 end
@@ -10660,6 +10761,9 @@ end
 // How far the body is pulled sideways at `x`, when its tail end is pulled by
 // `pull`. The nose, at 11, stays put, and the pull grows toward the tail, at
 // -23, so the body bends in one smooth curl.
+//! assert curl(11, 9) == 0
+//! assert curl(-23, 9) == 9
+//
 fn curl(x: Float, pull: Float) -> Float
     along = (11 - x) / 34
 
@@ -10729,25 +10833,6 @@ fn eye(tick: Int) -> Picture
     |> picture.move(5, 3)
 end
 
-test "the swing starts at -10, reaches 10 halfway round and comes back"
-    assert swing(0) == -10
-    assert swing(20) == 10
-    assert swing(40) == swing(0)
-    assert Float.equal_within?(swing(10), 0, 0.001)
-end
-
-test "the narwhal blinks for 6 ticks of every 60"
-    assert blinking?(0)
-    assert blinking?(5)
-    assert not blinking?(6)
-    assert blinking?(60)
-end
-
-test "the nose does not curl and the tail end curls the whole pull"
-    assert curl(11, 9) == 0
-    assert curl(-23, 9) == 9
-end
-
 test "a turn goes 5 degrees a tick and stops at the angle wanted"
     first = Pose.turned(Pose.fresh(), Some(Angle"90deg"))
     there = Pose.turned({..Pose.fresh(), facing: Angle"88deg"}, Some(Angle"90deg"))
@@ -10799,6 +10884,7 @@ enum Size
     end
 end
 
+/// `text` in one of the three sizes, in `color`, at `x`, `y`.
 fn words(text: String, size: Size, color: picture.Color, x: Float, y: Float) -> Picture
     picture.text(text)
     |> picture.scale(Size.scale(size))
@@ -10806,6 +10892,7 @@ fn words(text: String, size: Size, color: picture.Color, x: Float, y: Float) -> 
     |> picture.move(x, y)
 end
 
+/// A dark card `width` across and `height` high, to put words on.
 fn card(width: Float, height: Float) -> Picture
     picture.rectangle(width, height)
     |> picture.fill(.Rgb((12, 32, 54)))
@@ -10813,6 +10900,7 @@ fn card(width: Float, height: Float) -> Picture
     |> picture.fade(8%)
 end
 
+/// A sand dollar and the amount `dollars` beside it, at `x`, `y`.
 fn purse(dollars: Int, x: Float, y: Float) -> Picture
     amount = "${dollars}"
     half = Int.to_float(String.length(amount)) * 2.7
@@ -10842,6 +10930,7 @@ struct Shot
     dy:    Float
     life:  Int
 
+    /// A bubble leaving the tusk for `enemy`, which gets there in 8 ticks.
     fn aimed(narwhal: Narwhal, enemy: Enemy) -> Shot
         from = Narwhal.muzzle(narwhal, enemy.place)
 
@@ -10853,6 +10942,7 @@ struct Shot
         }
     end
 
+    /// The bubble a tick later, with a tick less to live.
     fn moved(shot: Shot) -> Shot
         {
             ..shot,
@@ -10861,10 +10951,12 @@ struct Shot
         }
     end
 
+    /// Whether the bubble's life is over.
     fn spent?(shot: Shot) -> Bool
         shot.life <= 0
     end
 
+    /// Whether the bubble is close enough to the enemy to hit it.
     fn hit?(shot: Shot, enemy: Enemy) -> Bool
         Place.distance(shot.place, enemy.place) < Enemy.traits(enemy).size + 8
     end
@@ -10892,6 +10984,7 @@ struct Wave
     boost:  Float
     sharks: Option<Int>
 
+    /// Wave `number`, a little harder than the wave before it.
     fn at(number: Int) -> Wave
         Wave{
             number:,
@@ -10902,6 +10995,10 @@ struct Wave
         }
     end
 
+    //! assert Wave.gap_at(1) == 60
+    //! assert Wave.gap_at(2) == 54
+    //! assert Wave.gap_at(40) == 8
+    //
     fn gap_at(number: Int) -> Int
         ticks = 60 * Float.pow(90%, Int.to_float(number - 1))
 
@@ -10911,6 +11008,9 @@ struct Wave
         end
     end
 
+    //! assert Wave.sharks_at(1) is None
+    //! assert Wave.sharks_at(2) is Some(6)
+    //
     fn sharks_at(number: Int) -> Option<Int>
         case number
             1             -> None
@@ -10921,6 +11021,7 @@ struct Wave
         end
     end
 
+    /// The enemy that arrives on tick `age` of the wave, if one does.
     fn arrival(wave: Wave, age: Int) -> Option<Enemy>
         gap = wave.gap
 
@@ -10953,17 +11054,6 @@ struct Wave
 
         Enemy.new(edge, kind)
     end
-end
-
-test "enemies arrive sooner each wave, and never sooner than every 8 ticks"
-    assert Wave.gap_at(1) == 60
-    assert Wave.gap_at(2) == 54
-    assert Wave.gap_at(40) == 8
-end
-
-test "the first wave has no sharks"
-    assert Wave.sharks_at(1) is None
-    assert Wave.sharks_at(2) is Some(6)
 end
 
 test "an enemy arrives when the gap says so"

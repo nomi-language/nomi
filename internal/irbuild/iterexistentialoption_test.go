@@ -40,7 +40,7 @@ impl Named for B
 end
 
 fn shown(m: Option<Named>) -> String
-    m |> Option.map(&Named.name(&1)) |> Option.with_default("none")
+    m |> Option.map(Named.name) |> Option.with_default("none")
 end
 
 fn main()
@@ -53,7 +53,7 @@ fn main()
     io.print(shown(xs |> Iter.get(9)))
     empty: List<Named> = []
     io.print(shown(empty |> Iter.first()))
-    io.print(xs |> Iter.filter(fn n -> Named.name(n) != "x") |> Iter.map(&Named.name(&1)) |> String.join(","))
+    io.print(xs |> Iter.filter(fn n -> Named.name(n) != "x") |> Iter.map(Named.name) |> String.join(","))
     io.print(Bool.to_string(xs |> Iter.any_match?(fn n -> Named.name(n) == "y")))
     io.print(Bool.to_string(xs |> Iter.all_match?(fn n -> Named.name(n) == "y")))
     io.print(Int.to_string(xs |> Iter.count()))

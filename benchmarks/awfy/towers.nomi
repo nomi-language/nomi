@@ -31,19 +31,19 @@ fn push_disk(towers: Towers, disk: Int, pile: Int) -> Towers
         if disk >= size then unreachable "Cannot put a big disk on a smaller one"
     end
 
-    {..towers, piles: must Vector.set(.., pile, [disk, ..top])}
+    {..towers, piles: must Vector.set(old, pile, [disk, ..top])}
 end
 
 fn pop_disk_from(towers: Towers, pile: Int) -> (Int, Towers)
     case must Vector.get(towers.piles, pile)
-        [top, ..rest] -> (top, {..towers, piles: must Vector.set(.., pile, rest)})
+        [top, ..rest] -> (top, {..towers, piles: must Vector.set(old, pile, rest)})
         []            -> unreachable "Attempting to remove a disk from an empty pile"
     end
 end
 
 fn move_top_disk(towers: Towers, from_pile: Int, to_pile: Int) -> Towers
     (disk, towers) = pop_disk_from(towers, from_pile)
-    {..push_disk(towers, disk, to_pile), moves_done: .. + 1}
+    {..push_disk(towers, disk, to_pile), moves_done: old + 1}
 end
 
 fn build_tower_at(towers: Towers, pile: Int, disks: Int) -> Towers
@@ -73,5 +73,7 @@ fn benchmark() -> Int
 end
 
 fn main() -> Result<Unit, String>
-    harness.run("Towers", App.config, fn inner -> harness.repeat?(inner, benchmark, &(&1 == 8191)))
+    harness.run("Towers", App.config, fn inner ->
+        harness.repeat?(inner, benchmark, fn n -> n == 8191)
+    end)
 end

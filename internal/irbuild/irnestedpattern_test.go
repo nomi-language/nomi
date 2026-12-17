@@ -95,38 +95,42 @@ func TestIRNestedPattern_VariantInsidePreludePayload(t *testing.T) {
 		"6\n100\n25\n7\n1\n18\n0\n-1\ncircle\nother\nbad\n")
 }
 
-const irChannelFieldSource = `import
-  std::channels.{Channel, Receiver, Sender}
+const irActorFieldSource = `import
+  std::actors.Actor
+  std::actors.Turn.Ready
   std::io
 end
 
 enum Request
   Increment Int
-  Get {reply: Channel<Int>}
+  Report {to: Actor<Int>}
   Explode
 end
 
 struct Counter
-  inbox: Channel<Request>
+  count: Actor<Int>
 end
 
 fn increment(counter: Counter, n: Int) -> Unit
-  case Sender.send(counter.inbox.sender, Request.Increment(n))
+  case Actor.send(counter.count, fn count -> handle(count, Request.Increment(n)))
     Ok(_) -> Unit
     Err(_) -> Unit
   end
 end
 
-fn ask(counter: Counter, reply: Channel<Int>) -> Unit
-  _ = Sender.send(counter.inbox.sender, Request.Get{reply:})
-  Unit
+fn ask(counter: Counter, seen: Actor<Int>) -> Int
+  _ = Actor.update(counter.count, fn count -> Ready(handle(count, Request.Report{to: seen})))
+  case Actor.get(seen, fn n -> Ready(n))
+    Ok(v) -> v
+    Err(_) -> -1
+  end
 end
 
-fn handle(counter: Counter, count: Int) -> Int
-  case Receiver.receive(counter.inbox.receiver)
+fn handle(count: Int, request: Request) -> Int
+  case Some(request)
     Some(Request.Increment(n)) -> count + n
-    Some(Request.Get{reply:}) ->
-      _ = Sender.send(reply.sender, count)
+    Some(Request.Report{to:}) ->
+      _ = Actor.send(to, fn _ -> count)
       count
     Some(Request.Explode) -> count / must NonZeroInt.option_from(count - count)
     None -> -1
@@ -134,101 +138,57 @@ fn handle(counter: Counter, count: Int) -> Int
 end
 
 fn main()
-  counter = Counter{inbox: Channel.buffered<Request>(8)}
-  reply = Channel.buffered<Int>(1)
-  increment(counter, 5)
-  increment(counter, 7)
-  ask(counter, reply)
-  a = handle(counter, 0)
-  b = handle(counter, a)
-  c = handle(counter, b)
-  io.print(c)
-  case Receiver.receive(reply.receiver)
-    Some(v) -> io.print(v)
-    None -> io.print("none")
+  got = concurrent scope
+    counter = Counter{count: Actor.new(scope, 0)}
+    increment(counter, 5)
+    increment(counter, 7)
+    ask(counter, Actor.new(scope, 0))
   end
+  io.print(got)
 end
 `
 
-// A struct field holding a Channel of an enum whose struct-shaped variant
-// holds a Channel of Int: construction, field reads through the halves, and
-// the nested patterns receiving them.
-func TestIRNestedPattern_ChannelFieldsInStructsAndVariants(t *testing.T) {
-	names := irRetainedFuncNames(t, irChannelFieldSource)
+// A struct field holding an actor, and an enum whose struct-shaped variant
+// holds an actor of Int: construction, field reads through the struct, and
+// the nested patterns over the request.
+func TestIRNestedPattern_HandleFieldsInStructsAndVariants(t *testing.T) {
+	names := irRetainedFuncNames(t, irActorFieldSource)
 	for _, fn := range []string{"increment", "ask", "handle", "main"} {
 		if !names[fn] {
 			t.Errorf("%s was not retained", fn)
 		}
 	}
-	verifyLambdaProgram(t, irChannelFieldSource, "12\n12\n")
-}
-
-// The corpus's message_loop runs its four grouped cases through the VM: a
-// struct holding a Channel of an enum whose struct-shaped variant holds a
-// Channel, nested variant patterns in an `Iter.loop` case, and
-// `Supervisor.new(..., restart:, backoff:)` piped into `Supervisor.spawn`.
-func TestIRNestedPattern_MessageLoopCorpusProgram(t *testing.T) {
-	dir := filepath.Join("..", "..", "tests", "16-concurrency", "message_loop")
-	src, err := os.ReadFile(filepath.Join(dir, "message_loop_test.nomi"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	// The entry file whose boot the group's `boot` line calls.
-	app, err := os.ReadFile(filepath.Join(dir, "counter_app.nomi"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	run := irTestGroupVMFiles(t, string(src), map[string]string{"counter_app.nomi": string(app)}, 4)
-	// The server's functions and its boot are counter_app.nomi's.
-	retained := map[string]bool{}
-	for _, m := range run.all {
-		for _, f := range m.Funcs() {
-			retained[f.Name()] = true
-		}
-	}
-	for _, fn := range []string{"start", "serve", "increment", "get", "explode", "boot"} {
-		if !retained[fn] {
-			t.Errorf("%s was not retained", fn)
-		}
-	}
-	if !strings.Contains(run.vm.stdout, "4 passed") {
-		t.Errorf("the VM report lacks 4 passed:\n%s", run.vm.stdout)
-	}
-	// irTestGroupVM holds the grouped cases to the walk; the retained
-	// functions' read-back is held to it here.
+	verifyLambdaProgram(t, irActorFieldSource, "12\n")
 }
 
 const irSpawnCallSupervisorSource = `import
-  std::channels.{Channel, Receiver, Sender}
   std::duration.Duration
   std::supervisors.{Restart, Supervisor}
+  std::tasks.{Outcome, Owner, Task}
   std::testing.Clock
 end
 
 pub struct App
-  context: Context
-  done: Channel<Int>
+  jobs: List<Task<Unit>>
 end
 
 fn group(timeout: Duration) -> Supervisor
   Supervisor.new(shutdown_timeout: timeout, max_running: 2, restart: Restart.Temporary)
 end
 
-fn start(done: Channel<Int>) -> Unit
-  _ = Supervisor.spawn(group(Duration.seconds(1)), fn -> report(done, 1))
-  _ = group(Duration.seconds(2)) |> Supervisor.spawn(fn -> report(done, 2))
-  Unit
+fn start(seen: Int) -> List<Task<Unit>>
+  a = Owner.spawn(group(Duration.seconds(1)), fn -> report(seen, 1))
+  b = group(Duration.seconds(2)) |> Owner.spawn(fn -> report(seen, 2))
+  [a, b]
 end
 
-fn report(done: Channel<Int>, n: Int) -> Unit
-  _ = Sender.send(done.sender, n)
+fn report(seen: Int, n: Int) -> Unit
+  _ = seen + n
   Unit
 end
 
 pub fn boot() -> Result<App, String>
-  done = Channel.buffered<Int>(4)
-  start(done)
-  Ok(App{context: Context.root(), done:})
+  Ok(App{jobs: start(0)})
 end
 
 fn main() end
@@ -239,9 +199,10 @@ group "spawn over a called supervisor"
   boot boot()
 
   test "both tasks report"
-    a = Receiver.receive(App.done.receiver)
-    b = Receiver.receive(App.done.receiver)
-    assert a != b
+    done = concurrent _scope
+      Iter.map(App.jobs, fn job -> Task.outcome(job)) |> Iter.to_list()
+    end
+    assert done == [Outcome.Completed(Unit), Outcome.Completed(Unit)]
   end
 end
 `
@@ -259,28 +220,28 @@ func TestIRNestedPattern_SpawnOverACalledSupervisor(t *testing.T) {
 	}
 }
 
-// An enum whose channel field carries the enum itself, directly or inside a
+// An enum whose task field carries the enum itself, directly or inside a
 // composite, is in the value domain (irHandleOnWalk decides the handle's
-// element co-inductively): a function taking a channel of it is retained,
-// and its nested patterns over a received value run.
-func TestIRNestedPattern_SelfCarryingChannelsRun(t *testing.T) {
-	for _, tc := range []struct{ name, elem string }{
-		{"self-carrying channel", "Request"},
-		{"self-carrying channel of a composite", "List<Request>"},
+// element co-inductively): a function taking a task of it is retained, and
+// its nested patterns over the awaited value run.
+func TestIRNestedPattern_SelfCarryingHandlesRun(t *testing.T) {
+	for _, tc := range []struct{ name, elem, value string }{
+		{"self-carrying task", "Request", "Request.Stop"},
+		{"self-carrying task of a composite", "List<Request>", "[Request.Stop]"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := `import
-  std::channels.{Channel, Receiver, Sender}
   std::io
+  std::tasks.Task
 end
 
 enum Request
-  Ask {reply: Channel<` + tc.elem + `>}
+  Ask {reply: Task<` + tc.elem + `>}
   Stop
 end
 
-fn pick(inbox: Channel<Request>) -> Int
-  case Receiver.receive(inbox.receiver)
+fn pick(job: Task<Request>) -> Int
+  case Some(Task.await(job))
     Some(Request.Stop) -> 1
     Some(_) -> 2
     None -> 0
@@ -288,12 +249,18 @@ fn pick(inbox: Channel<Request>) -> Int
 end
 
 fn main()
-  inbox = Channel.buffered<Request>(2)
-  reply = Channel.buffered<` + tc.elem + `>(1)
-  _ = Sender.send(inbox.sender, Request.Ask{reply:})
-  _ = Sender.send(inbox.sender, Request.Stop)
-  io.print(pick(inbox))
-  io.print(pick(inbox))
+  got = concurrent scope
+    reply = Task.spawn(scope, fn -> ` + tc.value + `)
+    ask = Task.spawn(scope, fn -> Request.Ask{reply:})
+    stop = Task.spawn(scope, fn -> Request.Stop)
+    _ = Task.await(reply)
+    picked = (pick(ask), pick(stop))
+    _ = Task.await(ask)
+    _ = Task.await(stop)
+    picked
+  end
+  io.print(got.first)
+  io.print(got.second)
 end
 `
 			// irRetainedNames fails the test if the front end rejects the
@@ -365,24 +332,24 @@ func TestIRNestedPattern_SpawnOverACalledAppSupervisor(t *testing.T) {
 	src := `import
   std::io
   std::supervisors.{Supervisor}
+  std::tasks.Owner
 end
 pub struct App
-  context: Context
   s: Supervisor
 end
 fn boot() -> Result<App, String>
-  Ok(App{context: Context.root(), s: Supervisor.new(max_running: 1)})
+  Ok(App{s: Supervisor.new(max_running: 1)})
 end
 fn pick() -> Supervisor
   App.s
 end
 fn spawn_into() -> Unit
-  _ = Supervisor.spawn(pick(), fn -> io.print("ran"))
+  _ = Owner.spawn(pick(), fn -> io.print("ran"))
   Unit
 end
 fn main()
   spawn_into()
-  _ = Supervisor.flush(App.s)
+  Supervisor.flush(App.s)
   Unit
 end
 `
@@ -401,14 +368,14 @@ func TestIRNestedPattern_SpawnOverAMultilineCalledSupervisor(t *testing.T) {
   std::duration.Duration
   std::io
   std::supervisors.{Backoff, Restart, Supervisor}
+  std::tasks.Owner
 end
 pub struct App
-  context: Context
   s: Supervisor
 end
 fn boot() -> Result<App, String>
   start()
-  Ok(App{context: Context.root(), s: Supervisor.new(max_running: 1)})
+  Ok(App{s: Supervisor.new(max_running: 1)})
 end
 fn group(timeout: Duration) -> Supervisor
   Supervisor.new(shutdown_timeout: timeout, max_running: 1)
@@ -424,8 +391,8 @@ fn start() -> Unit
         max_elapsed: Duration.minutes(5),
       },
     )
-    |> Supervisor.spawn(fn -> idle(1))
-  _ = Supervisor.spawn(
+    |> Owner.spawn(fn -> idle(1))
+  _ = Owner.spawn(
     group(Duration.seconds(1)),
     fn -> idle(2),
   )
@@ -436,7 +403,7 @@ fn idle(n: Int) -> Unit
   Unit
 end
 fn main()
-  _ = Supervisor.flush(App.s)
+  Supervisor.flush(App.s)
   io.print("done")
 end
 `

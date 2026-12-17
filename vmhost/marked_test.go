@@ -207,11 +207,10 @@ import std::io
 
 pub struct App
     greeting: String
-    context: Context
 end
 
 pub fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{greeting: "hi", context: Context.root()})
+    Ok(App{greeting: "hi"})
 end
 
 pub fn greet(name: String) -> String
@@ -276,5 +275,50 @@ end
 				t.Fatalf("cases %q, want %q", got, want)
 			}
 		})
+	}
+}
+
+// A block runs the attached `//!` tests of a file that is not its entry and
+// declares no `test` block, as `nomi test` does, loaded as the tour's
+// doctest loads a block, and a syntax error in a file the entry does not
+// import is the block's compile error.
+func TestLoadMarked_RunsAnotherFilesAttachedTests(t *testing.T) {
+	const src = `// FILE: main.nomi
+import std::io
+import narwhal
+
+fn main()
+    io.print("${narwhal.tusks(1)}")
+end
+
+// FILE: narwhal.nomi
+//! assert tusks(2) == 2
+pub fn tusks(n: Int) -> Int
+    n
+end
+`
+	p, hasTests, err := vmhost.LoadMarked(src, t.TempDir())
+	if err == nil {
+		err = p.LoadTests()
+	}
+	if err != nil {
+		t.Fatalf("LoadMarked: %v", err)
+	}
+	if !hasTests {
+		t.Fatal("hasTests is false")
+	}
+	var out bytes.Buffer
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	cases := p.Cases(&out, vmhost.TestOptions{})
+	report := vmhost.CaseReport(cases)
+	if len(cases) != 1 || cases[0].Err != nil || cases[0].Blocked != nil || !strings.Contains(report, "ok tusks //! test line 1") {
+		t.Fatalf("the report is %q", report)
+	}
+
+	_, _, err = vmhost.LoadMarked("// FILE: main.nomi\nfn main() end\n\n// FILE: broken.nomi\nfn (\n", t.TempDir())
+	if err == nil || !strings.HasPrefix(err.Error(), "broken.nomi:") {
+		t.Fatalf("a block with a file that does not parse loads with %v", err)
 	}
 }

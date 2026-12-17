@@ -193,11 +193,6 @@ func (c *checker) checkSelfCall(n *ast.Call) Type {
 	}
 	selfTy := c.defaultSelfValueType()
 	c.fa.recordExprType(callee, &FuncType{Params: []Type{inner}, Return: selfTy})
-	if callHasPlaceholder(n.Args) {
-		c.checkArgs(n.Args)
-		c.addError(callee.Line, callee.Col, "`self` is already the constructor function; write `self` instead of `self(&1)`")
-		return selfTy
-	}
 	if len(n.Args) != 1 || isNamedArg(n.Args[0]) {
 		c.checkArgs(n.Args)
 		c.addError(callee.Line, callee.Col, fmt.Sprintf(

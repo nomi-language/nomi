@@ -42,3 +42,19 @@ end
 //! refute testing.check(1 == 2)
 //
 pub host fn check<T>(subject: T) -> Result<T, AssertionFailure>
+
+// The last of `items`, or `fallback` when there are none: a generic host
+// function, whose type parameter crosses to Go as the machine holds the
+// value (internal/hostgen package doc, "Type parameters"). The test below
+// holds that crossing at an Int, a String, a Float, a record and a List.
+host fn last_or<T>(items: List<T>, fallback: T) -> T
+
+test "a generic host function's type parameter crosses as the machine holds it"
+    assert last_or([1, 2, 3], 0) == 3
+    assert last_or([], 7) == 7
+    assert last_or(["a", "b"], "") == "b"
+    assert last_or([1.5], 0.0) == 1.5
+    assert last_or([(1, "one"), (2, "two")], (0, "")) == (2, "two")
+    assert last_or([[1], [2, 3]], []) == [2, 3]
+    assert last_or([Clock.System], Clock.Virtual) == Clock.System
+end

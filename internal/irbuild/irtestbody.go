@@ -288,7 +288,10 @@ func (g *gen) instancesPending() bool {
 // more, hence the loop.
 func irFlushLateInstances(gens []*gen) {
 	for {
-		built := false
+		// The implementors' instances of each interface function a
+		// dispatched call names at its own type arguments, whose bodies
+		// the flush builds and may ask for more (dispatchinst.go).
+		built := serveDispatchInsts(gens)
 		for _, g := range gens {
 			if !g.instancesPending() {
 				continue
@@ -1096,7 +1099,7 @@ func (bl *irScalarBuilder) recordCallSlots(args []ast.Node, plan argPlan, names 
 		slot := i
 		if i == len(positional)-1 && i != len(params)-1 && len(positional) <= len(params) {
 			switch arg.(type) {
-			case *ast.Lambda, *ast.Block, *ast.FieldAccessor, *ast.Capture:
+			case *ast.Lambda, *ast.Block:
 				slot = len(params) - 1
 			}
 		}

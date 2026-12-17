@@ -423,14 +423,14 @@ func stdImportModuleOf(sym *analysis.Symbol, importerKey string) (string, bool) 
 //
 // The second case exists because the prelude reaches a user file two ways.
 // With the stdlib on disk the analyzer prepends a copy of the prelude's
-// re-exports to the file (`import std::context.{Context}`), and the name is the
+// re-exports to the file (`import std::type.{Type}`), and the name is the
 // file's own. Without it — an installed binary with no source tree, the tour's
 // wasm in a browser — the prelude's module scope is the file's PARENT, and the
 // name is the prelude's own import statement, which spells its sibling bare
-// (`pub import context.Context`). Qualifying that bare path by the USER
-// file's key reads `context` rather than `std/context`, and every anchor keyed
-// on a std module then misses, so a boot result holding a `Context` would not
-// lower and the VM would refuse every program with a boot.
+// (`pub import type.Type`). Qualifying that bare path by the USER file's
+// key reads `type` rather than `std/type`, and every anchor keyed on a std
+// module then misses, so a value of a prelude host type such as a `Type<T>`
+// witness would not lower.
 func stdImporterOf(fa *analysis.FileAnalysis, sym *analysis.Symbol) string {
 	if fa == nil {
 		return ""

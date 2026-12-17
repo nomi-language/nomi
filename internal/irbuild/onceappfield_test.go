@@ -14,20 +14,16 @@ import (
 // the forcer's `with` overrides. Spec §15 *Scoped application fields*: "The runtime publishes application
 // fields only after boot succeeds", and a cached value must not depend on
 // which caller forced it first. An initializer frame built with no scoped
-// fields at all fails every row here with "$label is not published"
-// (or reads the root context instead of boot's).
+// fields at all fails every row here with "$label is not published".
 func TestOnceAppField_RunsOnTheVM(t *testing.T) {
 	const header = `
-type Trace String end
-
 struct App
   label: String
-  context: Context
 end
 
 `
 	const plainBoot = `fn boot() -> Result<App, String>
-  Ok(App{label: "booted", context: Context.root()})
+  Ok(App{label: "booted"})
 end
 
 `
@@ -63,8 +59,8 @@ end
 		{"a task forces it", "\n  std::tasks.Task", plainBoot, `once seen: String = App.label
 
 fn main()
-  got = concurrent
-    t = Task.spawn(fn ->
+  got = concurrent scope
+    t = Task.spawn(scope, fn ->
       with App.label = "task"
       seen
     end)
@@ -73,20 +69,6 @@ fn main()
   io.print(got)
 end
 `, "booted\n"},
-		{"the initializer reads boot's context", "", `fn boot() -> Result<App, String>
-  Ok(App{label: "booted", context: Context.with_value(Context.root(), Trace("boot-trace"))})
-end
-
-`, `once trace: String = case Context.value(App.context, Trace)
-  Some(Trace(id)) -> id
-  None -> "none"
-end
-
-fn main()
-  with App.context = Context.with_value(App.context, Trace("main-trace"))
-  io.print(trace)
-end
-`, "boot-trace\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "main.nomi")

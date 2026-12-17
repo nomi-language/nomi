@@ -45,7 +45,7 @@ package ir
 //     crossing Callees.Borrows names (`Vector.get`, `Map.size`), a Return,
 //     or a MOVE: a read after which no member is live, on any path,
 //     a fault edge's included, the instruction's own destination excepted.
-//     A move hands the value on (to a callee, a list, a closure, a channel)
+//     A move hands the value on (to a callee, a list, a closure, another task)
 //     and this activation never reads it again, so whoever receives it is
 //     its one holder. Any other read keeps the value somewhere while the
 //     class still reads it, and the class is never owned. So is a class one

@@ -7,7 +7,8 @@ import (
 )
 
 // irLocal is the value a body holds for one local: a binding, a pattern's
-// name, a lambda's parameter, a capture, a nested fn, or a parameter of
+// name, a lambda's parameter, a closure's captured value, a nested fn, or
+// a parameter of
 // the function being lowered.
 type irLocal struct {
 	// temp is the temporary the value lives in, or ir.NoTemp for a
@@ -51,7 +52,8 @@ func (bl *irScalarBuilder) heldLocal(id *ast.Ident) (irLocal, bool) {
 }
 
 // boundHere is the local id reads when this body holds it in a temporary:
-// a binding, a pattern's name, a capture, and not a parameter of the
+// a binding, a pattern's name, a closure's captured value, and not a
+// parameter of the
 // function.
 func (bl *irScalarBuilder) boundHere(id *ast.Ident) (irLocal, bool) {
 	key, local, _ := bl.readKey(id)
@@ -71,18 +73,8 @@ func (g *gen) madeLocal() analysis.Pos {
 	return analysis.Pos{Line: -g.madeKeys}
 }
 
-// madeLambda gives each parameter of lam, a lambda the builder makes, a
-// fresh key, and answers them in parameter order.
-func (g *gen) madeLambda(lam *ast.Lambda) []analysis.Pos {
-	keys := make([]analysis.Pos, len(lam.Params))
-	for i := range keys {
-		keys[i] = g.madeLocal()
-	}
-	g.setMadeParams(lam, keys)
-	return keys
-}
-
-// setMadeParams records keys as the keys of lam's parameters.
+// setMadeParams records keys as the keys of lam's parameters, for a lambda
+// the builder makes.
 func (g *gen) setMadeParams(lam *ast.Lambda, keys []analysis.Pos) {
 	if g.madeParams == nil {
 		g.madeParams = map[*ast.Lambda][]analysis.Pos{}
@@ -91,7 +83,7 @@ func (g *gen) setMadeParams(lam *ast.Lambda, keys []analysis.Pos) {
 }
 
 // paramKey is the key of lam's parameter i: its written position, or the
-// key the builder gave it when it made lam (madeLambda).
+// key the builder gave it when it made lam (setMadeParams).
 func (g *gen) paramKey(lam *ast.Lambda, i int) analysis.Pos {
 	if keys, made := g.madeParams[lam]; made {
 		return keys[i]

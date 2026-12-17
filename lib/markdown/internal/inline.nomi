@@ -936,7 +936,7 @@ end
 fn tick_runs(buf: Bytes, i: Int, runs: Map<Int, List<Int>>) -> Map<Int, List<Int>>
     case Bytes.index_of_byte(buf, 96, from: i)
         None ->
-            Map.map_values(runs, fn starts -> Iter.reverse(starts))
+            Map.map_values(runs, Iter.reverse)
 
         Some(t) ->
             j = text.skip_byte(buf, t, Bytes.length(buf), 96)

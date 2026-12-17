@@ -136,12 +136,12 @@ var StdlibLoadOrder = []string{
 	"discrete", "steppable",
 	"int", "float", "decimal", "code_points",
 	"iter", "lists", "vectors", "bytes", "strings", "regex", "maps", "sets", "ranges",
-	"io", "duration", "instant", "timer", "context", "structs", "type",
+	"io", "duration", "instant", "timer", "structs", "type",
 	"compiler", "startup", "random", "toml",
 	"calendar", "locale", "plural", "localize", "phrase/format",
 	"dynamic",
 	"json", "uuid", "reverse", "presence", "phrase",
-	"channels", "tasks", "supervisors",
+	"tasks", "supervisors",
 }
 
 // StdlibLogicalModuleName maps a stdlib source path, relative to the stdlib

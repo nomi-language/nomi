@@ -715,25 +715,6 @@ func (fa *FileAnalysis) RecordInferredTypeParamBound(fn *ast.FuncDef, param, ifa
 	byParam[param] = append(byParam[param], ifaceName)
 }
 
-// findContextType returns the Type of `Context` exported by the `context`
-// stdlib module from a given modules map (module-name -> scope), or nil if
-// the module is absent or `Context` isn't defined. Used by both
-// BuildFileWithStdlib and BuildProject to populate Program.ContextType.
-func findContextType(modules map[string]*Scope) Type {
-	ctxMod, ok := modules["context"]
-	if !ok {
-		return nil
-	}
-	sym := ctxMod.Lookup("Context")
-	if sym == nil {
-		return nil
-	}
-	if sym.Resolved != nil && sym.Resolved.Type != nil {
-		return sym.Resolved.Type
-	}
-	return sym.Type
-}
-
 // checkReservedTypeName errors when `name` shadows a language-provided
 // type the program can see — i.e. a name defined in the scope above the
 // file's module scope (the prelude). The rule is the same for a
@@ -1050,7 +1031,7 @@ func buildFileWithStdlibAtPath(nodes []ast.Node, primitives *Scope, modules map[
 		loading:      make(map[string]bool),
 	}
 	b.buildModule(nodes, moduleScope)
-	b.file.program = standaloneProgram(b.file, nodes, nil, stdlibScopes, findContextType(modules), b.cache)
+	b.file.program = standaloneProgram(b.file, nodes, nil, stdlibScopes, b.cache)
 	return b.file
 }
 
@@ -1302,7 +1283,7 @@ func (b *builder) resolveImportOrMiss(modulePath []string) (*Scope, string, *imp
 	sub.file.TypeErrors = append(sub.file.TypeErrors, lowerErrs...)
 	sub.buildModule(loweredNodes, moduleScope)
 	BuildTypes(sub.file, loweredNodes)
-	sub.file.program = standaloneProgram(sub.file, loweredNodes, nil, nil, nil, sub.cache)
+	sub.file.program = standaloneProgram(sub.file, loweredNodes, nil, nil, sub.cache)
 	b.cache[cacheKey] = sub.file
 	b.recordImportedModule(cacheKey, filePath)
 	return moduleScope, filePath, nil
@@ -3920,15 +3901,15 @@ func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
 		// field-access can find members regardless of b.modules state
 		// (notably for nested aliases that don't touch b.modules).
 		var modScope *Scope
+		var miss *importMiss
 		if len(modPathStrings) == 1 && modPathStrings[0] == "std" {
 			// The standard library's root is a directory.
-			b.defineDirectoryImport(n, scope, nested, modPathStrings, b.stdDirectory(), bindName, sym.Pos)
+			b.defineDirectoryImport(n, scope, nested, modPathStrings, b.stdDirectory(nil), bindName, sym.Pos)
 			return
 		}
 		if stdScope := b.resolveStdlibImport(modPathStrings); stdScope != nil {
 			modScope = stdScope
 		} else {
-			var miss *importMiss
 			modScope, _, miss = b.resolveImportOrMiss(modPathStrings)
 			if modScope == nil {
 				// A path that names a directory and no file binds the
@@ -3941,6 +3922,12 @@ func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
 			b.reportMissingModule(n, n.ModulePath, miss)
 		}
 		sym.ModuleScope = modScope
+		if (modScope != nil || miss == nil) && len(n.PathUses) > 0 {
+			// A path below the file's name reaches a file as one below a
+			// directory's does (spec §14 *Directory imports*). What is
+			// below the file is listed only for an error (reachError).
+			sym.Directory = pathBinding(n, modPathStrings, nil)
+		}
 		b.recordImportPath(n, modPathStrings, sym)
 		shortBound := b.bindShortName(scope, sym, n)
 		b.define(sym.Pos, sym)
@@ -3968,6 +3955,9 @@ func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
 			}
 			b.modules[bindName] = modScope
 			b.moduleSyms[bindName] = sym
+		}
+		if sym.Directory != nil {
+			b.reachBelow(sym, n, scope, nested)
 		}
 	} else {
 		// Selective import: import models.{User, Point} (with optional aliases).
@@ -4326,6 +4316,9 @@ func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
 					Node:        n,
 					ModuleScope: modScope,
 				}
+				if modScope != nil && len(n.PathUses) > 0 {
+					sym.Directory = pathBinding(n, modulePath, nil)
+				}
 				shortBound := b.bindShortName(scope, sym, n)
 				b.define(sym.Pos, sym)
 				// As a plain `import std::io` does, the binding replaces
@@ -4352,6 +4345,9 @@ func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
 						ModuleScope: modScope,
 					}
 					b.define(selfSym.Pos, selfSym)
+				}
+				if sym.Directory != nil {
+					b.reachBelow(sym, n, scope, nested)
 				}
 			}
 		}
@@ -4544,9 +4540,6 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 	case *ast.GroupedExpr:
 		b.walkNode(n.Expr, scope)
 
-	case *ast.Capture:
-		b.walkNode(n.Body, scope)
-
 	case *ast.UncheckedSubtype:
 		b.walkNode(n.Value, scope)
 
@@ -4566,12 +4559,22 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 		// for the symbol/reference walk it's a child scope wrapping
 		// the body, same as a lambda body. The structural rules
 		// (spawn-inside-concurrent, task-must-be-awaited,
-		// task-cannot-escape) live in analysis/concurrent_scope.go
-		// and analysis/task_lifetime.go, which run as separate passes
-		// after BuildTypes/CheckTypes.
+		// task-cannot-escape) live in analysis/boot_scope.go's program
+		// graph and analysis/task_lifetime.go, which run as separate
+		// passes after BuildTypes/CheckTypes.
+		// The name a block binds (`concurrent scope`) is defined in that
+		// child scope, so only the body sees it; the checker gives it the
+		// block's `Scope` type (checkConcurrentBlock).
 		if n.Body != nil {
 			child := NewScope(scope)
 			setScopeSpan(child, n.Body.Line, n.Body.Col, n.Body.EndLine, n.Body.EndCol)
+			if id := n.Scope; id != nil {
+				sym := &Symbol{Name: id.Name, Kind: SymbolBinding, Pos: Pos{Line: id.Line, Col: id.Col}, Node: n}
+				if !ast.IsDiscardName(id.Name) {
+					child.Define(sym)
+				}
+				b.define(sym.Pos, sym)
+			}
 			b.walkBlock(n.Body, child)
 		}
 
@@ -4964,9 +4967,9 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 		b.defineImport(n, scope, true /* nested */)
 
 	// Nodes that need no traversal: literals, patterns (handled via definePattern),
-	// Placeholder, WildcardPattern. (StructDef/EnumDef/TypeDef/ExternType/
+	// WildcardPattern. (StructDef/EnumDef/TypeDef/ExternType/
 	// TypeAlias/InterfaceDef/ImportStmt are handled above for nested-decl support.)
-	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit, *ast.CodepointLit, *ast.Placeholder, *ast.PlaceholderParam,
+	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit, *ast.CodepointLit,
 		*ast.WildcardPattern,
 		*ast.IdentPattern, *ast.AsPattern, *ast.OrPattern, *ast.EnumPattern, *ast.StructPattern,
 		*ast.TuplePattern, *ast.ListPattern, *ast.MapPattern:

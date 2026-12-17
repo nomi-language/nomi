@@ -73,9 +73,8 @@ type machineImpl struct {
 //
 // The machine renders a value as std's written Debug of its type does
 // for Int, Float, Bool, String, Byte, Bytes, Decimal, List, Vector, Map,
-// Set, a channel half, an arm and a task (`<channel>`, `<arm>`, `<task>`,
-// rt's placeholders), as the host function std's Debug of Dynamic and of
-// Context is (rt.DynamicInspect, rt.ContextInspect), as std's Debug of a
+// Set and a task (`<task>`, rt's placeholder), as the host function std's
+// Debug of Dynamic is (rt.DynamicInspect), as std's Debug of a
 // `Type<T>` witness, whose body is the machine's rendering and prints the
 // type the witness names (`Type<TraceId>`, rt.TypeWitnessInspect), which no
 // Nomi body can spell, and as Unit's name-only Debug does. Its parts
@@ -159,25 +158,21 @@ func machineImplTable() map[machineImpl]operatorRoute {
 		stdRow("std/sets", "Set", "Hashable", "hash"):       routeStructural,
 		stdRow("std/vectors", "Vector", "Hashable", "hash"): routeStructural,
 
-		stdRow("std/int", "Int", "Debug", "inspect"):           routeStructural,
-		stdRow("std/float", "Float", "Debug", "inspect"):       routeStructural,
-		stdRow("std/bool", "Bool", "Debug", "inspect"):         routeStructural,
-		stdRow("std/strings", "String", "Debug", "inspect"):    routeStructural,
-		stdRow("std/bytes", "Byte", "Debug", "inspect"):        routeStructural,
-		stdRow("std/bytes", "Bytes", "Debug", "inspect"):       routeStructural,
-		stdRow("std/decimal", "Decimal", "Debug", "inspect"):   routeStructural,
-		stdRow("std/lists", "List", "Debug", "inspect"):        routeStructural,
-		stdRow("std/vectors", "Vector", "Debug", "inspect"):    routeStructural,
-		stdRow("std/maps", "Map", "Debug", "inspect"):          routeStructural,
-		stdRow("std/sets", "Set", "Debug", "inspect"):          routeStructural,
-		stdRow("std/dynamic", "Dynamic", "Debug", "inspect"):   routeStructural,
-		stdRow("std/context", "Context", "Debug", "inspect"):   routeStructural,
-		stdRow("std/unit", "Unit", "Debug", "inspect"):         routeStructural,
-		stdRow("std/channels", "Sender", "Debug", "inspect"):   routeStructural,
-		stdRow("std/channels", "Receiver", "Debug", "inspect"): routeStructural,
-		stdRow("std/channels", "Arm", "Debug", "inspect"):      routeStructural,
-		stdRow("std/tasks", "Task", "Debug", "inspect"):        routeStructural,
-		stdRow("std/type", "Type", "Debug", "inspect"):         routeStructural,
+		stdRow("std/int", "Int", "Debug", "inspect"):         routeStructural,
+		stdRow("std/float", "Float", "Debug", "inspect"):     routeStructural,
+		stdRow("std/bool", "Bool", "Debug", "inspect"):       routeStructural,
+		stdRow("std/strings", "String", "Debug", "inspect"):  routeStructural,
+		stdRow("std/bytes", "Byte", "Debug", "inspect"):      routeStructural,
+		stdRow("std/bytes", "Bytes", "Debug", "inspect"):     routeStructural,
+		stdRow("std/decimal", "Decimal", "Debug", "inspect"): routeStructural,
+		stdRow("std/lists", "List", "Debug", "inspect"):      routeStructural,
+		stdRow("std/vectors", "Vector", "Debug", "inspect"):  routeStructural,
+		stdRow("std/maps", "Map", "Debug", "inspect"):        routeStructural,
+		stdRow("std/sets", "Set", "Debug", "inspect"):        routeStructural,
+		stdRow("std/dynamic", "Dynamic", "Debug", "inspect"): routeStructural,
+		stdRow("std/unit", "Unit", "Debug", "inspect"):       routeStructural,
+		stdRow("std/tasks", "Task", "Debug", "inspect"):      routeStructural,
+		stdRow("std/type", "Type", "Debug", "inspect"):       routeStructural,
 
 		stdRow("std/int", "Int", "Display", "to_string"):         routeStructural,
 		stdRow("std/float", "Float", "Display", "to_string"):     routeStructural,

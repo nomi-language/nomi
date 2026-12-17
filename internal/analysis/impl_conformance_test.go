@@ -183,7 +183,7 @@ func TestImplFunction_MatchesTheInstantiatedRequirement(t *testing.T) {
 		optionMake + boxDecl + "impl OptionMake for Box<T>\n    fn make(n: Int) -> Option<Box<T>>\n        _ = n\n        None\n    end\nend\n",
 		conv + "type Day Int end\n\nimpl Conv<Int> for Day\n    fn conv(x: Day) -> Int\n        Day(n) = x\n        n\n    end\nend\n",
 		show + "type Day Int end\n\nimpl Show for Day\n    fn show(x: Day) -> String\n        _ = x\n        \"day\"\n    end\nend\n",
-		"struct Point\n    x: Int\nend\n\nderive Equatable, Hashable, Comparable for Point\n",
+		"struct Point\n    x: Int\nend\n\nderive Equatable for Point\nderive Hashable for Point\nderive Comparable for Point\n",
 	} {
 		if _, errs := checkSourceWithStdlib(src); len(errs) != 0 {
 			t.Errorf("the front end rejects a conforming impl: %v\n%s", errs, src)

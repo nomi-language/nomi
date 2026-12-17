@@ -14,6 +14,8 @@
 //# runs.
 
 import
+    std::actors.Actor
+    std::actors.Turn.Ready
     std::embed.Files
     std::fs.{self, Kind}
     std::matcher.Matcher
@@ -183,20 +185,10 @@ end
 /// after are not. A statement Postgres refuses inside a transaction
 /// (`CREATE INDEX CONCURRENTLY`) cannot be a migration.
 pub fn apply(conn: Conn, migrations: List<Migration>) -> Result<List<String>, Error>
-    tx = Conn.begin_transaction(conn) |> try Result.map_err(database)
-
-    pending =
-        case prepare(tx, migrations)
-            Ok(p) ->
-                p
-
-            Err(e) ->
-                _ = Conn.rollback(tx)
-                return Err(e)
-        end
-
-    (ran, failure) = run(tx, pending, [])
-    Conn.commit(tx) |> try Result.map_err(database)
+    (ran, failure) = try in_transaction(conn, fn tx ->
+        pending = try prepare(tx, migrations)
+        Ok(run(tx, pending, []))
+    end)
 
     case failure
         Some(e) -> Err(e)
@@ -249,16 +241,33 @@ end
 /// own `force` resolves); a version with no migration of that number; a
 /// migration with no leading number.
 pub fn adopt_golang_migrate(conn: Conn, migrations: List<Migration>) -> Result<List<String>, Error>
-    tx = Conn.begin_transaction(conn) |> try Result.map_err(database)
+    in_transaction(conn, fn tx -> adopted(tx, migrations))
+end
 
-    case adopted(tx, migrations)
-        Ok(versions) ->
-            Conn.commit(tx) |> try Result.map_err(database)
-            Ok(versions)
+// Runs body in a transaction on conn: committed when body answers Ok, and
+// rolled back when it answers Err. A transaction's body answers an
+// `sql.Error`, so body's own Err is kept in an actor beside it; the
+// transaction's own Err is a begin or a commit that failed.
+fn in_transaction<T>(conn: Conn, body: (Conn) -> Result<T, Error>) -> Result<T, Error>
+    concurrent scope
+        refused: Actor<Option<Error>> = Actor.new(scope, None)
 
-        Err(e) ->
-            _ = Conn.rollback(tx)
-            Err(e)
+        answer = Conn.transaction(conn, fn tx ->
+            case body(tx)
+                Ok(value) ->
+                    Ok(value)
+
+                Err(e) ->
+                    _ = Actor.update(refused, fn _ -> Ready(Some(e)))
+                    Err(sql.Error.Finished)
+            end
+        end)
+
+        Result.map_err(answer, fn e ->
+            Actor.get(refused, fn r -> Ready(r))
+            |> Result.with_default(None)
+            |> Option.with_default(database(e))
+        end)
     end
 end
 
@@ -335,7 +344,7 @@ end
 fn number_of(m: Migration) -> Result<Int, Error>
     digits = Matcher.find_in(Regex"^[0-9]+", version_of(m))
 
-    case digits |> Option.flat_map(fn d -> String.to_int(d))
+    case digits |> Option.flat_map(String.to_int)
         Some(n) ->
             Ok(n)
 
@@ -469,7 +478,7 @@ fn run(tx: Conn, pending: List<Migration>, ran: List<String>) -> (List<String>, 
             version = version_of(first)
             sum = checksum.of(first.sql)
 
-            done = sql.transaction(tx, fn sp ->
+            done = Conn.transaction(tx, fn sp ->
                 _ = try Conn.exec(sp, Statement{parts: [first.sql], params: []})
 
                 _ = try Conn.exec(

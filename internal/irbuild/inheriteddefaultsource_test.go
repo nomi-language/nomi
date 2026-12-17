@@ -6,8 +6,7 @@ import "testing"
 // implementing file's gen, under the declaring file's names (lowerNamesFrom).
 // Every fact the checker keyed by one of the default's nodes or positions is
 // in the declaring file's analysis, so each lookup reads srcFA(): a brace
-// literal's target struct, a field accessor's type, an application-field
-// read, and a bare name bound by an `import` at the top of the default's
+// literal's target struct, an application-field read, and a bare name bound by an `import` at the top of the default's
 // block. Read from the implementing file's analysis, each missed and the
 // implementor's copy of the default declined.
 func TestInheritedDefault_ReadsTheDeclaringFilesFacts(t *testing.T) {
@@ -53,34 +52,6 @@ end
 			want: "7,3\n",
 		},
 		{
-			name: "a field accessor",
-			lib: `pub struct Point
-    x: Int
-    y: Int
-end
-
-pub interface Powered
-    fn label(w: self) -> String
-
-    fn xs(w: self) -> String
-        [Point{x: 3, y: 4}] |> Iter.map(.x) |> Iter.map(fn n -> Powered.label(w) + "${n}") |> String.join(",")
-    end
-end
-`,
-			main: `import
-    std::io
-    lib.{Powered, Point}
-end
-
-` + widget + `
-fn main()
-    io.print(Powered.xs(Widget{name: "w"}))
-    io.print(Point{x: 1, y: 1}.x)
-end
-`,
-			want: "w3\n1\n",
-		},
-		{
 			name: "an application-field read",
 			lib: `import main.App
 
@@ -98,12 +69,11 @@ end
 end
 
 pub struct App
-    context: Context
     greeting: String
 end
 
 fn boot() -> Result<App, String>
-    Ok(App{context: Context.root(), greeting: "hello"})
+    Ok(App{greeting: "hello"})
 end
 
 ` + widget + `

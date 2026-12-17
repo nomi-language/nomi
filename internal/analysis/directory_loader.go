@@ -46,6 +46,7 @@ func DiskDirectory(root string, modulePath []string) *DirectoryError {
 	if root == "" {
 		return nil
 	}
+	noteDirectoryListing()
 	dir := filepath.Join(append([]string{root}, modulePath...)...)
 	info, err := os.Stat(dir)
 	if err != nil || !info.IsDir() {

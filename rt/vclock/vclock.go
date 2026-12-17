@@ -2,8 +2,8 @@
 //
 // `testing/synctest` gives a bubble its own fake clock that advances the moment
 // every goroutine in it is durably blocked. For Nomi that turns every
-// timing-sensitive test — `timer.sleep`, `Context.with_timeout`, channel
-// timeouts — from something that costs real seconds and goes flaky on a loaded
+// timing-sensitive test — `timer.sleep`, `Task.with_timeout`,
+// `Task.ended_within?` — from something that costs real seconds and goes flaky on a loaded
 // machine into something instant and deterministic. A genuine deadlock is
 // *detected* rather than silently hanging.
 //

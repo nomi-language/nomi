@@ -10,8 +10,8 @@ import (
 )
 
 // The two stdlib declaration kinds with NO NOMI-VISIBLE CONTENTS: a GENERIC
-// `pub host type` (`Sender<T>`, `Receiver<T>`) and a nil-inner MARKER
-// (`pub type ChannelClosed`).
+// `pub host type` (`Task<T>`, `Vector<T>`) and a nil-inner MARKER
+// (`pub type TimedOut`).
 //
 // # Why these two are one file and not two
 //
@@ -20,7 +20,7 @@ import (
 // — the whole of each def is its name and its type arguments. They differ in
 // arity and in
 // the declaration node they are anchored against, and in nothing else: a marker
-// is a zero-parameter leaf and `Sender<T>` is a one-parameter leaf, so the
+// is a zero-parameter leaf and `Task<T>` is a one-parameter leaf, so the
 // second needs the process-wide instance interning stdgenstruct.go states and
 // the first needs one def per spec the way opaque.go has one.
 //
@@ -53,8 +53,8 @@ import (
 // same-named generic host types one type to the checker.
 //
 // Anchoring on a name plus a shape instead would treat a user's own
-// `pub host type Sender<T>` as std's: the builder has NO declaration
-// path for `*ast.ExternType`, so `g.types["Sender"]` is never populated and
+// `pub host type Task<T>` as std's: the builder has NO declaration
+// path for `*ast.ExternType`, so `g.types["Task"]` is never populated and
 // nothing downstream would catch it.
 //
 // The non-generic half of that arm is a `*PrimitiveType`, stamped with its
@@ -65,18 +65,12 @@ import (
 // A std nominal type is reached through five separate lookups and they must all
 // agree. For these two families:
 //
-//	channel                       arm                          covered
+//	lookup                        arm                          covered
 //	an ANNOTATION                 typeOf                       yes
 //	an INFERRED type              inferred.go's project        yes
 //	a CROSS-FILE component        foreign.go's importNamed     yes (rtDeclared)
 //	a stdlib SIGNATURE            projectShared                yes
 //	a REFUSAL REASON              sigreason.go                 yes
-//
-// Every declaration in std/channels.nomi is `pub host fn …<T>`, so
-// `stdCandidateFor` files each one as `stdlib generic function` whatever its
-// signature projects to. TestStdGenHostChannelsAreAllGeneric evaluates the
-// precondition rather than stating it, so if std ever declares a non-generic
-// channel function this comment fails instead of rotting.
 
 // --- a GENERIC stdlib `pub host type` ---------------------------------------
 
@@ -94,43 +88,25 @@ type stdGenHostSpec struct {
 	//
 	// A declared expectation rather than a relaxation, exactly as
 	// stdGenStructSpec.bounds is: a std edit ADDING `where T: Hashable` to
-	// `Sender` must produce NO anchor, because this builder would then be
+	// `Task` must produce NO anchor, because this builder would then be
 	// admitting a constraint it has not discharged anywhere.
 	bounds [][]string
 }
 
-// stdGenHostSpecs is the whole set, and both rows are one type.
-//
-// `Sender<T>` and `Receiver<T>` are the two halves of `Channel<T>`, and they
-// are TWO ROWS rather than one parameterized entry for the reason opaque.go
-// gives for its ten civil units: each is a distinct Nomi type with a distinct
-// Go type in rt, and the whole point of the split is that a `Receiver` may not
-// be passed where a `Sender` is wanted. One row serving both would make that
-// the builder's convention instead of the type system's fact.
+// stdGenHostSpecs is the whole set.
 //
 // A row here is a Go type rt declares by hand, so adding one is a decision
 // rather than a mechanical extension — preludeSpecs' bar and opaqueSpecs'.
-// `Vector` is the third row and the first that is NOT a channel half, which is
-// the family absorbing an unrelated type at the cost of one line. It is a `pub
-// host type Vector<T>` with no bound (verified by `matches`, whose `bounds` clause
-// demands a declaration with no constraint at all), so it satisfies the same
-// three-clause identity every row here does — and unlike the channel halves it has
-// an OPERATION surface, which vectors.go supplies against `rt.Vector[T]`.
+// Each is a `pub host type` with no bound (verified by `matches`, whose
+// `bounds` clause demands a declaration with no constraint at all), so each
+// satisfies the same three-clause identity.
 var stdGenHostSpecs = []stdGenHostSpec{
-	{origin: "std/channels", nomi: "Sender", params: []string{"T"}},
-	{origin: "std/channels", nomi: "Receiver", params: []string{"T"}},
-	// `Arm<R>` is one case of `Channel.select` with its handler; R is the
-	// handler's result, the select's own.
-	{origin: "std/channels", nomi: "Arm", params: []string{"R"}},
+	// `Vector<T>`'s operation surface is vectors.go's, over `rt.Vector[T]`.
 	{origin: "std/vectors", nomi: "Vector", params: []string{"T"}},
-	// `Task<T>` is the fourth row and the second that is not a channel half.
-	// A `pub host type Task<T>` with no bound, so it satisfies the same
-	// three-clause identity every row here does. Its operation surface is
-	// concurrent.go's, over `rt.Task[T]`.
+	// `Task<T>`'s operation surface is concurrent.go's, over `rt.Task[T]`.
 	{origin: "std/tasks", nomi: "Task", params: []string{"T"}},
-	// `Type<T>` is the fifth row and the only one whose type parameter is
-	// PHANTOM: `rt.Type[T]` is one `*rt.TypeID` whatever T is, where every row
-	// above stores a T. It satisfies the same three-clause identity — a `pub
+	// `Type<T>` is the only row whose type parameter is PHANTOM: `rt.Type[T]`
+	// is one `*rt.TypeID` whatever T is, where every row above stores a T. It satisfies the same three-clause identity — a `pub
 	// host type Type<T>` with no bound, in std/type.nomi. The parameter still
 	// separates instances here: `Type<Marker>` and `Type<TraceId>` are two defs
 	// with different genHostArgs, so one does not pass where the other is
@@ -138,9 +114,8 @@ var stdGenHostSpecs = []stdGenHostSpec{
 	//
 	// Its OPERATION surface is its Debug alone: std/type declares no function
 	// and no constructor, and its `impl Debug` renders the witness through the
-	// machine (machineImpls). What consults a witness is `std/context`'s value
-	// store — see ircontextvalue.go — and the value position is the only way a
-	// `Type<T>` is ever produced.
+	// machine (machineImpls). The value position is the only way a `Type<T>`
+	// is ever produced (irtypewitness.go).
 	//
 	// A test that needs an unrepresentable type must not use `Type<Int>`, which
 	// this row makes representable.
@@ -174,7 +149,7 @@ var stdGenHostValidated = perStd(func() []bool {
 //
 // The solved type is a `*analysis.DistinctType` whose TypeArgs are EMPTY: this
 // is the DECLARATION's own shell, not an instantiation, and a use site's
-// `Sender<Int>` is a clone with TypeArgs populated. Requiring the bare shell is
+// `Task<Int>` is a clone with TypeArgs populated. Requiring the bare shell is
 // what keeps this from matching a symbol that is really an instantiated alias.
 func stdGenHostDeclIn(fa *analysis.FileAnalysis, s *stdGenHostSpec) *ast.ExternType {
 	if fa == nil || fa.ModuleScope == nil {
@@ -240,13 +215,13 @@ func (s *stdGenHostSpec) matches(decl *ast.ExternType) bool {
 var (
 	sharedGenHostMu sync.Mutex
 	// sharedGenHostDefs is keyed on the FULL instantiation's spelling —
-	// `Sender<Int>`, not `Sender` — for sharedGenStructDefs' reason:
+	// `Task<Int>`, not `Task` — for sharedGenStructDefs' reason:
 	// keying on the base name is a silent overwrite that hands one
 	// instantiation another's element type.
 	sharedGenHostDefs = map[string][]*typeDef{}
 )
 
-// genHostNomi renders one instantiation's Nomi spelling, `Sender<Int>`: the
+// genHostNomi renders one instantiation's Nomi spelling, `Task<Int>`: the
 // def's name and the key the intern tables group instances under.
 // genStructNomi's rule and its shape.
 func genHostNomi(spec *stdGenHostSpec, args []kind) string {
@@ -267,7 +242,7 @@ func genHostNomi(spec *stdGenHostSpec, args []kind) string {
 // arguments are all package-neutral, and reports whether it is one.
 //
 // The def is a LEAF: `isDistinct` with `inner: kindInvalid` — the shape
-// typeDef.inner's own comment names — plus `rtOpaque`, because a `Sender<Int>`
+// typeDef.inner's own comment names — plus `rtOpaque`, because a `Task<Int>`
 // has CONTENTS this builder may not look inside. stdhost.go records what goes
 // wrong without `rtOpaque`: the arms written for a zero-sized marker answer
 // for a value with a payload, so `a == b` on one is always true.
@@ -309,9 +284,9 @@ func sharedGenHostInstance(spec *stdGenHostSpec, args []kind) (kind, bool) {
 //
 // Resolved by (Origin, Name) against a VALIDATED spec rather than through the
 // mentioning module's anchor, for genStructOfType's reason, and here the reason
-// bites HARDER than it does there: `Sender.send`'s solved parameter type is
-// `Sender<Int>`, and a program that reads a channel through `ch.sender` may
-// never import `Sender` at all.
+// bites HARDER than it does there: `Task.await`'s solved parameter type is
+// `Task<Int>`, and a program that awaits a task a function returned may
+// never import `Task` at all.
 //
 // Not a weaker identity than the annotation door's. An Origin on a SOLVED type
 // is the analyzer's own answer to "which declaration is this" — which is
@@ -349,7 +324,7 @@ func (g *gen) projectStdGenHost(ty *analysis.DistinctType) (kind, bool) {
 }
 
 // genHostOf reads a kind back to the spec it instantiates and its type
-// arguments, so an operation arm can ask "is this a Sender" by SPEC POINTER
+// arguments, so an operation arm can ask "is this a Task" by SPEC POINTER
 // rather than by rendered name.
 func genHostOf(k kind) (*stdGenHostSpec, []kind, bool) {
 	if k.tag != tagNamed || k.def == nil || k.def.genHostOf == nil {
@@ -364,7 +339,7 @@ func genHostOf(k kind) (*stdGenHostSpec, []kind, bool) {
 //
 // stdgenstruct.go's genStructInstance over a leaf def, and its whole argument
 // applies unchanged — no new kind, no new tag, the same `*typeDef` shape still
-// `rtDeclared` because rt still declares `rt.Sender[T]`, and only the intern
+// `rtDeclared` because rt still declares `rt.Task[T]`, and only the intern
 // table differing. `kind.packageNeutral`'s `genHostOf` arm already walks
 // `genHostArgs` and stdprelude.go records that it is written for exactly this
 // eventuality.
@@ -377,7 +352,7 @@ func (g *gen) genHostInstance(spec *stdGenHostSpec, args ...kind) (kind, bool) {
 	defer changingTypes()()
 	if spec == nil {
 		// A caller resolved by (origin, name) and the row is absent. Unreachable
-		// while the table has both channel rows, and honored rather than
+		// while the table has the row, and honored rather than
 		// asserted for setKindOf's stated reason: a missing row must refuse
 		// everything, not panic the compiler.
 		return kindInvalid, false
@@ -414,7 +389,7 @@ func (g *gen) genHostInstance(spec *stdGenHostSpec, args ...kind) (kind, bool) {
 	}
 	// A leaf carries no `mentions`, so settleLowerable would never retract it
 	// on its own account — but its type argument can be unlowerable, and a
-	// `Sender<Bad>` over an unlowerable `Bad` must not stay lowerable. Noting
+	// `Task<Bad>` over an unlowerable `Bad` must not stay lowerable. Noting
 	// the argument is what puts that edge on the graph. The shared door needs
 	// no such note because a package-neutral argument is lowerable by
 	// construction.
@@ -429,24 +404,6 @@ func (g *gen) genHostInstance(spec *stdGenHostSpec, args ...kind) (kind, bool) {
 	return named(d), true
 }
 
-// genHostFieldKind is a generic std STRUCT field whose type is a generic std
-// HOST type — `Channel<T>`'s `sender: Sender<T>`.
-//
-// Written once rather than twice inline because the two channel halves differ in
-// nothing but the spec, and because the nil-gen case is the load-bearing half:
-// at the stdlib signature boundary only a process-wide instance exists, so a
-// non-neutral argument yields no kind and the field has none. Honored rather
-// than asserted, exactly as the `Option<T>` field beside it honors its own.
-func genHostFieldKind(g *gen, spec *stdGenHostSpec, arg kind) kind {
-	k, ok := g.genHostInstance(spec, arg)
-	if !ok {
-		// kindInvalid: reports — no instance for this argument, so the field has
-		// no kind and buildGenStructDef declines the whole instantiation.
-		return kindInvalid
-	}
-	return k
-}
-
 // genHostSpecFor is the row with this (origin, name), resolved once so a reorder
 // of the table cannot repoint a caller silently. setSpec's form.
 func genHostSpecFor(origin, nomi string) *stdGenHostSpec {
@@ -459,15 +416,9 @@ func genHostSpecFor(origin, nomi string) *stdGenHostSpec {
 	return nil
 }
 
-var (
-	senderSpec   = genHostSpecFor("std/channels", "Sender")
-	receiverSpec = genHostSpecFor("std/channels", "Receiver")
-	armSpec      = genHostSpecFor("std/channels", "Arm")
-)
-
 // --- a stdlib nil-inner MARKER ----------------------------------------------
 
-// stdMarkerSpec is one stdlib marker distinct: `pub type ChannelClosed`, a
+// stdMarkerSpec is one stdlib marker distinct: `pub type TimedOut`, a
 // nominal type with no inner and therefore no contents.
 type stdMarkerSpec struct {
 	origin string
@@ -488,8 +439,7 @@ type stdMarkerSpec struct {
 // nil-inner case is a family of its own with its own check
 // (`decl.InnerTypeExpr == nil`) rather than a row with an empty spelling.
 var stdMarkerSpecs = []stdMarkerSpec{
-	{origin: "std/channels", nomi: "ChannelClosed", form: formDistinct},
-	{origin: "std/channels", nomi: "TimedOut", form: formDistinct},
+	{origin: "std/tasks", nomi: "TimedOut", form: formDistinct},
 }
 
 // stdMarkerDefs is the process-wide *typeDef per spec, keyed by spec index.
@@ -509,6 +459,21 @@ var stdMarkerDefs = sync.OnceValue(func() []*typeDef {
 
 // stdMarkerKind is the kind of the i'th spec's values.
 func stdMarkerKind(i int) kind { return named(stdMarkerDefs()[i]) }
+
+// irStdMarkerKind is a std marker such as `TimedOut`, carried as a
+// prelude payload: nothing inside it is read, and the VM holds it as a
+// payload-free distinct.
+func irStdMarkerKind(k kind) bool {
+	if k.tag != tagNamed || k.def == nil {
+		return false
+	}
+	for _, d := range stdMarkerDefs() {
+		if d == k.def {
+			return true
+		}
+	}
+	return false
+}
 
 // stdMarkerValidated is, per spec, whether STD ITSELF declares the marker in the
 // shape the spec describes — resolved once against std.Load()'s own analysis of
@@ -543,15 +508,14 @@ var stdMarkerValidated = perStd(func() []bool {
 	return ok
 })
 
-// stdMarkerOfType is the def a solved (Origin, Name) names, for the INFERRED
-// channel and for a position with no spelling at all.
+// stdMarkerOfType is the def a solved (Origin, Name) names, for an INFERRED
+// type and for a position with no spelling at all.
 //
 // Resolved against the VALIDATED spec table rather than through a module's
 // anchor, and here that is not an optimization but the only workable rule:
-// `ChannelClosed` is the `E` of `Sender.send`'s result, so
-// `Sender.send(ch.sender, 7)` mentions it nowhere and `turbofish_test.nomi`
-// does not import it. Requiring the caller's anchor would refuse every send in
-// the corpus. stdStructOfType's rule and decimalKind's reason.
+// `TimedOut` is the `E` of a timed wait's result, so a call that answers one
+// need not mention or import it. Requiring the caller's anchor would refuse
+// every such call. stdStructOfType's rule and decimalKind's reason.
 func stdMarkerOfType(origin, name string) (kind, bool) {
 	if origin == "" {
 		return kindInvalid, false
@@ -633,8 +597,8 @@ func (g *gen) loadStdMarkers() {
 
 // stdMarkerDeclared reports the spec index for a marker declaration this module
 // CARRIES, or -1. Read by buildTypes: an anchored declaration adopts the shared
-// def instead of getting its own shell. opaqueDeclared's counterpart: std/channels'
-// own gen declares `ChannelClosed`, and without this it would build a second
+// def instead of getting its own shell. opaqueDeclared's counterpart: std/tasks'
+// own gen declares `TimedOut`, and without this it would build a second
 // def for the type.
 func (g *gen) stdMarkerDeclared(decl *ast.TypeDef) int {
 	g.loadStdMarkers()
@@ -649,7 +613,7 @@ func (g *gen) stdMarkerDeclared(decl *ast.TypeDef) int {
 //
 // It resolves through stdMarkerOfType, which needs no module anchor, because a
 // marker reached as a std function's error type is never spelled by the program
-// that reaches it, and an annotation (`c: ChannelClosed`) reaches it the same
+// that reaches it, and an annotation (`t: TimedOut`) reaches it the same
 // way, through the type the checker recorded for it.
 //
 // Writing the name without importing it is a front-end error, so every
@@ -676,7 +640,7 @@ func (g *gen) projectStdMarker(ty *analysis.DistinctType) (kind, bool) {
 //
 // `struct S<T: Comparable>` puts the interface on `TypeParams[i].Bounds` and
 // `struct S<T> where T: Comparable` puts it on the where clauses; std writes
-// `Range` the second way, `Set` neither way, and both channel halves neither
+// `Range` the second way, `Set` neither way, and `Task` neither
 // way. Collecting both into one per-parameter set before comparing is what
 // makes the check independent of which spelling std happens to use, so a std
 // edit that MOVED a bound from a where clause to an inline one still anchors

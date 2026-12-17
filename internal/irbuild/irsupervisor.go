@@ -4,10 +4,21 @@ package irbuild
 //
 // A Supervisor is a retained value kind: a boot result field, an app-field
 // read, and the parameter of std's Nomi-bodied `Supervisor.new` and
-// `Supervisor.flush`. `Supervisor.spawn(sup, fn -> body)` is a host crossing
-// to `rt.SupervisorSpawn`, and `Supervisor.spawn_all(sup, source, f)` one to
-// `rt.SupervisorSpawnAll`, answering supervised `Task<Unit>` handles. The two module-private externs
-// the Nomi bodies call, `new_exact` and `flush_bounded`, are frame-taking rt
+// `Supervisor.flush`. std's internal `Supervisor.start(sup, body)`,
+// `Owner.spawn` for a supervisor, is a host crossing to
+// `rt.SupervisorSpawn`, and `Supervisor.spawn_with_end(sup, body, ended)`
+// one to `rt.SupervisorSpawnWithEnd`, answering supervised `Task<Unit>`
+// handles; `Supervisor.start_serving?(sup, inbox, body, ended)`, under
+// `Owner.serve` for a supervisor, is one to `rt.SupervisorServe`. A block's spawns lower the same way, with the block's Scope as the owner:
+// `Task.spawn(scope, body)` to `rt.ScopeSpawn`, std's internal
+// `Task.spawn_with_timeout(scope, wait, body)` to `rt.ScopeSpawnWithTimeout`, `Task.spawn_all(scope,
+// source, f, max_running)` to `rt.TaskSpawnAll`, and std's internal
+// `Scope.start(scope, body)` to `rt.ScopeStart` and
+// `Scope.start_serving?(scope, inbox, body)` to `rt.ScopeServe`, and
+// `Actor.as_owner`'s `Closer.start` and `Closer.start_serving?` to the
+// machine's choice of the two by the actor's owner (ownerSpawn,
+// ownerSpawnAll, one lowering for both owners). The host functions `flush` and
+// `new_exact`, which the Nomi body of `new` calls, are frame-taking rt
 // hosts (irFrameHost). The VM runs all of them on the rt supervisor
 // runtime.
 //
@@ -21,6 +32,7 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 )
@@ -37,10 +49,14 @@ func irSupervisorKind(k kind) bool {
 // Child and Fake, the rt.ChildProcess and rt.ProcessFake std/process and
 // std/process/testing hold (rt/processes.go), or std/http/host's Client and
 // Exchange, the rt.HTTPClient and rt.HTTPExchange std/http holds
-// (rt/network.go), or std/csv/host's Records and std/xml/host's Tokens,
+// (rt/network.go), or std/tasks's Scope, the rt.Scope a `concurrent` block
+// binds (rt/concurrent.go), or std/tasks's Closer, the rt.Closer an inbox
+// or a stream's queue gives `Owner.serve` (rt/queue.go), or std/csv/host's Records and std/xml/host's Tokens,
 // the readers std/csv and std/xml hold (rt/formats.go), or std/wasm/host's
 // Compiled, Live and Memory (rt/wasm.go), or std/bytes's Builder
-// (rt/bytesbuilder.go) or std/hash's Hasher (rt/hasher.go).
+// (rt/bytesbuilder.go) or std/hash's Hasher (rt/hasher.go), or
+// std/actors/host's Slot and Inbox (rt/replyslot.go, rt/actorinbox.go), or
+// std/streams/host's Queue (rt/streamqueue.go).
 func irStreamKind(k kind) bool {
 	if k.tag != tagNamed {
 		return false
@@ -65,26 +81,111 @@ var irStreamKinds = sync.OnceValue(func() []kind {
 		stdHostOriginKind("std/wasm/host", "Compiled"), stdHostOriginKind("std/wasm/host", "Live"),
 		stdHostOriginKind("std/wasm/host", "Memory"),
 		stdHostOriginKind("std/bytes", "Builder"), stdHostOriginKind("std/hash", "Hasher"),
+		stdHostOriginKind("std/tasks", "Scope"), stdHostOriginKind("std/tasks", "Closer"),
+		stdHostOriginKind("std/actors/host", "Slot"), stdHostOriginKind("std/actors/host", "Inbox"),
+		stdHostOriginKind("std/streams/host", "Queue"),
 	}
 })
 
-// supervisorSpawn lowers `Supervisor.spawn(sup, body)`: a supervisor, a
-// zero-parameter function whose result is Unit (a lambda literal or any other
-// function value), and a `Task<Unit>` handle. Its owner resolved to std's
-// `Supervisor`'s function (intrinsicArm).
-func (bl *irScalarBuilder) supervisorSpawn(t *ast.Call) (ir.Temp, kind, bool, bool) {
+// ownerSpawn lowers a spawn on a task owner, id the std function t calls
+// (intrinsicArm): `Task.spawn(scope, body)`, std's internal
+// `Task.spawn_with_timeout(scope, wait, body)`, `Supervisor.start(sup, body)`, `Supervisor.spawn_with_end(sup, body, ended)`,
+// `Supervisor.start_serving?(sup, inbox, body, ended)`, `Scope.start(scope,
+// body)`, `Scope.start_serving?(scope, inbox, body)`, `Closer.start(actor,
+// body)` and `Closer.start_serving?(actor, inbox, body, ended)`, the
+// owners' halves of `Owner.spawn` and `Owner.serve`, the last two for
+// `Actor.as_owner(actor)`. The owner, a Scope, a Supervisor or an actor's
+// Closer, comes first, start_serving?'s inbox, a Closer, or spawn_with_timeout's
+// wait, a Duration, next, and each operand after them is a zero-parameter
+// function (a lambda literal or any other function value). The body of
+// Task.spawn and spawn_with_timeout answers any value, and the call a `Task` of
+// it; every other body answers Unit, start_serving? whether it started the
+// task, and the rest a `Task<Unit>`.
+func (bl *irScalarBuilder) ownerSpawn(t *ast.Call, id analysis.StdFunc) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	bl.mustBePlacedIntrinsic(t, 2, "Supervisor.spawn")
+	host := id.Owner + "." + id.Name
+	owner, arity, inbox, wait := id.Owner, 2, false, false
+	switch host {
+	case "Task.spawn":
+		owner = "Scope"
+	case "Task.spawn_with_timeout":
+		owner, arity, wait = "Scope", 3, true
+	case "Supervisor.spawn_with_end":
+		arity = 3
+	case "Scope.start_serving?":
+		arity, inbox = 3, true
+	case "Supervisor.start_serving?", "Closer.start_serving?":
+		arity, inbox = 4, true
+	}
+	bl.mustBePlacedIntrinsic(t, arity, host)
 	args := bl.irQualLowerArgs(t)
-	if !args.ok || !irSupervisorKind(args.kinds[0]) {
+	if !args.ok || args.kinds[0] != stdHostOriginKind(id.Module, owner) {
 		return no()
 	}
-	fk := args.kinds[1]
-	if fk.tag != tagFunc || fk.comp == nil || len(funcParams(fk)) != 0 || funcResult(fk) != kindUnit {
+	bodies := args.kinds[1:]
+	switch {
+	case inbox:
+		if bodies[0] != stdHostOriginKind("std/tasks", "Closer") {
+			panic("irbuild: " + host + "'s inbox is of kind " + bodies[0].nomi() + "; the checker types it a Closer")
+		}
+		bodies = bodies[1:]
+	case wait:
+		if bodies[0] != opaqueKind(opaqueDuration) {
+			panic("irbuild: " + host + "'s wait is of kind " + bodies[0].nomi() + "; the checker types it a Duration")
+		}
+		bodies = bodies[1:]
+	}
+	anyResult := host == "Task.spawn" || host == "Task.spawn_with_timeout"
+	for _, fk := range bodies {
+		if fk.tag != tagFunc || fk.comp == nil || len(funcParams(fk)) != 0 || !anyResult && funcResult(fk) != kindUnit {
+			return no()
+		}
+	}
+	result := bl.g.taskHandleKind(funcResult(bodies[0]))
+	if inbox {
+		result = kindBool
+	}
+	return bl.concHostEmit(t, host, result, args.temps...)
+}
+
+// ownerSpawnAll lowers a block's batch spawn, `Task.spawn_all(scope,
+// source, f, max_running)`, id the std function t calls. The scope, then
+// the source, viewed as the sequence rt takes, as an Iter call's other
+// sources are, then a one-parameter function of its elements, and the
+// bound, an Int; a `List` of a `Task` of f's result.
+func (bl *irScalarBuilder) ownerSpawnAll(t *ast.Call, id analysis.StdFunc) (ir.Temp, kind, bool, bool) {
+	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
+	host := id.Owner + "." + id.Name
+	bl.mustBePlacedIntrinsic(t, 4, host)
+	args := bl.irQualLowerArgs(t)
+	if !args.ok || args.kinds[0] != stdHostOriginKind(id.Module, "Scope") {
 		return no()
 	}
-	handle := bl.g.taskHandleKind(kindUnit)
-	return bl.concHostEmit(t, "Supervisor.spawn", handle, args.temps...)
+	view, elem, ok := bl.iterPlainView(argExpr(t.Args[1]), args.temps[1], args.kinds[1])
+	if !ok {
+		return no()
+	}
+	args.temps[1] = view
+	fn := args.kinds[2]
+	if fn.tag != tagFunc || fn.comp == nil || len(funcParams(fn)) != 1 {
+		return no()
+	}
+	// `Task.spawn_all(scope, [1, 2], show)` for `fn show(x: Display)`: an
+	// element entering the parameter's existential is the value itself.
+	if p := funcParams(fn)[0]; p != elem && !(irHeldKind(p) && bl.g.irErases(p, elem, nil)) {
+		return no()
+	}
+	payload := funcResult(fn)
+	if args.kinds[3] != kindInt {
+		// The checker types max_running a PositiveInt, an Int.
+		panic("irbuild: Task.spawn_all with max_running of kind " + args.kinds[3].nomi())
+	}
+	result := bl.g.listKind(bl.g.taskHandleKind(payload))
+	// kindInvalid: lookup — a List over a handle with no interned kind declines.
+	if result == kindInvalid {
+		panic("irbuild: ownerSpawnAll: listKind of a built task handle is always interned")
+	}
+	return bl.concHostEmit(t, host, result, args.temps...)
 }
 
 // stdShortCallPlan plans a call writing some of a defaulted std function's
@@ -367,37 +468,6 @@ func (bl *irScalarBuilder) stdDefault(at ast.Node, k kind, n int64) ir.Temp {
 	bl.b.Append(m)
 	bl.side(m.Dst(), irScalarSide{k: k, pureMake: true})
 	return m.Dst()
-}
-
-// supervisorSpawnAll lowers `Supervisor.spawn_all(sup, source, f)`:
-// positional arguments evaluated in order, any Iter source viewed as the
-// sequence rt takes, a one-parameter function over its element returning
-// Unit, and a `List<Task<Unit>>` of handles.
-func (bl *irScalarBuilder) supervisorSpawnAll(t *ast.Call) (ir.Temp, kind, bool, bool) {
-	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	bl.mustBePlacedIntrinsic(t, 3, "Supervisor.spawn_all")
-	args := bl.irQualLowerArgs(t)
-	if !args.ok || !irSupervisorKind(args.kinds[0]) {
-		return no()
-	}
-	// The source is viewed as the sequence rt takes, as Task.spawn_all's
-	// is.
-	view, elem, ok := bl.iterPlainView(argExpr(t.Args[1]), args.temps[1], args.kinds[1])
-	if !ok {
-		return no()
-	}
-	args.temps[1] = view
-	fn := args.kinds[2]
-	if fn.tag != tagFunc || fn.comp == nil || len(funcParams(fn)) != 1 || funcParams(fn)[0] != elem || funcResult(fn) != kindUnit {
-		return no()
-	}
-	handle := bl.g.taskHandleKind(kindUnit)
-	result := bl.g.listKind(handle)
-	// kindInvalid: lookup — a List over a handle with no interned kind declines.
-	if result == kindInvalid {
-		panic("irbuild: supervisorSpawnAll: List<Task<Unit>> is always interned")
-	}
-	return bl.concHostEmit(t, "Supervisor.spawn_all", result, args.temps...)
 }
 
 // irStdSlotRetain builds the `_DEFAULT<slot>` accessor of f for the VM

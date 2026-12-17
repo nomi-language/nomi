@@ -73,8 +73,8 @@ The whole list. Each of these fails to compile, or answers with a value instead 
   time goes through a check such as `option_from`, which returns an `Option`.
 - A field read off an enum needs that field in every variant
   ([Enums](/spec/types/#enums-algebraic-data-types)).
-- `Sender.send` on a closed channel returns an `Err`
-  ([Channels](/concurrency/#channels)).
+- A call to an actor that has stopped returns `Err(actors.Error.Stopped)`
+  ([When a call fails](/shared-state/#when-a-call-fails)).
 - Nothing mutates. Bindings, structs and collections never change, so tasks
   share no mutable state.
 
@@ -193,8 +193,6 @@ Beyond those, a run stops when it:
   ([Iter](/collections/#iter));
 - closes a `once` cycle through a function value
   ([`once`](/bindings-and-expressions/#file-level-values-with-once));
-- passes the deadline of the context in force while `main` waits on its
-  tasks ([A task's own context](/concurrency/#a-tasks-own-context));
 - reads, under `nomi run`, `nomi test` or the REPL, an embedded file whose
   contents changed on disk after the program was compiled
   ([Embedded files](/spec/typed-literals-and-keyword-declarations/#embedded-files)).

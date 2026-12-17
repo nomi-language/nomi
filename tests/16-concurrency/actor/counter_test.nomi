@@ -1,0 +1,102 @@
+// std/actors: a counter an actor holds, changed from many tasks at once,
+// handing out ids, a change that traps, an actor its supervisor starts
+// again, one it will not start again or gives up on, and stopped.
+import
+    std::actors.{self, Actor}
+    std::actors.Turn.Ready
+    std::duration.Duration
+    std::instant.Monotonic
+    std::tasks.Task
+    std::testing.Clock
+    counter.{self, App, count, count_of, next_id}
+end
+
+group "a counter actor"
+    clock Clock.Virtual
+
+    boot counter.boot()
+
+    test "updates from many tasks at once all count"
+        results =
+            concurrent scope
+                Task.spawn_all(
+                    scope,
+                    1..=100,
+                    fn _ -> Actor.update(App.counter, fn n -> Ready(n + 1)),
+                    max_running: 16,
+                )
+                |> Task.await_all()
+            end
+
+        assert Result.collect(results) |> Result.ok?()
+        assert count() == Ok(100)
+    end
+
+    test "get_and_update hands out distinct ids"
+        ids =
+            concurrent scope
+                Task.spawn_all(scope, 1..=50, fn _ -> next_id(), max_running: 8)
+                |> Task.await_all()
+            end
+
+        assert Ok(taken) = Result.collect(ids)
+        assert Iter.to_set(taken) == Iter.to_set(0..50)
+        assert count() == Ok(50)
+    end
+
+    test "get answers what its function makes of the state"
+        _ = Actor.send(App.counter, fn n -> n + 4)
+        assert Actor.get(App.counter, fn n -> Ready("count ${n}")) == Ok("count 4")
+    end
+
+    test "a change that traps answers Trapped at once"
+        assert Actor.update(App.counter, fn m -> Ready(m + 3)) == Ok(Unit)
+        start = Monotonic.now()
+        // A text that is no number traps the change.
+        got = Actor.update(App.counter, fn n -> Ready(n + must String.to_int("none")))
+        assert Err(actors.Error.Trapped(_)) = got
+        assert Monotonic.elapsed(start) == Duration.seconds(0)
+        // The actor keeps the value it had before the change.
+        assert count() == Ok(3)
+    end
+
+    test "a restarted actor takes the calls queued when a sent change trapped"
+        _ = Actor.send(App.counter, fn n -> n + 3)
+        counter.crash(App.counter)
+        // The supervisor starts the actor again on the same inbox, with the
+        // value it held before the change, and the call waits for it.
+        assert count() == Ok(3)
+    end
+
+    test "an actor its supervisor will not restart answers Stopped"
+        counter.nap(App.unrestarted, Duration.seconds(1))
+        counter.crash(App.unrestarted)
+        // Queued behind the change that traps: the actor has stopped by the
+        // time it would be taken.
+        queued = Task.with_timeout(Duration.seconds(2), fn -> count_of(App.unrestarted))
+        assert queued == Ok(Err(actors.Error.Stopped))
+
+        assert count_of(App.unrestarted) == Err(actors.Error.Stopped)
+        assert Actor.send(App.unrestarted, fn n -> n + 1) == Err(actors.Error.Stopped)
+    end
+
+    test "an actor its supervisor gives up on answers Stopped"
+        // The first trap restarts the actor on the same inbox; the second
+        // spends the supervisor's one restart, and it gives up.
+        counter.crash(App.once_restarted)
+        counter.crash(App.once_restarted)
+        queued = Task.with_timeout(Duration.minutes(1), fn -> count_of(App.once_restarted))
+        assert queued == Ok(Err(actors.Error.Stopped))
+
+        assert count_of(App.once_restarted) == Err(actors.Error.Stopped)
+        assert Actor.send(App.once_restarted, fn n -> n + 1) == Err(actors.Error.Stopped)
+    end
+
+    test "a stopped actor answers Stopped"
+        Actor.stop(App.counter)
+        assert Actor.send(App.counter, fn n -> n + 1) == Err(actors.Error.Stopped)
+        assert Actor.update(App.counter, fn n -> Ready(n + 1)) == Err(actors.Error.Stopped)
+        assert next_id() == Err(actors.Error.Stopped)
+        assert count() == Err(actors.Error.Stopped)
+    end
+end

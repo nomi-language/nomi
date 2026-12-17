@@ -4,11 +4,14 @@
 //#
 //# ```nomi
 //# test "an upload stores the avatar"
-//#     store = Memory.new()
-//#     with App.store = store
-//#     url = try save_avatar(7, png)
-//#     assert Memory.keys(store) == ["avatars/7.png"]
-//#     assert "${url}" == "https://storage.test/avatars/7.png"
+//#     concurrent scope
+//#         store = Memory.new(scope)
+//#         with App.store = store
+//#         url = must save_avatar(7, png)
+//#         assert Memory.keys(store) == ["avatars/7.png"]
+//#         assert "${url}" == "https://storage.test/avatars/7.png"
+//#         Ok(Unit)
+//#     end
 //# end
 //# ```
 //#
@@ -18,9 +21,10 @@
 //# run it against stores it opens.
 
 import
+    actors.Actor
+    actors.Turn.Ready
     bool.Bool.{self, False, True}
     bytes.Bytes
-    channels.{Channel, Receiver, Sender}
     display.Display
     equatable.Equatable
     hex
@@ -32,6 +36,7 @@ import
     results.Result.{self, Err, Ok}
     storage.{self, Entry, Error, Info, ListOptions, Listing, Object, Store}
     strings.String
+    tasks.Owner
     unit.Unit
     url.Url
 end
@@ -39,27 +44,37 @@ end
 /// A `Store` kept in memory, shared by every copy of the value. Its `url`
 /// is `public_base` joined with the key; the default base is on
 /// `storage.test`, a name reserved so it never reaches a real host.
-//! store = Memory.new()
-//! assert Store.put(store, "a.txt", String.to_bytes("hi"), "text/plain") == Ok(Unit)
-//! assert Memory.keys(store) == ["a.txt"]
-//! assert "${must Store.url(store, "a.txt")}" == "https://storage.test/a.txt"
+//! concurrent scope
+//!     store = Memory.new(scope)
+//!     assert Store.put(store, "a.txt", String.to_bytes("hi"), "text/plain") == Ok(Unit)
+//!     assert Memory.keys(store) == ["a.txt"]
+//!     assert "${must Store.url(store, "a.txt")}" == "https://storage.test/a.txt"
+//!     Ok(Unit)
+//! end
 //
 pub opaque struct Memory
-    state:       Channel<State>
+    state:       Actor<State>
     public_base: Url
 
-    /// An empty store whose URLs start with `public_base`.
-    pub fn new(public_base: Url = Url"https://storage.test/") -> Memory
-        state: Channel<State> = Channel.buffered(1)
-        _ = Sender.send(state.sender, State{objects: {}})
-        Memory{state:, public_base:}
+    /// An empty store whose URLs start with `public_base`. It holds its
+    /// objects in an actor under `owner`, a `concurrent` block's scope or
+    /// a supervisor, and once the owner has ended it holds nothing and
+    /// keeps nothing put.
+    pub fn new(owner: Owner, public_base: Url = Url"https://storage.test/") -> Memory
+        Memory{
+            state: Actor.new(owner, State{objects: {}}),
+            public_base:,
+        }
     end
 
     /// Every key held, sorted.
-    //! store = Memory.new()
-    //! _ = Store.put(store, "b", String.to_bytes(""), "text/plain")
-    //! _ = Store.put(store, "a", String.to_bytes(""), "text/plain")
-    //! assert Memory.keys(store) == ["a", "b"]
+    //! concurrent scope
+    //!     store = Memory.new(scope)
+    //!     _ = Store.put(store, "b", String.to_bytes(""), "text/plain")
+    //!     _ = Store.put(store, "a", String.to_bytes(""), "text/plain")
+    //!     assert Memory.keys(store) == ["a", "b"]
+    //!     Ok(Unit)
+    //! end
     //
     pub fn keys(memory: Memory) -> List<String>
         Map.keys(peek(memory).objects) |> Iter.sort() |> Iter.to_list()
@@ -75,8 +90,11 @@ impl Store for Memory
         try storage.check_key(key)
         try storage.check_content_type(content_type)
         info = Info{size: Bytes.length(data), content_type:, modified: Instant.now()}
-        state = take(memory)
-        put(memory, State{objects: Map.put(state.objects, key, Object{data:, info:})})
+
+        change(memory, fn state -> State{
+            objects: Map.put(state.objects, key, Object{data:, info:}),
+        })
+
         Ok(Unit)
     end
 
@@ -96,8 +114,7 @@ impl Store for Memory
 
     fn delete(memory: Memory, key: String) -> Result<Unit, Error>
         try storage.check_key(key)
-        state = take(memory)
-        put(memory, State{objects: Map.remove(state.objects, key)})
+        change(memory, fn state -> State{objects: Map.remove(state.objects, key)})
         Ok(Unit)
     end
 
@@ -121,22 +138,14 @@ impl Store for Memory
     end
 end
 
-// The store's state, taken out of its channel until `put` puts it back.
-fn take(memory: Memory) -> State
-    case Receiver.receive(memory.state.receiver)
-        Some(state) -> state
-        None        -> State{objects: {}}
-    end
+// Replaces the store's state with `next` of it, in its actor.
+fn change(memory: Memory, next: (State) -> State)
+    _ = Actor.update(memory.state, fn state -> Ready(next(state)))
 end
 
-fn put(memory: Memory, state: State)
-    _ = Sender.send(memory.state.sender, state)
-end
-
+// The store's state, empty once its owner has ended.
 fn peek(memory: Memory) -> State
-    state = take(memory)
-    put(memory, state)
-    state
+    Actor.get(memory.state, fn state -> Ready(state)) |> Result.with_default(State{objects: {}})
 end
 
 /// A `Store` whose every call fails with `error`, whatever the key, for
@@ -213,7 +222,12 @@ end
 /// and `list` under `conformance/list/`: its order, sizes, common
 /// prefixes and pages. There is no rule that keys `a` and `a/b` can both exist:
 /// S3 allows it and `storage.local` cannot.
-//! assert conformance(fn -> Ok(Memory.new())) == []
+//! failures =
+//!     concurrent scope
+//!         conformance(fn -> Ok(Memory.new(scope)))
+//!     end
+//!
+//! assert failures == []
 //
 pub fn conformance(open: () -> Result<Store, Error>) -> List<Broken>
     checks()

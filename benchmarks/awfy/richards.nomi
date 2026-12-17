@@ -355,14 +355,14 @@ struct Scheduler
     fn hold_self(s: Scheduler) -> Step
         t = Scheduler.current_task(s)
 
-        s = Scheduler.with_task({..s, hold_count: .. + 1}, {..t, state: {.., task_holding: True}})
+        s = Scheduler.with_task({..s, hold_count: old + 1}, {..t, state: {.., task_holding: True}})
 
         (s, t.link)
     end
 
     fn queue_packet(s: Scheduler, packet: Packet) -> Step
         t = Scheduler.find_task(s, packet.identity)
-        s = {..s, queue_packet_count: .. + 1}
+        s = {..s, queue_packet_count: old + 1}
         packet = {..packet, identity: s.current_task_identity}
         Scheduler.add_input_and_check_priority(s, t, packet, Scheduler.current_task(s))
     end
@@ -434,5 +434,7 @@ fn benchmark?() -> Bool
 end
 
 fn main() -> Result<Unit, String>
-    harness.run("Richards", App.config, fn inner -> harness.repeat?(inner, benchmark?, &(&1)))
+    harness.run("Richards", App.config, fn inner ->
+        harness.repeat?(inner, benchmark?, fn flag -> flag)
+    end)
 end

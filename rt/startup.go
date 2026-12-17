@@ -25,29 +25,6 @@ func NewStartup(environ, args []string) Startup {
 	return s
 }
 
-// ActiveContext reads the current scoped execution context.
-func ActiveContext(fr *Frame) Context {
-	if fr == nil {
-		return ContextRoot()
-	}
-	return fr.app.activeContext()
-}
-
-func EnterContext(parent *Frame, context Context) *Frame {
-	child := *parent
-	child.app = parent.app.withContext(&context)
-	return &child
-}
-
-// InstallContext publishes boot's returned context on its execution frame.
-func InstallContext(fr *Frame, context Context) {
-	fr.booted = fr.booted.withContext(&context)
-	fr.app = fr.booted
-	child, release := EnterDeadline(fr, context)
-	*fr = *child
-	DeferBoot(fr, release)
-}
-
 type bootCleanupState struct {
 	mu      sync.Mutex
 	once    sync.Once

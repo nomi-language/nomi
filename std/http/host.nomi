@@ -6,7 +6,6 @@
 import
     bool.Bool
     bytes.Bytes
-    context.Context
     int.{Int, NonNegativeInt}
     io.{Error, Reader, Writer}
     lists.List
@@ -323,20 +322,13 @@ host fn with_jar(client: Client, jar: Jar) -> Client
 /// Go's `DetectContentType`.
 host fn detect_content_type(data: Bytes) -> String
 
-/// Runs `body` as the handler of `incoming`, giving it the request's
-/// context: the context in force, with a deadline `timeout` nanoseconds
-/// away when `timeout` is not negative. The app's `Context` field reads it
-/// while `body` runs, and the task stops when the client goes away.
-fn run_request<T>(incoming: Incoming, timeout: Int, body: (Context) -> T) -> T
-    request_on(incoming, timeout, body, fn v -> v)
+/// Runs `body` as the answer to `incoming`, on a frame that stops when the
+/// client goes away.
+fn run_request<T>(incoming: Incoming, body: () -> T) -> T
+    request_on(incoming, body, fn v -> v)
 end
 
-host fn request_on<T, R>(
-    incoming: Incoming,
-    timeout:  Int,
-    body:     (Context) -> T,
-    finish:   (T) -> R,
-) -> R
+host fn request_on<T, R>(incoming: Incoming, body: () -> T, finish: (T) -> R) -> R
 
 /// Runs `body` with `answer` responding to every request std::http sends in it,
 /// and in the tasks it starts.
@@ -347,7 +339,7 @@ end
 /// What the installed fake returns for `request`, recording it; `None` with no
 /// fake installed.
 fn answered<Q, A>(request: Q) -> Option<A>
-    answer_on(request, fn a -> Some(a), fn -> None)
+    answer_on(request, Some, fn -> None)
 end
 
 /// The requests the installed fake has served, in order.

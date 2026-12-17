@@ -44,14 +44,9 @@ func TestStdHandleTypesCoverTheHostSpecs(t *testing.T) {
 }
 
 // irEngineHandle is a std handle the VM holds as its own value, with no
-// stdHostSpecs row: a task, a channel half, a select arm.
+// stdHostSpecs row: a task.
 func irEngineHandle(h rt.StdHostType) bool {
-	switch h {
-	case rt.StdHostType{Origin: "std/tasks", Name: "Task"}, rt.StdHostType{Origin: "std/channels", Name: "Sender"},
-		rt.StdHostType{Origin: "std/channels", Name: "Receiver"}, rt.StdHostType{Origin: "std/channels", Name: "Arm"}:
-		return true
-	}
-	return false
+	return h == rt.StdHostType{Origin: "std/tasks", Name: "Task"}
 }
 
 // TestStdHostTypesRenderByName holds rt's host-type name table

@@ -102,7 +102,7 @@ pub fn read_fields<P>(texts: Map<String, String>) -> Option<P> where P: ParseFie
     P.field_names()
     |> Iter.map(fn name -> Map.get(texts, name))
     |> Option.collect()
-    |> Option.flat_map(fn values -> P.parse_fields(values))
+    |> Option.flat_map(P.parse_fields)
 end
 
 /// Each field of `fields` with its name and its `Display` text, in name

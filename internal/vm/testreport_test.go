@@ -107,7 +107,7 @@ func reportShapedIDs(s *expectation.Set) (ids []string, cases map[string]expecta
 // vmReportCaptureStderr runs fn with the process's stderr captured.
 //
 // rt writes a supervised task's failure report — `nomi: background task
-// errored (attempt 1): … — retrying in …` — to os.Stderr, where the compiled
+// trapped (attempt 1): … — retrying in …` — to os.Stderr, where the compiled
 // program writes it too, and the recorder's transcript carries it under a
 // `--- stderr ---` label. So the VM's report is compared with that stream
 // included, or a program whose worker restarts could never match. The package

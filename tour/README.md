@@ -238,9 +238,16 @@ included. One block's pictures run at a time. While the canvas has focus every k
 program (`{ op: "display", id }`), and the keys that scroll the page do not
 scroll it unless Ctrl, Cmd or Alt is held; Escape and leaving it give the
 keys back, and leaving it lets go of every key and the button. A click
-focuses it, and the pointer and its main button are the program's. An
-edit, or another block's pictures starting, ends the run, leaving its
-last frame.
+focuses it, and the pointer and its main button are the program's. A
+worker cannot read the game controllers, so while a picture runs the page
+reads them (`navigator.getGamepads`, `listenPads`) at each animation
+frame while the browser lists one, and sends each standard-mapped one's
+index, mapping, axes and buttons (`pads(list)` among the `display` calls)
+when they differ from what it sent last; the display reads them
+(internal/stdcanvas package doc, "Controllers"). A browser lists a
+controller only once a button on it is pressed, and with no Gamepad API
+the page reads none. An edit, or another block's pictures starting, ends
+the run, leaving its last frame.
 
 Every picture but a game's has a coordinate grid over its canvas (`stageGrid`): a
 faint line at each multiple of 100 inside the stage, the two through the
@@ -319,8 +326,12 @@ whole when it goes on.
 
 A game's picture that is not running starts on a press of the picture
 (`startable`, the stage's `data-startable` attribute, which gives it a
-pointer cursor), as its Play button does. The press starts the program and is not
-sent to it, so a start screen that asks for a tap gets the next one.
+pointer cursor), as its Play button does, and, while the picture is on
+screen, on a press of South or Start on a controller (`PAD_START_BUTTONS`);
+one picture takes each such press. The press starts the program and is not
+sent to it, so a start screen that asks for a tap gets the next one: a
+run holds back each controller button held at its first read until it is
+let go.
 
 A drawing run sounds through the runner's `sounds(event)` callback, which
 the worker posts as `{ id, kind: "sounds", event }` when what sounds

@@ -3,7 +3,7 @@ package irbuild
 // A field read `c.value` in a retained body lowers to an `ir.Proj`. The
 // object is lowered once through `bl.lower`, and the projection depends on
 // its kind: a declared struct's field (`ProjField`), a record's or tuple's
-// field (`recordRead`), a channel's half, an enum's field whose variant is not
+// field (`recordRead`), an enum's field whose variant is not
 // known (`enumFieldRead`), or a Range's declared field.
 //
 // # Constructs that are not a field read
@@ -51,7 +51,7 @@ func (bl *irScalarBuilder) fieldRead(t *ast.FieldAccess) (ir.Temp, kind, bool, b
 	}
 	_, appObject := bl.g.appRead(t.Object)
 	switch t.Object.(type) {
-	case *ast.Ident, *ast.PlaceholderParam:
+	case *ast.Ident:
 	case *ast.Call:
 		// `base_cfg().clock`: a field of a call's result. The call is lowered
 		// once, below, and its value projected.
@@ -84,8 +84,7 @@ func (bl *irScalarBuilder) fieldRead(t *ast.FieldAccess) (ir.Temp, kind, bool, b
 }
 
 // fieldProject reads field name off subj, a value of kind k, positioned at
-// at. It is fieldRead past the object's lowering, shared with the field
-// accessor `.name` (irfieldaccessor.go), whose object is its parameter.
+// at. It is fieldRead past the object's lowering.
 func (bl *irScalarBuilder) fieldProject(at ast.Node, name string, subj ir.Temp, k kind, mobile bool) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if index, ordinal := ast.TupleOrdinalIndex(name); ordinal && irTupleOrNamedTuple(k) {
@@ -98,9 +97,6 @@ func (bl *irScalarBuilder) fieldProject(at ast.Node, name string, subj ir.Temp, 
 	}
 	if irRetainedRecordKind(k) {
 		return bl.recordRead(at, name, subj, k, mobile)
-	}
-	if _, owner, isChannel := channelElem(k); isChannel && owner == "Channel" {
-		return bl.channelHalf(at, name, subj, k, mobile)
 	}
 	if k.tag == tagNamed && irRetainedEnumKind(k.def) && k.def.preludeOf == nil {
 		return bl.enumFieldRead(at, name, subj, k.def, mobile)

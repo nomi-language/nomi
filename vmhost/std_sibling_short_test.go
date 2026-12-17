@@ -16,8 +16,8 @@ func TestStdModuleBodiesCallTheirSiblingsShort(t *testing.T) {
 		{"a function body", add3 +
 			"fn make1() -> Int\n    add3(1, 2)\nend\n\n" +
 			"test \"matrix\"\n    assert make1() == 103\nend\n"},
-		{"a capture", add3 +
-			"fn make1() -> Int\n    f = &add3(1, &1)\n    f(2)\nend\n\n" +
+		{"a lambda", add3 +
+			"fn make1() -> Int\n    f = fn x: Int -> add3(1, x)\n    f(2)\nend\n\n" +
 			"test \"matrix\"\n    assert make1() == 103\nend\n"},
 		{"a once initializer", add3 +
 			"once made = add3(1, 2)\n\n" +
@@ -37,7 +37,7 @@ func TestStdModuleBodiesCallTheirSiblingsShort(t *testing.T) {
 				"test \"matrix\"\n    assert make1() == 103\nend\n"},
 		{"an Iter argument piped",
 			"fn total(xs: Iter<Int>) -> Int\n    xs |> Iter.sum()\nend\n\n" +
-				"fn make1() -> Int\n    [1, 2, 100] |> Iter.map(&(&1)) |> total()\nend\n\n" +
+				"fn make1() -> Int\n    [1, 2, 100] |> Iter.map(fn x -> x) |> total()\nend\n\n" +
 				"test \"matrix\"\n    assert make1() == 103\nend\n"},
 		{"an Iter and a default",
 			"fn total(xs: Iter<Int>, plus: Int = 100) -> Int\n    (xs |> Iter.sum()) + plus\nend\n\n" +

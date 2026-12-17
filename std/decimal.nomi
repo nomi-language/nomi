@@ -105,8 +105,8 @@ pub host type Decimal
 
     /// `d` at exactly `scale` fractional digits when that loses no digit:
     /// `Some` of it, and `None` when reaching `scale` would round. Increasing
-    /// the scale pads trailing zeros, so it is always `Some`. Write `!` after
-    /// it where the digits are known to fit.
+    /// the scale pads trailing zeros, so it is always `Some`. Write `must`
+    /// before it where the digits are known to fit.
     //! assert Decimal.round_exact(1.50d, 1) == Some(1.5d)
     //! assert Decimal.round_exact(1.5d, 3) |> Option.map(Decimal.to_string) == Some("1.500")
     //! assert Decimal.round_exact(1.55d, 1) == None
@@ -372,7 +372,7 @@ pub host type Decimal
     /// `lenient: True`, as `Int.parse_in` reads an `Int`. The digits typed
     /// after the decimal separator are the scale: `12,50` is `12.50d`.
     //! assert Decimal.parse_in("1.234,5", Locale"de") == Ok(1234.5d)
-    //! assert Decimal.parse_in("12,50", Locale"pl") |> Result.map(&Display.to_string(&1)) == Ok("12.50")
+    //! assert Decimal.parse_in("12,50", Locale"pl") |> Result.map(Display.to_string) == Ok("12.50")
     //!
     //! assert Decimal.parse_in("1.234,5", Locale"en") == Err(NumberParseError.Unexpected{at: 5, text: ","})
     //!

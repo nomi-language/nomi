@@ -44,7 +44,7 @@ pub fn receive(transmission: List<Int>) -> Result<List<Int>, String>
     data
     |> Iter.flatten()
     |> Iter.chunks(8)
-    |> Iter.filter(&(Iter.count(&1) == 8))
+    |> Iter.filter(fn list -> Iter.count(list) == 8)
     |> Iter.map(from_bits)
     |> Iter.to_list()
     |> Ok()
@@ -177,9 +177,11 @@ test "decode received messages"
 end
 ```
 <!-- expect
+ok transmit //! test line 6
+ok receive //! test line 23
 ok calculate transmit sequences (11 cases)
 ok decode received messages (15 cases)
-test result: ok. 26 passed, 0 failed
+test result: ok. 28 passed, 0 failed
 -->
 
 ## How it's written

@@ -100,13 +100,13 @@ end
 	"startup.nomi": `import std::io
 
 struct App
-  context: Context
+  name: String
 end
 
 fn boot(startup: Startup) -> Result<App, String>
   io.print(startup.args)
   io.print(Map.get(startup.env, "NAME"))
-  Ok(App{context: Context.root()})
+  Ok(App{name: "app"})
 end
 
 fn main()

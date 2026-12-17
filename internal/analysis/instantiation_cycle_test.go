@@ -259,3 +259,99 @@ end`,
 		}
 	}
 }
+
+// A call of an interface function with type parameters of its own, on a
+// value held as the interface, reaches every implementation of the
+// function in the program, so an implementation that dispatches the
+// function again at a larger type argument is polymorphic recursion as a
+// direct call is. The error names the dispatched call.
+func TestInstantiationCycle_ThroughADispatchedInterfaceFunction(t *testing.T) {
+	const deep = `interface Deep
+  fn go<T>(d: self, value: T, n: Int) -> Int
+end
+
+struct Leaf
+  k: Int
+end
+
+`
+	rejected := map[string]struct {
+		src  string
+		line int
+	}{
+		"one implementation": {`impl Deep for Leaf
+  fn go<T>(d: Leaf, value: T, n: Int) -> Int
+    held: Deep = d
+    if n == 0 then d.k else Deep.go(held, [value], n - 1)
+  end
+end`, 12},
+		"two implementations, one of which grows": {`struct Pair
+  k: Int
+end
+
+impl Deep for Leaf
+  fn go<T>(d: Leaf, value: T, n: Int) -> Int
+    held: Deep = Pair{k: d.k}
+    if n == 0 then d.k else Deep.go(held, value, n - 1)
+  end
+end
+
+impl Deep for Pair
+  fn go<U>(d: Pair, value: U, n: Int) -> Int
+    held: Deep = Leaf{k: d.k}
+    if n == 0 then d.k else Deep.go(held, (value, value), n - 1)
+  end
+end`, 23},
+		"through a generic function": {`fn again<T>(held: Deep, value: T, n: Int) -> Int
+  Deep.go(held, Option.Some(value), n)
+end
+
+impl Deep for Leaf
+  fn go<T>(d: Leaf, value: T, n: Int) -> Int
+    if n == 0 then d.k else again(d, value, n - 1)
+  end
+end`, 10},
+	}
+	for name, w := range rejected {
+		errs := checkUniversalDebugProject(t, deep+w.src+"\n\nfn main()\n  _ = 1\nend\n")
+		recs := polymorphicRecursions(errs)
+		if len(recs) != 1 {
+			t.Errorf("%s: want one polymorphic-recursion error, got %v", name, errs)
+			continue
+		}
+		if recs[0].Line != w.line {
+			t.Errorf("%s: the error is at line %d, want %d: %v", name, recs[0].Line, w.line, recs[0])
+		}
+		if !strings.Contains(recs[0].Message, "`Deep.go`") || !strings.Contains(recs[0].Message, "grows on every recursive call") {
+			t.Errorf("%s: the error does not name the dispatched call `Deep.go`: %s", name, recs[0].Message)
+		}
+	}
+	accepted := map[string]string{
+		"at the same type parameter": `impl Deep for Leaf
+  fn go<T>(d: Leaf, value: T, n: Int) -> Int
+    held: Deep = d
+    if n == 0 then d.k else Deep.go(held, value, n - 1)
+  end
+end`,
+		"at a concrete type": `impl Deep for Leaf
+  fn go<T>(d: Leaf, value: T, n: Int) -> Int
+    held: Deep = d
+    if n == 0 then d.k else Deep.go(held, [1], n - 1)
+  end
+end`,
+		"growing once, without coming back": `fn wrap<T>(held: Deep, value: T) -> Int
+  Deep.go(held, [value], 0)
+end
+
+impl Deep for Leaf
+  fn go<T>(d: Leaf, value: T, n: Int) -> Int
+    d.k + n
+  end
+end`,
+	}
+	for name, src := range accepted {
+		if errs := polymorphicRecursions(checkUniversalDebugProject(t, deep+src+"\n\nfn main()\n  _ = 1\nend\n")); len(errs) > 0 {
+			t.Errorf("%s: rejected: %v", name, errs)
+		}
+	}
+}

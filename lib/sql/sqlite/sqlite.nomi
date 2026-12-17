@@ -1,8 +1,10 @@
-//# SQLite for `std::sql`: `sqlite.open(path)`, `sqlite.open_in(dir, name)`
-//# and `sqlite.memory()` return a `Conn` to one SQLite database. SQLite
-//# runs inside the program, compiled to WebAssembly and run by std::wasm;
-//# its file layer is Nomi over a std::fs `Dir`
-//# (README.md, "How it runs").
+//# SQLite for `std::sql`: `sqlite.open(owner, path)`,
+//# `sqlite.open_in(owner, dir, name)` and `sqlite.memory(owner)` return a
+//# `Conn` to one SQLite database that runs under `owner`: a `concurrent`
+//# block's scope, where it ends with the block, or a supervisor, which an
+//# app's `boot` makes. SQLite runs inside the program,
+//# compiled to WebAssembly and run by std::wasm; its file layer is Nomi
+//# over a std::fs `Dir` (README.md, "How it runs").
 //#
 //# Parameters are bound as `?1`, `?2`, ..., never spliced into the SQL.
 //# Values cross by SQLite's storage classes, and a column's declared type
@@ -12,19 +14,31 @@
 //# as `Json`. A value is written as the text or integer that type reads
 //# back; an `Instant` as SQLite's own timestamps are, in UTC with no offset
 //# (`2026-10-24 16:59:52`), so it compares in time order with
-//# `CURRENT_TIMESTAMP`. A transaction is `BEGIN`; a transaction inside one
-//# is a savepoint. One `Conn` may be shared by every task: tasks take turns
-//# on the connection, and a transaction has it to itself until it ends, so
-//# a statement from another task waits for the transaction (as long as
-//# that task runs) and never runs inside it. A statement stops when its
-//# task does. Foreign keys are enforced, and a constraint error names the
-//# constraint as Postgres does (`users_email_key`). A file database waits
-//# up to 5 seconds for a lock another connection holds. A trap in the
-//# engine, a fault in SQLite's C code that its sandbox held, is
-//# `Error.Engine` with the trap's text. The engine is dead after it: every
-//# later operation of the connection that reaches the engine, `ping` and
-//# `close` included, is `Error.Engine` too (a transaction's `rollback`
-//# still ends it), and after the `close` every one is `Error.Closed`.
+//# `CURRENT_TIMESTAMP`.
+//#
+//# A connection is an actor: every statement and transaction runs in its
+//# task, one at a time, on behalf of the task that sent it, and stops
+//# when that task stops waiting for it. `Conn.transaction` on the
+//# connection runs `BEGIN`, its body and `COMMIT` in one turn of the
+//# actor, so a statement from another task waits for the transaction and
+//# never runs inside it. Inside, the body's `Conn` runs its statements on a
+//# small actor of the transaction's own, which ends with it, so a `Conn`
+//# kept after its body is `Finished`. A transaction inside one is a
+//# savepoint. A body that returns `Err`, traps or is stopped rolls back,
+//# and the connection goes on. A trap in code the connection ran for a
+//# caller (a body, an `each_row` callback) traps that caller with its text.
+//#
+//# `Conn.close` does not wait for the actor, so it works from inside a
+//# transaction too: it closes the engine at once, which rolls back a
+//# transaction open in any task, and every later call is `Closed`.
+//#
+//# Foreign keys are enforced, and a constraint error names the constraint
+//# as Postgres does (`users_email_key`). A file database waits up to 5
+//# seconds for a lock another connection holds. A trap in the engine, a
+//# fault in SQLite's C code that its sandbox held, is `Error.Engine` with
+//# the trap's text. The engine is dead after it: every later operation of
+//# the connection that reaches the engine, `ping` and `close` included, is
+//# `Error.Engine` too, and after the `close` every one is `Error.Closed`.
 //#
 //# SQLite has no decimal type: it stores a `DECIMAL(p, s)` column's values
 //# as 64-bit floats, exact to 15 digits. A `Decimal` reads back from one at
@@ -34,104 +48,134 @@
 //# of the column's scale.
 
 import
-    std::channels.{Channel, Receiver, Sender}
-    std::duration.Duration
+    std::actors.{self, Actor}
+    std::actors.Turn.Ready
     std::fs.{self, Dir}
     std::io
-    std::path as file_path
+    std::path
     std::sql.{self, Conn, Dialect, Row, Statement}
+    std::tasks.Owner
     sqlite::internal::constraints
     sqlite::internal::engine.{self, Cell, Engine, Failure}
     sqlite::internal::values
     sqlite::internal::vfs
 end
 
-/// What every `Conn` of one connection shares: the engine and the
-/// connection in it, the connection's turn, and its state.
-///
-/// Tasks share a connection by taking turns. SQLite has one transaction
-/// per connection, so a statement sent through the connection while
-/// another task's transaction is open would run inside that transaction.
-/// Instead the connection has one turn: a statement sent through it holds
-/// the turn while it runs, and a transaction holds it from its begin until
-/// it ends. The statements of an open transaction and its savepoints need
-/// no turn. Each statement holds the state while it runs, so one runs at a
-/// time. A task waits for the turn before it takes the state, and nothing
-/// waits for the turn while holding the state.
-struct Shared
+/// The engine and the connection SQLite has open in it. It never changes:
+/// what does, SQLite's memory and the files it has open, the engine's
+/// instance holds.
+struct Connection
     engine: Engine
     handle: Int
-    turn:   Channel<Unit>
-    state:  Channel<State>
-end
-
-/// Whether the connection is closed, the token of each open level (the
-/// transaction's first, then each savepoint's), and the last token given.
-struct State
-    closed: Bool
-    stack:  List<Int>
-    last:   Int
 end
 
 /// A connection to one SQLite database, or a transaction or savepoint on
-/// it: what `open` and `memory` return, and what `Conn.begin_transaction`
-/// returns on one. `depth` is 0 for the connection, 1 for a transaction and
-/// more for each savepoint inside it; a level is open while its token is
-/// on the stack at its depth.
+/// it: what `open`, `memory` and their `start` forms return, and what
+/// `Conn.transaction` hands its body. `turns` is the actor whose task runs
+/// the connection's statements and transactions one at a time, `closer`
+/// the one that closes it once, and `level` which level of a transaction
+/// this is.
 pub opaque struct SqliteConn
-    shared: Shared
+    connection: Connection
+    turns:      Actor<Unit>
+    closer:     Actor<Bool>
+    level:      Option<Level>
+end
+
+/// A level of a transaction: the actor its statements run on, its depth
+/// (1 for the transaction, more for each savepoint inside it) and its
+/// token. A level is open while its token is on the stack at its depth.
+struct Level
+    levels: Actor<Levels>
     depth:  Int
     token:  Int
+end
+
+/// What a transaction's actor holds: the token of each open level, the
+/// transaction's first, and the last token given.
+struct Levels
+    stack: List<Int>
+    last:  Int
+end
+
+/// The connection `c`, with its actors started under `owner`.
+fn started(owner: Owner, c: Connection) -> Conn
+    SqliteConn{
+        connection: c,
+        turns:      Actor.new(owner, Unit),
+        closer:     Actor.new(owner, False),
+        level:      None,
+    }
 end
 
 /// How many rows `each_row` takes from SQLite at a time.
 once batch = 64
 
 /// Open the SQLite database at `path`, creating it when it does not
-/// exist. `":memory:"` is a fresh in-memory database, as `memory()` is.
-/// A path that cannot be opened is `Err(.Connection)`. The connection opens
-/// the directory the file is in as a `Dir` of its own, as `open_in` takes
-/// one, and keeps its temporary files in `fs.temp_dir()`, or beside the
-/// database when that cannot be opened.
-pub fn open(path: String) -> Result<Conn, sql.Error>
-    if path == ":memory:" then return memory()
+/// exist, with the connection under `owner`. Under a `concurrent` block's
+/// scope the connection ends with the block, so close it there, with
+/// `defer sql.close_quietly(db)` on the next line; under an app's
+/// supervisor it lives until the app drains, kept in an app field.
+/// `":memory:"` is a fresh in-memory database, as `memory` is. A path that cannot be opened is `Err(.Connection)`. The connection
+/// opens the directory the file is in as a `Dir` of its own, as `open_in`
+/// takes one, and keeps its temporary files in `fs.temp_dir()`, or beside
+/// the database when that cannot be opened.
+pub fn open(owner: Owner, path: String) -> Result<Conn, sql.Error>
+    Ok(started(owner, try opened_at(path)))
+end
+
+fn opened_at(file: String) -> Result<Connection, sql.Error>
+    if file == ":memory:" then return in_memory()
 
     dir =
         fs.open_dir(
-            file_path.parent(path)
+            path.parent(file)
             |> Option.with_default(".")
         )
         |> try Result.map_err(unopened)
 
     defer on error Dir.close(dir)
     temp = fs.open_dir(fs.temp_dir()) |> Result.to_option()
-    connected(vfs.Place{dir: Some(dir), temp:, owned: True}, file_path.base(path))
+    connected(vfs.Place{dir: Some(dir), temp:, owned: True}, path.base(file))
 end
 
 /// Open the SQLite database `name` under `dir`, creating it when it does
-/// not exist: what a program hands a library that should reach no file but
-/// the database's. Its journal is beside it under `dir`, and its temporary
-/// files are made in `temp`, or in `dir` when `temp` is `None`. The
-/// connection reaches no other file, so a module that opens a database
-/// this way, from a `Dir` it was passed, needs no `std::fs` in an effects
-/// list. The `Dir`s stay the caller's: closing the connection leaves them
-/// open. A name that cannot be opened is `Err(.Connection)`.
+/// not exist, with the connection under `owner`: what a program hands a
+/// library that should reach no file but the database's. Its journal is
+/// beside it under `dir`, and its temporary files are made in `temp`, or in
+/// `dir` when `temp` is `None`. The connection reaches no other file, so a
+/// module that opens a database this way, from a `Dir` it was passed, needs
+/// no `std::fs` in an effects list. The `Dir`s stay the caller's: closing
+/// the connection leaves them open. A name that cannot be opened is
+/// `Err(.Connection)`.
 ///
 /// ```nomi
-/// data = fs.open_dir("data")?
+/// data = try fs.open_dir("data")
 /// defer Dir.close(data)
 ///
-/// db = sqlite.open_in(data, "todos.db")?
-/// defer sql.close_quietly(db)
+/// concurrent scope
+///     db = try sqlite.open_in(scope, data, "todos.db")
+///     defer sql.close_quietly(db)
+///     ...
+/// end
 /// ```
-pub fn open_in(dir: Dir, name: String, temp: Option<Dir> = None) -> Result<Conn, sql.Error>
-    connected(vfs.Place{dir: Some(dir), temp:}, name)
+pub fn open_in(
+    owner: Owner,
+    dir:   Dir,
+    name:  String,
+    temp:  Option<Dir> = None,
+) -> Result<Conn, sql.Error>
+    Ok(started(owner, try connected(vfs.Place{dir: Some(dir), temp:}, name)))
 end
 
-/// A fresh in-memory database, which lives as long as its connection:
-/// what a test opens for each case. Its temporary files are in
-/// `fs.temp_dir()`.
-pub fn memory() -> Result<Conn, sql.Error>
+/// A fresh in-memory database with the connection under `owner`, which
+/// lives as long as its connection: what a test opens for each case. Its
+/// temporary files are in `fs.temp_dir()`.
+pub fn memory(owner: Owner) -> Result<Conn, sql.Error>
+    Ok(started(owner, try in_memory()))
+end
+
+fn in_memory() -> Result<Connection, sql.Error>
     temp = fs.open_dir(fs.temp_dir()) |> Result.to_option()
     connected(vfs.Place{temp:, owned: True}, ":memory:")
 end
@@ -141,16 +185,19 @@ fn unopened(e: io.Error) -> sql.Error
 end
 
 /// The `sql.Error` a failure to open, ping or close the database is:
-/// `Engine` when the engine failed, else `Connection`.
+/// `Engine` when the engine failed, `Closed` once it is stopped, else
+/// `Connection`.
 fn unconnected(f: Failure) -> sql.Error
     case f
         .Fault{message:}        -> sql.Error.Engine{message:}
+        .Stopped                -> sql.Error.Closed
         .Reported{message:, ..} -> sql.Error.Connection{message:}
     end
 end
 
-/// A connection to the database `name`, whose files are in `place`.
-fn connected(place: vfs.Place, name: String) -> Result<Conn, sql.Error>
+/// The engine started and the database `name`, whose files are in
+/// `place`, opened in it.
+fn connected(place: vfs.Place, name: String) -> Result<Connection, sql.Error>
     e = engine.start(place) |> try Result.map_err(fn message -> sql.Error.Engine{message:})
     defer on error engine.stop(e)
     handle = engine.open(e, name) |> try Result.map_err(unconnected)
@@ -165,11 +212,7 @@ fn connected(place: vfs.Place, name: String) -> Result<Conn, sql.Error>
 
     _ = engine.exec(e, handle, pragmas, []) |> try Result.map_err(unconnected)
 
-    turn = Channel.buffered<Unit>(1)
-    _ = Sender.send(turn.sender, Unit)
-    state = Channel.buffered<State>(1)
-    _ = Sender.send(state.sender, State{closed: False, stack: [], last: 0})
-    Ok(SqliteConn{shared: Shared{engine: e, handle:, turn:, state:}, depth: 0, token: 0})
+    Ok(Connection{engine: e, handle:})
 end
 
 impl Conn for SqliteConn
@@ -177,7 +220,10 @@ impl Conn for SqliteConn
         params = try values.params(statement)
         answer = try run(conn, sql_text(statement.parts), params)
         query = "${statement}"
-        answer.rows |> Iter.map(&values.row(query, answer.columns, &1)) |> Result.collect()
+
+        answer.rows
+        |> Iter.map(fn cells -> values.row(query, answer.columns, cells))
+        |> Result.collect()
     end
 
     fn each_row(conn: SqliteConn, statement: Statement, f: (Row) -> Bool) -> Result<Unit, sql.Error>
@@ -185,14 +231,14 @@ impl Conn for SqliteConn
         text = sql_text(statement.parts)
         query = "${statement}"
 
-        entered(conn, fn _ ->
+        entered(conn, fn c ->
             prepared =
-                engine.prepare(conn.shared.engine, conn.shared.handle, text, params)
-                |> try Result.map_err(&failure(conn.shared, &1, text, params))
+                engine.prepare(c.engine, c.handle, text, params)
+                |> try Result.map_err(fn fault -> failure(c, fault, text, params))
 
             if prepared.handle == 0 then return Ok(Unit)
-            defer engine.finalize(conn.shared.engine, prepared.handle)
-            batches(conn.shared, prepared, query, f)
+            defer engine.finalize(c.engine, prepared.handle)
+            batches(c, prepared, query, f)
         end)
     end
 
@@ -202,119 +248,18 @@ impl Conn for SqliteConn
         Ok(answer.changed)
     end
 
-    fn begin_transaction(conn: SqliteConn) -> Result<Conn, sql.Error>
-        level =
-            if conn.depth == 0 then
-                try begin_with_turn(conn)
-            else
-                try opened(conn)
-            end
-
-        Ok(level)
-    end
-
-    fn commit(tx: SqliteConn) -> Result<Unit, sql.Error>
-        update(tx.shared, fn state ->
-            if tx.depth == 0 then
-                return (
-                    state,
-                    Err(
-                        if state.closed then
-                            sql.Error.Closed
-                        else
-                            misuse("commit on a connection that is not a transaction")
-                        end
-                    ),
-                )
-            end
-
-            if Err(e) = usable(tx, state) then return (state, Err(e))
-
-            command =
-                if tx.depth == 1 then
-                    "COMMIT"
-                else
-                    "RELEASE SAVEPOINT sp${tx.depth}"
-                end
-
-            ended = {..state, stack: kept(state.stack, tx.depth - 1)}
-
-            // A transaction whose COMMIT failed is still open (a deferred
-            // foreign key, a lock): its rollback ends it.
-            case statement(tx.shared, command)
-                Ok(_)  -> (ended, Ok(Unit))
-                Err(e) -> (state, Err(e))
-            end
-        end)
-    end
-
-    fn rollback(tx: SqliteConn) -> Result<Unit, sql.Error>
-        update(tx.shared, fn state ->
-            if tx.depth == 0 then
-                return (
-                    state,
-                    Err(
-                        if state.closed then
-                            sql.Error.Closed
-                        else
-                            misuse("rollback on a connection that is not a transaction")
-                        end
-                    ),
-                )
-            end
-
-            case usable(tx, state)
-                Err(sql.Error.Finished) -> return (state, Ok(Unit))
-                Err(e)                  -> return (state, Err(e))
-                Ok(_)                   -> Unit
-            end
-
-            ended = {..state, stack: kept(state.stack, tx.depth - 1)}
-
-            if tx.depth == 1 then
-                // The transaction ends even when ROLLBACK fails: SQLite has
-                // then rolled it back itself (after SQLITE_FULL,
-                // SQLITE_IOERR or SQLITE_NOMEM, ROLLBACK finds no
-                // transaction), and a transaction kept open would keep the
-                // turn from every other task.
-                case engine.exec(tx.shared.engine, tx.shared.handle, "ROLLBACK", [])
-                    Ok(_) ->
-                        (ended, Ok(Unit))
-
-                    Err(.Reported{message:, ..}) when String.contains?(
-                        message,
-                        "no transaction is active",
-                    ) ->
-                        (ended, Ok(Unit))
-
-                    Err(f) ->
-                        (ended, Err(failure(tx.shared, f, "", [])))
-                end
-            else
-                name = "sp${tx.depth}"
-
-                case statement(tx.shared, "ROLLBACK TO SAVEPOINT ${name}")
-                    Err(e) ->
-                        (state, Err(e))
-
-                    Ok(_) ->
-                        case statement(tx.shared, "RELEASE SAVEPOINT ${name}")
-                            Ok(_)  -> (ended, Ok(Unit))
-                            Err(e) -> (state, Err(e))
-                        end
-                end
-            end
-        end)
+    fn transaction<T>(
+        conn: SqliteConn,
+        body: (Conn) -> Result<T, sql.Error>,
+    ) -> Result<T, sql.Error>
+        case conn.level
+            None        -> taking_turn(conn, fn -> transact(conn, body))
+            Some(level) -> savepoint(conn, level, body)
+        end
     end
 
     fn ping(conn: SqliteConn) -> Result<Unit, sql.Error>
-        locked(conn.shared, fn state ->
-            if state.closed then
-                Err(sql.Error.Closed)
-            else
-                engine.alive(conn.shared.engine) |> Result.map_err(unconnected)
-            end
-        end)
+        engine.alive(conn.connection.engine) |> Result.map_err(unconnected)
     end
 
     fn dialect(conn: SqliteConn) -> Dialect
@@ -322,46 +267,294 @@ impl Conn for SqliteConn
         Dialect.Sqlite
     end
 
-    // Closes the connection, rolling back a transaction still open.
-    // Closing it again does nothing.
+    // Closes the connection, on the closer, which closes it once: closing
+    // it again does nothing. It does not wait for the connection's turn,
+    // so a transaction's body may close it; the engine's close rolls back
+    // a transaction open in any task, whose statements then answer
+    // `Closed`.
     fn close(conn: SqliteConn) -> Result<Unit, sql.Error>
-        update(conn.shared, fn state ->
-            if state.closed then return (state, Ok(Unit))
-
-            rolled =
-                if state.stack != [] then
-                    engine.exec(conn.shared.engine, conn.shared.handle, "ROLLBACK", [])
-                    |> Result.map(fn _ -> Unit)
-                else
-                    Ok(Unit)
-                end
-
-            shut = engine.close(conn.shared.engine, conn.shared.handle)
-            engine.stop(conn.shared.engine)
-            closed = {..state, closed: True, stack: []}
-
-            case (rolled, shut)
-                (Err(f), _) ->
-                    (closed, Err(unconnected(f)))
-
-                (Ok(_), Err(.Reported{code:, ..})) ->
-                    (
-                        closed,
-                        Err(
-                            sql.Error.Connection{
-                                message: "SQLite could not close the database: ${code_name(code)}",
-                            }
-                        ),
-                    )
-
-                (Ok(_), Err(f)) ->
-                    (closed, Err(unconnected(f)))
-
-                (Ok(_), Ok(_)) ->
-                    (closed, Ok(Unit))
-            end
+        closed = Actor.get_and_update(conn.closer, fn closed ->
+            if closed then return Ready((Ok(Unit), True))
+            Actor.stop(conn.turns)
+            Actor.stop(conn.closer)
+            Ready((shut(conn.connection), True))
         end)
+
+        case closed
+            Ok(answer)                      -> answer
+            Err(actors.Error.Stopped)       -> Ok(Unit)
+            Err(actors.Error.Trapped(trap)) -> retrapped(trap)
+        end
     end
+end
+
+/// The engine's connection closed and the engine stopped, which closes
+/// every file it still has open.
+fn shut(c: Connection) -> Result<Unit, sql.Error>
+    closed = engine.close(c.engine, c.handle)
+    engine.stop(c.engine)
+
+    case closed
+        Ok(_) ->
+            Ok(Unit)
+
+        Err(.Reported{code:, ..}) ->
+            Err(
+                sql.Error.Connection{
+                    message: "SQLite could not close the database: ${code_name(code)}",
+                }
+            )
+
+        Err(f) ->
+            Err(unconnected(f))
+    end
+end
+
+/// A transaction run in the connection's turn: `BEGIN`, then `body` with
+/// the transaction's `Conn`, then `COMMIT` when it returns `Ok` and
+/// `ROLLBACK` when it returns `Err`. A body that traps, or a caller that
+/// stops waiting, leaves by an error exit, and the deferred `ROLLBACK`
+/// ends the transaction: the engine's instance still holds the journal it
+/// reads. The transaction's actor ends with the block, so a `Conn` the
+/// body kept is `Finished` from then on.
+fn transact<T>(conn: SqliteConn, body: (Conn) -> Result<T, sql.Error>) -> Result<T, sql.Error>
+    c = conn.connection
+    try statement(c, "BEGIN")
+    defer on error abandon(c)
+
+    answer =
+        concurrent scope
+            levels = Actor.new(scope, Levels{stack: [1], last: 1})
+            body({..conn, level: Some(Level{levels:, depth: 1, token: 1})})
+        end
+
+    case answer
+        Ok(_) ->
+            case statement(c, "COMMIT")
+                Ok(_) ->
+                    answer
+
+                Err(e) ->
+                    // A transaction whose COMMIT failed is still open (a
+                    // deferred foreign key, a lock).
+                    _ = rolled_back(c, 1)
+                    Err(e)
+            end
+
+        Err(_) ->
+            _ = rolled_back(c, 1)
+            answer
+    end
+end
+
+fn abandon(c: Connection)
+    _ = rolled_back(c, 1)
+end
+
+/// A savepoint inside the level `level` of a transaction, which `conn` is:
+/// `SAVEPOINT`, then `body` with the savepoint's `Conn`, then `RELEASE`
+/// when it returns `Ok`, or `ROLLBACK TO` and `RELEASE` when it returns
+/// `Err`. A body that traps or is stopped leaves by an error exit, and the
+/// savepoint is rolled back on the transaction's actor by a sent change,
+/// which this task does not wait for.
+fn savepoint<T>(
+    conn:  SqliteConn,
+    level: Level,
+    body:  (Conn) -> Result<T, sql.Error>,
+) -> Result<T, sql.Error>
+    c = conn.connection
+    inner = try leveled(conn, level, fn levels -> opened(c, level, levels))
+    defer on error abandon_savepoint(c, inner)
+    answer = body({..conn, level: Some(inner)})
+    ended = leveled(conn, inner, fn levels -> ended(c, inner, levels, answer is Ok(_)))
+
+    case answer
+        Ok(_)  -> Result.flat_map(ended, fn _ -> answer)
+        Err(_) -> answer
+    end
+end
+
+/// The savepoint inside `level`, begun, and the levels with it.
+fn opened(c: Connection, level: Level, levels: Levels) -> (Result<Level, sql.Error>, Levels)
+    if Err(e) = usable(level, levels) then return (Err(e), levels)
+
+    if List.length(levels.stack) != level.depth then
+        return (Err(misuse("a savepoint is already open inside this transaction")), levels)
+    end
+
+    depth = level.depth + 1
+    token = levels.last + 1
+
+    case statement(c, "SAVEPOINT sp${depth}")
+        Ok(_) -> (Ok({..level, depth:, token:}), Levels{stack: levels.stack + [token], last: token})
+        Err(e) -> (Err(e), levels)
+    end
+end
+
+/// The savepoint `inner` ended, released when `commit` and rolled back to
+/// otherwise, and the levels without it. A savepoint whose `RELEASE`
+/// failed is rolled back to.
+fn ended(
+    c:      Connection,
+    inner:  Level,
+    levels: Levels,
+    commit: Bool,
+) -> (Result<Unit, sql.Error>, Levels)
+    if Err(e) = usable(inner, levels) then return (Err(e), levels)
+    closed = {..levels, stack: kept(levels.stack, inner.depth - 1)}
+
+    if commit then
+        case statement(c, "RELEASE SAVEPOINT sp${inner.depth}")
+            Ok(_) ->
+                (Ok(Unit), closed)
+
+            Err(e) ->
+                _ = rolled_back(c, inner.depth)
+                (Err(e), closed)
+        end
+    else
+        (rolled_back(c, inner.depth), closed)
+    end
+end
+
+/// The savepoint `inner` rolled back after its body trapped or was
+/// stopped: sent, not called, since a stopped task's cleanup cannot wait for an
+/// answer.
+fn abandon_savepoint(c: Connection, inner: Level)
+    _ = Actor.send(inner.levels, fn levels ->
+        ended(c, inner, levels, False).second
+    end)
+end
+
+/// The level at `depth` rolled back: the transaction's `ROLLBACK`, or a
+/// savepoint's `ROLLBACK TO` and `RELEASE`. The transaction ends even when
+/// `ROLLBACK` fails: SQLite has then rolled it back itself (after
+/// SQLITE_FULL, SQLITE_IOERR or SQLITE_NOMEM, ROLLBACK finds no
+/// transaction).
+fn rolled_back(c: Connection, depth: Int) -> Result<Unit, sql.Error>
+    if depth == 1 then
+        case engine.exec(c.engine, c.handle, "ROLLBACK", [])
+            Ok(_) ->
+                Ok(Unit)
+
+            Err(.Reported{message:, ..}) when String.contains?(
+                message,
+                "no transaction is active",
+            ) ->
+                Ok(Unit)
+
+            Err(f) ->
+                Err(failure(c, f, "", []))
+        end
+    else
+        name = "sp${depth}"
+        try statement(c, "ROLLBACK TO SAVEPOINT ${name}")
+        statement(c, "RELEASE SAVEPOINT ${name}")
+    end
+end
+
+/// Runs `text` on the connection at `conn`'s level.
+fn run(conn: SqliteConn, text: String, params: List<Cell>) -> Result<engine.Answer, sql.Error>
+    entered(conn, fn c ->
+        engine.exec(c.engine, c.handle, text, params)
+        |> Result.map_err(fn fault -> failure(c, fault, text, params))
+    end)
+end
+
+/// A statement of the driver's own, such as `COMMIT`, on the connection.
+fn statement(c: Connection, text: String) -> Result<Unit, sql.Error>
+    engine.exec(c.engine, c.handle, text, [])
+    |> Result.map(fn _ -> Unit)
+    |> Result.map_err(fn fault -> failure(c, fault, "", []))
+end
+
+/// Runs `work` where a statement on `conn` runs: on the connection, in its
+/// turn; on a transaction or savepoint, on the transaction's actor, and
+/// only on a level that may run a statement.
+fn entered<T>(conn: SqliteConn, work: (Connection) -> Result<T, sql.Error>) -> Result<T, sql.Error>
+    case conn.level
+        None ->
+            taking_turn(conn, fn -> work(conn.connection))
+
+        Some(level) ->
+            leveled(conn, level, fn levels ->
+                case runnable(level, levels)
+                    Err(e) -> (Err(e), levels)
+                    Ok(_)  -> (work(conn.connection), levels)
+                end
+            end)
+    end
+end
+
+/// `work` run in the connection's turn, in its actor's task, on behalf of
+/// this task: `Closed` once the connection is closed.
+fn taking_turn<T>(conn: SqliteConn, work: () -> Result<T, sql.Error>) -> Result<T, sql.Error>
+    Actor.get_and_update(conn.turns, fn _ -> Ready((work(), Unit)))
+    |> answered(fn -> sql.Error.Closed)
+end
+
+/// `work` run on a transaction's actor: once the transaction has ended,
+/// and its actor with it, `Finished`, or `Closed` when the connection
+/// closed.
+fn leveled<T>(
+    conn:  SqliteConn,
+    level: Level,
+    work:  (Levels) -> (Result<T, sql.Error>, Levels),
+) -> Result<T, sql.Error>
+    Actor.get_and_update(level.levels, fn levels -> Ready(work(levels)))
+    |> answered(fn ->
+        case engine.alive(conn.connection.engine)
+            Err(.Stopped) -> sql.Error.Closed
+            _             -> sql.Error.Finished
+        end
+    end)
+end
+
+/// The answer of a call to an actor: `stopped()` when the actor has
+/// stopped. Work that trapped in the actor (a callback of `each_row`, a
+/// transaction's body) traps the caller, whose code it was, with its text.
+fn answered<T>(
+    called:  Result<Result<T, sql.Error>, actors.Error>,
+    stopped: () -> sql.Error,
+) -> Result<T, sql.Error>
+    case called
+        Ok(answer)                      -> answer
+        Err(actors.Error.Stopped)       -> Err(stopped())
+        Err(actors.Error.Trapped(trap)) -> retrapped(trap)
+    end
+end
+
+/// A trap with the text `trap`.
+fn retrapped<T>(trap: String) -> T
+    trapped: Result<T, String> = Err(trap)
+    must trapped
+end
+
+/// Whether `level` may be used: `Finished` when its transaction or
+/// savepoint has ended.
+fn usable(level: Level, levels: Levels) -> Result<Unit, sql.Error>
+    case Iter.get(levels.stack, level.depth - 1)
+        Some(token) when token == level.token -> Ok(Unit)
+        _                                     -> Err(sql.Error.Finished)
+    end
+end
+
+/// `usable` for a statement, which must run on the innermost open
+/// transaction or savepoint: SQLite has one transaction per connection, so
+/// a statement sent through an outer level while a savepoint is open would
+/// belong to the savepoint, and roll back with it.
+fn runnable(level: Level, levels: Levels) -> Result<Unit, sql.Error>
+    try usable(level, levels)
+
+    if List.length(levels.stack) > level.depth then
+        return Err(
+            misuse(
+                "a savepoint is open inside this transaction; run the statement on the Conn the savepoint's body was handed"
+            )
+        )
+    end
+
+    Ok(Unit)
 end
 
 /// The SQL of a statement's parts, with `?1`, `?2`, ... between them.
@@ -386,169 +579,10 @@ fn misuse(message: String) -> sql.Error
     sql.Error.Database{code: "SQLITE_MISUSE", message:}
 end
 
-/// Runs `text` on the connection at `conn`'s level.
-fn run(conn: SqliteConn, text: String, params: List<Cell>) -> Result<engine.Answer, sql.Error>
-    entered(conn, fn _ ->
-        engine.exec(conn.shared.engine, conn.shared.handle, text, params)
-        |> Result.map_err(&failure(conn.shared, &1, text, params))
-    end)
-end
-
-/// A statement of the driver's own, such as `COMMIT`, on the connection.
-fn statement(shared: Shared, text: String) -> Result<Unit, sql.Error>
-    engine.exec(shared.engine, shared.handle, text, [])
-    |> Result.map(fn _ -> Unit)
-    |> Result.map_err(&failure(shared, &1, "", []))
-end
-
-/// Runs `work` as a statement on `conn` runs: on the connection, with its
-/// turn; on a transaction or savepoint, inside the transaction that holds
-/// it. Either holds the state while it runs, and runs only on a level
-/// that may run a statement.
-fn entered<T>(conn: SqliteConn, work: (State) -> Result<T, sql.Error>) -> Result<T, sql.Error>
-    checked =
-        fn state: State ->
-            try runnable(conn, state)
-            work(state)
-        end
-
-    if conn.depth == 0 then
-        turned(conn.shared, fn -> locked(conn.shared, checked))
-    else
-        locked(conn.shared, checked)
-    end
-end
-
-/// `body` run while holding the connection's turn.
-fn turned<T>(shared: Shared, body: () -> T) -> T
-    _ = Receiver.receive(shared.turn.receiver)
-    defer give(shared)
-    body()
-end
-
-fn give(shared: Shared)
-    _ = Sender.send(shared.turn.sender, Unit)
-end
-
-/// `body` run on the connection's state, which it holds while it runs.
-fn locked<T>(shared: Shared, body: (State) -> T) -> T
-    held = take(shared)
-    defer put(shared, held)
-    body(held)
-end
-
-fn take(shared: Shared) -> State
-    case Receiver.receive(shared.state.receiver)
-        Some(state) -> state
-        None        -> unreachable "nothing closes a connection's state"
-    end
-end
-
-fn put(shared: Shared, state: State)
-    _ = Sender.send(shared.state.sender, state)
-end
-
-/// `body` run on the connection's state, which it holds while it runs, and
-/// the state it answers put back; when `body` does not return, the state it
-/// was given. A transaction that ends gives the connection's turn back.
-fn update<T>(shared: Shared, body: (State) -> (State, T)) -> T
-    after = Channel.buffered<State>(1)
-    held = take(shared)
-    defer settle(shared, after.receiver, held)
-    (next, answer) = body(held)
-    _ = Sender.send(after.sender, next)
-    answer
-end
-
-fn settle(shared: Shared, after: Receiver<State>, held: State)
-    next =
-        case Receiver.receive_within(after, Duration.seconds(0))
-            Ok(Some(answered)) -> answered
-            _                  -> held
-        end
-
-    put(shared, next)
-    if held.stack != [] and next.stack == [] then give(shared)
-end
-
-/// A transaction begun on the connection: it waits for the connection's
-/// turn and holds it until it ends.
-fn begin_with_turn(conn: SqliteConn) -> Result<Conn, sql.Error>
-    _ = Receiver.receive(conn.shared.turn.receiver)
-    defer on error give_unless_open(conn.shared)
-    opened(conn)
-end
-
-/// Gives the turn back, unless a transaction holds it.
-fn give_unless_open(shared: Shared)
-    open = locked(shared, fn state -> state.stack != [])
-    if not open then give(shared)
-end
-
-/// A transaction on the connection (depth 0), or a savepoint inside the
-/// transaction or savepoint at `conn`'s depth.
-fn opened(conn: SqliteConn) -> Result<Conn, sql.Error>
-    update(conn.shared, fn state ->
-        if Err(e) = usable(conn, state) then return (state, Err(e))
-
-        if List.length(state.stack) != conn.depth then
-            return (state, Err(misuse("a savepoint is already open inside this transaction")))
-        end
-
-        depth = conn.depth + 1
-        token = state.last + 1
-        opened = {..state, stack: List.concat(state.stack, [token]), last: token}
-
-        command =
-            if conn.depth == 0 then
-                "BEGIN"
-            else
-                "SAVEPOINT sp${depth}"
-            end
-
-        case statement(conn.shared, command)
-            Ok(_)  -> (opened, Ok(SqliteConn{shared: conn.shared, depth:, token:}))
-            Err(e) -> (state, Err(e))
-        end
-    end)
-end
-
-/// Whether `conn`'s level may be used: `Closed` after a close, `Finished`
-/// when its transaction or savepoint has ended.
-fn usable(conn: SqliteConn, state: State) -> Result<Unit, sql.Error>
-    if state.closed then return Err(sql.Error.Closed)
-    if conn.depth == 0 then return Ok(Unit)
-
-    case Iter.get(state.stack, conn.depth - 1)
-        Some(token) when token == conn.token -> Ok(Unit)
-        _                                    -> Err(sql.Error.Finished)
-    end
-end
-
-/// `usable` for a statement, which must run on the innermost open
-/// transaction or savepoint: SQLite has one transaction per connection, so
-/// a statement sent through an outer transaction while a savepoint is open
-/// would belong to the savepoint, and roll back with it. (One sent through
-/// the connection waits for its turn, so no transaction is open when it
-/// runs.)
-fn runnable(conn: SqliteConn, state: State) -> Result<Unit, sql.Error>
-    try usable(conn, state)
-
-    if List.length(state.stack) > conn.depth then
-        return Err(
-            misuse(
-                "a savepoint is open inside this transaction; run the statement on the Conn its begin answered"
-            )
-        )
-    end
-
-    Ok(Unit)
-end
-
 /// Each row of the prepared statement handed to `f`, a batch at a time,
 /// until `f` returns `False` or the rows end.
 fn batches(
-    shared:   Shared,
+    c:        Connection,
     prepared: engine.Prepared,
     query:    String,
     f:        (Row) -> Bool,
@@ -556,13 +590,13 @@ fn batches(
     width = Iter.count(prepared.columns.names)
 
     stepped =
-        engine.step(shared.engine, prepared.handle, batch, width)
-        |> try Result.map_err(&failure(shared, &1, "", []))
+        engine.step(c.engine, prepared.handle, batch, width)
+        |> try Result.map_err(fn fault -> failure(c, fault, "", []))
 
     more = try each(stepped.rows, query, prepared.columns, f)
 
     if more and not stepped.ended then
-        batches(shared, prepared, query, f)
+        batches(c, prepared, query, f)
     else
         Ok(Unit)
     end
@@ -595,13 +629,16 @@ end
 /// constraint, named as Postgres names it (internal/constraints.nomi); a
 /// statement its task's stop interrupted is a `Timeout`; a file that cannot
 /// be opened or read is a `Connection` error.
-fn failure(shared: Shared, f: Failure, text: String, params: List<Cell>) -> sql.Error
+fn failure(c: Connection, f: Failure, text: String, params: List<Cell>) -> sql.Error
     case f
         .Fault{message:} ->
             sql.Error.Engine{message:}
 
+        .Stopped ->
+            sql.Error.Closed
+
         .Reported{code:, message:, ..} ->
-            db = constraints.Db{engine: shared.engine, handle: shared.handle}
+            db = constraints.Db{engine: c.engine, handle: c.handle}
 
             case constraints.error(db, code, message, text, params)
                 Some(e) ->

@@ -36,7 +36,7 @@ pub host type Vector<T>
 
     /// Returns the element at zero-based `index`, or None when the index is
     /// outside the vector. Use it when the index comes from data and may miss;
-    /// for an index that must exist, `Vector.get(vector, index)!` returns the
+    /// for an index that must exist, `must Vector.get(vector, index)` returns the
     /// element and traps on any other index.
     //! assert Vector.get(["a", "b"], 1) == Some("b")
     //! assert Vector.get(["a", "b"], 9) == None
@@ -57,8 +57,8 @@ pub host type Vector<T>
 
     /// `Some` of a new vector with `item` replacing the element at zero-based
     /// `index`, in O(log32 n), or None when the index is outside the vector.
-    /// For an index the code knows is in range, `Vector.set(vector, index,
-    /// item)!` returns the new vector and traps on any other index. A `Some`
+    /// For an index the code knows is in range, `must Vector.set(vector,
+    /// index, item)` returns the new vector and traps on any other index. A `Some`
     /// holds `item`, so it is a NonEmptyVector.
     //! assert Vector.set(["a", "b"], 1, "z") == Some(["a", "z"])
     //! assert Vector.set(["a", "b"], 2, "z") == None
@@ -123,8 +123,8 @@ pub host type Vector<T>
     /// None when the index is outside the vector. The first or the last
     /// element is removed in O(1), as a slice; any other in O(n), as the
     /// elements are copied. For an index the code knows is in range,
-    /// `Vector.remove_at(vector, index)!` returns the vector and traps on any
-    /// other index.
+    /// `must Vector.remove_at(vector, index)` returns the vector and traps on
+    /// any other index.
     //! assert Vector.remove_at(["a", "b", "c"], 1) == Some(["a", "c"])
     //! assert must Vector.remove_at(["a", "b", "c"], 0) == ["b", "c"]
     //! assert Vector.remove_at(["a", "b", "c"], 3) == None
@@ -196,7 +196,7 @@ impl Debug for Vector<T> where T: Debug
     fn inspect(vector: Vector<T>) -> String
         body =
             vector
-            |> Iter.map(&Debug.inspect(&1))
+            |> Iter.map(Debug.inspect)
             |> String.join(", ")
 
         "Vector[" + body + "]"
@@ -413,10 +413,14 @@ pub subtype NonEmptyVector<T> Vector<T>
     /// The elements sorted by the key `key` returns for each, from the
     /// least key to the greatest, or from the greatest with `.Descending`,
     /// as `Iter.sort_by` sorts them; the sort is stable. A call may leave
-    /// `direction` out when `key` is written as a lambda, a capture or a
-    /// field accessor.
-    //! assert NonEmptyVector.sort_by(["bb", "a", "ccc"], &String.length(&1)) == Vector["a", "bb", "ccc"]
-    //! assert NonEmptyVector.sort_by([{k: 2}, {k: 1}], .k) == Vector[{k: 1}, {k: 2}]
+    /// `direction` out when `key` is a lambda or a function's name.
+    //! assert NonEmptyVector.sort_by(["bb", "a", "ccc"], String.length) == Vector[
+    //!     "a",
+    //!     "bb",
+    //!     "ccc",
+    //! ]
+    //!
+    //! assert NonEmptyVector.sort_by([{k: 2}, {k: 1}], fn item -> item.k) == Vector[{k: 1}, {k: 2}]
     //!
     //! longest = NonEmptyVector.sort_by(["bb", "a", "ccc"], .Descending, String.length)
     //! assert longest == Vector["ccc", "bb", "a"]

@@ -15,15 +15,16 @@ own functions go in its declaration. There is no ownership, no `mut`, no
 [generates code](/generating-code/) into ordinary files instead.
 
 **[Go](/from-go/).** Errors as values, structs, interfaces, one formatter,
-channels and a single executable carry over. Values never change, an error
+cheap tasks and a single executable carry over. Values never change, an error
 passes up with `try`, a type says which interfaces it implements,
-and tasks run only inside a `concurrent` block, which waits for them.
+tasks run only inside a `concurrent` block, which waits for them, and
+streams and actors stand where channels would.
 
 **[Elixir](/from-elixir/).** Immutable data, pipes, pattern matching,
 functions called through their module and supervised tasks carry over. Types
 are static, an `enum` variant stands where an atom or a tagged tuple would,
-`Iter` does the work of `Enum` and `Stream`, and tasks talk over channels,
-with `std::actors` for a server like a `GenServer`.
+`Iter` does the work of `Enum` and `Stream`, and `std::actors` has actors
+where a `GenServer` would be.
 
 **[TypeScript](/from-typescript/).** Static types with inference for locals,
 generics, lambdas and `${...}` interpolation carry over, and a discriminated

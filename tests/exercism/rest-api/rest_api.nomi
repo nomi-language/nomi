@@ -65,7 +65,7 @@ pub opaque struct RestApi
     pub fn new(database: String) -> Result<RestApi, Error>
         database: Users = Json.decode_as(database) |> try Result.map_err(Error.InvalidJson)
 
-        Ok({users: database.users |> Iter.map(&(&1.name, &1)) |> Iter.to_map()})
+        Ok({users: database.users |> Iter.map(fn user -> (user.name, user)) |> Iter.to_map()})
     end
 
     /// Returns a `GET` of `url`: `/users` lists every user, or the users
@@ -83,8 +83,8 @@ pub opaque struct RestApi
                     Map.keys(api.users)
             end
 
-        users = names |> Iter.map(&find(api, &1)) |> try Result.collect()
-        Ok(Json.encode_as(Users{users: Iter.sort_by(users, .name)}))
+        users = names |> Iter.map(fn name -> find(api, name)) |> try Result.collect()
+        Ok(Json.encode_as(Users{users: Iter.sort_by(users, fn user -> user.name)}))
     end
 
     /// Returns a `POST` of `payload` to `url`, and the tracker after it.
@@ -111,7 +111,7 @@ pub opaque struct RestApi
                 users =
                     api.users |> Map.put(lender.name, lender) |> Map.put(borrower.name, borrower)
 
-                answer = Users{users: Iter.sort_by([lender, borrower], .name)}
+                answer = Users{users: Iter.sort_by([lender, borrower], fn user -> user.name)}
                 Ok((Json.encode_as(answer), RestApi{users:}))
 
             _ ->

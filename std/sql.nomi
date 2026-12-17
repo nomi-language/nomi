@@ -5,10 +5,10 @@
 //# never SQL text. Values cross as `Value`, converted by `ToSql` and
 //# `FromSql`, with NULL as `Option`'s `None`. A result row is a `Row`, read
 //# by column name or position. Failures are a `sql.Error`, which keeps a
-//# violated constraint's name. `sql.transaction` runs a body in a
+//# violated constraint's name. `Conn.transaction` runs a body in a
 //# transaction, or in a savepoint when the connection already is one.
 //# A connection is closed with `defer sql.close_quietly(conn)` on the line
-//# after it is opened, and `Conn.close(conn)?` on the success path when a
+//# after it is opened, and `try Conn.close(conn)` on the success path when a
 //# failed close should be reported.
 //#
 //# std holds no driver. The first-party drivers and the checked-SQL library
@@ -50,12 +50,16 @@ end
 /// Every driver follows these rules, and `std::sql::testing`'s conformance suite
 /// checks each:
 ///
-/// - `begin` on a connection starts a transaction; `begin` on a
-///   transaction starts a savepoint inside it, and the returned `Conn`'s
-///   `commit` releases the savepoint and its `rollback` rolls back to it.
-/// - `commit` or `rollback` of a transaction ends it and every savepoint
-///   inside it; after that, `commit` and any statement are
-///   `Err(.Finished)`, and `rollback` is a no-op that returns `Ok`.
+/// - `transaction` runs its body in a transaction and hands the body the
+///   `Conn` that is the transaction. A body that answers `Ok` commits, and
+///   `transaction` answers its value; one that answers `Err`, traps or is
+///   canceled rolls back, and `transaction` answers the `Err`. A commit
+///   that fails is `transaction`'s `Err`.
+/// - `transaction` on a transaction's `Conn` runs its body in a savepoint
+///   inside it, which commits and rolls back on its own in the same way,
+///   and rolls back with the transaction.
+/// - A transaction's `Conn` kept after its body returns is finished: a
+///   statement or a `transaction` on it is `Err(.Finished)`.
 /// - A statement's parameters are sent as values, never spliced into the
 ///   SQL text.
 /// - `each_row` calls `f` with each row in order and stops when `f`
@@ -67,31 +71,57 @@ end
 /// - A constraint error's `name` is the constraint's name as Postgres
 ///   reports it (see `Error.Constraint`).
 /// - `close` closes the connection, whichever of its `Conn`s it is called
-///   on: the connection itself or a transaction or savepoint `begin`
-///   returned. A transaction still open is rolled back with every savepoint
-///   inside it, as the engine does when a connection ends. After that,
-///   every operation of every `Conn` of the connection but `dialect`,
-///   `rollback` included, is `Err(.Closed)`, and `close` again is a no-op
-///   that returns `Ok`, as `rollback` after a finished transaction is.
-///   A transaction's `Conn` is a view of its connection, so there is one
-///   thing to close, and closing only the transaction would be
-///   `rollback`.
+///   on: the connection itself or the `Conn` of a transaction or savepoint.
+///   A transaction still open is rolled back with every savepoint inside
+///   it, as the engine does when a connection ends. After that, every
+///   operation of every `Conn` of the connection but `dialect` is
+///   `Err(.Closed)`, and `close` again is a no-op that returns `Ok`. A
+///   transaction's `Conn` is a view of its connection, so there is one
+///   thing to close, and a body that wants only its transaction ended
+///   answers `Err`.
 ///
 /// A connection is meant to be shared: a program opens one in its `boot`
 /// and every task uses it. While one task's transaction is open, a
 /// statement another task sends through the connection runs outside the
 /// transaction, on another connection of a pool or after the transaction
 /// ends on a single connection, and never fails or joins the transaction
-/// for it. Inside a transaction, use the `Conn` its `begin` returned: a
+/// for it. Inside a transaction, use the `Conn` its body was handed: a
 /// statement the same task sends through the connection may wait for its
 /// own transaction.
+//! import std::sql::testing.Fake
+//!
+//! concurrent scope
+//!     fake = Fake.new(scope)
+//!
+//!     answer = Conn.transaction(fake, fn tx ->
+//!         _ = try Conn.exec(tx, Sql"INSERT INTO users (name) VALUES (${"Ada"})")
+//!
+//!         inner: Result<Unit, Error> = Conn.transaction(tx, fn sp ->
+//!             _ = try Conn.exec(sp, Sql"INSERT INTO users (name) VALUES (${"Grace"})")
+//!             Err(Error.Timeout)
+//!         end)
+//!
+//!         Ok(inner)
+//!     end)
+//!
+//!     assert answer == Ok(Err(Error.Timeout))
+//!     assert Fake.committed(fake) == [Sql"INSERT INTO users (name) VALUES (${"Ada"})"]
+//!     Ok(Unit)
+//! end
+//
 pub interface Conn
     fn query(conn: self, statement: Statement) -> Result<List<Row>, Error>
     fn each_row(conn: self, statement: Statement, f: (Row) -> Bool) -> Result<Unit, Error>
     fn exec(conn: self, statement: Statement) -> Result<Int, Error>
-    fn begin_transaction(conn: self) -> Result<Conn, Error>
-    fn commit(tx: self) -> Result<Unit, Error>
-    fn rollback(tx: self) -> Result<Unit, Error>
+    /// Runs `body` in a transaction on `conn`, or in a savepoint when
+    /// `conn` is a transaction's `Conn`, and hands `body` the `Conn` that
+    /// is the transaction. `Ok` commits and answers the value; `Err`, a
+    /// trap or a cancellation rolls back, so an inner transaction that
+    /// fails rolls back only its own work. The answer is the body's, or the
+    /// `Err` of a begin or a commit that failed. A trap ends the task it
+    /// happens in ([Failure](/spec/failure/)), so its rollback is seen from
+    /// another task, after a spawned task's `Failed` outcome.
+    fn transaction<T>(conn: self, body: (Conn) -> Result<T, Error>) -> Result<T, Error>
     fn ping(conn: self) -> Result<Unit, Error>
     fn dialect(conn: self) -> Dialect
     fn close(conn: self) -> Result<Unit, Error>
@@ -629,7 +659,7 @@ end
 
 impl ToSql for List<T> where T: ToSql
     fn to_sql(value: List<T>) -> Value
-        value |> Iter.map(&T.to_sql(&1)) |> Iter.to_list() |> Value.Array()
+        value |> Iter.map(T.to_sql) |> Iter.to_list() |> Value.Array()
     end
 end
 
@@ -648,7 +678,7 @@ impl FromSql for List<T> where T: FromSql
         case value
             .Array(items) ->
                 items
-                |> Iter.map(&T.from_sql(&1))
+                |> Iter.map(T.from_sql)
                 |> Result.collect()
                 |> Result.map_err(fn element -> "List<${element}>")
 
@@ -741,7 +771,7 @@ pub opaque struct Row
     /// type is `Err(.Decode)`, whose `expected` is what `from_sql` returned
     /// and `found` the value's `Value.kind`, and NULL read as a type that is
     /// not an `Option` is `Err(.UnexpectedNull)`. `T` is inferred from the
-    /// expected type (`n: Int = Row.get(row, "n")?`) or given
+    /// expected type (`n: Int = try Row.get(row, "n")`) or given
     /// (`Row.get<Int>(row, "n")`).
     //! row = Row.new("SELECT n, t", [("n", Value.Int(1)), ("t", Value.Null)])
     //! n: Int = try Row.get(row, "n")
@@ -755,7 +785,9 @@ pub opaque struct Row
     //
     pub fn get<T>(row: Row, column: String) -> Result<T, Error> where T: FromSql
         value = try Row.value(row, column)
-        T.from_sql(value) |> Result.map_err(&decode_error(row, column, value, &1))
+
+        T.from_sql(value)
+        |> Result.map_err(fn expected -> decode_error(row, column, value, expected))
     end
 
     /// The value at `position`, counting from 0, as a `T`, with `get`'s
@@ -769,7 +801,8 @@ pub opaque struct Row
                 None       -> ""
             end
 
-        T.from_sql(value) |> Result.map_err(&decode_error(row, column, value, &1))
+        T.from_sql(value)
+        |> Result.map_err(fn expected -> decode_error(row, column, value, expected))
     end
 end
 
@@ -980,40 +1013,23 @@ impl Display for ConstraintKind
     end
 end
 
-/// Run `body` in a transaction on `conn`: `begin`, then `commit` when
-/// the body returns `Ok`, or `rollback` when it returns `Err` or traps.
-/// On a `conn` that is itself a transaction, the transaction is a
-/// savepoint, so an inner `sql.transaction` that fails rolls back
-/// only its own work. The result is the body's, or the `Err` of a `begin` or
-/// `commit` that failed.
-///
-/// The rollback is a `defer` that runs whenever the transaction is left;
-/// after a commit it is the no-op `Conn`'s rules make it. A trap ends the
-/// task it happens in ([Failure](/spec/failure/)), so the rollback on a trap is seen
-/// from another task, after a spawned task's `Failed` outcome.
-pub fn transaction<T>(conn: Conn, body: (Conn) -> Result<T, Error>) -> Result<T, Error>
-    tx = try Conn.begin_transaction(conn)
-    defer settle(tx)
-    value = try body(tx)
-    try Conn.commit(tx)
-    Ok(value)
-end
-
 /// Close `conn` and drop a failed close: `Conn.close` for a `defer`,
 /// which cannot return anything. Defer it on the line after the
 /// connection is opened, so the connection is closed however the function
-/// ends; end the success path with `Conn.close(conn)?` when a failed close
+/// ends; end the success path with `try Conn.close(conn)` when a failed close
 /// should be reported, since a close after a close does nothing (Conn's
 /// rules).
 ///
 /// ```nomi
 /// fn purge(path: String) -> Result<Int, sql.Error>
-///     conn = try sqlite.open(path)
-///     defer sql.close_quietly(conn)
+///     concurrent scope
+///         conn = try sqlite.open(scope, path)
+///         defer sql.close_quietly(conn)
 ///
-///     count = try Conn.exec(conn, Sql"DELETE FROM sessions WHERE expired")
-///     try Conn.close(conn)
-///     Ok(count)
+///         count = try Conn.exec(conn, Sql"DELETE FROM sessions WHERE expired")
+///         try Conn.close(conn)
+///         Ok(count)
+///     end
 /// end
 /// ```
 ///
@@ -1022,8 +1038,10 @@ end
 ///
 /// ```nomi
 /// group "sessions"
+///     boot main.boot()
+///
 ///     setup begin
-///         conn = try sqlite.open("app.db")
+///         conn = try sqlite.open(App.workers, "app.db")
 ///         defer sql.close_quietly(conn)
 ///         conn
 ///     end
@@ -1035,18 +1053,6 @@ end
 /// ```
 //! import std::sql::testing.Fake
 //!
-//! fake = Fake.new()
-//!
-//! begin
-//!     defer close_quietly(fake)
-//!     refute Fake.closed?(fake)
-//!     _ = Conn.exec(fake, Sql"DELETE FROM t")
-//! end
-//!
-//! assert Fake.closed?(fake)
-//! close_quietly(fake)
-//! assert Fake.log(fake) == ["DELETE FROM t", "CLOSE"]
-//!
 //! fn purge(conn: Fake) -> Result<Int, Error>
 //!     defer close_quietly(conn)
 //!     count = try Conn.exec(conn, Sql"DELETE FROM sessions WHERE expired")
@@ -1054,10 +1060,24 @@ end
 //!     Ok(count)
 //! end
 //!
-//! purged = Fake.new()
+//! concurrent scope
+//!     fake = Fake.new(scope)
 //!
-//! assert purge(purged) == Ok(0)
-//! assert Fake.log(purged) == ["DELETE FROM sessions WHERE expired", "CLOSE"]
+//!     begin
+//!         defer close_quietly(fake)
+//!         refute Fake.closed?(fake)
+//!         _ = Conn.exec(fake, Sql"DELETE FROM t")
+//!     end
+//!
+//!     assert Fake.closed?(fake)
+//!     close_quietly(fake)
+//!     assert Fake.log(fake) == ["DELETE FROM t", "CLOSE"]
+//!
+//!     purged = Fake.new(scope)
+//!     assert purge(purged) == Ok(0)
+//!     assert Fake.log(purged) == ["DELETE FROM sessions WHERE expired", "CLOSE"]
+//!     Ok(Unit)
+//! end
 //
 pub fn close_quietly(conn: Conn)
     _ = Conn.close(conn)
@@ -1067,11 +1087,4 @@ impl Release for Conn
     fn release(conn: Conn)
         close_quietly(conn)
     end
-end
-
-// Rolls tx back when transaction leaves it, by a return, an `Err` or a trap.
-// After a commit the rollback is a no-op (Conn's rules), and a `defer` cannot
-// return anything, so its result is dropped.
-fn settle(tx: Conn)
-    _ = Conn.rollback(tx)
 end

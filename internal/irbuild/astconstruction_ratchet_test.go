@@ -28,8 +28,8 @@ var (
 	// (`call := *t`). A type with no entry is held at 0.
 	maxASTConstructionSites = map[string]int{
 		"Binary":             6,
-		"Block":              5,
-		"Call":               45,
+		"Block":              1,
+		"Call":               41,
 		"CaseBranch":         2,
 		"EnumPattern":        2,
 		"ExprStmt":           3,
@@ -37,15 +37,14 @@ var (
 		"FuncDef":            9,
 		"Ident":              24,
 		"If":                 2,
-		"Lambda":             5,
+		"Lambda":             2,
 		"ListLit":            6,
 		"ListPattern":        2,
 		"MapLit":             4,
 		"MapPattern":         2,
-		"NamedArg":           4,
-		"Param":              9,
+		"NamedArg":           1,
+		"Param":              3,
 		"PatternDestructure": 1,
-		"Placeholder":        1,
 		"Span":               3,
 		"StringText":         3,
 		"StructFieldVal":     2,
@@ -58,7 +57,7 @@ var (
 	// maxUncarriedCallLiterals is how many of the `ast.Call` literals sit in
 	// a function that gives the call no record: no carrier (astCarriers)
 	// names it, or names a node it is part of.
-	maxUncarriedCallLiterals = 15
+	maxUncarriedCallLiterals = 13
 )
 
 // astCarriers are the functions that give a node the builder made what

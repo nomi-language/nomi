@@ -6,6 +6,7 @@ import (
 	"github.com/nomi-language/nomi/rt"
 
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/parser"
 )
 
 // A function value and a lazy `Iter<T>` have no equality. A function's only
@@ -27,11 +28,64 @@ import (
 // with no impl is held through every part.
 //
 // A handle has no equality either: every std host type that is not a value
-// (rt.StdHandleTypes), `Task<T>`, `Sender<T>`, `Context`, a `Reader`, a
+// (rt.StdHandleTypes), `Task<T>`, an actor's `Inbox`, a `Reader`, a
 // `File`, a `Child` and a `Conn` among them. Each is a reference to
 // something the runtime runs or holds outside the program, with no value to
 // compare, and the runtime answers no equality for one. So `==` over one,
 // or over a value holding one, is rejected as it is for a function.
+
+// noEqualityError is the error at n, an `==` or `!=` whose operands have
+// the types left and right, when either has a part with no equality, the
+// left one's first. The two may differ where the comparison unifies them:
+// a List meets an Iter, as it enters one, so `list == Iter.map(xs, f)`
+// compares an Iter however its operands are ordered. Where each operand
+// is a List or an Iter, the fix collects each Iter with `Iter.to_list`.
+func (c *checker) noEqualityError(n *ast.Binary, left, right Type) (TypeError, bool) {
+	msg := c.noEqualityMessage(left, n.Op)
+	if msg == "" {
+		msg = c.noEqualityMessage(right, n.Op)
+	}
+	if msg == "" {
+		return TypeError{}, false
+	}
+	e := TypeError{Line: n.Line, Col: n.Col, Message: msg}
+	if fix := collectIterOperandsFix(n, left, right); fix != nil {
+		e = e.withFix(fix)
+	}
+	return e, true
+}
+
+// collectIterOperandsFix wraps each operand of n whose type is an Iter in
+// `Iter.to_list(...)`, when that leaves two Lists to compare; nil
+// otherwise.
+func collectIterOperandsFix(n *ast.Binary, left, right Type) *parser.Fix {
+	var edits []parser.Edit
+	for _, o := range []struct {
+		node ast.Node
+		t    Type
+	}{{n.Left, left}, {n.Right, right}} {
+		switch t := resolveTypeVar(o.t).(type) {
+		case *ListType:
+			continue
+		case *InterfaceType:
+			sp, ok := spanOf(o.node)
+			if !isStdIterType(t) || !ok {
+				return nil
+			}
+			start := parser.Pos{Line: sp.StartLine, Col: sp.StartCol}
+			end := parser.Pos{Line: sp.EndLine, Col: sp.EndCol}
+			edits = append(edits,
+				parser.Edit{Start: start, End: start, Text: "Iter.to_list("},
+				parser.Edit{Start: end, End: end, Text: ")"})
+		default:
+			return nil
+		}
+	}
+	if len(edits) == 0 {
+		return nil
+	}
+	return &parser.Fix{Title: "Collect the Iter with `Iter.to_list`", Edits: edits}
+}
 
 // noEqualityMessage is the diagnostic for `op` over operand type t, or "" when
 // every part of t has equality.
@@ -232,7 +286,7 @@ func noEqualityWhat(part Type) string {
 }
 
 // stdHandleTypes are std's handles, by declaring module: every std host
-// type that is not a value (rt.StdHandleTypes), a task, a channel half, a
+// type that is not a value (rt.StdHandleTypes), a task, an actor's inbox, a
 // stream, a file, a process, a connection and the like.
 var stdHandleTypes = func() map[[2]string]bool {
 	m := map[[2]string]bool{}

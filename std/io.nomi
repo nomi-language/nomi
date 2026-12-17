@@ -19,7 +19,7 @@
 //#
 //# `io.read_line()` returns `Ok(None)` at the end of the input, so a loop
 //# ends on `Ok(Some(line)) = io.read_line() else { break }`, and an
-//# `io.read_line()?` does not treat the end as a failure.
+//# `try io.read_line()` does not treat the end as a failure.
 //#
 //# The three standard streams are also values: `once` constants
 //# `io.stdin: Reader`, `io.stdout: Writer` and `io.stderr: Writer`, of the
@@ -37,7 +37,7 @@
 //# - A read of standard input that is waiting for input is a safe point. A
 //#   task canceled while it waits (`Task.cancel`, the teardown of its
 //#   `concurrent` block, a supervisor drain) unwinds there at once, as one
-//#   waiting on a channel does, and what arrives afterward is returned to
+//#   waiting on a stream does, and what arrives afterward is returned to
 //#   the next read, a partial line included.
 //#
 //# `io.terminal?(stream)` says whether one of the three, named by a
@@ -793,7 +793,7 @@ pub host type Writer
     /// what it holds. A closed writer is left alone, so `discard` after a
     /// `close` does nothing.
     ///
-    /// A writer must be closed with `Writer.close(w)?` on the success path:
+    /// A writer must be closed with `try Writer.close(w)` on the success path:
     /// the close commits the write and reports a failed close. Defer the
     /// discard on the line after the writer is made, and it throws the
     /// output away when the function leaves any other way, by an `Err` or a
@@ -881,7 +881,7 @@ pub host type Writer
 
     /// A writer that hands what is written to `write`, for code written
     /// against `Writer` that should send its bytes somewhere a function can
-    /// reach: a channel, a list, another writer. The writer is buffered, so
+    /// reach: a stream's producer, an actor, another writer. The writer is buffered, so
     /// `write` receives what accumulated when the buffer fills and on
     /// `flush` and `close`, and the boundaries of the program's writes are
     /// not kept; with `unbuffered: True` each write reaches `write` as it is
@@ -897,7 +897,11 @@ pub host type Writer
     /// nothing may run `write` then.
     ///
     /// ```nomi
-    /// w = Writer.from_fn(fn chunk -> Channel.send(sender, chunk))
+    /// chunks = Stream.new(scope, fn emit ->
+    ///     w = Writer.from_fn(fn chunk -> Ok(Emit.emit(emit, chunk)))
+    ///     report(w)
+    ///     Writer.close_quietly(w)
+    /// end)
     /// ```
     //! (_, data) = Writer.collect(fn sink ->
     //!     upper = Writer.from_fn(fn chunk ->
@@ -1182,7 +1186,7 @@ pub host type File
     /// Closes the file. A second close is `Closed`, as is every call on a
     /// closed file. A write reaches the file as it is made, so nothing is
     /// lost by a deferred `File.close_quietly`; end the success path with
-    /// `File.close(f)?` when a failed close should be reported.
+    /// `try File.close(f)` when a failed close should be reported.
     pub host fn close(f: File) -> Result<Unit, Error>
 
     /// Closes the file and ignores the outcome: the form for a `defer`.

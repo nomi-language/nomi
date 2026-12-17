@@ -76,8 +76,8 @@ func ctrlSignalIn(n ast.Node) bool {
 }
 
 // callbackCarriesSignal reports whether a call's callback ARGUMENT is a
-// function literal (a lambda, or a capture, which lowers as one) whose own
-// body can produce a control signal: a `break` or `continue` of its own.
+// lambda whose own body can produce a control signal: a `break` or
+// `continue` of its own.
 //
 // Separate from ctrlSignalIn because the two answer opposite questions about
 // the same node: ctrlSignalIn stops AT a lambda (it is walking one lambda's
@@ -87,8 +87,6 @@ func ctrlSignalIn(n ast.Node) bool {
 func (g *gen) callbackCarriesSignal(arg ast.Node) bool {
 	switch t := arg.(type) {
 	case *ast.Lambda:
-		return ctrlSignalIn(t.Body)
-	case *ast.Capture:
 		return ctrlSignalIn(t.Body)
 	}
 	// A callback reached through a binding is refused for the seed's reason

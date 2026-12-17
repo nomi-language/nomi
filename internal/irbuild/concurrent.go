@@ -12,19 +12,18 @@ import ()
 
 // taskFn is one `Task` function this builder lowers.
 //
-// The shape is channelFn's and for channelFn's reason: every declaration in
-// std/tasks is a `pub host fn ...<T>`, so `stdCandidateFor` short-circuits at
-// `case generic:` before it asks anything about a signature and the stdlib index
-// carries a refusal for all six. What differs from channels is where the type
-// argument comes from — a Task function's first parameter or its lambda argument
-// carries it, so no turbofish is needed and none appears in the corpus.
+// Every declaration in std/tasks is a `pub host fn ...<T>`, so
+// `stdCandidateFor` short-circuits at `case generic:` before it asks anything
+// about a signature and the stdlib index carries a refusal for all of them.
+// The type argument comes from a Task function's first parameter or its
+// lambda argument, so no turbofish is needed and none appears in the corpus.
 type taskFn struct {
 	// args is the Nomi arity.
 	args int
-	// spawn marks the rows whose argument is a CALLBACK rather than a value,
-	// so the result type is read off the lambda's own kind rather than off the
-	// checker's instantiated return.
-	spawn bool
+	// callback marks the rows with an argument that is a CALLBACK rather
+	// than a value, so the result type is read off the lambda's own kind
+	// rather than off the checker's instantiated return.
+	callback bool
 }
 
 // taskFuncs is the lowered surface of `impl Task<T>`.
@@ -32,23 +31,28 @@ type taskFn struct {
 // Keyed by NAME rather than positional, so a row may be added anywhere; the
 // append-only rule the spec tables carry does not apply here.
 //
-// `spawn` and `spawn_all` both take a CALLBACK and both therefore set `spawn`,
-// which routes them to their own arms. What they do NOT share is which callback
-// shapes they accept, and the reason is which thing carries the frame:
-// `spawn`'s callback BECOMES the task body, so it must be one this builder
-// lowered; `spawn_all`'s is CALLED BY rt with rt's own per-item frame, so a
-// module function's own name works. See taskSpawnAll.
+// `spawn`, `spawn_all` and std's internal `spawn_with_timeout` take a CALLBACK
+// and therefore set `callback`:
+// they lower on the owner arm (ownerSpawn, ownerSpawnAll). taskCall lowers
+// the rest, and std/actors/host's `Slot.run`, which also takes one, on its
+// own (slotRun).
 var taskFuncs = map[string]taskFn{
-	"spawn":     {args: 1, spawn: true},
-	"spawn_all": {args: 3, spawn: true},
+	"spawn":     {args: 2, callback: true},
+	"spawn_all": {args: 4, callback: true},
 	"await":     {args: 1},
 	"outcome":   {args: 1},
 	"cancel":    {args: 1},
 	"await_all": {args: 1},
+	// std's own waits on how tasks ended, under Task.race, Task.with_timeout,
+	// Task.await_all_ok and Task.stream.
+	"first_ended":   {args: 1},
+	"ended_within?": {args: 2},
+	// std's own spawn under Task.with_timeout.
+	"spawn_with_timeout": {args: 3, callback: true},
 }
 
 // taskSpec is the `Task` row of the generic-std-host table, resolved by
-// (origin, name) so a reorder cannot repoint it silently — channelSpec's form.
+// (origin, name) so a reorder cannot repoint it silently.
 var taskSpec = genHostSpecFor("std/tasks", "Task")
 
 // taskElem reads the payload kind off a `Task<T>`, by SPEC POINTER rather than
@@ -62,7 +66,7 @@ func taskElem(k kind) (kind, bool) {
 	return args[0], true
 }
 
-// --- Supervisor.spawn ---------------------------------------------------------
+// --- Task handles --------------------------------------------------------------
 
 // taskHandleKind is the kind of `Task<payload>`.
 //

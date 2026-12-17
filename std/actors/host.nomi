@@ -1,0 +1,118 @@
+//# The rt-backed half of std::actors: an actor's inbox (rt's ActorInbox)
+//# and the slot a call's answer arrives in (rt's ReplySlot). It is
+//# internal; a program imports std::actors.
+
+import
+    bool.Bool
+    duration.Duration
+    int.PositiveInt
+    option.Option
+    tasks.{Closer, Outcome}
+    unit.Unit
+end
+
+/// An actor's queue of messages, of type `M`: the actor's task takes them
+/// in the order they were put, and closing it tells the task that no more
+/// will come. A put waits while it holds `size` messages; `hand_back` and
+/// `put_after` never wait and queue past the size. A wait on it is a wait
+/// like any other: the waiting task's cancellation ends it, and a wait no
+/// task can end is a deadlock.
+host type Inbox<M>
+    /// An empty inbox that holds `size` messages before a put waits.
+    /// `take` answers `closed` once the inbox is closed and every message
+    /// queued is taken.
+    host fn new(size: PositiveInt, closed: M) -> Inbox<M>
+
+    /// Queues `message`, waiting while the inbox is full. False when the
+    /// inbox is closed, before the put or while it waits.
+    host fn put?(inbox: Inbox<M>, message: M) -> Bool
+
+    /// Queues `message` when the inbox has room, and never waits:
+    /// `Some(True)` when it is queued, `Some(False)` when the inbox is full
+    /// and it is dropped, and `None` when the inbox is closed.
+    host fn put_now(inbox: Inbox<M>, message: M) -> Option<Bool>
+
+    /// Queues `message` once `delay` has passed on the clock in force, at
+    /// once for a `delay` of zero or less, past the inbox's size when it is
+    /// full, and drops it when the inbox has closed by then. No task waits
+    /// for it, so a block's end and a supervisor's drain leave it pending.
+    /// Put by the task that serves the inbox, it is dropped when that run of
+    /// the task ends, pending or queued.
+    host fn put_after(inbox: Inbox<M>, delay: Duration, message: M) -> Unit
+
+    /// Queues `message` at once and never waits: past the inbox's size when
+    /// it is full, and on a closed inbox too, where the actor still taking
+    /// what was queued takes it. An answer nobody read goes back to its
+    /// actor with it, from the actor's own task too, where a put on its own
+    /// full inbox would wait for good.
+    host fn hand_back(inbox: Inbox<M>, message: M) -> Unit
+
+    /// The next message, waiting while the inbox is open and empty, and the
+    /// inbox's `closed` message once it is closed and every message queued
+    /// is taken.
+    host fn take(inbox: Inbox<M>) -> M
+
+    /// Closes the inbox: a later put answers False, and so does one waiting
+    /// for room. The messages queued stay for `take`. A second close does
+    /// nothing.
+    host fn close(inbox: Inbox<M>) -> Unit
+
+    /// Holds `kept` beside the queue for the actor's next run, in place of
+    /// what was held. Only the actor's own task calls it and `kept`.
+    host fn keep<K>(inbox: Inbox<M>, kept: K) -> Unit
+
+    /// What `keep` holds, read back as the type it was given, or `none`
+    /// when nothing was kept.
+    host fn kept<K>(inbox: Inbox<M>, none: K) -> K
+
+    /// What `Owner.serve` takes to close the inbox when the owner begins to
+    /// end, or a supervisor's drain starts.
+    host fn closer(inbox: Inbox<M>) -> Closer
+end
+
+/// One call's answer, or the refusal that says why none will come. The
+/// caller waits on it, the call's function answers it, and the caller
+/// withdraws from it when it leaves without the answer. Each move is atomic, so an
+/// answer and a withdrawal that race have one order. It holds a value of
+/// any type, so a message on an actor's inbox carries it whatever the call
+/// answers: std::actors reads it back as the type it put in.
+host type Slot
+    /// A slot with no answer.
+    host fn new() -> Slot
+
+    /// Hands `value` to the caller, waking it if it waits. False when no
+    /// caller will read it and the function that sent it keeps its state:
+    /// the caller withdrew before the function ran or after it ended, or the
+    /// slot holds an answer already. A value sent by a function that the
+    /// caller's withdrawal is stopping answers True, since the actor keeps
+    /// its earlier state and handed nothing out.
+    host fn answer?<A>(slot: Slot, value: A) -> Bool
+
+    /// Tells the caller why no answer will come. A slot answered or
+    /// withdrawn already keeps what it has.
+    host fn refuse<E>(slot: Slot, error: E) -> Unit
+
+    /// Waits for the answer, as any wait does: the caller's cancellation
+    /// ends it, and a wait no task can end is a deadlock. True for an
+    /// answer and False for a refusal, which `value` then gives.
+    host fn wait?(slot: Slot) -> Bool
+
+    /// The answer or the refusal the slot holds, once `wait?` has said
+    /// which, or once `withdraw?` is True.
+    host fn value<A>(slot: Slot) -> A
+
+    /// The caller leaves without its answer. A function running for the
+    /// call is stopped as a canceled task is, and a call still queued is
+    /// never run. True when an answer had arrived that the caller did not
+    /// take.
+    host fn withdraw?(slot: Slot) -> Bool
+
+    /// Runs `body` in the task that calls it until it ends or the slot's
+    /// caller withdraws, and returns how it ended, as `Task.outcome` does:
+    /// `Completed` with its value, `Failed` with its trap, or `Canceled`
+    /// when the caller withdrew while it ran, before it answered, which
+    /// stops `body` as a canceled task is stopped, or before it started,
+    /// which runs nothing. A cancellation of the task that calls it is not
+    /// an answer: it stops that task.
+    host fn run<T>(slot: Slot, body: () -> T) -> Outcome<T>
+end

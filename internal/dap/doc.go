@@ -58,6 +58,5 @@
 // runs every statement before T again. A read that an `io.capture` or
 // `io.replay` answers runs again instead of being recorded, so the capture's
 // transcript replays too. A replay cannot reproduce how tasks interleave, so
-// step back turns off at the first task, `concurrent`, supervisor or
-// channel.
+// step back turns off at the first task, `concurrent` or supervisor.
 package dap

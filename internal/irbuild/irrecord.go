@@ -206,7 +206,7 @@ func (bl *irScalarBuilder) structMergeVals(k kind, base ir.Temp, lit *ast.Struct
 		if !found {
 			return nil, nil, false
 		}
-		if readsCurrent(f.Value) {
+		if bl.g.readsCurrent(f.Value) {
 			sub, ok := bl.updateBaseField(f.Value, k, base, f.Name, fk)
 			if !ok {
 				return nil, nil, false
@@ -284,7 +284,7 @@ func (bl *irScalarBuilder) structUpdateCall(t *ast.Call) (ir.Temp, kind, bool, b
 		return bl.structUpdateValue(t, ops)
 	}
 	recorded := bl.recording > 0 && bl.qualRecord == t
-	if (ops.patchFirst || recorded) && patchHasHole(lit) {
+	if (ops.patchFirst || recorded) && bl.g.patchHasHole(lit) {
 		return bl.structUpdateHoles(t, ops, lit, recorded)
 	}
 	if ops.patchFirst || recorded {

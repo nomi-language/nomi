@@ -133,7 +133,7 @@ var outcomeFailure = &namedPayloadSpec{
 		// variant is live at a time, so rt.Failure declares a single `Msg`
 		// exactly as rt.CalendarError declares one for five variants.
 		{nomi: "Panicked", payload: kindString, field: "Msg"},
-		{nomi: "Errored", payload: kindString, field: "Msg"},
+		{nomi: "Trapped", payload: kindString, field: "Msg"},
 	},
 }
 

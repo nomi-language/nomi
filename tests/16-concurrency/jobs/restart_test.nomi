@@ -1,0 +1,68 @@
+//# A worker whose claimer crashes while jobs run: its supervisor starts
+//# the claimer again, and the new one counts the runs still going, so the
+//# worker never holds more jobs than `max_running`. Virtual time makes the
+//# waits free.
+
+import
+    std::duration.Duration
+    std::instant.Instant
+    std::jobs.{self, Worker}
+    std::jobs::testing.{JobState, Memory}
+    std::sql::testing.Fake
+    std::testing.Clock
+    std::timer
+    app.{self, App, Greeting, greet_job, long_job}
+end
+
+fn holding(state: JobState) -> Int
+    Memory.jobs(App.crashed) |> Iter.count_by(fn job -> job.state == state)
+end
+
+// The most jobs the store held running at once over `checks` looks 100 ms
+// apart.
+fn most_running(checks: Int) -> Int
+    now = holding(JobState.Running)
+    if checks == 0 then return now
+    timer.sleep(Duration.milliseconds(100))
+    Int.max(now, most_running(checks - 1))
+end
+
+group "a worker whose claimer crashes"
+    clock Clock.Virtual
+
+    boot app.boot()
+
+    test "a claimer started again counts the jobs still running"
+        _ = try jobs.enqueue(App.crashed, Fake.new(App.fakes), long_job, Greeting{name: "a"})
+        // The first claim takes `a` and the second traps, which ends the
+        // claimer while `a` runs.
+        must Worker.start(App.crashing, [long_job])
+        assert app.next_report() == "started a"
+
+        Iter.each(["b", "c", "d"], fn name ->
+            _ = jobs.enqueue(App.crashed, Fake.new(App.fakes), long_job, Greeting{name:})
+        end)
+
+        // Ten seconds covers the claimer's restart, after at most a second.
+        assert most_running(100) == 2
+        assert holding(JobState.Available) == 2
+    end
+
+    test "a claimer started again still looks for jobs due later"
+        // The first claim finds nothing and sets a timer, and the claim the
+        // timer starts traps. The new start sets a timer of its own.
+        must Worker.start(App.crashing, [greet_job])
+        timer.sleep(Duration.seconds(5))
+
+        // The wake of this enqueue finds nothing due.
+        _ = try jobs.enqueue(
+            App.crashed,
+            Fake.new(App.fakes),
+            greet_job,
+            Greeting{name: "later"},
+            run_at: Some(Instant.now() + Duration.seconds(2)),
+        )
+
+        assert app.next_report() == "hello, later"
+    end
+end

@@ -54,8 +54,8 @@ end`
 }
 
 // An impl block's own `where T: Decode` bounds T in the block's bodies as a
-// function's `where` does, so `decode` in `T.decode(n)` and in the partial
-// `T.decode(&1)` references the bound's method, at its position.
+// function's `where` does, so `decode` in the call `T.decode(n)` and in the
+// function value `T.decode` references the bound's method, at its position.
 func TestTypeParamQualifiedDispatch_MethodReferenceUnderAnImplWhere(t *testing.T) {
 	src := `interface Decode
   fn decode(n: Int) -> self
@@ -73,7 +73,7 @@ end
 impl Decode for Pair<T> where T: Decode
   fn decode(n: Int) -> Pair<T>
     _ = T.decode(n)
-    both(n, &T.decode(&1))
+    both(n, T.decode)
   end
 end
 `
@@ -81,7 +81,7 @@ end
 	if len(errs) != 0 {
 		t.Fatalf("the front end rejects this, so nothing below is tested: %v", errs)
 	}
-	for _, pos := range []analysis.Pos{{Line: 16, Col: 11}, {Line: 17, Col: 16}} {
+	for _, pos := range []analysis.Pos{{Line: 16, Col: 11}, {Line: 17, Col: 15}} {
 		sym := fa.References[pos]
 		if sym == nil || sym.Kind != analysis.SymbolInterfaceMethod || sym.OwningInterface != "Decode" {
 			t.Errorf("%d:%d: reference %+v, want the Decode interface's decode", pos.Line, pos.Col, sym)

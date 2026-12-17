@@ -78,10 +78,9 @@ func compose(outer, inner Variance) Variance {
 var varianceCache ownedCache[TypeParam_, []Variance]
 
 // TypeParamVariances is the variance of each of t's type parameters, where
-// t is a user-declared generic struct, enum or distinct type, or std's
-// Option or Result. It
-// is nil for any other type, and for a declaration whose body is not built
-// yet, whose arguments then compare exactly.
+// t is a generic enum, std's included, or a user-declared generic struct or
+// distinct type. It is nil for any other type, and for a declaration whose
+// body is not built yet, whose arguments then compare exactly.
 func TypeParamVariances(t Type) []Variance {
 	defs, ok := variantDecl(t)
 	if !ok {
@@ -126,14 +125,11 @@ func variantDecl(t Type) ([]*TypeParam_, bool) {
 		if t.unbuilt != nil || len(t.TypeParamDefs) == 0 {
 			return nil, false
 		}
-		if isStdOrigin(t.Origin) && !stdCollectionArgs(t) {
-			return nil, false
-		}
 		return t.TypeParamDefs, true
 	case *DistinctType:
 		// A program's generic distinct type, whose variance is its inner
 		// type's, as a newtype's is (`type Ids<T> List<T>` is covariant).
-		// A std or host one (`Task<T>`, `Channel<T>`) has no inner type
+		// A std or host one (`Task<T>`, `Vector<T>`) has no inner type
 		// the program can see.
 		// A generic subtype's, std's among them, is its parents', whose
 		// values its values are (subtype.go).

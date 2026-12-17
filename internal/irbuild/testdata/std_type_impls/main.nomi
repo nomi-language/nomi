@@ -10,7 +10,7 @@ import
 end
 
 fn all(values: List<ToV>) -> List<V>
-    values |> Iter.map(&ToV.to_v(&1)) |> Iter.to_list()
+    values |> Iter.map(ToV.to_v) |> Iter.to_list()
 end
 
 fn main()

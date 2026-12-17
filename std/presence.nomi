@@ -68,8 +68,8 @@ pub enum Presence<T>
     end
 
     /// Applies `f` to the value inside Present. Absent stays Absent.
-    //! assert Presence.map(Presence.Present(3), &(&1 * 2)) == Presence.Present(6)
-    //! assert Presence.map(Presence.Absent, &(&1 * 2)) == Presence.Absent
+    //! assert Presence.map(Presence.Present(3), fn n -> n * 2) == Presence.Present(6)
+    //! assert Presence.map(Presence.Absent, fn n -> n * 2) == Presence.Absent
     //
     pub fn map<T, U>(presence: Presence<T>, f: (T) -> U) -> Presence<U>
         case presence
@@ -114,7 +114,7 @@ pub enum Presence<T>
     end
 
     /// Converts Presence to Option: Present(v) becomes Some(v), and Absent
-    /// becomes None. Where absence is a failure, `Presence.to_option(p)?`
+    /// becomes None. Where absence is a failure, `try Presence.to_option(p)`
     /// propagates it.
     //! assert Presence.to_option(Presence.Present(3)) == Option.Some(3)
     //! absent: Presence<Int> = Presence.Absent

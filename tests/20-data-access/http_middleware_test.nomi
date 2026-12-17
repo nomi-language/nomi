@@ -24,7 +24,7 @@ fn preflight(origin: String) -> Request
     {
         ..asking,
 
-        headers: ..
+        headers: old
         |> Headers.set("Access-Control-Request-Method", "PUT")
         |> Headers.set("Access-Control-Request-Headers", "content-type"),
     }

@@ -391,19 +391,13 @@ func (r *selfRecursion) isSelfCallee(callee ast.Node) bool {
 }
 
 // call normalizes a call or a pipe into its callee and arguments. ok is
-// false for anything else, for a partial capture's call (`&f(&1, x)` builds
-// a function rather than calling one), and for a call with explicit type
-// arguments, which may name another instantiation.
+// false for anything else, and for a call with explicit type arguments,
+// which may name another instantiation.
 func call(n ast.Node) (callee ast.Node, args []ast.Node, ok bool) {
 	switch x := unparen(n).(type) {
 	case *ast.Call:
 		if len(x.TypeArgs) > 0 {
 			return nil, nil, false
-		}
-		for _, a := range x.Args {
-			if isPlaceholderArg(a) {
-				return nil, nil, false
-			}
 		}
 		return x.Func, x.Args, true
 	case *ast.Binary:
@@ -1034,7 +1028,7 @@ func (r *selfRecursion) mayCallUncached(n ast.Node) bool {
 	case nil:
 		return false
 	case *ast.Ident, *ast.TypeIdent, *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit,
-		*ast.CodepointLit, *ast.StringLit, *ast.Lambda, *ast.Capture, *ast.FuncDef, *ast.Placeholder, *ast.PlaceholderParam:
+		*ast.CodepointLit, *ast.StringLit, *ast.Lambda, *ast.FuncDef:
 		return false
 	case *ast.ExprStmt:
 		return r.mayCall(x.Expr)
@@ -1124,7 +1118,7 @@ func (r *selfRecursion) mayExitUncached(n ast.Node) bool {
 	case nil:
 		return false
 	case *ast.Ident, *ast.TypeIdent, *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit,
-		*ast.CodepointLit, *ast.StringLit, *ast.Lambda, *ast.Capture, *ast.FuncDef, *ast.Placeholder, *ast.PlaceholderParam:
+		*ast.CodepointLit, *ast.StringLit, *ast.Lambda, *ast.FuncDef:
 		return false
 	case *ast.Return, *ast.TryOp, *ast.Break, *ast.Continue:
 		return true

@@ -14,9 +14,9 @@ import (
 // seeds mostly produces parse errors; these programs instead recombine
 // constructs the checker accepts, type-directed so that most of them check:
 // the same value reached through user generic functions at new type
-// arguments, lambdas, named functions, nested functions, constructors and
-// partial applications as callbacks, pipes and `then` stages, blocks, `if`
-// and `case`, `?`, and values wrapped in Some, Ok, tuples, lists, a
+// arguments, lambdas, named functions, nested functions and constructors
+// as callbacks, pipes and `then` stages, blocks, `if` and `case`, `?`, and
+// values wrapped in Some, Ok, tuples, lists, a
 // generic struct, a generic enum and a distinct type, and functions held in
 // tuples and boxes and called through the field chain that reads them. A
 // program's types sit at file level or inside the body that uses them, and
@@ -590,7 +590,10 @@ func (g *gen) callback(u, t *gt, depth int, sc []gvar, annotate bool) string {
 	if u.eq(t) {
 		opts = append(opts,
 			func() string { return "ident" },
-			func() string { return "&pick(" + g.boolLit() + ", &1, " + g.expr(t, depth-1, sc) + ")" })
+			func() string {
+				x := g.fresh("x")
+				return "fn " + x + ": " + u.String() + " -> pick(" + g.boolLit() + ", " + x + ", " + g.expr(t, depth-1, sc) + ")"
+			})
 	}
 	switch {
 	case u.eq(tInt) && t.eq(tMeters):
@@ -701,8 +704,8 @@ func (g *gen) expr(t *gt, depth int, sc []gvar) string {
 			return "begin\n" + f + ": " + ft.String() + " = " + cb + "\n" + f + "(" + g.expr(u, d, sc) + ")\nend"
 		},
 		func() string {
-			f := g.fresh("partial")
-			return "begin\n" + f + " = &pick(" + g.boolLit() + ", &1, " + g.expr(t, d, sc) + ")\n" + f + "(" + g.expr(t, d, sc) + ")\nend"
+			f, x := g.fresh("lam"), g.fresh("x")
+			return "begin\n" + f + " = fn " + x + ": " + t.String() + " -> pick(" + g.boolLit() + ", " + x + ", " + g.expr(t, d, sc) + ")\n" + f + "(" + g.expr(t, d, sc) + ")\nend"
 		},
 	)
 	add(
@@ -1341,7 +1344,7 @@ var genDisplayValues = []func(n int) string{
 // Display's existential is expected, in every position that moves a value
 // into it: a nested fn's result and early `return`, `if` and `case` arms as
 // a result and under a binding annotation, an annotated binding, an
-// argument, a partial application's bound argument, a struct field, a
+// argument, an argument a lambda passes on, a struct field, a
 // list's elements, a lambda's result under an annotated function type, a
 // list held as Display itself, a tuple's part, a map's values and a
 // record's field paired by `Iter.with_index`. Each value is then shown
@@ -1394,7 +1397,7 @@ func (g *gen) erasedBlock() string {
 		if r.Intn(2) == 0 {
 			fmt.Fprintf(&out, "io.print(%s(%s, 1))\n", name("ef"), val())
 		} else {
-			fmt.Fprintf(&out, "%s = &%s(%s, &1)\nio.print(%s(2))\n", name("ep"), name("ef"), val(), name("ep"))
+			fmt.Fprintf(&out, "%s = fn n: Int -> %s(%s, n)\nio.print(%s(2))\n", name("ep"), name("ef"), val(), name("ep"))
 		}
 	case 6:
 		fmt.Fprintf(&out, "struct %s\nd: Display\nend\n", name("Held"))
@@ -1766,16 +1769,17 @@ func (g *gen) callBlock() string {
 	out.WriteString("begin\n")
 	switch r.Intn(13) {
 	case 12:
-		// A capture: an operator, one parameter used twice, a filter's
+		// A lambda: an operator, one parameter used twice, a filter's
 		// predicate and a tuple literal.
-		forms := []string{"Iter.map([1, %d], &(&1 * 2 + 1))", "Iter.map([1, %d], &(&1 * &1))", "Iter.filter([1, %d], &(&1 > 1))", "Iter.map([1, %d], &(&1, 0))"}
+		forms := []string{"Iter.map([1, %d], fn x -> x * 2 + 1)", "Iter.map([1, %d], fn x -> x * x)", "Iter.filter([1, %d], fn x -> x > 1)", "Iter.map([1, %d], fn x -> (x, 0))"}
 		fmt.Fprintf(&out, "io.inspect(%s |> Iter.to_list())\n", fmt.Sprintf(forms[r.Intn(len(forms))], n))
 	case 11:
-		// A partial that leaves a slot with a computed default unmentioned,
-		// before a slot it names or after the open one.
+		// A lambda or a copy of a function that leaves a slot with a
+		// computed default unmentioned, before a slot it names or after the
+		// one it passes.
 		fmt.Fprintf(&out, "fn %s(a: Int, b: Int = a + %d, c: Int = 0) -> Int\na * 100 + b * 10 + c\nend\n", name("cpf"), n)
-		partials := []string{"&%s(&1, c: 1)", "&%s(&1)", "&%s(c: 2, a: &1)"}
-		fmt.Fprintf(&out, "%s = %s\n", name("cpg"), fmt.Sprintf(partials[r.Intn(len(partials))], name("cpf")))
+		values := []string{"fn x: Int -> %s(x, c: 1)", "%s", "fn x: Int -> %s(c: 2, a: x)"}
+		fmt.Fprintf(&out, "%s = %s\n", name("cpg"), fmt.Sprintf(values[r.Intn(len(values))], name("cpf")))
 		fmt.Fprintf(&out, "io.inspect(%s(%d))\n", name("cpg"), n)
 	case 10:
 		// A typed literal whose handler answers a function.
@@ -1800,16 +1804,16 @@ func (g *gen) callBlock() string {
 		fmt.Fprintf(&out, "io.inspect(%s(1))\n", name("cdf"))
 	case 6:
 		// A lambda with a default, captured by another closure and called
-		// there short, by name and partially.
-		calls := []string{"%s(2)", "%s(y: 3, x: 2)", "(&%s(&1, 3))(2)", "(&%s(2, &1))(4)"}
+		// there short, by name and through a lambda.
+		calls := []string{"%s(2)", "%s(y: 3, x: 2)", "(fn a: Int -> %s(a, 3))(2)", "(fn a: Int -> %s(2, a))(4)"}
 		call := fmt.Sprintf(calls[r.Intn(len(calls))], name("cf"))
 		fmt.Fprintf(&out, "%s = fn x: Int, y: Int = x + %d -> x * y\n", name("cf"), n)
 		fmt.Fprintf(&out, "%s = fn -> %s\n", name("cg"), call)
 		fmt.Fprintf(&out, "io.inspect(%s())\n", name("cg"))
 	case 7:
-		// A partial over a generic helper whose instantiation leaves a
-		// hole: the Result's error type.
-		fmt.Fprintf(&out, "%s = &pick(%s, &1, Some(Ok(%d)))\n", name("cp"), g.boolLitFrom(r), n)
+		// A lambda over a generic helper, called with a value whose type
+		// leaves the Result's error type to the lambda's parameter.
+		fmt.Fprintf(&out, "%s = fn x: Option<Result<Int, String>> -> pick(%s, x, Some(Ok(%d)))\n", name("cp"), g.boolLitFrom(r), n)
 		fmt.Fprintf(&out, "io.inspect(%s(None))\n", name("cp"))
 	case 5:
 		// A generic helper with a destructuring parameter and a default
@@ -1819,29 +1823,29 @@ func (g *gen) callBlock() string {
 		fmt.Fprintf(&out, "io.inspect(%s(keep: True, (%d, \"x\")))\n", name("csw"), n)
 		fmt.Fprintf(&out, "io.inspect(%s((%d, %s), fallback: 9, keep: %s))\n", name("csw"), n, g.boolLitFrom(r), g.boolLitFrom(r))
 	case 0:
-		fmt.Fprintf(&out, "%s = concurrent\n%s = Task.spawn(body: fn -> %d)\nTask.await(task: %s)\nend\n", name("ct"), name("tk"), n, name("tk"))
+		fmt.Fprintf(&out, "%s = concurrent %s\n%s = Task.spawn(body: fn -> %d, scope: %s)\nTask.await(task: %s)\nend\n", name("ct"), name("cs"), name("tk"), n, name("cs"), name("tk"))
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("ct"))
 	case 1:
-		fmt.Fprintf(&out, "%s = Channel.buffered<Int>(1)\n", name("ch"))
+		emit := fmt.Sprintf("fn e -> Emit.emit(value: %d, emit: e)", n)
 		if r.Intn(2) == 0 {
-			fmt.Fprintf(&out, "_ = Sender.send(value: %d, sender: %s.sender)\n", n, name("ch"))
-		} else {
-			fmt.Fprintf(&out, "_ = Sender.send(%s.sender, value: %d)\n", name("ch"), n)
+			emit = fmt.Sprintf("fn e -> Emit.emit(e, value: %d)", n)
 		}
-		fmt.Fprintf(&out, "io.inspect(Receiver.receive(receiver: %s.receiver))\n", name("ch"))
+		fmt.Fprintf(&out, "%s = concurrent %s\n%s = Stream.new(produce: %s, owner: %s)\nStream.next(stream: %s)\nend\n",
+			name("ct"), name("cs"), name("st"), emit, name("cs"), name("st"))
+		fmt.Fprintf(&out, "io.inspect(%s)\n", name("ct"))
 	case 2:
-		fmt.Fprintf(&out, "%s = Context.with_value(value: %d, c: Context.root())\n", name("cx"), n)
-		fmt.Fprintf(&out, "io.inspect(Context.value(value_type: Int, c: %s))\n", name("cx"))
+		fmt.Fprintf(&out, "%s = Task.with_timeout(body: fn -> %d, timeout: Duration.seconds(5))\n", name("cx"), n)
+		fmt.Fprintf(&out, "io.inspect(%s)\n", name("cx"))
 	case 3:
 		fmt.Fprintf(&out, "fn %s() -> Int\n%d\nend\n", name("cw"), n)
-		fmt.Fprintf(&out, "%s = concurrent\nTask.await(Task.spawn(%s))\nend\n", name("ct"), name("cw"))
+		fmt.Fprintf(&out, "%s = concurrent %s\nTask.await(Task.spawn(%s, %s))\nend\n", name("ct"), name("cs"), name("cs"), name("cw"))
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("ct"))
 	default:
 		sources := []string{fmt.Sprintf("Vector[%d, 2]", n), fmt.Sprintf("Set[%d]", n), fmt.Sprintf("1..=%d", n+1),
 			fmt.Sprintf("[%d] |> Iter.map(fn x: Int -> x + 1)", n), fmt.Sprintf("[%d]", n)}
 		fmt.Fprintf(&out, "fn %s(x: Int) -> Int\nx * 2\nend\n", name("cd"))
-		fmt.Fprintf(&out, "%s = concurrent\nTask.await_all(Task.spawn_all(%s, %s, max_running: %d))\nend\n",
-			name("ct"), sources[r.Intn(len(sources))], name("cd"), n+1)
+		fmt.Fprintf(&out, "%s = concurrent %s\nTask.await_all(Task.spawn_all(%s, %s, %s, max_running: %d))\nend\n",
+			name("ct"), name("cs"), name("cs"), sources[r.Intn(len(sources))], name("cd"), n+1)
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("ct"))
 	}
 	out.WriteString("end\n")
@@ -1854,8 +1858,8 @@ func (g *gen) callBlock() string {
 // arm of which leaves, in parentheses, under `not` or as a call's argument,
 // a failing `?`), a nested fn's destructuring parameter, and a
 // `Struct.update` patch that is a value rather than a literal, and a
-// partial whose open slot has a computed default, and a Context value keyed
-// by a std type with an rt Go type, list patterns over `[]` and of a suffix
+// partial whose open slot has a computed default, a std type with an rt Go
+// type through generic std functions, list patterns over `[]` and of a suffix
 // alone, and a value of a block-local type escaping its block.
 func (g *gen) leaveBlock() string {
 	r := g.leave
@@ -1902,19 +1906,22 @@ func (g *gen) leaveBlock() string {
 		fmt.Fprintf(&out, "io.inspect(case []\n%s -> %d\n_ -> %d\nend)\n", heads[r.Intn(3)], n, n+1)
 		fmt.Fprintf(&out, "io.inspect(case [%d, %d]\n[_, _, _] -> 0\n[..%s] -> Iter.count(%s)\nend)\n", n, n+1, name("lr"), name("lr"))
 	case 7:
-		// A Context value keyed by std's rt-backed Duration or Codepoint.
-		vals := [][2]string{{fmt.Sprintf("Duration.seconds(%d)", n), "Duration"}, {"'c'", "Codepoint"}}
+		// A std rt-backed Duration or Codepoint through generic std
+		// functions.
+		vals := []string{fmt.Sprintf("Duration.seconds(%d)", n), "'c'"}
 		v := vals[r.Intn(2)]
-		fmt.Fprintf(&out, "%s = Context.with_value(Context.root(), %s)\n", name("lx"), v[0])
-		fmt.Fprintf(&out, "io.inspect(Context.value(%s, %s))\n", name("lx"), v[1])
-		fmt.Fprintf(&out, "io.inspect(Context.value(Context.root(), %s))\n", v[1])
+		fmt.Fprintf(&out, "%s = Some(%s)\n", name("lx"), v)
+		fmt.Fprintf(&out, "io.inspect(Option.map(%s, fn x -> [x, x]))\n", name("lx"))
+		fmt.Fprintf(&out, "io.inspect(Option.with_default(None, %s))\n", v)
 	case 6:
-		// A partial whose open slot has a computed default, over a nested
-		// fn, called omitting the slot and giving it.
+		// Lambdas over a nested fn whose slot has a computed default, one
+		// omitting the slot and one giving it.
 		fmt.Fprintf(&out, "fn %s(a: Int, b: Int = a * %d + 1) -> Int\na + b\nend\n", name("lo"), n)
-		fmt.Fprintf(&out, "%s = &%s(%d, &1)\n", name("lq"), name("lo"), r.Intn(9))
+		k := r.Intn(9)
+		fmt.Fprintf(&out, "%s = fn -> %s(%d)\n", name("lq"), name("lo"), k)
+		fmt.Fprintf(&out, "%s = fn b: Int -> %s(%d, b)\n", name("lqb"), name("lo"), k)
 		fmt.Fprintf(&out, "io.inspect(%s())\n", name("lq"))
-		fmt.Fprintf(&out, "io.inspect(%s(%d))\n", name("lq"), r.Intn(9))
+		fmt.Fprintf(&out, "io.inspect(%s(%d))\n", name("lqb"), r.Intn(9))
 	case 5:
 		// A Struct.update patch held in a binding or answered by a call.
 		fmt.Fprintf(&out, "struct %s\nname: String\nage: Int\nend\n", name("Lu"))
@@ -1962,7 +1969,7 @@ func (g *gen) leaveBlock() string {
 
 // holdBlock writes a block over values a container or a variant holds:
 // a variant whose payload has one value (Unit, a marker), a Range in an
-// Option, a map of Iters, ChannelClosed inspected, a record hashed,
+// Option, a map of Iters, TimedOut inspected, a record hashed,
 // `Equatable.equal?` over tuples through a bound, and a partial that leaves
 // a defaulted slot open, passed through a generic call.
 // boundedBlockStart and boundedBlockEnd fence a block whose loops,
@@ -2014,7 +2021,7 @@ func (g *gen) holdBlock() string {
 		fmt.Fprintf(&out, "%s: Map<String, Iter<Int>> = {\"a\" => [%d, 2] |> Iter.map(fn x: Int -> x + 1)}\n", name("hm"), n)
 		fmt.Fprintf(&out, "io.inspect(Map.get(%s, \"a\") |> Option.map(fn it: Iter<Int> -> Iter.to_list(it)))\n", name("hm"))
 	case 3:
-		fmt.Fprintf(&out, "%s: Result<Unit, ChannelClosed> = %s\n", name("hc"), []string{"Ok(Unit)", "Err(ChannelClosed)"}[r.Intn(2)])
+		fmt.Fprintf(&out, "%s: Result<Unit, TimedOut> = %s\n", name("hc"), []string{"Ok(Unit)", "Err(TimedOut)"}[r.Intn(2)])
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("hc"))
 	case 4:
 		fmt.Fprintf(&out, "io.inspect(Hashable.hash({a: %d, b: \"x\"}) == Hashable.hash({b: \"x\", a: %d}))\n", n, n+r.Intn(2))
@@ -2027,7 +2034,7 @@ func (g *gen) holdBlock() string {
 		fmt.Fprintf(&out, "io.inspect(Equatable.equal?({a: %d}, {a: %d}))\n", n, n+r.Intn(2))
 	default:
 		fmt.Fprintf(&out, "fn %s(a: Int, b: Int = %d) -> Int\na * 10 + b\nend\n", name("hd"), n)
-		fmt.Fprintf(&out, "%s = &%s(&1, b: &2)\n", name("hp"), name("hd"))
+		fmt.Fprintf(&out, "%s = fn a: Int, b: Int = %d -> %s(a, b: b)\n", name("hp"), n, name("hd"))
 		fmt.Fprintf(&out, "io.inspect(%s(%d))\n", name("hp"), n)
 		fmt.Fprintf(&out, "io.inspect(ident(%s)(%d, 1))\n", name("hp"), n)
 		fmt.Fprintf(&out, "io.inspect(Some(%s) |> Option.map(fn f: (Int, Int) -> Int -> f(1, 2)))\n", name("hp"))
@@ -2218,12 +2225,12 @@ func generatedProgramSized(i, bindings, depth int) loweringSeed {
 	if strings.Contains(out, "Task.") {
 		out = "import std::tasks.Task\n" + out
 	}
-	if strings.Contains(out, "Channel.") {
-		out = "import std::channels.{Channel, Receiver, Sender}\n" + out
+	if strings.Contains(out, "Stream.") {
+		out = "import std::streams.{Emit, Stream}\n" + out
 	}
-	// holdBlock's ChannelClosed.
-	if strings.Contains(out, "ChannelClosed") {
-		out = "import std::channels.ChannelClosed\n" + out
+	// holdBlock's TimedOut.
+	if strings.Contains(out, "TimedOut") {
+		out = "import std::tasks.TimedOut\n" + out
 	}
 	if strings.Contains(out, "testing.check") {
 		out = "import std::testing\n" + out

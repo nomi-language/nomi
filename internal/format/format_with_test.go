@@ -8,7 +8,7 @@ func TestFormat_WithStatement(t *testing.T) {
 	src := `fn main()
     io.print(App.tag)
     with App.tag = "audit"
-    with App.context = Context.with_timeout(App.context, Duration.seconds(1))
+    with App.timeout = Duration.seconds(1)
     run()
 end
 `

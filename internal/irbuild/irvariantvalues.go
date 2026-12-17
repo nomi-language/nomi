@@ -52,7 +52,7 @@ func irRetainedEnumKindIn(d *typeDef, outer []*typeDef) bool {
 					continue
 				}
 				if on, ok := irHandleOnWalk(p.k, append(outer, d)); on {
-					// `Get {reply: Channel<Request>}` inside Request.
+					// `Get {pending: Task<Request>}` inside Request.
 					if !ok {
 						return false
 					}
@@ -110,7 +110,7 @@ func irRetainedEnumKindIn(d *typeDef, outer []*typeDef) bool {
 				continue
 			}
 			if on, ok := irHandleOnWalk(payload, append(outer, d)); on {
-				// `Ask Channel<Msg>` inside Msg.
+				// `Ask Task<Msg>` inside Msg.
 				if !ok {
 					return false
 				}
@@ -169,7 +169,7 @@ func irRetainedEnumKindIn(d *typeDef, outer []*typeDef) bool {
 // field that reaches its struct is (irRecursiveFieldKind), and never through
 // a stack-less predicate, which would restart the walk at d and never end.
 // reaches is false for a payload that reaches nothing on the walk, or holds a
-// channel or task handle (left to the channel field rule), and the caller
+// task handle (left to the handle field rule), and the caller
 // decides it as before.
 func irReachingPayload(d *typeDef, k kind, outer []*typeDef) (reaches, ok bool) {
 	walk := append(outer[:len(outer):len(outer)], d)
@@ -369,24 +369,21 @@ func irFlatPayload(k kind) bool {
 // and a payload that reaches the enum back is left to the self and
 // co-inductive arms, so deciding this one cannot re-enter the walk.
 //
-// A channel or task handle the payload holds, at any depth (`Both
-// (Channel<Int>, Int)`), must pass the channel field rule
+// A task handle the payload holds, at any depth (`Both
+// (Task<Int>, Int)`), must pass the handle field rule
 // (irHandleFieldKind): irKindReaches does not look through a handle's
-// element, so `Ask {reply: Channel<Request>}` inside Request would recurse,
+// element, so `Ask {pending: Task<Request>}` inside Request would recurse,
 // and the rule refuses a handle whose element leads back.
 func irAcyclicValuePayload(k kind, deciding []*typeDef) bool {
 	return irHeldHandlesEnd(k, 0) && !irKindReaches(k, deciding) && irCallableValueKind(k)
 }
 
-// irHeldHandlesEnd reports whether every channel or task handle k is, or
+// irHeldHandlesEnd reports whether every task handle k is, or
 // holds in a component or a type argument, passes irHandleFieldKind, the
 // walk irHoldsConcHandle makes.
 func irHeldHandlesEnd(k kind, depth int) bool {
 	if depth > 16 {
 		return false
-	}
-	if _, _, isChannel := channelElem(k); isChannel {
-		return irHandleFieldKind(k)
 	}
 	if _, isTask := taskElem(k); isTask {
 		return irHandleFieldKind(k)
@@ -404,13 +401,10 @@ func irHeldHandlesEnd(k kind, depth int) bool {
 }
 
 // irHoldsConcHandle reports whether k is, or holds in a component or a type
-// argument, a channel or task handle. depth bounds the walk, which only
+// argument, a task handle. depth bounds the walk, which only
 // descends through structural parts and type arguments.
 func irHoldsConcHandle(k kind, depth int) bool {
 	if depth > 16 {
-		return true
-	}
-	if _, _, isChannel := channelElem(k); isChannel {
 		return true
 	}
 	if _, isTask := taskElem(k); isTask {
@@ -559,7 +553,7 @@ func (bl *irScalarBuilder) effectFree(t ir.Temp) bool {
 // Prelude wrappers can carry one represented user enum. Its own payloads are
 // scalar leaves, so this does not recursively admit nominal layouts.
 func irRetainedPreludePayload(k kind) bool {
-	if k == kindUnit || irRetainedRangeKind(k) || irByteValueKind(k) || isDecimalKind(k) || irHostHandleKind(k) || irConcHandleKind(k) || irContextKind(k) || irSupervisorKind(k) || irStreamKind(k) || irDynamicKind(k) || irTypeWitnessKind(k) || irRetainedLeafKind(k) || irRetainedListKind(k) || irRetainedVectorKind(k) || irLeafTupleKind(k) {
+	if k == kindUnit || irRetainedRangeKind(k) || irByteValueKind(k) || isDecimalKind(k) || irHostHandleKind(k) || irConcHandleKind(k) || irSupervisorKind(k) || irStreamKind(k) || irDynamicKind(k) || irTypeWitnessKind(k) || irRetainedLeafKind(k) || irRetainedListKind(k) || irRetainedVectorKind(k) || irLeafTupleKind(k) {
 		return true
 	}
 	if irRetainedTupleKind(k) {
@@ -906,7 +900,7 @@ func (bl *irScalarBuilder) variantCall(call *ast.Call, field *ast.FieldAccess) (
 func (bl *irScalarBuilder) genericVariantCallWant(call *ast.Call, want kind) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	field, isField := call.Func.(*ast.FieldAccess)
-	if !isField || hasPlaceholder(call.Args) || want.tag != tagNamed || want.def == nil || want.def.genericOf == nil {
+	if !isField || want.tag != tagNamed || want.def == nil || want.def.genericOf == nil {
 		return no()
 	}
 	d, v, ok := bl.genericVariant(field, nil, want)

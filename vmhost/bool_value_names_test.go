@@ -63,7 +63,7 @@ fn main()
     io.print([True, False, True] |> Iter.filter(fn on? -> on?) |> Iter.count())
     io.print(verbose?)
     io.print(hit?(10, 10))
-    io.print([ada, bob] |> Iter.filter(.admin?) |> Iter.count())
+    io.print([ada, bob] |> Iter.filter(fn u -> u.admin?) |> Iter.count())
 
     case Door.Gate{open?: True}
         .Gate{open?:} -> io.print(open?)

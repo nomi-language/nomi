@@ -43,7 +43,7 @@ const (
 	SymbolOnce
 	SymbolInterfaceMethod
 	// SymbolArgHint is a synthetic, hover-only Symbol attached to a
-	// call-argument position (literals, partial-application placeholders)
+	// call-argument position (a literal)
 	// to surface "this fills slot <name>: <type>" without claiming the
 	// position represents a real binding. The renderer dispatches on this
 	// kind explicitly; semantic-tokens and other "real symbol" consumers
@@ -82,6 +82,12 @@ const (
 	// at a use starts with (`admin::users.index`), never a value or a file.
 	// Directory holds what it reaches.
 	SymbolDirectory
+	// SymbolCurrentValue is what the name `old` reads in the new value of
+	// a field or key of an update (spec §4 *Struct Updates*): the value
+	// already there. The checker records one at each such `old`
+	// (current_value.go); Node is the value of the field or key the `old`
+	// belongs to, and Type is the type of the value there.
+	SymbolCurrentValue
 )
 
 // ImportedPackage is the package an import names by its name (spec §14
@@ -252,7 +258,7 @@ type Symbol struct {
 	CallReceiver    string   // left-hand type owner for a type-qualified call site, e.g. `String` in `String.to_string`.
 	ModuleScope     *Scope   // for SymbolModule: the qualified member scope used to resolve `alias.Member`
 	Span            int      // hover-range length in source columns; 0 means use len(Name) for backward compatibility
-	ParamNames      []string // parallel to Type.(*FuncType).Params; non-nil when the binding came from a partial application and we want hover to surface the original param names. Empty string for unknown slots.
+	ParamNames      []string // parallel to Type.(*FuncType).Params; non-nil when the binding holds a lambda, so hover surfaces its parameter names.
 	ReceiverDisplay string   // impl-block receiver spelling for hovers, e.g. Option<T>.
 	// VariantType is the instantiated enum type of a payload-free variant of
 	// a generic enum at a value site (`Tree.Leaf` in `[Tree.Leaf,
@@ -278,9 +284,10 @@ type Symbol struct {
 	// is keyed by (OwningType, Name); this field lets a symbol reached by any
 	// other path report which type it belongs to.
 	OwningType string
-	// Directory is what a SymbolDirectory binds: the directory, and the
-	// files the import's scope reaches through it. Nil for every other
-	// symbol.
+	// Directory is what is below the name a SymbolDirectory, or the
+	// SymbolModule a path-only or `self` import of a file, binds: what is
+	// there, and the files the import's scope reaches below the name (spec
+	// §14 *Directory imports*). Nil for every other symbol.
 	Directory *DirectoryBinding
 	// ImportedPackage is the package a name in an import's path names, on
 	// the symbol recorded for that name (recordImportPath): the bound name

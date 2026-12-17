@@ -1,10 +1,10 @@
 package vmhost_test
 
-// Safe points: a canceled task, or one past its deadline, stops while it
+// Safe points: a canceled task, or one a time limit cancels, stops while it
 // computes, not only when it waits. Every call, backward branch and element
 // an iteration driven in Go passes along reads the frame's stop flag
 // (rt.SafePoint), and stopping there unwinds as a wait does: deferred calls
-// run and the task settles Canceled, or the main line reports its deadline.
+// run and the task settles Canceled.
 //
 // Each busy body runs a bound it can reach (tens of millions of steps), so a
 // regression fails by its outcome (`Completed(...)`, the `finished` line)
@@ -15,20 +15,18 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nomi-language/nomi/rt"
 	"github.com/nomi-language/nomi/vmhost"
 )
 
-// safePointTask is a program whose task signals that it is running, then
-// computes body, with a deferred call that runs a function of its own. Main
-// cancels it once it is running and prints its outcome.
+// safePointTask is a program whose task, a stream's producer, signals
+// that it is running by emitting, then computes body, with a deferred call
+// that runs a function of its own. Main stops the stream once its task is
+// running, which cancels the task, and prints "stopped" once the block has
+// waited for the task to unwind.
 func safePointTask(decls, body string) string {
 	return `import
-    std::channels.Channel
-    std::channels.Receiver
-    std::channels.Sender
     std::io
-    std::tasks.Task
+    std::streams.{Emit, Stream}
 end
 
 fn note(text: String)
@@ -38,20 +36,17 @@ end
 ` + decls + `
 
 fn main()
-    started = Channel.buffered<Int>(1)
-    outcome = concurrent
-        t = Task.spawn(fn ->
+    concurrent scope
+        started = Stream.new(scope, fn emit ->
             defer note("cleanup ran")
-            _ = Sender.send(started.sender, 1)
+            Emit.emit(emit, 1)
             n = ` + body + `
-            io.print("finished")
-            n
+            io.print("finished ${n}")
         end)
-        _ = Receiver.receive(started.receiver)
-        Task.cancel(t)
-        Task.outcome(t)
+        _ = Stream.next(started)
+        Stream.stop(started)
     end
-    dbg outcome
+    io.print("stopped")
 end
 `
 }
@@ -75,10 +70,10 @@ func assertCanceledMidWork(t *testing.T, src string) {
 	if err != nil {
 		t.Fatalf("run: %v\noutput: %q", err, out)
 	}
-	if strings.Contains(out, "finished") || !strings.Contains(out, "outcome = Canceled") {
+	if strings.Contains(out, "finished") || !strings.Contains(out, "stopped") {
 		t.Fatalf("the canceled task ran its work to the end instead of stopping at a safe point; output: %q", out)
 	}
-	if !strings.Contains(out, "cleanup ran") {
+	if !strings.Contains(out, "cleanup ran\nstopped") {
 		t.Fatalf("the task stopped without running its deferred call; output: %q", out)
 	}
 }
@@ -122,77 +117,22 @@ func TestSafePoint_ACanceledIterationDrivenInGoStops(t *testing.T) {
 	assertCanceledMidWork(t, safePointTask("", "Iter.from(0) |> Iter.take(30_000_000) |> Iter.last() |> Option.with_default(0)"))
 }
 
-// A deadline on the main line over a loop that never waits: the program
-// reports the deadline, the rest of main is skipped, and main's deferred call
-// runs.
-func TestSafePoint_ADeadlineStopsABusyLoopOnTheMainLine(t *testing.T) {
-	out, err := runSafePoint(t, `import
-    std::duration.Duration
-    std::io
-end
-
-struct App
-    context: Context
-end
-
-fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{context: Context.root()})
-end
-
-fn note(text: String)
-    io.print(text)
-end
-
-fn main()
-    defer note("cleanup ran")
-    with App.context = Context.with_timeout(App.context, Duration.milliseconds(5))
-    n = Iter.loop(
-        0,
-        fn i ->
-            if i >= 30_000_000 then
-                break i
-            end
-            i + 1
-        end,
-    )
-    io.print("finished ${n}")
-end
-`)
-	if err == nil || !strings.Contains(err.Error(), rt.MainDeadlineFault) {
-		t.Fatalf("want the deadline fault, got %v; output: %q", err, out)
-	}
-	if strings.Contains(out, "finished") {
-		t.Fatalf("the loop ran to its end past the deadline; output: %q", out)
-	}
-	if !strings.Contains(out, "cleanup ran") {
-		t.Fatalf("main stopped without running its deferred call; output: %q", out)
-	}
-}
-
-// A deadline inside a task over a loop that never waits settles the task
-// Canceled, as a deadline reached in a wait does.
-func TestSafePoint_ADeadlineStopsABusyLoopInATask(t *testing.T) {
+// A time limit over a loop that never waits: Task.with_timeout cancels the
+// body, which stops at a safe point, runs its deferred call and leaves
+// with_timeout to answer Err(TimedOut), as a body canceled in a wait does.
+func TestSafePoint_ATimeLimitStopsABusyLoop(t *testing.T) {
 	out, err := runSafePoint(t, `import
     std::duration.Duration
     std::io
     std::tasks.Task
 end
 
-struct App
-    context: Context
-end
-
-fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{context: Context.root()})
-end
-
 fn note(text: String)
     io.print(text)
 end
 
-fn bounded() -> Int
+fn busy() -> Int
     defer note("cleanup ran")
-    with App.context = Context.with_timeout(App.context, Duration.milliseconds(5))
     n = Iter.loop(
         0,
         fn i ->
@@ -207,20 +147,17 @@ fn bounded() -> Int
 end
 
 fn main()
-    outcome = concurrent
-        t = Task.spawn(fn -> bounded())
-        Task.outcome(t)
-    end
+    outcome = Task.with_timeout(Duration.milliseconds(5), fn -> busy())
     dbg outcome
 end
 `)
 	if err != nil {
 		t.Fatalf("run: %v\noutput: %q", err, out)
 	}
-	if strings.Contains(out, "finished") || !strings.Contains(out, "outcome = Canceled") {
-		t.Fatalf("the task ran its loop to the end past its deadline; output: %q", out)
+	if strings.Contains(out, "finished") || !strings.Contains(out, "outcome = Err(TimedOut)") {
+		t.Fatalf("the body ran its loop to the end past its time limit; output: %q", out)
 	}
 	if !strings.Contains(out, "cleanup ran") {
-		t.Fatalf("the task stopped without running its deferred call; output: %q", out)
+		t.Fatalf("the body stopped without running its deferred call; output: %q", out)
 	}
 }

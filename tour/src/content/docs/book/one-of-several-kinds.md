@@ -252,7 +252,7 @@ end
 struct Enemy
     place: Place
 
-    // The `n`th enemy to arrive, just outside one of the four edges.
+    /// The `n`th enemy to arrive, right outside one of the four edges.
     fn arriving(n: Int) -> Enemy
         across = Float.remainder(Int.to_float(n) * 137, screen.wide) - screen.wide / 2
         up = Float.remainder(Int.to_float(n) * 89, screen.high) - screen.high / 2
@@ -273,12 +273,13 @@ struct Enemy
         Enemy{place: edge}
     end
 
-    // A crab walks toward the narwhal, 1.2 a tick.
+    /// A crab walks toward the narwhal, 1.2 a tick.
     fn stepped(enemy: Enemy, narwhal: Narwhal) -> Enemy
         {..enemy, place: Place.toward(enemy.place, narwhal.place, 1.2)}
     end
 
-    // A crab is 9 across, and the narwhal about 10.
+    /// Whether the enemy is near enough to the narwhal to bite it.
+    /// A crab is 9 across, and the narwhal about 10.
     fn touching?(enemy: Enemy, narwhal: Narwhal) -> Bool
         Place.distance(enemy.place, narwhal.place) < 9 + 10
     end
@@ -378,6 +379,7 @@ struct Narwhal
     health: Int
     speed:  Float
 
+    /// A narwhal in the middle of the arena, as a game starts.
     fn new() -> Narwhal
         Narwhal{
             place:  Place{x: 0, y: 0},
@@ -390,6 +392,7 @@ struct Narwhal
         }
     end
 
+    /// One tick of swimming the way the player steers, kept inside the walls.
     fn steered(narwhal: Narwhal, input: Input) -> Narwhal
         side = screen.wide / 2 - 12
         top = screen.high / 2 - 32
@@ -418,15 +421,18 @@ struct Narwhal
         }
     end
 
+    /// The narwhal with a heart taken off for each bite.
     fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
         {..narwhal, health: narwhal.health - bites}
     end
 
+    /// Whether the narwhal has no hearts left.
     fn beaten?(narwhal: Narwhal) -> Bool
         narwhal.health <= 0
     end
 
-    // The narwhal faces the way it last swam across: right or left.
+    /// The narwhal at its place, its tail moving with its strokes.
+    /// The narwhal faces the way it last swam across: right or left.
     fn draw(narwhal: Narwhal) -> Picture
         shape =
             [
@@ -457,10 +463,20 @@ fn down?(input: Input, keys: List<Key>) -> Bool
     Iter.any_match?(keys, fn key -> Set.contains?(input.keys, key))
 end
 
+//! assert swing(0) == -10
+//! assert swing(20) == 10
+//! assert swing(40) == swing(0)
+//! assert Float.equal_within?(swing(10), 0, 0.001)
+//
 fn swing(tick: Int) -> Float
     -10 * Angle.cos(Angle.turns(Int.to_float(tick) / 40))
 end
 
+//! assert blinking?(0)
+//! assert blinking?(5)
+//! assert not blinking?(6)
+//! assert blinking?(60)
+//
 fn blinking?(tick: Int) -> Bool
     Int.remainder(tick, 60) < 6
 end
@@ -468,6 +484,9 @@ end
 // How far the body is pulled sideways at `x`, when its tail end is pulled by
 // `pull`. The nose, at 11, stays put, and the pull grows toward the tail, at
 // -23, so the body bends in one smooth curl.
+//! assert curl(11, 9) == 0
+//! assert curl(-23, 9) == 9
+//
 fn curl(x: Float, pull: Float) -> Float
     along = (11 - x) / 34
 
@@ -562,25 +581,6 @@ test "bites take hearts, and none left is the end"
     assert Narwhal.beaten?(Narwhal.bitten(narwhal, 5))
 end
 
-test "the swing starts at -10, reaches 10 halfway round and comes back"
-    assert swing(0) == -10
-    assert swing(20) == 10
-    assert swing(40) == swing(0)
-    assert Float.equal_within?(swing(10), 0, 0.001)
-end
-
-test "the narwhal blinks for 6 ticks of every 60"
-    assert blinking?(0)
-    assert blinking?(5)
-    assert not blinking?(6)
-    assert blinking?(60)
-end
-
-test "the nose does not curl and the tail end curls the whole pull"
-    assert curl(11, 9) == 0
-    assert curl(-23, 9) == 9
-end
-
 test "the tail beats only while the narwhal moves"
     still = Narwhal.steered(Narwhal.new(), canvas.idle)
     moving = Narwhal.steered(Narwhal.new(), {..canvas.idle, keys: [.ArrowRight]})
@@ -604,6 +604,10 @@ struct Place
         Float.hypot(a.x - b.x, a.y - b.y)
     end
 
+    /// `from`, moved toward `to` by at most `pace` across and `pace` up.
+    //! assert Place.toward(Place{x: 0, y: 0}, Place{x: 10, y: -10}, 2) == Place{x: 2, y: -2}
+    //! assert Place.toward(Place{x: 0, y: 0}, Place{x: 1, y: 0}, 2) == Place{x: 1, y: 0}
+    //
     fn toward(from: Place, to: Place, pace: Float) -> Place
         Place{
             x: from.x + between(to.x - from.x, -pace, pace),
@@ -611,6 +615,7 @@ struct Place
         }
     end
 
+    /// `shape`, moved from the middle of the arena to `place`.
     fn moved_to(shape: Picture, place: Place) -> Picture
         picture.move(shape, place.x, place.y)
     end
@@ -625,8 +630,8 @@ struct Drift
         Drift{across: 0, up: 0}
     end
 
-    // The drift a share of the way to the one that is wanted. Called every
-    // tick, it speeds a thing up gently and lets it glide to a stop.
+    /// The drift a share of the way to the one that is wanted. Called every
+    /// tick, it speeds a thing up gently and lets it glide to a stop.
     fn eased(drift: Drift, wanted: Drift, share: Float) -> Drift
         Drift{
             across: drift.across + (wanted.across - drift.across) * share,
@@ -634,28 +639,21 @@ struct Drift
         }
     end
 
+    /// How far the drift goes in a tick, whichever way it points.
     fn speed(drift: Drift) -> Float
         Float.hypot(drift.across, drift.up)
     end
 end
 
+/// `n`, or `low` or `high` if it is past one of them.
+//! assert between(5, 0, 10) == 5
+//! assert between(-3, 0, 10) == 0
+//! assert between(12, 0, 10) == 10
+//
 fn between(n: Float, low: Float, high: Float) -> Float
     capped = if n > high then high else n
 
     if capped < low then low else capped
-end
-
-test "between keeps a number inside its limits"
-    assert between(5, 0, 10) == 5
-    assert between(-3, 0, 10) == 0
-    assert between(12, 0, 10) == 10
-end
-
-test "toward moves no farther than the pace, and stops on arrival"
-    from = Place{x: 0, y: 0}
-
-    assert Place.toward(from, Place{x: 10, y: -10}, 2) == Place{x: 2, y: -2}
-    assert Place.toward(from, Place{x: 1, y: 0}, 2) == Place{x: 1, y: 0}
 end
 
 test "an eased drift goes a share of the way"
@@ -685,15 +683,15 @@ ok a crab that touches the narwhal bites and is gone
 ok the hearts are as many as the health
 ok a crab touches the narwhal closer than 19, and not at 19
 ok every arriving enemy starts outside the arena
+ok swing //! test lines 104-107
+ok blinking? //! test lines 113-116
+ok curl //! test lines 125-126
 ok the narwhal glides: it speeds up over several ticks
 ok the narwhal stays in the arena
 ok bites take hearts, and none left is the end
-ok the swing starts at -10, reaches 10 halfway round and comes back
-ok the narwhal blinks for 6 ticks of every 60
-ok the nose does not curl and the tail end curls the whole pull
 ok the tail beats only while the narwhal moves
-ok between keeps a number inside its limits
-ok toward moves no farther than the pace, and stops on arrival
+ok Place.toward //! test lines 15-16
+ok between //! test lines 56-58
 ok an eased drift goes a share of the way
 test result: ok. 16 passed, 0 failed
 first frame:
@@ -982,14 +980,13 @@ kind = if Int.remainder(n, 6) == 0 then Kind.Shark else Kind.Crab
 
 The 6th enemy is a shark, and so are the 12th and the 18th. Nothing
 tells `kind = ...` which enum it is, so here the kinds need their whole
-names. Add "Every sixth is a shark." to the comment above `arriving`,
-and a test at the end of the file:
+names. Add "Every sixth is a shark." to the doc comment above
+`arriving`, and a test under it, before `fn arriving`:
 
 ```nomi
-test "every sixth enemy to arrive is a shark"
-    assert Enemy.arriving(6).kind is .Shark
-    assert Enemy.arriving(7).kind is .Crab
-end
+    //! assert Enemy.arriving(6).kind is .Shark
+    //! assert Enemy.arriving(7).kind is .Crab
+    //
 ```
 
 `is` asks whether a value is a certain kind.
@@ -1324,8 +1321,11 @@ struct Enemy
     place: Place
     kind:  Kind
 
-    // The `n`th enemy to arrive, just outside one of the four edges. Every
-    // sixth is a shark.
+    /// The `n`th enemy to arrive, right outside one of the four edges. Every
+    /// sixth is a shark.
+    //! assert Enemy.arriving(6).kind is .Shark
+    //! assert Enemy.arriving(7).kind is .Crab
+    //
     fn arriving(n: Int) -> Enemy
         across = Float.remainder(Int.to_float(n) * 137, screen.wide) - screen.wide / 2
         up = Float.remainder(Int.to_float(n) * 89, screen.high) - screen.high / 2
@@ -1348,12 +1348,13 @@ struct Enemy
         Enemy{place: edge, kind:}
     end
 
-    // A crab walks toward the narwhal, 1.2 a tick.
+    /// A crab walks toward the narwhal, 1.2 a tick.
     fn stepped(enemy: Enemy, narwhal: Narwhal) -> Enemy
         {..enemy, place: Place.toward(enemy.place, narwhal.place, 1.2)}
     end
 
-    // A crab is 9 across, and the narwhal about 10.
+    /// Whether the enemy is near enough to the narwhal to bite it.
+    /// A crab is 9 across, and the narwhal about 10.
     fn touching?(enemy: Enemy, narwhal: Narwhal) -> Bool
         Place.distance(enemy.place, narwhal.place) < 9 + 10
     end
@@ -1476,11 +1477,6 @@ fn shark(color: picture.Color) -> Picture
     picture.group([tail, fin, flipper, body, under, gills, mouth, eye(17, 3)])
 end
 
-test "every sixth enemy to arrive is a shark"
-    assert Enemy.arriving(6).kind is .Shark
-    assert Enemy.arriving(7).kind is .Crab
-end
-
 test "a crab touches the narwhal closer than 19, and not at 19"
     narwhal = Narwhal.new()
 
@@ -1516,6 +1512,7 @@ struct Narwhal
     health: Int
     speed:  Float
 
+    /// A narwhal in the middle of the arena, as a game starts.
     fn new() -> Narwhal
         Narwhal{
             place:  Place{x: 0, y: 0},
@@ -1528,6 +1525,7 @@ struct Narwhal
         }
     end
 
+    /// One tick of swimming the way the player steers, kept inside the walls.
     fn steered(narwhal: Narwhal, input: Input) -> Narwhal
         side = screen.wide / 2 - 12
         top = screen.high / 2 - 32
@@ -1556,15 +1554,18 @@ struct Narwhal
         }
     end
 
+    /// The narwhal with a heart taken off for each bite.
     fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
         {..narwhal, health: narwhal.health - bites}
     end
 
+    /// Whether the narwhal has no hearts left.
     fn beaten?(narwhal: Narwhal) -> Bool
         narwhal.health <= 0
     end
 
-    // The narwhal faces the way it last swam across: right or left.
+    /// The narwhal at its place, its tail moving with its strokes.
+    /// The narwhal faces the way it last swam across: right or left.
     fn draw(narwhal: Narwhal) -> Picture
         shape =
             [
@@ -1595,10 +1596,20 @@ fn down?(input: Input, keys: List<Key>) -> Bool
     Iter.any_match?(keys, fn key -> Set.contains?(input.keys, key))
 end
 
+//! assert swing(0) == -10
+//! assert swing(20) == 10
+//! assert swing(40) == swing(0)
+//! assert Float.equal_within?(swing(10), 0, 0.001)
+//
 fn swing(tick: Int) -> Float
     -10 * Angle.cos(Angle.turns(Int.to_float(tick) / 40))
 end
 
+//! assert blinking?(0)
+//! assert blinking?(5)
+//! assert not blinking?(6)
+//! assert blinking?(60)
+//
 fn blinking?(tick: Int) -> Bool
     Int.remainder(tick, 60) < 6
 end
@@ -1606,6 +1617,9 @@ end
 // How far the body is pulled sideways at `x`, when its tail end is pulled by
 // `pull`. The nose, at 11, stays put, and the pull grows toward the tail, at
 // -23, so the body bends in one smooth curl.
+//! assert curl(11, 9) == 0
+//! assert curl(-23, 9) == 9
+//
 fn curl(x: Float, pull: Float) -> Float
     along = (11 - x) / 34
 
@@ -1700,25 +1714,6 @@ test "bites take hearts, and none left is the end"
     assert Narwhal.beaten?(Narwhal.bitten(narwhal, 5))
 end
 
-test "the swing starts at -10, reaches 10 halfway round and comes back"
-    assert swing(0) == -10
-    assert swing(20) == 10
-    assert swing(40) == swing(0)
-    assert Float.equal_within?(swing(10), 0, 0.001)
-end
-
-test "the narwhal blinks for 6 ticks of every 60"
-    assert blinking?(0)
-    assert blinking?(5)
-    assert not blinking?(6)
-    assert blinking?(60)
-end
-
-test "the nose does not curl and the tail end curls the whole pull"
-    assert curl(11, 9) == 0
-    assert curl(-23, 9) == 9
-end
-
 test "the tail beats only while the narwhal moves"
     still = Narwhal.steered(Narwhal.new(), canvas.idle)
     moving = Narwhal.steered(Narwhal.new(), {..canvas.idle, keys: [.ArrowRight]})
@@ -1742,6 +1737,10 @@ struct Place
         Float.hypot(a.x - b.x, a.y - b.y)
     end
 
+    /// `from`, moved toward `to` by at most `pace` across and `pace` up.
+    //! assert Place.toward(Place{x: 0, y: 0}, Place{x: 10, y: -10}, 2) == Place{x: 2, y: -2}
+    //! assert Place.toward(Place{x: 0, y: 0}, Place{x: 1, y: 0}, 2) == Place{x: 1, y: 0}
+    //
     fn toward(from: Place, to: Place, pace: Float) -> Place
         Place{
             x: from.x + between(to.x - from.x, -pace, pace),
@@ -1749,6 +1748,7 @@ struct Place
         }
     end
 
+    /// `shape`, moved from the middle of the arena to `place`.
     fn moved_to(shape: Picture, place: Place) -> Picture
         picture.move(shape, place.x, place.y)
     end
@@ -1763,8 +1763,8 @@ struct Drift
         Drift{across: 0, up: 0}
     end
 
-    // The drift a share of the way to the one that is wanted. Called every
-    // tick, it speeds a thing up gently and lets it glide to a stop.
+    /// The drift a share of the way to the one that is wanted. Called every
+    /// tick, it speeds a thing up gently and lets it glide to a stop.
     fn eased(drift: Drift, wanted: Drift, share: Float) -> Drift
         Drift{
             across: drift.across + (wanted.across - drift.across) * share,
@@ -1772,28 +1772,21 @@ struct Drift
         }
     end
 
+    /// How far the drift goes in a tick, whichever way it points.
     fn speed(drift: Drift) -> Float
         Float.hypot(drift.across, drift.up)
     end
 end
 
+/// `n`, or `low` or `high` if it is past one of them.
+//! assert between(5, 0, 10) == 5
+//! assert between(-3, 0, 10) == 0
+//! assert between(12, 0, 10) == 10
+//
 fn between(n: Float, low: Float, high: Float) -> Float
     capped = if n > high then high else n
 
     if capped < low then low else capped
-end
-
-test "between keeps a number inside its limits"
-    assert between(5, 0, 10) == 5
-    assert between(-3, 0, 10) == 0
-    assert between(12, 0, 10) == 10
-end
-
-test "toward moves no farther than the pace, and stops on arrival"
-    from = Place{x: 0, y: 0}
-
-    assert Place.toward(from, Place{x: 10, y: -10}, 2) == Place{x: 2, y: -2}
-    assert Place.toward(from, Place{x: 1, y: 0}, 2) == Place{x: 1, y: 0}
 end
 
 test "an eased drift goes a share of the way"
@@ -1874,10 +1867,12 @@ fn traits(enemy: Enemy) -> Traits
     Kind.traits(enemy.kind)
 end
 
+/// The enemy a tick later, nearer the narwhal at its kind's speed.
 fn stepped(enemy: Enemy, narwhal: Narwhal) -> Enemy
     {..enemy, place: Place.toward(enemy.place, narwhal.place, Enemy.traits(enemy).speed)}
 end
 
+/// Whether the enemy is near enough to the narwhal to bite it.
 fn touching?(enemy: Enemy, narwhal: Narwhal) -> Bool
     Place.distance(enemy.place, narwhal.place) < Enemy.traits(enemy).size + 10
 end
@@ -2163,8 +2158,11 @@ struct Enemy
     place: Place
     kind:  Kind
 
-    // The `n`th enemy to arrive, just outside one of the four edges. Every
-    // sixth is a shark.
+    /// The `n`th enemy to arrive, right outside one of the four edges. Every
+    /// sixth is a shark.
+    //! assert Enemy.arriving(6).kind is .Shark
+    //! assert Enemy.arriving(7).kind is .Crab
+    //
     fn arriving(n: Int) -> Enemy
         across = Float.remainder(Int.to_float(n) * 137, screen.wide) - screen.wide / 2
         up = Float.remainder(Int.to_float(n) * 89, screen.high) - screen.high / 2
@@ -2191,10 +2189,12 @@ struct Enemy
         Kind.traits(enemy.kind)
     end
 
+    /// The enemy a tick later, nearer the narwhal at its kind's speed.
     fn stepped(enemy: Enemy, narwhal: Narwhal) -> Enemy
         {..enemy, place: Place.toward(enemy.place, narwhal.place, Enemy.traits(enemy).speed)}
     end
 
+    /// Whether the enemy is near enough to the narwhal to bite it.
     fn touching?(enemy: Enemy, narwhal: Narwhal) -> Bool
         Place.distance(enemy.place, narwhal.place) < Enemy.traits(enemy).size + 10
     end
@@ -2319,11 +2319,6 @@ fn shark(color: picture.Color) -> Picture
     picture.group([tail, fin, flipper, body, under, gills, mouth, eye(17, 3)])
 end
 
-test "every sixth enemy to arrive is a shark"
-    assert Enemy.arriving(6).kind is .Shark
-    assert Enemy.arriving(7).kind is .Crab
-end
-
 test "a crab touches the narwhal closer than 19, and not at 19"
     narwhal = Narwhal.new()
 
@@ -2359,6 +2354,7 @@ struct Narwhal
     health: Int
     speed:  Float
 
+    /// A narwhal in the middle of the arena, as a game starts.
     fn new() -> Narwhal
         Narwhal{
             place:  Place{x: 0, y: 0},
@@ -2371,6 +2367,7 @@ struct Narwhal
         }
     end
 
+    /// One tick of swimming the way the player steers, kept inside the walls.
     fn steered(narwhal: Narwhal, input: Input) -> Narwhal
         side = screen.wide / 2 - 12
         top = screen.high / 2 - 32
@@ -2399,15 +2396,18 @@ struct Narwhal
         }
     end
 
+    /// The narwhal with a heart taken off for each bite.
     fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
         {..narwhal, health: narwhal.health - bites}
     end
 
+    /// Whether the narwhal has no hearts left.
     fn beaten?(narwhal: Narwhal) -> Bool
         narwhal.health <= 0
     end
 
-    // The narwhal faces the way it last swam across: right or left.
+    /// The narwhal at its place, its tail moving with its strokes.
+    /// The narwhal faces the way it last swam across: right or left.
     fn draw(narwhal: Narwhal) -> Picture
         shape =
             [
@@ -2438,10 +2438,20 @@ fn down?(input: Input, keys: List<Key>) -> Bool
     Iter.any_match?(keys, fn key -> Set.contains?(input.keys, key))
 end
 
+//! assert swing(0) == -10
+//! assert swing(20) == 10
+//! assert swing(40) == swing(0)
+//! assert Float.equal_within?(swing(10), 0, 0.001)
+//
 fn swing(tick: Int) -> Float
     -10 * Angle.cos(Angle.turns(Int.to_float(tick) / 40))
 end
 
+//! assert blinking?(0)
+//! assert blinking?(5)
+//! assert not blinking?(6)
+//! assert blinking?(60)
+//
 fn blinking?(tick: Int) -> Bool
     Int.remainder(tick, 60) < 6
 end
@@ -2449,6 +2459,9 @@ end
 // How far the body is pulled sideways at `x`, when its tail end is pulled by
 // `pull`. The nose, at 11, stays put, and the pull grows toward the tail, at
 // -23, so the body bends in one smooth curl.
+//! assert curl(11, 9) == 0
+//! assert curl(-23, 9) == 9
+//
 fn curl(x: Float, pull: Float) -> Float
     along = (11 - x) / 34
 
@@ -2543,25 +2556,6 @@ test "bites take hearts, and none left is the end"
     assert Narwhal.beaten?(Narwhal.bitten(narwhal, 5))
 end
 
-test "the swing starts at -10, reaches 10 halfway round and comes back"
-    assert swing(0) == -10
-    assert swing(20) == 10
-    assert swing(40) == swing(0)
-    assert Float.equal_within?(swing(10), 0, 0.001)
-end
-
-test "the narwhal blinks for 6 ticks of every 60"
-    assert blinking?(0)
-    assert blinking?(5)
-    assert not blinking?(6)
-    assert blinking?(60)
-end
-
-test "the nose does not curl and the tail end curls the whole pull"
-    assert curl(11, 9) == 0
-    assert curl(-23, 9) == 9
-end
-
 test "the tail beats only while the narwhal moves"
     still = Narwhal.steered(Narwhal.new(), canvas.idle)
     moving = Narwhal.steered(Narwhal.new(), {..canvas.idle, keys: [.ArrowRight]})
@@ -2585,6 +2579,10 @@ struct Place
         Float.hypot(a.x - b.x, a.y - b.y)
     end
 
+    /// `from`, moved toward `to` by at most `pace` across and `pace` up.
+    //! assert Place.toward(Place{x: 0, y: 0}, Place{x: 10, y: -10}, 2) == Place{x: 2, y: -2}
+    //! assert Place.toward(Place{x: 0, y: 0}, Place{x: 1, y: 0}, 2) == Place{x: 1, y: 0}
+    //
     fn toward(from: Place, to: Place, pace: Float) -> Place
         Place{
             x: from.x + between(to.x - from.x, -pace, pace),
@@ -2592,6 +2590,7 @@ struct Place
         }
     end
 
+    /// `shape`, moved from the middle of the arena to `place`.
     fn moved_to(shape: Picture, place: Place) -> Picture
         picture.move(shape, place.x, place.y)
     end
@@ -2606,8 +2605,8 @@ struct Drift
         Drift{across: 0, up: 0}
     end
 
-    // The drift a share of the way to the one that is wanted. Called every
-    // tick, it speeds a thing up gently and lets it glide to a stop.
+    /// The drift a share of the way to the one that is wanted. Called every
+    /// tick, it speeds a thing up gently and lets it glide to a stop.
     fn eased(drift: Drift, wanted: Drift, share: Float) -> Drift
         Drift{
             across: drift.across + (wanted.across - drift.across) * share,
@@ -2615,28 +2614,21 @@ struct Drift
         }
     end
 
+    /// How far the drift goes in a tick, whichever way it points.
     fn speed(drift: Drift) -> Float
         Float.hypot(drift.across, drift.up)
     end
 end
 
+/// `n`, or `low` or `high` if it is past one of them.
+//! assert between(5, 0, 10) == 5
+//! assert between(-3, 0, 10) == 0
+//! assert between(12, 0, 10) == 10
+//
 fn between(n: Float, low: Float, high: Float) -> Float
     capped = if n > high then high else n
 
     if capped < low then low else capped
-end
-
-test "between keeps a number inside its limits"
-    assert between(5, 0, 10) == 5
-    assert between(-3, 0, 10) == 0
-    assert between(12, 0, 10) == 10
-end
-
-test "toward moves no farther than the pace, and stops on arrival"
-    from = Place{x: 0, y: 0}
-
-    assert Place.toward(from, Place{x: 10, y: -10}, 2) == Place{x: 2, y: -2}
-    assert Place.toward(from, Place{x: 1, y: 0}, 2) == Place{x: 1, y: 0}
 end
 
 test "an eased drift goes a share of the way"
@@ -2969,8 +2961,11 @@ struct Enemy
     place: Place
     kind:  Kind
 
-    // The `n`th enemy to arrive, just outside one of the four edges. Every
-    // sixth is a shark.
+    /// The `n`th enemy to arrive, right outside one of the four edges. Every
+    /// sixth is a shark.
+    //! assert Enemy.arriving(6).kind is .Shark
+    //! assert Enemy.arriving(7).kind is .Crab
+    //
     fn arriving(n: Int) -> Enemy
         across = Float.remainder(Int.to_float(n) * 137, screen.wide) - screen.wide / 2
         up = Float.remainder(Int.to_float(n) * 89, screen.high) - screen.high / 2
@@ -2997,10 +2992,12 @@ struct Enemy
         Kind.traits(enemy.kind)
     end
 
+    /// The enemy a tick later, nearer the narwhal at its kind's speed.
     fn stepped(enemy: Enemy, narwhal: Narwhal) -> Enemy
         {..enemy, place: Place.toward(enemy.place, narwhal.place, Enemy.traits(enemy).speed)}
     end
 
+    /// Whether the enemy is near enough to the narwhal to bite it.
     fn touching?(enemy: Enemy, narwhal: Narwhal) -> Bool
         Place.distance(enemy.place, narwhal.place) < Enemy.traits(enemy).size + 10
     end
@@ -3126,11 +3123,6 @@ fn shark(color: picture.Color) -> Picture
     picture.group([tail, fin, flipper, body, under, gills, mouth, eye(17, 3)])
 end
 
-test "every sixth enemy to arrive is a shark"
-    assert Enemy.arriving(6).kind is .Shark
-    assert Enemy.arriving(7).kind is .Crab
-end
-
 test "a crab touches the narwhal closer than 19, and not at 19"
     narwhal = Narwhal.new()
 
@@ -3166,6 +3158,7 @@ struct Narwhal
     health: Int
     speed:  Float
 
+    /// A narwhal in the middle of the arena, as a game starts.
     fn new() -> Narwhal
         Narwhal{
             place:  Place{x: 0, y: 0},
@@ -3178,6 +3171,7 @@ struct Narwhal
         }
     end
 
+    /// One tick of swimming the way the player steers, kept inside the walls.
     fn steered(narwhal: Narwhal, input: Input) -> Narwhal
         side = screen.wide / 2 - 12
         top = screen.high / 2 - 32
@@ -3206,15 +3200,18 @@ struct Narwhal
         }
     end
 
+    /// The narwhal with a heart taken off for each bite.
     fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
         {..narwhal, health: narwhal.health - bites}
     end
 
+    /// Whether the narwhal has no hearts left.
     fn beaten?(narwhal: Narwhal) -> Bool
         narwhal.health <= 0
     end
 
-    // The narwhal faces the way it last swam across: right or left.
+    /// The narwhal at its place, its tail moving with its strokes.
+    /// The narwhal faces the way it last swam across: right or left.
     fn draw(narwhal: Narwhal) -> Picture
         shape =
             [
@@ -3245,10 +3242,20 @@ fn down?(input: Input, keys: List<Key>) -> Bool
     Iter.any_match?(keys, fn key -> Set.contains?(input.keys, key))
 end
 
+//! assert swing(0) == -10
+//! assert swing(20) == 10
+//! assert swing(40) == swing(0)
+//! assert Float.equal_within?(swing(10), 0, 0.001)
+//
 fn swing(tick: Int) -> Float
     -10 * Angle.cos(Angle.turns(Int.to_float(tick) / 40))
 end
 
+//! assert blinking?(0)
+//! assert blinking?(5)
+//! assert not blinking?(6)
+//! assert blinking?(60)
+//
 fn blinking?(tick: Int) -> Bool
     Int.remainder(tick, 60) < 6
 end
@@ -3256,6 +3263,9 @@ end
 // How far the body is pulled sideways at `x`, when its tail end is pulled by
 // `pull`. The nose, at 11, stays put, and the pull grows toward the tail, at
 // -23, so the body bends in one smooth curl.
+//! assert curl(11, 9) == 0
+//! assert curl(-23, 9) == 9
+//
 fn curl(x: Float, pull: Float) -> Float
     along = (11 - x) / 34
 
@@ -3350,25 +3360,6 @@ test "bites take hearts, and none left is the end"
     assert Narwhal.beaten?(Narwhal.bitten(narwhal, 5))
 end
 
-test "the swing starts at -10, reaches 10 halfway round and comes back"
-    assert swing(0) == -10
-    assert swing(20) == 10
-    assert swing(40) == swing(0)
-    assert Float.equal_within?(swing(10), 0, 0.001)
-end
-
-test "the narwhal blinks for 6 ticks of every 60"
-    assert blinking?(0)
-    assert blinking?(5)
-    assert not blinking?(6)
-    assert blinking?(60)
-end
-
-test "the nose does not curl and the tail end curls the whole pull"
-    assert curl(11, 9) == 0
-    assert curl(-23, 9) == 9
-end
-
 test "the tail beats only while the narwhal moves"
     still = Narwhal.steered(Narwhal.new(), canvas.idle)
     moving = Narwhal.steered(Narwhal.new(), {..canvas.idle, keys: [.ArrowRight]})
@@ -3392,6 +3383,10 @@ struct Place
         Float.hypot(a.x - b.x, a.y - b.y)
     end
 
+    /// `from`, moved toward `to` by at most `pace` across and `pace` up.
+    //! assert Place.toward(Place{x: 0, y: 0}, Place{x: 10, y: -10}, 2) == Place{x: 2, y: -2}
+    //! assert Place.toward(Place{x: 0, y: 0}, Place{x: 1, y: 0}, 2) == Place{x: 1, y: 0}
+    //
     fn toward(from: Place, to: Place, pace: Float) -> Place
         Place{
             x: from.x + between(to.x - from.x, -pace, pace),
@@ -3399,6 +3394,7 @@ struct Place
         }
     end
 
+    /// `shape`, moved from the middle of the arena to `place`.
     fn moved_to(shape: Picture, place: Place) -> Picture
         picture.move(shape, place.x, place.y)
     end
@@ -3413,8 +3409,8 @@ struct Drift
         Drift{across: 0, up: 0}
     end
 
-    // The drift a share of the way to the one that is wanted. Called every
-    // tick, it speeds a thing up gently and lets it glide to a stop.
+    /// The drift a share of the way to the one that is wanted. Called every
+    /// tick, it speeds a thing up gently and lets it glide to a stop.
     fn eased(drift: Drift, wanted: Drift, share: Float) -> Drift
         Drift{
             across: drift.across + (wanted.across - drift.across) * share,
@@ -3422,28 +3418,21 @@ struct Drift
         }
     end
 
+    /// How far the drift goes in a tick, whichever way it points.
     fn speed(drift: Drift) -> Float
         Float.hypot(drift.across, drift.up)
     end
 end
 
+/// `n`, or `low` or `high` if it is past one of them.
+//! assert between(5, 0, 10) == 5
+//! assert between(-3, 0, 10) == 0
+//! assert between(12, 0, 10) == 10
+//
 fn between(n: Float, low: Float, high: Float) -> Float
     capped = if n > high then high else n
 
     if capped < low then low else capped
-end
-
-test "between keeps a number inside its limits"
-    assert between(5, 0, 10) == 5
-    assert between(-3, 0, 10) == 0
-    assert between(12, 0, 10) == 10
-end
-
-test "toward moves no farther than the pace, and stops on arrival"
-    from = Place{x: 0, y: 0}
-
-    assert Place.toward(from, Place{x: 10, y: -10}, 2) == Place{x: 2, y: -2}
-    assert Place.toward(from, Place{x: 1, y: 0}, 2) == Place{x: 1, y: 0}
 end
 
 test "an eased drift goes a share of the way"
@@ -3745,8 +3734,11 @@ struct Enemy
     place: Place
     kind:  Kind
 
-    // The `n`th enemy to arrive, just outside one of the four edges. Every
-    // sixth is a shark.
+    /// The `n`th enemy to arrive, right outside one of the four edges. Every
+    /// sixth is a shark.
+    //! assert Enemy.arriving(6).kind is .Shark
+    //! assert Enemy.arriving(7).kind is .Crab
+    //
     fn arriving(n: Int) -> Enemy
         across = Float.remainder(Int.to_float(n) * 137, screen.wide) - screen.wide / 2
         up = Float.remainder(Int.to_float(n) * 89, screen.high) - screen.high / 2
@@ -3773,10 +3765,12 @@ struct Enemy
         Kind.traits(enemy.kind)
     end
 
+    /// The enemy a tick later, nearer the narwhal at its kind's speed.
     fn stepped(enemy: Enemy, narwhal: Narwhal) -> Enemy
         {..enemy, place: Place.toward(enemy.place, narwhal.place, Enemy.traits(enemy).speed)}
     end
 
+    /// Whether the enemy is near enough to the narwhal to bite it.
     fn touching?(enemy: Enemy, narwhal: Narwhal) -> Bool
         Place.distance(enemy.place, narwhal.place) < Enemy.traits(enemy).size + 10
     end
@@ -3902,11 +3896,6 @@ fn shark(color: picture.Color) -> Picture
     picture.group([tail, fin, flipper, body, under, gills, mouth, eye(17, 3)])
 end
 
-test "every sixth enemy to arrive is a shark"
-    assert Enemy.arriving(6).kind is .Shark
-    assert Enemy.arriving(7).kind is .Crab
-end
-
 test "a crab touches the narwhal closer than 19, and not at 19"
     narwhal = Narwhal.new()
 
@@ -3942,6 +3931,7 @@ struct Narwhal
     health: Int
     speed:  Float
 
+    /// A narwhal in the middle of the arena, as a game starts.
     fn new() -> Narwhal
         Narwhal{
             place:  Place{x: 0, y: 0},
@@ -3954,6 +3944,7 @@ struct Narwhal
         }
     end
 
+    /// One tick of swimming the way the player steers, kept inside the walls.
     fn steered(narwhal: Narwhal, input: Input) -> Narwhal
         side = screen.wide / 2 - 12
         top = screen.high / 2 - 32
@@ -3982,15 +3973,18 @@ struct Narwhal
         }
     end
 
+    /// The narwhal with a heart taken off for each bite.
     fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
         {..narwhal, health: narwhal.health - bites}
     end
 
+    /// Whether the narwhal has no hearts left.
     fn beaten?(narwhal: Narwhal) -> Bool
         narwhal.health <= 0
     end
 
-    // The narwhal faces the way it last swam across: right or left.
+    /// The narwhal at its place, its tail moving with its strokes.
+    /// The narwhal faces the way it last swam across: right or left.
     fn draw(narwhal: Narwhal) -> Picture
         shape =
             [
@@ -4021,10 +4015,20 @@ fn down?(input: Input, keys: List<Key>) -> Bool
     Iter.any_match?(keys, fn key -> Set.contains?(input.keys, key))
 end
 
+//! assert swing(0) == -10
+//! assert swing(20) == 10
+//! assert swing(40) == swing(0)
+//! assert Float.equal_within?(swing(10), 0, 0.001)
+//
 fn swing(tick: Int) -> Float
     -10 * Angle.cos(Angle.turns(Int.to_float(tick) / 40))
 end
 
+//! assert blinking?(0)
+//! assert blinking?(5)
+//! assert not blinking?(6)
+//! assert blinking?(60)
+//
 fn blinking?(tick: Int) -> Bool
     Int.remainder(tick, 60) < 6
 end
@@ -4032,6 +4036,9 @@ end
 // How far the body is pulled sideways at `x`, when its tail end is pulled by
 // `pull`. The nose, at 11, stays put, and the pull grows toward the tail, at
 // -23, so the body bends in one smooth curl.
+//! assert curl(11, 9) == 0
+//! assert curl(-23, 9) == 9
+//
 fn curl(x: Float, pull: Float) -> Float
     along = (11 - x) / 34
 
@@ -4126,25 +4133,6 @@ test "bites take hearts, and none left is the end"
     assert Narwhal.beaten?(Narwhal.bitten(narwhal, 5))
 end
 
-test "the swing starts at -10, reaches 10 halfway round and comes back"
-    assert swing(0) == -10
-    assert swing(20) == 10
-    assert swing(40) == swing(0)
-    assert Float.equal_within?(swing(10), 0, 0.001)
-end
-
-test "the narwhal blinks for 6 ticks of every 60"
-    assert blinking?(0)
-    assert blinking?(5)
-    assert not blinking?(6)
-    assert blinking?(60)
-end
-
-test "the nose does not curl and the tail end curls the whole pull"
-    assert curl(11, 9) == 0
-    assert curl(-23, 9) == 9
-end
-
 test "the tail beats only while the narwhal moves"
     still = Narwhal.steered(Narwhal.new(), canvas.idle)
     moving = Narwhal.steered(Narwhal.new(), {..canvas.idle, keys: [.ArrowRight]})
@@ -4168,6 +4156,10 @@ struct Place
         Float.hypot(a.x - b.x, a.y - b.y)
     end
 
+    /// `from`, moved toward `to` by at most `pace` across and `pace` up.
+    //! assert Place.toward(Place{x: 0, y: 0}, Place{x: 10, y: -10}, 2) == Place{x: 2, y: -2}
+    //! assert Place.toward(Place{x: 0, y: 0}, Place{x: 1, y: 0}, 2) == Place{x: 1, y: 0}
+    //
     fn toward(from: Place, to: Place, pace: Float) -> Place
         Place{
             x: from.x + between(to.x - from.x, -pace, pace),
@@ -4175,6 +4167,7 @@ struct Place
         }
     end
 
+    /// `shape`, moved from the middle of the arena to `place`.
     fn moved_to(shape: Picture, place: Place) -> Picture
         picture.move(shape, place.x, place.y)
     end
@@ -4189,8 +4182,8 @@ struct Drift
         Drift{across: 0, up: 0}
     end
 
-    // The drift a share of the way to the one that is wanted. Called every
-    // tick, it speeds a thing up gently and lets it glide to a stop.
+    /// The drift a share of the way to the one that is wanted. Called every
+    /// tick, it speeds a thing up gently and lets it glide to a stop.
     fn eased(drift: Drift, wanted: Drift, share: Float) -> Drift
         Drift{
             across: drift.across + (wanted.across - drift.across) * share,
@@ -4198,28 +4191,21 @@ struct Drift
         }
     end
 
+    /// How far the drift goes in a tick, whichever way it points.
     fn speed(drift: Drift) -> Float
         Float.hypot(drift.across, drift.up)
     end
 end
 
+/// `n`, or `low` or `high` if it is past one of them.
+//! assert between(5, 0, 10) == 5
+//! assert between(-3, 0, 10) == 0
+//! assert between(12, 0, 10) == 10
+//
 fn between(n: Float, low: Float, high: Float) -> Float
     capped = if n > high then high else n
 
     if capped < low then low else capped
-end
-
-test "between keeps a number inside its limits"
-    assert between(5, 0, 10) == 5
-    assert between(-3, 0, 10) == 0
-    assert between(12, 0, 10) == 10
-end
-
-test "toward moves no farther than the pace, and stops on arrival"
-    from = Place{x: 0, y: 0}
-
-    assert Place.toward(from, Place{x: 10, y: -10}, 2) == Place{x: 2, y: -2}
-    assert Place.toward(from, Place{x: 1, y: 0}, 2) == Place{x: 1, y: 0}
 end
 
 test "an eased drift goes a share of the way"

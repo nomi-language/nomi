@@ -1,37 +1,43 @@
 import
     std::calendar.{Date, DateTime, DateTimePattern, NaiveDateTime, Time}
-    std::channels.{Channel, Receiver, Sender}
     std::duration.Duration
     std::fs.{self, Dir}
-    std::fs::testing as fs_testing
     std::instant.Instant
     std::json.Json
     std::process.{self, Command, Status}
     std::sql.{self, Conn, ConstraintKind, Dialect, Row, Sql, Value}
     std::sql::testing
-    std::tasks.Task
+    std::tasks.{Outcome, Owner, Task}
+    std::testing.Clock
     std::timer
     std::uuid.Uuid
     sqlite
 end
 
 test "the driver passes std/sql/testing's conformance suite"
-    failures = testing.conformance(fn -> sqlite.memory())
+    failures =
+        concurrent scope
+            testing.conformance(fn -> sqlite.memory(scope))
+        end
+
     assert failures == []
 end
 
 test "the conformance suite runs every rule"
-    assert Iter.count(testing.rules()) == 29
+    assert Iter.count(testing.rules()) == 23
 end
 
 test "a connection says it is SQLite"
-    db = try sqlite.memory()
-    defer sql.close_quietly(db)
-    assert Conn.dialect(db) == Dialect.Sqlite
+    concurrent scope
+        db = must sqlite.memory(scope)
+        defer sql.close_quietly(db)
+        assert Conn.dialect(db) == Dialect.Sqlite
+        Ok(Unit)
+    end
 end
 
-fn values_db() -> Result<Conn, sql.Error>
-    db = try sqlite.memory()
+fn values_db(owner: Owner) -> Result<Conn, sql.Error>
+    db = try sqlite.memory(owner)
     defer on error sql.close_quietly(db)
 
     _ = try Conn.exec(
@@ -48,67 +54,80 @@ fn values_db() -> Result<Conn, sql.Error>
 end
 
 test "every Value reads back as the Value it was written as"
-    db = try values_db()
-    defer sql.close_quietly(db)
-    day = Date"2026-10-19"
-    at = Time"12:30:05"
-    ts = NaiveDateTime"2026-10-19T12:30:05"
-    tz = Instant.from_seconds(1_760_000_000)
-    id = Uuid"0192f4c8-6f0e-7b39-9d6a-3c1f2b5e8a10"
-    j = try Json.decode("{\"a\":[1,2]}")
-    bytes = String.to_bytes("hi")
+    concurrent scope
+        db = must values_db(scope)
+        defer sql.close_quietly(db)
+        day = Date"2026-10-19"
+        at = Time"12:30:05"
+        ts = NaiveDateTime"2026-10-19T12:30:05"
+        tz = Instant.from_seconds(1_760_000_000)
+        id = Uuid"0192f4c8-6f0e-7b39-9d6a-3c1f2b5e8a10"
+        j = must Json.decode("{\"a\":[1,2]}")
+        bytes = String.to_bytes("hi")
 
-    _ = try Conn.exec(
-        db,
-        Sql"""
-        INSERT INTO v VALUES (${7}, ${2.5}, ${12.25d}, ${"text"}, ${True}, ${bytes},
-        ${day}, ${at}, ${ts}, ${tz}, ${id}, ${j})
-        """,
-    )
+        _ = must Conn.exec(
+            db,
+            Sql"""
+            INSERT INTO v VALUES (${7}, ${2.5}, ${12.25d}, ${"text"}, ${True}, ${bytes},
+            ${day}, ${at}, ${ts}, ${tz}, ${id}, ${j})
+            """,
+        )
 
-    rows = try Conn.query(db, Sql"SELECT * FROM v")
+        rows = must Conn.query(db, Sql"SELECT * FROM v")
 
-    Some(row) = Iter.first(rows) else
-        None -> return Err(sql.Error.Database{code: "", message: "no row"})
+        row = must Iter.first(rows)
+
+        assert Row.values(row) == [
+            Value.Int(7),
+            Value.Float(2.5),
+            Value.Decimal(12.25d),
+            Value.Text("text"),
+            Value.Bool(True),
+            Value.Bytes(bytes),
+            Value.Date(day),
+            Value.Time(at),
+            Value.Timestamp(ts),
+            Value.Timestamptz(tz),
+            Value.Uuid(id),
+            Value.Json(j),
+        ]
+
+        Ok(Unit)
     end
-
-    assert Row.values(row) == [
-        Value.Int(7),
-        Value.Float(2.5),
-        Value.Decimal(12.25d),
-        Value.Text("text"),
-        Value.Bool(True),
-        Value.Bytes(bytes),
-        Value.Date(day),
-        Value.Time(at),
-        Value.Timestamp(ts),
-        Value.Timestamptz(tz),
-        Value.Uuid(id),
-        Value.Json(j),
-    ]
 end
 
 test "NULL reads back as Null in a column of every type"
-    db = try values_db()
-    defer sql.close_quietly(db)
-    nothing: Option<Int> = None
-    _ = try Conn.exec(db, Sql"INSERT INTO v (i, day) VALUES (${nothing}, ${nothing})")
-    rows = try Conn.query(db, Sql"SELECT i, day, j FROM v")
-    assert rows |> Iter.map(Row.values) |> Iter.to_list() == [[Value.Null, Value.Null, Value.Null]]
+    concurrent scope
+        db = must values_db(scope)
+        defer sql.close_quietly(db)
+        nothing: Option<Int> = None
+        _ = must Conn.exec(db, Sql"INSERT INTO v (i, day) VALUES (${nothing}, ${nothing})")
+        rows = must Conn.query(db, Sql"SELECT i, day, j FROM v")
+
+        assert rows |> Iter.map(Row.values) |> Iter.to_list() == [
+            [Value.Null, Value.Null, Value.Null],
+        ]
+
+        Ok(Unit)
+    end
 end
 
 test "an expression's column has no declared type and keeps its storage class"
-    db = try sqlite.memory()
-    defer sql.close_quietly(db)
-    rows = try Conn.query(db, Sql"SELECT count(*) AS n, 'x' || ${"y"} AS s, 1.5 AS f")
+    concurrent scope
+        db = must sqlite.memory(scope)
+        defer sql.close_quietly(db)
+        rows = must Conn.query(db, Sql"SELECT count(*) AS n, 'x' || ${"y"} AS s, 1.5 AS f")
 
-    assert rows |> Iter.map(Row.values) |> Iter.to_list() == [
-        [Value.Int(1), Value.Text("xy"), Value.Float(1.5)],
-    ]
+        assert rows |> Iter.map(Row.values) |> Iter.to_list() == [
+            [Value.Int(1), Value.Text("xy"), Value.Float(1.5)],
+        ]
+
+        Ok(Unit)
+    end
 end
 
-fn money_db() -> Result<Conn, sql.Error>
-    db = try sqlite.memory()
+fn money_db(owner: Owner) -> Result<Conn, sql.Error>
+    db = try sqlite.memory(owner)
     defer on error sql.close_quietly(db)
     _ = try Conn.exec(db, Sql"CREATE TABLE m (id INTEGER PRIMARY KEY, amount DECIMAL(12, 2))")
     Ok(db)
@@ -133,89 +152,110 @@ fn mismatch<T>(result: Result<T, sql.Error>) -> String
 end
 
 test "a Decimal reads back at its column's scale"
-    db = try money_db()
-    defer sql.close_quietly(db)
+    concurrent scope
+        db = must money_db(scope)
+        defer sql.close_quietly(db)
 
-    _ = try Conn.exec(
-        db,
-        Sql"INSERT INTO m (amount) VALUES (${12.50d}), (${12.5d}), (${7d}), (${0.10d}), (${-3.05d})",
-    )
+        _ = must Conn.exec(
+            db,
+            Sql"INSERT INTO m (amount) VALUES (${12.50d}), (${12.5d}), (${7d}), (${0.10d}), (${-3.05d})",
+        )
 
-    // SQLite keeps them as the REALs 12.5, 7 and 0.1: the scale is the column's.
-    assert try amounts(db) == ["12.50", "12.50", "7.00", "0.10", "-3.05"]
-    _ = try Conn.exec(db, Sql"INSERT INTO m (amount) VALUES (${9_999_999_999_999.99d})")
-    assert try amounts(db) |> Iter.last() == Some("9999999999999.99")
+        // SQLite keeps them as the REALs 12.5, 7 and 0.1: the scale is the column's.
+        assert must amounts(db) == ["12.50", "12.50", "7.00", "0.10", "-3.05"]
+        _ = must Conn.exec(db, Sql"INSERT INTO m (amount) VALUES (${9_999_999_999_999.99d})")
+        assert must amounts(db) |> Iter.last() == Some("9999999999999.99")
+        Ok(Unit)
+    end
 end
 
 test "a Decimal SQLite would round is refused when it is written"
-    db = try money_db()
-    defer sql.close_quietly(db)
-    big = 123_456_789_012_345_678.91d
+    concurrent scope
+        db = must money_db(scope)
+        defer sql.close_quietly(db)
+        big = 123_456_789_012_345_678.91d
 
-    assert mismatch(
-        Conn.exec(db, Sql"INSERT INTO m (amount) VALUES (${big})")
-    ) == "parameter ?1 is the Decimal 123456789012345678.91, of 20 digits: SQLite stores a decimal as a 64-bit float, exact to 15 digits, and would round it; keep the amount as INTEGER minor units (cents), or write its text as a String into a TEXT column"
+        assert mismatch(
+            Conn.exec(db, Sql"INSERT INTO m (amount) VALUES (${big})")
+        ) == "parameter ?1 is the Decimal 123456789012345678.91, of 20 digits: SQLite stores a decimal as a 64-bit float, exact to 15 digits, and would round it; keep the amount as INTEGER minor units (cents), or write its text as a String into a TEXT column"
 
-    // 2^53 + 1 cents: one digit too many for a float to hold.
-    assert mismatch(Conn.exec(db, Sql"INSERT INTO m (amount) VALUES (${90_071_992_547_409.93d})"))
-        |> String.starts_with?("parameter ?1 is the Decimal 90071992547409.93, of 16 digits")
+        // 2^53 + 1 cents: one digit too many for a float to hold.
+        assert mismatch(
+            Conn.exec(db, Sql"INSERT INTO m (amount) VALUES (${90_071_992_547_409.93d})")
+        )
+            |> String.starts_with?("parameter ?1 is the Decimal 90071992547409.93, of 16 digits")
 
-    assert try amounts(db) == []
+        assert must amounts(db) == []
+        Ok(Unit)
+    end
 end
 
 test "an Int past 64 bits is refused when it is written"
-    db = try money_db()
-    defer sql.close_quietly(db)
-    top = 9_223_372_036_854_775_807
+    concurrent scope
+        db = must money_db(scope)
+        defer sql.close_quietly(db)
+        top = 9_223_372_036_854_775_807
 
-    assert mismatch(
-        Conn.exec(db, Sql"INSERT INTO m (amount) VALUES (${top + 1})")
-    ) == "parameter ?1 is the Int 9223372036854775808, past the signed 64-bit range of an SQLite INTEGER; write its text as a String into a TEXT column"
+        assert mismatch(
+            Conn.exec(db, Sql"INSERT INTO m (amount) VALUES (${top + 1})")
+        ) == "parameter ?1 is the Int 9223372036854775808, past the signed 64-bit range of an SQLite INTEGER; write its text as a String into a TEXT column"
 
-    assert mismatch(Conn.exec(db, Sql"INSERT INTO m (amount) VALUES (${-top - 2})"))
-        |> String.starts_with?("parameter ?1 is the Int -9223372036854775809,")
+        assert mismatch(Conn.exec(db, Sql"INSERT INTO m (amount) VALUES (${-top - 2})"))
+            |> String.starts_with?("parameter ?1 is the Int -9223372036854775809,")
 
-    assert try amounts(db) == []
+        assert must amounts(db) == []
+        Ok(Unit)
+    end
 end
 
 test "the Ints at the ends of the 64-bit range are written and read back"
-    db = try sqlite.memory()
-    defer sql.close_quietly(db)
-    _ = try Conn.exec(db, Sql"CREATE TABLE n (v INTEGER NOT NULL)")
+    concurrent scope
+        db = must sqlite.memory(scope)
+        defer sql.close_quietly(db)
+        _ = must Conn.exec(db, Sql"CREATE TABLE n (v INTEGER NOT NULL)")
 
-    _ = try Conn.exec(
-        db,
-        Sql"INSERT INTO n (v) VALUES (${9_223_372_036_854_775_807}), (${-9_223_372_036_854_775_808})",
-    )
+        _ = must Conn.exec(
+            db,
+            Sql"INSERT INTO n (v) VALUES (${9_223_372_036_854_775_807}), (${-9_223_372_036_854_775_808})",
+        )
 
-    rows = try Conn.query(db, Sql"SELECT v FROM n ORDER BY v")
-    values = rows |> Iter.map(&Row.value(&1, "v")) |> Iter.to_list()
+        rows = must Conn.query(db, Sql"SELECT v FROM n ORDER BY v")
+        values = rows |> Iter.map(fn row -> Row.value(row, "v")) |> Iter.to_list()
 
-    assert values == [
-        Ok(Value.Int(-9_223_372_036_854_775_808)),
-        Ok(Value.Int(9_223_372_036_854_775_807)),
-    ]
+        assert values == [
+            Ok(Value.Int(-9_223_372_036_854_775_808)),
+            Ok(Value.Int(9_223_372_036_854_775_807)),
+        ]
+
+        Ok(Unit)
+    end
 end
 
 test "a stored value that is not exactly a decimal of the column's scale is refused"
-    db = try money_db()
-    defer sql.close_quietly(db)
-    _ = try Conn.exec(db, Sql"INSERT INTO m (amount) VALUES (12.555)")
+    concurrent scope
+        db = must money_db(scope)
+        defer sql.close_quietly(db)
+        _ = must Conn.exec(db, Sql"INSERT INTO m (amount) VALUES (12.555)")
 
-    assert mismatch(
-        amounts(db)
-    ) == "the column `amount` is DECIMAL(12, 2) and holds 12.555, which has more than 2 decimals: SQLite does not round a DECIMAL column to its scale, so round the value before writing it"
+        assert mismatch(
+            amounts(db)
+        ) == "the column `amount` is DECIMAL(12, 2) and holds 12.555, which has more than 2 decimals: SQLite does not round a DECIMAL column to its scale, so round the value before writing it"
 
-    // Written by SQL the driver did not bind: SQLite rounds it to a float.
-    _ = try Conn.exec(db, Sql"DELETE FROM m")
-    _ = try Conn.exec(db, Sql"INSERT INTO m (amount) VALUES (90071992547409.93)")
+        // Written by SQL the driver did not bind: SQLite rounds it to a float.
+        _ = must Conn.exec(db, Sql"DELETE FROM m")
+        _ = must Conn.exec(db, Sql"INSERT INTO m (amount) VALUES (90071992547409.93)")
 
-    assert mismatch(amounts(db))
-        |> String.starts_with?("the column `amount` is DECIMAL(12, 2) and holds 90071992547409.94")
+        assert mismatch(amounts(db))
+            |> String.starts_with?(
+                "the column `amount` is DECIMAL(12, 2) and holds 90071992547409.94"
+            )
+
+        Ok(Unit)
+    end
 end
 
-fn users_db() -> Result<Conn, sql.Error>
-    db = try sqlite.memory()
+fn users_db(owner: Owner) -> Result<Conn, sql.Error>
+    db = try sqlite.memory(owner)
     defer on error sql.close_quietly(db)
 
     _ = try Conn.exec(
@@ -251,106 +291,127 @@ fn constraint(result: Result<Int, sql.Error>) -> Option<sql.Error>
 end
 
 test "a UNIQUE column's violation has Postgres's name for it, and names the table and column"
-    db = try users_db()
-    defer sql.close_quietly(db)
-    e = constraint(Conn.exec(db, Sql"INSERT INTO users (email) VALUES ('a@example.com')"))
+    concurrent scope
+        db = must users_db(scope)
+        defer sql.close_quietly(db)
+        e = constraint(Conn.exec(db, Sql"INSERT INTO users (email) VALUES ('a@example.com')"))
 
-    assert e == Some(
-        sql.Error.Constraint{
-            kind:   ConstraintKind.Unique,
-            name:   "users_email_key",
-            table:  Some("users"),
-            column: Some("email"),
-        }
-    )
+        assert e == Some(
+            sql.Error.Constraint{
+                kind:   ConstraintKind.Unique,
+                name:   "users_email_key",
+                table:  Some("users"),
+                column: Some("email"),
+            }
+        )
+
+        Ok(Unit)
+    end
 end
 
 test "a unique index's violation names the index"
-    db = try users_db()
-    defer sql.close_quietly(db)
+    concurrent scope
+        db = must users_db(scope)
+        defer sql.close_quietly(db)
 
-    e = constraint(
-        Conn.exec(db, Sql"INSERT INTO users (email, handle) VALUES ('b@example.com', 'a')")
-    )
+        e = constraint(
+            Conn.exec(db, Sql"INSERT INTO users (email, handle) VALUES ('b@example.com', 'a')")
+        )
 
-    assert e == Some(
-        sql.Error.Constraint{
-            kind:   ConstraintKind.Unique,
-            name:   "users_handle_key",
-            table:  Some("users"),
-            column: Some("handle"),
-        }
-    )
+        assert e == Some(
+            sql.Error.Constraint{
+                kind:   ConstraintKind.Unique,
+                name:   "users_handle_key",
+                table:  Some("users"),
+                column: Some("handle"),
+            }
+        )
+
+        Ok(Unit)
+    end
 end
 
 test "NOT NULL, CHECK and foreign key violations are constraint errors"
-    db = try users_db()
-    defer sql.close_quietly(db)
-    nothing: Option<String> = None
+    concurrent scope
+        db = must users_db(scope)
+        defer sql.close_quietly(db)
+        nothing: Option<String> = None
 
-    assert constraint(Conn.exec(db, Sql"INSERT INTO users (email) VALUES (${nothing})")) == Some(
-        sql.Error.Constraint{
-            kind:   ConstraintKind.NotNull,
-            name:   "users_email_not_null",
-            table:  Some("users"),
-            column: Some("email"),
-        }
-    )
+        assert constraint(
+            Conn.exec(db, Sql"INSERT INTO users (email) VALUES (${nothing})")
+        ) == Some(
+            sql.Error.Constraint{
+                kind:   ConstraintKind.NotNull,
+                name:   "users_email_not_null",
+                table:  Some("users"),
+                column: Some("email"),
+            }
+        )
 
-    assert constraint(
-        Conn.exec(db, Sql"INSERT INTO users (email, age) VALUES ('c@example.com', 0)")
-    ) == Some(
-        sql.Error.Constraint{
-            kind:   ConstraintKind.Check,
-            name:   "age_positive",
-            table:  Some("users"),
-            column: Some("age"),
-        }
-    )
+        assert constraint(
+            Conn.exec(db, Sql"INSERT INTO users (email, age) VALUES ('c@example.com', 0)")
+        ) == Some(
+            sql.Error.Constraint{
+                kind:   ConstraintKind.Check,
+                name:   "age_positive",
+                table:  Some("users"),
+                column: Some("age"),
+            }
+        )
 
-    assert constraint(Conn.exec(db, Sql"INSERT INTO orders (user_id) VALUES (99)")) == Some(
-        sql.Error.Constraint{
-            kind:   ConstraintKind.ForeignKey,
-            name:   "orders_user_id_fkey",
-            table:  Some("orders"),
-            column: Some("user_id"),
-        }
-    )
+        assert constraint(Conn.exec(db, Sql"INSERT INTO orders (user_id) VALUES (99)")) == Some(
+            sql.Error.Constraint{
+                kind:   ConstraintKind.ForeignKey,
+                name:   "orders_user_id_fkey",
+                table:  Some("orders"),
+                column: Some("user_id"),
+            }
+        )
 
-    assert constraint(
-        Conn.exec(db, Sql"INSERT INTO users (id, email) VALUES (1, 'd@example.com')")
-    ) == Some(
-        sql.Error.Constraint{
-            kind:   ConstraintKind.Unique,
-            name:   "users_pkey",
-            table:  Some("users"),
-            column: Some("id"),
-        }
-    )
+        assert constraint(
+            Conn.exec(db, Sql"INSERT INTO users (id, email) VALUES (1, 'd@example.com')")
+        ) == Some(
+            sql.Error.Constraint{
+                kind:   ConstraintKind.Unique,
+                name:   "users_pkey",
+                table:  Some("users"),
+                column: Some("id"),
+            }
+        )
+
+        Ok(Unit)
+    end
 end
 
 test "SQL the engine rejects is a Database error with its message"
-    db = try sqlite.memory()
-    defer sql.close_quietly(db)
+    concurrent scope
+        db = must sqlite.memory(scope)
+        defer sql.close_quietly(db)
 
-    assert Conn.query(db, Sql"SELECT nope FROM nowhere")
-        == Err(sql.Error.Database{code: "SQLITE_ERROR", message: "no such table: nowhere"})
+        assert Conn.query(db, Sql"SELECT nope FROM nowhere")
+            == Err(sql.Error.Database{code: "SQLITE_ERROR", message: "no such table: nowhere"})
+
+        Ok(Unit)
+    end
 end
 
 test "exec answers the rows a statement changed"
-    db = try users_db()
-    defer sql.close_quietly(db)
+    concurrent scope
+        db = must users_db(scope)
+        defer sql.close_quietly(db)
 
-    _ = try Conn.exec(
-        db,
-        Sql"INSERT INTO users (email) VALUES ('b@example.com'), ('c@example.com')",
-    )
+        _ = must Conn.exec(
+            db,
+            Sql"INSERT INTO users (email) VALUES ('b@example.com'), ('c@example.com')",
+        )
 
-    assert Conn.exec(db, Sql"UPDATE users SET age = 30") == Ok(3)
+        assert Conn.exec(db, Sql"UPDATE users SET age = 30") == Ok(3)
+        Ok(Unit)
+    end
 end
 
-fn events_db() -> Result<Conn, sql.Error>
-    db = try sqlite.memory()
+fn events_db(owner: Owner) -> Result<Conn, sql.Error>
+    db = try sqlite.memory(owner)
     defer on error sql.close_quietly(db)
 
     _ = try Conn.exec(
@@ -367,162 +428,406 @@ fn ns(db: Conn, statement: sql.Statement) -> Result<List<Int>, sql.Error>
 end
 
 test "an Instant compares in time order with CURRENT_TIMESTAMP"
-    db = try events_db()
-    defer sql.close_quietly(db)
-    now = Instant.now()
-    hour_ago = now - Duration.hours(1)
-    hour_later = now + Duration.hours(1)
-    _ = try Conn.exec(db, Sql"INSERT INTO events (n, at) VALUES (1, ${hour_ago})")
-    _ = try Conn.exec(db, Sql"INSERT INTO events (n) VALUES (2)")
-    _ = try Conn.exec(db, Sql"INSERT INTO events (n, at) VALUES (3, ${hour_later})")
-    assert try ns(db, Sql"SELECT n FROM events WHERE at > ${hour_ago} ORDER BY n") == [2, 3]
-    assert try ns(db, Sql"SELECT n FROM events WHERE at < ${hour_later} ORDER BY n") == [1, 2]
-    assert try ns(db, Sql"SELECT n FROM events ORDER BY at") == [1, 2, 3]
-    assert try ns(db, Sql"SELECT n FROM events ORDER BY at DESC") == [3, 2, 1]
+    concurrent scope
+        db = must events_db(scope)
+        defer sql.close_quietly(db)
+        now = Instant.now()
+        hour_ago = now - Duration.hours(1)
+        hour_later = now + Duration.hours(1)
+        _ = must Conn.exec(db, Sql"INSERT INTO events (n, at) VALUES (1, ${hour_ago})")
+        _ = must Conn.exec(db, Sql"INSERT INTO events (n) VALUES (2)")
+        _ = must Conn.exec(db, Sql"INSERT INTO events (n, at) VALUES (3, ${hour_later})")
+        assert must ns(db, Sql"SELECT n FROM events WHERE at > ${hour_ago} ORDER BY n") == [2, 3]
+        assert must ns(db, Sql"SELECT n FROM events WHERE at < ${hour_later} ORDER BY n") == [1, 2]
+        assert must ns(db, Sql"SELECT n FROM events ORDER BY at") == [1, 2, 3]
+        assert must ns(db, Sql"SELECT n FROM events ORDER BY at DESC") == [3, 2, 1]
+        Ok(Unit)
+    end
 end
 
 test "an Instant is written as SQLite writes a timestamp, and either form reads back"
-    db = try events_db()
-    defer sql.close_quietly(db)
-    whole = Instant.from_seconds(1_760_000_000)
-    half = whole + Duration.milliseconds(500)
-    _ = try Conn.exec(db, Sql"INSERT INTO events (n, at) VALUES (1, ${whole}), (2, ${half})")
-    _ = try Conn.exec(db, Sql"INSERT INTO events (n, at) VALUES (3, '2025-10-09T08:53:20+00:00')")
-    texts = try Conn.query(db, Sql"SELECT '' || at AS text FROM events ORDER BY n")
+    concurrent scope
+        db = must events_db(scope)
+        defer sql.close_quietly(db)
+        whole = Instant.from_seconds(1_760_000_000)
+        half = whole + Duration.milliseconds(500)
+        _ = must Conn.exec(db, Sql"INSERT INTO events (n, at) VALUES (1, ${whole}), (2, ${half})")
 
-    assert texts |> Iter.map(fn row -> Row.get<String>(row, "text")) |> Iter.to_list() == [
-        Ok("2025-10-09 08:53:20"),
-        Ok("2025-10-09 08:53:20.5"),
-        Ok("2025-10-09T08:53:20+00:00"),
-    ]
+        _ = must Conn.exec(
+            db,
+            Sql"INSERT INTO events (n, at) VALUES (3, '2025-10-09T08:53:20+00:00')",
+        )
 
-    rows = try Conn.query(db, Sql"SELECT at FROM events ORDER BY n")
+        texts = must Conn.query(db, Sql"SELECT '' || at AS text FROM events ORDER BY n")
 
-    assert rows |> Iter.map(fn row -> Row.get<Instant>(row, "at")) |> Iter.to_list() == [
-        Ok(whole),
-        Ok(half),
-        Ok(whole),
-    ]
+        assert texts |> Iter.map(fn row -> Row.get<String>(row, "text")) |> Iter.to_list() == [
+            Ok("2025-10-09 08:53:20"),
+            Ok("2025-10-09 08:53:20.5"),
+            Ok("2025-10-09T08:53:20+00:00"),
+        ]
+
+        rows = must Conn.query(db, Sql"SELECT at FROM events ORDER BY n")
+
+        assert rows |> Iter.map(fn row -> Row.get<Instant>(row, "at")) |> Iter.to_list() == [
+            Ok(whole),
+            Ok(half),
+            Ok(whole),
+        ]
+
+        Ok(Unit)
+    end
 end
 
 test "a path that cannot be opened is a Connection error"
-    opened =
-        case sqlite.open("/nonexistent/dir/x.db")
-            Err(sql.Error.Connection{message: _}) -> "Connection"
-            Err(e)                                -> "${e}"
-            Ok(_)                                 -> "Ok"
-        end
+    concurrent scope
+        opened =
+            case sqlite.open(scope, "/nonexistent/dir/x.db")
+                Err(sql.Error.Connection{message: _}) -> "Connection"
+                Err(e)                                -> "${e}"
+                Ok(_)                                 -> "Ok"
+            end
 
-    assert opened == "Connection"
+        assert opened == "Connection"
+        Ok(Unit)
+    end
 end
 
 test "an Array parameter is refused, since SQLite has no arrays"
-    db = try sqlite.memory()
-    defer sql.close_quietly(db)
+    concurrent scope
+        db = must sqlite.memory(scope)
+        defer sql.close_quietly(db)
 
-    assert Conn.query(db, Sql"SELECT 1 WHERE 1 IN (${[1, 2]})") == Err(
-        sql.Error.Database{
-            code:    "SQLITE_MISMATCH",
-            message: "parameter ?1 is an Array, and SQLite has no array type; bind one parameter per element, as in `IN (?1, ?2)`, or the elements as JSON text",
-        }
-    )
+        assert Conn.query(db, Sql"SELECT 1 WHERE 1 IN (${[1, 2]})") == Err(
+            sql.Error.Database{
+                code:    "SQLITE_MISMATCH",
+                message: "parameter ?1 is an Array, and SQLite has no array type; bind one parameter per element, as in `IN (?1, ?2)`, or the elements as JSON text",
+            }
+        )
+
+        Ok(Unit)
+    end
 end
 
-// One task holds a transaction open until told to end it, with `outcome`;
-// meanwhile another writes and reads through the shared connection. The
-// other's statements wait for the transaction and run outside it.
+// One task's transaction holds the connection while its body sleeps, then
+// ends with `outcome`; meanwhile another task writes and reads through the
+// connection. The other's statements wait for the transaction and run
+// outside it. With `nested`, the body sleeps inside a savepoint.
 fn beside_a_transaction(
     outcome: Result<Unit, sql.Error>,
+    nested:  Bool = False,
 ) -> Result<(Result<Unit, sql.Error>, Result<Int, sql.Error>, List<Int>, List<Int>), sql.Error>
-    db = try sqlite.memory()
-    defer sql.close_quietly(db)
-    _ = try Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")
-    opened: Channel<Unit> = Channel.buffered(1)
-    finish: Channel<Unit> = Channel.buffered(1)
+    concurrent scope
+        db = try table_db(scope)
+        defer sql.close_quietly(db)
 
-    (held, wrote, read) =
-        concurrent
-            holder = Task.spawn(fn ->
-                sql.transaction(db, fn tx ->
-                    _ = try Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")
-                    _ = Sender.send(opened.sender, Unit)
-                    _ = Receiver.receive(finish.receiver)
-                    outcome
+        hold =
+            fn tx: Conn ->
+                _ = try Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")
+                // The other task's statements are sent while this sleeps.
+                timer.sleep(Duration.milliseconds(50))
+                Ok(Unit)
+            end
+
+        holder = Task.spawn(scope, fn ->
+            Conn.transaction(db, fn tx ->
+                held =
+                    if nested then
+                        Conn.transaction(tx, hold)
+                    else
+                        hold(tx)
+                    end
+
+                try held
+                outcome
+            end)
+        end)
+
+        // The transaction is open by now.
+        timer.sleep(Duration.milliseconds(10))
+
+        other = Task.spawn(scope, fn ->
+            wrote = Conn.exec(db, Sql"INSERT INTO t VALUES (2)")
+            (wrote, ns(db, Sql"SELECT n FROM t ORDER BY n"))
+        end)
+
+        (wrote, read) = Task.await(other)
+        held = Task.await(holder)
+        Ok((held, wrote, try read, try ns(db, Sql"SELECT n FROM t ORDER BY n")))
+    end
+end
+
+/// A connection with an empty table `t`, in the caller's block.
+fn table_db(owner: Owner) -> Result<Conn, sql.Error>
+    db = try sqlite.memory(owner)
+    defer on error sql.close_quietly(db)
+    _ = try Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")
+    Ok(db)
+end
+
+/// A transaction on `db` that inserts 1, and 2 in a savepoint, and then
+/// sleeps in the savepoint until its task is canceled: how the task ended.
+fn canceled_in_a_savepoint(db: Conn) -> Outcome<Result<Unit, sql.Error>>
+    concurrent scope
+        holder = Task.spawn(scope, fn ->
+            Conn.transaction(db, fn tx ->
+                _ = try Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")
+
+                Conn.transaction(tx, fn savepoint ->
+                    _ = try Conn.exec(savepoint, Sql"INSERT INTO t VALUES (2)")
+                    timer.sleep(Duration.seconds(60))
+                    Ok(Unit)
+                end)
+            end)
+        end)
+
+        timer.sleep(Duration.milliseconds(10))
+        Task.cancel(holder)
+        Task.outcome(holder)
+    end
+end
+
+group "a connection's turns"
+    // A sleep ends once every task waits, so it orders the tasks.
+    clock Clock.Virtual
+
+    test "a statement from another task waits for an open transaction, then runs outside it"
+        assert beside_a_transaction(Ok(Unit)) == Ok((Ok(Unit), Ok(1), [1, 2], [1, 2]))
+    end
+
+    test "a rolled-back transaction leaves another task's write standing"
+        failed = Err(sql.Error.Database{code: "X", message: "undo"})
+        assert beside_a_transaction(failed) == Ok((failed, Ok(1), [2], [2]))
+    end
+
+    // The other task's statement arrives while the savepoint is open, and
+    // runs after the transaction around it rolls back.
+    test "a statement from another task waits for a savepoint's transaction to end"
+        failed = Err(sql.Error.Database{code: "X", message: "undo"})
+        assert beside_a_transaction(failed, nested: True) == Ok((failed, Ok(1), [2], [2]))
+    end
+
+    test "a statement whose task is canceled while it waits never runs"
+        concurrent scope
+            db = must table_db(scope)
+            defer sql.close_quietly(db)
+
+            holder = Task.spawn(scope, fn ->
+                Conn.transaction(db, fn tx ->
+                    timer.sleep(Duration.milliseconds(50))
+                    Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")
                 end)
             end)
 
-            _ = Receiver.receive(opened.receiver)
+            timer.sleep(Duration.milliseconds(10))
+            waiting = Task.spawn(scope, fn -> Conn.exec(db, Sql"INSERT INTO t VALUES (2)"))
+            timer.sleep(Duration.milliseconds(10))
+            Task.cancel(waiting)
+            waited = Task.outcome(waiting)
+            assert waited is .Canceled
+            assert Task.await(holder) == Ok(1)
+            assert must ns(db, Sql"SELECT n FROM t ORDER BY n") == [1]
+            Ok(Unit)
+        end
+    end
 
-            other = Task.spawn(fn ->
-                wrote = Conn.exec(db, Sql"INSERT INTO t VALUES (2)")
-                read = Conn.query(db, Sql"SELECT n FROM t ORDER BY n")
-                (wrote, read)
+    test "a transaction whose task is canceled rolls back, savepoint and all, and the connection goes on"
+        concurrent scope
+            db = must table_db(scope)
+            defer sql.close_quietly(db)
+            assert canceled_in_a_savepoint(db) is .Canceled
+            assert must ns(db, Sql"SELECT n FROM t") == []
+            assert Conn.exec(db, Sql"INSERT INTO t VALUES (3)") == Ok(1)
+            assert must ns(db, Sql"SELECT n FROM t") == [3]
+            Ok(Unit)
+        end
+    end
+
+    // The journal the transaction opened is in the engine's table of files,
+    // whatever became of the task, so the rollback reads it and deletes it.
+    test "a transaction on a file database whose task is canceled rolls back, and the connection goes on"
+        concurrent scope
+            dir = must temp_dir()
+            defer fs.remove_all_quietly(dir)
+            db = must file_db(scope, dir)
+            defer sql.close_quietly(db)
+            assert canceled_in_a_savepoint(db) is .Canceled
+            assert must ns(db, Sql"SELECT n FROM t") == []
+            assert fs.exists("${dir}/shared.db-journal") == Ok(False)
+            assert Conn.exec(db, Sql"INSERT INTO t VALUES (3)") == Ok(1)
+            assert must ns(db, Sql"SELECT n FROM t") == [3]
+            Ok(Unit)
+        end
+    end
+
+    test "a transaction whose body traps rolls back and fails its task with the trap's text"
+        concurrent scope
+            db = must table_db(scope)
+            defer sql.close_quietly(db)
+
+            task = Task.spawn(scope, fn ->
+                Conn.transaction(db, fn tx ->
+                    _ = try Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")
+                    nothing: List<Int> = []
+                    Ok(must Iter.first(nothing))
+                end)
             end)
 
-            // The other task's statements are waiting by now.
-            timer.sleep(Duration.milliseconds(50))
-            _ = Sender.send(finish.sender, Unit)
-            (wrote, read) = Task.await(other)
-            (Task.await(holder), wrote, read)
+            trap =
+                case Task.outcome(task)
+                    .Failed(.Panicked(message) or .Trapped(message)) -> message
+                    _ -> "the task did not fail"
+                end
+
+            assert String.contains?(trap, "`Iter.first(nothing)` found nothing")
+            assert must ns(db, Sql"SELECT n FROM t") == []
+            assert Conn.exec(db, Sql"INSERT INTO t VALUES (2)") == Ok(1)
+            Ok(Unit)
         end
+    end
 
-    seen =
-        try read
-        |> Iter.map(fn row -> Row.get<Int>(row, "n") |> Result.with_default(0))
-        |> Iter.to_list()
+    test "a close after a close does nothing, and every call after it answers Closed"
+        concurrent scope
+            db = must table_db(scope)
+            defer sql.close_quietly(db)
+            assert Conn.close(db) == Ok(Unit)
+            assert Conn.close(db) == Ok(Unit)
+            assert Conn.exec(db, Sql"INSERT INTO t VALUES (1)") == Err(sql.Error.Closed)
+            assert Conn.transaction(db, fn _ -> Ok(1)) == Err(sql.Error.Closed)
+            assert Conn.ping(db) == Err(sql.Error.Closed)
+            Ok(Unit)
+        end
+    end
 
-    after =
-        try Conn.query(db, Sql"SELECT n FROM t ORDER BY n")
-        |> Iter.map(fn row -> Row.get<Int>(row, "n") |> Result.with_default(0))
-        |> Iter.to_list()
-
-    Ok((held, wrote, seen, after))
+    test "a transaction's Conn kept after its body returns is Finished"
+        concurrent scope
+            db = must table_db(scope)
+            defer sql.close_quietly(db)
+            kept = must Conn.transaction(db, Ok)
+            assert Conn.exec(kept, Sql"INSERT INTO t VALUES (1)") == Err(sql.Error.Finished)
+            assert Conn.transaction(kept, fn _ -> Ok(1)) == Err(sql.Error.Finished)
+            assert must ns(db, Sql"SELECT n FROM t") == []
+            Ok(Unit)
+        end
+    end
 end
 
-test "a statement from another task waits for an open transaction, then runs outside it"
-    assert beside_a_transaction(Ok(Unit)) == Ok((Ok(Unit), Ok(1), [1, 2], [1, 2]))
+/// A recursive query that never ends, over the table `t`, so on a file
+/// database it holds the file's lock while it runs.
+fn endless(db: Conn) -> Result<List<Row>, sql.Error>
+    Conn.query(
+        db,
+        Sql"WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT count(*) AS c FROM n, t",
+    )
 end
 
-test "a rolled-back transaction leaves another task's write standing"
-    failed = Err(sql.Error.Database{code: "X", message: "undo"})
-    assert beside_a_transaction(failed) == Ok((failed, Ok(1), [2], [2]))
+/// `statement` run on `db` in a task, which is canceled once it has run
+/// for a while: how the task ended.
+fn canceled<T>(statement: () -> T) -> Outcome<T>
+    concurrent scope
+        running = Task.spawn(scope, statement)
+        timer.sleep(Duration.milliseconds(100))
+        Task.cancel(running)
+        Task.outcome(running)
+    end
 end
 
-// A statement stops when its task does: a recursive query with no end
-// runs until its task is canceled, and the connection works afterward.
+// A statement stops when its task does: SQLite asks the driver whether the
+// task is stopping, and the connection works afterward.
 test "a statement stops when its task is canceled, and the connection goes on"
-    db = try sqlite.memory()
-    defer sql.close_quietly(db)
-    started: Channel<Unit> = Channel.buffered(1)
+    concurrent scope
+        db = must table_db(scope)
+        defer sql.close_quietly(db)
+        _ = must Conn.exec(db, Sql"INSERT INTO t VALUES (1)")
+        assert canceled(fn -> endless(db)) is .Canceled
+        rows = must Conn.query(db, Sql"SELECT 1 AS one")
+        assert rows |> Iter.map(Row.values) |> Iter.to_list() == [[Value.Int(1)]]
+        Ok(Unit)
+    end
+end
 
-    outcome =
-        concurrent
-            endless = Task.spawn(fn ->
-                _ = Sender.send(started.sender, Unit)
+test "a statement on a file database stops when its task is canceled, and the connection goes on"
+    concurrent scope
+        dir = must temp_dir()
+        defer fs.remove_all_quietly(dir)
+        db = must file_db(scope, dir)
+        defer sql.close_quietly(db)
+        _ = must Conn.exec(db, Sql"INSERT INTO t VALUES (1)")
+        assert canceled(fn -> endless(db)) is .Canceled
+        assert must ns(db, Sql"SELECT n FROM t") == [1]
+        Ok(Unit)
+    end
+end
 
-                Conn.query(
+// A write that never ends writes the journal and the database file until
+// its task is canceled: a cache of two pages spills every page it changes.
+// The file layer's imports declare no answer for a stopping task, so each
+// runs to its end however the cancel falls; the statement rolls back.
+test "a write to a file database stops when its task is canceled, and the connection goes on"
+    concurrent scope
+        dir = must temp_dir()
+        defer fs.remove_all_quietly(dir)
+        db = must file_db(scope, dir)
+        defer sql.close_quietly(db)
+        _ = must Conn.exec(db, Sql"PRAGMA cache_size = 2")
+        _ = must Conn.exec(db, Sql"INSERT INTO t VALUES (1)")
+
+        endless_write =
+            fn ->
+                Conn.exec(
                     db,
-                    Sql"WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT count(*) AS c FROM n",
+                    Sql"INSERT INTO t WITH RECURSIVE n(i) AS (SELECT 2 UNION ALL SELECT i + 1 FROM n) SELECT i FROM n",
                 )
+            end
+
+        assert canceled(endless_write) is .Canceled
+        assert must ns(db, Sql"SELECT n FROM t") == [1]
+        assert fs.exists("${dir}/shared.db-journal") == Ok(False)
+        assert Conn.exec(db, Sql"INSERT INTO t VALUES (2)") == Ok(1)
+        assert must ns(db, Sql"SELECT n FROM t ORDER BY n") == [1, 2]
+        Ok(Unit)
+    end
+end
+
+/// How many files the sandbox logged opening.
+fn handles(log: List<String>) -> Int
+    log |> Iter.filter(fn text -> String.starts_with?(text, "open ")) |> Iter.count()
+end
+
+// The engine's table of files holds the journal a transaction opened, and
+// the temporary file a big temporary table spilled to; closing the
+// connection from inside the transaction closes every one.
+test "a file database's files are closed when it closes, inside a transaction too"
+    ran = fs::testing.run(fs::testing.Sandbox{}, fn ->
+        concurrent scope
+            db = try sqlite.open(scope, "s.db")
+            defer sql.close_quietly(db)
+            _ = try Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")
+            _ = try Conn.exec(db, Sql"PRAGMA temp_store = FILE")
+            _ = try Conn.exec(db, Sql"PRAGMA temp.cache_size = 2")
+
+            _ = try Conn.exec(
+                db,
+                Sql"CREATE TEMP TABLE scratch AS WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c WHERE x < 2000) SELECT x, zeroblob(100) AS b FROM c",
+            )
+
+            Conn.transaction(db, fn tx ->
+                _ = try Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")
+                Conn.close(db)
             end)
-
-            _ = Receiver.receive(started.receiver)
-            timer.sleep(Duration.milliseconds(50))
-            Task.cancel(endless)
-            Task.outcome(endless)
         end
+    end)
 
-    assert outcome is .Canceled
-    rows = try Conn.query(db, Sql"SELECT 1 AS one")
-    assert rows |> Iter.map(Row.values) |> Iter.to_list() == [[Value.Int(1)]]
+    assert ran.value == Err(sql.Error.Closed)
+    assert handles(ran.log) >= 3
+    assert ran.open == []
 end
 
 fn temp_dir() -> Result<String, sql.Error>
     fs.make_temp_dir() |> Result.map_err(fn e -> sql.Error.Connection{message: "${e}"})
 end
 
-fn file_db(dir: String) -> Result<Conn, sql.Error>
-    db = try sqlite.open("${dir}/shared.db")
+fn file_db(owner: Owner, dir: String) -> Result<Conn, sql.Error>
+    db = try sqlite.open(owner, "${dir}/shared.db")
     defer on error sql.close_quietly(db)
     _ = try Conn.exec(db, Sql"CREATE TABLE IF NOT EXISTS t (n INTEGER)")
     Ok(db)
@@ -539,47 +844,56 @@ fn values_of(db: Conn, statement: sql.Statement) -> Result<List<List<Value>>, sq
 end
 
 test "a file database waits up to 5 seconds for a lock"
-    dir = try temp_dir()
-    defer fs.remove_all_quietly(dir)
-    db = try file_db(dir)
-    defer sql.close_quietly(db)
-    assert try values_of(db, Sql"PRAGMA busy_timeout") == [[Value.Int(5000)]]
+    concurrent scope
+        dir = must temp_dir()
+        defer fs.remove_all_quietly(dir)
+        db = must file_db(scope, dir)
+        defer sql.close_quietly(db)
+        assert must values_of(db, Sql"PRAGMA busy_timeout") == [[Value.Int(5000)]]
+        Ok(Unit)
+    end
 end
 
 // Two connections to one file lock it as SQLite does: a write waits for
 // the other connection's transaction, as long as its busy timeout, and
 // sees what that transaction committed.
 test "two connections to one file take turns at its lock"
-    dir = try temp_dir()
-    defer fs.remove_all_quietly(dir)
-    first = try file_db(dir)
-    defer sql.close_quietly(first)
-    second = try file_db(dir)
-    defer sql.close_quietly(second)
-    _ = try Conn.exec(second, Sql"PRAGMA busy_timeout = 50")
+    concurrent scope
+        dir = must temp_dir()
+        defer fs.remove_all_quietly(dir)
+        first = must file_db(scope, dir)
+        defer sql.close_quietly(first)
+        second = must file_db(scope, dir)
+        defer sql.close_quietly(second)
+        _ = must Conn.exec(second, Sql"PRAGMA busy_timeout = 50")
 
-    tx = try Conn.begin_transaction(first)
-    _ = try Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")
-    blocked = Conn.exec(second, Sql"INSERT INTO t VALUES (2)")
-    try Conn.commit(tx)
+        committed = Conn.transaction(first, fn tx ->
+            _ = try Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")
+            Ok(Conn.exec(second, Sql"INSERT INTO t VALUES (2)"))
+        end)
 
-    assert blocked is Err(sql.Error.Database{code: "SQLITE_BUSY", ..})
-    assert Conn.exec(second, Sql"INSERT INTO t VALUES (2)") == Ok(1)
-    assert try ns(first, Sql"SELECT n FROM t ORDER BY n") == [1, 2]
+        assert committed is Ok(Err(sql.Error.Database{code: "SQLITE_BUSY", ..}))
+        assert Conn.exec(second, Sql"INSERT INTO t VALUES (2)") == Ok(1)
+        assert must ns(first, Sql"SELECT n FROM t ORDER BY n") == [1, 2]
+        Ok(Unit)
+    end
 end
 
 // The file layer has no shared memory, so a connection keeps its rollback
 // journal unless it holds its database's lock for itself.
 test "WAL needs the exclusive locking mode"
-    dir = try temp_dir()
-    defer fs.remove_all_quietly(dir)
-    db = try file_db(dir)
-    defer sql.close_quietly(db)
-    assert try values_of(db, Sql"PRAGMA journal_mode = WAL") == [[Value.Text("delete")]]
-    _ = try Conn.exec(db, Sql"PRAGMA locking_mode = EXCLUSIVE")
-    assert try values_of(db, Sql"PRAGMA journal_mode = WAL") == [[Value.Text("wal")]]
-    _ = try Conn.exec(db, Sql"INSERT INTO t VALUES (7)")
-    assert try ns(db, Sql"SELECT n FROM t") == [7]
+    concurrent scope
+        dir = must temp_dir()
+        defer fs.remove_all_quietly(dir)
+        db = must file_db(scope, dir)
+        defer sql.close_quietly(db)
+        assert must values_of(db, Sql"PRAGMA journal_mode = WAL") == [[Value.Text("delete")]]
+        _ = must Conn.exec(db, Sql"PRAGMA locking_mode = EXCLUSIVE")
+        assert must values_of(db, Sql"PRAGMA journal_mode = WAL") == [[Value.Text("wal")]]
+        _ = must Conn.exec(db, Sql"INSERT INTO t VALUES (7)")
+        assert must ns(db, Sql"SELECT n FROM t") == [7]
+        Ok(Unit)
+    end
 end
 
 /// What the system's sqlite3 answers for `statement` on the database in
@@ -596,25 +910,29 @@ end
 // writes what it reads back, and waits for its lock: the lock bytes are
 // SQLite's own.
 test "the system's sqlite3 shares a database with the driver"
-    if not (fs.exists("/usr/bin/sqlite3") |> Result.with_default(False)) then return
+    concurrent scope
+        if not (fs.exists("/usr/bin/sqlite3") |> Result.with_default(False)) then return Ok(Unit)
 
-    dir = try temp_dir()
-    defer fs.remove_all_quietly(dir)
-    db = try file_db(dir)
-    defer sql.close_quietly(db)
-    _ = try Conn.exec(db, Sql"INSERT INTO t VALUES (1)")
+        dir = must temp_dir()
+        defer fs.remove_all_quietly(dir)
+        db = must file_db(scope, dir)
+        defer sql.close_quietly(db)
+        _ = must Conn.exec(db, Sql"INSERT INTO t VALUES (1)")
 
-    assert system(dir, "SELECT n FROM t") == (True, "1")
-    assert system(dir, "INSERT INTO t VALUES (2)") == (True, "")
-    assert try ns(db, Sql"SELECT n FROM t ORDER BY n") == [1, 2]
+        assert system(dir, "SELECT n FROM t") == (True, "1")
+        assert system(dir, "INSERT INTO t VALUES (2)") == (True, "")
+        assert must ns(db, Sql"SELECT n FROM t ORDER BY n") == [1, 2]
 
-    tx = try Conn.begin_transaction(db)
-    _ = try Conn.exec(tx, Sql"INSERT INTO t VALUES (3)")
-    (wrote, _) = system(dir, "INSERT INTO t VALUES (4)")
-    try Conn.rollback(tx)
+        answer = Conn.transaction(db, fn tx ->
+            _ = try Conn.exec(tx, Sql"INSERT INTO t VALUES (3)")
+            (wrote, _) = system(dir, "INSERT INTO t VALUES (4)")
+            Ok(wrote)
+        end)
 
-    refute wrote
-    assert system(dir, "SELECT count(*) FROM t") == (True, "2")
+        assert answer == Ok(False)
+        assert system(dir, "SELECT count(*) FROM t") == (True, "3")
+        Ok(Unit)
+    end
 end
 
 // `localtime` and `utc` read the zone the machine is set to, as
@@ -622,26 +940,36 @@ end
 // TestLibModules runs these tests under TZ=America/New_York, where the
 // winter and summer moments are 5 and 4 hours behind UTC.
 test "localtime is the zone the machine is set to"
-    db = try sqlite.memory()
-    defer sql.close_quietly(db)
+    concurrent scope
+        db = must sqlite.memory(scope)
+        defer sql.close_quietly(db)
 
-    // Noon UTC on 2026-01-15 and on 2026-07-15.
-    winter = 1_768_478_400
-    summer = 1_784_116_800
+        // Noon UTC on 2026-01-15 and on 2026-07-15.
+        winter = 1_768_478_400
+        summer = 1_784_116_800
 
-    case DateTime.local_zone()
-        Ok(zone) ->
-            assert try datetime_at(db, winter, "localtime") == [[Value.Text(wall(winter, zone))]]
-            assert try datetime_at(db, summer, "localtime") == [[Value.Text(wall(summer, zone))]]
+        case DateTime.local_zone()
+            Ok(zone) ->
+                assert must datetime_at(db, winter, "localtime") == [
+                    [Value.Text(wall(winter, zone))],
+                ]
 
-            back = Sql"SELECT datetime(datetime(${summer}, 'unixepoch', 'localtime'), 'utc') AS t"
-            assert try values_of(db, back) == [[Value.Text("2026-07-15 12:00:00")]]
+                assert must datetime_at(db, summer, "localtime") == [
+                    [Value.Text(wall(summer, zone))],
+                ]
 
-        Err(_) ->
-            assert datetime_at(db, winter, "localtime") is Err(.Database{
-                message: "local time unavailable",
-                ..,
-            })
+                back = Sql"SELECT datetime(datetime(${summer}, 'unixepoch', 'localtime'), 'utc') AS t"
+                assert must values_of(db, back) == [[Value.Text("2026-07-15 12:00:00")]]
+                Ok(Unit)
+
+            Err(_) ->
+                assert datetime_at(db, winter, "localtime") is Err(.Database{
+                    message: "local time unavailable",
+                    ..,
+                })
+
+                Ok(Unit)
+        end
     end
 end
 
@@ -654,7 +982,7 @@ end
 /// a time.
 fn wall(seconds: Int, zone: String) -> String
     DateTime.from_instant_in(Instant.from_seconds(seconds), zone)
-    |> Result.map(&DateTime.to_string_with(&1, DateTimePattern"yyyy-MM-dd HH:mm:ss"))
+    |> Result.map(fn dt -> DateTime.to_string_with(dt, DateTimePattern"yyyy-MM-dd HH:mm:ss"))
     |> Result.with_default("")
 end
 
@@ -662,7 +990,7 @@ end
 /// fullfsync` on when `full`: what the insert answered, and each `sync`,
 /// `sync_data` and `sync_dir` the sandbox logged, in order.
 fn commit_syncs(full: Bool) -> (Result<Int, sql.Error>, List<String>)
-    ran = fs_testing.run(fs_testing.Sandbox{}, fn -> commit_one(full))
+    ran = fs::testing.run(fs::testing.Sandbox{}, fn -> commit_one(full))
 
     syncs =
         ran.log
@@ -673,15 +1001,17 @@ fn commit_syncs(full: Bool) -> (Result<Int, sql.Error>, List<String>)
 end
 
 fn commit_one(full: Bool) -> Result<Int, sql.Error>
-    db = try sqlite.open("s.db")
-    defer sql.close_quietly(db)
+    concurrent scope
+        db = try sqlite.open(scope, "s.db")
+        defer sql.close_quietly(db)
 
-    if full then
-        _ = try Conn.exec(db, Sql"PRAGMA fullfsync = ON")
+        if full then
+            _ = try Conn.exec(db, Sql"PRAGMA fullfsync = ON")
+        end
+
+        _ = try Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")
+        Conn.exec(db, Sql"INSERT INTO t VALUES (1)")
     end
-
-    _ = try Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")
-    Conn.exec(db, Sql"INSERT INTO t VALUES (1)")
 end
 
 // A commit syncs as SQLite's Unix layer does: an ordinary sync is
@@ -715,46 +1045,90 @@ end
 // its temporary files in the temporary Dir, which a close leaves empty; a
 // Dir over a sandbox keeps all of it in memory.
 test "open_in keeps a database's files under the Dirs it is handed"
-    data = fs_testing.dir(fs_testing.Sandbox{})
-    defer Dir.close(data)
-    temp = fs_testing.dir(fs_testing.Sandbox{cwd: "/scratch"})
-    defer Dir.close(temp)
+    concurrent scope
+        data = fs::testing.dir(fs::testing.Sandbox{})
+        defer Dir.close(data)
+        temp = fs::testing.dir(fs::testing.Sandbox{cwd: "/scratch"})
+        defer Dir.close(temp)
 
-    db = try sqlite.open_in(data, "app.db", temp: Some(temp))
-    defer sql.close_quietly(db)
-    _ = try Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")
-    _ = try Conn.exec(db, Sql"INSERT INTO t VALUES (1)")
-    // A temporary table bigger than its cache spills to a temporary file.
-    _ = try Conn.exec(db, Sql"PRAGMA temp_store = FILE")
-    _ = try Conn.exec(db, Sql"PRAGMA temp.cache_size = 2")
+        db = must sqlite.open_in(scope, data, "app.db", temp: Some(temp))
+        defer sql.close_quietly(db)
+        _ = must Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")
+        _ = must Conn.exec(db, Sql"INSERT INTO t VALUES (1)")
+        // A temporary table bigger than its cache spills to a temporary file.
+        _ = must Conn.exec(db, Sql"PRAGMA temp_store = FILE")
+        _ = must Conn.exec(db, Sql"PRAGMA temp.cache_size = 2")
 
-    _ = try Conn.exec(
-        db,
-        Sql"CREATE TEMP TABLE scratch AS WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c WHERE x < 2000) SELECT x, zeroblob(100) AS b FROM c",
-    )
+        _ = must Conn.exec(
+            db,
+            Sql"CREATE TEMP TABLE scratch AS WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c WHERE x < 2000) SELECT x, zeroblob(100) AS b FROM c",
+        )
 
-    spilled = try names(temp)
-    try Conn.close(db)
+        spilled = must names(temp)
+        must Conn.close(db)
 
-    assert Iter.count(spilled) == 1
-    assert try names(temp) == []
-    assert try names(data) == ["app.db"]
+        assert Iter.count(spilled) == 1
+        assert must names(temp) == []
+        assert must names(data) == ["app.db"]
 
-    again = try sqlite.open_in(data, "app.db")
-    defer sql.close_quietly(again)
-    assert try ns(again, Sql"SELECT n FROM t") == [1]
+        again = must sqlite.open_in(scope, data, "app.db")
+        defer sql.close_quietly(again)
+        assert must ns(again, Sql"SELECT n FROM t") == [1]
+        Ok(Unit)
+    end
 end
 
 test "a name that leads outside the Dir does not open"
-    data = fs_testing.dir(fs_testing.Sandbox{})
-    defer Dir.close(data)
+    concurrent scope
+        data = fs::testing.dir(fs::testing.Sandbox{})
+        defer Dir.close(data)
 
-    opened =
-        case sqlite.open_in(data, "../outside.db")
-            Err(sql.Error.Connection{message: _}) -> "Connection"
-            Err(e)                                -> "${e}"
-            Ok(_)                                 -> "Ok"
+        opened =
+            case sqlite.open_in(scope, data, "../outside.db")
+                Err(sql.Error.Connection{message: _}) -> "Connection"
+                Err(e)                                -> "${e}"
+                Ok(_)                                 -> "Ok"
+            end
+
+        assert opened == "Connection"
+        Ok(Unit)
+    end
+end
+
+// SQLite stores JSON text that is one number as a number.
+test "JSON that is only a number reads back from a JSON column"
+    [
+        ("an Int",                  Json.Int(7)),
+        ("the largest 64-bit Int",  Json.Int(9_223_372_036_854_775_807)),
+        ("a Float",                 Json.Float(0.30000000000000004)),
+        ("a small Float",           Json.Float(2.2250738585072014e-308)),
+        ("a String of digits",      Json.String("7")),
+        ("a large Int in an array", Json.Arr([Json.Int(12_345_678_901_234_567_890)])),
+    ]
+    |> subtests (description, json), description
+        concurrent scope
+            db = must sqlite.memory(scope)
+            defer sql.close_quietly(db)
+            _ = must Conn.exec(db, Sql"CREATE TABLE docs (j JSON)")
+            _ = must Conn.exec(db, Sql"INSERT INTO docs VALUES (${json})")
+            stored = must Iter.first(must Conn.query(db, Sql"SELECT j FROM docs"))
+            assert Row.get<Json>(stored, "j") == Ok(json)
+            Ok(Unit)
         end
+    end
+end
 
-    assert opened == "Connection"
+test "JSON that is only an Int past 64 bits is refused when it is written"
+    concurrent scope
+        db = must sqlite.memory(scope)
+        defer sql.close_quietly(db)
+        _ = must Conn.exec(db, Sql"CREATE TABLE docs (j JSON)")
+
+        assert mismatch(
+            Conn.exec(db, Sql"INSERT INTO docs VALUES (${Json.Int(12_345_678_901_234_567_890)})")
+        )
+            |> String.starts_with?("parameter ?1 is the Int 12345678901234567890, past")
+
+        Ok(Unit)
+    end
 end

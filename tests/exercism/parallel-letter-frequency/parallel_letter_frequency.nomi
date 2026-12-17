@@ -12,13 +12,12 @@ once workers: PositiveInt = 4
 /// finished.
 pub fn frequency(texts: List<String>) -> Map<String, Int>
     counts =
-        concurrent
-            texts
-            |> Task.spawn_all(letter_counts, max_running: workers)
+        concurrent scope
+            Task.spawn_all(scope, texts, letter_counts, max_running: workers)
             |> Task.await_all()
         end
 
-    Iter.reduce(counts, {}, &Map.merge_with(&1, &2, Int.add))
+    Iter.reduce(counts, {}, fn acc, count -> Map.merge_with(acc, count, Int.add))
 end
 
 /// How often each letter appears in `text`, ignoring case.

@@ -29,15 +29,15 @@ end
 
 fn guarded() -> Int
     defer noted()
-    must Iter.find([1], &(&1 > 5))
+    must Iter.find([1], fn x -> x > 5)
 end
 
 fn main()
     ended =
-        concurrent
-            first = Task.spawn(fn -> pair(1))
+        concurrent scope
+            first = Task.spawn(scope, fn -> pair(1))
             _ = Task.await(first)
-            second = Task.spawn(fn -> guarded())
+            second = Task.spawn(scope, fn -> guarded())
             Task.outcome(second)
         end
 
@@ -51,7 +51,7 @@ end
 	if err := p.Run(context.Background(), &out, nil, false); err != nil {
 		t.Fatalf("run: %v", err)
 	}
-	if got := out.String(); !strings.Contains(got, "Failed(Errored(") || !strings.Contains(got, "found nothing") {
-		t.Fatalf("the trapping task ended %q; want Failed(Errored(...)) with the trap's fault", got)
+	if got := out.String(); !strings.Contains(got, "Failed(Trapped(") || !strings.Contains(got, "found nothing") {
+		t.Fatalf("the trapping task ended %q; want Failed(Trapped(...)) with the trap's fault", got)
 	}
 }

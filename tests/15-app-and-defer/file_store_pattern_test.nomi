@@ -133,7 +133,7 @@ end
 
 fn serialize(tasks: Map<Int, TodoTask>) -> String
     Map.values(tasks)
-    |> Iter.sort_by(.id)
+    |> Iter.sort_by(fn task -> task.id)
     |> Iter.map(serialize_one)
     |> Iter.to_list()
     |> String.join("\n")

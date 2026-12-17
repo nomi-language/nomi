@@ -25,7 +25,7 @@
 #     runs its sample.
 # Then the race detector, its parts at the same time: rt and the language
 # server's concurrent tests whole or filtered, internal/vm's and vmhost's
-# task, channel, cancellation and synctest tests, and a race-built `nomi
+# task, actor, stream, cancellation and synctest tests, and a race-built `nomi
 # test` over the corpus directories whose programs run tasks. The fuzz
 # targets' saved inputs replay in pkgs and vmhost as ordinary tests. The
 # fuzz targets themselves run only when asked (FUZZ=1, or STEPS naming them;
@@ -248,7 +248,7 @@ fuzz() { # package target
 }
 
 # racecorpus: a race-built nomi runs the corpus directories whose programs
-# start tasks, so a race in rt's or the VM's task, channel and supervisor
+# start tasks, so a race in rt's or the VM's task, actor, stream and supervisor
 # code under a real program is reported (the Go race detector exits 66).
 racecorpus() {
   local bin rc=0 d
@@ -291,14 +291,14 @@ pwait
 
 # The race detector finds a race only where goroutines run, so it runs the
 # tests that start them: rt whole, the language server's background work,
-# and internal/vm's and vmhost's task, channel, cancellation and synctest
+# and internal/vm's and vmhost's task, actor, stream, cancellation and synctest
 # tests, beside the corpus programs that run tasks (racecorpus). They run
 # in a phase of their own: several carry wall-clock limits (a `nomi test`
 # case's 10 s, the debugger's pause), which a race-built binary misses on a
 # machine the steps above saturate.
 pstep race-rt go -C "$ROOT" test -race ./rt/... -count=1 -timeout "$TEST_TIMEOUT"
 pstep race-lsp go -C "$ROOT" test -race ./internal/lsp -run '^(TestIncremental_BodyEditsConcurrentWithRequests|TestLoweringFromAnalysis_ConcurrentWithRequests|TestLoweringFromAnalysis_LeavesTheAnalysisUnchanged|TestRPC_ImplImportCheckWhileSiblingIsRead|TestPropagateAsync_.*)$' -count=1 -timeout "$TEST_TIMEOUT"
-pstep race-vm go -C "$ROOT" test -race ./internal/vm -run 'Task|Concurrent|Once|Writer|Debug|Travel|Cancel|Supervisor|Channel' -count=1 -timeout "$TEST_TIMEOUT"
+pstep race-vm go -C "$ROOT" test -race ./internal/vm -run 'Task|Concurrent|Once|Writer|Debug|Travel|Cancel|Supervisor|Actor|Stream' -count=1 -timeout "$TEST_TIMEOUT"
 pstep race-vmhost go -C "$ROOT" test -race ./vmhost -run 'Synctest|StdinCancel|SafePoint|Tasks|Concurrent|TestTimeout|Evaluate_Stops|ReaderSources|Capture_' -count=1 -timeout "$TEST_TIMEOUT"
 pstep race-corpus racecorpus
 pwait

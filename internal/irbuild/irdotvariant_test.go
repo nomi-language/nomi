@@ -104,12 +104,10 @@ func TestIRDotVariant_StdStructVariantFromTheCallee(t *testing.T) {
   std::supervisors.Supervisor
 end
 struct App
-  context: Context
   workers: Supervisor
 end
 fn boot() -> Result<App, String>
   Ok(App{
-    context: Context.root(),
     workers: Supervisor.new(
       max_running: 2,
       restart: .Transient,

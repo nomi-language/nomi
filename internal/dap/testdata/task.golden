@@ -13,7 +13,7 @@
 -> threads
 <- response threads {"threads":[{"id":1,"name":"main"},{"id":2,"name":"task at task.nomi:14"}]}
 -> stackTrace {"threadId":2}
-<- response stackTrace {"stackFrames":[{"column":5,"id":1,"line":7,"name":"work","source":{"name":"task.nomi","path":"$TESTDATA/task.nomi"}},{"column":38,"id":2,"line":14,"name":"<lambda>","source":{"name":"task.nomi","path":"$TESTDATA/task.nomi"}}],"totalFrames":2}
+<- response stackTrace {"stackFrames":[{"column":5,"id":1,"line":7,"name":"work","source":{"name":"task.nomi","path":"$TESTDATA/task.nomi"}},{"column":45,"id":2,"line":14,"name":"<lambda>","source":{"name":"task.nomi","path":"$TESTDATA/task.nomi"}}],"totalFrames":2}
 -> scopes {"frameId":1}
 <- response scopes {"scopes":[{"expensive":false,"name":"Locals","presentationHint":"locals","variablesReference":1}]}
 -> variables {"variablesReference":1}

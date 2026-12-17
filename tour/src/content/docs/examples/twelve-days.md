@@ -48,7 +48,7 @@ once later_gifts = [
 /// The verses for days `start` to `end`, both included, counting from 1.
 pub fn recite(start: PositiveInt, stop: Int) -> List<String>
     start..=stop
-    |> Iter.map(&verse(&1))
+    |> Iter.map(verse)
     |> Iter.to_list()
 end
 

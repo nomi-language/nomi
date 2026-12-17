@@ -87,8 +87,8 @@ package vm
 //
 // # One task
 //
-// A program that starts a task (`Task.spawn`, `concurrent`, a supervisor) or
-// makes a channel is not deterministic under replay. Time travel turns off
+// A program that starts a task (`Task.spawn`, `concurrent`, a supervisor) is
+// not deterministic under replay. Time travel turns off
 // for good at the first such crossing; the log is dropped, and StepBack and
 // ReverseContinue answer why.
 
@@ -570,9 +570,9 @@ func kindOfCrossing(name string, pure bool) crossingKind {
 		return crossLive
 	case outputCrossings[name]:
 		return crossOutput
-	case name == "concurrent", strings.HasPrefix(name, "Task."), strings.HasPrefix(name, "Supervisor."),
-		strings.HasPrefix(name, "supervisors."), strings.HasPrefix(name, "Channel."),
-		strings.HasPrefix(name, "Sender."), strings.HasPrefix(name, "Receiver."):
+	case name == "concurrent", name == "Scope.start", name == "Scope.start_serving?",
+		name == "Closer.start", name == "Closer.start_serving?", strings.HasPrefix(name, "Task."), strings.HasPrefix(name, "Supervisor."),
+		strings.HasPrefix(name, "supervisors."):
 		return crossTasks
 	}
 	return crossAnswered
@@ -606,12 +606,8 @@ func (d *Debugger) cross(fr *frame, name string, pure bool, args []any, call fun
 		return call()
 	case crossTasks:
 		pos, _ := callerAt(fr)
-		what := "started a task"
-		if strings.HasPrefix(name, "Channel.") || strings.HasPrefix(name, "Sender.") || strings.HasPrefix(name, "Receiver.") {
-			what = "made a channel"
-		}
-		d.turnOff(fmt.Sprintf("this program %s (%s at %s), and a program with more than one task does not replay exactly",
-			what, name, posText(pos)))
+		d.turnOff(fmt.Sprintf("this program started a task (%s at %s), and a program with more than one task does not replay exactly",
+			name, posText(pos)))
 		return call()
 	}
 	if p.replaying.Load() {

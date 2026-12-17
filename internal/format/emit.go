@@ -657,10 +657,7 @@ func emitNode(n ast.Node) Doc {
 	switch v := n.(type) {
 	case *ast.CurrentValue:
 		// A bare `..` spread: the spread's `..` is written by the literal,
-		// and nothing follows it. An operand writes its own.
-		if v.Operand {
-			return Text("..")
-		}
+		// and nothing follows it.
 		return Nil()
 	case *ast.ExprStmt:
 		return emit(v.Expr)
@@ -732,9 +729,6 @@ func emitNode(n ast.Node) Doc {
 		// wrapping). The leading dot is part of the surface syntax; round-
 		// trips through the formatter verbatim.
 		return Concat(Text("."), Text(v.Name))
-	case *ast.FieldAccessor:
-		// `.name`, `.address.city`: written as one token run, no spaces.
-		return Text(v.Spelling())
 	case *ast.Binding:
 		if v.TypeAnnotation != nil {
 			return emitBindingValue(Concat(Text(v.Name), Text(": "), emitTypeExpr(v.TypeAnnotation)), v.Value)
@@ -747,8 +741,6 @@ func emitNode(n ast.Node) Doc {
 		return emitBinary(v, followsOther)
 	case *ast.GroupedExpr:
 		return emitGroupedExpr(v)
-	case *ast.Capture:
-		return emitCapture(v)
 	case *ast.Unary:
 		return emitUnary(v, followsOther)
 	case *ast.Is:
@@ -921,10 +913,6 @@ func emitNode(n ast.Node) Doc {
 			return Text("continue")
 		}
 		return Concat(Text("continue "), emit(v.Value))
-	case *ast.Placeholder:
-		return Text("&" + strconv.Itoa(v.N))
-	case *ast.PlaceholderParam:
-		return Text("&" + strconv.Itoa(v.N))
 	case *ast.ImportStmt:
 		return emitImport(v)
 	case *ast.ImportBlock:
@@ -1895,12 +1883,15 @@ func emitTodo(v *ast.Todo) Doc {
 	return Concat(Text("todo "), emit(v.Reason))
 }
 
-// emitConcurrentBlock renders `concurrent { body }` — spec §16's
-// structured-concurrency scope. An atomic body (one statement that fits on a
-// line, like `concurrent { 42 }`) stays inline; anything multi-statement breaks
-// the body onto its own lines.
+// emitConcurrentBlock renders a `concurrent` block, spec §16's
+// structured-concurrency scope: `concurrent` and the name it binds, if any,
+// on one line, then the body on its own lines and `end`.
 func emitConcurrentBlock(v *ast.ConcurrentBlock) Doc {
-	return Concat(Text("concurrent"), emitBlockForceBroken(v.Body))
+	head := Text("concurrent")
+	if v.Scope != nil {
+		head = Text("concurrent " + v.Scope.Name)
+	}
+	return Concat(head, emitBlockForceBroken(v.Body))
 }
 
 // hasElseIf reports whether the chain rooted at v contains at least one
@@ -1988,7 +1979,7 @@ func emitIfCondition(v *ast.If) Doc {
 func isAtomicExpr(n ast.Node) bool {
 	switch v := stripDroppedParens(n).(type) {
 	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit, *ast.CodepointLit, *ast.StringLit,
-		*ast.Ident, *ast.SelfExpr, *ast.TypeIdent, *ast.Placeholder, *ast.PlaceholderParam:
+		*ast.Ident, *ast.SelfExpr, *ast.TypeIdent:
 		return true
 	case *ast.FieldAccess:
 		return isAtomicExpr(v.Object)
@@ -3122,9 +3113,6 @@ func emitLambda(v *ast.Lambda) Doc {
 // written with: the body of a one-line `then` lambda ends at the next `|>`,
 // so a block body that holds a pipe cannot become one line.
 func emitThen(v *ast.Then) Doc {
-	if v.Capture != nil {
-		return Concat(Text("then "), emit(v.Capture))
-	}
 	return Concat(Text("then "), emitLambdaKeepingBraces(v.Lambda, true))
 }
 
@@ -3138,9 +3126,6 @@ func isTryStage(stage ast.Node) bool {
 // emitTap renders a `tap` stage, whose lambda keeps its block as a `then`
 // stage's does.
 func emitTap(v *ast.Tap) Doc {
-	if v.Capture != nil {
-		return Concat(Text("tap "), emit(v.Capture))
-	}
 	if v.Name != nil {
 		return Concat(Text("tap "), emit(v.Name))
 	}
@@ -4086,65 +4071,6 @@ func outermostOperator(n ast.Node) (string, bool) {
 		return v.Op, v.Op == "not"
 	}
 	return "", false
-}
-
-// emitCapture writes a capture as `&` against its body. A parenthesized
-// body keeps its parentheses, whatever it holds: `&(f(&1))` is a function
-// of its body, where `&f(&1)` is a partial application, which takes the
-// callee's parameter names and defaults.
-func emitCapture(v *ast.Capture) Doc {
-	return Concat(Text("&"), captureBody(v.Body))
-}
-
-// captureBody writes a capture's body, keeping the parentheses of a body
-// that is a parenthesized expression, possibly under `must` or `try`
-// (`&must ("")`): without them the body
-// would not start with `(`, a call or a literal, which is what a capture's
-// `&` is written against.
-func captureBody(n ast.Node) Doc {
-	switch v := n.(type) {
-	case *ast.GroupedExpr:
-		if v.Expr != nil {
-			return withDangling(v, captureParens(v))
-		}
-	case *ast.Unwrap:
-		if groupedHead(v.Expr) {
-			return Concat(Text("must "), captureBody(v.Expr))
-		}
-	case *ast.TryOp:
-		if v.Expr != nil && groupedHead(v.Expr) {
-			return Concat(Text("try "), captureBody(v.Expr))
-		}
-	}
-	return emit(n)
-}
-
-// groupedHead reports whether n is a parenthesized expression, possibly
-// under `must` and `try`.
-func groupedHead(n ast.Node) bool {
-	switch v := n.(type) {
-	case *ast.GroupedExpr:
-		return v.Expr != nil
-	case *ast.Unwrap:
-		return groupedHead(v.Expr)
-	case *ast.TryOp:
-		return v.Expr != nil && groupedHead(v.Expr)
-	}
-	return false
-}
-
-// captureParens writes a capture's parenthesized body, keeping the
-// parentheses emitGroupedExpr would drop. A comment inside them puts the
-// expression on its own line, and doubled parentheses (`&((x))`) write one
-// pair, their comments kept.
-func captureParens(g *ast.GroupedExpr) Doc {
-	if c := itemComments(g.Expr); c != nil {
-		return emitCommentedListNoLastComma("(", ")", []Doc{emit(g.Expr)}, []*ast.ItemComments{c})
-	}
-	if inner, ok := g.Expr.(*ast.GroupedExpr); ok && inner.Expr != nil {
-		return withDangling(inner, captureParens(inner))
-	}
-	return Concat(Text("("), emit(g.Expr), Text(")"))
 }
 
 // stripDroppedParens is n without the parentheses emitGroupedExpr drops
@@ -5771,8 +5697,7 @@ func collectPipeChain(n *ast.Binary) (ast.Node, []ast.Node) {
 // line: when the author wrote it across lines, or when it has a `then` or
 // `tap` stage with a lambda. Such a lambda's bare body ends at the next `|>`,
 // which one line hides (`5 |> then fn n -> n + 1 |> then fn n -> n * 2` reads
-// as one lambda); a line per stage shows where each body ends. A capture
-// ends with its body, so a stage applying one stays on the line.
+// as one lambda); a line per stage shows where each body ends.
 func pipeChainStacked(source ast.Node, steps []ast.Node) bool {
 	return pipeChainAuthoredMultiline(source, steps) || pipeChainHasThenStage(steps)
 }
@@ -5781,9 +5706,7 @@ func pipeChainHasThenStage(steps []ast.Node) bool {
 	for _, step := range steps {
 		switch s := step.(type) {
 		case *ast.Then:
-			if s.Lambda != nil {
-				return true
-			}
+			return true
 		case *ast.Tap:
 			if s.Lambda != nil {
 				return true

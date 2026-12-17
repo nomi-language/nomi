@@ -155,21 +155,20 @@ end
 // discard-named state, an inferred `= Unit` seed, the loop's Unit answer
 // bound and printed, and a loop in a lambda.
 func TestIRLoop_UnitState(t *testing.T) {
-	verifyLambdaProgram(t, `import std::channels.{Channel, Receiver, Sender}
-import std::io
+	verifyLambdaProgram(t, `import std::io
+import std::io.Reader
 
-fn feed(items: List<String>) -> Receiver<String>
-    ch = Channel.buffered<String>(10)
-    Iter.each(items, fn s ->
-        _ = Sender.send(ch.sender, s)
-    end)
-    Sender.close(ch.sender)
-    ch.receiver
+fn feed(items: List<String>) -> Reader
+    Reader.from_text(String.join(Iter.map(items, fn s -> "${s}\n")))
 end
 
-fn break_state(input: Receiver<String>)
+fn receive(input: Reader) -> Option<String>
+    Result.with_default(Reader.read_line(input), None)
+end
+
+fn break_state(input: Reader)
     Iter.loop(Unit, fn u: Unit ->
-        case Receiver.receive(input)
+        case receive(input)
             Some("skip") -> continue
             Some(t) -> io.print(t)
             None -> break u
@@ -177,18 +176,18 @@ fn break_state(input: Receiver<String>)
     end)
 end
 
-fn bare_break(input: Receiver<String>)
+fn bare_break(input: Reader)
     Iter.loop(Unit, fn _u: Unit ->
-        case Receiver.receive(input)
+        case receive(input)
             Some(t) -> io.print("bare ${t}")
             None -> break
         end
     end)
 end
 
-fn guards(input: Receiver<String>) -> Unit
+fn guards(input: Reader) -> Unit
     Iter.loop(Unit, fn u ->
-        t = Receiver.receive(input)
+        t = receive(input)
         if t == None then break u
         if t == Some("skip") then continue
         io.print("guarded ${t}")
@@ -204,7 +203,7 @@ fn main()
     run = fn items: List<String> ->
         input = feed(items)
         Iter.loop(Unit, fn _: Unit ->
-            case Receiver.receive(input)
+            case receive(input)
                 Some(t) -> io.print("lambda ${t}")
                 None -> break
             end
@@ -221,17 +220,19 @@ end
 // lambda too.
 func TestIRLoop_StatelessLoopEndings(t *testing.T) {
 	verifyLambdaProgram(t, `import
-    std::channels.{Channel, Receiver, Sender}
     std::io
+    std::io.Reader
 end
 
-fn fill(xs: List<Int>) -> Receiver<Int>
-    ch: Channel<Int> = Channel.buffered(10)
-    Iter.each(xs, fn x ->
-        _ = Sender.send(ch.sender, x)
-    end)
-    Sender.close(ch.sender)
-    ch.receiver
+fn fill(xs: List<Int>) -> Reader
+    Reader.from_text(String.join(Iter.map(xs, fn x -> "${x}\n")))
+end
+
+fn receive(input: Reader) -> Option<Int>
+    case Reader.read_line(input)
+        Ok(Some(line)) -> String.to_int(line)
+        _              -> None
+    end
 end
 
 fn main()
@@ -243,7 +244,7 @@ fn main()
     // Ends in continue.
     inbox = fill([1, 2, 3])
     Iter.loop(fn ->
-        Some(n) = Receiver.receive(inbox) else
+        Some(n) = receive(inbox) else
             break
         end
         if n == 3 then break Unit
@@ -253,7 +254,7 @@ fn main()
     // A case whose arms all leave.
     inbox2 = fill([4, 5, 0, 6])
     Iter.loop(fn ->
-        case Receiver.receive(inbox2)
+        case receive(inbox2)
             Some(0) -> break
             Some(n) ->
                 io.print("case ${n}")
@@ -264,7 +265,7 @@ fn main()
     // A Unit tail, and an if with no else ending the body.
     inbox3 = fill([7, 8])
     u = Iter.loop(fn ->
-        Some(n) = Receiver.receive(inbox3) else
+        Some(n) = receive(inbox3) else
             break
         end
         io.print("tail ${n}")
@@ -272,8 +273,8 @@ fn main()
     end)
     io.inspect(u)
     // In a lambda.
-    drain = fn label: String, inbox: Receiver<Int> -> Iter.loop(fn ->
-        Some(n) = Receiver.receive(inbox) else
+    drain = fn label: String, inbox: Reader -> Iter.loop(fn ->
+        Some(n) = receive(inbox) else
             break
         end
         io.print("${label} ${n}")

@@ -298,7 +298,7 @@ end
 //!     tone(Pitch"E4", Duration"500ms"),
 //! ])
 //!
-//! starts = voices(tune) |> Iter.map(.start) |> Iter.to_list()
+//! starts = voices(tune) |> Iter.map(fn v -> v.start) |> Iter.to_list()
 //! assert starts == [Duration"0s", Duration"500ms"]
 //! assert length(tune) == Duration"1s"
 //
@@ -384,7 +384,7 @@ end
 //
 pub fn voices(sound: Sound) -> List<Voice>
     gathered(sound, Around{start: zero, volume: 1, gains: [], slide: None}, [])
-    |> Iter.sort_by(.start)
+    |> Iter.sort_by(fn v -> v.start)
 end
 
 /// A sound that began playing at a tick of `std::canvas`.
@@ -502,7 +502,7 @@ fn gathered(sound: Sound, around: Around, later: List<Voice>) -> List<Voice>
             later
 
         .Volume{sound: inner, amount:} ->
-            gathered(inner, {..around, volume: .. * amount}, later)
+            gathered(inner, {..around, volume: old * amount}, later)
 
         .Envelope{sound: inner, attack:, decay:, sustain:, release:} ->
             curve = envelope_curve(around.start, length(inner), attack, decay, sustain, release)
@@ -524,7 +524,7 @@ fn gathered(sound: Sound, around: Around, later: List<Voice>) -> List<Voice>
             gathered(inner, {..around, slide: Some(Pitch.as_hertz(to))}, later)
 
         .After{sound: inner, delay:} ->
-            gathered(inner, {..around, start: .. + delay}, later)
+            gathered(inner, {..around, start: old + delay}, later)
 
         .Sequence(sounds) ->
             (_, placed) = Iter.map_reduce(sounds, around.start, fn start, s ->
@@ -612,7 +612,7 @@ test "a sequence starts each voice where the sound before it ends"
         tone(Pitch"C5", Duration"200ms"),
     ])
 
-    starts = voices(tune) |> Iter.map(.start) |> Iter.to_list()
+    starts = voices(tune) |> Iter.map(fn v -> v.start) |> Iter.to_list()
     assert starts == [Duration"0s", Duration"300ms", Duration"350ms", Duration"600ms"]
 end
 
@@ -696,7 +696,7 @@ end
 test "a slide sets where tones go and leaves noise alone"
     both = mix([tone(Pitch"A4", Duration"1s", .Saw), noise(Duration"1s")]) |> slide(Pitch"A3")
 
-    assert voices(both) |> Iter.map(.source) |> Iter.to_list() == [
+    assert voices(both) |> Iter.map(fn v -> v.source) |> Iter.to_list() == [
         .Tone{hertz: 440, wave: .Saw, slide_to: Some(220)},
         .Noise,
     ]

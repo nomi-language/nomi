@@ -46,7 +46,7 @@ var explanations = map[string]string{
 		"reader: it reads a subtype at its base and checks its rules, a value that breaks one being the read's shape error, and a " +
 		"record read from texts reads a field of a subtype with its base's `Parse` and checks it the same way.",
 	"effect-not-allowed": "The project's nomi.toml lists the effects its program may have (files, the network, " +
-		"processes, output and input, the clock, randomness, the environment, tasks, channels and other state it makes) in two tables " +
+		"processes, output and input, the clock, randomness, the environment, tasks, actors and other state it makes) in two tables " +
 		"and on its `[dependencies]` entries. " +
 		"A function is pure, or it has effects; each effect is named by the std module the code called. " +
 		"`[effects.self]` holds the calls written in the project's own files: `effects` lists the effects they may have, by std module " +
@@ -123,6 +123,14 @@ var explanations = map[string]string{
 		"`{..ada, address: {..ada.address, city: \"NYC\"}}`. Inside an update a bare `..` stands for that value, " +
 		"so write `.{..ada, address: .{.., city: \"NYC\"}}`; the fix does. A spread naming another value " +
 		"(`..bob.address`) or a base that is a call is not affected.",
+	"dotdot-operand": "A `..` stands where a value goes: `visits: .. + 1`, `rename(..)`, `.. |> f()`. A `..` is a spread, " +
+		"a rest pattern or a range's operator, never a value. In the value of a field or key of an update, the value already " +
+		"there is the word `old`: `{..user, visits: old + 1, address: {.., street: rename(old)}}`; the fix writes it. A field " +
+		"that keeps its value is left out.",
+	"old-binding": "An update's field or key value says `old` where a binding, parameter or function named `old` is in " +
+		"scope. There `old` is the value already at the field or key, so the name cannot be read: in " +
+		"`fn old -> {..old, n: old + 1}` the spread `..old` is the binding and `old + 1` is ambiguous. Rename the binding " +
+		"(`previous`, `before`, or what it holds).",
 	"unused-binding": "A binding or parameter is never read. Remove it, or name it with a leading `_` " +
 		"(`_ = f()`, `_unused`) to say the value is ignored on purpose.",
 	"unreleased-resource": "A resource the function acquires (a file reader or writer, a spawned process, a connection, " +
@@ -173,6 +181,10 @@ var explanations = map[string]string{
 		"a `pub` member of an internal or private type, or an internal member of a private type. A file that sees the member " +
 		"but not the type could not name the owner it is reached through (`Money.double`). Give the member its type's level " +
 		"(drop `pub`, or write `private`), or raise the type's. A `private` member is never this error.",
+	"uninstantiated-function-value": "A generic function, a generic constructor or an interface function is named as a value " +
+		"where nothing says which instance it is: `f = Shape.area`, `f = Some`. Its call would take the types from its arguments, " +
+		"and a value has none, so the type its position expects decides. Annotate the binding (`f: (Ring) -> Float = Shape.area`), " +
+		"pass it where a function type is expected (`Iter.map(rings, Shape.area)`), or write a lambda whose parameter says the type.",
 	"once-shadow": "A name in a pattern names a `once` in scope. A pattern name always binds a new name, " +
 		"so it matches every value instead of comparing with the `once`. Bind another name and compare in a guard " +
 		"(`x when x == limit ->`), or rename the binding if no comparison was meant.",
@@ -191,15 +203,34 @@ var explanations = map[string]string{
 		"(`\"${value}\"` inside `to_string(value)`), which never ends. Render the fields instead.",
 	"recursive-protocol": "An `Equatable` `equal`, `Comparable` `compare` or `Hashable` `hash` impl compares or hashes " +
 		"its own arguments through the function it is defining, which never ends. Compare or hash the fields, or `derive` the impl.",
-	"task-not-settled": "A handle bound from `Task.spawn`, or a list of handles from `Task.spawn_all`, in a `concurrent` block " +
-		"is not awaited or canceled on every path to the block's end. Pass it to `Task.await`, `Task.await_all`, " +
+	"concurrent-needs-scope": "A `concurrent` block binds a name on its opening line, `concurrent scope`: the block's " +
+		"`Scope`, which `Task.spawn(scope, body)`, `Task.spawn_all(scope, ...)` and `Actor.new(scope, ...)` take to start " +
+		"work the block owns. Name the scope after `concurrent` and pass it to what starts the tasks. A block that starts " +
+		"nothing is not needed: remove it and keep its body. Name the scope `_scope` only in a block kept for how a `try` " +
+		"in it leaves it: the `try` ends the block, not the function around it.",
+	"task-not-settled": "A task handle, a name bound from a call whose result is a `Task<T>` or a `List<Task<T>>` " +
+		"(`Task.spawn`, `Task.spawn_all`, or a function that returns one), is not awaited, canceled or returned on every " +
+		"path to the end of the block or function that binds it. Pass it to `Task.await`, `Task.await_all`, " +
 		"`Task.await_all_ok`, `Task.outcome` or `Task.cancel`, directly, through a function argument " +
 		"(`Iter.each(handles, Task.cancel)`, `Iter.each(handles, fn t -> _ = Task.outcome(t))`) or a pipe " +
 		"(`handles |> Task.await_all()`), in both branches of an `if` and in every arm of a `case`, or after them. " +
 		"A path that leaves the block early, by `try`, `return`, `break` or `continue`, needs nothing: the block cancels " +
 		"its running tasks. Reading the handle (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name " +
 		"(`u = [t]`, `_ = t`), passing it to a function the program declares, or settling it inside a lambda that " +
-		"captures it (`check = fn -> Task.outcome(t)`), which may never run, does not settle it.",
+		"captures it (`check = fn -> Task.outcome(t)`), which may never run, does not settle it. A function may return " +
+		"the handle as its result instead, and its caller settles what it binds from the call. For a task nobody " +
+		"awaits, write `Owner.spawn(scope, body)` instead of `_ = Task.spawn(scope, body)`.",
+	"escapes-block": "A value a `concurrent` block owns, a `Task` from `Task.spawn` in it or the `Scope` it binds " +
+		"(`concurrent scope`), or a function that captures one, leaves the block: as the block's value, as the value of a " +
+		"`return` inside it, as a value it hands to another task (`Emit.emit`, an actor's change, or the first value of " +
+		"`Actor.new`, unless the block's own scope owns the actor), or inside a " +
+		"tuple, list or struct that does one of those. A function captures a value when its body, or a function written " +
+		"inside it, names it, and a name the block binds to such a function carries it too. The block cancels or waits " +
+		"for its tasks at its end, so nothing outside it may hold them, and a task started on its scope after it has " +
+		"ended is canceled. Await the task inside the block and let its result leave instead, or capture that result, " +
+		"or start the work under a `Supervisor`, whose tasks outlive the block. Pass the scope to a function that takes " +
+		"an `Owner` rather than keeping it. A capturing function used inside the block (`Iter.each`, a task's body) is " +
+		"no escape.",
 	"infinite-iterator": "An `Iter` that never ends is consumed whole (`Iter.to_list`, `Iter.count`, ...), " +
 		"so the program never finishes. Limit it first with `Iter.take(n)` or `Iter.take_while`.",
 	"reserved-name": "A declaration reuses a name the language reserves for a built-in type (`Int`, `String`, ...). " +
@@ -246,6 +277,13 @@ var explanations = map[string]string{
 	"argument-type-mismatch": "A call passes an argument whose type its parameter does not take. The message names the argument, " +
 		"the parameter's type and the argument's. Pass a value of the parameter's type, or convert the value first; the help says " +
 		"how when one conversion is right for the two types.",
+	"dropped-result": "A generic call, or a call of an interface's function, passes a function whose result is a `Result` " +
+		"where a function returning `Unit` is expected, such as `Iter.each(xs, save)` or `Owner.spawn(owner, fn -> send(mail))`. " +
+		"The call drops any other result, but dropping a `Result` would lose its `Err` without anyone seeing it. Handle the " +
+		"error in the function's body, or discard it there with `_ =`: `fn -> _ = send(mail)`.",
+	"unmet-bound": "A generic call's type argument does not implement an interface a `where` bound of the callee requires " +
+		"of it. The message names the type, the interface it lacks and the bound; a type that shares its name with another " +
+		"is named through its file (`lib.Error`). Write the impl for the type, or pass a value of a type that has one.",
 	"missing-field": "A struct or variant literal leaves out a field that has no default. Write the field in the literal, " +
 		"or give it a default in the declaration.",
 	"missing-impl-function": "An `impl Iface for T` block lacks a function the interface requires and gives no default for. " +
@@ -275,6 +313,14 @@ var explanations = map[string]string{
 		"Add the entry to that locale's catalog, as the help spells out, or list the locale in `[i18n].partial_locales`.",
 	"named-collection-literal": "A list or map literal is written with std's type name in front (`List[1, 2]`, `Map{\"a\" => 1}`). " +
 		"A list literal is `[1, 2]` and a map literal is `{\"a\" => 1}`; remove the name.",
+	"argument-count": "A call passes more arguments than its callee takes, or fewer than it needs. A parameter with a default may " +
+		"be left out, and a call through a function value passes every argument. Pass one argument per parameter, or name the ones " +
+		"you pass.",
+	"ampersand": "A `&` appears in code. Nomi has no `&` operator: a function is passed by its name (`Iter.map(xs, double)`), " +
+		"and anything else as a lambda (`Iter.map(xs, fn x -> scale(x, 2))`). Logical and is `and`, and bitwise and is `&&&`.",
+	"field-shorthand": "A dot and a field name start an expression (`Iter.map(people, .name)`). Nomi has no such shorthand: " +
+		"a function value is a function's name or a lambda, so a function that reads a field is the lambda " +
+		"`fn person -> person.name`. A leading dot is only ever an enum variant, `.Red`.",
 	"dollar-interpolation": "A string writes `$name` where a value named `name` is in scope. That is text, not the value: " +
 		"Nomi interpolates with `${name}`. It is a warning, since the text may be meant.",
 	"missing-question-mark": "A function whose result type is `Bool` is named without a `?` at the end. The name of a function " +

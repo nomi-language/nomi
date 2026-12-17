@@ -90,8 +90,8 @@ import strings.String
 /// structural form would show the internals `opaque` hides; write an `impl
 /// Debug for T` in its file to show more. A host type with no impl
 /// inspects as its bare name (`True` as `True`, `Unit` as `Unit`). Values
-/// with no declaration have placeholders: `<function>`, `<task>`,
-/// `<channel>`, `<arm>` and `<iter>`.
+/// with no declaration have placeholders: `<function>`, `<task>` and
+/// `<iter>`.
 pub interface Debug
     fn inspect(value: self) -> String
 end

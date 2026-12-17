@@ -2,18 +2,19 @@
 //# running: `SIGHUP`, which asks a service to read its configuration again,
 //# `SIGUSR1` and `SIGUSR2`, which a program gives its own meaning, such as
 //# reopening its log files or writing out its state, and `SIGWINCH`, which
-//# says the terminal changed size. `signals.receiver`
-//# makes each arrival of the signals it is given a value on a channel, so a
-//# task waits for one beside its other work, in a `Channel.select` with a
-//# timer or another channel:
+//# says the terminal changed size. `signals.stream` makes each arrival of
+//# the signals it is given a value of a std::streams `Stream`, so a task
+//# waits for one beside its other work, with a time limit through
+//# `Task.with_timeout`:
 //#
 //# ```nomi
-//# reloads = try signals.receiver([Signal.Hangup])
+//# reloads = try signals.stream(scope, [Signal.Hangup])
 //#
-//# Channel.select([
-//#     Arm.receive(reloads, fn _ -> reload()),
-//#     Arm.after(Duration.minutes(1), fn -> flush()),
-//# ])
+//# case Task.with_timeout(Duration.minutes(1), fn -> Stream.next(reloads))
+//#     Ok(Some(_)) -> reload()
+//#     Ok(None)    -> Unit
+//#     Err(_)      -> flush()
+//# end
 //# ```
 //#
 //# `signals.each` runs a handler for each arrival as a task of a
@@ -30,15 +31,18 @@
 //# ([Concurrency](/spec/concurrency/)).
 
 import
-    channels.{Channel, Receiver, Sender}
     display.Display
     equatable.Equatable
     iter.Iter
     lists.List
-    option.Option.{self, None, Some}
+    option.Option.{None, Some}
     results.Result.{self, Err, Ok}
+    signals::host
+    streams.{Emit, Stream}
+    streams::host.Queue
     strings.String
     supervisors.Supervisor
+    tasks.{Owner, Task}
     unit.Unit
 end
 
@@ -54,13 +58,6 @@ pub enum Signal
     /// `SIGWINCH`: the terminal the program runs in changed size, which
     /// std::terminal's `terminal.size()` then answers.
     WindowChange
-
-    /// Sends `values[i]` on `sender` for each arrival of the signal
-    /// `names[i]` names, until the calling task ends or the program
-    /// drains, then closes the channel; `Some` of why when this system
-    /// delivers no signals. Generic, as every function over a channel
-    /// half is, so the checker records the instantiation it lowers by.
-    host fn subscribe<T>(sender: Sender<T>, values: List<T>, names: List<String>) -> Option<String>
 end
 
 derive Equatable for Signal
@@ -104,63 +101,107 @@ impl Display for Error
     end
 end
 
-/// A channel on which each arrival of a signal in `wanted` is a value,
-/// from this call on, while the calling task runs. A `SIGHUP`, `SIGUSR1`
-/// or `SIGUSR2` it wants no longer ends the program.
+/// Each arrival of a signal in `wanted`, from this call on, as a value of
+/// a stream whose producer is a task under `owner`, a `concurrent`
+/// block's scope or a supervisor. A `SIGHUP`, `SIGUSR1` or `SIGUSR2` it
+/// wants no longer ends the program.
 ///
-/// The system does not queue a signal: while a value waits on the channel,
-/// unreceived, more arrivals of the same signal are dropped, so a burst
-/// is one value per signal to a task that is busy.
+/// The system does not queue a signal, and the stream holds few: while
+/// the reader is busy, a burst of one signal reaches it as at most three
+/// values, and the arrivals past them are dropped.
 ///
-/// The channel closes, and a receive on it answers `None`, when the task
-/// or `concurrent` block that made it ends and when the program starts
-/// shutting down, which drops a signal that arrives during the drain. Its
-/// signals then act as they did before it, ending the program or, for
-/// `SIGWINCH`, doing nothing, unless another receiver still wants them;
-/// each receiver gets each arrival. A receiver that wants no
-/// signal is closed at once, since nothing will arrive on it.
+/// The stream ends, and `Stream.next` answers `None`, when it is stopped,
+/// when its owner ends and when the program starts shutting down, which
+/// drops a signal that arrives during the drain. Its signals then act as
+/// they did before it, ending the program or, for `SIGWINCH`, doing
+/// nothing, unless another stream still wants them; each stream gets each
+/// arrival. A stream that wants no signal ends at once.
 ///
 /// `Err(Error.Unsupported)` on Windows, in a browser and on WASI, whatever
-/// `wanted` holds, so `receiver([])` asks whether this system has signals.
-//! case signals.receiver([])
-//!     Ok(none) -> assert Receiver.receive(none) == None
-//!     Err(e)   -> assert String.starts_with?("${e}", "signals are unsupported: ")
+/// `wanted` holds, before any task starts, so `stream(owner, [])` asks
+/// whether this system has signals.
+//! answer =
+//!     concurrent scope
+//!         case signals.stream(scope, [])
+//!             Ok(none) -> Ok(Stream.next(none))
+//!             Err(e)   -> Err("${e}")
+//!         end
+//!     end
+//!
+//! case answer
+//!     Ok(next) -> assert next == None
+//!     Err(e)   -> assert String.starts_with?(e, "signals are unsupported: ")
 //! end
 //
-pub fn receiver(wanted: List<Signal>) -> Result<Receiver<Signal>, Error>
-    channel = Channel.unbuffered<Signal>()
-    names = wanted |> Iter.map(&Display.to_string(&1)) |> Iter.to_list()
-
-    case Signal.subscribe(channel.sender, wanted, names)
+pub fn stream(owner: Owner, wanted: List<Signal>) -> Result<Stream<Signal>, Error>
+    case host.unsupported()
         Some(reason) -> Err(Error.Unsupported{reason:})
-        None         -> Ok(channel.receiver)
+        None         -> Ok(subscribed(owner, wanted))
     end
 end
 
 /// Runs `handler` for each arrival of a signal in `wanted`, each as a task
-/// of `supervisor`, as `signals.receiver` delivers them. Returns `Ok` when
+/// of `supervisor`, as `signals.stream` delivers them. Returns `Ok` when
 /// the calling task ends or the program starts shutting down, and
-/// `Err(Error.Unsupported)` where `signals.receiver` does.
+/// `Err(Error.Unsupported)` where `signals.stream` does.
 pub fn each(
     wanted:     List<Signal>,
     handler:    (Signal) -> Unit,
     supervisor: Supervisor,
 ) -> Result<Unit, Error>
-    arrivals = try receiver(wanted)
-    Ok(handle_each(arrivals, handler, supervisor))
+    concurrent scope
+        case stream(scope, wanted)
+            Ok(arrivals) ->
+                Stream.iter(arrivals) |> Iter.each(fn signal -> start(supervisor, handler, signal))
+                Ok(Unit)
+
+            Err(error) ->
+                Err(error)
+        end
+    end
 end
 
-fn handle_each(
-    arrivals:   Receiver<Signal>,
-    handler:    (Signal) -> Unit,
-    supervisor: Supervisor,
-) -> Unit
-    case Receiver.receive(arrivals)
-        Some(signal) ->
-            _ = Supervisor.spawn(supervisor, fn -> handler(signal))
-            handle_each(arrivals, handler, supervisor)
+fn start(supervisor: Supervisor, handler: (Signal) -> Unit, signal: Signal) -> Unit
+    _ = Owner.spawn(supervisor, fn -> handler(signal))
+end
 
-        None ->
-            Unit
-    end
+// The stream of `wanted`'s arrivals, returned once its producer has
+// subscribed. The feed belongs to the producer's task, so stopping the
+// stream or its owner ending ends it, and a signal that arrives after
+// `stream` returns is a value, never the signal's default action. The
+// producer emits nothing until `stream` has seen it subscribe, so the
+// race below takes no value.
+fn subscribed(owner: Owner, wanted: List<Signal>) -> Stream<Signal>
+    names = wanted |> Iter.map(Display.to_string) |> Iter.to_list()
+    live: Queue<Unit> = Queue.new(1)
+    go: Queue<Unit> = Queue.new(1)
+
+    arrivals = Stream.new(owner, buffer: 1, fn emit ->
+        feed = host.subscribe(wanted, names)
+        _ = Queue.put?(live, Unit)
+        _ = Queue.take(go)
+
+        Iter.repeat(feed)
+        |> Iter.map(fn from ->
+            case List.first(Queue.take(from))
+                Some(signal) -> signal
+                None         -> break
+            end
+        end)
+        |> Iter.each(fn signal -> Emit.emit(emit, signal))
+    end)
+
+    // On an owner that has ended the producer never runs, and the stream
+    // ends at once.
+    Task.race([fn -> wait(live), fn -> ended(arrivals)])
+    _ = Queue.put?(go, Unit)
+    arrivals
+end
+
+fn wait(live: Queue<Unit>) -> Unit
+    _ = Queue.take(live)
+end
+
+fn ended(arrivals: Stream<Signal>) -> Unit
+    _ = Stream.next(arrivals)
 end

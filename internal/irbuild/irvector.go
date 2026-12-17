@@ -37,7 +37,7 @@ func (bl *irScalarBuilder) vectorMakeOf(t *ast.ListLit, want kind) (ir.Temp, kin
 		return no()
 	}
 	// A Vector holds any value the domain does, as a List does: a
-	// sequence, a function, an interface's existential, a channel half,
+	// sequence, a function, an interface's existential,
 	// Unit.
 	elem, _ := vectorElem(k)
 	if !irCallOperandKind(elem) {

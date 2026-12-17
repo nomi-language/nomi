@@ -45,10 +45,10 @@ func TestPureCrossing_ReadsTheDeclarations(t *testing.T) {
 		t.Fatal("no stdlib adapter is marked Pure")
 	}
 	for _, name := range []string{
-		// Output, tasks and channels.
-		"io.print", "Task.spawn", "Sender.send",
+		// Output, tasks and actors.
+		"io.print", "Task.spawn", "actors/host.Inbox.put?",
 		// The clock, randomness and files.
-		"instant.Instant.now", "context.Context.with_timeout", "random.os_state", "fs/host.read",
+		"instant.Instant.now", "random.os_state", "fs/host.read",
 		// A project's own `host fn`, which an embedder answers.
 		"mylib.double",
 	} {
@@ -57,8 +57,6 @@ func TestPureCrossing_ReadsTheDeclarations(t *testing.T) {
 		}
 	}
 	for _, name := range []string{
-		// A Context's values and deadline are read from the value passed.
-		"Context.value", "Context.with_value", "context.Context.root", "context.Context.with_deadline",
 		// Parsers and checks over their operands.
 		"strings.String.upper?", "signatures/host.public_from_pem", "http/host.parse_cookie",
 		// A seeded generator's draw is a function of the seed.

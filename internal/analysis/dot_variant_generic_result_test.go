@@ -26,7 +26,7 @@ end
 func TestDotVariant_GenericConstructorInAGenericResult(t *testing.T) {
 	for name, body := range map[string]string{
 		"tail":       "pub fn f<T>(_x: T) -> Result<T, E>\n  Err(.A)\nend\n",
-		"return":     "pub fn f<T>(x: T, ok: Bool) -> Result<T, E>\n  if !ok then\n    return Err(.B)\n  end\n  Ok(x)\nend\n",
+		"return":     "pub fn f<T>(x: T, ok: Bool) -> Result<T, E>\n  if not ok then\n    return Err(.B)\n  end\n  Ok(x)\nend\n",
 		"arm":        "pub fn f<T>(x: T, n: Int) -> Result<T, E>\n  case n\n    0 -> Err(.A)\n    _ -> Ok(x)\n  end\nend\n",
 		"nested T":   "pub fn f<T>(_b: Box<T>) -> Result<Box<T>, E>\n  Err(.A)\nend\n",
 		"two params": "pub fn f<T, U>(_x: T, _y: U) -> Result<(T, U), E>\n  Err(.B)\nend\n",

@@ -9,7 +9,7 @@ package vm
 // the activation runs on a view whose fuel watches a flag, and the
 // context's end sets the flag and cancels the context of the frame the
 // activation runs on, so a computing step stops at its next call, backward
-// branch or iteration element and a wait (a timer, a channel, a task)
+// branch or iteration element and a wait (a timer, a queue, a task)
 // wakes. A task the activation spawned runs on the view, so it stops at its
 // next step too, and the `concurrent` block it is in ends with the
 // activation. The stop unwinds as a case's does, leaving each `once` it

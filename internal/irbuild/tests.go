@@ -2,7 +2,6 @@ package irbuild
 
 import (
 	"sort"
-	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -10,6 +9,7 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/format"
+	"github.com/nomi-language/nomi/internal/frontend"
 )
 
 // Test declarations and assertions.
@@ -123,8 +123,10 @@ type testCaseDecl struct {
 // own declaration and after everything above it, because the front end calls
 // collectAttachedTestCases first and then descends.
 //
-// The recursion into an impl block's items is mirrored too, with
-// the owner's name as the prefix (attachedTestCasesIn). A stdlib module's case
+// The recursion into an impl block's items is mirrored too, each item's
+// case named by the block's receiver (attachedTestCasesIn). An attached
+// test's name is the front end's own (frontend.AttachedTestName), since a
+// runner finds a case's lowered body by it. A stdlib module's case
 // gets the owner as its self type (stdtests.go); a user file's case gets none
 // here, so a bare same-owner call in it declines.
 //
@@ -302,7 +304,7 @@ func attachedTestCases(n ast.Node, declaresTests bool) []testCaseDecl {
 	}
 	ref := testRefusal{}
 	if !declaresTests {
-		ref = importedModuleRefusal(attachedTestOwner(n), n)
+		ref = importedModuleRefusal(frontend.AttachedTestOwnerName(n), n)
 	}
 	for i := range cases {
 		cases[i].owner = n
@@ -315,20 +317,20 @@ func attachedTestCases(n ast.Node, declaresTests bool) []testCaseDecl {
 
 // attachedTestCasesIn collects the prompt cases of nodes and of their items, in
 // the order and under the names frontend.CollectTestCases gives them: a
-// declaration's own prompts first, then its items with the owner's name as a
-// prefix. self is the self type of nodes' prompts, the front end's
-// attachedTestSelfTypeName answer. A bodyless prompt is skipped, as the front
-// end's collector skips it.
+// declaration's own prompts first, then its items, named by the block's
+// receiver. self is the receiver of the block that declares nodes, "" at
+// file scope; a case's self type is the front end's attachedTestSelfTypeName
+// answer for it. A bodyless prompt is skipped, as the front end's collector
+// skips it.
 func attachedTestCasesIn(nodes []ast.Node, prefix []string, self string) []testCaseDecl {
 	var out []testCaseDecl
 	for _, n := range nodes {
-		owner := attachedTestOwner(n)
 		for _, at := range ast.AttachedTestsOf(n) {
 			if at.Body == nil {
 				continue
 			}
 			out = append(out, testCaseDecl{
-				names:    appendTestName(prefix, attachedTestCaseName(owner, at)),
+				names:    appendTestName(prefix, frontend.AttachedTestName(n, self, at)),
 				body:     at.Body,
 				line:     at.Line,
 				owner:    n,
@@ -337,9 +339,8 @@ func attachedTestCasesIn(nodes []ast.Node, prefix []string, self string) []testC
 			})
 		}
 		if v, isBlock := n.(*ast.ImplBlock); isBlock {
-			inner := appendTestName(prefix, attachedTestOwner(v))
 			recv := analysis.TypeExprBaseName(v.Receiver)
-			out = append(out, attachedTestCasesIn(v.Items, inner, recv)...)
+			out = append(out, attachedTestCasesIn(v.Items, prefix, recv)...)
 		}
 	}
 	return out
@@ -371,64 +372,6 @@ func appendTestName(prefix []string, name string) []string {
 // built case list identical to the one `nomi test` plans.
 func importedModuleRefusal(name string, at ast.Node) testRefusal {
 	return testRefusal{construct: "test declaration in an imported module", detail: name, at: at}
-}
-
-// attachedTestCaseName is the front end's label for a prompt test, restated:
-// the owner, the prompt marker, the prompt KIND, and the source lines the
-// prompt occupies. It is part of the report's byte-for-byte contract, so the
-// two spellings have to agree exactly — see attachedTestLineLabel and
-// collectAttachedTestCases in internal/frontend/tests.go.
-func attachedTestCaseName(owner string, at ast.AttachedTest) string {
-	kind := at.Kind
-	if kind == "" {
-		kind = "test"
-	}
-	span := "line " + strconv.Itoa(at.Line)
-	if at.EndLine > at.Line {
-		span = "lines " + strconv.Itoa(at.Line) + "-" + strconv.Itoa(at.EndLine)
-	}
-	return owner + " //! " + kind + " " + span
-}
-
-// attachedTestOwner is frontend's attachedTestOwnerName, restated — the OWNER
-// SEGMENT of a prompt case's reported name, which is part of the report's
-// byte-for-byte contract.
-//
-// A `constructName` default would be WRONG for every other owner:
-// `constructName` produces the builder's REFUSAL label, so a prompt on a
-// `host fn` would be named "host fn declaration //! test line 50" where
-// `nomi test` reports "to_string //! test line 50". Such a wrong name is
-// invisible while the case is also refused, because a refused case's name is
-// never added to the table; a pass COUNT does not see it either.
-//
-// Every arm below is the front end's, including that an ast.ImplBlock is the literal
-// "impl" in all three of its shapes and that an unrecognized declaration is
-// "declaration" rather than its construct name.
-func attachedTestOwner(n ast.Node) string {
-	switch v := n.(type) {
-	case *ast.FuncDef:
-		return v.Name
-	case *ast.ExternFunc:
-		return v.Name
-	case *ast.StructDef:
-		return v.Name
-	case *ast.EnumDef:
-		return v.Name
-	case *ast.TypeDef:
-		return v.Name
-	case *ast.ExternType:
-		return v.Name
-	case *ast.TypeAlias:
-		return v.Name
-	case *ast.InterfaceDef:
-		return v.Name
-	case *ast.ImplBlock, *ast.ImplConformance:
-		return "impl"
-	case *ast.OnceBinding:
-		return v.Name
-	default:
-		return "declaration"
-	}
 }
 
 // --- building the cases ----------------------------------------------------
@@ -571,7 +514,7 @@ func (g *gen) refuseDuplicateTestNames(cases []testCaseDecl) {
 
 // --- value recording -------------------------------------------------------
 
-// skipAssertionArg classifies one call argument: a lambda, a capture, a block or a type name explains nothing; a
+// skipAssertionArg classifies one call argument: a lambda, a block or a type name explains nothing; a
 // literal explains something only for a predicate.
 //
 // A `"""` literal is recorded all the same. Its row never prints, since
@@ -580,7 +523,7 @@ func (g *gen) refuseDuplicateTestNames(cases []testCaseDecl) {
 // transcript lines from it (internal/vm's replayDiff).
 func skipAssertionArg(arg ast.Node, includeLiterals bool) bool {
 	switch a := arg.(type) {
-	case *ast.Lambda, *ast.Block, *ast.FieldAccessor, *ast.Capture, *ast.TypeIdent:
+	case *ast.Lambda, *ast.Block, *ast.TypeIdent:
 		return true
 	case *ast.StringLit:
 		return !includeLiterals && !(a.Triple && !a.Raw)

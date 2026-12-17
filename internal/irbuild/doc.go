@@ -60,8 +60,7 @@
 // so the checker records each access it typed as a tuple's or named tuple's
 // item in [analysis.FileAnalysis].TupleItems with the index, and the builder
 // reads that slot, unwrapping a named tuple's distinct first (`tupleItem`,
-// irtuple.go). An accessor (`.second`) has no record and decides by the kind
-// it reads from. The parser reports `t.0` as an error suggesting `t.first`
+// irtuple.go). The parser reports `t.0` as an error suggesting `t.first`
 // and continues with the ordinal, so no later layer sees a numeric field.
 //
 // # The stdlib
@@ -107,6 +106,12 @@
 // an earlier module's (std/calendar's `Error.inspect` hides std/locale's);
 // an identity carries its module, so in `byID` and `byIface` nothing
 // hides.
+//
+// A generic `host fn` with a row in internal/stdlibbindings has no
+// instances: one generated adapter takes each type parameter's value as
+// the machine holds it, and a call crosses to it at the signature the
+// checker instantiated the call at (stdGenericHostSig, read in
+// stdFuncPlan).
 //
 // A generic std function is lowered only as the instances programs ask
 // for (stdinst.go). An instance's gen instantiates the module's generic
@@ -222,10 +227,9 @@
 // `io`, `io.print(s)` calls the local's field, and std/io's `print` again
 // once the binding's block ends.
 //
-// An identifier the builder writes itself (a hole's name, a partial
-// application's operands) goes through `madeIdent`, which marks it as
-// code the checker never checked
-// (`markUnchecked`). It often stands at a written node's position, where
+// An identifier the builder writes itself (a membership test's held
+// operand, a loop's state) goes through `madeIdent`, which marks it as
+// code the checker never checked (`markUnchecked`). It often stands at a written node's position, where
 // the reference names that node's symbol, so `identRef` never reads one
 // for it. One that reads a local the builder declares carries that
 // local's key (`madeRead`); any other names no local, and only a qualifier
@@ -269,11 +273,11 @@
 // closure's own capture parameter. A local the builder declares, which no
 // source declares, takes a fresh key below every source line
 // (`madeLocal`): a pipe's held value, a test stage's, an `in` test's
-// operand, a named Iter.loop step and its state, a partial's entry, a
-// wrapper's parameters, a generic nested fn's instance, a pattern binding
-// the builder names (`patternBinding` answers the key it declared under),
-// and the parameters of a lambda the builder makes (`madeLambda`,
-// `paramKey`), whose parameters stand at one written node's position. A
+// operand, a named Iter.loop step and its state, a wrapper's parameters, a
+// generic nested fn's instance, a pattern binding the builder names
+// (`patternBinding` answers the key it declared under), and the parameters
+// of a lambda the builder makes (`setMadeParams`, `paramKey`), whose
+// parameters stand at one written node's position. A
 // subtype's literal is declared at its check's argument, where the
 // checker's symbol stands. The table is never restored at a scope's end,
 // since two declarations never share a key, and is swapped for an empty
@@ -294,9 +298,9 @@
 //
 // A function value the program writes also keeps the app fields in force
 // where it is made (spec §15 *Closures and tasks*), and its `ir.FuncValue`
-// or `ir.RefFunc` says so (`KeepFields`): a lambda, a capture, a partial or
-// a nested fn (lambdaFunction), and a named function, an owner's function,
-// a std function or a field accessor read as a value. A function value the
+// or `ir.RefFunc` says so (`KeepFields`): a lambda or a nested fn
+// (lambdaFunction), and a named function, an owner's function or a std
+// function read as a value. A function value the
 // builder makes to call the program's impl functions on a caller's behalf
 // (an Iter view's `each_while?` and `known_count`, a comparator, a Range's
 // `compare` and `next`, a source view, an adapter) keeps none, since those
@@ -311,9 +315,8 @@
 // the written arguments in evaluation order), and every route reads the
 // record through `callPlan` (callplan.go): a direct call, a sibling file's
 // function, a call with named arguments, a qualified call with omitted
-// defaults, a std short call, a call through a function value, a partial
-// application, `Task.spawn_all`, a supervisor's functions and
-// `Struct.update`. A pipe
+// defaults, a std short call, a call through a function value,
+// `Task.spawn_all`, a supervisor's functions and `Struct.update`. A pipe
 // stage is lowered as its call with the head spliced in first, and reads
 // the stage's record, in which the head fills a slot. A bare `if` or
 // `case` stage is lowered as the stage itself, the head standing for its
@@ -329,9 +332,8 @@
 // `tap` stage's call of its function, which the checker records under the
 // stage; a function value's call of the function it stands for and a
 // loop's call of its step, which pass their parameters in order
-// (analysis.PositionalCall); a named call rewritten over stand-ins in
-// slot order; and a partial's body call, whose arguments the builder wrote
-// at their slots. A call with no record, or with other arguments than its
+// (analysis.PositionalCall); and a named call rewritten over stand-ins in
+// slot order. A call with no record, or with other arguments than its
 // record's, is the builder's own error and panics. A named call's
 // stand-in holds its written operand already evaluated, and the records
 // the checker keyed by that operand, the interface value it becomes and
@@ -343,14 +345,13 @@
 // qualified call is planned from the recorded declaration (below,
 // "Qualified calls from their records"), a call of a std function the VM
 // implements itself reaches `call`'s arm for it from the std function the
-// record names (`intrinsicArm` over `stdIntrinsicOwners`: Task's, Channel's,
-// Sender's, Receiver's and Arm's host functions, std/signals'
-// `Signal.subscribe`, `Supervisor.spawn` and `Reader.from_chunks`; a std
+// record names (`intrinsicArm` over `stdIntrinsicOwners`: Task's host
+// functions, std's internal
+// `Supervisor.start`, `Scope.start`, `Closer.start`
+// and each owner's `start_serving?`, and `Reader.from_chunks`; a std
 // function with a Nomi body on those owners, such as `Task.race`, is
 // lowered from its body), so a program's own `Task` and an owner imported
-// under another name are told apart by identity, a partial application over a
-// local function value takes its parameters from the recorded callee
-// (`partialCalleeRecorded`), a call the record gives to a program's own
+// under another name are told apart by identity, a call the record gives to a program's own
 // `fn` stays out of the route for std's Range functions
 // (`callsProgramFunc`), and under a test binary every route
 // that ends in a call of a declared function is held to the record's
@@ -478,8 +479,10 @@
 // that declares the function (`conjReceiver`). `erasedInterfacePlan`
 // builds the call, an `ir.NewDispatchCall` on the receiver's run-time
 // type, placing the operands through the record and dispatching an
-// omitted default through the receiver. It is the only route that plans a
-// dispatch.
+// omitted default through the receiver. A function with type parameters
+// of its own is first resolved at the call's type arguments
+// (`dispatchInstAt`, "Instantiation and dispatch"), and the dispatch names
+// its symbol at them. It is the only route that plans a dispatch.
 // `verifyDispatched` holds a dispatch plan to a record with no Impl.
 //
 // The routes after it choose by the receiver's kind or a name-keyed table,
@@ -598,8 +601,8 @@
 // Decimal's `==` among them,
 // Bool's derived Comparable) or by shape (the Equatable of Unit, Byte, Bytes,
 // Dynamic and the collections, and std's Debug of the scalars, the
-// collections, Dynamic, Context, Unit, a channel's halves, an Arm and a
-// Task, which the machine renders, and std's
+// collections, Dynamic, Unit and a Task, which the machine
+// renders, and std's
 // Display of Int, Float, String and Decimal, which
 // `Display.to_string` renders as an interpolation hole does:
 // `displayCall`, and std's Hashable of List, Vector, Map and Set, which
@@ -755,7 +758,7 @@
 // part's kind decides only how it renders: a container, a tuple and a
 // prelude enum through their parts. A part whose record names an impl the
 // machine renders (`machineImpls`: a scalar's, a collection's, Unit's,
-// Dynamic's, Context's, a channel half's, an arm's and a task's) names
+// Dynamic's and a task's) names
 // no body of its own, and only its parts are walked (`debugByMachine`); so does a part
 // whose Debug is its shape (`debugByShape`, below).
 // A top-level rendering has one rule, `debugRender`, whatever its
@@ -822,7 +825,7 @@
 // declaration (`fileIndex.byDecl`), and a std function a selective import
 // brought in by the std function the record names (`bareStdMethodCall`:
 // Callee.Std, the index's byID). A function named as a value (`funcRef`)
-// and a partial's callee are found the same way, and so is another file's
+// is found the same way, and so is another file's
 // function named through its file (`file.name`, by the reference at the
 // member: `siblingFuncAt`), and a std type's function named through its
 // module (`lists.List.first`, by the reference at the member:
@@ -997,7 +1000,16 @@
 // its `timeout` default names) on request, built under the instance's frame
 // in the late-instance flush (instimplaccessor.go). A concrete operand of an
 // interface-typed parameter of a type-qualified call enters by erasure
-// before its slot is matched (`qualEraseSlotted`).
+// before its slot is matched (`qualEraseSlotted`). A named call that leaves
+// a slot out before one it names finds the same accessors the call written
+// positionally does (`namedCallHome`): an owner function's, generic or not,
+// through the site that call reaches (`ownerMemberHome`), and a generic
+// type's function with type parameters of its own (`Actor.get<R>`) through
+// the instance its file builds at the call's type arguments
+// (`instanceMemberHome`, `methodInstHome`). A std module
+// lowered with the program (`programStdModules`) is another file here:
+// std/wasm's `Import.plain(module:, name:, results:, run:)` fills `params`
+// from the accessor std/wasm builds for the call's instance.
 //
 // A call into a std module from outside it fills an omitted parameter
 // through that module, since the default may name what the caller's file
@@ -1053,9 +1065,8 @@
 //     function called from outside its module, and an interface function
 //     whose impl is chosen where it runs.
 //  3. In a supplier closure of a function value (`irLambdaGroup.suppliers`),
-//     called through `indirectCall`: a lambda value and a partial's open
-//     slot, whose callee is a value at run time. A partial's supplier
-//     evaluates the callee's default by 1 or 2.
+//     called through `indirectCall`: a lambda value, whose callee is a
+//     value at run time.
 //  4. Inside the callee's own body: a lambda called at a shorter type and
 //     an `Iter.loop` step's extra parameters, which no caller passes.
 //
@@ -1195,8 +1206,11 @@
 // [StdlibDeclines] lowers the callee's module afresh with a census of each
 // body's decline, and the report follows calls to unlowered std functions
 // to the innermost construct. A program-std module's declines reach the
-// program's hooks; a diagnostic in a stdlib file is worded from its
-// module's nodes (`stdModuleAt`). Before a module's embedded cases are
+// program's hooks when the program lowers it; a body the kept lowering
+// declined (programstdlink.go) has no decline in the program, and vmhost
+// places its diagnostic at the declaration its linkage name names
+// ([Program.DeclarationOf]). A diagnostic in a stdlib file is worded from
+// its module's nodes (`stdModuleAt`). Before a module's embedded cases are
 // built, [frontend.StdlibErrors] reports every check error the shared
 // analysis recorded, so a case fails with the error rather than blocking.
 //
@@ -1267,8 +1281,7 @@
 // name a pattern binds from a held value; a held
 // signature's parameters and result (a sibling's, a std body's, a callee's
 // defaulted parameter); and the checker's type of a value the program
-// holds, projected (project, typeOf): a capture's or a function
-// reference's parameters, a field accessor's subject, a `once`, a setup's
+// holds, projected (project, typeOf): a function reference's parameters, a `once`, a setup's
 // value, the error type a failure renders, a recursive nested fn's
 // signature, a typed position's target, a variant literal's enum. Every
 // type a checked program declares projects into the domain;
@@ -1289,12 +1302,12 @@
 // joined from operands that differ (a map literal's entries), an instance
 // that may fail to form (genStructInstance, a List function's Option), a probe that
 // takes another route. A
-// marker, std's own (`ChannelClosed`) among them, is a retained leaf
+// marker, std's own (`TimedOut`) among them, is a retained leaf
 // (irRetainedMarker), so it passes each narrower predicate as any leaf
 // does. A container that only carries
 // its elements holds any value of the domain, Unit included: a List or
 // Vector element (irRetainedValueKind), a Map value (irMapValueKind), an
-// `Iter<Unit>` (irSeqKindOf), a channel or a task's payload
+// `Iter<Unit>` (irSeqKindOf), a task's payload
 // (irConcHandleKind), an Option's or Result's payload
 // (irRetainedPreludePayload), a list pattern's subject (irCaseListKind) and
 // a Vector literal's items. What reads an element (equality, hashing,
@@ -1412,7 +1425,11 @@
 // write it too, so a shared module decoded after it links that name to the
 // same symbol. A lowering takes the stdlib's index after linking the listed
 // modules (GenerateIR, LowerFile), so it holds what that decode added. Two
-// std instance modules defining one instance keep one body. A process that
+// std instance modules defining one instance keep one body. The section
+// also holds the modules' asks for dispatch instances ("Instantiation and
+// dispatch"), each type in it by its spelling
+// (analysis.AppendTypeSpelling), read back against the process's std
+// declarations. A process that
 // lowers the stdlib encodes it as a bundle and runs on the bundle decoded,
 // as every later process does.
 //
@@ -1456,15 +1473,20 @@
 // name (link.go) built from the analyzer's declaration names
 // ([analysis.DeclarationNames]: `parse`, `Invoice.total`, `impl Display for
 // Invoice.to_string`, `once rates`, `parse/step` for a function inside a
-// body) qualified by the declaring module: `std/http.get`,
+// body, `test "adds"/Point` and `parse/test/Tick` for types a test and an
+// attached test declare) qualified by the declaring module: `std/http.get`,
 // `billing/invoice.impl Display for Invoice[...].to_string`.
 //
 // A generic instance adds its type arguments, spelled by `portableArgsKey`,
 // which names every declaration by its linkage path (a program's from the
-// names its lowering holds while it runs, `holdDeclKeys`) and a
-// process-wide std interface (`stdIfaceDefs`) by its spec's module and
-// name, so a bundle's reader and writer name `impl CheckedLiteral<Display,
-// Url> for Url`'s functions alike. An instance that reads a subtype, one
+// names its lowering holds while it runs, `holdDeclKeys`, which the
+// abstract bodies built after it hold again), a bound-free type parameter
+// by its function's path and its name, and a process-wide std interface
+// (`stdIfaceDefs`) by its spec's module and name, so a bundle's reader and
+// writer name `impl CheckedLiteral<Display, Url> for Url`'s functions
+// alike. No kind is spelled by an address, which would differ between
+// processes: a declaration no lowering holds panics
+// (TestEveryKindHasAStableSpelling). An instance that reads a subtype, one
 // whose type parameter is bounded by an interface that makes a value of its
 // type and stands for a type that holds a subtype, is an instance of its own,
 // and after each such argument its name adds `!` and where the argument
@@ -1486,9 +1508,12 @@
 //
 // The name depends on the declaration, not the lowering, so two lowerings
 // of one module name its declarations alike, which lets a program import
-// the kept lowering's symbols. A symbol only its module names (a local, a
-// field's projection, a type's symbol, whose run-time identity is its
-// spelling) has none. A def's run-time spelling is qualified by its
+// the kept lowering's symbols. A std module's bodies and attached tests
+// join the shared analysis when they are checked, and its names are worked
+// out again then (`stdLinkNames`), so a process names them alike whatever
+// it checked first. A symbol only its module names (a local, a field's
+// projection, a type's symbol, whose run-time identity is its spelling)
+// has none. A def's run-time spelling is qualified by its
 // declaring file, so a std instance's gen spells fs's `Entry` as
 // `fs.Entry`.
 //
@@ -1724,6 +1749,36 @@
 // no exception: the checker records its calls and expressions as it
 // records written ones (the analysis package doc, "Elaboration").
 //
+// An interface function with type parameters of its own is withheld from
+// every implementing block and built per call (`genericMethodItem`). A call
+// on a value held as the interface (`Runner.within(r, f)` with `r: Runner`)
+// knows its type arguments and not its implementor, so it dispatches
+// through a symbol of the function at those arguments, interned beside the
+// function's own (`irDispatchInstToken`), and asks the program for every
+// implementor's instance at them (`dispatchInstAt`). `irFlushLateInstances`
+// serves each ask to each block of the interface in every lowered file
+// (`serveDispatchInsts`) and builds the instances, whose bodies may ask
+// again, until nothing new is asked, and `irRecordImpls` records each
+// block's instance under the ask's symbol. A block's function takes each
+// argument by the type parameter of its own the checker recorded as
+// standing for the interface function's (analysis.FileBodies.
+// ImplFuncTypeParams), so `fn within<U>` serves a call of `within<T>`. A
+// function that dispatches itself at a larger argument would ask without
+// end; the checker rejects it as polymorphic recursion, and a call whose
+// type arguments nest more than `dispatchInstNesting` deep declines as a
+// guard for what that check does not see. In an abstract body the call
+// is a call through the bound. A listed std module's bodies ask in the
+// kept lowering of the listed modules, which a program links and does
+// not lower again, so that lowering keeps each module's asks
+// (`keptDispatchAsk`, by the interface's and the arguments' checker
+// types), the std bundle carries them, and a
+// program that links the module asks them again in the module's gen
+// (`seedKeptDispatchAsks`) before the instances are flushed: its own
+// blocks, and every package's, serve them as they serve its own asks, and
+// the std blocks keep what the kept lowering served them. A std interface
+// lowered once for the process declares no function with type parameters
+// of its own. Details: dispatchinst.go.
+//
 // While an instance is lowered its type parameters are a frame on
 // `g.genericSubst` (`substFrame`, entered by `pushSubst`), keyed by name,
 // innermost frame first. A name is the checker's: it records a type
@@ -1857,9 +1912,8 @@
 // struct-shaped variant literal's type, and a marker value's, by the type
 // the checker gave the expression; the distinct of a constructor, bare or
 // qualified (`Meters(5)`, `Day.Hours(48)`, `ids.UserId(3)`), a struct's
-// call form (`Span({...})`), the prefix of an attached literal and the
-// `Context` of `Context.value` by the checker's reference at the written
-// name; the value a subtype's `option_from` builds by the type the
+// call form (`Span({...})`) and the prefix of an attached literal by the
+// checker's reference at the written name; the value a subtype's `option_from` builds by the type the
 // checker gave it (`uncheckedSubtype`); the enum of a written
 // `Owner.Variant` by the checker's reference at the owner's last name
 // (`variantOwnerDef`: `Shape` in `shapes.Shape.Circle`, `Reading` in
@@ -2069,12 +2123,7 @@
 // A call from another file whose receiver's type is known calls the same
 // accessor of the impl function it reaches directly, whichever of the two
 // files is lowered first (`implSlotHome`, through
-// `implMemberSite.defaultHome` and `reachedImplHome`), and so does
-// the supplier of a partial's open slot (`partialIfaceDefaults`), which
-// dispatches on an interface value instead. A partial over an interface
-// function carries none of the interface's literal defaults as its own
-// open slots' defaults, since the impl that runs may replace them
-// (`partialCall.literal`).
+// `implMemberSite.defaultHome` and `reachedImplHome`).
 //
 // A call in another file that leaves out a parameter default of an
 // interface function (reaching a block's function or a named-argument call)
@@ -2177,16 +2226,12 @@
 // ...)` loops over a Display), through `valueKind`, a lambda's result
 // (`lambdaResultKind`), a `todo` or `unreachable` (`trapKind`), a type name
 // used as a value, the X of the `Type<X>` the checker records for it
-// (`witnessTypeKind`), and a channel constructor whose
-// callee's instantiation is not recorded, the call's type
-// (`channelCtorFromTarget`). A lambda's or a `concurrent` body's result is
+// (`witnessTypeKind`). A lambda's or a `concurrent` body's result is
 // the result every `return` in it is lowered at (`returnKind`), as a
 // declared one is a `fn`'s, and every arm of a region is lowered at the
 // region's kind. A node the builder writes in place of source carries the
 // checker's type of the source node it stands for (`carryType`, which
-// `recordedType` reads): the lambda a capture or a partial stands for
-// takes the capture's type, a partial's entry the capture's too, and the
-// closure of a nested `fn` its symbol's; the call a piped stage is lowered
+// `recordedType` reads): the closure of a nested `fn` takes its symbol's; the call a piped stage is lowered
 // as takes the pipe's type, a literal's join of its spreads the literal's,
 // the `Iter.to_list` that collects a spread the collection of the elements
 // the checker records the spread walks (analysis's SpreadCollected), a std
@@ -2307,7 +2352,13 @@
 //   - an embedded type into its enum: a record around it.
 //   - a function that needs its argument or result converted another way:
 //     an adapter closure (`funcWiden`), which converts each argument and
-//     the result as `convertTo` does.
+//     the result as `convertTo` does. A result the checker's record says
+//     is dropped (analysis.Conversion.DropsResult, `resultDropped`) is
+//     dropped, and the adapter answers Unit. A qualified call's operand
+//     gets its adapter as it is lowered, at the parameter the call's
+//     record places it in (`qualCheckedFuncWant`), so every route that
+//     selects the callee sees the parameter's type. Iter.each's arm takes
+//     as it is a callback whose `break` the adapter would hide.
 //   - a collection into an `Iter`: a view.
 //
 // A value whose every element converts with no work is relabeled: the
@@ -2399,7 +2450,7 @@
 // accumulator is the lambda's first parameter: the VM hands the
 // accumulator to that body. TestInPlaceUpdates_Eligibility lowers a fixture
 // of each shape (a literal's chain of updates, a parameter, a value handed
-// to a call and returned, a capture, a call, a list, a channel, a branch, a
+// to a call and returned, a capture, a call, a list, a branch, a
 // loop's state, a loop of calls) and checks each update's verdict.
 //
 // # Correctness

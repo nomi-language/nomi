@@ -3,7 +3,9 @@
 //# connection. Each operation is one `Instance.run` of an export of the
 //# shim: its input is written as the shim reads it and its answer read as
 //# the shim writes it (shim.c says how). The instance's imports are its
-//# file layer (vfs.nomi).
+//# file layer (vfs.nomi), and the instance holds their table of open
+//# files. Calls on one instance run one at a time, from whichever task
+//# makes them.
 
 import
     std::bytes.Builder
@@ -19,15 +21,15 @@ embed sqlite_wasm `engine/sqlite3.wasm`
 /// after the first process compiles it.
 once compiled: Result<Module, String> =
     case Files.read(sqlite_wasm, "engine/sqlite3.wasm")
-        Ok(bytes) -> wasm.compile(bytes) |> Result.map_err(&"${&1}")
+        Ok(bytes) -> wasm.compile(bytes) |> Result.map_err(fn err -> "${err}")
         Err(e)    -> Err("${e}")
     end
 
-/// One connection's engine: an instance of the module, and the files its
-/// file layer has open.
+/// One connection's engine: an instance of the module, which holds the
+/// files its file layer has open, and where those files are.
 opaque struct Engine
-    instance: Instance
-    files:    vfs.Files
+    instance: Instance<vfs.Table>
+    place:    vfs.Place
 end
 
 /// A value as SQLite stores it.
@@ -53,6 +55,10 @@ enum Failure
     /// dead, so every later call fails the same way. `message` is the
     /// fault.
     Fault {message: String}
+
+    /// The engine was stopped: its instance is dropped, as closing a
+    /// connection drops it.
+    Stopped
 end
 
 derive Equatable for Failure
@@ -108,20 +114,19 @@ end
 /// A new engine, with no database open, whose files are in `place`.
 fn start(place: vfs.Place) -> Result<Engine, String>
     module = try compiled
-    files = vfs.files(place)
 
     instance =
-        wasm.instantiate(module, vfs.imports(files))
-        |> try Result.map_err(&"the SQLite engine cannot start: ${&1}")
+        wasm.instantiate_with(module, vfs.imports(place), vfs.Table{})
+        |> try Result.map_err(fn err -> "the SQLite engine cannot start: ${err}")
 
-    Ok(Engine{instance:, files:})
+    Ok(Engine{instance:, place:})
 end
 
-/// The engine stopped: its instance dropped, any file it left open
-/// closed, and the directories its place owns closed.
+/// The engine stopped: its instance dropped, every file the table it hands
+/// back still holds closed, also after a trap, and the directories its
+/// place owns closed. A later operation on it fails `Stopped`.
 fn stop(e: Engine)
-    Instance.drop(e.instance)
-    vfs.close_all(e.files)
+    vfs.close_all(Instance.drop(e.instance), e.place)
 end
 
 /// The connection to the database `name` opens, creating it.
@@ -130,7 +135,8 @@ fn open(e: Engine, name: String) -> Result<Int, Failure>
     Ok(i32(data, 4))
 end
 
-/// Whether the engine still answers: its instance has not trapped.
+/// Whether the engine still answers: its instance has not trapped, and has
+/// not been stopped.
 fn alive(e: Engine) -> Result<Unit, Failure>
     _ = Instance.size(e.instance) |> try Result.map_err(fault)
     Ok(Unit)
@@ -239,16 +245,18 @@ end
 /// call or an earlier one, is the engine's fault, and so is a `Mismatch`:
 /// the shim's exports meet `wasm.run`'s convention, so a run answers one
 /// only when the engine says its input or its answer is outside its memory.
-/// The shim exports every function this file runs, and a connection drops
-/// its instance only when it closes, after which it runs nothing, so a run
-/// answers no other `wasm.Error`.
+/// A run of a stopped engine is `Stopped`. The shim exports every function
+/// this file runs, so a run answers no other `wasm.Error`.
 fn fault(error: wasm.Error) -> Failure
     case error
         .Trapped(_) or .Dead(_) or .Mismatch{..} ->
             .Fault{message: "${error}"}
 
-        .NoExport{..} or .Dropped or .Expired or .MissingImport{..} or .OutOfRange{..} ->
-            unreachable "the shim exports what the engine runs, and a closed connection runs nothing"
+        .Dropped ->
+            .Stopped
+
+        .NoExport{..} or .Expired or .MissingImport{..} or .OutOfRange{..} ->
+            unreachable "the shim exports what the engine runs"
     end
 end
 
@@ -306,8 +314,8 @@ fn columns(data: Bytes, at: Int) -> (Columns, Int)
         (pos, (name, declared))
     end)
 
-    names = pairs |> Iter.map(.first) |> Iter.to_list()
-    types = pairs |> Iter.map(.second) |> Iter.to_list()
+    names = pairs |> Iter.map(fn (name, _) -> name) |> Iter.to_list()
+    types = pairs |> Iter.map(fn (_, declared) -> declared) |> Iter.to_list()
     (Columns{names:, types:}, next)
 end
 

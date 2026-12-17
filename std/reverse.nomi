@@ -22,7 +22,7 @@ import comparable.{Comparable, Ordering}
 //! by_owner = Iter.sort_by(rows, fn (name, owner) -> (Reverse.of(owner), name))
 //! assert by_owner == [("bob", "zed"), ("ann", "ann"), ("cy", "ann")]
 //!
-//! assert Iter.max_by(["bb", "a", "ccc"], fn s -> Reverse.of(s)) == Some("a")
+//! assert Iter.max_by(["bb", "a", "ccc"], Reverse.of) == Some("a")
 //
 pub struct Reverse<T>
     value: T

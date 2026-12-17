@@ -312,10 +312,16 @@ func listen(address string, given rt.Option[rt.NetListener], durations, limits *
 	}
 	ds, ls, fs := ints(durations), ints(limits), bools(flags)
 	l := &listener{ln: ln, incoming: make(chan *incoming), closed: make(chan struct{}), b: newBroker()}
+	// Go reads the headers under ReadHeaderTimeout alone when both are set,
+	// so a longer one would let them run past the whole request's.
+	readTimeout, headerTimeout := dur(at(ds, 0)), dur(at(ds, 1))
+	if readTimeout > 0 && headerTimeout > readTimeout {
+		headerTimeout = readTimeout
+	}
 	l.srv = &http.Server{
 		Handler:                      l,
-		ReadTimeout:                  dur(at(ds, 0)),
-		ReadHeaderTimeout:            dur(at(ds, 1)),
+		ReadTimeout:                  readTimeout,
+		ReadHeaderTimeout:            headerTimeout,
 		WriteTimeout:                 dur(at(ds, 2)),
 		IdleTimeout:                  dur(at(ds, 3)),
 		MaxHeaderBytes:               int(at(ls, 0)),

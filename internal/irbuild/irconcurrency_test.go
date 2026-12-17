@@ -19,31 +19,27 @@ fn double(n: Int) -> Int
 end
 
 fn main()
-  total = concurrent
-    a = Task.spawn(fn -> double(10))
-    b = Task.spawn(fn -> double(20))
-    c = Task.spawn(fn -> double(30))
+  total = concurrent scope
+    a = Task.spawn(scope, fn -> double(10))
+    b = Task.spawn(scope, fn -> double(20))
+    c = Task.spawn(scope, fn -> double(30))
     Task.await(a) + Task.await(b) + Task.await(c)
   end
   dbg total
 end
 `, "dbg line 14: total = 120\n"},
-		{"concurrency.md:L79", `import
-  std::channels.{Channel, Receiver, Sender}
-  std::io
+		{"a stream's producer and a consuming task", `import
+  std::streams.{Emit, Stream}
   std::tasks.Task
 end
 
-fn produce(out: Sender<Int>, n: Int) -> Unit
-  case Sender.send(out, n)
-    Ok(_) -> Unit
-    Err(_) -> io.print("send failed")
-  end
+fn produce(out: Emit<Int>) -> Unit
+  Iter.each([10, 20, 30], fn n -> Emit.emit(out, n))
 end
 
-fn consume(inbox: Receiver<Int>) -> Int
+fn consume(numbers: Stream<Int>) -> Int
   Iter.loop(0, fn sum ->
-    case Receiver.receive(inbox)
+    case Stream.next(numbers)
       Some(v) -> sum + v
       None -> break sum
     end
@@ -52,25 +48,15 @@ fn consume(inbox: Receiver<Int>) -> Int
 end
 
 fn main()
-  ch = Channel.buffered<Int>(4)
-
-  total = concurrent
-    p1 = Task.spawn(fn -> produce(ch.sender, 10))
-    p2 = Task.spawn(fn -> produce(ch.sender, 20))
-    p3 = Task.spawn(fn -> produce(ch.sender, 30))
-    cons = Task.spawn(fn -> consume(ch.receiver))
-
-    // Drain the producers, close so the consumer's loop ends on None.
-    Task.await(p1)
-    Task.await(p2)
-    Task.await(p3)
-    Sender.close(ch.sender)
+  total = concurrent scope
+    numbers = Stream.new(scope, buffer: 4, produce)
+    cons = Task.spawn(scope, fn -> consume(numbers))
     Task.await(cons)
   end
 
   dbg total
 end
-`, "dbg line 41: total = 60\n"},
+`, "dbg line 27: total = 60\n"},
 		{"concurrency.md:L159", `import
   std::tasks.Task
   std::duration.Duration
@@ -88,9 +74,9 @@ fn long_sleep() -> Result<Int, String>
 end
 
 fn main()
-  outcome = concurrent
-    short = Task.spawn(fn -> short_fail())
-    long = Task.spawn(fn -> long_sleep())
+  outcome = concurrent scope
+    short = Task.spawn(scope, fn -> short_fail())
+    long = Task.spawn(scope, fn -> long_sleep())
     n = try Task.await(short)
     _ = try Task.await(long)
     Ok(n)
@@ -112,15 +98,14 @@ fn fetch_user(id: Int) -> String
 end
 
 fn main()
-  results = concurrent
-    [3, 2, 1]
-    |> Iter.filter(active?)
-    |> Task.spawn_all(fetch_user, max_running: 8)
+  results = concurrent scope
+    ids = [3, 2, 1] |> Iter.filter(active?)
+    Task.spawn_all(scope, ids, fetch_user, max_running: 8)
     |> Task.await_all()
   end
   dbg results
 end
-`, "dbg line 20: results = [\"user-3\", \"user-1\"]\n"},
+`, "dbg line 19: results = [\"user-3\", \"user-1\"]\n"},
 		{"concurrency.md:L650", `import
   std::tasks.Task
   std::duration.Duration
@@ -134,8 +119,8 @@ fn serve_conn() -> Int
 end
 
 fn main()
-  outcome = concurrent
-    conn = Task.spawn(fn -> serve_conn())
+  outcome = concurrent scope
+    conn = Task.spawn(scope, fn -> serve_conn())
     Task.cancel(conn)
     // ` + "`outcome`, not `await`" + ` — inheriting a cancellation you asked for
     // makes no sense.
@@ -163,9 +148,9 @@ end
 fn main()
   base = 40
   who = "ada"
-  label = concurrent
-    a = Task.spawn(fn -> greet(who, base + 1))
-    b = Task.spawn(fn -> base * 2)
+  label = concurrent scope
+    a = Task.spawn(scope, fn -> greet(who, base + 1))
+    b = Task.spawn(scope, fn -> base * 2)
     total = Task.await(b)
     greeting = Task.await(a)
     if total > 50 then greeting else "small"
@@ -180,20 +165,20 @@ end
 end
 
 fn inner(n: Int) -> Int
-  concurrent
-    t = Task.spawn(fn -> n + 1)
+  concurrent scope
+    t = Task.spawn(scope, fn -> n + 1)
     Task.await(t)
   end
 end
 
 fn main()
-  outer = concurrent
-    a = Task.spawn(fn -> inner(1))
-    b = Task.spawn(fn -> inner(2))
+  outer = concurrent scope
+    a = Task.spawn(scope, fn -> inner(1))
+    b = Task.spawn(scope, fn -> inner(2))
     Task.await(a) * Task.await(b)
   end
-  _ = concurrent
-    t = Task.spawn(fn -> io.print("from a task"))
+  _ = concurrent scope
+    t = Task.spawn(scope, fn -> io.print("from a task"))
     Task.await(t)
   end
   dbg outer
@@ -207,14 +192,14 @@ fn half(n: Int) -> Option<Int>
 end
 
 fn main()
-  outcome = concurrent
-    t = Task.spawn(fn -> 21 * 2)
+  outcome = concurrent scope
+    t = Task.spawn(scope, fn -> 21 * 2)
     Task.outcome(t)
   end
   dbg outcome
-  found = concurrent
-    a = Task.spawn(fn -> half(10))
-    b = Task.spawn(fn -> half(7))
+  found = concurrent scope
+    a = Task.spawn(scope, fn -> half(10))
+    b = Task.spawn(scope, fn -> half(7))
     x = try Task.await(a)
     y = try Task.await(b)
     Some(x + y)
@@ -227,44 +212,15 @@ end
 
 fn main()
   offset = 100
-  results = concurrent
-    [1, 2, 3, 4]
-    |> Iter.map(fn n -> n * 10)
-    |> Task.spawn_all(fn n -> n + offset, max_running: 2)
+  results = concurrent scope
+    tens = [1, 2, 3, 4] |> Iter.map(fn n -> n * 10)
+    Task.spawn_all(scope, tens, fn n -> n + offset, max_running: 2)
     |> Task.await_all()
   end
   dbg results
   Unit
 end
-`, "dbg line 11: results = [110, 120, 130, 140]\n"},
-		{"an unbuffered channel, a send after close and a drained receive", `import
-  std::channels.{Channel, ChannelClosed, Receiver, Sender}
-  std::io
-  std::tasks.Task
-end
-
-fn report(r: Result<Unit, ChannelClosed>) -> String
-  case r
-    Ok(_) -> "sent"
-    Err(_) -> "closed"
-  end
-end
-
-fn main()
-  ch = Channel.unbuffered<String>()
-  got = concurrent
-    t = Task.spawn(fn -> Receiver.receive(ch.receiver))
-    first = report(Sender.send(ch.sender, "hi"))
-    Sender.close(ch.sender)
-    io.print(first)
-    Task.await(t)
-  end
-  dbg got
-  io.print(report(Sender.send(ch.sender, "late")))
-  dbg Receiver.receive(ch.receiver)
-  Unit
-end
-`, "sent\ndbg line 23: got = Some(\"hi\")\nclosed\ndbg line 25: Receiver.receive(ch.receiver) = None\n"},
+`, "dbg line 10: results = [110, 120, 130, 140]\n"},
 		{"loop case tails with guards and a wildcard break", `fn pick(limit: Int) -> Int
   Iter.loop(0, fn n ->
     if n > limit then break n * 10
@@ -324,10 +280,10 @@ end
 func TestIRConcurrency_TryAndLoopInsideTheBlockRun(t *testing.T) {
 	// A try inside a task body leaves the task's lambda, whose boundary it
 	// is.
-	verifyLambdaProgram(t, "import\n std::io\n std::tasks.Task\nend\nfn run() -> Int\nr = concurrent\n t = Task.spawn(fn ->\n x = try Some(2)\n Some(x)\n end)\n Task.await(t)\n end\n Option.with_default(r, 0)\nend\n"+
-		"fn missing() -> Option<Int>\n    None\nend\nfn none() -> Int\nr = concurrent\n t = Task.spawn(fn ->\n x = try missing()\n Some(x)\n end)\n Task.await(t)\n end\n Option.with_default(r, 0)\nend\nfn main()\n io.print(run())\n io.print(none())\nend\n", "2\n0\n")
+	verifyLambdaProgram(t, "import\n std::io\n std::tasks.Task\nend\nfn run() -> Int\nr = concurrent scope\n t = Task.spawn(scope, fn ->\n x = try Some(2)\n Some(x)\n end)\n Task.await(t)\n end\n Option.with_default(r, 0)\nend\n"+
+		"fn missing() -> Option<Int>\n    None\nend\nfn none() -> Int\nr = concurrent scope\n t = Task.spawn(scope, fn ->\n x = try missing()\n Some(x)\n end)\n Task.await(t)\n end\n Option.with_default(r, 0)\nend\nfn main()\n io.print(run())\n io.print(none())\nend\n", "2\n0\n")
 	// An Iter.loop inside the block runs, as one inside any lambda does.
-	verifyLambdaProgram(t, "import\n std::io\n std::tasks.Task\nend\nfn run() -> Int\nconcurrent\n t = Task.spawn(fn -> 1)\n n0 = Task.await(t)\n Iter.loop(n0, fn n ->\n if n > 3 then break n * 10\n n + 1\n end)\n end\nend\nfn main()\n io.print(run())\nend\n", "40\n")
+	verifyLambdaProgram(t, "import\n std::io\n std::tasks.Task\nend\nfn run() -> Int\nconcurrent scope\n t = Task.spawn(scope, fn -> 1)\n n0 = Task.await(t)\n Iter.loop(n0, fn n ->\n if n > 3 then break n * 10\n n + 1\n end)\n end\nend\nfn main()\n io.print(run())\nend\n", "40\n")
 }
 
 // A task whose body reaches a function the producer did not retain fails the
@@ -355,8 +311,8 @@ fn slow_bounded() -> Int
 end
 
 fn main()
-  outcome = concurrent
-    t = Task.spawn(fn -> slow_bounded())
+  outcome = concurrent scope
+    t = Task.spawn(scope, fn -> slow_bounded())
     Task.outcome(t)
   end
   _ = case outcome
@@ -364,13 +320,6 @@ fn main()
     .Canceled -> "timed out"
     .Failed(_) -> "broke"
   end
-end
-struct Run
-  context: Context
-end
-
-fn boot() -> Result<Run, String>
-  Ok(Run{context: Context.root()})
 end
 `
 	if err := os.WriteFile(path, []byte(src), 0600); err != nil {
@@ -401,37 +350,35 @@ end
 }
 
 // A task canceled while it sleeps unwinds through rt, and the VM runs the
-// deferred calls of the activations it leaves. The cancellation can land
-// while `Duration.seconds(30)` is being evaluated as the sleep's argument,
-// which must not surface as a failed task ("timer.sleep: argument must be a
+// deferred calls of the activations it leaves: a stream's producer, stopped
+// after its first value. The cancellation can land while
+// `Duration.seconds(30)` is being evaluated as the sleep's argument, which
+// must not surface as a failed task ("timer.sleep: argument must be a
 // Duration").
 func TestIRConcurrency_ACanceledTaskRunsItsDeferredCalls(t *testing.T) {
-	const want = "cleanup\ndbg line 24: outcome = Canceled\n"
+	const want = "cleanup\ndbg line 21: first = Some(1)\n"
 	path := filepath.Join(t.TempDir(), "main.nomi")
 	src := `import
-  std::channels.{Channel, Receiver, Sender}
   std::io
-  std::tasks.Task
+  std::streams.{Emit, Stream}
   std::duration.Duration
   std::timer
 end
 
-fn work(started: Sender<Int>) -> Int
+fn work(emit: Emit<Int>) -> Unit
   defer io.print("cleanup")
-  _ = Sender.send(started, 1)
+  Emit.emit(emit, 1)
   timer.sleep(Duration.seconds(30))
-  1
 end
 
 fn main()
-  ch = Channel.buffered<Int>(1)
-  outcome = concurrent
-    t = Task.spawn(fn -> work(ch.sender))
-    _ = Receiver.receive(ch.receiver)
-    Task.cancel(t)
-    Task.outcome(t)
+  first = concurrent scope
+    s = Stream.new(scope, work)
+    got = Stream.next(s)
+    Stream.stop(s)
+    got
   end
-  dbg outcome
+  dbg first
   Unit
 end
 `

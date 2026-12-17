@@ -13,11 +13,10 @@ test "an ordinary named application exposes scoped fields"
 
         struct Settings
           tag: String
-          context: Context
         end
 
         fn boot() -> Result<Settings, String>
-          Ok(Settings{tag: "base", context: Context.root()})
+          Ok(Settings{tag: "base"})
         end
 
         fn show()
@@ -40,32 +39,6 @@ test "an ordinary named application exposes scoped fields"
     assert output == "base\ninner\nbase\n"
 end
 
-test "an application may rename its Context field"
-    assert Ok(output) = compiler.run(
-        """
-        import
-          std::io
-        end
-
-        struct Named
-          tag: String
-          execution: Context
-        end
-
-        fn boot() -> Result<Named, String>
-          Ok(Named{tag: "named", execution: Context.root()})
-        end
-
-        fn main()
-          _ = Context.deadline(Named.execution)
-          io.print(Named.tag)
-        end
-        """
-    )
-
-    assert output == "named\n"
-end
-
 test "an anonymous application boots, and code that reads no field runs under it"
     assert Ok(output) = compiler.run(
         """
@@ -73,8 +46,8 @@ test "an anonymous application boots, and code that reads no field runs under it
           std::io
         end
 
-        fn boot() -> Result<{tag: String, execution: Context}, String>
-          Ok({tag: "anonymous", execution: Context.root()})
+        fn boot() -> Result<{tag: String, port: Int}, String>
+          Ok({tag: "anonymous", port: 8080})
         end
 
         fn main()
@@ -90,11 +63,11 @@ test "an unavailable field is rejected"
     diagnostics = compiler.check(
         """
         struct App
-          context: Context
+          port: Int
         end
 
         fn boot() -> Result<App, String>
-          Ok(App{context: Context.root()})
+          Ok(App{port: 8080})
         end
 
         fn main()
@@ -106,61 +79,15 @@ test "an unavailable field is rejected"
     assert has_diagnostic?(diagnostics, "type 'App' has no member 'missing'")
 end
 
-test "an application needs no Context field"
-    assert Ok(output) = compiler.run(
-        """
-        import
-          std::io
-        end
-
-        struct App
-          tag: String
-        end
-
-        fn boot() -> Result<App, String>
-          Ok(App{tag: "no context"})
-        end
-
-        fn main()
-          io.print(App.tag)
-        end
-        """
-    )
-
-    assert output == "no context\n"
-end
-
-test "boot rejects two Context fields"
+test "boot takes no parameter but a Startup"
     diagnostics = compiler.check(
         """
         struct App
-          first: Context
-          second: Context
+          port: Int
         end
 
-        fn boot() -> Result<App, String>
-          Ok(App{first: Context.root(), second: Context.root()})
-        end
-
-        fn main() end
-        """
-    )
-
-    assert has_diagnostic?(
-        diagnostics,
-        "an application struct may have at most one Context-typed field",
-    )
-end
-
-test "boot takes no Context parameter"
-    diagnostics = compiler.check(
-        """
-        struct App
-          context: Context
-        end
-
-        fn boot(context: Context) -> Result<App, String>
-          Ok(App{context:})
+        fn boot(port: Int) -> Result<App, String>
+          Ok(App{port:})
         end
 
         fn main() end
@@ -182,11 +109,10 @@ test "field replacement preserves the declared field type"
 
         struct App
           tag: String
-          context: Context
         end
 
         fn boot() -> Result<App, String>
-          Ok(App{tag: "base", context: Context.root()})
+          Ok(App{tag: "base"})
         end
 
         fn main()

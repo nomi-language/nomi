@@ -41,7 +41,7 @@ fn build<T>(preorder: List<T>, inorder: List<T>) -> Tree<T> where T: Equatable
         [root, ..rest] ->
             left_inorder =
                 inorder
-                |> Iter.take_while(&(&1 != root))
+                |> Iter.take_while(fn item -> item != root)
                 |> Iter.to_list()
 
             size = Iter.count(left_inorder)

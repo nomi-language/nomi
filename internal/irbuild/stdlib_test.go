@@ -121,11 +121,17 @@ func TestEveryScalarHostFnIsBoundOrDeclared(t *testing.T) {
 		"int.Int.ShiftLeft<NonNegativeInt, Int>.shift_left":   "operator impl; `<<<` on Int is lowered natively and the shift-count trap carries the operator's line",
 		"int.Int.ShiftRight<NonNegativeInt, Int>.shift_right": "operator impl; see int.Int.ShiftLeft<NonNegativeInt, Int>.shift_left",
 
-		// A VM intrinsic the builder lowers by name (irsupervisor.go's
-		// supervisorSpawn). Its signature counts as scalar since a generic
-		// std host type at a concrete argument (its result, `Task<Unit>`)
+		// VM intrinsics the builder lowers by name (irsupervisor.go's
+		// ownerSpawn). Their signatures count as scalar since a generic
+		// std host type at a concrete argument (the result, `Task<Unit>`)
 		// projects to a shared instance.
-		"supervisors.Supervisor.spawn": "a VM intrinsic lowered by name; the crossing needs the machine's supervisor, not an rt function",
+		"supervisors.Supervisor.start":          "a VM intrinsic lowered by name; the crossing needs the machine's supervisor, not an rt function",
+		"supervisors.Supervisor.spawn_with_end": "a VM intrinsic lowered by name; see supervisors.Supervisor.spawn",
+		"supervisors.Supervisor.start_serving?": "a VM intrinsic lowered by name; see supervisors.Supervisor.spawn",
+		"tasks.Scope.start":                     "a VM intrinsic lowered by name; the task runs the body on the machine, as supervisors.Supervisor.start's does",
+		"tasks.Scope.start_serving?":            "a VM intrinsic lowered by name; the task runs the body on the machine, as supervisors.Supervisor.start's does",
+		"tasks.Closer.start":                    "a VM intrinsic lowered by name; the task runs the body on the machine, as supervisors.Supervisor.start's does",
+		"tasks.Closer.start_serving?":           "a VM intrinsic lowered by name; the task runs the body on the machine, as supervisors.Supervisor.start's does",
 
 		// The Decimal operator impls, unbound for the reason the Int ones
 		// are: they lower through scalararith.go's arm, the same operation as
@@ -268,7 +274,7 @@ func needsABindingDecision(f *stdFunc) bool {
 		// Also structural: a
 		// `host fn` with type parameters is not waiting on a representation, it
 		// is waiting on the type-parameter dispatch dictionary. `io.print<T>`,
-		// `channels.send<T>` and the 20-odd `iter.*_each` callbacks are all
+		// `tasks.await<T>` and the 20-odd `iter.*_each` callbacks are all
 		// this. Skipping it keeps that list "the set somebody had to DECIDE
 		// about" rather than growing it by entries that all say the same thing.
 		return false
@@ -374,8 +380,8 @@ func TestStdlibHostFuncsAreReachable(t *testing.T) {
 // Worse, `add` files every declaration under `byKey[f.key]` with a plain
 // assignment, so a receiverless key would SILENTLY ABSORB every declaration
 // that mapped onto it: `json.to_json` would hold `List`, `Map` and `Option`'s
-// three separate impls, `channels.inspect` `Channel`, `Receiver` and
-// `Sender`'s, and so on. TestEveryScalarHostFnIsBoundOrDeclared iterates
+// three separate impls, `sets.inspect` `Set`'s and `Range`'s, and so
+// on. TestEveryScalarHostFnIsBoundOrDeclared iterates
 // `byKey`, and a map overwrite leaves no trace, so that guard would report
 // completeness over a set that had quietly lost members.
 //
@@ -404,7 +410,6 @@ func TestStdlibIndexKeysCarryTheirReceiver(t *testing.T) {
 		"ranges.Range.from":     "Range",
 		"option.Option.some?":   "Option",
 		"results.Result.ok?":    "Result",
-		"channels.Sender.send":  "Sender",
 		"tasks.Task.spawn":      "Task",
 		"random.Generator.int":  "Generator",
 		// A QUALIFIED receiver, of a written impl: a derived one writes

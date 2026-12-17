@@ -37,7 +37,7 @@ fn cases(file: String) -> List<Case>
 end
 
 fn checked(file: String) -> List<Case>
-    cases(file) |> Iter.reject(&(&1.name in known_gaps)) |> Iter.to_list()
+    cases(file) |> Iter.reject(fn c -> c.name in known_gaps) |> Iter.to_list()
 end
 
 test "the CommonMark spec's examples render as goldmark rendered them"

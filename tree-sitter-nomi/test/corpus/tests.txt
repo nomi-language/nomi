@@ -201,7 +201,7 @@ A boot outside a group stays an ordinary name
 ================================================================================
 
 pub fn boot(startup: Startup) -> App
-  App{context: Context.root()}
+  App{clock: Clock.system()}
 end
 
 fn restart() -> App

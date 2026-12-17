@@ -16,9 +16,9 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 /// Counts the 1 bits in the binary form of a non-negative `number`: the
 /// eggs in Eliud's coop, one bit per nest.
 pub fn egg_count(number: Int) -> Int
-    Iter.iterate(number, &(&1 >>> 1))
-    |> Iter.take_while(&(&1 > 0))
-    |> Iter.map(&(&1 &&& 1))
+    Iter.iterate(number, fn n -> n >>> 1)
+    |> Iter.take_while(fn n -> n > 0)
+    |> Iter.map(fn n -> n &&& 1)
     |> Iter.sum()
 end
 
@@ -44,7 +44,7 @@ test result: ok. 4 passed, 0 failed
 
 ## How it's written
 
-- The number is shifted right one bit at a time with `Iter.iterate(number, &(&1 >>> 1))`, cut at zero, and each step's low bit, `&(&1 &&& 1)`, is summed. Every stage is one operator, so each is a capture.
+- The number is shifted right one bit at a time with `Iter.iterate(number, fn n -> n >>> 1)`, cut at zero, and each step's low bit, `fn n -> n &&& 1`, is summed.
 - The exercise forbids a built-in bit count, so the solution does not call `Int.bit_count(number)`, which returns the same.
 - A negative number counts as 0 eggs, since the chain stops before its first step. The exercise only has non-negative inputs.
 - The four cases are one `subtests` table.

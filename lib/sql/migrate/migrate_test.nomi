@@ -1,7 +1,7 @@
 import
     std::fs
     std::sql.{self, Conn, Row, Sql, Statement}
-    std::tasks.Task
+    std::tasks.{Owner, Task}
     migrate.{self, Error, Migration, Status}
     migrate::checksum
     postgres
@@ -17,26 +17,34 @@ end
 // database of the process's scratch Postgres server (which needs `initdb`
 // and `postgres` on PATH). Returns each engine's name and result.
 fn on_each<T>(body: (Conn) -> Result<T, Error>) -> List<(String, Result<T, Error>)>
-    opens: List<(String, () -> Result<Conn, sql.Error>)> = [
-        ("sqlite",   fn -> sqlite.memory()),
-        ("postgres", fn -> postgres.connect(try postgres.scratch())),
-    ]
+    on_sqlite =
+        concurrent scope
+            ran(sqlite.memory(scope), body)
+        end
 
-    opens
-    |> Iter.map(fn (name, open) ->
-        result =
-            case open()
-                Ok(db) ->
-                    defer sql.close_quietly(db)
-                    body(db)
+    on_postgres =
+        concurrent scope
+            ran(scratch(scope), body)
+        end
 
-                Err(error) ->
-                    Err(Error.Database{error:})
-            end
+    [("sqlite", on_sqlite), ("postgres", on_postgres)]
+end
 
-        (name, result)
-    end)
-    |> Iter.to_list()
+// A database of the process's scratch Postgres server, under `owner`.
+fn scratch(owner: Owner) -> Result<Conn, sql.Error>
+    postgres.connect(owner, try postgres.scratch())
+end
+
+// What body answers on the database opened, which it then closes.
+fn ran<T>(opened: Result<Conn, sql.Error>, body: (Conn) -> Result<T, Error>) -> Result<T, Error>
+    case opened
+        Ok(db) ->
+            defer sql.close_quietly(db)
+            body(db)
+
+        Err(error) ->
+            Err(Error.Database{error:})
+    end
 end
 
 // The same result from both engines.
@@ -331,9 +339,9 @@ test "adoption refuses a dirty version, a version with no file, and a database g
     )
 end
 
-// Opens its own connection to url, applies, and closes.
-fn apply_at(url: String, migrations: List<Migration>) -> Result<List<String>, Error>
-    db = postgres.connect(url) |> try Result.map_err(db_error)
+// Opens its own connection to url under `owner`, applies, and closes.
+fn apply_at(owner: Owner, url: String, migrations: List<Migration>) -> Result<List<String>, Error>
+    db = postgres.connect(owner, url) |> try Result.map_err(db_error)
     defer sql.close_quietly(db)
     migrate.apply(db, migrations)
 end
@@ -347,24 +355,27 @@ test "two processes that migrate one Postgres database at once run each migratio
     ]
 
     runs =
-        concurrent
-            a = Task.spawn(fn -> apply_at(url, slow))
-            b = Task.spawn(fn -> apply_at(url, slow))
+        concurrent scope
+            a = Task.spawn(scope, fn -> apply_at(scope, url, slow))
+            b = Task.spawn(scope, fn -> apply_at(scope, url, slow))
             [Task.await(a), Task.await(b)]
         end
 
     // One run did both; the other waited for its lock and found nothing to do.
-    assert runs |> Iter.all_match?(fn r -> Result.ok?(r))
+    assert runs |> Iter.all_match?(Result.ok?)
 
     ran =
         runs
-        |> Iter.map(fn r -> r |> Result.map(fn vs -> Iter.count(vs)) |> Result.with_default(-1))
+        |> Iter.map(fn r -> r |> Result.map(Iter.count) |> Result.with_default(-1))
         |> Iter.sort()
         |> Iter.to_list()
 
     assert ran == [0, 2]
 
-    db = try postgres.connect(url)
-    defer sql.close_quietly(db)
-    assert count(db, "t") == Ok(1)
+    concurrent scope
+        db = must postgres.connect(scope, url)
+        defer sql.close_quietly(db)
+        assert count(db, "t") == Ok(1)
+        Ok(Unit)
+    end
 end

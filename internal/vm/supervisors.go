@@ -9,7 +9,7 @@ import (
 )
 
 // Supervisors run on rt's supervisor runtime. A Supervisor is rt.Supervisor
-// itself: std's `new_exact` and `flush_bounded` are generated adapters
+// itself: std's `new_exact` and `flush` are generated adapters
 // (internal/stdlibadapters) that build and read it, so a supervisor made in
 // boot has rt's registry, semaphore, restart policy and drain. A supervised task body is a retained function
 // value run on the frame rt gives the task; its handle is a `Task<Unit>`.
@@ -21,37 +21,104 @@ type unitTaskValue struct{ t rt.Task[rt.Unit] }
 
 func (*unitTaskValue) OpaqueText() string { return rt.TaskInspectText() }
 
-// supervisorSpawnHost is `Supervisor.spawn(sup, body)`.
+// supervisorSpawnHost is std's internal `Supervisor.start(sup, body)`,
+// `Owner.spawn` for a supervisor, and with a third operand
+// `Supervisor.spawn_with_end(sup, body, ended)`,
+// whose ended function rt runs in the task once it has ended for good
+// (rt.SupervisorSpawnWithEnd).
 func supervisorSpawnHost(m *Machine, pos ir.Pos, args []any) (any, error) {
-	if len(args) != 2 {
-		return nil, fmt.Errorf("vm: Supervisor.spawn: expected two operands, got %d", len(args))
+	if len(args) != 2 && len(args) != 3 {
+		return nil, fmt.Errorf("vm: Supervisor.start: expected two or three operands, got %d", len(args))
 	}
 	sup, ok := args[0].(rt.Supervisor)
 	if !ok {
-		return nil, fmt.Errorf("vm: Supervisor.spawn: the supervisor is %T", args[0])
+		return nil, fmt.Errorf("vm: Supervisor.start: the supervisor is %T", args[0])
 	}
-	f, err := nullary("Supervisor.spawn", args[1:])
+	f, body, err := m.supervisedBody("Supervisor.start", pos, args[1])
 	if err != nil {
 		return nil, err
 	}
+	var ended func(*rt.Frame) rt.Unit
+	if len(args) == 3 {
+		if _, ended, err = m.supervisedBody("Supervisor.spawn_with_end", pos, args[2]); err != nil {
+			return nil, err
+		}
+	}
 	var h rt.Task[rt.Unit]
 	if err := rtFault(func() {
-		h = rt.SupervisorSpawn(rt.WithKeptFields(m.hostFrame, f.kept), siteOf(nil, pos), sup, func(fr *rt.Frame) rt.Unit {
-			m.runTask(f.supervisedOn(fr), fr, pos)
-			return rt.Unit{}
-		})
+		fr := rt.WithKeptFields(m.hostFrame, f.kept)
+		if ended == nil {
+			h = rt.SupervisorSpawn(fr, siteOf(nil, pos), sup, body)
+		} else {
+			h = rt.SupervisorSpawnWithEnd(fr, siteOf(nil, pos), sup, body, ended)
+		}
 	}); err != nil {
 		return nil, err
 	}
 	return &unitTaskValue{t: h}, nil
 }
 
-// supervisedOn is f as the body of a supervised task running on fr. The
-// task starts from the fields f kept (rt.WithKeptFields at the spawn) with
-// their context's deadline dropped, since a supervised task outlives the
-// work that spawned it (rt's supervisorEnroll), so f runs under fr's fields
-// as they are rather than entering its own again, which would bring the
-// deadline back.
+// supervisorStartServingHost is std's internal
+// `Supervisor.start_serving?(sup, inbox, body, ended)`, under `Owner.serve`
+// for a supervisor: body runs as a task of the supervisor that serves inbox,
+// which the drain closes, and ended once the task has ended for good
+// (rt.SupervisorServe). It answers False, starting nothing, once the drain
+// has begun to close the actors.
+func supervisorStartServingHost(m *Machine, pos ir.Pos, args []any) (any, error) {
+	const name = "Supervisor.start_serving?"
+	if len(args) != 4 {
+		return nil, fmt.Errorf("vm: %s: expected four operands, got %d", name, len(args))
+	}
+	sup, ok := args[0].(rt.Supervisor)
+	if !ok {
+		return nil, fmt.Errorf("vm: %s: the supervisor is %T", name, args[0])
+	}
+	inbox, ok := args[1].(rt.Closer)
+	if !ok {
+		return nil, fmt.Errorf("vm: %s: the second operand is %T, not a Closer", name, args[1])
+	}
+	return m.serveUnderSupervisor(name, pos, sup, rt.Closer{}, inbox, args[2], args[3])
+}
+
+// serveUnderSupervisor starts the function value body as a task of sup
+// that serves inbox (rt.SupervisorServe), as a helper of the actor of
+// names, or of the supervisor's own for a zero Closer, with ended run once
+// the task has ended for good, and answers whether it started.
+func (m *Machine) serveUnderSupervisor(name string, pos ir.Pos, sup rt.Supervisor, of, inbox rt.Closer, body, ended any) (any, error) {
+	f, run, err := m.supervisedBody(name, pos, body)
+	if err != nil {
+		return nil, err
+	}
+	_, end, err := m.supervisedBody(name, pos, ended)
+	if err != nil {
+		return nil, err
+	}
+	var started bool
+	if err := rtFault(func() {
+		started = rt.SupervisorServe(rt.WithKeptFields(m.hostFrame, f.kept), siteOf(nil, pos), sup, of, inbox, run, end)
+	}); err != nil {
+		return nil, err
+	}
+	return started, nil
+}
+
+// supervisedBody is the function value arg, of no parameter, and the body
+// that runs it in a supervised task.
+func (m *Machine) supervisedBody(name string, pos ir.Pos, arg any) (*functionValue, func(*rt.Frame) rt.Unit, error) {
+	f, err := nullary(name, []any{arg})
+	if err != nil {
+		return nil, nil, err
+	}
+	return f, func(fr *rt.Frame) rt.Unit {
+		m.runTask(f.supervisedOn(fr), fr, pos)
+		return rt.Unit{}
+	}, nil
+}
+
+// supervisedOn is f as a function a supervised task running on fr calls:
+// its body, or the end run once it has ended. The task starts from the
+// fields its body kept (rt.WithKeptFields at the spawn), and f runs under
+// fr's fields as they are rather than entering its own.
 func (f *functionValue) supervisedOn(fr *rt.Frame) *functionValue {
 	if f.kept == nil {
 		return f
@@ -128,48 +195,10 @@ func withDefaultHost(present string) hostFn {
 
 // IdleSupervisor is a `Supervisor` with no work, made on a boot frame as
 // boot's own call makes one: a flush answers Flushed without blocking. A host
-// exercising retained functions offers it as an argument, as it offers
-// ClosedChannel's halves.
+// exercising retained functions offers it as an argument.
 func IdleSupervisor() any {
 	fr := rt.EnterBoot(rt.NewFrame(context.Background()))
 	s := rt.SupervisorNewExact(fr, rt.SmallInt(1), rt.DefaultShutdownTimeout, rt.Restart{Tag: 1},
 		rt.Backoff{Tag: 1, MaxRestarts: rt.SmallInt(rt.BackoffDefaultMaxRestarts), MaxElapsed: rt.BackoffDefaultMaxElapsed}, rt.GiveUp{Tag: 1})
 	return s
-}
-
-// supervisorSpawnAllHost is `Supervisor.spawn_all(sup, source, f)`: one
-// supervised task per item of the source, through rt, which enrolls each under
-// the supervisor's own limit.
-func supervisorSpawnAllHost(m *Machine, pos ir.Pos, args []any) (any, error) {
-	const name = "Supervisor.spawn_all"
-	if len(args) != 3 {
-		return nil, fmt.Errorf("vm: %s: expected three operands, got %d", name, len(args))
-	}
-	sup, ok := args[0].(rt.Supervisor)
-	if !ok {
-		return nil, fmt.Errorf("vm: %s: the supervisor is %T", name, args[0])
-	}
-	source, ok := args[1].(rt.Seq[any])
-	if !ok {
-		return nil, fmt.Errorf("vm: %s: the source is %T, not a sequence", name, args[1])
-	}
-	f, ok := args[2].(*functionValue)
-	if !ok || f.arity != 1 {
-		return nil, fmt.Errorf("vm: %s: the body must be a unary function", name)
-	}
-	var handles *rt.List[rt.Task[rt.Unit]]
-	if err := rtFault(func() {
-		rt.SeqMustEnd(m.hostFrame, source, name)
-		handles = rt.SupervisorSpawnAll(rt.WithKeptFields(m.hostFrame, f.kept), siteOf(nil, pos), sup, source, func(fr *rt.Frame, item any) rt.Unit {
-			m.runTask(f.supervisedOn(fr), fr, pos, item)
-			return rt.Unit{}
-		})
-	}); err != nil {
-		return nil, err
-	}
-	var out []any
-	for c := handles; c != nil; c = c.Tail {
-		out = append(out, &unitTaskValue{t: c.Head})
-	}
-	return listOf(out), nil
 }

@@ -93,10 +93,10 @@ test "a receiverless function, by turbofish, result type and bound"
     assert some == Some(5)
 end
 
-test "pipes, placeholders and lambdas"
+test "pipes, interface functions and lambdas"
     assert [1, 2] |> Show.show() == "[i1 i2]"
-    assert [[3], [4]] |> Iter.map(&Show.show(&1)) |> String.join(";") == "[i3];[i4]"
-    assert [[5]] |> Iter.map(fn xs -> List.loud(xs)) |> String.join(";") == "[i5]!"
+    assert [[3], [4]] |> Iter.map(Show.show) |> String.join(";") == "[i3];[i4]"
+    assert [[5]] |> Iter.map(List.loud) |> String.join(";") == "[i5]!"
 end
 
 test "std's own impls for the containers are unchanged"

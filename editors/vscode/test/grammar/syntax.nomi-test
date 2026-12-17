@@ -122,13 +122,12 @@ rate = 12.5% + 250%
 // <~~~~~~~~~~~~~~~---- constant.numeric.percent.nomi
 big = 1e20
 // <~~~~~~---- constant.numeric.float.nomi
-names = people |> Iter.map(.name) |> Iter.to_list()
+names = people |> Iter.map(fn p -> p.name) |> Iter.to_list()
 // <~~~~~~~~~~~~~~~-- keyword.operator.pipe.nomi
 // <~~~~~~~~~~~~~~~~~~---- entity.name.type.nomi
 // <~~~~~~~~~~~~~~~~~~~~~~~--- entity.name.function.nomi
-// <~~~~~~~~~~~~~~~~~~~~~~~~~~~- punctuation.accessor.nomi
-// <~~~~~~~~~~~~~~~~~~~~~~~~~~~~---- variable.other.property.nomi
-// <~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~------- entity.name.function.nomi
+// <~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~---- variable.other.property.nomi
+// <~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~------- entity.name.function.nomi
 total = paid |> then fn n -> n * 2
 // <~~~~~~~~~~~~~-- keyword.operator.pipe.nomi
 // <~~~~~~~~~~~~~~~~---- keyword.control.nomi
@@ -179,11 +178,6 @@ case shape
 end
 span = 0..=10
 // <~~~~~~~~--- keyword.operator.range.nomi
-big = Iter.filter(xs, &(&1 > 2))
-// <~~~~~~~~~~~~~~~~~~~~~~- keyword.other.capture.nomi
-// <~~~~~~~~~~~~~~~~~~~~~~~~-- variable.parameter.placeholder.nomi
-odd = Iter.filter(xs, &!keep(&1))
-// <~~~~~~~~~~~~~~~~~~~~~~- keyword.other.capture.nomi
 import std::test.Thing
 // <------ keyword.declaration.nomi
 // <~~~~~~~--- entity.name.namespace.nomi
@@ -252,6 +246,12 @@ group "group"
 end
 group
 // <----- keyword.declaration.nomi
+end
+pub fn bump(p: Person) -> Person
+    {..p, visits: old + 1}
+// <~~~~~~~~~~~~~~~~~~--- keyword.control.nomi
+    old = 3
+// <~~~~--- variable.other.nomi
 end
 cr = "a\rb"
 // <~~~~~~~-- string.quoted.double.nomi constant.character.escape.nomi

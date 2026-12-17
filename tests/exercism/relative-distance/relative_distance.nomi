@@ -24,8 +24,8 @@ fn search(
 
     next =
         frontier
-        |> Iter.flat_map(&(Map.get(relatives, &1) |> Option.with_default([])))
-        |> Iter.reject(&(&1 in seen))
+        |> Iter.flat_map(fn text -> Map.get(relatives, text) |> Option.with_default([]))
+        |> Iter.reject(fn text -> text in seen)
         |> Iter.to_set()
 
     if Iter.empty?(next) then
@@ -41,10 +41,14 @@ fn relatives(family: Map<String, List<String>>) -> Map<String, Set<String>>
     family
     |> Iter.flat_map(fn (parent, children) ->
         Iter.flat_map(children, fn child ->
-            siblings = children |> Iter.filter(&(&1 != child)) |> Iter.map(&(child, &1))
+            siblings =
+                children
+                |> Iter.filter(fn text -> text != child)
+                |> Iter.map(fn text -> (child, text))
+
             [(parent, child), (child, parent), ..siblings]
         end)
     end)
-    |> Iter.group_by(.first)
-    |> Map.map_values(fn links -> links |> Iter.map(.second) |> Iter.to_set())
+    |> Iter.group_by(fn (person, _) -> person)
+    |> Map.map_values(fn links -> links |> Iter.map(fn (_, relative) -> relative) |> Iter.to_set())
 end

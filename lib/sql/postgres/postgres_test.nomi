@@ -1,12 +1,13 @@
 import
     std::calendar.{Date, NaiveDateTime, Time}
-    std::channels.{Arm, Channel, Receiver}
     std::duration.Duration
     std::instant.Instant
     std::json.Json
     std::sql.{self, Conn, ConstraintKind, Dialect, Row, Sql, Value}
     std::sql::testing
-    std::tasks.{Outcome, Task}
+    std::streams.Stream
+    std::tasks.{Outcome, Owner, Task}
+    std::timer
     std::uuid.Uuid
     postgres.{self, Listener, Notification}
     postgres::describe
@@ -15,14 +16,18 @@ end
 
 // Every test runs on a fresh database of the process's scratch server,
 // which needs `initdb` and `postgres` on PATH.
-fn fresh() -> Result<Conn, sql.Error>
-    postgres.connect(try postgres.scratch())
+fn fresh(owner: Owner) -> Result<Conn, sql.Error>
+    postgres.connect(owner, try postgres.scratch())
 end
 
 test "the driver passes std/sql/testing's conformance suite"
-    url = try postgres.scratch()
-    failures = testing.conformance(fn -> postgres.connect(url))
-    assert failures == []
+    concurrent scope
+        url = must postgres.scratch()
+        failures = testing.conformance(fn -> postgres.connect(scope, url))
+        assert failures == []
+
+        Ok(Unit)
+    end
 end
 
 test "describe answers the schema and each statement's types and nullability"
@@ -67,181 +72,217 @@ test "describe answers the schema and each statement's types and nullability"
 end
 
 test "a connection says it is Postgres"
-    db = try fresh()
-    defer sql.close_quietly(db)
-    assert Conn.dialect(db) == Dialect.Postgres
+    concurrent scope
+        db = must fresh(scope)
+        defer sql.close_quietly(db)
+        assert Conn.dialect(db) == Dialect.Postgres
+
+        Ok(Unit)
+    end
 end
 
 test "every Value reads back as the Value it was written as"
-    db = try fresh()
-    defer sql.close_quietly(db)
+    concurrent scope
+        db = must fresh(scope)
+        defer sql.close_quietly(db)
 
-    _ = try Conn.exec(
-        db,
-        Sql"""
-        CREATE TABLE v (
-            i BIGINT, f DOUBLE PRECISION, d NUMERIC(12, 2), t TEXT, b BOOLEAN, x BYTEA,
-            day DATE, at TIME, ts TIMESTAMP, tz TIMESTAMPTZ, id UUID, j JSONB, ns BIGINT[]
+        _ = must Conn.exec(
+            db,
+            Sql"""
+            CREATE TABLE v (
+                i BIGINT, f DOUBLE PRECISION, d NUMERIC(12, 2), t TEXT, b BOOLEAN, x BYTEA,
+                day DATE, at TIME, ts TIMESTAMP, tz TIMESTAMPTZ, id UUID, j JSONB, ns BIGINT[]
+            )
+            """,
         )
-        """,
-    )
 
-    day = Date"2026-10-19"
-    at = Time"12:30:05"
-    ts = NaiveDateTime"2026-10-19T12:30:05"
-    tz = Instant.from_seconds(1_760_000_000)
-    id = Uuid"0192f4c8-6f0e-7b39-9d6a-3c1f2b5e8a10"
-    j = try Json.decode("{\"a\":[1,2]}")
-    bytes = String.to_bytes("hi")
+        day = Date"2026-10-19"
+        at = Time"12:30:05"
+        ts = NaiveDateTime"2026-10-19T12:30:05"
+        tz = Instant.from_seconds(1_760_000_000)
+        id = Uuid"0192f4c8-6f0e-7b39-9d6a-3c1f2b5e8a10"
+        j = must Json.decode("{\"a\":[1,2]}")
+        bytes = String.to_bytes("hi")
 
-    _ = try Conn.exec(
-        db,
-        Sql"""
-        INSERT INTO v VALUES (${7}, ${2.5}, ${12.25d}, ${"text"}, ${True}, ${bytes},
-        ${day}, ${at}, ${ts}, ${tz}, ${id}, ${j}, ${[1, 2, 3]})
-        """,
-    )
+        _ = must Conn.exec(
+            db,
+            Sql"""
+            INSERT INTO v VALUES (${7}, ${2.5}, ${12.25d}, ${"text"}, ${True}, ${bytes},
+            ${day}, ${at}, ${ts}, ${tz}, ${id}, ${j}, ${[1, 2, 3]})
+            """,
+        )
 
-    rows = try Conn.query(db, Sql"SELECT * FROM v")
+        rows = must Conn.query(db, Sql"SELECT * FROM v")
 
-    Some(row) = Iter.first(rows) else
-        None -> return Err(sql.Error.Finished)
+        row = must Iter.first(rows)
+
+        assert Row.values(row) == [
+            Value.Int(7),
+            Value.Float(2.5),
+            Value.Decimal(12.25d),
+            Value.Text("text"),
+            Value.Bool(True),
+            Value.Bytes(bytes),
+            Value.Date(day),
+            Value.Time(at),
+            Value.Timestamp(ts),
+            Value.Timestamptz(tz),
+            Value.Uuid(id),
+            Value.Json(j),
+            Value.Array([Value.Int(1), Value.Int(2), Value.Int(3)]),
+        ]
+
+        ns: List<Int> = must Row.get(row, "ns")
+        assert ns == [1, 2, 3]
+
+        Ok(Unit)
     end
-
-    assert Row.values(row) == [
-        Value.Int(7),
-        Value.Float(2.5),
-        Value.Decimal(12.25d),
-        Value.Text("text"),
-        Value.Bool(True),
-        Value.Bytes(bytes),
-        Value.Date(day),
-        Value.Time(at),
-        Value.Timestamp(ts),
-        Value.Timestamptz(tz),
-        Value.Uuid(id),
-        Value.Json(j),
-        Value.Array([Value.Int(1), Value.Int(2), Value.Int(3)]),
-    ]
-
-    ns: List<Int> = try Row.get(row, "ns")
-    assert ns == [1, 2, 3]
 end
 
 test "a List parameter matches with = ANY"
-    db = try fresh()
-    defer sql.close_quietly(db)
-    _ = try Conn.exec(db, Sql"CREATE TABLE users (id BIGINT PRIMARY KEY, name TEXT NOT NULL)")
-    _ = try Conn.exec(db, Sql"INSERT INTO users VALUES (1, 'a'), (2, 'b'), (3, 'c')")
-    ids = [1, 3]
-    rows = try Conn.query(db, Sql"SELECT name FROM users WHERE id = ANY(${ids}) ORDER BY id")
+    concurrent scope
+        db = must fresh(scope)
+        defer sql.close_quietly(db)
+        _ = must Conn.exec(db, Sql"CREATE TABLE users (id BIGINT PRIMARY KEY, name TEXT NOT NULL)")
+        _ = must Conn.exec(db, Sql"INSERT INTO users VALUES (1, 'a'), (2, 'b'), (3, 'c')")
+        ids = [1, 3]
+        rows = must Conn.query(db, Sql"SELECT name FROM users WHERE id = ANY(${ids}) ORDER BY id")
 
-    names = rows |> Iter.map(fn row -> Row.get<String>(row, "name")) |> try Result.collect()
+        names = rows |> Iter.map(fn row -> Row.get<String>(row, "name")) |> must Result.collect()
 
-    assert names == ["a", "c"]
+        assert names == ["a", "c"]
+
+        Ok(Unit)
+    end
 end
 
 test "an Int past BIGINT is written as a decimal"
-    db = try fresh()
-    defer sql.close_quietly(db)
-    big = 123_456_789_012_345_678_901
-    rows = try Conn.query(db, Sql"SELECT ${big}::NUMERIC AS n")
+    concurrent scope
+        db = must fresh(scope)
+        defer sql.close_quietly(db)
+        big = 123_456_789_012_345_678_901
+        rows = must Conn.query(db, Sql"SELECT ${big}::NUMERIC AS n")
 
-    Some(row) = Iter.first(rows) else
-        None -> return Err(sql.Error.Finished)
+        row = must Iter.first(rows)
+
+        assert Row.value(row, "n") == Ok(Value.Decimal(123456789012345678901d))
+
+        Ok(Unit)
     end
-
-    assert Row.value(row, "n") == Ok(Value.Decimal(123456789012345678901d))
 end
 
 test "a constraint error names the constraint, its table and its columns"
-    db = try fresh()
-    defer sql.close_quietly(db)
+    concurrent scope
+        db = must fresh(scope)
+        defer sql.close_quietly(db)
 
-    _ = try Conn.exec(
-        db,
-        Sql"CREATE TABLE users (id BIGINT PRIMARY KEY, email TEXT NOT NULL UNIQUE)",
-    )
+        _ = must Conn.exec(
+            db,
+            Sql"CREATE TABLE users (id BIGINT PRIMARY KEY, email TEXT NOT NULL UNIQUE)",
+        )
 
-    _ = try Conn.exec(db, Sql"INSERT INTO users VALUES (1, 'a@example.com')")
+        _ = must Conn.exec(db, Sql"INSERT INTO users VALUES (1, 'a@example.com')")
 
-    assert Conn.exec(db, Sql"INSERT INTO users VALUES (2, 'a@example.com')") == Err(
-        sql.Error.Constraint{
-            kind:   ConstraintKind.Unique,
-            name:   "users_email_key",
-            table:  Some("users"),
-            column: Some("email"),
-        }
-    )
+        assert Conn.exec(db, Sql"INSERT INTO users VALUES (2, 'a@example.com')") == Err(
+            sql.Error.Constraint{
+                kind:   ConstraintKind.Unique,
+                name:   "users_email_key",
+                table:  Some("users"),
+                column: Some("email"),
+            }
+        )
 
-    assert Conn.exec(db, Sql"INSERT INTO users VALUES (3, NULL)") == Err(
-        sql.Error.Constraint{
-            kind:   ConstraintKind.NotNull,
-            name:   "users_email_not_null",
-            table:  Some("users"),
-            column: Some("email"),
-        }
-    )
+        assert Conn.exec(db, Sql"INSERT INTO users VALUES (3, NULL)") == Err(
+            sql.Error.Constraint{
+                kind:   ConstraintKind.NotNull,
+                name:   "users_email_not_null",
+                table:  Some("users"),
+                column: Some("email"),
+            }
+        )
+
+        Ok(Unit)
+    end
 end
 
 test "SQL the server rejects is a Database error with its SQLSTATE"
-    db = try fresh()
-    defer sql.close_quietly(db)
+    concurrent scope
+        db = must fresh(scope)
+        defer sql.close_quietly(db)
 
-    assert Conn.query(db, Sql"SELECT * FROM missing")
-        == Err(sql.Error.Database{code: "42P01", message: "relation \"missing\" does not exist"})
+        assert Conn.query(db, Sql"SELECT * FROM missing") == Err(
+            sql.Error.Database{code: "42P01", message: "relation \"missing\" does not exist"}
+        )
+
+        Ok(Unit)
+    end
 end
 
 test "a pool's transaction holds one connection until it ends"
-    url = try postgres.scratch()
-    db = postgres.pool(url)
-    defer sql.close_quietly(db)
-    _ = try Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")
+    concurrent scope
+        url = must postgres.scratch()
+        db = postgres.pool(scope, url)
+        defer sql.close_quietly(db)
+        _ = must Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")
 
-    tx = try Conn.begin_transaction(db)
-    _ = try Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")
-    savepoint = try Conn.begin_transaction(tx)
-    _ = try Conn.exec(savepoint, Sql"INSERT INTO t VALUES (2)")
-    try Conn.rollback(savepoint)
+        answer = Conn.transaction(db, fn tx ->
+            _ = try Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")
 
-    outside = try Conn.query(db, Sql"SELECT count(*) AS n FROM t")
+            rolled_back: Result<Unit, sql.Error> = Conn.transaction(tx, fn savepoint ->
+                _ = try Conn.exec(savepoint, Sql"INSERT INTO t VALUES (2)")
+                Err(sql.Error.Timeout)
+            end)
 
-    Some(before) = Iter.first(outside) else
-        None -> return Err(sql.Error.Finished)
+            outside = try Conn.query(db, Sql"SELECT count(*) AS n FROM t")
+            Ok((rolled_back, outside))
+        end)
+
+        assert Ok((Err(sql.Error.Timeout), [before])) = answer
+        assert Row.get<Int>(before, "n") == Ok(0)
+        after = must Conn.query(db, Sql"SELECT n FROM t")
+        assert after |> Iter.map(fn row -> Row.get<Int>(row, "n")) |> Iter.to_list() == [Ok(1)]
+
+        Ok(Unit)
     end
-
-    assert Row.get<Int>(before, "n") == Ok(0)
-
-    try Conn.commit(tx)
-    after = try Conn.query(db, Sql"SELECT n FROM t")
-    assert after |> Iter.map(fn row -> Row.get<Int>(row, "n")) |> Iter.to_list() == [Ok(1)]
 end
 
 test "a listener answers a notification sent on its channel"
-    url = try postgres.scratch()
-    listener = try postgres.listen(url, "orders")
-    db = try postgres.connect(url)
-    defer sql.close_quietly(db)
-    _ = try Conn.query(db, Sql"SELECT pg_notify('orders', ${"order 7"})")
+    concurrent scope
+        url = must postgres.scratch()
+        listener = must postgres.listen(scope, url, "orders")
+        db = must postgres.connect(scope, url)
+        defer sql.close_quietly(db)
+        _ = must Conn.query(db, Sql"SELECT pg_notify('orders', ${"order 7"})")
 
-    assert Listener.wait(listener) == Ok(Notification{channel: "orders", payload: "order 7"})
+        assert Listener.wait(listener) == Ok(Notification{channel: "orders", payload: "order 7"})
 
-    try Listener.close(listener)
-    assert Listener.wait(listener) == Err(sql.Error.Closed)
+        must Listener.close(listener)
+        assert Listener.wait(listener) == Err(sql.Error.Closed)
+
+        Ok(Unit)
+    end
 end
 
 test "a pool connects lazily: an unreachable server fails its first statement"
-    db = postgres.pool("postgres://postgres@127.0.0.1:1/none?sslmode=disable&connect_timeout=2")
-    defer sql.close_quietly(db)
+    concurrent scope
+        db = postgres.pool(
+            scope,
+            "postgres://postgres@127.0.0.1:1/none?sslmode=disable&connect_timeout=2",
+        )
 
-    reached =
-        case Conn.ping(db)
-            Err(sql.Error.Connection{message: _}) -> "Connection"
-            Err(e)                                -> "${e}"
-            Ok(_)                                 -> "Ok"
-        end
+        defer sql.close_quietly(db)
 
-    assert reached == "Connection"
+        reached =
+            case Conn.ping(db)
+                Err(sql.Error.Connection{message: _}) -> "Connection"
+                Err(e)                                -> "${e}"
+                Ok(_)                                 -> "Ok"
+            end
+
+        assert reached == "Connection"
+
+        Ok(Unit)
+    end
 end
 
 fn close_quietly(listener: Listener)
@@ -257,21 +298,8 @@ fn until_waiting?(listener: Listener, steps: Int = 1000) -> Bool
     else if steps == 0 then
         False
     else
-        Channel.select([Arm.after(Duration.milliseconds(10), fn -> Unit)])
+        timer.sleep(Duration.milliseconds(10))
         until_waiting?(listener, steps - 1)
-    end
-end
-
-// Waits the same way until the listener has returned `count`
-// notifications.
-fn until_received?(listener: Listener, count: Int, steps: Int = 1000) -> Bool
-    if postgres.listener_received(listener) >= count then
-        True
-    else if steps == 0 then
-        False
-    else
-        Channel.select([Arm.after(Duration.milliseconds(10), fn -> Unit)])
-        until_received?(listener, count, steps - 1)
     end
 end
 
@@ -285,97 +313,68 @@ fn saw_cancel?<T>(outcome: Outcome<Result<T, sql.Error>>) -> Bool
     end
 end
 
-test "a forwarded listener is one arm of a select"
-    url = try postgres.scratch()
-    listener = try postgres.listen(url, "orders")
-    db = try postgres.connect(url)
-    defer sql.close_quietly(db)
-    notes = Channel.buffered<Result<Notification, sql.Error>>(4)
+test "a listener's stream hands over each notification and ends when it closes"
+    concurrent scope
+        url = must postgres.scratch()
+        listener = must postgres.listen(scope, url, "orders")
+        db = must postgres.connect(scope, url)
+        defer sql.close_quietly(db)
+        notes = Listener.stream(scope, listener)
 
-    got =
-        concurrent
-            forwarder = Task.spawn(fn -> Listener.forward(listener, notes.sender))
-            _ = try Conn.query(db, Sql"SELECT pg_notify('orders', ${"order 8"})")
+        _ = must Conn.query(db, Sql"SELECT pg_notify('orders', 'one'), pg_notify('orders', 'two')")
+        first = Task.with_timeout(Duration.seconds(30), fn -> Stream.next(notes))
+        second = Stream.next(notes)
+        close_quietly(listener)
 
-            first = Channel.select([
-                Arm.receive(notes.receiver, fn n -> n),
-                Arm.after(Duration.seconds(30), fn -> None),
-            ])
+        assert first == Ok(Some(Ok(Notification{channel: "orders", payload: "one"})))
+        assert second == Some(Ok(Notification{channel: "orders", payload: "two"}))
+        assert Stream.next(notes) == None
 
-            waited = until_waiting?(listener)
-            close_quietly(listener)
-            Task.await(forwarder)
-            Ok((first, waited))
-        end
-
-    assert got == Ok((Some(Ok(Notification{channel: "orders", payload: "order 8"})), True))
+        Ok(Unit)
+    end
 end
 
-test "closing a listener ends forward and closes its channel"
-    url = try postgres.scratch()
-    listener = try postgres.listen(url, "orders")
-    notes = Channel.buffered<Result<Notification, sql.Error>>(4)
+test "a listener's stream waits with a limit and stops"
+    concurrent scope
+        url = must postgres.scratch()
+        listener = must postgres.listen(scope, url, "orders")
+        defer close_quietly(listener)
+        notes = Listener.stream(scope, listener, buffer: 1)
 
-    after =
-        concurrent
-            forwarder = Task.spawn(fn -> Listener.forward(listener, notes.sender))
-            waited = until_waiting?(listener)
-            close_quietly(listener)
-            // Returns only once forward has: nothing is left running.
-            Task.await(forwarder)
-            (Receiver.receive(notes.receiver), waited)
-        end
+        waited = Task.with_timeout(Duration.milliseconds(50), fn -> Stream.next(notes))
+        Stream.stop(notes)
 
-    assert after == (None, True)
-end
+        assert waited is Err(_)
+        assert Stream.next(notes) == None
 
-test "closing a listener ends forward while its channel is full"
-    url = try postgres.scratch()
-    listener = try postgres.listen(url, "orders")
-    db = try postgres.connect(url)
-    defer sql.close_quietly(db)
-    notes = Channel.buffered<Result<Notification, sql.Error>>(1)
-
-    ended =
-        concurrent
-            forwarder = Task.spawn(fn -> Listener.forward(listener, notes.sender))
-
-            _ = try Conn.query(
-                db,
-                Sql"SELECT pg_notify('orders', 'one'), pg_notify('orders', 'two')",
-            )
-
-            // The first fills the channel, so once the listener has returned
-            // the second, the task holds it and nothing reads the channel.
-            held = until_received?(listener, 2)
-            close_quietly(listener)
-            Task.await(forwarder)
-            Ok((held, Receiver.receive(notes.receiver), Receiver.receive(notes.receiver)))
-        end
-
-    assert ended == Ok((True, Some(Ok(Notification{channel: "orders", payload: "one"})), None))
+        Ok(Unit)
+    end
 end
 
 test "canceling a task ends its wait on a listener, which still works"
-    url = try postgres.scratch()
-    listener = try postgres.listen(url, "orders")
-    defer close_quietly(listener)
+    concurrent scope
+        url = must postgres.scratch()
+        listener = must postgres.listen(scope, url, "orders")
+        defer close_quietly(listener)
 
-    (outcome, waited) =
-        concurrent
-            waiter = Task.spawn(fn -> Listener.wait(listener))
-            waited = until_waiting?(listener)
-            Task.cancel(waiter)
-            (Task.outcome(waiter), waited)
-        end
+        (outcome, waited) =
+            concurrent scope
+                waiter = Task.spawn(scope, fn -> Listener.wait(listener))
+                waited = until_waiting?(listener)
+                Task.cancel(waiter)
+                (Task.outcome(waiter), waited)
+            end
 
-    assert waited
-    assert saw_cancel?(outcome)
+        assert waited
+        assert saw_cancel?(outcome)
 
-    db = try postgres.connect(url)
-    defer sql.close_quietly(db)
-    _ = try Conn.query(db, Sql"SELECT pg_notify('orders', 'after')")
-    assert Listener.wait(listener) == Ok(Notification{channel: "orders", payload: "after"})
+        db = must postgres.connect(scope, url)
+        defer sql.close_quietly(db)
+        _ = must Conn.query(db, Sql"SELECT pg_notify('orders', 'after')")
+        assert Listener.wait(listener) == Ok(Notification{channel: "orders", payload: "after"})
+
+        Ok(Unit)
+    end
 end
 
 // How many statements sleeping in `pg_sleep` the server is running.
@@ -400,40 +399,51 @@ fn until_sleeping(db: Conn, count: Int, steps: Int = 1000) -> Result<Bool, sql.E
     else if steps == 0 then
         Ok(False)
     else
-        Channel.select([Arm.after(Duration.milliseconds(10), fn -> Unit)])
+        timer.sleep(Duration.milliseconds(10))
         until_sleeping(db, count, steps - 1)
     end
 end
 
 test "canceling a task stops its query on the server, and the connection still works"
-    url = try postgres.scratch()
-    db = try postgres.connect(url)
-    defer sql.close_quietly(db)
-    watcher = try postgres.connect(url)
-    defer sql.close_quietly(watcher)
+    concurrent scope
+        url = must postgres.scratch()
+        db = must postgres.connect(scope, url)
+        defer sql.close_quietly(db)
+        watcher = must postgres.connect(scope, url)
+        defer sql.close_quietly(watcher)
 
-    (outcome, started) =
-        concurrent
-            sleeper = Task.spawn(fn -> Conn.query(db, Sql"SELECT pg_sleep(30)"))
-            started = until_sleeping(watcher, 1)
-            Task.cancel(sleeper)
-            (Task.outcome(sleeper), started)
-        end
+        (outcome, started) =
+            concurrent scope
+                sleeper = Task.spawn(scope, fn -> Conn.query(db, Sql"SELECT pg_sleep(30)"))
+                started = until_sleeping(watcher, 1)
+                Task.cancel(sleeper)
+                (Task.outcome(sleeper), started)
+            end
 
-    assert started == Ok(True)
-    assert saw_cancel?(outcome)
-    assert until_sleeping(watcher, 0) == Ok(True)
+        assert started == Ok(True)
+        assert saw_cancel?(outcome)
+        assert until_sleeping(watcher, 0) == Ok(True)
 
-    rows = try Conn.query(db, Sql"SELECT 1 AS n")
-    assert rows |> Iter.map(fn row -> Row.get<Int>(row, "n")) |> Iter.to_list() == [Ok(1)]
+        rows = must Conn.query(db, Sql"SELECT 1 AS n")
+        assert rows |> Iter.map(fn row -> Row.get<Int>(row, "n")) |> Iter.to_list() == [Ok(1)]
+
+        Ok(Unit)
+    end
 end
 
 test "a host that is a directory connects over the Unix socket in it, with no TLS"
-    url = try postgres.scratch()
-    dir = try scratch.socket_directory()
-    db = try postgres.connect("${url}&host=${dir}&sslmode=require")
-    defer sql.close_quietly(db)
+    concurrent scope
+        url = must postgres.scratch()
+        dir = must scratch.socket_directory()
+        db = must postgres.connect(scope, "${url}&host=${dir}&sslmode=require")
+        defer sql.close_quietly(db)
 
-    rows = try Conn.query(db, Sql"SELECT inet_client_addr() IS NULL AS local")
-    assert rows |> Iter.map(fn row -> Row.get<Bool>(row, "local")) |> Iter.to_list() == [Ok(True)]
+        rows = must Conn.query(db, Sql"SELECT inet_client_addr() IS NULL AS local")
+
+        assert rows |> Iter.map(fn row -> Row.get<Bool>(row, "local")) |> Iter.to_list() == [
+            Ok(True),
+        ]
+
+        Ok(Unit)
+    end
 end

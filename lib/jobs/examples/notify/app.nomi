@@ -1,19 +1,22 @@
 // A blog's two background jobs, ported from River to std/jobs over a
-// Postgres queue. Publishing a post enqueues a batch job in the same
+// Postgres job store. Publishing a post enqueues a batch job in the same
 // transaction as the post; the batch job writes one notification row per
 // unnotified subscriber and enqueues its email in the same transaction as
 // the row; each email job skips a notification already sent, so running it
-// twice sends once. Deliveries go to a channel in place of Mailgun, and the
-// worker starts at most four a second, as the app's Mailgun limiter did.
+// twice sends once. Deliveries are recorded in an actor in place of Mailgun,
+// and the worker starts at most four a second, as the app's Mailgun limiter
+// did.
 import
-    std::channels.{Channel, Receiver, Sender}
+    std::actors.Actor
+    std::actors.Turn.Ready
     std::duration.Duration
     std::io
-    std::jobs.{self, Failure, Job, Queue, Rate, Worker}
+    std::jobs.{self, Failure, Job, JobStore, Rate, Worker}
     std::json.{FromJson, ToJson}
     std::sql.{self, Conn, Row, Sql}
+    std::supervisors.Supervisor
+    std::timer
     std::uuid.Uuid
-    pgjobs
     postgres
 end
 
@@ -45,36 +48,38 @@ derive ToJson for BatchArgs
 derive FromJson for BatchArgs
 
 pub struct App
-    context: Context
+    workers: Supervisor
     db:      Conn
-    queue:   Queue
+    store:   JobStore
     worker:  Worker
-    sent:    Channel<String>
+    sent:    Actor<List<String>>
 end
 
 pub fn boot() -> Result<App, String>
     url = postgres.scratch() |> try Result.map_err(fn e -> "${e}")
-    db = postgres.pool(url)
+    workers = Supervisor.new(max_running: 16)
+    mailbox = Supervisor.new(max_running: 1)
+    db = postgres.pool(workers, url)
     defer on error sql.close_quietly(db)
     create_tables(db) |> try Result.map_err(fn e -> "${e}")
-    queue = pgjobs.queue(db, url) |> try Result.map_err(fn e -> "${e}")
+    store = postgres::jobs.store(db, url) |> try Result.map_err(fn e -> "${e}")
 
     Ok(App{
-        context: Context.root(),
+        workers:,
         db:,
-        queue:,
+        store:,
         worker: Worker.new(
-            queue,
+            store,
             max_running: 1,
             poll:        Duration.milliseconds(200),
             rate:        Some(Rate{count: 4, per: Duration.seconds(1), burst: 2}),
         ),
-        sent: Channel.buffered(64),
+        sent: Actor.new(mailbox, []),
     })
 end
 
 fn create_tables(db: Conn) -> Result<Unit, sql.Error>
-    try pgjobs.install(db)
+    try postgres::jobs.install(db)
 
     _ = try Conn.exec(
         db,
@@ -113,11 +118,11 @@ pub once batch_job = Job.new("email_notification_batch", timeout: Duration.minut
 
 /// The publish step: the post and its batch job commit together.
 pub fn publish(post_id: Uuid) -> Result<Unit, sql.Error>
-    sql.transaction(App.db, fn tx ->
+    Conn.transaction(App.db, fn tx ->
         _ = try Conn.exec(tx, Sql"UPDATE posts SET published = true WHERE id = ${post_id}")
 
         _ = try jobs.enqueue(
-            App.queue,
+            App.store,
             tx,
             batch_job,
             BatchArgs{post_id:, notification_type: .NewPost},
@@ -133,7 +138,7 @@ pub fn fan_out(args: BatchArgs) -> Result<Unit, Failure>
     users = unnotified_subscribers(args.post_id) |> try Result.map_err(retry)
 
     Iter.each(users, fn user_id ->
-        _ = sql.transaction(App.db, fn tx ->
+        _ = Conn.transaction(App.db, fn tx ->
             id = try create_notification(tx, user_id, args.post_id)
 
             email = EmailArgs{
@@ -143,7 +148,7 @@ pub fn fan_out(args: BatchArgs) -> Result<Unit, Failure>
                 user_id:           Some(user_id),
             }
 
-            _ = try jobs.enqueue(App.queue, tx, email_job, email)
+            _ = try jobs.enqueue(App.store, tx, email_job, email)
             Ok(Unit)
         end)
     end)
@@ -216,7 +221,7 @@ fn deliver(args: EmailArgs)
             None      -> "?"
         end
 
-    _ = Sender.send(App.sent.sender, email)
+    _ = Actor.send(App.sent, fn texts -> texts + [email])
 end
 
 /// Add a user, returning its id.
@@ -237,14 +242,32 @@ end
 
 /// The next `count` deliveries, sorted, waiting up to ten seconds for each.
 pub fn deliveries(count: Int) -> List<String>
-    Iter.map(1..=count, fn _ ->
-        case Receiver.receive_within(App.sent.receiver, Duration.seconds(10))
-            Ok(Some(email)) -> email
-            _               -> "nothing"
-        end
-    end)
+    Iter.map(1..=count, fn _ -> next_delivery(200))
     |> Iter.sort()
     |> Iter.to_list()
+end
+
+// The next delivery, looking every 50 ms, or "nothing" after `checks`
+// looks.
+fn next_delivery(checks: Int) -> String
+    taken = Actor.get_and_update(App.sent, fn sent ->
+        case sent
+            [first, ..rest] -> Ready((Some(first), rest))
+            []              -> Ready((None, sent))
+        end
+    end)
+
+    case taken
+        Ok(Some(email)) ->
+            email
+
+        _ when checks == 0 ->
+            "nothing"
+
+        _ ->
+            timer.sleep(Duration.milliseconds(50))
+            next_delivery(checks - 1)
+    end
 end
 
 fn main() -> Result<Unit, sql.Error>
@@ -254,6 +277,6 @@ fn main() -> Result<Unit, sql.Error>
     _ = try add_user("linus@example.com", False)
     post = try add_post("Cross country")
     try publish(post)
-    Iter.each(deliveries(2), &io.print("emailed ${&1}"))
+    Iter.each(deliveries(2), fn text -> io.print("emailed ${text}"))
     Ok(Unit)
 end

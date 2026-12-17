@@ -27,9 +27,12 @@ fn shown(d: display.Display) -> display.Display
 end
 
 fn main()
-    fake = Fake.new()
-    close(fake)
-    io.print(Fake.closed?(fake))
+    concurrent scope
+        fake = Fake.new(scope)
+        close(fake)
+        io.print(Fake.closed?(fake))
+    end
+
     io.print(shown(3))
 end
 // FILE: nomi.toml

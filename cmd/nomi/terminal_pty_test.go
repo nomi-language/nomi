@@ -94,8 +94,8 @@ end
 
 fn main()
     outcome =
-        concurrent
-            task = Task.spawn(fn -> enter())
+        concurrent scope
+            task = Task.spawn(scope, fn -> enter())
             Task.outcome(task)
         end
 
@@ -117,33 +117,31 @@ end
 	t.Run("a stopped task restores", func(t *testing.T) {
 		s := startOnPTY(t, `
 import
-    std::channels.{Channel, Receiver, Sender}
+    std::duration.Duration
     std::io
-    std::tasks.{Outcome, Task}
+    std::streams.{Emit, Stream}
     std::terminal.{self, RawMode}
+    std::timer
 end
 
+// The stream's producer is the task: Stream.stop cancels it while it
+// sleeps, and the block waits for it to unwind.
 fn main()
-    outcome =
-        concurrent
-            read: Channel<Unit> = Channel.unbuffered()
-            never: Channel<Unit> = Channel.unbuffered()
+    concurrent scope
+        read = Stream.new(scope, fn emit ->
+            raw = must terminal.raw_mode()
+            defer RawMode.restore(raw)
+            io.write("raw\r\n")
+            _ = terminal.read_key()
+            Emit.emit(emit, Unit)
+            timer.sleep(Duration.seconds(600))
+        end)
 
-            task = Task.spawn(fn ->
-                raw = must terminal.raw_mode()
-                defer RawMode.restore(raw)
-                io.write("raw\r\n")
-                _ = terminal.read_key()
-                _ = Sender.send(read.sender, Unit)
-                _ = Receiver.receive(never.receiver)
-            end)
+        _ = Stream.next(read)
+        Stream.stop(read)
+    end
 
-            _ = Receiver.receive(read.receiver)
-            Task.cancel(task)
-            Task.outcome(task)
-        end
-
-    if outcome is Outcome.Canceled then io.print("canceled")
+    io.print("canceled")
     _ = io.read_line()
 end
 `)

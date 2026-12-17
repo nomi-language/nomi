@@ -66,3 +66,69 @@ func TestDirectoryImportsIncrementalAndFromInterfaces(t *testing.T) {
 		interfaceSteps(t, p, directoryImportsEdits)
 	})
 }
+
+// fileImportsProject reaches files through paths below imported files'
+// names: views/admin/users below views/admin, beside it, and std::jobs's
+// nested module below std::jobs.
+func fileImportsProject() incrementalProject {
+	return incrementalProject{name: "paths below a file", entry: "main", texts: map[string]string{
+		"main": `import
+    std::io
+    std::jobs
+    views::admin
+end
+
+fn show(detail: admin::users.UserDetail) -> String
+    admin::users.render(detail)
+end
+
+fn main()
+    _ = jobs::testing.rules()
+    io.print(show(admin::users.UserDetail{name: admin.title()}))
+end
+`,
+		"views/admin": `pub fn title() -> String
+    "ada"
+end
+`,
+		"views/admin/users": `pub struct UserDetail
+    name: String
+end
+
+pub fn render(detail: UserDetail) -> String
+    "<${detail.name}>"
+end
+`,
+	}}
+}
+
+// fileImportsEdits add and remove paths below the files' names, in a body
+// and through an import in a block, and edit what they reach.
+var fileImportsEdits = []editStep{
+	replace("a block import's path", "main", "fn main()\n", "fn main()\n    import std::http\n\n    _ = http::testing.request\n"),
+	restore("the block import removed", "main"),
+	replace("the path below std::jobs removed", "main", "    _ = jobs::testing.rules()\n", ""),
+	restore("the path back", "main"),
+	replace("a path below a file that reaches no file", "main", "admin::users.render(detail)", "admin::user.render(detail)"),
+	restore("that path back", "main"),
+	replace("body only: the file's own member no longer named", "main", "admin.title()", `"grace"`),
+	replace("a reached file's signature", "views/admin/users", "pub fn render(detail: UserDetail) -> String", "pub fn render(detail: UserDetail, width: Int) -> String"),
+	restore("the signature back", "views/admin/users"),
+}
+
+// TestFileImportPathsIncrementalAndFromInterfaces holds the files a path
+// below an imported file's name reaches to the same rules: an incremental
+// recheck answers what a full check does, and so does a check of each file
+// against interfaces.
+func TestFileImportPathsIncrementalAndFromInterfaces(t *testing.T) {
+	p := fileImportsProject()
+	if errs := fullCheck(p, p.texts).Errors; len(errs["main"]) > 0 {
+		t.Fatalf("the project does not check: %v", errs["main"])
+	}
+	t.Run("incremental", func(t *testing.T) {
+		runChecked(t, p, fileImportsEdits, newManager().RecheckWithOutcome)
+	})
+	t.Run("from interfaces", func(t *testing.T) {
+		interfaceSteps(t, p, fileImportsEdits)
+	})
+}

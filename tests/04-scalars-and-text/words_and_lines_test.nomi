@@ -1,7 +1,7 @@
 fn sum_numbers(line: String) -> Int
     String.words(line)
     |> Iter.map(String.to_int)
-    |> Iter.map(&Option.with_default(&1, 0))
+    |> Iter.map(fn parsed -> Option.with_default(parsed, 0))
     |> Iter.sum()
 end
 

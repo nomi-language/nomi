@@ -10,49 +10,42 @@ import (
 )
 
 // A function type is a type argument like any other: an actor whose
-// message is a function (`Actor<(Int) -> Int>`), a channel, sender, task,
-// Option, Result, List or Map of functions lowers and runs, in boot, in main
-// and in a test group's boot.
+// value is a function (`Actor<(Int) -> Int>`), a stream, an emitter, a
+// task, Option, Result, List or Map of functions lowers and runs, in boot, in
+// main and in a test group's boot.
 
 const funcTypeArgActorImports = `import
     std::actors.Actor
-    std::channels.{Channel, Receiver, Sender}
+    std::actors.Turn.Ready
     std::io
     std::supervisors.{Restart, Supervisor}
 end
 `
 
-const funcTypeArgChannelImports = `import
-    std::channels.{Channel, Receiver, Sender}
+const funcTypeArgStreamImports = `import
     std::io
+    std::streams.{Emit, Stream}
 end
 `
 
-// funcTypeArgRead casts a message that sends the actor's state back, and
-// waits for it.
+// funcTypeArgRead asks the actor for its function and applies it to 0.
 const funcTypeArgRead = `
 fn read(actor: Actor<(Int) -> Int>) -> Option<Int>
-    back = Channel.buffered<Int>(1)
-    _ = Actor.cast(actor, fn n ->
-        _ = Sender.send(back.sender, n)
-        n
-    end)
-    Receiver.receive(back.receiver)
+    Actor.get(actor, fn f -> Ready(f(0))) |> Result.to_option()
 end
 `
 
 const funcTypeArgApp = `
 pub struct App
-    context: Context
     workers: Supervisor
     counter: Actor<(Int) -> Int>
 end
 
 pub fn boot() -> Result<App, String>
     workers = Supervisor.new(max_running: 4, restart: Restart.Transient)
-    counter: Actor<(Int) -> Int> = Actor.start(workers, 0, fn s, f -> f(s))
-    _ = Actor.cast(counter, fn n -> n + 1)
-    Ok(App{context: Context.root(), workers:, counter:})
+    counter: Actor<(Int) -> Int> = Actor.new(workers, initial_state: fn n -> n)
+    _ = Actor.send(counter, fn f -> fn n -> f(n) + 1)
+    Ok(App{workers:, counter:})
 end
 `
 
@@ -60,54 +53,58 @@ func TestIRFuncTypeArg_EveryHolderRuns(t *testing.T) {
 	for _, tc := range []struct{ name, body, want string }{
 		{"actor started in boot", funcTypeArgActorImports + funcTypeArgApp + funcTypeArgRead + `
 fn main()
-    _ = Actor.cast(App.counter, fn n -> n + 2)
+    _ = Actor.send(App.counter, fn f -> fn n -> f(n) + 2)
     io.print("${read(App.counter)}")
 end
 `, "Some(3)\n"},
 		{"actor started in main", funcTypeArgActorImports + funcTypeArgApp + funcTypeArgRead + `
 fn main()
-    local: Actor<(Int) -> Int> = Actor.start(App.workers, 10, fn s, f -> f(s))
-    _ = Actor.cast(local, fn n -> n * 3)
+    local: Actor<(Int) -> Int> = Actor.new(App.workers, initial_state: fn n -> n + 10)
+    _ = Actor.send(local, fn f -> fn n -> f(n) * 3)
     io.print("${read(local)}")
 end
 `, "Some(30)\n"},
-		{"channel", funcTypeArgChannelImports + `
+		{"stream", funcTypeArgStreamImports + `
 fn main()
-    ch = Channel.buffered<(Int) -> Int>(2)
-    _ = Sender.send(ch.sender, fn n -> n + 5)
-    io.print("${Receiver.receive(ch.receiver) |> Option.map(fn f -> f(1))}")
+    got = concurrent scope
+        s: Stream<(Int) -> Int> = Stream.new(scope, fn emit -> Emit.emit(emit, fn n -> n + 5))
+        Stream.next(s) |> Option.map(fn f -> f(1))
+    end
+    io.print("${got}")
 end
 `, "Some(6)\n"},
-		{"channel in a struct field", funcTypeArgChannelImports + `
+		{"stream in a struct field", funcTypeArgStreamImports + `
 struct Box
-    inbox: Channel<(Int) -> Int>
+    inbox: Stream<(Int) -> Int>
 end
 
 fn main()
-    b = Box{inbox: Channel.buffered<(Int) -> Int>(1)}
-    _ = Sender.send(b.inbox.sender, fn n -> n - 1)
-    io.print("${Receiver.receive(b.inbox.receiver) |> Option.map(fn f -> f(10))}")
+    got = concurrent scope
+        b = Box{inbox: Stream.new(scope, fn emit -> Emit.emit(emit, fn n -> n - 1))}
+        Stream.next(b.inbox) |> Option.map(fn f -> f(10))
+    end
+    io.print("${got}")
 end
 `, "Some(9)\n"},
-		{"sender in a variant", funcTypeArgChannelImports + `
+		{"emitter in a variant", funcTypeArgStreamImports + `
 enum Msg
     Run (Int) -> Int
-    Back {reply: Sender<(Int) -> Int>}
+    Back {reply: Emit<(Int) -> Int>}
 end
 
 fn answer(m: Msg) -> Unit
     case m
-        .Back{reply:} ->
-            _ = Sender.send(reply, fn n -> n * 100)
-
-        .Run(_) -> Unit
+        .Back{reply:} -> Emit.emit(reply, fn n -> n * 100)
+        .Run(_)       -> Unit
     end
 end
 
 fn main()
-    replies = Channel.buffered<(Int) -> Int>(1)
-    answer(Msg.Back{reply: replies.sender})
-    io.print("${Receiver.receive(replies.receiver) |> Option.map(fn f -> f(2))}")
+    got = concurrent scope
+        replies: Stream<(Int) -> Int> = Stream.new(scope, fn emit -> answer(Msg.Back{reply: emit}))
+        Stream.next(replies) |> Option.map(fn f -> f(2))
+    end
+    io.print("${got}")
 end
 `, "Some(200)\n"},
 		{"task", `import
@@ -115,8 +112,8 @@ end
     std::tasks.Task
 end
 fn main()
-    g = concurrent
-        t = Task.spawn(fn -> fn n: Int -> n + 9)
+    g = concurrent scope
+        t = Task.spawn(scope, fn -> fn n: Int -> n + 9)
         Task.await(t)
     end
     io.print("${g(1)}")
@@ -143,17 +140,31 @@ end
 }
 
 // A handler whose message parameter is only called needs no annotation: the
-// call makes the actor's message type `(Int) -> Int` (and the other
-// callbacks' open parameters likewise), and the program runs.
+// call makes the message type `(Int) -> Int` (and the other callbacks' open
+// parameters likewise), and the program runs.
 func TestIRFuncTypeArg_ACalledParameterSolvesTheType(t *testing.T) {
 	for _, tc := range []struct{ name, body, want string }{
-		{"an actor started without an annotation", funcTypeArgActorImports + funcTypeArgApp + funcTypeArgRead + `
-fn main()
-    local = Actor.start(App.workers, 10, fn s, f -> f(s))
-    _ = Actor.cast(local, fn n -> n * 3)
-    io.print("${read(local)}")
+		{"a type's parameter only a handler names", `import std::io
+
+// Folds each message it is given into its state.
+struct Folder<S, M>
+    state:  S
+    handle: (S, M) -> S
+
+    fn new(state: S, handle: (S, M) -> S) -> Folder<S, M>
+        Folder{state:, handle:}
+    end
+
+    fn give(folder: Folder<S, M>, message: M) -> Folder<S, M>
+        {..folder, state: folder.handle(folder.state, message)}
+    end
 end
-`, "Some(30)\n"},
+
+fn main()
+    local = Folder.new(10, fn s, f -> f(s))
+    io.print("${Folder.give(local, fn n -> n * 3).state}")
+end
+`, "30\n"},
 		{"a later argument and several arguments", `import std::io
 
 fn run<M>(h: (Int, M) -> Int, m: M) -> Int
@@ -201,13 +212,13 @@ func requireFuncTypeArgLowers(t *testing.T, src string) {
 	}
 }
 
-// The Todo-Backend shape: a test group boots an app holding an actor of
-// function messages, and its case casts to it and reads the state back.
+// The Todo-Backend shape: a test group boots an app holding an actor of a
+// function, and its case sends it a change and reads the value back.
 func TestIRFuncTypeArg_ATestGroupBootsTheActor(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "counter_test.nomi")
 	src := `import
     std::actors.Actor
-    std::channels.{Channel, Receiver, Sender}
+    std::actors.Turn.Ready
     std::supervisors.{Restart, Supervisor}
 end
 ` + funcTypeArgApp + funcTypeArgRead + `
@@ -217,7 +228,7 @@ group "counter"
     boot boot()
 
     test "applies each function"
-        _ = Actor.cast(App.counter, fn n -> n * 5)
+        _ = Actor.send(App.counter, fn f -> fn n -> f(n) * 5)
         assert read(App.counter) == Some(5)
     end
 end

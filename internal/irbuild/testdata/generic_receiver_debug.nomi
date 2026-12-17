@@ -128,7 +128,7 @@ fn main()
     // The named payload enum on its own. Without a renderer for it the whole
     // `Outcome<T>` walk fails, so it is pinned directly and not only through
     // its carrier.
-    io.print(Debug.inspect(Failure.Errored("boom")))
+    io.print(Debug.inspect(Failure.Trapped("boom")))
     io.print(Debug.inspect(Failure.Panicked("aiee")))
 
     // A std generic enum inside a container, and a Vector of one, so the two

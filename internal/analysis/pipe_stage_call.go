@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/format"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -18,10 +17,8 @@ import (
 //
 // The stages that are not calls are the keyword stages (`|> dbg`,
 // a `try` stage, `|> todo`, `|> if`, `|> case`, `|> then fn v -> ...`), which
-// checkBinary recognizes before it reaches reportBarePipeStage. A field
-// accessor (`user |> .name`) has its own error
-// (fieldAccessorPipeStageMessage), and so does a bare lambda
-// (`x |> fn v -> ...`, reportLambdaPipeStage): a lambda's body runs to the end
+// checkBinary recognizes before it reaches reportBarePipeStage. A bare
+// lambda (`x |> fn v -> ...`) has its own error (reportLambdaPipeStage): a lambda's body runs to the end
 // of its expression, so `then` is what applies one to the piped value.
 
 // isPipeKeywordStage reports the keyword stages checkBinary judges after
@@ -112,13 +109,6 @@ func (c *checker) reportLambdaPipeStage(stage ast.Node, lam *ast.Lambda) {
 		e.Fix = parser.Replace("Write `then` before the lambda", e.Line, e.Col, e.Line, e.Col, "then ")
 	}
 	c.report(e.WithHint("`then` applies a lambda to the piped value; a named function, called as `|> f()`, is the other way to write the step"))
-}
-
-// reportCapturePipeStage reports `x |> &f(&1)`. A stage is a call the pipe
-// fills at its first argument; `then &f(&1)` applies a capture.
-func (c *checker) reportCapturePipeStage(n *ast.Capture) {
-	c.report(errAt(n, fmt.Sprintf("a capture is not a pipe stage: write `then %s`", format.RenderNode(n))).
-		WithHint("`then` applies a capture or a lambda to the piped value"))
 }
 
 // lambdaHeaderText is lam's parameter list, `fn v ->` or `fn a, b ->`, with

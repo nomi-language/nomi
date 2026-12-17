@@ -14,12 +14,12 @@ const bootSignatureMsg = "boot must be `fn boot() -> Result<App, E>` or `fn boot
 
 func TestScopedValuesRejectInvalidBootSignatures(t *testing.T) {
 	for signature, want := range map[string]string{
-		"(startup: Startup, other: Startup) -> MyApp":   bootSignatureMsg,
-		"(port: Int) -> MyApp":                          bootSignatureMsg,
-		"(context: Context) -> MyApp":                   bootSignatureMsg,
-		"(startup: Startup, context: Context) -> MyApp": bootSignatureMsg,
-		"<T>() -> MyApp":                                bootSignatureMsg,
-		"(startup: Startup) -> (Context, MyApp)":        "boot must return `Result<App, E>`",
+		"(startup: Startup, other: Startup) -> MyApp": bootSignatureMsg,
+		"(port: Int) -> MyApp":                        bootSignatureMsg,
+		"(clock: Int) -> MyApp":                       bootSignatureMsg,
+		"(startup: Startup, clock: Int) -> MyApp":     bootSignatureMsg,
+		"<T>() -> MyApp":                              bootSignatureMsg,
+		"(startup: Startup) -> (Int, MyApp)":          "boot must return `Result<App, E>`",
 	} {
 		expectErrorT(t, buildProjectForDefaultConfig("\nstruct MyApp\n    port: Int\nend\nfn boot"+signature+"\n    MyApp{port: 3}\nend\nfn main()\nend"), want)
 	}

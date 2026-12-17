@@ -32,8 +32,8 @@ import
     std::io
     std::json.{Json, ToJson}
     std::toml.Toml
-    postgres::describe as pg
-    sqlite::describe
+    postgres
+    sqlite
     sqlkit::codegen
     sqlkit::databases.{self, Database}
     sqlkit::described.{Column, QueryError, Table, TableColumn}
@@ -203,7 +203,7 @@ fn leftovers(dbs: List<Database>, files: List<Generated>) -> Result<List<String>
     Ok(
         (try found)
         |> Iter.flat_map(fn paths -> paths)
-        |> Iter.reject(&Iter.contains?(made, &1))
+        |> Iter.reject(fn s -> Iter.contains?(made, s))
         |> Iter.filter(fn path ->
             fs.read_text(path) |> Result.map(fn text -> codegen.recorded(text) != None) == Ok(True)
         end)
@@ -365,10 +365,10 @@ fn sqlite_found(migrations: List<Input>, tokens: List<List<Token>>) -> Result<Fo
 
     applied =
         migrations
-        |> Iter.map(fn m -> describe.Migration{path: m.path, text: m.text})
+        |> Iter.map(fn m -> sqlite::describe.Migration{path: m.path, text: m.text})
         |> Iter.to_list()
 
-    found = describe.describe(applied, statements)
+    found = sqlite::describe.describe(applied, statements)
 
     if found.error != "" then
         return Err(migration_error(migrations, found.migration, found.offset, found.error))
@@ -420,10 +420,10 @@ fn postgres_found(
 
     applied =
         migrations
-        |> Iter.map(fn m -> pg.Migration{path: m.path, text: m.text})
+        |> Iter.map(fn m -> postgres::describe.Migration{path: m.path, text: m.text})
         |> Iter.to_list()
 
-    found = pg.describe(url, applied, statements)
+    found = postgres::describe.describe(url, applied, statements)
 
     if found.error != "" then
         if found.migration == "" then return Err("${db.name}: ${found.error}")
@@ -449,7 +449,7 @@ end
 // A Postgres table as the generated code reads it. A column of a type
 // sqlkit has no family for is read as text, with a note; an enum type's
 // column is an enum, and `citext` is text by design.
-fn postgres_table(t: pg.Table, migrations: List<Input>) -> Table
+fn postgres_table(t: postgres::describe.Table, migrations: List<Input>) -> Table
     migration_text = text_of(migrations, t.migration)
 
     columns =
@@ -496,7 +496,10 @@ end
 
 // A Postgres query's result columns as the generated code reads them, or
 // its error.
-fn postgres_columns(name: String, s: pg.Statement) -> Result<List<Column>, QueryError>
+fn postgres_columns(
+    name: String,
+    s:    postgres::describe.Statement,
+) -> Result<List<Column>, QueryError>
     if s.error != "" then return Err(QueryError{message: s.error, offset: s.offset})
 
     Ok(
@@ -623,7 +626,7 @@ fn line_at(text: String, index: Int) -> Int
     line + 1
 end
 
-fn table(t: describe.Table, migrations: List<Input>) -> Table
+fn table(t: sqlite::describe.Table, migrations: List<Input>) -> Table
     values = enum_values(t.sql)
     migration_text = text_of(migrations, t.migration)
     table_line = line_of_word(migration_text, t.name, "")
@@ -747,7 +750,7 @@ end
 /// A query's result columns as SQLite describes them, or its error.
 fn columns(
     tokens: List<Token>,
-    s:      describe.Statement,
+    s:      sqlite::describe.Statement,
     tables: List<String>,
 ) -> Result<List<Column>, QueryError>
     if s.error != "" then return Err(QueryError{message: s.error, offset: s.offset})

@@ -16,6 +16,7 @@ var unformattedAllowed = map[string]string{
 	"internal/irbuild/testdata/normalize.nomi":             "spells composed and decomposed strings as `\\u{...}` escapes, which nomi fmt decodes into identical-looking text",
 	"tree-sitter-nomi/test/highlight/predicate_names.nomi": "asserts the highlight of a `?` name in an import's member list with a `// ^` comment under the import; nomi fmt puts a blank line between the import and the comment, so the carets point at no code",
 	"tree-sitter-nomi/test/highlight/bodies.nomi":          "asserts the highlight of `begin` in `x = begin` with a `// ^` comment in the block's body; nomi fmt moves the block under the binding, where no comment in the body can point at the keyword",
+	"tree-sitter-nomi/test/highlight/question.nomi":        "assertions sit under a `then` stage that nomi fmt moves to a line of its own, with a blank line before the assertion comments",
 }
 
 // TestTrackedNomiFilesAreFormatted formats every tracked .nomi file and fails

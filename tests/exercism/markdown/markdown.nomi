@@ -16,7 +16,7 @@ pub fn parse(markdown: String) -> String
     markdown
     |> String.lines()
     |> Iter.map(block)
-    |> Iter.chunk_by(&(&1 is .Item(_)))
+    |> Iter.chunk_by(fn b -> b is .Item(_))
     |> Iter.map(render_run)
     |> String.join()
 end

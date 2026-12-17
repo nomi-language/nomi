@@ -57,7 +57,7 @@ pub host type Dynamic
 
     /// The value at a dotted path of field names: `Dynamic.path(d, "a.b.c")`
     /// is
-    /// `d |> Dynamic.field("a")? |> Dynamic.field("b")? |> Dynamic.field("c")`.
+    /// `d |> try Dynamic.field("a") |> try Dynamic.field("b") |> Dynamic.field("c")`.
     /// A path names fields only; use `index` for a list. An empty segment
     /// (`"a..b"`) is an `Err`.
     //! import std::json.Json
@@ -155,7 +155,7 @@ pub host type Dynamic
     //! d = Json.to_dynamic(Json.Obj{"user" => Json.Obj{"zip" => Json.String("x")}})
     //! zip = Dynamic.at_field(d, "user", fn user -> Dynamic.at_field(user, "zip", Dynamic.as_int))
     //!
-    //! assert zip |> Result.map_err(&Display.to_string(&1)) == Err(
+    //! assert zip |> Result.map_err(Display.to_string) == Err(
     //!     "decode error at user.zip: expected Int, got String"
     //! )
     //

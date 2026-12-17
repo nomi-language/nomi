@@ -41,17 +41,7 @@ func (r *completionRequest) expectedType() analysis.Type {
 				return nil
 			}
 			idx := h.path[len(h.path)-1-i].index
-			if _, ok := node.(*ast.FieldAccessor); ok {
-				if t := r.accessorParamType(h, i+1, p, idx); t != nil {
-					return t
-				}
-			}
 			return r.paramType(h, i+1, p, idx, "")
-		case *ast.FieldAccessor:
-			// A segment of `.address.ci‸`: the accessor's own expectation.
-			if field != "Path" {
-				return nil
-			}
 		case *ast.NamedArg:
 			if call, ok := r.parentCall(h, i+1); ok {
 				return r.paramType(h, i+2, call, -1, p.Name)

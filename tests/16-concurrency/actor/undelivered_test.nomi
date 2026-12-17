@@ -1,0 +1,131 @@
+// std/actors: the `on_undelivered` of `Actor.get_and_update`. Once its
+// function has answered, either the call returns the answer or the actor
+// runs `on_undelivered` on it, once. A pool that lends items counts them right
+// however its callers stop.
+import
+    std::actors.{self, Actor}
+    std::actors.Turn.Ready
+    std::duration.Duration
+    std::tasks.{Outcome, Task}
+    std::testing.Clock
+    std::timer
+end
+
+// Borrows an item from a pool whose value is the count it has lent, after
+// `wait`. An item nobody read goes back.
+fn borrow(pool: Actor<Int>, wait: Duration = Duration.seconds(0)) -> Result<Int, actors.Error>
+    Actor.get_and_update(pool, on_undelivered: give_back, fn lent ->
+        timer.sleep(wait)
+        Ready((lent + 1, lent + 1))
+    end)
+end
+
+fn give_back(lent: Int, _item: Int) -> Int
+    lent - 1
+end
+
+fn return_item(pool: Actor<Int>, _item: Int) -> Unit
+    _ = Actor.send(pool, fn lent -> lent - 1)
+end
+
+fn lent(pool: Actor<Int>) -> Result<Int, actors.Error>
+    Actor.get(pool, fn n -> Ready(n))
+end
+
+// Borrows from a pool that lends at one second, cancels the caller at
+// `limit`, returns an item the call gave, and answers how the caller ended
+// and how many items the pool has lent after. Canceling the caller's task
+// itself, not a `Task.with_timeout` around the call, means a call that returned
+// is never thrown away.
+fn cancel_at(limit: Duration) -> (Outcome<Result<Int, actors.Error>>, Result<Int, actors.Error>)
+    concurrent scope
+        pool = Actor.new(scope, 0)
+        caller = Task.spawn(scope, fn -> borrow(pool, wait: Duration.seconds(1)))
+        timer.sleep(limit)
+        Task.cancel(caller)
+        got = Task.outcome(caller)
+
+        case got
+            .Completed(Ok(item)) -> return_item(pool, item)
+            _                    -> Unit
+        end
+
+        (got, lent(pool))
+    end
+end
+
+group "an answer nobody read"
+    // A sleep ends once every task waits, so it orders the tasks.
+    clock Clock.Virtual
+
+    test "a caller canceled before the answer leaves nothing lent"
+        count =
+            concurrent scope
+                pool = Actor.new(scope, 0)
+                running = Task.spawn(scope, fn -> borrow(pool, wait: Duration.seconds(1)))
+                timer.sleep(Duration.milliseconds(10))
+                queued = Task.spawn(scope, fn -> borrow(pool))
+                timer.sleep(Duration.milliseconds(10))
+                Task.cancel(queued)
+                Task.cancel(running)
+                _ = Task.outcome(queued)
+                _ = Task.outcome(running)
+                lent(pool)
+            end
+
+        assert count == Ok(0)
+    end
+
+    test "a caller canceled as the answer comes gets the item or the pool takes it back"
+        // The attempt answers at one second.
+        (early, early_lent) = cancel_at(Duration.milliseconds(999))
+        (on_time, on_time_lent) = cancel_at(Duration.seconds(1))
+        (late, late_lent) = cancel_at(Duration.milliseconds(1001))
+
+        assert early == Outcome.Canceled
+        assert early_lent == Ok(0)
+        // At the answer, either side may come first.
+        assert on_time == Outcome.Canceled or on_time == Outcome.Completed(Ok(1))
+        assert on_time_lent == Ok(0)
+        assert late == Outcome.Completed(Ok(1))
+        assert late_lent == Ok(0)
+    end
+
+    test "a caller that read its answer keeps the item"
+        (got, count) =
+            concurrent scope
+                pool = Actor.new(scope, 0)
+                got = borrow(pool)
+                (got, lent(pool))
+            end
+
+        assert got == Ok(1)
+        assert count == Ok(1)
+    end
+end
+
+// On the real clock, a cancellation lands anywhere in a call: before it is
+// sent, while it is queued or its attempt runs, or after the answer came
+// and before the call returned it. Each caller computes for a different
+// while before it is canceled, and returns what it got.
+test "callers canceled at any point leave nothing lent"
+    count =
+        concurrent scope
+            pool = Actor.new(scope, 0)
+
+            Iter.each(1..=500, fn n ->
+                caller = Task.spawn(scope, fn -> borrow(pool))
+                _ = Iter.reduce(1..=Int.remainder(n * 7, 2000), 0, fn total, k -> total + k)
+                Task.cancel(caller)
+
+                case Task.outcome(caller)
+                    .Completed(Ok(item)) -> return_item(pool, item)
+                    _                    -> Unit
+                end
+            end)
+
+            lent(pool)
+        end
+
+    assert count == Ok(0)
+end

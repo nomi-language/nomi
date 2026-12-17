@@ -31,7 +31,7 @@ pub fn grep(
     named = Iter.count(files) > 1
 
     files
-    |> Iter.map(&search(&1, pattern, flags, named))
+    |> Iter.map(fn file -> search(file, pattern, flags, named))
     |> try Result.collect()
     |> Iter.flatten()
     |> Iter.to_list()

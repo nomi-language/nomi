@@ -132,21 +132,7 @@ func (r *refactorRequest) signature(name string, call *ast.Call) (string, bool) 
 	site := ast.Node(call)
 	if pipe, ok := r.parent[call].(*ast.Binary); ok && pipe.Op == "|>" && pipe.Right == call {
 		site = pipe
-		at := -1
-		for i, a := range args {
-			if hasPlaceholderArg(a) {
-				at = i
-			}
-		}
-		if at < 0 {
-			args = append([]ast.Node{pipe.Left}, args...)
-		} else if named, ok := args[at].(*ast.NamedArg); ok {
-			na := *named
-			na.Value = pipe.Left
-			args[at] = &na
-		} else {
-			args[at] = pipe.Left
-		}
+		args = append([]ast.Node{pipe.Left}, args...)
 	}
 	used := map[string]bool{}
 	params := make([]string, len(args))
@@ -154,12 +140,7 @@ func (r *refactorRequest) signature(name string, call *ast.Call) (string, bool) 
 		pname := ""
 		value := a
 		switch v := a.(type) {
-		case *ast.Placeholder:
-			return "", false
 		case *ast.NamedArg:
-			if _, ok := v.Value.(*ast.Placeholder); ok {
-				return "", false
-			}
 			pname, value = v.Name, v.Value
 		case *ast.Ident:
 			pname = strings.TrimLeft(v.Name, "_")

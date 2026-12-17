@@ -1,0 +1,55 @@
+// A task's trap that no code read fails its block when the block's body
+// finishes, rather than vanishing.
+import
+    std::duration.Duration
+    std::tasks.{Outcome, Owner, Scope, Task}
+    std::timer
+end
+
+// Starts a task under `owner` that nobody awaits, and whose body traps.
+fn helper(owner: Owner)
+    _ = Owner.spawn(owner, fn ->
+        _ = must String.to_int("none")
+        Unit
+    end)
+end
+
+// Spawns a task that traps, and reads how it ended.
+fn helper_reads(scope: Scope) -> Outcome<Int>
+    work = Task.spawn(scope, fn -> must String.to_int("none"))
+    Task.outcome(work)
+end
+
+// The block finishes with the trap unread.
+fn unread() -> Int
+    concurrent scope
+        helper(scope)
+        timer.sleep(Duration.milliseconds(50))
+        7
+    end
+end
+
+// The block finishes with the trap read as a value.
+fn read() -> Int
+    concurrent scope
+        case helper_reads(scope)
+            Outcome.Failed(_) -> 7
+            _                 -> 0
+        end
+    end
+end
+
+fn outcome_of_unread() -> Outcome<Int>
+    concurrent scope
+        work = Task.spawn(scope, fn -> unread())
+        Task.outcome(work)
+    end
+end
+
+test "a trap no code read fails the block at its end"
+    assert Outcome.Failed(_) = outcome_of_unread()
+end
+
+test "a trap read with Task.outcome does not fail the block"
+    assert read() == 7
+end

@@ -1,0 +1,92 @@
+//# A job still running when the program shuts down is handed back to its
+//# queue once the worker's grace period ends. The store's actor is started
+//# in boot, before `main` starts the worker, so it is still open when the
+//# worker's claimer closes and releases its jobs: the program's actors
+//# close in reverse order of start. The program runs nested, since the
+//# release happens in the drain after `main`, and its logger writes to the
+//# output `compiler.run` returns.
+
+import std::compiler
+
+fn program() -> String
+    """
+    import
+      std::duration.Duration
+      std::actors.Actor
+      std::actors.Turn.Ready
+      std::io
+      std::jobs.{self, Failure, Job, Worker}
+      std::jobs::testing.{Memory, JobState}
+      std::json.{FromJson, ToJson}
+      std::log.Logger
+      std::sql::testing.Fake
+      std::supervisors.Supervisor
+      std::timer
+    end
+
+    struct Nap
+      name: String
+    end
+
+    derive ToJson for Nap
+    derive FromJson for Nap
+
+    fn nap(n: Nap) -> Result<Unit, Failure>
+      io.print(n.name)
+      _ = Actor.update(App.napping, fn _ -> Ready(True))
+      timer.sleep(Duration.minutes(10))
+      Ok(Unit)
+    end
+
+    once nap_job = Job.new("nap", timeout: Duration.hours(1), nap)
+
+    struct App
+      store:   Memory
+      worker:  Worker
+      fakes:   Supervisor
+      napping: Actor<Bool>
+    end
+
+    fn boot() -> Result<App, String>
+      store = Memory.new(Supervisor.new(max_running: 1))
+      Ok(App{
+        store:,
+        worker: Worker.new(
+          store,
+          max_running:      1,
+          poll:             Duration.milliseconds(10),
+          shutdown_timeout: Duration.milliseconds(50),
+          logger:           Logger.text(io.stdout),
+        ),
+        fakes:   Supervisor.new(max_running: 1),
+        napping: Actor.new(Supervisor.new(max_running: 1), False),
+      })
+    end
+
+    // Whether the job's handler has started, looking every 10 ms, at most
+    // `checks` times. A job is `Running` from the moment it is claimed, which
+    // is before its handler's task has run a line, so the handler says so
+    // itself.
+    fn running?(checks: Int) -> Bool
+      claimed = Memory.jobs(App.store) |> Iter.any_match?(fn job -> job.state == JobState.Running)
+      running = claimed and Actor.get(App.napping, fn napping -> Ready(napping)) == Ok(True)
+      if running or checks == 0 then return running
+      timer.sleep(Duration.milliseconds(10))
+      running?(checks - 1)
+    end
+
+    fn main()
+      must Worker.start(App.worker, [nap_job])
+      _ = must jobs.enqueue(App.store, Fake.new(App.fakes), nap_job, Nap{name: "Sloth"})
+      if not running?(500) then io.print("the job never started")
+    end
+    """
+end
+
+test "a job running at shutdown is released after the grace period"
+    assert Ok(out) = compiler.run(program())
+    assert "Sloth" in out
+    assert "msg=\"jobs: released\" count=1" in out
+    assert not ("release failed" in out)
+    assert not ("never started" in out)
+end

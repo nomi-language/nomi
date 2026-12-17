@@ -41,8 +41,8 @@ type Binding struct {
 	// keep unwinding the task. Set too on the Funcs rows that trap: on a
 	// value past a range (std/random's range checks, a TLS cipher suite
 	// past 16 bits), std/calendar's zoned civil shifts on a broken
-	// invariant (a DateTime's zone loads), and std/canvas/host's `present`
-	// and `sounding` with no display; unset on the other Funcs rows, whose adapters
+	// invariant (a DateTime's zone loads), and std/canvas/host's crossings
+	// with no display; unset on the other Funcs rows, whose adapters
 	// recover.
 	PanicsPropagate bool
 	// Class is the effect the function needs from the target it runs on
@@ -51,7 +51,7 @@ type Binding struct {
 	Class string
 	// Pure marks a function that computes its answer from its operands
 	// alone and acts on nothing outside the machine: no output, files,
-	// network, clock, the system's entropy, tasks or channels. A crossing
+	// network, clock, the system's entropy, tasks or actors. A crossing
 	// into it may run where an effect may not (a subtype rule, a typed
 	// literal's handler, a `check`, a debugger's evaluation; the vm package
 	// doc, "Effects"). Unset, the crossing is an effect. What a call costs
@@ -402,10 +402,12 @@ func Funcs() []Binding {
 		{Name: "String.uppercase_in", Fn: stdstrings.HostUppercaseIn, Pure: true},
 		{Name: "strings.join_list_raw", Fn: stdformat.HostJoinList, Pure: true},
 		// A frame drawn on the display the machine's host gave it, what
-		// sounds on it, and a sound handed to it alone.
+		// sounds on it, a sound handed to it alone, and its input at its
+		// next tick, whose controllers are stdcanvas.Controller values.
 		{Name: "canvas/host.present", Fn: stdcanvas.Present, PanicsPropagate: true, Class: ClassDisplay, World: Outside},
 		{Name: "canvas/host.sounding", Fn: stdcanvas.Sounding, PanicsPropagate: true, Class: ClassDisplay, World: Outside},
 		{Name: stdcanvas.PlayCrossing, Fn: stdcanvas.Play, PanicsPropagate: true, Class: ClassDisplay, World: Outside},
+		{Name: "canvas/host.next_input", Fn: stdcanvas.NextInput, PanicsPropagate: true, Class: ClassDisplay, World: Outside},
 	}
 }
 
@@ -636,13 +638,37 @@ func RtFuncs() []Binding {
 		{Name: "code_points.Codepoint.separator?", Fn: rt.CodepointIsSeparator, Pure: true},
 		{Name: "code_points.Codepoint.control?", Fn: rt.CodepointIsControl, Pure: true},
 		{Name: "strings.String.to_codepoints", Fn: rt.StringToCodepoints, Pure: true},
-		{Name: "context.Context.with_timeout", Fn: rt.ContextWithTimeout, World: Outside},
-		{Name: "context.Context.root", Fn: rt.ContextRoot, Pure: true},
 		{Name: "json.Json.decode", Fn: rt.JsonDecode, Pure: true},
 		{Name: "json.Json.encode", Fn: rt.JsonEncode, Pure: true},
 		{Name: "timer.sleep", Fn: rt.TimerSleep, World: Outside},
+		{Name: "timer.slept?", Fn: rt.TimerSlept, World: Outside},
 		{Name: "supervisors.Supervisor.new_exact", Fn: rt.SupervisorNewExact, World: Inside},
-		{Name: "supervisors.Supervisor.flush_bounded", Fn: rt.SupervisorFlushBounded, World: Outside},
+		{Name: "supervisors.Supervisor.flush", Fn: rt.SupervisorFlush, World: Outside},
+		{Name: "supervisors.Supervisor.unfinished", Fn: rt.SupervisorUnfinished, World: Inside, Held: true},
+		{Name: "actors/host.Slot.new", Fn: rt.ReplySlotNew, World: Inside},
+		{Name: "actors/host.Slot.answer?", Fn: rt.ReplySlotAnswer, World: Inside, Held: true},
+		{Name: "actors/host.Slot.refuse", Fn: rt.ReplySlotRefuse, World: Inside, Held: true},
+		{Name: "actors/host.Slot.wait?", Fn: rt.ReplySlotWait, World: Inside, Held: true},
+		{Name: "actors/host.Slot.value", Fn: rt.ReplySlotValue, World: Inside, Held: true},
+		{Name: "actors/host.Slot.withdraw?", Fn: rt.ReplySlotWithdraw, World: Inside, Held: true},
+		{Name: "streams/host.Queue.new", Fn: rt.StreamQueueNew, World: Inside},
+		{Name: "streams/host.Queue.put?", Fn: rt.StreamQueuePut, World: Inside, Held: true},
+		{Name: "streams/host.Queue.take", Fn: rt.StreamQueueTake, World: Inside, Held: true},
+		{Name: "streams/host.Queue.close", Fn: rt.StreamQueueClose, World: Inside, Held: true},
+		{Name: "streams/host.Queue.closed?", Fn: rt.StreamQueueClosed, World: Inside, Held: true},
+		{Name: "streams/host.Queue.closer", Fn: rt.StreamQueueCloser, World: Inside, Held: true},
+		{Name: "signals/host.subscribe", Fn: rt.SignalsSubscribe, World: Outside},
+		{Name: "signals/host.unsupported", Fn: rt.SignalsUnsupported, World: Inside},
+		{Name: "actors/host.Inbox.new", Fn: rt.ActorInboxNew, World: Inside},
+		{Name: "actors/host.Inbox.put?", Fn: rt.ActorInboxPut, World: Inside, Held: true},
+		{Name: "actors/host.Inbox.put_now", Fn: rt.ActorInboxPutNow, World: Inside, Held: true},
+		{Name: "actors/host.Inbox.put_after", Fn: rt.ActorInboxPutAfter, World: Outside},
+		{Name: "actors/host.Inbox.hand_back", Fn: rt.ActorInboxHandBack, World: Inside, Held: true},
+		{Name: "actors/host.Inbox.take", Fn: rt.ActorInboxTake, World: Inside, Held: true},
+		{Name: "actors/host.Inbox.close", Fn: rt.ActorInboxClose, World: Inside, Held: true},
+		{Name: "actors/host.Inbox.keep", Fn: rt.ActorInboxKeep, World: Inside, Held: true},
+		{Name: "actors/host.Inbox.kept", Fn: rt.ActorInboxKept, World: Inside, Held: true},
+		{Name: "actors/host.Inbox.closer", Fn: rt.ActorInboxCloser, Pure: true},
 		{Name: "assertions.AssertionFailure.format", Fn: rt.FormatNomiAssertionFailure, Pure: true},
 		{Name: "int.Int.to_decimal", Fn: rt.IntToDecimal, Pure: true},
 		{Name: "strings.String.to_decimal", Fn: rt.StringToDecimal, Pure: true},
@@ -660,10 +686,6 @@ func RtFuncs() []Binding {
 		{Name: "decimal.Decimal.normalize", Fn: rt.DecimalNormalize, Pure: true},
 		{Name: "decimal.Decimal.scale", Fn: rt.DecimalScale, Pure: true},
 		{Name: "strings.String.repeat", Fn: rt.StringRepeat, Pure: true, Unbounded: true},
-		{Name: "context.Context.deadline", Fn: rt.ContextDeadline, World: Outside},
-		{Name: "context.Context.deadline_remaining", Fn: rt.ContextDeadlineRemaining, World: Outside},
-		{Name: "context.Context.with_deadline", Fn: rt.ContextWithDeadline, Pure: true},
-		{Name: "context.Context.inspect", Fn: rt.ContextInspect, Pure: true},
 		{Name: "bytes.Bytes.to_list", Fn: rt.BytesToList, Pure: true},
 		{Name: "bytes.Bytes.from_list", Fn: rt.BytesFromList, Pure: true},
 		{Name: "strings.String.normalize", Fn: stdstrings.Normalize, Pure: true},
@@ -928,10 +950,6 @@ func RtFuncs() []Binding {
 		{Name: "terminal/host.enter_raw", Fn: stdterminal.EnterRaw, World: Outside},
 		{Name: "terminal/host.leave_raw", Fn: stdterminal.LeaveRaw, World: Outside},
 		{Name: "terminal/host.read_byte", Fn: stdterminal.ReadByte, World: Outside},
-		// std/canvas's crossings draw on the display the machine's host
-		// gave it, and wait for its ticks. `present` takes std::picture's
-		// steps as stdcanvas.Step values, so it is a Funcs row.
-		{Name: "canvas/host.next_input", Fn: stdcanvas.NextInput, Class: ClassDisplay, World: Outside},
 		{Name: "process/host.start", Fn: stdprocess.Start, Class: ClassProcesses, World: Outside},
 		{Name: "process/host.child_stdin", Fn: stdprocess.Stdin, World: Inside, Held: true},
 		{Name: "process/host.child_stdout", Fn: stdprocess.Stdout, World: Inside, Held: true},
@@ -988,6 +1006,9 @@ func RtFuncs() []Binding {
 		{Name: "wasm/host.memory_write", Fn: stdwasm.MemoryWrite, World: Inside, Held: true},
 		{Name: "wasm/host.memory_size", Fn: stdwasm.MemorySize, World: Inside, Held: true},
 		{Name: "iter.as_count", Fn: rt.IntAsCount, Pure: true},
+		// A generic host function's type parameter crosses as the machine's
+		// own value; std/testing's test holds the crossing end to end.
+		{Name: "testing.last_or", Fn: rt.ListLastOr, Pure: true},
 		// Byte-level primitives for binary formats and wire protocols:
 		// std/bytes's reads at an index, searches, UTF-8 repair and
 		// Builder, and std/int's and std/float's machine-word operations.

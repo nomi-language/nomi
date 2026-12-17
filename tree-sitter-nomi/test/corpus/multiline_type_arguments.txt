@@ -349,7 +349,7 @@ Multi-line turbofish
 ================================================================================
 
 fn main()
-    ch = Channel.buffered<
+    xs = Iter.repeat<
         Int // i
     >(4)
 end
@@ -495,7 +495,7 @@ Typed binding with a module-qualified annotation
 ================================================================================
 
 fn main()
-    ch: channels.Channel<String> = channels.Channel.buffered<String>(1)
+    r: ranges.ClosedRange<Int> = ranges.Range.from<Int>(1)
     b: shapes.Shape = .Ring{r: 7}
 end
 

@@ -331,7 +331,7 @@ func TestFormat_UnaryNot(t *testing.T) {
 		{"not x |> f()\n", "not x |> f()\n"},
 		{"x |> not f()\n", "x |> not f()\n"},
 		{"x |> not  not must f() |> g()\n", "x |> not not must f() |> g()\n"},
-		{"y = &(not f(&1))\n", "y = &(not f(&1))\n"},
+		{"y = fn x -> not f(x)\n", "y = fn x -> not f(x)\n"},
 	} {
 		got, err := Format(tc.src)
 		if err != nil {
@@ -361,11 +361,7 @@ func TestFormat_In(t *testing.T) {
 		{"(a < b) in flags\n", "(a < b) in flags\n"},
 		{"x in xs |> Iter.to_set()\n", "x in xs |> Iter.to_set()\n"},
 		{"x + 1 in xs\n", "x + 1 in xs\n"},
-		{"y = &(&1 in seen)\n", "y = &(&1 in seen)\n"},
-		{"y = &\"id ${&1}\"\n", "y = &\"id ${&1}\"\n"},
-		{"y = &\"a${&1}\" + \"b\"\n", "y = &\"a${&1}\" + \"b\"\n"},
-		{"y = &Sql\"id = ${&1}\"\n", "y = &Sql\"id = ${&1}\"\n"},
-		{"y = &(\"id ${&1}\")\n", "y = &(\"id ${&1}\")\n"},
+		{"y = fn x -> x in seen\n", "y = fn x -> x in seen\n"},
 		{"y = x\n    in seen\n", "y = x in seen\n"},
 	} {
 		got, err := Format(tc.src)
@@ -398,7 +394,7 @@ func TestFormat_Is(t *testing.T) {
 		{"x is P{kind: .A, n: _}\n", "x is P{kind: .A, n: _}\n"},
 		{"x is [_, ..]\n", "x is [_, ..]\n"},
 		{"x is -1\n", "x is -1\n"},
-		{"y = &(&1 is .Item(_))\n", "y = &(&1 is .Item(_))\n"},
+		{"y = fn x -> x is .Item(_)\n", "y = fn x -> x is .Item(_)\n"},
 	} {
 		got, err := Format(tc.src)
 		if err != nil {
@@ -2211,7 +2207,7 @@ end
 // single line and round-trips unchanged.
 func TestFormat_EmptyConformanceBlock(t *testing.T) {
 	src := `pub struct AppEnv
-    context: Context
+    port: Int
 end
 
 impl AppLike for AppEnv end
@@ -3057,24 +3053,6 @@ func TestFormat_TupleItem_Second(t *testing.T) {
 	got, _ := Format("x = pair.second\n")
 	if got != "x = pair.second\n" {
 		t.Errorf("got %q", got)
-	}
-}
-
-func TestFormat_PartialApp(t *testing.T) {
-	got, _ := Format("f = &add(1, &1)\n")
-	if got != "f = &add(1, &1)\n" {
-		t.Errorf("got %q", got)
-	}
-}
-
-func TestFormat_PartialApp_Pipe(t *testing.T) {
-	// Placeholder used in pipe target: `10 |> divide(100, _)`. Written inline
-	// and within budget, the chain stays on one line (width-based pipes).
-	src := "x = 10 |> then &divide(100, &1)\n"
-	want := "x = 10 |> then &divide(100, &1)\n"
-	got, _ := Format(src)
-	if got != want {
-		t.Errorf("got %q\nwant %q", got, want)
 	}
 }
 
@@ -4794,7 +4772,7 @@ end
 
 func TestFormat_ImportGroups_BlankLineCollapses(t *testing.T) {
 	src := `import
-    std::context.Context
+    std::calendar.Days
     std::duration.Duration
 end
 
@@ -4809,7 +4787,7 @@ fn main()
 end
 `
 	want := `import
-    std::context.Context
+    std::calendar.Days
     std::duration.Duration
     std::io
     std::startup.Startup
@@ -6016,7 +5994,7 @@ func strconvI(i int) string {
 // A struct literal's values with no field names are an error the checker
 // reports; the formatter, which runs without it, keeps them.
 func TestFormat_PositionalStructLitKeepsItsValues(t *testing.T) {
-	src := "fn A()\n    s = Student{name:, &1.second, f(x) + 1}\nend\n"
+	src := "fn A()\n    s = Student{name:, p.second, f(x) + 1}\nend\n"
 	got, err := Format(src)
 	if err != nil || got != src {
 		t.Fatalf("Format = %q, %v; want it unchanged", got, err)

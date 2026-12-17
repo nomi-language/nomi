@@ -1,0 +1,25 @@
+// A call in one file dispatches to implementations written in two others,
+// each instantiated at the call's type argument.
+import
+    impls.Remote
+    runners.{Local, Runner}
+end
+
+fn all() -> List<Runner>
+    [Local{name: "here"}, Remote{reason: "away"}]
+end
+
+test "a dispatched call reaches each file's instance"
+    counts =
+        all()
+        |> Iter.map(fn r -> Runner.within(r, fn _x -> Ok(1)))
+        |> Iter.to_list()
+
+    texts =
+        all()
+        |> Iter.map(fn r -> Runner.within(r, fn _x -> Ok("t")))
+        |> Iter.to_list()
+
+    assert counts == [Ok(1), Err("away")]
+    assert texts == [Ok("t"), Err("away")]
+end

@@ -1,0 +1,137 @@
+// std/actors: a call belongs to its caller. A caller that stops waiting
+// withdraws its change, or stops the change running, and a change that
+// traps answers Trapped with the trap's text and leaves the value as it
+// was.
+import
+    std::actors.{self, Actor}
+    std::actors.Turn.Ready
+    std::duration.Duration
+    std::tasks.Task
+    std::testing.Clock
+    std::timer
+end
+
+// Counts the changes run to their end, after `wait`.
+fn bump(probe: Actor<Int>, wait: Duration = Duration.seconds(0)) -> Result<Int, actors.Error>
+    Actor.get_and_update(probe, fn count ->
+        timer.sleep(wait)
+        Ready((count + 1, count + 1))
+    end)
+end
+
+// Says it started, then waits an hour, longer than any test waits for it.
+fn stuck(probe: Actor<Int>, log: Actor<List<String>>) -> Result<Int, actors.Error>
+    Actor.get_and_update(probe, fn count ->
+        defer note(log, "deferred call ran")
+        note(log, "started")
+        timer.sleep(Duration.hours(1))
+        note(log, "went on")
+        Ready((count + 1, count + 1))
+    end)
+end
+
+fn note(log: Actor<List<String>>, line: String) -> Unit
+    _ = Actor.send(log, fn texts -> [..texts, line])
+end
+
+fn handled(probe: Actor<Int>) -> Result<Int, actors.Error>
+    Actor.get(probe, fn count -> Ready(count))
+end
+
+fn closed() -> Result<Int, String>
+    Err("the ledger is closed")
+end
+
+group "a call and its caller"
+    // A sleep ends once every task waits, so it orders the tasks.
+    clock Clock.Virtual
+
+    test "a call withdrawn while it is queued is never run"
+        count =
+            concurrent scope
+                probe = Actor.new(scope, 0)
+                first = Task.spawn(scope, fn -> bump(probe, wait: Duration.seconds(1)))
+                timer.sleep(Duration.milliseconds(10))
+
+                // Queued behind the first, which sleeps for a second.
+                second = Task.spawn(scope, fn -> bump(probe))
+                timer.sleep(Duration.milliseconds(10))
+
+                Task.cancel(second)
+                _ = Task.outcome(second)
+                _ = Task.await(first)
+                handled(probe)
+            end
+
+        assert count == Ok(1)
+    end
+
+    test "a caller canceled while its change runs stops the change"
+        (lines, count) =
+            concurrent outer
+                log = Actor.new(outer, [])
+
+                count =
+                    concurrent scope
+                        probe = Actor.new(scope, 0)
+                        _ = bump(probe)
+                        caller = Task.spawn(scope, fn -> stuck(probe, log))
+
+                        // Once the change has started.
+                        timer.sleep(Duration.milliseconds(10))
+
+                        Task.cancel(caller)
+                        _ = Task.outcome(caller)
+                        handled(probe)
+                    end
+
+                (Actor.get(log, fn lines -> Ready(lines)), count)
+            end
+
+        assert lines == Ok(["started", "deferred call ran"])
+        assert count == Ok(1)
+    end
+
+    test "a call Task.with_timeout gives up on leaves the value as it was"
+        (late, count) =
+            concurrent scope
+                probe = Actor.new(scope, 0)
+                _ = bump(probe)
+
+                late = Task.with_timeout(Duration.seconds(1), fn ->
+                    bump(probe, wait: Duration.seconds(5))
+                end)
+
+                (late, handled(probe))
+            end
+
+        assert Err(_) = late
+        assert count == Ok(1)
+    end
+
+    test "a change that traps answers Trapped with the trap's text and leaves the value"
+        (crashed, value) =
+            concurrent scope
+                tally = Actor.new(scope, 1)
+                // An `Err` under `must` traps the change.
+                crashed = Actor.update(tally, fn n -> Ready(n + must closed()))
+                (crashed, Actor.get(tally, fn n -> Ready(n)))
+            end
+
+        // The block did not fail at its end, or the test would have.
+        assert crashed
+            == Err(actors.Error.Trapped("line 117: `closed()` failed: the ledger is closed"))
+
+        assert value == Ok(1)
+    end
+
+    test "a call waits as long as its change takes"
+        // Longer than any default limit would be.
+        answered =
+            concurrent scope
+                bump(Actor.new(scope, 0), wait: Duration.minutes(10))
+            end
+
+        assert answered == Ok(1)
+    end
+end

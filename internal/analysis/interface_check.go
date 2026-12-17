@@ -823,7 +823,6 @@ func (pi *ProgramInterfaces) check(key string, closure map[string]bool, relevant
 	if key == pi.sp.Entry {
 		out.Check = CheckTypes(fa, nodes)
 		out.EntryChecks = AnalyzeIterSensitivity(fa, nodes)
-		out.EntryChecks = append(out.EntryChecks, CheckConcurrentScope(fa, nodes)...)
 		out.EntryChecks = append(out.EntryChecks, CheckTaskLifetime(fa, nodes)...)
 		out.FrontEnd = frontEnd
 	} else {

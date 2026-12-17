@@ -1,0 +1,203 @@
+// An interface function with type parameters of its own, called on a value
+// held as the interface: the call dispatches on the value's run-time type to
+// that type's function at the call's type arguments.
+interface Runner
+    fn label(runner: self) -> String
+    fn within<T>(runner: self, body: (Runner) -> Result<T, String>) -> Result<T, String>
+
+    open fn tagged<T>(runner: self, value: T, show: (T) -> String) -> String
+        Runner.label(runner) + ": " + show(value)
+    end
+    fn pair<A, B>(runner: self, first: A, second: B) -> (A, B)
+end
+
+struct Plain
+    name: String
+end
+
+impl Runner for Plain
+    fn label(runner: Plain) -> String
+        runner.name
+    end
+
+    fn within<T>(runner: Plain, body: (Runner) -> Result<T, String>) -> Result<T, String>
+        body(runner)
+    end
+
+    fn pair<A, B>(_runner: Plain, first: A, second: B) -> (A, B)
+        (first, second)
+    end
+end
+
+struct Failing
+    reason: String
+end
+
+impl Runner for Failing
+    fn label(_runner: Failing) -> String
+        "failing"
+    end
+
+    fn within<U>(runner: Failing, _body: (Runner) -> Result<U, String>) -> Result<U, String>
+        Err(runner.reason)
+    end
+
+    fn tagged<V>(_runner: Failing, value: V, show: (V) -> String) -> String
+        "failed on " + show(value)
+    end
+
+    fn pair<Y, X>(_runner: Failing, first: X, second: Y) -> (X, Y)
+        (first, second)
+    end
+end
+
+struct Point
+    x: Int
+    y: Int
+end
+
+struct Holder
+    runner: Runner
+end
+
+interface Gets<E>
+    fn get<T>(g: self, extra: E, make: (E) -> T) -> T
+end
+
+impl Gets<Int> for Point
+    fn get<T>(p: Point, extra: Int, make: (Int) -> T) -> T
+        make(p.x + p.y + extra)
+    end
+end
+
+struct Tagged<A>
+    tag: A
+    n:   Int
+end
+
+impl Runner for Tagged<A>
+    fn label(t: Tagged<A>) -> String
+        "tagged ${t.n}"
+    end
+
+    fn within<T>(t: Tagged<A>, body: (Runner) -> Result<T, String>) -> Result<T, String>
+        body(t)
+    end
+
+    fn pair<A2, B2>(_t: Tagged<A>, first: A2, second: B2) -> (A2, B2)
+        (first, second)
+    end
+end
+
+fn choose(plain: Bool) -> Runner
+    if plain then
+        Plain{name: "plain"}
+    else
+        Failing{reason: "no"}
+    end
+end
+
+fn count(runner: Runner) -> Result<Int, String>
+    Runner.within(runner, fn _r -> Ok(1))
+end
+
+fn through<C>(runner: C) -> Result<Int, String> where C: Runner
+    C.within(runner, fn r -> Ok(String.length(Runner.label(r))))
+end
+
+fn lift<X>(runner: Runner, value: X) -> Result<X, String>
+    Runner.within(runner, fn _r -> Ok(value))
+end
+
+fn show_point(p: Point) -> String
+    "(${p.x}, ${p.y})"
+end
+
+test "a required function dispatches at the call's type argument"
+    assert count(Plain{name: "a"}) == Ok(1)
+    assert count(Failing{reason: "down"}) == Err("down")
+end
+
+test "one program instantiates the function at several types"
+    runner = choose(True)
+
+    assert Runner.within(runner, fn _r -> Ok(5)) == Ok(5)
+    assert Runner.within(runner, fn _r -> Ok(Point{x: 1, y: 2})) == Ok(Point{x: 1, y: 2})
+    assert Runner.within(runner, fn _r -> Ok(Ok("in") as Result<String, Int>)) == Ok(Ok("in"))
+    assert Runner.within(runner, fn r -> Ok(Runner.label(r))) == Ok("plain")
+
+    case Runner.within(runner, fn _r -> Ok(fn n: Int -> n + 1))
+        Ok(step) ->
+            assert step(2) == 3
+
+        Err(message) ->
+            assert message == ""
+    end
+end
+
+test "the implementation is chosen at run time"
+    assert Runner.within(choose(True), fn _r -> Ok(Point{x: 3, y: 4})) == Ok(Point{x: 3, y: 4})
+    assert Runner.within(choose(False), fn _r -> Ok(Point{x: 3, y: 4})) == Err("no")
+end
+
+test "an open default and its override dispatch at the call's type argument"
+    assert Runner.tagged(choose(True), 7, fn n -> "${n}") == "plain: 7"
+    assert Runner.tagged(choose(False), 7, fn n -> "${n}") == "failed on 7"
+    assert Runner.tagged(choose(True), Point{x: 1, y: 2}, show_point) == "plain: (1, 2)"
+    assert Runner.tagged(choose(False), Point{x: 1, y: 2}, show_point) == "failed on (1, 2)"
+end
+
+test "an impl names and orders its type parameters as it likes"
+    assert Runner.pair(choose(True), 1, "one") == (1, "one")
+    assert Runner.pair(choose(False), 1, "one") == (1, "one")
+    assert Runner.pair(choose(False), Point{x: 0, y: 0}, True) == (Point{x: 0, y: 0}, True)
+end
+
+test "a value in a struct field and in a list dispatches"
+    holder = Holder{runner: Failing{reason: "held"}}
+    runners: List<Runner> = [Plain{name: "first"}, Failing{reason: "second"}]
+
+    assert Runner.within(holder.runner, fn _r -> Ok(2)) == Err("held")
+
+    oks =
+        runners
+        |> Iter.map(fn r -> Runner.within(r, fn _x -> Ok(True)))
+        |> Iter.to_list()
+
+    tags =
+        runners
+        |> Iter.map(fn r -> Runner.tagged(r, 1.5, fn f -> "${f}"))
+        |> Iter.to_list()
+
+    assert oks == [Ok(True), Err("second")]
+    assert tags == ["first: 1.5", "failed on 1.5"]
+end
+
+test "a bound type parameter held as the interface dispatches"
+    held: Runner = Plain{name: "bound"}
+
+    assert through(held) == Ok(5)
+    assert through(choose(False)) == Err("no")
+    assert through(Plain{name: "direct"}) == Ok(6)
+end
+
+test "a call inside a generic function dispatches at its instance's type"
+    assert lift(choose(True), "text") == Ok("text")
+    assert lift(choose(True), [1, 2]) == Ok([1, 2])
+    assert lift(choose(False), 3) == Err("no")
+end
+
+test "a generic interface's instance dispatches at the call's type argument"
+    getter: Gets<Int> = Point{x: 1, y: 2}
+
+    assert Gets.get(getter, 10, fn n -> "${n}") == "13"
+    assert Gets.get(getter, 10, fn n -> n * 2) == 26
+end
+
+test "an impl for a generic type dispatches at the call's type argument"
+    runner: Runner = Tagged{tag: "t", n: 4}
+
+    assert Runner.within(runner, fn r -> Ok(Runner.label(r))) == Ok("tagged 4")
+    assert Runner.tagged(runner, 2, fn n -> "${n}") == "tagged 4: 2"
+    assert Runner.pair(runner, "a", 1) == ("a", 1)
+end

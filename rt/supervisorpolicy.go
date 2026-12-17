@@ -77,37 +77,6 @@ const (
 	TagExit   uint8 = 2
 )
 
-// Wait is `std/supervisors.Wait`: how long `Supervisor.flush` is willing to
-// block.
-//
-// A union rather than a Duration with a magic "forever", which std states as a
-// design decision: an unbounded wait is a different thing from a long one.
-type Wait struct {
-	// Tag is 1 for Forever and 2 for UpTo.
-	Tag uint8
-	// UpTo is the bound, meaningful only at Tag 2.
-	UpTo Duration
-}
-
-// Tag values for Wait, in declaration order.
-const (
-	TagForever uint8 = 1
-	TagUpTo    uint8 = 2
-)
-
-// FlushOutcome is `std/supervisors.FlushOutcome`: how a `Supervisor.flush`
-// ended.
-type FlushOutcome struct {
-	// Tag is 1 for Flushed and 2 for TimedOut.
-	Tag uint8
-}
-
-// Tag values for FlushOutcome, in declaration order.
-const (
-	TagFlushed  uint8 = 1
-	TagTimedOut uint8 = 2
-)
-
 // backoffOrDefault reads a schedule, treating a never-constructed Backoff as
 // the built-in one.
 //

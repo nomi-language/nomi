@@ -255,7 +255,7 @@ type implChoice struct {
 
 // selectImpl picks the candidate a call of m takes. argTys holds each
 // parameter's argument type, nil for a parameter with no argument or one
-// whose type depends on the parameter's (a `.Variant`, a placeholder).
+// whose type depends on the parameter's (a `.Variant`).
 // expected is the type the call's result flows into, or nil.
 func (c *checker) selectImpl(cands []implCandidate, iface *InterfaceType, m *MethodSig, self Type, argTys []Type, expected Type) implChoice {
 	var fits []implCandidate
@@ -492,7 +492,7 @@ func isArgUndetermined(arg ast.Node) bool {
 		arg = na.Value
 	}
 	switch arg.(type) {
-	case *ast.Placeholder, *ast.Capture, *ast.DotVariant:
+	case *ast.DotVariant:
 		return true
 	}
 	return false
@@ -562,32 +562,13 @@ func (c *checker) selectCallImpl(n *ast.Call, expected Type, piped ast.Node, pip
 		shift = 1
 	}
 	// The call's own arguments go where every call's do (placeArgs).
-	for i, slot := range placeArgs(n.Args, shift, m.ParamNames, m.Params) {
+	for i, slot := range c.fa.placeArgs(n.Args, shift, m.ParamNames, m.Params) {
 		if slot >= 0 && slot < len(argNodes) {
 			argNodes[slot] = n.Args[i]
 		}
 	}
-	// A partial application (`Holds.holds?(b, &1)` where a `(String) ->
-	// Bool` is expected): each placeholder takes the expected function's
-	// parameter of its number, and the call's result is that function's.
-	var partial *FuncType
-	if piped == nil && callHasPlaceholder(n.Args) {
-		if ft, isFn := resolveTypeVar(expected).(*FuncType); isFn {
-			partial = ft
-		}
-		expected = nil
-		if partial != nil {
-			expected = partial.Return
-		}
-	}
 	argTys := make([]Type, len(m.Params))
 	for i, arg := range argNodes {
-		if ph, isPh := unnamedArg(arg).(*ast.Placeholder); isPh && partial != nil && ph.N >= 1 && ph.N <= len(partial.Params) {
-			if pt := resolveTypeVar(partial.Params[ph.N-1]); !isUnresolvedVar(pt) && !containsTypeVar(pt) {
-				argTys[i] = pt
-			}
-			continue
-		}
 		switch {
 		case arg == nil || isArgUndetermined(arg):
 		case arg == piped:

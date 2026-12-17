@@ -12,15 +12,15 @@ import std::http.{Body, Client, ClientOptions, Cookie, CookieJar, Headers, Liste
 import std::duration.Duration
 import std::io.{self, Writer}
 import std::supervisors.Supervisor
+import std::tasks.Owner
 import std::url.Url
 
 struct App
     web: Supervisor
-    context: Context
 end
 
 fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{web: Supervisor.new(max_running: 8), context: Context.root()})
+    Ok(App{web: Supervisor.new(max_running: 8)})
 end
 
 fn handle(request: Request) -> Response
@@ -41,9 +41,6 @@ fn handle(request: Request) -> Response
                     Writer.print(w, "data: two")
                 end),
             }
-
-        "/deadline" ->
-            Response{body: Body.Text("${Context.deadline(App.context) |> Option.some?()} ${Context.deadline(request.context) |> Option.some?()}")}
 
         "/trap" ->
             todo
@@ -66,13 +63,12 @@ end
 
 fn main()
     listener = must http.listen(Server{address: "127.0.0.1:0", request_timeout: Some(Duration.seconds(30))})
-    _ = Supervisor.spawn(App.web, fn -> http.serve(listener, handle, App.web))
+    _ = Owner.spawn(App.web, fn -> http.serve(listener, handle, App.web))
     base = "http://${Listener.address(listener)}"
     io.print(get(base, "/hello"))
     posted = must http.post(must Url.parse("${base}/echo"), Body.Text("hi"))
     io.print("${Status.code(posted.status)} ${must Response.text(posted)}")
     io.print(get(base, "/stream"))
-    io.print(get(base, "/deadline"))
     io.print(get(base, "/trap"))
     io.print(get(base, "/nope"))
     client = Client.new(ClientOptions{cookies: Some(CookieJar.new())})
@@ -84,8 +80,8 @@ fn main()
 end
 `
 
-// A server answers requests with a Nomi handler: a body read and echoed, a
-// produced stream, the request's context under the app's Context field, a
+// A server answers requests with a Nomi handler, under a request_timeout
+// none of them reaches: a body read and echoed, a produced stream, a
 // trapping handler's 500, and a 404 the handler chose.
 func TestServer_AnswersWithAHandler(t *testing.T) {
 	got := run(t, serverProgram)
@@ -93,7 +89,6 @@ func TestServer_AnswersWithAHandler(t *testing.T) {
 		"200 hello nomi",
 		"201 POST hi",
 		"200 data: one\ndata: two",
-		"200 True True",
 		"500 Internal Server Error",
 		"404 no /nope",
 		"cookie ann",
@@ -103,6 +98,102 @@ func TestServer_AnswersWithAHandler(t *testing.T) {
 		if !strings.Contains(got, w) {
 			t.Errorf("output lacks %q:\n%s", w, got)
 		}
+	}
+}
+
+// A handler past the server's request_timeout is stopped and its client
+// gets a 503, and the server goes on to answer the next request: on a
+// server http.serve runs under a supervisor, and on one
+// testing.with_server runs as tasks of a block, which a request canceled
+// by its deadline used to end. The timeout bounds the handler's return and
+// not the writing of its response, so a body produced for longer than it
+// arrives whole, and a WebSocket answers past it.
+func TestServer_RequestTimeoutAnswers503AndTheServerGoesOn(t *testing.T) {
+	got := run(t, `import std::duration.Duration
+import std::http
+import std::http.{Body, Client, Listener, Request, Response, Server, Status}
+import std::http::testing
+import std::io.{self, Writer}
+import std::supervisors.Supervisor
+import std::tasks.Owner
+import std::timer
+import std::url.Url
+import std::websocket.{self, Message, WebSocket}
+
+struct App
+    web: Supervisor
+end
+
+fn boot(_startup: Startup) -> Result<App, String>
+    Ok(App{web: Supervisor.new(max_running: 8)})
+end
+
+fn handle(request: Request) -> Response
+    case request.url.path
+        "/slow" ->
+            timer.sleep(Duration.seconds(30))
+            Response{body: Body.Text("late")}
+
+        "/long" ->
+            Response{
+                body: Body.Produce(fn w ->
+                    try Writer.print(w, "first ")
+                    try Writer.flush(w)
+                    timer.sleep(Duration.milliseconds(300))
+                    Writer.print(w, "last")
+                end),
+            }
+
+        "/socket" ->
+            websocket.accept(request, fn ws ->
+                timer.sleep(Duration.milliseconds(300))
+                _ = WebSocket.send_text(ws, "still here")
+            end)
+
+        _ ->
+            Response{body: Body.Text("fast")}
+    end
+end
+
+// show is a response on one line, each newline of its body a "|".
+fn show(path: String, response: Response) -> String
+    "${path} ${Status.code(response.status)} ${String.replace(must Response.text(response), "\n", "|")}"
+end
+
+fn main()
+    limited = Server{request_timeout: Some(Duration.milliseconds(100))}
+    listener = must http.listen({..limited, address: "127.0.0.1:0"})
+    _ = Owner.spawn(App.web, fn -> http.serve(listener, handle, App.web))
+    base = "http://${Listener.address(listener)}"
+
+    Iter.each(["/slow", "/fast", "/long"], fn path ->
+        io.print("serve ${show(path, must http.get(must Url.parse("${base}${path}")))}")
+    end)
+
+    Listener.shutdown(listener)
+
+    testing.with_server(handle, server: limited, fn server ->
+        Iter.each(["/slow", "/fast", "/long"], fn path ->
+            url = must Url.resolve_text(server.url, path)
+            io.print("with_server ${show(path, must Client.get(server.client, url))}")
+        end)
+
+        ws = must websocket.connect(must Url.parse("ws://${server.url.host}/socket"))
+        reply = WebSocket.receive(ws)
+        _ = WebSocket.close(ws)
+        io.print("socket ${reply == Ok(Some(Message.Text("still here")))}")
+    end)
+end
+`)
+	want := "serve /slow 503 Service Unavailable|\n" +
+		"serve /fast 200 fast\n" +
+		"serve /long 200 first |last|\n" +
+		"with_server /slow 503 Service Unavailable|\n" +
+		"with_server /fast 200 fast\n" +
+		"with_server /long 200 first |last|\n" +
+		"socket True\n"
+	if got != want {
+		t.Errorf("output:\n%s\nwant:\n%s", got, want)
 	}
 }
 

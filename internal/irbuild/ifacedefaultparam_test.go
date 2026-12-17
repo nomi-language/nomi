@@ -32,7 +32,7 @@ end
 once base_times: Int = 1
 
 pub fn all(shapes: List<Shape>) -> List<String>
-    shapes |> Iter.map(&Shape.describe(&1)) |> Iter.to_list()
+    shapes |> Iter.map(Shape.describe) |> Iter.to_list()
 end
 `
 	const square = `pub struct Square

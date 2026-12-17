@@ -26,7 +26,7 @@ import
     bytes.Bytes
     display.Display
     equatable.Equatable
-    http::host as http_host
+    http::host
     instant.Instant
     int.{Int, PositiveInt}
     iter.Iter
@@ -36,6 +36,7 @@ import
     results.Result.{self, Err, Ok}
     strings.String
     supervisors.Supervisor
+    tasks.Owner
     unit.Unit
 end
 
@@ -87,7 +88,7 @@ pub struct Socket
     /// `Error.Other`.
     //! socket = must udp.bind("127.0.0.1:0")
     //! assert Socket.send_to(socket, String.to_bytes("hi"), Socket.local_address(socket)) == Ok(Unit)
-    //! assert Socket.receive(socket) |> Result.map(.first) == Ok(String.to_bytes("hi"))
+    //! assert Socket.receive(socket) |> Result.map(fn (data, _) -> data) == Ok(String.to_bytes("hi"))
     //!
     //! elsewhere = Socket.send_to(socket, String.to_bytes("hi"), Address.Unix{path: "/tmp/x.sock"})
     //! assert Result.err?(elsewhere)
@@ -100,13 +101,13 @@ pub struct Socket
                 .Unix{path:}      -> (True, path)
             end
 
-        http_host.udp_send(handle(socket), data, unix, address) |> Result.map_err(Error.from_parts)
+        host.udp_send(handle(socket), data, unix, address) |> Result.map_err(Error.from_parts)
     end
 
     /// Sends `data` as one datagram to the peer a dialed socket is
     /// connected to.
     pub fn send(socket: Socket, data: Bytes) -> Result<Unit, Error>
-        http_host.udp_send(handle(socket), data, False, "") |> Result.map_err(Error.from_parts)
+        host.udp_send(handle(socket), data, False, "") |> Result.map_err(Error.from_parts)
     end
 
     /// The next datagram, at most `max` bytes, a `PositiveInt`, and who
@@ -121,7 +122,7 @@ pub struct Socket
     //! Socket.close(socket)
     //
     pub fn receive(socket: Socket, max: PositiveInt = 65_535) -> Result<(Bytes, Address), Error>
-        (data, ok, parts) = http_host.udp_receive(handle(socket), max)
+        (data, ok, parts) = host.udp_receive(handle(socket), max)
 
         if ok then
             Ok((data, Address.of_parts(parts) |> Option.with_default(Address.Unix{path: ""})))
@@ -133,14 +134,14 @@ pub struct Socket
     /// The address the socket is bound to, with the port the system picked
     /// for port 0.
     pub fn local_address(socket: Socket) -> Address
-        http_host.udp_address(handle(socket), False)
+        host.udp_address(handle(socket), False)
         |> Address.of_parts()
         |> Option.with_default(Address.Unix{path: ""})
     end
 
     /// The peer a dialed socket is connected to; `None` for a bound one.
     pub fn remote_address(socket: Socket) -> Option<Address>
-        http_host.udp_address(handle(socket), True) |> Address.of_parts()
+        host.udp_address(handle(socket), True) |> Address.of_parts()
     end
 
     /// Closes the socket. A `receive` waiting in another task fails with
@@ -270,10 +271,7 @@ pub struct Socket
         socket:         Socket,
         interface_name: Option<String>,
     ) -> Result<Unit, Error>
-        http_host.socket_multicast_interface(
-            handle(socket),
-            Option.with_default(interface_name, ""),
-        )
+        host.socket_multicast_interface(handle(socket), Option.with_default(interface_name, ""))
         |> Result.map_err(Error.from_parts)
     end
 
@@ -286,7 +284,7 @@ pub struct Socket
         group:          String,
         interface_name: Option<String> = None,
     ) -> Result<Unit, Error>
-        http_host.socket_group(handle(socket), True, group, Option.with_default(interface_name, ""))
+        host.socket_group(handle(socket), True, group, Option.with_default(interface_name, ""))
         |> Result.map_err(Error.from_parts)
     end
 
@@ -296,17 +294,12 @@ pub struct Socket
         group:          String,
         interface_name: Option<String> = None,
     ) -> Result<Unit, Error>
-        http_host.socket_group(
-            handle(socket),
-            False,
-            group,
-            Option.with_default(interface_name, ""),
-        )
+        host.socket_group(handle(socket), False, group, Option.with_default(interface_name, ""))
         |> Result.map_err(Error.from_parts)
     end
 end
 
-fn handle(socket: Socket) -> http_host.Conn
+fn handle(socket: Socket) -> host.Conn
     Connection.handle_of(socket.conn)
 end
 
@@ -315,14 +308,14 @@ fn flag(on: Bool) -> Int
 end
 
 fn set(socket: Socket, name: String, value: Int) -> Result<Unit, Error>
-    http_host.socket_set(handle(socket), name, value) |> Result.map_err(Error.from_parts)
+    host.socket_set(handle(socket), name, value) |> Result.map_err(Error.from_parts)
 end
 
 fn option(socket: Socket, name: String) -> Result<Int, Error>
-    http_host.socket_get(handle(socket), name) |> Result.map_err(Error.from_parts)
+    host.socket_get(handle(socket), name) |> Result.map_err(Error.from_parts)
 end
 
-fn opened(handle: Result<http_host.Conn, List<String>>) -> Result<Socket, Error>
+fn opened(handle: Result<host.Conn, List<String>>) -> Result<Socket, Error>
     Ok(
         Socket{
             conn: Connection.of_handle(
@@ -349,7 +342,7 @@ end
 /// `0.0.0.0` makes an IPv4 socket and an IPv6 one such as `[::]` an IPv6
 /// socket; an empty host (`:5353`) both, with IPv6's options.
 pub fn bind(address: String, options: BindOptions = BindOptions{}) -> Result<Socket, Error>
-    opened(http_host.udp_bind("udp", address, options.reuse_address, options.reuse_port))
+    opened(host.udp_bind("udp", address, options.reuse_address, options.reuse_port))
 end
 
 /// A UDP socket connected to `address`, `host:port`: `Socket.send` sends
@@ -359,7 +352,7 @@ end
 //! Socket.close(socket)
 //
 pub fn dial(address: String) -> Result<Socket, Error>
-    opened(http_host.udp_dial("udp", address))
+    opened(host.udp_dial("udp", address))
 end
 
 /// A Unix datagram socket bound to `path`, which must not exist yet.
@@ -392,7 +385,7 @@ end
 //! end
 //
 pub fn bind_unix(path: String, options: BindOptions = BindOptions{}) -> Result<Socket, Error>
-    opened(http_host.udp_bind("unixgram", path, options.reuse_address, options.reuse_port))
+    opened(host.udp_bind("unixgram", path, options.reuse_address, options.reuse_port))
 end
 
 /// A Unix datagram socket connected to the one at `path`, as a program
@@ -400,7 +393,7 @@ end
 /// to no path, so the peer cannot answer it; bind one with `bind_unix` for
 /// that.
 pub fn dial_unix(path: String) -> Result<Socket, Error>
-    opened(http_host.udp_dial("unixgram", path))
+    opened(host.udp_dial("unixgram", path))
 end
 
 /// The datagram sockets a service manager started the program with, in the
@@ -412,7 +405,7 @@ end
 //! assert udp.inherited_sockets() |> Result.map(List.length) == Ok(0)
 //
 pub fn inherited_sockets(name: Option<String> = None) -> Result<List<Socket>, Error>
-    http_host.inherited_sockets(name)
+    host.inherited_sockets(name)
     |> Result.map(fn handles ->
         handles |> Iter.map(fn h -> Socket{conn: Connection.of_handle(h)}) |> Iter.to_list()
     end)
@@ -443,7 +436,7 @@ fn receive_each(
 ) -> Unit
     case Socket.receive(socket, max:)
         Ok((data, from)) ->
-            _ = Supervisor.spawn(supervisor, fn -> handler(data, from))
+            _ = Owner.spawn(supervisor, fn -> handler(data, from))
             receive_each(socket, handler, supervisor, max)
 
         // A datagram too long, or (on Windows) the report that an earlier

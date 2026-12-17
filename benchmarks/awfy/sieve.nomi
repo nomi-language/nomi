@@ -44,5 +44,7 @@ fn benchmark() -> Int
 end
 
 fn main() -> Result<Unit, String>
-    harness.run("Sieve", App.config, fn inner -> harness.repeat?(inner, benchmark, &(&1 == 669)))
+    harness.run("Sieve", App.config, fn inner ->
+        harness.repeat?(inner, benchmark, fn n -> n == 669)
+    end)
 end

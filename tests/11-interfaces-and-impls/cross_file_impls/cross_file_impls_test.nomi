@@ -74,7 +74,7 @@ test "a value held as the interface dispatches at run time"
         Tally{n: 8},
     ]
 
-    assert Iter.map(held, &shouted(&1)) |> Iter.to_list() == [
+    assert Iter.map(held, shouted) |> Iter.to_list() == [
         "bag of b!",
         "crate of 7!",
         "pair 1 2!",

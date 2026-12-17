@@ -34,13 +34,11 @@ func TestBootProgram_TheFrontEndPinsBootToTheEntryWithMain(t *testing.T) {
 	const decls = `
 
 pub struct Cfg
-  context: Context
-
   name: String = "dev"
 end
 
 fn boot() -> Result<Cfg, String>
-  Ok(Cfg{context: Context.root(), })
+  Ok(Cfg{})
 end
 `
 	// THE POSITIVE CONTROL, first: boot plus main in the entry analyzes clean.
@@ -74,7 +72,7 @@ end
 		}
 	}
 	write("cfg.nomi", decls)
-	write("main.nomi", "import cfg.Cfg\n\nfn main()\n  _ = Cfg{context: Context.root()}\nend\n")
+	write("main.nomi", "import cfg.Cfg\n\nfn main()\n  _ = Cfg{}\nend\n")
 	_, err = Analyze(filepath.Join(dir, "main.nomi"))
 	if err == nil {
 		t.Error("a `fn boot` declared in an imported file with no `fn main` analyzes clean. " +

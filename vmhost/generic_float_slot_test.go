@@ -20,7 +20,7 @@ fn weight<T>(pair: (Float, T)) -> Float
 end
 
 fn total<T>(pairs: List<(Float, T)>) -> Float
-    pairs |> Iter.sum_by(&weight(&1))
+    pairs |> Iter.sum_by(weight)
 end
 
 fn main()

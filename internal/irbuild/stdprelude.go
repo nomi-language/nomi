@@ -163,7 +163,7 @@ func (k kind) packageNeutral() bool {
 			//
 			// Each argument is checked here rather than trusting where the
 			// instance was interned: genStructInstance also builds per-gen
-			// instances over non-neutral arguments (`Channel<Request>` over a
+			// instances over non-neutral arguments (`Range<Point>` over a
 			// program's `Request`), and this answers false for those. See
 			// stdgenstruct.go.
 			for _, arg := range k.def.genStructArgs {
@@ -174,10 +174,10 @@ func (k kind) packageNeutral() bool {
 			return true
 		}
 		if k.def.genHostOf != nil {
-			// A GENERIC std HOST type instance — `Sender<Int>`. Beside the
+			// A GENERIC std HOST type instance — `Task<Int>`. Beside the
 			// clause above and BEFORE the rtDeclared arm for its exact reason:
 			// `rtDeclared` is set on one of these too, so without this clause
-			// `Sender<Point>` would answer true on the strength of the rt type's
+			// `Task<Point>` would answer true on the strength of the rt type's
 			// name alone. See stdgenhost.go.
 			for _, arg := range k.def.genHostArgs {
 				if !arg.packageNeutral() {

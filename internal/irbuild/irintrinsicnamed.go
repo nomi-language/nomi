@@ -8,17 +8,15 @@ import (
 )
 
 // A named argument to a concurrency intrinsic: `Task.await(task: t)`,
-// `Sender.send(sender: s, value: 1)`, `Supervisor.spawn(sup, body: f)`,
-// `Context.value(c, value_type: TraceId)`.
+// `Task.spawn(scope, body: f)`.
 //
 // Each intrinsic reads its operands positionally, so the call is planned as
 // the same call written positionally in the declaration's parameter order,
 // as namedQualCall plans an ordinary qualified call: every operand runs in
 // callPlan's order (the arguments as written) into a
 // temporary that a stand-in node answers (irScalarBuilder.placed). A type
-// name runs nothing, so it stays in place, where Context.value reads its
-// witness from the node. The intrinsics have no defaults, so the arguments
-// must fill every parameter.
+// name runs nothing, so it stays in place. The intrinsics have no defaults,
+// so the arguments must fill every parameter.
 
 // namedIntrinsic reports whether t is a call with a named argument to one of
 // the intrinsics this file places for.
@@ -26,19 +24,11 @@ func (bl *irScalarBuilder) namedIntrinsic(t *ast.Call, fa *ast.FieldAccess) bool
 	if fa.Field == nil || namedArgNode(t.Args) == nil {
 		return false
 	}
-	switch arm, id := bl.g.intrinsicArm(t); arm {
-	case armTask:
-		// Task.spawn_all places its own arguments (taskSpawnAll).
-		return id.Name != "spawn_all"
-	case armChannel, armSupervisor, armReader:
+	switch arm, _ := bl.g.intrinsicArm(t); arm {
+	case armTask, armOwner, armReader:
 		return true
 	}
-	ti, isType := fa.Object.(*ast.TypeIdent)
-	if !isType || ti.Name != "Context" || (fa.Field.Name != "value" && fa.Field.Name != "with_value") {
-		return false
-	}
-	d := bl.g.typeDeclDef(bl.g.checkedRef(ti.Line, ti.Col))
-	return d != nil && irContextKind(named(d))
+	return false
 }
 
 // mustBePlacedIntrinsic panics unless t, a call of the intrinsic what with
@@ -75,8 +65,8 @@ func (bl *irScalarBuilder) namedIntrinsicCall(t *ast.Call, fa *ast.FieldAccess) 
 	names := make([]string, len(params))
 	for i, p := range params {
 		if p.Destructure != nil {
-			// namedIntrinsic answers only std's Task, Channel, Sender,
-			// Receiver, Arm, Supervisor, Reader and Context functions, none
+			// namedIntrinsic answers only std's Task, Slot, Scope,
+			// Supervisor and Reader functions, none
 			// of which takes a destructuring parameter.
 			panic("irbuild: a named intrinsic with a destructuring parameter: " + fa.Field.Name)
 		}

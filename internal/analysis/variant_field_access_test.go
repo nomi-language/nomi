@@ -51,8 +51,7 @@ end`, "has no field 'foo'"},
 
 // A field read off an enum value reads whichever variant the value is, so
 // every variant must have the field, and at one type. Each form of the read
-// (`s.w`, the accessor `.w`, a read through a typealias, a generic enum at
-// an instance) is held to the same rule, which enumFieldAgreed decides.
+// (`s.w`, a read through a typealias, a generic enum at an instance) is held to the same rule, which enumFieldAgreed decides.
 
 // enumFieldDecls declares an enum whose variants hold `w` in each shape a
 // field can take: a struct-shaped variant, an embedded struct and a
@@ -74,10 +73,6 @@ end
 
 typealias Figure Shape
 
-fn apply(s: Shape, f: (Shape) -> Float) -> Float
-    f(s)
-end
-
 enum Pair<T>
     One {x: T}
     Two {x: T, y: T}
@@ -88,7 +83,6 @@ end
 func TestEnumFieldRead_EveryVariantHasTheField(t *testing.T) {
 	for name, body := range map[string]string{
 		"a field read":               "fn f(s: Shape) -> Float\n    s.w\nend\n",
-		"an accessor":                "fn f(s: Shape) -> Float\n    apply(s, .w)\nend\n",
 		"a read through a typealias": "fn f(s: Figure) -> Float\n    s.w\nend\n",
 		"a generic enum's instance":  "fn f(p: Pair<Int>) -> Int\n    p.x\nend\n",
 	} {
@@ -110,8 +104,6 @@ func TestEnumFieldRead_SomeVariantLacksTheField(t *testing.T) {
 	}{
 		{"a field read", "fn f(s: Shape) -> Float\n    s.h\nend\n",
 			"field 'h' is not in every variant of Shape: Box has none", 7, []string{"h", "Box"}},
-		{"an accessor", "fn f(s: Shape) -> Float\n    apply(s, .h)\nend\n",
-			"field 'h' is not in every variant of Shape: Box has none", 15, []string{"h", "Box"}},
 		{"a read through a typealias", "fn f(s: Figure) -> Float\n    s.h\nend\n",
 			"field 'h' is not in every variant of Shape: Box has none", 7, []string{"h", "Box"}},
 		{"a generic enum's instance", "fn f(p: Pair<Int>) -> Int\n    p.y\nend\n",

@@ -104,7 +104,7 @@ pub struct Options
 end
 
 /// Why CSV could not be read.
-//! assert decode("a,\"b") |> Result.map_err(&Display.to_string(&1)) == Err(
+//! assert decode("a,\"b") |> Result.map_err(Display.to_string) == Err(
 //!     "line 1, column 5: a quoted field is not closed, or has a quote in it that is not doubled"
 //! )
 //
@@ -210,7 +210,7 @@ end
 //!     })
 //
 pub fn decode_bytes(data: Bytes, options: Options = Options{}) -> Result<List<List<String>>, Error>
-    whole(data, options) |> Result.map(.first)
+    whole(data, options) |> Result.map(fn (records, _) -> records)
 end
 
 /// The records of `text` after its first, each a `Row` under the header

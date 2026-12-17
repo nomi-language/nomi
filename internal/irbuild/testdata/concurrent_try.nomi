@@ -13,7 +13,7 @@
 // rather than only the tally. The `after ...` lines are the discriminators: an
 // builder that let a block's `?` end the enclosing function would drop them.
 //
-// Deliberately NO task and NO channel — a task would make the ordering a
+// Deliberately NO task and NO stream — a task would make the ordering a
 // scheduling question, and the subject here is purely where a `return` lands.
 import std::io
 
@@ -30,7 +30,7 @@ end
 // block` would vanish and the report would show it.
 fn block_boundary() -> String
     outcome =
-        concurrent
+        concurrent _scope
             v = try fails()
 
             Ok(v + 1)
@@ -49,7 +49,7 @@ end
 // the Err case and fails this one.
 fn block_boundary_ok() -> String
     outcome =
-        concurrent
+        concurrent _scope
             v = try works()
 
             Ok(v + 1)
@@ -67,7 +67,7 @@ end
 // arm. The lambda's Err becomes an ordinary value and the block runs on.
 fn lambda_boundary() -> String
     inner =
-        concurrent
+        concurrent _scope
             f =
                 fn n: Int ->
                     v = try fails()
@@ -105,7 +105,7 @@ end
 // would both pass on a builder that always returned the Err.
 test "a concurrent block with no `?` produces its tail"
     value =
-        concurrent
+        concurrent _scope
             io.print("in block")
 
             7

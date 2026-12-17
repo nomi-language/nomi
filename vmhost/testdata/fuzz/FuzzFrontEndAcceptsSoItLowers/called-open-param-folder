@@ -1,0 +1,2 @@
+go test fuzz v1
+string("import std::io\n\n// Folds each message it is given into its state.\nstruct Folder<S, M>\n    state:  S\n    handle: (S, M) -> S\n\n    fn new(state: S, handle: (S, M) -> S) -> Folder<S, M>\n        Folder{state:, handle:}\n    end\n\n    fn give(folder: Folder<S, M>, message: M) -> Folder<S, M>\n        {..folder, state: folder.handle(folder.state, message)}\n    end\nend\n\nfn main()\n    counter = Folder.new(1, fn s, f -> f(s))\n    seen = Folder.give(counter, fn n -> n + 4)\n    io.print(\"${seen.state}\")\nend\n")

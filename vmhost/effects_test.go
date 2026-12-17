@@ -145,8 +145,8 @@ end
 		{"task", `import std::tasks.Task
 
 fn main()
-    _ = concurrent
-        t = Task.spawn(fn -> 1)
+    _ = concurrent scope
+        t = Task.spawn(scope, fn -> 1)
         Task.await(t)
     end
 end

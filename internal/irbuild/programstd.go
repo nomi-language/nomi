@@ -79,6 +79,7 @@ var programStdModules = map[string]bool{
 	"reverse":          true,
 	"secret":           true,
 	"sessions":         true,
+	"signals":          true,
 	"sound":            true,
 	"jwt":              true,
 	"actors":           true,
@@ -86,6 +87,7 @@ var programStdModules = map[string]bool{
 	"xml":              true,
 	"sql":              true,
 	"storage":          true,
+	"streams":          true,
 	"storage/testing":  true,
 	"terminal":         true,
 	"tls":              true,
@@ -186,7 +188,8 @@ func withProgramStd(p *Program) *Program {
 }
 
 // importedStdModules is the std module of each `import` in nodes, at the top
-// level and in blocks, by its name under std/ (`uuid`). A program's file
+// level and in blocks, and of each path written below an import's name
+// (PathUses), by its name under std/ (`uuid`). A program's file
 // writes the module as `std/uuid`; a std module names a sibling bare
 // (`import uuid.Uuid`), which inStd says, but its `//!` prompts are written
 // as a program's code and name it `std/uuid` (`//! import std::sql::testing.Fake`
@@ -220,13 +223,21 @@ func importedStdModules(nodes []ast.Node, inStd bool) []string {
 		for _, seg := range s.ModulePath[:n] {
 			segs = append(segs, strings.Split(ast.ImportNodeName(seg), "/")...)
 		}
-		switch {
-		case len(segs) >= 2 && segs[0] == "std":
-			segs = segs[1:]
-		case !inStd:
-			return
+		reaches := func(segs []string) {
+			switch {
+			case len(segs) >= 2 && segs[0] == "std":
+				segs = segs[1:]
+			case !inStd:
+				return
+			}
+			out = append(out, strings.Join(segs, "/"))
 		}
-		out = append(out, strings.Join(segs, "/"))
+		reaches(segs)
+		// A path written below the import's name reaches a module of its
+		// own: std::log::testing for `log::testing` after `import std::log`.
+		for _, use := range s.PathUses {
+			reaches(append(slices.Clone(segs), strings.Split(use, ast.PathSeparator)...))
+		}
 	}
 	for _, n := range nodes {
 		ast.Inspect(n, func(m ast.Node) bool {

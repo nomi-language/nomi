@@ -8,14 +8,13 @@ pub enum Level
 end
 
 pub struct App
-    context: Context
-    level:   Level
-    label:   String
-    n:       Int
+    level: Level
+    label: String
+    n:     Int
 end
 
 pub fn boot() -> Result<App, String>
-    Ok(App{context: Context.root(), level: .Info, label: "base", n: 1})
+    Ok(App{level: .Info, label: "base", n: 1})
 end
 
 fn main()

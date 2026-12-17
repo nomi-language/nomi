@@ -16,24 +16,11 @@ type irLambdaPlan struct {
 	// callback to, or irCtlNone.
 	ctl    irCtlForm
 	source *ast.Lambda
-	// names are the parameters' names a call writes, positionally: the
-	// source's, or for a partial application's lambda the callee's
-	// (partialSlots.names).
+	// names are the parameters' names a call writes, positionally.
 	names  []string
 	body   *irScalarPlan
 	params []kind
 	group  *irLambdaGroup
-	// entry, of kind entryKind, is the closure a call that leaves an
-	// argument out goes through, when this is a partial with an open slot
-	// whose default is computed and either written arguments or a computed
-	// default it leaves unmentioned before that slot (partialApplication).
-	// It takes this plan's parameters and then those held and hidden
-	// slots, and entryGroup supplies every one a call omits: each written
-	// argument once, then each callee default once, in the callee's order.
-	// entryGroup is nil otherwise.
-	entry      ir.Temp
-	entryKind  kind
-	entryGroup *irLambdaGroup
 }
 
 // A literal and its supplier closures share parameter kinds. Suppliers are
@@ -41,38 +28,16 @@ type irLambdaPlan struct {
 type irLambdaGroup struct {
 	params    []kind
 	suppliers []ir.Temp
-	// order is the parameters in the order a call fills the ones it omits,
-	// nil for their own order. A supplier takes the parameters before its
-	// slot in this order (before). A partial capture's lambda takes its
-	// `&N`s in written order but fills them in the callee's order, since a
-	// callee's default reads the callee's earlier parameters:
-	// `&span(b: &1, &2)` over `fn span(a: Int, b: Int = a * 2)` is `(b, a)`,
-	// and b's supplier takes a.
-	order []int
 }
 
-// fillOrder is the parameters in the order a call fills the ones it omits.
-func (g *irLambdaGroup) fillOrder() []int {
-	if g.order != nil {
-		return g.order
-	}
-	order := make([]int, len(g.params))
-	for i := range order {
-		order[i] = i
+// before is the parameters slot i's supplier takes, in order: the ones
+// before i, since a default reads the parameters written before it.
+func (g *irLambdaGroup) before(i int) []int {
+	order := make([]int, i)
+	for j := range order {
+		order[j] = j
 	}
 	return order
-}
-
-// before is the parameters slot i's supplier takes, in the order it takes
-// them: the ones before i in fillOrder.
-func (g *irLambdaGroup) before(i int) []int {
-	order := g.fillOrder()
-	for at, p := range order {
-		if p == i {
-			return order[:at]
-		}
-	}
-	return nil
 }
 
 // supplierKind is slot i's supplier's function kind.
@@ -102,18 +67,14 @@ func (bl *irScalarBuilder) lambda(t *ast.Lambda) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	params := make([]kind, len(t.Params))
 	for i, p := range t.Params {
-		if po, partial := bl.partialOpen[t]; partial {
-			params[i] = po.kinds[i]
-		} else {
-			params[i] = bl.g.paramKind(p)
-		}
+		params[i] = bl.g.paramKind(p)
 		if !irCallableValueKind(params[i]) && params[i] != kindUnit {
 			bl.g.dc.note("a lambda parameter outside the domain: " + params[i].nomi())
 			return no()
 		}
 	}
 	params = params[:bl.g.lambdaArity(t)]
-	group := &irLambdaGroup{params: params, suppliers: make([]ir.Temp, len(params)), order: bl.partialOpen[t].order}
+	group := &irLambdaGroup{params: params, suppliers: make([]ir.Temp, len(params))}
 	for i := range group.suppliers {
 		group.suppliers[i] = ir.NoTemp
 	}
@@ -186,8 +147,8 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 	if supplier < 0 {
 		child.ctl = bl.ctlCallbacks[t]
 	}
-	// A supplier takes the parameters before its slot in the group's fill
-	// order (irLambdaGroup.before).
+	// A supplier takes the parameters before its slot
+	// (irLambdaGroup.before).
 	taken := make([]int, len(params))
 	for i := range taken {
 		taken[i] = i
@@ -319,7 +280,6 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 	var answer ir.Temp
 	var k kind
 	var ok bool
-	lam := t
 	// A body ending in a block whose tail leaves: its statements, then its
 	// tail here.
 	body, restore, unwrapped := child.leavingBlocks(body)
@@ -358,14 +318,7 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 			k = sig.result
 			break
 		}
-		if fill := bl.partialOpen[lam].defaults; supplier >= 0 && fill != nil && fill[supplier] != nil {
-			// A partial's open slot whose callee default is not a literal:
-			// the callee's default, evaluated in the callee's scope.
-			answer, ok = fill[supplier](child)
-			k = group.params[supplier]
-		} else {
-			answer, k, _, ok = child.lowerWant(body, sig.result)
-		}
+		answer, k, _, ok = child.lowerWant(body, sig.result)
 		if ok {
 			child.b.SetTerm(ir.NewReturn(bl.g.irNodePos(body), answer))
 		}
@@ -396,9 +349,6 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 	bl.b.Append(n)
 	fk := funcKindIn(bl.g, params, k)
 	names := lambdaParamNames(t, len(params))
-	if po, partial := bl.partialOpen[t]; partial {
-		names = po.names
-	}
 	bl.side(n.Dst(), irScalarSide{k: fk, lambda: &irLambdaPlan{ctl: child.ctl, source: t, names: names, body: plan, params: params, group: group}})
 	return n.Dst(), fk, true, true
 }
@@ -531,17 +481,6 @@ func (bl *irScalarBuilder) capturedPlan(temp ir.Temp) *irLambdaPlan {
 		if outer.group != nil {
 			plan.group = bl.captureGroup(outer.group, name+"\x00default")
 		}
-		if outer.entryGroup != nil {
-			// A partial's entry and its suppliers are closures of the
-			// parent's graph too.
-			plan.entry = bl.g.irAddParam(bl.f, ir.NewSymbol(name+"\x00entry"), outer.entryKind)
-			bl.captures = append(bl.captures, outer.entry)
-			plan.entryGroup = bl.captureGroup(outer.entryGroup, name+"\x00entrydefault")
-			// Held by a name no program spells, so a partial over the
-			// entry (partialOverEntry) in a closure nested here finds the
-			// entry's own plan through this capture.
-			bl.captured[captureKey{local: bl.g.madeLocal()}] = irLambdaCapture{temp: plan.entry, k: outer.entryKind, src: outer.entry, name: name + "\x00entry"}
-		}
 		if bl.capturedPlans == nil {
 			bl.capturedPlans = map[ir.Temp]*irLambdaPlan{}
 		}
@@ -555,14 +494,14 @@ func (bl *irScalarBuilder) capturedPlan(temp ir.Temp) *irLambdaPlan {
 // graph, as parameters of this closure named from prefix, and answers the
 // group whose suppliers are those captures.
 func (bl *irScalarBuilder) captureGroup(outer *irLambdaGroup, prefix string) *irLambdaGroup {
-	group := &irLambdaGroup{params: outer.params, suppliers: make([]ir.Temp, len(outer.suppliers)), order: outer.order}
+	group := &irLambdaGroup{params: outer.params, suppliers: make([]ir.Temp, len(outer.suppliers))}
 	for i, s := range outer.suppliers {
 		group.suppliers[i] = ir.NoTemp
 		if s == ir.NoTemp {
 			continue
 		}
-		// A supplier takes the parameters before its slot in the group's
-		// fill order and answers the slot's value.
+		// A supplier takes the parameters before its slot and answers the
+		// slot's value.
 		sk := outer.supplierKind(bl.g, i)
 		dst := bl.g.irAddParam(bl.f, ir.NewSymbol(prefix+strconv.Itoa(i)), sk)
 		bl.captures = append(bl.captures, s)
@@ -631,23 +570,13 @@ func (bl *irScalarBuilder) indirectCall(t *ast.Call) (ir.Temp, kind, bool, bool)
 		}
 		args[slot] = v
 	}
-	var order []int
 	var group *irLambdaGroup
+	order := 0
 	if defaulted {
 		group = metadata.group
-		if metadata.entryGroup != nil {
-			// A partial whose omitted defaults come after hidden ones: the
-			// call goes through its entry, which takes the hidden slots
-			// too, so each default is evaluated here, once.
-			group, callee = metadata.entryGroup, metadata.entry
-			params = group.params
-			for range params[len(args):] {
-				args = append(args, ir.NoTemp)
-			}
-		}
-		order = group.fillOrder()
+		order = len(args)
 	}
-	for _, i := range order {
+	for i := range order {
 		if args[i] != ir.NoTemp {
 			continue
 		}

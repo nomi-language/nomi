@@ -14,9 +14,8 @@ import (
 //
 // An entry's boot, `fn boot() -> Result<App, E>` or
 // `fn boot(startup: Startup) -> Result<App, E>` in a file that defines
-// `fn main`, returns the application value in `Ok` (BootAppType): a struct with
-// at most one field of std/context's Context type. Code reads one of its
-// fields by naming the type,
+// `fn main`, returns the application value in `Ok` (BootAppType): a struct.
+// Code reads one of its fields by naming the type,
 // `MyApp.logger`, and replaces one from a statement to the end of its block
 // with `with MyApp.logger = value`.
 //
@@ -33,9 +32,8 @@ import (
 // AppRead is one application-field read, or the field a `with` override
 // replaces: App is the application type and Field its field.
 type AppRead struct {
-	App          *StructType
-	Field        FieldDef
-	ContextField string
+	App   *StructType
+	Field FieldDef
 }
 
 // SchemaFields answers the top-level fields of a boot's result type.
@@ -57,20 +55,6 @@ func isScopedSchema(schema Type) bool {
 	return false
 }
 
-// ScopedContextField returns the unique top-level canonical Context field.
-func ScopedContextField(schema Type, context Type) string {
-	name := ""
-	for _, field := range SchemaFields(schema) {
-		if SameScopedType(field.Type, context) {
-			if name != "" {
-				return ""
-			}
-			name = field.Name
-		}
-	}
-	return name
-}
-
 func scopedField(schema Type, name string) (FieldDef, bool) {
 	for _, f := range SchemaFields(schema) {
 		if f.Name == name {
@@ -85,7 +69,7 @@ func scopedField(schema Type, name string) (FieldDef, bool) {
 // a file-qualified one (`app.MyApp`). Resolution uses the builder's
 // references, so it answers for a file whose checker has not run.
 func appTypeNamedBy(fa *FileAnalysis, owner ast.Node) (*StructType, *Symbol) {
-	if fa == nil || fa.Program().ContextType == nil {
+	if fa == nil {
 		return nil, nil
 	}
 	var pos Pos
@@ -116,7 +100,7 @@ func appTypeNamedBy(fa *FileAnalysis, owner ast.Node) (*StructType, *Symbol) {
 
 // appStructOfSymbol answers the application type sym declares, or nil.
 func appStructOfSymbol(fa *FileAnalysis, sym *Symbol) *StructType {
-	if fa == nil || fa.Program().ContextType == nil || sym == nil {
+	if fa == nil || sym == nil {
 		return nil
 	}
 	for sym.Resolved != nil {
@@ -207,11 +191,14 @@ func testBootCalls(nodes []ast.Node) map[Pos]bool {
 	return calls
 }
 
-// calleePos is where the analyzer records the reference a call's callee
-// makes: the name, or a qualified name's last segment.
+// calleePos is where the analyzer records the reference a call's callee,
+// or a name, makes: the name, a type's name, or a qualified name's last
+// segment.
 func calleePos(n ast.Node) (Pos, bool) {
 	switch v := n.(type) {
 	case *ast.Ident:
+		return Pos{Line: v.Line, Col: v.Col}, true
+	case *ast.TypeIdent:
 		return Pos{Line: v.Line, Col: v.Col}, true
 	case *ast.FieldAccess:
 		if v.Field == nil {
@@ -235,7 +222,7 @@ func appReadOf(fa *FileAnalysis, n *ast.FieldAccess) (AppRead, bool) {
 	if !ok {
 		return AppRead{}, false
 	}
-	return AppRead{App: st, Field: field, ContextField: ScopedContextField(st, fa.Program().ContextType)}, true
+	return AppRead{App: st, Field: field}, true
 }
 
 // appReadSite is a read found from an execution root, with where it is.
@@ -340,7 +327,7 @@ func checkAppRootsWith(fa *FileAnalysis, nodes []ast.Node, under *ast.FuncDef, u
 	}
 	// Every other error names an application-field read, and a program with
 	// no application type has none to find.
-	if len(fa.Program().AppTypes) == 0 || fa.Program().ContextType == nil {
+	if len(fa.Program().AppTypes) == 0 {
 		return errors, false
 	}
 	if w == nil {
@@ -890,7 +877,7 @@ func SameScopedType(a, b Type) bool {
 func AppWalkSummary(fa *FileAnalysis, nodes []ast.Node) ([32]byte, []TypeError) {
 	h := sha256.New()
 	p := fa.Program()
-	if p == nil || len(p.AppTypes) == 0 || p.ContextType == nil {
+	if p == nil || len(p.AppTypes) == 0 {
 		return [32]byte{}, nil
 	}
 	names := DeclarationNames(nodes)

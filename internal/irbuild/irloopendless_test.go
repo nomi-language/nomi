@@ -63,8 +63,8 @@ func TestIRLoopEndless_WorkerLoopEndsByATrap(t *testing.T) {
 	// The tour's worker shape: a stateless loop that takes the next job and
 	// goes round, as `fn main`'s last statement.
 	verifyEndlessTrap(t, `import
-    std::channels.{Channel, Receiver, Sender}
     std::io
+    std::io.Reader
 end
 
 fn work(n: Int)
@@ -73,15 +73,12 @@ fn work(n: Int)
 end
 
 fn main()
-    jobs: Channel<Int> = Channel.buffered(4)
-    Iter.each([0, 1, 2, 3], fn n ->
-        _ = Sender.send(jobs.sender, n)
-    end)
+    jobs = Reader.from_text("0\n1\n2\n3\n")
     io.print("start")
     Iter.loop(fn ->
-        case Receiver.receive(jobs.receiver)
-            Some(n) -> work(n)
-            None -> Unit
+        case Reader.read_line(jobs)
+            Ok(Some(line)) -> work(Option.with_default(String.to_int(line), 0))
+            _              -> Unit
         end
     end)
 end
@@ -196,7 +193,7 @@ fn nested()
 end
 
 fn conc() -> Int
-    concurrent
+    concurrent _scope
         io.print("conc")
         Iter.loop(2, fn n ->
             io.print(10 / must NonZeroInt.option_from(n))

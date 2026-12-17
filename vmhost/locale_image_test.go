@@ -210,15 +210,15 @@ func TestLocaleImage_ASupervisedTaskReadsTheProgramsLocales(t *testing.T) {
     std::calendar.{DateTime, DateTimeFields, NaiveDateTime}
     std::io
     std::supervisors.Supervisor
+    std::tasks.Owner
 end
 
 pub struct App
-    context: Context
     web: Supervisor
 end
 
 pub fn boot() -> Result<App, String>
-    Ok(App{context: Context.root(), web: Supervisor.new(max_running: 2)})
+    Ok(App{web: Supervisor.new(max_running: 2)})
 end
 
 once en = Locale"en-US"
@@ -235,8 +235,8 @@ fn handle() -> Unit
 end
 
 fn main()
-    _ = Supervisor.spawn(App.web, fn -> handle())
-    _ = Supervisor.flush(App.web)
+    _ = Owner.spawn(App.web, fn -> handle())
+    Supervisor.flush(App.web)
 end
 `
 	p := loadWithLocales(t, src, "en", "pl")

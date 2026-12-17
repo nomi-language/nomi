@@ -9,5 +9,5 @@ pub fn pangram?(sentence: String) -> Bool
         |> String.to_codepoints()
         |> Iter.to_set()
 
-    Iter.all_match?('a'..='z', &(&1 in letters))
+    Iter.all_match?('a'..='z', fn c -> c in letters)
 end

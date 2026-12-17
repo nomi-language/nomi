@@ -266,13 +266,13 @@ type calleeInfo struct {
 	// sym is the declaration's symbol, when params are a declaration's.
 	sym *Symbol
 	// params are the parameters a call of the callee fills: a `fn`'s, a
-	// `host fn`'s or an interface function's, a lambda's bound to the
-	// name, or the open parameters of a partial bound to it. Nil when the
+	// `host fn`'s or an interface function's, or a lambda's bound to the
+	// name. Nil when the
 	// callee has none in view (a parameter, a field, a call's result).
 	params []ast.Param
 	// declared: params are a declaration's, whose defaults a call fills
-	// from the declaration (CallDefaults). Otherwise they are a lambda's
-	// or a partial's, which fills its own.
+	// from the declaration (CallDefaults). Otherwise they are a lambda's,
+	// which fills its own.
 	declared bool
 	// copied: the callee is a local name that copies the function,
 	// directly or through other copies (`g = parse`, `alias = f`). A copy
@@ -293,18 +293,14 @@ func (ci calleeInfo) named() []ast.Param {
 }
 
 // calleeOf follows funcNode, a call's callee, back to the function it
-// names: a declaration, a lambda or partial bound to a name, or either
+// names: a declaration or a lambda bound to a name, either one perhaps
 // through local copies. It is the one place a callee is followed; the
 // names a call may write (calleeParams), the defaults it may leave out
 // (recordPlacement) and the callee's classification (classifyCallee) all
 // read its answer.
 func (c *checker) calleeOf(funcNode ast.Node) calleeInfo {
-	return c.calleeOfDepth(funcNode, 0)
-}
-
-func (c *checker) calleeOfDepth(funcNode ast.Node, depth int) calleeInfo {
 	var ci calleeInfo
-	for ; depth < maxPartialChain; depth++ {
+	for depth := 0; depth < maxCopyChain; depth++ {
 		sym, ok := c.callFuncSym(funcNode)
 		// A parameter's symbol points at the function that declares it,
 		// whose parameters are not the parameter's own.
@@ -322,19 +318,8 @@ func (c *checker) calleeOfDepth(funcNode ast.Node, depth int) calleeInfo {
 			ci.sym, ci.params, ci.declared = sym, d.Params, true
 			return ci
 		case *ast.Binding:
-			switch v := d.Value.(type) {
-			case *ast.Lambda:
+			if v, ok := d.Value.(*ast.Lambda); ok {
 				ci.params = v.Params
-				return ci
-			case *ast.Capture:
-				if call := v.PartialCall(); call != nil {
-					ci.params = c.partialOpenParams(call, depth+1)
-				} else {
-					ci.params = captureParams(v)
-				}
-				if ci.params == nil {
-					return calleeInfo{}
-				}
 				return ci
 			}
 			if _, isIdent := funcNode.(*ast.Ident); !isIdent || sym.Kind != SymbolBinding || d.Value == nil {
@@ -356,61 +341,26 @@ func (c *checker) calleeOfDepth(funcNode ast.Node, depth int) calleeInfo {
 	return calleeInfo{}
 }
 
-// maxPartialChain bounds how many bound partial applications and copies
-// calleeOf follows back to a declaration.
-const maxPartialChain = 64
+// maxCopyChain bounds how many copies calleeOf follows back to a
+// declaration.
+const maxCopyChain = 64
 
 // calleeParams is the parameters a call through funcNode may name: a
-// `fn`'s, a `host fn`'s or an interface function's, a lambda's bound to a
-// name, or a bound partial's open ones. Nil for a callee with none in
-// view, and for a copy, which has no parameter names.
+// `fn`'s, a `host fn`'s or an interface function's, or a lambda's bound
+// to a name. Nil for a callee with none in view, and for a copy, which has
+// no parameter names.
 func (c *checker) calleeParams(funcNode ast.Node) []ast.Param {
 	return c.calleeOf(funcNode).named()
 }
 
 // calleeCopiesADeclaration reports whether a call's callee is a local
 // name that copies, directly or through other copies, a declared function
-// (`g = parse`, `g = Parser.parse`) or a lambda or a partial application
-// bound to a name (`alias = f` after `f = fn x = 1 -> x`). A `fn` and a
-// lambda bound to a name are two ways to name a function, so a copy of
-// either keeps its defaults.
+// (`g = parse`, `g = Parser.parse`) or a lambda bound to a name (`alias =
+// f` after `f = fn x = 1 -> x`). A `fn` and a lambda bound to a name are
+// two ways to name a function, so a copy of either keeps its defaults.
 func (c *checker) calleeCopiesADeclaration(funcNode ast.Node) bool {
 	ci := c.calleeOf(funcNode)
 	return ci.copied && ci.params != nil
-}
-
-// partialOpenParams is the parameter list of the function a partial
-// application makes: the callee's parameter at each `&N`, in the order
-// the placeholders are written, with its name and default. A partial is
-// called by those names (`f = &connect("h", port: &1)` then `f(port: 80)`)
-// and leaves a defaulted one to its default, as the IR builder lowers it
-// (internal/irbuild/irpartial.go). Arguments reach slots as in any call
-// (placeArgs). It is nil when the callee's parameters are unknown or an
-// argument names no slot, so a call of the partial is checked as a call
-// through an unnamed function type.
-func (c *checker) partialOpenParams(call *ast.Call, depth int) []ast.Param {
-	params := c.calleeOfDepth(call.Func, depth).named()
-	if params == nil {
-		return nil
-	}
-	names := make([]string, len(params))
-	for i, p := range params {
-		if p.Destructure == nil {
-			names[i] = p.Name
-		}
-	}
-	slots := placeArgs(call.Args, 0, names, make([]Type, len(params)))
-	var open []ast.Param
-	for i, a := range call.Args {
-		slot, value := slots[i], valueOfArg(a)
-		if slot < 0 || slot >= len(params) {
-			return nil
-		}
-		if _, isOpen := value.(*ast.Placeholder); isOpen {
-			open = append(open, params[slot])
-		}
-	}
-	return open
 }
 
 // classifyCallee is the callee of call, classified from the reference the
@@ -526,7 +476,7 @@ func (fa *FileAnalysis) calleeAt(funcNode ast.Node) Callee {
 	case SymbolStruct, SymbolEnum, SymbolType, SymbolTypeAlias, SymbolInterface:
 		out.Kind, out.Decl = CalleeConstructor, base.Node
 		return out
-	case SymbolParam, SymbolBinding, SymbolField, SymbolOnce:
+	case SymbolParam, SymbolBinding, SymbolField, SymbolOnce, SymbolCurrentValue:
 		// A parameter's symbol points at the function that declares it.
 		return Callee{Kind: CalleeValue, Ref: ref}
 	}

@@ -1,0 +1,42 @@
+//# An app whose one supervisor holds an actor and the tasks that write to
+//# it, for flush_test.nomi. Its main flushes the supervisor and prints the
+//# total the tasks wrote.
+
+import
+    std::actors.Actor
+    std::actors.Turn.Ready
+    std::duration.Duration
+    std::io
+    std::supervisors.Supervisor
+    std::tasks.Owner
+    std::timer
+end
+
+pub struct Shared
+    audit:   Supervisor
+    written: Actor<Int>
+end
+
+pub fn boot() -> Result<Shared, String>
+    audit = Supervisor.new(max_running: 4)
+    Ok(Shared{audit:, written: Actor.new(audit, 0)})
+end
+
+// Adds `id` to the total after a while, and returns once the actor has
+// run the change.
+pub fn record(id: Int) -> Unit
+    timer.sleep(Duration.milliseconds(20))
+    _ = Actor.update(Shared.written, fn total -> Ready(total + id))
+end
+
+pub fn written() -> Int
+    must Actor.get(Shared.written, fn total -> Ready(total))
+end
+
+fn main()
+    _ = Owner.spawn(Shared.audit, fn -> record(1))
+    _ = Owner.spawn(Shared.audit, fn -> record(2))
+
+    Supervisor.flush(Shared.audit)
+    io.print("flushed, total ${written()}")
+end

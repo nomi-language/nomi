@@ -19,11 +19,8 @@ import (
 // `irbuild.go` records the entry unit's boot on its module with `ir.Module.SetBoot`,
 // retained or not, so a VM can refuse a program whose boot it cannot run.
 //
-// A Context is a retained value kind: `Context.root()`, a field of the
-// declared result struct and `Context.with_timeout` make, pass or derive one;
-// every other Context operation keeps its boundary. A field of a local interface's
-// type takes a concrete value that
-// is erased to the interface's existential. A `try` in the body propagates to
+// A field of a local interface's type takes a concrete value that is erased
+// to the interface's existential. A `try` in the body propagates to
 // the boot's own Result, as in any function; a `defer` there is the app's
 // cleanup, which the VM hands to rt when boot answers (vm.deferToBootCleanup).
 //
@@ -38,18 +35,11 @@ import (
 // Outside boot, a read is a RefAppField. A `with` statement lowers to a
 // Store that holds for the rest of the activation; a block other than the
 // activation's own body reads the scope in force before its first `with` and
-// restores it with a StoreScope at its exit (irdefer.go's irWithScope). The
-// Context field is read as a RefContext, the active execution context, and
-// rebound by a StoreContext with a floor, context entry and deadline release.
+// restores it with a StoreScope at its exit (irdefer.go's irWithScope).
 // A field of a local interface's type is
 // read as its existential, written by
 // erasure (irErases), and consumed by an erased dispatch (irinterfacecall.go),
 // whose bodies `irRecordImpls` lists on the module for the VM.
-
-// irContextKind reports the prelude Context kind.
-func irContextKind(k kind) bool {
-	return k == stdHostOriginKind("std/context", "Context")
-}
 
 // irDynamicKind reports std/dynamic's Dynamic. Its value is an rt.Dynamic,
 // and only host calls look inside it.
@@ -58,8 +48,8 @@ func irDynamicKind(k kind) bool {
 }
 
 // irBootStructKind is a boot result declaration: a struct whose fields hold
-// retained values, including the Context, task and channel handles and
-// supervisors, an interface's existential, or a function value
+// retained values, including task handles and supervisors, an interface's
+// existential, or a function value
 // (irAppFieldKind).
 func irBootStructKind(d *typeDef) bool {
 	if d == nil || d.isEnum || d.isDistinct || !d.lowerable || len(d.fields) == 0 {
@@ -83,7 +73,7 @@ func irAppFieldKind(k kind) bool {
 }
 
 // irBootRecordKind is an anonymous record a boot may answer: every field a
-// retained value, a Context among them as the analyzer requires.
+// retained value.
 func irBootRecordKind(k kind) bool {
 	if k.tag != tagAnonStruct || k.comp == nil || len(k.comp.names) == 0 || len(k.comp.names) != len(k.comp.parts) {
 		return false
@@ -340,7 +330,7 @@ func (g *gen) irBootRetain(fd *ast.FuncDef) {
 		return
 	}
 	// A named application struct, or an anonymous record
-	// (`{tag: String, execution: Context}`), whose fields the VM's boot
+	// (`{tag: String, port: Int}`), whose fields the VM's boot
 	// publishes by name alike.
 	if !(app.tag == tagNamed && irBootStructKind(app.def)) && !irBootRecordKind(app) {
 		g.irDeclineOpen(fd.Name)
@@ -461,6 +451,9 @@ func (g *gen) irRecordImpls() {
 			if _, gap := d.gaps[m.name]; it == nil && !gap {
 				continue
 			}
+			// Its instances at the type arguments dispatched calls name
+			// (dispatchinst.go).
+			g.irRecordDispatchInsts(d, iface, m, typ)
 			method := g.irIfaceMethodSym(iface, m)
 			if method == nil {
 				continue
@@ -759,7 +752,8 @@ func (g *gen) irIfaceSlotDispatchSym(d *ifaceDef, m *ifaceMethod, slot int) *ir.
 }
 
 // ifaceMethodHome is where program interface method m of d is interned:
-// the gen whose table holds it, its token and its name. A generic
+// the gen whose table holds it, its token and its name. A function at its
+// own type arguments is its function's home's (irDispatchInstToken). A generic
 // interface's instance is its template's declaring unit's
 // (instMethodHome); a local interface's method is this unit's; a sibling
 // file's (d a mirror) is the DECLARING unit's, interned in that unit's
@@ -767,6 +761,15 @@ func (g *gen) irIfaceSlotDispatchSym(d *ifaceDef, m *ifaceMethod, slot int) *ir.
 // file finds an impl recorded in another. A nil gen when that unit's gen
 // or declaration is not available.
 func (g *gen) ifaceMethodHome(d *ifaceDef, m *ifaceMethod) (*gen, any, string) {
+	if m.instOf != nil {
+		// The function at its own type arguments: a dispatch symbol beside
+		// the function's, under its name (dispatchinst.go).
+		home, token, name := g.ifaceMethodHome(d, m.instOf)
+		if home == nil {
+			return nil, nil, ""
+		}
+		return home, irDispatchInstToken{method: token, args: m.instArgs}, name
+	}
 	if d.instOf != nil {
 		// `Gets<String>.got`: the instance's own table (instimpl.go).
 		return g.instMethodHome(d, m)
@@ -792,8 +795,7 @@ func (g *gen) ifaceMethodHome(d *ifaceDef, m *ifaceMethod) (*gen, any, string) {
 }
 
 // appFieldStore lowers the value of w and one Store over the read's
-// field-contract symbol (a StoreContext for the Context field, which also
-// floors and bounds the active context). The store holds for the rest of the
+// field-contract symbol. The store holds for the rest of the
 // activation unless the enclosing block's saved scope restores it first
 // (withStmt).
 func (bl *irScalarBuilder) appFieldStore(w *ast.With) bool {
@@ -804,7 +806,7 @@ func (bl *irScalarBuilder) appFieldStore(w *ast.With) bool {
 	}
 	k := bl.g.appFieldKind(read)
 	switch {
-	case !bl.g.irDeclaresBoot() && !irContextKind(k) && !bl.testApp:
+	case !bl.g.irDeclaresBoot() && !bl.testApp:
 		bl.g.dc.note("an app-field write in a program with no boot")
 		return false
 	// kindInvalid: sentinel — a write with no declared field contract declines.
@@ -828,34 +830,23 @@ func (bl *irScalarBuilder) appFieldStore(w *ast.With) bool {
 	}
 	name := read.Field.Name
 	sym := bl.g.irTypes().Symbol(scopedFieldToken{name, k}, "$"+name)
-	s := ir.NewStoreAppField(bl.g.irNodePos(w), sym, val)
-	if irContextKind(k) {
-		s = ir.NewStoreContext(bl.g.irNodePos(w), sym, val)
-	}
-	bl.b.Append(s)
+	bl.b.Append(ir.NewStoreAppField(bl.g.irNodePos(w), sym, val))
 	bl.irDiscardStmtUnit(w)
 	return true
 }
 
 // appFieldRead lowers `MyApp.field`: one RefAppField over the same
-// field-contract symbol a write uses, spelled with a scoped lookup. The
-// Context field is a RefContext, which answers the active execution context
-// rather than a published value. A program with no boot publishes nothing a
+// field-contract symbol a write uses, spelled with a scoped lookup. A
+// program with no boot publishes nothing a
 // read could find, so such a read declines.
 func (bl *irScalarBuilder) appFieldRead(t *ast.FieldAccess, read analysis.AppRead) (ir.Temp, kind, bool, bool) {
 	k := bl.g.appFieldKind(read)
 	// kindInvalid: sentinel — a read with no declared field contract declines.
-	if k == kindInvalid || !irAppFieldKind(k) || (bl.inTest && !bl.testApp) || (!bl.g.irDeclaresBoot() && !irContextKind(k)) {
+	if k == kindInvalid || !irAppFieldKind(k) || (bl.inTest && !bl.testApp) || !bl.g.irDeclaresBoot() {
 		return ir.NoTemp, kindInvalid, false, false
 	}
 	name := read.Field.Name
 	sym := bl.g.irTypes().Symbol(scopedFieldToken{name, k}, "$"+name)
-	if irContextKind(k) {
-		r := ir.NewRefContext(bl.g.irNodePos(t), bl.f.NewTemp(), sym)
-		bl.b.Append(r)
-		bl.side(r.Dst(), irScalarSide{k: k})
-		return r.Dst(), k, r.Stable(), true
-	}
 	r := ir.NewRefAppField(bl.g.irNodePos(t), bl.f.NewTemp(), sym)
 	bl.b.Append(r)
 	bl.side(r.Dst(), irScalarSide{k: k})

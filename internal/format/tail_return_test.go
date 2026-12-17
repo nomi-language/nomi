@@ -124,7 +124,7 @@ func TestFormat_KeepsTailReturnItCannotStrip(t *testing.T) {
 		{"bare return after a dbg stage", "fn e()\n    1 |> dbg\n\n    return\nend\n"},
 		{"bare return with a comment", "fn f()\n    io.print(\"a\")\n    // done\n    return\nend\n"},
 		{"bare return as a case arm", "fn h(x: Int)\n    case x\n        0 -> return\n        _ -> io.print(\"x\")\n    end\nend\n"},
-		{"concurrent block", "fn k() -> Int\n    concurrent\n        t = Task.spawn(fn -> 1)\n        return Task.await(t)\n    end\nend\n"},
+		{"concurrent block", "fn k() -> Int\n    concurrent scope\n        t = Task.spawn(scope, fn -> 1)\n        return Task.await(t)\n    end\nend\n"},
 		{"value return in a test body's tail if", "test \"t\"\n    assert 1 == 1\n    if 1 > 0 then return 1 else return \"a\"\nend\n"},
 		{"value return in a test body's tail case arm", "test \"t\"\n    assert 1 == 1\n\n    case 1\n        0 -> return 1\n        _ -> return \"a\"\n    end\nend\n"},
 		{"group setup", "group \"g\"\n    setup begin\n        x = 1\n        return x\n    end\n\n    test \"t\", x\n        assert x == 1\n    end\nend\n"},

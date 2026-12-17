@@ -201,7 +201,7 @@ These ports change the exercise's shape, usually because it asks for an
 object that changes in place and Nomi values never change. Each NOTES.md
 explains the change in its `Adapted:` item.
 
-- [bank-account](bank-account/NOTES.md): the balance is the state of one task, the teller, and each operation is a request to it with its own reply channel.
+- [bank-account](bank-account/NOTES.md): the balance is the state of an actor, a task that applies each operation to it one at a time.
 - [dot-dsl](dot-dsl/NOTES.md): parses DOT text into a `Graph` value, as the canonical data does, rather than offering an internal DSL.
 - [error-handling](error-handling/NOTES.md): no exceptions, so a missing answer is `None`, a handled failure an `Err`, a broken promise a trap, and a resource is released on success, failure or trap.
 - [lens-person](lens-person/NOTES.md): plain reads and spread updates of nested fields, with no `Lens` type.

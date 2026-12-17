@@ -179,6 +179,9 @@ func TestHover_ShapePatterns(t *testing.T) {
 // The `..` of a struct update or of a collection literal's spread says what
 // the spread puts into the literal and the type it spreads; the head after
 // it answers as its symbol.
+// oldLink is the link the hover of an `old` ends with: the keyword's page.
+const oldLink = "\n\nMore in the [tour](https://nomi-lang.org/structs-enums-distinct/#updating-a-struct)"
+
 func TestHover_LiteralSpreads(t *testing.T) {
 	decls := shapeHoverDecls + "struct User\n  name: String\n  age: Int\nend\n\nstruct Home\n  owner: User\n  rooms: Int\nend\n\n"
 	alice := "fn main()\n  alice = User{name: \"Alice\", age: 30}\n  %s\n  io.inspect(older)\nend\n"
@@ -203,16 +206,17 @@ func TestHover_LiteralSpreads(t *testing.T) {
 			"map spread: `..m` puts every entry of `m`, a `Map<String, Int>`, here; a later key replaces an earlier one"},
 		{"a spread of a call", "fn main()\n  older = [▮..0..3, 9]\n  io.inspect(older)\nend\n",
 			"list spread: `..` puts every element of the value after it, a `Range<Int>`, here, in order"},
-		{"a .. operand", in(alice, "older = {..alice, age: ▮.. + 1}"), "the current value of `alice.age`, a `Int`"},
-		{"a .. operand's second dot", in(alice, "older = {..alice, age: .▮. + 1}"), "the current value of `alice.age`, a `Int`"},
-		{"a .. operand in a nested update", "fn main()\n  h = Home{owner: User{name: \"A\", age: 1}, rooms: 2}\n  older = {..h, owner: {.., name: String.trim(▮..)}}\n  io.inspect(older)\nend\n",
-			"the current value of `h.owner.name`, a `String`"},
-		{"a .. operand in a lambda", in(alice, "older = {..alice, name: Some(\"x\") |> Option.map(fn s -> s + ▮..) |> Option.with_default(\"\")}"),
-			"the current value of `alice.name`, a `String`"},
-		{"a .. operand at a map key", "fn main()\n  m = {\"a\" => [1]}\n  older = {..m, \"a\" => ▮.. + [2]}\n  io.inspect(older)\nend\n",
-			"the current value of the key `\"a\"` of `m`, a `List<Int>`"},
-		{"a .. operand under a base that is a call", "fn main()\n  older = {..User{name: \"A\", age: 1}, age: ▮.. + 1}\n  io.inspect(older)\nend\n",
-			"the current value of `age`, a `Int`"},
+		{"an old", in(alice, "older = {..alice, age: ▮old + 1}"), "the current value of `alice.age`, a `Int`" + oldLink},
+		{"an old's last letter", in(alice, "older = {..alice, age: ol▮d + 1}"), "the current value of `alice.age`, a `Int`" + oldLink},
+		{"an old in a nested update", "fn main()\n  h = Home{owner: User{name: \"A\", age: 1}, rooms: 2}\n  older = {..h, owner: {.., name: String.trim(▮old)}}\n  io.inspect(older)\nend\n",
+			"the current value of `h.owner.name`, a `String`" + oldLink},
+		{"an old in a lambda", in(alice, "older = {..alice, name: Some(\"x\") |> Option.map(fn s -> s + ▮old) |> Option.with_default(\"\")}"),
+			"the current value of `alice.name`, a `String`" + oldLink},
+		{"an old at a map key", "fn main()\n  m = {\"a\" => [1]}\n  older = {..m, \"a\" => ▮old + [2]}\n  io.inspect(older)\nend\n",
+			"the current value of the key `\"a\"` of `m`, a `List<Int>`" + oldLink},
+		{"an old in a Struct.update patch", in(alice, "older = Struct.update(alice, {age: ▮old + 1})"), "the current value of `age`, a `Int`" + oldLink},
+		{"an old under a base that is a call", "fn main()\n  older = {..User{name: \"A\", age: 1}, age: ▮old + 1}\n  io.inspect(older)\nend\n",
+			"the current value of `age`, a `Int`" + oldLink},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

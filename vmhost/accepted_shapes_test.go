@@ -59,35 +59,6 @@ end
 	}
 }
 
-// A partial application of a generic, where a function type is expected,
-// meets that type as the function of its open slots. The callee's result
-// met it instead: `f: (Int) -> Int = pick(True, _, 4)` solved T as
-// `(Int) -> Int` and rejected the 4.
-func TestRun_PartialApplicationAgainstAFunctionType(t *testing.T) {
-	out := runOutput(t, `import std::io
-
-fn pick<T>(c: Bool, a: T, b: T) -> T
-  if c then a else b
-end
-
-fn apply<T, U>(x: T, f: (T) -> U) -> U
-  f(x)
-end
-
-fn main()
-  f: (Int) -> Int = &pick(True, &1, 4)
-  io.inspect(f(1))
-  g: (String) -> String = &pick(False, &1, "b")
-  io.inspect(g("a"))
-  io.inspect(apply(3, &pick(False, &1, 4)))
-end
-`)
-	want := "1\n\"b\"\n4\n"
-	if out != want {
-		t.Fatalf("output:\n%s\nwant:\n%s", out, want)
-	}
-}
-
 // A type declared in a block is known to every annotation in that block:
 // a binding's, a lambda parameter's and its default's, a function type's,
 // a turbofish's, and those in a nested block. The checker rejected each

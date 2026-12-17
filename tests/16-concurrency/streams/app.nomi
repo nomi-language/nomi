@@ -1,0 +1,22 @@
+//# The app streams_test.nomi boots for its supervisor group: one
+//# supervisor a stream's producer runs under, and a `main` that reads one.
+
+import
+    std::io
+    std::streams.{Emit, Stream}
+    std::supervisors.Supervisor
+end
+
+pub struct Config
+    workers: Supervisor
+end
+
+pub fn boot() -> Result<Config, String>
+    Ok(Config{workers: Supervisor.new(max_running: 4)})
+end
+
+// Prints a supervisor's stream.
+fn main()
+    stream = Stream.new(Config.workers, fn e -> Emit.emit(e, "streamed"))
+    io.print("${Stream.next(stream)}")
+end

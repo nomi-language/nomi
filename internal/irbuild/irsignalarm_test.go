@@ -188,30 +188,29 @@ end
 // In an inline Iter.loop every `break`, `return` and `continue` is the
 // loop's: an arm ending in `continue` goes round again with the state
 // unchanged, `return v` makes v the next state, and `break v` ends the loop.
-// The channel feeds each iteration a new input, so a `continue` makes
+// The Reader feeds each iteration a new line, so a `continue` makes
 // progress. early_state's `return 5` used to leave early_state itself.
 func TestIRSignalArm_IterLoop(t *testing.T) {
-	verifyLambdaProgram(t, `import std::channels.{Channel, Receiver, Sender}
-import std::io
+	verifyLambdaProgram(t, `import std::io
+import std::io.Reader
 
 struct Account
     owner: String
     balance: Int
 end
 
-fn feed(items: List<String>) -> Receiver<String>
-    ch = Channel.buffered<String>(10)
-    Iter.each(items, fn s ->
-        _ = Sender.send(ch.sender, s)
-    end)
-    Sender.close(ch.sender)
-    ch.receiver
+fn feed(items: List<String>) -> Reader
+    Reader.from_text(String.join(Iter.map(items, fn s -> "${s}\n")))
 end
 
-fn deposit(account: Account, input: Receiver<String>) -> Account
+fn receive(input: Reader) -> Option<String>
+    Result.with_default(Reader.read_line(input), None)
+end
+
+fn deposit(account: Account, input: Reader) -> Account
     Iter.loop(account, fn acc ->
         if acc.balance > 100 then break acc
-        text = case Receiver.receive(input)
+        text = case receive(input)
             Some(t) -> t
             None -> break acc
         end
@@ -224,9 +223,9 @@ fn deposit(account: Account, input: Receiver<String>) -> Account
     end)
 end
 
-fn bare_arm(input: Receiver<String>) -> Int
+fn bare_arm(input: Reader) -> Int
     Iter.loop(0, fn total ->
-        case Receiver.receive(input)
+        case receive(input)
             None -> break total
             Some("skip") -> continue
             Some("stop") -> break total * 10
@@ -235,9 +234,9 @@ fn bare_arm(input: Receiver<String>) -> Int
     end)
 end
 
-fn if_branch(input: Receiver<String>) -> Int
+fn if_branch(input: Reader) -> Int
     Iter.loop(0, fn n ->
-        t = case Receiver.receive(input)
+        t = case receive(input)
             Some(t) -> t
             None -> break n
         end
@@ -245,9 +244,9 @@ fn if_branch(input: Receiver<String>) -> Int
     end)
 end
 
-fn nested(input: Receiver<String>) -> Int
+fn nested(input: Reader) -> Int
     Iter.loop(0, fn n ->
-        t = Receiver.receive(input)
+        t = receive(input)
         if n < 100 then
             case t
                 Some("again") -> continue
@@ -260,9 +259,9 @@ fn nested(input: Receiver<String>) -> Int
     end)
 end
 
-fn bound(input: Receiver<String>) -> Int
+fn bound(input: Reader) -> Int
     Iter.loop(0, fn n ->
-        step = case Receiver.receive(input)
+        step = case receive(input)
             Some("x") -> continue
             Some("next") -> return n + 100
             Some(t) -> String.length(t)
@@ -272,9 +271,9 @@ fn bound(input: Receiver<String>) -> Int
     end)
 end
 
-fn arm_guard(input: Receiver<String>) -> Int
+fn arm_guard(input: Reader) -> Int
     Iter.loop(0, fn n ->
-        case Receiver.receive(input)
+        case receive(input)
             Some(t) ->
                 if t == "x" then continue
                 if t == "big" then return n + 50

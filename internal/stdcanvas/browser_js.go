@@ -52,8 +52,8 @@ func textAlign(a Anchor) string {
 }
 
 // Browser is a display over a JavaScript 2D drawing context (package doc,
-// "In a browser"). Its input comes from Key, Pointer, Button, LetGo and
-// Stop, which the page calls with what its reader does, Pause and Resume,
+// "In a browser"). Its input comes from Key, Pointer, Button, Pads, LetGo
+// and Stop, which the page calls with what its reader does, Pause and Resume,
 // which it calls when its reader cannot see the canvas or pauses the
 // program and when the program may go on, and Seek, which sets the
 // program's time (Events), or from another display on its clock that it
@@ -82,7 +82,9 @@ type Browser struct {
 	held, struck       map[string]bool
 	pointerX, pointerY float64
 	down, pressed      bool
-	stopped            bool
+	// pads is the controllers the page read last (Pads).
+	pads    pads
+	stopped bool
 	// left is set once the display has left its clock (Stop, Ended).
 	left bool
 	// wake is closed, and replaced, when a waiting NextInput must look at
@@ -241,6 +243,17 @@ func (b *Browser) Button(down bool) {
 	}
 }
 
+// Pads reports the controllers the page reads at one moment, each as the
+// browser reports it, in place of those it read before (package doc,
+// "Controllers"). A button that went down since the page last read its
+// controller is a press the next input reports, as a key's is, but while
+// the display is paused, when it is held and presses nothing.
+func (b *Browser) Pads(read []Pad) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.pads.report(read, b.resumed != nil)
+}
+
 // LetGo lets go of every key and the button, as when the canvas loses
 // the keys and no key-up or button-up will reach it.
 func (b *Browser) LetGo() {
@@ -389,8 +402,9 @@ func (b *Browser) Resize(w, h int) {
 
 // Events is the functions a page calls with what its reader does, by
 // name, as js.ValueOf takes them: key(code, down), pointer(x, y),
-// button(down), letGo(), resize(width, height), pause(), resume(),
-// seek(tick) and stop().
+// button(down), pads(list), letGo(), resize(width, height), pause(),
+// resume(), seek(tick) and stop(). pads takes a list of controllers, each
+// { index, mapping, axes, values, pressed } (padsOf).
 func (b *Browser) Events() map[string]any {
 	arg := func(args []js.Value, i int) js.Value {
 		if i < len(args) {
@@ -419,6 +433,10 @@ func (b *Browser) Events() map[string]any {
 			b.Button(arg(args, 0).Truthy())
 			return nil
 		}),
+		"pads": js.FuncOf(func(_ js.Value, args []js.Value) any {
+			b.Pads(padsOf(arg(args, 0)))
+			return nil
+		}),
 		"letGo": js.FuncOf(func(js.Value, []js.Value) any {
 			b.LetGo()
 			return nil
@@ -444,6 +462,48 @@ func (b *Browser) Events() map[string]any {
 			return nil
 		}),
 	}
+}
+
+// padsOf reads the controllers a page hands Pads, a list of { index,
+// mapping, axes, values, pressed }: a Gamepad's index and mapping, its
+// axes, and its buttons' values and whether each is pressed. A part that
+// is missing or of another type reads as none.
+func padsOf(list js.Value) []Pad {
+	length := func(v js.Value) int {
+		if v.Type() != js.TypeObject || v.Get("length").Type() != js.TypeNumber {
+			return 0
+		}
+		return v.Get("length").Int()
+	}
+	number := func(v js.Value) float64 {
+		if v.Type() != js.TypeNumber {
+			return 0
+		}
+		return v.Float()
+	}
+	numbers := func(v js.Value) []float64 {
+		out := make([]float64, length(v))
+		for i := range out {
+			out[i] = number(v.Index(i))
+		}
+		return out
+	}
+	read := make([]Pad, 0, length(list))
+	for i := range length(list) {
+		v := list.Index(i)
+		if v.Type() != js.TypeObject || v.Get("index").Type() != js.TypeNumber {
+			continue
+		}
+		pad := Pad{Index: v.Get("index").Int(), Axes: numbers(v.Get("axes")), Values: numbers(v.Get("values")), Pressed: make([]bool, length(v.Get("pressed")))}
+		if m := v.Get("mapping"); m.Type() == js.TypeString {
+			pad.Mapping = m.String()
+		}
+		for j := range pad.Pressed {
+			pad.Pressed[j] = v.Get("pressed").Index(j).Truthy()
+		}
+		read = append(read, pad)
+	}
+	return read
 }
 
 // NextInput waits for its clock's next tick and answers the input then
@@ -534,7 +594,7 @@ func (b *Browser) inputAt(n int, live bool) Input {
 	if b.recording && n < b.settled {
 		return b.seen[n]
 	}
-	in := Input{Keys: codes(b.held), KeysPressed: codes(b.struck), PointerX: b.pointerX, PointerY: b.pointerY, PointerDown: b.down, PointerPressed: b.pressed}
+	in := Input{Keys: codes(b.held), KeysPressed: codes(b.struck), PointerX: b.pointerX, PointerY: b.pointerY, PointerDown: b.down, PointerPressed: b.pressed, Controllers: b.pads.read()}
 	clear(b.struck)
 	b.pressed = false
 	if b.recording && n <= len(b.seen) {
@@ -544,9 +604,11 @@ func (b *Browser) inputAt(n int, live bool) Input {
 	return in
 }
 
-// nothing is the input with nothing held or pressed and the pointer at 0,
-// 0.
-func nothing() Input { return Input{Keys: []string{}, KeysPressed: []string{}} }
+// nothing is the input with nothing held or pressed, the pointer at 0, 0
+// and no controller.
+func nothing() Input {
+	return Input{Keys: []string{}, KeysPressed: []string{}, Controllers: []Controller{}}
+}
 
 // codes is the key codes set in keys, sorted.
 func codes(keys map[string]bool) []string {

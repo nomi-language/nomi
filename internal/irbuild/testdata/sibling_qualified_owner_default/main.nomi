@@ -17,6 +17,6 @@ fn main()
     io.print("${lib.Box.eff(lib.Box{v: 200}, arg(3), c: arg(4))}")
     io.print("${lib.Box.eff(lib.Box{v: 300}, a: arg(5), c: arg(6))}")
     io.print("${lib.Box{v: 400} |> lib.Box.eff(arg(7), c: arg(8))}")
-    f = &lib.Box.eff(&1, arg(9), c: 10)
+    f = fn x: lib.Box -> lib.Box.eff(x, arg(9), c: 10)
     io.print("${f(lib.Box{v: 500})}")
 end

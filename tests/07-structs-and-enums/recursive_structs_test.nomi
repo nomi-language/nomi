@@ -32,7 +32,7 @@ end
 
 fn size(node: Node) -> Int
     node.children
-    |> Iter.map(&size(&1))
+    |> Iter.map(size)
     |> Iter.reduce(1, fn total, n -> total + n)
 end
 
@@ -44,7 +44,7 @@ fn length(link: Link) -> Int
 end
 
 fn leaf(head: Int) -> Stream
-    Stream{head:, rest: Iter.repeat(head) |> Iter.take(0) |> Iter.map(&leaf(&1))}
+    Stream{head:, rest: Iter.repeat(head) |> Iter.take(0) |> Iter.map(leaf)}
 end
 
 test "a struct holds itself through a List"
@@ -91,7 +91,7 @@ end
 test "a struct holds itself through an Iter"
     stream = Stream{head: 1, rest: Iter.repeat(leaf(2)) |> Iter.take(2)}
     assert Iter.count(stream.rest) == 2
-    assert stream.rest |> Iter.map(.head) |> Iter.to_list() == [2, 2]
+    assert stream.rest |> Iter.map(fn child -> child.head) |> Iter.to_list() == [2, 2]
 end
 
 test "two structs hold each other through lists"

@@ -147,12 +147,13 @@ func (c *checker) iterViewOf(it *InterfaceType, t Type) *IterView {
 	return view
 }
 
-// onlyIterImpl is the one impl of the Iter interface it that the type t's
-// name has, at t's type arguments, or nil when it has none or several.
+// onlyIterImpl is the one impl of the Iter interface it whose receiver t
+// is (isReceiverOf: another file's type of t's name has its own), at t's
+// type arguments, or nil when it has none or several.
 func (c *checker) onlyIterImpl(t Type, it *InterfaceType) *implCandidate {
 	var only *implCandidate
 	for _, info := range distinctImpls(lookupImplTypeArgSets(concreteTypeName(t), it.Name, c.implTypeArgSetsContext())) {
-		if !sameNominalIdentity(it.Origin, it.Name, info.Origin, it.Name) {
+		if !sameNominalIdentity(it.Origin, it.Name, info.Origin, it.Name) || !isReceiverOf(info, t, c.implsContext(), c.implTypeArgsContext()) {
 			continue
 		}
 		if only != nil {

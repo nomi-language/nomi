@@ -83,7 +83,7 @@ func (bl *irScalarBuilder) boundCallPlan(t *ast.Call, args irQualArgs) *irQualPl
 	result, recorded := bl.g.recordedKind(t)
 	if !recorded {
 		// A call the builder made for one the source writes (a pipe's
-		// stage, a lambda's body copied for a capture) has the checker's
+		// stage) has the checker's
 		// instantiated signature of its callee, at the callee's name.
 		result = bl.g.checkedKind(t)
 		// kindInvalid: sentinel — checkedKind's nothing-recorded answer.

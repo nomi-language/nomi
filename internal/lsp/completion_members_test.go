@@ -179,7 +179,7 @@ func TestCompletion_UserFileMembersAndImports(t *testing.T) {
 
 const appDecls = `struct App
     port: Int
-    context: Context
+    name: String
 
     fn describe() -> String
         "app"
@@ -187,16 +187,16 @@ const appDecls = `struct App
 end
 
 fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{port: 3, context: Context.root()})
+    Ok(App{port: 3, name: "app"})
 end
 `
 
 func TestCompletion_ApplicationFields(t *testing.T) {
 	items := complete(t, appDecls+"fn main()\n    n = App."+cursorMark+"\nend\n")
-	labelsInclude(t, items, "port", "context", "describe")
+	labelsInclude(t, items, "port", "name", "describe")
 
 	items = complete(t, appDecls+"fn main()\n    with App."+cursorMark+"\nend\n")
-	labelsInclude(t, items, "port", "context")
+	labelsInclude(t, items, "port", "name")
 	labelsExclude(t, items, "describe")
 }
 

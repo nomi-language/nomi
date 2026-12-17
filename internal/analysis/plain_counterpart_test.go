@@ -83,7 +83,7 @@ func TestPlainCounterpart_NoHintWithoutACounterpart(t *testing.T) {
 	for _, tc := range []struct{ name, params, body string }{
 		{"a plain List", "xs: List<String>", `List.first(xs) |> Option.with_default("")`},
 		{"Iter.reduce takes a seed", "names: NonEmptyList<String>", `Iter.reduce(names, "", fn acc, n -> acc + n)`},
-		{"no function of the name", "names: NonEmptyList<String>", `Iter.find(names, &(&1 == "a")) |> Option.with_default("")`},
+		{"no function of the name", "names: NonEmptyList<String>", `Iter.find(names, fn x -> x == "a") |> Option.with_default("")`},
 		{"a bounded range has no last", "r: BoundedRange<Int>", `Iter.last(r) |> Option.with_default(0) |> Int.to_string()`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

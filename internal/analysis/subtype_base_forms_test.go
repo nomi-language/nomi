@@ -91,7 +91,6 @@ func TestSubtypeBase_ReadsAndPatternsTakeTheBasesValue(t *testing.T) {
 	for _, tc := range []struct{ name, src string }{
 		{"a field read", "fn f(r: Right) -> Int\n    r.x + r.y\nend\n"},
 		{"a field read through two subtypes", "fn f(u: Upper) -> Int\n    u.x\nend\n"},
-		{"a field accessor", "fn f(rs: List<Right>) -> List<Int>\n    Iter.map(rs, .x) |> Iter.to_list()\nend\n"},
 		{"a tuple item", "fn f(a: Asc) -> Int\n    a.second - a.first\nend\n"},
 		{"a struct pattern", "fn f(r: Right) -> Int\n    Point{x:, y:} = r\n    x + y\nend\n"},
 		{"an anonymous struct pattern", "fn f(r: Right) -> Int\n    {x:, ..} = r\n    x\nend\n"},

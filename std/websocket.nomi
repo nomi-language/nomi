@@ -45,10 +45,9 @@
 //# handler returns it: `log_requests` logs the handshake, `compress`
 //# leaves a `1xx` response alone, `timeout` bounds only the handler's
 //# return, and `limit_body` limits a body the handshake does not have.
-//# `Server.request_timeout` is a deadline for the request's whole task,
-//# the connection's life included, so a server that serves WebSockets
-//# leaves it unset or sets it longer than any connection. When the program
-//# shuts down, each connection is closed with 1001.
+//# `Server.request_timeout` also bounds only the handler's return, so a
+//# connection lives past it. When the program shuts down, each connection
+//# is closed with 1001.
 
 import
     bool.Bool.{self, False, True}
@@ -56,8 +55,7 @@ import
     display.Display
     duration.Duration
     equatable.Equatable
-    http.{Headers, Method, Origin, Request, Response, Status}
-    http::host as http_host
+    http.{self, Headers, Method, Origin, Request, Response, Status}
     int.{Int, PositiveInt}
     iter.Iter
     lists.List
@@ -165,14 +163,14 @@ end
 
 /// An open WebSocket connection, either end.
 pub opaque struct WebSocket
-    handle:   http_host.Handle
+    handle:   http::host.Handle
     protocol: Option<String>
 
     /// The next message, or `Ok(None)` once the peer has closed with 1000
     /// or 1001 or no code, and on every call after that. It waits until
     /// a message comes, and stops when the task is canceled.
     pub fn receive(ws: WebSocket) -> Result<Option<Message>, Error>
-        got = http_host.ws_receive(ws.handle) |> try Result.map_err(error_of)
+        got = http::host.ws_receive(ws.handle) |> try Result.map_err(error_of)
 
         case got
             None ->
@@ -237,8 +235,8 @@ pub opaque struct WebSocket
     pub fn send(ws: WebSocket, message: Message) -> Result<Unit, Error>
         sent =
             case message
-                .Text(text)   -> http_host.ws_send(ws.handle, True, String.to_bytes(text))
-                .Binary(data) -> http_host.ws_send(ws.handle, False, data)
+                .Text(text)   -> http::host.ws_send(ws.handle, True, String.to_bytes(text))
+                .Binary(data) -> http::host.ws_send(ws.handle, False, data)
             end
 
         sent |> Result.map_err(error_of)
@@ -252,7 +250,7 @@ pub opaque struct WebSocket
     /// Sends a ping carrying `data`, at most 125 bytes; the peer answers
     /// with a pong, which `receive` takes on its way.
     pub fn ping(ws: WebSocket, data: Bytes = String.to_bytes("")) -> Result<Unit, Error>
-        http_host.ws_ping(ws.handle, data) |> Result.map_err(error_of)
+        http::host.ws_ping(ws.handle, data) |> Result.map_err(error_of)
     end
 
     /// Closes the connection with `code` and `reason`, at most 123 bytes:
@@ -269,12 +267,12 @@ pub opaque struct WebSocket
     //!         end)
     //!     end
     //!
-    //! got = testing.open_websocket(leave, "/", fn ws -> WebSocket.receive(ws))
+    //! got = testing.open_websocket(leave, "/", WebSocket.receive)
     //! assert Ok(received) = got
     //! assert received == Err(Error.Closed{code: 4000, reason: "done here"})
     //
     pub fn close(ws: WebSocket, code: Int = 1000, reason: String = "") -> Result<Unit, Error>
-        http_host.ws_close(ws.handle, code, reason) |> Result.map_err(error_of)
+        http::host.ws_close(ws.handle, code, reason) |> Result.map_err(error_of)
     end
 
     /// The subprotocol the two ends agreed on, if any.
@@ -285,7 +283,7 @@ pub opaque struct WebSocket
     /// A number no other WebSocket of the program has, for keeping
     /// connections in a `Map`.
     pub fn id(ws: WebSocket) -> Int
-        http_host.ws_id(ws.handle)
+        http::host.ws_id(ws.handle)
     end
 
     /// A WebSocket over `conn`, whose handshake was done some other way;
@@ -299,7 +297,7 @@ pub opaque struct WebSocket
         max_message_size: PositiveInt = 1_048_576,
         compressed:       Bool = False,
     ) -> WebSocket
-        handle = http_host.ws_open(
+        handle = http::host.ws_open(
             Connection.handle_of(conn),
             client,
             compressed,
@@ -368,12 +366,12 @@ pub fn accept(
             required = [
                 ("Upgrade",              "websocket"),
                 ("Connection",           "Upgrade"),
-                ("Sec-WebSocket-Accept", http_host.ws_accept_key(key)),
+                ("Sec-WebSocket-Accept", http::host.ws_accept_key(key)),
             ]
 
             deflate =
                 if options.compress then
-                    http_host.ws_deflate_response(
+                    http::host.ws_deflate_response(
                         tokens(request.headers, "Sec-WebSocket-Extensions")
                     )
                 else
@@ -390,7 +388,7 @@ pub fn accept(
             headers = Headers(required + chosen + agreed + extra)
 
             Response.upgrade(Status.switching_protocols, headers, fn conn: Connection ->
-                handle = http_host.ws_open(
+                handle = http::host.ws_open(
                     Connection.handle_of(conn),
                     False,
                     deflate != "",
@@ -503,7 +501,7 @@ pub fn connect(url: Url, options: ConnectOptions = ConnectOptions{}) -> Result<W
         if secure then
             named = {
                 ..options.tls,
-                server_name: Some(Option.with_default(.., host)),
+                server_name: Some(Option.with_default(old, host)),
             }
 
             tls.dial(address, named, options.dial)
@@ -516,7 +514,7 @@ pub fn connect(url: Url, options: ConnectOptions = ConnectOptions{}) -> Result<W
     flat = Iter.reduce(pairs, [], fn acc: List<String>, (k, v) -> acc + [k, v])
 
     handle =
-        http_host.ws_connect(
+        http::host.ws_connect(
             Connection.handle_of(conn),
             url.host,
             Url.request_uri(url),
@@ -530,7 +528,7 @@ pub fn connect(url: Url, options: ConnectOptions = ConnectOptions{}) -> Result<W
         |> try Result.map_err(error_of)
 
     protocol =
-        case http_host.ws_protocol(handle)
+        case http::host.ws_protocol(handle)
             ""     -> None
             chosen -> Some(chosen)
         end
@@ -571,7 +569,7 @@ fn handshake(request: Request, options: AcceptOptions) -> Result<(String, Option
 
     key = Headers.get(request.headers, "Sec-WebSocket-Key") |> Option.with_default("")
 
-    if not http_host.ws_valid_key?(key) then
+    if not http::host.ws_valid_key?(key) then
         return Err(Response.error(Status.bad_request, "a bad Sec-WebSocket-Key"))
     end
 

@@ -10,7 +10,7 @@ func TestUnwrap_IsWrittenMust(t *testing.T) {
     c = must Row.get<Int>(row, "n")
     d = "4" |> must String.to_int() |> Int.abs()
     e = (must user.address).city
-    f = Iter.map(xs, &must half(&1))
+    f = Iter.map(xs, fn x -> must half(x))
     g = not must found and must x == y
     h = must (a |> b())
 end

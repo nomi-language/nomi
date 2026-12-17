@@ -2,7 +2,6 @@ package ast
 
 import (
 	"math/big"
-	"sort"
 	"strconv"
 	"strings"
 	"unicode"
@@ -1334,13 +1333,17 @@ func (n *Unreachable) ReasonText() string {
 // `Task.spawn(fn -> ...)` calls inside this block spawn goroutines that
 // must all be awaited (or explicitly discarded via `_ = Task.await(t)`)
 // before the block exits; the runtime cancels any in-flight
-// siblings on non-normal exit.
+// siblings on non-normal exit. Scope is the name written after
+// `concurrent` on the opening line (`concurrent scope`), which the body
+// reads as the block's std::tasks `Scope`, or nil for a bare `concurrent`.
+// It declares that name and reads nothing.
 type ConcurrentBlock struct {
 	TriviaCarrier
 	SpanCarrier
-	Body *Block
-	Line int
-	Col  int
+	Scope *Ident
+	Body  *Block
+	Line  int
+	Col   int
 }
 
 func (*ConcurrentBlock) NodeType() string { return "ConcurrentBlock" }
@@ -1422,35 +1425,6 @@ type DotVariant struct {
 
 func (*DotVariant) NodeType() string { return "DotVariant" }
 func (n *DotVariant) LineNum() int   { return n.Line }
-
-// FieldAccessor is the field accessor shorthand `.name`: a function that
-// reads field `name` from its one argument. A chain `.address.city` reads
-// each field in turn, and an ordinal reads a tuple item (`.first`). Path holds
-// the segments in order, each at its own position.
-//
-// It stands only where a function is expected. The analyzer types it from
-// that expected function type's parameter, as it resolves a `.Variant`
-// against the expected enum.
-type FieldAccessor struct {
-	TriviaCarrier
-	SpanCarrier
-	Path []*Ident
-	Line int // position of the leading `.`
-	Col  int
-}
-
-func (*FieldAccessor) NodeType() string { return "FieldAccessor" }
-func (n *FieldAccessor) LineNum() int   { return n.Line }
-
-// Spelling is the accessor as written: `.address.city`.
-func (n *FieldAccessor) Spelling() string {
-	var b strings.Builder
-	for _, seg := range n.Path {
-		b.WriteString(".")
-		b.WriteString(seg.Name)
-	}
-	return b.String()
-}
 
 // FilePath is a file named by a path at a use, `db::posts` (spec §14
 // *Directory imports*), as the qualifier of a member access:
@@ -1642,7 +1616,7 @@ type StructLit struct {
 	// map.
 	EmptyMap bool
 	// Positional holds the elements of a named literal written without a
-	// field name, `Student{&1.first, &1.second}`, each with an empty Name,
+	// field name, `Student{p.first, p.second}`, each with an empty Name,
 	// its Source and the position of its first token. Nomi does not build a struct by
 	// position, so the checker reports any as an error that writes the
 	// named form; the parser keeps them so it can.
@@ -2501,14 +2475,15 @@ type ImportStmt struct {
 	SelfLine int
 	SelfCol  int
 	// PathUses are the paths the import's scope writes below the name a
-	// path-only import binds, each without that name and with `::` between
-	// its segments, sorted and once each: `users` and `reports::daily` for
-	// `import views::admin` in a file that writes `admin::users.index(rows)`
-	// and `admin::reports::daily.show()`. The parser sets it from the file's
-	// text (NotePathUses); it does not know whether the import names a file
-	// or a directory. When it names a directory, these are the files the
-	// import reaches, and the only ones a build loads through it (spec §14
-	// *Directory imports*). Nil for a selective import.
+	// path-only import, or a `self` naming its file, binds, each without
+	// that name and with `::` between its segments, sorted and once each:
+	// `users` and `reports::daily` for `import views::admin` in a file that
+	// writes `admin::users.index(rows)` and `admin::reports::daily.show()`.
+	// The parser sets it from the file's text (NotePathUses); it does not
+	// know whether the import names a file or a directory. These are the
+	// files the import reaches below its name, and the only ones a build
+	// loads through it (spec §14 *Directory imports*). Nil for a selective
+	// import without `self`.
 	PathUses []string
 	Line     int
 	Col      int
@@ -2990,52 +2965,40 @@ func (*TryOp) NodeType() string { return "TryOp" }
 func (n *TryOp) LineNum() int   { return n.Line }
 
 // Then is the pipe stage `x |> then fn v -> body`, which applies Lambda to the
-// piped value: `(fn v -> body)(x)`, or `x |> then &f(a, &1)`, which applies
-// Capture to it. Exactly one of Lambda and Capture is set. It is only ever
-// the right operand of a `|>`. Line and Col are the `then` keyword's.
+// piped value: `(fn v -> body)(x)`. It is only ever the right operand of a
+// `|>`. Line and Col are the `then` keyword's.
 type Then struct {
 	TriviaCarrier
 	SpanCarrier
-	Lambda  *Lambda
-	Capture *Capture
-	Line    int
-	Col     int
+	Lambda *Lambda
+	Line   int
+	Col    int
 }
 
-// Fn is the stage's function: its lambda or its capture.
-func (n *Then) Fn() Node {
-	if n.Capture != nil {
-		return n.Capture
-	}
-	return n.Lambda
-}
+// Fn is the stage's function, its lambda, as Tap.Fn is Tap's.
+func (n *Then) Fn() Node { return n.Lambda }
 
 func (*Then) NodeType() string { return "Then" }
 func (n *Then) LineNum() int   { return n.Line }
 
-// Tap is the pipe stage `x |> tap fn v -> body` (or `x |> tap &f(&1)`, or
-// `x |> tap log_it`), which runs Lambda (or Capture, or the function Name
-// names) on the piped value for its effect and passes the value on
-// unchanged. Exactly one of Lambda, Capture and Name is set, and the
-// function returns Unit. Name is a function's name: an *Ident (`log_it`, or
-// a local binding holding a function) or a *FieldAccess over one
-// (`io.print`, `Log.info`). It is only ever the right operand of a `|>`.
+// Tap is the pipe stage `x |> tap fn v -> body` (or `x |> tap log_it`), which
+// runs Lambda (or the function Name names) on the piped value for its effect
+// and passes the value on unchanged. Exactly one of Lambda and Name is set,
+// and the function returns Unit. Name is a function's name: an *Ident
+// (`log_it`, or a local binding holding a function) or a *FieldAccess over
+// one (`io.print`, `Log.info`). It is only ever the right operand of a `|>`.
 // Line and Col are the `tap` keyword's.
 type Tap struct {
 	TriviaCarrier
 	SpanCarrier
-	Lambda  *Lambda
-	Capture *Capture
-	Name    Node
-	Line    int
-	Col     int
+	Lambda *Lambda
+	Name   Node
+	Line   int
+	Col    int
 }
 
-// Fn is the stage's function: its lambda, its capture or its name.
+// Fn is the stage's function: its lambda or its name.
 func (n *Tap) Fn() Node {
-	if n.Capture != nil {
-		return n.Capture
-	}
 	if n.Name != nil {
 		return n.Name
 	}
@@ -3045,24 +3008,20 @@ func (n *Tap) Fn() Node {
 func (*Tap) NodeType() string { return "Tap" }
 func (n *Tap) LineNum() int   { return n.Line }
 
-// CurrentValue is a bare `..`: the value already at the field or key of an
-// update that it is written in. As the spread of an update literal,
-// `{.., city: "NYC"}`, `{.., "k" => v}`, `[.., x]` or `[t, ..]`, it is the
-// value the literal updates, so `{..user, address: {.., city: "NYC"}}`
-// changes only `address.city`; it is then the Spread of a StructLit or the
-// head of a Spread of a list, vector, set or map literal. As an operand
-// (Operand), `{..user, visits: .. + 1}` or `street: rename(..)`, it is that
-// value itself. Either way it belongs to the innermost field or key whose
-// value holds it (CurrentValuesOf); the checker decides whether that
-// position has a current value.
+// CurrentValue is a bare `..`, the spread of an update literal with no
+// head: `{.., city: "NYC"}`, `{.., "k" => v}`, `[.., x]` or `[t, ..]`. It
+// is the value already at the field or key of an update the literal is
+// written at, so `{..user, address: {.., city: "NYC"}}` changes only
+// `address.city`; it is then the Spread of a StructLit or the head of a
+// Spread of a list, vector, set or map literal. It belongs to the innermost
+// field or key whose value holds it (CurrentValuesOf); the checker decides
+// whether that position has a current value. The value itself, as an
+// operand, is the name `old`, which the checker resolves.
 type CurrentValue struct {
 	TriviaCarrier
 	SpanCarrier
-	// Operand is set for a `..` written where an operand goes, not as the
-	// spread of a literal.
-	Operand bool
-	Line    int
-	Col     int
+	Line int
+	Col  int
 }
 
 func (*CurrentValue) NodeType() string { return "CurrentValue" }
@@ -3072,8 +3031,8 @@ func (n *CurrentValue) LineNum() int   { return n.Line }
 // of an update whose value is value: every node in it, a lambda's body
 // included, except those in the value of a field or key of an update nested
 // in it, which belong to that field or key. A nested update is a struct
-// literal with a spread (in `{.., street: rename(..)}` the first `..` is
-// value's and the one in `rename(..)` is `street`'s), a map literal's
+// literal with a spread (in `{.., street: rename(old)}` the `..` is
+// value's and the `old` is `street`'s), a map literal's
 // entries after its first spread, or the literal patch of a `Struct.update`
 // call. f is not called for a nested update itself.
 func InspectPosition(value Node, f func(Node) bool) {
@@ -3126,9 +3085,8 @@ func InspectPosition(value Node, f func(Node) bool) {
 	walk(value)
 }
 
-// CurrentValuesOf returns the bare `..`s that belong to the field or key of
-// an update whose value is value (InspectPosition): the spread of an update
-// literal written there, and each `..` operand in it.
+// CurrentValuesOf returns the bare `..`s that belong to the field or key
+// of an update whose value is value (InspectPosition).
 func CurrentValuesOf(value Node) []*CurrentValue {
 	var out []*CurrentValue
 	InspectPosition(value, func(n Node) bool {
@@ -3188,122 +3146,6 @@ func UpdateHole(n Node) *CurrentValue {
 	}
 	return nil
 }
-
-// Placeholder is an `&N` that is one of a partial capture's own arguments:
-// `&1` in `&add(1, &1)` and `&connect("h", port: &1)` (Capture.PartialCall).
-// The parser writes one in place of the PlaceholderParam it read, so the
-// checker and the builder read the call as the partial application it is,
-// which takes the callee's parameter types, names and defaults.
-type Placeholder struct {
-	TriviaCarrier
-	SpanCarrier
-	// N is the open argument's number: the partial's parameter it is.
-	N    int
-	Line int
-	Col  int
-}
-
-func (*Placeholder) NodeType() string { return "Placeholder" }
-func (n *Placeholder) LineNum() int   { return n.Line }
-
-// Capture is a function written as `&` and its body (spec §7, *Captures*):
-// a call (`&Int.max(&1, 0)`), a parenthesized expression (`&(&1 > 2)`) or a
-// literal (`&Point{x: &1, y: 0}`, `&(&1, 0)`, `&[&1]`). Each `&N` in Body
-// (a PlaceholderParam, or a Placeholder in a partial capture) is the
-// function's parameter N. A call of the function evaluates Body with the
-// parameters filled, as the equivalent lambda would. Line and Col are the
-// `&`'s.
-type Capture struct {
-	TriviaCarrier
-	SpanCarrier
-	Body Node
-	Line int
-	Col  int
-}
-
-func (*Capture) NodeType() string { return "Capture" }
-func (n *Capture) LineNum() int   { return n.Line }
-
-// Holes is the parameters the capture's body reads, in the order they are
-// written; `&N` stands for parameter N, and one may stand several times. An
-// `&N` inside a lambda or another capture in the body is not this one's.
-// A partial capture's holes are its call's open arguments (Placeholder).
-func (n *Capture) Holes() []Node {
-	var holes []Node
-	Inspect(n.Body, func(m Node) bool {
-		switch m.(type) {
-		case *PlaceholderParam, *Placeholder:
-			holes = append(holes, m)
-		case *Capture, *Lambda:
-			return false
-		}
-		return true
-	})
-	sort.SliceStable(holes, func(i, j int) bool {
-		al, ac := holePos(holes[i])
-		bl, bc := holePos(holes[j])
-		return al < bl || al == bl && ac < bc
-	})
-	return holes
-}
-
-// HoleNumber is the parameter an `&N` names, either kind.
-func HoleNumber(h Node) int {
-	switch v := h.(type) {
-	case *PlaceholderParam:
-		return v.N
-	case *Placeholder:
-		return v.N
-	}
-	return 0
-}
-
-func holePos(h Node) (int, int) {
-	switch v := h.(type) {
-	case *PlaceholderParam:
-		return v.Line, v.Col
-	case *Placeholder:
-		return v.Line, v.Col
-	}
-	return 0, 0
-}
-
-// PartialCall is the call a partial capture applies: a capture whose body
-// is a call taking each of the capture's `&N` as one of its own arguments,
-// positional or named, numbered `&1`, `&2`, ... in the order they are
-// written, each once (`&add(1, &1)`, `&connect(&1, port: &2)`). Such a
-// capture takes the callee's parameter types, names and defaults. nil for
-// any other capture.
-func (n *Capture) PartialCall() *Call {
-	call, ok := n.Body.(*Call)
-	if !ok {
-		return nil
-	}
-	for _, a := range call.Args {
-		if na, named := a.(*NamedArg); named {
-			a = na.Value
-		}
-		if _, open := a.(*Placeholder); open {
-			return call
-		}
-	}
-	return nil
-}
-
-// PlaceholderParam is `&N` in a capture's body: the capture's parameter N.
-// One the parser finds outside any capture is the checker's error.
-type PlaceholderParam struct {
-	TriviaCarrier
-	SpanCarrier
-	// N is the parameter's number, from 1: `&2` is the function's second
-	// parameter.
-	N    int
-	Line int
-	Col  int
-}
-
-func (*PlaceholderParam) NodeType() string { return "PlaceholderParam" }
-func (n *PlaceholderParam) LineNum() int   { return n.Line }
 
 // NamedArg represents a named argument at a call site: name: expr
 type NamedArg struct {

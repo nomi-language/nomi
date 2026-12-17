@@ -33,7 +33,7 @@ once phrases = [
 /// The verses `start` to `end`, both included, counting from 1.
 pub fn recite(start: PositiveInt, stop: Int) -> List<String>
     start..=stop
-    |> Iter.map(&verse(&1))
+    |> Iter.map(verse)
     |> Iter.to_list()
 end
 
@@ -128,7 +128,7 @@ test "several verses"
             verses
             |> Iter.take(stop)
             |> Iter.drop(start - 1)
-            |> Iter.map(.third)
+            |> Iter.map(fn (_, _, verse) -> verse)
             |> Iter.to_list()
 
         assert house.recite(start, stop) == expected

@@ -5781,30 +5781,17 @@
           "value": "then"
         },
         {
-          "type": "CHOICE",
-          "members": [
-            {
-              "type": "FIELD",
-              "name": "lambda",
-              "content": {
-                "type": "ALIAS",
-                "content": {
-                  "type": "SYMBOL",
-                  "name": "_then_lambda"
-                },
-                "named": true,
-                "value": "lambda"
-              }
+          "type": "FIELD",
+          "name": "lambda",
+          "content": {
+            "type": "ALIAS",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_then_lambda"
             },
-            {
-              "type": "FIELD",
-              "name": "capture",
-              "content": {
-                "type": "SYMBOL",
-                "name": "capture"
-              }
-            }
-          ]
+            "named": true,
+            "value": "lambda"
+          }
         }
       ]
     },
@@ -5829,14 +5816,6 @@
                 },
                 "named": true,
                 "value": "lambda"
-              }
-            },
-            {
-              "type": "FIELD",
-              "name": "capture",
-              "content": {
-                "type": "SYMBOL",
-                "name": "capture"
               }
             },
             {
@@ -6167,19 +6146,11 @@
         },
         {
           "type": "SYMBOL",
-          "name": "current_value"
-        },
-        {
-          "type": "SYMBOL",
           "name": "type_identifier"
         },
         {
           "type": "SYMBOL",
           "name": "dot_variant"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "field_accessor"
         },
         {
           "type": "SYMBOL",
@@ -8191,10 +8162,6 @@
           "name": "identifier"
         },
         {
-          "type": "SYMBOL",
-          "name": "current_value"
-        },
-        {
           "type": "ALIAS",
           "content": {
             "type": "SYMBOL",
@@ -8202,14 +8169,6 @@
           },
           "named": true,
           "value": "module_path"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "placeholder"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "capture"
         },
         {
           "type": "SYMBOL",
@@ -8222,10 +8181,6 @@
         {
           "type": "SYMBOL",
           "name": "dot_variant"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "field_accessor"
         },
         {
           "type": "SYMBOL",
@@ -8893,18 +8848,6 @@
           "value": "false"
         }
       ]
-    },
-    "current_value": {
-      "type": "PREC_DYNAMIC",
-      "value": -1,
-      "content": {
-        "type": "PREC",
-        "value": -1,
-        "content": {
-          "type": "STRING",
-          "value": ".."
-        }
-      }
     },
     "list": {
       "type": "SEQ",
@@ -9678,6 +9621,22 @@
           },
           "named": false,
           "value": "concurrent"
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "FIELD",
+              "name": "scope",
+              "content": {
+                "type": "SYMBOL",
+                "name": "identifier"
+              }
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
         },
         {
           "type": "FIELD",
@@ -13364,42 +13323,6 @@
         ]
       }
     },
-    "field_accessor": {
-      "type": "PREC_RIGHT",
-      "value": 11,
-      "content": {
-        "type": "SEQ",
-        "members": [
-          {
-            "type": "STRING",
-            "value": "."
-          },
-          {
-            "type": "SYMBOL",
-            "name": "_field_identifier"
-          },
-          {
-            "type": "REPEAT",
-            "content": {
-              "type": "SEQ",
-              "members": [
-                {
-                  "type": "IMMEDIATE_TOKEN",
-                  "content": {
-                    "type": "STRING",
-                    "value": "."
-                  }
-                },
-                {
-                  "type": "SYMBOL",
-                  "name": "_field_identifier"
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
     "call_expression": {
       "type": "PREC_DYNAMIC",
       "value": 5,
@@ -13834,108 +13757,6 @@
       "type": "PATTERN",
       "value": "[a-z_][a-zA-Z0-9_]*"
     },
-    "placeholder": {
-      "type": "PATTERN",
-      "value": "&[1-9][0-9]*"
-    },
-    "capture": {
-      "type": "PREC",
-      "value": 10,
-      "content": {
-        "type": "SEQ",
-        "members": [
-          {
-            "type": "STRING",
-            "value": "&"
-          },
-          {
-            "type": "FIELD",
-            "name": "body",
-            "content": {
-              "type": "SYMBOL",
-              "name": "_capture_body"
-            }
-          }
-        ]
-      }
-    },
-    "_capture_body": {
-      "type": "PREC",
-      "value": 10,
-      "content": {
-        "type": "CHOICE",
-        "members": [
-          {
-            "type": "SYMBOL",
-            "name": "call_expression"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "unwrap_expression"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "try_expression"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "paren_expression"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "struct_construction"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "anon_struct"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "struct_update"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "tuple_expression"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "list"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "typed_list"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "map_construction"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "string"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "triple_string"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "raw_string"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "tagged_type_string"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "tagged_type_triple_string"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "raw_tagged_string"
-          }
-        ]
-      }
-    },
     "type_identifier": {
       "type": "PATTERN",
       "value": "[A-Z][a-zA-Z0-9_]*"
@@ -14167,15 +13988,6 @@
     ],
     [
       "list_pattern",
-      "_collection_items"
-    ],
-    [
-      "current_value",
-      "list_pattern",
-      "_collection_items"
-    ],
-    [
-      "current_value",
       "_collection_items"
     ],
     [

@@ -1,0 +1,19 @@
+//# The rt-backed half of std::signals: the feed from the process's signals
+//# into a stream's queue (rt/signals.go). It is internal; a program imports
+//# std::signals, which builds its `Signal` values and errors over it.
+
+import
+    lists.List
+    option.Option
+    streams::host.Queue
+    strings.String
+end
+
+/// A queue that holds no value, fed `values[i]` for each arrival of the
+/// signal `names[i]` names, until the calling task ends or the program
+/// drains, which close it. On a system with no signals it is closed at
+/// once.
+host fn subscribe<T>(values: List<T>, names: List<String>) -> Queue<T>
+
+/// `Some` of why this system delivers no signals to a program.
+host fn unsupported() -> Option<String>

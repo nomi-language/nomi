@@ -13,26 +13,25 @@ import (
 // semantics it has in a named function: `break v` leaves the innermost loop
 // with v, `continue` goes round again with the state unchanged, `return v`
 // makes v the next state, and none of them leaves the enclosing lambda. The
-// channel feeds each iteration a new input, so a `continue` makes progress.
+// Reader feeds each iteration a new line, so a `continue` makes progress.
 func TestIRLoopInLambda_RunsAsInANamedFunction(t *testing.T) {
-	verifyLambdaProgram(t, `import std::channels.{Channel, Receiver, Sender}
-import std::io
+	verifyLambdaProgram(t, `import std::io
+import std::io.Reader
 import std::tasks.Task
 
-fn feed(items: List<String>) -> Receiver<String>
-    ch = Channel.buffered<String>(10)
-    Iter.each(items, fn s ->
-        _ = Sender.send(ch.sender, s)
-    end)
-    Sender.close(ch.sender)
-    ch.receiver
+fn feed(items: List<String>) -> Reader
+    Reader.from_text(String.join(Iter.map(items, fn s -> "${s}\n")))
+end
+
+fn receive(input: Reader) -> Option<String>
+    Result.with_default(Reader.read_line(input), None)
 end
 
 fn main()
     // A lambda bound to a name. Its code after the loop runs.
-    count = fn input: Receiver<String> ->
+    count = fn input: Reader ->
         n = Iter.loop(0, fn total ->
-            t = case Receiver.receive(input)
+            t = case receive(input)
                 Some(t) -> t
                 None -> break total
             end
@@ -56,7 +55,7 @@ fn main()
         if w == "skip" then continue
         input = feed([w, "x", w])
         m = Iter.loop(0, fn acc ->
-            case Receiver.receive(input)
+            case receive(input)
                 Some("x") -> continue
                 Some(t) -> acc + String.length(t)
                 None -> break acc
@@ -102,15 +101,15 @@ fn main()
     end)
     io.print(f())
     // A concurrent block's task lambda, and a loop in the block itself.
-    got = concurrent
-        task = Task.spawn(fn -> Iter.loop(1, fn n ->
+    got = concurrent scope
+        task = Task.spawn(scope, fn -> Iter.loop(1, fn n ->
             if n > 50 then break n
             n * 3
         end))
         Task.await(task)
     end
     io.print(got)
-    direct = concurrent
+    direct = concurrent _scope
         Iter.loop(1, fn n ->
             if n > 10 then break n
             n * 2

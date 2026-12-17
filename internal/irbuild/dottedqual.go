@@ -86,7 +86,7 @@ func (bl *irScalarBuilder) dottedTypeName(n ast.Node) bool {
 		switch o := obj.(type) {
 		case *ast.TypeIdent, *ast.FilePath:
 			// A namespaced declaration's root, or a path at a use, whose
-			// directory import binds the file under it.
+			// import binds the file under it.
 		case *ast.Ident:
 			// A MODULE QUALIFIER, or the root of an ordinary field chain. A
 			// name this scope binds is a VALUE and never a qualifier.

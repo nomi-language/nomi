@@ -42,7 +42,7 @@ end
 // qualifier is a function value, as the same name is without the qualifier:
 // an inherent function, an interface impl's function, a positional variant,
 // an embedded wrapping distinct, a std owner's function and variant, and a
-// partial application of one.
+// lambda that calls one.
 func TestQualifiedOwnerFuncValue_Runs(t *testing.T) {
 	for _, tc := range []struct {
 		name, imp, body, want string
@@ -84,9 +84,9 @@ func TestQualifiedOwnerFuncValue_Runs(t *testing.T) {
 			want: "True\n",
 		},
 		{
-			name: "partial application",
+			name: "a lambda",
 			imp:  "leaf",
-			body: "    p = &leaf.Box.add(&1, 1)\n    io.print(Int.to_string(p(leaf.Box{value: 9})))\n",
+			body: "    p = fn x: leaf.Box -> leaf.Box.add(x, 1)\n    io.print(Int.to_string(p(leaf.Box{value: 9})))\n",
 			want: "10\n",
 		},
 		{

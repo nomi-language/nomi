@@ -156,8 +156,11 @@ fn described(
 
             {
                 ..none,
-                tables:     built,
-                statements: statements |> Iter.map(&statement(e, db, &1)) |> Iter.to_list(),
+                tables: built,
+
+                statements: statements
+                |> Iter.map(fn sql -> statement(e, db, sql))
+                |> Iter.to_list(),
             }
     end
 end
@@ -287,5 +290,6 @@ fn reason(f: Failure) -> (String, Int)
     case f
         .Reported{message:, at:, ..} -> (message, at)
         .Fault{message:}             -> ("the SQLite engine failed: ${message}", -1)
+        .Stopped                     -> ("the SQLite engine has stopped", -1)
     end
 end

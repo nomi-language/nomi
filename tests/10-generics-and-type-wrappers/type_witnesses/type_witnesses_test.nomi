@@ -1,0 +1,40 @@
+import domain.{self, Marker, Token}
+
+type TraceId String end
+
+struct Keys
+    trace: Type<TraceId>
+end
+
+fn trace_key() -> Type<TraceId>
+    TraceId
+end
+
+fn accepts_marker?(marker: Marker) -> Bool
+    marker == Marker
+end
+
+fn marker_key(witness: Type<Marker>) -> Type<Marker>
+    witness
+end
+
+test "a type witness does not replace a zero-sized value"
+    assert accepts_marker?(Marker)
+    assert Debug.inspect(marker_key(Marker)) == "Type<Marker>"
+end
+
+test "a witness is a value: a field, an element, a call's result"
+    keys = Keys{trace: TraceId}
+    witnesses: List<Type<TraceId>> = [TraceId]
+    assert keys.trace == trace_key()
+    assert must List.first(witnesses) == trace_key()
+    assert Debug.inspect(keys.trace) == "Type<TraceId>"
+end
+
+test "a witness names a module's type bare, through its file, and inside it"
+    bare: Type<Token> = Token
+    qualified: Type<domain.Token> = domain.Token
+    assert bare == qualified
+    assert bare == domain.token_key()
+    assert Debug.inspect(qualified) == "Type<Token>"
+end

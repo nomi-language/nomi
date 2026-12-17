@@ -16,7 +16,6 @@ import (
 var hostRowValues = map[string]struct{ imports, bind string }{
 	"Byte":    {bind: "v: Byte = 200"},
 	"Bytes":   {bind: "a: Byte = 97\n    b: Byte = 98\n    v = Bytes.from_list([a, b])"},
-	"Context": {bind: "v = Context.root()"},
 	"Decimal": {bind: "v = 1.50d"},
 	"Dynamic": {imports: "import std::json.Json\n", bind: "v = Json.to_dynamic(Json.String(\"hello\"))"},
 	"Regex":   {imports: "import std::regex.Regex\n", bind: "v = Regex`\\d+`"},

@@ -63,7 +63,7 @@ end`
 // *Covariant conversion*): each lambda sees an Int, not a Display, and
 // `Ok(Mem{})` builds a Result<Mem, String> that converts to a
 // Result<Store, String>, as std/storage_testing's
-// `conformance(fn -> Ok(Memory.new()))` does.
+// `conformance(fn -> Ok(Memory.new(scope)))` does.
 func TestArgsFirst_NestedParameterComesFromTheArguments(t *testing.T) {
 	src := `interface Store
     fn size(s: self) -> Int
@@ -118,6 +118,38 @@ func TestArgsFirst_RangeEndpointsTakeTheExpectedElement(t *testing.T) {
 	src := `fn demo?() -> Bool
     c: Range<List<Int>> = []..[]
     Range.contains?(c, [1])
+end`
+	expectNoErrorsT(t, checkWithStdlib(src))
+}
+
+// A lambda whose parameter's type only a later argument gives waits for it:
+// `step`, a function that is not generic, solves M, so `.Tick` in the
+// lambda written before it has its enum.
+func TestArgsFirst_ALambdaWaitsForALaterArgumentThatTypesIt(t *testing.T) {
+	src := `enum Tick
+    Tick
+    Stop
+end
+
+fn emit<M>(seed: Option<M>, _m: M) -> Int
+    if seed is Some(_) then 1 else 0
+end
+
+fn step(n: Int, t: Tick) -> Int
+    case t
+        .Tick -> n + 1
+        .Stop -> n
+    end
+end
+
+fn drive<S, M>(start: (Option<M>) -> S, handle: (S, M) -> S, first: M) -> S
+    handle(start(None), first)
+end
+
+fn demo() -> Int
+    a = drive(fn none -> emit(none, .Tick), step, .Tick)
+    b = drive(fn none -> emit(none, .Stop), handle: step, first: .Stop)
+    a + b
 end`
 	expectNoErrorsT(t, checkWithStdlib(src))
 }

@@ -44,7 +44,7 @@ fn pick(flag: Bool) -> Hashable
 end
 
 fn total(hs: List<Hashable>) -> Int
-    hs |> Iter.map(&Hashable.hash(&1)) |> Iter.sum()
+    hs |> Iter.map(Hashable.hash) |> Iter.sum()
 end
 
 fn main()
@@ -176,7 +176,7 @@ impl Contains<Int> for Bag
 end
 
 pub fn total(hs: List<Hashable>) -> Int
-    hs |> Iter.map(&Hashable.hash(&1)) |> Iter.sum()
+    hs |> Iter.map(Hashable.hash) |> Iter.sum()
 end
 
 pub fn holds?(c: Contains<Int>, x: Int) -> Bool
@@ -279,7 +279,7 @@ fn holders(x: Int, cs: List<Contains<Int>>) -> Int
 end
 
 fn found(ms: List<Matcher>, text: String) -> List<String>
-    ms |> Iter.map(&(Matcher.find_in(&1, text) |> Option.with_default("-"))) |> Iter.to_list()
+    ms |> Iter.map(fn x -> Matcher.find_in(x, text) |> Option.with_default("-")) |> Iter.to_list()
 end
 
 fn main()
@@ -327,7 +327,7 @@ derive ToJson for P
 
 fn main()
     ds: List<DateParts> = [Date`+"`2020-01-02`"+`, Date`+"`2021-03-04`"+`]
-    io.print(String.join(ds |> Iter.map(&Int.to_string(DateParts.month(&1))) |> Iter.to_list(), ","))
+    io.print(String.join(ds |> Iter.map(fn x -> Int.to_string(DateParts.month(x))) |> Iter.to_list(), ","))
     b: Contains<Byte> = Bytes.from_list([1, 2, 3])
     x: Byte = 2
     io.print(Bool.to_string(x in b))

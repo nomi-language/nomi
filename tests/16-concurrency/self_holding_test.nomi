@@ -1,0 +1,41 @@
+// A type may hold an actor of itself: a struct whose field holds an actor
+// of the struct, and an enum whose variant does.
+import
+    std::actors.Actor
+    std::actors.Turn.Ready
+end
+
+struct Node
+    parent: Option<Actor<Node>>
+    n:      Int
+end
+
+enum Link
+    To Actor<Link>
+    End
+end
+
+test "a struct field holds an actor of its own struct"
+    got =
+        concurrent scope
+            root = Actor.new(scope, Node{parent: None, n: 1})
+            child = Actor.new(scope, Node{parent: Some(root), n: 2})
+            _ = Actor.update(child, fn node -> Ready({..node, n: 7}))
+            Actor.get(child, fn node -> Ready(node))
+        end
+
+    assert Ok(node) = got
+    assert node.n == 7
+    assert node.parent is Some(_)
+end
+
+test "a variant carries an actor of its own enum"
+    got =
+        concurrent scope
+            links = Actor.new(scope, Link.End)
+            _ = Actor.update(links, fn _ -> Ready(Link.To(links)))
+            Actor.get(links, fn link -> Ready(link))
+        end
+
+    assert got is Ok(.To(_))
+end

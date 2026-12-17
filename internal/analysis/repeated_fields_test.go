@@ -196,8 +196,14 @@ struct Point
     x: Int
 end
 
-derive Equatable, Hashable, Comparable, Display for Shape
-derive Equatable, Hashable, Comparable, Display for Point
+derive Equatable for Shape
+derive Hashable for Shape
+derive Comparable for Shape
+derive Display for Shape
+derive Equatable for Point
+derive Hashable for Point
+derive Comparable for Point
+derive Display for Point
 
 fn run() -> Shape
     _ = Point{x: 1}

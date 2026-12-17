@@ -21,7 +21,7 @@ import
     bytes.Bytes
     display.Display
     equatable.Equatable
-    http::host as http_host
+    http::host
     instant.Instant
     int.{Int, NonNegativeInt}
     io.{self, Writer}
@@ -229,26 +229,25 @@ derive Equatable for CertificateInfo
 /// A certificate chain and its private key, which a side presents. The key
 /// stays inside the value: nothing reads it back.
 pub opaque struct Certificate
-    handle: http_host.Certificate
+    handle: host.Certificate
 
     /// A certificate from PEM text: `cert` holds the chain, leaf first, and
     /// `key` its private key, which must match the leaf.
     pub fn from_pem(cert: String, key: String) -> Result<Certificate, Error>
-        handle = http_host.certificate_from_pem(cert, key) |> try Result.map_err(Error.from_parts)
+        handle = host.certificate_from_pem(cert, key) |> try Result.map_err(Error.from_parts)
         Ok(Certificate{handle:})
     end
 
     /// A certificate from PEM files, read as `from_pem` reads the text.
     pub fn load(cert_path: String, key_path: String) -> Result<Certificate, Error>
-        handle =
-            http_host.certificate_load(cert_path, key_path) |> try Result.map_err(Error.from_parts)
+        handle = host.certificate_load(cert_path, key_path) |> try Result.map_err(Error.from_parts)
 
         Ok(Certificate{handle:})
     end
 
     /// What the chain's first certificate says.
     pub fn info(certificate: Certificate) -> CertificateInfo
-        CertificateInfo.of_parts(http_host.certificate_info(certificate.handle))
+        CertificateInfo.of_parts(host.certificate_info(certificate.handle))
     end
 end
 
@@ -263,13 +262,13 @@ pub struct CipherSuite
     //! assert Iter.any_match?(CipherSuite.secure(), fn s -> s.name == "TLS_AES_128_GCM_SHA256")
     //
     pub fn secure() -> List<CipherSuite>
-        http_host.cipher_suites(False) |> Iter.map(CipherSuite.of_parts) |> Iter.to_list()
+        host.cipher_suites(False) |> Iter.map(CipherSuite.of_parts) |> Iter.to_list()
     end
 
     /// The suites std::tls implements but offers only when a config names
     /// them, since each has a known weakness.
     pub fn insecure() -> List<CipherSuite>
-        http_host.cipher_suites(True) |> Iter.map(CipherSuite.of_parts) |> Iter.to_list()
+        host.cipher_suites(True) |> Iter.map(CipherSuite.of_parts) |> Iter.to_list()
     end
 
     /// A suite's standard name, or its ID in hex for a suite with no known
@@ -277,7 +276,7 @@ pub struct CipherSuite
     //! assert CipherSuite.name_of(0x1301) == "TLS_AES_128_GCM_SHA256"
     //
     pub fn name_of(id: Int) -> String
-        http_host.cipher_suite_name(id)
+        host.cipher_suite_name(id)
     end
 
     fn of_parts(parts: List<String>) -> CipherSuite
@@ -338,9 +337,9 @@ pub struct ClientConfig
 
     /// The configuration Go builds for this config, for std::http and
     /// std::net.
-    fn host(config: ClientConfig) -> Result<http_host.TlsConfig, Error>
+    fn host(config: ClientConfig) -> Result<host.TlsConfig, Error>
         made =
-            http_host.tls_config(
+            host.tls_config(
                 False,
                 roots_kind(config.roots),
                 roots_pem(config.roots),
@@ -405,9 +404,9 @@ pub struct ServerConfig
 
     /// The configuration Go builds for this config, for std::http and
     /// std::net.
-    fn host(config: ServerConfig) -> Result<http_host.TlsConfig, Error>
+    fn host(config: ServerConfig) -> Result<host.TlsConfig, Error>
         made =
-            http_host.tls_config(
+            host.tls_config(
                 True,
                 roots_kind(config.client_roots),
                 roots_pem(config.client_roots),
@@ -457,7 +456,7 @@ pub opaque struct ClientHello
     protocols:     List<String>
     versions:      List<Version>
     cipher_suites: List<NonNegativeInt>
-    handle:        http_host.Handle
+    handle:        host.Handle
 
     /// The host the client named (SNI); "" when it named none.
     pub fn server_name(hello: ClientHello) -> String
@@ -479,9 +478,9 @@ pub opaque struct ClientHello
         hello.cipher_suites
     end
 
-    fn of_handle(handle: http_host.Handle) -> ClientHello
+    fn of_handle(handle: host.Handle) -> ClientHello
         (name, protocols, versions, suites) =
-            case http_host.hello_parts(handle)
+            case host.hello_parts(handle)
                 [n, p, v, c] -> (List.first(n) |> Option.with_default(""), p, v, c)
                 _            -> ("", [], [], [])
             end
@@ -496,7 +495,7 @@ pub opaque struct ClientHello
 
             cipher_suites: suites
             |> Iter.flat_map(fn s ->
-                String.to_int(s) |> Option.flat_map(fn n -> NonNegativeInt.option_from(n))
+                String.to_int(s) |> Option.flat_map(NonNegativeInt.option_from)
             end)
             |> Iter.to_list(),
 
@@ -507,7 +506,7 @@ pub opaque struct ClientHello
     /// Whether the client can use `certificate`: its key, signature and
     /// curves are ones the client offered.
     pub fn supports?(hello: ClientHello, certificate: Certificate) -> Bool
-        http_host.hello_supports(hello.handle, certificate.handle) == ""
+        host.hello_supports(hello.handle, certificate.handle) == ""
     end
 end
 
@@ -528,16 +527,10 @@ fn verify_hook(verify: Option<(ConnectionState) -> Result<Unit, String>>) -> (
     end
 end
 
-fn with_certificates(
-    config:       http_host.TlsConfig,
-    certificates: List<Certificate>,
-) -> http_host.TlsConfig
+fn with_certificates(config: host.TlsConfig, certificates: List<Certificate>) -> host.TlsConfig
     case certificates
-        [first, ..rest] ->
-            with_certificates(http_host.tls_with_certificate(config, first.handle), rest)
-
-        [] ->
-            config
+        [first, ..rest] -> with_certificates(host.tls_with_certificate(config, first.handle), rest)
+        []              -> config
     end
 end
 
@@ -704,15 +697,15 @@ pub fn dial(
     config:  ClientConfig = ClientConfig{},
     options: net.DialOptions = net.DialOptions{},
 ) -> Result<Connection, net.Error>
-    host = ClientConfig.host(config) |> try Result.map_err(net.Error.of_tls)
+    tls_config = ClientConfig.host(config) |> try Result.map_err(net.Error.of_tls)
 
     handle =
-        http_host.tls_dial(
+        host.tls_dial(
             address,
             net.nanos(options.timeout),
             net.nanos(options.keep_alive.interval),
             Option.with_default(options.local_address, ""),
-            host,
+            tls_config,
         )
         |> try Result.map_err(net.Error.from_parts)
 
@@ -722,10 +715,10 @@ end
 /// A TLS client over an open connection, as STARTTLS starts one. Use the
 /// result, not `conn`, from here on.
 pub fn client(conn: Connection, config: ClientConfig) -> Result<Connection, net.Error>
-    host = ClientConfig.host(config) |> try Result.map_err(net.Error.of_tls)
+    tls_config = ClientConfig.host(config) |> try Result.map_err(net.Error.of_tls)
 
     handle =
-        http_host.tls_client(Connection.handle_of(conn), host)
+        host.tls_client(Connection.handle_of(conn), tls_config)
         |> try Result.map_err(net.Error.from_parts)
 
     Ok(Connection.of_handle(handle))
@@ -733,10 +726,10 @@ end
 
 /// The server side of `client`.
 pub fn server(conn: Connection, config: ServerConfig) -> Result<Connection, net.Error>
-    host = ServerConfig.host(config) |> try Result.map_err(net.Error.of_tls)
+    tls_config = ServerConfig.host(config) |> try Result.map_err(net.Error.of_tls)
 
     handle =
-        http_host.tls_server(Connection.handle_of(conn), host)
+        host.tls_server(Connection.handle_of(conn), tls_config)
         |> try Result.map_err(net.Error.from_parts)
 
     Ok(Connection.of_handle(handle))
@@ -744,15 +737,15 @@ end
 
 /// A TCP listener whose connections are TLS servers with `config`.
 pub fn listen(address: String, config: ServerConfig) -> Result<net.Listener, net.Error>
-    host = ServerConfig.host(config) |> try Result.map_err(net.Error.of_tls)
-    handle = http_host.tls_listen(address, host) |> try Result.map_err(net.Error.from_parts)
+    tls_config = ServerConfig.host(config) |> try Result.map_err(net.Error.of_tls)
+    handle = host.tls_listen(address, tls_config) |> try Result.map_err(net.Error.from_parts)
     Ok(net.Listener.of_handle(handle))
 end
 
 /// What the connection's handshake agreed on, or `None` when it is not a
 /// TLS connection.
 pub fn state(conn: Connection) -> Option<ConnectionState>
-    http_host.tls_state_parts(Connection.handle_of(conn)) |> Option.map(ConnectionState.of_parts)
+    host.tls_state_parts(Connection.handle_of(conn)) |> Option.map(ConnectionState.of_parts)
 end
 
 /// The listener's connections as TLS servers with `config`, each handshake
@@ -762,13 +755,15 @@ pub fn wrap_listener(
     listener: net.Listener,
     config:   ServerConfig,
 ) -> Result<net.Listener, net.Error>
-    host = ServerConfig.host(config) |> try Result.map_err(net.Error.of_tls)
-    Ok(net.Listener.of_handle(http_host.tls_wrap_listener(net.Listener.handle_of(listener), host)))
+    tls_config = ServerConfig.host(config) |> try Result.map_err(net.Error.of_tls)
+    Ok(net.Listener.of_handle(host.tls_wrap_listener(net.Listener.handle_of(listener), tls_config)))
 end
 
 /// Whether the peer's certificate covers `host`, a name or an IP address.
 pub fn verify_hostname(conn: Connection, host: String) -> Result<Unit, Error>
-    case http_host.tls_verify_hostname(Connection.handle_of(conn), host)
+    import std::http::host.tls_verify_hostname
+
+    case tls_verify_hostname(Connection.handle_of(conn), host)
         ""     -> Ok(Unit)
         reason -> Err(Error.Verification{reason:, certificates: []})
     end
@@ -796,7 +791,7 @@ pub fn export_keying_material(
     context: Option<Bytes>,
     length:  NonNegativeInt,
 ) -> Result<Bytes, String>
-    http_host.tls_export_keying_material(
+    host.tls_export_keying_material(
         Connection.handle_of(conn),
         label,
         Option.with_default(context, Bytes.from_list([])),
@@ -842,7 +837,7 @@ derive Equatable for ChannelBinding
 pub fn channel_binding(conn: Connection, binding: ChannelBinding) -> Result<Bytes, String>
     case binding
         .ServerEndPoint ->
-            http_host.tls_server_end_point(Connection.handle_of(conn))
+            host.tls_server_end_point(Connection.handle_of(conn))
 
         .Exporter ->
             case state(conn)

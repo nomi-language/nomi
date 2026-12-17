@@ -28,19 +28,19 @@ fn point_at(n: Int) -> Option<Point>
 end
 
 fn sum_all(texts: List<String>) -> Result<Int, ParseError>
-    numbers = texts |> Iter.map(&parse(&1)) |> try Result.collect()
+    numbers = texts |> Iter.map(parse) |> try Result.collect()
 
     Ok(Iter.sum(numbers))
 end
 
 test "Result.collect keeps every Ok value in order"
-    parsed = ["3", "1", "2"] |> Iter.map(&parse_message(&1)) |> Result.collect()
+    parsed = ["3", "1", "2"] |> Iter.map(parse_message) |> Result.collect()
 
     assert parsed == Ok([3, 1, 2])
 end
 
 test "Result.collect returns the first Err"
-    parsed = ["1", "x", "", "y"] |> Iter.map(&parse(&1)) |> Result.collect()
+    parsed = ["1", "x", "", "y"] |> Iter.map(parse) |> Result.collect()
 
     assert parsed == Err(ParseError.NotANumber("x"))
 end
@@ -70,24 +70,24 @@ end
 test "Result.partition keeps input order on both sides"
     (numbers, errors) =
         ["1", "x", "2", "", "3"]
-        |> Iter.map(&parse(&1))
+        |> Iter.map(parse)
         |> Result.partition()
 
     assert numbers == [1, 2, 3]
     assert errors == [ParseError.NotANumber("x"), ParseError.Blank]
 
-    (oks, messages) = Vector["4", "z"] |> Iter.map(&parse_message(&1)) |> Result.partition()
+    (oks, messages) = Vector["4", "z"] |> Iter.map(parse_message) |> Result.partition()
 
     assert oks == [4]
     assert messages == ["bad: z"]
 end
 
 test "Option.collect of a user struct"
-    points = [0, 1, 2] |> Iter.map(&point_at(&1)) |> Option.collect()
+    points = [0, 1, 2] |> Iter.map(point_at) |> Option.collect()
 
     assert points == Some([Point{x: 0, y: 0}, Point{x: 1, y: 2}, Point{x: 2, y: 4}])
 
-    missing = [0, -1, 2] |> Iter.map(&point_at(&1)) |> Option.collect()
+    missing = [0, -1, 2] |> Iter.map(point_at) |> Option.collect()
 
     assert missing == None
 end
@@ -104,7 +104,7 @@ end
 test "Option.values drops every None"
     xs =
         Vector[0, -1, 2, -3]
-        |> Iter.map(&point_at(&1))
+        |> Iter.map(point_at)
         |> Option.values()
         |> Iter.to_list()
 

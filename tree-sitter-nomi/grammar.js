@@ -81,9 +81,9 @@ module.exports = grammar({
     // resolution can tell apart.
     $._todo_keyword,
     // The contextual keyword `concurrent`: the word that opens a concurrent
-    // block when it ends its line, as the Go parser reads it. Anywhere else
-    // it is an identifier, so `(concurrent)`, which `nomi fmt` writes for
-    // the name, reads the name.
+    // block when it ends its line or stands before one name that does, as
+    // the Go parser reads it. Anywhere else it is an identifier, so
+    // `(concurrent)`, which `nomi fmt` writes for the name, reads the name.
     $._concurrent_keyword,
     // Zero-width, before an inline `if`'s `else` when it stands on the line
     // its branch ends on. The Go parser takes an `else` on a later line as
@@ -153,12 +153,6 @@ module.exports = grammar({
     // `if [.., z] = xs` and `if [.., z] == xs`: a bare `..` is a list
     // pattern's rest or a list literal's spread until the `=` or `==` decides.
     [$.list_pattern, $._collection_items],
-    // A `..` at the start of a bracket literal's element is its spread or,
-    // before an operator, the value at the field the literal is written at
-    // (`[.. |> List.reverse()]`), until what follows it decides; the spread
-    // wins where both read (current_value's dynamic precedence).
-    [$.current_value, $.list_pattern, $._collection_items],
-    [$.current_value, $._collection_items],
     // `if a or b then` is the boolean `or` of two names, and `if A or B = v`
     // an or pattern, until the `=` or the `then` decides.
     [$._case_pattern, $._expression],
@@ -1226,20 +1220,16 @@ module.exports = grammar({
     // The pipe stage `x |> then fn v -> body` applies the lambda to the
     // piped value. Its lambda's body ends at the next `|>` of the pipeline,
     // so it is parsed from `_lambda_body_expression`, which has no pipe; a
-    // body below the `->`, closed by `end`, keeps a pipe inside it. `x |> then &f(a, &1)` applies a
-    // capture, which ends with its body.
-    then_stage: $ => seq('then', choice(
+    // body below the `->`, closed by `end`, keeps a pipe inside it.
+    then_stage: $ => seq('then',
       field('lambda', alias($._then_lambda, $.lambda)),
-      field('capture', $.capture),
-    )),
+    ),
 
-    // The pipe stage `x |> tap fn v -> body` runs the lambda (or capture, or
-    // the function `x |> tap io.print` names) on the piped value and passes
-    // the value on. Its lambda is a `then` lambda: the body ends at the next
-    // `|>`.
+    // The pipe stage `x |> tap fn v -> body` runs the lambda (or the
+    // function `x |> tap io.print` names) on the piped value and passes the
+    // value on. Its lambda is a `then` lambda: the body ends at the next `|>`.
     tap_stage: $ => seq('tap', choice(
       field('lambda', alias($._then_lambda, $.lambda)),
-      field('capture', $.capture),
       field('function', $._tap_function_name),
     )),
 
@@ -1288,10 +1278,8 @@ module.exports = grammar({
 
     _lambda_body_expression: $ => choice(
       $.identifier,
-      $.current_value,
       $.type_identifier,
       $.dot_variant,
-      $.field_accessor,
       $.integer,
       $.float,
       $.decimal,
@@ -1401,7 +1389,10 @@ module.exports = grammar({
     map_update_spread: $ => prec.right(seq('..', optional(field('head', $._expression)))),
 
     // A field in an update, shaped like `struct_construction`'s field: it may
-    // be punned, `{..base, x:}` meaning `x: x`.
+    // be punned, `{..base, x:}` meaning `x: x`. The contextual word `old`
+    // in its value (`visits: old + 1`) is an identifier here: what makes it
+    // the keyword is the update around it, at any depth, which no token
+    // sees. The highlight query colors it.
     struct_update_field: $ => seq(field('field_name', $._field_identifier), ':', optional($._expression)),
 
     // Expression / statement catch-all for function bodies
@@ -1678,14 +1669,10 @@ module.exports = grammar({
     // Expressions
     _expression: $ => choice(
       $.identifier,
-      $.current_value,
       alias($._full_module_path, $.module_path),
-      $.placeholder,
-      $.capture,
       $.self_expression,
       $.type_identifier,
       $.dot_variant,
-      $.field_accessor,
       $.integer,
       $.float,
       $.decimal,
@@ -1878,13 +1865,6 @@ module.exports = grammar({
 
     boolean: $ => choice('true', 'false'),
 
-    // A `..` where an operand goes, followed by no operand: the value
-    // already at the field or key of an update it is written in
-    // (`visits: .. + 1`, `street: rename(..)`). A bare `..` at the start of
-    // a literal's element is its spread instead, so this one ranks below
-    // every spread.
-    current_value: $ => prec.dynamic(-1, prec(-1, '..')),
-
     // A `..` with no tail (`[t, ..]`) is the bare spread: the list already at
     // the field or key the literal is written at.
     list: $ => seq('[', optional($._collection_items), ']'),
@@ -1981,12 +1961,14 @@ module.exports = grammar({
     // value.
     pipe_if_expression: $ => ifForms($, 'if'),
 
-    // Concurrent block: `concurrent` ending its line, its body below and
-    // `end` — structured concurrency scope. `Task.spawn(fn -> ...)` calls
-    // inside the block spawn tasks tied to this scope; tasks must be awaited
-    // before the block exits.
+    // Concurrent block: `concurrent` ending its line, or before the one
+    // name it binds to the block's Scope (`concurrent scope`), its body
+    // below and `end` — structured concurrency scope. `Task.spawn(fn -> ...)`
+    // calls inside the block spawn tasks tied to this scope; tasks must be
+    // awaited before the block exits.
     concurrent_block: $ => seq(
       alias($._concurrent_keyword, 'concurrent'),
+      optional(field('scope', $.identifier)),
       field('body', $.body),
     ),
 
@@ -2364,19 +2346,9 @@ module.exports = grammar({
     // dot-leading alternatives.
     dot_variant: $ => prec(11, seq('.', $.type_identifier)),
 
-    // Field accessor shorthand: `.name`, `.address.city`, `.first`. A
-    // function that reads the field(s) from its argument; a lower-case name
-    // after the leading dot is a field (a tuple's items are the ordinals
-    // `first`, `second`, ...), an upper-case one a `dot_variant`.
-    field_accessor: $ => prec.right(11, seq(
-      '.',
-      $._field_identifier,
-      repeat(seq(token.immediate('.'), $._field_identifier)),
-    )),
-
     call_expression: $ => prec.dynamic(5, prec(10, seq(
       field('function', $._callable_expression),
-      // Optional turbofish type arguments: `f<Int>(x)`, `Channel.new<Int>(4)`.
+      // Optional turbofish type arguments: `f<Int>(x)`, `Iter.repeat<Int>(4)`.
       // The trailing `>(` distinguishes it from a comparison chain
       // (`f < Int > (x)`) — that has no `(` immediately after the `>`.
       optional(field('type_arguments', seq('<', commaSep1($._type), '>'))),
@@ -2427,35 +2399,6 @@ module.exports = grammar({
     identifier: $ => seq($._name, optional($._name_mark)),
     _name_mark: _ => token.immediate(prec(1, '?')),
     _name: _ => /[a-z_][a-zA-Z0-9_]*/,
-    // `&1`, `&2`, ...: a parameter of the capture around it.
-    placeholder: $ => /&[1-9][0-9]*/,
-
-    // A capture: `&` against a function's body, which is one postfix-level
-    // operand: a call (`&Int.max(&1, 0)`), a parenthesized expression
-    // (`&(&1 > 2)`) or a literal (`&#Point{x: &1}`, `&(&1, 0)`, `&[&1]`,
-    // `&"id ${&1}"`, `&Sql"id = ${&1}"`).
-    // It binds below a call and above every binary operator, so
-    // `&f(&1)(2)` captures both calls and `&f(&1) + 1` adds to the capture.
-    capture: $ => prec(10, seq('&', field('body', $._capture_body))),
-    _capture_body: $ => prec(10, choice(
-      $.call_expression,
-      $.unwrap_expression,
-      $.try_expression,
-      $.paren_expression,
-      $.struct_construction,
-      $.anon_struct,
-      $.struct_update,
-      $.tuple_expression,
-      $.list,
-      $.typed_list,
-      $.map_construction,
-      $.string,
-      $.triple_string,
-      $.raw_string,
-      $.tagged_type_string,
-      $.tagged_type_triple_string,
-      $.raw_tagged_string,
-    )),
     type_identifier: $ => /[A-Z][a-zA-Z0-9_]*/,
 
     // Comments

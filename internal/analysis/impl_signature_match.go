@@ -1,6 +1,10 @@
 package analysis
 
-import "github.com/nomi-language/nomi/internal/ast"
+import (
+	"slices"
+
+	"github.com/nomi-language/nomi/internal/ast"
+)
 
 // implSigMatcher compares one impl function's resolved signature against the
 // interface function it implements, after the interface's type parameters
@@ -200,6 +204,46 @@ func (f *implSigFunc) consistent(commit bool) bool {
 		reverse[other] = tp
 	}
 	return true
+}
+
+// counterparts is, once the function's positions have matched, the impl
+// function's own type parameter each of the interface function's stands
+// for, by name (FileBodies.ImplFuncTypeParams): the bindings consistent
+// admits for a function-level parameter. An interface parameter no
+// position binds has none.
+func (f *implSigFunc) counterparts() map[string]string {
+	out := map[string]string{}
+	for tp, bound := range f.subs {
+		if !f.expectedSide[tp] || f.flexible(tp) || f.m.rigidExpected[tp] {
+			continue
+		}
+		other, ok := resolveTypeVar(bound).(*TypeParam_)
+		if !ok || !f.actualSide[other] || f.actualRigid(other) {
+			continue
+		}
+		out[tp.Name_] = other.Name_
+	}
+	return out
+}
+
+// ownTypeParams reports whether sig, a function of iface, names a type
+// parameter of its own: one that is neither the interface's nor its self.
+func ownTypeParams(iface *InterfaceType, sig *MethodSig) bool {
+	found := map[*TypeParam_]bool{}
+	for _, p := range sig.Params {
+		if p != nil {
+			collectTypeParamPtrs(p, found)
+		}
+	}
+	if sig.Return != nil {
+		collectTypeParamPtrs(sig.Return, found)
+	}
+	for tp := range found {
+		if tp != iface.SelfParam && !slices.Contains(iface.TypeParamDefs, tp) {
+			return true
+		}
+	}
+	return false
 }
 
 // wherePosition is one `where` constraint the impl function adds that the

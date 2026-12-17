@@ -572,7 +572,8 @@ func (c *checker) boundHelp(concrete Type, bound *InterfaceType) string {
 	if help, ok := c.subtypeReadByKindHelp(concrete, bound); ok {
 		return help
 	}
-	name := fmt.Sprint(concrete)
+	show := c.boundTypeText(concrete, bound)
+	name := show(concrete)
 	if bound.Name == "Display" {
 		if _, fn := resolveTypeVar(concrete).(*FuncType); fn {
 			return "a function value has no `Display`"
@@ -622,8 +623,8 @@ func (c *checker) boundHelp(concrete Type, bound *InterfaceType) string {
 	if _, ok := operatorInterfaceByName(bound.Name); ok || IsBodyOrigin(origin) {
 		return missingImplHelp(bound.Name, strings.Join(bound.TypeParams, ", "), bound.Origin, name, origin, file, nil)
 	}
-	impl := implBlockHelp(c.shownInterfaceFor(concrete, bound, true), name)
-	if sigs := c.requiredSignatures(bound, concrete); len(sigs) > 0 {
+	impl := implBlockHelp(c.shownInterfaceAs(concrete, bound, show(bound)), name)
+	if sigs := c.requiredSignatures(bound, concrete, show); len(sigs) > 0 {
 		impl += " with `" + strings.Join(sigs, "` and `") + "`"
 	}
 	if ownsType && derivableInterface(bound) {
@@ -699,9 +700,9 @@ func implementerList(types []string) string {
 }
 
 // requiredSignatures is each function an impl of bound for concrete must
-// write, as `fn name(param: Type) -> Result` with `self` read as concrete.
-// A function with a default is left out.
-func (c *checker) requiredSignatures(bound *InterfaceType, concrete Type) []string {
+// write, as `fn name(param: Type) -> Result` with `self` read as concrete
+// and each type written by show. A function with a default is left out.
+func (c *checker) requiredSignatures(bound *InterfaceType, concrete Type, show func(Type) string) []string {
 	it := bound
 	if len(it.Methods) == 0 {
 		if full := lookupInterfaceType(c.fa, c.reg, bound.Name); full != nil {
@@ -728,11 +729,11 @@ func (c *checker) requiredSignatures(bound *InterfaceType, concrete Type) []stri
 			if i < len(m.ParamNames) && m.ParamNames[i] != "" {
 				pname = m.ParamNames[i]
 			}
-			params[i] = pname + ": " + fmt.Sprint(Substitute(pt, subs))
+			params[i] = pname + ": " + show(Substitute(pt, subs))
 		}
 		sig := "fn " + m.Name + "(" + strings.Join(params, ", ") + ")"
 		if m.Return != nil && m.Return != TypeUnit {
-			sig += " -> " + fmt.Sprint(Substitute(m.Return, subs))
+			sig += " -> " + show(Substitute(m.Return, subs))
 		}
 		out = append(out, sig)
 	}
@@ -840,15 +841,62 @@ func (c *checker) boundError(line, col int, concrete Type, bound *InterfaceType,
 			"annotate the binding this value comes from with its whole type, as in `r: Result<Int, String> = Ok(1)`, or a lambda's parameters and result, as in `f: (Int) -> Result<Int, String> = fn x -> Ok(x)`"))
 		return true
 	}
-	e := TypeError{Line: line, Col: col, EndLine: end.EndLine, EndCol: end.EndCol, Message: fmt.Sprintf(
-		"%s does not implement %s (required by `where %s: %s`)",
-		concrete, c.shownInterfaceFor(concrete, boundAt(bound, param, concrete), true), param, c.shownInterfaceFor(concrete, bound, true))}
+	show := c.boundTypeText(concrete, bound)
+	wanted := boundAt(bound, param, concrete)
+	e := unmetBoundError(line, col, show(concrete), c.shownInterfaceAs(concrete, wanted, show(wanted)), param, c.shownInterfaceAs(concrete, bound, show(bound)))
+	e.EndLine, e.EndCol = end.EndLine, end.EndCol
 	if why, ok := c.withConstructionReason(e, concrete, bound); ok {
 		c.report(why)
 		return true
 	}
 	c.report(e.WithHint(c.boundHelp(concrete, bound)))
 	return true
+}
+
+// UnmetBoundCode tags the error for a call whose type argument does not
+// implement an interface a `where` bound of its callee requires of it. Its
+// arguments are the type, the interface it is required to implement there,
+// the bounded parameter and the bound as written, each as the message names
+// it: by its file where the message names another type of its name
+// (boundTypeText).
+const UnmetBoundCode = "unmet-bound"
+
+// unmetBoundError is the error for the type typeText, which does not
+// implement wanted, required of it by `where param: bound`, each named as
+// the message names it.
+func unmetBoundError(line, col int, typeText, wanted, param, bound string) TypeError {
+	return TypeError{Line: line, Col: col, Message: fmt.Sprintf(
+		"%s does not implement %s (required by `where %s: %s`)", typeText, wanted, param, bound)}.coded(UnmetBoundCode, typeText, wanted, param, bound)
+}
+
+// boundTypeText renders a type a bound error about concrete names: beside
+// concrete and the types the error is read against (boundBeside), so a
+// nominal name two declarations among them share is named by its file
+// wherever the message shows it (distinctTypeTexts). A program's `Error`
+// beside a library's `Error` with `impl From<Error>` reads `main.Error does
+// not implement From<lib.Error>`.
+func (c *checker) boundTypeText(concrete Type, bound *InterfaceType) func(Type) string {
+	beside := c.boundBeside(concrete, bound)
+	entry := c.entryName()
+	return func(t Type) string {
+		if t == nil || isNilType(t) {
+			return fmt.Sprint(t)
+		}
+		return distinctTypeTexts(entry, []Type{t, concrete}, beside)[0]
+	}
+}
+
+// boundBeside is what a bound error about concrete is read against: the
+// bound's type arguments, and the receiver of every impl of the bound's
+// interface for a type of concrete's name, another file's among them.
+func (c *checker) boundBeside(concrete Type, bound *InterfaceType) []Type {
+	beside := slices.Clone(bound.TypeArgs)
+	for _, info := range lookupImplTypeArgSets(interfaceImplName(resolveTypeVar(concrete)), bound.Name, c.implTypeArgsContext()) {
+		if info != nil && info.Receiver != nil {
+			beside = append(beside, info.Receiver)
+		}
+	}
+	return beside
 }
 
 // boundAt is bound with the bounded parameter param read as concrete, as
@@ -1026,11 +1074,7 @@ func (c *checker) unmetImplBounds(concrete Type, bound *InterfaceType) (unmet []
 	if c == nil || bound == nil {
 		return nil, false
 	}
-	name := interfaceImplName(concrete)
-	if name == "" {
-		return nil, false
-	}
-	info := lookupImplTypeArgs(name, bound.Name, c.implTypeArgsContext())
+	info := implOfReceiver(concrete, bound.Name, c.implsContext(), c.implTypeArgsContext())
 	if info == nil || info.Receiver == nil {
 		return nil, false
 	}

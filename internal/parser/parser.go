@@ -672,8 +672,9 @@ func isBodyOpener(t token.TokenType) bool {
 
 // bodyOpenerAt reports whether the token at i opens a body closed by `end`,
 // by the tokens around it alone: `case`, `begin`, a `then`, a lambda's `->`
-// or a binding's `else` that ends its line, `concurrent` alone on its line,
-// and a declaration keyword starting a line. Resilient mode only.
+// or a binding's `else` that ends its line, a `concurrent` block's head
+// (lexer.ConcurrentHead), and a declaration keyword starting a line.
+// Resilient mode only.
 func (p *Parser) bodyOpenerAt(i int, open []token.TokenType) (token.TokenType, bool) {
 	t := p.tokens[i]
 	endsLine := i+1 >= len(p.tokens) || p.tokens[i+1].Type == token.NEWLINE ||
@@ -699,7 +700,7 @@ func (p *Parser) bodyOpenerAt(i int, open []token.TokenType) (token.TokenType, b
 			}
 		}
 	case token.IDENT:
-		if t.Lexeme == "concurrent" && endsLine {
+		if _, block := lexer.ConcurrentHead(p.tokens, i); block {
 			return openEndBody, true
 		}
 	case token.STRUCT, token.ENUM, token.INTERFACE, token.IMPL, token.TEST:
@@ -1166,8 +1167,6 @@ func firstNestedAssertion(n ast.Node) (line, col int, ok bool) {
 		return firstNestedAssertion(v.Right)
 	case *ast.GroupedExpr:
 		return firstNestedAssertion(v.Expr)
-	case *ast.Capture:
-		return firstNestedAssertion(v.Body)
 	case *ast.Call:
 		if line, col, ok := firstNestedAssertion(v.Func); ok {
 			return line, col, true
@@ -2032,7 +2031,7 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 			return nil, misplacedMarkError(p.tokens[p.pos-1], op, p.peekAt(1), markFront(left))
 		}
 		if op := p.peek(); op.Type == token.ILLEGAL && op.Problem != "" {
-			return nil, errorAt(op.Line, op.Col, "%s", op.Problem)
+			return nil, problemError(op)
 		}
 		if err := p.subscriptAt(start); err != nil {
 			return nil, err
@@ -2667,25 +2666,7 @@ func (p *Parser) parsePipeLambdaStage(left ast.Node, pipeTok token.Token, leadin
 		ast.Node
 		AddLeading(ast.Trivia)
 	}
-	if !p.atEnd() && p.peek().Type == token.CAPTURE {
-		// `then &divide(100, &1)`: a capture ends with its body, so the
-		// stages after it stay in the pipeline.
-		capStart := p.pos
-		fn, err := p.parseExpr(token.TryOperandPrecedence)
-		if err != nil {
-			return nil, err
-		}
-		p.recordSpan(fn, capStart)
-		capture, ok := fn.(*ast.Capture)
-		if !ok {
-			return nil, errorAt(tok.Line, tok.Col, "%s", pipeStageOperandMessage(tok))
-		}
-		if tok.Type == token.TAP {
-			stage = &ast.Tap{Capture: capture, Line: tok.Line, Col: tok.Col}
-		} else {
-			stage = &ast.Then{Capture: capture, Line: tok.Line, Col: tok.Col}
-		}
-	} else if !p.atEnd() && (p.peek().Type == token.IDENT || p.peek().Type == token.TYPE_IDENT || p.peek().Type == token.LPAREN) {
+	if !p.atEnd() && (p.peek().Type == token.IDENT || p.peek().Type == token.TYPE_IDENT || p.peek().Type == token.LPAREN) {
 		// `tap io.print`: a function by name. `then f` would be `|> f()`.
 		// The name may stand in parentheses, `tap (concurrent)`, which
 		// `nomi fmt` writes for a name that ending its line would make a
@@ -2709,7 +2690,7 @@ func (p *Parser) parsePipeLambdaStage(left ast.Node, pipeTok token.Token, leadin
 			e := ParseError{Line: tok.Line, Col: tok.Col, Message: pipeStageOperandMessage(tok)}
 			if call, isCall := fn.(*ast.Call); isCall {
 				if callee, named := pipeStageFuncName(call.Func); named {
-					e.Hints = []string{fmt.Sprintf("write `tap %s` to call it with the piped value, or a capture such as `tap &%s(&1, ...)` to pass more arguments", callee, callee)}
+					e.Hints = []string{fmt.Sprintf("write `tap %s` to call it with the piped value, or a lambda such as `tap fn v -> %s(v, ...)` to pass more arguments", callee, callee)}
 				}
 			}
 			return nil, e
@@ -2742,9 +2723,9 @@ func (p *Parser) parsePipeLambdaStage(left ast.Node, pipeTok token.Token, leadin
 // operand is no function the stage takes.
 func pipeStageOperandMessage(tok token.Token) string {
 	if tok.Type == token.TAP {
-		return "`tap` takes a function: write `tap f`, `tap fn v -> ...` or `tap &f(&1)`"
+		return "`tap` takes a function: write `tap f` or `tap fn v -> ...`"
 	}
-	return "`then` takes a lambda or a capture: write `then fn v -> ...` or `then &f(&1)`"
+	return "`then` takes a lambda: write `then fn v -> ...`"
 }
 
 // pipeStageFuncName spells n when it is a function's name, as a `tap` stage
@@ -3297,7 +3278,7 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		// of an operator that binds tighter than it.
 		return nil, ParseError{Line: tok.Line, Col: tok.Col,
 			Message: "`not` binds looser than comparisons and arithmetic, so it cannot be their operand",
-			Hints:   []string{"put the negation in parentheses: `a == (not b)`, `&(not f(&1))`"}}
+			Hints:   []string{"put the negation in parentheses: `a == (not b)`"}}
 
 	case token.ASSERT, token.REFUTE:
 		return p.parseAssertion()
@@ -3321,13 +3302,11 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		return p.parseUnreachable()
 
 	case token.DOTDOT, token.DOTDOTEQ:
-		// A `..` followed by no operand is one: the value already at the
-		// field or key of an update it is written in (`visits: .. + 1`,
-		// `street: rename(..)`). A range needs both bounds, and a call
-		// takes no spread, so nothing else is written so.
-		if tok.Type == token.DOTDOT && p.currentValueOperandAhead() {
-			p.advance()
-			return &ast.CurrentValue{Operand: true, Line: tok.Line, Col: tok.Col}, nil
+		// A `..` followed by no operand stands where a value goes
+		// (`visits: .. + 1`, `rename(..)`), which a `..` never is: the
+		// value already at a field or key of an update is `old`.
+		if tok.Type == token.DOTDOT && p.dotDotOperandAhead() {
+			return nil, p.dotDotOperandError()
 		}
 		// Open-ended range forms (`..5`, `..=5`, `5..`) have been
 		// removed. Bare `..` in element position of a list literal is now
@@ -3374,17 +3353,9 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 
 	case token.UNDERSCORE:
 		// `_` is a discard name; read as a value it is the checker's
-		// error, which says a placeholder is written `&1`.
+		// error (checkDiscardRead).
 		p.advance()
 		return &ast.Ident{Name: "_", Line: tok.Line, Col: tok.Col}, nil
-
-	case token.PLACEHOLDER:
-		p.advance()
-		n, _ := strconv.Atoi(tok.Lexeme[1:])
-		return &ast.PlaceholderParam{N: n, Line: tok.Line, Col: tok.Col}, nil
-
-	case token.CAPTURE:
-		return p.parseCapture()
 
 	case token.DOT:
 		if p.atStructOpen(0) {
@@ -3394,12 +3365,13 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		// be followed by an uppercase variant identifier (TYPE_IDENT).
 		// Resolution against an expected enum type happens in the
 		// analyzer. A struct-payload variant's literal is `.X{...}` and a
-		// map-payload one's `.X{...}`.
-		if next := p.peekAt(1); next.Type == token.IDENT || isTupleIndexToken(next) {
-			return p.parseFieldAccessor()
+		// map-payload one's `.X{...}`. A lower-case name after the dot is
+		// the error that names the lambda reading that field.
+		if p.peekAt(1).Type == token.IDENT {
+			return nil, p.fieldShorthandError()
 		}
 		if p.peekAt(1).Type != token.TYPE_IDENT {
-			return nil, errorAt(tok.Line, tok.Col, "expected a variant or field name after '.'")
+			return nil, errorAt(tok.Line, tok.Col, "expected a variant name after '.'")
 		}
 		p.advance() // consume DOT
 		nameTok := p.peek()
@@ -3417,18 +3389,14 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		return &ast.DotVariant{Name: nameTok.Lexeme, Line: tok.Line, Col: tok.Col}, nil
 
 	case token.IDENT, token.PATH:
-		// Contextual keyword: `concurrent` ending its line opens the
-		// structured-concurrency scope from spec §16, closed by `end`. We can't reserve
-		// `concurrent` as a hard keyword in the lexer because the stdlib
-		// `import std::tasks.{Task, spawn, await}` line — and any
-		// user `import std::tasks.{...}` — relies on `concurrent`
-		// lexing as IDENT in module-path positions. So we keep the
-		// lexer producing IDENT and check the lexeme + lookahead here,
-		// mirroring how `open` is contextual inside
-		// interface bodies (and `embeds` after a struct/enum head).
-		if tok.Type == token.IDENT && tok.Lexeme == "concurrent" && p.pos+1 < len(p.tokens) &&
-			(p.tokens[p.pos+1].Type == token.NEWLINE || p.tokens[p.pos+1].Type == token.COMMENT && p.tokens[p.pos+1].Line == tok.Line) {
-			return p.parseConcurrentBlock()
+		// Contextual keyword: `concurrent` ending its line, or a name and
+		// the line's end after it (`concurrent scope`), opens the
+		// structured-concurrency scope from spec §16, closed by `end`
+		// (lexer.ConcurrentHead). Anywhere else it is an ordinary name, as
+		// `open` is outside interface bodies.
+		// A head the input ends on has no body below it, so it is the name.
+		if named, block := lexer.ConcurrentHead(p.tokens, p.pos); block && p.bodyFollowsConcurrentHead(named) {
+			return p.parseConcurrentBlock(named)
 		}
 		// Contextual keyword: `todo` before a reason on its line is the
 		// placeholder (spec §2 *Keywords*). A bare `todo` is an identifier
@@ -3614,7 +3582,7 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 			return nil, errorAt(tok.Line, tok.Col, "Nomi spells logical not `not`: write `not x`, not `!x`")
 		}
 		if tok.Problem != "" {
-			return nil, errorAt(tok.Line, tok.Col, "%s", tok.Problem)
+			return nil, problemError(tok)
 		}
 		if err := p.doubledComma(); err != nil {
 			return nil, err
@@ -3670,7 +3638,7 @@ func (p *Parser) parseCollectionItems(tok token.Token, close token.TokenType, wh
 			return items, endTrivia, spreads, nil
 		}
 		var item ast.Node
-		if !p.atEnd() && p.peek().Type == token.DOTDOT && !p.currentValueOperandStartsItem() {
+		if !p.atEnd() && p.peek().Type == token.DOTDOT && !p.dotDotOperandStartsItem() {
 			// A spread: `..expr` with no left operand, or the bare `..`.
 			// The infix range operator always has a left operand, so a
 			// `..` here is never a range.
@@ -3963,12 +3931,12 @@ func canStartRangeOperand(tt token.TokenType) bool {
 	return true
 }
 
-// currentValueOperandAhead reports whether the `..` at the cursor is an
-// operand, the value already at a field or key of an update: what follows
-// it is no operand, but a closing bracket, a comma, a binary operator, a
-// pipe or a line end (`visits: .. + 1`, `rename(..)`). A `..` followed by an
+// dotDotOperandAhead reports whether the `..` at the cursor stands where an
+// operand goes: what follows it is no operand, but a closing bracket, a
+// comma, a binary operator, a pipe or a line end (`visits: .. + 1`,
+// `rename(..)`), which is dotDotOperandError. A `..` followed by an
 // operand is a spread or an open range.
-func (p *Parser) currentValueOperandAhead() bool {
+func (p *Parser) dotDotOperandAhead() bool {
 	switch next := p.peekAt(1).Type; next {
 	case token.PLUS, token.MINUS, token.STAR, token.SLASH, token.AS:
 		return true
@@ -3977,14 +3945,14 @@ func (p *Parser) currentValueOperandAhead() bool {
 	}
 }
 
-// currentValueOperandStartsItem reports whether the `..` at the cursor,
-// at the start of a bracket literal's element, is the left operand of a
-// binary operator or pipe (`[.. |> List.reverse()]`) rather than a spread.
-// A `-` after it starts the spread's head: `[..-1]` is not read as a
-// subtraction.
-func (p *Parser) currentValueOperandStartsItem() bool {
+// dotDotOperandStartsItem reports whether the `..` at the cursor, at the
+// start of a bracket literal's element, stands as the left operand of a
+// binary operator or pipe (`[.. |> List.reverse()]`) rather than a spread,
+// which is dotDotOperandError. A `-` after it starts the spread's head:
+// `[..-1]` is not read as a subtraction.
+func (p *Parser) dotDotOperandStartsItem() bool {
 	next := p.peekAt(1).Type
-	if next == token.MINUS || next == token.DOTDOT || next == token.DOTDOTEQ || !p.currentValueOperandAhead() {
+	if next == token.MINUS || next == token.DOTDOT || next == token.DOTDOTEQ || !p.dotDotOperandAhead() {
 		return false
 	}
 	return token.InfixPrecedence(next) > 0 || next == token.IS || next == token.IN
@@ -4045,7 +4013,7 @@ func (p *Parser) parseStringInterp() (ast.Node, error) {
 			continue
 		}
 		if cur.Problem != "" {
-			return nil, errorAt(cur.Line, cur.Col, "%s", cur.Problem)
+			return nil, problemError(cur)
 		}
 		return nil, errorAt(cur.Line, cur.Col, "unexpected %s in interpolated string", tokenShown(cur))
 	}
@@ -4124,7 +4092,7 @@ func (p *Parser) parseTaggedStringInterp() (ast.Node, error) {
 			continue
 		}
 		if cur.Problem != "" {
-			return nil, errorAt(cur.Line, cur.Col, "%s", cur.Problem)
+			return nil, problemError(cur)
 		}
 		return nil, errorAt(cur.Line, cur.Col, "unexpected %s in interpolated tagged string", tokenShown(cur))
 	}
@@ -4390,18 +4358,35 @@ func (p *Parser) parseDefer() (ast.Node, error) {
 	return &ast.Defer{Call: call, OnError: onError, Line: tok.Line, Col: tok.Col, OnLine: onLine, OnCol: onCol}, nil
 }
 
-// parseConcurrentBlock parses `concurrent { body }` — the structured
-// concurrency scope from spec §16. Called from the IDENT
-// branch of parsePrimary after the caller has confirmed the current
-// token's lexeme is `concurrent` and that it ends its line; this
-// function consumes the contextual keyword and the body to its `end`. Body parsing
-// reuses the regular block machinery; semantics (last-expression-is-
-// value, lambda-scoped `return`/`try`, runtime task scoping) are
-// layered on by the analyzer (analysis/checker.go) and the IR builder
-// (internal/irbuild). Position info points at the `concurrent` lexeme.
-func (p *Parser) parseConcurrentBlock() (ast.Node, error) {
+// bodyFollowsConcurrentHead reports whether a line follows the `concurrent`
+// head at p.pos: the head ends at a newline or a comment, not at the end of
+// the input.
+func (p *Parser) bodyFollowsConcurrentHead(named bool) bool {
+	after := p.pos + 1
+	if named {
+		after++
+	}
+	return after < len(p.tokens) && p.tokens[after].Type != token.EOF
+}
+
+// parseConcurrentBlock parses a `concurrent` block, the structured
+// concurrency scope from spec §16: `concurrent`, the name it binds when
+// named says one follows on its line (`concurrent scope`), and the body to
+// its `end`. The caller has read the head with lexer.ConcurrentHead. Body
+// parsing reuses the regular block machinery; semantics (last-expression-
+// is-value, lambda-scoped `return`/`try`, runtime task scoping, the name's
+// `Scope`) are layered on by the analyzer (analysis/checker.go) and the IR
+// builder (internal/irbuild). Position info points at the `concurrent`
+// lexeme.
+func (p *Parser) parseConcurrentBlock(named bool) (ast.Node, error) {
 	tok := p.peek()
 	p.advance() // consume the contextual `concurrent` IDENT
+	var scope *ast.Ident
+	if named {
+		name := p.peek()
+		p.advance()
+		scope = &ast.Ident{Name: name.Lexeme, Line: name.Line, Col: name.Col}
+	}
 
 	body, err := p.parseEndBody(tok, "a `concurrent` block")
 	if err != nil {
@@ -4409,9 +4394,10 @@ func (p *Parser) parseConcurrentBlock() (ast.Node, error) {
 	}
 
 	return &ast.ConcurrentBlock{
-		Body: body,
-		Line: tok.Line,
-		Col:  tok.Col,
+		Scope: scope,
+		Body:  body,
+		Line:  tok.Line,
+		Col:   tok.Col,
 	}, nil
 }
 
@@ -5062,7 +5048,7 @@ func (p *Parser) statementEnds() error {
 	next := p.peek()
 	switch next.Type {
 	case token.LBRACE, token.LBRACKET, token.LPAREN, token.HASH, token.PERCENT,
-		token.IDENT, token.TYPE_IDENT, token.SELF, token.DOT, token.UNDERSCORE, token.PLACEHOLDER, token.CAPTURE,
+		token.IDENT, token.TYPE_IDENT, token.SELF, token.DOT, token.UNDERSCORE,
 		token.INT, token.FLOAT, token.DECIMAL, token.PERCENT_LITERAL, token.CODEPOINT_LITERAL,
 		token.STRING_LITERAL, token.TRIPLE_STRING_LITERAL, token.RAW_STRING_LITERAL,
 		token.RAW_TRIPLE_STRING_LITERAL, token.STRING_START, token.TRIPLE_STRING_START:
@@ -5525,7 +5511,7 @@ func (p *Parser) parseCaseArmHead(hasValue bool) (ast.Node, ast.Node, error) {
 			}
 		default:
 			if tok.Problem != "" {
-				return nil, nil, errorAt(tok.Line, tok.Col, "%s", tok.Problem)
+				return nil, nil, problemError(tok)
 			}
 			if err := p.doubledComma(); err != nil {
 				return nil, nil, err
@@ -6468,7 +6454,7 @@ func isTurbofishCallable(left ast.Node) bool {
 func markAllowed(prev token.Token) bool {
 	switch prev.Type {
 	case token.IDENT, token.TYPE_IDENT, token.RPAREN, token.RBRACKET, token.RBRACE, token.END,
-		token.INT, token.FLOAT, token.DECIMAL, token.PERCENT_LITERAL, token.CODEPOINT_LITERAL, token.PLACEHOLDER,
+		token.INT, token.FLOAT, token.DECIMAL, token.PERCENT_LITERAL, token.CODEPOINT_LITERAL,
 		token.STRING, token.STRING_LITERAL, token.STRING_END,
 		token.TRIPLE_STRING_LITERAL, token.TRIPLE_STRING_END,
 		token.RAW_STRING_LITERAL, token.RAW_TRIPLE_STRING_LITERAL,
@@ -8262,7 +8248,7 @@ func (p *Parser) parseStructLit(typeName ast.TypeExpr, line, col int) (ast.Node,
 			return nil, missingFieldComma(p.peek(), fields[len(fields)-1].Name)
 		}
 		if positionalNext {
-			// `Student{&1.first, &1.second}`: a value with no field name.
+			// `Student{p.first, p.second}`: a value with no field name.
 			// The checker reports it with the named form, which only it
 			// can write, since it knows the fields.
 			if err := p.doubledComma(); err != nil {
@@ -8326,7 +8312,7 @@ func (p *Parser) parseStructLit(typeName ast.TypeExpr, line, col int) (ast.Node,
 }
 
 // positionalStructElement reports whether the next element of a named
-// struct literal is a value with no field name (`Student{&1.first}`,
+// struct literal is a value with no field name (`Student{p.first}`,
 // `Point{a.x, 2}`) rather than a field: anything but a name, or a name an
 // expression goes on from. A name before `:`, a separator or the closing
 // brace is a field, and one before `=` or another name is a field written
@@ -8813,7 +8799,7 @@ func (p *Parser) parseSinglePatternInner() (ast.Node, error) {
 		return p.parseSelfPattern()
 	default:
 		if tok.Problem != "" {
-			return nil, errorAt(tok.Line, tok.Col, "%s", tok.Problem)
+			return nil, problemError(tok)
 		}
 		if err := p.doubledComma(); err != nil {
 			return nil, err
@@ -10516,9 +10502,13 @@ func (p *Parser) parseOnceBinding(vis ast.Visibility) (ast.Node, error) {
 // a type name is not one, so a misspelled declaration keyword
 // (`strct Point`) keeps its own error, except after `phrase`, `noun` and
 // `embed`, whose declaration's error it is: they name a function or a
-// value.
+// value. A `concurrent` block's head (`concurrent scope`,
+// lexer.ConcurrentHead) is not one: it opens a block there as anywhere.
 func (p *Parser) startsKeywordDecl() bool {
 	if p.peek().Type != token.IDENT {
+		return false
+	}
+	if _, block := lexer.ConcurrentHead(p.tokens, p.pos); block {
 		return false
 	}
 	switch p.peekAt(1).Type {

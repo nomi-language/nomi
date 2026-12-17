@@ -22,7 +22,7 @@ import (
 //	E  a STDLIB generic named type        sigreason.go recordedTypeRefusal
 //
 // This file is A and B. D is a generic FUNCTION's type parameter and belongs to
-// the dictionary seam dict.go implements. E is `Channel<Int>` and
+// the dictionary seam dict.go implements. E is `Set<Int>` and
 // `Type<Marker>`, served by stdgenstruct.go rows. C — `p: Pair<E>`,
 // `h: Holder<T>`, `value: Wrapper<T>` — is a template instantiated at ANOTHER
 // declaration's type parameter, and it is walled here: there is no concrete
@@ -320,20 +320,25 @@ func kindsHoldAtMost(ks []kind, n int) bool {
 			if n--; n < 0 {
 				return false
 			}
-			parts := kindParts(k)
-			switch {
-			case k.def != nil && len(k.def.genericArgs) > 0:
-				parts = k.def.genericArgs
-			case k.iface != nil:
-				parts = k.iface.instArgs
-			}
-			if !within(parts) {
+			if !within(kindArgs(k)) {
 				return false
 			}
 		}
 		return true
 	}
 	return within(ks)
+}
+
+// kindArgs is the kinds k is made of: a user generic instance's arguments,
+// a generic interface instance's, or its parts (kindParts).
+func kindArgs(k kind) []kind {
+	switch {
+	case k.def != nil && len(k.def.genericArgs) > 0:
+		return k.def.genericArgs
+	case k.iface != nil:
+		return k.iface.instArgs
+	}
+	return kindParts(k)
 }
 
 // genericInstance is the def for `tpl<args>`, interned per gen.

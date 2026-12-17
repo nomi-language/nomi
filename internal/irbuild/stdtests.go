@@ -114,7 +114,7 @@ func GenerateStdlibReferenceIR(module string, test *ast.TestDecl, fa *analysis.F
 func generateStdlibTestIR(std *stdlibIndex, v *stdModuleView, nodes, cases []ast.Node, fa *analysis.FileAnalysis, libMods map[string]*ir.Module, extra []*ir.Module, link bool, dc *declineCensus) (*Program, *Result, error) {
 	module := v.module
 	newCasesGen := func(in *programBuild) *gen {
-		g := v.genIn(nodes, fa, std, in)
+		g := v.genIn(nodes, fa, std, in, nil)
 		g.stdCases = true
 		return g
 	}
@@ -238,8 +238,8 @@ func generateStdlibTestIRWithProgramStd(v *stdModuleView, nodes, cases []ast.Nod
 // stdTestOwnType reports that a test body of a stdlib module is being built.
 // There a type the module declares is the std type itself rather than a
 // declaration shadowing it, so an arm that declines a locally declared
-// `Channel` or `Result` as a possible shadow does not apply. Each arm still
-// checks the operands' identity (the channel spec, the prelude spec).
+// `Task` or `Result` as a possible shadow does not apply. Each arm still
+// checks the operands' identity (the task spec, the prelude spec).
 //
 // A lambda in the test body is built by a child builder, which is not
 // itself a test body (its `return` leaves the lambda), so the test is
@@ -362,11 +362,12 @@ func importPathString(n *ast.ImportStmt) string {
 }
 
 // ownModuleCall answers the bare call a file's call to one of its own
-// functions through its own file alias is: `sql.transaction(...)` inside
-// std/sql, in a body, a `//!` prompt or a reference editor (only a std file
-// may name itself; the checker rejects the spelling elsewhere). The checker
-// binds the alias to the file's own module scope, and the function is one
-// this gen declares, so the call lowers as `transaction(...)` does,
+// functions through its own file alias is: `testing.conformance(...)`
+// inside std/sql/testing, in a body, a `//!` prompt or a reference editor
+// (only a std file may name itself; the checker rejects the spelling
+// elsewhere). The checker binds the alias to the file's own module scope,
+// and the function is one this gen declares, so the call lowers as
+// `conformance(...)` does,
 // generic or not. The copy's callee stands at the field's position, where the checker
 // recorded the reference and its instantiated signature; a piped call stays
 // the piped call. A function the cached std lowering holds as a sibling

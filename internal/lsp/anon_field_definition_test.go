@@ -15,7 +15,7 @@ import (
 
 // The fields of an anonymous struct are declared where its literal labels
 // them, or where the type expression the value was declared with names
-// them. A field access, a field accessor and a destructuring pattern refer
+// them. A field access, one in a lambda and a destructuring pattern refer
 // there, across files too.
 const anonFieldRoutes = `pub once public = {
     home: "/",
@@ -44,7 +44,7 @@ fn main()
     _ = show({id: local.count})
     m = routes.make(1)
     io.print(m.label)
-    io.print([local] |> Iter.map(.name) |> Iter.to_list() |> String.join(","))
+    io.print([local] |> Iter.map(fn l -> l.name) |> Iter.to_list() |> String.join(","))
     {home:, ..} = routes.public
     io.print(home)
     io.print(updated.count)
@@ -113,7 +113,7 @@ func TestAnonFieldDefinition(t *testing.T) {
 			{what: "a field a struct update keeps from its base", at: at(t, anonFieldMain, 13, "name", 1), uri: mainURI, want: at(t, anonFieldMain, 11, "name", 1)},
 			{what: "a field a struct update writes", at: at(t, anonFieldMain, 20, "count", 1), uri: mainURI, want: at(t, anonFieldMain, 11, "count", 1)},
 			{what: "the label a struct update writes", at: at(t, anonFieldMain, 12, "count", 1), uri: mainURI, want: at(t, anonFieldMain, 11, "count", 1)},
-			{what: "a field accessor", at: at(t, anonFieldMain, 17, "name", 1), uri: mainURI, want: at(t, anonFieldMain, 11, "name", 1)},
+			{what: "a field read in a lambda", at: at(t, anonFieldMain, 17, "name", 1), uri: mainURI, want: at(t, anonFieldMain, 11, "name", 1)},
 			{what: "a punned pattern field", at: at(t, anonFieldMain, 18, "home", 1), uri: routesURI, want: at(t, anonFieldRoutes, 1, "home", 1)},
 			{what: "a parameter's field, declared by its type", at: at(t, anonFieldMain, 5, "id", 1), uri: mainURI, want: at(t, anonFieldMain, 4, "id", 1)},
 			{what: "a field with no known declaration", at: at(t, anonFieldMain, 22, "year", 1), wantNone: true},

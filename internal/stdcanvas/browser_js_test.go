@@ -755,6 +755,96 @@ func TestBrowser_EventsReachTheInput(t *testing.T) {
 	}
 }
 
+// gamepad is a controller as a page hands it to pads: a Gamepad's index
+// and mapping, its axes, and its buttons' values and whether each is
+// pressed, with the buttons at down pressed all the way.
+func gamepad(index int, mapping string, axes []any, down ...int) map[string]any {
+	values, pressed := make([]any, 17), make([]any, 17)
+	for i := range values {
+		values[i], pressed[i] = 0, false
+	}
+	for _, b := range down {
+		values[b], pressed[b] = 1, true
+	}
+	return map[string]any{"index": index, "mapping": mapping, "axes": axes, "values": values, "pressed": pressed}
+}
+
+// The controllers a page hands pads reach the input at the next tick: the
+// standard ones alone, in order of slot, their sticks read y up past the
+// dead zone, a button pressed at its first tick alone, and a trigger by
+// its value. A pause presses nothing, and letGo, the canvas losing the
+// keys, leaves a controller as it is.
+func TestBrowser_ControllersReachTheInput(t *testing.T) {
+	b, ticks := browserWithTicks()
+	page := js.ValueOf(b.Events())
+	pad := gamepad(1, "standard", []any{0, -1, 0.1, 0}, 0, 13)
+	pad["values"].([]any)[7] = 0.5
+	page.Call("pads", []any{pad, gamepad(0, "", []any{}, 0), gamepad(3, "standard", []any{})})
+	want := []Controller{
+		{Slot: 1, LeftY: 1, RightTrigger: 0.5, Buttons: []int{0, 13}, ButtonsPressed: []int{0, 13}},
+		{Slot: 3, Buttons: []int{}, ButtonsPressed: []int{}},
+	}
+	if in := next(t, b, ticks); !reflect.DeepEqual(in.Controllers, want) {
+		t.Errorf("two standard controllers and one not:\n%+v\nwant\n%+v", in.Controllers, want)
+	}
+	want[0].ButtonsPressed = []int{}
+	page.Call("letGo")
+	if in := next(t, b, ticks); !reflect.DeepEqual(in.Controllers, want) {
+		t.Errorf("the next tick, after letGo:\n%+v\nwant\n%+v", in.Controllers, want)
+	}
+
+	page.Call("pause")
+	page.Call("pads", []any{gamepad(1, "standard", []any{}, 0, 2)})
+	page.Call("resume")
+	if in := next(t, b, ticks); len(in.Controllers) != 1 || !reflect.DeepEqual(in.Controllers[0].Buttons, []int{0, 2}) || len(in.Controllers[0].ButtonsPressed) != 0 {
+		t.Errorf("West down during a pause: %+v, want it held and not pressed", in.Controllers)
+	}
+	page.Call("pads", []any{})
+	if in := next(t, b, ticks); len(in.Controllers) != 0 {
+		t.Errorf("every controller gone: %+v", in.Controllers)
+	}
+	// A page with no list, or a list of what is no controller, hands none.
+	page.Call("pads")
+	page.Call("pads", []any{3, map[string]any{"mapping": "standard"}})
+	if in := next(t, b, ticks); len(in.Controllers) != 0 {
+		t.Errorf("no controllers handed over: %+v", in.Controllers)
+	}
+}
+
+// A seek's replay answers each tick it passes with the controllers of that
+// tick in the run, their presses among them.
+func TestBrowser_ASeekReplaysTheControllers(t *testing.T) {
+	ticks := make(chan time.Time, 1)
+	b := newClock(ticks).Browser(newFakeContext(800, 600).value)
+	b.Record()
+	b.Pads([]Pad{standardPad(0, []float64{1, 0}, 0)})
+	first := next(t, b, ticks)
+	second := next(t, b, ticks)
+	b.Pads([]Pad{standardPad(0, []float64{0, 1}, 9)})
+	third := next(t, b, ticks)
+	b.Pads(nil)
+	next(t, b, ticks)
+	live := []Input{first, second, third}
+	if !reflect.DeepEqual(first.Controllers[0].ButtonsPressed, []int{0}) || len(second.Controllers[0].ButtonsPressed) != 0 ||
+		!reflect.DeepEqual(third.Controllers[0].ButtonsPressed, []int{9}) || third.Controllers[0].LeftY != -1 {
+		t.Fatalf("the live ticks answered %+v", live)
+	}
+
+	b.Seek(3)
+	if _, open := b.NextInput(); open {
+		t.Fatal("NextInput after a seek back answered an input")
+	}
+	if !b.Ended() {
+		t.Fatal("a seek back did not run the program again")
+	}
+	for n, want := range live {
+		if in, open := b.NextInput(); !open || !reflect.DeepEqual(in, want) {
+			t.Errorf("the replay's tick %d answered %+v, want the run's %+v", n+1, in, want)
+		}
+	}
+	b.Stop()
+}
+
 // beep is a square tone of hertz begun at the tick began.
 func beep(began int64, hertz float64) Playing {
 	return Playing{Began: rt.SmallInt(began), Voices: []Voice{{Length: 0.1, Source: "square", Hertz: hertz, Volume: 1, Gains: [][]Gain{}}}}

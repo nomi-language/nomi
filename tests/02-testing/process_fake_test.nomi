@@ -130,9 +130,9 @@ end
 
 test "tasks started inside the run reach its fake"
     ran = testing.run([Answer{program: "git", stdout: "main\n"}], fn ->
-        concurrent
-            a = Task.spawn(fn -> current_branch())
-            b = Task.spawn(fn -> current_branch())
+        concurrent scope
+            a = Task.spawn(scope, fn -> current_branch())
+            b = Task.spawn(scope, fn -> current_branch())
             (Task.await(a), Task.await(b))
         end
     end)

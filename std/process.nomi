@@ -56,7 +56,6 @@
 import
     bool.Bool.{False, True}
     bytes.Bytes
-    channels.{Channel, Receiver, Sender}
     display.Display
     duration.Duration
     equatable.Equatable
@@ -70,6 +69,7 @@ import
     results.Result.{self, Err, Ok}
     strings.String
     tasks.Task
+    timer
     unit.Unit
 end
 
@@ -251,8 +251,8 @@ derive Equatable for Output
 /// Runs `command` to its end and returns its status and everything it
 /// wrote to its standard output and error. A non-zero exit is in the
 /// status; an `Err` means the program could not be started (`NotFound`
-/// when nothing on the `PATH` has its name). A task that is canceled, or
-/// whose deadline passes, while it waits kills the program.
+/// when nothing on the `PATH` has its name). A task that is canceled while
+/// it waits kills the program.
 //! import std::process::testing.{self, Answer}
 //!
 //! ran = testing.run([Answer{program: "echo", stdout: "hi\n"}], fn ->
@@ -471,19 +471,18 @@ fn send(child: Child, signal: Signal) -> Result<Unit, Error>
 end
 
 // Waits up to grace for child to end, and kills it, with its group, when
-// it has not.
+// it has not. The kill runs in a task of its own, since a canceled wait
+// does not return until the child ends: `Task.with_timeout` around the wait
+// would wait for the child to end before it could kill it.
 fn wait_up_to(child: Child, grace: Duration)
-    concurrent
-        ended: Channel<Unit> = Channel.buffered(1)
-
-        waiter = Task.spawn(fn ->
-            _ = Child.wait(child)
-            _ = Sender.send(ended.sender, Unit)
+    concurrent scope
+        killer = Task.spawn(scope, fn ->
+            timer.sleep(grace)
+            kill_all(child)
         end)
 
-        if Receiver.receive_within(ended.receiver, grace) is Err(_) then kill_all(child)
-
-        Task.await(waiter)
+        _ = Child.wait(child)
+        Task.cancel(killer)
     end
 end
 

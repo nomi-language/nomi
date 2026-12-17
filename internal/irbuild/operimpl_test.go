@@ -19,6 +19,7 @@ func operGen(t *testing.T, src string) (*gen, []Unsupported) {
 	if err != nil {
 		t.Fatalf("the fixture does not analyze, so every assertion below would be vacuous: %v", err)
 	}
+	holdNamesForTest(p)
 	g := newGen(p.Entry(), "nomimod0", stdlibLowering(), nil, -1, nil)
 	g.declareTypes()
 	g.declareFuncs()

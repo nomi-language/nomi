@@ -71,6 +71,7 @@ var keywordLists = []keywordList{
 			"embed":   "a `keyword_declaration:` starts with any identifier",
 			"noun":    "a `keyword_declaration:` starts with any identifier",
 			"phrase":  "a `keyword_declaration:` starts with any identifier",
+			"old":     "an identifier the grammar cannot scope; `struct_update_field`'s comment",
 		},
 	},
 	{

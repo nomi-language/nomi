@@ -1,10 +1,7 @@
 // Writers made by the program: `Writer.from_fn` hands what is written to a
 // function, `Writer.collect` writes into memory, and `Writer.write_all` and
 // `Writer.write_lines` write a sequence into any writer.
-import
-    std::channels.{Channel, Receiver, Sender}
-    std::io.{self, Error, Writer}
-end
+import std::io.{self, Error, Writer}
 
 fn text(data: Bytes) -> String
     Bytes.to_string(data) |> Result.with_default("<not text>")
@@ -24,17 +21,14 @@ test "a buffered from_fn writer hands on what accumulated, on flush"
 end
 
 test "an unbuffered from_fn writer hands on each write"
-    ch = Channel.buffered<Bytes>(4)
-
-    w = Writer.from_fn(unbuffered: True, fn chunk ->
-        Sender.send(ch.sender, chunk) |> Result.map_err(fn _ -> Error.BrokenPipe)
+    (_, sent) = Writer.collect(fn log ->
+        w = Writer.from_fn(unbuffered: True, fn chunk -> Writer.print(log, "chunk ${text(chunk)}"))
+        _ = Writer.write_text(w, "one")
+        _ = Writer.write_text(w, "two")
+        Writer.close(w)
     end)
 
-    _ = Writer.write_text(w, "one")
-    _ = Writer.write_text(w, "two")
-
-    assert Receiver.receive(ch.receiver) == Some(String.to_bytes("one"))
-    assert Receiver.receive(ch.receiver) == Some(String.to_bytes("two"))
+    assert text(sent) == "chunk one\nchunk two\n"
 end
 
 test "close runs after the last bytes, and its error is close's"

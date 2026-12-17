@@ -1,4 +1,4 @@
-//# Schedules, unique jobs and priorities over an in-memory queue. The
+//# Schedules, unique jobs and priorities over an in-memory store. The
 //# tests that step a schedule call `jobs.enqueue_due` with the instants
 //# they name, so they read no clock; the ones that run workers do so under
 //# virtual time. Each counts the jobs stored.
@@ -7,8 +7,8 @@ import
     std::calendar.{Anchored, DateTime}
     std::duration.Duration
     std::instant.Instant
-    std::jobs.{self, Cron, Enqueued, Job, Missed, NewJob, Queue, Schedule, Unique, UniqueStates, Worker}
-    std::jobs::testing.{self, Inline, StoredJob}
+    std::jobs.{self, Cron, Enqueued, Job, JobStore, Missed, NewJob, Schedule, Unique, UniqueUntil, Worker}
+    std::jobs::testing.{self, Memory, StoredJob}
     std::sql::testing.Fake
     std::testing.Clock
     std::timer
@@ -28,17 +28,19 @@ fn ticks(schedule: Schedule, from: Instant, count: Int) -> List<Instant>
     [next] + ticks(schedule, next, count - 1)
 end
 
-// Step `schedule` over a fresh queue from `from`, `steps` times `every`
+// Step `schedule` over a fresh store from `from`, `steps` times `every`
 // apart, as a scheduler waking at each would, and answer the jobs' due
 // times.
 fn stepped(schedule: Schedule, from: Instant, every: Duration, steps: Int) -> List<Instant>
-    queue = Inline.new()
+    concurrent scope
+        store = Memory.new(scope)
 
-    Iter.each(0..=steps, fn i ->
-        _ = jobs.enqueue_due(queue, schedule, from + every * i)
-    end)
+        Iter.each(0..=steps, fn i ->
+            _ = jobs.enqueue_due(store, schedule, from + every * i)
+        end)
 
-    Inline.jobs(queue) |> Iter.map(&(&1.run_at)) |> Iter.to_list()
+        Memory.jobs(store) |> Iter.map(fn job -> job.run_at) |> Iter.to_list()
+    end
 end
 
 fn hourly(missed: Missed = Missed.RunLatest) -> Schedule
@@ -54,74 +56,86 @@ fn nine() -> Instant
 end
 
 test "a scheduler down across several ticks enqueues one job, for the latest"
-    queue = Inline.new()
-    assert jobs.enqueue_due(queue, hourly(), nine()) == Ok(None)
-    // Down from 09:00 to 12:30: the ticks at 10:00, 11:00 and 12:00 were missed.
-    assert jobs.enqueue_due(queue, hourly(), nine() + Duration.minutes(210)) is Ok(Some(_))
-    assert jobs.enqueue_due(queue, hourly(), nine() + Duration.minutes(220)) == Ok(None)
+    concurrent scope
+        store = Memory.new(scope)
+        assert jobs.enqueue_due(store, hourly(), nine()) == Ok(None)
+        // Down from 09:00 to 12:30: the ticks at 10:00, 11:00 and 12:00 were missed.
+        assert jobs.enqueue_due(store, hourly(), nine() + Duration.minutes(210)) is Ok(Some(_))
+        assert jobs.enqueue_due(store, hourly(), nine() + Duration.minutes(220)) == Ok(None)
 
-    assert Iter.map(Inline.jobs(queue), &(&1.run_at)) |> Iter.to_list() == [
-        nine() + Duration.hours(3),
-    ]
+        assert Iter.map(Memory.jobs(store), fn job -> job.run_at) |> Iter.to_list() == [
+            nine() + Duration.hours(3),
+        ]
+
+        Ok(Unit)
+    end
 end
 
 test "with missed: .Skip it enqueues nothing for missed ticks, then the next on time"
-    queue = Inline.new()
-    _ = try jobs.enqueue_due(queue, hourly(missed: .Skip), nine())
+    concurrent scope
+        store = Memory.new(scope)
+        _ = must jobs.enqueue_due(store, hourly(missed: .Skip), nine())
 
-    assert jobs.enqueue_due(queue, hourly(missed: .Skip), nine() + Duration.minutes(210))
-        == Ok(None)
+        assert jobs.enqueue_due(store, hourly(missed: .Skip), nine() + Duration.minutes(210))
+            == Ok(None)
 
-    assert jobs.enqueue_due(
-        queue,
-        hourly(missed: .Skip),
-        nine() + Duration.minutes(240),
-    ) is Ok(Some(_))
+        assert jobs.enqueue_due(
+            store,
+            hourly(missed: .Skip),
+            nine() + Duration.minutes(240),
+        ) is Ok(Some(_))
 
-    assert Iter.map(Inline.jobs(queue), &(&1.run_at)) |> Iter.to_list() == [
-        nine() + Duration.hours(4),
-    ]
+        assert Iter.map(Memory.jobs(store), fn job -> job.run_at) |> Iter.to_list() == [
+            nine() + Duration.hours(4),
+        ]
+
+        Ok(Unit)
+    end
 end
 
-test "a schedule the queue has no record of enqueues nothing until its next tick"
+test "a schedule the store has no record of enqueues nothing until its next tick"
     assert stepped(hourly(), nine(), Duration.minutes(59), 1) == []
     assert stepped(hourly(), nine(), Duration.minutes(30), 3) == [nine() + Duration.hours(1)]
 end
 
 test "two schedulers stepping one schedule at once store each tick once"
-    queue = Inline.new()
-    _ = try jobs.enqueue_due(queue, hourly(), nine())
+    concurrent scope
+        store = Memory.new(scope)
+        _ = must jobs.enqueue_due(store, hourly(), nine())
 
-    // At each tick a second process, which read the queue before the first
-    // recorded the tick, stores the same job for it.
-    answers =
-        1..=5
-        |> Iter.map(fn hour ->
-            now = nine() + Duration.hours(hour)
-            first = jobs.enqueue_due(queue, hourly(), now)
-            stored = must Iter.last(Inline.jobs(queue))
-            second = Queue.record_tick(queue, "hourly", now, Some(again(stored)))
-            (first, second)
+        // At each tick a second process, which read the store before the first
+        // recorded the tick, stores the same job for it.
+        answers =
+            1..=5
+            |> Iter.map(fn hour ->
+                now = nine() + Duration.hours(hour)
+                first = jobs.enqueue_due(store, hourly(), now)
+                stored = must Iter.last(Memory.jobs(store))
+                second = JobStore.record_tick(store, "hourly", now, Some(again(stored)))
+                (first, second)
+            end)
+            |> Iter.to_list()
+
+        assert Iter.all_match?(answers, fn (first, second) ->
+            first is Ok(Some(Enqueued{duplicate: False, ..}))
+                and second is Ok(Some(Enqueued{duplicate: True, ..}))
         end)
-        |> Iter.to_list()
 
-    assert Iter.all_match?(answers, fn (first, second) ->
-        first is Ok(Some(Enqueued{duplicate: False, ..}))
-            and second is Ok(Some(Enqueued{duplicate: True, ..}))
-    end)
+        assert Iter.count(Memory.jobs(store)) == 5
 
-    assert Iter.count(Inline.jobs(queue)) == 5
+        Ok(Unit)
+    end
 end
 
 fn again(stored: StoredJob) -> NewJob
     NewJob{
-        queue:         stored.queue,
-        kind:          stored.kind,
-        args:          stored.args,
-        run_at:        Some(stored.run_at),
-        max_attempts:  stored.max_attempts,
-        unique_key:    stored.unique_key,
-        unique_across: stored.unique_across,
+        queue:        stored.queue,
+        kind:         stored.kind,
+        args:         stored.args,
+        run_at:       Some(stored.run_at),
+        max_attempts: stored.max_attempts,
+        unique_key:   stored.unique_key,
+        unique_until: stored.unique_until,
     }
 end
 
@@ -202,50 +216,74 @@ test "names, ranges, steps and lists pick the times a cron expression names"
 end
 
 test "a unique enqueue with a period stores one job per period"
-    queue = Inline.new()
-    unique = Unique{key: "digest", period: Some(Duration"1h")}
-    first = try jobs.enqueue(queue, Fake.new(), tick_job, 1, unique: Some(unique))
-    again = try jobs.enqueue(queue, Fake.new(), tick_job, 2, unique: Some(unique))
-    assert again == Enqueued{id: first.id, duplicate: True}
-    assert Iter.count(Inline.jobs(queue)) == 1
+    concurrent scope
+        store = Memory.new(scope)
+        unique = Unique{key: "digest", period: Some(Duration"1h")}
+        first = must jobs.enqueue(store, Fake.new(scope), tick_job, 1, unique: Some(unique))
+        again = must jobs.enqueue(store, Fake.new(scope), tick_job, 2, unique: Some(unique))
+        assert again == Enqueued{id: first.id, duplicate: True}
+        assert Iter.count(Memory.jobs(store)) == 1
+
+        Ok(Unit)
+    end
 end
 
 test "run_queued runs the highest priority first, then the oldest"
-    queue = Inline.new()
-    _ = try jobs.enqueue(queue, Fake.new(), tick_job, 1)
-    _ = try jobs.enqueue(queue, Fake.new(), tick_job, 2, priority: Some(3))
-    _ = try jobs.enqueue(queue, Fake.new(), tick_job, 3, priority: Some(-1))
-    _ = try jobs.enqueue(queue, Fake.new(), tick_job, 4, priority: Some(3))
-    ran = testing.run_queued(queue, [tick_job])
-    assert Iter.map(ran, &(&1.args)) |> Iter.to_list() == [.Int(2), .Int(4), .Int(1), .Int(3)]
+    concurrent scope
+        store = Memory.new(scope)
+        _ = must jobs.enqueue(store, Fake.new(scope), tick_job, 1)
+        _ = must jobs.enqueue(store, Fake.new(scope), tick_job, 2, priority: Some(3))
+        _ = must jobs.enqueue(store, Fake.new(scope), tick_job, 3, priority: Some(-1))
+        _ = must jobs.enqueue(store, Fake.new(scope), tick_job, 4, priority: Some(3))
+        ran = testing.run_queued(store, [tick_job])
+
+        assert Iter.map(ran, fn job -> job.args) |> Iter.to_list() == [
+            .Int(2),
+            .Int(4),
+            .Int(1),
+            .Int(3),
+        ]
+
+        Ok(Unit)
+    end
 end
 
-test "a kept key outlives its job, and a live one does not"
-    queue = Inline.new()
-    kept = Unique{key: "k", across: UniqueStates.Kept}
-    _ = try jobs.enqueue(queue, Fake.new(), tick_job, 1, unique: Some(kept))
-    _ = try jobs.enqueue(queue, Fake.new(), tick_job, 2, unique: Some(Unique{key: "l"}))
-    assert Iter.count(testing.run_queued(queue, [tick_job])) == 2
+test "a key held until its job is deleted outlives the job's run, and one held until it finishes does not"
+    concurrent scope
+        store = Memory.new(scope)
+        until_deleted = Unique{key: "k", until: UniqueUntil.Deleted}
+        _ = must jobs.enqueue(store, Fake.new(scope), tick_job, 1, unique: Some(until_deleted))
+        _ = must jobs.enqueue(store, Fake.new(scope), tick_job, 2, unique: Some(Unique{key: "l"}))
+        assert Iter.count(testing.run_queued(store, [tick_job])) == 2
 
-    assert jobs.enqueue(queue, Fake.new(), tick_job, 3, unique: Some(kept)) is Ok(Enqueued{
-        duplicate: True,
-        ..,
-    })
+        assert jobs.enqueue(
+            store,
+            Fake.new(scope),
+            tick_job,
+            3,
+            unique: Some(until_deleted),
+        ) is Ok(Enqueued{
+            duplicate: True,
+            ..,
+        })
 
-    assert jobs.enqueue(
-        queue,
-        Fake.new(),
-        tick_job,
-        4,
-        unique: Some(Unique{key: "l"}),
-    ) is Ok(Enqueued{duplicate: False, ..})
+        assert jobs.enqueue(
+            store,
+            Fake.new(scope),
+            tick_job,
+            4,
+            unique: Some(Unique{key: "l"}),
+        ) is Ok(Enqueued{duplicate: False, ..})
+
+        Ok(Unit)
+    end
 end
 
 fn kinds(kind: String) -> Int
-    Inline.jobs(App.shared) |> Iter.count_by(fn job -> job.kind == kind)
+    Memory.jobs(App.shared) |> Iter.count_by(fn job -> job.kind == kind)
 end
 
-group "schedules on two workers over one queue"
+group "schedules on two workers over one store"
     clock Clock.Virtual
 
     boot app.boot()
@@ -258,8 +296,8 @@ group "schedules on two workers over one queue"
         assert kinds("tick") == 10
 
         due =
-            Inline.jobs(App.shared)
-            |> Iter.map(&Instant.as_nanos(&1.run_at))
+            Memory.jobs(App.shared)
+            |> Iter.map(fn job -> Instant.as_nanos(job.run_at))
             |> Iter.to_set()
 
         assert Set.size(due) == 10
@@ -267,7 +305,7 @@ group "schedules on two workers over one queue"
 
     test "a worker that starts after missed ticks enqueues one job, for the latest"
         hourly_schedule = hourly()
-        // The queue last recorded a tick three and a half hours ago.
+        // The store last recorded a tick three and a half hours ago.
         _ = try jobs.enqueue_due(App.shared, hourly_schedule, Instant.now() - Duration.minutes(210))
         must Worker.start(App.first, [tick_job], schedules: [hourly_schedule])
         timer.sleep(Duration.minutes(30))

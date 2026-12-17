@@ -70,7 +70,7 @@ end
 
 test "map bulk construction and transforms preserve insertion behavior"
     m = {"a" => 1, "b" => 2}
-    doubled = Map.map_values(m, &(&1 * 10))
+    doubled = Map.map_values(m, fn n -> n * 10)
     x = "x"
     dup = {x => 1, "x" => 9}
 

@@ -392,8 +392,6 @@ func TestCheckCommand_DirectoryChecksHelpersThroughImporters(t *testing.T) {
 	cacheRoot := t.TempDir()
 	dir := t.TempDir()
 	mustWrite(t, filepath.Join(dir, "settings.nomi"), `pub struct Settings
-    context: Context
-
     tag: String
 end
 `)
@@ -410,7 +408,7 @@ end
 end
 
 pub fn boot() -> Result<Settings, String>
-    Ok(Settings{context: Context.root(), tag: "root"})
+    Ok(Settings{tag: "root"})
 end
 
 fn main()
@@ -706,7 +704,6 @@ test "nomi test defaults NOMI_ENV"
     end
 
     struct Env
-      context: Context
       name: String
     end
 
@@ -717,7 +714,7 @@ test "nomi test defaults NOMI_ENV"
           None -> "missing"
         end
 
-      Ok(Env{context: Context.root(), name:})
+      Ok(Env{name:})
     end
 
     fn main()
@@ -1719,12 +1716,12 @@ func TestTestCommand_LineFilterRunsStdlibImplAttachedTests(t *testing.T) {
 		{
 			name:       "extern impl",
 			lineNeedle: "//! assert Duration.to_string(Duration.seconds(5))",
-			outNeedle:  "impl / to_string //! test",
+			outNeedle:  "Duration.to_string //! test",
 		},
 		{
 			name:       "nomi impl",
 			lineNeedle: "//! assert Duration.inspect(Duration.seconds(5))",
-			outNeedle:  "impl / inspect //! test",
+			outNeedle:  "Duration.inspect //! test",
 		},
 	}
 	for _, tc := range cases {

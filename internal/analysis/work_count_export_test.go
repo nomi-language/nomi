@@ -110,3 +110,14 @@ func StdFuncSearchesForTest(f func()) int64 {
 	f()
 	return stdFuncSearches.Load() - n0
 }
+
+// CountDirectoryListingsForTest runs f with the directory-listing counter
+// on and answers how many directories resolution listed while it ran
+// (noteDirectoryListing).
+func CountDirectoryListingsForTest(f func()) int64 {
+	countingDirectoryListings.Store(true)
+	defer countingDirectoryListings.Store(false)
+	n0 := directoryListings.Load()
+	f()
+	return directoryListings.Load() - n0
+}

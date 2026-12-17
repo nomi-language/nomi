@@ -167,8 +167,8 @@ const (
 	tagUnit
 	tagExistential
 	tagIter
-	// tagCall: the feature is a call with named arguments or defaults, a
-	// capture, or a call qualified other than by its file.
+	// tagCall: the feature is a call with named arguments or defaults, or a
+	// call qualified other than by its file.
 	tagCall
 	// tagDbg: the program prints a `dbg` line, which the transcript
 	// comparison leaves out.
@@ -204,7 +204,6 @@ const (
 		"        Flags(~~~x)\n" +
 		"    end\n" +
 		"end"
-	mxAdd3  = "fn add3(a: Int, b: Int, c: Int = 100) -> Int\n    a + b + c\nend"
 	mxGreet = "fn greet(name: String, punct: String = \"!\", times: Int = 1) -> String\n    \"${name}${punct}${times}\"\nend"
 	mxBox   = "struct Box<T>\n    v: T\nend"
 	mxTree  = "enum Tree<T>\n    Leaf T\n    Nil\nend"
@@ -232,7 +231,7 @@ const (
 		"interface Zero\n    fn zero(n: Int) -> self\nend\n\n" +
 		"impl Show for Int\n    fn show(n: Int) -> String\n        \"i${n}\"\n    end\nend\n\n" +
 		"impl Zero for Int\n    fn zero(n: Int) -> Int\n        n\n    end\nend\n\n" +
-		"impl Show for List<T> where T: Show\n    fn show(xs: List<T>) -> String\n        \"[\" + (xs |> Iter.map(&T.show(&1)) |> String.join(\" \")) + \"]\"\n    end\nend\n\n" +
+		"impl Show for List<T> where T: Show\n    fn show(xs: List<T>) -> String\n        \"[\" + (xs |> Iter.map(fn x -> T.show(x)) |> String.join(\" \")) + \"]\"\n    end\nend\n\n" +
 		"impl Show for Option<T> where T: Show\n    fn show(m: Option<T>) -> String\n        case m\n            Some(x) -> \"some \" + T.show(x)\n            None -> \"none\"\n        end\n    end\nend\n\n" +
 		"impl Show for Map<String, Int>\n    fn show(m: Map<String, Int>) -> String\n        \"map${Map.size(m)}\"\n    end\nend\n\n" +
 		"impl Zero for List<T> where T: Zero\n    fn zero(n: Int) -> List<T>\n        Iter.repeat(T.zero(n)) |> Iter.take(2) |> Iter.to_list()\n    end\nend\n\n" +
@@ -240,7 +239,7 @@ const (
 	// A program's generic interface implemented for a std container.
 	mxHas = "interface Has<T>\n    fn count_of(value: self, x: T) -> String\nend\n\n" +
 		"impl Has<Int> for List<Int>\n    fn count_of(xs: List<Int>, x: Int) -> String\n" +
-		"        if (xs |> Iter.filter(&(&1 == x)) |> Iter.count()) == 2 then\n            \"two\"\n        else\n            \"other\"\n        end\n    end\nend"
+		"        if (xs |> Iter.filter(fn v -> v == x) |> Iter.count()) == 2 then\n            \"two\"\n        else\n            \"other\"\n        end\n    end\nend"
 	// std interfaces implemented for std receivers at a type argument the
 	// program declares, which the orphan rule admits through it: an
 	// operator on Int and a Contains on String.
@@ -382,25 +381,6 @@ var mxFeatures = []mxFeature{
 		tags: tagFn | tagExpects, reject: "cannot infer type for parameter"},
 	{name: "captured lambda", typ: "(Int) -> Int", expr: "begin\n    k = 5\n    fn n: Int -> n + k\nend",
 		obs: "Debug.inspect($v(2))", want: "7", tags: tagFn | tagNested},
-	{name: "partial", decls: mxAdd3, typ: "(Int) -> Int", expr: "&add3(&1, 10)", obs: "Debug.inspect($v(2))", want: "112",
-		tags: tagFn | tagCall},
-	{name: "named partial", decls: mxAdd3, typ: "(Int) -> Int", expr: "&add3(1, b: &1)", obs: "Debug.inspect($v(2))",
-		want: "103", tags: tagFn | tagCall},
-	{name: "operator function partial", typ: "(Int) -> Int", expr: "&Int.add(7, &1)", obs: "Debug.inspect($v(2))",
-		want: "9", tags: tagFn | tagCall},
-	{name: "operator capture", typ: "(Int) -> Bool", expr: "&(&1 > 2)", obs: "Debug.inspect($v(3))", want: "True",
-		tags: tagFn | tagExpects | tagCall, reject: "cannot infer type for `&1`"},
-	{name: "struct capture", decls: mxPoint, typ: "(Int) -> Point", expr: "&Point{x: &1, y: 5}",
-		obs: "Debug.inspect($v(1))", want: "Point{x: 1, y: 5}", tags: tagFn | tagExpects | tagCall,
-		reject: "cannot infer type for `&1`"},
-	{name: "numbered capture parameters", typ: "(Int, Int) -> Int", expr: "&(&2 * &2 - &1)", obs: "Debug.inspect($v(1, 10))",
-		want: "99", tags: tagFn | tagExpects | tagCall, reject: "cannot infer type for `&2`"},
-	{name: "capture ignoring a parameter", typ: "(Int, Int) -> Int", expr: "&(&2)", obs: "Debug.inspect($v(1, 10))",
-		want: "10", tags: tagFn | tagExpects | tagCall, reject: "cannot infer type for `&2`"},
-	{name: "reordering capture", decls: mxAdd3, typ: "(Int, Int) -> Int", expr: "&add3(&2, 0, c: &1)",
-		obs: "Debug.inspect($v(1, 10))", want: "11", tags: tagFn | tagExpects | tagCall, reject: "cannot infer type for `&2`"},
-	{name: "list capture", typ: "(Int) -> List<Int>", expr: "&[&1, 0]", obs: "Debug.inspect($v(4))",
-		want: "[4, 0]", tags: tagFn | tagExpects | tagCall, reject: "cannot infer type for `&1`"},
 	{name: "constructor value", decls: mxShape, typ: "(Float) -> Shape", expr: "Shape.Circle",
 		obs: "Debug.inspect($v(2.0))", want: "Circle(2.0)", tags: tagFn},
 	{name: "owner function value", typ: "(String) -> Int", expr: "String.length", obs: `Debug.inspect($v("abc"))`,
@@ -410,8 +390,6 @@ var mxFeatures = []mxFeature{
 		reject: "cannot infer type parameter"},
 	{name: "unit function", decls: "fn noop(_n: Int) end", typ: "(Int) -> Unit", expr: "noop",
 		obs: "Debug.inspect($v(1))", want: "Unit", tags: tagFn | tagUnit},
-	{name: "intrinsic partial", typ: "(String) -> String", expr: "&String.pad_start(&1, width: 3, fill: \"0\")",
-		obs: `Debug.inspect($v("7"))`, want: `"007"`, tags: tagFn | tagCall},
 
 	// Interface values.
 	{name: "existential", decls: mxNamed + "\n\nfn named_of(n: Int) -> Named\n    Pt{x: n}\nend", typ: "Named",
@@ -447,7 +425,7 @@ var mxFeatures = []mxFeature{
 	// Two instances of one container in one list of existentials: each
 	// element's box names its own instance, whose body differs.
 	{name: "container existential instances", decls: mxShow, typ: "List<Show>", expr: "[[1], [[2]], Some(3)]",
-		obs: `$v |> Iter.map(&Show.show(&1)) |> String.join(",")`, want: "[i1],[[i2]],some i3",
+		obs: `$v |> Iter.map(Show.show) |> String.join(",")`, want: "[i1],[[i2]],some i3",
 		tags: tagExistential | tagExpects, reject: "list element type mismatch"},
 	{name: "container generic existential", decls: mxHas, typ: "Has<Int>", expr: "[1, 2, 2]", obs: "Has.count_of($v, 2)",
 		want: "two", tags: tagExistential | tagWidens},
@@ -456,7 +434,7 @@ var mxFeatures = []mxFeature{
 	{name: "embeds existential", decls: mxSays, typ: "Says", expr: "spot_shape()", obs: "Says.says($v)",
 		want: "shape spot 2", tags: tagExistential | tagWidens},
 	{name: "embeds existential list", decls: mxSays, typ: "List<Says>", expr: "[spot_shape(), 5, Shape.Dot, Spot{n: 4}]",
-		obs: `$v |> Iter.map(&Says.says(&1)) |> String.join(",")`, want: "shape spot 2,int 5,shape other,spot 4",
+		obs: `$v |> Iter.map(Says.says) |> String.join(",")`, want: "shape spot 2,int 5,shape other,spot 4",
 		tags: tagExistential | tagExpects, reject: "list element type mismatch"},
 	// Interface values compared, and as a Map's keys and a Set's elements:
 	// by the concrete value's type, then its value.
@@ -477,7 +455,7 @@ var mxFeatures = []mxFeature{
 	// Interface values through an Equatable and a Hashable bound: each
 	// instance compares and hashes them as `==` and a Set do.
 	{name: "existential equality bounds", decls: mxShow + "\n\nfn kinds<T>(xs: List<T>) -> String where T: Equatable and Hashable\n" +
-		"    \"${Set.size(Iter.to_set(xs))} ${xs |> Iter.filter(&List.contains?(xs, &1)) |> Iter.count()}\"\nend",
+		"    \"${Set.size(Iter.to_set(xs))} ${xs |> Iter.filter(fn x -> List.contains?(xs, x)) |> Iter.count()}\"\nend",
 		typ: "List<Show>", expr: "[[1], 1, [1]]", obs: "kinds($v)", want: "2 3", tags: tagExistential | tagExpects, reject: "list element type mismatch"},
 	{name: "existential list", typ: "List<Display>", expr: `[1, "a"]`,
 		obs: `$v |> Iter.map(fn d -> Display.to_string(d)) |> String.join(",")`, want: "1,a",
@@ -607,8 +585,6 @@ var mxFeatures = []mxFeature{
 		expr: "span(3)", want: "9", tags: tagCall},
 	{name: "intrinsic named arguments", typ: "String", expr: `String.pad_start("7", fill: "0", width: 3)`,
 		want: `"007"`, tags: tagCall},
-	{name: "captured partial named call", decls: mxAdd3, typ: "Int", expr: "begin\n    g = &add3(&1, b: &2)\n    g(b: 2, 1)\nend",
-		want: "103", tags: tagCall | tagNested},
 	{name: "owner qualified call", typ: "Int", expr: "Option.with_default(Some(5), 0)", want: "5", tags: tagCall},
 	{name: "interface qualified call", typ: "String", expr: "Display.to_string(12)", want: `"12"`, tags: tagCall},
 	{name: "type parameter qualified call",
@@ -873,8 +849,8 @@ var mxWraps = append([]*mxContext{
 			fmt.Sprintf("case %s\n    Some(p%d) -> p%d\n    None -> todo\nend", m, n, n))
 	}),
 	wrapCtx("concurrent task", false, mxFlows, func(b *mxBuild, n int) {
-		t := fmt.Sprintf("task%d", n)
-		b.expr = fmt.Sprintf("concurrent\n    %s = Task.spawn(fn -> %s)\n    Task.await(%s)\nend", t, mxIndentTail(mxBraced(b.expr)), t)
+		t, s := fmt.Sprintf("task%d", n), fmt.Sprintf("scope%d", n)
+		b.expr = fmt.Sprintf("concurrent %s\n    %s = Task.spawn(%s, fn -> %s)\n    Task.await(%s)\nend", s, t, s, mxIndentTail(mxBraced(b.expr)), t)
 	}),
 	wrapCtx("generic function of another file", true, mxFlows, func(b *mxBuild, n int) {
 		b.lib = append(b.lib, fmt.Sprintf("fn carry%d<A>(a: A) -> A\n    a\nend", n))

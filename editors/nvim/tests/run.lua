@@ -286,6 +286,51 @@ test('neotest ids of attached tests ignore their lines', function()
   eq(before[2], path .. '::a', 'test id')
 end)
 
+-- An attached test's owner is named as `nomi test` names it: a function of a
+-- type, in its body or an impl block, as `Type.fn`, and an impl block itself
+-- as `impl`.
+test('attached owners name a type function Type.fn', function()
+  local lines = {
+    '//! assert sharks(2) == 4', --  1
+    'fn sharks(n: Int) -> Int', --  2
+    '    n * 2', --  3
+    'end', --  4
+    '', --  5
+    'struct Place', --  6
+    '    x: Int', --  7
+    '', --  8
+    '    //! assert Place.toward(Place{x: 1}, 3).x == 4', --  9
+    '    fn toward(place: Place, by: Int) -> Place', -- 10
+    '        {..place, x: place.x + by}', -- 11
+    '    end', -- 12
+    'end', -- 13
+    '', -- 14
+    '//! assert True', -- 15
+    'impl Named for Place', -- 16
+    '    //! assert Named.name(Place{x: 1}) == "place"', -- 17
+    '    fn name(place: Place) -> String', -- 18
+    '        "place"', -- 19
+    '    end', -- 20
+    'end', -- 21
+  }
+  local text = table.concat(lines, '\n')
+  local root = vim.treesitter.get_string_parser(text, 'nomi'):parse()[1]:root()
+  local owners = {}
+  local function walk(node)
+    if node:type() == 'attached_test_prompt' then
+      table.insert(owners, require('nomi.runner').attached_owner(node, text))
+      return
+    end
+    for child in node:iter_children() do
+      if child:named() then
+        walk(child)
+      end
+    end
+  end
+  walk(root)
+  eq(owners, { 'sharks', 'Place.toward', 'impl', 'Place.name' }, 'owners')
+end)
+
 -- A neotest tree of one file holding two tests, with just the methods the
 -- adapter's `results` calls.
 local function stub_tree(path)

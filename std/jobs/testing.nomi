@@ -1,37 +1,40 @@
-//# Testing code that uses std::jobs. `Inline` is a `Queue` kept in memory,
+//# Testing code that uses std::jobs. `Memory` is a `JobStore` kept in memory,
 //# and `run_queued` runs every due job in the test's own task, so a test
 //# enqueues, runs and asserts with no database, worker or sleep:
 //#
 //# ```nomi
 //# test "a batch job emails each subscriber"
-//#     queue = Inline.new()
-//#     _ = try jobs.enqueue(queue, Fake.new(), batch_job, BatchArgs{post_id: 7})
-//#     // The post has two subscribers, so batch_job enqueues two email jobs,
-//#     // which run in the same call.
-//#     ran = run_queued(queue, [batch_job, email_job])
-//#     assert Iter.map(ran, &(&1.kind)) |> Iter.to_list() == ["batch", "email", "email"]
+//#     concurrent scope
+//#         store = Memory.new(scope)
+//#         _ = try jobs.enqueue(store, Fake.new(scope), batch_job, BatchArgs{post_id: 7})
+//#         // The post has two subscribers, so batch_job enqueues two email
+//#         // jobs, which run in the same call.
+//#         ran = run_queued(store, [batch_job, email_job])
+//#         assert Iter.map(ran, fn job -> job.kind) |> Iter.to_list() == ["batch", "email", "email"]
+//#     end
 //# end
 //# ```
 //#
-//# A test of a schedule steps it with `jobs.enqueue_due(queue, schedule,
+//# A test of a schedule steps it with `jobs.enqueue_due(store, schedule,
 //# at)` at the instants it names, so it reads no clock, and counts the jobs
-//# `Inline.jobs` holds.
+//# `Memory.jobs` holds.
 //#
-//# `Inline` ignores the `Conn` it is given, so a job enqueued in a
+//# `Memory` ignores the `Conn` it is given, so a job enqueued in a
 //# transaction that rolls back is still stored. A test about rollback runs
 //# against a durable backend. `conformance` is the suite every backend
-//# passes: a backend's own tests run it against queues it opens.
+//# passes: a backend's own tests run it against stores it opens.
 
 import
+    actors.{self, Actor}
+    actors.Turn.Ready
     bool.Bool.{self, False, True}
-    channels.{Channel, Receiver, Sender}
     display.Display
     duration.Duration
     equatable.Equatable
     instant.Instant
     int.{Int, PositiveInt}
     iter.Iter
-    jobs.{self, Claimed, Enqueued, Handler, Job, JobId, NewJob, Queue, Settle, Unique, UniqueStates}
+    jobs.{self, AnyJob, Claimed, Enqueued, Job, JobId, JobStore, NewJob, Settled, Unique, UniqueUntil}
     json.{FromJson, Json}
     lists.List
     maps.Map
@@ -41,8 +44,7 @@ import
     sql.{self, Conn}
     sql::testing.Fake
     strings.String
-    supervisors.Supervisor
-    tasks.Task
+    tasks.{Owner, Task}
     timer
     unit.Unit
 end
@@ -66,68 +68,87 @@ end
 
 derive Equatable for JobError
 
-/// A job as `Inline` holds it.
+/// A job as `Memory` holds it.
 pub struct StoredJob
-    id:            JobId
-    queue:         String
-    kind:          String
-    args:          Json
-    state:         JobState
-    attempt:       Int
-    max_attempts:  PositiveInt
-    priority:      Int
-    unique_key:    Option<String>
-    unique_across: UniqueStates
-    run_at:        Instant
-    locked_by:     Option<String>
-    locked_until:  Option<Instant>
-    errors:        List<JobError>
-    finished_at:   Option<Instant>
+    id:           JobId
+    queue:        String
+    kind:         String
+    args:         Json
+    state:        JobState
+    attempt:      Int
+    max_attempts: PositiveInt
+    priority:     Int
+    unique_key:   Option<String>
+    unique_until: UniqueUntil
+    run_at:       Instant
+    locked_by:    Option<String>
+    locked_until: Option<Instant>
+    errors:       List<JobError>
+    finished_at:  Option<Instant>
 end
 
 derive Equatable for StoredJob
 
-/// A `Queue` kept in memory, shared by every copy of the value. It ignores
+/// A `JobStore` kept in memory, shared by every copy of the value. It ignores
 /// the `Conn` an enqueue gives it, and wakes the workers watching it on
 /// each enqueue. A test usually runs its jobs with `run_queued` rather
 /// than a `Worker`.
-//! queue = Inline.new()
 //! job = Job.new("count", fn _: Int -> Ok(Unit))
-//! assert Result.ok?(jobs.enqueue(queue, Fake.new(), job, 3))
-//! assert Iter.map(Inline.jobs(queue), &(&1.kind)) |> Iter.to_list() == ["count"]
+//!
+//! (enqueued, kinds) =
+//!     concurrent scope
+//!         store = Memory.new(scope)
+//!         enqueued = jobs.enqueue(store, Fake.new(scope), job, 3)
+//!         (enqueued, Iter.map(Memory.jobs(store), fn queued -> queued.kind) |> Iter.to_list())
+//!     end
+//!
+//! assert Result.ok?(enqueued)
+//! assert kinds == ["count"]
 //
-pub opaque struct Inline
-    state:     Channel<State>
+pub opaque struct Memory
+    state:     Actor<State>
     retention: Duration
 
-    /// An empty queue that keeps finished jobs for `retention`.
-    pub fn new(retention: Duration = Duration.hours(24 * 7)) -> Inline
-        state: Channel<State> = Channel.buffered(1)
-        _ = Sender.send(state.sender, State{next_id: 1, jobs: [], watchers: [], ticks: {}})
-        Inline{state:, retention:}
+    /// An empty store that keeps finished jobs for `retention`, held by an
+    /// actor under `owner`: a test's `concurrent` block's scope, or a
+    /// supervisor its app's `boot` makes. Once the owner has ended, every
+    /// call on the store is `Err(.Closed)`, and it holds no jobs.
+    pub fn new(owner: Owner, retention: Duration = Duration.hours(24 * 7)) -> Memory
+        Memory{
+            state: Actor.new(owner, State{next_id: 1, jobs: [], watchers: [], ticks: {}}),
+            retention:,
+        }
     end
 
     /// Every job held, in the order they were enqueued.
-    pub fn jobs(inline: Inline) -> List<StoredJob>
-        peek(inline).jobs
+    pub fn jobs(memory: Memory) -> List<StoredJob>
+        Actor.get(memory.state, fn state -> Ready(state.jobs)) |> Result.with_default([])
     end
 end
 
 struct State
     next_id:  Int
     jobs:     List<StoredJob>
-    watchers: List<Sender<Unit>>
+    watchers: List<() -> Unit>
     ticks:    Map<String, Instant>
 end
 
-impl Queue for Inline
-    fn insert(inline: Inline, conn: Conn, job: NewJob) -> Result<Enqueued, sql.Error>
+impl JobStore for Memory
+    fn insert(memory: Memory, conn: Conn, job: NewJob) -> Result<Enqueued, sql.Error>
         _ = conn
-        Ok(store(inline, job))
+        now = Instant.now()
+
+        (enqueued, wake) = try change(memory, fn state ->
+            (enqueued, stored_state) = stored(state, job, now)
+            ((enqueued, woken(state, enqueued)), stored_state)
+        end)
+
+        Iter.each(wake, fn w -> w())
+        Ok(enqueued)
     end
 
     fn claim(
-        inline: Inline,
+        memory: Memory,
         worker: String,
         queues: List<String>,
         kinds:  List<String>,
@@ -135,77 +156,33 @@ impl Queue for Inline
         lease:  Duration,
     ) -> Result<List<Claimed>, sql.Error>
         now = Instant.now()
-        state = take(inline)
 
-        picked =
-            state.jobs
-            |> Iter.filter(fn job ->
-                job.state == .Available
-                    and not Instant.before?(now, job.run_at)
-                    and Iter.contains?(queues, job.queue)
-                    and Iter.contains?(kinds, job.kind)
-            end)
-            |> Iter.sort_by(&claim_order(&1))
-            |> Iter.take(Int.max(limit, 0))
-            |> Iter.map(&(&1.id))
-            |> Iter.to_set()
-
-        updated =
-            Iter.map(state.jobs, fn job ->
-                if Set.contains?(picked, job.id) then
-                    {
-                        ..job,
-                        state:        .Running,
-                        attempt:      .. + 1,
-                        locked_by:    Some(worker),
-                        locked_until: Some(now + lease),
-                    }
-                else
-                    job
-                end
-            end)
-            |> Iter.to_list()
-
-        put(inline, {..state, jobs: updated})
-
-        claimed =
-            updated
-            |> Iter.filter(fn job -> Set.contains?(picked, job.id))
-            |> Iter.sort_by(&claim_order(&1))
-            |> Iter.map(fn job -> Claimed{
-                id:           job.id,
-                queue:        job.queue,
-                kind:         job.kind,
-                args:         job.args,
-                attempt:      job.attempt,
-                max_attempts: job.max_attempts,
-            })
-            |> Iter.to_list()
-
-        Ok(claimed)
+        change(memory, fn state ->
+            claimed(state, now, worker, queues, kinds, limit, lease)
+        end)
     end
 
     fn renew(
-        inline: Inline,
+        memory: Memory,
         worker: String,
         job:    Claimed,
         lease:  Duration,
     ) -> Result<Bool, sql.Error>
         now = Instant.now()
-        held(inline, worker, job, fn stored -> {..stored, locked_until: Some(now + lease)})
+        held(memory, worker, job, fn stored -> {..stored, locked_until: Some(now + lease)})
     end
 
-    fn settle(inline: Inline, worker: String, job: Claimed, how: Settle) -> Result<Bool, sql.Error>
+    fn settle(memory: Memory, worker: String, job: Claimed, how: Settled) -> Result<Bool, sql.Error>
         now = Instant.now()
 
-        held(inline, worker, job, fn stored ->
+        held(memory, worker, job, fn stored ->
             unlocked = {..stored, locked_by: None, locked_until: None}
 
             case how
                 .Completed ->
                     {..unlocked, state: .Completed, finished_at: Some(now)}
 
-                .Retry{at:, error:} ->
+                .Retried{at:, error:} ->
                     {
                         ..unlocked,
                         state:  .Available,
@@ -239,24 +216,22 @@ impl Queue for Inline
         end)
     end
 
-    fn release(inline: Inline, worker: String) -> Result<Int, sql.Error>
+    fn release(memory: Memory, worker: String) -> Result<Int, sql.Error>
         now = Instant.now()
 
-        Ok(
-            change_where(inline, fn job ->
-                job.state == .Running and job.locked_by == Some(worker)
-            end, fn job -> {
-                ..job,
-                state:        .Available,
-                attempt:      .. - 1,
-                run_at:       now,
-                locked_by:    None,
-                locked_until: None,
-            })
-        )
+        change_where(memory, fn job ->
+            job.state == .Running and job.locked_by == Some(worker)
+        end, fn job -> {
+            ..job,
+            state:        .Available,
+            attempt:      old - 1,
+            run_at:       now,
+            locked_by:    None,
+            locked_until: None,
+        })
     end
 
-    fn rescue(inline: Inline) -> Result<Int, sql.Error>
+    fn rescue(memory: Memory) -> Result<Int, sql.Error>
         now = Instant.now()
 
         expired =
@@ -267,29 +242,26 @@ impl Queue for Inline
                 end
             end
 
-        Ok(
-            change_where(inline, expired, fn job ->
-                unlocked = {
-                    ..job,
-                    locked_by:    None,
-                    locked_until: None,
-                    errors: .. + [
-                        JobError{attempt: job.attempt, at: now, error: "lease expired"},
-                    ],
-                }
+        change_where(memory, expired, fn job ->
+            unlocked = {
+                ..job,
+                locked_by:    None,
+                locked_until: None,
+                errors: old + [
+                    JobError{attempt: job.attempt, at: now, error: "lease expired"},
+                ],
+            }
 
-                if job.attempt >= job.max_attempts then
-                    {..unlocked, state: .Discarded, finished_at: Some(now)}
-                else
-                    {..unlocked, state: .Available, run_at: now}
-                end
-            end)
-        )
+            if job.attempt >= job.max_attempts then
+                {..unlocked, state: .Discarded, finished_at: Some(now)}
+            else
+                {..unlocked, state: .Available, run_at: now}
+            end
+        end)
     end
 
-    fn prune(inline: Inline) -> Result<Int, sql.Error>
-        cutoff = Instant.now() - inline.retention
-        state = take(inline)
+    fn prune(memory: Memory) -> Result<Int, sql.Error>
+        cutoff = Instant.now() - memory.retention
 
         old =
             fn job: StoredJob ->
@@ -299,51 +271,56 @@ impl Queue for Inline
                 end
             end
 
-        kept = state.jobs |> Iter.filter(fn job -> not old(job)) |> Iter.to_list()
-        put(inline, {..state, jobs: kept})
-        Ok(Iter.count(state.jobs) - Iter.count(kept))
+        change(memory, fn state ->
+            kept = state.jobs |> Iter.filter(fn job -> not old(job)) |> Iter.to_list()
+            (Iter.count(state.jobs) - Iter.count(kept), {..state, jobs: kept})
+        end)
     end
 
-    fn watch(inline: Inline, supervisor: Supervisor, wake: Sender<Unit>) -> Unit
-        _ = supervisor
-        state = take(inline)
-        put(inline, {..state, watchers: .. + [wake]})
+    fn watch(memory: Memory, owner: Owner, wake: () -> Unit) -> Unit
+        _ = owner
+        _ = change(memory, fn state -> (Unit, {..state, watchers: old + [wake]}))
     end
 
-    fn last_tick(inline: Inline, schedule: String) -> Result<Option<Instant>, sql.Error>
-        Ok(Map.get(peek(inline).ticks, schedule))
+    fn last_tick(memory: Memory, schedule: String) -> Result<Option<Instant>, sql.Error>
+        change(memory, fn state -> (Map.get(state.ticks, schedule), state))
     end
 
     fn record_tick(
-        inline:   Inline,
+        memory:   Memory,
         schedule: String,
         tick:     Instant,
         job:      Option<NewJob>,
     ) -> Result<Option<Enqueued>, sql.Error>
-        state = take(inline)
+        now = Instant.now()
 
-        later =
-            case Map.get(state.ticks, schedule)
-                Some(recorded) -> Instant.before?(recorded, tick)
-                None           -> True
+        (enqueued, wake) = try change(memory, fn state ->
+            later =
+                case Map.get(state.ticks, schedule)
+                    Some(recorded) -> Instant.before?(recorded, tick)
+                    None           -> True
+                end
+
+            ticked = if later then {..state, ticks: Map.put(old, schedule, tick)} else state
+
+            case job
+                Some(new_job) ->
+                    (enqueued, stored_state) = stored(ticked, new_job, now)
+                    ((Some(enqueued), woken(ticked, enqueued)), stored_state)
+
+                None ->
+                    ((None, []), ticked)
             end
+        end)
 
-        if later then
-            put(inline, {..state, ticks: Map.put(.., schedule, tick)})
-        else
-            put(inline, state)
-        end
-
-        Ok(Option.map(job, &store(inline, &1)))
+        Iter.each(wake, fn w -> w())
+        Ok(enqueued)
     end
 end
 
-// Store `job` unless a stored job holds its unique key, and wake the
-// watchers when it was stored.
-fn store(inline: Inline, job: NewJob) -> Enqueued
-    now = Instant.now()
-    state = take(inline)
-
+// `state` with `job` stored, unless a stored job holds its unique key, and
+// what the enqueue answers.
+fn stored(state: State, job: NewJob, now: Instant) -> (Enqueued, State)
     holder =
         case job.unique_key
             Some(key) -> Iter.find(state.jobs, fn stored -> holds?(stored, key))
@@ -351,39 +328,101 @@ fn store(inline: Inline, job: NewJob) -> Enqueued
         end
 
     case holder
-        Some(stored) ->
-            put(inline, state)
-            Enqueued{id: stored.id, duplicate: True}
+        Some(held) ->
+            (Enqueued{id: held.id, duplicate: True}, state)
 
         None ->
             stored = StoredJob{
-                id:            JobId(state.next_id),
-                queue:         job.queue,
-                kind:          job.kind,
-                args:          job.args,
-                state:         .Available,
-                attempt:       0,
-                max_attempts:  job.max_attempts,
-                priority:      job.priority,
-                unique_key:    job.unique_key,
-                unique_across: job.unique_across,
-                run_at:        Option.with_default(job.run_at, now),
-                locked_by:     None,
-                locked_until:  None,
-                errors:        [],
-                finished_at:   None,
+                id:           JobId(state.next_id),
+                queue:        job.queue,
+                kind:         job.kind,
+                args:         job.args,
+                state:        .Available,
+                attempt:      0,
+                max_attempts: job.max_attempts,
+                priority:     job.priority,
+                unique_key:   job.unique_key,
+                unique_until: job.unique_until,
+                run_at:       Option.with_default(job.run_at, now),
+                locked_by:    None,
+                locked_until: None,
+                errors:       [],
+                finished_at:  None,
             }
 
-            put(inline, {..state, next_id: .. + 1, jobs: .. + [stored]})
-            Iter.each(state.watchers, &jobs.wake(&1))
-            Enqueued{id: stored.id, duplicate: False}
+            (
+                Enqueued{id: stored.id, duplicate: False},
+                {..state, next_id: old + 1, jobs: old + [stored]},
+            )
     end
+end
+
+// The watchers to wake after an enqueue: all of them when it stored a job.
+fn woken(state: State, enqueued: Enqueued) -> List<() -> Unit>
+    if enqueued.duplicate then [] else state.watchers
+end
+
+// Up to `limit` due jobs of these queues and kinds marked running for
+// `worker`, and the state with them so.
+fn claimed(
+    state:  State,
+    now:    Instant,
+    worker: String,
+    queues: List<String>,
+    kinds:  List<String>,
+    limit:  Int,
+    lease:  Duration,
+) -> (List<Claimed>, State)
+    picked =
+        state.jobs
+        |> Iter.filter(fn job ->
+            job.state == .Available
+                and not Instant.before?(now, job.run_at)
+                and Iter.contains?(queues, job.queue)
+                and Iter.contains?(kinds, job.kind)
+        end)
+        |> Iter.sort_by(claim_order)
+        |> Iter.take(Int.max(limit, 0))
+        |> Iter.map(fn job -> job.id)
+        |> Iter.to_set()
+
+    updated =
+        Iter.map(state.jobs, fn job ->
+            if Set.contains?(picked, job.id) then
+                {
+                    ..job,
+                    state:        .Running,
+                    attempt:      old + 1,
+                    locked_by:    Some(worker),
+                    locked_until: Some(now + lease),
+                }
+            else
+                job
+            end
+        end)
+        |> Iter.to_list()
+
+    claimed =
+        updated
+        |> Iter.filter(fn job -> Set.contains?(picked, job.id))
+        |> Iter.sort_by(claim_order)
+        |> Iter.map(fn job -> Claimed{
+            id:           job.id,
+            queue:        job.queue,
+            kind:         job.kind,
+            args:         job.args,
+            attempt:      job.attempt,
+            max_attempts: job.max_attempts,
+        })
+        |> Iter.to_list()
+
+    (claimed, {..state, jobs: updated})
 end
 
 // Whether `stored` holds the unique key `key`.
 fn holds?(stored: StoredJob, key: String) -> Bool
     live = stored.state == .Available or stored.state == .Running
-    stored.unique_key == Some(key) and (live or stored.unique_across == .Kept)
+    stored.unique_key == Some(key) and (live or stored.unique_until == .Deleted)
 end
 
 // Highest priority first, then due first, then enqueued first.
@@ -402,14 +441,12 @@ end
 
 derive Equatable for Ran
 
-/// Runs every due job of the kinds `handlers` handle, in the test's own
+/// Runs every due job of the kinds in `job_kinds`, in the test's own
 /// task, oldest first, and settles each as a worker would. A job a handler
 /// enqueues runs in the same call when it is due; a retried or snoozed job
 /// does not, since it is due later. Returns each job run, in order. Two
-/// handlers of one kind trap, where `Worker.start` returns an `Err`: a test
+/// jobs of one kind trap, where `Worker.start` returns an `Err`: a test
 /// fails at its line.
-//! queue = Inline.new()
-//!
 //! double = Job.new("double", fn n: Int ->
 //!     if n > 0 then
 //!         Ok(Unit)
@@ -418,51 +455,60 @@ derive Equatable for Ran
 //!     end
 //! end)
 //!
-//! _ = jobs.enqueue(queue, Fake.new(), double, 2)
-//! _ = jobs.enqueue(queue, Fake.new(), double, -1)
-//! ran = run_queued(queue, [double])
+//! (ran, states) =
+//!     concurrent scope
+//!         store = Memory.new(scope)
+//!         _ = jobs.enqueue(store, Fake.new(scope), double, 2)
+//!         _ = jobs.enqueue(store, Fake.new(scope), double, -1)
+//!         ran = run_queued(store, [double])
+//!         (ran, Iter.map(Memory.jobs(store), fn job -> job.state) |> Iter.to_list())
+//!     end
 //!
-//! assert Iter.map(ran, &(&1.answer)) |> Iter.to_list() == [
+//! assert Iter.map(ran, fn job -> job.answer) |> Iter.to_list() == [
 //!     Ok(Unit),
 //!     Err(jobs.Failure.Discard("not positive")),
 //! ]
 //!
-//! assert Iter.map(Inline.jobs(queue), &(&1.state)) |> Iter.to_list() == [
-//!     JobState.Completed,
-//!     JobState.Discarded,
-//! ]
+//! assert states == [JobState.Completed, JobState.Discarded]
 //
-pub fn run_queued(queue: Inline, handlers: List<Handler>) -> List<Ran>
-    by_kind = must jobs.handlers_by_kind(handlers)
+pub fn run_queued(store: Memory, job_kinds: List<AnyJob>) -> List<Ran>
+    by_kind = must jobs.jobs_by_kind(job_kinds)
     kinds = Map.keys(by_kind) |> Iter.to_list()
-    run_due(queue, by_kind, kinds, [])
+    run_due(store, by_kind, kinds, [])
 end
 
 fn run_due(
-    queue:   Inline,
-    by_kind: Map<String, Handler>,
+    store:   Memory,
+    by_kind: Map<String, AnyJob>,
     kinds:   List<String>,
     done:    List<Ran>,
 ) -> List<Ran>
-    queues = Inline.jobs(queue) |> Iter.map(&(&1.queue)) |> Iter.to_set() |> Iter.to_list()
+    queues = Memory.jobs(store) |> Iter.map(fn job -> job.queue) |> Iter.to_set() |> Iter.to_list()
 
-    case Queue.claim(queue, "run_queued", queues, kinds, 1, Duration.hours(1))
+    case JobStore.claim(store, "run_queued", queues, kinds, 1, Duration.hours(1))
         Ok([claimed, ..]) ->
             answer =
                 case Map.get(by_kind, claimed.kind)
-                    Some(handler) -> jobs.run_one(handler, claimed.args)
-                    None          -> Err(jobs.Failure.Discard("no handler for ${claimed.kind}"))
+                    Some(job) ->
+                        jobs.run_one(job, claimed.args)
+
+                    None ->
+                        Err(
+                            jobs.Failure.Discard(
+                                "run_queued was given no job of kind ${claimed.kind}"
+                            )
+                        )
                 end
 
-            _ = Queue.settle(
-                queue,
+            _ = JobStore.settle(
+                store,
                 "run_queued",
                 claimed,
                 jobs.settle_for(claimed, answer, Instant.now()),
             )
 
             ran = Ran{id: claimed.id, kind: claimed.kind, args: claimed.args, answer:}
-            run_due(queue, by_kind, kinds, done + [ran])
+            run_due(store, by_kind, kinds, done + [ran])
 
         _ ->
             done
@@ -471,20 +517,20 @@ end
 
 /// Decodes `text`, a stored job's arguments as JSON, as `job`'s argument
 /// type, or returns the decode error. A test keeps an old payload, copied
-/// out of a queue, decoding against the current type.
+/// out of a store, decoding against the current type.
 //! job = Job.new("count", fn _: Int -> Ok(Unit))
-//! assert decodes(job, "3") == Ok(3)
-//! assert Result.err?(decodes(job, "\"three\""))
+//! assert decode_args(job, "3") == Ok(3)
+//! assert Result.err?(decode_args(job, "\"three\""))
 //
-pub fn decodes<A>(job: Job<A>, text: String) -> Result<A, String> where A: FromJson
+pub fn decode_args<A>(job: Job<A>, text: String) -> Result<A, String> where A: FromJson
     _ = job.kind
     json = Json.decode(text) |> try Result.map_err(fn e -> "${e}")
     FromJson.from_json<A>(json) |> Result.map_err(fn e -> "${e}")
 end
 
-/// A queue and a connection to enqueue on, as `conformance` opens them.
+/// A store and a connection to enqueue on, as `conformance` opens them.
 pub struct Opened
-    queue: Queue
+    store: JobStore
     conn:  Conn
 end
 
@@ -503,11 +549,11 @@ impl Display for Broken
     end
 end
 
-/// Runs every conformance rule against queues from `open`, and returns the
+/// Runs every conformance rule against stores from `open`, and returns the
 /// rules broken: none for a backend that conforms. Each rule opens a fresh
-/// queue on a fresh connection and enqueues jobs of the kinds
+/// store on a fresh connection and enqueues jobs of the kinds
 /// `conformance` and `conformance_other` on it. `transactional` is
-/// `False` for a backend that ignores the `Conn` it is given, as `Inline`
+/// `False` for a backend that ignores the `Conn` it is given, as `Memory`
 /// does, which skips the rule that a rolled-back enqueue stores no job.
 ///
 /// The rules cover a committed enqueue being claimable with its kind,
@@ -520,9 +566,14 @@ end
 /// each state and from two tasks at once, and recording ticks.
 /// `transactional: False` also skips the rule that a rolled-back unique
 /// enqueue frees its key.
-//! assert conformance(transactional: False, fn ->
-//!     Ok(Opened{queue: Inline.new(), conn: Fake.new()})
-//! end) == []
+//! broken =
+//!     concurrent scope
+//!         conformance(transactional: False, fn ->
+//!             Ok(Opened{store: Memory.new(scope), conn: Fake.new(scope)})
+//!         end)
+//!     end
+//!
+//! assert broken == []
 //
 pub fn conformance(
     transactional: Bool = True,
@@ -534,7 +585,7 @@ pub fn conformance(
         outcome =
             case open()
                 Ok(opened) -> check(opened)
-                Err(e)     -> Err("cannot open a queue: ${e}")
+                Err(e)     -> Err("cannot open a store: ${e}")
             end
 
         case outcome
@@ -587,18 +638,18 @@ fn put_job(
     run_at:   Option<Instant> = None,
     priority: Option<Int> = None,
 ) -> Result<JobId, String>
-    jobs.enqueue(o.queue, o.conn, job(), n, run_at:, priority:)
-    |> Result.map(&(&1.id))
+    jobs.enqueue(o.store, o.conn, job(), n, run_at:, priority:)
+    |> Result.map(fn enqueued -> enqueued.id)
     |> Result.map_err(fn e -> "enqueue: ${e}")
 end
 
 fn put_unique(
-    o:      Opened,
-    n:      Int,
-    key:    String,
-    across: UniqueStates = UniqueStates.Live,
+    o:     Opened,
+    n:     Int,
+    key:   String,
+    until: UniqueUntil = UniqueUntil.Finished,
 ) -> Result<Enqueued, String>
-    jobs.enqueue(o.queue, o.conn, job(), n, unique: Some(Unique{key:, across:}))
+    jobs.enqueue(o.store, o.conn, job(), n, unique: Some(Unique{key:, until:}))
     |> Result.map_err(fn e -> "enqueue: ${e}")
 end
 
@@ -608,11 +659,12 @@ fn record(
     tick:     Instant,
     job:      Option<NewJob>,
 ) -> Result<Option<Enqueued>, String>
-    Queue.record_tick(o.queue, schedule, tick, job) |> Result.map_err(fn e -> "record_tick: ${e}")
+    JobStore.record_tick(o.store, schedule, tick, job)
+    |> Result.map_err(fn e -> "record_tick: ${e}")
 end
 
 fn last_tick(o: Opened, schedule: String) -> Result<Option<Instant>, String>
-    Queue.last_tick(o.queue, schedule) |> Result.map_err(fn e -> "last_tick: ${e}")
+    JobStore.last_tick(o.store, schedule) |> Result.map_err(fn e -> "last_tick: ${e}")
 end
 
 // A tick an hour away, at a whole second, which every backend stores
@@ -623,13 +675,13 @@ end
 
 fn tick_job(tick: Instant) -> NewJob
     NewJob{
-        queue:         "default",
-        kind:          "conformance",
-        args:          Json.Int(1),
-        run_at:        Some(tick),
-        max_attempts:  3,
-        unique_key:    Some("conformance tick"),
-        unique_across: .Kept,
+        queue:        "default",
+        kind:         "conformance",
+        args:         Json.Int(1),
+        run_at:       Some(tick),
+        max_attempts: 3,
+        unique_key:   Some("conformance tick"),
+        unique_until: .Deleted,
     }
 end
 
@@ -639,7 +691,7 @@ fn claim(
     limit:  Int = 1,
     lease:  Duration = Duration.minutes(1),
 ) -> Result<List<Claimed>, String>
-    Queue.claim(o.queue, worker, all_queues(), kinds(), limit, lease)
+    JobStore.claim(o.store, worker, all_queues(), kinds(), limit, lease)
     |> Result.map_err(fn e -> "claim: ${e}")
 end
 
@@ -665,8 +717,8 @@ fn expect(holds: Bool, message: String) -> Result<Unit, String>
     if holds then Ok(Unit) else Err(message)
 end
 
-fn settle(o: Opened, worker: String, claimed: Claimed, how: Settle) -> Result<Bool, String>
-    Queue.settle(o.queue, worker, claimed, how) |> Result.map_err(fn e -> "settle: ${e}")
+fn settle(o: Opened, worker: String, claimed: Claimed, how: Settled) -> Result<Bool, String>
+    JobStore.settle(o.store, worker, claimed, how) |> Result.map_err(fn e -> "settle: ${e}")
 end
 
 fn past() -> Instant
@@ -676,7 +728,7 @@ end
 // Let a lease of zero run out.
 fn expire(o: Opened) -> Result<Int, String>
     timer.sleep(Duration.milliseconds(20))
-    Queue.rescue(o.queue) |> Result.map_err(fn e -> "rescue: ${e}")
+    JobStore.rescue(o.store) |> Result.map_err(fn e -> "rescue: ${e}")
 end
 
 fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
@@ -684,7 +736,7 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
         (
             "a committed enqueue is claimable",
             fn o ->
-                committed = sql.transaction(o.conn, fn tx -> jobs.enqueue(o.queue, tx, job(), 7))
+                committed = Conn.transaction(o.conn, fn tx -> jobs.enqueue(o.store, tx, job(), 7))
                 enqueued = committed |> try Result.map_err(fn e -> "enqueue: ${e}")
 
                 try expect(
@@ -714,8 +766,8 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
         (
             rolled_back_rule(),
             fn o ->
-                rolled: Result<Unit, sql.Error> = sql.transaction(o.conn, fn tx ->
-                    _ = try jobs.enqueue(o.queue, tx, job(), 1)
+                rolled: Result<Unit, sql.Error> = Conn.transaction(o.conn, fn tx ->
+                    _ = try jobs.enqueue(o.store, tx, job(), 1)
                     Err(sql.Error.Database{code: "test", message: "roll back"})
                 end)
 
@@ -769,15 +821,15 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
                 end)
 
                 ids =
-                    concurrent
-                        first = Task.spawn(fn -> claim(o, "w1", limit: 6))
-                        second = Task.spawn(fn -> claim(o, "w2", limit: 6))
+                    concurrent scope
+                        first = Task.spawn(scope, fn -> claim(o, "w1", limit: 6))
+                        second = Task.spawn(scope, fn -> claim(o, "w2", limit: 6))
                         (Task.await(first), Task.await(second))
                     end
 
                 (one, two) = ids
                 got = try one + try two
-                distinct = got |> Iter.map(&(&1.id)) |> Iter.to_set()
+                distinct = got |> Iter.map(fn job -> job.id) |> Iter.to_set()
 
                 expect(
                     Iter.count(got) == 10 and Set.size(distinct) == 10,
@@ -806,7 +858,7 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
             fn o ->
                 _ = try put_job(o, 1)
                 claimed = try claim_one(o, "w1")
-                _ = try settle(o, "w1", claimed, .Retry{at: past(), error: "boom"})
+                _ = try settle(o, "w1", claimed, .Retried{at: past(), error: "boom"})
                 again = try claim_one(o, "w1")
 
                 expect(
@@ -825,7 +877,7 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
                     o,
                     "w1",
                     claimed,
-                    .Retry{at: Instant.now() + Duration.hours(1), error: "boom"},
+                    .Retried{at: Instant.now() + Duration.hours(1), error: "boom"},
                 )
 
                 claims_none(o, "w1", "the retry is due in an hour")
@@ -857,13 +909,13 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
                 claimed = try claim_one(o, "w1")
 
                 renewed =
-                    Queue.renew(o.queue, "w2", claimed, Duration.minutes(1))
+                    JobStore.renew(o.store, "w2", claimed, Duration.minutes(1))
                     |> try Result.map_err(fn e -> "renew: ${e}")
 
                 try expect(not renewed, "w2 renewed w1's job")
 
                 own =
-                    Queue.renew(o.queue, "w1", claimed, Duration.minutes(1))
+                    JobStore.renew(o.store, "w1", claimed, Duration.minutes(1))
                     |> try Result.map_err(fn e -> "renew: ${e}")
 
                 try expect(own, "w1 could not renew its own job")
@@ -910,7 +962,7 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
             fn o ->
                 _ =
                     jobs.enqueue(
-                        o.queue,
+                        o.store,
                         o.conn,
                         Job.new("conformance", max_attempts: 1, fn _: Int -> Ok(Unit)),
                         1,
@@ -931,7 +983,7 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
                 _ = try claim_one(o, "w2")
 
                 released =
-                    Queue.release(o.queue, "w1") |> try Result.map_err(fn e -> "release: ${e}")
+                    JobStore.release(o.store, "w1") |> try Result.map_err(fn e -> "release: ${e}")
 
                 try expect(released == 1, "release answered ${released}, not 1")
                 again = try claim_one(o, "w3")
@@ -946,17 +998,24 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
             "the queue and kind filters hold",
             fn o ->
                 _ =
-                    jobs.enqueue(o.queue, o.conn, other(), 1)
+                    jobs.enqueue(o.store, o.conn, other(), 1)
                     |> try Result.map_err(fn e -> "enqueue: ${e}")
 
                 none =
-                    Queue.claim(o.queue, "w1", ["default"], kinds(), 1, Duration.minutes(1))
+                    JobStore.claim(o.store, "w1", ["default"], kinds(), 1, Duration.minutes(1))
                     |> try Result.map_err(fn e -> "claim: ${e}")
 
                 try expect(none == [], "a claim of the default queue took a job of queue other")
 
                 wrong_kind =
-                    Queue.claim(o.queue, "w1", ["other"], ["conformance"], 1, Duration.minutes(1))
+                    JobStore.claim(
+                        o.store,
+                        "w1",
+                        ["other"],
+                        ["conformance"],
+                        1,
+                        Duration.minutes(1),
+                    )
                     |> try Result.map_err(fn e -> "claim: ${e}")
 
                 try expect(
@@ -965,8 +1024,8 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
                 )
 
                 right =
-                    Queue.claim(
-                        o.queue,
+                    JobStore.claim(
+                        o.store,
                         "w1",
                         ["other"],
                         ["conformance_other"],
@@ -1018,7 +1077,7 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
             end,
         ),
         (
-            "a live unique key is held while the job runs and freed when it completes",
+            "a unique key held until its job finishes is free once the job completes",
             fn o ->
                 first = try put_unique(o, 1, "k")
                 claimed = try claim_one(o, "w1")
@@ -1029,21 +1088,21 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
 
                 expect(
                     not again.duplicate and again.id != first.id,
-                    "a completed job still held a key held only while live",
+                    "a completed job still held a key held until it finished",
                 )
             end,
         ),
         (
-            "a kept unique key stays held after the job is discarded",
+            "a unique key held until its job is deleted stays held after the job is discarded",
             fn o ->
-                _ = try put_unique(o, 1, "k", across: .Kept)
+                _ = try put_unique(o, 1, "k", until: .Deleted)
                 claimed = try claim_one(o, "w1")
                 _ = try settle(o, "w1", claimed, .Discarded("bad"))
                 again = try put_unique(o, 2, "k")
 
                 expect(
                     again == Enqueued{id: claimed.id, duplicate: True},
-                    "a discarded job no longer held a key kept across states",
+                    "a discarded job no longer held a key held until it is deleted",
                 )
             end,
         ),
@@ -1051,9 +1110,9 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
             "two unique enqueues at once store one job",
             fn o ->
                 both =
-                    concurrent
-                        first = Task.spawn(fn -> put_unique(o, 1, "k"))
-                        second = Task.spawn(fn -> put_unique(o, 2, "k"))
+                    concurrent scope
+                        first = Task.spawn(scope, fn -> put_unique(o, 1, "k"))
+                        second = Task.spawn(scope, fn -> put_unique(o, 2, "k"))
                         (Task.await(first), Task.await(second))
                     end
 
@@ -1070,8 +1129,8 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
         (
             rolled_back_unique_rule(),
             fn o ->
-                rolled: Result<Unit, sql.Error> = sql.transaction(o.conn, fn tx ->
-                    _ = try jobs.enqueue(o.queue, tx, job(), 1, unique: Some(Unique{key: "k"}))
+                rolled: Result<Unit, sql.Error> = Conn.transaction(o.conn, fn tx ->
+                    _ = try jobs.enqueue(o.store, tx, job(), 1, unique: Some(Unique{key: "k"}))
                     Err(sql.Error.Database{code: "test", message: "roll back"})
                 end)
 
@@ -1139,31 +1198,31 @@ fn id_of(JobId(n)) -> Int
     n
 end
 
-// The queue's state, taken out of its channel until `put` puts it back.
-fn take(inline: Inline) -> State
-    case Receiver.receive(inline.state.receiver)
-        Some(state) -> state
-        None        -> State{next_id: 0, jobs: [], watchers: [], ticks: {}}
+// Runs `step` on the store's state in its actor, and answers the first part
+// of its result: `Err(.Closed)` once the store's owner has ended. A step
+// that traps traps the caller.
+fn change<R>(memory: Memory, step: (State) -> (R, State)) -> Result<R, sql.Error>
+    Actor.get_and_update(memory.state, fn state -> Ready(step(state))) |> Result.map_err(closed)
+end
+
+fn closed(error: actors.Error) -> sql.Error
+    case error
+        .Stopped ->
+            sql.Error.Closed
+
+        .Trapped(trap) ->
+            trapped: Result<sql.Error, String> = Err(trap)
+            must trapped
     end
-end
-
-fn put(inline: Inline, state: State)
-    _ = Sender.send(inline.state.sender, state)
-end
-
-fn peek(inline: Inline) -> State
-    state = take(inline)
-    put(inline, state)
-    state
 end
 
 // Change the job `claimed` names when `worker` still holds it at that
 // attempt, and return whether it did.
 fn held(
-    inline:  Inline,
+    memory:  Memory,
     worker:  String,
     claimed: Claimed,
-    change:  (StoredJob) -> StoredJob,
+    edit:    (StoredJob) -> StoredJob,
 ) -> Result<Bool, sql.Error>
     holds =
         fn job: StoredJob ->
@@ -1173,23 +1232,21 @@ fn held(
                 and job.locked_by == Some(worker)
         end
 
-    Ok(change_where(inline, holds, change) == 1)
+    change_where(memory, holds, edit) |> Result.map(fn n -> n == 1)
 end
 
 // Change every job `matches?` picks, and return how many.
 fn change_where(
-    inline:  Inline,
+    memory:  Memory,
     matches: (StoredJob) -> Bool,
-    change:  (StoredJob) -> StoredJob,
-) -> Int
-    state = take(inline)
-    count = Iter.count_by(state.jobs, matches)
+    edit:    (StoredJob) -> StoredJob,
+) -> Result<Int, sql.Error>
+    change(memory, fn state ->
+        updated =
+            state.jobs
+            |> Iter.map(fn job -> if matches(job) then edit(job) else job)
+            |> Iter.to_list()
 
-    updated =
-        state.jobs
-        |> Iter.map(fn job -> if matches(job) then change(job) else job)
-        |> Iter.to_list()
-
-    put(inline, {..state, jobs: updated})
-    count
+        (Iter.count_by(state.jobs, matches), {..state, jobs: updated})
+    end)
 end

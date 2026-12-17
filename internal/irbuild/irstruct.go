@@ -261,9 +261,9 @@ func irRecursiveFieldKind(k kind, deciding []*typeDef) bool {
 }
 
 // irHandleOnWalk decides a field or payload that is, or holds in a
-// structural part, a channel or task handle whose element reaches a type
-// the walk is deciding: `reply: Channel<Request>` inside Request, `Ask
-// Channel<Msg>` and `Ask (Channel<Msg>, Int)` inside Msg. The VM holds a
+// structural part, a task handle whose element reaches a type the walk is
+// deciding: `job: Task<Request>` inside Request, `Ask Task<Msg>` and `Ask
+// (Task<Msg>, Int)` inside Msg. The VM holds a
 // handle by reference and never puts its element in the layout, so the
 // element is decided with the walk's stack, co-inductively
 // (irRecursiveFieldKind), as a field that reaches its struct is, and a
@@ -284,11 +284,8 @@ func irHandleOnWalk(k kind, deciding []*typeDef) (on, ok bool) {
 	return true, irComposedFieldKind(k, deciding)
 }
 
-// irWalkHandleElem is the element of a channel or task handle k.
+// irWalkHandleElem is the element of a task handle k.
 func irWalkHandleElem(k kind) (kind, bool) {
-	if elem, owner, isChannel := channelElem(k); isChannel {
-		return elem, owner != ""
-	}
 	return taskElem(k)
 }
 
@@ -341,6 +338,19 @@ func irStdStructNominal(k kind) bool {
 	return std
 }
 
+// irDeclaredStructKind is a struct a program or std declares, the part a
+// walk over field kinds decides co-inductively (irNominalCoinductive). A
+// std generic struct instance (a Range, a Set), a prelude type and a Vector
+// are not: each is a value whose own predicate decides it
+// (irCallOperandKind), and the struct walk would refuse its fields.
+func irDeclaredStructKind(k kind) bool {
+	if k.tag != tagNamed || k.def == nil || k.def.isEnum || k.def.isDistinct || k.def.genStructOf != nil || k.def.preludeOf != nil {
+		return false
+	}
+	_, vector := vectorElem(k)
+	return !vector
+}
+
 // irComposedFieldKind is a user struct field composed of retained values:
 // a tuple, a List, a Vector, a Set or a Map whose parts are field kinds
 // themselves, a declared struct among them (`items: List<Point>`,
@@ -351,14 +361,12 @@ func irComposedFieldKind(k kind, outer []*typeDef) bool {
 	var part func(p kind) bool
 	part = func(p kind) bool {
 		if elem, handle := irWalkHandleElem(p); handle && irKindReaches(elem, outer) {
-			// `(Channel<Msg>, Int)` inside Msg (irHandleOnWalk).
+			// `(Task<Msg>, Int)` inside Msg (irHandleOnWalk).
 			return irRecursiveFieldKind(elem, outer)
 		}
 		switch {
-		case p.tag == tagNamed && p.def != nil && !p.def.isEnum && !p.def.isDistinct && p.def.genStructOf == nil && p.def.preludeOf == nil:
-			if _, vector := vectorElem(p); !vector {
-				return irNominalCoinductive(p, outer)
-			}
+		case irDeclaredStructKind(p):
+			return irNominalCoinductive(p, outer)
 		case p.tag == tagNamed && p.def != nil && p.def.isEnum && p.def.preludeOf == nil:
 			// A user enum reached through a part (`xs: List<E>` where E
 			// carries this struct): decided with `outer`, so the walk ends
@@ -434,7 +442,7 @@ func irComposedFieldKind(k kind, outer []*typeDef) bool {
 		return irRetainedEnumKind(k.def)
 	}
 	if k.tag == tagAnonStruct && !irKindReaches(k, outer) && irRetainedRecordKind(k) {
-		// `spare: {context: Context}`: a record of retained values that
+		// `spare: {name: String}`: a record of retained values that
 		// reaches no type this walk is deciding, held as the record. An
 		// application struct a boot returns in its `Ok` may hold one, as it
 		// did when boot returned the struct bare.
@@ -463,11 +471,15 @@ func irPreludeWrapperOver(k kind, outer []*typeDef) bool {
 	return d.isEnum && d.lowerable && !d.rtOpaque && len(d.variants) != 0
 }
 
-// irFuncFieldKind is a function-typed struct field whose parameters and
-// result are values the VM carries. A struct the signature names is decided
-// co-inductively with `outer`, so a struct that names itself through a
-// field's signature (`struct S { f: (S) -> Int }`) is decided once rather
-// than recursing.
+// irFuncFieldKind is a function-typed struct field or enum payload whose
+// parameters and result are values the VM carries. A struct the signature
+// names is decided co-inductively with `outer`, so a struct that names itself
+// through a field's signature (`struct S { f: (S) -> Int }`) is decided once
+// rather than recursing. Any other part that reaches a type the walk is
+// deciding (`Ask (Msg) -> Int` inside Msg, `give: (T) -> Int` in a
+// `Back<Msg>` that Msg carries) is decided with the walk's stack
+// (irRecursiveFieldKind), never by the stack-less irCallOperandKind, which
+// would restart the walk at a type already on it.
 func irFuncFieldKind(k kind, outer []*typeDef) bool {
 	if k.tag != tagFunc || k.comp == nil || len(k.comp.parts) == 0 {
 		return false
@@ -475,7 +487,7 @@ func irFuncFieldKind(k kind, outer []*typeDef) bool {
 	var ok func(p kind) bool
 	ok = func(p kind) bool {
 		switch {
-		case p.tag == tagNamed && p.def != nil && !p.def.isEnum && !p.def.isDistinct:
+		case irDeclaredStructKind(p):
 			return irNominalCoinductive(p, outer)
 		case p.tag == tagFunc:
 			return irFuncFieldKind(p, outer)
@@ -486,6 +498,8 @@ func irFuncFieldKind(k kind, outer []*typeDef) bool {
 				}
 			}
 			return true
+		case irKindReaches(p, outer):
+			return irRecursiveFieldKind(p, outer)
 		}
 		// Unit among them: `(Unit) -> Unit` takes the one value.
 		return irCallOperandKind(p)
@@ -527,9 +541,8 @@ func irUserStructFieldKind(k kind) bool {
 		// A list of existentials (`params: List<Display>`), the concrete
 		// values themselves.
 		return true
-	case irContextKind(k), irSupervisorKind(k), irStreamKind(k):
-		// A Context field (`struct Config { context: Context }`), a
-		// Supervisor field (`audit: Supervisor`) or a stream field (`log:
+	case irSupervisorKind(k), irStreamKind(k):
+		// A Supervisor field (`audit: Supervisor`) or a stream field (`log:
 		// io.Writer`), the rt value itself.
 		return true
 	case irHostHandleKind(k):
@@ -645,7 +658,7 @@ func irLeafStructKind(d *typeDef) bool {
 	return true
 }
 
-// irRetainedFieldKind is a struct field's domain: a leaf, a channel or task
+// irRetainedFieldKind is a struct field's domain: a leaf, a task
 // handle (irHandleFieldKind), a type witness (`trace: Type<TraceId>`), a
 // Dynamic, or a declared struct that is itself retained. An unboxed struct field cannot
 // contain its own declaration, so the recursion ends at the leaves;
@@ -662,14 +675,14 @@ func irRetainedFieldKind(k kind) bool {
 // structs of those leaves and of retained structs, enums with unboxed
 // scalar-leaf payloads or embedded retained structs and markers, lists whose
 // leaves are scalars, plain scalar vectors, maps and sets, structural
-// tuples/records of retained values, task and channel handles, the
-// Context, a Supervisor and a Dynamic.
+// tuples/records of retained values, task handles, a Supervisor and a
+// Dynamic.
 // Struct fields use irRetainedFieldKind and user enum payloads use
 // irRetainedLeafKind. Prelude wrappers also admit retained lists and one
 // represented user enum without embedded variants; recursive nominal layouts
 // remain outside the retained domain.
 func irRetainedValueKind(k kind) bool {
-	if irRetainedRangeKind(k) || irHostHandleKind(k) || irConcHandleKind(k) || irContextKind(k) || irSupervisorKind(k) || irStreamKind(k) || irDynamicKind(k) || irTypeWitnessKind(k) {
+	if irRetainedRangeKind(k) || irHostHandleKind(k) || irConcHandleKind(k) || irSupervisorKind(k) || irStreamKind(k) || irDynamicKind(k) || irTypeWitnessKind(k) {
 		return true
 	}
 	if irByteValueKind(k) || isDecimalKind(k) || irRetainedLeafKind(k) || irRetainedSeqKind(k) || irRetainedListKind(k) || irListTransportKind(k) || irRetainedMapKind(k) || irMapTransportKind(k) || irRetainedVectorKind(k) || irRetainedSetKind(k) || irRetainedTupleKind(k) || irRetainedRecordKind(k) {

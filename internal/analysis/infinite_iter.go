@@ -57,40 +57,40 @@ var (
 // endless source (internal/vm's mustReachEnd, and the std functions whose
 // bodies end in one of those operations).
 var infiniteIterTerminals = map[string]iterDrain{
-	"Iter.to_list":         {source: iterSourceArg},
-	"Iter.to_vector":       {source: iterSourceArg},
-	"Iter.to_set":          {source: iterSourceArg},
-	"Iter.to_map":          {source: iterSourceArg},
-	"Iter.count":           {source: iterSourceArg},
-	"Iter.count_by":        {source: iterSourceArg},
-	"Iter.last":            {source: iterSourceArg},
-	"Iter.reverse":         {source: iterSourceArg},
-	"Iter.transpose":       {source: iterSourceArg},
-	"Iter.permutations":    {source: iterArg{0, "items"}},
-	"Iter.combinations":    {source: iterArg{0, "items"}},
-	"Iter.sort":            {source: iterSourceArg},
-	"Iter.sort_by":         {source: iterSourceArg},
-	"Iter.sort_with":       {source: iterSourceArg},
-	"Iter.partition":       {source: iterSourceArg},
-	"Iter.group_by":        {source: iterSourceArg},
-	"Iter.frequencies":     {source: iterSourceArg},
-	"Iter.min":             {source: iterSourceArg},
-	"Iter.max":             {source: iterSourceArg},
-	"Iter.min_by":          {source: iterSourceArg},
-	"Iter.max_by":          {source: iterSourceArg},
-	"Iter.sum":             {source: iterSourceArg},
-	"Iter.product":         {source: iterSourceArg},
-	"Iter.sum_by":          {source: iterSourceArg},
-	"Iter.product_by":      {source: iterSourceArg},
-	"Iter.mean":            {source: iterSourceArg},
-	"Iter.mean_by":         {source: iterSourceArg},
-	"Iter.reduce":          {source: iterSourceArg, callback: foldCallbackArg},
-	"Iter.each":            {source: iterSourceArg, callback: iterCallbackArg},
-	"Iter.map_reduce":      {source: iterSourceArg, callback: foldCallbackArg},
-	"String.join":          {source: iterArg{0, "parts"}},
-	"Result.partition":     {source: iterArg{0, "results"}},
-	"Task.spawn_all":       {source: iterSourceArg},
-	"Supervisor.spawn_all": {source: iterArg{1, "source"}},
+	"Iter.to_list":      {source: iterSourceArg},
+	"Iter.to_vector":    {source: iterSourceArg},
+	"Iter.to_set":       {source: iterSourceArg},
+	"Iter.to_map":       {source: iterSourceArg},
+	"Iter.count":        {source: iterSourceArg},
+	"Iter.count_by":     {source: iterSourceArg},
+	"Iter.last":         {source: iterSourceArg},
+	"Iter.reverse":      {source: iterSourceArg},
+	"Iter.transpose":    {source: iterSourceArg},
+	"Iter.permutations": {source: iterArg{0, "items"}},
+	"Iter.combinations": {source: iterArg{0, "items"}},
+	"Iter.sort":         {source: iterSourceArg},
+	"Iter.sort_by":      {source: iterSourceArg},
+	"Iter.sort_with":    {source: iterSourceArg},
+	"Iter.partition":    {source: iterSourceArg},
+	"Iter.group_by":     {source: iterSourceArg},
+	"Iter.frequencies":  {source: iterSourceArg},
+	"Iter.min":          {source: iterSourceArg},
+	"Iter.max":          {source: iterSourceArg},
+	"Iter.min_by":       {source: iterSourceArg},
+	"Iter.max_by":       {source: iterSourceArg},
+	"Iter.sum":          {source: iterSourceArg},
+	"Iter.product":      {source: iterSourceArg},
+	"Iter.sum_by":       {source: iterSourceArg},
+	"Iter.product_by":   {source: iterSourceArg},
+	"Iter.mean":         {source: iterSourceArg},
+	"Iter.mean_by":      {source: iterSourceArg},
+	"Iter.reduce":       {source: iterSourceArg, callback: foldCallbackArg},
+	"Iter.each":         {source: iterSourceArg, callback: iterCallbackArg},
+	"Iter.map_reduce":   {source: iterSourceArg, callback: foldCallbackArg},
+	"String.join":       {source: iterArg{0, "parts"}},
+	"Result.partition":  {source: iterArg{0, "results"}},
+	"Task.spawn_all":    {source: iterArg{1, "source"}},
+	"Task.spawn_each":   {source: iterArg{1, "source"}},
 }
 
 // infiniteIterAdapter is how a std adapter answers from its arguments.
@@ -223,7 +223,7 @@ func (c *infiniteIterCheck) terminal(call *ast.Call, piped ast.Node) {
 		Code:    InfiniteIterCode,
 	}
 	// A nested call has no pipe to put a stage in, and a terminal whose
-	// source is not the piped value (`Supervisor.spawn_all`) is not
+	// source is not the piped value (`Task.spawn_all`, `Task.spawn_each`) is not
 	// limited by one.
 	if piped != nil && args.at(drain.source) == piped {
 		e.Fix = parser.Replace("Limit with `Iter.take`", line, col, line, col, "Iter.take(todo) |> ")
@@ -395,7 +395,7 @@ func nonEmptyCountedLiteral(n ast.Node) bool {
 }
 
 // mayStop reports whether a callback can stop the sequence that runs it: a
-// lambda or capture with `break` or `continue` in it, or one that calls an
+// lambda with `break` or `continue` in it, or one that calls an
 // iter-sensitive function, or such a function itself. Anything
 // the check cannot see into may stop it. A missing argument cannot.
 func (c *infiniteIterCheck) mayStop(cb ast.Node) bool {
@@ -404,7 +404,7 @@ func (c *infiniteIterCheck) mayStop(cb ast.Node) bool {
 		return false
 	case *ast.GroupedExpr:
 		return c.mayStop(node.Expr)
-	case *ast.Lambda, *ast.Capture:
+	case *ast.Lambda:
 		stops := false
 		ast.Inspect(node, func(n ast.Node) bool {
 			switch inner := n.(type) {

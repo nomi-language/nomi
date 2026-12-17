@@ -164,6 +164,32 @@ var fixtures = map[string]mod{
 			{typ: 1, code: cat(get(0), []byte{opCall, 0x01}), export: "twice"},
 		},
 	},
+	// state.wat: an import of nothing called twice by one function, and
+	// once before a trap by another.
+	"state": {
+		types:   [][]byte{sig(nil, nil)},
+		imports: [][]byte{importFunc("env", "tick", 0)},
+		funcs: []fn{
+			{typ: 0, code: []byte{opCall, 0x00, opCall, 0x00}, export: "tick_twice"},
+			{typ: 0, code: []byte{opCall, 0x00, opUnreachable}, export: "tick_then_trap"},
+		},
+	},
+	// initialize.wat: an `_initialize` that calls its import.
+	"initialize": {
+		types:   [][]byte{sig(nil, nil)},
+		imports: [][]byte{importFunc("env", "tick", 0)},
+		funcs: []fn{
+			{typ: 0, code: []byte{opCall, 0x00}, export: "_initialize"},
+		},
+	},
+	// twice.wat: a function that answers what its import does.
+	"twice": {
+		types:   [][]byte{sig([]valType{tI64}, []valType{tI64})},
+		imports: [][]byte{importFunc("env", "twice", 0)},
+		funcs: []fn{
+			{typ: 0, code: cat(get(0), []byte{opCall, 0x00}), export: "twice"},
+		},
+	},
 	// crossing.wat: imports of floats and of an i64 called through
 	// exports, an import called after the memory grew, and a recursion
 	// that overflows the stack, over a memory with a maximum that it does

@@ -162,7 +162,7 @@ end
 
 // A closure keeps the app fields in force where it is made, and a call of
 // it enters them only when they are not its caller's already
-// (rt.EnterKeptFields). In a program that replaces no field they always
+// (rt.WithKeptFields). In a program that replaces no field they always
 // are, so calling a closure costs no allocation the program without an app
 // does not make.
 func TestVMClosureCallsUnderAnAppAllocateNothingMore(t *testing.T) {
@@ -172,6 +172,6 @@ func TestVMClosureCallsUnderAnAppAllocateNothingMore(t *testing.T) {
 	if underApp > plain+0.1 {
 		t.Errorf("a closure call under an app no `with` replaces allocates %.2f times more "+
 			"than one with no app; want none. The likely cause is entering the kept fields "+
-			"when they are the caller's (rt.EnterKeptFields)", underApp-plain)
+			"when they are the caller's (rt.WithKeptFields)", underApp-plain)
 	}
 }

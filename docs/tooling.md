@@ -213,7 +213,7 @@ that holds any.
 - `redundant-ascription`: a `value as Type` whose value has the type
   without it;
 - `restated-current-value`: a field's new value that reads the field's
-  current value by its path, which `..` writes;
+  current value by its path, which `old` writes;
 - `plain-counterpart`: a call that returns an `Option` the value's
   subtype answers for sure, such as `List.first` of a `NonEmptyList`.
 
@@ -679,7 +679,7 @@ Each list holds only the calls written in its own files
 
 An effect is a call that acts on, or reads from, something outside the
 program: files, the network, processes, output and input, the clock,
-entropy, the environment, tasks and channels. Using a handle you were
+entropy, the environment and tasks. Using a handle you were
 given is not one: the call that made the handle is (spec §19 *Effects*).
 
 ### Functions with effects
@@ -693,28 +693,26 @@ calls](#bold-calls)).
 
 | Module | Functions with effects |
 |---|---|
-| `std::actors` | `Actor.call`, `Actor.start`, `Agent.get`, `Agent.get_and_update`, `Agent.start`, `Agent.update` |
+| `std::actors` | `Actor.as_owner`, `Actor.get`, `Actor.get_and_update`, `Actor.new`, `Actor.send_after`, `Actor.update` |
 | `std::calendar` | `DateTime.local_zone`, `DateTime.now_in`, `DateTime.now_local`, `NaiveDateTime.utc_now` |
 | `std::canvas` | `canvas.animate`, `canvas.next_input`, `canvas.run`, `canvas.show`, `canvas.sounding` |
-| `std::channels` | `Arm.after`, `Channel.buffered`, `Channel.unbuffered`, `Receiver.receive_within` |
 | `std::cipher` | `Key.generate`, `cipher.seal` |
 | `std::compiler` | `compiler.check`, `compiler.check_project`, `compiler.hover`, `compiler.run`, `compiler.run_file` |
-| `std::context` | `Context.deadline`, `Context.deadline_remaining`, `Context.with_timeout` |
 | `std::fs` | `Dir.watch`, `Dir.watch_each`, `fs.chunks`, `fs.copy`, `fs.create`, `fs.create_dir`, `fs.create_link`, `fs.create_symlink`, `fs.current_dir`, `fs.disk_usage`, `fs.exists`, `fs.glob`, `fs.group_name`, `fs.lines`, `fs.link_metadata`, `fs.list`, `fs.make_temp_dir`, `fs.metadata`, `fs.open`, `fs.open_dir`, `fs.open_file`, `fs.read`, `fs.read_link`, `fs.read_text`, `fs.remove`, `fs.remove_all`, `fs.remove_all_quietly`, `fs.rename`, `fs.same_file`, `fs.set_link_owner`, `fs.set_mode`, `fs.set_owner`, `fs.set_times`, `fs.sync_dir`, `fs.temp_dir`, `fs.touch`, `fs.truncate`, `fs.user_name`, `fs.walk`, `fs.watch`, `fs.watch_each`, `fs.within`, `fs.write`, `fs.write_text` |
 | `std::fs::testing` | `testing.conformance`, `testing.dir`, `testing.run` |
 | `std::http` | `Body.reader`, `Client.new`, `Client.stream`, `Client.with_tls`, `CookieJar.new`, `FormFile.open`, `Request.dump`, `Request.dump_outgoing`, `Request.limit_body`, `Request.parts`, `Response.content`, `Response.dump`, `ReverseProxy.to`, `Tracer.new`, `http.default_client`, `http.fetch`, `http.file_server`, `http.file_server_embedded`, `http.get`, `http.head`, `http.limit_body`, `http.listen`, `http.log_requests`, `http.post`, `http.post_form`, `http.request_id`, `http.reverse_proxy`, `http.serve`, `http.serve_embedded`, `http.serve_file`, `http.serve_here`, `http.stream`, `http.timeout` |
 | `std::http::testing` | `testing.chunks`, `testing.decompressed`, `testing.open_websocket`, `testing.with_server` |
 | `std::instant` | `Instant.now`, `Monotonic.elapsed`, `Monotonic.now` |
 | `std::io` | `Reader.from_bytes`, `Reader.from_chunks`, `Reader.from_fn`, `Reader.from_text`, `Reader.from_text_chunks`, `Writer.collect`, `Writer.from_fn`, `io.eprint`, `io.ewrite`, `io.inspect`, `io.lines`, `io.print`, `io.read_line`, `io.stderr`, `io.stdin`, `io.stdout`, `io.terminal?`, `io.write` |
-| `std::jobs` | `Worker.new`, `Worker.start`, `jobs.enqueue`, `jobs.run_one`, `jobs.wake` |
-| `std::jobs::testing` | `Inline.claim`, `Inline.insert`, `Inline.new`, `Inline.prune`, `Inline.record_tick`, `Inline.release`, `Inline.renew`, `Inline.rescue`, `Inline.settle`, `testing.conformance`, `testing.rules`, `testing.run_queued` |
+| `std::jobs` | `Worker.new`, `Worker.start`, `jobs.enqueue` |
+| `std::jobs::testing` | `Memory.claim`, `Memory.insert`, `Memory.jobs`, `Memory.last_tick`, `Memory.new`, `Memory.prune`, `Memory.record_tick`, `Memory.release`, `Memory.renew`, `Memory.rescue`, `Memory.settle`, `Memory.watch`, `testing.conformance`, `testing.rules`, `testing.run_queued` |
 | `std::jwt` | `jwt.sign`, `jwt.sign_as`, `jwt.verify`, `jwt.verify_as` |
 | `std::key_exchange` | `PrivateKey.generate` |
 | `std::locale` | `Locale.load`, `Locale.loaded` |
 | `std::log` | `Logger.json`, `Logger.text`, `log.debug`, `log.error`, `log.info`, `log.log`, `log.warn` |
 | `std::log::testing` | `testing.run` |
 | `std::mail` | `Smtp.send`, `mail.deliver`, `mail.render`, `mail.smtp` |
-| `std::mail::testing` | `Memory.new`, `Memory.send`, `testing.with_smtp_server` |
+| `std::mail::testing` | `Memory.new`, `Memory.received`, `Memory.send`, `Memory.sent`, `SmtpServer.received`, `testing.with_smtp_server` |
 | `std::net` | `net.dial`, `net.dial_unix`, `net.inherited_listeners`, `net.listen`, `net.listen_unix`, `net.lookup_address`, `net.lookup_cname`, `net.lookup_host`, `net.lookup_ip`, `net.lookup_mx`, `net.lookup_ns`, `net.lookup_port`, `net.lookup_srv`, `net.lookup_txt`, `net.pipe`, `net.serve` |
 | `std::passwords` | `Argon2id.hash`, `Bcrypt.hash`, `Pbkdf2.hash`, `Scrypt.hash`, `passwords.hash`, `passwords.needs_rehash?`, `passwords.verify` |
 | `std::phrase` | `Catalog.load`, `Noun.localize` |
@@ -722,21 +720,22 @@ calls](#bold-calls)).
 | `std::process::testing` | `testing.run` |
 | `std::random` | `Seed.from_os`, `random.secure_bytes` |
 | `std::sessions` | `Session.new`, `sessions.with_session`, `sessions.write` |
-| `std::signals` | `signals.each`, `signals.receiver` |
+| `std::signals` | `signals.each`, `signals.stream` |
 | `std::signatures` | `PrivateKey.generate_ecdsa_p256`, `PrivateKey.generate_ecdsa_p384`, `PrivateKey.generate_ecdsa_p521`, `PrivateKey.generate_ed25519`, `PrivateKey.generate_rsa`, `signatures.encrypt`, `signatures.sign`, `signatures.sign_with` |
 | `std::sound` | `sound.play` |
-| `std::sql::testing` | `Fake.new`, `testing.conformance`, `testing.conformance_answer`, `testing.rules` |
+| `std::sql::testing` | `Fake.close`, `Fake.closed?`, `Fake.committed`, `Fake.each_row`, `Fake.exec`, `Fake.log`, `Fake.new`, `Fake.ping`, `Fake.query`, `Fake.statements`, `Fake.transaction`, `testing.conformance`, `testing.conformance_answer`, `testing.rules` |
 | `std::storage` | `storage.handler`, `storage.local`, `storage.local_dir` |
-| `std::storage::testing` | `Memory.new`, `Memory.put` |
-| `std::supervisors` | `Supervisor.flush`, `Supervisor.new`, `Supervisor.spawn`, `Supervisor.spawn_all` |
+| `std::storage::testing` | `Memory.delete`, `Memory.get`, `Memory.info`, `Memory.keys`, `Memory.list`, `Memory.new`, `Memory.put` |
+| `std::streams` | `Stream.new` |
+| `std::supervisors` | `Supervisor.flush`, `Supervisor.new`, `Supervisor.serve`, `Supervisor.spawn` |
 | `std::system` | `system.arch`, `system.cache_dir`, `system.config_dir`, `system.cpu_count`, `system.data_dir`, `system.executable`, `system.home_dir`, `system.hostname`, `system.memory`, `system.nomi_release`, `system.os`, `system.runtime`, `system.user` |
-| `std::tasks` | `Task.await_all_ok`, `Task.race`, `Task.spawn`, `Task.spawn_all`, `Task.stream`, `Task.within` |
+| `std::tasks` | `Scope.serve`, `Scope.spawn`, `Task.race`, `Task.spawn`, `Task.spawn_all`, `Task.spawn_each`, `Task.stream`, `Task.with_timeout` |
 | `std::terminal` | `RawMode.release`, `RawMode.restore`, `terminal.raw_mode`, `terminal.read_key`, `terminal.read_key_within`, `terminal.read_password`, `terminal.size`, `terminal.size_of`, `terminal.supports_color?` |
 | `std::timer` | `timer.every`, `timer.sleep` |
 | `std::tls` | `Certificate.load`, `tls.client`, `tls.dial`, `tls.listen`, `tls.server`, `tls.wrap_listener` |
 | `std::udp` | `udp.bind`, `udp.bind_unix`, `udp.dial`, `udp.dial_unix`, `udp.inherited_sockets`, `udp.serve` |
 | `std::uuid` | `Uuid.v4`, `Uuid.v7` |
-| `std::wasm` | `wasm.instantiate` |
+| `std::wasm` | `wasm.instantiate`, `wasm.instantiate_with` |
 | `std::websocket` | `websocket.connect` |
 
 `dbg` is an effect too, but no list needs an entry for it, since `nomi
@@ -798,7 +797,7 @@ reports = { repo = "github.com/owner/reports", version = "v0.0.1", effects = [] 
 In `reports`, `write_daily(dir: Dir)` writes with `Dir.write_text(dir,
 "daily.csv", text)`, which the empty entry allows. A call there to
 `fs.write_text` or `fs.open_dir` is refused at the call. The SQLite
-driver's `sqlite.open_in(dir, name)` works this way. A `Dir` from
+driver's `sqlite.open_in(owner, dir, name)` works this way. A `Dir` from
 `std::fs::testing.dir` holds files in memory, for the dependency's
 tests.
 
@@ -836,20 +835,23 @@ lists the check passes:
 
 ```console
 self: github.com/nomi-language/nomi/lib/sql/examples/shop
-  effects            std::io
+  effects            std::io, std::supervisors
   effects_in_tests   std::instant
 
 dependencies
-  effects            std::channels, std::fs, std::instant, std::random, std::timer,
-                     std::wasm
-  effects_in_tests   (none)
+  effects            std::actors, std::calendar, std::fs, std::instant,
+                     std::random, std::timer, std::wasm
+  effects_in_tests   std::system
   entries
     migrate
-      no effects
+      std::actors, std::calendar, std::fs, std::instant, std::random,
+      std::timer, std::wasm
     sqlite
-      std::channels, std::fs, std::instant, std::random, std::timer, std::wasm
+      std::actors, std::calendar, std::fs, std::instant, std::random,
+      std::timer, std::wasm
     sqlkit
-      std::channels, std::fs (tests only)
+      std::actors, std::calendar, std::fs, std::instant, std::random,
+      std::system (tests only), std::timer, std::wasm
 
 nomi.toml has no [effects.self] or [effects.dependencies] table; nomi effects --write writes these
 ```
@@ -1320,6 +1322,7 @@ file that declares tests.
 | a test | `parses a date` |
 | a test in a group | `dates / parses a date` |
 | an attached test | `double //! test line 4` |
+| an attached test on a type's function, in its body or an `impl` | `Place.toward //! test lines 15-16` |
 | a test in a group's `subtests` block | `todo api [sqlite] / creates a todo` |
 
 So `--run '\[sqlite\]'` runs the sqlite row's tests, and `--run '^dates /
@@ -1340,7 +1343,7 @@ test result: ok. 4216 passed, 0 failed; 3 ran, 4213 unchanged
 
 A test has no effects when nothing it can reach writes output (`dbg`
 included), reads input, the clock, files, the network or the system's
-randomness, makes a channel or a task, starts a process, or reads a
+randomness, starts a task or an actor, starts a process, or reads a
 hash. Its result then depends on its code alone, so unchanged code cannot
 pass one run and fail the next. A test with effects always runs, and so
 does a test that last failed.
@@ -1423,8 +1426,8 @@ program the tests start reads it from `startup.env` as it reads any
 variable. `nomi run` does not set it. A `boot` that a test group's `boot`
 line calls gets the `Startup` that line builds, not the real environment,
 so a test passes the variable itself: `boot boot(Startup{env:
-{"NOMI_ENV" => "test"}})` ([App Fields, Defer &
-Context](/app-fields/#settings-per-environment)).
+{"NOMI_ENV" => "test"}})` ([App Fields &
+Defer](/app-fields/#settings-per-environment)).
 
 **The working directory.** A test file's working directory is its package
 root: the nearest directory at or above the file that holds a
@@ -1792,7 +1795,7 @@ browser. A plain `nomi run` of one serves it there, as `nomi run --web
 run --watch` refuses it before it starts.
 
 std::signals has no class: where no signal arrives (Windows, a browser,
-WASI), `signals.receiver` answers `Err(Unsupported)`. A class is about
+WASI), `signals.stream` answers `Err(Unsupported)`. A class is about
 what a target can do. What a project lets its program do, on any target,
 is an [effects list](#effects-lists).
 
@@ -1926,7 +1929,7 @@ const { exitCode, fatal } = await run("./app.wasm", {
   `OffscreenCanvas` the run says so on stderr, and the program stops at
   its first frame.
 
-The clock, `std::random`, tasks, channels and `sleep` work. Tasks share
+The clock, `std::random`, tasks, actors, streams and `sleep` work. Tasks share
 the worker's one thread, so a task that never yields starves the others.
 
 #### Working on it: `nomi run --web`
@@ -2496,7 +2499,7 @@ test `--line` would select, as `nomi run` and `nomi test` run them.
   launch sets `justMyCode` to false.
 - **Step back and reverse continue.** Going back replays the program from
   its start, with the input, clock, randomness and files the session
-  recorded. A program that starts a task or makes a channel cannot go
+  recorded. A program that starts a task cannot go
   back, and says why.
 - **Inspecting.** The call stack shows a callback under the operation
   that called it, and each frame's locals appear by their Nomi names. A

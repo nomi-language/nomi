@@ -31,7 +31,7 @@ pub fn receive(transmission: List<Int>) -> Result<List<Int>, String>
     data
     |> Iter.flatten()
     |> Iter.chunks(8)
-    |> Iter.filter(&(Iter.count(&1) == 8))
+    |> Iter.filter(fn list -> Iter.count(list) == 8)
     |> Iter.map(from_bits)
     |> Iter.to_list()
     |> Ok()

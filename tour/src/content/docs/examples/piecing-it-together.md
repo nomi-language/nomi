@@ -51,7 +51,8 @@ end
 
 /// The one puzzle `clues` describe: `InsufficientData` when more than one
 /// fits them, and `ContradictoryData` when none does.
-//! assert jigsaw_data({pieces: Some(6), rows: Some(3)}) |> Result.map(.columns) == Ok(2)
+//! assert Ok(jigsaw) = jigsaw_data({pieces: Some(6), rows: Some(3)})
+//! assert jigsaw.columns == 2
 //
 pub fn jigsaw_data(clues: Clues) -> Result<Jigsaw, Error>
     Some(rows) = row_candidates(clues) else return Err(.InsufficientData)
@@ -62,10 +63,10 @@ pub fn jigsaw_data(clues: Clues) -> Result<Jigsaw, Error>
         rows
         |> Iter.flat_map(fn rows ->
             columns_for(rows)
-            |> Iter.filter(&(&1 >= 1))
-            |> Iter.map(&puzzle(rows, &1))
+            |> Iter.filter(fn n -> n >= 1)
+            |> Iter.map(fn columns -> puzzle(rows, columns))
         end)
-        |> Iter.filter(&fits?(clues, &1))
+        |> Iter.filter(fn j -> fits?(clues, j))
         |> Iter.take(2)
         |> Iter.to_list()
 
@@ -104,17 +105,16 @@ fn fits?(clues: Clues, jigsaw: Jigsaw) -> Bool
         ]
         |> Iter.all_match?(fn (known, actual) -> agrees?(known, actual))
 
-    ratio_agrees = Iter.all_match?(
-        clues.aspect_ratio,
-        &Float.equal_within?(&1, jigsaw.aspect_ratio, 1e-9),
-    )
+    ratio_agrees = Iter.all_match?(clues.aspect_ratio, fn ratio ->
+        Float.equal_within?(ratio, jigsaw.aspect_ratio, 1e-9)
+    end)
 
     counts_agree and ratio_agrees and agrees?(clues.format, jigsaw.format)
 end
 
 /// Whether `actual` is the `known` value, when there is one.
 fn agrees?<T>(known: Option<T>, actual: T) -> Bool where T: Equatable
-    Iter.all_match?(known, &(&1 == actual))
+    Iter.all_match?(known, fn item -> item == actual)
 end
 
 /// The row counts worth trying: the known one, or every count up to a bound
@@ -285,10 +285,11 @@ test "puzzle with contradictory data"
 end
 ```
 <!-- expect
+ok jigsaw_data //! test lines 41-42
 ok jigsaw data (5 cases)
 ok puzzle with insufficient data
 ok puzzle with contradictory data
-test result: ok. 7 passed, 0 failed
+test result: ok. 8 passed, 0 failed
 -->
 
 ## How it's written

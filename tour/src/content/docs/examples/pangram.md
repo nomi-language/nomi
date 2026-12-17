@@ -22,7 +22,7 @@ pub fn pangram?(sentence: String) -> Bool
         |> String.to_codepoints()
         |> Iter.to_set()
 
-    Iter.all_match?('a'..='z', &(&1 in letters))
+    Iter.all_match?('a'..='z', fn c -> c in letters)
 end
 
 // FILE: pangram_test.nomi
@@ -70,7 +70,7 @@ test result: ok. 10 passed, 0 failed
   ranges are what style §20 recommends for ASCII enumeration.
   `Set.subset_of?(Iter.to_set('a'..='z'), letters)` works as well; I picked
   `Iter.all_match?` because it reads as the problem statement. The predicate is
-  `&(&1 in letters)`, a capture.
+  `fn c -> c in letters`.
 - Case is ignored with `String.fold_case`, the function for comparing
   without case, rather than `String.lowercase`.
 - The case "case insensitive" (uuid 2577bf54) is left out because canonical

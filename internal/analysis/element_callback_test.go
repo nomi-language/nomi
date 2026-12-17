@@ -20,11 +20,11 @@ func TestElementCallback_EveryFormTakesWhatTheRangeProves(t *testing.T) {
 	for _, call := range []string{
 		"Iter.map(1..=n, fn d -> verse(d))",
 		"Iter.map(1..=n, fn d: PositiveInt -> verse(d))",
-		"Iter.map(1..=n, &verse(&1))",
+		"Iter.map(1..=n, verse)",
 		"Iter.map(1..=n, verse)",
 		"1..=n |> Iter.map(fn d -> verse(d))",
 		"1..=n |> Iter.map(fn d: PositiveInt -> verse(d))",
-		"1..=n |> Iter.map(&verse(&1))",
+		"1..=n |> Iter.map(verse)",
 		"1..=n |> Iter.map(verse)",
 		"1..=n |> Iter.map(f: verse)",
 	} {

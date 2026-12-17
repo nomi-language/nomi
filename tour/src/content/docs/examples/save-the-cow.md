@@ -65,7 +65,7 @@ pub opaque struct Game
             .Lose                               -> Err(.AlreadyLost)
             .Ongoing when hidden?(game, letter) -> Ok(reveal(game, letter))
             .Ongoing when game.remaining_failures == 0 -> Ok({..game, state: .Lose})
-            .Ongoing -> Ok({..game, remaining_failures: .. - 1})
+            .Ongoing -> Ok({..game, remaining_failures: old - 1})
         end
     end
 
@@ -98,7 +98,7 @@ end
 /// `game` with `letter` revealed, won when that reveals the whole word.
 fn reveal(game: Game, letter: Codepoint) -> Game
     revealed = Set.insert(game.revealed, letter)
-    won = Iter.all_match?(game.word, &(&1 in revealed))
+    won = Iter.all_match?(game.word, fn c -> c in revealed)
 
     {..game, revealed:, state: if won then .Win else .Ongoing}
 end

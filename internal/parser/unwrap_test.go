@@ -16,9 +16,6 @@ func TestUnwrap_PrecedesEveryLiteral(t *testing.T) {
 		"must `raw`", `must Sql"x"`, "must Regex`x`",
 	} {
 		n := parseExpr(t, src)
-		if c, ok := n.(*ast.Capture); ok {
-			n = c.Body
-		}
 		if _, ok := n.(*ast.Unwrap); !ok {
 			t.Errorf("%s: %T at the top, want an Unwrap", src, n)
 		}
@@ -38,22 +35,6 @@ func TestUnwrap_DoesNotJoinLines(t *testing.T) {
 	}
 	if es, ok := nodes[1].(*ast.ExprStmt); !ok || tryShape(es.Expr) != "(not done)" {
 		t.Errorf("second statement: %#v", nodes[1])
-	}
-}
-
-// `&must Vector.get(v, &1)` is a capture whose body unwraps the call, not a
-// partial application, so its `&1` stays the capture's parameter.
-func TestUnwrap_CaptureBody(t *testing.T) {
-	c, ok := parseExpr(t, "&must Vector.get(v, &1)").(*ast.Capture)
-	if !ok {
-		t.Fatalf("not a capture")
-	}
-	u, ok := c.Body.(*ast.Unwrap)
-	if !ok || c.PartialCall() != nil {
-		t.Fatalf("body: %#v", c.Body)
-	}
-	if _, param := u.Expr.(*ast.Call).Args[1].(*ast.PlaceholderParam); !param {
-		t.Errorf("`&1` is not the capture's parameter")
 	}
 }
 

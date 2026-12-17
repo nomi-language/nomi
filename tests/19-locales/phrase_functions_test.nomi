@@ -24,7 +24,7 @@ phrase plain(total: Money, day: Date) `{$total}, {$day}`
 phrase weekday_and_day(day: Date) `{$day :datetime weekday=short day=numeric}`
 
 fn phrases(source: String) -> List<String>
-    compiler.check(source) |> Iter.map(&(&1.message)) |> Iter.to_list()
+    compiler.check(source) |> Iter.map(fn diagnostic -> diagnostic.message) |> Iter.to_list()
 end
 
 test "the money and date functions write in the reader's locale"

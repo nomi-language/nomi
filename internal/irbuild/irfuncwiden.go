@@ -67,9 +67,20 @@ func (bl *irScalarBuilder) funcWiden(at ast.Node, fn ir.Temp, have, want kind) (
 	call := ir.NewIndirectCall(pos, f.NewTemp(), ir.OrdinaryCall, inner, args...)
 	child.b.Append(call)
 	child.side(call.Dst(), irScalarSide{k: funcResult(have), deferrable: true})
-	result, rk, ok := child.convertTo(at, call.Dst(), funcResult(have), funcResult(want))
-	if !ok || rk != funcResult(want) {
-		return ir.NoTemp, false
+	var result ir.Temp
+	if funcResult(want) == kindUnit && bl.resultDropped(at, have) {
+		// The call nobody reads is the dropped statement (irdiscard.go),
+		// and the adapter answers Unit.
+		u := ir.NewUnit(pos, f.NewTemp())
+		child.b.Append(u)
+		result = u.Dst()
+	} else {
+		var rk kind
+		var ok bool
+		result, rk, ok = child.convertTo(at, call.Dst(), funcResult(have), funcResult(want))
+		if !ok || rk != funcResult(want) {
+			return ir.NoTemp, false
+		}
 	}
 	child.b.SetTerm(ir.NewReturn(pos, result))
 	bl.g.irRequireLint(f, "a function value widening adapter")
@@ -77,4 +88,18 @@ func (bl *irScalarBuilder) funcWiden(at ast.Node, fn ir.Temp, have, want kind) (
 	bl.b.Append(n)
 	bl.side(n.Dst(), irScalarSide{k: want})
 	return n.Dst(), true
+}
+
+// resultDropped reports whether the function value at, of kind have, is
+// called where its result is dropped: have answers another kind than
+// Unit, and the checker recorded that at's position wants a function
+// answering Unit (analysis.Conversion.DropsResult). funcWiden wraps such a
+// function in an adapter that answers Unit, and Iter.each, which drops
+// every result, takes as it is one whose `break` the adapter would hide.
+func (bl *irScalarBuilder) resultDropped(at ast.Node, have kind) bool {
+	if have.tag != tagFunc || funcResult(have) == kindUnit {
+		return false
+	}
+	rec := bl.conversionAt(at)
+	return rec != nil && rec.DropsResult()
 }

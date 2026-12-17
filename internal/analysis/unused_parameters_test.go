@@ -30,8 +30,8 @@ end`, "value"},
     42
 end`, "value"},
 		{"boot", `
-fn boot(startup: Startup) -> Result<{context: Context}, String>
-    Ok({context: Context.root()})
+fn boot(startup: Startup) -> Result<{port: Int}, String>
+    Ok({port: 3})
 end`, "startup"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

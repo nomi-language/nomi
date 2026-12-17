@@ -4,14 +4,18 @@ import (
 	"testing"
 )
 
+// returnOnlyDecl declares a generic function whose type parameter appears
+// only in its result, so nothing in a call's arguments solves it.
+const returnOnlyDecl = `fn empty<T>(_capacity: Int) -> List<T>
+  []
+end
+`
+
 // A binding whose RHS type still has an unsolved type param (return-only,
 // nothing on the line pins it) is rejected — it isn't locally determined.
-func TestLocallyDetermined_UnannotatedChannelNew_Rejected(t *testing.T) {
-	src := `import
-  std::channels.{Channel, Sender}
-end
-fn main() -> Unit
-  ch = Channel.buffered(4)
+func TestLocallyDetermined_UnannotatedReturnOnlyParam_Rejected(t *testing.T) {
+	src := returnOnlyDecl + `fn main() -> Unit
+  xs = empty(4)
 end`
 	expectErrorContaining(t, checkWithStdlib(src), "not locally determined")
 }
@@ -24,39 +28,30 @@ end`
 	expectErrorContaining(t, checkWithStdlib(src), "not locally determined")
 }
 
-// Forward use no longer rescues a binding: even though `send` later pins
-// the element type, the binding line itself isn't locally determined.
+// A forward use does not rescue a binding: even though `List.concat` later
+// pins the element type, the binding line itself isn't locally determined.
 func TestLocallyDetermined_ForwardUseDoesNotRescue(t *testing.T) {
-	src := `import
-  std::channels.{Channel, Sender}
-end
-fn main() -> Unit
-  ch = Channel.buffered(4)
-  r = Sender.send(ch.sender, 5)
+	src := returnOnlyDecl + `fn main() -> Unit
+  xs = empty(4)
+  r = List.concat(xs, [5])
 end`
 	expectErrorContaining(t, checkWithStdlib(src), "not locally determined")
 }
 
 // A turbofish on the RHS satisfies the rule (pins the type on the line).
 func TestLocallyDetermined_TurbofishSatisfies_Clean(t *testing.T) {
-	src := `import
-  std::channels.{Channel, Sender}
-end
-fn main() -> Unit
-  ch = Channel.buffered<Int>(4)
-  r = Sender.send(ch.sender, 5)
+	src := returnOnlyDecl + `fn main() -> Unit
+  xs = empty<Int>(4)
+  r = List.concat(xs, [5])
 end`
 	expectClean(t, checkWithStdlib(src))
 }
 
 // An LHS annotation satisfies the rule.
 func TestLocallyDetermined_AnnotationSatisfies_Clean(t *testing.T) {
-	src := `import
-  std::channels.{Channel, Sender}
-end
-fn main() -> Unit
-  ch: Channel<Int> = Channel.buffered(4)
-  r = Sender.send(ch.sender, 5)
+	src := returnOnlyDecl + `fn main() -> Unit
+  xs: List<Int> = empty(4)
+  r = List.concat(xs, [5])
 end`
 	expectClean(t, checkWithStdlib(src))
 }
@@ -73,10 +68,7 @@ end`
 
 // once bindings obey the rule too.
 func TestLocallyDetermined_OnceUndetermined_Rejected(t *testing.T) {
-	src := `import
-  std::channels.{Channel, Sender}
-end
-once shared = Channel.buffered(1)
+	src := returnOnlyDecl + `once shared = empty(1)
 fn main() -> Unit end`
 	expectErrorContaining(t, checkWithStdlib(src), "not locally determined")
 }

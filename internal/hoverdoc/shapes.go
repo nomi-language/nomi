@@ -10,9 +10,9 @@ import (
 
 // Hover on syntax no symbol covers: the punctuation of a shape-symbol
 // literal or pattern, a variant's leading `.` and opening `(`, the `..` of a
-// literal's spread (spreads.go), a pipe's `|>` (pipes.go), the `&1` of an
-// operator or a literal that makes it a function (lambdas.go), an operator
-// (operators.go), and a discard `_` (discards.go).
+// literal's spread (spreads.go), a pipe's `|>` (pipes.go), a lambda's `fn`
+// and `->` (lambdas.go), an operator (operators.go), and a discard `_`
+// (discards.go).
 //
 // An editor asks for the hover of the character under the cursor, which on
 // `Point{`, `[`, `.Circle{` or the `]` that ends a long literal is
@@ -73,13 +73,10 @@ type shapeSearch struct {
 	pipeOuter map[*ast.Binary]*ast.Binary
 	// pipedCalls are the calls that are a pipe's stage, lambdaArgs the
 	// lambdas passed to a call, and lambdaStages the lambdas of a `then`
-	// or `tap` stage (lambdas.go); captureArgs and captureStages are the
-	// same for captures.
-	pipedCalls    map[*ast.Call]bool
-	lambdaArgs    map[*ast.Lambda]lambdaArg
-	lambdaStages  map[*ast.Lambda]string
-	captureArgs   map[*ast.Capture]lambdaArg
-	captureStages map[*ast.Capture]string
+	// or `tap` stage (lambdas.go).
+	pipedCalls   map[*ast.Call]bool
+	lambdaArgs   map[*ast.Lambda]lambdaArg
+	lambdaStages map[*ast.Lambda]string
 	// refutable are the `_`s that stand where a match may fail, and
 	// conditionArms the `_` arms of a `case` with no subject (discards.go).
 	refutable     map[*ast.WildcardPattern]bool
@@ -90,9 +87,9 @@ type shapeSearch struct {
 	// literalSources are what expected each unnamed collection literal's
 	// type (literal_kinds.go).
 	literalSources map[ast.Node]literalSource
-	// positions names the field or key each `..` belongs to, built on
-	// the first hover of a `..` operand (currentPositions).
-	positions map[*ast.CurrentValue]string
+	// positions names each field or key of an update, by its value,
+	// built on the first hover of an `old` (currentPositions).
+	positions map[ast.Node]string
 }
 
 // claim offers the text at (line, col) of length n for the node n of extent
@@ -166,7 +163,7 @@ func (s *shapeSearch) visit(n ast.Node) {
 		s.collectionSpreads(n, "map", n.Spreads)
 	case *ast.TupleLit:
 		s.shape(n, n.Line, n.Col, nil, true, func() string { return s.collectionLit(n, nil) })
-	case *ast.CurrentValue:
+	case *ast.Ident:
 		s.currentValue(n)
 	case *ast.ListPattern:
 		s.shape(n, n.Line, n.Col, n.TypeName, true, func() string { return s.pattern(n) })
@@ -216,10 +213,6 @@ func (s *shapeSearch) visit(n ast.Node) {
 			ft, _ := analysis.ResolveTypeVar(s.fa.ExprTypes[n]).(*analysis.FuncType)
 			return ft
 		})
-	case *ast.Capture:
-		s.capture(n)
-	case *ast.FieldAccessor:
-		s.fieldAccessor(n)
 	case *ast.FuncDef:
 		s.funcKeyword(n)
 		s.discardParams(n.Params, func() *analysis.FuncType { return s.funcDefType(n) })
@@ -364,7 +357,6 @@ func (s *shapeSearch) nameSymbol(name ast.TypeExpr) *analysis.Symbol {
 // lambda.
 func (s *shapeSearch) notePipeStage(stage ast.Node) {
 	var lam *ast.Lambda
-	var capture *ast.Capture
 	word := ""
 	switch st := stage.(type) {
 	case *ast.Call:
@@ -374,16 +366,9 @@ func (s *shapeSearch) notePipeStage(stage ast.Node) {
 		s.pipedCalls[st] = true
 		return
 	case *ast.Then:
-		lam, capture, word = st.Lambda, st.Capture, "then"
+		lam, word = st.Lambda, "then"
 	case *ast.Tap:
-		lam, capture, word = st.Lambda, st.Capture, "tap"
-	}
-	if capture != nil {
-		if s.captureStages == nil {
-			s.captureStages = map[*ast.Capture]string{}
-		}
-		s.captureStages[capture] = word
-		return
+		lam, word = st.Lambda, "tap"
 	}
 	if lam == nil {
 		return

@@ -11,9 +11,12 @@ import std::io.{self, Reader, Writer}
 import std::net.{self, Connection}
 import std::supervisors.Supervisor
 import std::tls.{self, Certificate, ClientConfig, ClientHello, ConnectionState, Roots, ServerConfig}
+import std::tasks.Owner
 import std::url.Url
-import std::channels.{Channel, Receiver, Sender}
+import std::actors.Actor
+import std::actors.Turn.Ready
 import std::duration.Duration
+import std::timer
 
 struct App
     web: Supervisor
@@ -21,6 +24,23 @@ end
 
 fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{web: Supervisor.new(max_running: 8)})
+end
+
+// note adds event to what the hooks saw.
+fn note(events: Actor<List<String>>, event: String)
+    _ = Actor.update(events, fn seen -> Ready(seen + [event]))
+end
+
+// shut_down? answers whether on_shutdown has run, waiting up to tries
+// times 10 ms for it, since it runs on the task serving.
+fn shut_down?(events: Actor<List<String>>, tries: Int) -> Bool
+    seen = Actor.get(events, fn es -> Ready(Iter.any_match?(es, fn e -> e == "shutdown"))) |> Result.with_default(False)
+    if seen or tries == 0 then
+        seen
+    else
+        timer.sleep(Duration.milliseconds(10))
+        shut_down?(events, tries - 1)
+    end
 end
 
 fn who(request: Request) -> Response
@@ -32,28 +52,27 @@ end
 fn main()
     certificate = must Certificate.load("CERT", "KEY")
     trusted = ClientConfig{roots: Roots.Files(["CERT"])}
-    states: Channel<String> = Channel.buffered(64)
-    shutdowns: Channel<String> = Channel.buffered(4)
+    hooks: Actor<List<String>> = Actor.new(App.web, [])
 
     server = Server{
         address: "127.0.0.1:0",
         tls: Some(ServerConfig{
             certificates: [],
             certificate_for: Some(fn hello: ClientHello ->
-                _ = Sender.send(states.sender, "hello ${ClientHello.server_name(hello)} ${ClientHello.supports?(hello, certificate)}")
+                note(hooks, "hello ${ClientHello.server_name(hello)} ${ClientHello.supports?(hello, certificate)}")
                 Some(certificate)
             end),
         }),
         on_connection_state: Some(fn _address: String, state: ConnState ->
-            _ = Sender.send(states.sender, "state ${state}")
+            note(hooks, "state ${state}")
         end),
         on_shutdown: Some(fn ->
-            _ = Sender.send(shutdowns.sender, "shutdown")
+            note(hooks, "shutdown")
         end),
     }
 
     listener = must http.listen(server)
-    _ = Supervisor.spawn(App.web, fn -> http.serve(listener, who, App.web))
+    _ = Owner.spawn(App.web, fn -> http.serve(listener, who, App.web))
     tracer = Tracer.new()
 
     client = Client.new() |> must Client.with_tls({
@@ -74,11 +93,11 @@ fn main()
     refused = Client.fetch(refusing, Request{url:}) |> Result.map(fn _ -> "fetched") |> Result.map_err(fn e -> String.contains?("${e}", "no thanks"))
     io.print("refused ${refused}")
     Listener.shutdown(listener)
-    io.print("hello seen ${Receiver.receive(states.receiver)}")
-    io.print("shutdown seen ${Receiver.receive_within(shutdowns.receiver, Duration.seconds(5)) |> Result.ok?()}")
+    io.print("hello seen ${Actor.get(hooks, fn es -> Ready(Iter.find(es, fn x -> String.starts_with?(x, "hello "))))}")
+    io.print("shutdown seen ${shut_down?(hooks, 500)}")
 
     upgrades = must http.listen(Server{address: "127.0.0.1:0"})
-    _ = Supervisor.spawn(App.web, fn ->
+    _ = Owner.spawn(App.web, fn ->
         http.serve(upgrades, fn _r: Request ->
             Response.upgrade(headers: Headers[("Upgrade", "echo")], on_connection: fn c: Connection ->
                 line = must Reader.read_line(Connection.reader(c)) |> Option.with_default("")
@@ -99,7 +118,7 @@ fn main()
 
     plain = must net.listen("127.0.0.1:0")
     secure = must tls.wrap_listener(plain, ServerConfig{certificates: [certificate]})
-    _ = Supervisor.spawn(App.web, fn -> net.serve(secure, fn c: Connection ->
+    _ = Owner.spawn(App.web, fn -> net.serve(secure, fn c: Connection ->
         _ = Writer.write_text(Connection.writer(c), "wrapped\n")
     end, App.web))
     (sconn, keys) = Writer.collect(fn log -> must tls.dial(net.Listener.address(secure), {..trusted, server_name: Some("localhost"), key_log: Some(log)}))
@@ -122,7 +141,7 @@ func TestHooks_RunOnTheWaitingTask(t *testing.T) {
 		"response tls Some(True)",
 		"traced True True",
 		"refused Err(True)",
-		"hello seen",
+		"hello seen Ok(Some(hello localhost True))",
 		"shutdown seen True",
 		"upgrade HTTP/1.1 101 Switching Protocols",
 		"over it upgraded ping",

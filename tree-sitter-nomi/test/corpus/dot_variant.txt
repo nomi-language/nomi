@@ -1,0 +1,71 @@
+==========
+Variant shorthand as call arguments
+==========
+
+once lit = Iter.map(cells, .Off)
+once shades = paint(.Red, .Blue)
+
+---
+
+(source_file
+  (once_binding
+    (identifier)
+    (call_expression
+      (field_access
+        (type_identifier)
+        (identifier))
+      (identifier)
+      (dot_variant
+        (type_identifier))))
+  (once_binding
+    (identifier)
+    (call_expression
+      (identifier)
+      (dot_variant
+        (type_identifier))
+      (dot_variant
+        (type_identifier)))))
+
+==========
+Variant shorthand in a pipe stage's arguments
+==========
+
+once lit = cells |> Iter.fill(.On) |> Iter.to_list()
+
+---
+
+(source_file
+  (once_binding
+    (identifier)
+    (pipe_expression
+      (pipe_expression
+        (identifier)
+        (call_expression
+          (field_access
+            (type_identifier)
+            (identifier))
+          (dot_variant
+            (type_identifier))))
+      (call_expression
+        (field_access
+          (type_identifier)
+          (identifier))))))
+
+==========
+Variant shorthand as a function's tail
+==========
+
+fn off() -> Light
+    .Off
+end
+
+---
+
+(source_file
+  (function_definition
+    (identifier)
+    (parameters)
+    (type_identifier)
+    (body
+      (dot_variant
+        (type_identifier)))))

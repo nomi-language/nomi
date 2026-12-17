@@ -27,8 +27,8 @@ type CallShape struct {
 //
 // It answers nil rather than a guess: when an argument does not unify, when
 // a type parameter the result names stays unsolved (an argument whose type
-// is unknown, such as a lambda whose parameter types need inference), when
-// the call is a partial application (`&1`), and when an argument's type
+// is unknown, such as a lambda whose parameter types need inference), and
+// when an argument's type
 // holds an unsolved inference variable, which unification would bind in
 // the analysis it was read from.
 func (fa *FileAnalysis) CallResultType(ft *FuncType, call CallShape) Type {
@@ -38,52 +38,8 @@ func (fa *FileAnalysis) CallResultType(ft *FuncType, call CallShape) Type {
 	if !ContainsTypeParam(ft.Return) {
 		return ft.Return
 	}
-	subs, _, ok := fa.solveCallShape(ft, call, -1)
-	if !ok {
+	if containsTypeVar(ft) {
 		return nil
-	}
-	result := Substitute(ft.Return, subs)
-	for _, tp := range collectOrderedTypeParams(&FuncType{Return: result}) {
-		if calleeOwns(ft, tp) {
-			return nil
-		}
-	}
-	return result
-}
-
-// CallArgParamType is the type of the parameter that argument argIndex of a
-// call to ft fills, with the callee's type parameters substituted as far as
-// the call's other arguments and the piped value solve them. The argument
-// itself is not read. The editor asks it what a field accessor being typed
-// reads from: in `Iter.map(users, .na)` the accessor fills `(T) -> U`, and
-// `users` solves T. Nil when the argument fills no parameter or the other
-// arguments do not unify.
-func (fa *FileAnalysis) CallArgParamType(ft *FuncType, call CallShape, argIndex int) Type {
-	if ft == nil || argIndex < 0 || argIndex >= len(call.Args) {
-		return nil
-	}
-	subs, slots, ok := fa.solveCallShape(ft, call, argIndex)
-	if !ok {
-		return nil
-	}
-	slot := -1
-	if na, isNamed := call.Args[argIndex].(*ast.NamedArg); isNamed {
-		slot = namedArgSlot(na.Name, call.ParamNames)
-	} else if argIndex < len(slots) {
-		slot = slots[argIndex]
-	}
-	if slot < 0 || slot >= len(ft.Params) {
-		return nil
-	}
-	return Substitute(ft.Params[slot], subs)
-}
-
-// solveCallShape solves ft's type parameters from a call's arguments as
-// CallResultType describes, skipping argument skip (-1 skips none), and
-// returns the substitution with each written argument's parameter slot.
-func (fa *FileAnalysis) solveCallShape(ft *FuncType, call CallShape, skip int) (map[*TypeParam_]Type, []int, bool) {
-	if callHasPlaceholder(call.Args) || containsTypeVar(ft) {
-		return nil, nil, false
 	}
 	subs := map[*TypeParam_]Type{}
 	impls, implTypeArgs := fa.implsContext(), fa.implTypeArgsContext()
@@ -97,19 +53,15 @@ func (fa *FileAnalysis) solveCallShape(ft *FuncType, call CallShape, skip int) (
 		}
 		return UnifyInto(ft.Params[slot], argTy, subs, impls, implTypeArgs, nil) == nil
 	}
-	var slots []int
+	piped := 0
 	if call.Piped {
 		if !bind(0, call.PipedType) {
-			return nil, nil, false
+			return nil
 		}
-		slots = positionalSlots(call.Args, 1, call.ParamNames, ft.Params)
-	} else {
-		slots = positionalSlots(call.Args, 0, call.ParamNames, ft.Params)
+		piped = 1
 	}
+	slots := fa.positionalSlots(call.Args, piped, call.ParamNames, ft.Params)
 	for i, arg := range call.Args {
-		if i == skip {
-			continue
-		}
 		slot := -1
 		if na, ok := arg.(*ast.NamedArg); ok {
 			slot = namedArgSlot(na.Name, call.ParamNames)
@@ -125,10 +77,16 @@ func (fa *FileAnalysis) solveCallShape(ft *FuncType, call CallShape, skip int) (
 			argTy = call.ArgType(arg)
 		}
 		if !bind(slot, argTy) {
-			return nil, nil, false
+			return nil
 		}
 	}
-	return subs, slots, true
+	result := Substitute(ft.Return, subs)
+	for _, tp := range collectOrderedTypeParams(&FuncType{Return: result}) {
+		if calleeOwns(ft, tp) {
+			return nil
+		}
+	}
+	return result
 }
 
 // calleeOwns reports whether tp is one of the type parameters ft's

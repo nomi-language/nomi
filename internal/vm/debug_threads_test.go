@@ -19,8 +19,8 @@ fn work(n: Int) -> Int
 end
 
 fn main()
-  v = concurrent
-    t = Task.spawn(fn -> work(0))
+  v = concurrent scope
+    t = Task.spawn(scope, fn -> work(0))
     Task.await(t)
   end
   io.print("${v}")
@@ -51,7 +51,7 @@ func TestDebug_ATaskFailureStopsInTheTaskAndAgainWhereItIsAwaited(t *testing.T) 
 	}
 	s.d.Continue()
 	st = s.stop()
-	s.at(st, vm.StopTaskFailure, "<concurrent>:12 concurrent:10 main:10", "t: Task<Int> = <task>")
+	s.at(st, vm.StopTaskFailure, "<concurrent>:12 concurrent:10 main:10", "scope: Scope = Scope, t: Task<Int> = <task>")
 	if !strings.Contains(st.Text, "is too large") {
 		t.Fatalf("the failure's text: %q", st.Text)
 	}
@@ -93,9 +93,9 @@ fn work(n: Int) -> Int
 end
 
 fn main()
-  v = concurrent
-    a = Task.spawn(fn -> work(1))
-    b = Task.spawn(fn -> work(2))
+  v = concurrent scope
+    a = Task.spawn(scope, fn -> work(1))
+    b = Task.spawn(scope, fn -> work(2))
     Task.await(a) + Task.await(b)
   end
   io.print("${v}")

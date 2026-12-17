@@ -31,8 +31,7 @@ func irCallSite(at ast.Node) ir.CallSite {
 // second use: a POINTER where this package has one for the declaration
 // (`*fnSig`, `*stdFunc`, `*implItem`, `*fileFunc`, `*ifaceMethod`), and the
 // module-qualified Nomi name where this package's own table is keyed by name —
-// the `rt`-builtin families for `List`, `Map`, `Set`, `Vector`, `Channel` and
-// `Task`, whose entries are struct VALUES in a `map[string]…` and have no
+// the `rt`-builtin families for `List`, `Map`, `Set`, `Vector` and `Task`, whose entries are struct VALUES in a `map[string]…` and have no
 // address.
 //
 // A STRING TOKEN AND A POINTER TOKEN CANNOT COLLIDE, which is what makes the

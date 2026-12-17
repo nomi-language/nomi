@@ -100,9 +100,6 @@ func compoundOperator(tt token.TokenType) bool {
 // `User{name: "a"}`, `{x: 1}`, `vec![1, 2]`. nil when the operand starts
 // as Nomi's do.
 func (p *Parser) confusedOperand() error {
-	if err := p.confusedCapture(); err != nil {
-		return err
-	}
 	t, n1, n2 := p.peek(), p.peekAt(1), p.peekAt(2)
 	switch t.Type {
 	case token.IDENT:
@@ -243,64 +240,4 @@ func (p *Parser) commaListOnLine(offset int) bool {
 			}
 		}
 	}
-}
-
-// confusedCapture is the error for a capture written as Elixir's
-// formatter writes one, `& &1.amount` or `& &1 * 2`: in Nomi an
-// expression capture holds its body in parentheses, `&(&1 * 2)`, and a
-// body that only reads a field of `&1` is the field accessor `.amount`.
-// The body runs to the first `,` or closing bracket at its own depth on
-// the `&`'s line. nil when the `&` is not one the lexer refused for its
-// space, or no `&1` follows it.
-func (p *Parser) confusedCapture() error {
-	amp, first := p.peek(), p.peekAt(1)
-	if amp.Type != token.ILLEGAL || amp.Lexeme != "&" || first.Type != token.PLACEHOLDER || first.Line != amp.Line {
-		return nil
-	}
-	depth, end := 0, 1
-	for i := 1; ; i++ {
-		tok := p.peekAt(i)
-		if tok.Type == token.EOF || tok.Type == token.NEWLINE || tok.Line != amp.Line {
-			break
-		}
-		switch tok.Type {
-		case token.LPAREN, token.LBRACKET, token.LBRACE:
-			depth++
-		case token.RPAREN, token.RBRACKET, token.RBRACE:
-			depth--
-		case token.COMMA:
-			if depth == 0 {
-				depth = -1
-			}
-		}
-		if depth < 0 {
-			break
-		}
-		end = i
-	}
-	last := p.peekAt(end)
-	endCol := last.Col + len(last.Lexeme)
-	accessor := ""
-	if first.Lexeme == "&1" && end >= 3 && (end-1)%2 == 0 {
-		for i := 2; i <= end; i += 2 {
-			dot, name := p.peekAt(i), p.peekAt(i+1)
-			if dot.Type != token.DOT || name.Type != token.IDENT {
-				accessor = ""
-				break
-			}
-			accessor += "." + name.Lexeme
-		}
-	}
-	if accessor != "" {
-		return ParseError{Line: amp.Line, Col: amp.Col,
-			Message: fmt.Sprintf("a function that only reads a field is the field accessor `%s`", accessor),
-			Hints:   []string{"an expression capture holds its body in parentheses: `&(&1 * 2)`"},
-			Fix:     Replace("Write `"+accessor+"`", amp.Line, amp.Col, last.Line, endCol, accessor)}
-	}
-	return ParseError{Line: amp.Line, Col: amp.Col,
-		Message: "an expression capture holds its body in parentheses: write `&(...)`, as in `&(&1 * 2)`",
-		Fix: &Fix{Title: "Add the parentheses", Edits: []Edit{
-			{Start: Pos{amp.Line, amp.Col}, End: Pos{first.Line, first.Col}, Text: "&("},
-			{Start: Pos{last.Line, endCol}, End: Pos{last.Line, endCol}, Text: ")"},
-		}}}
 }

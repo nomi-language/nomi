@@ -1,4 +1,5 @@
 import
+    std::bytes.Builder
     std::embed.Files
     std::fs.{self, Dir}
     sqlite::internal::engine.{self, Answer, Cell, Engine, Failure, Stepped}
@@ -136,6 +137,43 @@ test "a file database is written through the file layer and read back"
     assert engine.close(again, db2) == Ok(Unit)
 end
 
+/// A file database in the sandbox's `/work`, with a transaction open
+/// that holds the database file and its journal open, run into a trap: a
+/// statement whose input says its SQL runs past the engine's memory. What
+/// each operation answered, and how many files the engine had open.
+fn trapped_in_a_transaction() -> Result<(Result<Bytes, Failure>, Result<Unit, Failure>), Failure>
+    d = fs.open_dir("/work") |> try Result.map_err(fn e -> Failure.Fault{message: "${e}"})
+    defer Dir.close(d)
+
+    e =
+        engine.start(vfs.Place{dir: Some(d)})
+        |> try Result.map_err(fn message -> Failure.Fault{message:})
+
+    defer engine.stop(e)
+    db = try engine.open(e, "t.db")
+    _ = try engine.exec(e, db, "CREATE TABLE t (n); BEGIN; INSERT INTO t VALUES (1)", [])
+
+    past =
+        Builder.new()
+        |> Builder.push_int32_le(db)
+        |> Builder.push_int32_le(2_000_000_000)
+        |> Builder.to_bytes()
+
+    trapped = engine.call(e, "exec", past)
+    Ok((trapped, engine.alive(e)))
+end
+
+// A trap leaves the engine dead with files open; stopping it takes the
+// instance's table of files back and closes every one.
+test "a trapped engine's files are closed when it stops"
+    ran = fs::testing.run(fs::testing.Sandbox{}, trapped_in_a_transaction)
+    (trapped, alive) = try ran.value
+    assert trapped is Err(.Fault{..})
+    assert alive is Err(.Fault{..})
+    assert Iter.contains?(ran.log, "open /work/t.db-journal")
+    assert ran.open == []
+end
+
 embed recorded `engine/sqlite3.wasm.sha256`
 
 // engine/build.sh records the SHA-256 of the module it builds; the module
@@ -172,7 +210,7 @@ test "SQLite is compiled with what the driver needs"
         "THREADSAFE=0",
     ]
 
-    assert wanted |> Iter.reject(&Set.contains?(options, &1)) |> Iter.to_list() == []
+    assert wanted |> Iter.reject(fn text -> Set.contains?(options, text)) |> Iter.to_list() == []
 
     assert (try engine.exec(
         e,

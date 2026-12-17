@@ -4,6 +4,7 @@ import
     std::json.Json
     std::sql.{self, Conn, Row, Sql, Value}
     std::sql::testing.Fake
+    std::tasks.Owner
     codegen.{self, Schema, Stamp}
     databases.{self, Database}
     described.{Column, QueryError, Table, TableColumn}
@@ -997,8 +998,9 @@ end
 
 // --- the runtime ---------------------------------------------------------
 // A fake connection whose every query returns rows of one column `n`.
-fn numbers(values: List<Value>) -> Fake
+fn numbers(owner: Owner, values: List<Value>) -> Fake
     Fake.new(
+        owner,
         answer: fn statement, _ ->
             query = "${statement}"
 
@@ -1007,7 +1009,7 @@ fn numbers(values: List<Value>) -> Fake
                 |> Iter.map(fn v -> Row.new(query, [("n", v)]))
                 |> Iter.to_list()
             )
-        end
+        end,
     )
 end
 
@@ -1016,46 +1018,66 @@ fn n_rows(conn: Conn) -> Rows<Int>
 end
 
 test "Rows.fold folds each row in order"
-    rows = n_rows(numbers([Value.Int(1), Value.Int(2), Value.Int(3)]))
-    assert Rows.fold(rows, [], fn acc, n -> acc + [n]) == Ok([1, 2, 3])
-    assert Rows.to_list(rows) == Ok([1, 2, 3])
+    concurrent scope
+        rows = n_rows(numbers(scope, [Value.Int(1), Value.Int(2), Value.Int(3)]))
+        assert Rows.fold(rows, [], fn acc, n -> acc + [n]) == Ok([1, 2, 3])
+        assert Rows.to_list(rows) == Ok([1, 2, 3])
+
+        Ok(Unit)
+    end
 end
 
 test "a row that does not decode stops Rows.fold with its error"
-    rows = n_rows(numbers([Value.Int(1), Value.Text("two"), Value.Int(3)]))
+    concurrent scope
+        rows = n_rows(numbers(scope, [Value.Int(1), Value.Text("two"), Value.Int(3)]))
 
-    assert Rows.fold(rows, 0, fn acc, n -> acc + n)
-        == Err(sql.Error.Decode{query: "n_rows", column: "n", expected: "Int", found: "Text"})
+        assert Rows.fold(rows, 0, fn acc, n -> acc + n)
+            == Err(sql.Error.Decode{query: "n_rows", column: "n", expected: "Int", found: "Text"})
+
+        Ok(Unit)
+    end
 end
 
 test "a NULL in a column asserted never NULL names the query and the column"
-    conn = numbers([Value.Null])
+    concurrent scope
+        conn = numbers(scope, [Value.Null])
 
-    rows = runtime.list(conn, "totals", Sql"SELECT n FROM t", fn row ->
-        runtime.int<Int>("totals", row, 0)
-    end)
+        rows = runtime.list(conn, "totals", Sql"SELECT n FROM t", fn row ->
+            runtime.int<Int>("totals", row, 0)
+        end)
 
-    assert rows == Err(sql.Error.UnexpectedNull{query: "totals", column: "n"})
+        assert rows == Err(sql.Error.UnexpectedNull{query: "totals", column: "n"})
+
+        Ok(Unit)
+    end
 end
 
 test "an expression's number reads as a wider number type"
-    conn = numbers([Value.Int(30), Value.Float(2.5)])
+    concurrent scope
+        conn = numbers(scope, [Value.Int(30), Value.Float(2.5)])
 
-    rows = runtime.list(conn, "sums", Sql"SELECT n FROM t", fn row ->
-        runtime.value<Decimal>("sums", row, 0)
-    end)
+        rows = runtime.list(conn, "sums", Sql"SELECT n FROM t", fn row ->
+            runtime.value<Decimal>("sums", row, 0)
+        end)
 
-    assert rows == Ok([30d, 2.5d])
+        assert rows == Ok([30d, 2.5d])
+
+        Ok(Unit)
+    end
 end
 
 test "a float that is not exactly a short decimal is not read as one"
-    conn = numbers([Value.Float(0.1 + 0.2)])
+    concurrent scope
+        conn = numbers(scope, [Value.Float(0.1 + 0.2)])
 
-    rows = runtime.list(conn, "sums", Sql"SELECT n FROM t", fn row ->
-        runtime.value<Decimal>("sums", row, 0)
-    end)
+        rows = runtime.list(conn, "sums", Sql"SELECT n FROM t", fn row ->
+            runtime.value<Decimal>("sums", row, 0)
+        end)
 
-    assert Result.err?(rows)
+        assert Result.err?(rows)
+
+        Ok(Unit)
+    end
 end
 
 // The text of each Decimal read at scale 2, or the error's message.
@@ -1102,35 +1124,43 @@ test "a DECIMAL(p, s) column reads at its scale, exactly or not at all"
 end
 
 test "one and optional count the rows"
-    two = numbers([Value.Int(1), Value.Int(2)])
-    none = numbers([])
-    read = fn row: Row -> runtime.int<Int>("q", row, 0)
+    concurrent scope
+        two = numbers(scope, [Value.Int(1), Value.Int(2)])
+        none = numbers(scope, [])
+        read = fn row: Row -> runtime.int<Int>("q", row, 0)
 
-    assert runtime.one(two, "q", Sql"SELECT n", read)
-        == Err(sql.Error.RowCount{query: "q", expected: "exactly one", found: 2})
+        assert runtime.one(two, "q", Sql"SELECT n", read)
+            == Err(sql.Error.RowCount{query: "q", expected: "exactly one", found: 2})
 
-    assert runtime.optional(none, "q", Sql"SELECT n", read) == Ok(None)
+        assert runtime.optional(none, "q", Sql"SELECT n", read) == Ok(None)
 
-    assert runtime.optional(two, "q", Sql"SELECT n", read)
-        == Err(sql.Error.RowCount{query: "q", expected: "at most one", found: 2})
+        assert runtime.optional(two, "q", Sql"SELECT n", read)
+            == Err(sql.Error.RowCount{query: "q", expected: "at most one", found: 2})
+
+        Ok(Unit)
+    end
 end
 
 // --- migrations ----------------------------------------------------------
 // Opens the database file at path, migrates it, and closes it.
 fn migrate_file(path: String, migrations: List<Migration>) -> Result<Unit, sql.Error>
-    db = try sqlite.open(path)
-    defer sql.close_quietly(db)
+    concurrent scope
+        db = try sqlite.open(scope, path)
+        defer sql.close_quietly(db)
 
-    try sqlkit.migrate(db, migrations)
-    Conn.close(db)
+        try sqlkit.migrate(db, migrations)
+        Conn.close(db)
+    end
 end
 
 fn applied(path: String) -> Result<List<String>, sql.Error>
-    db = try sqlite.open(path)
-    defer sql.close_quietly(db)
+    concurrent scope
+        db = try sqlite.open(scope, path)
+        defer sql.close_quietly(db)
 
-    rows = try Conn.query(db, Sql"SELECT version FROM nomi_migrations ORDER BY version")
-    rows |> Iter.map(fn row -> Row.get<String>(row, "version")) |> Result.collect()
+        rows = try Conn.query(db, Sql"SELECT version FROM nomi_migrations ORDER BY version")
+        rows |> Iter.map(fn row -> Row.get<String>(row, "version")) |> Result.collect()
+    end
 end
 
 test "migrate runs only the migrations a database file has not run, and refuses a changed one"

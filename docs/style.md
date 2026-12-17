@@ -130,9 +130,11 @@ import a variant you only match with the dot form.
 
 Use a file by its short name, the last part of its path: `import db::posts`,
 then `posts.find(1)`. Where the short name is ambiguous (two files share it)
-or taken (a declaration has it), import the directory and write `dir::file`
-at the use; alias the file only where a directory import does not help (spec
-§14 *Short names*, *Directory imports*; tour: [Modules &
+or taken (a declaration has it), import what is above the file, a directory
+or a file, and write the path at the use: `db::notifications`,
+`http::testing`, `sqlite::jobs`. Don't write `as` where a path names the
+file; alias a file only where nothing above it can be named (spec §14
+*Short names*, *Directory imports*; tour: [Modules &
 Imports](/modules-and-imports/#short-names-and-directory-imports)). The path
 says which file at the use itself; an alias is one more name to look up.
 
@@ -178,8 +180,9 @@ Split a file's name into words as any other value name is split:
 file holds tests, since `_test.nomi` is what marks a test file. A module that
 helps test another sits beside it as `testing`: `std::sql::testing` holds
 the fake `Conn` and the conformance suite, and
-code calls it `testing.conformance(...)`. A file that imports two of them
-names each after its parent: `import std::fs::testing as fs_testing`.
+code calls it `testing.conformance(...)`. A file that uses two of them
+imports their parents and writes `fs::testing` and `process::testing`, never
+`fs_testing`.
 
 Don't repeat the file's name in a type the file is about. A module with one
 error type calls it `Error`, and code outside writes it with the file's name:
@@ -189,7 +192,7 @@ error types names each for what failed: `Json.DecodeError`,
 `NumberParseError`.
 
 ```nomi
-import std::uuid.Uuid
+import std::uuid.{self, Uuid}
 
 fn read_id(text: String) -> Result<Uuid, uuid.Error>
     Uuid.parse(text)
@@ -354,7 +357,7 @@ Iter.to_set([1, 2, 3])
 - A nested call that is not the first argument stays nested:
   `Map.put(m, k, compute(v))`, `Cipher.decode(cipher, Cipher.encode(cipher, plaintext))`.
   `compute(v)` is a value being stored, not the pipeline subject. Reach for
-  `|> then &f(a, &1)` only when the nested call is the subject and its value
+  `|> then fn v -> f(a, v)` only when the nested call is the subject and its value
   goes elsewhere than the first argument.
 - A recursive call with several arguments may keep a nested first argument
   too, so that its arguments line up with the parameters they replace:
@@ -369,7 +372,7 @@ Iter.to_set([1, 2, 3])
 - A `|>` chain can feed equality or ordering directly:
   `xs |> Iter.to_list() == [1, 2, 3]`.
 - A `|>` chain can be an operand of `and` or `or` directly:
-  `Iter.empty?(run) or Iter.windows(list, Iter.count(run)) |> Iter.any_match?(&(&1 == run))`.
+  `Iter.empty?(run) or Iter.windows(list, Iter.count(run)) |> Iter.contains?(run)`.
   Don't bind it first: a binding runs the chain even when the other operand
   already decides the result, and the operator would not.
 - For arithmetic, concatenation and other expression-building operators, bind
@@ -428,7 +431,7 @@ output where a Debug rendering is part of the program's behavior.
 - `|> tap fn v -> ...` is an effect the program keeps, such as a log line or a
   progress message, run on the value without changing it. Its lambda returns
   `Unit`. A function that takes the value as it is goes by name, `|> tap
-  log_line`, not `|> tap &log_line(&1)`.
+  log_line`, not `|> tap fn line -> log_line(line)`.
 - `|> then fn v -> ...` replaces the value with the lambda's result.
 
 ```nomi
@@ -481,37 +484,24 @@ case that stringifies before printing is feeding `+` concatenation
 is the parallel shorthand for the Debug rendering and returns `Unit`. Use
 `dbg` (§8) to inspect a value without breaking an expression or pipeline.
 
-### 10. Read a field with `.name`, not `fn x -> x.name`
+### 10. Pass a function by its name, and anything else as a lambda
 
-Where a function only reads a field, pass the field accessor (spec §7 *Field
-Accessors*; tour: [Structs, Enums & Distinct Types](/structs-enums-distinct/#field-accessors)).
-It says the one thing the lambda says, without a parameter name
-to invent:
-
-```nomi
-names = users |> Iter.map(.name) |> Iter.to_list()
-
-youngest_first = Iter.sort_by(users, .age)
-
-cities = users |> Iter.map(.address.city) |> Iter.to_list()
-```
-
-Keep the lambda when its body does more than read fields: a computation
-(`fn u -> u.age + 1`), a call (`fn u -> String.uppercase(u.name)`), or a condition
-(`fn u -> u.age > 18`). Don't pipe into an accessor; read the field from the
-value: `user.name`, not `user |> .name`.
-
-A tuple's items are read the same way, `.first` and `.second`, when the
-tuple was built a line or two above, where the reader can see what each part
-is:
+Where a function already does the job, pass its name. A lambda that only
+calls it adds a parameter name to invent:
+`Iter.map(words, String.length)`, not `Iter.map(words, fn w -> String.length(w))`.
+Anything else, a field read included, is a lambda, its parameter named for
+the element:
 
 ```nomi
-message |> Iter.zip(zigzag(rails)) |> Iter.sort_by(.second) |> Iter.map(.first)
+names = users |> Iter.map(fn user -> user.name) |> Iter.to_list()
+
+youngest_first = Iter.sort_by(users, fn user -> user.age)
+
+cities = users |> Iter.map(fn user -> user.address.city) |> Iter.to_list()
 ```
 
-When the tuple was built far from where it is read, such as in another
-function or a `once`, take it apart in the lambda instead, so the names say
-what the parts are: `Iter.map(roster, fn (name, _grade) -> name)`.
+Take a tuple apart in the lambda, so the names say what the parts are:
+`Iter.map(roster, fn (name, _grade) -> name)`.
 
 ### 11. Pass a constructor, not `fn x -> Some(x)`
 
@@ -523,7 +513,7 @@ Where a function only wraps its argument, pass the constructor itself (spec
 invent:
 
 ```nomi
-ids = rows |> Iter.map(.id) |> Iter.map(UserId) |> Iter.to_list()
+ids = rows |> Iter.map(fn row -> row.id) |> Iter.map(UserId) |> Iter.to_list()
 
 somes: List<Option<Int>> = Iter.map(ns, Some) |> Iter.to_list()
 
@@ -666,7 +656,7 @@ derive Hashable for Nucleotide
 derive Variants for Nucleotide
 
 fn no_counts() -> Map<Nucleotide, Int>
-    Nucleotide.variants() |> Iter.map(&(&1, 0)) |> Iter.to_map()
+    Nucleotide.variants() |> Iter.map(fn n -> (n, 0)) |> Iter.to_map()
 end
 ```
 
@@ -686,7 +676,7 @@ fn code(color: Color) -> Int
 end
 ```
 
-not `Color.variants() |> Iter.find_index(&(&1 == color))`, a search whose
+not `Color.variants() |> Iter.find_index(fn c -> c == color)`, a search whose
 `None` the reader has to prove cannot happen, and whose results change when
 someone reorders the enum.
 
@@ -792,7 +782,7 @@ fn divide(x: Int, y: Int) -> (Int, Int)
 end
 
 fn step(point: {x: Int, y: Int}) -> {x: Int, y: Int}
-    {..point, y: .. + 1}
+    {..point, y: old + 1}
 end
 ```
 
@@ -801,8 +791,8 @@ Updates*), write the bare `..`
 (`{..user, address: {.., city: "NYC"}}`; repeating the path as a base,
 `{..user.address, city: "NYC"}`, is a compile error). Write a literal
 without `..` only when the field gets a whole new value. A new value
-computed from the old one reads it as `..` too: `{..user, visits: .. + 1}`
-and `address: {.., street: rename(..)}`, not `rename(user.address.street)`,
+computed from the old one reads it as `old`: `{..user, visits: old + 1}`
+and `address: {.., street: rename(old)}`, not `rename(user.address.street)`,
 which repeats the path the field already names.
 
 ### 18. Read a distinct's value by destructuring
@@ -968,7 +958,7 @@ end
 ```
 
 A predicate that only tests a pattern needs no function of its own: pass a
-capture, `Iter.filter(&(&1 is .Item(_)))`, or `Iter.reject(&(&1 is None))`.
+lambda, `Iter.filter(fn b -> b is .Item(_))`, or `Iter.reject(fn x -> x is None)`.
 An equality test against one value stays `==` (`state == .Open`); `is` reads
 better once the pattern has a payload, a wildcard or an `or`
 (`state is (.Open or .Paused)`).
@@ -1115,14 +1105,13 @@ something is false is `refute x` (spec §17 *Assertions*), not `assert not x`. A
 `Iter.reject`:
 
 ```nomi
-fresh = Iter.reject(candidates, &(&1 in seen))
+fresh = Iter.reject(candidates, fn c -> c in seen)
 ```
 
 not `Iter.filter(fn c -> not c in seen)`. Elsewhere a negated
 call reads well as a `not` pipe stage when the value is already flowing
 through a pipeline (`name |> String.trim() |> not Iter.empty?()`), and as
-a plain `not f(x)` otherwise. When `Iter.reject` does not fit a capture,
-write `&(not f(&1))`.
+a plain `not f(x)` otherwise.
 
 ## Failure
 
@@ -1282,7 +1271,7 @@ default would hide the bug instead:
 ```nomi
 // every student is in Student.variants(), so the search cannot miss
 fn position(student: Student) -> Int
-    Some(i) = Student.variants() |> Iter.find_index(&(&1 == student)) else
+    Some(i) = Student.variants() |> Iter.find_index(fn s -> s == student) else
         unreachable "every student is listed"
     end
     i
@@ -1360,8 +1349,8 @@ end
 not `Iter.any_match?(reserved, fn r -> r == name)`, which spells out the comparison
 `in` makes. Keep `Iter.any_match?` for a predicate other than `==`, and
 `Iter.contains?` for a lazy pipeline, which has no `Contains` impl. A
-predicate that only tests membership needs no lambda:
-`Iter.reject(&(&1 in seen))`. Name the function (`Set.contains?`) only where
+predicate that only tests membership is a lambda over `in`:
+`Iter.reject(fn c -> c in seen)`. Name the function (`Set.contains?`) only where
 a function value is wanted. A `List`, `Vector`, `Bytes` or `Iter` lookup is
 a linear scan, so a value looked up repeatedly belongs in a `Set`: convert
 once with `Iter.to_set` and test that.
@@ -1404,7 +1393,7 @@ rows and columns by index, as a matrix does.
 fold that starts from the empty sum and adds each element is `Iter.sum`:
 
 ```nomi
-total = prices |> Iter.map(.cents) |> Iter.sum()
+total = prices |> Iter.map(fn price -> price.cents) |> Iter.sum()
 ```
 
 not `Iter.reduce(0, fn total, n -> total + n)`, which spells out the starting
@@ -1451,8 +1440,7 @@ total = Iter.reduce(orders, 0, add_order)
 ```
 
 not `Iter.reduce(orders, 0, fn total, o -> add_order(total, o))`, a lambda
-that only passes its parameters on. A capture is passed the same way:
-`Iter.reduce(counts, {}, &Map.merge_with(&1, &2, Int.add))`.
+that only passes its parameters on.
 `Iter.loop` takes a named step the same way, `Iter.loop(start, step)`.
 
 ### 34. Number elements with `Iter.with_index`, not a counter in the state
@@ -1497,7 +1485,7 @@ Each fits a different shape of repetition:
 // a sequence: iterate, then cut it
 fn steps(number: Int) -> Int
     Iter.iterate(number, next)
-    |> Iter.take_while(&(&1 != 1))
+    |> Iter.take_while(fn n -> n != 1)
     |> Iter.count()
 end
 
@@ -1559,8 +1547,8 @@ arithmetic:
 table = Iter.sort_by(standings, fn s -> (Reverse.of(s.points), s.team))
 ```
 
-Don't chain stable sorts, `|> Iter.sort_by(.team)` and then
-`|> Iter.sort_by(Direction.Descending, .points)`: the reader has to know the
+Don't chain stable sorts, `|> Iter.sort_by(fn s -> s.team)` and then
+`|> Iter.sort_by(Direction.Descending, fn s -> s.points)`: the reader has to know the
 sort is stable and read the keys bottom up. To sort a whole list descending,
 pass `Direction.Descending` (`std::comparable`). `Iter.sort_with` and `Ordering.chain` remain for
 a comparator that is not a key, such as one that compares by a function of
@@ -1570,18 +1558,21 @@ both values.
 
 ### 38. Boot builds the application value
 
-Build the application struct's `Context` field in `boot` from
-`Context.root()`, or derive a tighter one there (spec §15 *Scoped application
-fields*; tour: [App Fields, Defer & Context](/app-fields/#the-basic-shape)):
+Build every field of the application struct in `boot`, from defaults and
+the startup input, and nowhere else (spec §15 *Scoped application fields*;
+tour: [App Fields & Defer](/app-fields/#the-basic-shape)):
 
 ```nomi
 struct Config
-    port:    Int = 8080
-    context: Context
+    port:     Int = 8080
+    database: String
 end
 
-fn boot() -> Result<Config, String>
-    Ok(Config{context: Context.root()})
+fn boot(startup: Startup) -> Result<Config, String>
+    database =
+        Map.get(startup.env, "DATABASE_URL") |> try Option.to_result("DATABASE_URL is not set")
+
+    Ok(Config{database:})
 end
 ```
 
@@ -2300,7 +2291,7 @@ step, so building n pieces one at a time copies about n²/2 of them.
 ```nomi
 // yes: the lines are joined once
 fn to_csv(rows: List<List<String>>) -> String
-    rows |> Iter.map(&String.join(&1, ",")) |> String.join("\n")
+    rows |> Iter.map(fn row -> String.join(row, ",")) |> String.join("\n")
 end
 
 // no: each step copies the text built so far
@@ -2335,7 +2326,7 @@ difference except by its speed. The proof looks at one function at a time:
   keeps nothing and does not count.
 
 These shapes write in place: a tail call that passes the updated value on;
-`Iter.reduce` and `Iter.map_reduce` whose step is a lambda, a capture or a
+`Iter.reduce` and `Iter.map_reduce` whose step is a lambda or a
 named function passed itself (§33); `Iter.loop`; a pipeline of updates,
 `v |> Vector.push(a) |> Vector.push(b)`; a binding updated again,
 `acc = Map.put(acc, key, n)`; and a field updated through its struct,
@@ -2345,7 +2336,7 @@ A value the function neither built nor was handed is copied by its first
 update, and the copy is the function's own, so the updates after it write
 in place, in this function and in the functions it hands the copy to.
 Such a value is an app field, a `once`, an element taken out of a
-collection, a channel's message, a closure's capture, or a parameter whose
+collection, a value read from a stream, a closure's capture, or a parameter whose
 caller keeps the value or calls through a function value or an interface.
 A `Map.remove` or `Set.remove` of an element the value lacks answers the
 value it was given, so the update after it copies again.
@@ -2429,44 +2420,54 @@ step measures as the lambda does.
 
 ## Concurrency
 
-### 56. Reach for a task function before a channel
+### 56. Reach for a task function before building one
 
 Running a few things at once, a batch, a race or a wait with a limit is a
 call to `std::tasks` (spec §16 *`concurrent` and tasks*; tour:
-[Concurrency](/concurrency/)). Built by hand from a channel, each is a
-close, a timer and a cancel that std already gets right:
+[Concurrency](/concurrency/)). Built by hand from tasks, an actor and a
+timer, each is a cancel and a wait that std already gets right:
 
 ```nomi
-quote = Task.within(Duration.seconds(2), fetch_quote)
+quote = Task.with_timeout(Duration.seconds(2), fetch_quote)
 ```
 
-### 57. Use an `Agent` for a value and an `Actor` for a protocol
+### 57. Keep shared state in an `Actor` inside an opaque type
 
-State that several callers change lives in one task from `std::actors`
-(tour: [Background Work](/background-work/#where-mutable-state-lives)).
-When every message is a change to one value, such as a counter or a cache,
-make it an `Agent`; when the messages mean different things, an `Actor`
-with a message enum:
+State that several callers change lives in an `Actor` from `std::actors`
+(tour: [Shared State](/shared-state/)). Hold it where only its own file can
+reach it, and give other files a function for each thing they can
+do, so the rules are in one place:
 
 ```nomi
-_ = Agent.update(App.hits, &(&1 + 1))
+pub fn refill(limiter: Limiter, tokens: Int) -> Result<Unit, actors.Error>
+    Actor.update(limiter.tokens, fn _ -> Ready(tokens))
+end
 ```
 
-### 58. Await in the block where you spawn
+An actor that only one function or block uses, such as a counter in a
+`concurrent` block, needs no type around it.
 
-Settle each task in the `concurrent` block that starts it, so one place
-shows the whole life of every task (spec §16 *Static guarantees*). A helper
-that spawns into its caller's block and leaves the waiting to the caller
-splits that life across two functions:
+Make each change in one step, with `Actor.get_and_update` or
+`Actor.update`. A `get`, some work and then an `update` with the result
+loses what another task changed in between.
+
+### 58. Await in the function that spawns
+
+A function that starts tasks takes the caller's `scope` and awaits them
+before it returns, so one function shows the whole life of each task (spec
+§16 *Static guarantees*). One that returns a `Task` leaves the waiting to
+its caller and splits that life across two functions:
 
 ```nomi
-priced =
-    concurrent
-        validation = Task.spawn(fn -> validate(id))
-        pricing = Task.spawn(fn -> price(id))
-        Ok((try Task.await(validation), try Task.await(pricing)))
-    end
+fn priced(scope: Scope, id: Int) -> Result<(Valid, Price), Error>
+    validation = Task.spawn(scope, fn -> validate(id))
+    pricing = Task.spawn(scope, fn -> price(id))
+    Ok((try Task.await(validation), try Task.await(pricing)))
+end
 ```
+
+A task's body that is one call is a lambda on one line, `fn -> price(id)`.
+A body that does more is `fn ->` and its lines.
 
 ### 59. Give every batch a `max_running`
 
@@ -2475,30 +2476,31 @@ tasks talk to, never with a `Task.spawn` per item, which runs them all at
 once (tour: [Running a batch](/concurrency/#running-a-batch)):
 
 ```nomi
-ids |> Task.spawn_all(fetch_user, max_running: 8) |> Task.await_all()
+Task.spawn_all(scope, ids, fetch_user, max_running: 8) |> Task.await_all()
 ```
 
-### 60. Use a channel for a stream of events or for `select`
+### 60. Read values that arrive over time from a stream
 
-A channel is for values that arrive over time, such as signals, file
-changes or a websocket's messages, and for waiting on several different
-things with `Channel.select` (spec §16 *Channels*):
+Values that arrive over time, such as file changes, come as a `Stream`,
+which is read with `Stream.iter` (spec §16 *Streams*). Values one task
+makes for another go through a stream of your own, `Stream.new`, and
+values from several tasks go to one actor:
 
 ```nomi
-try signals.receiver([Signal.Hangup])
-|> Receiver.iter()
-|> Iter.each(fn _ -> reload())
+Watcher.events(watcher)
+|> Stream.iter()
+|> Iter.each(rebuild)
 ```
 
-### 61. Let std own the close
+### 61. Let the owner end a stream
 
-Read a channel with `Receiver.iter`, which ends at the close, rather than a
-loop that receives and breaks on `None`. Where std made the channel, as
-`signals.receiver` and a file watcher do, std closes it, and a channel of
-your own that should end at shutdown takes `Sender.close_on_drain`:
+Read a stream with `Stream.iter`, which ends when the producer returns,
+rather than a loop that calls `Stream.next` and breaks on `None`. A stream
+ends with its owner, so one that should end at shutdown is made on a
+supervisor, and nothing closes it by hand:
 
 ```nomi
-total = Receiver.iter(inbox) |> Iter.sum()
+total = Stream.iter(readings) |> Iter.sum()
 ```
 
 ## Visibility

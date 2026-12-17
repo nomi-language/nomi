@@ -21,7 +21,7 @@ end
 
 /// The sum of the squares of the numbers from 1 to `n`.
 pub fn sum_of_squares(n: Int) -> Int
-    1..=n |> Iter.map(&Int.pow(&1, 2)) |> Iter.sum()
+    1..=n |> Iter.map(fn k -> Int.pow(k, 2)) |> Iter.sum()
 end
 
 /// How much the square of the sum exceeds the sum of the squares, for the
@@ -76,5 +76,5 @@ test result: ok. 9 passed, 0 failed
 ## How it's written
 
 - Both sums iterate the range `1..=n` with `Iter.sum`, rather than using the closed forms `n(n+1)/2` and `n(n+1)(2n+1)/6`. The ranges say what is summed, and the inputs are small.
-- A square is `Int.pow` with 2: `square_of_sum` pipes the sum into `Int.pow(2)`, and `sum_of_squares` maps each number with the capture `&Int.pow(&1, 2)`.
+- A square is `Int.pow` with 2: `square_of_sum` pipes the sum into `Int.pow(2)`, and `sum_of_squares` maps each number with `fn k -> Int.pow(k, 2)`.
 - Each canonical group is a test named by the group's description, holding one `subtests` table; a `group` block is for shared `clock`, `boot` or `setup`, which none needs.

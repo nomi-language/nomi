@@ -3,7 +3,7 @@ A lambda's body on its line may be a discard
 ================================================================================
 
 fn f()
-  Iter.each(items, fn i -> _ = Sender.send(out, i))
+  Iter.each(items, fn i -> _ = Actor.send(out, i))
   xs |> then fn v -> _ = g(v) |> h()
   k = fn x -> _
 end

@@ -281,11 +281,9 @@ func TestLoadDocComments(t *testing.T) {
 
 // TestStdlib_InstantTimerDuration pins the exported surface of the
 // `instant` (Instant + arithmetic) and `timer` (sleep + future
-// scheduling primitives) modules. These symbols back the per-life
-// Context deadline plumbing (see context.nomi) and the general-
-// purpose absolute-time / duration arithmetic the runtime builds on
-// top of `Instant.now`. The test fails fast when a rename or removal
-// would break either consumer.
+// scheduling primitives) modules: the absolute-time and duration
+// arithmetic the runtime builds on top of `Instant.now`. The test fails
+// fast when a rename or removal would break it.
 func TestStdlib_InstantTimerDuration(t *testing.T) {
 	lib := Load()
 	instantMod, ok := lib.Modules["instant"]
@@ -327,40 +325,6 @@ func TestStdlib_InstantTimerDuration(t *testing.T) {
 	}
 }
 
-// TestStdlib_ContextTypeExists pins that the per-life Context opaque
-// type is exported from the `context` stdlib module. The type itself
-// is `pub host type Context` — user code can name it (in
-// signatures, in `with context = ...` statements) but cannot construct it;
-// only the language runtime and the `context.with_*` derivers
-// produce values.
-func TestStdlib_ContextTypeExists(t *testing.T) {
-	lib := Load()
-	contextMod, ok := lib.Modules["context"]
-	if !ok {
-		t.Fatalf("context module missing")
-	}
-	if sym := contextMod.Lookup("Context"); sym == nil {
-		t.Errorf("context.Context type not exported")
-	}
-}
-
-// TestStdlib_ContextAPIExports pins the `Context` type's full API: the `root`
-// constructor, read functions (deadline, deadline_remaining), and the `with_*`
-// derivers. They live as type-owned exports reachable as `Context.<name>(...)`.
-func TestStdlib_ContextAPIExports(t *testing.T) {
-	lib := Load()
-	contextFile, ok := lib.Files["context"]
-	if !ok {
-		t.Fatalf("context module missing")
-	}
-	methods := contextFile.TypeMethods["Context"]
-	for _, name := range []string{"root", "deadline", "deadline_remaining", "with_deadline", "with_timeout", "with_value", "value"} {
-		if sym := methods[name]; sym == nil {
-			t.Errorf("Context.%s not exported", name)
-		}
-	}
-}
-
 // The prelude exposes the universally-bare names. Every entry here is
 // a name that user code references without an `import` statement.
 // Adding or removing prelude entries is a deliberate breaking change;
@@ -393,7 +357,7 @@ func TestPreludeExposesUniversalNames(t *testing.T) {
 		// type witnesses
 		"Type",
 		// application lifecycle
-		"Startup", "Context",
+		"Startup",
 	}
 	for _, name := range want {
 		if sym := lib.Primitives.Lookup(name); sym == nil {
@@ -401,7 +365,7 @@ func TestPreludeExposesUniversalNames(t *testing.T) {
 		}
 	}
 
-	for _, name := range []string{"assertions", "code_points", "context", "startup", "decimal", "float", "int", "iter", "maps", "option", "ranges", "results", "sets", "strings", "vectors"} {
+	for _, name := range []string{"assertions", "code_points", "startup", "decimal", "float", "int", "iter", "maps", "option", "ranges", "results", "sets", "strings", "vectors"} {
 		if sym := lib.Primitives.Lookup(name); sym != nil {
 			t.Errorf("expected file API object %q to require an explicit import", name)
 		}

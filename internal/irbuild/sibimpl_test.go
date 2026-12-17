@@ -61,6 +61,7 @@ func implMemberIndexFor(t *testing.T, p *Program) map[string][]implMemberSite {
 	files := buildFileIndex(p, reg)
 	gens := make([]*gen, len(p.Modules))
 	for i := range p.Modules {
+		holdNamesForTest(p)
 		gens[i] = newGen(&p.Modules[i], unitPackage(i), stdlibLowering(), files, i, reg)
 	}
 	reg.gens = gens

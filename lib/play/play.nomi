@@ -136,15 +136,12 @@ pub fn game<S>(start: S, update: (S, Input) -> S, view: (S) -> Picture)
 
     // The seed rides beside the game's state, so each tick draws a new
     // random number.
-    canvas.run(
-        (start, seed),
-        fn (state, seed), held ->
-            (random, seed) = Generator.int(0..=99) |> Generator.step(seed)
-            (update(state, input_of(held, random)), seed)
-        end,
-        stage,
-        &view(&1.first),
-    )
+    canvas.run((start, seed), fn (state, seed), held ->
+        (random, seed) = Generator.int(0..=99) |> Generator.step(seed)
+        (update(state, input_of(held, random)), seed)
+    end, stage, fn pair ->
+        view(pair.first)
+    end)
 end
 
 // The stage every picture is drawn on.

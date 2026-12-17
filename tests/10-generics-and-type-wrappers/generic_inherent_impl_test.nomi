@@ -50,7 +50,7 @@ test "one inherent impl serves every instance"
     words = Span{start: "x", stop: "y"}
     assert Span.first(words) == "x"
     assert Span.ends(words) == ["x", "y"]
-    assert Span.map(words, &String.length(&1)).stop == 1
+    assert Span.map(words, String.length).stop == 1
 end
 
 test "an inherent function with no receiver operand takes the solved instance"

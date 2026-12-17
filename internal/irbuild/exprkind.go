@@ -72,8 +72,7 @@ func (g *gen) recordedType(n ast.Node) analysis.Type {
 
 // carryType makes ty the type recordedType answers for n, a node the
 // builder made, until done is called: the checker's type of the source
-// node n stands for (a lambda a capture stands for takes the capture's,
-// recordedType(capture)), which is projected under the instance frame n is
+// node n stands for, which is projected under the instance frame n is
 // lowered in, as that node's own record would be. A node that lives as
 // long as the body it is in never calls done. A nil ty carries nothing.
 func (g *gen) carryType(n ast.Node, ty analysis.Type) (done func()) {

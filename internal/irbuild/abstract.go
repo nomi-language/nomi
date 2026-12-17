@@ -143,7 +143,7 @@ func (r *Result) Abstract() ([]*ir.Module, []AbstractDecline) {
 
 // newAbstractLowering is the abstract lowering of gens' queued
 // declarations, or nil when no gen queued one.
-func newAbstractLowering(gens []*gen, dc *declineCensus, insts *stdInstances) *abstractLowering {
+func newAbstractLowering(gens []*gen, dc *declineCensus, insts *stdInstances, names map[ast.Node]declName) *abstractLowering {
 	var a *abstractLowering
 	for _, g := range gens {
 		if len(g.abstractQueue) == 0 {
@@ -151,6 +151,9 @@ func newAbstractLowering(gens []*gen, dc *declineCensus, insts *stdInstances) *a
 		}
 		if a == nil {
 			a = &abstractLowering{build: func() ([]*ir.Module, []AbstractDecline) {
+				// Built after the lowering ended and released its names,
+				// so it holds them again (writeDeclKey).
+				defer holdDeclKeys(names)()
 				return lowerAbstractBodies(gens, dc, insts)
 			}}
 		}

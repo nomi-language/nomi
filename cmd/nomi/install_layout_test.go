@@ -92,7 +92,7 @@ end
 	// A program with a boot, on the VM. Without the stdlib on disk the
 	// prelude reaches a user file as a parent scope rather than as prepended
 	// imports, and the IR builder's std anchors once missed it there: the boot
-	// result's `Context` field stopped being lowerable and the VM refused the
+	// result stopped being lowerable and the VM refused the
 	// program as BLOCKED. The tour's wasm runs in exactly this mode.
 	bootDir := filepath.Join(dir, "bootprog")
 	if err := os.MkdirAll(bootDir, 0o755); err != nil {
@@ -102,11 +102,10 @@ end
 
 struct App
   port: Int
-  context: Context
 end
 
 fn boot() -> Result<App, String>
-  Ok(App{port: 8080, context: Context.root()})
+  Ok(App{port: 8080})
 end
 
 fn main()

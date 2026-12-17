@@ -39,9 +39,8 @@
 //# Nothing reads a locale implicitly. A function whose output depends on one
 //# takes it as an argument, and an application keeps the current one in an
 //# application field, by convention named `locale`. A library cannot read
-//# application fields, so it takes the `Locale` it needs. A locale is not a
-//# `Context` value. An application's boot reads the reader's locale, here from
-//# `LANG`:
+//# application fields, so it takes the `Locale` it needs. An application's
+//# boot reads the reader's locale, here from `LANG`:
 //#
 //# ```nomi
 //# pub struct App
@@ -185,7 +184,7 @@ pub opaque type Locale String
     //
     pub fn fallbacks(locale: Locale) -> List<Locale>
         Locale(tag) = locale
-        locale_fallbacks(tag) |> Iter.map(fn t -> Locale(t)) |> Iter.to_list()
+        locale_fallbacks(tag) |> Iter.map(Locale) |> Iter.to_list()
     end
 
     /// The locale in `available` that best serves a reader who asked for
@@ -213,7 +212,7 @@ pub opaque type Locale String
     //! assert Iter.contains?(Locale.available(), Locale"pl")
     //
     pub fn available() -> List<Locale>
-        locale_available() |> Iter.map(fn t -> Locale(t)) |> Iter.to_list()
+        locale_available() |> Iter.map(Locale) |> Iter.to_list()
     end
 
     /// The locales whose data the program has now: `Locale.available()`,
@@ -223,7 +222,7 @@ pub opaque type Locale String
     //! assert Locale.loaded() == Locale.available()
     //
     pub fn loaded() -> List<Locale>
-        locale_loaded_raw() |> Iter.map(fn t -> Locale(t)) |> Iter.to_list()
+        locale_loaded_raw() |> Iter.map(Locale) |> Iter.to_list()
     end
 
     /// Make `locale` ready to format in. A site may offer many locales

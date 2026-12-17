@@ -128,8 +128,8 @@ func TestOutcome_LayoutMatchesRT(t *testing.T) {
 	}
 	// rt's own constructors, spelled out rather than derived: these are the
 	// values a generated `case` arm compares against.
-	if rt.Panicked("x").Tag != 1 || rt.Errored("x").Tag != 2 {
-		t.Fatal("rt disagrees with Panicked=1 Errored=2")
+	if rt.Panicked("x").Tag != 1 || rt.Trapped("x").Tag != 2 {
+		t.Fatal("rt disagrees with Panicked=1 Trapped=2")
 	}
 	if rt.Completed[int64](0).Tag != 1 || rt.Canceled[int64]().Tag != 2 ||
 		rt.Failed[int64](rt.Failure{}).Tag != 3 {

@@ -5,7 +5,7 @@
 // files of one short name (`notifications`) are told apart through their
 // directories, and so is a file whose short name a declaration takes
 // (`users`). Where views/admin.nomi sits beside views/admin/, `import
-// views::admin` names the file, and the directory is reached from `views`.
+// views::admin` names the file, and a path below `admin` the directory.
 import
     db
     jobs
@@ -60,4 +60,33 @@ end
 
 test "a file beside a directory of its name is what its import names"
     assert admin.title() == "admin"
+end
+
+test "a path below a file's name reaches the directory beside the file"
+    detail = admin::users.UserDetail{name: "grace"}
+
+    assert admin::users.render(detail) == "<grace>"
+    assert admin::reports::daily.show() == "daily"
+end
+
+test "a path below a std module's name reaches a module nested in it"
+    import std::jobs
+
+    assert jobs::testing.JobState.Running == jobs::testing.JobState.Running
+end
+
+test "a path below a std module's name runs the module's functions"
+    import std::log
+
+    logged = log::testing.run(fn logger -> log.info(logger, "hi"))
+
+    assert Iter.count(logged.records) == 1
+end
+
+test "a path below std runs a nested module's functions"
+    import std
+
+    logged = std::log::testing.run(fn logger -> std::log.info(logger, "hi"))
+
+    assert Iter.count(logged.records) == 1
 end

@@ -16,7 +16,7 @@ import (
 // positions.
 //
 // The records are keyed by file and first line, not by name. A test's name is
-// display text — an attached test is named `impl / buffered //! test lines
+// display text — an attached test is named `Duration.seconds //! test lines
 // 58-60` — so a consumer that matched on names would be parsing wording the
 // text report is free to change. The line is the same one `--line N` selects.
 //

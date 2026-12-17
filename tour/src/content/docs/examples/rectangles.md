@@ -36,7 +36,7 @@ pub fn count(lines: List<String>) -> Int
         |> Iter.to_list()
 
     corners
-    |> Iter.flat_map(fn top_left -> Iter.map(corners, &(top_left, &1)))
+    |> Iter.flat_map(fn top_left -> Iter.map(corners, fn corner -> (top_left, corner)))
     |> Iter.count_by(fn (top_left, bottom_right) -> rectangle?(grid, top_left, bottom_right))
 end
 
@@ -53,8 +53,8 @@ fn rectangle?(
         and Iter.all_match?([(top, right), (bottom, left)], fn (row, column) ->
             symbol_at(grid, row, column) == Some("+")
         end)
-        and Iter.all_match?([top, bottom], &line_across?(grid, &1, left, right))
-        and Iter.all_match?([left, right], &line_down?(grid, &1, top, bottom))
+        and Iter.all_match?([top, bottom], fn n -> line_across?(grid, n, left, right))
+        and Iter.all_match?([left, right], fn n -> line_down?(grid, n, top, bottom))
 end
 
 /// Whether row `row` is a side from column `left` to column `right`.
@@ -204,8 +204,9 @@ test "rectangles"
 end
 ```
 <!-- expect
+ok count //! test line 6
 ok rectangles (14 cases)
-test result: ok. 14 passed, 0 failed
+test result: ok. 15 passed, 0 failed
 -->
 
 ## How it's written

@@ -7,13 +7,13 @@ end
 fn sort_widget_weights(ws: List<SortWidget>) -> List<Int>
     ws
     |> Iter.sort()
-    |> Iter.map(.weight)
+    |> Iter.map(fn widget -> widget.weight)
     |> Iter.to_list()
 end
 
 fn named_widget_names(ws: List<NamedWidget>) -> List<String>
     ws
-    |> Iter.map(.name)
+    |> Iter.map(fn widget -> widget.name)
     |> Iter.to_list()
 end
 
@@ -24,7 +24,7 @@ test "sort records Comparable demands for imported element impls"
 
     assert ws
         |> Iter.sort()
-        |> Iter.map(.weight)
+        |> Iter.map(fn widget -> widget.weight)
         |> Iter.to_list()
         |> List.equal?([1, 2, 3])
 end
@@ -33,16 +33,16 @@ test "sort_by records Comparable demands for imported key impls"
     ws = [named_widget.make("c", 3), named_widget.make("a", 1), named_widget.make("b", 2)]
 
     direct =
-        Iter.sort_by(ws, .weight)
+        Iter.sort_by(ws, fn widget -> widget.weight)
         |> named_widget_names()
 
     piped =
         ws
-        |> Iter.sort_by(.weight)
+        |> Iter.sort_by(fn widget -> widget.weight)
         |> named_widget_names()
 
     explicit_desc =
-        Iter.sort_by(ws, Direction.Descending, .weight)
+        Iter.sort_by(ws, Direction.Descending, fn widget -> widget.weight)
         |> named_widget_names()
 
     assert direct == ["a", "b", "c"]

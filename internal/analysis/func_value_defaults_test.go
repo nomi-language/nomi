@@ -56,7 +56,7 @@ func TestFuncValueDefaults_FillWhereFewerParametersAreExpected(t *testing.T) {
 // The parameters a shorter type leaves out must all have defaults, and only
 // the function's name fills them, not a local copy of it: both are
 // mismatches, at an argument and at a pipe's head alike. The hint names the
-// capture to write.
+// lambda to write.
 func TestFuncValueDefaults_RejectedWhereADefaultCannotFill(t *testing.T) {
 	const copied = "g = parse\n  _ = g |> apply(\"1\")"
 	for _, tc := range []struct{ stmt, want string }{
@@ -73,24 +73,43 @@ func TestFuncValueDefaults_RejectedWhereADefaultCannotFill(t *testing.T) {
 	_, errs := checkSourceWithStdlib(funcValueDefaultsDecls + "\nfn main()\n  " + copied + "\nend\n")
 	found := false
 	for _, e := range errs {
-		if strings.Contains(diagText(e), "help: a function value takes its defaults only where its shorter type is expected, so pass a capture that calls it: &g(&1)") {
+		if strings.Contains(diagText(e), "help: a function value takes its defaults only where its shorter type is expected, so pass a lambda that calls it: fn x -> g(x)") {
 			found = true
 		}
 	}
 	if !found {
-		t.Errorf("the pipe head's mismatch does not suggest the capture")
+		t.Errorf("the pipe head's mismatch does not suggest the lambda")
 	}
 }
 
-func TestFuncValueDefaults_AcceptedThroughALambdaOrAPartial(t *testing.T) {
+// Where a function of no parameters is expected, the lambda the help writes
+// has no parameters, and that lambda is accepted.
+func TestFuncValueDefaults_TheHintWritesALambdaOfNoParameters(t *testing.T) {
+	const run = "\nfn run(f: () -> Int) -> Int\n  f()\nend\n"
+	_, errs := checkSourceWithStdlib(funcValueDefaultsDecls + run + "\nfn main()\n  g = seed\n  _ = run(g)\nend\n")
+	const want = "help: a function value takes its defaults only where its shorter type is expected, so pass a lambda that calls it: fn -> g()"
+	var msgs []string
+	found := false
+	for _, e := range errs {
+		msgs = append(msgs, diagText(e))
+		found = found || strings.Contains(diagText(e), want)
+	}
+	if !found {
+		t.Fatalf("errors = %q, want one with %q", msgs, want)
+	}
+	_, errs = checkSourceWithStdlib(funcValueDefaultsDecls + run + "\nfn main()\n  g = seed\n  _ = run(fn -> g())\nend\n")
+	expectNoStdlibErrors(t, errs)
+}
+
+func TestFuncValueDefaults_AcceptedThroughALambda(t *testing.T) {
 	_, errs := checkSourceWithStdlib(funcValueDefaultsDecls + `
 fn main()
   a: Option<Option<Int>> = Option.map(Some("1"), fn s -> parse(s))
-  b: List<Option<Int>> = Iter.map(["1"], &parse(&1)) |> Iter.to_list()
-  c: List<Option<Int>> = Iter.map(["1"], &parse(&1, strict: True)) |> Iter.to_list()
+  b: List<Option<Int>> = Iter.map(["1"], parse) |> Iter.to_list()
+  c: List<Option<Int>> = Iter.map(["1"], fn x -> parse(x, strict: True)) |> Iter.to_list()
   f: (String) -> Option<Int> = fn s -> parse(s)
   g: (String, Bool) -> Option<Int> = parse
-  _ = (a, b, c, f("1"), g("1", True), apply(&parse(&1), "2"), parse("3"))
+  _ = (a, b, c, f("1"), g("1", True), apply(parse, "2"), parse("3"))
 end
 `)
 	expectNoStdlibErrors(t, errs)
@@ -140,16 +159,16 @@ end
 }
 
 // A direct call fills the defaults, and so does a call through a local name
-// that copies a function, a lambda or a partial application: `g = parse` and
-// `h = fn x = 1 -> x` both name a function, and their copies keep its
-// defaults, owner functions and nested functions included.
-func TestFuncValueDefaults_ADirectCallALambdaAndAPartialKeepTheirDefaults(t *testing.T) {
+// that copies a function or a lambda: `g = parse` and `h = fn x = 1 -> x`
+// both name a function, and their copies keep its defaults, owner functions
+// and nested functions included.
+func TestFuncValueDefaults_ADirectCallACopyAndALambdaKeepTheirDefaults(t *testing.T) {
 	_, errs := checkSourceWithStdlib(funcValueDefaultsDecls + `
 fn main()
   a = parse("1")
   b = "1" |> parse()
   h = fn x = 1 -> x
-  k = &parse(&1)
+  k = parse
   g = parse
   g2 = g
   p = Parsing.parse
@@ -158,7 +177,7 @@ fn main()
   end
   l = local
   c = fn s: String -> g(s)
-  _ = (a, b, h(), h(2), k("1"), k(s: "1"), g("1", True), "1" |> g(True), g("1"), "1" |> g(), g2("1"), p("1"), l(3), c("1"))
+  _ = (a, b, h(), h(2), k("1"), g("1", True), "1" |> g(True), g("1"), "1" |> g(), g2("1"), p("1"), l(3), c("1"))
 end
 
 struct Parsing

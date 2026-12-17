@@ -38,14 +38,9 @@ func TestConfusion_ParserNamesNomisSpelling(t *testing.T) {
 		{"#(a, b) =", "fn main()\n    #(a, b) = (1, 2)\nend\n", "a tuple is written without `#`", "fn main()\n    (a, b) = (1, 2)\nend\n"},
 		{"#(a, b) ->", "fn main()\n    x = case (1, 2)\n        #(a, _) -> a\n    end\nend\n", "a tuple is written without `#`", "fn main()\n    x = case (1, 2)\n        (a, _) -> a\n    end\nend\n"},
 		{"#(Int, String)", "fn f(p: #(Int, String)) -> Int\n    1\nend\n", "a tuple is written without `#`", "fn f(p: (Int, String)) -> Int\n    1\nend\n"},
-		{"& &1.field", "fn main()\n    xs = [{amount: 1}] |> Iter.map(& &1.amount) |> Iter.to_list()\nend\n", "the field accessor `.amount`", "fn main()\n    xs = [{amount: 1}] |> Iter.map(.amount) |> Iter.to_list()\nend\n"},
-		{"& &1 * 2", "fn main()\n    xs = [1] |> Iter.map(& &1 * 2) |> Iter.to_list()\nend\n", "holds its body in parentheses", "fn main()\n    xs = [1] |> Iter.map(&(&1 * 2)) |> Iter.to_list()\nend\n"},
-		{"& &1 in a call", "fn main()\n    xs = Iter.reduce([1], 0, & &1 + &2)\nend\n", "holds its body in parentheses", "fn main()\n    xs = Iter.reduce([1], 0, &(&1 + &2))\nend\n"},
 		{"t.0", "fn main()\n    t = (1, 2)\n    dbg t.0\nend\n", "write `t.first`", "fn main()\n    t = (1, 2)\n    dbg t.first\nend\n"},
 		{"t.1.0", "fn main()\n    dbg t.1.0 + 1\nend\n", "write `t.second.first`", "fn main()\n    dbg t.second.first + 1\nend\n"},
-		{"&1.1", "fn main()\n    xs = Iter.map(ps, &(&1.1 * 2))\nend\n", "write `&1.second`", "fn main()\n    xs = Iter.map(ps, &(&1.second * 2))\nend\n"},
-		{"accessor .1", "fn main()\n    xs = Iter.map(ps, .1)\nend\n", "write `.second`", "fn main()\n    xs = Iter.map(ps, .second)\nend\n"},
-		{"accessor .x.2.0", "fn main()\n    xs = Iter.map(ps, .x.2.0)\nend\n", "write `.third.first`", "fn main()\n    xs = Iter.map(ps, .x.third.first)\nend\n"},
+		{"x.1", "fn main()\n    xs = Iter.map(ps, fn x -> x.1 * 2)\nend\n", "write `x.second`", "fn main()\n    xs = Iter.map(ps, fn x -> x.second * 2)\nend\n"},
 		{"must vec", "fn main()\n    v = vec![1, 2]\nend\n", "Nomi has no macros", "fn main()\n    v = [1, 2]\nend\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -165,13 +160,13 @@ func TestTypeOwnerCall_NamesTheTypeArgumentForm(t *testing.T) {
 	}
 }
 
-// Comparisons of values keep parsing as comparisons, `.name(...)` after the
-// `>` included, and a type argument on a call is still a call.
+// Comparisons of values keep parsing as comparisons, a `.Variant(...)` after
+// the `>` included, and a type argument on a call is still a call.
 func TestTypeOwnerCall_LeavesComparisonsAlone(t *testing.T) {
 	for _, src := range []string{
 		"fn f?(a: Int, b: Int, c: Int) -> Bool\n    a < b and b > c\nend\n",
-		"fn f?(a: Int, b: Int, c: Int) -> Bool\n    a < b > .c(x)\nend\n",
-		"fn f?(a: Int, b: Int) -> Bool\n    a < b and b > .first(p)\nend\n",
+		"fn f?(a: Int, b: Int, c: Int) -> Bool\n    a < b > .C(x)\nend\n",
+		"fn f?(a: Int, b: Int) -> Bool\n    a < b and b > .First(p)\nend\n",
 		"fn f(json: Json)\n    tags = FromJson.from_json<List<String>>(json)\nend\n",
 		"fn f()\n    x = Some<Int>(42)\nend\n",
 	} {

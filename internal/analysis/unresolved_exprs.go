@@ -41,12 +41,11 @@ func (u UnresolvedExpr) String() string {
 //     PatternTypes). An ad-hoc conditional's arm (`case { x > 1 ->
 //     ... }`) is a condition, so it does count.
 //   - a name: the field of `x.f`, the type or file qualifier of `T.f` and
-//     `io.print`, a field accessor's path, the target of `with App.f = v`,
-//     an import, a derive decorator and its options.
+//     `io.print`, the target of `with App.f = v`, an import, a derive decorator and its options.
 //   - a pipe stage, the right of `|>` (`f(a)`, `try f()`, `then fn x -> ...`,
 //     `dbg`, an `if` or `case` stage): it is a call with its subject
 //     missing, and the pipe's own type is recorded. Its arguments count.
-//   - a partial application's `&1`, a `todo`'s message, and a block: a
+//   - a `todo`'s message, and a block: a
 //     function's, test's, lambda's or branch's body block, and an `else if`
 //     (the chain's first `if` carries the type). A block's statements and
 //     tail count.
@@ -106,7 +105,7 @@ func (w *unresolvedWalk) visit(n ast.Node) bool {
 		}
 	}
 	switch n := w.fa.AsTodo(n).(type) {
-	case ast.TypeExpr, *ast.ImportStmt, *ast.ImportBlock, *ast.Decorator, *ast.FieldAccessor,
+	case ast.TypeExpr, *ast.ImportStmt, *ast.ImportBlock, *ast.Decorator,
 		*ast.Todo, *ast.Unreachable:
 		return false
 	case *ast.FieldAccess:
@@ -307,7 +306,7 @@ func isValueExpr(n ast.Node) bool {
 		*ast.Binary, *ast.GroupedExpr, *ast.If, *ast.Call, *ast.DotVariant,
 		*ast.FieldAccess, *ast.StructLit, *ast.RangeLit, *ast.Lambda, *ast.TryOp, *ast.Then, *ast.Tap,
 		*ast.Case, *ast.ConcurrentBlock, *ast.Dbg, *ast.Unwrap, *ast.Return, *ast.Break, *ast.Continue,
-		*ast.CurrentValue, *ast.Capture, *ast.PlaceholderParam:
+		*ast.CurrentValue:
 		return true
 	}
 	return false

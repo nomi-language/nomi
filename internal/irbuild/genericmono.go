@@ -89,9 +89,9 @@ const monoInstCap = 8
 // monoTemplate is one generic `fn` declaration this file may instantiate.
 //
 // Kept BESIDE the fnSig rather than instead of it, for genericTemplate's
-// reason: `g.funcs[name]` keeps its ordinary entry, so a funcref, a partial
-// application and a placeholder each keep reporting their own reason rather
-// than silently acquiring a lowering none of them can use.
+// reason: `g.funcs[name]` keeps its ordinary entry, so a funcref keeps
+// reporting its own reason rather than silently acquiring a lowering it
+// cannot use.
 type monoTemplate struct {
 	decl *ast.FuncDef
 	// params are the type-parameter names in declaration order. Positional,

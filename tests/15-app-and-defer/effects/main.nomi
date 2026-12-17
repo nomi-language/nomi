@@ -1,5 +1,4 @@
 import
-    std::duration.Duration
     std::io
     app.{self, EffectsApp}
     clocks.FakeClock
@@ -22,7 +21,7 @@ pub fn boot(startup: Startup) -> Result<EffectsApp, String>
             None        -> "dev"
         end
 
-    Ok(app.load(deployment, Context.root()))
+    Ok(app.load(deployment))
 end
 
 fn main()
@@ -31,7 +30,7 @@ fn main()
     io.print("database=${EffectsApp.database_url}")
     io.print("max=${EffectsApp.max_connections}")
 
-    prod = app.load("prod", EffectsApp.context)
+    prod = app.load("prod")
 
     io.print(
         "loaded-prod=${prod.deployment}:${prod.port}:${prod.database_url}:${prod.max_connections}"
@@ -53,16 +52,6 @@ fn main()
     end
 
     io.print("clock-after=${Clock.now(EffectsApp.clock)}")
-
-    io.print("context-before=${Context.deadline_remaining(EffectsApp.context) != None}")
-
-    begin
-        with EffectsApp.context = Context.with_timeout(EffectsApp.context, Duration.seconds(60))
-
-        io.print("context-inside=${Context.deadline_remaining(EffectsApp.context) != None}")
-    end
-
-    io.print("context-after=${Context.deadline_remaining(EffectsApp.context) != None}")
 
     greeter.greet("Ada")
     Logger.warn(EffectsApp.logger, "config checked")

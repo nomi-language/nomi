@@ -29,7 +29,7 @@ end
 // The operand fails with a `ParseError`; this function declares `String`. The
 // conversion is written at the `?`.
 fn describe(s: String) -> Result<String, String>
-    n = try Result.map_err(parse_small(s), &error_text(&1))
+    n = try Result.map_err(parse_small(s), error_text)
 
     Ok("parsed " + Int.to_string(n))
 end

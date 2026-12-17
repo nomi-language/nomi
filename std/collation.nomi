@@ -6,8 +6,8 @@
 //# in Swedish after `z`, and in Polish `ł` is a letter after `l`.
 //#
 //# Make a collator once and reuse it: sort with
-//# `Iter.sort_with(names, &Collator.compare(sv, &1, &2))`, or keep each
-//# string's `Collator.sort_key` and compare those. A program carries the
+//# `Iter.sort_with(names, fn a, b -> Collator.compare(sv, a, b))`, or keep
+//# each string's `Collator.sort_key` and compare those. A program carries the
 //# collation data of the locales its `nomi.toml` lists; a collator for a
 //# locale it does not carry orders as that locale's nearest listed parent,
 //# or as the root order every language starts from. The Chinese and Korean
@@ -69,7 +69,13 @@ end
 /// first and `-u-ks-level1` compares base letters only, as the arguments
 /// to `Collator.new` do.
 //! sv = Collator.new(Locale"sv")
-//! assert Iter.sort_with(["ö", "z", "a", "å"], &Collator.compare(sv, &1, &2)) == ["a", "z", "å", "ö"]
+//!
+//! assert Iter.sort_with(["ö", "z", "a", "å"], fn a, b -> Collator.compare(sv, a, b)) == [
+//!     "a",
+//!     "z",
+//!     "å",
+//!     "ö",
+//! ]
 //
 pub opaque type Collator String
     /// A collator for `locale`. `strength` is how fine a difference counts;

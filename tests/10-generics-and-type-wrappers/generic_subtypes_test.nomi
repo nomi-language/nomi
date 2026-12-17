@@ -42,7 +42,7 @@ impl Shape for Square
 end
 
 fn total_area(shapes: Many<Shape>) -> Float
-    shapes |> Iter.map(fn s -> Shape.area(s)) |> Iter.sum()
+    shapes |> Iter.map(Shape.area) |> Iter.sum()
 end
 
 fn largest<T>(xs: Ascending<T>) -> Option<T> where T: Comparable

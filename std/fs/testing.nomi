@@ -199,7 +199,7 @@ end
 
 /// The in-memory file system `sandbox` describes.
 fn built(sandbox: Sandbox) -> host.FileSystem
-    texts = Map.map_values(sandbox.files, fn text -> String.to_bytes(text))
+    texts = Map.map_values(sandbox.files, String.to_bytes)
 
     fake = host.new_sandbox(
         sandbox.cwd,
@@ -314,7 +314,7 @@ end
 
 /// The first failure among checks made in order, or None.
 fn first(checks: List<Option<String>>) -> Option<String>
-    checks |> Iter.find(fn c -> Option.some?(c)) |> Option.flat_map(fn c -> c)
+    checks |> Iter.find(Option.some?) |> Option.flat_map(fn c -> c)
 end
 
 /// None when got is want, else a sentence naming both.
@@ -1176,7 +1176,7 @@ end
 fn rule_file_missing(dir: String) -> Option<String>
     p = path.join(dir, "none.bin")
     missing = path.join(dir, "missing")
-    opened = fn r: Result<File, Error> -> Result.map(r, fn f -> File.close(f))
+    opened = fn r: Result<File, Error> -> Result.map(r, File.close)
 
     first([
         check("read a missing file", opened(fs.open_file(p)), Err(Error.NotFound{path: p})),
@@ -1563,7 +1563,7 @@ fn rule_dir_escape(dir: String) -> Option<String>
             escape("sub/up/../secret.txt")
         end
 
-    opened = fn r: Result<File, Error> -> Result.map(r, fn f -> File.close(f))
+    opened = fn r: Result<File, Error> -> Result.map(r, File.close)
     size = fn r: Result<Metadata, Error> -> Result.map(r, fn m -> m.size)
 
     setup = fn -> [

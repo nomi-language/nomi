@@ -76,8 +76,8 @@ pub enum Option<T>
     end
 
     /// Applies `f` to the value inside Some. None stays None.
-    //! assert Option.map(Option.Some(3), &(&1 * 2)) == Option.Some(6)
-    //! assert Option.map(Option.None, &(&1 * 2)) == Option.None
+    //! assert Option.map(Option.Some(3), fn n -> n * 2) == Option.Some(6)
+    //! assert Option.map(Option.None, fn n -> n * 2) == Option.None
     //
     pub fn map<T, U>(option: Option<T>, f: (T) -> U) -> Option<U>
         case option
@@ -150,8 +150,8 @@ pub enum Option<T>
     //!         if b == 0 then Option.None else Option.Some(a / b)
     //!     end
     //!
-    //! assert Option.flat_map(Option.Some(10), &safe_div(&1, 2)) == Option.Some(5)
-    //! assert Option.flat_map(Option.Some(10), &safe_div(&1, 0)) == Option.None
+    //! assert Option.flat_map(Option.Some(10), fn n -> safe_div(n, 2)) == Option.Some(5)
+    //! assert Option.flat_map(Option.Some(10), fn n -> safe_div(n, 0)) == Option.None
     //
     pub fn flat_map<T, U>(option: Option<T>, f: (T) -> Option<U>) -> Option<U>
         case option
@@ -162,13 +162,13 @@ pub enum Option<T>
 
     /// Keeps the value inside Some when `keep` returns True for it, and
     /// otherwise returns None.
-    //! assert Option.filter(Option.Some(4), &(&1 > 2)) == Option.Some(4)
-    //! assert Option.filter(Option.Some(1), &(&1 > 2)) == Option.None
+    //! assert Option.filter(Option.Some(4), fn n -> n > 2) == Option.Some(4)
+    //! assert Option.filter(Option.Some(1), fn n -> n > 2) == Option.None
     //! nothing: Option<Int> = Option.None
-    //! assert Option.filter(nothing, &(&1 > 2)) == Option.None
+    //! assert Option.filter(nothing, fn n -> n > 2) == Option.None
     //!
     //! // An empty setting counts as unset.
-    //! host = Option.Some("") |> Option.filter(&(&1 != "")) |> Option.with_default("localhost")
+    //! host = Option.Some("") |> Option.filter(fn text -> text != "") |> Option.with_default("localhost")
     //! assert host == "localhost"
     //
     pub fn filter<T>(option: Option<T>, keep: (T) -> Bool) -> Option<T>
@@ -228,7 +228,7 @@ pub enum Option<T>
             end
         end)
 
-        Option.map(reversed, fn vs -> Iter.reverse(vs))
+        Option.map(reversed, Iter.reverse)
     end
 
     /// Yields the Some values in order and drops every None. It is lazy, so

@@ -19,7 +19,7 @@ func wasmProject(t *testing.T) string {
 		}
 		mustWrite(t, filepath.Join(dir, src), string(data))
 	}
-	for _, name := range []string{"values", "imports", "upper"} {
+	for _, name := range []string{"values", "imports", "upper", "state", "initialize"} {
 		data, err := os.ReadFile(filepath.Join(repoRoot(t), "internal", "stdwasm", "testdata", name+".wasm"))
 		if err != nil {
 			t.Fatal(err)
@@ -32,17 +32,19 @@ func wasmProject(t *testing.T) string {
 // A program compiles the committed modules and calls them: a value of each
 // type, the one NaN, each trap and the dead instance after it, imports
 // written in Nomi that read and write the caller's memory, a failing
-// import, the checks instantiate makes and run's convention.
+// import, the state an instance's imports keep across calls, through a
+// failure and from `_initialize`, the checks instantiate makes and run's
+// convention.
 // The compiled code is kept in the artifact cache, one directory a module.
 func TestWasm_ProgramsCallModules(t *testing.T) {
 	dir, cache := wasmProject(t), t.TempDir()
 	r := runNomiIn(t, dir, cache, "test", "modules_test.nomi")
-	if r.exit != 0 || !strings.Contains(r.stdout, "test result: ok. 9 passed, 0 failed") {
+	if r.exit != 0 || !strings.Contains(r.stdout, "test result: ok. 12 passed, 0 failed") {
 		t.Fatalf("nomi test over the modules:\n%s", r)
 	}
 	kept, err := filepath.Glob(filepath.Join(cache, "wasm", "*", "wazero-*", "*"))
-	if err != nil || len(kept) != 3 {
-		t.Errorf("the artifact cache keeps %v (%v), want the code of the 3 modules", kept, err)
+	if err != nil || len(kept) != 5 {
+		t.Errorf("the artifact cache keeps %v (%v), want the code of the 5 modules", kept, err)
 	}
 }
 

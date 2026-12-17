@@ -12,62 +12,52 @@ import (
 
 // fsWatchApp is the app the watcher programs below share, after their own
 // imports: a supervisor the watchers run under, whose shutdown waits a
-// minute for them, and a wait of five seconds for a watcher's next event.
+// minute for them, and a wait of five seconds for a watcher's next event,
+// which traps when none comes.
 const fsWatchApp = `
 struct App
-    context:  Context
     watchers: Supervisor
 end
 
 fn boot() -> Result<App, String>
     Ok(App{
-        context:  Context.root(),
         watchers: Supervisor.new(max_running: 4, shutdown_timeout: Duration.minutes(1)),
     })
 end
 
-fn next(w: Watcher) -> Result<Option<Event>, TimedOut>
-    Receiver.receive_within(Watcher.events(w), Duration.seconds(5))
+fn next(w: Watcher) -> Option<Event>
+    must Task.with_timeout(Duration.seconds(5), fn -> Stream.next(Watcher.events(w)))
 end
 `
 
 // fsWatchImports are the imports every watcher program below uses.
-const fsWatchImports = `    std::channels.{Receiver, TimedOut}
-    std::duration.Duration
+const fsWatchImports = `    std::duration.Duration
     std::fs.{self, Event, Watcher}
     std::io
+    std::streams.Stream
     std::supervisors.Supervisor
+    std::tasks.Task
 `
 
 // A watcher under the virtual clock: a supervised `fs.watch` over a sandbox
 // reports each change one interval after it, a write that keeps the size
 // included, since the sandbox stamps a write with the clock in force; stop
-// ends its task, so the supervisor flushes; a consumer that falls more than
-// the channel's 1,024 events behind finds one Rescan queued and nothing
-// else; and `fs.watch_each` runs its handler in the calling task until the
-// task is canceled.
+// ends its task, so the supervisor flushes; a consumer that falls far
+// behind the stream's buffer still reads every event, since the watcher
+// waits for it; and `fs.watch_each` runs its handler in the calling task
+// until the task is canceled.
 func TestFsWatch_VirtualClock(t *testing.T) {
 	t.Setenv("NOMI_COLOR", "never")
-	src := "import\n" + fsWatchImports + `    std::channels.{Channel, Sender}
+	src := "import\n" + fsWatchImports + `    std::actors.Actor
+    std::actors.Turn.Ready
     std::fs::testing.{self, Sandbox}
-    std::supervisors.{FlushOutcome, Wait}
-    std::tasks.{Outcome, Task}
+    std::tasks.Outcome
     std::testing.Clock
     std::timer
 end
 ` + fsWatchApp + `
 fn main()
     io.print("watchers")
-end
-
-// What is queued on the watcher now, without waiting.
-fn queued(w: Watcher) -> List<Event>
-    Iter.loop([], fn got ->
-        case Receiver.receive_within(Watcher.events(w), Duration.nanoseconds(0))
-            Ok(Some(e)) -> [e, ..got]
-            _           -> break Iter.reverse(got)
-        end
-    end)
 end
 
 group "watching under the virtual clock"
@@ -77,7 +67,7 @@ group "watching under the virtual clock"
 
     test "a supervised watcher reports each change and stops"
         ran = testing.run(Sandbox{dirs: ["d"]}, fn ->
-            w = must fs.watch("d", App.watchers, options: {interval: Duration.seconds(1)})
+            w = must fs.watch(App.watchers, "d", options: {interval: Duration.seconds(1)})
             _ = fs.write_text("d/a.txt", "a")
             created = next(w)
             _ = fs.write_text("d/a.txt", "b")
@@ -88,58 +78,57 @@ group "watching under the virtual clock"
             removed = next(w)
             Watcher.stop(w)
             ended = next(w)
-            flushed = Supervisor.flush(App.watchers, Wait.UpTo(Duration.seconds(10)))
+            flushed = Task.with_timeout(Duration.seconds(10), fn -> Supervisor.flush(App.watchers))
             (created, modified, renamed, removed, ended, flushed)
         end)
 
         (created, modified, renamed, removed, ended, flushed) = ran.value
-        assert created == Ok(Some(Event.Created{path: "d/a.txt"}))
-        assert modified == Ok(Some(Event.Modified{path: "d/a.txt"}))
-        assert renamed == [Ok(Some(Event.Removed{path: "d/a.txt"})), Ok(Some(Event.Created{path: "d/b.txt"}))]
-        assert removed == Ok(Some(Event.Removed{path: "d/b.txt"}))
-        assert ended == Ok(None)
-        assert flushed == FlushOutcome.Flushed
+        assert created == Some(Event.Created{path: "d/a.txt"})
+        assert modified == Some(Event.Modified{path: "d/a.txt"})
+        assert renamed == [Some(Event.Removed{path: "d/a.txt"}), Some(Event.Created{path: "d/b.txt"})]
+        assert removed == Some(Event.Removed{path: "d/b.txt"})
+        assert ended == None
+        assert flushed == Ok(Unit)
     end
 
-    test "a consumer that falls behind finds one Rescan"
+    test "a consumer that falls behind loses nothing"
+        names = 1..=1100 |> Iter.map(fn n -> "d/f${n}.txt") |> Iter.sort()
+
         ran = testing.run(Sandbox{dirs: ["d"]}, fn ->
-            w = must fs.watch("d", App.watchers, options: {interval: Duration.seconds(1)})
-
-            Iter.each(1..=1100, fn n ->
-                _ = fs.write_text("d/f${n}.txt", "x")
-            end)
-
-            timer.sleep(Duration.milliseconds(3500))
-            backlog = queued(w)
-            _ = fs.write_text("d/late.txt", "x")
-            late = next(w)
-            Watcher.stop(w)
-            (backlog, late)
+            concurrent scope
+                w = must fs.watch(scope, "d", options: {interval: Duration.seconds(1)})
+                Iter.each(names, fn path -> _ = fs.write_text(path, "x"))
+                timer.sleep(Duration.milliseconds(3500))
+                _ = fs.write_text("d/late.txt", "x")
+                Iter.map(0..=1100, fn _ -> next(w)) |> Iter.to_list()
+            end
         end)
 
-        assert ran.value == ([Event.Rescan], Ok(Some(Event.Created{path: "d/late.txt"})))
+        want = [..names, "d/late.txt"] |> Iter.map(fn path -> Some(Event.Created{path:})) |> Iter.to_list()
+        assert ran.value == want
     end
 
     test "watch_each runs its handler in the calling task until it is canceled"
         ran = testing.run(Sandbox{dirs: ["d"]}, fn ->
-            seen: Channel<Event> = Channel.buffered(8)
+            concurrent scope
+                seen = Actor.new(scope, [])
 
-            concurrent
-                task = Task.spawn(fn ->
+                task = Task.spawn(scope, fn ->
                     fs.watch_each("d", options: {interval: Duration.seconds(1)}, fn e ->
-                        _ = Sender.send(seen.sender, e)
+                        _ = Actor.update(seen, fn es -> Ready([e, ..es]))
                     end)
                 end)
 
                 timer.sleep(Duration.milliseconds(1))
                 _ = fs.write_text("d/a.txt", "a")
-                got = Receiver.receive_within(seen.receiver, Duration.seconds(5))
+                timer.sleep(Duration.seconds(2))
+                got = Actor.get(seen, fn es -> Ready(es))
                 Task.cancel(task)
                 (got, Task.outcome(task) is Outcome.Canceled)
             end
         end)
 
-        assert ran.value == (Ok(Some(Event.Created{path: "d/a.txt"})), True)
+        assert ran.value == (Ok([Event.Created{path: "d/a.txt"}]), True)
     end
 end
 `
@@ -159,14 +148,14 @@ end
 }
 
 // A program whose main returns while a watcher waits out a long interval
-// ends at once: shutdown closes the watcher's stop channel, so the drain
-// does not wait out the supervisor's minute.
+// ends at once: shutdown stops the watcher's stream and ends its wait, so
+// the drain does not wait out the supervisor's minute.
 func TestFsWatch_ShutdownEndsTheWatcher(t *testing.T) {
 	p, err := vmhost.Load(writeProgram(t, "import\n"+fsWatchImports+"end\n"+fsWatchApp+`
 fn main() -> Result<Unit, io.Error>
     dir = try fs.make_temp_dir()
     defer fs.remove_all_quietly(dir)
-    _ = try fs.watch(dir, App.watchers, options: {interval: Duration.hours(1)})
+    _ = try fs.watch(App.watchers, dir, options: {interval: Duration.hours(1)})
     io.print("watching")
     Ok(Unit)
 end
@@ -198,7 +187,7 @@ func TestFsWatch_OnTheDisk(t *testing.T) {
 	p, err := vmhost.Load(writeProgram(t, "import\n"+fsWatchImports+"end\n"+fsWatchApp+`
 fn expect(w: Watcher, want: Option<Event>) -> Result<Unit, String>
     got = next(w)
-    if got == Ok(want) then Ok(Unit) else Err("got ${Debug.inspect(got)}, want ${Debug.inspect(want)}")
+    if got == want then Ok(Unit) else Err("got ${Debug.inspect(got)}, want ${Debug.inspect(want)}")
 end
 
 fn main() -> Result<Unit, String>
@@ -206,7 +195,7 @@ fn main() -> Result<Unit, String>
     defer fs.remove_all_quietly(dir)
 
     options = fs.WatchOptions{interval: Duration.milliseconds(10), settle: Duration.milliseconds(30)}
-    w = fs.watch(dir, App.watchers, options:) |> try Result.map_err(fn e -> "${e}")
+    w = fs.watch(App.watchers, dir, options:) |> try Result.map_err(fn e -> "${e}")
     defer Watcher.stop(w)
 
     a = "${dir}/a.txt"

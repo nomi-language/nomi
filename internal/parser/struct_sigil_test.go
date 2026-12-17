@@ -50,5 +50,5 @@ func TestStructSigil_Refusals(t *testing.T) {
 	// After a value, `.` takes a field name.
 	wantParseError(t, "fn main()\n    b = a.{x}\nend\n", "a field name follows `.` after a value")
 	// The dot and the brace are written together.
-	wantParseError(t, "fn main()\n    p = . {x: 1}\nend\n", "expected a variant or field name after '.'")
+	wantParseError(t, "fn main()\n    p = . {x: 1}\nend\n", "expected a variant name after '.'")
 }

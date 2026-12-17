@@ -60,7 +60,7 @@ fn main()
     io.print(P{x: 2} < P{x: 11})
     io.print("${P{x: 5}}")
     io.print(Debug.inspect([P{x: 7}]))
-    io.print([P{x: 3}, P{x: 12}] |> Iter.sort() |> Iter.map(&Show.to_string(&1)) |> String.join(","))
+    io.print([P{x: 3}, P{x: 12}] |> Iter.sort() |> Iter.map(Show.to_string) |> String.join(","))
     free(P{x: 4})
     r: Freeable = P{x: 6}
     Release.release(r)

@@ -71,16 +71,17 @@ func stdModuleContext(module, path, pkg string, nodes []ast.Node, fa *analysis.F
 // gen builds the gen this module's bodies are lowered through, bound against
 // the settled set exactly as lowerStdlibModule binds it.
 func (v *stdModuleView) gen(earlier *stdlibIndex) *gen {
-	return v.genIn(v.nodes, v.fa, earlier, nil)
+	return v.genIn(v.nodes, v.fa, earlier, nil, nil)
 }
 
 // genIn is gen over nodes as fa checked them (the module's cases, which
-// hold its declarations), inside a program's lowering (in, nil for none).
+// hold its declarations), inside a program's lowering (in, nil for none),
+// reading the binding bound when it is not nil (newStdGenIn).
 // Every gen built from a view is built here, so each reads the
 // declarations its records name as the view's module declares them
 // (twins, ownDecl).
-func (v *stdModuleView) genIn(nodes []ast.Node, fa *analysis.FileAnalysis, earlier *stdlibIndex, in *programBuild) *gen {
-	g := newStdGenIn(v.module, v.path, v.pkg, nodes, fa, v.cands, v.settled, v.onces, earlier, in)
+func (v *stdModuleView) genIn(nodes []ast.Node, fa *analysis.FileAnalysis, earlier *stdlibIndex, in *programBuild, bound *stdSiblings) *gen {
+	g := newStdGenIn(v.module, v.path, v.pkg, nodes, fa, v.cands, v.settled, v.onces, earlier, in, bound)
 	g.twins = v.twins
 	return g
 }

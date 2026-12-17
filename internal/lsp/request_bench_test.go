@@ -19,7 +19,7 @@ func generatedFile(n int) string {
 		fmt.Fprintf(&b, "\n/// Function %d.\n", i)
 		fmt.Fprintf(&b, "//! assert f%d([User{name: \"a\", age: %d, is_active: True}]) == [\"a\"]\n", i, i)
 		fmt.Fprintf(&b, "pub fn f%d(users: List<User>) -> List<String>\n", i)
-		b.WriteString("    users\n    |> Iter.filter(.is_active)\n    |> Iter.map(.name)\n    |> Iter.to_list()\nend\n")
+		b.WriteString("    users\n    |> Iter.filter(fn u -> u.is_active)\n    |> Iter.map(fn u -> u.name)\n    |> Iter.to_list()\nend\n")
 	}
 	return b.String()
 }

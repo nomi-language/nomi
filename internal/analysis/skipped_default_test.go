@@ -67,3 +67,67 @@ func TestSkippedDefault_NamedAndTrailingCallbackCallsStayClean(t *testing.T) {
 		}
 	}
 }
+
+// A function passed by a qualified name routes past a default as one passed
+// by a bare name does: through a type (`String.length`), an interface or a
+// type parameter, directly and through a pipe. `Iter.sort_by`'s defaulted
+// `direction` comes before its `key`.
+func TestSkippedDefault_AQualifiedFunctionRoutesAsABareOneDoes(t *testing.T) {
+	const decls = `
+interface Sized
+    fn size(value: self) -> Int
+end
+
+impl Sized for String
+    fn size(s: String) -> Int
+        String.length(s)
+    end
+end
+
+fn sized(s: String, scale: Int = 1, key: (String) -> Int) -> Int
+    key(s) * scale
+end
+
+fn by_size<T>(xs: List<T>) -> List<T> where T: Sized
+    Iter.sort_by(xs, T.size)
+end
+`
+	for _, call := range []string{
+		`sized("ab", String.length)`,
+		`"ab" |> sized(String.length)`,
+		`sized("ab", Sized.size)`,
+		`Iter.count(Iter.sort_by(["bb", "a"], String.length))`,
+		`Iter.count(by_size(["bb", "a"]))`,
+	} {
+		_, errs := checkSourceWithStdlib(decls + "\nfn demo() -> Int\n  " + call + "\nend\n")
+		if len(errs) > 0 {
+			t.Errorf("%s: the front end rejects it: %v", call, errs)
+		}
+	}
+}
+
+// A field of a value is no name: it fills the slot it is written in, even
+// where the last parameter takes a function, as it did before a qualified
+// name routed.
+func TestSkippedDefault_AFieldOfAValueFillsItsOwnSlot(t *testing.T) {
+	const src = `
+struct Config
+    level: Int
+end
+
+fn double(n: Int) -> Int
+    n * 2
+end
+
+fn tuned(a: Int, b: Int = 1, cb: (Int) -> Int = double) -> Int
+    cb(a + b)
+end
+
+fn demo(config: Config) -> Int
+    tuned(1, config.level)
+end
+`
+	if _, errs := checkSourceWithStdlib(src); len(errs) > 0 {
+		t.Fatalf("the front end rejects `tuned(1, config.level)`: %v", errs)
+	}
+}

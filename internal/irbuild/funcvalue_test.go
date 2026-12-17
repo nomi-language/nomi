@@ -38,7 +38,7 @@ fn main()
     n = 3
     io.inspect(1..=n |> Iter.map(verse) |> Iter.to_list())
     io.inspect(Iter.map(1..=n, verse) |> Iter.to_list())
-    io.inspect(1..=n |> Iter.map(&verse(&1)) |> Iter.to_list())
+    io.inspect(1..=n |> Iter.map(verse) |> Iter.to_list())
     io.inspect(1..=n |> Iter.map(fn d -> verse(d)) |> Iter.to_list())
 end
 `, "[\"day 1\", \"day 2\", \"day 3\"]\n[\"day 1\", \"day 2\", \"day 3\"]\n[\"day 1\", \"day 2\", \"day 3\"]\n[\"day 1\", \"day 2\", \"day 3\"]\n")

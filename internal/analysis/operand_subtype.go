@@ -79,7 +79,7 @@ func (c *checker) checkSubtypeOperand(operand ast.Node, op string, want Type) bo
 	}
 	line, col := exprStartLineCol(operand)
 	if col <= 0 {
-		// A capture's `&1` has no expression start of its own.
+		// An operand with no expression start of its own.
 		line, col = startOf(operand)
 	}
 	if line <= 0 || IsSynthesizedLine(line) {

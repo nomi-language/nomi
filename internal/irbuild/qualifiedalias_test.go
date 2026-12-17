@@ -48,7 +48,7 @@ import std::io
 
 fn main()
     all: List<items.Item> = [items.Item{n: 4}]
-    io.print("${Iter.sum_by(all, &(&1.n))}")
+    io.print("${Iter.sum_by(all, fn i -> i.n)}")
 end
 `,
 		"items.nomi": `import base as src

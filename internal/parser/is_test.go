@@ -58,12 +58,11 @@ func TestIs_Precedence(t *testing.T) {
 	}
 }
 
-// An `is` test works inside a capture's parentheses and a lambda's body,
-// and a line that starts with `is` continues the one above, as one that
-// starts with `==` does.
-func TestIs_InCapturesAndAcrossLines(t *testing.T) {
+// An `is` test works inside a lambda's body, and a line that starts with
+// `is` continues the one above, as one that starts with `==` does.
+func TestIs_InLambdasAndAcrossLines(t *testing.T) {
 	for _, src := range []string{
-		"Iter.filter(&(&1 is .Item(_)))",
+		"Iter.filter(fn x -> x is .Item(_))",
 		"Iter.filter(fn b -> b is .Item(_))",
 	} {
 		call, ok := parseExpr(t, src).(*ast.Call)

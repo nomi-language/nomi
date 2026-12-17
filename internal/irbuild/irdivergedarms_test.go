@@ -11,24 +11,23 @@ import "testing"
 // An Iter.loop whose tail `case` or `if` leaves the iteration in every arm,
 // by `break`, `break v`, `continue` and `return v` in any mix, in bare arms,
 // block arms, an `if`/`else`, a `case` nested in an arm, and a binding whose
-// arms all leave, which ends the callback. The loops read a channel so a
-// `continue` makes progress.
+// arms all leave, which ends the callback. The loops read lines from a
+// Reader so a `continue` makes progress.
 func TestIRDivergedArms_IterLoopTail(t *testing.T) {
-	verifyLambdaProgram(t, `import std::channels.{Channel, Receiver, Sender}
-import std::io
+	verifyLambdaProgram(t, `import std::io
+import std::io.Reader
 
 struct Account
     owner: String
     balance: Int
 end
 
-fn feed(items: List<String>) -> Receiver<String>
-    ch = Channel.buffered<String>(10)
-    Iter.each(items, fn s ->
-        _ = Sender.send(ch.sender, s)
-    end)
-    Sender.close(ch.sender)
-    ch.receiver
+fn feed(items: List<String>) -> Reader
+    Reader.from_text(String.join(Iter.map(items, fn s -> "${s}\n")))
+end
+
+fn receive(input: Reader) -> Option<String>
+    Result.with_default(Reader.read_line(input), None)
 end
 
 fn parse(s: String) -> Result<Int, String>
@@ -38,9 +37,9 @@ fn parse(s: String) -> Result<Int, String>
     end
 end
 
-fn break_or_continue(input: Receiver<String>) -> Int
+fn break_or_continue(input: Reader) -> Int
     Iter.loop(0, fn n ->
-        case Receiver.receive(input)
+        case receive(input)
             None -> break n
             _ -> continue
         end
@@ -56,9 +55,9 @@ fn break_or_next() -> Int
     end)
 end
 
-fn bare_arms(input: Receiver<String>) -> Int
+fn bare_arms(input: Reader) -> Int
     Iter.loop(0, fn n ->
-        case Receiver.receive(input)
+        case receive(input)
             Some("skip") -> continue
             Some(t) -> return n + String.length(t)
             None -> break n
@@ -66,9 +65,9 @@ fn bare_arms(input: Receiver<String>) -> Int
     end)
 end
 
-fn block_arms(input: Receiver<String>) -> Int
+fn block_arms(input: Reader) -> Int
     Iter.loop(0, fn n ->
-        case Receiver.receive(input)
+        case receive(input)
             Some("skip") ->
                 io.print("skip")
                 continue
@@ -82,9 +81,9 @@ fn block_arms(input: Receiver<String>) -> Int
     end)
 end
 
-fn deposit(account: Account, input: Receiver<String>) -> Account
+fn deposit(account: Account, input: Reader) -> Account
     Iter.loop(account, fn acc ->
-        text = case Receiver.receive(input)
+        text = case receive(input)
             Some(t) -> t
             None -> break acc
         end
@@ -99,9 +98,9 @@ fn deposit(account: Account, input: Receiver<String>) -> Account
     end)
 end
 
-fn bare_break(input: Receiver<String>)
+fn bare_break(input: Reader)
     _ = Iter.loop(0, fn n ->
-        case Receiver.receive(input)
+        case receive(input)
             Some("stop") -> break
             _ -> return n + 1
         end
@@ -109,9 +108,9 @@ fn bare_break(input: Receiver<String>)
     io.print("stopped")
 end
 
-fn if_else(input: Receiver<String>) -> Int
+fn if_else(input: Reader) -> Int
     Iter.loop(0, fn n ->
-        t = case Receiver.receive(input)
+        t = case receive(input)
             Some(t) -> t
             None -> break n
         end
@@ -124,15 +123,15 @@ fn if_else(input: Receiver<String>) -> Int
     end)
 end
 
-fn if_else_bare(input: Receiver<String>) -> Int
+fn if_else_bare(input: Reader) -> Int
     Iter.loop(0, fn n ->
-        if Receiver.receive(input) == None then break n else continue
+        if receive(input) == None then break n else continue
     end)
 end
 
-fn nested(input: Receiver<String>) -> Int
+fn nested(input: Reader) -> Int
     Iter.loop(0, fn n ->
-        case Receiver.receive(input)
+        case receive(input)
             Some(t) ->
                 case t == "skip"
                     True -> continue
@@ -143,9 +142,9 @@ fn nested(input: Receiver<String>) -> Int
     end)
 end
 
-fn nested_in_if(input: Receiver<String>) -> Int
+fn nested_in_if(input: Reader) -> Int
     Iter.loop(0, fn n ->
-        t = Receiver.receive(input)
+        t = receive(input)
         if t == None then
             break n
         else
@@ -157,9 +156,9 @@ fn nested_in_if(input: Receiver<String>) -> Int
     end)
 end
 
-fn binding(input: Receiver<String>) -> Int
+fn binding(input: Reader) -> Int
     Iter.loop(0, fn n ->
-        _y = case Receiver.receive(input)
+        _y = case receive(input)
             Some("skip") -> continue
             Some(t) -> return n + String.length(t)
             None -> break n
@@ -167,9 +166,9 @@ fn binding(input: Receiver<String>) -> Int
     end)
 end
 
-fn binding_if(input: Receiver<String>) -> Int
+fn binding_if(input: Reader) -> Int
     Iter.loop(0, fn n ->
-        t = Receiver.receive(input)
+        t = receive(input)
         _y = if t == None then break n else return n + 1
     end)
 end
@@ -288,16 +287,15 @@ end
 // A lambda whose tail leaves in every arm, and an Iter.loop inside a lambda
 // whose tail does.
 func TestIRDivergedArms_Lambdas(t *testing.T) {
-	verifyLambdaProgram(t, `import std::channels.{Channel, Receiver, Sender}
-import std::io
+	verifyLambdaProgram(t, `import std::io
+import std::io.Reader
 
-fn feed(items: List<String>) -> Receiver<String>
-    ch = Channel.buffered<String>(10)
-    Iter.each(items, fn s ->
-        _ = Sender.send(ch.sender, s)
-    end)
-    Sender.close(ch.sender)
-    ch.receiver
+fn feed(items: List<String>) -> Reader
+    Reader.from_text(String.join(Iter.map(items, fn s -> "${s}\n")))
+end
+
+fn receive(input: Reader) -> Option<String>
+    Result.with_default(Reader.read_line(input), None)
 end
 
 fn main()
@@ -320,7 +318,7 @@ fn main()
     totals = Iter.map([["a", "1", "b"], ["c"]], fn items ->
         input = feed(items)
         Iter.loop(0, fn n ->
-            case Receiver.receive(input)
+            case receive(input)
                 Some(t) ->
                     case String.to_int(t)
                         Some(v) -> return n + v

@@ -1,0 +1,435 @@
+//# A durable `std::jobs` store in a SQLite database, over lib/sql/sqlite.
+//# `sqlite::jobs.store(owner, db)` returns a `JobStore` whose jobs live in
+//# the `nomi_jobs` table of the database `db` is connected to; an enqueue
+//# writes on the caller's `Conn`, so it commits or rolls back with the
+//# caller's transaction.
+//#
+//# ```nomi
+//# fn boot() -> Result<App, String>
+//#     workers = Supervisor.new(max_running: 16)
+//#     db = sqlite.open(workers, "app.db") |> try Result.map_err(fn e -> "${e}")
+//#     defer on error sql.close_quietly(db)
+//#     store = sqlite::jobs.store(workers, db) |> try Result.map_err(fn e -> "${e}")
+//#     Ok(App{..., workers:, db:, store:, worker: Worker.new(store, max_running: 4)})
+//# end
+//# ```
+//#
+//# `jobs_schema.sql` beside this file is the tables, for a project's
+//# migrations to copy; `sqlite::jobs.install(conn)` runs it where they are
+//# missing, for tests and small apps. `store` checks the tables first and
+//# returns an error saying how to create one that is missing.
+//#
+//# A claim is one `UPDATE ... RETURNING` statement, and SQLite runs one
+//# write at a time on a database, so workers on any number of connections
+//# to one file never take the same job. A claimed job holds a lease its
+//# worker renews; when a worker dies, any other worker rescues its jobs
+//# once their leases run out. Every time the store writes or compares is
+//# `Instant.now()`, bound as a parameter, so a test's virtual clock governs
+//# it. Finished jobs are kept for `retention`, 7 days unless given, then
+//# deleted by any worker.
+//#
+//# SQLite has no `NOTIFY`. `store` starts an actor under `owner` that holds
+//# each watching worker's wake, and an enqueue that stores a job sends it
+//# a change, without waiting, that wakes them. A connection runs its
+//# statements one at a time, so a worker woken while the enqueue's
+//# transaction is still open claims once that transaction commits or rolls
+//# back. That holds when the enqueue's `Conn` is the store's `db` or a
+//# transaction on it. A job enqueued on another connection to the same
+//# file, or by another process, is found at a worker's next timed claim.
+//#
+//# A unique key is a partial unique index over the jobs that hold one, and
+//# a unique enqueue is an `INSERT ... ON CONFLICT DO NOTHING` on the
+//# caller's `Conn`, so a key taken in a transaction that rolls back is free
+//# again. Each schedule's latest tick is a row of `nomi_jobs_schedules`,
+//# written in the same transaction as the tick's job.
+
+import
+    std::actors.Actor
+    std::duration.Duration
+    std::embed.Files
+    std::instant.Instant
+    std::jobs.{Claimed, Enqueued, JobId, JobStore, NewJob, Settled}
+    std::json.Json
+    std::sql.{self, Conn, Row, Sql, Statement}
+    std::tasks.Owner
+end
+
+embed schema `jobs_schema.sql`
+
+/// A job store in the `nomi_jobs` table of the database `db` is connected
+/// to. Finished jobs are deleted once they are older than `retention`. The
+/// actor that wakes the workers watching the store runs under `owner`, so
+/// build the store in boot, under a supervisor, before the workers.
+///
+/// It checks `db` first, and is an error naming the table that is missing
+/// when `nomi_jobs` or `nomi_jobs_schedules` is: `install`, or `jobs_schema.sql`
+/// run as a migration, creates them.
+pub fn store(
+    owner:     Owner,
+    db:        Conn,
+    retention: Duration = Duration.hours(24 * 7),
+) -> Result<JobStore, sql.Error>
+    try check_schema(db)
+    none: List<() -> Unit> = []
+    Ok(Table{db:, retention:, watchers: Actor.new(owner, none)})
+end
+
+// An error naming the tables of jobs_schema.sql that `db` lacks. The indexes
+// only make it faster or are an enqueue's to name, and are not checked.
+fn check_schema(db: Conn) -> Result<Unit, sql.Error>
+    rows = try Conn.query(
+        db,
+        Sql"SELECT name FROM sqlite_schema WHERE type = 'table' AND name IN ('nomi_jobs', 'nomi_jobs_schedules')",
+    )
+
+    found = rows |> Iter.map(fn row -> Row.get<String>(row, "name")) |> try Result.collect()
+
+    missing =
+        ["nomi_jobs", "nomi_jobs_schedules"]
+        |> Iter.filter(fn name -> not (name in found))
+        |> Iter.to_list()
+
+    if missing == [] then return Ok(Unit)
+
+    what =
+        case missing
+            [name] -> "the table ${name} does not exist"
+            _      -> "the tables ${String.join(missing, " and ")} do not exist"
+        end
+
+    Err(
+        sql.Error.Database{
+            code:    "SQLITE_ERROR",
+            message: "sqlite::jobs: ${what}. Call sqlite::jobs.install(conn) before sqlite::jobs.store, or create them in a migration from lib/sql/sqlite's jobs_schema.sql.",
+        }
+    )
+end
+
+/// Create the tables and indexes `jobs_schema.sql` declares where they are
+/// missing, by running that file.
+pub fn install(conn: Conn) -> Result<Unit, sql.Error>
+    text = must Files.read_text(schema, "jobs_schema.sql")
+    _ = try Conn.exec(conn, Statement{parts: [text], params: []})
+    Ok(Unit)
+end
+
+/// A job no worker has claimed for a while: its kind is one no running
+/// worker handles, or no worker runs its queue.
+pub struct OverdueJob
+    id:     JobId
+    queue:  String
+    kind:   String
+    run_at: Instant
+end
+
+derive Equatable for OverdueJob
+
+/// The available jobs that have been due for longer than `older_than`, oldest
+/// first, up to 100.
+pub fn overdue(conn: Conn, older_than: Duration) -> Result<List<OverdueJob>, sql.Error>
+    statement = Sql"""
+        SELECT id, queue, kind, run_at FROM nomi_jobs
+        WHERE state = 'available' AND run_at < ${Instant.now() - older_than}
+        ORDER BY run_at, id LIMIT 100
+        """
+
+    rows = try Conn.query(conn, statement)
+
+    seed: Result<List<OverdueJob>, sql.Error> = Ok([])
+
+    Iter.reduce(rows, seed, fn acc, row ->
+        found = try acc
+        id = try Row.get<Int>(row, "id")
+
+        job = OverdueJob{
+            id:     JobId(id),
+            queue:  try Row.get<String>(row, "queue"),
+            kind:   try Row.get<String>(row, "kind"),
+            run_at: try Row.get<Instant>(row, "run_at"),
+        }
+
+        Ok(found + [job])
+    end)
+end
+
+// The store: the database, how long finished jobs are kept, and the actor
+// that holds the wake of each worker watching the store.
+struct Table
+    db:        Conn
+    retention: Duration
+    watchers:  Actor<List<() -> Unit>>
+end
+
+impl JobStore for Table
+    fn insert(t: Table, conn: Conn, job: NewJob) -> Result<Enqueued, sql.Error>
+        insert_job(t, conn, job, 3)
+    end
+
+    fn claim(
+        t:      Table,
+        worker: String,
+        queues: List<String>,
+        kinds:  List<String>,
+        limit:  Int,
+        lease:  Duration,
+    ) -> Result<List<Claimed>, sql.Error>
+        now = Instant.now()
+
+        statement = Sql"""
+            UPDATE nomi_jobs
+            SET state = 'running', attempt = attempt + 1, locked_until = ${now + lease}, locked_by = ${worker}
+            WHERE id IN (
+                SELECT id FROM nomi_jobs
+                WHERE state = 'available' AND run_at <= ${now}
+                  AND queue IN (SELECT value FROM json_each(${json_list(queues)}))
+                  AND kind IN (SELECT value FROM json_each(${json_list(kinds)}))
+                ORDER BY priority DESC, run_at, id
+                LIMIT ${Int.max(limit, 0)}
+            )
+            RETURNING id, queue, kind, args, attempt, max_attempts, run_at, priority
+            """
+
+        rows = try Conn.query(t.db, statement)
+
+        seed: Result<List<((Int, Int, Int), Claimed)>, sql.Error> = Ok([])
+
+        claimed = try Iter.reduce(rows, seed, fn acc, row ->
+            found = try acc
+            run_at = try Row.get<Instant>(row, "run_at")
+            c = try claimed_of(row)
+            order = (0 - try Row.get<Int>(row, "priority"), Instant.as_nanos(run_at), id_of(c.id))
+            Ok(found + [(order, c)])
+        end)
+
+        claimed
+        |> Iter.sort_by(fn (order, _) -> order)
+        |> Iter.map(fn (_, c) -> c)
+        |> Iter.to_list()
+        |> Ok()
+    end
+
+    fn renew(t: Table, worker: String, job: Claimed, lease: Duration) -> Result<Bool, sql.Error>
+        statement = Sql"""
+            UPDATE nomi_jobs SET locked_until = ${Instant.now() + lease}
+            WHERE id = ${id_of(
+                           job.id
+                       )} AND attempt = ${job.attempt} AND locked_by = ${worker} AND state = 'running'
+            """
+
+        changed = try Conn.exec(t.db, statement)
+        Ok(changed == 1)
+    end
+
+    fn settle(t: Table, worker: String, job: Claimed, how: Settled) -> Result<Bool, sql.Error>
+        id = id_of(job.id)
+        now = Instant.now()
+
+        statement =
+            case how
+                .Completed -> Sql"""
+                    UPDATE nomi_jobs SET state = 'completed', finished_at = ${now}, locked_by = NULL, locked_until = NULL
+                    WHERE id = ${id} AND attempt = ${job.attempt} AND locked_by = ${worker} AND state = 'running'
+                    """
+
+                .Retried{at:, error:} -> Sql"""
+                    UPDATE nomi_jobs SET state = 'available', run_at = ${at}, locked_by = NULL, locked_until = NULL,
+                        errors = json_insert(errors, '$[#]', json_object('attempt', attempt, 'at', ${now}, 'error', ${error}))
+                    WHERE id = ${id} AND attempt = ${job.attempt} AND locked_by = ${worker} AND state = 'running'
+                    """
+
+                .Snoozed{at:, error:} -> Sql"""
+                    UPDATE nomi_jobs SET state = 'available', run_at = ${at}, attempt = attempt - 1,
+                        locked_by = NULL, locked_until = NULL,
+                        errors = json_insert(errors, '$[#]', json_object('attempt', attempt, 'at', ${now}, 'error', ${error}))
+                    WHERE id = ${id} AND attempt = ${job.attempt} AND locked_by = ${worker} AND state = 'running'
+                    """
+
+                .Discarded(error) -> Sql"""
+                    UPDATE nomi_jobs SET state = 'discarded', finished_at = ${now}, locked_by = NULL, locked_until = NULL,
+                        errors = json_insert(errors, '$[#]', json_object('attempt', attempt, 'at', ${now}, 'error', ${error}))
+                    WHERE id = ${id} AND attempt = ${job.attempt} AND locked_by = ${worker} AND state = 'running'
+                    """
+            end
+
+        changed = try Conn.exec(t.db, statement)
+        Ok(changed == 1)
+    end
+
+    fn release(t: Table, worker: String) -> Result<Int, sql.Error>
+        statement = Sql"""
+            UPDATE nomi_jobs SET state = 'available', attempt = attempt - 1, run_at = ${Instant.now()},
+                locked_by = NULL, locked_until = NULL
+            WHERE state = 'running' AND locked_by = ${worker}
+            """
+
+        Conn.exec(t.db, statement)
+    end
+
+    fn rescue(t: Table) -> Result<Int, sql.Error>
+        now = Instant.now()
+
+        statement = Sql"""
+            UPDATE nomi_jobs SET
+                state = CASE WHEN attempt >= max_attempts THEN 'discarded' ELSE 'available' END,
+                finished_at = CASE WHEN attempt >= max_attempts THEN ${now} END,
+                run_at = ${now}, locked_by = NULL, locked_until = NULL,
+                errors = json_insert(errors, '$[#]', json_object('attempt', attempt, 'at', ${now}, 'error', 'lease expired'))
+            WHERE state = 'running' AND locked_until < ${now}
+            """
+
+        Conn.exec(t.db, statement)
+    end
+
+    fn prune(t: Table) -> Result<Int, sql.Error>
+        statement = Sql"""
+            DELETE FROM nomi_jobs WHERE id IN (
+                SELECT id FROM nomi_jobs
+                WHERE state IN ('completed', 'discarded') AND finished_at < ${Instant.now() - t.retention}
+                LIMIT 1000
+            )
+            """
+
+        Conn.exec(t.db, statement)
+    end
+
+    fn watch(t: Table, owner: Owner, wake: () -> Unit) -> Unit
+        _ = owner
+        _ = Actor.send(t.watchers, fn wakes -> wakes + [wake])
+    end
+
+    fn last_tick(t: Table, schedule: String) -> Result<Option<Instant>, sql.Error>
+        rows = try Conn.query(
+            t.db,
+            Sql"SELECT last_tick FROM nomi_jobs_schedules WHERE name = ${schedule}",
+        )
+
+        case rows
+            [row, ..] -> Row.get<Instant>(row, "last_tick") |> Result.map(Some)
+            []        -> Ok(None)
+        end
+    end
+
+    fn record_tick(
+        t:        Table,
+        schedule: String,
+        tick:     Instant,
+        job:      Option<NewJob>,
+    ) -> Result<Option<Enqueued>, sql.Error>
+        statement = Sql"""
+            INSERT INTO nomi_jobs_schedules (name, last_tick) VALUES (${schedule}, ${tick})
+            ON CONFLICT (name) DO UPDATE
+            SET last_tick = max(nomi_jobs_schedules.last_tick, excluded.last_tick)
+            """
+
+        Conn.transaction(t.db, fn tx ->
+            _ = try Conn.exec(tx, statement)
+
+            case job
+                Some(new_job) -> insert_job(t, tx, new_job, 3) |> Result.map(Some)
+                None          -> Ok(None)
+            end
+        end)
+    end
+end
+
+// Insert `job` on `conn`, or find the job that holds its unique key. A
+// holder that is gone by the time it is looked for, finished and pruned,
+// frees the key, so the insert is tried again, up to `tries` times. It
+// runs nothing on the store's `db`: `conn` may be a transaction on it,
+// which a statement on `db` would wait for.
+fn insert_job(t: Table, conn: Conn, job: NewJob, tries: Int) -> Result<Enqueued, sql.Error>
+    states = Option.map(job.unique_key, fn _ ->
+        case job.unique_until
+            .Finished -> "finished"
+            .Deleted  -> "deleted"
+        end
+    end)
+
+    now = Instant.now()
+
+    statement = Sql"""
+        INSERT INTO nomi_jobs (queue, kind, args, max_attempts, run_at, inserted_at, priority, unique_key, unique_until)
+        VALUES (${job.queue}, ${job.kind}, ${Json.encode(job.args)}, ${job.max_attempts},
+            ${Option.with_default(job.run_at, now)}, ${now}, ${job.priority}, ${job.unique_key}, ${states})
+        ON CONFLICT (unique_key)
+            WHERE unique_key IS NOT NULL AND (unique_until = 'deleted' OR state IN ('available', 'running'))
+            DO NOTHING
+        RETURNING id
+        """
+
+    rows = try Conn.query(conn, statement)
+
+    case rows
+        [row, ..] ->
+            id = try Row.get<Int>(row, "id")
+            wake(t)
+            Ok(Enqueued{id: JobId(id), duplicate: False})
+
+        [] ->
+            holder = Sql"""
+                SELECT id FROM nomi_jobs
+                WHERE unique_key = ${job.unique_key}
+                  AND (unique_until = 'deleted' OR state IN ('available', 'running'))
+                """
+
+            case try Conn.query(conn, holder)
+                [row, ..] ->
+                    Ok(Enqueued{id: JobId(try Row.get<Int>(row, "id")), duplicate: True})
+
+                [] when tries > 1 ->
+                    insert_job(t, conn, job, tries - 1)
+
+                [] ->
+                    Err(
+                        sql.Error.Database{
+                            code:    "SQLITE_BUSY",
+                            message: "the job holding the unique key kept changing",
+                        }
+                    )
+            end
+    end
+end
+
+// Wake every watching worker, from the store's actor, without waiting: an
+// enqueue in a transaction must not wait on a worker whose claim waits for
+// that transaction. A full inbox already holds a wake, so dropping this one
+// loses nothing.
+fn wake(t: Table)
+    _ = Actor.send_or_drop(t.watchers, fn wakes ->
+        Iter.each(wakes, fn w -> w())
+        wakes
+    end)
+end
+
+fn claimed_of(row: Row) -> Result<Claimed, sql.Error>
+    id = try Row.get<Int>(row, "id")
+    text = try Row.get<String>(row, "args")
+
+    args =
+        Json.decode(text)
+        |> try Result.map_err(fn e ->
+            sql.Error.Database{
+                code:    "SQLITE_MISMATCH",
+                message: "sqlite::jobs: the arguments of job ${id} are not JSON: ${e}",
+            }
+        end)
+
+    Ok(Claimed{
+        id:    JobId(id),
+        queue: try Row.get<String>(row, "queue"),
+        kind:  try Row.get<String>(row, "kind"),
+        args:,
+        attempt:      try Row.get<Int>(row, "attempt"),
+        max_attempts: try Row.get<Int>(row, "max_attempts"),
+    })
+end
+
+// `names` as a JSON array, which `json_each` reads in a statement: SQLite
+// has no array parameter.
+fn json_list(names: List<String>) -> String
+    Json.encode_as(names)
+end
+
+fn id_of(JobId(n)) -> Int
+    n
+end

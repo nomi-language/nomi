@@ -355,9 +355,9 @@ end
 //! second = compress.encode(Format.Gzip, String.to_bytes("two"), options: {header: {name: "b.txt"}})
 //! assert Ok(members) = compress.gzip_members(Bytes.concat(first, second), max_length: 100)
 //!
-//! assert members |> Iter.map(&(&1.header.name)) |> Iter.to_list() == ["a.txt", "b.txt"]
+//! assert members |> Iter.map(fn member -> member.header.name) |> Iter.to_list() == ["a.txt", "b.txt"]
 //!
-//! assert members |> Iter.map(&(&1.data)) |> Iter.to_list() == [
+//! assert members |> Iter.map(fn member -> member.data) |> Iter.to_list() == [
 //!     String.to_bytes("one"),
 //!     String.to_bytes("two"),
 //! ]

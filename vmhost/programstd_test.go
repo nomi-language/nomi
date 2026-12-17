@@ -42,32 +42,31 @@ func TestProgramStd_AReferenceEditorRuns(t *testing.T) {
 }
 
 // A std module's reference editor calls the module's own functions through
-// its file alias, as a program does: `sql.transaction(...)`, generic, in a
-// binding and in an assertion subject, and `sql.close_quietly(...)`, plain and
-// piped. Each lowers as the bare call does (irbuild's ownModuleCall).
+// its file alias, as a program does: `testing.conformance(...)`, generic, in
+// a binding and in an assertion subject, and `testing.rules()` and
+// `testing.conformance_answer(...)`, plain and piped. Each lowers as the
+// bare call does (irbuild's ownModuleCall).
 func TestProgramStd_AModuleCallsItsOwnFunctionsQualified(t *testing.T) {
-	body := "import std::sql::testing.Fake\n" +
-		"fake = Fake.new()\n" +
-		"count = sql.transaction(fake, fn tx -> Conn.exec(tx, Sql\"DELETE FROM t\"))\n" +
-		"assert count == Ok(0)\n" +
-		"again = Fake.new()\n" +
-		"assert sql.transaction(again, fn tx -> Conn.exec(tx, Sql\"DELETE FROM u\")) == Ok(0)\n" +
-		"other = Fake.new()\n" +
-		"sql.close_quietly(other)\n" +
-		"assert Fake.closed?(other)\n" +
-		"third = Fake.new()\n" +
-		"third |> sql.close_quietly()\n" +
-		"assert Fake.closed?(third)\n" +
-		"io.print(\"${Fake.log(fake)} ${Fake.log(again)}\")\n"
+	body := "import std::sql.Sql\n" +
+		"concurrent scope\n" +
+		"    failures = testing.conformance(fn -> Ok(Fake.new(scope, answer: conformance_answer)))\n" +
+		"    assert failures == []\n" +
+		"    assert testing.conformance(fn -> Ok(Fake.new(scope, answer: conformance_answer))) == []\n" +
+		"    rules = testing.rules()\n" +
+		"    answered = Sql\"SELECT 1\" |> testing.conformance_answer([])\n" +
+		"    assert answered == Ok([])\n" +
+		"    io.print(\"${Iter.count(rules)} ${failures}\")\n" +
+		"    Ok(Unit)\n" +
+		"end\n"
 	var out strings.Builder
-	cases, err := StdlibReference("sql", "import std::io\n"+body, "", &out)
+	cases, err := StdlibReference("sql/testing", "import std::io\n"+body, "", &out)
 	if err != nil {
 		t.Fatalf("the front end rejects the editor, so nothing below is tested: %v", err)
 	}
 	if len(cases) != 1 || cases[0].Err != nil || len(cases[0].Blocked) > 0 {
 		t.Fatalf("cases %+v\n%s", cases, out.String())
 	}
-	if want := "[BEGIN, DELETE FROM t, COMMIT] [BEGIN, DELETE FROM u, COMMIT]\n"; cases[0].Output != want {
+	if want := "23 []\n"; cases[0].Output != want {
 		t.Errorf("output %q, want %q", cases[0].Output, want)
 	}
 }
@@ -81,11 +80,14 @@ func TestProgramStd_AModuleCallsItsOwnFunctionsQualified(t *testing.T) {
 // to Fake.new is not supported. LoadStdlib is `nomi test std/sql.nomi`.
 func TestProgramStd_APromptImportsAnotherProgramStdModule(t *testing.T) {
 	body := "import std::sql::testing.Fake\n" +
-		"fake = Fake.new()\n" +
-		"assert sql.transaction(fake, fn tx -> Conn.exec(tx, Sql\"DELETE FROM t\")) == Ok(0)\n" +
-		"sql.close_quietly(fake)\n" +
-		"assert Fake.closed?(fake)\n" +
-		"io.print(\"${Fake.log(fake)}\")\n"
+		"concurrent scope\n" +
+		"    fake = Fake.new(scope)\n" +
+		"    assert Conn.transaction(fake, fn tx -> Conn.exec(tx, Sql\"DELETE FROM t\")) == Ok(0)\n" +
+		"    sql.close_quietly(fake)\n" +
+		"    assert Fake.closed?(fake)\n" +
+		"    io.print(\"${Fake.log(fake)}\")\n" +
+		"    Ok(Unit)\n" +
+		"end\n"
 	var out strings.Builder
 	cases, err := StdlibReference("sql", "import std::io\n"+body, "", &out)
 	if err != nil {
@@ -125,10 +127,13 @@ func TestProgramStd_APromptImportsAnotherProgramStdModule(t *testing.T) {
 // case ran.
 func TestProgramStd_AnEditorsImportCallsTheEditedModulesFunctions(t *testing.T) {
 	body := "import std::storage::testing.Memory\n" +
-		"store = Memory.new()\n" +
-		"assert Store.put(store, \"a/b.txt\", String.to_bytes(\"x\"), \"text/plain\") == Ok(Unit)\n" +
-		"assert Store.put(store, \"../b\", String.to_bytes(\"x\"), \"text/plain\") is Err(.InvalidKey{..})\n" +
-		"io.print(\"${Memory.keys(store)}\")\n"
+		"concurrent scope\n" +
+		"    store = Memory.new(scope)\n" +
+		"    assert Store.put(store, \"a/b.txt\", String.to_bytes(\"x\"), \"text/plain\") == Ok(Unit)\n" +
+		"    assert Store.put(store, \"../b\", String.to_bytes(\"x\"), \"text/plain\") is Err(.InvalidKey{..})\n" +
+		"    io.print(\"${Memory.keys(store)}\")\n" +
+		"    Ok(Unit)\n" +
+		"end\n"
 	var out strings.Builder
 	cases, err := StdlibReference("storage", "import std::io\n"+body, "", &out)
 	if err != nil {
@@ -245,7 +250,7 @@ end
 
 fn main()
     memory = Memory{label: "memory", rows: [[Value.Number(1)], [Value.Number(2)]]}
-    pool = Pool{conn: memory, log: &("conn " + &1)}
+    pool = Pool{conn: memory, log: fn x -> "conn " + x}
     io.print(Pool.describe(pool))
     ints: Result<List<Int>, conn.Error> = Pool.column(pool, "select")
     io.print(Debug.inspect(ints))
@@ -256,9 +261,9 @@ fn main()
     refused: Result<List<Int>, conn.Error> = Pool.column(pool, "refuse")
     io.print(Debug.inspect(refused))
     conns: List<Conn> = [memory, Closed{name: "closed"}]
-    io.print(Debug.inspect(Pool{conn: Closed{name: "shut"}, log: &(&1)}))
+    io.print(Debug.inspect(Pool{conn: Closed{name: "shut"}, log: fn x -> x}))
     io.print(Debug.inspect(pool))
-    shut: Result<List<Int>, conn.Error> = Pool.column(Pool{conn: Closed{name: "shut"}, log: &(&1)}, "select")
+    shut: Result<List<Int>, conn.Error> = Pool.column(Pool{conn: Closed{name: "shut"}, log: fn x -> x}, "select")
     io.print(Debug.inspect(shut))
     io.print(conn.names(conns))
     io.print(conn.names(conns, " | "))
@@ -289,6 +294,170 @@ end
 		"memory | closed\n" +
 		"1, 2, 3\n" +
 		"x\n"
+	if out.String() != want {
+		t.Errorf("output:\n%s\nwant:\n%s", out.String(), want)
+	}
+}
+
+// A struct's field may hold another file's generic type at a type that
+// holds this file's interface: std/_fixtures/actors' `Counter` holds an
+// `Actor<(Named, Int)>`, whose instance std/actors builds while the
+// fixture's types are being built, over the fixture's `Named`, which the
+// program implements. So does a program's own struct over its own
+// interface. The instance's gen takes a mirror of the interface that gets
+// its methods once the declaring file's are resolved (internal/irbuild's
+// typecycle.go), where it took one refused as a type cycle, and every body
+// that held the struct declined.
+//
+// The fixture is in the stdlib only for a test binary run with
+// NOMI_STD_FIXTURES=1, so the test runs itself again in a child process with
+// it set.
+func TestProgramStd_AStructHoldsAnActorOverItsFilesInterface(t *testing.T) {
+	const name = "TestProgramStd_AStructHoldsAnActorOverItsFilesInterface"
+	if !std.FixturesLoaded() {
+		cmd := exec.Command(os.Args[0], "-test.run=^"+name+"$", "-test.count=1", "-test.v")
+		cmd.Env = append(os.Environ(), "NOMI_STD_FIXTURES=1")
+		out, err := cmd.CombinedOutput()
+		if err != nil || !strings.Contains(string(out), "--- PASS: "+name) {
+			t.Fatalf("the child with std's fixtures failed: %v\n%s", err, out)
+		}
+		return
+	}
+	const src = `import
+    std::actors.Actor
+    std::actors.Turn.Ready
+    std::io
+    std::_fixtures::actors.{self, Named}
+end
+
+struct Ada
+    n: Int
+end
+
+impl Named for Ada
+    fn name(ada: Ada) -> String
+        "ada ${ada.n}"
+    end
+end
+
+interface Labeled
+    fn label(labeled: self) -> String
+end
+
+impl Labeled for Ada
+    fn label(ada: Ada) -> String
+        "label ${ada.n}"
+    end
+end
+
+struct Holder
+    actor: Actor<(Labeled, Int)>
+end
+
+fn held(labeled: Labeled) -> String
+    got =
+        concurrent scope
+            holder = Holder{actor: Actor.new(scope, (labeled, 2))}
+            Actor.get(holder.actor, fn pair -> Ready(pair))
+            |> Result.map(fn pair -> "${Labeled.label(pair.first)} ${pair.second}")
+        end
+
+    case got
+        Ok(text) -> text
+        Err(_)   -> "stopped"
+    end
+end
+
+fn main()
+    io.print(actors.count(Ada{n: 1}, 3))
+    io.print(held(Ada{n: 2}))
+end
+`
+	p, err := LoadSource("main", src)
+	if err != nil {
+		t.Fatalf("the front end rejects the program: %v", err)
+	}
+	if err := p.Unsupported(); err != nil {
+		t.Fatalf("the program does not lower: %v", err)
+	}
+	var out strings.Builder
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatalf("run: %v\n%s", err, out.String())
+	}
+	if want := "ada 1 3\nlabel 2 2\n"; out.String() != want {
+		t.Errorf("output:\n%s\nwant:\n%s", out.String(), want)
+	}
+}
+
+// A generic function of a std module lowered with the program fills a
+// parameter default that is a function value over its own type parameter
+// from the module that declares it, whether the call writes its arguments
+// in order, names one after the defaulted slot, or overrides the default:
+// a free function (`defaults.fold`), an owner function of a generic type
+// (`Box.new`, as `Actor.new` is) and a function over that type's value
+// (`Box.run`), whose defaults are a lambda, a named generic function and
+// `None`. A named call is filled by the accessors of the instance the
+// module builds at the call's type arguments, as a call in order is; the
+// module's lambda, named function and `None` were lowered under the
+// caller's names before, and declined.
+//
+// The fixture is in the stdlib only for a test binary run with
+// NOMI_STD_FIXTURES=1, so the test runs itself again in a child process with
+// it set.
+func TestProgramStd_FunctionDefaultsOfGenericFunctionsFillFromTheirModule(t *testing.T) {
+	const name = "TestProgramStd_FunctionDefaultsOfGenericFunctionsFillFromTheirModule"
+	if !std.FixturesLoaded() {
+		cmd := exec.Command(os.Args[0], "-test.run=^"+name+"$", "-test.count=1", "-test.v")
+		cmd.Env = append(os.Environ(), "NOMI_STD_FIXTURES=1")
+		out, err := cmd.CombinedOutput()
+		if err != nil || !strings.Contains(string(out), "--- PASS: "+name) {
+			t.Fatalf("the child with std's fixtures failed: %v\n%s", err, out)
+		}
+		return
+	}
+	const src = `import
+    std::io
+    std::_fixtures::defaults.{self, Box}
+end
+
+fn add(sum: Int, n: Int) -> Int
+    sum + n
+end
+
+fn main()
+    io.print(defaults.fold(1, add))
+    io.print(defaults.fold(1, step: 2, handle: add))
+    io.print(defaults.fold(1, step: 3, stopped: fn s -> io.print("fold saw ${s}"), handle: add))
+
+    box = Box.new([1, 2, 3], 0, fn sum, n -> sum + n)
+    _ = Box.new([1, 2, 3], 0, limit: 2, handle: add)
+    _ = Box.new([1, 2, 3], 0, limit: 1, stopped: fn s -> io.print("new saw ${s}"), handle: add)
+
+    io.print(Box.run(box, 0, fn sum, n -> sum + n))
+    io.print(Box.run(box, 0, limit: 2, handle: add))
+    io.print(Box.run(box, 0, limit: 1, noted: Some(fn s: Int -> io.print("run saw ${s}")), handle: add))
+end
+`
+	p, err := LoadSource("main", src)
+	if err != nil {
+		t.Fatalf("the front end rejects the program: %v", err)
+	}
+	if err := p.Unsupported(); err != nil {
+		t.Fatalf("the program does not lower: %v", err)
+	}
+	var out strings.Builder
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatalf("run: %v\n%s", err, out.String())
+	}
+	want := "fold stopped\n2\n" +
+		"fold stopped\n3\n" +
+		"fold saw 4\n4\n" +
+		"new stopped\n" +
+		"new stopped\n" +
+		"new saw 1\n" +
+		"run not noted\n6\n" +
+		"run not noted\n3\n" +
+		"run saw 1\n1\n"
 	if out.String() != want {
 		t.Errorf("output:\n%s\nwant:\n%s", out.String(), want)
 	}

@@ -42,9 +42,9 @@
 //#
 //# ## Watching for changes
 //#
-//# `fs.watch` reports what changes under a path as `Event`s on a channel,
-//# from a task of the supervisor it is given, and `fs.watch_each` hands
-//# each event to a function in the calling task. The watcher polls: every
+//# `fs.watch` reports what changes under a path as a stream of `Event`s,
+//# from a task of the owner it is given, and `fs.watch_each` hands each
+//# event to a function in the calling task. The watcher polls: every
 //# `WatchOptions.interval` it lists the directories and reads the metadata
 //# of each entry, and compares what it found with what the poll before
 //# found. It never reads a file's contents.
@@ -86,7 +86,6 @@
 import
     bool.Bool.{self, False, True}
     bytes.Bytes
-    channels.{Arm, Channel, Receiver, Sender}
     contains.Contains
     duration.Duration
     equatable.Equatable
@@ -101,8 +100,10 @@ import
     path
     resources.Release
     results.Result.{self, Err, Ok}
+    streams.{Emit, Stream}
     strings.String
-    supervisors.Supervisor
+    tasks
+    timer
     unit.Unit
 end
 
@@ -513,7 +514,7 @@ derive Equatable for Access
 /// A `File` on `path` for reads and writes at a position (`io.File`):
 /// `File.read_at`, `File.write_at`, `File.seek`. A write reaches the file
 /// as it is made, so there is nothing to give up: defer `File.close_quietly`
-/// on the next line, and end the success path with `File.close(f)?` when a
+/// on the next line, and end the success path with `try File.close(f)` when a
 /// failed close should be reported.
 ///
 /// ```nomi
@@ -816,10 +817,7 @@ end
 ///
 /// ```nomi
 /// fn extract(dest: String, entries: List<(String, Bytes)>) -> Result<Unit, io.Error>
-///     fs.within(dest, fn ->
-///         Iter.each(entries, fn (name, data) -> fs.write(name, data))
-///         Ok(Unit)
-///     end)
+///     fs.within(dest, fn -> Iter.reduce_ok(entries, Unit, fn _, (name, data) -> fs.write(name, data)))
 /// end
 /// ```
 //! import std::fs::testing.{self, Sandbox}
@@ -1929,7 +1927,7 @@ pub opaque struct Dir
 
     /// A writer over the file at `path` under `dir`, as `fs.create` makes
     /// it. Defer `Writer.discard` on the next line, and end the success path
-    /// with `Writer.close(w)?`.
+    /// with `try Writer.close(w)`.
     //! import std::fs::testing.{self, Sandbox}
     //!
     //! d = testing.dir(Sandbox{})
@@ -1992,7 +1990,7 @@ pub opaque struct Dir
     //!     == Ok(["a.txt", "b.txt"])
     //
     pub fn list(dir: Dir, path: String) -> Result<List<Entry>, Error>
-        listed(dir, path) |> Result.flat_map(fn entries -> Result.collect(entries))
+        listed(dir, path) |> Result.flat_map(Result.collect)
     end
 
     /// Every entry under `root` under `dir`, depth first, as `fs.walk`
@@ -2419,23 +2417,18 @@ pub opaque struct Dir
     /// watched as itself, never what it points to. A watcher whose `Dir`
     /// is closed ends.
     pub fn watch(
-        dir:        Dir,
-        path:       String,
-        supervisor: Supervisor,
-        options:    WatchOptions = WatchOptions{},
+        dir:     Dir,
+        owner:   tasks.Owner,
+        path:    String,
+        options: WatchOptions = WatchOptions{},
     ) -> Result<Watcher, Error>
         first = try watching(dir, path, options)
-        events = Channel.buffered<Event>(1024)
-        stop = Channel.buffered<Unit>(1)
-        Sender.close_on_drain(stop.sender)
 
-        _ = Supervisor.spawn(supervisor, fn ->
-            defer Sender.close(events.sender)
-            defer Sender.close(stop.sender)
-            watch_loop(first, stop.receiver, fn found -> offer?(found, events))
+        events = Stream.new(owner, fn emit ->
+            watch_loop(first, fn found -> Iter.each(found, fn event -> Emit.emit(emit, event)))
         end)
 
-        Ok(Watcher{events: events.receiver, stop: stop.sender})
+        Ok(Watcher{events:})
     end
 
     /// Watches `path` under `dir` and runs `handler` on each event, as
@@ -2454,15 +2447,7 @@ pub opaque struct Dir
         handler: (Event) -> Unit,
     ) -> Result<Unit, Error>
         first = try watching(dir, path, options)
-        stop = Channel.buffered<Unit>(1)
-        Sender.close_on_drain(stop.sender)
-        defer Sender.close(stop.sender)
-
-        watch_loop(first, stop.receiver, fn found ->
-            Iter.each(found, handler)
-            True
-        end)
-
+        watch_loop(first, fn source -> Iter.each(source, handler))
         Ok(Unit)
     end
 end
@@ -2487,10 +2472,9 @@ pub enum Event
     /// The watcher may have missed changes, so the program reads again what
     /// it watches. A poller sends it when a poll cannot read the tree: the
     /// root is gone, or a directory under it cannot be listed. It sends it
-    /// again when a poll reads the whole tree after that, and when the
-    /// program falls more than 1,024 events behind, after dropping the ones
-    /// not yet received. A watcher the operating system notifies sends it
-    /// when the system drops events. Every consumer handles it.
+    /// again when a poll reads the whole tree after that. A watcher the
+    /// operating system notifies sends it when the system drops events.
+    /// Every consumer handles it.
     Rescan
 end
 
@@ -2513,39 +2497,54 @@ pub struct WatchOptions
     settle: Duration = Duration.nanoseconds(0)
 end
 
-/// Watches `path` for changes, from a task of `supervisor`, and returns the
-/// running `Watcher`: `Watcher.events` is where it sends what it finds. A
-/// directory's entries are watched, its whole tree with
-/// `WatchOptions.recursive`; a file is watched itself. What it reports,
-/// what a program may rely on and what it costs are in the module's
-/// "Watching for changes". Nothing at `path` is `NotFound`.
+/// Watches `path` for changes, from a task of `owner`, a supervisor or a
+/// `concurrent` block's scope, and returns the running `Watcher`:
+/// `Watcher.events` is the stream of what it finds. A directory's entries
+/// are watched, its whole tree with `WatchOptions.recursive`; a file is
+/// watched itself. What it reports, what a program may rely on and what it
+/// costs are in the module's "Watching for changes". Nothing at `path` is
+/// `NotFound`.
 ///
-/// The watcher ends when `Watcher.stop` is called, when the program starts
-/// shutting down, or when the task is canceled, and then closes its
-/// events. A supervisor that restarts a task that returned
-/// (`Restart.Permanent`) would start a stopped watcher again, so start one
-/// under `Restart.Temporary` or `Restart.Transient`.
+/// The watcher ends when `Watcher.stop` is called, when its owner ends (a
+/// block's body finishing, or a supervisor draining as the program shuts
+/// down), and then its events end. A supervisor that restarts a task that
+/// returned (`Restart.Permanent`) would start a stopped watcher again, so
+/// start one under `Restart.Temporary` or `Restart.Transient`.
 ///
 /// ```nomi
-/// watcher = try fs.watch("config", App.watchers)
+/// watcher = try fs.watch(App.watchers, "config")
 ///
 /// _ = Supervisor.spawn(App.watchers, fn ->
-///     Iter.loop(Unit, fn _ ->
-///         case Receiver.receive(Watcher.events(watcher))
-///             Some(.Modified{path:}) -> reload(path)
-///             Some(.Rescan)          -> reload_all()
-///             Some(_)                -> Unit
-///             None                   -> break Unit
+///     Stream.iter(Watcher.events(watcher))
+///     |> Iter.each(fn event ->
+///         case event
+///             .Modified{path:} -> reload(path)
+///             .Rescan          -> reload_all()
+///             _                -> Unit
 ///         end
 ///     end)
 /// end)
 /// ```
+//! import std::fs::testing.{self, Sandbox}
+//!
+//! ran = testing.run(Sandbox{dirs: ["d"]}, fn ->
+//!     concurrent scope
+//!         w = must watch(scope, "d", options: {interval: Duration.milliseconds(10)})
+//!         _ = write_text("d/a.txt", "a")
+//!         first = Stream.next(Watcher.events(w))
+//!         Watcher.stop(w)
+//!         (first, Stream.next(Watcher.events(w)), watch(scope, "none") is Err(Error.NotFound{..}))
+//!     end
+//! end)
+//!
+//! assert ran.value == (Some(Event.Created{path: "d/a.txt"}), None, True)
+//
 pub fn watch(
-    path:       String,
-    supervisor: Supervisor,
-    options:    WatchOptions = WatchOptions{},
+    owner:   tasks.Owner,
+    path:    String,
+    options: WatchOptions = WatchOptions{},
 ) -> Result<Watcher, Error>
-    Dir.watch(Dir{files: host.here()}, path, supervisor, options:)
+    Dir.watch(Dir{files: host.here()}, owner, path, options:)
 end
 
 /// Watches `path` as `fs.watch` does, and runs `handler` on each event in
@@ -2574,21 +2573,21 @@ end
 
 /// A running watcher from `fs.watch`.
 pub opaque struct Watcher
-    events: Receiver<Event>
-    stop:   Sender<Unit>
+    events: Stream<Event>
 
-    /// Where the watcher sends what it finds. It holds up to 1,024 events
-    /// the program has not received; past that the watcher drops them and
-    /// sends `Rescan`. A receive returns `None` once the watcher has ended
-    /// and its events are received.
-    pub fn events(watcher: Watcher) -> Receiver<Event>
+    /// What the watcher finds, in the order it found it. While the stream
+    /// holds 16 unread events the watcher waits, and its next poll then
+    /// reports every change since the last one it reported, so a reader
+    /// that falls behind loses nothing. `Stream.next` answers `None` once
+    /// the watcher has ended and its events are read.
+    pub fn events(watcher: Watcher) -> Stream<Event>
         watcher.events
     end
 
-    /// Ends the watcher: it polls no more, and closes its events once the
-    /// poll it is in, if any, has sent its own. A second stop does nothing.
+    /// Ends the watcher: it polls no more, and the events not yet read are
+    /// dropped. A second stop does nothing.
     pub fn stop(watcher: Watcher) -> Unit
-        Sender.close(watcher.stop)
+        Stream.stop(watcher.events)
     end
 end
 
@@ -2691,18 +2690,19 @@ fn watching(at: Dir, root: String, options: WatchOptions) -> Result<Watching, Er
     Ok(Watching{at:, root:, options:, seen: found, reported: found, settling: {}, lost: False})
 end
 
-/// Waits `interval`, polls, and hands the events to `deliver`, until
-/// `stop` is closed, `deliver` answers `False` or the `Dir` is closed.
-fn watch_loop(w: Watching, stop: Receiver<Unit>, deliver: (List<Event>) -> Bool) -> Unit
-    go_on = Channel.select([
-        Arm.receive(stop, fn _ -> False),
-        Arm.after(w.options.interval, fn -> True),
-    ])
-
-    if go_on then
+/// Waits `interval`, polls, and hands the events to `deliver`, until the
+/// program starts shutting down or the `Dir` is closed. A `deliver` that
+/// waits delays the next poll, which then reports every change since the
+/// last one it reported, so nothing is lost.
+fn watch_loop(w: Watching, deliver: (List<Event>) -> Unit) -> Unit
+    if timer.slept?(w.options.interval) then
         case poll(w, Instant.now())
-            Some((next, found)) -> if deliver(found) then watch_loop(next, stop, deliver)
-            None                -> Unit
+            Some((next, found)) ->
+                deliver(found)
+                watch_loop(next, deliver)
+
+            None ->
+                Unit
         end
     end
 end
@@ -2996,52 +2996,5 @@ fn event_order(e: Event) -> (Int, String)
         Event.Created{path:}  -> (1, path)
         Event.Modified{path:} -> (2, path)
         Event.Rescan          -> (3, "")
-    end
-end
-
-/// Sends `found` on `events` without waiting. When the channel is full it
-/// takes back what is queued, sends one `Rescan` and drops the rest of
-/// `found`. `False` once the channel is closed.
-//! ch = Channel.buffered<Event>(2)
-//! many = ["a", "b", "c", "d"] |> Iter.map(fn p -> Event.Created{path: p}) |> Iter.to_list()
-//!
-//! assert offer?(many, ch)
-//! assert Receiver.receive_within(ch.receiver, Duration.nanoseconds(0)) == Ok(Some(Event.Rescan))
-//! assert Receiver.receive_within(ch.receiver, Duration.nanoseconds(0)) is Err(_)
-//!
-//! assert offer?([Event.Created{path: "a"}], ch)
-//! Sender.close(ch.sender)
-//! refute offer?([Event.Created{path: "b"}], ch)
-//
-fn offer?(found: List<Event>, events: Channel<Event>) -> Bool
-    case found
-        [] ->
-            True
-
-        [event, ..rest] ->
-            sent = Channel.select([
-                Arm.send(events.sender, event, fn r -> Some(r is Ok(_))),
-                Arm.after(Duration.nanoseconds(0), fn -> None),
-            ])
-
-            case sent
-                Some(True) ->
-                    offer?(rest, events)
-
-                Some(False) ->
-                    False
-
-                None ->
-                    drain(events.receiver)
-                    Sender.send(events.sender, Event.Rescan) is Ok(_)
-            end
-    end
-end
-
-/// Takes every event queued on `receiver` without waiting.
-fn drain(receiver: Receiver<Event>) -> Unit
-    case Receiver.receive_within(receiver, Duration.nanoseconds(0))
-        Ok(Some(_)) -> drain(receiver)
-        _           -> Unit
     end
 end

@@ -311,8 +311,8 @@ func RenderWithAnalysis(sym *analysis.Symbol, fa *analysis.FileAnalysis) string 
 	case analysis.SymbolEnumVariant:
 		return renderVariant(sym, false)
 	case analysis.SymbolArgHint:
-		// Synthetic hover-only marker for literal call args and the
-		// open `&N` of a partial capture. Render as `<param_name>: <type>` so a hover on
+		// Synthetic hover-only marker for literal call args. Render as
+		// `<param_name>: <type>` so a hover on
 		// `100` in `divide(100, 50)` shows `x: Int`.
 		if sym.Type != nil {
 			sig = sym.Name + ": " + displayValueType(sym.Type)
@@ -525,9 +525,9 @@ func symbolCanImplementInterfaces(sym *analysis.Symbol) bool {
 	}
 }
 
-// displayBindingType renders a binding's type, surfacing the original
-// parameter names recorded for partial-application bindings (`half =
-// divide(_, 2)` → `(x: Int) -> Int`). Falls back to displayValueType when
+// displayBindingType renders a binding's type, surfacing the parameter
+// names recorded for a binding that holds a lambda (`half = fn x -> x / 2`
+// → `(x: Int) -> Int`). Falls back to displayValueType when
 // the binding has no recorded names.
 func displayBindingType(sym *analysis.Symbol) string {
 	if len(sym.ParamNames) == 0 {

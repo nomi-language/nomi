@@ -6,7 +6,10 @@
 // shown; Pause holds the run, the slider seeks it, and the next start is
 // Play. A run the reader gives a key keeps only its button until the next
 // start, and a game, a block whose record says its program reads its
-// input, has only its button from the start and in every run. From a
+// input, has only its button from the start and in every run. A press of
+// South or Start on a controller starts a game's picture that is on
+// screen and not running, as a press on the picture does, and the program
+// never sees that press. From a
 // run's start to its first frame the button reads Starting… and the
 // picture shown before stays on screen. A run on a
 // picture with the time control that ends on its own having drawn tick 0
@@ -18,7 +21,8 @@
 // an animation and one as a game, with a run worker faked to record each message: a
 // drawing run draws the frame of tick 0, then the ticks the test sends
 // (frame), answers a seek with the frame of its tick, and ends when the
-// page stops it or the test ends it (end). It needs the staged assets in
+// page stops it or the test ends it (end), and navigator.getGamepads faked
+// to list the controllers the test sets (pads). It needs the staged assets in
 // public/nomi/ (scripts/build-tour-wasm.sh) and Chrome (NOMI_CHROME names
 // its binary), and skips without them.
 //
@@ -77,6 +81,17 @@ window.Worker = class {
   }
   terminate() {}
 };
+// pads is the controllers navigator.getGamepads lists, and pad(index,
+// held) a standard controller with the buttons at the places held pressed.
+window.pads = [];
+Object.defineProperty(navigator, "getGamepads", { value: () => window.pads, configurable: true });
+window.pad = (index, held = []) => ({
+  index,
+  mapping: "standard",
+  connected: true,
+  axes: [0, 0, 0, 0],
+  buttons: Array.from({ length: 17 }, (_, b) => ({ pressed: held.includes(b), value: held.includes(b) ? 1 : 0 })),
+});
 // frame has every drawing run draw the frame of tick, with output, what
 // the program wrote at that tick, when it is given.
 window.frame = (tick, output) => {
@@ -375,6 +390,38 @@ test("a picture's control follows whether its program runs on", async (t) => {
       return said;
     })()`);
     assert.deepEqual(pressed, { startable: [false, true], animation: 0, game: 1, buttons: 0, hold: "Pause", running: false }, "a press on a stopped game's picture starts it");
+
+    // A press of South on a controller starts the game's picture, which is
+    // on screen and stopped, and the program never sees it: the run's
+    // controllers hold back each button held as it starts, South and East,
+    // until it is let go, and the next press of South reaches the program.
+    // A press of East starts nothing.
+    const padded = await page.evaluate(`(async () => {${IN_PAGE}
+      const sent = (from) => displays().slice(from).filter((d) => d[0] === "pads").map((d) => d[1].map((p) => p.pressed.flatMap((down, b) => (down ? [b] : []))));
+      block(2).scrollIntoView();
+      await frames();
+      const before = draws().length;
+      window.pads = [pad(0, [1])];
+      dispatchEvent(new Event("gamepadconnected"));
+      await frames();
+      const said = { onEast: draws().length - before };
+      const from = displays().length;
+      window.pads = [pad(0, [0, 1])];
+      await waitFor("the game's run", () => draws().length > before);
+      await frames();
+      said.game = draws().length - before;
+      said.held = sent(from);
+      window.pads = [pad(0, [1])];
+      await frames();
+      window.pads = [pad(0, [0, 1])];
+      await frames();
+      said.pressed = sent(from);
+      await edit(2);
+      window.pads = [];
+      await frames();
+      return said;
+    })()`);
+    assert.deepEqual(padded, { onEast: 0, game: 1, held: [[[]]], pressed: [[[]], [[0]]] }, "a press of South starts a stopped game, and the program never sees it");
   } finally {
     await page?.close();
     server.close();

@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population failure
 what one record per deliberately-red fixture under internal/irbuild/testdata, run as the command that owns it would. Every record FAILS on purpose, so every record carries its transcript verbatim: this is the only population in the repo with power over a wrong failure message. Membership is measured by TestExpectation_FailureCensus.
-records 53
-declared-cases 289
-failing 53
+records 52
+declared-cases 281
+failing 52
 C anon_struct.nomi
 E 1
 N 1
@@ -153,42 +153,6 @@ T   line 34: pattern did not match
 T     assert Ok(_) = testing.check(find_name(2))
 T     actual: Err(AssertionFailure{actual: Some("None"), binding: None, details: [], expression: "find_name(2)", keyword: "check", line: 34, reason: "check failed", subtests: [], values: []})
 T test result: FAILED. 1 passed, 1 failed
-T
-C context_values_report.nomi
-E 1
-N 8
-H f1e5542eb069fcdfa7512ace0892d78327cd2d7a3e07e9184c4835449d658b51
-T ok <root>/internal/irbuild/testdata/context_values_report.nomi :: two Nomi types over one Go type are two keys
-T ok <root>/internal/irbuild/testdata/context_values_report.nomi :: a child shadows and both ends are read
-T ok <root>/internal/irbuild/testdata/context_values_report.nomi :: an Int is keyed by Int
-T ok <root>/internal/irbuild/testdata/context_values_report.nomi :: a zero-sized type is a value and a witness
-T ok <root>/internal/irbuild/testdata/context_values_report.nomi :: a value survives a deadline derivation
-T   bounded still has a deadline: True
-T FAIL <root>/internal/irbuild/testdata/context_values_report.nomi :: a failing assertion renders a Context operand
-T   line 118: assertion failed
-T     assert trace_of(root) == "t-1"
-T     values:
-T       root
-T         = <context>
-T       trace_of(root)
-T         = "none"
-T FAIL <root>/internal/irbuild/testdata/context_values_report.nomi :: a failing assertion renders a Context on both sides
-T   line 124: refute failed
-T     refute trace_of(traced) == "t-1"
-T     values:
-T       traced
-T         = <context>
-T       trace_of(traced)
-T         = "t-1"
-T FAIL <root>/internal/irbuild/testdata/context_values_report.nomi :: a failing marker lookup renders its Context
-T   line 129: assertion failed
-T     assert marker_of(c, Marker) == Some(Marker)
-T     values:
-T       c
-T         = <context>
-T       marker_of(c, Marker)
-T         = None
-T test result: FAILED. 5 passed, 3 failed
 T
 C dbg_surfaces.nomi
 E 1
@@ -633,7 +597,7 @@ T
 C infinite_iter_traps.nomi
 E 1
 N 33
-H 7028e409289cbf54530ac0cc1da06331dfc67d7ad0af90560c5adeefa07bf1a2
+H 6b72e8e938ab1e8572a373fd300c9683e16b0204050023b36d5b0533082b8137
 T ok <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: a user source that says it is infinite
 T FAIL <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: to_list of repeat
 T   line 46: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
@@ -690,15 +654,15 @@ T   line 156: `Result.partition` of an infinite iterator (`Iter.repeat`) never f
 T FAIL <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: Task.spawn_all
 T   line 162: `Task.spawn_all` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T FAIL <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: through adapters that keep it infinite
-T   line 180: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T   line 181: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T FAIL <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: zip of two infinite sources
-T   line 184: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T   line 185: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T FAIL <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: concat with an infinite source
-T   line 188: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T   line 189: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T FAIL <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: sort_with
-T   line 192: `Iter.sort_with` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T   line 193: `Iter.sort_with` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T FAIL <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: to_list of an unbounded range from a negative start
-T   line 196: `Iter.to_list` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T   line 197: `Iter.to_list` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T test result: FAILED. 1 passed, 32 failed
 T
 C inspect_through_list.nomi
@@ -1008,13 +972,13 @@ T
 C stdlib_trap_tests.nomi
 E 1
 N 5
-H b8392628fcfdf739914f678b030b8697c787402bbb0d40012a9debb7af9ce6f9
+H 6b0b27b11c7cb0b0a8d018be4ea970c5892a55d1c7e3f8387a15f535b35d76b9
 T FAIL <root>/internal/irbuild/testdata/stdlib_trap_tests.nomi :: a stdlib trap in a test body
 T   line 13: Decimal.round: scale 4294967298 is past a Decimal's, which is -2147483648 to 2147483647
 T FAIL <root>/internal/irbuild/testdata/stdlib_trap_tests.nomi :: a stdlib trap through a program function
 T   line 9: Decimal.round: scale 4294967298 is past a Decimal's, which is -2147483648 to 2147483647
 T FAIL <root>/internal/irbuild/testdata/stdlib_trap_tests.nomi :: a lambda the stdlib runs
-T   line 21: `NonZeroInt.option_from(&1)` found nothing
+T   line 21: `NonZeroInt.option_from(x)` found nothing
 T FAIL <root>/internal/irbuild/testdata/stdlib_trap_tests.nomi :: a host function's trap
 T   line 26: Int.pow: exponent 100000000000 is too large: the power would have more than 17179869184 bits
 T ok <root>/internal/irbuild/testdata/stdlib_trap_tests.nomi :: the next case still runs

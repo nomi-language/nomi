@@ -17,7 +17,7 @@ import (
 // `*ast.ImplBlock.Generics` is POPULATED for a derive-synthesized block and
 // EMPTY for a hand-written one:
 //
-//	derive Debug for Channel<T>       Generics=[{T}]
+//	derive Debug for Pair<T>          Generics=[{T}]
 //	impl Hashable for Map<K, V>       Generics=[]
 //
 // A test on the header alone would file the hand-written ones under `stdlib

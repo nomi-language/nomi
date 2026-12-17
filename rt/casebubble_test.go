@@ -23,24 +23,24 @@ func bubbleThen(then func()) func(body func() error, cleanup func()) error {
 
 // A drain hook a virtual-clock case registers after its cleanup runs at
 // once, inside the case's bubble, and the next case's drain does not run
-// it. Run by the next case, it would close a channel the first case's
-// bubble made, and Go ends the process for that ("close of synctest channel
-// from outside bubble"), so a regression stops this test binary.
+// it. Run by the next case, it would close a queue the first case's bubble
+// made from outside that bubble, waking its waiters there.
 func TestRunBubbled_AHookRegisteredAfterTheCleanupStaysInItsCase(t *testing.T) {
 	ResetSupervisors()
 	defer ResetSupervisors()
 
 	var lateClosed bool
 	err := RunBubbled(bubbleThen(func() {
-		late := ChannelBuffered[Int](1)
-		SenderCloseOnDrain(late.Sender)
-		lateClosed = ReceiverReceive(NewFrame(context.Background()), Site{}, late.Receiver).Tag == TagNone
+		late := newQueue(1)
+		OnDrain(late.close)
+		_, open := testTake(NewFrame(context.Background()), Site{}, late)
+		lateClosed = !open
 	}), func() error { return nil }, nil)
 	if err != nil {
 		t.Fatalf("the first case: %v", err)
 	}
 	if !lateClosed {
-		t.Error("a channel registered after the case's cleanup was not closed at once")
+		t.Error("a queue registered after the case's cleanup was not closed at once")
 	}
 	if err := RunBubbled(vclock.RunCase, func() error { return nil }, nil); err != nil {
 		t.Fatalf("the next case: %v", err)

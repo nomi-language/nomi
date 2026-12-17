@@ -207,7 +207,9 @@ type stdCore struct {
 	// installFacts takes them.
 	ahead    *factsAhead
 	deferred *deferredBodies
-	cur      atomic.Pointer[StdLib]
+	// bodiesChecked is BodiesChecked's list, replaced whole as it grows.
+	bodiesChecked atomic.Pointer[[]string]
+	cur           atomic.Pointer[StdLib]
 	// loadErr is why the last build's loader failed (load).
 	loadErr error
 	// stateFrom is where the base modules' state was read from (state.go),
@@ -680,6 +682,28 @@ func (c *stdCore) bodiesLocked(module string) error {
 	analysis.MarkTailCalls(checked)
 	d.tests[module] = tests
 	d.checked[module] = true
+	order := []string{module}
+	if p := c.bodiesChecked.Load(); p != nil {
+		order = append(slices.Clip(*p), module)
+	}
+	c.bodiesChecked.Store(&order)
+	return nil
+}
+
+// BodiesChecked is the modules whose bodies Bodies has checked, in the
+// order it checked them; nil for a stdlib analyzed from source, whose
+// nodes hold every body from the start. A check grafts a module's bodies
+// into lib.Nodes, attached tests included, with the declarations they
+// hold, so a reader that keeps what it worked out from a module's nodes
+// works it out again once the module is listed here. It takes no lock, so
+// a check in progress on another goroutine holds up no reader.
+func (lib *StdLib) BodiesChecked() []string {
+	if lib == nil || lib.deferred == nil || lib.core == nil {
+		return nil
+	}
+	if p := lib.core.bodiesChecked.Load(); p != nil {
+		return *p
+	}
 	return nil
 }
 

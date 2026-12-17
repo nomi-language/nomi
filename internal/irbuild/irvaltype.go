@@ -16,13 +16,13 @@ import "github.com/nomi-language/nomi/internal/ir"
 type irIfaceTypeToken struct{ d *ifaceDef }
 
 // irStdTypeToken keys a generic or host std type's declaration: one symbol
-// for `Channel` whatever it is instantiated at, named by its declaring
+// for `Task` whatever it is instantiated at, named by its declaring
 // module. irTypeSym would key on the instance's def, and name a per-gen
-// instance or a host type after the module that USES it (`main.Context`).
+// instance or a host type after the module that USES it (`main.Task`).
 type irStdTypeToken struct{ origin, nomi string }
 
 // irStdTypeSym is the declaration symbol of the std type nomi declared in
-// origin, spelled `channels.Channel`.
+// origin, spelled `tasks.Task`.
 func (g *gen) irStdTypeSym(origin, nomi string) *ir.Symbol {
 	return g.irTypes().Symbol(irStdTypeToken{origin, nomi}, irModuleQualifier(origin)+"."+nomi)
 }

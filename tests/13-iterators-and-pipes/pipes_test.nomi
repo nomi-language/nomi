@@ -20,7 +20,7 @@ test "pipes thread the previous value into call stages"
 
     placed =
         10
-        |> then &divide(100, &1)
+        |> then fn n: NonZeroInt -> divide(100, n)
 
     doubled =
         5
@@ -34,14 +34,6 @@ test "pipes thread the previous value into call stages"
     assert added == 8
     assert result == 11
     assert placed == 10
-end
-
-test "partial applications leave placeholder arguments open"
-    add1 = &add(1, &1)
-    half = &divide(&1, 2)
-
-    assert add1(9) == 10
-    assert half(20) == 10
 end
 
 test "bare dbg pipe stages inspect and pass through the previous value"

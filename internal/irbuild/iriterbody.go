@@ -489,18 +489,17 @@ func irSeededArgs(t *ast.Call, withSource bool) (src, cb, from ast.Node, ok bool
 
 // iterReduceCall lowers a seeded `Iter.` call, method `reduce`, `scan` or
 // `map_reduce`. Its starting value is its `from` argument, and its callback
-// is any function value: a lambda, a capture, a named function. A reduce's
+// is any function value: a lambda, a named function. A reduce's
 // signaling lambda is lowered in the reduce form `(acc, bool)`; a scan's or
 // a map_reduce's in the adapter form, since each emits per element and its
-// `continue` emits nothing. An iter-sensitive named function, and a capture
-// whose own body signals, signal in the adapter form, whose skip and stop a
+// `continue` emits nothing. An iter-sensitive named function signals in
+// the adapter form, whose skip and stop a
 // reduction reads as keeping its accumulator.
 //
 // The operands are lowered in Nomi's order: the source, the starting value,
 // then the callback. A lambda callback's starting value is lowered at the
-// kind its first parameter takes; any other callback is lowered first, which
-// has no effect (a function's name or a capture), so the starting value
-// takes the kind of the callback's first parameter.
+// kind its first parameter takes; any other callback is lowered first,
+// which has no effect (a function's name), so the starting value takes the kind of the callback's first parameter.
 func (bl *irScalarBuilder) iterReduceCall(t *ast.Call, method string) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	srcNode, cbNode, from, ok := irSeededArgs(t, true)
@@ -924,29 +923,6 @@ func (bl *irScalarBuilder) markCtl(lam *ast.Lambda, form irCtlForm) func() {
 	}
 	bl.ctlCallbacks[lam] = form
 	return func() { delete(bl.ctlCallbacks, lam) }
-}
-
-// markCtlCapture widens the lambda a capture callback lowers as
-// (captureFunc, partialApplication) to the adapter's signaling form while
-// its enclosing call's arguments lower, and answers the undo.
-func (bl *irScalarBuilder) markCtlCapture(c *ast.Capture) func() {
-	if bl.ctlCaptures == nil {
-		bl.ctlCaptures = map[*ast.Capture]bool{}
-	}
-	bl.ctlCaptures[c] = true
-	return func() { delete(bl.ctlCaptures, c) }
-}
-
-// lambdaOfCapture lowers lam, the lambda capture c stands for, widened to
-// the signaling form when c is a signaling callback (markCtlCapture).
-// lam carries c's type (carryType), so its result is the one the checker
-// gave c.
-func (bl *irScalarBuilder) lambdaOfCapture(c *ast.Capture, lam *ast.Lambda) (ir.Temp, kind, bool, bool) {
-	if bl.ctlCaptures[c] {
-		defer bl.markCtl(lam, irCtlAdapter)()
-	}
-	defer bl.g.carryType(lam, bl.g.recordedType(c))()
-	return bl.lambda(lam)
 }
 
 // irFuncRefNode is n, inside any parentheses, when it may name a function

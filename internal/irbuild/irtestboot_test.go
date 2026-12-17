@@ -19,12 +19,11 @@ import (
 const irTestBootSource = `import std::io
 
 pub struct App
-  context: Context
   label: String
 end
 
 pub fn boot() -> Result<App, String>
-  Ok(App{context: Context.root(), label: "booted"})
+  Ok(App{label: "booted"})
 end
 
 fn main() end

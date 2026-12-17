@@ -114,7 +114,7 @@ pub opaque struct Html
     //! assert Html.to_string(Html.concat([Html"<b>1</b>", Html"<b>2</b>"])) == "<b>1</b><b>2</b>"
     //
     pub fn concat(parts: List<Html>) -> Html
-        Html{text: parts |> Iter.map(&(&1.text)) |> String.join()}
+        Html{text: parts |> Iter.map(fn part -> part.text) |> String.join()}
     end
 
     /// The markup `item` makes of each of `items`, in order.

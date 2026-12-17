@@ -316,13 +316,8 @@ var machineCases = []machineCase{
 	{debugRow("std/dynamic", "Dynamic"), "Dynamic", "Dynamic.inspect",
 		[]string{`Json.to_dynamic(Json.String("s\"t"))`, "Json.to_dynamic(Json.Int(-4))", "Json.to_dynamic(Json.Float(2.5))",
 			"Json.to_dynamic(Json.Null)", `Json.to_dynamic(Json.Arr([Json.Bool(True), Json.Obj({"k" => Json.Int(1)})]))`}},
-	{debugRow("std/context", "Context"), "Context", "Context.inspect",
-		[]string{"Context.root()", "Context.with_value(Context.root(), 1)"}},
 	{debugRow("std/unit", "Unit"), "Unit", "Unit.inspect", []string{"Unit"}},
-	{debugRow("std/channels", "Sender"), "Sender<Int>", "Sender.inspect", []string{"Channel.buffered<Int>(1).sender"}},
-	{debugRow("std/channels", "Receiver"), "Receiver<String>", "Receiver.inspect", []string{"Channel.buffered<String>(1).receiver"}},
-	{debugRow("std/channels", "Arm"), "Arm<Int>", "Arm.inspect", []string{"Arm.after(Duration.seconds(0), fn -> 1)"}},
-	{debugRow("std/tasks", "Task"), "Task<Int>", "Task.inspect", []string{"Task.spawn(fn -> 1)"}},
+	{debugRow("std/tasks", "Task"), "Task<Int>", "Task.inspect", []string{"Task.spawn(scope, fn -> 1)"}},
 	{debugRow("std/type", "Type"), "Type<Done>", "Type.inspect", []string{"Done"}},
 	{debugRow("std/type", "Type"), "Type<Name>", "Type.inspect", []string{"Name"}},
 	{hashRow("std/lists", "List"), "List<Int>", "List.hash", []string{"[]", "[1, 2]", "[2, 1]"}},
@@ -360,8 +355,6 @@ func debugRow(module, owner string) machineImpl {
 // Float and a Bool and a marker, each of which derives its Debug, which
 // the machine renders by its shape (TestMachineImpls_ADerivedDebugIsTheShape).
 const machineCaseTypes = `import
-    std::channels.{Arm, Channel, Receiver, Sender}
-    std::duration.Duration
     std::dynamic.Dynamic
     std::io
     std::json.Json
@@ -416,7 +409,7 @@ func machineCaseProgram() string {
 			fmt.Fprintf(&b, "\nfn called_%d(a: %s) -> %s\n    f: (%s) -> %s = %s\n    f(a)\nend\n", i, c.typ, result, c.typ, result, c.fn)
 			for x, v := range c.values {
 				if c.task() {
-					fmt.Fprintf(&main, "    line_%d_%d = concurrent\n        a: %s = %s\n", i, x, c.typ, v)
+					fmt.Fprintf(&main, "    line_%d_%d = concurrent scope\n        a: %s = %s\n", i, x, c.typ, v)
 					fmt.Fprintf(&main, "        line = \"%d %d 0|${operator_%d(a)}|${called_%d(a)}\"\n", i, x, i, i)
 					fmt.Fprintf(&main, "        _ = Task.await(a)\n        line\n    end\n    io.print(line_%d_%d)\n", i, x)
 					continue
@@ -494,7 +487,7 @@ func machineCaseRows(t *testing.T) []machineImpl {
 // probe of item 14 compared at every Debug site: big Ints, Float edge
 // values, String
 // escapes and control characters, Decimal scales, empty and nested
-// collections, and Option, Result, Dynamic and Context values. The call
+// collections, and Option, Result and Dynamic values. The call
 // is made through a function value, which lowers to a call of the impl's
 // body, never to the operator or the renderer.
 //

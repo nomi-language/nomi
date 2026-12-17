@@ -210,7 +210,7 @@ func TestSiblingDefaults_AModuleQualifiedOwnerFillsAMiddleDefault(t *testing.T) 
 		"arg 5\narg 6\ndefault 30\n341\n" +
 		// lib.Box{v: 400} |> lib.Box.eff(arg(7), c: arg(8))
 		"arg 7\narg 8\ndefault 30\n445\n" +
-		// &lib.Box.eff(&1, arg(9), c: 10) called once
+		// fn x -> lib.Box.eff(x, arg(9), c: 10) called once
 		"arg 9\ndefault 30\n549\n"
 	got := vmReference(fixture("sibling_qualified_owner_default/main.nomi"))
 	if got.stdout != want || got.stderr != "" || got.exit != 0 {

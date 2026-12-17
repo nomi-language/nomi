@@ -4,7 +4,7 @@ type Celsius Float end
 
 impl Averageable<Celsius> for Celsius
     fn mean(values: Iter<Celsius>) -> Option<Celsius>
-        values |> Iter.map(fn Celsius(c) -> c) |> Iter.mean() |> Option.map(fn c -> Celsius(c))
+        values |> Iter.map(fn Celsius(c) -> c) |> Iter.mean() |> Option.map(Celsius)
     end
 end
 
@@ -17,7 +17,7 @@ test "an empty source has no mean"
     assert Iter.mean(floats) == None
     assert Iter.mean(decimals) == None
     assert Iter.mean(durations) == None
-    assert Iter.mean_by(ints, &(&1 * 2)) == None
+    assert Iter.mean_by(ints, fn n -> n * 2) == None
 end
 
 test "an Int mean is the exact fraction rounded once to a Float"
@@ -65,7 +65,7 @@ test "mean_by averages a key of each element"
 end
 
 test "a lazy source averages without a list"
-    squares = Iter.map(1..=4, &(&1 * &1))
+    squares = Iter.map(1..=4, fn n -> n * n)
     assert Iter.mean(squares) == Some(7.5)
 end
 

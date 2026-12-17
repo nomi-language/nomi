@@ -11,6 +11,9 @@ type ParseError struct {
 	Line    int
 	Col     int
 	Message string
+	// Code names the error's kind for whatever acts on it, as a type
+	// error's does; empty for most syntax errors.
+	Code string
 	// Hints say how to fix it, one `help:` each; a hint may run over
 	// several lines.
 	Hints []string

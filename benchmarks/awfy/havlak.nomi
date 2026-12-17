@@ -64,11 +64,11 @@ struct BasicBlock
     end
 
     fn add_out_edge(bb: BasicBlock, to: Int) -> BasicBlock
-        {..bb, out_edges: Vector.push(.., to)}
+        {..bb, out_edges: Vector.push(old, to)}
     end
 
     fn add_in_edge(bb: BasicBlock, from: Int) -> BasicBlock
-        {..bb, in_edges: Vector.push(.., from)}
+        {..bb, in_edges: Vector.push(old, from)}
     end
 end
 
@@ -89,7 +89,7 @@ struct ControlFlowGraph
             if name < ControlFlowGraph.num_nodes(cfg) then
                 cfg
             else
-                {..cfg, basic_block_map: Vector.push(.., BasicBlock{name:})}
+                {..cfg, basic_block_map: Vector.push(old, BasicBlock{name:})}
             end
 
         if ControlFlowGraph.num_nodes(cfg) == 1 then {..cfg, start_node: Some(name)} else cfg
@@ -113,7 +113,7 @@ struct ControlFlowGraph
             BasicBlock.add_in_edge(must Vector.get(blocks, to), from),
         )
 
-        {..cfg, basic_block_map: blocks, edge_list: Vector.push(.., BasicBlockEdge{from:, to:})}
+        {..cfg, basic_block_map: blocks, edge_list: Vector.push(old, BasicBlockEdge{from:, to:})}
     end
 
     fn num_nodes(cfg: ControlFlowGraph) -> Int
@@ -147,15 +147,15 @@ struct SimpleLoop
     end
 
     fn add_node(loop: SimpleLoop, bb: Int) -> SimpleLoop
-        {..loop, basic_blocks: Set.insert(.., bb)}
+        {..loop, basic_blocks: Set.insert(old, bb)}
     end
 
     fn add_child_loop(loop: SimpleLoop, child: Int) -> SimpleLoop
-        {..loop, children: Set.insert(.., child)}
+        {..loop, children: Set.insert(old, child)}
     end
 
     fn set_nesting_level(loop: SimpleLoop, level: Int) -> SimpleLoop
-        {..loop, nesting_level: level, is_root: .. or level == 0}
+        {..loop, nesting_level: level, is_root: old or level == 0}
     end
 end
 
@@ -175,7 +175,7 @@ struct LoopStructureGraph
         is_reducible: Bool,
     ) -> (LoopStructureGraph, Int)
         loop = SimpleLoop.new(Some(bb), is_reducible, lsg.loop_counter)
-        ({..lsg, loop_counter: .. + 1, loops: Vector.push(.., loop)}, loop.counter)
+        ({..lsg, loop_counter: old + 1, loops: Vector.push(old, loop)}, loop.counter)
     end
 
     fn get(lsg: LoopStructureGraph, loop: Int) -> SimpleLoop
@@ -187,7 +187,7 @@ struct LoopStructureGraph
         loop: Int,
         f:    (SimpleLoop) -> SimpleLoop,
     ) -> LoopStructureGraph
-        {..lsg, loops: must Vector.set(.., loop, f(LoopStructureGraph.get(lsg, loop)))}
+        {..lsg, loops: must Vector.set(old, loop, f(LoopStructureGraph.get(lsg, loop)))}
     end
 
     /// The suite's `SimpleLoop.setParent`: sets `loop`'s parent and adds it
@@ -195,7 +195,9 @@ struct LoopStructureGraph
     fn set_parent(lsg: LoopStructureGraph, loop: Int, parent: Int) -> LoopStructureGraph
         lsg
         |> LoopStructureGraph.update(loop, fn l -> {..l, parent: Some(parent)})
-        |> LoopStructureGraph.update(parent, &SimpleLoop.add_child_loop(&1, loop))
+        |> LoopStructureGraph.update(parent, fn simple_loop ->
+            SimpleLoop.add_child_loop(simple_loop, loop)
+        end)
     end
 
     fn calculate_nesting_level(lsg: LoopStructureGraph) -> LoopStructureGraph
@@ -258,7 +260,11 @@ struct UnionFindNode
     fn find_set(nodes: Vector<UnionFindNode>, start: Int) -> (Vector<UnionFindNode>, Int)
         target = (must Vector.get(nodes, start)).parent
         (root, node_list) = UnionFindNode.walk(nodes, start, [])
-        (Iter.reduce(node_list, nodes, &UnionFindNode.union(&1, &2, target)), root)
+
+        (
+            Iter.reduce(node_list, nodes, fn acc, node -> UnionFindNode.union(acc, node, target)),
+            root,
+        )
     end
 
     /// The root above `node`, and the nodes to compress, newest first.
@@ -301,15 +307,15 @@ struct HavlakLoopFinder
     end
 
     fn set_type(f: HavlakLoopFinder, w: Int, t: BlockType) -> HavlakLoopFinder
-        {..f, block_type: must Vector.set(.., w, t)}
+        {..f, block_type: must Vector.set(old, w, t)}
     end
 
     /// Depth-first search along out edges, numbering the nodes.
     fn do_dfs(f: HavlakLoopFinder, current_node: Int, current: Int) -> (HavlakLoopFinder, Int)
         f = {
             ..f,
-            nodes:  must Vector.set(.., current, UnionFindNode.init_node(current_node, current)),
-            number: Map.put(.., current_node, current),
+            nodes:  must Vector.set(old, current, UnionFindNode.init_node(current_node, current)),
+            number: Map.put(old, current_node, current),
         }
 
         (f, last_id) =
@@ -322,7 +328,7 @@ struct HavlakLoopFinder
                 end
             end)
 
-        ({..f, last: must Vector.set(.., current, last_id)}, last_id)
+        ({..f, last: must Vector.set(old, current, last_id)}, last_id)
     end
 
     fn init_all_nodes(f: HavlakLoopFinder, start: Int) -> HavlakLoopFinder
@@ -336,7 +342,9 @@ struct HavlakLoopFinder
 
     fn identify_edges(f: HavlakLoopFinder, size: Int) -> HavlakLoopFinder
         Iter.reduce(0..size, f, fn f, w ->
-            f = {..f, header: must Vector.set(.., w, 0)} |> HavlakLoopFinder.set_type(w, .NonHeader)
+            f =
+                {..f, header: must Vector.set(old, w, 0)}
+                |> HavlakLoopFinder.set_type(w, .NonHeader)
 
             case HavlakLoopFinder.node(f, w).bb
                 None         -> HavlakLoopFinder.set_type(f, w, .Dead)
@@ -358,7 +366,7 @@ struct HavlakLoopFinder
                     {
                         ..f,
                         back_preds: must Vector.set(
-                            ..,
+                            old,
                             w,
                             Vector.push(must Vector.get(f.back_preds, w), v),
                         ),
@@ -367,7 +375,7 @@ struct HavlakLoopFinder
                     {
                         ..f,
                         non_back_preds: must Vector.set(
-                            ..,
+                            old,
                             w,
                             Set.insert(must Vector.get(f.non_back_preds, w), v),
                         ),
@@ -404,7 +412,7 @@ struct HavlakLoopFinder
                 f = HavlakLoopFinder.identify_edges(f, size)
 
                 // Start node is root of all other loops.
-                f = {..f, header: must Vector.set(.., 0, 0)}
+                f = {..f, header: must Vector.set(old, 0, 0)}
 
                 HavlakLoopFinder.step_c(f, size - 1)
         end
@@ -522,7 +530,7 @@ struct HavlakLoopFinder
                 f = {
                     ..f,
                     non_back_preds: must Vector.set(
-                        ..,
+                        old,
                         w,
                         Set.insert(must Vector.get(f.non_back_preds, w), ydash_dfs),
                     ),
@@ -543,7 +551,7 @@ struct HavlakLoopFinder
         node_pool: Vector<Int>,
         loop:      Int,
     ) -> HavlakLoopFinder
-        f = {..f, nodes: must Vector.set(.., w, {..HavlakLoopFinder.node(f, w), loop: Some(loop)})}
+        f = {..f, nodes: must Vector.set(old, w, {..HavlakLoopFinder.node(f, w), loop: Some(loop)})}
 
         Iter.reduce(node_pool, f, fn f, node ->
             n = HavlakLoopFinder.node(f, node)
@@ -551,7 +559,7 @@ struct HavlakLoopFinder
             // Add nodes to loop descriptor.
             f = {
                 ..f,
-                header: must Vector.set(.., n.dfs_number, w),
+                header: must Vector.set(old, n.dfs_number, w),
                 nodes:  UnionFindNode.union(f.nodes, node, w),
             }
 
@@ -563,11 +571,9 @@ struct HavlakLoopFinder
                 None ->
                     {
                         ..f,
-                        lsg: LoopStructureGraph.update(
-                            f.lsg,
-                            loop,
-                            &SimpleLoop.add_node(&1, must n.bb),
-                        ),
+                        lsg: LoopStructureGraph.update(f.lsg, loop, fn simple_loop ->
+                            SimpleLoop.add_node(simple_loop, must n.bb)
+                        end),
                     }
             end
         end)
@@ -616,7 +622,7 @@ struct LoopTesterApp
     end
 
     fn build_connect(app: LoopTesterApp, start: Int, end_: Int) -> LoopTesterApp
-        {..app, cfg: ControlFlowGraph.add_edge(.., start, end_)}
+        {..app, cfg: ControlFlowGraph.add_edge(old, start, end_)}
     end
 
     /// A straight sequence of `n` blocks after `start`; returns the last.
@@ -675,7 +681,7 @@ struct LoopTesterApp
         pppar_loops: Int,
     ) -> LoopTesterApp
         (app, _) = Iter.reduce(1..=par_loops, (app, 2), fn (app, n), _ ->
-            app = {..app, cfg: ControlFlowGraph.create_node(.., n + 1)}
+            app = {..app, cfg: ControlFlowGraph.create_node(old, n + 1)}
             app = LoopTesterApp.build_connect(app, 2, n + 1)
 
             (app, n) = Iter.reduce(1..=ppar_loops, (app, n + 1), fn (app, n), _ ->
@@ -708,10 +714,10 @@ struct LoopTesterApp
     end
 
     fn construct_simple_cfg(app: LoopTesterApp) -> LoopTesterApp
-        app = {..app, cfg: ControlFlowGraph.create_node(.., 0)}
+        app = {..app, cfg: ControlFlowGraph.create_node(old, 0)}
         (app, _) = LoopTesterApp.build_base_loop(app, 0)
-        app = {..app, cfg: ControlFlowGraph.create_node(.., 1)}
-        {..app, cfg: ControlFlowGraph.add_edge(.., 0, 2)}
+        app = {..app, cfg: ControlFlowGraph.create_node(old, 1)}
+        {..app, cfg: ControlFlowGraph.add_edge(old, 0, 2)}
     end
 end
 

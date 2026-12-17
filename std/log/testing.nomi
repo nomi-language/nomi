@@ -54,7 +54,7 @@ pub fn run<T>(min = Level.Debug, body: (Logger) -> T) -> Logged<T>
     records =
         String.lines(text)
         |> Iter.filter(fn line -> line != "")
-        |> Iter.flat_map(fn line -> record(line))
+        |> Iter.flat_map(record)
         |> Iter.to_list()
 
     Logged{value:, records:}
@@ -62,7 +62,7 @@ end
 
 /// The messages of `records`, for a test that checks only what was said.
 pub fn messages(records: List<Record>) -> List<String>
-    records |> Iter.map(.message) |> Iter.to_list()
+    records |> Iter.map(fn entry -> entry.message) |> Iter.to_list()
 end
 
 fn record(line: String) -> Option<Record>
@@ -72,7 +72,7 @@ fn record(line: String) -> Option<Record>
                 at:    Instant.from_nanos(nanos),
                 level: level_named(level),
                 message:,
-                fields: fields |> Iter.flat_map(fn f -> field(f)) |> Iter.to_list(),
+                fields: fields |> Iter.flat_map(field) |> Iter.to_list(),
             })
 
         _ ->

@@ -1,0 +1,102 @@
+//# A `concurrent` block that binds a name, and `Owner.spawn` on that
+//# `Scope` and on a supervisor: a task started on a block's scope is that
+//# block's, wherever the call is written.
+
+import
+    std::actors.Actor
+    std::actors.Turn.Ready
+    std::duration.Duration
+    std::instant.Monotonic
+    std::tasks.{Outcome, Owner, Task}
+    std::testing.Clock
+    std::timer
+    app.{self, Config, report}
+end
+
+test "a task spawned on the scope from the block's body"
+    answer =
+        concurrent scope
+            task = Owner.spawn(scope, fn -> Unit)
+            Task.outcome(task)
+        end
+
+    expected: Outcome<Unit> = .Completed(Unit)
+    assert answer == expected
+end
+
+test "a helper that takes an Owner starts its task in the caller's block"
+    received =
+        concurrent scope
+            seen = Actor.new(scope, 0)
+            Task.await(report(scope, seen, 5))
+            Actor.get(seen, fn n -> Ready(n))
+        end
+
+    assert received == Ok(5)
+end
+
+test "an Owner kept past its block starts nothing"
+    kept =
+        concurrent scope
+            keep(scope)
+        end
+
+    task = Owner.spawn(kept, fn -> Unit)
+    expected: Outcome<Unit> = .Canceled
+    assert Task.outcome(task) == expected
+end
+
+test "an actor in a named block works as in a bare one"
+    total =
+        concurrent scope
+            tally = Actor.new(scope, 0)
+            _ = Owner.spawn(scope, fn -> Unit)
+            _ = Actor.send(tally, fn m -> m + 4)
+            Actor.get(tally, fn n -> Ready(n))
+        end
+
+    assert total == Ok(4)
+end
+
+group "on a virtual clock"
+    clock Clock.Virtual
+
+    test "a task spawned on the outer scope outlives the inner block"
+        start = Monotonic.now()
+
+        (inner_ended, outcome) =
+            concurrent outer
+                handle =
+                    concurrent _inner
+                        Owner.spawn(outer, fn -> timer.sleep(Duration.seconds(1)))
+                    end
+
+                // The inner block has ended without waiting for the task or
+                // canceling it.
+                inner_ended = Monotonic.elapsed(start)
+                (inner_ended, Task.outcome(handle))
+            end
+
+        expected: Outcome<Unit> = .Completed(Unit)
+        assert inner_ended == Duration.seconds(0)
+        assert outcome == expected
+        assert Monotonic.elapsed(start) == Duration.seconds(1)
+    end
+end
+
+group "under a supervisor"
+    clock Clock.Virtual
+
+    boot app.boot()
+
+    test "the same helper starts its task under the app's supervisor"
+        seen = Actor.new(Config.workers, 0)
+        Task.await(report(Config.workers, seen, 6))
+
+        assert Actor.get(seen, fn n -> Ready(n)) == Ok(6)
+    end
+end
+
+fn keep(owner: Owner) -> Owner
+    owner
+end

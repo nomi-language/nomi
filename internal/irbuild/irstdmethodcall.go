@@ -56,38 +56,36 @@ func (bl *irScalarBuilder) stdSiblingShortPlan(t *ast.Call, args irQualArgs, f *
 
 // stdFuncPlan plans a call to one selected stdlib function.
 func (bl *irScalarBuilder) stdFuncPlan(t *ast.Call, args irQualArgs, f *stdFunc) *irQualPlan {
-	if f == nil || f.why != "" {
+	if f == nil {
 		return nil
+	}
+	params, result := f.params, f.result
+	if f.why != "" {
+		var ok bool
+		if params, result, ok = bl.stdGenericHostSig(t, f); !ok {
+			return nil
+		}
 	}
 	view := f
 	if f.canon != nil {
 		f = f.canon
 	}
-	// An operand the checker converts to its parameter's type (a List an
-	// `Iter` parameter views, a value a std interface parameter holds) is
-	// converted as an instance's call converts it (stdInstCall).
-	for i, k := range args.kinds {
-		if args.ok && i < len(f.params) && k != f.params[i] && i < len(t.Args) {
-			if v, converted, ok := bl.convertTo(t.Args[i], args.temps[i], k, f.params[i]); ok {
-				args.temps[i], args.kinds[i], args.mobile[i] = v, converted, false
-			}
-		}
-	}
-	if !bl.qualSignature(t, args, f.params, f.result) {
+	bl.convertStdOperands(t, args, params)
+	if !bl.qualSignature(t, args, params, result) {
 		return nil
 	}
 	if f.rtCall != "" {
 		if irScalarHost(f) {
-			return &irQualPlan{token: f, name: f.key, result: f.result, host: true}
+			return &irQualPlan{token: f, name: f.key, result: result, host: true}
 		}
 		if irFrameHost(f) {
-			return &irQualPlan{token: f, name: f.key, result: f.result, host: true}
+			return &irQualPlan{token: f, name: f.key, result: result, host: true}
 		}
 		if name, ok := irExternHost(f); ok {
-			return &irQualPlan{token: irExternBinding(name), name: name, result: f.result, host: true, target: view.node}
+			return &irQualPlan{token: irExternBinding(name), name: name, result: result, host: true, target: view.node}
 		}
 		if name, ok := irCompilerHost(f); ok {
-			return &irQualPlan{token: irExternBinding(name), name: name, result: f.result, host: true, target: view.node}
+			return &irQualPlan{token: irExternBinding(name), name: name, result: result, host: true, target: view.node}
 		}
 		return nil
 	}
@@ -106,6 +104,55 @@ func (bl *irScalarBuilder) stdFuncPlan(t *ast.Call, args irQualArgs, f *stdFunc)
 		return &irQualPlan{token: view, name: view.key, result: view.result, sym: sym}
 	}
 	return &irQualPlan{token: f, name: f.key, result: f.result, sym: f.irBody.Sym()}
+}
+
+// convertStdOperands converts each operand of the call t that the checker
+// converts to its parameter's type (a List an `Iter` parameter views, a
+// value a std interface parameter holds, a function whose result the
+// parameter drops) as an instance's call converts it (stdInstCall), in
+// place in args.
+func (bl *irScalarBuilder) convertStdOperands(t *ast.Call, args irQualArgs, params []kind) {
+	for i, k := range args.kinds {
+		if args.ok && i < len(params) && k != params[i] && i < len(t.Args) {
+			if v, converted, ok := bl.convertTo(t.Args[i], args.temps[i], k, params[i]); ok {
+				args.temps[i], args.kinds[i], args.mobile[i] = v, converted, false
+			}
+		}
+	}
+}
+
+// stdGenericHostSig is the signature the call t of f crosses at when f is
+// a generic `host fn` a row binds (stdCandidateFor): the one the checker
+// instantiated the call at (checkedCallSignature), at this instance
+// (checkerTypeArg). A type parameter's value crosses as the machine holds
+// it (internal/hostgen package doc, "Type parameters"), so the adapter
+// takes every instance's kinds. False for any other f with a why, and for
+// a call whose signature has a position outside the call domain.
+func (bl *irScalarBuilder) stdGenericHostSig(t *ast.Call, f *stdFunc) ([]kind, kind, bool) {
+	// kindInvalid: sentinel — no signature to cross at.
+	if f.why != stdGenericWhy || f.rtCall == "" {
+		return nil, kindInvalid, false
+	}
+	g := bl.g
+	sig := g.checkedCallSignature(t)
+	if sig == nil || len(sig.Params) != len(f.params) {
+		return nil, kindInvalid, false
+	}
+	params := make([]kind, len(sig.Params))
+	for i, p := range sig.Params {
+		params[i] = g.project(g.checkerTypeArg(p))
+		if !irCallOperandKind(params[i]) {
+			return nil, kindInvalid, false
+		}
+	}
+	result := kindUnit
+	if sig.Return != nil {
+		result = g.project(g.checkerTypeArg(sig.Return))
+	}
+	if result != kindUnit && !irCallableValueKind(result) {
+		return nil, kindInvalid, false
+	}
+	return params, result, true
 }
 
 // noteStdBodyDeclined notes, as the reason a program's call to f declines,

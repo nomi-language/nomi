@@ -22,10 +22,12 @@
 //# other architectures interpret it, 20 to 50 times slower.
 //#
 //# An `Instance` is a module made ready to run, with its own memory, which
-//# its calls change. `instantiate` makes one, and is an effect, named
-//# `std::wasm` in an effects list; `Instance.call`, `read`, `write`, `size`
-//# and `drop` act on the instance in hand. Drop it when done: `defer
-//# Instance.drop(instance)` on the line after it. One operation runs on an
+//# its calls change. `instantiate` and `instantiate_with` make one, and
+//# are an effect, named `std::wasm` in an effects list; `Instance.call`,
+//# `run`, `read`, `write`, `size` and `drop` act on the instance in hand.
+//# Drop it when done: `defer Instance.drop(instance)` on the line after
+//# it, or `defer Instance.release(instance)` for one that holds a state,
+//# which drops it and discards the state. One operation runs on an
 //# instance at a time, so a task waits while another task's call runs.
 //#
 //# A module can do nothing outside its memory but call its imports. Each
@@ -33,6 +35,15 @@
 //# an `Import`; the module gets no other. An import reads and writes the
 //# calling instance's memory through the `Memory` it is handed. Its
 //# effects are those of the function, named where the function is written.
+//#
+//# What the imports must remember between calls, such as a table of open
+//# files, is the instance's state: `instantiate_with` makes an
+//# `Instance<S>` that holds one `S`, which each import is handed and
+//# replaces. It is part of the instance, as its memory is, and the one
+//# Nomi value an instance keeps. Only the imports read it while the
+//# instance lives; `Instance.drop` hands back the last one, so what it
+//# holds can be released. An instance with no state is an
+//# `Instance<Unit>`, which `instantiate` makes.
 //#
 //# A call that traps (an `unreachable`, a load outside memory, a division
 //# by zero, an import that failed) returns `Err(.Trapped(trap))`, and the
@@ -260,52 +271,121 @@ impl Display for Error
 end
 
 /// A Nomi function a module calls as its import `module`.`name`. The
-/// function takes the calling instance's memory and the arguments, of the
-/// types `params` declares, and returns values of the types `results`
-/// declares, or `Err(message)`, which traps the call as
-/// `Trap.ImportFailed`. `instantiate` checks the declared types against
-/// the module's import.
+/// function takes the calling instance's memory, the instance's state `S`
+/// and the arguments, of the types `params` declares, and returns values
+/// of the types `results` declares with the state the instance holds
+/// after, or `Err(message)`, which traps the call as `Trap.ImportFailed`
+/// and leaves the state as it was. A Nomi trap in the function leaves it
+/// too. `instantiate` checks the declared types against the module's
+/// import. An import that keeps no state is an `Import<Unit>`, which
+/// `Import.plain` makes from a function of the memory and the arguments
+/// alone.
 ///
 /// The function runs on the task whose call reached it. It must not call
 /// the instance it serves: that instance's call is still running, so it
 /// would wait for itself.
 ///
 /// A call into an instance is one call into the host, which a stop does
-/// not interrupt: while the task is stopping (canceled, past its
-/// context's deadline, or past a test case's time) the function still
-/// runs to its end, as a deferred call does, and the task stops once the
-/// instance's call returns. An import that declares `stopping` returns
-/// those values then instead, without running the function, so a module
-/// that asks an import whether to stop, as SQLite's progress handler
-/// does, ends its call early and the instance stays usable.
+/// not interrupt: when the task stops while the call runs (canceled, or
+/// past a test case's time), before the
+/// function is called or while it runs, the function still runs to its
+/// end, as a deferred call does, waits included, and replaces the state as
+/// at any other time; the task stops once the instance's call returns. An
+/// import that declares `stopping` returns those values then instead and
+/// leaves the state: called while its task stops, it does not run the
+/// function, and when the stop ends a wait the function is in, such as a
+/// sleep, it returns them at once. So a module that asks an import whether
+/// to stop, as SQLite's progress handler does, ends its call early and
+/// the instance stays usable. A deferred call runs
+/// as written, so a call it makes is not stopping when its task was
+/// canceled; it is once the deferred call's own time is up: the program or
+/// the host's call ends, a test case's time runs out, or a supervisor's
+/// shutdown timeout passes.
+///
+/// This import doubles its argument and counts its calls in an `Int`
+/// state:
 ///
 /// ```nomi
-/// twice = Import{
+/// twice: Import<Int> = Import{
 ///     module:  "env",
 ///     name:    "twice",
 ///     params:  [.I64],
 ///     results: [.I64],
 ///     run:
-///         fn _, args ->
+///         fn _, calls, args ->
 ///             case args
-///                 [.I64(n)] -> Ok([.I64(n * 2)])
+///                 [.I64(n)] -> Ok(([.I64(n * 2)], calls + 1))
 ///                 _         -> Err("twice takes one I64")
 ///             end
 ///         end,
 /// }
 /// ```
-pub struct Import
+pub struct Import<S = Unit>
     module:   String
     name:     String
     params:   List<ValueType> = []
     results:  List<ValueType> = []
     stopping: Option<List<Value>> = None
-    run:      (Memory, List<Value>) -> Result<List<Value>, String>
+    run:      (Memory, S, List<Value>) -> Result<(List<Value>, S), String>
+
+    /// An import whose function keeps no state: `run` takes the memory and
+    /// the arguments, and the instance's state stays as it is.
+    //! import std::hex
+    //!
+    //! // (module (import "env" "twice" (func $twice (param i64) (result i64)))
+    //! //   (func (export "twice") (param i64) (result i64)
+    //! //     local.get 0 call $twice))
+    //! module = must compile(
+    //!     must hex.decode(
+    //!         "0061736d0100000001060160017e017e020d0103656e7605747769636500000302010007090105747769636500010a08010600200010000b"
+    //!     )
+    //! )
+    //!
+    //! twice: Import = Import.plain(
+    //!     module:  "env",
+    //!     name:    "twice",
+    //!     params:  [.I64],
+    //!     results: [.I64],
+    //!     run: fn _, args ->
+    //!         case args
+    //!             [.I64(n)] -> Ok([.I64(n * 2)])
+    //!             _         -> Err("twice takes one I64")
+    //!         end
+    //!     end,
+    //! )
+    //!
+    //! instance = must instantiate(module, [twice])
+    //! defer Instance.drop(instance)
+    //!
+    //! assert Instance.call(instance, "twice", [.I64(21)]) == Ok([.I64(42)])
+    //
+    pub fn plain<S>(
+        module:   String,
+        name:     String,
+        params:   List<ValueType> = [],
+        results:  List<ValueType> = [],
+        stopping: Option<List<Value>> = None,
+        run:      (Memory, List<Value>) -> Result<List<Value>, String>,
+    ) -> Import<S>
+        Import{
+            module:,
+            name:,
+            params:,
+            results:,
+            stopping:,
+            run:
+                fn memory, state, args ->
+                    run(memory, args) |> Result.map(fn values -> (values, state))
+                end,
+        }
+    end
 end
 
-/// An instance of a module, from `instantiate`: its memory and globals,
-/// which its calls change.
-pub opaque struct Instance
+/// An instance of a module, from `instantiate` or `instantiate_with`: its
+/// memory and globals, which its calls change, and the state `S` its
+/// imports read and replace. An instance whose imports keep no state is an
+/// `Instance<Unit>`.
+pub opaque struct Instance<S = Unit>
     live: host.Live
 
     /// The function the module exports as `name`, called with `args`, and
@@ -331,8 +411,8 @@ pub opaque struct Instance
     //! assert Instance.call(instance, "add", [.I32(4_294_967_296), .I32(0)]) is Err(.Mismatch{message: _})
     //! assert Instance.call(instance, "sub") == Err(.NoExport{name: "sub"})
     //
-    pub fn call(
-        instance: Instance,
+    pub fn call<S>(
+        instance: Instance<S>,
         name:     String,
         args:     List<Value> = [],
     ) -> Result<List<Value>, Error>
@@ -363,7 +443,7 @@ pub opaque struct Instance
     //! assert Instance.run(instance, "upper", String.to_bytes("two")) == Ok(String.to_bytes("TWO"))
     //! assert Instance.run(instance, "lower", String.to_bytes("x")) == Err(.NoExport{name: "lower"})
     //
-    pub fn run(instance: Instance, name: String, input: Bytes) -> Result<Bytes, Error>
+    pub fn run<S>(instance: Instance<S>, name: String, input: Bytes) -> Result<Bytes, Error>
         host.run_on(instance.live, name, input) |> Result.map_err(error_of)
     end
 
@@ -386,8 +466,9 @@ pub opaque struct Instance
     //! assert Instance.read(instance, 8, 2) == Ok(String.to_bytes("hi"))
     //! assert Instance.read(instance, 65_535, 2) == Err(.OutOfRange{at: 65_535, length: 2, size: 65_536})
     //
-    pub fn read(instance: Instance, at: Int, length: Int) -> Result<Bytes, Error>
-        host.read(instance.live, at, length) |> Result.map_err(&error_at(&1, at, length))
+    pub fn read<S>(instance: Instance<S>, at: Int, length: Int) -> Result<Bytes, Error>
+        host.read(instance.live, at, length)
+        |> Result.map_err(fn fields -> error_at(fields, at, length))
     end
 
     /// `data` written into the instance's memory from `at`.
@@ -410,8 +491,9 @@ pub opaque struct Instance
     //! assert Instance.write(instance, -1, String.to_bytes("abc"))
     //!     == Err(.OutOfRange{at: -1, length: 3, size: 65_536})
     //
-    pub fn write(instance: Instance, at: Int, data: Bytes) -> Result<Unit, Error>
-        host.write(instance.live, at, data) |> Result.map_err(&error_at(&1, at, Bytes.length(data)))
+    pub fn write<S>(instance: Instance<S>, at: Int, data: Bytes) -> Result<Unit, Error>
+        host.write(instance.live, at, data)
+        |> Result.map_err(fn fields -> error_at(fields, at, Bytes.length(data)))
     end
 
     /// The size of the instance's memory in bytes, a whole number of
@@ -432,12 +514,15 @@ pub opaque struct Instance
     //!
     //! assert Instance.size(instance) == Ok(65_536)
     //
-    pub fn size(instance: Instance) -> Result<NonNegativeInt, Error>
+    pub fn size<S>(instance: Instance<S>) -> Result<NonNegativeInt, Error>
         host.size(instance.live) |> Result.map_err(error_of)
     end
 
-    /// The instance dropped: its memory is freed, and each later operation
-    /// on it returns `Err(.Dropped)`. Dropping it again does nothing.
+    /// The instance dropped, and the state its imports left: its memory is
+    /// freed, and each later operation on it returns `Err(.Dropped)`. The
+    /// state is the last an import set, also after a trap, so what it holds,
+    /// such as open files, can be released. Dropping it again frees nothing
+    /// and returns the same state.
     //! import std::hex
     //!
     //! // (module (memory (export "memory") 1)
@@ -456,7 +541,7 @@ pub opaque struct Instance
     //! assert Instance.call(instance, "add", [.I32(1), .I32(2)]) == Err(.Dropped)
     //! assert Instance.size(instance) == Err(.Dropped)
     //
-    pub fn drop(instance: Instance) -> Unit
+    pub fn drop<S>(instance: Instance<S>) -> S
         host.drop(instance.live)
     end
 end
@@ -480,28 +565,27 @@ pub opaque struct Memory
     //!     )
     //! )
     //!
-    //! shout = Import{
+    //! shout: Import = Import.plain(
     //!     module: "env",
     //!     name:   "shout",
     //!     params: [.I32, .I32],
-    //!     run:
-    //!         fn memory, args ->
-    //!             case args
-    //!                 [.I32(at), .I32(length)] ->
-    //!                     text = Memory.read(memory, at, length) |> try Result.map_err(&"${&1}")
-    //!                     upper = String.uppercase(Bytes.to_string_lossy(text))
+    //!     run: fn memory, args ->
+    //!         case args
+    //!             [.I32(at), .I32(length)] ->
+    //!                 text = Memory.read(memory, at, length) |> try Result.map_err(fn err -> "${err}")
+    //!                 upper = String.uppercase(Bytes.to_string_lossy(text))
     //!
-    //!                     _ =
-    //!                         Memory.write(memory, at, String.to_bytes(upper))
-    //!                         |> try Result.map_err(&"${&1}")
+    //!                 _ =
+    //!                     Memory.write(memory, at, String.to_bytes(upper))
+    //!                     |> try Result.map_err(fn err -> "${err}")
     //!
-    //!                     Ok([])
+    //!                 Ok([])
     //!
-    //!                 _ ->
-    //!                     Err("shout takes two I32s")
-    //!             end
-    //!         end,
-    //! }
+    //!             _ ->
+    //!                 Err("shout takes two I32s")
+    //!         end
+    //!     end,
+    //! )
     //!
     //! instance = must instantiate(module, [shout])
     //! defer Instance.drop(instance)
@@ -511,7 +595,8 @@ pub opaque struct Memory
     //! assert Instance.read(instance, 0, 5) == Ok(String.to_bytes("QUIET"))
     //
     pub fn read(memory: Memory, at: Int, length: Int) -> Result<Bytes, Error>
-        host.memory_read(memory.memory, at, length) |> Result.map_err(&error_at(&1, at, length))
+        host.memory_read(memory.memory, at, length)
+        |> Result.map_err(fn fields -> error_at(fields, at, length))
     end
 
     /// `data` written into the memory from `at`.
@@ -527,23 +612,22 @@ pub opaque struct Memory
     //!     )
     //! )
     //!
-    //! stamp = Import{
+    //! stamp: Import = Import.plain(
     //!     module: "env",
     //!     name:   "shout",
     //!     params: [.I32, .I32],
-    //!     run:
-    //!         fn memory, args ->
-    //!             case args
-    //!                 [.I32(at), _] ->
-    //!                     Memory.write(memory, at, String.to_bytes("OK"))
-    //!                     |> Result.map(fn _ -> [])
-    //!                     |> Result.map_err(&"${&1}")
+    //!     run: fn memory, args ->
+    //!         case args
+    //!             [.I32(at), _] ->
+    //!                 Memory.write(memory, at, String.to_bytes("OK"))
+    //!                 |> Result.map(fn _ -> [])
+    //!                 |> Result.map_err(fn err -> "${err}")
     //!
-    //!                 _ ->
-    //!                     Err("shout takes two I32s")
-    //!             end
-    //!         end,
-    //! }
+    //!             _ ->
+    //!                 Err("shout takes two I32s")
+    //!         end
+    //!     end,
+    //! )
     //!
     //! instance = must instantiate(module, [stamp])
     //! defer Instance.drop(instance)
@@ -553,7 +637,7 @@ pub opaque struct Memory
     //
     pub fn write(memory: Memory, at: Int, data: Bytes) -> Result<Unit, Error>
         host.memory_write(memory.memory, at, data)
-        |> Result.map_err(&error_at(&1, at, Bytes.length(data)))
+        |> Result.map_err(fn fields -> error_at(fields, at, Bytes.length(data)))
     end
 
     /// The size of the memory in bytes.
@@ -569,19 +653,18 @@ pub opaque struct Memory
     //!     )
     //! )
     //!
-    //! check = Import{
+    //! check: Import = Import.plain(
     //!     module: "env",
     //!     name:   "shout",
     //!     params: [.I32, .I32],
-    //!     run:
-    //!         fn memory, _ ->
-    //!             if Memory.size(memory) == Ok(65_536) then
-    //!                 Ok([])
-    //!             else
-    //!                 Err("the memory is not one page")
-    //!             end
-    //!         end,
-    //! }
+    //!     run: fn memory, _ ->
+    //!         if Memory.size(memory) == Ok(65_536) then
+    //!             Ok([])
+    //!         else
+    //!             Err("the memory is not one page")
+    //!         end
+    //!     end,
+    //! )
     //!
     //! instance = must instantiate(module, [check])
     //! defer Instance.drop(instance)
@@ -640,9 +723,43 @@ end
 //
 pub fn instantiate(
     module:       Module,
-    imports:      List<Import> = [],
+    imports:      List<Import<Unit>> = [],
     memory_limit: NonNegativeInt = 268_435_456,
-) -> Result<Instance, Error>
+) -> Result<Instance<Unit>, Error>
+    instantiate_with(module, imports, Unit, memory_limit)
+end
+
+/// `instantiate` for imports that keep a state `S`: the instance holds
+/// `state`, which its `_initialize` and then its calls hand to each import
+/// and which each import replaces. `Instance.drop` returns the last.
+//! import std::hex
+//!
+//! // (module (import "env" "tick" (func $tick))
+//! //   (func (export "tick_twice") call $tick call $tick)
+//! //   (func (export "tick_then_trap") call $tick unreachable))
+//! module = must compile(
+//!     must hex.decode(
+//!         "0061736d01000000010401600000020c0103656e76047469636b00000303020000071f020a7469636b5f747769636500010e7469636b5f7468656e5f7472617000020a0e020600100010000b05001000000b"
+//!     )
+//! )
+//!
+//! tick = Import{module: "env", name: "tick", run: fn _, ticks: Int, _ -> Ok(([], ticks + 1))}
+//!
+//! instance = must instantiate_with(module, [tick], 0)
+//! defer Instance.release(instance)
+//!
+//! assert Instance.call(instance, "tick_twice") == Ok([])
+//! assert Instance.call(instance, "tick_twice") == Ok([])
+//! assert Instance.call(instance, "tick_then_trap") == Err(.Trapped(.Unreachable))
+//!
+//! assert Instance.drop(instance) == 5
+//
+pub fn instantiate_with<S>(
+    module:       Module,
+    imports:      List<Import<S>>,
+    state:        S,
+    memory_limit: NonNegativeInt = 268_435_456,
+) -> Result<Instance<S>, Error>
     stops =
         imports
         |> Iter.map(fn i -> stop_answer(i.stopping))
@@ -652,11 +769,11 @@ pub fn instantiate(
         module.compiled,
 
         imports
-        |> Iter.map(.module)
+        |> Iter.map(fn i -> i.module)
         |> Iter.to_list(),
 
         imports
-        |> Iter.map(.name)
+        |> Iter.map(fn i -> i.name)
         |> Iter.to_list(),
 
         imports
@@ -673,6 +790,7 @@ pub fn instantiate(
         |> Iter.map(serve)
         |> Iter.to_list(),
 
+        state,
         memory_limit,
     )
     |> Result.map(fn live -> Instance{live:})
@@ -719,9 +837,9 @@ pub fn run(
     host.run(module.compiled, name, input, memory_limit) |> Result.map_err(error_of)
 end
 
-impl Release for Instance
-    fn release(instance: Instance)
-        Instance.drop(instance)
+impl Release for Instance<S>
+    fn release(instance: Instance<S>)
+        _ = Instance.drop(instance)
     end
 end
 
@@ -820,13 +938,15 @@ end
 
 /// The Nomi function the host calls for `given`: it reads the arguments
 /// as the module's import passes them, and writes the results the
-/// function returns, which the host checks against the module's import.
-fn serve(given: Import) -> (host.Memory, List<Int64>) -> Result<List<Int64>, String>
+/// function returns, which the host checks against the module's import,
+/// with the state the instance holds after.
+fn serve<S>(given: Import<S>) -> (host.Memory, S, List<Int64>) -> Result<(List<Int64>, S), String>
     answer = given.run
 
-    fn memory, args ->
-        results = try answer(Memory{memory:}, decode(args))
-        encode(results) |> Result.map_err(&"${&1}")
+    fn memory, state, args ->
+        (results, after) = try answer(Memory{memory:}, state, decode(args))
+        encoded = encode(results) |> try Result.map_err(fn err -> "${err}")
+        Ok((encoded, after))
     end
 end
 

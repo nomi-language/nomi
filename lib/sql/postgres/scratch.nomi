@@ -13,7 +13,6 @@
 //# scratch server.
 
 import
-    std::channels.{Arm, Channel}
     std::duration.Duration
     std::hex
     std::instant.Instant
@@ -21,6 +20,7 @@ import
     std::process.{self, Command, Status}
     std::random
     std::sql
+    std::timer
     postgres::config.{Config, SslMode}
     postgres::session
     postgres::wire
@@ -30,21 +30,25 @@ end
 /// started on first use, or why it could not start.
 once server: Result<(Int, String), String> = start()
 
-/// The URL of a fresh empty database on the process's scratch server.
+/// The URL of a fresh empty database on the process's scratch server. The
+/// connection that makes it runs in a `concurrent` block of its own.
 pub fn database() -> Result<String, sql.Error>
     (port, _) = server |> try Result.map_err(fn message -> sql.Error.Connection{message:})
     name = "scratch_${hex.encode(random.secure_bytes(6))}"
-    admin = try wire.open(admin_config(port, "postgres"))
-    defer wire.close(admin)
-    _ = try session.simple(admin, "CREATE DATABASE ${name}")
-    Ok("postgres://postgres@127.0.0.1:${port}/${name}?sslmode=disable")
+
+    concurrent scope
+        admin = try wire.open(scope, admin_config(port, "postgres"))
+        defer wire.close(admin)
+        _ = try session.simple(admin, "CREATE DATABASE ${name}")
+        Ok("postgres://postgres@127.0.0.1:${port}/${name}?sslmode=disable")
+    end
 end
 
 /// The directory of the scratch server's Unix socket, which a connection
 /// string names as its host to connect over the socket.
 pub fn socket_directory() -> Result<String, sql.Error>
     server
-    |> Result.map(.second)
+    |> Result.map(fn (_, directory) -> directory)
     |> Result.map_err(fn message -> sql.Error.Connection{message:})
 end
 
@@ -114,17 +118,26 @@ end
 // Waits for the server on `port` to accept a connection, trying each 50
 // milliseconds until `deadline`.
 fn accepting(port: Int, deadline: Instant) -> Result<Int, String>
-    case wire.open(admin_config(port, "postgres"))
-        Ok(link) ->
-            wire.close(link)
+    case answering(port)
+        Ok(_) ->
             Ok(port)
 
         Err(e) when Instant.before?(Instant.now(), deadline) ->
             _ = e
-            Channel.select([Arm.after(Duration.milliseconds(50), fn -> Unit)])
+            timer.sleep(Duration.milliseconds(50))
             accepting(port, deadline)
 
         Err(e) ->
             Err("the scratch server did not start: ${e}")
+    end
+end
+
+// Whether the server on `port` takes a connection now, made in a
+// `concurrent` block of its own.
+fn answering(port: Int) -> Result<Unit, sql.Error>
+    concurrent scope
+        link = try wire.open(scope, admin_config(port, "postgres"))
+        wire.close(link)
+        Ok(Unit)
     end
 end

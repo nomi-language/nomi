@@ -1,27 +1,10 @@
 import
-    std::channels.{Channel, Receiver, Sender}
-    std::compiler
     std::duration.Duration
     std::instant.Instant
-    std::tasks.Task
+    std::streams.Stream
+    std::tasks.{Task, TimedOut}
     std::testing.Clock
     std::timer
-end
-
-fn produce(ch: Channel<Int>, n: Int) -> Unit
-    case Sender.send(ch.sender, n)
-        Ok(u)  -> u
-        Err(_) -> Unit
-    end
-end
-
-fn consume(ch: Channel<Int>) -> Int
-    Iter.loop(0, fn sum ->
-        case Receiver.receive(ch.receiver)
-            Some(v) -> sum + v
-            None    -> break sum
-        end
-    end)
 end
 
 fn long_sleep() -> Result<Int, String>
@@ -35,56 +18,20 @@ fn short_fail() -> Result<Int, String>
 end
 
 fn nested_outer_body() -> Result<Int, String>
-    concurrent
-        inner_a = Task.spawn(fn -> timer.sleep(Duration.seconds(5)))
-        inner_b = Task.spawn(fn -> timer.sleep(Duration.seconds(5)))
+    concurrent scope
+        inner_a = Task.spawn(scope, fn -> timer.sleep(Duration.seconds(5)))
+        inner_b = Task.spawn(scope, fn -> timer.sleep(Duration.seconds(5)))
         Task.await(inner_a)
         Task.await(inner_b)
         Ok(42)
     end
 end
 
-// An unbuffered send does not return until somebody receives, so this
-// round-trips only because the two halves are in different tasks.
-test "unbuffered send and receive meet across two tasks"
-    ch: Channel<Int> = Channel.unbuffered()
-
-    got =
-        concurrent
-            w = Task.spawn(fn -> Sender.send(ch.sender, 7))
-            v = Receiver.receive(ch.receiver)
-            _ = Task.await(w)
-            v
-        end
-
-    assert got == Some(7)
-end
-
-test "producer consumer pipeline drains after channel close"
-    ch = Channel.buffered<Int>(4)
-
-    total =
-        concurrent
-            p1 = Task.spawn(fn -> produce(ch, 10))
-            p2 = Task.spawn(fn -> produce(ch, 20))
-            p3 = Task.spawn(fn -> produce(ch, 30))
-            cons = Task.spawn(fn -> consume(ch))
-
-            Task.await(p1)
-            Task.await(p2)
-            Task.await(p3)
-            Sender.close(ch.sender)
-            Task.await(cons)
-        end
-
-    assert total == 60
-end
-
 test "parallel sleepers complete inside concurrent block"
-    concurrent
-        a = Task.spawn(fn -> timer.sleep(Duration.milliseconds(100)))
-        b = Task.spawn(fn -> timer.sleep(Duration.milliseconds(100)))
-        c = Task.spawn(fn -> timer.sleep(Duration.milliseconds(100)))
+    concurrent scope
+        a = Task.spawn(scope, fn -> timer.sleep(Duration.milliseconds(100)))
+        b = Task.spawn(scope, fn -> timer.sleep(Duration.milliseconds(100)))
+        c = Task.spawn(scope, fn -> timer.sleep(Duration.milliseconds(100)))
         Task.await(a)
         Task.await(b)
         Task.await(c)
@@ -95,10 +42,10 @@ end
 
 test "failed task cancels long sibling tasks"
     outcome =
-        concurrent
-            short = Task.spawn(fn -> short_fail())
-            long1 = Task.spawn(fn -> long_sleep())
-            long2 = Task.spawn(fn -> long_sleep())
+        concurrent scope
+            short = Task.spawn(scope, fn -> short_fail())
+            long1 = Task.spawn(scope, fn -> long_sleep())
+            long2 = Task.spawn(scope, fn -> long_sleep())
             result = try Task.await(short)
             _ = try Task.await(long1)
             _ = try Task.await(long2)
@@ -111,9 +58,9 @@ end
 
 test "nested concurrent blocks observe parent cancellation"
     outcome =
-        concurrent
-            short = Task.spawn(fn -> short_fail())
-            outer = Task.spawn(fn -> nested_outer_body())
+        concurrent scope
+            short = Task.spawn(scope, fn -> short_fail())
+            outer = Task.spawn(scope, fn -> nested_outer_body())
             first = try Task.await(short)
             Ok(first + try Task.await(outer))
         end
@@ -122,52 +69,24 @@ test "nested concurrent blocks observe parent cancellation"
     assert e == "boom"
 end
 
-// The deadline unblocks both receives, and it is not a value the block
-// hands back: the rest of its region unwinds with the work, so the print
-// after the block never runs (spec §16, "Exceeding that deadline is not a
-// value the block hands back"). `compiler.run` answers the fault `nomi run`
-// reports, as in 15-app-and-defer/deadline_floor/deadline_floor_test.
-test "env context timeout cancels blocked channel receives"
-    result = compiler.run(
-        """
-        import
-          std::channels.{Channel, Receiver}
-          std::duration.Duration
-          std::io
-          std::tasks.Task
-        end
-
-        struct Config
-          context: Context
-        end
-
-        fn load(context: Context) -> Config
-          Config{context:}
-        end
-
-        fn boot() -> Result<Config, String>
-          Ok(load(Context.root()))
-        end
-
-        fn main()
-          ch: Channel<Int> = Channel.unbuffered()
-
-          with Config.context = Context.with_timeout(Config.context, Duration.milliseconds(50))
-          io.print("entered")
-          concurrent
-            r1 = Task.spawn(fn -> Receiver.receive(ch.receiver))
-            r2 = Task.spawn(fn -> Receiver.receive(ch.receiver))
+// The time limit unblocks both reads, and the rest of the body unwinds with
+// the work, so the body never reaches its last line: `Task.with_timeout`
+// answers `Err(TimedOut)`, not the body's value.
+test "a timeout cancels tasks waiting on a stream"
+    result = Task.with_timeout(Duration.milliseconds(50), fn ->
+        concurrent scope
+            // The producer emits nothing for an hour.
+            stream: Stream<Int> = Stream.new(scope, fn _ -> timer.sleep(Duration.hours(1)))
+            r1 = Task.spawn(scope, fn -> Stream.next(stream))
+            r2 = Task.spawn(scope, fn -> Stream.next(stream))
             _v1 = Task.await(r1)
             _v2 = Task.await(r2)
-          end
-
-          io.print("unreachable: this sits inside the deadline's region")
         end
-        """
-    )
 
-    assert Err(fault) = result
-    assert "the context in force when `main` blocked" in fault
+        "unreachable: this sits inside the time limit"
+    end)
+
+    assert result == Err(TimedOut)
 end
 
 // A `concurrent` block's signature behavior is canceling siblings when
@@ -190,10 +109,10 @@ group "sibling cancellation is observable under a virtual clock"
         before = Instant.now()
 
         outcome =
-            concurrent
-                short = Task.spawn(fn -> short_fail())
-                long1 = Task.spawn(fn -> long_sleep())
-                long2 = Task.spawn(fn -> long_sleep())
+            concurrent scope
+                short = Task.spawn(scope, fn -> short_fail())
+                long1 = Task.spawn(scope, fn -> long_sleep())
+                long2 = Task.spawn(scope, fn -> long_sleep())
                 first = try Task.await(short)
                 rest = try Task.await(long1) + try Task.await(long2)
                 Ok(first + rest)
@@ -211,9 +130,9 @@ group "sibling cancellation is observable under a virtual clock"
         before = Instant.now()
 
         outcome =
-            concurrent
-                short = Task.spawn(fn -> short_fail())
-                outer = Task.spawn(fn -> nested_outer_body())
+            concurrent scope
+                short = Task.spawn(scope, fn -> short_fail())
+                outer = Task.spawn(scope, fn -> nested_outer_body())
                 first = try Task.await(short)
                 Ok(first + try Task.await(outer))
             end

@@ -14,9 +14,6 @@ package stdlibadapters
 // Regenerating the recording is not a way to make this pass: the reference it
 // was taken from no longer exists. NOMI_UPDATE_HOST_GOLDEN rewrites it from
 // the adapters, for a deliberate change of behavior.
-//
-// The Context rows are held to rt's own functions over rt values in
-// TestRtFuncs_ContextRowsConvertRtsContext.
 
 import (
 	"context"
@@ -29,7 +26,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/nomi-language/nomi/hostadapt"
 	"github.com/nomi-language/nomi/rt"
@@ -65,10 +61,8 @@ var builtinCheckedRows = map[string]bool{
 	"decimal.Decimal.pow": true, "decimal.Decimal.sqrt": true,
 }
 
-// contextCheckedRows are held to rt directly.
-var contextCheckedRows = map[string]bool{
-	"context.Context.deadline": true, "context.Context.deadline_remaining": true, "context.Context.with_deadline": true,
-	"context.Context.inspect": true,
+// directCheckedRows are held to rt directly.
+var directCheckedRows = map[string]bool{
 	// Reads the frame's input: TestRtFuncs_ReadLineReadsTheFramesInput.
 	"io.read_line": true,
 	// The standard streams: TestRtFuncs_StreamsReachTheFramesStreams.
@@ -105,9 +99,6 @@ var contextCheckedRows = map[string]bool{
 	"io.stream_is_terminal?": true, "terminal/host.size": true, "terminal/host.supports_color?": true,
 	"terminal/host.read_password": true, "terminal/host.enter_raw": true, "terminal/host.leave_raw": true,
 	"terminal/host.read_byte": true,
-	// The display the frame's context carries:
-	// TestRtFuncs_CanvasRowsReachTheFramesDisplay.
-	"canvas/host.next_input": true,
 	// Starting programs and the fake: TestRtFuncs_ProcessesAndTheFake.
 	"process/host.start": true, "process/host.child_stdin": true, "process/host.child_stdout": true,
 	"process/host.child_stderr": true, "process/host.wait": true, "process/host.captured": true,
@@ -526,45 +517,6 @@ func TestRtFuncs_NewRowsReproduceTheirRecordedOutcomes(t *testing.T) {
 		if len(cases[key]) == 0 {
 			t.Errorf("%s has no case", key)
 		}
-	}
-}
-
-// TestRtFuncs_ContextRowsConvertRtsContext: the Context rows pass the
-// machine's rt.Context through and build Instant and Duration records as the
-// VM reads them, and inspect answers the text rt renders a Context as.
-func TestRtFuncs_ContextRowsConvertRtsContext(t *testing.T) {
-	table, err := Bind(&hostadapt.Env{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	fr := rt.NewFrame(context.Background())
-	root := rt.ContextRoot()
-	if got, err := table["context.Context.deadline"](fr, []rt.Value{root}); err != nil || canonText(got, false) != "option.Option/4.None{}" {
-		t.Errorf("deadline(root) answered %s, %v", canonText(got, false), err)
-	}
-	if got, err := table["context.Context.inspect"](fr, []rt.Value{root}); err != nil || got != "<context>" {
-		t.Errorf("inspect(root) answered %#v, %v, want %q", got, err, "<context>")
-	}
-	at := rt.InstantNow() + rt.Instant(time.Hour)
-	instantDesc := rt.NewDistinctDesc("instant.Instant", hostadapt.Slot(rt.SlotInt))
-	inst := instantDesc.New()
-	inst.W[0] = rt.IntWord(int64(at))
-	bounded, err := table["context.Context.with_deadline"](fr, []rt.Value{root, inst})
-	if err != nil {
-		t.Fatal(err)
-	}
-	c, ok := bounded.(rt.Context)
-	if !ok || rt.ContextDeadline(c).Some != at {
-		t.Fatalf("with_deadline answered %T with deadline %v, want %d", bounded, rt.ContextDeadline(c), at)
-	}
-	if got, err := table["context.Context.deadline"](fr, []rt.Value{c}); err != nil ||
-		canonText(got, false) != fmt.Sprintf("option.Option/4.Some{0=instant.Instant/5{0=Int(%d)}}", int64(at)) {
-		t.Errorf("deadline(bounded) answered %s, %v", canonText(got, false), err)
-	}
-	left, err := table["context.Context.deadline_remaining"](fr, []rt.Value{c})
-	text := canonText(left, true)
-	if err != nil || !strings.HasPrefix(text, "option.Option/4.Some{0=duration.Duration/5{") {
-		t.Errorf("deadline_remaining(bounded) answered %s, %v", text, err)
 	}
 }
 

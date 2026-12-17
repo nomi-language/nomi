@@ -164,12 +164,12 @@ dependency. Each member is still a package of its own, and `nomi check` or
 A file is used by its short name, the last part of its path: after
 `import db::posts`, you call `posts.post_by_id(1)`.
 
-Import a directory to reach the files under it. `import views` binds
-`views`, and a path below it reaches a file: `views::users.heading()`, or
-`views::admin::audit.last()` a level deeper. Only the files a path names
-become part of the program. A directory import also tells apart two files
-of one short name, and reaches a file whose short name a declaration has.
-Here two files are both `notifications`, and a function is called `users`:
+Import a directory, or a file, to reach the files below it. `import views`
+binds `views`, and a path below it reaches a file: `views::users.heading()`,
+or `views::admin::audit.last()` a level deeper. After `import std::http`,
+`http::testing` is the module below `http`. Only the files a path names
+become part of the program. A path also tells apart two files of one short
+name. Here two files are both `notifications`, and a function is `users`:
 
 ```nomi-run
 // FILE: db/notifications.nomi
@@ -222,7 +222,7 @@ Users: [ada, grace]
 - Two imports of one short name are an error at the second, and so is an
   import whose short name a declaration has.
 - Where `views/admin.nomi` sits beside `views/admin/`, `import views::admin`
-  names the file. `import app`, the package's own name, imports its root.
+  names the file, `admin::users` a file below it, and `import app` the root.
 
 Spec: [Short names](/spec/files-modules-and-imports/#short-names),
 [Directory imports](/spec/files-modules-and-imports/#directory-imports).
@@ -785,7 +785,7 @@ Any file can write ordinary functions that take an imported type. But it
 can't add a function, field or variant to that type, or an impl the orphan
 rule forbids.
 
-The next chapter, [App Fields, Defer & Context](/app-fields/),
+The next chapter, [App Fields & Defer](/app-fields/),
 shows how to give code things like a logger or a config without global
 variables. It covers app fields, replacing one with `with App.field = value`,
-cleanup with `defer`, and contexts.
+and cleanup with `defer`.

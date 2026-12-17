@@ -165,9 +165,9 @@ func buildTypeShellInScope(fa *FileAnalysis, scope *Scope, node ast.Node) {
 // buildExternTypeShell builds the Type carried on an `host type ...`
 // declaration's symbol. The non-generic case is a PrimitiveType: the
 // built-in singleton for a built-in name, otherwise one identified by
-// (Origin, Name). The generic case (`host type Task<T>`, `host type Channel<T>`)
+// (Origin, Name). The generic case (`host type Task<T>`, `host type Vector<T>`)
 // produces a DistinctType shell carrying the type-param scaffolding so
-// downstream annotation sites (`task: Task<T>`, `ch: Channel<Int>`) get
+// downstream annotation sites (`task: Task<T>`, `v: Vector<Int>`) get
 // instantiated forms that participate in generic-call unification.
 //
 // The shared TypeParam_ pointers (one per declared param) are reused
@@ -182,7 +182,7 @@ func buildTypeShellInScope(fa *FileAnalysis, scope *Scope, node ast.Node) {
 // # ORIGIN
 //
 // The generic case is stamped with the declaring file's Origin, like every
-// other arm of buildTypeShellInScope. Without it `pub host type Sender<T>`
+// other arm of buildTypeShellInScope. Without it `pub host type Vector<T>`
 // and `pub host type Task<T>` would carry OriginUnresolved, which
 // sameNominalIdentity treats as matching ANY origin, so two unrelated modules'
 // same-named generic host types would be one type to the checker. The Origin
@@ -2134,7 +2134,7 @@ func mergeReceiverTypeParams(reg *TypeRegistry, receiver ast.TypeExpr, out map[s
 // which was wrong. `internal/irbuild`'s collectStdCandidates classified an impl
 // block as generic from `t.Generics` and `t.WhereClauses` alone — and
 // *ast.ImplBlock.Generics is POPULATED for a derive-synthesized block
-// (`derive Debug for Channel<T>`) and EMPTY for a hand-written one
+// (`derive Debug for Pair<T>`) and EMPTY for a hand-written one
 // (`impl Hashable for Map<K, V>`), so its test answered correctly for exactly the
 // half that does not matter. 31 std declarations were consequently refused as
 // `stdlib function outside the scalar subset` — a claim that a REPRESENTATION is

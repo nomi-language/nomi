@@ -12,8 +12,8 @@ const pathsFixture = `fn job(n: Int) -> Result<Int, String>
   Ok(n)
 end
 fn demo(cached: Bool, n: Int) -> Result<Int, String>
-  concurrent
-    t = Task.spawn(fn -> 42)
+  concurrent scope
+    t = Task.spawn(scope, fn -> 42)
     BODY
   end
 end`
@@ -50,7 +50,7 @@ func TestTaskLifetime_SettledOnEveryPath_OK(t *testing.T) {
 		{"an else-if chain settling in every branch",
 			"if cached then\n      _ = Task.await(t)\n    else if n > 0 then\n      Task.cancel(t)\n    else\n      _ = Task.outcome(t)\n    end\n    Ok(0)"},
 		{"a handle bound and settled in one branch",
-			"_ = Task.await(t)\n    if cached then\n      u = Task.spawn(fn -> 1)\n      _ = Task.await(u)\n    end\n    Ok(0)"},
+			"_ = Task.await(t)\n    if cached then\n      u = Task.spawn(scope, fn -> 1)\n      _ = Task.await(u)\n    end\n    Ok(0)"},
 		{"every path leaves",
 			"if cached then\n      return Err(\"a\")\n    else\n      return Err(\"b\")\n    end"},
 		{"a lambda passed directly settles its parameter on every path",
@@ -86,9 +86,6 @@ func TestTaskLifetime_UnsettledOnSomePath_Errors(t *testing.T) {
 		{"only inside a loop",
 			"Iter.each([1, 2], fn _ -> Task.cancel(t))\n    Ok(0)",
 			"Task bound to 't' is never awaited or canceled: line 9 awaits or cancels it only inside a lambda, which may never run"},
-		{"only inside a capture",
-			"Iter.each([1, 2], &Task.cancel(t))\n    Ok(0)",
-			"line 9 awaits or cancels it only inside a capture, which may never run"},
 		{"a captured lambda bound to a name",
 			"_f = fn -> Task.outcome(t)\n    Ok(0)",
 			"line 9 awaits or cancels it only inside a lambda, which may never run"},
@@ -125,8 +122,8 @@ func TestTaskLifetime_UnsettledOnSomePath_Errors(t *testing.T) {
 func TestTaskLifetime_LambdaReturnedFromTheBlock_Errors(t *testing.T) {
 	src := `fn demo() -> Int
   f =
-    concurrent
-      t = Task.spawn(fn -> 42)
+    concurrent scope
+      t = Task.spawn(scope, fn -> 42)
       fn -> Task.await(t)
     end
   f()

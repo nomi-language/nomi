@@ -124,7 +124,7 @@ end
 
 impl Show for List<T> where T: Show
     fn show(xs: List<T>) -> String
-        xs |> Iter.map(&T.show(&1)) |> String.join(" ")
+        xs |> Iter.map(T.show) |> String.join(" ")
     end
 end
 

@@ -11,25 +11,33 @@ import (
 // A callback's parameter typed by a callee type parameter nothing has solved
 // yet, and then called, is a function: the call solves the parameter's
 // type to a function of its arguments' types, returning what the call's
-// context needs. `Actor.start(workers, 0, fn s, f -> f(s))` makes M
-// `(Int) -> Int`; the call used to be typed Unit, and the handler was
-// refused as `(Int, _) -> Unit`.
+// context needs. `Folder.new(0, fn s, f -> f(s))`, whose type's parameter
+// M only the handler names, makes M `(Int) -> Int`; the call used to be
+// typed Unit, and the handler was refused as `(Int, _) -> Unit`.
 
-const calledOpenParamActor = `import
-    std::actors.Actor
-    std::supervisors.{Restart, Supervisor}
+const calledOpenParamFolder = `// Folds each message it is given into its state.
+struct Folder<S, M>
+    state:  S
+    handle: (S, M) -> S
+
+    fn new(state: S, handle: (S, M) -> S) -> Folder<S, M>
+        Folder{state:, handle:}
+    end
+
+    fn give(folder: Folder<S, M>, message: M) -> S
+        folder.handle(folder.state, message)
+    end
 end
 
 fn main()
-    workers = Supervisor.new(max_running: 1, restart: Restart.Transient)
-    counter = Actor.start(workers, 0, fn s, f -> f(s))
-    _ = Actor.cast(counter, fn n -> n + 1)
+    counter = Folder.new(0, fn s, f -> f(s))
+    _ = Folder.give(counter, fn n -> n + 1)
 end
 `
 
 func TestCalledOpenParam_Accepted(t *testing.T) {
 	for _, tc := range []struct{ name, src string }{
-		{"an actor of function messages", calledOpenParamActor},
+		{"a type's parameter only a handler names", calledOpenParamFolder},
 		{"a parameter solved by its argument first", `fn main()
     xs: List<(Int) -> String> = [fn n -> "${n}"]
     _ys = Iter.map(xs, fn g -> g(1)) |> Iter.to_list()
@@ -58,13 +66,13 @@ end
 	}
 }
 
-// The solved type is checked like any other: the actor's messages are
+// The solved type is checked like any other: the folder's messages are
 // `(Int) -> Int`, so a message of another type is refused.
 func TestCalledOpenParam_SolvedTypeHoldsTheCall(t *testing.T) {
-	src := strings.Replace(calledOpenParamActor, "fn n -> n + 1", `fn n -> "${n}"`, 1)
+	src := strings.Replace(calledOpenParamFolder, "fn n -> n + 1", `fn n -> "${n}"`, 1)
 	errs := checkWithStdlib(src)
 	if len(errs) == 0 {
-		t.Fatal("the checker admits a `(Int) -> String` message for an actor of `(Int) -> Int`")
+		t.Fatal("the checker admits a `(Int) -> String` message for a folder of `(Int) -> Int`")
 	}
 }
 

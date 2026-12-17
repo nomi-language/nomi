@@ -6,6 +6,7 @@ import (
 
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/format"
+	"github.com/nomi-language/nomi/internal/parser"
 )
 
 // A bare `..` (*ast.CurrentValue) is the spread of an update literal with no
@@ -13,32 +14,42 @@ import (
 // stands for the value already at the field or key the literal is written
 // at, so
 //
-//	.{..user, address: .{.., city: "NYC"}}
+//	{..user, address: {.., city: "NYC"}}
 //
 // changes `address.city` and keeps the rest of `address`. A nested literal
-// without `..` is a whole new value of the field's type. A `..` written as
-// an operand anywhere in a field's value, a lambda's body included, is the
-// value itself: `visits: .. + 1`, `street: rename(..)`. Each `..` belongs to
-// the innermost field or key whose value holds it (ast.CurrentValuesOf), and
-// its type is that position's.
+// without `..` is a whole new value of the field's type. The name `old`
+// anywhere in a field's value, a lambda's body included, is the value
+// itself: `visits: old + 1`, `street: rename(old)`. The parser reads `old`
+// as any other name; the checker resolves each `old` read in the value of a
+// field or key of an update to that value, a SymbolCurrentValue it records
+// at the `old` (checkOld). Each `..` and `old` belongs to the innermost
+// field or key whose value holds it (currentReads, over
+// ast.InspectPosition), and its type is that position's.
 //
-// A bare `..` has a value only at a field or key of a literal that is itself
-// an update: one with a named `..base`, one with a bare `..` of its own, or
-// the literal patch of a `Struct.update` call. The update that owns the
-// position records what each of its `..`s stands for (atUpdatePosition)
-// before it checks the value, and checking a `..` reads that record; an
-// update nested in the value records its own positions later, so the
-// innermost wins. Before checking anything, an update also records each
-// `..` in its field and key values as standing for a value of unknown type
-// (atUpdateSyntax), so a `..` keeps its update when the update cannot be
+// A current value exists only at a field or key of a literal that is
+// itself an update: one with a named `..base`, one with a bare `..` of its
+// own, or the literal patch of a `Struct.update` call. The update that owns
+// the position records what each of its `..`s and `old`s stands for
+// (atUpdatePosition) before it checks the value, and checking one reads
+// that record; an update nested in the value records its own positions
+// later, so the innermost wins. Before checking anything, an update also
+// records each of them as standing for a value of unknown type
+// (atUpdateSyntax), so it keeps its update when the update cannot be
 // checked: a base of an unknown type, or a field the type lacks. Such a
-// `..` has no type and reports nothing, since the error that stopped the
-// update is reported already. Anywhere else the record is missing and the
-// `..` is an error. At a map key the base may lack, an operand `..` is the empty
-// collection when the value is one, and an error otherwise: there is no
-// value to read and a missing key never traps.
+// value has no type and reports nothing, since the error that stopped the
+// update is reported already. Anywhere else the record is missing: a bare
+// `..` is an error, and `old` is an ordinary name, undefined unless a
+// binding gives it a value (a patch held in a binding is no update). At a
+// map key the base may lack, `old` is the empty collection when the value
+// is one, and an error otherwise: there is no value to read and a missing
+// key never traps.
+//
+// A name `old` in scope where an update's field value says `old` is an
+// error (OldBindingCode): the resolver records the binding at the `old`,
+// and checkOld reports it. `..old` as a spread there is `..` written
+// another way, an error whose fix writes `..` (reportOldSpread).
 
-// currentAt is what one bare `..` stands for.
+// currentAt is what one bare `..` or `old` stands for.
 type currentAt struct {
 	// ty is the type of the value at the position, nil when the update
 	// could not be checked.
@@ -48,21 +59,48 @@ type currentAt struct {
 	// value from nothing: an empty collection, or a struct from the fields
 	// written and the struct's field defaults.
 	missing bool
+	// at is the value of the field or key the `..` or `old` belongs to.
+	at ast.Node
+}
+
+// currentReads returns what belongs to the field or key of an update whose
+// value is value (ast.InspectPosition) and reads the value already there:
+// each bare `..`, and each name `old` read. A field's name after a `.`
+// reads nothing.
+func currentReads(value ast.Node) []ast.Node {
+	var out []ast.Node
+	fields := map[*ast.Ident]bool{}
+	ast.InspectPosition(value, func(n ast.Node) bool {
+		switch v := n.(type) {
+		case *ast.CurrentValue:
+			out = append(out, v)
+		case *ast.FieldAccess:
+			fields[v.Field] = true
+		case *ast.Ident:
+			if v.Name == "old" && !fields[v] {
+				out = append(out, v)
+			}
+		}
+		return true
+	})
+	return out
 }
 
 // atUpdatePosition records that value is written at a field or key of an
 // update, where the old value has type ty (missing when it may be absent).
-// A bare-`..` literal there gets its current value; a plain brace literal
-// there is a whole new value, remembered so its errors can suggest `..`.
+// A bare-`..` literal there gets its current value, and so does each `old`
+// read there; a plain brace literal there is a whole new value, remembered
+// so its errors can suggest `..`.
 func (c *checker) atUpdatePosition(value ast.Node, ty Type, missing bool) {
-	for _, cv := range ast.CurrentValuesOf(value) {
+	reads := currentReads(value)
+	for _, r := range reads {
 		if c.currentValues == nil {
-			c.currentValues = map[*ast.CurrentValue]currentAt{}
+			c.currentValues = map[ast.Node]currentAt{}
 		}
-		c.currentValues[cv] = currentAt{ty: ty, missing: missing}
+		c.currentValues[r] = currentAt{ty: ty, missing: missing, at: value}
 	}
-	if cv, ok := value.(*ast.CurrentValue); ok && cv.Operand {
-		c.report(errAt(cv, "a field or key whose value is `..` keeps the value it holds; leave it out"))
+	if id, ok := value.(*ast.Ident); ok && len(reads) == 1 && reads[0] == ast.Node(id) {
+		c.report(errAt(id, "a field or key whose value is `old` keeps the value it holds; leave it out"))
 		return
 	}
 	if ast.UpdateHole(value) != nil {
@@ -77,16 +115,17 @@ func (c *checker) atUpdatePosition(value ast.Node, ty Type, missing bool) {
 }
 
 // atUpdateSyntax records that value is written at a field or key of an
-// update, before the update's types are known: each `..` belonging to the
-// position stands for a value of unknown type until atUpdatePosition gives
-// it the position's type. A record already there is kept.
+// update, before the update's types are known: each `..` and `old`
+// belonging to the position stands for a value of unknown type until
+// atUpdatePosition gives it the position's type. A record already there is
+// kept.
 func (c *checker) atUpdateSyntax(value ast.Node) {
-	for _, cv := range ast.CurrentValuesOf(value) {
+	for _, r := range currentReads(value) {
 		if c.currentValues == nil {
-			c.currentValues = map[*ast.CurrentValue]currentAt{}
+			c.currentValues = map[ast.Node]currentAt{}
 		}
-		if _, ok := c.currentValues[cv]; !ok {
-			c.currentValues[cv] = currentAt{}
+		if _, ok := c.currentValues[r]; !ok {
+			c.currentValues[r] = currentAt{at: value}
 		}
 	}
 }
@@ -95,26 +134,78 @@ func (c *checker) atUpdateSyntax(value ast.Node) {
 // position, or an error when the position has none.
 func (c *checker) checkCurrentValue(n *ast.CurrentValue) Type {
 	at, ok := c.currentValues[n]
-	if !ok && n.Operand {
-		c.report(errAt(n, "`..` means the value already at a field or key of an update, and this `..` is not in one").
-			WithHint("write `..` in a field's new value, as in `{..user, visits: .. + 1}`, or name the value here"))
-		return nil
-	}
 	if !ok {
 		c.report(errAt(n, "a bare `..` has no value to update here").
 			WithHint("a bare `..` stands for the value already at a field or key of an update, as in `{..user, address: {.., city: \"NYC\"}}`; anywhere else, name the base: `{..base, field: value}`"))
 		return nil
 	}
+	return at.ty
+}
+
+// checkOld types n, a name `old` read in the value of a field or key of an
+// update, which at says: the value already there, recorded at n as a
+// SymbolCurrentValue. A binding `old` the resolver found in scope is the
+// error OldBindingCode instead.
+func (c *checker) checkOld(n *ast.Ident, at currentAt) Type {
+	pos := Pos{Line: n.Line, Col: n.Col}
+	if c.oldNamesBinding(n) {
+		c.report(oldBindingError(n))
+		return nil
+	}
+	c.fa.References[pos] = &Symbol{Name: n.Name, Kind: SymbolCurrentValue, Pos: pos, Node: at.at, Type: at.ty}
 	if at.ty == nil {
 		// The update could not be checked, and said why.
 		return nil
 	}
-	if n.Operand && at.missing && !emptyCollectionType(at.ty) {
-		c.report(errAt(n, c.typef("a missing key leaves `..` no %s to read", at.ty)).
+	if at.missing && !emptyCollectionType(at.ty) {
+		c.report(errAt(n, c.typef("a missing key leaves `old` no %s to read", at.ty)).
 			WithHint("the map may lack the key, and only a collection has a value to start from there, the empty one; to give a missing key a value, use `Map.update(m, key, default, f)`"))
-		return at.ty
 	}
 	return at.ty
+}
+
+// oldNamesBinding reports whether the resolver found a name `old` in scope
+// at n, an `old` read in an update's field or key value: a binding,
+// parameter or function, which the word would read as well as the value
+// the field holds.
+func (c *checker) oldNamesBinding(n *ast.Ident) bool {
+	sym, named := c.fa.References[Pos{Line: n.Line, Col: n.Col}]
+	return named && sym.Kind != SymbolCurrentValue
+}
+
+// OldBindingCode tags the error for an `old` in the value of a field or
+// key of an update where a name `old` is in scope: the word would read the
+// value the field holds and the name both. Renaming the binding settles it.
+const OldBindingCode = "old-binding"
+
+// oldBindingError is the error for n, an `old` that a name `old` in scope
+// would also read.
+func oldBindingError(n ast.Node) TypeError {
+	return errAt(n, "`old` here could be the binding `old` or the value this field holds; rename the binding").
+		coded(OldBindingCode).
+		WithHint("in the value of a field or key of an update, `old` is the value already there, so a binding named `old` cannot be read there")
+}
+
+// oldOutsideUpdateHint is the help for an `old` that names nothing.
+const oldOutsideUpdateHint = "`old` is the value a field already holds only in that field's new value inside an update, as in `{..user, visits: old + 1}`"
+
+// reportOldSpread reports head, the head of a spread, when it is an `old`
+// read in an update's field or key value: there `..old` is the value the
+// field holds, which `..` writes. A binding `old` in scope is the error
+// checkOld reports instead.
+func (c *checker) reportOldSpread(head ast.Node) {
+	id, ok := head.(*ast.Ident)
+	if !ok {
+		return
+	}
+	if _, isOld := c.currentValues[id]; !isOld || c.oldNamesBinding(id) {
+		return
+	}
+	c.report(errAt(id, "`..old` is the value this field holds: write `..`").
+		withFix(&parser.Fix{Title: "Write `..`", Edits: []parser.Edit{{
+			Start: parser.Pos{Line: id.Line, Col: id.Col},
+			End:   parser.Pos{Line: id.Line, Col: id.Col + len("old")},
+		}}}))
 }
 
 // emptyCollectionType reports whether ty is a list, set, map or vector:
@@ -293,9 +384,8 @@ func (c *checker) checkPatchLit(lit *ast.StructLit, target Type) (Type, bool) {
 }
 
 // argCheckOrder is the order a generic call's arguments are checked in: as
-// written, except that a positional function literal (a lambda, a capture,
-// a field accessor) written before a named argument is checked after the
-// named arguments, so `Iter.reduce(xs, 0, fn acc, x -> acc + x)` has
+// written, except that a positional lambda written before a named argument
+// is checked after the named arguments, so `Iter.reduce(xs, 0, fn acc, x -> acc + x)` has
 // solved the accumulator's type from `from` before the lambda's parameters
 // are typed; and a `Struct.update` literal patch comes last, so the
 // original, even when named after it, has solved `self` and the patch's

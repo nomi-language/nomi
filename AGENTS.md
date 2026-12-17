@@ -42,7 +42,7 @@ The repository root is the compiler's Go module,
 | `hostadapt/` | Support package for host tables: std's generated adapters and an embedder's own functions. |
 | `internal/` | Everything else. Syntax: `lexer`, `parser`, `ast`, `token`, `strlit`. `analysis` (resolution and the type checker), `frontend` (the whole front end as one call), `dap` (`nomi dap`), `editors` (`nomi editor`: each editor's Nomi support, written from the files the packages in `editors/` and `tree-sitter-nomi/` embed), `mcp` (`nomi mcp`, the compiler as Model Context Protocol tools), `irbuild` (IR builder), `ir` (IR, lint, image encoding), `vm` (bytecode VM), `lsp`, `completion` (completion for the language server and the tour's editors), `format`, `runners` (finding, unpacking, downloading, building and caching the runners `nomi build` appends to), `pkgcache` and `pkgfetch` (dependencies), `artifactcache` (what the compiler builds once and reads back: the std bundle), `std*` (Go-backed stdlib adapters), `websocket` (the WebSocket protocol under std/websocket), `mf2` (MessageFormat 2) and `catalog` (phrase catalogs), and the tooling behind them. |
 | `std/` | The standard library's `.nomi` sources, embedded into the binaries. A module that helps test another is nested in that module's directory: `std/fs/testing.nomi` is `std::fs::testing`. |
-| `lib/` | First-party packages outside std, each a directory with its own `nomi.toml`, all of them members of one workspace (`lib/nomi-workspace.toml`, so `nomi check`, `nomi test` and `nomi fmt -l` in `lib/` cover every one), versioned with the compiler by the repository's one release tag and naming its neighbors by `dir` (internal/pkgcache package doc): `lib/sql/sqlite` (the SQLite driver: SQLite compiled to WebAssembly in the package, run by std::wasm, its file layer in Nomi over std::fs), `lib/sql/postgres` (the Postgres driver, in Nomi over std::net and std::tls), `lib/sql/migrate` (migrations), `lib/sql/sqlkit` (checked SQL), `lib/sql/examples/shop`, `lib/markdown` (Markdown to std/html's `Html`, in Nomi), `lib/play` (the book's companion library for animations and small games, in Nomi over std::picture and std::canvas), `lib/image` (decoding, resizing and encoding JPEG, PNG and WebP: C codecs compiled to WebAssembly in the package, run by std::wasm), `lib/jobs/postgres` (std/jobs's queue in a Postgres table), `lib/jobs/examples/notify`, `lib/storage/s3` (std/storage's backend for S3-protocol servers), `lib/storage/minio` (its tests against a MinIO server). They hold no Go, so the compiler's Go module contains their files and builds none of them. |
+| `lib/` | First-party packages outside std, each a directory with its own `nomi.toml`, all of them members of one workspace (`lib/nomi-workspace.toml`, so `nomi check`, `nomi test` and `nomi fmt -l` in `lib/` cover every one), versioned with the compiler by the repository's one release tag and naming its neighbors by `dir` (internal/pkgcache package doc): `lib/sql/sqlite` (the SQLite driver: SQLite compiled to WebAssembly in the package, run by std::wasm, its file layer in Nomi over std::fs; `sqlite::jobs` is std/jobs's queue in a SQLite database), `lib/sql/postgres` (the Postgres driver, in Nomi over std::net and std::tls; `postgres::jobs` is std/jobs's queue in a Postgres table), `lib/sql/migrate` (migrations), `lib/sql/sqlkit` (checked SQL), `lib/sql/examples/shop`, `lib/markdown` (Markdown to std/html's `Html`, in Nomi), `lib/play` (the book's companion library for animations and small games, in Nomi over std::picture and std::canvas), `lib/image` (decoding, resizing and encoding JPEG, PNG and WebP: C codecs compiled to WebAssembly in the package, run by std::wasm), `lib/jobs/examples/notify`, `lib/jobs/examples/sqlite_worker` (tests that run a worker over `sqlite::jobs`), `lib/storage/s3` (std/storage's backend for S3-protocol servers), `lib/storage/minio` (its tests against a MinIO server). They hold no Go. `lib/embed.go` embeds the directories of the packages the tour links (`tourpackages.Packages`) for `internal/tourpackages`, and is the compiler's Go module's one package under `lib/`. |
 | `rt/` | The runtime library, `github.com/nomi-language/nomi/rt`. The VM runs over it and built executables link it. It may import only the standard library and `github.com/rivo/uniseg` (`TestRuntimeImportsOnlyItsAllowlist`). |
 | `docs/` | The spec, style guide, cheat sheet, tooling reference, feature status, roadmap and install guide. |
 | `tour/` | The Astro Starlight site at nomi-lang.org: the tour and the generated stdlib reference. |
@@ -222,7 +222,7 @@ require no failed or blocked case, and as many passing cases as
 `corpus.expect` and `stdlib.expect` declare. A case is a test, or each row of
 the `subtests` tables a test runs (`rt.CountCases`), so a test of nine rows
 counts nine. The packages under `lib/` hold no Go, so `go test ./...`
-finds no package there; `TestLibModules` (`cmd/nomi`) runs their Nomi
+runs none of their tests; `TestLibModules` (`cmd/nomi`) runs their Nomi
 tests.
 
 **Harnesses.** Fuzzers and tests hold the implementation to properties.
@@ -252,7 +252,7 @@ corpus by default and every input under the variable
   rejected as expected or runs: `TestFeatureContextMatrix`,
   `NOMI_MATRIX=full`, `NOMI_MATRIX_ONLY` (`vmhost/feature_matrix_test.go`).
 - Every value type under every operation (a tuple, a field, a collection,
-  a pattern, `==`, a channel, a generic call) is rejected as expected or
+  a pattern, `==`, a task handle, a generic call) is rejected as expected or
   runs: `TestTypeOperationGrid`, `knownTypeOpGaps`, `TestKnownTypeOpGaps`,
   `NOMI_TYPE_OPS=full`, `NOMI_TYPE_OPS_ONLY` (`vmhost/type_ops_test.go`).
 - Load order does not change a program: `TestLoadOrderDoesNotChangeAProgram`,
@@ -523,7 +523,9 @@ NOMI_REGENERATE_EXPECTATIONS=1 go test ./cmd/nomi-docgen -run TestReferenceInter
 NOMI_REGENERATE_EXPECTATIONS=1 go test ./internal/vm -run TestIRImage_DecodedProgramsMatchTheCommittedRecords -count=1
 ```
 
-Run the last after the `internal/expectation` command, since it reads
+`scripts/refresh-records.sh` runs the four in that order, keeps each run's
+whole output in a log and prints a failed run's failing tests and its
+log's path. Run the last after the `internal/expectation` command, since it reads
 `corpus.expect`. The other golden files are described where their tests
 are: `vm-corpus-programs.txt` and `vm-corpus-reports.txt`
 (`vmComparableLists`, `internal/vm/expectation_test.go`), `vm-retained.txt`
@@ -1054,10 +1056,9 @@ carry the files its `embed` declarations name this way. A
 packages; with no root `nomi.toml` and a `nomi.toml` in two or more
 top-level directories, it is a block of sibling projects. A block's entry is its first
 file with a `fn main`, else its first Nomi file that declares tests, else
-its first Nomi file. After editing a `lib/` package the tour links
-(`tourpackages.Packages`), run `go generate ./internal/tourpackages`;
-`TestGeneratedFileIsCurrent` (`internal/tourpackages/tourpackagesgen`) fails until you
-do. A block that imports a linked package names it in its `nomi.toml`, as
+its first Nomi file. The tour gives a block the files of a `lib/` package
+it links (`tourpackages.Packages`) from the package's directory, which
+`lib/embed.go` embeds, so an edit there reaches the next build. A block that imports a linked package names it in its `nomi.toml`, as
 a reader's project would: `play = { dir = "tour_packages/play" }`, the
 package's place in the block's file system, where the tour puts its files,
 in `TestTourDoctests` as on the page. A block with no such entry fails, and
@@ -1088,7 +1089,7 @@ from `docs/spec.md`, one page per numbered chapter named after its heading
 or `§N *Heading*` reference becomes a link, and `TestSpecReferencesResolve`
 (`cmd/nomi-docgen`) fails on one that names no chapter, heading or bold
 lead-in there. Chapters are numbered and their sections are not, so a
-citation names a heading (`§7 *Captures*`). Outside the spec, every `spec §N`
+citation names a heading (`§7 *Closures*`). Outside the spec, every `spec §N`
 and `§N *Heading*` citation in `docs/*.md` and in Go and Nomi comments is
 held to the spec by `internal/docscheck`'s `TestSpecCitations_*`, so a
 renumbered or retitled spec fails there until its citations move.

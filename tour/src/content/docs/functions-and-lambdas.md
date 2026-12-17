@@ -75,78 +75,9 @@ A lambda is a value. You can bind it to a name, pass it to a function, or
 return it from one.
 
 Named functions are values too. After `f = add`, the call `f(3, 4)` works
-the same as `add(3, 4)`.
-
-## Captures
-
-```nomi-run
-struct Point
-    x: Int
-    y: Int
-end
-
-fn main()
-    xs = [1, 2, 3]
-    xs |> Iter.filter(&(&1 > 1)) |> Iter.to_list() |> dbg
-    xs |> Iter.map(&(&1 * 2 + 1)) |> Iter.to_list() |> dbg
-    xs |> Iter.map(&Point{x: &1, y: 0}) |> Iter.to_list() |> dbg
-    xs |> Iter.map(&Int.max(&1, 2)) |> Iter.to_list() |> dbg
-    xs |> Iter.map(&"id ${&1}") |> Iter.to_list() |> dbg
-end
-```
-<!-- expect
-dbg line 8: xs |> Iter.filter(&(&1 > 1)) |> Iter.to_list() = [2, 3]
-dbg line 9: xs |> Iter.map(&(&1 * 2 + 1)) |> Iter.to_list() = [3, 5, 7]
-dbg line 10: xs |> Iter.map(&Point{x: &1, y: 0}) |> Iter.to_list() = [Point{x: 1, y: 0}, Point{x: 2, y: 0}, Point{x: 3, y: 0}]
-dbg line 11: xs |> Iter.map(&Int.max(&1, 2)) |> Iter.to_list() = [2, 2, 3]
-dbg line 12: xs |> Iter.map(&"id ${&1}") |> Iter.to_list() = ["id 1", "id 2", "id 3"]
--->
-
-A capture writes a small function in place: `&`, then the function's body.
-`&1` is its first parameter, `&2` its second. `&(&1 > 1)` is
-`fn n -> n > 1`, `&Point{x: &1, y: 0}` is `fn n -> Point{x: n, y: 0}`, and
-`&"id ${&1}"` is `fn n -> "id ${n}"`.
-
-`Iter.filter` and `Iter.map` work on any collection, and `Iter.to_list`
-collects the result into a list. [Collections](/collections/) covers them.
-
-The body after `&` is a call, a literal, or an expression in parentheses, so
-`&(&1 > 1)` needs its parentheses. A capture that only passes `&1` on to a
-call is a partial application: `at_least_zero = &Int.max(&1, 0)` keeps
-`Int.max`'s parameter types, so it needs no annotation. Write a lambda when
-the body takes more than one step or needs names.
-
-<div class="tour-details">
-<p class="tour-details-label">Fine print</p>
-
-- The body after `&` is one operand, so `&f(&1) + 1` adds 1 to a capture.
-  The function of the sum is `&(f(&1) + 1)`.
-- Captures don't nest: `&f(&1, &g(&1))` is an error that asks for the inner
-  one as a lambda.
-- Any capture other than a partial application needs a function type from
-  its position. `f = &(&1 > 2)` alone is
-  ``cannot infer type for `&1` in `&(&1 > 2)` ``.
-- A partial application keeps the callee's parameter names and defaults, so
-  it takes named arguments.
-- `_` is not a placeholder: `add(1, _)` is an error whose help writes
-  `&add(1, &1)`.
-
-```nomi
-fn main()
-    c = &connect(&1, port: &2)
-    dbg c(port: 80, host: "x") // "x:80/30"
-    dbg c("y")                 // "y:8080/30"
-end
-
-fn connect(host: String, port: Int = 8080, timeout: Int = 30) -> String
-    "${host}:${port}/${timeout}"
-end
-```
-
-Spec: [Captures](/spec/functions-and-closures/#captures),
-[Parameters and their types](/spec/functions-and-closures/#parameters-and-their-types).
-
-</div>
+the same as `add(3, 4)`. A function that takes the value as it is passes by
+its name, `Iter.map(words, String.length)`. Anything else is a lambda, a
+field read too: `Iter.map(users, fn user -> user.name)`.
 
 ## No function overloads
 

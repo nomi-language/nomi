@@ -138,7 +138,7 @@ test "a subtype of a struct reads its fields and matches as the struct"
     Point{x:, y:} = r
     assert (x, y) == (3, 4)
     assert spread(r) == -1
-    assert Iter.map([r, right(5, 0)], .x) |> Iter.to_list() == [3, 5]
+    assert Iter.map([r, right(5, 0)], fn point -> point.x) |> Iter.to_list() == [3, 5]
     moved: Point = {..r, x: 9}
     assert moved == Point{x: 9, y: 4}
 end

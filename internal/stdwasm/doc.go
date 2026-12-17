@@ -12,7 +12,7 @@
 // exports, arguments and results, which it reads from the module's bytes
 // itself (binary.go), the value encoding, the failures, the traps and their
 // kinds, the dead, dropped and expired states, the per-instance lock, the
-// stopping answers and run's convention.
+// stopping answers, the instance's state and run's convention.
 //
 // Every build but js runs wazero (github.com/tetratelabs/wazero, pure Go;
 // engine_wazero.go). A js build, the browser's and the tour's, runs the
@@ -78,7 +78,11 @@
 // through an export. An import's Go function runs while JavaScript waits in
 // the call into the module, so it must not wait for anything that needs
 // JavaScript's event loop (in Node, a write to the process's output); a
-// channel between tasks or a sleep is fine. engine_js.go has the detail.
+// stream between tasks or a sleep is fine. JavaScript reaches every
+// import of every instance through one Go function made at init, outside
+// any virtual-clock bubble, which finds the instance by a key bound into
+// each trampoline import, so an import called in a bubble runs in it on
+// the caller's goroutine. engine_js.go has the detail.
 //
 // One operation runs on an instance at a time (instance.mu), a call
 // holding the lock for its length, so a task waits while another task's
@@ -95,14 +99,43 @@
 //
 // Nothing interrupts a call: the module runs until it returns or traps, as
 // a Go call does (the Unbounded rows). A call is one call into the host,
-// so while its task is stopping (canceled, past its deadline, or its
-// context ended by a test case's limit) an import's Nomi function runs to
-// its end on rt.Unstoppable's frame, as a deferred call runs, and the task
-// stops at its next safe point once the call returns. An import may declare
-// the values it answers while its task is stopping (instance.stopping);
-// serve answers them without running Nomi code, so a module that polls an
-// import to learn whether to stop, as SQLite's progress handler does, ends
-// its call early and stays usable.
+// and a module cannot survive an import that stops halfway, so an import's
+// Nomi function runs on rt.Unstoppable's frame, as a deferred call runs:
+// when the calling frame ends (its task canceled, past its deadline, or its
+// context ended by a test case's limit), before the import is called or
+// while it runs, the function still runs to its end, and the task stops at
+// its next safe point once the call returns. An import may instead declare
+// the values it answers while its task stops (instance.stopping). Its
+// function runs on the calling frame: once that frame has ended serve
+// answers the values without running Nomi code, and when the stop unwinds
+// the function partway (a sleep it was in, say) serve answers them too. A
+// module that polls an import to learn whether to stop, as SQLite's
+// progress handler does, so ends its call early and stays usable. A
+// deferred call already runs on rt.Unstoppable's frame, which its task's
+// cancel does not end, so its imports run as written; that frame ends only
+// at its final stop (the host's end, rt.WithCancel's, a supervisor's drain
+// past its grace), and from then the declared answers hold.
+//
+// # State
+//
+// An instance holds one state, std::wasm's `S`, which crosses as the
+// machine's own value (rt.Value) and which Go never reads. It is the one
+// Nomi value an instance keeps. Instantiate takes the first, and
+// instance.state holds it for the instance's life, guarded by instance.mu
+// as the engine's instance is. serve hands it to each import's function
+// and keeps the state the function returns when it returns Ok, even if its
+// results then trap the call: what the import did, such as opening a file,
+// is in it. An Err, a Nomi trap or a stopping answer leaves it. An import
+// with no answer declared for a stopping task replaces it as at any other
+// time, its task stopping or not. A trap
+// in the module leaves the state as the last import that returned set it,
+// and the dead instance keeps it. `_initialize` runs with the state
+// Instantiate was given, so its imports see it and may replace it. Drop
+// hands the state back, and a second Drop hands back the same one; nothing
+// else reads it from outside the imports. Both engines call serve, so the
+// state changes the same way on each. An import cannot call its own
+// instance (the call would wait on instance.mu for itself), so one
+// operation at a time reads and replaces it.
 //
 // # The boundary
 //

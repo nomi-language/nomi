@@ -6,7 +6,7 @@
 //# ```nomi
 //# workers = system.cpu_count()
 //#
-//# config = system.config_dir() |> Result.map(&path.join(&1, "my-tool"))
+//# config = system.config_dir() |> Result.map(fn dir -> path.join(dir, "my-tool"))
 //# ```
 //#
 //# Each function reads its answer when it is called. The directories are
@@ -291,8 +291,8 @@ end
 //! before = system.runtime()
 //!
 //! sum =
-//!     concurrent
-//!         Task.spawn(fn -> 1 + 1) |> Task.await()
+//!     concurrent scope
+//!         Task.spawn(scope, fn -> 1 + 1) |> Task.await()
 //!     end
 //!
 //! assert sum == 2

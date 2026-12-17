@@ -4,7 +4,6 @@ import (
 	"github.com/nomi-language/nomi/internal/strlit"
 	"github.com/nomi-language/nomi/internal/token"
 	"sort"
-	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -90,8 +89,9 @@ func IsComplete(source string) bool {
 // the tokens alone: a declaration keyword (`fn name(`, `struct`, `enum`,
 // `interface`, `impl`, `test`) starting a line or after a modifier
 // (IsVisibilityModifier, `opaque`), `case`, `begin`, and a
-// `then`, a lambda's `->`, a binding's `else`, `import` or `concurrent` that
-// ends its line. A REPL reads on until each has its `end`.
+// `then`, a lambda's `->`, a binding's `else` or `import` that ends its
+// line, and a `concurrent` block's head starting a line (ConcurrentHead). A
+// REPL reads on until each has its `end`.
 func openBodies(tokens []token.Token) int {
 	type opener struct{ then, iface bool }
 	var open []opener
@@ -146,7 +146,7 @@ func openBodies(tokens []token.Token) int {
 				open = append(open, opener{})
 			}
 		case token.IDENT:
-			if (t.Lexeme == "concurrent" || t.Lexeme == "group") && endsLine(i) && startsLine(i) {
+			if _, block := ConcurrentHead(tokens, i); block && startsLine(i) || t.Lexeme == "group" && endsLine(i) && startsLine(i) {
 				open = append(open, opener{})
 			}
 			if t.Lexeme == "group" && startsLine(i) && i+1 < len(tokens) && tokens[i+1].Line == t.Line &&
@@ -1266,7 +1266,35 @@ func KeywordPurpose(word string) (purpose, instead string, ok bool) {
 // lexemes the parser and the lexer compare against.
 var contextualWords = []string{
 	"boot", "clock", "concurrent", "derive", "embed", "embeds", "error", "group",
-	"host", "noun", "on", "open", "phrase", "private", "setup", "subtests", "todo",
+	"host", "noun", "old", "on", "open", "phrase", "private", "setup", "subtests", "todo",
+}
+
+// ConcurrentHead reports whether tokens[i] opens a `concurrent` block
+// (spec §16): the contextual word `concurrent` followed by the end of its
+// line, or by one name and the end of its line (`concurrent scope`).
+// named says the name is there, at tokens[i+1]. A line ends at a newline,
+// at a comment on the same line or at the end of the input. Anywhere else
+// `concurrent` is an ordinary name. The parser reads a block by it, and
+// IsComplete and the language server's body spans count one.
+func ConcurrentHead(tokens []token.Token, i int) (named, ok bool) {
+	t := tokens[i]
+	if t.Type != token.IDENT || t.Lexeme != "concurrent" {
+		return false, false
+	}
+	lineEnds := func(j int) bool {
+		if j >= len(tokens) {
+			return true
+		}
+		n := tokens[j]
+		return n.Type == token.NEWLINE || n.Type == token.EOF || n.Type == token.COMMENT && n.Line == t.Line
+	}
+	if lineEnds(i + 1) {
+		return false, true
+	}
+	if n := tokens[i+1]; n.Type == token.IDENT && n.Line == t.Line && lineEnds(i+2) {
+		return true, true
+	}
+	return false, false
 }
 
 // IsVisibilityModifier reports whether t, followed by next, is a visibility
@@ -1407,44 +1435,26 @@ func (l *lexer) scanOperatorOrDelimiter() {
 		l.advance()
 		l.tokens = append(l.tokens, token.Token{Type: token.PERCENT, Lexeme: "%", Line: startLine, Col: startCol})
 	case '&':
-		// `&1`, `&2`, ...: the parameter of that number of the capture
-		// around it, and `&` written against a call, a parenthesized
-		// expression or a literal, a string's quote among them, starts a
-		// capture (spec §7, *Captures*).
 		// `&&&` is bitwise and. `&&` is the C-family spelling of `and`, so
-		// it is one ILLEGAL token that says so.
+		// it is one ILLEGAL token that says so. Any other `&` is one ILLEGAL
+		// token, the digits of an `&1` with it, so that each `&` is one error.
 		if l.peekAt(1) == '&' && l.peekAt(2) == '&' {
 			l.advanceN(3)
 			l.tokens = append(l.tokens, token.Token{Type: token.BIT_AND, Lexeme: "&&&", Line: startLine, Col: startCol})
-		} else if startsCaptureBody(l.peekAt(1)) {
-			l.advance()
-			l.tokens = append(l.tokens, token.Token{Type: token.CAPTURE, Lexeme: "&", Line: startLine, Col: startCol})
-		} else if isDigit(l.peekAt(1)) {
-			l.advance()
-			digits := ""
-			for !l.atEnd() && isDigit(l.peek()) {
-				digits += string(l.peek())
-				l.advance()
-			}
-			tok := token.Token{Type: token.PLACEHOLDER, Lexeme: "&" + digits, Line: startLine, Col: startCol}
-			if n, err := strconv.Atoi(digits); err != nil || n < 1 || digits[0] == '0' {
-				tok.Type = token.ILLEGAL
-				tok.Problem = "a capture's parameter is numbered from 1, with no leading zero: write `&1` for the first parameter, `&2` for the second"
-			}
-			l.tokens = append(l.tokens, tok)
 		} else if l.peekAt(1) == '&' {
 			l.advance()
 			l.advance()
 			l.tokens = append(l.tokens, token.Token{Type: token.ILLEGAL, Lexeme: "&&",
 				Problem: "Nomi spells logical and `and`: write `a and b`, not `a && b`", Line: startLine, Col: startCol})
-		} else if next := l.peekAt(1); next == ' ' || next == '\t' || next == '\n' || next == '\r' || next == 0 {
-			l.advance()
-			l.tokens = append(l.tokens, token.Token{Type: token.ILLEGAL, Lexeme: "&", Line: startLine, Col: startCol,
-				Problem: "a capture's `&` is written against its body, with no space: `&(&1 > 2)`, `&f(&1)`, `&Point{x: &1}`"})
 		} else {
 			l.advance()
-			l.tokens = append(l.tokens, token.Token{Type: token.ILLEGAL, Lexeme: "&", Line: startLine, Col: startCol,
-				Problem: token.CaptureBodyProblem})
+			lexeme := "&"
+			for !l.atEnd() && isDigit(l.peek()) {
+				lexeme += string(l.peek())
+				l.advance()
+			}
+			l.tokens = append(l.tokens, token.Token{Type: token.ILLEGAL, Lexeme: lexeme, Line: startLine, Col: startCol,
+				Problem: token.AmpersandProblem, Code: token.AmpersandCode})
 		}
 	case '?':
 		// A `?` is part of a name (NameEnd) and of nothing else: one that
@@ -1644,20 +1654,6 @@ func isDigit(ch byte) bool {
 	return ch >= '0' && ch <= '9'
 }
 
-// startsCaptureBody reports whether ch, written right after `&`, starts a
-// capture's body: a call's callee (a name or `.Variant`), `(`, or a literal's
-// `#`, `%` or `[`. A `!` there is taken too, so the parser can name `not`
-// for the C-family negation `&!f(&1)`.
-func startsCaptureBody(ch byte) bool {
-	switch {
-	case ch == '(', ch == '[', ch == '{', ch == '#', ch == '%', ch == '.', ch == '!', ch == '"', ch == '`':
-		return true
-	case ch >= 'a' && ch <= 'z', ch >= 'A' && ch <= 'Z':
-		return true
-	}
-	return false
-}
-
 func isHexDigit(ch byte) bool {
 	return (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F')
 }
@@ -1686,7 +1682,7 @@ func canEndStatement(tt token.TokenType) bool {
 		token.END,
 		token.RETURN, token.BREAK, token.CONTINUE,
 		token.ASSERT, token.REFUTE, token.DBG,
-		token.UNDERSCORE, token.PLACEHOLDER:
+		token.UNDERSCORE:
 		return true
 	default:
 		return false

@@ -1,0 +1,35 @@
+//# The entry file owner_test.nomi boots: an app whose supervisor a helper
+//# that takes an `Owner` starts its work under.
+
+import
+    std::actors.Actor
+    std::actors.Turn.Ready
+    std::io
+    std::supervisors.Supervisor
+    std::tasks.{Owner, Task}
+end
+
+pub struct Config
+    workers: Supervisor
+end
+
+pub fn boot() -> Result<Config, String>
+    Ok(Config{workers: Supervisor.new(max_running: 2)})
+end
+
+// Starts one task under `owner`, which puts `n` in `seen`, and answers its
+// handle. It takes an `Owner`, so the caller says whether the task is a
+// block's or a supervisor's.
+pub fn report(owner: Owner, seen: Actor<Int>, n: Int) -> Task<Unit>
+    Owner.spawn(owner, fn -> put(seen, n))
+end
+
+fn put(seen: Actor<Int>, n: Int) -> Unit
+    _ = Actor.update(seen, fn _ -> Ready(n))
+end
+
+fn main()
+    seen = Actor.new(Config.workers, 0)
+    Task.await(report(Config.workers, seen, 3))
+    io.print("${Actor.get(seen, fn n -> Ready(n))}")
+end

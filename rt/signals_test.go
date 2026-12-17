@@ -13,19 +13,18 @@ import (
 // These tests send signals to the test process itself, only while a feed
 // catches them: a SIGUSR1 nothing catches would end the run.
 
-// feed subscribes a fresh unbuffered channel to sig on a frame of ctx and
-// answers its receiving half. The test ends once the feed has closed: a
-// feed closes on a goroutine of its own after ctx ends, and one still
-// closing would hold its port on sig's watch, and keep sig caught, into the
-// next test.
-func feed(t *testing.T, ctx context.Context, sig os.Signal, value string) (*Frame, Receiver[string]) {
+// feed subscribes a fresh queue with no buffer to sig on a frame of ctx, as
+// SignalsSubscribe does, and answers it. The test ends once the feed has
+// closed: a feed closes on a goroutine of its own after ctx ends, and one
+// still closing would hold its port on sig's watch, and keep sig caught,
+// into the next test.
+func feed(t *testing.T, ctx context.Context, sig os.Signal, value string) *queue {
 	t.Helper()
-	fr := NewFrame(ctx)
-	ch := ChannelUnbuffered[string]()
-	SubscribeSignals(fr, ch.Sender, map[os.Signal]func() string{sig: func() string { return value }})
+	q := newQueue(0)
+	subscribeSignals(NewFrame(ctx), q, map[os.Signal]func() Value{sig: func() Value { return value }})
 	t.Cleanup(func() {
 		for {
-			switch within(NewFrame(context.Background()), ch.Receiver, 10*time.Second) {
+			switch within(q, 10*time.Second) {
 			case "closed":
 				return
 			case "":
@@ -34,7 +33,7 @@ func feed(t *testing.T, ctx context.Context, sig os.Signal, value string) (*Fram
 			}
 		}
 	})
-	return fr, ch.Receiver
+	return q
 }
 
 func raise(t *testing.T, sig syscall.Signal) {
@@ -44,15 +43,15 @@ func raise(t *testing.T, sig syscall.Signal) {
 	}
 }
 
-// within is what a receive on r answers within wait: the value, "closed"
-// for a closed channel, or "" when nothing came.
-func within(fr *Frame, r Receiver[string], wait time.Duration) string {
-	got := ReceiverReceiveWithin(fr, Site{}, r, Duration(wait))
+// within is what a take from q answers within wait: the value, "closed"
+// for a closed queue, or "" when nothing came.
+func within(q *queue, wait time.Duration) string {
+	v, ok, timedOut := takeWithin(q, wait)
 	switch {
-	case got.Tag != TagOk:
+	case timedOut:
 		return ""
-	case got.Ok.Tag == TagSome:
-		return got.Ok.Some
+	case ok:
+		return v.(string)
 	default:
 		return "closed"
 	}
@@ -68,10 +67,10 @@ func caught(sig os.Signal) bool {
 func TestSignals_EachArrivalIsAValue(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	fr, r := feed(t, ctx, syscall.SIGUSR1, "usr1")
+	r := feed(t, ctx, syscall.SIGUSR1, "usr1")
 	for i := range 3 {
 		raise(t, syscall.SIGUSR1)
-		if got := within(fr, r, 10*time.Second); got != "usr1" {
+		if got := within(r, 10*time.Second); got != "usr1" {
 			t.Fatalf("arrival %d answered %q", i, got)
 		}
 	}
@@ -92,80 +91,59 @@ func portOf(t *testing.T, sig os.Signal) *signalPort {
 	return nil
 }
 
-// waiter waits until a sender (or, with receiving, a receiver) waits on c.
-func waiter(t *testing.T, c *channel, receiving bool) {
-	t.Helper()
-	deadline := time.Now().Add(10 * time.Second)
-	for {
-		c.mu.Lock()
-		waits := c.sendq.head != nil
-		if receiving {
-			waits = c.recvq.head != nil
-		}
-		c.mu.Unlock()
-		if waits {
-			return
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("nothing came to wait on the feed's channel")
-		}
-		time.Sleep(50 * time.Microsecond)
-	}
-}
-
-// A value a receive has returned no longer waits: its port is not pending
-// by the time the receive returns, whichever of the receive and the feed's
-// send waited for the other, so an arrival after the receive is a value of
-// its own and never part of the one received. A port still pending then
-// would drop that arrival, and the receive after it would wait for nothing.
-func TestSignals_AReceivedValueNoLongerWaits(t *testing.T) {
-	for _, receiveFirst := range []bool{false, true} {
-		name := "the value waits for the receive"
-		if receiveFirst {
-			name = "the receive waits for the value"
+// A value a take has returned no longer waits: its port is not pending
+// by the time the take returns, whichever of the take and the feed's
+// put waited for the other, so an arrival after the take is a value of
+// its own and never part of the one taken. A port still pending then
+// would drop that arrival, and the take after it would wait for nothing.
+func TestSignals_ATakenValueNoLongerWaits(t *testing.T) {
+	for _, takeFirst := range []bool{false, true} {
+		name := "the value waits for the take"
+		if takeFirst {
+			name = "the take waits for the value"
 		}
 		t.Run(name, func(t *testing.T) {
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
-			fr, r := feed(t, ctx, syscall.SIGUSR1, "usr1")
+			r := feed(t, ctx, syscall.SIGUSR1, "usr1")
 			port := portOf(t, syscall.SIGUSR1)
 			for i := range 200 {
 				var got string
 				var pending bool
-				receive := func() {
-					got = within(fr, r, 10*time.Second)
+				take := func() {
+					got = within(r, 10*time.Second)
 					pending = port.pending.Load()
 				}
-				if receiveFirst {
+				if takeFirst {
 					done := make(chan struct{})
 					go func() {
 						defer close(done)
-						receive()
+						take()
 					}()
-					waiter(t, r.c, true)
+					waitsOn(t, r, true)
 					raise(t, syscall.SIGUSR1)
 					<-done
 				} else {
 					raise(t, syscall.SIGUSR1)
-					waiter(t, r.c, false)
-					receive()
+					waitsOn(t, r, false)
+					take()
 				}
 				if got != "usr1" {
 					t.Fatalf("arrival %d answered %q", i, got)
 				}
 				if pending {
-					t.Fatalf("arrival %d was received and its port still counts it as waiting, so an arrival now would be dropped", i)
+					t.Fatalf("arrival %d was taken and its port still counts it as waiting, so an arrival now would be dropped", i)
 				}
 			}
 		})
 	}
 }
 
-// A burst that arrives while a value waits unreceived is that one value.
+// A burst that arrives while a value waits untaken is that one value.
 func TestSignals_ABurstWhileAValueWaitsIsOneValue(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	fr, r := feed(t, ctx, syscall.SIGUSR1, "usr1")
+	r := feed(t, ctx, syscall.SIGUSR1, "usr1")
 	raise(t, syscall.SIGUSR1)
 	// The rest of the burst arrives once the first arrival's value waits.
 	deadline := time.Now().Add(10 * time.Second)
@@ -189,10 +167,10 @@ func TestSignals_ABurstWhileAValueWaitsIsOneValue(t *testing.T) {
 		raise(t, syscall.SIGUSR1)
 	}
 	time.Sleep(200 * time.Millisecond)
-	if got := within(fr, r, 10*time.Second); got != "usr1" {
+	if got := within(r, 10*time.Second); got != "usr1" {
 		t.Fatalf("the burst answered %q", got)
 	}
-	if got := within(fr, r, 200*time.Millisecond); got != "" {
+	if got := within(r, 200*time.Millisecond); got != "" {
 		t.Fatalf("a burst of five answered a second value %q", got)
 	}
 }
@@ -204,28 +182,28 @@ func TestSignals_TwoFeedsEachGetEachArrival(t *testing.T) {
 	defer cancelA()
 	ctxB, cancelB := context.WithCancel(context.Background())
 	defer cancelB()
-	frA, a := feed(t, ctxA, syscall.SIGUSR2, "a")
-	frB, b := feed(t, ctxB, syscall.SIGUSR2, "b")
+	a := feed(t, ctxA, syscall.SIGUSR2, "a")
+	b := feed(t, ctxB, syscall.SIGUSR2, "b")
 	raise(t, syscall.SIGUSR2)
-	if got := within(frA, a, 10*time.Second); got != "a" {
+	if got := within(a, 10*time.Second); got != "a" {
 		t.Fatalf("the first feed answered %q", got)
 	}
-	if got := within(frB, b, 10*time.Second); got != "b" {
+	if got := within(b, 10*time.Second); got != "b" {
 		t.Fatalf("the second feed answered %q", got)
 	}
 
 	cancelB()
-	if got := within(frA, b, 10*time.Second); got != "closed" {
-		t.Fatalf("the feed whose owner ended answered %q, not a closed channel", got)
+	if got := within(b, 10*time.Second); got != "closed" {
+		t.Fatalf("the feed whose owner ended answered %q, not a closed queue", got)
 	}
 	raise(t, syscall.SIGUSR2)
-	if got := within(frA, a, 10*time.Second); got != "a" {
+	if got := within(a, 10*time.Second); got != "a" {
 		t.Fatalf("the remaining feed answered %q", got)
 	}
 
 	cancelA()
-	if got := within(NewFrame(context.Background()), a, 10*time.Second); got != "closed" {
-		t.Fatalf("the last feed answered %q, not a closed channel", got)
+	if got := within(a, 10*time.Second); got != "closed" {
+		t.Fatalf("the last feed answered %q, not a closed queue", got)
 	}
 	if caught(syscall.SIGUSR2) {
 		t.Fatal("SIGUSR2 is still caught after its last feed closed; it should have its default action back")
@@ -237,9 +215,9 @@ func TestSignals_TwoFeedsEachGetEachArrival(t *testing.T) {
 // signal its default action back.
 func TestSignals_TheDrainClosesAFeedAndDropsArrivals(t *testing.T) {
 	defer ResetSupervisors()
-	fr, r := feed(t, context.Background(), syscall.SIGUSR1, "usr1")
+	r := feed(t, context.Background(), syscall.SIGUSR1, "usr1")
 	DrainSupervisors()
-	if got := within(fr, r, 10*time.Second); got != "closed" {
+	if got := within(r, 10*time.Second); got != "closed" {
 		t.Fatalf("a feed the drain closed answered %q", got)
 	}
 	if !caught(syscall.SIGUSR1) {
@@ -253,12 +231,40 @@ func TestSignals_TheDrainClosesAFeedAndDropsArrivals(t *testing.T) {
 	}
 }
 
+// A feed whose frame ends once the drain has begun, before the drain's own
+// hook has closed it, keeps its signal caught as the drain does: a stream
+// whose producer a supervisor's drain cancels ends this way.
+func TestSignals_AFeedWhoseFrameEndsDuringTheDrainKeepsItsSignalCaught(t *testing.T) {
+	ResetSupervisors()
+	defer ResetSupervisors()
+	ctx, cancel := context.WithCancel(context.Background())
+	r := feed(t, ctx, syscall.SIGUSR1, "usr1")
+	// The drain has begun and its hooks have not run.
+	reg := supervisors()
+	reg.mu.Lock()
+	reg.drained = true
+	reg.drainEnded = make(chan struct{})
+	close(reg.drainEnded)
+	reg.mu.Unlock()
+	cancel()
+	if got := within(r, 10*time.Second); got != "closed" {
+		t.Fatalf("a feed whose frame ended answered %q", got)
+	}
+	if !caught(syscall.SIGUSR1) {
+		t.Fatal("a feed closed during the drain stopped catching SIGUSR1, so one arriving during shutdown would end the process")
+	}
+	ResetSupervisors()
+	if caught(syscall.SIGUSR1) {
+		t.Fatal("SIGUSR1 is still caught after the reset")
+	}
+}
+
 // A feed made after the drain started is closed at once.
 func TestSignals_AFeedMadeDuringTheDrainIsClosed(t *testing.T) {
 	defer ResetSupervisors()
 	DrainSupervisors()
-	fr, r := feed(t, context.Background(), syscall.SIGUSR1, "usr1")
-	if got := within(fr, r, 10*time.Second); got != "closed" {
+	r := feed(t, context.Background(), syscall.SIGUSR1, "usr1")
+	if got := within(r, 10*time.Second); got != "closed" {
 		t.Fatalf("a feed made after the drain answered %q", got)
 	}
 	ResetSupervisors()
@@ -268,16 +274,16 @@ func TestSignals_AFeedMadeDuringTheDrainIsClosed(t *testing.T) {
 }
 
 // A feed a virtual-clock case makes after its cleanup is closed at once and
-// starts no watch. A watch it started would hold a channel of the case's
-// bubble, which the next case's ReleaseSignals would close from outside it.
+// starts no watch. A watch it started would hold a Go channel of the
+// case's bubble, which the next case's ReleaseSignals would close from outside it.
 func TestSignals_AFeedMadeAfterACaseEndedStartsNoWatch(t *testing.T) {
 	ResetSupervisors()
 	defer ResetSupervisors()
 
 	var got string
 	err := RunBubbled(bubbleThen(func() {
-		fr, r := feed(t, context.Background(), syscall.SIGUSR1, "usr1")
-		got = within(fr, r, 0)
+		r := feed(t, context.Background(), syscall.SIGUSR1, "usr1")
+		got = within(r, 0)
 	}), func() error { return nil }, nil)
 	if err != nil {
 		t.Fatalf("the case: %v", err)
@@ -304,10 +310,9 @@ func TestSignals_NamesAreTheSystems(t *testing.T) {
 
 // A feed that wants no signal is closed at once.
 func TestSignals_AFeedOfNoSignalIsClosed(t *testing.T) {
-	fr := NewFrame(context.Background())
-	ch := ChannelUnbuffered[string]()
-	SubscribeSignals(fr, ch.Sender, map[os.Signal]func() string{})
-	if got := within(fr, ch.Receiver, 10*time.Second); got != "closed" {
+	q := newQueue(0)
+	subscribeSignals(NewFrame(context.Background()), q, map[os.Signal]func() Value{})
+	if got := within(q, 10*time.Second); got != "closed" {
 		t.Fatalf("a feed of no signal answered %q", got)
 	}
 }
@@ -321,9 +326,9 @@ func TestSignals_AWindowChangeIsAValue(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	fr, r := feed(t, ctx, sig, "winch")
+	r := feed(t, ctx, sig, "winch")
 	raise(t, syscall.SIGWINCH)
-	if got := within(fr, r, 10*time.Second); got != "winch" {
+	if got := within(r, 10*time.Second); got != "winch" {
 		t.Fatalf("a SIGWINCH answered %q", got)
 	}
 }

@@ -178,10 +178,10 @@ once u = {
               (string_content))))))))
 
 ================================================================================
-A `..` operand in a field's value
+`old` in a field's value
 ================================================================================
 
-once u = {..user, visits: .. + 1, name: String.trim(..), tags: .. |> List.reverse(), address: {.., street: rename(..)}}
+once u = {..user, visits: old + 1, name: String.trim(old), tags: old |> List.reverse(), address: {.., street: rename(old)}}
 
 --------------------------------------------------------------------------------
 
@@ -194,7 +194,7 @@ once u = {..user, visits: .. + 1, name: String.trim(..), tags: .. |> List.revers
       (struct_update_field
         field_name: (identifier)
         (binary_expression
-          (current_value)
+          (identifier)
           (integer)))
       (struct_update_field
         field_name: (identifier)
@@ -202,11 +202,11 @@ once u = {..user, visits: .. + 1, name: String.trim(..), tags: .. |> List.revers
           function: (field_access
             (type_identifier)
             (identifier))
-          (current_value)))
+          (identifier)))
       (struct_update_field
         field_name: (identifier)
         (pipe_expression
-          (current_value)
+          (identifier)
           (call_expression
             function: (field_access
               (type_identifier)
@@ -219,13 +219,13 @@ once u = {..user, visits: .. + 1, name: String.trim(..), tags: .. |> List.revers
             field_name: (identifier)
             (call_expression
               function: (identifier)
-              (current_value))))))))
+              (identifier))))))))
 
 ================================================================================
-A `..` operand at a map key, in a list and in a lambda
+`old` at a map key, in a list and in a lambda
 ================================================================================
 
-once u = {..m, "a" => .. + [1], "b" => [.. |> f(), 2], "c" => [.., 3], "d" => Option.map(x, fn s -> s + ..)}
+once u = {..m, "a" => old + [1], "b" => [old |> f(), 2], "c" => [.., 3], "d" => Option.map(x, fn s -> s + old)}
 
 --------------------------------------------------------------------------------
 
@@ -239,7 +239,7 @@ once u = {..m, "a" => .. + [1], "b" => [.. |> f(), 2], "c" => [.., 3], "d" => Op
         (string
           (string_content))
         (binary_expression
-          (current_value)
+          (identifier)
           (list
             (integer))))
       (map_entry
@@ -247,7 +247,7 @@ once u = {..m, "a" => .. + [1], "b" => [.. |> f(), 2], "c" => [.., 3], "d" => Op
           (string_content))
         (list
           (pipe_expression
-            (current_value)
+            (identifier)
             (call_expression
               function: (identifier)))
           (integer)))
@@ -269,4 +269,37 @@ once u = {..m, "a" => .. + [1], "b" => [.. |> f(), 2], "c" => [.., 3], "d" => Op
               name: (identifier))
             body: (binary_expression
               (identifier)
-              (current_value))))))))
+              (identifier))))))))
+
+================================================================================
+`old` outside an update is a name
+================================================================================
+
+fn grow(old: Int) -> {x: Int}
+    bigger = old + 1
+    {x: bigger}
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    (parameters
+      (parameter
+        name: (identifier)
+        (type_identifier)))
+    return_type: (anon_struct_type
+      (anon_struct_type_field
+        name: (identifier)
+        type: (type_identifier)))
+    (body
+      (binding
+        (identifier)
+        (binary_expression
+          (identifier)
+          (integer)))
+      (anon_struct
+        (anon_struct_field
+          (identifier)
+          (identifier))))))

@@ -7,7 +7,7 @@ import (
 
 // Supervisors in retained bodies: the Tour program that spawns into a
 // supervisor declared in boot and flushes it before reading the audit
-// channel, and focused programs for positional and named short calls to
+// actor, and focused programs for positional and named short calls to
 // std's defaulted `Supervisor.new`, an explicit flush bound, a supervised
 // task's await, a constructor boot calls, calendar's defaulted
 // Time.new, the prelude `with_default` pair
@@ -15,48 +15,48 @@ import (
 func TestIRSupervisor_CompletePrograms(t *testing.T) {
 	for _, tc := range []struct{ name, src, want string }{
 		{"concurrency.md:L452", `import
-  std::channels.{Channel, Receiver, Sender}
+  std::actors.Actor
+  std::actors.Turn.Ready
   std::supervisors.{Supervisor}
+  std::tasks.Owner
   std::duration.Duration
   std::timer
 end
 
 struct Config
-  context: Context
-
   audit: Supervisor
-  // Where the audit tasks put what they wrote, so ` + "`main`" + ` can look.
-  written: Channel<Int>
+  // The sum of what the audit tasks wrote, so ` + "`main`" + ` can look.
+  written: Actor<Int>
 end
 
 fn boot() -> Result<Config, String>
-  Ok(Config{context: Context.root(),
+  Ok(Config{
     audit: Supervisor.new(max_running: 4),
-    written: Channel.buffered<Int>(8),
+    written: Actor.new(Supervisor.new(max_running: 1), 0),
   })
 end
 
 fn record_audit(id: Int) -> Unit
   // Stands in for the slow part — a write, an API call.
   timer.sleep(Duration.milliseconds(50))
-  case Sender.send(Config.written.sender, id)
+  case Actor.update(Config.written, fn total -> Ready(total + id))
     Ok(_) -> Unit
     Err(_) -> Unit
   end
 end
 
 fn handle_order(id: Int) -> String
-  _ = Supervisor.spawn(Config.audit, fn -> record_audit(id))
+  _ = Owner.spawn(Config.audit, fn -> record_audit(id))
   "order ${Display.to_string(id)} accepted"
 end
 
-// Both ids are on the channel by the time this runs, but in whichever
-// order the two tasks got there — so it sums them rather than reading
-// them one at a time and claiming an order.
+// Both ids are in the actor's sum by the time this runs, in whichever
+// order the two tasks got there, so it reads the sum rather than each
+// id and claiming an order.
 fn audited_total() -> Int
-  first = Option.with_default(Receiver.receive(Config.written.receiver), 0)
-  second = Option.with_default(Receiver.receive(Config.written.receiver), 0)
-  first + second
+  read = fn total: Int -> Ready(total)
+  sum = Actor.get(Config.written, read)
+  Result.with_default(sum, 0)
 end
 
 fn main()
@@ -64,19 +64,18 @@ fn main()
   dbg handle_order(2)
 
   // Only here, at the end, do we wait for the audit trail.
-  _ = Supervisor.flush(Config.audit)
+  Supervisor.flush(Config.audit)
   dbg audited_total()
 end
 `, "dbg line 47: handle_order(1) = \"order 1 accepted\"\ndbg line 48: handle_order(2) = \"order 2 accepted\"\ndbg line 52: audited_total() = 3\n"},
 		{"positional and named short calls, a bound and an await", `import
-  std::supervisors.{Restart, Supervisor, Wait}
+  std::supervisors.{Restart, Supervisor}
   std::duration.Duration
-  std::tasks.Task
+  std::tasks.{Owner, Task}
   std::timer
 end
 
 struct App
-  context: Context
   work: Supervisor
   retry: Supervisor
   label: String
@@ -88,7 +87,7 @@ fn retrying() -> Supervisor
 end
 
 fn boot() -> Result<App, String>
-  Ok(App{context: Context.root(),
+  Ok(App{
     work: Supervisor.new(2, Duration.seconds(1)),
     retry: retrying(),
     label: "app",
@@ -100,24 +99,24 @@ fn nap() -> Unit
 end
 
 fn main()
-  t = Supervisor.spawn(App.work, fn -> nap())
+  t = Owner.spawn(App.work, fn -> nap())
   Task.await(t)
   dbg "awaited"
-  _ = Supervisor.spawn(App.retry, fn -> nap())
-  flushed = Supervisor.flush(App.retry, Wait.UpTo(Duration.seconds(5)))
+  _ = Owner.spawn(App.retry, fn -> nap())
+  flushed = Task.with_timeout(Duration.seconds(5), fn -> Supervisor.flush(App.retry))
   dbg flushed
   dbg App.label
   Unit
 end
-`, "dbg line 35: \"awaited\" = \"awaited\"\ndbg line 38: flushed = Flushed\ndbg line 39: App.label = \"app\"\n"},
+`, "dbg line 34: \"awaited\" = \"awaited\"\ndbg line 37: flushed = Ok(Unit)\ndbg line 38: App.label = \"app\"\n"},
 		{"a constructor boot calls with one named argument", `import
   std::supervisors.{Supervisor}
   std::duration.Duration
+  std::tasks.Owner
   std::timer
 end
 
 struct App
-  context: Context
   jobs: Supervisor
 end
 
@@ -126,15 +125,15 @@ fn jobs() -> Supervisor
 end
 
 fn boot() -> Result<App, String>
-  Ok(App{context: Context.root(), jobs: jobs()})
+  Ok(App{jobs: jobs()})
 end
 
 fn main()
-  _ = Supervisor.spawn(App.jobs, fn -> timer.sleep(Duration.milliseconds(1)))
+  _ = Owner.spawn(App.jobs, fn -> timer.sleep(Duration.milliseconds(1)))
   dbg Supervisor.flush(App.jobs)
   Unit
 end
-`, "dbg line 22: Supervisor.flush(App.jobs) = Flushed\n"},
+`, "dbg line 22: Supervisor.flush(App.jobs) = Unit\n"},
 		{"short calls to calendar's defaulted Time.new", `import std::calendar.{Error, Time}
 
 fn noon() -> Result<Time, Error>
@@ -169,12 +168,11 @@ end
 end
 
 struct App
-  context: Context
   settings: Settings
 end
 
 fn boot() -> Result<App, String>
-  Ok(App{context: Context.root(), settings: Settings{label: "x", n: 2}})
+  Ok(App{settings: Settings{label: "x", n: 2}})
 end
 
 fn main()
@@ -182,24 +180,24 @@ fn main()
   dbg App.settings.n + 1
   Unit
 end
-`, "dbg line 16: App.settings.label = \"x\"\ndbg line 17: App.settings.n + 1 = 3\n"},
-		{"spawn_all into a supervisor", strings.Replace(irSupervisorBatchHeader, "TASKS", "", 1) + `
+`, "dbg line 15: App.settings.label = \"x\"\ndbg line 16: App.settings.n + 1 = 3\n"},
+		{"spawn_all into a supervisor", strings.Replace(irSupervisorBatchHeader, "TASKS", "  std::tasks.Task\n", 1) + `
 fn main()
-  _ = Supervisor.spawn_all(App.audit, [1, 2, 3], record)
-  _ = Supervisor.flush(App.audit)
+  _ = Task.spawn_each(App.audit, [1, 2, 3], record)
+  Supervisor.flush(App.audit)
   dbg total(3)
   Unit
 end
-`, "dbg line 37: total(3) = 6\n"},
+`, "dbg line 38: total(3) = 6\n"},
 		{"await_all over a supervised batch", strings.Replace(irSupervisorBatchHeader, "TASKS", "  std::tasks.Task\n", 1) + `
 fn main()
-  batch = Supervisor.spawn_all(App.audit, [1, 2], record)
+  batch = Task.spawn_each(App.audit, [1, 2], record)
   _ = Task.await_all(batch)
   dbg total(2)
   Unit
 end
 `, "dbg line 38: total(2) = 3\n"},
-		{"a supervised task's outcome", strings.Replace(irSupervisorBatchHeader, "TASKS", "  std::tasks.{Outcome, Task}\n", 1) + `
+		{"a supervised task's outcome", strings.Replace(irSupervisorBatchHeader, "TASKS", "  std::tasks.{Outcome, Owner, Task}\n", 1) + `
 fn describe(o: Outcome<Unit>) -> String
   case o
     Outcome.Completed(_) -> "completed"
@@ -209,9 +207,9 @@ fn describe(o: Outcome<Unit>) -> String
 end
 
 fn main()
-  t = Supervisor.spawn(App.audit, fn -> nap())
+  t = Owner.spawn(App.audit, fn -> nap())
   dbg describe(Task.outcome(t))
-  u = Supervisor.spawn(App.audit, fn -> nap())
+  u = Owner.spawn(App.audit, fn -> nap())
   Task.cancel(u)
   dbg describe(Task.outcome(u))
   canceled: Outcome<Unit> = .Canceled
@@ -224,11 +222,11 @@ end
 		{"named arguments with holes, reordered, and reaching the last slot", `import
   std::supervisors.{GiveUp, Restart, Supervisor}
   std::duration.Duration
+  std::tasks.Owner
   std::timer
 end
 
 struct App
-  context: Context
   a: Supervisor
   b: Supervisor
   c: Supervisor
@@ -256,7 +254,7 @@ fn gives_up() -> Supervisor
 end
 
 fn boot() -> Result<App, String>
-  Ok(App{context: Context.root(), a: permanent(), b: reordered(), c: exits(), d: gives_up()})
+  Ok(App{a: permanent(), b: reordered(), c: exits(), d: gives_up()})
 end
 
 fn nap() -> Unit
@@ -264,14 +262,14 @@ fn nap() -> Unit
 end
 
 fn main()
-  _ = Supervisor.spawn(App.b, fn -> nap())
+  _ = Owner.spawn(App.b, fn -> nap())
   dbg Supervisor.flush(App.b)
   dbg Supervisor.flush(App.c)
   dbg Supervisor.flush(App.a)
   dbg Supervisor.flush(App.d)
   Unit
 end
-`, "dbg line 45: Supervisor.flush(App.b) = Flushed\ndbg line 46: Supervisor.flush(App.c) = Flushed\ndbg line 47: Supervisor.flush(App.a) = Flushed\ndbg line 48: Supervisor.flush(App.d) = Flushed\n"},
+`, "dbg line 45: Supervisor.flush(App.b) = Unit\ndbg line 46: Supervisor.flush(App.c) = Unit\ndbg line 47: Supervisor.flush(App.a) = Unit\ndbg line 48: Supervisor.flush(App.d) = Unit\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) { verifyLambdaProgram(t, tc.src, tc.want) })
 	}
@@ -280,24 +278,24 @@ end
 // irSupervisorBatchHeader is the app for the batch and outcome programs; TASKS
 // is replaced by the std/tasks import each program needs.
 const irSupervisorBatchHeader = `import
-  std::channels.{Channel, Receiver, Sender}
+  std::actors.Actor
+  std::actors.Turn.Ready
   std::supervisors.{Supervisor}
 TASKS  std::duration.Duration
   std::timer
 end
 
 struct App
-  context: Context
   audit: Supervisor
-  seen: Channel<Int>
+  seen: Actor<Int>
 end
 
 fn boot() -> Result<App, String>
-  Ok(App{context: Context.root(), audit: Supervisor.new(max_running: 2), seen: Channel.buffered<Int>(8)})
+  Ok(App{audit: Supervisor.new(max_running: 2), seen: Actor.new(Supervisor.new(max_running: 1), 0)})
 end
 
 fn record(id: Int) -> Unit
-  case Sender.send(App.seen.sender, id)
+  case Actor.update(App.seen, fn sum -> Ready(sum + id))
     Ok(_) -> Unit
     Err(_) -> Unit
   end
@@ -307,9 +305,9 @@ fn nap() -> Unit
   timer.sleep(Duration.milliseconds(5))
 end
 
-// The ids arrive in whichever order the tasks got there, so this sums them.
+// The actor sums the ids in whichever order the tasks got there.
 fn total(n: Int) -> Int
-  if n == 0 then 0 else Option.with_default(Receiver.receive(App.seen.receiver), 0) + total(n - 1)
+  if n == 0 then 0 else Actor.get(App.seen, fn sum -> Ready(sum)) |> Result.with_default(0)
 end
 `
 
@@ -343,7 +341,6 @@ end
 		src := `import std::supervisors.{GiveUp, Supervisor}
 
 struct App
-  context: Context
   s: Supervisor
 end
 
@@ -352,7 +349,7 @@ fn gives_up() -> Supervisor
 end
 
 fn boot() -> Result<App, String>
-  Ok(App{context: Context.root(), s: gives_up()})
+  Ok(App{s: gives_up()})
 end
 
 fn main()
@@ -360,7 +357,7 @@ fn main()
   Unit
 end
 `
-		verifyLambdaProgram(t, src, "dbg line 17: Supervisor.flush(App.s) = Flushed\n")
+		verifyLambdaProgram(t, src, "dbg line 16: Supervisor.flush(App.s) = Unit\n")
 		p, err := AnalyzeSource("main.nomi", src)
 		if err != nil {
 			t.Fatalf("the front end now rejects this, so the count below is untested: %v", err)
@@ -386,20 +383,19 @@ end
 func TestIRSupervisor_UnitPayloadDebug(t *testing.T) {
 	verifyLambdaProgram(t, `import
   std::supervisors.{Supervisor}
-  std::tasks.Task
+  std::tasks.{Owner, Task}
 end
 struct App
-  context: Context
   s: Supervisor
 end
 fn boot() -> Result<App, String>
-  Ok(App{context: Context.root(), s: Supervisor.new(max_running: 1)})
+  Ok(App{s: Supervisor.new(max_running: 1)})
 end
 fn ok() -> Result<Unit, String>
     Ok(Unit)
 end
 fn show() -> Unit
-  t = Supervisor.spawn(App.s, fn -> Unit)
+  t = Owner.spawn(App.s, fn -> Unit)
   dbg Task.outcome(t)
   dbg ok()
   dbg Unit
@@ -407,8 +403,8 @@ fn show() -> Unit
 end
 fn main()
   show()
-  _ = Supervisor.flush(App.s)
+  Supervisor.flush(App.s)
   Unit
 end
-`, "dbg line 17: Task.outcome(t) = Completed(Unit)\ndbg line 18: ok() = Ok(Unit)\ndbg line 19: Unit = Unit\n")
+`, "dbg line 16: Task.outcome(t) = Completed(Unit)\ndbg line 17: ok() = Ok(Unit)\ndbg line 18: Unit = Unit\n")
 }

@@ -82,7 +82,9 @@ func (v ElabViolation) String() string {
 //     enters an interface at a closed type (Conversions). Every impl block
 //     has the record of the interface it implements, and one of a generic
 //     interface of the type arguments it implements (ImplBlocks,
-//     ImplBlockTypeArgs). A call of an
+//     ImplBlockTypeArgs), and each of its functions with type parameters
+//     of its own has the record of which stands for each of the interface
+//     function's (ImplFuncTypeParams). A call of an
 //     interface function the checker selected no impl for, with a
 //     recorded signature, has the record of the interface instance it
 //     goes through (Symbol.CallInterface).
@@ -171,6 +173,7 @@ func VerifyElaborationCounting(fa *FileAnalysis, nodes []ast.Node) ([]ElabViolat
 	for _, top := range nodes {
 		if ib, ok := top.(*ast.ImplBlock); ok {
 			v.checkImplBlockArgs(ib)
+			v.checkImplFuncTypeParams(ib)
 		}
 	}
 	for _, top := range nodes {
@@ -412,6 +415,39 @@ func (v *elabVerifier) checkImplBlockArgs(ib *ast.ImplBlock) {
 	}
 	v.report(ib, "implicit", ElabImplArgsUnrecorded, "impl "+ib.Interface.TypeString())
 }
+
+// checkImplFuncTypeParams reports each function of an interface's impl
+// block ib that implements an interface function with type parameters of
+// its own and has no record of which of its own stands for each of them
+// (ImplFuncTypeParams).
+func (v *elabVerifier) checkImplFuncTypeParams(ib *ast.ImplBlock) {
+	if ib.Interface == nil || v.blockDebug[ib] {
+		return
+	}
+	iface := lookupInterfaceType(v.fa, nil, TypeExprBaseName(ib.Interface))
+	if iface == nil {
+		return
+	}
+	for _, item := range ib.Items {
+		fd, ok := item.(*ast.FuncDef)
+		if !ok {
+			continue
+		}
+		for i := range iface.Methods {
+			if iface.Methods[i].Name != fd.Name || !ownTypeParams(iface, &iface.Methods[i]) {
+				continue
+			}
+			if _, recorded := v.fa.ImplFuncTypeParams[fd]; !recorded {
+				v.report(fd, "implicit", ElabImplFuncTypeParamsUnrecorded, "impl "+ib.Interface.TypeString()+" fn "+fd.Name)
+			}
+		}
+	}
+}
+
+// ElabImplFuncTypeParamsUnrecorded is the category of an impl block's
+// function with type parameters of its own and no record of the interface
+// function's each stands for (FileAnalysis.ImplFuncTypeParams).
+const ElabImplFuncTypeParamsUnrecorded = "implicit: impl function's type parameters not matched to the interface function's"
 
 // ElabImplIfaceUnrecorded is the category of an interface impl block with
 // no record of the interface it implements (FileAnalysis.ImplBlocks), and
@@ -902,7 +938,7 @@ func (v *elabVerifier) checkCall(n *ast.Call) {
 		base = base.Resolved
 	}
 	switch base.Kind {
-	case SymbolParam, SymbolBinding, SymbolField, SymbolOnce:
+	case SymbolParam, SymbolBinding, SymbolField, SymbolOnce, SymbolCurrentValue:
 		// A value call through a name: the binding's type is the record,
 		// and checkExpr holds the callee expression to it.
 		return

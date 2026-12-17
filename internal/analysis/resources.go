@@ -575,8 +575,9 @@ func (c *checker) patternAcquisitions(pattern ast.Node) []*acquisition {
 // parentheses, a call (or a pipe into one) whose result is a value of a
 // Release type, or a Result holding one, that names no value of a Release
 // type outside a lambda. A call given one returns a view of it that the
-// argument's release covers: a transaction's `Conn` from
-// `Conn.begin_transaction(conn)`. A `Reader` or `Writer` returned outside a Result is
+// argument's release covers: a child's `Child.stdout(child)`, or a `Conn`
+// a function answers for the `Conn` it was given. A `Reader` or `Writer`
+// returned outside a Result is
 // no acquisition (isStreamType), nor is a constructor's value.
 func (c *checker) isAcquisition(e ast.Node) bool {
 	_, ok := c.acquired(e)

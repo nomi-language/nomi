@@ -16,12 +16,12 @@ import (
 // crossingImports answers the crossing fixture's imports: float and echo
 // give back what they are given, recording it in got, and shout writes
 // "grown" where it is pointed, recording the memory's size.
-func crossingImports(got *[]int64) map[string]Import {
+func crossingImports(got *[]int64) map[string]stateless {
 	echo := func(_ *rt.Frame, _ rt.WasmMemory, args *rt.List[int64]) rt.Result[*rt.List[int64], string] {
 		*got = append(*got, slice(args)...)
 		return rt.Ok[*rt.List[int64], string](args)
 	}
-	return map[string]Import{
+	return map[string]stateless{
 		"env.float": echo,
 		"env.echo":  echo,
 		"env.shout": func(_ *rt.Frame, mem rt.WasmMemory, args *rt.List[int64]) rt.Result[*rt.List[int64], string] {

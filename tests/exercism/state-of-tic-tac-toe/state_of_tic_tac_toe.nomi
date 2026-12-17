@@ -63,10 +63,12 @@ end
 
 /// How many cells hold `mark`.
 fn marks(cells: Vector<Codepoint>, mark: Codepoint) -> Int
-    Iter.count_by(cells, &(&1 == mark))
+    Iter.count_by(cells, fn cell -> cell == mark)
 end
 
 /// Whether `mark` fills one of the lines.
 fn has_won?(cells: Vector<Codepoint>, mark: Codepoint) -> Bool
-    Iter.any_match?(lines, fn line -> Iter.all_match?(line, &(must Vector.get(cells, &1) == mark)))
+    Iter.any_match?(lines, fn line ->
+        Iter.all_match?(line, fn n -> must Vector.get(cells, n) == mark)
+    end)
 end

@@ -131,7 +131,7 @@ row:
 error: Post has no field 'body'
   --> queries.nomi:36:13
    |
-36 |             body: runtime.text("post_row", row, 2)?,
+36 |             body: try runtime.text("post_row", row, 2),
    |             ^^^^
 ```
 
@@ -167,10 +167,10 @@ fn user_by_email(conn: sql.Conn, email: String) -> Result<Option<User>, sql.Erro
     )
 
     runtime.optional(conn, "user_by_email", statement, fn row -> Ok(User{
-            id:         runtime.int("user_by_email", row, 0)?,
-            email:      runtime.text("user_by_email", row, 1)?,
-            name:       runtime.text_null("user_by_email", row, 2)?,
-            created_at: runtime.timestamptz("user_by_email", row, 3)?,
+            id:         try runtime.int("user_by_email", row, 0),
+            email:      try runtime.text("user_by_email", row, 1),
+            name:       try runtime.text_null("user_by_email", row, 2),
+            created_at: try runtime.timestamptz("user_by_email", row, 3),
         }))
 end
 ```
@@ -320,7 +320,7 @@ an `Option`, is an error at the column's reader in the generated file:
 error: Int does not implement SqlNumeric (required by `where T: SqlNumeric`)
    --> queries.nomi:142:26
     |
-142 |             revenue: runtime.numeric_scaled("revenue_since", row, 3, 2)?,
+142 |             revenue: try runtime.numeric_scaled("revenue_since", row, 3, 2),
     |                          ^^^^^^^
 ```
 
@@ -383,7 +383,7 @@ whatever the rows hold, keep the amounts as INTEGER minor units.
 one at a time; a row that does not decode stops it with the error.
 
 Every generated function takes the `Conn` first, so one function runs on a
-connection, a transaction (`sql.transaction`) or a test's.
+connection, a transaction (`Conn.transaction`) or a test's.
 
 `sqlkit.migrate(conn, schema.migrations)` brings a database up to date
 through the [migrate](../migrate) package: under a lock (on Postgres an
@@ -406,20 +406,24 @@ describes the schema its `.up.sql` files build.
 ### Testing with the schema
 
 A test group's `setup` can hand each test a fresh in-memory database with
-the schema, so no test sees another's rows:
+the schema, so no test sees another's rows. The connection runs under the
+supervisor of the app the group boots, since a `setup` has no
+`concurrent` block whose scope could own it:
 
 ```nomi
 group "the shop"
+    boot main.boot()
+
     setup begin
-        db = sqlite.memory()?
+        db = try sqlite.memory(App.workers)
         defer sql.close_quietly(db)
-        sqlkit.migrate(db, schema.migrations)?
+        try sqlkit.migrate(db, schema.migrations)
         db
     end
 
     test "a user reads back as its row", db
-        id = queries.insert_user(db, "ada@example.com", Some("Ada"))?
-        assert Some(User{id: read_id, email:, name:}) = queries.user_by_email(db, "ada@example.com")?
+        id = try queries.insert_user(db, "ada@example.com", Some("Ada"))
+        assert Some(User{id: read_id, email:, name:}) = try queries.user_by_email(db, "ada@example.com")
         assert read_id == id
     end
 end
@@ -433,22 +437,21 @@ scale, transactions over queries and a `-> Changed` count.
 
 ### In an application
 
-A program that serves requests opens the database once, in its `boot`, and
-keeps the connection in an app field, so every function reads it as
-`App.db`:
+A program that serves requests opens the database once, in its `boot`,
+under a supervisor it makes there, and keeps the connection in an app
+field, so every function reads it as `App.db`:
 
 ```nomi
 pub struct App
     db: Conn
-    context: Context
 end
 
 pub fn boot(startup: Startup) -> Result<App, Error>
     path = Map.get(startup.env, "SHOP_DATABASE") |> Option.with_default(":memory:")
-    db = sqlite.open(path)?
+    db = try sqlite.open(Supervisor.new(max_running: 8), path)
     defer sql.close_quietly(db)
-    sqlkit.migrate(db, schema.migrations)?
-    Ok(App{db:, context: Context.root()})
+    try sqlkit.migrate(db, schema.migrations)
+    Ok(App{db:})
 end
 
 pub fn sign_up(email: String) -> Result<Int, Error>
@@ -457,9 +460,10 @@ end
 ```
 
 Every request shares that one `Conn`. While one request's
-`sql.transaction` is open, a statement another request sends through
+`Conn.transaction` is open, a statement another request sends through
 `App.db` waits for the transaction to end and then runs outside it, on
-either driver: SQLite's connection takes turns, and Postgres's pool gives
+either driver: SQLite's connection is an actor that runs one call at a
+time, and Postgres's pool gives
 the transaction a connection of its own. Inside the transaction, use the
 `tx` it passes, not `App.db`.
 
@@ -486,7 +490,7 @@ The generated code runs on a `Conn` from the
 github.com/nomi-language/nomi/lib/sql/postgres` (with a `nomi` built from
 source, by its directory in a checkout), and the SQL it sends
 binds `$1`, `$2`, .... A test gets a fresh database from the driver's
-throwaway server, `postgres.connect(postgres.scratch()?)?`, and
+throwaway server, `postgres.connect(scope, try postgres.scratch())`, and
 `sqlkit.migrate` builds the schema there as it does on SQLite.
 
 What differs from SQLite:

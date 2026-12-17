@@ -14,7 +14,8 @@ import (
 
 // TestLibModules runs the first-party packages under lib/ as their checkout
 // runs them: `nomi test` on the sqlite and postgres drivers, on migrate, on
-// sqlkit, on the Postgres jobs queue and its notify example, on the S3
+// sqlkit, on the SQLite jobs queue, on the Postgres one and its notify
+// example, on the S3
 // storage backend and its MinIO project (skipped without `minio` on PATH),
 // `nomi tool sqlkit generate --check` and `nomi test .` in the shop
 // example, `nomi test` on image, and `nomi effects --check` on every
@@ -89,6 +90,10 @@ func TestLibModules(t *testing.T) {
 	t.Run("sqlite", func(t *testing.T) {
 		passesWith(t, []string{"TZ=America/New_York"}, root, "test", filepath.Join("lib", "sql", "sqlite"))
 	})
+	// A real worker over the sqlite package's job store.
+	t.Run("jobs/examples/sqlite_worker", func(t *testing.T) {
+		passes(t, root, "test", filepath.Join("lib", "jobs", "examples", "sqlite_worker"))
+	})
 	t.Run("sqlkit", func(t *testing.T) {
 		passes(t, root, "test", filepath.Join("lib", "sql", "sqlkit"))
 	})
@@ -125,12 +130,8 @@ func TestLibModules(t *testing.T) {
 		requireScratchPostgres(t)
 		passes(t, root, "test", "--timeout", scratchTimeout, filepath.Join("lib", "sql", "migrate"))
 	})
-	// The jobs queue over Postgres and the example that ports an app's
-	// notifications to it run on the same scratch servers.
-	t.Run("jobs/postgres", func(t *testing.T) {
-		requireScratchPostgres(t)
-		passes(t, root, "test", "--timeout", scratchTimeout, filepath.Join("lib", "jobs", "postgres"))
-	})
+	// The example that ports an app's notifications to postgres::jobs runs
+	// on the same scratch servers.
 	t.Run("jobs/examples/notify", func(t *testing.T) {
 		requireScratchPostgres(t)
 		passes(t, root, "test", "--timeout", scratchTimeout, filepath.Join("lib", "jobs", "examples", "notify"))

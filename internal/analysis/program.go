@@ -74,8 +74,6 @@ type Program struct {
 	// use, under onceMu.
 	onceGraph *onceGraphCache
 
-	// ContextType is the canonical std/context.Context identity.
-	ContextType Type
 	// Packages is the package index the program's files were built with
 	// (Project.PackageIndex): which package each key name is and whether a
 	// fetch supplied it. Empty for a program built with no package graph.
@@ -403,7 +401,7 @@ func (fa *FileAnalysis) Program() *Program {
 // impl-block tables and `once` bindings, the stdlib it was built against, and
 // impls (nil, or an index over the stdlib). Its files are fa and the modules
 // its build loaded (loaded, by module key).
-func standaloneProgram(fa *FileAnalysis, nodes []ast.Node, impls *ProjectImplIndex, stdlibScopes map[string]*Scope, contextType Type, loaded map[string]*FileAnalysis) *Program {
+func standaloneProgram(fa *FileAnalysis, nodes []ast.Node, impls *ProjectImplIndex, stdlibScopes map[string]*Scope, loaded map[string]*FileAnalysis) *Program {
 	onces := NewOnceTable()
 	onces.Index(fa, nodes)
 	onces.IndexDefaults(fa, nodes)
@@ -421,7 +419,6 @@ func standaloneProgram(fa *FileAnalysis, nodes []ast.Node, impls *ProjectImplInd
 		ImplIndex:          impls,
 		implTables:         fileImplTables(fa),
 		Onces:              onces,
-		ContextType:        contextType,
 		StdlibModuleScopes: stdlibScopes,
 		// The user modules' impls. The stdlib's are not among them: an
 		// index over the stdlib, when one is attached, holds those.

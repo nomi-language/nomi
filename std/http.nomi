@@ -11,11 +11,12 @@
 //# if Status.success?(response.status) then dbg try Response.text(response)
 //# ```
 //#
-//# Every request runs under the context in force: its deadline bounds the
-//# request, and canceling the task cancels it. `std::http::testing.run` serves
-//# requests with a function instead of the network, in tests and in the
-//# tour. A `Client` made with `Client.new` holds its own options and
-//# connection pool.
+//# Canceling the task a request runs on cancels the request, so a
+//# `Task.with_timeout` around it bounds it. A request also ends after 30
+//# seconds, unless its client's `ClientOptions.timeout` says otherwise.
+//# `std::http::testing.run` serves requests with a function instead of the
+//# network, in tests and in the tour. A `Client` made with `Client.new`
+//# holds its own options and connection pool.
 //#
 //# A server never reads more of a request's body than a limit allows.
 //# `Request.form` and `post_form` read at most 10 MB of a URL-encoded body,
@@ -40,11 +41,9 @@ import
     base64
     bool.Bool.{self, False, True}
     bytes.Bytes
-    channels.{Channel, Receiver, Sender}
     code_points.Codepoint
     compress as compression
     compress.{Level, LevelNumber}
-    context.Context
     display.Display
     duration.Duration
     embed.Files
@@ -52,7 +51,7 @@ import
     fs
     hashable.Hashable
     html.Html
-    http::host as http_host
+    http::host
     instant.Instant
     int.{Int, NonNegativeInt}
     io
@@ -73,7 +72,7 @@ import
     secret.Secret
     strings.String
     supervisors.Supervisor
-    tasks.Task
+    tasks.{Owner, Scope, Task}
     tls
     unit.Unit
     url.{self, Query, Url}
@@ -239,7 +238,7 @@ pub type Status Int
     //! assert Status.text(Status(599)) == ""
     //
     pub fn text(status: Status) -> String
-        http_host.status_text(Status.code(status))
+        host.status_text(Status.code(status))
     end
 
     /// The status line's code and text: "404 Not Found".
@@ -306,7 +305,7 @@ pub type Headers List<(String, String)>
     //! assert Headers.canonical_key("x-request-id") == "X-Request-Id"
     //
     pub fn canonical_key(name: String) -> String
-        http_host.canonical_key(name)
+        host.canonical_key(name)
     end
 
     /// The first value of `name`.
@@ -397,7 +396,7 @@ pub type Headers List<(String, String)>
         w:       io.Writer,
         except:  List<String> = [],
     ) -> Result<Unit, io.Error>
-        io.Writer.write_text(w, http_host.headers_wire(flat(headers), except))
+        io.Writer.write_text(w, host.headers_wire(flat(headers), except))
     end
 end
 
@@ -493,7 +492,7 @@ pub enum FormPart
     pub fn encode(parts: List<FormPart>) -> {content_type: String, body: Bytes}
         flat = parts |> Iter.flat_map(FormPart.flat) |> Iter.to_list()
 
-        case http_host.encode_multipart(flat)
+        case host.encode_multipart(flat)
             [content_type, body] -> {content_type: must Bytes.to_string(content_type), body:}
             _                    -> {content_type: "multipart/form-data", body: String.to_bytes("")}
         end
@@ -506,7 +505,7 @@ pub enum FormPart
     //! assert FormPart.file_disposition("doc", "a.txt") == "form-data; name=\"doc\"; filename=\"a.txt\""
     //
     pub fn file_disposition(field: String, filename: String) -> String
-        http_host.file_content_disposition(field, filename)
+        host.file_content_disposition(field, filename)
     end
 
     fn flat(part: FormPart) -> List<Bytes>
@@ -547,7 +546,7 @@ end
 fn multipart_of(flat: List<Bytes>, form: MultipartForm) -> MultipartForm
     case flat
         [kind, name, value, ..rest] when text_of(kind) == "v" ->
-            multipart_of(rest, {..form, values: Query.add(.., text_of(name), text_of(value))})
+            multipart_of(rest, {..form, values: Query.add(old, text_of(name), text_of(value))})
 
         [_, field, filename, count, ..rest] ->
             n =
@@ -614,7 +613,7 @@ once max_multipart_body = 33_554_432
 fn read_capped(body: Body, max: Int, limit: Option<Int>) -> Result<Bytes, Error>
     case body
         .Stream(r) ->
-            (data, failed) = http_host.read_at_most(r, max + 1)
+            (data, failed) = host.read_at_most(r, max + 1)
             got = Bytes.length(data)
 
             case failed
@@ -663,7 +662,7 @@ pub struct Protocol
     //! assert Protocol.parse("HTTP/1.-1") == None
     //
     pub fn parse(text: String) -> Option<Protocol>
-        case http_host.parse_http_version(text)
+        case host.parse_http_version(text)
             [major, minor] -> Some(Protocol{major:, minor:})
             _              -> None
         end
@@ -710,7 +709,9 @@ pub struct Request
     request_uri:    String = ""
     pattern:        Option<String> = None
     path_values:    Map<String, String> = {}
-    context:        Context = Context.root()
+    /// The server's hold on the request while it answers it, which
+    /// `Request.extend_read_deadline` reads.
+    received: Option<Received> = None
     /// The server address the request came in on.
     local_address: String = ""
     /// What the TLS handshake of the connection agreed on; `None` over
@@ -840,7 +841,7 @@ pub struct Request
         data = try read_capped(request.body, max, request.body_limit)
 
         flat =
-            http_host.parse_multipart(content_type, data)
+            host.parse_multipart(content_type, data)
             |> try Result.map_err(fn reason -> Error.Form{reason:})
 
         Ok(multipart_of(flat, MultipartForm{}))
@@ -985,8 +986,8 @@ pub struct Request
     /// and a value with a space or a comma is quoted.
     pub fn add_cookie(request: Request, cookie: Cookie) -> Request
         existing = Headers.get(request.headers, "Cookie") |> Option.with_default("")
-        line = http_host.add_cookie(existing, Cookie.parts(cookie))
-        {..request, headers: Headers.set(.., "Cookie", line)}
+        line = host.add_cookie(existing, Cookie.parts(cookie))
+        {..request, headers: Headers.set(old, "Cookie", line)}
     end
 
     /// The request with a body that fails past `max` bytes: reading it then
@@ -1003,7 +1004,7 @@ pub struct Request
 
         {
             ..request,
-            body:       Body.Stream(http_host.limit_body(Body.reader(..), max)),
+            body:       Body.Stream(host.limit_body(Body.reader(old), max)),
             body_limit: Some(body_limit),
         }
     end
@@ -1036,7 +1037,7 @@ pub struct Request
     pub fn basic_auth(request: Request) -> Option<(String, Secret)>
         authorization = Headers.get(request.headers, "Authorization") |> Option.with_default("")
 
-        case http_host.basic_auth(authorization)
+        case host.basic_auth(authorization)
             [user, password] -> Some((user, Secret.new(password)))
             _                -> None
         end
@@ -1046,16 +1047,15 @@ pub struct Request
     /// `password`.
     pub fn with_basic_auth(request: Request, user: String, password: Secret) -> Request
         token = base64.encode(String.to_bytes("${user}:${Secret.expose(password)}"))
-        {..request, headers: Headers.set(.., "Authorization", "Basic ${token}")}
+        {..request, headers: Headers.set(old, "Authorization", "Basic ${token}")}
     end
 
     /// Lets the client take until `by` from now to send the rest of the
-    /// body, past the server's `read_timeout`. The server's hold on the
-    /// request is a value of the `context` it gave the request, which a
-    /// context derived from that one keeps.
+    /// body, past the server's `read_timeout`, through the server's hold
+    /// on the request in its `received` field.
     ///
-    /// An `Err` for a request whose context holds none: one no server
-    /// received, or one given a context not derived from the server's.
+    /// An `Err` for a request no server received, whose `received` is
+    /// `None`.
     //! import std::duration.Duration
     //! import std::http.{Method, Request}
     //! import std::http::testing
@@ -1064,9 +1064,9 @@ pub struct Request
     //! assert Request.extend_read_deadline(built, Duration.seconds(5)) is Err(_)
     //
     pub fn extend_read_deadline(request: Request, by: Duration) -> Result<Unit, Error>
-        case Context.value(request.context, ServerHold)
-            Some(ServerHold{incoming:}) ->
-                http_host.extend_read_deadline(incoming, wait_nanos(by))
+        case request.received
+            Some(held) ->
+                host.extend_read_deadline(held.incoming, wait_nanos(by))
                 |> Result.map_err(fn reason -> Error.Protocol{reason:})
 
             None ->
@@ -1088,12 +1088,12 @@ pub struct Request
     //
     pub fn read(r: Reader) -> Result<Request, Error>
         message =
-            http_host.wire_read_request(r)
+            host.wire_read_request(r)
             |> try Result.map_err(fn reason -> Error.Protocol{reason:})
 
         (head, headers, trailers, encoding) = wire_parts_of(message)
 
-        (method, target, major, minor, host, length, close) =
+        (method, target, major, minor, host_name, length, close) =
             case head
                 [m, t, a, b, h, n, c, _] -> (m, t, a, b, h, n, c)
                 _                        -> ("GET", "/", "1", "1", "", "-1", "false")
@@ -1107,8 +1107,8 @@ pub struct Request
             method: Method.parse(method),
             url:,
             headers:           Headers(pairs(headers)),
-            body:              Body.Bytes(http_host.wire_body(message)),
-            host:              if host == "" then None else Some(host),
+            body:              Body.Bytes(host.wire_body(message)),
+            host:              if host_name == "" then None else Some(host_name),
             content_length:    wire_length(length),
             transfer_encoding: encoding,
             close:             close == "true",
@@ -1177,7 +1177,7 @@ pub struct Request
 
     /// The request with the wildcard `name` matched as `value`.
     pub fn with_path_value(request: Request, name: String, value: String) -> Request
-        {..request, path_values: Map.put(.., name, value)}
+        {..request, path_values: Map.put(old, name, value)}
     end
 end
 
@@ -1216,7 +1216,7 @@ pub struct Response
     /// read whole.
     pub fn read(r: Reader, request: Request) -> Result<Response, Error>
         message =
-            http_host.wire_read_response(r, Method.text(request.method))
+            host.wire_read_response(r, Method.text(request.method))
             |> try Result.map_err(fn reason -> Error.Protocol{reason:})
 
         (head, headers, trailers, encoding) = wire_parts_of(message)
@@ -1233,7 +1233,7 @@ pub struct Response
                 |> Option.with_default(200)
             ),
             headers:  Headers(pairs(headers)),
-            body:     Body.Bytes(http_host.wire_body(message)),
+            body:     Body.Bytes(host.wire_body(message)),
             trailers: Headers(pairs(trailers)),
             protocol: Protocol{
                 major: String.to_int(major) |> Option.with_default(1),
@@ -1298,7 +1298,7 @@ pub struct Response
     pub fn set_cookie(response: Response, cookie: Cookie) -> Response
         text = "${cookie}"
         if text == "" then return response
-        {..response, headers: Headers.add(.., "Set-Cookie", text)}
+        {..response, headers: Headers.add(old, "Set-Cookie", text)}
     end
 
     /// A page or a fragment of one: a 200 whose body is `page`, sent as
@@ -1377,7 +1377,7 @@ pub struct Response
     //
     pub fn redirect(request: Request, to: String, status: Status) -> Response
         from_go(
-            http_host.answer_redirect(
+            host.answer_redirect(
                 Method.text(request.method),
                 "${request.url}",
                 flat(request.headers),
@@ -1407,7 +1407,7 @@ pub struct Response
     //! import std::http::testing
     //!
     //! request = testing.request(Method.Get, "/f")
-    //! ranged = {..request, headers: Headers.set(.., "Range", "bytes=1-2")}
+    //! ranged = {..request, headers: Headers.set(old, "Range", "bytes=1-2")}
     //! r = Response.content(ranged, "f.txt", None, String.to_bytes("hello"))
     //! assert r.status == Status.partial_content
     //! assert Response.text(r) == Ok("el")
@@ -1416,7 +1416,7 @@ pub struct Response
     //! assert Response.content(head, "f.txt", None, String.to_bytes("hello")).content_length == Some(5)
     //!
     //! tagged = Headers[("ETag", "\"v1\"")]
-    //! again = {..request, headers: Headers.set(.., "If-None-Match", "\"v1\"")}
+    //! again = {..request, headers: Headers.set(old, "If-None-Match", "\"v1\"")}
     //!
     //! assert Response.content(again, "f.txt", None, String.to_bytes("hello"), headers: tagged).status
     //!     == Status.not_modified
@@ -1429,7 +1429,7 @@ pub struct Response
         headers:  Headers = Headers[],
     ) -> Response
         from_go(
-            http_host.answer_content(
+            host.answer_content(
                 Method.text(request.method),
                 "${request.url}",
                 flat(request.headers),
@@ -1673,7 +1673,8 @@ pub enum Error
     Dns {host: String, reason: String}
     Connect {address: String, reason: String}
     Tls {reason: String}
-    /// The client's timeout, a deadline in force, or a transport timeout.
+    /// The client's timeout, the time limit of a `Task.with_timeout` the
+    /// request runs under, or a transport timeout.
     Timeout {during: String}
     Canceled
     TooManyRedirects {count: Int}
@@ -1989,8 +1990,12 @@ end
 /// A client's options. A timeout past about 292 years, the longest wait the
 /// clock counts, never fires.
 pub struct ClientOptions
-    /// The longest a request may take, its body included.
-    timeout:   Option<Duration> = None
+    /// The longest a request may take, 30 seconds by default, past which it
+    /// is `Error.Timeout`: for `fetch`, and `get`, `post` and the others
+    /// built on it, until the whole body is read, and for `stream` until the
+    /// response's headers arrive, since a stream may go on for as long as
+    /// its reader reads. `None` waits for as long as it takes.
+    timeout:   Option<Duration> = Some(Duration.seconds(30))
     redirects: Redirects = Redirects.Follow{}
     transport: Transport = Transport.default
     /// Replaces the transport: every request goes to this function.
@@ -2011,7 +2016,7 @@ end
 /// A client: its options and its connection pool. Make one with
 /// `Client.new` and keep it; every copy of the value shares its pool.
 pub opaque struct Client
-    handle:  http_host.Client
+    handle:  host.Client
     options: ClientOptions
 
     /// A client with `options`.
@@ -2025,7 +2030,7 @@ pub opaque struct Client
                 .Fixed(u)        -> (2, "${u}")
             end
 
-        handle = http_host.new_client(
+        handle = host.new_client(
             nanos(options.timeout),
             case options.redirects
                 .Follow{max:} -> max
@@ -2076,7 +2081,7 @@ pub opaque struct Client
 
         handle =
             case options.cookies
-                Some(jar) -> http_host.with_jar(handle, jar.handle)
+                Some(jar) -> host.with_jar(handle, jar.handle)
                 None      -> handle
             end
 
@@ -2094,8 +2099,8 @@ pub opaque struct Client
     //! assert Client.new() |> Client.with_tls(ClientConfig{}) |> Result.ok?()
     //
     pub fn with_tls(client: Client, config: tls.ClientConfig) -> Result<Client, tls.Error>
-        host = try tls.ClientConfig.host(config)
-        Ok({..client, handle: http_host.with_tls(client.handle, host)})
+        tls_config = try tls.ClientConfig.host(config)
+        Ok({..client, handle: host.with_tls(client.handle, tls_config)})
     end
 
     /// The client with `max_body` as the largest response body `fetch`
@@ -2120,7 +2125,7 @@ pub opaque struct Client
 
     /// Sends `request` and reads the whole body into `Body.Bytes`.
     pub fn fetch(client: Client, request: Request) -> Result<Response, Error>
-        faked: Option<Result<Response, Error>> = http_host.answered(request)
+        faked: Option<Result<Response, Error>> = host.answered(request)
         if Some(answer) = faked then return answer
         Client{handle:, options:} = client
         if Some(round_trip) = options.round_trip then return round_trip(request)
@@ -2134,16 +2139,17 @@ pub opaque struct Client
             [],
         )
 
-        Ok(response_of(exchange, Body.Bytes(http_host.body_bytes(exchange))))
+        Ok(response_of(exchange, Body.Bytes(host.body_bytes(exchange))))
     end
 
     /// Sends `request` and returns the response with its body still
     /// arriving, read as it arrives, of any size. Defer
     /// `StreamedResponse.close` on the next line, so the body is closed
-    /// however the function ends. A faked or round-tripped response's body
+    /// however the function ends. The client's `timeout` limits the wait for
+    /// the headers, and not the body. A faked or round-tripped response's body
     /// is read from memory.
     pub fn stream(client: Client, request: Request) -> Result<StreamedResponse, Error>
-        faked: Option<Result<Response, Error>> = http_host.answered(request)
+        faked: Option<Result<Response, Error>> = host.answered(request)
         if Some(answer) = faked then return Result.map(answer, StreamedResponse.of)
         Client{handle:, options:} = client
 
@@ -2157,7 +2163,7 @@ pub opaque struct Client
         Ok(StreamedResponse{
             status:         head.status,
             headers:        head.headers,
-            body:           http_host.body_reader(exchange),
+            body:           host.body_reader(exchange),
             protocol:       head.protocol,
             url:            head.url,
             content_length: head.content_length,
@@ -2187,7 +2193,7 @@ pub opaque struct Client
 
     /// Closes the client's idle connections.
     pub fn close_idle(client: Client) -> Unit
-        http_host.close_idle(client.handle)
+        host.close_idle(client.handle)
     end
 end
 
@@ -2195,7 +2201,7 @@ end
 /// options over one connection pool the whole program shares.
 /// `std::http::testing.run` responds in its place.
 pub fn default_client() -> Client
-    Client{handle: http_host.default_client(), options: ClientOptions{}}
+    Client{handle: host.default_client(), options: ClientOptions{}}
 end
 
 /// Sends `request` with the default client and reads the whole response.
@@ -2269,11 +2275,11 @@ fn flat(headers: Headers) -> List<String>
 end
 
 fn send(
-    handle:   http_host.Client,
+    handle:   host.Client,
     request:  Request,
     stream:   Bool,
     max_body: Option<Int>,
-) -> Result<http_host.Exchange, Error>
+) -> Result<host.Exchange, Error>
     headers = typed(request.headers, request.body)
 
     (kind, data, input) =
@@ -2291,7 +2297,7 @@ fn send(
                 (1, Body.bytes_of(other), None)
         end
 
-    http_host.send(
+    host.send(
         handle,
         Method.text(request.method),
         "${request.url}",
@@ -2345,13 +2351,13 @@ end
 /// Sends `request`, and with `Redirects.Decide` follows its redirects here,
 /// asking the function before each. Go follows the others itself.
 fn send_following(
-    handle:    http_host.Client,
+    handle:    host.Client,
     request:   Request,
     stream:    Bool,
     max_body:  Option<Int>,
     redirects: Redirects,
     via:       List<Request>,
-) -> Result<http_host.Exchange, Error>
+) -> Result<host.Exchange, Error>
     exchange = try send(handle, request, stream, max_body)
 
     decide =
@@ -2370,14 +2376,14 @@ fn send_following(
 
     case decide(following, sent)
         .Follow ->
-            http_host.close_body(exchange)
+            host.close_body(exchange)
             send_following(handle, following, stream, max_body, redirects, sent)
 
         .Stop ->
             Ok(exchange)
 
         .Refuse(reason) ->
-            http_host.close_body(exchange)
+            host.close_body(exchange)
             Err(Error.RedirectRefused{url: "${following.url}", reason:})
     end
 end
@@ -2439,33 +2445,33 @@ fn redirected(request: Request, response: Response) -> Result<Option<Request>, E
             method: next_method,
             url:    target,
             headers:,
-            body:           if keeps_body then .. else Body.Empty,
-            content_length: if keeps_body then .. else None,
+            body:           if keeps_body then old else Body.Empty,
+            content_length: if keeps_body then old else None,
             host:           None,
         }))
 end
 
-fn response_of(exchange: http_host.Exchange, body: Body) -> Response
+fn response_of(exchange: host.Exchange, body: Body) -> Response
     (major, minor) =
-        case http_host.protocol(exchange)
+        case host.protocol(exchange)
             [a, b] -> (a, b)
             _      -> (1, 1)
         end
 
-    length = http_host.content_length(exchange)
+    length = host.content_length(exchange)
 
     Response{
-        status:  Status(http_host.status(exchange)),
-        headers: Headers(pairs(http_host.headers(exchange))),
+        status:  Status(host.status(exchange)),
+        headers: Headers(pairs(host.headers(exchange))),
         body:,
-        trailers: Headers(pairs(http_host.trailers(exchange))),
-        protocol: Protocol{major:, minor:},
-        url: Url.parse(http_host.final_url(exchange)) |> Result.to_option(),
-        content_length: if length < 0 then None else Some(length),
-        transfer_encoding: http_host.transfer_encoding(exchange),
-        close: http_host.closes?(exchange),
-        uncompressed: http_host.uncompressed?(exchange),
-        tls: http_host.exchange_tls(exchange) |> Option.map(tls.ConnectionState.of_parts),
+        trailers:          Headers(pairs(host.trailers(exchange))),
+        protocol:          Protocol{major:, minor:},
+        url:               Url.parse(host.final_url(exchange)) |> Result.to_option(),
+        content_length:    if length < 0 then None else Some(length),
+        transfer_encoding: host.transfer_encoding(exchange),
+        close:             host.closes?(exchange),
+        uncompressed:      host.uncompressed?(exchange),
+        tls:               host.exchange_tls(exchange) |> Option.map(tls.ConnectionState.of_parts),
     }
 end
 
@@ -2484,8 +2490,11 @@ pub struct Server
     listener: Option<net.Listener> = None
     /// The longest a client may take to send a whole request.
     read_timeout: Option<Duration> = None
-    /// The longest a client may take to send a request's headers.
-    read_header_timeout: Option<Duration> = None
+    /// The longest a client may take to send a request's headers, 10
+    /// seconds by default, or `read_timeout` when that is shorter: past it
+    /// the server closes the connection, so a client that sends nothing
+    /// does not hold one open. `None` waits for as long as it takes.
+    read_header_timeout: Option<Duration> = Some(Duration.seconds(10))
     /// The longest writing a response may take.
     write_timeout: Option<Duration> = None
     /// The longest a kept-alive connection waits for its next request.
@@ -2498,7 +2507,11 @@ pub struct Server
     max_body: Option<NonNegativeInt> = None
     /// Whether connections are kept open between requests.
     keep_alives: Bool = True
-    /// A deadline for each request's handler, on its context.
+    /// The longest each request's handler may take to return. Past it the
+    /// handler is stopped and the client gets `503 Service Unavailable`,
+    /// as from the `timeout` middleware. Writing the response is not
+    /// counted, so a long download or a WebSocket goes on past it;
+    /// `write_timeout` bounds that.
     request_timeout: Option<Duration> = None
     /// How long `serve` waits for requests in flight when it stops.
     shutdown_timeout: Duration = Duration.seconds(5)
@@ -2541,26 +2554,26 @@ end
 /// A server listening for requests: `listen` binds it, and `serve` responds to
 /// what arrives.
 pub opaque struct Listener
-    handle: http_host.Listener
+    handle: host.Listener
     server: Server
 
     /// The address the server is bound to, with the port it picked when
     /// its address asked for port 0.
     pub fn address(listener: Listener) -> String
-        http_host.address(listener.handle)
+        host.address(listener.handle)
     end
 
     /// Stops the server: it stops accepting, waits up to the server's
     /// `shutdown_timeout` for the requests it is serving, then closes every
     /// connection. A second call does nothing.
     pub fn shutdown(listener: Listener) -> Unit
-        http_host.shutdown(listener.handle, wait_nanos(listener.server.shutdown_timeout))
+        host.shutdown(listener.handle, wait_nanos(listener.server.shutdown_timeout))
     end
 
     /// Closes every connection the server holds, idle or busy; the server
     /// goes on accepting.
     pub fn close_connections(listener: Listener) -> Unit
-        http_host.close_connections(listener.handle)
+        host.close_connections(listener.handle)
     end
 end
 
@@ -2593,7 +2606,7 @@ pub fn listen(server: Server = Server{}) -> Result<Listener, Error>
     handle =
         case server.tls
             None ->
-                http_host.listen(
+                host.listen(
                     server.address,
                     listener,
                     durations,
@@ -2614,11 +2627,11 @@ pub fn listen(server: Server = Server{}) -> Result<Listener, Error>
                 )
 
             Some(config) ->
-                host =
+                tls_config =
                     tls.ServerConfig.host(config)
                     |> try Result.map_err(fn e -> Error.Tls{reason: "${e}"})
 
-                http_host.listen_tls(
+                host.listen_tls(
                     server.address,
                     listener,
                     durations,
@@ -2636,7 +2649,7 @@ pub fn listen(server: Server = Server{}) -> Result<Listener, Error>
                     Option.some?(server.on_shutdown),
                     on_count,
                     Option.some?(server.http2.on_error_count),
-                    host,
+                    tls_config,
                 )
         end
         |> try Result.map_err(Error.from_parts)
@@ -2649,14 +2662,14 @@ end
 /// once. Returns when the calling task is stopped, as at shutdown, after
 /// shutting the listener down.
 ///
-/// `request.context` is the context in force here with `request_timeout`
-/// as a deadline, and it carries the server's hold on the request that
-/// `Request.extend_read_deadline` reads. A handler keeps the app's
-/// `Context` field it was made under, as any closure does, held to that
-/// deadline while it runs.
-/// The handler's task is stopped when the client goes away. A handler that
-/// traps sends a 500. Use a supervisor that does not restart its tasks
-/// (`Restart.Temporary`, the default); a restarted handler sends nothing.
+/// A handler that has not returned within the server's `request_timeout`
+/// is stopped, and the client gets `503 Service Unavailable`, as from the
+/// `timeout` middleware. The response a handler returns is written after,
+/// with no bound but `write_timeout`, so a long download or a WebSocket
+/// outlives `request_timeout`. The request's task is stopped when the
+/// client goes away. A handler that traps sends a 500. Use a supervisor
+/// that does not restart its tasks (`Restart.Temporary`, the default); a
+/// restarted handler sends nothing.
 ///
 /// When the program shuts down, at a signal or when `main` returns, the
 /// server stops accepting at once, as `Listener.shutdown` does. The
@@ -2668,9 +2681,9 @@ pub fn serve(listener: Listener, handler: Handler, supervisor: Supervisor) -> Un
 end
 
 fn accept(listener: Listener, handler: Handler, supervisor: Supervisor) -> Unit
-    case http_host.next(listener.handle)
+    case host.next(listener.handle)
         Some(incoming) ->
-            _ = Supervisor.spawn(supervisor, fn -> answer(listener, incoming, handler))
+            _ = Owner.spawn(supervisor, fn -> answer(listener, incoming, handler))
             accept(listener, handler, supervisor)
 
         None ->
@@ -2678,20 +2691,12 @@ fn accept(listener: Listener, handler: Handler, supervisor: Supervisor) -> Unit
     end
 end
 
-// The server's hold on a request it received, a value of the request's
-// context for `Request.extend_read_deadline`.
-private struct ServerHold
-    incoming: http_host.Incoming
-end
+fn answer(listener: Listener, incoming: host.Incoming, handler: Handler) -> Unit
+    if host.answered_already?(incoming) then return Unit
+    defer host.finish(incoming, [])
 
-fn answer(listener: Listener, incoming: http_host.Incoming, handler: Handler) -> Unit
-    if http_host.answered_already?(incoming) then return Unit
-    defer http_host.finish(incoming, [])
-
-    timeout = listener.server.request_timeout |> Option.map(wait_nanos) |> Option.with_default(-1)
-
-    http_host.run_request(incoming, timeout, fn context ->
-        Ok(request) = request_of(incoming, context) else
+    host.run_request(incoming, fn ->
+        Ok(request) = request_of(incoming) else
             Err(_) -> return respond(incoming, Response{status: Status.bad_request})
         end
 
@@ -2701,39 +2706,53 @@ fn answer(listener: Listener, incoming: http_host.Incoming, handler: Handler) ->
                 None      -> request
             end
 
-        respond(incoming, ToResponse.to_response(handler(limited)))
+        response =
+            case listener.server.request_timeout
+                Some(after) ->
+                    timeout(handler, after, Status.text(Status.service_unavailable))(limited)
+
+                None ->
+                    ToResponse.to_response(handler(limited))
+            end
+
+        respond(incoming, response)
     end)
 end
 
 // The served request, or the error for a target std::url does not read,
 // which the caller answers 400 to before the handler runs.
-fn request_of(incoming: http_host.Incoming, context: Context) -> Result<Request, url.UrlError>
+fn request_of(incoming: host.Incoming) -> Result<Request, url.UrlError>
     (major, minor) =
-        case http_host.in_protocol(incoming)
+        case host.in_protocol(incoming)
             [a, b] -> (a, b)
             _      -> (1, 1)
         end
 
-    method = http_host.in_method(incoming)
-    target = http_host.in_target(incoming)
-    length = http_host.in_content_length(incoming)
-    host = http_host.in_host(incoming)
-    local_address = http_host.in_local(incoming)
-    connection = http_host.in_tls(incoming) |> Option.map(tls.ConnectionState.of_parts)
+    method = host.in_method(incoming)
+    target = host.in_target(incoming)
+    length = host.in_content_length(incoming)
+    host_name = host.in_host(incoming)
+    local_address = host.in_local(incoming)
+    connection = host.in_tls(incoming) |> Option.map(tls.ConnectionState.of_parts)
 
     Ok(Request{
         method: Method.parse(method),
-        url: served_url(try target_url(method, target), host, local_address, connection is Some(_)),
-        headers: Headers(pairs(http_host.in_headers(incoming))),
-        body: Body.Stream(http_host.in_body(incoming)),
-        host: Some(host),
-        content_length: if length < 0 then None else Some(length),
-        transfer_encoding: http_host.in_transfer_encoding(incoming),
-        close: http_host.in_close?(incoming),
-        protocol: Protocol{major:, minor:},
-        remote_address: http_host.in_remote(incoming),
-        request_uri: target,
-        context: Context.with_value(context, ServerHold{incoming:}),
+        url: served_url(
+            try target_url(method, target),
+            host_name,
+            local_address,
+            connection is Some(_),
+        ),
+        headers:           Headers(pairs(host.in_headers(incoming))),
+        body:              Body.Stream(host.in_body(incoming)),
+        host:              Some(host_name),
+        content_length:    if length < 0 then None else Some(length),
+        transfer_encoding: host.in_transfer_encoding(incoming),
+        close:             host.in_close?(incoming),
+        protocol:          Protocol{major:, minor:},
+        remote_address:    host.in_remote(incoming),
+        request_uri:       target,
+        received:          Some(Received{incoming:}),
         local_address:,
         tls: connection,
     })
@@ -2746,7 +2765,7 @@ end
 // target is never read as a URL with a fragment or, for `//a/b`, a host.
 fn target_url(method: String, target: String) -> Result<Url, url.UrlError>
     if method == "CONNECT" and not String.starts_with?(target, "/") then
-        Url.parse_request_uri("http://${target}") |> Result.map(&{..&1, scheme: ""})
+        Url.parse_request_uri("http://${target}") |> Result.map(fn parsed -> {..parsed, scheme: ""})
     else
         Url.parse_request_uri(target)
     end
@@ -2766,20 +2785,20 @@ fn served_url(target: Url, host: String, local_address: String, secure: Bool) ->
     }
 end
 
-fn respond(incoming: http_host.Incoming, response: Response) -> Unit
+fn respond(incoming: host.Incoming, response: Response) -> Unit
     status = Status.code(response.status)
     headers = flat(typed(response.headers, response.body))
     empty = String.to_bytes("")
     write_timeout = nanos(response.write_timeout)
 
     if Some(on_connection) = response.upgrade then
-        if Ok(conn) = http_host.upgrade(incoming, status, flat(response.headers)) then
+        if Ok(conn) = host.upgrade(incoming, status, flat(response.headers)) then
             connection = net.Connection.of_handle(conn)
             defer net.Connection.close(connection)
             on_connection(connection)
         end
 
-        return http_host.finish(incoming, [])
+        return host.finish(incoming, [])
     end
 
     case response.body
@@ -2787,7 +2806,7 @@ fn respond(incoming: http_host.Incoming, response: Response) -> Unit
             Headers(trailers) = response.trailers
             names = trailers |> Iter.map(fn (k, _) -> k) |> Iter.to_list()
 
-            writer = http_host.produce(
+            writer = host.produce(
                 incoming,
                 status,
                 headers,
@@ -2798,10 +2817,10 @@ fn respond(incoming: http_host.Incoming, response: Response) -> Unit
 
             _ = produce(writer)
             _ = io.Writer.close(writer)
-            http_host.finish(incoming, flat(response.trailers))
+            host.finish(incoming, flat(response.trailers))
 
         .Empty ->
-            _ = http_host.respond(
+            _ = host.respond(
                 incoming,
                 status,
                 headers,
@@ -2815,7 +2834,7 @@ fn respond(incoming: http_host.Incoming, response: Response) -> Unit
             )
 
         .Stream(r) ->
-            _ = http_host.respond(
+            _ = host.respond(
                 incoming,
                 status,
                 headers,
@@ -2829,7 +2848,7 @@ fn respond(incoming: http_host.Incoming, response: Response) -> Unit
             )
 
         other ->
-            _ = http_host.respond(
+            _ = host.respond(
                 incoming,
                 status,
                 headers,
@@ -3085,16 +3104,16 @@ fn method_rule(text: String) -> Option<String>
 
     if not String.contains?(spaced, " ") or word == "" or String.contains?(word, "/") then
         None
-    else if Iter.any_match?(route_methods(), &(&1 == word)) then
+    else if Iter.any_match?(route_methods(), fn s -> s == word) then
         None
     else
         upper = String.uppercase(word)
 
         guess =
-            if Iter.any_match?(route_methods(), &(&1 == upper)) then
+            if Iter.any_match?(route_methods(), fn s -> s == upper) then
                 Some(upper)
             else
-                Iter.find(route_methods(), &one_edit_apart?(upper, &1))
+                Iter.find(route_methods(), fn s -> one_edit_apart?(upper, s))
             end
 
         case guess
@@ -3135,7 +3154,7 @@ fn brace_rule(text: String) -> Option<String>
         [prefix, ..segments] ->
             case brace_in_segment(prefix, False)
                 Some(reason) -> Some(reason)
-                None         -> Iter.find_map(segments, &brace_in_segment(&1, True))
+                None -> Iter.find_map(segments, fn segment -> brace_in_segment(segment, True))
             end
 
         [] ->
@@ -3184,7 +3203,7 @@ end
 
 /// Go's reason its `ServeMux` refuses `text`, when it does.
 fn mux_reason(text: String) -> Option<String>
-    case http_host.check_pattern(text)
+    case host.check_pattern(text)
         ""     -> None
         reason -> Some(reason)
     end
@@ -3475,7 +3494,7 @@ end
 //! assert Router.serve(router, testing.request(Method.Get, "/nope")).status == Status.not_found
 //
 pub opaque struct Router
-    mux:      http_host.Mux
+    mux:      host.Mux
     handlers: List<(Request) -> Option<Response>>
 
     /// A router over `routes`, each a route and its handler from `Route.to` or
@@ -3493,7 +3512,7 @@ pub opaque struct Router
     //
     pub fn new(routes: List<Entry>) -> Result<Router, Error>
         patterns = routes |> Iter.map(fn e -> e.pattern) |> Iter.to_list()
-        mux = http_host.new_mux(patterns) |> try Result.map_err(Error.from_parts)
+        mux = host.new_mux(patterns) |> try Result.map_err(Error.from_parts)
         Ok(Router{mux:, handlers: routes |> Iter.map(fn e -> e.serve) |> Iter.to_list()})
     end
 
@@ -3548,7 +3567,7 @@ pub opaque struct Router
     end
 
     fn route(router: Router, request: Request) -> List<String>
-        http_host.route(
+        host.route(
             router.mux,
             Method.text(request.method),
             Option.with_default(request.host, ""),
@@ -3683,23 +3702,9 @@ end
 //
 pub fn timeout(handler: Handler, after: Duration, message: String) -> (Request) -> Response
     fn request ->
-        concurrent
-            answers: Channel<Response> = Channel.buffered(1)
-
-            task = Task.spawn(fn ->
-                _ = Sender.send(answers.sender, ToResponse.to_response(handler(request)))
-            end)
-
-            case Receiver.receive_within(answers.receiver, after)
-                Ok(Some(response)) ->
-                    Task.await(task)
-                    response
-
-                _ ->
-                    Task.cancel(task)
-                    _ = Task.outcome(task)
-                    Response.error(Status.service_unavailable, message)
-            end
+        case Task.with_timeout(after, fn -> ToResponse.to_response(handler(request)))
+            Ok(response) -> response
+            Err(_)       -> Response.error(Status.service_unavailable, message)
         end
     end
 end
@@ -3809,10 +3814,10 @@ pub struct CrossOrigin
     //
     pub fn check(options: CrossOrigin, request: Request) -> Result<Unit, Error>
         trusted = options.trusted_origins |> Iter.map(fn o -> "${o}") |> Iter.to_list()
-        host = Option.with_default(request.host, "")
+        host_name = Option.with_default(request.host, "")
         method = Method.text(request.method)
 
-        case http_host.cross_origin_check(method, host, flat(request.headers), trusted)
+        case host.cross_origin_check(method, host_name, flat(request.headers), trusted)
             ""     -> Ok(Unit)
             reason -> Err(Error.CrossOrigin{reason:})
         end
@@ -4000,7 +4005,7 @@ end
 //!
 //! asking = from(Method.Options, "https://app.example.com")
 //!
-//! preflight = app({..asking, headers: Headers.set(.., "Access-Control-Request-Method", "DELETE")})
+//! preflight = app({..asking, headers: Headers.set(old, "Access-Control-Request-Method", "DELETE")})
 //!
 //! assert preflight.status == Status.no_content
 //!
@@ -4101,15 +4106,13 @@ end
 /// adds it as `request_id`, so put `request_id` after `log_requests` in a
 /// pipe, outside it, to log the id it sets.
 //! import std::http.{self, Body, Method, Request, Response, Status}
-//! import std::http::testing as http_testing
 //! import std::log
-//! import std::log::testing as log_testing
 //!
 //! hello = fn _: Request -> Response{status: Status.created, body: Body.Text("hello")}
 //!
-//! got = log_testing.run(fn logger ->
+//! got = log::testing.run(fn logger ->
 //!     app = hello |> http.log_requests(logger) |> http.request_id()
-//!     request = http_testing.request(Method.Post, "/items?x=1")
+//!     request = http::testing.request(Method.Post, "/items?x=1")
 //!     app({..request, headers: Headers[("X-Request-Id", "req-7")]})
 //! end)
 //!
@@ -4299,7 +4302,7 @@ pub fn request_id(
 
         case id
             Some(text) ->
-                tagged = {..request, headers: Headers.set(.., header, text)}
+                tagged = {..request, headers: Headers.set(old, header, text)}
                 Response.with_headers(handler(tagged), Headers[(header, text)])
 
             None ->
@@ -4388,7 +4391,7 @@ end
 fn compressed(request: Request, response: Response, options: Compress) -> Response
     code = Status.code(response.status)
     if code < 200 then return response
-    varied = {..response, headers: vary_on(.., "Accept-Encoding")}
+    varied = {..response, headers: vary_on(old, "Accept-Encoding")}
 
     no_transform =
         Headers.values(response.headers, "Cache-Control")
@@ -4706,16 +4709,15 @@ end
 /// `/about.html` is served that file as named, not redirected. Anything
 /// else missing is a 404, and a file that cannot be read a 403 or 500.
 /// Files come through std::fs, so `std::fs::testing.run` and `fs.within` apply.
-//! import std::fs::testing as fs_testing
+//! import std::fs
 //! import std::fs::testing.Sandbox
-//! import std::http.{Method, Response, Status}
-//! import std::http::testing as http_testing
+//! import std::http.{self, Method, Response, Status}
 //!
-//! get = fn target: String, file: String -> serve_file(http_testing.request(Method.Get, target), file)
+//! get = fn target: String, file: String -> serve_file(http::testing.request(Method.Get, target), file)
 //!
 //! site = {"site/about.html" => "<p>about</p>", "site/blog/index.html" => "<p>blog</p>"}
 //!
-//! ran = fs_testing.run(Sandbox{files: site}, fn ->
+//! ran = fs::testing.run(Sandbox{files: site}, fn ->
 //!     (
 //!         get("/about", "site/about"),
 //!         get("/about.html", "site/about.html"),
@@ -4824,17 +4826,16 @@ end
 /// `/settings` loads at that URL (`page_route?`). A file that exists is
 /// served whatever its name, and a request for a missing asset is still a
 /// 404.
-//! import std::fs::testing as fs_testing
+//! import std::fs
 //! import std::fs::testing.Sandbox
-//! import std::http.{Method, Response, Status}
-//! import std::http::testing as http_testing
+//! import std::http.{self, Method, Response, Status}
 //!
 //! site = file_server("site", single_page: True)
-//! page = http_testing.request(Method.Get, "/settings")
-//! page = {..page, headers: Headers.set(.., "Accept", "text/html")}
+//! page = http::testing.request(Method.Get, "/settings")
+//! page = {..page, headers: Headers.set(old, "Accept", "text/html")}
 //!
-//! ran = fs_testing.run(Sandbox{files: {"site/index.html" => "<div id=root></div>"}}, fn ->
-//!     (site(page), site(http_testing.request(Method.Get, "/app.js")))
+//! ran = fs::testing.run(Sandbox{files: {"site/index.html" => "<div id=root></div>"}}, fn ->
+//!     (site(page), site(http::testing.request(Method.Get, "/app.js")))
 //! end)
 //!
 //! (shell, script) = ran.value
@@ -4903,7 +4904,7 @@ end
 //! assert Headers.get(js.headers, "Vary") == Some("Accept-Encoding")
 //! assert Response.text(js) == Ok("go()")
 //!
-//! gzip = {..get, headers: Headers.set(.., "Accept-Encoding", "gzip, deflate")}
+//! gzip = {..get, headers: Headers.set(old, "Accept-Encoding", "gzip, deflate")}
 //! zipped = serve_embedded(gzip, files, "assets/app-3f9a1b2c.js")
 //! assert Headers.get(zipped.headers, "Content-Encoding") == Some("gzip")
 //! assert Headers.get(zipped.headers, "Content-Type") == Some("text/javascript; charset=utf-8")
@@ -4914,7 +4915,7 @@ end
 //! assert Headers.get(home.headers, "Cache-Control") == Some("no-cache")
 //!
 //! again = testing.request(Method.Get, "/")
-//! again = {..again, headers: Headers.set(.., "If-None-Match", etag)}
+//! again = {..again, headers: Headers.set(old, "If-None-Match", etag)}
 //! assert serve_embedded(again, files, ".").status == Status.not_modified
 //!
 //! pages = Files.from_bytes([
@@ -4928,7 +4929,7 @@ end
 //! assert Headers.get(about.headers, "Vary") == Some("Accept-Encoding")
 //!
 //! brotli = testing.request(Method.Get, "/about")
-//! brotli = {..brotli, headers: Headers.set(.., "Accept-Encoding", "br")}
+//! brotli = {..brotli, headers: Headers.set(old, "Accept-Encoding", "br")}
 //! squeezed = serve_embedded(brotli, pages, "about")
 //! assert Headers.get(squeezed.headers, "Content-Encoding") == Some("br")
 //! assert Response.text(squeezed) == Ok("squeezed")
@@ -5023,7 +5024,7 @@ end
 //! visit =
 //!     fn target: String ->
 //!         r = testing.request(Method.Get, target)
-//!         {..r, headers: Headers.set(.., "Accept", "text/html,*/*;q=0.8")}
+//!         {..r, headers: Headers.set(old, "Accept", "text/html,*/*;q=0.8")}
 //!     end
 //!
 //! assert Response.text(app(visit("/settings/profile"))) == Ok("<div id=root></div>")
@@ -5041,7 +5042,7 @@ end
 //! assert Response.text(app(visit("/users/jane.doe"))) == Ok("<div id=root></div>")
 //!
 //! missing = testing.request(Method.Get, "/assets/gone-0a1b2c3d.js")
-//! missing = {..missing, headers: Headers.set(.., "Accept", "*/*")}
+//! missing = {..missing, headers: Headers.set(old, "Accept", "*/*")}
 //! assert app(missing).status == Status.not_found
 //
 pub fn file_server_embedded(
@@ -5076,7 +5077,7 @@ end
 //! asked =
 //!     fn method: Method, target: String, accept: String ->
 //!         r = testing.request(method, target)
-//!         {..r, headers: Headers.set(.., "Accept", accept)}
+//!         {..r, headers: Headers.set(old, "Accept", accept)}
 //!     end
 //!
 //! html = "text/html,application/xhtml+xml,*/*;q=0.8"
@@ -5244,7 +5245,7 @@ end
 //! assert http.detect_content_type(String.to_bytes("<html>")) == "text/html; charset=utf-8"
 //
 pub fn detect_content_type(data: Bytes) -> String
-    http_host.detect_content_type(data)
+    host.detect_content_type(data)
 end
 
 /// `at` as HTTP headers write dates, in GMT:
@@ -5254,7 +5255,7 @@ end
 //! assert http.format_time(Instant.from_seconds(0)) == "Thu, 01 Jan 1970 00:00:00 GMT"
 //
 pub fn format_time(at: Instant) -> String
-    http_host.format_time(Instant.as_nanos(at))
+    host.format_time(Instant.as_nanos(at))
 end
 
 /// A date in any of the three formats HTTP allows, the one `format_time`
@@ -5262,7 +5263,7 @@ end
 /// 9999 23:59:59 GMT` sent for "never". Each is GMT, whatever zone it names.
 /// Text in none of them is `Error.Protocol`.
 pub fn parse_time(text: String) -> Result<Instant, Error>
-    http_host.parse_time(text)
+    host.parse_time(text)
     |> Result.map(Instant.from_nanos)
     |> Result.map_err(fn reason -> Error.Protocol{reason:})
 end
@@ -5323,7 +5324,7 @@ pub struct Cookie
     //! assert names == ["a", "b"]
     //
     pub fn parse_header(text: String) -> Result<List<Cookie>, Error>
-        http_host.parse_cookie(text)
+        host.parse_cookie(text)
         |> Result.map(fn all -> all |> Iter.map(Cookie.of_parts) |> Iter.to_list())
         |> Result.map_err(fn reason -> Error.Protocol{reason:})
     end
@@ -5338,7 +5339,7 @@ pub struct Cookie
     //! assert c.secure
     //
     pub fn parse_set_cookie(text: String) -> Result<Cookie, Error>
-        http_host.parse_set_cookie(text)
+        host.parse_set_cookie(text)
         |> Result.map(Cookie.of_parts)
         |> Result.map_err(fn reason -> Error.Protocol{reason:})
     end
@@ -5348,7 +5349,7 @@ pub struct Cookie
     /// what the header allows, and a partitioned cookie is secure.
     /// Otherwise `Error.Protocol` says what is wrong.
     pub fn validate(cookie: Cookie) -> Result<Unit, Error>
-        reason = http_host.cookie_valid(Cookie.parts(cookie))
+        reason = host.cookie_valid(Cookie.parts(cookie))
 
         if reason == "" then
             Ok(Unit)
@@ -5452,7 +5453,7 @@ derive Equatable for Cookie
 /// (`Cookie.validate`).
 impl Display for Cookie
     fn to_string(cookie: Cookie) -> String
-        http_host.cookie_text(Cookie.parts(cookie))
+        host.cookie_text(Cookie.parts(cookie))
     end
 end
 
@@ -5460,11 +5461,11 @@ end
 /// suffix list, so a server at `a.co.uk` can set a cookie that `b.co.uk`
 /// is sent. Give it to a client with `ClientOptions.cookies`.
 pub opaque struct CookieJar
-    handle: http_host.Jar
+    handle: host.Jar
 
     /// An empty jar.
     pub fn new() -> CookieJar
-        CookieJar{handle: http_host.new_jar()}
+        CookieJar{handle: host.new_jar()}
     end
 
     /// The cookies the jar would send with a request to `url`.
@@ -5480,12 +5481,12 @@ pub opaque struct CookieJar
     //! assert sent == ["a"]
     //
     pub fn cookies(jar: CookieJar, url: Url) -> List<Cookie>
-        http_host.jar_cookies(jar.handle, "${url}") |> Iter.map(Cookie.of_parts) |> Iter.to_list()
+        host.jar_cookies(jar.handle, "${url}") |> Iter.map(Cookie.of_parts) |> Iter.to_list()
     end
 
     /// Stores `cookies`, as received in a response from `url`.
     pub fn set_cookies(jar: CookieJar, url: Url, cookies: List<Cookie>) -> Unit
-        http_host.jar_set(
+        host.jar_set(
             jar.handle,
             "${url}",
 
@@ -5530,16 +5531,27 @@ end
 /// supervisor, as in a test; a program's server uses `serve` and a
 /// supervisor, whose `max_running` bounds the requests in flight.
 pub fn serve_here(listener: Listener, handler: Handler) -> Unit
-    concurrent
-        _ = Task.await_all(take_requests(listener, handler, []))
+    concurrent scope
+        _ = Task.await_all(take_requests(scope, listener, handler, []))
     end
 end
 
-fn take_requests(listener: Listener, handler: Handler, taken: List<Task<Unit>>) -> List<Task<Unit>>
-    case http_host.next(listener.handle)
+// Starts a task of scope's block for each request listener takes, until it
+// shuts down, and answers their handles, for serve_here to await.
+fn take_requests(
+    scope:    Scope,
+    listener: Listener,
+    handler:  Handler,
+    taken:    List<Task<Unit>>,
+) -> List<Task<Unit>>
+    case host.next(listener.handle)
         Some(incoming) ->
-            task = Task.spawn(fn -> answer(listener, incoming, handler))
-            take_requests(listener, handler, [task, ..taken])
+            take_requests(
+                scope,
+                listener,
+                handler,
+                [Task.spawn(scope, fn -> answer(listener, incoming, handler)), ..taken],
+            )
 
         None ->
             taken
@@ -5570,7 +5582,7 @@ pub struct ProxyRequest
             ..incoming_url,
             scheme:   target.scheme,
             host:     target.host,
-            path:     join_paths(target.path, ..),
+            path:     join_paths(target.path, old),
             raw_path: None,
             query:,
         }
@@ -5694,7 +5706,7 @@ pub fn reverse_proxy(options: ReverseProxy) -> (Request) -> Response
     fn request ->
         outgoing = {
             ..request,
-            headers:     forwarded_headers(..),
+            headers:     forwarded_headers(old),
             request_uri: "",
         }
 
@@ -5702,7 +5714,7 @@ pub fn reverse_proxy(options: ReverseProxy) -> (Request) -> Response
 
         answered =
             forward(options, rewritten.outgoing)
-            |> Result.map(fn r -> {..r, headers: without_hop_headers(..)})
+            |> Result.map(fn r -> {..r, headers: without_hop_headers(old)})
             |> Result.flat_map(fn r ->
                 case options.modify_response
                     Some(modify) -> modify(r)
@@ -5739,12 +5751,12 @@ end
 // following no redirect, as Go's Transport does for a ReverseProxy. A faked
 // or round-tripped client response comes back whole.
 fn forward(options: ReverseProxy, outgoing: Request) -> Result<Response, Error>
-    faked: Option<Result<Response, Error>> = http_host.answered(outgoing)
+    faked: Option<Result<Response, Error>> = host.answered(outgoing)
     if Some(answer) = faked then return answer
     Client{handle:, options: client_options} = options.client
     if Some(round_trip) = client_options.round_trip then return round_trip(outgoing)
     exchange = try send(handle, outgoing, True, None)
-    reader = http_host.body_reader(exchange)
+    reader = host.body_reader(exchange)
     head = response_of(exchange, Body.Empty)
 
     content_type = Headers.get(head.headers, "Content-Type") |> Option.with_default("")
@@ -5762,7 +5774,7 @@ fn forward(options: ReverseProxy, outgoing: Request) -> Result<Response, Error>
     Ok({
         ..head,
         body: Body.Produce(fn w ->
-            defer http_host.close_body(exchange)
+            defer host.close_body(exchange)
 
             pump(reader, w, every, Instant.now())
             |> Result.map_err(fn e ->
@@ -5800,21 +5812,28 @@ fn pump(r: Reader, w: Writer, every: Option<Duration>, flushed: Instant) -> Resu
     end
 end
 
+/// A server's hold on a request it received, in the request's `received`
+/// field. Through it the handler reaches the request's connection while
+/// it answers, as `Request.extend_read_deadline` does.
+pub opaque struct Received
+    incoming: host.Incoming
+end
+
 /// Records what a client does while it sends the requests that name it
 /// in `Request.trace`, as a list of `TraceEvent`s to read after, rather
 /// than callbacks.
 pub opaque struct Tracer
-    handle: http_host.Handle
+    handle: host.Handle
 
     /// A tracer that has recorded nothing. A request names it in its
     /// `trace` field.
     pub fn new() -> Tracer
-        Tracer{handle: http_host.new_tracer()}
+        Tracer{handle: host.new_tracer()}
     end
 
     /// What happened so far, in order.
     pub fn events(tracer: Tracer) -> List<TraceEvent>
-        http_host.tracer_events(tracer.handle)
+        host.tracer_events(tracer.handle)
         |> Iter.flat_map(TraceEvent.of_parts)
         |> Iter.to_list()
     end
@@ -5922,10 +5941,8 @@ pub enum TraceEvent
     end
 end
 
-fn wire_parts_of(
-    message: http_host.Handle,
-) -> (List<String>, List<String>, List<String>, List<String>)
-    case http_host.wire_parts(message)
+fn wire_parts_of(message: host.Handle) -> (List<String>, List<String>, List<String>, List<String>)
+    case host.wire_parts(message)
         [head, headers, trailers, encoding] -> (head, headers, trailers, encoding)
         _                                   -> ([], [], [], [])
     end
@@ -5941,7 +5958,7 @@ end
 fn wire_request(op: Int, request: Request, w: Writer) -> Result<String, Error>
     data = try Body.read_all(request.body)
 
-    http_host.wire_request(
+    host.wire_request(
         op,
         w,
         Method.text(request.method),
@@ -5960,7 +5977,7 @@ end
 fn wire_response(op: Int, response: Response, w: Writer) -> Result<String, Error>
     data = try Body.read_all(response.body)
 
-    http_host.wire_response(
+    host.wire_response(
         op,
         w,
         Status.code(response.status),
@@ -5986,14 +6003,14 @@ end
 //! assert Reader.read_all_text(r) == Ok("hi")
 //
 pub fn chunked_reader(r: Reader) -> Reader
-    http_host.chunked_reader(r)
+    host.chunked_reader(r)
 end
 
 /// A writer that sends what it is given to `w` in the chunked transfer
 /// coding; closing it writes the last, empty chunk and leaves `w` open:
 /// httputil's `NewChunkedWriter`.
 pub fn chunked_writer(w: Writer) -> Writer
-    http_host.chunked_writer(w)
+    host.chunked_writer(w)
 end
 
 /// One part of a multipart body, read as it arrives. Reading the next
@@ -6001,7 +6018,7 @@ end
 pub opaque struct Part
     headers: Headers
     body:    Reader
-    handle:  http_host.Handle
+    handle:  host.Handle
 
     /// The part's own headers.
     pub fn headers(part: Part) -> Headers
@@ -6015,7 +6032,7 @@ pub opaque struct Part
 
     /// The `name` of its `form-data` `Content-Disposition`, if any.
     pub fn form_name(part: Part) -> Option<String>
-        case http_host.part_form_name(part.handle)
+        case host.part_form_name(part.handle)
             ""   -> None
             name -> Some(name)
         end
@@ -6023,7 +6040,7 @@ pub opaque struct Part
 
     /// The `filename` of its `Content-Disposition`, if any.
     pub fn file_name(part: Part) -> Option<String>
-        case http_host.part_file_name(part.handle)
+        case host.part_file_name(part.handle)
             ""   -> None
             name -> Some(name)
         end
@@ -6048,27 +6065,27 @@ end
 //! assert names == [Ok(Some("a"))]
 //
 pub fn multipart_parts(r: Reader, boundary: String) -> Iter<Result<Part, Error>>
-    parts_of(http_host.multipart_reader(r, boundary, False))
+    parts_of(host.multipart_reader(r, boundary, False))
 end
 
 /// `multipart_parts` with each part as it was sent: a quoted-printable
 /// part is not decoded.
 pub fn multipart_raw_parts(r: Reader, boundary: String) -> Iter<Result<Part, Error>>
-    parts_of(http_host.multipart_reader(r, boundary, True))
+    parts_of(host.multipart_reader(r, boundary, True))
 end
 
-fn parts_of(reader: http_host.Handle) -> Iter<Result<Part, Error>>
+fn parts_of(reader: host.Handle) -> Iter<Result<Part, Error>>
     Iter.repeat(reader)
     |> Iter.scan(Err(Error.Form{reason: ""}), fn previous: Result<Part, Error>, h ->
         if Err(Error.Form{reason:}) = previous then
             if reason != "" then break
         end
 
-        case http_host.next_part(h)
+        case host.next_part(h)
             Ok(Some(part)) ->
                 Ok(Part{
-                    headers: Headers(pairs(http_host.part_headers(part))),
-                    body:    http_host.part_reader(part),
+                    headers: Headers(pairs(host.part_headers(part))),
+                    body:    host.part_reader(part),
                     handle:  part,
                 })
 
@@ -6092,7 +6109,7 @@ pub fn read_multipart_form(
     data = try read_capped(Body.Stream(r), max, None)
 
     flat =
-        http_host.parse_multipart("multipart/form-data; boundary=${boundary}", data)
+        host.parse_multipart("multipart/form-data; boundary=${boundary}", data)
         |> try Result.map_err(fn reason -> Error.Form{reason:})
 
     Ok(multipart_of(flat, MultipartForm{}))
@@ -6104,5 +6121,5 @@ end
 /// boundary.
 pub fn write_multipart(w: Writer, boundary: String, parts: List<FormPart>) -> Result<Unit, Error>
     flat = parts |> Iter.flat_map(FormPart.flat) |> Iter.to_list()
-    http_host.multipart_write(w, boundary, flat) |> Result.map_err(fn reason -> Error.Form{reason:})
+    host.multipart_write(w, boundary, flat) |> Result.map_err(fn reason -> Error.Form{reason:})
 end

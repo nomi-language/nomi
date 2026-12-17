@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/nomi-language/nomi/internal/ast"
@@ -15,8 +16,8 @@ import (
 // It uses BuildFile, NOT BuildFileWithStdlib — the prelude is not loaded.
 // That means `Unit`, `True`, `False`, `IO`, `List`, `Map`, etc. are
 // undefined in test sources. Workarounds:
-//   - For void-returning bodies, write `fn main() {}` (empty block) rather
-//     than `fn main() { Unit }`. The empty body has type Unit by inference;
+//   - For void-returning bodies, write `fn main() end` (empty body) rather
+//     than a body of `Unit`. The empty body has type Unit by inference;
 //     a bare `Unit` reference would fail to resolve.
 //   - Avoid `io.print` / `io.inspect` in test sources. Construct values
 //     directly and assert via the returned FileAnalysis / errors.
@@ -25,9 +26,14 @@ import (
 //
 // This intentional bareness keeps analyzer tests fast and isolates the
 // behavior under test from prelude churn.
+//
+// A source that does not parse panics (ParseTestSource): a test whose
+// source the parser only recovered from checks a tree nobody can write.
 func checkSource(src string) (*FileAnalysis, []TypeError) {
-	tokens := lexer.Lex(src)
-	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes, err := ParseTestSource(src)
+	if err != nil {
+		panic(err)
+	}
 	// Lower type-body items and `for` blocks into
 	// top-level impl blocks so the BuildTypes / CheckTypes passes below — which
 	// receive this same `nodes` slice — see the impls. BuildFile lowers on its
@@ -42,10 +48,38 @@ func checkSource(src string) (*FileAnalysis, []TypeError) {
 	return fa, all
 }
 
+// ParseTestSource parses a test's source, and answers an error naming each
+// parse error and the source's first lines, numbered, when it does not
+// parse. The checkSource helpers parse here, in both test packages, so none
+// checks a tree the parser only recovered from broken syntax. It is
+// exported for the external test package's helpers.
+func ParseTestSource(src string) ([]ast.Node, error) {
+	nodes, errs := parser.ParseWithRecovery(lexer.Lex(src))
+	if len(errs) == 0 {
+		return nodes, nil
+	}
+	var b strings.Builder
+	b.WriteString("the test's source does not parse:\n")
+	for _, e := range errs {
+		fmt.Fprintf(&b, "  %s\n", e.Error())
+	}
+	b.WriteString("source:\n")
+	for i, l := range strings.Split(src, "\n") {
+		if i == 12 {
+			b.WriteString("  ...\n")
+			break
+		}
+		fmt.Fprintf(&b, "  %3d | %s\n", i+1, l)
+	}
+	return nil, errors.New(b.String())
+}
+
 func checkSourceWithModules(t *testing.T, src string, modules map[string]string) (*FileAnalysis, []TypeError) {
 	t.Helper()
-	tokens := lexer.Lex(src)
-	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes, err := ParseTestSource(src)
+	if err != nil {
+		t.Fatalf("%v", err)
+	}
 	nodes, _ = LowerDerives(nodes)
 	fa := BuildFileWithStdlib(nodes, nil, nil, "/project", reExportLoader(t, modules))
 	typeErrs := BuildTypes(fa, nodes)
@@ -727,18 +761,6 @@ func TestCheckPipeDbgStageAfterACall(t *testing.T) {
 end
 fn f() -> Int
   5 |> double() |> dbg
-end`
-	_, errs := checkSource(src)
-	expectNoErrors(t, errs)
-}
-
-func TestCheckPartialApplication(t *testing.T) {
-	src := `fn add(x: Int, y: Int) -> Int
-    x + y
-end
-fn f() -> Int
-  add1 = &add(1, &1)
-  add1(9)
 end`
 	_, errs := checkSource(src)
 	expectNoErrors(t, errs)
@@ -2942,10 +2964,14 @@ end`
 // value.
 func TestCheckEnumQualifiedDisambiguatesSharedVariantName(t *testing.T) {
 	src := `enum Status
-  Open; Closed; Done
+  Open
+  Closed
+  Done
 end
 enum Command
-  Help | Done {id: Int} | Quit
+  Help
+  Done {id: Int}
+  Quit
 end
 fn take_status(s: Status) -> Status
   s
@@ -3202,8 +3228,8 @@ func TestCheckTooManyArgumentsThroughAPipe(t *testing.T) {
 			src:  "fn add(x: Int, y: Int) -> Int\n    x + y\nend\nfn demo() -> Int\n    1 |> add(2, 3)\nend",
 			want: "expected 2 arguments, got 3 (counting the piped value)",
 		},
-		"a then stage's capture": {
-			src:  "fn add(x: Int, y: Int) -> Int\n    x + y\nend\nfn demo() -> Int\n    1 |> then &add(2, &1, 3)\nend",
+		"a then stage": {
+			src:  "fn add(x: Int, y: Int) -> Int\n    x + y\nend\nfn demo() -> Int\n    1 |> then fn x -> add(2, x, 3)\nend",
 			want: "expected 2 arguments, got 3",
 		},
 		"defaults": {
@@ -3219,7 +3245,7 @@ func TestCheckTooManyArgumentsThroughAPipe(t *testing.T) {
 	}
 	for _, ok := range []string{
 		"fn add(x: Int, y: Int) -> Int\n    x + y\nend\nfn demo() -> Int\n    1 |> add(2)\nend",
-		"fn add(x: Int, y: Int) -> Int\n    x + y\nend\nfn demo() -> Int\n    2 |> then &add(1, &1)\nend",
+		"fn add(x: Int, y: Int) -> Int\n    x + y\nend\nfn demo() -> Int\n    2 |> then fn x -> add(1, x)\nend",
 		"fn add(x: Int, y: Int = 0) -> Int\n    x + y\nend\nfn demo() -> Int\n    1 |> add()\nend",
 	} {
 		if _, errs := checkSource(ok); len(errs) != 0 {
@@ -3245,17 +3271,6 @@ func TestCheckCorrectArgCount(t *testing.T) {
 end
 fn demo() -> Int
     add(1, 2)
-end`
-	_, errs := checkSource(src)
-	expectNoErrors(t, errs)
-}
-
-func TestCheckPartialApplicationNoCountError(t *testing.T) {
-	src := `fn add(x: Int, y: Int) -> Int
-    x + y
-end
-fn demo() -> (Int) -> Int
-    &add(1, &1)
 end`
 	_, errs := checkSource(src)
 	expectNoErrors(t, errs)
@@ -4585,7 +4600,7 @@ func TestNaming_ImportTypeNameUnderscore_Rejected(t *testing.T) {
 func TestArity_FileQualifiedUserFunctionIsAtTheCall(t *testing.T) {
 	for _, tc := range []struct{ call, message, span string }{
 		{"other.g(1, 2)", "expected 1 argument, got 2", "4:18-4:19"},
-		{"other.g()", "expected 1 argument, got 0", "4:7-4:16"},
+		{"other.g()", "expected 1 argument, got 0: missing 'a'", "4:7-4:16"},
 	} {
 		src := "import other\n\nfn main()\n  _ = " + tc.call + "\nend\n"
 		_, errs := checkSourceWithModules(t, src, map[string]string{
@@ -5892,7 +5907,6 @@ func TestCheckDeclaredParamNeedsType(t *testing.T) {
 func TestCheckTypeOnlyParam(t *testing.T) {
 	const types = "struct Request\n  path: String\nend\n\nenum Method\n  Get\n  Post\nend\n\ntype Cents Int end\n\ntypealias Id Int\n\n"
 	for _, tc := range []struct{ name, src string }{
-		{"host fn", "pub host fn echo_upper(String) -> String\n"},
 		{"fn", "fn plain(Int) -> Int\n  1\nend\n"},
 		{"struct", types + "fn stats(Request) -> Int\n  1\nend\n\nfn main()\n  _ = stats(Request{path: \"/\"})\nend\n"},
 		{"multi-variant enum", types + "fn verb(Method) -> Int\n  1\nend\n\nfn main()\n  _ = verb(.Post)\nend\n"},

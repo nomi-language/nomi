@@ -44,7 +44,7 @@ fn reroot(tree: Tree, label: String, above: List<Tree>) -> Option<Tree>
     Iter.find_map(tree.children, fn child ->
         siblings =
             tree.children
-            |> Iter.filter(&(&1.label != child.label))
+            |> Iter.filter(fn t -> t.label != child.label)
 
         reroot(child, label, [{..tree, children: [..siblings, ..above]}])
     end)
@@ -55,7 +55,7 @@ end
 fn labels_to(tree: Tree, label: String) -> Option<List<String>>
     if tree.label == label then return Some([label])
 
-    below = try Iter.find_map(tree.children, &labels_to(&1, label))
+    below = try Iter.find_map(tree.children, fn t -> labels_to(t, label))
     Some([tree.label, ..below])
 end
 
@@ -65,7 +65,7 @@ import pov.Tree
 /// `tree` with every node's children in label order. The canonical data
 /// leaves the order of children open, so the tests compare trees this way.
 fn in_label_order(tree: Tree) -> Tree
-    {..tree, children: .. |> Iter.map(in_label_order) |> Iter.sort_by(.label)}
+    {..tree, children: old |> Iter.map(in_label_order) |> Iter.sort_by(fn child -> child.label)}
 end
 
 once singleton = Tree{label: "x"}

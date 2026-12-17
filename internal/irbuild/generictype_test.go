@@ -126,6 +126,7 @@ func TestGenericInstanceNeverSilentlyDropsAField(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	holdNamesForTest(p)
 	g := newGen(&p.Modules[0], "nomimod0", nil, nil, -1, nil)
 	g.declareTypes()
 	g.declareFuncs()
@@ -211,6 +212,7 @@ func lowerableGen(t *testing.T, src string) *gen {
 	if err != nil {
 		t.Fatal(err)
 	}
+	holdNamesForTest(p)
 	g := newGen(&p.Modules[0], "nomimod0", nil, nil, -1, nil)
 	g.declareTypes()
 	g.declareFuncs()

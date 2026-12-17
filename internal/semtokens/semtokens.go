@@ -117,13 +117,6 @@ func Collect(fa *analysis.FileAnalysis) []Token {
 	for pos, sym := range fa.Definitions {
 		add(pos, sym, false)
 	}
-	// `&N` is a parameter of the capture around it.
-	for pos, length := range fa.Placeholders {
-		if !seen[pos] {
-			toks = append(toks, Token{Line: pos.Line, Col: pos.Col, Length: length, Type: "parameter"})
-			seen[pos] = true
-		}
-	}
 	sort.Slice(toks, func(i, j int) bool {
 		if toks[i].Line != toks[j].Line {
 			return toks[i].Line < toks[j].Line
@@ -278,6 +271,10 @@ func kindToType(k analysis.SymbolKind) (string, bool) {
 		return "property", true
 	case analysis.SymbolModule, analysis.SymbolDirectory:
 		return "module", true
+	case analysis.SymbolCurrentValue:
+		// `old` in an update's field value is the keyword for the value
+		// the field holds; a name `old` elsewhere is a variable.
+		return "keyword", true
 	default:
 		return "", false
 	}

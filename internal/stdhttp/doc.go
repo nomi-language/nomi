@@ -61,11 +61,14 @@
 // request; the handler hands the request to the program over a channel
 // (`std::http::host.next`) and waits for `std::http::host.finish`, so no Nomi code runs
 // on Go's goroutines. `http.serve` loops on `next` and spawns each request
-// on its supervisor. The request task runs its handler through
-// `std::http::host.request_on` (`networkRequestHost` in internal/vm, lowered by
-// `requestOn`): the handler's context is the active one with the server's
-// `request_timeout` as deadline, on a frame whose app `Context` reads it and
-// which stops when the client goes away (rt.EnterRequest). Every write to
+// on its supervisor. The request task answers through
+// `std::http::host.request_on` (`networkRequestHost` in internal/vm, lowered
+// by `requestOn`), on a frame that stops when the client goes away
+// (rt.EnterRequest). With the server's `request_timeout` the handler's call
+// runs under `Task.with_timeout`, through the `timeout` middleware, so a handler
+// past it is stopped and answered 503, and the response is then written
+// with no bound but the write timeouts: a streamed body or a WebSocket
+// outlives it. Every write to
 // the `ResponseWriter` holds the request's lock, and after Go's handler
 // returns a write fails. A handler that wrote nothing gets a 500 from the
 // deferred `finish`; a request task a supervisor restarts finds the
@@ -73,10 +76,10 @@
 // that flushes to the client on each write.
 //
 // `request_of` builds the `Request` from the incoming accessors, and puts
-// the `Incoming` in the request's `context` as a value, wrapped in a
-// private struct of std/http, where `Request.extend_read_deadline` finds
-// it: a `Request` stays a plain struct a test builds, and one a test built
-// holds none. Go's
+// the `Incoming` in the request's `received` field, wrapped in std/http's
+// opaque `Received`, where `Request.extend_read_deadline` finds it: a
+// `Request` stays a plain struct a test builds, and one a test built holds
+// none. Go's
 // `r.URL` holds only the target, so `served_url` adds the scheme (`https`
 // when `in_tls` reports a handshake) and the `Host` header's host (the
 // local address when it is empty), making a served `url` absolute like

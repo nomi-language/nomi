@@ -5,7 +5,7 @@ description: What carries over from Go to Nomi, what differs, and the same progr
 
 Much of Go carries over: static types with inference for locals, errors as
 values rather than exceptions, structs, interfaces, backtick raw strings, one
-formatter for all code, tasks and channels, and a single executable from
+formatter for all code, cheap tasks, and a single executable from
 `nomi build`. A Nomi program calls no Go packages of its own: the standard
 library covers what Go's does, and a library that needs native code carries
 it as WebAssembly and runs it through [std::wasm](/reference/wasm/). What
@@ -23,17 +23,20 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | An interface is satisfied implicitly | `impl Interface for Type` |
 | `nil` | `None`, from `Option<T>` |
 | `func f() (int, string)`, `n, s := f()` | `fn f() -> (Int, String)`, a tuple, and `(n, s) = f()`. Its items are also read as `t.first`, `t.second`, ... |
-| `if err != nil { return err }` | A postfix `?` on a `Result` or `Option` |
+| `if err != nil { return err }` | `try` before a `Result` or `Option` |
 | `switch x { case 1: .. }` | `case x`, then an arm per line such as `1 -> ..`, then `end`; it must cover every value |
 | `defer f.Close()` | `defer Reader.close_quietly(r)` on the line after opening. It runs when its block ends, where Go's waits for the function to return, and the checker requires it for a resource. `defer on error` runs only when the function fails. |
 | `for i, x := range xs { .. }`, `for cond { .. }` | `Iter` functions: `Iter.each`, `Iter.map`, `Iter.reduce`, `Iter.with_index`. A loop over no collection is recursion or `Iter.loop`. |
 | `float64(x)` | `Int.to_float(x)`. Nomi's `x as T` converts nothing: it only states a type the value already fits (`[] as List<String>`) |
 | `a / b` panics when `b` is 0, and an `int` wraps on overflow | `/` on two `Int`s and `Int.remainder` take a `NonZeroInt` divisor, so the check for zero comes before the division: a literal other than 0 is one, and so is `b` after `if b == 0 then return ..`. Nomi has no `%` operator: Go's `a % b` is `Int.remainder(a, b)`, with the dividend's sign. An `Int` is exact at any size and never overflows. |
-| `go f()`, `sync.WaitGroup` | `Task.spawn(fn -> f())` inside `concurrent` ... `end`, which waits for its tasks |
-| `errgroup.Group` with `SetLimit(8)` | `Task.spawn_all(xs, f, max_running: 8)`, then `Task.await_all_ok`, where the first `Err` cancels the rest, or `Task.await_all` for every result. A batch needs no channel. |
-| `context.WithTimeout`, `select` on `time.After`, or the first of several goroutines to answer | `Task.within(wait, fn -> ..)`, `Err(TimedOut)` when the wait runs out, and `Task.race([..])`, the first body to finish. Both cancel what is still running and wait for it to stop. |
+| `go f()`, `sync.WaitGroup` | `Task.spawn(scope, fn -> f())` inside `concurrent scope` ... `end`, which waits for its tasks. A function that spawns takes `scope` as a parameter. |
+| `errgroup.Group` with `SetLimit(8)` | `Task.spawn_all(scope, xs, f, max_running: 8)`, then `Task.await_all_ok`, where the first `Err` cancels the rest, or `Task.await_all` for every result. |
+| `context.WithTimeout`, `select` on `time.After`, or the first of several goroutines to answer | `Task.with_timeout(timeout, fn -> ..)`, `Err(TimedOut)` when the time runs out, and `Task.race([..])`, the first body to finish. Both cancel what is still running and wait for it to stop. |
 | `time.NewTicker(d)` in a `for` loop | `timer.every(d, fn -> ..)`. The wait starts when a run ends, so runs never overlap. It repeats until the program shuts down or its task is canceled. |
-| `make(chan int, 8)`, `close(ch)` | `Channel.buffered<Int>(8)`, a `Sender` and a `Receiver`. Only the sender closes, a send on a closed channel is an `Err` rather than a panic, and `Receiver.iter` reads until the close. A channel with no buffer is `Channel.unbuffered()`. |
+| `make(chan T)`, `close(ch)`, `for v := range ch` | Nomi has no channel type. Values one task makes for another go through a `Stream`: `Stream.new(owner, fn emit -> ..)` runs the producer, `Emit.emit` hands over a value and waits while `buffer` values are unread, and `Stream.iter` reads until the producer returns. There is nothing to close. A request that wants an answer is an actor's `Actor.get_and_update`. |
+| A pool of workers reading jobs from one channel | `Task.spawn_all(scope, jobs, f, max_running: 8)` under a `concurrent` block, or `jobs \|> Task.stream(f, max_running: 8)`, which reads the source only as fast as its results are read. |
+| Several goroutines sending to one reader | Each sends to one actor: `Actor.send(log, fn lines -> [..lines, line])`. Its inbox keeps the changes in the order they arrived, and it makes them one at a time. See [Shared State](/shared-state/). |
+| `context.WithValue(ctx, traceKey, id)` for a trace ID or the signed-in user | An app field replaced with `with App.trace_id = Some(id)`. Calls and tasks under it see it, and the old value is back when the block ends. A value middleware finds for a handler is an argument of the handler. See [App Fields](/app-fields/). |
 | Dependencies built in `main` and passed to handlers in a struct | `fn boot() -> Result<App, String>` builds an `App` struct before `main` runs, and any function reads a field as `App.db`, with nothing passed down. A test replaces one with `with App.db = ..`. See [App Fields](/app-fields/). |
 
 ## Spelled differently
@@ -44,7 +47,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `Point{X: 1}` | `Point{x: 1}` |
 | A capital exports a name, and a lower-case one stays in its package's directory | `pub` exports it. An unmarked name is seen by every file of its package, in every directory, so no `internal/` directory is needed; `private` keeps one to its file |
 | A `[]Dog` is no `[]Speaker`; copy it in a loop | A `List<Dog>` passes where a `List<Speaker>` is expected, with nothing copied |
-| `select` | `Channel.select([..])` |
+| `select` over several channels | `Task.race([..])` of bodies that each wait for one thing and answer one type, such as an enum of what happened; `Task.with_timeout` for a timeout |
 | `fmt.Sprintf("%d items", n)` | `"${n} items"` |
 | `decimal.RequireFromString("1.50")` from `shopspring/decimal` | `1.50d`, a `Decimal` literal, in the language: `0.1d + 0.2d == 0.3d`. See [Exact arithmetic with `Decimal`](/scalars-and-strings/#exact-arithmetic-with-decimal). |
 | `func Map[T any](..)` | `fn map<T>(..)` |

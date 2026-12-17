@@ -31,7 +31,7 @@ writes for a package in a directory: the page keeps its copy of the
 driver in `tour_packages/sqlite`.
 
 For Postgres, add `github.com/nomi-language/nomi/lib/sql/postgres` instead
-and open a pool of connections with `postgres.pool(url)`, a driver written
+and open a pool of connections with `postgres.pool(owner, url)`, a driver written
 in Nomi. Both give you a `Conn`, so the Nomi code here works with either.
 The SQL is the database's own: SQLite fills in an `INTEGER PRIMARY KEY` that
 an insert leaves out, and Postgres needs `GENERATED ALWAYS AS IDENTITY` for
@@ -49,11 +49,20 @@ reads them back:
 import
     std::io
     std::sql.{self, Conn, Error, Row, Sql}
+    std::supervisors.Supervisor
     sqlite
 end
 
+struct App
+    workers: Supervisor
+end
+
+fn boot() -> Result<App, String>
+    Ok(App{workers: Supervisor.new(max_running: 4)})
+end
+
 fn main() -> Result<Unit, Error>
-    db = try sqlite.memory()
+    db = try sqlite.memory(App.workers)
     defer sql.close_quietly(db)
 
     _ = try Conn.exec(db, Sql"CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT NOT NULL)")
@@ -86,10 +95,15 @@ sqlite = { dir = "tour_packages/sqlite" }
 2: call Ada
 -->
 
-- `sqlite.memory` opens a new, empty database in memory, and
-  `sqlite.open("notes.db")` opens a file. `defer sql.close_quietly(db)` on
-  the next line closes it however `main` ends. For a file, end the success
-  path with `try Conn.close(db)` to hear about a close that fails.
+- `sqlite.memory(App.workers)` opens a new, empty database in memory, and
+  `sqlite.open(App.workers, "notes.db")` opens a file. The connection is a
+  task of its own, which runs each statement, so it takes an owner: here
+  the [supervisor](/background-work/) `boot` keeps in the app. A script
+  with no `boot` passes a [`concurrent` block's](/concurrency/) `scope`
+  instead, as the next example does.
+  `defer sql.close_quietly(db)` closes it however `main` ends. For a file,
+  end the success path with `try Conn.close(db)` to hear about a close that
+  fails.
 - A `Conn` is a connection. It comes from [`std::sql`](/reference/sql/),
   which holds the types every database library shares. `Conn.exec` runs a
   statement that changes data and returns how many rows it changed.
@@ -198,7 +212,7 @@ user sent.
 
 A **transaction** groups statements so that either all of them take effect
 or none does. Moving money between two accounts is two updates, and if the
-second fails, the first must not stand. `sql.transaction` runs a function
+second fails, the first must not stand. `Conn.transaction` runs a function
 inside one. This program moves 30 from Ada to Bob twice. `transfer`
 credits Bob before it debits Ada, so that a failed debit has a change to
 undo:
@@ -212,28 +226,30 @@ import
 end
 
 fn main() -> Result<Unit, Error>
-    db = try sqlite.memory()
-    defer sql.close_quietly(db)
+    concurrent scope
+        db = try sqlite.memory(scope)
+        defer sql.close_quietly(db)
 
-    _ = try Conn.exec(
-        db,
-        Sql"""
-        CREATE TABLE accounts (
-            name TEXT PRIMARY KEY,
-            balance INTEGER NOT NULL CHECK (balance >= 0)
+        _ = try Conn.exec(
+            db,
+            Sql"""
+            CREATE TABLE accounts (
+                name TEXT PRIMARY KEY,
+                balance INTEGER NOT NULL CHECK (balance >= 0)
+            )
+            """,
         )
-        """,
-    )
 
-    _ = try Conn.exec(db, Sql"INSERT INTO accounts VALUES ('ada', 50), ('bob', 0)")
+        _ = try Conn.exec(db, Sql"INSERT INTO accounts VALUES ('ada', 50), ('bob', 0)")
 
-    dbg transfer(db, "ada", "bob", 30)
-    dbg transfer(db, "ada", "bob", 30)
+        dbg transfer(db, "ada", "bob", 30)
+        dbg transfer(db, "ada", "bob", 30)
 
-    rows = try Conn.query(db, Sql"SELECT name, balance FROM accounts ORDER BY name")
-    lines = rows |> Iter.map(balance_line) |> try Result.collect()
-    Iter.each(lines, io.print)
-    Ok(Unit)
+        rows = try Conn.query(db, Sql"SELECT name, balance FROM accounts ORDER BY name")
+        lines = rows |> Iter.map(balance_line) |> try Result.collect()
+        Iter.each(lines, io.print)
+        Ok(Unit)
+    end
 end
 
 /// Move `amount` from one account to another: both changes or neither.
@@ -241,7 +257,7 @@ fn transfer(db: Conn, from: String, to: String, amount: Int) -> Result<Unit, Err
     credit = Sql"UPDATE accounts SET balance = balance + ${amount} WHERE name = ${to}"
     debit = Sql"UPDATE accounts SET balance = balance - ${amount} WHERE name = ${from}"
 
-    sql.transaction(db, fn tx ->
+    Conn.transaction(db, fn tx ->
         _ = try Conn.exec(tx, credit)
         _ = try Conn.exec(tx, debit)
         Ok(Unit)
@@ -264,13 +280,13 @@ entry_points = ["main"]
 sqlite = { dir = "tour_packages/sqlite" }
 ```
 <!-- expect
-dbg line 23: transfer(db, "ada", "bob", 30) = Ok(Unit)
-dbg line 24: transfer(db, "ada", "bob", 30) = Err(Constraint{kind: Check, name: "accounts_balance_check", table: Some("accounts"), column: Some("balance")})
+dbg line 24: transfer(db, "ada", "bob", 30) = Ok(Unit)
+dbg line 25: transfer(db, "ada", "bob", 30) = Err(Constraint{kind: Check, name: "accounts_balance_check", table: Some("accounts"), column: Some("balance")})
 ada: 20
 bob: 30
 -->
 
-`sql.transaction` starts a transaction and runs the function with it as
+`Conn.transaction` starts a transaction and runs the function with it as
 `tx`. When the function returns `Ok`, the changes take effect. When it
 returns `Err`, or traps, every change made through `tx` is undone.
 
@@ -284,21 +300,25 @@ end at Ada 20 and Bob 30. A rule the schema leaves unnamed gets the name
 Postgres would give it, as `accounts_balance_check` here.
 
 A transaction is a `Conn` too, so anything that takes a connection runs
-inside one. `sql.transaction` on a transaction starts a savepoint inside it,
-so a failure there undoes only the inner part.
+inside one. `Conn.transaction` on a transaction starts a savepoint inside
+it, so a failure there undoes only the inner part.
 
-One `Conn` can serve a whole program: a server keeps it in an app field and
-every request uses it. While one task has a transaction open, a statement
+One `Conn` can serve a whole program: a server opens it in `boot` with a
+supervisor as its owner, keeps it in an app field, and every
+request uses it. While one task has a transaction open, a statement
 another task sends through the shared `Conn` runs outside it: on another
 connection of a Postgres pool, or after the transaction ends on SQLite's
-single connection. Inside the transaction, use `tx`, never the shared
-`Conn`: a statement there may wait for its own transaction.
+single connection, which runs one statement or transaction at a time.
+Inside the transaction, use `tx`, never the shared `Conn`: a statement
+there waits for its own transaction.
 
 <div class="tour-details">
 <p class="tour-details-label">Testing direct SQL</p>
 
-- Open a database with `sqlite.memory()` in each test, so no test sees
-  another's rows.
+- Open a database with `sqlite.memory(scope)` in each test, in a
+  `concurrent scope` block, so no test sees another's rows. A group's
+  `setup` that hands one to each test passes the supervisor of the app the
+  group boots, as the [shop's tests](#running-the-shop) do.
 - To test code with no database at all, [`Fake`](/reference/sql/testing/)
   from `std::sql::testing` is a `Conn` that runs no SQL. It records each
   statement, responds to it with a function you give it, and tells you which
@@ -456,18 +476,28 @@ show the change.
 // FILE: main.nomi
 // The shop on a fresh in-memory database: build the schema from the
 // migrations, add a user, place an order, mark it paid, read the user back
-// and count each user's orders with the checked queries.
+// and count each user's orders with the checked queries. The app's
+// supervisor runs the connection, and the tests boot it for theirs.
 import
     std::io
     std::sql.{self, Error}
+    std::supervisors.Supervisor
     queries
     schema
     sqlite
     sqlkit
 end
 
+pub struct App
+    workers: Supervisor
+end
+
+pub fn boot() -> Result<App, String>
+    Ok(App{workers: Supervisor.new(max_running: 16)})
+end
+
 fn main() -> Result<Unit, Error>
-    db = try sqlite.memory()
+    db = try sqlite.memory(App.workers)
     defer sql.close_quietly(db)
 
     try sqlkit.migrate(db, schema.migrations)
@@ -490,7 +520,7 @@ fn main() -> Result<Unit, Error>
     counts = try queries.order_counts(db)
 
     Iter.each(counts, fn c ->
-        last = c.last_order |> Option.map(&"${&1}") |> Option.with_default("none")
+        last = c.last_order |> Option.map(fn day -> "${day}") |> Option.with_default("none")
         io.print("${c.email}: orders ${c.orders}, last order ${last}")
     end)
 
@@ -500,6 +530,7 @@ end
 // FILE: shop_test.nomi
 import
     std::sql.{self, ConstraintKind}
+    main.{self, App}
     queries
     schema.{self, User}
     sqlite
@@ -507,9 +538,12 @@ import
 end
 
 group "the shop"
-    // Each test gets a fresh in-memory database with the shop's schema.
+    boot main.boot()
+
+    // Each test gets a fresh in-memory database with the shop's schema,
+    // under the app's supervisor.
     setup begin
-        db = try sqlite.memory()
+        db = try sqlite.memory(App.workers)
         defer sql.close_quietly(db)
         try sqlkit.migrate(db, schema.migrations)
         db
@@ -825,19 +859,22 @@ test result: ok. 4 passed, 0 failed
   an `Option<Int>`, and `AS "orders!: Int"` never is. Grace placed no orders,
   so her `last_order` is `None`.
 - The test group's [`setup`](/testing/#groups-and-setup) gives each test a
-  fresh in-memory database with the shop's schema. The second test breaks
+  fresh in-memory database with the shop's schema. The connection outlives
+  the setup, so the group boots the app and passes its supervisor,
+  `App.workers`, as the owner. The second test breaks
   the `UNIQUE` on `email`, and the constraint gets its Postgres name,
   `users_email_key`.
 
 A query function takes any `Conn`, so it runs inside a
 [transaction](#transactions) as a direct statement does.
 
-A program that [boots](/app-fields/) opens the connection in `boot`,
-migrates, and keeps it in an app field, so code reads it as `App.db`:
+A program that [boots](/app-fields/) opens the connection in `boot`, with a
+supervisor as its owner, migrates, and keeps it in an app field, so code
+reads it as `App.db`:
 
 ```nomi
 fn boot(Startup) -> Result<App, Error>
-    db = try sqlite.open("shop.db")
+    db = try sqlite.open(Supervisor.new(max_running: 8), "shop.db")
     defer sql.close_quietly(db)
     try sqlkit.migrate(db, schema.migrations)
     Ok(App{db:})

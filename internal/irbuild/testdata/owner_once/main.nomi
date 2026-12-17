@@ -49,9 +49,9 @@ fn main()
 
     // Two tasks race to force the same binding; its initializer runs once.
     total =
-        concurrent
-            a = Task.spawn(fn -> Policy.default.retries)
-            b = Task.spawn(fn -> Policy.default.retries)
+        concurrent scope
+            a = Task.spawn(scope, fn -> Policy.default.retries)
+            b = Task.spawn(scope, fn -> Policy.default.retries)
             Task.await(a) + Task.await(b)
         end
 

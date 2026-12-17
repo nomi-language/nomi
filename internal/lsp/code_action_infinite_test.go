@@ -54,8 +54,8 @@ func TestLimitInfiniteFix_InsertsTake(t *testing.T) {
 		},
 		{
 			"one line",
-			"fn total() -> Int\n    Iter.from(0) |> Iter.map(&(&1 * 2)) |> Iter.sum()\nend\n",
-			"fn total() -> Int\n    Iter.from(0) |> Iter.map(&(&1 * 2)) |> Iter.take(todo) |> Iter.sum()\nend\n",
+			"fn total() -> Int\n    Iter.from(0) |> Iter.map(fn x -> x * 2) |> Iter.sum()\nend\n",
+			"fn total() -> Int\n    Iter.from(0) |> Iter.map(fn x -> x * 2) |> Iter.take(todo) |> Iter.sum()\nend\n",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

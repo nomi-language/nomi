@@ -6,8 +6,8 @@
 //   3. when both are `Result`s, the error type must inhabit the boundary's,
 //      or the boundary's must have a `From` impl at it, which converts.
 //
-// Without (3), a `?` propagates the operand's variant value untyped, so
-// `Json.decode(s)?` inside a function declaring `Result<_, String>` would
+// Without (3), a `try` propagates the operand's variant value untyped, so
+// `try Json.decode(s)` inside a function declaring `Result<_, String>` would
 // be ACCEPTED and the Err path would carry a `Json.DecodeError` out of it,
 // unnoticed until a caller rendered the value and died in
 // `Display.to_string`. The checker rejects these programs at the `?`,
@@ -75,7 +75,7 @@ test "converting the error at the `?` site is clean"
           end
 
           fn describe(s: String) -> Result<Int, String>
-            n = try Result.map_err(parse(s), fn code -> Int.to_string(code))
+            n = try Result.map_err(parse(s), Int.to_string)
 
             Ok(n)
           end

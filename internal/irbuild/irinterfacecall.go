@@ -28,6 +28,21 @@ func (bl *irScalarBuilder) dispatchedCallPlan(t *ast.Call, args irQualArgs) *irQ
 	if m == nil {
 		return nil
 	}
+	if m.why == gapGenericIfaceFunc {
+		// A function with type parameters of its own: in an abstract body
+		// a call through the bound, else the dispatch at the call's type
+		// arguments (dispatchinst.go).
+		if bl.g.dc.abstract {
+			result, ok := bl.g.recordedKind(t)
+			if !ok {
+				return nil
+			}
+			return bl.g.boundPlan(d, m, result)
+		}
+		if m = bl.dispatchedMethodAt(t, d, m); m == nil {
+			return nil
+		}
+	}
 	if irConjKind(args.kinds[at]) {
 		// `Priced.price(item)` for an `item: Priced and Costed`: the
 		// receiver is a Priced value already (conjunction.go).
@@ -467,6 +482,7 @@ func (bl *irScalarBuilder) shadowedIfacePlan(t *ast.Call, args irQualArgs, f *st
 	if f.irBody == nil {
 		return nil
 	}
+	bl.convertStdOperands(t, args, f.params)
 	if !bl.qualSignature(t, args, f.params, f.result) {
 		return nil
 	}

@@ -23,8 +23,6 @@ import
 end
 
 pub struct BootApp
-    context: Context
-
     audit: Supervisor
     label: String = "staged"
     tier:  Int = 7
@@ -32,15 +30,12 @@ end
 
 // build is called BY boot and creates the supervisor, so the window this
 // exercises is the temporal one rather than the lexical one.
-fn build(context: Context) -> BootApp
-    BootApp{
-        context:,
-        audit: Supervisor.new(shutdown_timeout: Duration.seconds(1), max_running: 2),
-    }
+fn build() -> BootApp
+    BootApp{audit: Supervisor.new(shutdown_timeout: Duration.seconds(1), max_running: 2)}
 end
 
 fn boot() -> Result<BootApp, String>
-    Ok(build(Context.root()))
+    Ok(build())
 end
 
 fn main()

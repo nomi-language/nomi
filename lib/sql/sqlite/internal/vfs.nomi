@@ -4,15 +4,17 @@
 //# function's own effect. A name
 //# the engine passes is a path under the database's `Dir`, and a temporary
 //# file is one the temporary `Dir` makes, so the layer reaches no file
-//# outside them. A file is a number the engine names it by, and `Files`
-//# holds each open one. A database's lock
+//# outside them. A file is a number the engine names it by, and the
+//# engine's instance holds each open one in its `Table`, the state its
+//# imports are handed and replace (std::wasm's `instantiate_with`), so the
+//# table changes with the engine whatever happens to the task that called
+//# it, and `Instance.drop` hands it back for `close_all`. A database's lock
 //# is SQLite's own byte-range locks on the file (`fs.lock`), so another
 //# program's SQLite on the same file, the system's `sqlite3` among them,
 //# waits for this one as it waits for itself.
 
 import
     std::calendar.DateTime
-    std::channels.{Channel, Receiver, Sender}
     std::duration.Duration
     std::fs.{self, Access, Dir, Kind, LockAttempt, LockMode}
     std::instant.Instant
@@ -21,14 +23,6 @@ import
     std::random
     std::timer
     std::wasm.{self, Import, Memory, Value}
-end
-
-/// The files one connection has open. One task at a time runs the
-/// engine's calls, so the table is a channel of one slot that a call takes
-/// and puts back.
-opaque struct Files
-    slot:  Channel<Table>
-    place: Place
 end
 
 /// Where a connection's files are: its database's names under `dir`, and
@@ -41,9 +35,11 @@ struct Place
     owned: Bool = False
 end
 
+/// The files one engine has open, by the number the engine names each by,
+/// and the number the next one gets.
 struct Table
-    next:   Int
-    opened: Map<Int, Opened>
+    next:   Int = 1
+    opened: Map<Int, Opened> = {}
 end
 
 /// An open file: the handle, the directory it is in and its path there,
@@ -62,61 +58,19 @@ once open_create = 0x4
 
 once open_delete_on_close = 0x8
 
-/// No files open, in `place`.
-fn files(place: Place) -> Files
-    slot = Channel.buffered<Table>(1)
-    _ = Sender.send(slot.sender, Table{next: 1, opened: {}})
-    Files{slot:, place:}
+/// `entry` added to `table`, and the number it is given.
+fn add(table: Table, entry: Opened) -> (Int, Table)
+    (table.next, {..table, next: table.next + 1, opened: Map.put(table.opened, table.next, entry)})
 end
 
-fn take(files: Files) -> Table
-    case Receiver.receive(files.slot.receiver)
-        Some(table) -> table
-        None        -> unreachable "nothing closes the files' channel"
-    end
-end
-
-fn put(files: Files, table: Table)
-    _ = Sender.send(files.slot.sender, table)
-end
-
-/// The open file `fd` names.
-fn opened(files: Files, fd: Int) -> Option<Opened>
-    table = take(files)
-    defer put(files, table)
-    Map.get(table.opened, fd)
-end
-
-/// `opened` added, and the number it is given.
-fn add(files: Files, entry: Opened) -> Int
-    table = take(files)
-
-    defer put(
-        files,
-        {..table, next: table.next + 1, opened: Map.put(table.opened, table.next, entry)},
-    )
-
-    table.next
-end
-
-/// The file `fd` names, taken out.
-fn remove(files: Files, fd: Int) -> Option<Opened>
-    table = take(files)
-    defer put(files, {..table, opened: Map.remove(table.opened, fd)})
-    Map.get(table.opened, fd)
-end
-
-/// Every file still open closed, a temporary one deleted: what is left
-/// when an engine stops before SQLite closed them. The place's directories
-/// are closed too when the connection opened them.
-fn close_all(files: Files)
-    table = take(files)
-    defer put(files, {..table, opened: {}})
+/// Every file still open in `table` closed, a temporary one deleted: what
+/// is left when an engine stops before SQLite closed them, or after it
+/// trapped. The place's directories are closed too when the connection
+/// opened them.
+fn close_all(table: Table, place: Place)
     Iter.each(table.opened, fn (_, entry) -> closed?(entry))
 
-    if files.place.owned then
-        Iter.each(Option.values([files.place.dir, files.place.temp]), Dir.close)
-    end
+    if place.owned then Iter.each(Option.values([place.dir, place.temp]), Dir.close)
 end
 
 fn closed?(entry: Opened) -> Bool
@@ -129,52 +83,60 @@ fn closed?(entry: Opened) -> Bool
     shut
 end
 
-/// The imports the engine calls, over `files`.
-fn imports(files: Files) -> List<Import>
+/// The imports the engine calls, for files in `place`.
+fn imports(place: Place) -> List<Import<Table>>
     [
-        answering("open", [.I32, .I32, .I32], [.I32], fn memory, args ->
+        changing("open", [.I32, .I32, .I32], [.I32], fn memory, table, args ->
             case args
                 [.I32(at), .I32(length), .I32(flags)] ->
-                    [.I32(open(files, memory, at, length, flags))]
+                    (fd, after) = open(place, table, memory, at, length, flags)
+                    ([.I32(fd)], after)
 
                 _ ->
-                    []
+                    ([], table)
             end
         end),
-        answering("close", [.I32], [.I32], fn _, args ->
+        changing("close", [.I32], [.I32], fn _, table, args ->
             case args
                 [.I32(fd)] ->
-                    done = remove(files, fd) |> Option.map(closed?) |> Option.with_default(False)
-                    [.I32(if done then 0 else -1)]
+                    done =
+                        Map.get(table.opened, fd)
+                        |> Option.map(closed?)
+                        |> Option.with_default(False)
+
+                    (
+                        [.I32(if done then 0 else -1)],
+                        {..table, opened: Map.remove(table.opened, fd)},
+                    )
 
                 _ ->
-                    []
+                    ([], table)
             end
         end),
-        answering("read", [.I32, .I32, .I32, .I64], [.I32], fn memory, args ->
+        reading("read", [.I32, .I32, .I32, .I64], [.I32], fn memory, table, args ->
             case args
                 [.I32(fd), .I32(at), .I32(amount), .I64(offset)] ->
-                    [.I32(read(files, memory, fd, at, amount, offset))]
+                    [.I32(read(table, memory, fd, at, amount, offset))]
 
                 _ ->
                     []
             end
         end),
-        answering("write", [.I32, .I32, .I32, .I64], [.I32], fn memory, args ->
+        reading("write", [.I32, .I32, .I32, .I64], [.I32], fn memory, table, args ->
             case args
                 [.I32(fd), .I32(at), .I32(amount), .I64(offset)] ->
-                    [.I32(write(files, memory, fd, at, amount, offset))]
+                    [.I32(write(table, memory, fd, at, amount, offset))]
 
                 _ ->
                     []
             end
         end),
-        answering("truncate", [.I32, .I64], [.I32], fn _, args ->
+        reading("truncate", [.I32, .I64], [.I32], fn _, table, args ->
             case args
                 [.I32(fd), .I64(size)] ->
                     [
                         .I32(
-                            on_file(files, fd, fn f ->
+                            on_file(table, fd, fn f ->
                                 File.truncate(f.file, try NonNegativeInt.option_from(size))
                                 |> Result.to_option()
                             end)
@@ -185,17 +147,17 @@ fn imports(files: Files) -> List<Import>
                     []
             end
         end),
-        answering("sync", [.I32, .I32], [.I32], fn _, args ->
+        reading("sync", [.I32, .I32], [.I32], fn _, table, args ->
             case args
-                [.I32(fd), .I32(how)] -> [.I32(on_file(files, fd, fn f -> sync(f, how)))]
+                [.I32(fd), .I32(how)] -> [.I32(on_file(table, fd, fn f -> sync(f, how)))]
                 _                     -> []
             end
         end),
-        answering("size", [.I32], [.I64], fn _, args ->
+        reading("size", [.I32], [.I64], fn _, table, args ->
             size =
                 case args
                     [.I32(fd)] ->
-                        opened(files, fd)
+                        Map.get(table.opened, fd)
                         |> Option.flat_map(fn f -> File.size(f.file) |> Result.to_option())
 
                     _ ->
@@ -204,27 +166,27 @@ fn imports(files: Files) -> List<Import>
 
             [.I64(Option.with_default(size, -1))]
         end),
-        answering("lock", [.I32, .I32, .I32], [.I64], fn _, args ->
+        reading("lock", [.I32, .I32, .I32], [.I64], fn _, table, args ->
             case args
-                [.I32(fd), .I32(level), .I32(wanted)] -> [.I64(locked(files, fd, level, wanted))]
+                [.I32(fd), .I32(level), .I32(wanted)] -> [.I64(locked(table, fd, level, wanted))]
                 _                                     -> []
             end
         end),
-        answering("unlock", [.I32, .I32, .I32], [.I32], fn _, args ->
+        reading("unlock", [.I32, .I32, .I32], [.I32], fn _, table, args ->
             case args
                 [.I32(fd), .I32(level), .I32(wanted)] ->
-                    [.I32(moved(files, fd, level, wanted, lower))]
+                    [.I32(moved(table, fd, level, wanted, lower))]
 
                 _ ->
                     []
             end
         end),
-        answering("reserved", [.I32, .I32], [.I32], fn _, args ->
+        reading("reserved", [.I32, .I32], [.I32], fn _, table, args ->
             case args
                 [.I32(fd), .I32(level)] ->
                     [
                         .I32(
-                            opened(files, fd)
+                            Map.get(table.opened, fd)
                             |> Option.map(fn f -> reserved(f.file, level))
                             |> Option.with_default(-1)
                         ),
@@ -234,25 +196,25 @@ fn imports(files: Files) -> List<Import>
                     []
             end
         end),
-        answering("delete", [.I32, .I32, .I32], [.I32], fn memory, args ->
+        reading("delete", [.I32, .I32, .I32], [.I32], fn memory, _, args ->
             case args
                 [.I32(at), .I32(length), .I32(sync_dir)] ->
-                    [.I32(delete(files, memory, at, length, sync_dir != 0))]
+                    [.I32(delete(place, memory, at, length, sync_dir != 0))]
 
                 _ ->
                     []
             end
         end),
-        answering("access", [.I32, .I32, .I32], [.I32], fn memory, args ->
+        reading("access", [.I32, .I32, .I32], [.I32], fn memory, _, args ->
             case args
                 [.I32(at), .I32(length), .I32(flags)] ->
-                    [.I32(access(files, memory, at, length, flags))]
+                    [.I32(access(place, memory, at, length, flags))]
 
                 _ ->
                     []
             end
         end),
-        answering("random", [.I32, .I32], [.I32], fn memory, args ->
+        reading("random", [.I32, .I32], [.I32], fn memory, _, args ->
             case args
                 [.I32(at), .I32(length)] ->
                     data = random.secure_bytes(
@@ -269,7 +231,7 @@ fn imports(files: Files) -> List<Import>
         // While the task is stopping a sleep ends at once: the busy handler
         // that sleeps gives up sooner, and the statement ends.
         {
-            ..answering("sleep", [.I32], [.I32], fn _, args ->
+            ..reading("sleep", [.I32], [.I32], fn _, _, args ->
                 case args
                     [.I32(micros)] ->
                         timer.sleep(Duration.microseconds(micros))
@@ -281,10 +243,10 @@ fn imports(files: Files) -> List<Import>
             end),
             stopping: Some([.I32(0)]),
         },
-        answering("now", [], [.I64], fn _, _ ->
+        reading("now", [], [.I64], fn _, _, _ ->
             [.I64(Instant.as_nanos(Instant.now()) / 1_000_000)]
         end),
-        answering("local_offset", [.I64], [.I32], fn _, args ->
+        reading("local_offset", [.I64], [.I32], fn _, _, args ->
             case args
                 [.I64(seconds)] -> [.I32(local_offset(seconds))]
                 _               -> []
@@ -292,7 +254,7 @@ fn imports(files: Files) -> List<Import>
         end),
         // SQLite's progress handler: a statement stops when its task does.
         {
-            ..answering("stop", [], [.I32], fn _, _ -> [.I32(0)]),
+            ..reading("stop", [], [.I32], fn _, _, _ -> [.I32(0)]),
             stopping: Some([.I32(1)]),
         },
     ]
@@ -303,26 +265,36 @@ end
 /// I32 when the machine's zone has no name (`DateTime.local_zone`).
 fn local_offset(seconds: Int) -> Int
     DateTime.local_zone()
-    |> Result.flat_map(&DateTime.from_instant_in(Instant.from_seconds(seconds), &1))
-    |> Result.map(&Duration.as_seconds(DateTime.offset(&1)))
+    |> Result.flat_map(fn zone -> DateTime.from_instant_in(Instant.from_seconds(seconds), zone))
+    |> Result.map(fn moment -> Duration.as_seconds(DateTime.offset(moment)))
     |> Result.with_default(-2_147_483_648)
 end
 
-/// The import `vfs.name`, whose function answers its results; an answer
-/// that is not its results traps the call.
-fn answering(
+/// The import `vfs.name`, whose function answers its results and the
+/// table after it; an answer that is not its results traps the call.
+fn changing(
     name:    String,
     params:  List<wasm.ValueType>,
     results: List<wasm.ValueType>,
-    answer:  (Memory, List<Value>) -> List<Value>,
-) -> Import
+    answer:  (Memory, Table, List<Value>) -> (List<Value>, Table),
+) -> Import<Table>
     Import{
         module: "vfs",
         name:,
         params:,
         results:,
-        run: fn memory, args -> Ok(answer(memory, args)),
+        run: fn memory, table, args -> Ok(answer(memory, table, args)),
     }
+end
+
+/// `changing` for an import that leaves the table as it is.
+fn reading(
+    name:    String,
+    params:  List<wasm.ValueType>,
+    results: List<wasm.ValueType>,
+    answer:  (Memory, Table, List<Value>) -> List<Value>,
+) -> Import<Table>
+    changing(name, params, results, fn memory, table, args -> (answer(memory, table, args), table))
 end
 
 /// The `length` bytes of the module's memory at `at` as text: a name.
@@ -333,8 +305,8 @@ fn name(memory: Memory, at: Int, length: Int) -> Option<String>
 end
 
 /// The file `fd` names, `run` on it: 0 for done, -1 for a failure.
-fn on_file(files: Files, fd: Int, run: (Opened) -> Option<Unit>) -> Int
-    case opened(files, fd) |> Option.flat_map(run)
+fn on_file(table: Table, fd: Int, run: (Opened) -> Option<Unit>) -> Int
+    case Map.get(table.opened, fd) |> Option.flat_map(run)
         Some(_) -> 0
         None    -> -1
     end
@@ -342,25 +314,33 @@ end
 
 /// Opens the file named at `at` under the database's directory, or a
 /// fresh temporary file for a name of no bytes: its number, negative when
-/// it is open only to read, or 0 when it cannot be opened. A file that may
-/// not be written is opened to read, as SQLite asks of its Unix layer.
-fn open(files: Files, memory: Memory, at: Int, length: Int, flags: Int) -> Int
+/// it is open only to read, or 0 when it cannot be opened, and the table
+/// with it. A file that may not be written is opened to read, as SQLite
+/// asks of its Unix layer.
+fn open(
+    place:  Place,
+    table:  Table,
+    memory: Memory,
+    at:     Int,
+    length: Int,
+    flags:  Int,
+) -> (Int, Table)
     temporary = length == 0
 
     named =
         if temporary then
-            Option.or_else(files.place.temp, fn -> files.place.dir)
+            Option.or_else(place.temp, fn -> place.dir)
             |> Option.flat_map(fn d ->
                 Dir.make_temp_file(d) |> Result.to_option() |> Option.map(fn n -> (d, n))
             end)
         else
-            files.place.dir
+            place.dir
             |> Option.flat_map(fn d -> name(memory, at, length) |> Option.map(fn n -> (d, n)))
         end
 
     case named
         None ->
-            0
+            (0, table)
 
         Some((d, p)) ->
             access =
@@ -376,16 +356,24 @@ fn open(files: Files, memory: Memory, at: Int, length: Int, flags: Int) -> Int
 
             case Dir.open_file(d, p, access:)
                 Ok(file) ->
-                    add(files, Opened{file:, dir: d, path: p, temporary: deleted})
+                    add(table, Opened{file:, dir: d, path: p, temporary: deleted})
 
                 Err(Error.PermissionDenied{..}) when access != Access.Read ->
                     case Dir.open_file(d, p, access: Access.Read)
-                        Ok(file) -> -add(files, Opened{file:, dir: d, path: p, temporary: deleted})
-                        Err(_)   -> 0
+                        Ok(file) ->
+                            (fd, after) = add(
+                                table,
+                                Opened{file:, dir: d, path: p, temporary: deleted},
+                            )
+
+                            (-fd, after)
+
+                        Err(_) ->
+                            (0, table)
                     end
 
                 Err(_) ->
-                    0
+                    (0, table)
             end
     end
 end
@@ -393,11 +381,11 @@ end
 /// Reads `amount` bytes at `offset` of the file `fd` names into the
 /// module's memory at `at`: the number read, fewer at the end of the
 /// file, or -1.
-fn read(files: Files, memory: Memory, fd: Int, at: Int, amount: Int, offset: Int) -> Int
+fn read(table: Table, memory: Memory, fd: Int, at: Int, amount: Int, offset: Int) -> Int
     if offset < 0 then return -1
-    if amount < 1 then return if opened(files, fd) is Some(_) then 0 else -1
+    if amount < 1 then return if Map.get(table.opened, fd) is Some(_) then 0 else -1
 
-    case opened(files, fd)
+    case Map.get(table.opened, fd)
         None ->
             -1
 
@@ -417,8 +405,8 @@ end
 
 /// Writes the `amount` bytes of the module's memory at `at` into the file
 /// `fd` names at `offset`: 0, or -1 for a failure.
-fn write(files: Files, memory: Memory, fd: Int, at: Int, amount: Int, offset: Int) -> Int
-    on_file(files, fd, fn f ->
+fn write(table: Table, memory: Memory, fd: Int, at: Int, amount: Int, offset: Int) -> Int
+    on_file(table, fd, fn f ->
         data = Memory.read(memory, at, amount) |> try Result.to_option()
         position = try NonNegativeInt.option_from(offset)
         File.write_at(f.file, position, data) |> Result.to_option()
@@ -480,12 +468,12 @@ once level_exclusive = 4
 /// transaction starts, and no other handle changes it while this one
 /// holds SHARED, so the engine keeps it until it writes or lets go of its
 /// lock. 0 there is no size.
-fn locked(files: Files, fd: Int, level: Int, wanted: Int) -> Int
-    answer = moved(files, fd, level, wanted, raise)
+fn locked(table: Table, fd: Int, level: Int, wanted: Int) -> Int
+    answer = moved(table, fd, level, wanted, raise)
     if level != 0 or answer != level_shared * 4 then return answer
 
     size =
-        opened(files, fd)
+        Map.get(table.opened, fd)
         |> Option.flat_map(fn f -> File.size(f.file) |> Result.to_option())
         |> Option.map(fn n -> (n + 1) * 256)
         |> Option.with_default(0)
@@ -497,13 +485,13 @@ end
 /// the level reached times 4, plus 0 when done, 1 when another handle's
 /// lock is in the way, and 2 for a failure.
 fn moved(
-    files:  Files,
+    table:  Table,
     fd:     Int,
     level:  Int,
     wanted: Int,
     move:   (File, Int, Int) -> (Int, Int),
 ) -> Int
-    case opened(files, fd)
+    case Map.get(table.opened, fd)
         Some(f) ->
             (reached, status) = move(f.file, level, wanted)
             reached * 4 + status
@@ -617,8 +605,8 @@ end
 /// Deletes the file named at `at` under the database's directory, syncing
 /// its directory after when `sync_dir`: 0 for done, 1 for no such file, -1
 /// for a failure.
-fn delete(files: Files, memory: Memory, at: Int, length: Int, sync_dir: Bool) -> Int
-    case (files.place.dir, name(memory, at, length))
+fn delete(place: Place, memory: Memory, at: Int, length: Int, sync_dir: Bool) -> Int
+    case (place.dir, name(memory, at, length))
         (Some(d), Some(p)) ->
             case Dir.remove(d, p)
                 Err(Error.NotFound{..}) ->
@@ -649,9 +637,9 @@ end
 /// Whether the file named at `at` under the database's directory is there
 /// and not empty (`flags` 0) or there and writable (`flags` 1): 1 or 0, as
 /// SQLite's Unix layer answers.
-fn access(files: Files, memory: Memory, at: Int, length: Int, flags: Int) -> Int
+fn access(place: Place, memory: Memory, at: Int, length: Int, flags: Int) -> Int
     found =
-        files.place.dir
+        place.dir
         |> Option.flat_map(fn d ->
             name(memory, at, length)
             |> Option.flat_map(fn p -> Dir.metadata(d, p) |> Result.to_option())

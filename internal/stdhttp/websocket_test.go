@@ -11,7 +11,7 @@ import std::io
 import std::log.Logger
 import std::duration.Duration
 import std::supervisors.Supervisor
-import std::tasks.Task
+import std::tasks.{Owner, Task}
 import std::timer
 import std::tls.{Certificate, ClientConfig, Roots, ServerConfig}
 import std::url.Url
@@ -31,9 +31,9 @@ fn chat(request: Request) -> Response
 
     websocket.accept(request, options, fn ws ->
         _ = WebSocket.each(ws, fn message ->
-            concurrent
-                a = Task.spawn(fn -> WebSocket.send(ws, message))
-                b = Task.spawn(fn -> WebSocket.send(ws, message))
+            concurrent scope
+                a = Task.spawn(scope, fn -> WebSocket.send(ws, message))
+                b = Task.spawn(scope, fn -> WebSocket.send(ws, message))
                 _ = Task.await(a)
                 _ = Task.await(b)
             end
@@ -53,7 +53,7 @@ fn main()
         |> http.log_requests(Logger.discard())
 
     listener = must http.listen(Server{address: "127.0.0.1:0", tls: Some(ServerConfig{certificates: [certificate]})})
-    _ = Supervisor.spawn(App.web, fn -> http.serve(listener, app, App.web))
+    _ = Owner.spawn(App.web, fn -> http.serve(listener, app, App.web))
 
     options = ConnectOptions{
         protocols: ["other", "chat"],

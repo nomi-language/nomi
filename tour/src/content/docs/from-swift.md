@@ -19,7 +19,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 |---|---|
 | `let x = 1`, `var x` | `x = 1`. There is no `var`; a later `x = ...` binds the name again. |
 | `coffee.price()` | `Priced.price(coffee)`, or `T.price(item)` in a generic |
-| `xs.filter { $0 > 1 }` | `Iter.filter(xs, &(&1 > 1))` |
+| `xs.filter { $0 > 1 }` | `Iter.filter(xs, fn x -> x > 1)` |
 | `(a, b)`, `pair.0` | `(a, b)`, `pair.first` |
 | `Int?`, `if let x = option`, `guard let` | `Option<Int>`; `case`, `if Some(x) = option then ..`, or `try` |
 | `throws`, `try`, `do / catch` | Return `Result<T, E>`; `try` passes an `Err` up, as Swift's `try` does in a `throws` function, and there is no `catch` |
@@ -44,7 +44,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `"\(name) has \(n)"` | `"${name} has ${n}"` |
 | Foundation's `Decimal(string: "1.50")` | `1.50d`, a `Decimal` literal, in the language: `0.1d + 0.2d == 0.3d`. See [Exact arithmetic with `Decimal`](/scalars-and-strings/#exact-arithmetic-with-decimal). |
 | `defer { file.close() }` | `defer Reader.close_quietly(r)`: one call, run when the block ends. The checker requires it for a resource, and `defer on error` runs only when the function fails. |
-| `async let`, `TaskGroup` | `Task.spawn` and `Task.await` inside `concurrent` ... `end` |
+| `async let`, `TaskGroup` | `Task.spawn(scope, f)` and `Task.await` inside `concurrent scope` ... `end` |
 | `#expect(a == b)`, `XCTAssertEqual(a, b)` | `assert a == b` in a `test "name"` .. `end` |
 | The files of a module see each other with no `import` | Each file imports what it uses from another: `import db::posts`, then `posts.find(1)` |
 | `public`, `internal` by default, `fileprivate` | `pub`, unmarked, `private`: the same three levels, with the same default. Swift's `private` inside a type, kept to that scope, has no match |

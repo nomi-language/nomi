@@ -39,7 +39,7 @@ var infiniteIterCases = []infiniteIterCase{
 	// Sources.
 	{"repeat", []string{"Iter.repeat"}, pipe("Iter.repeat(1)", " |> Iter.to_list()"), true},
 	{"from", []string{"Iter.from"}, pipe("Iter.from(0)", " |> Iter.to_list()"), true},
-	{"iterate", []string{"Iter.iterate"}, pipe("Iter.iterate(1, &(&1 + 1))", " |> Iter.to_list()"), true},
+	{"iterate", []string{"Iter.iterate"}, pipe("Iter.iterate(1, fn x -> x + 1)", " |> Iter.to_list()"), true},
 	{"iterate that can break", []string{"Iter.iterate"}, pipe("Iter.iterate(0, fn n ->\n        if n > 2 then\n            break n\n        else\n            n + 1\n        end\n    end)", " |> Iter.to_list()"), false},
 	{"Range.from", []string{"Range.from"}, pipe("Range.from(1)", " |> Iter.to_list()"), true},
 	{"Range.from at the bound", []string{"Range.from"}, pipe("Range.from(9_223_090_561_878_065_151)", " |> Iter.to_list()"), true},
@@ -55,17 +55,17 @@ var infiniteIterCases = []infiniteIterCase{
 	{"Range.step_by down near -2^63", []string{"Range.step_by"}, pipe("Range.from(-9_223_372_036_854_775_000) |> Range.step_by(-1)", " |> Iter.count()"), true},
 	{"Range.step_by that does not move", []string{"Range.step_by"}, pipe("Range.from(1) |> Range.step_by(0)", " |> Iter.to_list()"), false},
 	// Adapters, each between a hidden infinite source and a terminal.
-	{"map", []string{"Iter.map"}, pipe("Iter.from(0)", " |> Iter.map(&(&1 * 2)) |> Iter.to_list()"), true},
+	{"map", []string{"Iter.map"}, pipe("Iter.from(0)", " |> Iter.map(fn x -> x * 2) |> Iter.to_list()"), true},
 	{"map that can break", []string{"Iter.map"}, pipe("Iter.from(0)", " |> Iter.map(fn x ->\n        if x > 2 then\n            break x\n        else\n            x\n        end\n    end) |> Iter.to_list()"), false},
-	{"filter", []string{"Iter.filter"}, pipe("Iter.from(0)", " |> Iter.filter(&(&1 > 3)) |> Iter.to_list()"), true},
-	{"reject", []string{"Iter.reject"}, pipe("Iter.from(0)", " |> Iter.reject(&(&1 > 3)) |> Iter.to_list()"), true},
+	{"filter", []string{"Iter.filter"}, pipe("Iter.from(0)", " |> Iter.filter(fn x -> x > 3) |> Iter.to_list()"), true},
+	{"reject", []string{"Iter.reject"}, pipe("Iter.from(0)", " |> Iter.reject(fn x -> x > 3) |> Iter.to_list()"), true},
 	{"filter that can break", []string{"Iter.filter"}, pipe("Iter.from(0)", " |> Iter.filter(fn x ->\n        if x > 2 then\n            break False\n        else\n            True\n        end\n    end) |> Iter.to_list()"), false},
 	{"drop", []string{"Iter.drop"}, pipe("Iter.from(0)", " |> Iter.drop(2) |> Iter.to_list()"), true},
-	{"drop_while", []string{"Iter.drop_while"}, pipe("Iter.from(0)", " |> Iter.drop_while(&(&1 < 10)) |> Iter.to_list()"), true},
+	{"drop_while", []string{"Iter.drop_while"}, pipe("Iter.from(0)", " |> Iter.drop_while(fn x -> x < 10) |> Iter.to_list()"), true},
 	{"with_index", []string{"Iter.with_index"}, pipe("Iter.from(0)", " |> Iter.with_index() |> Iter.to_list()"), true},
 	{"intersperse", []string{"Iter.intersperse"}, pipe("Iter.from(0)", " |> Iter.intersperse(-1) |> Iter.to_list()"), true},
 	{"scan", []string{"Iter.scan"}, pipe("Iter.from(0)", " |> Iter.scan(0, fn total, x -> total + x) |> Iter.to_list()"), true},
-	{"chunk_by", []string{"Iter.chunk_by"}, pipe("Iter.from(0)", " |> Iter.chunk_by(&(&1 / 4)) |> Iter.to_list()"), true},
+	{"chunk_by", []string{"Iter.chunk_by"}, pipe("Iter.from(0)", " |> Iter.chunk_by(fn x -> x / 4) |> Iter.to_list()"), true},
 	{"chunk_equal", []string{"Iter.chunk_equal"}, pipe("Iter.repeat(1)", " |> Iter.chunk_equal() |> Iter.to_list()"), true},
 	{"flat_map", []string{"Iter.flat_map"}, pipe("Iter.from(0)", " |> Iter.flat_map(fn x -> [x, x]) |> Iter.to_list()"), true},
 	{"flatten", []string{"Iter.flatten"}, pipe("Iter.repeat([1])", " |> Iter.flatten() |> Iter.to_list()"), true},
@@ -91,7 +91,7 @@ var infiniteIterCases = []infiniteIterCase{
 		return "Iter.zip(" + src("Iter.from(0)") + ", [\"a\"]) |> Iter.to_list()"
 	}, false},
 	{"take", []string{"Iter.take"}, pipe("Iter.from(0)", " |> Iter.take(3) |> Iter.to_list()"), false},
-	{"take_while", []string{"Iter.take_while"}, pipe("Iter.from(0)", " |> Iter.take_while(&(&1 < 3)) |> Iter.to_list()"), false},
+	{"take_while", []string{"Iter.take_while"}, pipe("Iter.from(0)", " |> Iter.take_while(fn x -> x < 3) |> Iter.to_list()"), false},
 	// A reader's lines and chunks end with the stream, though each is
 	// built over an endless `Iter.repeat`.
 	{"Reader.lines", []string{"Reader.lines"}, pipe(`Reader.lines(Reader.from_text("a\nb"))`, " |> Iter.to_list()"), false},
@@ -102,7 +102,7 @@ var infiniteIterCases = []infiniteIterCase{
 	{"to_set", []string{"Iter.to_set"}, pipe("Iter.from(0)", " |> Iter.to_set()"), true},
 	{"to_map", []string{"Iter.to_map"}, pipe("Iter.from(0) |> Iter.map(fn x -> (x, x))", " |> Iter.to_map()"), true},
 	{"count", []string{"Iter.count"}, pipe("Iter.repeat(1)", " |> Iter.count()"), true},
-	{"count_by", []string{"Iter.count_by"}, pipe("Iter.from(0)", " |> Iter.count_by(&(&1 > 3))"), true},
+	{"count_by", []string{"Iter.count_by"}, pipe("Iter.from(0)", " |> Iter.count_by(fn x -> x > 3)"), true},
 	{"last", []string{"Iter.last"}, pipe("Iter.from(0)", " |> Iter.last()"), true},
 	{"reverse", []string{"Iter.reverse"}, pipe("Iter.from(0)", " |> Iter.reverse()"), true},
 	{"transpose", []string{"Iter.transpose"}, pipe("Iter.repeat([1])", " |> Iter.transpose()"), true},
@@ -110,7 +110,7 @@ var infiniteIterCases = []infiniteIterCase{
 	{"combinations", []string{"Iter.combinations"}, pipe("Iter.from(0)", " |> Iter.combinations(2)"), true},
 	{"sort", []string{"Iter.sort"}, pipe("Iter.from(0)", " |> Iter.sort()"), true},
 	{"sort_by", []string{"Iter.sort_by"}, pipe("Iter.from(0)", " |> Iter.sort_by(fn x -> 0 - x)"), true},
-	{"sort_with", []string{"Iter.sort_with"}, pipe("Iter.from(0)", " |> Iter.sort_with(&Int.compare(&1, &2))"), true},
+	{"sort_with", []string{"Iter.sort_with"}, pipe("Iter.from(0)", " |> Iter.sort_with(Int.compare)"), true},
 	{"partition", []string{"Iter.partition"}, pipe("Iter.from(0)", " |> Iter.partition(fn x -> x > 1)"), true},
 	{"group_by", []string{"Iter.group_by"}, pipe("Iter.from(0)", " |> Iter.group_by(fn x -> Int.remainder(x, 2))"), true},
 	{"frequencies", []string{"Iter.frequencies"}, pipe("Iter.from(0)", " |> Iter.frequencies()"), true},
@@ -121,10 +121,10 @@ var infiniteIterCases = []infiniteIterCase{
 	{"sum", []string{"Iter.sum"}, pipe("Iter.from(0)", " |> Iter.sum()"), true},
 	// Ones, so the product never overflows and only the endless source can end it.
 	{"product", []string{"Iter.product"}, pipe("Iter.repeat(1)", " |> Iter.product()"), true},
-	{"sum_by", []string{"Iter.sum_by"}, pipe("Iter.from(0)", " |> Iter.sum_by(&(&1 + 1))"), true},
-	{"product_by", []string{"Iter.product_by"}, pipe("Iter.repeat(0)", " |> Iter.product_by(&(&1 + 1))"), true},
+	{"sum_by", []string{"Iter.sum_by"}, pipe("Iter.from(0)", " |> Iter.sum_by(fn x -> x + 1)"), true},
+	{"product_by", []string{"Iter.product_by"}, pipe("Iter.repeat(0)", " |> Iter.product_by(fn x -> x + 1)"), true},
 	{"mean", []string{"Iter.mean"}, pipe("Iter.from(0)", " |> Iter.mean()"), true},
-	{"mean_by", []string{"Iter.mean_by"}, pipe("Iter.repeat(1.5)", " |> Iter.mean_by(&(&1 * 2.0))"), true},
+	{"mean_by", []string{"Iter.mean_by"}, pipe("Iter.repeat(1.5)", " |> Iter.mean_by(fn x -> x * 2.0)"), true},
 	{"reduce", []string{"Iter.reduce"}, pipe("Iter.repeat(1)", " |> Iter.reduce(0, fn total, x -> total + x)"), true},
 	{"reduce that can break", []string{"Iter.reduce"}, pipe("Iter.from(0)", " |> Iter.reduce(0, fn total, x ->\n        if x > 4 then\n            break total\n        else\n            total + x\n        end\n    end)"), false},
 	{"each", []string{"Iter.each"}, pipe("Iter.repeat(1)", " |> Iter.each(fn _x -> Unit)"), true},
@@ -133,20 +133,23 @@ var infiniteIterCases = []infiniteIterCase{
 	{"String.join", []string{"String.join"}, pipe("Iter.repeat(\"a\")", " |> String.join(\", \")"), true},
 	{"Result.partition", []string{"Result.partition"}, pipe("Iter.repeat(ok)", " |> Result.partition()"), true},
 	{"Task.spawn_all", []string{"Task.spawn_all"}, func(src func(string) string) string {
-		return "concurrent\n        " + src("Iter.repeat(1)") + " |> Task.spawn_all(&(&1 * 2), max_running: 2) |> Task.await_all()\n    end"
+		return "concurrent scope\n        Task.spawn_all(scope, " + src("Iter.repeat(1)") + ", fn x -> x * 2, max_running: 2) |> Task.await_all()\n    end"
+	}, true},
+	{"Task.spawn_each", []string{"Task.spawn_each"}, func(src func(string) string) string {
+		return "concurrent scope\n        Task.spawn_each(scope, " + src("Iter.repeat(1)") + ", fn _x -> Unit) |> Iter.count()\n    end"
 	}, true},
 	// Terminals that may stop early.
-	{"find", []string{"Iter.find"}, pipe("Iter.from(0)", " |> Iter.find(&(&1 > 3))"), false},
+	{"find", []string{"Iter.find"}, pipe("Iter.from(0)", " |> Iter.find(fn x -> x > 3)"), false},
 	{"reduce_ok", []string{"Iter.reduce_ok"}, pipe("Iter.from(0)", " |> Iter.reduce_ok(0, fn total, x -> if x > 4 then Err(total) else Ok(total + x))"), false},
 	{"find_map", []string{"Iter.find_map"}, pipe("Iter.from(0)", " |> Iter.find_map(fn x -> if x > 3 then Some(x) else None)"), false},
-	{"find_index", []string{"Iter.find_index"}, pipe("Iter.from(0)", " |> Iter.find_index(&(&1 > 3))"), false},
+	{"find_index", []string{"Iter.find_index"}, pipe("Iter.from(0)", " |> Iter.find_index(fn x -> x > 3)"), false},
 	{"first", []string{"Iter.first"}, pipe("Iter.repeat(1)", " |> Iter.first()"), false},
 	{"get", []string{"Iter.get"}, pipe("Iter.from(0)", " |> Iter.get(4)"), false},
-	{"any_match?", []string{"Iter.any_match?"}, pipe("Iter.from(0)", " |> Iter.any_match?(&(&1 == 7))"), false},
-	{"all_match?", []string{"Iter.all_match?"}, pipe("Iter.from(0)", " |> Iter.all_match?(&(&1 < 7))"), false},
+	{"any_match?", []string{"Iter.any_match?"}, pipe("Iter.from(0)", " |> Iter.any_match?(fn x -> x == 7)"), false},
+	{"all_match?", []string{"Iter.all_match?"}, pipe("Iter.from(0)", " |> Iter.all_match?(fn x -> x < 7)"), false},
 	{"contains", []string{"Iter.contains?"}, pipe("Iter.from(0)", " |> Iter.contains?(1_000)"), false},
 	{"empty?", []string{"Iter.empty?"}, pipe("Iter.from(0)", " |> Iter.empty?()"), false},
-	{"each_while?", []string{"Iter.each_while?"}, pipe("Iter.from(0)", " |> Iter.each_while?(&(&1 < 3))"), false},
+	{"each_while?", []string{"Iter.each_while?"}, pipe("Iter.from(0)", " |> Iter.each_while?(fn x -> x < 3)"), false},
 	{"known_count", []string{"Iter.known_count"}, pipe("Iter.from(0)", " |> Iter.known_count()"), false},
 	{"infinite?", []string{"Iter.infinite?"}, pipe("Iter.from(0)", " |> Iter.infinite?()"), false},
 	{"Option.collect", []string{"Option.collect"}, pipe("Range.naturals() |> Iter.map(fn n -> if n < 3 then Option.Some(n) else Option.None)", " |> Option.collect()"), false},
@@ -168,9 +171,6 @@ var infiniteIterRuntimeSources = map[string]string{
 // infiniteIterUntested names the std functions the agreement test does not
 // run, with the reason.
 var infiniteIterUntested = map[string]string{
-	// It runs only during a boot, against an application's supervisor
-	// field; the checker's own tests cover it.
-	"Supervisor.spawn_all": "needs an application boot",
 	// `Iter.loop` takes no source.
 	"Iter.loop": "takes no iterator",
 }

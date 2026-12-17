@@ -1,0 +1,168 @@
+// std/actors: a change sent later with `send_after`, and one sent only
+// when the inbox has room with `send_or_drop`.
+import
+    std::actors.{self, Actor}
+    std::actors.Turn.{Ready, Wait}
+    std::duration.Duration
+    std::instant.Monotonic
+    std::tasks.Owner
+    std::testing.Clock
+    std::timer
+end
+
+fn report(to: Actor<List<Int>>, n: Int) -> Unit
+    _ = Actor.update(to, fn list -> Ready([..list, n]))
+end
+
+// An actor that runs the changes `echo` makes.
+fn echoes(owner: Owner, inbox: PositiveInt = 64) -> Actor<Unit>
+    Actor.new(owner, Unit, inbox:)
+end
+
+// The change that adds `n` to `seen`.
+fn echo(seen: Actor<List<Int>>, n: Int) -> (Unit) -> Unit
+    fn _ -> report(seen, n)
+end
+
+// The change that takes five seconds, then adds `n` to `seen`.
+fn slow(seen: Actor<List<Int>>, n: Int) -> (Unit) -> Unit
+    fn _ ->
+        timer.sleep(Duration.seconds(5))
+        report(seen, n)
+    end
+end
+
+// What `seen` holds.
+fn all_of(seen: Actor<List<Int>>) -> Result<List<Int>, actors.Error>
+    Actor.get(seen, fn ns -> Ready(ns))
+end
+
+// Waits until a stamp has arrived, and takes the oldest not yet read.
+fn next(stamps: Actor<List<Duration>>) -> Result<Duration, actors.Error>
+    Actor.get_and_update(stamps, fn arrived ->
+        case arrived
+            [first, ..rest] -> Ready((first, rest))
+            []              -> Wait
+        end
+    end)
+end
+
+// The change that stamps how long after `from` it arrived.
+fn stamp(from: Monotonic) -> (List<Duration>) -> List<Duration>
+    fn arrived -> [..arrived, Monotonic.elapsed(from)]
+end
+
+group "a change sent later"
+    clock Clock.Virtual
+
+    test "send_after sends at its time and not before"
+        start = Monotonic.now()
+
+        (now, later) =
+            concurrent scope
+                stamps = Actor.new(scope, [])
+                Actor.send_after(stamps, Duration.seconds(5), stamp(start))
+                Actor.send_after(stamps, Duration.seconds(0), stamp(start))
+                now = next(stamps)
+                // Every task waits now, and only the pending send_after can
+                // end the wait, which is no deadlock.
+                (now, next(stamps))
+            end
+
+        assert now == Ok(Duration.seconds(0))
+        assert later == Ok(Duration.seconds(5))
+    end
+
+    test "send_after to an actor that has stopped is dropped"
+        seen =
+            concurrent outer
+                seen = Actor.new(outer, [])
+
+                concurrent scope
+                    each = echoes(scope)
+                    Actor.send_after(each, Duration.seconds(1), echo(seen, 5))
+                    Actor.stop(each)
+                    Actor.send_after(each, Duration.seconds(0), echo(seen, 7))
+                    Actor.send_after(each, Duration.seconds(1), echo(seen, 9))
+                    // The timers fire on the closed inbox.
+                    timer.sleep(Duration.seconds(2))
+                end
+
+                all_of(seen)
+            end
+
+        assert seen == Ok([])
+    end
+
+    test "a block ends with a send_after still pending"
+        start = Monotonic.now()
+
+        (ended, seen) =
+            concurrent outer
+                seen = Actor.new(outer, [])
+
+                concurrent scope
+                    each = echoes(scope)
+                    Actor.send_after(each, Duration.hours(1), echo(seen, 5))
+                    _ = Actor.send(each, echo(seen, 1))
+                end
+
+                (Monotonic.elapsed(start), all_of(seen))
+            end
+
+        assert ended == Duration.seconds(0)
+        assert seen == Ok([1])
+    end
+
+    test "send_after on a full inbox queues past its size"
+        start = Monotonic.now()
+
+        (ended, seen) =
+            concurrent outer
+                seen = Actor.new(outer, [])
+
+                concurrent scope
+                    each = echoes(scope, inbox: 1)
+                    _ = Actor.send(each, slow(seen, 1))
+                    // The actor takes 1 and sleeps; 2 fills the inbox, and 3
+                    // arrives a second later.
+                    timer.sleep(Duration.seconds(1))
+                    _ = Actor.send(each, slow(seen, 2))
+                    Actor.send_after(each, Duration.seconds(1), slow(seen, 3))
+                    timer.sleep(Duration.seconds(2))
+                end
+
+                (Monotonic.elapsed(start), all_of(seen))
+            end
+
+        assert ended == Duration.seconds(15)
+        assert seen == Ok([1, 2, 3])
+    end
+
+    test "send_or_drop answers Ok(False) on a full inbox, and what it queued runs"
+        (answers, seen) =
+            concurrent outer
+                seen = Actor.new(outer, [])
+
+                answers =
+                    concurrent scope
+                        each = echoes(scope, inbox: 2)
+                        first = Actor.send_or_drop(each, slow(seen, 1))
+                        // The actor takes 1 and sleeps.
+                        timer.sleep(Duration.seconds(1))
+
+                        rest =
+                            [2, 4, 8]
+                            |> Iter.map(fn n -> Actor.send_or_drop(each, slow(seen, n)))
+                            |> Iter.to_list()
+
+                        [first, ..rest]
+                    end
+
+                (answers, all_of(seen))
+            end
+
+        assert answers == [Ok(True), Ok(True), Ok(True), Ok(False)]
+        assert seen == Ok([1, 2, 4])
+    end
+end

@@ -11,14 +11,15 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: bank_account.nomi
-//# A bank account that many tasks may use at once. Its balance belongs to
-//# one task, the teller, which handles one request at a time; an `Account`
-//# is the address of that task, and each operation is a request and the
-//# teller's answer.
+//# A bank account that many tasks may use at once. Its balance is the
+//# state of an actor, a task that applies one change at a time, so two
+//# operations never touch the balance together and there is nothing to
+//# lock.
 
 import
-    std::channels.{Channel, Receiver, Sender}
-    std::tasks.Task
+    std::actors.Actor
+    std::actors.Turn.Ready
+    std::tasks.Owner
 end
 
 /// Why an operation is refused.
@@ -40,117 +41,57 @@ impl Display for Error
     end
 end
 
-/// What a caller asks the teller, with the channel to answer on.
-enum Request
-    Open {reply: Channel<Result<Unit, Error>>}
-    Close {reply: Channel<Result<Unit, Error>>}
-    Deposit {amount: Int, reply: Channel<Result<Unit, Error>>}
-    Withdraw {amount: Int, reply: Channel<Result<Unit, Error>>}
-    Balance {reply: Channel<Result<Int, Error>>}
-end
+/// An account: the actor that holds its balance, `None` while the account
+/// is not open. Copies of it reach the same balance.
+pub opaque type Account Actor<Option<Int>>
+    /// A new account, not yet open, whose actor runs under `owner`: a
+    /// `concurrent` block's scope or a supervisor. The account works
+    /// until its owner ends, and an operation after that traps.
+    pub fn new(owner: Owner) -> Account
+        Account(Actor.new(owner, None))
+    end
 
-/// An account: the address of its teller. Copies of it reach the same
-/// balance.
-pub opaque type Account Sender<Request>
     /// Opens the account with a balance of 0.
     pub fn open(account: Account) -> Result<Unit, Error>
-        ask(account, fn reply -> .Open{reply:})
+        change(account, opened)
     end
 
     /// Closes the account. A closed account can be opened again, empty.
     pub fn close(account: Account) -> Result<Unit, Error>
-        ask(account, fn reply -> .Close{reply:})
+        change(account, closed)
     end
 
     /// Adds `amount` to the balance.
     pub fn deposit(account: Account, amount: Int) -> Result<Unit, Error>
-        ask(account, fn reply -> .Deposit{amount:, reply:})
+        change(account, fn balance -> deposited(balance, amount))
     end
 
     /// Takes `amount` from the balance, which must hold it.
     pub fn withdraw(account: Account, amount: Int) -> Result<Unit, Error>
-        ask(account, fn reply -> .Withdraw{amount:, reply:})
+        change(account, fn balance -> withdrawn(balance, amount))
     end
 
     /// The balance of an open account.
     pub fn balance(account: Account) -> Result<Int, Error>
-        ask(account, fn reply -> .Balance{reply:})
+        Account(balance) = account
+        must Actor.get(balance, fn state -> Ready(Option.to_result(state, Error.AccountNotOpen)))
     end
 end
 
-/// Runs `body` with a new account, not yet open, whose teller runs as a
-/// task beside it, and returns what `body` returns. The teller stops when
-/// `body` returns.
-pub fn with_account<T>(body: (Account) -> T) -> T
-    inbox = Channel.buffered<Request>(16)
+/// Applies `next` to the balance in the actor, in one step: the balance
+/// becomes the new one, or stays as it was when `next` refuses.
+fn change(
+    account: Account,
+    next:    (Option<Int>) -> Result<Option<Int>, Error>,
+) -> Result<Unit, Error>
+    Account(balance) = account
 
-    concurrent
-        teller = Task.spawn(fn -> serve(inbox.receiver))
-        result = body(Account(inbox.sender))
-        Sender.close(inbox.sender)
-        Task.await(teller)
-        result
-    end
-end
-
-/// Sends the request `request` builds around a fresh reply channel, and
-/// waits for the answer.
-fn ask<T>(account: Account, request: (Channel<T>) -> Request) -> T
-    Account(teller) = account
-    reply = Channel.buffered<T>(1)
-
-    Ok(_) = Sender.send(teller, request(reply)) else
-        unreachable "the teller listens until the account's body returns"
-    end
-
-    Some(answer) = Receiver.receive(reply.receiver) else
-        unreachable "the teller answers every request"
-    end
-
-    answer
-end
-
-/// The teller: answers requests one at a time until the inbox closes. The
-/// balance is the loop's state, `None` while the account is not open.
-fn serve(inbox: Receiver<Request>)
-    _ = Iter.loop(None, fn balance ->
-        case Receiver.receive(inbox)
-            Some(request) -> handle(balance, request)
-            None          -> break balance
+    must Actor.get_and_update(balance, fn current ->
+        case next(current)
+            Ok(changed) -> Ready((Ok(Unit), changed))
+            Err(error)  -> Ready((Err(error), current))
         end
     end)
-end
-
-/// Answers `request` against `balance` and returns the balance after it.
-fn handle(balance: Option<Int>, request: Request) -> Option<Int>
-    case request
-        .Open{reply:} ->
-            answer(reply, balance, opened(balance))
-
-        .Close{reply:} ->
-            answer(reply, balance, closed(balance))
-
-        .Deposit{amount:, reply:} ->
-            answer(reply, balance, deposited(balance, amount))
-
-        .Withdraw{amount:, reply:} ->
-            answer(reply, balance, withdrawn(balance, amount))
-
-        .Balance{reply:} ->
-            _ = Sender.send(reply.sender, Option.to_result(balance, .AccountNotOpen))
-            balance
-    end
-end
-
-/// Sends `reply` whether `next` succeeded, and returns the balance after
-/// it: the new one, or `balance` unchanged.
-fn answer(
-    reply:   Channel<Result<Unit, Error>>,
-    balance: Option<Int>,
-    next:    Result<Option<Int>, Error>,
-) -> Option<Int>
-    _ = Sender.send(reply.sender, Result.map(next, fn _ -> Unit))
-    Result.with_default(next, balance)
 end
 
 fn opened(balance: Option<Int>) -> Result<Option<Int>, Error>
@@ -186,7 +127,6 @@ end
 // FILE: bank_account_test.nomi
 import
     std::tasks.Task
-    bank_account
     bank_account.{Account, Error}
 end
 
@@ -201,10 +141,11 @@ end
 /// Runs `steps` on a new account, stopping at the first refused one, and
 /// returns the balance after them or the refusal.
 fn replay(steps: List<Step>) -> Result<Int, Error>
-    bank_account.with_account(fn account ->
-        _ = steps |> Iter.map(&run(account, &1)) |> try Result.collect()
+    concurrent scope
+        account = Account.new(scope)
+        _ = steps |> Iter.map(fn step -> run(account, step)) |> try Result.collect()
         Account.balance(account)
-    end)
+    end
 end
 
 fn run(account: Account, step: Step) -> Result<Unit, Error>
@@ -261,13 +202,15 @@ test "bank account"
 end
 
 test "Can handle concurrent transactions"
-    (opened, transactions, balance) = bank_account.with_account(fn account ->
-        opened = Account.open(account)
+    (opened, transactions, balance) =
+        concurrent scope
+            account = Account.new(scope)
+            opened = Account.open(account)
 
-        transactions =
-            concurrent
-                1..=1000
-                |> Task.spawn_all(
+            transactions =
+                Task.spawn_all(
+                    scope,
+                    1..=1000,
                     fn _ ->
                         try Account.deposit(account, 1)
                         Account.withdraw(account, 1)
@@ -275,10 +218,9 @@ test "Can handle concurrent transactions"
                     max_running: 100,
                 )
                 |> Task.await_all()
-            end
 
-        (opened, transactions, Account.balance(account))
-    end)
+            (opened, transactions, Account.balance(account))
+        end
 
     assert opened == Ok(Unit)
     assert transactions |> Iter.all_match?(Result.ok?)
@@ -301,10 +243,10 @@ test result: ok. 18 passed, 0 failed
 
 ## How it's written
 
-- Adapted: the exercise asks for a mutable account object whose methods change its balance, safely under concurrent calls. Nomi values are immutable, so the balance is the state of one task, the teller, which handles requests one at a time (`std::tasks` and `std::channels`). An `Account` is the teller's inbox, and each operation sends a request with its own reply channel and waits for the answer. Two tasks never touch the balance, so there is nothing to lock.
-- `Account` is an opaque type over the `Sender` half of the teller's inbox, and the operations are its functions (`Account.deposit(account, 1)`). Code outside the file cannot take it apart, so `Request` stays private.
-- `with_account(body)` makes an account that is not open yet, runs its teller beside `body` inside a `concurrent` block, closes the inbox when `body` returns, and returns what `body` returns. A teller cannot outlive the block that spawned it, so the account is scoped to `body` rather than returned.
-- The teller is an `Iter.loop` whose state is the balance, `None` while the account is not open. `handle` handles one request with the pure functions `opened`, `closed`, `deposited` and `withdrawn`, which check in the canonical order: not open, then a non-positive amount, then an amount above the balance.
+- Adapted: the exercise asks for a mutable account object whose methods change its balance, safely under concurrent calls. Nomi values are immutable, so the balance is the state of an `Actor` (`std::actors`), a task that applies one change at a time. Each operation sends its change to the actor and waits for the answer. Two tasks never touch the balance, so there is nothing to lock.
+- `Account` is an opaque type over the actor, `Actor<Option<Int>>`, and the operations are its functions (`Account.deposit(account, 1)`). The balance is `None` while the account is not open. Code outside the file cannot take it apart.
+- `Account.new(owner)` makes an account that is not open yet, with its actor under `owner`: a `concurrent` block's scope in the tests, or a supervisor in a program. The account works until its owner ends.
+- Each operation is one `Actor.get_and_update`, which runs a pure function, `opened`, `closed`, `deposited` or `withdrawn`, on the balance in the actor and keeps its result, or keeps the balance when it refuses. Its function answers `Ready` with the answer and the next balance: an operation never waits for the balance to change. The checks come in the canonical order: not open, then a non-positive amount, then an amount above the balance. The actor runs one change at a time, so a withdrawal checks the balance it changes.
 - The four canonical errors are an `Error` enum with an `impl Display` giving the canonical messages, which one test checks.
-- The canonical cases are lists of operations ending in the one whose result is expected. The test file's `replay` runs a case's operations as `Step`s on a new account, stopping at the first refused one, and then asks the balance, so each row is the operations before the final balance check and the expected `Result<Int, Error>`. A case that ends in a refused operation never reaches the balance check.
+- The canonical cases are lists of operations ending in the one whose result is expected. The test file's `replay` runs a case's operations as `Step`s on a new account in a `concurrent` block, stopping at the first refused one, and then asks the balance, so each row is the operations before the final balance check and the expected `Result<Int, Error>`. A case that ends in a refused operation never reaches the balance check.
 - The 16 sequential cases are one `subtests` table named by the description column. "Can handle concurrent transactions" is its own test: 1000 tasks (100 running at once, `Task.spawn_all`) each deposit 1 and withdraw 1, and the balance is 0 after.

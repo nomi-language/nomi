@@ -43,11 +43,11 @@ pub fn best_hands(hands: List<String>) -> Result<List<String>, Error>
         |> Iter.map(fn hand -> Ok((hand, try score(hand))))
         |> try Result.collect()
 
-    Some(best) = scored |> Iter.map(.second) |> Iter.max() else return Ok([])
+    Some(best) = scored |> Iter.map(fn (_hand, score) -> score) |> Iter.max() else return Ok([])
 
     scored
     |> Iter.filter(fn (_hand, score) -> score == best)
-    |> Iter.map(.first)
+    |> Iter.map(fn (hand, _score) -> hand)
     |> Iter.to_list()
     |> Ok()
 end
@@ -64,13 +64,13 @@ fn score(hand: String) -> Result<Score, Error>
     // the higher rank first among groups of one size.
     groups =
         cards
-        |> Iter.map(.rank)
+        |> Iter.map(fn c -> c.rank)
         |> Iter.frequencies()
         |> Iter.sort_by(.Descending, fn (rank, count) -> (count, rank))
 
-    counts = groups |> Iter.map(.second) |> Iter.to_list()
-    ranks = groups |> Iter.map(.first) |> Iter.to_list()
-    flush = cards |> Iter.map(.suit) |> Iter.to_set() |> Set.size() == 1
+    counts = groups |> Iter.map(fn (_rank, count) -> count) |> Iter.to_list()
+    ranks = groups |> Iter.map(fn (rank, _count) -> rank) |> Iter.to_list()
+    flush = cards |> Iter.map(fn c -> c.suit) |> Iter.to_set() |> Set.size() == 1
 
     Ok(
         case (counts, straight(ranks), flush)

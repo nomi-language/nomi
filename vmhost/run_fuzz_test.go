@@ -38,8 +38,8 @@ import (
 //     program that asks for it: a Nomi fault (rt.Error: overflow, a zero
 //     divisor, an index out of range, `todo`, a missed `case`), a failed
 //     `assert`, an `Err` from main, a failed test case.
-//   - too long: the run used its step budget, or waited past its Context's
-//     deadline or runWallLimit. A program that may loop (mayLoop) or wait
+//   - too long: the run used its step budget, or waited past its Go
+//     context's deadline or runWallLimit. A program that may loop (mayLoop) or wait
 //     (it reaches the clock or concurrency) is skipped; any other is a
 //     crash, since a loop-free program's steps are bounded by its size.
 //   - crash: a Go panic in the VM, rt or a host function; a panic in the
@@ -70,7 +70,7 @@ const runSteps = 2_000_000
 // (`String.repeat` with a large count). Exceeding it is "too long" too.
 const runDeadline = 10 * time.Second
 
-// runContextLimit is the deadline of the Context main runs under, which ends
+// runContextLimit is the deadline of the Go context main runs under, which ends
 // a sleep or a wait on the clock: such a run is "too long".
 const runContextLimit = 2 * time.Second
 
@@ -135,7 +135,7 @@ func (o runOutcome) describe(src string) string {
 // the same way every time (the output writes go to the run's buffer, and
 // `io.read_line` reads the empty input). One in nondeterministicCrossings
 // stays inside the machine but may answer differently each run: the clock,
-// randomness, tasks, channels, supervisors, a Context's deadlines. Any other
+// randomness, tasks, supervisors, time limits. Any other
 // callee (files, `std/compiler`, an embedder's host function, a callee added later that
 // nobody has sorted) reaches outside the machine, and the program is not
 // run.
@@ -147,8 +147,8 @@ var deterministicCrossings = map[string]bool{
 }
 
 var nondeterministicCrossingPrefixes = []string{
-	"instant.", "timer.", "random.", "context.", "concurrent", "supervisors.",
-	"Task.", "Channel.", "Sender.", "Receiver.", "Supervisor.",
+	"instant.", "timer.", "random.", "concurrent", "supervisors.",
+	"Task.", "Scope.", "Supervisor.",
 }
 
 // effectClass is how a program's effects let it run: outside names the

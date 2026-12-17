@@ -4,14 +4,12 @@
 // Every assertion here pins a rule of the language rather than one reasoned
 // from the construct's name. See internal/irbuild/appfield.go.
 pub struct Settings
-    context: Context
-
     label: String
     size:  Int
 end
 
 pub fn boot() -> Result<Settings, String>
-    Ok(Settings{context: Context.root(), label: "booted", size: 1})
+    Ok(Settings{label: "booted", size: 1})
 end
 
 fn main() end

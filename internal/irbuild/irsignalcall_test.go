@@ -129,7 +129,7 @@ end
 fn main()
   io.print(Debug.inspect(Iter.reduce([1, 2, 3], 0, plus)))
   io.print(Debug.inspect(Iter.reduce([1, 2, 3], 100, Int.add)))
-  io.print(Debug.inspect(Iter.reduce([1, 2, 3], 0, &(&1 * 10 + &2))))
+  io.print(Debug.inspect(Iter.reduce([1, 2, 3], 0, fn a, b -> a * 10 + b)))
   io.print(Debug.inspect(Iter.reduce([1, 2, 3, 4], 0, fn acc, x ->
     if x == 2 then continue
     if x == 4 then break acc * 10
@@ -141,8 +141,8 @@ fn main()
     if n > 4 then break n
     n + 2
   end)))
-  io.print(Debug.inspect(Iter.loop(0, &(if &1 > 3 then break else &1 + 1))))
-  io.print(Debug.inspect(Iter.reduce([1, 2, 3], 0, &(if &2 == 2 then continue else &1 + &2))))
+  io.print(Debug.inspect(Iter.loop(0, fn x -> if x > 3 then break else x + 1)))
+  io.print(Debug.inspect(Iter.reduce([1, 2, 3], 0, fn a, b -> if b == 2 then continue else a + b)))
   empty: List<Int> = []
   io.print(Debug.inspect(Iter.reduce(empty, 7, plus)))
 end
@@ -168,7 +168,7 @@ fn bump(n: Int, by: Int) -> Int
 end
 
 fn partial() -> Int
-  Iter.loop(1, &bump(&1, 4))
+  Iter.loop(1, fn x -> bump(x, 4))
 end
 
 fn field() -> Int

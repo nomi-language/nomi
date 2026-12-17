@@ -145,8 +145,8 @@ fn loop_subject(limit: Int) -> Result<Unit, AssertionFailure>
     Ok(Unit)
 end
 
-fn has?(c: Context, t: Type<TraceId>) -> Bool
-    Context.value(c, t) != None
+fn differs?(a: Type<TraceId>, b: Type<TraceId>) -> Bool
+    a != b
 end
 
 fn witness() -> Type<TraceId>
@@ -193,8 +193,8 @@ test "regions and blocks inside an assertion subject"
         False
     end
 
-    assert concurrent
-        t = Task.spawn(fn -> 1)
+    assert concurrent scope
+        t = Task.spawn(scope, fn -> 1)
         Task.await(t)
     end == 1
 
@@ -217,19 +217,19 @@ test "a case subject in a function reports its rows"
 end
 
 test "a Type witness is a row"
-    c = Context.with_value(Context.root(), TraceId("x"))
     t = witness()
-    assert has?(c, t)
-    assert Context.value(Context.root(), t) == None
-    assert Err(failure) = testing.check(has?(Context.root(), t))
+    u: Type<TraceId> = TraceId
+    assert t == u
+    refute differs?(t, u)
+    assert Err(failure) = testing.check(differs?(t, witness()))
 
     assert AssertionFailure.format(failure) == """
         line 224: check failed
-          check has?(Context.root(), t)
+          check differs?(t, witness())
           values:
-            Context.root()
-              = <context>
             t
+              = Type<TraceId>
+            witness()
               = Type<TraceId>
         """
 end
@@ -282,7 +282,7 @@ test "a pipe binding whose stage holds a pipe records its spine"
 end
 
 test "an annotated pipe binding"
-    xs: List<Int> = [1, 2] |> Iter.map(&(&1 + 1)) |> Iter.to_list()
+    xs: List<Int> = [1, 2] |> Iter.map(fn n -> n + 1) |> Iter.to_list()
     assert [2, _] = xs
 end
 

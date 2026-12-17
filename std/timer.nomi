@@ -3,13 +3,10 @@
 //# `Instant` and `Duration` are the time values they work with.
 
 import
-    bool.Bool.{False, True}
-    channels.{Arm, Channel, Receiver, Sender}
+    bool.Bool
     duration.Duration
     instant.Instant
     iter.Iter
-    option.Option.Some
-    tasks.Task
     unit.Unit
 end
 
@@ -38,39 +35,34 @@ pub host fn sleep(d: Duration) -> Unit
 /// waiting, and as soon as the job returns if one is running, so a
 /// supervisor's drain does not wait out its `shutdown_timeout` for it. A
 /// job that traps ends `every` with its fault.
-//! runs = Channel.buffered<Int>(1)
+///
+/// ```nomi
+/// _ = Supervisor.spawn(App.workers, fn ->
+///     timer.every(Duration.minutes(5), fn -> refresh_prices())
+/// end)
+/// ```
+//! import std::tasks.{Outcome, Task}
 //!
-//! first =
-//!     concurrent
-//!         ticker = Task.spawn(fn ->
-//!             timer.every(Duration.hours(1), fn ->
-//!                 _ = Sender.send(runs.sender, 1)
-//!             end)
-//!         end)
-//!
-//!         ran = Receiver.receive(runs.receiver)
+//! // Canceling the calling task ends `every`.
+//! ended =
+//!     concurrent scope
+//!         ticker = Task.spawn(scope, fn -> timer.every(Duration.hours(1), fn -> Unit))
 //!         Task.cancel(ticker)
-//!         _ = Task.outcome(ticker)
-//!         ran
+//!         Task.outcome(ticker)
 //!     end
 //!
-//! assert first == Some(1)
+//! expected: Outcome<Unit> = .Canceled
+//! assert ended == expected
 //
 pub fn every(interval: Duration, job: () -> Unit) -> Unit
-    // Nothing is sent on `stop`: it closes when shutdown starts, which
-    // makes its arm ready, and the `defer` lets go of it when `every` ends.
-    stop = Channel.unbuffered<Unit>()
-    Sender.close_on_drain(stop.sender)
-    defer Sender.close(stop.sender)
-
     Iter.loop(fn ->
         job()
-
-        stopping = Channel.select([
-            Arm.receive(stop.receiver, fn _ -> True),
-            Arm.after(interval, fn -> False),
-        ])
-
-        if stopping then break
+        if not slept?(interval) then break
     end)
 end
+
+// Sleeps `d`, as `sleep` does, and answers `True`, or answers `False` as
+// soon as the program starts shutting down, at once when it already has.
+// std's own, for a task that waits between runs, as `every` does, so a
+// supervisor's drain does not wait out its `shutdown_timeout` for it.
+host fn slept?(d: Duration) -> Bool

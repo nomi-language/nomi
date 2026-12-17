@@ -153,36 +153,11 @@ func (bl *irScalarBuilder) iterLoop(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	var step *ast.Call
 	// synthetic reports that the callback's parameter is the builder's,
 	// not a variable of the program's.
-	synthetic := false
-	if c, isCapture := cb.(*ast.Capture); isCapture && c.PartialCall() == nil {
-		// `Iter.loop(0, &(if &1 > 3 { break } else { &1 + 1 }))`: the
-		// lambda the capture stands for, inlined as a lambda's body is, its
-		// `&1` read as the state.
-		line, col := nodePos(c)
-		name := captureParamName(c, 1)
-		lam = &ast.Lambda{
-			Params: []ast.Param{{Name: name, Line: line, Col: col}},
-			Body:   &ast.Block{Stmts: []ast.Node{c.Body}, Line: line, Col: col},
-			Line:   line, Col: col,
-		}
-		key := bl.g.madeLambda(lam)[0]
-		subst := map[ast.Node]madeName{}
-		for _, h := range c.Holes() {
-			if ast.HoleNumber(h) != 1 {
-				return no("an Iter.loop capture callback reading past `&1`")
-			}
-			subst[h] = madeName{name, key}
-		}
-		defer bl.g.substHoles(subst)()
-		isLambda, synthetic = true, true
-	}
+	synthetic := !isLambda
 	if !isLambda {
-		synthetic = true
 		// `Iter.loop(0, step)`: the loop calls step with its state each
 		// round, as a lambda `fn state -> step(state)` would be inlined; an
-		// iter-sensitive step's signals are the loop's (signalingCall). A
-		// callback written in place (a capture, a field accessor) is made
-		// once, before the loop, and called through its value.
+		// iter-sensitive step's signals are the loop's (signalingCall).
 		if from == nil {
 			return no("an Iter.loop callback that is not a lambda literal, without a starting state")
 		}
@@ -320,8 +295,7 @@ func (bl *irScalarBuilder) iterLoop(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		bl.side(param.Dst(), irScalarSide{k: pk})
 		bl.declareKey(bl.g.paramKey(lam, 0), param.Dst(), pk)
 		if !synthetic {
-			// A named step's or a capture's state is no variable of the
-			// program's.
+			// A named step's state is no variable of the program's.
 			bl.declareBindAt(param, pk, p.Line, p.Col)
 		}
 	}

@@ -7,8 +7,8 @@ import (
 )
 
 // Defaults belong to a declaration, as parameter names do: a call through a
-// function value with none behind it passes every argument. A partial bound
-// to a name keeps its callee's defaults, and so does a copy of it.
+// function value with none behind it passes every argument. A lambda bound
+// to a name keeps its defaults, and so does a copy of it.
 func TestDefaultsThroughANamelessValue_AreAnError(t *testing.T) {
 	errs := checkWithStdlib(`
 fn connect(host: String, port: Int = 8080) -> String
@@ -20,14 +20,14 @@ fn id<T>(x: T) -> T
 end
 
 fn main()
-  c = &connect(&1, port: &2)
+  c = fn a: String, b: Int = 8080 -> connect(a, port: b)
   _ = c("a")
   r = id(c)
   _ = r("b")
   _ = r("b", 1)
   h = c
   _ = h("d")
-  p = fn -> &connect(&1, port: &2)
+  p = fn -> fn a: String, b: Int = 8080 -> connect(a, port: b)
   _ = p()("e")
   _ = case Some(c)
     Some(k) -> k("f")
@@ -54,7 +54,7 @@ end
 // through a nameless value, a callee that is not a name (a parenthesized
 // name, an `if`, a `case`, a block), and a `once`, whose value is computed
 // in its own initializer. Each passes with every argument, and a lambda
-// literal called on the spot and a partial binding piped into keep their
+// literal called on the spot and a lambda's binding piped into keep their
 // defaults.
 func TestDefaultsThroughOtherNamelessCallees_AreAnError(t *testing.T) {
 	errs := checkWithStdlib(`
@@ -66,15 +66,15 @@ fn id<T>(x: T) -> T
   x
 end
 
-once oc = &connect(&1, port: &2)
+once oc = fn a: String, b: Int = 8080 -> connect(a, port: b)
 
 once ol = fn s: String, n: Int = 5 -> s
 
 fn main()
-  c = &connect(&1, port: &2)
+  c = fn a: String, b: Int = 8080 -> connect(a, port: b)
   r = id(c)
   _ = "a" |> r()
-  _ = "a" |> then &r(&1)
+  _ = "a" |> then fn x -> r(x)
   _ = "a" |> oc()
   _ = (c)("b")
   b = True
@@ -103,7 +103,7 @@ end
 	hint := "[a function type's parameters have no defaults; pass every argument]"
 	want := []string{
 		"17:14 expected 2 arguments, got 1 (counting the piped value) " + hint,
-		"18:20 expected 2 arguments, got 1 " + hint,
+		"18:27 expected 2 arguments, got 1 " + hint,
 		"19:14 expected 2 arguments, got 1 (counting the piped value) " + hint,
 		"20:7 expected 2 arguments, got 1 " + hint,
 		"22:7 expected 2 arguments, got 1 " + hint,

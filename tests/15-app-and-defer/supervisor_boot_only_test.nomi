@@ -36,14 +36,11 @@ test "boot can create task groups"
         end
 
         pub struct BootApp
-          context: Context
-
           audit: Supervisor
         end
 
         fn boot() -> Result<BootApp, String>
           Ok(BootApp{
-            context: Context.root(),
             audit: Supervisor.new(
               shutdown_timeout: Duration.seconds(30),
               max_running: 4,
@@ -72,8 +69,6 @@ test "a struct field default may create a task group"
         end
 
         pub struct BootApp
-          context: Context
-
           audit: Supervisor = Supervisor.new(
             shutdown_timeout: Duration.seconds(30),
             max_running: 4,
@@ -81,7 +76,7 @@ test "a struct field default may create a task group"
         end
 
         fn boot() -> Result<BootApp, String>
-          Ok(BootApp{context: Context.root()})
+          Ok(BootApp{})
         end
 
         fn main()
@@ -94,25 +89,23 @@ test "a struct field default may create a task group"
 end
 
 // Nobody is obliged to await group-owned work, so a returned value has
-// nowhere to go — and for a Result that means a silently discarded Err,
+// nowhere to go, and for a Result that means a silently discarded Err,
 // the most common fire-and-forget bug in every language with the feature.
-test "a group-owned body must return Unit"
+test "a group-owned body may not return a Result"
     diagnostics = compiler.check(
         """
         import
           std::duration.Duration
           std::supervisors.Supervisor
+          std::tasks.Owner
         end
 
         pub struct BootApp
-          context: Context
-
           notify: Supervisor
         end
 
         fn boot() -> Result<BootApp, String>
           Ok(BootApp{
-            context: Context.root(),
             notify: Supervisor.new(
               shutdown_timeout: Duration.seconds(5),
               max_running: 4,
@@ -125,7 +118,7 @@ test "a group-owned body must return Unit"
         end
 
         fn main()
-          _ = Supervisor.spawn(BootApp.notify, fn -> send("ada@example.com"))
+          _ = Owner.spawn(BootApp.notify, fn -> send("ada@example.com"))
         end
         """
     )
@@ -134,7 +127,7 @@ test "a group-owned body must return Unit"
         |> Iter.any_match?(fn diagnostic ->
             String.contains?(
                 diagnostic.message,
-                "expected () -> Unit, got () -> Result<Unit, String>",
+                "this function returns Result<Unit, String>, but a function returning Unit is expected here",
             )
         end)
 end
@@ -147,29 +140,26 @@ test "a constructor boot calls may create its own group"
     diagnostics = compiler.check(
         """
         import
-          std::channels.Channel
+          std::actors.Actor
           std::duration.Duration
           std::supervisors.Supervisor
         end
 
         pub struct Counter
-          inbox: Channel<Int>
+          count: Actor<Int>
         end
 
         fn start() -> Counter
-          inbox = Channel.buffered<Int>(4)
-          _ = Supervisor.new(shutdown_timeout: Duration.seconds(1), max_running: 1)
-          Counter{inbox:}
+          group = Supervisor.new(shutdown_timeout: Duration.seconds(1), max_running: 1)
+          Counter{count: Actor.new(group, 0)}
         end
 
         pub struct BootApp
-          context: Context
-
           counter: Counter
         end
 
         fn boot() -> Result<BootApp, String>
-          Ok(BootApp{context: Context.root(), counter: start()})
+          Ok(BootApp{counter: start()})
         end
 
         fn main()
@@ -188,29 +178,26 @@ test "calling that constructor outside boot is rejected"
     diagnostics = compiler.check(
         """
         import
-          std::channels.Channel
+          std::actors.Actor
           std::duration.Duration
           std::supervisors.Supervisor
         end
 
         pub struct Counter
-          inbox: Channel<Int>
+          count: Actor<Int>
         end
 
         fn start() -> Counter
-          inbox = Channel.buffered<Int>(4)
-          _ = Supervisor.new(shutdown_timeout: Duration.seconds(1), max_running: 1)
-          Counter{inbox:}
+          group = Supervisor.new(shutdown_timeout: Duration.seconds(1), max_running: 1)
+          Counter{count: Actor.new(group, 0)}
         end
 
         pub struct BootApp
-          context: Context
-
           counter: Counter
         end
 
         fn boot() -> Result<BootApp, String>
-          Ok(BootApp{context: Context.root(), counter: start()})
+          Ok(BootApp{counter: start()})
         end
 
         fn handler() -> Counter

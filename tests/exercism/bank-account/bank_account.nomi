@@ -1,11 +1,12 @@
-//# A bank account that many tasks may use at once. Its balance belongs to
-//# one task, the teller, which handles one request at a time; an `Account`
-//# is the address of that task, and each operation is a request and the
-//# teller's answer.
+//# A bank account that many tasks may use at once. Its balance is the
+//# state of an actor, a task that applies one change at a time, so two
+//# operations never touch the balance together and there is nothing to
+//# lock.
 
 import
-    std::channels.{Channel, Receiver, Sender}
-    std::tasks.Task
+    std::actors.Actor
+    std::actors.Turn.Ready
+    std::tasks.Owner
 end
 
 /// Why an operation is refused.
@@ -27,117 +28,57 @@ impl Display for Error
     end
 end
 
-/// What a caller asks the teller, with the channel to answer on.
-enum Request
-    Open {reply: Channel<Result<Unit, Error>>}
-    Close {reply: Channel<Result<Unit, Error>>}
-    Deposit {amount: Int, reply: Channel<Result<Unit, Error>>}
-    Withdraw {amount: Int, reply: Channel<Result<Unit, Error>>}
-    Balance {reply: Channel<Result<Int, Error>>}
-end
+/// An account: the actor that holds its balance, `None` while the account
+/// is not open. Copies of it reach the same balance.
+pub opaque type Account Actor<Option<Int>>
+    /// A new account, not yet open, whose actor runs under `owner`: a
+    /// `concurrent` block's scope or a supervisor. The account works
+    /// until its owner ends, and an operation after that traps.
+    pub fn new(owner: Owner) -> Account
+        Account(Actor.new(owner, None))
+    end
 
-/// An account: the address of its teller. Copies of it reach the same
-/// balance.
-pub opaque type Account Sender<Request>
     /// Opens the account with a balance of 0.
     pub fn open(account: Account) -> Result<Unit, Error>
-        ask(account, fn reply -> .Open{reply:})
+        change(account, opened)
     end
 
     /// Closes the account. A closed account can be opened again, empty.
     pub fn close(account: Account) -> Result<Unit, Error>
-        ask(account, fn reply -> .Close{reply:})
+        change(account, closed)
     end
 
     /// Adds `amount` to the balance.
     pub fn deposit(account: Account, amount: Int) -> Result<Unit, Error>
-        ask(account, fn reply -> .Deposit{amount:, reply:})
+        change(account, fn balance -> deposited(balance, amount))
     end
 
     /// Takes `amount` from the balance, which must hold it.
     pub fn withdraw(account: Account, amount: Int) -> Result<Unit, Error>
-        ask(account, fn reply -> .Withdraw{amount:, reply:})
+        change(account, fn balance -> withdrawn(balance, amount))
     end
 
     /// The balance of an open account.
     pub fn balance(account: Account) -> Result<Int, Error>
-        ask(account, fn reply -> .Balance{reply:})
+        Account(balance) = account
+        must Actor.get(balance, fn state -> Ready(Option.to_result(state, Error.AccountNotOpen)))
     end
 end
 
-/// Runs `body` with a new account, not yet open, whose teller runs as a
-/// task beside it, and returns what `body` returns. The teller stops when
-/// `body` returns.
-pub fn with_account<T>(body: (Account) -> T) -> T
-    inbox = Channel.buffered<Request>(16)
+/// Applies `next` to the balance in the actor, in one step: the balance
+/// becomes the new one, or stays as it was when `next` refuses.
+fn change(
+    account: Account,
+    next:    (Option<Int>) -> Result<Option<Int>, Error>,
+) -> Result<Unit, Error>
+    Account(balance) = account
 
-    concurrent
-        teller = Task.spawn(fn -> serve(inbox.receiver))
-        result = body(Account(inbox.sender))
-        Sender.close(inbox.sender)
-        Task.await(teller)
-        result
-    end
-end
-
-/// Sends the request `request` builds around a fresh reply channel, and
-/// waits for the answer.
-fn ask<T>(account: Account, request: (Channel<T>) -> Request) -> T
-    Account(teller) = account
-    reply = Channel.buffered<T>(1)
-
-    Ok(_) = Sender.send(teller, request(reply)) else
-        unreachable "the teller listens until the account's body returns"
-    end
-
-    Some(answer) = Receiver.receive(reply.receiver) else
-        unreachable "the teller answers every request"
-    end
-
-    answer
-end
-
-/// The teller: answers requests one at a time until the inbox closes. The
-/// balance is the loop's state, `None` while the account is not open.
-fn serve(inbox: Receiver<Request>)
-    _ = Iter.loop(None, fn balance ->
-        case Receiver.receive(inbox)
-            Some(request) -> handle(balance, request)
-            None          -> break balance
+    must Actor.get_and_update(balance, fn current ->
+        case next(current)
+            Ok(changed) -> Ready((Ok(Unit), changed))
+            Err(error)  -> Ready((Err(error), current))
         end
     end)
-end
-
-/// Answers `request` against `balance` and returns the balance after it.
-fn handle(balance: Option<Int>, request: Request) -> Option<Int>
-    case request
-        .Open{reply:} ->
-            answer(reply, balance, opened(balance))
-
-        .Close{reply:} ->
-            answer(reply, balance, closed(balance))
-
-        .Deposit{amount:, reply:} ->
-            answer(reply, balance, deposited(balance, amount))
-
-        .Withdraw{amount:, reply:} ->
-            answer(reply, balance, withdrawn(balance, amount))
-
-        .Balance{reply:} ->
-            _ = Sender.send(reply.sender, Option.to_result(balance, .AccountNotOpen))
-            balance
-    end
-end
-
-/// Sends `reply` whether `next` succeeded, and returns the balance after
-/// it: the new one, or `balance` unchanged.
-fn answer(
-    reply:   Channel<Result<Unit, Error>>,
-    balance: Option<Int>,
-    next:    Result<Option<Int>, Error>,
-) -> Option<Int>
-    _ = Sender.send(reply.sender, Result.map(next, fn _ -> Unit))
-    Result.with_default(next, balance)
 end
 
 fn opened(balance: Option<Int>) -> Result<Option<Int>, Error>

@@ -142,11 +142,8 @@ func embeddedZeroSized(vd *VariantDef) bool {
 }
 
 // checkVariantCtorCall checks `Enum.V(args)` for a struct-shaped or embedded
-// variant. It returns false only for the shapes it leaves to the ordinary
-// call path: a placeholder (partial application) of a distinct embed, and a
-// distinct embed whose inner type mentions a type parameter. A placeholder
-// of a distinct embed with a rule in its chain is refused: it would make
-// the call form a function of any value (refuseCheckedEmbedFunction).
+// variant. It returns false only for the shape it leaves to the ordinary
+// call path: a distinct embed whose inner type mentions a type parameter.
 func (c *checker) checkVariantCtorCall(n *ast.Call, form variantCtor) (Type, bool) {
 	c.recordPositional(n, false)
 	form, failed := c.variantCtorInstance(n, form)
@@ -165,11 +162,7 @@ func (c *checker) checkVariantCtorCall(n *ast.Call, form variantCtor) (Type, boo
 			if c.reportNamedCtorArgs(n.Args, distinctValueNameHint) {
 				return form.et, true
 			}
-			if callHasPlaceholder(n.Args) && c.refuseCheckedEmbedFunction(form) {
-				c.checkArgs(n.Args)
-				return nil, true
-			}
-			if callHasPlaceholder(n.Args) || ContainsTypeParam(dt.Inner) {
+			if ContainsTypeParam(dt.Inner) {
 				return nil, false
 			}
 			c.checkDistinctEmbedArgs(n, form, dt)
@@ -602,10 +595,9 @@ func (c *checker) rejectVariantValue(node ast.Node, ty Type) Type {
 
 // refuseCheckedEmbedFunction reports form, the embedded spelling of the
 // call form of a distinct type with a rule in its chain, made a function:
-// named as a value (`Amount.Percent`) or called with an open `&N`
-// (`&Amount.Percent(&1)`). The call form takes a literal or a value already
-// checked, and as a function it would build the type from any value, so it
-// is the error the type's own name draws there (checkedCtorFunctionError).
+// named as a value (`Amount.Percent`). The call form takes a literal or a
+// value already checked, and as a function it would build the type from
+// any value, so it is the error the type's own name draws there (checkedCtorFunctionError).
 // It answers false, and reports nothing, for any other variant, and outside
 // an opaque type's file, where naming the variant is refused already.
 func (c *checker) refuseCheckedEmbedFunction(form variantCtor) bool {

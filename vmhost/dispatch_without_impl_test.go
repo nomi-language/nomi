@@ -11,7 +11,7 @@ import (
 // since no value of an implementing type exists, so it does not keep the
 // program from running: over a program's own interface, over a std
 // interface, and inside std's own code (std/jobs' Worker.start dispatching
-// on Handler).
+// on AnyJob).
 func TestRun_ADispatchWithNoImplementationAnywhereRuns(t *testing.T) {
 	cases := []struct {
 		name, src, want string
@@ -39,15 +39,15 @@ end
 			name: "std interface",
 			src: `import
     std::io
-    std::jobs.Handler
+    std::jobs.AnyJob
 end
 
-fn handlers() -> List<Handler>
+fn jobs() -> List<AnyJob>
     []
 end
 
 fn main()
-    Iter.each(handlers(), fn h -> io.print(Handler.kind(h)))
+    Iter.each(jobs(), fn job -> io.print(AnyJob.kind(job)))
     io.print("done")
 end
 `,
@@ -58,7 +58,8 @@ end
 			src: `import
     std::io
     std::jobs.Worker
-    std::jobs::testing.Inline
+    std::jobs::testing.Memory
+    std::supervisors.Supervisor
 end
 
 pub struct App
@@ -66,7 +67,7 @@ pub struct App
 end
 
 pub fn boot() -> Result<App, String>
-    Ok(App{worker: Worker.new(Inline.new(), max_running: 1)})
+    Ok(App{worker: Worker.new(Memory.new(Supervisor.new(max_running: 1)), max_running: 1)})
 end
 
 fn main()

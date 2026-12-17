@@ -513,16 +513,23 @@ static bool scan_group_keyword(TSLexer *lexer) {
 }
 
 // The contextual keyword `concurrent`, at the lookahead where an expression
-// can start. As in the Go parser, the word opens a concurrent block only when
-// it ends its line, perhaps before a comment: `concurrent` alone, or `x =
-// concurrent`. Anywhere else it is an identifier, so `(concurrent)`,
-// `concurrent + 1` and `tap (concurrent)` read the name. The token ends after
-// the word.
+// can start. As in the Go parser (lexer.ConcurrentHead), the word opens a
+// concurrent block only when it ends its line, or stands before one name
+// that does, perhaps before a comment: `concurrent` alone, `x =
+// concurrent`, or `concurrent scope`. Anywhere else it is an identifier, so
+// `(concurrent)`, `concurrent + 1` and `tap (concurrent)` read the name. The
+// token ends after the word.
 static bool scan_concurrent_keyword(TSLexer *lexer) {
     if (!at_word(lexer, "concurrent")) return false;
     lexer->mark_end(lexer);
     while (lexer->lookahead == ' ' || lexer->lookahead == '\t') advance(lexer);
     int32_t c = lexer->lookahead;
+    if ((c >= 'a' && c <= 'z') || c == '_') {
+        while (is_ident_char(lexer->lookahead)) advance(lexer);
+        if (lexer->lookahead == '?') advance(lexer);
+        while (lexer->lookahead == ' ' || lexer->lookahead == '\t') advance(lexer);
+        c = lexer->lookahead;
+    }
     if (c == '/') {
         advance(lexer);
         if (lexer->lookahead != '/') return false;

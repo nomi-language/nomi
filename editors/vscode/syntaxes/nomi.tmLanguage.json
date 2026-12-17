@@ -382,6 +382,11 @@
           }
         },
         {
+          "comment": "`old` is a keyword only in the value of a field or key of an update, which a regex cannot see. It is colored as one wherever it is read, and stays a name where it is declared or called: `old: Int`, `old = 3`, `old(2)`, `p.old`.",
+          "name": "keyword.control.nomi",
+          "match": "(?<![.\\w])old\\b(?![?\\w(]|\\s*:(?!:)|\\s*=(?![=>]))"
+        },
+        {
           "name": "keyword.control.nomi",
           "match": "\\b(?:if|then|else|begin|end|case|when|break|continue|return|concurrent|tap|try|must|assert|refute|dbg|todo|unreachable)\\b"
         },
@@ -440,18 +445,6 @@
           }
         },
         {
-          "comment": "Field accessor shorthand: `.name`, `.admin?`, the function `|x| x.name`.",
-          "match": "(?<![A-Za-z0-9_)\\]])(\\.)([a-z_][A-Za-z0-9_]*\\??)",
-          "captures": {
-            "1": {
-              "name": "punctuation.accessor.nomi"
-            },
-            "2": {
-              "name": "variable.other.property.nomi"
-            }
-          }
-        },
-        {
           "comment": "A qualified function called: `Int.to_string(n)`, `io.print(x)`, `List.empty?(xs)`.",
           "match": "(\\.)([a-z_][A-Za-z0-9_]*\\??(?=\\s*\\())",
           "captures": {
@@ -478,14 +471,6 @@
         {
           "name": "entity.name.type.nomi",
           "match": "\\b[A-Z][A-Za-z0-9_]*\\b"
-        },
-        {
-          "name": "variable.parameter.placeholder.nomi",
-          "match": "&[1-9][0-9]*"
-        },
-        {
-          "name": "keyword.other.capture.nomi",
-          "match": "&(?=[(\\[{.!A-Za-z\"`])"
         },
         {
           "name": "comment.discard.nomi",

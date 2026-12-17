@@ -227,6 +227,30 @@ func TimerSleep(fr *Frame, d Duration) Unit {
 	return Unit{}
 }
 
+// TimerSlept is std/timer's internal `slept?`: TimerSleep that also ends
+// when the program starts draining its supervisors, and answers whether d
+// passed first. `timer.every` waits between runs with it, so a drain does
+// not wait out a supervisor's grace period for a task parked between runs.
+// A drain already begun answers false at once.
+//
+// The drain's hook opens a latch, a wait object of rt's own, so the
+// sleeper is woken through its own parker as a queue's waiters are
+// (package doc, "Deadlock").
+func TimerSlept(fr *Frame, d Duration) bool {
+	drain := &latch{count: 1}
+	unhook := OnDrain(func() { drain.add(-1) })
+	defer unhook()
+	// Timed, so never part of a deadlock's report (wait.couldWake).
+	switch waitLatches(fr, wait{ctx: fr.ctx, timed: true, after: d, afterWon: 1}, drain) {
+	case 0:
+		return false
+	case 1:
+		return true
+	}
+	raiseCanceled(fr)
+	panic("unreachable")
+}
+
 // SleepCtx waits out d and reports whether it completed rather than being
 // canceled.
 //

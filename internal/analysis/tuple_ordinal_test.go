@@ -3,7 +3,7 @@ package analysis
 import "testing"
 
 // A tuple and a named tuple read their items by ordinal name, in a field
-// access, an accessor and a capture alike; a struct's `first` is its own
+// access and a lambda alike; a struct's `first` is its own
 // field.
 func TestTupleOrdinal_Reads(t *testing.T) {
 	_, errs := checkSource(`type Pair (Int, String) end
@@ -17,13 +17,13 @@ fn apply<A, B>(x: A, f: (A) -> B) -> B
 end
 
 fn main()
-  t = (1, "a", True)
+  t = (1, "a", 1 > 0)
   p = Pair(2, "b")
   n: Int = t.first + p.first
-  s: String = t.second ++ p.second ++ Holder{first: "c"}.first
+  s: String = t.second + p.second + Holder{first: "c"}.first
   b: Bool = t.third
-  xs: String = apply(p, .second)
-  ys: Int = apply(t, &(&1.first * 2))
+  xs: String = apply(p, fn x -> x.second)
+  ys: Int = apply(t, fn x -> x.first * 2)
   z: Int = ((1, 2), 3).first.second
   _ = n
   _ = s
@@ -42,7 +42,6 @@ func TestTupleOrdinal_PastTheLastItem(t *testing.T) {
 	for _, tc := range []struct{ body, want string }{
 		{"  _ = (1, 2).third", "(Int, Int) has 2 items, so it has no `third`; its last is `second`"},
 		{"  _ = Pair(1, \"x\").fifth", "(Int, String) has 2 items, so it has no `fifth`; its last is `second`"},
-		{"  _ = apply((1, 2), .third)", "(Int, Int) has 2 items, so it has no `third`; its last is `second`"},
 		{"  _ = (1, 2).zeroth", "(Int, Int) has no field 'zeroth'"},
 	} {
 		_, errs := checkSource("type Pair (Int, String) end\n\nfn apply<A, B>(x: A, f: (A) -> B) -> B\n  f(x)\nend\n\nfn main()\n" + tc.body + "\nend\n")

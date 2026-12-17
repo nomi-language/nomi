@@ -2,9 +2,9 @@
 //
 // A type's identity is its declaring file and its name, so each of these is
 // this file's own type and every call on it is this file's function. The
-// builder once recognized `Task.*`, `Channel.*`, `Sender.*`, `Receiver.*` and
-// `Supervisor.spawn` by spelling and lowered them as std/tasks, std/channels
-// and std/supervisors calls, which declined; and the checker applied
+// builder once recognized `Task.*`, `Scope.*`, `Slot.*`, `Reader.*` and
+// `Supervisor.spawn` by spelling and lowered them as std/tasks, std/actors,
+// std/io and std/supervisors calls, which declined; and the checker applied
 // std/tasks' concurrent-block rule to a user `Task.spawn` and
 // std/supervisors' boot rule to a user `Supervisor.new`. The second group of
 // functions carries exactly those std names.
@@ -134,57 +134,57 @@ impl Display for Task
     end
 end
 
-struct Sender
+struct Scope
     n: Int
 
-    fn value(x: Sender) -> Int
+    fn value(x: Scope) -> Int
         x.n
     end
 
-    fn send(x: Sender) -> Int
+    fn start(x: Scope) -> Int
         x.n + 1
     end
 end
 
-impl Display for Sender
-    fn to_string(x: Sender) -> String
-        "Sender(${x.n})"
+impl Display for Scope
+    fn to_string(x: Scope) -> String
+        "Scope(${x.n})"
     end
 end
 
-struct Receiver
+struct Slot
     n: Int
 
-    fn value(x: Receiver) -> Int
+    fn value(x: Slot) -> Int
         x.n
     end
 
-    fn receive(x: Receiver) -> Int
+    fn run(x: Slot) -> Int
         x.n + 1
     end
 end
 
-impl Display for Receiver
-    fn to_string(x: Receiver) -> String
-        "Receiver(${x.n})"
+impl Display for Slot
+    fn to_string(x: Slot) -> String
+        "Slot(${x.n})"
     end
 end
 
-struct Channel
+struct Reader
     n: Int
 
-    fn value(x: Channel) -> Int
+    fn value(x: Reader) -> Int
         x.n
     end
 
-    fn buffered(n: Int) -> Channel
-        Channel{n: n * 10}
+    fn from_chunks(n: Int) -> Reader
+        Reader{n: n * 10}
     end
 end
 
-impl Display for Channel
-    fn to_string(x: Channel) -> String
-        "Channel(${x.n})"
+impl Display for Reader
+    fn to_string(x: Reader) -> String
+        "Reader(${x.n})"
     end
 end
 
@@ -271,27 +271,27 @@ fn main()
     io.print(Display.to_string(v_task))
     io.print("${v_task}")
     io.print(Debug.inspect(v_task))
-    v_sender = Sender{n: 3}
-    v_sender |> Sender.value() |> io.print()
+    v_scope = Scope{n: 3}
+    v_scope |> Scope.value() |> io.print()
 
-    io.print(v_sender.n)
-    io.print(Display.to_string(v_sender))
-    io.print("${v_sender}")
-    io.print(Debug.inspect(v_sender))
-    v_receiver = Receiver{n: 3}
-    v_receiver |> Receiver.value() |> io.print()
+    io.print(v_scope.n)
+    io.print(Display.to_string(v_scope))
+    io.print("${v_scope}")
+    io.print(Debug.inspect(v_scope))
+    v_slot = Slot{n: 3}
+    v_slot |> Slot.value() |> io.print()
 
-    io.print(v_receiver.n)
-    io.print(Display.to_string(v_receiver))
-    io.print("${v_receiver}")
-    io.print(Debug.inspect(v_receiver))
-    v_channel = Channel{n: 3}
-    v_channel |> Channel.value() |> io.print()
+    io.print(v_slot.n)
+    io.print(Display.to_string(v_slot))
+    io.print("${v_slot}")
+    io.print(Debug.inspect(v_slot))
+    v_reader = Reader{n: 3}
+    v_reader |> Reader.value() |> io.print()
 
-    io.print(v_channel.n)
-    io.print(Display.to_string(v_channel))
-    io.print("${v_channel}")
-    io.print(Debug.inspect(v_channel))
+    io.print(v_reader.n)
+    io.print(Display.to_string(v_reader))
+    io.print("${v_reader}")
+    io.print(Debug.inspect(v_reader))
     v_supervisor = Supervisor{n: 3}
     v_supervisor |> Supervisor.value() |> io.print()
 
@@ -304,11 +304,11 @@ fn main()
 
     Task{n: 4} |> Task.await() |> io.print()
 
-    Sender{n: 4} |> Sender.send() |> io.print()
+    Scope{n: 4} |> Scope.start() |> io.print()
 
-    Receiver{n: 4} |> Receiver.receive() |> io.print()
+    Slot{n: 4} |> Slot.run() |> io.print()
 
-    io.print(Channel.buffered(4))
+    io.print(Reader.from_chunks(4))
     io.print(Supervisor.new(4))
     io.print(Supervisor.spawn(4))
     Supervisor{n: 4} |> Supervisor.spawn_all() |> io.print()

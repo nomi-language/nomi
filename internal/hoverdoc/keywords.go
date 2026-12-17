@@ -212,7 +212,7 @@ var keywordDocs = []keywordDoc{
 		text: "Starts an `if`'s branch. With nothing after it on its line, the branch is the lines below, to `else` or `end`; otherwise the `if` is one inline expression.",
 		link: "/bindings-and-expressions/#ifelse-and-case-are-expressions"},
 	{word: "then", form: "value |> then fn v -> body",
-		text: "A pipe stage that applies the lambda or capture to the piped value, as `(fn v -> body)(value)` would.",
+		text: "A pipe stage that applies the lambda to the piped value, as `(fn v -> body)(value)` would.",
 		link: "/pipes/#the-then-stage", existing: typedKeyword},
 	{word: "todo", form: "todo\ntodo \"reason\"",
 		text: "A placeholder for code not written yet. It has the type its position expects and traps when reached, and `nomi build` refuses a program that holds one. `todo` is a contextual keyword: it can name a parameter, binding or field, and a bare `todo` in that binding's scope reads it.",
@@ -255,8 +255,8 @@ var keywordDocs = []keywordDoc{
 	{word: "clock", form: "clock Clock.Virtual",
 		text: "Selects the clock the group's tests run under, `Clock.System` by default. Under `Clock.Virtual`, time moves only when every task in the test is blocked.",
 		link: "/testing/#groups-and-setup"},
-	{word: "concurrent", form: "concurrent\n    ...\nend",
-		text: "A block that opens a task scope: every task started in it has finished or been canceled before the block's value is produced. `return`, `try`, `break` and `continue` leave the block, not the function.",
+	{word: "concurrent", form: "concurrent scope\n    ...\nend",
+		text: "A block that opens a task scope and names it on its opening line: `Task.spawn(scope, body)` starts a task of the block, and every task started on it has finished or been canceled before the block's value is produced. `return`, `try`, `break` and `continue` leave the block, not the function.",
 		link: "/concurrency/#concurrent-taskspawn-taskawait"},
 	{word: "derive", form: "derive Interface for Type",
 		text: "Asks the compiler to write `Type`'s impl of `Interface` from its fields or variants. It sits in the file of the type's declaration.",
@@ -279,6 +279,9 @@ var keywordDocs = []keywordDoc{
 	{word: "noun", form: "noun name `MessageFormat 2 text`",
 		text: "Declares a noun that phrases agree with, a `Noun` value. Its body is its form in the source locale, over an implicit `$count: Int`.",
 		link: "/translating-text/#nouns"},
+	{word: "old", form: "{..base, field: f(old)}",
+		text: "The value already at the field or key of an update whose new value holds it: `visits: old + 1`, `address: {.., street: rename(old)}`. Anywhere else `old` is an ordinary name.",
+		link: "/structs-enums-distinct/#updating-a-struct", existing: typedKeyword},
 	{word: "open", form: "open fn name(value: self) -> Result\n    body\nend",
 		text: "An open default of an interface: every implementor gets it, and an impl may write its own. A default without `open` is final.",
 		link: "/spec/interfaces-implementations-and-derive/#item-kinds"},
@@ -692,6 +695,11 @@ func (k *keywordSite) context() (context, extra string, isKeyword bool) {
 			}
 			return 0, 0
 		})
+	case "old":
+		// The value a field holds, as the checker resolved it; `old` read
+		// as a name gets the name's hover.
+		sym := k.fa.References[k.at]
+		return "", "", sym != nil && sym.Kind == analysis.SymbolCurrentValue
 	case "todo":
 		// The placeholder; a bare `todo` that reads a binding named `todo`
 		// gets the binding's hover.

@@ -6,8 +6,7 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// checkTapStage checks the stage `x |> tap fn v -> body` (or `tap &f(&1)`, or
-// `tap f`), whose piped value has type left. The function takes the piped
+// checkTapStage checks the stage `x |> tap fn v -> body` (or `tap f`), whose piped value has type left. The function takes the piped
 // value and returns Unit, and the stage answers the piped value itself. A
 // body ending in a `dbg` observation returns Unit, as a Unit function body
 // ending in one does.
@@ -19,8 +18,6 @@ func (c *checker) checkTapStage(pipe *ast.Binary, n *ast.Tap, left Type) Type {
 	// propagate to, a mismatched `return`) is not also reported here.
 	var lamTy Type
 	switch {
-	case n.Capture != nil:
-		lamTy = c.checkCapture(n.Capture, expectedFT)
 	case n.Name != nil:
 		// A function by name is checked as a function value passed where
 		// a one-parameter function is expected: a generic one is
@@ -38,9 +35,6 @@ func (c *checker) checkTapStage(pipe *ast.Binary, n *ast.Tap, left Type) Type {
 	}
 	// Recorded as an argument's lambda is, for the hover on its `fn`.
 	c.fa.recordExprType(n.Fn(), lamTy)
-	if ft, ok := lamTy.(*FuncType); ok && n.Capture != nil && len(ft.Params) > 0 {
-		c.checkThenCaptureTakes(pipe, n.Capture, left, ft.Params[0])
-	}
 	if ft, ok := lamTy.(*FuncType); ok && len(c.errors) == errsBefore {
 		c.checkTapReturnsUnit(n, ft.Return)
 	}
@@ -98,10 +92,6 @@ func (c *checker) checkTapReturnsUnit(n *ast.Tap, ret Type) {
 			"`tap` passes its input on unchanged, so its function must return Unit; `%s` returns %s", name, ret)).
 			WithHint(fmt.Sprintf("use `|> %s()` to replace the value with the function's result", name)))
 		return
-	case n.Capture != nil:
-		if EndsInDbg(n.Capture.Body) {
-			return
-		}
 	default:
 		if body := n.Lambda.Body; body != nil && len(body.Stmts) > 0 {
 			if es, ok := body.Stmts[len(body.Stmts)-1].(*ast.ExprStmt); ok {

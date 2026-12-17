@@ -30,7 +30,8 @@
 //                                            // the goal's, beside a goal that moves with those of
 //                                            // the picture that runs the solution
 //        { op: "display", id, call, args }   // the page's call to picture id's run: key(code,
-//                                            // down), pointer(x, y), button(down), letGo(),
+//                                            // down), pointer(x, y), button(down), pads(list)
+//                                            // of the controllers, letGo(),
 //                                            // resize(width, height) of its canvas in device
 //                                            // pixels, pause() and resume() as the reader
 //                                            // pauses it or loses sight of it and as it goes

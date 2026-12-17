@@ -4,14 +4,14 @@
 //# code or AWS SDK.
 //#
 //# ```nomi
-//# store = s3.store(s3.Config{
+//# store = try s3.store(s3.Config{
 //#     endpoint: Url"https://nyc3.digitaloceanspaces.com",
 //#     bucket: "photos",
 //#     credentials: s3.Credentials{access_key: key, secret_key: Secret.new(secret)},
 //#     acl: Some("public-read"),
-//# })?
+//# })
 //#
-//# Store.put(store, "posts/a.jpg", data, "image/jpeg")?
+//# try Store.put(store, "posts/a.jpg", data, "image/jpeg")
 //# ```
 //#
 //# The endpoint is required: this is an S3-protocol client, not an AWS
@@ -20,8 +20,9 @@
 //# unless the config says `Addressing.VirtualHost`, and sign a SHA-256 of
 //# each body unless it says `Payload.Unsigned`.
 //#
-//# Each request runs under the context in force, as all of std::http does,
-//# and each attempt is bounded by `Config.timeout`. A call that fails with
+//# Each request runs on the caller's task, as all of std::http does, so
+//# canceling the task cancels it, and each attempt is bounded by
+//# `Config.timeout`. A call that fails with
 //# `Unavailable` (a network failure, a timeout, or a 429, 500, 502, 503 or
 //# 504) is tried again `retries` times, after 100 ms and then 400 ms, each
 //# with up to half again at random, and signed again each time. Every call
@@ -286,7 +287,7 @@ impl Store for Bucket
 
         data =
             Response.bytes(response)
-            |> try Result.map_err(fn e -> from_http(e))
+            |> try Result.map_err(from_http)
 
         Ok(Object{data:, info: info_of(response, Bytes.length(data))})
     end
@@ -362,7 +363,7 @@ impl Store for Bucket
 
         url = {..bucket_url(config), query: Some(canonical_query(Query(pairs)))}
         response = try attempt(bucket, Request{method: Method.Get, url:}, options.prefix, 0)
-        body = Response.text(response) |> try Result.map_err(fn e -> from_http(e))
+        body = Response.text(response) |> try Result.map_err(from_http)
         listing_of(body)
     end
 end
@@ -387,7 +388,7 @@ fn listing_of(body: String) -> Result<Listing, storage.Error>
             modified =
                 Element.child_text(contents, "LastModified")
                 |> Option.flat_map(fn text -> OffsetDateTime.parse(text) |> Result.to_option())
-                |> Option.map(&Anchored.to_instant(&1))
+                |> Option.map(Anchored.to_instant)
                 |> try Option.to_result(bad("the listed object ${key} has no LastModified time"))
 
             Ok(Entry{key:, size:, modified:})

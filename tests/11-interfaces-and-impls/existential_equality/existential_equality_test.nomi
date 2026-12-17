@@ -146,6 +146,6 @@ test "std's generic functions over interface values"
     counts = xs |> Iter.frequencies()
     assert Map.get(counts, 1) == Some(2)
     assert Map.get(counts, Name{text: "ada"}) == Some(2)
-    groups = xs |> Iter.group_by(&(&1))
+    groups = xs |> Iter.group_by(fn value -> value)
     assert Map.size(groups) == 3
 end

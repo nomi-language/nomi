@@ -698,36 +698,6 @@ var stdEnumSpecs = []stdEnumSpec{{
 	tagField: "Tag",
 	variants: []stdEnumVariantSpec{bareVariant("Report"), bareVariant("Exit")},
 }, {
-	// std/supervisors' `Wait`: how long `Supervisor.flush` is willing to block.
-	//
-	// A union rather than a Duration with a magic "forever", which std records
-	// as a decision: an unbounded wait is a different thing from a long one,
-	// and giving Duration a sentinel would leak into every arithmetic and
-	// comparison that touches it.
-	//
-	// `UpTo Duration` is a positional payload whose type is not a scalar. The
-	// FORM is still payloadScalar: `payloadKind` returns `v.scalar` verbatim and
-	// nothing downstream of it asks whether the kind is scalar, so an opaque
-	// kind flows through the def builder unchanged. The row states the
-	// spelling std writes, `Duration`, which the shape check compares.
-	origin:   "std/supervisors",
-	nomi:     "Wait",
-	goType:   reflect.TypeFor[rt.Wait](),
-	tagField: "Tag",
-	variants: []stdEnumVariantSpec{
-		bareVariant("Forever"),
-		opaquePositionalVariant("UpTo", "UpTo", opaqueDuration, "Duration"),
-	},
-}, {
-	// std/supervisors' `FlushOutcome`: how a `Supervisor.flush` ended. Two bare
-	// variants, and the RESULT type of `flush`, so the same
-	// widest-position rule applies as for GiveUp.
-	origin:   "std/supervisors",
-	nomi:     "FlushOutcome",
-	goType:   reflect.TypeFor[rt.FlushOutcome](),
-	tagField: "Tag",
-	variants: []stdEnumVariantSpec{bareVariant("Flushed"), bareVariant("TimedOut")},
-}, {
 	// std/supervisors' `Backoff`: WHEN a stopped task runs again and how many
 	// times, which is a separate question from Restart's WHETHER.
 	//
@@ -1327,6 +1297,23 @@ func stdEnumDef(d *typeDef) (int, bool) {
 		}
 	}
 	return 0, false
+}
+
+// hasStdEnumSpec reports whether the std enum origin.name has a row in
+// stdEnumSpecs or namedPayloadSpecs: a process-wide def whose layout the
+// row decides, which only the std paths may build.
+func hasStdEnumSpec(origin, name string) bool {
+	for i := range stdEnumSpecs {
+		if stdEnumSpecs[i].origin == origin && stdEnumSpecs[i].nomi == name {
+			return true
+		}
+	}
+	for _, s := range namedPayloadSpecs {
+		if s.origin == origin && s.nomi == name {
+			return true
+		}
+	}
+	return false
 }
 
 // projectStdEnum is inferred.go's projection for a monomorphic stdlib enum:

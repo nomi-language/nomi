@@ -2,26 +2,34 @@ package main
 
 import (
 	"path/filepath"
+	"regexp"
 	"testing"
 	"time"
 )
 
+// deadlockProgram's spawned task calls an actor whose value never suits
+// the call, and the actor waits for its next message.
 const deadlockProgram = `import
-  std::channels.{Channel, Receiver}
+  std::actors.Actor
+  std::actors.Turn.{self, Wait}
   std::io
   std::tasks.Task
 end
 
 fn main()
-  ch = Channel.unbuffered<Int>()
   got =
-    concurrent
-      t = Task.spawn(fn -> Receiver.receive(ch.receiver))
+    concurrent scope
+      silent = Actor.new(scope, Unit)
+      t = Task.spawn(scope, fn -> Actor.get(silent, fn _ -> Wait as Turn<Int>))
       Task.await(t)
     end
   io.print("${got}")
 end
 `
+
+// stdLine is a line of std's source a report names, which moves as std is
+// edited, with the directory std was read from.
+var stdLine = regexp.MustCompile(`[^ ]*std/tasks\.nomi:\d+`)
 
 // A built program whose every task waits on another stops with exit
 // status 1 and the report on stderr, as `nomi run` does, instead of
@@ -42,9 +50,11 @@ func TestBuildCommand_ADeadlockedProgramReportsAndExitsOne(t *testing.T) {
 		t.Fatalf("nomi build: exit %d\n%s", b.exit, b.transcript())
 	}
 	got := runFor(t, 2*time.Minute, env, dir, "", bin)
-	want := "line 12: every task is waiting, so none can run again:\n" +
-		"  main waits for a task to end at deadlock.nomi:12\n" +
-		"  the task spawned at deadlock.nomi:11 waits to receive on a channel at deadlock.nomi:11\n"
+	got.stderr = stdLine.ReplaceAllString(got.stderr, "std/tasks.nomi:N")
+	want := "line 13: every task is waiting, so none can run again:\n" +
+		"  main waits for a task to end at deadlock.nomi:13\n" +
+		"  the task spawned at std/tasks.nomi:N waits for a message to its actor\n" +
+		"  the task spawned at deadlock.nomi:12 waits for an actor to answer a call\n"
 	if got.exit != 1 || got.stdout != "" || got.stderr != want {
 		t.Errorf("the built program exited %d\n--- stdout ---\n%s\n--- stderr ---\n%s\nwant exit 1 and stderr\n%s",
 			got.exit, got.stdout, got.stderr, want)
@@ -52,12 +62,17 @@ func TestBuildCommand_ADeadlockedProgramReportsAndExitsOne(t *testing.T) {
 }
 
 const deadlockFixture = `import
-  std::channels.{Channel, Receiver}
+  std::actors.Actor
+  std::actors.Turn.{self, Wait}
 end
 
 test "waits on itself"
-  ch = Channel.unbuffered<Int>()
-  assert Receiver.receive(ch.receiver) == None
+  got =
+    concurrent scope
+      silent = Actor.new(scope, Unit)
+      Actor.get(silent, fn _ -> Wait as Turn<Int>)
+    end
+  assert got == Ok(1)
 end
 
 test "passes"
@@ -77,9 +92,11 @@ func TestTestCommand_ADeadlockedCaseFailsAtOnce(t *testing.T) {
 	}
 	mustWrite(t, filepath.Join(dir, "deadlock_test.nomi"), deadlockFixture)
 	got := runFor(t, 2*time.Minute, buildEnv(t.TempDir()), dir, "", nomiBin, "test", "deadlock_test.nomi", "--timeout", "1h")
+	got.stdout = stdLine.ReplaceAllString(got.stdout, "std/tasks.nomi:N")
 	want := "FAIL deadlock_test.nomi :: waits on itself\n" +
-		"  line 7: every task is waiting, so none can run again:\n" +
-		"    the test waits to receive on a channel at deadlock_test.nomi:7\n" +
+		"  line 10: every task is waiting, so none can run again:\n" +
+		"    the test waits for an actor to answer a call\n" +
+		"    the task spawned at std/tasks.nomi:N waits for a message to its actor\n" +
 		"ok deadlock_test.nomi :: passes\n" +
 		"test result: FAILED. 1 passed, 1 failed\n"
 	if got.exit != 1 || got.stdout != want {

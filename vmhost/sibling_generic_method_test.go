@@ -138,8 +138,8 @@ func TestSiblingGenericImplFunction_Runs(t *testing.T) {
 			want: "7\n[1, 2]\nWrap{v: True}\n",
 		},
 		{
-			name: "partial application",
-			body: "    h: (Int) -> Int = &Box.pick(True, &1, 4)\n    io.inspect(h(9))\n    k = &leaf.Box.pick(False, \"a\", &1)\n    io.inspect(k(\"b\"))\n",
+			name: "a lambda",
+			body: "    h: (Int) -> Int = fn x -> Box.pick(True, x, 4)\n    io.inspect(h(9))\n    k = fn x: String -> leaf.Box.pick(False, \"a\", x)\n    io.inspect(k(\"b\"))\n",
 			want: "9\n\"b\"\n",
 		},
 	} {

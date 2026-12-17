@@ -1,8 +1,6 @@
 package irbuild
 
 import (
-	"strings"
-
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 )
@@ -122,11 +120,13 @@ func (g *gen) importedVariantAt(at ast.Node, local string, line, col int) (d *ty
 	if de, ok := declared.(*analysis.EnumType); !ok || de.Origin != et.Origin || de.Name != et.Name {
 		return nil, nil, false
 	}
-	// A std enum's variant (the prelude's `Some` among them) is answered by
-	// stdEnumVariantAt or by the prelude's own paths, from the signature the
-	// checker recorded at the call. When those decline, its metadata is
+	// A std enum with a spec (the prelude's `Some` among them) is answered
+	// by stdEnumVariantAt or by the prelude's own paths, from the signature
+	// the checker recorded at the call. When those decline, its metadata is
 	// missing, and the checked type of the node must not stand in for it.
-	if strings.HasPrefix(et.Origin, "std/") {
+	// Any other std enum is declared and lowered as a user's is, and resolves
+	// the same way.
+	if preludeSpecFor(et.Origin, et.Name) != nil || hasStdEnumSpec(et.Origin, et.Name) {
 		return nil, nil, false
 	}
 	// A type argument nothing determines (`Empty` of a `Holder<T>`) is the

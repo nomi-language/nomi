@@ -26,11 +26,13 @@ import
 end
 
 fn main() -> Result<Unit, migrate.Error>
-    db = postgres.pool("postgres://localhost/app")
-    defer sql.close_quietly(db)
-    _ = migrate.up(db, "db/migrations")?
-    // ... serve
-    Ok(Unit)
+    concurrent scope
+        db = postgres.pool(scope, "postgres://localhost/app")
+        defer sql.close_quietly(db)
+        _ = try migrate.up(db, "db/migrations")
+        // ... serve
+        Ok(Unit)
+    end
 end
 ```
 

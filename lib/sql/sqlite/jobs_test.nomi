@@ -1,0 +1,287 @@
+import
+    std::actors.Actor
+    std::actors.Turn.Ready
+    std::calendar.{Anchored, DateTime}
+    std::duration.Duration
+    std::fs
+    std::instant.Instant
+    std::jobs.{self, Failure, Job, JobId, JobStore, Schedule, Settled}
+    std::jobs::testing.{self, Opened}
+    std::sql.{self, Conn, Row, Sql}
+    std::tasks.{Owner, Task}
+    std::testing.Clock
+    std::timer
+    sqlite
+end
+
+// A fresh in-memory database with the jobs tables in it, and a store over
+// it.
+fn fresh(
+    owner:     Owner,
+    retention: Duration = Duration.hours(1),
+) -> Result<(Conn, JobStore), sql.Error>
+    db = try sqlite.memory(owner)
+    defer on error sql.close_quietly(db)
+    try sqlite::jobs.install(db)
+    Ok((db, try sqlite::jobs.store(owner, db, retention:)))
+end
+
+fn temp_dir() -> Result<String, sql.Error>
+    fs.make_temp_dir() |> Result.map_err(fn e -> sql.Error.Connection{message: "${e}"})
+end
+
+// Two connections to the file `name` under `dir` with the jobs tables in
+// it, and a store over the first.
+fn shared(owner: Owner, dir: String, name: String) -> Result<(Conn, Conn, JobStore), sql.Error>
+    first = try sqlite.open(owner, "${dir}/${name}")
+    defer on error sql.close_quietly(first)
+    try sqlite::jobs.install(first)
+    second = try sqlite.open(owner, "${dir}/${name}")
+    defer on error sql.close_quietly(second)
+    Ok((first, second, try sqlite::jobs.store(owner, first)))
+end
+
+fn count(db: Conn, statement: sql.Statement) -> Result<Int, sql.Error>
+    rows = try Conn.query(db, statement)
+    Row.get<Int>(must Iter.first(rows), "n")
+end
+
+fn store_error(result: Result<JobStore, sql.Error>) -> String
+    case result
+        Ok(_)  -> "no error"
+        Err(e) -> "${e}"
+    end
+end
+
+once noop = Job.new("noop", fn _: Int -> Ok(Unit))
+
+test "the store passes std/jobs/testing's conformance suite"
+    concurrent scope
+        broken = testing.conformance(fn ->
+            (db, store) = try fresh(scope)
+            Ok(Opened{store:, conn: db})
+        end)
+
+        assert broken == []
+
+        Ok(Unit)
+    end
+end
+
+// Each rule's store claims on one connection to a file and enqueues on
+// another, as two processes would.
+test "the store passes the conformance suite over two connections to a file"
+    concurrent scope
+        dir = must temp_dir()
+        defer fs.remove_all_quietly(dir)
+        files = Actor.new(scope, 0)
+
+        broken = testing.conformance(fn ->
+            n = must Actor.get_and_update(files, fn n -> Ready((n + 1, n + 1)))
+            (_, second, store) = try shared(scope, dir, "jobs${n}.db")
+            Ok(Opened{store:, conn: second})
+        end)
+
+        assert broken == []
+
+        Ok(Unit)
+    end
+end
+
+test "install is idempotent"
+    concurrent scope
+        (db, store) = must fresh(scope)
+        _ = must jobs.enqueue(store, db, noop, 1)
+        assert sqlite::jobs.install(db) == Ok(Unit)
+        assert count(db, Sql"SELECT count(*) AS n FROM nomi_jobs") == Ok(1)
+
+        Ok(Unit)
+    end
+end
+
+test "a store over a missing table says how to create it"
+    concurrent scope
+        db = must sqlite.memory(scope)
+        defer sql.close_quietly(db)
+
+        assert store_error(
+            sqlite::jobs.store(scope, db)
+        ) == "database error SQLITE_ERROR: sqlite::jobs: the tables nomi_jobs and nomi_jobs_schedules do not exist. Call sqlite::jobs.install(conn) before sqlite::jobs.store, or create them in a migration from lib/sql/sqlite's jobs_schema.sql."
+
+        _ = must Conn.exec(db, Sql"CREATE TABLE nomi_jobs (id INTEGER PRIMARY KEY)")
+
+        assert store_error(
+            sqlite::jobs.store(scope, db)
+        ) == "database error SQLITE_ERROR: sqlite::jobs: the table nomi_jobs_schedules does not exist. Call sqlite::jobs.install(conn) before sqlite::jobs.store, or create them in a migration from lib/sql/sqlite's jobs_schema.sql."
+
+        Ok(Unit)
+    end
+end
+
+test "a failure is kept on the row with its attempt"
+    concurrent scope
+        (db, store) = must fresh(scope)
+        _ = must jobs.enqueue(store, db, noop, 1)
+
+        claimed = must Iter.first(
+            must JobStore.claim(store, "w1", ["default"], ["noop"], 1, Duration.minutes(1))
+        )
+
+        settle = jobs.settle_for(claimed, Err(Failure.Retry("boom")), Instant.now())
+        assert JobStore.settle(store, "w1", claimed, settle) == Ok(True)
+
+        rows = must Conn.query(
+            db,
+            Sql"SELECT errors->0->>'error' AS error, errors->0->>'attempt' AS attempt FROM nomi_jobs",
+        )
+
+        row = must Iter.first(rows)
+        assert Row.get<String>(row, "error") == Ok("boom")
+        assert Row.get<Int>(row, "attempt") == Ok(1)
+
+        Ok(Unit)
+    end
+end
+
+// SQLite runs one write at a time on a file, so each job goes to one
+// connection's claim.
+test "two connections to one file never claim the same job"
+    concurrent scope
+        dir = must temp_dir()
+        defer fs.remove_all_quietly(dir)
+        (first, second, store) = must shared(scope, dir, "jobs.db")
+        other = must sqlite::jobs.store(scope, second)
+
+        Iter.each(1..=20, fn n ->
+            _ = must jobs.enqueue(store, first, noop, n)
+        end)
+
+        claims =
+            concurrent inner
+                a = Task.spawn(inner, fn -> claim_all(store, "w1", []))
+                b = Task.spawn(inner, fn -> claim_all(other, "w2", []))
+                Task.await(a) + Task.await(b)
+            end
+
+        assert Iter.count(claims) == 20
+        assert Set.size(Iter.to_set(claims)) == 20
+
+        Ok(Unit)
+    end
+end
+
+// The ids of the jobs `worker` claims, two at a time, until none is left.
+fn claim_all(store: JobStore, worker: String, ids: List<Int>) -> List<Int>
+    case must JobStore.claim(store, worker, ["default"], ["noop"], 2, Duration.minutes(1))
+        [] ->
+            ids
+
+        claimed ->
+            claim_all(
+                store,
+                worker,
+                ids + (Iter.map(claimed, fn c -> id_of(c.id)) |> Iter.to_list()),
+            )
+    end
+end
+
+fn id_of(JobId(n)) -> Int
+    n
+end
+
+fn hourly() -> Schedule
+    Schedule.every("hourly", Duration"1h", noop, 0)
+end
+
+fn nine() -> Instant
+    Anchored.to_instant(DateTime"2026-06-01T09:00:00Z[UTC]")
+end
+
+test "a scheduler down across several ticks enqueues one job, for the latest"
+    concurrent scope
+        (db, store) = must fresh(scope)
+        _ = must jobs.enqueue_due(store, hourly(), nine())
+        _ = must jobs.enqueue_due(store, hourly(), nine() + Duration.minutes(210))
+        _ = must jobs.enqueue_due(store, hourly(), nine() + Duration.minutes(220))
+        rows = must Conn.query(db, Sql"SELECT run_at FROM nomi_jobs")
+
+        assert Iter.map(rows, fn row -> Row.get<Instant>(row, "run_at")) |> Iter.to_list() == [
+            Ok(nine() + Duration.hours(3)),
+        ]
+
+        assert JobStore.last_tick(store, "hourly") == Ok(Some(nine() + Duration.hours(3)))
+
+        Ok(Unit)
+    end
+end
+
+test "two schedulers on connections of their own enqueue each tick once"
+    concurrent scope
+        dir = must temp_dir()
+        defer fs.remove_all_quietly(dir)
+        (first, second, store) = must shared(scope, dir, "jobs.db")
+        other = must sqlite::jobs.store(scope, second)
+        _ = must jobs.enqueue_due(store, hourly(), nine())
+
+        answers =
+            concurrent inner
+                a = Task.spawn(inner, fn -> step_hours(store, 5))
+                b = Task.spawn(inner, fn -> step_hours(other, 5))
+                Task.await(a) + Task.await(b)
+            end
+
+        assert Iter.all_match?(answers, Result.ok?)
+        assert count(first, Sql"SELECT count(*) AS n FROM nomi_jobs") == Ok(5)
+        assert count(first, Sql"SELECT count(DISTINCT run_at) AS n FROM nomi_jobs") == Ok(5)
+
+        Ok(Unit)
+    end
+end
+
+// Step the hourly schedule through `hours` ticks after nine, as one
+// scheduler would.
+fn step_hours(store: JobStore, hours: Int) -> List<Result<Option<jobs.Enqueued>, sql.Error>>
+    1..=hours
+    |> Iter.map(fn hour -> jobs.enqueue_due(store, hourly(), nine() + Duration.hours(hour)))
+    |> Iter.to_list()
+end
+
+group "the store's clock"
+    // The store binds `Instant.now()`, so time moves only as the test
+    // sleeps.
+    clock Clock.Virtual
+
+    test "overdue lists jobs no worker has claimed"
+        concurrent scope
+            (db, store) = must fresh(scope)
+            id = must jobs.enqueue(store, db, noop, 1)
+            timer.sleep(Duration.hours(1))
+            overdue = must sqlite::jobs.overdue(db, Duration.minutes(10))
+            assert Iter.map(overdue, fn job -> job.id) |> Iter.to_list() == [id.id]
+            assert sqlite::jobs.overdue(db, Duration.hours(2)) == Ok([])
+
+            Ok(Unit)
+        end
+    end
+
+    test "prune deletes finished jobs older than the retention"
+        concurrent scope
+            (db, store) = must fresh(scope, retention: Duration.minutes(10))
+            _ = must jobs.enqueue(store, db, noop, 1)
+            _ = must jobs.enqueue(store, db, noop, 2)
+
+            claimed = must Iter.first(
+                must JobStore.claim(store, "w1", ["default"], ["noop"], 1, Duration.minutes(1))
+            )
+
+            assert JobStore.settle(store, "w1", claimed, Settled.Completed) == Ok(True)
+            timer.sleep(Duration.minutes(9))
+            assert JobStore.prune(store) == Ok(0)
+            timer.sleep(Duration.minutes(2))
+            assert JobStore.prune(store) == Ok(1)
+            assert count(db, Sql"SELECT count(*) AS n FROM nomi_jobs") == Ok(1)
+
+            Ok(Unit)
+        end
+    end
+end

@@ -42,7 +42,7 @@ end
 
 test "an Iter is materialized first"
     assert [1000, 2000, 3000]
-    |> Iter.map(&Int.format(&1, Locale"de"))
+    |> Iter.map(fn n -> Int.format(n, Locale"de"))
     |> Iter.to_list()
     |> String.join_list(Locale"de") == "1.000, 2.000 und 3.000"
 end

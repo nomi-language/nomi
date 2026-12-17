@@ -250,7 +250,7 @@ func (bl *irScalarBuilder) mapUpdate(t *ast.MapLit, want kind) (ir.Temp, kind, b
 	}
 	var lit ir.Temp
 	var lk kind
-	if mapHasHole(t) {
+	if bl.g.mapHasHole(t) {
 		// An entry updates the value at its key, which it reads from the
 		// base: the base is read once per such entry and merged once.
 		base = bl.holdTemp(spread, base, bk)
@@ -273,11 +273,11 @@ func (bl *irScalarBuilder) mapUpdate(t *ast.MapLit, want kind) (ir.Temp, kind, b
 	return c.Dst(), lk, false, true
 }
 
-// mapHasHole reports whether an entry's value of the map update t is an
-// update literal.
-func mapHasHole(t *ast.MapLit) bool {
+// mapHasHole reports whether an entry's value of the map update t reads the
+// value the key holds (readsCurrent).
+func (g *gen) mapHasHole(t *ast.MapLit) bool {
 	for _, e := range t.Entries {
-		if readsCurrent(e.Value) {
+		if g.readsCurrent(e.Value) {
 			return true
 		}
 	}
@@ -313,7 +313,7 @@ func (bl *irScalarBuilder) mapEntriesOver(t *ast.MapLit, want kind, base ir.Temp
 		for j, node := range []ast.Node{entry.Key, entry.Value} {
 			var v ir.Temp
 			var ok bool
-			if j == 1 && base != ir.NoTemp && readsCurrent(node) {
+			if j == 1 && base != ir.NoTemp && bl.g.readsCurrent(node) {
 				var vk kind
 				if v, vk, ok = bl.updateEntry(node, key, base, bk); !ok || vk != parts[1] {
 					return no()
@@ -324,7 +324,7 @@ func (bl *irScalarBuilder) mapEntriesOver(t *ast.MapLit, want kind, base ir.Temp
 			if v, _, _, ok = bl.lowerWant(node, parts[j]); !ok {
 				return no()
 			}
-			if j == 0 && base != ir.NoTemp && readsCurrent(entry.Value) {
+			if j == 0 && base != ir.NoTemp && bl.g.readsCurrent(entry.Value) {
 				// The key is read by the entry's update and by the map.
 				v = bl.holdTemp(node, v, parts[0])
 				key = v

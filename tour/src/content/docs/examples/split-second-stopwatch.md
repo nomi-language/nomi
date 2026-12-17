@@ -75,7 +75,7 @@ pub opaque struct Stopwatch
     /// laps, and starts the next from no time.
     pub fn lap(watch: Stopwatch) -> Result<Stopwatch, Error>
         case watch.state
-            .Running           -> Ok({..watch, current: no_time, laps: .. + [watch.current]})
+            .Running           -> Ok({..watch, current: no_time, laps: old + [watch.current]})
             .Ready or .Stopped -> Err(.LapWhenNotRunning)
         end
     end
@@ -92,7 +92,7 @@ pub opaque struct Stopwatch
     /// runs, and nothing changes otherwise.
     pub fn advance(watch: Stopwatch, by: Duration) -> Stopwatch
         case watch.state
-            .Running           -> {..watch, current: .. + by}
+            .Running           -> {..watch, current: old + by}
             .Ready or .Stopped -> watch
         end
     end

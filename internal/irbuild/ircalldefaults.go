@@ -16,11 +16,10 @@ func (bl *irScalarBuilder) callDefaults(sig *fnSig, args []ir.Temp) bool {
 }
 
 // callDefaultsThrough is callDefaults over the first n parameters only: a
-// partial application's open slot needs its own default and the defaults
-// before it, whatever the slots after it hold.
+// call fills the defaults up to the last slot it omits.
 func (bl *irScalarBuilder) callDefaultsThrough(sig *fnSig, args []ir.Temp, n int) bool {
 	if len(sig.decl.Params) != len(args) || n > len(args) {
-		panic("irbuild: callDefaultsThrough: every caller builds args at the declaration's parameter count, and a partial's slot is one of them")
+		panic("irbuild: callDefaultsThrough: every caller builds args at the declaration's parameter count")
 	}
 	parent, defaults, locals := bl.parent, bl.defaultScope, bl.locals
 	bl.parent, bl.defaultScope, bl.locals = nil, true, nil

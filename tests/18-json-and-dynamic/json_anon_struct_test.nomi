@@ -24,7 +24,7 @@ end
 
 fn decoded<T>(text: String) -> Result<T, String> where T: FromJson
     case Json.decode(text)
-        Ok(json) -> T.from_json(json) |> Result.map_err(&Display.to_string(&1))
+        Ok(json) -> T.from_json(json) |> Result.map_err(Display.to_string)
         Err(e)   -> Err(Display.to_string(e))
     end
 end

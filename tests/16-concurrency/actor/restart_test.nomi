@@ -1,0 +1,127 @@
+// std/actors: an actor its supervisor starts again. `on_start` runs at
+// each start, and what a start sent itself with `send_after` ends with it,
+// so the timer `on_start` arms is not doubled. Callers whose function
+// answered `Wait` when a sent change traps answer Stopped. It keeps the
+// state it had before that change, or what `on_restart` makes of it.
+import
+    std::actors.{self, Actor}
+    std::actors.Turn.Ready
+    std::duration.Duration
+    std::tasks.Task
+    std::testing.Clock
+    std::timer
+    ticker.{self, App}
+end
+
+group "an actor its supervisor starts again"
+    clock Clock.Virtual
+
+    boot ticker.boot()
+
+    test "on_start arms the timer again, once"
+        // It ticks at 10s, and the next tick is pending for 20s when it
+        // crashes at 15s.
+        timer.sleep(Duration.seconds(15))
+        ticker.crash(App.ticker)
+        // The supervisor starts it again within a second, and on_start
+        // arms a tick every ten seconds from about 26s.
+        timer.sleep(Duration.seconds(80))
+        assert ticker.ticks() == Ok(8)
+        timer.sleep(Duration.seconds(100))
+        assert ticker.ticks() == Ok(18)
+    end
+
+    test "a tick queued behind the change that crashes the actor is dropped"
+        timer.sleep(Duration.seconds(15))
+
+        // The actor naps until 25s, the crash waits behind the nap, and the
+        // tick due at 20s is queued behind the crash.
+        _ = Actor.send(App.ticker, fn ticks ->
+            timer.sleep(Duration.seconds(10))
+            ticks
+        end)
+
+        ticker.crash(App.ticker)
+        timer.sleep(Duration.seconds(85))
+        assert ticker.ticks() == Ok(8)
+        timer.sleep(Duration.seconds(100))
+        assert ticker.ticks() == Ok(18)
+    end
+
+    test "a change another task sent with send_after arrives after the crash"
+        Actor.send_after(App.ticker, Duration.seconds(20), fn ticks -> ticks + 100)
+        timer.sleep(Duration.seconds(15))
+        ticker.crash(App.ticker)
+        timer.sleep(Duration.seconds(10))
+        // The new start has not ticked yet: one tick from before the crash,
+        // and the change.
+        assert ticker.ticks() == Ok(101)
+    end
+
+    test "callers waiting when a sent change traps answer Stopped"
+        (first, second, after) =
+            concurrent scope
+                first = Task.spawn(scope, fn -> ticker.take("a"))
+                second = Task.spawn(scope, fn -> ticker.take("b"))
+                timer.sleep(Duration.seconds(1))
+                ticker.crash(App.keys)
+
+                (
+                    Task.await(first),
+                    Task.await(second),
+                    Actor.update(App.keys, fn _ -> Ready(["a"])),
+                )
+            end
+
+        assert first == Err(actors.Error.Stopped)
+        assert second == Err(actors.Error.Stopped)
+        // The actor started again, and takes changes and callers.
+        assert after == Ok(Unit)
+        assert ticker.take("a") == Ok("a")
+    end
+
+    test "what a change made before it trapped is not kept"
+        _ = Actor.send(App.keys, fn keys -> [..keys, "a"])
+
+        _ = Actor.send(App.keys, fn keys ->
+            changed = [..keys, "b"]
+            _ = must String.to_int("none")
+            changed
+        end)
+
+        assert Actor.get(App.keys, fn keys -> Ready(keys)) == Ok(["a"])
+    end
+
+    test "on_restart makes the state of each new start"
+        _ = Actor.send(App.marked, fn held -> [..held, "a"])
+        ticker.crash(App.marked)
+        _ = Actor.send(App.marked, fn held -> [..held, "b"])
+        ticker.crash(App.marked)
+
+        assert Actor.get(App.marked, fn held -> Ready(held)) == Ok(["a", "again", "b", "again"])
+    end
+
+    test "on_restart can go back to the state it was started with"
+        _ = Actor.send(App.reset, fn n -> n + 5)
+        ticker.crash(App.reset)
+        assert Actor.get(App.reset, fn n -> Ready(n)) == Ok(0)
+    end
+
+    test "a trap in on_start keeps the state for the start after it"
+        _ = Actor.send(App.fragile, fn n -> n + 5)
+        ticker.crash(App.fragile)
+        // The second start traps in on_start, and the third gets the 5
+        // again: on_restart's 105 was never held.
+        assert Actor.get(App.fragile, fn n -> Ready(n)) == Ok(105)
+        assert Actor.get(App.starts, fn n -> Ready(n)) == Ok(3)
+    end
+
+    test "on_stop runs again with the last state after it traps"
+        _ = Actor.send(App.closing, fn n -> n + 5)
+        ticker.crash(App.closing)
+        _ = Actor.send(App.closing, fn n -> n + 2)
+        Actor.stop(App.closing)
+        timer.sleep(Duration.minutes(1))
+        assert Actor.get(App.closed, fn ns -> Ready(ns)) == Ok([7, 7])
+    end
+end

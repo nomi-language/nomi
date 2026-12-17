@@ -16,7 +16,7 @@ import (
 //
 // An effects list names every effect but three kinds of crossing. A pure
 // crossing has none. A held crossing acts only through a value its operand
-// already holds (a Reader, a channel end, a task, a fake run on the frame),
+// already holds (a Reader, a task, a fake run on the frame),
 // and the list names the effect where that value was made: reading a file
 // already open is `fs` at the open. An unlisted crossing is `dbg`: it
 // prints, and the walk reports it (Unlisted on its call, named by its key),
@@ -25,7 +25,7 @@ import (
 // on or reads from something outside the machine (files, the network,
 // processes, output and input streams, the clock, entropy, tasks that
 // outlive the call that starts them, a nested program),
-// and what makes state inside it (a channel, an in-memory Reader, a
+// and what makes state inside it (an in-memory Reader, a
 // sandbox). Each crossing's declaration says which it is, once
 // (listedCrossing): an intrinsic's `pure`, `held` and `unlisted` (vm.go), a std row's
 // Pure and Held (internal/stdlibbindings, read here through

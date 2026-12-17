@@ -2,8 +2,6 @@
 import std::io
 
 struct Probe
-    context: Context
-
     value: String
 end
 
@@ -14,7 +12,7 @@ fn boot(startup: Startup) -> Result<Probe, String>
             None    -> "absent"
         end
 
-    Ok(Probe{context: Context.root(), value: found})
+    Ok(Probe{value: found})
 end
 
 fn main()

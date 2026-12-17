@@ -1,7 +1,8 @@
-// std's helpers over tasks and channels: each is timed by the virtual
-// clock, so an elapsed time says which task the helper waited for.
+// std's helpers over tasks and timers: each is timed by the virtual clock,
+// so an elapsed time says which task the helper waited for.
 import
-    std::channels.{Channel, Receiver, Sender, TimedOut}
+    std::actors.Actor
+    std::actors.Turn.Ready
     std::duration.Duration
     std::instant.Monotonic
     std::tasks.{Failure, Outcome, Task}
@@ -18,19 +19,29 @@ end
 // Traps after `seconds` of the clock.
 fn trap_after(seconds: Int) -> Result<Int, String>
     timer.sleep(Duration.seconds(seconds))
-    Ok(must Iter.find([1], &(&1 > 5)))
+    Ok(must Iter.find([1], fn n -> n > 5))
 end
 
-// Sleeps `seconds`, then answers `Ok(seconds)`, or `Err` for 2; it says on
-// `stopped` that it ended, however it ended.
-fn job(seconds: Int, stopped: Sender<Int>) -> Result<Int, String>
+// Sleeps `seconds`, then answers `Ok(seconds)`, or `Err` for 2; it adds
+// to `stopped` that it ended, however it ended.
+fn job(seconds: Int, stopped: Actor<List<Int>>) -> Result<Int, String>
     defer tell(stopped, seconds)
     timer.sleep(Duration.seconds(seconds))
     if seconds == 2 then Err("two") else Ok(seconds)
 end
 
-fn tell(out: Sender<Int>, value: Int)
-    _ = Sender.send(out, value)
+fn tell<T>(log: Actor<List<T>>, value: T)
+    _ = Actor.send(log, fn items -> items + [value])
+end
+
+// Runs `body` with a log that any task may add to, and answers its value
+// and what was logged by the time it returned.
+fn logging<T, R>(body: (Actor<List<T>>) -> R) -> (R, List<T>)
+    concurrent scope
+        log: Actor<List<T>> = Actor.new(scope, [])
+        value = body(log)
+        (value, must Actor.get(log, fn entries -> Ready(entries)))
+    end
 end
 
 fn elapsed_seconds(start: Monotonic) -> Int
@@ -44,9 +55,8 @@ group "Task.await_all_ok"
         start = Monotonic.now()
 
         got =
-            concurrent
-                [3, 1, 2]
-                |> Task.spawn_all(fn n -> after(n, Ok(n * 10)), max_running: 3)
+            concurrent scope
+                Task.spawn_all(scope, [3, 1, 2], fn n -> after(n, Ok(n * 10)), max_running: 3)
                 |> Task.await_all_ok()
             end
 
@@ -59,9 +69,13 @@ group "Task.await_all_ok"
         start = Monotonic.now()
 
         got =
-            concurrent
-                [(5, Err("late")), (1, Err("early")), (9, Ok(0))]
-                |> Task.spawn_all(fn (n, answer) -> after(n, answer), max_running: 3)
+            concurrent scope
+                Task.spawn_all(
+                    scope,
+                    [(5, Err("late")), (1, Err("early")), (9, Ok(0))],
+                    fn (n, answer) -> after(n, answer),
+                    max_running: 3,
+                )
                 |> Task.await_all_ok()
             end
 
@@ -70,30 +84,27 @@ group "Task.await_all_ok"
     end
 
     test "an Err cancels the tasks still running and waits for them"
-        stopped = Channel.buffered<Int>(4)
         start = Monotonic.now()
 
-        got =
-            concurrent
-                [10, 2, 30]
-                |> Task.spawn_all(fn n -> job(n, stopped.sender), max_running: 3)
+        (got, stopped) = logging(fn stopped ->
+            concurrent scope
+                Task.spawn_all(scope, [10, 2, 30], fn n -> job(n, stopped), max_running: 3)
                 |> Task.await_all_ok()
             end
+        end)
 
         assert got == Err("two")
         assert elapsed_seconds(start) == 2
         // Each task ran its defer before the answer came back.
-        Sender.close(stopped.sender)
-        assert Receiver.iter(stopped.receiver) |> Iter.to_list() |> Iter.sort() == [2, 10, 30]
+        assert Iter.sort(stopped) == [2, 10, 30]
     end
 
     test "no tasks is Ok with no values"
         got =
-            concurrent
+            concurrent scope
                 none: List<Int> = []
 
-                none
-                |> Task.spawn_all(fn n -> after(n, Ok(n)), max_running: 1)
+                Task.spawn_all(scope, none, fn n -> after(n, Ok(n)), max_running: 1)
                 |> Task.await_all_ok()
             end
 
@@ -105,11 +116,15 @@ group "Task.await_all_ok"
         start = Monotonic.now()
 
         ended =
-            concurrent
-                waiter = Task.spawn(fn ->
-                    concurrent
-                        [fn -> trap_after(1), fn -> after(9, Ok(0))]
-                        |> Task.spawn_all(fn run -> run(), max_running: 2)
+            concurrent scope
+                waiter = Task.spawn(scope, fn ->
+                    concurrent inner_scope
+                        Task.spawn_all(
+                            inner_scope,
+                            [fn -> trap_after(1), fn -> after(9, Ok(0))],
+                            fn run -> run(),
+                            max_running: 2,
+                        )
                         |> Task.await_all_ok()
                     end
                 end)
@@ -117,7 +132,7 @@ group "Task.await_all_ok"
                 Task.outcome(waiter)
             end
 
-        assert Outcome.Failed(Failure.Errored(fault)) = ended
+        assert Outcome.Failed(Failure.Trapped(fault)) = ended
         assert String.contains?(fault, "found nothing")
         assert elapsed_seconds(start) == 1
     end
@@ -135,33 +150,30 @@ group "Task.race"
     end
 
     test "the losers are canceled and waited for"
-        stopped = Channel.buffered<Int>(3)
         start = Monotonic.now()
 
-        winner = Task.race(
-            [
-                fn -> job(10, stopped.sender),
-                fn -> job(1, stopped.sender),
-                fn -> job(30, stopped.sender),
-            ]
-        )
+        (winner, stopped) = logging(fn stopped ->
+            Task.race([fn -> job(10, stopped), fn -> job(1, stopped), fn -> job(30, stopped)])
+        end)
 
         assert winner == Ok(1)
         assert elapsed_seconds(start) == 1
-        Sender.close(stopped.sender)
-        assert Receiver.iter(stopped.receiver) |> Iter.to_list() |> Iter.sort() == [1, 10, 30]
+        assert Iter.sort(stopped) == [1, 10, 30]
     end
 
     test "a body that traps first ends the race with its fault"
         start = Monotonic.now()
 
         ended =
-            concurrent
-                racer = Task.spawn(fn -> Task.race([fn -> trap_after(1), fn -> after(5, Ok(5))]))
+            concurrent scope
+                racer = Task.spawn(scope, fn ->
+                    Task.race([fn -> trap_after(1), fn -> after(5, Ok(5))])
+                end)
+
                 Task.outcome(racer)
             end
 
-        assert Outcome.Failed(Failure.Errored(fault)) = ended
+        assert Outcome.Failed(Failure.Trapped(fault)) = ended
         assert String.contains?(fault, "found nothing")
         assert elapsed_seconds(start) == 1
     end
@@ -173,62 +185,66 @@ group "Task.race"
     end
 
     test "canceling the caller cancels every body"
-        stopped = Channel.buffered<Int>(2)
         start = Monotonic.now()
 
-        ended =
-            concurrent
-                racer = Task.spawn(fn ->
-                    Task.race([fn -> job(10, stopped.sender), fn -> job(20, stopped.sender)])
+        (ended, stopped) = logging(fn stopped ->
+            concurrent scope
+                racer = Task.spawn(scope, fn ->
+                    Task.race([fn -> job(10, stopped), fn -> job(20, stopped)])
                 end)
 
                 timer.sleep(Duration.seconds(1))
                 Task.cancel(racer)
                 Task.outcome(racer)
             end
+        end)
 
         assert ended == Outcome.Canceled
         assert elapsed_seconds(start) == 1
-        Sender.close(stopped.sender)
-        assert Receiver.iter(stopped.receiver) |> Iter.to_list() |> Iter.sort() == [10, 20]
+        assert Iter.sort(stopped) == [10, 20]
     end
 end
 
-group "Task.within"
+group "Task.with_timeout"
     clock Clock.Virtual
 
     test "a body that finishes in time answers Ok"
         start = Monotonic.now()
 
-        assert Task.within(Duration.seconds(5), fn -> after(2, "done")) == Ok("done")
+        assert Task.with_timeout(Duration.seconds(5), fn -> after(2, "done")) == Ok("done")
         assert elapsed_seconds(start) == 2
     end
 
     test "a wait that runs out answers TimedOut and stops the body"
-        stopped = Channel.buffered<Int>(1)
         start = Monotonic.now()
 
-        assert Task.within(Duration.seconds(3), fn -> job(10, stopped.sender)) == Err(TimedOut)
+        (got, stopped) = logging(fn stopped ->
+            Task.with_timeout(Duration.seconds(3), fn -> job(10, stopped))
+        end)
+
+        assert got is Err(_)
         assert elapsed_seconds(start) == 3
-        Sender.close(stopped.sender)
-        assert Receiver.iter(stopped.receiver) |> Iter.to_list() == [10]
+        assert stopped == [10]
     end
 
     test "a body that traps in time ends the call with its fault"
         ended =
-            concurrent
-                waiter = Task.spawn(fn -> Task.within(Duration.seconds(5), fn -> trap_after(1)))
+            concurrent scope
+                waiter = Task.spawn(scope, fn ->
+                    Task.with_timeout(Duration.seconds(5), fn -> trap_after(1))
+                end)
+
                 Task.outcome(waiter)
             end
 
-        assert Outcome.Failed(Failure.Errored(fault)) = ended
+        assert Outcome.Failed(Failure.Trapped(fault)) = ended
         assert String.contains?(fault, "found nothing")
     end
 end
 
-// A job for `timer.every`: says on `runs` when it started, then takes
+// A job for `timer.every`: adds to `runs` when it started, then takes
 // `seconds`.
-fn tick(runs: Sender<Int>, start: Monotonic, seconds: Int) -> Unit
+fn tick(runs: Actor<List<Int>>, start: Monotonic, seconds: Int) -> Unit
     tell(runs, elapsed_seconds(start))
     timer.sleep(Duration.seconds(seconds))
 end
@@ -236,8 +252,8 @@ end
 // Runs `job` every `interval` seconds until `stop_at` seconds have passed,
 // then cancels it, and answers how it ended.
 fn every_until(interval: Int, stop_at: Int, job: () -> Unit) -> Outcome<Unit>
-    concurrent
-        ticker = Task.spawn(fn -> timer.every(Duration.seconds(interval), job))
+    concurrent scope
+        ticker = Task.spawn(scope, fn -> timer.every(Duration.seconds(interval), job))
         timer.sleep(Duration.seconds(stop_at))
         Task.cancel(ticker)
         Task.outcome(ticker)
@@ -248,21 +264,19 @@ group "timer.every"
     clock Clock.Virtual
 
     test "a quick job runs on the interval"
-        runs = Channel.buffered<Int>(8)
         start = Monotonic.now()
+        (ended, runs) = logging(fn runs -> every_until(5, 12, fn -> tick(runs, start, 0)))
 
-        assert every_until(5, 12, fn -> tick(runs.sender, start, 0)) == Outcome.Canceled
-        Sender.close(runs.sender)
-        assert Receiver.iter(runs.receiver) |> Iter.to_list() == [0, 5, 10]
+        assert ended == Outcome.Canceled
+        assert runs == [0, 5, 10]
     end
 
     test "the wait starts when the job ends"
-        runs = Channel.buffered<Int>(8)
         start = Monotonic.now()
+        (ended, runs) = logging(fn runs -> every_until(5, 20, fn -> tick(runs, start, 3)))
 
-        assert every_until(5, 20, fn -> tick(runs.sender, start, 3)) == Outcome.Canceled
-        Sender.close(runs.sender)
-        assert Receiver.iter(runs.receiver) |> Iter.to_list() == [0, 8, 16]
+        assert ended == Outcome.Canceled
+        assert runs == [0, 8, 16]
     end
 
     test "canceling the caller stops the wait at once"
@@ -274,8 +288,8 @@ group "timer.every"
 
     test "a job that traps ends every with its fault"
         ended =
-            concurrent
-                ticker = Task.spawn(fn ->
+            concurrent scope
+                ticker = Task.spawn(scope, fn ->
                     timer.every(Duration.seconds(1), fn ->
                         _ = trap_after(2)
                     end)
@@ -284,57 +298,7 @@ group "timer.every"
                 Task.outcome(ticker)
             end
 
-        assert Outcome.Failed(Failure.Errored(fault)) = ended
+        assert Outcome.Failed(Failure.Trapped(fault)) = ended
         assert String.contains?(fault, "found nothing")
-    end
-end
-
-// Sends 1, 2 and 3 a second apart, then closes the channel.
-fn count_out(out: Sender<Int>) -> Unit
-    defer Sender.close(out)
-
-    [1, 2, 3]
-    |> Iter.each(fn n ->
-        timer.sleep(Duration.seconds(1))
-        tell(out, n)
-    end)
-end
-
-group "Receiver.iter"
-    clock Clock.Virtual
-
-    test "a walk reads each value as it arrives, until the channel closes"
-        numbers = Channel.unbuffered<Int>()
-        start = Monotonic.now()
-
-        arrivals =
-            concurrent
-                producer = Task.spawn(fn -> count_out(numbers.sender))
-
-                read =
-                    Receiver.iter(numbers.receiver)
-                    |> Iter.map(fn n -> (n, elapsed_seconds(start)))
-                    |> Iter.to_list()
-
-                Task.await(producer)
-                read
-            end
-
-        assert arrivals == [(1, 1), (2, 2), (3, 3)]
-    end
-
-    test "a consumer that stops early leaves the rest on the channel"
-        numbers = Channel.buffered<Int>(3)
-
-        first =
-            concurrent
-                producer = Task.spawn(fn -> count_out(numbers.sender))
-                found = Receiver.iter(numbers.receiver) |> Iter.first()
-                Task.await(producer)
-                found
-            end
-
-        assert first == Some(1)
-        assert Receiver.iter(numbers.receiver) |> Iter.to_list() == [2, 3]
     end
 end

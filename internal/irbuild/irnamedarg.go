@@ -277,7 +277,8 @@ func hasNamedArg(args []ast.Node) bool {
 // it as another file's function: a sibling file's impl member, found by
 // its declaration whatever the spelling, whose file builds accessors for
 // its defaults (irImplSlotDefaults, implSlotHome), an impl function of
-// another file's generic type's instance (instImplAccessorsFor), or, for
+// another file's generic type's instance (instImplAccessorsFor), another
+// file's owner function, generic or not (ownerMemberHome), or, for
 // a call of an interface function, the impl function its receiver
 // reaches, this file's or another's, whose own defaults it takes, or the
 // dispatch on an interface value.
@@ -288,6 +289,9 @@ func (bl *irScalarBuilder) namedCallHome(t *ast.Call, rec *analysis.DefaultedCal
 			return home, params
 		}
 		if params, home, found := bl.instanceMemberHome(t, fd); found {
+			return home, params
+		}
+		if params, home, found := bl.ownerMemberHome(t, fd); found {
 			return home, params
 		}
 	}
@@ -361,9 +365,48 @@ func (bl *irScalarBuilder) siblingMemberHome(t *ast.Call, fd *ast.FuncDef) ([]ki
 	return params, home, true
 }
 
+// ownerMemberHome is the parameter kinds and default home of fd when it is
+// an owner function another file declares (ownerimpl.go), a std module's
+// lowered with the program included (`Import.plain` of std/wasm): the
+// home siblingOwnerPlanFor fills the same call written positionally from,
+// the declaring gen's accessors for the function, or for the instance it
+// builds of a generic one at the call's type arguments
+// (methodInstHome).
+func (bl *irScalarBuilder) ownerMemberHome(t *ast.Call, fd *ast.FuncDef) ([]kind, defaultHome, bool) {
+	g := bl.g
+	site, owning := g.siblingOwnerSite(g.qualifierDecl(g.routeCallee(t).Owner), fd.Name)
+	if site == nil {
+		return nil, defaultHome{}, false
+	}
+	it, home := site.item, defaultHome{}
+	switch {
+	case site.withheld != nil:
+		w, ok := site.withheld.withheldMember(fd.Name)
+		if !ok || w.decl != fd {
+			return nil, defaultHome{}, false
+		}
+		it = g.siblingMethodInstance(t, owning, site.withheld, fd.Name, w)
+		if it == nil || !it.lowerable {
+			return nil, defaultHome{}, false
+		}
+		home = owning.methodInstHome(it)
+	case it != nil && it.decl == fd:
+		home = site.defaultHome(owning)
+	default:
+		return nil, defaultHome{}, false
+	}
+	params, _, ok := g.itemKinds(owning, it)
+	if !ok {
+		return nil, defaultHome{}, false
+	}
+	return params, home, true
+}
+
 // instanceMemberHome is the parameter kinds and default home of fd when it
 // is another file's impl function of a generic type's instance, the one
-// the checker's signature for the call t names.
+// the checker's signature for the call t names, or the instance that file
+// builds of it at t's type arguments when fd has type parameters of its
+// own (a withheld member, siblingMethodInstance).
 func (bl *irScalarBuilder) instanceMemberHome(t *ast.Call, fd *ast.FuncDef) ([]kind, defaultHome, bool) {
 	g := bl.g
 	ft := g.checkedCallSignature(t)
@@ -380,13 +423,31 @@ func (bl *irScalarBuilder) instanceMemberHome(t *ast.Call, fd *ast.FuncDef) ([]k
 			src = k.def
 		}
 		owner, d := g.instanceImplAnywhere(src, "", fd.Name)
-		if d == nil || d.items[fd.Name] == nil || irImplSource(d.items[fd.Name]) != fd {
+		if d == nil {
+			continue
+		}
+		it := d.items[fd.Name]
+		w, withheld := d.withheldMember(fd.Name)
+		if (it == nil || irImplSource(it) != fd) && (!withheld || w.decl != fd) {
 			continue
 		}
 		if owner == nil || owner == g {
 			return nil, defaultHome{}, false
 		}
-		it := d.items[fd.Name]
+		var home defaultHome
+		if withheld {
+			// A function with type parameters of its own
+			// (`Actor.get<R>`): the instance the owner builds at the
+			// call's type arguments, whose accessors fill the slots as
+			// they fill the same call written positionally
+			// (siblingMethodPlan).
+			if it = g.siblingMethodInstance(t, owner, d, fd.Name, w); it == nil || !it.lowerable {
+				return nil, defaultHome{}, false
+			}
+			home = owner.methodInstHome(it)
+		} else {
+			home = owner.instImplHome(d, it)
+		}
 		params := make([]kind, len(it.params))
 		for i, p := range it.params {
 			ip, imported := g.importKind(p)
@@ -395,7 +456,7 @@ func (bl *irScalarBuilder) instanceMemberHome(t *ast.Call, fd *ast.FuncDef) ([]k
 			}
 			params[i] = ip
 		}
-		return params, owner.instImplHome(d, it), true
+		return params, home, true
 	}
 	return nil, defaultHome{}, false
 }

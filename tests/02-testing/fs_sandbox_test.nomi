@@ -73,9 +73,9 @@ end
 
 test "tasks started inside the run reach its sandbox"
     ran = testing.run(Sandbox{}, fn ->
-        concurrent
-            a = Task.spawn(fn -> fs.write_text("a.txt", "from a"))
-            b = Task.spawn(fn -> fs.write_text("b.txt", "from b"))
+        concurrent scope
+            a = Task.spawn(scope, fn -> fs.write_text("a.txt", "from a"))
+            b = Task.spawn(scope, fn -> fs.write_text("b.txt", "from b"))
             (Task.await(a), Task.await(b))
         end
     end)
@@ -90,9 +90,9 @@ end
 
 test "two tasks in two sandboxes do not see each other's files"
     both =
-        concurrent
-            a = Task.spawn(fn -> testing.run(Sandbox{}, fn -> fs.write_text("x.txt", "a")))
-            b = Task.spawn(fn -> testing.run(Sandbox{}, fn -> fs.write_text("x.txt", "b")))
+        concurrent scope
+            a = Task.spawn(scope, fn -> testing.run(Sandbox{}, fn -> fs.write_text("x.txt", "a")))
+            b = Task.spawn(scope, fn -> testing.run(Sandbox{}, fn -> fs.write_text("x.txt", "b")))
 
             (
                 testing.text(Task.await(a), "/work/x.txt"),
@@ -200,8 +200,8 @@ end
 test "a task inside within is confined too"
     ran = testing.run(Sandbox{files: {"site/a.txt" => "a", "secret.txt" => "s"}}, fn ->
         fs.within("site", fn ->
-            concurrent
-                t = Task.spawn(fn -> (fs.read_text("a.txt"), fs.read_text("../secret.txt")))
+            concurrent scope
+                t = Task.spawn(scope, fn -> (fs.read_text("a.txt"), fs.read_text("../secret.txt")))
                 Ok(Task.await(t))
             end
         end)

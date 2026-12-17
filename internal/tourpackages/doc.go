@@ -12,25 +12,24 @@
 //
 // # Packages the tour links
 //
-// Packages lists them: the sqlite and postgres drivers, migrate and
-// sqlkit, and play, the book's companion library for animations and
-// small games over std::picture and std::canvas, each from its directory
-// under lib/. Each is Nomi
-// alone, so every runner, the browser's and a test binary's alike, runs it
-// as it runs the block.
+// Packages lists them: the sqlite and postgres drivers, migrate, sqlkit,
+// and play, the book's companion library for animations and small games over
+// std::picture and std::canvas, each from its directory under lib/. Each
+// is Nomi alone, so every runner, the browser's and a test binary's
+// alike, runs it as it runs the block.
 //
-// The tour links each one's Nomi sources (packages_sources_gen.go, since
-// go:embed reaches no file outside this Go package's directory). The files a
-// package's `embed` declarations name (the sqlite driver's engine, a
-// WebAssembly module) are in packages_sources_gen.go too, in base64
-// (PackageEmbedded finds them as the front end resolves the patterns), and
-// Source writes each as a `// FILE: <path> (base64)` section, so a binary
-// file reaches the block's project byte for byte. `go generate
-// ./internal/tourpackages` writes the file from the tree, and
-// TestGeneratedFileIsCurrent (internal/tourpackages/tourpackagesgen) fails while it is
-// stale. The postgres driver runs over std::net, which has no sockets in
-// the browser, so there every call answers that Postgres cannot be
-// reached.
+// The tour reads each one's files from its directory, which package lib
+// (lib/embed.go) embeds whole, since go:embed reaches no file outside the
+// embedding Go package's directory. From a package's directory a block
+// gets its nomi.toml and its Nomi files, its tests left out
+// (packageSources), and the files its `embed` declarations name (the
+// sqlite driver's engine, a WebAssembly module), found as the front end
+// resolves the patterns (packageEmbedded). Source writes each of those as
+// a `// FILE: <path> (base64)` section, so a binary file reaches the
+// block's project byte for byte. Each package's sections are made once
+// per process, when a block first names it. The postgres driver runs over
+// std::net, which has no sockets in the browser, so there every call
+// answers that Postgres cannot be reached.
 //
 // # How a block names one
 //
@@ -40,9 +39,8 @@
 // "tour_packages/sqlite" }`), and the reader sees that tab. Source puts the
 // package's files at that directory, with each tour package those name,
 // and changes nothing the block holds, so the loader reads what the tabs
-// show. A tour package's own nomi.toml names another by its directory
-// beside it (sqlkit's `migrate = { dir = "../migrate" }`), as in this
-// repository's lib/, so it reaches the same directory under PackagesDir.
+// show. A tour package's own nomi.toml names another by the directory beside
+// it, as in lib/sql.
 // An entry from a directory of the block's own names the same place from
 // there (`../tour_packages/play`), and an entry whose dir is anywhere else
 // is a package of the block's own, which Source leaves alone.

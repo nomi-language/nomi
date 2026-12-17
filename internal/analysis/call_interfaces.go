@@ -13,10 +13,13 @@ import (
 // then picks, among the impls a type has of a generic interface at
 // several type arguments, the one at the interface instance the call goes
 // through, so the checker records that instance on the call's reference
-// (Symbol.CallInterface):
+// (Symbol.CallInterface). An interface function named as a value
+// (`c: (Ring, Int) -> Int = Has.count_of`) is called through the same
+// instance, the one its expected type instantiated it at, and records it
+// the same way:
 //
 //   - `C.holds?(c, x)` under `C: Holds<T>` goes through the bound, which
-//     checkTypeParamQualifiedCall records as it types the call;
+//     checkFieldAccess records as it types `C.holds?`;
 //   - `Holds.holds?(b, x)` goes through the interface at the type arguments
 //     the call is instantiated at: the interface's own parameters as the
 //     call solved them from its `self` (solveInterfaceArgs), read from the
@@ -24,31 +27,32 @@ import (
 //
 // A non-generic interface's instance is the interface itself.
 
-// recordCallInterfaces records the interface instance each call of an
-// interface function without a DispatchImpl goes through, where
-// checkTypeParamQualifiedCall did not.
+// recordCallInterfaces records the interface instance each reference to
+// an interface function without a DispatchImpl goes through, a call's
+// callee or a function named as a value, where checkFieldAccess did not.
 func (c *checker) recordCallInterfaces(nodes []ast.Node) {
 	if c.fa == nil {
 		return
 	}
 	for _, top := range nodes {
 		ast.Inspect(top, func(n ast.Node) bool {
-			if call, ok := n.(*ast.Call); ok {
-				c.recordCallInterface(call)
+			switch n.(type) {
+			case *ast.Ident, *ast.TypeIdent, *ast.FieldAccess:
+				c.recordCallInterface(n)
 			}
 			return true
 		})
 	}
 	// A membership test's call is no child of the test (checkIn).
 	for _, call := range c.fa.Memberships {
-		c.recordCallInterface(call)
+		c.recordCallInterface(call.Func)
 	}
 }
 
-// recordCallInterface records the interface instance call goes through,
-// when it calls an interface function without a DispatchImpl.
-func (c *checker) recordCallInterface(call *ast.Call) {
-	pos, named := calleeKey(call.Func)
+// recordCallInterface records the interface instance name, a reference to
+// an interface function without a DispatchImpl, goes through.
+func (c *checker) recordCallInterface(name ast.Node) {
+	pos, named := calleeKey(name)
 	if !named {
 		return
 	}
@@ -60,7 +64,7 @@ func (c *checker) recordCallInterface(call *ast.Call) {
 	if base == nil {
 		return
 	}
-	it := c.calledInterface(call.Func, base)
+	it := c.calledInterface(name, base)
 	if it == nil {
 		return
 	}

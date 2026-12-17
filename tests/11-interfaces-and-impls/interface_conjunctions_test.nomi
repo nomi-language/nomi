@@ -101,7 +101,7 @@ end
 test "a list holds values of two types through both interfaces"
     items: List<Priced and Costed> = [Coffee{beans: 2}, Tea{leaves: 5}]
     assert items |> Iter.map(margin) |> Iter.to_list() == [4, 5]
-    assert items |> Iter.map(fn i -> Costed.cost(i)) |> Iter.to_list() == [2, 5]
+    assert items |> Iter.map(Costed.cost) |> Iter.to_list() == [2, 5]
 end
 
 test "a struct field and an alias hold a conjunction"

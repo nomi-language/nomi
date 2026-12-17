@@ -9,9 +9,10 @@
 //# `exchange` sends any messages that end in a `Sync` and answers every
 //# message up to `ReadyForQuery`.
 //#
-//# Each of them registers `wire.abandon` first, so a task stopped before
-//# the server has answered leaves the link owing that answer, and the
-//# statement is canceled on the server.
+//# Each of them registers `wire.abandon` first, for an error exit, so a
+//# task stopped before the server has answered leaves the link owing that
+//# answer, and the statement is canceled on the server. A normal exit has
+//# read up to the answer's `ReadyForQuery`, so it owes nothing.
 
 import
     std::sql.{self, Row, Value}
@@ -61,7 +62,7 @@ fn run_once<A>(
     start:  A,
     step:   (A, Row) -> (A, Bool),
 ) -> Result<(A, Int), sql.Error>
-    defer wire.abandon(link)
+    defer on error wire.abandon(link)
     prepared = try prepare(link, sql)
     (formats, values) = try bound(prepared, params)
 
@@ -74,7 +75,7 @@ fn run_once<A>(
         1,
     )
 
-    names = prepared.fields |> Iter.map(.name) |> Iter.to_list()
+    names = prepared.fields |> Iter.map(fn field -> field.name) |> Iter.to_list()
 
     fold(
         link,
@@ -196,8 +197,8 @@ fn bound(
 
     Ok(
         (
-            encoded |> Iter.map(.first) |> Iter.to_list(),
-            encoded |> Iter.map(.second) |> Iter.to_list(),
+            encoded |> Iter.map(fn (format, _) -> format) |> Iter.to_list(),
+            encoded |> Iter.map(fn (_, bytes) -> bytes) |> Iter.to_list(),
         )
     )
 end
@@ -284,7 +285,7 @@ end
 /// Sends `bytes`, messages that end in one `Sync` or one simple query, and
 /// answers every message the server sends up to its `ReadyForQuery`.
 pub fn exchange(link: Link, bytes: Bytes) -> Result<List<Message>, sql.Error>
-    defer wire.abandon(link)
+    defer on error wire.abandon(link)
     try wire.send(link, bytes, 1)
     until_ready(link, [])
 end

@@ -1,0 +1,5 @@
+[package]
+name = "sqlite_worker"
+
+[dependencies]
+sqlite = { dir = "../../../sql/sqlite" }

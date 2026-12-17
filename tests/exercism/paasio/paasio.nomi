@@ -37,7 +37,7 @@ pub struct MeteredReader
         data = try Reader.read(meter.reader, max)
         bytes = data |> Option.map(Bytes.length) |> Option.with_default(0)
 
-        Ok((data, {..meter, stats: Stats.add(.., bytes)}))
+        Ok((data, {..meter, stats: Stats.add(old, bytes)}))
     end
 end
 
@@ -57,6 +57,6 @@ pub struct MeteredWriter
     pub fn write(meter: MeteredWriter, data: Bytes) -> Result<MeteredWriter, io.Error>
         try Writer.write(meter.writer, data)
 
-        Ok({..meter, stats: Stats.add(.., Bytes.length(data))})
+        Ok({..meter, stats: Stats.add(old, Bytes.length(data))})
     end
 end

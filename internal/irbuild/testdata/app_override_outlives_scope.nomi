@@ -1,9 +1,10 @@
 import
-    std::channels.{Channel, Receiver, Sender}
+    std::actors.Actor
+    std::actors.Turn.Ready
     std::duration.Duration
     std::io
     std::supervisors.Supervisor
-    std::tasks.Task
+    std::tasks.{Owner, Scope, Task}
     std::timer
 end
 
@@ -16,49 +17,48 @@ end
 //
 // Each line below is a producer that reads the override after the scope ends,
 // plus two controls.
-type TraceId String end
-
 struct Cfg
-    context: Context
-
     audit: Supervisor
-    done:  Channel<String>
+    done:  Actor<List<String>>
     tag:   String
 end
 
 fn boot() -> Result<Cfg, String>
     Ok(Cfg{
-        context: Context.root(),
-        audit:   Supervisor.new(max_running: 4),
-        done:    Channel.buffered<String>(8),
-        tag:     "root",
+        audit: Supervisor.new(max_running: 4),
+        done:  Actor.new(Supervisor.new(max_running: 1), []),
+        tag:   "root",
     })
 end
 
-// PRODUCER 1: `Supervisor.spawn`. The supervisor owns the task, not the call
+// report puts what a producer saw at the end of `Cfg.done`.
+fn report(seen: String) -> Unit
+    _ = Actor.update(Cfg.done, fn all -> Ready(all + [seen]))
+    Unit
+end
+
+// PRODUCER 1: `Owner.spawn`. The supervisor owns the task, not the call
 // that spawned it, so the task runs after `handler` has returned.
 fn supervised_body() -> Unit
     timer.sleep(Duration.milliseconds(60))
-    _ = Sender.send(Cfg.done.sender, Cfg.tag)
-    Unit
+    report(Cfg.tag)
 end
 
 fn supervisor_spawn() -> Unit
     with Cfg.tag = "handler-override"
-    _ = Supervisor.spawn(Cfg.audit, fn -> supervised_body())
+    _ = Owner.spawn(Cfg.audit, fn -> supervised_body())
     Unit
 end
 
-// PRODUCER 2: `Supervisor.spawn_all`, which is the same enrollment per item.
+// PRODUCER 2: `Task.spawn_each`, which is the same enrollment per item.
 fn supervised_each(_n: Int) -> Unit
     timer.sleep(Duration.milliseconds(60))
-    _ = Sender.send(Cfg.done.sender, Cfg.tag)
-    Unit
+    report(Cfg.tag)
 end
 
 fn supervisor_spawn_all() -> Unit
     with Cfg.tag = "handler-override"
-    _ = Supervisor.spawn_all(Cfg.audit, [1], supervised_each)
+    _ = Task.spawn_each(Cfg.audit, [1], supervised_each)
     Unit
 end
 
@@ -72,14 +72,14 @@ fn task_body() -> String
     Cfg.tag
 end
 
-fn spawn_and_return() -> Task<String>
+fn spawn_and_return(scope: Scope) -> Task<String>
     with Cfg.tag = "handler-override"
-    Task.spawn(fn -> task_body())
+    Task.spawn(scope, fn -> task_body())
 end
 
 fn task_outlives_scope() -> String
-    concurrent
-        t = spawn_and_return()
+    concurrent scope
+        t = spawn_and_return(scope)
         Task.await(t)
     end
 end
@@ -90,15 +90,15 @@ fn task_each(_n: Int) -> String
     Cfg.tag
 end
 
-fn spawn_all_and_return() -> List<Task<String>>
+fn spawn_all_and_return(scope: Scope) -> List<Task<String>>
     with Cfg.tag = "handler-override"
-    Task.spawn_all([1], task_each, max_running: 2)
+    Task.spawn_all(scope, [1], task_each, max_running: 2)
 end
 
 fn task_all_outlives_scope() -> String
     results =
-        concurrent
-            ts = spawn_all_and_return()
+        concurrent scope
+            ts = spawn_all_and_return(scope)
             Task.await_all(ts)
         end
 
@@ -108,48 +108,14 @@ fn task_all_outlives_scope() -> String
     end
 end
 
-// THE CONTEXT HALF, which is the same mechanism on the other app member. A
-// context VALUE set by the spawner is inherited by supervised work; the
-// spawner's DEADLINE is not, because the supervisor owns the task and the
-// ceiling that call was under is not its ceiling
-// ceiling that call was under is not its ceiling.
-fn context_body() -> Unit
-    timer.sleep(Duration.milliseconds(60))
-
-    carried =
-        case Context.value(Cfg.context, TraceId)
-            Some(_) -> "value-inherited"
-            None    -> "value-lost"
-        end
-
-    bound =
-        case Context.deadline_remaining(Cfg.context)
-            Some(_) -> "deadline-inherited"
-            None    -> "deadline-detached"
-        end
-
-    _ = Sender.send(Cfg.done.sender, "${carried} ${bound}")
-    Unit
-end
-
-fn context_spawn() -> Unit
-    with Cfg.context = Context.with_timeout(
-        Context.with_value(Cfg.context, TraceId("req-7")),
-        Duration.seconds(30),
-    )
-
-    _ = Supervisor.spawn(Cfg.audit, fn -> context_body())
-    Unit
-end
-
 // CONTROL: a task joined INSIDE the `with` scope. It must see the override in
 // the VM, which is what tells a correct producer apart from a lowering
 // that lost the override everywhere.
 fn joined_inside_scope() -> String
     with Cfg.tag = "handler-override"
 
-    concurrent
-        t = Task.spawn(fn -> Cfg.tag)
+    concurrent scope
+        t = Task.spawn(scope, fn -> Cfg.tag)
         Task.await(t)
     end
 end
@@ -162,7 +128,17 @@ fn after_the_scope() -> String
 end
 
 fn drain(label: String) -> Unit
-    case Receiver.receive(Cfg.done.receiver)
+    first =
+        Cfg.done
+        |> Actor.get_and_update(fn all ->
+            case all
+                [seen, ..rest] -> Ready((Some(seen), rest))
+                []             -> Ready((None, []))
+            end
+        end)
+        |> Result.with_default(None)
+
+    case first
         Some(seen) -> io.print("${label} = ${seen}")
         None       -> io.print("${label} = <nothing>")
     end
@@ -170,19 +146,15 @@ end
 
 fn main() -> Unit
     supervisor_spawn()
-    _ = Supervisor.flush(Cfg.audit)
-    drain("Supervisor.spawn")
+    Supervisor.flush(Cfg.audit)
+    drain("Owner.spawn")
 
     supervisor_spawn_all()
-    _ = Supervisor.flush(Cfg.audit)
-    drain("Supervisor.spawn_all")
+    Supervisor.flush(Cfg.audit)
+    drain("Task.spawn_each")
 
     io.print("Task.spawn out of scope = ${task_outlives_scope()}")
     io.print("Task.spawn_all out of scope = ${task_all_outlives_scope()}")
-
-    context_spawn()
-    _ = Supervisor.flush(Cfg.audit)
-    drain("Supervisor.spawn context")
 
     io.print("joined inside scope = ${joined_inside_scope()}")
     io.print("after the scope = ${after_the_scope()}")

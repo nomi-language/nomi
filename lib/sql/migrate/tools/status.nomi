@@ -17,19 +17,23 @@ fn boot(startup: Startup) -> Result<App, String>
 end
 
 fn main() -> Result<Unit, String>
-    migrations = migrate.read(App.options.dir) |> try Result.map_err(fn e -> "${e}")
-    db = cli.open(App.options.url) |> try Result.map_err(fn e -> "${e}")
-    defer sql.close_quietly(db)
-    status = migrate.status(db, migrations) |> try Result.map_err(fn e -> "${e}")
+    concurrent scope
+        migrations = migrate.read(App.options.dir) |> try Result.map_err(fn e -> "${e}")
+        db = cli.open(scope, App.options.url) |> try Result.map_err(fn e -> "${e}")
+        defer sql.close_quietly(db)
+        status = migrate.status(db, migrations) |> try Result.map_err(fn e -> "${e}")
 
-    Iter.each(status.applied, fn path -> io.print("applied  ${path}"))
-    Iter.each(status.pending, fn path -> io.print("pending  ${path}"))
-    Iter.each(status.changed, fn path -> io.print("changed  ${path}"))
-    Iter.each(status.missing, fn version -> io.print("missing  ${version} (recorded, no file)"))
+        Iter.each(status.applied, fn path -> io.print("applied  ${path}"))
+        Iter.each(status.pending, fn path -> io.print("pending  ${path}"))
+        Iter.each(status.changed, fn path -> io.print("changed  ${path}"))
+        Iter.each(status.missing, fn version -> io.print("missing  ${version} (recorded, no file)"))
 
-    if status.changed != [] then
-        return Err("a migration changed after it was applied; write the change as a new migration")
+        if status.changed != [] then
+            return Err(
+                "a migration changed after it was applied; write the change as a new migration"
+            )
+        end
+
+        Ok(Unit)
     end
-
-    Ok(Unit)
 end

@@ -35,7 +35,7 @@ fn main()
 
     io.print(
         named_list()
-        |> Iter.map(&Named.name(&1))
+        |> Iter.map(Named.name)
         |> String.join(",")
     )
 end

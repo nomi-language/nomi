@@ -3,6 +3,7 @@ package hoverdoc
 import (
 	"strings"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/format"
 )
@@ -10,10 +11,10 @@ import (
 // The `..` of a literal's spread: a struct update's `{..alice, age: 31}`,
 // and each spread of a list, vector, set or map literal, `[..xs, 1]`. Both
 // characters answer with what the spread puts into the literal and the
-// type it spreads; the head after the `..` answers as its symbol, as it
-// always did. A bare `..` names the value already at the field or key the
-// literal updates, and a `..` operand (`visits: .. + 1`) answers as the
-// current value of the field or key it belongs to.
+// type it spreads; the head after the `..` answers as its symbol. A bare
+// `..` names the value already at the field or key the literal updates,
+// and an `old` (`visits: old + 1`) answers as the current value of the
+// field or key the checker resolved it to.
 
 // structSpread claims the `..` of a struct update.
 func (s *shapeSearch) structSpread(n *ast.StructLit) {
@@ -69,34 +70,35 @@ func (s *shapeSearch) collectionSpreads(n ast.Node, kind string, spreads []ast.S
 	}
 }
 
-// currentValue claims a `..` written as an operand, `visits: .. + 1`: the
-// current value of the field or key it belongs to (ast.CurrentValuesOf).
-func (s *shapeSearch) currentValue(n *ast.CurrentValue) {
-	if !n.Operand {
+// currentValue claims n when it is an `old` the checker resolved to the
+// value already at a field or key of an update (`visits: old + 1`): the
+// current value of that field or key.
+func (s *shapeSearch) currentValue(n *ast.Ident) {
+	sym := s.fa.References[analysis.Pos{Line: n.Line, Col: n.Col}]
+	if sym == nil || sym.Kind != analysis.SymbolCurrentValue {
 		return
 	}
-	s.claim(n.Line, n.Col, 2, 2, func() string {
-		ty := s.fa.ExprTypes[n]
-		if ty == nil {
+	s.claim(n.Line, n.Col, len(n.Name), len(n.Name), func() string {
+		if sym.Type == nil {
 			return ""
 		}
 		text := "the current value"
-		if at := s.currentPositions()[n]; at != "" {
+		if at := s.currentPositions()[sym.Node]; at != "" {
 			text += " of " + at
 		}
-		return text + ", a `" + displayValueType(ty) + "`"
+		return text + ", a `" + displayValueType(sym.Type) + "`"
 	})
 }
 
-// currentPositions names the field or key each `..` of the file belongs
-// to, through the path its update's base reads when that base is a name
-// or a field path: "`request.body`" for a field, "the key `"home"` of
+// currentPositions names each field or key of an update of the file, by
+// its value, through the path its update's base reads when that base is a
+// name or a field path: "`request.body`" for a field, "the key `"home"` of
 // `m`" for a map key, and the field alone ("`age`") under any other base.
-func (s *shapeSearch) currentPositions() map[*ast.CurrentValue]string {
+func (s *shapeSearch) currentPositions() map[ast.Node]string {
 	if s.positions != nil {
 		return s.positions
 	}
-	s.positions = map[*ast.CurrentValue]string{}
+	s.positions = map[ast.Node]string{}
 	// paths holds the path each update's base reads, `request` or
 	// `h.owner`, for a base that is a name or a field path; a nested
 	// `{.., ...}` extends its parent's path by the field it fills.
@@ -108,13 +110,11 @@ func (s *shapeSearch) currentPositions() map[*ast.CurrentValue]string {
 				at = base + "." + f.Name
 			}
 			if inner, ok := f.Value.(*ast.StructLit); ok && base != "" {
-				if cv, ok := inner.Spread.(*ast.CurrentValue); ok && !cv.Operand {
+				if _, ok := inner.Spread.(*ast.CurrentValue); ok {
 					paths[inner] = at
 				}
 			}
-			for _, cv := range ast.CurrentValuesOf(f.Value) {
-				s.positions[cv] = "`" + at + "`"
-			}
+			s.positions[f.Value] = "`" + at + "`"
 		}
 	}
 	for _, top := range s.nodes {
@@ -141,9 +141,7 @@ func (s *shapeSearch) currentPositions() map[*ast.CurrentValue]string {
 					of = " of `" + base + "`"
 				}
 				for _, e := range v.Entries[min(v.Spreads[0].At, len(v.Entries)):] {
-					for _, cv := range ast.CurrentValuesOf(e.Value) {
-						s.positions[cv] = "the key `" + format.RenderNode(e.Key) + "`" + of
-					}
+					s.positions[e.Value] = "the key `" + format.RenderNode(e.Key) + "`" + of
 				}
 			}
 			return true

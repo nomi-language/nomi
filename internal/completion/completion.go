@@ -445,6 +445,7 @@ func (r *completionRequest) candidates() []candidate {
 		return append(out, r.autoImportCandidates(true, true)...)
 	case ctxExpr:
 		out := append(r.scopeCandidates(valueSymbol), r.shapedKeywordCandidates(expressionKeywords)...)
+		out = append(out, r.oldCandidates()...)
 		out = append(out, r.constructorCandidates()...)
 		out = append(out, r.namedArgCandidates()...)
 		return append(out, r.autoImportCandidates(true, true)...)

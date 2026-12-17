@@ -123,7 +123,8 @@ end
 /// The value written `text`: quoted text, a whole number, `true` or
 /// `false`, or else unquoted text.
 fn value_of(text: String) -> Value
-    quoted = String.strip_prefix(text, "\"") |> Option.flat_map(&String.strip_suffix(&1, "\""))
+    quoted =
+        String.strip_prefix(text, "\"") |> Option.flat_map(fn s -> String.strip_suffix(s, "\""))
 
     case (quoted, String.to_int(text), text)
         (Some(inner), _, _)  -> .Text(inner)
@@ -139,12 +140,12 @@ fn edge_names(words: List<String>) -> Result<List<String>, Error>
     (names, links) =
         words
         |> Iter.with_index()
-        |> Iter.partition(&(Int.remainder(&1.first, 2) == 0))
+        |> Iter.partition(fn pair -> Int.remainder(pair.first, 2) == 0)
 
-    names = names |> Iter.map(.second) |> Iter.to_list()
+    names = names |> Iter.map(fn (_, name) -> name) |> Iter.to_list()
 
     valid = Iter.count(names) == Iter.count(links) + 1
-        and Iter.all_match?(links, &(&1.second == "--"))
+        and Iter.all_match?(links, fn link -> link.second == "--")
         and Iter.all_match?(names, alphanumeric?)
 
     if valid then Ok(names) else Err(.InvalidEdge)
@@ -161,13 +162,13 @@ end
 fn add(graph: Graph, statement: Statement) -> Graph
     case statement
         .GraphAttributes(attributes) ->
-            {..graph, attrs: Map.merge(.., attributes)}
+            {..graph, attrs: Map.merge(old, attributes)}
 
         .Node{name:, attributes:} ->
-            {..graph, nodes: with_attributes(.., name, attributes)}
+            {..graph, nodes: with_attributes(old, name, attributes)}
 
         .Edges{names:, attributes:} ->
-            nodes = Iter.reduce(names, graph.nodes, &with_attributes(&1, &2, {}))
+            nodes = Iter.reduce(names, graph.nodes, fn acc, key -> with_attributes(acc, key, {}))
 
             edges =
                 names
@@ -189,5 +190,5 @@ fn with_attributes<K>(
     key:        K,
     attributes: Map<String, Value>,
 ) -> Map<K, Map<String, Value>>
-    Map.update(entries, key, {}, &Map.merge(&1, attributes))
+    Map.update(entries, key, {}, fn existing -> Map.merge(existing, attributes))
 end

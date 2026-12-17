@@ -22,7 +22,7 @@ pub fn solve(puzzle: String) -> Option<Map<String, Int>>
     letters =
         [..addends, (String.trim(right), -1)]
         |> Iter.flat_map(fn (word, sign) -> places(word, sign))
-        |> Iter.group_by(.first)
+        |> Iter.group_by(fn (name, _, _) -> name)
         |> Iter.map(fn (name, uses) -> letter(name, uses))
         |> Iter.sort_by(.Descending, fn letter -> Int.abs(letter.weight))
 
@@ -81,8 +81,8 @@ end
 /// at most nine times its weight when the weight is positive, and takes
 /// away at most nine times its size when it is negative.
 fn reachable?(total: Int, rest: List<Letter>) -> Bool
-    weights = Iter.map(rest, .weight)
-    gains = weights |> Iter.filter(&(&1 > 0)) |> Iter.sum()
-    losses = weights |> Iter.filter(&(&1 < 0)) |> Iter.sum()
+    weights = Iter.map(rest, fn letter -> letter.weight)
+    gains = weights |> Iter.filter(fn n -> n > 0) |> Iter.sum()
+    losses = weights |> Iter.filter(fn n -> n < 0) |> Iter.sum()
     total + 9 * losses <= 0 and 0 <= total + 9 * gains
 end

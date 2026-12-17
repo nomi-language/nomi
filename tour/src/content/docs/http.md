@@ -45,8 +45,12 @@ a function instead, as a test does. `Url"..."` is a [checked
 literal](/typed-literals/#checked-literals): it is a `Url`, not a `Result`,
 and it escapes each `${...}` for where it stands. `ann b` goes out as the
 path segment `ann%20b`, and the handler's `request.url.path` reads it back
-decoded. A request runs under the context in force, so a deadline or a
-canceled task stops it. A `Client` made from `ClientOptions` connects as
+decoded. Canceling the task that makes a request stops it, and so does a
+`Task.with_timeout` around it that runs out. Otherwise it ends after 30 seconds,
+as `Error.Timeout`. `Client.new(ClientOptions{timeout: Some(Duration.minutes(2))})`
+makes a client that waits longer, and `timeout: None` one that waits for as
+long as it takes. For `http.stream` the limit covers the wait for the
+response to start, and not its body. A `Client` made from `ClientOptions` connects as
 its `Transport` says, and a transport's `unix_socket` sends every request
 to a Unix socket, as Docker's API takes them.
 
@@ -274,8 +278,8 @@ dbg line 42: Response.text(Router.serve(router, testing.form_request(.Post, "/us
 
 `http.listen` binds the server's address, and `http.serve` serves each
 request as a task of a [supervisor](/background-work/), so its
-`max_running` bounds the requests served at once. Each handler runs
-under its request's context, and its task stops if the client goes away.
+`max_running` bounds the requests served at once. A handler's task stops
+if the client goes away.
 When the program shuts down, at a signal or when `main` returns, the
 server stops accepting at once, and the requests it already took finish
 within its `shutdown_timeout`:
@@ -310,6 +314,11 @@ The page cannot listen on a port, so this one does not run here.
 `nomi run` serves it on port 8080. `Server{listener: Some(l)}` serves on a
 `net.Listener` instead: a Unix socket's, or one systemd's socket
 activation passed (`net.inherited_listeners`).
+
+A client has 10 seconds to send its request's headers
+(`read_header_timeout:`). `request_timeout:` limits each handler, and past
+it the client gets a 503. It does not limit writing the response, so a
+WebSocket or a long download runs on.
 
 `http.file_server(dir)` serves a folder from the disk.
 `http.file_server_embedded(files)` serves files the program
@@ -480,6 +489,48 @@ dbg line 31: app(testing.request(.Get, "/dashboard")).status = Status(401)
 dbg line 32: Headers.get(get("ada", "/dashboard").headers, "X-Frame-Options") = Some("DENY")
 -->
 
+To give every handler a value as an app field, such as a trace ID, set it
+with `with` in front of the router, as `traced` does below. A handler passed
+to `Route.to` is a function value, so it keeps the app fields in force where
+it was made. Build the routes in a top-level `once`, where none are in
+force, and each handler reads the fields in force where its request is
+served. Routes built in `main` keep `main`'s fields, and nothing reports it.
+
+```nomi-run
+import
+    std::http.{Headers, Request, Response, Route, Router}
+    std::http::testing
+end
+
+struct App
+    trace_id: Option<String> = None
+end
+
+fn boot() -> Result<App, String>
+    Ok(App{})
+end
+
+once routes = must Router.new([Route.to("GET /orders", orders)])
+
+fn main()
+    request = testing.request(.Get, "/orders")
+    dbg Response.text(traced({..request, headers: Headers[("X-Trace-Id", "t-1")]}))
+end
+
+fn traced(request: Request) -> Response
+    with App.trace_id = Headers.get(request.headers, "X-Trace-Id")
+    Router.serve(routes, request)
+end
+
+fn orders(Request) -> Response
+    trace = Option.with_default(App.trace_id, "none")
+    Response{body: .Text("orders for trace ${trace}")}
+end
+```
+<!-- expect
+dbg line 18: Response.text(traced({..request, headers: Headers[("X-Trace-Id", "t-1")]})) = Ok("orders for trace t-1")
+-->
+
 `log_requests(logger)` writes one record per request with its method,
 path, status and time. Put it before `request_id` in the pipe, so it runs
 inside it and logs the id `request_id` gives the request.
@@ -600,11 +651,13 @@ API whose clients send a bearer token instead of a cookie,
 ## Storing files
 
 Uploaded files go in a [`Store`](/reference/storage/), which keeps each
-file whole under a key. `storage.local(root)` keeps them in a directory,
-`lib/storage/s3` in a bucket on any S3-protocol server, and
-`std::storage::testing.Memory` in memory for tests. Code that stores files takes
-a `Store`, so boot picks the backend and the rest of the code doesn't
-change. `Store.url` returns where a file can be fetched, and
+file whole under a key. `storage.local(root)` keeps them in a directory, and
+`std::storage::testing.Memory` in memory for tests. To keep them in a bucket
+on any S3-protocol server, run
+`nomi add github.com/nomi-language/nomi/lib/storage/s3` and follow
+[its manual](https://github.com/nomi-language/nomi/tree/main/lib/storage/s3#readme).
+Code that stores files takes a `Store`, so boot picks the backend and the
+rest of the code doesn't change. `Store.url` returns where a file can be fetched, and
 `storage.handler` serves a store's files through the app with their stored
 content type:
 
@@ -618,12 +671,16 @@ import
 end
 
 fn main()
-    store = Memory.new(public_base: Url"/files/")
-    dbg "${must save_avatar(store, 7, String.to_bytes("png"))}"
+    response =
+        concurrent scope
+            store = Memory.new(scope, public_base: Url"/files/")
+            dbg "${must save_avatar(store, 7, String.to_bytes("png"))}"
 
-    files = storage.handler(store)
-    router = must Router.new([Route.to_with("GET /files/{key...}", fn r, _ -> files(r))])
-    response = Router.serve(router, testing.request(.Get, "/files/avatars/7.png"))
+            files = storage.handler(store)
+            router = must Router.new([Route.to_with("GET /files/{key...}", fn r, _ -> files(r))])
+            Router.serve(router, testing.request(.Get, "/files/avatars/7.png"))
+        end
+
     dbg Headers.get(response.headers, "Content-Type")
 end
 
@@ -634,8 +691,8 @@ fn save_avatar(store: Store, user: Int, image: Bytes) -> Result<Url, storage.Err
 end
 ```
 <!-- expect
-dbg line 11: "${must save_avatar(store, 7, String.to_bytes("png"))}" = "/files/avatars/7.png"
-dbg line 16: Headers.get(response.headers, "Content-Type") = Some("image/png")
+dbg line 13: "${must save_avatar(store, 7, String.to_bytes("png"))}" = "/files/avatars/7.png"
+dbg line 20: Headers.get(response.headers, "Content-Type") = Some("image/png")
 -->
 
 A key is segments separated by `/`. A segment may hold spaces,
@@ -666,38 +723,14 @@ import
     std::websocket.{self, WebSocket}
 end
 
-enum Room
-    Join WebSocket
-    Leave Int
-    Say String
-end
-
 struct App
-    web:  Supervisor
-    room: Actor<Room>
+    web:     Supervisor
+    members: Actor<Map<Int, WebSocket>>
 end
 
 fn boot(Startup) -> Result<App, String>
     web = Supervisor.new(max_running: 256)
-
-    room = Actor.start(web, {}, fn members: Map<Int, WebSocket>, message: Room ->
-        case message
-            .Join(ws) ->
-                Map.put(members, WebSocket.id(ws), ws)
-
-            .Leave(id) ->
-                Map.remove(members, id)
-
-            .Say(text) ->
-                Iter.each(Map.values(members), fn ws ->
-                    _ = WebSocket.send_text(ws, text)
-                end)
-
-                members
-        end
-    end)
-
-    Ok(App{web:, room:})
+    Ok(App{web:, members: Actor.new(web, {})})
 end
 
 fn main() -> Result<Unit, http.Error>
@@ -708,16 +741,25 @@ end
 
 fn chat(request: Request) -> Response
     websocket.accept(request, fn ws ->
-        _ = Actor.cast(App.room, .Join(ws))
+        _ = Actor.send(App.members, fn members -> Map.put(members, WebSocket.id(ws), ws))
 
         _ = WebSocket.each(ws, fn message ->
             if .Text(text) = message then
-                _ = Actor.cast(App.room, .Say(text))
+                _ = Actor.send(App.members, fn members -> broadcast(members, text))
             end
         end)
 
-        _ = Actor.cast(App.room, .Leave(WebSocket.id(ws)))
+        _ = Actor.send(App.members, fn members -> Map.remove(members, WebSocket.id(ws)))
     end)
+end
+
+// Sends `text` to everyone in the room, which stays as it is.
+fn broadcast(members: Map<Int, WebSocket>, text: String) -> Map<Int, WebSocket>
+    Iter.each(Map.values(members), fn ws ->
+        _ = WebSocket.send_text(ws, text)
+    end)
+
+    members
 end
 ```
 
@@ -760,10 +802,8 @@ test result: ok. 1 passed, 0 failed
 -->
 
 Middleware sees the `101` response when the handler returns it, so
-`log_requests` logs the handshake, `timeout` does not stop the connection
-after it, and `compress` leaves it alone. `Server.request_timeout` is a
-deadline for the request's whole task, so leave it unset on a server with
-WebSockets.
+`log_requests` logs the handshake and `compress` leaves it alone. Neither
+`timeout` nor `Server.request_timeout` stops the connection after it.
 
 ## Testing against a real server
 
@@ -796,6 +836,45 @@ end
 serves HTTPS, with a [`tls.Certificate`](/reference/tls/) loaded from PEM
 files. `with_server(handler, tls: True, ...)` makes a certificate for the
 test, and `server.client` trusts it.
+
+## Sending email
+
+[`std::mail`](/reference/mail/) sends a `Message` through a `Mailer`. In
+production the mailer is `mail.smtp(...)`, which reaches any SMTP relay or a
+local catcher such as Mailpit. A test passes std::mail::testing's `Memory`,
+which keeps what it is sent:
+
+```nomi-run
+import
+    std::mail.{self, Address, Mailer, Message}
+    std::mail::testing.Memory
+end
+
+fn send_receipt(mailer: Mailer, email: String, order: Int) -> Result<Unit, mail.Error>
+    Mailer.send(mailer, Message{
+        from:    try Address.parse("Shop <orders@example.com>"),
+        to:      [try Address.new(email)],
+        subject: "Receipt for order ${order}",
+        text:    Some("Thanks for order ${order}."),
+    })
+end
+
+test "the receipt goes to the customer"
+    sent =
+        concurrent scope
+            memory = Memory.new(scope)
+            must send_receipt(memory, "ana@example.com", 42)
+            Memory.sent(memory)
+        end
+
+    assert [message] = sent
+    assert message.subject == "Receipt for order 42"
+end
+```
+<!-- expect
+ok the receipt goes to the customer
+test result: ok. 1 passed, 0 failed
+-->
 
 [Frontends](/frontends/) is next. It shows the ways to build the pages of a
 Nomi web app.

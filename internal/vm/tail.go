@@ -28,14 +28,12 @@ import (
 // loop is reported once, at its own line, because there is only one frame to
 // report it from.
 //
-// WHAT THE FRAME KEEPS ACROSS A TRANSFER. Its runtime frame, so an app-field or
-// Context rebind the caller made is in force for the callee; the deadlines those rebinds entered stay entered until the whole chain exits,
-// because the callee runs under them. Its depth. Once-forcing lineage and the
-// cancellation context ride the runtime frame, so they are kept by keeping it.
-// A function value's body runs under the app fields the value kept, as a call
-// of it does (callValue): the transfer enters them on the frame, and a
-// deadline that entry starts joins the frame's releases, which end with the
-// chain.
+// WHAT THE FRAME KEEPS ACROSS A TRANSFER. Its runtime frame, so an app-field
+// rebind the caller made is in force for the callee. Its depth. Once-forcing
+// lineage and the cancellation context ride the runtime frame, so they are
+// kept by keeping it. A function value's body runs under the app fields the
+// value kept, as a call of it does (callValue): the transfer enters them on
+// the frame.
 //
 // WHAT IT DROPS. Registers and the assertion trace, which belong
 // to the function that was running.

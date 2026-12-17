@@ -2,6 +2,7 @@ import
     std::duration.Duration
     std::instant.Instant
     std::sql.{self, ConstraintKind}
+    main.{self, App}
     queries
     schema.{self, Order, OrderStatus, User}
     shop
@@ -10,9 +11,12 @@ import
 end
 
 group "the shop"
-    // Each test gets a fresh in-memory database with the shop's schema.
+    boot main.boot()
+
+    // Each test gets a fresh in-memory database with the shop's schema,
+    // under the app's supervisor.
     setup begin
-        db = try sqlite.memory()
+        db = try sqlite.memory(App.workers)
         defer sql.close_quietly(db)
         try sqlkit.migrate(db, schema.migrations)
         db

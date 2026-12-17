@@ -170,7 +170,7 @@ func TestNumberLiteralTakesItsTypeFromItsPosition(t *testing.T) {
 		{"operator called by name", "fn f(n: Decimal) -> Decimal\n  Divide.divide(n, 4)\nend\n", map[string]analysis.Type{"4": D}},
 		{"operator called by name, piped", "fn f(n: Decimal) -> Decimal\n  n |> Multiply.multiply(3)\nend\n", map[string]analysis.Type{"3": D}},
 		{"operator's type argument", "fn f() -> Float\n  Add.add<Float>(1, 2)\nend\n", map[string]analysis.Type{"1": F, "2": F}},
-		{"operator's type argument, partial", "fn f() -> Float\n  g = &Add.add<Float>(&1, 2)\n  g(1.0)\nend\n", map[string]analysis.Type{"2": F}},
+		{"operator's type argument, partial", "fn f() -> Float\n  g = fn x: Float -> Add.add<Float>(x, 2)\n  g(1.0)\nend\n", map[string]analysis.Type{"2": F}},
 		{"literal arithmetic", "fn f() -> Float\n  7 / 2\nend\n", map[string]analysis.Type{"7": F, "2": F}},
 		{"nested arithmetic", "fn f() -> Decimal\n  -(1 + 2) / 4\nend\n", map[string]analysis.Type{"1": D, "2": D, "4": D}},
 		{"generic call value first", "fn pick<T>(_a: T, b: T) -> T\n  b\nend\n\nfn f(n: Decimal) -> Decimal\n  pick(n, 2)\nend\n", map[string]analysis.Type{"2": D}},

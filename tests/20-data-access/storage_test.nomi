@@ -1,13 +1,10 @@
 import
     std::duration.Duration
     std::fs
-    std::fs::testing as fs_testing
     std::fs::testing.Sandbox
     std::http.{self, Headers, Method, Request, Response, Route, Router, Status}
-    std::http::testing as http_testing
     std::instant.Instant
     std::storage.{self, Store}
-    std::storage::testing as storage_testing
     std::storage::testing.Memory
     std::url.Url
     std::uuid.Uuid
@@ -24,11 +21,15 @@ fn fresh_local(root: String) -> Result<Store, storage.Error>
 end
 
 test "Memory passes the conformance suite"
-    assert storage_testing.conformance(fn -> Ok(Memory.new())) == []
+    concurrent scope
+        assert storage::testing.conformance(fn -> Ok(Memory.new(scope))) == []
+
+        Ok(Unit)
+    end
 end
 
 test "the local store passes the conformance suite in a sandbox"
-    ran = fs_testing.run(Sandbox{}, fn -> storage_testing.conformance(fn -> fresh_local("store")))
+    ran = fs::testing.run(Sandbox{}, fn -> storage::testing.conformance(fn -> fresh_local("store")))
     assert ran.value == []
 end
 
@@ -36,11 +37,11 @@ test "the local store passes the conformance suite on disk"
     dir = try fs.make_temp_dir()
     defer fs.remove_all_quietly(dir)
 
-    assert storage_testing.conformance(fn -> fresh_local(dir)) == []
+    assert storage::testing.conformance(fn -> fresh_local(dir)) == []
 end
 
 test "the local store keeps a content type beside each object"
-    ran = fs_testing.run(Sandbox{}, fn ->
+    ran = fs::testing.run(Sandbox{}, fn ->
         store = storage.local("files")
         try Store.put(store, "posts/a.jpg", String.to_bytes("jpeg"), "image/jpeg")
         Store.info(store, "posts/a.jpg")
@@ -48,12 +49,14 @@ test "the local store keeps a content type beside each object"
 
     assert Ok(Some(info)) = ran.value
     assert info.content_type == "image/jpeg" and info.size == 4
-    assert fs_testing.text(ran, "/work/files/posts/a.jpg") == Some("jpeg")
-    assert fs_testing.text(ran, "/work/files/.nomi-storage/types/posts/a.jpg") == Some("image/jpeg")
+    assert fs::testing.text(ran, "/work/files/posts/a.jpg") == Some("jpeg")
+
+    assert fs::testing.text(ran, "/work/files/.nomi-storage/types/posts/a.jpg")
+        == Some("image/jpeg")
 end
 
 test "a file copied in by hand is typed from its bytes"
-    ran = fs_testing.run(Sandbox{files: {"files/page.html" => "<!DOCTYPE html><p>hi"}}, fn ->
+    ran = fs::testing.run(Sandbox{files: {"files/page.html" => "<!DOCTYPE html><p>hi"}}, fn ->
         Store.get(storage.local("files"), "page.html")
     end)
 
@@ -62,7 +65,7 @@ test "a file copied in by hand is typed from its bytes"
 end
 
 test "a delete removes the object and its type, and leaves directories"
-    ran = fs_testing.run(Sandbox{}, fn ->
+    ran = fs::testing.run(Sandbox{}, fn ->
         store = storage.local("files")
         try Store.put(store, "a/b.txt", String.to_bytes("x"), "text/plain")
         try Store.delete(store, "a/b.txt")
@@ -75,7 +78,7 @@ test "a delete removes the object and its type, and leaves directories"
 end
 
 test "keys a and a/b cannot both exist on the local store"
-    ran = fs_testing.run(Sandbox{}, fn ->
+    ran = fs::testing.run(Sandbox{}, fn ->
         store = storage.local("files")
         _ = Store.put(store, "a", String.to_bytes("x"), "text/plain")
         (Store.put(store, "a/b", String.to_bytes("y"), "text/plain"), Store.get(store, "a/b"))
@@ -85,7 +88,7 @@ test "keys a and a/b cannot both exist on the local store"
 end
 
 test "a key cannot climb out of the root"
-    ran = fs_testing.run(Sandbox{}, fn ->
+    ran = fs::testing.run(Sandbox{}, fn ->
         Store.put(storage.local("files"), "../outside.txt", String.to_bytes("x"), "text/plain")
     end)
 
@@ -107,7 +110,7 @@ fn serve(
     key:     String,
     headers: List<(String, String)> = [],
 ) -> Response
-    request = http_testing.request(method, "/files/${key}")
+    request = http::testing.request(method, "/files/${key}")
 
     request = {
         ..Request.with_path_value(request, "key", key),
@@ -118,50 +121,68 @@ fn serve(
 end
 
 test "the handler serves an object with its stored type"
-    store = Memory.new()
-    _ = Store.put(store, "img/a.webp", String.to_bytes("RIFF....WEBP"), "image/webp")
-    response = serve(store, Method.Get, "img/a.webp")
-    assert response.status == Status.ok
-    assert Headers.get(response.headers, "Content-Type") == Some("image/webp")
-    assert Headers.get(response.headers, "Cache-Control") == None
-    assert Response.text(response) == Ok("RIFF....WEBP")
+    concurrent scope
+        store = Memory.new(scope)
+        _ = Store.put(store, "img/a.webp", String.to_bytes("RIFF....WEBP"), "image/webp")
+        response = serve(store, Method.Get, "img/a.webp")
+        assert response.status == Status.ok
+        assert Headers.get(response.headers, "Content-Type") == Some("image/webp")
+        assert Headers.get(response.headers, "Cache-Control") == None
+        assert Response.text(response) == Ok("RIFF....WEBP")
+
+        Ok(Unit)
+    end
 end
 
 test "the handler answers a range, a HEAD and a conditional request"
-    store = Memory.new()
-    _ = Store.put(store, "a.txt", String.to_bytes("hello"), "text/plain")
-    ranged = serve(store, Method.Get, "a.txt", headers: [("Range", "bytes=1-3")])
-    assert ranged.status == Status.partial_content
-    assert Response.text(ranged) == Ok("ell")
-    assert Headers.get(ranged.headers, "Content-Type") == Some("text/plain")
+    concurrent scope
+        store = Memory.new(scope)
+        _ = Store.put(store, "a.txt", String.to_bytes("hello"), "text/plain")
+        ranged = serve(store, Method.Get, "a.txt", headers: [("Range", "bytes=1-3")])
+        assert ranged.status == Status.partial_content
+        assert Response.text(ranged) == Ok("ell")
+        assert Headers.get(ranged.headers, "Content-Type") == Some("text/plain")
 
-    head = serve(store, Method.Head, "a.txt")
-    assert head.status == Status.ok
-    assert Response.text(head) == Ok("")
+        head = serve(store, Method.Head, "a.txt")
+        assert head.status == Status.ok
+        assert Response.text(head) == Ok("")
 
-    later = http.format_time(Instant.now() + Duration.hours(1))
-    unchanged = serve(store, Method.Get, "a.txt", headers: [("If-Modified-Since", later)])
-    assert unchanged.status == Status.not_modified
+        later = http.format_time(Instant.now() + Duration.hours(1))
+        unchanged = serve(store, Method.Get, "a.txt", headers: [("If-Modified-Since", later)])
+        assert unchanged.status == Status.not_modified
+
+        Ok(Unit)
+    end
 end
 
 test "the handler maps store errors to statuses"
-    assert serve(Memory.new(), Method.Get, "missing.txt").status == Status.not_found
-    assert serve(Memory.new(), Method.Get, "../x").status == Status.not_found
+    concurrent scope
+        assert serve(Memory.new(scope), Method.Get, "missing.txt").status == Status.not_found
+        assert serve(Memory.new(scope), Method.Get, "../x").status == Status.not_found
 
-    statuses =
-        [
-            storage.Error.Denied{message: "no"},
-            storage.Error.Unavailable{message: "down"},
-            storage.Error.Backend{code: "X", message: "x"},
+        statuses =
+            [
+                storage.Error.Denied{message: "no"},
+                storage.Error.Unavailable{message: "down"},
+                storage.Error.Backend{code: "X", message: "x"},
+            ]
+            |> Iter.map(fn error ->
+                serve(storage::testing.Failing{error:}, Method.Get, "a.txt").status
+            end)
+            |> Iter.to_list()
+
+        assert statuses == [
+            Status.forbidden,
+            Status.service_unavailable,
+            Status.internal_server_error,
         ]
-        |> Iter.map(fn error -> serve(storage_testing.Failing{error:}, Method.Get, "a.txt").status)
-        |> Iter.to_list()
 
-    assert statuses == [Status.forbidden, Status.service_unavailable, Status.internal_server_error]
+        Ok(Unit)
+    end
 end
 
 test "the local store writes the characters a file name cannot hold as escapes"
-    ran = fs_testing.run(Sandbox{}, fn ->
+    ran = fs::testing.run(Sandbox{}, fn ->
         store = storage.local("files")
 
         _ =
@@ -173,39 +194,43 @@ test "the local store writes the characters a file name cannot hold as escapes"
     end)
 
     assert ran.value == Ok(String.to_bytes("a:b*?.txt"))
-    assert fs_testing.text(ran, "/work/files/a%3Ab%2A%3F.txt") == Some("a:b*?.txt")
-    assert fs_testing.text(ran, "/work/files/100%25/x(1) é.jpg") == Some("100%/x(1) é.jpg")
-    assert fs_testing.text(ran, "/work/files/%63on.txt") == Some("con.txt")
-    assert fs_testing.text(ran, "/work/files/end.%20") == Some("end. ")
-    assert fs_testing.text(ran, "/work/files/Noah_-_3010(1).jpg") == Some("Noah_-_3010(1).jpg")
+    assert fs::testing.text(ran, "/work/files/a%3Ab%2A%3F.txt") == Some("a:b*?.txt")
+    assert fs::testing.text(ran, "/work/files/100%25/x(1) é.jpg") == Some("100%/x(1) é.jpg")
+    assert fs::testing.text(ran, "/work/files/%63on.txt") == Some("con.txt")
+    assert fs::testing.text(ran, "/work/files/end.%20") == Some("end. ")
+    assert fs::testing.text(ran, "/work/files/Noah_-_3010(1).jpg") == Some("Noah_-_3010(1).jpg")
 
-    assert fs_testing.text(ran, "/work/files/.nomi-storage/types/a%3Ab%2A%3F.txt")
+    assert fs::testing.text(ran, "/work/files/.nomi-storage/types/a%3Ab%2A%3F.txt")
         == Some("text/plain")
 end
 
 test "a key's URL routes back to its object"
-    store = Memory.new(public_base: Url"http://app.test/files/")
-    files = storage.handler(store)
-    router = must Router.new([Route.to_with("GET /files/{key...}", fn r, _ -> files(r))])
-    keys = ["a(1) b.jpg", "50%25/#x?y.txt", "café/日本.png"]
+    concurrent scope
+        store = Memory.new(scope, public_base: Url"http://app.test/files/")
+        files = storage.handler(store)
+        router = must Router.new([Route.to_with("GET /files/{key...}", fn r, _ -> files(r))])
+        keys = ["a(1) b.jpg", "50%25/#x?y.txt", "café/日本.png"]
 
-    served =
-        keys
-        |> Iter.map(fn key ->
-            _ = Store.put(store, key, String.to_bytes(key), "text/plain")
-            u = must Store.url(store, key)
-            response = Router.serve(router, Request{method: Method.Get, url: u})
-            (u.path, Response.text(response))
-        end)
-        |> Iter.to_list()
+        served =
+            keys
+            |> Iter.map(fn key ->
+                _ = Store.put(store, key, String.to_bytes(key), "text/plain")
+                u = must Store.url(store, key)
+                response = Router.serve(router, Request{method: Method.Get, url: u})
+                (u.path, Response.text(response))
+            end)
+            |> Iter.to_list()
 
-    assert served == keys |> Iter.map(fn key -> ("/files/${key}", Ok(key))) |> Iter.to_list()
+        assert served == keys |> Iter.map(fn key -> ("/files/${key}", Ok(key))) |> Iter.to_list()
+
+        Ok(Unit)
+    end
 end
 
 test "the local store lists keys as written, not as their file names"
     keys = ["a:b*?.txt", "100%/x(1) é.jpg", "con.txt", "end. ", "dir/sub/deep.txt"]
 
-    ran = fs_testing.run(Sandbox{}, fn ->
+    ran = fs::testing.run(Sandbox{}, fn ->
         store = storage.local("files")
 
         _ =
@@ -231,6 +256,6 @@ test "the local store lists keys as written, not as their file names"
 end
 
 test "a local store with no directory yet lists nothing"
-    ran = fs_testing.run(Sandbox{}, fn -> Store.list(storage.local("none"), storage.ListOptions{}))
+    ran = fs::testing.run(Sandbox{}, fn -> Store.list(storage.local("none"), storage.ListOptions{}))
     assert ran.value == Ok(storage.Listing{})
 end

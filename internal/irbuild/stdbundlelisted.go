@@ -7,16 +7,23 @@ package irbuild
 // units first and then the std instances their bodies asked for, each an
 // object whose symbols name the shared modules' by linkage name, decoded
 // with a linker over the one the shared modules' objects were
-// (stdObjects.linkerOver); each instance module's needs; and the lowering's
-// literal sites, refusals, suppressions and refused synthesized impl blocks.
+// (stdObjects.linkerOver); each instance module's needs; the lowering's
+// literal sites, refusals, suppressions and refused synthesized impl blocks;
+// and the asks its modules' bodies made for dispatch instances
+// (keptDispatchAsk), which an object does not say: a dispatch symbol a
+// module's object names is defined by no module, but each program's blocks
+// record their instances under it.
 //
 // The layout: uvarint the count of shared modules the section needs decoded
 // first and each one's name (listedSharedDeps); uvarint the module count
 // and bytes each module's object;
 // uvarint the unit count; per instance module, uvarint its needs' count and
 // each name; uvarint the literal sites' count and each site; the refusals;
-// the suppressions; and the refused blocks, each as its module's name and
-// its index among the module's nodes. A literal site's cell, which only its
+// the suppressions; the refused blocks, each as its module's name and
+// its index among the module's nodes; and the asks, each as its module's
+// name, its interface's spelling (analysis.AppendTypeSpelling), uvarint
+// its function's place among the interface's functions, and uvarint the
+// count of its type arguments and each one's spelling. A literal site's cell, which only its
 // module names, is written as its module's index and the cell's index in
 // it, its renderer as its module's index plus one (0 for none) and its
 // index in that module's functions, and its check declaration by its
@@ -32,6 +39,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/std"
@@ -123,7 +131,7 @@ func lowerListedStd() (*listedStd, [][]string) {
 	if err != nil {
 		return &listedStd{all: &linkedStd{err: err}}, nil
 	}
-	ls := &linkedStd{literals: res.Literals, synthRefused: res.synthRefused}
+	ls := &linkedStd{literals: res.Literals, synthRefused: res.synthRefused, asks: res.dispatchAsks}
 	if u, ok := refusal.(*UnsupportedError); ok && u != nil {
 		ls.unsupported, ls.masked = u.Items, u.Suppressed
 	}
@@ -268,6 +276,20 @@ func encodeListedSection(k *listedStd, instNeeds [][]string) ([]byte, error) {
 	for _, b := range blocks {
 		w.str(b.module)
 		w.uv(uint64(b.i))
+	}
+	w.uv(uint64(len(all.asks)))
+	for _, a := range all.asks {
+		w.str(a.module)
+		if err := w.typeSpelling(a.iface); err != nil {
+			return nil, err
+		}
+		w.uv(uint64(a.method))
+		w.uv(uint64(len(a.args)))
+		for _, t := range a.args {
+			if err := w.typeSpelling(t); err != nil {
+				return nil, err
+			}
+		}
 	}
 	if len(bad) > 0 {
 		return nil, fmt.Errorf("the listed std lowering names files outside std: %s", strings.Join(bad, ", "))
@@ -462,6 +484,19 @@ func decodeListedSection(framed []byte) (k *listedStd, err error) {
 		}
 		ls.synthRefused[b] = true
 	}
+	for n := r.count(); n > 0 && r.err == nil; n-- {
+		a := keptDispatchAsk{module: r.str()}
+		iface, ok := r.typeSpelling().(*analysis.InterfaceType)
+		if !ok {
+			r.fail("an ask's interface")
+			break
+		}
+		a.iface, a.method = iface, int(r.uv())
+		for n := r.count(); n > 0 && r.err == nil; n-- {
+			a.args = append(a.args, r.typeSpelling())
+		}
+		ls.asks = append(ls.asks, a)
+	}
 	if r.err == nil && len(r.b) != 0 {
 		r.fail("trailing bytes")
 	}
@@ -474,15 +509,56 @@ func decodeListedSection(framed []byte) (k *listedStd, err error) {
 	return newListedStd(ls, instNeeds), nil
 }
 
+// typeSpelling writes t as its spelling (analysis.AppendTypeSpelling).
+func (w *bundleWriter) typeSpelling(t analysis.Type) error {
+	b, err := analysis.AppendTypeSpelling(nil, t)
+	if err != nil {
+		return err
+	}
+	w.str(string(b))
+	return nil
+}
+
+// typeSpelling reads a type typeSpelling wrote, its declared types read
+// from the std modules this process has built (stdDeclaredType).
+func (r *bundleReader) typeSpelling() analysis.Type {
+	b := r.bytes()
+	if r.err != nil {
+		return nil
+	}
+	t, rest, err := analysis.ReadTypeSpelling(b, stdDeclaredType)
+	if err != nil || len(rest) != 0 {
+		r.fail("a type's spelling")
+		return nil
+	}
+	return t
+}
+
+// stdDeclaredType is the type the std module whose file's origin is origin
+// declares as name, or nil when this process has built no such module or
+// it declares no such type.
+func stdDeclaredType(origin, name string) analysis.Type {
+	for _, fa := range std.Shared().Files {
+		if fa != nil && fa.Origin == origin {
+			sym := fa.ModuleScope.LookupLocal(name)
+			if sym == nil {
+				return nil
+			}
+			switch sym.Type.(type) {
+			case *analysis.StructType, *analysis.EnumType, *analysis.DistinctType, *analysis.InterfaceType, *analysis.PrimitiveType:
+				return sym.Type
+			}
+			return nil
+		}
+	}
+	return nil
+}
+
 // stdDeclsByName is every std declaration by its name: stdLinkNames
 // inverted.
-var stdDeclsByName = perStd(func() map[string]ast.Node {
-	out := map[string]ast.Node{}
-	for n, d := range stdLinkNames() {
-		out[d.String()] = n
-	}
-	return out
-})
+func stdDeclsByName() map[string]ast.Node {
+	return stdNames().byName()
+}
 
 // sortedModules is the index's modules in package order: the order GenerateIR
 // links them in.

@@ -1,17 +1,19 @@
 package rt
 
 import (
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
+	"unsafe"
 )
 
 // Wait objects: what a task blocks on. Package doc, "Deadlock", says why
 // each one is rt's own rather than a Go channel or WaitGroup.
 //
 // A waiting goroutine has one parker for the whole wait, and an entry on the
-// waiter list of each object it waits on (a select's channels, an
-// `await_all`'s task and block). Whoever ends the wait claims the parker,
+// waiter list of each object it waits on (an `await_all`'s task and block,
+// `Task.first_ended`'s tasks). Whoever ends the wait claims the parker,
 // once: a waker holding an object's lock, the waiter's own context or timer,
 // or the registry reporting a deadlock. The claimer sets what won and hands
 // the waiter a token; the waiter takes itself off every other list.
@@ -37,7 +39,7 @@ type parker struct {
 	// signal's feed, a drain).
 	rec *taskRec
 	// ents are entries for a wait on one or two objects, reused by each of
-	// a task's waits; a select makes its own.
+	// a task's waits; a wait on more makes its own.
 	ents [2]waitEntry
 }
 
@@ -154,11 +156,11 @@ func stopTimer(timer *time.Timer) {
 	}
 }
 
-// waitEntry is a parker on one object's waiter list. For a channel it also
-// carries the value: a sender's to send, or the one a receiver was handed,
-// and ok, whether one was (false when the channel closed). unsent is a
-// waiting sender's flag that its value still waits, or nil: the receive
-// that takes the value clears it under the channel's lock (channel.send).
+// waitEntry is a parker on one object's waiter list. For a queue it also
+// carries the value: a put's to queue, or the one a take was handed, and
+// ok, whether one was (false when the queue closed). unsent is a waiting
+// put's flag that its value still waits, or nil: the take that takes the
+// value clears it under the queue's lock (queue.put).
 type waitEntry struct {
 	p          *parker
 	index      int
@@ -246,39 +248,70 @@ func (l *latch) add(n int) {
 }
 
 // waitLatches waits on fr, as w says, until one of ls is open, and answers
-// its index, or what else ended the wait. Two latches are locked in the
-// order given, and the one caller that passes two (TaskAwaitAll) is the
-// only code that holds two at once.
+// the index of the first open one in the order given, or what else ended
+// the wait. Every latch is locked while the wait is set up, in the order of
+// their addresses, so two waits over latches they share never each hold one
+// the other needs. A latch given twice is locked once, and its first entry
+// is the one an opening claims.
 func waitLatches(fr *Frame, w wait, ls ...*latch) int {
-	for _, l := range ls {
-		l.mu.Lock()
+	locks := lockOrder(ls)
+	lock := func() {
+		for _, l := range locks {
+			l.mu.Lock()
+		}
 	}
+	unlock := func() {
+		for _, l := range locks {
+			l.mu.Unlock()
+		}
+	}
+	lock()
 	for i, l := range ls {
 		if l.count == 0 {
-			for _, l := range ls {
-				l.mu.Unlock()
-			}
+			unlock()
 			return i
 		}
 	}
 	p := parkerOf(fr)
 	defer p.close()
+	ents := p.ents[:]
+	if len(ls) > len(ents) {
+		ents = make([]waitEntry, len(ls))
+	}
 	for i, l := range ls {
-		e := &p.ents[i]
+		e := &ents[i]
 		e.reset(p, i)
 		l.q.push(e)
 	}
 	p.block(w)
-	for _, l := range ls {
-		l.mu.Unlock()
-	}
+	unlock()
 	won := p.sleep(w)
+	lock()
 	for i, l := range ls {
-		l.mu.Lock()
-		l.q.remove(&p.ents[i])
-		l.mu.Unlock()
+		l.q.remove(&ents[i])
 	}
+	unlock()
 	return won
+}
+
+// lockOrder is ls without repeats, in the order of their addresses: the
+// order every wait on several latches locks them in.
+func lockOrder(ls []*latch) []*latch {
+	if len(ls) == 1 {
+		return ls
+	}
+	order := slices.Clone(ls)
+	slices.SortFunc(order, func(a, b *latch) int {
+		x, y := uintptr(unsafe.Pointer(a)), uintptr(unsafe.Pointer(b))
+		switch {
+		case x < y:
+			return -1
+		case x > y:
+			return 1
+		}
+		return 0
+	})
+	return slices.Compact(order)
 }
 
 // semaphore is a wait object of n slots: `max_running`, for a block's

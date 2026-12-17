@@ -245,14 +245,13 @@ var constructNames = map[string]string{
 	// function by name, and a decorator hanging off a struct or enum is
 	// reached as a child of that rejected declaration — so both must land on
 	// one key or the report would double-count one gap.
-	"Decorator":     "decorator",
-	"Defer":         "defer",
-	"DotVariant":    "dot variant",
-	"EnumDef":       "enum declaration",
-	"ExternFunc":    "host fn declaration",
-	"ExternType":    "host type declaration",
-	"FieldAccess":   "field access",
-	"FieldAccessor": "field accessor",
+	"Decorator":   "decorator",
+	"Defer":       "defer",
+	"DotVariant":  "dot variant",
+	"EnumDef":     "enum declaration",
+	"ExternFunc":  "host fn declaration",
+	"ExternType":  "host type declaration",
+	"FieldAccess": "field access",
 	// A FuncDef only reaches this map from a nested position: a top-level one
 	// goes to funcDecl, which names its own reasons.
 	"FuncDef": "nested function definition",
@@ -275,8 +274,6 @@ var constructNames = map[string]string{
 	"PatternBinding":     "pattern binding",
 	"BindingElse":        "binding else",
 	"PatternDestructure": "pattern destructuring",
-	"Placeholder":        "capture parameter",
-	"Capture":            "capture",
 	"RangeLit":           "range literal",
 	"StructDef":          "struct declaration",
 	"StructLit":          "struct literal",

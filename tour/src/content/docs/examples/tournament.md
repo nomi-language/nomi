@@ -108,13 +108,13 @@ fn standing(team: String, outcomes: Iter<Outcome>) -> Standing
 end
 
 fn count(outcomes: Iter<Outcome>, wanted: Outcome) -> Int
-    Iter.count_by(outcomes, &(&1 == wanted))
+    Iter.count_by(outcomes, fn outcome -> outcome == wanted)
 end
 
 /// A line of the table: the team's name in a column of 30, then each
 /// cell right-aligned in a column of 2.
 fn line(team: String, cells: Iter<String>) -> String
-    columns = cells |> Iter.map(&String.pad_start(&1, 2)) |> String.join(" | ")
+    columns = cells |> Iter.map(fn cell -> String.pad_start(cell, 2)) |> String.join(" | ")
     "${String.pad_end(team, 30)} | ${columns}"
 end
 

@@ -4,6 +4,12 @@
 // and, the other way, a function's parameter (spec §5 *Covariant
 // conversion*). Each element that enters an interface boxed is boxed as the
 // value is rebuilt.
+import
+    std::actors.Turn.{self, Ready, Wait}
+    std::presence.Presence
+    std::tasks.Outcome
+end
+
 interface Store
     fn size(s: self) -> Int
 end
@@ -151,4 +157,44 @@ test "distinct types"
     Ids(xs) = wide
 
     assert Iter.map(xs, shown) |> Iter.to_list() == ["<Some(1)>", "<None>"]
+end
+
+test "std's enums, at the types their payloads hold"
+    present: Presence<Option<Int>> = Presence.Present(Some(1))
+    maybe: Presence<Display> = present
+    ended: Outcome<Memory> = Outcome.Completed(Memory{n: 5})
+    stored: Outcome<Store> = ended
+    turns = [Ready(Some(2)), Wait]
+    wide: List<Turn<Display>> = turns
+
+    assert Presence.Present(d) = maybe
+    assert shown(d) == "<Some(1)>"
+    assert Outcome.Completed(s) = stored
+    assert Store.size(s) == 5
+
+    texts = Iter.map(wide, fn turn ->
+        case turn
+            Ready(v) -> shown(v)
+            Wait     -> "wait"
+        end
+    end)
+
+    assert Iter.to_list(texts) == ["<Some(2)>", "wait"]
+end
+
+// After the check, `left - 1` is a NonNegativeInt and `left` an Int.
+fn took(left: Int) -> Turn<(Bool, Int)>
+    turn =
+        if left > 0 then
+            Ready((True, left - 1))
+        else
+            Ready((False, left))
+        end
+
+    turn
+end
+
+test "branches that hold a subtype and its base join"
+    assert took(2) == Ready((True, 1))
+    assert took(0) == Ready((False, 0))
 end

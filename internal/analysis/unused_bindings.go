@@ -126,7 +126,9 @@ func isUnusedBindingCandidate(node ast.Node) bool {
 		*ast.IdentPattern,
 		*ast.AsPattern,
 		*ast.EnumPattern,
-		*ast.StructPattern:
+		*ast.StructPattern,
+		// The name a `concurrent` block binds (`concurrent scope`).
+		*ast.ConcurrentBlock:
 		return true
 	default:
 		return false

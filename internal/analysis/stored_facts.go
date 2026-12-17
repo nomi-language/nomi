@@ -82,12 +82,12 @@ type BootFacts[K comparable] struct {
 	// Fns is each function the file defines with a body: the program's
 	// graph is built from every file's.
 	Fns []BootFnFact[K]
-	// Visits is what the file's report visits, in order: each function and
-	// each test body.
+	// Visits is what the file's report visits, in order: each function,
+	// each test body and each attached test's body.
 	Visits []BootVisit[K]
 }
 
-// BootFnFact is one function's calls outside lambdas, and every project
+// BootFnFact is one function's calls outside lambdas and every project
 // function it calls, lambdas included. Entry says it is an entry boot (a
 // top-level `fn boot` of a file that defines `fn main`), which a test may
 // call.
@@ -118,16 +118,17 @@ type BootCallFact[K comparable] struct {
 	Target     BootTarget[K]
 }
 
-// BootValueFact is a function named as a value.
+// BootValueFact is a function named as a value: Target.
 type BootValueFact[K comparable] struct {
 	Line, Col int
 	Target    BootTarget[K]
 }
 
-// BootVisit is one function or test body the report visits, a function
-// keyed by Key. A test body is a root; a function is one unless Boot (it is
-// `boot`, a function a test group's boot calls, or an entry boot), and is
-// `main`, or private and called by no function of the program.
+// BootVisit is one function or test body (an attached test's included)
+// the report visits, a function keyed by Key. A test body is a root; a
+// function is one unless Boot (it is `boot`, a function a test group's
+// boot calls, or an entry boot), and is `main`, or private and called by
+// no function of the program.
 type BootVisit[K comparable] struct {
 	Test               bool
 	Key                K
@@ -875,7 +876,7 @@ func reduceCoherence(files map[string]*FileFacts, keys []string, supply *Program
 	return missingInOrder(missing)
 }
 
-const factsMagic = "NOMIFACTS7"
+const factsMagic = "NOMIFACTS9"
 
 // Encode writes f.
 func (f *FileFacts) Encode() []byte {

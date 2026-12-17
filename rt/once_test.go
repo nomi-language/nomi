@@ -168,7 +168,7 @@ func TestOnceCellACanceledForceUnwindsTheTaskAndLeavesTheCellUnforced(t *testing
 	var got Outcome[int64]
 	func() {
 		defer ScopeExit(block, Site{})
-		h := TaskSpawn[int64](block, Site{}, func(tf *Frame) int64 { return cell.Get(tf, Site{}, blocking) })
+		h := taskSpawn[int64](block, Site{}, func(tf *Frame) int64 { return cell.Get(tf, Site{}, blocking) })
 		<-started
 		TaskCancel(h)
 		got = TaskOutcomeOf(block, Site{}, h)
@@ -186,22 +186,31 @@ func TestOnceCellACanceledForceUnwindsTheTaskAndLeavesTheCellUnforced(t *testing
 	}
 }
 
-// The main-line half: a force under a deadline that runs out reports the
-// deadline, as the same blocking operation outside a `once` does.
-func TestOnceCellAForceUnderAnExpiredDeadlineReportsTheDeadline(t *testing.T) {
-	spent := ContextWithDeadline(ContextRoot(), Instant(time.Now().Add(-time.Hour).UnixNano()))
-	fr, release := EnterDeadline(NewFrame(context.Background()), spent)
-	defer release()
+// The main-line half: a force on a main line its host stopped unwinds to
+// the host, as the same blocking operation outside a `once` does.
+func TestOnceCellAForceItsHostStoppedUnwindsToTheHost(t *testing.T) {
+	host, cancel := context.WithCancel(context.Background())
+	cancel()
+	fr := NewHostFrame(host)
 
 	cell := NewOnceCell[int64]("slow")
-	err := recoverFault(func() {
+	stopped := func() (out bool) {
+		defer func() {
+			if r := recover(); r != nil {
+				if !Unwound(r) {
+					panic(r)
+				}
+				out = true
+			}
+		}()
 		cell.Get(fr, Site{}, func(rf *Frame) int64 {
 			CancelIfDone(rf)
 			return 1
 		})
-	})
-	if err == nil || !strings.Contains(err.Msg, "deadline exceeded") {
-		t.Fatalf("a force under a spent deadline reported %v, want the deadline", err)
+		return false
+	}()
+	if !stopped {
+		t.Fatal("a force on a main line its host stopped did not unwind to the host")
 	}
 }
 
@@ -209,26 +218,19 @@ func TestOnceCellAForceUnderAnExpiredDeadlineReportsTheDeadline(t *testing.T) {
 // value must not depend on who forced it first, so the RHS is evaluated
 // against the module-level app state. A forcer that dropped scoped fields
 // would make `once seen = App.label` trap "application field label is
-// unavailable". Each forcer here has rebound both
-// `App.label` and the context; the scope, the block task and the supervised task
-// are the hand-built frames that must carry the publication across.
+// unavailable". Each forcer here has rebound `App.label`; the scope, the
+// block task and the supervised task are the hand-built frames that must
+// carry the publication across.
 func TestOnceCellRHSReadsBootsPublicationNotTheForcersRebinds(t *testing.T) {
 	root := NewFrame(context.Background())
-	bootContext := ContextWithDeadline(ContextRoot(), Instant(time.Now().Add(time.Hour).UnixNano()))
 	PublishScoped(root, map[string]any{"label": "booted"})
-	InstallContext(root, bootContext)
 	defer RunBootCleanup(root)
 
-	rebound := EnterContext(EnterScopedField(root, "label", "rebound"),
-		ContextWithDeadline(ContextRoot(), Instant(time.Now().Add(2*time.Hour).UnixNano())))
+	rebound := EnterScopedField(root, "label", "rebound")
 	read := func(fr *Frame) string {
 		cell := NewOnceCell[string]("seen")
 		return cell.Get(fr, Site{}, func(rf *Frame) string {
-			label := ScopedField[string](rf, "label")
-			if ActiveContext(rf).node != bootContext.node {
-				return "the forcer's context"
-			}
-			return label
+			return ScopedField[string](rf, "label")
 		})
 	}
 	if got := ScopedField[string](rebound, "label"); got != "rebound" {
@@ -245,7 +247,7 @@ func TestOnceCellRHSReadsBootsPublicationNotTheForcersRebinds(t *testing.T) {
 		if got := read(block); got != "booted" {
 			t.Errorf("forced inside a concurrent block: %q, want booted", got)
 		}
-		fromTask = TaskAwait(block, Site{}, TaskSpawn[string](block, Site{}, read))
+		fromTask = TaskAwait(block, Site{}, taskSpawn[string](block, Site{}, read))
 	}()
 	if fromTask != "booted" {
 		t.Errorf("forced from a block task: %q, want booted", fromTask)

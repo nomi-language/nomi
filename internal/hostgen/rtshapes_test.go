@@ -34,10 +34,6 @@ func TestTaggedLayoutMatchesRtTagConstants(t *testing.T) {
 			"Exponential": rt.TagExponential}},
 		{"supervisors", "GiveUp", reflect.TypeFor[rt.GiveUp](), map[string]uint8{
 			"Report": rt.TagReport, "Exit": rt.TagExit}},
-		{"supervisors", "Wait", reflect.TypeFor[rt.Wait](), map[string]uint8{
-			"Forever": rt.TagForever, "UpTo": rt.TagUpTo}},
-		{"supervisors", "FlushOutcome", reflect.TypeFor[rt.FlushOutcome](), map[string]uint8{
-			"Flushed": rt.TagFlushed, "TimedOut": rt.TagTimedOut}},
 		{"picture", "Step", reflect.TypeFor[stdcanvas.Step](), map[string]uint8{
 			"Save": uint8(stdcanvas.OpSave), "Restore": uint8(stdcanvas.OpRestore), "Move": uint8(stdcanvas.OpMove),
 			"Turn": uint8(stdcanvas.OpTurn), "Scale": uint8(stdcanvas.OpScale), "Opacity": uint8(stdcanvas.OpOpacity),
@@ -105,8 +101,8 @@ end
 	if err != nil {
 		t.Fatal(err)
 	}
-	// rt.Wait has an UpTo field no variant of Shape claims, and no Circle.
-	if _, err := taggedLayout(s, reflect.TypeFor[rt.Wait]()); err == nil || !strings.Contains(err.Error(), "has no field for t.Shape.Circle") {
+	// rt.Backoff has no field for Circle.
+	if _, err := taggedLayout(s, reflect.TypeFor[rt.Backoff]()); err == nil || !strings.Contains(err.Error(), "has no field for t.Shape.Circle") {
 		t.Errorf("a missing payload field: %v", err)
 	}
 	// A struct whose first field is no uint8 tag is not the encoding.
@@ -127,7 +123,7 @@ end
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := taggedLayout(two, reflect.TypeFor[rt.Wait]()); err == nil || !strings.Contains(err.Error(), "which no variant of u.Two claims") {
+	if _, err := taggedLayout(two, reflect.TypeFor[rt.Backoff]()); err == nil || !strings.Contains(err.Error(), "which no variant of u.Two claims") {
 		t.Errorf("an unclaimed Go field: %v", err)
 	}
 }

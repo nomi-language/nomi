@@ -136,17 +136,9 @@ func (s *shapeSearch) describeStage(b *ast.Binary, in string) pipeStage {
 			return st
 		}
 	case *ast.Then:
-		if r.Capture != nil {
-			return pipeStage{text: "then " + format.RenderNode(r.Capture), out: out,
-				detail: []string{"`&1` is the `" + in + "`; the stage returns the capture's result."}}
-		}
 		return pipeStage{text: "then fn " + lambdaParams(r.Lambda) + " -> …", out: out,
 			detail: []string{lambdaBinds(r.Lambda, in) + "; the stage returns the lambda's result."}}
 	case *ast.Tap:
-		if r.Capture != nil {
-			return pipeStage{text: "tap " + format.RenderNode(r.Capture), out: out,
-				detail: []string{"`&1` is the `" + in + "`; the capture runs for its effect and the value passes on unchanged."}}
-		}
 		if r.Name != nil {
 			name := format.RenderNode(r.Name)
 			return pipeStage{text: "tap " + name, out: out,
@@ -189,17 +181,10 @@ func assertionWord(a *ast.Assertion) string {
 	return "assert"
 }
 
-// stageName is a stage that is not a call, as written: `f`, `.name`.
+// stageName is a stage that is not a call, as written: `f`.
 func stageName(n ast.Node) string {
 	if t := calleeText(n); t != "" {
 		return t
-	}
-	if acc, ok := n.(*ast.FieldAccessor); ok && acc != nil {
-		parts := make([]string, len(acc.Path))
-		for i, id := range acc.Path {
-			parts[i] = id.Name
-		}
-		return "." + strings.Join(parts, ".")
 	}
 	return "…"
 }

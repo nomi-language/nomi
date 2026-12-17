@@ -141,6 +141,7 @@ func implWithholdGensOf(p *Program) []*gen {
 	var out []*gen
 	for i := range p.Modules {
 		m := &p.Modules[i]
+		holdNamesForTest(p)
 		g := newGen(m, "nomimod0", nil, nil, -1, nil)
 		func() {
 			defer func() { _ = recover() }()

@@ -32,7 +32,7 @@ pub fn greeting() -> String
 end
 
 pub fn boot() -> Result<Settings, String>
-    Ok(Settings{context: Context.root(), tag: "root"})
+    Ok(Settings{name: "app", tag: "root"})
 end
 
 fn main()
@@ -96,7 +96,7 @@ end
 	"settings.nomi": `import main
 
 pub struct Settings
-    context: Context
+    name: String
 
     tag: String
 end

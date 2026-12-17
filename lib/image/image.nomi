@@ -17,7 +17,7 @@
 //# import image.{self, Image}
 //#
 //# fn thumbnail(upload: Bytes) -> Result<Bytes, image.Error>
-//#     picture = image.decode(upload)?
+//#     picture = try image.decode(upload)
 //#     Ok(Image.fit(picture, 300, 200) |> Image.encode_jpeg())
 //# end
 //# ```
@@ -147,7 +147,7 @@ fn run(
     |> Iter.reduce(Builder.new(), Builder.push_int64_le)
     |> Builder.to_bytes()
     |> Bytes.concat(data)
-    |> then &wasm.run(engine, name, &1, memory_limit: memory)
+    |> then fn input -> wasm.run(engine, name, input, memory_limit: memory)
 end
 
 /// The u32 of `answer` at `at`.
@@ -196,7 +196,7 @@ fn make(
 ) -> Result<Bytes, String>
     answer =
         run(name, numbers, data, memory)
-        |> try Result.map_err(&"the image engine failed in ${name}: ${&1}")
+        |> try Result.map_err(fn err -> "the image engine failed in ${name}: ${err}")
 
     case must Bytes.uint8_at(answer, 0)
         0 -> Ok(after_status(answer))

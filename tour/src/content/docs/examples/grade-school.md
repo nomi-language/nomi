@@ -37,7 +37,7 @@ pub opaque struct School
     pub fn roster(school: School) -> List<String>
         school.grades
         |> Iter.sort_by(fn (name, grade) -> (grade, name))
-        |> Iter.map(.first)
+        |> Iter.map(fn (name, _) -> name)
         |> Iter.to_list()
     end
 
@@ -45,7 +45,7 @@ pub opaque struct School
     pub fn grade(school: School, grade: Int) -> List<String>
         school.grades
         |> Iter.filter(fn (_name, in_grade) -> in_grade == grade)
-        |> Iter.map(.first)
+        |> Iter.map(fn (name, _) -> name)
         |> Iter.sort()
     end
 end

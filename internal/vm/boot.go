@@ -15,9 +15,8 @@ import (
 //
 // Boot runs on a boot frame with the startup snapshot; its result's fields
 // are published on the frame every later call inherits, so an app-field read
-// resolves through the same scoped lineage a replacement enters and leaves,
-// and a Context field among them becomes the active context. args are the
-// program arguments `Startup.args` holds.
+// resolves through the same scoped lineage a replacement enters and leaves.
+// args are the program arguments `Startup.args` holds.
 //
 // A recorded boot this program did not retain is refused rather than skipped:
 // an entry started without its app would skip boot's effects and read fields
@@ -146,21 +145,10 @@ func (m *Machine) bootWith(sym *ir.Symbol, startup any, root *rt.Frame) (*Machin
 		return nil, fmt.Errorf("vm: boot answered %T, not an application struct", app)
 	}
 	fields := make(map[string]any, s.NumFields())
-	var installed rt.Context
-	found := false
 	for i := range s.Desc.Fields {
-		v := s.Field(i)
-		fields[s.Desc.Fields[i].Name] = v
-		if c, isContext := v.(rt.Context); isContext {
-			installed, found = c, true
-		}
+		fields[s.Desc.Fields[i].Name] = s.Field(i)
 	}
 	rt.PublishScoped(root, fields)
-	if found {
-		// An app with a Context field makes it the active context; one with
-		// none runs under the root context the frame already has.
-		rt.InstallContext(root, installed)
-	}
 	booted := *m
 	booted.hostFrame = root
 	return &booted, nil
@@ -251,16 +239,14 @@ func storeAppField(fr *frame, n *ir.Store) error {
 }
 
 // scopeValue is the running scope a RefScope read: the activation's runtime
-// frame, whose lineage holds the app fields, Context and deadline in force.
+// frame, whose lineage holds the app fields in force.
 type scopeValue struct{ runtime *rt.Frame }
 
 // OpaqueText makes the handle an rt.Opaque; no Nomi value holds one.
 func (*scopeValue) OpaqueText() string { return "<scope>" }
 
 // storeScope restores a scope RefScope read, ending the extent of the app
-// field and Context writes made since, as leaving a block does. A
-// deadline entered since stays on the activation's release list, which runs
-// at its end.
+// field writes made since, as leaving a block does.
 func storeScope(fr *frame, n *ir.Store) error {
 	v, err := fr.read(n.Src())
 	if err != nil {

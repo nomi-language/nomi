@@ -18,15 +18,17 @@ const firstQuery = `import
 end
 
 fn main() -> Result<Unit, Error>
-    db = try sqlite.memory()
-    defer sql.close_quietly(db)
+    concurrent scope
+        db = try sqlite.memory(scope)
+        defer sql.close_quietly(db)
 
-    _ = try Conn.exec(db, Sql"CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT NOT NULL)")
-    _ = try Conn.exec(db, Sql"INSERT INTO notes (body) VALUES (${"buy milk"})")
-    rows = try Conn.query(db, Sql"SELECT id, body FROM notes ORDER BY id")
-    lines = try (rows |> Iter.map(note_line) |> Result.collect())
-    Iter.each(lines, io.print)
-    Ok(Unit)
+        _ = try Conn.exec(db, Sql"CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT NOT NULL)")
+        _ = try Conn.exec(db, Sql"INSERT INTO notes (body) VALUES (${"buy milk"})")
+        rows = try Conn.query(db, Sql"SELECT id, body FROM notes ORDER BY id")
+        lines = try (rows |> Iter.map(note_line) |> Result.collect())
+        Iter.each(lines, io.print)
+        Ok(Unit)
+    end
 end
 
 fn note_line(row: Row) -> Result<String, Error>
@@ -125,8 +127,8 @@ func TestSource_AnImportWithNoEntryIsRefused(t *testing.T) {
 	// One entry of two: the other is still refused, under the table.
 	src := "// FILE: main.nomi\n" + firstQuery + "import sqlkit\n\n" + manifest(tourpackages.Entry("sqlite"))
 	_, err = tourpackages.Source(src)
-	want = "main.nomi:24:8: no nomi.toml of this example names the package sqlkit in its [dependencies]\n" +
-		"main.nomi:24:8: help: add to the [dependencies] of nomi.toml:\n" + tourpackages.Entry("sqlkit")
+	want = "main.nomi:26:8: no nomi.toml of this example names the package sqlkit in its [dependencies]\n" +
+		"main.nomi:26:8: help: add to the [dependencies] of nomi.toml:\n" + tourpackages.Entry("sqlkit")
 	if err == nil || err.Error() != want {
 		t.Errorf("a block that names sqlite and imports sqlkit: %v\nwant:\n%s", err, want)
 	}

@@ -1,6 +1,5 @@
 import
     std::tasks.Task
-    bank_account
     bank_account.{Account, Error}
 end
 
@@ -15,10 +14,11 @@ end
 /// Runs `steps` on a new account, stopping at the first refused one, and
 /// returns the balance after them or the refusal.
 fn replay(steps: List<Step>) -> Result<Int, Error>
-    bank_account.with_account(fn account ->
-        _ = steps |> Iter.map(&run(account, &1)) |> try Result.collect()
+    concurrent scope
+        account = Account.new(scope)
+        _ = steps |> Iter.map(fn step -> run(account, step)) |> try Result.collect()
         Account.balance(account)
-    end)
+    end
 end
 
 fn run(account: Account, step: Step) -> Result<Unit, Error>
@@ -75,13 +75,15 @@ test "bank account"
 end
 
 test "Can handle concurrent transactions"
-    (opened, transactions, balance) = bank_account.with_account(fn account ->
-        opened = Account.open(account)
+    (opened, transactions, balance) =
+        concurrent scope
+            account = Account.new(scope)
+            opened = Account.open(account)
 
-        transactions =
-            concurrent
-                1..=1000
-                |> Task.spawn_all(
+            transactions =
+                Task.spawn_all(
+                    scope,
+                    1..=1000,
                     fn _ ->
                         try Account.deposit(account, 1)
                         Account.withdraw(account, 1)
@@ -89,10 +91,9 @@ test "Can handle concurrent transactions"
                     max_running: 100,
                 )
                 |> Task.await_all()
-            end
 
-        (opened, transactions, Account.balance(account))
-    end)
+            (opened, transactions, Account.balance(account))
+        end
 
     assert opened == Ok(Unit)
     assert transactions |> Iter.all_match?(Result.ok?)

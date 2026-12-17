@@ -136,3 +136,64 @@ func TestDirectoryImport_Hover(t *testing.T) {
 		t.Errorf("hover on `admin` in the import:\n%s\nwant the directory views::admin", got)
 	}
 }
+
+// fileImportMain imports views/admin.nomi, beside views/admin/, and
+// std::jobs, and writes paths below both names.
+const fileImportMain = "import\n    std::jobs\n    views::admin\nend\n\nfn main()\n    _ = (admin.title(), admin::users.count(), jobs::testing.rules())\n    _ = admin::\n    _ = jobs::\nend\n"
+
+// A path below a file import's name works in the editor as one below a
+// directory import's does: completion offers what is below the file,
+// go-to-definition and hover at each segment reach the file the path
+// names, and renaming a function reached through it renames the call.
+func TestFileImport_PathsBelowItsName(t *testing.T) {
+	dir := writeProject(t, map[string]string{
+		"nomi.toml":              "[package]\nname = \"app\"\nentry_points = [\"main\"]\n",
+		"views/admin.nomi":       "pub fn title() -> String\n    \"admin\"\nend\n",
+		"views/admin/users.nomi": "pub fn count() -> Int\n    1\nend\n",
+		"views/admin/roles.nomi": "pub fn all() -> Int\n    2\nend\n",
+		"main.nomi":              fileImportMain,
+	})
+	s := NewServer()
+	uri := fileuri.FromPath(filepath.Join(dir, "main.nomi"))
+	s.docs.Open(uri, fileImportMain)
+
+	got := completionLabels(t, s, uri, 7, 15)
+	if !got["users"] || !got["roles"] || got["title"] {
+		t.Errorf("after `admin::`: %v, want users and roles", got)
+	}
+	got = completionLabels(t, s, uri, 8, 14)
+	if !got["testing"] || got["rules"] {
+		t.Errorf("after `jobs::`: %v, want testing", got)
+	}
+
+	usersURI := protocol.DocumentUri(fileuri.FromPath(filepath.Join(dir, "views", "admin", "users.nomi")))
+	for _, at := range []protocol.Position{{Line: 6, Character: 24}, {Line: 6, Character: 31}} {
+		if loc := definitionAt(t, s, uri, at); loc.URI != usersURI {
+			t.Errorf("definition at %v = %v, want views/admin/users.nomi", at, loc)
+		}
+	}
+	if loc := definitionAt(t, s, uri, protocol.Position{Line: 6, Character: 37}); loc.URI != usersURI || loc.Range.Start.Line != 0 {
+		t.Errorf("definition of count = %v, want views/admin/users.nomi line 1", loc)
+	}
+	if loc := definitionAt(t, s, uri, protocol.Position{Line: 6, Character: 52}); !strings.HasSuffix(string(loc.URI), "jobs/testing.nomi") {
+		t.Errorf("definition of the testing segment = %v, want std's jobs/testing.nomi", loc)
+	}
+
+	res, err := s.textDocumentHover(nil, &protocol.HoverParams{
+		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
+			Position:     protocol.Position{Line: 6, Character: 31},
+		},
+	})
+	if err != nil || res == nil || !strings.Contains(res.Contents.(protocol.MarkupContent).Value, "module `views::admin::users`") {
+		t.Errorf("hover on `users` in `admin::users`: %v %v, want the module views::admin::users", res, err)
+	}
+
+	edit := collectWorkspaceRename(context.Background(), s.docs, uri, analysis.Pos{Line: 7, Col: 38}, "total")
+	if edit == nil {
+		t.Fatal("expected a workspace edit, got nil")
+	}
+	if got := edit.Changes[uri]; len(got) != 1 || got[0].Range.Start.Line != 6 || got[0].Range.Start.Character != 37 {
+		t.Errorf("edits in main.nomi = %v, want the call at 7:38", got)
+	}
+}

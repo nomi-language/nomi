@@ -181,9 +181,9 @@ group "sibling cancellation under a virtual clock"
   test "a short-circuit cancels its siblings instead of waiting for them"
     before = Instant.now()
 
-    outcome = concurrent
-      short = Task.spawn(fn -> short_fail())
-      long = Task.spawn(fn -> long_sleep())
+    outcome = concurrent scope
+      short = Task.spawn(scope, fn -> short_fail())
+      long = Task.spawn(scope, fn -> long_sleep())
       first = try Task.await(short)
       Task.await(long)
       Ok(first)
@@ -197,8 +197,8 @@ group "sibling cancellation under a virtual clock"
   end
 
   test "a failing pattern over a concurrent block shows its definition"
-    outcome = concurrent
-      short = Task.spawn(fn -> short_fail())
+    outcome = concurrent scope
+      short = Task.spawn(scope, fn -> short_fail())
       Ok(try Task.await(short))
     end
 

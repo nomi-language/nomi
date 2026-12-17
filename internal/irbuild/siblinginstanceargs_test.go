@@ -56,7 +56,7 @@ fn show<T>(p: Pair<T>) -> String
 end
 
 fn firsts<T>(ps: List<Pair<T>>) -> List<T>
-    ps |> Iter.map(&Pair.first(&1)) |> Iter.to_list()
+    ps |> Iter.map(Pair.first) |> Iter.to_list()
 end
 
 fn total<T>(p: Pair<T>) -> Int

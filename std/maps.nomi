@@ -53,7 +53,7 @@ end
 pub host type Map<K, V>
     /// Gets a value by key. Returns Some(value) if the key is present, None
     /// otherwise. When the program guarantees the key is there, as it does
-    /// for a key it took from the map itself, `Map.get(m, key)!` returns the
+    /// for a key it took from the map itself, `must Map.get(m, key)` returns the
     /// value and traps on a missing key.
     //! assert Map.get({"a" => 1, "b" => 2}, "a") == Some(1)
     //! assert Map.get({"a" => 1, "b" => 2}, "z") == None
@@ -110,12 +110,12 @@ pub host type Map<K, V>
     /// Changes the value under `key` to `f` of it. When `key` is missing,
     /// `f` is applied to `default`, and the key is added at the end. So
     /// `default` is the value a missing key is taken to have, and counting
-    /// one more is `Map.update(counts, word, 0, &(&1 + 1))`; counting every
-    /// value of an iteration is `Iter.frequencies`. Elixir's `Map.update`
+    /// one more is `Map.update(counts, word, 0, fn n -> n + 1)`; counting
+    /// every value of an iteration is `Iter.frequencies`. Elixir's `Map.update`
     /// differs: it stores a missing key's default unchanged. The result
     /// holds `key`, so it is a NonEmptyMap.
-    //! assert Map.update({"a" => 1}, "a", 0, &(&1 + 1)) == {"a" => 2}
-    //! assert Map.update({"a" => 1}, "b", 0, &(&1 + 1)) == {"a" => 1, "b" => 1}
+    //! assert Map.update({"a" => 1}, "a", 0, fn n -> n + 1) == {"a" => 2}
+    //! assert Map.update({"a" => 1}, "b", 0, fn n -> n + 1) == {"a" => 1, "b" => 1}
     //
     pub fn update<K, V>(m: Map<K, V>, key: K, default: V, f: (V) -> V) -> NonEmptyMap<K, V>
         before = Map.get(m, key) |> Option.with_default(default)
@@ -150,7 +150,7 @@ pub host type Map<K, V>
     end
 
     /// Applies `f` to each value. Keys are unchanged.
-    //! assert Map.map_values({"a" => 1, "b" => 2}, &(&1 * 10)) == {"a" => 10, "b" => 20}
+    //! assert Map.map_values({"a" => 1, "b" => 2}, fn n -> n * 10) == {"a" => 10, "b" => 20}
     //
     pub fn map_values<K, V, U>(m: Map<K, V>, f: (V) -> U) -> Map<K, U>
         Iter.map(m, fn (k, v) -> (k, f(v))) |> Iter.to_map()
@@ -158,7 +158,7 @@ pub host type Map<K, V>
 
     /// Applies `f` to each key. When two keys become the same key, the later
     /// entry's value is kept.
-    //! assert Map.map_keys({"a" => 1, "b" => 2}, &(&1 + "!")) == {"a!" => 1, "b!" => 2}
+    //! assert Map.map_keys({"a" => 1, "b" => 2}, fn text -> text + "!") == {"a!" => 1, "b!" => 2}
     //! assert Map.map_keys({"a" => 1, "b" => 2}, fn _ -> "k") == {"k" => 2}
     //
     pub fn map_keys<K, V, J>(m: Map<K, V>, f: (K) -> J) -> Map<J, V>

@@ -53,7 +53,7 @@ func TestConcurrent_SpawnAndAwaitCarryTheValue(t *testing.T) {
 	fr, exit := scopeFixture(t)
 	defer exit()
 
-	h := TaskSpawn(fr, Site{}, func(*Frame) int64 { return 42 })
+	h := taskSpawn(fr, Site{}, func(*Frame) int64 { return 42 })
 	if got := TaskAwait(fr, Site{}, h); got != 42 {
 		t.Fatalf("await returned %d, want 42", got)
 	}
@@ -73,16 +73,16 @@ func TestConcurrent_APanickingTaskDoesNotKillTheProcess(t *testing.T) {
 	fr, exit := scopeFixture(t)
 	defer exit()
 
-	bad := TaskSpawn(fr, Site{}, func(*Frame) int64 { panic("deliberate") })
-	good := TaskSpawn(fr, Site{}, func(*Frame) int64 { return 7 })
+	bad := taskSpawn(fr, Site{}, func(*Frame) int64 { panic("deliberate") })
+	good := taskSpawn(fr, Site{}, func(*Frame) int64 { return 7 })
 
 	o := TaskOutcomeOf(fr, Site{}, bad)
 	if o.Tag != TagFailed {
 		t.Fatalf("a panicking task reported tag %d, want TagFailed (%d)", o.Tag, TagFailed)
 	}
-	// `Panicked`, not `Errored`: a Go panic that is not a *rt.Error means a
+	// `Panicked`, not `Trapped`: a Go panic that is not a *rt.Error means a
 	// defect in rt or the VM, and std/tasks reserves `Panicked` for
-	// exactly that. Classifying it as `Errored` would make it indistinguishable
+	// exactly that. Classifying it as `Trapped` would make it indistinguishable
 	// from a division by zero in an Outcome.
 	if o.Failed.Tag != TagPanicked {
 		t.Errorf("a Go panic reported failure tag %d, want TagPanicked (%d)", o.Failed.Tag, TagPanicked)
@@ -99,7 +99,7 @@ func TestConcurrent_APanickingTaskDoesNotKillTheProcess(t *testing.T) {
 // TestConcurrent_ANomiFaultIsErroredAndAwaitInheritsIt pins the mapping the file
 // header states, in both directions:
 //
-//	Task.outcome -> Failed(Errored(<the fault's own text>)), program continues
+//	Task.outcome -> Failed(Trapped(<the fault's own text>)), program continues
 //	Task.await   -> the fault propagates with that exact text
 //
 // Both halves, because a runtime that classified correctly and swallowed the
@@ -109,10 +109,10 @@ func TestConcurrent_ANomiFaultIsErroredAndAwaitInheritsIt(t *testing.T) {
 	t.Run("outcome reports it as a value", func(t *testing.T) {
 		fr, exit := scopeFixture(t)
 		defer exit()
-		h := TaskSpawn(fr, Site{}, func(*Frame) int64 { Trap(text); return 0 })
+		h := taskSpawn(fr, Site{}, func(*Frame) int64 { Trap(text); return 0 })
 		o := TaskOutcomeOf(fr, Site{}, h)
-		if o.Tag != TagFailed || o.Failed.Tag != TagErrored {
-			t.Fatalf("outcome is %+v, want Failed(Errored(...))", o)
+		if o.Tag != TagFailed || o.Failed.Tag != TagTrapped {
+			t.Fatalf("outcome is %+v, want Failed(Trapped(...))", o)
 		}
 		// Verbatim, including the `line N:` prefix. The report is the body's
 		// own fault text with nothing wrapping it, so a wrapper here
@@ -124,7 +124,7 @@ func TestConcurrent_ANomiFaultIsErroredAndAwaitInheritsIt(t *testing.T) {
 	t.Run("await inherits it out of band", func(t *testing.T) {
 		fr, exit := scopeFixture(t)
 		defer exit()
-		h := TaskSpawn(fr, Site{}, func(*Frame) int64 { Trap(text); return 0 })
+		h := taskSpawn(fr, Site{}, func(*Frame) int64 { Trap(text); return 0 })
 		err := recoverFault(func() { TaskAwait(fr, Site{}, h) })
 		if err == nil {
 			t.Fatal("awaiting a failed task returned normally; the failure channel is out of band and must fail the awaiter")
@@ -149,7 +149,7 @@ func TestConcurrent_CanceledSleepUnwindsAndReportsCanceled(t *testing.T) {
 
 	var ran bool
 	var mu sync.Mutex
-	h := TaskSpawn(fr, Site{}, func(inner *Frame) int64 {
+	h := taskSpawn(fr, Site{}, func(inner *Frame) int64 {
 		TimerSleep(inner, Duration(time.Hour))
 		mu.Lock()
 		ran = true
@@ -180,7 +180,7 @@ func TestConcurrent_CanceledSleepUnwindsAndReportsCanceled(t *testing.T) {
 //   - It took no real time. A wait with no cancel would sit out the hour.
 func TestConcurrent_ScopeExitCancelsAndWaitsForUnawaitedTasks(t *testing.T) {
 	fr := EnterScope(NewFrame(context.Background()))
-	h := TaskSpawn(fr, Site{}, func(inner *Frame) int64 {
+	h := taskSpawn(fr, Site{}, func(inner *Frame) int64 {
 		TimerSleep(inner, Duration(time.Hour))
 		return 1
 	})
@@ -216,11 +216,11 @@ func TestConcurrent_AwaitAllShortCircuitsOnAFailureAndNotOnAnErr(t *testing.T) {
 	t.Run("a failure short-circuits", func(t *testing.T) {
 		fr := EnterScope(NewFrame(context.Background()))
 		defer ScopeExit(fr, Site{})
-		slow := TaskSpawn(fr, Site{}, func(inner *Frame) int64 {
+		slow := taskSpawn(fr, Site{}, func(inner *Frame) int64 {
 			TimerSleep(inner, Duration(time.Hour))
 			return 1
 		})
-		quick := TaskSpawn(fr, Site{}, func(*Frame) int64 { Trap("boom"); return 0 })
+		quick := taskSpawn(fr, Site{}, func(*Frame) int64 { Trap("boom"); return 0 })
 		batch := listFromSlice([]Task[int64]{slow, quick})
 
 		start := time.Now()
@@ -245,7 +245,7 @@ func TestConcurrent_AwaitAllShortCircuitsOnAFailureAndNotOnAnErr(t *testing.T) {
 		var hs []Task[int64]
 		for i := int64(0); i < 3; i++ {
 			n := i
-			hs = append(hs, TaskSpawn(fr, Site{}, func(*Frame) int64 { return n * 10 }))
+			hs = append(hs, taskSpawn(fr, Site{}, func(*Frame) int64 { return n * 10 }))
 		}
 		got := listToSlice(TaskAwaitAll(fr, Site{}, listFromSlice(hs)))
 		if len(got) != 3 {
@@ -294,7 +294,7 @@ func TestConcurrent_ATaskOutlivesNeitherItsScopeNorItsSiblings(t *testing.T) {
 	var mu sync.Mutex
 	done := 0
 	for range n {
-		TaskSpawn(fr, Site{}, func(*Frame) Unit {
+		taskSpawn(fr, Site{}, func(*Frame) Unit {
 			mu.Lock()
 			done++
 			mu.Unlock()
@@ -331,58 +331,50 @@ func recoverFault(f func()) (err *Error) {
 	return nil
 }
 
-// TestConcurrent_ABlockedChannelOperationObservesCancellation covers the two
-// cancel arms in channel.go, a parked receive and a parked send. The corpus
-// does not reach them. The one corpus case that blocks a receive under a
-// deadline ("env context timeout cancels blocked channel receives") writes its
-// program inside a triple-quoted string handed to `compiler.run`, so that
-// receive runs in a nested program, not in the file under test. Nothing else in
-// the corpus abandons a task parked on a channel.
+// TestConcurrent_ABlockedQueueOperationObservesCancellation covers the two
+// cancel arms in queue.go, a parked take and a parked put.
 //
-// Both directions, because the two arms have different shapes: a receive parks
-// on an empty open channel, and a send parks only once the buffer is full — a
-// send with room takes SenderSend's non-blocking fast path, which has no cancel
-// arm at all and must not grow one (see SenderSend's own comment on why the
-// cancel arm is only in step 3).
-func TestConcurrent_ABlockedChannelOperationObservesCancellation(t *testing.T) {
-	t.Run("a parked receive unwinds", func(t *testing.T) {
+// Both directions, because the two arms have different shapes: a take parks
+// on an empty open queue, and a put parks only once the buffer is full; a
+// put with room finishes under the lock and never waits, so it has no
+// cancel arm.
+func TestConcurrent_ABlockedQueueOperationObservesCancellation(t *testing.T) {
+	t.Run("a parked take unwinds", func(t *testing.T) {
 		fr := EnterScope(NewFrame(context.Background()))
-		ch := ChannelUnbuffered[int64]()
+		ch := newQueue(0)
 		var reached bool
 		var mu sync.Mutex
-		h := TaskSpawn(fr, Site{}, func(inner *Frame) int64 {
-			v := ReceiverReceive(inner, Site{}, ch.Receiver)
+		h := taskSpawn(fr, Site{}, func(inner *Frame) int64 {
+			v := takeOpt[int64](inner, Site{}, ch)
 			mu.Lock()
 			reached = true
 			mu.Unlock()
 			return v.Some
 		})
-		// Nobody ever sends, so the task is parked. ScopeExit cancels and waits.
+		// Nobody ever puts, so the task is parked. ScopeExit cancels and waits.
 		ScopeExit(fr, Site{})
 
 		if h.t.tag != TagCanceled {
-			t.Errorf("a task parked on a receive settled as tag %d, want TagCanceled (%d)", h.t.tag, TagCanceled)
+			t.Errorf("a task parked on a take settled as tag %d, want TagCanceled (%d)", h.t.tag, TagCanceled)
 		}
 		mu.Lock()
 		defer mu.Unlock()
 		if reached {
-			t.Error("the statement after the parked receive executed, so the receive returned instead of unwinding")
+			t.Error("the statement after the parked take executed, so the take returned instead of unwinding")
 		}
 	})
-	t.Run("a parked send unwinds", func(t *testing.T) {
+	t.Run("a parked put unwinds", func(t *testing.T) {
 		fr := EnterScope(NewFrame(context.Background()))
-		// Capacity 1, filled before the task starts, so the task's send has to
-		// park. A capacity-0 channel would be an unbuffered rendezvous, which
-		// parks for a different reason and would not exercise step 3's release
-		// of the close mutex.
-		ch := ChannelBuffered[int64](1)
-		if r := SenderSend(fr, Site{}, ch.Sender, 1); r.Tag != TagOk {
-			t.Fatalf("filling the buffer failed: %+v", r)
+		// Capacity 1, filled before the task starts, so the task's put has to
+		// park.
+		ch := newQueue(1)
+		if !testPut(fr, Site{}, ch, int64(1)) {
+			t.Fatal("filling the buffer failed")
 		}
 		var reached bool
 		var mu sync.Mutex
-		h := TaskSpawn(fr, Site{}, func(inner *Frame) int64 {
-			SenderSend(inner, Site{}, ch.Sender, 2)
+		h := taskSpawn(fr, Site{}, func(inner *Frame) int64 {
+			testPut(inner, Site{}, ch, int64(2))
 			mu.Lock()
 			reached = true
 			mu.Unlock()
@@ -391,35 +383,26 @@ func TestConcurrent_ABlockedChannelOperationObservesCancellation(t *testing.T) {
 		ScopeExit(fr, Site{})
 
 		if h.t.tag != TagCanceled {
-			t.Errorf("a task parked on a full-buffer send settled as tag %d, want TagCanceled (%d)", h.t.tag, TagCanceled)
+			t.Errorf("a task parked on a full-buffer put settled as tag %d, want TagCanceled (%d)", h.t.tag, TagCanceled)
 		}
 		mu.Lock()
 		defer mu.Unlock()
 		if reached {
-			t.Error("the statement after the parked send executed, so the send returned instead of unwinding")
+			t.Error("the statement after the parked put executed, so the put returned instead of unwinding")
 		}
 	})
-	// The paired negative: a channel operation that can complete does complete,
+	// The paired negative: a queue operation that can complete does complete,
 	// even on a frame whose context is already canceled. Nomi observes
 	// cancellation where a task waits rather than poisoning work already
-	// possible.
-	//
-	// `SenderSend` tries a non-blocking send first, in a `select` whose other
-	// arm is `default`. There is no ctx arm on that path, so a send with room
-	// completes deterministically. Only the send half is asserted here, and it
-	// is asserted repeatedly: a single send would pass on a nondeterministic
-	// send by luck.
-	//
-	// The receive half is not asserted. When a value is ready and the context
-	// is done, the language leaves the answer open.
-	t.Run("a send with room completes on a canceled frame", func(t *testing.T) {
+	// possible. A put with room is asserted repeatedly.
+	t.Run("a put with room completes on a canceled frame", func(t *testing.T) {
 		ctx, cancel := context.WithCancel(context.Background())
 		cancel()
 		fr := &Frame{ctx: ctx, inTask: true}
-		ch := ChannelBuffered[int64](64)
+		ch := newQueue(64)
 		for i := range 64 {
-			if r := SenderSend(fr, Site{}, ch.Sender, int64(i)); r.Tag != TagOk {
-				t.Fatalf("send %d returned %+v on a canceled frame; a send with room must complete", i, r)
+			if !testPut(fr, Site{}, ch, int64(i)) {
+				t.Fatalf("put %d answered false on a canceled frame; a put with room must complete", i)
 			}
 		}
 	})

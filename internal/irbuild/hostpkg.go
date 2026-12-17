@@ -122,7 +122,7 @@ func hostTableType(et *ast.ExternType) bool {
 // by the declaring file and name so a sibling file's call site and the
 // declaring file's `host fn` hold one kind.
 //
-// The shape is stdgenhost.go's `Sender<T>`: `isDistinct` with
+// The shape is stdgenhost.go's `Task<T>`: `isDistinct` with
 // `inner: kindInvalid` (the LEAF shape typeDef.inner's own comment names),
 // plus `rtOpaque`, because a host handle has CONTENTS this builder may not look
 // inside, and `rtDeclared`, which marks the def as process-wide: it is
@@ -260,7 +260,7 @@ func (g *gen) hostTypeDecl(et *ast.ExternType) {
 // Identity on the TABLE by pointer, never on the rendered name or on
 // `rtOpaque`, which every std leaf also carries. It is the predicate
 // irHostHandleKind asks first, and asking `rtOpaque` instead would answer
-// true for `Bytes`, `Decimal`, `Dynamic`, `Sender<T>` and every other rt
+// true for `Bytes`, `Decimal`, `Dynamic`, `Task<T>` and every other rt
 // leaf.
 func hostHandleDef(d *typeDef) bool {
 	return hostDefHeld(d)

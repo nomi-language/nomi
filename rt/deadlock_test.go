@@ -100,52 +100,42 @@ func wantReport(t *testing.T, got string, lines ...string) {
 	}
 }
 
-// A main line alone on a channel nobody sends on.
-func TestDeadlock_AReceiveNobodySendsOnIsReported(t *testing.T) {
+// A main line alone on a queue nobody puts on.
+func TestDeadlock_ATakeNobodyPutsOnIsReported(t *testing.T) {
 	r := startMainLine(t, func(fr *Frame) {
-		ch := ChannelUnbuffered[int64]()
-		ReceiverReceive(fr, at(9), ch.Receiver)
+		ch := newQueue(0)
+		takeOpt[int64](fr, at(9), ch)
 	})
-	wantReport(t, reportOf(t, r.fault(t)), "main waits to receive on a channel at p.nomi:9")
+	wantReport(t, reportOf(t, r.fault(t)), "main waits for a stream's next value at p.nomi:9")
 }
 
-// A send nobody receives.
-func TestDeadlock_ASendNobodyReceivesIsReported(t *testing.T) {
+// A put nobody takes.
+func TestDeadlock_APutNobodyTakesIsReported(t *testing.T) {
 	r := startMainLine(t, func(fr *Frame) {
-		ch := ChannelBuffered[int64](1)
-		SenderSend(fr, at(3), ch.Sender, 1)
-		SenderSend(fr, at(4), ch.Sender, 2)
+		ch := newQueue(1)
+		testPut(fr, at(3), ch, int64(1))
+		testPut(fr, at(4), ch, int64(2))
 	})
-	wantReport(t, reportOf(t, r.fault(t)), "main waits to send on a channel at p.nomi:4")
+	wantReport(t, reportOf(t, r.fault(t)), "main waits for room in a stream's buffer at p.nomi:4")
 }
 
-// A select over channels nobody feeds.
-func TestDeadlock_ASelectNothingCanFinishIsReported(t *testing.T) {
-	r := startMainLine(t, func(fr *Frame) {
-		a, b := ChannelUnbuffered[int64](), ChannelBuffered[int64](1)
-		SenderSend(fr, at(2), b.Sender, 1)
-		Select(fr, at(5), []SelectCase{SelectReceive(a.Receiver), SelectSend(b.Sender, 2)})
-	})
-	wantReport(t, reportOf(t, r.fault(t)), "main waits in Channel.select at p.nomi:5")
-}
-
-// The pipeline whose last channel nobody closes: the consumer waits for a
+// The pipeline whose last queue nobody closes: the consumer waits for a
 // value, and the main line waits for the consumer.
-func TestDeadlock_AConsumerOfAChannelNobodyClosesIsReported(t *testing.T) {
+func TestDeadlock_AConsumerOfAQueueNobodyClosesIsReported(t *testing.T) {
 	r := startMainLine(t, func(fr *Frame) {
 		scope := EnterScope(fr)
 		defer ScopeExit(scope, at(20))
-		cooked := ChannelBuffered[int64](4)
-		producer := TaskSpawn(scope, at(21), func(tf *Frame) Unit {
+		cooked := newQueue(4)
+		producer := taskSpawn(scope, at(21), func(tf *Frame) Unit {
 			for i := range int64(3) {
-				SenderSend(tf, at(11), cooked.Sender, i)
+				testPut(tf, at(11), cooked, i)
 			}
 			return Unit{}
 		})
-		consumer := TaskSpawn(scope, at(22), func(tf *Frame) int64 {
+		consumer := taskSpawn(scope, at(22), func(tf *Frame) int64 {
 			sum := int64(0)
 			for {
-				got := ReceiverReceive(tf, at(15), cooked.Receiver)
+				got := takeOpt[int64](tf, at(15), cooked)
 				if got.Tag != TagSome {
 					return sum
 				}
@@ -157,7 +147,7 @@ func TestDeadlock_AConsumerOfAChannelNobodyClosesIsReported(t *testing.T) {
 	})
 	wantReport(t, reportOf(t, r.fault(t)),
 		"main waits for a task to end at p.nomi:24",
-		"the task spawned at p.nomi:22 waits to receive on a channel at p.nomi:15")
+		"the task spawned at p.nomi:22 waits for a stream's next value at p.nomi:15")
 }
 
 // A task traps before it reports, and its collector waits for the report.
@@ -165,19 +155,19 @@ func TestDeadlock_ACollectorOfATrappedTaskIsReported(t *testing.T) {
 	r := startMainLine(t, func(fr *Frame) {
 		scope := EnterScope(fr)
 		defer ScopeExit(scope, at(30))
-		done := ChannelBuffered[int64](4)
-		_ = TaskSpawnAll(scope, at(31), ListSeq(listFromSlice([]int64{1, 2, 3})), func(tf *Frame, n int64) Unit {
+		done := newQueue(4)
+		_ = taskSpawnAll(scope, at(31), ListSeq(listFromSlice([]int64{1, 2, 3})), func(tf *Frame, n int64) Unit {
 			if n == 2 {
 				Trap("line 12: found nothing")
 			}
-			SenderSend(tf, at(40), done.Sender, n)
+			testPut(tf, at(40), done, n)
 			return Unit{}
 		}, 3)
 		for line := 32; line <= 34; line++ {
-			ReceiverReceive(scope, at(line), done.Receiver)
+			takeOpt[int64](scope, at(line), done)
 		}
 	})
-	wantReport(t, reportOf(t, r.fault(t)), "main waits to receive on a channel at p.nomi:34")
+	wantReport(t, reportOf(t, r.fault(t)), "main waits for a stream's next value at p.nomi:34")
 }
 
 // A task waiting for a `max_running` slot its sibling never gives back.
@@ -185,9 +175,9 @@ func TestDeadlock_ATaskWaitingForASlotIsReported(t *testing.T) {
 	r := startMainLine(t, func(fr *Frame) {
 		scope := EnterScope(fr)
 		defer ScopeExit(scope, at(50))
-		never := ChannelUnbuffered[int64]()
-		batch := TaskSpawnAll(scope, at(51), ListSeq(listFromSlice([]int64{1, 2})), func(tf *Frame, n int64) Unit {
-			ReceiverReceive(tf, at(60), never.Receiver)
+		never := newQueue(0)
+		batch := taskSpawnAll(scope, at(51), ListSeq(listFromSlice([]int64{1, 2})), func(tf *Frame, n int64) Unit {
+			takeOpt[int64](tf, at(60), never)
 			return Unit{}
 		}, 1)
 		TaskAwaitAll(scope, at(52), batch)
@@ -195,7 +185,7 @@ func TestDeadlock_ATaskWaitingForASlotIsReported(t *testing.T) {
 	err := reportOf(t, r.fault(t))
 	for _, line := range []string{
 		"main waits for a task to end at p.nomi:52",
-		"the task spawned at p.nomi:51 waits to receive on a channel at p.nomi:60",
+		"the task spawned at p.nomi:51 waits for a stream's next value at p.nomi:60",
 		"the task spawned at p.nomi:51 waits for a max_running slot at p.nomi:51",
 	} {
 		if !strings.Contains(err, "\n  "+line) {
@@ -205,27 +195,27 @@ func TestDeadlock_ATaskWaitingForASlotIsReported(t *testing.T) {
 }
 
 // A task waiting for a `once` another task forces, while that force waits
-// on a channel nobody sends on.
+// on a queue nobody puts on.
 func TestDeadlock_ATaskWaitingForAOnceIsReported(t *testing.T) {
 	r := startMainLine(t, func(fr *Frame) {
 		scope := EnterScope(fr)
 		defer ScopeExit(scope, at(70))
-		never := ChannelUnbuffered[int64]()
+		never := newQueue(0)
 		cell := NewOnceCell[int64]("config")
 		forcing := make(chan struct{})
 		rhs := func(rf *Frame) int64 {
 			close(forcing)
-			return ReceiverReceive(rf, at(80), never.Receiver).Some
+			return takeOpt[int64](rf, at(80), never).Some
 		}
-		first := TaskSpawn(scope, at(71), func(tf *Frame) int64 { return cell.Get(tf, at(81), rhs) })
+		first := taskSpawn(scope, at(71), func(tf *Frame) int64 { return cell.Get(tf, at(81), rhs) })
 		<-forcing
-		second := TaskSpawn(scope, at(72), func(tf *Frame) int64 { return cell.Get(tf, at(82), rhs) })
+		second := taskSpawn(scope, at(72), func(tf *Frame) int64 { return cell.Get(tf, at(82), rhs) })
 		TaskAwait(scope, at(73), first)
 		TaskAwait(scope, at(74), second)
 	})
 	wantReport(t, reportOf(t, r.fault(t)),
 		"main waits for a task to end at p.nomi:73",
-		"the task spawned at p.nomi:71 waits to receive on a channel at p.nomi:80",
+		"the task spawned at p.nomi:71 waits for a stream's next value at p.nomi:80",
 		"the task spawned at p.nomi:72 waits for a once value another task is computing at p.nomi:82")
 }
 
@@ -254,31 +244,10 @@ func TestDeadlock_UnderAVirtualClockIsReported(t *testing.T) {
 		end := MainLine(fr, "the test")
 		defer end()
 		err := recoverFault(func() {
-			ch := ChannelUnbuffered[int64]()
-			ReceiverReceive(fr, at(5), ch.Receiver)
+			ch := newQueue(0)
+			takeOpt[int64](fr, at(5), ch)
 		})
-		wantReport(t, reportOf(t, err), "the test waits to receive on a channel at p.nomi:5")
-	})
-}
-
-// A select with a timer could end: nothing is reported, and the timer's
-// case wins when its time comes.
-func TestDeadlock_ASelectWithATimerIsNotReported(t *testing.T) {
-	settleRegistry(t)
-	synctest.Test(t, func(t *testing.T) {
-		fr := NewFrame(context.Background())
-		end := MainLine(fr, "the test")
-		defer end()
-		ch := ChannelUnbuffered[int64]()
-		var got Selected
-		if err := recoverFault(func() {
-			got = Select(fr, at(5), []SelectCase{SelectReceive(ch.Receiver), SelectAfter(Duration(time.Hour))})
-		}); err != nil {
-			t.Fatalf("a select with a timer faulted: %s", err.Msg)
-		}
-		if got.Index != 1 {
-			t.Errorf("the select answered case %d, want the timer's, 1", got.Index)
-		}
+		wantReport(t, reportOf(t, err), "the test waits for a stream's next value at p.nomi:5")
 	})
 }
 
@@ -295,8 +264,8 @@ func TestDeadlock_AWaitUnderADeadlineIsNotReported(t *testing.T) {
 		err := recoverFault(func() {
 			scope := EnterScope(fr)
 			defer ScopeExit(scope, at(4))
-			ch := ChannelUnbuffered[int64]()
-			h := TaskSpawn(scope, at(5), func(tf *Frame) Option[int64] { return ReceiverReceive(tf, at(6), ch.Receiver) })
+			ch := newQueue(0)
+			h := taskSpawn(scope, at(5), func(tf *Frame) Option[int64] { return takeOpt[int64](tf, at(6), ch) })
 			TaskOutcomeOf(scope, at(7), h)
 		})
 		if err == nil || strings.HasPrefix(err.Msg, DeadlockText) {
@@ -305,44 +274,47 @@ func TestDeadlock_AWaitUnderADeadlineIsNotReported(t *testing.T) {
 	})
 }
 
-// A channel a close_on_drain hook feeds could close: nothing is reported
-// while the hook is armed, and the drain's close ends the wait.
-func TestDeadlock_AChannelTheDrainClosesIsNotReported(t *testing.T) {
+// A stream's queue a supervisor serves could close: the drain closes it, so
+// nothing is reported while the main line waits on it, and the drain's close
+// ends the wait. The queue is listed with no task, as SupervisorServe lists
+// it, since the registry this test reads must hold no task but the main
+// line.
+func TestDeadlock_AQueueTheDrainClosesIsNotReported(t *testing.T) {
 	ResetSupervisors()
 	defer ResetSupervisors()
-	ch := ChannelBuffered[int64](1)
-	SenderCloseOnDrain(ch.Sender)
+	ch := newQueue(1)
+	supervisors().served.start(ch, false, nil, func(*server) bool { return true })
 	var got Option[int64]
 	r := startMainLine(t, func(fr *Frame) {
-		got = ReceiverReceive(fr, at(9), ch.Receiver)
+		got = takeOpt[int64](fr, at(9), ch)
 	})
 	if !r.waitsNow(t) {
-		t.Fatal("a wait on a channel the drain closes was reported")
+		t.Fatal("a wait on a queue the drain closes was reported")
 	}
 	DrainSupervisors()
 	if err := r.fault(t); err != nil {
 		t.Fatalf("the main line faulted: %s", err.Msg)
 	}
 	if got.Tag != TagNone {
-		t.Errorf("the drained channel answered %v, want None", got)
+		t.Errorf("the drained queue answered %v, want None", got)
 	}
 }
 
 // A task in a call into Go runs: nothing is reported while it is there, and
-// the value it sends once it returns ends the main line's wait.
+// the value it puts once it returns ends the main line's wait.
 func TestDeadlock_ATaskInACallIntoGoIsNotReported(t *testing.T) {
 	gate := make(chan struct{})
 	var got Option[int64]
 	r := startMainLine(t, func(fr *Frame) {
 		scope := EnterScope(fr)
 		defer ScopeExit(scope, at(2))
-		ch := ChannelUnbuffered[int64]()
-		h := TaskSpawn(scope, at(3), func(tf *Frame) Unit {
+		ch := newQueue(0)
+		h := taskSpawn(scope, at(3), func(tf *Frame) Unit {
 			<-gate // a host function waiting on the outside world
-			SenderSend(tf, at(5), ch.Sender, 7)
+			testPut(tf, at(5), ch, int64(7))
 			return Unit{}
 		})
-		got = ReceiverReceive(scope, at(6), ch.Receiver)
+		got = takeOpt[int64](scope, at(6), ch)
 		TaskAwait(scope, at(7), h)
 	})
 	for range 10000 {
@@ -363,7 +335,7 @@ func TestDeadlock_ATaskInACallIntoGoIsNotReported(t *testing.T) {
 		t.Fatalf("the main line faulted: %s", err.Msg)
 	}
 	if got.Tag != TagSome || got.Some != 7 {
-		t.Errorf("the main line received %v, want Some(7)", got)
+		t.Errorf("the main line took %v, want Some(7)", got)
 	}
 }
 
@@ -378,20 +350,20 @@ func TestDeadlock_NothingIsReportedWhileASourceIsArmed(t *testing.T) {
 		}
 	}()
 	r := startMainLine(t, func(fr *Frame) {
-		ch := ChannelUnbuffered[int64]()
-		ReceiverReceive(fr, at(3), ch.Receiver)
+		ch := newQueue(0)
+		takeOpt[int64](fr, at(3), ch)
 	})
 	if !r.waitsNow(t) {
 		t.Fatal("a deadlock was reported while a drain ran")
 	}
 	disarmed = true
 	tasks.disarm()
-	wantReport(t, reportOf(t, r.fault(t)), "main waits to receive on a channel at p.nomi:3")
+	wantReport(t, reportOf(t, r.fault(t)), "main waits for a stream's next value at p.nomi:3")
 }
 
-// The false-report guard: senders and receivers hand off over an
-// unbuffered channel, a buffered one and selects, many times over, each
-// side blocking and waking the other, and the registry never reports.
+// The false-report guard: putters and takers hand off over a queue with no
+// buffer and a buffered one by turns, many times over, each side blocking
+// and waking the other, and the registry never reports.
 func TestDeadlock_HandOffsAtSpeedAreNeverReported(t *testing.T) {
 	const pairs, each = 8, 2000
 	var mu sync.Mutex
@@ -399,38 +371,42 @@ func TestDeadlock_HandOffsAtSpeedAreNeverReported(t *testing.T) {
 	r := startMainLine(t, func(fr *Frame) {
 		scope := EnterScope(fr)
 		defer ScopeExit(scope, at(1))
-		rendezvous := ChannelUnbuffered[int64]()
-		buffered := ChannelBuffered[int64](2)
-		var senders, receivers []Task[Unit]
+		rendezvous := newQueue(0)
+		buffered := newQueue(2)
+		var putters, takers []Task[Unit]
 		for range pairs {
-			senders = append(senders, TaskSpawn(scope, at(2), func(tf *Frame) Unit {
+			putters = append(putters, taskSpawn(scope, at(2), func(tf *Frame) Unit {
 				for i := range int64(each) {
 					if i%2 == 0 {
-						SenderSend(tf, at(3), rendezvous.Sender, 1)
+						testPut(tf, at(3), rendezvous, int64(1))
 					} else {
-						Select(tf, at(4), []SelectCase{SelectSend(buffered.Sender, 1), SelectSend(rendezvous.Sender, 1)})
+						testPut(tf, at(4), buffered, int64(1))
 					}
 				}
 				return Unit{}
 			}))
-			receivers = append(receivers, TaskSpawn(scope, at(5), func(tf *Frame) Unit {
-				for range each {
-					got := Select(tf, at(6), []SelectCase{SelectReceive(rendezvous.Receiver), SelectReceive(buffered.Receiver)})
+			takers = append(takers, taskSpawn(scope, at(5), func(tf *Frame) Unit {
+				for i := range each {
+					from := rendezvous
+					if i%2 == 1 {
+						from = buffered
+					}
+					got, _ := testTake(tf, at(6), from)
 					mu.Lock()
-					sum += got.Value.(int64)
+					sum += got.(int64)
 					mu.Unlock()
 				}
 				return Unit{}
 			}))
 		}
-		TaskAwaitAll(scope, at(7), listFromSlice(senders))
-		TaskAwaitAll(scope, at(8), listFromSlice(receivers))
+		TaskAwaitAll(scope, at(7), listFromSlice(putters))
+		TaskAwaitAll(scope, at(8), listFromSlice(takers))
 	})
 	if err := r.fault(t); err != nil {
 		t.Fatalf("hand-offs were reported: %s", err.Msg)
 	}
 	if want := int64(pairs * each); sum != want {
-		t.Errorf("the receivers took %d values, want %d", sum, want)
+		t.Errorf("the takers took %d values, want %d", sum, want)
 	}
 }
 

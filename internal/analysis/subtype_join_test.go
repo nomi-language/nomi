@@ -56,7 +56,7 @@ end
 		{"options in branches", "    _ = option_ints([if c then Some(nn) else Some(-1)])"},
 		{"anonymous structs in a list literal", "    rs = [{n: nn}, {n: int(-1)}]\n    _ = records(rs)"},
 		{"anonymous structs in branches", "    r = if c then {n: nn} else {n: int(-1)}\n    _ = records([r])"},
-		{"anonymous structs in tuples", "    rs = [({n: nn}, 1), ({n: int(-1)}, 2)]\n    _ = records(Iter.map(rs, .first) |> Iter.to_list())"},
+		{"anonymous structs in tuples", "    rs = [({n: nn}, 1), ({n: int(-1)}, 2)]\n    _ = records(Iter.map(rs, fn r -> r.first) |> Iter.to_list())"},
 		{"vectors in a list literal", "    vs = [Vector[nn], Vector[int(-1)]]\n    _ = vectors(vs)"},
 		{"two arguments of one type parameter", "    _ = int(pick(c, List.length(xs), -1))"},
 		{"the ancestor first", "    _ = int(pick(c, -1, List.length(xs)))"},
@@ -129,12 +129,12 @@ func TestSubtypeJoin_NoNearerThanTheSharedAncestor(t *testing.T) {
 // computes.
 func TestSubtypeJoin_StdCountsAreNonNegative(t *testing.T) {
 	for _, tc := range []struct{ name, body string }{
-		{"lengths and counts", "    _ = (Int.pow(2, List.length(xs)), Int.pow(2, String.length(\"ab\")), Int.pow(2, Iter.count(xs)), Int.pow(2, Map.size({1 => 2})), Int.pow(2, Iter.count_by(xs, &(&1 > 1))))"},
+		{"lengths and counts", "    _ = (Int.pow(2, List.length(xs)), Int.pow(2, String.length(\"ab\")), Int.pow(2, Iter.count(xs)), Int.pow(2, Map.size({1 => 2})), Int.pow(2, Iter.count_by(xs, fn x -> x > 1)))"},
 		{"an index", "    _ = xs |> Iter.with_index() |> Iter.map(fn (i, x) -> Int.pow(x, i)) |> Iter.sum()"},
-		{"a found index", "    _ = Iter.find_index(xs, &(&1 > 1)) |> Option.map(&Int.pow(2, &1))"},
-		{"abs and digits", "    _ = Int.to_digits(Int.abs(-12)) |> Iter.map(&Int.pow(2, &1)) |> Iter.to_list()"},
-		{"a default after an index", "    n: Int = Option.with_default(Iter.find_index(xs, &(&1 > 9)), -1)\n    _ = n"},
-		{"a piped default", "    _ = xs |> Iter.find_index(&(&1 > 9)) |> Option.with_default(-1)"},
+		{"a found index", "    _ = Iter.find_index(xs, fn x -> x > 1) |> Option.map(fn x -> Int.pow(2, x))"},
+		{"abs and digits", "    _ = Int.to_digits(Int.abs(-12)) |> Iter.map(fn x -> Int.pow(2, x)) |> Iter.to_list()"},
+		{"a default after an index", "    n: Int = Option.with_default(Iter.find_index(xs, fn x -> x > 9), -1)\n    _ = n"},
+		{"a piped default", "    _ = xs |> Iter.find_index(fn x -> x > 9) |> Option.with_default(-1)"},
 		{"a range to a length", "    r: Range<Int> = 0..List.length(xs)\n    _ = r"},
 		{"an accumulator a lambda computes", "    _ = Iter.reduce(xs, List.length(xs), fn acc, x -> acc - x)"},
 		{"a piped accumulator", "    _ = List.length(xs) |> Iter.iterate(fn n -> n - 2) |> Iter.take(3) |> Iter.to_list()"},

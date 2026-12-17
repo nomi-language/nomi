@@ -28,7 +28,15 @@ const PolymorphicRecursionCode = "polymorphic-recursion"
 // THE GRAPH. A node is one type parameter of one generic declaration. A
 // call from a generic body to a generic `fn` adds, for each of the
 // callee's parameters Q and each of the caller's parameters P its type
-// argument mentions, an edge P -> Q. A part of a generic type declaration
+// argument mentions, an edge P -> Q. A call of an interface function with
+// type parameters of its own on a value held as the interface is a call
+// of that function's node (dispatchedFn), at its own parameters, and the
+// function's node has an edge to each implementation the file declares,
+// from each of its parameters to the implementation's parameter that
+// stands for it (FileBodies.ImplFuncTypeParams). The value may hold any
+// implementor, and the IR builder builds every implementation at the
+// call's type arguments, so a growing dispatched call that comes back is
+// rejected as a growing direct call is. A part of a generic type declaration
 // (a field, a payload, an embedded type, a distinct type's inner type)
 // adds the same edge for each instance of a generic type the part's type
 // holds, at any depth: `Option<Nested<List<T>>>` in Nested adds T ->
@@ -87,8 +95,8 @@ func (c *checker) recordInstantiation(n *ast.Call, subs map[*TypeParam_]Type, ar
 	if caller == nil || len(caller.TypeParams) == 0 || len(c.fnTypeParams) == 0 {
 		return
 	}
-	callee := c.calleeFuncDecl(n.Func)
-	if callee == nil || len(callee.TypeParams) == 0 {
+	callee, calleeName, own := c.instCallee(n.Func, subs)
+	if callee == nil {
 		return
 	}
 	solved := map[*TypeParam_]Type{}
@@ -100,7 +108,7 @@ func (c *checker) recordInstantiation(n *ast.Call, subs map[*TypeParam_]Type, ar
 	}
 	line, col := nodeLineCol(n.Func)
 	for q, arg := range solved {
-		if q == nil || arg == nil {
+		if q == nil || arg == nil || (own != nil && !own[q.Name_]) {
 			continue
 		}
 		mentioned := collectTypeParamsByName(&FuncType{Params: []Type{arg}})
@@ -110,7 +118,7 @@ func (c *checker) recordInstantiation(n *ast.Call, subs map[*TypeParam_]Type, ar
 			}
 			_, bare := resolveTypeVar(arg).(*TypeParam_)
 			c.instEdges = append(c.instEdges, instEdge{
-				from: instNode{caller, caller.Name, name}, to: instNode{callee, callee.Name, q.Name_},
+				from: instNode{caller, caller.Name, name}, to: instNode{callee, calleeName, q.Name_},
 				grows: !bare, arg: arg, line: line, col: col,
 			})
 		}
@@ -295,29 +303,67 @@ func matchTypeParamsDepth(param, arg Type, out map[*TypeParam_]Type, depth int) 
 	}
 }
 
-// calleeFuncDecl is the `fn` declaration a call's callee names, or nil.
-func (c *checker) calleeFuncDecl(fn ast.Node) *ast.FuncDef {
-	var line, col int
-	switch f := fn.(type) {
-	case *ast.Ident:
-		line, col = f.Line, f.Col
-	case *ast.FieldAccess:
-		if f.Field == nil {
-			return nil
+// dispatchedFn is the node identity of an interface function with type
+// parameters of its own: the interface, by its nominal identity, and the
+// function's name. A call of it on an interface value reaches it, and it
+// reaches each implementation (recordImplInstantiation).
+type dispatchedFn struct {
+	origin, iface, fn string
+}
+
+// instCallee is the generic declaration a call reaches in the graph, its
+// name, and the names of its type parameters the call's edges go to (nil
+// for every one): a generic `fn`, or an interface function with type
+// parameters of its own called on a value held as the interface, whose
+// edges go to that function's own parameters. Nil for any other callee.
+// A call of an interface function on a receiver of a known type or a type
+// parameter reaches one implementation per instance, and adds no edges.
+func (c *checker) instCallee(fn ast.Node, subs map[*TypeParam_]Type) (decl any, name string, own map[string]bool) {
+	pos, named := calleeKey(fn)
+	if !named {
+		return nil, "", nil
+	}
+	ref := c.fa.References[pos]
+	if ref == nil {
+		return nil, "", nil
+	}
+	switch d := resolveRef(ref).Node.(type) {
+	case *ast.FuncDef:
+		if len(d.TypeParams) == 0 {
+			return nil, "", nil
 		}
-		line, col = f.Field.Line, f.Field.Col
-	default:
-		return nil
+		return d, d.Name, nil
+	case *ast.InterfaceMethod:
+		base := interfaceMethodBase(ref)
+		if len(d.TypeParams) == 0 || ref.DispatchImpl != nil || base == nil {
+			return nil, "", nil
+		}
+		it := c.calledInterface(fn, base)
+		if it == nil || it.SelfParam == nil || !isInterfaceValue(subs[it.SelfParam]) {
+			return nil, "", nil
+		}
+		own = map[string]bool{}
+		for _, tp := range d.TypeParams {
+			own[tp.Name] = true
+		}
+		return dispatchedFn{it.Origin, it.Name, d.Name}, it.Name + "." + d.Name, own
 	}
-	sym := c.fa.References[Pos{Line: line, Col: col}]
-	for sym != nil && sym.Resolved != nil && sym.Resolved != sym {
-		sym = sym.Resolved
+	return nil, "", nil
+}
+
+// recordImplInstantiation adds the edges from iface's function to fd, an
+// impl block's function that implements it with type parameters of its
+// own: from each of the interface function's parameters to the one of
+// fd's that stands for it (counterparts, FileBodies.ImplFuncTypeParams).
+// None grows. A call on an interface value may reach any implementation,
+// so a growing call that reaches the interface function from fd's body,
+// directly or through others, closes a cycle.
+func (c *checker) recordImplInstantiation(iface *InterfaceType, fd *ast.FuncDef, counterparts map[string]string) {
+	from := instNode{dispatchedFn{iface.Origin, iface.Name, fd.Name}, iface.Name + "." + fd.Name, ""}
+	for ifaceParam, implParam := range counterparts {
+		from.tp = ifaceParam
+		c.instEdges = append(c.instEdges, instEdge{from: from, to: instNode{fd, fd.Name, implParam}})
 	}
-	if sym == nil {
-		return nil
-	}
-	fd, _ := sym.Node.(*ast.FuncDef)
-	return fd
 }
 
 // checkInstantiationCycles reports each growing edge of this file that

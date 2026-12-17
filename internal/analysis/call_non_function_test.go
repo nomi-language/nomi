@@ -82,8 +82,8 @@ fn piped<T>(x: Int, y: T) -> Int
   x |> y()
 end
 
-fn partial<T>(x: T) -> Int
-  h = &x(&1)
+fn in_lambda<T>(x: T) -> Int
+  h = fn y: Int -> x(y)
   h(1)
 end
 
@@ -104,7 +104,7 @@ fn main()
   _ = bounded(1)
   _ = field(Box{v: 1})
   _ = piped(1, 2)
-  _ = partial(1)
+  _ = in_lambda(1)
   _ = iface(1)
   _ = piped_int(1, 2)
   _ = applies(fn n -> n, 1)
@@ -119,7 +119,7 @@ end
 		"14:3 `T` is not a function",
 		"18:3 `T` is not a function",
 		"22:8 `T` is not a function",
-		"26:8 `T` is not a function",
+		"26:20 `T` is not a function",
 		"31:3 `Display` is not a function",
 		"35:8 `Int` is not a function",
 	}

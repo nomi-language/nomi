@@ -75,8 +75,8 @@ pub enum Result<T, E>
     end
 
     /// Applies `f` to the Ok value. An Err stays as it is.
-    //! assert Result.map(Result.Ok(3), &(&1 * 2)) == Result.Ok(6)
-    //! assert Result.map(Result.Err("bad"), &(&1 * 2)) == Result.Err("bad")
+    //! assert Result.map(Result.Ok(3), fn n -> n * 2) == Result.Ok(6)
+    //! assert Result.map(Result.Err("bad"), fn n -> n * 2) == Result.Err("bad")
     //
     pub fn map<T, E, U>(result: Result<T, E>, f: (T) -> U) -> Result<U, E>
         case result
@@ -108,8 +108,8 @@ pub enum Result<T, E>
     //!         end
     //!     end
     //!
-    //! assert Result.flat_map(Result.Ok("1"), &parse_int(&1)) == Result.Ok(1)
-    //! assert Result.flat_map(Result.Ok("x"), &parse_int(&1)) == Result.Err("nope")
+    //! assert Result.flat_map(Result.Ok("1"), parse_int) == Result.Ok(1)
+    //! assert Result.flat_map(Result.Ok("x"), parse_int) == Result.Err("nope")
     //
     pub fn flat_map<T, E, U>(result: Result<T, E>, f: (T) -> Result<U, E>) -> Result<U, E>
         case result
@@ -119,8 +119,8 @@ pub enum Result<T, E>
     end
 
     /// Applies `f` to the Err value. An Ok stays as it is.
-    //! assert Result.map_err(Result.Err("bad"), &("error: " + &1)) == Result.Err("error: bad")
-    //! assert Result.map_err(Result.Ok(3), &("error: " + &1)) == Result.Ok(3)
+    //! assert Result.map_err(Result.Err("bad"), fn text -> "error: " + text) == Result.Err("error: bad")
+    //! assert Result.map_err(Result.Ok(3), fn text -> "error: " + text) == Result.Ok(3)
     //
     pub fn map_err<T, E, F>(result: Result<T, E>, f: (E) -> F) -> Result<T, F>
         case result
@@ -174,7 +174,7 @@ pub enum Result<T, E>
             end
         end)
 
-        Result.map(reversed, fn vs -> Iter.reverse(vs))
+        Result.map(reversed, Iter.reverse)
     end
 
     /// Splits results into every Ok value and every Err value, each list in

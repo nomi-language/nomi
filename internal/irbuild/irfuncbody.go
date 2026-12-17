@@ -92,9 +92,9 @@ type irScalarBuilder struct {
 	literalCell *ast.TaggedString
 	captures    []ir.Temp
 	captured    map[captureKey]irLambdaCapture
-	// capturedCurrent are the `..`s of an enclosing update this closure
-	// captured (captureCurrent).
-	capturedCurrent map[*ast.CurrentValue]irLambdaCapture
+	// capturedCurrent are the `..`s and `old`s of an enclosing update this
+	// closure captured, by the read (captureCurrent).
+	capturedCurrent map[ast.Node]irLambdaCapture
 	// capturedPlans are the plans of captured lambdas, by the capture's
 	// temporary (capturedPlan).
 	capturedPlans map[ir.Temp]*irLambdaPlan
@@ -169,12 +169,11 @@ type irScalarBuilder struct {
 	// whether the callback answers its accumulator, as a reduce's and a
 	// scan's do; a map_reduce's answers a pair.
 	foldCallbacks map[*ast.Lambda]bool
-	// current is what each bare `..` of the update literals being lowered
-	// stands for (ircurrentvalue.go).
-	current map[*ast.CurrentValue]irCurrent
-	// partialOpen types and names the parameters of the lambda a partial
-	// application lowers to, one per open slot (see partialApplication).
-	partialOpen map[*ast.Lambda]partialSlots
+	// current is what the value already at each field or key of the
+	// updates being lowered stands for, by the bare `..` that reads it or
+	// by the field's or key's value, which each `old` read there names
+	// (ircurrentvalue.go).
+	current map[ast.Node]irCurrent
 	// ctlCallbacks marks the callbacks an enclosing Iter call widens to its
 	// signaling form, before its arguments are lowered; ctl is that form on
 	// the callback's own builder, and ctlAcc a reduce callback's accumulator.
@@ -184,11 +183,8 @@ type irScalarBuilder struct {
 	// (namedCtlForm). A reference to such a function anywhere else
 	// declines, because nothing there reads its control answer.
 	ctlRefs map[ast.Node]irCtlForm
-	// ctlCaptures marks the capture callbacks an enclosing Iter call widens,
-	// as ctlCallbacks marks lambdas (markCtlCapture).
-	ctlCaptures map[*ast.Capture]bool
-	ctl         irCtlForm
-	ctlAcc      ir.Temp
+	ctl     irCtlForm
+	ctlAcc  ir.Temp
 	// signalCall is the call a signaling callback's or an inline
 	// Iter.loop's whole body is, or nil: the one place a call to an
 	// iter-sensitive function lowers (irsignalcall.go).
@@ -235,8 +231,8 @@ type irScalarBuilder struct {
 	// which decides that.
 	testStages map[ir.Temp][]ir.AssertStage
 	testAfter  []ast.Node
-	// boot marks the program boot's own body. It admits the Context kind
-	// for a parameter read and a struct field.
+	// boot marks the program boot's own body. It admits a boot result's
+	// struct (irBootStructKind).
 	boot bool
 	// body is the named function's own block, the one scope whose app-field
 	// writes are retained. See irappboot.go.
@@ -450,14 +446,15 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 
 	case *ast.Lambda:
 		return bl.lambda(t)
-	case *ast.FieldAccessor:
-		return bl.fieldAccessor(t)
-	case *ast.Capture:
-		return bl.captureFunc(t)
 	case *ast.ConcurrentBlock:
 		return bl.concurrent(t)
 
 	case *ast.Ident:
+		if sym := bl.g.currentRef(t); sym != nil {
+			// `old` in an update's field or key value: the value already
+			// there (ircurrentvalue.go).
+			return bl.currentValue(t, sym.Node)
+		}
 		v, k, mobile, ok := bl.identRead(t, line, col)
 		if ok {
 			v, k, mobile, ok = bl.narrowedRead(t, v, k, mobile)
@@ -514,7 +511,7 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		return bl.binary(t)
 
 	case *ast.CurrentValue:
-		return bl.currentValue(t)
+		return bl.currentValue(t, t)
 	case *ast.MapLit:
 		return bl.mapMake(t)
 	case *ast.RangeLit:
@@ -907,13 +904,15 @@ type intrinsicArm int
 
 const (
 	armNone intrinsicArm = iota
-	// armChannel is channelCall: every function of Channel, Sender,
-	// Receiver and Arm, and std/signals' Signal.subscribe.
-	armChannel
-	// armTask is taskCall: every function of Task.
+	// armTask is taskCall: every function of Task but the spawns, and
+	// std/actors/host's Slot.run.
 	armTask
-	// armSupervisor is supervisorSpawn and supervisorSpawnAll.
-	armSupervisor
+	// armOwner is ownerSpawn and ownerSpawnAll: a spawn on a task owner,
+	// Task.spawn, Task.spawn_all and std's internal Task.spawn_with_timeout on a
+	// block's Scope, a Supervisor's start, spawn_with_end and
+	// start_serving?, and a Scope's and a Closer's start and
+	// start_serving?.
+	armOwner
 	// armReader is readerFromChunks.
 	armReader
 )
@@ -927,26 +926,30 @@ var stdIntrinsicOwners = []struct {
 	arm     intrinsicArm
 	members []string
 }{
+	// A block's spawns, on the Scope they take first.
+	{analysis.StdType{Module: "std/tasks", Name: "Task"}, armOwner, []string{"spawn", "spawn_all", "spawn_with_timeout"}},
 	{analysis.StdType{Module: "std/tasks", Name: "Task"}, armTask, nil},
-	{analysis.StdType{Module: "std/channels", Name: "Channel"}, armChannel, nil},
-	{analysis.StdType{Module: "std/channels", Name: "Sender"}, armChannel, nil},
-	{analysis.StdType{Module: "std/channels", Name: "Receiver"}, armChannel, nil},
-	{analysis.StdType{Module: "std/channels", Name: "Arm"}, armChannel, nil},
-	// `new_exact` and `flush_bounded`, the host functions under `new` and
-	// `flush`, take the ordinary route.
-	{analysis.StdType{Module: "std/supervisors", Name: "Supervisor"}, armSupervisor, []string{"spawn", "spawn_all"}},
+	// Every other Slot function takes the ordinary route.
+	{analysis.StdType{Module: "std/actors/host", Name: "Slot"}, armTask, []string{"run"}},
+	// `new_exact`, the host function under `new`, and `flush` take the
+	// ordinary route.
+	// `Owner.spawn` and `Owner.serve` for a Supervisor.
+	{analysis.StdType{Module: "std/supervisors", Name: "Supervisor"}, armOwner, []string{"start", "spawn_with_end", "start_serving?"}},
+	// `Owner.spawn` and `Owner.serve` for a block's Scope.
+	{analysis.StdType{Module: "std/tasks", Name: "Scope"}, armOwner, []string{"start", "start_serving?"}},
+	// `Owner.spawn` and `Owner.serve` for `Actor.as_owner(actor)`, on the
+	// actor's Closer.
+	{analysis.StdType{Module: "std/tasks", Name: "Closer"}, armOwner, []string{"start", "start_serving?"}},
 	// Every other Reader function takes the ordinary route.
 	{analysis.StdType{Module: "std/io", Name: "Reader"}, armReader, []string{"from_chunks", "from_text_chunks"}},
-	// The feed from the process's signals, over a Sender (channelFuncs).
-	{analysis.StdType{Module: "std/signals", Name: "Signal"}, armChannel, []string{"subscribe"}},
 }
 
 // intrinsicArm is the arm of call that lowers t, and the std function t
 // calls, whose owner and name the arm lowers by: read from the function
 // t's record names (analysis.Callee.Std), never from the owner's
 // spelling. A program's own type of an intrinsic owner's name reaches no
-// arm, an owner imported under another name (`Channel as C`) reaches its
-// own, and an impl's function on an intrinsic owner (`Debug.inspect(ch)`)
+// arm, an owner imported under another name (`Task as T`) reaches its
+// own, and an impl's function on an intrinsic owner (`Debug.inspect(t)`)
 // and a Nomi-bodied one (`Task.race`) take the ordinary route. armNone for
 // any other call.
 func (g *gen) intrinsicArm(t *ast.Call) (intrinsicArm, analysis.StdFunc) {
@@ -1020,18 +1023,6 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		// (irintrinsicnamed.go).
 		return bl.namedIntrinsicCall(t, fa)
 	}
-	if arm, id := bl.g.intrinsicArm(t); arm == armChannel {
-		// Channel calls take the checker's solved signature, including a
-		// constructor's explicit type argument. Inside a grouped case's
-		// assertion subject its rows are recorded after it, as for any
-		// other qualified call.
-		if bl.recording > 0 {
-			return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
-				return bl.channelCall(t, id.Owner, id.Name)
-			})
-		}
-		return bl.channelCall(t, id.Owner, id.Name)
-	}
 	if v, k, mobile, ok, handled := bl.returnSelfDispatch(t); handled {
 		return v, k, mobile, ok
 	}
@@ -1063,19 +1054,19 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		switch arm, id := bl.g.intrinsicArm(t); {
 		case arm == armTask && bl.recording == 0:
 			// Task calls place their own named arguments.
-			return bl.taskCall(t, id.Name)
+			return bl.taskCall(t, id)
 		case arm == armTask:
 			// Inside a grouped case's assertion subject, recorded after the
 			// call as any other qualified call is.
 			return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
-				return bl.taskCall(t, id.Name)
+				return bl.taskCall(t, id)
 			})
-		case arm == armSupervisor:
+		case arm == armOwner:
 			spawn := func() (ir.Temp, kind, bool, bool) {
-				if id.Name == "spawn" {
-					return bl.supervisorSpawn(t)
+				if id.Name == "spawn_all" {
+					return bl.ownerSpawnAll(t, id)
 				}
-				return bl.supervisorSpawnAll(t)
+				return bl.ownerSpawn(t, id)
 			}
 			if bl.recording > 0 {
 				// Inside a grouped case's assertion subject, recorded
@@ -1152,8 +1143,8 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		// an extern-backed host sibling is a crossing by binding name.
 		if qualified, own := bl.ownSiblingCall(t, f, hasNamed); own {
 			// The qualified call is t with another callee spelling, so it
-			// takes t's record: a call the builder made (a partial's, over
-			// stand-ins) carries one that its position does not find.
+			// takes t's record: a call the builder made carries one that its
+			// position does not find.
 			defer bl.g.carryCall(qualified, bl.g.resolvedCallOf(t))()
 			return bl.call(qualified)
 		}
@@ -2969,7 +2960,7 @@ func (bl *irScalarBuilder) identRead(t *ast.Ident, line, col int) (ir.Temp, kind
 // paramRead reads l, a parameter of the function being lowered, by its
 // declaration identity.
 func (bl *irScalarBuilder) paramRead(l irLocal, line, col int) (ir.Temp, kind, bool, bool) {
-	if !irCallableValueKind(l.k) && l.k != kindUnit && !(bl.boot && irContextKind(l.k)) {
+	if !irCallableValueKind(l.k) && l.k != kindUnit {
 		// Bound values need a retained representation, including callable
 		// signatures over the retained value domain.
 		return ir.NoTemp, kindInvalid, false, false

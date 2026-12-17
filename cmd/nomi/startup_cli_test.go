@@ -14,12 +14,12 @@ func TestStartupCLIInputs(t *testing.T) {
  std::io
 end
 struct Settings
-  context: Context
+  name: String
 end
 fn boot(startup: Startup) -> Result<Settings, String>
  io.print(Map.get(startup.env, "NOMI_STARTUP_CLI_TEST"))
  io.print(startup.args)
- Ok(Settings{context: Context.root(), })
+ Ok(Settings{name: "app"})
 end
 fn main()
   Unit

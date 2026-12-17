@@ -40,14 +40,14 @@ end
 
 fn nullable(d: Description, i: Int) -> List<Bool>
     Iter.get(d.statements, i)
-    |> Option.map(fn s -> s.columns |> Iter.map(.nullable) |> Iter.to_list())
+    |> Option.map(fn s -> s.columns |> Iter.map(fn c -> c.nullable) |> Iter.to_list())
     |> Option.with_default([])
 end
 
 test "the tables, their types, and the migration each column came from"
     d = try shop([])
     users = table(d, "users")
-    assert Option.map(users, .migration) == Some("db/1.up.sql")
+    assert Option.map(users, fn found -> found.migration) == Some("db/1.up.sql")
     assert Some(id) = column(users, "id")
     assert id.type_name == "uuid" and id.not_null and id.primary_key and id.has_default
     assert Some(name) = column(users, "name")
@@ -86,12 +86,12 @@ test "the parameters, the columns and the table column each reads"
         Column{name: "id", type_name: "bigint", table: "posts", column: "id", nullable: False}
     )
 
-    assert Iter.get(insert.columns, 1) |> Option.map(.nullable) == Some(False)
+    assert Iter.get(insert.columns, 1) |> Option.map(fn c -> c.nullable) == Some(False)
 
     assert Iter.get(aggregate.columns, 0)
         == Some(Column{name: "n", type_name: "bigint", table: "", column: "", nullable: True})
 
-    assert Iter.get(aggregate.columns, 1) |> Option.map(.nullable) == Some(True)
+    assert Iter.get(aggregate.columns, 1) |> Option.map(fn c -> c.nullable) == Some(True)
 end
 
 test "a column an outer join may leave out is nullable"
@@ -136,7 +136,7 @@ test "a view's column is nullable as its definition's column is"
         [False, True],
     ]
 
-    assert Iter.get(d.statements, 0) |> Option.map(.columns) == Some([
+    assert Iter.get(d.statements, 0) |> Option.map(fn statement -> statement.columns) == Some([
         Column{name: "title", type_name: "text", table: "posts", column: "title", nullable: False},
         Column{name: "email", type_name: "text", table: "users", column: "email", nullable: False},
         Column{name: "name", type_name: "text", table: "users", column: "name", nullable: True},
@@ -179,20 +179,24 @@ test "an error, and the byte it is at"
 end
 
 test "the scratch database is dropped"
-    url = try postgres.scratch()
-    db = try postgres.connect(url)
-    defer sql.close_quietly(db)
+    concurrent scope
+        url = must postgres.scratch()
+        db = must postgres.connect(scope, url)
+        defer sql.close_quietly(db)
 
-    names =
-        fn ->
-            Conn.query(db, Sql"SELECT datname FROM pg_database ORDER BY datname")
-            |> Result.map(fn rows ->
-                rows |> Iter.map(fn r -> Row.get<String>(r, "datname")) |> Iter.to_list()
-            end)
-        end
+        names =
+            fn ->
+                Conn.query(db, Sql"SELECT datname FROM pg_database ORDER BY datname")
+                |> Result.map(fn rows ->
+                    rows |> Iter.map(fn r -> Row.get<String>(r, "datname")) |> Iter.to_list()
+                end)
+            end
 
-    before = try names()
-    d = describe.describe(url, shop_migrations, ["SELECT 1"])
-    assert d.error == ""
-    assert names() == Ok(before)
+        before = must names()
+        d = describe.describe(url, shop_migrations, ["SELECT 1"])
+        assert d.error == ""
+        assert names() == Ok(before)
+
+        Ok(Unit)
+    end
 end

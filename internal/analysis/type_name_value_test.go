@@ -173,17 +173,17 @@ func TestTypeName_ConstructionAndValuesAreAccepted(t *testing.T) {
 		`x = True`,
 		`x = Unit`,
 		`x = Option.Some(3)`,
-		`x = Context.value(Context.root(), Id)`,
+		`x: Type<Id> = Id`,
 		// A witness of a block-local type, which the type registry does
 		// not hold.
-		"type Token String\n  x = Context.value(Context.root(), Token)",
+		"type Token String end\n  x: Type<Token> = Token",
 		// A distinct type and a positional variant named as a value are
 		// their constructors (distinctCtorValue, generic_func_ref.go).
 		`x: List<Id> = Iter.map([1], Id) |> Iter.to_list()`,
 		`x = Iter.map([1], Id) |> Iter.to_list()`,
 		"f = Id\n  x = f(3)",
 		"f: (Int) -> Id = Id\n  x = f(3)",
-		"type Token String\n  x = Token",
+		"type Token String end\n  x = Token",
 		`x: List<Option<Int>> = Iter.map([1], Some) |> Iter.to_list()`,
 		`x = Iter.map([1], Some) |> Iter.to_list()`,
 		`x = Iter.map([1], Option.Some) |> Iter.to_list()`,

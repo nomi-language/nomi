@@ -69,7 +69,7 @@ end
 
 test "pipes take the operators' results"
     assert 0xF0 &&& 0x3C |> Int.to_string() == "48"
-    assert [1, 2, 3] |> Iter.map(&(&1 <<< 1)) |> Iter.to_list() == [2, 4, 6]
+    assert [1, 2, 3] |> Iter.map(fn n -> n <<< 1) |> Iter.to_list() == [2, 4, 6]
 end
 
 test "negative Ints read as two's complement with endless ones"

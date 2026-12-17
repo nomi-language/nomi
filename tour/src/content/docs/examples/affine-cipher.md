@@ -69,7 +69,7 @@ fn translate(text: String, step: (Int) -> Int) -> List<String>
     text
     |> String.lowercase()
     |> String.to_codepoints()
-    |> Iter.flat_map(&shift(&1, step))
+    |> Iter.flat_map(fn cp -> shift(cp, step))
     |> Iter.map(Codepoint.to_string)
     |> Iter.to_list()
 end

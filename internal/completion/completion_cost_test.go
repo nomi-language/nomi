@@ -21,11 +21,11 @@ import (
 // indexes on the path to the sentinel.
 func describeContext(ctx completionContext) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "kind=%d prefix=%q word=%d-%d paren=%v with=%v clock=%v qual=%q slot=%d param=%q branch=%d importSeg=%d accSeg=%d",
+	fmt.Fprintf(&b, "kind=%d prefix=%q word=%d-%d paren=%v with=%v clock=%v qual=%q slot=%d param=%q branch=%d importSeg=%d",
 		ctx.kind, ctx.prefix, ctx.start, ctx.end, ctx.nextIsParen, ctx.withTarget, ctx.groupClock,
-		ctx.typeQualifier, ctx.paramSlot, ctx.paramName, ctx.branch, ctx.importSeg, ctx.accessorSeg)
-	fmt.Fprintf(&b, " object=%T pipe=%T lit=%v case=%v import=%v acc=%v stub=%v",
-		ctx.object, ctx.pipeLHS, ctx.structLit != nil, ctx.caseNode != nil, ctx.importStmt != nil, ctx.accessor != nil, ctx.implStub != nil)
+		ctx.typeQualifier, ctx.paramSlot, ctx.paramName, ctx.branch, ctx.importSeg)
+	fmt.Fprintf(&b, " object=%T pipe=%T lit=%v case=%v import=%v stub=%v",
+		ctx.object, ctx.pipeLHS, ctx.structLit != nil, ctx.caseNode != nil, ctx.importStmt != nil, ctx.implStub != nil)
 	var has []string
 	for k := range ctx.groupHas {
 		has = append(has, k)
@@ -158,7 +158,7 @@ func costFile(n int) string {
 		fmt.Fprintf(&b, "\n/// Function %d.\n", i)
 		fmt.Fprintf(&b, "//! assert f%d([User{name: \"a\", age: %d, is_active: True}]) == [\"a\"]\n", i, i)
 		fmt.Fprintf(&b, "pub fn f%d(users: List<User>) -> List<String>\n", i)
-		b.WriteString("    users\n    |> Iter.filter(.is_active)\n    |> Iter.map(.name)\n    |> Iter.to_list()\nend\n")
+		b.WriteString("    users\n    |> Iter.filter(fn u -> u.is_active)\n    |> Iter.map(fn u -> u.name)\n    |> Iter.to_list()\nend\n")
 	}
 	b.WriteString("\nfn probe(items: List<Int>) -> Int\n    n = List.length(items)\n    it" + cursorMark + "\nend\n")
 	return b.String()

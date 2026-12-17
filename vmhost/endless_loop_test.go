@@ -46,12 +46,12 @@ end
 	}
 }
 
-// The tour's worker loop (concurrency.md, "A task's own context") has no
+// The tour's worker loop (background-work.md, "A worker that runs forever") has no
 // `break`: it runs until its task is canceled. It is a plain block, since a
 // doctest cannot wait for that, so this checks it as `nomi check` does,
 // beside the declarations it names.
 func TestTourWorkerLoopChecks(t *testing.T) {
-	doc, err := os.ReadFile(filepath.Join("..", "tour", "src", "content", "docs", "concurrency.md"))
+	doc, err := os.ReadFile(filepath.Join("..", "tour", "src", "content", "docs", "background-work.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,29 +63,24 @@ func TestTourWorkerLoopChecks(t *testing.T) {
 		}
 	}
 	if block == "" {
-		t.Fatal("concurrency.md has no plain block declaring `fn outbox_worker()`")
+		t.Fatal("background-work.md has no plain block declaring `fn outbox_worker()`")
 	}
 	src := `import
-    std::channels.{Channel, Receiver}
     std::duration.Duration
     std::io
     std::timer
 end
 
 struct Config
-    context: Context
-    outbox: Channel<String>
+    outbox: List<String>
 end
 
 fn boot() -> Result<Config, String>
-    Ok(Config{context: Context.root(), outbox: Channel.buffered<String>(8)})
+    Ok(Config{outbox: ["sent"]})
 end
 
-fn drain_pending(outbox: Channel<String>)
-    case Receiver.receive(outbox.receiver)
-        Some(message) -> io.print(message)
-        None -> Unit
-    end
+fn drain_pending(outbox: List<String>)
+    Iter.each(outbox, io.print)
 end
 
 ` + block + `

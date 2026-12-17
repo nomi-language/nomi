@@ -89,9 +89,6 @@ func mark(n ast.Node, tail, deferred bool) {
 		mark(x.Expr, tail, deferred)
 	case *ast.GroupedExpr:
 		mark(x.Expr, tail, deferred)
-	case *ast.Capture:
-		// The value is the function, not its expression's.
-		mark(x.Body, false, deferred)
 	case *ast.Binding:
 		// Binding evaluates to Unit; its RHS is never tail.
 		mark(x.Value, false, deferred)

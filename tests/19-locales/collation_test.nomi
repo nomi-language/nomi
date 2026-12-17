@@ -1,7 +1,7 @@
 import std::collation.{CaseFirst, Collator, Strength}
 
 fn sorted(words: List<String>, collator: Collator) -> List<String>
-    Iter.sort_with(words, &Collator.compare(collator, &1, &2))
+    Iter.sort_with(words, fn a, b -> Collator.compare(collator, a, b))
 end
 
 test "each language puts its letters in its own order"
@@ -108,7 +108,7 @@ end
 test "sort keys order as the collator does"
     sv = Collator.new(Locale"sv")
     names = ["Öberg", "Zorn", "Åberg"]
-    by_key = Iter.sort_by(names, &Collator.sort_key(sv, &1))
+    by_key = Iter.sort_by(names, fn name -> Collator.sort_key(sv, name))
     assert by_key == sorted(names, sv)
     assert Collator.sort_key(sv, "Zorn") < Collator.sort_key(sv, "Åberg")
     assert Collator.new(Locale"sv") == sv

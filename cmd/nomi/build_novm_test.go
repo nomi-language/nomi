@@ -21,12 +21,12 @@ var imagePrograms = map[string]string{
 	"echo.nomi": `import std::io
 
 struct App
-  context: Context
+  name: String
 end
 
 fn boot(startup: Startup) -> Result<App, String>
   io.print("args: ${startup.args}")
-  Ok(App{context: Context.root()})
+  Ok(App{name: "app"})
 end
 
 fn main()

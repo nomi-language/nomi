@@ -180,6 +180,14 @@ type ifaceMethod struct {
 	// why names what stops an erased-receiver dispatch, reported at a dispatch
 	// site. It may be non-empty while table is set.
 	why string
+	// instOf is the function this is at its own type arguments, spelled
+	// instArgs, for a dispatched call of a function with type parameters
+	// of its own (dispatchinst.go); nil for the function as declared.
+	instOf   *ifaceMethod
+	instArgs string
+	// insts are such a function's resolutions at the type arguments its
+	// dispatched calls name, by their spelling.
+	insts map[string]*ifaceMethod
 }
 
 // dispatchable reports whether an erased receiver can select an implementation
@@ -517,63 +525,78 @@ func (g *gen) resolveIfaces() {
 }
 
 func (g *gen) resolveIface(d *ifaceDef) {
-	if d.stdOrigin != "" {
-		// A std interface's declaration is std's source: its positions
-		// resolve against std's file (stdprogiface.go).
-		defer g.withStdSrc(strings.TrimPrefix(d.stdOrigin, "std/"))()
-	} else if d.foreign != "" && d.unit >= 0 && d.unit != g.fileUnit {
-		// A sibling file's interface (an instance of its generic
-		// template): its signatures are that file's source, whose records
-		// are in its analysis (srcFA).
-		defer g.lowerNamesFrom(d.unit)()
-	}
+	defer g.enterIfaceDecl(d)()
 	for i := range d.decl.Methods {
-		im := &d.decl.Methods[i]
-		m := &ifaceMethod{
-			name:   im.Name,
-			decl:   im,
-			result: kindUnit,
-			// The ONE derivation. Everything below reads it; nothing below
-			// re-scans the parameter list. See selfpos.go.
-			shape: selfShapeOf(im.Params, im.ReturnTypeExpr),
-		}
-		for j := range im.Params {
-			if m.shape.selfTyped(j) {
-				// A self position has no kind until an implementing type
-				// supplies one.
-				m.params = append(m.params, kindInvalid)
-				continue
-			}
-			// paramKind, so a destructuring parameter (`(a, b): (Int, Int)`,
-			// `Point{x:, y:}`) has the kind its annotation or pattern head names;
-			// a default body's prologue reads its names off that value.
-			m.params = append(m.params, g.paramKind(im.Params[j]))
-		}
-		// A bare `self` return has no kind until an implementing type
-		// supplies one, so it has none here either. A nested one
-		// (`Option<self>`) is different: typeOf answers kindInvalid for it and
-		// methodSignatureGap names it, which is why the model distinguishes
-		// the two and does not carry a bool.
-		if im.ReturnTypeExpr != nil && !m.shape.resultBareSelf() {
-			m.result = g.typeOf(im.ReturnTypeExpr)
-		}
-		m.why = g.methodDispatchGap(d, im, m)
-		// table follows the signature, not the receiver. A method with no
-		// self-position parameter, or one returning self, still has it set:
-		// an erased receiver cannot select an implementation of it, which is
-		// what `why` above records and what every erased-receiver site
-		// refuses under.
-		//
-		// An instance of a generic interface has its own methods:
-		// `Gets<String>.got` and `Gets<Int>.got` are two, so a value held as
-		// either dispatches to the impl at its own arguments. See
-		// ifaceinst.go.
-		if gap, _ := g.methodSignatureGap(im, m); gap == "" {
-			m.table = true
-		}
-		d.methods[im.Name] = m
+		m := g.resolveIfaceMethod(d, &d.decl.Methods[i])
+		d.methods[m.name] = m
 		d.order = append(d.order, m)
 	}
+}
+
+// enterIfaceDecl makes interface d's declaration the source its
+// positions resolve against, and returns the exit: a std interface's is
+// std's file (stdprogiface.go), and a sibling file's interface (an
+// instance of its generic template) is that file's source, whose records
+// are in its analysis (srcFA).
+func (g *gen) enterIfaceDecl(d *ifaceDef) func() {
+	if d.stdOrigin != "" {
+		return g.withStdSrc(strings.TrimPrefix(d.stdOrigin, "std/"))
+	}
+	if d.foreign != "" && d.unit >= 0 && d.unit != g.fileUnit {
+		return g.lowerNamesFrom(d.unit)
+	}
+	return func() {}
+}
+
+// resolveIfaceMethod resolves interface function im of d under the frames
+// open: its parameter and result kinds, its self shape and what stops a
+// dispatch of it. resolveIface resolves each function of d with none of
+// the function's own type parameters bound, and dispatchedMethodAt one
+// with its own at a call's type arguments.
+func (g *gen) resolveIfaceMethod(d *ifaceDef, im *ast.InterfaceMethod) *ifaceMethod {
+	m := &ifaceMethod{
+		name:   im.Name,
+		decl:   im,
+		result: kindUnit,
+		// The ONE derivation. Everything below reads it; nothing below
+		// re-scans the parameter list. See selfpos.go.
+		shape: selfShapeOf(im.Params, im.ReturnTypeExpr),
+	}
+	for j := range im.Params {
+		if m.shape.selfTyped(j) {
+			// A self position has no kind until an implementing type
+			// supplies one.
+			m.params = append(m.params, kindInvalid)
+			continue
+		}
+		// paramKind, so a destructuring parameter (`(a, b): (Int, Int)`,
+		// `Point{x:, y:}`) has the kind its annotation or pattern head names;
+		// a default body's prologue reads its names off that value.
+		m.params = append(m.params, g.paramKind(im.Params[j]))
+	}
+	// A bare `self` return has no kind until an implementing type
+	// supplies one, so it has none here either. A nested one
+	// (`Option<self>`) is different: typeOf answers kindInvalid for it and
+	// methodSignatureGap names it, which is why the model distinguishes
+	// the two and does not carry a bool.
+	if im.ReturnTypeExpr != nil && !m.shape.resultBareSelf() {
+		m.result = g.typeOf(im.ReturnTypeExpr)
+	}
+	m.why = g.methodDispatchGap(d, im, m)
+	// table follows the signature, not the receiver. A method with no
+	// self-position parameter, or one returning self, still has it set:
+	// an erased receiver cannot select an implementation of it, which is
+	// what `why` above records and what every erased-receiver site
+	// refuses under.
+	//
+	// An instance of a generic interface has its own methods:
+	// `Gets<String>.got` and `Gets<Int>.got` are two, so a value held as
+	// either dispatches to the impl at its own arguments. See
+	// ifaceinst.go.
+	if gap, _ := g.methodSignatureGap(im, m); gap == "" {
+		m.table = true
+	}
+	return m
 }
 
 // methodDispatchGap names what stops this function from being dispatched on an
@@ -622,7 +645,9 @@ const gapMultiSelf = "interface function with more than one self-typed parameter
 
 // gapGenericIfaceFunc is an interface function with a type parameter of its
 // own, or a `where` subject nothing binds: withheld from each implementing
-// block and instantiated per call (methodinst.go).
+// block and instantiated per call (methodinst.go), and a call on an
+// interface value dispatches through the function at its own type
+// arguments (dispatchinst.go).
 const gapGenericIfaceFunc = "generic interface function"
 
 // erasedReceiverGap names what stops an ERASED RECEIVER from selecting an

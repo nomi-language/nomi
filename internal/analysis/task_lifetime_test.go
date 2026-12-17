@@ -8,8 +8,8 @@ import (
 // the block. Accepted.
 func TestTaskLifetime_BindingAwaited_OK(t *testing.T) {
 	src := `fn demo() -> Int
-  concurrent
-    t = Task.spawn(fn -> 42)
+  concurrent scope
+    t = Task.spawn(scope, fn -> 42)
     Task.await(t)
   end
 end`
@@ -21,8 +21,8 @@ end`
 // referenced after the binding. Rejected.
 func TestTaskLifetime_BindingNeverAwaited_Errors(t *testing.T) {
 	src := `fn demo() -> Int
-  concurrent
-    t = Task.spawn(fn -> 42)
+  concurrent scope
+    t = Task.spawn(scope, fn -> 42)
     0
   end
 end`
@@ -34,8 +34,8 @@ end`
 // settled.
 func TestTaskLifetime_BindingReferencedAsTail_OK(t *testing.T) {
 	src := `fn demo() -> Int
-  concurrent
-    t = Task.spawn(fn -> 42)
+  concurrent scope
+    t = Task.spawn(scope, fn -> 42)
     Task.await(t)
   end
 end`
@@ -49,9 +49,9 @@ end`
 // independently.
 func TestTaskLifetime_BindingReferencedInNestedConcurrent_OK(t *testing.T) {
 	src := `fn demo() -> Int
-  concurrent
-    t = Task.spawn(fn -> 42)
-    concurrent
+  concurrent scope
+    t = Task.spawn(scope, fn -> 42)
+    concurrent inner_scope
       Task.await(t)
     end
     0
@@ -65,8 +65,8 @@ end`
 // type. Accepted.
 func TestTaskLifetime_BlockTailNonTask_OK(t *testing.T) {
 	src := `fn demo() -> Int
-  concurrent
-    t = Task.spawn(fn -> 42)
+  concurrent scope
+    t = Task.spawn(scope, fn -> 42)
     Task.await(t)
   end
 end`
@@ -79,8 +79,8 @@ end`
 // return value into the enclosing function's return.
 func TestTaskLifetime_BlockTailIsSpawn_Errors(t *testing.T) {
 	src := `fn spawn_one() -> Task<Int>
-  concurrent
-    Task.spawn(fn -> 42)
+  concurrent scope
+    Task.spawn(scope, fn -> 42)
   end
 end
 fn demo() -> Int
@@ -95,8 +95,8 @@ end`
 // a reference to a binding whose value is a Task. Same escape.
 func TestTaskLifetime_BlockTailRefersToTaskBinding_Errors(t *testing.T) {
 	src := `fn spawn_one() -> Task<Int>
-  concurrent
-    t = Task.spawn(fn -> 42)
+  concurrent scope
+    t = Task.spawn(scope, fn -> 42)
     t
   end
 end
@@ -113,8 +113,8 @@ end`
 // block returns it.
 func TestTaskLifetime_BlockTailTupleWithTask_Errors(t *testing.T) {
 	src := `fn spawn_pair() -> (Int, Task<Int>)
-  concurrent
-    t = Task.spawn(fn -> 42)
+  concurrent scope
+    t = Task.spawn(scope, fn -> 42)
     (1, t)
   end
 end
@@ -131,8 +131,8 @@ end`
 // block did with the handle; `_ = Task.await(t)` is accepted.
 func TestTaskLifetime_DiscardingTheHandle_Errors(t *testing.T) {
 	src := `fn demo() -> Int
-  concurrent
-    t = Task.spawn(fn -> 42)
+  concurrent scope
+    t = Task.spawn(scope, fn -> 42)
     _ = t
     0
   end
@@ -141,8 +141,8 @@ end`
 	expectConcurrentError(t, errs, "Task bound to 't' is never awaited or canceled: line 6 discards it with `_ =`")
 
 	awaited := `fn demo() -> Int
-  concurrent
-    t = Task.spawn(fn -> 42)
+  concurrent scope
+    t = Task.spawn(scope, fn -> 42)
     _ = Task.await(t)
     0
   end

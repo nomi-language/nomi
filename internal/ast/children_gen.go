@@ -53,10 +53,6 @@ func generatedChildren(n Node, fn func(Node)) bool {
 		if n != nil {
 			childrenOfCall(n, fn)
 		}
-	case *Capture:
-		if n != nil {
-			childrenOfCapture(n, fn)
-		}
 	case *Case:
 		if n != nil {
 			childrenOfCase(n, fn)
@@ -119,10 +115,6 @@ func generatedChildren(n Node, fn func(Node)) bool {
 	case *FieldAccess:
 		if n != nil {
 			childrenOfFieldAccess(n, fn)
-		}
-	case *FieldAccessor:
-		if n != nil {
-			childrenOfFieldAccessor(n, fn)
 		}
 	case *FilePath:
 	case *FloatLit:
@@ -226,8 +218,6 @@ func generatedChildren(n Node, fn func(Node)) bool {
 			childrenOfPatternDestructure(n, fn)
 		}
 	case *PercentLit:
-	case *Placeholder:
-	case *PlaceholderParam:
 	case *QualifiedType:
 		if n != nil {
 			childrenOfQualifiedType(n, fn)
@@ -372,8 +362,6 @@ func absent(n Node) bool {
 		return n == nil
 	case *Call:
 		return n == nil
-	case *Capture:
-		return n == nil
 	case *Case:
 		return n == nil
 	case *CodepointLit:
@@ -415,8 +403,6 @@ func absent(n Node) bool {
 	case *ExternType:
 		return n == nil
 	case *FieldAccess:
-		return n == nil
-	case *FieldAccessor:
 		return n == nil
 	case *FilePath:
 		return n == nil
@@ -477,10 +463,6 @@ func absent(n Node) bool {
 	case *PatternDestructure:
 		return n == nil
 	case *PercentLit:
-		return n == nil
-	case *Placeholder:
-		return n == nil
-	case *PlaceholderParam:
 		return n == nil
 	case *QualifiedType:
 		return n == nil
@@ -758,12 +740,6 @@ func childrenOfCall(x *Call, fn func(Node)) {
 	}
 }
 
-func childrenOfCapture(x *Capture, fn func(Node)) {
-	if !absent(x.Body) {
-		fn(x.Body)
-	}
-}
-
 func childrenOfCase(x *Case, fn func(Node)) {
 	if !absent(x.Value) {
 		fn(x.Value)
@@ -798,6 +774,9 @@ func childrenOfCaseBranchValue(x CaseBranch, fn func(Node)) {
 }
 
 func childrenOfConcurrentBlock(x *ConcurrentBlock, fn func(Node)) {
+	if x.Scope != nil {
+		fn(x.Scope)
+	}
 	if x.Body != nil {
 		fn(x.Body)
 	}
@@ -955,14 +934,6 @@ func childrenOfFieldAccess(x *FieldAccess, fn func(Node)) {
 	}
 	if x.Field != nil {
 		fn(x.Field)
-	}
-}
-
-func childrenOfFieldAccessor(x *FieldAccessor, fn func(Node)) {
-	for _, e1 := range x.Path {
-		if e1 != nil {
-			fn(e1)
-		}
 	}
 }
 
@@ -1544,9 +1515,6 @@ func childrenOfTap(x *Tap, fn func(Node)) {
 	if x.Lambda != nil {
 		fn(x.Lambda)
 	}
-	if x.Capture != nil {
-		fn(x.Capture)
-	}
 	if !absent(x.Name) {
 		fn(x.Name)
 	}
@@ -1576,9 +1544,6 @@ func childrenOfTestDecl(x *TestDecl, fn func(Node)) {
 func childrenOfThen(x *Then, fn func(Node)) {
 	if x.Lambda != nil {
 		fn(x.Lambda)
-	}
-	if x.Capture != nil {
-		fn(x.Capture)
 	}
 }
 
@@ -1747,7 +1712,6 @@ var generatedTypes = []any{
 	(*Block)(nil),
 	(*Break)(nil),
 	(*Call)(nil),
-	(*Capture)(nil),
 	(*Case)(nil),
 	(*CodepointLit)(nil),
 	(*ConcurrentBlock)(nil),
@@ -1769,7 +1733,6 @@ var generatedTypes = []any{
 	(*ExternFunc)(nil),
 	(*ExternType)(nil),
 	(*FieldAccess)(nil),
-	(*FieldAccessor)(nil),
 	(*FilePath)(nil),
 	(*FloatLit)(nil),
 	(*FuncDef)(nil),
@@ -1800,8 +1763,6 @@ var generatedTypes = []any{
 	(*PatternBinding)(nil),
 	(*PatternDestructure)(nil),
 	(*PercentLit)(nil),
-	(*Placeholder)(nil),
-	(*PlaceholderParam)(nil),
 	(*QualifiedType)(nil),
 	(*RangeLit)(nil),
 	(*Return)(nil),

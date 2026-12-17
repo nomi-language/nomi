@@ -1,0 +1,68 @@
+//# Test-only. Generic functions whose parameter defaults are function
+//# values, lowered with the program that imports it: a free function, an
+//# owner function of a generic type and a function over that type's value,
+//# each with a type parameter of its own. Loaded only by a test binary with
+//# NOMI_STD_FIXTURES=1 (std.FixturesLoaded).
+
+import
+    int.{Int, NonNegativeInt}
+    io
+    iter.Iter
+    lists.List
+    option.Option.{self, None, Some}
+    unit.Unit
+end
+
+/// Folds one step into `state`. `stopped` defaults to a lambda over `S`.
+pub fn fold<S>(
+    state:   S,
+    step:    Int = 1,
+    stopped: (S) -> Unit = fn _ -> io.print("fold stopped"),
+    handle:  (S, Int) -> S,
+) -> S
+    out = handle(state, step)
+    stopped(out)
+    out
+end
+
+/// Messages a box folds.
+pub struct Box<M>
+    items: List<M>
+
+    /// A box of `items`, folded once from `state` up to `limit` of them.
+    /// `stopped` defaults to a named generic function.
+    pub fn new<S>(
+        items:   List<M>,
+        state:   S,
+        limit:   NonNegativeInt = 10,
+        stopped: (S) -> Unit = quietly,
+        handle:  (S, M) -> S,
+    ) -> Box<M>
+        out = Iter.take(items, limit) |> Iter.reduce(state, handle)
+        stopped(out)
+        Box{items:}
+    end
+
+    /// Folds up to `limit` of the box's items into `state`. `noted`
+    /// defaults to `None`.
+    pub fn run<S>(
+        box:    Box<M>,
+        state:  S,
+        limit:  NonNegativeInt = 10,
+        noted:  Option<(S) -> Unit> = None,
+        handle: (S, M) -> S,
+    ) -> S
+        out = Iter.take(box.items, limit) |> Iter.reduce(state, handle)
+
+        case noted
+            Some(note) -> note(out)
+            None       -> io.print("run not noted")
+        end
+
+        out
+    end
+end
+
+fn quietly<S>(_state: S)
+    io.print("new stopped")
+end

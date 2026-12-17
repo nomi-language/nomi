@@ -3,12 +3,11 @@
 import std::log.{self, Logger}
 
 pub struct App
-    context: Context
-    logger:  Logger
+    logger: Logger
 end
 
 pub fn boot() -> Result<App, String>
-    Ok(App{context: Context.root(), logger: Logger.text(min: .Warn)})
+    Ok(App{logger: Logger.text(min: .Warn)})
 end
 
 pub fn place_order(id: Int) -> Unit

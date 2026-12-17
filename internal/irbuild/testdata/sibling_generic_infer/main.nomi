@@ -23,7 +23,7 @@ end
 fn main()
     names =
         [Tree.Node("a"), Tree.Leaf, Tree.Node("b")]
-        |> Iter.map(&label(&1))
+        |> Iter.map(label)
         |> Iter.to_list()
 
     io.print("names ${names}")

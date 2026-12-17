@@ -1229,12 +1229,131 @@ func TestTourWasmRunsTheSqliteDriversTests(t *testing.T) {
 		t.Fatalf("staged wasm answered %d of 1 blocks", len(answers))
 	}
 	got := answers[0]
-	cases := strings.Count(string(text), "\ntest \"")
-	want := fmt.Sprintf("test result: ok. %d passed, 0 failed", cases)
-	if got.Error != "" || !strings.Contains(got.Output, want) {
-		t.Errorf("the sqlite driver's tests in the staged wasm: output\n%s\nerror\n%s\nwant %q. Fix: %s", got.Output, got.Error, want, rebuildInstruction)
+	// Every test, a group's included, has one `ok` line, a test with a
+	// subtests table too, whose rows the total counts each on its own.
+	tests := len(regexp.MustCompile(`(?m)^\s*test "`).FindAllIndex(text, -1))
+	ok := len(regexp.MustCompile(`(?m)^ok `).FindAllIndex([]byte(got.Output), -1))
+	if got.Error != "" || ok != tests || !strings.Contains(got.Output, "test result: ok. ") {
+		t.Errorf("the sqlite driver's tests in the staged wasm: output\n%s\nerror\n%s\nwant %d ok lines, got %d. Fix: %s", got.Output, got.Error, tests, ok, rebuildInstruction)
 	}
 }
+
+// TestTourWasmRunsTestsUnderAVirtualClock runs, through the staged wasm,
+// tests in a `clock Clock.Virtual` group whose code crosses into Go that
+// calls JavaScript inside the group's bubble: a zone loaded by name, which
+// Go looks for in the file system first; a std::wasm import, which the
+// instance's code calls during the call, sleeping on the group's clock; and
+// the sqlite driver, whose engine is an embedded file read from the page's
+// files and a module whose imports its calls reach (rt package doc, "A
+// virtual-clock bubble on js/wasm").
+func TestTourWasmRunsTestsUnderAVirtualClock(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; loads a 25MB wasm under node; -short")
+	}
+	if stagedFileMissing(t, "nomi.wasm.gz") || stagedFileMissing(t, "wasm_exec.js") {
+		return
+	}
+	node, err := exec.LookPath("node")
+	if err != nil {
+		if os.Getenv(requireEnv) == "1" {
+			t.Fatalf("node is not on PATH (%s=1 makes this a failure)", requireEnv)
+		}
+		t.Skip("node is not on PATH")
+	}
+	twice, err := os.ReadFile(filepath.Join("..", "internal", "stdwasm", "testdata", "twice.wasm"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	type probe struct {
+		Name   string `json:"name"`
+		Source string `json:"source"`
+	}
+	probes := []probe{
+		{Name: "zone", Source: virtualZoneTest},
+		{Name: "import", Source: strings.Replace(virtualImportTest, "MODULE", hex.EncodeToString(twice), 1)},
+		{Name: "sqlite", Source: "// FILE: sqlite_test.nomi\n" + virtualSqliteTest + "\n// FILE: nomi.toml\n[package]\nname = \"driver_tests\"\n\n[dependencies]\n" + tourpackages.Entry("sqlite") + "\n"},
+	}
+	answers := runUnderNode(t, node, probes)
+	if len(answers) != len(probes) {
+		t.Fatalf("staged wasm answered %d of %d blocks", len(answers), len(probes))
+	}
+	for i, got := range answers {
+		if want := "test result: ok. 1 passed, 0 failed"; got.Error != "" || !strings.Contains(got.Output, want) {
+			t.Errorf("%s: output\n%s\nerror\n%s\nwant %q. Fix: %s", probes[i].Name, got.Output, got.Error, want, rebuildInstruction)
+		}
+	}
+}
+
+const virtualZoneTest = `import
+    std::calendar.DateTime
+    std::instant.Instant
+    std::testing.Clock
+end
+
+group "virtual"
+    clock Clock.Virtual
+
+    test "zone"
+        assert DateTime.from_instant_in(Instant.from_seconds(0), "Europe/Paris") is Ok(_)
+    end
+end
+`
+
+const virtualImportTest = `import
+    std::duration.Duration
+    std::hex
+    std::testing.Clock
+    std::timer
+    std::wasm.{self, Import, Instance}
+end
+
+group "virtual"
+    clock Clock.Virtual
+
+    test "an import runs on the group's clock"
+        module = must wasm.compile(must hex.decode("MODULE"))
+
+        twice: Import = Import.plain(
+            module:  "env",
+            name:    "twice",
+            params:  [.I64],
+            results: [.I64],
+            run: fn _, args ->
+                timer.sleep(Duration.seconds(1))
+
+                case args
+                    [.I64(n)] -> Ok([.I64(n * 2)])
+                    _         -> Err("twice takes one I64")
+                end
+            end,
+        )
+
+        instance = must wasm.instantiate(module, [twice])
+        defer Instance.drop(instance)
+        assert Instance.call(instance, "twice", [.I64(21)]) == Ok([.I64(42)])
+    end
+end
+`
+
+const virtualSqliteTest = `import
+    std::sql.{self, Conn}
+    std::testing.Clock
+    sqlite
+end
+
+group "virtual"
+    clock Clock.Virtual
+
+    test "ping"
+        concurrent scope
+            db = must sqlite.memory(scope)
+            defer sql.close_quietly(db)
+            assert Conn.ping(db) == Ok(Unit)
+            Ok(Unit)
+        end
+    end
+end
+`
 
 // tourRunLimits are the longest a tour block's run may take under node, for
 // a block and for a manual block: half the page's run budgets, RUN_BUDGET_MS
@@ -1403,13 +1522,16 @@ func runUnderNode(t *testing.T, node string, probes any) []nodeAnswer {
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 	if err := cmd.Run(); err != nil {
+		// The driver names each probe as it starts it, so the last line is
+		// the one it was on.
 		t.Fatalf("node driver over %s failed: %v\nstderr:\n%s", staged, err, stderr.String())
 	}
 	var answers []nodeAnswer
 	if err := json.Unmarshal(stdout.Bytes(), &answers); err != nil {
 		t.Fatalf("decode driver output: %v\nstdout:\n%s\nstderr:\n%s", err, stdout.String(), stderr.String())
 	}
-	if s := strings.TrimSpace(stderr.String()); s != "" {
+	progress := regexp.MustCompile(`(?m)driver: .* \d+ ms\n`)
+	if s := strings.TrimSpace(progress.ReplaceAllString(stderr.String(), "")); s != "" {
 		t.Logf("node driver stderr:\n%s", s)
 	}
 	return answers
@@ -1481,7 +1603,10 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
     return r;
   };
   for (const p of probes) {
+    const began = performance.now();
+    fs.writeSync(2, "driver: " + p.name);
     answers.push(await answer(p));
+    fs.writeSync(2, " " + Math.round(performance.now() - began) + " ms\n");
   }
   // A 2D context that records the name of each method called on it, on a
   // canvas 400 by 300 pixels: Node has no canvas.

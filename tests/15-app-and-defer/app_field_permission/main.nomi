@@ -7,7 +7,7 @@ import
 end
 
 pub fn boot() -> Result<Settings, String>
-    Ok(Settings{context: Context.root(), tag: "the-real-root"})
+    Ok(Settings{tag: "the-real-root"})
 end
 
 fn main()

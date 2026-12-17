@@ -47,7 +47,7 @@ test "a brace literal builds the element type of a typed list"
         {name: "Ada", address: {street: "1 Main", city: "Bath"}},
     ]
 
-    assert Iter.map(people, .address.city) |> Iter.to_list() == ["Bath"]
+    assert Iter.map(people, fn person -> person.address.city) |> Iter.to_list() == ["Bath"]
 end
 
 test "a brace literal builds a generic struct at its known argument"

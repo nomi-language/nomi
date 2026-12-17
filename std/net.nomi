@@ -17,17 +17,16 @@
 //# path, which a local server such as Postgres or Docker listens on, and
 //# give the same `Connection` and `Listener`, and `net.inherited_listeners`
 //# gives the listeners a service manager such as systemd started the
-//# program with. Dialing runs under the context in force, and a
-//# connection's reads and writes stop when the task that opened it is
-//# canceled. std::tls runs TLS over the same `Connection`. Datagrams, UDP
-//# and Unix, are std::udp's.
+//# program with. A dial, and a connection's reads and writes, stop when the
+//# task that opened the connection is canceled. std::tls runs TLS over the
+//# same `Connection`. Datagrams, UDP and Unix, are std::udp's.
 
 import
     bool.Bool.{self, False, True}
     display.Display
     duration.Duration
     equatable.Equatable
-    http::host as http_host
+    http::host
     instant.Instant
     int.{Int, NonNegativeInt}
     io.{Reader, Writer}
@@ -37,103 +36,104 @@ import
     results.Result.{self, Err, Ok}
     strings.String
     supervisors.Supervisor
+    tasks.Owner
     tls
     unit.Unit
 end
 
 /// An open stream connection: TCP or a Unix socket, or TLS over either.
 pub opaque struct Connection
-    handle: http_host.Conn
+    handle: host.Conn
 
     /// What the peer sends, as a stream. The same reader each call. A read
     /// or write fails with `io.Error.Reset` when the peer resets the
     /// connection or, over TLS, sends an alert, and with `Corrupt` when a
     /// TLS record does not decode or authenticate.
     pub fn reader(conn: Connection) -> Reader
-        http_host.conn_reader(conn.handle)
+        host.conn_reader(conn.handle)
     end
 
     /// What goes to the peer: each write is sent as it is made.
     pub fn writer(conn: Connection) -> Writer
-        http_host.conn_writer(conn.handle)
+        host.conn_writer(conn.handle)
     end
 
     /// Closes both directions. A read or write after it fails.
     pub fn close(conn: Connection) -> Unit
-        http_host.conn_close(conn.handle)
+        host.conn_close(conn.handle)
     end
 
     /// Closes the sending direction, so the peer reads the end of its
     /// input, while this side can still read.
     pub fn close_write(conn: Connection) -> Unit
-        http_host.conn_close_write(conn.handle)
+        host.conn_close_write(conn.handle)
     end
 
     /// This side's address, `host:port`, or a Unix socket's path: the
     /// listener's for an accepted connection, "" for a dialed one.
     pub fn local_address(conn: Connection) -> String
-        http_host.conn_local(conn.handle)
+        host.conn_local(conn.handle)
     end
 
     /// The peer's address, `host:port`, or a Unix socket's path: the one
     /// dialed, or "" for an accepted connection, whose peer has none.
     pub fn remote_address(conn: Connection) -> String
-        http_host.conn_remote(conn.handle)
+        host.conn_remote(conn.handle)
     end
 
     /// Reads and writes past `at` fail with a timeout; `None` clears it.
     pub fn set_deadline(conn: Connection, at: Option<Instant>) -> Unit
-        http_host.conn_deadline(conn.handle, 0, unix(at))
+        host.conn_deadline(conn.handle, 0, unix(at))
     end
 
     pub fn set_read_deadline(conn: Connection, at: Option<Instant>) -> Unit
-        http_host.conn_deadline(conn.handle, 1, unix(at))
+        host.conn_deadline(conn.handle, 1, unix(at))
     end
 
     pub fn set_write_deadline(conn: Connection, at: Option<Instant>) -> Unit
-        http_host.conn_deadline(conn.handle, 2, unix(at))
+        host.conn_deadline(conn.handle, 2, unix(at))
     end
 
     /// Closes the receiving direction.
     pub fn close_read(conn: Connection) -> Unit
-        http_host.conn_close_read(conn.handle)
+        host.conn_close_read(conn.handle)
     end
 
     /// Asks the system to hold up to `bytes` of what arrives before it is
     /// read (`SO_RCVBUF`); the system may round or cap it.
     pub fn set_read_buffer(conn: Connection, bytes: Int) -> Result<Unit, Error>
-        http_host.socket_set(conn.handle, "read_buffer", bytes) |> Result.map_err(Error.from_parts)
+        host.socket_set(conn.handle, "read_buffer", bytes) |> Result.map_err(Error.from_parts)
     end
 
     /// Asks the system to hold up to `bytes` of what is written before it
     /// is sent (`SO_SNDBUF`); the system may round or cap it.
     pub fn set_write_buffer(conn: Connection, bytes: Int) -> Result<Unit, Error>
-        http_host.socket_set(conn.handle, "write_buffer", bytes) |> Result.map_err(Error.from_parts)
+        host.socket_set(conn.handle, "write_buffer", bytes) |> Result.map_err(Error.from_parts)
     end
 
     /// How many bytes the system holds of what arrives before it is read
     /// (`SO_RCVBUF`). It may differ from what `set_read_buffer` asked:
     /// Linux doubles it.
     pub fn read_buffer(conn: Connection) -> Result<Int, Error>
-        http_host.socket_get(conn.handle, "read_buffer") |> Result.map_err(Error.from_parts)
+        host.socket_get(conn.handle, "read_buffer") |> Result.map_err(Error.from_parts)
     end
 
     /// How many bytes the system holds of what is written before it is
     /// sent (`SO_SNDBUF`), as `read_buffer` reads.
     pub fn write_buffer(conn: Connection) -> Result<Int, Error>
-        http_host.socket_get(conn.handle, "write_buffer") |> Result.map_err(Error.from_parts)
+        host.socket_get(conn.handle, "write_buffer") |> Result.map_err(Error.from_parts)
     end
 
     /// Whether small writes go out at once (`True`, the default) or wait
     /// to be combined (Nagle's algorithm).
     pub fn set_no_delay(conn: Connection, on: Bool) -> Unit
-        http_host.conn_no_delay(conn.handle, on)
+        host.conn_no_delay(conn.handle, on)
     end
 
     /// How long `close` waits to send what is unsent: `None` is the
     /// system's default, zero discards it.
     pub fn set_linger(conn: Connection, wait: Option<Duration>) -> Unit
-        http_host.conn_linger(
+        host.conn_linger(
             conn.handle,
 
             wait
@@ -144,7 +144,7 @@ pub opaque struct Connection
 
     /// The connection's keep-alive probes.
     pub fn set_keep_alive(conn: Connection, keep_alive: KeepAlive) -> Unit
-        http_host.conn_keep_alive(
+        host.conn_keep_alive(
             conn.handle,
             keep_alive.enabled,
             nanos(keep_alive.idle),
@@ -155,16 +155,16 @@ pub opaque struct Connection
 
     /// Whether the connection runs Multipath TCP.
     pub fn multipath?(conn: Connection) -> Bool
-        http_host.conn_multipath?(conn.handle)
+        host.conn_multipath?(conn.handle)
     end
 
     /// For std::tls: the connection a handle holds.
-    fn of_handle(handle: http_host.Conn) -> Connection
+    fn of_handle(handle: host.Conn) -> Connection
         Connection{handle:}
     end
 
     /// For std::tls: the handle a connection holds.
-    fn handle_of(conn: Connection) -> http_host.Conn
+    fn handle_of(conn: Connection) -> host.Conn
         conn.handle
     end
 end
@@ -190,7 +190,8 @@ end
 /// longest wait the clock counts, never fires. A Unix dial reads only the
 /// timeout, the local address (a path) and the reuse options.
 pub struct DialOptions
-    /// The longest connecting may take; the context's deadline applies too.
+    /// The longest connecting may take. A `Task.with_timeout` the dial runs
+    /// under applies too.
     timeout:    Option<Duration> = None
     keep_alive: KeepAlive = KeepAlive{}
     /// The local address to connect from, `host:port`.
@@ -231,7 +232,8 @@ pub enum Error
     /// The peer closed the connection under a read or write.
     Reset {address: String}
     AddressInUse {address: String}
-    /// A deadline passed: the context's, an option's or the connection's.
+    /// A deadline passed: an option's, the connection's, or the time limit of
+    /// a `Task.with_timeout` the call runs under.
     Timeout {address: String}
     /// The listener or connection is closed, or the task waiting was
     /// stopped.
@@ -355,7 +357,7 @@ fn dial_on(network: String, address: String, options: DialOptions) -> Result<Con
     k = options.keep_alive
 
     handle =
-        http_host.dial_with(
+        host.dial_with(
             network,
             address,
             nanos(options.timeout),
@@ -393,7 +395,7 @@ end
 //! assert Connection.remote_address(b) == "pipe"
 //
 pub fn pipe() -> (Connection, Connection)
-    case http_host.pipe()
+    case host.pipe()
         [a, b] -> (Connection{handle: a}, Connection{handle: b})
         _      -> unreachable "host.pipe answers the two ends of one net.Pipe"
     end
@@ -404,7 +406,7 @@ end
 //! assert net.split_host_port("[::1]:80") == Ok(("::1", "80"))
 //
 pub fn split_host_port(address: String) -> Result<(String, String), Error>
-    case (http_host.split_host_port(address) |> try Result.map_err(Error.from_parts))
+    case (host.split_host_port(address) |> try Result.map_err(Error.from_parts))
         [host, port] -> Ok((host, port))
         _            -> Err(Error.InvalidAddress{address:, reason: "no host and port"})
     end
@@ -415,7 +417,9 @@ end
 //! assert net.join_host_port("::1", "80") == "[::1]:80"
 //
 pub fn join_host_port(host: String, port: String) -> String
-    http_host.join_host_port(host, port)
+    import std::http::host.join_host_port
+
+    join_host_port(host, port)
 end
 
 /// A mail exchanger a domain names.
@@ -433,13 +437,13 @@ pub struct Srv
 end
 
 fn lookup(kind: String, name: String) -> Result<List<String>, Error>
-    http_host.lookup(kind, name) |> Result.map_err(Error.from_parts)
+    host.lookup(kind, name) |> Result.map_err(Error.from_parts)
 end
 
 // A count or a DNS field the resolver wrote as digits, 0 for none.
 fn int(text: String) -> NonNegativeInt
     String.to_int(text)
-    |> Option.flat_map(fn n -> NonNegativeInt.option_from(n))
+    |> Option.flat_map(NonNegativeInt.option_from)
     |> Option.with_default(0)
 end
 
@@ -532,39 +536,39 @@ end
 /// A listening socket. Close it with `Listener.close`; a program that is
 /// shutting down closes every listener when its supervisors start draining.
 pub opaque struct Listener
-    handle: http_host.TcpListener
+    handle: host.TcpListener
 
     /// The address it is bound to, with the port it picked for port 0, or
     /// a Unix listener's path.
     pub fn address(listener: Listener) -> String
-        http_host.net_listener_address(listener.handle)
+        host.net_listener_address(listener.handle)
     end
 
     /// The next connection. `Error.Closed` once the listener is closed or
     /// the calling task is stopped.
     pub fn accept(listener: Listener) -> Result<Connection, Error>
-        handle = http_host.net_accept(listener.handle) |> try Result.map_err(Error.from_parts)
+        handle = host.net_accept(listener.handle) |> try Result.map_err(Error.from_parts)
         Ok(Connection{handle:})
     end
 
     /// An `accept` still waiting at `at` fails with `Error.Timeout`;
     /// `None` clears it.
     pub fn set_deadline(listener: Listener, at: Option<Instant>) -> Unit
-        http_host.net_listener_deadline(listener.handle, unix(at))
+        host.net_listener_deadline(listener.handle, unix(at))
     end
 
     /// Stops listening. A connection already accepted stays open.
     pub fn close(listener: Listener) -> Unit
-        http_host.net_listener_close(listener.handle)
+        host.net_listener_close(listener.handle)
     end
 
     /// For std::tls: the listener a handle holds.
-    fn of_handle(handle: http_host.TcpListener) -> Listener
+    fn of_handle(handle: host.TcpListener) -> Listener
         Listener{handle:}
     end
 
     /// For std::tls: the handle a listener holds.
-    fn handle_of(listener: Listener) -> http_host.TcpListener
+    fn handle_of(listener: Listener) -> host.TcpListener
         listener.handle
     end
 end
@@ -610,7 +614,7 @@ fn listen_on(network: String, address: String, options: ListenOptions) -> Result
     k = options.keep_alive
 
     handle =
-        http_host.net_listen_with(
+        host.net_listen_with(
             network,
             address,
             k.enabled,
@@ -647,7 +651,7 @@ end
 //! assert net.inherited_listeners(name: Some("web")) |> Result.map(List.length) == Ok(0)
 //
 pub fn inherited_listeners(name: Option<String> = None) -> Result<List<Listener>, Error>
-    http_host.inherited_listeners(name)
+    host.inherited_listeners(name)
     |> Result.map(fn handles -> handles |> Iter.map(Listener.of_handle) |> Iter.to_list())
     |> Result.map_err(Error.from_parts)
 end
@@ -664,7 +668,7 @@ end
 fn accept_each(listener: Listener, handler: (Connection) -> Unit, supervisor: Supervisor) -> Unit
     case Listener.accept(listener)
         Ok(conn) ->
-            _ = Supervisor.spawn(supervisor, fn ->
+            _ = Owner.spawn(supervisor, fn ->
                 defer Connection.close(conn)
                 handler(conn)
             end)

@@ -2,18 +2,18 @@
 name = "sqlite"
 
 # The driver's public functions have these effects: its engine is a
-# WebAssembly instance (std::wasm), a connection's turns are channels, and
-# its file layer reads the clock and the machine's time zone
-# (std::calendar, for SQLite's localtime), draws entropy and sleeps.
-# sqlite.open and sqlite.memory open their directories themselves
-# (std::fs); sqlite.open_in reaches files only through the Dir it is
-# handed, so a program that opens its databases that way leaves std::fs
-# out of the driver's entry. Its tests also start processes and tasks and
-# use std's fakes.
+# WebAssembly instance (std::wasm), a connection is an actor
+# (std::actors) started under the owner it is passed, and its file layer
+# reads the clock and the machine's time zone (std::calendar, for SQLite's
+# localtime), draws entropy and sleeps. sqlite.open and sqlite.memory open
+# their directories themselves (std::fs); sqlite.open_in reaches files only
+# through the Dir it is handed, so a program that opens its databases that
+# way leaves std::fs out of the driver's entry. Its tests also start
+# processes and use std's fakes and std::jobs.
 [effects.self]
 effects = [
+    "std::actors",
     "std::calendar",
-    "std::channels",
     "std::fs",
     "std::instant",
     "std::random",
@@ -22,6 +22,8 @@ effects = [
 ]
 effects_in_tests = [
     "std::fs::testing",
+    "std::jobs",
+    "std::jobs::testing",
     "std::process",
     "std::sql::testing",
     "std::tasks",

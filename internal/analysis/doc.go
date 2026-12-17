@@ -78,7 +78,9 @@
 // once-cycle check's summaries) keep each file's part with its analysis, so
 // a body edit reads only the edited files again. The boot-only and
 // once-cycle checks each rebuild their program graph once from the kept
-// summaries.
+// summaries. The boot-only graph carries whether each function creates a
+// supervisor, so an edit that gives a function that, or takes it away,
+// reports at its callers in every file (CheckBootScope).
 //
 // # Anonymous struct fields
 //
@@ -86,8 +88,8 @@
 // or a type expression names it, and the type records that file and
 // position ([FieldDef] File, Line and Col; [ResolveTypeExpr] takes the
 // FileAnalysis it is written in and records the field's symbol in its
-// References, typeFieldFile). Accesses, accessors, destructuring patterns
-// and struct-update labels refer there. From another file the reference is
+// References, typeFieldFile). Accesses, destructuring patterns and
+// struct-update labels refer there. From another file the reference is
 // a symbol naming that file (anonFieldRef), read as an imported
 // declaration's. A value whose type a signature or annotation declares has
 // that type, not its body literal's, so `routes.make(1).label` reaches
@@ -293,11 +295,12 @@
 // An edit that leaves something to report stays in the state. Each checked
 // file's diagnostics are assembled as documentErrors would from the whole
 // program (storedDocumentErrors): its build's and check's errors, its
-// concurrency, task-lifetime and duplicate test name checks (the entry's
-// own checks and front-end errors for the entry), and the reductions'
-// reports in it (Reductions.of: boot-only calls, cyclic `once` bindings,
-// application-field roots, unused whole-file imports, as CheckImplImports
-// settles them), dropped inside a declaration the parse repaired. The state keeps them
+// task-lifetime and duplicate test name checks (the entry's own checks
+// and front-end errors for the entry), and the reductions' reports in it
+// (Reductions.of: boot-only calls and calls that start a task outside every
+// block, cyclic `once` bindings, application-field roots, unused
+// whole-file imports, as CheckImplImports settles them), dropped inside a
+// declaration the parse repaired. The state keeps them
 // (storedProgram.reports). Left to the whole check: the program's impl
 // errors (collisions, the orphan rule), missing impls, and a reduction's
 // diagnostic in a file the edit does not check. A program with an
@@ -363,6 +366,13 @@
 // from its type argument and records the impl it reaches, as a call whose
 // argument is a `self` does.
 //
+// The arguments are checked in the order argCheckOrder and
+// deferUntilSolved give, and still run as written. Two kinds wait for
+// a later argument that solves their slot's type parameter on its own
+// (typedOnItsOwn): a checked literal, and a lambda whose unannotated
+// parameter's type no earlier argument gives (lambdaWaitsFor), so
+// `drive(fn none -> ..., step)` types `none` from `step`.
+//
 // A pipe stage is the call it means: `x |> f(a)` is `f(x, a)`. Each step
 // checkCallExpr takes before a direct call reaches the shared path, a
 // stage takes through the same function: the callee's type (callCallee,
@@ -384,8 +394,7 @@
 // stage to the direct call's code (checkCallOf, checkGenericCall,
 // checkPlainCall) with the piped value as a checked first argument
 // (pipedHead), which differs from a written one only in where its errors
-// and demands point (callSite), in their wording (spec §8 *Pipes*), and in
-// that a pipe stage's `&1` is no partial application.
+// and demands point (callSite), and in their wording (spec §8 *Pipes*).
 // TestPipeStage_RecordsWhatTheDirectCallRecords holds each step to the
 // direct call's records and diagnostics.
 //
@@ -450,7 +459,7 @@
 // checkLiteralComparison, checkOperatorCallRight), a later element or
 // branch after a typed one (checkLitElem, earlierArmsExpected), a generic
 // call's argument after the arguments that solve its parameter
-// (numberLiteralsTakeExpected, deferCheckedLiterals), an item of a
+// (numberLiteralsTakeExpected, deferUntilSolved), an item of a
 // collection literal whose expected element type still names a generic
 // callee's type parameter (subtypeOpenElem: `[(1, "a")]` where a
 // `List<(Float, T)>` is expected), and an arm pattern (checkNumberPattern). The expected type reaches each literal of
@@ -672,12 +681,24 @@
 // parameter no item names marked Open. The IR builder instantiates the
 // block's interface from it, in the frame of the receiver's instance.
 //
+// An impl's function with type parameters of its own may rename and
+// reorder the interface function's (`fn within<U>` for `fn within<T>`):
+// the signatures match them (implSigMatcher), and the checker records
+// which of the impl function's stands for each of the interface
+// function's (FileBodies.ImplFuncTypeParams). A call dispatched on an
+// interface value is instantiated at the interface function's type
+// arguments, and the IR builder builds each implementor's function at
+// its own through the record.
+//
 // A call of an interface function the checker selected no impl for (no
 // DispatchImpl: a receiver of a type parameter or an interface value, or
-// an inherited default reached through a type) records, on its reference, the interface instance it goes through
+// an inherited default reached through a type), and the function named as
+// a value (`Iter.map(xs, T.show)`, `f: (Box, Int) -> Bool = Holds.holds?`),
+// records, on its reference, the interface instance it goes through
 // (call_interfaces.go, Symbol.CallInterface): the bound for `C.holds?(c,
-// x)` under `C: Holds<T>`, recorded as the call is typed, and otherwise
-// the interface at the type arguments its signature is instantiated at,
+// x)` or `C.holds?` under `C: Holds<T>`, recorded with the signature the
+// member is typed by when checkFieldAccess types it, and otherwise the
+// interface at the type arguments its signature is instantiated at,
 // recorded once the file's bodies are checked. Where a type implements a
 // generic interface at several type arguments, the IR builder takes the
 // block at that instance's arguments (internal/irbuild, instimpl.go).
@@ -698,13 +719,11 @@
 //
 // Each call has a record of where its arguments go (resolved_call.go,
 // Calls, a [ResolvedCall]): for each of the callee's parameters, the
-// written argument, the piped value, the default or the partial's `&N`
-// that fills it, and the written arguments in the order they are
+// written argument, the piped value or the default that fills it, and the written arguments in the order they are
 // evaluated, which is the order they are written (spec §8 *Evaluation
 // order*). One function routes arguments to parameters (placeArgs), for a
-// direct call, a pipe stage, which is a call with the piped value placed
-// first, and a partial application, which is a call with holes; the
-// direct, generic and pipe checks record what it answered
+// direct call and a pipe stage, which is a call with the piped value
+// placed first; the direct, generic and pipe checks record what it answered
 // (recordPlacement). A form that takes its arguments in order (a
 // constructor, an operator function, `testing.check`) is recorded so,
 // through the same function, where the form is checked
@@ -741,8 +760,15 @@
 // the file is built. The checks that recognize a std function by the
 // symbol a later pass resolved read StdFuncOf of its declaration too:
 // `Task.spawn` and `Task.spawn_all` (structured concurrency),
-// `Supervisor.new` (boot scope) and the std functions an endless
-// iterator reaches (infinite_iter.go). stdFuncNamed answers for an
+// `Actor.send`, `Emit.emit` and the other hand-offs (a value
+// a `concurrent` block owns, or a function that captures one, handed out
+// of it alone or in a holder, a variant's payload among them by the
+// call's record, CalleeVariant, task_lifetime.go), `Supervisor.new` (boot
+// scope) and the std
+// functions an endless iterator reaches (infinite_iter.go). The name a
+// `concurrent` block binds (`concurrent scope`) has std/tasks' `Scope`
+// type (checkBlockScopeName), and discovery builds std/tasks for a file
+// that writes such a block, as it builds a module imported in a block. stdFuncNamed answers for an
 // interface's function as for a `fn`: a `Struct.update` patch's update
 // positions are `Struct.update`'s by its declaration, and the release
 // rules' `Release.release` and `Commit.commit` are theirs. StdRuleFuncs
@@ -812,7 +838,11 @@
 // and OperatorPerInstance through a type parameter or the `self` of an
 // interface default, which is the implementor and no interface value
 // (defaultSelfParam). A block is a type's when
-// its receiver is the type's declaration (implBlocksOf). Whether a type
+// its receiver is the type's declaration (implBlocksOf). The tables of impl
+// templates key an impl by its receiver's name, so a check of one type's
+// impl reads the impl whose receiver the type is (implOfReceiver,
+// isReceiverOf): a program's `impl From<lib.Error> for Error` is not
+// lib.Error's impl. Whether a type
 // supplies an interface is the impl identity index's answer
 // (missing_impl_identity.go), which keys every impl by its receiver's
 // declaring origin and name and by its interface's declaring origin and
@@ -838,7 +868,12 @@
 // `b.Show`) where the type implements another interface of the name, else
 // by its name. The missing-impl, bound and conversion messages and the
 // checker's typef all use it, and a derive is offered only for the std
-// interface derive writes (derivableInterface). Every help that offers an
+// interface derive writes (derivableInterface). A bound's message and help
+// write their types beside the bound's arguments and the other receivers
+// of the interface of the type's name (boundTypeText), so a name two
+// declarations among them share is named by its file wherever it shows:
+// `main.Error does not implement From<lib.Error>` (UnmetBoundCode, whose
+// Args are those texts). Every help that offers an
 // impl block writes it through implBlockHelp: a bound's with the bound's
 // arguments (`impl Scale<Int> for Other`), and a missing-impl report's
 // with the type parameters the interface's declaration lists, which the
@@ -1054,7 +1089,17 @@
 // builder relabels the value where Cost says it costs nothing and
 // otherwise rebuilds it, boxing each part by the record's impl
 // (internal/irbuild, irrelabel.go, irembedsrebuild.go, irboxed.go); the
-// hover reports the same Cost.
+// hover reports the same Cost. A function of another result where a
+// generic call's parameter expects one returning Unit
+// (argSatisfiesConcreteParam admits it, so `Iter.each(xs, fn x -> 5)`
+// checks) has a record too, whose DropsResult says the result is dropped
+// (dropsResult): the builder wraps the function in an adapter that
+// answers Unit, and Iter.each, which drops every result, calls it as it
+// is (internal/irbuild, irfuncwiden.go's resultDropped). The same place
+// refuses a function whose result is a Result, through an alias or a
+// subtype, since the drop would lose an `Err` (droppedResultRefused,
+// DroppedResultCode): a lambda, a named function and a function value
+// alike, in every generic or interface-qualified call.
 //
 // vmhost's TestElaborationGate runs the verifier over the corpus, the
 // stdlib, the tour, the spec and internal/irbuild's fixtures and fails on
@@ -1264,8 +1309,8 @@
 // checker resolved to one function (by name, `Type.f`, an interface
 // function on a concrete receiver through DispatchImpl, a pipe stage or
 // `tap` naming a function), or the body of a lambda a `then` or `tap`
-// stage, or `(fn -> ...)()`, applies where it is written. A lambda,
-// capture or nested `fn` anywhere else adds nothing, since it runs only
+// stage, or `(fn -> ...)()`, applies where it is written. A lambda or
+// nested `fn` anywhere else adds nothing, since it runs only
 // when called; so do a call through a function value, an interface value
 // or a type parameter, an operator's implementation and a default
 // argument. Every branch counts, as in Go's initialization-cycle rule. The
@@ -1379,28 +1424,6 @@
 // finds uncommitted. "Release the `Reader`" binds a dropped acquisition to
 // a name the body does not write (`reader`, else `reader2`), then does the
 // same. "Commit `w`" inserts the commit before its return.
-//
-// # Captures
-//
-// The parser reads one postfix-level operand after `&` and refuses a body
-// that is no call, parenthesized expression or literal. In a partial
-// capture (`&f(&1, x)`, ast.Capture.PartialCall), the call's `&N`s are its
-// open arguments, so the checker and the builder read it through their
-// ordinary partial-application paths. Any other capture is typed as a
-// lambda whose parameters the expected function type gives, each `&N` read
-// as parameter N (captures.go, checkCapture). An `&N` outside every capture
-// is reported with a help that writes the capture from the nodes around it.
-//
-// The builder lowers a capture as the lambda it stands for (internal/irbuild,
-// capture.go), so nothing runs when the capture is made. A partial
-// capture's lambda takes the callee's parameters at the open slots, with
-// their defaults and names, and its body is the call with the written
-// arguments in place, written by name in evaluation order when that differs
-// from their slots' order.
-//
-// The formatter keeps a parenthesized body's parentheses, which it drops
-// elsewhere, since they change the meaning: `&(f(&1))` is no partial and
-// `&f(&1)` is one.
 //
 // # Visibility
 //
@@ -1574,8 +1597,11 @@
 // parts. A function that looks for something inside a type or replaces
 // part of one is a visit or a mapping over these, and names only the kinds
 // it treats specially: a kind it must stay out of is a visit that answers
-// false for it, with the reason beside it. A new kind of Type gets a case
-// in typeChildrenIn and withTypeChildren, which
+// false for it, with the reason beside it. A type's spelling
+// (type_spelling.go), the bytes a closed type is carried in apart from its
+// program, writes a type's parts as typeChildren answers them and reads
+// them back through withTypeChildren. A new kind of Type gets a case in
+// typeChildrenIn, withTypeChildren and appendTypeSpelling, which
 // TestTypeChildrenNamesEveryKind requires, and every walk covers it.
 //
 // A declared type's own structure is not among the parts: a struct's
@@ -1688,8 +1714,8 @@
 // takes a value of a subtype apart as its base's: checkPattern checks it
 // against the base (SubtypeBase), the coverage matrix splits a column of
 // a subtype into its base's constructors (uncoveredValue), and a field
-// read, a field accessor and a struct update read the base the same way
-// (fieldTypeFromObject, accessorReadable, checkStructUpdateLit). A head
+// read and a struct update read the base the same way
+// (fieldTypeFromObject, checkStructUpdateLit). A head
 // that names a variant (`Some`, `Shape.Circle`,
 // `.Rect`, an aliased `I[x, ..]`) records the variant's declared name in
 // FileAnalysis.PatternVariants, keyed by the head, the type expression
@@ -1923,8 +1949,8 @@
 // to (element_ranges.go: noted with its source as the call is checked,
 // seeded when the callback is; a callback whose parameter is a subtype
 // that range proves takes the type the position passes, by one judgment
-// for a lambda's annotated parameter, a partial capture's slot and a
-// function passed by name, elemProves). As each expression is checked,
+// for a lambda's annotated parameter and a function passed by name,
+// elemProves). As each expression is checked,
 // rangeTyped records its range and types it as the narrowest std numeric
 // subtype the range proves when the range rests on something other than
 // literals (typeForRange), so `1 + 2` stays an Int; checkNodeExpecting

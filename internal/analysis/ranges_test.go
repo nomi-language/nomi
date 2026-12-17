@@ -238,8 +238,8 @@ func TestRanges_ElementsOfASource(t *testing.T) {
 	for _, tc := range []struct{ name, body string }{
 		{"a range from one, piped", "    1..=n |> Iter.filter(fn d -> Int.remainder(a, d) == 0) |> Iter.count()"},
 		{"a range from one, called", "    Iter.filter(1..=n, fn d -> Int.remainder(a, d) == 0) |> Iter.count()"},
-		{"a capture's hole", "    1..=n |> Iter.filter(&(Int.remainder(a, &1) == 0)) |> Iter.count()"},
-		{"a partial capture's slot", "    1..=n |> Iter.map(&pos(&1)) |> Iter.sum()"},
+		{"a capture's hole", "    1..=n |> Iter.filter(fn x -> Int.remainder(a, x) == 0) |> Iter.count()"},
+		{"a partial capture's slot", "    1..=n |> Iter.map(pos) |> Iter.sum()"},
 		{"an exclusive range's end", "    Iter.map(0..8, fn i -> a >>> (7 - i)) |> Iter.sum()"},
 		{"a start from a binding", "    k = 2\n    k..n |> Iter.map(fn d -> a / d) |> Iter.sum()"},
 		{"a start the range of a parameter", "    p..=n |> Iter.map(fn d -> pos(d)) |> Iter.sum()"},
@@ -251,7 +251,7 @@ func TestRanges_ElementsOfASource(t *testing.T) {
 		{"a list of tuples", "    [(3, 1), (5, 2)] |> Iter.map(fn (f, _) -> Int.remainder(a, f)) |> Iter.sum()"},
 		{"through filter, sort and reverse", "    1..=n |> Iter.filter(fn d -> d > 2) |> Iter.sort() |> Iter.reverse() |> Iter.map(fn d -> a / d) |> Iter.sum()"},
 		{"a mapped range", "    0..n |> Iter.map(fn i -> i + 1) |> Iter.map(fn d -> a / d) |> Iter.sum()"},
-		{"a mapped capture", "    0..n |> Iter.map(&(&1 * 2 + 1)) |> Iter.map(fn d -> a / d) |> Iter.sum()"},
+		{"a mapped capture", "    0..n |> Iter.map(fn x -> x * 2 + 1) |> Iter.map(fn d -> a / d) |> Iter.sum()"},
 		{"with_index's element", "    Iter.with_index(1..=n) |> Iter.map(fn (i, d) -> i + a / d) |> Iter.sum()"},
 		{"zip's parts", "    Iter.zip(1..=n, 0..n) |> Iter.map(fn (d, i) -> nn(i) + a / d) |> Iter.sum()"},
 		{"concat of two", "    Iter.concat(1..=n, [7]) |> Iter.map(fn d -> a / d) |> Iter.sum()"},
@@ -282,7 +282,7 @@ func TestRanges_ElementsProveNothingElse(t *testing.T) {
 		{"Iter.iterate", "    Iter.iterate(1, fn d -> d + 1) |> Iter.take(3) |> Iter.map(fn d -> a / d) |> Iter.sum()", "`/` divides by a NonZeroInt; `d` is an Int"},
 		{"reduce's accumulator", "    Iter.reduce(1..=n, 1, fn acc, _d -> a / acc)", "`/` divides by a NonZeroInt; `acc` is an Int"},
 		{"with_index's index", "    Iter.with_index(1..=n) |> Iter.map(fn (i, _d) -> a / i) |> Iter.sum()", "`/` divides by a NonZeroInt; `i` is a NonNegativeInt"},
-		{"a partial capture's slot past the range", "    0..=n |> Iter.map(&pos(&1)) |> Iter.sum()", "expected (Int) -> U, got (PositiveInt) -> Int"},
+		{"a partial capture's slot past the range", "    0..=n |> Iter.map(pos) |> Iter.sum()", "expected (Int) -> U, got (PositiveInt) -> Int"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, errs := checkSourceWithStdlib(rangeSource(tc.body))

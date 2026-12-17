@@ -37,7 +37,7 @@ end
 fn contains_run?<T>(list: List<T>, run: List<T>) -> Bool where T: Equatable
     case PositiveInt.option_from(Iter.count(run))
         None       -> True
-        Some(size) -> Iter.windows(list, size) |> Iter.any_match?(&(&1 == run))
+        Some(size) -> Iter.windows(list, size) |> Iter.any_match?(fn items -> items == run)
     end
 end
 

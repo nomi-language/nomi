@@ -38,7 +38,7 @@ func (s IterSignals) Words() string {
 }
 
 // FuncIterSignals is the `break` and `continue` fd's own scope uses. The
-// bodies of the functions it builds (a lambda, a capture, a nested `fn`)
+// bodies of the functions it builds (a lambda, a nested `fn`)
 // and a `concurrent` block are not its scope: a signal there is theirs, or
 // an error.
 func FuncIterSignals(fd *ast.FuncDef) IterSignals {
@@ -66,7 +66,7 @@ func OwnScopeSignals(n ast.Node) IterSignals {
 			s.Break = true
 		case *ast.Continue:
 			s.Continue = true
-		case *ast.Lambda, *ast.FuncDef, *ast.Capture, *ast.ConcurrentBlock:
+		case *ast.Lambda, *ast.FuncDef, *ast.ConcurrentBlock:
 			return false
 		}
 		return true
@@ -115,15 +115,13 @@ func (fa *FileAnalysis) topLevelFunc(fn ast.Node) *ast.FuncDef {
 }
 
 // breaksIteration reports whether a callback can end its iteration: a
-// lambda or a capture with a `break` of its own, or an iter-sensitive
+// lambda with a `break` of its own, or an iter-sensitive
 // function whose own scope breaks, passed as the callback itself. Any other
 // function value cannot signal. loopNeverBreaks asks it.
 func (fa *FileAnalysis) breaksIteration(cb ast.Node) bool {
 	switch t := cb.(type) {
 	case *ast.Lambda:
 		return t.Body != nil && OwnScopeSignals(t.Body).Break
-	case *ast.Capture:
-		return OwnScopeSignals(t.Body).Break
 	}
 	return FuncIterSignals(fa.IterSensitiveCallee(cb)).Break
 }

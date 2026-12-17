@@ -10,8 +10,8 @@ import (
 )
 
 // A user file may declare a type named after a stdlib type it does not
-// import. Its identity is (declaring file, name), so std/tasks' concurrent
-// block rule and std/supervisors' boot rule, which are about the stdlib's
+// import. Its identity is (declaring file, name), so std/tasks' rule that
+// a spawned task is awaited and std/supervisors' boot rule, which are about the stdlib's
 // `Task.spawn` and `Supervisor.new`, do not apply to its functions. Each case
 // is paired with the stdlib type spelled the same way, which must still be
 // rejected.
@@ -52,11 +52,13 @@ end`
 }
 
 func TestConcurrentScope_StdTaskSpawnBesideNoUserTask_Errors(t *testing.T) {
-	src := `fn demo() -> Int
-  t = Task.spawn(fn -> 42)
-  Task.await(t)
+	src := `import std::tasks.{Scope, Task}
+
+fn start(scope: Scope) -> Unit
+  t = Task.spawn(scope, fn -> 42)
+  _ = Task.inspect(t)
 end`
-	expectConcurrentError(t, analyzeConcurrent(src), "spawn outside concurrent block")
+	expectConcurrentError(t, analyzeConcurrentRaw(src), "Task bound to 't' is never awaited or canceled")
 }
 
 func TestBootScope_UserSupervisorNewIsNotSupervisorNew_OK(t *testing.T) {
@@ -94,4 +96,22 @@ fn main()
   Unit
 end`
 	expectConcurrentError(t, analyzeBootScope(src), "the bound would be per call rather than per downstream")
+}
+
+// An attached test's body is a test body for the boot-only check too: its
+// call of a function that creates a supervisor is the error, at the call.
+func TestBootScope_AnAttachedTestCallingABootOnlyFunction_Errors(t *testing.T) {
+	src := `import
+  std::duration.Duration
+  std::supervisors.Supervisor
+end
+
+//! _ = make_group()
+//! assert 1 + 1 == 2
+pub fn make_group() -> Supervisor
+  Supervisor.new(shutdown_timeout: Duration.seconds(5), max_running: 4)
+end`
+	expectErrors(t, analyzeBootScope(src), "6:19 `make_group` creates a supervisor (`Supervisor.new` at .:9), "+
+		"so it can only be called while `boot` builds the app value, in boot or in something boot calls: "+
+		"a supervisor made here would be a new one every time this runs, so the bound would be per call rather than per downstream")
 }

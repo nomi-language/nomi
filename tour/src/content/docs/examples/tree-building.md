@@ -45,7 +45,7 @@ end
 /// must be 0 to one less than the number of records, each once; the root,
 /// 0, is its own parent, and every other record's parent has a lower id.
 pub fn build_tree(records: List<Record>) -> Result<Option<Node>, Error>
-    sorted = Iter.sort_by(records, .id)
+    sorted = Iter.sort_by(records, fn record -> record.id)
 
     ids_in_order =
         sorted
@@ -65,7 +65,7 @@ pub fn build_tree(records: List<Record>) -> Result<Option<Node>, Error>
             Err(.InvalidRecord)
 
         [_root, ..rest] ->
-            Ok(Some(node(0, Iter.group_by(rest, .parent))))
+            Ok(Some(node(0, Iter.group_by(rest, fn record -> record.parent))))
     end
 end
 
@@ -74,7 +74,7 @@ end
 fn node(id: Int, children: Map<Int, List<Record>>) -> Node
     replies = Map.get(children, id) |> Option.with_default([])
 
-    {id:, children: replies |> Iter.map(&node(&1.id, children)) |> Iter.to_list()}
+    {id:, children: replies |> Iter.map(fn reply -> node(reply.id, children)) |> Iter.to_list()}
 end
 
 // FILE: tree_building_test.nomi

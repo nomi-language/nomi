@@ -285,7 +285,7 @@ pub fn schema(db: Database, tables: List<Table>, module: String) -> Result<Schem
         db.tables
         |> Map.keys()
         |> Iter.sort()
-        |> Iter.reject(&Iter.contains?(known, &1))
+        |> Iter.reject(fn text -> Iter.contains?(known, text))
         |> Iter.map(fn table ->
             toml(
                 "`${section}` names the table `${table}`, which the migrations do not create",
@@ -333,7 +333,7 @@ pub fn schema_types(s: Schema) -> List<String>
 
         enums =
             t.columns
-            |> Iter.filter(fn c -> enum_column?(c))
+            |> Iter.filter(enum_column?)
             |> Iter.map(fn c -> enum_name(row, c.name))
 
         Iter.concat([row], enums)
@@ -368,7 +368,7 @@ pub fn schema_file(s: Schema, migrations: List<(String, String)>, stamp: Stamp) 
             case f |> Option.flat_map(fn x -> x.module |> Option.map(fn m -> (m, x.nomi)))
                 Some((m, nomi)) ->
                     type_names(nomi)
-                    |> Iter.reject(&Iter.contains?(prelude, &1))
+                    |> Iter.reject(fn line -> Iter.contains?(prelude, line))
                     |> Iter.map(fn n -> (m, n))
                     |> Iter.to_list()
 
@@ -711,7 +711,7 @@ end
 fn resolve(r: Resolver, text: String) -> Result<List<(String, String)>, (String, List<String>)>
     bare =
         type_names(text)
-        |> Iter.reject(&Iter.contains?(prelude, &1))
+        |> Iter.reject(fn s -> Iter.contains?(prelude, s))
         |> Iter.map(fn n ->
             case Map.get(r.imported, n)
                 Some(entry) ->
@@ -1494,7 +1494,7 @@ fn function_source(
     signature = signature_source(q.name, ["conn: sql.Conn", ..params], shape, row, fields)
     // A part's lines sit at a list item's indent: a part that spans lines
     // puts the parts one a line (statement_source).
-    quoted_parts = parts |> Iter.map(&sql_literal(&1, "            ")) |> Iter.to_list()
+    quoted_parts = parts |> Iter.map(fn part -> sql_literal(part, "            ")) |> Iter.to_list()
 
     binds =
         markers
@@ -1569,7 +1569,7 @@ end
 fn listed_source(indent: String, head: String, items: List<String>, tail: String) -> String
     one = "${indent}${head}${String.join(items, ", ")}${tail}"
 
-    if (fits?(one) and not Iter.any_match?(items, &String.contains?(&1, "\n")))
+    if (fits?(one) and not Iter.any_match?(items, fn text -> String.contains?(text, "\n")))
         or Iter.empty?(items) then
         "${one}\n"
     else
@@ -1590,7 +1590,7 @@ fn statement_source(parts: List<String>, binds: List<String>) -> String
         ", ",
     )}])"
 
-    spans_lines = Iter.any_match?(parts, &String.contains?(&1, "\n"))
+    spans_lines = Iter.any_match?(parts, fn part -> String.contains?(part, "\n"))
 
     if fits?(one) and not spans_lines then
         "${one}\n\n"
@@ -1818,7 +1818,9 @@ end
 //! assert codegen.raw_value("\"a\"") == None
 //
 pub fn raw_value(literal: String) -> Option<String>
-    body = String.strip_prefix(literal, "`") |> Option.flat_map(&String.strip_suffix(&1, "`"))
+    body =
+        String.strip_prefix(literal, "`")
+        |> Option.flat_map(fn text -> String.strip_suffix(text, "`"))
 
     case body
         None ->
@@ -1855,7 +1857,7 @@ pub fn raw_value(literal: String) -> Option<String>
                     Iter.take(lines, last) |> Iter.to_list()
                 end
 
-            kept |> Iter.map(&cut_blanks(&1, baseline)) |> String.join("\n") |> Some()
+            kept |> Iter.map(fn text -> cut_blanks(text, baseline)) |> String.join("\n") |> Some()
     end
 end
 

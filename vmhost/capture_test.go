@@ -88,8 +88,8 @@ end
 		t.Fatalf("output = %q, want only %q", got, "before\n")
 	}
 	got, err = runCaptureProgram(t, "import std::io\nimport std::tasks.Task\n\n"+boom+`fn main()
-    outcome = concurrent
-        t = Task.spawn(fn -> io.capture("", boom).value)
+    outcome = concurrent scope
+        t = Task.spawn(scope, fn -> io.capture("", boom).value)
         Task.outcome(t)
     end
     io.print("after")
@@ -99,7 +99,7 @@ end
 	if err != nil {
 		t.Fatalf("run: %v", err)
 	}
-	if want := "after\nFailed(Errored(\"line 7: `NonZeroInt.option_from(zero)` found nothing\"))\n"; got != want {
+	if want := "after\nFailed(Trapped(\"line 7: `NonZeroInt.option_from(zero)` found nothing\"))\n"; got != want {
 		t.Fatalf("output = %q, want %q", got, want)
 	}
 }

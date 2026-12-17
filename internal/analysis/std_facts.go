@@ -121,15 +121,17 @@ func ComputeStdFacts(full, decls map[string]*FileAnalysis, errs map[string][]Typ
 		}
 		f.boot = append(f.boot, w)
 	}
+	before := func(am, bm string, a, b Pos) bool {
+		if am != bm {
+			return am < bm
+		}
+		if a.Line != b.Line {
+			return a.Line < b.Line
+		}
+		return a.Col < b.Col
+	}
 	sort.Slice(f.boot, func(i, j int) bool {
-		a, b := f.boot[i], f.boot[j]
-		if a.module != b.module {
-			return a.module < b.module
-		}
-		if a.fn.Line != b.fn.Line {
-			return a.fn.Line < b.fn.Line
-		}
-		return a.fn.Col < b.fn.Col
+		return before(f.boot[i].module, f.boot[j].module, f.boot[i].fn, f.boot[j].fn)
 	})
 	return f, nil
 }
@@ -226,14 +228,14 @@ var stdBootWhys sync.Map // *ast.FuncDef -> BootCallFact[*ast.FuncDef]
 // stdFactsBootCalls is fd's calls in std's boot graph when f, its file,
 // takes its boot facts from the stdlib's facts (InstallModules): its first
 // boot-only call, or none.
-func stdFactsBootCalls(f *FileAnalysis, fd *ast.FuncDef) ([]BootCallFact[*ast.FuncDef], bool) {
+func stdFactsBootCalls(f *FileAnalysis, fd *ast.FuncDef) (calls []BootCallFact[*ast.FuncDef], ok bool) {
 	if !f.bootFromFacts {
 		return nil, false
 	}
 	if why, ok := stdBootWhys.Load(fd); ok {
-		return []BootCallFact[*ast.FuncDef]{why.(BootCallFact[*ast.FuncDef])}, true
+		calls = []BootCallFact[*ast.FuncDef]{why.(BootCallFact[*ast.FuncDef])}
 	}
-	return nil, true
+	return calls, true
 }
 
 // sameRecordings reports whether a and b hold the same recordings, a
@@ -267,7 +269,7 @@ func sortedKeys[V any](m map[string]V) []string {
 }
 
 // stdFactsVersion versions Encode's layout.
-const stdFactsVersion = 6
+const stdFactsVersion = 8
 
 // Encode writes f, naming each file a position names by fileName.
 func (f *StdFacts) Encode(fileName func(string) string) []byte {

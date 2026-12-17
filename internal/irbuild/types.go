@@ -140,7 +140,7 @@ type typeDef struct {
 	// be a pointer whose meaning depends on which table built it.
 	//
 	// Read by kind.packageNeutral for genStructOf's reason, and by genHostOf so
-	// an operation arm identifies a `Sender` by spec pointer rather than by
+	// an operation arm identifies a `Task` by spec pointer rather than by
 	// name. See stdgenhost.go.
 	genHostOf   *stdGenHostSpec
 	genHostArgs []kind
@@ -339,7 +339,7 @@ func (d *typeDef) field(name string) *fieldDef {
 //     shared by every concurrent `Generate` in the process.
 //
 //   - ONE FIELD WOULD SERVE SEVERAL WALKS. `reaches` (here) and the handle
-//     walks (irchannels.go) each need the guard. The moment one called
+//     walks (irhandles.go) each need the guard. The moment one called
 //     another, the inner walk's deferred clear would
 //     silently unmark a def the outer walk was still inside and the outer
 //     guard would stop working. That hazard is single-threaded and a lock
@@ -585,7 +585,7 @@ func (g *gen) assignTypeSlots() {
 // through a payload. See prelude.go.
 //
 // The per-gen generic std instances join for the same reason:
-// `struct Counter { inbox: Channel<Bad> }` must be refused when Bad is. A
+// `struct Counter { job: Task<Bad> }` must be refused when Bad is. A
 // shared instance is never in either
 // order slice, because every argument admitted to the shared table is
 // lowerable by construction. See stdgenstruct.go and stdgenhost.go.

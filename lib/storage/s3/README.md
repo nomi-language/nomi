@@ -28,21 +28,25 @@ end
 fn boot(startup: Startup) -> Result<App, String>
     env = startup.env
 
-    store = if Map.get(env, "ENVIRONMENT") == Some("prod") then
-        s3.store(s3.Config{
-            endpoint: Url`https://nyc3.digitaloceanspaces.com`,
-            bucket: "photos",
-            credentials: s3.Credentials{
-                access_key: Map.get(env, "SPACES_ACCESS_KEY") |> Option.with_default(""),
-                secret_key: Map.get(env, "SPACES_SECRET_KEY") |> Option.with_default("") |> Secret.new(),
-            },
-            acl: Some("public-read"),
-            cache_control: Some("public, max-age=31536000, immutable"),
-        })
-        |> Result.map_err(fn e -> "${e}")?
-    else
-        storage.local("tmp/files", public_base: Some(Url`/files/`))
-    end
+    store =
+        if Map.get(env, "ENVIRONMENT") == Some("prod") then
+            s3.store(s3.Config{
+                endpoint: Url"https://nyc3.digitaloceanspaces.com",
+                bucket:   "photos",
+                credentials: s3.Credentials{
+                    access_key: Map.get(env, "SPACES_ACCESS_KEY") |> Option.with_default(""),
+
+                    secret_key: Map.get(env, "SPACES_SECRET_KEY")
+                    |> Option.with_default("")
+                    |> Secret.new(),
+                },
+                acl:           Some("public-read"),
+                cache_control: Some("public, max-age=31536000, immutable"),
+            })
+            |> try Result.map_err(fn e -> "${e}")
+        else
+            storage.local("tmp/files", public_base: Some(Url"/files/"))
+        end
 
     Ok(App{store:})
 end

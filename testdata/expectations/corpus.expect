@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 750
-declared-cases 4307
+records 760
+declared-cases 4346
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -767,19 +767,18 @@ T test result: ok. 15 passed, 0 failed
 T
 C 04-scalars-and-text/not_test.nomi
 E 0
-N 10
-H a59d3c403915867cdb83f5eabda82dae1ebaa28a0f05a30797b1c72e61859661
+N 9
+H 54a0acb18ad70535432183c293c5b0775d298aedb4bb220db7b9ebf1ef32f199
 T ok <root>/tests/04-scalars-and-text/not_test.nomi :: not negates a Bool
 T ok <root>/tests/04-scalars-and-text/not_test.nomi :: not takes the comparison to its right
 T ok <root>/tests/04-scalars-and-text/not_test.nomi :: and and or take the not to their left
 T ok <root>/tests/04-scalars-and-text/not_test.nomi :: not takes a pipeline and the postfix marks
 T ok <root>/tests/04-scalars-and-text/not_test.nomi :: not over a ? propagates first
 T ok <root>/tests/04-scalars-and-text/not_test.nomi :: a pipe stage can start with not
-T ok <root>/tests/04-scalars-and-text/not_test.nomi :: a capture negates in parentheses
 T ok <root>/tests/04-scalars-and-text/not_test.nomi :: the C-family ! names not
 T ok <root>/tests/04-scalars-and-text/not_test.nomi :: not under a tighter operator asks for parentheses
 T ok <root>/tests/04-scalars-and-text/not_test.nomi :: not takes a Bool
-T test result: ok. 10 passed, 0 failed
+T test result: ok. 9 passed, 0 failed
 T
 C 04-scalars-and-text/path_test.nomi
 E 0
@@ -1015,16 +1014,16 @@ T
 C 06-collections/any_value_in_a_container_test.nomi
 E 0
 N 9
-H 173097d3dd73507fdf8f38520b185404d7d2cfceb297dc888a0cbe27a7926c56
+H b68cc8f1ab4a02b231a46b707a4255396302a61541061e14c4052bbb4717689f
 T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: Unit in a Vector, an Iter and a zip
 T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: a list pattern over lists of any element
 T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: map values of any kind
-T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: channel halves in containers
+T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: a stream in containers
 T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: a Map entering an Iter of interface values
-T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: a Context in an Option and a task's outcome
+T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: a function in an Option and a task's outcome
 T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: a field of a function over Unit
 T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: Debug of a tuple holding a List of functions
-T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: interface values in tasks and channels
+T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: interface values in tasks and streams
 T test result: ok. 9 passed, 0 failed
 T
 C 06-collections/contains_test.nomi
@@ -1509,13 +1508,13 @@ T
 C 08-pattern-matching/is_test.nomi
 E 0
 N 11
-H 48d391d03655c903f8763180ca82181b6eae94886de361dd827785f83f7415b5
+H 1d0fcf0571e7df78fdfa1dd05407fdb14b9b90c13de3f3c4125ec5e4b0f30107
 T ok <root>/tests/08-pattern-matching/is_test.nomi :: is tests a variant and its payload
 T ok <root>/tests/08-pattern-matching/is_test.nomi :: an or pattern goes in parentheses
 T ok <root>/tests/08-pattern-matching/is_test.nomi :: literals, string prefixes and nesting
 T ok <root>/tests/08-pattern-matching/is_test.nomi :: collection patterns
 T ok <root>/tests/08-pattern-matching/is_test.nomi :: is binds like ==
-T ok <root>/tests/08-pattern-matching/is_test.nomi :: is in lambdas and captures
+T ok <root>/tests/08-pattern-matching/is_test.nomi :: is in lambdas
 T ok <root>/tests/08-pattern-matching/is_test.nomi :: a name in the pattern is an error
 T ok <root>/tests/08-pattern-matching/is_test.nomi :: a bare or before a pattern asks for parentheses
 T ok <root>/tests/08-pattern-matching/is_test.nomi :: is does not chain with a comparison
@@ -1690,41 +1689,16 @@ T test result: ok. 9 passed, 0 failed
 T
 C 09-functions-and-control-flow/call_semantics_test.nomi
 E 0
-N 8
-H 846bb761bac7113e6435a56cd07762185044f2ddad5ab3da976deaa4ac54c6db
+N 7
+H 46ac5f2d48aceca13040187854c2b5043c4743e548c3c8f4288e115bf9c301ec
 T ok <root>/tests/09-functions-and-control-flow/call_semantics_test.nomi :: functions call return recurse and pass as values
 T ok <root>/tests/09-functions-and-control-flow/call_semantics_test.nomi :: default arguments fill omitted slots
 T ok <root>/tests/09-functions-and-control-flow/call_semantics_test.nomi :: named arguments reorder skip and pipe into calls
-T ok <root>/tests/09-functions-and-control-flow/call_semantics_test.nomi :: partial application preserves open argument names and defaults
-T ok <root>/tests/09-functions-and-control-flow/call_semantics_test.nomi :: lambdas as callees support defaults names partials and trailing callbacks
+T ok <root>/tests/09-functions-and-control-flow/call_semantics_test.nomi :: lambdas as callees support defaults names and trailing callbacks
 T ok <root>/tests/09-functions-and-control-flow/call_semantics_test.nomi :: a trailing named function routes like a trailing lambda
 T ok <root>/tests/09-functions-and-control-flow/call_semantics_test.nomi :: a positional before a named argument does not skip its slot
 T ok <root>/tests/09-functions-and-control-flow/call_semantics_test.nomi :: trailing lambdas route across defaulted parameters and pipes
-T test result: ok. 8 passed, 0 failed
-T
-C 09-functions-and-control-flow/captures_test.nomi
-E 0
-N 15
-H 758d9f9beac02a79d76b20eb3ef4d578fea3b57f5faf186e710d094ebc158ce8
-T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: a parenthesized operator is a function of its parameters
-T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: a capture names its parameters by number
-T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: ranges and unary operators
-T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: a literal with a parameter is a construction of it
-T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: a field of function type takes one
-T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: the `&` marks the function's body
-T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: a partial capture takes the callee's parameters
-T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: a then stage applies a capture to the piped value
-T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: a capture evaluates its body on each call
-T   made
-T   noisy 1
-T   noisy 1
-T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: a parameter outside a capture is an error
-T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: a pipe fills the first argument
-T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: captures do not nest
-T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: with no expected function type a capture has no type
-T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: `_` is a discard, not a capture's parameter
-T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: a string literal is a capture's body
-T test result: ok. 15 passed, 0 failed
+T test result: ok. 7 passed, 0 failed
 T
 C 09-functions-and-control-flow/closures_and_lambdas_test.nomi
 E 0
@@ -1825,24 +1799,6 @@ H f0ef8fd81b79d9db8f115365666b70f9412c0f26673bb02f2520c001142bccd4
 T --- stderr ---
 T nomi run: <root>/tests/09-functions-and-control-flow/parameter_types_from_defaults/search.nomi declares no `fn main`, so there is no program to run
 T
-C 09-functions-and-control-flow/partial_defaults/partial_defaults_test.nomi
-E 0
-N 5
-H 40a9addcc912bb6bf3cf636d61b16d3a7a0f8d648cde24f1eab3806e2dc53ee6
-T ok <root>/tests/09-functions-and-control-flow/partial_defaults/partial_defaults_test.nomi :: a function of this file
-T ok <root>/tests/09-functions-and-control-flow/partial_defaults/partial_defaults_test.nomi :: a later default reads the earlier one
-T ok <root>/tests/09-functions-and-control-flow/partial_defaults/partial_defaults_test.nomi :: a local function
-T ok <root>/tests/09-functions-and-control-flow/partial_defaults/partial_defaults_test.nomi :: another file's function
-T ok <root>/tests/09-functions-and-control-flow/partial_defaults/partial_defaults_test.nomi :: a partial over the partial, and one a closure calls
-T test result: ok. 5 passed, 0 failed
-T
-C 09-functions-and-control-flow/partial_defaults/spans.nomi
-E 1
-N 0
-H 0d0f2ab086067769d32443f83ec63acb2a2c65ab84f829a1df59c931671a8cef
-T --- stderr ---
-T nomi run: <root>/tests/09-functions-and-control-flow/partial_defaults/spans.nomi declares no `fn main`, so there is no program to run
-T
 C 09-functions-and-control-flow/tail_calls_test.nomi
 E 0
 N 5
@@ -1931,8 +1887,8 @@ T test result: ok. 8 passed, 0 failed
 T
 C 10-generics-and-type-wrappers/covariant_conversion_test.nomi
 E 0
-N 7
-H babd8b843c8e428e575e446e93b79544a64d88aaf561de509b314fff938b9ae2
+N 9
+H e0b1880febca0e9739d45789eeda0c0fbc76721be7aaf2f87c72d5ede12a1290
 T ok <root>/tests/10-generics-and-type-wrappers/covariant_conversion_test.nomi :: Option and List
 T ok <root>/tests/10-generics-and-type-wrappers/covariant_conversion_test.nomi :: Result, from a call's arguments
 T ok <root>/tests/10-generics-and-type-wrappers/covariant_conversion_test.nomi :: user enums and structs
@@ -1940,7 +1896,9 @@ T ok <root>/tests/10-generics-and-type-wrappers/covariant_conversion_test.nomi :
 T ok <root>/tests/10-generics-and-type-wrappers/covariant_conversion_test.nomi :: functions
 T ok <root>/tests/10-generics-and-type-wrappers/covariant_conversion_test.nomi :: a type parameter at each instance
 T ok <root>/tests/10-generics-and-type-wrappers/covariant_conversion_test.nomi :: distinct types
-T test result: ok. 7 passed, 0 failed
+T ok <root>/tests/10-generics-and-type-wrappers/covariant_conversion_test.nomi :: std's enums, at the types their payloads hold
+T ok <root>/tests/10-generics-and-type-wrappers/covariant_conversion_test.nomi :: branches that hold a subtype and its base join
+T test result: ok. 9 passed, 0 failed
 T
 C 10-generics-and-type-wrappers/default_type_arguments/default_type_arguments_test.nomi
 E 0
@@ -2215,6 +2173,22 @@ T ok <root>/tests/10-generics-and-type-wrappers/type_parameter_fields/type_param
 T ok <root>/tests/10-generics-and-type-wrappers/type_parameter_fields/type_parameter_fields_test.nomi :: unbounded type parameters do not expose arbitrary fields
 T test result: ok. 3 passed, 0 failed
 T
+C 10-generics-and-type-wrappers/type_witnesses/domain.nomi
+E 1
+N 0
+H f777296692cbabf4f580db0bbcfb85952387901a057e257284d7db302d2380a2
+T --- stderr ---
+T nomi run: <root>/tests/10-generics-and-type-wrappers/type_witnesses/domain.nomi declares no `fn main`, so there is no program to run
+T
+C 10-generics-and-type-wrappers/type_witnesses/type_witnesses_test.nomi
+E 0
+N 3
+H 93606dedb97fe67953a354d9b6051154bd5e995b7954fe239f4434f9c9783da9
+T ok <root>/tests/10-generics-and-type-wrappers/type_witnesses/type_witnesses_test.nomi :: a type witness does not replace a zero-sized value
+T ok <root>/tests/10-generics-and-type-wrappers/type_witnesses/type_witnesses_test.nomi :: a witness is a value: a field, an element, a call's result
+T ok <root>/tests/10-generics-and-type-wrappers/type_witnesses/type_witnesses_test.nomi :: a witness names a module's type bare, through its file, and inside it
+T test result: ok. 3 passed, 0 failed
+T
 C 10-generics-and-type-wrappers/type_wrappers_test.nomi
 E 0
 N 5
@@ -2275,7 +2249,7 @@ T
 C 11-interfaces-and-impls/container_impls/container_impls_test.nomi
 E 0
 N 9
-H 389fa8ab306acee85895d8053321713c3831807adb6f4cd942e7802ce2bd5acf
+H e3613aa186118dc24aef5086bca1b3bb04132599f0b2db80bd847921abbe4968
 T ok <root>/tests/11-interfaces-and-impls/container_impls/container_impls_test.nomi :: an interface-qualified call reaches each container's impl
 T ok <root>/tests/11-interfaces-and-impls/container_impls/container_impls_test.nomi :: a generic interface implemented for a container at several type arguments
 T ok <root>/tests/11-interfaces-and-impls/container_impls/container_impls_test.nomi :: a type-qualified call
@@ -2283,7 +2257,7 @@ T ok <root>/tests/11-interfaces-and-impls/container_impls/container_impls_test.n
 T ok <root>/tests/11-interfaces-and-impls/container_impls/container_impls_test.nomi :: an interface default the impl does not override
 T ok <root>/tests/11-interfaces-and-impls/container_impls/container_impls_test.nomi :: a call through a bound
 T ok <root>/tests/11-interfaces-and-impls/container_impls/container_impls_test.nomi :: a receiverless function, by turbofish, result type and bound
-T ok <root>/tests/11-interfaces-and-impls/container_impls/container_impls_test.nomi :: pipes, placeholders and lambdas
+T ok <root>/tests/11-interfaces-and-impls/container_impls/container_impls_test.nomi :: pipes, interface functions and lambdas
 T ok <root>/tests/11-interfaces-and-impls/container_impls/container_impls_test.nomi :: std's own impls for the containers are unchanged
 T test result: ok. 9 passed, 0 failed
 T
@@ -2357,6 +2331,43 @@ N 0
 H c7581b3a249068aad013e7c1364f739be27b4433c6fecb9a96bd7cb5bffcafb0
 T --- stderr ---
 T nomi run: <root>/tests/11-interfaces-and-impls/defaults_through_the_type/shapes.nomi declares no `fn main`, so there is no program to run
+T
+C 11-interfaces-and-impls/dispatched_generic_cross_file/dispatched_generic_cross_file_test.nomi
+E 0
+N 1
+H a2a20ee3071100a6cf6b6a45f95aa94f249421d01a87958145794e043c6b344f
+T ok <root>/tests/11-interfaces-and-impls/dispatched_generic_cross_file/dispatched_generic_cross_file_test.nomi :: a dispatched call reaches each file's instance
+T test result: ok. 1 passed, 0 failed
+T
+C 11-interfaces-and-impls/dispatched_generic_cross_file/impls.nomi
+E 1
+N 0
+H 7a794e69840f8b928f6acd12911d2f36714c963a87b5718532ef809d417485c2
+T --- stderr ---
+T nomi run: <root>/tests/11-interfaces-and-impls/dispatched_generic_cross_file/impls.nomi declares no `fn main`, so there is no program to run
+T
+C 11-interfaces-and-impls/dispatched_generic_cross_file/runners.nomi
+E 1
+N 0
+H 3279904ebc3b67754c6fca6869535ffb88920d8f4aa4926c47fe2a4c3f665d9d
+T --- stderr ---
+T nomi run: <root>/tests/11-interfaces-and-impls/dispatched_generic_cross_file/runners.nomi declares no `fn main`, so there is no program to run
+T
+C 11-interfaces-and-impls/dispatched_generic_functions_test.nomi
+E 0
+N 10
+H dc033980e1efb0866f20f441fb70bc9db8ff0f5833022e3c21a9b3de3ee3dfba
+T ok <root>/tests/11-interfaces-and-impls/dispatched_generic_functions_test.nomi :: a required function dispatches at the call's type argument
+T ok <root>/tests/11-interfaces-and-impls/dispatched_generic_functions_test.nomi :: one program instantiates the function at several types
+T ok <root>/tests/11-interfaces-and-impls/dispatched_generic_functions_test.nomi :: the implementation is chosen at run time
+T ok <root>/tests/11-interfaces-and-impls/dispatched_generic_functions_test.nomi :: an open default and its override dispatch at the call's type argument
+T ok <root>/tests/11-interfaces-and-impls/dispatched_generic_functions_test.nomi :: an impl names and orders its type parameters as it likes
+T ok <root>/tests/11-interfaces-and-impls/dispatched_generic_functions_test.nomi :: a value in a struct field and in a list dispatches
+T ok <root>/tests/11-interfaces-and-impls/dispatched_generic_functions_test.nomi :: a bound type parameter held as the interface dispatches
+T ok <root>/tests/11-interfaces-and-impls/dispatched_generic_functions_test.nomi :: a call inside a generic function dispatches at its instance's type
+T ok <root>/tests/11-interfaces-and-impls/dispatched_generic_functions_test.nomi :: a generic interface's instance dispatches at the call's type argument
+T ok <root>/tests/11-interfaces-and-impls/dispatched_generic_functions_test.nomi :: an impl for a generic type dispatches at the call's type argument
+T test result: ok. 10 passed, 0 failed
 T
 C 11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi
 E 0
@@ -2987,9 +2998,9 @@ T
 C 13-iterators-and-pipes/element_ranges_test.nomi
 E 0
 N 3
-H d3d4bb71b4b921bbc2c7754094c0d1d149bdea8186d07d51bb0c7d6fbe729768
+H 4fa9e842b85735cbf3a94c1ee087c24e0f45e46ed0bb1ebe69a53c23c083267f
 T ok <root>/tests/13-iterators-and-pipes/element_ranges_test.nomi :: a range's elements divide
-T ok <root>/tests/13-iterators-and-pipes/element_ranges_test.nomi :: the fact passes through adapters and into captures
+T ok <root>/tests/13-iterators-and-pipes/element_ranges_test.nomi :: the fact passes through adapters and into lambdas
 T ok <root>/tests/13-iterators-and-pipes/element_ranges_test.nomi :: an element that may be zero is refused
 T test result: ok. 3 passed, 0 failed
 T
@@ -3157,16 +3168,15 @@ T test result: ok. 6 passed, 0 failed
 T
 C 13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi
 E 0
-N 7
-H 0c11aecb8a06bc192392f352f2249bfb263401d2f0b820963aa045036d2ca1df
+N 6
+H e68a02e791197d77c18fbbdc0f289495c631d7029e99e16e93ed716dfa88b47e
 T ok <root>/tests/13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi :: a list of functions widens to the stage's parameter
 T ok <root>/tests/13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi :: a module-qualified stage with more arguments
-T ok <root>/tests/13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi :: a lambda or capture head takes the parameter's types
+T ok <root>/tests/13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi :: a lambda head takes the parameter's types
 T ok <root>/tests/13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi :: a literal head takes the parameter's type
-T ok <root>/tests/13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi :: a then stage's capture checks the head as its argument
 T ok <root>/tests/13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi :: a function value fills its defaults as the call's argument does
 T ok <root>/tests/13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi :: a head at a generic parameter is checked as the call's argument
-T test result: ok. 7 passed, 0 failed
+T test result: ok. 6 passed, 0 failed
 T
 C 13-iterators-and-pipes/pipe_head_expected/shows.nomi
 E 1
@@ -3188,14 +3198,13 @@ T test result: ok. 5 passed, 0 failed
 T
 C 13-iterators-and-pipes/pipes_test.nomi
 E 0
-N 5
-H 0bdaa632ef8f26f01324423dcfed6cdb293719d89ee942dba2aa78f7fa6e2b21
+N 4
+H 5204bf0e74163e5654215d2fbee4c6f7d747ff19ee2120eff64a1065edd5fa19
 T ok <root>/tests/13-iterators-and-pipes/pipes_test.nomi :: pipes thread the previous value into call stages
-T ok <root>/tests/13-iterators-and-pipes/pipes_test.nomi :: partial applications leave placeholder arguments open
 T ok <root>/tests/13-iterators-and-pipes/pipes_test.nomi :: bare dbg pipe stages inspect and pass through the previous value
 T ok <root>/tests/13-iterators-and-pipes/pipes_test.nomi :: pipes into dispatch functions preserve interface dispatch
 T ok <root>/tests/13-iterators-and-pipes/pipes_test.nomi :: tap stages run a function by name and pass the value on
-T test result: ok. 5 passed, 0 failed
+T test result: ok. 4 passed, 0 failed
 T
 C 13-iterators-and-pipes/reader_iter_test.nomi
 E 0
@@ -3396,14 +3405,18 @@ T nomi run: <root>/tests/14-modules-and-packaging/directory_imports/db/schema.no
 T
 C 14-modules-and-packaging/directory_imports/directory_imports_test.nomi
 E 0
-N 5
-H 2bbd3ead3973f1bc28feee663fdce82897e60551b485f5b2507e2ce115cc470b
+N 9
+H 9913e371a5b4ec78fa98c994b6515b54e24d50cfcfc1feec0bd31e6d842e918c
 T ok <root>/tests/14-modules-and-packaging/directory_imports/directory_imports_test.nomi :: a path below a directory import reaches a file in every position
 T ok <root>/tests/14-modules-and-packaging/directory_imports/directory_imports_test.nomi :: two files of one short name are told apart by their directories
 T ok <root>/tests/14-modules-and-packaging/directory_imports/directory_imports_test.nomi :: a declaration keeps its name, and the file is reached through its directory
 T ok <root>/tests/14-modules-and-packaging/directory_imports/directory_imports_test.nomi :: a deeper path reaches a file below a subdirectory
 T ok <root>/tests/14-modules-and-packaging/directory_imports/directory_imports_test.nomi :: a file beside a directory of its name is what its import names
-T test result: ok. 5 passed, 0 failed
+T ok <root>/tests/14-modules-and-packaging/directory_imports/directory_imports_test.nomi :: a path below a file's name reaches the directory beside the file
+T ok <root>/tests/14-modules-and-packaging/directory_imports/directory_imports_test.nomi :: a path below a std module's name reaches a module nested in it
+T ok <root>/tests/14-modules-and-packaging/directory_imports/directory_imports_test.nomi :: a path below a std module's name runs the module's functions
+T ok <root>/tests/14-modules-and-packaging/directory_imports/directory_imports_test.nomi :: a path below std runs a nested module's functions
+T test result: ok. 9 passed, 0 failed
 T
 C 14-modules-and-packaging/directory_imports/jobs/notifications.nomi
 E 1
@@ -3747,19 +3760,16 @@ T nomi run: <root>/tests/15-app-and-defer/app_field_permission/settings.nomi dec
 T
 C 15-app-and-defer/app_root_identity_test.nomi
 E 0
-N 10
-H 37fb8f699a7975038668aa2567c442db40a5cc8887bc6c9dc86a161fbd54130f
+N 7
+H 22cf4babb8ae7d7d796c243dc2af2e81700b38a8a254d7327f1de2a298131322
 T ok <root>/tests/15-app-and-defer/app_root_identity_test.nomi :: an ordinary named application exposes scoped fields
-T ok <root>/tests/15-app-and-defer/app_root_identity_test.nomi :: an application may rename its Context field
 T ok <root>/tests/15-app-and-defer/app_root_identity_test.nomi :: an anonymous application boots, and code that reads no field runs under it
 T ok <root>/tests/15-app-and-defer/app_root_identity_test.nomi :: an unavailable field is rejected
-T ok <root>/tests/15-app-and-defer/app_root_identity_test.nomi :: an application needs no Context field
-T ok <root>/tests/15-app-and-defer/app_root_identity_test.nomi :: boot rejects two Context fields
-T ok <root>/tests/15-app-and-defer/app_root_identity_test.nomi :: boot takes no Context parameter
+T ok <root>/tests/15-app-and-defer/app_root_identity_test.nomi :: boot takes no parameter but a Startup
 T ok <root>/tests/15-app-and-defer/app_root_identity_test.nomi :: field replacement preserves the declared field type
 T ok <root>/tests/15-app-and-defer/app_root_identity_test.nomi :: boot takes at most one Startup
 T ok <root>/tests/15-app-and-defer/app_root_identity_test.nomi :: boot may take no parameter, or a Startup with a default
-T test result: ok. 10 passed, 0 failed
+T test result: ok. 7 passed, 0 failed
 T
 C 15-app-and-defer/boot_called_in_test/server.nomi
 E 0
@@ -3830,58 +3840,6 @@ N 0
 H 2501f3b1ffab26dfc669db5770e0cc868b125fa9b6cb931148516ea95d4dc3dd
 T --- stderr ---
 T nomi run: <root>/tests/15-app-and-defer/config_pattern/test.nomi declares no `fn main`, so there is no program to run
-T
-C 15-app-and-defer/context_module_values/context_module_values_test.nomi
-E 0
-N 7
-H ad58584b1cdf56f5fab547f22c8175352218b6874f6d49e0360d43c7ed5826c2
-T ok <root>/tests/15-app-and-defer/context_module_values/context_module_values_test.nomi :: a module-declared wrapped type round-trips through a Context
-T ok <root>/tests/15-app-and-defer/context_module_values/context_module_values_test.nomi :: a module-declared zero-sized type round-trips through a Context
-T ok <root>/tests/15-app-and-defer/context_module_values/context_module_values_test.nomi :: a module-declared struct round-trips through a Context
-T ok <root>/tests/15-app-and-defer/context_module_values/context_module_values_test.nomi :: a module-declared enum round-trips through a Context
-T ok <root>/tests/15-app-and-defer/context_module_values/context_module_values_test.nomi :: two same-named module types keep separate Context slots
-T ok <root>/tests/15-app-and-defer/context_module_values/context_module_values_test.nomi :: a Type witness passed as a parameter still resolves
-T ok <root>/tests/15-app-and-defer/context_module_values/context_module_values_test.nomi :: a Type witness may name its type through its file
-T test result: ok. 7 passed, 0 failed
-T
-C 15-app-and-defer/context_module_values/domain.nomi
-E 1
-N 0
-H ae9604936b1f0da18adf0bb4861e13aaf34b92fc0499ab802a0cc1aef984d7a3
-T --- stderr ---
-T nomi run: <root>/tests/15-app-and-defer/context_module_values/domain.nomi declares no `fn main`, so there is no program to run
-T
-C 15-app-and-defer/context_module_values/other.nomi
-E 1
-N 0
-H 2bb5b62d6c26bb6871afc3066ca4b52ee7456a405796d99832c8ff8f1dc5c068
-T --- stderr ---
-T nomi run: <root>/tests/15-app-and-defer/context_module_values/other.nomi declares no `fn main`, so there is no program to run
-T
-C 15-app-and-defer/context_values_test.nomi
-E 0
-N 3
-H 64353523c340b3d7ec5208c03a903be834cfa297976b28a3076b7b79cc0a4268
-T ok <root>/tests/15-app-and-defer/context_values_test.nomi :: context values are keyed by their Nomi type
-T ok <root>/tests/15-app-and-defer/context_values_test.nomi :: type witnesses do not replace zero-sized values
-T ok <root>/tests/15-app-and-defer/context_values_test.nomi :: a witness is a value: a field, an element, a call's result
-T test result: ok. 3 passed, 0 failed
-T
-C 15-app-and-defer/deadline_floor/deadline_floor_test.nomi
-E 0
-N 4
-H 93e942735595e69381bd86d6046b4f621f4375673b55a5645111bad326e83789
-T ok <root>/tests/15-app-and-defer/deadline_floor/deadline_floor_test.nomi :: Context.root() cannot widen an inherited deadline
-T ok <root>/tests/15-app-and-defer/deadline_floor/deadline_floor_test.nomi :: a root stashed in boot cannot widen an inherited deadline
-T ok <root>/tests/15-app-and-defer/deadline_floor/deadline_floor_test.nomi :: a nested deadline still tightens
-T ok <root>/tests/15-app-and-defer/deadline_floor/deadline_floor_test.nomi :: supervisor work and the spawner's deadline / background work does not inherit the spawner's deadline
-T test result: ok. 4 passed, 0 failed
-T
-C 15-app-and-defer/deadline_floor/supervisor_app.nomi
-E 0
-N 0
-H 7900aacd4b3378be3cd65223ec4eda2f45230d661d70e83fb4ae60ff60b25729
-T background work finished: 1
 T
 C 15-app-and-defer/defer_cleanup_test.nomi
 E 0
@@ -3961,7 +3919,7 @@ T
 C 15-app-and-defer/effects/main.nomi
 E 0
 N 0
-H 8e835e79d2fe27c7feabcfd38fff8829d60a226662ccab1c3822542f98020511
+H 6a94b1f8a741fbd54caf90e98618196b2eecc20aeef83ab7e13114bd52a11d30
 T deployment=dev
 T port=3000
 T database=postgres://localhost/myapp_dev
@@ -3973,9 +3931,6 @@ T cleanup=ready
 T clock-before=0
 T clock-inside=4242
 T clock-after=0
-T context-before=False
-T context-inside=True
-T context-after=False
 T [INFO] hello, Ada
 T [WARN] config checked
 T console ready
@@ -4108,11 +4063,11 @@ T
 C 15-app-and-defer/supervisor_boot_only_test.nomi
 E 0
 N 6
-H 6b525b15eb1422f7f3d3fc0c8c3d9f9108350f127bcdfc1d6cf1c332beee085e
+H 30026c2ab44dda53f87f7b1c6c729ac08fa7ab7c74e12b37d148a2b19b4d5886
 T ok <root>/tests/15-app-and-defer/supervisor_boot_only_test.nomi :: a task group created in a plain function is rejected
 T ok <root>/tests/15-app-and-defer/supervisor_boot_only_test.nomi :: boot can create task groups
 T ok <root>/tests/15-app-and-defer/supervisor_boot_only_test.nomi :: a struct field default may create a task group
-T ok <root>/tests/15-app-and-defer/supervisor_boot_only_test.nomi :: a group-owned body must return Unit
+T ok <root>/tests/15-app-and-defer/supervisor_boot_only_test.nomi :: a group-owned body may not return a Result
 T ok <root>/tests/15-app-and-defer/supervisor_boot_only_test.nomi :: a constructor boot calls may create its own group
 T ok <root>/tests/15-app-and-defer/supervisor_boot_only_test.nomi :: calling that constructor outside boot is rejected
 T test result: ok. 6 passed, 0 failed
@@ -4135,57 +4090,157 @@ T ok <root>/tests/15-app-and-defer/with_overrides/with_overrides_test.nomi :: wi
 T ok <root>/tests/15-app-and-defer/with_overrides/with_overrides_test.nomi :: with / a with in an assertion subject's arm ends with the arm
 T test result: ok. 5 passed, 0 failed
 T
-C 16-concurrency/actor/actor_test.nomi
-E 0
-N 4
-H e828ae9aac35921ce2cdb9cf68afddb30897239ac1d1cc624f6f6cd25c5962cb
-T ok <root>/tests/16-concurrency/actor/actor_test.nomi :: a counter actor / casts accumulate into state a call reads back
-T ok <root>/tests/16-concurrency/actor/actor_test.nomi :: a counter actor / a call nobody answers times out
-T ok <root>/tests/16-concurrency/actor/actor_test.nomi :: a counter actor / a call whose handler traps answers Crashed at once
-T ok <root>/tests/16-concurrency/actor/actor_test.nomi :: a counter actor / a stopped actor answers Stopped
-T test result: ok. 4 passed, 0 failed
-T --- stderr ---
-T nomi: background task errored (attempt 1): line 35: `String.to_int("none")` found nothing — retrying in <jitter>
-T
-C 16-concurrency/actor/agent_test.nomi
+C 16-concurrency/actor/block_test.nomi
 E 0
 N 5
-H ba7ca3556388923dfe9a73dcf714a637609c0e218e0735b688763558c29bed63
-T ok <root>/tests/16-concurrency/actor/agent_test.nomi :: a counter agent / updates from many tasks at once all count
-T ok <root>/tests/16-concurrency/actor/agent_test.nomi :: a counter agent / get_and_update hands out distinct ids
-T ok <root>/tests/16-concurrency/actor/agent_test.nomi :: a counter agent / get reads the state in the caller
-T ok <root>/tests/16-concurrency/actor/agent_test.nomi :: a counter agent / a change that traps answers Crashed at once
-T ok <root>/tests/16-concurrency/actor/agent_test.nomi :: a counter agent / a stopped agent answers Stopped
+H 875ea70999e14809ab8b7d9b77c9d91faf68d6fd51e1067f264db4f31902b124
+T ok <root>/tests/16-concurrency/actor/block_test.nomi :: for the length of one block / an actor's changes from many tasks all count
+T ok <root>/tests/16-concurrency/actor/block_test.nomi :: for the length of one block / tasks share what is left of a budget while they run
+T ok <root>/tests/16-concurrency/actor/block_test.nomi :: for the length of one block / changes queued when the body finishes run before the block ends
+T ok <root>/tests/16-concurrency/actor/block_test.nomi :: for the length of one block / a sent change that traps ends the actor, answers Stopped, and fails the block
+T ok <root>/tests/16-concurrency/actor/block_test.nomi :: for the length of one block / an actor used after its block has ended answers Stopped
 T test result: ok. 5 passed, 0 failed
+T
+C 16-concurrency/actor/call_test.nomi
+E 0
+N 5
+H 682c6db480d1191c94034e43bd825b72c66e0d460762fd2920ec3acb05c63f89
+T ok <root>/tests/16-concurrency/actor/call_test.nomi :: a call and its caller / a call withdrawn while it is queued is never run
+T ok <root>/tests/16-concurrency/actor/call_test.nomi :: a call and its caller / a caller canceled while its change runs stops the change
+T ok <root>/tests/16-concurrency/actor/call_test.nomi :: a call and its caller / a call Task.with_timeout gives up on leaves the value as it was
+T ok <root>/tests/16-concurrency/actor/call_test.nomi :: a call and its caller / a change that traps answers Trapped with the trap's text and leaves the value
+T ok <root>/tests/16-concurrency/actor/call_test.nomi :: a call and its caller / a call waits as long as its change takes
+T test result: ok. 5 passed, 0 failed
+T
+C 16-concurrency/actor/counter.nomi
+E 0
+N 0
+H 0c2509cd2e409c34a39df0e469abbbd27c728dc267791bbd372ed7934b35bbf6
+T count: Ok(2)
+T
+C 16-concurrency/actor/counter_test.nomi
+E 0
+N 8
+H 8ad6491126bea34246483db644c32d1aef76ac491195c8f0271fe1964adcf1b4
+T ok <root>/tests/16-concurrency/actor/counter_test.nomi :: a counter actor / updates from many tasks at once all count
+T ok <root>/tests/16-concurrency/actor/counter_test.nomi :: a counter actor / get_and_update hands out distinct ids
+T ok <root>/tests/16-concurrency/actor/counter_test.nomi :: a counter actor / get answers what its function makes of the state
+T ok <root>/tests/16-concurrency/actor/counter_test.nomi :: a counter actor / a change that traps answers Trapped at once
+T ok <root>/tests/16-concurrency/actor/counter_test.nomi :: a counter actor / a restarted actor takes the calls queued when a sent change trapped
+T ok <root>/tests/16-concurrency/actor/counter_test.nomi :: a counter actor / an actor its supervisor will not restart answers Stopped
+T ok <root>/tests/16-concurrency/actor/counter_test.nomi :: a counter actor / an actor its supervisor gives up on answers Stopped
+T ok <root>/tests/16-concurrency/actor/counter_test.nomi :: a counter actor / a stopped actor answers Stopped
+T test result: ok. 8 passed, 0 failed
 T --- stderr ---
-T nomi: background task errored (attempt 1): line 51: `String.to_int("none")` found nothing — retrying in <jitter>
+T nomi: background task trapped (attempt 1): line 66: `String.to_int("none")` found nothing — retrying in <jitter>
+T nomi: background task trapped (attempt 1): line 66: `String.to_int("none")` found nothing — giving up
+T nomi: background task trapped (attempt 1): line 66: `String.to_int("none")` found nothing — retrying in <jitter>
+T nomi: background task trapped (attempt 2): line 66: `String.to_int("none")` found nothing — giving up
 T
-C 16-concurrency/actor/counter_actor.nomi
+C 16-concurrency/actor/lifecycle_test.nomi
+E 0
+N 7
+H a67de67a2f10335bbfaea9ed93f83353db4d9d0efad13e88fc40dc30bffb7b4b
+T ok <root>/tests/16-concurrency/actor/lifecycle_test.nomi :: an actor's start and end / on_stop sees the last value, and the block waits for it
+T ok <root>/tests/16-concurrency/actor/lifecycle_test.nomi :: an actor's start and end / on_stop runs after Actor.stop
+T ok <root>/tests/16-concurrency/actor/lifecycle_test.nomi :: an actor's start and end / a sent change that traps ends a block's actor without on_stop
+T ok <root>/tests/16-concurrency/actor/lifecycle_test.nomi :: an actor's start and end / an actor on an owner that has ended never starts, and on_stop never runs
+T ok <root>/tests/16-concurrency/actor/lifecycle_test.nomi :: an actor's start and end / a trap in on_stop is a trap of the actor's task
+T ok <root>/tests/16-concurrency/actor/lifecycle_test.nomi :: an actor's start and end / a trap in on_start ends the task before any change
+T ok <root>/tests/16-concurrency/actor/lifecycle_test.nomi :: an actor its supervisor restarts / on_stop runs once, at the end of the last start
+T test result: ok. 7 passed, 0 failed
+T --- stderr ---
+T nomi: background task trapped (attempt 1): line 66: `String.to_int("none")` found nothing — retrying in <jitter>
+T
+C 16-concurrency/actor/owner_test.nomi
+E 0
+N 2
+H 2530bbd5c03cbb8afc5ffa5dcbc050bca37375b58f0b7ee1c0c7ac0f37cb81bb
+T ok <root>/tests/16-concurrency/actor/owner_test.nomi :: an on_stop function reaches what an earlier actor started under itself
+T ok <root>/tests/16-concurrency/actor/owner_test.nomi :: what an earlier actor started under the block's scope has closed first
+T test result: ok. 2 passed, 0 failed
+T
+C 16-concurrency/actor/restart_test.nomi
+E 0
+N 9
+H 8ec9477a5c3de71c28b46d6a5292f499b6253df56ea76061606b30277fb3fca7
+T ok <root>/tests/16-concurrency/actor/restart_test.nomi :: an actor its supervisor starts again / on_start arms the timer again, once
+T ok <root>/tests/16-concurrency/actor/restart_test.nomi :: an actor its supervisor starts again / a tick queued behind the change that crashes the actor is dropped
+T ok <root>/tests/16-concurrency/actor/restart_test.nomi :: an actor its supervisor starts again / a change another task sent with send_after arrives after the crash
+T ok <root>/tests/16-concurrency/actor/restart_test.nomi :: an actor its supervisor starts again / callers waiting when a sent change traps answer Stopped
+T ok <root>/tests/16-concurrency/actor/restart_test.nomi :: an actor its supervisor starts again / what a change made before it trapped is not kept
+T ok <root>/tests/16-concurrency/actor/restart_test.nomi :: an actor its supervisor starts again / on_restart makes the state of each new start
+T ok <root>/tests/16-concurrency/actor/restart_test.nomi :: an actor its supervisor starts again / on_restart can go back to the state it was started with
+T ok <root>/tests/16-concurrency/actor/restart_test.nomi :: an actor its supervisor starts again / a trap in on_start keeps the state for the start after it
+T ok <root>/tests/16-concurrency/actor/restart_test.nomi :: an actor its supervisor starts again / on_stop runs again with the last state after it traps
+T test result: ok. 9 passed, 0 failed
+T --- stderr ---
+T nomi: background task trapped (attempt 1): line 64: `String.to_int("none")` found nothing — retrying in <jitter>
+T nomi: background task trapped (attempt 1): line 64: `String.to_int("none")` found nothing — retrying in <jitter>
+T nomi: background task trapped (attempt 1): line 64: `String.to_int("none")` found nothing — retrying in <jitter>
+T nomi: background task trapped (attempt 1): line 64: `String.to_int("none")` found nothing — retrying in <jitter>
+T nomi: background task trapped (attempt 1): line 88: `String.to_int("none")` found nothing — retrying in <jitter>
+T nomi: background task trapped (attempt 1): line 64: `String.to_int("none")` found nothing — retrying in <jitter>
+T nomi: background task trapped (attempt 2): line 64: `String.to_int("none")` found nothing — retrying in <jitter>
+T nomi: background task trapped (attempt 1): line 64: `String.to_int("none")` found nothing — retrying in <jitter>
+T nomi: background task trapped (attempt 1): line 64: `String.to_int("none")` found nothing — retrying in <jitter>
+T nomi: background task trapped (attempt 2): line 71: `String.to_int("none")` found nothing — retrying in <jitter>
+T nomi: background task trapped (attempt 1): line 64: `String.to_int("none")` found nothing — retrying in <jitter>
+T nomi: background task trapped (attempt 2): line 79: `String.to_int("none")` found nothing — retrying in <jitter>
+T
+C 16-concurrency/actor/send_after_test.nomi
+E 0
+N 5
+H 797951d08697fd78eafe004031698b38864f3342d70bb9ca7cb735beea8e7267
+T ok <root>/tests/16-concurrency/actor/send_after_test.nomi :: a change sent later / send_after sends at its time and not before
+T ok <root>/tests/16-concurrency/actor/send_after_test.nomi :: a change sent later / send_after to an actor that has stopped is dropped
+T ok <root>/tests/16-concurrency/actor/send_after_test.nomi :: a change sent later / a block ends with a send_after still pending
+T ok <root>/tests/16-concurrency/actor/send_after_test.nomi :: a change sent later / send_after on a full inbox queues past its size
+T ok <root>/tests/16-concurrency/actor/send_after_test.nomi :: a change sent later / send_or_drop answers Ok(False) on a full inbox, and what it queued runs
+T test result: ok. 5 passed, 0 failed
+T
+C 16-concurrency/actor/ticker.nomi
 E 0
 N 0
-H 0c2509cd2e409c34a39df0e469abbbd27c728dc267791bbd372ed7934b35bbf6
-T count: Ok(2)
+H 5bc28577e9abe30f8d0593a18b67f915125603ff4ff63657c6a05d109d2e35f8
+T ticks: Ok(0)
 T
-C 16-concurrency/actor/counter_agent.nomi
+C 16-concurrency/actor/undelivered_test.nomi
 E 0
-N 0
-H 0c2509cd2e409c34a39df0e469abbbd27c728dc267791bbd372ed7934b35bbf6
-T count: Ok(2)
+N 4
+H 55517d819651266c769e2e3c3e1f66d7efe1d14eec4ab1c385ae85611f7d4aa3
+T ok <root>/tests/16-concurrency/actor/undelivered_test.nomi :: an answer nobody read / a caller canceled before the answer leaves nothing lent
+T ok <root>/tests/16-concurrency/actor/undelivered_test.nomi :: an answer nobody read / a caller canceled as the answer comes gets the item or the pool takes it back
+T ok <root>/tests/16-concurrency/actor/undelivered_test.nomi :: an answer nobody read / a caller that read its answer keeps the item
+T ok <root>/tests/16-concurrency/actor/undelivered_test.nomi :: callers canceled at any point leave nothing lent
+T test result: ok. 4 passed, 0 failed
 T
-C 16-concurrency/channel_markers_test.nomi
+C 16-concurrency/actor/when_ready_test.nomi
 E 0
-N 3
-H f913e2dbf2326ab803ca174d5ec5c0cb475173dd3b2ce9f79cfeb46452fe8d1d
-T ok <root>/tests/16-concurrency/channel_markers_test.nomi :: a marker is a tuple part and a record field
-T ok <root>/tests/16-concurrency/channel_markers_test.nomi :: markers are elements of pairs and sets
-T ok <root>/tests/16-concurrency/channel_markers_test.nomi :: a pattern names a marker payload
-T test result: ok. 3 passed, 0 failed
+N 15
+H 5890cd892459661090ce4e3a83e7918e49ebd1611abefc3064abdfa76eead168
+T ok <root>/tests/16-concurrency/actor/when_ready_test.nomi :: callers that wait / a caller whose value is ready is answered at once
+T ok <root>/tests/16-concurrency/actor/when_ready_test.nomi :: callers that wait / a caller waits until a change makes its value ready
+T ok <root>/tests/16-concurrency/actor/when_ready_test.nomi :: callers that wait / a newer caller whose key arrives is answered while an older one waits
+T ok <root>/tests/16-concurrency/actor/when_ready_test.nomi :: callers that wait / after a caller is answered the oldest is tried again first
+T ok <root>/tests/16-concurrency/actor/when_ready_test.nomi :: callers that wait / a new caller is tried on its own, and a get or a trapped change tries nobody
+T ok <root>/tests/16-concurrency/actor/when_ready_test.nomi :: callers that wait / a caller that gives up takes nothing
+T ok <root>/tests/16-concurrency/actor/when_ready_test.nomi :: callers that wait / callers that give up take no turn after a change
+T ok <root>/tests/16-concurrency/actor/when_ready_test.nomi :: callers that wait / an attempt that traps answers only its own caller
+T ok <root>/tests/16-concurrency/actor/when_ready_test.nomi :: callers that wait / callers still waiting when the actor stops answer Stopped
+T ok <root>/tests/16-concurrency/actor/when_ready_test.nomi :: callers that wait / an attempt that calls another actor waits for it on every run
+T ok <root>/tests/16-concurrency/actor/when_ready_test.nomi :: callers that wait / a get waits until a change makes its value ready, and takes nothing
+T ok <root>/tests/16-concurrency/actor/when_ready_test.nomi :: callers that wait / an update waits until its change can be made
+T ok <root>/tests/16-concurrency/actor/when_ready_test.nomi :: callers that wait / a waiting get that is answered tries no other caller again
+T ok <root>/tests/16-concurrency/actor/when_ready_test.nomi :: callers that wait / a get whose function traps answers Trapped, and the actor keeps its value
+T ok <root>/tests/16-concurrency/actor/when_ready_test.nomi :: callers that wait / a waiting get that is canceled leaves the actor serving others
+T test result: ok. 15 passed, 0 failed
 T
 C 16-concurrency/concurrent_diagnostics/concurrent_diagnostics_test.nomi
 E 0
 N 3
-H 134a6abfae5aa8c75ca356120ea1ea6f10154d7ae1af893f0a30b9daf9ddcb95
-T ok <root>/tests/16-concurrency/concurrent_diagnostics/concurrent_diagnostics_test.nomi :: spawn is only allowed inside concurrent blocks
+H 4c648ff6a81778669aa706b5dc5db996308d08d2d3f85668ea30c8b77c1d86ff
+T ok <root>/tests/16-concurrency/concurrent_diagnostics/concurrent_diagnostics_test.nomi :: a concurrent block names its scope
 T ok <root>/tests/16-concurrency/concurrent_diagnostics/concurrent_diagnostics_test.nomi :: task values cannot escape their concurrent block
 T ok <root>/tests/16-concurrency/concurrent_diagnostics/concurrent_diagnostics_test.nomi :: task bindings must be awaited
 T test result: ok. 3 passed, 0 failed
@@ -4199,17 +4254,15 @@ T nomi run: <root>/tests/16-concurrency/concurrent_diagnostics/test_helpers.nomi
 T
 C 16-concurrency/concurrent_runtime_test.nomi
 E 0
-N 8
-H 3447095de3277a0441d85b4a5c48ed35bd53eee1feb33be821390c947c707d7c
-T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: unbuffered send and receive meet across two tasks
-T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: producer consumer pipeline drains after channel close
+N 6
+H e3437557cf17e81f4ef4b6dc1bf719d21680042af48ca2ce1c81900a23027f28
 T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: parallel sleepers complete inside concurrent block
 T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: failed task cancels long sibling tasks
 T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: nested concurrent blocks observe parent cancellation
-T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: env context timeout cancels blocked channel receives
+T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: a timeout cancels tasks waiting on a stream
 T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: sibling cancellation is observable under a virtual clock / a short-circuit cancels its siblings instead of waiting for them
 T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: sibling cancellation is observable under a virtual clock / cancellation reaches tasks nested inside a canceled sibling
-T test result: ok. 8 passed, 0 failed
+T test result: ok. 6 passed, 0 failed
 T
 C 16-concurrency/jobs/app.nomi
 E 0
@@ -4220,25 +4273,36 @@ T
 C 16-concurrency/jobs/jobs_test.nomi
 E 0
 N 9
-H 804e40e90ccf49bd8286a81a44313e502989ec53dd390a75cc41a7b9e1211f7c
-T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / it runs a job enqueued after it starts
-T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / it runs a job enqueued before it starts
-T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / a completed job is marked completed
-T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / a retry waits its backoff with the attempt counted
-T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / a discard is final
-T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / a trap is a retry that names the trap
-T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / a job past its timeout is canceled and retried
-T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / two handlers of one kind are an error, and nothing starts
+H 37f5a9a2dee7d65c2f50a5556f8cb3236616d564cf7d6cc0f566c4f30a523833
+T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory store / it runs a job enqueued after it starts
+T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory store / it runs a job enqueued before it starts
+T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory store / a completed job is marked completed
+T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory store / a retry waits its backoff with the attempt counted
+T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory store / a discard is final
+T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory store / a trap is a retry that names the trap
+T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory store / a job past its timeout is canceled and retried
+T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory store / two jobs of one kind are an error, and nothing starts
 T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker with a start rate / it starts no more jobs a second than its rate
 T test result: ok. 9 passed, 0 failed
+T
+C 16-concurrency/jobs/restart_test.nomi
+E 0
+N 2
+H e2524e837132afc54b374e3ee6b4b20ba4c04954ca8123f7c6e7169ff4255996
+T ok <root>/tests/16-concurrency/jobs/restart_test.nomi :: a worker whose claimer crashes / a claimer started again counts the jobs still running
+T ok <root>/tests/16-concurrency/jobs/restart_test.nomi :: a worker whose claimer crashes / a claimer started again still looks for jobs due later
+T test result: ok. 2 passed, 0 failed
+T --- stderr ---
+T nomi: background task trapped (attempt 1): line 141: `NonZeroInt.option_from(n - store.crash_at)` found nothing — retrying in <jitter>
+T nomi: background task trapped (attempt 1): line 141: `NonZeroInt.option_from(n - store.crash_at)` found nothing — retrying in <jitter>
 T
 C 16-concurrency/jobs/schedules_test.nomi
 E 0
 N 14
-H e63e03b7f0bb4911fd3c52d7c6140d2db4c71fcf289e1f32e039d44e80c726d2
+H ac96415c21ecc91f03ea3f3e9aa3d632b8a15006c24e62cf5a6e2050f82d26d4
 T ok <root>/tests/16-concurrency/jobs/schedules_test.nomi :: a scheduler down across several ticks enqueues one job, for the latest
 T ok <root>/tests/16-concurrency/jobs/schedules_test.nomi :: with missed: .Skip it enqueues nothing for missed ticks, then the next on time
-T ok <root>/tests/16-concurrency/jobs/schedules_test.nomi :: a schedule the queue has no record of enqueues nothing until its next tick
+T ok <root>/tests/16-concurrency/jobs/schedules_test.nomi :: a schedule the store has no record of enqueues nothing until its next tick
 T ok <root>/tests/16-concurrency/jobs/schedules_test.nomi :: two schedulers stepping one schedule at once store each tick once
 T ok <root>/tests/16-concurrency/jobs/schedules_test.nomi :: a daily cron in New York runs a skipped 02:30 at 03:00, once
 T ok <root>/tests/16-concurrency/jobs/schedules_test.nomi :: every quarter hour across the spring change skips the missing hour
@@ -4247,63 +4311,103 @@ T ok <root>/tests/16-concurrency/jobs/schedules_test.nomi :: an hourly cron runs
 T ok <root>/tests/16-concurrency/jobs/schedules_test.nomi :: names, ranges, steps and lists pick the times a cron expression names
 T ok <root>/tests/16-concurrency/jobs/schedules_test.nomi :: a unique enqueue with a period stores one job per period
 T ok <root>/tests/16-concurrency/jobs/schedules_test.nomi :: run_queued runs the highest priority first, then the oldest
-T ok <root>/tests/16-concurrency/jobs/schedules_test.nomi :: a kept key outlives its job, and a live one does not
-T ok <root>/tests/16-concurrency/jobs/schedules_test.nomi :: schedules on two workers over one queue / two workers running one schedule enqueue each tick once
-T ok <root>/tests/16-concurrency/jobs/schedules_test.nomi :: schedules on two workers over one queue / a worker that starts after missed ticks enqueues one job, for the latest
+T ok <root>/tests/16-concurrency/jobs/schedules_test.nomi :: a key held until its job is deleted outlives the job's run, and one held until it finishes does not
+T ok <root>/tests/16-concurrency/jobs/schedules_test.nomi :: schedules on two workers over one store / two workers running one schedule enqueue each tick once
+T ok <root>/tests/16-concurrency/jobs/schedules_test.nomi :: schedules on two workers over one store / a worker that starts after missed ticks enqueues one job, for the latest
 T test result: ok. 14 passed, 0 failed
 T
-C 16-concurrency/message_loop/counter_app.nomi
+C 16-concurrency/jobs/shutdown_test.nomi
+E 0
+N 1
+H 9e75c1b56214d62a6ff0195d420db7d821563af3ae550e6d8f798639fcfc0c3a
+T ok <root>/tests/16-concurrency/jobs/shutdown_test.nomi :: a job running at shutdown is released after the grace period
+T test result: ok. 1 passed, 0 failed
+T
+C 16-concurrency/owner/app.nomi
 E 0
 N 0
-H 1dc6dafbfcd3a3b2e557e558823e82a38e5365840f428194b7236d338c233f77
-T count=12
+H f0739a8734261150b03fd74944d54d48b45c8092b8cfdac2486b2659794ec4f3
+T Ok(3)
 T
-C 16-concurrency/message_loop/message_loop_test.nomi
+C 16-concurrency/owner/owner_test.nomi
 E 0
-N 4
-H 8201765c4d618229455f9519589e009454402f4138ed0a13a0ce9efac28b6119
-T ok <root>/tests/16-concurrency/message_loop/message_loop_test.nomi :: a message-driven worker / messages accumulate into state a caller can read back
-T ok <root>/tests/16-concurrency/message_loop/message_loop_test.nomi :: a message-driven worker / each caller gets its own reply
-T ok <root>/tests/16-concurrency/message_loop/message_loop_test.nomi :: a message-driven worker / a handler that breaks restarts the worker with fresh state
-T ok <root>/tests/16-concurrency/message_loop/message_loop_test.nomi :: a message-driven worker / a call observes every cast queued before it
-T test result: ok. 4 passed, 0 failed
-T --- stderr ---
-T nomi: background task errored (attempt 1): line 103: `NonZeroInt.option_from(0)` found nothing — retrying in <jitter>
+N 6
+H 88c7d6da98ef20ead188400c4b657a8bfe6a4b9e6148b26af18c2ffc7716c340
+T ok <root>/tests/16-concurrency/owner/owner_test.nomi :: a task spawned on the scope from the block's body
+T ok <root>/tests/16-concurrency/owner/owner_test.nomi :: a helper that takes an Owner starts its task in the caller's block
+T ok <root>/tests/16-concurrency/owner/owner_test.nomi :: an Owner kept past its block starts nothing
+T ok <root>/tests/16-concurrency/owner/owner_test.nomi :: an actor in a named block works as in a bare one
+T ok <root>/tests/16-concurrency/owner/owner_test.nomi :: on a virtual clock / a task spawned on the outer scope outlives the inner block
+T ok <root>/tests/16-concurrency/owner/owner_test.nomi :: under a supervisor / the same helper starts its task under the app's supervisor
+T test result: ok. 6 passed, 0 failed
 T
-C 16-concurrency/select_test.nomi
+C 16-concurrency/self_holding_test.nomi
 E 0
-N 14
-H e9079dcd16bc19d9e200c983875f4e8558a4f6486135a0ef3867edcd9e9ae4cd
-T ok <root>/tests/16-concurrency/select_test.nomi :: the first listed ready arm wins
-T ok <root>/tests/16-concurrency/select_test.nomi :: arms over channels of different element types share one result
-T ok <root>/tests/16-concurrency/select_test.nomi :: a closed channel is ready with None, a send on one with ChannelClosed
-T ok <root>/tests/16-concurrency/select_test.nomi :: a send arm waits for room in the buffer
-T ok <root>/tests/16-concurrency/select_test.nomi :: a zero timer listed last makes a select that never waits
-T ok <root>/tests/16-concurrency/select_test.nomi :: receive_within tells a value, a closed channel and a timeout apart
-T ok <root>/tests/16-concurrency/select_test.nomi :: a select takes a non-empty list of arms
-T ok <root>/tests/16-concurrency/select_test.nomi :: timers on the virtual clock / a timer fires when nothing else is ready
-T ok <root>/tests/16-concurrency/select_test.nomi :: timers on the virtual clock / a value that arrives first beats the timer
-T ok <root>/tests/16-concurrency/select_test.nomi :: timers on the virtual clock / the shorter of two timers fires
-T ok <root>/tests/16-concurrency/select_test.nomi :: timers on the virtual clock / receive_within waits out its duration
-T ok <root>/tests/16-concurrency/select_test.nomi :: timers on the virtual clock / a task waiting in a select is canceled with its block
-T ok <root>/tests/16-concurrency/select_test.nomi :: rotating the arms serves both channels
-T ok <root>/tests/16-concurrency/select_test.nomi :: an arm takes named arguments, in any order
-T test result: ok. 14 passed, 0 failed
+N 2
+H 5eda38fc08974e3afe2beed2b47d6b16071f853dfd53a56cb7bbd050c608ff33
+T ok <root>/tests/16-concurrency/self_holding_test.nomi :: a struct field holds an actor of its own struct
+T ok <root>/tests/16-concurrency/self_holding_test.nomi :: a variant carries an actor of its own enum
+T test result: ok. 2 passed, 0 failed
 T
-C 16-concurrency/self_channel_test.nomi
+C 16-concurrency/streams/app.nomi
 E 0
-N 3
-H 3d3410ee2bf9cc8e18f6d50d6f965d4ca59398850e19dcbad2174ac45fcd5aa8
-T ok <root>/tests/16-concurrency/self_channel_test.nomi :: a variant carries a channel of its own enum
-T ok <root>/tests/16-concurrency/self_channel_test.nomi :: a struct field holds a channel of its own struct
-T ok <root>/tests/16-concurrency/self_channel_test.nomi :: a message brings its reply channel to a task
-T test result: ok. 3 passed, 0 failed
+N 0
+H 94675e3c256d9b0ce4864d8cf7d157fa310e89e400d3db4503e97e317070dfe2
+T Some(streamed)
+T
+C 16-concurrency/streams/streams_test.nomi
+E 0
+N 17
+H 0ed5f20e1136aaaf57c1ecbdf1de4cd6154969b5a53dbea8915e5fa943e415c4
+T ok <root>/tests/16-concurrency/streams/streams_test.nomi :: values arrive in the order they were emitted
+T ok <root>/tests/16-concurrency/streams/streams_test.nomi :: the end of the producer ends the stream after its values
+T ok <root>/tests/16-concurrency/streams/streams_test.nomi :: a consumer that stops early leaves the rest in the stream
+T ok <root>/tests/16-concurrency/streams/streams_test.nomi :: iter with take, then stop
+T ok <root>/tests/16-concurrency/streams/streams_test.nomi :: stop unwinds a producer waiting in emit and runs its defer
+T ok <root>/tests/16-concurrency/streams/streams_test.nomi :: a block with a deferred stop ends with values unread
+T ok <root>/tests/16-concurrency/streams/streams_test.nomi :: the end of its block stops a stream nobody reads to the end
+T ok <root>/tests/16-concurrency/streams/streams_test.nomi :: a stream made on an owner that has ended is empty
+T ok <root>/tests/16-concurrency/streams/streams_test.nomi :: a trap in the producer fails its block after the values it emitted
+T ok <root>/tests/16-concurrency/streams/streams_test.nomi :: with a virtual clock / the producer runs at most buffer + 1 values ahead of its reader
+T ok <root>/tests/16-concurrency/streams/streams_test.nomi :: with a virtual clock / next within a limit times out and leaves the value for later
+T ok <root>/tests/16-concurrency/streams/streams_test.nomi :: with a virtual clock / next within a limit answers a value that comes in time
+T ok <root>/tests/16-concurrency/streams/streams_test.nomi :: with a virtual clock / a value that arrives as the limit runs out is never lost
+T ok <root>/tests/16-concurrency/streams/streams_test.nomi :: with a virtual clock / a walk reads each value as it arrives
+T ok <root>/tests/16-concurrency/streams/streams_test.nomi :: with a virtual clock / a reader waiting in next is canceled with its task
+T ok <root>/tests/16-concurrency/streams/streams_test.nomi :: under a supervisor / a supervisor's stream hands over its values and ends
+T ok <root>/tests/16-concurrency/streams/streams_test.nomi :: under a supervisor / stop cancels a supervisor's producer
+T test result: ok. 17 passed, 0 failed
 T
 C 16-concurrency/supervisors/app.nomi
 E 0
 N 0
 H dc6b4b40e6ccca201c4fcf961650cc6d1c19fe3b9431bc0069b4784ee56cf984
 T audited 7
+T
+C 16-concurrency/supervisors/flush_test.nomi
+E 0
+N 6
+H 02f55f2dde2aabadd0ef0656d39c5e7f2b4d3299b1cd26bd9497200b1efe584e
+T ok <root>/tests/16-concurrency/supervisors/flush_test.nomi :: a supervisor that holds an actor / flush waits for the tasks and not for the actor
+T ok <root>/tests/16-concurrency/supervisors/flush_test.nomi :: a supervisor that holds an actor / with only the actor, flush returns at once
+T ok <root>/tests/16-concurrency/supervisors/flush_test.nomi :: a supervisor that holds an actor / a task started on the actor's owner is waited for
+T ok <root>/tests/16-concurrency/supervisors/flush_test.nomi :: a supervisor that holds an actor / work a flushed task spawns is waited for
+T ok <root>/tests/16-concurrency/supervisors/flush_test.nomi :: a supervisor that holds an actor / a flush given up on cancels nothing
+T ok <root>/tests/16-concurrency/supervisors/flush_test.nomi :: a supervisor of one slot that holds an actor / the actor takes no slot, so the tasks run
+T test result: ok. 6 passed, 0 failed
+T
+C 16-concurrency/supervisors/one_slot.nomi
+E 0
+N 0
+H d0895210ce55e4d4c364aa07e5d75baaee1ef87b550deda27513e1a0997c688f
+T dbg line 39: Supervisor.flush(OneSlot.audit) = Unit
+T dbg line 40: written() = Ok(3)
+T
+C 16-concurrency/supervisors/shared.nomi
+E 0
+N 0
+H 9d57ca55965a3437af05f8a9357252511d2df3fee1705b6e358cf9cf71854d3c
+T flushed, total 3
 T
 C 16-concurrency/supervisors/supervisors_test.nomi
 E 0
@@ -4320,8 +4424,8 @@ T test result: ok. 7 passed, 0 failed
 T
 C 16-concurrency/task_helpers_test.nomi
 E 0
-N 19
-H 4876687950a64b33dda149b265dfbf2e3f58ca3febfa5f52562325d234d1edc8
+N 17
+H ba7d806bced48c7e100d13bc6bbb6402ac432faf453cd9d841f4bc7f0734ea20
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.await_all_ok / every Ok answers in the order of the tasks
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.await_all_ok / the first Err to finish answers, not the first in the list
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.await_all_ok / an Err cancels the tasks still running and waits for them
@@ -4332,16 +4436,14 @@ T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.race / the loser
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.race / a body that traps first ends the race with its fault
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.race / a loser is canceled before it can trap
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.race / canceling the caller cancels every body
-T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.within / a body that finishes in time answers Ok
-T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.within / a wait that runs out answers TimedOut and stops the body
-T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.within / a body that traps in time ends the call with its fault
+T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.with_timeout / a body that finishes in time answers Ok
+T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.with_timeout / a wait that runs out answers TimedOut and stops the body
+T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.with_timeout / a body that traps in time ends the call with its fault
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: timer.every / a quick job runs on the interval
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: timer.every / the wait starts when the job ends
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: timer.every / canceling the caller stops the wait at once
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: timer.every / a job that traps ends every with its fault
-T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Receiver.iter / a walk reads each value as it arrives, until the channel closes
-T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Receiver.iter / a consumer that stops early leaves the rest on the channel
-T test result: ok. 19 passed, 0 failed
+T test result: ok. 17 passed, 0 failed
 T
 C 16-concurrency/task_stream_test.nomi
 E 0
@@ -4358,15 +4460,23 @@ T
 C 16-concurrency/task_stream_unordered_test.nomi
 E 0
 N 7
-H 887c6a2db6b4c75f79a4b92c8e5def304025faa0908b045be2383200ec33496e
+H e024bdfe6db8e3cce9351f5a2aa63e50a6bcaa505b4e11d5057ac48dbf6240be
 T ok <root>/tests/16-concurrency/task_stream_unordered_test.nomi :: Task.stream with ordered: False / results come in the order the calls finish
 T ok <root>/tests/16-concurrency/task_stream_unordered_test.nomi :: Task.stream with ordered: False / a quick call never waits behind a slow one, and at most max_running run
-T ok <root>/tests/16-concurrency/task_stream_unordered_test.nomi :: Task.stream with ordered: False / a trailing capture is the function
+T ok <root>/tests/16-concurrency/task_stream_unordered_test.nomi :: Task.stream with ordered: False / a trailing lambda is the function
 T ok <root>/tests/16-concurrency/task_stream_unordered_test.nomi :: Task.stream with ordered: False / a slow consumer holds the source back
 T ok <root>/tests/16-concurrency/task_stream_unordered_test.nomi :: Task.stream with ordered: False / a consumer that stops early cancels the tasks still running
 T ok <root>/tests/16-concurrency/task_stream_unordered_test.nomi :: Task.stream with ordered: False / a task that traps ends the walk when it traps
 T ok <root>/tests/16-concurrency/task_stream_unordered_test.nomi :: Task.stream with ordered: False / without ordered, results come in the source's order
 T test result: ok. 7 passed, 0 failed
+T
+C 16-concurrency/unobserved_failure_test.nomi
+E 0
+N 2
+H 6d0f0371df8d3b00d83352ccf9612d449f199697e926734a8aeaab668e3ec337
+T ok <root>/tests/16-concurrency/unobserved_failure_test.nomi :: a trap no code read fails the block at its end
+T ok <root>/tests/16-concurrency/unobserved_failure_test.nomi :: a trap read with Task.outcome does not fail the block
+T test result: ok. 2 passed, 0 failed
 T
 C 17-typed-literals/fragments_test.nomi
 E 0
@@ -4983,8 +5093,8 @@ T test result: ok. 16 passed, 0 failed
 T
 C 20-data-access/transactions_test.nomi
 E 0
-N 22
-H 3a6b0954bb6d0971f7fb1f5232f7bb54b5f0bce2936378cd68d94b3ac0d099a7
+N 23
+H 4efd9f7f1787a1a5ff8ba9727e63cd86ee57a66777c0378788f5fc36dae7cd43
 T ok <root>/tests/20-data-access/transactions_test.nomi :: the fake records every statement and answers with no rows
 T ok <root>/tests/20-data-access/transactions_test.nomi :: a fake answers each statement with the function it was given
 T ok <root>/tests/20-data-access/transactions_test.nomi :: each_row stops when the callback answers False
@@ -4993,7 +5103,7 @@ T ok <root>/tests/20-data-access/transactions_test.nomi :: a transaction rolls b
 T ok <root>/tests/20-data-access/transactions_test.nomi :: a transaction rolls back when its body traps
 T ok <root>/tests/20-data-access/transactions_test.nomi :: a transaction inside a transaction is a savepoint
 T ok <root>/tests/20-data-access/transactions_test.nomi :: a savepoint committed inside a transaction rolled back is rolled back with it
-T ok <root>/tests/20-data-access/transactions_test.nomi :: a finished transaction refuses commit and statements, and its rollback is a no-op
+T ok <root>/tests/20-data-access/transactions_test.nomi :: a transaction's Conn kept after its body returns refuses statements and transactions
 T ok <root>/tests/20-data-access/transactions_test.nomi :: the fake passes the conformance suite
 T ok <root>/tests/20-data-access/transactions_test.nomi :: the suite names its rules
 T ok <root>/tests/20-data-access/transactions_test.nomi :: the suite closes every connection it opens
@@ -5005,9 +5115,10 @@ T ok <root>/tests/20-data-access/transactions_test.nomi :: a closed connection's
 T ok <root>/tests/20-data-access/transactions_test.nomi :: a deferred close_quietly closes the connection on Ok and on Err
 T ok <root>/tests/20-data-access/transactions_test.nomi :: a deferred close_quietly closes the connection when the body traps
 T ok <root>/tests/20-data-access/transactions_test.nomi :: a transaction commits before the deferred close
-T ok <root>/tests/20-data-access/transactions_test.nomi :: a connection setup opens and a defer closes / the connection is open while the test runs
-T ok <root>/tests/20-data-access/transactions_test.nomi :: a connection setup opens and a defer closes / each test has its own connection
-T test result: ok. 22 passed, 0 failed
+T ok <root>/tests/20-data-access/transactions_test.nomi :: a new fake is open and has run nothing
+T ok <root>/tests/20-data-access/transactions_test.nomi :: a setup makes a directory and a defer removes it / the directory is there while the test runs
+T ok <root>/tests/20-data-access/transactions_test.nomi :: a setup makes a directory and a defer removes it / each test has its own directory
+T test result: ok. 23 passed, 0 failed
 T
 C 20-data-access/uuid_test.nomi
 E 0
@@ -6325,8 +6436,8 @@ T
 C exercism/piecing-it-together/piecing_it_together.nomi
 E 0
 N 1
-H 9ed4f7163f2aed26ef710d7acd96e1ffa24c700c49aae47ed5f76c12e785e533
-T ok <root>/tests/exercism/piecing-it-together/piecing_it_together.nomi :: jigsaw_data //! test line 41
+H 652ade7b698f3b54b8c0fc7bd7dc7dc4afc55a97ba5198625dda1e8f4631380e
+T ok <root>/tests/exercism/piecing-it-together/piecing_it_together.nomi :: jigsaw_data //! test lines 41-42
 T test result: ok. 1 passed, 0 failed
 T
 C exercism/piecing-it-together/piecing_it_together_test.nomi

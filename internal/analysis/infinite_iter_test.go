@@ -42,7 +42,7 @@ func TestInfiniteIter_Rejected(t *testing.T) {
 		// Each source.
 		{"repeat", "_ = Iter.repeat(1) |> Iter.to_list()", "Iter.to_list", "Iter.repeat"},
 		{"from", "_ = Iter.from(0) |> Iter.to_list()", "Iter.to_list", "Iter.from"},
-		{"iterate", "_ = Iter.iterate(1, &(&1 * 2)) |> Iter.to_list()", "Iter.to_list", "Iter.iterate"},
+		{"iterate", "_ = Iter.iterate(1, fn x -> x * 2) |> Iter.to_list()", "Iter.to_list", "Iter.iterate"},
 		{"iterate lambda", "_ = Iter.iterate(1, fn n -> n + 1) |> Iter.count()", "Iter.count", "Iter.iterate"},
 		{"Range.from", "_ = Range.from(1) |> Iter.to_list()", "Iter.to_list", "Range.from"},
 		{"Range.from a negative start", "_ = Range.from(-1) |> Iter.to_list()", "Iter.to_list", "Range.from"},
@@ -63,13 +63,13 @@ func TestInfiniteIter_Rejected(t *testing.T) {
 		{"cycle of a map literal", "_ = {1 => 2} |> Iter.cycle() |> Iter.to_list()", "Iter.to_list", "Iter.cycle"},
 		{"cycle of an infinite source", "_ = Iter.from(0) |> Iter.cycle() |> Iter.to_list()", "Iter.to_list", "Iter.from"},
 		// Each keeping adapter.
-		{"map", "_ = Iter.from(0) |> Iter.map(&(&1 * 2)) |> Iter.to_list()", "Iter.to_list", "Iter.from"},
+		{"map", "_ = Iter.from(0) |> Iter.map(fn x -> x * 2) |> Iter.to_list()", "Iter.to_list", "Iter.from"},
 		{"filter", "_ = Iter.from(0) |> Iter.filter(fn x -> x > 3) |> Iter.to_list()", "Iter.to_list", "Iter.from"},
 		{"drop", "_ = Iter.from(0) |> Iter.drop(2) |> Iter.to_list()", "Iter.to_list", "Iter.from"},
-		{"drop_while", "_ = Iter.from(0) |> Iter.drop_while(&(&1 < 10)) |> Iter.to_list()", "Iter.to_list", "Iter.from"},
+		{"drop_while", "_ = Iter.from(0) |> Iter.drop_while(fn x -> x < 10) |> Iter.to_list()", "Iter.to_list", "Iter.from"},
 		{"with_index", "_ = Iter.from(0) |> Iter.with_index() |> Iter.to_list()", "Iter.to_list", "Iter.from"},
 		{"scan", "_ = Iter.from(0) |> Iter.scan(0, fn total, x -> total + x) |> Iter.to_list()", "Iter.to_list", "Iter.from"},
-		{"chunk_by", "_ = Iter.from(0) |> Iter.chunk_by(&(&1 / 4)) |> Iter.to_list()", "Iter.to_list", "Iter.from"},
+		{"chunk_by", "_ = Iter.from(0) |> Iter.chunk_by(fn x -> x / 4) |> Iter.to_list()", "Iter.to_list", "Iter.from"},
 		{"flat_map", "_ = Iter.from(0) |> Iter.flat_map(fn x -> [x, x]) |> Iter.to_list()", "Iter.to_list", "Iter.from"},
 		{"flatten", "_ = Iter.repeat([1]) |> Iter.flatten() |> Iter.to_list()", "Iter.to_list", "Iter.repeat"},
 		{"Option.values", "_ = Iter.repeat(Option.Some(1)) |> Option.values() |> Iter.to_list()", "Iter.to_list", "Iter.repeat"},
@@ -77,7 +77,7 @@ func TestInfiniteIter_Rejected(t *testing.T) {
 		{"concat right", "_ = Iter.concat([1, 2], Iter.repeat(3)) |> Iter.to_list()", "Iter.to_list", "Iter.repeat"},
 		{"concat left", "_ = Iter.from(0) |> Iter.concat([1]) |> Iter.to_list()", "Iter.to_list", "Iter.from"},
 		{"zip of two", "_ = Iter.zip(Iter.from(0), Iter.repeat(\"a\")) |> Iter.to_list()", "Iter.to_list", "Iter.from"},
-		{"a long chain", "_ = Iter.from(0)\n    |> Iter.map(&(&1 * 2))\n    |> Iter.filter(&(&1 > 3))\n    |> Iter.with_index()\n    |> Iter.map(fn (i, _) -> i)\n    |> Iter.chunks(2)\n    |> Iter.flat_map(fn chunk -> chunk)\n    |> Iter.to_list()", "Iter.to_list", "Iter.from"},
+		{"a long chain", "_ = Iter.from(0)\n    |> Iter.map(fn x -> x * 2)\n    |> Iter.filter(fn x -> x > 3)\n    |> Iter.with_index()\n    |> Iter.map(fn (i, _) -> i)\n    |> Iter.chunks(2)\n    |> Iter.flat_map(fn chunk -> chunk)\n    |> Iter.to_list()", "Iter.to_list", "Iter.from"},
 		// Each terminal.
 		{"to_vector", "_ = Iter.from(0) |> Iter.to_vector()", "Iter.to_vector", "Iter.from"},
 		{"to_set", "_ = Iter.from(0) |> Iter.to_set()", "Iter.to_set", "Iter.from"},
@@ -87,7 +87,7 @@ func TestInfiniteIter_Rejected(t *testing.T) {
 		{"reverse", "_ = Iter.from(0) |> Iter.reverse()", "Iter.reverse", "Iter.from"},
 		{"sort", "_ = Iter.from(0) |> Iter.sort()", "Iter.sort", "Iter.from"},
 		{"sort_by", "_ = Iter.from(0) |> Iter.sort_by(fn x -> 0 - x)", "Iter.sort_by", "Iter.from"},
-		{"sort_with", "_ = Iter.from(0) |> Iter.sort_with(&Int.compare(&1, &2))", "Iter.sort_with", "Iter.from"},
+		{"sort_with", "_ = Iter.from(0) |> Iter.sort_with(Int.compare)", "Iter.sort_with", "Iter.from"},
 		{"partition", "_ = Iter.from(0) |> Iter.partition(fn x -> x > 1)", "Iter.partition", "Iter.from"},
 		{"group_by", "_ = Iter.from(0) |> Iter.group_by(fn x -> Int.remainder(x, 2))", "Iter.group_by", "Iter.from"},
 		{"frequencies", "_ = Iter.from(0) |> Iter.frequencies()", "Iter.frequencies", "Iter.from"},
@@ -102,13 +102,13 @@ func TestInfiniteIter_Rejected(t *testing.T) {
 		{"String.join", "_ = Iter.repeat(\"a\") |> String.join(\", \")", "String.join", "Iter.repeat"},
 		{"Result.partition", "ok: Result<Int, String> = Result.Ok(1)\n    _ = Iter.repeat(ok) |> Result.partition()", "Result.partition", "Iter.repeat"},
 		// Nested calls and named arguments.
-		{"nested", "_ = Iter.to_list(Iter.map(Iter.from(0), &(&1 + 1)))", "Iter.to_list", "Iter.from"},
+		{"nested", "_ = Iter.to_list(Iter.map(Iter.from(0), fn x -> x + 1))", "Iter.to_list", "Iter.from"},
 		{"nested zip", "_ = Iter.count(Iter.zip(Iter.from(0), Range.naturals()))", "Iter.count", "Iter.from"},
 		{"named separator", "_ = String.join(Iter.repeat(\"a\"), separator: \",\")", "String.join", "Iter.repeat"},
-		{"parenthesized", "_ = (Iter.from(0) |> Iter.map(&(&1 + 1))) |> Iter.to_list()", "Iter.to_list", "Iter.from"},
+		{"parenthesized", "_ = (Iter.from(0) |> Iter.map(fn x -> x + 1)) |> Iter.to_list()", "Iter.to_list", "Iter.from"},
 		// Local bindings.
 		{"one binding", "xs = Iter.repeat(5)\n    _ = xs |> Iter.to_list()", "Iter.to_list", "Iter.repeat"},
-		{"two bindings", "xs = Iter.from(0)\n    ys = xs |> Iter.map(&(&1 * 2))\n    _ = ys |> Iter.sum()", "Iter.sum", "Iter.from"},
+		{"two bindings", "xs = Iter.from(0)\n    ys = xs |> Iter.map(fn x -> x * 2)\n    _ = ys |> Iter.sum()", "Iter.sum", "Iter.from"},
 		{"a binding inside a lambda's body", "_ = [1]\n    |> Iter.map(fn n ->\n        xs = Iter.repeat(n)\n        xs |> Iter.to_list()\n    end)\n    |> Iter.to_list()", "Iter.to_list", "Iter.repeat"},
 		{"a shadowed binding", "xs = [1, 2]\n    xs = Iter.cycle(xs)\n    xs = Iter.cycle([1])\n    _ = Iter.to_list(xs)", "Iter.to_list", "Iter.cycle"},
 	} {
@@ -125,7 +125,7 @@ func TestInfiniteIter_Rejected(t *testing.T) {
 
 // The error is at the terminal, with the source as related information.
 func TestInfiniteIter_Positions(t *testing.T) {
-	src := "fn main()\n    xs = Iter.repeat(5)\n    _ = xs\n    |> Iter.map(&(&1 + 1))\n    |> Iter.to_list()\nend\n"
+	src := "fn main()\n    xs = Iter.repeat(5)\n    _ = xs\n    |> Iter.map(fn x -> x + 1)\n    |> Iter.to_list()\nend\n"
 	_, errs := checkSourceWithStdlib(src)
 	var found *analysis.TypeError
 	for i := range errs {
@@ -149,22 +149,22 @@ func TestInfiniteIter_Positions(t *testing.T) {
 func TestInfiniteIter_Accepted(t *testing.T) {
 	for name, src := range map[string]string{
 		"take":                       "fn main()\n    _ = Iter.repeat(1) |> Iter.take(3) |> Iter.to_list()\nend\n",
-		"take_while":                 "fn main()\n    _ = Iter.from(0) |> Iter.take_while(&(&1 < 3)) |> Iter.sum()\nend\n",
-		"take then map":              "fn main()\n    _ = Iter.from(0) |> Iter.take(3) |> Iter.map(&(&1 * 2)) |> Iter.to_list()\nend\n",
+		"take_while":                 "fn main()\n    _ = Iter.from(0) |> Iter.take_while(fn x -> x < 3) |> Iter.sum()\nend\n",
+		"take then map":              "fn main()\n    _ = Iter.from(0) |> Iter.take(3) |> Iter.map(fn x -> x * 2) |> Iter.to_list()\nend\n",
 		"map that can break":         "fn main()\n    _ = Iter.from(0)\n    |> Iter.map(fn x ->\n        if x > 2 then\n            break x\n        else\n            x\n        end\n    end)\n    |> Iter.to_list()\nend\n",
 		"filter that continues":      "fn main()\n    _ = Iter.from(0)\n    |> Iter.filter(fn x ->\n        if x > 2 then\n            continue\n        else\n            True\n        end\n    end)\n    |> Iter.to_list()\nend\n",
 		"iterate that can break":     "fn main()\n    _ = Iter.iterate(0, fn n ->\n        if n > 2 then\n            break n\n        else\n            n + 1\n        end\n    end)\n    |> Iter.to_list()\nend\n",
 		"reduce that can break":      "fn main()\n    _ = Iter.reduce(Iter.from(0), 0, fn total, x ->\n        if x > 4 then\n            break total\n        else\n            total + x\n        end\n    end)\nend\n",
 		"each that can break":        "fn main()\n    Iter.from(0)\n    |> Iter.each(fn x ->\n        if x > 4 then\n            break\n        else\n            Unit\n        end\n    end)\nend\n",
 		"a sensitive callback":       "fn stop(x: Int) -> Int\n    if x > 2 then\n        break x\n    else\n        x\n    end\nend\n\nfn main()\n    _ = Iter.from(0) |> Iter.map(stop) |> Iter.to_list()\nend\n",
-		"find":                       "fn main()\n    _ = Iter.find(Iter.from(0), &(&1 > 3))\nend\n",
+		"find":                       "fn main()\n    _ = Iter.find(Iter.from(0), fn x -> x > 3)\nend\n",
 		"first":                      "fn main()\n    _ = Iter.repeat(1) |> Iter.first()\nend\n",
-		"any_match?":                 "fn main()\n    _ = Iter.from(0) |> Iter.any_match?(&(&1 == 7))\nend\n",
-		"all_match?":                 "fn main()\n    _ = Iter.from(0) |> Iter.all_match?(&(&1 < 7))\nend\n",
+		"any_match?":                 "fn main()\n    _ = Iter.from(0) |> Iter.any_match?(fn x -> x == 7)\nend\n",
+		"all_match?":                 "fn main()\n    _ = Iter.from(0) |> Iter.all_match?(fn x -> x < 7)\nend\n",
 		"contains":                   "fn main()\n    _ = Iter.from(0) |> Iter.contains?(1_000)\nend\n",
 		"get":                        "fn main()\n    _ = Iter.from(0) |> Iter.get(4)\nend\n",
 		"empty?":                     "fn main()\n    _ = Iter.from(0) |> Iter.empty?()\nend\n",
-		"each_while?":                "fn main()\n    _ = Iter.each_while?(Iter.from(0), &(&1 < 3))\nend\n",
+		"each_while?":                "fn main()\n    _ = Iter.each_while?(Iter.from(0), fn x -> x < 3)\nend\n",
 		"infinite?":                  "fn main()\n    _ = Iter.from(0) |> Iter.infinite?()\nend\n",
 		"Option.collect":             "fn main()\n    _ = Range.naturals() |> Iter.map(fn n -> if n < 3 then Option.Some(n) else Option.None) |> Option.collect()\nend\n",
 		"a parameter":                "fn drain(xs: Iter<Int>) -> List<Int>\n    xs |> Iter.to_list()\nend\n\nfn main()\n    _ = drain(Iter.repeat(1))\nend\n",
@@ -178,7 +178,7 @@ func TestInfiniteIter_Accepted(t *testing.T) {
 
 		"chunks of a variable":          "fn main()\n    n: PositiveInt = 2\n    _ = Iter.from(0) |> Iter.chunks(n) |> Iter.take(1) |> Iter.to_list()\nend\n",
 		"cycle of an empty list":        "fn main()\n    xs: List<Int> = []\n    _ = [] |> Iter.cycle() |> Iter.to_list()\n    _ = xs\nend\n",
-		"cycle of a filter":             "fn main()\n    _ = [1, 2] |> Iter.filter(&(&1 > 1)) |> Iter.cycle() |> Iter.take(2) |> Iter.to_list()\nend\n",
+		"cycle of a filter":             "fn main()\n    _ = [1, 2] |> Iter.filter(fn x -> x > 1) |> Iter.cycle() |> Iter.take(2) |> Iter.to_list()\nend\n",
 		"cycle of a string":             "fn main()\n    _ = \"ab\" |> Iter.cycle() |> Iter.take(2) |> Iter.to_list()\nend\n",
 		"zip with a finite side":        "fn main()\n    _ = Iter.zip(Iter.from(0), [\"a\", \"b\"]) |> Iter.to_list()\nend\n",
 		"concat of two finite":          "fn main()\n    _ = Iter.concat([1], [2]) |> Iter.to_list()\nend\n",
@@ -202,18 +202,18 @@ func TestInfiniteIter_Accepted(t *testing.T) {
 func TestInfiniteIter_OtherSpellings(t *testing.T) {
 	for _, tc := range []struct{ name, src, want string }{
 		{
-			"Supervisor.spawn_all",
-			"import std::supervisors.Supervisor\n\nfn start(sup: Supervisor)\n    _ = Supervisor.spawn_all(sup, Iter.repeat(1), fn _x -> Unit)\nend\n",
-			infiniteMessage("Supervisor.spawn_all", "Iter.repeat"),
+			"Task.spawn_each",
+			"import std::tasks.{Owner, Task}\n\nfn start(owner: Owner)\n    _ = Task.spawn_each(owner, Iter.repeat(1), fn _x -> Unit)\nend\n",
+			infiniteMessage("Task.spawn_each", "Iter.repeat"),
 		},
 		{
-			"Supervisor.spawn_all piped",
-			"import std::supervisors.Supervisor\n\nfn start(sup: Supervisor)\n    _ = sup |> Supervisor.spawn_all(Iter.from(0), fn _x -> Unit)\nend\n",
-			infiniteMessage("Supervisor.spawn_all", "Iter.from"),
+			"Task.spawn_each piped",
+			"import\n    std::supervisors.Supervisor\n    std::tasks.Task\nend\n\nfn start(sup: Supervisor)\n    _ = sup |> Task.spawn_each(Iter.from(0), fn _x -> Unit)\nend\n",
+			infiniteMessage("Task.spawn_each", "Iter.from"),
 		},
 		{
 			"Task.spawn_all",
-			"import std::tasks.Task\n\nfn main()\n    _ = concurrent\n        Iter.repeat(1) |> Task.spawn_all(&(&1 * 2), max_running: 2) |> Task.await_all()\n    end\nend\n",
+			"import std::tasks.Task\n\nfn main()\n    _ = concurrent scope\n        Task.spawn_all(scope, Iter.repeat(1), fn x -> x * 2, max_running: 2) |> Task.await_all()\n    end\nend\n",
 			infiniteMessage("Task.spawn_all", "Iter.repeat"),
 		},
 		{

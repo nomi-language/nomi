@@ -217,7 +217,7 @@ fn render_block(out: Builder, doc: Doc, id: Int, has_next: Bool) -> Builder
 
             positions =
                 escapes
-                |> Iter.map(&(&1 - origin))
+                |> Iter.map(fn escape -> escape - origin)
                 |> Iter.sort()
 
             out

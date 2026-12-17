@@ -196,56 +196,88 @@ func TestParseVectorNamedSpread(t *testing.T) {
 	}
 }
 
-// operandDots is the `..` operands of n.
-func operandDots(n ast.Node) []*ast.CurrentValue {
-	var out []*ast.CurrentValue
+// oldNames is the identifiers named `old` in n.
+func oldNames(n ast.Node) int {
+	count := 0
 	ast.Inspect(n, func(n ast.Node) bool {
-		if cv, ok := n.(*ast.CurrentValue); ok && cv.Operand {
-			out = append(out, cv)
+		if id, ok := n.(*ast.Ident); ok && id.Name == "old" {
+			count++
 		}
 		return true
 	})
-	return out
+	return count
 }
 
-// A `..` followed by no operand, where an operand goes, is one: the value
-// already at the field or key of an update it is written in. What follows
-// it decides: a closing bracket, a comma, a binary operator, a pipe or a
-// line end.
-func TestParseCurrentValue_Operand(t *testing.T) {
+// `old` is a name to the parser wherever it stands: in an update's field or
+// key value, a lambda in one and a spread's head included, as outside
+// one. Whether it is the value already at a field or key is the checker's
+// answer (internal/analysis's current_value.go).
+func TestParseOld_IsAName(t *testing.T) {
 	for _, tc := range []struct {
-		src  string
-		want int
+		src   string
+		names int
 	}{
-		{`{..p, visits: .. + 1}`, 1},
-		{`{..p, visits: .. - 1}`, 1},
-		{`{..p, visits: ..-1}`, 1},
-		{`{..p, name: String.trim(..)}`, 1},
-		{`{..p, tags: .. |> List.reverse()}`, 1},
-		{`{..p, ok: .. == 1 or .. > 9}`, 2},
-		{`{..p, address: {.., street: rename(..)}}`, 1},
-		{`{..p, street: Option.map(m, fn s -> s + ..)}`, 1},
-		{`{..p, n: ..}`, 1},
-		{"{..p, n: f(\n  ..\n)}", 1},
-		{`{..m, "k" => .. + 1}`, 1},
-		{`[.. |> List.reverse()]`, 1},
-		{`[f(..), ..]`, 1},
+		{`{..p, visits: old + 1}`, 1},
+		{`{..p, ok: old == 1 or old > 9}`, 2},
+		{`{..p, address: {.., street: rename(old)}}`, 1},
+		{`{..p, street: Option.map(m, fn s -> s + old)}`, 1},
+		{`{..m, "k" => old + 1}`, 1},
+		{`{..p, a: {..old, b: 1}}`, 1},
+		{`Struct.update(p, {visits: old + 1})`, 1},
+		{`old + 1`, 1},
+		{`Point{x: old}`, 1},
+		{`{..old, a: 1}`, 1},
+		{`{..p, old:}`, 1},
+		{`f(old: 1)`, 0},
 	} {
 		t.Run(tc.src, func(t *testing.T) {
-			if got := operandDots(parseExpr(t, tc.src)); len(got) != tc.want {
-				t.Fatalf("%d operand `..`s, want %d", len(got), tc.want)
+			n := parseExpr(t, tc.src)
+			if got := oldNames(n); got != tc.names {
+				t.Fatalf("%d names `old`, want %d", got, tc.names)
 			}
 		})
 	}
 }
 
-// A `..` followed by an operand keeps its old meanings: a literal's spread,
+// A `..` where an operand goes is no value: the error, with its code,
+// says to write `old`, and its fix does.
+func TestParseDotDotOperand_IsAnError(t *testing.T) {
+	for _, tc := range []struct {
+		src string
+		col int
+	}{
+		{`{..p, visits: .. + 1}`, 15},
+		{`{..p, visits: ..-1}`, 15},
+		{`{..p, name: String.trim(..)}`, 25},
+		{`{..p, tags: .. |> List.reverse()}`, 13},
+		{`{..p, n: ..}`, 10},
+		{`{..m, "k" => .. + 1}`, 14},
+		{`[.. |> List.reverse()]`, 2},
+		{`f(..)`, 3},
+		{`x = .. + 1`, 5},
+	} {
+		t.Run(tc.src, func(t *testing.T) {
+			err := parseError(t, tc.src)
+			pe, ok := err.(ParseError)
+			if !ok {
+				t.Fatalf("%T %v, want a ParseError", err, err)
+			}
+			want := "`..` is not a value: write `old` for the value this field holds"
+			if pe.Code != DotDotOperandCode || pe.Message != want || pe.Line != 1 || pe.Col != tc.col {
+				t.Fatalf("%d:%d [%s] %q, want 1:%d [%s] %q", pe.Line, pe.Col, pe.Code, pe.Message, tc.col, DotDotOperandCode, want)
+			}
+			if pe.Fix == nil || len(pe.Fix.Edits) != 1 || pe.Fix.Edits[0].Text != "old" {
+				t.Errorf("fix = %+v, want one edit writing `old`", pe.Fix)
+			}
+		})
+	}
+}
+
+// A `..` followed by an operand keeps its meanings: a literal's spread,
 // a range's operator, and no open range.
 func TestParseCurrentValue_NotAnOperand(t *testing.T) {
 	for _, src := range []string{`[..xs, 1]`, `[..-1]`, `[1, ..]`, `{..p, a: 1}`, `{.., a: 1}`} {
-		if got := operandDots(parseExpr(t, src)); len(got) != 0 {
-			t.Errorf("%q: parsed %d operand `..`s", src, len(got))
-		}
+		parseExpr(t, src)
 	}
 	if _, ok := parseExpr(t, `a..b`).(*ast.RangeLit); !ok {
 		t.Errorf("a..b is not a range")

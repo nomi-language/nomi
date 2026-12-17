@@ -124,7 +124,7 @@ impl Named for Tagged<P> where P: Unit2
 end
 
 fn names(xs: List<Named>) -> List<String>
-    xs |> Iter.map(&Named.name(&1)) |> Iter.to_list()
+    xs |> Iter.map(Named.name) |> Iter.to_list()
 end
 
 fn main()
@@ -183,7 +183,7 @@ impl Named for Tagged<P> where P: Unit2
 end
 
 fn names(xs: List<Named>) -> List<String>
-    xs |> Iter.map(&Named.name(&1)) |> Iter.to_list()
+    xs |> Iter.map(Named.name) |> Iter.to_list()
 end
 
 fn main()

@@ -39,8 +39,6 @@ func TestPlaceArgs(t *testing.T) {
 			[]ast.Node{val(), &ast.Lambda{}}, 0, nil, []Type{TypeInt, TypeInt, TypeInt}, []int{0, 2}},
 		{"a parenthesized lambda routes as the lambda does",
 			[]ast.Node{val(), &ast.GroupedExpr{Expr: &ast.Lambda{}}}, 0, nil, []Type{TypeInt, TypeInt, TypeInt}, []int{0, 2}},
-		{"a field accessor routes as a lambda does",
-			[]ast.Node{&ast.FieldAccessor{}}, 0, nil, []Type{TypeInt, TypeInt}, []int{1}},
 		{"a function by name routes when the last parameter takes a function and its own slot does not",
 			[]ast.Node{val(), name}, 0, nil, []Type{TypeInt, TypeInt, fn}, []int{0, 2}},
 		{"a function by name stays where its own slot takes a function",
@@ -57,7 +55,7 @@ func TestPlaceArgs(t *testing.T) {
 			[]ast.Node{named("c"), val()}, 1, []string{"a", "b", "c"}, []Type{TypeInt, TypeInt, TypeInt}, []int{2, 1}},
 	} {
 		t.Run(tc.what, func(t *testing.T) {
-			if got := placeArgs(tc.args, tc.piped, tc.names, tc.params); !slices.Equal(got, tc.want) {
+			if got := (&FileAnalysis{}).placeArgs(tc.args, tc.piped, tc.names, tc.params); !slices.Equal(got, tc.want) {
 				t.Fatalf("placeArgs = %v, want %v", got, tc.want)
 			}
 		})

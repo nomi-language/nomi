@@ -12,33 +12,48 @@ import (
 	"github.com/nomi-language/nomi/internal/suggest"
 )
 
-// Short names, directory imports and paths at a use (spec §14 *Short names*
-// and *Directory imports*).
+// Short names, paths below an import's name, and directory imports (spec
+// §14 *Short names* and *Directory imports*).
 //
 // A path-only import binds one name: the last segment of its path or its
-// `as` alias. When the path names a file, the name is the file's (`posts`
-// for `import db::posts`). When it names a directory and no file, the name
-// is the directory's (`admin` for `import views::admin`), a SymbolDirectory,
-// and a path written below it at a use reaches a file under the directory:
-// `admin::users.index(rows)` is views/admin/users.nomi.
+// `as` alias. A selective import with `self` binds its file's name too.
+// When the path names a file, the name is the file's (`posts` for `import
+// db::posts`), a SymbolModule. When it names a directory and no file, the
+// name is the directory's (`admin` for `import views::admin`), a
+// SymbolDirectory.
+//
+// Either way, after an import whose path is P and which binds the name B,
+// a path `B::rest` written at a use names the file `import P::rest` names:
+// after `import views::admin` (a directory), `admin::users` is
+// views/admin/users.nomi; after `import std::jobs` (a file),
+// `jobs::testing` is std::jobs::testing; after `import sqlite` (a
+// dependency's file of its own name), `sqlite::jobs` is jobs.nomi at that
+// package's root. `.` after a name reaches a member of the file, `::`
+// another file. The binding's DirectoryBinding holds P, a directory's
+// listing, and the file each path reaches. A file import has one only when
+// a path is written below its name, and lists what is below the file only
+// when a path names no file there (reachError) or the language server asks
+// (BelowFile), so an import with no path below it reads no directory
+// (TestFilePath_AnImportListsNothingBelowItsName).
 //
 // The import's PathUses, which the parser collects from the file's text,
-// are the paths below the name. A directory import resolves each of them
-// as the import of the file it names (the directory's path with the use's
-// segments after it) and binds the file under the use's spelling,
-// `admin::users`, in the import's scope and module tables; no identifier
-// can spell that name, so nothing else takes it, and every pass that reads
-// a qualifier by name reads a path as it reads a short name
-// (ast.QualifierIdent). Only those files are loaded.
+// are the paths below the name. reachBelow resolves each of them as the
+// import of P with the use's segments after it, and binds the file under
+// the use's spelling, `admin::users`, in the import's scope and module
+// tables; no identifier can spell that name, so nothing else takes it, and
+// every pass that reads a qualifier by name reads a path as it reads a
+// short name (ast.QualifierIdent). Only those files are loaded.
 //
 // A path at a use is checked where it is written (walkPath): its first
-// segment must be a name a directory import binds, in the closest scope
-// that binds the name. Anything else is an error that says what the file
-// imports instead.
+// segment must be a name an import binds, in the closest scope that binds
+// the name. Anything else is an error that says what the file imports
+// instead.
 //
 // Two imports may not bind one name: the second is an error that says to
-// import the directories and write `db::notifications`, or to alias one.
-// Neither may an import bind a name a declaration of the file holds.
+// import what is above the two files and write the paths
+// (`db::notifications`, `http::testing`), and to alias one only where
+// nothing above a file can be named. Neither may an import bind a name a
+// declaration of the file holds.
 
 // ImportedPath is a path-only import at the top of a file: the path as
 // written, the name it binds, and whether it names a directory.
@@ -50,14 +65,27 @@ type ImportedPath struct {
 	stmt    *ast.ImportStmt
 }
 
-// DirectoryBinding is what a directory import binds (SymbolDirectory).
+// what is what imp's path names: "directory" or "file".
+func (imp ImportedPath) what() string {
+	if imp.Dir {
+		return "directory"
+	}
+	return "file"
+}
+
+// DirectoryBinding is what is below the name a path-only or `self` import
+// binds: a directory import's directory (SymbolDirectory), or what is below
+// an imported file (SymbolModule). An import of a file has one only when
+// its scope writes a path below its name (PathUses).
 type DirectoryBinding struct {
 	// Path is the import's path as resolution reads it: `views/admin`,
-	// `std`, or a package's name for its root.
+	// `std`, `std/jobs`, or a package's name.
 	Path []string
 	// Spelled is the path as written, `views::admin`.
 	Spelled string
-	// Listing is what the directory holds.
+	// Listing is what a directory import's directory holds. Nil below a
+	// file, where it is worked out from Path when an error or the language
+	// server asks (BelowFile).
 	Listing *DirectoryError
 	// Reached maps each use path the import's scope writes (`users`,
 	// `reports::daily`) to the binding of the file it reaches.
@@ -155,10 +183,10 @@ func ImportSpelledPath(n *ast.ImportStmt) string {
 	return strings.Join(parts, ast.PathSeparator)
 }
 
-// importParentDir is the directory to import so that a path at a use
-// reaches the file or directory n imports: `db` for `db::posts`, the
+// importParent is what to import so that a path at a use reaches what n
+// imports: `db` for `db::posts`, `std::http` for `std::http::testing`, the
 // package's name for a file at its root, "" when there is none to name.
-func (b *builder) importParentDir(n *ast.ImportStmt) string {
+func (b *builder) importParent(n *ast.ImportStmt) string {
 	spelled := strings.Split(ImportSpelledPath(n), ast.PathSeparator)
 	if len(spelled) > 1 {
 		return strings.Join(spelled[:len(spelled)-1], ast.PathSeparator)
@@ -236,13 +264,17 @@ func sameImportBinding(a, b *Symbol) bool {
 
 // twoImportsOneName is the error at n, the second of two imports that
 // bind one name: `'notifications' is already imported on line 1 from
-// db::notifications`.
+// db::notifications`. Its hint imports what is above the files and writes
+// their paths. A top-level std module keeps its short name, since only
+// `std` is above it, and so does a file with nothing above it to name; an
+// alias is the hint only when both keep theirs.
 func (b *builder) twoImportsOneName(prior, sym *Symbol, n *ast.ImportStmt) TypeError {
 	first, _ := prior.Node.(*ast.ImportStmt)
-	firstPath := ""
+	firstPath, firstParent := "", ""
 	if first != nil {
-		firstPath = ImportSpelledPath(first)
+		firstPath, firstParent = ImportSpelledPath(first), b.importParent(first)
 	}
+	path, parent := ImportSpelledPath(n), b.importParent(n)
 	e := TypeError{
 		Line:    sym.Pos.Line,
 		Col:     sym.Pos.Col,
@@ -250,30 +282,21 @@ func (b *builder) twoImportsOneName(prior, sym *Symbol, n *ast.ImportStmt) TypeE
 		EndCol:  sym.Pos.Col + len(sym.Name),
 		Message: fmt.Sprintf("'%s' is already imported on line %d from %s; two imports cannot bind one name", sym.Name, prior.Pos.Line, firstPath),
 	}
-	var dirs []string
-	if first != nil {
-		dirs = append(dirs, b.importParentDir(first))
+	keeps := func(parent string) bool { return parent == "" || parent == "std" }
+	below := func(parent, path string) string {
+		return lastPathSegment(parent) + ast.PathSeparator + lastPathSegment(path)
 	}
-	dirs = append(dirs, b.importParentDir(n))
-	// A std module nested under its parent (std::fs::testing) has no
-	// directory import beside it, since `std::fs` is a file: the help
-	// renames one after its parent.
-	if strings.HasPrefix(firstPath, "std"+ast.PathSeparator) || strings.HasPrefix(ImportSpelledPath(n), "std"+ast.PathSeparator) {
-		path, parent := ImportSpelledPath(n), dirs[len(dirs)-1]
-		if parent == "std" && first != nil && dirs[0] != "std" {
-			path, parent = firstPath, dirs[0]
-		}
-		alias := "other_" + sym.Name
-		if parent != "std" {
-			alias = lastPathSegment(parent) + "_" + sym.Name
-		}
-		return e.WithHint(fmt.Sprintf("import one under another name, as in `import %s as %s`", path, alias))
+	switch {
+	case first != nil && !keeps(firstParent) && !keeps(parent) && firstParent == parent:
+		return e.WithHint(fmt.Sprintf("import `%s` and write `%s` and `%s`", parent, below(parent, firstPath), below(parent, path)))
+	case first != nil && !keeps(firstParent) && !keeps(parent):
+		return e.WithHint(fmt.Sprintf("import `%s` and `%s` and write `%s` and `%s`", firstParent, parent, below(firstParent, firstPath), below(parent, path)))
+	case !keeps(parent):
+		return e.WithHint(fmt.Sprintf("import `%s` in place of `%s` and write `%s`", parent, path, below(parent, path)))
+	case first != nil && !keeps(firstParent):
+		return e.WithHint(fmt.Sprintf("import `%s` in place of `%s` and write `%s`", firstParent, firstPath, below(firstParent, firstPath)))
 	}
-	if first != nil && dirs[0] != "" && dirs[1] != "" && dirs[0] != dirs[1] {
-		return e.WithHint(fmt.Sprintf("import the directories (`import %s` and `import %s`) and write `%s::%s` and `%s::%s`, or import one under another name with `as`",
-			dirs[0], dirs[1], lastPathSegment(dirs[0]), lastPathSegment(firstPath), lastPathSegment(dirs[1]), lastPathSegment(ImportSpelledPath(n))))
-	}
-	return e.WithHint(fmt.Sprintf("import one under another name, as in `import %s as other_%s`", ImportSpelledPath(n), sym.Name))
+	return e.WithHint(fmt.Sprintf("import one under another name, as in `import %s as other_%s`", path, sym.Name))
 }
 
 // importNameTaken is the error at n, a path-only import whose name a
@@ -283,15 +306,16 @@ func (b *builder) importNameTaken(n *ast.ImportStmt, sym *Symbol, what string, l
 	if line > 0 && !IsSynthesizedLine(line) {
 		where = fmt.Sprintf(" on line %d", line)
 	}
+	path := ImportSpelledPath(n)
 	e := TypeError{
 		Line:    sym.Pos.Line,
 		Col:     sym.Pos.Col,
 		EndLine: sym.Pos.Line,
 		EndCol:  sym.Pos.Col + len(sym.Name),
-		Message: fmt.Sprintf("'%s' is already defined in this scope as a %s%s, so `import %s` cannot bind it", sym.Name, what, where, ImportSpelledPath(n)),
+		Message: fmt.Sprintf("'%s' is already defined in this scope as a %s%s, so `import %s` cannot bind it", sym.Name, what, where, path),
 	}
-	if dir := b.importParentDir(n); dir != "" && n.ModuleAlias == nil {
-		return e.WithHint(fmt.Sprintf("import its directory (`import %s`) and write `%s::%s`, or import it under another name with `as`", dir, lastPathSegment(dir), sym.Name))
+	if parent := b.importParent(n); parent != "" && n.ModuleAlias == nil {
+		return e.WithHint(fmt.Sprintf("import `%s` in place of `%s` and write `%s::%s`", parent, path, lastPathSegment(parent), sym.Name))
 	}
 	return e.WithHint("import it under another name with `as`")
 }
@@ -319,7 +343,7 @@ func (b *builder) directoryOf(path []string, miss *importMiss) *DirectoryError {
 		return miss.dir
 	}
 	if miss.std && len(miss.path) == 0 {
-		return b.stdDirectory()
+		return b.stdDirectory(nil)
 	}
 	root := ""
 	switch {
@@ -338,6 +362,7 @@ func (b *builder) directoryOf(path []string, miss *importMiss) *DirectoryError {
 // when path names no directory.
 func (b *builder) listDirectory(root string, path []string) *DirectoryError {
 	if b.loader != nil {
+		noteDirectoryListing()
 		if _, err := b.loader(root, path); err != nil {
 			var dir *DirectoryError
 			if errors.As(err, &dir) {
@@ -348,11 +373,74 @@ func (b *builder) listDirectory(root string, path []string) *DirectoryError {
 	return DiskDirectory(root, path)
 }
 
-// stdDirectory is the standard library's root as a directory: the modules
-// a program may import (publicStdModules), a nested one spelled from the
-// root (`storage::testing`).
-func (b *builder) stdDirectory() *DirectoryError {
-	return &DirectoryError{Files: b.publicStdModules()}
+// stdDirectory is what is below the std path module (none for std's root)
+// as a directory: the modules a program may import (publicStdModules)
+// nested below it, each spelled from there with `::` (`storage::testing`
+// below the root, `testing` below `storage`).
+func (b *builder) stdDirectory(module []string) *DirectoryError {
+	return stdDirectoryOf(b.publicStdModules(), module)
+}
+
+// stdDirectoryOf is stdDirectory over modules, the std modules a program
+// may import.
+func stdDirectoryOf(modules []string, module []string) *DirectoryError {
+	noteDirectoryListing()
+	prefix := ""
+	if len(module) > 0 {
+		prefix = strings.Join(module, ast.PathSeparator) + ast.PathSeparator
+	}
+	out := &DirectoryError{}
+	for _, name := range modules {
+		if rest, ok := strings.CutPrefix(name, prefix); ok {
+			out.Files = append(out.Files, rest)
+		}
+	}
+	return out
+}
+
+// belowFile is what is below path, an import's path that names a file
+// (belowFileAt with the builder's package, loader and std).
+func (b *builder) belowFile(path []string) *DirectoryError {
+	return belowFileAt(b.packageIndex, b.inPackage, b.currentPackageName, b.projectRoot,
+		b.stdlibSiblingPath(path), b.publicStdModules, b.listDirectory)
+}
+
+// BelowFile is what is below path, an import's path that names a file,
+// in the program rooted at projectRoot, read from the disk: what the
+// language server offers after `name::` (belowFileAt). stdNames are std's
+// module names (`io`, `jobs/testing`).
+func BelowFile(projectRoot string, path []string, stdNames []string) *DirectoryError {
+	current := ""
+	if m, err := LoadManifest(projectRoot); err == nil {
+		current = m.Name
+	}
+	index, _ := BuildPackageIndex(projectRoot)
+	return belowFileAt(index, "", current, projectRoot, path, func() []string { return publicStdModulesOf(stdNames) }, DiskDirectory)
+}
+
+// belowFileAt is what is below path, an import's path that names a file,
+// in package in of the index: the directory where `import path::name`
+// looks for name.nomi, or the std modules nested in a std module. Empty
+// when there is nothing. list answers a directory, the loader's or the
+// disk's; the directory beside a file of its name is the disk's, since a
+// loader answers that path with the file.
+func belowFileAt(ix PackageIndex, in, self, projectRoot string, path []string, stdModules func() []string, list func(root string, dir []string) *DirectoryError) *DirectoryError {
+	if path[0] == "std" {
+		return stdDirectoryOf(stdModules(), path[1:])
+	}
+	t := ix.target(in, self, projectRoot, append(slices.Clone(path), "_"))
+	dir := t.rest[:len(t.rest)-1]
+	var listing *DirectoryError
+	if slices.Equal(dir, ix.target(in, self, projectRoot, path).rest) {
+		listing = DiskDirectory(t.root, dir)
+	} else {
+		// A package's root, below its file of the package's name.
+		listing = list(t.root, dir)
+	}
+	if listing == nil {
+		return &DirectoryError{}
+	}
+	return listing
 }
 
 // publicStdModules is the std modules a program may import, sorted, each
@@ -360,8 +448,13 @@ func (b *builder) stdDirectory() *DirectoryError {
 // module IsPublicStdModule answers for. A module of std's plumbing
 // (`fs::host`) declares nothing public.
 func (b *builder) publicStdModules() []string {
+	return publicStdModulesOf(b.stdlibModuleNames())
+}
+
+// publicStdModulesOf is publicStdModules of names, std's module names.
+func publicStdModulesOf(names []string) []string {
 	var out []string
-	for _, name := range b.stdlibModuleNames() {
+	for _, name := range names {
 		if IsPublicStdModule(name) {
 			out = append(out, strings.ReplaceAll(name, "/", ast.PathSeparator))
 		}
@@ -373,34 +466,46 @@ func (b *builder) publicStdModules() []string {
 // directory dir, under bindName, and the files its PathUses reach.
 func (b *builder) defineDirectoryImport(n *ast.ImportStmt, scope *Scope, nested bool, path []string, dir *DirectoryError, bindName string, pos Pos) {
 	sym := &Symbol{
-		Name: bindName,
-		Kind: SymbolDirectory,
-		Pos:  pos,
-		Node: n,
-		Directory: &DirectoryBinding{
-			Path:      path,
-			Spelled:   ImportSpelledPath(n),
-			Listing:   dir,
-			Reached:   map[string]*Symbol{},
-			unreached: map[string]TypeError{},
-		},
+		Name:      bindName,
+		Kind:      SymbolDirectory,
+		Pos:       pos,
+		Node:      n,
+		Directory: pathBinding(n, path, dir),
 	}
 	b.recordImportPath(n, path, sym)
 	b.bindShortName(scope, sym, n)
 	b.define(sym.Pos, sym)
-	for _, use := range n.PathUses {
-		b.reachThroughDirectory(sym, use, scope, nested)
+	b.reachBelow(sym, n, scope, nested)
+}
+
+// pathBinding is the DirectoryBinding of n, an import whose path is path,
+// with listing what is below the name it binds.
+func pathBinding(n *ast.ImportStmt, path []string, listing *DirectoryError) *DirectoryBinding {
+	return &DirectoryBinding{
+		Path:      path,
+		Spelled:   ImportSpelledPath(n),
+		Listing:   listing,
+		Reached:   map[string]*Symbol{},
+		unreached: map[string]TypeError{},
 	}
 }
 
-// reachThroughDirectory resolves use, a path written below dirSym's name,
-// to the file it names, and binds that file under the use's spelling. A
-// use that names no file records the error each of its sites reports.
-func (b *builder) reachThroughDirectory(dirSym *Symbol, use string, scope *Scope, nested bool) {
-	d := dirSym.Directory
+// reachBelow resolves each path n's scope writes below sym's name (its
+// PathUses), sym being what n binds, a directory or a file.
+func (b *builder) reachBelow(sym *Symbol, n *ast.ImportStmt, scope *Scope, nested bool) {
+	for _, use := range n.PathUses {
+		b.reachPath(sym, use, scope, nested)
+	}
+}
+
+// reachPath resolves use, a path written below bound's name, to the file
+// it names, and binds that file under the use's spelling. A use that names
+// no file records the error each of its sites reports.
+func (b *builder) reachPath(bound *Symbol, use string, scope *Scope, nested bool) {
+	d := bound.Directory
 	segs := strings.Split(use, ast.PathSeparator)
 	full := append(slices.Clone(d.Path), segs...)
-	spelled := dirSym.Name + ast.PathSeparator + use
+	spelled := bound.Name + ast.PathSeparator + use
 	if msg := b.reachAccessError(full, spelled); msg != "" {
 		d.unreached[use] = TypeError{Message: msg}
 		return
@@ -413,10 +518,10 @@ func (b *builder) reachThroughDirectory(dirSym *Symbol, use string, scope *Scope
 		modScope, _, miss = b.resolveImportOrMiss(full)
 	}
 	if modScope == nil && miss != nil {
-		d.unreached[use] = b.reachError(dirSym, segs, full, miss)
+		d.unreached[use] = b.reachError(bound, segs, miss)
 		return
 	}
-	fileSym := &Symbol{Name: spelled, Kind: SymbolModule, Pos: dirSym.Pos, Node: dirSym.Node, ModuleScope: modScope}
+	fileSym := &Symbol{Name: spelled, Kind: SymbolModule, Pos: bound.Pos, Node: bound.Node, ModuleScope: modScope}
 	d.Reached[use] = fileSym
 	scope.Define(fileSym)
 	if nested || modScope == nil {
@@ -453,12 +558,12 @@ func (b *builder) reachAccessError(full []string, spelled string) string {
 	return ""
 }
 
-// reachError is the error for segs, a path below dirSym's name whose file
-// full did not resolve: a directory, another package's directory, or no
-// file, with what the directory holds.
-func (b *builder) reachError(dirSym *Symbol, segs, full []string, miss *importMiss) TypeError {
+// reachError is the error for segs, a path below bound's name whose file
+// did not resolve: a directory, another package's directory, or no file,
+// with what is below the name or the directory the path names.
+func (b *builder) reachError(bound *Symbol, segs []string, miss *importMiss) TypeError {
 	spell := func(parts ...string) string {
-		return strings.Join(append([]string{dirSym.Name}, parts...), ast.PathSeparator)
+		return strings.Join(append([]string{bound.Name}, parts...), ast.PathSeparator)
 	}
 	written := spell(segs...)
 	if miss.dir != nil && miss.dir.Package {
@@ -474,21 +579,30 @@ func (b *builder) reachError(dirSym *Symbol, segs, full []string, miss *importMi
 	}
 	parent := segs[:len(segs)-1]
 	leaf := segs[len(segs)-1]
-	listing := dirSym.Directory.Listing
+	listing := bound.Directory.Listing
+	if bound.Kind != SymbolDirectory {
+		listing = b.belowFile(bound.Directory.Path)
+	}
 	if len(parent) > 0 {
 		listing = nil
 		if !miss.std {
 			listing = b.listDirectory(miss.root, miss.path[:len(miss.path)-1])
 		}
 	}
-	where := dirSym.Directory.Spelled
+	where := bound.Directory.Spelled
 	if len(parent) > 0 {
 		where += ast.PathSeparator + strings.Join(parent, ast.PathSeparator)
 	}
 	if listing == nil {
 		return TypeError{Message: fmt.Sprintf("`%s` names no file: there is no directory %s", written, strings.ReplaceAll(where, ast.PathSeparator, "/")+"/")}
 	}
-	e := TypeError{Message: fmt.Sprintf("`%s` names no file: %s has no %s.nomi", written, where, leaf)}
+	// Below a file, the files are below the file's name, not in it.
+	belowFile := bound.Kind != SymbolDirectory && len(parent) == 0
+	below := ""
+	if belowFile {
+		below = " below it"
+	}
+	e := TypeError{Message: fmt.Sprintf("`%s` names no file: %s has no %s.nomi%s", written, where, leaf, below)}
 	if best := suggest.Closest(leaf, append(slices.Clone(listing.Files), listing.Dirs...)); best != "" {
 		return e.WithHint(fmt.Sprintf("did you mean `%s`?", spell(append(slices.Clone(parent), best)...)))
 	}
@@ -501,11 +615,16 @@ func (b *builder) reachError(dirSym *Symbol, segs, full []string, miss *importMi
 	for _, sub := range listing.Dirs {
 		held = append(held, "the directory `"+spell(append(slices.Clone(parent), sub)...)+"`")
 	}
-	if len(held) == 0 {
-		return e.WithHint(fmt.Sprintf("%s holds no .nomi file", where))
-	}
 	if len(held) > 6 {
 		held = append(held[:6], "more")
+	}
+	switch {
+	case belowFile && len(held) == 0:
+		return e.WithHint(fmt.Sprintf("no file is below %s", where))
+	case belowFile:
+		return e.WithHint(fmt.Sprintf("%s has %s below it", where, joinList(held)))
+	case len(held) == 0:
+		return e.WithHint(fmt.Sprintf("%s holds no .nomi file", where))
 	}
 	return e.WithHint(fmt.Sprintf("%s holds %s", where, joinList(held)))
 }
@@ -552,9 +671,13 @@ func (b *builder) walkPath(segs []ast.PathSegment, scope *Scope, member string) 
 		b.file.pathErrors[at] = true
 	}
 	head := scope.Lookup(segs[0].Name)
-	if head != nil && head.Kind == SymbolDirectory && head.Directory != nil {
+	if head != nil && head.Directory != nil {
+		// The head's record, which recordPathRefs replaces when the path
+		// reaches a file, carries no members: the path names a file below
+		// the head, never an imported file's own.
 		headRef := *head
 		headRef.Span = len(segs[0].Name)
+		headRef.ModuleScope = nil
 		b.file.References[at] = &headRef
 		use := ast.PathSpelling(segs[1:])
 		if file := head.Directory.Reached[use]; file != nil {
@@ -582,8 +705,8 @@ func (b *builder) walkPath(segs []ast.PathSegment, scope *Scope, member string) 
 }
 
 // pathNotReachable is the error for segs, a path at a use whose first
-// segment is no directory import's name here: head is what the name means
-// instead, or nil.
+// segment is no import's name here: head is what the name means instead,
+// or nil.
 func (b *builder) pathNotReachable(segs []ast.PathSegment, head *Symbol, member string) TypeError {
 	spelled := ast.PathSpelling(segs)
 	if member == "" {
@@ -603,42 +726,29 @@ func (b *builder) pathNotReachable(segs []ast.PathSegment, head *Symbol, member 
 		}
 		return e.WithHint(fmt.Sprintf("write `%s.%s`", imp.Bound, member))
 	}
-	// A directory import above the path binds it under its own name.
+	// An import above the path binds it under the import's own name.
 	for _, imp := range b.file.ImportedPaths {
-		if !imp.Dir || !strings.HasPrefix(spelled, imp.Spelled+ast.PathSeparator) {
+		if !strings.HasPrefix(spelled, imp.Spelled+ast.PathSeparator) {
 			continue
 		}
 		rest := strings.TrimPrefix(spelled, imp.Spelled+ast.PathSeparator)
-		e := TypeError{Message: fmt.Sprintf("`%s` is not a name in this file: `import %s` binds the directory as `%s`", spelled, imp.Spelled, imp.Bound)}
+		e := TypeError{Message: fmt.Sprintf("`%s` is not a name in this file: `import %s` binds the %s as `%s`", spelled, imp.Spelled, imp.what(), imp.Bound)}
 		if !b.file.unboundImports[imp.stmt] {
 			e = e.withPathFix(segs, imp.Bound+ast.PathSeparator+rest)
 		}
 		return e.WithHint(fmt.Sprintf("write `%s::%s.%s`", imp.Bound, rest, member))
 	}
 	file := segs[len(segs)-1].Name
-	rest := strings.Join(pathNames(segs[1:]), ast.PathSeparator)
-	// The name is a file import's: a file has no files below it.
-	if head != nil && head.Kind == SymbolModule && symbolCameFromImport(head) {
-		if imp, ok := head.Node.(*ast.ImportStmt); ok {
-			path := ImportSpelledPath(imp)
-			e := TypeError{Message: fmt.Sprintf("`%s` is not imported: `%s` here is the file %s, not a directory", spelled, segs[0].Name, path)}
-			hint := fmt.Sprintf("import the file (`import %s::%s`) and write `%s.%s`", path, rest, file, member)
-			if dir := b.importParentDir(imp); dir != "" {
-				hint += fmt.Sprintf(", or import the directory above it (`import %s`) and write `%s::%s::%s.%s`", dir, lastPathSegment(dir), lastPathSegment(path), rest, member)
-			}
-			return e.WithHint(hint)
-		}
-	}
-	// A local or a declaration shadows a directory import's name.
+	// A local or a declaration shadows an import's name.
 	if head != nil {
 		for _, imp := range b.file.ImportedPaths {
-			if imp.Dir && imp.Bound == segs[0].Name {
+			if imp.Bound == segs[0].Name {
 				what := "the " + kindLabel(head)
 				if head.Pos.Line > 0 && !IsSynthesizedLine(head.Pos.Line) {
 					what += fmt.Sprintf(" on line %d", head.Pos.Line)
 				}
-				return TypeError{Message: fmt.Sprintf("`%s` here is %s, not the directory %s", segs[0].Name, what, imp.Spelled)}.
-					WithHint(fmt.Sprintf("rename the %s, or import the directory under another name with `as`", kindLabel(head)))
+				return TypeError{Message: fmt.Sprintf("`%s` here is %s, not the %s %s", segs[0].Name, what, imp.what(), imp.Spelled)}.
+					WithHint(fmt.Sprintf("rename the %s, or import the %s under another name with `as`", kindLabel(head), imp.what()))
 			}
 		}
 	}
@@ -725,9 +835,9 @@ func (fa *FileAnalysis) shadowedFileHint(name, member string, sym *Symbol) strin
 		}
 		hint := fmt.Sprintf("`%s` here is %s, not the file %s; ", name, what, imp.Spelled)
 		if i := strings.LastIndex(imp.Spelled, ast.PathSeparator); i >= 0 {
-			dir := imp.Spelled[:i]
-			return hint + fmt.Sprintf("import its directory (`import %s`) and write `%s::%s.%s`, or import the file under another name with `as`",
-				dir, lastPathSegment(dir), lastPathSegment(imp.Spelled), member)
+			parent := imp.Spelled[:i]
+			return hint + fmt.Sprintf("import `%s` in place of `%s` and write `%s::%s.%s`",
+				parent, imp.Spelled, lastPathSegment(parent), lastPathSegment(imp.Spelled), member)
 		}
 		return hint + "import the file under another name with `as`"
 	}

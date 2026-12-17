@@ -67,25 +67,36 @@ func TestIRRebind_ACapturedParameterRebindRuns(t *testing.T) {
 
 // TestIRRebind_ASpawnedTaskReadsTheValueAtItsCreation: a task's body is a
 // closure, so it reads what a name held when the closure was made, however
-// late it runs. The task blocks on a receive the scope sends to only after
+// late it runs. The task waits on a gate the scope opens only after
 // rebinding x, so a capture that followed the rebinding would answer 22.
 func TestIRRebind_ASpawnedTaskReadsTheValueAtItsCreation(t *testing.T) {
 	verifyLambdaProgram(t, `import
-  std::channels.{Channel, Receiver, Sender}
+  std::actors.Actor
+  std::actors.Turn.Ready
+  std::duration.Duration
   std::io
   std::tasks.Task
+  std::timer
+end
+
+fn wait_for(gate: Actor<Bool>) -> Unit
+  Iter.loop(Unit, fn _ ->
+    if Actor.get(gate, fn open -> Ready(open)) == Ok(True) then break Unit
+    timer.sleep(Duration.milliseconds(1))
+  end
+  )
 end
 
 fn main()
-  r = concurrent
-    ch: Channel<Int> = Channel.unbuffered()
+  r = concurrent scope
+    gate = Actor.new(scope, False)
     x = 1
-    t = Task.spawn(fn ->
-      _ = Receiver.receive(ch.receiver)
+    t = Task.spawn(scope, fn ->
+      wait_for(gate)
       x
     end)
     x = 2
-    _ = Sender.send(ch.sender, 0)
+    _ = Actor.update(gate, fn _ -> Ready(True))
     Task.await(t) * 10 + x
   end
   io.print(r)

@@ -27,8 +27,7 @@ package stdlibadapters
 //
 //	"<key>#<case index><argument text>"	"<outcome>"
 //
-// each half Go-quoted, so no line breaks inside one. A Context result is its
-// deadline's remaining time rounded to the second; a result that depends on
+// each half Go-quoted, so no line breaks inside one. A result that depends on
 // the clock (Instant.now, a fresh Supervisor) is recorded by shape.
 
 import (
@@ -250,8 +249,6 @@ func hostArgText(args []any) string {
 	parts := make([]string, len(args))
 	for k, a := range args {
 		switch x := a.(type) {
-		case rt.Context:
-			parts[k] = "<context>"
 		case rt.Supervisor:
 			parts[k] = "<supervisor>"
 		case idleSupervisor:
@@ -443,35 +440,42 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 		hCodepoint(0x85), hCodepoint(0x200B)}
 
 	c := map[string][]hostCase{
-		"strings.String.contained_in?":    needlePairs,
-		"strings.String.prefix_of?":       needlePairs,
-		"strings.String.suffix_of?":       needlePairs,
-		"strings.String.find_all_in":      needlePairs,
-		"strings.string_compare":          stringPairs,
-		"strings.String.split_in":         needlePairs,
-		"strings.String.words":            wordsAndLines,
-		"strings.String.lines":            wordsAndLines,
-		"strings.String.word_segments":    segmented,
-		"strings.String.sentences":        segmented,
-		"strings.String.display_width":    segmented,
-		"strings.String.wrap":             wraps,
-		"strings.String.uppercase":        unary(strs...),
-		"strings.String.lowercase":        unary(strs...),
-		"strings.String.upper?":           unary(inCase...),
-		"strings.String.lower?":           unary(inCase...),
-		"strings.String.trim":             unary(strs...),
-		"strings.String.hash":             unary(strs...),
-		"strings.String.to_int":           unary(strs...),
-		"strings.String.to_float":         unary(append(strs, hStr("19.99"), hStr("-2.5e3"), hStr(".5"), hStr("5."), hStr("1e400"), hStr("1e-400"), hStr("1_0.5"), hStr("NaN"), hStr("Inf"), hStr("1,5"))...),
-		"strings.String.length":           unary(strs...),
-		"strings.String.reverse":          unary(strs...),
-		"strings.String.to_codepoints":    unary(strs...),
-		"strings.String.to_bytes":         unary(strs...),
-		"strings.String.slice":            slice,
-		"strings.String.replace_in":       cases(args(hStr("-"), hStr("a-b-c"), hStr("+")), args(hStr(""), hStr("aaa"), hStr("x")), args(hStr(""), hStr(""), hStr("y")), args(hStr("l"), hStr("héllo"), hStr("L"))),
-		"int.Int.to_byte":                 unary(hInt(-1), hInt(0), hInt(255), hInt(256), hInt(math.MinInt64), hBig("18446744073709551616")),
-		"bytes.Byte.to_int":               unary(hByte(0), hByte(127), hByte(255)),
-		"iter.as_count":                   unary(hInt(0), hInt(3), hInt(math.MaxInt64), hBig("18446744073709551616")),
+		"strings.String.contained_in?": needlePairs,
+		"strings.String.prefix_of?":    needlePairs,
+		"strings.String.suffix_of?":    needlePairs,
+		"strings.String.find_all_in":   needlePairs,
+		"strings.string_compare":       stringPairs,
+		"strings.String.split_in":      needlePairs,
+		"strings.String.words":         wordsAndLines,
+		"strings.String.lines":         wordsAndLines,
+		"strings.String.word_segments": segmented,
+		"strings.String.sentences":     segmented,
+		"strings.String.display_width": segmented,
+		"strings.String.wrap":          wraps,
+		"strings.String.uppercase":     unary(strs...),
+		"strings.String.lowercase":     unary(strs...),
+		"strings.String.upper?":        unary(inCase...),
+		"strings.String.lower?":        unary(inCase...),
+		"strings.String.trim":          unary(strs...),
+		"strings.String.hash":          unary(strs...),
+		"strings.String.to_int":        unary(strs...),
+		"strings.String.to_float":      unary(append(strs, hStr("19.99"), hStr("-2.5e3"), hStr(".5"), hStr("5."), hStr("1e400"), hStr("1e-400"), hStr("1_0.5"), hStr("NaN"), hStr("Inf"), hStr("1,5"))...),
+		"strings.String.length":        unary(strs...),
+		"strings.String.reverse":       unary(strs...),
+		"strings.String.to_codepoints": unary(strs...),
+		"strings.String.to_bytes":      unary(strs...),
+		"strings.String.slice":         slice,
+		"strings.String.replace_in":    cases(args(hStr("-"), hStr("a-b-c"), hStr("+")), args(hStr(""), hStr("aaa"), hStr("x")), args(hStr(""), hStr(""), hStr("y")), args(hStr("l"), hStr("héllo"), hStr("L"))),
+		"int.Int.to_byte":              unary(hInt(-1), hInt(0), hInt(255), hInt(256), hInt(math.MinInt64), hBig("18446744073709551616")),
+		"bytes.Byte.to_int":            unary(hByte(0), hByte(127), hByte(255)),
+		"iter.as_count":                unary(hInt(0), hInt(3), hInt(math.MaxInt64), hBig("18446744073709551616")),
+		// A type parameter crosses as the machine's own value, untouched:
+		// a word, a string, a float, a list and a variant come back as
+		// they went.
+		"testing.last_or": cases(args(rtList(hInt(1), hInt(2)), hInt(0)), args(rtList(), hStr("none")),
+			args(rtList(hStr("a"), hStr("b")), hStr("")), args(rtList(hFloat(1.5)), hFloat(0)),
+			args(rtList(rtList(hInt(1)), rtList()), rtList()),
+			args(rtList(hVariant("option.Option", "Some", hInt(3))), hVariant("option.Option", "Some", hInt(0)))),
 		"bytes.Bytes.length":              unary(blobs...),
 		"bytes.Bytes.to_string":           unary(blobs...),
 		"bytes.Bytes.get":                 at,
@@ -620,9 +624,6 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 	cancel()
 	canceled := rt.NewFrame(canceledCtx)
 
-	root := rt.ContextRoot()
-	bounded := rt.ContextWithTimeout(rt.ContextRoot(), rt.Duration(time.Hour))
-
 	restart := func(v string) any { return hVariant("supervisors.Restart", v, nil) }
 	giveUp := func(v string) any { return hVariant("supervisors.GiveUp", v, nil) }
 	exponential := func(n int64, d int64) any {
@@ -635,14 +636,14 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 		return args(hInt(limit), hDur(timeout), restart(r), exponential(10, int64(15*time.Minute)), giveUp(g))
 	}
 
-	// A supervisor with a task still running, so a bounded flush times out.
+	// A supervisor with a task still running, for `unfinished` to count and a flush to wait on.
 	busy := rt.SupervisorNewExact(boot, rt.SmallInt(1), rt.DefaultShutdownTimeout, rt.Restart{Tag: rt.TagTemporary},
 		rt.Backoff{Tag: rt.TagExponential, MaxRestarts: rt.SmallInt(1), MaxElapsed: rt.Duration(time.Minute)}, rt.GiveUp{Tag: rt.TagReport})
 	release := make(chan struct{})
 	rt.SupervisorSpawn(boot, rt.Site{}, busy, func(*rt.Frame) rt.Unit { <-release; return rt.Unit{} })
 	p.t.Cleanup(func() {
 		close(release)
-		rt.SupervisorFlushBounded(rt.NewFrame(context.Background()), busy, rt.Wait{Tag: rt.TagForever})
+		rt.SupervisorFlush(rt.NewFrame(context.Background()), busy)
 	})
 	// A canceled TASK frame: timer.sleep on it unwinds the task with rt's
 	// cancellation panic rather than trapping, and both sides must let that
@@ -660,10 +661,9 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 	rt.TaskCancel(task)
 	p.t.Cleanup(func() {
 		close(finish)
-		rt.SupervisorFlushBounded(rt.NewFrame(context.Background()), holder, rt.Wait{Tag: rt.TagForever})
+		rt.SupervisorFlush(rt.NewFrame(context.Background()), holder)
 	})
 	idle := idleSupervisor{idleSupervisorValue()}
-	wait := func(v string, payload any) any { return hVariant("supervisors.Wait", v, payload) }
 
 	return map[string][]hostCase{
 		"timer.sleep": {
@@ -673,12 +673,14 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 			{args: args(hBigDur("-100000000000000000000000000000"))},
 			{args: args(hBigDur("100000000000000000000000000000")), frame: canceled},
 		},
-		"context.Context.root": cases(args()),
-		"context.Context.with_timeout": cases(
-			args(root, hDur(int64(time.Second))), args(root, hDur(0)), args(root, hDur(-1)),
-			args(bounded, hDur(int64(2*time.Hour))), args(bounded, hDur(int64(time.Minute))),
-			args(root, hBigDur("-100000000000000000000000000000")),
-		),
+		// No case drains the process's supervisors, so each sleep that
+		// ends answers True.
+		"timer.slept?": {
+			{args: args(hDur(0))}, {args: args(hDur(int64(time.Millisecond)))}, {args: args(hDur(-5))},
+			{args: args(hDur(int64(time.Hour))), frame: canceled},
+			{args: args(hDur(int64(time.Hour))), frame: inTask},
+			{args: args(hBigDur("-100000000000000000000000000000"))},
+		},
 		"supervisors.Supervisor.new_exact": {
 			{args: good(1, 0, "Temporary", "Report"), frame: boot, shapeOnly: true},
 			{args: good(4, int64(time.Second), "Transient", "Exit"), frame: boot, shapeOnly: true},
@@ -687,12 +689,11 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 			{args: good(1, 0, "Temporary", "Report")}, // not in boot
 			{args: args(hInt(1), hDur(0), restart("Temporary"), undeclared, giveUp("Report")), frame: boot},
 		},
-		"supervisors.Supervisor.flush_bounded": {
-			{args: args(idle, wait("Forever", nil))},
-			{args: args(idle, wait("UpTo", hDur(int64(time.Millisecond))))},
-			{args: args(busy, wait("UpTo", hDur(int64(time.Millisecond))))},
-			{args: args(busy, wait("UpTo", hDur(0)))},
+		"supervisors.Supervisor.flush": {
+			{args: args(idle)},
+			{args: args(busy), frame: inTask},
 		},
+		"supervisors.Supervisor.unfinished": cases(args(idle), args(busy)),
 	}
 }
 
@@ -735,7 +736,7 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	for k := range builtinCheckedRows {
 		elsewhere[k] = true
 	}
-	for k := range contextCheckedRows {
+	for k := range directCheckedRows {
 		elsewhere[k] = true
 	}
 	// std/http/host's client crossings answer a network; internal/stdhttp's
@@ -830,6 +831,29 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 		"xml/host.current", "xml/host.decode", "xml/host.stopped", "xml/host.message", "xml/host.failure",
 		"xml/host.escape_text", "xml/host.escape_attribute", "xml/host.name?"} {
 		elsewhere[k] = true
+	}
+	// std/actors/host's slot rows hold a slot between calls;
+	// TestRtFuncs_ReplySlots runs each row, and std/actors' attached tests
+	// run them through Nomi programs.
+	for _, k := range []string{"new", "answer?", "refuse", "wait?", "value", "withdraw?"} {
+		elsewhere["actors/host.Slot."+k] = true
+	}
+	// std/streams/host's queue rows hold a queue between calls;
+	// TestRtFuncs_StreamQueues runs each row, and std/streams' attached
+	// tests run them through Nomi programs.
+	for _, k := range []string{"new", "put?", "take", "close", "closed?", "closer"} {
+		elsewhere["streams/host.Queue."+k] = true
+	}
+	// std/signals/host's rows catch the process's signals and answer by
+	// the system; rt's TestSignal* hold the feed, and cmd/nomi's
+	// TestSignals_* run both through programs sent real signals.
+	elsewhere["signals/host.subscribe"] = true
+	elsewhere["signals/host.unsupported"] = true
+	// Its inbox rows hold an inbox between calls; TestRtFuncs_ActorInboxes
+	// runs each row, and std/actors' attached tests run them through Nomi
+	// programs.
+	for _, k := range []string{"new", "put?", "put_now", "put_after", "hand_back", "take", "close", "keep", "kept", "closer"} {
+		elsewhere["actors/host.Inbox."+k] = true
 	}
 	// std/wasm/host's rows hold a compiled module and an instance in
 	// handles, and its memory rows need a Nomi import to be handed the
@@ -943,21 +967,6 @@ func canonText(v rt.Value, shapeOnly bool) string {
 			parts = append(parts, canonText(e.Key, shapeOnly)+"=>"+canonText(e.Val, shapeOnly))
 		}
 		return "{" + strings.Join(parts, ", ") + "}"
-	case rt.Context:
-		left := rt.ContextDeadlineRemaining(x)
-		if left.Tag != rt.TagSome {
-			return "Context(no deadline)"
-		}
-		// A deadline 30 seconds or more away is written to the nearest
-		// minute, in seconds: a fixture's context (the suite's hour-long
-		// `bounded`) was made before the case runs, and a slow run spends
-		// seconds of it first.
-		d := time.Duration(left.Some)
-		unit := time.Second
-		if d >= 30*time.Second {
-			unit = time.Minute
-		}
-		return fmt.Sprintf("Context(deadline in %ds)", int64(d.Round(unit)/time.Second))
 	case rt.Dynamic:
 		// %#v spells each Go shape, so an int64 and a float64 differ, and it
 		// prints a map's keys sorted.

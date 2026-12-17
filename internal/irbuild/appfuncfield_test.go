@@ -26,7 +26,6 @@ struct App
   scale: (Int) -> Int
   cfg: Cfg
   hook: Option<(Int) -> Int>
-  context: Context
 end
 
 fn double(x: Int) -> Int
@@ -41,11 +40,10 @@ fn boot() -> Result<App, String>
   k = 7
   Ok(App{
     steps: double,
-    add: &plus(100, &1),
+    add: fn x -> plus(100, x),
     scale: fn x -> x * k,
     cfg: Cfg{f: fn x -> x + 1},
     hook: Some(fn x -> x - 1),
-    context: Context.root(),
   })
 end
 
@@ -79,12 +77,11 @@ func TestIRAppFuncField_ATestGroupCallsIt(t *testing.T) {
 	src := `import std::io
 
 pub struct App
-  context: Context
   steps: (Int) -> Int
 end
 
 pub fn boot() -> Result<App, String>
-  Ok(App{context: Context.root(), steps: fn x -> x * 2})
+  Ok(App{steps: fn x -> x * 2})
 end
 
 fn main() end
@@ -144,7 +141,6 @@ func TestIRAppFuncField_ANamedArgumentIsRejected(t *testing.T) {
 
 struct App
   steps: (Int) -> Int
-  context: Context
 end
 
 fn double(x: Int) -> Int
@@ -152,7 +148,7 @@ fn double(x: Int) -> Int
 end
 
 fn boot() -> Result<App, String>
-  Ok(App{steps: double, context: Context.root()})
+  Ok(App{steps: double})
 end
 
 fn main()

@@ -27,8 +27,8 @@ const (
 // `not (x |> f())`, and `not a and b` is `(not a) and b`.
 const NotOperandPrecedence = PrecEquality
 
-// TryOperandPrecedence is the loosest level the operand of a capture's
-// `&` and of a `then` or `tap` stage holds: calls and field access attach
+// TryOperandPrecedence is the loosest level the operand of a `then` or
+// `tap` stage holds: calls and field access attach
 // to it, and every binary operator stays outside it.
 const TryOperandPrecedence = PrecPrefix
 

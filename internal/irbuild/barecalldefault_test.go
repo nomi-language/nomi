@@ -49,12 +49,12 @@ const bareDefaultImplCalls = `fn main()
     io.print("direct ${Sq.area(Sq{s: 3})}")
     io.print("named ${Sq.area(Sq{s: 3}, tail: 1)}")
     io.print("piped ${Sq{s: 3} |> Sq.area()}")
-    f = &Sq.area(&1)
-    io.print("partial ${f(Sq{s: 3})}")
+    f = Sq.area
+    io.print("value ${f(Sq{s: 3})}")
 end
 `
 
-const bareDefaultImplWant = "direct 15\nnamed 16\npiped 15\npartial 15\n"
+const bareDefaultImplWant = "direct 15\nnamed 16\npiped 15\nvalue 15\n"
 
 const bareDefaultIfaceCalls = `fn via<T>(x: T) -> Int where T: Shape
     T.area(x)
@@ -65,15 +65,15 @@ fn main()
     io.print("qualified ${Shape.area(Sq{s: 3})}")
     io.print("named ${Shape.area(Sq{s: 3}, tail: 1)}")
     io.print("piped ${Sq{s: 3} |> Shape.area()}")
-    f = &Shape.area(&1)
-    io.print("partial ${f(Sq{s: 3})}")
+    f = fn x: Sq -> Shape.area(x)
+    io.print("lambda ${f(Sq{s: 3})}")
     io.print("type parameter ${via(Sq{s: 3})}")
     s: Shape = Sq{s: 3}
     io.print("erased ${Shape.area(s)}")
 end
 `
 
-const bareDefaultIfaceWant = "direct 15\nqualified 15\nnamed 16\npiped 15\npartial 15\n" +
+const bareDefaultIfaceWant = "direct 15\nqualified 15\nnamed 16\npiped 15\nlambda 15\n" +
 	"type parameter 15\nerased 15\n"
 
 func TestBareSiblingDefault_TypeBody(t *testing.T) {

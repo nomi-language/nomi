@@ -76,17 +76,17 @@ end
 test "Option.map transforms a Some and leaves a None alone"
     some: Option<Int> = Some(5)
 
-    assert Option.map(some, &(&1 * 2)) == Some(10)
-    assert Option.map(none_int(), &(&1 * 2)) == none_int()
-    assert Option.none?(Option.map(none_int(), &(&1 * 2)))
-    assert Option.some?(Option.map(some, &(&1 * 2)))
+    assert Option.map(some, fn x -> x * 2) == Some(10)
+    assert Option.map(none_int(), fn x -> x * 2) == none_int()
+    assert Option.none?(Option.map(none_int(), fn x -> x * 2))
+    assert Option.some?(Option.map(some, fn x -> x * 2))
 end
 
 test "Option.map may change the payload TYPE"
     some: Option<Int> = Some(7)
 
-    assert Option.map(some, &Int.to_string(&1)) == Some("7")
-    assert Option.map(none_int(), &Int.to_string(&1)) == none_string()
+    assert Option.map(some, Int.to_string) == Some("7")
+    assert Option.map(none_int(), Int.to_string) == none_string()
 end
 
 // The FUNCTION-REFERENCE spelling, in a BINDING rather than as an assertion
@@ -121,7 +121,7 @@ end
 test "a bare None receiver takes its type from the callback's parameter"
     n =
         None
-        |> Option.map(&(&1 * 2))
+        |> Option.map(fn x -> x * 2)
         |> Option.with_default(0)
 
     assert n == 0
@@ -131,31 +131,31 @@ end
 test "Option.flat_map flattens rather than nesting"
     some: Option<Int> = Some(10)
 
-    assert Option.flat_map(some, &positive_half(&1)) == Some(5)
-    assert Option.flat_map(none_int(), &positive_half(&1)) == none_int()
+    assert Option.flat_map(some, positive_half) == Some(5)
+    assert Option.flat_map(none_int(), positive_half) == none_int()
 end
 
 test "Option.flat_map can turn a present value into an absent one"
     negative: Option<Int> = Some(-4)
 
-    assert Option.flat_map(negative, &positive_half(&1)) == none_int()
-    assert Option.none?(Option.flat_map(negative, &positive_half(&1)))
+    assert Option.flat_map(negative, positive_half) == none_int()
+    assert Option.none?(Option.flat_map(negative, positive_half))
 end
 
 test "Result.map transforms an Ok and carries the Err VALUE across"
     good: Result<Int, String> = Ok(7)
 
-    assert Result.map(good, &(&1 * 2)) == Ok(14)
-    assert Result.map(err_int(), &(&1 * 2)) == Err("oops")
-    assert Result.err?(Result.map(err_int(), &(&1 * 2)))
-    assert Result.with_default(Result.map(err_int(), &(&1 * 2)), 0) == 0
+    assert Result.map(good, fn x -> x * 2) == Ok(14)
+    assert Result.map(err_int(), fn x -> x * 2) == Err("oops")
+    assert Result.err?(Result.map(err_int(), fn x -> x * 2))
+    assert Result.with_default(Result.map(err_int(), fn x -> x * 2), 0) == 0
 end
 
 test "Result.map may change the Ok TYPE and still carry the Err value"
     good: Result<Int, String> = Ok(7)
-    mapped: Result<String, String> = Result.map(err_int(), &Int.to_string(&1))
+    mapped: Result<String, String> = Result.map(err_int(), Int.to_string)
 
-    assert Result.map(good, &Int.to_string(&1)) == Ok("7")
+    assert Result.map(good, Int.to_string) == Ok("7")
     assert mapped == Err("oops")
 end
 
@@ -182,9 +182,9 @@ test "Result.flat_map flattens and can turn an Ok into an Err"
     good: Result<Int, String> = Ok(7)
     negative: Result<Int, String> = Ok(-1)
 
-    assert Result.flat_map(good, &checked_double(&1)) == Ok(14)
-    assert Result.flat_map(negative, &checked_double(&1)) == Err("oops")
-    assert Result.flat_map(err_int(), &checked_double(&1)) == Err("oops")
+    assert Result.flat_map(good, checked_double) == Ok(14)
+    assert Result.flat_map(negative, checked_double) == Err("oops")
+    assert Result.flat_map(err_int(), checked_double) == Err("oops")
 end
 
 test "Result.map_err transforms the error and carries the Ok PAYLOAD across"
@@ -209,7 +209,7 @@ test "the higher-order half composes with the rest of the surface"
     chained =
         some
         |> Option.map(double)
-        |> Option.flat_map(&positive_half(&1))
+        |> Option.flat_map(positive_half)
         |> Option.with_default(0)
 
     lifted = Option.to_result(Option.map(some, double), "missing")

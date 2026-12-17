@@ -42,8 +42,8 @@ end
 fn main()
     io.inspect(Json.decode_as<Percent>("50"))
     io.inspect(Result.ok?(Json.decode_as<Percent>("150")))
-    io.inspect(Iter.map([80, 0], &Port.option_from(&1)) |> Iter.to_list())
-    pair: (Int, Int) -> Option<Asc> = &Asc.option_from((&1, &2))
+    io.inspect(Iter.map([80, 0], Port.option_from) |> Iter.to_list())
+    pair: (Int, Int) -> Option<Asc> = fn a, b -> Asc.option_from((a, b))
     io.inspect((pair(1, 2), pair(2, 1)))
 end
 `)

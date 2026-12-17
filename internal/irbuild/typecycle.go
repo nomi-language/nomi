@@ -26,10 +26,11 @@ import (
 // A file that is finished may be asked, while a group resolves its fields, for
 // a generic instance over one of the group's declarations (`struct Parent { p:
 // Pair<Int, Child> }` with Pair in a finished file). Its mirror of Child is
-// pending in the group, as a member's would be, and the instance waits for the
-// group's layout too (deferInstLayout), as does every instance a member builds
-// while fields are resolved: an instance laid out then would read a
-// declaration with no fields as zero-sized.
+// pending in the group, as a member's would be, and so is its mirror of an
+// interface of the group's (`struct Holder { a: Actor<(Named, Int)> }`); the
+// instance waits for the group's layout too (deferInstLayout), as does every
+// instance a member builds while fields are resolved: an instance laid out
+// then would read a declaration with no fields as zero-sized.
 //
 // Inside a group, a mirror of another member's type is made while fields are
 // still being resolved, so it starts as an identity with no layout (a pending
@@ -40,8 +41,8 @@ import (
 // Lowerability is settled over the whole group until no mirror or declaration
 // changes, so a refusal in one file reaches every container in the others.
 // Interface signatures are resolved after that, member by member, and a mirror
-// of another member's interface made before then gets its methods once every
-// member's are resolved.
+// of a member's interface made before then, by another member or a finished
+// file, gets its methods once every member's are resolved (resolveIfaces).
 //
 // The edges are a superset of what resolution demands: they count every type
 // name in a declaration, including one a type parameter shadows. A superset
@@ -159,18 +160,30 @@ func (r *typeRegistry) deferringGroup(from, to int) *typeGroup {
 	if grp == nil || grp.state != groupResolving {
 		return nil
 	}
-	if f := r.gens[from]; f.building == grp || f.typesDone {
+	if r.waitsOn(from, grp) {
 		return grp
 	}
 	return nil
 }
 
 // defersIfaceMirror reports whether the mirror unit `from` asks for of an
-// interface unit `to` declares is made pending. An interface's signatures are
-// resolved after every member's types are laid out.
+// interface unit `to` declares is made pending: `to`'s group has its shells
+// and not yet its interface signatures, which are resolved after every
+// member's types are laid out, and `from` waits on the group as for a type
+// (waitsOn). So a finished file building a generic instance over the
+// interface for `to`'s fields (`struct Holder { a: Actor<(Named, Int)> }`
+// with Actor in that file) holds the interface's existential.
 func (r *typeRegistry) defersIfaceMirror(from, to int) bool {
-	grp := r.groupFor(to)
-	return grp != nil && grp.state >= groupResolving && grp.state <= groupLaidOut && r.groupFor(from) == grp
+	grp := r.gens[to].building
+	return grp != nil && grp.state >= groupResolving && grp.state <= groupLaidOut && r.waitsOn(from, grp)
+}
+
+// waitsOn reports whether unit from takes a pending mirror of a declaration
+// of grp, whose build is under way: from is a member, or is finished and is
+// building a generic instance over the declaration for a member's fields.
+func (r *typeRegistry) waitsOn(from int, grp *typeGroup) bool {
+	f := r.gens[from]
+	return f.building == grp || f.typesDone
 }
 
 // pendingIfaceMirror makes this gen's mirror of src, an interface another
@@ -178,7 +191,7 @@ func (r *typeRegistry) defersIfaceMirror(from, to int) bool {
 // every member's signatures are resolved.
 func (g *gen) pendingIfaceMirror(src *ifaceDef, o *typeOwner) *ifaceDef {
 	d := g.ifaceMirrorShell(src, o)
-	grp := g.reg.groupFor(o.unit)
+	grp := g.reg.gens[o.unit].building
 	grp.pendingIfaces = append(grp.pendingIfaces, pendingIfaceMirror{g: g, d: d, src: src})
 	return d
 }
@@ -215,16 +228,7 @@ func (r *typeRegistry) buildGroup(grp *typeGroup) {
 		g.resolveTypeShells(g.nodes)
 	}
 	grp.layOut(gens)
-	for _, g := range gens {
-		g.resolveIfaces()
-	}
-	// By index, as above: importing one interface's methods can make another
-	// pending interface mirror.
-	for i := 0; i < len(grp.pendingIfaces); i++ {
-		p := grp.pendingIfaces[i]
-		p.g.importIfaceMethods(p.d, p.src)
-	}
-	grp.state = groupIfacesResolved
+	grp.resolveIfaces(gens)
 	for _, g := range gens {
 		g.mintTypeIDs()
 		g.typesDone = true
@@ -297,6 +301,23 @@ func (grp *typeGroup) layOut(gens []*gen) {
 		in.d.layoutGroup = nil
 	}
 	grp.state = groupLaidOut
+}
+
+// resolveIfaces resolves the members' interface signatures once their types
+// are laid out, then gives each interface mirror made before then
+// (pendingIfaces) its methods. A group of one file runs it too
+// (declareTypes).
+func (grp *typeGroup) resolveIfaces(gens []*gen) {
+	for _, g := range gens {
+		g.resolveIfaces()
+	}
+	// By index: importing one interface's methods can make another pending
+	// interface mirror.
+	for i := 0; i < len(grp.pendingIfaces); i++ {
+		p := grp.pendingIfaces[i]
+		p.g.importIfaceMethods(p.d, p.src)
+	}
+	grp.state = groupIfacesResolved
 }
 
 // registerInsts registers the impls of every waiting instance still lowerable

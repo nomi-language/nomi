@@ -159,7 +159,7 @@ func NewClient(
 
 var defaultClient = sync.OnceValue(func() rt.HTTPClient {
 	n := rt.SmallInt
-	return NewClient(n(0), n(10), n(0), "", "", n(int64(10*time.Second)), true, true, n(100), n(2), n(0), n(int64(90*time.Second)), n(0), n(int64(time.Second)), n(0), n(0), n(0), true,
+	return NewClient(n(int64(30*time.Second)), n(10), n(0), "", "", n(int64(10*time.Second)), true, true, n(100), n(2), n(0), n(int64(90*time.Second)), n(0), n(int64(time.Second)), n(0), n(0), n(0), true,
 		nil, false, nil, nil, nil, nil, false, nil, false)
 })
 
@@ -307,16 +307,24 @@ func Send(
 		req.Trailer = header(trailers)
 	}
 	cl := clientOf(c)
+	hc := cl.c
+	var late *headerTimeout
+	if stream && hc.Timeout > 0 {
+		hc, req, late = untilHeaders(hc, req)
+	}
 	var resp *http.Response
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		resp, err = cl.c.Do(req)
+		resp, err = hc.Do(req)
 	}()
 	if cl.b != nil {
 		cl.b.wait(fr, done)
 	} else {
 		<-done
+	}
+	if late != nil && late.passed(resp) && ctx.Err() == nil {
+		return fail("Timeout", "request")
 	}
 	if err != nil {
 		return fail(errorParts(ctx, req, err)...)
@@ -334,6 +342,50 @@ func Send(
 		ex.body, ex.read = b, true
 	}
 	return rt.Ok[rt.HTTPExchange, *rt.List[string]](rt.NewHTTPExchange(ex))
+}
+
+// headerTimeout is a client's timeout over a streamed request, which ends
+// as the response's headers arrive. Go's own Client.Timeout would go on to
+// cut off the body.
+type headerTimeout struct {
+	timer  *time.Timer
+	cancel context.CancelFunc
+}
+
+// untilHeaders is c without its timeout, and req under a context that ends
+// when that timeout passes first.
+func untilHeaders(c *http.Client, req *http.Request) (*http.Client, *http.Request, *headerTimeout) {
+	ctx, cancel := context.WithCancel(req.Context())
+	untimed := *c
+	untimed.Timeout = 0
+	return &untimed, req.WithContext(ctx), &headerTimeout{timer: time.AfterFunc(c.Timeout, cancel), cancel: cancel}
+}
+
+// passed stops the timeout and answers whether it passed before resp came,
+// closing a response that came as it did. Otherwise the request's context
+// ends as resp's body is closed, or here when there is none.
+func (t *headerTimeout) passed(resp *http.Response) bool {
+	late := !t.timer.Stop()
+	switch {
+	case resp == nil:
+		t.cancel()
+	case late:
+		resp.Body.Close()
+	default:
+		resp.Body = cancelOnClose{resp.Body, t.cancel}
+	}
+	return late
+}
+
+// cancelOnClose is a body whose close also ends its request's context.
+type cancelOnClose struct {
+	io.ReadCloser
+	cancel context.CancelFunc
+}
+
+func (b cancelOnClose) Close() error {
+	defer b.cancel()
+	return b.ReadCloser.Close()
 }
 
 // readAtMost reads body to its end, or, when max is not negative, to max

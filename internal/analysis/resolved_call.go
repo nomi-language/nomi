@@ -4,11 +4,10 @@ import "github.com/nomi-language/nomi/internal/ast"
 
 // ResolvedCall is what the checker decided about one call
 // (FileAnalysis.Calls): which argument fills which of the callee's
-// parameters, and in what order the arguments are evaluated. A plain call,
-// a pipe stage (a call with the piped value placed first) and a partial
-// application (a call with holes) each have one, made by the one function
-// that places arguments (placeArgs), so the IR builder places nothing
-// itself. It says what the call means and nothing of how a machine holds
+// parameters, and in what order the arguments are evaluated. A plain call
+// and a pipe stage (a call with the piped value placed first) each have
+// one, made by the one function that places arguments (placeArgs), so the
+// IR builder places nothing itself. It says what the call means and nothing of how a machine holds
 // its values.
 type ResolvedCall struct {
 	// Callee is what the call calls, classified (callee.go).
@@ -46,12 +45,8 @@ const (
 	SlotPiped
 	// SlotDefault is filled by the parameter's default: a declaration's,
 	// which FileAnalysis.CallDefaults names, or the default of the lambda
-	// or partial the callee is.
+	// the callee is.
 	SlotDefault
-	// SlotHole is left open by the `&N` written at Args[Arg]: the call is
-	// a partial application, and the function it makes takes the
-	// parameter.
-	SlotHole
 	// SlotNone is the `from` of a stateless `Iter.loop(fn -> ...)`, whose
 	// state is Unit: the call leaves it out and nothing fills it.
 	SlotNone
@@ -60,7 +55,7 @@ const (
 // CallSlot is what fills one parameter of a call.
 type CallSlot struct {
 	Fill SlotFill
-	// Arg is the index of the written argument, for SlotArg and SlotHole.
+	// Arg is the index of the written argument, for SlotArg.
 	Arg int
 }
 
@@ -72,7 +67,7 @@ func (rc *ResolvedCall) ArgSlots(args int) []int {
 		out[i] = -1
 	}
 	for slot, s := range rc.Slots {
-		if (s.Fill == SlotArg || s.Fill == SlotHole) && s.Arg < args {
+		if s.Fill == SlotArg && s.Arg < args {
 			out[s.Arg] = slot
 		}
 	}
@@ -83,19 +78,19 @@ func (rc *ResolvedCall) ArgSlots(args int) []int {
 // one that names no parameter (spec §7 *Lambdas at Call Sites*). paramNames
 // are the callee's parameter names, nil when it has no declaration behind
 // it, and piped is how many leading parameters a pipe's head fills (0 or
-// 1). It is the one place arguments are routed: a direct call, a pipe
-// stage and a partial application all go through it.
+// 1). It is the one place arguments are routed: a direct call and a pipe
+// stage both go through it.
 //
 //   - A named argument fills the parameter it names.
 //   - Positional arguments fill the parameters left to right, after the
 //     piped one. One written after a named argument skips the parameters
 //     names claimed; one written before means the slot it sits in, so
 //     `add(1, a: 2)` gives `a` two values.
-//   - A final positional lambda, field accessor or capture goes to the
-//     last parameter when no name claims it, and so does a function
-//     passed by name when the last parameter takes a function and the
-//     slot the name would otherwise fill does not (routesAsTrailingFunc).
-func placeArgs(args []ast.Node, piped int, paramNames []string, params []Type) []int {
+//   - A final positional lambda goes to the last parameter when no name
+//     claims it, and so does a function passed by name, bare or qualified, when the last parameter takes a
+//     function and the slot the name would otherwise fill does not
+//     (routesAsTrailingFunc).
+func (fa *FileAnalysis) placeArgs(args []ast.Node, piped int, paramNames []string, params []Type) []int {
 	out := make([]int, len(args))
 	claimed := make([]bool, len(params))
 	for i, arg := range args {
@@ -133,7 +128,7 @@ func placeArgs(args []ast.Node, piped int, paramNames []string, params []Type) [
 	if claimed[lastParam] || out[last] == lastParam {
 		return out
 	}
-	if isLambdaArg(args[last]) || routesAsTrailingFunc(args[last], params, out[last]) {
+	if isLambdaArg(args[last]) || fa.routesAsTrailingFunc(args[last], params, out[last]) {
 		out[last] = lastParam
 	}
 	return out
@@ -141,8 +136,8 @@ func placeArgs(args []ast.Node, piped int, paramNames []string, params []Type) [
 
 // positionalSlots is placeArgs with a named argument's entry -1, for the
 // callers that route a named argument by its name themselves.
-func positionalSlots(args []ast.Node, piped int, paramNames []string, params []Type) []int {
-	out := placeArgs(args, piped, paramNames, params)
+func (fa *FileAnalysis) positionalSlots(args []ast.Node, piped int, paramNames []string, params []Type) []int {
+	out := fa.placeArgs(args, piped, paramNames, params)
 	for i, arg := range args {
 		if _, isNamed := arg.(*ast.NamedArg); isNamed {
 			out[i] = -1
@@ -180,11 +175,7 @@ func (c *checker) recordPlacement(call *ast.Call, args []ast.Node, slots []int, 
 		if slot < 0 || slot >= len(params) || rc.Slots[slot].Fill != SlotUnfilled {
 			continue
 		}
-		fill := SlotArg
-		if isPlaceholderArg(arg) {
-			fill = SlotHole
-		}
-		rc.Slots[slot] = CallSlot{Fill: fill, Arg: i}
+		rc.Slots[slot] = CallSlot{Fill: SlotArg, Arg: i}
 	}
 	if seed := c.statelessLoopSlot(call); seed >= 0 && seed < len(params) && rc.Slots[seed].Fill == SlotUnfilled {
 		rc.Slots[seed].Fill = SlotNone
@@ -202,7 +193,7 @@ func (c *checker) recordPlacement(call *ast.Call, args []ast.Node, slots []int, 
 			omitted = append(omitted, slot)
 		}
 	}
-	// A lambda or a partial bound to a name fills its own defaults; a
+	// A lambda bound to a name fills its own defaults; a
 	// declaration's are filled from the declaration.
 	if len(omitted) == 0 || !ci.declared {
 		return
@@ -266,16 +257,12 @@ func (c *checker) recordPositional(call *ast.Call, piped bool) {
 	if piped {
 		rc.Slots[0] = CallSlot{Fill: SlotPiped}
 	}
-	for i, slot := range placeArgs(call.Args, shift, nil, params) {
+	for i, slot := range c.fa.placeArgs(call.Args, shift, nil, params) {
 		rc.Order[i] = i
 		if slot < 0 {
 			continue
 		}
-		fill := SlotArg
-		if isPlaceholderArg(call.Args[i]) {
-			fill = SlotHole
-		}
-		rc.Slots[slot] = CallSlot{Fill: fill, Arg: i}
+		rc.Slots[slot] = CallSlot{Fill: SlotArg, Arg: i}
 	}
 	c.recordCall(call, rc)
 }

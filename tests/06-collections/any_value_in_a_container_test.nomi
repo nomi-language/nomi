@@ -1,8 +1,7 @@
-// A container holds any value: Unit, an Iter, a function, a channel half or
-// an interface value, as an element, a payload, a map value or a task's
-// result.
+// A container holds any value: Unit, an Iter, a function, a stream or an
+// interface value, as an element, a payload, a map value or a task's result.
 import
-    std::channels.{Channel, Receiver, Sender}
+    std::streams.{Emit, Stream}
     std::tasks.Task
 end
 
@@ -13,7 +12,7 @@ end
 type Handler (Int) -> Int end
 
 enum Slot
-    Has Receiver<Int>
+    Has Stream<Int>
     Empty
 end
 
@@ -47,36 +46,40 @@ test "map values of any kind"
     assert Map.get(lazy, "a") is Some(_)
 end
 
-test "channel halves in containers"
-    ch = Channel.buffered<Int>(2)
-    _ = Sender.send(ch.sender, 4)
-    assert Some(ch.sender) is Some(_)
-    slot: Slot = .Has(ch.receiver)
+test "a stream in containers"
+    (held, counted, got) =
+        concurrent scope
+            stream = Stream.new(scope, fn emit -> Emit.emit(emit, 4))
+            slot: Slot = .Has(stream)
 
-    out =
-        case slot
-            .Has(r) -> r
-            .Empty  -> ch.receiver
+            out =
+                case slot
+                    .Has(s) -> s
+                    .Empty  -> stream
+                end
+
+            (Some(stream) is Some(_), Iter.count(Vector[stream]), Stream.next(out))
         end
 
-    assert Receiver.receive(out) == Some(4)
-    assert Iter.count(Vector[ch.receiver]) == 1
+    assert held
+    assert counted == 1
+    assert got == Some(4)
 end
 
 fn shown(xs: Iter<Display>) -> List<String>
-    xs |> Iter.map(fn x -> Display.to_string(x)) |> Iter.to_list()
+    xs |> Iter.map(Display.to_string) |> Iter.to_list()
 end
 
 test "a Map entering an Iter of interface values"
     assert shown({1 => 2}) == ["(1, 2)"]
 end
 
-test "a Context in an Option and a task's outcome"
-    assert Some(Context.root()) is Some(_)
+test "a function in an Option and a task's outcome"
+    assert Some(fn -> 1) is Some(_)
 
     n =
-        concurrent
-            t = Task.spawn(fn -> Context.root())
+        concurrent scope
+            t = Task.spawn(scope, fn -> fn -> 1)
             Iter.count([Task.outcome(t)])
         end
 
@@ -98,15 +101,14 @@ test "Debug of a tuple holding a List of functions"
     assert Debug.inspect(({1 => f}, 1)) == "({1 => <function>}, 1)"
 end
 
-test "interface values in tasks and channels"
-    d =
-        concurrent
-            t = Task.spawn(fn -> (7 as Display))
-            Task.await(t)
+test "interface values in tasks and streams"
+    (d, e) =
+        concurrent scope
+            t = Task.spawn(scope, fn -> (7 as Display))
+            stream = Stream.new(scope, fn emit -> Emit.emit(emit, (8 as Display)))
+            (Task.await(t), must Stream.next(stream))
         end
 
     assert Display.to_string(d) == "7"
-    ch = Channel.buffered<Display>(1)
-    assert Ok(_) = Sender.send(ch.sender, (8 as Display))
-    assert Display.to_string(must Receiver.receive(ch.receiver)) == "8"
+    assert Display.to_string(e) == "8"
 end

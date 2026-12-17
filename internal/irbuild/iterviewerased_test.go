@@ -28,7 +28,7 @@ impl Iter for Countdown
 end
 
 fn show(xs: Iter<Display>) -> List<String>
-    xs |> Iter.map(&Display.to_string(&1)) |> Iter.to_list()
+    xs |> Iter.map(Display.to_string) |> Iter.to_list()
 end
 
 fn main()
@@ -53,11 +53,11 @@ func TestIRIterRelabelsIntoAnInterfaceIter_Runs(t *testing.T) {
 	const src = `import std::io
 
 fn nums() -> Iter<Int>
-    [1, 2] |> Iter.map(&(&1 * 3))
+    [1, 2] |> Iter.map(fn x -> x * 3)
 end
 
 fn show(xs: Iter<Display>) -> List<String>
-    xs |> Iter.map(&Display.to_string(&1)) |> Iter.to_list()
+    xs |> Iter.map(Display.to_string) |> Iter.to_list()
 end
 
 fn main()

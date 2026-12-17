@@ -190,6 +190,17 @@ func (g *gen) siblingOwnerSites(decl ast.Node, method string) []implMemberSite {
 	return sites
 }
 
+// siblingOwnerSite is the one owner function another file declares under
+// method for the owner decl declares, and that file's gen, or nil when no
+// file or two files declare one.
+func (g *gen) siblingOwnerSite(decl ast.Node, method string) (*implMemberSite, *gen) {
+	sites := g.siblingOwnerSites(decl, method)
+	if len(sites) != 1 || g.reg.gens[sites[0].unit] == nil {
+		return nil, nil
+	}
+	return &sites[0], g.reg.gens[sites[0].unit]
+}
+
 // siblingOwnerPlanFor resolves `Owner.method(args)` to an owner function
 // another file declares for the owner decl declares: `Box.of(1)` where
 // boxes.nomi declares `Box<T>` and `impl Box<T> { pub fn of<U>(item: U) ->
@@ -200,13 +211,8 @@ func (g *gen) siblingOwnerSites(decl ast.Node, method string) []implMemberSite {
 // files supplying the name decline, as two local blocks do.
 func (bl *irScalarBuilder) siblingOwnerPlanFor(t *ast.Call, args irQualArgs, decl ast.Node, owner, method string) *irQualPlan {
 	g := bl.g
-	sites := g.siblingOwnerSites(decl, method)
-	if len(sites) != 1 {
-		return nil
-	}
-	site := &sites[0]
-	owning := g.reg.gens[site.unit]
-	if owning == nil {
+	site, owning := g.siblingOwnerSite(decl, method)
+	if site == nil {
 		return nil
 	}
 	if site.withheld != nil {

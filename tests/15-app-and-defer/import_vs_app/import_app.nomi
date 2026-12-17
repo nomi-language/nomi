@@ -8,13 +8,11 @@ import
 end
 
 pub struct ImportApp
-    context: Context
-
     clock: Clock
 end
 
 pub fn boot() -> Result<ImportApp, String>
-    Ok(ImportApp{context: Context.root(), clock: FakeClock{at: Instant.from_seconds(1234)}})
+    Ok(ImportApp{clock: FakeClock{at: Instant.from_seconds(1234)}})
 end
 
 fn main()

@@ -1,32 +1,35 @@
 //# One connection to a server: opening it (TLS by `sslmode`, the startup
 //# message, a password by SCRAM-SHA-256, MD5 or in clear), sending
 //# messages and reading the server's, canceling what it runs, and closing
-//# it. A `Link` is the connection's handle and a `Cell` of what changes as
-//# it is used (`Io`): the bytes read and not yet taken, how many
-//# `ReadyForQuery` messages are owed, the statements prepared on it and the
-//# notifications it has heard.
+//# it. A `Link` is the connection's handle and an actor, started under the
+//# owner `open` is given, that holds what changes as it is used (`Io`): the
+//# bytes read and not yet taken, how many `ReadyForQuery` messages are
+//# owed, the statements prepared on it and the notifications it has heard.
 //#
 //# A task that holds a link is the only one sending on it, but the link's
-//# `Io` stays consistent whatever stops the task. Each read puts what it
-//# read into the cell in the deferred call that holds the read's result, so
-//# a stop that comes while a read waits loses no byte; frames are taken out
-//# of it only by `Cell.update`. A link whose exchange was stopped owes
-//# `ReadyForQuery` messages: the next task to take it cancels the statement
-//# on the server and reads up to them (`ready`), and the next statement
-//# sent on any connection of the process cancels it sooner
-//# (`flush_cancels`), since a stopped task cannot open the connection a
-//# cancel request goes on.
+//# `Io` stays consistent whatever stops the task. Each read and each write
+//# is a change sent to the actor, which runs it whole in its own task, where
+//# no caller's stop interrupts it: a task stopped while it waits for what a
+//# read took withdraws only its wait, and the bytes stay in the `Io` for the
+//# next task. Frames are taken out of it by a call, so a statement whose
+//# answer comes in one read costs one round trip to the actor: the write and
+//# the read are queued ahead of it. A link whose exchange was stopped owes
+//# `ReadyForQuery` messages: the stopped task's deferred `abandon` has the
+//# actor send the cancel request, on a connection of its own, and the next
+//# task to take the link reads up to them (`ready`). `close` stops the
+//# actor.
 //#
 //# A read waits on the server for at most `poll` before it is tried
 //# again, so a task waiting on a slow statement or a quiet listener reaches
-//# a safe point that often, where a stop or a passed deadline takes effect.
+//# a safe point that often, where a stop takes effect.
 //# Each read and write sets the connection's own deadline first, so the
 //# deadline std::net sets when the task that dialed a pooled connection
-//# ends does not stop the task using it now.
+//# ends does not stop the reads and writes after it.
 
 import
+    std::actors.{self, Actor}
+    std::actors.Turn.Ready
     std::base64
-    std::channels.Sender
     std::duration.Duration
     std::instant.Instant
     std::io.{self, Reader, Writer}
@@ -34,10 +37,10 @@ import
     std::random
     std::secret.Secret
     std::sql
+    std::tasks.Owner
     std::tls.{self, Certificate, ChannelBinding, ClientConfig, Roots}
     postgres::auth.{self, Binding, Scram, ScramProof}
-    postgres::cell.Cell
-    postgres::config.Config
+    postgres::config.{Config, SslMode}
     postgres::messages.{self, Field, Message, TxStatus}
     postgres::types.Codec
 end
@@ -49,28 +52,22 @@ once poll = Duration.milliseconds(100)
 /// no `connect_timeout`.
 once open_timeout = Duration.seconds(30)
 
-/// The number the next link opened in the process gets.
-once next_link: Cell<Int> = Cell.new(1)
-
 /// How many prepared statements a link keeps before it drops them all.
 once statement_limit = 256
 
-/// The links whose exchange a stopped task left running on the server: a
-/// stopped task cannot open the connection a cancel request goes on, so
-/// the next statement on any connection of the process sends it
-/// (`flush_cancels`).
-once abandoned: Cell<List<Link>> = Cell.new([])
+/// What a link whose actor has stopped answers: it was closed, or the
+/// owner it was opened under has ended.
+once gone = "the connection is closed"
 
 /// One connection to a server.
 pub struct Link
-    /// Which link of the process it is.
-    id:     Int
     conn:   Connection
     reader: Reader
     writer: Writer
-    io:     Cell<Io>
-    key:    CancelKey
-    born:   Instant
+    /// The actor that holds the link's `Io` and runs its reads and writes.
+    io:   Actor<Io>
+    key:  CancelKey
+    born: Instant
 end
 
 /// What a cancel request needs: where to send it and how, and the key the
@@ -118,9 +115,6 @@ pub struct Io
     /// request is for, and whether one was sent for it.
     exchange: Int = 0
     canceled: Bool = False
-    /// The send a stopped task left the server answering, for the cancel
-    /// request `flush_cancels` sends.
-    stopped_at: Option<Int> = None
     /// Why the link cannot be used.
     broken: Option<String> = None
     /// The notifications heard and not yet taken, oldest first.
@@ -148,23 +142,27 @@ pub struct Prepared
     formats: List<Int>
 end
 
-/// A link to the server `config` names, opened now: TLS as its `sslmode`
-/// says, then the startup message and the password the server asks for.
-/// Over a Unix socket there is no TLS, whatever `sslmode` says, as libpq
-/// does.
-pub fn open(config: Config) -> Result<Link, sql.Error>
+/// A link to the server `config` names, opened now, with its actor under
+/// `owner`: TLS as its `sslmode` says, then the startup message and the
+/// password the server asks for. Over a Unix socket there is no TLS,
+/// whatever `sslmode` says, as libpq does.
+pub fn open(owner: Owner, config: Config) -> Result<Link, sql.Error>
     deadline = Instant.now() + Option.with_default(config.connect_timeout, open_timeout)
 
-    if Config.socket?(config) then return start(config, try plain(config), False, deadline)
+    mode: SslMode = if Config.socket?(config) then .Disable else config.ssl_mode
 
-    case config.ssl_mode
+    case mode
         .Disable ->
-            start(config, try plain(config), False, deadline)
+            // The connection is closed if the start fails or the caller
+            // stops: the defer follows the dial with no call between.
+            conn = try plain(config)
+            defer on error Connection.close(conn)
+            start(owner, config, conn, False, deadline)
 
         .Allow ->
-            case start(config, try plain(config), False, deadline)
+            case start(owner, config, try plain(config), False, deadline)
                 Err(sql.Error.Connection{message: _}) ->
-                    start(config, try secured(config, deadline), True, deadline)
+                    start(owner, config, try secured(config, deadline), True, deadline)
 
                 other ->
                     other
@@ -172,12 +170,12 @@ pub fn open(config: Config) -> Result<Link, sql.Error>
 
         .Prefer ->
             case secured(config, deadline)
-                Ok(conn) -> start(config, conn, True, deadline)
-                Err(_)   -> start(config, try plain(config), False, deadline)
+                Ok(conn) -> start(owner, config, conn, True, deadline)
+                Err(_)   -> start(owner, config, try plain(config), False, deadline)
             end
 
         _ ->
-            start(config, try secured(config, deadline), True, deadline)
+            start(owner, config, try secured(config, deadline), True, deadline)
     end
 end
 
@@ -191,7 +189,12 @@ fn plain(config: Config) -> Result<Connection, sql.Error>
             net.dial(Config.address(config), options)
         end
 
-    dialed |> Result.map_err(fn e -> unreachable_server(config, "${e}"))
+    // No call between the dial and the return, so a caller that defers
+    // closing the connection on the line after has it closed if it stops.
+    case dialed
+        Ok(conn) -> Ok(conn)
+        Err(e)   -> Err(unreachable_server(config, "${e}"))
+    end
 end
 
 // A TLS connection: the request that asks the server whether it speaks
@@ -288,9 +291,11 @@ fn unreachable_server(config: Config, reason: String) -> sql.Error
     }
 end
 
-// The link over `conn`, once the server has taken the startup message and
-// the password and is ready for a statement.
+// The link over `conn`, with its actor under `owner`, once the server has
+// taken the startup message and the password and is ready for a statement.
+// A startup that fails or is stopped closes it.
 fn start(
+    owner:    Owner,
     config:   Config,
     conn:     Connection,
     secure:   Bool,
@@ -299,25 +304,18 @@ fn start(
     key = CancelKey{config:, tls: secure, process: 0, secret: Bytes.from_list([])}
 
     link = Link{
-        id: Cell.update(next_link, fn n -> (n + 1, n)),
         conn:,
         reader: Connection.reader(conn),
         writer: Connection.writer(conn),
-        io:     Cell.new(Io{used: Instant.now()}),
+        io:     Actor.new(owner, Io{used: Instant.now()}),
         key:,
         born: Instant.now(),
     }
 
+    defer on error close(link)
     try send(link, messages.startup(Config.startup(config)), 1)
-
-    case handshake(link, config, Some(deadline), [], Opening{scram: None, proof: None, key:})
-        Ok(given) ->
-            Ok({..link, key: given})
-
-        Err(e) ->
-            Connection.close(conn)
-            Err(e)
-    end
+    given = try handshake(link, config, Some(deadline), [], Opening{scram: None, proof: None, key:})
+    Ok({..link, key: given})
 end
 
 // Where the startup stands: the SCRAM exchange so far, and the key a
@@ -400,7 +398,7 @@ fn answer(link: Link, config: Config, message: Message, at: Opening) -> Result<O
 
             proof =
                 Scram.answer(started, try password(config), data)
-                |> try Result.map_err(&refused(config, &1))
+                |> try Result.map_err(fn reason -> refused(config, reason))
 
             try send(link, messages.sasl_response(proof.message), 0)
             Ok({..at, proof: Some(proof)})
@@ -413,7 +411,7 @@ fn answer(link: Link, config: Config, message: Message, at: Opening) -> Result<O
                     )
             end
 
-            Scram.verify(proof, data) |> try Result.map_err(&refused(config, &1))
+            Scram.verify(proof, data) |> try Result.map_err(fn reason -> refused(config, reason))
             Ok(at)
 
         .AuthenticationOther{code:} ->
@@ -467,54 +465,77 @@ fn password(config: Config) -> Result<String, sql.Error>
 end
 
 /// Sends `bytes`, one or more messages, which owe `owed` `ReadyForQuery`
-/// messages in answer.
+/// messages in answer. The write is sent to the actor, so it is counted however the
+/// sending task ends, and the sender waits for no answer: a write that
+/// fails breaks the link, which the `receive` after it answers.
 pub fn send(link: Link, bytes: Bytes, owed: Int) -> Result<Unit, sql.Error>
-    Connection.set_write_deadline(link.conn, None)
-    deliver(link.io, Cell.sender(link.io), link.writer, bytes, owed)
+    Actor.send(link.io, fn held -> delivered(link, held, bytes, owed))
+    |> Result.map_err(fn _ -> sql.Error.Connection{message: gone})
+end
 
-    case Cell.read(link.io).broken
-        Some(reason) -> Err(sql.Error.Connection{message: reason})
-        None         -> Ok(Unit)
+// In the link's actor: writes `bytes` and counts what they owe, unless the
+// link has broken.
+fn delivered(link: Link, held: Io, bytes: Bytes, owed: Int) -> Io
+    if held.broken != None then return held
+    Connection.set_write_deadline(link.conn, None)
+    at = Instant.now()
+
+    case Writer.write(link.writer, bytes)
+        Ok(_) ->
+            {
+                ..held,
+                owed:     held.owed + owed,
+                exchange: held.exchange + 1,
+                canceled: False,
+                used:     at,
+            }
+
+        Err(e) ->
+            {..held, broken: Some("writing to the server failed: ${e}")}
     end
 end
 
-// Writes `bytes` while it holds the link's Io, and counts what they owe in
-// the call that puts it back.
-fn deliver(cell: Cell<Io>, back: Sender<Io>, writer: Writer, bytes: Bytes, owed: Int)
-    held = Cell.take(cell)
-    defer delivered(back, held, owed, Instant.now(), Writer.write(writer, bytes))
+// The link's Io as its actor holds it now; a broken one when the actor has
+// stopped. Its `get` only takes the value, which cannot trap.
+fn snapshot(link: Link) -> Io
+    case Actor.get(link.io, fn held -> Ready(held))
+        Ok(held) -> held
+        Err(_)   -> Io{used: link.born, broken: Some(gone)}
+    end
 end
 
-fn delivered(back: Sender<Io>, held: Io, owed: Int, at: Instant, wrote: Result<Unit, io.Error>)
-    next =
-        case wrote
-            Ok(_) ->
-                {
-                    ..held,
-                    owed:     held.owed + owed,
-                    exchange: held.exchange + 1,
-                    canceled: False,
-                    used:     at,
-                }
+// Runs `change` on the link's Io in its actor and answers the first part of
+// its result, or `stopped` when the actor has stopped.
+fn changed<R>(link: Link, stopped: R, change: (Io) -> (R, Io)) -> R
+    case Actor.get_and_update(link.io, fn io -> Ready(change(io)))
+        Ok(answer)                      -> answer
+        Err(actors.Error.Stopped)       -> stopped
+        Err(actors.Error.Trapped(trap)) -> retrapped(trap)
+    end
+end
 
-            Err(e) ->
-                {..held, broken: Some("writing to the server failed: ${e}")}
-        end
-
-    _ = Sender.send(back, next)
+/// A trap with the text `trap`: code an actor ran for this task trapped
+/// there, and traps the task whose code it was.
+pub fn retrapped<T>(trap: String) -> T
+    trapped: Result<T, String> = Err(trap)
+    must trapped
 end
 
 /// The next messages the server sent, up to and including a
 /// `ReadyForQuery`, waiting for one; a notification goes to the link's
 /// heard ones instead. `deadline` bounds the wait, for opening a link.
+/// Each try is a read sent to the link's actor and a call that takes what
+/// it holds, behind the write and the read before it: one round trip when
+/// the answer comes in one read.
 pub fn receive(link: Link, deadline: Option<Instant>) -> Result<List<Message>, sql.Error>
-    case Cell.update(link.io, take_frames)
+    pull(link)
+
+    case changed(link, Err(sql.Error.Connection{message: gone}), take_frames)
         Ok([]) ->
             if Option.map(deadline, fn at -> Instant.before?(at, Instant.now())) == Some(True) then
                 return Err(sql.Error.Connection{message: "the server did not answer in time"})
             end
 
-            pull(link)
             receive(link, deadline)
 
         other ->
@@ -526,13 +547,15 @@ end
 /// `stopping` answers `True` at one of the waits between reads, which
 /// answers `None`.
 pub fn hear(link: Link, stopping: () -> Bool) -> Result<Option<Heard>, sql.Error>
-    found = Cell.update(link.io, fn held ->
-        (taken, frames) = take_frames(held)
+    pull(link)
+
+    found = changed(link, Err(sql.Error.Connection{message: gone}), fn held ->
+        (frames, taken) = take_frames(held)
 
         case (taken.heard, frames)
-            (_, Err(e))          -> (taken, Err(e))
-            ([first, ..rest], _) -> ({..taken, heard: rest}, Ok(Some(first)))
-            ([], _)              -> (taken, Ok(None))
+            (_, Err(e))          -> (Err(e), taken)
+            ([first, ..rest], _) -> (Ok(Some(first)), {..taken, heard: rest})
+            ([], _)              -> (Ok(None), taken)
         end
     end)
 
@@ -542,65 +565,60 @@ pub fn hear(link: Link, stopping: () -> Bool) -> Result<Option<Heard>, sql.Error
 
         None ->
             if stopping() then return Ok(None)
-            pull(link)
             hear(link, stopping)
     end
 end
 
-// Reads once into the link's Io, waiting up to `poll`.
+// Reads once into the link's Io, waiting up to `poll`, unless it already
+// holds a whole message: sent, not called, so what the read takes from the
+// connection is kept however this task ends.
 fn pull(link: Link)
+    _ = Actor.send(link.io, fn held -> absorbed(link, held))
+end
+
+// In the link's actor: one read, with what it took added to the Io, when
+// the Io holds no whole message and the link has not broken.
+fn absorbed(link: Link, held: Io) -> Io
+    joined = joined_bytes(held)
+    if held.broken != None or messages.frame_at(joined.pending, 0) != None then return joined
     Connection.set_read_deadline(link.conn, Some(Instant.now() + poll))
-    absorb(link.io, Cell.sender(link.io), link.reader)
-end
 
-// Takes the link's Io, reads, and puts the Io back with what was read in
-// the deferred call that holds the read's result, so what the read took
-// from the connection is kept however this task ends.
-fn absorb(cell: Cell<Io>, back: Sender<Io>, reader: Reader)
-    held = Cell.take(cell)
-    defer absorbed(back, held, Reader.read(reader, max: 65_536))
-end
+    case Reader.read(link.reader, max: 65_536)
+        Ok(Some(chunk)) ->
+            {
+                ..held,
+                parts:      [chunk, ..held.parts],
+                parts_size: held.parts_size + Bytes.length(chunk),
+            }
 
-fn absorbed(back: Sender<Io>, held: Io, read: Result<Option<Bytes>, io.Error>)
-    next =
-        case read
-            Ok(Some(chunk)) ->
-                {
-                    ..held,
-                    parts:      [chunk, ..held.parts],
-                    parts_size: held.parts_size + Bytes.length(chunk),
-                }
+        Ok(None) ->
+            {..held, broken: Some("the server closed the connection")}
 
-            Ok(None) ->
-                {..held, broken: Some("the server closed the connection")}
+        Err(io.Error.TimedOut) ->
+            held
 
-            Err(io.Error.TimedOut) ->
-                held
-
-            Err(e) ->
-                {..held, broken: Some("reading from the server failed: ${e}")}
-        end
-
-    _ = Sender.send(back, next)
+        Err(e) ->
+            {..held, broken: Some("reading from the server failed: ${e}")}
+    end
 end
 
 // Takes every whole message from the Io's bytes up to and including a
 // `ReadyForQuery`: the messages a statement waits for, with the heard
 // notifications moved to `heard` and notices and parameter reports
 // dropped.
-fn take_frames(held: Io) -> (Io, Result<List<Message>, sql.Error>)
+fn take_frames(held: Io) -> (Result<List<Message>, sql.Error>, Io)
     if held.broken != None and held.parts == [] and Bytes.length(held.pending) == 0 then
-        return (held, Err(sql.Error.Connection{message: Option.with_default(held.broken, "")}))
+        return (Err(sql.Error.Connection{message: Option.with_default(held.broken, "")}), held)
     end
 
     (after, taken) = frames_from(joined_bytes(held), [])
 
     case taken
         Ok(found) when found == [] and after.broken != None ->
-            (after, Err(sql.Error.Connection{message: Option.with_default(after.broken, "")}))
+            (Err(sql.Error.Connection{message: Option.with_default(after.broken, "")}), after)
 
         _ ->
-            (after, taken)
+            (taken, after)
     end
 end
 
@@ -638,7 +656,7 @@ fn frames_from(held: Io, done: List<Message>) -> (Io, Result<List<Message>, sql.
 
                 Ok(.NotificationResponse{process: _, channel:, payload:}) ->
                     frames_from(
-                        joined_bytes({..rest, heard: .. + [Heard{channel:, payload:}]}),
+                        joined_bytes({..rest, heard: old + [Heard{channel:, payload:}]}),
                         done,
                     )
 
@@ -659,74 +677,59 @@ fn frames_from(held: Io, done: List<Message>) -> (Io, Result<List<Message>, sql.
 end
 
 /// Makes a link fit for a statement, and answers where its session
-/// stands: one whose last exchange stopped owes `ReadyForQuery` messages,
-/// so the statement it was running is canceled on the server and what the
-/// server still sends for it is read and dropped. A broken link is a
-/// Connection error.
-pub fn ready(link: Link) -> Result<TxStatus, sql.Error>
-    state = Cell.read(link.io)
+/// stands and when a statement was last sent on it: one whose last
+/// exchange stopped owes `ReadyForQuery` messages, so the statement it was
+/// running is canceled on the server and what the server still sends for
+/// it is read and dropped. A broken link is a Connection error.
+pub fn ready(link: Link) -> Result<(TxStatus, Instant), sql.Error>
+    state = snapshot(link)
 
     case state.broken
         Some(reason) -> return Err(sql.Error.Connection{message: reason})
         None         -> Unit
     end
 
-    if state.owed <= 0 then return Ok(state.status)
+    if state.owed <= 0 then return Ok((state.status, state.used))
 
     if claim_cancel?(link, state.exchange) then cancel(link.key)
 
     try drain(link)
-    Ok(status(link))
+    Ok((status(link), state.used))
 end
 
-/// Records, from a deferred call, that the exchange on `link` stopped
-/// before the server answered it all, so the next statement in the process
-/// cancels it on the server.
+/// Cancels on the server, from a deferred call, an exchange the calling
+/// task stopped before the server answered it all. It is sent, since
+/// nothing waits for the answer: the link's actor runs it after the writes
+/// and reads the task sent before it, and sends the cancel request on a
+/// connection of its own.
 pub fn abandon(link: Link)
-    left = Cell.update(link.io, fn held ->
-        if held.owed > 0 and held.broken == None then
-            ({..held, stopped_at: Some(held.exchange)}, True)
-        else
-            (held, False)
-        end
-    end)
-
-    if left then Cell.update(abandoned, fn links -> ([link, ..links], Unit))
+    _ = Actor.send(link.io, fn held -> abandoned(link, held))
 end
 
-/// Sends the cancel request of each exchange a stopped task left running,
-/// which the task could not send itself.
-pub fn flush_cancels()
-    links = Cell.update(abandoned, fn links -> ([], links))
-
-    Iter.each(links, fn link ->
-        if claim_cancel?(link, Option.with_default(Cell.read(link.io).stopped_at, -1)) then
-            cancel(link.key)
-        end
-    end)
+// In the link's actor: the cancel request for an exchange still owed, once.
+fn abandoned(link: Link, held: Io) -> Io
+    if held.owed <= 0 or held.broken != None or held.canceled then return held
+    cancel(link.key)
+    {..held, canceled: True}
 end
 
 fn drain(link: Link) -> Result<Unit, sql.Error>
     _ = try receive(link, None)
 
-    if Cell.read(link.io).owed > 0 then
-        drain(link)
-    else
-        Ok(Unit)
-    end
+    if owes?(link) then drain(link) else Ok(Unit)
 end
 
 // Whether this task is the one to send the cancel request for the
 // exchange `exchange` of `link`: it still runs, and nobody has sent one.
 fn claim_cancel?(link: Link, exchange: Int) -> Bool
-    Cell.update(link.io, fn held ->
+    changed(link, False, fn held ->
         if held.exchange == exchange
             and held.owed > 0
             and not held.canceled
             and held.broken == None then
-            ({..held, canceled: True}, True)
+            (True, {..held, canceled: True})
         else
-            (held, False)
+            (False, held)
         end
     end)
 end
@@ -746,82 +749,87 @@ pub fn cancel(key: CancelKey)
 
     case opened
         Ok(conn) ->
+            defer Connection.close(conn)
+
             _ = Writer.write(
                 Connection.writer(conn),
                 messages.cancel_request(key.process, key.secret),
             )
-
-            Connection.close(conn)
 
         Err(_) ->
             Unit
     end
 end
 
-/// Ends the session and closes the connection.
+/// Ends the session, closes the connection and stops the link's actor,
+/// after the reads and writes already sent to it.
 pub fn close(link: Link)
-    _ = send(link, messages.terminate(), 0)
-    Connection.close(link.conn)
+    sent = Actor.send(link.io, fn held -> closed(link, held))
+    // The link's actor has ended, as with the pool it ran under.
+    if sent is Err(_) then Connection.close(link.conn)
+    Actor.stop(link.io)
 end
 
-/// Marks the link unusable, so the pool drops it.
-pub fn break_link(link: Link, reason: String)
-    Cell.update(link.io, fn held -> ({..held, broken: Some(reason)}, Unit))
+// In the link's actor: the session ended and the connection closed.
+fn closed(link: Link, held: Io) -> Io
+    Connection.set_write_deadline(link.conn, None)
+    _ = Writer.write(link.writer, messages.terminate())
+    Connection.close(link.conn)
+    {..held, broken: Some(gone)}
 end
 
 /// The statement prepared for `sql` on the link, if it is.
 pub fn prepared(link: Link, sql: String) -> Option<Prepared>
-    Map.get(Cell.read(link.io).statements, sql)
+    Map.get(snapshot(link).statements, sql)
 end
 
 /// A name for a statement prepared on the link, and the names of the
 /// statements to drop first when it holds as many as it keeps.
 pub fn statement_name(link: Link) -> (String, List<String>)
-    Cell.update(link.io, fn held ->
+    changed(link, ("nomi_0", []), fn held ->
         name = "nomi_${held.next_name}"
 
         dropped =
             if Map.size(held.statements) >= statement_limit then
-                held.statements |> Map.values() |> Iter.map(.name) |> Iter.to_list()
+                held.statements
+                |> Map.values()
+                |> Iter.map(fn statement -> statement.name)
+                |> Iter.to_list()
             else
                 []
             end
 
         kept = if dropped == [] then held.statements else {}
-        ({..held, next_name: held.next_name + 1, statements: kept}, (name, dropped))
+        ((name, dropped), {..held, next_name: held.next_name + 1, statements: kept})
     end)
 end
 
 /// Keeps `prepared` as the statement for `sql` on the link.
 pub fn remember(link: Link, sql: String, prepared: Prepared)
-    Cell.update(link.io, fn held ->
-        ({..held, statements: Map.put(held.statements, sql, prepared)}, Unit)
-    end)
+    _ = Actor.send(link.io, fn held -> {
+        ..held,
+        statements: Map.put(held.statements, sql, prepared),
+    })
 end
 
 /// Forgets the statement for `sql`, which the server no longer runs as
 /// prepared.
 pub fn forget(link: Link, sql: String)
-    Cell.update(link.io, fn held -> ({..held, statements: Map.remove(held.statements, sql)}, Unit))
+    _ = Actor.send(link.io, fn held -> {..held, statements: Map.remove(held.statements, sql)})
 end
 
 /// What the link's last `ReadyForQuery` said.
 pub fn status(link: Link) -> TxStatus
-    Cell.read(link.io).status
-end
-
-/// When a statement was last sent on the link.
-pub fn used(link: Link) -> Instant
-    Cell.read(link.io).used
+    snapshot(link).status
 end
 
 /// Why the link cannot be used, if it cannot.
 pub fn broken(link: Link) -> Option<String>
-    Cell.read(link.io).broken
+    snapshot(link).broken
 end
 
 /// Whether the server still owes the link an answer, as it does when a
 /// stopped task left a statement on it.
 pub fn owes?(link: Link) -> Bool
-    Cell.read(link.io).owed > 0
+    snapshot(link).owed > 0
 end

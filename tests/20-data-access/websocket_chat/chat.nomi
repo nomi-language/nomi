@@ -2,7 +2,8 @@
 //# and sends each message said to every member.
 
 import
-    std::actors.{Actor, Reply}
+    std::actors.Actor
+    std::actors.Turn.Ready
     std::http.{Request, Response}
     std::http::testing
     std::io
@@ -10,60 +11,45 @@ import
     std::websocket.{self, WebSocket}
 end
 
-pub enum Room
-    Join {ws: WebSocket, reply: Reply<Unit>}
-    Leave Int
-    Say String
-end
-
 pub struct App
-    room: Actor<Room>
-end
-
-fn hold(members: Map<Int, WebSocket>, message: Room) -> Map<Int, WebSocket>
-    case message
-        .Join{ws:, reply:} ->
-            Reply.send(reply, Unit)
-            Map.put(members, WebSocket.id(ws), ws)
-
-        .Leave(id) ->
-            Map.remove(members, id)
-
-        .Say(text) ->
-            members
-            |> Map.values()
-            |> Iter.each(fn member ->
-                _ = WebSocket.send_text(member, text)
-            end)
-
-            members
-    end
+    room: Actor<Map<Int, WebSocket>>
 end
 
 pub fn boot() -> Result<App, String>
     rooms = Supervisor.new(max_running: 4)
-    Ok(App{room: Actor.start(rooms, {}, hold)})
+    Ok(App{room: Actor.new(rooms, {})})
 end
 
 /// Joins the room, says `joined` once the room holds the connection, and
 /// says each text message to the room until the client leaves.
 pub fn join(request: Request) -> Response
     websocket.accept(request, fn ws ->
-        _ = Actor.call(App.room, fn reply -> Room.Join{ws:, reply:})
+        _ = Actor.update(App.room, fn members -> Ready(Map.put(members, WebSocket.id(ws), ws)))
         _ = WebSocket.send_text(ws, "joined")
 
         _ = WebSocket.each(ws, fn message ->
             case message
                 .Text(text) ->
-                    _ = Actor.cast(App.room, Room.Say(text))
+                    _ = Actor.send(App.room, fn members -> said(members, text))
 
                 .Binary(_) ->
                     Unit
             end
         end)
 
-        _ = Actor.cast(App.room, Room.Leave(WebSocket.id(ws)))
+        _ = Actor.send(App.room, fn members -> Map.remove(members, WebSocket.id(ws)))
     end)
+end
+
+// Sends `text` to every member.
+fn said(members: Map<Int, WebSocket>, text: String) -> Map<Int, WebSocket>
+    members
+    |> Map.values()
+    |> Iter.each(fn member ->
+        _ = WebSocket.send_text(member, text)
+    end)
+
+    members
 end
 
 fn main()

@@ -72,9 +72,10 @@ func switchKinds(t *testing.T, files []*ast.File, fn string) map[string]bool {
 
 // TestTypeChildrenNamesEveryKind holds typeChildrenIn, withTypeChildren and
 // sameTypeShape, the switches every walk over a type's structure and every
-// walk over two types in step goes through (type_walk.go), to the kinds of
-// Type the package declares: a kind one of them does not name is one no
-// walk looks inside, no mapping rebuilds, or no pairing pairs.
+// walk over two types in step goes through (type_walk.go), and
+// appendTypeSpelling (type_spelling.go), to the kinds of Type the package
+// declares: a kind one of them does not name is one no walk looks inside,
+// no mapping rebuilds, no pairing pairs, or no spelling writes or refuses.
 func TestTypeChildrenNamesEveryKind(t *testing.T) {
 	fset := token.NewFileSet()
 	paths, err := filepath.Glob("*.go")
@@ -100,7 +101,7 @@ func TestTypeChildrenNamesEveryKind(t *testing.T) {
 	if len(kinds) < 15 {
 		t.Fatalf("found %d kinds of Type (%v), fewer than the package declares: the scan for typeTag methods is broken", len(kinds), kinds)
 	}
-	for _, fn := range []string{"typeChildrenIn", "withTypeChildren", "sameTypeShape"} {
+	for _, fn := range []string{"typeChildrenIn", "withTypeChildren", "sameTypeShape", "appendTypeSpelling"} {
 		named := switchKinds(t, files, fn)
 		for _, k := range kinds {
 			if !named[k] {

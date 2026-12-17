@@ -26,7 +26,7 @@ func TestSharedStdModuleTestsReachTheirOwnFunctions(t *testing.T) {
 		{"named arguments and a default", add3 + "test \"matrix\"\n    assert add3(1, b: 2) == 103\nend\n"},
 		{"destructured parameter read by a short call's defaults", spread + "test \"matrix\"\n    assert spread((1, 4)) == \"1..4 by 3\"\nend\n"},
 		{"destructured parameter read by a skipped default", spread + "test \"matrix\"\n    assert spread((1, 4), label: \"s\") == \"s by 3\"\nend\n"},
-		{"named partial", add3 + "test \"matrix\"\n    g = &add3(1, b: &1)\n    assert g(2) == 103\nend\n"},
+		{"a lambda with a named argument", add3 + "test \"matrix\"\n    g = fn x: Int -> add3(1, b: x)\n    assert g(2) == 103\nend\n"},
 		{"function value", "fn twice(n: Int) -> Int\n    n * 2\nend\n\ntest \"matrix\"\n    f = twice\n    assert f(2) == 4\nend\n"},
 		{"qualified function value", "fn twice(n: Int) -> Int\n    n * 2\nend\n\ntest \"matrix\"\n    f = hex.twice\n    assert f(2) == 4\nend\n"},
 		{"callback", "test \"matrix\"\n    got = [String.to_bytes(\"f\")] |> Iter.map(encode) |> Iter.to_list()\n    assert got == [\"66\"]\nend\n"},

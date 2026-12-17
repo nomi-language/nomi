@@ -74,6 +74,7 @@ import std::io.{self, Reader, Writer}
 import std::net.{self, Connection}
 import std::supervisors.Supervisor
 import std::tls.{self, Certificate, ClientConfig, Roots, ServerConfig, Version}
+import std::tasks.Owner
 import std::url.Url
 import std::duration.Duration
 import std::instant.Instant
@@ -101,7 +102,7 @@ fn main()
     trusted = ClientConfig{roots: Roots.Files(["CERT"])}
 
     listener = must http.listen(Server{address: "127.0.0.1:0", tls: Some(ServerConfig{certificates: [certificate]})})
-    _ = Supervisor.spawn(App.web, fn -> http.serve(listener, hello, App.web))
+    _ = Owner.spawn(App.web, fn -> http.serve(listener, hello, App.web))
     base = "https://${Listener.address(listener)}"
     client = Client.new() |> must Client.with_tls(trusted)
     response = must Client.get(client, must Url.parse("${base}/hi"))
@@ -111,7 +112,7 @@ fn main()
     Listener.shutdown(listener)
 
     plain = must net.listen("127.0.0.1:0")
-    _ = Supervisor.spawn(App.web, fn -> net.serve(plain, echo, App.web))
+    _ = Owner.spawn(App.web, fn -> net.serve(plain, echo, App.web))
     conn = must net.dial(net.Listener.address(plain))
     _ = Writer.write_text(Connection.writer(conn), "ping\n")
     Connection.close_write(conn)
@@ -122,7 +123,7 @@ fn main()
     net.Listener.close(plain)
 
     starttls = must net.listen("127.0.0.1:0")
-    _ = Supervisor.spawn(App.web, fn -> net.serve(starttls, fn c -> echo(must tls.server(c, ServerConfig{certificates: [certificate]})), App.web))
+    _ = Owner.spawn(App.web, fn -> net.serve(starttls, fn c -> echo(must tls.server(c, ServerConfig{certificates: [certificate]})), App.web))
     upgraded = must tls.client(must net.dial(net.Listener.address(starttls)), {..trusted, server_name: Some("localhost")})
     _ = Writer.write_text(Connection.writer(upgraded), "starttls\n")
     io.print("upgraded ${must Reader.read_line(Connection.reader(upgraded)) |> Option.with_default("-")} ${Iter.count((must tls.state(upgraded)).verified_chains)}")
@@ -146,7 +147,7 @@ fn main()
     io.print("refused ${net.dial(tuned_address) |> Result.map(fn _ -> "connected")}")
 
     secure = must tls.listen("127.0.0.1:0", ServerConfig{certificates: [certificate], next_protocols: ["echo/1"]})
-    _ = Supervisor.spawn(App.web, fn -> net.serve(secure, echo, App.web))
+    _ = Owner.spawn(App.web, fn -> net.serve(secure, echo, App.web))
     sconn = must tls.dial(net.Listener.address(secure), {..trusted, next_protocols: ["echo/1"]})
     _ = Writer.write_text(Connection.writer(sconn), "pong\n")
     io.print("tls ${must Reader.read_line(Connection.reader(sconn)) |> Option.with_default("-")}")

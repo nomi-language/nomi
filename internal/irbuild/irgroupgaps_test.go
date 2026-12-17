@@ -6,67 +6,59 @@ import (
 )
 
 // Grouped cases take the routes a named function's body takes: comparisons
-// beyond scalars, prelude constructors, channel and task calls inside an
+// beyond scalars, prelude constructors, std and task calls inside an
 // assertion subject, annotated bindings, `Iter.any_match?`/`Iter.all_match?`, concurrent
 // blocks and `Instant.now`. Each fixture runs on the VM through
 // irTestGroupVM against its golden record.
 
-const irGroupGapsChannelSource = `import
-  std::channels.{Channel, Receiver, Sender}
-  std::duration.Duration
-end
+const irGroupGapsOptionSource = `import std::duration.Duration
 
 pub struct App
-  context: Context
-  done: Channel<Int>
+    label: String
 end
 
 pub fn boot() -> Result<App, String>
-  Ok(App{context: Context.root(), done: Channel.buffered<Int>(4)})
+    Ok(App{label: "app"})
 end
 
 fn main() end
 
-group "channel equality"
-  boot boot()
+group "option equality"
+    boot boot()
 
-  test "a received value equals Some"
-    _ = Sender.send(App.done.sender, 1)
-    assert Receiver.receive(App.done.receiver) == Some(1)
-  end
+    test "a parsed value equals Some"
+        assert String.to_int("1") == Some(1)
+    end
 
-  test "a failing receive shows the call's row and both operands"
-    _ = Sender.send(App.done.sender, 2)
-    assert Receiver.receive(App.done.receiver) == Some(1)
-  end
+    test "a failing parse shows the call's row and both operands"
+        assert String.to_int("2") == Some(1)
+    end
 
-  test "a piped receive records no call row"
-    _ = Sender.send(App.done.sender, 3)
-    assert App.done.receiver |> Receiver.receive() == Some(1)
-  end
+    test "a piped parse records no call row"
+        assert "3" |> String.to_int() == Some(1)
+    end
 
-  test "a piped qualified call records no call row"
-    s = "abc"
-    assert s |> String.length() == 4
-  end
+    test "a piped qualified call records no call row"
+        s = "abc"
+        assert s |> String.length() == 4
+    end
 
-  test "std equality shows its operands"
-    d = Duration.seconds(2)
-    assert d == Duration.seconds(1)
-  end
+    test "std equality shows its operands"
+        d = Duration.seconds(2)
+        assert d == Duration.seconds(1)
+    end
 
-  test "a closed channel answers None"
-    Sender.close(App.done.sender)
-    none: Option<Int> = None
-    assert Receiver.receive(App.done.receiver) == none
-  end
+    test "text that is no number answers None"
+        none: Option<Int> = None
+        assert String.to_int("x") == none
+    end
 end
 `
 
-// deadline_floor_test.nomi's grouped case, plus failing variants whose reports
-// carry the rows a channel call, a pipe and a std equality record.
-func TestIRGroupGaps_ChannelAndOptionEqualityInASubject(t *testing.T) {
-	run := irTestGroupVM(t, irGroupGapsChannelSource, 6)
+// A grouped case whose subject calls std, plus failing variants whose reports
+// carry the rows a std call, a pipe and a std equality record.
+func TestIRGroupGaps_CallAndOptionEqualityInASubject(t *testing.T) {
+	run := irTestGroupVM(t, irGroupGapsOptionSource, 6)
 	for _, want := range []string{"Some(2)", "Duration.seconds(1)", "2 passed"} {
 		if !strings.Contains(run.vm.stdout, want) {
 			t.Errorf("the report lacks %q:\n%s", want, run.vm.stdout)
@@ -75,86 +67,95 @@ func TestIRGroupGaps_ChannelAndOptionEqualityInASubject(t *testing.T) {
 }
 
 const irGroupGapsTaskSource = `import
-  std::channels.{Channel, Receiver, Sender}
-  std::duration.Duration
-  std::supervisors.Supervisor
-  std::tasks.{Outcome, Task}
-  std::testing.Clock
-  std::timer
+    std::actors.Actor
+    std::actors.Turn.Ready
+    std::duration.Duration
+    std::supervisors.Supervisor
+    std::tasks.{Outcome, Owner, Task}
+    std::testing.Clock
+    std::timer
 end
 
 pub struct App
-  context: Context
-  work: Supervisor
-  alerts: Channel<String>
+    work:    Supervisor
+    alerts:  Actor<List<String>>
 end
 
 fn report(message: String) -> Unit
-  case Sender.send(App.alerts.sender, message)
-    Ok(_) -> Unit
-    Err(_) -> Unit
-  end
+    case Actor.update(App.alerts, fn seen -> Ready(seen + [message]))
+        Ok(_)  -> Unit
+        Err(_) -> Unit
+    end
 end
 
 fn slow() -> Unit
-  timer.sleep(Duration.seconds(30))
-  report("SHOULD NOT ARRIVE")
+    timer.sleep(Duration.seconds(30))
+    report("SHOULD NOT ARRIVE")
+end
+
+// The oldest alert not yet taken.
+fn take() -> Option<String>
+    App.alerts
+    |> Actor.get_and_update(fn seen ->
+        case seen
+            [first, ..rest] -> Ready((Some(first), rest))
+            []              -> Ready((None, []))
+        end
+    end)
+    |> Result.with_default(None)
 end
 
 fn drain() -> List<String>
-  Sender.close(App.alerts.sender)
-  Iter.loop([], fn seen ->
-    case Receiver.receive(App.alerts.receiver)
-      Some(message) -> [message, ..seen]
-      None -> break seen
-    end
-  end
-  )
+    Iter.loop([], fn seen ->
+        case take()
+            Some(message) -> [message, ..seen]
+            None          -> break seen
+        end
+    end)
 end
 
 pub fn boot() -> Result<App, String>
-  Ok(App{
-    context: Context.root(),
-    work: Supervisor.new(max_running: 2),
-    alerts: Channel.buffered<String>(8),
-  })
+    Ok(App{
+        work:    Supervisor.new(max_running: 2),
+        alerts:  Actor.new(Supervisor.new(max_running: 1), []),
+    })
 end
 
 fn main() end
 
 group "tasks"
-  clock Clock.Virtual
+    clock Clock.Virtual
 
-  boot boot()
+    boot boot()
 
-  test "a canceled task reports Canceled"
-    doomed = Supervisor.spawn(App.work, fn -> slow())
-    Task.cancel(doomed)
-    canceled: Outcome<Unit> = .Canceled
-    assert Task.outcome(doomed) == canceled
-  end
+    test "a canceled task reports Canceled"
+        doomed = Owner.spawn(App.work, fn -> slow())
+        Task.cancel(doomed)
+        canceled: Outcome<Unit> = .Canceled
+        assert Task.outcome(doomed) == canceled
+    end
 
-  test "a failing outcome comparison shows its rows"
-    done = Supervisor.spawn(App.work, fn -> report("quick"))
-    _ = Supervisor.flush(App.work)
-    canceled: Outcome<Unit> = .Canceled
-    assert Task.outcome(done) == canceled
-  end
+    test "a failing outcome comparison shows its rows"
+        done = Owner.spawn(App.work, fn -> report("quick"))
+        Supervisor.flush(App.work)
+        canceled: Outcome<Unit> = .Canceled
+        assert Task.outcome(done) == canceled
+    end
 
-  test "any and all over a drained list"
-    _ = Supervisor.spawn(App.work, fn -> report("audited 7"))
-    _ = Supervisor.flush(App.work)
-    seen = drain()
-    assert Iter.any_match?(seen, fn m -> m == "audited 7")
-    assert Iter.all_match?(seen, fn m -> String.contains?(m, "audited"))
-    refute Iter.any_match?(seen, fn m -> m == "missing")
-  end
+    test "any and all over a drained list"
+        _ = Owner.spawn(App.work, fn -> report("audited 7"))
+        Supervisor.flush(App.work)
+        seen = drain()
+        assert Iter.any_match?(seen, fn m -> m == "audited 7")
+        assert Iter.all_match?(seen, fn m -> String.contains?(m, "audited"))
+        refute Iter.any_match?(seen, fn m -> m == "missing")
+    end
 
-  test "a failing any shows its operand"
-    _ = Supervisor.spawn(App.work, fn -> report("x"))
-    _ = Supervisor.flush(App.work)
-    assert drain() |> Iter.all_match?(fn m -> m == "y")
-  end
+    test "a failing any shows its operand"
+        _ = Owner.spawn(App.work, fn -> report("x"))
+        Supervisor.flush(App.work)
+        assert drain() |> Iter.all_match?(fn m -> m == "y")
+    end
 end
 `
 
@@ -199,9 +200,9 @@ group "virtual clock"
   test "a short-circuit cancels its siblings"
     before = Instant.now()
 
-    outcome = concurrent
-      short = Task.spawn(fn -> short_fail())
-      long = Task.spawn(fn -> long_sleep())
+    outcome = concurrent scope
+      short = Task.spawn(scope, fn -> short_fail())
+      long = Task.spawn(scope, fn -> long_sleep())
       first = try Task.await(short)
       Task.await(long)
       Ok(first)

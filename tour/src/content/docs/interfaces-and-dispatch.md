@@ -384,8 +384,8 @@ for the one call that needs it.
 - An `opaque` type shows only its name, `<opaque Token>`, so `dbg` never
   reveals what the type hides. Its own file can derive or write `Debug` to
   show more.
-- A function shows as `<function>`, a lazy `Iter` chain as `<iter>`, a
-  task as `<task>` and a channel end as `<channel>`.
+- A function shows as `<function>`, a lazy `Iter` chain as `<iter>` and a
+  task as `<task>`.
 - A hand-written `impl Debug` wins over `derive Debug`, which wins over the
   automatic one. `derive Debug` on an ordinary type changes nothing.
 - An `impl Display` that interpolates its own argument, `"${value}"`, would
@@ -666,7 +666,7 @@ end
 
 fn main()
     users = [User{name: "Cara", age: 35}, User{name: "Ann", age: 41}]
-    sorted = Iter.sort_by(users, .name)
+    sorted = Iter.sort_by(users, fn user -> user.name)
 
     dbg sorted
 end

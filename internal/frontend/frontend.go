@@ -504,11 +504,9 @@ func (c *Checker) Analyze(nodes []ast.Node) (*analysis.FileAnalysis, map[string]
 		errs = append(errs, analysis.CheckCatalogTree(c.root, c.manifest(), files)...)
 	}
 	iter := analysis.AnalyzeIterSensitivity(fa, nodes)
-	concurrent := analysis.CheckConcurrentScope(fa, nodes)
 	tasks := analysis.CheckTaskLifetime(fa, nodes)
-	local[c.entryModRel].EntryChecks = append(append(slices.Clone(iter), concurrent...), tasks...)
+	local[c.entryModRel].EntryChecks = append(slices.Clone(iter), tasks...)
 	errs = append(errs, iter...)
-	errs = append(errs, concurrent...)
 	errs = append(errs, analysis.CheckBootScope(fa, nodes)...)
 	errs = append(errs, analysis.CheckOnceCycles(fa, nodes)...)
 	errs = append(errs, tasks...)

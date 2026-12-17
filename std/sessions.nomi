@@ -206,7 +206,7 @@ pub struct Session<T>
     /// request reads.
     pub fn add_flash<T>(session: Session<T>, message: String) -> Session<T>
         state = session.state
-        {..session, state: {..state, outgoing: .. + [message]}}
+        {..session, state: {..state, outgoing: old + [message]}}
     end
 
     /// The session with its `max_age` started again now, as at signing in

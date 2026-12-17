@@ -90,6 +90,13 @@ type hostFn struct {
 	// *rt.Frame is NOT among them — see takesFrame.
 	params []kind
 	result kind
+	// generic is set when the Go signature holds rt.Value, the machine's own
+	// value, which is how a generic `host fn`'s type parameter crosses
+	// (internal/hostgen package doc, "Type parameters"). Its params and
+	// result are then unset: a call's kinds are the signature the checker
+	// instantiated it at (stdGenericHostSig), and internal/hostgen checked
+	// the Go signature against the declaration.
+	generic bool
 	// takesFrame is set when the rt function's first Go parameter is the frame.
 	// A host fn needs one exactly when its behavior depends on the activation
 	// rather than only on its arguments — `timer.sleep` waits on the frame's
@@ -203,6 +210,10 @@ func hostFnFor(fn any) (hostFn, string) {
 		k := kindOfGoType(ft.In(i))
 		// kindInvalid: no-position — reads a Go reflect type for the extern registry; no Nomi position.
 		if k == kindInvalid {
+			if holdsMachineValue(ft.In(i), nil) {
+				h.generic = true
+				continue
+			}
 			return hostFn{}, fmt.Sprintf("parameter %d is %s, which is outside the representable set", i+1, ft.In(i))
 		}
 		h.params = append(h.params, k)
@@ -214,8 +225,16 @@ func hostFnFor(fn any) (hostFn, string) {
 		outs[i] = kindOfGoType(ft.Out(i))
 		// kindInvalid: no-position — reads a Go reflect type for the extern registry; no Nomi position.
 		if outs[i] == kindInvalid {
+			if holdsMachineValue(ft.Out(i), nil) {
+				h.generic = true
+				continue
+			}
 			return hostFn{}, fmt.Sprintf("result is %s, which is outside the representable set", ft.Out(i))
 		}
+	}
+	if h.generic {
+		h.params = nil
+		return h, ""
 	}
 	h.result = outs[0]
 	if len(outs) > 1 {
@@ -226,6 +245,49 @@ func hostFnFor(fn any) (hostFn, string) {
 		h.result = k
 	}
 	return h, ""
+}
+
+// holdsMachineValue reports whether Go type t is or holds rt.Value, the
+// empty interface a type parameter's value crosses as: in a pointer, a
+// slice, a tuple's anonymous struct, a function or an rt generic
+// (rt.List, rt.Option, rt.Result). A named type's own fields are its
+// implementation and are not read. seen stops at a recursive type
+// (rt.List's tail).
+func holdsMachineValue(t reflect.Type, seen map[reflect.Type]bool) bool {
+	if seen[t] {
+		return false
+	}
+	if seen == nil {
+		seen = map[reflect.Type]bool{}
+	}
+	seen[t] = true
+	switch t.Kind() {
+	case reflect.Interface:
+		return t.NumMethod() == 0
+	case reflect.Pointer, reflect.Slice:
+		return holdsMachineValue(t.Elem(), seen)
+	case reflect.Struct:
+		if t.Name() != "" && (t.PkgPath() != rtModulePath || !strings.Contains(t.Name(), "[")) {
+			return false
+		}
+		for i := range t.NumField() {
+			if holdsMachineValue(t.Field(i).Type, seen) {
+				return true
+			}
+		}
+	case reflect.Func:
+		for i := range t.NumIn() {
+			if holdsMachineValue(t.In(i), seen) {
+				return true
+			}
+		}
+		for i := range t.NumOut() {
+			if holdsMachineValue(t.Out(i), seen) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // hostPackages are the Go packages a stdlib `host fn` implementation may live
@@ -717,7 +779,9 @@ type stdFunc struct {
 
 	// rtCall is set for a `host fn` the host tables bind: the name
 	// hostCallName read, or `compilerhosts.<name>` for a std/compiler key.
-	// The builder tests only whether it is set.
+	// The builder tests only whether it is set. A generic one keeps why
+	// (stdGenericWhy) beside it, since only a call, at its instantiated
+	// signature, crosses to it (stdGenericHostSig).
 	rtCall string
 	// rtHostPkg is the Go import path that function lives in, which chooses
 	// the crossing a call makes (irExternHost, irCompilerHost). Empty until
@@ -732,7 +796,8 @@ type stdFunc struct {
 	body bool
 	pkg  string
 	// why names the refusal when this function is not lowerable, and detail
-	// qualifies it. Exactly one of rtCall, body and why is set.
+	// qualifies it. Exactly one of rtCall, body and why is set, but for a
+	// generic `host fn` a row binds, which has rtCall and why.
 	why string
 
 	decl *ast.FuncDef
@@ -1453,9 +1518,8 @@ func (x *stdlibIndex) restoring(lib *std.StdLib, lower bool) (*stdlibIndex, erro
 	return y, nil
 }
 
-// stdLoweringOrder lowers imports before their users, starting with Context's
-// dependency graph because every execution installs a Context. Remaining roots
-// and each module's dependencies are visited in sorted name order.
+// stdLoweringOrder lowers imports before their users. Roots and each
+// module's dependencies are visited in sorted name order.
 //
 // Back edges are skipped, so the members of an import cycle come in the
 // order the walk reached them; stdLoweringUnits groups each cycle into one
@@ -1486,12 +1550,6 @@ func stdLoweringOrder(names []string, lib *std.StdLib) []string {
 		}
 		state[name] = done
 		order = append(order, name)
-	}
-	// Context is an implicit dependency of every execution. Seed its dependency
-	// graph before optional library surfaces so their names cannot choose the
-	// direction of cycles among the foundational scalar and collection files.
-	if _, known := lib.Nodes["context"]; known {
-		visit("context")
 	}
 	for _, name := range names {
 		visit(name)
@@ -1798,8 +1856,7 @@ func (x *stdlibIndex) underlay(earlier *stdlibIndex) {
 	// The earlier map cloned whole and this module's own sets laid over it,
 	// which is the map the per-key fill would build: a key keeps its own set
 	// unless the set is empty and an earlier module has one. A clone copies
-	// the table in one pass; a generic stdlib instance binds its module this
-	// way each time it is built (stdInstances.queue).
+	// the table in one pass.
 	byType := maps.Clone(earlier.byType)
 	if byType == nil {
 		byType = map[string][]*stdFunc{}
@@ -2059,7 +2116,7 @@ func collectStdCandidates(module string, nodes []ast.Node, fa *analysis.FileAnal
 			// line above cannot see and the front end always could.
 			//
 			// `*ast.ImplBlock.Generics` is POPULATED for a derive-synthesized
-			// block (`derive Debug for Channel<T>`) and EMPTY for a hand-written
+			// block (`derive Debug for Pair<T>`) and EMPTY for a hand-written
 			// one (`impl Hashable for Map<K, V>`), so `implGeneric` alone
 			// answers correctly for exactly the half that does not matter.
 			// `analysis.ReceiverTypeParamNames` is the front end's own rule,
@@ -2109,11 +2166,16 @@ func collectStdCandidates(module string, nodes []ast.Node, fa *analysis.FileAnal
 						implGeneric || own || namesBlockParam(it, recvTP),
 						blocked || len(it.Decorators) > 0, it, fa))
 				case *ast.ExternFunc:
+					sig := stdSig{it.Params, it.ReturnTypeExpr, it.WhereClauses}
 					own := (len(it.TypeParams) > 0 || len(it.WhereClauses) > 0) &&
-						!phantomOnly(typeParamNames(it.TypeParams), fa, nil, stdSig{it.Params, it.ReturnTypeExpr, it.WhereClauses})
+						!phantomOnly(typeParamNames(it.TypeParams), fa, nil, sig)
+					// A receiver's parameter that this signature names only
+					// as a phantom host type's argument (`close(inbox:
+					// Inbox<M>)`, beside `take(inbox: Inbox<M>) -> M`) leaves
+					// it one function, as phantomOnly does for a block.
+					recvGeneric := sigNamesTypeParam(it.Params, it.ReturnTypeExpr, recvTP) && !phantomOnly(recvTP, fa, nil, sig)
 					out = append(out, stdCandidateFor(module, recv, iface, ifaceKey, it.Name, it.Params, it.ReturnTypeExpr,
-						implGeneric || own ||
-							sigNamesTypeParam(it.Params, it.ReturnTypeExpr, recvTP), blocked, it, fa))
+						implGeneric || own || recvGeneric, blocked, it, fa))
 				}
 			}
 		case *ast.InterfaceDef:
@@ -2205,7 +2267,19 @@ func stdCandidateFor(module, recv string, iface analysis.StdType, ifaceKey, name
 		// reachable instances, and reporting them as "outside the scalar
 		// subset" would say a representation is missing when the representation
 		// is not the problem.
-		f.why = "stdlib generic function"
+		f.why = stdGenericWhy
+		if fd != nil {
+			break
+		}
+		// A generic `host fn` whose row crosses its type parameters as the
+		// machine's own values: a call crosses at the signature the checker
+		// instantiated it at (stdGenericHostSig), and nothing else reaches
+		// it, so it keeps why too.
+		if h, mapped := stdlibHostFunc(f.key); mapped && h.generic {
+			f.rtCall, f.rtHostPkg, f.rtFrame = h.call, h.pkg, h.takesFrame
+		} else if b, ok := externBindingFor(f.key); ok && holdsMachineValue(reflect.TypeOf(b.Fn), nil) {
+			f.rtCall, f.rtHostPkg = hostCallName(reflect.ValueOf(b.Fn))
+		}
 	case blocked:
 		f.why = stdOutsideSubsetWhy
 	case fd == nil && defaulted:
@@ -2281,6 +2355,11 @@ func stdCandidateFor(module, recv string, iface analysis.StdType, ifaceKey, name
 	// under the same rules as any other `host fn`.
 	return c
 }
+
+// stdGenericWhy is a generic std function's why: a template a program
+// instantiates (stdGenericTemplateUsable), or a generic `host fn` a call
+// crosses to (stdGenericHostSig).
+const stdGenericWhy = "stdlib generic function"
 
 // stdKey is the host key for a stdlib declaration.
 //
@@ -2518,14 +2597,16 @@ func tupleKindOfGoType(t reflect.Type) kind {
 // Instant>` is `Instant(nanos + Duration.as_nanos(rhs))` and cannot be written
 // without reaching std/duration.
 func newStdGen(module, path, pkg string, nodes []ast.Node, fa *analysis.FileAnalysis, cands []*stdCandidate, settled map[*stdCandidate]bool, onces []*stdOnce, earlier *stdlibIndex) *gen {
-	return newStdGenIn(module, path, pkg, nodes, fa, cands, settled, onces, earlier, nil)
+	return newStdGenIn(module, path, pkg, nodes, fa, cands, settled, onces, earlier, nil, nil)
 }
 
 // newStdGenIn is newStdGen for a gen inside a program's lowering (in, nil
 // for none): a shared module's cases that import listed std modules
 // (stdtests.go). It joins the program before its types are built, since a
-// case's block import of a listed module's type is bound then.
-func newStdGenIn(module, path, pkg string, nodes []ast.Node, fa *analysis.FileAnalysis, cands []*stdCandidate, settled map[*stdCandidate]bool, onces []*stdOnce, earlier *stdlibIndex, in *programBuild) *gen {
+// case's block import of a listed module's type is bound then. bound is the
+// binding of cands against earlier an earlier gen of the module made, which
+// this one reads instead of making its own, or nil.
+func newStdGenIn(module, path, pkg string, nodes []ast.Node, fa *analysis.FileAnalysis, cands []*stdCandidate, settled map[*stdCandidate]bool, onces []*stdOnce, earlier *stdlibIndex, in *programBuild, bound *stdSiblings) *gen {
 	g := newStdGenShell(module, path, pkg, nodes, fa)
 	if earlier != nil {
 		g.stdUnitSyms = earlier.unitSyms
@@ -2546,7 +2627,11 @@ func newStdGenIn(module, path, pkg string, nodes []ast.Node, fa *analysis.FileAn
 	g.buildTypes(nodes)
 	g.resolveIfaces()
 
-	g.bindStdSiblings(module, pkg, cands, settled, earlier)
+	if bound != nil {
+		g.stdSiblingDecls, g.std = bound.decls, bound.std
+	} else {
+		g.bindStdSiblings(module, pkg, cands, settled, earlier)
+	}
 	// After bindStdSiblings, and on a field of its own, so a later rebind of
 	// the siblings cannot drop it. See stdonce.go's bindStdOnces.
 	g.bindStdOnces(onces)
@@ -2581,6 +2666,16 @@ func newStdTypesGen(module string, nodes []ast.Node, fa *analysis.FileAnalysis) 
 	g.stdTypesBuild = true
 	g.loadPreludes()
 	return g
+}
+
+// stdSiblings is one binding of a std module's declarations: the sibling
+// table and the index bindStdSiblings installs, which nothing writes to
+// once it is made. The index copies every earlier module's entries, so a
+// lowering makes one per module for all its instances
+// (stdInstances.siblings).
+type stdSiblings struct {
+	decls map[ast.Node]*stdFunc
+	std   *stdlibIndex
 }
 
 // bindStdSiblings installs the sibling table and the stdlib index one stdlib

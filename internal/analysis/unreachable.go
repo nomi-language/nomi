@@ -297,7 +297,7 @@ func (fa *FileAnalysis) NeverReturns(n ast.Node) bool {
 
 // loopNeverBreaks decides, as the call is checked (recordPlacement),
 // whether call is std's `Iter.loop` and its callback cannot end it: a
-// lambda or a capture whose body holds no `break` of its own, or any other
+// lambda whose body holds no `break` of its own, or any other
 // function value, a named function among them, that is not an
 // iter-sensitive function whose own scope breaks (`Iter.loop(0, step)`). A
 // `break` inside a lambda or a nested `fn` in the body belongs to that

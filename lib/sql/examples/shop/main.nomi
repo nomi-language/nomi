@@ -1,17 +1,28 @@
 // The shop on a fresh in-memory database: build the schema from the
 // migrations, add a user, place an order, mark it paid, read the user back
-// and count each user's orders with the checked queries.
+// and count each user's orders with the checked queries. The app's
+// supervisor runs the connection, as it runs one an app keeps for all its
+// requests, and the tests boot it for theirs.
 import
     std::io
     std::sql.{self, Error}
+    std::supervisors.Supervisor
     queries
     schema
     sqlite
     sqlkit
 end
 
+pub struct App
+    workers: Supervisor
+end
+
+pub fn boot() -> Result<App, String>
+    Ok(App{workers: Supervisor.new(max_running: 16)})
+end
+
 fn main() -> Result<Unit, Error>
-    db = try sqlite.memory()
+    db = try sqlite.memory(App.workers)
     defer sql.close_quietly(db)
 
     try sqlkit.migrate(db, schema.migrations)

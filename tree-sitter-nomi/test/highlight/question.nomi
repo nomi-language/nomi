@@ -22,7 +22,7 @@ pub fn parsed(text: String) -> Option<Int>
 end
 
 pub fn halved(n: Int) -> Result<Int, String>
-    m = n |> try then &half(&1)
+    m = n |> try then fn v -> half(v)
     //       ^^^ keyword
     //           ^^^^ keyword
     Ok(m)

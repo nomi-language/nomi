@@ -43,7 +43,7 @@ fn main()
     p = Pair<Int>({a: 1, b: "two"})
     h = Holder.Rec<Int>({value: 1})
     e = Err<Int, String>("bad")
-    f = &Add.add<Float>(&1, 2.0)
+    f = fn x: Float -> Add.add<Float>(x, 2.0)
     dbg t
     dbg ids
     dbg p

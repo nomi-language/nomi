@@ -113,23 +113,25 @@ fn show(got: Option<Signal>) -> String
 end
 `
 
-// A program that receives Hangup gets one value per SIGHUP and keeps
+// A program that streams Hangup gets one value per SIGHUP and keeps
 // running.
 func TestSignals_EachSIGHUPIsAValue(t *testing.T) {
 	cmd, next, stderr := signaled(t, `import
-    std::channels.Receiver
     std::io
     std::signals.{self, Signal}
+    std::streams.Stream
 end
 
 fn main() -> Result<Unit, signals.Error>
-    hups = try signals.receiver([Signal.Hangup])
-    io.print("ready")
-    io.print(show(Receiver.receive(hups)))
-    io.print(show(Receiver.receive(hups)))
-    io.print(show(Receiver.receive(hups)))
-    io.print("done")
-    Ok(Unit)
+    concurrent scope
+        hups = try signals.stream(scope, [Signal.Hangup])
+        io.print("ready")
+        io.print(show(Stream.next(hups)))
+        io.print(show(Stream.next(hups)))
+        io.print(show(Stream.next(hups)))
+        io.print("done")
+        Ok(Unit)
+    end
 end
 `+signalsShow)
 	next("ready")
@@ -162,36 +164,36 @@ end
 	killedBy(t, cmd, syscall.SIGHUP, stderr)
 }
 
-// Two receivers each get each arrival. The one made in an inner
-// `concurrent` block closes when the block ends and leaves the other
-// working, and when the outer one closes too, SIGHUP ends the program again.
-func TestSignals_TwoReceiversAndClosingThem(t *testing.T) {
+// Two streams each get each arrival. The one made in an inner `concurrent`
+// block ends when the block ends and leaves the other working, and once the
+// outer one is stopped too, SIGHUP ends the program again.
+func TestSignals_TwoStreamsAndStoppingThem(t *testing.T) {
 	cmd, next, stderr := signaled(t, `import
-    std::channels.Receiver
     std::duration.Duration
     std::io
     std::signals.{self, Signal}
+    std::streams.Stream
     std::timer
 end
 
 fn main()
-    concurrent
-        outer = must signals.receiver([Signal.Hangup])
+    concurrent outer_scope
+        outer = must signals.stream(outer_scope, [Signal.Hangup])
 
-        concurrent
-            inner = must signals.receiver([Signal.Hangup])
+        concurrent inner_scope
+            inner = must signals.stream(inner_scope, [Signal.Hangup])
             io.print("two")
-            io.print("outer ${show(Receiver.receive(outer))}")
-            io.print("inner ${show(Receiver.receive(inner))}")
+            io.print("outer ${show(Stream.next(outer))}")
+            io.print("inner ${show(Stream.next(inner))}")
         end
 
         io.print("one")
-        io.print("outer ${show(Receiver.receive(outer))}")
+        io.print("outer ${show(Stream.next(outer))}")
+        Stream.stop(outer)
+        io.print("none")
+        timer.sleep(Duration.seconds(60))
+        io.print("slept")
     end
-
-    io.print("none")
-    timer.sleep(Duration.seconds(60))
-    io.print("slept")
 end
 `+signalsShow)
 	next("two")
@@ -202,7 +204,7 @@ end
 	send(t, cmd, syscall.SIGHUP)
 	next("outer SIGHUP")
 	next("none")
-	// The block's end closes its receiver on a goroutine of its own
+	// The stop ends the producer's feed on a goroutine of its own
 	// (context.AfterFunc); give it a moment before the signal that must
 	// now end the program.
 	time.Sleep(200 * time.Millisecond)
@@ -210,28 +212,32 @@ end
 	killedBy(t, cmd, syscall.SIGHUP, stderr)
 }
 
-// A receiver waits in Channel.select beside a timer.
-func TestSignals_ASelectBetweenASignalAndATimer(t *testing.T) {
+// A read of a signal stream waits with a time limit, and one that runs out
+// takes no arrival.
+func TestSignals_AWaitWithATimeLimit(t *testing.T) {
 	cmd, next, stderr := signaled(t, `import
-    std::channels.{Arm, Channel, Receiver}
     std::duration.Duration
     std::io
     std::signals.{self, Signal}
+    std::streams.Stream
+    std::tasks.Task
 end
 
-fn wait(hups: Receiver<Signal>, timeout: Duration) -> String
-    Channel.select([
-        Arm.receive(hups, show),
-        Arm.after(timeout, fn -> "tick"),
-    ])
+fn wait(hups: Stream<Signal>, timeout: Duration) -> String
+    case Task.with_timeout(timeout, fn -> Stream.next(hups))
+        Ok(got) -> show(got)
+        Err(_)  -> "tick"
+    end
 end
 
 fn main() -> Result<Unit, signals.Error>
-    hups = try signals.receiver([Signal.Hangup])
-    io.print(wait(hups, Duration.milliseconds(10)))
-    io.print("ready")
-    io.print(wait(hups, Duration.seconds(60)))
-    Ok(Unit)
+    concurrent scope
+        hups = try signals.stream(scope, [Signal.Hangup])
+        io.print(wait(hups, Duration.milliseconds(10)))
+        io.print("ready")
+        io.print(wait(hups, Duration.seconds(60)))
+        Ok(Unit)
+    end
 end
 `+signalsShow)
 	next("tick")
@@ -241,16 +247,18 @@ end
 	exited(t, cmd, 0, stderr)
 }
 
-// SIGTERM is shutdown's: a supervised task blocked on a signal receiver
-// ends when the drain closes it, boot's cleanup runs, and the program
-// exits with 128 plus SIGTERM's number, as it does without a receiver.
-func TestSignals_SIGTERMDrainsATaskBlockedOnAReceiver(t *testing.T) {
+// SIGTERM is shutdown's: a supervised task blocked on a signal stream
+// ends when the drain ends the stream, boot's cleanup runs, and the
+// program exits with 128 plus SIGTERM's number, as it does without a
+// stream.
+func TestSignals_SIGTERMDrainsATaskBlockedOnAStream(t *testing.T) {
 	cmd, next, stderr := signaled(t, `import
-    std::channels.Receiver
     std::duration.Duration
     std::io
     std::signals.{self, Signal}
+    std::streams.Stream
     std::supervisors.Supervisor
+    std::tasks.Owner
     std::timer
 end
 
@@ -264,13 +272,15 @@ fn boot(_startup: Startup) -> Result<App, String>
 end
 
 fn wait() -> Unit
-    hups = must signals.receiver([Signal.Hangup])
-    io.print("ready")
-    io.print("task ${show(Receiver.receive(hups))}")
+    concurrent scope
+        hups = must signals.stream(scope, [Signal.Hangup])
+        io.print("ready")
+        io.print("task ${show(Stream.next(hups))}")
+    end
 end
 
 fn main()
-    _ = Supervisor.spawn(App.work, wait)
+    _ = Owner.spawn(App.work, wait)
     timer.sleep(Duration.seconds(60))
     io.print("slept")
 end
@@ -286,14 +296,16 @@ end
 }
 
 // A SIGHUP that arrives while SIGTERM's drain runs is dropped, in a program
-// that receives Hangup: the drain closed its receivers and keeps the signal
-// caught, so the program still exits with SIGTERM's status.
+// that streams Hangup under a supervisor: the drain ends the stream and
+// keeps the signal caught, so the program still exits with SIGTERM's
+// status.
 func TestSignals_ASIGHUPDuringTheDrainIsDropped(t *testing.T) {
 	cmd, next, stderr := signaled(t, `import
     std::duration.Duration
     std::io
     std::signals.{self, Signal}
     std::supervisors.Supervisor
+    std::tasks.Owner
     std::timer
 end
 
@@ -302,12 +314,12 @@ struct App
 end
 
 fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{work: Supervisor.new(max_running: 1, shutdown_timeout: Duration.seconds(2))})
+    Ok(App{work: Supervisor.new(max_running: 2, shutdown_timeout: Duration.seconds(2))})
 end
 
 fn main()
-    _hups = must signals.receiver([Signal.Hangup])
-    _ = Supervisor.spawn(App.work, fn -> timer.sleep(Duration.seconds(60)))
+    _hups = must signals.stream(App.work, [Signal.Hangup])
+    _ = Owner.spawn(App.work, fn -> timer.sleep(Duration.seconds(60)))
     io.print("ready")
     timer.sleep(Duration.seconds(60))
 end

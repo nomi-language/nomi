@@ -24,7 +24,7 @@ pub opaque struct Cipher
     pub fn random(seed: Seed) -> (Cipher, Seed)
         (letters, next) =
             Generator.int(0..26)
-            |> Generator.map(&must Vector.get(alphabet, &1))
+            |> Generator.map(fn index -> must Vector.get(alphabet, index))
             |> Generator.list(random_key_length)
             |> Generator.step(seed)
 

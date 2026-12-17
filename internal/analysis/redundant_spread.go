@@ -148,7 +148,7 @@ func (c *checker) checkRedundantSpread(lit *ast.StructLit, f ast.StructFieldVal)
 // field name of an update, that reads the field's current value by its
 // path, want: `street: rename(ada.address.street)` in an update of
 // `ada.address`. The program means the same either way, so it is no error;
-// the editor shows a hint that `..` writes it (FileAnalysis.RestatedPaths).
+// the editor shows a hint that `old` writes it (FileAnalysis.RestatedPaths).
 // A nested update's spread naming the path is the error
 // checkRedundantSpread reports, and is skipped here.
 func (c *checker) noteRestatedPaths(value ast.Node, want namePath, name string) {

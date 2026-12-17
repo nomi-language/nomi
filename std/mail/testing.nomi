@@ -3,11 +3,14 @@
 //#
 //# ```nomi
 //# test "signing up sends a login link"
-//#     memory = Memory.new()
-//#     with App.mailer = memory
-//#     try sign_up("ana@example.com")
-//#     assert [message] = Memory.sent(memory)
-//#     assert message.subject == "Your login link"
+//#     concurrent scope
+//#         memory = Memory.new(scope)
+//#         with App.mailer = memory
+//#         must sign_up("ana@example.com")
+//#         assert [message] = Memory.sent(memory)
+//#         assert message.subject == "Your login link"
+//#         Ok(Unit)
+//#     end
 //# end
 //# ```
 //#
@@ -20,15 +23,16 @@
 //# opens.
 
 import
+    actors.Actor
+    actors.Turn.Ready
     base64
     bool.Bool.{self, False, True}
     bytes.{Byte, Bytes}
-    channels.{Channel, Receiver, Sender}
     display.Display
     duration.Duration
     equatable.Equatable
     html.Html
-    http::host as http_host
+    http::host
     io.{Reader, Writer}
     iter.Iter
     lists.{List, NonEmptyList}
@@ -38,7 +42,7 @@ import
     results.Result.{self, Err, Ok}
     secret.Secret
     strings.String
-    tasks.Task
+    tasks.{Owner, Task}
     tls.{self, Certificate, ClientConfig, Roots, ServerConfig}
     unit.Unit
 end
@@ -69,36 +73,43 @@ end
 /// message any mailer refuses is refused here too.
 //! import std::mail.{Address, Mailer, Message}
 //!
-//! memory = Memory.new()
-//!
 //! message = Message{
 //!     from: try Address.new("a@example.com"),
 //!     to:   [try Address.new("b@example.com")],
 //!     text: Some("hi"),
 //! }
 //!
-//! assert Mailer.send(memory, message) == Ok(Unit)
-//! assert Memory.sent(memory) == [message]
-//! assert Iter.map(Memory.received(memory), &(&1.recipients)) |> Iter.to_list() == [["b@example.com"]]
+//! concurrent scope
+//!     memory = Memory.new(scope)
+//!     assert Mailer.send(memory, message) == Ok(Unit)
+//!     assert Memory.sent(memory) == [message]
+//!
+//!     recipients = Iter.map(Memory.received(memory), fn received -> received.recipients)
+//!     assert Iter.to_list(recipients) == [["b@example.com"]]
+//!
+//!     Ok(Unit)
+//! end
 //
 pub opaque struct Memory
-    state: Channel<State>
+    state: Actor<State>
 
-    /// A mailer that has sent nothing.
-    pub fn new() -> Memory
-        state: Channel<State> = Channel.buffered(1)
-        _ = Sender.send(state.sender, State{sent: [], received: []})
-        Memory{state:}
+    /// A mailer that has sent nothing. It keeps what it sends in an actor
+    /// under `owner`, a `concurrent` block's scope or a supervisor, and
+    /// once the owner has ended it holds nothing and keeps nothing sent.
+    pub fn new(owner: Owner) -> Memory
+        Memory{
+            state: Actor.new(owner, State{sent: [], received: []}),
+        }
     end
 
     /// Every message sent, oldest first.
     pub fn sent(memory: Memory) -> List<Message>
-        peek(memory.state).sent
+        peek(memory).sent
     end
 
     /// The same sends as a server receives them: envelope and text.
     pub fn received(memory: Memory) -> List<Received>
-        peek(memory.state).received
+        peek(memory).received
     end
 end
 
@@ -114,32 +125,21 @@ impl Mailer for Memory
             username: None,
         }
 
-        state = take(memory.state)
-
-        put(memory.state, State{
-            sent:     List.concat(state.sent, [message]),
-            received: List.concat(state.received, [received]),
-        })
+        _ = Actor.update(memory.state, fn state ->
+            Ready(State{
+                sent:     List.concat(state.sent, [message]),
+                received: List.concat(state.received, [received]),
+            })
+        end)
 
         Ok(Unit)
     end
 end
 
-fn take(state: Channel<State>) -> State
-    case Receiver.receive(state.receiver)
-        Some(s) -> s
-        None    -> State{sent: [], received: []}
-    end
-end
-
-fn put(state: Channel<State>, s: State)
-    _ = Sender.send(state.sender, s)
-end
-
-fn peek(state: Channel<State>) -> State
-    s = take(state)
-    put(state, s)
-    s
+// What the mailer has sent, nothing once its owner has ended.
+fn peek(memory: Memory) -> State
+    Actor.get(memory.state, fn state -> Ready(state))
+    |> Result.with_default(State{sent: [], received: []})
 end
 
 /// A `Mailer` whose every send fails with `error`, for testing what a
@@ -169,8 +169,8 @@ end
 
 /// An SMTP server `with_smtp_server` runs.
 pub opaque struct SmtpServer
-    config: SmtpConfig
-    state:  Channel<State>
+    config:   SmtpConfig
+    received: Actor<List<Received>>
 
     /// A config that reaches the server: its port, STARTTLS with roots
     /// that trust its certificate when it offers it, and its credentials
@@ -179,9 +179,10 @@ pub opaque struct SmtpServer
         server.config
     end
 
-    /// Every message it accepted, oldest first.
+    /// Every message it accepted, oldest first. It is empty once
+    /// `with_smtp_server` has returned.
     pub fn received(server: SmtpServer) -> List<Received>
-        peek(server.state).received
+        Actor.get(server.received, fn received -> Ready(received)) |> Result.with_default([])
     end
 end
 
@@ -223,12 +224,12 @@ pub fn with_smtp_server<T>(
     body:        (SmtpServer) -> T,
 ) -> T
     listener = must net.listen("127.0.0.1:0")
-    (host, port) = must net.split_host_port(Listener.address(listener))
+    (host_name, port) = must net.split_host_port(Listener.address(listener))
 
     (server_tls, client_tls) =
         if starttls then
             (cert, key) =
-                case http_host.test_certificate()
+                case host.test_certificate()
                     [c, k] -> (c, k)
                     _      -> ("", "")
                 end
@@ -239,11 +240,8 @@ pub fn with_smtp_server<T>(
             (None, ClientConfig{})
         end
 
-    state: Channel<State> = Channel.buffered(1)
-    _ = Sender.send(state.sender, State{sent: [], received: []})
-
     config = SmtpConfig{
-        host:,
+        host:     host_name,
         port:     String.to_int(port) |> Option.with_default(0),
         security: if starttls then Security.StartTls else Security.Off,
         credentials:,
@@ -251,11 +249,11 @@ pub fn with_smtp_server<T>(
         tls:     client_tls,
     }
 
-    server = SmtpServer{config:, state:}
-    rules = Rules{tls: server_tls, credentials:, state:}
-
-    concurrent
-        serving = Task.spawn(fn -> accept_each(listener, rules))
+    concurrent scope
+        received: Actor<List<Received>> = Actor.new(scope, [])
+        server = SmtpServer{config:, received:}
+        rules = Rules{tls: server_tls, credentials:, received:}
+        serving = Task.spawn(scope, fn -> accept_each(listener, rules))
         result = body(server)
         Listener.close(listener)
         Task.await(serving)
@@ -266,7 +264,7 @@ end
 struct Rules
     tls:         Option<ServerConfig>
     credentials: Option<Credentials>
-    state:       Channel<State>
+    received:    Actor<List<Received>>
 end
 
 // One connection's state.
@@ -400,7 +398,7 @@ fn converse(peer: Peer, rules: Rules)
                 else if String.starts_with?(to, "reject") then
                     answer(peer, "550 no such user ${to}")
                 else
-                    answer({..peer, recipients: List.concat(.., [to])}, "250 recipient ok")
+                    answer({..peer, recipients: List.concat(old, [to])}, "250 recipient ok")
                 end
 
             "DATA" ->
@@ -418,8 +416,10 @@ fn converse(peer: Peer, rules: Rules)
                                     username: peer.username,
                                 }
 
-                                s = take(rules.state)
-                                put(rules.state, {..s, received: List.concat(.., [received])})
+                                _ = Actor.update(rules.received, fn earlier ->
+                                    Ready(List.concat(earlier, [received]))
+                                end)
+
                                 answer({..peer, from: None, recipients: []}, "250 queued")
 
                             None ->
@@ -575,13 +575,15 @@ end
 /// headers in order, and an attachment.
 //! import std::mail
 //!
-//! memory =
-//!     fn ->
-//!         m = Memory.new()
-//!         Opened{mailer: m, received: fn -> Memory.received(m)}
+//! failures =
+//!     concurrent scope
+//!         conformance(fn ->
+//!             m = Memory.new(scope)
+//!             Opened{mailer: m, received: fn -> Memory.received(m)}
+//!         end)
 //!     end
 //!
-//! assert conformance(memory) == []
+//! assert failures == []
 //!
 //! smtp = with_smtp_server(starttls: True, credentials: Some(
 //!     mail.Credentials{username: "u", password: Secret.new("p")}
@@ -812,8 +814,8 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
             fn o ->
                 try send(o, {..base(), headers: [("X-First", "1"), ("X-Second", "2")]})
                 head = head_of((try one(o)).data)
-                first = Iter.find_index(head, &(&1 == "X-First: 1"))
-                second = Iter.find_index(head, &(&1 == "X-Second: 2"))
+                first = Iter.find_index(head, fn s -> s == "X-First: 1")
+                second = Iter.find_index(head, fn s -> s == "X-Second: 2")
 
                 case (first, second)
                     (Some(a), Some(b)) when a < b -> Ok(Unit)

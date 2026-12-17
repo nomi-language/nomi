@@ -2,9 +2,10 @@ package rt
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"sync"
+	"sync/atomic"
+	"time"
 )
 
 // `concurrent { }` and `std/tasks` — the structured-concurrency runtime the VM
@@ -39,7 +40,10 @@ import (
 // rt's operations return plain values with no error channel (trap.go's
 // decision), so there is no return value a cancellation could ride. It
 // therefore rides a panic, exactly as a Nomi fault does, and is recovered at
-// the one boundary that can act on it: the task goroutine's own wrapper.
+// the boundaries that can act on it, each classifying it with endingOf: the
+// task goroutine's own wrapper, a supervised task's attempt
+// (runSupervisedBody), and a call's step run on the actor's goroutine
+// (ReplySlotRun).
 //
 // A panicking task must not kill the process, and it is safe to swallow one
 // here for a reason specific to Nomi rather than a general one: Nomi values are
@@ -51,21 +55,21 @@ import (
 //
 // # The failure taxonomy is std's
 //
-// `Completed | Canceled | Failed(Panicked | Errored)`. An `Err` a body returned
+// `Completed | Canceled | Failed(Panicked | Trapped)`. An `Err` a body returned
 // deliberately is `Completed(Err(e))` and is not a failure — std/tasks.nomi says
 // so in as many words, and that distinction is why the enum exists. `Failed` is the
 // unplanned.
 //
 // The mapping below is what a program observes:
 //
-//	Task.outcome on a body doing `1 / 0`  ->  Failed(Errored("line 7: division by zero"))
+//	Task.outcome on a body doing `1 / 0`  ->  Failed(Trapped("line 7: division by zero"))
 //	                                          program continues, exit 0
 //	Task.await   on the same body         ->  `line 7: division by zero`, exit 1
 //
-// So `Errored` carries the fault text verbatim including its `line N:` prefix,
+// So `Trapped` carries the fault text verbatim including its `line N:` prefix,
 // and awaiting a failed task reproduces exactly what running the body inline
 // would have printed. A Nomi fault is a panic carrying `*Error`, so `*Error`
-// maps to `Errored` and any other panic to `Panicked`: `Panicked` is reserved
+// maps to `Trapped` and any other panic to `Panicked`: `Panicked` is reserved
 // for a Go-level panic, and nothing in Nomi source panics on demand, so an
 // end-to-end program cannot exercise it.
 //
@@ -78,70 +82,102 @@ import (
 //
 // # Reading a canceled task from a frame that was stopped too
 //
-// A deadline and an embedder's cancel end the context of the code that
-// waits and then the contexts derived from it, its tasks' among them, so
-// one of them stops a task and the code waiting for it together. The task
+// An embedder's cancel ends the context of the code that waits and then
+// the contexts derived from it, its tasks' among them, so it stops a task
+// and the code waiting for it together. The task
 // settles Canceled on its own goroutine, which wakes the waiter, whose own
 // context has woken it as well. Which wake the waiter takes is the
 // scheduler's choice, and a waiter that had not yet started to wait finds
 // the task settled already. The answer does not depend on it:
 // `Task.await`, `Task.await_all` and `Task.outcome` each answer a task that
 // settled Canceled, on a frame whose own context has ended, with that
-// frame's stop (raiseCanceled), which on a main line under a deadline is
-// MainDeadlineFault. `Task.outcome` answers `Canceled` as a value only to a
-// frame still running. So the code under a deadline never reads the timeout
-// as a value and runs on (spec §16 *Errors and cancellation*).
+// frame's stop (raiseCanceled), which on a main line unwinds to the host.
+// `Task.outcome` answers `Canceled` as a value only to a frame still
+// running. So stopped code never reads its own stop as a value and runs on
+// (spec §16 *Errors and cancellation*).
 //
 // A block's exit cancels its tasks in no order, so a task reading a sibling
 // then may read `Canceled` before its own cancel arrives. It stops at its
 // next safe point.
 
-// Scope is one `concurrent { }` block: the cancellation context its tasks
+// blockScope is one `concurrent { }` block: the cancellation context its tasks
 // observe, and the latch that makes the block wait for them.
 //
 // Read-only after construction but for the two latches, wait objects with
-// locks of their own (wait.go), and firstFailure, which a `sync.Once` writes
-// exactly once.
-type Scope struct {
+// locks of their own (wait.go), and the two lists below, each under a lock
+// of its own.
+type blockScope struct {
 	ctx    context.Context
 	cancel context.CancelFunc
 	// live counts the block's tasks still running; the block's end waits
 	// for it to open (ScopeExit).
 	live latch
 
-	// failedOnce guards the pair below, which together are "some task in this
-	// scope has failed, and here is which one failed first".
+	// failMu guards failures, the block's tasks that failed, in the order
+	// they failed. `failed` opens at the first, holding a count of 1 until
+	// then.
 	//
-	// It exists for `Task.await_all`, whose documented rule is that a failure
+	// Two readers. `Task.await_all`, whose documented rule is that a failure
 	// short-circuits while an `Err` does not: "a batch where item 3 fails
-	// instantly does not wait out items 1 and 2 first". Watching every task
-	// would otherwise need one watcher goroutine per task, which a synctest
-	// bubble counts as leftover work.
-	//
-	// The cost of the shared latch rather than per-task watching is std's own
-	// documented cost: "with two failures you get whichever happened first
-	// rather than the lowest-indexed one". It holds a count of 1 until then.
-	failedOnce   sync.Once
-	failed       latch
-	firstFailure Failure
+	// instantly does not wait out items 1 and 2 first", waits on `failed`
+	// and raises the first failure. Watching every task would otherwise
+	// need one watcher goroutine per task, which a synctest bubble counts as
+	// leftover work. The cost of the shared latch rather than per-task
+	// watching is std's own documented cost: "with two failures you get
+	// whichever happened first rather than the lowest-indexed one". And the
+	// block's normal end (ScopeFinish), which raises the first failure no
+	// code observed (taskEnd.observed).
+	failMu   sync.Mutex
+	failures []*taskEnd
+	failed   latch
+
+	// startedMu guards started: the tasks ScopeStart started, in the
+	// order they were started, which the block's normal end waits for
+	// (ScopeFinish).
+	startedMu sync.Mutex
+	started   []*taskEnd
+
+	// served is the tasks ScopeServe started, which the block's normal end
+	// closes and waits for after the started ones (served.go).
+	served servers
+}
+
+// addStarted adds a task ScopeStart started to those the block's normal end
+// waits for.
+func (s *blockScope) addStarted(t *taskEnd) {
+	s.startedMu.Lock()
+	s.started = append(s.started, t)
+	s.startedMu.Unlock()
+}
+
+// startedFrom answers the tasks ScopeStart started, from the i-th on.
+func (s *blockScope) startedFrom(i int) []*taskEnd {
+	s.startedMu.Lock()
+	defer s.startedMu.Unlock()
+	return s.started[i:]
 }
 
 // Context is the scope's cancellation carrier, for a caller that holds the
 // scope rather than a frame.
-func (s *Scope) Context() context.Context { return s.ctx }
+func (s *blockScope) Context() context.Context { return s.ctx }
 
-// noteFailure records the first failure in this scope and wakes every
-// `await_all` waiting on it.
-//
-// The write happens inside the Once and before the latch opens, so a reader
-// that found it open is guaranteed to see the value — the latch's lock is the
-// happens-before edge, which is what makes `firstFailure` safe to read
-// without one of its own.
-func (s *Scope) noteFailure(f Failure) {
-	s.failedOnce.Do(func() {
-		s.firstFailure = f
+// noteFailure records that t failed, and at the first failure wakes every
+// `await_all` waiting on one. t's tag and failure are written before.
+func (s *blockScope) noteFailure(t *taskEnd) {
+	s.failMu.Lock()
+	s.failures = append(s.failures, t)
+	first := len(s.failures) == 1
+	s.failMu.Unlock()
+	if first {
 		s.failed.add(-1)
-	})
+	}
+}
+
+// failuresSoFar answers the block's failed tasks, in the order they failed.
+func (s *blockScope) failuresSoFar() []*taskEnd {
+	s.failMu.Lock()
+	defer s.failMu.Unlock()
+	return s.failures[:len(s.failures):len(s.failures)]
 }
 
 // EnterScope opens a `concurrent { }` block and returns the frame its body
@@ -157,27 +193,106 @@ func (s *Scope) noteFailure(f Failure) {
 // `inTask` is inherited rather than set: a block on the main goroutine is not
 // inside a task, and that is what makes a stray cancellation raise a legible
 // fault instead of a Go traceback. See raiseCanceled.
-//
-// `underDeadline` is inherited for the same reason. The block's ctx is a child
-// of the parent's, so a deadline EnterDeadline put on the parent ends the
-// block's ctx too, and the awaits in the body raise on this frame. Without the
-// flag, a `with App.context = Context.with_timeout(…)` rebind wrapping a
-// block would report the lowering-bug Trap instead of the deadline;
-// TestEnterScope_InheritsDeadline pins it.
 func EnterScope(parent *Frame) *Frame {
 	ctx, cancel := context.WithCancel(parent.ctx)
-	s := &Scope{ctx: ctx, cancel: cancel}
+	s := &blockScope{ctx: ctx, cancel: cancel}
 	s.failed.count = 1
 	return &Frame{ctx: ctx, forcing: parent.forcing, app: parent.app,
-		booted: parent.booted, scope: s, inTask: parent.inTask, underDeadline: parent.underDeadline, host: parent.host, stop: parent.stop, task: parent.task, capture: parent.capture,
+		booted: parent.booted, scope: s, inTask: parent.inTask, host: parent.host, stop: parent.stop, task: parent.task, capture: parent.capture,
 		files: parent.files, processes: parent.processes, network: parent.network, debug: parent.debug}
+}
+
+// ScopeFinish is the normal end of a `concurrent { }` block, before its
+// ScopeExit. First the block waits for each task ScopeStart started, so
+// `Owner.spawn`'s work runs to its end. Then it ends the tasks ScopeServe
+// started, as the supervisors' drain ends theirs (served.go): it closes each
+// stream's queue and waits for its task, then closes each actor's inbox,
+// the one started last first, and waits for that actor to handle what is
+// queued, run its `stopped` function and end before it closes the next. So
+// a spawned task that calls an actor finds it serving, and so does an actor
+// that calls one started before it. Then the block cancels the tasks still
+// running and waits for them, as ScopeExit does. Last, a task that failed
+// before that cancel and that no code observed (taskEnd.observed: no await
+// or outcome took it) fails the block, the first such failure, as if the
+// block had awaited the task there. A failure is never dropped, and it
+// surfaces at the block's end, not when it happens.
+//
+// Called only when the body returned, never while one unwinds: a trap, a
+// cancellation from outside or a fault in the body ends the block by
+// ScopeExit alone, which raises no task's failure. The VM calls it on the
+// body's return (internal/vm's concurrentHost), since the deferred
+// ScopeExit runs on every path and cannot tell the two apart. ScopeExit
+// then finds nothing left to cancel or wait for.
+//
+// A task Owner.spawn starts while the block ends (one an actor's step
+// started) is waited for before the next actor closes. Once the first actor
+// closes, the block serves nothing new: `Owner.serve` answers as on a block
+// that has ended. A task its starter canceled is waited for only as long as
+// it takes to stop. The waits end with the block's context, which only an
+// ancestor's cancellation ends before the cancel here.
+func ScopeFinish(fr *Frame, site Site) {
+	s := fr.scope
+	if s == nil {
+		Trap("concurrent: ScopeFinish outside a block")
+	}
+	waited, streams := 0, false
+	for {
+		if started := s.startedFrom(waited); len(started) > 0 {
+			for _, t := range started {
+				s.waitAtEnd(fr, site, &t.end)
+			}
+			waited += len(started)
+			continue
+		}
+		if !streams {
+			streams = true
+			for _, e := range s.served.closeStreams() {
+				s.waitAtEnd(fr, site, &e.task.end)
+			}
+			continue
+		}
+		e := s.served.closeNext()
+		if e == nil {
+			break
+		}
+		s.waitAtEnd(fr, site, &e.task.end)
+	}
+	// An actor that ended on its own closed the helpers it had left, which
+	// closeNext then passes over.
+	for _, e := range s.served.actors() {
+		s.waitAtEnd(fr, site, &e.task.end)
+	}
+	failed := s.failuresSoFar()
+	s.cancel()
+	if waitLatches(fr, wait{kind: waitBlock, site: site}, &s.live) == wonDeadlock {
+		Trap(fr.task.deadlock)
+	}
+	for _, t := range failed {
+		if !t.observed.Load() {
+			t.observed.Store(true)
+			TrapAwaited(t.fail.Msg)
+		}
+	}
+}
+
+// waitAtEnd waits, at the block's end at site, for a task's end. A
+// cancellation of the block's frame unwinds it, and a wait no task can end
+// is the deadlock fault.
+func (s *blockScope) waitAtEnd(fr *Frame, site Site, end *latch) {
+	switch waitLatches(fr, wait{kind: waitBlock, site: site, ctx: fr.ctx}, end) {
+	case wonCanceled:
+		raiseCanceled(fr)
+	case wonDeadlock:
+		Trap(fr.task.deadlock)
+	}
 }
 
 // ScopeExit ends a `concurrent { }` block: cancel every task still running,
 // then wait for all of them.
 //
-// Cancel-then-wait on every path, normal and not. The normal path is not an
-// exception: the derived ctx runs its deferred cleanup even when no goroutines
+// Cancel-then-wait on every path, normal and not; on the normal path
+// ScopeFinish has run first, so the tasks that asked to finish what they
+// had queued have ended by then. The normal path is not an exception: the derived ctx runs its deferred cleanup even when no goroutines
 // are mid-flight, where `Wait()` is then a no-op. The corpus depends on it: `nested_outer_body` in concurrent_runtime_test.nomi binds its
 // two five-second sleepers with `_ia = inner_a` and never awaits them, so the
 // block completes normally with both in flight and the cancel here is the only
@@ -227,69 +342,31 @@ type canceled struct{}
 // raiseCanceled unwinds the current task because its context ended.
 //
 // A raise is only correct where something up the stack recovers it. Two
-// things do: TaskSpawn's wrapper, and the recover at the root of an
+// things do: a block task's wrapper (spawnScopeTask), and the recover at the root of an
 // activation a host started (NewHostFrame, read with Unwound). Raising on
 // any other frame outside a task would reach a top-level recover that
 // re-panics anything that is not an `*Error` in order to keep the Go
 // traceback for a runtime bug. That is the right answer for a runtime bug
 // and the wrong one for a program.
 //
-// # The `!inTask` arm has three causes
+// # The `!inTask` arm has two causes
 //
-// A frame's ctx is closed by a Scope's `cancel` (only in ScopeExit, after its
-// body has finished), by a Task's, by `rt.EnterDeadline` (frame.go), or by
-// the host whose activation the main line runs in (fr.host). The last two
-// close the ctx on the main goroutine, while the body runs. A host's end is
-// read first and unwinds: an embedder that cancels its Program.Call, or
-// whose deadline passes, gets its context's error back, whatever deadline
-// the program had in force.
+// A frame's ctx is closed by a blockScope's `cancel` (only in ScopeExit, after its
+// body has finished), by a Task's, or by the host whose activation the main
+// line runs in (fr.host). The last closes the ctx on the main goroutine,
+// while the body runs, and unwinds: an embedder that cancels its
+// Program.Call, or whose deadline passes, gets its context's error back.
 //
-// Take an ordinary program: `with Prog.context =
-// Context.with_timeout(Prog.context, Duration.milliseconds(50))` followed by
-// `timer.sleep(Duration.seconds(300))`. The right report is
-//
-//	deadline exceeded: the context in force when `main` blocked ran out, so
-//	the remaining work was not run
-//
-// and without the deadline arm the program would report `concurrent:
-// cancellation reached a frame with no task to unwind`, a diagnostic about a
-// lowering bug, to a user whose program was merely bounded. A corpus run cannot
-// catch this, because it compares runs where every case passed.
-//
-// So the deadline is told apart by `fr.underDeadline` and gets its own
-// answer. The lowering-bug Trap is kept rather than replaced: a cancellation
-// that arrives with no task, no host's end and no deadline in force still has
-// no explanation,
-// and TestConcurrent_StrayCancellationIsAFault constructs exactly that and must
-// still see it. Reporting the deadline unconditionally would name a
-// deadline that does not exist.
-//
-// The deadline arm also requires the ctx to have ended by its deadline. Inside
-// a block the flag alone is not enough: awaiting a task that `Task.cancel`
-// stopped raises here with the block's ctx still live, and naming the deadline
-// then would report one that has not run out.
-// MainDeadlineFault is the fault a program reports when a deadline its main
-// line was given runs out while it blocks. `nomi run` and `compiler.run` spell
-// it through this constant.
-const MainDeadlineFault = "deadline exceeded: the context in force when `main` blocked " +
-	"ran out, so the remaining work was not run"
-
+// A cancellation that arrives with no task and no host's end has no
+// explanation, and is reported as the lowering bug it is;
+// TestConcurrent_StrayCancellationIsAFault constructs exactly that.
 func raiseCanceled(fr *Frame) {
 	if !fr.inTask {
 		if fr.host != nil && fr.host.Err() != nil {
-			// A third cause: the host that started this activation
+			// The host that started this activation
 			// (NewHostFrame) stopped it. It unwinds to the host's recover
-			// (Unwound), which answers the host's context error. It comes
-			// before the deadline arm, since a host's deadline also ends a
-			// deadline's context derived from it.
+			// (Unwound), which answers the host's context error.
 			panic(canceled{})
-		}
-		if fr.underDeadline && errors.Is(fr.ctx.Err(), context.DeadlineExceeded) {
-			// Nothing else can cancel main-line code, so a
-			// cancellation arriving here is the deadline it was given. It has to
-			// be reported or the program exits having silently skipped the rest
-			// of its work.
-			Trap(MainDeadlineFault)
 		}
 		Trap("concurrent: cancellation reached a frame with no task to unwind")
 	}
@@ -311,9 +388,9 @@ func AwaitedCanceledTaskText() string {
 // inline". Inside a task that is the ordinary unwind, and the awaiting task
 // settles Canceled. On the main line there is no owner above, so the program
 // fails, and neither of raiseCanceled's two answers is the reason: nothing
-// canceled the caller's context and no deadline ran out — `Task.cancel` stopped
-// the awaited task. A caller whose own context has ended (a deadline that also
-// canceled the task, say) is raiseCanceled's case and keeps its text.
+// canceled the caller's context; `Task.cancel` stopped the awaited task. A
+// caller whose own context has ended (a host's stop that also canceled the
+// task, say) is raiseCanceled's case and keeps its text.
 func raiseAwaitedCancel(fr *Frame) {
 	if !fr.inTask && fr.ctx.Err() == nil {
 		Trap(AwaitedCanceledTaskText())
@@ -325,7 +402,7 @@ func raiseAwaitedCancel(fr *Frame) {
 // ended, and does nothing otherwise.
 //
 // Every blocking operation calls it after a wait its frame's context ended:
-// `TimerSleep` in opaque.go, the channel pair in channel.go, std's adapters
+// `TimerSleep` in opaque.go, the queue's waits in queue.go, std's adapters
 // (internal/stdprocess's wait), and an embedder's host function that waits
 // on rt.Frame.Context and should stop its task rather than answer a value.
 // So the raise has one implementation and its guard cannot be forgotten.
@@ -347,17 +424,48 @@ func CancelIfDone(fr *Frame) {
 // race detector agrees — which is asserted rather than assumed, see the
 // `-race` fixtures in concurrent_test.go.
 type task[T any] struct {
+	taskEnd
+	value T
+}
+
+// taskEnd is the part of a task's state that names no type: whether and how
+// it ended. The block's end waits on it for a task ScopeStart or ScopeServe
+// started, and reads how a task ended without its handle.
+type taskEnd struct {
 	// end holds a count of 1 until the task settles.
 	end    latch
 	cancel context.CancelFunc
-	value  T
 	fail   Failure
 	tag    uint8
+	// scope is the block the task belongs to, or nil for a supervised task.
+	scope *blockScope
+	// rec is the registry's record of the task, which every frame the task
+	// runs on carries (Frame.task): what tells an actor's own sends from
+	// another task's (queue.runOf).
+	rec *taskRec
+	// observed says code read how the task ended: `Task.await`,
+	// `Task.outcome` or `Task.await_all` took it, or `await_all` raised its
+	// failure. A block's normal end raises the first failure no code
+	// observed (ScopeFinish).
+	observed atomic.Bool
+	// ended orders the task's end among every task's (endings), written by
+	// settle before it opens end, so a waiter that finds end open reads it.
+	ended uint64
+}
+
+// endings counts the tasks that have ended, in the order they ended.
+var endings atomic.Uint64
+
+// settle records that the task has ended, then opens end, waking its
+// awaiters. Every task's end opens here.
+func (t *taskEnd) settle() {
+	t.ended = endings.Add(1)
+	t.end.add(-1)
 }
 
 // newTaskState is a task not yet settled.
 func newTaskState[T any](cancel context.CancelFunc) *task[T] {
-	t := &task[T]{cancel: cancel}
+	t := &task[T]{taskEnd: taskEnd{cancel: cancel}}
 	t.end.count = 1
 	return t
 }
@@ -365,41 +473,180 @@ func newTaskState[T any](cancel context.CancelFunc) *task[T] {
 // Task is Nomi's `std/tasks.Task<T>`: a handle on work running in the enclosing
 // `concurrent { }` block.
 //
-// A one-field struct over an unexported pointer, which is `Sender[T]`'s
-// arrangement and is chosen for its two reasons: the field stays unreachable
-// from another package, and the value is copyable so `rt.Task[int64]` can be
-// the Go type a `stdGenHostSpecs` row names without every position having to
-// spell a pointer.
+// A one-field struct over an unexported pointer, for two reasons: the field
+// stays unreachable from another package, and the value is copyable so
+// `rt.Task[int64]` can be the Go type a `stdGenHostSpecs` row names without
+// every position having to spell a pointer.
 type Task[T any] struct {
 	t *task[T]
 }
 
-// TaskSpawn is `Task.spawn(body)` at site: run body as a parallel task in the
-// frame's enclosing `concurrent { }` block.
-//
-// The goroutine, its deferred actions and the body's frame are
-// `spawnScopeTask`'s, shared with `Task.spawn_all`. `spawn` is that with no
-// batch semaphore, which is the whole of the difference.
-func TaskSpawn[T any](fr *Frame, site Site, body func(*Frame) T) Task[T] {
-	s := fr.scope
-	if s == nil {
-		// Not reachable from checked source: the analyzer rejects a
-		// `Task.spawn` with no `concurrent` ancestor (std/tasks.nomi documents
-		// the rule). A Trap rather than a nil dereference so that if the
-		// analyzer rule ever relaxes, the failure names itself.
-		Trap("Task.spawn: no enclosing concurrent block")
+// Scope is Nomi's std/tasks `Scope`: the value a `concurrent` block binds
+// (`concurrent scope`), which names the block. A one-field struct over an
+// unexported pointer, `Task[T]`'s arrangement, so the value is copyable and
+// nothing a program lowers reaches inside it.
+type Scope struct{ s *blockScope }
+
+// ScopeOf is the Scope that names the block fr runs the body of, fr a frame
+// EnterScope returned.
+func ScopeOf(fr *Frame) Scope {
+	if fr.scope == nil {
+		Trap("concurrent: a block's Scope outside a block")
 	}
-	return spawnScopeTask(fr, site, s, nil, body)
+	return Scope{s: fr.scope}
 }
 
-// spawnScopeTask enrolls one task in a scope and returns its handle.
+// ScopeSpawn is `Task.spawn(scope, body)` at site: body runs as a task of
+// the block sc names, whatever block or task fr is in. The block cancels it
+// at its end if it still runs, and its failure is the block's when no code
+// reads it (ScopeFinish).
 //
-// Shared by `Task.spawn` and `Task.spawn_all`, which differ only in what they
-// hand it: `spawn` a body closing over nothing and no limit, `spawn_all` a body
+// The goroutine, its deferred actions and the body's frame are
+// spawnScopeTask's, shared with `Task.spawn_all`. `spawn` is that with no
+// batch semaphore.
+//
+// A block whose context has ended (the block has ended or is ending, or what
+// it runs under was canceled) gets no new task: the call runs nothing and
+// answers a task already settled Canceled, so a Scope kept past its block as
+// an `Owner` traps nowhere. The block's end cancels the context before it
+// waits for its tasks, and enroll counts a task in only while the context
+// has not ended, so the wait never misses a task.
+func ScopeSpawn[T any](fr *Frame, site Site, sc Scope, body func(*Frame) T) Task[T] {
+	if !sc.s.enroll() {
+		return canceledTask[T]()
+	}
+	return spawnScopeTask(fr, site, sc.s, nil, nil, time.Time{}, body)
+}
+
+// ScopeSpawnWithTimeout is std's internal `Task.spawn_with_timeout(scope, wait, body)`,
+// the spawn under `Task.with_timeout`: ScopeSpawn, with the task's Go context
+// (Frame.Context) answering a deadline wait from now, or the deadline it
+// already had when that is earlier, so a Go host function under the body
+// learns when its work will be canceled. The deadline ends nothing:
+// `Task.with_timeout` cancels the task when its wait runs out, and the task ends
+// as any canceled task does. A wait of zero or less is a deadline already
+// reached.
+func ScopeSpawnWithTimeout[T any](fr *Frame, site Site, sc Scope, wait Duration, body func(*Frame) T) Task[T] {
+	if !sc.s.enroll() {
+		return canceledTask[T]()
+	}
+	return spawnScopeTask(fr, site, sc.s, nil, nil, withinDeadline(time.Now(), wait), body)
+}
+
+// withinDeadline is the deadline a wait from now gives: now itself for a
+// wait of zero or less. A Duration is int64 nanoseconds, under 293 years,
+// and time.Time holds now plus any of them, so the sum never wraps.
+func withinDeadline(now time.Time, wait Duration) time.Time {
+	if wait <= 0 {
+		return now
+	}
+	return now.Add(time.Duration(wait))
+}
+
+// deadlineContext is a task's context that answers the deadline at, or its
+// parent's deadline when that is earlier. Done, Err and Value are the task's own:
+// it ends when the task is canceled and at no deadline, so Go code that
+// reads the deadline (a dialer, an HTTP client, a database driver) bounds
+// its work by it, and the cancel stays the one that ends the task.
+type deadlineContext struct {
+	context.Context
+	at time.Time
+}
+
+func (c deadlineContext) Deadline() (time.Time, bool) {
+	if d, ok := c.Context.Deadline(); ok && d.Before(c.at) {
+		return d, true
+	}
+	return c.at, true
+}
+
+// ScopeStart is std's internal `Scope.start(scope, body)`, `Owner.spawn`
+// for a Scope: body runs as a task of the block sc names, as ScopeSpawn
+// runs one, and the block's normal end waits for it to finish
+// (ScopeFinish). The request is registered before the call returns, so the
+// block's body cannot finish first. On a block whose context has ended it
+// runs nothing and answers a task already Canceled. A block that unwinds
+// cancels the task.
+func ScopeStart[T any](fr *Frame, site Site, sc Scope, body func(*Frame) T) Task[T] {
+	if !sc.s.enroll() {
+		return canceledTask[T]()
+	}
+	h := spawnScopeTask(fr, site, sc.s, nil, nil, time.Time{}, body)
+	sc.s.addStarted(&h.t.taskEnd)
+	return h
+}
+
+// ScopeServe is std's internal `Scope.start_serving?(scope, inbox, body)`,
+// under std::tasks' `Owner.serve` for a Scope: body runs as a task of the
+// block sc names, as ScopeSpawn runs one, and the block's normal end closes
+// inbox and waits for the task (ScopeFinish), so a task that reads inbox
+// until it closes handles what is queued and ends. The request is
+// registered before the call returns, so the block's body cannot finish
+// first. It reports false, starting nothing, when the block's context has
+// ended or its actors have begun to close. A block that unwinds closes
+// nothing and cancels the task.
+//
+// No feed is counted on inbox, as a supervisor's task counts one: the close
+// comes from the block's own frame, a task of the program, so a program
+// whose every task waits, that frame among them, is deadlocked.
+//
+// of is the actor the task belongs to, for `Owner.serve` on
+// `Actor.as_owner(actor)`, an actor of this block; a zero Closer for one of
+// the block's own. The block closes such a helper just before that actor
+// (served.go), and starts one while its actors close as long as that actor
+// is open.
+func ScopeServe(fr *Frame, site Site, sc Scope, of, inbox Closer, body func(*Frame) Unit) bool {
+	s := sc.s
+	return s.served.start(inbox.q, inbox.actor, of.server(), func(e *server) bool {
+		if !s.enroll() {
+			return false
+		}
+		h := spawnScopeTask(fr, site, s, nil, func() { s.served.remove(e) }, time.Time{}, body)
+		e.task, e.scope = &h.t.taskEnd, s
+		return true
+	})
+}
+
+// CanceledTask is a task that never ran, settled Canceled: what
+// `Owner.spawn` on `Actor.as_owner(actor)` answers once the actor has closed
+// or ended, as a spawn on a block that has ended answers.
+func CanceledTask[T any]() Task[T] {
+	return canceledTask[T]()
+}
+
+// canceledTask is a task that never ran, settled Canceled: what a spawn on
+// a block that has ended answers.
+func canceledTask[T any]() Task[T] {
+	t := newTaskState[T](func() {})
+	t.tag = TagCanceled
+	t.settle()
+	return Task[T]{t: t}
+}
+
+// enroll counts one task into the block's live latch, unless the block's
+// context has ended, and reports whether it did. The check and the count are
+// one step under the latch's lock, which the block's wait takes after its
+// cancel.
+func (s *blockScope) enroll() bool {
+	s.live.mu.Lock()
+	defer s.live.mu.Unlock()
+	if s.ctx.Err() != nil {
+		return false
+	}
+	s.live.count++
+	return true
+}
+
+// spawnScopeTask starts one task in a scope that has counted it into its
+// live latch, and returns its handle.
+//
+// Shared by `Task.spawn` (ScopeSpawn), `Task.spawn_all`, `Scope.start`
+// (ScopeStart) and `Scope.start_serving?` (ScopeServe), which differ only
+// in what they hand it: `spawn` a body closing over nothing and no limit, `spawn_all` a body
 // that applies the caller's function to one item, plus a semaphore shared across
 // the batch. It is shared because the four deferred actions below decide how a task's
 // outcome is classified, and two copies of that classification are two things
-// that can disagree about whether a Go panic is `Panicked` or `Errored`.
+// that can disagree about whether a Go panic is `Panicked` or `Trapped`.
 //
 // # The goroutine's deferred actions, in the order they run
 //
@@ -411,16 +658,20 @@ func TaskSpawn[T any](fr *Frame, site Site, body func(*Frame) T) Task[T] {
 //  2. Open `end`, which publishes the outcome and wakes the awaiters. After
 //     the recover, so an awaiter never finds a task open that has not
 //     settled.
-//  3. `cancel()`, releasing the derived context. After the publish, because a
+//  3. `ended`, which a served task's start gives and every other leaves nil:
+//     it takes the task off the block's served tasks. After the publish, so
+//     a block that ends finds the task listed, and waits for it, until its
+//     failure is recorded (ScopeFinish).
+//  4. `cancel()`, releasing the derived context. After the publish, because a
 //     context leak is cheap and an unpublished outcome is a hang.
-//  4. Count the task out of the block's `live` latch, which is what
+//  5. Count the task out of the block's `live` latch, which is what
 //     `ScopeExit` waits for, so the block cannot proceed until every step
 //     above has run.
-//  5. Take the task's record out of the registry. Outermost, so every wake
+//  6. Take the task's record out of the registry. Outermost, so every wake
 //     above is recorded while the task still counts as running (package
 //     doc, "Deadlock").
 //
-// Between the third and fourth, taskEnded takes the task off the live count
+// Between the fourth and fifth, taskEnded takes the task off the live count
 // (runtimecounts.go), so a block that has exited counts none of its tasks.
 //
 // # The body's frame
@@ -443,53 +694,48 @@ func TaskSpawn[T any](fr *Frame, site Site, body func(*Frame) T) Task[T] {
 // A task still queued when the block unwinds never runs and settles
 // `Canceled` — starting work the block is about to cancel helps nobody. The
 // wait is on the task's `ctx`, which is the `fr.ctx` of the frame this body
-// will run on, so this wait obeys the one deadline chokepoint like every other
+// will run on, so this wait obeys the one cancellation chokepoint like every other
 // blocking operation in this package rather than reading a second clock.
-func spawnScopeTask[T any](fr *Frame, site Site, s *Scope, sem *semaphore, body func(*Frame) T) Task[T] {
+//
+// # A deadline, when there is one
+//
+// A non-zero `until` is a deadline the body's frame answers Go code
+// (deadlineContext): ScopeSpawnWithTimeout's. It changes only what the frame's
+// context reports, never when it ends.
+func spawnScopeTask[T any](fr *Frame, site Site, s *blockScope, sem *semaphore, ended func(), until time.Time, body func(*Frame) T) Task[T] {
 	ctx, cancel := context.WithCancel(s.ctx)
+	frameCtx := context.Context(ctx)
+	if !until.IsZero() {
+		frameCtx = deadlineContext{Context: ctx, at: until}
+	}
 	t := newTaskState[T](cancel)
+	t.scope = s
 	rec := newTask(fr, site, nil)
+	t.rec = rec
 	// `app` is carried from the spawn site's frame: a snapshot taken at
 	// spawn. A block task keeps the spawner's deadline, unlike a supervised
 	// one, because the block joins it — see supervisorEnroll.
 	//
-	// `scope` is the block's: the body runs in the block's dynamic extent,
-	// so a spawn inside it, directly or through a helper, enrolls in the same
-	// block (spec §16 *Static guarantees*, rule 1). Such a task is the
-	// block's like any other: its context is the block's, so canceling the
-	// task that spawned it does not reach it, and the block cancels and
-	// waits for it on exit.
-	taskFr := &Frame{ctx: ctx, forcing: fr.forcing, app: fr.app, booted: fr.booted, scope: s, inTask: true, stop: stopFlag(ctx), task: rec, capture: fr.capture, files: fr.files, processes: fr.processes, network: fr.network}
-	s.live.add(1)
+	// `scope` is the block's, which `Task.await_all` in the body reads to
+	// stop at the block's first failure. A task the body starts names its
+	// block by a Scope value, never by this frame.
+	taskFr := &Frame{ctx: frameCtx, forcing: fr.forcing, app: fr.app, booted: fr.booted, scope: s, inTask: true, stop: stopFlag(ctx), task: rec, capture: fr.capture, files: fr.files, processes: fr.processes, network: fr.network}
 	taskBegan()
 	go func() {
 		defer tasks.remove(rec)
 		defer s.live.add(-1)
 		defer taskEnded()
 		defer cancel()
-		defer t.end.add(-1)
+		if ended != nil {
+			defer ended()
+		}
+		defer t.settle()
 		defer func() {
-			switch r := recover().(type) {
-			case nil:
-			case canceled:
-				t.tag = TagCanceled
-			case *Error:
-				// A Nomi fault. `Errored` rather than `Panicked` because a Nomi
-				// runtime error is reported that way (see the file
-				// header), and because `Panicked` is std's name for
-				// a bug rather than for arithmetic.
-				t.tag = TagFailed
-				t.fail = Errored(r.Msg)
-			default:
-				// A Go panic, which means a defect in rt or in the VM. It
-				// is swallowed rather than allowed to kill the process for the
-				// reason the file header gives, and it is reported as
-				// `Panicked` so the two are distinguishable in an Outcome.
-				t.tag = TagFailed
-				t.fail = Panicked(fmt.Sprint(r))
+			if r := recover(); r != nil {
+				t.tag, t.fail = endingOf(r)
 			}
 			if t.tag == TagFailed {
-				s.noteFailure(t.fail)
+				s.noteFailure(&t.taskEnd)
 			}
 		}()
 		if sem != nil {
@@ -511,6 +757,27 @@ func spawnScopeTask[T any](fr *Frame, site Site, s *Scope, sem *semaphore, body 
 		t.tag = TagCompleted
 	}()
 	return Task[T]{t: t}
+}
+
+// endingOf classifies what a body's recover caught, r not nil: a
+// cancellation's unwind is TagCanceled, and anything else TagFailed with its
+// Failure. A Nomi fault is `Trapped`, with its text, since a Nomi runtime
+// error is reported that way (the file header) and `Panicked` is std's name
+// for a bug rather than for arithmetic. Any other panic is a defect in rt or
+// in the VM, swallowed rather than allowed to kill the process for the
+// reason the file header gives, and reported as `Panicked` so the two are
+// told apart in an Outcome. A block's task (spawnScopeTask), a supervised
+// task's run (runSupervisedBody) and a call's step (ReplySlotRun)
+// classify with it.
+func endingOf(r any) (tag uint8, fail Failure) {
+	switch r := r.(type) {
+	case canceled:
+		return TagCanceled, Failure{}
+	case *Error:
+		return TagFailed, Trapped(r.Msg)
+	default:
+		return TagFailed, Panicked(fmt.Sprint(r))
+	}
 }
 
 // TaskAwait is `Task.await(task)`: block until the task settles and return its
@@ -535,6 +802,7 @@ func spawnScopeTask[T any](fr *Frame, site Site, s *Scope, sem *semaphore, body 
 func TaskAwait[T any](fr *Frame, site Site, h Task[T]) T {
 	t := h.t
 	awaitTask(fr, site, t)
+	t.observed.Store(true)
 	switch t.tag {
 	case TagCompleted:
 		return t.value
@@ -563,7 +831,7 @@ func TaskAwait[T any](fr *Frame, site Site, h Task[T]) T {
 // not whether there is one.
 //
 // `Canceled` is a value only to a frame that still runs. A frame whose own
-// context has ended was stopped too, by the deadline or the cancel that
+// context has ended was stopped too, by the host's stop or the cancel that
 // stopped the task, and unwinds here as it would have had its wait ended on
 // its context: which of the two woke it, or whether the task had settled
 // before it looked, does not change the answer (the file header, "Reading a
@@ -571,6 +839,7 @@ func TaskAwait[T any](fr *Frame, site Site, h Task[T]) T {
 func TaskOutcomeOf[T any](fr *Frame, site Site, h Task[T]) Outcome[T] {
 	t := h.t
 	awaitTask(fr, site, t)
+	t.observed.Store(true)
 	switch t.tag {
 	case TagCompleted:
 		return Completed(t.value)
@@ -585,12 +854,68 @@ func TaskOutcomeOf[T any](fr *Frame, site Site, h Task[T]) Outcome[T] {
 // awaitTask waits at site until t settles, unwinding when fr's context ends
 // first, the one wait `await` and `outcome` share.
 func awaitTask[T any](fr *Frame, site Site, t *task[T]) {
-	switch waitLatches(fr, wait{kind: waitTask, site: site, ctx: fr.ctx}, &t.end) {
+	waitEnds(fr, wait{kind: waitTask, site: site, ctx: fr.ctx}, &t.end)
+}
+
+// TaskEnding is a task's end with the type of its value left out: what a
+// wait over several tasks reads (TasksFirstEnded).
+type TaskEnding struct{ t *taskEnd }
+
+// EndingOf is h's end.
+func EndingOf[T any](h Task[T]) TaskEnding { return TaskEnding{t: &h.t.taskEnd} }
+
+// TasksFirstEnded is std's internal `Task.first_ended(tasks)`: it waits at
+// site until one of ends has ended, completed, failed or canceled, and
+// answers the index of the one that ended first. A task that had ended
+// before the call counts by when it ended, so the answer is the earliest
+// among those that have. It reads no outcome, so a task's failure is
+// still the code's to observe. The wait ends as `Task.await`'s does: the
+// end of fr's context unwinds it, and a wait no task can end is the
+// deadlock report. ends holds at least one task.
+func TasksFirstEnded(fr *Frame, site Site, ends []TaskEnding) int {
+	if len(ends) == 0 {
+		Trap("Task.first_ended: no task to wait for")
+	}
+	ls := make([]*latch, len(ends))
+	for i, e := range ends {
+		ls[i] = &e.t.end
+	}
+	waitEnds(fr, wait{kind: waitTask, site: site, ctx: fr.ctx}, ls...)
+	first := -1
+	var at uint64
+	for i, e := range ends {
+		e.t.end.mu.Lock()
+		if e.t.end.count == 0 && (first < 0 || e.t.ended < at) {
+			first, at = i, e.t.ended
+		}
+		e.t.end.mu.Unlock()
+	}
+	return first
+}
+
+// TaskEndedWithin is std's internal `Task.ended_within?(task, wait)`: it
+// waits at site for e's task to end, at most wait on the clock in force,
+// and answers whether it ended. A task that has ended answers true at once,
+// whatever the wait. The timer is the waiting goroutine's, so under a
+// virtual clock it runs on the bubble's clock, as `timer.sleep` does.
+func TaskEndedWithin(fr *Frame, site Site, e TaskEnding, d Duration) bool {
+	w := wait{kind: waitTask, site: site, ctx: fr.ctx, timed: true, after: d, afterWon: 1}
+	return waitEnds(fr, w, &e.t.end) == 0
+}
+
+// waitEnds waits on fr, as w says, until one of ends, tasks' end latches,
+// is open: the one wait on how a task ended. It answers the index of an
+// open one, or w.afterWon when w's timer ran out first, and unwinds when
+// fr's context ends first.
+func waitEnds(fr *Frame, w wait, ends ...*latch) int {
+	won := waitLatches(fr, w, ends...)
+	switch won {
 	case wonCanceled:
 		raiseCanceled(fr)
 	case wonDeadlock:
 		Trap(fr.task.deadlock)
 	}
+	return won
 }
 
 // TaskCancel is `Task.cancel(task)`: ask one task to stop, leaving its siblings
@@ -607,9 +932,9 @@ func TaskCancel[T any](h Task[T]) Unit {
 	return Unit{}
 }
 
-// TaskSpawnAll is `Task.spawn_all(source, f, max_running:)`: spawn one task per
-// item of `source`, running at most `maxRunning` of them at once, and hand back
-// a handle for each.
+// TaskSpawnAll is `Task.spawn_all(scope, source, f, max_running:)`: spawn one
+// task of the block sc names per item of `source`, running at most
+// `maxRunning` of them at once, and hand back a handle for each.
 //
 // # Terminal, not lazy
 //
@@ -640,15 +965,7 @@ func TaskCancel[T any](h Task[T]) Unit {
 // std declares max_running a PositiveInt, so a bound of 0, which would spawn
 // tasks that never run, does not compile, and a computed one goes through
 // `PositiveInt.option_from`.
-func TaskSpawnAll[T, U any](fr *Frame, site Site, src Seq[T], f func(*Frame, T) U, maxRunning int64) *List[Task[U]] {
-	s := fr.scope
-	if s == nil {
-		// Rule 1 rejects this statically — the analyzer requires a `concurrent`
-		// ancestor — so this is TaskSpawn's guard for TaskSpawn's reason: if
-		// that rule ever relaxes, the failure names itself instead of
-		// dereferencing nil.
-		Trap("Task.spawn_all: no enclosing concurrent block")
-	}
+func TaskSpawnAll[T, U any](fr *Frame, site Site, sc Scope, src Seq[T], f func(*Frame, T) U, maxRunning int64) *List[Task[U]] {
 	var items []T
 	src.Run(fr, func(fr *Frame, item T) bool {
 		items = append(items, item)
@@ -657,11 +974,18 @@ func TaskSpawnAll[T, U any](fr *Frame, site Site, src Seq[T], f func(*Frame, T) 
 	sem := newSemaphore(maxRunning)
 	out := make([]Task[U], 0, len(items))
 	for _, item := range items {
+		if !sc.s.enroll() {
+			// The block has ended, or is ending: this item, and each after
+			// it, gets a task already settled Canceled, as ScopeSpawn
+			// answers one.
+			out = append(out, canceledTask[U]())
+			continue
+		}
 		// `item` is captured by value into this closure, which is what makes
 		// each body see its own element. Go 1.22+ scopes a range variable per
 		// iteration, but the parameter here is explicit rather than relying on
 		// that: this closure outlives the loop by construction.
-		out = append(out, spawnScopeTask(fr, site, s, sem, func(taskFr *Frame) U {
+		out = append(out, spawnScopeTask(fr, site, sc.s, sem, nil, time.Time{}, func(taskFr *Frame) U {
 			return f(taskFr, item)
 		}))
 	}
@@ -678,7 +1002,7 @@ func TaskSpawnAll[T, U any](fr *Frame, site Site, src Seq[T], f func(*Frame, T) 
 // waiting buys nothing and the batch surfaces it at once.
 //
 // The short-circuit reads the scope's first-failure record rather than watching
-// each task, so it needs no watcher goroutine — see Scope.failedOnce, including
+// each task, so it needs no watcher goroutine — see blockScope.failedOnce, including
 // the cost std documents for it.
 //
 // A `List` in, a `List` out, in spawn order. Nomi's List is a persistent cons
@@ -698,7 +1022,7 @@ func TaskAwaitAll[T any](fr *Frame, site Site, batch *List[Task[T]]) *List[T] {
 		// That is `Task.await_all`'s stated rule and the reason it watches every
 		// task rather than awaiting in order.
 		//
-		// A group-owned batch — handles from `Supervisor.spawn_all` — has no
+		// A group-owned batch — handles from `Task.spawn_each` on a supervisor — has no
 		// scope, and none is required. std permits awaiting these outside any
 		// block because nothing cancels them at block exit: the supervisor owns
 		// them (16-concurrency/supervisors_test.nomi: "Safe for group-owned work
@@ -722,12 +1046,15 @@ func TaskAwaitAll[T any](fr *Frame, site Site, batch *List[Task[T]]) *List[T] {
 		}
 		switch won {
 		case 1:
-			TrapAwaited(fr.scope.firstFailure.Msg)
+			first := fr.scope.failuresSoFar()[0]
+			first.observed.Store(true)
+			TrapAwaited(first.fail.Msg)
 		case wonCanceled:
 			raiseCanceled(fr)
 		case wonDeadlock:
 			Trap(fr.task.deadlock)
 		}
+		t.observed.Store(true)
 		switch t.tag {
 		case TagCompleted:
 			out = append(out, t.value)

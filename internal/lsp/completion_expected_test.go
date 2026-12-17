@@ -62,6 +62,20 @@ func TestCompletion_DotVariantWithoutExpectedTypeOffersAll(t *testing.T) {
 	labelsInclude(t, items, "Red", "Green", "Small", "Large", "Some", "None")
 }
 
+// A lower-case word after a leading dot is still the start of a variant.
+func TestCompletion_DotWithALowerCasePrefixOffersVariants(t *testing.T) {
+	items := complete(t, colorDecls+"fn f() -> Int\n    paint(.r"+cursorMark+")\nend\n")
+	labelsInclude(t, items, "Red")
+}
+
+// A leading dot where a function over a struct is expected starts a
+// variant, so the struct's fields are not offered there.
+func TestCompletion_DotWhereAFunctionIsExpectedOffersNoFields(t *testing.T) {
+	items := complete(t, colorDecls+"fn f(brushes: List<Brush>) -> Int\n    Iter.map(brushes, ."+cursorMark+")\n    1\nend\n")
+	labelsInclude(t, items, "Red")
+	labelsExclude(t, items, "color", "width")
+}
+
 func TestCompletion_ClockVariants(t *testing.T) {
 	items := complete(t, "group \"g\"\n    clock ."+cursorMark+"\nend\n")
 	got := itemLabels(items)

@@ -71,7 +71,7 @@ func TestStdFile_ACachedCopyIsItsModuleOrRefused(t *testing.T) {
 	}
 
 	// This version's file is the module.
-	if out, code := run("test", file); code != 0 || !strings.Contains(out, "test result: ok.") || !strings.Contains(out, "option.nomi :: impl / map //! test") {
+	if out, code := run("test", file); code != 0 || !strings.Contains(out, "test result: ok.") || !strings.Contains(out, "option.nomi :: Option.map //! test") {
 		t.Errorf("nomi test of this version's file did not run its cases (exit %d):\n%s", code, out)
 	}
 	expect([]string{"check", file}, "ok "+file, 0)

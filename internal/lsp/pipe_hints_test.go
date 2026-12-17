@@ -73,15 +73,15 @@ end
 
 fn names(users: List<User>) -> List<String>
     active = users
-    |> Iter.filter(.is_active)    // the live ones
-    |> Iter.map(.name)
+    |> Iter.filter(fn u -> u.is_active)    // the live ones
+    |> Iter.map(fn u -> u.name)
     |> Iter.to_list()
     active
 end
 `
 	wantPipeHints(t, src,
-		"8:31 Iter<User>",
-		"9:23 Iter<String>",
+		"8:40 Iter<User>",
+		"9:32 Iter<String>",
 		"10:22 List<String>",
 	)
 }
@@ -537,29 +537,29 @@ once evens: List<Int> = [1, 2, 3]
 
 fn names(users: List<User>) -> List<String>
     written: List<String> = users
-    |> Iter.filter(.is_active)
-    |> Iter.map(.name)
+    |> Iter.filter(fn u -> u.is_active)
+    |> Iter.map(fn u -> u.name)
     |> Iter.to_list()
     inferred = users
-    |> Iter.filter(.is_active)
-    |> Iter.map(.name)
+    |> Iter.filter(fn u -> u.is_active)
+    |> Iter.map(fn u -> u.name)
     |> Iter.to_list()
     List.concat(written, inferred)
 end
 `
 	wantPipeHints(t, src,
 		"7:49 Iter<Int>",
-		"12:31 Iter<User>",
-		"13:23 Iter<String>",
-		"16:31 Iter<User>",
-		"17:23 Iter<String>",
+		"12:40 Iter<User>",
+		"13:32 Iter<String>",
+		"16:40 Iter<User>",
+		"17:32 Iter<String>",
 		"18:22 List<String>",
 	)
 	wantPipeHintsWith(t, src, inlayHintSettings{PipeTypes: true, BindingTypes: true},
 		"7:49 Iter<Int>",
-		"12:31 Iter<User>",
-		"13:23 Iter<String>",
-		"16:31 Iter<User>",
-		"17:23 Iter<String>",
+		"12:40 Iter<User>",
+		"13:32 Iter<String>",
+		"16:40 Iter<User>",
+		"17:32 Iter<String>",
 	)
 }

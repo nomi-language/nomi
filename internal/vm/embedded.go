@@ -29,10 +29,16 @@ func (m *Machine) WithEmbeddedSource(src rt.EmbeddedSource) *Machine {
 // the program reads it, and answers it only when it is as the program was
 // compiled with it: the same size and SHA-256. A file changed, replaced or
 // removed since is an error naming what changed, never other contents
-// served as the file's.
+// served as the file's. The read runs outside a virtual-clock bubble
+// (rt.OutsideBubble), as a js/wasm build's file calls must.
 type DiskEmbedded struct{}
 
-func (DiskEmbedded) ReadEmbedded(f rt.EmbeddedFile) (rt.Bytes, error) {
+func (DiskEmbedded) ReadEmbedded(f rt.EmbeddedFile) (data rt.Bytes, err error) {
+	rt.OutsideBubble(func() { data, err = readEmbedded(f) })
+	return data, err
+}
+
+func readEmbedded(f rt.EmbeddedFile) (rt.Bytes, error) {
 	file, err := os.Open(f.Source)
 	if err != nil {
 		return "", fmt.Errorf("%v; it was removed or moved after the program was compiled. Run the program again", err)

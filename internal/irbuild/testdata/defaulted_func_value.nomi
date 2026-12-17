@@ -1,9 +1,9 @@
 import std::io
 
 // A function with a defaulted parameter is used as a one-parameter function
-// through a lambda or a partial application, which leave the default to the
-// call. Named bare, it has both parameters and fits no one-parameter type,
-// which the checker rejects (analysis/func_value_defaults.go).
+// through a lambda, or named bare where a one-parameter function is
+// expected; both leave the default to the call. Named bare anywhere else,
+// it has both parameters (analysis/func_value_defaults.go).
 fn parse(s: String, strict: Bool = False) -> Option<Int>
     if strict and String.starts_with?(s, "+") then
         None
@@ -28,19 +28,19 @@ fn main()
 
     io.print(
         Debug.inspect(
-            Iter.map(words, &parse(&1))
+            Iter.map(words, parse)
             |> Iter.to_list()
         )
     )
 
     io.print(
         Debug.inspect(
-            Iter.map(words, &parse(&1, strict: True))
+            Iter.map(words, fn x -> parse(x, strict: True))
             |> Iter.to_list()
         )
     )
 
     io.print(Debug.inspect(Option.flat_map(Some("3"), fn s -> parse(s))))
-    lenient: (String) -> Option<Int> = &parse(&1)
+    lenient: (String) -> Option<Int> = parse
     io.print(Debug.inspect(apply(lenient, "+4")))
 end

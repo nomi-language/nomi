@@ -100,11 +100,11 @@ func (g *gen) irFileSlotDefaults(fd *ast.FuncDef, sig *fnSig) {
 // irImplSlotDefaults builds the accessors of a function of an inherent impl
 // block another file may call, by the rule irFileSlotDefaults builds a
 // free function's by: a `pub` one, or one a file of the program sees
-// (anotherFileSees). `Fake.new()` against `pub fn new(dialect:
-// Dialect = Dialect.Other("fake"))`, or of an owner function, `Box.pad("p")`
-// against `impl Box<T> { pub fn pad(label: String, width: NonNegativeInt =
-// 3) }`: the functions whose sites another file fills from accessors
-// (implMemberSite.accessorDefaults). A generic receiver's members, an
+// (anotherFileSees). `Fake.new(scope)` against `pub fn new(owner: Owner,
+// answer: ... = answer_nothing, dialect: Dialect = Dialect.Other("fake"))`,
+// or of an owner function, `Box.pad("p")` against `impl Box<T> { pub fn
+// pad(label: String, width: NonNegativeInt = 3) }`: the functions whose
+// sites another file fills from accessors (implMemberSite.accessorDefaults). A generic receiver's members, an
 // interface's impl functions and a `host fn` build none.
 func (g *gen) irImplSlotDefaults(d *implDef, it *implItem) {
 	fd := it.decl

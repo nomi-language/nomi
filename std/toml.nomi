@@ -148,10 +148,10 @@ pub type Toml String
     //! due: Result<{due: Date}, Toml.Error> = Toml.decode_as("due = 2026-05-04")
     //! assert due == Ok({due: Date"2026-05-04"})
     //!
-    //! shape = Toml.decode_as<{port: Int}>("port = 'eighty'") |> Result.map_err(&Display.to_string(&1))
+    //! shape = Toml.decode_as<{port: Int}>("port = 'eighty'") |> Result.map_err(Display.to_string)
     //! assert shape == Err("port: expected Int, got string")
     //!
-    //! syntax = Toml.decode_as<{port: Int}>("port = ") |> Result.map_err(&Display.to_string(&1))
+    //! syntax = Toml.decode_as<{port: Int}>("port = ") |> Result.map_err(Display.to_string)
     //! assert syntax == Err("toml decode error at line 1, col 7: unexpected EOF; expected value")
     //
     pub fn decode_as<T>(text: String) -> Result<T, Toml.Error> where T: FromJson
@@ -237,7 +237,7 @@ end
 //!     Toml.DecodeError{message: "expected value but found '=' instead", line: 2, col: 5, offset: 10}
 //! )
 //!
-//! assert Toml.decode("a = 1\na = 2") |> Result.map_err(&Display.to_string(&1)) == Err(
+//! assert Toml.decode("a = 1\na = 2") |> Result.map_err(Display.to_string) == Err(
 //!     "toml decode error at line 2, col 1: Key 'a' has already been defined."
 //! )
 //
@@ -333,7 +333,7 @@ pub enum Toml.Value
             .Array(items) ->
                 texts =
                     items
-                    |> Iter.map(fn item -> Toml.Value.text(item))
+                    |> Iter.map(Toml.Value.text)
                     |> Iter.to_list()
 
                 "[" + String.join(texts, ", ") + "]"
@@ -401,12 +401,12 @@ impl ToJson for Toml.Value
             .Array(items) ->
                 Json.Arr(
                     items
-                    |> Iter.map(fn item -> ToJson.to_json(item))
+                    |> Iter.map(ToJson.to_json)
                     |> Iter.to_list()
                 )
 
             .Table(entries) ->
-                Json.Obj(Map.map_values(entries, fn item -> ToJson.to_json(item)))
+                Json.Obj(Map.map_values(entries, ToJson.to_json))
         end
     end
 end
@@ -573,7 +573,7 @@ impl ToToml for List<T> where T: ToToml
     fn to_toml(value: List<T>) -> Toml.Value
         items =
             value
-            |> Iter.map(fn item -> ToToml.to_toml(item))
+            |> Iter.map(ToToml.to_toml)
             |> Iter.to_list()
 
         Toml.Value.Array(items)
@@ -583,7 +583,7 @@ end
 impl ToToml for Map<String, V> where V: ToToml
     /// An inline table, each key quoted, in the map's order.
     fn to_toml(value: Map<String, V>) -> Toml.Value
-        Toml.Value.Table(Map.map_values(value, fn item -> ToToml.to_toml(item)))
+        Toml.Value.Table(Map.map_values(value, ToToml.to_toml))
     end
 end
 
