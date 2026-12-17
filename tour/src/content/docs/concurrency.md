@@ -1,6 +1,6 @@
 ---
 title: "Concurrency"
-description: "Run work at the same time with `concurrent` blocks and tasks: batches, errors and cancellation, races and time limits, deadlines, and streams of values."
+description: "Run work at the same time with `concurrent` blocks and tasks: batches, errors and cancellation, time limits and races, and streams of values."
 ---
 
 In Nomi, every task has an owner. The owner makes sure the task finishes, is
@@ -339,7 +339,7 @@ A task ends in one of three ways:
 | Outcome | Meaning |
 | --- | --- |
 | `Completed` | The function returned. An `Err` it returned counts too. |
-| `Canceled` | Something stopped it: `Task.cancel`, a deadline, or shutdown. |
+| `Canceled` | Something stopped it: `Task.cancel`, a `Task.within` that ran out, or shutdown. |
 | `Failed` | It trapped. |
 
 Use `Task.await` when you want the value. It returns the value of a
@@ -371,14 +371,25 @@ database, stay made.
 Spec: [Errors and cancellation](/spec/concurrency/#errors-and-cancellation),
 [Failures and restarts](/spec/concurrency/#failures-and-restarts).
 
-## The first answer, and a time limit
+## A time limit, and the first answer
 
-[`Task.race`](/reference/tasks/#taskrace) runs several bodies at once and
-returns the value of the first to finish. It cancels the others and waits
-for them to stop. [`Task.within`](/reference/tasks/#taskwithin) runs one
-body and returns `Ok` with its value, or `Err(TimedOut)` when the wait runs
-out first, after canceling it. Each owns its own tasks, so neither needs a
-`concurrent` block around it:
+[`Task.within`](/reference/tasks/#taskwithin) runs any function with a time
+limit. It returns `Ok` with the function's value, or `Err(TimedOut)` when
+the time runs out first. You start no task and open no `concurrent` block:
+`within` runs the function as a task for you. On a timeout it cancels the
+function and waits for it to stop, so nothing keeps running after it
+returns:
+
+```nomi
+case Task.within(Duration.seconds(2), fn -> fetch_rates())
+    Ok(rates)     -> show(rates)
+    Err(TimedOut) -> show_cached_rates()
+end
+```
+
+[`Task.race`](/reference/tasks/#taskrace) runs several functions at once
+and returns the value of the first to finish. It cancels the others and
+waits for them to stop:
 
 ```nomi-run
 import
@@ -437,53 +448,17 @@ next = Task.race([
 The losing [`Stream.next`](#a-stream-of-values) is canceled while it
 waits, and a canceled `next` takes no value, so the next read still gets it.
 
-## Deadlines
-
-A deadline limits everything a piece of work does, however many calls it
-makes. It travels in the app's [`Context`](/app-fields/#deadlines) field,
-called `Config.context` here. Replace the field, and the new deadline covers
-the rest of the function:
-
-```nomi
-fn send_welcome(user: User) -> Unit
-    // The deadline covers `deliver` and everything it calls.
-    with Config.context = Context.with_timeout(Config.context, Duration.seconds(30))
-    deliver(user)
-end
-```
-
-Tasks you start in a `concurrent` block get your deadline too, because you
-are waiting for them. A deadline can only get shorter: code under one can't
-extend it.
-
-### A deadline aborts; it doesn't return
-
-When a deadline passes, the work stops as a canceled task does, and the rest
-of the code under the deadline is skipped, a fallback included. In a task the
-task ends, and in `main` the program ends.
-
-When you have something to do after the limit, use
-[`Task.within`](#the-first-answer-and-a-time-limit), which returns:
-
-```nomi
-fn attempt() -> String
-    case Task.within(Duration.seconds(1), slow)
-        Ok(v)  -> "got ${v}"
-        Err(_) -> "timed out, falling back"
-    end
-end
-```
-
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- Inside a task, the app's context field is that task's own context, not the
-  one `boot` built.
-- To find out whether a deadline ran out, set it inside a task and read that
-  task's `Task.outcome` from outside: `Canceled` means it did.
+- The function sees the app fields in force where `within` is called.
+- The limit covers everything the function calls, and the tasks it starts
+  in a `concurrent` block. A supervised task it starts belongs to its
+  supervisor, and runs on.
+- On a timeout a sleep or another wait stops at once. Other code stops at
+  its next call or loop step.
 
-Spec: [Errors and cancellation](/spec/concurrency/#errors-and-cancellation),
-[Context](/spec/program-execution/#context).
+Spec: [Errors and cancellation](/spec/concurrency/#errors-and-cancellation).
 
 </div>
 

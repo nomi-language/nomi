@@ -359,7 +359,7 @@ export default defineConfig({
 						{ label: 'Interfaces & Dispatch', link: '/interfaces-and-dispatch/' },
 						{ label: 'Typed Literals', link: '/typed-literals/' },
 						{ label: 'Modules & Imports', link: '/modules-and-imports/' },
-						{ label: 'App Fields, Defer & Context', link: '/app-fields/' },
+						{ label: 'App Fields & Defer', link: '/app-fields/' },
 						{ label: 'Input & Output', link: '/input-and-output/' },
 						{ label: 'Concurrency', link: '/concurrency/' },
 						{ label: 'Background Work', link: '/background-work/' },
