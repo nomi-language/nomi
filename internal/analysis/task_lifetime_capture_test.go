@@ -231,7 +231,8 @@ end`},
         concurrent scope
             Iter.map(["a", "bb"], fn url -> Task.spawn(scope, fn -> String.length(url)))
             |> Iter.to_list()
-            |> Task.await_all()
+            |> Iter.map(Task.await)
+            |> Iter.to_list()
         end
 
     dbg sizes

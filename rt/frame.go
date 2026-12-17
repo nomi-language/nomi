@@ -50,8 +50,8 @@ type Frame struct {
 	forcing *forcing
 	// scope is the innermost `concurrent { }` block this lineage is inside, or
 	// nil: the block a body EnterScope opened hands its Scope (ScopeOf) and
-	// ends (ScopeFinish), and the block whose first failure `Task.await_all`
-	// stops at. A spawn never reads it: it names its block by a Scope value.
+	// ends (ScopeFinish). A spawn never reads it: it names its block by a
+	// Scope value.
 	scope *blockScope
 	// inTask marks a frame running inside a spawned task body, which is the
 	// one place a cooperative cancellation may be raised as a panic — because

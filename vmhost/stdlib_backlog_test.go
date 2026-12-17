@@ -70,7 +70,6 @@ var stdlibBacklogCases = []struct{ cause, module, decl string }{
 	{"std short call / sibling in a std test", "calendar", "OffsetDateTime.parse"},
 	{"std host fn read in a test body", "int", "Int.wrapping_add"},
 	{"std host fn read in a test body", "int", "Int.wrapping_sub"},
-	{"Task.spawn_all over a List", "tasks", "Task.await_all"},
 	{"dot-variant prelude constructor", "tasks", "Task.outcome"},
 	{"Task.spawn_all over a List", "tasks", "Task.spawn_all"},
 	// A std marker value (`TimedOut`) and `Range.contains?` over a
@@ -184,10 +183,7 @@ test "a std marker value"
 end
 
 test "Task.spawn_all over a List"
-  results = concurrent scope
-    Task.spawn_all(scope, [1, 2, 3], fn n: Int -> n * 2, max_running: 2)
-    |> Task.await_all()
-  end
+  results = [1, 2, 3] |> Task.spawn_all(fn n: Int -> n * 2, max_running: 2) |> Iter.to_list()
   assert results == [2, 4, 6]
 end
 

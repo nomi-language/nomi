@@ -12,8 +12,7 @@ import (
 // each one is rt's own rather than a Go channel or WaitGroup.
 //
 // A waiting goroutine has one parker for the whole wait, and an entry on the
-// waiter list of each object it waits on (an `await_all`'s task and block,
-// `Task.first_ended`'s tasks). Whoever ends the wait claims the parker,
+// waiter list of each object it waits on. Whoever ends the wait claims the parker,
 // once: a waker holding an object's lock, the waiter's own context or timer,
 // or the registry reporting a deadlock. The claimer sets what won and hands
 // the waiter a token; the waiter takes itself off every other list.
@@ -314,8 +313,8 @@ func lockOrder(ls []*latch) []*latch {
 	return slices.Compact(order)
 }
 
-// semaphore is a wait object of n slots: `max_running`, for a block's
-// `spawn_all` batch and for a supervisor. A release hands its slot straight
+// semaphore is a wait object of n slots: `max_running`, for a pool's
+// tasks. A release hands its slot straight
 // to the first waiter.
 type semaphore struct {
 	mu   sync.Mutex

@@ -14,6 +14,11 @@ import (
 // path to its end. Args holds the binding's name.
 const TaskNotSettledCode = "task-not-settled"
 
+// UnreadBatchCode tags the error at a `Task.spawn_all` whose result a
+// `_ =` binding discards (unreadBatch): the walk starts its tasks as its
+// results are read, so nothing would run.
+const UnreadBatchCode = "unread-batch"
+
 // EscapesBlockCode tags Rule 3's error: a `Task<T>` or a `Scope` that a
 // `concurrent` block owns leaves it, or a function that captures one does.
 // Args holds what leaves, `Task<T>` or `Scope`, and for a function then the
@@ -588,7 +593,10 @@ func (tb taskBinding) notSettled(gap settleGap, use handleUse) string {
 	if tb.many {
 		noun, verb, it = "Tasks", "are", "them"
 	}
-	fix := fmt.Sprintf("; pass %s to `Task.await`, `Task.await_all`, `Task.outcome` or `Task.cancel`", it)
+	fix := fmt.Sprintf("; pass %s to `Task.await`, `Task.outcome` or `Task.cancel`", it)
+	if tb.many {
+		fix = "; pass them to `Iter.map(Task.await)`, or each to `Task.await`, `Task.outcome` or `Task.cancel`"
+	}
 	switch {
 	case gap.path != "":
 		return fmt.Sprintf("%s bound to '%s' %s not awaited or canceled on every path: %s leaves %s neither awaited nor canceled%s on that path too",
@@ -750,6 +758,21 @@ func handleType(t Type) (handle, many bool) {
 // discard when its body returns `Unit` (ResolvedCall.Unawaited).
 var StdTaskSpawn = StdFunc{Module: "std/tasks", Owner: "Task", Name: "spawn"}
 
+// StdTaskSpawnAll is std's `Task.spawn_all`, whose result a `_ =` binding
+// may not discard (unreadBatch).
+var StdTaskSpawnAll = StdFunc{Module: "std/tasks", Owner: "Task", Name: "spawn_all"}
+
+// unreadBatch is the UnreadBatchCode error at call, a `Task.spawn_all`
+// whose result a `_ =` binding discards, or nil for any other call.
+func unreadBatch(call *ast.Call, rc *ResolvedCall) *TypeError {
+	if rc == nil || rc.Callee.Std != StdTaskSpawnAll {
+		return nil
+	}
+	e := errAt(call.Func, "`Task.spawn_all` starts its tasks as its results are read, and `_ =` reads none; end the pipe with `Iter.each(fn _ -> Unit)`")
+	e.Code = UnreadBatchCode
+	return &e
+}
+
 // spawnsUnitBody reports whether call, whose record is rc, is std's
 // `Task.spawn` of a body whose recorded type returns `Unit`. The body is
 // the call's second parameter, a written argument whether the call is
@@ -775,7 +798,7 @@ func spawnsUnitBody(fa *FileAnalysis, call *ast.Call, rc *ResolvedCall) bool {
 // part of:
 //
 //   - an argument of a call of a settling function (isTaskSettleSymbol):
-//     `Task.await(t)`, `Task.await_all([a, b])`;
+//     `Task.await(t)`, `Task.outcome(t)`;
 //   - an argument of a call where another argument is a settling function,
 //     or a lambda that settles its own parameter:
 //     `Iter.each(handles, Task.cancel)`,
@@ -1147,13 +1170,11 @@ func (w *settleWalk) isSettler(n ast.Node) bool {
 }
 
 // isTaskSettleSymbol reports whether sym is one of std's functions that
-// settle every task they are given: they await it, or cancel it, or both
-// (`Task.await_all_ok` awaits each task and, at the first `Err`, cancels
-// the rest and waits for them to stop). The other functions std/tasks
-// declares over a task do neither: `Debug.inspect` renders a handle, and
-// `timer.with_timeout` takes a body, not tasks.
+// settle the task they are given: they await it or cancel it. The other
+// functions std/tasks declares over a task do neither: `Debug.inspect`
+// renders a handle, and `timer.with_timeout` takes a body, not tasks.
 func isTaskSettleSymbol(fa *FileAnalysis, sym *Symbol) bool {
-	for _, name := range [...]string{"await", "await_all", "await_all_ok", "outcome", "cancel"} {
+	for _, name := range [...]string{"await", "outcome", "cancel"} {
 		if isTaskFunctionSymbol(fa, sym, name) {
 			return true
 		}
@@ -1173,18 +1194,17 @@ func paramOwner(sym *Symbol) ast.Node {
 	return nil
 }
 
-// isSpawnCall reports whether `n` is a Call to `Task.spawn` or
-// `Task.spawn_all`, the two block-owned spawns.
-//
-// Both bind something that must be settled before the block closes:
-// `spawn` a `Task<T>`, `spawn_all` a `List<Task<T>>`. The callee is
-// decided by the symbol the checker resolved it to.
+// isSpawnCall reports whether `n` is a Call to `Task.spawn`, or std's
+// internal `Task.spawn_with_timeout` under `timer.with_timeout`: a call
+// that starts a task a block owns. The callee is decided by the symbol the
+// checker resolved it to.
 func (tl *taskLifetime) isSpawnCall(n ast.Node) bool {
 	call, ok := n.(*ast.Call)
 	if !ok {
 		return false
 	}
-	return isTaskSpawnSymbol(tl.fa, tl.calleeSymbol(call.Func))
+	sym := tl.calleeSymbol(call.Func)
+	return isTaskFunctionSymbol(tl.fa, sym, "spawn") || isTaskFunctionSymbol(tl.fa, sym, "spawn_with_timeout")
 }
 
 // calleeSymbol is the symbol the checker resolved a callee to, through

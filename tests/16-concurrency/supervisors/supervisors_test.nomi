@@ -64,7 +64,7 @@ group "named task groups"
             |> Iter.map(fn id -> Task.spawn(Config.audit, fn -> record_audit(id)))
             |> Iter.to_list()
 
-        _ = Task.await_all(batch)
+        _ = batch |> Iter.map(Task.await) |> Iter.to_list()
 
         assert Iter.count(alerts()) == 2
     end

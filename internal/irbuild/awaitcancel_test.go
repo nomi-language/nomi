@@ -43,25 +43,6 @@ fn main()
   io.print("after")
 end
 `, "", true},
-		{"await_all on the main line", `import
-  std::duration.Duration
-  std::io
-  std::tasks.Task
-  std::timer
-end
-
-fn main()
-  xs = concurrent scope
-    a = Task.spawn(scope, fn ->
-      timer.sleep(Duration.seconds(5))
-      1
-    end)
-    Task.cancel(a)
-    Task.await_all([a])
-  end
-  io.print("after ${xs}")
-end
-`, "", true},
 		{"await inside a task", `import
   std::duration.Duration
   std::tasks.Task

@@ -156,13 +156,15 @@ func TestDeadlock_ACollectorOfATrappedTaskIsReported(t *testing.T) {
 		scope := EnterScope(fr)
 		defer ScopeExit(scope, at(30))
 		done := newQueue(4)
-		_ = taskSpawnAll(scope, at(31), ListSeq(listFromSlice([]int64{1, 2, 3})), func(tf *Frame, n int64) Unit {
-			if n == 2 {
-				Trap("line 12: found nothing")
-			}
-			testPut(tf, at(40), done, n)
-			return Unit{}
-		}, 3)
+		for _, n := range []int64{1, 2, 3} {
+			_ = taskSpawn(scope, at(31), func(tf *Frame) Unit {
+				if n == 2 {
+					Trap("line 12: found nothing")
+				}
+				testPut(tf, at(40), done, n)
+				return Unit{}
+			})
+		}
 		for line := 32; line <= 34; line++ {
 			takeOpt[int64](scope, at(line), done)
 		}
@@ -170,23 +172,28 @@ func TestDeadlock_ACollectorOfATrappedTaskIsReported(t *testing.T) {
 	wantReport(t, reportOf(t, r.fault(t)), "main waits for a stream's next value at p.nomi:34")
 }
 
-// A task waiting for a `max_running` slot its sibling never gives back.
+// A pool's task waiting for a `max_running` slot its sibling never gives
+// back.
 func TestDeadlock_ATaskWaitingForASlotIsReported(t *testing.T) {
+	ResetSupervisors()
+	defer ResetSupervisors()
 	r := startMainLine(t, func(fr *Frame) {
-		scope := EnterScope(fr)
-		defer ScopeExit(scope, at(50))
+		pool := newTestPool(EnterBoot(fr), 1, Duration(time.Second))
 		never := newQueue(0)
-		batch := taskSpawnAll(scope, at(51), ListSeq(listFromSlice([]int64{1, 2})), func(tf *Frame, n int64) Unit {
-			takeOpt[int64](tf, at(60), never)
-			return Unit{}
-		}, 1)
-		TaskAwaitAll(scope, at(52), batch)
+		var handles []Task[Unit]
+		for range 2 {
+			handles = append(handles, TaskPoolSpawn(fr, at(51), pool, func(tf *Frame) Unit {
+				takeOpt[int64](tf, at(60), never)
+				return Unit{}
+			}))
+		}
+		TaskAwait(fr, at(52), handles[1])
 	})
 	err := reportOf(t, r.fault(t))
 	for _, line := range []string{
 		"main waits for a task to end at p.nomi:52",
-		"the task spawned at p.nomi:51 waits for a stream's next value at p.nomi:60",
-		"the task spawned at p.nomi:51 waits for a max_running slot at p.nomi:51",
+		"the supervised task spawned at p.nomi:51 waits for a stream's next value at p.nomi:60",
+		"the supervised task spawned at p.nomi:51 waits for a max_running slot at p.nomi:51",
 	} {
 		if !strings.Contains(err, "\n  "+line) {
 			t.Errorf("the report has no line %q:\n%s", line, err)
@@ -399,8 +406,12 @@ func TestDeadlock_HandOffsAtSpeedAreNeverReported(t *testing.T) {
 				return Unit{}
 			}))
 		}
-		TaskAwaitAll(scope, at(7), listFromSlice(putters))
-		TaskAwaitAll(scope, at(8), listFromSlice(takers))
+		for _, h := range putters {
+			TaskAwait(scope, at(7), h)
+		}
+		for _, h := range takers {
+			TaskAwait(scope, at(8), h)
+		}
 	})
 	if err := r.fault(t); err != nil {
 		t.Fatalf("hand-offs were reported: %s", err.Msg)

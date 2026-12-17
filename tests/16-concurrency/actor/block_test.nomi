@@ -35,11 +35,12 @@ group "for the length of one block"
                 tally = Actor.new(scope, 0)
 
                 results =
-                    Task.spawn_all(scope, 1..=100, max_running: 16, fn n ->
+                    1..=100
+                    |> Task.spawn_all(max_running: 16, fn n ->
                         _ = Actor.send(tally, fn total -> total + n)
                         n * 2
                     end)
-                    |> Task.await_all()
+                    |> Iter.to_list()
 
                 (results, Actor.get(tally, fn n -> Ready(n)))
             end
@@ -54,8 +55,9 @@ group "for the length of one block"
                 budget = Actor.new(scope, (10, 0))
 
                 answers =
-                    Task.spawn_all(scope, 1..=25, max_running: 8, fn _ -> take(budget))
-                    |> Task.await_all()
+                    1..=25
+                    |> Task.spawn_all(max_running: 8, fn _ -> take(budget))
+                    |> Iter.to_list()
 
                 (answers, Actor.get(budget, fn (_, spent) -> Ready(spent)))
             end

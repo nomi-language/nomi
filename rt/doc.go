@@ -129,9 +129,8 @@
 //
 // ScopeSpawn is `Task.spawn(scope, body)` on a block's Scope, the value a
 // `concurrent scope` block hands its body (ScopeOf): the task starts in the
-// block the Scope names (spawnScopeTask), whatever frame calls it, and
-// TaskSpawnAll starts each of a batch the same way. No spawn reads the
-// calling frame's block. A block counts a task in (blockScope.enroll) only
+// block the Scope names (spawnScopeTask), whatever frame calls it. No
+// spawn reads the calling frame's block. A block counts a task in (blockScope.enroll) only
 // while its context has not ended, under the lock its end's wait takes, so
 // a Scope kept past its block starts nothing and answers a task already
 // Canceled. ScopeStart is `_ = Task.spawn(scope, body)`, whose handle is
@@ -243,12 +242,10 @@
 // waiter list (wait.go): a queue's takes and puts (queue.go), which an
 // actor's inbox and std::streams' queue are (actorinbox.go,
 // streamqueue.go), a task's end (latch), which
-// `Task.await`, `Task.outcome` and `Task.await_all` wait for, and
-// std/tasks' internal `first_ended` and `ended_within?` (TasksFirstEnded,
-// TaskEndedWithin, which tell the order tasks ended in by a count each end
-// takes), a block's first failure, which `await_all` also waits for, a block's
-// running tasks, which its end waits for, a `max_running` slot (semaphore)
-// of a `spawn_all` batch or of a pool's tasks, a `once` another task forces
+// `Task.await`, `Task.outcome` and std/tasks' internal `ended_within?`
+// (TaskEndedWithin) wait for, a block's running tasks, which its end waits
+// for, a `max_running` slot (semaphore) of a pool's tasks, a `once` another
+// task forces
 // (once.go), and a supervisor's or a pool's ordinary tasks, those that serve
 // no actor's inbox, which `TaskPool.flush` and the drain's grace period wait
 // for. A Go channel or WaitGroup would wake some goroutine without

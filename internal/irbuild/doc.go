@@ -116,7 +116,7 @@
 // A generic std function is lowered only as the instances programs ask
 // for (stdinst.go). An instance's gen instantiates the module's generic
 // types as a program file's gen does, and builds their impl blocks at those
-// arguments after the body, so a `Streamed<Int, Int>` an instance converts
+// arguments after the body, so a `Spawned<Int, Int>` an instance converts
 // to an `Iter<Int>` has its `each_while?`. `StdAbstractBodies` asks for one more of each generic
 // function a shared module declares, its abstract body (abstract.go): the
 // instance at its own type parameters, left open and held as their
@@ -348,7 +348,7 @@
 // record names (`intrinsicArm` over `stdIntrinsicOwners`: Task's host
 // functions, std's internal `TaskPool.spawn_with_end`, each owner's
 // `start_serving?`, and `Reader.from_chunks`; a std
-// function with a Nomi body on those owners, such as `Task.stream`, is
+// function with a Nomi body on those owners, such as `Task.spawn_all`, is
 // lowered from its body), so a program's own `Task` and an owner imported
 // under another name are told apart by identity, a call the record gives to a program's own
 // `fn` stays out of the route for std's Range functions
@@ -1731,7 +1731,8 @@
 // template of an inherent block is generic over the block parameters its
 // signature names and no others (`stdTemplateParams`,
 // analysis.ImplFuncBlockParams), since a call determines no other: `fn
-// await_all_ok<U, E>` in `impl Task<T>` is built at `U` and `E`. A struct or
+// spawn_all_ok<T, U, E>` in `impl Task<T>` is built at its own `T`, `U`
+// and `E`. A struct or
 // variant construction is built at the instance the checker typed it as
 // (`literalTypeArgs`). An impl a receiver kind selects (`impl Display for
 // List<T>` at `List<Int>`) is the one instance of the block that receiver

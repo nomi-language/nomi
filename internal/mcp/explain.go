@@ -204,16 +204,16 @@ var explanations = map[string]string{
 	"recursive-protocol": "An `Equatable` `equal`, `Comparable` `compare` or `Hashable` `hash` impl compares or hashes " +
 		"its own arguments through the function it is defining, which never ends. Compare or hash the fields, or `derive` the impl.",
 	"concurrent-needs-scope": "A `concurrent` block binds a name on its opening line, `concurrent scope`: the block's " +
-		"`Scope`, which `Task.spawn(scope, body)`, `Task.spawn_all(scope, ...)` and `Actor.new(scope, ...)` take to start " +
+		"`Scope`, which `Task.spawn(scope, body)` and `Actor.new(scope, ...)` take to start " +
 		"work the block owns. Name the scope after `concurrent` and pass it to what starts the tasks. A block that starts " +
 		"nothing is not needed: remove it and keep its body. Name the scope `_scope` only in a block kept for how a `try` " +
 		"in it leaves it: the `try` ends the block, not the function around it.",
 	"task-not-settled": "A task handle, a name bound from a call whose result is a `Task<T>` or a `List<Task<T>>` " +
-		"(`Task.spawn`, `Task.spawn_all`, or a function that returns one), is not awaited, canceled or returned on every " +
-		"path to the end of the block or function that binds it. Pass it to `Task.await`, `Task.await_all`, " +
-		"`Task.await_all_ok`, `Task.outcome` or `Task.cancel`, directly, through a function argument " +
+		"(`Task.spawn`, or a function that returns one), is not awaited, canceled or returned on every " +
+		"path to the end of the block or function that binds it. Pass it to `Task.await`, `Task.outcome` or " +
+		"`Task.cancel`, directly, through a function argument " +
 		"(`Iter.each(handles, Task.cancel)`, `Iter.each(handles, fn t -> _ = Task.outcome(t))`) or a pipe " +
-		"(`handles |> Task.await_all()`), in both branches of an `if` and in every arm of a `case`, or after them. " +
+		"(`handles |> Iter.map(Task.await)`), in both branches of an `if` and in every arm of a `case`, or after them. " +
 		"A path that leaves the block early, by `try`, `return`, `break` or `continue`, needs nothing: the block cancels " +
 		"its running tasks. Reading the handle (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name " +
 		"(`u = [t]`, `_ = t`), passing it to a function the program declares, or settling it inside a lambda that " +
@@ -221,6 +221,10 @@ var explanations = map[string]string{
 		"the handle as its result instead, and its caller settles what it binds from the call. A task nobody awaits " +
 		"is `_ = Task.spawn(owner, body)` with a body that returns `Unit`; one whose body returns a value is this " +
 		"error, so await the task, or have its body handle its result and return `Unit`.",
+	"unread-batch": "`_ = xs |> Task.spawn_all(f, max_running: n)` discards the results of a lazy walk, and the walk " +
+		"starts each task only as its result is read, so nothing runs. Read the results: end the pipe with " +
+		"`Iter.each(fn _ -> Unit)` to run `f` for what it does, or with `Iter.to_list()` to keep its values. " +
+		"`Task.spawn_all_ok` reads every result itself and stops at the first `Err`.",
 	"escapes-block": "A value a `concurrent` block owns, a `Task` from `Task.spawn` in it or the `Scope` it binds " +
 		"(`concurrent scope`), or a function that captures one, leaves the block: as the block's value, as the value of a " +
 		"`return` inside it, as a value it hands to another task (`Emit.emit`, an actor's change, or the first value of " +

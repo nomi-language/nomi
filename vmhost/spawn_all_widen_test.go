@@ -5,7 +5,7 @@ import "testing"
 // Task.spawn_all given a function whose parameter is wider than the
 // source's element (`List<Display>` over `List<Int>` rows, `Display` over
 // Ints) runs it on each element: the function enters through an adapter of
-// the type the checker instantiated `f` at (ownerSpawnAll, funcWiden).
+// the type the checker instantiated `f` at (funcWiden).
 func TestSpawnAll_AFunctionOverAWiderParameterRuns(t *testing.T) {
 	got := runSourceOutput(t, `import
     std::io
@@ -21,15 +21,9 @@ fn show(x: Display) -> String
 end
 
 fn main()
-    counts =
-        concurrent scope
-            Task.spawn_all(scope, [[1], [2, 3]], count, max_running: 2) |> Task.await_all()
-        end
+    counts = [[1], [2, 3]] |> Task.spawn_all(count, max_running: 2) |> Iter.to_list()
     io.inspect(counts)
-    shown =
-        concurrent scope
-            Task.spawn_all(scope, [4, 5], show, max_running: 1) |> Task.await_all()
-        end
+    shown = [4, 5] |> Task.spawn_all(show, max_running: 1) |> Iter.to_list()
     io.inspect(shown)
 end
 `)

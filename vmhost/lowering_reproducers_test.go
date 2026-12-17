@@ -1090,17 +1090,11 @@ fn double(n: Int) -> Int
 end
 
 fn main()
-    xs = concurrent scope
-        ts = Task.spawn_all(
-            scope,
-            [1, 2, 3]
-            |> Iter.to_vector(),
-            double,
-            max_running: 2,
-        )
-
-        Task.await_all(ts)
-    end
+    xs =
+        [1, 2, 3]
+        |> Iter.to_vector()
+        |> Task.spawn_all(double, max_running: 2)
+        |> Iter.to_list()
 
     io.inspect(xs)
 end

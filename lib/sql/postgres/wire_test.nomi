@@ -481,7 +481,7 @@ test "callers waiting for a pool's only connection get it in the order they aske
         timer.sleep(Duration.milliseconds(50))
         third = Task.spawn(scope, fn -> recorded(db, order, 3))
 
-        assert Task.await_all([holder, first, second, third]) == [
+        assert [holder, first, second, third] |> Iter.map(Task.await) |> Iter.to_list() == [
             Ok(Unit),
             Ok(Unit),
             Ok(Unit),

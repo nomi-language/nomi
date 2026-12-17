@@ -3,9 +3,9 @@ package irbuild
 import "testing"
 
 // Named arguments to the concurrency functions, in any order, run as the
-// same call written positionally (irintrinsicnamed.go): `Task.spawn`,
-// `Task.await`, `Task.await_all` and `Task.spawn_all`, and `Task.spawn` on
-// a pool as on a scope.
+// same call written positionally (irintrinsicnamed.go): `Task.spawn` and
+// `Task.await`, and `Task.spawn` on a pool as on a scope, and
+// `Task.spawn_all`, whose body is Nomi's.
 func TestConcurrentNamedArguments_Run(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
@@ -31,10 +31,8 @@ fn main()
     end
     io.inspect(n)
     one = Task.spawn(body: fn -> io.print("job"), owner: App.work)
-    _ = Task.await_all(tasks: [one])
-    _ = concurrent scope
-        Task.await_all(Task.spawn_all(f: fn x: Int -> io.inspect(x), source: [1], max_running: 1, scope: scope))
-    end
+    _ = Task.await(task: one)
+    Task.spawn_all(f: fn x: Int -> io.inspect(x), source: [1], max_running: 1) |> Iter.each(fn _ -> Unit)
 end
 `, "3\njob\n1\n")
 }

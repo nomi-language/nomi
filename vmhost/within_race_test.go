@@ -14,7 +14,7 @@ import (
 )
 
 // These tests hold `timer.with_timeout` and the first result of an
-// unordered `Task.stream` to the body that returned: a body that returned
+// unordered `Task.spawn_all` to the body that returned: a body that returned
 // answers its value however its end and the timer's interleave, a body
 // stopped before it returned answers the timeout, and the first result is
 // one contender's value.
@@ -138,7 +138,7 @@ end
 // Runs every body at once and answers the first value.
 fn first(bodies: List<() -> Int>) -> Int
     bodies
-    |> Task.stream(fn body -> body(), max_running: 4, ordered: False)
+    |> Task.spawn_all(fn body -> body(), max_running: 4, ordered: False)
     |> must Iter.first()
 end
 

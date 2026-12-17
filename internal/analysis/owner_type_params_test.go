@@ -171,9 +171,9 @@ end
 
 // ImplFuncBlockParams answers which of a block's parameters each of its
 // functions is generic over, as the checker resolves the body: in an
-// inherent block those the signature names (none for `try_all<U, E>`, the
-// shape of std/tasks' `Task.await_all_ok` in `impl Task<T>`, and the
-// function's own for `own<T>`), and in an interface impl block every one.
+// inherent block those the signature names (none for `try_all<U, E>`, and
+// the function's own for `own<T>`), and in an interface impl block every
+// one.
 func TestOwnerTypeParam_ImplFuncBlockParams(t *testing.T) {
 	src := `
 struct Box<T>

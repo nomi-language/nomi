@@ -209,7 +209,8 @@ type checker struct {
 	recordedCalls []ast.Node
 	// discarded are the calls a `_ =` binding's value is (checkBinding,
 	// writtenCall), for settleCallees to mark Unawaited when the call is
-	// `Task.spawn` of a Unit body.
+	// `Task.spawn` of a Unit body, and to refuse when it is
+	// `Task.spawn_all`.
 	discarded map[*ast.Call]bool
 	// selectedImplBlocks are, by the position of a call's method name, the
 	// impl blocks recordSelectedImpl chose that inherit the function the

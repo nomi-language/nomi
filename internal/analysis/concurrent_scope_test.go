@@ -214,7 +214,7 @@ end
 
 fn pair(scope: Scope) -> (Task<Int>, List<Task<Int>>)
   a = Task.spawn(scope, fn -> 3)
-  hs = Task.spawn_all(scope, [1, 2], fn n -> n, max_running: 2)
+  hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> n)) |> Iter.to_list()
   (a, hs)
 end
 
@@ -239,7 +239,7 @@ end`
 // a struct is not handed on.
 func TestConcurrentScope_AHandleFromAHelperIsTheCallersToSettle(t *testing.T) {
 	settled := "_ = Task.await(t)\n    _ = Task.await(u)\n    _ = Task.await(a)\n" +
-		"    _ = Task.await_all(hs)\n    _ = Task.await(kept.task)"
+		"    _ = hs |> Iter.map(Task.await) |> Iter.to_list()\n    _ = Task.await(kept.task)"
 	got := notSettled(analyzeConcurrentRaw(strings.ReplaceAll(handedOn, "USE", settled)))
 	if len(got) != 1 || got["h"].Line != 23 {
 		t.Fatalf("want only the handle held in a struct reported, at line 23; got %v", got)

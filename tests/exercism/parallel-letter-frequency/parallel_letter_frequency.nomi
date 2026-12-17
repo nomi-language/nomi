@@ -8,16 +8,12 @@ once workers: PositiveInt = 4
 
 /// How often each letter appears in `texts` altogether, ignoring case,
 /// keyed by the letter in lower case. Each text is counted by its own task,
-/// at most `workers` at once, and the counts are added up when all have
-/// finished.
+/// at most `workers` at once, and each text's counts are added in as its
+/// task finishes.
 pub fn frequency(texts: List<String>) -> Map<String, Int>
-    counts =
-        concurrent scope
-            Task.spawn_all(scope, texts, letter_counts, max_running: workers)
-            |> Task.await_all()
-        end
-
-    Iter.reduce(counts, {}, fn acc, count -> Map.merge_with(acc, count, Int.add))
+    texts
+    |> Task.spawn_all(letter_counts, max_running: workers)
+    |> Iter.reduce({}, fn acc, count -> Map.merge_with(acc, count, Int.add))
 end
 
 /// How often each letter appears in `text`, ignoring case.

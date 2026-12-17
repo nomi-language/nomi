@@ -68,7 +68,7 @@ const (
 	// ends.
 	StopMainError StopReason = "error"
 	// StopTaskFailure is a failed task's fault reaching the code that awaited
-	// it (`Task.await`, `Task.await_all`), stopped at the await. The fault
+	// it (`Task.await`), stopped at the await. The fault
 	// itself stopped earlier, in the task, under the trap filter.
 	StopTaskFailure StopReason = "task failure"
 	// StopRestart is a restarted frame (RestartFrame) stopping at its first
