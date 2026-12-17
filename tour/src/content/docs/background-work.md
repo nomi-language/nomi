@@ -453,7 +453,7 @@ fn main()
     must place_order("tea", 4)
 
     // Give the worker time to send the receipt before the program ends.
-    timer.sleep(Duration.seconds(1))
+    timer.sleep(Duration.milliseconds(200))
 end
 
 // FILE: nomi.toml

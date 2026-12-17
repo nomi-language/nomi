@@ -414,15 +414,24 @@ func jsResult(values []any) any {
 type jsInstance struct {
 	exports js.Value
 	mem     *jsMemory
-	// server is the instance's key in importServers, 0 for none.
+	// server is the instance's key in importServers, where serve, which
+	// answers its imports, is while a call into the module runs (entered).
 	server int
+	serve  importServer
 }
+
+// importServer answers import k of an instance's trampoline.
+type importServer func(k int, args []js.Value) any
 
 // callImport is the one Go function JavaScript calls for every import of
 // every instance, made at init. Each instance binds its import trampoline's
 // functions to it with the instance's key and the import's place in the
 // trampoline as the first two arguments, and callImport hands the call to
-// the instance's server in importServers. A function syscall/js makes
+// the instance's server in importServers. An instance is there only while a
+// call into it runs, since a module calls its imports at no other time: what
+// the table holds stays alive, and a program that ends with an instance open
+// would keep its functions, and so the whole program, for the life of the
+// process. A function syscall/js makes
 // inside a virtual-clock bubble enters the bubble when JavaScript calls
 // it, which panics on the goroutine already in it, the one whose call into
 // the instance reached the import (rt package doc, "A virtual-clock bubble
@@ -431,7 +440,7 @@ type jsInstance struct {
 // wait on the bubble's timers and queues.
 var (
 	importServersMu sync.Mutex
-	importServers   = map[int]func(k int, args []js.Value) any{}
+	importServers   = map[int]importServer{}
 	lastServer      int
 
 	callImport = js.FuncOf(func(_ js.Value, args []js.Value) any {
@@ -442,13 +451,28 @@ var (
 	})
 )
 
-// addServer enters serve in importServers and answers its key.
-func addServer(serve func(k int, args []js.Value) any) int {
+// newServer answers a key of importServers no instance has had.
+func newServer() int {
 	importServersMu.Lock()
 	defer importServersMu.Unlock()
 	lastServer++
-	importServers[lastServer] = serve
 	return lastServer
+}
+
+// entered puts inst's server in importServers for a call into the module,
+// and answers what takes it out again once the call has returned.
+func (inst *jsInstance) entered() (left func()) {
+	if inst.serve == nil {
+		return func() {}
+	}
+	importServersMu.Lock()
+	defer importServersMu.Unlock()
+	importServers[inst.server] = inst.serve
+	return func() {
+		importServersMu.Lock()
+		defer importServersMu.Unlock()
+		delete(importServers, inst.server)
+	}
 }
 
 func (m *jsModule) instantiate(limit uint64, host hostFunc) (engineInstance, error) {
@@ -461,7 +485,8 @@ func (m *jsModule) instantiate(limit uint64, host hostFunc) (engineInstance, err
 	if tramp := m.importTrampoline(); tramp.Truthy() {
 		var failed js.Value
 		firsts := m.firsts
-		inst.server = addServer(func(k int, args []js.Value) any {
+		inst.server = newServer()
+		inst.serve = func(k int, args []js.Value) any {
 			i := firsts[k]
 			ft := m.info.imports[i].typ
 			stack := make([]uint64, max(len(ft.params), len(ft.results)))
@@ -476,14 +501,13 @@ func (m *jsModule) instantiate(limit uint64, host hostFunc) (engineInstance, err
 				clear(stack)
 			}
 			return jsResult(toJS(ft.results, stack))
-		})
+		}
 		goFns := object.New()
 		for k := range firsts {
 			goFns.Set(strconv.Itoa(k), callImport.Call("bind", js.Null(), inst.server, k))
 		}
 		trampInst, err := hostInstance(tramp, js.ValueOf(map[string]any{"go": goFns}))
 		if err != nil {
-			inst.close()
 			return nil, err
 		}
 		served := trampInst.Get("exports")
@@ -498,9 +522,11 @@ func (m *jsModule) instantiate(limit uint64, host hostFunc) (engineInstance, err
 			ns.Set(imp.name, served.Get(strconv.Itoa(k)))
 		}
 	}
+	// Making the instance runs the module's start function.
+	left := inst.entered()
 	live, err := hostInstance(mod, imports)
+	left()
 	if err != nil {
-		inst.close()
 		return nil, err
 	}
 	inst.exports = live.Get("exports")
@@ -546,6 +572,7 @@ func allI32(ft funcType) bool {
 
 func (inst *jsInstance) call(fn engineFunc, stack []uint64) (err error) {
 	f := fn.(*jsFunc)
+	defer inst.entered()()
 	defer func() {
 		if inst.mem != nil {
 			inst.mem.stale = true
@@ -573,12 +600,7 @@ func (inst *jsInstance) memory() engineMemory {
 func (inst *jsInstance) refused() bool { return false }
 
 func (inst *jsInstance) close() {
-	if inst.server != 0 {
-		importServersMu.Lock()
-		delete(importServers, inst.server)
-		importServersMu.Unlock()
-		inst.server = 0
-	}
+	inst.serve = nil
 	inst.exports, inst.mem = js.Value{}, nil
 }
 
