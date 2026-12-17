@@ -89,9 +89,10 @@ import (
 // context has woken it as well. Which wake the waiter takes is the
 // scheduler's choice, and a waiter that had not yet started to wait finds
 // the task settled already. The answer does not depend on it:
-// `Task.await`, `Task.await_all` and `Task.outcome` each answer a task that
-// settled Canceled, on a frame whose own context has ended, with that
-// frame's stop (raiseCanceled), which on a main line unwinds to the host.
+// `Task.await`, `Task.await_all`, `Task.outcome` and a block's normal end
+// (waitAtEnd) each answer a task that settled Canceled, on a frame whose own
+// context has ended, with that frame's stop (raiseCanceled), which on a main
+// line unwinds to the host.
 // `Task.outcome` answers `Canceled` as a value only to a frame still
 // running. So stopped code never reads its own stop as a value and runs on
 // (spec §16 *Errors and cancellation*).
@@ -239,7 +240,7 @@ func ScopeFinish(fr *Frame, site Site) {
 	for {
 		if started := s.startedFrom(waited); len(started) > 0 {
 			for _, t := range started {
-				s.waitAtEnd(fr, site, &t.end)
+				s.waitAtEnd(fr, site, t)
 			}
 			waited += len(started)
 			continue
@@ -247,7 +248,7 @@ func ScopeFinish(fr *Frame, site Site) {
 		if !streams {
 			streams = true
 			for _, e := range s.served.closeStreams() {
-				s.waitAtEnd(fr, site, &e.task.end)
+				s.waitAtEnd(fr, site, e.task)
 			}
 			continue
 		}
@@ -255,12 +256,12 @@ func ScopeFinish(fr *Frame, site Site) {
 		if e == nil {
 			break
 		}
-		s.waitAtEnd(fr, site, &e.task.end)
+		s.waitAtEnd(fr, site, e.task)
 	}
 	// An actor that ended on its own closed the helpers it had left, which
 	// closeNext then passes over.
 	for _, e := range s.served.actors() {
-		s.waitAtEnd(fr, site, &e.task.end)
+		s.waitAtEnd(fr, site, e.task)
 	}
 	failed := s.failuresSoFar()
 	s.cancel()
@@ -275,15 +276,16 @@ func ScopeFinish(fr *Frame, site Site) {
 	}
 }
 
-// waitAtEnd waits, at the block's end at site, for a task's end. A
-// cancellation of the block's frame unwinds it, and a wait no task can end
-// is the deadlock fault.
-func (s *blockScope) waitAtEnd(fr *Frame, site Site, end *latch) {
-	switch waitLatches(fr, wait{kind: waitBlock, site: site, ctx: fr.ctx}, end) {
-	case wonCanceled:
-		raiseCanceled(fr)
-	case wonDeadlock:
-		Trap(fr.task.deadlock)
+// waitAtEnd waits, at the block's end at site, for t to end. A cancellation
+// of the block's frame unwinds it, and a wait no task can end is the
+// deadlock fault. A t that settled Canceled on a frame whose own context has
+// ended was stopped with the block, which unwinds too, whichever of the two
+// the wait saw first (the file header, "Reading a canceled task from a frame
+// that was stopped too").
+func (s *blockScope) waitAtEnd(fr *Frame, site Site, t *taskEnd) {
+	waitEnds(fr, wait{kind: waitBlock, site: site, ctx: fr.ctx}, &t.end)
+	if t.tag == TagCanceled {
+		CancelIfDone(fr)
 	}
 }
 
@@ -904,9 +906,9 @@ func TaskEndedWithin(fr *Frame, site Site, e TaskEnding, d Duration) bool {
 }
 
 // waitEnds waits on fr, as w says, until one of ends, tasks' end latches,
-// is open: the one wait on how a task ended. It answers the index of an
-// open one, or w.afterWon when w's timer ran out first, and unwinds when
-// fr's context ends first.
+// is open: the one wait on how a task ended, a block's end included. It
+// answers the index of an open one, or w.afterWon when w's timer ran out
+// first, and unwinds when fr's context ends first.
 func waitEnds(fr *Frame, w wait, ends ...*latch) int {
 	won := waitLatches(fr, w, ends...)
 	switch won {

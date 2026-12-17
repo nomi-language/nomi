@@ -367,7 +367,6 @@ func TestDefer_AWithdrawnCallsChangeCleanupFinishes(t *testing.T) {
     std::actors.Actor
     std::actors.Turn.Ready
     std::duration.Duration
-    std::tasks.Task
     std::timer
 end
 
