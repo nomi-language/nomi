@@ -1229,11 +1229,12 @@ func TestTourWasmRunsTheSqliteDriversTests(t *testing.T) {
 		t.Fatalf("staged wasm answered %d of 1 blocks", len(answers))
 	}
 	got := answers[0]
-	// Every test, a group's included.
-	cases := len(regexp.MustCompile(`(?m)^\s*test "`).FindAllIndex(text, -1))
-	want := fmt.Sprintf("test result: ok. %d passed, 0 failed", cases)
-	if got.Error != "" || !strings.Contains(got.Output, want) {
-		t.Errorf("the sqlite driver's tests in the staged wasm: output\n%s\nerror\n%s\nwant %q. Fix: %s", got.Output, got.Error, want, rebuildInstruction)
+	// Every test, a group's included, has one `ok` line, a test with a
+	// subtests table too, whose rows the total counts each on its own.
+	tests := len(regexp.MustCompile(`(?m)^\s*test "`).FindAllIndex(text, -1))
+	ok := len(regexp.MustCompile(`(?m)^ok `).FindAllIndex([]byte(got.Output), -1))
+	if got.Error != "" || ok != tests || !strings.Contains(got.Output, "test result: ok. ") {
+		t.Errorf("the sqlite driver's tests in the staged wasm: output\n%s\nerror\n%s\nwant %d ok lines, got %d. Fix: %s", got.Output, got.Error, tests, ok, rebuildInstruction)
 	}
 }
 
