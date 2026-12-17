@@ -14,43 +14,47 @@ An [`Actor`](/reference/actors/) is a task that holds the state. You send it
 functions, and it runs them on the state one at a time. No two changes
 overlap, so you need no locks.
 
-Here two tasks count visits on one hit counter:
+This program keeps a hit counter for as long as it runs:
 
 ```nomi-run
 import
     std::actors.Actor
     std::actors.Turn.Ready
-    std::tasks.Task
+    std::supervisors.Supervisor
+end
+
+struct Config
+    hits: Actor<Int>
+end
+
+fn boot() -> Result<Config, String>
+    workers = Supervisor.new()
+    Ok(Config{hits: Actor.new(workers, 0)})
 end
 
 fn main()
-    total =
-        concurrent scope
-            hits = Actor.new(scope, 0)
-
-            ada = Task.spawn(scope, fn -> visit(hits))
-            ben = Task.spawn(scope, fn -> visit(hits))
-            Task.await(ada)
-            Task.await(ben)
-
-            Actor.get(hits, fn n -> Ready(n))
-        end
-
-    dbg total
+    visit()
+    visit()
+    dbg Actor.get(Config.hits, fn n -> Ready(n))
 end
 
 // Adds one to the count.
-fn visit(hits: Actor<Int>) -> Unit
-    _ = Actor.update(hits, fn n -> Ready(n + 1))
+fn visit() -> Unit
+    _ = Actor.update(Config.hits, fn n -> Ready(n + 1))
 end
 ```
 <!-- expect
-dbg line 20: total = Ok(2)
+dbg line 19: Actor.get(Config.hits, fn n -> Ready(n)) = Ok(2)
 -->
 
-`Actor.new(scope, 0)` starts an actor that holds `0`. Like any task it has an
-owner, and here that is the block. Each function you send gets the current
-state:
+`Actor.new(workers, 0)` starts an actor that holds `0`. Like any task it has
+an owner. Here that is a
+[`Supervisor`](/reference/supervisors/#type-supervisor), which `boot` makes
+and which lives as long as the program. A supervisor is to actors what a
+[task pool](/background-work/) is to tasks. The app struct keeps the actor, so
+any function can reach it as `Config.hits`.
+
+Each function you send gets the current state:
 
 - `Actor.update` changes the state. Its function returns `Ready(next)`.
 - `Actor.get` reads it. Its function returns `Ready(answer)`.
@@ -58,8 +62,6 @@ state:
 Both wait until the actor has run the function. The answer is a `Result`,
 because the actor may have stopped by then
 ([When a call goes wrong](#when-a-call-goes-wrong)).
-
-The actor stops when the block ends, so read its last state inside the block.
 
 ## An actor behind a type
 
@@ -151,15 +153,12 @@ next state. Both happen in one step, so two callers never take the same
 token. A `get` followed by an `update` would lose any change another task
 made in between.
 
-`Limiter.new` takes the actor's owner, an `ActorOwner`. The program and the
-test pass different ones:
+`Limiter.new` takes the actor's owner, an `ActorOwner`, so the program and
+the test can pass different ones:
 
-- `main.nomi` passes a
-  [`Supervisor`](/reference/supervisors/#type-supervisor), which `boot`
-  makes. It lives as long as the program, and so does the actor. A supervisor
-  is to actors what a [task pool](/background-work/) is to tasks.
-- The test passes a block's scope, so each test has a limiter of its own,
-  which stops when the test's block ends.
+- `main.nomi` passes a supervisor, as the hit counter did.
+- The test passes the scope of a `concurrent` block, so each test has a
+  limiter of its own, which stops when the block ends.
 
 ## Waiting until it's ready
 
