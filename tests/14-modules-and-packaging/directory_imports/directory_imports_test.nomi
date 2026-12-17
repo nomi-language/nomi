@@ -74,3 +74,19 @@ test "a path below a std module's name reaches a module nested in it"
 
     assert jobs::testing.JobState.Running == jobs::testing.JobState.Running
 end
+
+test "a path below a std module's name runs the module's functions"
+    import std::log
+
+    logged = log::testing.run(fn logger -> log.info(logger, "hi"))
+
+    assert Iter.count(logged.records) == 1
+end
+
+test "a path below std runs a nested module's functions"
+    import std
+
+    logged = std::log::testing.run(fn logger -> std::log.info(logger, "hi"))
+
+    assert Iter.count(logged.records) == 1
+end
