@@ -1,115 +1,18 @@
 ---
 title: "Background Work"
-description: "Keep work running after the call that started it, under supervisors: declare them in boot, spawn into them, restart what fails, shut down cleanly, test it, and store work that must survive a crash as jobs."
+description: "Keep work running after the call that started it, under supervisors: spawn into them, limit and restart what they run, shut down cleanly, and test it."
 ---
 
-[Concurrency](/concurrency/) showed tasks in a `concurrent` block, which
-the caller waits for. Some work shouldn't make the caller wait. A signup
-responds right away and sends the welcome email afterward. A request
-returns before its audit record is written. A worker processes a queue for
-as long as the program runs.
+A [`concurrent` block](/concurrency/) waits for every task in it. Some work
+shouldn't make its caller wait: the welcome email after a signup, the audit
+record of a request, a worker that runs as long as the program.
 
-A `concurrent` block can't do these, since it waits for every task inside
-it.
+That work belongs to a *supervisor*, an owner that lives as long as the
+program. Your function returns, and the supervisor's tasks keep running.
 
-A `Supervisor` is an owner that lives longer. Your function can return while
-the supervisor's tasks keep running. The supervisor decides what happens
-when a task fails and when the program shuts down. Like a block's `scope`,
-it is an `Owner`, so a function that takes one starts work under either.
+## Starting work that outlives the call
 
-Supervisors come from [`std::supervisors`](/reference/supervisors/), and
-they live on the app value that `boot` builds
-([App Fields & Defer](/app-fields/)).
-
-## Declaring your supervisors
-
-Make one supervisor for each set of rules your app needs. Build them in
-`boot`, and keep them in the app struct:
-
-```nomi
-import
-    std::duration.Duration
-    std::log.Logger
-    std::supervisors.Supervisor
-end
-
-struct Config
-    audit:  Supervisor
-    notify: Supervisor
-    // Where background work reports failures nobody is awaiting.
-    alerts: Logger
-end
-
-fn boot() -> Result<Config, String>
-    Ok(Config{
-        audit:  Supervisor.new(max_running: 4, shutdown_timeout: Duration.seconds(30)),
-        notify: Supervisor.new(max_running: 50, shutdown_timeout: Duration.milliseconds(200)),
-        alerts: Logger.text(),
-    })
-end
-```
-
-- `max_running:` is required. It is how many of this supervisor's tasks can
-  run at once. Actors take no slot. A supervisor for one
-  long-lived worker uses `max_running: 1`. For anything else, choose it as
-  for [a batch](/concurrency/#running-a-batch).
-- `shutdown_timeout:` is how long the program waits for this supervisor's
-  work when it shuts down. The default is five seconds. Set it when the
-  work is slow, like a large upload, or when it doesn't matter much if it is
-  lost, like a notification.
-- You build supervisors during `boot`. A supervisor is a limit for the whole
-  program. If each request built its own `max_running: 8` supervisor, a
-  thousand requests at once could run eight thousand tasks against the same
-  database.
-
-"During `boot`" includes functions that `boot` calls. A server type can have
-a constructor that builds its own supervisor, and `boot` calls it. Calling
-that constructor from anywhere outside `boot` is a compile error.
-
-Group work by how it should be handled, not by feature. The `notify`
-supervisor handles all outgoing notifications, not one email or one request.
-Its tasks share one `max_running` limit, one shutdown timeout, one restart
-rule, and one `Supervisor.flush`.
-
-A long-lived worker is different: its shutdown timeout and restart rule are
-about that one worker, so it usually gets a supervisor of its own.
-
-<div class="tour-details">
-<p class="tour-details-label">Fine print</p>
-
-- Nobody has to await a supervised task. Its body's result is dropped, and
-  a `Result` is refused. Its handle may be discarded with `_ =`.
-- A supervised task may open its own `concurrent` block. The block owns the
-  tasks it starts, and the supervisor owns the task.
-- The order in which the program shuts down is under [Shutdown](#shutdown).
-
-Spec: [Supervision](/spec/concurrency/#supervision),
-[Flushing and shutdown](/spec/concurrency/#flushing-and-shutdown).
-
-</div>
-
-## Spawning
-
-Read a supervisor from the app struct by its type name, with no parameter:
-
-```nomi
-fn handle_order(id: Int) -> Response
-    resp = build_response(id)
-
-    _ = Supervisor.spawn(Config.audit, fn -> record_audit(id, resp))
-    _ = Supervisor.spawn(Config.notify, fn -> try_notify(id))
-
-    resp
-end
-```
-
-`handle_order` returns right away, and the audit write and the notification
-keep running under their supervisors. `Supervisor.spawn` returns a `Task`,
-which this code throws away with `_ =`.
-
-In this complete program the order is accepted before its audit is written.
-[`Supervisor.flush`](/reference/supervisors/#supervisorflush) waits until
-every task under the supervisor has finished:
+This program accepts an order, and writes its audit record in the background:
 
 ```nomi-run
 import
@@ -150,48 +53,96 @@ order 1 audited
 done
 -->
 
-With several tasks, any of them may finish first. `max_running` limits how
-many run at once, not their order.
+`handle_order` returns before the audit is written.
 
-Each function lives on the type it needs. `Supervisor.new`,
-`Supervisor.spawn` and `Supervisor.flush` need the supervisor. `Task.await`,
-`Task.outcome` and `Task.cancel` need only the handle, whichever kind of
-owner the task has. A function that takes any owner, `owner: Owner`, starts
-its work with `Owner.spawn(owner, ...)`, and its caller passes a supervisor
-or a block's scope.
+- `boot` makes the supervisor, and the app struct keeps it, so any function
+  can read it as `Config.audit` ([App Fields & Defer](/app-fields/)).
+- `Supervisor.spawn` starts a task under it and returns the task's handle.
+  You don't have to await a supervised task, so this code drops the handle
+  with `_ =`.
+- [`Supervisor.flush`](/reference/supervisors/#supervisorflush) waits until
+  the supervisor's tasks have finished.
 
-For batches, `Task.spawn_each` starts a task per item on any owner. It
-takes no `max_running`, because a supervisor already has one:
+`Task.spawn_each` starts a task for each item of a list:
 
 ```nomi
 _ = Task.spawn_each(Config.notify, users, send_welcome)
 ```
 
-This handler uses both kinds of owner:
+One function can use a block and a supervisor. This one needs two values to
+build its response, so it waits for them in a block. The audit can finish
+later:
 
 ```nomi
 fn handle_order(id: Int) -> Response
-    // Need both values, right here, to build the response.
-    priced =
+    (customer, price) =
         concurrent scope
-            validation = Task.spawn(scope, fn -> validate(id))
-            pricing = Task.spawn(scope, fn -> price(id))
-            Ok((try Task.await(validation), try Task.await(pricing)))
+            customer = Task.spawn(scope, fn -> fetch_customer(id))
+            price = Task.spawn(scope, fn -> fetch_price(id))
+            (Task.await(customer), Task.await(price))
         end
 
-    resp =
-        case priced
-            Ok((v, p)) -> build_response(id, v, p)
-            Err(e)     -> error_response(id, e)
-        end
-
-    // Outlives the call: the response goes back without waiting.
-    _ = Supervisor.spawn(Config.audit, fn -> record_audit(id, resp))
-    resp
+    response = build_response(id, customer, price)
+    _ = Supervisor.spawn(Config.audit, fn -> record_audit(id, response))
+    response
 end
 ```
 
-## Failures can't vanish quietly
+A supervisor and a block's scope are both an `Owner`. A function that takes
+`owner: Owner` starts its work with `Owner.spawn(owner, ...)`, and its caller
+chooses which of the two owns it.
+
+## Declaring your supervisors
+
+A supervisor is a set of rules for the tasks under it. Make one for each set
+of rules your app needs:
+
+```nomi
+import
+    std::duration.Duration
+    std::log.Logger
+    std::supervisors.Supervisor
+end
+
+struct Config
+    audit:  Supervisor
+    notify: Supervisor
+    // Where background work reports failures nobody is awaiting.
+    alerts: Logger
+end
+
+fn boot() -> Result<Config, String>
+    Ok(Config{
+        audit:  Supervisor.new(max_running: 4, shutdown_timeout: Duration.seconds(30)),
+        notify: Supervisor.new(max_running: 50, shutdown_timeout: Duration.milliseconds(200)),
+        alerts: Logger.text(),
+    })
+end
+```
+
+- `max_running:` is required. It is how many of the supervisor's tasks can
+  run at once; the others wait their turn. Choose it as for
+  [a batch](/concurrency/#running-a-batch).
+- `shutdown_timeout:` is how long the program waits for this supervisor's
+  work when it [shuts down](#shutdown). The default is five seconds. Give slow
+  work more, like a large upload, and work you can lose less, like a
+  notification.
+- `restart:` says whether a task that breaks runs again
+  ([Restarting work that breaks](#restarting-work-that-breaks)).
+
+Group work by how it should be handled, not by feature. The `notify`
+supervisor handles all outgoing notifications, so they share one limit. A
+long-lived worker usually gets a supervisor of its own, since its timeout and
+restart rule are about that one worker.
+
+Supervisors are built while `boot` runs, in `boot` or in a function it calls.
+`Supervisor.new` anywhere else is a compile error. If each request built its
+own `max_running: 8` supervisor, a thousand requests could run eight thousand
+tasks against the same database.
+
+Spec: [Supervision](/spec/concurrency/#supervision).
+
+## An `Err` nobody would see
 
 Here is a common bug with background work:
 
@@ -200,21 +151,15 @@ Here is a common bug with background work:
 _ = Supervisor.spawn(Config.notify, fn -> send_email(user.email, body))
 ```
 
-Nobody has to await a supervisor's task, so its `Err` would be lost. Nomi
-refuses it: ``this function returns Result<Unit, String>, but a function returning Unit is expected here, so an `Err` would be lost``.
+Nomi refuses it: ``this function returns Result<Unit, String>, but a function returning Unit is expected here, so an `Err` would be lost``.
 
-Instead, the task decides, before it returns, what to do if its work
-failed:
+The task handles the `Err` itself, before it returns:
 
 ```nomi
 _ = Supervisor.spawn(Config.notify, fn -> send_welcome(user))
 
 fn send_welcome(user: User) -> Unit
-    // The work. This is what takes time; the task isn't done until it returns.
-    sent = send_email(user.email, welcome_body(user))
-
-    // The decision. Both branches end in Unit, so nothing is left unhandled.
-    case sent
+    case send_email(user.email, welcome_body(user))
         Ok(_)  -> Unit
         Err(e) -> log.error(Config.alerts, "welcome to ${user.email} failed: ${e}")
     end
@@ -223,18 +168,12 @@ end
 
 ## Stopping a task and limiting its time
 
-`Task.cancel` stops a supervised task as it stops one in a `concurrent`
-block ([Canceling one task](/concurrency/#canceling-one-task)). You may
-drop the handle: the supervisor still owns the task and waits for it at
-shutdown.
-
-A supervised task runs as long as it needs, until the program shuts down.
-To give its work a time limit, use
-[`timer.with_timeout`](/concurrency/#a-time-limit) inside the
+A supervised task runs as long as it needs, until the program shuts down. To
+limit it, use [`timer.with_timeout`](/concurrency/#a-time-limit) inside the
 task, and decide there what a timeout means:
 
 ```nomi
-_ = Supervisor.spawn(Config.notify, fn -> sync_prices())
+_ = Supervisor.spawn(Config.notify, sync_prices)
 
 fn sync_prices() -> Unit
     case timer.with_timeout(Duration.minutes(5), fetch_prices)
@@ -244,12 +183,14 @@ fn sync_prices() -> Unit
 end
 ```
 
+To stop one task, keep its handle and call `Task.cancel`, as
+[in a block](/concurrency/#canceling-one-task).
+
 ## Restarting work that breaks
 
 A supervised task fails when it [traps](/concurrency/#when-a-task-fails),
 such as at a `must` on `None`. By default the supervisor reports the failure
-and does not run the task again. Choose another restart rule in `boot` when
-it should:
+and does not run the task again. Choose another rule when it should:
 
 ```nomi
 // One-shot work: the built-in schedule, then give up and report it.
@@ -271,8 +212,12 @@ workers = Supervisor.new(
 | `Transient` | Runs again | Done | Work with an end, such as sending an email |
 | `Permanent` | Runs again | Reported, and runs again | A worker that should never stop |
 
-A worker that returns by itself has a bug, and only `Permanent` says so. A
+A `Permanent` worker that returns has a bug, so its return is reported too. A
 task that you or shutdown canceled never runs again, under any rule.
+
+An `Err` is not a failure, so it restarts nothing. A task can retry its own
+`Err` values in a loop. It can't catch a trap in its own code, so a restart is
+the only retry for one.
 
 ### A worker that runs forever
 
@@ -286,74 +231,57 @@ fn outbox_worker()
 end
 ```
 
-Canceling it interrupts the wait, ends `timer.every`, and makes
-`Task.outcome` return `Canceled`. When the program starts shutting down,
-`timer.every` returns as soon as the job in progress does. Put cleanup in a
-`defer`, which runs however the work ends.
+When the program starts shutting down, `timer.every` returns as soon as the
+job in progress does. Canceling the worker interrupts the wait. Put cleanup in
+a `defer`, which runs however the work ends.
 
 ### When restarts stop
 
-A task that fails at once and restarts at once could loop, use up the CPU,
-and fill the logs. So each restart waits longer than the one before, and the
-supervisor gives up after a number of restarts or a length of time spent
-retrying, whichever comes first. `Backoff.Exponential`'s `max_restarts` and
-`max_elapsed` set those two limits. The
+A task that fails at once and restarts at once would use up the CPU and fill
+the logs. So each restart waits longer than the one before, and the
+supervisor gives up after `max_restarts` restarts or after `max_elapsed` spent
+retrying, whichever comes first. The
 [`Backoff`](/reference/supervisors/#enum-backoff) reference has the delays
-and the defaults. When the supervisor gives up, `on_give_up` decides what
-happens:
+and the defaults. Then `on_give_up` decides what happens:
 
 - `GiveUp.Report`, the default, reports the failure and carries on. The
   supervisor's other tasks keep running. This suits the welcome email.
-- `GiveUp.Exit` ends the program. Every supervisor gets its shutdown
-  timeout first, then the program exits with a non-zero status. This suits
-  an outbox worker, where the program is no use if the queue isn't being
-  processed.
+- `GiveUp.Exit` shuts the program down and exits with a non-zero status. This
+  suits an outbox worker, where the program is no use if the queue isn't
+  processed. It doesn't start the program again; whatever started the process
+  decides that. Where nothing will, such as in a desktop app, use
+  `GiveUp.Report`.
 
-`GiveUp.Exit` doesn't restart the program; whatever started the process
-decides that. Where nothing will restart it, such as a desktop app, use
-`GiveUp.Report`.
-
-A task can retry its own `Err` values in a loop. It can't catch a trap in its
-own code, so a restart is the only retry for one.
-
-To test restart schedules, use
-[`clock Clock.Virtual`](/testing/#virtual-time). The waits are the same as
-in production, but they take no real time.
+Spec: [Failures and restarts](/spec/concurrency/#failures-and-restarts).
 
 ## Shutdown
 
 Shutdown starts when `main` returns, or when the process gets `SIGINT`
 (Ctrl-C) or `SIGTERM` (a container being stopped).
 
-First, each supervisor's tasks get its `shutdown_timeout:` to finish the
-work they already started. The supervisors wait in parallel, so a 30-second
-timeout and a 200 ms timeout don't add up. Actors stay open
-meanwhile, so these tasks' last calls are answered.
+1. Each supervisor's tasks get its `shutdown_timeout:` to finish what they
+   started. The supervisors wait in parallel, so a 30-second timeout and a
+   200 ms timeout don't add up.
+2. Work still running then is canceled, and the program waits up to a second
+   for it to run its deferred calls.
+3. Boot's deferred calls run last.
 
-Then actors close one at a time, the last started first,
-whichever supervisor holds them. Each handles the messages already queued
-and runs its `on_stop:` function before the next one closes, so it can
-still call those started before it. The longest `shutdown_timeout` among
-their supervisors bounds this step. [Shared State](/shared-state/) covers
-`on_stop:` and `Actor.as_owner`, which holds what an actor starts for itself.
+Anything a canceled task already did stays done, so a write with several
+steps can be left half finished. [Actors](/shared-state/#when-an-actor-stops)
+stop between the second step and the third.
 
-Work still running when its bound runs out is canceled, and the program
-waits up to a second for it to run its deferred calls. Anything a canceled
-task already did stays done, so a write with several steps can be left half
-finished. Boot's deferred calls run last.
+A second Ctrl-C skips the wait and exits immediately. A program can't catch
+`SIGINT` or `SIGTERM`, so it always stops when asked. Signals that mean "do
+something and keep running", such as `SIGHUP` to reread configuration, arrive
+as values of a stream from [`std::signals`](/reference/signals/).
 
-A second Ctrl-C skips the wait and exits immediately.
-
-A program can't catch `SIGINT` or `SIGTERM`: it always stops when asked. The
-signals that mean "do something and keep running", such as `SIGHUP` to reread
-configuration, arrive as values of a stream from
-[std::signals](/reference/signals/).
+Spec: [Flushing and shutdown](/spec/concurrency/#flushing-and-shutdown).
 
 ## Testing background work
 
 The function under test returns before its background work is done. A test
 that sleeps and hopes is slow and sometimes fails. `Supervisor.flush` waits
-until the supervisor's tasks have finished:
+exactly as long as the work takes:
 
 ```nomi
 test "signup sends a welcome email"
@@ -365,175 +293,23 @@ test "signup sends a welcome email"
 end
 ```
 
-To limit how long it waits, put `timer.with_timeout` around it:
+Flush is useful outside tests too, before you report that the queued
+notifications went out. Put `timer.with_timeout` around it to limit the wait.
+When the time runs out only the wait ends, and the work carries on.
 
-```nomi
-case timer.with_timeout(Duration.seconds(5), fn -> Supervisor.flush(Config.notify))
-    Ok(_)         -> report_sent()
-    Err(TimedOut) -> carry_on()
-end
-```
-
-It returns as soon as the work is done, so a flush that usually takes 3 ms
-still takes 3 ms. `TimedOut` ends the wait and not the work, which carries on
-until it finishes or shutdown stops it.
-
-`Supervisor.flush` waits for tasks, not for actors, which run until shutdown.
-Outside tests, call it at a checkpoint, such as before you report that
-the queued notifications went out.
+To test restarts and workers, use
+[`clock Clock.Virtual`](/testing/#virtual-time). The waits are the same as in
+production, but they take no real time.
 
 ## Work that must survive a crash
 
-Supervised work runs inside your program's process, so if the machine dies
-before an email goes out, that email is lost. The shutdown timeout gives
-work time to finish, but it doesn't promise that the work happens.
+Supervised work runs inside your program's process. If the machine dies before
+an email goes out, that email is lost, and no shutdown timeout changes that.
 
 That's fine for a welcome email. It isn't fine for a password reset or a
-receipt. A longer timeout won't fix it. Instead, enqueue a job with
-[`std::jobs`](/reference/jobs/) in the same database transaction as the
-change itself. The job is stored only if the transaction commits. A
-`Worker`, built in boot and started in `main`, runs each stored job, and
-runs it again if the process died before it finished, so a job's handler
-must be safe to run twice.
-
-This program saves an order and its receipt job in one transaction. The jobs
-are in a SQLite database, kept in memory so that the example runs in this
-page:
-
-```nomi-run
-// FILE: main.nomi
-import
-    std::duration.Duration
-    std::io
-    std::jobs.{self, Failure, Job, JobStore, Worker}
-    std::sql.{self, Conn, Sql}
-    std::supervisors.Supervisor
-    std::timer
-    sqlite
-end
-
-struct App
-    db:     Conn
-    store:  JobStore
-    worker: Worker
-end
-
-fn boot() -> Result<App, sql.Error>
-    owner = Supervisor.new(max_running: 4)
-    db = try sqlite.memory(owner)
-    defer on error sql.close_quietly(db)
-    try sqlite::jobs.install(db)
-    _ = try Conn.exec(db, Sql"CREATE TABLE orders (item TEXT, price INTEGER CHECK (price > 0))")
-    store = try sqlite::jobs.store(owner, db)
-    Ok(App{db:, store:, worker: Worker.new(store, max_running: 2)})
-end
-
-once receipt_job = Job.new("receipt", send_receipt)
-
-fn send_receipt(item: String) -> Result<Unit, Failure>
-    io.print("sending the receipt for ${item}")
-    Ok(Unit)
-end
-
-// Saves the order and its receipt job together, or neither.
-fn place_order(item: String, price: Int) -> Result<Unit, sql.Error>
-    Conn.transaction(App.db, fn tx ->
-        _ = try jobs.enqueue(App.store, tx, receipt_job, item)
-        _ = try Conn.exec(tx, Sql"INSERT INTO orders VALUES (${item}, ${price})")
-        Ok(Unit)
-    end)
-end
-
-fn main()
-    must Worker.start(App.worker, [receipt_job])
-
-    // The database refuses this price, so its receipt job goes too.
-    dbg place_order("cake", -1)
-
-    must place_order("tea", 4)
-
-    // Give the worker time to send the receipt before the program ends.
-    timer.sleep(Duration.milliseconds(200))
-end
-
-// FILE: nomi.toml
-[package]
-name = "orders"
-entry_points = ["main"]
-
-[dependencies]
-sqlite = { dir = "tour_packages/sqlite" }
-```
-<!-- expect
-dbg line 47: place_order("cake", -1) = Err(Constraint{kind: Check, name: "orders_price_check", table: Some("orders"), column: Some("price")})
-sending the receipt for tea
--->
-
-The cake order enqueues its job first, and then the database refuses the
-price. The transaction rolls back and takes the job with it, so only the
-tea's receipt is sent. To keep jobs across a crash, open a file with
-`sqlite.open(owner, "app.db")` instead of `sqlite.memory(owner)`.
-
-In your own project, add the SQLite package, which has the driver and the job
-store:
-
-```console
-$ nomi add github.com/nomi-language/nomi/lib/sql/sqlite
-```
-
-For Postgres, add `lib/sql/postgres` from the same repository, and make the
-store with `postgres::jobs.store(db, url)`. The manuals for
-[SQLite](https://github.com/nomi-language/nomi/blob/main/lib/sql/sqlite/JOBS.md)
-and
-[Postgres](https://github.com/nomi-language/nomi/blob/main/lib/sql/postgres/JOBS.md)
-say how to create the tables in a migration, and what else each store does.
-
-A test of what a job does needs no database.
-[`std::jobs::testing`](/reference/jobs/testing/) has a `Memory` store, which
-keeps jobs in memory, and `run_queued`, which runs what was enqueued.
-[`std::sql::testing`](/reference/sql/testing/)'s `Fake` stands in for the
-transaction:
-
-```nomi-run
-import
-    std::jobs.{self, Failure, Job}
-    std::jobs::testing.{self, Memory}
-    std::sql::testing.Fake
-end
-
-fn send_receipt(order: Int) -> Result<Unit, Failure>
-    if order > 0 then
-        Ok(Unit)
-    else
-        Err(Failure.Discard("no such order"))
-    end
-end
-
-once receipt_job = Job.new("receipt", send_receipt)
-
-test "a receipt job runs once it is enqueued"
-    concurrent scope
-        store = Memory.new(scope)
-        _ = must jobs.enqueue(store, Fake.new(scope), receipt_job, 42)
-        ran = testing.run_queued(store, [receipt_job])
-        assert ran |> Iter.map(fn run -> run.answer) |> Iter.to_list() == [Ok(Unit)]
-        Ok(Unit)
-    end
-end
-```
-<!-- expect
-ok a receipt job runs once it is enqueued
-test result: ok. 1 passed, 0 failed
--->
-
-This handler only checks the order. A real one sends the email with
-[`std::mail`](/reference/mail/) ([Sending email](/http/#sending-email)).
-
-The [`std::jobs`](/reference/jobs/) reference has the rest:
-
-- **Unique jobs:** a `Unique` key keeps the same job from being stored twice.
-- **Priorities:** a worker runs the job with the highest `priority` first.
-- **Schedules:** a `Schedule` runs a job every hour, or every night at 3:00.
+receipt. Store that work in your database as a job, which a worker runs again
+if the program died before it finished. [Jobs](/jobs/) shows how, after
+[Databases](/databases/).
 
 [Shared State](/shared-state/) is next. It keeps state that several tasks
-share and change in one task that takes messages.
+change in an actor.

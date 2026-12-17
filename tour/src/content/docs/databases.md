@@ -904,3 +904,6 @@ is a larger shop with more queries, transactions over queries and more
 tests.
 
 </div>
+
+[Jobs](/jobs/) is next. It stores work in the database, so that it survives a
+crash.
