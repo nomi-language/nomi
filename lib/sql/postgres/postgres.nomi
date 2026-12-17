@@ -117,7 +117,7 @@ pub opaque struct Listener
     /// The listener's notifications as a stream: a task under `owner`, an
     /// app's supervisor or a `concurrent` block's scope, waits for each
     /// and hands it over, at most `buffer` ahead of the reader. Read one
-    /// with `Stream.next`, and wait with a limit with `Task.within` around
+    /// with `Stream.next`, and wait with a limit with `Task.with_timeout` around
     /// it. A connection that fails is the stream's last value, `Err(e)`;
     /// once the listener is closed, the stream ends after the
     /// notifications it holds. Call it once per listener. `Stream.stop`

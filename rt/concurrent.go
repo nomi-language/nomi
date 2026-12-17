@@ -564,15 +564,15 @@ func ScopeSpawn[T any](fr *Frame, site Site, sc Scope, body func(*Frame) T) Task
 	return spawnScopeTask(fr, site, sc.s, nil, nil, time.Time{}, body)
 }
 
-// ScopeSpawnWithin is std's internal `Task.spawn_within(scope, wait, body)`,
-// the spawn under `Task.within`: ScopeSpawn, with the task's Go context
+// ScopeSpawnWithTimeout is std's internal `Task.spawn_with_timeout(scope, wait, body)`,
+// the spawn under `Task.with_timeout`: ScopeSpawn, with the task's Go context
 // (Frame.Context) answering a deadline wait from now, or the deadline it
 // already had when that is earlier, so a Go host function under the body
 // learns when its work will be canceled. The deadline ends nothing:
-// `Task.within` cancels the task when its wait runs out, and the task ends
+// `Task.with_timeout` cancels the task when its wait runs out, and the task ends
 // as any canceled task does. A wait of zero or less is a deadline already
 // reached.
-func ScopeSpawnWithin[T any](fr *Frame, site Site, sc Scope, wait Duration, body func(*Frame) T) Task[T] {
+func ScopeSpawnWithTimeout[T any](fr *Frame, site Site, sc Scope, wait Duration, body func(*Frame) T) Task[T] {
 	if !sc.s.enroll() {
 		return canceledTask[T]()
 	}
@@ -746,7 +746,7 @@ func (s *blockScope) enroll() bool {
 // # A deadline, when there is one
 //
 // A non-zero `until` is a deadline the body's frame answers Go code
-// (deadlineContext): ScopeSpawnWithin's. It changes only what the frame's
+// (deadlineContext): ScopeSpawnWithTimeout's. It changes only what the frame's
 // context reports, never when it ends.
 func spawnScopeTask[T any](fr *Frame, site Site, s *blockScope, sem *semaphore, ended func(), until time.Time, body func(*Frame) T) Task[T] {
 	ctx, cancel := context.WithCancel(s.ctx)

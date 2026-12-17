@@ -4,7 +4,7 @@
 //# producer hands each value over with `Emit.emit`. `Stream.next` reads the
 //# next value and `Stream.iter` reads the rest as an `Iter`. The producer
 //# runs at most `buffer` values ahead of its reader. `Stream.stop` cancels
-//# the producer, and so does its owner ending. `Task.within` around
+//# the producer, and so does its owner ending. `Task.with_timeout` around
 //# `Stream.next` waits with a time limit and loses no value.
 
 import
@@ -71,9 +71,9 @@ pub opaque struct Stream<T>
     /// returned and every value it emitted has been read, and every time
     /// after the stream was stopped.
     ///
-    /// `Task.within(Duration.seconds(30), fn -> Stream.next(stream))` waits at
+    /// `Task.with_timeout(Duration.seconds(30), fn -> Stream.next(stream))` waits at
     /// most 30 seconds. A `next` stopped while it waits, because its task
-    /// was canceled or a `Task.within` around it ran out, has taken no
+    /// was canceled or a `Task.with_timeout` around it ran out, has taken no
     /// value: the value stays for the next read.
     //! answers =
     //!     concurrent scope

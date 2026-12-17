@@ -5,8 +5,8 @@
 //# `Task.spawn_all` and `Task.await_all` do the same for many at once,
 //# with a bound on how many run together, and `Task.await_all_ok` stops
 //# at the first task that answers `Err`. `Task.race` answers with the
-//# first of several bodies to finish, and `Task.within` with a body's
-//# value if it finishes within a wait. `Task.stream` is a lazy pipeline
+//# first of several bodies to finish, and `Task.with_timeout` with a body's
+//# value if it finishes in time. `Task.stream` is a lazy pipeline
 //# stage that runs a function over a source's elements as tasks, a bounded
 //# number at once, in order or as they finish. `Task.outcome` returns how a
 //# task ended as a value (`Outcome`: completed, canceled or failed), and
@@ -248,24 +248,25 @@ pub host type Task<T>
         end
     end
 
-    /// Runs `body` as a task and waits for it at most `wait`, on the clock
-    /// in force. `Ok(value)` is the body's value, and `Err(TimedOut)` a wait
-    /// that ran out first; the body is then canceled, and `within` waits for
-    /// it to stop. A body that returns before its cancel stops it answers
-    /// its value, even when the wait ran out first. A body that traps before
-    /// the wait runs out ends the call with its fault. A Go host function the
-    /// body calls sees the moment the wait runs out as its context's
-    /// deadline, or an earlier deadline it already had.
-    //! assert Task.within(Duration.seconds(5), fn -> 42) == Ok(42)
+    /// Runs `body` with a time limit: `Ok(value)` with the body's value, or
+    /// `Err(TimedOut)` when `timeout` runs out first, on the clock in force.
+    /// The body can be any function. It runs as a task of its own, and on a
+    /// timeout it is canceled, and `with_timeout` waits for it to stop. A
+    /// body that returns before its cancel stops it answers its value, even
+    /// when the time ran out first. A body that traps before then ends the
+    /// call with its fault. A Go host function the body calls sees the
+    /// moment the time runs out as its context's deadline, or an earlier
+    /// deadline it already had.
+    //! assert Task.with_timeout(Duration.seconds(5), fn -> 42) == Ok(42)
     //!
-    //! late = Task.within(Duration.seconds(0), fn -> timer.sleep(Duration.hours(1)))
+    //! late = Task.with_timeout(Duration.seconds(0), fn -> timer.sleep(Duration.hours(1)))
     //! assert late == Err(TimedOut)
     //
-    pub fn within<T>(wait: Duration, body: () -> T) -> Result<T, TimedOut>
+    pub fn with_timeout<T>(timeout: Duration, body: () -> T) -> Result<T, TimedOut>
         concurrent scope
-            task = Task.spawn_within(scope, wait, body)
+            task = Task.spawn_with_timeout(scope, timeout, body)
 
-            if Task.ended_within?(task, wait) then
+            if Task.ended_within?(task, timeout) then
                 Ok(Task.await(task))
             else
                 Task.cancel(task)
@@ -384,11 +385,11 @@ pub host type Task<T>
     host fn ended_within?<T>(task: Task<T>, wait: Duration) -> Bool
 
     // Starts `body` as a task of `scope`'s block, as `Task.spawn` does, for
-    // `Task.within`: the task's Go context answers a deadline `wait` from
+    // `Task.with_timeout`: the task's Go context answers a deadline `wait` from
     // now, or the earlier one it already had, so a host function under the
     // body learns when the wait runs out. The deadline cancels nothing;
-    // `Task.within` cancels the task.
-    host fn spawn_within<T>(scope: Scope, wait: Duration, body: () -> T) -> Task<T>
+    // `Task.with_timeout` cancels the task.
+    host fn spawn_with_timeout<T>(scope: Scope, wait: Duration, body: () -> T) -> Task<T>
 end
 
 /// The value a `concurrent` block binds on its opening line: `concurrent
@@ -508,7 +509,7 @@ impl Owner for Scope
     end
 end
 
-/// Returned by `Task.within` when its wait ran out before the body
+/// Returned by `Task.with_timeout` when its wait ran out before the body
 /// finished.
 pub type TimedOut end
 

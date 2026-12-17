@@ -106,7 +106,7 @@ fn main()
   Task.await(t)
   dbg "awaited"
   _ = Owner.spawn(App.retry, fn -> nap())
-  flushed = Task.within(Duration.seconds(5), fn -> Supervisor.flush(App.retry))
+  flushed = Task.with_timeout(Duration.seconds(5), fn -> Supervisor.flush(App.retry))
   dbg flushed
   dbg App.label
   Unit

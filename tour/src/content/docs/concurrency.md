@@ -339,7 +339,7 @@ A task ends in one of three ways:
 | Outcome | Meaning |
 | --- | --- |
 | `Completed` | The function returned. An `Err` it returned counts too. |
-| `Canceled` | Something stopped it: `Task.cancel`, a `Task.within` that ran out, or shutdown. |
+| `Canceled` | Something stopped it: `Task.cancel`, a `Task.with_timeout` that ran out, or shutdown. |
 | `Failed` | It trapped. |
 
 Use `Task.await` when you want the value. It returns the value of a
@@ -373,15 +373,15 @@ Spec: [Errors and cancellation](/spec/concurrency/#errors-and-cancellation),
 
 ## A time limit, and the first answer
 
-[`Task.within`](/reference/tasks/#taskwithin) runs any function with a time
+[`Task.with_timeout`](/reference/tasks/#taskwith_timeout) runs any function with a time
 limit. It returns `Ok` with the function's value, or `Err(TimedOut)` when
 the time runs out first. You start no task and open no `concurrent` block:
-`within` runs the function as a task for you. On a timeout it cancels the
+`with_timeout` runs the function as a task for you. On a timeout it cancels the
 function and waits for it to stop, so nothing keeps running after it
 returns:
 
 ```nomi
-case Task.within(Duration.seconds(2), fn -> fetch_rates())
+case Task.with_timeout(Duration.seconds(2), fn -> fetch_rates())
     Ok(rates)     -> show(rates)
     Err(TimedOut) -> show_cached_rates()
 end
@@ -418,21 +418,22 @@ group "the first to answer"
         assert winner == "us"
     end
 
-    test "within gives up on an answer that takes too long"
-        assert Task.within(Duration.seconds(2), fn -> ask("us", Duration.seconds(1))) == Ok("us")
+    test "with_timeout gives up on an answer that takes too long"
+        assert Task.with_timeout(Duration.seconds(2), fn -> ask("us", Duration.seconds(1)))
+            == Ok("us")
 
-        late = Task.within(Duration.seconds(2), fn -> ask("eu", Duration.seconds(3)))
+        late = Task.with_timeout(Duration.seconds(2), fn -> ask("eu", Duration.seconds(3)))
         assert late is Err(_)
     end
 end
 ```
 <!-- expect
 ok the first to answer / race answers with the fastest and cancels the rest
-ok the first to answer / within gives up on an answer that takes too long
+ok the first to answer / with_timeout gives up on an answer that takes too long
 test result: ok. 2 passed, 0 failed
 -->
 
-The waits count on the clock in force. In `main` the same `Task.within`
+The waits count on the clock in force. In `main` the same `Task.with_timeout`
 waits two real seconds at most.
 
 To wait for whichever of several things happens first, race a body for
@@ -451,7 +452,7 @@ waits, and a canceled `next` takes no value, so the next read still gets it.
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- The function sees the app fields in force where `within` is called.
+- The function sees the app fields in force where `with_timeout` is called.
 - The limit covers everything the function calls, and the tasks it starts
   in a `concurrent` block. A supervised task it starts belongs to its
   supervisor, and runs on.
@@ -499,7 +500,7 @@ The producer runs at most `buffer` values ahead of the reader, then waits,
 so a slow reader slows the producer down. `Stream.stop` cancels it, and so
 does the end of its block, so a reader that wants only the first few values
 does not wait for the rest.
-`Task.within(Duration.seconds(5), fn -> Stream.next(pages))` waits for the
+`Task.with_timeout(Duration.seconds(5), fn -> Stream.next(pages))` waits for the
 next value with a limit.
 
 std hands out streams too: [`signals.stream`](/reference/signals/) for

@@ -28,7 +28,8 @@ group "a supervisor that holds an actor"
     end
 
     test "with only the actor, flush returns at once"
-        assert Task.within(Duration.seconds(5), fn -> Supervisor.flush(Shared.audit)) == Ok(Unit)
+        assert Task.with_timeout(Duration.seconds(5), fn -> Supervisor.flush(Shared.audit))
+            == Ok(Unit)
     end
 
     test "a task started on the actor's owner is waited for"
@@ -51,7 +52,7 @@ group "a supervisor that holds an actor"
     test "a flush given up on cancels nothing"
         _ = Owner.spawn(Shared.audit, fn -> record(6))
 
-        assert Task.within(Duration.milliseconds(5), fn -> Supervisor.flush(Shared.audit))
+        assert Task.with_timeout(Duration.milliseconds(5), fn -> Supervisor.flush(Shared.audit))
             == Err(TimedOut)
 
         Supervisor.flush(Shared.audit)

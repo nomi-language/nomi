@@ -28,7 +28,7 @@ fn boot() -> Result<App, String>
 end
 
 fn next(w: Watcher) -> Option<Event>
-    must Task.within(Duration.seconds(5), fn -> Stream.next(Watcher.events(w)))
+    must Task.with_timeout(Duration.seconds(5), fn -> Stream.next(Watcher.events(w)))
 end
 `
 
@@ -80,7 +80,7 @@ group "watching under the virtual clock"
             removed = next(w)
             Watcher.stop(w)
             ended = next(w)
-            flushed = Task.within(Duration.seconds(10), fn -> Supervisor.flush(App.watchers))
+            flushed = Task.with_timeout(Duration.seconds(10), fn -> Supervisor.flush(App.watchers))
             (created, modified, renamed, removed, ended, flushed)
         end)
 

@@ -362,7 +362,7 @@ end
 }
 
 // A call's change stopped because its caller withdrew the call
-// (Task.within gave up) runs its deferred calls shielded from that stop: a
+// (Task.with_timeout gave up) runs its deferred calls shielded from that stop: a
 // cleanup that sleeps and then writes to an actor finishes.
 func TestDefer_AWithdrawnCallsChangeCleanupFinishes(t *testing.T) {
 	out, err := runDeferProgram(t, `import
@@ -388,7 +388,7 @@ fn main()
     concurrent scope
         log = Actor.new(scope, [])
         slow = Actor.new(scope, 0)
-        dbg Task.within(Duration.seconds(1), fn -> Actor.update(slow, fn n -> Ready(slow_change(log, n))))
+        dbg Task.with_timeout(Duration.seconds(1), fn -> Actor.update(slow, fn n -> Ready(slow_change(log, n))))
         timer.sleep(Duration.seconds(5))
         dbg Actor.get(log, fn seen -> Ready(seen))
         Unit

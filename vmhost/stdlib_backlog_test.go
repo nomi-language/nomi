@@ -75,7 +75,7 @@ var stdlibBacklogCases = []struct{ cause, module, decl string }{
 	{"Task.spawn_all over a List", "tasks", "Task.spawn_all"},
 	// A std marker value (`TimedOut`) and `Range.contains?` over a
 	// Decimal range with its host comparator.
-	{"std marker value", "tasks", "Task.within"},
+	{"std marker value", "tasks", "Task.with_timeout"},
 	{"Decimal Range.contains?", "ranges", "Range.contains?"},
 	// A bound lambda whose `if` takes the checker's result type, a std
 	// generic instance over `[]` and an Option of a tuple, and a Vector
@@ -179,8 +179,8 @@ test "lists of Byte and Bytes equality"
 end
 
 test "a std marker value"
-  refute Task.within(Duration.seconds(5), fn -> 7) == Result.Err(TimedOut)
-  assert Task.within(Duration.seconds(0), fn -> timer.sleep(Duration.hours(1))) == Result.Err(TimedOut)
+  refute Task.with_timeout(Duration.seconds(5), fn -> 7) == Result.Err(TimedOut)
+  assert Task.with_timeout(Duration.seconds(0), fn -> timer.sleep(Duration.hours(1))) == Result.Err(TimedOut)
 end
 
 test "Task.spawn_all over a List"

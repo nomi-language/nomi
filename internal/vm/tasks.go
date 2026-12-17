@@ -216,19 +216,19 @@ const (
 	// `Owner.spawn` for a Scope: a task the block's normal end waits for
 	// (rt.ScopeStart).
 	spawnStarted
-	// spawnWithin is std's internal `Task.spawn_within(scope, wait, body)`,
-	// under `Task.within`: a task whose Go context answers a deadline the
-	// wait away (rt.ScopeSpawnWithin).
-	spawnWithin
+	// spawnWithTimeout is std's internal `Task.spawn_with_timeout(scope, wait, body)`,
+	// under `Task.with_timeout`: a task whose Go context answers a deadline the
+	// wait away (rt.ScopeSpawnWithTimeout).
+	spawnWithTimeout
 )
 
 // taskSpawnHost is a spawn of a block's task, as kind says: body runs as a
 // task of the block the scope names. On a block that has ended the task is
-// already canceled. The scope comes first, then spawn_within's wait, a
+// already canceled. The scope comes first, then spawn_with_timeout's wait, a
 // Duration, then the body.
 func taskSpawnHost(name string, kind spawnKind) hostFn {
 	operands := 2
-	if kind == spawnWithin {
+	if kind == spawnWithTimeout {
 		operands = 3
 	}
 	return func(m *Machine, pos ir.Pos, args []any) (any, error) {
@@ -240,7 +240,7 @@ func taskSpawnHost(name string, kind spawnKind) hostFn {
 			return nil, fmt.Errorf("vm: %s: the first operand is %T, not a Scope", name, args[0])
 		}
 		var wait rt.Duration
-		if kind == spawnWithin {
+		if kind == spawnWithTimeout {
 			if wait, ok = durationOperand(args[1]); !ok {
 				return nil, fmt.Errorf("vm: %s: the wait is %T, not a Duration", name, args[1])
 			}
@@ -256,8 +256,8 @@ func taskSpawnHost(name string, kind spawnKind) hostFn {
 			switch kind {
 			case spawnStarted:
 				h = rt.ScopeStart(m.hostFrame, site, sc, body)
-			case spawnWithin:
-				h = rt.ScopeSpawnWithin(m.hostFrame, site, sc, wait, body)
+			case spawnWithTimeout:
+				h = rt.ScopeSpawnWithTimeout(m.hostFrame, site, sc, wait, body)
 			default:
 				h = rt.ScopeSpawn(m.hostFrame, site, sc, body)
 			}

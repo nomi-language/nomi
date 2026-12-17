@@ -3701,7 +3701,7 @@ end
 //
 pub fn timeout(handler: Handler, after: Duration, message: String) -> (Request) -> Response
     fn request ->
-        case Task.within(after, fn -> ToResponse.to_response(handler(request)))
+        case Task.with_timeout(after, fn -> ToResponse.to_response(handler(request)))
             Ok(response) -> response
             Err(_)       -> Response.error(Status.service_unavailable, message)
         end

@@ -235,7 +235,7 @@ pub fn stopped(limit_ms: Int) -> String
 end
 
 pub fn within(limit_ms: Int) -> String
-    answer = Task.within(Duration.milliseconds(50), fn -> if has_deadline?() then wait_or_stop(limit_ms) else "no deadline")
+    answer = Task.with_timeout(Duration.milliseconds(50), fn -> if has_deadline?() then wait_or_stop(limit_ms) else "no deadline")
 
     case answer
         Ok(text) -> "answered ${text}"
@@ -354,11 +354,11 @@ func TestHosts_TheTasksDeadlineReachesTheHost(t *testing.T) {
 	}
 }
 
-// A host function under Task.within reads the moment the wait runs out as
-// its frame's deadline. The deadline ends nothing itself: Task.within
+// A host function under Task.with_timeout reads the moment the wait runs out as
+// its frame's deadline. The deadline ends nothing itself: Task.with_timeout
 // cancels the body when the wait runs out, the host function sees the
 // cancel, and the call answers Err(TimedOut).
-func TestHosts_WithinTellsTheHostItsDeadline(t *testing.T) {
+func TestHosts_WithTimeoutTellsTheHostItsDeadline(t *testing.T) {
 	c := newContextTable()
 	p, err := vmhost.LoadSource("main", contextProgram, vmhost.WithHosts(c.table))
 	if err != nil {
@@ -372,7 +372,7 @@ func TestHosts_WithinTellsTheHostItsDeadline(t *testing.T) {
 	}
 	<-c.waiting
 	if e := <-c.ended; !errors.Is(e, context.Canceled) {
-		t.Errorf("the wait under Task.within ended with %v, want its cancel", e)
+		t.Errorf("the wait under Task.with_timeout ended with %v, want its cancel", e)
 	}
 	select {
 	case at := <-c.deadlines:
@@ -381,7 +381,7 @@ func TestHosts_WithinTellsTheHostItsDeadline(t *testing.T) {
 			t.Errorf("the host saw the deadline %v; want 50ms after the spawn, between %v and %v", at, before.Add(wait), after.Add(wait))
 		}
 	default:
-		t.Error("the host saw no deadline under Task.within")
+		t.Error("the host saw no deadline under Task.with_timeout")
 	}
 }
 

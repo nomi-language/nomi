@@ -206,7 +206,7 @@
 // writing through `Queue.insert` on the caller's `Conn`.
 //
 // `run_one` runs the handler in a task and waits for its `Task.outcome`
-// under `Task.within(timeout)`, so it sees a trap at once and a timeout
+// under `Task.with_timeout(timeout)`, so it sees a trap at once and a timeout
 // before the handler ends; then it cancels the task, which reaches a host
 // call in progress through the frame it runs on. A library cannot set
 // `App.context`, so the timeout is the worker's.

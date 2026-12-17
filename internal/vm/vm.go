@@ -480,7 +480,7 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		"Option.to_result":          {fn: optionToResultHost, pure: true},
 		"concurrent":                {fn: concurrentHost, world: inside, held: true},
 		"Task.spawn":                {fn: taskSpawnHost("Task.spawn", spawnTask), world: outside, std: "tasks"},
-		"Task.spawn_within":         {fn: taskSpawnHost("Task.spawn_within", spawnWithin), world: outside, std: "tasks"},
+		"Task.spawn_with_timeout":   {fn: taskSpawnHost("Task.spawn_with_timeout", spawnWithTimeout), world: outside, std: "tasks"},
 		"Task.await":                {fn: taskHost("Task.await"), world: inside, held: true},
 		"Task.cancel":               {fn: taskHost("Task.cancel"), world: inside, held: true},
 		"Task.outcome":              {fn: taskHost("Task.outcome"), world: inside, held: true},

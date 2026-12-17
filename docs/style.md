@@ -2428,7 +2428,7 @@ call to `std::tasks` (spec §16 *`concurrent` and tasks*; tour:
 timer, each is a cancel and a wait that std already gets right:
 
 ```nomi
-quote = Task.within(Duration.seconds(2), fetch_quote)
+quote = Task.with_timeout(Duration.seconds(2), fetch_quote)
 ```
 
 ### 57. Keep shared state in an `Actor` inside an opaque type

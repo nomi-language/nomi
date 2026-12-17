@@ -85,7 +85,7 @@ fn wake_program() -> String
 
       committed = Monotonic.now()
 
-      ran = Task.within(Duration.seconds(30), fn ->
+      ran = Task.with_timeout(Duration.seconds(30), fn ->
         Actor.get(App.ran, fn names -> if names == [] then Wait else Ready(names))
       end)
 

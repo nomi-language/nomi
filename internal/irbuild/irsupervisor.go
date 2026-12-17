@@ -11,7 +11,7 @@ package irbuild
 // handles; `Supervisor.start_serving?(sup, inbox, body, ended)`, under
 // `Owner.serve` for a supervisor, is one to `rt.SupervisorServe`. A block's spawns lower the same way, with the block's Scope as the owner:
 // `Task.spawn(scope, body)` to `rt.ScopeSpawn`, std's internal
-// `Task.spawn_within(scope, wait, body)` to `rt.ScopeSpawnWithin`, `Task.spawn_all(scope,
+// `Task.spawn_with_timeout(scope, wait, body)` to `rt.ScopeSpawnWithTimeout`, `Task.spawn_all(scope,
 // source, f, max_running)` to `rt.TaskSpawnAll`, and std's internal
 // `Scope.start(scope, body)` to `rt.ScopeStart` and
 // `Scope.start_serving?(scope, inbox, body)` to `rt.ScopeServe`, and
@@ -89,16 +89,16 @@ var irStreamKinds = sync.OnceValue(func() []kind {
 
 // ownerSpawn lowers a spawn on a task owner, id the std function t calls
 // (intrinsicArm): `Task.spawn(scope, body)`, std's internal
-// `Task.spawn_within(scope, wait, body)`, `Supervisor.start(sup, body)`, `Supervisor.spawn_with_end(sup, body, ended)`,
+// `Task.spawn_with_timeout(scope, wait, body)`, `Supervisor.start(sup, body)`, `Supervisor.spawn_with_end(sup, body, ended)`,
 // `Supervisor.start_serving?(sup, inbox, body, ended)`, `Scope.start(scope,
 // body)`, `Scope.start_serving?(scope, inbox, body)`, `Closer.start(actor,
 // body)` and `Closer.start_serving?(actor, inbox, body, ended)`, the
 // owners' halves of `Owner.spawn` and `Owner.serve`, the last two for
 // `Actor.as_owner(actor)`. The owner, a Scope, a Supervisor or an actor's
-// Closer, comes first, start_serving?'s inbox, a Closer, or spawn_within's
+// Closer, comes first, start_serving?'s inbox, a Closer, or spawn_with_timeout's
 // wait, a Duration, next, and each operand after them is a zero-parameter
 // function (a lambda literal or any other function value). The body of
-// Task.spawn and spawn_within answers any value, and the call a `Task` of
+// Task.spawn and spawn_with_timeout answers any value, and the call a `Task` of
 // it; every other body answers Unit, start_serving? whether it started the
 // task, and the rest a `Task<Unit>`.
 func (bl *irScalarBuilder) ownerSpawn(t *ast.Call, id analysis.StdFunc) (ir.Temp, kind, bool, bool) {
@@ -108,7 +108,7 @@ func (bl *irScalarBuilder) ownerSpawn(t *ast.Call, id analysis.StdFunc) (ir.Temp
 	switch host {
 	case "Task.spawn":
 		owner = "Scope"
-	case "Task.spawn_within":
+	case "Task.spawn_with_timeout":
 		owner, arity, wait = "Scope", 3, true
 	case "Supervisor.spawn_with_end":
 		arity = 3
@@ -135,7 +135,7 @@ func (bl *irScalarBuilder) ownerSpawn(t *ast.Call, id analysis.StdFunc) (ir.Temp
 		}
 		bodies = bodies[1:]
 	}
-	anyResult := host == "Task.spawn" || host == "Task.spawn_within"
+	anyResult := host == "Task.spawn" || host == "Task.spawn_with_timeout"
 	for _, fk := range bodies {
 		if fk.tag != tagFunc || fk.comp == nil || len(funcParams(fk)) != 0 || !anyResult && funcResult(fk) != kindUnit {
 			return no()

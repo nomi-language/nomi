@@ -291,11 +291,11 @@ dropped and `on_start:` sets a new one. The count goes on from where it was
 
 Every function that returns an answer is a call: it waits for the actor. To
 give up after a while, wrap the call in
-[`Task.within`](/concurrency/#a-time-limit-and-the-first-answer):
-`Task.within(Duration.seconds(1), fn -> Limiter.take(Config.limiter))`.
+[`Task.with_timeout`](/concurrency/#a-time-limit-and-the-first-answer):
+`Task.with_timeout(Duration.seconds(1), fn -> Limiter.take(Config.limiter))`.
 
 A call belongs to its caller. If the caller stops waiting, because it was
-canceled or a `Task.within` around it ran out, its message is withdrawn: one
+canceled or a `Task.with_timeout` around it ran out, its message is withdrawn: one
 still queued is never run, and one already running is stopped. The actor
 keeps the state it had before that message.
 
