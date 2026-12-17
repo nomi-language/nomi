@@ -108,27 +108,27 @@ func (bl *irScalarBuilder) recordedOn(t *ast.Call, key string) (ir.Temp, kind, b
 	return bl.concHostEmit(t, key, funcResult(found), args.temps...)
 }
 
-// requestOn lowers std/http/host's private `request_on(incoming, timeout,
-// body, finish)`, the one call `std::http::host.run_request` makes, as a crossing
-// the VM answers (internal/vm/network.go): body takes the request's context
-// and runs on a frame under it, and finish takes its value on the caller's
-// frame.
+// requestOn lowers std/http/host's private `request_on(incoming, body,
+// finish)`, the one call `std::http::host.run_request` makes, as a crossing
+// the VM answers (internal/vm/network.go): body takes nothing and runs on a
+// frame that stops when the client goes away, and finish takes its value on
+// the caller's frame.
 func (bl *irScalarBuilder) requestOn(t *ast.Call, key string) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	if namedArgNode(t.Args) != nil || len(t.Args) != 4 {
-		panic("irbuild: requestOn: requestOn lowers std/http/host's private request_on, called only from std::http::host.run_request with an Incoming, an Int and two lambdas whose kinds lower")
+	if namedArgNode(t.Args) != nil || len(t.Args) != 3 {
+		panic("irbuild: requestOn: requestOn lowers std/http/host's private request_on, called only from std::http::host.run_request with an Incoming and two lambdas whose kinds lower")
 	}
 	args := bl.irQualLowerArgs(t)
 	if !args.ok {
 		return no()
 	}
-	body, finish := args.kinds[2], args.kinds[3]
-	if body.tag != tagFunc || body.comp == nil || len(funcParams(body)) != 1 {
-		panic("irbuild: requestOn: requestOn lowers std/http/host's private request_on, called only from std::http::host.run_request with an Incoming, an Int and two lambdas whose kinds lower")
+	body, finish := args.kinds[1], args.kinds[2]
+	if body.tag != tagFunc || body.comp == nil || len(funcParams(body)) != 0 {
+		panic("irbuild: requestOn: requestOn lowers std/http/host's private request_on, called only from std::http::host.run_request with an Incoming and two lambdas whose kinds lower")
 	}
 	if finish.tag != tagFunc || finish.comp == nil || len(funcParams(finish)) != 1 ||
 		funcParams(finish)[0] != funcResult(body) {
-		panic("irbuild: requestOn: requestOn lowers std/http/host's private request_on, called only from std::http::host.run_request with an Incoming, an Int and two lambdas whose kinds lower")
+		panic("irbuild: requestOn: requestOn lowers std/http/host's private request_on, called only from std::http::host.run_request with an Incoming and two lambdas whose kinds lower")
 	}
 	return bl.concHostEmit(t, key, funcResult(finish), args.temps...)
 }

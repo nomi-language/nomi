@@ -908,9 +908,10 @@ const (
 	// std/actors/host's Slot.run.
 	armTask
 	// armOwner is ownerSpawn and ownerSpawnAll: a spawn on a task owner,
-	// Task.spawn and Task.spawn_all on a block's Scope, a Supervisor's
-	// start, spawn_with_end and start_serving?, and a Scope's and a
-	// Closer's start and start_serving?.
+	// Task.spawn, Task.spawn_all and std's internal Task.spawn_within on a
+	// block's Scope, a Supervisor's start, spawn_with_end and
+	// start_serving?, and a Scope's and a Closer's start and
+	// start_serving?.
 	armOwner
 	// armReader is readerFromChunks.
 	armReader
@@ -926,7 +927,7 @@ var stdIntrinsicOwners = []struct {
 	members []string
 }{
 	// A block's spawns, on the Scope they take first.
-	{analysis.StdType{Module: "std/tasks", Name: "Task"}, armOwner, []string{"spawn", "spawn_all"}},
+	{analysis.StdType{Module: "std/tasks", Name: "Task"}, armOwner, []string{"spawn", "spawn_all", "spawn_within"}},
 	{analysis.StdType{Module: "std/tasks", Name: "Task"}, armTask, nil},
 	// Every other Slot function takes the ordinary route.
 	{analysis.StdType{Module: "std/actors/host", Name: "Slot"}, armTask, []string{"run"}},

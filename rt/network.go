@@ -111,23 +111,18 @@ func (in HTTPIncoming) Value() any { return in.v }
 // Done is the request's context.
 func (in HTTPIncoming) Done() context.Context { return in.done }
 
-// EnterRequest returns the frame a request's handler runs on: a child of
-// parent under the scoped execution context c (the app's Context field reads
-// it, as after a `with` of that field), floored by the deadline in force,
-// and stopped when done ends as when the task is canceled. release ends it.
-func EnterRequest(parent *Frame, done context.Context, c Context) (*Frame, func()) {
-	next := ContextWithFloor(ActiveContext(parent), c)
-	fr := EnterContext(parent, next)
-	fr, releaseDeadline := EnterDeadline(fr, next)
-	ctx, cancel := context.WithCancel(fr.ctx)
+// EnterRequest returns the frame a request runs on: a child of parent that
+// stops when done, the request's own context, ends, as when the task is
+// canceled. release ends it.
+func EnterRequest(parent *Frame, done context.Context) (*Frame, func()) {
+	ctx, cancel := context.WithCancel(parent.ctx)
 	stop := context.AfterFunc(done, cancel)
-	child := *fr
+	child := *parent
 	child.ctx = ctx
 	child.stop = stopFlag(ctx)
 	return &child, func() {
 		stop()
 		cancel()
-		releaseDeadline()
 	}
 }
 

@@ -828,13 +828,15 @@ func isTaskFunctionSymbol(fa *FileAnalysis, sym *Symbol, name string) bool {
 }
 
 // isTaskSpawnSymbol reports whether sym is one of the functions that start
-// a task a block owns and its caller must settle: `Task.spawn` or
-// `Task.spawn_all`. Every rule a block-owned task is held to (spec §16
+// a task a block owns and its caller must settle: `Task.spawn`,
+// `Task.spawn_all`, or std's internal `Task.spawn_within` under
+// `Task.within`. Every rule a block-owned task is held to (spec §16
 // *Static guarantees*) holds the batch form as it holds the single one.
 // `Owner.spawn` and `Task.spawn_each` are not: nobody need await their
 // tasks.
 func isTaskSpawnSymbol(fa *FileAnalysis, sym *Symbol) bool {
-	return isTaskFunctionSymbol(fa, sym, "spawn") || isTaskFunctionSymbol(fa, sym, "spawn_all")
+	return isTaskFunctionSymbol(fa, sym, "spawn") || isTaskFunctionSymbol(fa, sym, "spawn_all") ||
+		isTaskFunctionSymbol(fa, sym, "spawn_within")
 }
 
 func resolvedSymbol(sym *Symbol) *Symbol {
