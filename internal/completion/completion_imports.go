@@ -182,15 +182,12 @@ func seenDecls(nodes []ast.Node, sees func(ast.Visibility) bool) []publicDecl {
 // nested in it).
 func (r *completionRequest) pathSegmentCandidates() []candidate {
 	segs := r.ctx.pathSegs
-	head := r.scope.Lookup(segs[0])
-	if head == nil || head.Directory == nil {
-		return nil
-	}
-	listing := head.Directory.Listing
+	listing, _ := r.belowImport(r.scope.Lookup(segs[0]))
 	if len(segs) > 1 {
+		below := listing
 		listing = nil
-		if dir := head.Directory.Listing; dir != nil && dir.Dir != "" {
-			listing = analysis.DiskDirectory(dir.Dir, segs[1:])
+		if below != nil && below.Dir != "" {
+			listing = analysis.DiskDirectory(below.Dir, segs[1:])
 		}
 	}
 	if listing == nil {
@@ -218,20 +215,51 @@ func (r *completionRequest) reachedFileMembers(fp *ast.FilePath) []candidate {
 	if len(fp.Segments) < 2 {
 		return nil
 	}
-	head := r.scope.Lookup(fp.Segments[0].Name)
-	if head == nil || head.Directory == nil {
+	listing, path := r.belowImport(r.scope.Lookup(fp.Segments[0].Name))
+	if listing == nil {
 		return nil
 	}
 	var rest []string
 	for _, seg := range fp.Segments[1:] {
 		rest = append(rest, seg.Name)
 	}
-	d := head.Directory
-	if len(d.Path) > 0 && d.Path[0] == "std" {
-		return r.filePublicNames(append(slices.Clone(d.Path), rest...))
+	if path[0] == "std" {
+		return r.filePublicNames(append(slices.Clone(path), rest...))
 	}
-	if d.Listing == nil || d.Listing.Dir == "" {
+	if listing.Dir == "" {
 		return nil
 	}
-	return r.filePublicNamesAt(filepath.Join(append([]string{d.Listing.Dir}, rest...)...) + ".nomi")
+	return r.filePublicNamesAt(filepath.Join(append([]string{listing.Dir}, rest...)...) + ".nomi")
+}
+
+// belowImport is what is below head's name, when head is what a path-only
+// or `self` import binds, and the import's path: a directory import's
+// listing, or what is below an imported file (analysis.BelowFile), which
+// the analysis lists only for an error. Nil for any other head.
+func (r *completionRequest) belowImport(head *analysis.Symbol) (*analysis.DirectoryError, []string) {
+	if head == nil {
+		return nil, nil
+	}
+	if head.Kind == analysis.SymbolDirectory {
+		if head.Directory == nil {
+			return nil, nil
+		}
+		return head.Directory.Listing, head.Directory.Path
+	}
+	imp, ok := head.Node.(*ast.ImportStmt)
+	if head.Kind != analysis.SymbolModule || !ok || head.ModuleScope == nil || strings.Contains(head.Name, ast.PathSeparator) {
+		return nil, nil
+	}
+	path := make([]string, len(imp.ModulePath))
+	for i, node := range imp.ModulePath {
+		path[i] = ast.ImportNodeName(node)
+	}
+	var stdNames []string
+	if r.env.Std != nil {
+		for name := range r.env.Std.Modules {
+			stdNames = append(stdNames, name)
+		}
+		sort.Strings(stdNames)
+	}
+	return analysis.BelowFile(r.projectRoot(), path, stdNames), path
 }

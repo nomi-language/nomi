@@ -131,14 +131,18 @@
 // another package's. `import std`, and a package's or dependency's name
 // alone with no file of that name, are their roots.
 //
-// defineDirectoryImport binds a SymbolDirectory, and an import of a file
-// binds a SymbolModule, each with a DirectoryBinding that holds what is
-// below the name (the directory; below a file, the directory beside it or
-// a package's root, or a std module's nested modules) and, per path use,
-// the file it reaches (reachBelow, through resolveImportOrMiss and
-// resolveStdlibImport as the longer import would). A nested import's
-// entries shadow a file-level one's. An unresolvable use keeps its error in
-// the binding, reported at each site.
+// defineDirectoryImport binds a SymbolDirectory with a DirectoryBinding
+// that holds the directory's listing and, per path use, the file it
+// reaches (reachBelow, through resolveImportOrMiss and resolveStdlibImport
+// as the longer import would). An import of a file binds a SymbolModule,
+// which has a DirectoryBinding only when its scope writes a path below its
+// name, and that binding lists nothing: what is below a file (the
+// directory beside it, a package's root, or a std module's nested
+// modules) is worked out by belowFileAt only for a path that names no
+// file, and for the language server (BelowFile), so an import with no
+// path below it reads no directory. A nested import's entries shadow a
+// file-level one's. An unresolvable use keeps its error in the binding,
+// reported at each site.
 //
 // Discovery (importsOf) appends each import's reached paths, so it loads
 // exactly the files a path below an import's name reaches, and every
@@ -160,8 +164,8 @@
 // what is above the files and writes their paths, and which markUnbound
 // keeps out of the unused-import check (collidesWithImportedModule reports
 // the order when the import came first). The language server completes a
-// path one segment at a time from the binding's listing and the disk
-// (pathSegmentCandidates; a path with no member never parses, so
+// path one segment at a time from a directory import's listing, or
+// BelowFile below a file, and the disk (pathSegmentCandidates; a path with no member never parses, so
 // pathBeforeWord reads it from the text), and applies every PathAtUseCode
 // fix in `source.fixAll`.
 //

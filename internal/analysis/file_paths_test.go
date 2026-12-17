@@ -608,3 +608,61 @@ end
 		"7:9: `pages::abut` names no file: pages has no abut.nomi below it; did you mean `pages::about`?",
 		"3:10: imported module 'jobs' is unused — remove the import")
 }
+
+// An import lists nothing below its name to check a program: not for a
+// file whose scope writes no path below its name (std's, a project file
+// beside a directory of its name, a package's file of its name), and not
+// for a path that reaches its file. Only a path that names no file lists
+// what is there, for its message.
+func TestFilePath_AnImportListsNothingBelowItsName(t *testing.T) {
+	listings := func(main string) (int64, []string) {
+		var errs []string
+		n := analysis.CountDirectoryListingsForTest(func() { errs = directoryImportErrors(t, main) })
+		return n, errs
+	}
+	for _, main := range []string{`import
+    std::io
+    std::http.{self, Method}
+    views::admin::users
+    db::notifications
+    pages
+end
+
+fn main()
+    io.print("${notifications.count()}${pages.title()}")
+    _ = users.render(users.UserDetail{name: "a"})
+    _ = http.Method.Get
+    _ = Method.Get
+end
+`, `import
+    std::jobs
+    pages
+end
+
+fn main()
+    _ = jobs::testing.JobState.Running
+    _ = pages::about.text()
+end
+`} {
+		n, errs := listings(main)
+		if len(errs) != 0 {
+			t.Fatalf("the front end rejects it:\n  %s", strings.Join(errs, "\n  "))
+		}
+		if n != 0 {
+			t.Errorf("checking it listed %d directories, want 0:\n%s", n, main)
+		}
+	}
+	// The counter counts: a path that names no file lists what is below.
+	n, errs := listings(`import pages
+
+fn main()
+    _ = pages::abut.text()
+end
+`)
+	if len(errs) == 0 {
+		t.Fatal("the front end admits a path that names no file")
+	}
+	if n == 0 {
+		t.Errorf("a path that names no file listed nothing; got %v", errs)
+	}
+}

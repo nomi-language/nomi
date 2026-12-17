@@ -29,8 +29,12 @@ import (
 // `jobs::testing` is std::jobs::testing; after `import sqlite` (a
 // dependency's file of its own name), `sqlite::jobs` is jobs.nomi at that
 // package's root. `.` after a name reaches a member of the file, `::`
-// another file. The binding's DirectoryBinding holds P, what is below the
-// name, and the file each path reaches.
+// another file. The binding's DirectoryBinding holds P, a directory's
+// listing, and the file each path reaches. A file import has one only when
+// a path is written below its name, and lists what is below the file only
+// when a path names no file there (reachError) or the language server asks
+// (BelowFile), so an import with no path below it reads no directory
+// (TestFilePath_AnImportListsNothingBelowItsName).
 //
 // The import's PathUses, which the parser collects from the file's text,
 // are the paths below the name. reachBelow resolves each of them as the
@@ -71,18 +75,17 @@ func (imp ImportedPath) what() string {
 
 // DirectoryBinding is what is below the name a path-only or `self` import
 // binds: a directory import's directory (SymbolDirectory), or what is below
-// an imported file (SymbolModule).
+// an imported file (SymbolModule). An import of a file has one only when
+// its scope writes a path below its name (PathUses).
 type DirectoryBinding struct {
 	// Path is the import's path as resolution reads it: `views/admin`,
 	// `std`, `std/jobs`, or a package's name.
 	Path []string
 	// Spelled is the path as written, `views::admin`.
 	Spelled string
-	// Listing is what is below the name: what the directory holds; below a
-	// file, the directory where the file's path with one more segment is
-	// looked for (views/admin/ below views/admin.nomi, a package's root
-	// below its file of the package's name), or the std modules nested in
-	// a std module. Empty when nothing is below a file.
+	// Listing is what a directory import's directory holds. Nil below a
+	// file, where it is worked out from Path when an error or the language
+	// server asks (BelowFile).
 	Listing *DirectoryError
 	// Reached maps each use path the import's scope writes (`users`,
 	// `reports::daily`) to the binding of the file it reaches.
@@ -359,6 +362,7 @@ func (b *builder) directoryOf(path []string, miss *importMiss) *DirectoryError {
 // when path names no directory.
 func (b *builder) listDirectory(root string, path []string) *DirectoryError {
 	if b.loader != nil {
+		noteDirectoryListing()
 		if _, err := b.loader(root, path); err != nil {
 			var dir *DirectoryError
 			if errors.As(err, &dir) {
@@ -374,12 +378,19 @@ func (b *builder) listDirectory(root string, path []string) *DirectoryError {
 // nested below it, each spelled from there with `::` (`storage::testing`
 // below the root, `testing` below `storage`).
 func (b *builder) stdDirectory(module []string) *DirectoryError {
+	return stdDirectoryOf(b.publicStdModules(), module)
+}
+
+// stdDirectoryOf is stdDirectory over modules, the std modules a program
+// may import.
+func stdDirectoryOf(modules []string, module []string) *DirectoryError {
+	noteDirectoryListing()
 	prefix := ""
 	if len(module) > 0 {
 		prefix = strings.Join(module, ast.PathSeparator) + ast.PathSeparator
 	}
 	out := &DirectoryError{}
-	for _, name := range b.publicStdModules() {
+	for _, name := range modules {
 		if rest, ok := strings.CutPrefix(name, prefix); ok {
 			out.Files = append(out.Files, rest)
 		}
@@ -387,25 +398,44 @@ func (b *builder) stdDirectory(module []string) *DirectoryError {
 	return out
 }
 
-// belowFile is what is below path, an import's path that names a file:
-// the directory where `import path::name` looks for name.nomi, or the std
-// modules nested in a std module. Empty when there is nothing.
+// belowFile is what is below path, an import's path that names a file
+// (belowFileAt with the builder's package, loader and std).
 func (b *builder) belowFile(path []string) *DirectoryError {
-	path = b.stdlibSiblingPath(path)
-	if path[0] == "std" {
-		return b.stdDirectory(path[1:])
+	return belowFileAt(b.packageIndex, b.inPackage, b.currentPackageName, b.projectRoot,
+		b.stdlibSiblingPath(path), b.publicStdModules, b.listDirectory)
+}
+
+// BelowFile is what is below path, an import's path that names a file,
+// in the program rooted at projectRoot, read from the disk: what the
+// language server offers after `name::` (belowFileAt). stdNames are std's
+// module names (`io`, `jobs/testing`).
+func BelowFile(projectRoot string, path []string, stdNames []string) *DirectoryError {
+	current := ""
+	if m, err := LoadManifest(projectRoot); err == nil {
+		current = m.Name
 	}
-	t := b.importDest(append(slices.Clone(path), "_"))
+	index, _ := BuildPackageIndex(projectRoot)
+	return belowFileAt(index, "", current, projectRoot, path, func() []string { return publicStdModulesOf(stdNames) }, DiskDirectory)
+}
+
+// belowFileAt is what is below path, an import's path that names a file,
+// in package in of the index: the directory where `import path::name`
+// looks for name.nomi, or the std modules nested in a std module. Empty
+// when there is nothing. list answers a directory, the loader's or the
+// disk's; the directory beside a file of its name is the disk's, since a
+// loader answers that path with the file.
+func belowFileAt(ix PackageIndex, in, self, projectRoot string, path []string, stdModules func() []string, list func(root string, dir []string) *DirectoryError) *DirectoryError {
+	if path[0] == "std" {
+		return stdDirectoryOf(stdModules(), path[1:])
+	}
+	t := ix.target(in, self, projectRoot, append(slices.Clone(path), "_"))
 	dir := t.rest[:len(t.rest)-1]
 	var listing *DirectoryError
-	if slices.Equal(dir, b.importDest(path).rest) {
-		// The directory beside the file of its name, which the loader
-		// would answer with the file.
+	if slices.Equal(dir, ix.target(in, self, projectRoot, path).rest) {
 		listing = DiskDirectory(t.root, dir)
 	} else {
-		// A package's root, below its file of the package's name, which
-		// the loader may hold in memory.
-		listing = b.listDirectory(t.root, dir)
+		// A package's root, below its file of the package's name.
+		listing = list(t.root, dir)
 	}
 	if listing == nil {
 		return &DirectoryError{}
@@ -418,8 +448,13 @@ func (b *builder) belowFile(path []string) *DirectoryError {
 // module IsPublicStdModule answers for. A module of std's plumbing
 // (`fs::host`) declares nothing public.
 func (b *builder) publicStdModules() []string {
+	return publicStdModulesOf(b.stdlibModuleNames())
+}
+
+// publicStdModulesOf is publicStdModules of names, std's module names.
+func publicStdModulesOf(names []string) []string {
 	var out []string
-	for _, name := range b.stdlibModuleNames() {
+	for _, name := range names {
 		if IsPublicStdModule(name) {
 			out = append(out, strings.ReplaceAll(name, "/", ast.PathSeparator))
 		}
@@ -545,6 +580,9 @@ func (b *builder) reachError(bound *Symbol, segs []string, miss *importMiss) Typ
 	parent := segs[:len(segs)-1]
 	leaf := segs[len(segs)-1]
 	listing := bound.Directory.Listing
+	if bound.Kind != SymbolDirectory {
+		listing = b.belowFile(bound.Directory.Path)
+	}
 	if len(parent) > 0 {
 		listing = nil
 		if !miss.std {

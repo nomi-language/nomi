@@ -142,3 +142,19 @@ func noteStdFuncSearch() {
 		stdFuncSearches.Add(1)
 	}
 }
+
+// countingDirectoryListings turns on directoryListings, which counts the
+// directories resolution lists: on disk (DiskDirectory), from the loader
+// (listDirectory) and from std's modules (stdDirectoryOf). Only a test
+// counts (TestFilePath_AnImportListsNothingBelowItsName).
+var (
+	countingDirectoryListings atomic.Bool
+	directoryListings         atomic.Int64
+)
+
+// noteDirectoryListing counts one directory listed, when counting is on.
+func noteDirectoryListing() {
+	if countingDirectoryListings.Load() {
+		directoryListings.Add(1)
+	}
+}

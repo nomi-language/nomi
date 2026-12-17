@@ -3941,10 +3941,11 @@ func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
 			b.reportMissingModule(n, n.ModulePath, miss)
 		}
 		sym.ModuleScope = modScope
-		if modScope != nil || miss == nil {
+		if (modScope != nil || miss == nil) && len(n.PathUses) > 0 {
 			// A path below the file's name reaches a file as one below a
-			// directory's does (spec §14 *Directory imports*).
-			sym.Directory = pathBinding(n, modPathStrings, b.belowFile(modPathStrings))
+			// directory's does (spec §14 *Directory imports*). What is
+			// below the file is listed only for an error (reachError).
+			sym.Directory = pathBinding(n, modPathStrings, nil)
 		}
 		b.recordImportPath(n, modPathStrings, sym)
 		shortBound := b.bindShortName(scope, sym, n)
@@ -4334,8 +4335,8 @@ func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
 					Node:        n,
 					ModuleScope: modScope,
 				}
-				if modScope != nil {
-					sym.Directory = pathBinding(n, modulePath, b.belowFile(modulePath))
+				if modScope != nil && len(n.PathUses) > 0 {
+					sym.Directory = pathBinding(n, modulePath, nil)
 				}
 				shortBound := b.bindShortName(scope, sym, n)
 				b.define(sym.Pos, sym)
