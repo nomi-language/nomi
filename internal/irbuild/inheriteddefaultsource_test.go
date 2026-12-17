@@ -69,12 +69,11 @@ end
 end
 
 pub struct App
-    context: Context
     greeting: String
 end
 
 fn boot() -> Result<App, String>
-    Ok(App{context: Context.root(), greeting: "hello"})
+    Ok(App{greeting: "hello"})
 end
 
 ` + widget + `

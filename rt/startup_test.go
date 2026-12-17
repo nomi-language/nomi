@@ -41,14 +41,3 @@ func TestBootCleanupAttemptsAllInReverseOrder(t *testing.T) {
 		t.Fatal("cleanup ran twice")
 	}
 }
-
-func TestScopedContextDoesNotChangeParent(t *testing.T) {
-	fr := NewFrame(context.Background())
-	child := EnterContext(fr, ContextRoot())
-	if fr.app != nil || child.app == nil || child.app.context == nil {
-		t.Fatal("context override mutated parent")
-	}
-	if EnterScope(child).app != child.app {
-		t.Fatal("scope lost context")
-	}
-}

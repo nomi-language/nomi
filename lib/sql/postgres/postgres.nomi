@@ -14,9 +14,9 @@
 //# of its own (an interval, an enum) as its text. A time is kept to the
 //# microsecond, as Postgres stores it.
 //#
-//# A task stopped while a statement runs (a canceled task, a passed
-//# `Context.with_timeout` deadline) stops at the next wait, within a tenth
-//# of a second; the statement is canceled on the server and the
+//# A task stopped while a statement runs (canceled, or past the time a
+//# `Task.with_timeout` around it gives) stops at the next wait, within a
+//# tenth of a second; the statement is canceled on the server and the
 //# connection stays usable. A transaction holds one connection of the pool
 //# until it ends; a transaction inside one is a savepoint. A constraint
 //# error names the constraint as Postgres does, and a not-null violation as
@@ -88,8 +88,8 @@ pub opaque struct Listener
     handle: ListenHandle
 
     /// The next notification, waiting for one as long as it takes. A
-    /// `Context.with_timeout` deadline or a canceled task stops the wait,
-    /// and the listener still works. After `close` it is `Err(.Closed)`.
+    /// canceled task stops the wait, as does a `Task.with_timeout` around
+    /// it, and the listener still works. After `close` it is `Err(.Closed)`.
     pub fn wait(listener: Listener) -> Result<Notification, sql.Error>
         h = listener.handle
         if closing?(h) then return Err(sql.Error.Closed)

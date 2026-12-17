@@ -21,7 +21,7 @@
 //#
 //# A read waits on the server for at most `poll` before it is tried
 //# again, so a task waiting on a slow statement or a quiet listener reaches
-//# a safe point that often, where a stop or a passed deadline takes effect.
+//# a safe point that often, where a stop takes effect.
 //# Each read and write sets the connection's own deadline first, so the
 //# deadline std::net sets when the task that dialed a pooled connection
 //# ends does not stop the reads and writes after it.

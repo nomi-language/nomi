@@ -6,8 +6,9 @@ end
 /// A type passed as a value.
 ///
 /// A type name is a `Type<T>` value only where a `Type<T>` is expected, as
-/// in `Context.value(context, TraceId)`. Anywhere else the name keeps its
-/// meaning as a zero-sized value or a constructor.
+/// in a call of `fn first_of<T>(xs: List<T>, _type: Type<T>)` written
+/// `first_of(ids, TraceId)`. Anywhere else the name keeps its meaning as a
+/// zero-sized value or a constructor.
 /// Two witnesses are equal when they name the same type, and a witness
 /// inspects as `Type<TraceId>`.
 pub host type Type<T> end

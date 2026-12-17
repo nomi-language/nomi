@@ -19,7 +19,7 @@ type Type interface {
 
 // PrimitiveType represents a type with no Nomi-visible structure: a built-in
 // primitive (`Int`, `String`, `Unit`, ...) or a non-generic `host type`
-// (`Regex`, `Context`, a user's `host type Handle`).
+// (`Regex`, `Dynamic`, a user's `host type Handle`).
 //
 // The two differ in identity. A built-in is one process-wide singleton below,
 // with no Origin, and is identified by pointer: `pub host type Int` in

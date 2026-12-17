@@ -44,7 +44,7 @@ package vm
 // operands boxed from their banks into rt values and unboxed back into
 // the destination's bank. Those handlers are the machine's implementations of
 // iteration, assertions, construction of collections and ranges,
-// projections, `try`, defers, once cells, app fields, Context, Debug and
+// projections, `try`, defers, once cells, app fields, Debug and
 // Display rendering, and the dispatched and indirect calls opCallV leaves
 // to them (valuecall.go).
 // The boxing seam is here so an instruction kind can move from `opIR` to a
@@ -266,7 +266,7 @@ type code struct {
 	// tails is the set of calls that transfer instead of calling.
 	tails map[*ir.Call]bool
 	// guard says an activation needs its exit hooks: the function registers
-	// deferred calls or rebinds the Context, whose deadlines must end.
+	// deferred calls.
 	guard bool
 	// boot says the function is an entry boot this program records: an
 	// activation of it runs on a boot frame (rt.EnterBoot), however it was
@@ -435,7 +435,7 @@ func (m *Machine) compile(f *ir.Func) (c *code) {
 // caller's end, its parameters are the caller's operands' registers, its
 // tail calls replace it (opSwitch, opTailV), and it has no entry hooks.
 func (m *Machine) compileBody(f *ir.Func, site *inlineSite) *code {
-	c := &code{fn: f, boot: site == nil && m.isBootFunc(f), guard: needsExitHooks(f)}
+	c := &code{fn: f, boot: site == nil && m.isBootFunc(f), guard: funcDefers(f)}
 	cp := &compiler{m: m, c: c, site: site, blocks: map[ir.BlockID]int{},
 		ksIndex: map[string]uint32{}, kwIndex: map[uint64]uint32{}, calleeI: map[*ir.Func]uint32{}}
 	cp.assignRegisters()
@@ -1443,25 +1443,8 @@ func (cp *compiler) hostSite(n *ir.Call) (*ir.Call, []ir.Temp, bool) {
 	return inner, args, true
 }
 
-// needsExitHooks reports whether f registers deferred calls or rebinds the
-// Context, whose activation runs exit hooks (code.guard).
-func needsExitHooks(f *ir.Func) bool {
-	for _, b := range f.Blocks() {
-		for _, in := range b.Instrs() {
-			switch n := in.(type) {
-			case *ir.Defer:
-				return true
-			case *ir.Store:
-				if n.Kind() == ir.StoreContext {
-					return true
-				}
-			}
-		}
-	}
-	return false
-}
-
-// funcDefers reports whether f registers a deferred call anywhere.
+// funcDefers reports whether f registers a deferred call anywhere, which is
+// what makes its activation run exit hooks (code.guard).
 func funcDefers(f *ir.Func) bool {
 	for _, b := range f.Blocks() {
 		for _, in := range b.Instrs() {

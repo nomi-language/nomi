@@ -115,12 +115,10 @@ func (m *Machine) supervisedBody(name string, pos ir.Pos, arg any) (*functionVal
 	}, nil
 }
 
-// supervisedOn is f as the body of a supervised task running on fr. The
-// task starts from the fields f kept (rt.WithKeptFields at the spawn) with
-// their context's deadline dropped, since a supervised task outlives the
-// work that spawned it (rt's supervisorEnroll), so f runs under fr's fields
-// as they are rather than entering its own again, which would bring the
-// deadline back.
+// supervisedOn is f as a function a supervised task running on fr calls:
+// its body, or the end run once it has ended. The task starts from the
+// fields its body kept (rt.WithKeptFields at the spawn), and f runs under
+// fr's fields as they are rather than entering its own.
 func (f *functionValue) supervisedOn(fr *rt.Frame) *functionValue {
 	if f.kept == nil {
 		return f

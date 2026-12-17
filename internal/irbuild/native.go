@@ -375,7 +375,7 @@ type gen struct {
 	// the program's module walk; see irRetryWalkOnlyTestBodies.
 	irTestRetries []irTestRetry
 	// irBoot is set while irBootRetain builds the program boot's body. That
-	// body admits Context values.
+	// body admits a boot result's struct (irBootStructKind).
 	irBoot bool
 	// irTable is the shared IR's type and declaration table for this
 	// compilation unit: the interning arena that gives a Nomi type and a Nomi

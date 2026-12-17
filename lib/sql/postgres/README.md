@@ -102,8 +102,8 @@ effects --write` writes them into a project's `[effects]` tables.
   so it runs in one round trip after that; a statement with no parameters
   given to `exec` is sent as a simple query, which may hold several
   statements, as a migration does.
-- A task that is canceled, or whose `Context.with_timeout` deadline
-  passes, while a statement runs stops within a tenth of a second. The
+- A task that is canceled while a statement runs, by `Task.cancel` or by a
+  `Task.with_timeout` around it, stops within a tenth of a second. The
   statement is canceled on the server, and the connection stays usable:
   the next statement on it reads what the server still sent for the
   stopped one first.

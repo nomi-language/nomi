@@ -132,11 +132,10 @@ impl Logger for Console
     end
 end
 struct App
-    life:Context
 logger:Logger
 end
 fn boot() ->Result<App, String>
-    Ok(App{life:Context.root(),logger:Console{}})
+    Ok(App{logger:Console{}})
 end
 fn main()
     Logger.log(App.logger,"hi")

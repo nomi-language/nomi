@@ -26,7 +26,6 @@ var stdNames = []string{
 	"std::compiler",
 	"std::compress",
 	"std::contains",
-	"std::context",
 	"std::convert",
 	"std::csv",
 	"std::currency",

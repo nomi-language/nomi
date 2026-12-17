@@ -1626,12 +1626,10 @@ func vmFirstWords(s string, n int) string {
 // vmHandleLeaves are values no literal in a retained body's parameters
 // builds: an idle Supervisor, which std's flush bodies receive, an empty
 // Map, which a generic body handing its parameters to Map.get receives as
-// both the map and the key, and a root Context, which std's deadline bodies
-// hand to Context.deadline, an empty Reader and standard output, which
+// both the map and the key, an empty Reader and standard output, which
 // std/io's stream bodies hand to their host calls, and a File that is not
-// open, which File's bodies hand to theirs (each answers Closed). A `Type<T>` witness is
-// typed per parameter (vmLeafForType), because it shares signatures with a
-// Context.
+// open, which File's bodies hand to theirs (each answers Closed). A `Type<T>`
+// witness is typed per parameter (vmLeafForType).
 //
 // Each is a vmBuildLeaf, built where the probe runs: the supervisor joins
 // rt's supervisor registry, and a probe in a virtual-time bubble
@@ -1643,7 +1641,6 @@ func vmHandleLeaves() []any {
 		vmBuildLeaf(func() any { return rt.ReaderFromText("") }),
 		vmBuildLeaf(func() any { return rt.IOStdout() }),
 		vmBuildLeaf(func() any { return rt.File{} }),
-		vmBuildLeaf(func() any { return rt.ContextRoot() }),
 	}
 }
 
@@ -1719,9 +1716,7 @@ func vmLeafForType(ty *ir.ValType) (any, bool) {
 	case ir.KindBytes:
 		return rt.Bytes("A"), true
 	case ir.KindHandle:
-		// A `Type<T>` witness beside a Context in one signature
-		// (`Context.value(c, witness)`) cannot share the Context's trial
-		// leaf. Any witness runs such a body.
+		// Any `Type<T>` witness runs a body that takes one.
 		if ty.Sym().Name() == "type.Type" {
 			return rt.Type[any]{TID: &rt.TIDInt}, true
 		}

@@ -2207,7 +2207,7 @@ end
 // single line and round-trips unchanged.
 func TestFormat_EmptyConformanceBlock(t *testing.T) {
 	src := `pub struct AppEnv
-    context: Context
+    port: Int
 end
 
 impl AppLike for AppEnv end
@@ -4772,7 +4772,7 @@ end
 
 func TestFormat_ImportGroups_BlankLineCollapses(t *testing.T) {
 	src := `import
-    std::context.Context
+    std::calendar.Days
     std::duration.Duration
 end
 
@@ -4787,7 +4787,7 @@ fn main()
 end
 `
 	want := `import
-    std::context.Context
+    std::calendar.Days
     std::duration.Duration
     std::io
     std::startup.Startup

@@ -74,12 +74,12 @@ test "a Map entering an Iter of interface values"
     assert shown({1 => 2}) == ["(1, 2)"]
 end
 
-test "a Context in an Option and a task's outcome"
-    assert Some(Context.root()) is Some(_)
+test "a function in an Option and a task's outcome"
+    assert Some(fn -> 1) is Some(_)
 
     n =
         concurrent scope
-            t = Task.spawn(scope, fn -> Context.root())
+            t = Task.spawn(scope, fn -> fn -> 1)
             Iter.count([Task.outcome(t)])
         end
 

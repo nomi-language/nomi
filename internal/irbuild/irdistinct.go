@@ -456,7 +456,7 @@ func stdSpecOf(d *typeDef) (origin, nomi string, ok bool) {
 			return spec.origin, spec.nomi, true
 		}
 	}
-	// An origin-identified std `host type` (`Regex`, `Context`) is likewise
+	// An origin-identified std `host type` (`Regex`, `Dynamic`) is likewise
 	// one process-wide typeDef, named by its declaring module: a host handle's
 	// TypeName (`regex.Regex`) is what the VM dispatches its Debug impl on.
 	for i, hd := range stdHostDefs() {

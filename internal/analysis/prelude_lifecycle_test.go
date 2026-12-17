@@ -17,16 +17,14 @@ func TestPreludeLifecycleProject(t *testing.T) {
 	path := filepath.Join(root, "main.nomi")
 	src := `import std::calendar.Date
  struct App
-     context: Context
  count: Int
  end
  fn boot(startup: Startup) -> Result<App, String>
-  Ok(App{context: Context.root(), count: Map.size(startup.env)})
+  Ok(App{count: Map.size(startup.env)})
  end
  fn main()
   _ = Date.new(2024, 1, 2)
   _ = Int.to_string(App.count)
-  _ = Context.deadline(App.context)
  end
  `
 	if err := os.WriteFile(path, []byte(src), 0600); err != nil {

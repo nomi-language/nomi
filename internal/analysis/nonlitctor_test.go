@@ -47,8 +47,8 @@ func errorTexts(t *testing.T, src string) []string {
 // plus the plain matching case.
 //
 // Order-independence is REQUIRED rather than incidental: the motivating
-// program declares `struct MyApp { context, port }` and calls
-// `MyApp(defaults())` where `defaults() -> {port: Int, context: Context}`. The
+// program declares `struct MyApp { name, port }` and calls
+// `MyApp(defaults())` where `defaults() -> {port: Int, name: String}`. The
 // reversed row is that program's shape reduced to two scalars, and it is the
 // row that would fail if the match were positional.
 func TestStructCallForm_RecordArgumentAccepted(t *testing.T) {

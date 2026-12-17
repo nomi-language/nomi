@@ -478,7 +478,7 @@ end
 A brace inside a comment opens nothing
 ================================================================================
 
-// {port: Int, context: Context}", naming as unacceptable
+// {port: Int, host: String}", naming as unacceptable
 fn f()
     1
 end

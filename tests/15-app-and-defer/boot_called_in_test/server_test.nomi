@@ -45,11 +45,11 @@ test "outside a test, a call of boot is refused"
     diagnostics = compiler.check(
         """
         pub struct App
-          context: Context
+          name: String
         end
 
         pub fn boot() -> Result<App, String>
-          Ok(App{context: Context.root()})
+          Ok(App{name: "app"})
         end
 
         fn restart() -> Result<App, String>

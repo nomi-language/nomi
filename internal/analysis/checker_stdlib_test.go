@@ -1440,44 +1440,6 @@ end
 	expectNoStdlibErrors(t, errs)
 }
 
-// TestChecker_BareContextWithoutAppFieldErrors_WithStdlib: even when the
-// stdlib's `Context` type is loaded (so ContextType is non-nil),
-// referencing `context` bare must error. Context is read through an
-// app field, `^context`.
-func TestChecker_BareContextWithoutAppFieldErrors_WithStdlib(t *testing.T) {
-	src := `
-struct Config
-    context: Context
-end
-
-fn demo() -> Context
-  context
-end
-`
-	_, errs := checkSourceWithStdlib(src)
-	expectStdlibError(t, errs, "context")
-}
-
-// TestChecker_AcceptsAppContextField: an application type's Context field is
-// read as `App.context`, in a file with no boot as well, since the read
-// names its type.
-func TestChecker_AcceptsAppContextField(t *testing.T) {
-	src := `
-
-struct App
-  context: Context
-end
-
-fn read() -> Context
-  App.context
-end
-`
-	fa, _ := checkSourceWithStdlib(src)
-	if len(fa.TypeErrors) != 0 {
-		t.Fatalf("expected no type errors for App.context, got: %v", fa.TypeErrors)
-	}
-}
-
 // An interface-impl method must not collide with a same-name ordinary
 // function brought into scope by a selective import. Universal Debug
 // synthesizes `impl Debug for A { fn inspect }` for every declared type;

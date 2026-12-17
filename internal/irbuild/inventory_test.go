@@ -40,7 +40,6 @@ var stdlibInventory = []stdModuleRow{
 	{module: "compiler", permanent: true},
 	{module: "contains"},
 	{module: "currency"},
-	{module: "context"},
 	{module: "convert"},
 	{module: "debug"},
 	{module: "decimal"},

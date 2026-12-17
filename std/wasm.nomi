@@ -286,8 +286,8 @@ end
 /// would wait for itself.
 ///
 /// A call into an instance is one call into the host, which a stop does
-/// not interrupt: when the task stops while the call runs (canceled, past
-/// its context's deadline, or past a test case's time), before the
+/// not interrupt: when the task stops while the call runs (canceled, or
+/// past a test case's time), before the
 /// function is called or while it runs, the function still runs to its
 /// end, as a deferred call does, waits included, and replaces the state as
 /// at any other time; the task stops once the instance's call returns. An

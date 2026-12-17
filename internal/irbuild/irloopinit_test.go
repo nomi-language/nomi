@@ -86,7 +86,6 @@ import std::io.Reader
 import lib
 
 pub struct App
-    context: Context
     total: Int
     stepped: Int
 end
@@ -108,7 +107,7 @@ fn boot() -> Result<App, String>
         if n >= k then break n
         n + 3
     end)
-    Ok(App{context: Context.root(), total:, stepped: steps(10)})
+    Ok(App{total:, stepped: steps(10)})
 end
 
 fn main()
@@ -167,7 +166,6 @@ func TestIRLoopInInitializer_GroupBootAndSetup(t *testing.T) {
 	src := `import std::io
 
 pub struct App
-    context: Context
     base: Int
 end
 
@@ -177,7 +175,7 @@ pub fn boot() -> Result<App, String>
         if i > 5 then break i * 10
         i + 1
     end)
-    Ok(App{context: Context.root(), base:})
+    Ok(App{base:})
 end
 
 fn main() end

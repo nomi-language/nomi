@@ -16,13 +16,13 @@ const appFieldHoverSrc = `import
 end
 
 struct Cfg
-  context: Context
+  port: Int
 
   tag: String
 end
 
 fn boot() -> Result<Cfg, String>
-  Ok(Cfg{context: Context.root(), tag: "hi"})
+  Ok(Cfg{port: 1, tag: "hi"})
 end
 
 fn main()
@@ -111,7 +111,7 @@ func TestAnalyze_AppFieldReadHovers(t *testing.T) {
 	ownerPos := appFieldCol(t, appFieldHoverSrc, "Cfg.tag", 1)
 	cfgPos := appFieldCol(t, appFieldHoverSrc, "Result<Cfg", 1)
 	cfgPos.Col += len("Result<")
-	wantCfg := "```nomi\nstruct Cfg\n    context: Context\n    tag: String\nend\n```"
+	wantCfg := "```nomi\nstruct Cfg\n    port: Int\n    tag: String\nend\n```"
 	if typeName := hoverdoc.At(fa, nil, appFieldHoverSrc, cfgPos); typeName != wantCfg {
 		t.Fatalf("CONTROL: hover on the type name `Cfg` = %q, want %q", typeName, wantCfg)
 	}
@@ -148,11 +148,10 @@ const twoBootHoverSrc = `import std::io
 
 struct App
   logger: String
-  context: Context
 end
 
 fn boot() -> Result<App, String>
-  Ok(App{logger: "app", context: Context.root()})
+  Ok(App{logger: "app"})
 end
 
 fn label() -> String

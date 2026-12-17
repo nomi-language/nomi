@@ -330,8 +330,8 @@ pub host type Task<T>
     /// Waits for `task`, as `Task.await` does, and returns how it ended as
     /// a value: `Completed` with the body's value, `Canceled`, or `Failed`
     /// with the fault that ended the body. It never traps with the task's
-    /// failure. Under a deadline of the caller's own that has passed, it
-    /// ends with that deadline's error, as any wait does.
+    /// failure. A caller that is itself canceled while it waits stops, as
+    /// it does in any wait.
     ///
     /// Use it to read a task you canceled, and to report a task's failure
     /// where `Task.await` would trap with it.

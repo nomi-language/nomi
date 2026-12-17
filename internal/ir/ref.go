@@ -30,14 +30,8 @@ const (
 	// RefTypeWitness reads the witness for a type parameter — the dictionary
 	// argument type-parameter dispatch is passed. Owner: witnessRef.
 	RefTypeWitness
-	// RefContext reads the app's Context field, which answers the ACTIVE
-	// execution context rather than a published value: a supervised task's
-	// frame carries its context without the spawning call's deadline, and a
-	// rebind replaces it for the rest of the activation. The symbol names the
-	// field. Owner: appFieldRead.
-	RefContext
-	// RefScope reads the running scope — the app fields, Context and deadline
-	// in force at this point — into a handle a StoreScope restores. A block
+	// RefScope reads the running scope — the app fields in force at this
+	// point — into a handle a StoreScope restores. A block
 	// that writes an app field reads it before its first write and restores
 	// it at its exit, so the write holds for the block alone. The symbol
 	// names the block's scope. Owner: scopedBlock.
@@ -56,8 +50,6 @@ func (k RefKind) String() string {
 		return "func"
 	case RefTypeWitness:
 		return "witness"
-	case RefContext:
-		return "context"
 	case RefScope:
 		return "scope"
 	}
@@ -92,12 +84,6 @@ func NewRefAppField(pos Pos, dst Temp, field *Symbol) *Ref {
 // NewRefFunc takes a function as a value.
 func NewRefFunc(pos Pos, dst Temp, fn *Symbol) *Ref {
 	return newRef(pos, dst, RefFunc, fn, "NewRefFunc")
-}
-
-// NewRefContext reads the active execution context through the field that
-// names it.
-func NewRefContext(pos Pos, dst Temp, field *Symbol) *Ref {
-	return newRef(pos, dst, RefContext, field, "NewRefContext")
 }
 
 // NewRefScope reads the running scope for a later StoreScope.
@@ -164,10 +150,8 @@ func (r *Ref) Forces() bool { return r.kind == RefOnce }
 // ANSWER is stable — which is exactly why the two predicates are separate: a
 // consumer may reuse a `once` read it has already performed and may not reuse
 // an app-field read across a rebinding.
-//
-// RefContext is volatile for the same reason: a Context rebind replaces it.
 func (r *Ref) Volatile() bool {
-	return r.kind == RefAppField || r.kind == RefContext || r.kind == RefScope
+	return r.kind == RefAppField || r.kind == RefScope
 }
 
 // Stable reports whether this read is free to duplicate, reorder and reuse:

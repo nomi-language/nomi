@@ -5,8 +5,8 @@ package irbuild
 //
 // `unloweredReason` reads a declaration's refusal list rather than
 // synthesizing a placeholder from the type's name. So
-// `struct Config { context: Context, … }` reports
-// `non-scalar field type | Config.context: Context` at its declaration and at
+// `struct Config { handle: Handle, … }` reports
+// `non-scalar field type | Config.handle: Handle` at its declaration and at
 // every use site, instead of `unlowered type | Config` at each use. The
 // blocker tally then names the root cause (a generic type, a stdlib value
 // type, a payload shape) rather than the position a use of it appeared in.

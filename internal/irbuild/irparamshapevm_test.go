@@ -199,8 +199,7 @@ func v12RunWithRecordedShapes(t *testing.T, label string, entries []vmProbeEntry
 			continue
 		}
 		// A boot starts on a boot frame, as TestIRRetainedPopulationRuns does;
-		// its two parameters are the startup snapshot and a root Context,
-		// not leaves.
+		// its parameter is the startup snapshot, not a leaf.
 		type started struct {
 			isBoot, entered bool
 			err             error

@@ -5,7 +5,7 @@ import
 end
 
 fn boot() -> Result<Settings, String>
-    Ok(Settings{context: Context.root(), tag: "booted"})
+    Ok(Settings{tag: "booted"})
 end
 
 fn main()

@@ -1559,7 +1559,7 @@ A struct literal names each field: `User{name: "Ada", age: 36}`. A field
 whose value is a binding of the same name may be punned: `User{name:, age:}`
 is `User{name: name, age: age}`, and punned and named fields mix. A struct
 has no positional construction. The name must be a struct's (or a
-struct-shaped variant's, `Shape.Rect{...}`): `Context{}` is `` `Context` is
+struct-shaped variant's, `Shape.Rect{...}`): std::tasks's `Scope{}` is `` `Scope` is
 a host type, not a struct, so a struct literal cannot build it ``, and an
 enum or an interface is the same error. A distinct type over a struct, or
 over a subtype of one, is named in front of the struct's braces: for
@@ -2298,7 +2298,7 @@ A type name is not a conversion, a function or a value:
   `` `Int` is a type, not a value ``. The names that are values are a
   variant, a distinct constructor, a zero-sized type, `True`, `False`,
   `Unit`, and a type name where a `Type<T>` witness is expected
-  (`Context.value(c, TraceId)`).
+  (§4 *Type witnesses*).
 - An opaque struct or distinct type has no call form outside its defining
   file.
 
@@ -4075,7 +4075,7 @@ end
 
 Anywhere else a type name is a value only in the forms §4 *Distinct Types*
 lists, and otherwise `` `Int` is a type, not a value ``. No code builds or
-reads a `Type<T>` value. `Context.value(c, TraceId)` (§15) takes one. Two
+reads a `Type<T>` value. Two
 witnesses are equal when they name the same type (§5 *Equality*), and one
 inspects as `Type<TraceId>`.
 
@@ -4676,7 +4676,7 @@ that type, so a witness can be a `Set` element or a `Map` key.
 
 These have no equality: a function, an `Iter`, and a handle to running state
 or to a resource outside the program. The handles are std's `Task`, `Scope`,
-`Actor`, `Stream`, `Emit`, `Context` and `Supervisor`; std::io's
+`Actor`, `Stream`, `Emit` and `Supervisor`; std::io's
 `Reader`, `Writer` and `File`; std::fs's `FileSystem`; std::process's `Child`
 and `Fake`; std::http's `Client`, `Exchange`, `Listener`, `Incoming`, `Mux`,
 `Jar` and `Handle`, and std::tls, std::net and std::udp's `Certificate`,
@@ -6986,7 +6986,7 @@ end
 
 ### `defer`
 
-Taught in [App Fields, Defer and Context](/app-fields/#defer-runs-block-scoped-cleanup).
+Taught in [App Fields & Defer](/app-fields/#defer-runs-block-scoped-cleanup).
 
 `defer call(args)` registers a call to run when the enclosing block ends.
 
@@ -8399,8 +8399,6 @@ Beyond those, a run stops when it:
 - consumes the whole of an iterator that never ends (§13 *Infinite
   iterators*);
 - closes a `once` cycle through a function value (§6 *`once` Bindings*);
-- passes the deadline of the context in force while `main` waits on its
-  tasks (§16 *Errors and cancellation*);
 - reads, under `nomi run`, `nomi test` or the REPL, an embedded file whose
   contents changed on disk after the program was compiled (§18 *Embedded
   files*).
@@ -9650,7 +9648,6 @@ type with neither.
 | interface value | the held value's | the held value's |
 | function or builtin value | none | `<function>` |
 | `Task` | none | `<task>` |
-| `Context` | none | `<context>` |
 | `Type<T>` witness | none | `Type<T>` with the type as its declaration names it, `Type<TraceId>` |
 | lazy `Iter` (an adapter or constructor result, before materializing) | none | `<iter>` |
 
@@ -10395,7 +10392,7 @@ Every file outside the standard library starts with the imports in `std/prelude.
 - `Option` with `Some` and `None`, and `Result` with `Ok` and `Err`;
 - std's subtypes of the primitive and collection types (§4 *Subtypes*): `NonZeroInt`, `NonNegativeInt` and `PositiveInt`, the same three for `Float` and `Decimal` (`NonZeroFloat`, `PositiveDecimal`), `NonEmptyString`, `NonEmptyList`, `NonEmptyVector`, `NonEmptyMap`, `NonEmptySet`, and `NonEmptyRange`, `ClosedRange` and `BoundedRange`;
 - the interfaces `Add`, `Subtract`, `Multiply`, `Divide`, `Remainder`, `BitwiseAnd`, `BitwiseOr`, `BitwiseXor`, `BitwiseNot`, `ShiftLeft`, `ShiftRight`, `Averageable`, `Comparable`, `Contains`, `Debug`, `Discrete`, `Display`, `Distinct`, `Equatable`, `Hashable`, `Iter`, `Productable`, `Steppable`, `Struct`, `Summable` and `Variants`, `From` (§11 *Propagating with `try`*) and `OptionFrom` (§12 *OptionFrom*), and `Release` and `Commit` (§9 *Releasing resources*);
-- `Ordering`, `Type`, `Startup` and `Context`;
+- `Ordering`, `Type` and `Startup`;
 - `Locale` (std::locale), and `Phrase` and `Noun` (§18 *Phrases*), so formatting a phrase needs no import.
 
 What it leaves out:
@@ -10599,7 +10596,7 @@ An **entry file** is a file that declares a top-level `fn main`. A program runs 
 
 `main` returns `Unit`, with or without the annotation, or `Result<Unit, E>` for any `E`. Any other result type is the error `` `main` must return `Unit` or `Result<Unit, E>` `` at the annotation, since a run would drop the value; its help says to print the value with `io.print` and return `Ok(Unit)`.
 
-`fn boot` is optional and is declared in the entry file beside `main` (*Scoped application fields* below). A program with no boot runs under a root context and has no application fields.
+`fn boot` is optional and is declared in the entry file beside `main` (*Scoped application fields* below). A program with no boot has no application fields.
 
 #### Exit status
 
@@ -10631,13 +10628,11 @@ A program that `SIGINT` or `SIGTERM` stops exits with status 130 or 143, the sta
 
 ### Scoped application fields
 
-Taught in [App Fields, Defer & Context](/app-fields/#the-basic-shape).
+Taught in [App Fields & Defer](/app-fields/#the-basic-shape).
 
 #### Boot and `Startup`
 
 An entry file may declare a boot, `fn boot() -> Result<App, E>` or `fn boot(startup: Startup) -> Result<App, E>`, for any struct `App` and any error type `E`. Boot builds the application value and returns it in `Ok`, or returns `Err` when the program cannot start. A boot that cannot fail still returns a `Result`, so adding a step that can fail does not change its signature. The struct in the `Ok` of an entry boot is an **application type**. Its name is not reserved and it needs no impl. A boot may also return an anonymous record (`fn boot() -> Result<{n: Int}, String>`); its fields are published, but no read can name them.
-
-An application type has at most one field of type `Context`, under any name. Boot receives no context; one that wants a `Context` field builds it with `Context.root()` or a deriver such as `Context.with_timeout(Context.root(), d)`. An application with no `Context` field runs under the root context.
 
 `Startup`, in the prelude, holds snapshots of the process's environment and arguments:
 
@@ -10672,7 +10667,6 @@ The boot's signature is checked:
 |---|---|
 | Any parameters but none or one `Startup` | `` boot must be `fn boot() -> Result<App, E>` or `fn boot(startup: Startup) -> Result<App, E>`, taking no parameter or one Startup and returning the application struct in a Result `` |
 | A result that is not a `Result` of a struct | `` boot must return `Result<App, E>`: the application struct, or the error that stops the program `` |
-| Two `Context` fields | `an application struct may have at most one Context-typed field` |
 | `fn boot` in a file with no `fn main` | `` `boot` belongs in an entry file, one that defines `fn main`; a `group` names an entry's boot with `boot entry.boot(startup)` `` |
 | A call of boot outside a test, or a reference to it as a value | `` entry-point boot cannot be called or captured as an ordinary function; a `group` calls it on its `boot` line, and a test may call it to check the Result it returns `` |
 
@@ -10684,7 +10678,7 @@ An entry boot is called in two places: a `group`'s `boot` line, which publishes 
 
 #### `with`
 
-Taught in [App Fields, Defer & Context](/app-fields/#with-replaces-a-field-for-the-rest-of-the-block).
+Taught in [App Fields & Defer](/app-fields/#with-replaces-a-field-for-the-rest-of-the-block).
 
 `with App.field = expr` is a statement that replaces one field from that line to the end of the enclosing block: the extent a `defer` on the same line would have. Every function called in that extent reads the replacement. However the block exits (its end, `return`, `try`, a failure), the previous value comes back. The value must have the field's type, and a `.Variant` value resolves against it. A struct literal needs no parentheses: `with App.store = FakeStore{}`.
 
@@ -10746,8 +10740,6 @@ Anything lazy that holds closures follows from this: an `Iter` pipeline built in
 
 A closure made where no application exists yet keeps nothing, and its body runs with the fields in force where it is called. That is a closure made while boot runs, and one made while a `once` initializer runs. Written out, such a closure would take the application from its caller as a parameter, since nothing in force where it was written could supply one.
 
-The `Context` field is an app field like the others: a closure keeps the context in force where it was made, its values and its deadline. Calling the closure puts its fields in force as `with` lines would, so a deadline in force at the call still bounds the body, as one does when a program replaces its context field (*Context* below). A supervised task keeps its body's fields and drops their deadline, since the task outlives the work that started it.
-
 #### Which boot code runs under
 
 Each entry's `main` runs under its file's boot, or none, and each test under its group's `boot` line, or none (§17 *Groups*). A boot must return the application type that every field read reachable from the code it runs names: the `main` or test body, a group's `setup`, and every function they call, across files and through callbacks and lambdas. Code that reads no field runs under any boot or none.
@@ -10760,11 +10752,9 @@ Each entry's `main` runs under its file's boot, or none, and each test under its
 | Reads of two application types | `` code this program runs reads `App.port` (main.nomi:12) and `Other.n` (other.nomi:4); one boot publishes one application type `` |
 | A read during boot, or in a `boot` line's argument | `` boot runs before any application field is published, but code it runs reads `App.port` (main.nomi:4) `` |
 
-The runtime finds the `Context` field by its type, so a field named `execution` is read and replaced as `App.execution` and gets the same protections.
-
 #### Cleanup and boot failure
 
-Taught in [App Fields, Defer & Context](/app-fields/#cleanup-and-failure-in-boot).
+Taught in [App Fields & Defer](/app-fields/#cleanup-and-failure-in-boot).
 
 A `defer` in the outer block of an entry boot runs after `main` returns and the tasks it owns have stopped. A `defer` in a test's boot or `setup` runs after that test and its work, and so does one in a boot a test calls directly. A `defer` anywhere else runs when its block ends. A deferred call keeps the arguments and the field values in force when it was registered. A failing cleanup does not hide the first failure or stop the rest of the cleanup.
 
@@ -10785,60 +10775,6 @@ end
 ```
 
 Run with no arguments, a program with this boot prints `boot cleanup`, then `error: pass a name` on standard error, and exits 1.
-
-### Context
-
-Taught in [App Fields, Defer & Context](/app-fields/#deadlines).
-
-A `Context` is an opaque value that carries a deadline and execution-scoped values through a call chain. Only the runtime, `Context.root()` and the `Context.with_*` derivers make one. A deadline is the only control state it carries. Stopping a task (`Task.cancel`, a supervisor's drain, shutdown) travels with task ownership and takes effect at safe points (§16 *Safe points*); it is never written onto a `Context`.
-
-A program holds its context in the application type's `Context` field and replaces it with `with`:
-
-```nomi
-struct Config
-    context: Context
-end
-
-fn handle(req: Request) -> Response
-    with Config.context = Context.with_timeout(Config.context, Duration.seconds(30))
-    do_expensive_work(req)
-end
-```
-
-The context is a field rather than an ambient value so that each `with` line is the one place a deadline is fixed: the runtime derives one wait context there for every blocking operation in its extent, not one per read. An embedder's cancellation and an inherited deadline stay in force when a program replaces its context field.
-
-A deadline is a timeout or a moment. `Context.with_timeout(c, d)` ends `d` of elapsed time after it is made, counted on the monotonic clock, so setting the system clock (by NTP, a resumed laptop or a user) neither ends it early nor holds it late. `Context.with_deadline(c, at)` ends when the wall clock reads `at`, and it is measured against the wall clock each time it is read, so setting the system clock moves it as it moves that moment. The deadline with the least time left anywhere along the chain is in force. `Context.deadline_remaining` is that time, and `Context.deadline` the `Instant` it ends at: the one named, or for a timeout the wall clock's reading plus the time left. The `with` line turns the deadline into time left, and the waits in its extent count that time down on the monotonic clock.
-
-#### Context values
-
-A context value is metadata that follows the current unit of work: a trace ID, an auth subject, a request ID. It is not how a program passes dependencies (use application fields such as `App.store`) or a locale (pass a `Locale`, [std::locale](/reference/locale/#how-code-gets-a-locale)).
-
-A value's Nomi type is its key. `Context.with_value(c, v)` returns a child of `c` holding `v` under `v`'s type, and `Context.value(c, TraceId)` the nearest value of that type from `c` up through its ancestors; `TraceId` there is a type witness (§4 *Type witnesses*). [std::context](/reference/context/) has the functions.
-
-```nomi
-import std::io
-
-type TraceId String end
-
-struct App
-    context: Context
-end
-
-fn boot() -> Result<App, String>
-    Ok(App{context: Context.root()})
-end
-
-fn main()
-    with App.context = Context.with_value(App.context, TraceId("trace-123"))
-
-    case Context.value(App.context, TraceId)
-        Some(TraceId(id)) -> io.print("trace ${id}") // trace trace-123
-        None              -> io.print("no trace")
-    end
-end
-```
-
-The functions of `Context` are in [std::context](/reference/context/).
 
 ## 16. Concurrency
 
@@ -11005,30 +10941,31 @@ A call's function answers a `Turn` (`std::actors`): `Ready(...)`, or `Wait` when
 Cancellation has two sources. Both stop the work at its next safe point (*Safe points* below), and the stop unwinds the task, running its deferred calls on the way out.
 
 - **The block exits early.** When a `concurrent` block exits by `try`, `return`, `break` or `continue`, it cancels every task still running in it. User code does not see this: the canceled body stops and unwinds.
-- **A deadline or the embedder.** Each `concurrent` block derives its context from the application context in force (§15 *Context*), and its tasks inherit it. When that context's deadline passes, or the embedder cancels the root, the work under it stops. A task settles `Canceled`, and the main line ends with the deadline's error: `` deadline exceeded: the context in force when `main` blocked ran out, so the remaining work was not run ``.
+- **A time limit or the embedder.** `Task.with_timeout(timeout, body)` runs `body` as a task of a block of its own and cancels it when `timeout` runs out first. The task settles `Canceled`, and the call answers `Err(TimedOut)`. An embedder that ends a run or a call stops the work under it, and its call answers its own context's error.
 
-A deadline is set with `with App.context = Context.with_timeout(App.context, d)` before the work, in the block that holds it. There is no handle that cancels a context. Exceeding the deadline is not a value the block returns: the rest of the region the `with` line governs is skipped, so code after the `concurrent` block in that same region cannot report the timeout. To observe it, put the deadline inside a spawned task and read `Task.outcome` from outside that region.
+A time limit is a value: the code after `Task.with_timeout` runs whether the body finished or not, and a `case` on the result says what a timeout means.
 
 ```nomi
-fn fetch_both()
-    with App.context = Context.with_timeout(App.context, Duration.milliseconds(50))
+fn fetch_both() -> Result<(Int, Int), TimedOut>
+    Task.with_timeout(Duration.milliseconds(50), both)
+end
 
+fn both() -> (Int, Int)
     concurrent scope
         a = Task.spawn(scope, fn -> slow_call())
         b = Task.spawn(scope, fn -> slow_call())
-        _ = Task.await(a)
-        _ = Task.await(b)
+        (Task.await(a), Task.await(b))
     end
 end
 ```
 
 ### Safe points
 
-A **safe point** is every function call, tail calls included; every loop iteration (an `Iter.loop` step, and each element an iteration passes along, including one with no callback); and every operation that waits (`timer.sleep`, `Task.await`, an actor's call, `Emit.emit`, `Stream.next`, a read of standard input). Waiting operations also wait on the context, so cancellation and deadlines reach a task blocked in one.
+A **safe point** is every function call, tail calls included; every loop iteration (an `Iter.loop` step, and each element an iteration passes along, including one with no callback); and every operation that waits (`timer.sleep`, `Task.await`, an actor's call, `Emit.emit`, `Stream.next`, a read of standard input). Waiting operations also wait for a cancellation, so one reaches a task blocked in a wait.
 
-A task that was canceled, or whose deadline has passed, stops at the first safe point it reaches, so pure computation stops too. A single call to a host function is not interrupted; the work stops at the next safe point after it returns. A program must not depend on which safe point a stop lands on.
+A task that was canceled stops at the first safe point it reaches, so pure computation stops too. A single call to a host function is not interrupted; the work stops at the next safe point after it returns. A program must not depend on which safe point a stop lands on.
 
-The deferred calls a stopped task runs as it unwinds have no safe point, and their waits do not wake for the cancellation, deadline or withdrawn call that is unwinding the task, so a cleanup that calls an actor or sleeps finishes. Time running out still ends them: the end of the drain of the task's supervisor (*Flushing and shutdown*), the embedder ending the run, a test's time limit, the process exiting on a signal, and a deadlock (*Deadlock*).
+The deferred calls a stopped task runs as it unwinds have no safe point, and their waits do not wake for the cancellation or withdrawn call that is unwinding the task, so a cleanup that calls an actor or sleeps finishes. Time running out still ends them: the end of the drain of the task's supervisor (*Flushing and shutdown*), the embedder ending the run, a test's time limit, the process exiting on a signal, and a deadlock (*Deadlock*).
 
 ### Streams
 
@@ -11082,7 +11019,7 @@ line 9: every task is waiting, so none can run again:
 
 The waits it counts are `Task.await`, `Task.outcome` and `Task.await_all`, an actor's call, a change waiting for room in an inbox, `Emit.emit` waiting for room in a stream's buffer, `Stream.next`, the end of a `concurrent` block, a `max_running` slot, and a `once` another task is computing. It reports only when nothing else could still end one of them. These could, so a program waiting on one is not reported, and runs until it ends or is stopped:
 
-- a timer: `Task.with_timeout`, a deadline in force (§15 *Context*);
+- a timer: `Task.with_timeout`;
 - a task in a call outside the program: a socket, a process, standard input, a file, `timer.sleep`, a supervisor's restart delay;
 - a stream std feeds from outside the program (`signals.stream`, `Watcher.events`), or an actor's inbox a pending `Actor.send_after` sends to;
 - `Supervisor.flush`, and anything while the program shuts down;
@@ -11105,15 +11042,11 @@ import
 end
 
 struct App
-    context: Context
-    audit:   Supervisor
+    audit: Supervisor
 end
 
 fn boot() -> Result<App, String>
-    Ok(App{
-        context: Context.root(),
-        audit:   Supervisor.new(max_running: 4, shutdown_timeout: Duration.seconds(30)),
-    })
+    Ok(App{audit: Supervisor.new(max_running: 4, shutdown_timeout: Duration.seconds(30))})
 end
 ```
 
@@ -11206,7 +11139,7 @@ end
 
 **Each test starts fresh.** For each test of a group: its clock is selected, the `boot` line's call runs and publishes the application value, `setup` runs, then the test's body. Nothing carries from one test to the next. A `defer` in the boot or the setup runs when that test finishes, after its body and its work.
 
-**`clock`.** `clock Clock.Virtual` or `clock Clock.System` (the default), with `Clock` from `std::testing`. Under a virtual clock, time moves only when every task in the test is blocked, so a test that sleeps or waits on a deadline costs no time and takes the same path every run. Work that can never finish is reported as a deadlock, and so is a wait on something outside the program (reading input, a network call), since that never lets a virtual clock move.
+**`clock`.** `clock Clock.Virtual` or `clock Clock.System` (the default), with `Clock` from `std::testing`. Under a virtual clock, time moves only when every task in the test is blocked, so a test that sleeps or waits on a time limit costs no time and takes the same path every run. Work that can never finish is reported as a deadlock, and so is a wait on something outside the program (reading input, a network call), since that never lets a virtual clock move.
 
 **`boot`.** The `boot` line calls an entry's boot (§15 *Scoped application fields*) as an ordinary call checked against the boot's signature: `boot server.boot()` calls a boot that takes no parameter or whose parameter has a default, and `boot server.boot(startup)` passes a `Startup`. The test file imports the entry file. A test outside a group, or in a group with no `boot` line, runs with no boot and cannot read application fields. A boot that returns `Err` fails each test it serves before the body runs, with the report of an early `try`: the `boot` line, and the `Err` it returned.
 

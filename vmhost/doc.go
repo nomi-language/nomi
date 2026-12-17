@@ -49,12 +49,10 @@
 // fails the call that crossed into it, as a trap in Nomi code does. A
 // closure's effects count where the closure is made, so a host's list must
 // name them though only the host calls it. The frame's Go context
-// (rt.Frame.Context) carries the deadline of the Context in force (`with
-// App.context = Context.with_timeout(...)`), and under `Task.with_timeout` the
-// moment its wait runs out, whichever is earlier, and ends when the task
-// is canceled, by Task.cancel, by `Task.with_timeout` when its wait runs out or
-// by the context passed to Call. A Func that
-// waits selects on it. When it ends, the Func either answers a value, and
+// (rt.Frame.Context) carries, under `Task.with_timeout`, the moment its wait
+// runs out as its deadline, and ends when the task is canceled, by
+// Task.cancel, by `Task.with_timeout` when its wait runs out or by the
+// context passed to Call. A Func that waits selects on it. When it ends, the Func either answers a value, and
 // the task goes on with it, or calls rt.CancelIfDone(fr), which stops the
 // task as a canceled std wait does. A Call's own activation is stopped as
 // a task is (rt.NewHostFrame): when the context passed to Call ends, the

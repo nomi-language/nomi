@@ -12,9 +12,9 @@ type StdHostType struct {
 // (std/io's Reader, std/http/host's Client, ...). Such a type declares no
 // `impl Debug`, so its Debug is the universal default, the bare type name
 // (spec §12 *Display and Debug*), at the top and nested, and a values: row
-// reads it the same way, as a HostHandle's. Dynamic, Context
-// and Supervisor are absent: Dynamic's Debug is std's impl, and the other
-// two render as their Opaque text.
+// reads it the same way, as a HostHandle's. Dynamic and Supervisor are
+// absent: Dynamic's Debug is std's impl, and a Supervisor renders as its
+// Opaque text.
 //
 // internal/irbuild's TestStdHostTypesRenderByName holds this table to
 // irbuild's stdHostSpecs: every row there whose Go type is an rt struct
@@ -64,11 +64,9 @@ var stdHostValueTypes = map[StdHostType]bool{
 }
 
 // stdEngineHandleTypes are std's handles that are not one of rt's plain
-// structs: values the engine holds as an Opaque (a task, a Context, a
-// Supervisor).
+// structs: values the engine holds as an Opaque (a task, a Supervisor).
 var stdEngineHandleTypes = []StdHostType{
 	{"std/tasks", "Task"},
-	{"std/context", "Context"},
 	{"std/supervisors", "Supervisor"},
 }
 

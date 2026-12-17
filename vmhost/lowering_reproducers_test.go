@@ -371,22 +371,6 @@ end
 `,
 	},
 	{
-		name: "gapContextValueQualifiedWitness",
-		src: `// FILE: main.nomi
-import
-    std::io
-    domain
-end
-
-fn main()
-    c = Context.with_value(Context.root(), domain.Token(7))
-    io.inspect(Context.value(c, domain.Token))
-end
-// FILE: domain.nomi
-pub type Token Int end
-`,
-	},
-	{
 		name: "gapDistinctTupleCallformIterWiden",
 		src: `import std::io
 
@@ -1065,12 +1049,11 @@ end
 end
 
 struct App
-    context: Context
     work: Supervisor
 end
 
 fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{context: Context.root(), work: Supervisor.new(2)})
+    Ok(App{work: Supervisor.new(2)})
 end
 
 fn main()
@@ -1087,12 +1070,11 @@ end
 end
 
 struct App
-    context: Context
     work: Supervisor
 end
 
 fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{context: Context.root(), work: Supervisor.new(2)})
+    Ok(App{work: Supervisor.new(2)})
 end
 
 fn main()

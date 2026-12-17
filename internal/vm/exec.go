@@ -102,8 +102,8 @@ func (s *regStack) newFrame() *frame {
 		s.frames = append(s.frames, &frame{stk: s, level: s.nf})
 	}
 	fr := s.frames[s.nf]
-	if fr.trace != nil || fr.stages != nil || fr.deferred != nil || fr.releases != nil || fr.next != nil || fr.bad != nil {
-		fr.trace, fr.stages, fr.deferred, fr.releases, fr.next, fr.bad = nil, nil, nil, nil, nil, nil
+	if fr.trace != nil || fr.stages != nil || fr.deferred != nil || fr.next != nil || fr.bad != nil {
+		fr.trace, fr.stages, fr.deferred, fr.next, fr.bad = nil, nil, nil, nil, nil
 	}
 	fr.guarded, fr.stdEntry, fr.owned = false, nil, 0
 	s.nf++
@@ -298,9 +298,6 @@ type frame struct {
 	// deferred is this activation's registered, not-yet-run deferred calls,
 	// in registration order. See defer.go.
 	deferred []pendingDefer
-	// releases end the deadlines this activation's Context rebinds entered,
-	// run at its exit on every path. See context.go.
-	releases []func()
 	// testBody marks a test case's own activation. See activate.
 	testBody bool
 	// owned are the parameters the caller handed this activation as its
@@ -879,15 +876,9 @@ func (m *Machine) runBody(fr *frame) error {
 // code the frame then runs from its start.
 var errNeedsGuard = errors.New("vm: re-enter with exit hooks")
 
-// execGuarded runs an activation with its exit hooks: the Context deadlines
-// its rebinds entered end, and a panic unwinding through it (a canceled
-// task) runs its deferred calls first.
+// execGuarded runs an activation with its exit hooks: a panic unwinding
+// through it (a canceled task) runs its deferred calls first.
 func (m *Machine) execGuarded(fr *frame) error {
-	defer func() {
-		for i := len(fr.releases) - 1; i >= 0; i-- {
-			fr.releases[i]()
-		}
-	}()
 	defer func() {
 		if len(fr.deferred) == 0 {
 			return
@@ -981,11 +972,7 @@ func (m *Machine) transfer(fr *frame, next *tailTransfer) error {
 	}
 	fr.enterCode(m.codeOf(m.slotFor(next.fn)))
 	if next.kept != nil {
-		runtime, release := rt.EnterKeptFields(fr.runtime, next.kept)
-		fr.runtime = runtime
-		if release != nil {
-			fr.releases = append(fr.releases, release)
-		}
+		fr.runtime = rt.WithKeptFields(fr.runtime, next.kept)
 	}
 	if fr.c.boot {
 		// A tail call into boot runs it on a boot frame, as a call does.
@@ -1992,7 +1979,7 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 				code = c.code
 				w, s, r = stk.w[fr.wb:fr.wb+c.nW], stk.s[fr.sb:fr.sb+c.nS], stk.r[fr.rb:fr.rb+c.nR]
 				pc = 0
-				if (c.guard || fr.releases != nil) && !fr.guarded {
+				if c.guard && !fr.guarded {
 					return errNeedsGuard
 				}
 				continue

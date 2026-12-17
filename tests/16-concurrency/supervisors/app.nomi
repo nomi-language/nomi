@@ -11,8 +11,6 @@ import
 end
 
 pub struct Config
-    context: Context
-
     // One group per shutdown policy, not per feature. `notify` owns every
     // outbound notification — not one group per email, and not one per
     // request, since the email has to outlive the request.
@@ -70,10 +68,9 @@ pub fn boot() -> Result<Config, String>
     letters = Supervisor.new(max_running: 1)
 
     Ok(Config{
-        context: Context.root(),
-        notify:  Supervisor.new(shutdown_timeout: Duration.milliseconds(200), max_running: 4),
-        audit:   Supervisor.new(shutdown_timeout: Duration.seconds(5), max_running: 2),
-        alerts:  Actor.new(letters, []),
+        notify: Supervisor.new(shutdown_timeout: Duration.milliseconds(200), max_running: 4),
+        audit:  Supervisor.new(shutdown_timeout: Duration.seconds(5), max_running: 2),
+        alerts: Actor.new(letters, []),
     })
 end
 

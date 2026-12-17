@@ -16,7 +16,8 @@ import (
 // that wraps a value (`Id` for `type Id Int` is its constructor,
 // `(Int) -> Id`; see distinctCtorValue), a zero-sized type (`type Expired`,
 // whose one value is `Expired`) and a type name where a `Type<T>` witness is
-// expected (`Context.value(c, TraceId)`, checkTypeWitnessExpr), wherever
+// expected (`first_of(ids, TraceId)` for a `Type<T>` parameter,
+// checkTypeWitnessExpr), wherever
 // the type is declared.
 //
 // A type name called with arguments is construction, and only for the

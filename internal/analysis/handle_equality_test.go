@@ -10,7 +10,7 @@ import (
 	"github.com/nomi-language/nomi/rt"
 )
 
-// std's handles, Task, Reader, Context and the rest of rt.StdHandleTypes,
+// std's handles, Task, Reader and the rest of rt.StdHandleTypes,
 // have no value to compare, and the runtime answers no equality for one.
 // The checker rejects `==` over one as it rejects `==` on a function
 // (spec §5 *Equality and Ordering Semantics*).
@@ -20,18 +20,16 @@ func TestHandleEquality_IsRejected(t *testing.T) {
 			"`==` cannot compare `Reader`: a handle to running state has no equality"},
 		{"task with !=", "_ = concurrent scope\n        t = Task.spawn(scope, fn -> 1)\n        t != t\n    end",
 			"`!=` cannot compare `Task<Int>`: a handle to running state has no equality"},
-		{"context", "c = Context.root()\n    _ = c == c",
-			"`==` cannot compare `Context`: a handle to running state has no equality"},
 		{"task", "_ = concurrent scope\n        t = Task.spawn(scope, fn -> 1)\n        t == t\n    end",
 			"`==` cannot compare `Task<Int>`: a handle to running state has no equality"},
-		{"held in an Option", "c = Some(Context.root())\n    _ = c == c",
-			"`==` cannot compare `Option<Context>`: it holds `Context`, and a handle to running state has no equality"},
-		{"held in a Vector", "v = Vector[Context.root()]\n    _ = v == v",
-			"`==` cannot compare `Vector<Context>`: it holds `Context`, and a handle to running state has no equality"},
+		{"held in an Option", "c = Some(Reader.from_text(\"x\"))\n    _ = c == c",
+			"`==` cannot compare `Option<Reader>`: it holds `Reader`, and a handle to running state has no equality"},
+		{"held in a Vector", "v = Vector[Reader.from_text(\"x\")]\n    _ = v == v",
+			"`==` cannot compare `Vector<Reader>`: it holds `Reader`, and a handle to running state has no equality"},
 		{"Iter held in a Vector", "v = Vector[Iter.from(1)]\n    _ = v == v",
 			"`==` cannot compare `Vector<Iter<Int>>`: it holds `Iter<Int>`, and an Iter has no equality; collect it into a list with `Iter.to_list` to compare its elements"},
-		{"map key", "m = {Context.root() => 1}\n    _ = m",
-			"`Context` cannot be a Map key: a handle to running state has no equality or hashing"},
+		{"map key", "m = {Reader.from_text(\"x\") => 1}\n    _ = m",
+			"`Reader` cannot be a Map key: a handle to running state has no equality or hashing"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -82,7 +80,7 @@ func TestHandleEquality_EveryStdHandleIsRejected(t *testing.T) {
 			errs := checkSourceAtPathWithStdlib(src, path)
 			for _, e := range errs {
 				if e.Code == analysis.RedundantPreludeImportCode {
-					// A prelude name (Context, Dynamic) is not imported.
+					// A prelude name is not imported.
 					src = body
 					errs = checkSourceAtPathWithStdlib(src, path)
 					break
@@ -144,9 +142,11 @@ func TestHandleEquality_AReaderIsNoKey(t *testing.T) {
 // A struct with its own `impl Equatable` compares through that impl, so a
 // handle among its fields is no error.
 func TestHandleEquality_AdmitsATypeWithItsOwnImpl(t *testing.T) {
-	src := `struct Job
+	src := `import std::io.Reader
+
+struct Job
     id: Int
-    ctx: Context
+    input: Reader
 end
 
 impl Equatable for Job
@@ -156,7 +156,7 @@ impl Equatable for Job
 end
 
 fn main()
-    j = Job{id: 1, ctx: Context.root()}
+    j = Job{id: 1, input: Reader.from_text("x")}
     _ = j == j
 end
 `

@@ -20,7 +20,6 @@ import
 end
 
 pub struct App
-    context: Context
     workers: Supervisor
     db:      Conn
     store:   JobStore
@@ -45,7 +44,6 @@ pub fn boot() -> Result<App, String>
 
     Ok(
         App{
-            context: Context.root(),
             workers:,
             db:,
             store:,

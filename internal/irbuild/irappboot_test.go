@@ -18,11 +18,10 @@ end
 
 struct App
   port: Int
-  context: Context
 end
 
 fn boot() -> Result<App, String>
-  Ok(App{port: 8080, context: Context.root()})
+  Ok(App{port: 8080})
 end
 
 fn main()
@@ -55,11 +54,10 @@ end
 
 struct App
   logger: Logger
-  context: Context
 end
 
 fn boot() -> Result<App, String>
-  Ok(App{logger: Stdout, context: Context.root()})
+  Ok(App{logger: Stdout})
 end
 
 fn main()
@@ -83,7 +81,6 @@ end
 struct App
   name: String
   port: Int
-  context: Context
 end
 
 fn base() -> Int
@@ -91,7 +88,7 @@ fn base() -> Int
 end
 
 fn boot() -> Result<App, String>
-  Ok(App{name: "api", port: base() + 80, context: Context.root()})
+  Ok(App{name: "api", port: base() + 80})
 end
 
 fn address() -> String
@@ -112,11 +109,10 @@ end
 
 struct App
   config: Config
-  context: Context
 end
 
 fn boot() -> Result<App, String>
-  Ok(App{config: Config{host: "localhost", port: 5432}, context: Context.root()})
+  Ok(App{config: Config{host: "localhost", port: 5432}})
 end
 
 fn main()
@@ -129,11 +125,10 @@ end
 struct App
   level: Int
   label: String
-  context: Context
 end
 
 fn boot() -> Result<App, String>
-  Ok(App{level: 1, label: "base", context: Context.root()})
+  Ok(App{level: 1, label: "base"})
 end
 
 fn show() -> String
@@ -186,11 +181,10 @@ end
 
 struct App
   shape: Shape
-  context: Context
 end
 
 fn boot() -> Result<App, String>
-  Ok(App{shape: Square{side: 3}, context: Context.root()})
+  Ok(App{shape: Square{side: 3}})
 end
 
 fn report(label: String) -> Unit
@@ -224,11 +218,10 @@ func TestIRAppBoot_DeferAndBranchRun(t *testing.T) {
 
 struct Ports
   port: Int
-  execution: Context
 end
 
 fn boot() -> Result<Ports, String>
-  Ok(Ports{port: 8080, execution: Context.root()})
+  Ok(Ports{port: 8080})
 end
 
 fn note(s: String) -> Unit
@@ -265,8 +258,8 @@ end
 func TestIRAppBoot_AnonymousBootRuns(t *testing.T) {
 	verifyDeferProgram(t, `import std::io
 
-fn boot() -> Result<{port: Int, execution: Context}, String>
-  Ok({port: 8080, execution: Context.root()})
+fn boot() -> Result<{port: Int}, String>
+  Ok({port: 8080})
 end
 
 fn main()
@@ -296,11 +289,10 @@ end
 
 struct App
   named: Named
-  context: Context
 end
 
 fn boot() -> Result<App, String>
-  Ok(App{named: Plain{label: "p"}, context: Context.root()})
+  Ok(App{named: Plain{label: "p"}})
 end
 
 fn show() -> String
@@ -323,11 +315,10 @@ func TestIRAppBoot_WithStatementShapesRun(t *testing.T) {
 
 struct App
   label: String
-  context: Context
 end
 
 fn boot() -> Result<App, String>
-  Ok(App{label: "base", context: Context.root()})
+  Ok(App{label: "base"})
 end
 
 fn label() -> String
@@ -387,11 +378,10 @@ func TestIRAppBoot_WithInALoopEndsWithTheIteration(t *testing.T) {
 
 struct App
   label: String
-  context: Context
 end
 
 fn boot() -> Result<App, String>
-  Ok(App{label: "base", context: Context.root()})
+  Ok(App{label: "base"})
 end
 
 fn label() -> String
@@ -437,11 +427,10 @@ func TestIRAppBoot_WithInALoopBindingElseFallback(t *testing.T) {
 
 struct App
   label: String
-  context: Context
 end
 
 fn boot(_startup: Startup) -> Result<App, String>
-  Ok(App{label: "base", context: Context.root()})
+  Ok(App{label: "base"})
 end
 
 fn label() -> String
@@ -485,11 +474,10 @@ func TestIRAppBoot_BlockStatementReturnsEarly(t *testing.T) {
 
 struct App
   label: String
-  context: Context
 end
 
 fn boot(_startup: Startup) -> Result<App, String>
-  Ok(App{label: "base", context: Context.root()})
+  Ok(App{label: "base"})
 end
 
 fn label() -> String
@@ -558,11 +546,10 @@ func TestIRAppBoot_WithInALambdasBlockStatement(t *testing.T) {
 
 struct App
   label: String
-  context: Context
 end
 
 fn boot() -> Result<App, String>
-  Ok(App{label: "base", context: Context.root()})
+  Ok(App{label: "base"})
 end
 
 fn label() -> String

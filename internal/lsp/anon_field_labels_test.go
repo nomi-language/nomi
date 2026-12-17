@@ -16,7 +16,7 @@ import (
 // a parameter type and a binding annotation.
 const anonLabelsSrc = `import std::io
 
-fn make(context: Context) -> {logger: String, context: Context}
+fn make(context: Int) -> {logger: String, context: Int}
   {logger: "x", context:}
 end
 
@@ -25,7 +25,7 @@ fn show(p: {name: String, age: Int}) -> String
 end
 
 fn main()
-  _ = make(Context.root())
+  _ = make(1)
   io.print(show({name: "a", age: 3}))
   pt: {x: Int, y: Int} = {x: 1, y: 2}
   io.print(pt.y)

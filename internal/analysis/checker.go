@@ -20623,8 +20623,8 @@ func (c *checker) recordLitFieldLabelTypes(n *ast.StructLit, fields []FieldDef, 
 
 // recordAnonLitFieldLabels points each label of an anonymous struct literal
 // checked against an expected anonymous struct TYPE at that type's field, so
-// `logger:` in `{logger: "x", context:}` returned from a function declared
-// `: {logger: String, context: Context}` is a reference to the `logger` the
+// `logger:` in `{logger: "x", port:}` returned from a function declared
+// `: {logger: String, port: Int}` is a reference to the `logger` the
 // return type names: Find References lists it and rename renames it.
 // checkStructLit has already given each label a symbol of its own, since a
 // literal with no expected type declares its fields itself; this replaces it

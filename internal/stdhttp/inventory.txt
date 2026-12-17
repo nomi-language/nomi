@@ -140,7 +140,7 @@ NewCrossOriginProtection | covered | phase 4 | `http.cross_origin_protection(han
 NewFileTransport | skipped | Serves `file://` URLs through the client. std/fs reads files directly.
 NewFileTransportFS | skipped | Same as `NewFileTransport`.
 NewRequest | mapped | phase 2 | A `#Request{...}` literal; `Url"..."` checks the URL
-NewRequestWithContext | mapped | phase 2 | A `#Request{...}` literal; the call runs under the context in force
+NewRequestWithContext | mapped | phase 2 | A `#Request{...}` literal; the call runs on the caller's task, and canceling the task cancels it
 NewResponseController | mapped | phase 3 | Its operations are fields of `Response` or functions on `Request`, below
 NewServeMux | covered | phase 3 | `Router.new(routes) -> Result<Router, Error>`; each pattern is a `Route`, checked when it is written (``Route`GET /users/{id}` `` at compile time, `Route.parse` at run time), and a conflicting pair is `Error.Pattern{pattern, reason}`, where Go panics
 NoBody | covered | phase 3 | `Body.Empty`
@@ -197,8 +197,8 @@ Request.TLS | covered | phase 6 | `Request.tls: Option<tls.ConnectionState>`
 Request.Cancel | skipped | Deprecated in Go; the context replaces it.
 Request.Response | mapped | phase 2 | `Redirects.Decide` receives the responses of the redirect chain
 Request.Pattern | covered | phase 2 | `Request.pattern: Option<String>`
-Request.Context | covered | phase 2 | `Request.context: Context` (the server's per-request context)
-Request.WithContext | mapped | phase 2 | The call runs under the context in force (`with App.context = ...`, `Context.with_timeout`)
+Request.Context | mapped | phase 2 | The task the request runs on: canceling it cancels the request
+Request.WithContext | mapped | phase 2 | The call runs on the caller's task, so `Task.with_timeout` around it bounds it
 Request.Clone | mapped | phase 2 | Values are immutable; nothing to copy
 Request.ProtoAtLeast | covered | phase 2 | `Protocol.at_least?(protocol, major, minor) -> Bool`
 Request.UserAgent | covered | phase 2 | `Request.user_agent(request) -> Option<String>`
@@ -403,7 +403,7 @@ Values.Encode | covered | phase 1 | `Query.encode(query) -> String` (in the pair
 DefaultRemoteAddr | covered | phase 6 | `std::http::testing.request`'s `remote_address`, `"192.0.2.1:1234"`
 NewRecorder | mapped | phase 3 | A handler returns a `Response`; a test reads it directly
 NewRequest | covered | phase 3 | `std::http::testing.request(method, target: String) -> Request`
-NewRequestWithContext | covered | phase 3 | `std::http::testing.request`; the context in force applies
+NewRequestWithContext | covered | phase 3 | `std::http::testing.request`; the call runs on the caller's task
 NewServer | covered | phase 5 | `std::http::testing.with_server(handler, fn server -> ...)`
 NewTLSServer | covered | phase 5 | `std::http::testing.with_server(handler, tls: True, body)`
 NewTestServer | covered | phase 5 | `std::http::testing.with_server`
@@ -641,7 +641,7 @@ Conn.Read | covered | phase 5 | `Connection.reader(conn) -> Reader`
 Conn.Close | covered | phase 5 | `Connection.close(conn)`
 Conn.CloseWrite | covered | phase 5 | `Connection.close_write(conn)`
 Conn.Handshake | mapped | phase 5 | `tls.dial`, `tls.client` and `tls.server` finish the handshake before they answer
-Conn.HandshakeContext | mapped | phase 5 | The handshake runs under the context in force
+Conn.HandshakeContext | mapped | phase 5 | The handshake runs on the caller's task, and canceling the task cancels it
 Conn.ConnectionState | covered | phase 5 | `tls.state(conn) -> Option<ConnectionState>`
 Conn.OCSPResponse | skipped | OCSP; revisit with a use.
 Conn.VerifyHostname | covered | phase 5 | `tls.verify_hostname(conn, host) -> Result<Unit, Error>`
@@ -752,7 +752,7 @@ DialUDP | covered | phase 5 | `udp.dial(address) -> Result<Socket, Error>`
 DialUnix | covered | phase 5 | `net.dial_unix(path, options)`, and `udp.dial_unix(path)` for a datagram socket
 Dialer | covered | phase 5 | `DialOptions` struct
 Dialer.Timeout | covered | phase 5 | `DialOptions.timeout: Option<Duration>`
-Dialer.Deadline | mapped | phase 5 | The context's deadline
+Dialer.Deadline | mapped | phase 5 | `Task.with_timeout` around the dial
 Dialer.LocalAddr | covered | phase 5 | `DialOptions.local_address: Option<String>`
 Dialer.DualStack | skipped | Deprecated in Go; always on.
 Dialer.FallbackDelay | covered | phase 5 | `DialOptions.fallback_delay: Option<Duration>`
@@ -765,7 +765,7 @@ Dialer.ControlContext | skipped | Same as `Control`.
 Dialer.MultipathTCP | covered | phase 5 | `DialOptions.multipath: Bool`
 Dialer.SetMultipathTCP | covered | phase 5 | `DialOptions.multipath`
 Dialer.Dial | covered | phase 5 | `net.dial`
-Dialer.DialContext | covered | phase 5 | `net.dial` (under the context in force)
+Dialer.DialContext | covered | phase 5 | `net.dial` (on the caller's task)
 Dialer.DialTCP | covered | phase 5 | `net.dial`
 Dialer.DialUDP | covered | phase 5 | `udp.dial`
 Dialer.DialIP | skipped | Raw IP sockets; not TCP.

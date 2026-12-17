@@ -53,7 +53,6 @@ func TestRedundantPreludeImport_UsedNameStillReported(t *testing.T) {
 func TestRedundantPreludeImport_LifecycleTypes(t *testing.T) {
 	for _, tc := range []struct{ path, name string }{
 		{"std::startup.Startup", "Startup"},
-		{"std::context.Context", "Context"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, _, _ := findRedundantWithStdlib(t, "import "+tc.path+"\nfn pass(x: "+tc.name+") -> "+tc.name+" { x }")

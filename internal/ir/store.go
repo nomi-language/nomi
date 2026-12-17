@@ -12,14 +12,8 @@ const (
 	// of the scope the write appears in. It is the write `Ref.Volatile()`
 	// reports about.
 	StoreAppField StoreKind = iota
-	// StoreContext rebinds the app's Context field for the extent of the
-	// scope. It is not a plain field write: the stored context is bounded
-	// below by the deadline already in force, and blocking operations in the
-	// extent wait under the result's deadline. RefContext reads it.
-	StoreContext
-	// StoreScope restores the scope a RefScope read: every app field, the
-	// Context and the deadline return to what they were, which ends the
-	// extent of the writes made since. Src is the RefScope's handle.
+	// StoreScope restores the scope a RefScope read: every app field returns
+	// to what it was, which ends the extent of the writes made since. Src is the RefScope's handle.
 	StoreScope
 )
 
@@ -27,8 +21,6 @@ func (k StoreKind) String() string {
 	switch k {
 	case StoreAppField:
 		return "app field"
-	case StoreContext:
-		return "context"
 	case StoreScope:
 		return "scope"
 	}
@@ -51,11 +43,6 @@ type Store struct {
 // NewStoreAppField writes src into one field of the running app value.
 func NewStoreAppField(pos Pos, field *Symbol, src Temp) *Store {
 	return newStore(pos, StoreAppField, field, src, "NewStoreAppField")
-}
-
-// NewStoreContext rebinds the Context field for the rest of the scope.
-func NewStoreContext(pos Pos, field *Symbol, src Temp) *Store {
-	return newStore(pos, StoreContext, field, src, "NewStoreContext")
 }
 
 // NewStoreScope restores the scope src holds, read by a NewRefScope.

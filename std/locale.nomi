@@ -39,9 +39,8 @@
 //# Nothing reads a locale implicitly. A function whose output depends on one
 //# takes it as an argument, and an application keeps the current one in an
 //# application field, by convention named `locale`. A library cannot read
-//# application fields, so it takes the `Locale` it needs. A locale is not a
-//# `Context` value. An application's boot reads the reader's locale, here from
-//# `LANG`:
+//# application fields, so it takes the `Locale` it needs. An application's
+//# boot reads the reader's locale, here from `LANG`:
 //#
 //# ```nomi
 //# pub struct App

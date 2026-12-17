@@ -14,21 +14,21 @@ import (
 func TestAppFieldHoverAndDefinition(t *testing.T) {
 	src := `
 struct Services
-  context: Context
+  name: String
  port: Int
 end
 fn boot() -> Result<Services, String>
-    Ok(Services{context: Context.root(), port: 3})
+    Ok(Services{name: "app", port: 3})
 end
 fn main()
  with Services.port = 4
- _ = Services.context
+ _ = Services.name
 end
 `
 	uri := "file:///app_field.nomi"
 	server := NewServer()
 	server.docs.Open(uri, src)
-	for _, name := range []string{"port", "context"} {
+	for _, name := range []string{"port", "name"} {
 		pos := appFieldCursor(t, src, "Services."+name, 1)
 		if got := appFieldHover(t, server, uri, pos); !strings.Contains(got, name) {
 			t.Fatalf("hover %s: %q", name, got)
@@ -80,11 +80,11 @@ func TestAppFieldHoverAndDefinition_InInterpolation(t *testing.T) {
 struct App
   /// The port the server listens on.
   port: Int
-  context: Context
+  name: String
 end
 
 fn boot() -> Result<App, String>
-  Ok(App{port: 8080, context: Context.root()})
+  Ok(App{port: 8080, name: "app"})
 end
 
 fn main()
@@ -132,11 +132,11 @@ end
 
 struct App
   logger: Logger
-  context: Context
+  name: String
 end
 
 fn boot() -> Result<App, String>
-  Ok(App{logger: Logger{prefix: "a"}, context: Context.root()})
+  Ok(App{logger: Logger{prefix: "a"}, name: "app"})
 end
 
 fn main()
@@ -197,11 +197,11 @@ end
 func TestAppFieldRename_FieldAndType(t *testing.T) {
 	src := `struct App
   port: Int
-  context: Context
+  name: String
 end
 
 fn boot() -> Result<App, String>
-  Ok(App{port: 8080, context: Context.root()})
+  Ok(App{port: 8080, name: "app"})
 end
 
 fn main()

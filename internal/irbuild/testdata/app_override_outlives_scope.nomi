@@ -17,11 +17,7 @@ end
 //
 // Each line below is a producer that reads the override after the scope ends,
 // plus two controls.
-type TraceId String end
-
 struct Cfg
-    context: Context
-
     audit: Supervisor
     done:  Actor<List<String>>
     tag:   String
@@ -29,10 +25,9 @@ end
 
 fn boot() -> Result<Cfg, String>
     Ok(Cfg{
-        context: Context.root(),
-        audit:   Supervisor.new(max_running: 4),
-        done:    Actor.new(Supervisor.new(max_running: 1), []),
-        tag:     "root",
+        audit: Supervisor.new(max_running: 4),
+        done:  Actor.new(Supervisor.new(max_running: 1), []),
+        tag:   "root",
     })
 end
 
@@ -113,39 +108,6 @@ fn task_all_outlives_scope() -> String
     end
 end
 
-// THE CONTEXT HALF, which is the same mechanism on the other app member. A
-// context VALUE set by the spawner is inherited by supervised work; the
-// spawner's DEADLINE is not, because the supervisor owns the task and the
-// ceiling that call was under is not its ceiling
-// ceiling that call was under is not its ceiling.
-fn context_body() -> Unit
-    timer.sleep(Duration.milliseconds(60))
-
-    carried =
-        case Context.value(Cfg.context, TraceId)
-            Some(_) -> "value-inherited"
-            None    -> "value-lost"
-        end
-
-    bound =
-        case Context.deadline_remaining(Cfg.context)
-            Some(_) -> "deadline-inherited"
-            None    -> "deadline-detached"
-        end
-
-    report("${carried} ${bound}")
-end
-
-fn context_spawn() -> Unit
-    with Cfg.context = Context.with_timeout(
-        Context.with_value(Cfg.context, TraceId("req-7")),
-        Duration.seconds(30),
-    )
-
-    _ = Owner.spawn(Cfg.audit, fn -> context_body())
-    Unit
-end
-
 // CONTROL: a task joined INSIDE the `with` scope. It must see the override in
 // the VM, which is what tells a correct producer apart from a lowering
 // that lost the override everywhere.
@@ -193,10 +155,6 @@ fn main() -> Unit
 
     io.print("Task.spawn out of scope = ${task_outlives_scope()}")
     io.print("Task.spawn_all out of scope = ${task_all_outlives_scope()}")
-
-    context_spawn()
-    Supervisor.flush(Cfg.audit)
-    drain("Owner.spawn context")
 
     io.print("joined inside scope = ${joined_inside_scope()}")
     io.print("after the scope = ${after_the_scope()}")

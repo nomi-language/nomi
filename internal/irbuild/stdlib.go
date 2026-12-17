@@ -1518,9 +1518,8 @@ func (x *stdlibIndex) restoring(lib *std.StdLib, lower bool) (*stdlibIndex, erro
 	return y, nil
 }
 
-// stdLoweringOrder lowers imports before their users, starting with Context's
-// dependency graph because every execution installs a Context. Remaining roots
-// and each module's dependencies are visited in sorted name order.
+// stdLoweringOrder lowers imports before their users. Roots and each
+// module's dependencies are visited in sorted name order.
 //
 // Back edges are skipped, so the members of an import cycle come in the
 // order the walk reached them; stdLoweringUnits groups each cycle into one
@@ -1551,12 +1550,6 @@ func stdLoweringOrder(names []string, lib *std.StdLib) []string {
 		}
 		state[name] = done
 		order = append(order, name)
-	}
-	// Context is an implicit dependency of every execution. Seed its dependency
-	// graph before optional library surfaces so their names cannot choose the
-	// direction of cycles among the foundational scalar and collection files.
-	if _, known := lib.Nodes["context"]; known {
-		visit("context")
 	}
 	for _, name := range names {
 		visit(name)

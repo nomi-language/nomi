@@ -210,7 +210,7 @@ func inlinableBody(g *ir.Func) bool {
 // inlinableInstr reports whether a view runs in as the callee's own
 // activation does. The kinds left out keep something per activation (an
 // assertion's trace, a pipeline's stages, deferred calls, a rebound app
-// field or Context, a callback's control outcome), or drive callbacks
+// field, a callback's control outcome), or drive callbacks
 // whose ownership the activation's mask decides (an Iter). A kind added to
 // the IR is left out until it is listed here.
 func inlinableInstr(in ir.Instr) bool {

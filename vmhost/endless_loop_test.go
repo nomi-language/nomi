@@ -72,12 +72,11 @@ func TestTourWorkerLoopChecks(t *testing.T) {
 end
 
 struct Config
-    context: Context
     outbox: List<String>
 end
 
 fn boot() -> Result<Config, String>
-    Ok(Config{context: Context.root(), outbox: ["sent"]})
+    Ok(Config{outbox: ["sent"]})
 end
 
 fn drain_pending(outbox: List<String>)

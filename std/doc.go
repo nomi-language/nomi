@@ -208,8 +208,8 @@
 // `run_one` runs the handler in a task and waits for its `Task.outcome`
 // under `Task.with_timeout(timeout)`, so it sees a trap at once and a timeout
 // before the handler ends; then it cancels the task, which reaches a host
-// call in progress through the frame it runs on. A library cannot set
-// `App.context`, so the timeout is the worker's.
+// call in progress through the frame it runs on. The timeout is the
+// worker's.
 //
 // `Worker.new` creates two supervisors, so it can run while boot builds the
 // app value: `loops` (`.Transient`) holds the claimer, the scheduler and
@@ -489,9 +489,9 @@
 // differs, so Go sends what was signed. Error documents and `ListObjectsV2`
 // pages are read with std/xml. Each attempt is signed afresh; one that ends
 // `Unavailable` (transport failure, 429 or 5xx) retries after 100 ms, then
-// 400 ms, plus up to half again from the clock's nanoseconds. A library
-// cannot read the context, so a retry does not check the deadline; a passed
-// deadline unwinds the task. Tests sign AWS's three published examples and
+// 400 ms, plus up to half again from the clock's nanoseconds. A retry
+// checks no time limit; a `Task.with_timeout` around the call cancels the
+// task, which unwinds it. Tests sign AWS's three published examples and
 // use std/http/testing, including a fake server over a `Memory` that runs
 // the conformance suite and refuses a request whose escaped path differs
 // from `uri_encode`'s. lib/storage/minio runs the suite against a real

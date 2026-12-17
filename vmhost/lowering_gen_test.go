@@ -1834,8 +1834,8 @@ func (g *gen) callBlock() string {
 			name("ct"), name("cs"), name("st"), emit, name("cs"), name("st"))
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("ct"))
 	case 2:
-		fmt.Fprintf(&out, "%s = Context.with_value(value: %d, c: Context.root())\n", name("cx"), n)
-		fmt.Fprintf(&out, "io.inspect(Context.value(value_type: Int, c: %s))\n", name("cx"))
+		fmt.Fprintf(&out, "%s = Task.with_timeout(body: fn -> %d, timeout: Duration.seconds(5))\n", name("cx"), n)
+		fmt.Fprintf(&out, "io.inspect(%s)\n", name("cx"))
 	case 3:
 		fmt.Fprintf(&out, "fn %s() -> Int\n%d\nend\n", name("cw"), n)
 		fmt.Fprintf(&out, "%s = concurrent %s\nTask.await(Task.spawn(%s, %s))\nend\n", name("ct"), name("cs"), name("cs"), name("cw"))
@@ -1858,8 +1858,8 @@ func (g *gen) callBlock() string {
 // arm of which leaves, in parentheses, under `not` or as a call's argument,
 // a failing `?`), a nested fn's destructuring parameter, and a
 // `Struct.update` patch that is a value rather than a literal, and a
-// partial whose open slot has a computed default, and a Context value keyed
-// by a std type with an rt Go type, list patterns over `[]` and of a suffix
+// partial whose open slot has a computed default, a std type with an rt Go
+// type through generic std functions, list patterns over `[]` and of a suffix
 // alone, and a value of a block-local type escaping its block.
 func (g *gen) leaveBlock() string {
 	r := g.leave
@@ -1906,12 +1906,13 @@ func (g *gen) leaveBlock() string {
 		fmt.Fprintf(&out, "io.inspect(case []\n%s -> %d\n_ -> %d\nend)\n", heads[r.Intn(3)], n, n+1)
 		fmt.Fprintf(&out, "io.inspect(case [%d, %d]\n[_, _, _] -> 0\n[..%s] -> Iter.count(%s)\nend)\n", n, n+1, name("lr"), name("lr"))
 	case 7:
-		// A Context value keyed by std's rt-backed Duration or Codepoint.
-		vals := [][2]string{{fmt.Sprintf("Duration.seconds(%d)", n), "Duration"}, {"'c'", "Codepoint"}}
+		// A std rt-backed Duration or Codepoint through generic std
+		// functions.
+		vals := []string{fmt.Sprintf("Duration.seconds(%d)", n), "'c'"}
 		v := vals[r.Intn(2)]
-		fmt.Fprintf(&out, "%s = Context.with_value(Context.root(), %s)\n", name("lx"), v[0])
-		fmt.Fprintf(&out, "io.inspect(Context.value(%s, %s))\n", name("lx"), v[1])
-		fmt.Fprintf(&out, "io.inspect(Context.value(Context.root(), %s))\n", v[1])
+		fmt.Fprintf(&out, "%s = Some(%s)\n", name("lx"), v)
+		fmt.Fprintf(&out, "io.inspect(Option.map(%s, fn x -> [x, x]))\n", name("lx"))
+		fmt.Fprintf(&out, "io.inspect(Option.with_default(None, %s))\n", v)
 	case 6:
 		// Lambdas over a nested fn whose slot has a computed default, one
 		// omitting the slot and one giving it.

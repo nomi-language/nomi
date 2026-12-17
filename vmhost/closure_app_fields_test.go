@@ -9,9 +9,8 @@ import (
 )
 
 // closureAppFieldsHeader is the app and the helpers the programs below
-// share: a field to replace, functions that read it, a deadline and a task.
+// share: a field to replace, functions that read it and a task.
 const closureAppFieldsHeader = `import
-    std::duration.Duration
     std::io
     std::supervisors.Supervisor
     std::tasks.Task
@@ -19,12 +18,11 @@ end
 
 struct App
     label:   String
-    context: Context
     workers: Supervisor
 end
 
 fn boot() -> Result<App, String>
-    Ok(App{label: "base", context: Context.root(), workers: Supervisor.new(max_running: 1)})
+    Ok(App{label: "base", workers: Supervisor.new(max_running: 1)})
 end
 
 fn label() -> String
@@ -33,14 +31,6 @@ end
 
 fn tagged(prefix: String) -> String
     "${prefix} ${App.label}"
-end
-
-fn has_deadline?() -> Bool
-    Context.deadline(App.context) is Some(_)
-end
-
-fn bounded() -> Context
-    Context.with_timeout(App.context, Duration.seconds(30))
 end
 
 fn in_task(body: () -> String) -> String
@@ -179,25 +169,6 @@ fn main()
     io.print(in_task(body))
 end
 `, "made\n"},
-		{"the Context field and its deadline", `
-fn bounded_reader() -> () -> Bool
-    with App.context = bounded()
-    fn -> has_deadline?()
-end
-
-fn main()
-    read = bounded_reader()
-    io.print(read())
-    io.print(has_deadline?())
-end
-`, "True\nFalse\n"},
-		{"a deadline in force at the call still bounds the closure", `
-fn main()
-    read = fn -> has_deadline?()
-    with App.context = bounded()
-    io.print(read())
-end
-`, "True\n"},
 		{"a defer in a with block calls a closure", `
 fn made() -> () -> String
     with App.label = "made"
@@ -213,14 +184,12 @@ fn main()
     end
 end
 `, "body made\ndeferred made deferring\n"},
-		{"a supervised task drops the deadline its body kept", `
+		{"a supervised task runs under the fields its body kept", `
 fn main()
-    with App.context = bounded()
-    task = Owner.spawn(App.workers, fn -> io.print("supervised ${has_deadline?()} ${label()}"))
+    task = Owner.spawn(App.workers, fn -> io.print("supervised ${label()}"))
     Task.await(task)
-    io.print("main ${has_deadline?()}")
 end
-`, "supervised False base\nmain True\n"},
+`, "supervised base\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := closureAppFieldsHeader + tc.body

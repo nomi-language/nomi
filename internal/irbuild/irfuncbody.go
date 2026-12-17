@@ -231,8 +231,8 @@ type irScalarBuilder struct {
 	// which decides that.
 	testStages map[ir.Temp][]ir.AssertStage
 	testAfter  []ast.Node
-	// boot marks the program boot's own body. It admits the Context kind
-	// for a parameter read and a struct field.
+	// boot marks the program boot's own body. It admits a boot result's
+	// struct (irBootStructKind).
 	boot bool
 	// body is the named function's own block, the one scope whose app-field
 	// writes are retained. See irappboot.go.
@@ -2960,7 +2960,7 @@ func (bl *irScalarBuilder) identRead(t *ast.Ident, line, col int) (ir.Temp, kind
 // paramRead reads l, a parameter of the function being lowered, by its
 // declaration identity.
 func (bl *irScalarBuilder) paramRead(l irLocal, line, col int) (ir.Temp, kind, bool, bool) {
-	if !irCallableValueKind(l.k) && l.k != kindUnit && !(bl.boot && irContextKind(l.k)) {
+	if !irCallableValueKind(l.k) && l.k != kindUnit {
 		// Bound values need a retained representation, including callable
 		// signatures over the retained value domain.
 		return ir.NoTemp, kindInvalid, false, false

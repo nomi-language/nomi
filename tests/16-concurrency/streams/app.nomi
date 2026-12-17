@@ -8,12 +8,11 @@ import
 end
 
 pub struct Config
-    context: Context
     workers: Supervisor
 end
 
 pub fn boot() -> Result<Config, String>
-    Ok(Config{context: Context.root(), workers: Supervisor.new(max_running: 4)})
+    Ok(Config{workers: Supervisor.new(max_running: 4)})
 end
 
 // Prints a supervisor's stream.

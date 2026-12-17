@@ -116,13 +116,6 @@ fn boxed_no(i: Int) -> P
     {..p, x: 2}
 end
 
-// Kept in a Context, a host value that holds it.
-fn context_no(i: Int) -> P
-    p = P{x: i, y: 1}
-    _c = Context.with_value(Context.root(), p)
-    {..p, x: 2}
-end
-
 // One branch updates p and the join reads it: the update is not the last
 // use on that path.
 fn branch_no(i: Int) -> Int
@@ -260,7 +253,6 @@ func TestInPlaceUpdates_Eligibility(t *testing.T) {
 		"result_passed_yes": "yes",
 		"listed_no":         "no",
 		"boxed_no":          "no",
-		"context_no":        "no",
 		"branch_no":         "no",
 		"branches_yes_yes":  "yes yes",
 		"loop_yes":          "yes",

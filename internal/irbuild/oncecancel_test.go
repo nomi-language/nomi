@@ -11,15 +11,13 @@ import (
 	"github.com/nomi-language/nomi/internal/vm"
 )
 
-// A `once` RHS runs under the FORCER's cancellation and deadline, and a
-// canceled force leaves the cell unforced. The failure modes each row guards:
-// an RHS run with no concurrent state, which a `Task.cancel` or a deadline
-// cannot reach, so the program waits out a five-minute sleep; and an RHS frame
-// built without its task or deadline, which reports `cancellation reached a
-// frame with no task to unwind`. The last row checks a field read straight off
-// a `once` (`p.x`).
+// A `once` RHS runs under the FORCER's cancellation, and a canceled force
+// leaves the cell unforced. The failure modes each row guards: an RHS run
+// with no concurrent state, which a `Task.cancel` or a time limit cannot
+// reach, so the program waits out a five-minute sleep; and an RHS frame built
+// without its task, which reports `cancellation reached a frame with no task
+// to unwind`. The last row checks a field read straight off a `once` (`p.x`).
 func TestOnceCancellation_RunsOnTheVM(t *testing.T) {
-	const deadline = "deadline exceeded: the context in force when `main` blocked ran out"
 	for _, tc := range []struct {
 		name, src, stdout, stderr string
 		exit                      int
@@ -46,9 +44,10 @@ fn main()
   Unit
 end
 `, "dbg line 19: outcome = Canceled\n", "", 0},
-		{"deadline runs out while main forces", `import
+		{"a time limit runs out while forcing", `import
   std::duration.Duration
   std::io
+  std::tasks.Task
   std::timer
 end
 
@@ -58,19 +57,12 @@ once slow: Int = begin
 end
 
 fn main()
-  with Run.context = Context.with_timeout(Run.context, Duration.milliseconds(50))
   io.print("entered")
-  dbg slow
+  r = Task.with_timeout(Duration.milliseconds(50), fn -> slow)
+  dbg r
   Unit
 end
-struct Run
-  context: Context
-end
-
-fn boot() -> Result<Run, String>
-  Ok(Run{context: Context.root()})
-end
-`, "entered\n", deadline, 1},
+`, "entered\ndbg line 16: r = Err(TimedOut)\n", "", 0},
 		{"a later force re-runs the RHS", `import
   std::actors.Actor
   std::actors.Turn.Ready
@@ -82,14 +74,13 @@ end
 end
 
 struct App
-  context: Context
   started: Actor<Bool>
   gate: Actor<Bool>
 end
 
 fn boot() -> Result<App, String>
   flags = Supervisor.new(max_running: 2)
-  Ok(App{context: Context.root(), started: Actor.new(flags, False), gate: Actor.new(flags, False)})
+  Ok(App{started: Actor.new(flags, False), gate: Actor.new(flags, False)})
 end
 
 fn wait_for(flag: Actor<Bool>) -> Unit
@@ -120,7 +111,7 @@ fn main()
   dbg slow
   Unit
 end
-`, "forcing\ndbg line 44: outcome = Canceled\nforcing\ndbg line 46: slow = 1\ndbg line 47: slow = 1\n", "", 0},
+`, "forcing\ndbg line 43: outcome = Canceled\nforcing\ndbg line 45: slow = 1\ndbg line 46: slow = 1\n", "", 0},
 		{"a field read off a once", `struct P
   x: Int
 end

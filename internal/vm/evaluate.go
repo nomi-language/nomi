@@ -287,7 +287,7 @@ type Effects struct {
 	// give another answer in another run.
 	Seeded []string
 	// AppFields is each app field the functions read or replace with
-	// `with`, the Context field among them, by its name in the app type
+	// `with`, by its name in the app type
 	// (`limit` for `App.limit`). Reading an app field is reading an input
 	// the caller did not write, so it is no effect, but code run with no
 	// app (an editor's evaluation, a rule, a literal) has none to read.
@@ -342,18 +342,18 @@ func sortedKeys(set map[string]bool) []string {
 }
 
 // appFieldOf is the app field one instruction reads or replaces, by its
-// name in the app type, or "": a read of a field or of the Context field,
-// and a `with` that replaces one. The save and restore of the scope around
+// name in the app type, or "": a read of a field, and a `with` that
+// replaces one. The save and restore of the scope around
 // a `with` (RefScope, StoreScope) name no field; the replacement does.
 func appFieldOf(in ir.Instr) string {
 	var field *ir.Symbol
 	switch n := in.(type) {
 	case *ir.Ref:
-		if k := n.Kind(); k == ir.RefAppField || k == ir.RefContext {
+		if n.Kind() == ir.RefAppField {
 			field = n.Sym()
 		}
 	case *ir.Store:
-		if k := n.Kind(); k == ir.StoreAppField || k == ir.StoreContext {
+		if n.Kind() == ir.StoreAppField {
 			field = n.Sym()
 		}
 	}

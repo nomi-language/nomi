@@ -32,7 +32,7 @@ import (
 // A new Frame belongs at a scoped replacement (installing the value in force), forcing a
 // `once` (extending a forcing cons-list), `concurrent`/`spawn` (a task
 // gets its own frame over the parent's context), and a call of a function
-// value that keeps other app fields than its caller's (EnterKeptFields). A
+// value that keeps other app fields than its caller's (WithKeptFields). A
 // program with none of those still allocates exactly one Frame, in Main, and
 // every call passes the same pointer down unchanged.
 //
@@ -79,25 +79,6 @@ type Frame struct {
 	// callback would be: a goroutine started during boot does not inherit it,
 	// because a task body's frame is built by rt and sets only `inTask`.
 	inBoot bool
-	// underDeadline marks a frame whose `ctx` ends because a Nomi deadline in
-	// force here ran out, rather than because something canceled it. Set only
-	// by EnterDeadline, so it is exactly "a `with MyApp.context = …` rebind is
-	// in scope and it carried a deadline".
-	//
-	// It exists because `raiseCanceled`'s `!inTask` arm has two causes. A
-	// frame's ctx is closed by a blockScope's `cancel`, a Task's, or EnterDeadline,
-	// and the last closes it on the main goroutine, while the body runs.
-	// Without the flag an ordinary program (`with MyApp.context =
-	// Context.with_timeout(…)`, then a `timer.sleep` past it) would reach a fault
-	// that reads as a lowering bug instead of the deadline. A flag rather than
-	// reading `fr.ctx.Err()`, so the cause is recorded where the deadline is
-	// installed rather than reconstructed from the error afterward.
-	//
-	// Scoped by the frame like `inBoot`, and for the same reason: the caller
-	// uses the child frame for the rebind's scope and the parent after, so a callee
-	// several frames down sees the flag and a sibling statement afterward does
-	// not.
-	underDeadline bool
 	// host is the context of the activation a host started this lineage
 	// in (NewHostFrame): an embedder's Program.Call or Run. When it has
 	// ended, a cancellation on the main line is the host stopping the
@@ -105,9 +86,9 @@ type Frame struct {
 	// wrapper (raiseCanceled). Nil on every other lineage, and never carried
 	// into a task, whose own wrapper recovers its unwind.
 	host context.Context
-	// stop is set once the context of the task or deadline this frame
-	// answers to has ended, or nil on a frame nothing can stop while it
-	// computes (the main line outside any deadline). SafePoint reads it at
+	// stop is set once the context of the task or host activation this
+	// frame answers to has ended, or nil on a frame nothing can stop while it
+	// computes (a main line no host can stop). SafePoint reads it at
 	// every call, loop iteration and Go-driven iteration element, so a task
 	// that never waits still stops; see stopFlag.
 	stop *atomic.Bool
@@ -115,7 +96,7 @@ type Frame struct {
 	// line, a `concurrent` task or a supervised task, or nil on a lineage
 	// recorded nowhere (deadlock.go). Every wait on the frame blocks it.
 	task *taskRec
-	// app is the application fields and Context in force, an immutable
+	// app is the application fields in force, an immutable
 	// value inherited by child frames and tasks (scoped.go). nil before boot
 	// publishes.
 	app *AppFields
@@ -161,88 +142,11 @@ func (fr *Frame) SetDebugThread(th any) { fr.debug = th }
 // A child frame rather than a mutation, for EnterScope's reason: the parent
 // outlives the construction and must not report `inBoot` afterward. Everything
 // else is carried across, because a boot expression is an ordinary expression
-// that may force a `once` or read a context.
+// that may force a `once`.
 func EnterBoot(parent *Frame) *Frame {
 	child := *parent
 	child.inBoot = true
 	return &child
-}
-
-// EnterDeadline returns the frame a `with MyApp.context = next` scope runs on:
-// a child whose Go context carries `next`'s effective deadline, plus a release
-// the caller must invoke at scope exit.
-//
-// # Why this exists
-//
-// A Nomi deadline has two halves. `Context` is a pure deadline chain that
-// readers walk (`Context.deadline_remaining`), and `ContextWithFloor` installs
-// a tightened one into the app-field cell. But every blocking operation in
-// this package also waits on `fr.ctx`: `TimerSleep`, the queue's waits
-// (queue.go), the task waits (`TaskAwait`, `TaskOutcomeOf`,
-// `TaskAwaitAll`), `CancelIfDone`, `SupervisorFlush`, and the batch
-// semaphore in `spawnScopeTask`. Without this function nothing puts the Nomi deadline onto
-// that context, so a rebind bounds what a program can read and nothing it can
-// wait on.
-//
-// That failure produces no wrong string until something waits on it: the
-// tour's concurrency chapter bounds a five-minute `timer.sleep` with a 50ms
-// deadline and must answer "timed out, falling back" in well under a second.
-// A missing deadline there sleeps for the full five minutes.
-//
-// # One chokepoint
-//
-// Two things can stop blocking work. The *structural* context comes from the
-// enclosing `concurrent { }` block or task. The *ambient* context is the Nomi
-// `Context` value in the app's `context` field. A blocking operation answers
-// to both.
-//
-// This composes them at the one place the ambient deadline changes rather than
-// at each place it is read. The structural context is
-// `parent.ctx`; the ambient deadline is derived onto it here; and every
-// existing `fr.ctx` read is then already correct, with no per-operation change
-// — so `spawnScopeTask` waits on the task frame's own `ctx` and needs no
-// deadline plumbing of its own. The list above covers only
-// operations that wait on `fr.ctx`; a route that waits on anything else would
-// not appear in it. Deriving per read would
-// allocate a context and a timer per Iter element, which frame.go's own hard
-// constraint forbids.
-//
-// Already spent rather than skipped: a deadline in the past must yield a
-// context that is already Done, so the first blocking operation cancels
-// instead of starting a wait that is over before it began.
-//
-// `context.WithDeadline` does that itself:
-// `context.WithDeadline(bg, time.Now().Add(-time.Hour))`
-// comes back with `Done()` already closed and `Err()` already
-// `context.DeadlineExceeded`, because the constructor compares the deadline to
-// now and cancels inline rather than arming a timer. A `WithCancel`-then-cancel
-// special case would buy nothing and cost the cause (`context.Canceled` in
-// place of `context.DeadlineExceeded`), which is a distinction
-// `raiseCanceled` needs.
-//
-// No deadline returns the parent unchanged and a no-op release, so a program
-// that rebinds a deadline-free context neither allocates nor loses the
-// structural context it was already under. ContextWithFloor guarantees the
-// stored value can only be tighter than what was in force, so the value read
-// here is already the effective one.
-//
-// The Go deadline is now plus the time left (deadlineBound.inForce), so it
-// carries the monotonic reading time.Now does, and Go's timer counts the time
-// left on the monotonic clock: a timeout's and a named deadline's alike, each
-// as it stood when this line ran.
-func EnterDeadline(parent *Frame, next Context) (*Frame, func()) {
-	b := chainBound(next)
-	if !b.set() {
-		return parent, func() {}
-	}
-	now := time.Now()
-	left, _ := b.inForce(readingOf(now))
-	ctx, cancel := context.WithDeadline(parent.ctx, now.Add(time.Duration(left)))
-	child := *parent
-	child.ctx = ctx
-	child.underDeadline = true
-	child.stop = stopFlag(ctx)
-	return &child, cancel
 }
 
 // stopFlag answers a flag that is set once ctx ends, for Frame.stop.
@@ -252,18 +156,18 @@ func EnterDeadline(parent *Frame, next Context) (*Frame, func()) {
 // A wait selects on the frame's context, so a canceled task blocked in one
 // wakes at once. Code that never waits needs a second route: a task spinning
 // in `Iter.loop`, a deep recursion or a long `Iter.reduce` would otherwise
-// run to its end after `Task.cancel`, a block's teardown or its deadline. The
+// run to its end after `Task.cancel`, a block's teardown or a time limit. The
 // VM asks SafePoint at every call, every backward branch and every element an
 // iteration driven in Go passes along, and SafePoint raises there exactly what
-// a wait raises (CancelIfDone): a task unwinds and settles Canceled, a main
-// line past its deadline reports MainDeadlineFault.
+// a wait raises (CancelIfDone): a task unwinds and settles Canceled, and a
+// main line whose host stopped it unwinds to the host.
 //
 // A flag rather than a select on `ctx.Done()` at each point: a select costs
 // an interface call and a channel read, while the flag is one atomic load,
 // and a frame nothing can stop has no flag at all, so the main line pays a
 // nil comparison. The flag belongs to the context, and only the places that
-// make a context a Nomi program can be stopped by make one: a task's frame,
-// EnterDeadline and a host's activation (NewHostFrame). A frame derived from one (a block, a `once` force, a
+// make a context a Nomi program can be stopped by make one: a task's frame
+// and a host's activation (NewHostFrame). A frame derived from one (a block, a `once` force, a
 // scoped field, a test's time limit) shares its parent's flag, since its own
 // context ends whenever the parent's does, and before that only at the
 // block's exit, when nothing runs on it any more.
@@ -277,7 +181,7 @@ func stopFlag(ctx context.Context) *atomic.Bool {
 	return stop
 }
 
-// Stopping reports whether the task or deadline fr answers to has ended, so
+// Stopping reports whether the task or host fr answers to has ended, so
 // the next SafePoint raises. One atomic load; false at once on a frame
 // nothing can stop. The flag is set by a context.AfterFunc goroutine, so it
 // can lag the cancel: a safe point that misses it stops at the next one,
@@ -285,18 +189,18 @@ func stopFlag(ctx context.Context) *atomic.Bool {
 func (fr *Frame) Stopping() bool { return fr != nil && fr.stop != nil && fr.stop.Load() }
 
 // Ended reports whether the context fr answers to has ended: its task was
-// canceled, its deadline passed, or a test case's time ran out. It reads
+// canceled, its host stopped it, or a test case's time ran out. It reads
 // the context, so it holds from the cancel on, where Stopping's flag may
 // not be set yet. A task woken from a wait by its cancel unwinds before the
 // flag is set, and its deferred calls choose their frame by this.
 func (fr *Frame) Ended() bool { return fr != nil && fr.ctx != nil && fr.ctx.Err() != nil }
 
 // Stoppable reports whether anything can stop fr while it computes: it runs
-// in a task or under a deadline.
+// in a task or in a host's activation that can end.
 func (fr *Frame) Stoppable() bool { return fr != nil && fr.stop != nil }
 
 // SafePoint stops the computation on fr when its task was canceled or its
-// deadline passed, raising what a wait would raise (CancelIfDone), and does
+// host stopped it, raising what a wait would raise (CancelIfDone), and does
 // nothing otherwise. See stopFlag.
 func SafePoint(fr *Frame) {
 	if fr.Stopping() {
@@ -306,8 +210,7 @@ func SafePoint(fr *Frame) {
 
 // Unstoppable is fr shielded from the stop that ended its context: the frame
 // a deferred call runs on while the work it cleans up after is being
-// stopped (its task canceled, its deadline passed, a call's caller
-// withdrawn), so the cleanup runs to its end rather than unwinding at its
+// stopped (its task canceled, a call's caller withdrawn), so the cleanup runs to its end rather than unwinding at its
 // first call or its first wait. It has no safe point, and its context keeps
 // fr's values and ends only with the final stop fr's context carries
 // (withFinalStop): its host's context, a test case's time limit, or the end
@@ -341,7 +244,7 @@ type finalKey struct{}
 //
 // The stop rides on the context rather than the Frame because it belongs to
 // the context: every context derived from one that carries it (a block's, a
-// task's, a deadline's) ends when it does, and carries the value without
+// task's) ends when it does, and carries the value without
 // each place that makes a frame naming it.
 func withFinalStop(ctx, end context.Context) context.Context {
 	return context.WithValue(ctx, finalKey{}, end)
@@ -403,8 +306,8 @@ func Unwound(r any) bool {
 }
 
 // Context is the cancellation and deadline carrier. It is idiomatic Go, so
-// Nomi's deadlines interoperate with Go libraries for free, and a
-// debugger reads the active context off a real Go struct.
+// a task's cancellation and a `Task.with_timeout` deadline reach Go libraries
+// for free, and a debugger reads the active context off a real Go struct.
 func (fr *Frame) Context() context.Context { return fr.ctx }
 
 // WithCancel is fr over a context that also ends when the answered function

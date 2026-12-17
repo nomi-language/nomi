@@ -168,10 +168,10 @@ func dumpFile(fa *FileAnalysis, errs []TypeError, root string, unused func(*Impl
 		lines = append(lines, fmt.Sprintf("impl fn type params %s = %v", at(fd), names))
 	}
 	for n, r := range fa.AppReads {
-		lines = append(lines, fmt.Sprintf("app read %s = %s.%s %s", at(n), typ(r.App), r.Field.Name, r.ContextField))
+		lines = append(lines, fmt.Sprintf("app read %s = %s.%s", at(n), typ(r.App), r.Field.Name))
 	}
 	for pos, r := range fa.AppReadsByPos {
-		lines = append(lines, fmt.Sprintf("app read %d:%d = %s.%s %s", pos.Line, pos.Col, typ(r.App), r.Field.Name, r.ContextField))
+		lines = append(lines, fmt.Sprintf("app read %d:%d = %s.%s", pos.Line, pos.Col, typ(r.App), r.Field.Name))
 	}
 	for pos, sym := range fa.PunnedFieldLabels {
 		if sym != nil {

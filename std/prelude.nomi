@@ -16,7 +16,6 @@ pub import
     code_points.Codepoint
     comparable.{Comparable, Ordering}
     contains.Contains
-    context.Context
     convert.{From, OptionFrom}
 
     // Ordering's variants are intentionally not preluded; use `Ordering.Less` or

@@ -279,8 +279,8 @@ func TestIn_AnElementWithNoEqualityIsOneError(t *testing.T) {
 			"no impl of `Equatable` for `(Int, (Int) -> Int)` (required via membership test `in`) | " + holds("(Int, (Int) -> Int)"), 6, 17},
 		"an Iter": {"fn f?(xs: List<Iter<Int>>, x: Iter<Int>) -> Bool\n    x in xs\nend",
 			"no impl of `Equatable` for `Iter<Int>` (required via membership test `in`) | an Iter has no equality", 2, 10},
-		"a handle": {"fn f?(c: Context) -> Bool\n    c in [c]\nend",
-			"no impl of `Equatable` for `Context` (required via membership test `in`) | a handle to running state has no equality", 2, 10},
+		"a handle": {"import std::io.Reader\n\nfn f?(c: Reader) -> Bool\n    c in [c]\nend",
+			"no impl of `Equatable` for `Reader` (required via membership test `in`) | a handle to running state has no equality", 4, 10},
 	} {
 		fa, errs := checkSourceWithStdlib(tc.src + "\n")
 		errs = append(errs, analysis.FinalizeCoherence(fa)...)

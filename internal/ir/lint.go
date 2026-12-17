@@ -370,7 +370,7 @@ func lintFuncTree(f *Func, vs *[]Violation, seen map[*Func]bool, abstract bool) 
 // WHAT IT DOES NOT CHECK, AND WHY EACH WOULD BE A RULE THAT CANNOT FIRE:
 //
 //   - "every Store names a cell this module declares". A Store writes an app
-//     field, the Context or the running scope (store.go), and none of those
+//     field or the running scope (store.go), and none of those
 //     is a Cell: the cells `internal/irbuild` declares are the lazy ones a
 //     RefOnce forces (DeclareLazyCell). The rule would report every Store.
 //   - "every cell is read or written by something". A cell nothing reads is

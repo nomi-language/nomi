@@ -25,7 +25,7 @@ import (
 //     with one Go field per payload. The Nomi value is an enum record. An
 //     adapter package's enum crosses the same way (taggedLayout).
 //   - the rt types a VM holds directly in the ref bank (rt.Decimal,
-//     rt.Context, rt.Supervisor, rt.Dynamic), which pass through unconverted.
+//     rt.Supervisor, rt.Dynamic), which pass through unconverted.
 
 var rtPkg = reflect.TypeFor[rt.Frame]().PkgPath()
 
@@ -34,7 +34,6 @@ var rtPkg = reflect.TypeFor[rt.Frame]().PkgPath()
 // themselves, so an adapter neither wraps nor unwraps them.
 var rtHeld = map[string]string{
 	"decimal.Decimal":        typeIdentity(reflect.TypeFor[rt.Decimal]()),
-	"context.Context":        typeIdentity(reflect.TypeFor[rt.Context]()),
 	"supervisors.Supervisor": typeIdentity(reflect.TypeFor[rt.Supervisor]()),
 	"dynamic.Dynamic":        typeIdentity(reflect.TypeFor[rt.Dynamic]()),
 	"io.Reader":              typeIdentity(reflect.TypeFor[rt.Reader]()),

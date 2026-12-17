@@ -41,9 +41,7 @@ func runNested(source, root string, virtualFiles, hostEnv map[string]string) (st
 			strings.Join(b.Reasons, "; ")}
 	}
 	if err != nil {
-		// A fault, including rt.MainDeadlineFault for a deadline that ran
-		// out while main blocked, is the Err payload: what `nomi run`
-		// reports.
+		// A fault is the Err payload: what `nomi run` reports.
 		return "", err
 	}
 	return out.String(), nil

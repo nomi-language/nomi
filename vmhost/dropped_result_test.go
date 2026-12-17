@@ -44,12 +44,11 @@ func TestDroppedResult_OwnerSpawnTakesABodyOfAnyResult(t *testing.T) {
 end
 
 struct App
-    context: Context
     work: Supervisor
 end
 
 fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{context: Context.root(), work: Supervisor.new(2)})
+    Ok(App{work: Supervisor.new(2)})
 end
 
 fn five(who: String) -> Int

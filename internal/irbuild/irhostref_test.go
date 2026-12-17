@@ -33,11 +33,10 @@ end
 func TestIRHostRef_GenericHostFunctionAsAValue(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 fn main()
- wrap: (Context, Int) -> Context = Context.with_value
- c = wrap(Context.root(), 7)
- io.inspect(Context.value(c, Int))
+ join: (List<Int>, List<Int>) -> List<Int> = List.concat
+ io.inspect(join([1], [7]))
 end
-`, "Some(7)\n")
+`, "[1, 7]\n")
 }
 
 func TestIRHostRef_ReturnedAndCaptured(t *testing.T) {

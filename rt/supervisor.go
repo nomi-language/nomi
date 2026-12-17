@@ -296,7 +296,7 @@ func SupervisorNewExact(
 ) Supervisor {
 	if shutdownTimeout < 0 {
 		// A negative budget has already passed, as a negative duration has
-		// for Context.with_timeout, timer.sleep and Task.with_timeout: no grace
+		// for timer.sleep and Task.with_timeout: no grace
 		// period.
 		shutdownTimeout = 0
 	}
@@ -353,12 +353,10 @@ func SupervisorNewExact(
 // background task it had just spawned while `Supervisor.flush` reported
 // success.
 //
-// The Go-context half needs nothing: the task's `ctx` descends from the
-// supervisor's, which descends from the registry root, so the spawner's
-// deadline is not on that chain at all.
-//
-// The published Context value also loses its deadline while retaining values.
-// Other scoped fields inherit the spawn site's immutable snapshot unchanged.
+// That needs nothing here: the task's `ctx` descends from the supervisor's,
+// which descends from the registry root, so the spawner's deadline is not on
+// that chain at all. The scoped fields inherit the spawn site's immutable
+// snapshot unchanged.
 //
 // Structural cancellation is untouched: shutdown and `Task.cancel` still reach
 // the task.
@@ -483,14 +481,8 @@ func supervisorEnroll(fr *Frame, site Site, sup Supervisor, body, ended func(*Fr
 		base.processes = fr.processes
 		base.network = fr.network
 	}
-	// The task keeps the spawner's fields and its context's values, and not
-	// its deadline. With no deadline to drop the fields are the spawner's
-	// own value, so a function value made there runs in the task as made.
-	if active := base.app.activeContext(); active.node != nil {
-		if detached := ContextWithoutDeadline(active); detached.node != active.node {
-			base.app = base.app.withContext(&detached)
-		}
-	}
+	// The task keeps the spawner's fields as their own value, so a function
+	// value made there runs in the task as made.
 
 	taskBegan()
 	go func() {
@@ -584,9 +576,8 @@ func (g *supervisor) runEnded(ended func(*Frame) Unit, base *Frame) {
 // that stopped it. So is a task whose queue the drain closed (served): it
 // is not restarted, whatever its policy, and its return is no failure.
 //
-// Every restart runs on a copy of base, with the spawn site's fields and
-// detached Context, so it reads the same configuration as the first
-// attempt.
+// Every restart runs on a copy of base, with the spawn site's fields, so it
+// reads the same configuration as the first attempt.
 //
 // It returns only when the task will not run again, and the tag it leaves
 // on t says why: Completed, Failed when the policy gave up, Canceled. That

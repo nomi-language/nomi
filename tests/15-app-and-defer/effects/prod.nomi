@@ -8,9 +8,8 @@ import
     log.ProdLogger
 end
 
-pub fn build(context: Context) -> EffectsApp
+pub fn build() -> EffectsApp
     EffectsApp{
-        context:,
         deployment:      "prod",
         port:            8080,
         database_url:    "postgres://prod-host/myapp",

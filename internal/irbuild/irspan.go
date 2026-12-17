@@ -5,8 +5,7 @@ package irbuild
 // A node's line may differ from its statement's in two ways:
 //
 //  1. A triple-quoted literal with a hole. The `${…}` node sits below the
-//     statement's line (`escape_program` in
-//     `15-app-and-defer/deadline_floor/deadline_floor_test.nomi`).
+//     statement's line.
 //  2. A pipe chain written one stage per line. The parser continues the
 //     statement across each newline because the next line opens with `|>`,
 //     so every stage below the first carries a line the statement is not on.

@@ -36,14 +36,11 @@ test "boot can create task groups"
         end
 
         pub struct BootApp
-          context: Context
-
           audit: Supervisor
         end
 
         fn boot() -> Result<BootApp, String>
           Ok(BootApp{
-            context: Context.root(),
             audit: Supervisor.new(
               shutdown_timeout: Duration.seconds(30),
               max_running: 4,
@@ -72,8 +69,6 @@ test "a struct field default may create a task group"
         end
 
         pub struct BootApp
-          context: Context
-
           audit: Supervisor = Supervisor.new(
             shutdown_timeout: Duration.seconds(30),
             max_running: 4,
@@ -81,7 +76,7 @@ test "a struct field default may create a task group"
         end
 
         fn boot() -> Result<BootApp, String>
-          Ok(BootApp{context: Context.root()})
+          Ok(BootApp{})
         end
 
         fn main()
@@ -106,14 +101,11 @@ test "a group-owned body may not return a Result"
         end
 
         pub struct BootApp
-          context: Context
-
           notify: Supervisor
         end
 
         fn boot() -> Result<BootApp, String>
           Ok(BootApp{
-            context: Context.root(),
             notify: Supervisor.new(
               shutdown_timeout: Duration.seconds(5),
               max_running: 4,
@@ -163,13 +155,11 @@ test "a constructor boot calls may create its own group"
         end
 
         pub struct BootApp
-          context: Context
-
           counter: Counter
         end
 
         fn boot() -> Result<BootApp, String>
-          Ok(BootApp{context: Context.root(), counter: start()})
+          Ok(BootApp{counter: start()})
         end
 
         fn main()
@@ -203,13 +193,11 @@ test "calling that constructor outside boot is rejected"
         end
 
         pub struct BootApp
-          context: Context
-
           counter: Counter
         end
 
         fn boot() -> Result<BootApp, String>
-          Ok(BootApp{context: Context.root(), counter: start()})
+          Ok(BootApp{counter: start()})
         end
 
         fn handler() -> Counter
