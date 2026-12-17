@@ -12,12 +12,12 @@
 //
 // # Packages the tour links
 //
-// Packages lists them: the sqlite and postgres drivers, migrate and
-// sqlkit, and play, the book's companion library for animations and
-// small games over std::picture and std::canvas, each from its directory
-// under lib/. Each is Nomi
-// alone, so every runner, the browser's and a test binary's alike, runs it
-// as it runs the block.
+// Packages lists them: the sqlite and postgres drivers, migrate, sqlkit,
+// sqlitejobs (std::jobs' store in a SQLite database), and play, the
+// book's companion library for animations and small games over
+// std::picture and std::canvas, each from its directory under lib/. Each
+// is Nomi alone, so every runner, the browser's and a test binary's
+// alike, runs it as it runs the block.
 //
 // The tour reads each one's files from its directory, which package lib
 // (lib/embed.go) embeds whole, since go:embed reaches no file outside the

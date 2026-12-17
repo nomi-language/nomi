@@ -12,9 +12,10 @@ package lib
 import "embed"
 
 // Files are the directories of play, the sqlite and postgres drivers,
-// migrate and sqlkit, at the paths they have here, as `//go:embed` takes a
-// directory: every file in it but one whose name starts with `.` or `_`.
+// migrate, sqlkit and sqlitejobs, at the paths they have here, as
+// `//go:embed` takes a directory: every file in it but one whose name
+// starts with `.` or `_`.
 // internal/tourpackages chooses from them the files a block is given.
 //
-//go:embed play sql/postgres sql/sqlite sql/migrate sql/sqlkit
+//go:embed play sql/postgres sql/sqlite sql/migrate sql/sqlkit jobs/sqlite
 var Files embed.FS
