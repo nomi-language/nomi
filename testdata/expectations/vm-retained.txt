@@ -6191,24 +6191,24 @@ std/storage/testing.nomi:put_object	ran
 std/storage/testing.nomi:refuses	ran
 std/storage/testing.nomi:round_trips	ran
 std/storage/testing.nomi:rules	ran
-std/streams.nomi:Debug.inspect for Emit<Bytes>	ran
-std/streams.nomi:Debug.inspect for Emit<Display>	ran
-std/streams.nomi:Debug.inspect for Emit<Event>	ran
-std/streams.nomi:Debug.inspect for Emit<Int>	ran
-std/streams.nomi:Debug.inspect for Emit<Signal>	ran
-std/streams.nomi:Debug.inspect for Emit<String>	ran
+std/streams.nomi:Debug.inspect for Emitter<Bytes>	ran
+std/streams.nomi:Debug.inspect for Emitter<Display>	ran
+std/streams.nomi:Debug.inspect for Emitter<Event>	ran
+std/streams.nomi:Debug.inspect for Emitter<Int>	ran
+std/streams.nomi:Debug.inspect for Emitter<Signal>	ran
+std/streams.nomi:Debug.inspect for Emitter<String>	ran
 std/streams.nomi:Debug.inspect for Stream<Bytes>	ran
 std/streams.nomi:Debug.inspect for Stream<Display>	ran
 std/streams.nomi:Debug.inspect for Stream<Event>	ran
 std/streams.nomi:Debug.inspect for Stream<Int>	ran
 std/streams.nomi:Debug.inspect for Stream<Signal>	ran
 std/streams.nomi:Debug.inspect for Stream<String>	ran
-std/streams.nomi:Emit<Bytes>.emit	ran
-std/streams.nomi:Emit<Display>.emit	ran
-std/streams.nomi:Emit<Event>.emit	ran
-std/streams.nomi:Emit<Int>.emit	ran
-std/streams.nomi:Emit<Signal>.emit	ran
-std/streams.nomi:Emit<String>.emit	ran
+std/streams.nomi:Emitter<Bytes>.emit	ran
+std/streams.nomi:Emitter<Display>.emit	ran
+std/streams.nomi:Emitter<Event>.emit	ran
+std/streams.nomi:Emitter<Int>.emit	ran
+std/streams.nomi:Emitter<Signal>.emit	ran
+std/streams.nomi:Emitter<String>.emit	ran
 std/streams.nomi:Iter.each_while? for Stream<Bytes>	ran
 std/streams.nomi:Iter.each_while? for Stream<Display>	ran
 std/streams.nomi:Iter.each_while? for Stream<Event>	ran

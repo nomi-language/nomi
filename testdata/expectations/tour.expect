@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 662
+records 664
 declared-cases 300
 failing 68
 C app-fields.md:L13
@@ -84,13 +84,21 @@ H 33abd3a7da5ae6c4d6f6c835c38008e1920bc254322c835ca022770812befaee
 T ok greetings / only the audited greeting carries the audit field
 T test result: ok. 1 passed, 0 failed
 T
-C background-work.md:L18
+C background-work.md:L20
 E 0
 N 0
 H 1b4d10fa2f280988543e5e799402da3dccc5875494e353f9522b8c8085ac9ee4
 T order 1 accepted
 T order 1 audited
 T done
+T
+C background-work.md:L77
+E 0
+N 0
+H 50d48721a85896b777cffd5b54bc61e6408050a81924c39d73c92f7d050467e5
+T audit 1: Ada pays 40
+T dbg line 20: first = Ok("Ada pays 40")
+T dbg line 21: second = Err("no customer 2")
 T
 C bindings-and-expressions.md:L116
 E 0
@@ -3435,7 +3443,7 @@ H 43d4e6551530ef28b9999096eab53b4c94adb056747d99c43519d2f927f6bb81
 T ok bindings and functions
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L537
+C cheat-sheet.md:L536
 E 0
 N 1
 H a7280413a9dcc66fb588d5b17d2c6fc7da6a1dccdf02b01bcc260d8151ebd48f
@@ -3444,7 +3452,7 @@ T ok greetings / app fields
 T ok greetings / tasks
 T test result: ok. 2 passed, 0 failed
 T
-C cheat-sheet.md:L606
+C cheat-sheet.md:L605
 E 0
 N 1
 H 43911209f40f5e5955ceae3cae77b7a2282d57af2df59c6f8e4eaeb909587d9f
@@ -3554,40 +3562,45 @@ T   |> Iter.map(fn n -> n * n)
 T   |> Iter.sum()
 T   = 50
 T
-C concurrency.md:L173
+C concurrency.md:L111
+E 0
+N 0
+H 4273bae975d0d77f0e66bb5edc9a9ab9f782655bb5b24b49282336f20f5aed54
+T dbg line 15: summary = "Ada has 3 orders"
+T
+C concurrency.md:L194
 E 0
 N 0
 H 067ee408276469f1b54a56c781f1df2519a7a12857bdcadc47402da5aa86e5ca
 T dbg line 17: outcome = Err("boom")
 T
-C concurrency.md:L258
+C concurrency.md:L27
+E 0
+N 0
+H 92ce16db89710e6971209fc20519986f768f54763d364a46f0bc540c6aad31f6
+T dbg line 13: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
+T
+C concurrency.md:L283
 E 0
 N 0
 H 764954ce31ad809c333461abe3f68a3f22fa7e08597a9044c99291863d58d712
 T dbg line 13: first = Some("us")
 T dbg line 16: first_two = ["us", "sa"]
 T
-C concurrency.md:L26
-E 0
-N 0
-H e883c68eef3ade0aea112a542d3a259d7c2ad0116d5323bf6921c445ea5c6d90
-T dbg line 11: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
-T dbg line 14: all_or_nothing = Err(NotFound{path: "missing.txt"})
-T
-C concurrency.md:L310
+C concurrency.md:L339
 E 0
 N 0
 H f7d2fbcabcb8775961e6eeab83dc7ccd8dcf50b86991bed76308ee12dad3ffde
 T dbg line 14: timer.with_timeout(limit, fn -> fetch_rates(10)) = Ok("today's rates")
 T dbg line 15: timer.with_timeout(limit, fn -> fetch_rates(5_000)) = Err(TimedOut)
 T
-C concurrency.md:L352
+C concurrency.md:L387
 E 0
 N 0
 H 9359d1016ceeadeca0a5c7b7fcf495f0199a9a4e892c3060f772afd668269584
 T dbg line 17: outcome = Canceled
 T
-C concurrency.md:L403
+C concurrency.md:L445
 E 0
 N 0
 H d619359185de41315e9be336769920442fcbf67d82aca4c628de7b6cad0c0268
@@ -3595,11 +3608,11 @@ T [10, 11]
 T [20, 21]
 T [30, 31]
 T
-C concurrency.md:L95
+C concurrency.md:L491
 E 0
 N 0
-H 1f9e517aff62ba55fd47afd08306cf3bc8b697d0d2c78957f565022c448e2a34
-T Ada has 3 orders
+H 01b61ce56d81dde48cd72b0f51556dc269fc16ac62758ecdc339772be755390c
+T dbg line 24: totals = [21, 41, 61]
 T
 C databases.md:L131
 E 0
@@ -3632,7 +3645,7 @@ H 59edbd9e54b7a922a4fde1a3540f59d8881f03d636dbd1bae2ea8e948cd4ff9c
 T 1: buy milk
 T 2: call Ada
 T
-C databases.md:L475
+C databases.md:L494
 E 0
 N 1
 H 134cd8fe93d83232d8ded4641fec7127bae547fe7b6a0ed6d51e7c7f8f487c2b
@@ -6690,26 +6703,26 @@ T dbg line 3: 0xFF = 255
 T dbg line 4: 0b1010 = 10
 T dbg line 5: 1.0e10 = 10000000000.0
 T
-C shared-state.md:L169
+C shared-state.md:L190
 E 0
 N 0
 H c3d2490c7a89516489684944a0b186c8c90ffdeeccdfd0bb1866a934b8535147
 T dbg line 39: visits = [Ok("Ada had the key"), Ok("Ben had the key"), Ok("Cy had the key")]
 T
-C shared-state.md:L19
+C shared-state.md:L24
 E 0
 N 0
 H cef9e15d5e705e5304a23fbab88fe378219a2fb9c2407a417f4bc20d748a25ef
 T dbg line 19: Actor.get(Config.hits, fn n -> Ready(n)) = Ok(2)
 T
-C shared-state.md:L289
+C shared-state.md:L334
 E 0
 N 1
 H e05e1800862adaa219a8cf62100fe0c371c146e81b00810bc8d8518f9fa08585
 T ok a ticker / it ticks once a second
 T test result: ok. 1 passed, 0 failed
 T
-C shared-state.md:L73
+C shared-state.md:L88
 E 0
 N 1
 H 859becd912cac93f16f4b08ee2331cbdef8b2f2c397e6b2e8b72265db015d6bd
