@@ -432,11 +432,15 @@ Spec: [Safe points](/spec/concurrency/#safe-points).
 ## Values that arrive over time
 
 Some work produces many values, one after another: pages of search results,
-lines of a log, notifications from a database. You often want to handle each
-value as it arrives, while the next one is being made.
+notifications from a database, changes to a watched folder.
 
-A [`Stream`](/reference/streams/) does this. You give it a function that
-makes the values, and it runs that function as a task:
+Often you need no task for that. `fs.lines(path)` gives you a file's lines one
+at a time, and so does every lazy `Iter`: each value is made when you ask for
+it ([Files](/files/)).
+
+A [`Stream`](/reference/streams/) is for the case where a task should make
+the values while you handle them. You give it a function that makes the
+values, and it runs that function as a task:
 
 ```nomi-run
 import
