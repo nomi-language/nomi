@@ -488,8 +488,10 @@ The search has three pages of names, and each takes a while to fetch.
 it waits until `main` has read a page. So a slow reader slows the producer
 down, and pages never pile up in memory.
 
-When the block ends, `fetch_pages` is stopped. So `main` can read only the
-first two pages and leave, without waiting for the rest to be fetched.
+Here `main` reads all three pages. It doesn't have to. A stream's task is
+stopped when its block ends, so if `main` read two pages and left the block,
+`fetch_pages` would be stopped there, and `main` would not wait for the third
+page.
 
 A stream is an `Iter`, so you can pass it to `Iter.each`, `Iter.map` and the
 other `Iter` functions. One thing differs from a list: a stream gives each
