@@ -212,7 +212,7 @@ type checker struct {
 	// writtenCall), or a lambda checked as a callback whose result is Unit,
 	// whose body ends in the call (checkLambdaExpecting). settleCallees
 	// marks a binding's `Task.spawn` of a Unit body Unawaited, and refuses a
-	// `Task.spawn_all` either way.
+	// `Task.map` either way.
 	discarded map[*ast.Call]discardedBy
 	// selectedImplBlocks are, by the position of a call's method name, the
 	// impl blocks recordSelectedImpl chose that inherit the function the

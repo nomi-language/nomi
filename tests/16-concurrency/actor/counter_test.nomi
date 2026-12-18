@@ -20,10 +20,7 @@ group "a counter actor"
     test "updates from many tasks at once all count"
         results =
             1..=100
-            |> Task.spawn_all(
-                fn _ -> Actor.update(App.counter, fn n -> Ready(n + 1)),
-                max_running: 16,
-            )
+            |> Task.map(fn _ -> Actor.update(App.counter, fn n -> Ready(n + 1)), max_running: 16)
             |> Iter.to_list()
 
         assert Result.collect(results) |> Result.ok?()
@@ -31,7 +28,7 @@ group "a counter actor"
     end
 
     test "get_and_update hands out distinct ids"
-        ids = 1..=50 |> Task.spawn_all(fn _ -> next_id(), max_running: 8) |> Iter.to_list()
+        ids = 1..=50 |> Task.map(fn _ -> next_id(), max_running: 8) |> Iter.to_list()
 
         assert Ok(taken) = Result.collect(ids)
         assert Iter.to_set(taken) == Iter.to_set(0..50)

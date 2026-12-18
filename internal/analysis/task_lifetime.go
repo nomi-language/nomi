@@ -14,7 +14,7 @@ import (
 // path to its end. Args holds the binding's name.
 const TaskNotSettledCode = "task-not-settled"
 
-// UnreadBatchCode tags the error at a `Task.spawn_all` whose result nothing
+// UnreadBatchCode tags the error at a `Task.map` whose result nothing
 // reads (unreadBatch), since a `_ =` binding discards it or it ends a
 // lambda whose result is Unit: the walk starts its tasks as its results are
 // read, so nothing would run.
@@ -759,9 +759,9 @@ func handleType(t Type) (handle, many bool) {
 // discard when its body returns `Unit` (ResolvedCall.Unawaited).
 var StdTaskSpawn = StdFunc{Module: "std/tasks", Owner: "Task", Name: "spawn"}
 
-// StdTaskSpawnAll is std's `Task.spawn_all`, whose result a `_ =` binding
+// StdTaskMap is std's `Task.map`, whose result a `_ =` binding
 // may not discard (unreadBatch).
-var StdTaskSpawnAll = StdFunc{Module: "std/tasks", Owner: "Task", Name: "spawn_all"}
+var StdTaskMap = StdFunc{Module: "std/tasks", Owner: "Task", Name: "map"}
 
 // discardedBy is what drops a call's value (checker.discarded).
 type discardedBy int
@@ -788,17 +788,17 @@ func (c *checker) noteDiscarded(value ast.Node, by discardedBy) {
 	c.discarded[call] = by
 }
 
-// unreadBatch is the UnreadBatchCode error at call, a `Task.spawn_all`
+// unreadBatch is the UnreadBatchCode error at call, a `Task.map`
 // whose result by drops, or nil for any other call.
 func unreadBatch(call *ast.Call, rc *ResolvedCall, by discardedBy) *TypeError {
-	if rc == nil || rc.Callee.Std != StdTaskSpawnAll {
+	if rc == nil || rc.Callee.Std != StdTaskMap {
 		return nil
 	}
 	reader := "`_ =` reads none"
 	if by == discardedByCallback {
 		reader = "a function whose result is Unit reads none"
 	}
-	e := errAt(call.Func, "`Task.spawn_all` starts its tasks as its results are read, and "+reader+"; end the pipe with `Iter.run()`")
+	e := errAt(call.Func, "`Task.map` starts its tasks as its results are read, and "+reader+"; end the pipe with `Iter.run()`")
 	e.Code = UnreadBatchCode
 	return &e
 }

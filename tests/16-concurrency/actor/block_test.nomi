@@ -36,7 +36,7 @@ group "for the length of one block"
 
                 results =
                     1..=100
-                    |> Task.spawn_all(max_running: 16, fn n ->
+                    |> Task.map(max_running: 16, fn n ->
                         _ = Actor.send(tally, fn total -> total + n)
                         n * 2
                     end)
@@ -56,7 +56,7 @@ group "for the length of one block"
 
                 answers =
                     1..=25
-                    |> Task.spawn_all(max_running: 8, fn _ -> take(budget))
+                    |> Task.map(max_running: 8, fn _ -> take(budget))
                     |> Iter.to_list()
 
                 (answers, Actor.get(budget, fn (_, spent) -> Ready(spent)))

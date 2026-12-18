@@ -171,7 +171,7 @@ fn run<T>(stream: Stream<T>, produce: (Emitter<T>) -> Unit) -> Unit
     if not stopped?(stream) then
         _ =
             [fn -> produce(Emitter{values: stream.values}), fn -> halted(stream.halt)]
-            |> Task.spawn_all(fn body -> body(), max_running: 2, ordered: False)
+            |> Task.map(fn body -> body(), max_running: 2, ordered: False)
             |> Iter.first()
     end
 end

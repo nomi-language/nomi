@@ -5,7 +5,7 @@ import "testing"
 // Named arguments to the concurrency functions, in any order, run as the
 // same call written positionally (irintrinsicnamed.go): `Task.spawn` and
 // `Task.await`, and `Task.spawn` on a pool as on a scope, and
-// `Task.spawn_all`, whose body is Nomi's.
+// `Task.map`, whose body is Nomi's.
 func TestConcurrentNamedArguments_Run(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
@@ -32,7 +32,7 @@ fn main()
     io.inspect(n)
     one = Task.spawn(body: fn -> io.print("job"), owner: App.work)
     _ = Task.await(task: one)
-    Task.spawn_all(f: fn x: Int -> io.inspect(x), source: [1], max_running: 1) |> Iter.run()
+    Task.map(f: fn x: Int -> io.inspect(x), source: [1], max_running: 1) |> Iter.run()
 end
 `, "3\njob\n1\n")
 }

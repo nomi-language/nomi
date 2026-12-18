@@ -90,7 +90,7 @@ var infiniteIterTerminals = map[string]iterDrain{
 	"Iter.map_reduce":   {source: iterSourceArg, callback: foldCallbackArg},
 	"String.join":       {source: iterArg{0, "parts"}},
 	"Result.partition":  {source: iterArg{0, "results"}},
-	"Task.spawn_all_ok": {source: iterSourceArg},
+	"Task.map_ok":       {source: iterSourceArg},
 }
 
 // infiniteIterAdapter is how a std adapter answers from its arguments.
@@ -140,7 +140,7 @@ var infiniteIterAdapters = map[string]iterAdapterRule{
 	"Iter.cycle":       {iterCycles, nil},
 	"Iter.concat":      {iterEither, nil},
 	"Iter.zip":         {iterBoth, nil},
-	"Task.spawn_all":   {iterKeeps, nil},
+	"Task.map":         {iterKeeps, nil},
 }
 
 // InfiniteIterTables lists the names of the std functions the check knows,

@@ -134,7 +134,7 @@
 //#
 //#     pages =
 //#         1..=8
-//#         |> Task.spawn_all(fn page -> fetch(page, budget), max_running: 4)
+//#         |> Task.map(fn page -> fetch(page, budget), max_running: 4)
 //#         |> Iter.to_list()
 //#
 //#     (pages, Actor.get(budget, fn left -> Ready(left)))

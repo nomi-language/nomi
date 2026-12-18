@@ -101,7 +101,7 @@ fn main()
   results =
     [3, 2, 1]
     |> Iter.filter(active?)
-    |> Task.spawn_all(fetch_user, max_running: 8)
+    |> Task.map(fetch_user, max_running: 8)
     |> Iter.to_list()
   dbg results
 end
@@ -215,7 +215,7 @@ fn main()
   results =
     [1, 2, 3, 4]
     |> Iter.map(fn n -> n * 10)
-    |> Task.spawn_all(fn n -> n + offset, max_running: 2)
+    |> Task.map(fn n -> n + offset, max_running: 2)
     |> Iter.to_list()
   dbg results
   Unit

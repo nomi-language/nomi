@@ -56,7 +56,7 @@ var stdlibBacklogCases = []struct{ cause, module, decl string }{
 	{"Byte lists", "bytes", "Byte.inspect"},
 	// A defaulted std function called short (`Time.new(h, m)`) inside
 	// its own module's test body, bare siblings (`day_nanos`) read there,
-	// `Task.spawn_all` over a
+	// `Task.map` over a
 	// List source, and `.Completed(42)` where an Outcome<Int> is expected.
 	{"std sibling called bare in its own test", "calendar", "day_nanos"},
 	{"std short call / sibling in a std test", "calendar", "DateTime.in_zone"},
@@ -71,7 +71,7 @@ var stdlibBacklogCases = []struct{ cause, module, decl string }{
 	{"std host fn read in a test body", "int", "Int.wrapping_add"},
 	{"std host fn read in a test body", "int", "Int.wrapping_sub"},
 	{"dot-variant prelude constructor", "tasks", "Task.outcome"},
-	{"Task.spawn_all over a List", "tasks", "Task.spawn_all"},
+	{"Task.map over a List", "tasks", "Task.map"},
 	// A std marker value (`TimedOut`) and `Range.contains?` over a
 	// Decimal range with its host comparator.
 	{"std marker value", "timer", "with_timeout"},
@@ -182,8 +182,8 @@ test "a std marker value"
   assert timer.with_timeout(Duration.seconds(0), fn -> timer.sleep(Duration.hours(1))) == Result.Err(TimedOut)
 end
 
-test "Task.spawn_all over a List"
-  results = [1, 2, 3] |> Task.spawn_all(fn n: Int -> n * 2, max_running: 2) |> Iter.to_list()
+test "Task.map over a List"
+  results = [1, 2, 3] |> Task.map(fn n: Int -> n * 2, max_running: 2) |> Iter.to_list()
   assert results == [2, 4, 6]
 end
 

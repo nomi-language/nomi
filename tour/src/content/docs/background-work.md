@@ -170,7 +170,7 @@ end
 - `max_running:` is how many of the pool's tasks run at the same time. If
   more are started, they wait for a free place. You always have to give it.
   Choose it the way you would for
-  [`Task.spawn_all`](/concurrency/#one-function-over-a-list).
+  [`Task.map`](/concurrency/#one-function-over-a-list).
 - `shutdown_timeout:` is how long the program waits for this pool's tasks
   when it [shuts down](#shutdown). The default is five seconds. Here the
   audit pool gets 30 seconds, because audit records matter. The notify pool

@@ -221,11 +221,11 @@ var explanations = map[string]string{
 		"the handle as its result instead, and its caller settles what it binds from the call. A task nobody awaits " +
 		"is `_ = Task.spawn(owner, body)` with a body that returns `Unit`; one whose body returns a value is this " +
 		"error, so await the task, or have its body handle its result and return `Unit`.",
-	"unread-batch": "`_ = xs |> Task.spawn_all(f, max_running: n)` discards the results of a lazy walk, and so does a " +
+	"unread-batch": "`_ = xs |> Task.map(f, max_running: n)` discards the results of a lazy walk, and so does a " +
 		"lambda that ends in one where the function's result is Unit, as `Iter.each`'s is. The walk " +
 		"starts each task only as its result is read, so nothing runs. Read the results: end the pipe with " +
 		"`Iter.run()` to run `f` for what it does, or with `Iter.to_list()` to keep its values. " +
-		"`Task.spawn_all_ok` reads every result itself and stops at the first `Err`.",
+		"`Task.map_ok` reads every result itself and stops at the first `Err`.",
 	"escapes-block": "A value a `concurrent` block owns, a `Task` from `Task.spawn` in it or the `Scope` it binds " +
 		"(`concurrent scope`), or a function that captures one, leaves the block: as the block's value, as the value of a " +
 		"`return` inside it, as a value it hands to another task (`Emitter.emit`, an actor's change, or the first value of " +

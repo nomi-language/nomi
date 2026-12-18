@@ -6,7 +6,7 @@ import (
 )
 
 // namedArgCandidates offers, where a call's argument starts (`f(‸`,
-// `f(a, ‸`, `xs |> Task.spawn_all(f, ‸`), the callee's parameters that no
+// `f(a, ‸`, `xs |> Task.map(f, ‸`), the callee's parameters that no
 // argument fills yet, each as `name: ` with a tab stop for the value. They
 // join the expression candidates there, since a positional argument is an
 // expression.

@@ -156,8 +156,8 @@ test "Result.partition"
     assert hide(Iter.repeat(ok)) |> Result.partition() == ([], [])
 end
 
-test "Task.spawn_all_ok"
-    got = Task.spawn_all_ok(
+test "Task.map_ok"
+    got = Task.map_ok(
         hide(Iter.repeat(1)),
         fn x -> if x > 0 then Ok(x) else Err("no"),
         max_running: 2,
@@ -166,9 +166,9 @@ test "Task.spawn_all_ok"
     assert got == Ok([])
 end
 
-test "Task.spawn_all"
+test "Task.map"
     assert hide(Iter.repeat(1))
-    |> Task.spawn_all(fn x -> x * 2, max_running: 2)
+    |> Task.map(fn x -> x * 2, max_running: 2)
     |> Iter.to_list() == []
 end
 

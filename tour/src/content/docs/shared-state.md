@@ -222,7 +222,7 @@ fn main()
             desk = Desk.new(scope, ["the key"])
 
             ["Ada", "Ben", "Cy"]
-            |> Task.spawn_all(fn name -> visit(desk, name), max_running: 3)
+            |> Task.map(fn name -> visit(desk, name), max_running: 3)
             |> Iter.to_list()
         end
 

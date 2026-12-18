@@ -951,7 +951,7 @@ var stdIntrinsicOwners = []struct {
 // spelling. A program's own type of an intrinsic owner's name reaches no
 // arm, an owner imported under another name (`Task as T`) reaches its
 // own, and an impl's function on an intrinsic owner (`Debug.inspect(t)`)
-// and a Nomi-bodied one (`Task.spawn_all`) take the ordinary route. armNone for
+// and a Nomi-bodied one (`Task.map`) take the ordinary route. armNone for
 // any other call.
 func (g *gen) intrinsicArm(t *ast.Call) (intrinsicArm, analysis.StdFunc) {
 	callee := g.calleeOf(t)

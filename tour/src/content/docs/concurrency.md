@@ -20,9 +20,9 @@ build on it:
 ## One function over a list
 
 Often you have a list, and you want to do the same thing to every item.
-[`Task.spawn_all`](/reference/tasks/#taskspawn_all) calls your function once
-for each item, and runs those calls at the same time. This program counts the
-words in three files:
+[`Task.map`](/reference/tasks/#taskmap) does that. It is `Iter.map` with each
+call in a task of its own, so the calls run at the same time. This program
+counts the words in three files:
 
 ```nomi-run
 // FILE: main.nomi
@@ -35,7 +35,7 @@ end
 fn main()
     counts =
         ["b.txt", "a.txt", "missing.txt"]
-        |> Task.spawn_all(words, max_running: 8)
+        |> Task.map(words, max_running: 8)
         |> Iter.to_list()
 
     dbg counts
@@ -75,22 +75,22 @@ of your database pool or an API's rate limit. For work that only uses the CPU,
 use the number of cores. If you don't know, start low. A low number only makes
 the work slower.
 
-`Task.spawn_all` does nothing until you read its results. In the program
-above, `Iter.to_list()` reads them. If you don't need the results and only
+Like `Iter.map`, `Task.map` does nothing until you read its results. In the
+program above, `Iter.to_list()` reads them. If you don't need the results and only
 want the calls to happen, end the pipe with `Iter.run()`:
 
 ```nomi
-users |> Task.spawn_all(send_welcome, max_running: 8) |> Iter.run()
+users |> Task.map(send_welcome, max_running: 8) |> Iter.run()
 ```
 
 ### Stopping at the first `Err`
 
 Sometimes one failure means the whole batch is no use.
-[`Task.spawn_all_ok`](/reference/tasks/#taskspawn_all_ok) stops at the first
+[`Task.map_ok`](/reference/tasks/#taskmap_ok) stops at the first
 `Err`. With the same files:
 
 ```nomi
-["b.txt", "a.txt", "missing.txt"] |> Task.spawn_all_ok(words, max_running: 8)
+["b.txt", "a.txt", "missing.txt"] |> Task.map_ok(words, max_running: 8)
 // Err(NotFound{path: "missing.txt"})
 ```
 
@@ -98,12 +98,12 @@ If every call returns `Ok`, you get `Ok` with all the values, in the order of
 the list. If one returns an `Err`, the other calls are stopped and you get
 that `Err`.
 
-Unlike `Task.spawn_all`, it runs as soon as you call it, so there is nothing
+Unlike `Task.map`, it runs as soon as you call it, so there is nothing
 to read afterward.
 
 ## Different things at once
 
-`Task.spawn_all` calls one function many times. To run two or three different
+`Task.map` calls one function many times. To run two or three different
 functions at the same time, start each one yourself inside a `concurrent`
 block. This program looks up a customer's name and their order count
 together:
@@ -164,7 +164,7 @@ A function takes an owner when what it starts is still running after the
 call returns. `Task.spawn` returns right away and its task runs on, so you
 tell it who owns the task.
 
-`Task.spawn_all` took no owner. Its tasks run only while you read its
+`Task.map` took no owner. Its tasks run only while you read its
 results, and they are all finished when the reading is done. Nothing is left
 for an owner to look after.
 
@@ -282,7 +282,7 @@ nothing keeps running behind your back.
 
 ### The first answer
 
-By default, `Task.spawn_all` gives results in the order of the list. With
+By default, `Task.map` gives results in the order of the list. With
 `ordered: False` it gives each result as soon as its call finishes. The first
 result you read is then from whichever call was fastest:
 
@@ -296,7 +296,7 @@ end
 fn main()
     answers =
         [("eu", 300), ("us", 20), ("ap", 600), ("sa", 150)]
-        |> Task.spawn_all(ask, max_running: 4, ordered: False)
+        |> Task.map(ask, max_running: 4, ordered: False)
 
     first = Iter.first(answers)
     dbg first
@@ -332,7 +332,7 @@ results in an enum of your own:
 ```nomi
 next =
     [fn -> Arrived.Order(next_order()), fn -> Arrived.Refund(next_refund())]
-    |> Task.spawn_all(fn wait -> wait(), max_running: 2, ordered: False)
+    |> Task.map(fn wait -> wait(), max_running: 2, ordered: False)
     |> Iter.first()
 ```
 
@@ -504,16 +504,16 @@ other `Iter` functions. One thing differs from a list: a stream gives each
 value only once. After `Iter.take(pages, 2)`, the next read gets the third
 page.
 
-`Task.spawn_all` takes any `Iter`, so it takes a stream too. This saves
+`Task.map` takes any `Iter`, so it takes a stream too. This saves
 each page in a task of its own, two pages at a time:
 
 ```nomi
 Stream.new(scope, buffer: 1, fetch_pages)
-|> Task.spawn_all(save_page, max_running: 2)
+|> Task.map(save_page, max_running: 2)
 |> Iter.run()
 ```
 
-`Task.spawn_all` doesn't read the whole stream first. It takes a page when
+`Task.map` doesn't read the whole stream first. It takes a page when
 one of its two places is free, so `fetch_pages` is never far ahead of the
 work. That makes it safe on a stream with no end, such as incoming
 connections.
@@ -529,10 +529,10 @@ Spec: [Streams](/spec/concurrency/#streams).
 
 | You want | Use |
 | --- | --- |
-| One function's result for every item of a list | `Task.spawn_all` |
-| The same, stopping at the first `Err` | `Task.spawn_all_ok` |
+| One function's result for every item of a list | `Task.map` |
+| The same, stopping at the first `Err` | `Task.map_ok` |
 | Several different results | `Task.spawn` and `Task.await` in a `concurrent` block |
-| The first result, or the first few | `Task.spawn_all` with `ordered: False` |
+| The first result, or the first few | `Task.map` with `ordered: False` |
 | A time limit | `timer.with_timeout` |
 | Values from one task as it makes them | `Stream.new` |
 | Work that goes on after you return | A task pool ([Background Work](/background-work/)) |

@@ -913,7 +913,7 @@ func stdTypeDeclsOf(f *FileAnalysis) map[ast.Node]bool {
 // (recordCall), once its bodies are checked and the dispatch records are
 // final. Of the calls whose value nothing reads (checker.discarded), it
 // marks a `Task.spawn` of a Unit body a `_ =` binding discards
-// (ResolvedCall.Unawaited) and reports a `Task.spawn_all`, which would run
+// (ResolvedCall.Unawaited) and reports a `Task.map`, which would run
 // nothing (unreadBatch). A record another check made is that check's: the file's own
 // calls, when a test is checked against the file afterward
 // (CheckAddedTest), share their records with the file, and this check saw

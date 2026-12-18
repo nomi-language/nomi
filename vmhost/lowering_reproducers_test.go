@@ -1079,7 +1079,7 @@ end
 `,
 	},
 	{
-		name: "gapTaskSpawnAllVector",
+		name: "gapTaskMapVector",
 		src: `import
     std::io
     std::tasks.Task
@@ -1093,7 +1093,7 @@ fn main()
     xs =
         [1, 2, 3]
         |> Iter.to_vector()
-        |> Task.spawn_all(double, max_running: 2)
+        |> Task.map(double, max_running: 2)
         |> Iter.to_list()
 
     io.inspect(xs)

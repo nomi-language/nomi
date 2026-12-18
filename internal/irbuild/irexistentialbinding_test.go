@@ -23,7 +23,7 @@ end
 
 // A list literal of mixed concrete values runs where a `List` of an
 // interface is expected without an annotation of its own: a struct field
-// and an argument. `Task.spawn_all` takes a function whose parameter is an
+// and an argument. `Task.map` takes a function whose parameter is an
 // interface the source's elements implement.
 func TestIRExistentialElementPositions_Run(t *testing.T) {
 	if testing.Short() {
@@ -48,7 +48,7 @@ fn main()
     h = Holder{ds: [1, "a"]}
     io.print(all(h.ds))
     io.print(all([True, 2.5, "b"]))
-    xs = [1, 2, 3] |> Task.spawn_all(show, max_running: 2) |> Iter.to_list()
+    xs = [1, 2, 3] |> Task.map(show, max_running: 2) |> Iter.to_list()
     io.inspect(xs)
 end
 `
