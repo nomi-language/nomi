@@ -6,16 +6,17 @@
 //# (`inbox: 256`).
 //#
 //# A caller reaches the state in two ways. A call (`Actor.get`,
-//# `Actor.update` and `Actor.get_and_update`) waits for its answer. A
-//# change sent with `Actor.send`, `Actor.send_or_drop` or `Actor.send_after`
-//# returns without waiting for it to run. The actor runs them in the order
-//# they arrive, each on the state the one before it left.
+//# `Actor.update`, `Actor.get_and_update` and `Actor.wait`) waits for its
+//# answer. A change sent with `Actor.send`, `Actor.send_or_drop` or
+//# `Actor.send_after` returns without waiting for it to run. The actor runs
+//# them in the order they arrive, each on the state the one before it left.
 //#
-//# A call's function answers a `Turn`: `Ready(...)` with what it found, or
-//# `Wait` when the state is not ready for it yet, such as a pool with no
-//# free connection. A caller that waits holds up no other; the actor tries
-//# it again after the state changes. A program imports the two variants on
-//# a line of their own:
+//# `Actor.wait` is the call for a caller that waits until the state allows
+//# it, such as one that takes a connection from a pool with none free. Its
+//# function answers a `Turn`: `Ready((answer, next))`, or `Wait` while the
+//# state does not allow it. A caller that waits holds up no other; the
+//# actor tries it again after the state changes. A program imports the two
+//# variants on a line of their own:
 //#
 //# ```nomi
 //# import
@@ -40,9 +41,9 @@
 //#     fn withdraw(account: Account, amount: Int) -> Result<Bool, actors.Error>
 //#         Actor.get_and_update(account.balance, fn balance ->
 //#             if amount <= balance then
-//#                 Ready((True, balance - amount))
+//#                 (True, balance - amount)
 //#             else
-//#                 Ready((False, balance))
+//#                 (False, balance)
 //#             end
 //#         end)
 //#     end
@@ -97,7 +98,7 @@
 //# limit:
 //#
 //# ```nomi
-//# left = timer.with_timeout(Duration.seconds(1), fn -> Actor.get(budget, fn n -> Ready(n)))
+//# left = timer.with_timeout(Duration.seconds(1), fn -> Actor.get(budget, fn n -> n))
 //# ```
 //#
 //# `Actor.stop` closes the inbox: the actor runs what is already queued and
@@ -137,7 +138,7 @@
 //#         |> Task.map(fn page -> fetch(page, budget), max_running: 4)
 //#         |> Iter.to_list()
 //#
-//#     (pages, Actor.get(budget, fn left -> Ready(left)))
+//#     (pages, Actor.get(budget, fn left -> left))
 //# end
 //# ```
 //#
@@ -236,7 +237,7 @@ pub opaque struct Actor<T>
     //!     concurrent scope
     //!         ticker = Actor.new(scope, 0, on_start: tick)
     //!         timer.sleep(Duration.milliseconds(250))
-    //!         Actor.get(ticker, fn ticks -> Turn.Ready(ticks))
+    //!         Actor.get(ticker, fn ticks -> ticks)
     //!     end
     //!
     //! assert counted == Ok(3)
@@ -290,83 +291,55 @@ pub opaque struct Actor<T>
 
     /// Answers what `read` makes of the actor's state. The actor runs `read`
     /// on the state it holds when it takes the call, after every change sent
-    /// before it, and answers the caller once `read` answers
-    /// `Ready(answer)`. On `Wait` the caller waits, and the actor runs `read`
-    /// again after the state changes (`Turn`). `read` never changes the
-    /// state, so a `get` that is answered tries no other caller.
+    /// before it, and leaves the state as it was.
     ///
     /// `read` runs in the actor, so a slow `read` holds up every other
-    /// caller: take the state with `Ready(state)` and do slow work after the
-    /// call returns. A `read` that traps answers `Err(Trapped(message))`,
+    /// caller: take the state with `fn state -> state` and do slow work after
+    /// the call returns. A `read` that traps answers `Err(Trapped(message))`,
     /// and the actor keeps its state. `Err(Stopped)` when the actor has
     /// stopped.
     ///
-    /// It is a call, so it waits until it is answered, however long that
-    /// takes; `timer.with_timeout` sets a limit. A caller that stops waiting
-    /// withdraws it: canceled, at the end of its block, when a `timer.with_timeout`
-    /// around it gives up, or by a trap.
-    //! reached =
+    /// It is a call, so it waits until it is answered; `timer.with_timeout`
+    /// sets a limit. A caller that stops waiting withdraws it: canceled, at
+    /// the end of its block, when a `timer.with_timeout` around it gives up,
+    /// or by a trap. `Actor.wait` waits until the state allows an answer.
+    //! counted =
     //!     concurrent scope
-    //!         count = Actor.new(scope, 0)
-    //!
-    //!         // Waits until the count reaches 3.
-    //!         waiting = Task.spawn(scope, fn ->
-    //!             Actor.get(count, fn n -> if n >= 3 then Turn.Ready(n) else Turn.Wait)
-    //!         end)
-    //!
-    //!         Iter.each(1..=3, fn _ -> _ = Actor.send(count, fn n -> n + 1))
-    //!         Task.await(waiting)
+    //!         count = Actor.new(scope, 1)
+    //!         _ = Actor.send(count, fn n -> n + 2)
+    //!         Actor.get(count, fn n -> "count ${n}")
     //!     end
     //!
-    //! assert reached == Ok(3)
+    //! assert counted == Ok("count 3")
     //
-    pub fn get<R>(actor: Actor<T>, read: (T) -> Turn<R>) -> Result<R, Error>
-        attempted(actor, fn caller, state ->
-            case read(state)
-                .Ready(answer) -> answered(caller, answer, Tried.Done)
-                .Wait          -> Tried.Waits
-            end
-        end)
+    pub fn get<R>(actor: Actor<T>, read: (T) -> R) -> Result<R, Error>
+        attempted(actor, fn caller, state -> answered(caller, read(state), Tried.Done))
     end
 
-    /// Replaces the actor's state with the `next` that `change` answers as
-    /// `Ready(next)`, and returns once it has. On `Wait` the state stays as
-    /// it was and the caller waits (`Turn`). `change` runs in the actor, one
-    /// at a time, each on the state the one before it left. A `change` that
-    /// traps answers `Err(Trapped(message))` with the trap's text and leaves
-    /// the state as it was. `Err(Stopped)` when the actor has stopped. It is
-    /// a call, as `Actor.get` is.
+    /// Replaces the actor's state with what `change` makes of it, and
+    /// returns once it has. `change` runs in the actor, one at a time, each
+    /// on the state the one before it left. A `change` that traps answers
+    /// `Err(Trapped(message))` with the trap's text and leaves the state as
+    /// it was. `Err(Stopped)` when the actor has stopped. It is a call, as
+    /// `Actor.get` is.
     //! left =
     //!     concurrent scope
-    //!         budget = Actor.new(scope, 1)
-    //!
-    //!         // Spends 3 once the budget holds that much.
-    //!         spend = Task.spawn(scope, fn ->
-    //!             Actor.update(budget, fn n -> if n >= 3 then Turn.Ready(n - 3) else Turn.Wait)
-    //!         end)
-    //!
-    //!         _ = Actor.send(budget, fn n -> n + 5)
-    //!         _ = Task.await(spend)
-    //!         Actor.get(budget, fn n -> Turn.Ready(n))
+    //!         budget = Actor.new(scope, 5)
+    //!         _ = Actor.update(budget, fn n -> n - 3)
+    //!         Actor.get(budget, fn n -> n)
     //!     end
     //!
-    //! assert left == Ok(3)
+    //! assert left == Ok(2)
     //
-    pub fn update(actor: Actor<T>, change: (T) -> Turn<T>) -> Result<Unit, Error>
-        attempted(actor, fn caller, state ->
-            case change(state)
-                .Ready(next) -> answered(caller, Unit, Tried.Answered(next))
-                .Wait        -> Tried.Waits
-            end
-        end)
+    pub fn update(actor: Actor<T>, change: (T) -> T) -> Result<Unit, Error>
+        attempted(actor, fn caller, state -> answered(caller, Unit, Tried.Answered(change(state))))
     end
 
-    /// Runs `change` on the actor's state in one step. On `Ready((answer,
-    /// next))` the caller gets `answer` and `next` becomes the state, so no
-    /// other change runs between the reading and the change: for taking the
-    /// next id, or a value and its removal together. On `Wait` the caller
-    /// waits (`Turn`). It runs in the actor and fails as `Actor.update`
-    /// does.
+    /// Runs `change` on the actor's state in one step. `change` answers a
+    /// pair: the caller gets the first part, and the second becomes the
+    /// state, so no other change runs between the reading and the change:
+    /// for taking the next id, or a value and its removal together. It runs
+    /// in the actor and fails as `Actor.update` does.
     ///
     /// A caller can stop after `change` answered and before it read the
     /// answer. `on_undelivered` is for an answer that records something as
@@ -374,8 +347,43 @@ pub opaque struct Actor<T>
     /// answered `answer`, either this call returns `Ok(answer)` or the actor
     /// runs `on_undelivered(state, answer)` as a change, once, unless it has
     /// stopped. Its default keeps the state.
+    //! fn next_id(ids: Actor<Int>) -> Result<Int, Error>
+    //!     Actor.get_and_update(ids, fn n -> (n, n + 1))
+    //! end
+    //!
+    //! ids =
+    //!     concurrent scope
+    //!         counter = Actor.new(scope, 1)
+    //!         (next_id(counter), next_id(counter))
+    //!     end
+    //!
+    //! assert ids == (Ok(1), Ok(2))
+    //
+    pub fn get_and_update<R>(
+        actor:          Actor<T>,
+        on_undelivered: (T, R) -> T = fn state, _ -> state,
+        change:         (T) -> (R, T),
+    ) -> Result<R, Error>
+        attempted(actor, back: giving_back(actor.inbox, on_undelivered), fn caller, state ->
+            (answer, next) = change(state)
+            answered(caller, answer, Tried.Answered(next))
+        end)
+    end
+
+    /// A call that waits until the state allows it: `change` answers `Wait`
+    /// while it does not, and `Ready((answer, next))` once it does, as
+    /// `Actor.get_and_update`'s pair. On `Wait` the state stays as it was and
+    /// the caller waits, holding up no other call or change, and the actor
+    /// runs `change` again after the state changes (`Turn`). A call that only
+    /// reads hands the state back, `Ready((answer, state))`, and one that
+    /// only changes answers `Ready((Unit, next))`.
+    ///
+    /// It runs in the actor and fails as `Actor.update` does, and
+    /// `on_undelivered` is as `Actor.get_and_update`'s. Without a limit from
+    /// `timer.with_timeout`, a caller whose `change` never answers `Ready`
+    /// waits for good.
     //! fn borrow(desk: Actor<List<String>>) -> Result<String, Error>
-    //!     Actor.get_and_update(desk, fn keys ->
+    //!     Actor.wait(desk, fn keys ->
     //!         case keys
     //!             [key, ..rest] -> Turn.Ready((key, rest))
     //!             []            -> Turn.Wait
@@ -394,8 +402,39 @@ pub opaque struct Actor<T>
     //!     end
     //!
     //! assert second == Ok("a")
+    //!
+    //! reached =
+    //!     concurrent scope
+    //!         count = Actor.new(scope, 0)
+    //!
+    //!         // Reads the count once it reaches 3, and hands the state back.
+    //!         waiting = Task.spawn(scope, fn ->
+    //!             Actor.wait(count, fn n -> if n >= 3 then Turn.Ready((n, n)) else Turn.Wait)
+    //!         end)
+    //!
+    //!         Iter.each(1..=3, fn _ -> _ = Actor.send(count, fn n -> n + 1))
+    //!         Task.await(waiting)
+    //!     end
+    //!
+    //! assert reached == Ok(3)
+    //!
+    //! left =
+    //!     concurrent scope
+    //!         budget = Actor.new(scope, 1)
+    //!
+    //!         // Spends 3 once the budget holds that much.
+    //!         spend = Task.spawn(scope, fn ->
+    //!             Actor.wait(budget, fn n -> if n >= 3 then Turn.Ready((Unit, n - 3)) else Turn.Wait)
+    //!         end)
+    //!
+    //!         _ = Actor.send(budget, fn n -> n + 5)
+    //!         _ = Task.await(spend)
+    //!         Actor.get(budget, fn n -> n)
+    //!     end
+    //!
+    //! assert left == Ok(3)
     //
-    pub fn get_and_update<R>(
+    pub fn wait<R>(
         actor:          Actor<T>,
         on_undelivered: (T, R) -> T = fn state, _ -> state,
         change:         (T) -> Turn<(R, T)>,
@@ -419,7 +458,7 @@ pub opaque struct Actor<T>
     //!         sum = Actor.new(scope, 1)
     //!         _ = Actor.send(sum, fn n -> n + 4)
     //!         _ = Actor.send(sum, fn n -> n * 2)
-    //!         Actor.get(sum, fn n -> Turn.Ready(n))
+    //!         Actor.get(sum, fn n -> n)
     //!     end
     //!
     //! assert total == Ok(10)
@@ -472,7 +511,7 @@ pub opaque struct Actor<T>
     //!         Actor.send_after(log, Duration.milliseconds(5), fn texts -> [..texts, "later"])
     //!         _ = Actor.send(log, fn texts -> [..texts, "now"])
     //!         timer.sleep(Duration.milliseconds(100))
-    //!         Actor.get(log, fn texts -> Turn.Ready(texts))
+    //!         Actor.get(log, fn texts -> texts)
     //!     end
     //!
     //! assert seen == Ok(["now", "later"])
@@ -509,7 +548,7 @@ pub opaque struct Actor<T>
     /// It starts no task: a task an actor starts goes on a `TaskPool` and
     /// sends its result back.
     //! fn report(to: Actor<List<String>>, name: String) -> Unit
-    //!     _ = Actor.update(to, fn names -> Turn.Ready([..names, name]))
+    //!     _ = Actor.update(to, fn names -> [..names, name])
     //! end
     //!
     //! closed =
@@ -523,7 +562,7 @@ pub opaque struct Actor<T>
     //!             _ = Actor.new(Actor.as_owner(pool), Unit, on_stop: fn _ -> report(log, "link"))
     //!         end
     //!
-    //!         Actor.get(log, fn names -> Turn.Ready(names))
+    //!         Actor.get(log, fn names -> names)
     //!     end
     //!
     //! assert closed == Ok(["worker", "link", "pool"])
@@ -533,11 +572,9 @@ pub opaque struct Actor<T>
     end
 end
 
-/// What the function given to an actor's call answers: `Ready(answer)`
-/// with what the caller gets, or `Wait` when the state is not ready for it
-/// yet. `Actor.get`'s function answers the caller's answer,
-/// `Actor.update`'s the next state, and `Actor.get_and_update`'s both, as a
-/// pair.
+/// What the function given to `Actor.wait` answers: `Ready((answer,
+/// next))` with what the caller gets and the next state, or `Wait` when
+/// the state does not allow the call yet.
 ///
 /// On `Wait` the state stays as it was, the caller keeps waiting, and the
 /// actor goes on with its inbox, so a caller that waits holds up no other
@@ -546,18 +583,16 @@ end
 /// Each change tries every caller waiting, the oldest first, so a caller
 /// waiting for something else does not hold up one that can go on. After a
 /// caller's function changes the state the trying starts again from the
-/// oldest, since the new state may suit a caller passed over. A `get` that
-/// is answered, and a function that traps, leave the state as it was and
-/// try nobody.
+/// oldest, since the new state may suit a caller passed over. A function
+/// that traps leaves the state as it was and tries nobody.
 ///
 /// The function may run many times, so it only looks at the state and
-/// decides. Without a limit from `timer.with_timeout`, a caller whose function
-/// never answers `Ready` waits for good. A caller that stops waiting,
-/// canceled or when a `timer.with_timeout` around it gives up, takes nothing, and
-/// its function does not run again. A function that traps answers its own
-/// caller `Err(Trapped(message))` and leaves the state as it was, whichever
-/// change led to it. Callers still waiting when the actor stops, or when a
-/// change sent with `send` traps and ends it, answer `Err(Stopped)`.
+/// decides. A caller that stops waiting, canceled or when a
+/// `timer.with_timeout` around it gives up, takes nothing, and its function
+/// does not run again. A function that traps answers its own caller
+/// `Err(Trapped(message))` and leaves the state as it was, whichever change
+/// led to it. Callers still waiting when the actor stops, or when a change
+/// sent with `send` traps and ends it, answer `Err(Stopped)`.
 //! wait: Turn<Int> = Turn.Wait
 //! assert Turn.Ready(3) == Turn.Ready(3)
 //! assert "${wait}" == "Wait"
@@ -623,10 +658,10 @@ enum Letter<T>
     Closed
 end
 
-// What an actor holds: its state; the callers whose functions answered
-// `Wait`, the oldest first; whether the step just taken changed the state,
-// so the callers waiting are tried again; and the length past which an
-// arrival drops the callers that left.
+// What an actor holds: its state; the callers whose `Actor.wait` functions
+// answered `Wait`, the oldest first; whether the step just taken changed
+// the state, so the callers waiting are tried again; and the length past
+// which an arrival drops the callers that left.
 struct Held<T>
     state:    T
     waiting:  Vector<Waiter<T>>
@@ -641,9 +676,9 @@ struct Caller<R>
     back: (R) -> Unit
 end
 
-// A caller whose function answered `Wait`: the slot it waits on, and its
-// attempt, which answers the caller itself. The answer's type is inside the
-// closure, so every waiter of an actor has one type.
+// A caller whose `Actor.wait` function answered `Wait`: the slot it waits
+// on, and its attempt, which answers the caller itself. The answer's type
+// is inside the closure, so every waiter of an actor has one type.
 struct Waiter<T>
     slot:    Slot
     attempt: (T) -> Tried<T>
@@ -683,9 +718,10 @@ fn call<T, R>(
     end
 end
 
-// The call of `get`, `update` and `get_and_update`: `attempt` runs on the
-// state when the call arrives and, while it says the caller waits, after
-// each change. It answers the caller itself.
+// The call of `get`, `update`, `get_and_update` and `wait`: `attempt` runs
+// on the state when the call arrives and, while it says the caller waits,
+// after each change. It answers the caller itself. Only `wait`'s attempt
+// says the caller waits.
 fn attempted<T, R>(
     actor:   Actor<T>,
     back:    (R) -> Unit = fn _ -> Unit,
@@ -875,14 +911,14 @@ test "callers that give up while the state stays the same do not pile up"
 
             Iter.each(1..=200, fn n ->
                 caller = Task.spawn(scope, fn ->
-                    Actor.get(desk, fn _ ->
+                    Actor.wait(desk, fn _ ->
                         _ = Actor.send(seen, fn k -> k + 1)
-                        Turn.Wait as Turn<Unit>
+                        Turn.Wait as Turn<(Unit, Int)>
                     end)
                 end)
 
                 // The caller has arrived once its attempt is counted.
-                _ = Actor.get(seen, fn k -> if k >= n then Turn.Ready(Unit) else Turn.Wait)
+                _ = Actor.wait(seen, fn k -> if k >= n then Turn.Ready((Unit, k)) else Turn.Wait)
 
                 Task.cancel(caller)
                 _ = Task.outcome(caller)
@@ -895,7 +931,7 @@ test "callers that give up while the state stays the same do not pile up"
                 end
             end)
 
-            (Actor.get(seen, fn k -> Turn.Ready(k)), waiting)
+            (Actor.get(seen, fn k -> k), waiting)
         end
 
     assert tried == Ok(200)

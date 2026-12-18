@@ -136,12 +136,13 @@
 // pending or queued, when the run ends, so a restart that runs `on_start`
 // again does not double a timer.
 //
-// `get`, `update` and `get_and_update` send one kind of call, built by
-// `attempted`: its step runs the caller's attempt once, inside the call
-// (`arrived`). The attempt turns the function's `Turn` into a `Tried`:
-// `Answered` with the next value, `Waits`, or `Done` for a `get` that
-// was answered, which leaves the value as it was. Only an attempt that
-// waits is kept, as a `Waiter`, so a call answered at once keeps nothing.
+// `get`, `update`, `get_and_update` and `wait` send one kind of call,
+// built by `attempted`: its step runs the caller's attempt once, inside the
+// call (`arrived`). The attempt answers a `Tried`: `Answered` with the next
+// value, `Done` for a `get`, which leaves the value as it was, or, for a
+// `wait` whose function answered the `Turn` `Wait`, `Waits`. Only an
+// attempt that waits is kept, as a `Waiter`, so a call answered at once
+// keeps nothing.
 // After a step that changed the value, `settled` tries the callers
 // waiting, each attempt through `answer` on the caller's own slot, so a
 // caller that left is skipped and a trap answers its own caller

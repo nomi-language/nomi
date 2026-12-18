@@ -443,7 +443,7 @@ var toOps = []toOp{
 	// The value handed from one task to another: emitted on a stream, and
 	// held as an actor's state and read back.
 	{name: "stream", imports: strings.Fields(toStreams), body: "v = $E\nout = concurrent scope\n    s = Stream.new(scope, fn x -> Emitter.emit(x, v))\n    must Stream.next(s)\nend", core: true},
-	{name: "actor", imports: []string{"std::actors.Actor", "std::actors.Turn.Ready"}, body: "v = $E\nout = concurrent scope\n    a = Actor.new(scope, v)\n    must Actor.get(a, fn s -> Ready(s))\nend"},
+	{name: "actor", imports: []string{"std::actors.Actor"}, body: "v = $E\nout = concurrent scope\n    a = Actor.new(scope, v)\n    must Actor.get(a, fn s -> s)\nend"},
 	{name: "task result", imports: []string{"std::tasks.Task"}, body: "out = concurrent scope\n    t = Task.spawn(scope, fn -> $E)\n    Task.await(t)\nend", core: true},
 	// A value whose type holds $T converts where the same type holding
 	// Display is expected, through each covariant position, and a function

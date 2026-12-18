@@ -1,6 +1,5 @@
 import
     std::actors.Actor
-    std::actors.Turn.Ready
     std::base64
     std::bytes.Builder
     std::duration.Duration
@@ -405,7 +404,7 @@ fn answered(conn: Connection, seen: Actor<List<String>>, buffer: Bytes) -> Resul
 
         Some((kind, body, next)) ->
             if kind == 81 then
-                _ = Actor.update(seen, fn so_far -> Ready(so_far + [text_after_nul(body)]))
+                _ = Actor.update(seen, fn so_far -> so_far + [text_after_nul(body)])
                 try send(conn, "C", String.to_bytes("SELECT 1") + Bytes.from_list([0]))
                 try send(conn, "Z", String.to_bytes("I"))
             end
@@ -488,7 +487,7 @@ test "callers waiting for a pool's only connection get it in the order they aske
             Ok(Unit),
         ]
 
-        assert Actor.get(order, fn so_far -> Ready(so_far)) == Ok([1, 2, 3])
+        assert Actor.get(order, fn so_far -> so_far) == Ok([1, 2, 3])
         Ok(Unit)
     end
 end
@@ -496,7 +495,7 @@ end
 // Notes `n` in `order` in a transaction, which holds the pool's turn.
 fn recorded(db: Conn, order: Actor<List<Int>>, n: Int) -> Result<Unit, sql.Error>
     Conn.transaction(db, fn _ ->
-        _ = Actor.update(order, fn so_far -> Ready(so_far + [n]))
+        _ = Actor.update(order, fn so_far -> so_far + [n])
         Ok(Unit)
     end)
 end
@@ -568,7 +567,7 @@ test "a transaction canceled in its body is rolled back on the server by its def
         assert timer.with_timeout(Duration.seconds(5), fn -> Conn.exec(db, Sql"SELECT 1"))
             == Ok(Ok(1))
 
-        assert Actor.get(seen, fn so_far -> Ready(so_far)) == Ok(["BEGIN", "ROLLBACK", "SELECT 1"])
+        assert Actor.get(seen, fn so_far -> so_far) == Ok(["BEGIN", "ROLLBACK", "SELECT 1"])
         Ok(Unit)
     end
 end

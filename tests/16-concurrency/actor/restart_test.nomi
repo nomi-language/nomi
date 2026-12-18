@@ -5,7 +5,6 @@
 // state it had before that change, or what `on_restart` makes of it.
 import
     std::actors.{self, Actor}
-    std::actors.Turn.Ready
     std::duration.Duration
     std::tasks.Task
     std::testing.Clock
@@ -69,7 +68,7 @@ group "an actor its supervisor starts again"
                 (
                     Task.await(first),
                     Task.await(second),
-                    Actor.update(App.keys, fn _ -> Ready(["a"])),
+                    Actor.update(App.keys, fn _ -> ["a"]),
                 )
             end
 
@@ -89,7 +88,7 @@ group "an actor its supervisor starts again"
             changed
         end)
 
-        assert Actor.get(App.keys, fn keys -> Ready(keys)) == Ok(["a"])
+        assert Actor.get(App.keys, fn keys -> keys) == Ok(["a"])
     end
 
     test "on_restart makes the state of each new start"
@@ -98,13 +97,13 @@ group "an actor its supervisor starts again"
         _ = Actor.send(App.marked, fn held -> [..held, "b"])
         ticker.crash(App.marked)
 
-        assert Actor.get(App.marked, fn held -> Ready(held)) == Ok(["a", "again", "b", "again"])
+        assert Actor.get(App.marked, fn held -> held) == Ok(["a", "again", "b", "again"])
     end
 
     test "on_restart can go back to the state it was started with"
         _ = Actor.send(App.reset, fn n -> n + 5)
         ticker.crash(App.reset)
-        assert Actor.get(App.reset, fn n -> Ready(n)) == Ok(0)
+        assert Actor.get(App.reset, fn n -> n) == Ok(0)
     end
 
     test "a trap in on_start keeps the state for the start after it"
@@ -112,8 +111,8 @@ group "an actor its supervisor starts again"
         ticker.crash(App.fragile)
         // The second start traps in on_start, and the third gets the 5
         // again: on_restart's 105 was never held.
-        assert Actor.get(App.fragile, fn n -> Ready(n)) == Ok(105)
-        assert Actor.get(App.starts, fn n -> Ready(n)) == Ok(3)
+        assert Actor.get(App.fragile, fn n -> n) == Ok(105)
+        assert Actor.get(App.starts, fn n -> n) == Ok(3)
     end
 
     test "on_stop runs again with the last state after it traps"
@@ -122,6 +121,6 @@ group "an actor its supervisor starts again"
         _ = Actor.send(App.closing, fn n -> n + 2)
         Actor.stop(App.closing)
         timer.sleep(Duration.minutes(1))
-        assert Actor.get(App.closed, fn ns -> Ready(ns)) == Ok([7, 7])
+        assert Actor.get(App.closed, fn ns -> ns) == Ok([7, 7])
     end
 end

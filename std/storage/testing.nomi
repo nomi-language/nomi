@@ -22,7 +22,6 @@
 
 import
     actors.Actor
-    actors.Turn.Ready
     bool.Bool.{self, False, True}
     bytes.Bytes
     display.Display
@@ -140,12 +139,12 @@ end
 
 // Replaces the store's state with `next` of it, in its actor.
 fn change(memory: Memory, next: (State) -> State)
-    _ = Actor.update(memory.state, fn state -> Ready(next(state)))
+    _ = Actor.update(memory.state, next)
 end
 
 // The store's state, empty once its owner has ended.
 fn peek(memory: Memory) -> State
-    Actor.get(memory.state, fn state -> Ready(state)) |> Result.with_default(State{objects: {}})
+    Actor.get(memory.state, fn state -> state) |> Result.with_default(State{objects: {}})
 end
 
 /// A `Store` whose every call fails with `error`, whatever the key, for

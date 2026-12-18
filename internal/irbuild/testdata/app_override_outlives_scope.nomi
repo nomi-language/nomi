@@ -1,6 +1,5 @@
 import
     std::actors.Actor
-    std::actors.Turn.Ready
     std::duration.Duration
     std::io
     std::supervisors.{Supervisor, TaskPool}
@@ -33,7 +32,7 @@ end
 
 // report puts what a producer saw at the end of `Cfg.done`.
 fn report(seen: String) -> Unit
-    _ = Actor.update(Cfg.done, fn all -> Ready(all + [seen]))
+    _ = Actor.update(Cfg.done, fn all -> all + [seen])
     Unit
 end
 
@@ -134,8 +133,8 @@ fn drain(label: String) -> Unit
         Cfg.done
         |> Actor.get_and_update(fn all ->
             case all
-                [seen, ..rest] -> Ready((Some(seen), rest))
-                []             -> Ready((None, []))
+                [seen, ..rest] -> (Some(seen), rest)
+                []             -> (None, [])
             end
         end)
         |> Result.with_default(None)

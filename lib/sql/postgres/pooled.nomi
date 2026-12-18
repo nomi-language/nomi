@@ -10,8 +10,8 @@
 //# that outlived the pool's lifetime or idle time, is replaced, and one
 //# idle for over a second answers an empty query before it is used.
 //#
-//# A caller waits for a turn with `Actor.get_and_update`, first come first:
-//# its function answers `Wait` while no turn is free, and its `on_undelivered`
+//# A caller waits for a turn with `Actor.wait`, first come first: its
+//# function answers `Wait` while no turn is free, and its `on_undelivered`
 //# gives back a turn nobody read. Once the actor has answered, either the
 //# caller reads the turn and defers the change that gives it back, with no
 //# safe point between, or the actor runs `unread` on the answer and takes
@@ -248,7 +248,7 @@ fn in_tx<T>(
     tx:     Tx,
     change: (TxState) -> (Result<T, sql.Error>, TxState),
 ) -> Result<T, sql.Error>
-    case Actor.get_and_update(tx.state, fn state -> Ready(change(state)))
+    case Actor.get_and_update(tx.state, change:)
         Ok(answer)                      -> answer
         Err(actors.Error.Stopped)       -> Err(ended(db))
         Err(actors.Error.Trapped(trap)) -> wire.retrapped(trap)
@@ -304,7 +304,7 @@ end
 // `give_back` on the next line, with no call between, so no stop can land
 // after the answer and before it.
 fn ask_turn(db: Db) -> Result<Result<Grant, sql.Error>, actors.Error>
-    Actor.get_and_update(db.pool, on_undelivered: unread, fn pool ->
+    Actor.wait(db.pool, on_undelivered: unread, fn pool ->
         if pool.closed then
             Ready((Err(sql.Error.Closed), pool))
         else if pool.free > 0 then
@@ -450,10 +450,10 @@ pub fn start(db: Db) -> Result<Level, sql.Error>
     began = Actor.get_and_update(db.pool, fn pool ->
         case Map.get(pool.lent, turn)
             Some(lent) when not pool.closed ->
-                Ready((True, {..pool, lent: Map.put(pool.lent, turn, {..lent, tx: Some(tx)})}))
+                (True, {..pool, lent: Map.put(pool.lent, turn, {..lent, tx: Some(tx)})})
 
             _ ->
-                Ready((False, pool))
+                (False, pool)
         end
     end)
 
@@ -608,9 +608,9 @@ end
 fn open_tx(db: Db) -> Result<Result<Option<Tx>, sql.Error>, actors.Error>
     Actor.get(db.pool, fn pool ->
         if pool.closed then
-            Ready(Err(sql.Error.Closed))
+            Err(sql.Error.Closed)
         else
-            Ready(Ok(Iter.find_map(Map.values(pool.lent), fn lent -> lent.tx)))
+            Ok(Iter.find_map(Map.values(pool.lent), fn lent -> lent.tx))
         end
     end)
 end
@@ -625,7 +625,7 @@ pub fn close(db: Db) -> Result<Unit, sql.Error>
     // closed.
     closing = Actor.get_and_update(db.pool, fn pool ->
         if pool.closed then
-            Ready((None, pool))
+            (None, pool)
         else
             Iter.each(pool.idle, wire.close)
 
@@ -635,7 +635,7 @@ pub fn close(db: Db) -> Result<Unit, sql.Error>
                 |> Option.values()
                 |> Iter.to_list()
 
-            Ready((Some(open), {..pool, closed: True, idle: []}))
+            (Some(open), {..pool, closed: True, idle: []})
         end
     end)
 
@@ -670,7 +670,7 @@ fn crash(db: Db) -> Result<Unit, actors.Error>
             if Some(tx) = lent.tx then Actor.stop(tx.state)
         end)
 
-        Ready(restarted(pool))
+        restarted(pool)
     end)
 end
 

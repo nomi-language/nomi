@@ -6,7 +6,6 @@
 
 import
     std::actors.Actor
-    std::actors.Turn.Ready
     std::duration.Duration
     std::instant.Monotonic
     std::tasks.{Outcome, Task, TaskOwner}
@@ -31,7 +30,7 @@ test "a helper that takes a TaskOwner starts its task in the caller's block"
         concurrent scope
             seen = Actor.new(scope, 0)
             Task.await(report(scope, seen, 5))
-            Actor.get(seen, fn n -> Ready(n))
+            Actor.get(seen, fn n -> n)
         end
 
     assert received == Ok(5)
@@ -54,7 +53,7 @@ test "an actor in a named block works as in a bare one"
             tally = Actor.new(scope, 0)
             _ = Task.spawn(scope, fn -> Unit)
             _ = Actor.send(tally, fn m -> m + 4)
-            Actor.get(tally, fn n -> Ready(n))
+            Actor.get(tally, fn n -> n)
         end
 
     assert total == Ok(4)
@@ -89,7 +88,7 @@ group "on a virtual clock"
             concurrent outer
                 log = Actor.new(outer, [])
                 result = discard_then_fail(log)
-                (result, Actor.get(log, fn notes -> Ready(notes)))
+                (result, Actor.get(log, fn notes -> notes))
             end
 
         assert result == Err("early")
@@ -104,7 +103,7 @@ group "on a virtual clock"
             concurrent outer
                 log = Actor.new(outer, [])
                 result = bind_then_fail(log)
-                (result, Actor.get(log, fn notes -> Ready(notes)))
+                (result, Actor.get(log, fn notes -> notes))
             end
 
         assert result == Err("early")
@@ -119,7 +118,7 @@ group "on a virtual clock"
             concurrent outer
                 log = Actor.new(outer, [])
                 result = help_then_fail(log)
-                (result, Actor.get(log, fn notes -> Ready(notes)))
+                (result, Actor.get(log, fn notes -> notes))
             end
 
         assert result == Err("early")
@@ -137,7 +136,7 @@ group "on a task pool"
         seen = Actor.new(Config.services, 0)
         Task.await(report(Config.workers, seen, 6))
 
-        assert Actor.get(seen, fn n -> Ready(n)) == Ok(6)
+        assert Actor.get(seen, fn n -> n) == Ok(6)
     end
 end
 
@@ -152,7 +151,7 @@ end
 // Notes `text` in `log` a second after it starts.
 fn note_later(log: Actor<List<String>>, text: String) -> Unit
     timer.sleep(Duration.seconds(1))
-    _ = Actor.update(log, fn notes -> Ready([..notes, text]))
+    _ = Actor.update(log, fn notes -> [..notes, text])
 end
 
 fn discard_then_fail(log: Actor<List<String>>) -> Result<Unit, String>

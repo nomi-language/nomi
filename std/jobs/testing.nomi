@@ -26,7 +26,6 @@
 
 import
     actors.{self, Actor}
-    actors.Turn.Ready
     bool.Bool.{self, False, True}
     display.Display
     duration.Duration
@@ -122,7 +121,7 @@ pub opaque struct Memory
 
     /// Every job held, in the order they were enqueued.
     pub fn jobs(memory: Memory) -> List<StoredJob>
-        Actor.get(memory.state, fn state -> Ready(state.jobs)) |> Result.with_default([])
+        Actor.get(memory.state, fn state -> state.jobs) |> Result.with_default([])
     end
 end
 
@@ -1202,7 +1201,7 @@ end
 // of its result: `Err(.Closed)` once the store's owner has ended. A step
 // that traps traps the caller.
 fn change<R>(memory: Memory, step: (State) -> (R, State)) -> Result<R, sql.Error>
-    Actor.get_and_update(memory.state, fn state -> Ready(step(state))) |> Result.map_err(closed)
+    Actor.get_and_update(memory.state, change: step) |> Result.map_err(closed)
 end
 
 fn closed(error: actors.Error) -> sql.Error

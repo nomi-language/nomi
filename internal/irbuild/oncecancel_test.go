@@ -64,7 +64,6 @@ end
 `, "entered\ndbg line 15: r = Err(TimedOut)\n", "", 0},
 		{"a later force re-runs the RHS", `import
   std::actors.Actor
-  std::actors.Turn.Ready
   std::duration.Duration
   std::io
   std::supervisors.Supervisor
@@ -84,7 +83,7 @@ end
 
 fn wait_for(flag: Actor<Bool>) -> Unit
   Iter.loop(Unit, fn _ ->
-    if Actor.get(flag, fn open -> Ready(open)) == Ok(True) then break Unit
+    if Actor.get(flag, fn open -> open) == Ok(True) then break Unit
     timer.sleep(Duration.milliseconds(1))
   end
   )
@@ -92,7 +91,7 @@ end
 
 once slow: Int = begin
   io.print("forcing")
-  _ = Actor.update(App.started, fn _ -> Ready(True))
+  _ = Actor.update(App.started, fn _ -> True)
   wait_for(App.gate)
   1
 end
@@ -105,7 +104,7 @@ fn main()
     Task.outcome(t)
   end
   dbg outcome
-  _ = Actor.update(App.gate, fn _ -> Ready(True))
+  _ = Actor.update(App.gate, fn _ -> True)
   dbg slow
   dbg slow
   Unit

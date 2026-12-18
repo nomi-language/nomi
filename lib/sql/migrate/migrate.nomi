@@ -15,7 +15,6 @@
 
 import
     std::actors.Actor
-    std::actors.Turn.Ready
     std::embed.Files
     std::fs.{self, Kind}
     std::matcher.Matcher
@@ -258,13 +257,13 @@ fn in_transaction<T>(conn: Conn, body: (Conn) -> Result<T, Error>) -> Result<T, 
                     Ok(value)
 
                 Err(e) ->
-                    _ = Actor.update(refused, fn _ -> Ready(Some(e)))
+                    _ = Actor.update(refused, fn _ -> Some(e))
                     Err(sql.Error.Finished)
             end
         end)
 
         Result.map_err(answer, fn e ->
-            Actor.get(refused, fn r -> Ready(r))
+            Actor.get(refused, fn r -> r)
             |> Result.with_default(None)
             |> Option.with_default(database(e))
         end)

@@ -9,7 +9,7 @@ import (
 )
 
 // captureImports is the header of each fixture below.
-const captureImports = "import\n    std::actors.Actor\n    std::actors.Turn.Ready\n    std::duration.Duration\n    std::streams.Emitter\n    std::supervisors.Supervisor\n    std::tasks.{ActorOwner, Scope, Task}\nend\n\n"
+const captureImports = "import\n    std::actors.Actor\n    std::duration.Duration\n    std::streams.Emitter\n    std::supervisors.Supervisor\n    std::tasks.{ActorOwner, Scope, Task}\nend\n\n"
 
 // positionIn is the line and column of the first occurrence of at in src,
 // counted from 1.
@@ -273,8 +273,8 @@ end`},
 }
 
 // Each hand-off row names the parameters whose arguments leave: the
-// function of a call or a change, which an actor runs, `get_and_update`'s
-// `on_undelivered`, and the value an actor starts with and the functions it
+// function of a call or a change, which an actor runs, the
+// `on_undelivered` of `get_and_update` and `wait`, and the value an actor starts with and the functions it
 // runs as it starts and ends. A capturing function there leaves the block,
 // and so does a handle.
 func TestTaskLifetime_AHandOffRowsArgumentLeaves(t *testing.T) {
@@ -283,14 +283,19 @@ func TestTaskLifetime_AHandOffRowsArgumentLeaves(t *testing.T) {
 	}{
 		{"Actor.send's change", "a: Actor<Int>", "Actor.send(a, fn n -> n + Task.await(t))",
 			"Task<T>", "t", "fn n"},
-		{"Actor.get's read", "a: Actor<Int>", "Actor.get(a, fn n -> Ready(n + Task.await(t)))",
+		{"Actor.get's read", "a: Actor<Int>", "Actor.get(a, fn n -> n + Task.await(t))",
 			"Task<T>", "t", "fn n"},
-		{"Actor.update's change", "a: Actor<Option<Task<Int>>>", "Actor.update(a, fn _ -> Ready(Some(t)))",
+		{"Actor.update's change", "a: Actor<Option<Task<Int>>>", "Actor.update(a, fn _ -> Some(t))",
 			"Task<T>", "t", "fn _"},
-		{"Actor.get_and_update's change", "a: Actor<Int>", "Actor.get_and_update(a, fn n -> Ready((n, n + Task.await(t))))",
+		{"Actor.get_and_update's change", "a: Actor<Int>", "Actor.get_and_update(a, fn n -> (n, n + Task.await(t)))",
 			"Task<T>", "t", "fn n"},
 		{"Actor.get_and_update's on_undelivered", "a: Actor<Int>",
-			"Actor.get_and_update(a, on_undelivered: fn n, _ -> n + Task.await(t), fn n -> Ready((0, n)))",
+			"Actor.get_and_update(a, on_undelivered: fn n, _ -> n + Task.await(t), fn n -> (0, n))",
+			"Task<T>", "t", "fn n, _"},
+		{"Actor.wait's change", "a: Actor<Int>", "Actor.wait(a, fn n -> .Ready((n, n + Task.await(t))))",
+			"Task<T>", "t", "fn n"},
+		{"Actor.wait's on_undelivered", "a: Actor<Int>",
+			"Actor.wait(a, on_undelivered: fn n, _ -> n + Task.await(t), fn n -> .Ready((0, n)))",
 			"Task<T>", "t", "fn n, _"},
 		{"Actor.new's initial_state", "owner: ActorOwner", "Actor.new(owner, initial_state: fn -> Task.spawn(scope, fn -> Unit))",
 			"Scope", "scope", "fn -> Task.spawn(scope, fn -> Unit))"},
@@ -348,8 +353,8 @@ func TestTaskLifetime_WhatStaysWithTheBlocksOwnActors_OK(t *testing.T) {
 		{"Actor.new on the block's scope", "", "_ = Actor.new(scope, t)"},
 		{"a function value on the block's scope", "", "_ = Actor.new(scope, initial_state: fn -> Task.cancel(t))"},
 		{"on_start on the block's scope", "", "_ = Actor.new(scope, 0, on_start: fn _me -> _ = Task.spawn(scope, fn -> Unit))"},
-		{"a change that captures an awaited value", "a: Actor<Int>", "n = Task.await(t)\n        _ = Actor.update(a, fn m -> Ready(m + n))"},
-		{"a read that captures an awaited value", "a: Actor<Int>", "n = Task.await(t)\n        _ = Actor.get(a, fn m -> Ready(m + n))"},
+		{"a change that captures an awaited value", "a: Actor<Int>", "n = Task.await(t)\n        _ = Actor.update(a, fn m -> m + n)"},
+		{"a read that captures an awaited value", "a: Actor<Int>", "n = Task.await(t)\n        _ = Actor.get(a, fn m -> m + n)"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := captureImports + `fn f(` + tc.params + `) -> Unit
