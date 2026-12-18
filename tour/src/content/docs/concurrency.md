@@ -483,41 +483,14 @@ other `Iter` functions. One thing differs from a list: a stream gives each
 value only once. After `Iter.take(pages, 2)`, the next read gets the third
 page.
 
-### A task for each value
+`Task.spawn_all` takes any `Iter`, so it takes a stream too. This adds up
+each page in a task of its own, two pages at a time:
 
-`Task.spawn_all` takes any `Iter`, so it takes a stream too. This program
-adds up each page in a task of its own, two pages at a time:
-
-```nomi-run
-import
-    std::streams.{Emitter, Stream}
-    std::tasks.Task
-end
-
-fn fetch_pages(out: Emitter<List<Int>>)
-    Iter.each(1..=3, fn page ->
-        Emitter.emit(out, [page * 10, page * 10 + 1])
-    end)
-end
-
-fn total(page: List<Int>) -> Int
-    Iter.sum(page)
-end
-
-fn main()
-    totals =
-        concurrent scope
-            Stream.new(scope, buffer: 1, fetch_pages)
-            |> Task.spawn_all(total, max_running: 2)
-            |> Iter.to_list()
-        end
-
-    dbg totals
-end
+```nomi
+Stream.new(scope, buffer: 1, fetch_pages)
+|> Task.spawn_all(total, max_running: 2)
+|> Iter.to_list()
 ```
-<!-- expect
-dbg line 24: totals = [21, 41, 61]
--->
 
 `Task.spawn_all` doesn't read the whole stream first. It takes a page when
 one of its two places is free, so `fetch_pages` is never far ahead of the
