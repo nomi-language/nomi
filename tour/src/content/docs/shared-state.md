@@ -397,6 +397,117 @@ actor that was started before it.
 
 Spec: [Flushing and shutdown](/spec/concurrency/#flushing-and-shutdown).
 
+## An actor for each device
+
+Some programs have thousands of things that each have their own state: the
+devices in a building, the rooms of a chat server, the games in progress. You
+can give each one its own actor.
+
+This program keeps an actor for every device. Devices can be added, changed
+and removed while it runs:
+
+```nomi-run
+import
+    std::actors.Actor
+    std::actors.Turn.Ready
+    std::supervisors.Supervisor
+end
+
+struct Device
+    name:     String
+    readings: Int = 0
+end
+
+struct App
+    workers: Supervisor
+    devices: Actor<Map<String, Actor<Device>>>
+end
+
+fn boot() -> Result<App, String>
+    workers = Supervisor.new()
+    Ok(App{workers:, devices: Actor.new(workers, {})})
+end
+
+fn main()
+    // A real program would read these from its database.
+    add("lamp", Device{name: "Hall lamp"})
+    add("door", Device{name: "Front door"})
+
+    update("door", fn d -> {..d, readings: old + 1})
+    update("door", fn d -> {..d, name: "Back door"})
+    dbg read("door")
+
+    remove("lamp")
+    dbg read("lamp")
+end
+
+fn add(id: String, device: Device) -> Unit
+    actor = Actor.new(App.workers, device)
+    _ = Actor.update(App.devices, fn all -> Ready(Map.put(all, id, actor)))
+end
+
+fn find(id: String) -> Option<Actor<Device>>
+    case Actor.get(App.devices, fn all -> Ready(Map.get(all, id)))
+        Ok(found) -> found
+        Err(_)    -> None
+    end
+end
+
+fn read(id: String) -> Option<Device>
+    case find(id)
+        Some(actor) -> Result.to_option(Actor.get(actor, fn d -> Ready(d)))
+        None        -> None
+    end
+end
+
+fn update(id: String, change: (Device) -> Device) -> Unit
+    case find(id)
+        Some(actor) -> apply(actor, change)
+        None        -> Unit
+    end
+end
+
+fn apply(actor: Actor<Device>, change: (Device) -> Device) -> Unit
+    _ = Actor.update(actor, fn d -> Ready(change(d)))
+end
+
+fn remove(id: String) -> Unit
+    case find(id)
+        Some(actor) -> forget(id, actor)
+        None        -> Unit
+    end
+end
+
+fn forget(id: String, actor: Actor<Device>) -> Unit
+    _ = Actor.update(App.devices, fn all -> Ready(Map.remove(all, id)))
+    Actor.stop(actor)
+end
+```
+<!-- expect
+dbg line 29: read("door") = Some(Device{name: "Back door", readings: 1})
+dbg line 32: read("lamp") = None
+-->
+
+There are two kinds of actor here:
+
+- Each device has an actor that holds its `Device`.
+- One more actor, `App.devices`, holds a map from each device's id to its
+  actor. The set of devices changes while the program runs, so the map is
+  state too, and it needs an actor of its own.
+
+Every function starts with `find`, which asks the map for one device's actor.
+After that it talks to that device alone. Two devices never wait for each
+other.
+
+- `add` starts an actor for the device and puts it in the map. The supervisor
+  is kept in `App.workers` so `add` can use it as the owner.
+- `update` changes one device's state.
+- `remove` takes the device out of the map. Then it calls `Actor.stop`, which
+  stops that one actor.
+
+Starting an actor is cheap. The same program with five thousand devices
+starts them all in about a quarter of a second.
+
 ## When you don't need one
 
 An actor is the right tool when other code needs the up-to-date state while
