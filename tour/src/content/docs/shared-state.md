@@ -1,6 +1,6 @@
 ---
 title: "Shared State"
-description: "Keep state that several tasks share and change in an actor: one task that holds the state and runs each change in turn, behind a type of your own."
+description: "Keep state that changes while a program runs in an actor, which holds the state and runs each change in turn, behind a type of your own."
 ---
 
 No value in Nomi can change: there is no variable you can assign twice, and
