@@ -362,6 +362,10 @@ dbg line 15: timer.with_timeout(limit, fn -> fetch_rates(5_000)) = Err(TimedOut)
 The second call gives up after 200 ms. `fetch_rates` is stopped; it doesn't
 keep running for the other 4.8 seconds.
 
+The function can be anything, and it doesn't have to use tasks. The same call
+limits a database query, an HTTP request, a wait on an actor, or a slow
+calculation.
+
 To give several tasks one time limit, put the `concurrent` block inside the
 function:
 
