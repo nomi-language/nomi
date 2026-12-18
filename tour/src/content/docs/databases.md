@@ -312,6 +312,25 @@ single connection, which runs one statement or transaction at a time.
 Inside the transaction, use `tx`, never the shared `Conn`: a statement
 there waits for its own transaction.
 
+### A time limit
+
+A query has no time limit of its own. To give it one, wrap the call in
+[`timer.with_timeout`](/concurrency/#a-time-limit), as you would any other
+function:
+
+```nomi
+case timer.with_timeout(Duration.seconds(2), fn -> Conn.query(db, report))
+    Ok(result)    -> result
+    Err(TimedOut) -> Err(too_slow())
+end
+```
+
+When the time runs out, you get `Err(TimedOut)` and the database stops
+running the statement. The connection is still good for the next query.
+
+You can wrap a whole `Conn.transaction` the same way. If the time runs out
+partway through, every change the transaction made is undone.
+
 <div class="tour-details">
 <p class="tour-details-label">Testing direct SQL</p>
 
