@@ -61,8 +61,9 @@ a dog
 dbg line 13: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
 -->
 
-- The results are in the same order as the list. `a.txt` is shorter and may
-  finish before `b.txt`, but the count for `b.txt` still comes first.
+- The results are in the same order as the list. The call for `missing.txt`
+  has nothing to read, so it may finish before the other two. Its result
+  still comes last.
 - The missing file gives an `Err` in the list. The other two files are still
   counted.
 - `max_running: 8` means at most eight calls run at the same time.
@@ -467,8 +468,8 @@ pages as they come.
 it waits until `main` has read a page. So a slow reader slows the producer
 down, and pages never pile up in memory.
 
-When the block ends, `fetch_pages` is stopped. If `main` reads only the first
-two pages, the rest are never fetched.
+When the block ends, `fetch_pages` is stopped. So `main` can read only the
+first two pages and leave, without waiting for the rest to be fetched.
 
 You can pass a stream to `Iter.each`, `Iter.map`, `Task.spawn_all` and the
 other `Iter` functions. One thing differs from a list: a stream gives each
