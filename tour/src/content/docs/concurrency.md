@@ -6,15 +6,13 @@ description: "Run work at the same time: one function over a list, a few differe
 A *task* is a function that runs at the same time as the code that started
 it. Tasks are cheap, so a program can run thousands of them.
 
-The next three pages are about tasks, in order of how long the work lasts:
+This page covers work that ends before your function returns, which is all
+most programs need. Two pages build on it:
 
-| Page | The work |
-| --- | --- |
-| Concurrency, this page | Ends before your function returns |
-| [Background Work](/background-work/) | Goes on after your function returns |
-| [Shared State](/shared-state/) | Keeps state that several tasks change |
-
-Most programs need only this page.
+- [Background Work](/background-work/) is for work that goes on after your
+  function returns.
+- [Shared State](/shared-state/) is for a value that several tasks read and
+  change, such as a counter or a cache.
 
 ## One function over a list
 
