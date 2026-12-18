@@ -93,7 +93,7 @@ pub opaque struct Listener
         h = listener.handle
         if closing?(h) then return Err(sql.Error.Closed)
 
-        case Actor.get_and_update(h.turn, fn _ -> (heard(h), Unit))
+        case Actor.get_and_update(h.turn, fn _ -> {answer: heard(h), new_state: Unit})
             Ok(answer)                      -> answer
             Err(actors.Error.Stopped)       -> Err(sql.Error.Closed)
             Err(actors.Error.Trapped(trap)) -> wire.retrapped(trap)

@@ -139,7 +139,7 @@ impl JobStore for Memory
 
         (enqueued, wake) = try change(memory, fn state ->
             (enqueued, stored_state) = stored(state, job, now)
-            ((enqueued, woken(state, enqueued)), stored_state)
+            {answer: (enqueued, woken(state, enqueued)), new_state: stored_state}
         end)
 
         Iter.each(wake, fn w -> w())
@@ -272,17 +272,17 @@ impl JobStore for Memory
 
         change(memory, fn state ->
             kept = state.jobs |> Iter.filter(fn job -> not old(job)) |> Iter.to_list()
-            (Iter.count(state.jobs) - Iter.count(kept), {..state, jobs: kept})
+            {answer: Iter.count(state.jobs) - Iter.count(kept), new_state: {..state, jobs: kept}}
         end)
     end
 
     fn watch(memory: Memory, owner: ActorOwner, wake: () -> Unit) -> Unit
         _ = owner
-        _ = change(memory, fn state -> (Unit, {..state, watchers: old + [wake]}))
+        _ = change(memory, fn state -> {answer: Unit, new_state: {..state, watchers: old + [wake]}})
     end
 
     fn last_tick(memory: Memory, schedule: String) -> Result<Option<Instant>, sql.Error>
-        change(memory, fn state -> (Map.get(state.ticks, schedule), state))
+        change(memory, fn state -> {answer: Map.get(state.ticks, schedule), new_state: state})
     end
 
     fn record_tick(
@@ -305,10 +305,10 @@ impl JobStore for Memory
             case job
                 Some(new_job) ->
                     (enqueued, stored_state) = stored(ticked, new_job, now)
-                    ((Some(enqueued), woken(ticked, enqueued)), stored_state)
+                    {answer: (Some(enqueued), woken(ticked, enqueued)), new_state: stored_state}
 
                 None ->
-                    ((None, []), ticked)
+                    {answer: (None, []), new_state: ticked}
             end
         end)
 
@@ -371,7 +371,7 @@ fn claimed(
     kinds:  List<String>,
     limit:  Int,
     lease:  Duration,
-) -> (List<Claimed>, State)
+) -> {answer: List<Claimed>, new_state: State}
     picked =
         state.jobs
         |> Iter.filter(fn job ->
@@ -415,7 +415,7 @@ fn claimed(
         })
         |> Iter.to_list()
 
-    (claimed, {..state, jobs: updated})
+    {answer: claimed, new_state: {..state, jobs: updated}}
 end
 
 // Whether `stored` holds the unique key `key`.
@@ -1197,10 +1197,10 @@ fn id_of(JobId(n)) -> Int
     n
 end
 
-// Runs `step` on the store's state in its actor, and answers the first part
-// of its result: `Err(.Closed)` once the store's owner has ended. A step
-// that traps traps the caller.
-fn change<R>(memory: Memory, step: (State) -> (R, State)) -> Result<R, sql.Error>
+// Runs `step` on the store's state in its actor, and answers its answer:
+// `Err(.Closed)` once the store's owner has ended. A step that traps traps
+// the caller.
+fn change<R>(memory: Memory, step: (State) -> {answer: R, new_state: State}) -> Result<R, sql.Error>
     Actor.get_and_update(memory.state, change: step) |> Result.map_err(closed)
 end
 
@@ -1246,6 +1246,6 @@ fn change_where(
             |> Iter.map(fn job -> if matches(job) then edit(job) else job)
             |> Iter.to_list()
 
-        (Iter.count_by(state.jobs, matches), {..state, jobs: updated})
+        {answer: Iter.count_by(state.jobs, matches), new_state: {..state, jobs: updated}}
     end)
 end

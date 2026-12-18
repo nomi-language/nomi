@@ -162,9 +162,9 @@ end
 fn take?(budget: Actor<Int>) -> Bool
   took = Actor.wait(budget, fn left ->
       if left > 0 then
-          Ready((True, left - 1))
+          Ready({answer: True, new_state: left - 1})
       else
-          Ready((False, left))
+          Ready({answer: False, new_state: left})
       end
   end)
   took == Ok(True)

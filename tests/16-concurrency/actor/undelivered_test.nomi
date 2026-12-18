@@ -15,7 +15,7 @@ end
 fn borrow(pool: Actor<Int>, wait: Duration = Duration.seconds(0)) -> Result<Int, actors.Error>
     Actor.get_and_update(pool, on_undelivered: give_back, fn lent ->
         timer.sleep(wait)
-        (lent + 1, lent + 1)
+        {answer: lent + 1, new_state: lent + 1}
     end)
 end
 

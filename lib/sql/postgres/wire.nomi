@@ -503,9 +503,9 @@ fn snapshot(link: Link) -> Io
     end
 end
 
-// Runs `change` on the link's Io in its actor and answers the first part of
-// its result, or `stopped` when the actor has stopped.
-fn changed<R>(link: Link, stopped: R, change: (Io) -> (R, Io)) -> R
+// Runs `change` on the link's Io in its actor and answers its answer, or
+// `stopped` when the actor has stopped.
+fn changed<R>(link: Link, stopped: R, change: (Io) -> {answer: R, new_state: Io}) -> R
     case Actor.get_and_update(link.io, change:)
         Ok(answer)                      -> answer
         Err(actors.Error.Stopped)       -> stopped
@@ -549,12 +549,12 @@ pub fn hear(link: Link, stopping: () -> Bool) -> Result<Option<Heard>, sql.Error
     pull(link)
 
     found = changed(link, Err(sql.Error.Connection{message: gone}), fn held ->
-        (frames, taken) = take_frames(held)
+        {answer: frames, new_state: taken} = take_frames(held)
 
         case (taken.heard, frames)
-            (_, Err(e))          -> (Err(e), taken)
-            ([first, ..rest], _) -> (Ok(Some(first)), {..taken, heard: rest})
-            ([], _)              -> (Ok(None), taken)
+            (_, Err(e))          -> {answer: Err(e), new_state: taken}
+            ([first, ..rest], _) -> {answer: Ok(Some(first)), new_state: {..taken, heard: rest}}
+            ([], _)              -> {answer: Ok(None), new_state: taken}
         end
     end)
 
@@ -605,19 +605,25 @@ end
 // `ReadyForQuery`: the messages a statement waits for, with the heard
 // notifications moved to `heard` and notices and parameter reports
 // dropped.
-fn take_frames(held: Io) -> (Result<List<Message>, sql.Error>, Io)
+fn take_frames(held: Io) -> {answer: Result<List<Message>, sql.Error>, new_state: Io}
     if held.broken != None and held.parts == [] and Bytes.length(held.pending) == 0 then
-        return (Err(sql.Error.Connection{message: Option.with_default(held.broken, "")}), held)
+        return {
+            answer:    Err(sql.Error.Connection{message: Option.with_default(held.broken, "")}),
+            new_state: held,
+        }
     end
 
     (after, taken) = frames_from(joined_bytes(held), [])
 
     case taken
         Ok(found) when found == [] and after.broken != None ->
-            (Err(sql.Error.Connection{message: Option.with_default(after.broken, "")}), after)
+            {
+                answer: Err(sql.Error.Connection{message: Option.with_default(after.broken, "")}),
+                new_state: after,
+            }
 
         _ ->
-            (taken, after)
+            {answer: taken, new_state: after}
     end
 end
 
@@ -726,9 +732,9 @@ fn claim_cancel?(link: Link, exchange: Int) -> Bool
             and held.owed > 0
             and not held.canceled
             and held.broken == None then
-            (True, {..held, canceled: True})
+            {answer: True, new_state: {..held, canceled: True}}
         else
-            (False, held)
+            {answer: False, new_state: held}
         end
     end)
 end
@@ -799,7 +805,11 @@ pub fn statement_name(link: Link) -> (String, List<String>)
             end
 
         kept = if dropped == [] then held.statements else {}
-        ((name, dropped), {..held, next_name: held.next_name + 1, statements: kept})
+
+        {
+            answer:    (name, dropped),
+            new_state: {..held, next_name: held.next_name + 1, statements: kept},
+        }
     end)
 end
 

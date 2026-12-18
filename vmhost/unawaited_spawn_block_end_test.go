@@ -142,7 +142,7 @@ fn main() -> Unit
     silent = Actor.new(outer, Unit)
     concurrent scope
       _ = Task.spawn(scope, fn ->
-        _ = Actor.wait(silent, fn _ -> Wait as Turn<(Int, Unit)>)
+        _ = Actor.wait(silent, fn _ -> Wait as Turn<{answer: Int, new_state: Unit}>)
       end)
     end
   end

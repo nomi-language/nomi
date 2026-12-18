@@ -100,7 +100,7 @@ end
 fn borrow(pool: Actor<Int>, delay: Int) -> Result<Int, actors.Error>
     Actor.get_and_update(pool, on_undelivered: fn lent, _ -> lent - 1, fn lent ->
         timer.sleep(Duration.milliseconds(delay))
-        (lent + 1, lent + 1)
+        {answer: lent + 1, new_state: lent + 1}
     end)
 end
 

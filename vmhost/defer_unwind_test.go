@@ -108,7 +108,7 @@ fn waits_forever()
     io.print("cleanup waits")
     _ = concurrent scope
         silent = Actor.new(scope, Unit)
-        Actor.wait(silent, fn _ -> Wait as Turn<(Int, Unit)>)
+        Actor.wait(silent, fn _ -> Wait as Turn<{answer: Int, new_state: Unit}>)
     end
     io.print("SHOULD NOT PRINT")
 end
@@ -266,7 +266,7 @@ end
 fn waits_forever()
     _ = concurrent scope
         silent = Actor.new(scope, Unit)
-        Actor.wait(silent, fn _ -> Wait as Turn<(Int, Unit)>)
+        Actor.wait(silent, fn _ -> Wait as Turn<{answer: Int, new_state: Unit}>)
     end
     io.print("SHOULD NOT PRINT")
 end
@@ -314,7 +314,7 @@ func TestDefer_ACleanupWaitNothingCanEndIsADeadlock(t *testing.T) {
 end
 
 fn waits(never: Actor<Unit>)
-    _ = Actor.wait(never, fn _ -> Wait as Turn<(Int, Unit)>)
+    _ = Actor.wait(never, fn _ -> Wait as Turn<{answer: Int, new_state: Unit}>)
 end
 
 fn work(never: Actor<Unit>)

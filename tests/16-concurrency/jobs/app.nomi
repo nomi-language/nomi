@@ -135,7 +135,7 @@ impl JobStore for Crashing
         limit:  Int,
         lease:  Duration,
     ) -> Result<List<Claimed>, sql.Error>
-        n = must Actor.get_and_update(store.claims, fn n -> (n + 1, n + 1))
+        n = must Actor.get_and_update(store.claims, fn n -> {answer: n + 1, new_state: n + 1})
         // `must` on `None` traps.
         _ = must NonZeroInt.option_from(n - store.crash_at)
         JobStore.claim(store.inner, worker, queues, kinds, limit, lease)
@@ -198,8 +198,8 @@ end
 pub fn next_report(checks: Int = 500) -> String
     taken = Actor.get_and_update(App.done, fn reports ->
         case reports
-            [first, ..rest] -> (Some(first), rest)
-            []              -> (None, reports)
+            [first, ..rest] -> {answer: Some(first), new_state: rest}
+            []              -> {answer: None, new_state: reports}
         end
     end)
 

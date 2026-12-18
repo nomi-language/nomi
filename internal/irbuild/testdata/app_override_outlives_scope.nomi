@@ -133,8 +133,8 @@ fn drain(label: String) -> Unit
         Cfg.done
         |> Actor.get_and_update(fn all ->
             case all
-                [seen, ..rest] -> (Some(seen), rest)
-                []             -> (None, [])
+                [seen, ..rest] -> {answer: Some(seen), new_state: rest}
+                []             -> {answer: None, new_state: []}
             end
         end)
         |> Result.with_default(None)

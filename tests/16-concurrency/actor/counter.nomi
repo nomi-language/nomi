@@ -55,7 +55,7 @@ pub fn count_of(counter: Actor<Int>) -> Result<Int, actors.Error>
 end
 
 pub fn next_id() -> Result<Int, actors.Error>
-    Actor.get_and_update(App.counter, fn n -> (n, n + 1))
+    Actor.get_and_update(App.counter, fn n -> {answer: n, new_state: n + 1})
 end
 
 // Sends a change that traps, which ends the actor's run.

@@ -41,7 +41,7 @@ end
 fn next(stamps: Actor<List<Duration>>) -> Result<Duration, actors.Error>
     Actor.wait(stamps, fn arrived ->
         case arrived
-            [first, ..rest] -> Ready((first, rest))
+            [first, ..rest] -> Ready({answer: first, new_state: rest})
             []              -> Wait
         end
     end)
