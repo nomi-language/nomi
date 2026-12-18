@@ -33,10 +33,12 @@ import
 end
 
 fn main()
-    ["b.txt", "a.txt", "missing.txt"]
-    |> Task.spawn_all(words, max_running: 8)
-    |> Iter.to_list()
-    |> dbg
+    counts =
+        ["b.txt", "a.txt", "missing.txt"]
+        |> Task.spawn_all(words, max_running: 8)
+        |> Iter.to_list()
+
+    dbg counts
 end
 
 // How many words a file holds.
@@ -56,11 +58,7 @@ on the mat
 a dog
 ```
 <!-- expect
-dbg line 11:
-  ["b.txt", "a.txt", "missing.txt"]
-  |> Task.spawn_all(words, max_running: 8)
-  |> Iter.to_list()
-  = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
+dbg line 13: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
 -->
 
 - The results come in the order of the list, whichever call finished first.
