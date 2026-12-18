@@ -19,10 +19,10 @@ build on it:
 
 ## One function over a list
 
-The most common need is the same work for every item of a list.
-[`Task.spawn_all`](/reference/tasks/#taskspawn_all) runs a function on every
-item, each call in a task of its own. This program counts the words of three
-files at once:
+Often you have a list, and you want to do the same thing to every item.
+[`Task.spawn_all`](/reference/tasks/#taskspawn_all) calls your function once
+for each item, and runs those calls at the same time. This program counts the
+words in three files:
 
 ```nomi-run
 // FILE: main.nomi
@@ -61,20 +61,22 @@ a dog
 dbg line 13: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
 -->
 
-- The results come in the order of the list, whichever call finished first.
-- An `Err` is a result like any other. The missing file doesn't stop the
-  other two.
-- `max_running: 8` lets at most eight calls run at once.
+- The results are in the same order as the list. `a.txt` is shorter and may
+  finish before `b.txt`, but the count for `b.txt` still comes first.
+- The missing file gives an `Err` in the list. The other two files are still
+  counted.
+- `max_running: 8` means at most eight calls run at the same time.
 
-`max_running` is required. Tasks are cheap, but what they talk to is not: ten
-thousand queries at once use up the connection pool. Choose what the service
-behind the tasks can take, such as a database pool's size or an API's rate
-limit. For work that only uses the CPU, use the number of cores. If you don't
-know, start low. A limit that is too low is only slower.
+You always have to give `max_running`. A task costs almost nothing, but the
+thing it talks to has a limit. Ten thousand database queries at once would use
+up every connection. Pick a number the other side can handle, such as the size
+of your database pool or an API's rate limit. For work that only uses the CPU,
+use the number of cores. If you don't know, start low. A low number only makes
+the work slower.
 
-`Task.spawn_all` is lazy, as `Iter.map` is: nothing runs until something reads
-the results. When you want only what the calls do, read the results with
-`Iter.each`:
+`Task.spawn_all` does nothing until you read its results. In the program
+above, `Iter.to_list()` reads them. If you don't need the results and only
+want the calls to happen, read them with `Iter.each`:
 
 ```nomi
 users |> Task.spawn_all(send_welcome, max_running: 8) |> Iter.each(fn _ -> Unit)
@@ -82,23 +84,28 @@ users |> Task.spawn_all(send_welcome, max_running: 8) |> Iter.each(fn _ -> Unit)
 
 ### Stopping at the first `Err`
 
-[`Task.spawn_all_ok`](/reference/tasks/#taskspawn_all_ok) is for a batch where
-one `Err` makes the rest useless. With the same files:
+Sometimes one failure means the whole batch is no use.
+[`Task.spawn_all_ok`](/reference/tasks/#taskspawn_all_ok) stops at the first
+`Err`. With the same files:
 
 ```nomi
 ["b.txt", "a.txt", "missing.txt"] |> Task.spawn_all_ok(words, max_running: 8)
 // Err(NotFound{path: "missing.txt"})
 ```
 
-It returns `Ok` with every value in order, or the first `Err` to arrive, and
-it stops the calls still running before it returns. It is not lazy: it has to
-run the calls to know which of the two to return.
+If every call returns `Ok`, you get `Ok` with all the values, in the order of
+the list. If one returns an `Err`, the other calls are stopped and you get
+that `Err`.
+
+Unlike `Task.spawn_all`, it runs as soon as you call it, so there is nothing
+to read afterward.
 
 ## Different things at once
 
-`Task.spawn_all` is one function, many times. When the pieces of work differ,
-start each one yourself in a `concurrent` block. This program looks up two
-things at once:
+`Task.spawn_all` calls one function many times. To run two or three different
+functions at the same time, start each one yourself inside a `concurrent`
+block. This program looks up a customer's name and their order count
+together:
 
 ```nomi-run
 import
@@ -134,22 +141,26 @@ end
 Ada has 3 orders
 -->
 
-Each lookup takes 50 ms, and so does the block, since they run at the same
-time.
+Each lookup takes 50 ms. The two run at the same time, so the whole block
+also takes about 50 ms.
 
-- `concurrent scope` ... `end` is the block. Its value is its last
-  expression.
-- [`Task.spawn(scope, fn -> ...)`](/reference/tasks/#taskspawn) starts the
-  function as a task and returns a `Task<T>` at once.
-- [`Task.await(task)`](/reference/tasks/#taskawait) waits for the task and
-  returns its result.
+- `concurrent scope` ... `end` is the block. Like an `if`, it has a value:
+  its last line.
+- [`Task.spawn(scope, fn -> ...)`](/reference/tasks/#taskspawn) starts a
+  function as a task. It doesn't wait. It gives you back a `Task<T>`, which
+  stands for the result that is coming.
+- [`Task.await(task)`](/reference/tasks/#taskawait) waits for that task to
+  finish and gives you its result.
 
-Every task has an *owner*, which waits for the task and stops it when it is no
-longer needed. Here the owner is the block, and `scope` is its name. The
-compiler checks that you await or cancel every task you start, and that no
-task leaves the block. So when the block ends, all its tasks have ended too.
+Every task has an *owner*. The owner is responsible for the task: it makes
+sure the task finishes or is stopped. Here the owner is the block, and
+`scope` is the name you use to refer to it.
 
-`Task.spawn_all` needs no block because it opens one of its own.
+The compiler holds you to two rules. You must await or cancel every task you
+start, and a task can't be passed out of its block. Together they mean that
+when the block ends, none of its tasks are still running.
+
+`Task.spawn_all` didn't need a block because it opens one itself.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
@@ -170,13 +181,15 @@ Spec: [`concurrent` and tasks](/spec/concurrency/#concurrent-and-tasks),
 
 ## When a task goes wrong
 
-A task can go wrong in two ways, and they are handled differently.
+A task can go wrong in two ways. It can return an `Err`, or it can trap.
 
 ### It returns an `Err`
 
-An `Err` is a value, so `Task.await` hands it to you like any other result.
-When a `try` on an await sees one, it leaves the block. The block then
-cancels its other tasks, waits for them to stop, and returns the error:
+An `Err` is an ordinary value, so `Task.await` gives it to you like any other
+result, and you decide what to do with it.
+
+If you put `try` in front of the await, an `Err` leaves the block. The block
+stops its other tasks and returns that `Err`:
 
 ```nomi-run
 import
@@ -212,29 +225,31 @@ end
 dbg line 17: outcome = Err("boom")
 -->
 
-The block returns after about 10 ms, and the five-second sleep is canceled.
+The block returns after about 10 ms. It doesn't wait five seconds for `long`,
+because `long` was stopped.
 
-The block sees an `Err` only when you await the task that returned it. Swap
-the two awaits, and the program waits the full five seconds for `long` before
-it returns `Err("boom")`. So await first the task you most want to hear from.
-`Task.spawn_all_ok` has no such order: it sees the first `Err` as soon as it
-arrives.
+The order of the awaits matters. The block only finds out about an `Err` when
+you await the task that returned it. If you swap the two awaits, the program
+waits five seconds for `long`, and only then sees that `short` failed. So
+await first the task that is most likely to fail.
 
 Spec: [Errors and cancellation](/spec/concurrency/#errors-and-cancellation).
 
 ### It traps
 
-A trap is a stop your code asked for, such as a `must` on `None`, a `todo` or
-an `unreachable`
+A trap stops the code that hit it. A `must` on `None` traps, and so do `todo`
+and `unreachable`
 ([Where a run can still stop](/runtime-failures/#where-a-run-can-still-stop)).
-A task that traps has *failed*, and has no value to return.
+A task that traps has *failed*. It stopped partway, so it has no result.
 
-So `Task.await` on a failed task traps too. The trap passes to the block, and
-from the block to the function around it. If nothing handles it, the program
+`Task.await` has nothing to give you for a failed task, so it traps too. That
+trap stops the block, and then the function the block is in. If nothing handles it, the program
 ends with a report.
 
-[`Task.outcome`](/reference/tasks/#taskoutcome) handles it. It waits as
-`Task.await` does, returns how the task ended, and never traps:
+To handle a failed task instead, use
+[`Task.outcome`](/reference/tasks/#taskoutcome) in place of `Task.await`. It
+also waits for the task, but it never traps. It tells you how the task
+ended:
 
 ```nomi
 case Task.outcome(worker)
@@ -246,7 +261,7 @@ end
 
 | Outcome | Meaning |
 | --- | --- |
-| `Completed` | The function returned. An `Err` it returned counts too. |
+| `Completed` | The function returned a value. That value may be an `Err`. |
 | `Canceled` | Something stopped it. |
 | `Failed` | It trapped. |
 
@@ -254,14 +269,16 @@ Spec: [Failures and restarts](/spec/concurrency/#failures-and-restarts).
 
 ## Stopping work early
 
-Sometimes the work is no longer needed: you have your answer, or the time
-ran out. In each case below, Nomi cancels the tasks still running and waits
-for them to stop, so nothing is left behind.
+Sometimes you don't need a task to finish. You already have your answer, or
+it has taken too long. This section shows three ways to stop work. In each
+one, Nomi stops the tasks and waits until they have really stopped, so
+nothing keeps running behind your back.
 
 ### The first answer
 
-With `ordered: False`, `Task.spawn_all` gives each result as its call
-finishes, so the first one you read is the fastest:
+Normally `Task.spawn_all` gives results in the order of the list. With
+`ordered: False` it gives each result as soon as its call finishes. The first
+result you read is then from whichever call was fastest:
 
 ```nomi-run
 import
@@ -293,14 +310,18 @@ dbg line 13: first = Some("us")
 dbg line 16: first_two = ["us", "sa"]
 -->
 
-When you stop reading, the calls still running are canceled. Each read of
-`answers` asks the mirrors again.
+`Iter.first` reads one result and stops. The other three calls are then
+stopped too.
 
-Here `max_running` is how many calls compete, so set it to at least the
-number you want to compare.
+`answers` is read twice in this program, and each read starts the calls again
+from the beginning.
 
-To wait for whichever of several different things happens first, make a list
-of functions, and wrap their answers in an enum of your own:
+Set `max_running` to at least the number of calls you want to race. With
+`max_running: 1`, only the first mirror would be asked.
+
+You can also wait for the first of several different things. Put a function
+for each one in a list. They must all return the same type, so wrap their
+results in an enum of your own:
 
 ```nomi
 next =
@@ -311,9 +332,9 @@ next =
 
 ### A time limit
 
-[`timer.with_timeout`](/reference/timer/#timerwith_timeout) runs any function
-with a time limit. It returns `Ok` with the function's value, or
-`Err(TimedOut)` when the time runs out first:
+[`timer.with_timeout`](/reference/timer/#timerwith_timeout) runs a function
+and stops it if it takes too long. You get `Ok` with the function's result,
+or `Err(TimedOut)`:
 
 ```nomi-run
 import
@@ -338,9 +359,11 @@ dbg line 14: timer.with_timeout(limit, fn -> fetch_rates(10)) = Ok("today's rate
 dbg line 15: timer.with_timeout(limit, fn -> fetch_rates(5_000)) = Err(TimedOut)
 -->
 
-The second call returns after 200 ms, with nothing left running.
+The second call gives up after 200 ms. `fetch_rates` is stopped; it doesn't
+keep running for the other 4.8 seconds.
 
-To put one limit on several tasks, open the block inside the function:
+To give several tasks one time limit, put the `concurrent` block inside the
+function:
 
 ```nomi
 timer.with_timeout(Duration.seconds(2), fn ->
@@ -387,26 +410,29 @@ end
 dbg line 17: outcome = Canceled
 -->
 
-This returns at once, without the 30-second wait.
+The program finishes right away. It doesn't wait 30 seconds for `serve_conn`.
 
 ### What canceling does
 
-A canceled task stops at its next function call, loop round or wait, so your
-code never has to check whether it was canceled. It runs its deferred calls on
-the way out. Everything it started in blocks of its own is canceled with it.
+You never write code to check whether a task was canceled. A canceled task
+stops by itself the next time it calls a function, goes around a loop, or
+waits for something. Its `defer` calls still run. Any tasks it started in
+blocks of its own are stopped too.
 
-Nomi values are immutable, so a task that stops halfway can't leave in-memory
-data half written. Writes it made outside the program, to a file or a
-database, stay made.
+A task that is stopped halfway can't leave a value half changed, because
+values in Nomi never change. But anything it already wrote to a file or a
+database stays written.
 
 Spec: [Safe points](/spec/concurrency/#safe-points).
 
 ## Values that arrive over time
 
-Sometimes one task makes values and another reads them as they come: pages
-of results, lines of a log, notifications from a database. A
-[`Stream`](/reference/streams/) runs its producer as a task, so the producer
-can work on the next value while you handle this one:
+Some work produces many values, one after another: pages of search results,
+lines of a log, notifications from a database. You often want to handle each
+value as it arrives, while the next one is being made.
+
+A [`Stream`](/reference/streams/) does this. You give it a function that
+makes the values, and it runs that function as a task:
 
 ```nomi-run
 import
@@ -434,17 +460,25 @@ end
 [30, 31]
 -->
 
-The producer runs at most `buffer` values ahead of the reader, then waits,
-so a slow reader slows the producer down. The producer is canceled when its
-block ends, so a reader that wants only the first few values does not wait
-for the rest.
+`fetch_pages` calls `Emit.emit` once for each page, and `main` reads the
+pages as they come.
 
-A stream is an `Iter`, so `Iter.each`, `Iter.map` and `Task.spawn_all` work
-on it. Unlike a list, it gives each value once: after `Iter.take(pages, 2)`,
-the next read starts at the third.
+`buffer: 1` means `fetch_pages` can be one page ahead of `main`. After that
+it waits until `main` has read a page. So a slow reader slows the producer
+down, and pages never pile up in memory.
 
-std hands out streams too: [`signals.stream`](/reference/signals/) for
-signals, and a file watcher's `Watcher.events` for changes to files.
+When the block ends, `fetch_pages` is stopped. If `main` reads only the first
+two pages, the rest are never fetched.
+
+You can pass a stream to `Iter.each`, `Iter.map`, `Task.spawn_all` and the
+other `Iter` functions. One thing differs from a list: a stream gives each
+value only once. After `Iter.take(pages, 2)`, the next read gets the third
+page.
+
+Some std functions give you a stream.
+[`signals.stream`](/reference/signals/) is a stream of the signals the
+process receives, and a file watcher's `Watcher.events` is a stream of
+changes to files.
 
 Spec: [Streams](/spec/concurrency/#streams).
 
@@ -459,7 +493,7 @@ Spec: [Streams](/spec/concurrency/#streams).
 | A time limit | `timer.with_timeout` |
 | Values from one task as it makes them | `Stream.new` |
 | Work that goes on after you return | A task pool ([Background Work](/background-work/)) |
-| State that several tasks change | An actor ([Shared State](/shared-state/)) |
+| State that changes while the program runs | An actor ([Shared State](/shared-state/)) |
 
-[Background Work](/background-work/) is next. Its tasks have an owner that
-outlives the function that started them.
+[Background Work](/background-work/) is next. It shows how to start a task
+that keeps running after your function returns.
