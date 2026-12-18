@@ -530,9 +530,8 @@ entry_points = ["main"]
   the scope stay in the block. `_ = Task.spawn(...)` is for a body that
   returns `Unit`.
 - Work that outlives the call goes on an owner `boot` makes: tasks on a
-  `TaskPool` (`Task.spawn(App.jobs, ...)`), actors and streams on a
-  `Supervisor`. A function that starts tasks takes a `TaskOwner`, and one
-  that starts actors or streams an `ActorOwner`; a scope is both.
+  `TaskPool`, actors and streams on a `Supervisor`. A scope is both a
+  `TaskOwner` and an `ActorOwner`.
 
 ```nomi-run
 import
