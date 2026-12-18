@@ -14,7 +14,8 @@ build on it:
 - [Background Work](/background-work/) is for work that goes on after your
   function returns.
 - [Shared State](/shared-state/) is for state that changes while the program
-  runs, such as a counter or a cache.
+  runs, such as a counter or a cache. A task of its own, called an
+  actor, holds it.
 
 ## One function over a list
 
