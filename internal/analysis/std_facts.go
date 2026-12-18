@@ -44,8 +44,9 @@ type factRecording struct {
 }
 
 // stdBootWhy is one boot-only std function and its first boot-only call:
-// to Supervisor.new when calleeModule is "", else to the function declared
-// at callee in calleeModule, named with owning as its type.
+// to `TaskPool.new` or `Supervisor.new`, calleeName, when calleeModule is
+// "", else to the function declared at callee in calleeModule, named with
+// owning as its type.
 type stdBootWhy struct {
 	module             string
 	fn                 Pos
@@ -109,7 +110,9 @@ func ComputeStdFacts(full, decls map[string]*FileAnalysis, errs map[string][]Typ
 			fn:     Pos{Line: fd.Line, Col: fd.Col},
 			call:   Pos{Line: why.Line, Col: why.Col},
 		}
-		if !why.Supervisor {
+		if why.Supervisor {
+			w.calleeName = why.Target.Display
+		} else {
 			callee := why.Target.Fn
 			cf := fileOf[callee]
 			w.calleeModule = moduleOf[cf]
@@ -177,7 +180,9 @@ func (f *StdFacts) InstallModules(files map[string]*FileAnalysis, modules []stri
 			return fmt.Errorf("std/%s has no function at %d:%d", w.module, w.fn.Line, w.fn.Col)
 		}
 		why := BootCallFact[*ast.FuncDef]{Line: w.call.Line, Col: w.call.Col, Supervisor: w.calleeModule == ""}
-		if w.calleeModule != "" {
+		if why.Supervisor {
+			why.Target.Display = w.calleeName
+		} else {
 			_, callee, sym := defOf(w.calleeModule, w.callee)
 			if callee == nil || callee.Name != w.calleeName || sym.OwningType != w.owning {
 				return fmt.Errorf("std/%s has no function %s at %d:%d", w.calleeModule, w.calleeName, w.callee.Line, w.callee.Col)

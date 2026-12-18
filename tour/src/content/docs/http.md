@@ -1,6 +1,6 @@
 ---
 title: "HTTP"
-description: "Send HTTP requests, write handlers, route requests by checked patterns, serve under a supervisor, and test it all with no network."
+description: "Send HTTP requests, write handlers, route requests by checked patterns, serve on a task pool, and test it all with no network."
 ---
 
 ## Making requests
@@ -46,7 +46,7 @@ literal](/typed-literals/#checked-literals): it is a `Url`, not a `Result`,
 and it escapes each `${...}` for where it stands. `ann b` goes out as the
 path segment `ann%20b`, and the handler's `request.url.path` reads it back
 decoded. Canceling the task that makes a request stops it, and so does a
-`Task.with_timeout` around it that runs out. Otherwise it ends after 30 seconds,
+`timer.with_timeout` around it that runs out. Otherwise it ends after 30 seconds,
 as `Error.Timeout`. `Client.new(ClientOptions{timeout: Some(Duration.minutes(2))})`
 makes a client that waits longer, and `timeout: None` one that waits for as
 long as it takes. For `http.stream` the limit covers the wait for the
@@ -277,7 +277,7 @@ dbg line 42: Response.text(Router.serve(router, testing.form_request(.Post, "/us
 ## Serving
 
 `http.listen` binds the server's address, and `http.serve` serves each
-request as a task of a [supervisor](/background-work/), so its
+request as a task of a [`TaskPool`](/background-work/), so its
 `max_running` bounds the requests served at once. A handler's task stops
 if the client goes away.
 When the program shuts down, at a signal or when `main` returns, the
@@ -287,15 +287,15 @@ within its `shutdown_timeout`:
 ```nomi-run compile-only
 import
     std::http.{self, Request, Response, Route, Router, Server}
-    std::supervisors.Supervisor
+    std::supervisors.TaskPool
 end
 
 struct App
-    web: Supervisor
+    web: TaskPool
 end
 
 fn boot(Startup) -> Result<App, String>
-    Ok(App{web: Supervisor.new(max_running: 256)})
+    Ok(App{web: TaskPool.new(max_running: 256)})
 end
 
 fn main() -> Result<Unit, http.Error>
@@ -719,18 +719,17 @@ and broadcast to them:
 import
     std::actors.Actor
     std::http.{self, Request, Response, Server}
-    std::supervisors.Supervisor
+    std::supervisors.{Supervisor, TaskPool}
     std::websocket.{self, WebSocket}
 end
 
 struct App
-    web:     Supervisor
+    web:     TaskPool
     members: Actor<Map<Int, WebSocket>>
 end
 
 fn boot(Startup) -> Result<App, String>
-    web = Supervisor.new(max_running: 256)
-    Ok(App{web:, members: Actor.new(web, {})})
+    Ok(App{web: TaskPool.new(max_running: 256), members: Actor.new(Supervisor.new(), {})})
 end
 
 fn main() -> Result<Unit, http.Error>

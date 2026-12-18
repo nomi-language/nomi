@@ -8,7 +8,7 @@ import (
 // Supervisors in retained bodies: the Tour program that spawns into a
 // supervisor declared in boot and flushes it before reading the audit
 // actor, and focused programs for positional and named short calls to
-// std's defaulted `Supervisor.new`, an explicit flush bound, a supervised
+// std's defaulted `TaskPool.new`, an explicit flush bound, a supervised
 // task's await, a constructor boot calls, calendar's defaulted
 // Time.new, the prelude `with_default` pair
 // and a field read through an app field (`App.settings.label`).
@@ -17,22 +17,22 @@ func TestIRSupervisor_CompletePrograms(t *testing.T) {
 		{"concurrency.md:L452", `import
   std::actors.Actor
   std::actors.Turn.Ready
-  std::supervisors.{Supervisor}
-  std::tasks.Owner
+  std::supervisors.{Supervisor, TaskPool}
+  std::tasks.Task
   std::duration.Duration
   std::timer
 end
 
 struct Config
-  audit: Supervisor
+  audit: TaskPool
   // The sum of what the audit tasks wrote, so ` + "`main`" + ` can look.
   written: Actor<Int>
 end
 
 fn boot() -> Result<Config, String>
   Ok(Config{
-    audit: Supervisor.new(max_running: 4),
-    written: Actor.new(Supervisor.new(max_running: 1), 0),
+    audit: TaskPool.new(max_running: 4),
+    written: Actor.new(Supervisor.new(), 0),
   })
 end
 
@@ -46,7 +46,7 @@ fn record_audit(id: Int) -> Unit
 end
 
 fn handle_order(id: Int) -> String
-  _ = Owner.spawn(Config.audit, fn -> record_audit(id))
+  _ = Task.spawn(Config.audit, fn -> record_audit(id))
   "order ${Display.to_string(id)} accepted"
 end
 
@@ -64,31 +64,31 @@ fn main()
   dbg handle_order(2)
 
   // Only here, at the end, do we wait for the audit trail.
-  Supervisor.flush(Config.audit)
+  TaskPool.flush(Config.audit)
   dbg audited_total()
 end
 `, "dbg line 47: handle_order(1) = \"order 1 accepted\"\ndbg line 48: handle_order(2) = \"order 2 accepted\"\ndbg line 52: audited_total() = 3\n"},
 		{"positional and named short calls, a bound and an await", `import
-  std::supervisors.{Restart, Supervisor}
+  std::supervisors.{Restart, TaskPool}
   std::duration.Duration
-  std::tasks.{Owner, Task}
+  std::tasks.Task
   std::timer
 end
 
 struct App
-  work: Supervisor
-  retry: Supervisor
+  work: TaskPool
+  retry: TaskPool
   label: String
 end
 
 // A constructor boot calls, so the short call reads back to native's Go.
-fn retrying() -> Supervisor
-  Supervisor.new(max_running: 3, shutdown_timeout: Duration.seconds(2), restart: Restart.Transient)
+fn retrying() -> TaskPool
+  TaskPool.new(max_running: 3, shutdown_timeout: Duration.seconds(2), restart: Restart.Transient)
 end
 
 fn boot() -> Result<App, String>
   Ok(App{
-    work: Supervisor.new(2, Duration.seconds(1)),
+    work: TaskPool.new(2, Duration.seconds(1)),
     retry: retrying(),
     label: "app",
   })
@@ -99,29 +99,29 @@ fn nap() -> Unit
 end
 
 fn main()
-  t = Owner.spawn(App.work, fn -> nap())
+  t = Task.spawn(App.work, fn -> nap())
   Task.await(t)
   dbg "awaited"
-  _ = Owner.spawn(App.retry, fn -> nap())
-  flushed = Task.with_timeout(Duration.seconds(5), fn -> Supervisor.flush(App.retry))
+  _ = Task.spawn(App.retry, fn -> nap())
+  flushed = timer.with_timeout(Duration.seconds(5), fn -> TaskPool.flush(App.retry))
   dbg flushed
   dbg App.label
   Unit
 end
 `, "dbg line 34: \"awaited\" = \"awaited\"\ndbg line 37: flushed = Ok(Unit)\ndbg line 38: App.label = \"app\"\n"},
 		{"a constructor boot calls with one named argument", `import
-  std::supervisors.{Supervisor}
+  std::supervisors.{TaskPool}
   std::duration.Duration
-  std::tasks.Owner
+  std::tasks.Task
   std::timer
 end
 
 struct App
-  jobs: Supervisor
+  jobs: TaskPool
 end
 
-fn jobs() -> Supervisor
-  Supervisor.new(max_running: 1)
+fn jobs() -> TaskPool
+  TaskPool.new(max_running: 1)
 end
 
 fn boot() -> Result<App, String>
@@ -129,11 +129,11 @@ fn boot() -> Result<App, String>
 end
 
 fn main()
-  _ = Owner.spawn(App.jobs, fn -> timer.sleep(Duration.milliseconds(1)))
-  dbg Supervisor.flush(App.jobs)
+  _ = Task.spawn(App.jobs, fn -> timer.sleep(Duration.milliseconds(1)))
+  dbg TaskPool.flush(App.jobs)
   Unit
 end
-`, "dbg line 22: Supervisor.flush(App.jobs) = Unit\n"},
+`, "dbg line 22: TaskPool.flush(App.jobs) = Unit\n"},
 		{"short calls to calendar's defaulted Time.new", `import std::calendar.{Error, Time}
 
 fn noon() -> Result<Time, Error>
@@ -181,23 +181,25 @@ fn main()
   Unit
 end
 `, "dbg line 15: App.settings.label = \"x\"\ndbg line 16: App.settings.n + 1 = 3\n"},
-		{"spawn_all into a supervisor", strings.Replace(irSupervisorBatchHeader, "TASKS", "  std::tasks.Task\n", 1) + `
+		{"a task per element into a pool", strings.Replace(irSupervisorBatchHeader, "TASKS", "  std::tasks.Task\n", 1) + `
 fn main()
-  _ = Task.spawn_each(App.audit, [1, 2, 3], record)
-  Supervisor.flush(App.audit)
+  Iter.each([1, 2, 3], fn id ->
+    _ = Task.spawn(App.audit, fn -> record(id))
+  end)
+  TaskPool.flush(App.audit)
   dbg total(3)
   Unit
 end
-`, "dbg line 38: total(3) = 6\n"},
-		{"await_all over a supervised batch", strings.Replace(irSupervisorBatchHeader, "TASKS", "  std::tasks.Task\n", 1) + `
+`, "dbg line 40: total(3) = 6\n"},
+		{"awaiting each of a supervised batch", strings.Replace(irSupervisorBatchHeader, "TASKS", "  std::tasks.Task\n", 1) + `
 fn main()
-  batch = Task.spawn_each(App.audit, [1, 2], record)
-  _ = Task.await_all(batch)
+  batch = [1, 2] |> Iter.map(fn id -> Task.spawn(App.audit, fn -> record(id))) |> Iter.to_list()
+  _ = batch |> Iter.map(Task.await) |> Iter.to_list()
   dbg total(2)
   Unit
 end
 `, "dbg line 38: total(2) = 3\n"},
-		{"a supervised task's outcome", strings.Replace(irSupervisorBatchHeader, "TASKS", "  std::tasks.{Outcome, Owner, Task}\n", 1) + `
+		{"a supervised task's outcome", strings.Replace(irSupervisorBatchHeader, "TASKS", "  std::tasks.{Outcome, Task}\n", 1) + `
 fn describe(o: Outcome<Unit>) -> String
   case o
     Outcome.Completed(_) -> "completed"
@@ -207,9 +209,9 @@ fn describe(o: Outcome<Unit>) -> String
 end
 
 fn main()
-  t = Owner.spawn(App.audit, fn -> nap())
+  t = Task.spawn(App.audit, fn -> nap())
   dbg describe(Task.outcome(t))
-  u = Owner.spawn(App.audit, fn -> nap())
+  u = Task.spawn(App.audit, fn -> nap())
   Task.cancel(u)
   dbg describe(Task.outcome(u))
   canceled: Outcome<Unit> = .Canceled
@@ -220,37 +222,37 @@ fn main()
 end
 `, "dbg line 45: describe(Task.outcome(t)) = \"completed\"\ndbg line 48: describe(Task.outcome(u)) = \"canceled\"\ndbg line 51: Task.outcome(u) != done = True\ndbg line 52: Task.outcome(u) == canceled = True\n"},
 		{"named arguments with holes, reordered, and reaching the last slot", `import
-  std::supervisors.{GiveUp, Restart, Supervisor}
+  std::supervisors.{GiveUp, Restart, TaskPool}
   std::duration.Duration
-  std::tasks.Owner
+  std::tasks.Task
   std::timer
 end
 
 struct App
-  a: Supervisor
-  b: Supervisor
-  c: Supervisor
-  d: Supervisor
+  a: TaskPool
+  b: TaskPool
+  c: TaskPool
+  d: TaskPool
 end
 
 // Skips shutdown_timeout: native fills it with std's _DEFAULT1 accessor.
-fn permanent() -> Supervisor
-  Supervisor.new(max_running: 1, restart: Restart.Permanent)
+fn permanent() -> TaskPool
+  TaskPool.new(max_running: 1, restart: Restart.Permanent)
 end
 
-fn reordered() -> Supervisor
-  Supervisor.new(shutdown_timeout: Duration.seconds(1), max_running: 4)
+fn reordered() -> TaskPool
+  TaskPool.new(shutdown_timeout: Duration.seconds(1), max_running: 4)
 end
 
 // Skips backoff and writes the last parameter, so it calls the full body.
-fn exits() -> Supervisor
-  Supervisor.new(3, Duration.seconds(2), Restart.Transient, on_give_up: GiveUp.Exit)
+fn exits() -> TaskPool
+  TaskPool.new(3, Duration.seconds(2), Restart.Transient, on_give_up: GiveUp.Exit)
 end
 
 // Three holes. Each earlier hole's value is forced into a temporary and
 // passed to every later accessor's prefix.
-fn gives_up() -> Supervisor
-  Supervisor.new(max_running: 4, on_give_up: GiveUp.Exit)
+fn gives_up() -> TaskPool
+  TaskPool.new(max_running: 4, on_give_up: GiveUp.Exit)
 end
 
 fn boot() -> Result<App, String>
@@ -262,14 +264,14 @@ fn nap() -> Unit
 end
 
 fn main()
-  _ = Owner.spawn(App.b, fn -> nap())
-  dbg Supervisor.flush(App.b)
-  dbg Supervisor.flush(App.c)
-  dbg Supervisor.flush(App.a)
-  dbg Supervisor.flush(App.d)
+  _ = Task.spawn(App.b, fn -> nap())
+  dbg TaskPool.flush(App.b)
+  dbg TaskPool.flush(App.c)
+  dbg TaskPool.flush(App.a)
+  dbg TaskPool.flush(App.d)
   Unit
 end
-`, "dbg line 45: Supervisor.flush(App.b) = Unit\ndbg line 46: Supervisor.flush(App.c) = Unit\ndbg line 47: Supervisor.flush(App.a) = Unit\ndbg line 48: Supervisor.flush(App.d) = Unit\n"},
+`, "dbg line 45: TaskPool.flush(App.b) = Unit\ndbg line 46: TaskPool.flush(App.c) = Unit\ndbg line 47: TaskPool.flush(App.a) = Unit\ndbg line 48: TaskPool.flush(App.d) = Unit\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) { verifyLambdaProgram(t, tc.src, tc.want) })
 	}
@@ -280,18 +282,18 @@ end
 const irSupervisorBatchHeader = `import
   std::actors.Actor
   std::actors.Turn.Ready
-  std::supervisors.{Supervisor}
+  std::supervisors.{Supervisor, TaskPool}
 TASKS  std::duration.Duration
   std::timer
 end
 
 struct App
-  audit: Supervisor
+  audit: TaskPool
   seen: Actor<Int>
 end
 
 fn boot() -> Result<App, String>
-  Ok(App{audit: Supervisor.new(max_running: 2), seen: Actor.new(Supervisor.new(max_running: 1), 0)})
+  Ok(App{audit: TaskPool.new(max_running: 2), seen: Actor.new(Supervisor.new(), 0)})
 end
 
 fn record(id: Int) -> Unit
@@ -338,14 +340,14 @@ end
 `, "a\ne\nb\nc\nd\n20\nc!\nb\nd\n28\n")
 	})
 	t.Run("std accessors", func(t *testing.T) {
-		src := `import std::supervisors.{GiveUp, Supervisor}
+		src := `import std::supervisors.{GiveUp, TaskPool}
 
 struct App
-  s: Supervisor
+  s: TaskPool
 end
 
-fn gives_up() -> Supervisor
-  Supervisor.new(max_running: 4, on_give_up: GiveUp.Exit)
+fn gives_up() -> TaskPool
+  TaskPool.new(max_running: 4, on_give_up: GiveUp.Exit)
 end
 
 fn boot() -> Result<App, String>
@@ -353,11 +355,11 @@ fn boot() -> Result<App, String>
 end
 
 fn main()
-  dbg Supervisor.flush(App.s)
+  dbg TaskPool.flush(App.s)
   Unit
 end
 `
-		verifyLambdaProgram(t, src, "dbg line 16: Supervisor.flush(App.s) = Unit\n")
+		verifyLambdaProgram(t, src, "dbg line 16: TaskPool.flush(App.s) = Unit\n")
 		p, err := AnalyzeSource("main.nomi", src)
 		if err != nil {
 			t.Fatalf("the front end now rejects this, so the count below is untested: %v", err)
@@ -382,20 +384,20 @@ end
 // `Unit`.
 func TestIRSupervisor_UnitPayloadDebug(t *testing.T) {
 	verifyLambdaProgram(t, `import
-  std::supervisors.{Supervisor}
-  std::tasks.{Owner, Task}
+  std::supervisors.{TaskPool}
+  std::tasks.Task
 end
 struct App
-  s: Supervisor
+  s: TaskPool
 end
 fn boot() -> Result<App, String>
-  Ok(App{s: Supervisor.new(max_running: 1)})
+  Ok(App{s: TaskPool.new(max_running: 1)})
 end
 fn ok() -> Result<Unit, String>
     Ok(Unit)
 end
 fn show() -> Unit
-  t = Owner.spawn(App.s, fn -> Unit)
+  t = Task.spawn(App.s, fn -> Unit)
   dbg Task.outcome(t)
   dbg ok()
   dbg Unit
@@ -403,7 +405,7 @@ fn show() -> Unit
 end
 fn main()
   show()
-  Supervisor.flush(App.s)
+  TaskPool.flush(App.s)
   Unit
 end
 `, "dbg line 16: Task.outcome(t) = Completed(Unit)\ndbg line 17: ok() = Ok(Unit)\ndbg line 18: Unit = Unit\n")

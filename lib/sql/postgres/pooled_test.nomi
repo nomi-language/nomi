@@ -3,7 +3,7 @@ import
     std::actors.Turn.Ready
     std::duration.Duration
     std::sql.{self, Conn, Row, Sql}
-    std::tasks.{Owner, Task}
+    std::tasks.Task
     std::timer
     postgres
 end
@@ -62,7 +62,7 @@ test "on one connection a statement beside an open transaction waits for it to e
 
                     // Started once the transaction holds the connection, the
                     // write cannot run until it ends. The block waits for it.
-                    _ = Owner.spawn(scope, fn ->
+                    _ = Task.spawn(scope, fn ->
                         _ = Conn.exec(db, Sql"INSERT INTO t VALUES (2)")
                     end)
 
@@ -132,12 +132,12 @@ test "a pool opens no more connections than it may, and a statement waits for on
 
         counted =
             concurrent scope
-                sleepers = Task.spawn_all(
-                    scope,
-                    1..=4,
-                    fn _ -> Conn.query(db, Sql"SELECT pg_sleep(0.3)"),
-                    max_running: 4,
-                )
+                sleepers =
+                    1..=4
+                    |> Iter.map(fn _ ->
+                        Task.spawn(scope, fn -> Conn.query(db, Sql"SELECT pg_sleep(0.3)"))
+                    end)
+                    |> Iter.to_list()
 
                 timer.sleep(Duration.milliseconds(150))
 
@@ -146,7 +146,7 @@ test "a pool opens no more connections than it may, and a statement waits for on
                     Sql"SELECT count(*) AS n FROM pg_stat_activity WHERE query LIKE 'SELECT pg_sleep%' AND state = 'active'",
                 )
 
-                _ = Task.await_all(sleepers)
+                _ = sleepers |> Iter.map(Task.await) |> Iter.to_list()
                 busy
             end
 

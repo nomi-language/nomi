@@ -41,8 +41,8 @@
 //#
 //# ## Running jobs
 //#
-//# A `Worker` is built while boot builds the app value, since it creates
-//# two supervisors, and is started in `main` with the jobs it runs:
+//# A `Worker` is built while boot builds the app value, since it creates a
+//# supervisor and a task pool, and is started in `main` with the jobs it runs:
 //#
 //# ```nomi
 //# fn boot() -> Result<App, String>
@@ -162,8 +162,8 @@ import
     sets.Set
     sql.{self, Conn}
     strings.String
-    supervisors.Supervisor
-    tasks.{Owner, Task}
+    supervisors.{Supervisor, TaskPool}
+    tasks.{ActorOwner, Task}
     timer
     unit.Unit
     uuid.Uuid
@@ -1066,12 +1066,13 @@ pub opaque struct Worker
     lease:       Duration
     logger:      Logger
     loops:       Supervisor
-    runs:        Supervisor
+    runs:        TaskPool
 
     /// A worker for the jobs `store` holds in `queues`, running up to `max_running`
     /// jobs at once. Call it while boot builds the app value, since it
-    /// creates the worker's two supervisors: one for the actors that claim
-    /// and schedule jobs and for the store's watcher, one for the jobs.
+    /// creates the worker's supervisor, for the actors that claim and
+    /// schedule jobs and for the store's watcher, and its task pool, for
+    /// the jobs.
     ///
     /// - `rate` holds back claims to a start rate.
     /// - `poll` is how often an idle worker looks for due jobs when the
@@ -1109,12 +1110,12 @@ pub opaque struct Worker
             lease:,
             logger:,
             // The claimer, the scheduler and what a store's watcher starts,
-            // which for a Postgres store is an actor, a stream, the task
-            // that reads it and the listening connection's actors. Its
+            // which for a Postgres store is the actor that reads its
+            // notifications and the listening connection's actors. Its
             // shutdown timeout bounds the actors' close, the claimer's
             // release among them.
-            loops: Supervisor.new(max_running: 16, shutdown_timeout:, restart: .Transient),
-            runs:  Supervisor.new(max_running:, shutdown_timeout:),
+            loops: Supervisor.new(shutdown_timeout:, restart: .Transient),
+            runs:  TaskPool.new(max_running:, shutdown_timeout:),
         }
     end
 
@@ -1225,10 +1226,10 @@ pub interface JobStore
     /// Deletes finished jobs older than the store keeps them. Returns how
     /// many.
     fn prune(store: self) -> Result<Int, sql.Error>
-    /// Calls `wake` when a job may have become due, from a task under
-    /// `owner`. `wake` never waits. A store with no way to know does
-    /// nothing; the worker also claims on a timer.
-    fn watch(store: self, owner: Owner, wake: () -> Unit) -> Unit
+    /// Calls `wake` when a job may have become due, from an actor or a
+    /// stream under `owner`. `wake` never waits. A store with no way to
+    /// know does nothing; the worker also claims on a timer.
+    fn watch(store: self, owner: ActorOwner, wake: () -> Unit) -> Unit
     /// The latest instant `record_tick` recorded for the schedule named
     /// `schedule`, or `None` when it recorded none.
     fn last_tick(store: self, schedule: String) -> Result<Option<Instant>, sql.Error>
@@ -1328,7 +1329,7 @@ end
 fn run_one(job: AnyJob, args: Json) -> Result<Unit, Failure>
     concurrent scope
         task = Task.spawn(scope, fn -> AnyJob.run(job, args))
-        outcome = Task.with_timeout(AnyJob.timeout(job), fn -> Task.outcome(task))
+        outcome = timer.with_timeout(AnyJob.timeout(job), fn -> Task.outcome(task))
         Task.cancel(task)
 
         case outcome
@@ -1659,7 +1660,7 @@ end
 fn claim_due(claimer: Actor<Claiming>, claiming: Claiming) -> Claiming
     worker = claiming.worker
     if not timer.slept?(Duration.seconds(0)) then return claiming
-    if Supervisor.unfinished(worker.runs) >= worker.max_running then return {..claiming, full: True}
+    if TaskPool.unfinished(worker.runs) >= worker.max_running then return {..claiming, full: True}
     now = Instant.now()
 
     if Instant.before?(now, claiming.next_allowed) then
@@ -1672,7 +1673,7 @@ fn claim_due(claimer: Actor<Claiming>, claiming: Claiming) -> Claiming
 
             // A run leaves `runs`' count before `free_slot` runs, so the
             // claim its message starts does not count it.
-            _ = Supervisor.spawn_with_end(worker.runs, fn ->
+            TaskPool.spawn_with_end(worker.runs, fn ->
                 run_claimed(worker, claiming.jobs, claimed)
             end, fn ->
                 free_slot(claimer)

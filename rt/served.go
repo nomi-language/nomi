@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// The tasks an owner serves a queue with (`Owner.serve`), and the order the
+// The tasks an owner serves a queue with (`ActorOwner.serve`), and the order the
 // owner closes them in as it ends. A block's end (ScopeFinish) and the
 // supervisors' drain (drainSupervisors) both end them through one servers
 // set: a block's own, or the supervisor registry's, which holds the served
@@ -17,7 +17,7 @@ import (
 // # Streams first, then actors in reverse order of start
 //
 // A stream's queue (StreamQueueCloser) closes when its owner begins to end:
-// a block's after the tasks `Owner.spawn` started have ended, the
+// a block's after the tasks `_ = Task.spawn` started have ended, the
 // supervisors' when the drain starts (closeStreams). A task that reads a
 // stream until it ends then ends too, and the drain does not wait out a
 // grace period for it.
@@ -53,7 +53,7 @@ import (
 // started before it, whose `on_stop` function goes through the pool.
 //
 // Once the first actor closes, the set starts nothing more of its own: a
-// serve then answers false, and std's `Owner.serve` runs `ended` at once,
+// serve then answers false, and std's `ActorOwner.serve` runs `ended` at once,
 // as on an owner that has ended. So an actor's `on_stop` function that
 // starts an actor adds no step to the end. A helper of an actor the set
 // has not closed still starts, since it closes before that actor and the
@@ -80,7 +80,7 @@ import (
 // other task sends, a helper among them, is no run's and still arrives.
 //
 // A restarted actor keeps its place: its entry is made once, at
-// `Owner.serve`, and lives until its task ends for good.
+// `ActorOwner.serve`, and lives until its task ends for good.
 
 // serveStarts numbers each served task as it starts, across the program.
 var serveStarts atomic.Uint64
@@ -123,9 +123,9 @@ type server struct {
 	after map[*time.Timer]struct{}
 }
 
-// servesActor reports whether e's task serves an actor's inbox. Such a task is no ordinary task of its supervisor: it takes
-// no `max_running` slot, and a flush and the drain's grace period do not
-// wait for it (supervisor.ordinary). A nil e, a task that serves no queue,
+// servesActor reports whether e's task serves an actor's inbox. Such a task
+// is no ordinary task of its supervisor: a flush and the drain's grace
+// period do not wait for it (supervisor.ordinary). A nil e, a task that serves no queue,
 // never does.
 func (e *server) servesActor() bool {
 	return e != nil && e.actor
@@ -167,7 +167,7 @@ func (s *servers) start(q *queue, actor bool, parent *server, spawn func(e *serv
 	defer s.mu.Unlock()
 	if parent != nil {
 		if parent.in != s {
-			Trap("Owner.serve: an actor's helper is served by another owner than the actor")
+			Trap("ActorOwner.serve: an actor's helper is served by another owner than the actor")
 		}
 		if parent.ended || parent.closed.Load() {
 			return false
@@ -371,8 +371,8 @@ func (e *server) closeQueue() {
 }
 
 // ActorOwnerOf answers the owner the actor whose inbox actor closes runs
-// under, a Scope or a Supervisor, for `Actor.as_owner(actor)`'s `Owner.spawn`
-// and `Owner.serve`, and whether the actor is open: started, not ended for
+// under, a Scope or a Supervisor, for `Actor.as_owner(actor)`'s
+// `ActorOwner.serve`, and whether the actor is open: started, not ended for
 // good and not closed by its owner. A task started under that owner with
 // actor as its parent (ScopeServe, SupervisorServe) is the actor's helper.
 func ActorOwnerOf(actor Closer) (owner any, open bool) {
@@ -396,7 +396,7 @@ func (c Closer) server() *server {
 		return nil
 	}
 	if !c.actor {
-		Trap("Owner.serve: a stream's queue names no actor to belong to")
+		Trap("ActorOwner.serve: a stream's queue names no actor to belong to")
 	}
 	return c.q.served.Load()
 }

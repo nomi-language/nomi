@@ -117,6 +117,7 @@
 //# | Adapter | Infinite when |
 //# |---|---|
 //# | `map`, `filter`, `drop`, `drop_while`, `with_index`, `intersperse`, `scan`, `chunk_by`, `chunk_equal`, `flat_map`, `flatten`, `Option.values` | the source is, unless the callback can `break` |
+//# | `Task.spawn_all` | the source is |
 //# | `chunks(n)` | the source is |
 //# | `cycle` | the source is, or knows a count above zero |
 //# | `concat(a, b)` | either is |
@@ -133,8 +134,8 @@
 //# `permutations`, `combinations`, `sort`, `sort_by`, `sort_with`,
 //# `partition`, `group_by`, `frequencies`, `min`, `max`, `min_by`, `max_by`,
 //# `sum`, `sum_by`, `product`, `product_by`, `mean`, `mean_by`, `count_by`,
-//# `String.join`, `Result.partition`, `Task.spawn_all`,
-//# `Task.spawn_each`, and `reduce`, `each` and `map_reduce` when their
+//# `String.join`, `Result.partition`, `Task.spawn_all_ok`, and `reduce`,
+//# `each` and `map_reduce` when their
 //# callback cannot `break`. The ones that may stop early do not: `first`,
 //# `find`, `any_match?`, `all_match?`, `contains?`, `get`, `empty?`,
 //# `each_while?`, `Option.collect`, `Result.collect`, and a `reduce`, `each` or

@@ -31,7 +31,7 @@ end
 // build is called BY boot and creates the supervisor, so the window this
 // exercises is the temporal one rather than the lexical one.
 fn build() -> BootApp
-    BootApp{audit: Supervisor.new(shutdown_timeout: Duration.seconds(1), max_running: 2)}
+    BootApp{audit: Supervisor.new(shutdown_timeout: Duration.seconds(1))}
 end
 
 fn boot() -> Result<BootApp, String>

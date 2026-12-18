@@ -502,5 +502,4 @@ functions a program hands them.
   these modules, with waves of enemies, a shop, sound and a tune, in files
   you can read and change.
 
-[Background Work](/background-work/) is next. It keeps work running after
-the call that started it.
+[Databases](/databases/) is next. It stores and queries data with SQL.

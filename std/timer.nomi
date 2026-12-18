@@ -1,5 +1,6 @@
-//# Waiting: `timer.sleep` suspends the current task for a `Duration`, and
-//# `timer.every` runs a job again and again with a wait between runs.
+//# Waiting and time limits: `timer.sleep` suspends the current task for a
+//# `Duration`, `timer.every` runs a job again and again with a wait between
+//# runs, and `timer.with_timeout` runs a function with a time limit.
 //# `Instant` and `Duration` are the time values they work with.
 
 import
@@ -7,6 +8,8 @@ import
     duration.Duration
     instant.Instant
     iter.Iter
+    results.Result.{self, Err, Ok}
+    tasks.Task
     unit.Unit
 end
 
@@ -32,12 +35,12 @@ pub host fn sleep(d: Duration) -> Unit
 /// 16 seconds.
 ///
 /// When the program starts shutting down, `every` returns at once if it is
-/// waiting, and as soon as the job returns if one is running, so a
-/// supervisor's drain does not wait out its `shutdown_timeout` for it. A
+/// waiting, and as soon as the job returns if one is running, so a task
+/// pool's drain does not wait out its `shutdown_timeout` for it. A
 /// job that traps ends `every` with its fault.
 ///
 /// ```nomi
-/// _ = Supervisor.spawn(App.workers, fn ->
+/// _ = Task.spawn(App.workers, fn ->
 ///     timer.every(Duration.minutes(5), fn -> refresh_prices())
 /// end)
 /// ```
@@ -60,6 +63,41 @@ pub fn every(interval: Duration, job: () -> Unit) -> Unit
         if not slept?(interval) then break
     end)
 end
+
+/// Runs `body` with a time limit: `Ok(value)` with the body's value, or
+/// `Err(TimedOut)` when `timeout` runs out first, on the clock in force.
+/// The body can be any function. It runs as a task of its own, and on a
+/// timeout it is canceled, and `with_timeout` waits for it to stop. A
+/// body that returns before its cancel stops it answers its value, even
+/// when the time ran out first. A body that traps before then ends the
+/// call with its fault. A Go host function the body calls sees the
+/// moment the time runs out as its context's deadline, or an earlier
+/// deadline it already had.
+//! assert with_timeout(Duration.seconds(5), fn -> 42) == Ok(42)
+//!
+//! late = with_timeout(Duration.seconds(0), fn -> sleep(Duration.hours(1)))
+//! assert late == Err(TimedOut)
+//
+pub fn with_timeout<T>(timeout: Duration, body: () -> T) -> Result<T, TimedOut>
+    concurrent scope
+        task = Task.spawn_with_timeout(scope, timeout, body)
+
+        if Task.ended_within?(task, timeout) then
+            Ok(Task.await(task))
+        else
+            Task.cancel(task)
+
+            case Task.outcome(task)
+                .Completed(value) -> Ok(value)
+                _                 -> Err(TimedOut)
+            end
+        end
+    end
+end
+
+/// Returned by `timer.with_timeout` when its wait ran out before the body
+/// finished.
+pub type TimedOut end
 
 // Sleeps `d`, as `sleep` does, and answers `True`, or answers `False` as
 // soon as the program starts shutting down, at once when it already has.

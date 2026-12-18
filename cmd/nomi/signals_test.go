@@ -220,11 +220,11 @@ func TestSignals_AWaitWithATimeLimit(t *testing.T) {
     std::io
     std::signals.{self, Signal}
     std::streams.Stream
-    std::tasks.Task
+    std::timer
 end
 
 fn wait(hups: Stream<Signal>, timeout: Duration) -> String
-    case Task.with_timeout(timeout, fn -> Stream.next(hups))
+    case timer.with_timeout(timeout, fn -> Stream.next(hups))
         Ok(got) -> show(got)
         Err(_)  -> "tick"
     end
@@ -257,18 +257,18 @@ func TestSignals_SIGTERMDrainsATaskBlockedOnAStream(t *testing.T) {
     std::io
     std::signals.{self, Signal}
     std::streams.Stream
-    std::supervisors.Supervisor
-    std::tasks.Owner
+    std::supervisors.TaskPool
+    std::tasks.Task
     std::timer
 end
 
 struct App
-    work: Supervisor
+    work: TaskPool
 end
 
 fn boot(_startup: Startup) -> Result<App, String>
     defer io.print("cleanup")
-    Ok(App{work: Supervisor.new(max_running: 1)})
+    Ok(App{work: TaskPool.new(max_running: 1)})
 end
 
 fn wait() -> Unit
@@ -280,7 +280,7 @@ fn wait() -> Unit
 end
 
 fn main()
-    _ = Owner.spawn(App.work, wait)
+    _ = Task.spawn(App.work, wait)
     timer.sleep(Duration.seconds(60))
     io.print("slept")
 end
@@ -304,22 +304,26 @@ func TestSignals_ASIGHUPDuringTheDrainIsDropped(t *testing.T) {
     std::duration.Duration
     std::io
     std::signals.{self, Signal}
-    std::supervisors.Supervisor
-    std::tasks.Owner
+    std::supervisors.{Supervisor, TaskPool}
+    std::tasks.Task
     std::timer
 end
 
 struct App
-    work: Supervisor
+    streams: Supervisor
+    work:    TaskPool
 end
 
 fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{work: Supervisor.new(max_running: 2, shutdown_timeout: Duration.seconds(2))})
+    Ok(App{
+        streams: Supervisor.new(),
+        work:    TaskPool.new(max_running: 2, shutdown_timeout: Duration.seconds(2)),
+    })
 end
 
 fn main()
-    _hups = must signals.stream(App.work, [Signal.Hangup])
-    _ = Owner.spawn(App.work, fn -> timer.sleep(Duration.seconds(60)))
+    _hups = must signals.stream(App.streams, [Signal.Hangup])
+    _ = Task.spawn(App.work, fn -> timer.sleep(Duration.seconds(60)))
     io.print("ready")
     timer.sleep(Duration.seconds(60))
 end

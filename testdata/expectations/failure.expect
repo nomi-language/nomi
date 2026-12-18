@@ -12,7 +12,7 @@
 population failure
 what one record per deliberately-red fixture under internal/irbuild/testdata, run as the command that owns it would. Every record FAILS on purpose, so every record carries its transcript verbatim: this is the only population in the repo with power over a wrong failure message. Membership is measured by TestExpectation_FailureCensus.
 records 52
-declared-cases 281
+declared-cases 282
 failing 52
 C anon_struct.nomi
 E 1
@@ -596,8 +596,8 @@ T test result: FAILED. 0 passed, 7 failed
 T
 C infinite_iter_traps.nomi
 E 1
-N 33
-H 6b72e8e938ab1e8572a373fd300c9683e16b0204050023b36d5b0533082b8137
+N 34
+H ef4053438d61def89271bbca84f5042ab61156573ce98c2acc033ec735d9e4b2
 T ok <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: a user source that says it is infinite
 T FAIL <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: to_list of repeat
 T   line 46: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
@@ -651,19 +651,21 @@ T FAIL <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: String.join
 T   line 151: `String.join` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T FAIL <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: Result.partition
 T   line 156: `Result.partition` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T FAIL <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: Task.spawn_all_ok
+T   line 160: `Task.spawn_all_ok` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T FAIL <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: Task.spawn_all
-T   line 162: `Task.spawn_all` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T   line 172: `Iter.to_list` of an infinite iterator (`Spawned`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T FAIL <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: through adapters that keep it infinite
-T   line 181: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T   line 187: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T FAIL <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: zip of two infinite sources
-T   line 185: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T   line 191: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T FAIL <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: concat with an infinite source
-T   line 189: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T   line 195: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T FAIL <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: sort_with
-T   line 193: `Iter.sort_with` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T   line 199: `Iter.sort_with` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T FAIL <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: to_list of an unbounded range from a negative start
-T   line 197: `Iter.to_list` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T test result: FAILED. 1 passed, 32 failed
+T   line 203: `Iter.to_list` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T test result: FAILED. 1 passed, 33 failed
 T
 C inspect_through_list.nomi
 E 1

@@ -85,17 +85,17 @@ func TestDefer_ACleanupCutShortByABoundLeavesEarlierOnesRunning(t *testing.T) {
     std::actors.Turn.{self, Wait}
     std::duration.Duration
     std::io
-    std::supervisors.Supervisor
-    std::tasks.Owner
+    std::supervisors.TaskPool
+    std::tasks.Task
     std::timer
 end
 
 struct Config
-    workers: Supervisor
+    workers: TaskPool
 end
 
 fn boot() -> Result<Config, String>
-    workers = Supervisor.new(shutdown_timeout: Duration.minutes(2), max_running: 4)
+    workers = TaskPool.new(shutdown_timeout: Duration.minutes(2), max_running: 4)
     Ok(Config{workers:})
 end
 
@@ -120,7 +120,7 @@ fn work()
 end
 
 fn main()
-    _ = Owner.spawn(Config.workers, fn -> work())
+    _ = Task.spawn(Config.workers, fn -> work())
     io.print("main returned")
 end
 `)
@@ -250,17 +250,17 @@ func TestDefer_ASupervisedTasksCleanupWaitsUntilTheDrainEnds(t *testing.T) {
     std::actors.Turn.{self, Wait}
     std::duration.Duration
     std::io
-    std::supervisors.Supervisor
-    std::tasks.Owner
+    std::supervisors.TaskPool
+    std::tasks.Task
     std::timer
 end
 
 struct Config
-    workers: Supervisor
+    workers: TaskPool
 end
 
 fn boot() -> Result<Config, String>
-    workers = Supervisor.new(shutdown_timeout: Duration.minutes(2), max_running: 4)
+    workers = TaskPool.new(shutdown_timeout: Duration.minutes(2), max_running: 4)
     Ok(Config{workers:})
 end
 
@@ -285,7 +285,7 @@ fn work()
 end
 
 fn main()
-    _ = Owner.spawn(Config.workers, fn -> work())
+    _ = Task.spawn(Config.workers, fn -> work())
     io.print("main returned")
 end
 `)
@@ -360,14 +360,13 @@ end
 }
 
 // A call's change stopped because its caller withdrew the call
-// (Task.with_timeout gave up) runs its deferred calls shielded from that stop: a
+// (timer.with_timeout gave up) runs its deferred calls shielded from that stop: a
 // cleanup that sleeps and then writes to an actor finishes.
 func TestDefer_AWithdrawnCallsChangeCleanupFinishes(t *testing.T) {
 	out, err := runDeferProgram(t, `import
     std::actors.Actor
     std::actors.Turn.Ready
     std::duration.Duration
-    std::tasks.Task
     std::timer
 end
 
@@ -386,7 +385,7 @@ fn main()
     concurrent scope
         log = Actor.new(scope, [])
         slow = Actor.new(scope, 0)
-        dbg Task.with_timeout(Duration.seconds(1), fn -> Actor.update(slow, fn n -> Ready(slow_change(log, n))))
+        dbg timer.with_timeout(Duration.seconds(1), fn -> Actor.update(slow, fn n -> Ready(slow_change(log, n))))
         timer.sleep(Duration.seconds(5))
         dbg Actor.get(log, fn seen -> Ready(seen))
         Unit

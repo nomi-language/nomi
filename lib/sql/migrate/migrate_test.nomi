@@ -1,7 +1,7 @@
 import
     std::fs
     std::sql.{self, Conn, Row, Sql, Statement}
-    std::tasks.{Owner, Task}
+    std::tasks.{ActorOwner, Task}
     migrate.{self, Error, Migration, Status}
     migrate::checksum
     postgres
@@ -31,7 +31,7 @@ fn on_each<T>(body: (Conn) -> Result<T, Error>) -> List<(String, Result<T, Error
 end
 
 // A database of the process's scratch Postgres server, under `owner`.
-fn scratch(owner: Owner) -> Result<Conn, sql.Error>
+fn scratch(owner: ActorOwner) -> Result<Conn, sql.Error>
     postgres.connect(owner, try postgres.scratch())
 end
 
@@ -340,7 +340,11 @@ test "adoption refuses a dirty version, a version with no file, and a database g
 end
 
 // Opens its own connection to url under `owner`, applies, and closes.
-fn apply_at(owner: Owner, url: String, migrations: List<Migration>) -> Result<List<String>, Error>
+fn apply_at(
+    owner:      ActorOwner,
+    url:        String,
+    migrations: List<Migration>,
+) -> Result<List<String>, Error>
     db = postgres.connect(owner, url) |> try Result.map_err(db_error)
     defer sql.close_quietly(db)
     migrate.apply(db, migrations)

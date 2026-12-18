@@ -163,8 +163,8 @@ func TestIRNestedPattern_HandleFieldsInStructsAndVariants(t *testing.T) {
 
 const irSpawnCallSupervisorSource = `import
   std::duration.Duration
-  std::supervisors.{Restart, Supervisor}
-  std::tasks.{Outcome, Owner, Task}
+  std::supervisors.{Restart, TaskPool}
+  std::tasks.{Outcome, Task}
   std::testing.Clock
 end
 
@@ -172,13 +172,13 @@ pub struct App
   jobs: List<Task<Unit>>
 end
 
-fn group(timeout: Duration) -> Supervisor
-  Supervisor.new(shutdown_timeout: timeout, max_running: 2, restart: Restart.Temporary)
+fn group(timeout: Duration) -> TaskPool
+  TaskPool.new(shutdown_timeout: timeout, max_running: 2, restart: Restart.Temporary)
 end
 
 fn start(seen: Int) -> List<Task<Unit>>
-  a = Owner.spawn(group(Duration.seconds(1)), fn -> report(seen, 1))
-  b = group(Duration.seconds(2)) |> Owner.spawn(fn -> report(seen, 2))
+  a = Task.spawn(group(Duration.seconds(1)), fn -> report(seen, 1))
+  b = group(Duration.seconds(2)) |> Task.spawn(fn -> report(seen, 2))
   [a, b]
 end
 
@@ -331,25 +331,25 @@ end
 func TestIRNestedPattern_SpawnOverACalledAppSupervisor(t *testing.T) {
 	src := `import
   std::io
-  std::supervisors.{Supervisor}
-  std::tasks.Owner
+  std::supervisors.{TaskPool}
+  std::tasks.Task
 end
 pub struct App
-  s: Supervisor
+  s: TaskPool
 end
 fn boot() -> Result<App, String>
-  Ok(App{s: Supervisor.new(max_running: 1)})
+  Ok(App{s: TaskPool.new(max_running: 1)})
 end
-fn pick() -> Supervisor
+fn pick() -> TaskPool
   App.s
 end
 fn spawn_into() -> Unit
-  _ = Owner.spawn(pick(), fn -> io.print("ran"))
+  _ = Task.spawn(pick(), fn -> io.print("ran"))
   Unit
 end
 fn main()
   spawn_into()
-  Supervisor.flush(App.s)
+  TaskPool.flush(App.s)
   Unit
 end
 `
@@ -367,22 +367,22 @@ func TestIRNestedPattern_SpawnOverAMultilineCalledSupervisor(t *testing.T) {
 	src := `import
   std::duration.Duration
   std::io
-  std::supervisors.{Backoff, Restart, Supervisor}
-  std::tasks.Owner
+  std::supervisors.{Backoff, Restart, TaskPool}
+  std::tasks.Task
 end
 pub struct App
-  s: Supervisor
+  s: TaskPool
 end
 fn boot() -> Result<App, String>
   start()
-  Ok(App{s: Supervisor.new(max_running: 1)})
+  Ok(App{s: TaskPool.new(max_running: 1)})
 end
-fn group(timeout: Duration) -> Supervisor
-  Supervisor.new(shutdown_timeout: timeout, max_running: 1)
+fn group(timeout: Duration) -> TaskPool
+  TaskPool.new(shutdown_timeout: timeout, max_running: 1)
 end
 fn start() -> Unit
   _ =
-    Supervisor.new(
+    TaskPool.new(
       shutdown_timeout: Duration.seconds(5),
       max_running: 1,
       restart: Restart.Temporary,
@@ -391,8 +391,8 @@ fn start() -> Unit
         max_elapsed: Duration.minutes(5),
       },
     )
-    |> Owner.spawn(fn -> idle(1))
-  _ = Owner.spawn(
+    |> Task.spawn(fn -> idle(1))
+  _ = Task.spawn(
     group(Duration.seconds(1)),
     fn -> idle(2),
   )
@@ -403,7 +403,7 @@ fn idle(n: Int) -> Unit
   Unit
 end
 fn main()
-  Supervisor.flush(App.s)
+  TaskPool.flush(App.s)
   io.print("done")
 end
 `

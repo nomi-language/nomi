@@ -44,7 +44,7 @@ import
     sql.{self, Conn}
     sql::testing.Fake
     strings.String
-    tasks.{Owner, Task}
+    tasks.{ActorOwner, Task}
     timer
     unit.Unit
 end
@@ -113,7 +113,7 @@ pub opaque struct Memory
     /// actor under `owner`: a test's `concurrent` block's scope, or a
     /// supervisor its app's `boot` makes. Once the owner has ended, every
     /// call on the store is `Err(.Closed)`, and it holds no jobs.
-    pub fn new(owner: Owner, retention: Duration = Duration.hours(24 * 7)) -> Memory
+    pub fn new(owner: ActorOwner, retention: Duration = Duration.hours(24 * 7)) -> Memory
         Memory{
             state: Actor.new(owner, State{next_id: 1, jobs: [], watchers: [], ticks: {}}),
             retention:,
@@ -277,7 +277,7 @@ impl JobStore for Memory
         end)
     end
 
-    fn watch(memory: Memory, owner: Owner, wake: () -> Unit) -> Unit
+    fn watch(memory: Memory, owner: ActorOwner, wake: () -> Unit) -> Unit
         _ = owner
         _ = change(memory, fn state -> (Unit, {..state, watchers: old + [wake]}))
     end

@@ -1834,7 +1834,7 @@ func (g *gen) callBlock() string {
 			name("ct"), name("cs"), name("st"), emit, name("cs"), name("st"))
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("ct"))
 	case 2:
-		fmt.Fprintf(&out, "%s = Task.with_timeout(body: fn -> %d, timeout: Duration.seconds(5))\n", name("cx"), n)
+		fmt.Fprintf(&out, "%s = timer.with_timeout(body: fn -> %d, timeout: Duration.seconds(5))\n", name("cx"), n)
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("cx"))
 	case 3:
 		fmt.Fprintf(&out, "fn %s() -> Int\n%d\nend\n", name("cw"), n)
@@ -1844,8 +1844,8 @@ func (g *gen) callBlock() string {
 		sources := []string{fmt.Sprintf("Vector[%d, 2]", n), fmt.Sprintf("Set[%d]", n), fmt.Sprintf("1..=%d", n+1),
 			fmt.Sprintf("[%d] |> Iter.map(fn x: Int -> x + 1)", n), fmt.Sprintf("[%d]", n)}
 		fmt.Fprintf(&out, "fn %s(x: Int) -> Int\nx * 2\nend\n", name("cd"))
-		fmt.Fprintf(&out, "%s = concurrent %s\nTask.await_all(Task.spawn_all(%s, %s, %s, max_running: %d))\nend\n",
-			name("ct"), name("cs"), name("cs"), sources[r.Intn(len(sources))], name("cd"), n+1)
+		fmt.Fprintf(&out, "%s = %s |> Task.spawn_all(%s, max_running: %d) |> Iter.to_list()\n",
+			name("ct"), sources[r.Intn(len(sources))], name("cd"), n+1)
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("ct"))
 	}
 	out.WriteString("end\n")
@@ -2230,7 +2230,7 @@ func generatedProgramSized(i, bindings, depth int) loweringSeed {
 	}
 	// holdBlock's TimedOut.
 	if strings.Contains(out, "TimedOut") {
-		out = "import std::tasks.TimedOut\n" + out
+		out = "import std::timer.TimedOut\n" + out
 	}
 	if strings.Contains(out, "testing.check") {
 		out = "import std::testing\n" + out

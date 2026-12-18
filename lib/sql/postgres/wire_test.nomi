@@ -9,7 +9,7 @@ import
     std::net.{self, Connection}
     std::secret.Secret
     std::sql.{self, Conn, Sql}
-    std::tasks.{Owner, Task}
+    std::tasks.{ActorOwner, Task, TaskOwner}
     std::timer
     std::tls.{self, Certificate, ChannelBinding, ServerConfig}
     postgres
@@ -374,10 +374,10 @@ fn trusting_server(listener: net.Listener, seen: Actor<List<String>>)
     end
 end
 
-fn accepting(owner: Owner, listener: net.Listener, seen: Actor<List<String>>)
+fn accepting(owner: TaskOwner, listener: net.Listener, seen: Actor<List<String>>)
     case net.Listener.accept(listener)
         Ok(conn) ->
-            _ = Owner.spawn(owner, fn -> answer_queries(conn, seen))
+            _ = Task.spawn(owner, fn -> answer_queries(conn, seen))
             accepting(owner, listener, seen)
 
         Err(_) ->
@@ -419,7 +419,7 @@ end
 
 // A pool of `size` connections to the trusting server at `listener`,
 // under `owner`.
-fn pool_of(owner: Owner, listener: net.Listener, size: Int) -> Conn
+fn pool_of(owner: ActorOwner, listener: net.Listener, size: Int) -> Conn
     (_, port) = must net.split_host_port(net.Listener.address(listener))
 
     postgres.pool(
@@ -449,12 +449,12 @@ test "a statement waiting for a pool's only connection gives its place up when i
 
         holder = Task.spawn(scope, fn -> holding(db, Duration.milliseconds(300)))
         timer.sleep(Duration.milliseconds(50))
-        waited = Task.with_timeout(Duration.milliseconds(100), fn -> Conn.exec(db, Sql"SELECT 1"))
+        waited = timer.with_timeout(Duration.milliseconds(100), fn -> Conn.exec(db, Sql"SELECT 1"))
         assert Result.err?(waited)
         assert Task.await(holder) == Ok(Unit)
 
         // The turn the transaction gave back went to no one.
-        assert Task.with_timeout(Duration.seconds(5), fn -> Conn.exec(db, Sql"SELECT 1"))
+        assert timer.with_timeout(Duration.seconds(5), fn -> Conn.exec(db, Sql"SELECT 1"))
             == Ok(Ok(1))
 
         Ok(Unit)
@@ -481,7 +481,7 @@ test "callers waiting for a pool's only connection get it in the order they aske
         timer.sleep(Duration.milliseconds(50))
         third = Task.spawn(scope, fn -> recorded(db, order, 3))
 
-        assert Task.await_all([holder, first, second, third]) == [
+        assert [holder, first, second, third] |> Iter.map(Task.await) |> Iter.to_list() == [
             Ok(Unit),
             Ok(Unit),
             Ok(Unit),
@@ -516,7 +516,7 @@ test "a task canceled while its transaction holds a pool's only connection gives
         timer.sleep(Duration.milliseconds(100))
         Task.cancel(holder)
 
-        assert Task.with_timeout(Duration.seconds(5), fn -> Conn.exec(db, Sql"SELECT 1"))
+        assert timer.with_timeout(Duration.seconds(5), fn -> Conn.exec(db, Sql"SELECT 1"))
             == Ok(Ok(1))
 
         Ok(Unit)
@@ -536,7 +536,7 @@ test "a listener's wait cut short leaves it working, and closing it ends a wait 
         heard = must postgres.listen(scope, url, "jobs")
 
         assert Result.err?(
-            Task.with_timeout(Duration.milliseconds(150), fn -> postgres.Listener.wait(heard))
+            timer.with_timeout(Duration.milliseconds(150), fn -> postgres.Listener.wait(heard))
         )
 
         waiter = Task.spawn(scope, fn -> postgres.Listener.wait(heard))
@@ -565,7 +565,7 @@ test "a transaction canceled in its body is rolled back on the server by its def
         Task.cancel(holder)
 
         // The rollback ran before the turn came back.
-        assert Task.with_timeout(Duration.seconds(5), fn -> Conn.exec(db, Sql"SELECT 1"))
+        assert timer.with_timeout(Duration.seconds(5), fn -> Conn.exec(db, Sql"SELECT 1"))
             == Ok(Ok(1))
 
         assert Actor.get(seen, fn so_far -> Ready(so_far)) == Ok(["BEGIN", "ROLLBACK", "SELECT 1"])
@@ -603,7 +603,7 @@ test "callers canceled at any moment around their turn leave every turn in the p
         holder = Task.spawn(scope, fn -> holding(db, Duration.milliseconds(400)))
         timer.sleep(Duration.milliseconds(100))
 
-        assert Task.with_timeout(Duration.milliseconds(200), fn -> Conn.exec(db, Sql"SELECT 1"))
+        assert timer.with_timeout(Duration.milliseconds(200), fn -> Conn.exec(db, Sql"SELECT 1"))
             == Ok(Ok(1))
 
         assert Task.await(holder) == Ok(Unit)

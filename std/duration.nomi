@@ -57,13 +57,13 @@ end
 /// A `Duration` does not add to a `Date`, which has no time of day. Calendar
 /// and wall-clock arithmetic uses the civil periods of `std::calendar`. A
 /// `Duration` adds to an `Instant` and to the time-bearing calendar types,
-/// and `timer.sleep` and `Task.with_timeout` take one.
+/// and `timer.sleep` and `timer.with_timeout` take one.
 ///
 /// A Duration is an exact `Int` count of nanoseconds of any size, so no
 /// constructor and no `+`, `-` or `*` has a range to fault on, and the
 /// difference of any two Instants is a Duration. `/` takes a `NonZeroInt`
 /// and `Remainder.remainder` a `NonZeroDuration`, so neither divides by zero. A function that
-/// hands a Duration to the clock (`timer.sleep`, `Task.with_timeout`,
+/// hands a Duration to the clock (`timer.sleep`, `timer.with_timeout`,
 /// a server's timeouts) says what a length past about 292 years,
 /// the longest wait the clock counts, means there: a wait that never
 /// ends.

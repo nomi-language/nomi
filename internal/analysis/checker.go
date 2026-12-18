@@ -207,6 +207,13 @@ type checker struct {
 	// recordedCalls are the calls this check recorded (recordCall), which
 	// settleCallees classifies.
 	recordedCalls []ast.Node
+	// discarded are the calls whose value nothing reads, each with what
+	// drops it: a `_ =` binding whose value the call is (checkBinding,
+	// writtenCall), or a lambda checked as a callback whose result is Unit,
+	// whose body ends in the call (checkLambdaExpecting). settleCallees
+	// marks a binding's `Task.spawn` of a Unit body Unawaited, and refuses a
+	// `Task.spawn_all` either way.
+	discarded map[*ast.Call]discardedBy
 	// selectedImplBlocks are, by the position of a call's method name, the
 	// impl blocks recordSelectedImpl chose that inherit the function the
 	// call names, which no DispatchImpl records (classifyCallee).
@@ -6636,6 +6643,7 @@ func (c *checker) checkImplBlock(n *ast.ImplBlock) {
 	if !ok {
 		return // not an interface (builder already errored)
 	}
+	c.checkTaskOwnerImpl(n, iface)
 	if c.checkDerivedInterface(n, iface) {
 		return
 	}
@@ -10738,6 +10746,10 @@ func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, s
 				// vaguer error for the one missing impl.
 				return
 			}
+			if e, wrong := ownerKindMismatch(line, col, label, argTy, iface); wrong {
+				c.report(e)
+				return
+			}
 			if pipe != nil {
 				c.report(c.pipeHeadNotImplemented(pipe, c.shownInterfaceFor(argTy, iface, false), argTy))
 				return
@@ -14073,6 +14085,8 @@ func (c *checker) checkBinding(n *ast.Binding) Type {
 
 	if !ast.IsDiscardName(n.Name) {
 		c.checkLocallyDetermined(n.Name, n.Value, valTy, declared, n.Line, n.Col)
+	} else {
+		c.noteDiscarded(n.Value, discardedByBinding)
 	}
 
 	// Attach the type to the binding's symbol. When an annotation was
@@ -19530,6 +19544,7 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 			c.unitCallbacks = map[*ast.Lambda]bool{}
 		}
 		c.unitCallbacks[n] = true
+		c.noteDiscarded(valueExpr(n.Body), discardedByCallback)
 	}
 
 	// A lambda of no parameters where the expected function type takes some.

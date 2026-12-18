@@ -34,21 +34,21 @@ end
 	}
 }
 
-// Owner.spawn takes a body of another result on a block's scope and on a
-// supervisor.
-func TestDroppedResult_OwnerSpawnTakesABodyOfAnyResult(t *testing.T) {
+// Task.spawn takes a body of another result, its handle bound and
+// awaited, on a block's scope and on a task pool.
+func TestDroppedResult_TaskSpawnTakesABodyOfAnyResult(t *testing.T) {
 	got := runSourceOutput(t, `import
     std::io
-    std::supervisors.Supervisor
-    std::tasks.{Owner, Task}
+    std::supervisors.TaskPool
+    std::tasks.Task
 end
 
 struct App
-    work: Supervisor
+    work: TaskPool
 end
 
 fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{work: Supervisor.new(2)})
+    Ok(App{work: TaskPool.new(2)})
 end
 
 fn five(who: String) -> Int
@@ -58,14 +58,15 @@ end
 
 fn main()
     concurrent scope
-        _ = Owner.spawn(scope, fn -> five("a scope"))
+        s = Task.spawn(scope, fn -> five("a scope"))
+        _ = Task.await(s)
     end
-    t = Owner.spawn(App.work, fn -> five("a supervisor"))
+    t = Task.spawn(App.work, fn -> five("a pool"))
     _ = Task.await(t)
     io.print("done")
 end
 `)
-	if want := "five ran on a scope\nfive ran on a supervisor\ndone\n"; got != want {
+	if want := "five ran on a scope\nfive ran on a pool\ndone\n"; got != want {
 		t.Fatalf("output = %q, want %q", got, want)
 	}
 }
@@ -147,7 +148,7 @@ fn main()
             end)
 
             defer Stream.stop(stream)
-            Stream.iter(stream) |> Iter.take(3) |> Iter.to_list()
+            stream |> Iter.take(3) |> Iter.to_list()
         end
 
     io.print("${firsts}")

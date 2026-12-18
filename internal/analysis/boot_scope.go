@@ -10,11 +10,12 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// CheckBootScope enforces that supervisors are created only while `boot`
-// builds the application value (spec §16 *Supervision*), across the whole
-// program.
+// CheckBootScope enforces that task pools and supervisors are created only
+// while `boot` builds the application value (spec §16 *Supervision*),
+// across the whole program.
 //
-// A function is BOOT-ONLY when it calls `Supervisor.new`, or calls another
+// A function is BOOT-ONLY when it calls `TaskPool.new` or `Supervisor.new`
+// (isOwnerNewSymbol), or calls another
 // boot-only function, directly or through any chain of calls, across files
 // and modules, std included: std/jobs's `Worker.new` is boot-only, and so is
 // an app's `make_worker` that calls it. A call to a boot-only function must
@@ -24,7 +25,7 @@ import (
 //
 //   - `fn main`, and a test body, an attached test's (`//!`) included;
 //   - a function no function of the program calls, unless it is `pub`: a
-//     private one is dead code that would create a supervisor if it ran, and
+//     private one is dead code that would create an owner if it ran, and
 //     a public one is a library's API, which nothing here runs;
 //   - a lambda, which runs whenever whoever holds it calls it,
 //     even one written in boot.
@@ -34,7 +35,7 @@ import (
 // error, at main's call to handler, naming the chain. `boot`, and a function
 // a test group's `boot` calls, is no root: what it calls runs inside boot.
 //
-// A boot-only function named as a value (`Owner.spawn(s, make_group)`,
+// A boot-only function named as a value (`Iter.map(names, make_group)`,
 // `f = Worker.new`) is refused where it is named: a function value may be
 // called anywhere, which no check can follow.
 //
@@ -53,7 +54,8 @@ import (
 // code (bootGraphOf, bootGraph.report): a check and a reduction over stored
 // facts (reduceBoot) differ only in their keys.
 //
-// The runtime guard in rt.SupervisorNewExact stays as the backstop.
+// The runtime guard in rt.TaskPoolNewExact and rt.SupervisorNewExact stays
+// as the backstop.
 func CheckBootScope(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	bootMu.Lock()
 	defer bootMu.Unlock()
@@ -99,7 +101,7 @@ type bootFnSummary struct {
 // bootBody is one body's calls and function values.
 type bootBody struct {
 	// calls are its calls outside any lambda, in order, each to
-	// Supervisor.new or to a function the program declares.
+	// an owner's `new` or to a function the program declares.
 	calls []bootRef
 	// lambdaCalls are the calls of each lambda inside it,
 	// lambda by lambda in walk order, each outside the lambdas it holds.
@@ -109,7 +111,8 @@ type bootBody struct {
 	values []bootValue
 }
 
-// bootRef is one call, to Supervisor.new or to the function sym names.
+// bootRef is one call, to an owner's `new` (`TaskPool.new` or
+// `Supervisor.new`) or to the function sym names.
 type bootRef struct {
 	call       *ast.Call
 	sym        *Symbol
@@ -264,7 +267,9 @@ func (r bootReading[K]) calls(refs []bootRef) []BootCallFact[K] {
 	out := make([]BootCallFact[K], 0, len(refs))
 	for _, ref := range refs {
 		c := BootCallFact[K]{Line: ref.call.Line, Col: ref.call.Col, Supervisor: ref.supervisor}
-		if !ref.supervisor {
+		if ref.supervisor {
+			c.Target.Display = ref.sym.OwningType + ".new"
+		} else {
 			c.Target = r.target(ref.sym)
 		}
 		out = append(out, c)
@@ -387,7 +392,7 @@ type bootGraph[K comparable] struct {
 	// own files calls.
 	called map[K]bool
 	// depth is the length of the chain from each boot-only function to
-	// Supervisor.new, and why its first call along a shortest one
+	// an owner's `new`, and why its first call along a shortest one
 	// (bootDepthsOf); a function that is not boot-only has neither.
 	depth map[K]int
 	why   map[K]BootCallFact[K]
@@ -436,9 +441,9 @@ func (g *bootGraph[K]) bootOnly(t BootTarget[K]) bool {
 	return ok
 }
 
-// steps names the chain of calls from t down to its Supervisor.new, one
+// steps names the chain of calls from t down to its owner's `new`, one
 // step per boot-only function: "`g` at file.nomi:12", ending
-// "`Supervisor.new` at file.nomi:40".
+// "`TaskPool.new` at file.nomi:40".
 func (g *bootGraph[K]) steps(t BootTarget[K]) []string {
 	if t.Std {
 		return t.StdSteps
@@ -453,7 +458,7 @@ func (g *bootGraph[K]) steps(t BootTarget[K]) []string {
 		}
 		at := fmt.Sprintf("%s:%d", g.base[k], c.Line)
 		if c.Supervisor {
-			out = append(out, "`Supervisor.new` at "+at)
+			out = append(out, "`"+c.Target.Display+"` at "+at)
 			break
 		}
 		out = append(out, "`"+c.Target.Display+"` at "+at)
@@ -485,7 +490,7 @@ func (g *bootGraph[K]) report(f BootFacts[K]) []TypeError {
 	}
 	call := func(c BootCallFact[K]) {
 		if c.Supervisor {
-			add(c.Line, c.Col, supervisorHereMessage)
+			add(c.Line, c.Col, ownerHereMessage(c.Target.Display))
 			return
 		}
 		if !g.bootOnly(c.Target) || !c.Target.Std && g.entry[c.Target.Fn] {
@@ -598,10 +603,10 @@ func programBootGraph(fa *FileAnalysis) (*bootGraph[*ast.FuncDef], func(*ast.Fun
 
 // bootDepthsOf works out which of the functions calls holds, keyed by K,
 // are boot-only. A function's depth is one more than the least depth among
-// its calls' callees (calleeDepth, from the depths so far: Supervisor.new's
+// its calls' callees (calleeDepth, from the depths so far: an owner's `new`'s
 // is 0, and a callee not boot-only has none), to a fixed point, and its why
 // is its first call in order to a callee of that least depth: the first step
-// of a shortest chain to Supervisor.new. Neither depends on the order the
+// of a shortest chain to an owner's `new`. Neither depends on the order the
 // functions are visited in, so a check, keyed by declaration, and the
 // boot-only check over stored facts (reduceBoot), keyed by declaration name,
 // report the same chain.
@@ -651,7 +656,7 @@ type stdBootAnswer struct {
 	steps []string
 }
 
-// stdBootFact answers fd's depth from Supervisor.new (0 when it is not
+// stdBootFact answers fd's depth from an owner's `new` (0 when it is not
 // boot-only) and its chain's steps, in the graph of the std functions std
 // declares that fd reaches.
 func stdBootFact(fd *ast.FuncDef, std func(*ast.FuncDef) *FileAnalysis) stdBootAnswer {
@@ -710,7 +715,7 @@ func stdReading(f *FileAnalysis, s *bootSummary) bootReading[*ast.FuncDef] {
 }
 
 // readBootRefs reads body's calls outside lambdas, resolved in f, each to
-// a function the program declares or to Supervisor.new. Every function it
+// a function the program declares or to an owner's `new`. Every function it
 // sees called, lambdas' calls included, is passed to called.
 func readBootRefs(f *FileAnalysis, body ast.Node, called func(*Symbol)) []bootRef {
 	var refs []bootRef
@@ -728,7 +733,7 @@ func readBootRefs(f *FileAnalysis, body ast.Node, called func(*Symbol)) []bootRe
 				return false
 			case *ast.Call:
 				switch sym := resolveCalleeSym(f, x.Func); {
-				case isSupervisorNewSymbol(f, sym):
+				case isOwnerNewSymbol(f, sym):
 					if !inLambda {
 						refs = append(refs, bootRef{call: x, sym: sym, supervisor: true})
 					}
@@ -768,33 +773,36 @@ func resolveCalleeSym(f *FileAnalysis, fn ast.Node) *Symbol {
 	return resolvedSymbol(sym)
 }
 
-// supervisorHereMessage is the error at a call of Supervisor.new a root
-// makes.
-const supervisorHereMessage = "a supervisor here would be a new one every time this runs, and each " +
-	"is kept for the life of the program with a `max_running` of its " +
-	"own — so the bound would be per call rather than per downstream. " +
-	"Create it while `boot` builds the app value: in boot, or in " +
-	"something boot calls"
+// ownerHereMessage is the error at a call a root makes of new, `TaskPool.new`
+// or `Supervisor.new`.
+func ownerHereMessage(new string) string {
+	what := "a supervisor here would be a new one every time this runs, and each is kept for the life of the program. "
+	if new == "TaskPool.new" {
+		what = "a task pool here would be a new one every time this runs, and each is kept for the life of the program with a " +
+			"`max_running` of its own, so the bound would be per call rather than per downstream. "
+	}
+	return what + "Create it while `boot` builds the app value: in boot, or in something boot calls"
+}
 
 // bootCallMessage is the error at a root's call of a boot-only function,
 // because saying why it is one (becauseText).
 func bootCallMessage(because string) string {
 	return because + ", so it can only be called while `boot` builds " +
-		"the app value, in boot or in something boot calls: a supervisor made here would be a new one every time " +
-		"this runs, so the bound would be per call rather than per downstream"
+		"the app value, in boot or in something boot calls: an owner made here would be a new one every time " +
+		"this runs"
 }
 
 // bootValueMessage is the error where a boot-only function is named as a
 // value, because saying why it is one (becauseText).
 func bootValueMessage(because string) string {
 	return because + ", so it cannot be passed as a value: a function value may be called anywhere, " +
-		"and a supervisor can only be created while `boot` builds the app value. Call it in boot instead"
+		"and a task pool or a supervisor can only be created while `boot` builds the app value. Call it in boot instead"
 }
 
 // becauseText is the reason a call to the function named name, whose chain
-// to Supervisor.new is steps, is boot-only.
+// to `TaskPool.new` or `Supervisor.new` is steps, is boot-only.
 func becauseText(name string, steps []string) string {
-	head := "`" + name + "` creates a supervisor"
+	head := "`" + name + "` creates a task pool or a supervisor"
 	if len(steps) == 0 {
 		return head
 	}
@@ -812,11 +820,16 @@ func bootName(sym *Symbol, fd *ast.FuncDef) string {
 	return name
 }
 
-// isSupervisorNewSymbol reports whether sym is std's `Supervisor.new`, by
-// its declaration (StdFuncOf), and never a program type's `new`.
-func isSupervisorNewSymbol(fa *FileAnalysis, sym *Symbol) bool {
-	return sym != nil && sym.Kind == SymbolFunction &&
-		fa.StdFuncOf(sym.Node) == StdFunc{Module: "std/supervisors", Owner: "Supervisor", Name: "new"}
+// isOwnerNewSymbol reports whether sym is std's `TaskPool.new` or
+// `Supervisor.new`, by its declaration (StdFuncOf), and never a program
+// type's `new`.
+func isOwnerNewSymbol(fa *FileAnalysis, sym *Symbol) bool {
+	if sym == nil || sym.Kind != SymbolFunction {
+		return false
+	}
+	id := fa.StdFuncOf(sym.Node)
+	return id == StdFunc{Module: "std/supervisors", Owner: "Supervisor", Name: "new"} ||
+		id == StdFunc{Module: "std/supervisors", Owner: "TaskPool", Name: "new"}
 }
 
 // isTaskFunctionSymbol reports whether sym is std's `Task.<name>`, by its
@@ -825,18 +838,6 @@ func isSupervisorNewSymbol(fa *FileAnalysis, sym *Symbol) bool {
 func isTaskFunctionSymbol(fa *FileAnalysis, sym *Symbol, name string) bool {
 	return sym != nil && sym.Kind == SymbolFunction &&
 		fa.StdFuncOf(sym.Node) == StdFunc{Module: "std/tasks", Owner: "Task", Name: name}
-}
-
-// isTaskSpawnSymbol reports whether sym is one of the functions that start
-// a task a block owns and its caller must settle: `Task.spawn`,
-// `Task.spawn_all`, or std's internal `Task.spawn_with_timeout` under
-// `Task.with_timeout`. Every rule a block-owned task is held to (spec §16
-// *Static guarantees*) holds the batch form as it holds the single one.
-// `Owner.spawn` and `Task.spawn_each` are not: nobody need await their
-// tasks.
-func isTaskSpawnSymbol(fa *FileAnalysis, sym *Symbol) bool {
-	return isTaskFunctionSymbol(fa, sym, "spawn") || isTaskFunctionSymbol(fa, sym, "spawn_all") ||
-		isTaskFunctionSymbol(fa, sym, "spawn_with_timeout")
 }
 
 func resolvedSymbol(sym *Symbol) *Symbol {

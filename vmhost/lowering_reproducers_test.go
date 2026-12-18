@@ -1041,44 +1041,23 @@ end
 `,
 	},
 	{
-		name: "gapTaskSpawnEachNamedArg",
+		name: "gapTaskSpawnNamedArg",
 		src: `import
     std::io
-    std::supervisors.Supervisor
+    std::supervisors.TaskPool
     std::tasks.Task
 end
 
 struct App
-    work: Supervisor
+    work: TaskPool
 end
 
 fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{work: Supervisor.new(2)})
+    Ok(App{work: TaskPool.new(2)})
 end
 
 fn main()
-    _ = Task.spawn_each(App.work, [1, 2], f: fn n: Int -> io.inspect(n))
-end
-`,
-	},
-	{
-		name: "gapOwnerSpawnNamedArg",
-		src: `import
-    std::io
-    std::supervisors.Supervisor
-    std::tasks.Owner
-end
-
-struct App
-    work: Supervisor
-end
-
-fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{work: Supervisor.new(2)})
-end
-
-fn main()
-    _ = Owner.spawn(App.work, body: fn -> io.print("job"))
+    _ = Task.spawn(App.work, body: fn -> io.print("job"))
 end
 `,
 	},
@@ -1111,17 +1090,11 @@ fn double(n: Int) -> Int
 end
 
 fn main()
-    xs = concurrent scope
-        ts = Task.spawn_all(
-            scope,
-            [1, 2, 3]
-            |> Iter.to_vector(),
-            double,
-            max_running: 2,
-        )
-
-        Task.await_all(ts)
-    end
+    xs =
+        [1, 2, 3]
+        |> Iter.to_vector()
+        |> Task.spawn_all(double, max_running: 2)
+        |> Iter.to_list()
 
     io.inspect(xs)
 end
@@ -1345,7 +1318,7 @@ end
 	},
 	{
 		name: "gapTupleOfMarker",
-		src: `import std::tasks.TimedOut
+		src: `import std::timer.TimedOut
 
 test "tuple"
     t = (TimedOut, 1)
@@ -1355,7 +1328,7 @@ end
 	},
 	{
 		name: "gapRecordOfMarker",
-		src: `import std::tasks.TimedOut
+		src: `import std::timer.TimedOut
 
 test "record"
     r = {e: TimedOut, n: 1}
@@ -1365,7 +1338,7 @@ end
 	},
 	{
 		name: "gapWithIndexOfMarkers",
-		src: `import std::tasks.TimedOut
+		src: `import std::timer.TimedOut
 
 test "with_index"
     assert Iter.with_index([TimedOut]) |> Iter.count() == 1
@@ -1374,7 +1347,7 @@ end
 	},
 	{
 		name: "gapZipOfMarkers",
-		src: `import std::tasks.TimedOut
+		src: `import std::timer.TimedOut
 
 test "zip"
     assert Iter.zip([TimedOut], [1]) |> Iter.count() == 1
@@ -1383,7 +1356,7 @@ end
 	},
 	{
 		name: "gapToSetOfMarkers",
-		src: `import std::tasks.TimedOut
+		src: `import std::timer.TimedOut
 
 test "to_set"
     assert Iter.to_set([TimedOut]) |> Iter.count() == 1
@@ -1392,7 +1365,7 @@ end
 	},
 	{
 		name: "gapMarkerPayloadPattern",
-		src: `import std::tasks.TimedOut
+		src: `import std::timer.TimedOut
 
 test "marker payload"
     r: Result<Int, TimedOut> = Err(TimedOut)

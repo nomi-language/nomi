@@ -7,8 +7,8 @@
 //# failure means.
 
 import
-    std::supervisors.Supervisor
-    std::tasks.{Outcome, Owner, Task}
+    std::supervisors.TaskPool
+    std::tasks.{Outcome, Task}
     std::testing.Clock
     app.{self, Config, alerts, record_audit, send_welcome, slow_work}
 end
@@ -25,28 +25,31 @@ group "named task groups"
     test "work outlives the call that started it"
         // Nothing is awaited here — the group owns the task, so this
         // returns immediately.
-        _ = Owner.spawn(Config.audit, fn -> record_audit(7))
+        _ = Task.spawn(Config.audit, fn -> record_audit(7))
 
         // The flush is what makes background work testable. Without it the
         // alternative is sleeping and hoping.
-        Supervisor.flush(Config.audit)
+        TaskPool.flush(Config.audit)
 
         assert "audited 7" in alerts()
     end
 
     test "a failure nobody awaits still goes somewhere"
-        _ = Owner.spawn(Config.notify, fn -> send_welcome(""))
-        Supervisor.flush(Config.notify)
+        _ = Task.spawn(Config.notify, fn -> send_welcome(""))
+        TaskPool.flush(Config.notify)
 
         assert alerts()
             |> Iter.any_match?(fn text -> String.contains?(text, "no address"))
     end
 
     test "a batch is bounded by the group's own limit"
-        // No max_running on this call: the group's limit is the only one,
+        // No max_running on these calls: the group's limit is the only one,
         // because work reaches a group from call sites all over the program.
-        _ = Task.spawn_each(Config.notify, ["a@example.com", "b@example.com"], send_welcome)
-        Supervisor.flush(Config.notify)
+        Iter.each(["a@example.com", "b@example.com"], fn to ->
+            _ = Task.spawn(Config.notify, fn -> send_welcome(to))
+        end)
+
+        TaskPool.flush(Config.notify)
 
         // Both succeeded, so nothing was reported.
         assert Iter.count(alerts()) == 0
@@ -56,18 +59,22 @@ group "named task groups"
         // Safe for group-owned work in a way it is not for block-owned
         // tasks: nothing cancels these at block exit, because the group
         // owns them rather than a block.
-        batch = Task.spawn_each(Config.audit, [1, 2], record_audit)
-        _ = Task.await_all(batch)
+        batch =
+            [1, 2]
+            |> Iter.map(fn id -> Task.spawn(Config.audit, fn -> record_audit(id)))
+            |> Iter.to_list()
+
+        _ = batch |> Iter.map(Task.await) |> Iter.to_list()
 
         assert Iter.count(alerts()) == 2
     end
 
     test "canceling one grouped task leaves the rest alone"
-        doomed = Owner.spawn(Config.notify, fn -> slow_work())
-        _ = Owner.spawn(Config.notify, fn -> send_welcome("keeper@example.com"))
+        doomed = Task.spawn(Config.notify, fn -> slow_work())
+        _ = Task.spawn(Config.notify, fn -> send_welcome("keeper@example.com"))
 
         Task.cancel(doomed)
-        Supervisor.flush(Config.notify)
+        TaskPool.flush(Config.notify)
 
         // The canceled task never reported, and the sibling was untouched
         // — a canceled task is not a failed one, so nothing was alerted.
@@ -75,7 +82,7 @@ group "named task groups"
     end
 
     test "a canceled task reports Canceled rather than Completed"
-        doomed = Owner.spawn(Config.notify, fn -> slow_work())
+        doomed = Task.spawn(Config.notify, fn -> slow_work())
         Task.cancel(doomed)
 
         // `Task.outcome`, not `Task.await`: awaiting a task you canceled
@@ -87,10 +94,10 @@ group "named task groups"
     end
 
     test "a spawn in an assertion's subject"
-        assert Task.await(Owner.spawn(Config.audit, fn -> record_audit(3))) == Unit
-        assert Iter.count(Task.spawn_each(Config.audit, [4, 5], record_audit)) == 2
-        Supervisor.flush(Config.audit)
+        assert Task.await(Task.spawn(Config.audit, fn -> record_audit(3))) == Unit
+        assert Task.await(Task.spawn(Config.audit, fn -> record_audit(4))) == Unit
+        TaskPool.flush(Config.audit)
 
-        assert Iter.count(alerts()) == 3
+        assert Iter.count(alerts()) == 2
     end
 end

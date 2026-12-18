@@ -2422,13 +2422,13 @@ step measures as the lambda does.
 
 ### 56. Reach for a task function before building one
 
-Running a few things at once, a batch, a race or a wait with a limit is a
-call to `std::tasks` (spec §16 *`concurrent` and tasks*; tour:
-[Concurrency](/concurrency/)). Built by hand from tasks, an actor and a
-timer, each is a cancel and a wait that std already gets right:
+Running a few things at once, a batch, the first few answers or a wait with
+a limit is a call to `std::tasks` or `std::timer` (spec §16 *`concurrent`
+and tasks*; tour: [Concurrency](/concurrency/)). Built by hand from tasks,
+an actor and a timer, each is a cancel and a wait that std already gets right:
 
 ```nomi
-quote = Task.with_timeout(Duration.seconds(2), fetch_quote)
+quote = timer.with_timeout(Duration.seconds(2), fetch_quote)
 ```
 
 ### 57. Keep shared state in an `Actor` inside an opaque type
@@ -2471,36 +2471,34 @@ A body that does more is `fn ->` and its lines.
 
 ### 59. Give every batch a `max_running`
 
-Start a batch with `Task.spawn_all`, whose `max_running` bounds what the
-tasks talk to, never with a `Task.spawn` per item, which runs them all at
-once (tour: [Running a batch](/concurrency/#running-a-batch)):
+Run one function over many items with `Task.spawn_all`, whose `max_running`
+bounds what the tasks talk to, never with a `Task.spawn` per item, which runs
+them all at once (tour: [One function over a list](/concurrency/#one-function-over-a-list)):
 
 ```nomi
-Task.spawn_all(scope, ids, fetch_user, max_running: 8) |> Task.await_all()
+ids |> Task.spawn_all(fetch_user, max_running: 8) |> Iter.to_list()
 ```
 
 ### 60. Read values that arrive over time from a stream
 
 Values that arrive over time, such as file changes, come as a `Stream`,
-which is read with `Stream.iter` (spec §16 *Streams*). Values one task
+which is an `Iter` (spec §16 *Streams*). Values one task
 makes for another go through a stream of your own, `Stream.new`, and
 values from several tasks go to one actor:
 
 ```nomi
-Watcher.events(watcher)
-|> Stream.iter()
-|> Iter.each(rebuild)
+Iter.each(Watcher.events(watcher), rebuild)
 ```
 
 ### 61. Let the owner end a stream
 
-Read a stream with `Stream.iter`, which ends when the producer returns,
-rather than a loop that calls `Stream.next` and breaks on `None`. A stream
+Read a stream with `Iter.each` or another `Iter` function, which ends when
+the producer returns, rather than a loop that calls `Stream.next` and breaks on `None`. A stream
 ends with its owner, so one that should end at shutdown is made on a
 supervisor, and nothing closes it by hand:
 
 ```nomi
-total = Stream.iter(readings) |> Iter.sum()
+total = Iter.sum(readings)
 ```
 
 ## Visibility

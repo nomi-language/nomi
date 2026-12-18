@@ -92,13 +92,13 @@ group "a call and its caller"
         assert count == Ok(1)
     end
 
-    test "a call Task.with_timeout gives up on leaves the value as it was"
+    test "a call timer.with_timeout gives up on leaves the value as it was"
         (late, count) =
             concurrent scope
                 probe = Actor.new(scope, 0)
                 _ = bump(probe)
 
-                late = Task.with_timeout(Duration.seconds(1), fn ->
+                late = timer.with_timeout(Duration.seconds(1), fn ->
                     bump(probe, wait: Duration.seconds(5))
                 end)
 

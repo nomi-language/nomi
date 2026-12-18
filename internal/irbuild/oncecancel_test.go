@@ -47,7 +47,6 @@ end
 		{"a time limit runs out while forcing", `import
   std::duration.Duration
   std::io
-  std::tasks.Task
   std::timer
 end
 
@@ -58,11 +57,11 @@ end
 
 fn main()
   io.print("entered")
-  r = Task.with_timeout(Duration.milliseconds(50), fn -> slow)
+  r = timer.with_timeout(Duration.milliseconds(50), fn -> slow)
   dbg r
   Unit
 end
-`, "entered\ndbg line 16: r = Err(TimedOut)\n", "", 0},
+`, "entered\ndbg line 15: r = Err(TimedOut)\n", "", 0},
 		{"a later force re-runs the RHS", `import
   std::actors.Actor
   std::actors.Turn.Ready
@@ -79,7 +78,7 @@ struct App
 end
 
 fn boot() -> Result<App, String>
-  flags = Supervisor.new(max_running: 2)
+  flags = Supervisor.new()
   Ok(App{started: Actor.new(flags, False), gate: Actor.new(flags, False)})
 end
 

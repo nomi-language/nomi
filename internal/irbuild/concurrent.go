@@ -31,23 +31,19 @@ type taskFn struct {
 // Keyed by NAME rather than positional, so a row may be added anywhere; the
 // append-only rule the spec tables carry does not apply here.
 //
-// `spawn`, `spawn_all` and std's internal `spawn_with_timeout` take a CALLBACK
-// and therefore set `callback`:
-// they lower on the owner arm (ownerSpawn, ownerSpawnAll). taskCall lowers
-// the rest, and std/actors/host's `Slot.run`, which also takes one, on its
-// own (slotRun).
+// `spawn` and std's internal `spawn_with_timeout` take a CALLBACK and
+// therefore set `callback`: they lower on the owner arm (ownerSpawn).
+// taskCall lowers the rest, and std/actors/host's `Slot.run`, which also
+// takes one, on its own (slotRun). `spawn_all` and `spawn_all_ok` have
+// Nomi bodies and are lowered from them.
 var taskFuncs = map[string]taskFn{
-	"spawn":     {args: 2, callback: true},
-	"spawn_all": {args: 4, callback: true},
-	"await":     {args: 1},
-	"outcome":   {args: 1},
-	"cancel":    {args: 1},
-	"await_all": {args: 1},
-	// std's own waits on how tasks ended, under Task.race, Task.with_timeout,
-	// Task.await_all_ok and Task.stream.
-	"first_ended":   {args: 1},
+	"spawn":   {args: 2, callback: true},
+	"await":   {args: 1},
+	"outcome": {args: 1},
+	"cancel":  {args: 1},
+	// std's own wait on how a task ended, under timer.with_timeout.
 	"ended_within?": {args: 2},
-	// std's own spawn under Task.with_timeout.
+	// std's own spawn under timer.with_timeout.
 	"spawn_with_timeout": {args: 3, callback: true},
 }
 

@@ -46,13 +46,13 @@ end
 	runInBubble(t, src, "total 30")
 }
 
-// A task a task starts on the block's scope with Owner.spawn, which nobody
+// A task a task starts on the block's scope with `_ = Task.spawn`, which nobody
 // awaits, belongs to the block: the block waits for it when its body
 // returns, so its five-minute sleep, virtual in the bubble, runs to its end
 // before the block's value.
 func TestNestedSpawn_UnawaitedIsWaitedForAtBlockEnd(t *testing.T) {
 	src := `
-import std::tasks.{Owner, Scope, Task}
+import std::tasks.{Scope, Task}
 import std::duration.Duration
 import std::io
 import std::timer
@@ -63,7 +63,7 @@ fn background() -> Unit
 end
 
 fn start(scope: Scope) -> Int
-  _ = Owner.spawn(scope, fn -> background())
+  _ = Task.spawn(scope, fn -> background())
   1
 end
 

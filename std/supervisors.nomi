@@ -1,21 +1,22 @@
-//# Supervisors: long-lived tasks that outlive the code that started them,
-//# restarted by policy when they stop. `Supervisor.new` makes one, and
-//# only during `boot`; `Supervisor.spawn` and `Task.spawn_each` start
-//# work under it with a `Restart` disposition and a `Backoff` schedule,
-//# and `GiveUp` says what happens when the schedule runs out.
-//# `Supervisor.flush` waits for its tasks to finish. Where supervisors fit
-//# in a program's life and how they shut down are language rules
-//# ([Concurrency](/spec/concurrency/)).
+//# Task pools and supervisors: owners of work that outlives the code that
+//# started it, restarted by policy when it stops. A `TaskPool` runs tasks,
+//# which `Task.spawn` starts on it, at most `max_running` at once, and
+//# `TaskPool.flush` waits for them. A `Supervisor` holds actors and
+//# streams, which `Actor.new` and `Stream.new` start on it. Both are made
+//# only during `boot`, and run their work with a `Restart` disposition and
+//# a `Backoff` schedule; `GiveUp` says what happens when the schedule runs
+//# out. Where they fit in a program's life and how they shut down are
+//# language rules ([Concurrency](/spec/concurrency/)).
 
 import
     bool.Bool
     duration.Duration
     int.PositiveInt
-    tasks.{Closer, Owner, Task}
+    tasks.{ActorOwner, Closer, TaskOwner}
     unit.Unit
 end
 
-/// Which endings make a supervisor run a task again.
+/// Which endings make a task pool or a supervisor run a task again.
 ///
 /// `Restart` says whether a stopped task runs again. `Backoff` says when,
 /// and how many times. The three values match the BEAM's `:temporary`,
@@ -50,8 +51,8 @@ pub enum Restart
     Permanent
 end
 
-/// When a supervisor tries a failed task again, and how many times before
-/// it gives up.
+/// When a task pool or a supervisor tries a failed task again, and how many
+/// times before it gives up.
 pub enum Backoff
     /// Exponential delays with jitter. The first delay is one second, each
     /// later one is double the last, and none is longer than a minute. The
@@ -79,7 +80,8 @@ pub enum Backoff
     }
 end
 
-/// What a supervisor does when it decides a task will not run again:
+/// What a task pool or a supervisor does when it decides a task will not run
+/// again:
 /// under `Restart.Temporary` at its first failure, and under
 /// `Backoff.Exponential` once `max_restarts` or `max_elapsed` runs out.
 ///
@@ -105,94 +107,80 @@ end
 
 /// An owner for tasks that outlive the call that started them.
 ///
-/// A `concurrent` block does not produce its value until every task in
-/// it has finished, which does not suit a signup handler that responds
-/// now and sends mail later. A function that spawns under a
-/// `Supervisor` returns while the work keeps running, and the
-/// supervisor decides how long shutdown waits for it. Every task has
-/// one of these two owners.
+/// A `concurrent` block does not produce its value until every task in it
+/// has finished, which does not suit a signup handler that responds now
+/// and sends mail later. A function that starts a task on a `TaskPool`
+/// returns while the work keeps running, and the pool decides how long
+/// shutdown waits for it.
 ///
-/// A supervisor is a set of tasks that share a policy. Its tasks share
-/// one `max_running` limit and wait on each other for a slot, while its
-/// actors take no slot. `Supervisor.flush` waits for all of them but its
-/// actors, and shutdown drains all of them within one
-/// `shutdown_timeout`. Tasks under different supervisors do not affect
-/// each other. Put work under one supervisor when it
-/// should be treated the same way at shutdown and on failure, not
-/// because it serves the same feature.
+/// A pool is a set of tasks that share a policy. Its tasks share one
+/// `max_running` limit and wait on each other for a slot. `TaskPool.flush`
+/// waits for all of them, and shutdown drains all of them within one
+/// `shutdown_timeout`. Tasks in different pools do not affect each other.
+/// Put work in one pool when it should be treated the same way at shutdown
+/// and on failure, not because it serves the same feature.
 ///
-/// Supervisors are fields of the application struct and are created in
-/// `boot`, one per policy the program needs:
+/// Pools are fields of the application struct and are created in `boot`,
+/// one per policy the program needs:
 ///
 /// ```nomi
 /// struct App
-///     audit:  Supervisor
-///     notify: Supervisor
+///     audit:  TaskPool
+///     notify: TaskPool
 /// end
 ///
 /// fn boot() -> Result<App, String>
 ///     Ok(App{
-///         audit:  Supervisor.new(shutdown_timeout: Duration.seconds(30), max_running: 4),
-///         notify: Supervisor.new(shutdown_timeout: Duration.milliseconds(200), max_running: 50),
+///         audit:  TaskPool.new(max_running: 4, shutdown_timeout: Duration.seconds(30)),
+///         notify: TaskPool.new(max_running: 50, shutdown_timeout: Duration.milliseconds(200)),
 ///     })
 /// end
 /// ```
 ///
-/// Supervised work lives in the process and is not durable: a crash
-/// after the response is sent and before the email is sent loses the
-/// email. That is acceptable for a welcome message and not for a
-/// receipt.
-pub host type Supervisor
-    /// Creates a supervisor.
+/// Pooled work lives in the process and is not durable: a crash after the
+/// response is sent and before the email is sent loses the email. That is
+/// acceptable for a welcome message and not for a receipt.
+pub host type TaskPool
+    /// Creates a task pool.
     ///
     /// `max_running` is how many of its tasks run at once, and it has no
     /// default. The limit protects whatever the tasks call, such as a
     /// connection pool or a rate-limited service, and only the program
-    /// knows that number. Work reaches a supervisor from call sites all
-    /// over the program, so no limit would mean no limit for the whole
-    /// run. A supervisor that holds one long-lived worker has
-    /// `max_running: 1`. The limit counts tasks only: an actor started
-    /// under the supervisor takes no slot, since it runs for the whole
-    /// program, and starts at once even when every slot is taken. A task
-    /// started on `Actor.as_owner` is one of the supervisor's tasks and takes
-    /// a slot.
+    /// knows that number. Work reaches a pool from call sites all over the
+    /// program, so no limit would mean no limit for the whole run. A pool
+    /// that runs one long-lived loop has `max_running: 1`.
     ///
-    /// `shutdown_timeout` is how long shutdown lets this supervisor's work
-    /// run before canceling it. Work that finishes within it is never
+    /// `shutdown_timeout` is how long shutdown lets this pool's tasks run
+    /// before canceling them. A task that finishes within it is never
     /// canceled. With a zero or negative timeout, shutdown cancels the
-    /// work at once. Supervisors drain at the same time, each within its
-    /// own timeout, so a 30-second one and a 200-millisecond one do not
-    /// wait for each other. When the timeout runs out, the runtime cancels
-    /// what is left, waits up to one second for it to unwind and run its
-    /// deferred calls, and then abandons it, so a task that never reaches
-    /// a safe point cannot hang shutdown. Actors are not work the timeout
-    /// waits for: they close after every supervisor's work has stopped,
-    /// one at a time, the one started last first, each running what is
-    /// queued and its `on_stop` function before the next closes. The longest
-    /// timeout among their supervisors bounds that phase, and the actors
-    /// still open when it runs out are canceled as work is. Boot's deferred
-    /// calls run after the drain, so they close what the work used only once
-    /// the work has stopped. A timeout past about 292 years, the longest
-    /// wait the clock counts, lets the work run until it finishes.
+    /// tasks at once. Pools and supervisors drain at the same time, each
+    /// within its own timeout, so a 30-second one and a 200-millisecond one
+    /// do not wait for each other. When the timeout runs out, the runtime
+    /// cancels what is left, waits up to one second for it to unwind and
+    /// run its deferred calls, and then abandons it, so a task that never
+    /// reaches a safe point cannot hang shutdown. Boot's deferred calls run
+    /// after the drain, so they close what the work used only once the work
+    /// has stopped. A timeout past about 292 years, the longest wait the
+    /// clock counts, lets the work run until it finishes.
     ///
     /// `restart`, `backoff` and `on_give_up` say what happens when a task
     /// stops: see `Restart`, `Backoff` and `GiveUp`.
     ///
-    /// A supervisor can be created only during `boot`: in `boot` itself or
-    /// in a constructor `boot` calls, which is how a server type owns its
-    /// supervisor and its restart policy. A call to `Supervisor.new` that
-    /// `boot` does not reach is a compile error. Every supervisor lives as
-    /// long as the program and has its own `max_running`, so one created
-    /// per request would give each request its own limit: `max_running: 8`
-    /// under a thousand requests at once would be eight thousand tasks.
+    /// A pool can be created only during `boot`: in `boot` itself or in a
+    /// constructor `boot` calls, which is how a server type owns its pool
+    /// and its restart policy. A call to `TaskPool.new` that `boot` does
+    /// not reach is a compile error. Every pool lives as long as the
+    /// program and has its own `max_running`, so one created per request
+    /// would give each request its own limit: `max_running: 8` under a
+    /// thousand requests at once would be eight thousand tasks.
     pub fn new(
         max_running:      PositiveInt,
         shutdown_timeout: Duration = Duration.seconds(5),
         restart:          Restart = .Temporary,
         backoff:          Backoff = .Exponential{},
         on_give_up:       GiveUp = .Report,
-    ) -> Supervisor
-        Supervisor.new_exact(max_running, shutdown_timeout, restart, backoff, on_give_up)
+    ) -> TaskPool
+        TaskPool.new_exact(max_running, shutdown_timeout, restart, backoff, on_give_up)
     end
 
     // The five-argument extern, with no defaults of its own.
@@ -206,7 +194,7 @@ pub host type Supervisor
     // from this declaration, so there is one encoding and nothing to drift
     // from.
     //
-    // The split is also the reason `Supervisor.new` can be lowered at all:
+    // The split is also the reason `TaskPool.new` can be lowered at all:
     // internal/irbuild refuses a `host fn` with a trailing default outright, by
     // name, and says so: the declared
     // default of an extern is documentation of whatever the implementation does
@@ -218,38 +206,17 @@ pub host type Supervisor
         restart:          Restart,
         backoff:          Backoff,
         on_give_up:       GiveUp,
-    ) -> Supervisor
+    ) -> TaskPool
 
-    // Starts `body` as a task under `supervisor` and returns at once, for
-    // `Owner.spawn`.
-    host fn start(supervisor: Supervisor, body: () -> Unit) -> Task<Unit>
+    // Starts `body` as a task of `pool`, as `Task.spawn` does, and runs
+    // `ended` in the task once the pool will not run `body` again: after
+    // it returned and is not restarted, or after a failure the pool gave up
+    // on. Nothing runs between restarts, and a canceled task, as the drain
+    // cancels one, runs nothing. A trap in `ended` is reported as a task's
+    // failure is. std's own, for std::jobs' runs.
+    host fn spawn_with_end(pool: TaskPool, body: () -> Unit, ended: () -> Unit) -> Unit
 
-    // Starts `body` as `start` does, and runs `ended` in the task once the
-    // supervisor will not run `body` again: after it returned and is not
-    // restarted, or after a failure the supervisor gave up on. Nothing runs
-    // between restarts, and a canceled task, as the drain cancels one, runs
-    // nothing. A trap in `ended` is reported as a task's failure is. std's
-    // own, for std::jobs' runs.
-    host fn spawn_with_end(
-        supervisor: Supervisor,
-        body:       () -> Unit,
-        ended:      () -> Unit,
-    ) -> Task<Unit>
-
-    // Starts `body` as `spawn_with_end` does, as a task that reads `inbox`
-    // until it closes, which the drain closes: a stream's when the drain
-    // starts, and an actor's after every supervisor's other tasks have
-    // ended, the actor started last first. A task the drain closed is not
-    // restarted. Answers `False`, starting nothing, once the drain has
-    // begun to close the actors. std's own, for `Owner.serve`.
-    host fn start_serving?(
-        supervisor: Supervisor,
-        inbox:      Closer,
-        body:       () -> Unit,
-        ended:      () -> Unit,
-    ) -> Bool
-
-    /// Blocks until every task outstanding under `supervisor` has finished.
+    /// Blocks until every task outstanding under `pool` has finished.
     ///
     /// It cancels nothing, and shutdown still cancels what is left when
     /// `shutdown_timeout` runs out. Call it
@@ -257,17 +224,11 @@ pub host type Supervisor
     /// success, or in a test, so the background work a call started
     /// finishes before the test asserts on it.
     ///
-    /// A task is outstanding if it was spawned before the call: `Supervisor.spawn`
-    /// adds its task before it returns, so work started on an earlier line
-    /// is always included, and work a flushed task spawns is waited for
-    /// too. Work spawned after the call is not waited for. A stream's
-    /// producer is a task like these.
-    ///
-    /// An actor under `supervisor` is not waited for: it runs until the
-    /// program drains, so one supervisor can hold an actor and the tasks
-    /// that use it. Nor is a task served under `Actor.as_owner`, which closes
-    /// with its actor. A task `Owner.spawn` starts on `Actor.as_owner(actor)`
-    /// is an ordinary task of the actor's supervisor, and is waited for.
+    /// A task is outstanding if it was spawned before the call:
+    /// `Task.spawn` adds its task before it returns, so work started on an
+    /// earlier line is always included, and work a flushed task spawns on
+    /// the pool is waited for too. Work spawned after the call is not
+    /// waited for.
     ///
     /// `flush` waits for the tasks, not for an actor's queue. A change a
     /// task sends with `Actor.update` or another call has run by the time
@@ -275,45 +236,109 @@ pub host type Supervisor
     /// when `flush` returns, and a later `Actor.get` sees every change
     /// queued before it.
     ///
-    /// It waits as long as the work takes. `Task.with_timeout` around it limits the
+    /// It waits as long as the work takes. `timer.with_timeout` around it limits the
     /// wait, and `Err(TimedOut)` means the work carries on:
     ///
     /// ```nomi
-    /// case Task.with_timeout(Duration.seconds(5), fn -> Supervisor.flush(App.notify))
+    /// case timer.with_timeout(Duration.seconds(5), fn -> TaskPool.flush(App.notify))
     ///     Ok(_)         -> report_sent()
     ///     Err(TimedOut) -> carry_on()
     /// end
     /// ```
-    pub host fn flush(supervisor: Supervisor) -> Unit
+    pub host fn flush(pool: TaskPool) -> Unit
 
-    // How many of `supervisor`'s tasks have started and not finished for
-    // good: running, waiting for a slot, or waiting to be restarted. A task
+    // How many of `pool`'s tasks have started and not finished for good:
+    // running, waiting for a slot, or waiting to be restarted. A task
     // started with `spawn_with_end` has left the count when its `ended`
     // runs. std's own, for std::jobs' claimer, which counts its running
     // jobs with it.
-    host fn unfinished(supervisor: Supervisor) -> Int
+    host fn unfinished(pool: TaskPool) -> Int
 end
 
-impl Owner for Supervisor
-    /// Starts `body` as a task under `owner` and returns at once.
+impl TaskOwner for TaskPool end
+
+/// An owner for actors and streams that live as long as the program.
+///
+/// A `concurrent` block's actor lives until the block ends. An actor or a
+/// stream started on a `Supervisor` lives until the program drains it at
+/// shutdown, and the supervisor restarts it by its policy when it fails.
+/// A database's connections, a cache, a file watcher and a signal stream
+/// go here. Tasks go on a `TaskPool`.
+///
+/// Supervisors are fields of the application struct and are created in
+/// `boot`, one per policy the program needs:
+///
+/// ```nomi
+/// struct App
+///     services: Supervisor
+/// end
+///
+/// fn boot() -> Result<App, String>
+///     Ok(App{services: Supervisor.new()})
+/// end
+/// ```
+pub host type Supervisor
+    /// Creates a supervisor.
     ///
-    /// The call never blocks. When `max_running` tasks are already
-    /// running, the new task waits for a slot on its own. The supervisor
-    /// drains the task, so its handle need not be awaited: use it to cancel
-    /// the task or to read its `Task.outcome`, or discard it with `_ =`.
-    fn spawn(owner: Supervisor, body: () -> Unit) -> Task<Unit>
-        Supervisor.start(owner, body)
+    /// `shutdown_timeout` bounds how long shutdown lets the actors close.
+    /// An actor is not work the drain waits for while the program's tasks
+    /// finish: the actors close after every pool's and supervisor's other
+    /// work has stopped, one at a time, the one started last first, each
+    /// running what is queued and its `on_stop` function before the next
+    /// closes. The longest timeout among their supervisors bounds that
+    /// phase, and the actors still open when it runs out are canceled. A
+    /// stream's queue closes when the drain starts, and its producer has
+    /// `shutdown_timeout` to end.
+    ///
+    /// `restart`, `backoff` and `on_give_up` say what happens when an
+    /// actor's or a stream's task stops: see `Restart`, `Backoff` and
+    /// `GiveUp`.
+    ///
+    /// A supervisor can be created only during `boot`: in `boot` itself or
+    /// in a constructor `boot` calls. A call to `Supervisor.new` that
+    /// `boot` does not reach is a compile error.
+    pub fn new(
+        shutdown_timeout: Duration = Duration.seconds(5),
+        restart:          Restart = .Temporary,
+        backoff:          Backoff = .Exponential{},
+        on_give_up:       GiveUp = .Report,
+    ) -> Supervisor
+        Supervisor.new_exact(shutdown_timeout, restart, backoff, on_give_up)
     end
 
+    // `TaskPool.new_exact`'s, with no `max_running`.
+    host fn new_exact(
+        shutdown_timeout: Duration,
+        restart:          Restart,
+        backoff:          Backoff,
+        on_give_up:       GiveUp,
+    ) -> Supervisor
+
+    // Starts `body` as a task of `supervisor` that reads `inbox` until it
+    // closes, which the drain closes: a stream's when the drain starts,
+    // and an actor's after every pool's and supervisor's other tasks have
+    // ended, the actor started last first. A task the drain closed is not
+    // restarted. `ended` runs in the task once the supervisor will not run
+    // `body` again. Answers `False`, starting nothing, once the drain has
+    // begun to close the actors. std's own, for `ActorOwner.serve`.
+    host fn start_serving?(
+        supervisor: Supervisor,
+        inbox:      Closer,
+        body:       () -> Unit,
+        ended:      () -> Unit,
+    ) -> Bool
+end
+
+impl ActorOwner for Supervisor
     /// Starts `body` under `owner`, which closes `inbox` as the program
-    /// drains its supervisors. A stream's queue closes when the drain
-    /// starts, so a task reading it does not wait out a grace period. An
-    /// actor's inbox closes once every supervisor's other tasks have had
-    /// their grace period and ended, so their last calls are answered; the
-    /// actors then close one at a time, the one started last first, each
-    /// handling what is queued and ending before the next closes. `ended`
-    /// runs once the supervisor will not start `body` again, and at once
-    /// when the drain has begun to close the actors and `body` never starts.
+    /// drains. A stream's queue closes when the drain starts, so a task
+    /// reading it does not wait out a grace period. An actor's inbox closes
+    /// once every pool's and supervisor's other tasks have had their grace
+    /// period and ended, so their last calls are answered; the actors then
+    /// close one at a time, the one started last first, each handling what
+    /// is queued and ending before the next closes. `ended` runs once the
+    /// supervisor will not start `body` again, and at once when the drain
+    /// has begun to close the actors and `body` never starts.
     fn serve(owner: Supervisor, inbox: Closer, body: () -> Unit, ended: () -> Unit) -> Unit
         if not Supervisor.start_serving?(owner, inbox, body, ended) then ended()
     end

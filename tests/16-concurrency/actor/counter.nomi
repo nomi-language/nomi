@@ -23,17 +23,16 @@ pub struct App
 end
 
 pub fn boot() -> Result<App, String>
-    workers = Supervisor.new(max_running: 1, restart: Restart.Transient)
-    temporary = Supervisor.new(max_running: 1, restart: Restart.Temporary)
+    workers = Supervisor.new(restart: Restart.Transient)
+    temporary = Supervisor.new(restart: Restart.Temporary)
 
     restarts_once = Supervisor.new(
-        max_running: 1,
-        restart:     Restart.Transient,
-        backoff:     Backoff.Exponential{max_restarts: 1},
+        restart: Restart.Transient,
+        backoff: Backoff.Exponential{max_restarts: 1},
     )
 
-    restarts = Supervisor.new(max_running: 1, restart: Restart.Transient)
-    stops = Actor.new(Supervisor.new(max_running: 1, restart: Restart.Transient), [])
+    restarts = Supervisor.new(restart: Restart.Transient)
+    stops = Actor.new(Supervisor.new(restart: Restart.Transient), [])
 
     Ok(App{
         counter:        Actor.new(workers, 0),

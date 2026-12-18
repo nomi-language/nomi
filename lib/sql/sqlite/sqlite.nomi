@@ -54,7 +54,7 @@ import
     std::io
     std::path
     std::sql.{self, Conn, Dialect, Row, Statement}
-    std::tasks.Owner
+    std::tasks.ActorOwner
     sqlite::internal::constraints
     sqlite::internal::engine.{self, Cell, Engine, Failure}
     sqlite::internal::values
@@ -99,7 +99,7 @@ struct Levels
 end
 
 /// The connection `c`, with its actors started under `owner`.
-fn started(owner: Owner, c: Connection) -> Conn
+fn started(owner: ActorOwner, c: Connection) -> Conn
     SqliteConn{
         connection: c,
         turns:      Actor.new(owner, Unit),
@@ -120,7 +120,7 @@ once batch = 64
 /// opens the directory the file is in as a `Dir` of its own, as `open_in`
 /// takes one, and keeps its temporary files in `fs.temp_dir()`, or beside
 /// the database when that cannot be opened.
-pub fn open(owner: Owner, path: String) -> Result<Conn, sql.Error>
+pub fn open(owner: ActorOwner, path: String) -> Result<Conn, sql.Error>
     Ok(started(owner, try opened_at(path)))
 end
 
@@ -160,7 +160,7 @@ end
 /// end
 /// ```
 pub fn open_in(
-    owner: Owner,
+    owner: ActorOwner,
     dir:   Dir,
     name:  String,
     temp:  Option<Dir> = None,
@@ -171,7 +171,7 @@ end
 /// A fresh in-memory database with the connection under `owner`, which
 /// lives as long as its connection: what a test opens for each case. Its
 /// temporary files are in `fs.temp_dir()`.
-pub fn memory(owner: Owner) -> Result<Conn, sql.Error>
+pub fn memory(owner: ActorOwner) -> Result<Conn, sql.Error>
     Ok(started(owner, try in_memory()))
 end
 

@@ -45,7 +45,7 @@ const (
 	// waitStreamRoom is a stream's producer waiting for room in its
 	// buffer.
 	waitStreamRoom
-	// waitTask is `Task.await`, `Task.outcome` and `Task.await_all`.
+	// waitTask is `Task.await` and `Task.outcome`.
 	waitTask
 	// waitBlock is the end of a `concurrent` block, waiting for its tasks.
 	waitBlock
@@ -55,7 +55,7 @@ const (
 	waitOnce
 	// waitReply is a call to an actor waiting for its answer (replyslot.go).
 	waitReply
-	// waitFlush is `Supervisor.flush`, which always could wake: see
+	// waitFlush is `TaskPool.flush`, which always could wake: see
 	// couldWake.
 	waitFlush
 	// waitMessage is an actor waiting for a message on its inbox

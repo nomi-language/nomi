@@ -28,7 +28,7 @@ pub struct App
 end
 
 pub fn boot() -> Result<App, String>
-    restarts = Supervisor.new(max_running: 1, restart: Restart.Transient)
+    restarts = Supervisor.new(restart: Restart.Transient)
     starts = Actor.new(restarts, 0)
     closed = Actor.new(restarts, [])
 

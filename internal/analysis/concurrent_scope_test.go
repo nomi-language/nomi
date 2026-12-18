@@ -170,9 +170,9 @@ end`)
 
 // A function that takes a block's scope starts tasks on it and settles the
 // handles it binds before it returns; called in a block, or passed the
-// scope as an Owner, it is accepted.
+// scope as a TaskOwner, it is accepted.
 func TestConcurrentScope_AHelperTakingTheScopeSpawns_OK(t *testing.T) {
-	src := `import std::tasks.{Owner, Scope, Task}
+	src := `import std::tasks.{Scope, Task, TaskOwner}
 
 fn both(scope: Scope) -> Int
   a = Task.spawn(scope, fn -> 1)
@@ -180,8 +180,8 @@ fn both(scope: Scope) -> Int
   Task.await(a) + Task.await(b)
 end
 
-fn later(owner: Owner) -> Unit
-  _ = Owner.spawn(owner, fn -> Unit)
+fn later(owner: TaskOwner) -> Unit
+  _ = Task.spawn(owner, fn -> Unit)
 end
 
 fn main()
@@ -214,7 +214,7 @@ end
 
 fn pair(scope: Scope) -> (Task<Int>, List<Task<Int>>)
   a = Task.spawn(scope, fn -> 3)
-  hs = Task.spawn_all(scope, [1, 2], fn n -> n, max_running: 2)
+  hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> n)) |> Iter.to_list()
   (a, hs)
 end
 
@@ -239,7 +239,7 @@ end`
 // a struct is not handed on.
 func TestConcurrentScope_AHandleFromAHelperIsTheCallersToSettle(t *testing.T) {
 	settled := "_ = Task.await(t)\n    _ = Task.await(u)\n    _ = Task.await(a)\n" +
-		"    _ = Task.await_all(hs)\n    _ = Task.await(kept.task)"
+		"    _ = hs |> Iter.map(Task.await) |> Iter.to_list()\n    _ = Task.await(kept.task)"
 	got := notSettled(analyzeConcurrentRaw(strings.ReplaceAll(handedOn, "USE", settled)))
 	if len(got) != 1 || got["h"].Line != 23 {
 		t.Fatalf("want only the handle held in a struct reported, at line 23; got %v", got)
@@ -287,9 +287,9 @@ end`
 	errs := analyzeConcurrentRaw(src)
 	expectErrors(t, errs,
 		"13:5 a task from `start` is awaited or canceled, and `_ =` discards its handle; "+
-			"to start a task nobody awaits, use `Owner.spawn(scope, body)`",
+			"await it, or start a task nobody awaits with `_ = Task.spawn(owner, body)`, whose body returns `Unit`",
 		"14:9 a task from `both` is awaited or canceled, and `_` discards its handle; "+
-			"to start a task nobody awaits, use `Owner.spawn(scope, body)`")
+			"await it, or start a task nobody awaits with `_ = Task.spawn(owner, body)`, whose body returns `Unit`")
 	for _, e := range errs {
 		if e.Code != analysis.TaskNotSettledCode {
 			t.Fatalf("code %q", e.Code)
@@ -297,20 +297,26 @@ end`
 	}
 }
 
-// A handle discarded where it is spawned is rule 2's error, whose message
-// points to Owner.spawn.
-func TestConcurrentScope_ADiscardedSpawnPointsToOwnerSpawn(t *testing.T) {
+// A handle discarded where it is spawned is rule 2's error when its body
+// returns a value, whose message points to awaiting it or to a body that
+// returns Unit. A body that returns Unit is a task the block waits for.
+func TestConcurrentScope_ADiscardedSpawnOfAValueIsRefused(t *testing.T) {
 	src := `import std::tasks.{Scope, Task}
 
 fn start(scope: Scope) -> Unit
   _ = Task.spawn(scope, fn -> 1)
 end`
 	errs := analyzeConcurrentRaw(src)
-	expectErrors(t, errs, "4:3 a task from `Task.spawn` is awaited or canceled, and `_ =` discards its handle; "+
-		"to start a task nobody awaits, use `Owner.spawn(scope, body)`")
+	expectErrors(t, errs, "4:3 `_ =` discards a task whose body returns a value nobody reads; "+
+		"await the task, or have its body handle its result and return `Unit`")
 	if errs[0].Code != analysis.TaskNotSettledCode {
 		t.Fatalf("code %q", errs[0].Code)
 	}
+	expectAccepted(t, analyzeConcurrentRaw(`import std::tasks.{Scope, Task}
+
+fn start(scope: Scope) -> Unit
+  _ = Task.spawn(scope, fn -> Unit)
+end`))
 }
 
 // A Task or a Scope held in a struct, a tuple or a list that leaves its

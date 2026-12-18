@@ -76,9 +76,9 @@
 // std/log and std/log/testing are Nomi alone, no `host fn`, and so is
 // std/actors but for an actor's inbox and the slot a call waits on
 // (std/actors/host's `Inbox` and `Slot`, rt's ActorInbox and ReplySlot)
-// and what `Owner.serve` and `Owner.spawn` call: `Scope.start_serving?`,
-// `Supervisor.start_serving?`, and `Closer.start` and
-// `Closer.start_serving?` for `Actor.as_owner`. A
+// and what `ActorOwner.serve` calls: `Scope.start_serving?`,
+// `Supervisor.start_serving?`, and `Closer.start_serving?` for
+// `Actor.as_owner`. A
 // `Logger` is an opaque struct over a private `Sink`: text, JSON, discard,
 // or the recorder's, which writes each record as one JSON array (time in
 // nanoseconds, level, message, then `[key, kind, value]` per field) that
@@ -162,17 +162,17 @@
 // An actor that will not run again shuts its inbox (`shut`): it closes
 // the inbox and answers each queued call `Stopped`, so a later change or
 // call answers `Stopped` too. `Actor.new` starts the actor with
-// `Owner.serve`, the one function both owners answer, passing the
-// inbox's `Closer` (`Inbox.closer`, rt's Closer: the inbox with its
-// element type left out, so `Owner` stays non-generic and std's impls of
-// it are lowered once for the process) and `shut` as
+// `ActorOwner.serve`, the one function every owner of actors answers,
+// passing the inbox's `Closer` (`Inbox.closer`, rt's Closer: the inbox
+// with its element type left out, so `ActorOwner` stays non-generic and
+// std's impls of it are lowered once for the process) and `shut` as
 // the function to run once the task will not run again. A Scope serves
 // with `Scope.start_serving?` (rt's ScopeServe) and a Supervisor with
 // `Supervisor.start_serving?` (rt's SupervisorServe), `host fn`s std
 // declares without `pub`. Both owners end what they serve by one rule (rt
 // package doc, "Ending what an owner serves"): a stream's queue closes when
 // the owner begins to end, and the actors' inboxes close after the owner's
-// other tasks have ended (a block's spawned tasks, `Scope.start`, or every
+// other tasks have ended (a block's spawned tasks, or every pool's and
 // supervisor's ordinary tasks after their grace period), one at a time,
 // the actor started last first, each ended before the next closes. So an
 // actor's `on_stop` function finds the actors started before it open,
@@ -186,15 +186,13 @@
 // already closed and empty, so `shut` does nothing there; a task the drain
 // cancels runs nothing, and its inbox is already closed.
 //
-// `Actor.as_owner(actor)` answers a third `Owner`, std::actors'
-// `ActorOwner`, which holds the actor's `Closer`. Its `serve`
-// calls `Closer.start_serving?` and its `spawn` `Closer.start`, std::tasks'
-// `host fn`s, which the machine answers on the actor's own owner, read
-// from rt (rt's ActorOwnerOf), with the actor as the task's parent: the
-// task is the actor's helper, which closes just before it and ends with
-// its run (rt/served.go, "An actor's helpers"). A spawn is an ordinary
-// task of the actor's owner, and on an actor that has closed or ended
-// nothing starts.
+// `Actor.as_owner(actor)` answers a third `ActorOwner`, std::actors'
+// private `Helpers`, which holds the actor's `Closer`. Its `serve` calls
+// `Closer.start_serving?`, a std::tasks `host fn`, which the machine
+// answers on the actor's own owner, read from rt (rt's ActorOwnerOf), with
+// the actor as the task's parent: the task is the actor's helper, which
+// closes just before it and ends with its run (rt/served.go, "An actor's
+// helpers"). On an actor that has closed or ended nothing starts.
 //
 // # Background jobs
 //
@@ -206,15 +204,15 @@
 // writing through `Queue.insert` on the caller's `Conn`.
 //
 // `run_one` runs the handler in a task and waits for its `Task.outcome`
-// under `Task.with_timeout(timeout)`, so it sees a trap at once and a timeout
+// under `timer.with_timeout(timeout)`, so it sees a trap at once and a timeout
 // before the handler ends; then it cancels the task, which reaches a host
 // call in progress through the frame it runs on. The timeout is the
 // worker's.
 //
-// `Worker.new` creates two supervisors, so it can run while boot builds the
-// app value: `loops` (`.Transient`) holds the claimer, the scheduler and
-// what the queue's watcher starts; `runs` holds the jobs, with
-// `max_running`. Both have the worker's shutdown timeout. Handlers arrive in
+// `Worker.new` creates a supervisor and a task pool, so it can run only
+// while boot builds the app value: the supervisor `loops` (`.Transient`)
+// holds the claimer, the scheduler and what the queue's watcher starts;
+// the pool `runs` holds the jobs, with `max_running`. Both have the worker's shutdown timeout. Handlers arrive in
 // `Worker.start`, in `main`, because boot runs what it references and a
 // handler reads app fields. The claimer is an actor of a private
 // `Claiming`, and each change it runs calls one `claim` with an `Event`:
@@ -226,9 +224,9 @@
 // actor, which `claim` passes on to what arms a timer or starts a run.
 // Each change claims one job at a time while a slot is free and the
 // rate's `next_allowed` has passed, spawning
-// each under `runs` with `Supervisor.spawn_with_end`, whose `ended` sends
+// each under `runs` with `TaskPool.spawn_with_end`, whose `ended` sends
 // `SlotFreed`. A slot is free while `runs` has fewer than `max_running`
-// unfinished tasks (`Supervisor.unfinished`, rt's SupervisorUnfinished),
+// unfinished tasks (`TaskPool.unfinished`, rt's TaskPoolUnfinished),
 // a count a run leaves before its `ended` runs, so the claimer keeps no
 // count of its own, and one its supervisor starts again after a crash
 // counts the runs still going. A freed slot claims only when the claimer
@@ -490,7 +488,7 @@
 // pages are read with std/xml. Each attempt is signed afresh; one that ends
 // `Unavailable` (transport failure, 429 or 5xx) retries after 100 ms, then
 // 400 ms, plus up to half again from the clock's nanoseconds. A retry
-// checks no time limit; a `Task.with_timeout` around the call cancels the
+// checks no time limit; a `timer.with_timeout` around the call cancels the
 // task, which unwinds it. Tests sign AWS's three published examples and
 // use std/http/testing, including a fake server over a `Memory` that runs
 // the conformance suite and refuses a request whose escaped path differs

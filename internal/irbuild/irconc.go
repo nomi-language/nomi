@@ -12,13 +12,10 @@ package irbuild
 // parameter the scope's rt.Scope, and exits the scope on every path.
 //
 // `Task.spawn(scope, body)` takes the block's Scope and a zero-parameter
-// function value, and `Task.spawn_all` the Scope, a sequence, a
-// one-parameter function and its bound; both lower as a supervisor's spawns
-// do (ownerSpawn, ownerSpawnAll). `Task.await`, `Task.outcome`,
-// `Task.cancel` and std's own `Task.ended_within?` take one task handle, and
-// `Task.await_all` and std's own `Task.first_ended` a list of them. Each is
-// a host crossing named `Task.<method>`, and the VM calls the `rt` task
-// runtime.
+// function value, and lowers as a supervisor's spawns do (ownerSpawn).
+// `Task.await`, `Task.outcome`, `Task.cancel` and std's own
+// `Task.ended_within?` take one task handle. Each is a host crossing named
+// `Task.<method>`, and the VM calls the `rt` task runtime.
 
 import (
 	"github.com/nomi-language/nomi/internal/analysis"
@@ -149,25 +146,12 @@ func (bl *irScalarBuilder) taskCall(t *ast.Call, id analysis.StdFunc) (ir.Temp, 
 	if !args.ok {
 		return no()
 	}
-	handle := args.kinds[0]
-	if method == "await_all" || method == "first_ended" {
-		if handle.tag != tagList || handle.comp == nil {
-			return no()
-		}
-		handle = handle.comp.parts[0]
-	}
-	payload, isTask := taskElem(handle)
+	payload, isTask := taskElem(args.kinds[0])
 	if !isTask {
 		return no()
 	}
 	var result kind
 	switch method {
-	case "await_all":
-		result = bl.g.listKind(payload)
-		// kindInvalid: lookup — a List over a payload with no interned kind declines.
-		if result == kindInvalid {
-			panic("irbuild: taskCall: listKind of a payload that already has a task handle is always interned")
-		}
 	case "await":
 		result = payload
 	case "cancel":
@@ -179,9 +163,9 @@ func (bl *irScalarBuilder) taskCall(t *ast.Call, id analysis.StdFunc) (ir.Temp, 
 			// Outcome's payloads take every such value (irRetainedPreludePayload).
 			panic("taskCall: Task.outcome over " + payload.nomi() + " answers " + result.nomi() + ", outside the retained domain")
 		}
-	case "first_ended", "ended_within?":
-		// An index and a Bool, which name no task's payload: the type the
-		// checker recorded for the call.
+	case "ended_within?":
+		// A Bool, which names no task's payload: the type the checker
+		// recorded for the call.
 		var recorded bool
 		if result, recorded = bl.valueKind("Task."+method, t); !recorded {
 			return no()

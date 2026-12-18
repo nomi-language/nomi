@@ -30,7 +30,7 @@ fn wake_program() -> String
       std::json.{FromJson, ToJson}
       std::sql.{self, Conn, Row, Sql}
       std::supervisors.Supervisor
-      std::tasks.Task
+      std::timer
       sqlite
     end
 
@@ -56,7 +56,7 @@ fn wake_program() -> String
     end
 
     fn boot() -> Result<App, String>
-      owner = Supervisor.new(max_running: 4)
+      owner = Supervisor.new()
       db = sqlite.memory(owner) |> try Result.map_err(fn e -> "\${e}")
       defer on error sql.close_quietly(db)
       sqlite::jobs.install(db) |> try Result.map_err(fn e -> "\${e}")
@@ -85,7 +85,7 @@ fn wake_program() -> String
 
       committed = Monotonic.now()
 
-      ran = Task.with_timeout(Duration.seconds(30), fn ->
+      ran = timer.with_timeout(Duration.seconds(30), fn ->
         Actor.get(App.ran, fn names -> if names == [] then Wait else Ready(names))
       end)
 
@@ -153,7 +153,7 @@ fn shutdown_program(path: String) -> String
     end
 
     fn boot() -> Result<App, String>
-      owner = Supervisor.new(max_running: 4)
+      owner = Supervisor.new()
       db = sqlite.open(owner, "${path}") |> try Result.map_err(fn e -> "\${e}")
       defer on error sql.close_quietly(db)
       sqlite::jobs.install(db) |> try Result.map_err(fn e -> "\${e}")
@@ -168,7 +168,7 @@ fn shutdown_program(path: String) -> String
           shutdown_timeout: Duration.milliseconds(50),
           logger:           Logger.text(io.stdout),
         ),
-        napping: Actor.new(Supervisor.new(max_running: 1), False),
+        napping: Actor.new(Supervisor.new(), False),
       })
     end
 

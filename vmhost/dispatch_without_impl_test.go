@@ -67,7 +67,7 @@ pub struct App
 end
 
 pub fn boot() -> Result<App, String>
-    Ok(App{worker: Worker.new(Memory.new(Supervisor.new(max_running: 1)), max_running: 1)})
+    Ok(App{worker: Worker.new(Memory.new(Supervisor.new()), max_running: 1)})
 end
 
 fn main()

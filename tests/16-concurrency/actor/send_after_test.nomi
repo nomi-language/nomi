@@ -5,7 +5,7 @@ import
     std::actors.Turn.{Ready, Wait}
     std::duration.Duration
     std::instant.Monotonic
-    std::tasks.Owner
+    std::tasks.ActorOwner
     std::testing.Clock
     std::timer
 end
@@ -15,7 +15,7 @@ fn report(to: Actor<List<Int>>, n: Int) -> Unit
 end
 
 // An actor that runs the changes `echo` makes.
-fn echoes(owner: Owner, inbox: PositiveInt = 64) -> Actor<Unit>
+fn echoes(owner: ActorOwner, inbox: PositiveInt = 64) -> Actor<Unit>
     Actor.new(owner, Unit, inbox:)
 end
 

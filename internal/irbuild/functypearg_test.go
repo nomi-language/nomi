@@ -42,7 +42,7 @@ pub struct App
 end
 
 pub fn boot() -> Result<App, String>
-    workers = Supervisor.new(max_running: 4, restart: Restart.Transient)
+    workers = Supervisor.new(restart: Restart.Transient)
     counter: Actor<(Int) -> Int> = Actor.new(workers, initial_state: fn n -> n)
     _ = Actor.send(counter, fn f -> fn n -> f(n) + 1)
     Ok(App{workers:, counter:})

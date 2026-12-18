@@ -25,7 +25,7 @@ import
     std::random
     std::regex.Regex
     std::sql.{self, Row, Value}
-    std::tasks.Owner
+    std::tasks.ActorOwner
     postgres::config
     postgres::messages
     postgres::session
@@ -130,7 +130,7 @@ fn message(e: sql.Error) -> String
 end
 
 fn described(
-    owner:      Owner,
+    owner:      ActorOwner,
     url:        String,
     migrations: List<Migration>,
     statements: List<String>,

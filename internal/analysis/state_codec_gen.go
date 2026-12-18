@@ -6820,6 +6820,7 @@ func (e *stateEncoder) stResolvedCall(x *ResolvedCall) {
 	e.stSint(x.Order)
 	e.w.Bool(x.Piped)
 	e.w.Bool(x.NeverReturns)
+	e.w.Bool(x.Unawaited)
 }
 
 func (d *stateDecoder) stResolvedCall(x *ResolvedCall) {
@@ -6828,6 +6829,7 @@ func (d *stateDecoder) stResolvedCall(x *ResolvedCall) {
 	x.Order = d.stSint()
 	x.Piped = bool(d.w.Bool())
 	x.NeverReturns = bool(d.w.Bool())
+	x.Unawaited = bool(d.w.Bool())
 }
 
 func (e *stateEncoder) stSBootCallFactAPast_FuncDef_(x []BootCallFact[*ast.FuncDef]) {
@@ -9970,4 +9972,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "ca1acbd8657d3f86"
+const stateCodecDigest = "6fda2249adc1791f"

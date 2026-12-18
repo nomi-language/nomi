@@ -11,16 +11,16 @@ const serverProgram = `import std::http
 import std::http.{Body, Client, ClientOptions, Cookie, CookieJar, Headers, Listener, Request, Response, Server, Status}
 import std::duration.Duration
 import std::io.{self, Writer}
-import std::supervisors.Supervisor
-import std::tasks.Owner
+import std::supervisors.TaskPool
+import std::tasks.Task
 import std::url.Url
 
 struct App
-    web: Supervisor
+    web: TaskPool
 end
 
 fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{web: Supervisor.new(max_running: 8)})
+    Ok(App{web: TaskPool.new(max_running: 8)})
 end
 
 fn handle(request: Request) -> Response
@@ -63,7 +63,7 @@ end
 
 fn main()
     listener = must http.listen(Server{address: "127.0.0.1:0", request_timeout: Some(Duration.seconds(30))})
-    _ = Owner.spawn(App.web, fn -> http.serve(listener, handle, App.web))
+    _ = Task.spawn(App.web, fn -> http.serve(listener, handle, App.web))
     base = "http://${Listener.address(listener)}"
     io.print(get(base, "/hello"))
     posted = must http.post(must Url.parse("${base}/echo"), Body.Text("hi"))
@@ -114,18 +114,18 @@ import std::http
 import std::http.{Body, Client, Listener, Request, Response, Server, Status}
 import std::http::testing
 import std::io.{self, Writer}
-import std::supervisors.Supervisor
-import std::tasks.Owner
+import std::supervisors.TaskPool
+import std::tasks.Task
 import std::timer
 import std::url.Url
 import std::websocket.{self, Message, WebSocket}
 
 struct App
-    web: Supervisor
+    web: TaskPool
 end
 
 fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{web: Supervisor.new(max_running: 8)})
+    Ok(App{web: TaskPool.new(max_running: 8)})
 end
 
 fn handle(request: Request) -> Response
@@ -163,7 +163,7 @@ end
 fn main()
     limited = Server{request_timeout: Some(Duration.milliseconds(100))}
     listener = must http.listen({..limited, address: "127.0.0.1:0"})
-    _ = Owner.spawn(App.web, fn -> http.serve(listener, handle, App.web))
+    _ = Task.spawn(App.web, fn -> http.serve(listener, handle, App.web))
     base = "http://${Listener.address(listener)}"
 
     Iter.each(["/slow", "/fast", "/long"], fn path ->

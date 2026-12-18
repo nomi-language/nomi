@@ -1,18 +1,18 @@
-//# Tasks: work running in parallel inside a `concurrent` block. A block
-//# names its `Scope` on its opening line (`concurrent scope`), and
+//# Tasks: work running in parallel. A `concurrent` block names its
+//# `Scope` on its opening line (`concurrent scope`), and
 //# `Task.spawn(scope, body)` starts a task of that block, wherever the call
-//# is written, while `Task.await` waits for its value;
-//# `Task.spawn_all` and `Task.await_all` do the same for many at once,
-//# with a bound on how many run together, and `Task.await_all_ok` stops
-//# at the first task that answers `Err`. `Task.race` answers with the
-//# first of several bodies to finish, and `Task.with_timeout` with a body's
-//# value if it finishes in time. `Task.stream` is a lazy pipeline
-//# stage that runs a function over a source's elements as tasks, a bounded
-//# number at once, in order or as they finish. `Task.outcome` returns how a
+//# is written, while `Task.await` waits for its value. `Task.spawn` on a
+//# std::supervisors `TaskPool` starts a task that outlives the call.
+//# `Task.spawn_all` is a lazy pipeline stage that runs a function over a
+//# source's elements as tasks, a bounded number at once, in order or as
+//# they finish, and a consumer that stops at the first results cancels the
+//# rest; `Task.spawn_all_ok` collects every value or stops at the first
+//# `Err`. `Task.outcome` returns how a
 //# task ended as a value (`Outcome`: completed, canceled or failed), and
-//# `Task.cancel` stops one. `Owner.spawn` starts a task nobody awaits,
-//# under a block's scope or a `Supervisor`, whichever the caller passes,
-//# and `Task.spawn_each` starts one per item.
+//# `Task.cancel` stops one. `_ = Task.spawn(owner, body)` starts a task
+//# nobody awaits, whose body returns `Unit`. A helper that starts tasks
+//# takes a `TaskOwner`, and one that starts actors or streams an
+//# `ActorOwner`.
 //# What may not escape a block, and how errors and cancellation travel,
 //# are language rules ([Concurrency](/spec/concurrency/)).
 
@@ -22,9 +22,11 @@ import
     duration.Duration
     int.{Int, NonNegativeInt, PositiveInt}
     iter.Iter
-    lists.{List, NonEmptyList}
-    option.Option
+    lists.List
+    maps.Map
+    option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
+    streams::host.Queue
     timer
     unit.Unit
 end
@@ -56,20 +58,34 @@ end
 /// returns. A body that can fail returns a `Result`, and
 /// `try Task.await(task)` propagates its `Err` as any call's.
 ///
-/// A task belongs to the `concurrent` block whose `Scope` started it, and
-/// the compiler holds it there. A handle that is bound and never awaited or
-/// canceled, by `Task.await`, `Task.await_all`, `Task.outcome` or
-/// `Task.cancel`, in the function that binds it, is an error, and so is one
-/// that leaves its block by being returned or handed to another task
-/// (captured by a change sent to an actor, emitted on a stream). For a task
-/// nobody awaits, use `Owner.spawn`. `_ = Task.await(t)` waits for a task
-/// and discards its value.
+/// A task belongs to the `concurrent` block whose `Scope` started it, or to
+/// the `TaskPool` that did, and the compiler holds a block's task there. A
+/// handle that is bound and never awaited or canceled, by `Task.await`,
+/// `Task.outcome` or `Task.cancel`, in the function that
+/// binds it, is an error, and so is one that leaves its block by being
+/// returned or handed to another task (captured by a change sent to an
+/// actor, emitted on a stream). A task nobody awaits is started with
+/// `_ = Task.spawn(owner, body)`, and its body returns `Unit`.
+/// `_ = Task.await(t)` waits for a task and discards its value.
 pub host type Task<T>
-    /// Starts `body` as a task of the block `scope` names and returns its
-    /// handle at once. The body runs alongside the code that spawned it. A
-    /// function that takes the scope may spawn on it: the task is still the
-    /// block's, which waits for it or cancels it at its end. On a block that
+    /// Starts `body` as a task of `owner` and returns its handle at once.
+    /// The body runs alongside the code that spawned it.
+    ///
+    /// On a block's `Scope` the task is the block's, wherever the call is
+    /// written: a function that takes the scope may spawn on it. A bound
+    /// handle the block has not settled when it is left is canceled. A
+    /// handle discarded with `_ =` is a task the block waits for at its end,
+    /// also when `try` or `return` leaves the block early. On a block that
     /// has ended the task never runs, and the handle is already `Canceled`.
+    ///
+    /// On a `TaskPool` the task runs once one of the pool's `max_running`
+    /// slots is free, and outlives the call: the pool drains it at
+    /// shutdown. Its handle may be awaited, and giving up on the wait leaves
+    /// the task running.
+    ///
+    /// `_ = Task.spawn(owner, body)` is allowed only when `body` returns
+    /// `Unit`, so a result nobody reads is never dropped: a body whose work
+    /// can fail handles its `Err` itself.
     //! value =
     //!     concurrent scope
     //!         task = Task.spawn(scope, fn -> 42)
@@ -78,7 +94,7 @@ pub host type Task<T>
     //!
     //! assert value == 42
     //
-    pub host fn spawn<T>(scope: Scope, body: () -> T) -> Task<T>
+    pub host fn spawn<T>(owner: TaskOwner, body: () -> T) -> Task<T>
 
     /// Waits for `task` and returns its value.
     ///
@@ -99,232 +115,130 @@ pub host type Task<T>
     //
     pub host fn await<T>(task: Task<T>) -> T
 
-    /// Starts one task of the block `scope` names per item of `source`,
-    /// each running `f` on its item, with at most `max_running` of them
-    /// running at once. It returns a handle for each, in the source's
-    /// order.
+    /// Lazy: yields `f(x)` for each element `x` of `source`, with each call
+    /// of `f` running as a task and at most `max_running` of them at once.
+    /// The results come in the source's order, or with `ordered: False` in
+    /// the order the calls finish, so a quick result never waits behind a
+    /// slow one. Each result is yielded as soon as it is ready, also while
+    /// the source waits for its next element. It reads the source only as
+    /// its results are read, and reads an element only when its call can
+    /// start: while the consumer handles one result, at most
+    /// `max_running - 1` other calls have started. So a slow consumer slows
+    /// the source down, and an infinite source works.
     ///
     /// `max_running` has no default. The limit protects what the tasks
     /// call: ten thousand items should not become ten thousand database
     /// queries at once, and only the program knows the right number.
     ///
-    /// It consumes the whole source and returns a `List`. As with
-    /// `Iter.to_list`, a source that is `Iter.infinite?` traps before any
-    /// task is spawned, and one that never ends without saying so hangs.
-    //! results =
-    //!     concurrent scope
-    //!         Task.spawn_all(scope, [1, 2, 3], fn n -> n * 2, max_running: 2)
-    //!         |> Task.await_all()
-    //!     end
-    //!
-    //! assert results == [2, 4, 6]
-    //
-    pub host fn spawn_all<T, U>(
-        scope:       Scope,
-        source:      Iter<T>,
-        f:           (T) -> U,
-        max_running: PositiveInt,
-    ) -> List<Task<U>>
-
-    /// Starts one task per item of `source` on `owner`, each running `f` on
-    /// its item, and returns a handle for each, in the source's order.
-    ///
-    /// Nobody need await these tasks, as with `Owner.spawn`, so the handles
-    /// may be dropped. A supervisor's `max_running` applies to them as to
-    /// every other task under it.
-    ///
-    /// It reads the whole source before it starts a task, so a source that
-    /// is `Iter.infinite?` traps before any task is spawned.
-    //! started =
-    //!     concurrent scope
-    //!         Task.spawn_each(scope, [1, 2, 3], fn _n -> Unit) |> Iter.count()
-    //!     end
-    //!
-    //! assert started == 3
-    //
-    pub fn spawn_each<T>(owner: Owner, source: Iter<T>, f: (T) -> Unit) -> List<Task<Unit>>
-        source
-        |> Iter.to_list()
-        |> Iter.map(fn item -> Owner.spawn(owner, fn -> f(item)))
-        |> Iter.to_list()
-    end
-
-    /// Waits for every task in `tasks` and returns their values, in the
-    /// order of `tasks`.
-    ///
-    /// An `Err` a body returned is a value. It stops nothing: the other
-    /// tasks run to their end, and the result is a `List<Result<U, E>>` for
-    /// the caller to handle.
-    ///
-    /// A task that fails does stop the wait. `await_all` traps with that
-    /// task's fault as soon as it fails, without waiting for the tasks
-    /// before it in the list. When two tasks fail, the fault is the one
-    /// that happened first.
-    //! results =
-    //!     concurrent scope
-    //!         Task.spawn_all(scope, ["a", "b"], fn text -> text + "!", max_running: 2)
-    //!         |> Task.await_all()
-    //!     end
-    //!
-    //! assert results == ["a!", "b!"]
-    //
-    pub host fn await_all<U>(tasks: List<Task<U>>) -> List<U>
-
-    /// Waits for every task in `tasks`, each of which returns a `Result`,
-    /// and stops at the first `Err`. When every task answers `Ok`, the
-    /// result is `Ok` with their values in the order of `tasks`.
-    ///
-    /// The first `Err` is the first to arrive, in the order the tasks
-    /// finish, not their order in the list, and it is the answer as soon as
-    /// it arrives: the tasks still running are canceled, and
-    /// `await_all_ok` waits for them to stop before it returns it. A task
-    /// that fails stops the wait as it does in `Task.await_all`: the call
-    /// traps with that task's fault as soon as it fails.
-    //! answers =
-    //!     concurrent scope
-    //!         Task.spawn_all(
-    //!             scope,
-    //!             [1, 2, 3],
-    //!             fn n -> if n == 2 then Err(n) else Ok(n * 10),
-    //!             max_running: 3,
-    //!         )
-    //!         |> Task.await_all_ok()
-    //!     end
-    //!
-    //! assert answers == Err(2)
-    //!
-    //! all_ok =
-    //!     concurrent scope
-    //!         Task.spawn_all(scope, [1, 3], fn n -> if n == 2 then Err(n) else Ok(n * 10), max_running: 3)
-    //!         |> Task.await_all_ok()
-    //!     end
-    //!
-    //! assert all_ok == Ok([10, 30])
-    //
-    pub fn await_all_ok<U, E>(tasks: List<Task<Result<U, E>>>) -> Result<List<U>, E>
-        case first_err(tasks)
-            Ok(_) ->
-                tasks |> Task.await_all() |> Result.collect()
-
-            Err(e) ->
-                stop_all(tasks)
-                Err(e)
-        end
-    end
-
-    /// Runs every body in `bodies` as a task and answers with the value of
-    /// the first to finish. The others are canceled, and `race` waits for
-    /// them to stop before it returns. A body that traps first ends the race
-    /// with its fault, as awaiting it would.
-    ///
-    /// Every body starts at once, so `race` takes no `max_running`: a race
-    /// of three bodies runs three tasks. The tasks belong to a `concurrent`
-    /// block of its own, so none outlives the call, and canceling the
-    /// caller cancels them.
-    //! winner = Task.race([
-    //!     fn ->
-    //!         timer.sleep(Duration.hours(1))
-    //!         "slow"
-    //!     end,
-    //!     fn -> "fast",
-    //! ])
-    //!
-    //! assert winner == "fast"
-    //
-    pub fn race<T>(bodies: NonEmptyList<() -> T>) -> T
-        size = NonEmptyList.length(bodies)
-
-        concurrent scope
-            runners = Task.spawn_all(scope, bodies, fn body -> body(), max_running: size)
-            first = Task.first_ended(runners)
-
-            runners
-            |> Iter.with_index()
-            |> Iter.reject(fn (index, _) -> index == first)
-            |> Iter.map(fn (_, runner) -> runner)
-            |> stop_all()
-
-            Task.await(must Iter.get(runners, first))
-        end
-    end
-
-    /// Runs `body` with a time limit: `Ok(value)` with the body's value, or
-    /// `Err(TimedOut)` when `timeout` runs out first, on the clock in force.
-    /// The body can be any function. It runs as a task of its own, and on a
-    /// timeout it is canceled, and `with_timeout` waits for it to stop. A
-    /// body that returns before its cancel stops it answers its value, even
-    /// when the time ran out first. A body that traps before then ends the
-    /// call with its fault. A Go host function the body calls sees the
-    /// moment the time runs out as its context's deadline, or an earlier
-    /// deadline it already had.
-    //! assert Task.with_timeout(Duration.seconds(5), fn -> 42) == Ok(42)
-    //!
-    //! late = Task.with_timeout(Duration.seconds(0), fn -> timer.sleep(Duration.hours(1)))
-    //! assert late == Err(TimedOut)
-    //
-    pub fn with_timeout<T>(timeout: Duration, body: () -> T) -> Result<T, TimedOut>
-        concurrent scope
-            task = Task.spawn_with_timeout(scope, timeout, body)
-
-            if Task.ended_within?(task, timeout) then
-                Ok(Task.await(task))
-            else
-                Task.cancel(task)
-
-                case Task.outcome(task)
-                    .Completed(value) -> Ok(value)
-                    _                 -> Err(TimedOut)
-                end
-            end
-        end
-    end
-
-    /// Lazy: yields `f(x)` for each element `x` of `source`, with each call
-    /// of `f` running as a task and at most `max_running` of them at once.
-    /// The results come in the source's order, or with `ordered: False` in
-    /// the order the calls finish, so a quick result never waits behind a
-    /// slow one. It reads the source only as its results are read: while
-    /// the consumer handles one result, at most `max_running - 1` other
-    /// calls have started. So a slow consumer slows the source down, and an
-    /// infinite source works. `Task.spawn_all` instead starts every task
-    /// before it returns.
-    ///
     /// Each walk of the result runs its tasks in a `concurrent` block of
-    /// its own, which ends with the walk. A consumer that stops early, as
-    /// `Iter.take` does, cancels the tasks still running and waits for them,
-    /// and so does canceling the walk. A task that traps ends the walk with
-    /// its fault when its result is the next to be read: in order, once the
-    /// results before it are read, and with `ordered: False`, once it traps.
+    /// its own, which ends with the walk, so nothing starts until the
+    /// result is read: `_ = Task.spawn_all(...)` is an error, and a pipe
+    /// read only for what its tasks do ends with
+    /// `Iter.each(fn _ -> Unit)`. A consumer that stops early, as
+    /// `Iter.take` does, cancels the tasks still running and waits for
+    /// them, and so does canceling the walk. A task that traps ends the
+    /// walk with its fault when its result is the next to be read: in
+    /// order, once the results before it are read, and with
+    /// `ordered: False`, once it traps. A trap in the source ends the walk
+    /// once the results before it are read.
     //! doubled =
     //!     [1, 2, 3]
-    //!     |> Task.stream(fn n -> n * 2, max_running: 2)
+    //!     |> Task.spawn_all(fn n -> n * 2, max_running: 2)
     //!     |> Iter.to_list()
     //!
     //! assert doubled == [2, 4, 6]
     //!
     //! firsts =
     //!     Iter.from(1)
-    //!     |> Task.stream(fn n -> n * 10, max_running: 4)
+    //!     |> Task.spawn_all(fn n -> n * 10, max_running: 4)
     //!     |> Iter.take(2)
     //!     |> Iter.to_list()
     //!
     //! assert firsts == [10, 20]
     //!
+    //! // The first call to finish answers, and the others are canceled.
+    //! fastest =
+    //!     [Duration.hours(1), Duration.milliseconds(1)]
+    //!     |> Task.spawn_all(
+    //!         fn wait ->
+    //!             timer.sleep(wait)
+    //!             wait
+    //!         end,
+    //!         max_running: 2,
+    //!         ordered:     False,
+    //!     )
+    //!     |> Iter.first()
+    //!
+    //! assert fastest == Some(Duration.milliseconds(1))
+    //!
     //! // As each call finishes, so the order may differ from run to run.
     //! squares =
     //!     [1, 2, 3]
-    //!     |> Task.stream(fn n -> n * n, ordered: False, max_running: 3)
+    //!     |> Task.spawn_all(fn n -> n * n, ordered: False, max_running: 3)
     //!     |> Iter.to_set()
     //!
     //! assert squares == Set[1, 4, 9]
     //
-    pub fn stream<T, U>(
+    pub fn spawn_all<T, U>(
         source:      Iter<T>,
         f:           (T) -> U,
         ordered:     Bool = True,
         max_running: PositiveInt,
     ) -> Iter<U>
-        Streamed{source:, f:, ordered:, max_running:}
+        Spawned{source:, f:, ordered:, max_running:}
+    end
+
+    /// Runs `f` over every element of `source` as `Task.spawn_all` does,
+    /// with at most `max_running` calls at once, and stops at the first
+    /// `Err`. When every call answers `Ok`, the result is `Ok` with their
+    /// values in the source's order.
+    ///
+    /// The first `Err` is the first to arrive, in the order the calls
+    /// finish, not their order in the source, and it is the answer as soon
+    /// as it arrives: the calls still running are canceled, and
+    /// `spawn_all_ok` waits for them to stop before it returns it. A call
+    /// that traps ends it with its fault once the trap arrives.
+    ///
+    /// It reads the whole source before it answers. As with `Iter.to_list`,
+    /// a source that is `Iter.infinite?` traps before any task starts, and
+    /// one that never ends without saying so hangs.
+    //! answers = Task.spawn_all_ok(
+    //!     [1, 2, 3],
+    //!     fn n -> if n == 2 then Err(n) else Ok(n * 10),
+    //!     max_running: 3,
+    //! )
+    //!
+    //! assert answers == Err(2)
+    //!
+    //! all_ok = Task.spawn_all_ok([1, 3], fn n -> if n == 2 then Err(n) else Ok(n * 10), max_running: 3)
+    //!
+    //! assert all_ok == Ok([10, 30])
+    //
+    pub fn spawn_all_ok<T, U, E>(
+        source:      Iter<T>,
+        f:           (T) -> Result<U, E>,
+        max_running: PositiveInt,
+    ) -> Result<List<U>, E>
+        // An endless source traps here, before a task starts, as any
+        // terminal's does.
+        if Iter.infinite?(source) then
+            _ = Iter.to_list(source)
+        end
+
+        source
+        |> Iter.with_index()
+        |> Task.spawn_all(
+            fn (n, item) -> Result.map(f(item), fn value -> (n, value)),
+            ordered: False,
+            max_running:,
+        )
+        |> Result.collect()
+        |> Result.map(fn values ->
+            values
+            |> Iter.sort_by(fn (n, _) -> n)
+            |> Iter.map(fn (_, value) -> value)
+            |> Iter.to_list()
+        end)
     end
 
     /// Waits for `task`, as `Task.await` does, and returns how it ended as
@@ -373,22 +287,16 @@ pub host type Task<T>
     /// Canceling a task twice, or one that has finished, does nothing.
     pub host fn cancel<T>(task: Task<T>) -> Unit
 
-    // Waits until one of `tasks` has ended, completed, failed or canceled,
-    // and answers the index of the first to end; a task that had ended
-    // before the call counts by when it ended. It reads no outcome, so a
-    // failure is still the caller's to observe. `tasks` is not empty.
-    host fn first_ended<T>(tasks: List<Task<T>>) -> NonNegativeInt
-
     // Waits for `task` to end, at most `wait` on the clock in force, and
     // answers whether it ended. A task that has ended answers True at once,
     // whatever the wait. It reads no outcome.
     host fn ended_within?<T>(task: Task<T>, wait: Duration) -> Bool
 
     // Starts `body` as a task of `scope`'s block, as `Task.spawn` does, for
-    // `Task.with_timeout`: the task's Go context answers a deadline `wait` from
+    // `timer.with_timeout`: the task's Go context answers a deadline `wait` from
     // now, or the earlier one it already had, so a host function under the
     // body learns when the wait runs out. The deadline cancels nothing;
-    // `Task.with_timeout` cancels the task.
+    // `timer.with_timeout` cancels the task.
     host fn spawn_with_timeout<T>(scope: Scope, wait: Duration, body: () -> T) -> Task<T>
 end
 
@@ -400,13 +308,12 @@ end
 ///
 /// A `Scope` stays in its block: it cannot be the block's value, be
 /// returned from the block, be handed to another task, or be stored in a value
-/// that leaves it. Passed as an `Owner`, it may be kept, and a task started
-/// on it after its block has ended runs nothing and is `Canceled`. A task
-/// `Owner.spawn` starts on it is one the block waits for when its body
-/// returns.
+/// that leaves it. Passed as a `TaskOwner` or an `ActorOwner`, it may be
+/// kept, and a task started on it after its block has ended runs nothing
+/// and is `Canceled`.
 //! answer =
 //!     concurrent scope
-//!         task = Owner.spawn(scope, fn -> Unit)
+//!         task = Task.spawn(scope, fn -> Unit)
 //!         Task.outcome(task)
 //!     end
 //!
@@ -415,38 +322,26 @@ end
 //
 pub host type Scope
     // Starts `body` as a task of `scope`'s block, as `Task.spawn` does, and
-    // asks the block's normal end to wait for it before it cancels the
-    // rest: `Owner.spawn` for a `Scope`. On a block that has ended the task
-    // never runs, and the handle is already `Canceled`.
-    host fn start(scope: Scope, body: () -> Unit) -> Task<Unit>
-
-    // Starts `body` as a task of `scope`'s block, as `Task.spawn` does, and
     // asks the block's normal end to close `inbox` and wait for the task
-    // before it cancels the rest: `Owner.serve` for a `Scope`. Answers
+    // before it cancels the rest: `ActorOwner.serve` for a `Scope`. Answers
     // `False`, starting nothing, on a block that has ended or has begun to
     // close its actors.
     host fn start_serving?(scope: Scope, inbox: Closer, body: () -> Unit) -> Bool
 end
 
 /// The closing end of an actor's inbox or a stream's queue, with its
-/// element type left out. `Owner.serve` takes one, and the owner closes the
-/// queue as it ends: a stream's when it begins to end, and an actor's after
-/// its other tasks, the actor started last first. std::actors and
+/// element type left out. `ActorOwner.serve` takes one, and the owner closes
+/// the queue as it ends: a stream's when it begins to end, and an actor's
+/// after its other tasks, the actor started last first. std::actors and
 /// std::streams make them; nothing else can be done with one.
 pub host type Closer
-    // Starts `body` as an ordinary task of the owner the actor whose inbox
-    // `actor` closes runs under, as that owner's `Owner.spawn` does:
-    // `Owner.spawn` for std::actors' `Actor.as_owner`. On an actor that has
-    // closed or ended the task never runs, and the handle is already
-    // `Canceled`.
-    host fn start(actor: Closer, body: () -> Unit) -> Task<Unit>
-
-    // Starts `body` as a task of that owner that serves `inbox`, as its
-    // `Owner.serve` does, and that belongs to the actor: the owner closes
-    // `inbox` just before the actor's, and the actor's run ending closes it
-    // too. `ended` runs as that owner's `serve` runs it. Answers `False`,
-    // starting nothing, on an actor that has closed or ended.
-    // `Owner.serve` for `Actor.as_owner`.
+    // Starts `body` as a task of the owner the actor whose inbox `actor`
+    // closes runs under, as that owner's `ActorOwner.serve` does, and that
+    // belongs to the actor: the owner closes `inbox` just before the
+    // actor's, and the actor's run ending closes it too. `ended` runs as
+    // that owner's `serve` runs it. Answers `False`, starting nothing, on
+    // an actor that has closed or ended. `ActorOwner.serve` for
+    // `Actor.as_owner`.
     host fn start_serving?(
         actor: Closer,
         inbox: Closer,
@@ -455,27 +350,32 @@ pub host type Closer
     ) -> Bool
 end
 
-/// What owns a task: a `concurrent` block's `Scope`, a `Supervisor`, or
-/// an actor through std::actors' `Actor.as_owner`. A function that takes an
-/// `owner: Owner` starts its tasks under the owner its caller passes, a
-/// block's scope in a script or a test and a supervisor in an
-/// application.
-//! awaited =
+/// What `Task.spawn` starts a task on: a `concurrent` block's `Scope`, or a
+/// std::supervisors `TaskPool`. A function that takes an `owner: TaskOwner`
+/// starts its tasks on the owner its caller passes, a block's scope in a
+/// script or a test and a pool in an application. Only std can implement
+/// it.
+//! fn start_double(owner: TaskOwner, n: Int) -> Task<Int>
+//!     Task.spawn(owner, fn -> n * 2)
+//! end
+//!
+//! doubled =
 //!     concurrent scope
-//!         task = Owner.spawn(scope, fn -> Unit)
-//!         Task.await(task)
+//!         Task.await(start_double(scope, 21))
 //!     end
 //!
-//! assert awaited == Unit
+//! assert doubled == 42
 //
-pub interface Owner
-    /// Starts `body` as a task of `owner` and returns its handle at once.
-    /// A block waits for the task when its body returns, and a supervisor
-    /// drains it at shutdown, so the handle may be discarded with `_ =`; a
-    /// task of a block that fails, and that no code awaits, fails the
-    /// block at its end. A task that never ends on its own keeps its block
-    /// open, so its starter cancels it or closes what it reads.
-    fn spawn(owner: self, body: () -> Unit) -> Task<Unit>
+pub interface TaskOwner end
+
+impl TaskOwner for Scope end
+
+/// What starts an actor or a stream: a `concurrent` block's `Scope`, a
+/// std::supervisors `Supervisor`, or an actor through std::actors'
+/// `Actor.as_owner`. A function that takes an `owner: ActorOwner` starts
+/// its actors and streams on the owner its caller passes, a block's scope
+/// in a script or a test and a supervisor in an application.
+pub interface ActorOwner
     /// Starts `body` as a task of `owner` that serves a queue, whose
     /// closing end is `inbox`: the task reads the queue until it closes. It
     /// is for code that builds an actor-like type, as std::actors builds
@@ -493,11 +393,7 @@ pub interface Owner
     fn serve(owner: self, inbox: Closer, body: () -> Unit, ended: () -> Unit) -> Unit
 end
 
-impl Owner for Scope
-    fn spawn(owner: Scope, body: () -> Unit) -> Task<Unit>
-        Scope.start(owner, body)
-    end
-
+impl ActorOwner for Scope
     fn serve(owner: Scope, inbox: Closer, body: () -> Unit, ended: () -> Unit) -> Unit
         work =
             fn ->
@@ -508,10 +404,6 @@ impl Owner for Scope
         if not Scope.start_serving?(owner, inbox, work) then ended()
     end
 end
-
-/// Returned by `Task.with_timeout` when its wait ran out before the body
-/// finished.
-pub type TimedOut end
 
 impl Debug for Task<T>
     /// `<task>`, with its value left out: reading it would wait for the
@@ -529,94 +421,196 @@ impl Debug for Task<T>
     end
 end
 
-// `Task.stream`'s result: each walk spawns `f` over the source's elements,
-// keeping at most `max_running` tasks in a window, oldest first, each with
-// its element's number in the source.
-opaque struct Streamed<T, U>
+// `Task.spawn_all`'s result. Each walk runs in a `concurrent` block of its
+// own: a reader task walks the source and starts a task per element, and
+// the walk hands their results to the consumer as they are ready, never
+// waiting on the source while a result is ready.
+opaque struct Spawned<T, U>
     source:      Iter<T>
     f:           (T) -> U
     ordered:     Bool
     max_running: PositiveInt
 end
 
-impl Iter for Streamed<T, U>
-    fn each_while?(stream: Streamed<T, U>, yield: (U) -> Bool) -> Bool
+impl Iter for Spawned<T, U>
+    fn each_while?(walk: Spawned<T, U>, yield: (U) -> Bool) -> Bool
         concurrent scope
-            start: (List<Task<U>>, Bool) = ([], True)
+            // Each task's handle, in the source's order. The walk numbers
+            // them as it takes them, from 0. The reader closes it as it
+            // ends.
+            handles: Queue<Task<U>> = Queue.new(walk.max_running)
+            // With `ordered: False`, each task's number as the task ends,
+            // however it ends.
+            ended: Queue<NonNegativeInt> = Queue.new(walk.max_running)
+            // One value for each task whose result the consumer has not
+            // finished with, and one for the element the reader is about to
+            // read: so at most `max_running` tasks run.
+            slots: Queue<Unit> = Queue.new(walk.max_running)
 
-            // Before a new element's task starts, a full window yields its
-            // next result; the consumer refusing it stops the source.
-            (window, reading) = Iter.reduce(stream.source, start, fn state, item ->
-                (window, _) = state
+            // The reader takes a slot, then for each element of the source
+            // starts its task, hands the handle to the walk and takes a slot
+            // for the next element before it reads it, so an element is
+            // read only when its task can start.
+            reader = Task.spawn(scope, fn ->
+                defer Queue.close(handles)
+                _ = Queue.put?(slots, Unit)
 
-                (window, reading) =
-                    if List.length(window) >= stream.max_running then
-                        read_next(window, stream.ordered, yield)
-                    else
-                        (window, True)
-                    end
+                Iter.each(Iter.with_index(walk.source), fn (n, item) ->
+                    start(scope, handles, work(walk.f, item, walk.ordered, ended, n))
+                    if not Queue.put?(slots, Unit) then break
+                end)
+            end)
 
-                if reading then
-                    (List.concat(window, [Task.spawn(scope, fn -> stream.f(item))]), reading)
+            stopped =
+                if walk.ordered then
+                    in_order(handles, slots, yield)
                 else
-                    break (window, reading)
+                    as_ended(handles, ended, slots, ({}, 0), yield)
                 end
-            end)
 
-            // The source has ended, or the consumer stopped reading. The
-            // window's results are read until the consumer stops, and the
-            // tasks it did not read are stopped.
-            read_all = if reading then read_rest?(window, stream.ordered, yield) else False
-            Iter.each(window, Task.cancel)
+            case stopped
+                None ->
+                    // Every result is read. A trap in the source ends the
+                    // walk here, after the results before it.
+                    Task.await(reader)
+                    True
 
-            Iter.each(window, fn task ->
-                _ = Task.outcome(task)
-            end)
-
-            read_all
+                Some(held) ->
+                    // The consumer stopped. The reader and the tasks it
+                    // started are stopped, and a failure nobody read is
+                    // dropped with them.
+                    Task.cancel(reader)
+                    _ = Task.outcome(reader)
+                    stop_all(Iter.concat(Map.values(held), queued(handles, [])))
+                    False
+            end
         end
     end
 
-    fn known_count(stream: Streamed<T, U>) -> Option<Int>
-        Iter.known_count(stream.source)
+    fn known_count(walk: Spawned<T, U>) -> Option<Int>
+        Iter.known_count(walk.source)
     end
 
-    fn infinite?(stream: Streamed<T, U>) -> Bool
-        Iter.infinite?(stream.source)
+    fn infinite?(walk: Spawned<T, U>) -> Bool
+        Iter.infinite?(walk.source)
     end
 end
 
-// Hands the window's next result to `yield`: the oldest task's, or when
-// not `ordered` the first to end. Answers the window without that task,
-// and whether the consumer reads on. The window is not empty.
-fn read_next<U>(window: List<Task<U>>, ordered: Bool, yield: (U) -> Bool) -> (List<Task<U>>, Bool)
-    index = if ordered then 0 else Task.first_ended(window)
-    task = must Iter.get(window, index)
-    (must List.remove_at(window, index), yield(Task.await(task)))
-end
-
-// Hands each of the window's results to `yield` in read_next's order until
-// the consumer stops, and answers whether it read them all.
-fn read_rest?<U>(window: List<Task<U>>, ordered: Bool, yield: (U) -> Bool) -> Bool
-    if Iter.empty?(window) then
-        True
+// The body of the task numbered `n`, which runs `f` on `item`. Unless
+// `ordered`, it puts its number on `ended` as it ends, however it ends.
+fn work<T, U>(
+    f:       (T) -> U,
+    item:    T,
+    ordered: Bool,
+    ended:   Queue<NonNegativeInt>,
+    n:       NonNegativeInt,
+) -> () -> U
+    if ordered then
+        fn -> f(item)
     else
-        case read_next(window, ordered, yield)
-            (rest, True) -> read_rest?(rest, ordered, yield)
-            (_, False)   -> False
+        fn ->
+            defer tell(ended, n)
+            f(item)
         end
     end
 end
 
-// Awaits `tasks` in the order they end and stops at the first `Err`. A task
-// that trapped ends the wait with its fault, as `Task.await` does.
-fn first_err<U, E>(tasks: List<Task<Result<U, E>>>) -> Result<Unit, E>
+// Puts `value` on `queue`, or drops it once the queue is closed.
+fn tell<V>(queue: Queue<V>, value: V) -> Unit
+    _ = Queue.put?(queue, value)
+end
+
+// Starts `work` as a task of `scope` and puts its handle on `handles`. The
+// hand-over is deferred so that it runs however the reader ends: a reader
+// canceled just after the task started still hands it over, and the walk
+// stops it.
+fn start<U>(scope: Scope, handles: Queue<Task<U>>, work: () -> U) -> Unit
+    defer tell(handles, Task.spawn(scope, work))
+end
+
+// Hands each task's result to `yield` in the source's order, giving its
+// slot back once `yield` returns. None once every result is read, and Some
+// with the handles the walk holds when the consumer stops: none, in order.
+fn in_order<U>(
+    handles: Queue<Task<U>>,
+    slots:   Queue<Unit>,
+    yield:   (U) -> Bool,
+) -> Option<Map<NonNegativeInt, Task<U>>>
+    case List.first(Queue.take(handles))
+        None ->
+            None
+
+        Some(task) ->
+            if yield(Task.await(task)) then
+                _ = Queue.take(slots)
+                in_order(handles, slots, yield)
+            else
+                Some({})
+            end
+    end
+end
+
+// Hands each task's result to `yield` as the task ends, giving its slot
+// back once `yield` returns. `held` is the handles taken from the reader
+// whose results are not read, by number, and how many handles have been
+// taken. With none held it waits for the reader's next handle, and
+// otherwise for the next task to end. Answers as `in_order` does.
+fn as_ended<U>(
+    handles: Queue<Task<U>>,
+    ended:   Queue<NonNegativeInt>,
+    slots:   Queue<Unit>,
+    held:    (Map<NonNegativeInt, Task<U>>, NonNegativeInt),
+    yield:   (U) -> Bool,
+) -> Option<Map<NonNegativeInt, Task<U>>>
+    (tasks, taken) = held
+
     if Iter.empty?(tasks) then
-        Ok(Unit)
+        case List.first(Queue.take(handles))
+            None ->
+                None
+
+            Some(task) ->
+                as_ended(handles, ended, slots, (Map.put(tasks, taken, task), taken + 1), yield)
+        end
     else
-        index = Task.first_ended(tasks)
-        _ = try Task.await(must Iter.get(tasks, index))
-        first_err(must List.remove_at(tasks, index))
+        n = must List.first(Queue.take(ended))
+        (task, rest) = holding(handles, held, n)
+
+        if yield(Task.await(task)) then
+            _ = Queue.take(slots)
+            as_ended(handles, ended, slots, rest, yield)
+        else
+            Some(rest.first)
+        end
+    end
+end
+
+// The task numbered `n`, and what is held without it, taking handles from
+// the reader until it is held. The reader hands each task over as it
+// starts it, so the handle of a task that has ended is held or queued.
+fn holding<U>(
+    handles: Queue<Task<U>>,
+    held:    (Map<NonNegativeInt, Task<U>>, NonNegativeInt),
+    n:       NonNegativeInt,
+) -> (Task<U>, (Map<NonNegativeInt, Task<U>>, NonNegativeInt))
+    (tasks, taken) = held
+
+    case Map.get(tasks, n)
+        Some(task) ->
+            (task, (Map.remove(tasks, n), taken))
+
+        None ->
+            task = must List.first(Queue.take(handles))
+            holding(handles, (Map.put(tasks, taken, task), taken + 1), n)
+    end
+end
+
+// The handles left in `handles`, once the reader has closed it, after
+// `found`.
+fn queued<U>(handles: Queue<Task<U>>, found: List<Task<U>>) -> List<Task<U>>
+    case List.first(Queue.take(handles))
+        Some(task) -> queued(handles, [task, ..found])
+        None       -> found
     end
 end
 

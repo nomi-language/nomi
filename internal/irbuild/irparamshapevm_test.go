@@ -153,8 +153,9 @@ func v12RunWithRecordedShapes(t *testing.T, label string, entries []vmProbeEntry
 	// Every retained function runs on made-up arguments, and a String argument
 	// is "s": a corpus body that writes a file (15-app-and-defer's
 	// `write_all(path, tasks)`) writes one named "s". The calls run from a
-	// temporary directory so a relative path lands there, not in this package.
-	t.Chdir(t.TempDir())
+	// temporary directory so a relative path lands there, not in this package,
+	// each function from an empty one.
+	nextDir := vmProbeDirs(t)
 
 	total, ran := 0, 0
 	var failed []string
@@ -184,6 +185,7 @@ func v12RunWithRecordedShapes(t *testing.T, label string, entries []vmProbeEntry
 		return out.ran, out.err
 	}
 	for _, e := range entries {
+		nextDir()
 		mod, fn := e.mod, e.fn
 		total++
 		// No argument exists for an Infallible parameter, as the population

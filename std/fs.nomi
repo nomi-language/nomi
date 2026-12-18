@@ -2418,7 +2418,7 @@ pub opaque struct Dir
     /// is closed ends.
     pub fn watch(
         dir:     Dir,
-        owner:   tasks.Owner,
+        owner:   tasks.ActorOwner,
         path:    String,
         options: WatchOptions = WatchOptions{},
     ) -> Result<Watcher, Error>
@@ -2497,7 +2497,7 @@ pub struct WatchOptions
     settle: Duration = Duration.nanoseconds(0)
 end
 
-/// Watches `path` for changes, from a task of `owner`, a supervisor or a
+/// Watches `path` for changes, from a stream of `owner`, a supervisor or a
 /// `concurrent` block's scope, and returns the running `Watcher`:
 /// `Watcher.events` is the stream of what it finds. A directory's entries
 /// are watched, its whole tree with `WatchOptions.recursive`; a file is
@@ -2514,8 +2514,8 @@ end
 /// ```nomi
 /// watcher = try fs.watch(App.watchers, "config")
 ///
-/// _ = Supervisor.spawn(App.watchers, fn ->
-///     Stream.iter(Watcher.events(watcher))
+/// _ = Task.spawn(App.workers, fn ->
+///     Watcher.events(watcher)
 ///     |> Iter.each(fn event ->
 ///         case event
 ///             .Modified{path:} -> reload(path)
@@ -2540,7 +2540,7 @@ end
 //! assert ran.value == (Some(Event.Created{path: "d/a.txt"}), None, True)
 //
 pub fn watch(
-    owner:   tasks.Owner,
+    owner:   tasks.ActorOwner,
     path:    String,
     options: WatchOptions = WatchOptions{},
 ) -> Result<Watcher, Error>
@@ -2554,7 +2554,7 @@ end
 /// `path` is `NotFound`, at once.
 ///
 /// ```nomi
-/// _ = Supervisor.spawn(App.watchers, fn ->
+/// _ = Task.spawn(App.workers, fn ->
 ///     _ = fs.watch_each("templates", options: {recursive: True}, fn _ -> reload_templates())
 /// end)
 /// ```

@@ -184,7 +184,7 @@ pub struct App
 end
 
 pub fn boot() -> Result<App, String>
-    Ok(App{workers: Supervisor.new(max_running: 16)})
+    Ok(App{workers: Supervisor.new()})
 end
 
 fn main() -> Result<Unit, Error>

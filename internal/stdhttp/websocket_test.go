@@ -10,19 +10,19 @@ import std::http.{Headers, Listener, Request, Response, Server}
 import std::io
 import std::log.Logger
 import std::duration.Duration
-import std::supervisors.Supervisor
-import std::tasks.{Owner, Task}
+import std::supervisors.TaskPool
+import std::tasks.Task
 import std::timer
 import std::tls.{Certificate, ClientConfig, Roots, ServerConfig}
 import std::url.Url
 import std::websocket.{self, AcceptOptions, ConnectOptions, Message, WebSocket}
 
 struct App
-    web: Supervisor
+    web: TaskPool
 end
 
 fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{web: Supervisor.new(max_running: 8)})
+    Ok(App{web: TaskPool.new(max_running: 8)})
 end
 
 // Each message comes back twice, sent by two tasks at once.
@@ -53,7 +53,7 @@ fn main()
         |> http.log_requests(Logger.discard())
 
     listener = must http.listen(Server{address: "127.0.0.1:0", tls: Some(ServerConfig{certificates: [certificate]})})
-    _ = Owner.spawn(App.web, fn -> http.serve(listener, app, App.web))
+    _ = Task.spawn(App.web, fn -> http.serve(listener, app, App.web))
 
     options = ConnectOptions{
         protocols: ["other", "chat"],

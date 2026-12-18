@@ -12,14 +12,13 @@ import (
 // AwaitedCanceledTaskText, not the stray-cancellation fault (which names a lowering bug). Inside a task the
 // same await is the ordinary unwind, and the awaiter settles Canceled.
 //
-// Both awaits are covered, because each has its own TagCanceled arm.
+// The table holds each await with a TagCanceled arm of its own.
 func TestTaskAwait_ACanceledTaskOnTheMainLineReportsTheCancel(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
 		await func(fr *Frame, h Task[Unit])
 	}{
 		{"await", func(fr *Frame, h Task[Unit]) { TaskAwait(fr, Site{}, h) }},
-		{"await_all", func(fr *Frame, h Task[Unit]) { TaskAwaitAll(fr, Site{}, listFromSlice([]Task[Unit]{h})) }},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			block := EnterScope(NewFrame(context.Background()))

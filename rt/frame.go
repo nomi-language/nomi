@@ -50,8 +50,8 @@ type Frame struct {
 	forcing *forcing
 	// scope is the innermost `concurrent { }` block this lineage is inside, or
 	// nil: the block a body EnterScope opened hands its Scope (ScopeOf) and
-	// ends (ScopeFinish), and the block whose first failure `Task.await_all`
-	// stops at. A spawn never reads it: it names its block by a Scope value.
+	// ends (ScopeFinish). A spawn never reads it: it names its block by a
+	// Scope value.
 	scope *blockScope
 	// inTask marks a frame running inside a spawned task body, which is the
 	// one place a cooperative cancellation may be raised as a panic — because
@@ -63,7 +63,7 @@ type Frame struct {
 	// two questions are different. See raiseCanceled.
 	inTask bool
 	// inBoot marks a frame running while the app value is being constructed,
-	// which is the one window `Supervisor.new` may be called in.
+	// which is the one window `TaskPool.new` and `Supervisor.new` may be called in.
 	//
 	// The requirement is temporal, not lexical, and a frame flag is what makes
 	// it so. A lexical `currentFnName != "boot"` check would be wrong: it would
@@ -306,7 +306,7 @@ func Unwound(r any) bool {
 }
 
 // Context is the cancellation and deadline carrier. It is idiomatic Go, so
-// a task's cancellation and a `Task.with_timeout` deadline reach Go libraries
+// a task's cancellation and a `timer.with_timeout` deadline reach Go libraries
 // for free, and a debugger reads the active context off a real Go struct.
 func (fr *Frame) Context() context.Context { return fr.ctx }
 

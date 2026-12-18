@@ -240,8 +240,8 @@ empty frontend; the next run after a build embeds it.
 ### Serving the build
 
 `app.nomi` routes `/api/todos` to its handler and every other path to the
-embedded build. The `App` struct and `boot` give the server a supervisor
-for its connections, as in [HTTP](/http/). Paths in an embedded tree start
+embedded build. The `App` struct and `boot` give the server a task pool
+for its requests, as in [HTTP](/http/). Paths in an embedded tree start
 at the package root, so `Files.sub` makes `web/dist` the root the server
 serves from:
 
@@ -250,18 +250,18 @@ serves from:
 import
     std::embed.Files
     std::http.{self, Route, Router, Server}
-    std::supervisors.Supervisor
+    std::supervisors.TaskPool
     api
 end
 
 embed web `web/dist`
 
 struct App
-    server: Supervisor
+    server: TaskPool
 end
 
 fn boot(Startup) -> Result<App, String>
-    Ok(App{server: Supervisor.new(max_running: 256)})
+    Ok(App{server: TaskPool.new(max_running: 256)})
 end
 
 fn main() -> Result<Unit, http.Error>

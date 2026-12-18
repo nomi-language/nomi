@@ -52,7 +52,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `todo!("parse")` | `todo "parse"` |
 | `xs.is_empty()`, `fn is_valid(&self) -> bool` | `Iter.empty?(xs)`, `fn valid?(form: Form) -> Bool`: a function that returns `Bool` must end in `?`, a `Bool` value may, and no other name may. |
 | `tokio::spawn` | `Task.spawn(scope, f)` inside a `concurrent scope` ... `end` block, which waits for its tasks |
-| `tokio::time::timeout(d, f)`, `tokio::select!` over futures | `Task.with_timeout(d, f)`, `Task.race([..])`: both cancel what did not finish |
+| `tokio::time::timeout(d, f)`, `tokio::select!` over futures | `timer.with_timeout(d, f)`, `Task.spawn_all(xs, f, max_running: 8, ordered: False) \|> Iter.first()`: both cancel what did not finish |
 | `#[test] fn t()` | `test "name"` ... `end` |
 | `pub`, `pub(crate)`, private by default | `pub`, unmarked, `private`. Nomi's default is `pub(crate)`'s level: every file of the package sees an unmarked declaration, and `private` keeps one to its file |
 | `mod`, `use a::b` | A file is the unit of import: `import a.{b}`. A path is `::`-joined like Rust's (`import db::posts`), and the file is then used by its last part, `posts.find(1)`. Importing a directory, `import db`, is like `use crate::db`: `db::posts.find(1)` reaches the file. |

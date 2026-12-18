@@ -727,11 +727,11 @@ calls](#bold-calls)).
 | `std::storage` | `storage.handler`, `storage.local`, `storage.local_dir` |
 | `std::storage::testing` | `Memory.delete`, `Memory.get`, `Memory.info`, `Memory.keys`, `Memory.list`, `Memory.new`, `Memory.put` |
 | `std::streams` | `Stream.new` |
-| `std::supervisors` | `Supervisor.flush`, `Supervisor.new`, `Supervisor.serve`, `Supervisor.spawn` |
+| `std::supervisors` | `Supervisor.new`, `Supervisor.serve`, `TaskPool.flush`, `TaskPool.new` |
 | `std::system` | `system.arch`, `system.cache_dir`, `system.config_dir`, `system.cpu_count`, `system.data_dir`, `system.executable`, `system.home_dir`, `system.hostname`, `system.memory`, `system.nomi_release`, `system.os`, `system.runtime`, `system.user` |
-| `std::tasks` | `Scope.serve`, `Scope.spawn`, `Task.race`, `Task.spawn`, `Task.spawn_all`, `Task.spawn_each`, `Task.stream`, `Task.with_timeout` |
+| `std::tasks` | `Scope.serve`, `Task.spawn`, `Task.spawn_all`, `Task.spawn_all_ok` |
 | `std::terminal` | `RawMode.release`, `RawMode.restore`, `terminal.raw_mode`, `terminal.read_key`, `terminal.read_key_within`, `terminal.read_password`, `terminal.size`, `terminal.size_of`, `terminal.supports_color?` |
-| `std::timer` | `timer.every`, `timer.sleep` |
+| `std::timer` | `timer.every`, `timer.sleep`, `timer.with_timeout` |
 | `std::tls` | `Certificate.load`, `tls.client`, `tls.dial`, `tls.listen`, `tls.server`, `tls.wrap_listener` |
 | `std::udp` | `udp.bind`, `udp.bind_unix`, `udp.dial`, `udp.dial_unix`, `udp.inherited_sockets`, `udp.serve` |
 | `std::uuid` | `Uuid.v4`, `Uuid.v7` |

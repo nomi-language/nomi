@@ -12,7 +12,7 @@ pub struct Config
 end
 
 pub fn boot() -> Result<Config, String>
-    Ok(Config{workers: Supervisor.new(max_running: 4)})
+    Ok(Config{workers: Supervisor.new()})
 end
 
 // Prints a supervisor's stream.

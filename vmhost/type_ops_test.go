@@ -83,7 +83,7 @@ type toType struct {
 	name string
 	// decls are its top-level declarations.
 	decls string
-	// imports are the std items it names ("std::tasks.TimedOut").
+	// imports are the std items it names ("std::timer.TimedOut").
 	imports []string
 	// pre are statements that run before $E is written.
 	pre string
@@ -200,7 +200,7 @@ var toTypes = []toType{
 	{name: "unit", typ: "Unit", expr: "Unit", want: "Unit", core: true},
 	{name: "bytes", typ: "Bytes", expr: `String.to_bytes("ab")`, want: "<<97, 98>>", shown: "Bytes(2)"},
 	{name: "std marker", typ: "TimedOut", expr: "TimedOut", want: "TimedOut",
-		imports: []string{"std::tasks.TimedOut"}, core: true},
+		imports: []string{"std::timer.TimedOut"}, core: true},
 	{name: "user marker", decls: "type Done end", typ: "Done", expr: "Done", want: "Done", core: true},
 	{name: "plain enum", decls: toColor, typ: "Color", expr: "Color.Green", want: "Green"},
 	{name: "payload enum", decls: toShape, typ: "Shape", expr: "Shape.Rect{w: 1, h: 2}", want: "Rect{w: 1, h: 2}", core: true},
@@ -223,7 +223,7 @@ var toTypes = []toType{
 	{name: "result int", typ: "Result<Int, String>", expr: "Ok(3)", want: "Ok(3)", core: true, shown: "Ok(3)"},
 	{name: "result err enum", decls: toPoint + "\n\n" + toColor, typ: "Result<Point, Color>", expr: "Err(Color.Red)", want: "Err(Red)"},
 	{name: "result unit marker", typ: "Result<Unit, TimedOut>", expr: "Err(TimedOut)", want: "Err(TimedOut)",
-		imports: []string{"std::tasks.TimedOut"}},
+		imports: []string{"std::timer.TimedOut"}},
 	// A prelude enum with a payload that is no type argument (`Failed
 	// Failure`), whose type has no Debug block, beside one that renders
 	// through a declared type's Debug.
@@ -350,7 +350,7 @@ var toTypes = []toType{
 		decls: toInc + "\n\nstruct Op\n    f: (Int) -> Int\nend\n\nstruct Ms<P>\n    n: Int\n    u: P\nend\n\nimpl Equatable for Ms<P>\n    fn equal?(a: Ms<P>, b: Ms<P>) -> Bool\n        a.n == b.n\n    end\nend\n\nimpl Hashable for Ms<P>\n    fn hash(m: Ms<P>) -> Int\n        m.n\n    end\nend",
 		typ:   "Ms<Op>", expr: "Ms{n: 1, u: Op{f: inc}}", obs: "Debug.inspect($v.u.f($v.n))", want: "2"},
 	{name: "result unit", typ: "Result<Unit, String>", expr: "Ok(Unit)", want: "Ok(Unit)"},
-	{name: "result marker pair", decls: "type Mk end", typ: "Result<Mk, TimedOut>", expr: "Ok(Mk)", want: "Ok(Mk)", imports: []string{"std::tasks.TimedOut"}},
+	{name: "result marker pair", decls: "type Mk end", typ: "Result<Mk, TimedOut>", expr: "Ok(Mk)", want: "Ok(Mk)", imports: []string{"std::timer.TimedOut"}},
 }
 
 const (
@@ -544,7 +544,7 @@ var toOps = []toOp{
 	{name: "inspect in tuple", body: "assert Debug.inspect(($E, 1)) == \"($I, 1)\"\nout = $E", core: true},
 	{name: "inspect bound in tuple", body: "v: $T = $E\nassert Debug.inspect((v, 1)) == \"($I, 1)\"\nout = v"},
 	{name: "inspect in record", body: "assert Debug.inspect({a: $E}) == \"{a: $I}\"\nout = $E"},
-	{name: "spawn_all", imports: []string{"std::tasks.Task"}, body: "out = concurrent scope\n    ts = Task.spawn_all(scope, [1], fn _ -> $E, 1)\n    must List.first(Task.await_all(ts))\nend"},
+	{name: "spawn_all", imports: []string{"std::tasks.Task"}, body: "out = must List.first([1] |> Task.spawn_all(fn _ -> $E, max_running: 1) |> Iter.to_list())"},
 }
 
 // toCell is one type under one operation.

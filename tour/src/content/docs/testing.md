@@ -593,7 +593,7 @@ Tests outside a group with a `clock` line use the real clock.
 
 Under the fake clock, a test that can never finish is reported as a deadlock.
 It doesn't hang the run. So you can safely test calls that wait with no
-timeout, such as `Supervisor.flush`.
+timeout, such as `TaskPool.flush`.
 
 The fake clock is off by default because it changes how a test behaves:
 

@@ -29,18 +29,18 @@ func TestSignals_ABuiltProgramWhoseMainReturnsDuringTheDrainExitsWithTheSignalsS
     std::io
     std::signals.{self, Signal}
     std::streams.Stream
-    std::supervisors.Supervisor
-    std::tasks.Owner
+    std::supervisors.TaskPool
+    std::tasks.Task
     std::timer
 end
 
 struct App
-    work: Supervisor
+    work: TaskPool
 end
 
 fn boot(_startup: Startup) -> Result<App, String>
     defer io.print("cleanup")
-    Ok(App{work: Supervisor.new(max_running: 1, shutdown_timeout: Duration.milliseconds(200))})
+    Ok(App{work: TaskPool.new(max_running: 1, shutdown_timeout: Duration.milliseconds(200))})
 end
 
 fn work(started: Actor<Bool>) -> Unit
@@ -60,7 +60,7 @@ end
 fn main()
     concurrent scope
         started = Actor.new(scope, False)
-        _ = Owner.spawn(App.work, fn -> work(started))
+        _ = Task.spawn(App.work, fn -> work(started))
         wait_until_started(started)
 
         arrivals = must signals.stream(scope, [Signal.Hangup])

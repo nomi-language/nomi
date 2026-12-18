@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 390
+records 393
 declared-cases 0
-failing 92
+failing 95
 C assert_subject_test.nomi@b946d06d983d4f0c
 E 1
 N 0
@@ -2546,9 +2546,9 @@ T ok <dir>/group_test.nomi :: overridden / reads its own override
 T test result: ok. 3 passed, 0 failed
 T
 C group_test.nomi@1bd0c832e915f20b
-E 0
+E 1
 N 0
-H 98afb7ef4d52deb592cc504b06e20f03e8c5f2f0e6be9c92f520b0554853bb20
+H 291e17ebd483039f7bca3b649f7b9f05c640b4f849f38b8bfa3b92173ac80908
 S -- group_test.nomi 949 --
 S import
 S   std::duration.Duration
@@ -2596,13 +2596,24 @@ S   end
 S end
 S
 S
-T ok <dir>/group_test.nomi :: spawn over a called supervisor / both tasks report
-T test result: ok. 1 passed, 0 failed
+T FAIL <dir>/group_test.nomi
+T error: file 'std::tasks' has no exported name 'Owner'
+T  --> <dir>/group_test.nomi:4:24
+T   |
+T 4 |   std::tasks.{Outcome, Owner, Task}
+T   |                        ^^^^^
+T
+T error: no parameter named 'max_running'
+T   --> <dir>/group_test.nomi:13:45
+T    |
+T 13 |   Supervisor.new(shutdown_timeout: timeout, max_running: 2, restart: Restart.Temporary)
+T    |                                             ^^^^^^^^^^^
+T test result: FAILED. 0 passed, 1 failed
 T
 C group_test.nomi@2b379afbf4f174ce
-E 0
+E 1
 N 0
-H 236157263803fe1ce52c0756ac47ff1846250a9cdb21ccb4902b0a258d0cde29
+H d89309e026ff51aa9b9ab32ff1b1f4a235aa99b01c05f68da8efdb4711e0244d
 S -- group_test.nomi 665 --
 S import
 S   std::duration.Duration
@@ -2646,10 +2657,25 @@ S   end
 S end
 S
 S
-T ok <dir>/group_test.nomi :: virtual / an hour passes at once
-T ok <dir>/group_test.nomi :: virtual / a group's work is flushed in virtual time
-T   slow work done
-T test result: ok. 2 passed, 0 failed
+T FAIL <dir>/group_test.nomi
+T error: file 'std::tasks' has no exported name 'Owner'
+T  --> <dir>/group_test.nomi:5:14
+T   |
+T 5 |   std::tasks.Owner
+T   |              ^^^^^
+T
+T error: no parameter named 'max_running'
+T   --> <dir>/group_test.nomi:15:31
+T    |
+T 15 |   Ok(App{work: Supervisor.new(max_running: 2)})
+T    |                               ^^^^^^^^^^^
+T
+T error: type 'Supervisor' has no member 'flush'
+T   --> <dir>/group_test.nomi:37:16
+T    |
+T 37 |     Supervisor.flush(App.work)
+T    |                ^^^^^
+T test result: FAILED. 0 passed, 1 failed
 T
 C group_test.nomi@354da86a48372d52
 E 1
@@ -3036,6 +3062,227 @@ T   before
 T   body after a bare return
 T test result: ok. 6 passed, 0 failed
 T
+C group_test.nomi@9867c6bbe86d013c
+E 0
+N 0
+H 98afb7ef4d52deb592cc504b06e20f03e8c5f2f0e6be9c92f520b0554853bb20
+S -- group_test.nomi 934 --
+S import
+S   std::duration.Duration
+S   std::supervisors.{Restart, TaskPool}
+S   std::tasks.{Outcome, Task}
+S   std::testing.Clock
+S end
+S
+S pub struct App
+S   jobs: List<Task<Unit>>
+S end
+S
+S fn group(timeout: Duration) -> TaskPool
+S   TaskPool.new(shutdown_timeout: timeout, max_running: 2, restart: Restart.Temporary)
+S end
+S
+S fn start(seen: Int) -> List<Task<Unit>>
+S   a = Task.spawn(group(Duration.seconds(1)), fn -> report(seen, 1))
+S   b = group(Duration.seconds(2)) |> Task.spawn(fn -> report(seen, 2))
+S   [a, b]
+S end
+S
+S fn report(seen: Int, n: Int) -> Unit
+S   _ = seen + n
+S   Unit
+S end
+S
+S pub fn boot() -> Result<App, String>
+S   Ok(App{jobs: start(0)})
+S end
+S
+S fn main() end
+S
+S group "spawn over a called supervisor"
+S   clock Clock.Virtual
+S
+S   boot boot()
+S
+S   test "both tasks report"
+S     done = concurrent _scope
+S       Iter.map(App.jobs, fn job -> Task.outcome(job)) |> Iter.to_list()
+S     end
+S     assert done == [Outcome.Completed(Unit), Outcome.Completed(Unit)]
+S   end
+S end
+S
+S
+T ok <dir>/group_test.nomi :: spawn over a called supervisor / both tasks report
+T test result: ok. 1 passed, 0 failed
+T
+C group_test.nomi@b560b1ebc5b44c0c
+E 1
+N 0
+H 33f93a9c56572bf76a6006063c8c9ac0938685ea6836f5f3f4ac73db225d2ae3
+S -- group_test.nomi 2292 --
+S import
+S     std::actors.Actor
+S     std::actors.Turn.Ready
+S     std::duration.Duration
+S     std::supervisors.{Supervisor, TaskPool}
+S     std::tasks.{Outcome, Task}
+S     std::testing.Clock
+S     std::timer
+S end
+S
+S pub struct App
+S     work:    TaskPool
+S     alerts:  Actor<List<String>>
+S end
+S
+S fn report(message: String) -> Unit
+S     case Actor.update(App.alerts, fn seen -> Ready(seen + [message]))
+S         Ok(_)  -> Unit
+S         Err(_) -> Unit
+S     end
+S end
+S
+S fn slow() -> Unit
+S     timer.sleep(Duration.seconds(30))
+S     report("SHOULD NOT ARRIVE")
+S end
+S
+S // The oldest alert not yet taken.
+S fn take() -> Option<String>
+S     App.alerts
+S     |> Actor.get_and_update(fn seen ->
+S         case seen
+S             [first, ..rest] -> Ready((Some(first), rest))
+S             []              -> Ready((None, []))
+S         end
+S     end)
+S     |> Result.with_default(None)
+S end
+S
+S fn drain() -> List<String>
+S     Iter.loop([], fn seen ->
+S         case take()
+S             Some(message) -> [message, ..seen]
+S             None          -> break seen
+S         end
+S     end)
+S end
+S
+S pub fn boot() -> Result<App, String>
+S     Ok(App{
+S         work:    TaskPool.new(max_running: 2),
+S         alerts:  Actor.new(Supervisor.new(), []),
+S     })
+S end
+S
+S fn main() end
+S
+S group "tasks"
+S     clock Clock.Virtual
+S
+S     boot boot()
+S
+S     test "a canceled task reports Canceled"
+S         doomed = Task.spawn(App.work, fn -> slow())
+S         Task.cancel(doomed)
+S         canceled: Outcome<Unit> = .Canceled
+S         assert Task.outcome(doomed) == canceled
+S     end
+S
+S     test "a failing outcome comparison shows its rows"
+S         done = Task.spawn(App.work, fn -> report("quick"))
+S         TaskPool.flush(App.work)
+S         canceled: Outcome<Unit> = .Canceled
+S         assert Task.outcome(done) == canceled
+S     end
+S
+S     test "any and all over a drained list"
+S         _ = Task.spawn(App.work, fn -> report("audited 7"))
+S         TaskPool.flush(App.work)
+S         seen = drain()
+S         assert Iter.any_match?(seen, fn m -> m == "audited 7")
+S         assert Iter.all_match?(seen, fn m -> String.contains?(m, "audited"))
+S         refute Iter.any_match?(seen, fn m -> m == "missing")
+S     end
+S
+S     test "a failing any shows its operand"
+S         _ = Task.spawn(App.work, fn -> report("x"))
+S         TaskPool.flush(App.work)
+S         assert drain() |> Iter.all_match?(fn m -> m == "y")
+S     end
+S end
+S
+S
+T ok <dir>/group_test.nomi :: tasks / a canceled task reports Canceled
+T FAIL <dir>/group_test.nomi :: tasks / a failing outcome comparison shows its rows
+T   line 74: assertion failed
+T     assert Task.outcome(done) == canceled
+T     values:
+T       done
+T         = <task>
+T       Task.outcome(done)
+T         = Completed(Unit)
+T       canceled
+T         = Canceled
+T ok <dir>/group_test.nomi :: tasks / any and all over a drained list
+T FAIL <dir>/group_test.nomi :: tasks / a failing any shows its operand
+T   line 89: assertion failed
+T     assert drain() |> Iter.all_match?(fn m -> m == "y")
+T test result: FAILED. 2 passed, 2 failed
+T
+C group_test.nomi@d084827d471470cc
+E 0
+N 0
+H 236157263803fe1ce52c0756ac47ff1846250a9cdb21ccb4902b0a258d0cde29
+S -- group_test.nomi 655 --
+S import
+S   std::duration.Duration
+S   std::io
+S   std::supervisors.TaskPool
+S   std::tasks.Task
+S   std::testing.Clock
+S   std::timer
+S end
+S
+S pub struct App
+S   work: TaskPool
+S end
+S
+S pub fn boot() -> Result<App, String>
+S   Ok(App{work: TaskPool.new(max_running: 2)})
+S end
+S
+S fn main() end
+S
+S fn slow() -> Unit
+S   timer.sleep(Duration.minutes(10))
+S   io.print("slow work done")
+S end
+S
+S group "virtual"
+S   clock Clock.Virtual
+S
+S   boot boot()
+S
+S   test "an hour passes at once"
+S     timer.sleep(Duration.minutes(60))
+S     assert 1 == 1
+S   end
+S
+S   test "a group's work is flushed in virtual time"
+S     _ = Task.spawn(App.work, fn -> slow())
+S     TaskPool.flush(App.work)
+S     assert 2 == 2
+S   end
+S end
+S
+S
+T ok <dir>/group_test.nomi :: virtual / an hour passes at once
+T ok <dir>/group_test.nomi :: virtual / a group's work is flushed in virtual time
+T   slow work done
+T test result: ok. 2 passed, 0 failed
+T
 C group_test.nomi@da33d13d978e693e
 E 0
 N 0
@@ -3089,7 +3336,7 @@ T
 C group_test.nomi@e2edeb9107d99095
 E 1
 N 0
-H 33f93a9c56572bf76a6006063c8c9ac0938685ea6836f5f3f4ac73db225d2ae3
+H 3b89d445d5a62e68c9619146881a2006acac47df608da8449d6d2f7064cfd6c6
 S -- group_test.nomi 2315 --
 S import
 S     std::actors.Actor
@@ -3184,22 +3431,43 @@ S     end
 S end
 S
 S
-T ok <dir>/group_test.nomi :: tasks / a canceled task reports Canceled
-T FAIL <dir>/group_test.nomi :: tasks / a failing outcome comparison shows its rows
-T   line 74: assertion failed
-T     assert Task.outcome(done) == canceled
-T     values:
-T       done
-T         = <task>
-T       Task.outcome(done)
-T         = Completed(Unit)
-T       canceled
-T         = Canceled
-T ok <dir>/group_test.nomi :: tasks / any and all over a drained list
-T FAIL <dir>/group_test.nomi :: tasks / a failing any shows its operand
-T   line 89: assertion failed
-T     assert drain() |> Iter.all_match?(fn m -> m == "y")
-T test result: FAILED. 2 passed, 2 failed
+T FAIL <dir>/group_test.nomi
+T error: file 'std::tasks' has no exported name 'Owner'
+T  --> <dir>/group_test.nomi:6:26
+T   |
+T 6 |     std::tasks.{Outcome, Owner, Task}
+T   |                          ^^^^^
+T
+T error: no parameter named 'max_running'
+T   --> <dir>/group_test.nomi:51:33
+T    |
+T 51 |         work:    Supervisor.new(max_running: 2),
+T    |                                 ^^^^^^^^^^^
+T
+T error: no parameter named 'max_running'
+T   --> <dir>/group_test.nomi:52:43
+T    |
+T 52 |         alerts:  Actor.new(Supervisor.new(max_running: 1), []),
+T    |                                           ^^^^^^^^^^^
+T
+T error: type 'Supervisor' has no member 'flush'
+T   --> <dir>/group_test.nomi:72:20
+T    |
+T 72 |         Supervisor.flush(App.work)
+T    |                    ^^^^^
+T
+T error: type 'Supervisor' has no member 'flush'
+T   --> <dir>/group_test.nomi:79:20
+T    |
+T 79 |         Supervisor.flush(App.work)
+T    |                    ^^^^^
+T
+T error: type 'Supervisor' has no member 'flush'
+T   --> <dir>/group_test.nomi:88:20
+T    |
+T 88 |         Supervisor.flush(App.work)
+T    |                    ^^^^^
+T test result: FAILED. 0 passed, 1 failed
 T
 C group_test.nomi@f7bbb6ac22c99edf
 E 0
@@ -3315,14 +3583,14 @@ T ok <dir>/app_fields.nomi :: app fields / a later case does not see an earlier 
 T ok <dir>/app_fields.nomi :: an override in a setup / reaches the test body
 T test result: ok. 8 passed, 0 failed
 T
-C internal/irbuild/testdata/app_override_outlives_scope.nomi@86a7ecabbc7cf1a7
+C internal/irbuild/testdata/app_override_outlives_scope.nomi@23005fb4ffacbc35
 E 0
 N 0
-H a8c0455b588bc743df4d77551317effb54d989ebafde33b6ebdf4f1d0c88edef
-T Owner.spawn = handler-override
-T Task.spawn_each = handler-override
+H bffd461b6e7a93bde1569b519c82b4cd3cc975bbc754e33ca9dfd94775e93630
+T Task.spawn on a pool = handler-override
+T Task.spawn on a pool per item = handler-override
 T Task.spawn out of scope = handler-override
-T Task.spawn_all out of scope = handler-override
+T a list of tasks out of scope = handler-override
 T joined inside scope = handler-override
 T after the scope = root
 T
@@ -4222,7 +4490,7 @@ T       r
 T         = Rev{alpha: 4, zeta: 3}
 T test result: FAILED. 5 passed, 4 failed
 T
-C internal/irbuild/testdata/deadline_blocking_wait.nomi@612e7642053e7a60
+C internal/irbuild/testdata/deadline_blocking_wait.nomi@8a0600cc99d29ae0
 E 0
 N 0
 H 08902a5b6558ffe28a792fe70c0904353aa079c910226b78d4d6aa9e8d004f59
@@ -6731,7 +6999,7 @@ T annotated = 11
 T annotated_err = no
 T moved = 4
 T
-C internal/irbuild/testdata/program_boot_supervisor.nomi@9f09833bc0baff5c
+C internal/irbuild/testdata/program_boot_supervisor.nomi@04384af156b4b122
 E 0
 N 0
 H 4ff5f12ba4d28d29fcee8a449e73034b0ec4f7a2134aefd130f4c2e296216f05
@@ -10389,7 +10657,7 @@ T [INFO] hello, Ada
 T [WARN] config checked
 T console ready
 T
-C tests/16-concurrency/supervisors/supervisors_test.nomi@a7bb65947704f409
+C tests/16-concurrency/supervisors/supervisors_test.nomi@9d6fcc987b191cde
 E 0
 N 0
 H 73082f16179b20a0638f2a0c136b60b4736c6f8d3b40f9937f542d9722f2df2e

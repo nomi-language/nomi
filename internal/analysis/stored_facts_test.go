@@ -455,14 +455,14 @@ func TestStoredReductions_AStdBootOnlyCallOutsideBootIsReportedByBoth(t *testing
     std::io
     std::jobs.Worker
     std::jobs::testing.Memory
-    std::tasks.Owner
+    std::tasks.ActorOwner
 end
 
 fn main()
     io.print("hi")
 end
 
-pub fn later(owner: Owner) -> List<Worker>
+pub fn later(owner: ActorOwner) -> List<Worker>
     [1, 2] |> Iter.map(fn _ -> Worker.new(Memory.new(owner), max_running: 2)) |> Iter.to_list()
 end
 
@@ -489,8 +489,8 @@ end
 		got = append(got, fmt.Sprintf("%d:%d %s", e.Line, e.Col, e.Message[:strings.Index(e.Message, " at jobs.nomi:")]))
 	}
 	want := []string{
-		"13:42 `Worker.new` creates a supervisor (`Supervisor.new`",
-		"19:23 `Worker.new` creates a supervisor (`Supervisor.new`",
+		"13:42 `Worker.new` creates a task pool or a supervisor (`Supervisor.new`",
+		"19:23 `Worker.new` creates a task pool or a supervisor (`Supervisor.new`",
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("the check reports:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
@@ -507,7 +507,7 @@ func reductionsProject() incrementalProject {
 		"chain": `import std::supervisors.Supervisor
 
 pub fn deep() -> Int
-    _ = Supervisor.new(max_running: 1)
+    _ = Supervisor.new()
     1
 end
 
@@ -564,7 +564,7 @@ var reductionsEdits = []editStep{
 	replace("body names a boot-only function as a value", "main", "    io.println(\"${lib.make()}\")\n", "    f = lib.make\n    io.println(\"${f()}\")\n"),
 	restore("body back", "main"),
 	restore("body back", "lib"),
-	replace("body calls Supervisor.new in a lambda", "chain", "pub fn plain() -> Int\n    2\n", "pub fn plain() -> Int\n    g = fn -> Supervisor.new(max_running: 2)\n    _ = g\n    2\n"),
+	replace("body calls Supervisor.new in a lambda", "chain", "pub fn plain() -> Int\n    2\n", "pub fn plain() -> Int\n    g = fn -> Supervisor.new()\n    _ = g\n    2\n"),
 	restore("body back", "chain"),
 	replace("body calls a boot-only std function", "chain", "import std::supervisors.Supervisor\n", "import\n    std::supervisors.Supervisor\n    std::jobs.{Worker}\n    std::jobs::testing.{Memory}\nend\n"),
 	replace("body calls a boot-only std function", "chain", "pub fn plain() -> Int\n    2\n", "pub fn plain() -> Int\n    concurrent scope\n        _ = Worker.new(Memory.new(scope), 1)\n    end\n\n    2\n"),

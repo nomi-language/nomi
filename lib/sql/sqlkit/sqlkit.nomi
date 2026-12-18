@@ -51,7 +51,6 @@ pub opaque struct Rows<T>
         // a stream and this one folds them as they come.
         concurrent scope
             Stream.new(scope, fn emit: Emit<Result<T, sql.Error>> -> emit_rows(rows, emit))
-            |> Stream.iter()
             |> Iter.reduce_ok(initial, fn acc, item -> Result.map(item, fn row -> f(acc, row)))
         end
     end

@@ -1067,6 +1067,11 @@ func (v *elabVerifier) checkPlacement(n *ast.Call, name string) {
 		// to the callee the record settled on.
 		v.report(n, "implicit", ElabCalleeUnclassified, name+": never returns, and its callee is not std's Iter.loop")
 	}
+	if rc.Unawaited && !spawnsUnitBody(v.fa, n, rc) {
+		// Decided once the callee is settled (settleCallees), and held
+		// here to the callee and the result the record names.
+		v.report(n, "implicit", ElabCalleeUnclassified, name+": unawaited, and it is not std's Task.spawn of a Unit body")
+	}
 	switch rc.Callee.Kind {
 	case CalleeUnknown:
 		v.report(n, "implicit", ElabCalleeUnclassified, name)

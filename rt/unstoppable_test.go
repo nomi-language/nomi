@@ -114,9 +114,9 @@ func TestSupervisorTask_ItsFinalStopIsTheDrainsEnd(t *testing.T) {
 	host, endHost := context.WithCancel(context.Background())
 	defer endHost()
 	spawner := EnterBoot(NewHostFrame(host))
-	sup := newTestSupervisor(spawner, 1, 0)
+	sup := newTestPool(spawner, 1, 0)
 	seen := make(chan context.Context, 1)
-	SupervisorSpawn(spawner, Site{}, sup, func(fr *Frame) Unit {
+	TaskPoolSpawn(spawner, Site{}, sup, func(fr *Frame) Unit {
 		seen <- finalStopOf(fr.ctx)
 		return Unit{}
 	})

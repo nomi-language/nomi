@@ -3,24 +3,25 @@ package irbuild
 import "testing"
 
 // Named arguments to the concurrency functions, in any order, run as the
-// same call written positionally (irintrinsicnamed.go): `Task.spawn`,
-// `Task.await`, `Task.await_all`, `Owner.spawn` and `Task.spawn_each`.
+// same call written positionally (irintrinsicnamed.go): `Task.spawn` and
+// `Task.await`, and `Task.spawn` on a pool as on a scope, and
+// `Task.spawn_all`, whose body is Nomi's.
 func TestConcurrentNamedArguments_Run(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
 	}
 	irRunSource(t, `import
     std::io
-    std::supervisors.Supervisor
-    std::tasks.{Owner, Task}
+    std::supervisors.TaskPool
+    std::tasks.Task
 end
 
 struct App
-    work: Supervisor
+    work: TaskPool
 end
 
 fn boot() -> Result<App, String>
-    Ok(App{work: Supervisor.new(1)})
+    Ok(App{work: TaskPool.new(1)})
 end
 
 fn main()
@@ -29,10 +30,9 @@ fn main()
         Task.await(task: t)
     end
     io.inspect(n)
-    one = Owner.spawn(body: fn -> io.print("job"), owner: App.work)
-    _ = Task.await_all(tasks: [one])
-    hs = Task.spawn_each(f: fn x: Int -> io.inspect(x), source: [1], owner: App.work)
-    _ = Task.await_all(hs)
+    one = Task.spawn(body: fn -> io.print("job"), owner: App.work)
+    _ = Task.await(task: one)
+    Task.spawn_all(f: fn x: Int -> io.inspect(x), source: [1], max_running: 1) |> Iter.each(fn _ -> Unit)
 end
 `, "3\njob\n1\n")
 }

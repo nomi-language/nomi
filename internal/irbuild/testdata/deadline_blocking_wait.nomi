@@ -1,9 +1,9 @@
 // A TIME LIMIT MUST END WHAT ITS BODY WAITS ON.
 //
-// `Task.with_timeout(timeout, body)` runs the body as a task and cancels it
+// `timer.with_timeout(timeout, body)` runs the body as a task and cancels it
 // when the time runs out. A body blocked in a wait must wake then: a
 // `timer.sleep`, a `Task.await`, a `Task.outcome`, a `concurrent` scope's
-// wait and `Supervisor.flush` all select on the task's Go context, and the
+// wait and `TaskPool.flush` all select on the task's Go context, and the
 // cancel ends it.
 //
 // Getting this wrong is invisible to most output comparisons, because a
@@ -32,8 +32,8 @@
 import
     std::duration.Duration
     std::io
-    std::tasks.{Outcome, Task, TimedOut}
-    std::timer
+    std::tasks.{Outcome, Task}
+    std::timer.{self, TimedOut}
 end
 
 // An hour, so a wait that is not bounded cannot finish inside any timeout.
@@ -64,15 +64,15 @@ end
 
 fn main()
     // BOUNDED AND EXCEEDED: the sleep must end early and the body unwind.
-    describe("bounded", Task.with_timeout(Duration.milliseconds(20), fn -> slow()))
+    describe("bounded", timer.with_timeout(Duration.milliseconds(20), fn -> slow()))
 
     // BOUNDED AND MET: the same construct with room to finish. The control that
     // stops the row above from passing for a build that times out everything.
-    describe("met", Task.with_timeout(Duration.seconds(30), fn -> quick()))
+    describe("met", timer.with_timeout(Duration.seconds(30), fn -> quick()))
 
     // A LIMIT AROUND A SCOPE: the body waits on a task of its own, and the
     // cancel reaches that wait through the scope.
-    nested = Task.with_timeout(Duration.milliseconds(20), fn ->
+    nested = timer.with_timeout(Duration.milliseconds(20), fn ->
         concurrent scope
             t = Task.spawn(scope, fn -> slow())
             Task.await(t)

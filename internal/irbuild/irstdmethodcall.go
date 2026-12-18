@@ -140,14 +140,14 @@ func (bl *irScalarBuilder) stdGenericHostSig(t *ast.Call, f *stdFunc) ([]kind, k
 	}
 	params := make([]kind, len(sig.Params))
 	for i, p := range sig.Params {
-		params[i] = g.project(g.checkerTypeArg(p))
+		params[i] = g.project(p)
 		if !irCallOperandKind(params[i]) {
 			return nil, kindInvalid, false
 		}
 	}
 	result := kindUnit
 	if sig.Return != nil {
-		result = g.project(g.checkerTypeArg(sig.Return))
+		result = g.project(sig.Return)
 	}
 	if result != kindUnit && !irCallableValueKind(result) {
 		return nil, kindInvalid, false

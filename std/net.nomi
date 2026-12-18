@@ -35,8 +35,8 @@ import
     option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
     strings.String
-    supervisors.Supervisor
-    tasks.Owner
+    supervisors.TaskPool
+    tasks.Task
     tls
     unit.Unit
 end
@@ -190,7 +190,7 @@ end
 /// longest wait the clock counts, never fires. A Unix dial reads only the
 /// timeout, the local address (a path) and the reuse options.
 pub struct DialOptions
-    /// The longest connecting may take. A `Task.with_timeout` the dial runs
+    /// The longest connecting may take. A `timer.with_timeout` the dial runs
     /// under applies too.
     timeout:    Option<Duration> = None
     keep_alive: KeepAlive = KeepAlive{}
@@ -233,7 +233,7 @@ pub enum Error
     Reset {address: String}
     AddressInUse {address: String}
     /// A deadline passed: an option's, the connection's, or the time limit of
-    /// a `Task.with_timeout` the call runs under.
+    /// a `timer.with_timeout` the call runs under.
     Timeout {address: String}
     /// The listener or connection is closed, or the task waiting was
     /// stopped.
@@ -657,23 +657,23 @@ pub fn inherited_listeners(name: Option<String> = None) -> Result<List<Listener>
 end
 
 /// Handles each connection `listener` accepts with `handler`, each as a
-/// task of `supervisor`, and closes the connection when the handler
+/// task of `pool`, and closes the connection when the handler
 /// returns. Returns when the listener is closed or the calling task is
 /// stopped, as at shutdown, after closing the listener.
-pub fn serve(listener: Listener, handler: (Connection) -> Unit, supervisor: Supervisor) -> Unit
+pub fn serve(listener: Listener, handler: (Connection) -> Unit, pool: TaskPool) -> Unit
     defer Listener.close(listener)
-    accept_each(listener, handler, supervisor)
+    accept_each(listener, handler, pool)
 end
 
-fn accept_each(listener: Listener, handler: (Connection) -> Unit, supervisor: Supervisor) -> Unit
+fn accept_each(listener: Listener, handler: (Connection) -> Unit, pool: TaskPool) -> Unit
     case Listener.accept(listener)
         Ok(conn) ->
-            _ = Owner.spawn(supervisor, fn ->
+            _ = Task.spawn(pool, fn ->
                 defer Connection.close(conn)
                 handler(conn)
             end)
 
-            accept_each(listener, handler, supervisor)
+            accept_each(listener, handler, pool)
 
         Err(_) ->
             Unit

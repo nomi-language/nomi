@@ -257,7 +257,7 @@ var keywordDocs = []keywordDoc{
 		link: "/testing/#groups-and-setup"},
 	{word: "concurrent", form: "concurrent scope\n    ...\nend",
 		text: "A block that opens a task scope and names it on its opening line: `Task.spawn(scope, body)` starts a task of the block, and every task started on it has finished or been canceled before the block's value is produced. `return`, `try`, `break` and `continue` leave the block, not the function.",
-		link: "/concurrency/#concurrent-taskspawn-taskawait"},
+		link: "/concurrency/#different-things-at-once"},
 	{word: "derive", form: "derive Interface for Type",
 		text: "Asks the compiler to write `Type`'s impl of `Interface` from its fields or variants. It sits in the file of the type's declaration.",
 		link: "/interfaces-and-dispatch/#deriving-impls"},

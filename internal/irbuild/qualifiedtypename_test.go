@@ -48,7 +48,7 @@ struct App
 end
 
 fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{db: Fake.new(Supervisor.new(max_running: 1))})
+    Ok(App{db: Fake.new(Supervisor.new())})
 end
 
 fn main()

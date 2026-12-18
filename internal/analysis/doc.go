@@ -759,12 +759,18 @@
 // rule runs in the check, once the file's bodies are checked, and not as
 // the file is built. The checks that recognize a std function by the
 // symbol a later pass resolved read StdFuncOf of its declaration too:
-// `Task.spawn` and `Task.spawn_all` (structured concurrency),
+// `Task.spawn` and `Task.spawn_all` (structured concurrency; a
+// `Task.spawn` that a `_ =` binding discards and whose body returns
+// `Unit` is a task its block waits for, recorded on the call's record,
+// ResolvedCall.Unawaited, which the IR builder reads, and a
+// `Task.spawn_all` a `_ =` binding discards is an error, since its walk
+// starts a task only as a result is read: settleCallees, from the calls
+// checkBinding found discarded),
 // `Actor.send`, `Emit.emit` and the other hand-offs (a value
 // a `concurrent` block owns, or a function that captures one, handed out
 // of it alone or in a holder, a variant's payload among them by the
-// call's record, CalleeVariant, task_lifetime.go), `Supervisor.new` (boot
-// scope) and the std
+// call's record, CalleeVariant, task_lifetime.go), `TaskPool.new` and
+// `Supervisor.new` (boot scope) and the std
 // functions an endless iterator reaches (infinite_iter.go). The name a
 // `concurrent` block binds (`concurrent scope`) has std/tasks' `Scope`
 // type (checkBlockScopeName), and discovery builds std/tasks for a file

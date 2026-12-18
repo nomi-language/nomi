@@ -9,9 +9,9 @@ const hooksProgram = `import std::http
 import std::http.{Body, Client, ConnState, Listener, Request, Response, Server, Headers, Tracer, TraceEvent}
 import std::io.{self, Reader, Writer}
 import std::net.{self, Connection}
-import std::supervisors.Supervisor
+import std::supervisors.{Supervisor, TaskPool}
 import std::tls.{self, Certificate, ClientConfig, ClientHello, ConnectionState, Roots, ServerConfig}
-import std::tasks.Owner
+import std::tasks.Task
 import std::url.Url
 import std::actors.Actor
 import std::actors.Turn.Ready
@@ -19,11 +19,12 @@ import std::duration.Duration
 import std::timer
 
 struct App
-    web: Supervisor
+    web:   TaskPool
+    notes: Supervisor
 end
 
 fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{web: Supervisor.new(max_running: 8)})
+    Ok(App{web: TaskPool.new(max_running: 8), notes: Supervisor.new()})
 end
 
 // note adds event to what the hooks saw.
@@ -52,7 +53,7 @@ end
 fn main()
     certificate = must Certificate.load("CERT", "KEY")
     trusted = ClientConfig{roots: Roots.Files(["CERT"])}
-    hooks: Actor<List<String>> = Actor.new(App.web, [])
+    hooks: Actor<List<String>> = Actor.new(App.notes, [])
 
     server = Server{
         address: "127.0.0.1:0",
@@ -72,7 +73,7 @@ fn main()
     }
 
     listener = must http.listen(server)
-    _ = Owner.spawn(App.web, fn -> http.serve(listener, who, App.web))
+    _ = Task.spawn(App.web, fn -> http.serve(listener, who, App.web))
     tracer = Tracer.new()
 
     client = Client.new() |> must Client.with_tls({
@@ -97,7 +98,7 @@ fn main()
     io.print("shutdown seen ${shut_down?(hooks, 500)}")
 
     upgrades = must http.listen(Server{address: "127.0.0.1:0"})
-    _ = Owner.spawn(App.web, fn ->
+    _ = Task.spawn(App.web, fn ->
         http.serve(upgrades, fn _r: Request ->
             Response.upgrade(headers: Headers[("Upgrade", "echo")], on_connection: fn c: Connection ->
                 line = must Reader.read_line(Connection.reader(c)) |> Option.with_default("")
@@ -118,7 +119,7 @@ fn main()
 
     plain = must net.listen("127.0.0.1:0")
     secure = must tls.wrap_listener(plain, ServerConfig{certificates: [certificate]})
-    _ = Owner.spawn(App.web, fn -> net.serve(secure, fn c: Connection ->
+    _ = Task.spawn(App.web, fn -> net.serve(secure, fn c: Connection ->
         _ = Writer.write_text(Connection.writer(c), "wrapped\n")
     end, App.web))
     (sconn, keys) = Writer.collect(fn log -> must tls.dial(net.Listener.address(secure), {..trusted, server_name: Some("localhost"), key_log: Some(log)}))

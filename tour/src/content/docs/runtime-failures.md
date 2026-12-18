@@ -74,7 +74,7 @@ The whole list. Each of these fails to compile, or answers with a value instead 
 - A field read off an enum needs that field in every variant
   ([Enums](/spec/types/#enums-algebraic-data-types)).
 - A call to an actor that has stopped returns `Err(actors.Error.Stopped)`
-  ([When a call fails](/shared-state/#when-a-call-fails)).
+  ([When a call fails](/shared-state/#when-a-call-goes-wrong)).
 - Nothing mutates. Bindings, structs and collections never change, so tasks
   share no mutable state.
 
@@ -142,7 +142,7 @@ A program stops where it asks to:
   holds one.
 - `Task.await` of a task that failed or was canceled stops with the task's
   fault. `Task.outcome` waits the same way and returns how the task ended as
-  a value instead ([When a task fails](/concurrency/#when-a-task-fails)).
+  a value instead ([When a task fails](/concurrency/#it-traps)).
 
 ```nomi-run error
 fn main()

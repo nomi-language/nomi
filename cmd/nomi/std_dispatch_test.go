@@ -16,7 +16,7 @@ const stdDispatchSource = `import
     std::io
     std::sql.{self, Conn, Dialect, Row, Sql, Statement}
     std::sql::testing.{self, Fake}
-    std::tasks.Owner
+    std::tasks.ActorOwner
 end
 
 struct Wrapped
@@ -53,7 +53,7 @@ impl Conn for Wrapped
     end
 end
 
-fn opened(owner: Owner) -> Result<Wrapped, sql.Error>
+fn opened(owner: ActorOwner) -> Result<Wrapped, sql.Error>
     Ok(Wrapped{inner: Fake.new(owner, answer: testing.conformance_answer)})
 end
 

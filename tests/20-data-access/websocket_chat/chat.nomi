@@ -16,7 +16,7 @@ pub struct App
 end
 
 pub fn boot() -> Result<App, String>
-    rooms = Supervisor.new(max_running: 4)
+    rooms = Supervisor.new()
     Ok(App{room: Actor.new(rooms, {})})
 end
 

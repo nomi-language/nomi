@@ -41,7 +41,7 @@ import (
 // as a program file's is in its own (genericInstance), and its impl blocks
 // are registered at the instance and queued. The gen builds them after the
 // body (build, flushGenericImpls), into the same module, so a body that
-// converts `Streamed<T, U>` to an `Iter<U>` reaches a built `each_while?`.
+// converts `Spawned<T, U>` to an `Iter<U>` reaches a built `each_while?`.
 //
 // # All or nothing per closure
 //
@@ -442,8 +442,8 @@ func (g *gen) stdInstImplFunc(inst *stdInst) *ir.ImplFunc {
 
 // build lowers one instance's body through its own gen, answering why it
 // declined, or "". Then it builds the impl blocks of each generic type of
-// the module the body instantiated (`Streamed<Int, Int>` in
-// `Task.stream<Int, Int>`), as a program's gen does after its module walk
+// the module the body instantiated (`Spawned<Int, Int>` in
+// `Task.spawn_all<Int, Int>`), as a program's gen does after its module walk
 // (flushGenericImpls): a value of one converted to an interface, or walked
 // as an `Iter`, reaches those blocks' functions by their symbols, and the
 // instances they call join this closure.
@@ -1555,7 +1555,7 @@ func irOwnOperationFamily(owner analysis.StdType, method string) bool {
 		// The operations and constructors iterCall lowers, and `loop`.
 		return irIterMachineOp(method) || method == "loop"
 	case stdRangeType, stdMapType, stdListType, stdVectorType, stdSetType, stdStructType,
-		analysis.StdType{Module: "std/supervisors", Name: "Supervisor"}:
+		analysis.StdType{Module: "std/supervisors", Name: "Supervisor"}, analysis.StdType{Module: "std/supervisors", Name: "TaskPool"}:
 		return true
 	case stdResultType:
 		return method == "map_err" || method == "with_default"

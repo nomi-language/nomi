@@ -55,19 +55,19 @@ process.exit(0);
 // could deadlock.
 const program = `
 import
-  std::supervisors.Supervisor
-  std::tasks.{Owner, Task}
+  std::supervisors.TaskPool
+  std::tasks.Task
   std::duration.Duration
   std::timer
 end
 
 struct Config
-  work: Supervisor
+  work: TaskPool
 end
 
 fn boot() -> Result<Config, String>
   Ok(Config{
-      work: Supervisor.new(shutdown_timeout: Duration.seconds(1), max_running: 2),
+      work: TaskPool.new(shutdown_timeout: Duration.seconds(1), max_running: 2),
     })
 end
 
@@ -90,8 +90,8 @@ fn main()
     _ = Task.outcome(doomed)
     Task.await(a) + Task.await(b)
   end
-  _ = Owner.spawn(Config.work, fn -> timer.sleep(Duration.milliseconds(10)))
-  Supervisor.flush(Config.work)
+  _ = Task.spawn(Config.work, fn -> timer.sleep(Duration.milliseconds(10)))
+  TaskPool.flush(Config.work)
   dbg total
 end
 `

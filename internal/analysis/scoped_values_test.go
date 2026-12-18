@@ -312,7 +312,7 @@ func TestBootOnly_ATestMayCallABootThatCreatesASupervisor(t *testing.T) {
  work: Supervisor
  end
  fn boot() -> Result<App, String>
-     Ok(App{name: "app", work: Supervisor.new(max_running: 1)})
+     Ok(App{name: "app", work: Supervisor.new()})
  end
  fn main()
  end
@@ -325,7 +325,7 @@ func TestBootOnly_ATestMayCallABootThatCreatesASupervisor(t *testing.T) {
  end`)
 	expectErrorT(t, result, "a test may call it to check the Result it returns")
 	for _, err := range result {
-		if strings.Contains(err.Message, "creates a supervisor") {
+		if strings.Contains(err.Message, "creates a task pool or a supervisor") {
 			t.Fatalf("a boot call is reported as a supervisor made outside boot: %s", err.Message)
 		}
 	}

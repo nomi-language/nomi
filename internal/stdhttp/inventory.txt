@@ -198,7 +198,7 @@ Request.Cancel | skipped | Deprecated in Go; the context replaces it.
 Request.Response | mapped | phase 2 | `Redirects.Decide` receives the responses of the redirect chain
 Request.Pattern | covered | phase 2 | `Request.pattern: Option<String>`
 Request.Context | mapped | phase 2 | The task the request runs on: canceling it cancels the request
-Request.WithContext | mapped | phase 2 | The call runs on the caller's task, so `Task.with_timeout` around it bounds it
+Request.WithContext | mapped | phase 2 | The call runs on the caller's task, so `timer.with_timeout` around it bounds it
 Request.Clone | mapped | phase 2 | Values are immutable; nothing to copy
 Request.ProtoAtLeast | covered | phase 2 | `Protocol.at_least?(protocol, major, minor) -> Bool`
 Request.UserAgent | covered | phase 2 | `Request.user_agent(request) -> Option<String>`
@@ -752,7 +752,7 @@ DialUDP | covered | phase 5 | `udp.dial(address) -> Result<Socket, Error>`
 DialUnix | covered | phase 5 | `net.dial_unix(path, options)`, and `udp.dial_unix(path)` for a datagram socket
 Dialer | covered | phase 5 | `DialOptions` struct
 Dialer.Timeout | covered | phase 5 | `DialOptions.timeout: Option<Duration>`
-Dialer.Deadline | mapped | phase 5 | `Task.with_timeout` around the dial
+Dialer.Deadline | mapped | phase 5 | `timer.with_timeout` around the dial
 Dialer.LocalAddr | covered | phase 5 | `DialOptions.local_address: Option<String>`
 Dialer.DualStack | skipped | Deprecated in Go; always on.
 Dialer.FallbackDelay | covered | phase 5 | `DialOptions.fallback_delay: Option<Duration>`

@@ -35,7 +35,7 @@ end
 // Borrows from a pool that lends at one second, cancels the caller at
 // `limit`, returns an item the call gave, and answers how the caller ended
 // and how many items the pool has lent after. Canceling the caller's task
-// itself, not a `Task.with_timeout` around the call, means a call that returned
+// itself, not a `timer.with_timeout` around the call, means a call that returned
 // is never thrown away.
 fn cancel_at(limit: Duration) -> (Outcome<Result<Int, actors.Error>>, Result<Int, actors.Error>)
     concurrent scope

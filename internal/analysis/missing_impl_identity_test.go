@@ -644,3 +644,36 @@ end
 		t.Fatalf("the missing impl for users.User was not reported by its qualified name: %v", msgs)
 	}
 }
+
+// The impl of an interface that declares no function is its own receiver's
+// too: a type that shares its name with another file's gets none of it.
+func TestMissingImpl_AnImplWithNoFunctionIsItsReceiversOwn(t *testing.T) {
+	other := map[string]string{"other.nomi": "interface Marked end\n\nstruct Thing\n  s: String\nend\n\nimpl Marked for Thing end\n"}
+	program := func(use string) string {
+		return `import
+    std::io
+    other.{self, Marked}
+end
+
+struct Thing
+  n: Int
+end
+
+fn take(_m: Marked) -> String
+  "took"
+end
+
+fn main()
+  io.print("${Thing{n: 1}.n} ${other.Thing{s: "b"}.s}")
+  io.print(take(` + use + `))
+end
+`
+	}
+	if msgs := implIdentityProjectErrs(t, program(`other.Thing{s: "a"}`), other); len(msgs) != 0 {
+		t.Fatalf("the type with the impl was rejected: %v", msgs)
+	}
+	msgs := implIdentityProjectErrs(t, program("Thing{n: 1}"), other)
+	if len(msgs) != 1 || !strings.Contains(msgs[0], "expected Marked, got Thing") {
+		t.Fatalf("another file's Thing borrowed the impl: %v", msgs)
+	}
+}

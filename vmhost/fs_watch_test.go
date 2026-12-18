@@ -21,12 +21,12 @@ end
 
 fn boot() -> Result<App, String>
     Ok(App{
-        watchers: Supervisor.new(max_running: 4, shutdown_timeout: Duration.minutes(1)),
+        watchers: Supervisor.new(shutdown_timeout: Duration.minutes(1)),
     })
 end
 
 fn next(w: Watcher) -> Option<Event>
-    must Task.with_timeout(Duration.seconds(5), fn -> Stream.next(Watcher.events(w)))
+    must timer.with_timeout(Duration.seconds(5), fn -> Stream.next(Watcher.events(w)))
 end
 `
 
@@ -36,13 +36,13 @@ const fsWatchImports = `    std::duration.Duration
     std::io
     std::streams.Stream
     std::supervisors.Supervisor
-    std::tasks.Task
+    std::timer
 `
 
 // A watcher under the virtual clock: a supervised `fs.watch` over a sandbox
 // reports each change one interval after it, a write that keeps the size
 // included, since the sandbox stamps a write with the clock in force; stop
-// ends its task, so the supervisor flushes; a consumer that falls far
+// ends its stream; a consumer that falls far
 // behind the stream's buffer still reads every event, since the watcher
 // waits for it; and `fs.watch_each` runs its handler in the calling task
 // until the task is canceled.
@@ -51,9 +51,8 @@ func TestFsWatch_VirtualClock(t *testing.T) {
 	src := "import\n" + fsWatchImports + `    std::actors.Actor
     std::actors.Turn.Ready
     std::fs::testing.{self, Sandbox}
-    std::tasks.Outcome
+    std::tasks.{Outcome, Task}
     std::testing.Clock
-    std::timer
 end
 ` + fsWatchApp + `
 fn main()
@@ -78,17 +77,15 @@ group "watching under the virtual clock"
             removed = next(w)
             Watcher.stop(w)
             ended = next(w)
-            flushed = Task.with_timeout(Duration.seconds(10), fn -> Supervisor.flush(App.watchers))
-            (created, modified, renamed, removed, ended, flushed)
+            (created, modified, renamed, removed, ended)
         end)
 
-        (created, modified, renamed, removed, ended, flushed) = ran.value
+        (created, modified, renamed, removed, ended) = ran.value
         assert created == Some(Event.Created{path: "d/a.txt"})
         assert modified == Some(Event.Modified{path: "d/a.txt"})
         assert renamed == [Some(Event.Removed{path: "d/a.txt"}), Some(Event.Created{path: "d/b.txt"})]
         assert removed == Some(Event.Removed{path: "d/b.txt"})
         assert ended == None
-        assert flushed == Ok(Unit)
     end
 
     test "a consumer that falls behind loses nothing"

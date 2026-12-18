@@ -33,12 +33,12 @@ enum Error
 end
 
 pub struct App
-    audit: supervisors.Supervisor
+    audit: supervisors.TaskPool
 end
 
 fn boot() -> Result<App, String>
     Ok(App{
-        audit: supervisors.Supervisor.new(shutdown_timeout: Duration.seconds(1), max_running: 2),
+        audit: supervisors.TaskPool.new(shutdown_timeout: Duration.seconds(1), max_running: 2),
     })
 end
 
@@ -82,7 +82,7 @@ fn main()
 
     io.print(greeting)
 
-    audited: tasks.Task<Unit> = tasks.Owner.spawn(App.audit, fn ->
+    audited: tasks.Task<Unit> = tasks.Task.spawn(App.audit, fn ->
         io.print("supervised")
     end)
 

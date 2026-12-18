@@ -29,7 +29,7 @@ end
 
 // stdLine is a line of std's source a report names, which moves as std is
 // edited, with the directory std was read from.
-var stdLine = regexp.MustCompile(`[^ ]*std/tasks\.nomi:\d+`)
+var stdLine = regexp.MustCompile(`[^ ]*std[/\\]tasks\.nomi:\d+`)
 
 // A built program whose every task waits on another stops with exit
 // status 1 and the report on stderr, as `nomi run` does, instead of

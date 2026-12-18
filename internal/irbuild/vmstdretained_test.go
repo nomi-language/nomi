@@ -378,6 +378,9 @@ func vmSampleForIn(k kind, qual string) any {
 	if irHostHandleKind(k) {
 		return vmRegexHandle()
 	}
+	if k == stdHostOriginKind("std/supervisors", "TaskPool") {
+		return vm.IdleTaskPool()
+	}
 	if irSupervisorKind(k) {
 		return vm.IdleSupervisor()
 	}

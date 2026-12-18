@@ -9,8 +9,8 @@ import (
 // `Reader.from_text_chunks(chunks)`: any Iter of Bytes, or of String for
 // the text form, viewed as the sequence rt takes, and a Reader that pulls
 // it a chunk at a time (internal/vm/readers.go). The two are std/io `host
-// fn`s only the VM answers, as `Task.spawn_all` is: a parameter of
-// type `Iter<T>` has no shared lowering, so every call is this crossing.
+// fn`s only the VM answers: a parameter of type `Iter<T>` has no shared
+// lowering, so every call is this crossing.
 func (bl *irScalarBuilder) readerFromChunks(t *ast.Call, name string) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	bl.mustBePlacedIntrinsic(t, 1, "Reader."+name)

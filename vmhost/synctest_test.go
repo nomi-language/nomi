@@ -155,7 +155,7 @@ end
 fn main() -> Unit
   total = concurrent scope
     values = Stream.new(scope, buffer: 1, produce)
-    Stream.iter(values) |> Iter.sum()
+    Iter.sum(values)
   end
   io.print(Display.to_string(total))
 end
@@ -200,32 +200,24 @@ end
 	assertVirtualized(t, elapsed, "cancellation cascade past 5m sleeps")
 }
 
-// supervisorProgram is a program whose boot creates one Supervisor named
-// notify with the given arguments. It imports what rest names of
-// std::tasks: `Owner.spawn`, `Task.spawn_each`, or both.
-func supervisorProgram(groupArgs, rest string) string {
-	var tasks []string
-	if strings.Contains(rest, "Owner.spawn") {
-		tasks = append(tasks, "Owner")
-	}
-	if strings.Contains(rest, "Task.") {
-		tasks = append(tasks, "Task")
-	}
+// poolProgram is a program whose boot creates one TaskPool named
+// notify with the given arguments.
+func poolProgram(groupArgs, rest string) string {
 	return `
 import
-  std::supervisors.Supervisor
+  std::supervisors.TaskPool
   std::duration.Duration
   std::io
-  std::tasks.{` + strings.Join(tasks, ", ") + `}
+  std::tasks.Task
   std::timer
 end
 
 struct Config
-  notify: Supervisor
+  notify: TaskPool
 end
 
 fn boot() -> Result<Config, String>
-  Ok(Config{notify: Supervisor.new(` + groupArgs + `)})
+  Ok(Config{notify: TaskPool.new(` + groupArgs + `)})
 end
 ` + rest
 }
@@ -233,14 +225,14 @@ end
 // A task that takes thirty virtual seconds under a five-minute drain budget.
 // The drain waits for it, and the whole thing is free.
 func TestSynctestGroupDrainVirtualizesItsBudget(t *testing.T) {
-	src := supervisorProgram("shutdown_timeout: Duration.minutes(5), max_running: 4", `
+	src := poolProgram("shutdown_timeout: Duration.minutes(5), max_running: 4", `
 fn note() -> Unit
   timer.sleep(Duration.seconds(30))
   io.print("note sent")
 end
 
 fn main() -> Unit
-  _ = Owner.spawn(Config.notify, fn -> note())
+  _ = Task.spawn(Config.notify, fn -> note())
   io.print("main returned")
 end
 `)
@@ -254,14 +246,14 @@ end
 // an abandoned task that is cancellation-aware still unwinds when the group's
 // context fires.
 func TestSynctestDrainExpiryAbandonsWithoutStallingTheBubble(t *testing.T) {
-	src := supervisorProgram("shutdown_timeout: Duration.minutes(2), max_running: 4", `
+	src := poolProgram("shutdown_timeout: Duration.minutes(2), max_running: 4", `
 fn forever() -> Unit
   timer.sleep(Duration.hours(1))
   io.print("SHOULD NOT PRINT")
 end
 
 fn main() -> Unit
-  _ = Owner.spawn(Config.notify, fn -> forever())
+  _ = Task.spawn(Config.notify, fn -> forever())
   io.print("main returned")
 end
 `)
@@ -276,14 +268,16 @@ end
 // the queued workers park on a buffered channel rather than being handed to a
 // pool, which would be a scheduler synctest cannot see into.
 func TestSynctestMaxRunningQueuesWithoutAPool(t *testing.T) {
-	src := supervisorProgram("shutdown_timeout: Duration.minutes(10), max_running: 2", `
+	src := poolProgram("shutdown_timeout: Duration.minutes(10), max_running: 2", `
 fn work(n: Int) -> Unit
   timer.sleep(Duration.seconds(30))
   io.print("done " + Display.to_string(n))
 end
 
 fn main() -> Unit
-  _ = Task.spawn_each(Config.notify, [1, 2, 3, 4, 5, 6], work)
+  Iter.each([1, 2, 3, 4, 5, 6], fn n ->
+    _ = Task.spawn(Config.notify, fn -> work(n))
+  end)
   io.print("spawned")
 end
 `)
@@ -296,7 +290,7 @@ end
 // without paying for it in wall clock requires a bubble. The delays carry
 // jitter, so virtual time makes the clock reproducible, not the schedule.
 func TestSynctestRestartBackoffVirtualizesItsDelays(t *testing.T) {
-	src := supervisorProgram("shutdown_timeout: Duration.minutes(10), max_running: 1, "+
+	src := poolProgram("shutdown_timeout: Duration.minutes(10), max_running: 1, "+
 		"restart: Restart.Transient, backoff: Backoff.Exponential{max_restarts: 3, max_elapsed: Duration.minutes(5)}", `
 fn breaks(zero: Int) -> Unit
   io.print("run")
@@ -305,10 +299,10 @@ fn breaks(zero: Int) -> Unit
 end
 
 fn main() -> Unit
-  _ = Owner.spawn(Config.notify, fn -> breaks(0))
+  _ = Task.spawn(Config.notify, fn -> breaks(0))
 end
 `)
-	src = strings.Replace(src, "  std::supervisors.Supervisor\n", "  std::supervisors.{Backoff, Restart, Supervisor}\n", 1)
+	src = strings.Replace(src, "  std::supervisors.TaskPool\n", "  std::supervisors.{Backoff, Restart, TaskPool}\n", 1)
 	src = strings.Replace(src, "  std::timer\n", "", 1)
 	out, elapsed := runInBubble(t, src)
 	if n := strings.Count(out, "run\n"); n != 4 {
@@ -317,19 +311,19 @@ end
 	assertVirtualized(t, elapsed, "3 restarts on the built-in curve")
 }
 
-// `Supervisor.flush` is the call that makes background work testable, so it is
+// `TaskPool.flush` is the call that makes background work testable, so it is
 // the one most likely to run inside a bubble.
 func TestSynctestGroupWaitIsInstant(t *testing.T) {
-	src := supervisorProgram("shutdown_timeout: Duration.minutes(5), max_running: 4", `
+	src := poolProgram("shutdown_timeout: Duration.minutes(5), max_running: 4", `
 fn note(n: Int) -> Unit
   timer.sleep(Duration.minutes(1))
   io.print("note " + Display.to_string(n))
 end
 
 fn main() -> Unit
-  _ = Owner.spawn(Config.notify, fn -> note(1))
-  _ = Owner.spawn(Config.notify, fn -> note(2))
-  Supervisor.flush(Config.notify)
+  _ = Task.spawn(Config.notify, fn -> note(1))
+  _ = Task.spawn(Config.notify, fn -> note(2))
+  TaskPool.flush(Config.notify)
   io.print("flushed")
 end
 `)

@@ -81,16 +81,12 @@ test "Can handle concurrent transactions"
             opened = Account.open(account)
 
             transactions =
-                Task.spawn_all(
-                    scope,
-                    1..=1000,
-                    fn _ ->
-                        try Account.deposit(account, 1)
-                        Account.withdraw(account, 1)
-                    end,
-                    max_running: 100,
-                )
-                |> Task.await_all()
+                1..=1000
+                |> Task.spawn_all(max_running: 100, fn _ ->
+                    try Account.deposit(account, 1)
+                    Account.withdraw(account, 1)
+                end)
+                |> Iter.to_list()
 
             (opened, transactions, Account.balance(account))
         end

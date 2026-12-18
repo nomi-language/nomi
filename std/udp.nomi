@@ -35,8 +35,8 @@ import
     option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
     strings.String
-    supervisors.Supervisor
-    tasks.Owner
+    supervisors.TaskPool
+    tasks.Task
     unit.Unit
 end
 
@@ -413,39 +413,39 @@ pub fn inherited_sockets(name: Option<String> = None) -> Result<List<Socket>, Er
 end
 
 /// Handles each datagram `socket` receives, at most `max` bytes, with
-/// `handler`, each as a task of `supervisor`; a handler answers with
+/// `handler`, each as a task of `pool`; a handler answers with
 /// `Socket.send_to` to the address it is given. A datagram longer than
 /// `max` is dropped. Returns when the socket is closed, a read deadline
 /// passes or the calling task is stopped, as at shutdown, after closing the
 /// socket.
 pub fn serve(
-    socket:     Socket,
-    handler:    (Bytes, Address) -> Unit,
-    supervisor: Supervisor,
-    max:        PositiveInt = 65_535,
+    socket:  Socket,
+    handler: (Bytes, Address) -> Unit,
+    pool:    TaskPool,
+    max:     PositiveInt = 65_535,
 ) -> Unit
     defer Socket.close(socket)
-    receive_each(socket, handler, supervisor, max)
+    receive_each(socket, handler, pool, max)
 end
 
 fn receive_each(
-    socket:     Socket,
-    handler:    (Bytes, Address) -> Unit,
-    supervisor: Supervisor,
-    max:        PositiveInt,
+    socket:  Socket,
+    handler: (Bytes, Address) -> Unit,
+    pool:    TaskPool,
+    max:     PositiveInt,
 ) -> Unit
     case Socket.receive(socket, max:)
         Ok((data, from)) ->
-            _ = Owner.spawn(supervisor, fn -> handler(data, from))
-            receive_each(socket, handler, supervisor, max)
+            _ = Task.spawn(pool, fn -> handler(data, from))
+            receive_each(socket, handler, pool, max)
 
         // A datagram too long, or (on Windows) the report that an earlier
         // datagram found no receiver: the socket still receives.
         Err(.Truncated{address: _, max: _}) ->
-            receive_each(socket, handler, supervisor, max)
+            receive_each(socket, handler, pool, max)
 
         Err(.Reset{address: _}) ->
-            receive_each(socket, handler, supervisor, max)
+            receive_each(socket, handler, pool, max)
 
         Err(_) ->
             Unit

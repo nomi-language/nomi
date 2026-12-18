@@ -29,7 +29,7 @@ end
 func TestBootOnly_WorkerNewInAnotherModulesHandlerIsRejectedAtTheCall(t *testing.T) {
 	got := checkShop(t, map[string]string{
 		"main.nomi": bootOnlyApp("handlers") + `fn boot() -> Result<App, String>
-    store: JobStore = Memory.new(Supervisor.new(max_running: 1))
+    store: JobStore = Memory.new(Supervisor.new())
     Ok(App{store:, worker: Worker.new(store, 1)})
 end
 
@@ -48,7 +48,7 @@ pub fn routes(store: JobStore) -> (Int) -> Int
 end
 `,
 	})
-	want := regexp.MustCompile("^handlers.nomi:5:23: `Worker.new` creates a supervisor \\(`Supervisor.new` at jobs.nomi:\\d+\\), " +
+	want := regexp.MustCompile("^handlers.nomi:5:23: `Worker.new` creates a task pool or a supervisor \\(`Supervisor.new` at jobs.nomi:\\d+\\), " +
 		"so it can only be called while `boot` builds the app value, in boot or in something boot calls")
 	if len(got) != 1 || !want.MatchString(got[0]) {
 		t.Fatalf("got %q; want one error matching %s", got, want)
@@ -60,7 +60,7 @@ end
 func TestBootOnly_AFunctionReachingWorkerNewIsRejectedWhereMainCallsIt(t *testing.T) {
 	got := checkShop(t, map[string]string{
 		"main.nomi": bootOnlyApp("handlers") + `fn boot() -> Result<App, String>
-    store: JobStore = Memory.new(Supervisor.new(max_running: 1))
+    store: JobStore = Memory.new(Supervisor.new())
     Ok(App{store:, worker: Worker.new(store, 1)})
 end
 
@@ -76,7 +76,7 @@ pub fn handle(store: JobStore) -> Int
 end
 `,
 	})
-	want := regexp.MustCompile("^main.nomi:\\d+:\\d+: `handle` creates a supervisor \\(through `Worker.new` at handlers.nomi:4, " +
+	want := regexp.MustCompile("^main.nomi:\\d+:\\d+: `handle` creates a task pool or a supervisor \\(through `Worker.new` at handlers.nomi:4, " +
 		"then `Supervisor.new` at jobs.nomi:\\d+\\), so it can only be called while `boot` builds the app value")
 	if len(got) != 1 || !want.MatchString(got[0]) {
 		t.Fatalf("got %q; want one error matching %s", got, want)
@@ -88,7 +88,7 @@ end
 func TestBootOnly_WorkerNewInBootIsAccepted(t *testing.T) {
 	got := checkShop(t, map[string]string{
 		"main.nomi": bootOnlyApp("workers") + `fn boot() -> Result<App, String>
-    store: JobStore = Memory.new(Supervisor.new(max_running: 1))
+    store: JobStore = Memory.new(Supervisor.new())
     Ok(App{store:, worker: workers.make(store)})
 end
 
@@ -121,7 +121,7 @@ end
 	bFile := `import std::supervisors.Supervisor
 
 pub fn inner() -> Supervisor
-    Supervisor.new(max_running: 1)
+    Supervisor.new()
 end
 `
 	rejected := checkShop(t, map[string]string{
@@ -134,7 +134,7 @@ end
 		"a.nomi": a,
 		"b.nomi": bFile,
 	})
-	want := "main.nomi:4:16: `outer` creates a supervisor (through `inner` at a.nomi:5, then `Supervisor.new` at b.nomi:4), " +
+	want := "main.nomi:4:16: `outer` creates a task pool or a supervisor (through `inner` at a.nomi:5, then `Supervisor.new` at b.nomi:4), " +
 		"so it can only be called while `boot` builds the app value"
 	if len(rejected) != 1 || !strings.HasPrefix(rejected[0], want) {
 		t.Fatalf("got %q; want one error starting %q", rejected, want)
@@ -186,11 +186,11 @@ end
 		"a.nomi": `import std::supervisors.Supervisor
 
 pub fn outer() -> Supervisor
-    Supervisor.new(max_running: 1)
+    Supervisor.new()
 end
 `,
 	})
-	want := "main.nomi:9:20: `outer` creates a supervisor (`Supervisor.new` at a.nomi:4), so it cannot be passed as a value"
+	want := "main.nomi:9:20: `outer` creates a task pool or a supervisor (`Supervisor.new` at a.nomi:4), so it cannot be passed as a value"
 	if len(got) != 1 || !strings.HasPrefix(got[0], want) {
 		t.Fatalf("got %q; want one error starting %q", got, want)
 	}
@@ -198,7 +198,7 @@ end
 
 // workerNewBecause is the reason every call or naming of std::jobs's
 // Worker.new gives: its chain is its own call of Supervisor.new.
-const workerNewBecause = "`Worker.new` creates a supervisor \\(`Supervisor.new` at jobs.nomi:\\d+\\), "
+const workerNewBecause = "`Worker.new` creates a task pool or a supervisor \\(`Supervisor.new` at jobs.nomi:\\d+\\), "
 
 // A std boot-only function the program reaches only from code that runs
 // outside boot is reported where that code calls or names it, as the spec
@@ -215,14 +215,14 @@ func TestBootOnly_AStdBootOnlyFunctionReachedOnlyOutsideBootIsRejected(t *testin
 			src: `import
     std::jobs.Worker
     std::jobs::testing.Memory
-    std::tasks.Owner
+    std::tasks.ActorOwner
 end
 
 fn main()
     Unit
 end
 
-pub fn later(owner: Owner) -> List<Worker>
+pub fn later(owner: ActorOwner) -> List<Worker>
     [1, 2] |> Iter.map(fn _ -> Worker.new(Memory.new(owner), max_running: 2)) |> Iter.to_list()
 end
 `,
@@ -279,18 +279,18 @@ end
 			src: `import
     std::jobs.Worker
     std::jobs::testing.Memory
-    std::tasks.Owner
+    std::tasks.ActorOwner
 end
 
 fn main()
     Unit
 end
 
-pub fn make_worker(owner: Owner) -> List<Worker>
+pub fn make_worker(owner: ActorOwner) -> List<Worker>
     [1] |> Iter.map(fn _ -> Worker.new(Memory.new(owner), max_running: 2)) |> Iter.to_list()
 end
 
-pub fn first_worker(owner: Owner) -> Worker
+pub fn first_worker(owner: ActorOwner) -> Worker
     Worker.new(Memory.new(owner), max_running: 2)
 end
 
@@ -304,7 +304,7 @@ end
 `,
 			want: []string{
 				"^main.nomi:12:39: " + workerNewBecause + callMessage,
-				"^main.nomi:21:25: `first_worker` creates a supervisor \\(through `Worker.new` at main.nomi:16, then `Supervisor.new` at jobs.nomi:\\d+\\), " + callMessage,
+				"^main.nomi:21:25: `first_worker` creates a task pool or a supervisor \\(through `Worker.new` at main.nomi:16, then `Supervisor.new` at jobs.nomi:\\d+\\), " + callMessage,
 			},
 		},
 	} {
@@ -336,7 +336,7 @@ func TestBootOnly_AWorkerMadeByTheEntryBootIsAcceptedInTests(t *testing.T) {
 end
 
 ` + bootOnlyAppType + `pub fn boot() -> Result<App, String>
-    store: JobStore = Memory.new(Supervisor.new(max_running: 1))
+    store: JobStore = Memory.new(Supervisor.new())
     Ok(App{store:, worker: Worker.new(store, max_running: 2)})
 end
 

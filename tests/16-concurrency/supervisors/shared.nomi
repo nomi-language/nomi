@@ -1,25 +1,24 @@
-//# An app whose one supervisor holds an actor and the tasks that write to
-//# it, for flush_test.nomi. Its main flushes the supervisor and prints the
-//# total the tasks wrote.
+//# An app whose supervisor holds an actor and whose task pool runs the
+//# tasks that write to it, for flush_test.nomi. Its main flushes the pool
+//# and prints the total the tasks wrote.
 
 import
     std::actors.Actor
     std::actors.Turn.Ready
     std::duration.Duration
     std::io
-    std::supervisors.Supervisor
-    std::tasks.Owner
+    std::supervisors.{Supervisor, TaskPool}
+    std::tasks.Task
     std::timer
 end
 
 pub struct Shared
-    audit:   Supervisor
+    audit:   TaskPool
     written: Actor<Int>
 end
 
 pub fn boot() -> Result<Shared, String>
-    audit = Supervisor.new(max_running: 4)
-    Ok(Shared{audit:, written: Actor.new(audit, 0)})
+    Ok(Shared{audit: TaskPool.new(max_running: 4), written: Actor.new(Supervisor.new(), 0)})
 end
 
 // Adds `id` to the total after a while, and returns once the actor has
@@ -34,9 +33,9 @@ pub fn written() -> Int
 end
 
 fn main()
-    _ = Owner.spawn(Shared.audit, fn -> record(1))
-    _ = Owner.spawn(Shared.audit, fn -> record(2))
+    _ = Task.spawn(Shared.audit, fn -> record(1))
+    _ = Task.spawn(Shared.audit, fn -> record(2))
 
-    Supervisor.flush(Shared.audit)
+    TaskPool.flush(Shared.audit)
     io.print("flushed, total ${written()}")
 end

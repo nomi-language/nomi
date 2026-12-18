@@ -4181,7 +4181,7 @@ lambda of the one type instead: `pick(c, float_str, fn x -> shown(x))`.
 In a call of a generic function or of an interface's function, a parameter
 whose function type returns `Unit` takes a function of any result but a
 `Result`, and each call drops that result: `Iter.each(xs, fn x -> x + 1)`
-and `Owner.spawn(scope, fn -> count())` run. A function that returns a
+runs. A function that returns a
 `Result` is refused there, since dropping it would lose an `Err`:
 ``this function returns Result<Unit, String>, but a function returning Unit is expected here, so an `Err` would be lost``.
 Handle the error in the function's body, or discard it there:
@@ -4676,7 +4676,7 @@ that type, so a witness can be a `Set` element or a `Map` key.
 
 These have no equality: a function, an `Iter`, and a handle to running state
 or to a resource outside the program. The handles are std's `Task`, `Scope`,
-`Actor`, `Stream`, `Emit` and `Supervisor`; std::io's
+`Actor`, `Stream`, `Emit`, `TaskPool` and `Supervisor`; std::io's
 `Reader`, `Writer` and `File`; std::fs's `FileSystem`; std::process's `Child`
 and `Fake`; std::http's `Client`, `Exchange`, `Listener`, `Incoming`, `Mux`,
 `Jar` and `Handle`, and std::tls, std::net and std::udp's `Certificate`,
@@ -8407,7 +8407,7 @@ Any other program that never finishes runs until something outside stops it.
 
 - **A trap is never caught inside the program.** It ends the task it happens
   in: a program's main task ends the program with status 1, and a spawned
-  task's trap is its `Failed` outcome (§16), which a supervisor may restart.
+  task's trap is its `Failed` outcome (§16), which a pool or a supervisor may restart.
 
 A function named `get` returns an `Option` (`Map.get`, `Vector.get`, `Bytes.get`,
 `Iter.get`). A caller that knows the value is there writes `must Map.get(m, k)`. A
@@ -10624,7 +10624,7 @@ Only std's `Exit` does this. A program's own type named `Exit` is an ordinary er
 
 A boot that returns `Err` ends the program the same way, before `main` runs (*Cleanup and boot failure* below). For a boot declared `-> Result<App, Exit>`, supervised tasks drain and boot's deferred calls run before the program exits with the code, so the message prints after them.
 
-A program that `SIGINT` or `SIGTERM` stops exits with status 130 or 143, the status a shell gives a process the signal ends, after its supervisors drain and boot's deferred calls run (§16 *Flushing and shutdown*). It does so whatever `main` returns, also when `main` returns during the drain.
+A program that `SIGINT` or `SIGTERM` stops exits with status 130 or 143, the status a shell gives a process the signal ends, after its pools and supervisors drain and boot's deferred calls run (§16 *Flushing and shutdown*). It does so whatever `main` returns, also when `main` returns during the drain.
 
 ### Scoped application fields
 
@@ -10778,23 +10778,27 @@ Run with no arguments, a program with this boot prints `boot cleanup`, then `err
 
 ## 16. Concurrency
 
-Every task has an owner, a `concurrent` block or a supervisor, and the call that starts a task names it. There is no task without an owner. Values are immutable, so tasks share no mutable state. Tasks pass values to each other as a task's result, through an actor (`std::actors`), and through a stream (*Streams*).
+Every task has an owner, a `concurrent` block, a task pool or a supervisor, and the call that starts a task names it. There is no task without an owner. Values are immutable, so tasks share no mutable state. Tasks pass values to each other as a task's result, through an actor (`std::actors`), and through a stream (*Streams*).
 
 ### `concurrent` and tasks
 
-Taught in [Concurrency](/concurrency/#concurrent-taskspawn-taskawait).
+Taught in [Concurrency](/concurrency/#different-things-at-once).
 
 `concurrent` and a name on one line, a body below it and `end`, is a block expression that opens a task scope. `concurrent scope` binds `scope`, in the body only, to the block's `Scope` from `std::tasks`, the value that owns the block's tasks. The name is the author's choice, and a nested block names its own. A `concurrent` with no name is the error `` a concurrent block names its scope: `concurrent scope` ``. The block's value is its last expression. `concurrent` is an ordinary name anywhere else, so a binding named `concurrent` read at the end of a line goes in parentheses. Every task of the block has finished or been canceled before the block's value is produced.
 
-Control flow in the block is scoped to the block, as in a lambda: `return`, `try`, `break` and `continue` leave the block, not the enclosing function. Any exit other than reaching the end cancels every task still running in the block before the exit continues outward.
+Control flow in the block is scoped to the block, as in a lambda: `return`, `try`, `break` and `continue` leave the block, not the enclosing function. An exit other than reaching the end cancels the tasks the block has not awaited before the exit continues outward, and waits for those it started with `_ =` (*Errors and cancellation*).
 
-`Task<T>`, from `std::tasks`, is the handle of a running task; `T` is its body's result. `Task.spawn(scope, body)` starts `body`, a function of no parameters, as a task of the block `scope` names, and returns its `Task<T>` at once. The body runs alongside the code that started it, and the values it captures are shared, immutably. `Task.await(task)` waits for the task and returns its `T`. The other task operations (`Task.spawn_all`, `Task.await_all`, `Task.await_all_ok`, `Task.race`, `Task.with_timeout`, `Task.stream`, `Task.outcome`, `Task.cancel`) are in [std::tasks](/reference/tasks/). `Task.race`, `Task.with_timeout` and `Task.stream` take no scope: each runs its tasks in a block of its own.
+`Task<T>`, from `std::tasks`, is the handle of a running task; `T` is its body's result. `Task.spawn(owner, body)` starts `body`, a function of no parameters, as a task of `owner`, here the block's scope, and returns its `Task<T>` at once. The body runs alongside the code that started it, and the values it captures are shared, immutably. `Task.await(task)` waits for the task and returns its `T`. `Task.outcome` and `Task.cancel` are in [std::tasks](/reference/tasks/).
+
+`Task.spawn_all(source, f, max_running: n)` runs `f` on each element of any `Iter`, each call a task, at most `n` at once. It takes no owner: it answers a lazy `Iter` of the results, and each walk of that runs its tasks in a block of its own, which ends with the walk. The results come in the source's order, or with `ordered: False` as the calls finish. The source is read in a task of its own, and only when there is room to start the element's call. A reader that stops early cancels the calls still running. Since nothing runs until the results are read, `_ = Task.spawn_all(...)` is an error, and so is one that ends a lambda passed where the function's result is `Unit`. `Task.spawn_all_ok` reads every result of an `f` that answers a `Result`, and answers `Ok` with the values in order or the first `Err` to arrive, after canceling the rest. [`timer.with_timeout`](/reference/timer/#timerwith_timeout), which runs one function with a time limit, also takes no owner and runs it in a block of its own.
 
 A task belongs to the block whose scope started it, wherever the call is written: in the block's body, in a function the scope is passed to (`fn fetch_all(scope: Scope, ...)`), in a task's body, or in a block nested inside. The block waits for it or cancels it, and its failure and cancellation are those of any task of that block. Canceling the task whose body started it does not cancel it.
 
-`Owner`, from `std::tasks`, is the interface of what owns a task. `Scope` and `Supervisor` (*Supervision* below) implement it, and so does the owner `Actor.as_owner(actor)` (`std::actors`) answers, whose tasks belong to that actor and run under its owner. `Owner.spawn(owner, body)` starts `body`, a function of no parameters returning `Unit`, as a task of `owner` and returns its `Task<Unit>` at once, a handle nobody has to await. `Actor.new` (`std::actors`) takes an owner too, so one function that takes an `owner: Owner` starts its work in a block when given the block's scope and under a supervisor when given one. `Owner.serve`, for code that builds an actor-like type, is in [std::tasks](/reference/tasks/).
+Two interfaces from `std::tasks` name what can own work, for a function that leaves the choice to its caller. `TaskOwner` is what `Task.spawn` takes: a block's `Scope` or a `TaskPool` (*Supervision* below). Only std implements it. `ActorOwner` is what `Actor.new` and `Stream.new` take: a `Scope`, a `Supervisor`, or the owner `Actor.as_owner(actor)` (`std::actors`) answers, whose actors and streams belong to that actor. A `Supervisor` passed where a task starts, or a `TaskPool` where an actor or a stream does, is an error that names the other. `ActorOwner.serve`, for code that builds an actor-like type, is in [std::tasks](/reference/tasks/).
 
-An owner that has ended starts nothing: a block's scope after the block's end, reached as an `Owner` or through a function that captured it, or a supervisor after the program drains it. A task started on it is `Canceled` before it runs, an actor made on it answers every call and change `Err(Stopped)`, and a stream made on it is empty.
+`_ = Task.spawn(owner, body)` starts a task nobody awaits. The body must return `Unit`, so no value or `Err` is dropped unread. A block waits for such a task when it ends.
+
+An owner that has ended starts nothing: a block's scope after the block's end, reached as a `TaskOwner` or an `ActorOwner` or through a function that captured it, or a pool or a supervisor after the program drains it. A task started on it is `Canceled` before it runs, an actor made on it answers every call and change `Err(Stopped)`, and a stream made on it is empty.
 
 ```nomi
 import
@@ -10826,18 +10830,18 @@ A task body is a lambda, and an assertion in a lambda is an error (§17 *Asserti
 
 The compiler enforces three rules, which together rule out leaked tasks.
 
-1. **Nothing starts a task without an owner.** This holds by the signatures: `Task.spawn` and `Task.spawn_all` take a `Scope`, and `Owner.spawn`, `Task.spawn_each`, `Actor.new` and `Stream.new` take an owner. A function that starts a task takes its owner as a parameter, `scope: Scope` or `owner: Owner`, and its caller passes a block's scope or a supervisor. Such a function is an ordinary function: it may be used as a value and may be an interface's impl function. Code with no supervisor at hand, such as `main` or a test, opens a `concurrent` block to get a scope.
-2. **Every task is awaited or canceled.** A handle is a name bound from a call whose result is a `Task<T>` or a `List<Task<T>>`, or a name a tuple pattern binds to one in such a call's result: `t = Task.spawn(scope, body)`, `handles = Task.spawn_all(...)`, `t = start(scope)`, `(a, b) = start_two(scope)`. It is settled on every path from its binding to the end of the region that binds it: a `concurrent` block's body, or a function's, a lambda's or a test's body. A reference settles it in these positions:
-    - an argument of a call of `Task.await`, `Task.await_all`, `Task.await_all_ok`, `Task.outcome` or `Task.cancel`;
+1. **Nothing starts a task without an owner.** This holds by the signatures: `Task.spawn` takes a `TaskOwner`, and `Actor.new` and `Stream.new` an `ActorOwner`. A function that starts work takes its owner as a parameter, and its caller passes a block's scope, a pool or a supervisor. Such a function is an ordinary function: it may be used as a value and may be an interface's impl function. Code with no pool or supervisor at hand, such as `main` or a test, opens a `concurrent` block to get a scope.
+2. **Every task is awaited or canceled.** A handle is a name bound from a call whose result is a `Task<T>` or a `List<Task<T>>`, or a name a tuple pattern binds to one in such a call's result: `t = Task.spawn(scope, body)`, `t = start(scope)`, `handles = start_all(scope)`, `(a, b) = start_two(scope)`. It is settled on every path from its binding to the end of the region that binds it: a `concurrent` block's body, or a function's, a lambda's or a test's body. A reference settles it in these positions:
+    - an argument of a call of `Task.await`, `Task.outcome` or `Task.cancel`;
     - an argument of a call where another argument names one of those functions, or is a lambda that calls one on its parameter on every path through its body: `Iter.each(handles, Task.cancel)`, `Iter.each(handles, fn t -> _ = Task.outcome(t))`;
-    - the left of a `|>` whose stage is such a call, names such a function, or is such a lambda: `handles |> Task.await_all()`, `handles |> Iter.map(Task.outcome)`;
+    - the left of a `|>` whose stage is such a call, names such a function, or is such a lambda: `start(scope) |> Task.await()`, `handles |> Iter.map(Task.await)`;
     - in a function's or a lambda's body, the body's value, an item of a tuple or list literal that is the value, or a branch of an `if` or `case` that is: the function returns the handle, and its caller settles what it binds from the call.
 
-    An `if` settles a handle when both branches do, and an `if` with no `else` settles nothing; a `case` settles it when every arm does. A branch that always leaves the region (`return`, `break`, `continue`, `unreachable`, a loop that never ends) needs no settle, and neither does the path a `try` takes out: every exit from a block other than its end cancels the tasks still running in it, and a task a function leaves running is canceled when its block's body ends (*Errors and cancellation* below). What runs only sometimes or later settles nothing outside it: the right of `and` or `or`, and the body of a lambda, which may run many times or never, whether it is passed to a loop, bound to a name or returned. A settle in a nested `concurrent` block counts, since that block runs once in place.
+    An `if` settles a handle when both branches do, and an `if` with no `else` settles nothing; a `case` settles it when every arm does. A branch that always leaves the region (`return`, `break`, `continue`, `unreachable`, a loop that never ends) needs no settle, and neither does the path a `try` takes out: every exit from a block other than its end cancels a task it bound and has not awaited, and a task a function leaves running is canceled when its block's body ends (*Errors and cancellation* below). What runs only sometimes or later settles nothing outside it: the right of `and` or `or`, and the body of a lambda, which may run many times or never, whether it is passed to a loop, bound to a name or returned. A settle in a nested `concurrent` block counts, since that block runs once in place.
 
-    No other use settles it: reading it (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name (`u = [t]`, `_ = t`), or passing it to a function the program declares. A handle that is not settled is the error `Task bound to 't' is never awaited or canceled`, which names the use the region makes of it, or `Task bound to 't' is not awaited or canceled on every path`, which names a branch that leaves it unsettled. A handle discarded where it is bound, `_ = Task.spawn(scope, body)` or `_ = start(scope)`, is the error `` a task from `Task.spawn` is awaited or canceled, and `_ =` discards its handle ``, which names the function called and points to `Owner.spawn`. A name bound from a call of `Owner.spawn` or `Task.spawn_each` is not a handle: nobody need await those tasks. A function that returns such a task's handle as its own result gives a handle like any other.
+    No other use settles it: reading it (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name (`u = [t]`, `_ = t`), or passing it to a function the program declares. A handle that is not settled is the error `Task bound to 't' is never awaited or canceled`, which names the use the region makes of it, or `Task bound to 't' is not awaited or canceled on every path`, which names a branch that leaves it unsettled. `_ = Task.spawn(owner, body)` binds no handle when `body` returns `Unit`. When it returns a value, it is the error `` `_ =` discards a task whose body returns a value nobody reads ``. A handle from another call, `_ = start(scope)`, is the error `` a task from `start` is awaited or canceled, and `_ =` discards its handle ``. A name bound from `Task.spawn` of a body that returns `Unit` on a `TaskPool` need not be settled, so it can be kept to cancel the task later. On a `Scope` or a `TaskOwner`, or with a body that returns a value, it must be.
 
-3. **A `Scope` and a `Task<T>` do not leave their block.** Neither can be the block's value, be returned from the block, or be handed to another task from inside it (emitted on a stream, run as an actor's change by `Actor.send`, `Actor.send_or_drop`, `Actor.send_after`, `Actor.update` or `Actor.get_and_update`, as the function of `Actor.get` or the `on_undelivered` of `Actor.get_and_update`, or given as the `initial_state` of `Actor.new` or as its `on_stop` or `on_start`, unless the block's own scope is its owner), alone or held in a tuple, a list, a struct's field or a variant's payload (`Some(t)`, `Ok(scope)`): `Task<T> cannot escape its enclosing concurrent block`, and the same with `Scope`. A function that captures the block's scope or one of its handles is held to the same rule: a lambda or a nested `fn` whose body, or the body of a function written inside it, names one, and a name the block binds to such a function. One that leaves is the error ``this function captures `scope`, which cannot escape its enclosing concurrent block``, or ``this function captures the task `t` ...``. Used inside the block, such a function leaves nothing: passed to `Iter.each` or `Iter.map`, or as a task's body. A scope passed where an `Owner` is expected may be kept; a task started on it after the block has ended runs nothing (*`concurrent` and tasks* above).
+3. **A `Scope` and a `Task<T>` do not leave their block.** Neither can be the block's value, be returned from the block, or be handed to another task from inside it (emitted on a stream, run as an actor's change by `Actor.send`, `Actor.send_or_drop`, `Actor.send_after`, `Actor.update` or `Actor.get_and_update`, as the function of `Actor.get` or the `on_undelivered` of `Actor.get_and_update`, or given as the `initial_state` of `Actor.new` or as its `on_stop` or `on_start`, unless the block's own scope is its owner), alone or held in a tuple, a list, a struct's field or a variant's payload (`Some(t)`, `Ok(scope)`): `Task<T> cannot escape its enclosing concurrent block`, and the same with `Scope`. A function that captures the block's scope or one of its handles is held to the same rule: a lambda or a nested `fn` whose body, or the body of a function written inside it, names one, and a name the block binds to such a function. One that leaves is the error ``this function captures `scope`, which cannot escape its enclosing concurrent block``, or ``this function captures the task `t` ...``. Used inside the block, such a function leaves nothing: passed to `Iter.each` or `Iter.map`, or as a task's body. A function that gives a scope to a function it takes, and answers what that one answers, as `fn group<T>(body: (Scope) -> T) -> T` does, holds its callers to the rule: a lambda passed to it is checked as a block's body is, and wherever `group` is used, called or as a value, `T` may not be a type that holds a `Task<T>` or a `Scope`: ``Task<T> cannot leave the function that `group` gives its scope to``. A scope passed where a `TaskOwner` or an `ActorOwner` is expected may be kept; a task started on it after the block has ended runs nothing (*`concurrent` and tasks* above).
 
 Under rule 2, the first three functions below settle each handle, and the other three are errors:
 
@@ -10849,7 +10853,7 @@ end
 
 fn head(scope: Scope) -> Int
     first = start(scope)
-    rest = Task.spawn_all(scope, [2, 3], fetch, max_running: 2)
+    rest = start_all(scope)      // a List<Task<Int>>
     Iter.each(rest, Task.cancel) // settles every handle in `rest`
     Task.await(first)
 end
@@ -10893,7 +10897,7 @@ fn total(ids: List<Int>) -> Int
         // used inside the block, a function that captures the scope is no escape
         Iter.map(ids, fn id -> Task.spawn(scope, fn -> fetch(id)))
         |> Iter.to_list()
-        |> Task.await_all()
+        |> Iter.map(Task.await)
         |> Iter.sum()
     end
 end
@@ -10901,7 +10905,7 @@ end
 
 ### Errors and cancellation
 
-Taught in [Concurrency](/concurrency/#errors-cancel-siblings).
+Taught in [Concurrency](/concurrency/#it-returns-an-err).
 
 A task's error is a value. A fallible body returns `Result<T, E>`, and the code that awaits it decides what to do:
 
@@ -10924,11 +10928,11 @@ fn load() -> Result<(User, Order), Error>
 end
 ```
 
-A task that fails is a different matter: its body trapped, so there is no value to return. `Task.await` propagates the failure to the code that awaits it, by design, as the trap would have surfaced had the body run inline, and awaiting a task that was canceled propagates the cancellation. On the main line either ends the program with the task's fault, as any trap does. `Task.await_all` propagates a failure the same way, as soon as a task in the block fails. `Task.outcome(task)` is the total form: it waits as `Task.await` does and returns how the task ended as a value, `Outcome<T>` (*Failures and restarts* below). Code that canceled a task, or that reports a task's failure instead of inheriting it, reads the task with `Task.outcome`.
+A task that fails is a different matter: its body trapped, so there is no value to return. `Task.await` propagates the failure to the code that awaits it, by design, as the trap would have surfaced had the body run inline, and awaiting a task that was canceled propagates the cancellation. On the main line either ends the program with the task's fault, as any trap does. A walk of `Task.spawn_all` does the same when a failed call's result is the next to be read. `Task.outcome(task)` is the total form: it waits as `Task.await` does and returns how the task ended as a value, `Outcome<T>` (*Failures and restarts* below). Code that canceled a task, or that reports a task's failure instead of inheriting it, reads the task with `Task.outcome`.
 
-When a block's body returns, the block first waits for each task `Owner.spawn` started on its scope to finish, so such a task that never ends holds the block open until its starter cancels it. Then it cancels each of its other tasks still running and waits for it to stop. A failure no code reads is not lost: when a task of the block failed that no `Task.await`, `Task.await_all` or `Task.outcome` read, the block fails with the first such failure, after it has canceled and waited for its other tasks, as if it had awaited that task there. A task that was canceled, or whose body returned an `Err`, fails nothing.
+When a block's body returns, at its end or when a `try` or `return` leaves the block, the block first waits for each task `_ = Task.spawn` started on its scope to finish, so such a task that never ends holds the block open. Then it cancels each of its other tasks still running and waits for it to stop. A failure no code reads is not lost: when a task of the block failed that no `Task.await` or `Task.outcome` read, the block fails with the first such failure, after it has canceled and waited for its other tasks, as if it had awaited that task there. A task that was canceled, or whose body returned an `Err`, fails nothing.
 
-A task can ask its block to let it finish. `Owner.serve` starts such a task, which reads its inbox until the inbox closes, and `Actor.new` (`std::actors`) starts its task with it, as `Stream.new` starts its producer (*Streams*). When the block's body returns, after the tasks `Owner.spawn` started have finished, the block closes each stream's queue and waits for its producer to end. Then it closes the actors' inboxes one at a time, the actor started last first, and waits for each actor to run what is queued, run its `on_stop` function and end before it closes the next. An actor's `on_stop` function can therefore call the actors started before it. A task started under `Actor.as_owner(actor)` belongs to that actor and takes its place in this order, whenever it was started: the actor's tasks close just before it, the one started last first, and a task's own before it. So what an actor starts for itself after a later actor started, such as a pool's connection, is still open when that later actor's `on_stop` function calls it. Only then does the block cancel its other tasks. Once the first inbox closes, the block starts no new actor or stream of its own: one made then is made on an owner that has ended. A task under `Actor.as_owner(actor)` still starts while `actor` is open, and none starts once it has closed or ended. When an actor ends, its tasks end with it. The body returns at its end, and also when a `try` or `return` leaves the block. A block that ends by a trap or a cancellation lets no task finish and raises no task's failure: it cancels every task still running.
+A block also lets its actors and streams finish. When its body returns, after the tasks nobody awaits have finished, the block closes each stream's queue and waits for its producer to end. Then it closes the actors' inboxes one at a time, the actor started last first, and waits for each actor to run what is queued, run its `on_stop` function and end before it closes the next. An actor's `on_stop` function can therefore call the actors started before it. A task started under `Actor.as_owner(actor)` belongs to that actor and takes its place in this order, whenever it was started: the actor's tasks close just before it, the one started last first, and a task's own before it. So what an actor starts for itself after a later actor started, such as a pool's connection, is still open when that later actor's `on_stop` function calls it. Only then does the block cancel its other tasks. Once the first inbox closes, the block starts no new actor or stream of its own: one made then is made on an owner that has ended. A task under `Actor.as_owner(actor)` still starts while `actor` is open, and none starts once it has closed or ended. When an actor ends, its tasks end with it. The body returns at its end, and also when a `try` or `return` leaves the block. A block that ends by a trap or a cancellation lets no task finish and raises no task's failure: it cancels every task still running.
 
 An actor, `Actor<T>` from `std::actors`, is a task that holds state of type `T` and runs functions on it, one at a time, in the order they arrive. A call (`Actor.get`, `Actor.update` and `Actor.get_and_update`) waits for its answer. Its function runs in the actor, and one that traps answers that caller `Err(Trapped(message))` and leaves the state as it was. `Actor.send(actor, change)` returns once the change is queued, and a change sent that traps ends the actor's run. `Actor.send_or_drop(actor, change)` never waits: it queues the change when the inbox has room and answers `Ok(True)`, and answers `Ok(False)` when the inbox is full.
 
@@ -10941,13 +10945,13 @@ A call's function answers a `Turn` (`std::actors`): `Ready(...)`, or `Wait` when
 Cancellation has two sources. Both stop the work at its next safe point (*Safe points* below), and the stop unwinds the task, running its deferred calls on the way out.
 
 - **The block exits early.** When a `concurrent` block exits by `try`, `return`, `break` or `continue`, it cancels every task still running in it. User code does not see this: the canceled body stops and unwinds.
-- **A time limit or the embedder.** `Task.with_timeout(timeout, body)` runs `body` as a task of a block of its own and cancels it when `timeout` runs out first. The task settles `Canceled`, and the call answers `Err(TimedOut)`. An embedder that ends a run or a call stops the work under it, and its call answers its own context's error.
+- **A time limit or the embedder.** `timer.with_timeout(timeout, body)` runs `body` as a task of a block of its own and cancels it when `timeout` runs out first. The task settles `Canceled`, and the call answers `Err(TimedOut)`. An embedder that ends a run or a call stops the work under it, and its call answers its own context's error.
 
-A time limit is a value: the code after `Task.with_timeout` runs whether the body finished or not, and a `case` on the result says what a timeout means.
+A time limit is a value: the code after `timer.with_timeout` runs whether the body finished or not, and a `case` on the result says what a timeout means.
 
 ```nomi
 fn fetch_both() -> Result<(Int, Int), TimedOut>
-    Task.with_timeout(Duration.milliseconds(50), both)
+    timer.with_timeout(Duration.milliseconds(50), both)
 end
 
 fn both() -> (Int, Int)
@@ -10969,12 +10973,12 @@ The deferred calls a stopped task runs as it unwinds have no safe point, and the
 
 ### Streams
 
-Taught in [Concurrency](/concurrency/#a-stream-of-values).
+Taught in [Concurrency](/concurrency/#values-that-arrive-over-time).
 
-`Stream<T>`, from `std::streams`, is values a task produces, read one at a time by the code that holds the stream. `Stream.new(owner, produce)` runs `produce` as a task under `owner`, started as `Owner.serve` starts one, and returns the stream at once. The producer hands each value over with `Emit.emit`, which waits while `buffer` values (16 unless the call gives another) are unread. `Stream.next` answers `Some` of the next value, waiting for one, and `None` once the producer has returned and its values are read. `Stream.iter` reads the rest as an `Iter`.
+`Stream<T>`, from `std::streams`, is values a task produces, read one at a time by the code that holds the stream. `Stream.new(owner, produce)` runs `produce` as a task under `owner`, and returns the stream at once. The producer hands each value over with `Emit.emit`, which waits while `buffer` values (16 unless the call gives another) are unread. `Stream.next` answers `Some` of the next value, waiting for one, and `None` once the producer has returned and its values are read. A stream is an `Iter` of the values not yet read: a read takes them, so one that stops early leaves the rest to the next, and one that goes to the end waits for the producer to return.
 
 - **Stopping is cancellation.** `Stream.stop`, and the owner ending (a block's body finishing, a supervisor's drain), cancel the producer wherever it waits, and it unwinds through its deferred calls. Values not yet read are dropped, and `next` answers `None` from then on.
-- **`next` takes a value or nothing.** A `next` stopped while it waits, by a cancel or by a `Task.with_timeout` around it that runs out, has taken no value, which stays for the next read. `Task.with_timeout(d, fn -> Stream.next(s))` is how to wait with a limit.
+- **`next` takes a value or nothing.** A `next` stopped while it waits, by a cancel or by a `timer.with_timeout` around it that runs out, has taken no value, which stays for the next read. `timer.with_timeout(d, fn -> Stream.next(s))` is how to wait with a limit.
 - **A trap in the producer** fails as any task of its owner fails, and `next` answers the values emitted before it, then `None`.
 - **A stream holds no task handle**, so it may leave the block that made it (rule 3 of *Static guarantees*). Read after its owner has ended, it answers `None`.
 - **A stream has one producer.** Values from several tasks meet in one actor (`std::actors`), whose inbox holds the changes they send in the order they arrived and runs them one at a time. A change sent with `Actor.send` waits while the inbox is full, as `Emit.emit` waits on a full buffer.
@@ -10986,7 +10990,6 @@ import
     std::duration.Duration
     std::io
     std::streams.{Emit, Stream}
-    std::tasks.Task
     std::timer
 end
 
@@ -10997,9 +11000,9 @@ fn main()
             timer.sleep(Duration.hours(1))
         end)
 
-        Stream.iter(squares) |> Iter.take(3) |> Iter.each(fn n -> io.print("${n}")) // 1, 4, 9
+        squares |> Iter.take(3) |> Iter.each(fn n -> io.print("${n}")) // 1, 4, 9
 
-        case Task.with_timeout(Duration.milliseconds(10), fn -> Stream.next(squares))
+        case timer.with_timeout(Duration.milliseconds(10), fn -> Stream.next(squares))
             Ok(next) -> io.print("then ${next}")
             Err(_)   -> io.print("nothing more within 10 ms") // printed
         end
@@ -11017,60 +11020,66 @@ line 9: every task is waiting, so none can run again:
   the task spawned at shop.nomi:7 waits for an actor to answer a call at shop.nomi:4
 ```
 
-The waits it counts are `Task.await`, `Task.outcome` and `Task.await_all`, an actor's call, a change waiting for room in an inbox, `Emit.emit` waiting for room in a stream's buffer, `Stream.next`, the end of a `concurrent` block, a `max_running` slot, and a `once` another task is computing. It reports only when nothing else could still end one of them. These could, so a program waiting on one is not reported, and runs until it ends or is stopped:
+The waits it counts are `Task.await`, `Task.outcome`, the next result of `Task.spawn_all`, an actor's call, a change waiting for room in an inbox, `Emit.emit` waiting for room in a stream's buffer, `Stream.next`, the end of a `concurrent` block, a `max_running` slot, and a `once` another task is computing. It reports only when nothing else could still end one of them. These could, so a program waiting on one is not reported, and runs until it ends or is stopped:
 
-- a timer: `Task.with_timeout`;
+- a timer: `timer.with_timeout`;
 - a task in a call outside the program: a socket, a process, standard input, a file, `timer.sleep`, a supervisor's restart delay;
 - a stream std feeds from outside the program (`signals.stream`, `Watcher.events`), or an actor's inbox a pending `Actor.send_after` sends to;
-- `Supervisor.flush`, and anything while the program shuts down;
+- `TaskPool.flush`, and anything while the program shuts down;
 - an actor a supervisor owns, since shutdown, which Ctrl-C starts, closes its inbox. A test case that waits for good on such an actor fails at its time limit, or at once under a virtual clock.
 
 ### Supervision
 
-Taught in [Background Work](/background-work/#declaring-your-supervisors).
+Taught in [Background Work](/background-work/#declaring-pools).
 
-Long-lived background work is owned by a `Supervisor`, from `std::supervisors`. A supervisor is a set of tasks that share one policy: a required `max_running` bound (a `PositiveInt`), a shutdown budget (`shutdown_timeout`, with a default for ordinary background work) and a restart policy. `max_running` is required because no default bound is safe for an unknown downstream. It limits the supervisor's tasks: those `Owner.spawn` and `Task.spawn_each` start, a stream's producer, and a task started on `Actor.as_owner`. An actor under the supervisor takes no slot, before or after a restart, and starts at once even when every slot is taken.
+Work that outlives the call that starts it is owned by a value the application makes in `boot`. `std::supervisors` has two: a `TaskPool` runs tasks, and a `Supervisor` holds actors and streams. Each is one policy for the work under it: a shutdown budget (`shutdown_timeout`, with a default for ordinary background work) and a restart policy. A pool also has `max_running`, a `PositiveInt` that bounds how many of its tasks run at once. It is required, because no default bound is safe for an unknown downstream. A supervisor has no bound: an actor or a stream runs as long as something uses it.
 
-A supervisor is created only while `boot` builds the application value, in boot or in something boot calls, and is usually kept in an application field. Anywhere else, `Supervisor.new` is the error `` a supervisor here would be a new one every time this runs, and each is kept for the life of the program with a `max_running` of its own — so the bound would be per call rather than per downstream. Create it while `boot` builds the app value: in boot, or in something boot calls ``.
+A pool or a supervisor is created only while `boot` builds the application value, in boot or in something boot calls, and is usually kept in an application field. Anywhere else, `TaskPool.new` is the error `` a task pool here would be a new one every time this runs, and each is kept for the life of the program with a `max_running` of its own, so the bound would be per call rather than per downstream. Create it while `boot` builds the app value: in boot, or in something boot calls ``, and `Supervisor.new` is the same error without the bound.
 
-The checker follows this across the whole program, std included. A function is *boot-only* when it calls `Supervisor.new` or another boot-only function, directly or through any chain of calls in any module: std::jobs's `Worker.new` is one, and so is an app's function that calls it. Code starts running outside boot in `fn main`, in a test body, in a lambda (wherever it is written, since it runs whenever it is called), and in a private function nothing calls. Each call such code makes to a boot-only function is an error at that call, naming the chain down to `Supervisor.new`: `` `make_worker` creates a supervisor (through `Worker.new` at workers.nomi:4, then `Supervisor.new` at jobs.nomi:483), so it can only be called while `boot` builds the app value ``. A call inside a boot-only function is not itself an error; the call into that function is. A `pub` function nothing calls is not checked from inside: it is another package's to call. `boot`, and a function a test group's `boot` calls, runs inside boot, and so does an entry boot a test calls. A boot-only function named as a value (`f = Worker.new`) is an error where it is named, in boot too, since a function value may be called anywhere. The runtime traps with the same message as a backstop.
+The checker follows this across the whole program, std included. A function is *boot-only* when it calls `TaskPool.new`, `Supervisor.new` or another boot-only function, directly or through any chain of calls in any module: std::jobs's `Worker.new` is one, and so is an app's function that calls it. Code starts running outside boot in `fn main`, in a test body, in a lambda (wherever it is written, since it runs whenever it is called), and in a private function nothing calls. Each call such code makes to a boot-only function is an error at that call, naming the chain down to the `new`: `` `make_worker` creates a task pool or a supervisor (through `Worker.new` at workers.nomi:4, then `Supervisor.new` at jobs.nomi:483), so it can only be called while `boot` builds the app value ``. A call inside a boot-only function is not itself an error; the call into that function is. A `pub` function nothing calls is not checked from inside: it is another package's to call. `boot`, and a function a test group's `boot` calls, runs inside boot, and so does an entry boot a test calls. A boot-only function named as a value (`f = Worker.new`) is an error where it is named, in boot too, since a function value may be called anywhere. The runtime traps with the same message as a backstop.
 
 ```nomi
 import
     std::duration.Duration
-    std::supervisors.Supervisor
+    std::supervisors.{Supervisor, TaskPool}
 end
 
 struct App
-    audit: Supervisor
+    audit:    TaskPool
+    services: Supervisor
 end
 
 fn boot() -> Result<App, String>
-    Ok(App{audit: Supervisor.new(max_running: 4, shutdown_timeout: Duration.seconds(30))})
+    Ok(App{
+        audit:    TaskPool.new(max_running: 4, shutdown_timeout: Duration.seconds(30)),
+        services: Supervisor.new(),
+    })
 end
 ```
 
-#### Spawning under a supervisor
+#### Tasks on a pool
 
-A `Supervisor` is an `Owner`. `Supervisor.spawn(supervisor, body)`, which is `Owner.spawn` called through the type, starts a task under it and returns a `Task<Unit>` at once, and `Task.spawn_each(supervisor, source, f)` starts one per item. Nobody is required to await the task, so its body's result is dropped, and a body that returns a `Result` is refused, since its `Err` would be lost (§5 *Assignability*). A handle may be discarded with `_ =`; it may also be canceled, inspected with `Task.outcome` or awaited. An actor that lives as long as the program is made on a supervisor in `boot` and kept in an application field.
+`Task.spawn(pool, body)` starts a task on a pool and returns its handle at once. The task runs when one of the pool's `max_running` slots is free, and it outlives the call.
 
 ```nomi
 fn handle_order(id: Int) -> Response
     response = build_response(id)
-    _ = Supervisor.spawn(App.audit, fn -> record_audit(id, response))
+    _ = Task.spawn(App.audit, fn -> record_audit(id, response))
     response
 end
 ```
 
-A supervised task may open its own `concurrent` block; the block owns the tasks it starts, and the supervisor owns the task.
+A handle may be awaited, which waits for a slot, the run and any restarts. Awaiting a task that failed for good raises its failure, which the pool has also reported. Code that stops waiting, by `timer.with_timeout` or by being canceled itself, leaves the task running; `Task.cancel` stops it. A pool's task that awaits another task of the same pool holds its slot while it waits, so a pool whose every slot is held that way never moves on (*Deadlock* above).
+
+A pool's task may open its own `concurrent` block; the block owns the tasks it starts, and the pool owns the task.
 
 #### Flushing and shutdown
 
-`Supervisor.flush(supervisor)` waits for the supervisor's tasks that are not actors: those `Supervisor.spawn` and `Task.spawn_each` started before the call, the work they spawn before they end, and a stream's producer. It does not wait for an actor, which runs until the drain closes it, nor for a task served under `Actor.as_owner`, which closes with its actor. A task `Owner.spawn` starts on `Actor.as_owner(actor)` is an ordinary task of the actor's supervisor, and flush waits for it. Flush cancels nothing. `Task.with_timeout(d, fn -> Supervisor.flush(supervisor))` limits the wait and answers `Err(TimedOut)` when it runs out, with the work still running. Flush waits for the tasks and not for the actor's queue: a change a task sends with `Actor.update` or another call has run by the time the task ends, a change sent with `Actor.send` may still be queued, and a later `Actor.get` sees every change queued before it.
+`TaskPool.flush(pool)` waits for the tasks started on the pool before the call, and for those they start on it before they end. It cancels nothing. `timer.with_timeout(d, fn -> TaskPool.flush(pool))` limits the wait and answers `Err(TimedOut)` when it runs out, with the work still running. Flush waits for the tasks and not for an actor's queue: a change a task sends with `Actor.update` or another call has run by the time the task ends, a change sent with `Actor.send` may still be queued, and a later `Actor.get` sees every change queued before it.
 
-The program drains every supervisor when `main` returns or the process receives `SIGINT` or `SIGTERM`. The drain ends the supervisors' tasks in two phases. First, streams close and every other task that is not an actor gets its supervisor's `shutdown_timeout`. Supervisors drain at the same time, each within its own `shutdown_timeout`; when a budget runs out, the remaining work is canceled, and shutdown waits up to one second for it to unwind and run its deferred calls before abandoning it, which ends a deferred call still waiting. Actors stay open through this phase, so a task's last calls and changes are answered. Second, the actors of every supervisor close one at a time, the one started last first, whichever supervisor holds it, each running what is queued and running its `on_stop` function before the next closes, as a block closes its own. An actor's `on_stop` function can therefore call what was started before it: a worker started in `main` can still reach a queue `boot` made. The longest `shutdown_timeout` among their supervisors bounds this phase; when it runs out, the actors still open are canceled as the first phase's work is. An actor the drain closed is not started again, and no actor starts once the second phase has begun, except under `Actor.as_owner` of an actor still open. Such a task closes just before its actor, as in a block, and a supervisor that starts an actor again starts it with none of the tasks its last start had. Boot's deferred calls run after that (§15 *Cleanup and boot failure*). A second interrupt exits at once. When the drain starts, a terminal std::terminal holds in raw mode, or with echo off for a password, is put back in the mode it had before, so a program interrupted there leaves the terminal as it found it ([std::terminal](/reference/terminal/)).
+The program drains every pool and supervisor when `main` returns or the process receives `SIGINT` or `SIGTERM`, in two phases. First, streams close, and each pool's tasks and each supervisor's producers get its `shutdown_timeout`, all at the same time. When a budget runs out, the remaining work is canceled, and shutdown waits up to one second for it to unwind and run its deferred calls before abandoning it, which ends a deferred call still waiting. Actors stay open through this phase, so a task's last calls and changes are answered. Second, the actors of every supervisor close one at a time, the one started last first, whichever supervisor holds it, each running what is queued and running its `on_stop` function before the next closes, as a block closes its own. An actor's `on_stop` function can therefore call what was started before it: a worker started in `main` can still reach a queue `boot` made. The longest `shutdown_timeout` among their supervisors bounds this phase; when it runs out, the actors still open are canceled as the first phase's work is. An actor the drain closed is not started again, and no actor starts once the second phase has begun, except under `Actor.as_owner` of an actor still open. Such an actor closes just before the one it belongs to, as in a block, and a supervisor that starts an actor again starts it with none of what its last start had. Boot's deferred calls run after that (§15 *Cleanup and boot failure*). A second interrupt exits at once. When the drain starts, a terminal std::terminal holds in raw mode, or with echo off for a password, is put back in the mode it had before, so a program interrupted there leaves the terminal as it found it ([std::terminal](/reference/terminal/)).
 
-`SIGINT` and `SIGTERM` belong to the runtime: no program can catch, delay or ignore them, so a program always stops when asked, and one that needs longer to finish gives its supervisors a longer `shutdown_timeout`. `SIGHUP`, `SIGUSR1` and `SIGUSR2`, which ask a running program to do something and keep running, end the program until it subscribes to them; [std::signals](/reference/signals/)'s `signals.stream` makes each arrival a value of a stream instead (*Streams*). `SIGWINCH`, a change in the terminal's size, is ignored until a program subscribes to it, and is then a value the same way. The drain ends those streams as it closes a listener, and a signal that arrives during it is dropped.
+`SIGINT` and `SIGTERM` belong to the runtime: no program can catch, delay or ignore them, so a program always stops when asked, and one that needs longer to finish gives its pools and supervisors a longer `shutdown_timeout`. `SIGHUP`, `SIGUSR1` and `SIGUSR2`, which ask a running program to do something and keep running, end the program until it subscribes to them; [std::signals](/reference/signals/)'s `signals.stream` makes each arrival a value of a stream instead (*Streams*). `SIGWINCH`, a change in the terminal's size, is ignored until a program subscribes to it, and is then a value the same way. The drain ends those streams as it closes a listener, and a signal that arrives during it is dropped.
 
 #### Failures and restarts
 
@@ -11084,7 +11093,7 @@ enum Outcome<T>
 end
 ```
 
-A body that returns `Err(e)` produced a value, so its outcome is `Completed(Err(e))`. `Failed` is a trap (§11 *Traps, `Option` and `Result`*). A supervisor may restart failed work, and never restarts a canceled task, since cancellation is not a failure. [std::supervisors](/reference/supervisors/) has the restart policies and `Supervisor.flush`.
+A body that returns `Err(e)` produced a value, so its outcome is `Completed(Err(e))`. `Failed` is a trap (§11 *Traps, `Option` and `Result`*). A pool or a supervisor may restart failed work, and never restarts a canceled task, since cancellation is not a failure. [std::supervisors](/reference/supervisors/) has the restart policies.
 
 ## 17. Tests
 

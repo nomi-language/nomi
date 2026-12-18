@@ -89,8 +89,7 @@ var infiniteIterTerminals = map[string]iterDrain{
 	"Iter.map_reduce":   {source: iterSourceArg, callback: foldCallbackArg},
 	"String.join":       {source: iterArg{0, "parts"}},
 	"Result.partition":  {source: iterArg{0, "results"}},
-	"Task.spawn_all":    {source: iterArg{1, "source"}},
-	"Task.spawn_each":   {source: iterArg{1, "source"}},
+	"Task.spawn_all_ok": {source: iterSourceArg},
 }
 
 // infiniteIterAdapter is how a std adapter answers from its arguments.
@@ -140,6 +139,7 @@ var infiniteIterAdapters = map[string]iterAdapterRule{
 	"Iter.cycle":       {iterCycles, nil},
 	"Iter.concat":      {iterEither, nil},
 	"Iter.zip":         {iterBoth, nil},
+	"Task.spawn_all":   {iterKeeps, nil},
 }
 
 // InfiniteIterTables lists the names of the std functions the check knows,
@@ -223,8 +223,7 @@ func (c *infiniteIterCheck) terminal(call *ast.Call, piped ast.Node) {
 		Code:    InfiniteIterCode,
 	}
 	// A nested call has no pipe to put a stage in, and a terminal whose
-	// source is not the piped value (`Task.spawn_all`, `Task.spawn_each`) is not
-	// limited by one.
+	// source is not the piped value is not limited by one.
 	if piped != nil && args.at(drain.source) == piped {
 		e.Fix = parser.Replace("Limit with `Iter.take`", line, col, line, col, "Iter.take(todo) |> ")
 	}
@@ -467,6 +466,7 @@ var infiniteIterOwners = map[string]string{
 	"Result":     "std/results",
 	"Task":       "std/tasks",
 	"Supervisor": "std/supervisors",
+	"TaskPool":   "std/supervisors",
 }
 
 // calleeSpan is where call's callee is written: its line, its first column

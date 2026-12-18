@@ -8,6 +8,7 @@ import
     std::instant.Monotonic
     std::tasks.Task
     std::testing.Clock
+    std::timer
     counter.{self, App, count, count_of, next_id}
 end
 
@@ -18,26 +19,19 @@ group "a counter actor"
 
     test "updates from many tasks at once all count"
         results =
-            concurrent scope
-                Task.spawn_all(
-                    scope,
-                    1..=100,
-                    fn _ -> Actor.update(App.counter, fn n -> Ready(n + 1)),
-                    max_running: 16,
-                )
-                |> Task.await_all()
-            end
+            1..=100
+            |> Task.spawn_all(
+                fn _ -> Actor.update(App.counter, fn n -> Ready(n + 1)),
+                max_running: 16,
+            )
+            |> Iter.to_list()
 
         assert Result.collect(results) |> Result.ok?()
         assert count() == Ok(100)
     end
 
     test "get_and_update hands out distinct ids"
-        ids =
-            concurrent scope
-                Task.spawn_all(scope, 1..=50, fn _ -> next_id(), max_running: 8)
-                |> Task.await_all()
-            end
+        ids = 1..=50 |> Task.spawn_all(fn _ -> next_id(), max_running: 8) |> Iter.to_list()
 
         assert Ok(taken) = Result.collect(ids)
         assert Iter.to_set(taken) == Iter.to_set(0..50)
@@ -73,7 +67,7 @@ group "a counter actor"
         counter.crash(App.unrestarted)
         // Queued behind the change that traps: the actor has stopped by the
         // time it would be taken.
-        queued = Task.with_timeout(Duration.seconds(2), fn -> count_of(App.unrestarted))
+        queued = timer.with_timeout(Duration.seconds(2), fn -> count_of(App.unrestarted))
         assert queued == Ok(Err(actors.Error.Stopped))
 
         assert count_of(App.unrestarted) == Err(actors.Error.Stopped)
@@ -85,7 +79,7 @@ group "a counter actor"
         // spends the supervisor's one restart, and it gives up.
         counter.crash(App.once_restarted)
         counter.crash(App.once_restarted)
-        queued = Task.with_timeout(Duration.minutes(1), fn -> count_of(App.once_restarted))
+        queued = timer.with_timeout(Duration.minutes(1), fn -> count_of(App.once_restarted))
         assert queued == Ok(Err(actors.Error.Stopped))
 
         assert count_of(App.once_restarted) == Err(actors.Error.Stopped)

@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 661
-declared-cases 301
+records 662
+declared-cases 300
 failing 68
 C app-fields.md:L13
 E 0
@@ -84,27 +84,13 @@ H 33abd3a7da5ae6c4d6f6c835c38008e1920bc254322c835ca022770812befaee
 T ok greetings / only the audited greeting carries the audit field
 T test result: ok. 1 passed, 0 failed
 T
-C background-work.md:L114
+C background-work.md:L18
 E 0
 N 0
 H 1b4d10fa2f280988543e5e799402da3dccc5875494e353f9522b8c8085ac9ee4
 T order 1 accepted
 T order 1 audited
 T done
-T
-C background-work.md:L403
-E 0
-N 0
-H 372079487d68077d63cb8bb48a65ab9d11d31684a9a9accebfd96e7b5753c527
-T dbg line 47: place_order("cake", -1) = Err(Constraint{kind: Check, name: "orders_price_check", table: Some("orders"), column: Some("price")})
-T sending the receipt for tea
-T
-C background-work.md:L497
-E 0
-N 1
-H 10d6b786d27bbc303bc4d0615d5d71c534fc08ed3b71cfbb4fee9f35ac88e5c9
-T ok a receipt job runs once it is enqueued
-T test result: ok. 1 passed, 0 failed
 T
 C bindings-and-expressions.md:L116
 E 0
@@ -3449,7 +3435,7 @@ H 43d4e6551530ef28b9999096eab53b4c94adb056747d99c43519d2f927f6bb81
 T ok bindings and functions
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L534
+C cheat-sheet.md:L537
 E 0
 N 1
 H a7280413a9dcc66fb588d5b17d2c6fc7da6a1dccdf02b01bcc260d8151ebd48f
@@ -3458,7 +3444,7 @@ T ok greetings / app fields
 T ok greetings / tasks
 T test result: ok. 2 passed, 0 failed
 T
-C cheat-sheet.md:L603
+C cheat-sheet.md:L606
 E 0
 N 1
 H 43911209f40f5e5955ceae3cae77b7a2282d57af2df59c6f8e4eaeb909587d9f
@@ -3568,46 +3554,52 @@ T   |> Iter.map(fn n -> n * n)
 T   |> Iter.sum()
 T   = 50
 T
-C concurrency.md:L126
-E 0
-N 0
-H 2a63e0f906a314aa26de3abb039cd5c1b6f0178dd2e679c3fffc55f4a8c64045
-T dbg line 16: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
-T dbg line 24: all_or_nothing = Err(NotFound{path: "missing.txt"})
-T
-C concurrency.md:L222
+C concurrency.md:L173
 E 0
 N 0
 H 067ee408276469f1b54a56c781f1df2519a7a12857bdcadc47402da5aa86e5ca
 T dbg line 17: outcome = Err("boom")
 T
-C concurrency.md:L285
+C concurrency.md:L258
+E 0
+N 0
+H 764954ce31ad809c333461abe3f68a3f22fa7e08597a9044c99291863d58d712
+T dbg line 13: first = Some("us")
+T dbg line 16: first_two = ["us", "sa"]
+T
+C concurrency.md:L26
+E 0
+N 0
+H e883c68eef3ade0aea112a542d3a259d7c2ad0116d5323bf6921c445ea5c6d90
+T dbg line 11: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
+T dbg line 14: all_or_nothing = Err(NotFound{path: "missing.txt"})
+T
+C concurrency.md:L310
+E 0
+N 0
+H f7d2fbcabcb8775961e6eeab83dc7ccd8dcf50b86991bed76308ee12dad3ffde
+T dbg line 14: timer.with_timeout(limit, fn -> fetch_rates(10)) = Ok("today's rates")
+T dbg line 15: timer.with_timeout(limit, fn -> fetch_rates(5_000)) = Err(TimedOut)
+T
+C concurrency.md:L352
 E 0
 N 0
 H 9359d1016ceeadeca0a5c7b7fcf495f0199a9a4e892c3060f772afd668269584
 T dbg line 17: outcome = Canceled
 T
-C concurrency.md:L34
-E 0
-N 0
-H b748e7e5856cd60b283c64187ec6888130b9d57e34e85bf9e8071d8c577f3ad8
-T dbg line 12: total = 120
-T
-C concurrency.md:L394
-E 0
-N 1
-H ed310501bed51936ce2a4f5dd7c8ce10ce1950c0a78042c5028f55c21aa838cb
-T ok the first to answer / race answers with the fastest and cancels the rest
-T ok the first to answer / with_timeout gives up on an answer that takes too long
-T test result: ok. 2 passed, 0 failed
-T
-C concurrency.md:L473
+C concurrency.md:L403
 E 0
 N 0
 H d619359185de41315e9be336769920442fcbf67d82aca4c628de7b6cad0c0268
 T [10, 11]
 T [20, 21]
 T [30, 31]
+T
+C concurrency.md:L95
+E 0
+N 0
+H 1f9e517aff62ba55fd47afd08306cf3bc8b697d0d2c78957f565022c448e2a34
+T Ada has 3 orders
 T
 C databases.md:L131
 E 0
@@ -5283,14 +5275,14 @@ T dbg line 10: Response.text(found) = Ok("user 7")
 T dbg line 11: Router.serve(router, testing.request(.Get, "/users/ann")).status = Status(404)
 T dbg line 12: "${Route.path_with(user, {id: 8})}" = "/users/8"
 T
-C http.md:L772
+C http.md:L771
 E 0
 N 1
 H b15893906451bcb5240d4d6eef8c96b3a7a0215aa35368c9214a36d2814ef0b4
 T ok the server shouts back
 T test result: ok. 1 passed, 0 failed
 T
-C http.md:L847
+C http.md:L846
 E 0
 N 1
 H 10e6aafdfa1dd5e1fecbb29908ea72d07f631b2e5642f8f83fc0c359ab079271
@@ -5503,6 +5495,20 @@ N 0
 H 87c4ae63ccb8f45794ff04105c98c47cc11b42f1f3757a16296fa256254a4ac8
 T dbg line 2: digits(2026) = 4
 T dbg line 3: sum_to(200_000, 0) = 20000100000
+T
+C jobs.md:L120
+E 0
+N 1
+H 10d6b786d27bbc303bc4d0615d5d71c534fc08ed3b71cfbb4fee9f35ac88e5c9
+T ok a receipt job runs once it is enqueued
+T test result: ok. 1 passed, 0 failed
+T
+C jobs.md:L20
+E 0
+N 0
+H 372079487d68077d63cb8bb48a65ab9d11d31684a9a9accebfd96e7b5753c527
+T dbg line 47: place_order("cake", -1) = Err(Constraint{kind: Check, name: "orders_price_check", table: Some("orders"), column: Some("price")})
+T sending the receipt for tea
 T
 C json-and-dynamic.md:L151
 E 0
@@ -6687,23 +6693,23 @@ T
 C shared-state.md:L169
 E 0
 N 0
-H bb0810c6ee23a0d822ec3beef8ba9da50e45be8d2946e7f95d572a8b52ba3e8b
-T dbg line 40: visits = [Ok("Ada had the key"), Ok("Ben had the key"), Ok("Cy had the key")]
+H c3d2490c7a89516489684944a0b186c8c90ffdeeccdfd0bb1866a934b8535147
+T dbg line 39: visits = [Ok("Ada had the key"), Ok("Ben had the key"), Ok("Cy had the key")]
 T
-C shared-state.md:L22
+C shared-state.md:L19
 E 0
 N 0
-H 4143c72f0691fcaaf4ec4b2bdc3cf7d8d5d95a8679874bd1b0a3805a2a499178
-T dbg line 19: total = Ok(100)
+H cef9e15d5e705e5304a23fbab88fe378219a2fb9c2407a417f4bc20d748a25ef
+T dbg line 19: Actor.get(Config.hits, fn n -> Ready(n)) = Ok(2)
 T
-C shared-state.md:L247
+C shared-state.md:L289
 E 0
 N 1
 H e05e1800862adaa219a8cf62100fe0c371c146e81b00810bc8d8518f9fa08585
 T ok a ticker / it ticks once a second
 T test result: ok. 1 passed, 0 failed
 T
-C shared-state.md:L77
+C shared-state.md:L73
 E 0
 N 1
 H 859becd912cac93f16f4b08ee2331cbdef8b2f2c397e6b2e8b72265db015d6bd

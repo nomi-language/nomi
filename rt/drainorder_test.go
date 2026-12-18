@@ -116,8 +116,8 @@ func (a *testActor) ended() bool {
 func TestDrain_ActorsCloseInReverseOrderOfStartAcrossSupervisors(t *testing.T) {
 	fr, cleanup := supervisorFixture(t)
 	defer cleanup()
-	first := newTestSupervisor(fr, 4, Duration(5*time.Second))
-	second := newTestSupervisor(fr, 4, Duration(5*time.Second))
+	first := newTestSupervisor(fr, Duration(5*time.Second))
+	second := newTestSupervisor(fr, Duration(5*time.Second))
 
 	var log closeLog
 	var actors []*testActor
@@ -176,8 +176,8 @@ func TestDrain_ActorsCloseInReverseOrderOfStartAcrossSupervisors(t *testing.T) {
 func TestDrain_AStoppedFunctionCallsAnEarlierActor(t *testing.T) {
 	fr, cleanup := supervisorFixture(t)
 	defer cleanup()
-	queues := newTestSupervisor(fr, 1, Duration(5*time.Second))
-	workers := newTestSupervisor(fr, 1, Duration(5*time.Second))
+	queues := newTestSupervisor(fr, Duration(5*time.Second))
+	workers := newTestSupervisor(fr, Duration(5*time.Second))
 
 	var log closeLog
 	queue := serveActor(t, fr, queues, "queue", &log, func(f *Frame, v any) {
@@ -213,13 +213,14 @@ func TestDrain_AStoppedFunctionCallsAnEarlierActor(t *testing.T) {
 	}
 }
 
-// TestDrain_AnOrdinaryTaskCallsAnActorInItsGrace: an ordinary task still
+// TestDrain_AnOrdinaryTaskCallsAnActorInItsGrace: a pool's task still
 // running when the drain starts sends to an actor and is answered, since the
 // actors close only after the ordinary tasks have ended.
 func TestDrain_AnOrdinaryTaskCallsAnActorInItsGrace(t *testing.T) {
 	fr, cleanup := supervisorFixture(t)
 	defer cleanup()
-	sup := newTestSupervisor(fr, 2, Duration(5*time.Second))
+	sup := newTestSupervisor(fr, Duration(5*time.Second))
+	pool := newTestPool(fr, 1, Duration(5*time.Second))
 
 	var log closeLog
 	actor := serveActor(t, fr, sup, "actor", &log, func(f *Frame, v any) {
@@ -229,7 +230,7 @@ func TestDrain_AnOrdinaryTaskCallsAnActorInItsGrace(t *testing.T) {
 	draining := make(chan struct{})
 	OnDrain(func() { close(draining) })
 	answered := false
-	SupervisorSpawn(fr, Site{}, sup, func(f *Frame) Unit {
+	TaskPoolSpawn(fr, Site{}, pool, func(f *Frame) Unit {
 		<-draining
 		reply := newQueue(1)
 		if testPut(f, Site{}, actor.inbox, reply) {
@@ -252,7 +253,7 @@ func TestDrain_AnOrdinaryTaskCallsAnActorInItsGrace(t *testing.T) {
 func TestDrain_AStuckActorIsCanceledAtTheBound(t *testing.T) {
 	fr, cleanup := supervisorFixture(t)
 	defer cleanup()
-	sup := newTestSupervisor(fr, 3, Duration(50*time.Millisecond))
+	sup := newTestSupervisor(fr, Duration(50*time.Millisecond))
 
 	var log closeLog
 	early := serveActor(t, fr, sup, "early", &log, nil, nil)
@@ -283,7 +284,7 @@ func TestDrain_AStuckActorIsCanceledAtTheBound(t *testing.T) {
 func TestDrain_AnActorTheDrainClosedIsNotRestarted(t *testing.T) {
 	fr, cleanup := supervisorFixture(t)
 	defer cleanup()
-	sup := SupervisorNewExact(fr, SmallInt(1), Duration(5*time.Second),
+	sup := SupervisorNewExact(fr, Duration(5*time.Second),
 		Restart{Tag: TagPermanent},
 		Backoff{Tag: TagExponential, MaxRestarts: SmallInt(BackoffDefaultMaxRestarts), MaxElapsed: BackoffDefaultMaxElapsed},
 		GiveUp{Tag: TagReport})
@@ -347,8 +348,8 @@ func (a *testActor) endsWithin() bool {
 func TestDrain_HelpersCloseJustBeforeTheirActor(t *testing.T) {
 	fr, cleanup := supervisorFixture(t)
 	defer cleanup()
-	pools := newTestSupervisor(fr, 8, Duration(5*time.Second))
-	workers := newTestSupervisor(fr, 1, Duration(5*time.Second))
+	pools := newTestSupervisor(fr, Duration(5*time.Second))
+	workers := newTestSupervisor(fr, Duration(5*time.Second))
 
 	var log closeLog
 	var mu sync.Mutex
@@ -397,7 +398,7 @@ func TestDrain_HelpersCloseJustBeforeTheirActor(t *testing.T) {
 func TestDrain_AHelperStartsWhileTheActorsClose(t *testing.T) {
 	fr, cleanup := supervisorFixture(t)
 	defer cleanup()
-	sup := newTestSupervisor(fr, 4, Duration(5*time.Second))
+	sup := newTestSupervisor(fr, Duration(5*time.Second))
 
 	var log closeLog
 	reply := func(f *Frame, v any) { testPut(f, Site{}, v.(*queue), int64(1)) }
@@ -442,7 +443,7 @@ func TestDrain_AHelperStartsWhileTheActorsClose(t *testing.T) {
 func TestDrain_AStuckHelperIsCanceledAtTheBound(t *testing.T) {
 	fr, cleanup := supervisorFixture(t)
 	defer cleanup()
-	sup := newTestSupervisor(fr, 4, Duration(50*time.Millisecond))
+	sup := newTestSupervisor(fr, Duration(50*time.Millisecond))
 
 	var log closeLog
 	pool := serveActor(t, fr, sup, "pool", &log, nil, nil)
@@ -478,7 +479,7 @@ func TestDrain_AStuckHelperIsCanceledAtTheBound(t *testing.T) {
 func TestDrain_ARestartedActorStartsWithNoHelpers(t *testing.T) {
 	fr, cleanup := supervisorFixture(t)
 	defer cleanup()
-	sup := SupervisorNewExact(fr, SmallInt(4), Duration(5*time.Second),
+	sup := SupervisorNewExact(fr, Duration(5*time.Second),
 		Restart{Tag: TagTransient},
 		Backoff{Tag: TagExponential, MaxRestarts: SmallInt(1), MaxElapsed: BackoffDefaultMaxElapsed},
 		GiveUp{Tag: TagReport})

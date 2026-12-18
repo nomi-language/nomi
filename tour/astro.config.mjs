@@ -375,6 +375,7 @@ export default defineConfig({
 						{ label: 'Frontends', link: '/frontends/' },
 						{ label: 'Pictures, Animation & Sound', link: '/pictures-animation-and-sound/' },
 						{ label: 'Databases', link: '/databases/' },
+						{ label: 'Jobs', link: '/jobs/' },
 					],
 				},
 				// Short pages for someone who already writes another language.

@@ -17,7 +17,7 @@ import
     std::sql.{self, Conn}
     std::sql::testing.Fake
     std::supervisors.Supervisor
-    std::tasks.Owner
+    std::tasks.ActorOwner
     std::timer
 end
 
@@ -44,12 +44,12 @@ pub struct App
 end
 
 pub fn boot() -> Result<App, String>
-    stores = Supervisor.new(max_running: 5)
+    stores = Supervisor.new()
     store = Memory.new(stores)
     rated_store = Memory.new(stores)
     shared = Memory.new(stores)
     crashed = Memory.new(stores)
-    reports = Supervisor.new(max_running: 1)
+    reports = Supervisor.new()
 
     Ok(App{
         store:,
@@ -71,7 +71,7 @@ pub fn boot() -> Result<App, String>
             poll:        Duration.milliseconds(50),
         ),
         done:  Actor.new(reports, []),
-        fakes: Supervisor.new(max_running: 1),
+        fakes: Supervisor.new(),
     })
 end
 
@@ -172,7 +172,7 @@ impl JobStore for Crashing
         JobStore.prune(store.inner)
     end
 
-    fn watch(store: Crashing, owner: Owner, wake: () -> Unit) -> Unit
+    fn watch(store: Crashing, owner: ActorOwner, wake: () -> Unit) -> Unit
         JobStore.watch(store.inner, owner, wake)
     end
 

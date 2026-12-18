@@ -19,7 +19,7 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 import
     std::actors.Actor
     std::actors.Turn.Ready
-    std::tasks.Owner
+    std::tasks.ActorOwner
 end
 
 /// Why an operation is refused.
@@ -47,7 +47,7 @@ pub opaque type Account Actor<Option<Int>>
     /// A new account, not yet open, whose actor runs under `owner`: a
     /// `concurrent` block's scope or a supervisor. The account works
     /// until its owner ends, and an operation after that traps.
-    pub fn new(owner: Owner) -> Account
+    pub fn new(owner: ActorOwner) -> Account
         Account(Actor.new(owner, None))
     end
 
@@ -208,16 +208,12 @@ test "Can handle concurrent transactions"
             opened = Account.open(account)
 
             transactions =
-                Task.spawn_all(
-                    scope,
-                    1..=1000,
-                    fn _ ->
-                        try Account.deposit(account, 1)
-                        Account.withdraw(account, 1)
-                    end,
-                    max_running: 100,
-                )
-                |> Task.await_all()
+                1..=1000
+                |> Task.spawn_all(max_running: 100, fn _ ->
+                    try Account.deposit(account, 1)
+                    Account.withdraw(account, 1)
+                end)
+                |> Iter.to_list()
 
             (opened, transactions, Account.balance(account))
         end

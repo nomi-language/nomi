@@ -15,7 +15,7 @@
 //# microsecond, as Postgres stores it.
 //#
 //# A task stopped while a statement runs (canceled, or past the time a
-//# `Task.with_timeout` around it gives) stops at the next wait, within a
+//# `timer.with_timeout` around it gives) stops at the next wait, within a
 //# tenth of a second; the statement is canceled on the server and the
 //# connection stays usable. A transaction holds one connection of the pool
 //# until it ends; a transaction inside one is a savepoint. A constraint
@@ -28,7 +28,7 @@ import
     std::actors.Turn.Ready
     std::sql.{self, Conn, Dialect, Row, Statement}
     std::streams.{Emit, Stream}
-    std::tasks.Owner
+    std::tasks.ActorOwner
     postgres
     postgres::config
     postgres::pooled.{self, Db, Level}
@@ -57,7 +57,7 @@ end
 /// (`Actor.as_owner`), so as its owner ends they close just before the pool,
 /// after every actor started before them: a worker's `stopped` function
 /// can still run statements on it.
-pub fn pool(owner: Owner, url: String) -> Conn
+pub fn pool(owner: ActorOwner, url: String) -> Conn
     PgConn{db: pooled.pool(owner, config.parse(url)), level: None}
 end
 
@@ -67,7 +67,7 @@ end
 /// another task sends through the connection meanwhile waits for it;
 /// inside the transaction, use the `Conn` its body was handed. What a
 /// temporary table needs, since it lives on one connection.
-pub fn connect(owner: Owner, url: String) -> Result<Conn, sql.Error>
+pub fn connect(owner: ActorOwner, url: String) -> Result<Conn, sql.Error>
     parsed = config.parse(url) |> try Result.map_err(fn message -> sql.Error.Connection{message:})
     Ok(PgConn{db: try pooled.single(owner, parsed), level: None})
 end
@@ -88,7 +88,7 @@ pub opaque struct Listener
     handle: ListenHandle
 
     /// The next notification, waiting for one as long as it takes. A
-    /// canceled task stops the wait, as does a `Task.with_timeout` around
+    /// canceled task stops the wait, as does a `timer.with_timeout` around
     /// it, and the listener still works. After `close` it is `Err(.Closed)`.
     pub fn wait(listener: Listener) -> Result<Notification, sql.Error>
         h = listener.handle
@@ -117,13 +117,13 @@ pub opaque struct Listener
     /// The listener's notifications as a stream: a task under `owner`, an
     /// app's supervisor or a `concurrent` block's scope, waits for each
     /// and hands it over, at most `buffer` ahead of the reader. Read one
-    /// with `Stream.next`, and wait with a limit with `Task.with_timeout` around
+    /// with `Stream.next`, and wait with a limit with `timer.with_timeout` around
     /// it. A connection that fails is the stream's last value, `Err(e)`;
     /// once the listener is closed, the stream ends after the
     /// notifications it holds. Call it once per listener. `Stream.stop`
     /// ends it at once, and so does its owner ending.
     pub fn stream(
-        owner:    Owner,
+        owner:    ActorOwner,
         listener: Listener,
         buffer:   PositiveInt = 16,
     ) -> Stream<Result<Notification, sql.Error>>
@@ -177,7 +177,7 @@ derive Equatable for Notification
 /// of its own under `owner`, opened now: an unreachable server is
 /// `Err(.Connection)`. A notification sent on the channel from then on
 /// waits for the listener's next `wait`, in the order they were sent.
-pub fn listen(owner: Owner, url: String, channel: String) -> Result<Listener, sql.Error>
+pub fn listen(owner: ActorOwner, url: String, channel: String) -> Result<Listener, sql.Error>
     parsed = config.parse(url) |> try Result.map_err(fn message -> sql.Error.Connection{message:})
     link = try wire.open(owner, parsed)
 

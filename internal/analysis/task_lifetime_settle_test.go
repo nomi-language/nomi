@@ -25,7 +25,7 @@ end
 test "settle"
   concurrent scope
     t = Task.spawn(scope, fn -> 42)
-    hs = Task.spawn_all(scope, [1, 2], job, max_running: 2)
+    hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> job(n))) |> Iter.to_list()
     USE
   end
   assert True
@@ -47,17 +47,17 @@ func notSettled(errs []analysis.TypeError) map[string]analysis.TypeError {
 // is known to be checked.
 func TestTaskLifetime_SettlingPositions_OK(t *testing.T) {
 	for _, tc := range []struct{ name, use string }{
-		{"await and await_all", "_ = Task.await(t)\n    _ = Task.await_all(hs)"},
-		{"outcome and await_all_ok", "_ = Task.outcome(t)\n    _ = Task.await_all_ok(hs)"},
+		{"await, and await mapped over the list", "_ = Task.await(t)\n    _ = hs |> Iter.map(Task.await) |> Iter.to_list()"},
+		{"outcome, and outcome mapped over the list", "_ = Task.outcome(t)\n    _ = Iter.map(hs, Task.outcome) |> Iter.to_list()"},
 		{"cancel, and a settling function as an argument", "Task.cancel(t)\n    Iter.each(hs, Task.cancel)"},
-		{"a handle inside an argument", "_ = Task.await_all([t])\n    _ = Task.await_all(Iter.to_list(hs))"},
+		{"a handle inside an argument", "_ = Iter.map([t], Task.await) |> Iter.to_list()\n    Iter.each(Iter.to_list(hs), Task.cancel)"},
 		{"a lambda that settles its parameter", "Task.cancel(t)\n    Iter.each(hs, fn h -> Task.cancel(h))"},
 		{"a lambda over a destructured parameter", "Task.cancel(t)\n    Iter.each(Iter.with_index(hs), fn (_, h) -> Task.cancel(h))"},
 		{"a capture", "Task.cancel(t)\n    Iter.each(hs, Task.cancel)"},
-		{"a pipe into a settling call", "_ = t |> Task.await()\n    _ = hs |> Task.await_all()"},
+		{"a pipe into a settling call", "_ = t |> Task.await()\n    Iter.each(hs, fn h -> _ = h |> Task.outcome())"},
 		{"a pipe into a call with a settling argument", "Task.cancel(t)\n    hs |> Iter.each(Task.cancel)"},
 		{"a pipe chain", "Task.cancel(t)\n    hs |> Iter.filter(fn _ -> True) |> Iter.each(Task.cancel)"},
-		{"a nested concurrent block", "concurrent _inner\n      _ = Task.await(t)\n      _ = Task.await_all(hs)\n    end"},
+		{"a nested concurrent block", "concurrent _inner\n      _ = Task.await(t)\n      Iter.each(hs, Task.cancel)\n    end"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			errs := analyzeConcurrent(strings.ReplaceAll(settleFixture, "USE", tc.use))
@@ -98,7 +98,7 @@ func TestTaskLifetime_OtherUses_Errors(t *testing.T) {
 		{"a lambda that settles something other than its parameter", "Task.cancel(t)\n    Iter.each(hs, fn _ -> Task.cancel(t))", "hs",
 			"line 21 passes them to `Iter.each`"},
 		{"never used", "Task.cancel(t)", "hs",
-			"Tasks bound to 'hs' are never awaited or canceled; pass them to `Task.await`, `Task.await_all`, `Task.outcome` or `Task.cancel`"},
+			"Tasks bound to 'hs' are never awaited or canceled; pass them to `Iter.map(Task.await)`, or each to `Task.await`, `Task.outcome` or `Task.cancel`"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			errs := analyzeConcurrent(strings.ReplaceAll(settleFixture, "USE", tc.use))
@@ -113,23 +113,46 @@ func TestTaskLifetime_OtherUses_Errors(t *testing.T) {
 			if !strings.Contains(e.Message, tc.says) {
 				t.Errorf("message %q does not contain %q", e.Message, tc.says)
 			}
-			if !strings.Contains(e.Message, "`Task.await`, `Task.await_all`, `Task.outcome` or `Task.cancel`") {
+			if !strings.Contains(e.Message, "`Task.await`, `Task.outcome` or `Task.cancel`") {
 				t.Errorf("message %q does not name the settling functions", e.Message)
 			}
 		})
 	}
 }
 
-// A task a supervisor owns is not held to Rule 2: its handle needs no use.
-func TestTaskLifetime_SupervisedTaskNeedsNoSettling_OK(t *testing.T) {
-	src := `import
-  std::supervisors.Supervisor
-  std::tasks.{Owner, Task}
+// A handle is held to Rule 2 on a pool whose task returns a value, which
+// nobody would read, and on a TaskOwner, which may be a block's scope.
+func TestTaskSettle_AValueOnAPoolOrAnyTaskOnATaskOwnerIsSettled(t *testing.T) {
+	for _, c := range []struct{ owner, body string }{
+		{"pool: TaskPool", "Err(1)"},
+		{"pool: TaskOwner", "Unit"},
+	} {
+		src := `import
+  std::supervisors.TaskPool
+  std::tasks.{Task, TaskOwner}
 end
 
-fn start(sup: Supervisor) -> Int
+fn start(` + c.owner + `) -> String
+    s = Task.spawn(pool, fn -> ` + c.body + `)
+    Task.inspect(s)
+end`
+		if _, ok := notSettled(analyzeConcurrentRaw(src))["s"]; !ok {
+			t.Errorf("%s, body %s: the unsettled handle is not reported", c.owner, c.body)
+		}
+	}
+}
+
+// A task of a Unit body a pool owns is not held to Rule 2: its handle needs
+// no use.
+func TestTaskLifetime_SupervisedTaskNeedsNoSettling_OK(t *testing.T) {
+	src := `import
+  std::supervisors.TaskPool
+  std::tasks.Task
+end
+
+fn start(pool: TaskPool) -> Int
   concurrent scope
-    s = Owner.spawn(sup, fn -> Unit)
+    s = Task.spawn(pool, fn -> Unit)
     _ = Task.inspect(s)
     t = Task.spawn(scope, fn -> 42)
     0

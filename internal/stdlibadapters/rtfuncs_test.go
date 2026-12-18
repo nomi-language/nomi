@@ -81,13 +81,13 @@ type hostCase struct {
 	shapeOnly bool
 }
 
-// idleSupervisor is a Supervisor with no work, spelled `Supervisor` in the
-// recording's argument text, as the VM's IdleSupervisor was.
-type idleSupervisor struct{ s rt.Supervisor }
+// idlePool is a TaskPool with no work, spelled `TaskPool` in the
+// recording's argument text, as the VM's IdleTaskPool is.
+type idlePool struct{ s rt.TaskPool }
 
-func idleSupervisorValue() rt.Supervisor {
+func idlePoolValue() rt.TaskPool {
 	fr := rt.EnterBoot(rt.NewFrame(context.Background()))
-	return rt.SupervisorNewExact(fr, rt.SmallInt(1), rt.DefaultShutdownTimeout, rt.Restart{Tag: 1},
+	return rt.TaskPoolNewExact(fr, rt.SmallInt(1), rt.DefaultShutdownTimeout, rt.Restart{Tag: 1},
 		rt.Backoff{Tag: 1, MaxRestarts: rt.SmallInt(rt.BackoffDefaultMaxRestarts), MaxElapsed: rt.BackoffDefaultMaxElapsed}, rt.GiveUp{Tag: 1})
 }
 
@@ -151,7 +151,7 @@ func newRtFuncsSuite(t *testing.T) *rtFuncsSuite {
 // toRT is the value an adapter receives for a case operand.
 func (p *rtFuncsSuite) toRT(a any) rt.Value {
 	switch x := a.(type) {
-	case idleSupervisor:
+	case idlePool:
 		return x.s
 	default:
 		return x
@@ -249,10 +249,10 @@ func hostArgText(args []any) string {
 	parts := make([]string, len(args))
 	for k, a := range args {
 		switch x := a.(type) {
-		case rt.Supervisor:
-			parts[k] = "<supervisor>"
-		case idleSupervisor:
-			parts[k] = "Supervisor"
+		case rt.TaskPool:
+			parts[k] = "<pool>"
+		case idlePool:
+			parts[k] = "TaskPool"
 		default:
 			parts[k] = rt.RowText(x)
 		}
@@ -616,7 +616,7 @@ func (p *rtFuncsSuite) jsonCases() map[string][]hostCase {
 	return map[string][]hostCase{"json.Json.decode": decode, "json.Json.encode": encode}
 }
 
-// concurrencyCases exercise the five hosts that act on a frame or a
+// concurrencyCases exercise the six hosts that act on a frame or a
 // runtime handle.
 func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 	boot := rt.EnterBoot(rt.NewFrame(context.Background()))
@@ -635,24 +635,27 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 	good := func(limit int64, timeout int64, r, g string) []any {
 		return args(hInt(limit), hDur(timeout), restart(r), exponential(10, int64(15*time.Minute)), giveUp(g))
 	}
+	goodSup := func(timeout int64, r, g string) []any {
+		return args(hDur(timeout), restart(r), exponential(10, int64(15*time.Minute)), giveUp(g))
+	}
 
-	// A supervisor with a task still running, for `unfinished` to count and a flush to wait on.
-	busy := rt.SupervisorNewExact(boot, rt.SmallInt(1), rt.DefaultShutdownTimeout, rt.Restart{Tag: rt.TagTemporary},
+	// A pool with a task still running, for `unfinished` to count and a flush to wait on.
+	busy := rt.TaskPoolNewExact(boot, rt.SmallInt(1), rt.DefaultShutdownTimeout, rt.Restart{Tag: rt.TagTemporary},
 		rt.Backoff{Tag: rt.TagExponential, MaxRestarts: rt.SmallInt(1), MaxElapsed: rt.Duration(time.Minute)}, rt.GiveUp{Tag: rt.TagReport})
 	release := make(chan struct{})
-	rt.SupervisorSpawn(boot, rt.Site{}, busy, func(*rt.Frame) rt.Unit { <-release; return rt.Unit{} })
+	rt.TaskPoolSpawn(boot, rt.Site{}, busy, func(*rt.Frame) rt.Unit { <-release; return rt.Unit{} })
 	p.t.Cleanup(func() {
 		close(release)
-		rt.SupervisorFlush(rt.NewFrame(context.Background()), busy)
+		rt.TaskPoolFlush(rt.NewFrame(context.Background()), busy)
 	})
 	// A canceled TASK frame: timer.sleep on it unwinds the task with rt's
 	// cancellation panic rather than trapping, and both sides must let that
 	// panic through untouched.
 	taskFrame := make(chan *rt.Frame)
 	finish := make(chan struct{})
-	holder := rt.SupervisorNewExact(boot, rt.SmallInt(1), rt.DefaultShutdownTimeout, rt.Restart{Tag: rt.TagTemporary},
+	holder := rt.TaskPoolNewExact(boot, rt.SmallInt(1), rt.DefaultShutdownTimeout, rt.Restart{Tag: rt.TagTemporary},
 		rt.Backoff{Tag: rt.TagExponential, MaxRestarts: rt.SmallInt(1), MaxElapsed: rt.Duration(time.Minute)}, rt.GiveUp{Tag: rt.TagReport})
-	task := rt.SupervisorSpawn(boot, rt.Site{}, holder, func(fr *rt.Frame) rt.Unit {
+	task := rt.TaskPoolSpawn(boot, rt.Site{}, holder, func(fr *rt.Frame) rt.Unit {
 		taskFrame <- fr
 		<-finish
 		return rt.Unit{}
@@ -661,9 +664,9 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 	rt.TaskCancel(task)
 	p.t.Cleanup(func() {
 		close(finish)
-		rt.SupervisorFlush(rt.NewFrame(context.Background()), holder)
+		rt.TaskPoolFlush(rt.NewFrame(context.Background()), holder)
 	})
-	idle := idleSupervisor{idleSupervisorValue()}
+	idle := idlePool{idlePoolValue()}
 
 	return map[string][]hostCase{
 		"timer.sleep": {
@@ -681,7 +684,7 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 			{args: args(hDur(int64(time.Hour))), frame: inTask},
 			{args: args(hBigDur("-100000000000000000000000000000"))},
 		},
-		"supervisors.Supervisor.new_exact": {
+		"supervisors.TaskPool.new_exact": {
 			{args: good(1, 0, "Temporary", "Report"), frame: boot, shapeOnly: true},
 			{args: good(4, int64(time.Second), "Transient", "Exit"), frame: boot, shapeOnly: true},
 			{args: good(2, 5, "Permanent", "Report"), frame: boot, shapeOnly: true},
@@ -689,11 +692,18 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 			{args: good(1, 0, "Temporary", "Report")}, // not in boot
 			{args: args(hInt(1), hDur(0), restart("Temporary"), undeclared, giveUp("Report")), frame: boot},
 		},
-		"supervisors.Supervisor.flush": {
+		"supervisors.Supervisor.new_exact": {
+			{args: goodSup(0, "Temporary", "Report"), frame: boot, shapeOnly: true},
+			{args: goodSup(int64(time.Second), "Transient", "Exit"), frame: boot, shapeOnly: true},
+			{args: goodSup(-1, "Temporary", "Report"), frame: boot},
+			{args: goodSup(0, "Temporary", "Report")}, // not in boot
+			{args: args(hDur(0), restart("Temporary"), undeclared, giveUp("Report")), frame: boot},
+		},
+		"supervisors.TaskPool.flush": {
 			{args: args(idle)},
 			{args: args(busy), frame: inTask},
 		},
-		"supervisors.Supervisor.unfinished": cases(args(idle), args(busy)),
+		"supervisors.TaskPool.unfinished": cases(args(idle), args(busy)),
 	}
 }
 
@@ -973,6 +983,8 @@ func canonText(v rt.Value, shapeOnly bool) string {
 		return fmt.Sprintf("Dynamic(%#v)", x.Inner)
 	case rt.Supervisor:
 		return "Supervisor"
+	case rt.TaskPool:
+		return "TaskPool"
 	case rt.BytesBuilder:
 		return scalar("Builder", fmt.Sprintf("%q", string(rt.BytesBuilderToBytes(x))))
 	case rt.Hasher:

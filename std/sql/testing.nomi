@@ -21,7 +21,7 @@ import
     results.Result.{self, Err, Ok}
     sql.{self, Conn, ConstraintKind, Dialect, Row, Sql, Statement, Value}
     strings.String
-    tasks.{Owner, Task}
+    tasks.{ActorOwner, Task}
     unit.Unit
 end
 
@@ -74,7 +74,7 @@ pub opaque struct Fake
     //! end
     //
     pub fn new(
-        owner:   Owner,
+        owner:   ActorOwner,
         answer:  (Statement, List<Statement>) -> Result<List<Row>, sql.Error> = answer_nothing,
         dialect: Dialect = Dialect.Other("fake"),
     ) -> Fake

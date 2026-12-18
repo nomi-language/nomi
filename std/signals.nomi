@@ -5,12 +5,12 @@
 //# says the terminal changed size. `signals.stream` makes each arrival of
 //# the signals it is given a value of a std::streams `Stream`, so a task
 //# waits for one beside its other work, with a time limit through
-//# `Task.with_timeout`:
+//# `timer.with_timeout`:
 //#
 //# ```nomi
 //# reloads = try signals.stream(scope, [Signal.Hangup])
 //#
-//# case Task.with_timeout(Duration.minutes(1), fn -> Stream.next(reloads))
+//# case timer.with_timeout(Duration.minutes(1), fn -> Stream.next(reloads))
 //#     Ok(Some(_)) -> reload()
 //#     Ok(None)    -> Unit
 //#     Err(_)      -> flush()
@@ -31,6 +31,7 @@
 //# ([Concurrency](/spec/concurrency/)).
 
 import
+    bool.Bool.False
     display.Display
     equatable.Equatable
     iter.Iter
@@ -41,8 +42,8 @@ import
     streams.{Emit, Stream}
     streams::host.Queue
     strings.String
-    supervisors.Supervisor
-    tasks.{Owner, Task}
+    supervisors.TaskPool
+    tasks.{ActorOwner, Task}
     unit.Unit
 end
 
@@ -133,7 +134,7 @@ end
 //!     Err(e)   -> assert String.starts_with?(e, "signals are unsupported: ")
 //! end
 //
-pub fn stream(owner: Owner, wanted: List<Signal>) -> Result<Stream<Signal>, Error>
+pub fn stream(owner: ActorOwner, wanted: List<Signal>) -> Result<Stream<Signal>, Error>
     case host.unsupported()
         Some(reason) -> Err(Error.Unsupported{reason:})
         None         -> Ok(subscribed(owner, wanted))
@@ -141,18 +142,14 @@ pub fn stream(owner: Owner, wanted: List<Signal>) -> Result<Stream<Signal>, Erro
 end
 
 /// Runs `handler` for each arrival of a signal in `wanted`, each as a task
-/// of `supervisor`, as `signals.stream` delivers them. Returns `Ok` when
+/// of `pool`, as `signals.stream` delivers them. Returns `Ok` when
 /// the calling task ends or the program starts shutting down, and
 /// `Err(Error.Unsupported)` where `signals.stream` does.
-pub fn each(
-    wanted:     List<Signal>,
-    handler:    (Signal) -> Unit,
-    supervisor: Supervisor,
-) -> Result<Unit, Error>
+pub fn each(wanted: List<Signal>, handler: (Signal) -> Unit, pool: TaskPool) -> Result<Unit, Error>
     concurrent scope
         case stream(scope, wanted)
             Ok(arrivals) ->
-                Stream.iter(arrivals) |> Iter.each(fn signal -> start(supervisor, handler, signal))
+                Iter.each(arrivals, fn signal -> start(pool, handler, signal))
                 Ok(Unit)
 
             Err(error) ->
@@ -161,8 +158,8 @@ pub fn each(
     end
 end
 
-fn start(supervisor: Supervisor, handler: (Signal) -> Unit, signal: Signal) -> Unit
-    _ = Owner.spawn(supervisor, fn -> handler(signal))
+fn start(pool: TaskPool, handler: (Signal) -> Unit, signal: Signal) -> Unit
+    _ = Task.spawn(pool, fn -> handler(signal))
 end
 
 // The stream of `wanted`'s arrivals, returned once its producer has
@@ -170,8 +167,8 @@ end
 // stream or its owner ending ends it, and a signal that arrives after
 // `stream` returns is a value, never the signal's default action. The
 // producer emits nothing until `stream` has seen it subscribe, so the
-// race below takes no value.
-fn subscribed(owner: Owner, wanted: List<Signal>) -> Stream<Signal>
+// wait below takes no value.
+fn subscribed(owner: ActorOwner, wanted: List<Signal>) -> Stream<Signal>
     names = wanted |> Iter.map(Display.to_string) |> Iter.to_list()
     live: Queue<Unit> = Queue.new(1)
     go: Queue<Unit> = Queue.new(1)
@@ -193,7 +190,11 @@ fn subscribed(owner: Owner, wanted: List<Signal>) -> Stream<Signal>
 
     // On an owner that has ended the producer never runs, and the stream
     // ends at once.
-    Task.race([fn -> wait(live), fn -> ended(arrivals)])
+    _ =
+        [fn -> wait(live), fn -> ended(arrivals)]
+        |> Task.spawn_all(fn body -> body(), max_running: 2, ordered: False)
+        |> Iter.first()
+
     _ = Queue.put?(go, Unit)
     arrivals
 end

@@ -162,3 +162,27 @@ test "a struct holding an Iter compares through its own Equatable"
 
     assert a == b
 end
+
+// A type of the program's own whose elements are any type, Unit and a
+// function among them.
+struct One<T>
+    value: T
+end
+
+impl Iter for One<T>
+    fn each_while?(one: One<T>, yield: (T) -> Bool) -> Bool
+        yield(one.value)
+    end
+end
+
+fn boxed<T>(value: T) -> Iter<T>
+    One{value:}
+end
+
+test "a type's own Iter may yield Unit or functions"
+    assert Iter.to_list(One{value: Unit}) == [Unit]
+    assert Iter.count(boxed(Unit)) == 1
+
+    add = must Iter.first(boxed(fn n: Int -> n + 1))
+    assert add(1) == 2
+end

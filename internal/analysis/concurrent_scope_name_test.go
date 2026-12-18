@@ -8,7 +8,7 @@ import (
 
 // scopeBindingImports is the header of each fixture below: the names a block
 // that binds its Scope is written with.
-const scopeBindingImports = "import\n    std::actors.Actor\n    std::streams.Emit\n    std::tasks.{Owner, Scope, Task}\nend\n\n"
+const scopeBindingImports = "import\n    std::actors.Actor\n    std::streams.Emit\n    std::tasks.{ActorOwner, Scope, Task, TaskOwner}\nend\n\n"
 
 // expectEscape requires errs to hold exactly one EscapesBlockCode error,
 // for what, at line:col, with its message, so a fixture that starts being
@@ -50,7 +50,7 @@ end`, 9, 9},
         other
     end
 end`, 9, 30},
-		{"an actor's state", `fn f(owner: Owner) -> Unit
+		{"an actor's state", `fn f(owner: ActorOwner) -> Unit
     concurrent scope
         _ = Actor.new(owner, scope)
     end
@@ -81,8 +81,8 @@ func TestScopeBinding_TaskHandedToAnotherTaskLeaves(t *testing.T) {
 		name, params, call string
 		col                int
 	}{
-		{"Actor.new", "owner: Owner", "Actor.new(owner, t)", 30},
-		{"named arguments", "owner: Owner", "Actor.new(initial_state: t, owner:)", 38},
+		{"Actor.new", "owner: ActorOwner", "Actor.new(owner, t)", 30},
+		{"named arguments", "owner: ActorOwner", "Actor.new(initial_state: t, owner:)", 38},
 		{"Emit.emit", "out: Emit<Task<Int>>", "Emit.emit(out, t)", 28},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -117,17 +117,17 @@ end`
 	}
 }
 
-// The scope passes to a function that takes an Owner, and a task started on
-// it may be discarded: neither is an escape.
+// The scope passes to a function that takes a TaskOwner, and a task of a
+// Unit body started on it may be discarded: neither is an escape.
 func TestScopeBinding_PassingTheScopeIsNoEscape(t *testing.T) {
-	src := scopeBindingImports + `fn start(owner: Owner)
-    _ = Owner.spawn(owner, fn -> Unit)
+	src := scopeBindingImports + `fn start(owner: TaskOwner)
+    _ = Task.spawn(owner, fn -> Unit)
 end
 
 fn f() -> Int
     concurrent scope
         start(scope)
-        _ = Owner.spawn(scope, fn -> Unit)
+        _ = Task.spawn(scope, fn -> Unit)
         1
     end
 end`

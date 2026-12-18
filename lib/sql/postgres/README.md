@@ -103,7 +103,7 @@ effects --write` writes them into a project's `[effects]` tables.
   given to `exec` is sent as a simple query, which may hold several
   statements, as a migration does.
 - A task that is canceled while a statement runs, by `Task.cancel` or by a
-  `Task.with_timeout` around it, stops within a tenth of a second. The
+  `timer.with_timeout` around it, stops within a tenth of a second. The
   statement is canceled on the server, and the connection stays usable:
   the next statement on it reads what the server still sent for the
   stopped one first.
@@ -119,13 +119,13 @@ effects --write` writes them into a project's `[effects]` tables.
 - `Listener.stream(owner, listener)` is the listener's notifications as
   a `Stream<Result<Notification, Error>>`: a task under the owner, an
   app's supervisor or a `concurrent` block's scope, waits for each and
-  hands it over. `Stream.next` reads the next one, and `Task.with_timeout`
+  hands it over. `Stream.next` reads the next one, and `timer.with_timeout`
   around it waits with a limit:
 
   ```nomi
   notes = Listener.stream(App.workers, listener)
 
-  case Task.with_timeout(Duration.seconds(30), fn -> Stream.next(notes))
+  case timer.with_timeout(Duration.seconds(30), fn -> Stream.next(notes))
       Ok(Some(note)) -> handle(note)
       Ok(None)       -> stop_listening()
       Err(_)         -> poll()

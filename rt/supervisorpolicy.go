@@ -3,7 +3,7 @@ package rt
 import "time"
 
 // The policy vocabulary of `std/supervisors`: the four enums a
-// `Supervisor.new` call names. `Restart` is next door in restart.go.
+// `TaskPool.new` or `Supervisor.new` call names. `Restart` is next door in restart.go.
 //
 // # Why these are here
 //
@@ -81,8 +81,8 @@ const (
 // the built-in one.
 //
 // The zero value cannot arrive from lowered Nomi — a Backoff is materialized
-// only through a construction site, and `Supervisor.new`'s declared default
-// fills both fields — so this covers rt's own callers and a Go embedder.
+// only through a construction site, and `TaskPool.new`'s and `Supervisor.new`'s
+// declared defaults fill both fields — so this covers rt's own callers and a Go embedder.
 func backoffOrDefault(b Backoff) Backoff {
 	if b.Tag != 0 {
 		return b

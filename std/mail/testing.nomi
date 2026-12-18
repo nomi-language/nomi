@@ -42,7 +42,7 @@ import
     results.Result.{self, Err, Ok}
     secret.Secret
     strings.String
-    tasks.{Owner, Task}
+    tasks.{ActorOwner, Task}
     tls.{self, Certificate, ClientConfig, Roots, ServerConfig}
     unit.Unit
 end
@@ -96,7 +96,7 @@ pub opaque struct Memory
     /// A mailer that has sent nothing. It keeps what it sends in an actor
     /// under `owner`, a `concurrent` block's scope or a supervisor, and
     /// once the owner has ended it holds nothing and keeps nothing sent.
-    pub fn new(owner: Owner) -> Memory
+    pub fn new(owner: ActorOwner) -> Memory
         Memory{
             state: Actor.new(owner, State{sent: [], received: []}),
         }

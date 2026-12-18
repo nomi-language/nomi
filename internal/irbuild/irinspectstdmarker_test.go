@@ -3,13 +3,13 @@ package irbuild
 import "testing"
 
 // std's TimedOut marker is inspected alone and inside an Option or a
-// Result, as `Task.with_timeout`'s answer holds it.
+// Result, as `timer.with_timeout`'s answer holds it.
 func TestIRInspectStdMarker_Runs(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
 	}
 	const src = `import std::io
-import std::tasks.TimedOut
+import std::timer.TimedOut
 
 fn main()
     io.inspect(TimedOut)

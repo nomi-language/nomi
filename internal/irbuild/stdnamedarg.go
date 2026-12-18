@@ -22,7 +22,7 @@ import (
 // Arguments are evaluated as written (spec §8 *Evaluation order*; callPlan's
 // order), which is not the order of their slots:
 //
-//	Supervisor.new(shutdown_timeout: D, max_running: 4)
+//	TaskPool.new(shutdown_timeout: D, max_running: 4)
 //	  written    shutdown_timeout, max_running
 //	  evaluation shutdown_timeout, max_running
 //	  SLOT       max_running, shutdown_timeout   (std declares max_running first)
@@ -34,7 +34,7 @@ import (
 // # Two restrictions, both refusals rather than guesses
 //
 //  1. A HOLE NEEDS A DEFAULT. Named arguments can leave a HOLE —
-//     `Supervisor.new(restart: R, max_running: 1)` claims slots 0 and 2 — and
+//     `TaskPool.new(restart: R, max_running: 1)` claims slots 0 and 2 — and
 //     the tour's concurrency chapter writes exactly that hole. A hole over a
 //     parameter with a DEFAULT is filled as any omitted slot is, by a per-slot
 //     accessor built in the DECLARING module's gen. See stdslotfill.go.

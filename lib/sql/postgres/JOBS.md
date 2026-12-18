@@ -37,7 +37,7 @@ once notify_job = Job.new("notify", notify)
 
 pub fn boot() -> Result<App, String>
     url = "postgres://localhost/app"
-    workers = Supervisor.new(max_running: 16)
+    workers = Supervisor.new()
     db = postgres.pool(workers, url)
     defer on error sql.close_quietly(db)
     postgres::jobs.install(db) |> try Result.map_err(fn e -> "${e}")

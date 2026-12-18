@@ -93,7 +93,7 @@ func TestStdGenHostSpecShapeChecksAreLoadBearing(t *testing.T) {
 	if mSpec.nomi != "TimedOut" {
 		t.Fatalf("expected the first marker row to be TimedOut, got %q", mSpec.nomi)
 	}
-	sym := fa.ModuleScope.Lookup("TimedOut")
+	sym := lib.Files["timer"].ModuleScope.Lookup("TimedOut")
 	if sym != nil && sym.Resolved != nil {
 		sym = sym.Resolved
 	}

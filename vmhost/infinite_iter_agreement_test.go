@@ -73,6 +73,7 @@ var infiniteIterCases = []infiniteIterCase{
 	{"chunks", []string{"Iter.chunks"}, pipe("Iter.from(0)", " |> Iter.chunks(3) |> Iter.to_list()"), true},
 
 	{"windows", []string{"Iter.windows"}, pipe("Iter.from(0)", " |> Iter.windows(2) |> Iter.to_list()"), true},
+	{"Task.spawn_all", []string{"Task.spawn_all"}, pipe("Iter.repeat(1)", " |> Task.spawn_all(fn x -> x * 2, max_running: 2) |> Iter.to_list()"), true},
 
 	{"cycle of an infinite source", []string{"Iter.cycle"}, pipe("Iter.from(0)", " |> Iter.cycle() |> Iter.to_list()"), true},
 	{"cycle of a list", []string{"Iter.cycle"}, pipe("[1, 2] |> Iter.cycle()", " |> Iter.to_list()"), true},
@@ -132,11 +133,8 @@ var infiniteIterCases = []infiniteIterCase{
 	{"map_reduce", []string{"Iter.map_reduce"}, pipe("Iter.from(0)", " |> Iter.map_reduce(0, fn s, x -> (s + x, x))"), true},
 	{"String.join", []string{"String.join"}, pipe("Iter.repeat(\"a\")", " |> String.join(\", \")"), true},
 	{"Result.partition", []string{"Result.partition"}, pipe("Iter.repeat(ok)", " |> Result.partition()"), true},
-	{"Task.spawn_all", []string{"Task.spawn_all"}, func(src func(string) string) string {
-		return "concurrent scope\n        Task.spawn_all(scope, " + src("Iter.repeat(1)") + ", fn x -> x * 2, max_running: 2) |> Task.await_all()\n    end"
-	}, true},
-	{"Task.spawn_each", []string{"Task.spawn_each"}, func(src func(string) string) string {
-		return "concurrent scope\n        Task.spawn_each(scope, " + src("Iter.repeat(1)") + ", fn _x -> Unit) |> Iter.count()\n    end"
+	{"Task.spawn_all_ok", []string{"Task.spawn_all_ok"}, func(src func(string) string) string {
+		return "Task.spawn_all_ok(" + src("Iter.repeat(1)") + ", fn x -> if x > 0 then Ok(x) else Err(\"no\"), max_running: 2)"
 	}, true},
 	// Terminals that may stop early.
 	{"find", []string{"Iter.find"}, pipe("Iter.from(0)", " |> Iter.find(fn x -> x > 3)"), false},
@@ -161,11 +159,15 @@ var infiniteIterCases = []infiniteIterCase{
 var infiniteIterRuntimeNames = map[string]string{}
 
 // infiniteIterRuntimeSources is each case whose source the runtime cannot
-// tell apart from another, and the name its trap gives. `Range.naturals()`
-// is the value `Range.from(0)` builds, so the trap names `Range.from`; the
-// checker sees the call and names `Range.naturals`.
-var infiniteIterRuntimeSources = map[string]string{
-	"Range.naturals": "Range.from",
+// tell apart from another: the name its trap gives, and the name the
+// checker gives. `Range.naturals()` is the value `Range.from(0)` builds, so
+// the trap names `Range.from`; the checker sees the call and names
+// `Range.naturals`. `Task.spawn_all`'s walk is an iterator std declares, so
+// the trap names its type, `Spawned`; the checker names the source the
+// walk keeps endless.
+var infiniteIterRuntimeSources = map[string]struct{ runtime, checker string }{
+	"Range.naturals": {"Range.from", "Range.naturals"},
+	"Task.spawn_all": {"Spawned", "Iter.repeat"},
 }
 
 // infiniteIterUntested names the std functions the agreement test does not
@@ -259,11 +261,11 @@ func TestInfiniteIterCheckAgreesWithTheRuntime(t *testing.T) {
 				}
 				trapped = strings.Replace(trapped, "`"+runtimeName+"`", "`"+c.fns[0]+"`", 1)
 			}
-			if runtimeSource, ok := infiniteIterRuntimeSources[c.name]; ok {
-				if !strings.Contains(trapped, "(`"+runtimeSource+"`)") {
-					t.Fatalf("the runtime now traps with %q, not naming `%s`; remove the case from infiniteIterRuntimeSources", trapped, runtimeSource)
+			if source, ok := infiniteIterRuntimeSources[c.name]; ok {
+				if !strings.Contains(trapped, "(`"+source.runtime+"`)") {
+					t.Fatalf("the runtime now traps with %q, not naming `%s`; remove the case from infiniteIterRuntimeSources", trapped, source.runtime)
 				}
-				trapped = strings.Replace(trapped, "(`"+runtimeSource+"`)", "(`"+c.name+"`)", 1)
+				trapped = strings.Replace(trapped, "(`"+source.runtime+"`)", "(`"+source.checker+"`)", 1)
 			}
 			if checked != trapped {
 				t.Fatalf("the checker reports %q where the runtime traps with %q\n%s", checked, trapped, direct)

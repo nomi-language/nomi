@@ -43,8 +43,10 @@ func TestEveryIntrinsicDecidesItsWorld(t *testing.T) {
 
 // The std module a crossing a list names is named by when code outside std
 // makes it is the module that declares it: its file declares a `host fn` of
-// the crossing's name. `dbg` is a form of the language, not a function any
-// module declares, and no list names it.
+// the crossing's name, or of the name the crossing is written as
+// (`vm.task_start` is `Task.spawn` with its handle discarded). `dbg` is a
+// form of the language, not a function any module declares, and no list
+// names it.
 func TestEffectCrossingsNameTheirDeclaringModule(t *testing.T) {
 	crossings := EffectCrossings()
 	if len(crossings) == 0 {
@@ -57,7 +59,11 @@ func TestEffectCrossingsNameTheirDeclaringModule(t *testing.T) {
 			t.Errorf("%s is named std::%s, which has no file: %v", key, std, err)
 			continue
 		}
-		fn := key[strings.LastIndex(key, ".")+1:]
+		name := key
+		if written := NewProgram(nil, nil, io.Discard).hosts[key].written; written != "" {
+			name = written
+		}
+		fn := name[strings.LastIndex(name, ".")+1:]
 		if !regexp.MustCompile(`host fn ` + regexp.QuoteMeta(fn) + `[(<]`).Match(src) {
 			t.Errorf("%s is named std::%s, whose file declares no host fn %s", key, std, fn)
 		}

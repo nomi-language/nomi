@@ -338,7 +338,7 @@ func (c *checker) instCallee(fn ast.Node, subs map[*TypeParam_]Type) (decl any, 
 		if len(d.TypeParams) == 0 || ref.DispatchImpl != nil || base == nil {
 			return nil, "", nil
 		}
-		it := c.calledInterface(fn, base)
+		it := c.fa.calledInterface(fn, base)
 		if it == nil || it.SelfParam == nil || !isInterfaceValue(subs[it.SelfParam]) {
 			return nil, "", nil
 		}

@@ -6,7 +6,7 @@ import
     std::sql.{self, Conn, ConstraintKind, Dialect, Row, Sql, Value}
     std::sql::testing
     std::streams.Stream
-    std::tasks.{Outcome, Owner, Task}
+    std::tasks.{ActorOwner, Outcome, Task}
     std::timer
     std::uuid.Uuid
     postgres.{self, Listener, Notification}
@@ -16,7 +16,7 @@ end
 
 // Every test runs on a fresh database of the process's scratch server,
 // which needs `initdb` and `postgres` on PATH.
-fn fresh(owner: Owner) -> Result<Conn, sql.Error>
+fn fresh(owner: ActorOwner) -> Result<Conn, sql.Error>
     postgres.connect(owner, try postgres.scratch())
 end
 
@@ -322,7 +322,7 @@ test "a listener's stream hands over each notification and ends when it closes"
         notes = Listener.stream(scope, listener)
 
         _ = must Conn.query(db, Sql"SELECT pg_notify('orders', 'one'), pg_notify('orders', 'two')")
-        first = Task.with_timeout(Duration.seconds(30), fn -> Stream.next(notes))
+        first = timer.with_timeout(Duration.seconds(30), fn -> Stream.next(notes))
         second = Stream.next(notes)
         close_quietly(listener)
 
@@ -341,7 +341,7 @@ test "a listener's stream waits with a limit and stops"
         defer close_quietly(listener)
         notes = Listener.stream(scope, listener, buffer: 1)
 
-        waited = Task.with_timeout(Duration.milliseconds(50), fn -> Stream.next(notes))
+        waited = timer.with_timeout(Duration.milliseconds(50), fn -> Stream.next(notes))
         Stream.stop(notes)
 
         assert waited is Err(_)

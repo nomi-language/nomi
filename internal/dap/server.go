@@ -208,7 +208,7 @@ var exceptionFilters = []godap.ExceptionBreakpointsFilter{
 	{Filter: "mainError", Label: "Err from main", Default: true,
 		Description: "Stop when `main` returns `Err`, before it ends."},
 	{Filter: "taskFailure", Label: "Uncaught task failures", Default: false,
-		Description: "Stop where a failed task's fault reaches the code awaiting it (`Task.await`, `Task.await_all`)."},
+		Description: "Stop where a failed task's fault reaches the code awaiting it (`Task.await`)."},
 }
 
 func (s *Server) dispatch(msg godap.Message) {

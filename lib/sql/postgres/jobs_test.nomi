@@ -10,14 +10,18 @@ import
     std::jobs::testing.{self, Opened}
     std::sql.{self, Conn, Row, Sql}
     std::streams.Stream
-    std::tasks.{Owner, Task}
+    std::tasks.{ActorOwner, Task}
+    std::timer
     postgres.{self, Listener, Notification}
 end
 
 // A fresh database of the process's scratch server with the jobs table in
 // it, and a store over a pool of connections to it, so tasks that claim at
 // once use connections of their own.
-fn fresh(owner: Owner, table: String = "nomi_jobs") -> Result<(Conn, JobStore, String), sql.Error>
+fn fresh(
+    owner: ActorOwner,
+    table: String = "nomi_jobs",
+) -> Result<(Conn, JobStore, String), sql.Error>
     url = try postgres.scratch()
     db = postgres.pool(owner, url)
     defer on error sql.close_quietly(db)
@@ -74,10 +78,10 @@ test "an enqueue notifies the table's channel at commit, not before"
 
         during = Conn.transaction(db, fn tx ->
             _ = try jobs.enqueue(store, tx, noop, 1)
-            Ok(Task.with_timeout(Duration.milliseconds(200), fn -> Stream.next(heard)))
+            Ok(timer.with_timeout(Duration.milliseconds(200), fn -> Stream.next(heard)))
         end)
 
-        after = Task.with_timeout(Duration.seconds(5), fn -> Stream.next(heard))
+        after = timer.with_timeout(Duration.seconds(5), fn -> Stream.next(heard))
         assert Result.map(during, Result.err?) == Ok(True)
         assert after == Ok(Some(Ok(Notification{channel: "nomi_jobs", payload: "default"})))
 
@@ -116,7 +120,7 @@ test "a lost listener the watcher no longer holds leaves its listener connected"
         // The listener still hears an enqueue.
         _ = must jobs.enqueue(store, db, noop, 1)
 
-        heard = Task.with_timeout(Duration.seconds(5), fn ->
+        heard = timer.with_timeout(Duration.seconds(5), fn ->
             Actor.get(woken, fn n -> if n > 0 then Ready(Unit) else Wait)
         end)
 
@@ -532,7 +536,7 @@ fn shutdown_program(url: String) -> String
     end
 
     fn boot() -> Result<App, String>
-      db = postgres.pool(Supervisor.new(max_running: 16), "${pooled}")
+      db = postgres.pool(Supervisor.new(), "${pooled}")
       defer on error sql.close_quietly(db)
       store = postgres::jobs.store(db, "${pooled}") |> try Result.map_err(fn e -> "\${e}")
       Ok(App{
@@ -545,7 +549,7 @@ fn shutdown_program(url: String) -> String
           shutdown_timeout: Duration.milliseconds(50),
           logger:           Logger.text(io.stdout),
         ),
-        napping: Actor.new(Supervisor.new(max_running: 1), False),
+        napping: Actor.new(Supervisor.new(), False),
       })
     end
 

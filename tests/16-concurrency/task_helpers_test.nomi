@@ -48,36 +48,26 @@ fn elapsed_seconds(start: Monotonic) -> Int
     Duration.as_seconds(Monotonic.elapsed(start))
 end
 
-group "Task.await_all_ok"
+group "Task.spawn_all_ok"
     clock Clock.Virtual
 
-    test "every Ok answers in the order of the tasks"
+    test "every Ok answers in the order of the source"
         start = Monotonic.now()
-
-        got =
-            concurrent scope
-                Task.spawn_all(scope, [3, 1, 2], fn n -> after(n, Ok(n * 10)), max_running: 3)
-                |> Task.await_all_ok()
-            end
+        got = Task.spawn_all_ok([3, 1, 2], fn n -> after(n, Ok(n * 10)), max_running: 3)
 
         result: Result<List<Int>, String> = got
         assert result == Ok([30, 10, 20])
         assert elapsed_seconds(start) == 3
     end
 
-    test "the first Err to finish answers, not the first in the list"
+    test "the first Err to finish answers, not the first in the source"
         start = Monotonic.now()
 
-        got =
-            concurrent scope
-                Task.spawn_all(
-                    scope,
-                    [(5, Err("late")), (1, Err("early")), (9, Ok(0))],
-                    fn (n, answer) -> after(n, answer),
-                    max_running: 3,
-                )
-                |> Task.await_all_ok()
-            end
+        got = Task.spawn_all_ok(
+            [(5, Err("late")), (1, Err("early")), (9, Ok(0))],
+            fn (n, answer) -> after(n, answer),
+            max_running: 3,
+        )
 
         assert got == Err("early")
         assert elapsed_seconds(start) == 1
@@ -87,10 +77,7 @@ group "Task.await_all_ok"
         start = Monotonic.now()
 
         (got, stopped) = logging(fn stopped ->
-            concurrent scope
-                Task.spawn_all(scope, [10, 2, 30], fn n -> job(n, stopped), max_running: 3)
-                |> Task.await_all_ok()
-            end
+            Task.spawn_all_ok([10, 2, 30], fn n -> job(n, stopped), max_running: 3)
         end)
 
         assert got == Err("two")
@@ -99,14 +86,25 @@ group "Task.await_all_ok"
         assert Iter.sort(stopped) == [2, 10, 30]
     end
 
-    test "no tasks is Ok with no values"
-        got =
-            concurrent scope
-                none: List<Int> = []
+    test "an Err reads no more of the source"
+        (got, started) = logging(fn started ->
+            Task.spawn_all_ok(
+                1..=100,
+                fn n ->
+                    tell(started, n)
+                    if n == 2 then Err(n) else Ok(n)
+                end,
+                max_running: 1,
+            )
+        end)
 
-                Task.spawn_all(scope, none, fn n -> after(n, Ok(n)), max_running: 1)
-                |> Task.await_all_ok()
-            end
+        assert got == Err(2)
+        assert started == [1, 2]
+    end
+
+    test "no source elements is Ok with no values"
+        none: List<Int> = []
+        got = Task.spawn_all_ok(none, fn n -> after(n, Ok(n)), max_running: 1)
 
         result: Result<List<Int>, String> = got
         assert result == Ok([])
@@ -118,15 +116,11 @@ group "Task.await_all_ok"
         ended =
             concurrent scope
                 waiter = Task.spawn(scope, fn ->
-                    concurrent inner_scope
-                        Task.spawn_all(
-                            inner_scope,
-                            [fn -> trap_after(1), fn -> after(9, Ok(0))],
-                            fn run -> run(),
-                            max_running: 2,
-                        )
-                        |> Task.await_all_ok()
-                    end
+                    Task.spawn_all_ok(
+                        [fn -> trap_after(1), fn -> after(9, Ok(0))],
+                        fn run -> run(),
+                        max_running: 2,
+                    )
                 end)
 
                 Task.outcome(waiter)
@@ -138,36 +132,63 @@ group "Task.await_all_ok"
     end
 end
 
-group "Task.race"
+// Runs every body at once and answers the first to finish.
+fn first<T>(bodies: List<() -> T>) -> Option<T>
+    bodies
+    |> Task.spawn_all(fn body -> body(), max_running: 8, ordered: False)
+    |> Iter.first()
+end
+
+group "the first result of an unordered Task.spawn_all"
     clock Clock.Virtual
 
     test "the first body to finish answers"
         start = Monotonic.now()
-        winner = Task.race([fn -> after(5, "five"), fn -> after(2, "two"), fn -> after(9, "nine")])
+        winner = first([fn -> after(5, "five"), fn -> after(2, "two"), fn -> after(9, "nine")])
 
-        assert winner == "two"
+        assert winner == Some("two")
         assert elapsed_seconds(start) == 2
+    end
+
+    test "Iter.take answers with the first few, in the order they finish"
+        start = Monotonic.now()
+
+        winners =
+            [5, 2, 9, 4]
+            |> Task.spawn_all(fn n -> after(n, n), max_running: 4, ordered: False)
+            |> Iter.take(2)
+            |> Iter.to_list()
+
+        assert winners == [2, 4]
+        assert elapsed_seconds(start) == 4
+    end
+
+    test "the functions may return Unit, or a function"
+        assert first([fn -> Unit]) == Some(Unit)
+
+        add = must first([fn -> fn n: Int -> n + 1])
+        assert add(1) == 2
     end
 
     test "the losers are canceled and waited for"
         start = Monotonic.now()
 
         (winner, stopped) = logging(fn stopped ->
-            Task.race([fn -> job(10, stopped), fn -> job(1, stopped), fn -> job(30, stopped)])
+            first([fn -> job(10, stopped), fn -> job(1, stopped), fn -> job(30, stopped)])
         end)
 
-        assert winner == Ok(1)
+        assert winner == Some(Ok(1))
         assert elapsed_seconds(start) == 1
         assert Iter.sort(stopped) == [1, 10, 30]
     end
 
-    test "a body that traps first ends the race with its fault"
+    test "a body that traps first ends the walk with its fault"
         start = Monotonic.now()
 
         ended =
             concurrent scope
                 racer = Task.spawn(scope, fn ->
-                    Task.race([fn -> trap_after(1), fn -> after(5, Ok(5))])
+                    first([fn -> trap_after(1), fn -> after(5, Ok(5))])
                 end)
 
                 Task.outcome(racer)
@@ -179,9 +200,9 @@ group "Task.race"
     end
 
     test "a loser is canceled before it can trap"
-        winner = Task.race([fn -> trap_after(3), fn -> after(1, Ok(1))])
+        winner = first([fn -> trap_after(3), fn -> after(1, Ok(1))])
 
-        assert winner == Ok(1)
+        assert winner == Some(Ok(1))
     end
 
     test "canceling the caller cancels every body"
@@ -190,7 +211,7 @@ group "Task.race"
         (ended, stopped) = logging(fn stopped ->
             concurrent scope
                 racer = Task.spawn(scope, fn ->
-                    Task.race([fn -> job(10, stopped), fn -> job(20, stopped)])
+                    first([fn -> job(10, stopped), fn -> job(20, stopped)])
                 end)
 
                 timer.sleep(Duration.seconds(1))
@@ -205,13 +226,13 @@ group "Task.race"
     end
 end
 
-group "Task.with_timeout"
+group "timer.with_timeout"
     clock Clock.Virtual
 
     test "a body that finishes in time answers Ok"
         start = Monotonic.now()
 
-        assert Task.with_timeout(Duration.seconds(5), fn -> after(2, "done")) == Ok("done")
+        assert timer.with_timeout(Duration.seconds(5), fn -> after(2, "done")) == Ok("done")
         assert elapsed_seconds(start) == 2
     end
 
@@ -219,7 +240,7 @@ group "Task.with_timeout"
         start = Monotonic.now()
 
         (got, stopped) = logging(fn stopped ->
-            Task.with_timeout(Duration.seconds(3), fn -> job(10, stopped))
+            timer.with_timeout(Duration.seconds(3), fn -> job(10, stopped))
         end)
 
         assert got is Err(_)
@@ -231,7 +252,7 @@ group "Task.with_timeout"
         ended =
             concurrent scope
                 waiter = Task.spawn(scope, fn ->
-                    Task.with_timeout(Duration.seconds(5), fn -> trap_after(1))
+                    timer.with_timeout(Duration.seconds(5), fn -> trap_after(1))
                 end)
 
                 Task.outcome(waiter)

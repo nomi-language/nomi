@@ -911,7 +911,10 @@ func stdTypeDeclsOf(f *FileAnalysis) map[ast.Node]bool {
 
 // settleCallees classifies the callee of every call this check recorded
 // (recordCall), once its bodies are checked and the dispatch records are
-// final. A record another check made is that check's: the file's own
+// final. Of the calls whose value nothing reads (checker.discarded), it
+// marks a `Task.spawn` of a Unit body a `_ =` binding discards
+// (ResolvedCall.Unawaited) and reports a `Task.spawn_all`, which would run
+// nothing (unreadBatch). A record another check made is that check's: the file's own
 // calls, when a test is checked against the file afterward
 // (CheckAddedTest), share their records with the file, and this check saw
 // none of the `fn`s declared in those bodies (nestedFuncs).
@@ -921,6 +924,12 @@ func (c *checker) settleCallees() {
 		switch n := n.(type) {
 		case *ast.Call:
 			rc.Callee = c.classifyCallee(n.Func)
+			if by := c.discarded[n]; by != notDiscarded {
+				rc.Unawaited = by == discardedByBinding && spawnsUnitBody(c.fa, n, rc)
+				if e := unreadBatch(n, rc, by); e != nil {
+					c.report(*e)
+				}
+			}
 		case *ast.Then, *ast.Tap:
 			// The stage's function, called with the piped value.
 			rc.Callee = Callee{Kind: CalleeValue}

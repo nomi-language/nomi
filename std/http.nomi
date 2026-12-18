@@ -12,7 +12,7 @@
 //# ```
 //#
 //# Canceling the task a request runs on cancels the request, so a
-//# `Task.with_timeout` around it bounds it. A request also ends after 30
+//# `timer.with_timeout` around it bounds it. A request also ends after 30
 //# seconds, unless its client's `ClientOptions.timeout` says otherwise.
 //# `std::http::testing.run` serves requests with a function instead of the
 //# network, in tests and in the tour. A `Client` made with `Client.new`
@@ -71,8 +71,9 @@ import
     results.Result.{self, Err, Ok}
     secret.Secret
     strings.String
-    supervisors.Supervisor
-    tasks.{Owner, Scope, Task}
+    supervisors.TaskPool
+    tasks.{Scope, Task}
+    timer
     tls
     unit.Unit
     url.{self, Query, Url}
@@ -1673,7 +1674,7 @@ pub enum Error
     Dns {host: String, reason: String}
     Connect {address: String, reason: String}
     Tls {reason: String}
-    /// The client's timeout, the time limit of a `Task.with_timeout` the
+    /// The client's timeout, the time limit of a `timer.with_timeout` the
     /// request runs under, or a transport timeout.
     Timeout {during: String}
     Canceled
@@ -2658,8 +2659,8 @@ pub fn listen(server: Server = Server{}) -> Result<Listener, Error>
 end
 
 /// Serves each request `listener` receives with `handler`, each as a task
-/// of `supervisor`, so its `max_running` bounds the requests served at
-/// once. Returns when the calling task is stopped, as at shutdown, after
+/// of `pool`, so its `max_running` bounds the requests served at once.
+/// Returns when the calling task is stopped, as at shutdown, after
 /// shutting the listener down.
 ///
 /// A handler that has not returned within the server's `request_timeout`
@@ -2667,24 +2668,24 @@ end
 /// `timeout` middleware. The response a handler returns is written after,
 /// with no bound but `write_timeout`, so a long download or a WebSocket
 /// outlives `request_timeout`. The request's task is stopped when the
-/// client goes away. A handler that traps sends a 500. Use a supervisor
-/// that does not restart its tasks (`Restart.Temporary`, the default); a
+/// client goes away. A handler that traps sends a 500. Use a pool that
+/// does not restart its tasks (`Restart.Temporary`, the default); a
 /// restarted handler sends nothing.
 ///
 /// When the program shuts down, at a signal or when `main` returns, the
 /// server stops accepting at once, as `Listener.shutdown` does. The
 /// requests it took run to their end, for up to the server's
-/// `shutdown_timeout` and the supervisor's, and then `serve` returns.
-pub fn serve(listener: Listener, handler: Handler, supervisor: Supervisor) -> Unit
+/// `shutdown_timeout` and the pool's, and then `serve` returns.
+pub fn serve(listener: Listener, handler: Handler, pool: TaskPool) -> Unit
     defer Listener.shutdown(listener)
-    accept(listener, handler, supervisor)
+    accept(listener, handler, pool)
 end
 
-fn accept(listener: Listener, handler: Handler, supervisor: Supervisor) -> Unit
+fn accept(listener: Listener, handler: Handler, pool: TaskPool) -> Unit
     case host.next(listener.handle)
         Some(incoming) ->
-            _ = Owner.spawn(supervisor, fn -> answer(listener, incoming, handler))
-            accept(listener, handler, supervisor)
+            _ = Task.spawn(pool, fn -> answer(listener, incoming, handler))
+            accept(listener, handler, pool)
 
         None ->
             Unit
@@ -3702,7 +3703,7 @@ end
 //
 pub fn timeout(handler: Handler, after: Duration, message: String) -> (Request) -> Response
     fn request ->
-        case Task.with_timeout(after, fn -> ToResponse.to_response(handler(request)))
+        case timer.with_timeout(after, fn -> ToResponse.to_response(handler(request)))
             Ok(response) -> response
             Err(_)       -> Response.error(Status.service_unavailable, message)
         end
@@ -5527,34 +5528,25 @@ end
 
 /// Serves each request `listener` receives with `handler`, each as a task
 /// of a `concurrent` block of its own, and returns once the listener shuts
-/// down and every request it took is served. For a server with no
-/// supervisor, as in a test; a program's server uses `serve` and a
-/// supervisor, whose `max_running` bounds the requests in flight.
+/// down and every request it took is served. For a server with no task
+/// pool, as in a test; a program's server uses `serve` and a pool, whose
+/// `max_running` bounds the requests in flight.
 pub fn serve_here(listener: Listener, handler: Handler) -> Unit
     concurrent scope
-        _ = Task.await_all(take_requests(scope, listener, handler, []))
+        take_requests(scope, listener, handler)
     end
 end
 
 // Starts a task of scope's block for each request listener takes, until it
-// shuts down, and answers their handles, for serve_here to await.
-fn take_requests(
-    scope:    Scope,
-    listener: Listener,
-    handler:  Handler,
-    taken:    List<Task<Unit>>,
-) -> List<Task<Unit>>
+// shuts down. The block waits for them at its end.
+fn take_requests(scope: Scope, listener: Listener, handler: Handler) -> Unit
     case host.next(listener.handle)
         Some(incoming) ->
-            take_requests(
-                scope,
-                listener,
-                handler,
-                [Task.spawn(scope, fn -> answer(listener, incoming, handler)), ..taken],
-            )
+            _ = Task.spawn(scope, fn -> answer(listener, incoming, handler))
+            take_requests(scope, listener, handler)
 
         None ->
-            taken
+            Unit
     end
 end
 

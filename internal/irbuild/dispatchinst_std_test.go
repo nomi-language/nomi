@@ -21,7 +21,7 @@ const stdDispatchProgram = `import
     std::io
     std::sql.{self, Conn, Dialect, Row, Sql, Statement}
     std::sql::testing.{self, Fake}
-    std::tasks.Owner
+    std::tasks.ActorOwner
 end
 
 struct Wrapped
@@ -58,7 +58,7 @@ impl Conn for Wrapped
     end
 end
 
-fn opened(owner: Owner) -> Result<Wrapped, sql.Error>
+fn opened(owner: ActorOwner) -> Result<Wrapped, sql.Error>
     Ok(Wrapped{inner: Fake.new(owner, answer: testing.conformance_answer)})
 end
 
@@ -100,7 +100,7 @@ func TestDispatchInst_AStdModulesAskReachesTheProgramsImplementor(t *testing.T) 
 		}
 		linked := false
 		for _, m := range res.linkedMods {
-			linked = linked || strings.HasSuffix(m.Name(), "sql/testing.nomi")
+			linked = linked || strings.HasSuffix(filepath.ToSlash(m.Name()), "sql/testing.nomi")
 		}
 		if linked == own {
 			t.Fatalf("own %t: the program links the kept lowering of std/sql/testing: %t", own, linked)
@@ -130,11 +130,11 @@ func TestDispatchInst_AStdModulesAskReachesAnImplementorInAFileLoweredOnItsOwn(t
     std::io
     std::sql
     std::sql::testing.{self, Fake}
-    std::tasks.Owner
+    std::tasks.ActorOwner
     wrapped.Wrapped
 end
 
-fn opened(owner: Owner) -> Result<Wrapped, sql.Error>
+fn opened(owner: ActorOwner) -> Result<Wrapped, sql.Error>
     Ok(Wrapped{inner: Fake.new(owner, answer: testing.conformance_answer)})
 end
 

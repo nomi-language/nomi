@@ -12,17 +12,17 @@ import (
 // share: a field to replace, functions that read it and a task.
 const closureAppFieldsHeader = `import
     std::io
-    std::supervisors.Supervisor
+    std::supervisors.TaskPool
     std::tasks.Task
 end
 
 struct App
     label:   String
-    workers: Supervisor
+    workers: TaskPool
 end
 
 fn boot() -> Result<App, String>
-    Ok(App{label: "base", workers: Supervisor.new(max_running: 1)})
+    Ok(App{label: "base", workers: TaskPool.new(max_running: 1)})
 end
 
 fn label() -> String
@@ -186,16 +186,13 @@ end
 `, "body made\ndeferred made deferring\n"},
 		{"a supervised task runs under the fields its body kept", `
 fn main()
-    task = Owner.spawn(App.workers, fn -> io.print("supervised ${label()}"))
+    task = Task.spawn(App.workers, fn -> io.print("supervised ${label()}"))
     Task.await(task)
 end
 `, "supervised base\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := closureAppFieldsHeader + tc.body
-			if strings.Contains(tc.body, "Owner.spawn") {
-				src = strings.Replace(src, "std::tasks.Task\n", "std::tasks.{Owner, Task}\n", 1)
-			}
 			if got := runOutput(t, src); got != tc.want {
 				t.Errorf("got:\n%s\nwant:\n%s", got, tc.want)
 			}

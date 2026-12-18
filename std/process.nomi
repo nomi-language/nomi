@@ -472,7 +472,7 @@ end
 
 // Waits up to grace for child to end, and kills it, with its group, when
 // it has not. The kill runs in a task of its own, since a canceled wait
-// does not return until the child ends: `Task.with_timeout` around the wait
+// does not return until the child ends: `timer.with_timeout` around the wait
 // would wait for the child to end before it could kill it.
 fn wait_up_to(child: Child, grace: Duration)
     concurrent scope

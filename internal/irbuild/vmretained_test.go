@@ -20,6 +20,7 @@ import (
 	"path/filepath"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -1163,6 +1164,26 @@ func vmProbe(ctx context.Context, e vmProbeEntry, w *vmProbeWatch) vmProbeResult
 	return vmProbeResult{err: lastErr}
 }
 
+// vmProbeDirs returns a function that moves the test to a new empty
+// directory. In one directory for all of them, whether fs.watch("s") found
+// a file depended on the functions probed before it: one leaves "s" behind
+// where a file it left open cannot be removed, as on Windows.
+func vmProbeDirs(t *testing.T) func() {
+	root := t.TempDir()
+	t.Chdir(root)
+	n := 0
+	return func() {
+		n++
+		dir := filepath.Join(root, strconv.Itoa(n))
+		if err := os.Mkdir(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chdir(dir); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
 // TestIRRetainedPopulationRuns runs every function the builder retains over
 // the corpus on the VM and holds each outcome bucket to its pin.
 func TestIRRetainedPopulationRuns(t *testing.T) {
@@ -1172,8 +1193,9 @@ func TestIRRetainedPopulationRuns(t *testing.T) {
 	// Every retained function runs on made-up arguments, and a String argument
 	// is "s": a corpus body that writes a file (15-app-and-defer's
 	// `write_all(path, tasks)`) writes one named "s". The calls run from a
-	// temporary directory so a relative path lands there, not in this package.
-	t.Chdir(t.TempDir())
+	// temporary directory so a relative path lands there, not in this package,
+	// each function from an empty one.
+	nextDir := vmProbeDirs(t)
 
 	shapes := map[string]int{}
 	failures := map[string][]string{}
@@ -1181,6 +1203,7 @@ func TestIRRetainedPopulationRuns(t *testing.T) {
 	total, ran := 0, 0
 	var unimplemented []string
 	for _, e := range entries {
+		nextDir()
 		fn := e.fn
 		total++
 		for _, b := range fn.Blocks() {
@@ -1624,19 +1647,19 @@ func vmFirstWords(s string, n int) string {
 }
 
 // vmHandleLeaves are values no literal in a retained body's parameters
-// builds: an idle Supervisor, which std's flush bodies receive, an empty
+// builds: an idle TaskPool, which std's flush bodies receive, an empty
 // Map, which a generic body handing its parameters to Map.get receives as
 // both the map and the key, an empty Reader and standard output, which
 // std/io's stream bodies hand to their host calls, and a File that is not
 // open, which File's bodies hand to theirs (each answers Closed). A `Type<T>`
 // witness is typed per parameter (vmLeafForType).
 //
-// Each is a vmBuildLeaf, built where the probe runs: the supervisor joins
+// Each is a vmBuildLeaf, built where the probe runs: the pool joins
 // rt's supervisor registry, and a probe in a virtual-time bubble
 // (vmInBubble) must hold one its own bubble created and drains.
 func vmHandleLeaves() []any {
 	return []any{
-		vmBuildLeaf(vm.IdleSupervisor),
+		vmBuildLeaf(vm.IdleTaskPool),
 		vmBuildLeaf(vmEmptyMap),
 		vmBuildLeaf(func() any { return rt.ReaderFromText("") }),
 		vmBuildLeaf(func() any { return rt.IOStdout() }),

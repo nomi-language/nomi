@@ -1,75 +1,50 @@
-//# `Supervisor.flush` waits for a supervisor's tasks and not for the actor
-//# it holds beside them: the actor runs until the program drains. The actor
-//# takes none of the supervisor's `max_running` slots, so a supervisor of
-//# one slot that holds an actor still runs its tasks.
+//# `TaskPool.flush` waits for a pool's tasks and not for the actor they
+//# write to, which a supervisor holds until the program drains.
 
 import
-    std::actors.Actor
     std::duration.Duration
-    std::supervisors.Supervisor
-    std::tasks.{Owner, Task, TimedOut}
+    std::supervisors.TaskPool
+    std::tasks.Task
     std::testing.Clock
-    std::timer
-    one_slot.{self, OneSlot}
+    std::timer.{self, TimedOut}
     shared.{self, Shared, record, written}
 end
 
-group "a supervisor that holds an actor"
+group "a pool whose tasks write to an actor"
     clock Clock.Virtual
 
     boot shared.boot()
 
     test "flush waits for the tasks and not for the actor"
-        _ = Owner.spawn(Shared.audit, fn -> record(1))
-        _ = Owner.spawn(Shared.audit, fn -> record(2))
+        _ = Task.spawn(Shared.audit, fn -> record(1))
+        _ = Task.spawn(Shared.audit, fn -> record(2))
 
-        Supervisor.flush(Shared.audit)
+        TaskPool.flush(Shared.audit)
         assert written() == 3
     end
 
-    test "with only the actor, flush returns at once"
-        assert Task.with_timeout(Duration.seconds(5), fn -> Supervisor.flush(Shared.audit))
+    test "with no task, flush returns at once"
+        assert timer.with_timeout(Duration.seconds(5), fn -> TaskPool.flush(Shared.audit))
             == Ok(Unit)
     end
 
-    test "a task started on the actor's owner is waited for"
-        _ = Owner.spawn(Actor.as_owner(Shared.written), fn -> record(5))
-
-        Supervisor.flush(Shared.audit)
-        assert written() == 5
-    end
-
     test "work a flushed task spawns is waited for"
-        _ = Owner.spawn(Shared.audit, fn ->
+        _ = Task.spawn(Shared.audit, fn ->
             timer.sleep(Duration.milliseconds(10))
-            _ = Owner.spawn(Shared.audit, fn -> record(4))
+            _ = Task.spawn(Shared.audit, fn -> record(4))
         end)
 
-        Supervisor.flush(Shared.audit)
+        TaskPool.flush(Shared.audit)
         assert written() == 4
     end
 
     test "a flush given up on cancels nothing"
-        _ = Owner.spawn(Shared.audit, fn -> record(6))
+        _ = Task.spawn(Shared.audit, fn -> record(6))
 
-        assert Task.with_timeout(Duration.milliseconds(5), fn -> Supervisor.flush(Shared.audit))
+        assert timer.with_timeout(Duration.milliseconds(5), fn -> TaskPool.flush(Shared.audit))
             == Err(TimedOut)
 
-        Supervisor.flush(Shared.audit)
+        TaskPool.flush(Shared.audit)
         assert written() == 6
-    end
-end
-
-group "a supervisor of one slot that holds an actor"
-    clock Clock.Virtual
-
-    boot one_slot.boot()
-
-    test "the actor takes no slot, so the tasks run"
-        _ = Owner.spawn(OneSlot.audit, fn -> one_slot.record(1))
-        _ = Owner.spawn(OneSlot.audit, fn -> one_slot.record(2))
-
-        Supervisor.flush(OneSlot.audit)
-        assert one_slot.written() == Ok(3)
     end
 end

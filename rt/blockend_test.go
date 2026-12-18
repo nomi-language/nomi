@@ -8,7 +8,7 @@ import (
 )
 
 // A block's normal end (ScopeFinish) lets a task ScopeServe started
-// finish, as std::tasks' `Owner.serve` for a Scope relies on, and fails with the
+// finish, as std::tasks' `ActorOwner.serve` for a Scope relies on, and fails with the
 // first task failure no code observed. A block that unwinds (ScopeExit
 // alone) does neither.
 
@@ -49,6 +49,31 @@ func TestScopeFinish_DrainsARegisteredTaskBeforeTheCancel(t *testing.T) {
 	if h.tag != TagCompleted {
 		t.Errorf("the task settled as tag %d, want TagCompleted (%d)", h.tag, TagCompleted)
 	}
+}
+
+// TestScopeFinish_ACancelThatStoppedTheTaskFirstUnwinds: a cancel from
+// outside the block stops its task, which settles before the block's end
+// waits for it. The block unwinds as canceled, rather than finishing with
+// its task stopped halfway.
+func TestScopeFinish_ACancelThatStoppedTheTaskFirstUnwinds(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	task := NewFrame(ctx)
+	task.inTask = true
+	fr := EnterScope(task)
+	h := ScopeStart(fr, Site{}, ScopeOf(fr), func(task *Frame) Unit {
+		<-task.Context().Done()
+		CancelIfDone(task)
+		return Unit{}
+	})
+	cancel()
+	waitLatches(nil, wait{kind: waitTask}, &h.t.end)
+	defer func() {
+		if _, stopped := recover().(canceled); !stopped {
+			t.Error("the block finished normally, with its task stopped by the block's own cancel")
+		}
+		ScopeExit(fr, Site{})
+	}()
+	ScopeFinish(fr, Site{})
 }
 
 // TestScopeExit_DoesNotDrainWhileUnwinding: ScopeExit alone, the unwinding
