@@ -126,9 +126,9 @@ pub opaque struct Limiter
     pub fn take(limiter: Limiter) -> Result<Bool, actors.Error>
         Actor.get_and_update(limiter.tokens, fn tokens ->
             if tokens > 0 then
-                (True, tokens - 1)
+                {answer: True, new_state: tokens - 1}
             else
-                (False, 0)
+                {answer: False, new_state: 0}
             end
         end)
     end
@@ -162,8 +162,8 @@ test result: ok. 1 passed, 0 failed
 
 `take` has to do two things: find out whether a token is left, and remove
 one. It uses `Actor.get_and_update`, which does both in one step. Its
-function returns a pair. The first part is the answer for the caller, and
-the second is the new state.
+function returns two things by name: `answer` is what the caller gets back,
+and `new_state` is what the actor holds from then on.
 
 Doing it in one step matters. Suppose `take` called `Actor.get` and then
 `Actor.update`. Two callers could both read "one token left" before either
@@ -185,8 +185,8 @@ someone has the key, the next person has to wait for it to come back.
 `Actor.wait` is for this. Its function looks at the state and returns one of
 two things:
 
-- `Ready((answer, new_state))`, when it can answer. The pair is the same one
-  `Actor.get_and_update` returns.
+- `Ready({answer: ..., new_state: ...})`, when it can answer. The two fields
+  are the ones `Actor.get_and_update` returns.
 - `Wait`, when it can't yet. The caller waits, and the actor runs the
   function again each time the state changes.
 
@@ -208,7 +208,7 @@ opaque struct Desk
     fn borrow(desk: Desk) -> Result<String, actors.Error>
         Actor.wait(desk.keys, fn keys ->
             case keys
-                [key, ..rest] -> Ready((key, rest))
+                [key, ..rest] -> Ready({answer: key, new_state: rest})
                 []            -> Wait
             end
         end)
@@ -254,8 +254,8 @@ Your function may be run several times before it returns `Ready`. So it
 should only look at the state and decide. It shouldn't print or do other
 work.
 
-`Actor.wait` always returns a pair. To wait and only read, give the state
-back unchanged: `Ready((answer, state))`.
+`Actor.wait` always gives both fields. To wait and only read, give the state
+back unchanged as `new_state`.
 
 `give_back` uses one more function, `Actor.send`. `send` doesn't wait for the
 actor to make the change. It puts the change in the actor's queue and
@@ -269,8 +269,8 @@ Those are all five ways to use an actor:
 | --- | --- | --- |
 | `Actor.get` | The answer | For the answer |
 | `Actor.update` | The new state | Until the change is made |
-| `Actor.get_and_update` | `(answer, new_state)` | For the answer |
-| `Actor.wait` | `Ready((answer, new_state))` or `Wait` | Until the function returns `Ready` |
+| `Actor.get_and_update` | `{answer: ..., new_state: ...}` | For the answer |
+| `Actor.wait` | `Ready({answer: ..., new_state: ...})` or `Wait` | Until the function returns `Ready` |
 | `Actor.send` | The new state | Not at all |
 
 The first four are named *calls*, because the caller waits.
