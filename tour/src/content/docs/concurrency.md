@@ -444,32 +444,45 @@ values, and it runs that function as a task:
 
 ```nomi-run
 import
-    std::io
+    std::duration.Duration
     std::streams.{Emitter, Stream}
+    std::timer
 end
 
-// Hands over each page of results as it fetches it.
-fn fetch_pages(out: Emitter<List<Int>>)
-    Iter.each(1..=3, fn page ->
-        Emitter.emit(out, [page * 10, page * 10 + 1])
+// Hands over each page of names as soon as it has it.
+fn fetch_pages(out: Emitter<List<String>>)
+    Iter.each(1..=3, fn number ->
+        Emitter.emit(out, fetch_page(number))
     end)
+end
+
+// Stands in for a slow request to a search service.
+fn fetch_page(number: Int) -> List<String>
+    timer.sleep(Duration.milliseconds(20))
+
+    case number
+        1 -> ["Ada", "Ben"]
+        2 -> ["Cy", "Dee"]
+        _ -> ["Eve"]
+    end
 end
 
 fn main()
     concurrent scope
         pages = Stream.new(scope, buffer: 1, fetch_pages)
-        Iter.each(pages, fn page -> io.print("${page}"))
+        Iter.each(pages, fn page -> dbg page)
     end
 end
 ```
 <!-- expect
-[10, 11]
-[20, 21]
-[30, 31]
+dbg line 28: page = ["Ada", "Ben"]
+dbg line 28: page = ["Cy", "Dee"]
+dbg line 28: page = ["Eve"]
 -->
 
-`fetch_pages` calls `Emitter.emit` once for each page, and `main` reads the
-pages as they come.
+The search has three pages of names, and each takes a while to fetch.
+`fetch_pages` calls `Emitter.emit` with each page as soon as it has it.
+`main` prints the first page while the second is still being fetched.
 
 `buffer: 1` means `fetch_pages` can be one page ahead of `main`. After that
 it waits until `main` has read a page. So a slow reader slows the producer
@@ -483,13 +496,13 @@ other `Iter` functions. One thing differs from a list: a stream gives each
 value only once. After `Iter.take(pages, 2)`, the next read gets the third
 page.
 
-`Task.spawn_all` takes any `Iter`, so it takes a stream too. This adds up
+`Task.spawn_all` takes any `Iter`, so it takes a stream too. This saves
 each page in a task of its own, two pages at a time:
 
 ```nomi
 Stream.new(scope, buffer: 1, fetch_pages)
-|> Task.spawn_all(total, max_running: 2)
-|> Iter.to_list()
+|> Task.spawn_all(save_page, max_running: 2)
+|> Iter.run()
 ```
 
 `Task.spawn_all` doesn't read the whole stream first. It takes a page when
