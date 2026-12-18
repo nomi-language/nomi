@@ -111,7 +111,6 @@ together:
 ```nomi-run
 import
     std::duration.Duration
-    std::io
     std::tasks.Task
     std::timer
 end
@@ -124,7 +123,7 @@ fn main()
             "${Task.await(name)} has ${Task.await(orders)} orders"
         end
 
-    io.print(summary)
+    dbg summary
 end
 
 // Each stands in for a slow query.
@@ -139,7 +138,7 @@ fn count_orders(_id: Int) -> Int
 end
 ```
 <!-- expect
-Ada has 3 orders
+dbg line 15: summary = "Ada has 3 orders"
 -->
 
 Each lookup takes 50 ms. The two run at the same time, so the whole block
