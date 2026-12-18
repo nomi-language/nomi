@@ -23,4 +23,4 @@ schema_path = "debug_adapter_schemas/Nomi.json"
 
 [grammars.nomi]
 repository = "https://github.com/nomi-language/tree-sitter-nomi"
-rev = "e7daafec0a0e40ae3b0d498468efd5696c0fa7bc"
+rev = "ef205e551c690f3795bc1f8395172e9452c1fd51"
