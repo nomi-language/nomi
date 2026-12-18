@@ -11,8 +11,8 @@ build on it:
 
 - [Background Work](/background-work/) is for work that goes on after your
   function returns.
-- [Shared State](/shared-state/) is for a value that several tasks read and
-  change, such as a counter or a cache.
+- [Shared State](/shared-state/) is for state that changes while the program
+  runs, such as a counter or a cache.
 
 ## One function over a list
 

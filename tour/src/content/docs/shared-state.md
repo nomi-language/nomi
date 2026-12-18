@@ -3,10 +3,10 @@ title: "Shared State"
 description: "Keep state that several tasks share and change in an actor: one task that holds the state and runs each change in turn, behind a type of your own."
 ---
 
-Tasks share values freely, because no value can change. Some things do have
-to change while several tasks use them: a hit counter, a cache, a rate
-limiter's tokens. Nomi has no variable you can assign twice, and app fields
-are fixed once `boot` returns. So you give that state to an *actor*.
+No value in Nomi can change: there is no variable you can assign twice, and
+app fields are fixed once `boot` returns. Some things do have to change while
+a program runs, such as a hit counter, a cache or a rate limiter's tokens. You
+give that state to an *actor*.
 
 ## One task holds the state
 
