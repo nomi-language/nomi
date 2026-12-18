@@ -33,10 +33,10 @@ import
 end
 
 fn main()
-    paths = ["b.txt", "a.txt", "missing.txt"]
-
-    counts = paths |> Task.spawn_all(words, max_running: 8) |> Iter.to_list()
-    dbg counts
+    ["b.txt", "a.txt", "missing.txt"]
+    |> Task.spawn_all(words, max_running: 8)
+    |> Iter.to_list()
+    |> dbg
 end
 
 // How many words a file holds.
@@ -56,7 +56,11 @@ on the mat
 a dog
 ```
 <!-- expect
-dbg line 11: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
+dbg line 11:
+  ["b.txt", "a.txt", "missing.txt"]
+  |> Task.spawn_all(words, max_running: 8)
+  |> Iter.to_list()
+  = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
 -->
 
 - The results come in the order of the list, whichever call finished first.
@@ -84,7 +88,7 @@ users |> Task.spawn_all(send_welcome, max_running: 8) |> Iter.each(fn _ -> Unit)
 one `Err` makes the rest useless. With the same files:
 
 ```nomi
-all_or_nothing = paths |> Task.spawn_all_ok(words, max_running: 8)
+["b.txt", "a.txt", "missing.txt"] |> Task.spawn_all_ok(words, max_running: 8)
 // Err(NotFound{path: "missing.txt"})
 ```
 
