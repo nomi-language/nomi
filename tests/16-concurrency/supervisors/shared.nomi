@@ -4,7 +4,6 @@
 
 import
     std::actors.Actor
-    std::actors.Turn.Ready
     std::duration.Duration
     std::io
     std::supervisors.{Supervisor, TaskPool}
@@ -25,11 +24,11 @@ end
 // run the change.
 pub fn record(id: Int) -> Unit
     timer.sleep(Duration.milliseconds(20))
-    _ = Actor.update(Shared.written, fn total -> Ready(total + id))
+    _ = Actor.update(Shared.written, fn total -> total + id)
 end
 
 pub fn written() -> Int
-    must Actor.get(Shared.written, fn total -> Ready(total))
+    must Actor.get(Shared.written, fn total -> total)
 end
 
 fn main()

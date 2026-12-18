@@ -25,7 +25,6 @@
 
 import
     std::actors.{self, Actor}
-    std::actors.Turn.Ready
     std::sql.{self, Conn, Dialect, Row, Statement}
     std::streams.{Emitter, Stream}
     std::tasks.ActorOwner
@@ -94,7 +93,7 @@ pub opaque struct Listener
         h = listener.handle
         if closing?(h) then return Err(sql.Error.Closed)
 
-        case Actor.get_and_update(h.turn, fn _ -> Ready((heard(h), Unit)))
+        case Actor.get_and_update(h.turn, fn _ -> (heard(h), Unit))
             Ok(answer)                      -> answer
             Err(actors.Error.Stopped)       -> Err(sql.Error.Closed)
             Err(actors.Error.Trapped(trap)) -> wire.retrapped(trap)
@@ -105,10 +104,10 @@ pub opaque struct Listener
     /// ends with `Err(.Closed)`. Closing it again does nothing.
     pub fn close(listener: Listener) -> Result<Unit, sql.Error>
         h = listener.handle
-        _ = Actor.update(h.state, fn state -> Ready({..state, closing: True}))
+        _ = Actor.update(h.state, fn state -> {..state, closing: True})
 
         // Once the running wait, if any, has seen the listener closing.
-        _ = Actor.update(h.turn, fn _ -> Ready(wire.close(h.link)))
+        _ = Actor.update(h.turn, fn _ -> wire.close(h.link))
         Actor.stop(h.state)
         Actor.stop(h.turn)
         Ok(Unit)
@@ -232,12 +231,12 @@ end
 // Whether `close` has been called on the listener: its state says so, or
 // `close` has stopped it.
 fn closing?(h: ListenHandle) -> Bool
-    Actor.get(h.state, fn state -> Ready(state.closing)) != Ok(False)
+    Actor.get(h.state, fn state -> state.closing) != Ok(False)
 end
 
 // Whether a `wait` is waiting on the server now; for this module's tests.
 fn listener_waiting?(listener: Listener) -> Bool
-    Actor.get(listener.handle.state, fn state -> Ready(state.waiting)) == Ok(True)
+    Actor.get(listener.handle.state, fn state -> state.waiting) == Ok(True)
 end
 
 impl Conn for PgConn

@@ -16,7 +16,6 @@ import (
 
 const funcTypeArgActorImports = `import
     std::actors.Actor
-    std::actors.Turn.Ready
     std::io
     std::supervisors.{Restart, Supervisor}
 end
@@ -31,7 +30,7 @@ end
 // funcTypeArgRead asks the actor for its function and applies it to 0.
 const funcTypeArgRead = `
 fn read(actor: Actor<(Int) -> Int>) -> Option<Int>
-    Actor.get(actor, fn f -> Ready(f(0))) |> Result.to_option()
+    Actor.get(actor, fn f -> f(0)) |> Result.to_option()
 end
 `
 
@@ -218,7 +217,6 @@ func TestIRFuncTypeArg_ATestGroupBootsTheActor(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "counter_test.nomi")
 	src := `import
     std::actors.Actor
-    std::actors.Turn.Ready
     std::supervisors.{Restart, Supervisor}
 end
 ` + funcTypeArgApp + funcTypeArgRead + `

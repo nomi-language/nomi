@@ -47,7 +47,6 @@ func (f *finishAnyway) table(*hostadapt.Env) (map[string]hostadapt.Func, error) 
 
 const withinRaceProgram = `import
     std::actors.{self, Actor}
-    std::actors.Turn.Ready
     std::duration.Duration
     std::tasks.Task
     std::timer.{self, TimedOut}
@@ -101,7 +100,7 @@ end
 fn borrow(pool: Actor<Int>, delay: Int) -> Result<Int, actors.Error>
     Actor.get_and_update(pool, on_undelivered: fn lent, _ -> lent - 1, fn lent ->
         timer.sleep(Duration.milliseconds(delay))
-        Ready((lent + 1, lent + 1))
+        (lent + 1, lent + 1)
     end)
 end
 
@@ -131,7 +130,7 @@ pub fn pool_after_borrows_within(rounds: Int) -> (Int, Int)
             |> Iter.filter(fn x -> x)
             |> Iter.count()
 
-        (must Actor.get(pool, fn lent -> Ready(lent)), borrowed)
+        (must Actor.get(pool, fn lent -> lent), borrowed)
     end
 end
 

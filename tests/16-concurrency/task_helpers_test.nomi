@@ -2,7 +2,6 @@
 // so an elapsed time says which task the helper waited for.
 import
     std::actors.Actor
-    std::actors.Turn.Ready
     std::duration.Duration
     std::instant.Monotonic
     std::tasks.{Failure, Outcome, Task}
@@ -40,7 +39,7 @@ fn logging<T, R>(body: (Actor<List<T>>) -> R) -> (R, List<T>)
     concurrent scope
         log: Actor<List<T>> = Actor.new(scope, [])
         value = body(log)
-        (value, must Actor.get(log, fn entries -> Ready(entries)))
+        (value, must Actor.get(log, fn entries -> entries))
     end
 end
 

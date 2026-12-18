@@ -77,7 +77,7 @@ fn main()
     greeting =
         concurrent scope
             a: actors.Actor<String> = actors.Actor.new(scope, "hi")
-            must actors.Actor.get(a, fn s -> actors.Turn.Ready(Some(s)))
+            must actors.Actor.get(a, fn s -> Some(s))
         end
 
     io.print(greeting)

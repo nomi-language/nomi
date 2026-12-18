@@ -2,7 +2,6 @@
 // value it ends with.
 import
     std::actors.{self, Actor}
-    std::actors.Turn.Ready
     std::duration.Duration
     std::instant.Monotonic
     std::tasks.{ActorOwner, Outcome, Task}
@@ -12,7 +11,7 @@ import
 end
 
 fn report(to: Actor<List<Int>>, sum: Int) -> Unit
-    _ = Actor.update(to, fn list -> Ready([..list, sum]))
+    _ = Actor.update(to, fn list -> [..list, sum])
 end
 
 // Reports `sum` once `wait` has passed.
@@ -48,7 +47,7 @@ group "an actor's start and end"
                     _ = Actor.send(total, fn sum -> sum + 7)
                 end
 
-                (Monotonic.elapsed(start), Actor.get(closed, fn sums -> Ready(sums)))
+                (Monotonic.elapsed(start), Actor.get(closed, fn sums -> sums))
             end
 
         assert ended == Duration.seconds(1)
@@ -65,7 +64,7 @@ group "an actor's start and end"
                 // The actor ends while the block's body still runs: a sleep
                 // ends once every task waits.
                 timer.sleep(Duration.milliseconds(1))
-                (Actor.get(closed, fn sums -> Ready(sums)), Actor.send(total, fn sum -> sum + 4))
+                (Actor.get(closed, fn sums -> sums), Actor.send(total, fn sum -> sum + 4))
             end
 
         assert seen == Ok([3])
@@ -85,7 +84,7 @@ group "an actor's start and end"
                     end
                 end)
 
-                (Task.outcome(work), Actor.get(closed, fn sums -> Ready(sums)))
+                (Task.outcome(work), Actor.get(closed, fn sums -> sums))
             end
 
         assert Outcome.Failed(_) = outcome
@@ -102,7 +101,7 @@ group "an actor's start and end"
             concurrent outer
                 closed = Actor.new(outer, [])
                 total = Actor.new(kept, 0, on_stop: fn sum -> report(closed, sum))
-                (Actor.send(total, fn sum -> sum + 1), Actor.get(closed, fn sums -> Ready(sums)))
+                (Actor.send(total, fn sum -> sum + 1), Actor.get(closed, fn sums -> sums))
             end
 
         assert sent == Err(actors.Error.Stopped)
@@ -129,7 +128,7 @@ group "an actor's start and end"
                     end
                 end)
 
-                (Task.outcome(work), Actor.get(closed, fn sums -> Ready(sums)))
+                (Task.outcome(work), Actor.get(closed, fn sums -> sums))
             end
 
         assert closed == Ok([5])
@@ -151,12 +150,12 @@ group "an actor's start and end"
                             end,
                         )
 
-                        got = Actor.get(counter, fn n -> Ready(n))
-                        _ = Actor.update(answered, fn _ -> Ready(Some(got)))
+                        got = Actor.get(counter, fn n -> n)
+                        _ = Actor.update(answered, fn _ -> Some(got))
                     end
                 end)
 
-                (Task.outcome(work), Actor.get(answered, fn got -> Ready(got)))
+                (Task.outcome(work), Actor.get(answered, fn got -> got))
             end
 
         assert Outcome.Failed(_) = outcome
@@ -179,6 +178,6 @@ group "an actor its supervisor restarts"
 
         // A minute is long past the end of the last start.
         timer.sleep(Duration.minutes(1))
-        assert Actor.get(App.stops, fn counts -> Ready(counts)) == Ok([7])
+        assert Actor.get(App.stops, fn counts -> counts) == Ok([7])
     end
 end

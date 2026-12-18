@@ -14,7 +14,6 @@ import std::tls.{self, Certificate, ClientConfig, ClientHello, ConnectionState, 
 import std::tasks.Task
 import std::url.Url
 import std::actors.Actor
-import std::actors.Turn.Ready
 import std::duration.Duration
 import std::timer
 
@@ -29,13 +28,13 @@ end
 
 // note adds event to what the hooks saw.
 fn note(events: Actor<List<String>>, event: String)
-    _ = Actor.update(events, fn seen -> Ready(seen + [event]))
+    _ = Actor.update(events, fn seen -> seen + [event])
 end
 
 // shut_down? answers whether on_shutdown has run, waiting up to tries
 // times 10 ms for it, since it runs on the task serving.
 fn shut_down?(events: Actor<List<String>>, tries: Int) -> Bool
-    seen = Actor.get(events, fn es -> Ready(Iter.any_match?(es, fn e -> e == "shutdown"))) |> Result.with_default(False)
+    seen = Actor.get(events, fn es -> Iter.any_match?(es, fn e -> e == "shutdown")) |> Result.with_default(False)
     if seen or tries == 0 then
         seen
     else
@@ -94,7 +93,7 @@ fn main()
     refused = Client.fetch(refusing, Request{url:}) |> Result.map(fn _ -> "fetched") |> Result.map_err(fn e -> String.contains?("${e}", "no thanks"))
     io.print("refused ${refused}")
     Listener.shutdown(listener)
-    io.print("hello seen ${Actor.get(hooks, fn es -> Ready(Iter.find(es, fn x -> String.starts_with?(x, "hello "))))}")
+    io.print("hello seen ${Actor.get(hooks, fn es -> Iter.find(es, fn x -> String.starts_with?(x, "hello ")))}")
     io.print("shutdown seen ${shut_down?(hooks, 500)}")
 
     upgrades = must http.listen(Server{address: "127.0.0.1:0"})

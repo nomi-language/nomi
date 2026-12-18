@@ -18,7 +18,7 @@ end
 pub fn wait_forever() -> Option<Int>
   concurrent scope
     silent = Actor.new(scope, Unit)
-    Actor.get(silent, fn _ -> Wait as Turn<Int>) |> Result.to_option()
+    Actor.wait(silent, fn _ -> Wait as Turn<(Int, Unit)>) |> Result.to_option()
   end
 end
 

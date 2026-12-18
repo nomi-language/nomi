@@ -2,7 +2,6 @@
 // background work the groups run.
 import
     std::actors.Actor
-    std::actors.Turn.Ready
     std::duration.Duration
     std::io
     std::supervisors.{Supervisor, TaskPool}
@@ -59,7 +58,7 @@ end
 // they arrive, so a report made before this call is in the answer. Each
 // test gets a fresh app value from `boot`, so the alerts are its own.
 pub fn alerts() -> List<String>
-    must Actor.get(Config.alerts, fn seen -> Ready(seen))
+    must Actor.get(Config.alerts, fn seen -> seen)
 end
 
 pub fn boot() -> Result<Config, String>

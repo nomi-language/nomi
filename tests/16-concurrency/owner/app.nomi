@@ -4,7 +4,6 @@
 
 import
     std::actors.Actor
-    std::actors.Turn.Ready
     std::io
     std::supervisors.{Supervisor, TaskPool}
     std::tasks.{Task, TaskOwner}
@@ -27,11 +26,11 @@ pub fn report(owner: TaskOwner, seen: Actor<Int>, n: Int) -> Task<Unit>
 end
 
 fn put(seen: Actor<Int>, n: Int) -> Unit
-    _ = Actor.update(seen, fn _ -> Ready(n))
+    _ = Actor.update(seen, fn _ -> n)
 end
 
 fn main()
     seen = Actor.new(Config.services, 0)
     Task.await(report(Config.workers, seen, 3))
-    io.print("${Actor.get(seen, fn n -> Ready(n))}")
+    io.print("${Actor.get(seen, fn n -> n)}")
 end

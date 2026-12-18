@@ -1,6 +1,5 @@
 import
     std::actors.Actor
-    std::actors.Turn.Ready
     std::duration.Duration
     std::sql.{self, Conn, Row, Sql}
     std::tasks.Task
@@ -34,12 +33,12 @@ test "a pool runs a statement beside an open transaction on another connection"
                     (Task.await(read), Task.await(wrote))
                 end
 
-            _ = Actor.update(kept, fn _ -> Ready(Some((tx, beside))))
+            _ = Actor.update(kept, fn _ -> Some((tx, beside)))
             Err(sql.Error.Timeout)
         end)
 
         assert rolled_back == Err(sql.Error.Timeout)
-        assert Ok(Some((tx, beside))) = Actor.get(kept, fn k -> Ready(k))
+        assert Ok(Some((tx, beside))) = Actor.get(kept, fn k -> k)
         assert beside == (Ok(0), Ok(1)) or beside == (Ok(1), Ok(1))
         assert n_of(db, Sql"SELECT count(*) AS n FROM t WHERE n = 2") == Ok(1)
         assert n_of(db, Sql"SELECT count(*) AS n FROM t WHERE n = 1") == Ok(0)

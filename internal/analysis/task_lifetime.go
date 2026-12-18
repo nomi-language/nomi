@@ -495,7 +495,7 @@ type handOff struct {
 // caller there: a value a stream's producer emits to its reader; the
 // function of a call or a change, which an actor runs on its task, and
 // again after later changes while it answers `Wait`; the `on_undelivered` of
-// `Actor.get_and_update`, which turns an answer nobody read into a change
+// `Actor.get_and_update` and `Actor.wait`, which turns an answer nobody read into a change
 // the actor runs; and the state an actor starts with, which lives as long
 // as its owner, and the functions it runs as it starts, starts
 // again and ends.
@@ -507,6 +507,7 @@ var handOffs = []handOff{
 	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "get"}, leaves: []string{"read"}},
 	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "update"}, leaves: []string{"change"}},
 	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "get_and_update"}, leaves: []string{"change", "on_undelivered"}},
+	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "wait"}, leaves: []string{"change", "on_undelivered"}},
 	{fn: StdFunc{Module: "std/streams", Owner: "Emitter", Name: "emit"}, leaves: []string{"value"}},
 }
 

@@ -68,7 +68,6 @@ func TestIRGroupGaps_CallAndOptionEqualityInASubject(t *testing.T) {
 
 const irGroupGapsTaskSource = `import
     std::actors.Actor
-    std::actors.Turn.Ready
     std::duration.Duration
     std::supervisors.{Supervisor, TaskPool}
     std::tasks.{Outcome, Task}
@@ -82,7 +81,7 @@ pub struct App
 end
 
 fn report(message: String) -> Unit
-    case Actor.update(App.alerts, fn seen -> Ready(seen + [message]))
+    case Actor.update(App.alerts, fn seen -> seen + [message])
         Ok(_)  -> Unit
         Err(_) -> Unit
     end
@@ -98,8 +97,8 @@ fn take() -> Option<String>
     App.alerts
     |> Actor.get_and_update(fn seen ->
         case seen
-            [first, ..rest] -> Ready((Some(first), rest))
-            []              -> Ready((None, []))
+            [first, ..rest] -> (Some(first), rest)
+            []              -> (None, [])
         end
     end)
     |> Result.with_default(None)

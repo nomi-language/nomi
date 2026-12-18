@@ -16,7 +16,6 @@ func TestIRSupervisor_CompletePrograms(t *testing.T) {
 	for _, tc := range []struct{ name, src, want string }{
 		{"concurrency.md:L452", `import
   std::actors.Actor
-  std::actors.Turn.Ready
   std::supervisors.{Supervisor, TaskPool}
   std::tasks.Task
   std::duration.Duration
@@ -39,7 +38,7 @@ end
 fn record_audit(id: Int) -> Unit
   // Stands in for the slow part — a write, an API call.
   timer.sleep(Duration.milliseconds(50))
-  case Actor.update(Config.written, fn total -> Ready(total + id))
+  case Actor.update(Config.written, fn total -> total + id)
     Ok(_) -> Unit
     Err(_) -> Unit
   end
@@ -54,7 +53,7 @@ end
 // order the two tasks got there, so it reads the sum rather than each
 // id and claiming an order.
 fn audited_total() -> Int
-  read = fn total: Int -> Ready(total)
+  read = fn total: Int -> total
   sum = Actor.get(Config.written, read)
   Result.with_default(sum, 0)
 end
@@ -281,7 +280,6 @@ end
 // is replaced by the std/tasks import each program needs.
 const irSupervisorBatchHeader = `import
   std::actors.Actor
-  std::actors.Turn.Ready
   std::supervisors.{Supervisor, TaskPool}
 TASKS  std::duration.Duration
   std::timer
@@ -297,7 +295,7 @@ fn boot() -> Result<App, String>
 end
 
 fn record(id: Int) -> Unit
-  case Actor.update(App.seen, fn sum -> Ready(sum + id))
+  case Actor.update(App.seen, fn sum -> sum + id)
     Ok(_) -> Unit
     Err(_) -> Unit
   end
@@ -309,7 +307,7 @@ end
 
 // The actor sums the ids in whichever order the tasks got there.
 fn total(n: Int) -> Int
-  if n == 0 then 0 else Actor.get(App.seen, fn sum -> Ready(sum)) |> Result.with_default(0)
+  if n == 0 then 0 else Actor.get(App.seen, fn sum -> sum) |> Result.with_default(0)
 end
 `
 

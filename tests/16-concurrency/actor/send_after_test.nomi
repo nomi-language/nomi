@@ -11,7 +11,7 @@ import
 end
 
 fn report(to: Actor<List<Int>>, n: Int) -> Unit
-    _ = Actor.update(to, fn list -> Ready([..list, n]))
+    _ = Actor.update(to, fn list -> [..list, n])
 end
 
 // An actor that runs the changes `echo` makes.
@@ -34,12 +34,12 @@ end
 
 // What `seen` holds.
 fn all_of(seen: Actor<List<Int>>) -> Result<List<Int>, actors.Error>
-    Actor.get(seen, fn ns -> Ready(ns))
+    Actor.get(seen, fn ns -> ns)
 end
 
 // Waits until a stamp has arrived, and takes the oldest not yet read.
 fn next(stamps: Actor<List<Duration>>) -> Result<Duration, actors.Error>
-    Actor.get_and_update(stamps, fn arrived ->
+    Actor.wait(stamps, fn arrived ->
         case arrived
             [first, ..rest] -> Ready((first, rest))
             []              -> Wait

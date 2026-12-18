@@ -67,7 +67,7 @@ pub fn crash<T>(actor: Actor<T>) -> Unit
 end
 
 fn trap_on_second(starts: Actor<Int>) -> Unit
-    if Actor.get_and_update(starts, fn n -> Ready((n + 1, n + 1))) == Ok(2) then
+    if Actor.get_and_update(starts, fn n -> (n + 1, n + 1)) == Ok(2) then
         _ = must String.to_int("none")
     end
 end
@@ -75,19 +75,19 @@ end
 fn trap_at_first(closed: Actor<List<Int>>, n: Int) -> Unit
     if n == 0 then return Unit
 
-    if Actor.get_and_update(closed, fn ns -> Ready((ns, [..ns, n]))) == Ok([]) then
+    if Actor.get_and_update(closed, fn ns -> (ns, [..ns, n])) == Ok([]) then
         _ = must String.to_int("none")
     end
 end
 
 // The ticks of the ticker, over all its starts.
 pub fn ticks() -> Result<Int, actors.Error>
-    Actor.get(App.ticker, fn n -> Ready(n))
+    Actor.get(App.ticker, fn n -> n)
 end
 
 // Waits until `key` is free and takes it.
 pub fn take(key: String) -> Result<String, actors.Error>
-    Actor.get_and_update(App.keys, fn keys ->
+    Actor.wait(App.keys, fn keys ->
         if List.contains?(keys, key) then Ready((key, List.remove(keys, key))) else Wait
     end)
 end

@@ -8,7 +8,6 @@
 
 import
     actors.Actor
-    actors.Turn.Ready
     bool.Bool.{self, False, True}
     display.Display
     duration.Duration
@@ -207,14 +206,14 @@ impl Conn for Fake
     fn close(conn: Fake) -> Result<Unit, sql.Error>
         _ = Actor.update(conn.state, fn state ->
             if state.closed then
-                Ready(state)
+                state
             else
-                Ready({
+                {
                     ..state,
                     log:    old + ["CLOSE"],
                     levels: Iter.take(old, 1) |> Iter.to_list(),
                     closed: True,
-                })
+                }
             end
         end)
 
@@ -321,14 +320,14 @@ end
 // whichever Conn of the fake sends it, and answers what `change` gives
 // back. A fake whose owner has ended is closed.
 fn changed<T>(fake: Fake, change: (State) -> (Result<T, sql.Error>, State)) -> Result<T, sql.Error>
-    Actor.get_and_update(fake.state, fn state -> Ready(change(state)))
+    Actor.get_and_update(fake.state, change:)
     |> Result.with_default(Err(sql.Error.Closed))
 end
 
 // The fake's state, closed and empty once its owner has ended.
 fn peek(fake: Fake) -> State
     ended = State{log: [], statements: [], levels: [], next_id: 0, closed: True}
-    Actor.get(fake.state, fn state -> Ready(state)) |> Result.with_default(ended)
+    Actor.get(fake.state, fn state -> state) |> Result.with_default(ended)
 end
 
 // Where the level `id` stands among the open ones, as `depth` says, or why
@@ -384,7 +383,7 @@ fn run(fake: Fake, statement: Statement) -> Result<List<Row>, sql.Error>
 
     if result is Ok(_) then
         _ = Actor.update(fake.state, fn state ->
-            Ready({..state, levels: with_effect(old, statement)})
+            {..state, levels: with_effect(old, statement)}
         end)
     end
 
@@ -751,14 +750,14 @@ fn keeping<T>(handles: Actor<List<Conn>>, body: (Conn) -> Result<T, sql.Error>) 
     Conn
 ) -> Result<T, sql.Error>
     fn tx ->
-        _ = Actor.update(handles, fn conns -> Ready(conns + [tx]))
+        _ = Actor.update(handles, fn conns -> conns + [tx])
         body(tx)
     end
 end
 
 // The Conns the bodies added to `handles`, in order.
 fn handed(handles: Actor<List<Conn>>) -> List<Conn>
-    Actor.get(handles, fn conns -> Ready(conns)) |> Result.with_default([])
+    Actor.get(handles, fn conns -> conns) |> Result.with_default([])
 end
 
 // Runs body on conn as a function that holds a connection does: the close
@@ -943,14 +942,14 @@ fn checks() -> List<(String, (Conn) -> Result<Unit, String>)>
 
                         stop =
                             fn _: Row ->
-                                _ = Actor.update(calls, fn count -> Ready(count + 1))
+                                _ = Actor.update(calls, fn count -> count + 1)
                                 False
                             end
 
                         ran = Conn.each_row(conn, read_all(), stop)
 
                         Result.map(ran, fn _ ->
-                            Actor.get(calls, fn n -> Ready(n)) |> Result.with_default(0)
+                            Actor.get(calls, fn n -> n) |> Result.with_default(0)
                         end)
                     end
 

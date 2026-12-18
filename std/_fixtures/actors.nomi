@@ -6,7 +6,6 @@
 
 import
     actors.Actor
-    actors.Turn.Ready
     int.Int
     results.Result.{self, Err, Ok}
     strings.String
@@ -30,7 +29,7 @@ pub fn count(named: Named, times: Int) -> String
             counter = Counter{actor: Actor.new(scope, (named, 0))}
             bump(counter, times)
 
-            Actor.get(counter.actor, fn held -> Ready(held))
+            Actor.get(counter.actor, fn held -> held)
             |> Result.map(fn held -> "${Named.name(held.first)} ${held.second}")
         end
 
@@ -43,7 +42,7 @@ end
 // Counts `times` more in `counter`'s actor.
 fn bump(counter: Counter, times: Int)
     if times > 0 then
-        _ = Actor.update(counter.actor, fn (named, n) -> Ready((named, n + 1)))
+        _ = Actor.update(counter.actor, fn (named, n) -> (named, n + 1))
         bump(counter, times - 1)
     end
 end
