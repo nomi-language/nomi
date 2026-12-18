@@ -160,7 +160,13 @@ The compiler holds you to two rules. You must await or cancel every task you
 start, and a task can't be passed out of its block. Together they mean that
 when the block ends, none of its tasks are still running.
 
-`Task.spawn_all` didn't need a block because it opens one itself.
+A function takes an owner when what it starts is still running after the
+call returns. `Task.spawn` returns right away and its task runs on, so you
+tell it who owns the task.
+
+`Task.spawn_all` took no owner. Its tasks run only while you read its
+results, and they are all finished when the reading is done. Nothing is left
+for an owner to look after.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
