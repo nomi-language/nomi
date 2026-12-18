@@ -3,8 +3,10 @@ title: "Concurrency"
 description: "Run work at the same time: one function over a list, a few different things in a `concurrent` block, what happens when a task goes wrong, and how to stop work early."
 ---
 
-A *task* is a function that runs at the same time as the code that started
-it. Tasks are cheap, so a program can run thousands of them.
+A program often has several things it could do at the same time: read three
+files, or ask two services and wait for both. In Nomi each one runs as a
+*task*, a function that runs at the same time as the code that started it.
+Tasks are cheap, so a program can run thousands of them.
 
 This page covers work that ends before your function returns. Two pages
 build on it:
