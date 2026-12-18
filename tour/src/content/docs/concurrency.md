@@ -474,10 +474,51 @@ down, and pages never pile up in memory.
 When the block ends, `fetch_pages` is stopped. So `main` can read only the
 first two pages and leave, without waiting for the rest to be fetched.
 
-You can pass a stream to `Iter.each`, `Iter.map`, `Task.spawn_all` and the
+A stream is an `Iter`, so you can pass it to `Iter.each`, `Iter.map` and the
 other `Iter` functions. One thing differs from a list: a stream gives each
 value only once. After `Iter.take(pages, 2)`, the next read gets the third
 page.
+
+### A task for each value
+
+`Task.spawn_all` takes any `Iter`, so it takes a stream too. This program
+adds up each page in a task of its own, two pages at a time:
+
+```nomi-run
+import
+    std::streams.{Emit, Stream}
+    std::tasks.Task
+end
+
+fn fetch_pages(emit: Emit<List<Int>>)
+    Iter.each(1..=3, fn page ->
+        Emit.emit(emit, [page * 10, page * 10 + 1])
+    end)
+end
+
+fn total(page: List<Int>) -> Int
+    Iter.sum(page)
+end
+
+fn main()
+    totals =
+        concurrent scope
+            Stream.new(scope, buffer: 1, fetch_pages)
+            |> Task.spawn_all(total, max_running: 2)
+            |> Iter.to_list()
+        end
+
+    dbg totals
+end
+```
+<!-- expect
+dbg line 24: totals = [21, 41, 61]
+-->
+
+`Task.spawn_all` doesn't read the whole stream first. It takes a page when
+one of its two places is free, so `fetch_pages` is never far ahead of the
+work. That makes it safe on a stream with no end, such as incoming
+connections.
 
 Some std functions give you a stream.
 [`signals.stream`](/reference/signals/) is a stream of the signals the
