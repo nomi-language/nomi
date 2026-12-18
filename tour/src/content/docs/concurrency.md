@@ -342,21 +342,21 @@ import
     std::timer
 end
 
-// Stands in for a request that takes `delay` ms.
-fn fetch_rates(delay: Int) -> String
-    timer.sleep(Duration.milliseconds(delay))
-    "today's rates"
-end
-
 fn main()
     limit = Duration.milliseconds(200)
     dbg timer.with_timeout(limit, fn -> fetch_rates(10))
     dbg timer.with_timeout(limit, fn -> fetch_rates(5_000))
 end
+
+// Stands in for a request that takes `delay` ms.
+fn fetch_rates(delay: Int) -> String
+    timer.sleep(Duration.milliseconds(delay))
+    "today's rates"
+end
 ```
 <!-- expect
-dbg line 14: timer.with_timeout(limit, fn -> fetch_rates(10)) = Ok("today's rates")
-dbg line 15: timer.with_timeout(limit, fn -> fetch_rates(5_000)) = Err(TimedOut)
+dbg line 8: timer.with_timeout(limit, fn -> fetch_rates(10)) = Ok("today's rates")
+dbg line 9: timer.with_timeout(limit, fn -> fetch_rates(5_000)) = Err(TimedOut)
 -->
 
 The second call gives up after 200 ms. `fetch_rates` is stopped; it doesn't
