@@ -449,6 +449,13 @@ import
     std::timer
 end
 
+fn main()
+    concurrent scope
+        pages = Stream.new(scope, buffer: 1, fetch_pages)
+        Iter.each(pages, fn page -> dbg page)
+    end
+end
+
 // Hands over each page of names as soon as it has it.
 fn fetch_pages(out: Emitter<List<String>>)
     Iter.each(1..=3, fn number ->
@@ -466,18 +473,11 @@ fn fetch_page(number: Int) -> List<String>
         _ -> ["Eve"]
     end
 end
-
-fn main()
-    concurrent scope
-        pages = Stream.new(scope, buffer: 1, fetch_pages)
-        Iter.each(pages, fn page -> dbg page)
-    end
-end
 ```
 <!-- expect
-dbg line 28: page = ["Ada", "Ben"]
-dbg line 28: page = ["Cy", "Dee"]
-dbg line 28: page = ["Eve"]
+dbg line 10: page = ["Ada", "Ben"]
+dbg line 10: page = ["Cy", "Dee"]
+dbg line 10: page = ["Eve"]
 -->
 
 The search has three pages of names, and each takes a while to fetch.
