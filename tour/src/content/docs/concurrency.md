@@ -36,9 +36,6 @@ fn main()
 
     counts = paths |> Task.spawn_all(words, max_running: 8) |> Iter.to_list()
     dbg counts
-
-    all_or_nothing = paths |> Task.spawn_all_ok(words, max_running: 8)
-    dbg all_or_nothing
 end
 
 // How many words a file holds.
@@ -59,18 +56,12 @@ a dog
 ```
 <!-- expect
 dbg line 11: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
-dbg line 14: all_or_nothing = Err(NotFound{path: "missing.txt"})
 -->
 
 - The results come in the order of the list, whichever call finished first.
 - An `Err` is a result like any other. The missing file doesn't stop the
   other two.
 - `max_running: 8` lets at most eight calls run at once.
-
-[`Task.spawn_all_ok`](/reference/tasks/#taskspawn_all_ok), the second call
-in the program, is for a batch where one `Err` makes the rest useless. It
-returns `Ok` with every value in order, or the first `Err` to arrive. It
-stops the calls still running before it returns.
 
 `max_running` is required. Tasks are cheap, but what they talk to is not: ten
 thousand queries at once use up the connection pool. Choose what the service
@@ -85,6 +76,20 @@ the results. When you want only what the calls do, read the results with
 ```nomi
 users |> Task.spawn_all(send_welcome, max_running: 8) |> Iter.each(fn _ -> Unit)
 ```
+
+### Stopping at the first `Err`
+
+[`Task.spawn_all_ok`](/reference/tasks/#taskspawn_all_ok) is for a batch where
+one `Err` makes the rest useless. With the same files:
+
+```nomi
+all_or_nothing = paths |> Task.spawn_all_ok(words, max_running: 8)
+// Err(NotFound{path: "missing.txt"})
+```
+
+It returns `Ok` with every value in order, or the first `Err` to arrive, and
+it stops the calls still running before it returns. It is not lazy: it has to
+run the calls to know which of the two to return.
 
 ## Different things at once
 
