@@ -100,7 +100,7 @@ import
     path
     resources.Release
     results.Result.{self, Err, Ok}
-    streams.{Emit, Stream}
+    streams.{Emitter, Stream}
     strings.String
     tasks
     timer
@@ -2425,7 +2425,7 @@ pub opaque struct Dir
         first = try watching(dir, path, options)
 
         events = Stream.new(owner, fn emit ->
-            watch_loop(first, fn found -> Iter.each(found, fn event -> Emit.emit(emit, event)))
+            watch_loop(first, fn found -> Iter.each(found, fn event -> Emitter.emit(emit, event)))
         end)
 
         Ok(Watcher{events:})

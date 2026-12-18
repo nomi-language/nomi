@@ -228,7 +228,7 @@ var explanations = map[string]string{
 		"`Task.spawn_all_ok` reads every result itself and stops at the first `Err`.",
 	"escapes-block": "A value a `concurrent` block owns, a `Task` from `Task.spawn` in it or the `Scope` it binds " +
 		"(`concurrent scope`), or a function that captures one, leaves the block: as the block's value, as the value of a " +
-		"`return` inside it, as a value it hands to another task (`Emit.emit`, an actor's change, or the first value of " +
+		"`return` inside it, as a value it hands to another task (`Emitter.emit`, an actor's change, or the first value of " +
 		"`Actor.new`, unless the block's own scope owns the actor), or inside a " +
 		"tuple, list or struct that does one of those. A function captures a value when its body, or a function written " +
 		"inside it, names it, and a name the block binds to such a function carries it too. The block cancels or waits " +

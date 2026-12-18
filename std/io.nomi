@@ -898,7 +898,7 @@ pub host type Writer
     ///
     /// ```nomi
     /// chunks = Stream.new(scope, fn emit ->
-    ///     w = Writer.from_fn(fn chunk -> Ok(Emit.emit(emit, chunk)))
+    ///     w = Writer.from_fn(fn chunk -> Ok(Emitter.emit(emit, chunk)))
     ///     report(w)
     ///     Writer.close_quietly(w)
     /// end)

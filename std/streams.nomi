@@ -2,7 +2,7 @@
 //# one at a time. `Stream.new(owner, produce)` runs `produce` as a task
 //# under `owner`, an `ActorOwner`: a `concurrent` block's scope or a
 //# supervisor, and the
-//# producer hands each value over with `Emit.emit`. `Stream.next` reads the
+//# producer hands each value over with `Emitter.emit`. `Stream.next` reads the
 //# next value, and a stream is an `Iter`, so `Iter.each` and the rest read
 //# it to its end. The producer runs at most `buffer` values ahead of its
 //# reader. `Stream.stop` cancels
@@ -32,8 +32,8 @@ end
 /// answers `None`.
 //! reads =
 //!     concurrent scope
-//!         stream = Stream.new(scope, fn emit ->
-//!             Iter.each(1..=4, fn n -> Emit.emit(emit, n))
+//!         stream = Stream.new(scope, fn out ->
+//!             Iter.each(1..=4, fn n -> Emitter.emit(out, n))
 //!         end)
 //!
 //!         first = stream |> Iter.take(2) |> Iter.to_list()
@@ -50,7 +50,7 @@ pub opaque struct Stream<T>
 
     /// Runs `produce` as a task under `owner`, a supervisor or a
     /// `concurrent` block's scope, and returns the stream at once.
-    /// `produce` hands values to the stream with `Emit.emit`, which waits
+    /// `produce` hands values to the stream with `Emitter.emit`, which waits
     /// while `buffer` values are unread. The stream ends when `produce`
     /// returns, once its values are read.
     ///
@@ -66,8 +66,8 @@ pub opaque struct Stream<T>
     /// empty.
     //! numbers =
     //!     concurrent scope
-    //!         stream = Stream.new(scope, fn emit ->
-    //!             Iter.each(1..=3, fn n -> Emit.emit(emit, n))
+    //!         stream = Stream.new(scope, fn out ->
+    //!             Iter.each(1..=3, fn n -> Emitter.emit(out, n))
     //!         end)
     //!
     //!         Iter.to_list(stream)
@@ -75,7 +75,11 @@ pub opaque struct Stream<T>
     //!
     //! assert numbers == [1, 2, 3]
     //
-    pub fn new(owner: ActorOwner, buffer: PositiveInt = 16, produce: (Emit<T>) -> Unit) -> Stream<T>
+    pub fn new(
+        owner:   ActorOwner,
+        buffer:  PositiveInt = 16,
+        produce: (Emitter<T>) -> Unit,
+    ) -> Stream<T>
         stream: Stream<T> = Stream{values: Queue.new(buffer), halt: Queue.new(1)}
 
         ActorOwner.serve(owner, Queue.closer(stream.halt), fn -> run(stream, produce), fn ->
@@ -95,7 +99,7 @@ pub opaque struct Stream<T>
     /// value: the value stays for the next read.
     //! answers =
     //!     concurrent scope
-    //!         stream = Stream.new(scope, fn emit -> Emit.emit(emit, "ready"))
+    //!         stream = Stream.new(scope, fn out -> Emitter.emit(out, "ready"))
     //!         first = Stream.next(stream)
     //!         (first, Stream.next(stream))
     //!     end
@@ -117,8 +121,8 @@ pub opaque struct Stream<T>
     /// `defer Stream.stop(stream)` on the line after `Stream.new`.
     //! first =
     //!     concurrent scope
-    //!         stream = Stream.new(scope, fn emit ->
-    //!             Iter.each(1..=1000, fn n -> Emit.emit(emit, n))
+    //!         stream = Stream.new(scope, fn out ->
+    //!             Iter.each(1..=1000, fn n -> Emitter.emit(out, n))
     //!         end)
     //!
     //!         defer Stream.stop(stream)
@@ -149,24 +153,24 @@ fn read_while?<T>(stream: Stream<T>, yield: (T) -> Bool) -> Bool
 end
 
 /// What a stream's producer hands values over with.
-pub opaque struct Emit<T>
+pub opaque struct Emitter<T>
     values: Queue<T>
 
     /// Hands `value` to the stream, waiting while `buffer` values are
     /// unread. On a stream that has been stopped it drops `value` and
     /// returns at once.
-    pub fn emit(emit: Emit<T>, value: T) -> Unit
-        _ = Queue.put?(emit.values, value)
+    pub fn emit(emitter: Emitter<T>, value: T) -> Unit
+        _ = Queue.put?(emitter.values, value)
     end
 end
 
 // The producer's task: `produce` until it returns or the stream is
 // stopped, which cancels it. A supervisor that runs the task again after a
 // stop finds the stream stopped and runs nothing.
-fn run<T>(stream: Stream<T>, produce: (Emit<T>) -> Unit) -> Unit
+fn run<T>(stream: Stream<T>, produce: (Emitter<T>) -> Unit) -> Unit
     if not stopped?(stream) then
         _ =
-            [fn -> produce(Emit{values: stream.values}), fn -> halted(stream.halt)]
+            [fn -> produce(Emitter{values: stream.values}), fn -> halted(stream.halt)]
             |> Task.spawn_all(fn body -> body(), max_running: 2, ordered: False)
             |> Iter.first()
     end

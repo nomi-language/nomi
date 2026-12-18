@@ -29,12 +29,12 @@ fn main()
 end
 `, "dbg line 14: total = 120\n"},
 		{"a stream's producer and a consuming task", `import
-  std::streams.{Emit, Stream}
+  std::streams.{Emitter, Stream}
   std::tasks.Task
 end
 
-fn produce(out: Emit<Int>) -> Unit
-  Iter.each([10, 20, 30], fn n -> Emit.emit(out, n))
+fn produce(out: Emitter<Int>) -> Unit
+  Iter.each([10, 20, 30], fn n -> Emitter.emit(out, n))
 end
 
 fn consume(numbers: Stream<Int>) -> Int
@@ -360,14 +360,14 @@ func TestIRConcurrency_ACanceledTaskRunsItsDeferredCalls(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "main.nomi")
 	src := `import
   std::io
-  std::streams.{Emit, Stream}
+  std::streams.{Emitter, Stream}
   std::duration.Duration
   std::timer
 end
 
-fn work(emit: Emit<Int>) -> Unit
+fn work(emit: Emitter<Int>) -> Unit
   defer io.print("cleanup")
-  Emit.emit(emit, 1)
+  Emitter.emit(emit, 1)
   timer.sleep(Duration.seconds(30))
 end
 

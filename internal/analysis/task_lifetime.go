@@ -507,7 +507,7 @@ var handOffs = []handOff{
 	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "get"}, leaves: []string{"read"}},
 	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "update"}, leaves: []string{"change"}},
 	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "get_and_update"}, leaves: []string{"change", "on_undelivered"}},
-	{fn: StdFunc{Module: "std/streams", Owner: "Emit", Name: "emit"}, leaves: []string{"value"}},
+	{fn: StdFunc{Module: "std/streams", Owner: "Emitter", Name: "emit"}, leaves: []string{"value"}},
 }
 
 // handedOff is the arguments call hands to another task, when it is a call

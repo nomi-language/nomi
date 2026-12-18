@@ -24,7 +24,7 @@ end
 
 const funcTypeArgStreamImports = `import
     std::io
-    std::streams.{Emit, Stream}
+    std::streams.{Emitter, Stream}
 end
 `
 
@@ -67,7 +67,7 @@ end
 		{"stream", funcTypeArgStreamImports + `
 fn main()
     got = concurrent scope
-        s: Stream<(Int) -> Int> = Stream.new(scope, fn emit -> Emit.emit(emit, fn n -> n + 5))
+        s: Stream<(Int) -> Int> = Stream.new(scope, fn emit -> Emitter.emit(emit, fn n -> n + 5))
         Stream.next(s) |> Option.map(fn f -> f(1))
     end
     io.print("${got}")
@@ -80,7 +80,7 @@ end
 
 fn main()
     got = concurrent scope
-        b = Box{inbox: Stream.new(scope, fn emit -> Emit.emit(emit, fn n -> n - 1))}
+        b = Box{inbox: Stream.new(scope, fn emit -> Emitter.emit(emit, fn n -> n - 1))}
         Stream.next(b.inbox) |> Option.map(fn f -> f(10))
     end
     io.print("${got}")
@@ -89,12 +89,12 @@ end
 		{"emitter in a variant", funcTypeArgStreamImports + `
 enum Msg
     Run (Int) -> Int
-    Back {reply: Emit<(Int) -> Int>}
+    Back {reply: Emitter<(Int) -> Int>}
 end
 
 fn answer(m: Msg) -> Unit
     case m
-        .Back{reply:} -> Emit.emit(reply, fn n -> n * 100)
+        .Back{reply:} -> Emitter.emit(reply, fn n -> n * 100)
         .Run(_)       -> Unit
     end
 end

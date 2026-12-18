@@ -445,13 +445,13 @@ values, and it runs that function as a task:
 ```nomi-run
 import
     std::io
-    std::streams.{Emit, Stream}
+    std::streams.{Emitter, Stream}
 end
 
 // Hands over each page of results as it fetches it.
-fn fetch_pages(emit: Emit<List<Int>>)
+fn fetch_pages(out: Emitter<List<Int>>)
     Iter.each(1..=3, fn page ->
-        Emit.emit(emit, [page * 10, page * 10 + 1])
+        Emitter.emit(out, [page * 10, page * 10 + 1])
     end)
 end
 
@@ -468,7 +468,7 @@ end
 [30, 31]
 -->
 
-`fetch_pages` calls `Emit.emit` once for each page, and `main` reads the
+`fetch_pages` calls `Emitter.emit` once for each page, and `main` reads the
 pages as they come.
 
 `buffer: 1` means `fetch_pages` can be one page ahead of `main`. After that
@@ -490,13 +490,13 @@ adds up each page in a task of its own, two pages at a time:
 
 ```nomi-run
 import
-    std::streams.{Emit, Stream}
+    std::streams.{Emitter, Stream}
     std::tasks.Task
 end
 
-fn fetch_pages(emit: Emit<List<Int>>)
+fn fetch_pages(out: Emitter<List<Int>>)
     Iter.each(1..=3, fn page ->
-        Emit.emit(emit, [page * 10, page * 10 + 1])
+        Emitter.emit(out, [page * 10, page * 10 + 1])
     end)
 end
 

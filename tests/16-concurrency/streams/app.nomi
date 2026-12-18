@@ -3,7 +3,7 @@
 
 import
     std::io
-    std::streams.{Emit, Stream}
+    std::streams.{Emitter, Stream}
     std::supervisors.Supervisor
 end
 
@@ -17,6 +17,6 @@ end
 
 // Prints a supervisor's stream.
 fn main()
-    stream = Stream.new(Config.workers, fn e -> Emit.emit(e, "streamed"))
+    stream = Stream.new(Config.workers, fn e -> Emitter.emit(e, "streamed"))
     io.print("${Stream.next(stream)}")
 end

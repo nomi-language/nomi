@@ -141,15 +141,15 @@ end
 // reader is parked on a take while virtual time moves.
 func TestSynctestStreamsWorkInABubble(t *testing.T) {
 	src := `
-import std::streams.{Emit, Stream}
+import std::streams.{Emitter, Stream}
 import std::duration.Duration
 import std::io
 import std::timer
 
-fn produce(emit: Emit<Int>) -> Unit
+fn produce(emit: Emitter<Int>) -> Unit
   timer.sleep(Duration.seconds(30))
-  Emit.emit(emit, 10)
-  Emit.emit(emit, 20)
+  Emitter.emit(emit, 10)
+  Emitter.emit(emit, 20)
 end
 
 fn main() -> Unit

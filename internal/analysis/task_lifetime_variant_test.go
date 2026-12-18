@@ -126,8 +126,8 @@ end`, "Scope", "u\n    end"},
 func TestTaskLifetime_AVariantHandedToAnotherTaskLeaves(t *testing.T) {
 	for _, tc := range []struct{ name, param, call, what, at string }{
 		{"Actor.new of Some(t)", "owner: ActorOwner", "Actor.new(owner, Some(t))", "Task<T>", "(t))"},
-		{"Emit.emit of Ok(t)", "out: Emit<Result<Task<Int>, String>>", "Emit.emit(out, Ok(t))", "Task<T>", "(t))"},
-		{"Emit.emit of Some(scope)", "out: Emit<Option<Scope>>", "Emit.emit(out, Some(scope))", "Scope", "(scope))"},
+		{"Emitter.emit of Ok(t)", "out: Emitter<Result<Task<Int>, String>>", "Emitter.emit(out, Ok(t))", "Task<T>", "(t))"},
+		{"Emitter.emit of Some(scope)", "out: Emitter<Option<Scope>>", "Emitter.emit(out, Some(scope))", "Scope", "(scope))"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := captureImports + `fn f(` + tc.param + `) -> Unit

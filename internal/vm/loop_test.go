@@ -275,7 +275,7 @@ end
 func TestLoop_ACanceledTaskStopsInItsLoop(t *testing.T) {
 	got := loopBothWays(t, `import
     std::io
-    std::streams.{Emit, Stream}
+    std::streams.{Emitter, Stream}
 end
 
 fn spin(i: Int, n: Int) -> Int
@@ -288,7 +288,7 @@ fn main()
     concurrent scope
         started = Stream.new(scope, fn emit ->
             defer io.print("cleanup ran")
-            Emit.emit(emit, 1)
+            Emitter.emit(emit, 1)
             n = spin(0, 1000000000000)
             io.print("finished ${n}")
         end)

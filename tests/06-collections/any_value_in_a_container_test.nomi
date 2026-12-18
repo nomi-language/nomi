@@ -1,7 +1,7 @@
 // A container holds any value: Unit, an Iter, a function, a stream or an
 // interface value, as an element, a payload, a map value or a task's result.
 import
-    std::streams.{Emit, Stream}
+    std::streams.{Emitter, Stream}
     std::tasks.Task
 end
 
@@ -49,7 +49,7 @@ end
 test "a stream in containers"
     (held, counted, got) =
         concurrent scope
-            stream = Stream.new(scope, fn emit -> Emit.emit(emit, 4))
+            stream = Stream.new(scope, fn emit -> Emitter.emit(emit, 4))
             slot: Slot = .Has(stream)
 
             out =
@@ -105,7 +105,7 @@ test "interface values in tasks and streams"
     (d, e) =
         concurrent scope
             t = Task.spawn(scope, fn -> (7 as Display))
-            stream = Stream.new(scope, fn emit -> Emit.emit(emit, (8 as Display)))
+            stream = Stream.new(scope, fn emit -> Emitter.emit(emit, (8 as Display)))
             (Task.await(t), must Stream.next(stream))
         end
 

@@ -27,7 +27,7 @@ import
     std::actors.{self, Actor}
     std::actors.Turn.Ready
     std::sql.{self, Conn, Dialect, Row, Statement}
-    std::streams.{Emit, Stream}
+    std::streams.{Emitter, Stream}
     std::tasks.ActorOwner
     postgres
     postgres::config
@@ -133,10 +133,10 @@ end
 
 // Emits each notification until the listener closes, the task is stopped,
 // or the connection fails, whose error is emitted last.
-fn relay(listener: Listener, emit: Emit<Result<Notification, sql.Error>>)
+fn relay(listener: Listener, emit: Emitter<Result<Notification, sql.Error>>)
     case Listener.wait(listener)
         Ok(notification) ->
-            Emit.emit(emit, Ok(notification))
+            Emitter.emit(emit, Ok(notification))
             relay(listener, emit)
 
         Err(.Closed) ->
@@ -146,7 +146,7 @@ fn relay(listener: Listener, emit: Emit<Result<Notification, sql.Error>>)
             Unit
 
         Err(e) ->
-            Emit.emit(emit, Err(e))
+            Emitter.emit(emit, Err(e))
     end
 end
 

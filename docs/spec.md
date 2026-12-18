@@ -4676,7 +4676,7 @@ that type, so a witness can be a `Set` element or a `Map` key.
 
 These have no equality: a function, an `Iter`, and a handle to running state
 or to a resource outside the program. The handles are std's `Task`, `Scope`,
-`Actor`, `Stream`, `Emit`, `TaskPool` and `Supervisor`; std::io's
+`Actor`, `Stream`, `Emitter`, `TaskPool` and `Supervisor`; std::io's
 `Reader`, `Writer` and `File`; std::fs's `FileSystem`; std::process's `Child`
 and `Fake`; std::http's `Client`, `Exchange`, `Listener`, `Incoming`, `Mux`,
 `Jar` and `Handle`, and std::tls, std::net and std::udp's `Certificate`,
@@ -10965,7 +10965,7 @@ end
 
 ### Safe points
 
-A **safe point** is every function call, tail calls included; every loop iteration (an `Iter.loop` step, and each element an iteration passes along, including one with no callback); and every operation that waits (`timer.sleep`, `Task.await`, an actor's call, `Emit.emit`, `Stream.next`, a read of standard input). Waiting operations also wait for a cancellation, so one reaches a task blocked in a wait.
+A **safe point** is every function call, tail calls included; every loop iteration (an `Iter.loop` step, and each element an iteration passes along, including one with no callback); and every operation that waits (`timer.sleep`, `Task.await`, an actor's call, `Emitter.emit`, `Stream.next`, a read of standard input). Waiting operations also wait for a cancellation, so one reaches a task blocked in a wait.
 
 A task that was canceled stops at the first safe point it reaches, so pure computation stops too. A single call to a host function is not interrupted; the work stops at the next safe point after it returns. A program must not depend on which safe point a stop lands on.
 
@@ -10975,13 +10975,13 @@ The deferred calls a stopped task runs as it unwinds have no safe point, and the
 
 Taught in [Concurrency](/concurrency/#values-that-arrive-over-time).
 
-`Stream<T>`, from `std::streams`, is values a task produces, read one at a time by the code that holds the stream. `Stream.new(owner, produce)` runs `produce` as a task under `owner`, and returns the stream at once. The producer hands each value over with `Emit.emit`, which waits while `buffer` values (16 unless the call gives another) are unread. `Stream.next` answers `Some` of the next value, waiting for one, and `None` once the producer has returned and its values are read. A stream is an `Iter` of the values not yet read: a read takes them, so one that stops early leaves the rest to the next, and one that goes to the end waits for the producer to return.
+`Stream<T>`, from `std::streams`, is values a task produces, read one at a time by the code that holds the stream. `Stream.new(owner, produce)` runs `produce` as a task under `owner`, and returns the stream at once. The producer hands each value over with `Emitter.emit`, which waits while `buffer` values (16 unless the call gives another) are unread. `Stream.next` answers `Some` of the next value, waiting for one, and `None` once the producer has returned and its values are read. A stream is an `Iter` of the values not yet read: a read takes them, so one that stops early leaves the rest to the next, and one that goes to the end waits for the producer to return.
 
 - **Stopping is cancellation.** `Stream.stop`, and the owner ending (a block's body finishing, a supervisor's drain), cancel the producer wherever it waits, and it unwinds through its deferred calls. Values not yet read are dropped, and `next` answers `None` from then on.
 - **`next` takes a value or nothing.** A `next` stopped while it waits, by a cancel or by a `timer.with_timeout` around it that runs out, has taken no value, which stays for the next read. `timer.with_timeout(d, fn -> Stream.next(s))` is how to wait with a limit.
 - **A trap in the producer** fails as any task of its owner fails, and `next` answers the values emitted before it, then `None`.
 - **A stream holds no task handle**, so it may leave the block that made it (rule 3 of *Static guarantees*). Read after its owner has ended, it answers `None`.
-- **A stream has one producer.** Values from several tasks meet in one actor (`std::actors`), whose inbox holds the changes they send in the order they arrived and runs them one at a time. A change sent with `Actor.send` waits while the inbox is full, as `Emit.emit` waits on a full buffer.
+- **A stream has one producer.** Values from several tasks meet in one actor (`std::actors`), whose inbox holds the changes they send in the order they arrived and runs them one at a time. A change sent with `Actor.send` waits while the inbox is full, as `Emitter.emit` waits on a full buffer.
 
 std hands out a stream for each source of events outside the program: `signals.stream` for signals (*Flushing and shutdown*), `Watcher.events` for the changes `fs.watch` finds. Each ends when its owner ends, so a supervisor's drain at shutdown ends it.
 
@@ -10989,14 +10989,14 @@ std hands out a stream for each source of events outside the program: `signals.s
 import
     std::duration.Duration
     std::io
-    std::streams.{Emit, Stream}
+    std::streams.{Emitter, Stream}
     std::timer
 end
 
 fn main()
     concurrent scope
-        squares = Stream.new(scope, buffer: 2, fn emit ->
-            Iter.each(1..=3, fn n -> Emit.emit(emit, n * n))
+        squares = Stream.new(scope, buffer: 2, fn out ->
+            Iter.each(1..=3, fn n -> Emitter.emit(out, n * n))
             timer.sleep(Duration.hours(1))
         end)
 
@@ -11020,7 +11020,7 @@ line 9: every task is waiting, so none can run again:
   the task spawned at shop.nomi:7 waits for an actor to answer a call at shop.nomi:4
 ```
 
-The waits it counts are `Task.await`, `Task.outcome`, the next result of `Task.spawn_all`, an actor's call, a change waiting for room in an inbox, `Emit.emit` waiting for room in a stream's buffer, `Stream.next`, the end of a `concurrent` block, a `max_running` slot, and a `once` another task is computing. It reports only when nothing else could still end one of them. These could, so a program waiting on one is not reported, and runs until it ends or is stopped:
+The waits it counts are `Task.await`, `Task.outcome`, the next result of `Task.spawn_all`, an actor's call, a change waiting for room in an inbox, `Emitter.emit` waiting for room in a stream's buffer, `Stream.next`, the end of a `concurrent` block, a `max_running` slot, and a `once` another task is computing. It reports only when nothing else could still end one of them. These could, so a program waiting on one is not reported, and runs until it ends or is stopped:
 
 - a timer: `timer.with_timeout`;
 - a task in a call outside the program: a socket, a process, standard input, a file, `timer.sleep`, a supervisor's restart delay;

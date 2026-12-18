@@ -40,7 +40,7 @@ import
     net.Connection
     option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
-    streams.{Emit, Stream}
+    streams.{Emitter, Stream}
     strings.String
     tasks.Task
     tls.{Certificate, CertificateInfo, ClientConfig, Roots, ServerConfig}
@@ -160,7 +160,7 @@ pub fn chunks(response: Response) -> List<Bytes>
             concurrent scope
                 sent = Stream.new(scope, fn emit ->
                     w = Writer.from_fn(fn chunk ->
-                        Emit.emit(emit, chunk)
+                        Emitter.emit(emit, chunk)
                         Ok(Unit)
                     end)
 

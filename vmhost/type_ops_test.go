@@ -161,8 +161,8 @@ const (
 	toNamedTagged = toNamed + "\n\ninterface Tagged\n    fn tag(value: self) -> String\nend\n\nimpl Tagged for Pt\n    fn tag(p: Pt) -> String\n        \"t${p.x}\"\n    end\nend"
 	// toStopped is a stream whose owner has ended, so it is stopped and
 	// reads as empty (std::streams).
-	toStopped = "fn stopped() -> Stream<Int>\n    concurrent scope\n        Stream.new(scope, fn x -> Emit.emit(x, 5))\n    end\nend"
-	toStreams = "std::streams.Emit std::streams.Stream"
+	toStopped = "fn stopped() -> Stream<Int>\n    concurrent scope\n        Stream.new(scope, fn x -> Emitter.emit(x, 5))\n    end\nend"
+	toStreams = "std::streams.Emitter std::streams.Stream"
 	// An `embeds` enum with a written Display: a Ring that holds a Circ is
 	// the Circ at run time, and renders through Ring's impl wherever it
 	// sits.
@@ -442,7 +442,7 @@ var toOps = []toOp{
 	{name: "Iter.reduce", body: "out = Iter.reduce([$E, $E], $E, fn _, x -> x)"},
 	// The value handed from one task to another: emitted on a stream, and
 	// held as an actor's state and read back.
-	{name: "stream", imports: strings.Fields(toStreams), body: "v = $E\nout = concurrent scope\n    s = Stream.new(scope, fn x -> Emit.emit(x, v))\n    must Stream.next(s)\nend", core: true},
+	{name: "stream", imports: strings.Fields(toStreams), body: "v = $E\nout = concurrent scope\n    s = Stream.new(scope, fn x -> Emitter.emit(x, v))\n    must Stream.next(s)\nend", core: true},
 	{name: "actor", imports: []string{"std::actors.Actor", "std::actors.Turn.Ready"}, body: "v = $E\nout = concurrent scope\n    a = Actor.new(scope, v)\n    must Actor.get(a, fn s -> Ready(s))\nend"},
 	{name: "task result", imports: []string{"std::tasks.Task"}, body: "out = concurrent scope\n    t = Task.spawn(scope, fn -> $E)\n    Task.await(t)\nend", core: true},
 	// A value whose type holds $T converts where the same type holding
