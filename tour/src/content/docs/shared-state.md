@@ -24,7 +24,6 @@ This program counts visits:
 ```nomi-run
 import
     std::actors.Actor
-    std::actors.Turn.Ready
     std::supervisors.Supervisor
 end
 
@@ -40,16 +39,16 @@ end
 fn main()
     visit()
     visit()
-    dbg Actor.get(Config.hits, fn n -> Ready(n))
+    dbg Actor.get(Config.hits, fn n -> n)
 end
 
 // Adds one to the count.
 fn visit() -> Unit
-    _ = Actor.update(Config.hits, fn n -> Ready(n + 1))
+    _ = Actor.update(Config.hits, fn n -> n + 1)
 end
 ```
 <!-- expect
-dbg line 19: Actor.get(Config.hits, fn n -> Ready(n)) = Ok(2)
+dbg line 18: Actor.get(Config.hits, fn n -> n) = Ok(2)
 -->
 
 `Actor.new(workers, 0)` starts an actor whose state is `0`.
@@ -65,11 +64,11 @@ and it lasts as long as the program.
 The program uses two functions on the actor:
 
 - `Actor.update` changes the state. You give it a function that takes the
-  current state and returns `Ready` with the new state. In `visit`, that is
-  `fn n -> Ready(n + 1)`.
+  current state and returns the new state. In `visit`, that is
+  `fn n -> n + 1`.
 - `Actor.get` reads the state. You give it a function that takes the current
-  state and returns `Ready` with whatever you want back. In `main`, that is
-  `fn n -> Ready(n)`, which returns the count itself.
+  state and returns whatever you want back. In `main`, that is `fn n -> n`,
+  which returns the count itself.
 
 Both wait until the actor has run your function. Both return a `Result`,
 which is why the output is `Ok(2)`. The `Err` case is for an actor that has
@@ -113,7 +112,6 @@ end
 // FILE: limiter.nomi
 import
     std::actors.{self, Actor}
-    std::actors.Turn.Ready
     std::tasks.ActorOwner
 end
 
@@ -128,15 +126,15 @@ pub opaque struct Limiter
     pub fn take(limiter: Limiter) -> Result<Bool, actors.Error>
         Actor.get_and_update(limiter.tokens, fn tokens ->
             if tokens > 0 then
-                Ready((True, tokens - 1))
+                (True, tokens - 1)
             else
-                Ready((False, 0))
+                (False, 0)
             end
         end)
     end
 
     pub fn refill(limiter: Limiter, tokens: Int) -> Result<Unit, actors.Error>
-        Actor.update(limiter.tokens, fn _ -> Ready(tokens))
+        Actor.update(limiter.tokens, fn _ -> tokens)
     end
 end
 
@@ -164,8 +162,8 @@ test result: ok. 1 passed, 0 failed
 
 `take` has to do two things: find out whether a token is left, and remove
 one. It uses `Actor.get_and_update`, which does both in one step. Its
-function returns `Ready` with a pair. The first part is the answer for the
-caller, and the second is the new state.
+function returns a pair. The first part is the answer for the caller, and
+the second is the new state.
 
 Doing it in one step matters. Suppose `take` called `Actor.get` and then
 `Actor.update`. Two callers could both read "one token left" before either
@@ -184,8 +182,13 @@ That lets each caller choose the owner:
 Sometimes the actor can't answer yet. Think of a front desk with one key. If
 someone has the key, the next person has to wait for it to come back.
 
-For this, your function returns `Wait` instead of `Ready`. The caller then
-waits, and the actor tries the function again each time the state changes:
+`Actor.wait` is for this. Its function looks at the state and returns one of
+two things:
+
+- `Ready((answer, new_state))`, when it can answer. The pair is the same one
+  `Actor.get_and_update` returns.
+- `Wait`, when it can't yet. The caller waits, and the actor runs the
+  function again each time the state changes.
 
 ```nomi-run
 import
@@ -203,7 +206,7 @@ opaque struct Desk
 
     // Waits for a free key.
     fn borrow(desk: Desk) -> Result<String, actors.Error>
-        Actor.get_and_update(desk.keys, fn keys ->
+        Actor.wait(desk.keys, fn keys ->
             case keys
                 [key, ..rest] -> Ready((key, rest))
                 []            -> Wait
@@ -251,25 +254,26 @@ Your function may be run several times before it returns `Ready`. So it
 should only look at the state and decide. It shouldn't print or do other
 work.
 
-`Actor.get` and `Actor.update` can return `Wait` as well.
+`Actor.wait` always returns a pair. To wait and only read, give the state
+back unchanged: `Ready((answer, state))`.
 
-`give_back` uses a fourth function, `Actor.send`. `send` doesn't wait for the
+`give_back` uses one more function, `Actor.send`. `send` doesn't wait for the
 actor to make the change. It puts the change in the actor's queue and
-returns. Since nothing waits for an answer, its function returns the new
-state directly, with no `Ready`.
+returns.
 
-## The four functions
+## The five functions
 
-Those are all four ways to use an actor:
+Those are all five ways to use an actor:
 
-| Function | What your function returns | Does the caller wait? |
+| Function | What your function returns | The caller waits |
 | --- | --- | --- |
-| `Actor.get` | `Ready(answer)` or `Wait` | Yes, for the answer |
-| `Actor.update` | `Ready(new_state)` or `Wait` | Yes, until the change is made |
-| `Actor.get_and_update` | `Ready((answer, new_state))` or `Wait` | Yes, for the answer |
-| `Actor.send` | `new_state` | No |
+| `Actor.get` | The answer | For the answer |
+| `Actor.update` | The new state | Until the change is made |
+| `Actor.get_and_update` | `(answer, new_state)` | For the answer |
+| `Actor.wait` | `Ready((answer, new_state))` or `Wait` | Until the function returns `Ready` |
+| `Actor.send` | The new state | Not at all |
 
-The first three are named *calls*, because the caller waits.
+The first four are named *calls*, because the caller waits.
 
 There is one more difference between a call and a `send`. If the caller of a
 call is canceled while it waits, the call is dropped, and the state does not
@@ -334,7 +338,6 @@ first tick, and each tick schedules the next:
 ```nomi-run
 import
     std::actors.Actor
-    std::actors.Turn.Ready
     std::duration.Duration
     std::testing.Clock
     std::timer
@@ -358,7 +361,7 @@ group "a ticker"
             concurrent scope
                 ticker = Actor.new(scope, 0, on_start: tick_later)
                 timer.sleep(Duration.milliseconds(3500))
-                Actor.get(ticker, fn ticks -> Ready(ticks))
+                Actor.get(ticker, fn ticks -> ticks)
             end
 
         assert ticks == Ok(3)
@@ -409,7 +412,6 @@ and removed while it runs:
 ```nomi-run
 import
     std::actors.Actor
-    std::actors.Turn.Ready
     std::supervisors.Supervisor
 end
 
@@ -443,11 +445,11 @@ end
 
 fn add(id: String, device: Device) -> Unit
     actor = Actor.new(App.workers, device)
-    _ = Actor.update(App.devices, fn all -> Ready(Map.put(all, id, actor)))
+    _ = Actor.update(App.devices, fn all -> Map.put(all, id, actor))
 end
 
 fn find(id: String) -> Option<Actor<Device>>
-    case Actor.get(App.devices, fn all -> Ready(Map.get(all, id)))
+    case Actor.get(App.devices, fn all -> Map.get(all, id))
         Ok(found) -> found
         Err(_)    -> None
     end
@@ -455,7 +457,7 @@ end
 
 fn read(id: String) -> Option<Device>
     case find(id)
-        Some(actor) -> Result.to_option(Actor.get(actor, fn d -> Ready(d)))
+        Some(actor) -> Result.to_option(Actor.get(actor, fn d -> d))
         None        -> None
     end
 end
@@ -468,7 +470,7 @@ fn update(id: String, change: (Device) -> Device) -> Unit
 end
 
 fn apply(actor: Actor<Device>, change: (Device) -> Device) -> Unit
-    _ = Actor.update(actor, fn d -> Ready(change(d)))
+    _ = Actor.update(actor, change)
 end
 
 fn remove(id: String) -> Unit
@@ -479,13 +481,13 @@ fn remove(id: String) -> Unit
 end
 
 fn forget(id: String, actor: Actor<Device>) -> Unit
-    _ = Actor.update(App.devices, fn all -> Ready(Map.remove(all, id)))
+    _ = Actor.update(App.devices, fn all -> Map.remove(all, id))
     Actor.stop(actor)
 end
 ```
 <!-- expect
-dbg line 29: read("door") = Some(Device{name: "Back door", readings: 1})
-dbg line 32: read("lamp") = None
+dbg line 28: read("door") = Some(Device{name: "Back door", readings: 1})
+dbg line 31: read("lamp") = None
 -->
 
 There are two kinds of actor here:
@@ -525,8 +527,8 @@ Often something simpler will do:
 <p class="tour-details-label">Fine print</p>
 
 - The actor runs your function itself, even for `get`. A slow function makes
-  every other caller wait. Return the state with `Ready(state)`, and do the
-  slow work after the call returns.
+  every other caller wait. Return the state itself, and do the slow work
+  after the call returns.
 - A function running inside an actor must not call that same actor. It would
   wait for itself forever. Use `Actor.send_after` to send the actor a change
   from inside.
