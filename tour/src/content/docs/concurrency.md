@@ -276,7 +276,7 @@ nothing keeps running behind your back.
 
 ### The first answer
 
-Normally `Task.spawn_all` gives results in the order of the list. With
+By default, `Task.spawn_all` gives results in the order of the list. With
 `ordered: False` it gives each result as soon as its call finishes. The first
 result you read is then from whichever call was fastest:
 
