@@ -1,20 +1,25 @@
 ---
 title: "Shared State"
-description: "Keep state that several tasks share and change in an actor: one task that holds the state and runs each change in turn, behind a type of your own."
+description: "Keep state that changes while a program runs in an actor, which holds the state and runs each change in turn, behind a type of your own."
 ---
 
-Tasks share values freely, because no value can change. Some things do have
-to change while several tasks use them: a hit counter, a cache, a rate
-limiter's tokens. Nomi has no variable you can assign twice, and app fields
-are fixed once `boot` returns. So you give that state to an *actor*.
+Values in Nomi never change. You can't assign to a variable twice, and the
+fields of your app struct are fixed once `boot` returns.
+
+But some things have to change while a program runs. A hit counter goes up.
+A cache fills. A rate limiter runs out of tokens. For state like that, you
+use an *actor*.
 
 ## One task holds the state
 
-An [`Actor`](/reference/actors/) is a task that holds the state. You send it
-functions, and it runs them on the state one at a time. No two changes
-overlap, so you need no locks.
+An [`Actor`](/reference/actors/) is a task that holds one value, its *state*.
+Nothing else can touch that value. To read or change it, you send the actor a
+function, and the actor runs your function on the state.
 
-This program keeps a hit counter for as long as it runs:
+The actor runs these functions one at a time. Two changes can never happen at
+the same moment, so you need no locks.
+
+This program counts visits:
 
 ```nomi-run
 import
@@ -47,28 +52,38 @@ end
 dbg line 19: Actor.get(Config.hits, fn n -> Ready(n)) = Ok(2)
 -->
 
-`Actor.new(workers, 0)` starts an actor that holds `0`. Like any task it has
-an owner. Here that is a
-[`Supervisor`](/reference/supervisors/#type-supervisor), which `boot` makes
-and which lives as long as the program. A supervisor is to actors what a
-[task pool](/background-work/) is to tasks. The app struct keeps the actor, so
-any function can reach it as `Config.hits`.
+`Actor.new(workers, 0)` starts an actor whose state is `0`.
 
-Each function you send gets the current state:
+Like every task, an actor needs an owner. Here the owner is `workers`, a
+[`Supervisor`](/reference/supervisors/#type-supervisor). A supervisor owns
+actors the way a [task pool](/background-work/) owns tasks: `boot` makes it,
+and it lasts as long as the program.
 
-- `Actor.update` changes the state. Its function returns `Ready(next)`.
-- `Actor.get` reads it. Its function returns `Ready(answer)`.
+`boot` stores the actor in `Config`, so any function can reach it as
+`Config.hits`.
 
-Both wait until the actor has run the function. The answer is a `Result`,
-because the actor may have stopped by then
-([When a call goes wrong](#when-a-call-goes-wrong)).
+The program uses two functions on the actor:
+
+- `Actor.update` changes the state. You give it a function that takes the
+  current state and returns `Ready` with the new state. In `visit`, that is
+  `fn n -> Ready(n + 1)`.
+- `Actor.get` reads the state. You give it a function that takes the current
+  state and returns `Ready` with whatever you want back. In `main`, that is
+  `fn n -> Ready(n)`, which returns the count itself.
+
+Both wait until the actor has run your function. Both return a `Result`,
+which is why the output is `Ok(2)`. The `Err` case is for an actor that has
+stopped ([When a call goes wrong](#when-a-call-goes-wrong)).
 
 ## An actor behind a type
 
-An actor runs any function it is sent, so whoever holds it can change the
-state in any way. Put it in an opaque type, and write a function for each
-thing a caller may do. This rate limiter hands out tokens until none are
-left:
+In the program above, any code that can see `Config.hits` can set the count
+to anything. That is fine in one small file. In a larger program, hide the
+actor inside an opaque type, and give that type a function for each thing
+callers are allowed to do.
+
+This rate limiter starts with two tokens. Each `take` uses one, and `refill`
+puts them back:
 
 ```nomi-run
 // FILE: main.nomi
@@ -144,27 +159,33 @@ ok a second caller finds no token left
 test result: ok. 1 passed, 0 failed
 -->
 
-Only `limiter.nomi` can touch the count. Other files have `take` and
-`refill`.
+`Limiter` is opaque, so only `limiter.nomi` can see the actor inside it.
+`main.nomi` can call `take` and `refill`, and nothing else.
 
-`take` reads the tokens and changes them, so it uses `Actor.get_and_update`.
-Its function returns `Ready` with a pair: the answer for the caller, and the
-next state. Both happen in one step, so two callers never take the same
-token. A `get` followed by an `update` would lose any change another task
-made in between.
+`take` has to do two things: find out whether a token is left, and remove
+one. It uses `Actor.get_and_update`, which does both in one step. Its
+function returns `Ready` with a pair. The first part is the answer for the
+caller, and the second is the new state.
 
-`Limiter.new` takes the actor's owner, an `ActorOwner`, so the program and
-the test can pass different ones:
+Doing it in one step matters. Suppose `take` called `Actor.get` and then
+`Actor.update`. Two callers could both read "one token left" before either
+removed it, and both would get a token.
 
-- `main.nomi` passes a supervisor, as the hit counter did.
-- The test passes the scope of a `concurrent` block, so each test has a
-  limiter of its own, which stops when the block ends.
+`Limiter.new` takes the actor's owner as a parameter, of type `ActorOwner`.
+That lets each caller choose the owner:
+
+- `main.nomi` passes a supervisor, so the limiter lasts as long as the
+  program.
+- The test passes the `scope` of a `concurrent` block. Each test gets a fresh
+  limiter, and it stops when the block ends.
 
 ## Waiting until it's ready
 
-Sometimes there is no answer yet. Instead of `Ready`, the function returns
-`Wait`, and its caller waits until the state has changed enough. This desk
-lends out one key, and whoever asks while it is out waits their turn:
+Sometimes the actor can't answer yet. Think of a front desk with one key. If
+someone has the key, the next person has to wait for it to come back.
+
+For this, your function returns `Wait` instead of `Ready`. The caller then
+waits, and the actor tries the function again each time the state changes:
 
 ```nomi-run
 import
@@ -218,37 +239,53 @@ end
 dbg line 39: visits = [Ok("Ada had the key"), Ok("Ben had the key"), Ok("Cy had the key")]
 -->
 
-Only the caller waits. The actor goes on with its other messages, which is
-how a key can come back. After each change it runs the functions still
-waiting, the oldest first, and answers those that now return `Ready`.
+Ada, Ben and Cy all ask for the key at the same time. One of them gets it.
+For the other two, `borrow`'s function sees an empty list and returns `Wait`.
+When the key is given back, the actor runs the waiting functions again,
+oldest first. One of them now sees a key and returns `Ready`.
 
-`Actor.get` and `Actor.update` take `Wait` too. The function can run many
-times, so let it only look at the state and decide.
+While a caller waits, the actor is not stuck. It keeps handling other
+messages. That is how `give_back` gets through.
 
-`give_back` uses the fourth function, `Actor.send`. It returns once the
-change is queued, without waiting for it to run, so its function returns the
-next state alone.
+Your function may be run several times before it returns `Ready`. So it
+should only look at the state and decide. It shouldn't print or do other
+work.
+
+`Actor.get` and `Actor.update` can return `Wait` as well.
+
+`give_back` uses a fourth function, `Actor.send`. `send` doesn't wait for the
+actor to make the change. It puts the change in the actor's queue and
+returns. Since nothing waits for an answer, its function returns the new
+state directly, with no `Ready`.
 
 ## The four functions
 
-| Function | Its function returns | The caller |
-| --- | --- | --- |
-| `Actor.get` | `Ready(answer)` or `Wait` | Waits for the answer |
-| `Actor.update` | `Ready(next)` or `Wait` | Waits until the change is made |
-| `Actor.get_and_update` | `Ready((answer, next))` or `Wait` | Waits for the answer |
-| `Actor.send` | `next` | Goes on once the change is queued |
+Those are all four ways to use an actor:
 
-The first three are *calls*. A call belongs to its caller: if the caller is
-canceled, the call is withdrawn and never changes the state. A `send` belongs
-to the actor once it is queued, and runs even if its sender is canceled. That
-is why `give_back` uses it: the key always comes back.
+| Function | What your function returns | Does the caller wait? |
+| --- | --- | --- |
+| `Actor.get` | `Ready(answer)` or `Wait` | Yes, for the answer |
+| `Actor.update` | `Ready(new_state)` or `Wait` | Yes, until the change is made |
+| `Actor.get_and_update` | `Ready((answer, new_state))` or `Wait` | Yes, for the answer |
+| `Actor.send` | `new_state` | No |
+
+The first three are named *calls*, because the caller waits.
+
+There is one more difference between a call and a `send`. If the caller of a
+call is canceled while it waits, the call is dropped, and the state does not
+change. A `send` that has been queued always runs, even if the task that sent
+it is canceled.
+
+That is why `give_back` uses `send`. If `visit` were canceled just after it
+gave the key back, the key would still be returned.
 
 ## When a call goes wrong
 
 ### It takes too long
 
-A call waits for the actor however long that takes. To give up after a
-while, use [`timer.with_timeout`](/concurrency/#a-time-limit):
+A call waits as long as it has to. If `borrow` is called and the key never
+comes back, it waits forever. To give up after some time, wrap the call in
+[`timer.with_timeout`](/concurrency/#a-time-limit):
 
 ```nomi
 case timer.with_timeout(Duration.seconds(1), fn -> Desk.borrow(desk))
@@ -257,22 +294,26 @@ case timer.with_timeout(Duration.seconds(1), fn -> Desk.borrow(desk))
 end
 ```
 
-When the time runs out the call is withdrawn, and the actor keeps the state
-it had before the call.
+When the time runs out, the call is dropped. The actor's state is as it was
+before the call.
 
 ### It fails
 
-A call fails with an [`actors.Error`](/reference/actors/#enum-error):
+A call returns a `Result`. Its error type is
+[`actors.Error`](/reference/actors/#enum-error), which has two cases:
 
-- `Trapped(message)`, when the function it sent
-  [traps](/concurrency/#it-traps). The actor keeps its state and goes on.
-- `Stopped`, when the actor has stopped, or its owner has ended.
+- `Trapped(message)`: the function you sent
+  [trapped](/concurrency/#it-traps). The actor is unharmed. It keeps the
+  state it had and carries on.
+- `Stopped`: the actor is no longer running.
 
-A `send` has no caller to tell, so a trap in one ends the actor. Its
-supervisor reports the trap, and its
-[restart rule](/background-work/#it-traps) decides whether the actor starts
-again. If it does, it keeps the state it had before that change. Pass
-`on_restart:` to start from something else:
+A `send` is different, because nobody is waiting to be told. If the function
+in a `send` traps, the actor itself fails. Its supervisor prints a report.
+The supervisor's [restart rule](/background-work/#it-traps) then decides
+whether the actor starts again.
+
+An actor that restarts keeps the state it had just before the change that
+trapped. To restart with a different state, pass `on_restart:`:
 
 ```nomi
 // Start the count over after a crash.
@@ -281,10 +322,14 @@ hits = Actor.new(workers, 0, on_restart: fn _ -> 0)
 
 ## Working on a timer
 
-An actor can also send itself changes. `on_start:` runs each time the actor
-starts, and `Actor.send_after` sends a change once a delay has passed. This
-ticker counts once a second, and the test's
-[virtual clock](/testing/#virtual-time) makes the wait take no time:
+An actor can also change its own state on a schedule. Two things make that
+possible:
+
+- `Actor.send_after` is a `send` with a delay.
+- `on_start:` is a function the actor runs when it starts.
+
+This ticker adds one to its count every second. `on_start:` schedules the
+first tick, and each tick schedules the next:
 
 ```nomi-run
 import
@@ -325,52 +370,66 @@ ok a ticker / it ticks once a second
 test result: ok. 1 passed, 0 failed
 -->
 
-When a supervisor starts the actor again after a trap, the timer it had set
-is dropped and `on_start:` sets a new one, so the ticks never double.
+The test sleeps for 3.5 seconds and finds three ticks. It runs under a
+[virtual clock](/testing/#virtual-time), so those seconds take no real time.
+
+If the actor fails and restarts, its pending timer is thrown away, and
+`on_start:` runs again and sets a new one. The ticker never ends up with two
+timers.
 
 ## When an actor stops
 
-An actor stops when its owner ends: a block at the end of its body, a
-supervisor at [shutdown](/background-work/#shutdown). It first runs the
-changes already queued, then its `on_stop:` function with the last state:
+An actor stops when its owner does. For a `concurrent` block, that is the
+end of the block. For a supervisor, it is when the program
+[shuts down](/background-work/#shutdown).
+
+Before it stops, the actor finishes the changes already in its queue. Then it
+runs its `on_stop:` function, if you gave it one, with the final state. This
+log writes its lines out before it stops:
 
 ```nomi
 log = Actor.new(workers, [], on_stop: fn lines -> write_lines(lines))
 ```
 
-Actors stop one at a time, the last started first. So an `on_stop:` function
-can still call the actors started before its own.
+When several actors stop, they stop one at a time, in the reverse of the
+order they started. So an actor's `on_stop:` function can still use any
+actor that was started before it.
 
 Spec: [Flushing and shutdown](/spec/concurrency/#flushing-and-shutdown).
 
 ## When you don't need one
 
-Use an actor when callers need the current state while the work goes on. Each
-call costs a message and a switch between tasks, and the callers wait in one
-line.
+An actor is the right tool when other code needs the up-to-date state while
+the program is running. It has a cost: every caller waits in one line, and
+each call passes a message between tasks.
 
-- If you only want a total at the end, have each task return its part, and
-  add them up.
-- If the state is a row in a database you already query, leave it there.
-- If you can compute the value again cheaply, do that.
+Often something simpler will do:
+
+- If you only need a total at the end, have each task return its number, and
+  add the numbers up.
+- If the state is already a row in your database, read and write the row.
+- If the value is cheap to work out again, work it out each time.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- The actor runs the function of every call, `get` included, so a slow one
-  holds up the other callers. Take the state with `Ready(state)` and do slow
-  work on it after the call returns.
-- A function an actor runs never calls that actor, which would wait for
-  itself. `Actor.send_after` is how it sends itself a change.
-- `Actor.send` waits only while the inbox is full.
-- Callers still waiting when the actor stops get `Err(Stopped)`.
-- A caller can stop after the answer came and before it read it. When the
-  answer hands something out, as a pool lends a connection, pass
-  `get_and_update` an `on_undelivered:` function. It gets the state and the
-  answer nobody read, and returns the state with the answer put back.
-- An actor can own other actors and tasks. What it starts for itself goes
-  under [`Actor.as_owner(actor)`](/reference/actors/#actoras_owner) and stops
-  just before it.
+- The actor runs your function itself, even for `get`. A slow function makes
+  every other caller wait. Return the state with `Ready(state)`, and do the
+  slow work after the call returns.
+- A function running inside an actor must not call that same actor. It would
+  wait for itself forever. Use `Actor.send_after` to send the actor a change
+  from inside.
+- `Actor.send` normally returns right away. It waits only if the actor's
+  queue is full.
+- If an actor stops while callers are waiting, they get `Err(Stopped)`.
+- A caller can be canceled after the actor answered but before the caller
+  read the answer. That matters when the answer hands something out, such as
+  a connection from a pool. Pass `get_and_update` an `on_undelivered:`
+  function, which receives the state and the unread answer, and returns the
+  state with the answer put back.
+- An actor can own tasks and other actors. Start them with
+  [`Actor.as_owner(actor)`](/reference/actors/#actoras_owner) as their owner,
+  and they stop just before the actor does.
 
 Reference: [`std::actors`](/reference/actors/).
 

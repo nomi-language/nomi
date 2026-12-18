@@ -8,7 +8,7 @@ import (
 
 // scopeBindingImports is the header of each fixture below: the names a block
 // that binds its Scope is written with.
-const scopeBindingImports = "import\n    std::actors.Actor\n    std::streams.Emit\n    std::tasks.{ActorOwner, Scope, Task, TaskOwner}\nend\n\n"
+const scopeBindingImports = "import\n    std::actors.Actor\n    std::streams.Emitter\n    std::tasks.{ActorOwner, Scope, Task, TaskOwner}\nend\n\n"
 
 // expectEscape requires errs to hold exactly one EscapesBlockCode error,
 // for what, at line:col, with its message, so a fixture that starts being
@@ -83,7 +83,7 @@ func TestScopeBinding_TaskHandedToAnotherTaskLeaves(t *testing.T) {
 	}{
 		{"Actor.new", "owner: ActorOwner", "Actor.new(owner, t)", 30},
 		{"named arguments", "owner: ActorOwner", "Actor.new(initial_state: t, owner:)", 38},
-		{"Emit.emit", "out: Emit<Task<Int>>", "Emit.emit(out, t)", 28},
+		{"Emitter.emit", "out: Emitter<Task<Int>>", "Emitter.emit(out, t)", 31},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := scopeBindingImports + `fn f(` + tc.params + `) -> Unit

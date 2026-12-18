@@ -766,7 +766,7 @@
 // `Task.spawn_all` a `_ =` binding discards is an error, since its walk
 // starts a task only as a result is read: settleCallees, from the calls
 // checkBinding found discarded),
-// `Actor.send`, `Emit.emit` and the other hand-offs (a value
+// `Actor.send`, `Emitter.emit` and the other hand-offs (a value
 // a `concurrent` block owns, or a function that captures one, handed out
 // of it alone or in a holder, a variant's payload among them by the
 // call's record, CalleeVariant, task_lifetime.go), `TaskPool.new` and

@@ -39,7 +39,7 @@ import
     option.Option.{None, Some}
     results.Result.{self, Err, Ok}
     signals::host
-    streams.{Emit, Stream}
+    streams.{Emitter, Stream}
     streams::host.Queue
     strings.String
     supervisors.TaskPool
@@ -185,7 +185,7 @@ fn subscribed(owner: ActorOwner, wanted: List<Signal>) -> Stream<Signal>
                 None         -> break
             end
         end)
-        |> Iter.each(fn signal -> Emit.emit(emit, signal))
+        |> Iter.each(fn signal -> Emitter.emit(emit, signal))
     end)
 
     // On an owner that has ended the producer never runs, and the stream

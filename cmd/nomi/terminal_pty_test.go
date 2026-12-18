@@ -119,7 +119,7 @@ end
 import
     std::duration.Duration
     std::io
-    std::streams.{Emit, Stream}
+    std::streams.{Emitter, Stream}
     std::terminal.{self, RawMode}
     std::timer
 end
@@ -133,7 +133,7 @@ fn main()
             defer RawMode.restore(raw)
             io.write("raw\r\n")
             _ = terminal.read_key()
-            Emit.emit(emit, Unit)
+            Emitter.emit(emit, Unit)
             timer.sleep(Duration.seconds(600))
         end)
 

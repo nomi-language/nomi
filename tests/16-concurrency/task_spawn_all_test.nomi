@@ -5,7 +5,7 @@ import
     std::actors.Turn.Ready
     std::duration.Duration
     std::instant.Monotonic
-    std::streams.{Emit, Stream}
+    std::streams.{Emitter, Stream}
     std::tasks.{Failure, Outcome, Task}
     std::testing.Clock
     std::timer
@@ -239,7 +239,7 @@ group "Task.spawn_all"
         (got, rest) =
             concurrent scope
                 stream = Stream.new(scope, buffer: 1, fn emit ->
-                    Iter.each(1..=6, fn n -> Emit.emit(emit, n))
+                    Iter.each(1..=6, fn n -> Emitter.emit(emit, n))
                 end)
 
                 got = stream |> Task.spawn_all(fn n -> n * 10, max_running: 2) |> Iter.first()

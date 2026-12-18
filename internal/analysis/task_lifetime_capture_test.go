@@ -9,7 +9,7 @@ import (
 )
 
 // captureImports is the header of each fixture below.
-const captureImports = "import\n    std::actors.Actor\n    std::actors.Turn.Ready\n    std::duration.Duration\n    std::streams.Emit\n    std::supervisors.Supervisor\n    std::tasks.{ActorOwner, Scope, Task}\nend\n\n"
+const captureImports = "import\n    std::actors.Actor\n    std::actors.Turn.Ready\n    std::duration.Duration\n    std::streams.Emitter\n    std::supervisors.Supervisor\n    std::tasks.{ActorOwner, Scope, Task}\nend\n\n"
 
 // positionIn is the line and column of the first occurrence of at in src,
 // counted from 1.
@@ -196,7 +196,7 @@ func TestTaskLifetime_ACapturingFunctionHandedToAnotherTaskLeaves(t *testing.T) 
 		name, param, call string
 	}{
 		{"Actor.new's initial_state", "owner: ActorOwner", "Actor.new(owner, initial_state: fn -> Task.cancel(t))"},
-		{"Emit.emit", "out: Emit<() -> Unit>", "Emit.emit(out, fn -> Task.cancel(t))"},
+		{"Emitter.emit", "out: Emitter<() -> Unit>", "Emitter.emit(out, fn -> Task.cancel(t))"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := captureImports + `fn f(` + tc.param + `) -> Unit

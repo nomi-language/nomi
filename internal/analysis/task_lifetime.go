@@ -507,7 +507,7 @@ var handOffs = []handOff{
 	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "get"}, leaves: []string{"read"}},
 	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "update"}, leaves: []string{"change"}},
 	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "get_and_update"}, leaves: []string{"change", "on_undelivered"}},
-	{fn: StdFunc{Module: "std/streams", Owner: "Emit", Name: "emit"}, leaves: []string{"value"}},
+	{fn: StdFunc{Module: "std/streams", Owner: "Emitter", Name: "emit"}, leaves: []string{"value"}},
 }
 
 // handedOff is the arguments call hands to another task, when it is a call
@@ -798,7 +798,7 @@ func unreadBatch(call *ast.Call, rc *ResolvedCall, by discardedBy) *TypeError {
 	if by == discardedByCallback {
 		reader = "a function whose result is Unit reads none"
 	}
-	e := errAt(call.Func, "`Task.spawn_all` starts its tasks as its results are read, and "+reader+"; end the pipe with `Iter.each(fn _ -> Unit)`")
+	e := errAt(call.Func, "`Task.spawn_all` starts its tasks as its results are read, and "+reader+"; end the pipe with `Iter.run()`")
 	e.Code = UnreadBatchCode
 	return &e
 }

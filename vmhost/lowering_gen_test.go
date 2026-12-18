@@ -1826,9 +1826,9 @@ func (g *gen) callBlock() string {
 		fmt.Fprintf(&out, "%s = concurrent %s\n%s = Task.spawn(body: fn -> %d, scope: %s)\nTask.await(task: %s)\nend\n", name("ct"), name("cs"), name("tk"), n, name("cs"), name("tk"))
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("ct"))
 	case 1:
-		emit := fmt.Sprintf("fn e -> Emit.emit(value: %d, emit: e)", n)
+		emit := fmt.Sprintf("fn e -> Emitter.emit(value: %d, emitter: e)", n)
 		if r.Intn(2) == 0 {
-			emit = fmt.Sprintf("fn e -> Emit.emit(e, value: %d)", n)
+			emit = fmt.Sprintf("fn e -> Emitter.emit(e, value: %d)", n)
 		}
 		fmt.Fprintf(&out, "%s = concurrent %s\n%s = Stream.new(produce: %s, owner: %s)\nStream.next(stream: %s)\nend\n",
 			name("ct"), name("cs"), name("st"), emit, name("cs"), name("st"))
@@ -2226,7 +2226,7 @@ func generatedProgramSized(i, bindings, depth int) loweringSeed {
 		out = "import std::tasks.Task\n" + out
 	}
 	if strings.Contains(out, "Stream.") {
-		out = "import std::streams.{Emit, Stream}\n" + out
+		out = "import std::streams.{Emitter, Stream}\n" + out
 	}
 	// holdBlock's TimedOut.
 	if strings.Contains(out, "TimedOut") {

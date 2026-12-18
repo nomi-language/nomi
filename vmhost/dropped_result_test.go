@@ -134,7 +134,7 @@ end
 func TestDroppedResult_AProducerEndsInALoopThatNeverBreaks(t *testing.T) {
 	got := runSourceOutput(t, `import
     std::io
-    std::streams.{Emit, Stream}
+    std::streams.{Emitter, Stream}
 end
 
 fn main()
@@ -142,7 +142,7 @@ fn main()
         concurrent scope
             stream = Stream.new(scope, fn emit ->
                 Iter.loop(1, fn n ->
-                    Emit.emit(emit, n)
+                    Emitter.emit(emit, n)
                     n + 1
                 end)
             end)

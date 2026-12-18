@@ -3,7 +3,7 @@ import
     std::actors.Turn.Ready
     std::duration.Duration
     std::embed.Files
-    std::streams.{Emit, Stream}
+    std::streams.{Emitter, Stream}
     std::timer
     std::wasm.{self, Error, Import, Instance, Memory, Trap, Value}
 end
@@ -245,7 +245,7 @@ test "a stopped task's deferred call runs the import"
             concurrent scope
                 started = Stream.new(scope, fn emit ->
                     defer report(answer, instance)
-                    Emit.emit(emit, Unit)
+                    Emitter.emit(emit, Unit)
                     timer.sleep(Duration.seconds(600))
                 end)
 

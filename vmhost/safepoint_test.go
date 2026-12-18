@@ -26,7 +26,7 @@ import (
 func safePointTask(decls, body string) string {
 	return `import
     std::io
-    std::streams.{Emit, Stream}
+    std::streams.{Emitter, Stream}
 end
 
 fn note(text: String)
@@ -39,7 +39,7 @@ fn main()
     concurrent scope
         started = Stream.new(scope, fn emit ->
             defer note("cleanup ran")
-            Emit.emit(emit, 1)
+            Emitter.emit(emit, 1)
             n = ` + body + `
             io.print("finished ${n}")
         end)

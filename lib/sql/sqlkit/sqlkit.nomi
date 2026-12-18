@@ -18,7 +18,7 @@ import
     std::instant.Instant
     std::json.Json
     std::sql.{self, Conn, Row, Statement}
-    std::streams.{Emit, Stream}
+    std::streams.{Emitter, Stream}
     std::uuid.Uuid
     migrate as runner
 end
@@ -50,7 +50,7 @@ pub opaque struct Rows<T>
         // each_row hands the rows to a callback, so a task reads them into
         // a stream and this one folds them as they come.
         concurrent scope
-            Stream.new(scope, fn emit: Emit<Result<T, sql.Error>> -> emit_rows(rows, emit))
+            Stream.new(scope, fn emit: Emitter<Result<T, sql.Error>> -> emit_rows(rows, emit))
             |> Iter.reduce_ok(initial, fn acc, item -> Result.map(item, fn row -> f(acc, row)))
         end
     end
@@ -63,16 +63,16 @@ end
 
 // Emits each of `rows` decoded, in order, and then the error that stopped
 // the query, if one did. A row that does not decode is the last.
-fn emit_rows<T>(rows: Rows<T>, emit: Emit<Result<T, sql.Error>>) -> Unit
+fn emit_rows<T>(rows: Rows<T>, emit: Emitter<Result<T, sql.Error>>) -> Unit
     ran = Conn.each_row(rows.conn, rows.statement, fn row ->
         item = rows.decode(row)
-        Emit.emit(emit, item)
+        Emitter.emit(emit, item)
         Result.ok?(item)
     end)
 
     case ran
         Ok(_)  -> Unit
-        Err(e) -> Emit.emit(emit, Err(e))
+        Err(e) -> Emitter.emit(emit, Err(e))
     end
 end
 

@@ -8,7 +8,7 @@ import
     std::actors.Turn.Ready
     std::duration.Duration
     std::instant.Monotonic
-    std::streams.{Emit, Stream}
+    std::streams.{Emitter, Stream}
     std::tasks.{ActorOwner, Outcome, Task}
     std::testing.Clock
     std::timer
@@ -157,7 +157,7 @@ group "with a virtual clock"
                 stream = Stream.new(scope, buffer: 3, fn emit ->
                     Iter.each(1..=10, fn n ->
                         _ = Actor.update(count, fn m -> Ready(m + 1))
-                        Emit.emit(emit, n)
+                        Emitter.emit(emit, n)
                     end)
                 end)
 
@@ -176,7 +176,7 @@ group "with a virtual clock"
             concurrent scope
                 stream = Stream.new(scope, fn emit ->
                     timer.sleep(Duration.hours(1))
-                    Emit.emit(emit, 7)
+                    Emitter.emit(emit, 7)
                 end)
 
                 waited = timer.with_timeout(Duration.seconds(30), fn -> Stream.next(stream))
@@ -192,7 +192,7 @@ group "with a virtual clock"
             concurrent scope
                 stream = Stream.new(scope, fn emit ->
                     timer.sleep(Duration.seconds(1))
-                    Emit.emit(emit, 7)
+                    Emitter.emit(emit, 7)
                 end)
 
                 timer.with_timeout(Duration.seconds(30), fn -> Stream.next(stream))
@@ -208,7 +208,7 @@ group "with a virtual clock"
                 concurrent scope
                     stream = Stream.new(scope, fn emit ->
                         timer.sleep(Duration.seconds(1))
-                        Emit.emit(emit, round)
+                        Emitter.emit(emit, round)
                     end)
 
                     case timer.with_timeout(Duration.seconds(1), fn -> Stream.next(stream))
@@ -231,7 +231,7 @@ group "with a virtual clock"
                     [1, 2, 3]
                     |> Iter.each(fn n ->
                         timer.sleep(Duration.seconds(1))
-                        Emit.emit(emit, n)
+                        Emitter.emit(emit, n)
                     end)
                 end)
 
@@ -280,13 +280,13 @@ group "under a supervisor"
     end
 end
 
-fn emit_all<T>(emit: Emit<T>, values: Iter<T>) -> Unit
-    Iter.each(values, fn value -> Emit.emit(emit, value))
+fn emit_all<T>(emit: Emitter<T>, values: Iter<T>) -> Unit
+    Iter.each(values, fn value -> Emitter.emit(emit, value))
 end
 
 // Emits `n`, `n + 1`, ... until the stream stops it.
-fn count_from(emit: Emit<Int>, n: Int) -> Unit
-    Emit.emit(emit, n)
+fn count_from(emit: Emitter<Int>, n: Int) -> Unit
+    Emitter.emit(emit, n)
     count_from(emit, n + 1)
 end
 
