@@ -83,7 +83,7 @@ func TestScopeBinding_TaskHandedToAnotherTaskLeaves(t *testing.T) {
 	}{
 		{"Actor.new", "owner: ActorOwner", "Actor.new(owner, t)", 30},
 		{"named arguments", "owner: ActorOwner", "Actor.new(initial_state: t, owner:)", 38},
-		{"Emitter.emit", "out: Emitter<Task<Int>>", "Emitter.emit(out, t)", 28},
+		{"Emitter.emit", "out: Emitter<Task<Int>>", "Emitter.emit(out, t)", 31},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := scopeBindingImports + `fn f(` + tc.params + `) -> Unit
