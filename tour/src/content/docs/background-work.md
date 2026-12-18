@@ -74,20 +74,66 @@ A function can use a block and a pool together. This one needs the customer
 and the price before it can respond, so it waits for those in a block. It
 doesn't need the audit, so that goes on the pool:
 
-```nomi
-fn handle_order(id: Int) -> Response
+```nomi-run
+import
+    std::io
+    std::supervisors.TaskPool
+    std::tasks.Task
+end
+
+struct Config
+    audit: TaskPool
+end
+
+fn boot() -> Result<Config, String>
+    Ok(Config{audit: TaskPool.new(max_running: 4)})
+end
+
+fn main()
+    dbg handle_order(1)
+    dbg handle_order(2)
+    TaskPool.flush(Config.audit)
+end
+
+fn handle_order(id: Int) -> Result<String, String>
     (customer, price) =
-        concurrent scope
+        try concurrent scope
             customer = Task.spawn(scope, fn -> fetch_customer(id))
             price = Task.spawn(scope, fn -> fetch_price(id))
-            (Task.await(customer), Task.await(price))
+            Ok((try Task.await(customer), try Task.await(price)))
         end
 
-    response = build_response(id, customer, price)
+    response = "${customer} pays ${price}"
     _ = Task.spawn(Config.audit, fn -> record_audit(id, response))
-    response
+    Ok(response)
+end
+
+fn fetch_customer(id: Int) -> Result<String, String>
+    if id == 1 then
+        Ok("Ada")
+    else
+        Err("no customer ${id}")
+    end
+end
+
+fn fetch_price(id: Int) -> Result<Int, String>
+    Ok(id * 40)
+end
+
+fn record_audit(id: Int, response: String) -> Unit
+    io.print("audit ${id}: ${response}")
 end
 ```
+<!-- expect
+dbg line 16: handle_order(1) = Ok("Ada pays 40")
+audit 1: Ada pays 40
+dbg line 17: handle_order(2) = Err("no customer 2")
+-->
+
+Both lookups can fail, so each returns a `Result`, and each `Task.await` has
+a `try`. Order 2 has no customer. Its `try` leaves the block with the `Err`,
+the `try` in front of the block returns that `Err` from `handle_order`, and
+no audit is recorded for it.
 
 ## Declaring pools
 
