@@ -90,9 +90,12 @@ fn boot() -> Result<Config, String>
 end
 
 fn main()
-    dbg handle_order(1)
-    dbg handle_order(2)
+    first = handle_order(1)
+    second = handle_order(2)
     TaskPool.flush(Config.audit)
+
+    dbg first
+    dbg second
 end
 
 fn handle_order(id: Int) -> Result<String, String>
@@ -125,9 +128,9 @@ fn record_audit(id: Int, response: String) -> Unit
 end
 ```
 <!-- expect
-dbg line 16: handle_order(1) = Ok("Ada pays 40")
 audit 1: Ada pays 40
-dbg line 17: handle_order(2) = Err("no customer 2")
+dbg line 20: first = Ok("Ada pays 40")
+dbg line 21: second = Err("no customer 2")
 -->
 
 Both lookups can fail, so each returns a `Result`, and each `Task.await` has
