@@ -22,7 +22,12 @@ fn take(
 ) -> Result<String, actors.Error>
     got = Actor.wait(desk, fn keys ->
         _ = Actor.send(tries, fn n -> n + 1)
-        if List.contains?(keys, key) then Ready((key, List.remove(keys, key))) else Wait
+
+        if List.contains?(keys, key) then
+            Ready({answer: key, new_state: List.remove(keys, key)})
+        else
+            Wait
+        end
     end)
 
     _ = Actor.update(served, fn names -> [..names, name])
@@ -65,7 +70,7 @@ end
 fn look(at: Desk, key: String) -> Result<String, actors.Error>
     Actor.wait(at.keys, fn keys ->
         _ = Actor.send(at.tries, fn n -> n + 1)
-        if List.contains?(keys, key) then Ready((key, keys)) else Wait
+        if List.contains?(keys, key) then Ready({answer: key, new_state: keys}) else Wait
     end)
 end
 
@@ -123,7 +128,7 @@ group "callers that wait"
                 swapper = Task.spawn(scope, fn ->
                     Actor.wait(at.keys, fn keys ->
                         if List.contains?(keys, "y") then
-                            Ready((Unit, [..List.remove(keys, "y"), "x"]))
+                            Ready({answer: Unit, new_state: [..List.remove(keys, "y"), "x"]})
                         else
                             Wait
                         end
@@ -224,7 +229,7 @@ group "callers that wait"
                 broken = Task.spawn(scope, fn ->
                     Actor.wait(at.keys, fn keys ->
                         if List.contains?(keys, "a") then
-                            Ready((must String.to_int("none"), keys))
+                            Ready({answer: must String.to_int("none"), new_state: keys})
                         else
                             Wait
                         end
@@ -279,7 +284,7 @@ group "callers that wait"
                                 flag
                             end)
 
-                            if open? then Ready((held, held)) else Wait
+                            if open? then Ready({answer: held, new_state: held}) else Wait
                         end)
                     end)
                 end)
@@ -313,7 +318,9 @@ group "callers that wait"
                 budget = Actor.new(scope, 1)
 
                 spender = Task.spawn(scope, fn ->
-                    Actor.wait(budget, fn n -> if n >= 3 then Ready((Unit, n - 3)) else Wait)
+                    Actor.wait(budget, fn n ->
+                        if n >= 3 then Ready({answer: Unit, new_state: n - 3}) else Wait
+                    end)
                 end)
 
                 timer.sleep(Duration.milliseconds(1))

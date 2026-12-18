@@ -14,7 +14,7 @@ end
 fn bump(probe: Actor<Int>, wait: Duration = Duration.seconds(0)) -> Result<Int, actors.Error>
     Actor.get_and_update(probe, fn count ->
         timer.sleep(wait)
-        (count + 1, count + 1)
+        {answer: count + 1, new_state: count + 1}
     end)
 end
 
@@ -25,7 +25,7 @@ fn stuck(probe: Actor<Int>, log: Actor<List<String>>) -> Result<Int, actors.Erro
         note(log, "started")
         timer.sleep(Duration.hours(1))
         note(log, "went on")
-        (count + 1, count + 1)
+        {answer: count + 1, new_state: count + 1}
     end)
 end
 

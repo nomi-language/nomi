@@ -97,8 +97,8 @@ fn take() -> Option<String>
     App.alerts
     |> Actor.get_and_update(fn seen ->
         case seen
-            [first, ..rest] -> (Some(first), rest)
-            []              -> (None, [])
+            [first, ..rest] -> {answer: Some(first), new_state: rest}
+            []              -> {answer: None, new_state: []}
         end
     end)
     |> Result.with_default(None)

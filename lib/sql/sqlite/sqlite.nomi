@@ -273,10 +273,10 @@ impl Conn for SqliteConn
     // `Closed`.
     fn close(conn: SqliteConn) -> Result<Unit, sql.Error>
         closed = Actor.get_and_update(conn.closer, fn closed ->
-            if closed then return (Ok(Unit), True)
+            if closed then return {answer: Ok(Unit), new_state: True}
             Actor.stop(conn.turns)
             Actor.stop(conn.closer)
-            (shut(conn.connection), True)
+            {answer: shut(conn.connection), new_state: True}
         end)
 
         case closed
@@ -374,45 +374,55 @@ fn savepoint<T>(
 end
 
 /// The savepoint inside `level`, begun, and the levels with it.
-fn opened(c: Connection, level: Level, levels: Levels) -> (Result<Level, sql.Error>, Levels)
-    if Err(e) = usable(level, levels) then return (Err(e), levels)
+fn opened(c: Connection, level: Level, levels: Levels) -> {
+    answer: Result<Level, sql.Error>,
+    new_state: Levels,
+}
+    if Err(e) = usable(level, levels) then return {answer: Err(e), new_state: levels}
 
     if List.length(levels.stack) != level.depth then
-        return (Err(misuse("a savepoint is already open inside this transaction")), levels)
+        return {
+            answer:    Err(misuse("a savepoint is already open inside this transaction")),
+            new_state: levels,
+        }
     end
 
     depth = level.depth + 1
     token = levels.last + 1
 
     case statement(c, "SAVEPOINT sp${depth}")
-        Ok(_) -> (Ok({..level, depth:, token:}), Levels{stack: levels.stack + [token], last: token})
-        Err(e) -> (Err(e), levels)
+        Ok(_) ->
+            {
+                answer:    Ok({..level, depth:, token:}),
+                new_state: Levels{stack: levels.stack + [token], last: token},
+            }
+
+        Err(e) ->
+            {answer: Err(e), new_state: levels}
     end
 end
 
 /// The savepoint `inner` ended, released when `commit` and rolled back to
 /// otherwise, and the levels without it. A savepoint whose `RELEASE`
 /// failed is rolled back to.
-fn ended(
-    c:      Connection,
-    inner:  Level,
-    levels: Levels,
-    commit: Bool,
-) -> (Result<Unit, sql.Error>, Levels)
-    if Err(e) = usable(inner, levels) then return (Err(e), levels)
+fn ended(c: Connection, inner: Level, levels: Levels, commit: Bool) -> {
+    answer: Result<Unit, sql.Error>,
+    new_state: Levels,
+}
+    if Err(e) = usable(inner, levels) then return {answer: Err(e), new_state: levels}
     closed = {..levels, stack: kept(levels.stack, inner.depth - 1)}
 
     if commit then
         case statement(c, "RELEASE SAVEPOINT sp${inner.depth}")
             Ok(_) ->
-                (Ok(Unit), closed)
+                {answer: Ok(Unit), new_state: closed}
 
             Err(e) ->
                 _ = rolled_back(c, inner.depth)
-                (Err(e), closed)
+                {answer: Err(e), new_state: closed}
         end
     else
-        (rolled_back(c, inner.depth), closed)
+        {answer: rolled_back(c, inner.depth), new_state: closed}
     end
 end
 
@@ -421,7 +431,7 @@ end
 /// answer.
 fn abandon_savepoint(c: Connection, inner: Level)
     _ = Actor.send(inner.levels, fn levels ->
-        ended(c, inner, levels, False).second
+        ended(c, inner, levels, False).new_state
     end)
 end
 
@@ -478,8 +488,8 @@ fn entered<T>(conn: SqliteConn, work: (Connection) -> Result<T, sql.Error>) -> R
         Some(level) ->
             leveled(conn, level, fn levels ->
                 case runnable(level, levels)
-                    Err(e) -> (Err(e), levels)
-                    Ok(_)  -> (work(conn.connection), levels)
+                    Err(e) -> {answer: Err(e), new_state: levels}
+                    Ok(_)  -> {answer: work(conn.connection), new_state: levels}
                 end
             end)
     end
@@ -488,7 +498,7 @@ end
 /// `work` run in the connection's turn, in its actor's task, on behalf of
 /// this task: `Closed` once the connection is closed.
 fn taking_turn<T>(conn: SqliteConn, work: () -> Result<T, sql.Error>) -> Result<T, sql.Error>
-    Actor.get_and_update(conn.turns, fn _ -> (work(), Unit))
+    Actor.get_and_update(conn.turns, fn _ -> {answer: work(), new_state: Unit})
     |> answered(fn -> sql.Error.Closed)
 end
 
@@ -498,7 +508,7 @@ end
 fn leveled<T>(
     conn:  SqliteConn,
     level: Level,
-    work:  (Levels) -> (Result<T, sql.Error>, Levels),
+    work:  (Levels) -> {answer: Result<T, sql.Error>, new_state: Levels},
 ) -> Result<T, sql.Error>
     Actor.get_and_update(level.levels, change: work)
     |> answered(fn ->

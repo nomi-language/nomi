@@ -161,7 +161,7 @@ fn close_some(link: Option<Link>)
 end
 
 // A turn lent, with an idle link when there is one, and the pool after.
-fn lend(pool: Pool) -> (Result<Grant, sql.Error>, Pool)
+fn lend(pool: Pool) -> {answer: Result<Grant, sql.Error>, new_state: Pool}
     (link, idle) =
         case pool.idle
             [first, ..rest] -> (Some(first), rest)
@@ -170,16 +170,16 @@ fn lend(pool: Pool) -> (Result<Grant, sql.Error>, Pool)
 
     turn = pool.next
 
-    (
-        Ok(Grant{turn:, link:}),
-        {
+    {
+        answer: Ok(Grant{turn:, link:}),
+        new_state: {
             ..pool,
             free: pool.free - 1,
             idle:,
             lent: Map.put(pool.lent, turn, Lent{link:, tx: None}),
             next: turn + 1,
         },
-    )
+    }
 end
 
 // The pool with the turn `turn` given back, its link idle (or closed,
@@ -235,18 +235,18 @@ pub fn statement<T>(
                     |> Result.flat_map(fn link -> innermost(state, at, link))
                     |> Result.flat_map(work)
 
-                (answer, state)
+                {answer:, new_state: state}
             end)
     end
 end
 
-// Runs `change` on the transaction's state, in its actor, and answers the
-// first part of its result. Once the transaction has ended, and its actor
+// Runs `change` on the transaction's state, in its actor, and answers its
+// answer. Once the transaction has ended, and its actor
 // with it, `Finished`, or `Closed` when the pool is closed.
 fn in_tx<T>(
     db:     Db,
     tx:     Tx,
-    change: (TxState) -> (Result<T, sql.Error>, TxState),
+    change: (TxState) -> {answer: Result<T, sql.Error>, new_state: TxState},
 ) -> Result<T, sql.Error>
     case Actor.get_and_update(tx.state, change:)
         Ok(answer)                      -> answer
@@ -306,7 +306,7 @@ end
 fn ask_turn(db: Db) -> Result<Result<Grant, sql.Error>, actors.Error>
     Actor.wait(db.pool, on_undelivered: unread, fn pool ->
         if pool.closed then
-            Ready((Err(sql.Error.Closed), pool))
+            Ready({answer: Err(sql.Error.Closed), new_state: pool})
         else if pool.free > 0 then
             Ready(lend(pool))
         else
@@ -450,10 +450,13 @@ pub fn start(db: Db) -> Result<Level, sql.Error>
     began = Actor.get_and_update(db.pool, fn pool ->
         case Map.get(pool.lent, turn)
             Some(lent) when not pool.closed ->
-                (True, {..pool, lent: Map.put(pool.lent, turn, {..lent, tx: Some(tx)})})
+                {
+                    answer:    True,
+                    new_state: {..pool, lent: Map.put(pool.lent, turn, {..lent, tx: Some(tx)})},
+                }
 
             _ ->
-                (False, pool)
+                {answer: False, new_state: pool}
         end
     end)
 
@@ -470,7 +473,7 @@ pub fn savepoint(db: Db, at: Level) -> Result<Level, sql.Error>
     in_tx(db, at.tx, fn state ->
         case usable(state, at) |> Result.flat_map(fn link -> innermost(state, at, link))
             Err(e) ->
-                (Err(e), state)
+                {answer: Err(e), new_state: state}
 
             Ok(link) ->
                 depth = at.depth + 1
@@ -479,13 +482,13 @@ pub fn savepoint(db: Db, at: Level) -> Result<Level, sql.Error>
                     Ok(_) ->
                         token = state.next_token
 
-                        (
-                            Ok(Level{tx: at.tx, depth:, token:}),
-                            {..state, tokens: old + [token], next_token: token + 1},
-                        )
+                        {
+                            answer:    Ok(Level{tx: at.tx, depth:, token:}),
+                            new_state: {..state, tokens: old + [token], next_token: token + 1},
+                        }
 
                     Err(e) ->
-                        (Err(e), state)
+                        {answer: Err(e), new_state: state}
                 end
         end
     end)
@@ -526,15 +529,13 @@ end
 // The transaction ends whether or not it does: its turn goes back to the
 // pool and its actor stops, and its link, owing the server's answer after
 // a stop, is canceled and read up to it by whatever takes it next.
-fn ended_by(
-    db:      Db,
-    at:      Level,
-    command: String,
-    state:   TxState,
-) -> (Result<Unit, sql.Error>, TxState)
+fn ended_by(db: Db, at: Level, command: String, state: TxState) -> {
+    answer: Result<Unit, sql.Error>,
+    new_state: TxState,
+}
     case usable(state, at)
         Err(e) ->
-            (Err(e), state)
+            {answer: Err(e), new_state: state}
 
         Ok(link) when at.depth == 1 ->
             done =
@@ -546,7 +547,11 @@ fn ended_by(
 
             Actor.stop(at.tx.state)
             return_turn(db, at.tx.turn)
-            (done, {..state, open: False, tokens: []})
+
+            {
+                answer:    done,
+                new_state: {..state, open: False, tokens: []},
+            }
 
         Ok(link) ->
             case session.simple(link, command)
@@ -560,10 +565,10 @@ fn ended_by(
                         )
                         |> Iter.to_list()
 
-                    (Ok(Unit), {..state, tokens: kept})
+                    {answer: Ok(Unit), new_state: {..state, tokens: kept}}
 
                 Err(e) ->
-                    (Err(e), state)
+                    {answer: Err(e), new_state: state}
             end
     end
 end
@@ -590,7 +595,7 @@ pub fn ping(db: Db, level: Option<Level>) -> Result<Unit, sql.Error>
                         Err(sql.Error.Finished)
                     end
 
-                (answer, held)
+                {answer:, new_state: held}
             end)
 
         None ->
@@ -625,7 +630,7 @@ pub fn close(db: Db) -> Result<Unit, sql.Error>
     // closed.
     closing = Actor.get_and_update(db.pool, fn pool ->
         if pool.closed then
-            (None, pool)
+            {answer: None, new_state: pool}
         else
             Iter.each(pool.idle, wire.close)
 
@@ -635,7 +640,10 @@ pub fn close(db: Db) -> Result<Unit, sql.Error>
                 |> Option.values()
                 |> Iter.to_list()
 
-            (Some(open), {..pool, closed: True, idle: []})
+            {
+                answer:    Some(open),
+                new_state: {..pool, closed: True, idle: []},
+            }
         end
     end)
 
@@ -653,8 +661,8 @@ fn end_closed(db: Db, tx: Tx)
     at = Level{tx:, depth: 1, token: 1}
 
     _ = in_tx(db, tx, fn state ->
-        (rolled, ended) = ended_by(db, at, "ROLLBACK", state)
-        (rolled, {..ended, closed: True})
+        ended = ended_by(db, at, "ROLLBACK", state)
+        {answer: ended.answer, new_state: {..ended.new_state, closed: True}}
     end)
 end
 

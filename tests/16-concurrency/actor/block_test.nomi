@@ -14,9 +14,9 @@ end
 fn take(budget: Actor<(Int, Int)>) -> Result<Bool, actors.Error>
     Actor.get_and_update(budget, fn (left, spent) ->
         if left > 0 then
-            (True, (left - 1, spent + 1))
+            {answer: True, new_state: (left - 1, spent + 1)}
         else
-            (False, (left, spent))
+            {answer: False, new_state: (left, spent)}
         end
     end)
 end

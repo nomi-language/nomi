@@ -20,7 +20,7 @@ fn main()
   got =
     concurrent scope
       silent = Actor.new(scope, Unit)
-      t = Task.spawn(scope, fn -> Actor.wait(silent, fn _ -> Wait as Turn<(Int, Unit)>))
+      t = Task.spawn(scope, fn -> Actor.wait(silent, fn _ -> Wait as Turn<{answer: Int, new_state: Unit}>))
       Task.await(t)
     end
   io.print("${got}")
@@ -70,7 +70,7 @@ test "waits on itself"
   got =
     concurrent scope
       silent = Actor.new(scope, Unit)
-      Actor.wait(silent, fn _ -> Wait as Turn<(Int, Unit)>)
+      Actor.wait(silent, fn _ -> Wait as Turn<{answer: Int, new_state: Unit}>)
     end
   assert got == Ok(1)
 end

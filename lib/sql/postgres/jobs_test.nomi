@@ -107,7 +107,7 @@ test "a lost listener the watcher no longer holds leaves its listener connected"
 
         opened = must Actor.wait(watcher, fn w ->
             case w.listening
-                Some(listening) -> Ready((listening.opened, w))
+                Some(listening) -> Ready({answer: listening.opened, new_state: w})
                 None            -> Wait
             end
         end)
@@ -121,7 +121,7 @@ test "a lost listener the watcher no longer holds leaves its listener connected"
         _ = must jobs.enqueue(store, db, noop, 1)
 
         heard = timer.with_timeout(Duration.seconds(5), fn ->
-            Actor.wait(woken, fn n -> if n > 0 then Ready((Unit, n)) else Wait)
+            Actor.wait(woken, fn n -> if n > 0 then Ready({answer: Unit, new_state: n}) else Wait)
         end)
 
         assert heard == Ok(Ok(Unit))

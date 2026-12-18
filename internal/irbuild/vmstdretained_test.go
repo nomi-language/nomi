@@ -198,7 +198,7 @@ import std::actors.Turn.{self, Wait}
 fn wait(n: Int) -> Int
     concurrent scope
         a = Actor.new(scope, n)
-        must Actor.wait(a, fn _ -> Wait as Turn<(Int, Int)>)
+        must Actor.wait(a, fn _ -> Wait as Turn<{answer: Int, new_state: Int}>)
     end
 end
 
