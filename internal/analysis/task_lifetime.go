@@ -798,7 +798,7 @@ func unreadBatch(call *ast.Call, rc *ResolvedCall, by discardedBy) *TypeError {
 	if by == discardedByCallback {
 		reader = "a function whose result is Unit reads none"
 	}
-	e := errAt(call.Func, "`Task.spawn_all` starts its tasks as its results are read, and "+reader+"; end the pipe with `Iter.each(fn _ -> Unit)`")
+	e := errAt(call.Func, "`Task.spawn_all` starts its tasks as its results are read, and "+reader+"; end the pipe with `Iter.run()`")
 	e.Code = UnreadBatchCode
 	return &e
 }

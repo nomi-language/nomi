@@ -86,6 +86,7 @@ var infiniteIterTerminals = map[string]iterDrain{
 	"Iter.mean_by":      {source: iterSourceArg},
 	"Iter.reduce":       {source: iterSourceArg, callback: foldCallbackArg},
 	"Iter.each":         {source: iterSourceArg, callback: iterCallbackArg},
+	"Iter.run":          {source: iterSourceArg},
 	"Iter.map_reduce":   {source: iterSourceArg, callback: foldCallbackArg},
 	"String.join":       {source: iterArg{0, "parts"}},
 	"Result.partition":  {source: iterArg{0, "results"}},

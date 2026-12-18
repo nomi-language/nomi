@@ -134,7 +134,7 @@ pub host type Task<T>
     /// its own, which ends with the walk, so nothing starts until the
     /// result is read: `_ = Task.spawn_all(...)` is an error, and a pipe
     /// read only for what its tasks do ends with
-    /// `Iter.each(fn _ -> Unit)`. A consumer that stops early, as
+    /// `Iter.run()`. A consumer that stops early, as
     /// `Iter.take` does, cancels the tasks still running and waits for
     /// them, and so does canceling the walk. A task that traps ends the
     /// walk with its fault when its result is the next to be read: in

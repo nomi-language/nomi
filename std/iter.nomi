@@ -575,6 +575,22 @@ impl Iter<T>
         end
     end
 
+    /// Reads every element and returns `Unit`. Use it to run a lazy source
+    /// for what its steps do, when their results are not wanted: nothing in
+    /// a lazy pipe runs until something reads it.
+    //
+    //! import std::io
+    //!
+    //! printed = io.capture("", fn ->
+    //!     ["pear", "fig"] |> Iter.map(io.print) |> Iter.run()
+    //! end)
+    //!
+    //! assert printed.output == "pear\nfig\n"
+    //
+    pub fn run<T>(source: Iter<T>)
+        each(source, fn _ -> Unit)
+    end
+
     /// Whether `f` returns `True` for at least one element. It stops at the
     /// first one that matches. An empty source has none, so the result is
     /// `False`.

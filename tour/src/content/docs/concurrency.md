@@ -77,10 +77,10 @@ the work slower.
 
 `Task.spawn_all` does nothing until you read its results. In the program
 above, `Iter.to_list()` reads them. If you don't need the results and only
-want the calls to happen, read them with `Iter.each`:
+want the calls to happen, end the pipe with `Iter.run()`:
 
 ```nomi
-users |> Task.spawn_all(send_welcome, max_running: 8) |> Iter.each(fn _ -> Unit)
+users |> Task.spawn_all(send_welcome, max_running: 8) |> Iter.run()
 ```
 
 ### Stopping at the first `Err`

@@ -6,7 +6,7 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 )
 
-const unreadBatchMessage = "`Task.spawn_all` starts its tasks as its results are read, and `_ =` reads none; end the pipe with `Iter.each(fn _ -> Unit)`"
+const unreadBatchMessage = "`Task.spawn_all` starts its tasks as its results are read, and `_ =` reads none; end the pipe with `Iter.run()`"
 
 // A `_ =` binding of `Task.spawn_all`'s walk reads no result, so it would
 // start no task: an error at the call, however the call is written.
@@ -33,7 +33,7 @@ func TestUnreadBatch_ADiscardedWalkIsRejected(t *testing.T) {
 // A walk a lambda ends in, where the lambda is a callback whose result is
 // Unit, is read by nothing either.
 func TestUnreadBatch_AWalkEndingAUnitCallbackIsRejected(t *testing.T) {
-	want := "`Task.spawn_all` starts its tasks as its results are read, and a function whose result is Unit reads none; end the pipe with `Iter.each(fn _ -> Unit)`"
+	want := "`Task.spawn_all` starts its tasks as its results are read, and a function whose result is Unit reads none; end the pipe with `Iter.run()`"
 	for _, tc := range []struct{ name, body string }{
 		{"one line", "Iter.each([1, 2], fn n -> [n] |> Task.spawn_all(fn x -> x, max_running: 1))"},
 		{"a block's last line", "Iter.each([1, 2], fn n ->\n        m = n + 1\n        Task.spawn_all([m], fn x -> x, max_running: 1)\n    end)"},
@@ -58,10 +58,10 @@ fn doubled(xs: List<Int>) -> Iter<Int>
 end
 
 fn main()
-    [1, 2] |> Task.spawn_all(fn n -> n * 2, max_running: 2) |> Iter.each(fn _ -> Unit)
+    [1, 2] |> Task.spawn_all(fn n -> n * 2, max_running: 2) |> Iter.run()
     _ = doubled([3]) |> Iter.to_list()
     _ = Iter.map([1], fn n -> [n] |> Task.spawn_all(fn x -> x, max_running: 1)) |> Iter.to_list()
-    Iter.each([[1]], fn xs -> xs |> Task.spawn_all(fn x -> x, max_running: 1) |> Iter.each(fn _ -> Unit))
+    Iter.each([[1]], fn xs -> xs |> Task.spawn_all(fn x -> x, max_running: 1) |> Iter.run())
     _ = Task.spawn_all_ok([1], fn n -> if n > 0 then Ok(n) else Err("no"), max_running: 1)
 end
 `

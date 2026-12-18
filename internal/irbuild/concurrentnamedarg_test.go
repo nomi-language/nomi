@@ -32,7 +32,7 @@ fn main()
     io.inspect(n)
     one = Task.spawn(body: fn -> io.print("job"), owner: App.work)
     _ = Task.await(task: one)
-    Task.spawn_all(f: fn x: Int -> io.inspect(x), source: [1], max_running: 1) |> Iter.each(fn _ -> Unit)
+    Task.spawn_all(f: fn x: Int -> io.inspect(x), source: [1], max_running: 1) |> Iter.run()
 end
 `, "3\njob\n1\n")
 }
