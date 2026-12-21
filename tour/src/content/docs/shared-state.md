@@ -122,7 +122,7 @@ pub opaque struct Limiter
         Limiter{tokens: Actor.new(owner, tokens)}
     end
 
-    // Takes a token, and answers whether there was one.
+    // Takes a token, and says whether there was one.
     pub fn take(limiter: Limiter) -> Result<Bool, actors.Error>
         Actor.get_and_update(limiter.tokens, fn tokens ->
             if tokens > 0 then
@@ -139,13 +139,13 @@ pub opaque struct Limiter
 end
 
 test "a second caller finds no token left"
-    answers =
+    taken =
         concurrent scope
             limiter = Limiter.new(scope, 1)
             [Limiter.take(limiter), Limiter.take(limiter)]
         end
 
-    assert answers == [Ok(True), Ok(False)]
+    assert taken == [Ok(True), Ok(False)]
 end
 ```
 <!-- expect
@@ -180,13 +180,13 @@ That lets each caller choose the owner:
 
 ## Waiting until it's ready
 
-Sometimes the actor can't answer yet. Think of a front desk with one key. If
+Sometimes the actor can't reply yet. Think of a front desk with one key. If
 someone has the key, the next person has to wait for it to come back.
 
 `Actor.wait` is for this. Its function looks at the state and returns one of
 two things:
 
-- `Ready({reply: ..., new_state: ...})`, when it can answer. The two fields
+- `Ready({reply: ..., new_state: ...})`, when it can reply. The two fields
   are the ones `Actor.get_and_update` returns.
 - `Wait`, when it can't yet. The caller waits, and the actor runs the
   function again each time the state changes.
@@ -248,15 +248,15 @@ For the other two, `borrow`'s function sees an empty list and returns `Wait`.
 When the key is given back, the actor runs the waiting functions again,
 oldest first. One of them now sees a key and returns `Ready`.
 
-While a caller waits, the actor is not stuck. It keeps handling other
-messages. That is how `give_back` gets through.
+While a caller waits, the actor is not stuck. It keeps running other calls
+and changes. That is how `give_back` gets through.
 
 Your function may be run several times before it returns `Ready`. So it
 should only look at the state and decide. It shouldn't print or do other
 work.
 
-`Actor.wait` always gives both fields. To wait and only read, give the state
-back unchanged as `new_state`.
+`Ready` always takes both fields. To wait and only read, give the state back
+unchanged as `new_state`.
 
 `give_back` uses one more function, `Actor.send`. `send` doesn't wait for the
 actor to make the change. It puts the change in the actor's queue and
@@ -294,10 +294,14 @@ comes back, it waits forever. To give up after some time, wrap the call in
 
 ```nomi
 case timer.with_timeout(Duration.seconds(1), fn -> Desk.borrow(desk))
-    Ok(answer)    -> use_key(answer)
+    Ok(Ok(key))   -> use_key(key)
+    Ok(Err(_))    -> desk_closed()
     Err(TimedOut) -> come_back_later()
 end
 ```
+
+There are two `Result`s here. The outer one is from `timer.with_timeout`,
+and the inner one is `borrow`'s own.
 
 When the time runs out, the call is dropped. The actor's state is as it was
 before the call.
@@ -421,14 +425,14 @@ struct Device
     readings: Int = 0
 end
 
-struct App
+struct Config
     workers: Supervisor
     devices: Actor<Map<String, Actor<Device>>>
 end
 
-fn boot() -> Result<App, String>
+fn boot() -> Result<Config, String>
     workers = Supervisor.new()
-    Ok(App{workers:, devices: Actor.new(workers, {})})
+    Ok(Config{workers:, devices: Actor.new(workers, {})})
 end
 
 fn main()
@@ -445,12 +449,12 @@ fn main()
 end
 
 fn add(id: String, device: Device) -> Unit
-    actor = Actor.new(App.workers, device)
-    _ = Actor.update(App.devices, fn all -> Map.put(all, id, actor))
+    actor = Actor.new(Config.workers, device)
+    _ = Actor.update(Config.devices, fn all -> Map.put(all, id, actor))
 end
 
 fn find(id: String) -> Option<Actor<Device>>
-    case Actor.get(App.devices, fn all -> Map.get(all, id))
+    case Actor.get(Config.devices, fn all -> Map.get(all, id))
         Ok(found) -> found
         Err(_)    -> None
     end
@@ -482,7 +486,7 @@ fn remove(id: String) -> Unit
 end
 
 fn forget(id: String, actor: Actor<Device>) -> Unit
-    _ = Actor.update(App.devices, fn all -> Map.remove(all, id))
+    _ = Actor.update(Config.devices, fn all -> Map.remove(all, id))
     Actor.stop(actor)
 end
 ```
@@ -494,7 +498,7 @@ dbg line 31: read("lamp") = None
 There are two kinds of actor here:
 
 - Each device has an actor that holds its `Device`.
-- One more actor, `App.devices`, holds a map from each device's id to its
+- One more actor, `Config.devices`, holds a map from each device's id to its
   actor. The set of devices changes while the program runs, so the map is
   state too, and it needs an actor of its own.
 
@@ -503,7 +507,7 @@ After that it talks to that device alone. Two devices never wait for each
 other.
 
 - `add` starts an actor for the device and puts it in the map. The supervisor
-  is kept in `App.workers` so `add` can use it as the owner.
+  is kept in `Config.workers` so `add` can use it as the owner.
 - `update` changes one device's state.
 - `remove` takes the device out of the map. Then it calls `Actor.stop`, which
   stops that one actor.

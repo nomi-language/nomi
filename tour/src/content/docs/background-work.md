@@ -134,9 +134,16 @@ dbg line 21: second = Err("no customer 2")
 -->
 
 Both lookups can fail, so each returns a `Result`, and each `Task.await` has
-a `try`. Order 2 has no customer. Its `try` leaves the block with the `Err`,
-the `try` in front of the block returns that `Err` from `handle_order`, and
-no audit is recorded for it.
+a `try`.
+
+Order 2 has no customer, so `fetch_customer` returns an `Err`. Two things
+then happen:
+
+1. The `try` on the await leaves the block with that `Err`.
+2. The `try` in front of the block returns it from `handle_order`.
+
+`handle_order` never reaches the audit line, so no audit is recorded for
+order 2.
 
 ## Declaring pools
 
@@ -196,15 +203,15 @@ a task can return an `Err`, or it can trap.
 
 ### It returns an `Err`
 
-This code has a bug:
+This code does not compile:
 
 ```nomi
 // send_email returns a Result, and nobody is around to look at it.
 _ = Task.spawn(Config.notify, fn -> send_email(user.email, body))
 ```
 
-If the email fails, `send_email` returns an `Err`, and nothing ever looks at
-it. Nomi refuses to compile this. The error is
+If the email failed, `send_email` would return an `Err`, and nothing would
+ever look at it. So Nomi refuses to compile it. The error is
 `` `_ =` discards a task whose body returns a value nobody reads ``.
 
 The fix is a function that deals with the `Err` and returns nothing:
@@ -228,11 +235,11 @@ default it does nothing more, and the task is gone.
 You can tell a pool to run a failed task again:
 
 ```nomi
-// One-shot work: the built-in schedule, then give up and report it.
+// Emails: run a failed one again a few times, then report it and move on.
 notify = TaskPool.new(max_running: 50, restart: Restart.Transient)
 
-// A long-lived worker: retry patiently through a long outage, and if it
-// still can't run, take the process down so it gets restarted clean.
+// A worker: keep restarting it for up to an hour. If it still fails, shut
+// the program down.
 outbox = TaskPool.new(
     max_running: 1,
     restart:     Restart.Permanent,
@@ -276,13 +283,20 @@ never returns. [`timer.every`](/reference/timer/#timerevery) helps: it runs a
 function, waits, and runs it again, forever:
 
 ```nomi
+fn main()
+    _ = Task.spawn(Config.outbox, outbox_worker)
+    serve_requests()
+end
+
 fn outbox_worker()
-    timer.every(Duration.seconds(1), fn -> drain_pending(Config.outbox))
+    timer.every(Duration.seconds(1), send_queued_emails)
 end
 ```
 
-Give a worker its own pool, with `max_running: 1` and `Restart.Permanent`.
-The `outbox` pool above is set up that way. A worker never finishes, so it
+`main` starts the worker once, on the `outbox` pool from the last section.
+
+Give a worker its own pool, with `max_running: 1` and `Restart.Permanent`,
+as `outbox` has. A worker never finishes, so it
 never frees its place in the pool. On a shared pool it would take a place
 from other work for good.
 
@@ -364,7 +378,8 @@ Spec: [Flushing and shutdown](/spec/concurrency/#flushing-and-shutdown).
 
 ## Testing background work
 
-A test calls `signup`, and `signup` returns before the email is sent. If the
+Suppose `signup` starts the welcome email on the `notify` pool. A test calls
+`signup`, and `signup` returns before the email is sent. If the
 test checks for the email right away, it fails. Adding a sleep makes the test
 slow, and it still fails when the machine is busy.
 

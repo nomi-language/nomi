@@ -275,12 +275,12 @@ Spec: [Failures and restarts](/spec/concurrency/#failures-and-restarts).
 
 ## Stopping work early
 
-Sometimes you don't need a task to finish. You already have your answer, or
-it has taken too long. This section shows three ways to stop work. In each
+Sometimes you don't need a task to finish. You already have what you need,
+or it has taken too long. This section shows three ways to stop work. In each
 one, Nomi stops the tasks and waits until they have really stopped, so
 nothing keeps running behind your back.
 
-### The first answer
+### The first result
 
 By default, `Task.map` gives results in the order of the list. With
 `ordered: False` it gives each result as soon as its call finishes. The first
@@ -294,33 +294,28 @@ import
 end
 
 fn main()
-    answers =
+    fastest =
         [("eu", 300), ("us", 20), ("ap", 600), ("sa", 150)]
         |> Task.map(ask, max_running: 4, ordered: False)
+        |> Iter.first()
 
-    first = Iter.first(answers)
-    dbg first
-
-    first_two = answers |> Iter.take(2) |> Iter.to_list()
-    dbg first_two
+    dbg fastest
 end
 
-// Stands in for a request to a mirror that takes `delay` ms to answer.
+// Stands in for a request to a mirror that takes `delay` ms to respond.
 fn ask((mirror, delay): (String, Int)) -> String
     timer.sleep(Duration.milliseconds(delay))
     mirror
 end
 ```
 <!-- expect
-dbg line 13: first = Some("us")
-dbg line 16: first_two = ["us", "sa"]
+dbg line 13: fastest = Some("us")
 -->
 
-`Iter.first` reads one result and stops. The other three calls are then
-stopped too.
-
-`answers` is read twice in this program, and each read starts the calls again
-from the beginning.
+All four mirrors are asked at the same time. `us` responds first, after
+20 ms. `Iter.first` reads that one result and stops, and the other three
+calls are then stopped too. For the first two results, use `Iter.take(2)`
+in its place.
 
 Set `max_running` to at least the number of calls you want to race. With
 `max_running: 1`, only the first mirror would be asked.
