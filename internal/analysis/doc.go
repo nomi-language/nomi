@@ -386,7 +386,8 @@
 // (openStructExpected), so the literal is checked against `Reply<?, Int>`
 // as `.Ready({...})`'s is. An argument the expected struct fixes, one that
 // names no variable and no callee's type parameter, is the literal's, and
-// its field takes a value of that type as when every argument is known;
+// its field takes a value of that type as when every argument is known (a
+// value still open there, `None` in an `Option<List<T>>` field, takes it);
 // the fields solve only the rest (checkStructLitAgainstStruct), for a
 // literal written with or without the struct's name. A `case`
 // or `if` arm after the first under such an open type takes it with the

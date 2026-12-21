@@ -66,7 +66,7 @@ fn main()
   TaskPool.flush(Config.audit)
   dbg audited_total()
 end
-`, "dbg line 47: handle_order(1) = \"order 1 accepted\"\ndbg line 48: handle_order(2) = \"order 2 accepted\"\ndbg line 52: audited_total() = 3\n"},
+`, "dbg line 46: handle_order(1) = \"order 1 accepted\"\ndbg line 47: handle_order(2) = \"order 2 accepted\"\ndbg line 51: audited_total() = 3\n"},
 		{"positional and named short calls, a bound and an await", `import
   std::supervisors.{Restart, TaskPool}
   std::duration.Duration
@@ -189,7 +189,7 @@ fn main()
   dbg total(3)
   Unit
 end
-`, "dbg line 40: total(3) = 6\n"},
+`, "dbg line 39: total(3) = 6\n"},
 		{"awaiting each of a supervised batch", strings.Replace(irSupervisorBatchHeader, "TASKS", "  std::tasks.Task\n", 1) + `
 fn main()
   batch = [1, 2] |> Iter.map(fn id -> Task.spawn(App.audit, fn -> record(id))) |> Iter.to_list()
@@ -197,7 +197,7 @@ fn main()
   dbg total(2)
   Unit
 end
-`, "dbg line 38: total(2) = 3\n"},
+`, "dbg line 37: total(2) = 3\n"},
 		{"a supervised task's outcome", strings.Replace(irSupervisorBatchHeader, "TASKS", "  std::tasks.{Outcome, Task}\n", 1) + `
 fn describe(o: Outcome<Unit>) -> String
   case o
@@ -219,7 +219,7 @@ fn main()
   dbg Task.outcome(u) == canceled
   Unit
 end
-`, "dbg line 45: describe(Task.outcome(t)) = \"completed\"\ndbg line 48: describe(Task.outcome(u)) = \"canceled\"\ndbg line 51: Task.outcome(u) != done = True\ndbg line 52: Task.outcome(u) == canceled = True\n"},
+`, "dbg line 44: describe(Task.outcome(t)) = \"completed\"\ndbg line 47: describe(Task.outcome(u)) = \"canceled\"\ndbg line 50: Task.outcome(u) != done = True\ndbg line 51: Task.outcome(u) == canceled = True\n"},
 		{"named arguments with holes, reordered, and reaching the last slot", `import
   std::supervisors.{GiveUp, Restart, TaskPool}
   std::duration.Duration

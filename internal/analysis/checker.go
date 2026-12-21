@@ -13175,14 +13175,14 @@ func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType
 	// arguments it leaves open, and the caller compares the result with
 	// what it expected.
 	hints := expectedStructArgs(st, expected)
-	var fixed map[*TypeParam_]bool
+	var fixed map[*TypeParam_]Type
 	if canInferArgs {
 		for def, h := range hints {
 			if !c.openElemType(h) {
 				if fixed == nil {
-					fixed = map[*TypeParam_]bool{}
+					fixed = map[*TypeParam_]Type{}
 				}
-				fixed[def] = true
+				fixed[def] = h
 				subs[def] = h
 			}
 		}
@@ -13250,14 +13250,17 @@ func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType
 			fixedFields = append(fixedFields, fixedField{f, declared, valTy})
 		}
 		if canInferArgs {
-			_ = c.unifyInto(declared, valTy, subs)
+			// A value still open where the field names a fixed argument
+			// (`None` for `v: Option<List<T>>` where a `B<Int>` is
+			// expected) takes the argument, not the struct's own T.
+			_ = c.unifyInto(Substitute(declared, fixed), valTy, subs)
 			fieldVals = append(fieldVals, [2]Type{declared, valTy})
 		} else {
 			c.checkLitFieldValue(lit, f, owner, declared, valTy)
 		}
 	}
-	for def := range fixed {
-		subs[def] = hints[def]
+	for def, h := range fixed {
+		subs[def] = h
 	}
 	for _, ff := range fixedFields {
 		c.checkLitFieldValue(lit, ff.f, owner, Substitute(ff.declared, subs), ff.val)
@@ -13358,16 +13361,16 @@ func (c *checker) checkLitFieldValue(lit *ast.StructLit, f ast.StructFieldVal, o
 	c.report(err)
 }
 
-// namesTypeParamIn reports whether t names one of the type parameters in
-// set.
-func namesTypeParamIn(t Type, set map[*TypeParam_]bool) bool {
+// namesTypeParamIn reports whether t names one of the type parameters set
+// maps.
+func namesTypeParamIn(t Type, set map[*TypeParam_]Type) bool {
 	if len(set) == 0 {
 		return false
 	}
 	names := map[*TypeParam_]bool{}
 	collectTypeParamPtrs(t, names)
 	for tp := range names {
-		if set[tp] {
+		if _, ok := set[tp]; ok {
 			return true
 		}
 	}
