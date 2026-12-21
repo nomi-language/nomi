@@ -24,7 +24,8 @@ var (
 )
 
 // TestAgentsNamesWhatExists holds AGENTS.md, the repository's working
-// guide, and CONTRIBUTING.md to the tree: every test or fuzz target each
+// guide, the guides under docs/contributing/ it points to, and
+// CONTRIBUTING.md to the tree: every test or fuzz target each
 // names is declared in a tracked test file, or begins the name of one;
 // every repository path it names exists, is one git ignores (a generated page, a build's output),
 // or lies under a package (a target's `testdata/fuzz`), and a std module
@@ -67,15 +68,24 @@ func TestAgentsNamesWhatExists(t *testing.T) {
 		checked += checkGuideNames(t, root, guide, declared, all, read)
 	}
 	if checked < 200 {
-		t.Fatalf("checked %d names in %s; the scan is not reading them", checked, strings.Join(contributorGuides, " and "))
+		t.Fatalf("checked %d names in %s; the scan is not reading them", checked, strings.Join(contributorGuides, ", "))
 	}
-	t.Logf("checked %d names in %s", checked, strings.Join(contributorGuides, " and "))
+	t.Logf("checked %d names in %s", checked, strings.Join(contributorGuides, ", "))
 }
 
 // contributorGuides are the guides TestAgentsNamesWhatExists holds to the
-// tree: AGENTS.md, and CONTRIBUTING.md, which holds the environment
-// variables for work on the compiler.
-var contributorGuides = []string{"AGENTS.md", "CONTRIBUTING.md"}
+// tree: AGENTS.md, the guides under docs/contributing/ it points to for
+// particular kinds of work, and CONTRIBUTING.md, which holds the
+// environment variables for work on the compiler.
+var contributorGuides = []string{
+	"AGENTS.md",
+	"docs/contributing/architecture.md",
+	"docs/contributing/harnesses.md",
+	"docs/contributing/tour.md",
+	"docs/contributing/grammar.md",
+	"docs/contributing/stdlib.md",
+	"CONTRIBUTING.md",
+}
 
 // checkGuideNames reports each test, path and NOMI_ variable the guide at
 // root/guide names that is not declared, does not exist or is not read,

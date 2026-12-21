@@ -1,0 +1,256 @@
+# Test harnesses
+
+This file holds the harnesses that hold the implementation to its
+properties, the rotating input sets, how CI and Windows run the tests, and
+what each golden file holds; `AGENTS.md` points here and keeps the per-change
+verification rules.
+
+**Harnesses.** Fuzzers and tests hold the implementation to properties.
+Each harness's doc comment, in the file named here, gives its inputs, its
+known-gaps list, its commands and its environment variables. A fuzz target
+runs as `go test ./<pkg> -run '^$' -fuzz '^<Name>$' -fuzztime 5m`. A
+harness named with `NOMI_CORPUS_WALKS=full` walks a fixed sample of the
+corpus by default and every input under the variable
+(`internal/rotation`'s `CorpusWalk`).
+
+- A program the front end accepts lowers: `FuzzFrontEndAcceptsSoItLowers`,
+  `knownLoweringGaps` (`vmhost/lowering_fuzz_test.go`).
+- A program that lowers runs, the same twice (the second with every update
+  copying) and as its built image:
+  `FuzzLoweredProgramsRun`, `knownRunGaps` (`vmhost/run_fuzz_test.go`).
+  A generated function of many parameters, literals and locals, looping by
+  tail calls, prints what its generator computed, on those machines and a
+  debug one: `TestLargeFunctionsRunAsWritten`
+  (`vmhost/large_function_test.go`).
+- Every function a run enters is one the reach walk reaches from that run's
+  roots, which is what a built image keeps and an effects list reads:
+  the corpus's and the tour's programs, and each test case of the corpus,
+  the failure fixtures, the tour and std run on its own:
+  `TestReach_EveryEnteredFunctionIsReached`
+  (`internal/vm/reachsound_test.go`).
+- Every feature in every context, a std module's own tests among them, is
+  rejected as expected or runs: `TestFeatureContextMatrix`,
+  `NOMI_MATRIX=full`, `NOMI_MATRIX_ONLY` (`vmhost/feature_matrix_test.go`).
+- Every value type under every operation (a tuple, a field, a collection,
+  a pattern, `==`, a task handle, a generic call) is rejected as expected or
+  runs: `TestTypeOperationGrid`, `knownTypeOpGaps`, `TestKnownTypeOpGaps`,
+  `NOMI_TYPE_OPS=full`, `NOMI_TYPE_OPS_ONLY` (`vmhost/type_ops_test.go`).
+- Load order does not change a program: `TestLoadOrderDoesNotChangeAProgram`,
+  `NOMI_ORDER_COUNT` (`vmhost/load_order_test.go`).
+- Every switch that lowers an operator, or a qualified call of an operator
+  interface's function, by the form of its record has an arm or a stated
+  reason for every form the checker records (`formArms`):
+  `TestEveryOperatorFormHasAnArm` (`internal/irbuild/formarms_test.go`).
+  A use with no record its switch reads declines, and each class's
+  distinct sites only go down: `noteUnreadOperator`, `noteUnreadCall`,
+  `NOMI_SUBST_VERIFY=1`, `maxOperatorFormSites`, checked by
+  `TestIRGolden_RecordsMatchTheVM`
+  (`internal/irbuild/operatorform_ratchet_test.go`).
+- Every comparator a sort, a Range or a tuple orders by is chosen from
+  the checker's record of `Comparable.compare`, and every tuple slot's
+  and distinct's inner equality from the record of `Equatable.equal?` at
+  the part's type; the distinct sites of an element with no checker type
+  or an unresolved per-instance record, chosen by kind, only go down:
+  `noteElemImpl`, `NOMI_SUBST_VERIFY=1`, `maxElemImplSites`, checked
+  by `TestIRGolden_RecordsMatchTheVM`
+  (`internal/irbuild/comparatorform_ratchet_test.go`).
+- Every Debug body a rendering names for a nested part is chosen from the
+  checker's record of `Debug.inspect` at the part's type, and the
+  distinct sites of a part with no checker type, of a type declared in a
+  body, held as an interface value or under an Iter, chosen by kind, only
+  go down:
+  `noteDebugImpl`,
+  `NOMI_SUBST_VERIFY=1`, `maxDebugImplSites`, checked by
+  `TestIRGolden_RecordsMatchTheVM`
+  (`internal/irbuild/debugimplform_ratchet_test.go`).
+- Every std operator impl only the machine computes has a row in
+  `machineImpls`, and each row's operators, and each Debug row's
+  rendering, answer as a call of its body: `TestMachineImplsAreComplete`,
+  `TestMachineImplsComputeTheirBodies`
+  (`internal/irbuild/machineimpl_test.go`).
+- Whether a pattern can fail is the checker's record, which irbuild reads,
+  and each pattern it answers for with no record is a listed class whose
+  distinct sites only go down: `patternAlwaysMatches`,
+  `irrefutableClasses`, `maxIrrefutableSites`, checked by
+  `TestIRGolden_RecordsMatchTheVM`
+  (`internal/irbuild/irrefutableform_ratchet_test.go`).
+- Every place irbuild can decline is listed with a class, and an undecided
+  one with its cause. The total, the dead sites and the undecided sites
+  only go down: `TestDeclineSitesAreListed`,
+  `testdata/lowering-declines.txt`, `maxSites`, `maxDeadSites`,
+  `maxUndecidedSites` (`internal/declinesites/sites_test.go`). A gap an
+  unreached site turns out to hold is pinned in `inventoryLoweringGaps`
+  (`vmhost/lowering_gaps_inventory_test.go`).
+- Every expression has a type after checking: `TestSeedExprsAreTyped`,
+  `knownCheckerGaps` (`vmhost/checker_gaps_test.go`).
+- Every std signature position and `once` has a type the checker
+  recorded, and the positions whose type has no shared kind and names no
+  type parameter fall in named classes whose counts only go down:
+  `TestStdSignaturePositionsProject`, `maxSigPositionRefusals`
+  (`internal/irbuild/stdsigkinds_test.go`).
+- A local irbuild reads is the declaration the checker resolved the read
+  to: the builder keeps its locals only by that declaration's key
+  (`readKey`, `localAt`), so the checker's References are the one source
+  of what a read names, and a read with no key fails the lowering
+  (`readWithoutKey`). The places that resolve a name by its spelling only
+  go down: `TestSpellingResolutionsOnlyGoDown`
+  (`internal/irbuild/localread_ratchet_test.go`).
+- The kind irbuild lowers each expression at is the type the checker
+  recorded for it, or the type a Conversion, Coercion or settled
+  Infallible gives it there, in every test binary: `verifyExprKind`,
+  `knownExprKindClasses`, and each class's distinct sites only go down:
+  `maxExprKindSites` (`internal/irbuild/exprkind_ratchet_test.go`).
+- Each call route that chooses a function by an owner's spelling or an
+  operand's kind (qualImplPlan's routes after the record's, typeQualCall's
+  helpers, call's intrinsic owner arms, stdPick) is a listed route whose
+  distinct sites, written, derived and made, only go down:
+  `noteCallRoute`, `callRoutes`, `maxCallRouteSites`, checked by
+  `TestIRGolden_RecordsMatchTheVM`
+  (`internal/irbuild/callroute_ratchet_test.go`).
+- The AST nodes irbuild constructs, per node type, and the `ast.Call`
+  literals that carry no record only go down:
+  `TestASTConstructionSitesOnlyGoDown`, `maxASTConstructionSites`,
+  `maxUncarriedCallLiterals`
+  (`internal/irbuild/astconstruction_ratchet_test.go`).
+- Modules encoded apart link to the same program, and each file lowered on
+  its own matches the whole lowering: `TestObjectsLinkToTheSameProgram`,
+  `TestFilesLowerOnTheirOwnAsInTheProgram`, `NOMI_OBJECTS_LINK=full`,
+  `NOMI_LINK_OBJECTS` (`internal/expectation/objects_test.go`).
+- Every program irbuild.expect records links through objects to its whole
+  lowering's functions: `TestStdObjects_ProgramsLinkAsTheirWholeLowering`
+  (`internal/irbuild/stdobjects_test.go`). What keeps each std module
+  lowered once for the process instead of with each program (a host
+  function, a host type, a process-wide type, an import by such a module) is
+  pinned per module: `TestStdObjects_WhatHoldsEachModuleShared`,
+  `sharedModuleHolds` (same file).
+- A debug machine runs every program as a plain one does:
+  `TestExpectation_ADebugMachineRunsEveryProgramAsAPlainOneDoes`,
+  `NOMI_DEBUG_IDENTICAL=full` (`internal/expectation/debugmachine_test.go`).
+- Kept and relinked programs run as fresh ones: `FuzzCachedBuildMatchesFresh`
+  (`cmd/nomi/artifact_cache_test.go`), `TestCachedRunsMatchTheRecords`,
+  `NOMI_CACHED_RUNS=full` (`internal/expectation/cached_test.go`).
+- A test `nomi test` answers as unchanged from a stored pass is one that
+  passes when every test runs, after each edit of a seeded set, whether
+  its file was loaded or answered from its passes record (which a test
+  binary also loads and decides, panicking on a difference), and an edit
+  that only moves lines runs no test with no effects again:
+  `TestSkippedCasesWouldPass`, `NOMI_CORPUS_WALKS=full`, `NOMI_GEN_SEED`
+  (`cmd/nomi/skipped_cases_test.go`). A function's sum without positions
+  stays when its code moves and changes when its code does:
+  `TestBodySum_*` (`vmhost/bodysum_test.go`).
+- The std bundle decodes to this process's lowering:
+  `TestStdBundle_DecodesToTheLowering` (`internal/irbuild/stdbundle_test.go`).
+  A shared module decoded when the process needs it decodes what it names,
+  and every recorded program lowers over modules decoded that way as over
+  every module decoded, and a program links its own closure of shared
+  modules, so its image is the same bytes whatever the process decoded
+  before: `TestStdObjects_AModuleDecodesWithWhatItNames`,
+  `TestStdObjects_DecodedWhenNeededLowersAsAllDecoded`,
+  `TestStdObjects_AProgramBuildsTheSameImageInEveryProcess`
+  (`internal/irbuild/stdobjects_decode_test.go`).
+- The stdlib from its interfaces, and built a module at a time, is the
+  whole one: `TestShared_ModulesAreLoadsModules`,
+  `TestShared_LazyModulesAreEagerModules` (`std/shared_test.go`),
+  `TestStdLazyRunsAsWholeSample`, `NOMI_STD_WHOLE=1`
+  (`cmd/nomi/std_lazy_test.go`).
+- The stdlib's state reads back as the build it was written from, field by
+  field: `TestStdState_ReadsBackAsTheBuild`, `TestStdState_AProcessReadsIt`
+  (`std/state_test.go`), `NOMI_STD_STATE=off`. An embedded state is read,
+  and every other module built over it, in a process that finds no stdlib
+  directory, as the browser and a release find none (a copy of the test
+  built with `-trimpath`): `TestStdState_TheEmbeddedStateIsRead`.
+- The checker hands irbuild every callee, type argument and expression
+  type closed: `TestElaborationGate` fails on a call or expression outside
+  derived bodies without one; `TestElaborationCensus`,
+  `NOMI_ELAB_CENSUS=1`, `NOMI_ELAB_DIR` count the rest (derived bodies,
+  implicit operations) (`vmhost/elaboration_census_test.go`).
+- `nomi fmt` keeps meaning: `FuzzFormatKeepsMeaning`, `knownFormatGaps`
+  (`vmhost/format_meaning_test.go`).
+- An incremental check matches a full one: `FuzzIncrementalMatchesFull`
+  (`internal/analysis/incremental_fuzz_test.go`),
+  `TestIncrementalMatchesFull`, `NOMI_CORPUS_WALKS=full`
+  (`internal/analysis/incremental_test.go`).
+- A file checked against its imports' interfaces matches a full check:
+  `FuzzCheckFromInterfacesMatchesFull`, `TestCheckFromInterfacesMatchesFull`,
+  `NOMI_CORPUS_WALKS=full`, `NOMI_CHECK_FROM_INTERFACES=1`
+  (`internal/analysis/interface_fuzz_test.go`).
+- A program opened from its record answers as one checked whole:
+  `FuzzOpenFromRecordMatchesFull` (`internal/analysis/stored_program_test.go`),
+  and so does every language server request:
+  `TestOpenFromRecordMatchesAFullCheck`,
+  `TestOpenFromRecordEditsMatchAFullCheck`, `NOMI_CORPUS_WALKS=full`
+  (`internal/lsp/stored_open_test.go`, `stored_edit_test.go`).
+- Stored facts reduce as the program does:
+  `FuzzStoredReductionsMatchTheProgram`,
+  `TestStoredReductionsMatchTheProgram`, `NOMI_CORPUS_WALKS=full`
+  (`internal/analysis/stored_facts_test.go`).
+- A document answered through its kept program matches its own build:
+  `TestClosedFilesFromProgramsMatchTheirOwnBuilds`,
+  `TestOpenDocumentEditsMatchFreshBuilds`, `NOMI_CORPUS_WALKS=full`
+  (`internal/analysis/closed_kept_test.go`, `document_programs_test.go`).
+- A build over the stdlib's base matches one that folds every file:
+  `TestStdBase_ABuildOverTheBaseMatchesOneThatFoldsEveryFile`,
+  `NOMI_CORPUS_WALKS=full` (`internal/analysis/std_base_test.go`).
+- A file checked on its own (a std document, a std module's source,
+  std/compiler's `hover`) is built, typed and checked by
+  `analysis.CheckStandaloneFile`, and no shipped code calls the
+  single-file builder any other way:
+  `TestOnlyCheckStandaloneFileBuildsAFileOnItsOwn`
+  (`internal/analysis/standalone_check_test.go`).
+- The language server survives typing: `TestLSPSurvivesTyping`,
+  `FuzzLSPSurvivesEdits`, `knownTypingGaps`, `NOMI_LSP_TYPING=full`
+  (`internal/lsp/typing_test.go`).
+- Scale: generated projects check, run and pass
+  (`internal/projectgen/projectgen_test.go`); edit work stays flat as a
+  project grows (`internal/analysis/scaling_test.go`); the timing table is
+  `NOMI_SCALE_TABLE=1` (`internal/scalebench/scale_test.go`) and the
+  language server's is `NOMI_SCALE_LSP=1` (`internal/lsp/scale_open_test.go`,
+  `scale_edit_test.go`).
+
+A test about how a blocked program is reported blocks on a planted decline (a
+call to `planted_decline`, which `irbuild.PlantDeclineForTest` makes the
+builder decline), never on a real gap, which a fix would close. A known gap
+is pinned in its harness's `known...Gaps` list by a reproducer, and a fix
+removes the entry in the same change.
+
+**Rotating sets.** The `...Rotating` tests check, beside their fixed
+inputs, a set of inputs from a start seed that changes every UTC day. The
+log names the seed; `NOMI_GEN_SEED=<n>` pins it and `NOMI_GEN_COUNT=<n>`
+changes how many seeds the set holds. A failure there says it came from the
+rotating set and prints a command that checks exactly that input
+(`NOMI_GEN_INPUT=<name>` for a named variant). It
+may be a bug that was already there and that day's inputs found, not one the
+change under test made: check it on `next` before blaming the change, then fix
+it or pin it as a known gap.
+
+**CI and Windows.** CI (`.github/workflows/test.yml`) runs vet and the Go
+tests, including on Windows with `core.autocrlf` off. The packages run in
+the groups `scripts/test-go-packages.sh` defines, a job each on each
+system, whose last group, `rest`, is every package no other job tests.
+`internal/irbuild` is
+a job of its own, and `cmd/nomi` is a job per part on each system: the
+parts `scripts/test-cmd-nomi.sh` defines by test name, whose last part is
+every test the others leave, so each test runs in exactly one part.
+`scripts/check-full.sh` runs the same parts, a step each. A test that builds an
+executable and runs it names it with `exe()` (`cmd/nomi/main_test.go`), since
+Windows runs only a `.exe`, and a test that cannot hold on Windows skips there
+with its reason. A file URI goes through `internal/fileuri`, never
+`"file://" + path`.
+
+## Golden files
+
+`testdata/expectations/*.expect` hold the
+normalized output, exit status and case count of every corpus file, stdlib
+module, tour block, deliberately failing fixture, and every program an
+`internal/irbuild` test runs, and `reference.expect` lists every stdlib
+reference editor (a `//!` prompt as its reference page renders and runs it)
+with its outcome. The VM's output must match them byte for byte. The commands
+that regenerate them, and the rules for a changed record, are in `AGENTS.md`
+("Golden files").
+
+The other golden files are described where their tests
+are: `vm-corpus-programs.txt` and `vm-corpus-reports.txt`
+(`vmComparableLists`, `internal/vm/expectation_test.go`), `vm-retained.txt`
+and `vm-std-retained.txt` (`internal/irbuild/vmretained_test.go`,
+`vmstdretained_test.go`), and the debug-session transcripts in
+`internal/dap/testdata` (`internal/dap/harness_test.go`).

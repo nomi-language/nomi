@@ -182,7 +182,7 @@ func TestTreeSitterParsesWhatTheParserAccepts(t *testing.T) {
 	if len(unexpected) > 0 {
 		sort.Strings(unexpected)
 		t.Errorf("tree-sitter cannot parse %d of the %d inputs the parser accepts, or reads a different number of statements in one (first ERROR or MISSING node, or first statement list whose count differs, line:column):\n%s\n\n"+
-			"Fix tree-sitter-nomi/grammar.js (AGENTS.md, \"Grammar and editor extensions\"), or pin the input in treeSitterParityGaps with its reason.",
+			"Fix tree-sitter-nomi/grammar.js (docs/contributing/grammar.md), or pin the input in treeSitterParityGaps with its reason.",
 			len(unexpected), len(inputs), strings.Join(unexpected, "\n"))
 	}
 	t.Logf("tree-sitter parsed %d inputs the parser accepts, with the same statement count in %d statement lists", len(inputs), compared)
