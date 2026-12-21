@@ -191,6 +191,7 @@ func TestIRRetainedStdPopulationRuns(t *testing.T) {
 func TestVMCoverage_TheProbeBoundStopsAWaitAndASpin(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "main.nomi")
 	src := `import std::actors.Actor
+import std::actors.Reply
 import std::actors.Turn.{self, Wait}
 
 // The actor's value never suits the call, so the call waits for an answer
@@ -198,7 +199,7 @@ import std::actors.Turn.{self, Wait}
 fn wait(n: Int) -> Int
     concurrent scope
         a = Actor.new(scope, n)
-        must Actor.wait(a, fn _ -> Wait as Turn<{answer: Int, new_state: Int}>)
+        must Actor.wait(a, fn _ -> Wait as Turn<Reply<Int, Int>>)
     end
 end
 

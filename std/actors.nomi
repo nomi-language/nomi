@@ -13,8 +13,9 @@
 //#
 //# `Actor.wait` is the call for a caller that waits until the state allows
 //# it, such as one that takes a connection from a pool with none free. Its
-//# function answers a `Turn`: `Ready({answer:, new_state:})`, or `Wait`
-//# while the state does not allow it. A caller that waits holds up no
+//# function answers a `Turn`: `Ready` with a `Reply`, written
+//# `Ready({answer:, new_state:})`, or `Wait` while the state does not allow
+//# it. A caller that waits holds up no
 //# other; the actor tries it again after the state changes. A program
 //# imports the two variants on a line of their own:
 //#
@@ -51,8 +52,9 @@
 //# ```
 //#
 //# `withdraw` reads and changes the balance in one step: its function
-//# returns the answer for the caller and the next state, so no other change
-//# runs between the two.
+//# returns a `Reply`, the answer for the caller and the next state, so no
+//# other change runs between the two. The function's type names `Reply`,
+//# so the literal needs no name.
 //#
 //# A program may write its changes as an enum with one function that makes
 //# each of them, and send each change as a function of the state:
@@ -335,9 +337,9 @@ pub opaque struct Actor<T>
         attempted(actor, fn caller, state -> answered(caller, Unit, Tried.Answered(change(state))))
     end
 
-    /// Runs `change` on the actor's state in one step. `change` answers
-    /// `{answer:, new_state:}`: the caller gets `answer`, and `new_state`
-    /// becomes the state, so no other change runs between the reading and
+    /// Runs `change` on the actor's state in one step. `change` answers a
+    /// `Reply`, written `{answer:, new_state:}`: the caller gets `answer`,
+    /// and `new_state` becomes the state, so no other change runs between the reading and
     /// the change: for taking the next id, or a value and its removal
     /// together. It runs in the actor and fails as `Actor.update` does.
     ///
@@ -362,7 +364,7 @@ pub opaque struct Actor<T>
     pub fn get_and_update<R>(
         actor:          Actor<T>,
         on_undelivered: (T, R) -> T = fn state, _ -> state,
-        change:         (T) -> {answer: R, new_state: T},
+        change:         (T) -> Reply<R, T>,
     ) -> Result<R, Error>
         attempted(actor, back: giving_back(actor.inbox, on_undelivered), fn caller, state ->
             {answer:, new_state:} = change(state)
@@ -371,8 +373,9 @@ pub opaque struct Actor<T>
     end
 
     /// A call that waits until the state allows it: `change` answers `Wait`
-    /// while it does not, and `Ready({answer:, new_state:})` once it does, as
-    /// `Actor.get_and_update`'s function answers. On `Wait` the state stays
+    /// while it does not, and `Ready` with a `Reply` once it does,
+    /// `Ready({answer:, new_state:})`, as `Actor.get_and_update`'s function
+    /// answers. On `Wait` the state stays
     /// as it was and the caller waits, holding up no other call or change,
     /// and the actor runs `change` again after the state changes (`Turn`). A
     /// call that only reads hands the state back,
@@ -442,7 +445,7 @@ pub opaque struct Actor<T>
     pub fn wait<R>(
         actor:          Actor<T>,
         on_undelivered: (T, R) -> T = fn state, _ -> state,
-        change:         (T) -> Turn<{answer: R, new_state: T}>,
+        change:         (T) -> Turn<Reply<R, T>>,
     ) -> Result<R, Error>
         attempted(actor, back: giving_back(actor.inbox, on_undelivered), fn caller, state ->
             case change(state)
@@ -577,8 +580,20 @@ pub opaque struct Actor<T>
     end
 end
 
-/// What the function given to `Actor.wait` answers:
-/// `Ready({answer:, new_state:})` with what the caller gets and the next
+/// What a call's function gives back when it both answers and changes the
+/// state: the function of `Actor.get_and_update`, and of `Actor.wait` inside
+/// `Ready`. The caller gets `answer`, and `new_state` is the actor's state
+/// from then on.
+///
+/// The function's type names `Reply`, so a literal there needs no name:
+/// `fn n -> {answer: n > 0, new_state: n - 1}`.
+pub struct Reply<R, T>
+    answer:    R
+    new_state: T
+end
+
+/// What the function given to `Actor.wait` answers: `Ready` with a `Reply`,
+/// `Ready({answer:, new_state:})`, with what the caller gets and the next
 /// state, or `Wait` when the state does not allow the call yet.
 ///
 /// On `Wait` the state stays as it was, the caller keeps waiting, and the
@@ -918,7 +933,7 @@ test "callers that give up while the state stays the same do not pile up"
                 caller = Task.spawn(scope, fn ->
                     Actor.wait(desk, fn _ ->
                         _ = Actor.send(seen, fn k -> k + 1)
-                        Turn.Wait as Turn<{answer: Unit, new_state: Int}>
+                        Turn.Wait as Turn<Reply<Unit, Int>>
                     end)
                 end)
 

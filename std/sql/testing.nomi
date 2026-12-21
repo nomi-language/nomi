@@ -7,7 +7,7 @@
 //# savepoints above all, and names each rule a driver breaks.
 
 import
-    actors.Actor
+    actors.{Actor, Reply}
     bool.Bool.{self, False, True}
     display.Display
     duration.Duration
@@ -324,7 +324,7 @@ end
 // back as its answer. A fake whose owner has ended is closed.
 fn changed<T>(
     fake:   Fake,
-    change: (State) -> {answer: Result<T, sql.Error>, new_state: State},
+    change: (State) -> Reply<Result<T, sql.Error>, State>,
 ) -> Result<T, sql.Error>
     Actor.get_and_update(fake.state, change:)
     |> Result.with_default(Err(sql.Error.Closed))

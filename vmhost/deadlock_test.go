@@ -12,13 +12,14 @@ import (
 
 const deadlockProgram = `import
   std::actors.Actor
+  std::actors.Reply
   std::actors.Turn.{self, Wait}
 end
 
 pub fn wait_forever() -> Option<Int>
   concurrent scope
     silent = Actor.new(scope, Unit)
-    Actor.wait(silent, fn _ -> Wait as Turn<{answer: Int, new_state: Unit}>) |> Result.to_option()
+    Actor.wait(silent, fn _ -> Wait as Turn<Reply<Int, Unit>>) |> Result.to_option()
   end
 end
 

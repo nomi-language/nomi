@@ -96,3 +96,61 @@ test "a bare variant after an arm that names its enum"
     assert reply.answer == Kind.Bar
     assert reply.new_state == Kind.Foo
 end
+
+test "a variant written with its enum's name"
+    take =
+        fn xs: List<Int> ->
+            turn(xs, fn items ->
+                case items
+                    []            -> Turn.Wait
+                    [key, ..rest] -> Turn.Ready({answer: key, new_state: rest})
+                end
+            end)
+        end
+
+    assert Some(reply) = take([1, 2])
+    assert (reply.answer, reply.new_state) == (1, [2])
+    assert take([]) == None
+end
+
+// After `n >= 3`, n is a PositiveInt. The Int the callback's type gives
+// new_state stays an Int, and only answer's argument comes from n.
+test "an argument the callback's type fixes"
+    reached =
+        fn start: Int ->
+            turn(start, fn n -> if n >= 3 then Turn.Ready({answer: n, new_state: n}) else Turn.Wait)
+        end
+
+    assert Some(reply) = reached(3)
+    assert (reply.answer, reply.new_state) == (3, 3)
+    assert reached(2) == None
+
+    unnamed = step(3, fn n ->
+        if n >= 3 then
+            {answer: n, new_state: n}
+        else
+            {answer: 0, new_state: 0}
+        end
+    end)
+
+    named = step(3, fn n ->
+        if n >= 3 then
+            Reply{answer: n, new_state: n}
+        else
+            Reply{answer: 0, new_state: 0}
+        end
+    end)
+
+    assert (unnamed.answer, unnamed.new_state) == (3, 3)
+    assert (named.answer, named.new_state) == (3, 3)
+
+    low = step(1, fn n ->
+        if n >= 3 then
+            {answer: n, new_state: n}
+        else
+            {answer: 0, new_state: 0}
+        end
+    end)
+
+    assert (low.answer, low.new_state) == (0, 0)
+end

@@ -1621,7 +1621,16 @@ The positions that supply a struct are the ones that supply an enum to a
   with `fn step<R, T>(state: T, change: (T) -> Reply<R, T>)`,
   `step(2, fn n -> {answer: n > 0, new_state: n - 1})` builds a
   `Reply<Bool, Int>`, through an `if` or `case` in the lambda and inside a
-  variant's payload (`.Ready({answer: key, new_state: rest})`) as well.
+  variant's payload, written with a dot or with its enum's name
+  (`.Ready({answer: key, new_state: rest})`,
+  `Turn.Ready({answer: key, new_state: rest})`), as well.
+
+A type argument the expected struct already gives is the literal's, and
+its field takes a value of that type as any field does, a subtype's
+included. The fields solve only the arguments it leaves open. Where a
+`Reply<R, Int>` is expected and `n` is a `PositiveInt`,
+`{answer: n, new_state: n}` builds a `Reply<PositiveInt, Int>`, and so does
+`Reply{answer: n, new_state: n}`.
 
 ```nomi
 struct Address
@@ -10950,7 +10959,7 @@ An actor, `Actor<T>` from `std::actors`, is a task that holds state of type `T` 
 
 `Actor.send_after(actor, delay, change)` sends `change` once `delay` has passed on the clock in force. No task waits for it, so a block whose body finished and a supervisor's drain end without waiting for a pending one, and an actor that has stopped by then drops it. On a full inbox it is queued past the inbox's size. A change an actor sends itself, from `on_start` or from a change, belongs to the run of the actor's task that sent it. When that run returns, traps or is canceled, the change is dropped, whether it is still pending or queued and not yet run. A change any other task sent, a task under `Actor.as_owner` among them, still arrives after a restart. So an actor arms a timer on itself from `on_start`, with a change that captures the actor, and a restart does not double it.
 
-`Actor.get(actor, read)` answers the caller `Ok(read(state))` and leaves the state as it was. `Actor.update(actor, change)` makes `change(state)` the state and answers `Ok(Unit)`. `Actor.get_and_update(actor, change)` answers `Ok(answer)` and makes `new_state` the state, where `change(state)` is the anonymous struct `{answer:, new_state:}`. `Actor.wait(actor, change)` is the call that waits until the state allows it: its function answers a `Turn` (`std::actors`), `Ready({answer:, new_state:})`, which answers and changes the state as `Actor.get_and_update` does, or `Wait` while the state does not allow it. On `Wait` the state stays as it was, the caller keeps waiting, and the actor goes on with its inbox. The actor tries a waiting caller once when its call arrives. After each call or change that changed the state, it tries every caller waiting, the oldest first, and after each caller it answers it starts again from the oldest. A `get` and a function that trapped leave the state as it was and try nobody. A caller that stops waiting takes nothing, and its function does not run again. Callers still waiting when the actor stops, or when a change sent with `send` traps and ends the run, answer `Err(Stopped)`. With `on_undelivered: f`, once the function of `Actor.get_and_update` or `Actor.wait` has answered `v`, either the call returns `Ok(v)` or the actor runs `f(state, v)` as a change, once, unless it has stopped.
+`Actor.get(actor, read)` answers the caller `Ok(read(state))` and leaves the state as it was. `Actor.update(actor, change)` makes `change(state)` the state and answers `Ok(Unit)`. `Actor.get_and_update(actor, change)` answers `Ok(answer)` and makes `new_state` the state, where `change(state)` is a `Reply` (`std::actors`), the struct of those two fields, written `{answer: ..., new_state: ...}` since the function's type names it (*Target-typed construction*). `Actor.wait(actor, change)` is the call that waits until the state allows it: its function answers a `Turn` (`std::actors`), `Ready` with a `Reply`, `Ready({answer:, new_state:})`, which answers and changes the state as `Actor.get_and_update` does, or `Wait` while the state does not allow it. On `Wait` the state stays as it was, the caller keeps waiting, and the actor goes on with its inbox. The actor tries a waiting caller once when its call arrives. After each call or change that changed the state, it tries every caller waiting, the oldest first, and after each caller it answers it starts again from the oldest. A `get` and a function that trapped leave the state as it was and try nobody. A caller that stops waiting takes nothing, and its function does not run again. Callers still waiting when the actor stops, or when a change sent with `send` traps and ends the run, answer `Err(Stopped)`. With `on_undelivered: f`, once the function of `Actor.get_and_update` or `Actor.wait` has answered `v`, either the call returns `Ok(v)` or the actor runs `f(state, v)` as a change, once, unless it has stopped.
 
 Cancellation has two sources. Both stop the work at its next safe point (*Safe points* below), and the stop unwinds the task, running its deferred calls on the way out.
 

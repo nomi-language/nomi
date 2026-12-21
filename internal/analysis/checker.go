@@ -3964,21 +3964,23 @@ func (c *checker) checkLambdaBody(n *ast.Lambda, result, expected Type) Type {
 // `.Less` does. A result still holding a type parameter or an unsolved
 // variable is nil: the body is what solves it, and checkLambdaExpecting
 // unifies the body's type against it afterward. The one exception is a
-// result that holds a struct, with a tail that holds a literal with no type
-// name: that literal builds the struct only where its position expects it
-// (checkTargetTypedStructLit), which solves the struct's open arguments from
-// its fields, as it does for a direct argument. So `fn n -> {answer: n > 0,
-// new_state: n - 1}` passed as a `(Int) -> Reply<R, Int>` builds a
-// `Reply<Bool, Int>`, through an `if` or `case` and inside a variant's
-// payload as well. Earlier arms supply the same expectation where nothing
-// else does (earlierArmsExpected). A Unit result is nil too: a callback for
-// `Iter.each` may end in any expression and discard it.
+// result that holds a struct, with a tail that holds a struct literal: a
+// literal with no type name builds the struct only where its position
+// expects it (checkTargetTypedStructLit), which solves the struct's open
+// arguments from its fields, as it does for a direct argument. So `fn n ->
+// {answer: n > 0, new_state: n - 1}` passed as a `(Int) -> Reply<R, Int>`
+// builds a `Reply<Bool, Int>`, through an `if` or `case` and inside a
+// variant's payload as well. A literal with the struct's name takes the
+// arguments the expected type fixes as the unnamed one does
+// (checkStructLitAgainstStruct). Earlier arms supply the same expectation
+// where nothing else does (earlierArmsExpected). A Unit result is nil too:
+// a callback for `Iter.each` may end in any expression and discard it.
 func lambdaTailExpected(ret Type, body ast.Node) Type {
 	if ret == nil || isUnitLike(ret) {
 		return nil
 	}
 	if ContainsTypeParam(ret) || containsTypeVar(ret) {
-		if !structInType(ret) || !holdsAnonStructLit(valueExpr(body)) {
+		if !structInType(ret) || !holdsStructLit(valueExpr(body), true) {
 			return nil
 		}
 	}
@@ -8629,6 +8631,29 @@ func concreteExpected(expected Type) bool {
 	return expected != nil && !ContainsTypeParam(expected) && !containsTypeVar(expected)
 }
 
+// openStructExpected is the expected type a generic call's seed is solved
+// from when expected still names a type parameter: it holds a struct, and
+// an argument holds a literal with no type name, which builds that struct
+// only where its position expects it (lambdaTailExpected's exception, for
+// a call in the lambda's result). Each type parameter in it that is not
+// the enclosing function's own is a fresh variable, which the argument
+// solves. So `Turn.Ready({answer: n, new_state: n})` where a
+// `Turn<Reply<R, Int>>` is expected checks the literal against
+// `Reply<?, Int>`, the literal builds a Reply whose answer is n's type, as
+// `.Ready({...})` does there, and the call's result meets the expected
+// type afterward. nil where the seed is not taken this way.
+func (c *checker) openStructExpected(expected Type, args []ast.Node) Type {
+	if expected == nil || containsTypeVar(expected) || !c.containsForeignTypeParam(expected) || !structInType(expected) {
+		return nil
+	}
+	for _, a := range args {
+		if holdsAnonStructLit(unwrapNamedArg(a)) {
+			return c.openCalleeParams(expected, map[*TypeParam_]Type{})
+		}
+	}
+	return nil
+}
+
 // pipeHeadExpected is the type a pipe's head is expected to have when the
 // stage calls the generic function calleeTy and the whole pipe is expected to
 // be `expected`: the first parameter under the substitution that unifying
@@ -11237,13 +11262,25 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// subtype in it gives whatever the arguments are.
 	var seed, proofSeed expectedSeed
 	argsTakeSeed := flatVariant || callArgsNeedExpectedType(n.Args) && !unitSeedsOnlyLambdas(n.Args, expected) || numberLiteralsTakeExpected(n.Args, expected) || c.subtypeLiteralsTakeExpected(n.Args, expected) || !isUnitLike(expected) && c.argsTakeExpectedType(n.Args) || expectsInterfaceArgument(expected)
-	if concreteExpected(expected) && !skipReturnInfer &&
+	seedFrom := expected
+	if open := c.openStructExpected(expected, n.Args); open != nil {
+		seedFrom = open
+	}
+	if (concreteExpected(expected) || seedFrom != expected) && !skipReturnInfer &&
 		ContainsTypeParam(resultTy) && (argsTakeSeed || subtypeInType(expected)) {
 		trial := make(map[*TypeParam_]Type, len(subs))
 		for k, v := range subs {
 			trial[k] = v
 		}
-		if c.unifyInto(expected, resultTy, trial) == nil {
+		// The trial may bind the variables an opened expected type holds;
+		// they are restored after it, so only the arguments decide them.
+		var saved typeVarSnapshot
+		if seedFrom != expected {
+			saved = saveTypeVars(seedFrom, resultTy)
+		}
+		err := c.unifyInto(seedFrom, resultTy, trial)
+		saved.restore()
+		if err == nil {
 			proofSeed = seedFromTrial(trial, subs)
 			if argsTakeSeed {
 				seed = proofSeed
@@ -13129,11 +13166,36 @@ func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType
 	// The type the literal is expected to have, when it is this struct with
 	// its arguments (`f: Box<(Int) -> Int> = Box{v: fn x -> x + 1}`), says what
 	// a field whose type the values have not yet solved should be checked
-	// against, so a lambda there gets its parameter types. It only steers
-	// the field's check: the values still decide the arguments, and the
-	// caller compares the result with what it expected.
+	// against, so a lambda there gets its parameter types. An argument it
+	// fixes (one naming no variable and no type parameter but the enclosing
+	// function's own) is the literal's: a field of that type is checked
+	// against it, as when every argument is known, so `{answer: n,
+	// new_state: n}` where a `Reply<R, Int>` is expected is a Reply whose
+	// new_state is an Int whatever subtype n is. The values solve the
+	// arguments it leaves open, and the caller compares the result with
+	// what it expected.
 	hints := expectedStructArgs(st, expected)
+	var fixed map[*TypeParam_]bool
+	if canInferArgs {
+		for def, h := range hints {
+			if !c.openElemType(h) {
+				if fixed == nil {
+					fixed = map[*TypeParam_]bool{}
+				}
+				fixed[def] = true
+				subs[def] = h
+			}
+		}
+	}
 	var fieldVals [][2]Type
+	// fixedFields are the fields whose type names an argument the expected
+	// type fixes, checked against it once the values have solved the rest.
+	type fixedField struct {
+		f        ast.StructFieldVal
+		declared Type
+		val      Type
+	}
+	var fixedFields []fixedField
 
 	provided := make(map[string]bool, len(lit.Fields))
 	for _, f := range lit.Fields {
@@ -13184,23 +13246,21 @@ func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType
 		if valTy == nil {
 			continue
 		}
+		if canInferArgs && namesTypeParamIn(declared, fixed) {
+			fixedFields = append(fixedFields, fixedField{f, declared, valTy})
+		}
 		if canInferArgs {
 			_ = c.unifyInto(declared, valTy, subs)
 			fieldVals = append(fieldVals, [2]Type{declared, valTy})
 		} else {
-			valLine, valCol := nodeLineCol(f.Value)
-			if valLine == 0 {
-				valLine, valCol = lit.Line, lit.Col
-			}
-			if !c.argMatchesParam(valTy, declared, c.site(valLine, valCol, RecordingKindInterfaceTypedParam)) {
-				err := TypeError{Line: valLine, Col: valCol, Message: c.typef("field '%s' of %s: expected %s, got %s", f.Name, owner, declared, valTy)}.
-					Spanning(f.Value).WithHint(c.typedLiteralHint(declared, valTy, f.Value)).WithHint(numberLiteralHint(declared, valTy, f.Value)).WithHint(c.mismatchHint(declared, valTy))
-				if nested, ok := f.Value.(*ast.StructLit); ok {
-					err = err.WithHint(c.wholeValueHint(nested, declared))
-				}
-				c.report(err)
-			}
+			c.checkLitFieldValue(lit, f, owner, declared, valTy)
 		}
+	}
+	for def := range fixed {
+		subs[def] = hints[def]
+	}
+	for _, ff := range fixedFields {
+		c.checkLitFieldValue(lit, ff.f, owner, Substitute(ff.declared, subs), ff.val)
 	}
 
 	// Every required (non-defaulted) field must be supplied — UNLESS this
@@ -13277,6 +13337,41 @@ func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType
 		}
 	}
 	return st
+}
+
+// checkLitFieldValue checks valTy, the type of the value lit gives field f,
+// against declared, the field's type in the struct the literal builds, and
+// reports a value that does not fit. owner is the type the message names.
+func (c *checker) checkLitFieldValue(lit *ast.StructLit, f ast.StructFieldVal, owner string, declared, valTy Type) {
+	valLine, valCol := nodeLineCol(f.Value)
+	if valLine == 0 {
+		valLine, valCol = lit.Line, lit.Col
+	}
+	if c.argMatchesParam(valTy, declared, c.site(valLine, valCol, RecordingKindInterfaceTypedParam)) {
+		return
+	}
+	err := TypeError{Line: valLine, Col: valCol, Message: c.typef("field '%s' of %s: expected %s, got %s", f.Name, owner, declared, valTy)}.
+		Spanning(f.Value).WithHint(c.typedLiteralHint(declared, valTy, f.Value)).WithHint(numberLiteralHint(declared, valTy, f.Value)).WithHint(c.mismatchHint(declared, valTy))
+	if nested, ok := f.Value.(*ast.StructLit); ok {
+		err = err.WithHint(c.wholeValueHint(nested, declared))
+	}
+	c.report(err)
+}
+
+// namesTypeParamIn reports whether t names one of the type parameters in
+// set.
+func namesTypeParamIn(t Type, set map[*TypeParam_]bool) bool {
+	if len(set) == 0 {
+		return false
+	}
+	names := map[*TypeParam_]bool{}
+	collectTypeParamPtrs(t, names)
+	for tp := range names {
+		if set[tp] {
+			return true
+		}
+	}
+	return false
 }
 
 // expectedStructArgs maps st's type parameters to the arguments of expected,
@@ -16728,6 +16823,12 @@ func structInType(ty Type) bool {
 // holdsAnonStructLit reports whether item is an anonymous struct literal
 // (`{a: 1}`) or holds one in a literal around it, not inside a lambda.
 func holdsAnonStructLit(item ast.Node) bool {
+	return holdsStructLit(item, false)
+}
+
+// holdsStructLit is holdsAnonStructLit counting, when named is true, a
+// literal with a type name (`Reply{...}`) too.
+func holdsStructLit(item ast.Node, named bool) bool {
 	found := false
 	ast.Inspect(item, func(n ast.Node) bool {
 		if found {
@@ -16737,7 +16838,7 @@ func holdsAnonStructLit(item ast.Node) bool {
 		case *ast.Lambda:
 			return false
 		case *ast.StructLit:
-			if v.TypeName == nil {
+			if v.TypeName == nil || named {
 				found = true
 				return false
 			}
