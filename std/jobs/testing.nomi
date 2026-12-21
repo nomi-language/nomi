@@ -25,7 +25,7 @@
 //# passes: a backend's own tests run it against stores it opens.
 
 import
-    actors.{self, Actor}
+    actors.{self, Actor, Reply}
     bool.Bool.{self, False, True}
     display.Display
     duration.Duration
@@ -371,7 +371,7 @@ fn claimed(
     kinds:  List<String>,
     limit:  Int,
     lease:  Duration,
-) -> {answer: List<Claimed>, new_state: State}
+) -> Reply<List<Claimed>, State>
     picked =
         state.jobs
         |> Iter.filter(fn job ->
@@ -1200,7 +1200,7 @@ end
 // Runs `step` on the store's state in its actor, and answers its answer:
 // `Err(.Closed)` once the store's owner has ended. A step that traps traps
 // the caller.
-fn change<R>(memory: Memory, step: (State) -> {answer: R, new_state: State}) -> Result<R, sql.Error>
+fn change<R>(memory: Memory, step: (State) -> Reply<R, State>) -> Result<R, sql.Error>
     Actor.get_and_update(memory.state, change: step) |> Result.map_err(closed)
 end
 

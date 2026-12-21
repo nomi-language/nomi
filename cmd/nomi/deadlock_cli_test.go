@@ -11,6 +11,7 @@ import (
 // the call, and the actor waits for its next message.
 const deadlockProgram = `import
   std::actors.Actor
+  std::actors.Reply
   std::actors.Turn.{self, Wait}
   std::io
   std::tasks.Task
@@ -20,7 +21,7 @@ fn main()
   got =
     concurrent scope
       silent = Actor.new(scope, Unit)
-      t = Task.spawn(scope, fn -> Actor.wait(silent, fn _ -> Wait as Turn<{answer: Int, new_state: Unit}>))
+      t = Task.spawn(scope, fn -> Actor.wait(silent, fn _ -> Wait as Turn<Reply<Int, Unit>>))
       Task.await(t)
     end
   io.print("${got}")
@@ -63,6 +64,7 @@ func TestBuildCommand_ADeadlockedProgramReportsAndExitsOne(t *testing.T) {
 
 const deadlockFixture = `import
   std::actors.Actor
+  std::actors.Reply
   std::actors.Turn.{self, Wait}
 end
 
@@ -70,7 +72,7 @@ test "waits on itself"
   got =
     concurrent scope
       silent = Actor.new(scope, Unit)
-      Actor.wait(silent, fn _ -> Wait as Turn<{answer: Int, new_state: Unit}>)
+      Actor.wait(silent, fn _ -> Wait as Turn<Reply<Int, Unit>>)
     end
   assert got == Ok(1)
 end

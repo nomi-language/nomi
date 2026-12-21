@@ -27,7 +27,7 @@
 //# ends does not stop the reads and writes after it.
 
 import
-    std::actors.{self, Actor}
+    std::actors.{self, Actor, Reply}
     std::base64
     std::duration.Duration
     std::instant.Instant
@@ -505,7 +505,7 @@ end
 
 // Runs `change` on the link's Io in its actor and answers its answer, or
 // `stopped` when the actor has stopped.
-fn changed<R>(link: Link, stopped: R, change: (Io) -> {answer: R, new_state: Io}) -> R
+fn changed<R>(link: Link, stopped: R, change: (Io) -> Reply<R, Io>) -> R
     case Actor.get_and_update(link.io, change:)
         Ok(answer)                      -> answer
         Err(actors.Error.Stopped)       -> stopped
@@ -605,7 +605,7 @@ end
 // `ReadyForQuery`: the messages a statement waits for, with the heard
 // notifications moved to `heard` and notices and parameter reports
 // dropped.
-fn take_frames(held: Io) -> {answer: Result<List<Message>, sql.Error>, new_state: Io}
+fn take_frames(held: Io) -> Reply<Result<List<Message>, sql.Error>, Io>
     if held.broken != None and held.parts == [] and Bytes.length(held.pending) == 0 then
         return {
             answer:    Err(sql.Error.Connection{message: Option.with_default(held.broken, "")}),

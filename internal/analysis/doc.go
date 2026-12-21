@@ -379,7 +379,16 @@
 // an unnamed struct literal, is handed down open: the literal builds the
 // struct where its position expects it (checkTargetTypedStructLit), its
 // fields solve the struct's open arguments as a direct argument's do, and
-// the call unifies the lambda's type against the slot afterward. A `case`
+// the call unifies the lambda's type against the slot afterward. A
+// generic call there, `Turn.Ready({...})` under `Turn<Reply<R, Int>>`,
+// solves its seed from the expected type with each type parameter that is
+// not the enclosing function's own opened to a fresh variable
+// (openStructExpected), so the literal is checked against `Reply<?, Int>`
+// as `.Ready({...})`'s is. An argument the expected struct fixes, one that
+// names no variable and no callee's type parameter, is the literal's, and
+// its field takes a value of that type as when every argument is known;
+// the fields solve only the rest (checkStructLitAgainstStruct), for a
+// literal written with or without the struct's name. A `case`
 // or `if` arm after the first under such an open type takes it with the
 // parameters the earlier arms solve (earlierArmsExpected), so a bare
 // variant there resolves as it does with no expected type.

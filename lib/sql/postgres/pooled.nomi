@@ -32,7 +32,7 @@
 //# and the same change gives the turn back and stops the actor.
 
 import
-    std::actors.{self, Actor}
+    std::actors.{self, Actor, Reply}
     std::actors.Turn.{Ready, Wait}
     std::duration.Duration
     std::instant.Instant
@@ -161,7 +161,7 @@ fn close_some(link: Option<Link>)
 end
 
 // A turn lent, with an idle link when there is one, and the pool after.
-fn lend(pool: Pool) -> {answer: Result<Grant, sql.Error>, new_state: Pool}
+fn lend(pool: Pool) -> Reply<Result<Grant, sql.Error>, Pool>
     (link, idle) =
         case pool.idle
             [first, ..rest] -> (Some(first), rest)
@@ -246,7 +246,7 @@ end
 fn in_tx<T>(
     db:     Db,
     tx:     Tx,
-    change: (TxState) -> {answer: Result<T, sql.Error>, new_state: TxState},
+    change: (TxState) -> Reply<Result<T, sql.Error>, TxState>,
 ) -> Result<T, sql.Error>
     case Actor.get_and_update(tx.state, change:)
         Ok(answer)                      -> answer
@@ -529,10 +529,12 @@ end
 // The transaction ends whether or not it does: its turn goes back to the
 // pool and its actor stops, and its link, owing the server's answer after
 // a stop, is canceled and read up to it by whatever takes it next.
-fn ended_by(db: Db, at: Level, command: String, state: TxState) -> {
-    answer: Result<Unit, sql.Error>,
-    new_state: TxState,
-}
+fn ended_by(
+    db:      Db,
+    at:      Level,
+    command: String,
+    state:   TxState,
+) -> Reply<Result<Unit, sql.Error>, TxState>
     case usable(state, at)
         Err(e) ->
             {answer: Err(e), new_state: state}

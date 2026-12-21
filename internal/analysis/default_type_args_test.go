@@ -66,7 +66,8 @@ fn tag(t: Tagged<Int>) -> String
 end
 
 fn main()
-    _ = tag(Tagged{value: 1, tag: 2})
+    numbered = Tagged{value: 1, tag: 2}
+    _ = tag(numbered)
 end
 `
 	got := checkOnceProject(t, map[string]string{"main.nomi": src, "lib.nomi": defaultArgsLib}, []string{"", "lib"})

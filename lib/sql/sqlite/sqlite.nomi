@@ -48,7 +48,7 @@
 //# of the column's scale.
 
 import
-    std::actors.{self, Actor}
+    std::actors.{self, Actor, Reply}
     std::fs.{self, Dir}
     std::io
     std::path
@@ -374,10 +374,7 @@ fn savepoint<T>(
 end
 
 /// The savepoint inside `level`, begun, and the levels with it.
-fn opened(c: Connection, level: Level, levels: Levels) -> {
-    answer: Result<Level, sql.Error>,
-    new_state: Levels,
-}
+fn opened(c: Connection, level: Level, levels: Levels) -> Reply<Result<Level, sql.Error>, Levels>
     if Err(e) = usable(level, levels) then return {answer: Err(e), new_state: levels}
 
     if List.length(levels.stack) != level.depth then
@@ -405,10 +402,12 @@ end
 /// The savepoint `inner` ended, released when `commit` and rolled back to
 /// otherwise, and the levels without it. A savepoint whose `RELEASE`
 /// failed is rolled back to.
-fn ended(c: Connection, inner: Level, levels: Levels, commit: Bool) -> {
-    answer: Result<Unit, sql.Error>,
-    new_state: Levels,
-}
+fn ended(
+    c:      Connection,
+    inner:  Level,
+    levels: Levels,
+    commit: Bool,
+) -> Reply<Result<Unit, sql.Error>, Levels>
     if Err(e) = usable(inner, levels) then return {answer: Err(e), new_state: levels}
     closed = {..levels, stack: kept(levels.stack, inner.depth - 1)}
 
@@ -508,7 +507,7 @@ end
 fn leveled<T>(
     conn:  SqliteConn,
     level: Level,
-    work:  (Levels) -> {answer: Result<T, sql.Error>, new_state: Levels},
+    work:  (Levels) -> Reply<Result<T, sql.Error>, Levels>,
 ) -> Result<T, sql.Error>
     Actor.get_and_update(level.levels, change: work)
     |> answered(fn ->
