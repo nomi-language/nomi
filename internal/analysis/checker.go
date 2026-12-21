@@ -3963,11 +3963,24 @@ func (c *checker) checkLambdaBody(n *ast.Lambda, result, expected Type) Type {
 // as a `(T, T) -> Ordering` resolves its dot variant as a fn body ending in
 // `.Less` does. A result still holding a type parameter or an unsolved
 // variable is nil: the body is what solves it, and checkLambdaExpecting
-// unifies the body's type against it afterward. A Unit result is nil too: a
-// callback for `Iter.each` may end in any expression and discard it.
-func lambdaTailExpected(ret Type) Type {
-	if ret == nil || ContainsTypeParam(ret) || containsTypeVar(ret) || isUnitLike(ret) {
+// unifies the body's type against it afterward. The one exception is a
+// result that holds a struct, with a tail that holds a literal with no type
+// name: that literal builds the struct only where its position expects it
+// (checkTargetTypedStructLit), which solves the struct's open arguments from
+// its fields, as it does for a direct argument. So `fn n -> {answer: n > 0,
+// new_state: n - 1}` passed as a `(Int) -> Reply<R, Int>` builds a
+// `Reply<Bool, Int>`, through an `if` or `case` and inside a variant's
+// payload as well. Earlier arms supply the same expectation where nothing
+// else does (earlierArmsExpected). A Unit result is nil too: a callback for
+// `Iter.each` may end in any expression and discard it.
+func lambdaTailExpected(ret Type, body ast.Node) Type {
+	if ret == nil || isUnitLike(ret) {
 		return nil
+	}
+	if ContainsTypeParam(ret) || containsTypeVar(ret) {
+		if !structInType(ret) || !holdsAnonStructLit(valueExpr(body)) {
+			return nil
+		}
 	}
 	return ret
 }
@@ -14572,7 +14585,7 @@ func (c *checker) checkIfBranches(n *ast.If, condTy Type, expected Type, pattern
 	// branch's type when it names an enum (earlierArmsExpected).
 	elseWant := expected
 	if thenTy != TypeInfallible {
-		elseWant = earlierArmsExpected(expected, thenTy, n.Else)
+		elseWant = c.earlierArmsExpected(expected, thenTy, n.Else)
 	}
 	var elseTy Type
 	restore := c.narrowSubtypes(c.ifProves(n, false))
@@ -16586,8 +16599,12 @@ func (c *checker) checkLitElem(pos *litPosition, item ast.Node, have Type) Type 
 // has an enum in it, or a named struct and the body holds an anonymous
 // struct literal. So the first arm that names the enum sets it for the bare
 // variants after it, `case c { .Less -> Format.Portrait  .Equal -> .Square }`
-// as `[Format.Portrait, .Square]`.
-func earlierArmsExpected(expected, have Type, body ast.Node) Type {
+// as `[Format.Portrait, .Square]`. An expected type that still holds a
+// callee's unsolved type parameter (a callback's `Reply<R, Int>`) takes
+// what have solves of them under the same rule, so the bare variant in
+// `if c then Reply{answer: Kind.Foo, ...} else {answer: .Bar, ...}` resolves
+// as it does with no expected type at all.
+func (c *checker) earlierArmsExpected(expected, have Type, body ast.Node) Type {
 	if have != nil && !isInfallibleLike(have) && unsolvedExpected(expected) &&
 		literalInType(have) && holdsNumberLiteral(valueExpr(body)) {
 		// A literal arm after a Byte, Float or Decimal one is one too
@@ -16596,17 +16613,31 @@ func earlierArmsExpected(expected, have Type, body ast.Node) Type {
 		// for it, as below: `if x > 1 then x else 0` is a Float.
 		return eraseSubtypes(have, 0)
 	}
-	if expected != nil || have == nil || isInfallibleLike(have) {
+	if have == nil || isInfallibleLike(have) {
 		return expected
 	}
-	if enumInType(have) || (structInType(have) && holdsAnonStructLit(valueExpr(body))) ||
-		(seqInType(have) && holdsUnnamedCollectionLit(valueExpr(body))) {
-		// A subtype the earlier arms gave is no rule for this one: a
-		// literal here is its base's, and the arms join at the nearest
-		// ancestor they share (subtypeJoin).
-		return eraseSubtypes(have, 0)
+	// open is an expected type the earlier arms may solve more of.
+	open := expected != nil && c.containsForeignTypeParam(expected) &&
+		!containsTypeVar(expected) && !containsTypeVar(have)
+	if expected != nil && !open {
+		return expected
 	}
-	return nil
+	if !enumInType(have) && !(structInType(have) && holdsAnonStructLit(valueExpr(body))) &&
+		!(seqInType(have) && holdsUnnamedCollectionLit(valueExpr(body))) {
+		return expected
+	}
+	// A subtype the earlier arms gave is no rule for this one: a literal
+	// here is its base's, and the arms join at the nearest ancestor they
+	// share (subtypeJoin).
+	have = eraseSubtypes(have, 0)
+	if expected == nil {
+		return have
+	}
+	subs := map[*TypeParam_]Type{}
+	if c.unifyInto(expected, have, subs) == nil && len(subs) > 0 {
+		return Substitute(expected, subs)
+	}
+	return expected
 }
 
 // seqInType reports whether ty holds a collection an unnamed literal takes
@@ -18802,7 +18833,7 @@ func (c *checker) checkCaseWithScrutineeType(n *ast.Case, scrutineeTy Type, expe
 	// they prove (armFacts).
 	var earlier []subtypeFact
 	for _, branch := range n.Branches {
-		bodyTy := c.checkArm(n.Value, scrutineeTy, branch, &earlier, earlierArmsExpected(expected, resultTy, branch.Body))
+		bodyTy := c.checkArm(n.Value, scrutineeTy, branch, &earlier, c.earlierArmsExpected(expected, resultTy, branch.Body))
 		if bodyTy == nil {
 			continue
 		}
@@ -19582,7 +19613,7 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 			defer func() { c.iterBreakTy, c.iterStateless = prev, prevStateless }()
 		}
 		errsBefore := len(c.errors)
-		bodyTy := c.checkLambdaBody(n, expectedReturn, lambdaTailExpected(expectedReturn))
+		bodyTy := c.checkLambdaBody(n, expectedReturn, lambdaTailExpected(expectedReturn, n.Body))
 		if bodyTy == nil {
 			if len(c.errors) > errsBefore {
 				return nil // unknown, as checkLambda answers
@@ -19752,7 +19783,7 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 	}
 
 	errsBefore := len(c.errors)
-	bodyTy := c.checkLambdaBody(n, expectedReturn, lambdaTailExpected(expectedReturn))
+	bodyTy := c.checkLambdaBody(n, expectedReturn, lambdaTailExpected(expectedReturn, n.Body))
 	if bodyTy == nil {
 		if len(c.errors) > errsBefore {
 			return nil // unknown, as checkLambda answers

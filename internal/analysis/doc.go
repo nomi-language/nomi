@@ -373,6 +373,17 @@
 // parameter's type no earlier argument gives (lambdaWaitsFor), so
 // `drive(fn none -> ..., step)` types `none` from `step`.
 //
+// A lambda argument's body is checked against the slot's result type only
+// where that is closed (lambdaTailExpected), since the body is what solves
+// an open one. A result that holds a struct, where the body's result holds
+// an unnamed struct literal, is handed down open: the literal builds the
+// struct where its position expects it (checkTargetTypedStructLit), its
+// fields solve the struct's open arguments as a direct argument's do, and
+// the call unifies the lambda's type against the slot afterward. A `case`
+// or `if` arm after the first under such an open type takes it with the
+// parameters the earlier arms solve (earlierArmsExpected), so a bare
+// variant there resolves as it does with no expected type.
+//
 // A pipe stage is the call it means: `x |> f(a)` is `f(x, a)`. Each step
 // checkCallExpr takes before a direct call reaches the shared path, a
 // stage takes through the same function: the callee's type (callCallee,

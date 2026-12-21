@@ -1615,7 +1615,13 @@ The positions that supply a struct are the ones that supply an enum to a
 - a generic position once its type argument is known
   (`b: Box<Int> = {v: 3}`, `Some({...})` under `Option<Address>`), the
   enclosing function's own type parameters among them (`Some((x, {...}))`
-  under `Option<(T, Box<T>)>` builds a `Box<T>`).
+  under `Option<(T, Box<T>)>` builds a `Box<T>`);
+- a generic position whose type argument the call has not solved, an
+  argument's or a lambda's result, where the literal's fields solve it:
+  with `fn step<R, T>(state: T, change: (T) -> Reply<R, T>)`,
+  `step(2, fn n -> {answer: n > 0, new_state: n - 1})` builds a
+  `Reply<Bool, Int>`, through an `if` or `case` in the lambda and inside a
+  variant's payload (`.Ready({answer: key, new_state: rest})`) as well.
 
 ```nomi
 struct Address
@@ -1983,7 +1989,9 @@ declaration. The walk passes through:
   the other operand's type (`k == .Deposit`, `.Deposit == k`);
 - a lambda's result, checked against the callback's declared result
   (`Iter.sort_with(xs, fn a, b -> .Equal)`), unless that result holds a type
-  parameter;
+  parameter. A result that holds one and a struct is still the expected
+  type where the lambda's result holds a struct literal with no name
+  (*Target-typed construction*);
 - a pattern, whose expected type is the scrutinee's (§10).
 
 A bracket literal checked against `Iter<T>` checks each item
@@ -2014,8 +2022,10 @@ type is still open sets nothing and blocks nothing. A tuple's items are separate
 positions, so `(Color.Red, .Green)` gives `.Green` nothing.
 
 A `case` or `if` with no expected type does the same for its arms: each arm
-after the first is checked against the type the earlier arms give. A
-diverging arm (`todo`, `return`) gives nothing.
+after the first is checked against the type the earlier arms give. Where
+its expected type holds a type parameter the call has not solved, each arm
+after the first is checked against that type with the parameters the
+earlier arms solve. A diverging arm (`todo`, `return`) gives nothing.
 
 | Site | Resolves? |
 |---|---|
