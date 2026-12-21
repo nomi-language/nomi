@@ -5867,8 +5867,8 @@ func TestCheckGenericStructLitFieldTakesAnnotation(t *testing.T) {
 	_, errs := checkSource(decl + "fn main()\n  f: Box<(Int) -> Int> = Box{v: fn x -> x + 1}\n  g: Box<(Int) -> Int> = Box({v: fn x -> x * 2})\n  _ = f\n  _ = g\nend\n")
 	expectNoErrors(t, errs)
 	for _, tc := range []struct{ value, want string }{
-		{`Box{v: "s"}`, "type mismatch: expected Box<(Int) -> Int>, got Box<String>"},
-		{`Box{v: fn _x: String -> 1}`, "type mismatch: expected Box<(Int) -> Int>, got Box<(String) -> Int>"},
+		{`Box{v: "s"}`, "field 'v' of Box: expected (Int) -> Int, got String"},
+		{`Box{v: fn _x: String -> 1}`, "field 'v' of Box: expected (Int) -> Int, got (String) -> Int"},
 	} {
 		_, errs := checkSource(decl + "fn main()\n  f: Box<(Int) -> Int> = " + tc.value + "\n  _ = f\nend\n")
 		expectError(t, errs, tc.want)

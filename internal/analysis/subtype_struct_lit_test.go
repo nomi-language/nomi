@@ -296,7 +296,7 @@ func TestSubtypeOfStruct_WhatIsNoLiteralOfTheBaseIsRefused(t *testing.T) {
 		{"a field the struct lacks", "_a = Right{x: 1, z: 2}", "Point has no field 'z'"},
 		{"a field of another type", `_a = Right{x: "s"}`, "field 'x' of Point: expected Int, got String"},
 		{"a field with no default left out", "_a = Right{y: 2}", "missing field 'x' of Point"},
-		{"a generic struct's literal of another instance", `_a: Full<Int> = Box{item: "a", n: 1}`, "type mismatch: expected Full<Int>, got Box<String>"},
+		{"a generic struct's literal of another instance", `_a: Full<Int> = Box{item: "a", n: 1}`, "field 'item' of Box: expected Int, got String"},
 		{"the name of a subtype of an Int", "_a = Port{x: 1}", "`Port` is a subtype of Int, not a struct, so a struct literal cannot build it"},
 		{"a variant called on a computed value where the subtype is expected", "_a: Round = .Circle(fl)", "type mismatch: expected Round, got Shape"},
 		{"a qualified variant called on a computed value", "_a: Round = Shape.Circle(fl)", "type mismatch: expected Round, got Shape"},
