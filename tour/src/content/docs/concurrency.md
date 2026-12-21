@@ -320,16 +320,23 @@ in its place.
 Set `max_running` to at least the number of calls you want to race. With
 `max_running: 1`, only the first mirror would be asked.
 
-You can also wait for the first of several different things. Put a function
-for each one in a list. They must all return the same type, so wrap their
-results in an enum of your own:
+<div class="tour-details">
+<p class="tour-details-label">Fine print</p>
 
-```nomi
-next =
-    [fn -> Arrived.Order(next_order()), fn -> Arrived.Refund(next_refund())]
-    |> Task.map(fn wait -> wait(), max_running: 2, ordered: False)
-    |> Iter.first()
-```
+- Reading the results a second time runs the calls again.
+- To wait for the first of several different things, put a function for each
+  in a list. They must all return the same type, so wrap their results in an
+  enum of your own. Here that is `Arrived`, with a variant for an order and
+  one for a refund:
+
+  ```nomi
+  next =
+      [fn -> Arrived.Order(next_order()), fn -> Arrived.Refund(next_refund())]
+      |> Task.map(fn wait -> wait(), max_running: 2, ordered: False)
+      |> Iter.first()
+  ```
+
+</div>
 
 ### A time limit
 
