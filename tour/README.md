@@ -62,7 +62,7 @@ grammar source changes before pushing.
 
 A ` ```nomi-run ` block becomes a live editor. The authoring rules (fence
 words, expect blocks, the Examples pages) are in the repository's
-`AGENTS.md`. The Go side is documented in the packages that run blocks:
+`docs/contributing/tour.md`. The Go side is documented in the packages that run blocks:
 `vmhost.LoadMarked` and `vmhost.BlockFiles` (a block's files, data files,
 packages and sibling projects), `vmhost.ToolMarked` (`tool:` steps),
 `internal/tourpackages` (the `lib/` packages the tour links) and
