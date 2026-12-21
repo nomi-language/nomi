@@ -163,7 +163,8 @@ test result: ok. 1 passed, 0 failed
 `take` has to do two things: find out whether a token is left, and remove
 one. It uses `Actor.get_and_update`, which does both in one step. Its
 function returns two things by name: `answer` is what the caller gets back,
-and `new_state` is what the actor holds from then on.
+and `new_state` is what the actor holds from then on. Together they are a
+`Reply`, a struct from `std::actors`, which you write without its name.
 
 Doing it in one step matters. Suppose `take` called `Actor.get` and then
 `Actor.update`. Two callers could both read "one token left" before either
