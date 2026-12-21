@@ -67,7 +67,7 @@ pub fn crash<T>(actor: Actor<T>) -> Unit
 end
 
 fn trap_on_second(starts: Actor<Int>) -> Unit
-    if Actor.get_and_update(starts, fn n -> {answer: n + 1, new_state: n + 1}) == Ok(2) then
+    if Actor.get_and_update(starts, fn n -> {reply: n + 1, new_state: n + 1}) == Ok(2) then
         _ = must String.to_int("none")
     end
 end
@@ -75,7 +75,7 @@ end
 fn trap_at_first(closed: Actor<List<Int>>, n: Int) -> Unit
     if n == 0 then return Unit
 
-    if Actor.get_and_update(closed, fn ns -> {answer: ns, new_state: [..ns, n]}) == Ok([]) then
+    if Actor.get_and_update(closed, fn ns -> {reply: ns, new_state: [..ns, n]}) == Ok([]) then
         _ = must String.to_int("none")
     end
 end
@@ -89,7 +89,7 @@ end
 pub fn take(key: String) -> Result<String, actors.Error>
     Actor.wait(App.keys, fn keys ->
         if List.contains?(keys, key) then
-            Ready({answer: key, new_state: List.remove(keys, key)})
+            Ready({reply: key, new_state: List.remove(keys, key)})
         else
             Wait
         end

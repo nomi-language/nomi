@@ -251,8 +251,8 @@ end
 fn next_delivery(checks: Int) -> String
     taken = Actor.get_and_update(App.sent, fn sent ->
         case sent
-            [first, ..rest] -> {answer: Some(first), new_state: rest}
-            []              -> {answer: None, new_state: sent}
+            [first, ..rest] -> {reply: Some(first), new_state: rest}
+            []              -> {reply: None, new_state: sent}
         end
     end)
 

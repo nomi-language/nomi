@@ -76,7 +76,7 @@ test "the store passes the conformance suite over two connections to a file"
         files = Actor.new(scope, 0)
 
         broken = testing.conformance(fn ->
-            n = must Actor.get_and_update(files, fn n -> {answer: n + 1, new_state: n + 1})
+            n = must Actor.get_and_update(files, fn n -> {reply: n + 1, new_state: n + 1})
             (_, second, store) = try shared(scope, dir, "jobs${n}.db")
             Ok(Opened{store:, conn: second})
         end)

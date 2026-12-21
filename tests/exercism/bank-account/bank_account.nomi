@@ -74,8 +74,8 @@ fn change(
 
     must Actor.get_and_update(balance, fn current ->
         case next(current)
-            Ok(changed) -> {answer: Ok(Unit), new_state: changed}
-            Err(error)  -> {answer: Err(error), new_state: current}
+            Ok(changed) -> {reply: Ok(Unit), new_state: changed}
+            Err(error)  -> {reply: Err(error), new_state: current}
         end
     end)
 end

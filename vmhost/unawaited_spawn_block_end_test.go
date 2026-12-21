@@ -134,7 +134,7 @@ end
 func TestUnawaitedSpawn_ABlockWaitingOnATaskNothingCanWakeIsADeadlock(t *testing.T) {
 	src := `
 import std::actors.Actor
-import std::actors.Reply
+import std::actors.Change
 import std::actors.Turn.{self, Wait}
 import std::tasks.Task
 
@@ -143,7 +143,7 @@ fn main() -> Unit
     silent = Actor.new(outer, Unit)
     concurrent scope
       _ = Task.spawn(scope, fn ->
-        _ = Actor.wait(silent, fn _ -> Wait as Turn<Reply<Int, Unit>>)
+        _ = Actor.wait(silent, fn _ -> Wait as Turn<Change<Int, Unit>>)
       end)
     end
   end

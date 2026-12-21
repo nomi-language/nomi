@@ -82,7 +82,7 @@ end
 func TestDefer_ACleanupCutShortByABoundLeavesEarlierOnesRunning(t *testing.T) {
 	out, err := runDeferProgram(t, `import
     std::actors.Actor
-    std::actors.Reply
+    std::actors.Change
     std::actors.Turn.{self, Wait}
     std::duration.Duration
     std::io
@@ -109,7 +109,7 @@ fn waits_forever()
     io.print("cleanup waits")
     _ = concurrent scope
         silent = Actor.new(scope, Unit)
-        Actor.wait(silent, fn _ -> Wait as Turn<Reply<Int, Unit>>)
+        Actor.wait(silent, fn _ -> Wait as Turn<Change<Int, Unit>>)
     end
     io.print("SHOULD NOT PRINT")
 end
@@ -246,7 +246,7 @@ end
 func TestDefer_ASupervisedTasksCleanupWaitsUntilTheDrainEnds(t *testing.T) {
 	out, err := runDeferProgram(t, `import
     std::actors.Actor
-    std::actors.Reply
+    std::actors.Change
     std::actors.Turn.{self, Wait}
     std::duration.Duration
     std::io
@@ -268,7 +268,7 @@ end
 fn waits_forever()
     _ = concurrent scope
         silent = Actor.new(scope, Unit)
-        Actor.wait(silent, fn _ -> Wait as Turn<Reply<Int, Unit>>)
+        Actor.wait(silent, fn _ -> Wait as Turn<Change<Int, Unit>>)
     end
     io.print("SHOULD NOT PRINT")
 end
@@ -309,7 +309,7 @@ end
 func TestDefer_ACleanupWaitNothingCanEndIsADeadlock(t *testing.T) {
 	p, err := vmhost.LoadSource("main", `import
     std::actors.Actor
-    std::actors.Reply
+    std::actors.Change
     std::actors.Turn.{self, Wait}
     std::duration.Duration
     std::tasks.Task
@@ -317,7 +317,7 @@ func TestDefer_ACleanupWaitNothingCanEndIsADeadlock(t *testing.T) {
 end
 
 fn waits(never: Actor<Unit>)
-    _ = Actor.wait(never, fn _ -> Wait as Turn<Reply<Int, Unit>>)
+    _ = Actor.wait(never, fn _ -> Wait as Turn<Change<Int, Unit>>)
 end
 
 fn work(never: Actor<Unit>)

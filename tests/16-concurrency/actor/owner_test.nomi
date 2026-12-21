@@ -15,7 +15,7 @@ fn count(store: Actor<Option<Actor<Int>>>, owner: ActorOwner) -> Result<Int, act
                 None    -> Actor.new(owner, 41)
             end
 
-        {answer: counter, new_state: Some(counter)}
+        {reply: counter, new_state: Some(counter)}
     end)
 
     Actor.get(counter, fn n -> n)

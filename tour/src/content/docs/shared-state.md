@@ -126,9 +126,9 @@ pub opaque struct Limiter
     pub fn take(limiter: Limiter) -> Result<Bool, actors.Error>
         Actor.get_and_update(limiter.tokens, fn tokens ->
             if tokens > 0 then
-                {answer: True, new_state: tokens - 1}
+                {reply: True, new_state: tokens - 1}
             else
-                {answer: False, new_state: 0}
+                {reply: False, new_state: 0}
             end
         end)
     end
@@ -162,9 +162,9 @@ test result: ok. 1 passed, 0 failed
 
 `take` has to do two things: find out whether a token is left, and remove
 one. It uses `Actor.get_and_update`, which does both in one step. Its
-function returns two things by name: `answer` is what the caller gets back,
+function returns two things by name: `reply` is what the caller gets back,
 and `new_state` is what the actor holds from then on. Together they are a
-`Reply`, a struct from `std::actors`, which you write without its name.
+`Change`, a struct from `std::actors`, which you write without its name.
 
 Doing it in one step matters. Suppose `take` called `Actor.get` and then
 `Actor.update`. Two callers could both read "one token left" before either
@@ -186,7 +186,7 @@ someone has the key, the next person has to wait for it to come back.
 `Actor.wait` is for this. Its function looks at the state and returns one of
 two things:
 
-- `Ready({answer: ..., new_state: ...})`, when it can answer. The two fields
+- `Ready({reply: ..., new_state: ...})`, when it can answer. The two fields
   are the ones `Actor.get_and_update` returns.
 - `Wait`, when it can't yet. The caller waits, and the actor runs the
   function again each time the state changes.
@@ -209,7 +209,7 @@ opaque struct Desk
     fn borrow(desk: Desk) -> Result<String, actors.Error>
         Actor.wait(desk.keys, fn keys ->
             case keys
-                [key, ..rest] -> Ready({answer: key, new_state: rest})
+                [key, ..rest] -> Ready({reply: key, new_state: rest})
                 []            -> Wait
             end
         end)
@@ -268,10 +268,10 @@ Those are all five ways to use an actor:
 
 | Function | What your function returns | The caller waits |
 | --- | --- | --- |
-| `Actor.get` | The answer | For the answer |
+| `Actor.get` | The reply | For the reply |
 | `Actor.update` | The new state | Until the change is made |
-| `Actor.get_and_update` | `{answer: ..., new_state: ...}` | For the answer |
-| `Actor.wait` | `Ready({answer: ..., new_state: ...})` or `Wait` | Until the function returns `Ready` |
+| `Actor.get_and_update` | `{reply: ..., new_state: ...}` | For the reply |
+| `Actor.wait` | `Ready({reply: ..., new_state: ...})` or `Wait` | Until the function returns `Ready` |
 | `Actor.send` | The new state | Not at all |
 
 The first four are named *calls*, because the caller waits.
@@ -536,11 +536,11 @@ Often something simpler will do:
 - `Actor.send` normally returns right away. It waits only if the actor's
   queue is full.
 - If an actor stops while callers are waiting, they get `Err(Stopped)`.
-- A caller can be canceled after the actor answered but before the caller
-  read the answer. That matters when the answer hands something out, such as
+- A caller can be canceled after the actor replied but before the caller
+  read the reply. That matters when the reply hands something out, such as
   a connection from a pool. Pass `get_and_update` an `on_undelivered:`
-  function, which receives the state and the unread answer, and returns the
-  state with the answer put back.
+  function, which receives the state and the unread reply, and returns the
+  state with the reply put back.
 - An actor can own tasks and other actors. Start them with
   [`Actor.as_owner(actor)`](/reference/actors/#actoras_owner) as their owner,
   and they stop just before the actor does.

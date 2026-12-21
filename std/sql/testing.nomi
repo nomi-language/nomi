@@ -7,7 +7,7 @@
 //# savepoints above all, and names each rule a driver breaks.
 
 import
-    actors.{Actor, Reply}
+    actors.{Actor, Change}
     bool.Bool.{self, False, True}
     display.Display
     duration.Duration
@@ -227,7 +227,7 @@ fn start(conn: Fake) -> Result<Fake, sql.Error>
     changed(conn, fn state ->
         case open_level(state, conn.id)
             Err(e) ->
-                {answer: Err(e), new_state: state}
+                {reply: Err(e), new_state: state}
 
             Ok(_) ->
                 open = Iter.count(state.levels)
@@ -241,7 +241,7 @@ fn start(conn: Fake) -> Result<Fake, sql.Error>
 
                 level = Level{id: state.next_id, effects: []}
                 next = {..state, log: old + [line], levels: old + [level], next_id: old + 1}
-                {answer: Ok({..conn, id: level.id}), new_state: next}
+                {reply: Ok({..conn, id: level.id}), new_state: next}
         end
     end)
 end
@@ -251,7 +251,7 @@ fn commit(tx: Fake) -> Result<Unit, sql.Error>
     changed(tx, fn state ->
         case open_level(state, tx.id)
             Err(e) ->
-                {answer: Err(e), new_state: state}
+                {reply: Err(e), new_state: state}
 
             Ok(index) when index > 0 ->
                 line =
@@ -273,12 +273,12 @@ fn commit(tx: Fake) -> Result<Unit, sql.Error>
                 }
 
                 {
-                    answer:    Ok(Unit),
+                    reply:     Ok(Unit),
                     new_state: {..state, log: old + [line], levels: outer + [merged]},
                 }
 
             Ok(_) ->
-                {answer: Err(sql.Error.Finished), new_state: state}
+                {reply: Err(sql.Error.Finished), new_state: state}
         end
     end)
 end
@@ -289,7 +289,7 @@ fn rollback(tx: Fake) -> Result<Unit, sql.Error>
     changed(tx, fn state ->
         case open_level(state, tx.id)
             Err(.Closed) ->
-                {answer: Err(sql.Error.Closed), new_state: state}
+                {reply: Err(sql.Error.Closed), new_state: state}
 
             Ok(index) when index > 0 ->
                 line =
@@ -300,10 +300,10 @@ fn rollback(tx: Fake) -> Result<Unit, sql.Error>
                     end
 
                 levels = Iter.take(state.levels, index) |> Iter.to_list()
-                {answer: Ok(Unit), new_state: {..state, log: old + [line], levels:}}
+                {reply: Ok(Unit), new_state: {..state, log: old + [line], levels:}}
 
             _ ->
-                {answer: Ok(Unit), new_state: state}
+                {reply: Ok(Unit), new_state: state}
         end
     end)
 end
@@ -324,7 +324,7 @@ end
 // back as its answer. A fake whose owner has ended is closed.
 fn changed<T>(
     fake:   Fake,
-    change: (State) -> Reply<Result<T, sql.Error>, State>,
+    change: (State) -> Change<Result<T, sql.Error>, State>,
 ) -> Result<T, sql.Error>
     Actor.get_and_update(fake.state, change:)
     |> Result.with_default(Err(sql.Error.Closed))
@@ -368,13 +368,13 @@ fn run(fake: Fake, statement: Statement) -> Result<List<Row>, sql.Error>
     visible = try changed(fake, fn state ->
         case open_level(state, fake.id)
             Err(e) ->
-                {answer: Err(e), new_state: state}
+                {reply: Err(e), new_state: state}
 
             Ok(_) ->
                 sent = {..state, log: old + ["${statement}"], statements: old + [statement]}
 
                 {
-                    answer: Ok(
+                    reply: Ok(
                         state.levels
                         |> Iter.flat_map(fn level -> level.effects)
                         |> Iter.to_list()
