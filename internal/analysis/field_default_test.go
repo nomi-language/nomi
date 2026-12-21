@@ -694,11 +694,12 @@ end
 // std/passwords and std/jwt add ten, all on top-level structs: `Pbkdf2`'s
 // three parameters, `Phc`'s `version` and `params`, and `Validation`'s
 // five checks. tests/20-data-access/jwt_test.nomi adds one (`Login`'s
-// `admin`).
+// `admin`). `shared-state.md`'s device registry adds one, on the top-level
+// struct `Device` (`readings`).
 var fieldDefaultDenominator = map[string]int{
 	"std":             332,
 	"tests":           76,
-	"tour (nomi-run)": 27,
+	"tour (nomi-run)": 28,
 	"tour (nomi)":     0,
 }
 

@@ -49,7 +49,7 @@ func TestCall_ADeadlockedCallAnswersTheReport(t *testing.T) {
 	if err == nil {
 		t.Fatal("a deadlocked call answered no error")
 	}
-	want := "line 9: " + rt.DeadlockText + "\n  wait_forever waits for an actor to answer a call"
+	want := "line 10: " + rt.DeadlockText + "\n  wait_forever waits for an actor to answer a call"
 	if !strings.HasPrefix(err.Error(), want) {
 		t.Errorf("the call answered %q, want the report beginning %q", err, want)
 	}

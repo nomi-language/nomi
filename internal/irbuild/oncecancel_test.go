@@ -109,7 +109,7 @@ fn main()
   dbg slow
   Unit
 end
-`, "forcing\ndbg line 43: outcome = Canceled\nforcing\ndbg line 45: slow = 1\ndbg line 46: slow = 1\n", "", 0},
+`, "forcing\ndbg line 42: outcome = Canceled\nforcing\ndbg line 44: slow = 1\ndbg line 45: slow = 1\n", "", 0},
 		{"a field read off a once", `struct P
   x: Int
 end
