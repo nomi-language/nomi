@@ -397,7 +397,7 @@ timer.with_timeout(Duration.seconds(2), fn ->
 end)
 ```
 
-### One task
+### Canceling one task
 
 [`Task.cancel`](/reference/tasks/#taskcancel) stops one task and leaves the
 others running. This program looks up a price in two places at once: a cache,
