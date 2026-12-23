@@ -44,7 +44,7 @@ fn visit() -> Unit
 end
 ```
 <!-- expect
-dbg line 17: Actor.get(App.hits, fn n -> n) = Ok(2)
+dbg line 14: Actor.get(App.hits, fn n -> n) = Ok(2)
 -->
 
 `Actor.new(scope, 0)` starts an actor whose state is `0`.
@@ -355,8 +355,8 @@ fn remove(id: String) -> Unit
 end
 ```
 <!-- expect
-dbg line 27: read("door") = Some(Device{name: "Back door", readings: 1})
-dbg line 30: read("lamp") = None
+dbg line 24: read("door") = Some(Device{name: "Back door", readings: 1})
+dbg line 27: read("lamp") = None
 -->
 
 There are two kinds of actor here:
@@ -440,8 +440,8 @@ fn readings() -> List<Int>
 end
 ```
 <!-- expect
-dbg line 15: Actor.update(App.hits, broken) = Err(Trapped("line 21: `List.first(readings())` found nothing"))
-dbg line 16: Actor.get(App.hits, fn n -> n) = Ok(5)
+dbg line 12: Actor.update(App.hits, broken) = Err(Trapped("line 18: `List.first(readings())` found nothing"))
+dbg line 13: Actor.get(App.hits, fn n -> n) = Ok(5)
 -->
 
 The call returns `Err(Trapped(...))` with the trap's message. The count is
