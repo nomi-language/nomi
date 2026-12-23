@@ -400,7 +400,9 @@ end)
 ### One task
 
 [`Task.cancel`](/reference/tasks/#taskcancel) stops one task and leaves the
-others running:
+others running. This program looks up a price in two places at once: a cache,
+which is fast, and a request, which is slow. If the cache has the price, the
+request is no longer needed:
 
 ```nomi-run
 import
@@ -410,29 +412,45 @@ import
 end
 
 fn main()
-    outcome =
+    price =
         concurrent scope
-            conn = Task.spawn(scope, serve_conn)
-            Task.cancel(conn)
-            // A canceled task has no result to await. `Task.outcome` says
-            // how it ended.
-            Task.outcome(conn)
+            cached = Task.spawn(scope, read_cache)
+            fresh = Task.spawn(scope, fetch_price)
+
+            case Task.await(cached)
+                Some(price) ->
+                    Task.cancel(fresh)
+                    price
+
+                None ->
+                    Task.await(fresh)
+            end
         end
 
-    dbg outcome
+    dbg price
 end
 
-fn serve_conn() -> Int
-    // Would take half a minute if left alone.
+fn read_cache() -> Option<Int>
+    Some(120)
+end
+
+fn fetch_price() -> Int
+    // Stands in for a slow request.
     timer.sleep(Duration.seconds(30))
-    1
+    125
 end
 ```
 <!-- expect
-dbg line 17: outcome = Canceled
+dbg line 23: price = 120
 -->
 
-The program finishes right away. It doesn't wait 30 seconds for `serve_conn`.
+The program finishes right away. It doesn't wait 30 seconds for `fetch_price`.
+If the cache had answered `None`, `main` would have waited for the request
+instead.
+
+A canceled task has no result, so you can't `Task.await` it.
+[`Task.outcome`](/reference/tasks/#taskoutcome) tells you how any task ended,
+and for this one it answers `Canceled`.
 
 ### What canceling does
 
