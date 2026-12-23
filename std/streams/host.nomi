@@ -4,9 +4,9 @@
 
 import
     bool.Bool
+    concurrency.Closer
     int.PositiveInt
     lists.List
-    tasks.Closer
     unit.Unit
 end
 

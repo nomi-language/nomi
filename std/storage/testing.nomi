@@ -24,6 +24,7 @@ import
     actors.Actor
     bool.Bool.{self, False, True}
     bytes.Bytes
+    concurrency.ConcurrentScope
     display.Display
     equatable.Equatable
     hex
@@ -35,7 +36,6 @@ import
     results.Result.{self, Err, Ok}
     storage.{self, Entry, Error, Info, ListOptions, Listing, Object, Store}
     strings.String
-    tasks.TaskScope
     unit.Unit
     url.Url
 end
@@ -58,7 +58,7 @@ pub opaque struct Memory
     /// An empty store whose URLs start with `public_base`. It holds its
     /// objects in an actor in `scope`, and once the scope has ended it holds nothing and
     /// keeps nothing put.
-    pub fn new(scope: TaskScope, public_base: Url = Url"https://storage.test/") -> Memory
+    pub fn new(scope: ConcurrentScope, public_base: Url = Url"https://storage.test/") -> Memory
         Memory{
             state: Actor.new(scope, State{objects: {}}),
             public_base:,

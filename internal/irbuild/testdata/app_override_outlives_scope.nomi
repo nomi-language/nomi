@@ -2,7 +2,7 @@ import
     std::actors.Actor
     std::duration.Duration
     std::io
-    std::tasks.{Task, TaskScope}
+    std::tasks.Task
     std::timer
 end
 
@@ -16,12 +16,12 @@ end
 // Each line below is a producer that reads the override after the scope ends,
 // plus two controls.
 struct Cfg
-    audit: TaskScope
+    audit: ConcurrentScope
     done:  Actor<List<String>>
     tag:   String
 end
 
-fn boot(scope: TaskScope) -> Result<Cfg, String>
+fn boot(scope: ConcurrentScope) -> Result<Cfg, String>
     Ok(Cfg{
         audit: scope,
         done:  Actor.new(scope, []),
@@ -72,7 +72,7 @@ fn task_body() -> String
     Cfg.tag
 end
 
-fn spawn_and_return(scope: TaskScope) -> Task<String>
+fn spawn_and_return(scope: ConcurrentScope) -> Task<String>
     with Cfg.tag = "handler-override"
     Task.spawn(scope, fn -> task_body())
 end
@@ -90,7 +90,7 @@ fn task_each(_n: Int) -> String
     Cfg.tag
 end
 
-fn spawn_each_and_return(scope: TaskScope) -> List<Task<String>>
+fn spawn_each_and_return(scope: ConcurrentScope) -> List<Task<String>>
     with Cfg.tag = "handler-override"
     [1] |> Iter.map(fn n -> Task.spawn(scope, fn -> task_each(n))) |> Iter.to_list()
 end
@@ -146,11 +146,11 @@ end
 
 fn main() -> Unit
     background_spawn()
-    TaskScope.flush(Cfg.audit)
+    ConcurrentScope.flush(Cfg.audit)
     drain("Task.spawn on the program's scope")
 
     background_spawn_all()
-    TaskScope.flush(Cfg.audit)
+    ConcurrentScope.flush(Cfg.audit)
     drain("Task.spawn on the program's scope per item")
 
     io.print("Task.spawn out of scope = ${task_outlives_scope()}")

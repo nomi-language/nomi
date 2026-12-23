@@ -347,7 +347,7 @@ func TestPreludeExposesUniversalNames(t *testing.T) {
 		// type witnesses
 		"Type",
 		// application lifecycle
-		"Startup",
+		"Startup", "ConcurrentScope",
 	}
 	for _, name := range want {
 		if sym := lib.Primitives.Lookup(name); sym == nil {
@@ -355,7 +355,7 @@ func TestPreludeExposesUniversalNames(t *testing.T) {
 		}
 	}
 
-	for _, name := range []string{"assertions", "code_points", "startup", "decimal", "float", "int", "iter", "maps", "option", "ranges", "results", "sets", "strings", "vectors"} {
+	for _, name := range []string{"assertions", "code_points", "startup", "concurrency", "decimal", "float", "int", "iter", "maps", "option", "ranges", "results", "sets", "strings", "vectors"} {
 		if sym := lib.Primitives.Lookup(name); sym != nil {
 			t.Errorf("expected file API object %q to require an explicit import", name)
 		}

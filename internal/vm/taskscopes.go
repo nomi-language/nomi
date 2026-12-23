@@ -7,7 +7,7 @@ import (
 	"github.com/nomi-language/nomi/rt"
 )
 
-// A std/tasks `TaskScope` is an rt.TaskScope, whatever it is the scope of: a
+// A std/concurrency `ConcurrentScope` is an rt.TaskScope, whatever it is the scope of: a
 // block's, bound to the name on its opening line (blockScopeHost), the
 // program's, handed
 // to its boot (bootWith), or an actor's. std's `flush` and `of_actor` are
@@ -47,7 +47,7 @@ func spawnHost(name string, kind spawnKind) hostFn {
 		}
 		scope, ok := args[0].(rt.TaskScope)
 		if !ok {
-			return nil, fmt.Errorf("vm: %s: the first operand is %T, not a TaskScope", name, args[0])
+			return nil, fmt.Errorf("vm: %s: the first operand is %T, not a ConcurrentScope", name, args[0])
 		}
 		var wait rt.Duration
 		bodyArg := args[1]
@@ -80,18 +80,18 @@ func spawnHost(name string, kind spawnKind) hostFn {
 	}
 }
 
-// startServingHost is std's internal `TaskScope.start_serving?(scope, inbox,
-// body, ended)`, under `TaskScope.serve`: body runs as a task of the scope
+// startServingHost is std's internal `ConcurrentScope.start_serving?(scope, inbox,
+// body, ended)`, under `ConcurrentScope.serve`: body runs as a task of the scope
 // that reads inbox, which the scope closes, and ended once it has ended
 // (rt.TaskScopeServe). It answers False, starting nothing, on a scope that has ended or has begun to close its actors.
 func startServingHost(m *Machine, pos ir.Pos, args []any) (any, error) {
-	const name = "TaskScope.start_serving?"
+	const name = "ConcurrentScope.start_serving?"
 	if len(args) != 4 {
 		return nil, fmt.Errorf("vm: %s: expected four operands, got %d", name, len(args))
 	}
 	scope, ok := args[0].(rt.TaskScope)
 	if !ok {
-		return nil, fmt.Errorf("vm: %s: the first operand is %T, not a TaskScope", name, args[0])
+		return nil, fmt.Errorf("vm: %s: the first operand is %T, not a ConcurrentScope", name, args[0])
 	}
 	inbox, ok := args[1].(rt.Closer)
 	if !ok {
@@ -145,7 +145,7 @@ func (f *functionValue) inTask(fr *rt.Frame) *functionValue {
 	return &body
 }
 
-// IdleScope is a `TaskScope` with no work, the program's: a flush returns
+// IdleScope is a `ConcurrentScope` with no work, the program's: a flush returns
 // without blocking. A host exercising retained functions offers it as an
 // argument.
 func IdleScope() any { return rt.TaskScopeOfProgram() }

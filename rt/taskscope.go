@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-// TaskScope is std::tasks' `TaskScope`: what tasks, actors and streams are
+// TaskScope is std::concurrency's `ConcurrentScope`: what tasks, actors and streams are
 // started on. It is one of three things: the block a `concurrent scope` opens
 // (TaskScopeOfBlock), the program's, which `boot` receives and which lasts
 // until the program has shut down (TaskScopeOfProgram), and an actor's own
@@ -31,7 +31,7 @@ type scope interface {
 	// serving is the set that lists the tasks the scope closes as it ends.
 	serving() *servers
 	// spawned counts the tasks `Task.spawn` started on the scope until each
-	// has ended, what `TaskScope.flush` waits for.
+	// has ended, what `ConcurrentScope.flush` waits for.
 	spawned() *latch
 }
 
@@ -127,8 +127,8 @@ func (s TaskScope) spawn(fr *Frame, site Site, t *taskEnd, body func(*Frame), ho
 	})
 }
 
-// TaskScopeServe is std's internal `TaskScope.start_serving?(scope, inbox,
-// body, ended)`, under std::tasks' `TaskScope.serve`: body runs as a task of s
+// TaskScopeServe is std's internal `ConcurrentScope.start_serving?(scope, inbox,
+// body, ended)`, under std::concurrency's `ConcurrentScope.serve`: body runs as a task of s
 // that reads inbox until it closes, and s closes inbox as it ends (served.go),
 // so the task handles what is queued and ends. The request is registered
 // before the call returns, so a block's body cannot finish first. It reports
@@ -154,7 +154,7 @@ func TaskScopeServe(fr *Frame, site Site, s TaskScope, inbox Closer, body, ended
 	})
 }
 
-// TaskScopeOfActor is std's internal `TaskScope.of_actor(actor)`, under
+// TaskScopeOfActor is std's internal `ConcurrentScope.of_actor(actor)`, under
 // `Actor.as_scope(actor)`, for the actor whose inbox actor closes. What it
 // starts runs on the scope the actor runs on, and belongs to the actor
 // (served.go, "An actor's helpers"). An actor that never started has a
@@ -170,7 +170,7 @@ func TaskScopeOfActor(actor Closer) TaskScope {
 	return TaskScope{s: e.scope, actor: e}
 }
 
-// TaskScopeFlush is `TaskScope.flush(scope)`: block until every task
+// TaskScopeFlush is `ConcurrentScope.flush(scope)`: block until every task
 // `Task.spawn` started on s has ended. An actor and a stream's producer run
 // until something closes them, so it waits for neither, nor for the tasks an
 // actor started on its own scope.

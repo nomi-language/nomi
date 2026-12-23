@@ -3,7 +3,7 @@
 // come. `rated` starts at most two jobs a second. `first` and
 // `second` are two workers over one store, as two processes would be, for
 // the schedule tests. `crashing` runs over a store whose second claim
-// traps. `background` is the program's scope, which the fake connections
+// traps. `scope` is the program's scope, which the fake connections
 // jobs are enqueued on run in.
 import
     std::actors.Actor
@@ -15,7 +15,6 @@ import
     std::json.{FromJson, ToJson}
     std::sql.{self, Conn}
     std::sql::testing.Fake
-    std::tasks.TaskScope
     std::timer
 end
 
@@ -38,10 +37,10 @@ pub struct App
     crashed:     Memory
     crashing:    Worker
     done:        Actor<List<String>>
-    background:  TaskScope
+    scope:       ConcurrentScope
 end
 
-pub fn boot(scope: TaskScope) -> Result<App, String>
+pub fn boot(scope: ConcurrentScope) -> Result<App, String>
     store = Memory.new(scope)
     rated_store = Memory.new(scope)
     shared = Memory.new(scope)
@@ -68,8 +67,8 @@ pub fn boot(scope: TaskScope) -> Result<App, String>
             max_running: 2,
             poll:        Duration.milliseconds(50),
         ),
-        done:       Actor.new(scope, []),
-        background: scope,
+        done: Actor.new(scope, []),
+        scope:,
     })
 end
 
@@ -170,7 +169,7 @@ impl JobStore for Crashing
         JobStore.prune(store.inner)
     end
 
-    fn watch(store: Crashing, scope: TaskScope, wake: () -> Unit) -> Unit
+    fn watch(store: Crashing, scope: ConcurrentScope, wake: () -> Unit) -> Unit
         JobStore.watch(store.inner, scope, wake)
     end
 
@@ -217,6 +216,6 @@ end
 
 fn main()
     must Worker.start(App.worker, [greet_job, slow_job])
-    _ = jobs.enqueue(App.store, Fake.new(App.background), greet_job, Greeting{name: "Ada"})
+    _ = jobs.enqueue(App.store, Fake.new(App.scope), greet_job, Greeting{name: "Ada"})
     io.print(next_report())
 end

@@ -15,18 +15,18 @@ func TestIRTaskScope_CompletePrograms(t *testing.T) {
 	for _, tc := range []struct{ name, src, want string }{
 		{"concurrency.md:L452", `import
   std::actors.Actor
-  std::tasks.{Task, TaskScope}
+  std::tasks.Task
   std::duration.Duration
   std::timer
 end
 
 struct Config
-  audit: TaskScope
+  audit: ConcurrentScope
   // The sum of what the audit tasks wrote, so ` + "`main`" + ` can look.
   written: Actor<Int>
 end
 
-fn boot(scope: TaskScope) -> Result<Config, String>
+fn boot(scope: ConcurrentScope) -> Result<Config, String>
   Ok(Config{
     audit: scope,
     written: Actor.new(scope, 0),
@@ -61,26 +61,26 @@ fn main()
   dbg handle_order(2)
 
   // Only here, at the end, do we wait for the audit trail.
-  TaskScope.flush(Config.audit)
+  ConcurrentScope.flush(Config.audit)
   dbg audited_total()
 end
 `, "dbg line 45: handle_order(1) = \"order 1 accepted\"\ndbg line 46: handle_order(2) = \"order 2 accepted\"\ndbg line 50: audited_total() = 3\n"},
 		{"a scope a function boot calls hands on, a bounded flush and an await", `import
   std::duration.Duration
-  std::tasks.{Task, TaskScope}
+  std::tasks.Task
   std::timer
 end
 
 struct App
-  work: TaskScope
+  work: ConcurrentScope
   label: String
 end
 
-fn labeled(scope: TaskScope, label: String) -> App
+fn labeled(scope: ConcurrentScope, label: String) -> App
   App{work: scope, label:}
 end
 
-fn boot(scope: TaskScope) -> Result<App, String>
+fn boot(scope: ConcurrentScope) -> Result<App, String>
   Ok(labeled(scope, "app"))
 end
 
@@ -93,7 +93,7 @@ fn main()
   Task.await(t)
   dbg "awaited"
   _ = Task.spawn(App.work, fn -> nap())
-  flushed = timer.with_timeout(Duration.seconds(5), fn -> TaskScope.flush(App.work))
+  flushed = timer.with_timeout(Duration.seconds(5), fn -> ConcurrentScope.flush(App.work))
   dbg flushed
   dbg App.label
   Unit
@@ -146,17 +146,17 @@ fn main()
   Unit
 end
 `, "dbg line 15: App.settings.label = \"x\"\ndbg line 16: App.settings.n + 1 = 3\n"},
-		{"a task per element on the program's scope", strings.Replace(irScopeBatchHeader, "TASKS", "  std::tasks.{Task, TaskScope}\n", 1) + `
+		{"a task per element on the program's scope", strings.Replace(irScopeBatchHeader, "TASKS", "  std::tasks.Task\n", 1) + `
 fn main()
   Iter.each([1, 2, 3], fn id ->
     _ = Task.spawn(App.audit, fn -> record(id))
   end)
-  TaskScope.flush(App.audit)
+  ConcurrentScope.flush(App.audit)
   dbg total(3)
   Unit
 end
 `, "dbg line 38: total(3) = 6\n"},
-		{"awaiting each of a background batch", strings.Replace(irScopeBatchHeader, "TASKS", "  std::tasks.{Task, TaskScope}\n", 1) + `
+		{"awaiting each of a background batch", strings.Replace(irScopeBatchHeader, "TASKS", "  std::tasks.Task\n", 1) + `
 fn main()
   batch = [1, 2] |> Iter.map(fn id -> Task.spawn(App.audit, fn -> record(id))) |> Iter.to_list()
   _ = batch |> Iter.map(Task.await) |> Iter.to_list()
@@ -164,7 +164,7 @@ fn main()
   Unit
 end
 `, "dbg line 36: total(2) = 3\n"},
-		{"a background task's outcome", strings.Replace(irScopeBatchHeader, "TASKS", "  std::tasks.{Outcome, Task, TaskScope}\n", 1) + `
+		{"a background task's outcome", strings.Replace(irScopeBatchHeader, "TASKS", "  std::tasks.{Outcome, Task}\n", 1) + `
 fn describe(o: Outcome<Unit>) -> String
   case o
     Outcome.Completed(_) -> "completed"
@@ -200,11 +200,11 @@ TASKS  std::duration.Duration
 end
 
 struct App
-  audit: TaskScope
+  audit: ConcurrentScope
   seen: Actor<Int>
 end
 
-fn boot(scope: TaskScope) -> Result<App, String>
+fn boot(scope: ConcurrentScope) -> Result<App, String>
   Ok(App{audit: scope, seen: Actor.new(scope, 0)})
 end
 
@@ -289,13 +289,11 @@ end
 // Debug of a Unit, bare and as a background task's Completed payload, renders
 // `Unit`.
 func TestIRTaskScope_UnitPayloadDebug(t *testing.T) {
-	verifyLambdaProgram(t, `import
-  std::tasks.{Task, TaskScope}
-end
+	verifyLambdaProgram(t, `import std::tasks.Task
 struct App
-  s: TaskScope
+  s: ConcurrentScope
 end
-fn boot(scope: TaskScope) -> Result<App, String>
+fn boot(scope: ConcurrentScope) -> Result<App, String>
   Ok(App{s: scope})
 end
 fn ok() -> Result<Unit, String>
@@ -310,8 +308,8 @@ fn show() -> Unit
 end
 fn main()
   show()
-  TaskScope.flush(App.s)
+  ConcurrentScope.flush(App.s)
   Unit
 end
-`, "dbg line 15: Task.outcome(t) = Completed(Unit)\ndbg line 16: ok() = Ok(Unit)\ndbg line 17: Unit = Unit\n")
+`, "dbg line 13: Task.outcome(t) = Completed(Unit)\ndbg line 14: ok() = Ok(Unit)\ndbg line 15: Unit = Unit\n")
 }

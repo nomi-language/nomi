@@ -4,7 +4,7 @@
 import
     std::duration.Duration
     std::io
-    std::tasks.{Task, TaskScope}
+    std::tasks.Task
     std::timer
 end
 
@@ -24,7 +24,7 @@ fn close(store: String) -> Unit
     if store != "memory" then io.print("closed the ${store} store")
 end
 
-pub fn boot(startup: Startup, scope: TaskScope) -> Result<App, String>
+pub fn boot(startup: Startup, scope: ConcurrentScope) -> Result<App, String>
     store = Map.get(startup.env, "STORE") |> Option.with_default("memory")
     if store == "postgres" then return Err("STORE=postgres needs DATABASE_URL")
     defer close(store)

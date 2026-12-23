@@ -73,16 +73,16 @@ import std::http.{Body, Client, Listener, Request, Response, Server, Status}
 import std::io.{self, Reader, Writer}
 import std::net.{self, Connection}
 import std::tls.{self, Certificate, ClientConfig, Roots, ServerConfig, Version}
-import std::tasks.{Task, TaskScope}
+import std::tasks.Task
 import std::url.Url
 import std::duration.Duration
 import std::instant.Instant
 
 struct App
-    web: TaskScope
+    web: ConcurrentScope
 end
 
-fn boot(scope: TaskScope) -> Result<App, String>
+fn boot(scope: ConcurrentScope) -> Result<App, String>
     Ok(App{web: scope})
 end
 

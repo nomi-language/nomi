@@ -45,7 +45,7 @@
 //# scope, and is started in `main` with the jobs it runs:
 //#
 //# ```nomi
-//# fn boot(scope: TaskScope) -> Result<App, String>
+//# fn boot(scope: ConcurrentScope) -> Result<App, String>
 //#     store = postgres::jobs.store(db, url) |> try Result.map_err(fn e -> "${e}")
 //#     Ok(App{..., store:, worker: Worker.new(scope, store, max_running: 4)})
 //# end
@@ -146,6 +146,7 @@ import
     bool.Bool.{self, False, True}
     calendar.{self, Anchored, DateParts, DateTime, Disambiguation, NaiveDateTime, TimeParts}
     code_points.Codepoint
+    concurrency.ConcurrentScope
     debug.Debug
     display.Display
     duration.{Duration, PositiveDuration}
@@ -163,7 +164,7 @@ import
     sets.Set
     sql.{self, Conn}
     strings.String
-    tasks.{Task, TaskScope}
+    tasks.Task
     timer
     unit.Unit
     uuid.Uuid
@@ -1065,7 +1066,7 @@ pub opaque struct Worker
     poll:        Duration
     lease:       Duration
     logger:      Logger
-    scope:       TaskScope
+    scope:       ConcurrentScope
 
     /// A worker for the jobs `store` holds in `queues`, running up to `max_running`
     /// jobs at once. `scope` is the program's: the jobs, the actors that
@@ -1083,7 +1084,7 @@ pub opaque struct Worker
     /// A store call that traps while the worker claims or schedules jobs is
     /// reported on standard error, and the worker tries again a second later.
     pub fn new(
-        scope:       TaskScope,
+        scope:       ConcurrentScope,
         store:       JobStore,
         max_running: PositiveInt,
         queues:      List<String> = ["default"],
@@ -1218,7 +1219,7 @@ pub interface JobStore
     /// Calls `wake` when a job may have become due, from an actor or a
     /// stream in `scope`. `wake` never waits. A store with no way to
     /// know does nothing; the worker also claims on a timer.
-    fn watch(store: self, scope: TaskScope, wake: () -> Unit) -> Unit
+    fn watch(store: self, scope: ConcurrentScope, wake: () -> Unit) -> Unit
     /// The latest instant `record_tick` recorded for the schedule named
     /// `schedule`, or `None` when it recorded none.
     fn last_tick(store: self, schedule: String) -> Result<Option<Instant>, sql.Error>

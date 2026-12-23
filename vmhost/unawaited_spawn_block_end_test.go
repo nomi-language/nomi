@@ -21,10 +21,10 @@ func TestUnawaitedSpawn_ABlockWaitsForAHelpersTask(t *testing.T) {
 	src := `
 import std::duration.Duration
 import std::io
-import std::tasks.{Task, TaskScope}
+import std::tasks.Task
 import std::timer
 
-fn hand_off(scope: TaskScope)
+fn hand_off(scope: ConcurrentScope)
   _ = Task.spawn(scope, fn ->
     timer.sleep(Duration.seconds(30))
     io.print("task finished")
@@ -50,10 +50,10 @@ func TestUnawaitedSpawn_ATrapOrACancelLeavingTheBlockCancelsTheTask(t *testing.T
 	src := `
 import std::duration.Duration
 import std::io
-import std::tasks.{Outcome, Task, TaskScope}
+import std::tasks.{Outcome, Task}
 import std::timer
 
-fn hand_off(scope: TaskScope, name: String)
+fn hand_off(scope: ConcurrentScope, name: String)
   _ = Task.spawn(scope, fn ->
     timer.sleep(Duration.hours(1))
     io.print("${name} finished")

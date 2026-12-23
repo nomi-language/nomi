@@ -5,7 +5,6 @@ import
     std::actors.Turn.{Ready, Wait}
     std::duration.Duration
     std::instant.Monotonic
-    std::tasks.TaskScope
     std::testing.Clock
     std::timer
 end
@@ -15,7 +14,7 @@ fn report(to: Actor<List<Int>>, n: Int) -> Unit
 end
 
 // An actor that runs the changes `echo` makes.
-fn echoes(scope: TaskScope, inbox: PositiveInt = 64) -> Actor<Unit>
+fn echoes(scope: ConcurrentScope, inbox: PositiveInt = 64) -> Actor<Unit>
     Actor.new(scope, Unit, inbox:)
 end
 

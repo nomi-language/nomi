@@ -1,16 +1,16 @@
 package irbuild
 
-// std/tasks' `TaskScope` in retained bodies.
+// std/concurrency's `ConcurrentScope` in retained bodies.
 //
-// A TaskScope is a retained value kind: the name a `concurrent` block binds,
+// A `ConcurrentScope` is a retained value kind: the name a `concurrent` block binds,
 // boot's parameter, a boot result field, and an app-field read.
 // `Task.spawn(scope, body)` is one host crossing whichever scope it is
 // given, and rt runs the task as the scope says (`rt.TaskScopeSpawn`). A
 // `_ = Task.spawn(scope, body)` the checker recorded as discarding its
 // handle (analysis.ResolvedCall.Unawaited) is the crossing irTaskStartHost
 // instead (`rt.TaskScopeStart`), a task a block waits for at its end. std's
-// internal `TaskScope.start_serving?(scope, inbox, body, ended)`, under
-// `TaskScope.serve`, is one to `rt.TaskScopeServe`, and
+// internal `ConcurrentScope.start_serving?(scope, inbox, body, ended)`, under
+// `ConcurrentScope.serve`, is one to `rt.TaskScopeServe`, and
 // `Task.spawn_with_timeout(scope, wait, body)` one to
 // `rt.TaskScopeSpawnWithTimeout` (scopeSpawn). The host functions `flush`
 // and `of_actor` take the ordinary route.
@@ -37,9 +37,9 @@ import (
 // Child and Fake, the rt.ChildProcess and rt.ProcessFake std/process and
 // std/process/testing hold (rt/processes.go), or std/http/host's Client and
 // Exchange, the rt.HTTPClient and rt.HTTPExchange std/http holds
-// (rt/network.go), or std/tasks's TaskScope, the rt.TaskScope tasks are started on
-// (rt/taskscope.go), or std/tasks's Closer, the rt.Closer an inbox
-// or a stream's queue gives `TaskScope.serve` (rt/queue.go), or std/csv/host's Records and std/xml/host's Tokens,
+// (rt/network.go), or std/concurrency's `ConcurrentScope`, the rt.TaskScope tasks are started on
+// (rt/taskscope.go), or std/concurrency's Closer, the rt.Closer an inbox
+// or a stream's queue gives `ConcurrentScope.serve` (rt/queue.go), or std/csv/host's Records and std/xml/host's Tokens,
 // the readers std/csv and std/xml hold (rt/formats.go), or std/wasm/host's
 // Compiled, Live and Memory (rt/wasm.go), or std/bytes's Builder
 // (rt/bytesbuilder.go) or std/hash's Hasher (rt/hasher.go), or
@@ -69,7 +69,7 @@ var irStreamKinds = sync.OnceValue(func() []kind {
 		stdHostOriginKind("std/wasm/host", "Compiled"), stdHostOriginKind("std/wasm/host", "Live"),
 		stdHostOriginKind("std/wasm/host", "Memory"),
 		stdHostOriginKind("std/bytes", "Builder"), stdHostOriginKind("std/hash", "Hasher"),
-		stdHostOriginKind("std/tasks", "TaskScope"), stdHostOriginKind("std/tasks", "Closer"),
+		stdHostOriginKind("std/concurrency", "ConcurrentScope"), stdHostOriginKind("std/concurrency", "Closer"),
 		stdHostOriginKind("std/actors/host", "Slot"), stdHostOriginKind("std/actors/host", "Inbox"),
 		stdHostOriginKind("std/streams/host", "Queue"),
 	}
@@ -84,8 +84,8 @@ const irTaskStartHost = "vm.task_start"
 // scopeSpawn lowers a spawn on a scope, id the std function t calls
 // (intrinsicArm): `Task.spawn(scope, body)`, and std's internal
 // `Task.spawn_with_timeout(scope, wait, body)` and
-// `TaskScope.start_serving?(scope, inbox, body, ended)`. The
-// TaskScope comes first. start_serving?'s inbox, a Closer, or
+// `ConcurrentScope.start_serving?(scope, inbox, body, ended)`. The
+// `ConcurrentScope` comes first. start_serving?'s inbox, a Closer, or
 // spawn_with_timeout's wait, a Duration, comes next, and each operand after
 // them is a zero-parameter function (a lambda literal or any other function
 // value). The body of Task.spawn and spawn_with_timeout answers any value,
@@ -98,7 +98,7 @@ func (bl *irScalarBuilder) scopeSpawn(t *ast.Call, id analysis.StdFunc) (ir.Temp
 	switch host {
 	case "Task.spawn_with_timeout":
 		arity, wait = 3, true
-	case "TaskScope.start_serving?":
+	case "ConcurrentScope.start_serving?":
 		arity, inbox = 4, true
 	}
 	bl.mustBePlacedIntrinsic(t, arity, host)
@@ -106,13 +106,13 @@ func (bl *irScalarBuilder) scopeSpawn(t *ast.Call, id analysis.StdFunc) (ir.Temp
 	if !args.ok {
 		return no()
 	}
-	if args.kinds[0] != stdHostOriginKind("std/tasks", "TaskScope") {
-		panic("irbuild: " + host + "'s scope is of kind " + args.kinds[0].nomi() + "; the checker types it a TaskScope")
+	if args.kinds[0] != stdHostOriginKind("std/concurrency", "ConcurrentScope") {
+		panic("irbuild: " + host + "'s scope is of kind " + args.kinds[0].nomi() + "; the checker types it a ConcurrentScope")
 	}
 	bodies := args.kinds[1:]
 	switch {
 	case inbox:
-		if bodies[0] != stdHostOriginKind("std/tasks", "Closer") {
+		if bodies[0] != stdHostOriginKind("std/concurrency", "Closer") {
 			panic("irbuild: " + host + "'s inbox is of kind " + bodies[0].nomi() + "; the checker types it a Closer")
 		}
 		bodies = bodies[1:]

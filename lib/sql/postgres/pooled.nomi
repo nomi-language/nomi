@@ -37,7 +37,6 @@ import
     std::duration.Duration
     std::instant.Instant
     std::sql
-    std::tasks.TaskScope
     postgres::config.{self, Config}
     postgres::session
     postgres::wire.{self, Link}
@@ -53,7 +52,7 @@ pub opaque struct Db
     /// What the pool's actor runs under, and a single connection's link.
     /// The links the pool opens and each transaction's actor run under
     /// the pool's actor (`Actor.as_scope`), so they close just before it.
-    scope: TaskScope
+    scope: ConcurrentScope
     /// Whether this is one connection, which keeps its link for good.
     single: Bool
     pool:   Actor<Pool>
@@ -113,7 +112,7 @@ end
 
 /// A pool of up to `config`'s `pool_max_conns` connections in `scope`,
 /// which opens each when a statement first needs it.
-pub fn pool(scope: TaskScope, config: Result<Config, String>) -> Db
+pub fn pool(scope: ConcurrentScope, config: Result<Config, String>) -> Db
     max =
         case config
             Ok(c)  -> c.max_conns
@@ -124,13 +123,13 @@ pub fn pool(scope: TaskScope, config: Result<Config, String>) -> Db
 end
 
 /// One connection in `scope`, opened now.
-pub fn single(scope: TaskScope, config: Config) -> Result<Db, sql.Error>
+pub fn single(scope: ConcurrentScope, config: Config) -> Result<Db, sql.Error>
     link = try wire.open(scope, config)
     Ok(db(scope, Ok(config), True, 1, [link]))
 end
 
 fn db(
-    scope:  TaskScope,
+    scope:  ConcurrentScope,
     config: Result<Config, String>,
     single: Bool,
     max:    PositiveInt,

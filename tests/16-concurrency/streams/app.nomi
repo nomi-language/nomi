@@ -4,19 +4,18 @@
 import
     std::io
     std::streams.{Emitter, Stream}
-    std::tasks.TaskScope
 end
 
 pub struct Config
-    background: TaskScope
+    scope: ConcurrentScope
 end
 
-pub fn boot(scope: TaskScope) -> Result<Config, String>
-    Ok(Config{background: scope})
+pub fn boot(scope: ConcurrentScope) -> Result<Config, String>
+    Ok(Config{scope:})
 end
 
 // Prints a stream on the program's scope.
 fn main()
-    stream = Stream.new(Config.background, fn e -> Emitter.emit(e, "streamed"))
+    stream = Stream.new(Config.scope, fn e -> Emitter.emit(e, "streamed"))
     io.print("${Stream.next(stream)}")
 end

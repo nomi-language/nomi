@@ -186,7 +186,7 @@ for a scope to look after. That holds inside a `concurrent` block too:
 - `return`, `try`, `break` and `continue` in the block act on the function or
   the loop around it, as in an `if`. The block's tasks have stopped by then.
 - A function that starts tasks for its caller's block takes the block's
-  scope as a parameter, `scope: TaskScope`.
+  scope as a parameter, `scope: ConcurrentScope`.
 
 Spec: [`concurrent` and tasks](/spec/concurrency/#concurrent-and-tasks),
 [Static guarantees](/spec/concurrency/#static-guarantees).
@@ -544,24 +544,24 @@ Every task on this page ran in a scope that ended while you waited: a block's,
 or the one `Task.map` makes for itself. A program has a scope of its own too.
 It exists before `boot` runs, and it lasts until the program has shut down.
 
-`boot` receives it when it declares a `scope: TaskScope` parameter. Store it
+`boot` receives it when it declares a `scope: ConcurrentScope` parameter. Store it
 in your app struct, and any function can reach it
 ([App Fields](/app-fields/)):
 
 ```nomi
 struct App
-    background: TaskScope
+    scope: ConcurrentScope
 end
 
-fn boot(scope: TaskScope) -> Result<App, String>
-    Ok(App{background: scope})
+fn boot(scope: ConcurrentScope) -> Result<App, String>
+    Ok(App{scope:})
 end
 ```
 
 What you start in that scope keeps running after your function returns:
 
 ```nomi
-_ = Task.spawn(App.background, fn -> record_audit(id))
+_ = Task.spawn(App.scope, fn -> record_audit(id))
 ```
 
 The next two pages use it. [Shared State](/shared-state/) keeps actors in it,

@@ -49,20 +49,19 @@ reads them back:
 import
     std::io
     std::sql.{self, Conn, Error, Row, Sql}
-    std::tasks.TaskScope
     sqlite
 end
 
 struct App
-    background: TaskScope
+    scope: ConcurrentScope
 end
 
-fn boot(scope: TaskScope) -> Result<App, String>
-    Ok(App{background: scope})
+fn boot(scope: ConcurrentScope) -> Result<App, String>
+    Ok(App{scope:})
 end
 
 fn main() -> Result<Unit, Error>
-    db = try sqlite.memory(App.background)
+    db = try sqlite.memory(App.scope)
     defer sql.close_quietly(db)
 
     _ = try Conn.exec(db, Sql"CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT NOT NULL)")
@@ -95,10 +94,10 @@ sqlite = { dir = "tour_packages/sqlite" }
 2: call Ada
 -->
 
-- `sqlite.memory(App.background)` opens a new, empty database in memory, and
-  `sqlite.open(App.background, "notes.db")` opens a file. The connection is a
+- `sqlite.memory(App.scope)` opens a new, empty database in memory, and
+  `sqlite.open(App.scope, "notes.db")` opens a file. The connection is a
   task of its own, which runs each statement, so it takes a scope: here
-  the program's [`TaskScope`](/reference/tasks/#type-taskscope), which `boot` keeps in the app. A script
+  the program's [`ConcurrentScope`](/reference/concurrency/#type-concurrentscope), which `boot` keeps in the app. A script
   with no `boot` passes a [`concurrent` block's](/concurrency/) `scope`
   instead, as the next example does.
   `defer sql.close_quietly(db)` closes it however `main` ends. For a file,
@@ -500,7 +499,6 @@ show the change.
 import
     std::io
     std::sql.{self, Error}
-    std::tasks.TaskScope
     queries
     schema
     sqlite
@@ -508,15 +506,15 @@ import
 end
 
 pub struct App
-    background: TaskScope
+    scope: ConcurrentScope
 end
 
-pub fn boot(scope: TaskScope) -> Result<App, String>
-    Ok(App{background: scope})
+pub fn boot(scope: ConcurrentScope) -> Result<App, String>
+    Ok(App{scope:})
 end
 
 fn main() -> Result<Unit, Error>
-    db = try sqlite.memory(App.background)
+    db = try sqlite.memory(App.scope)
     defer sql.close_quietly(db)
 
     try sqlkit.migrate(db, schema.migrations)
@@ -562,7 +560,7 @@ group "the shop"
     // Each test gets a fresh in-memory database with the shop's schema,
     // on the program's scope.
     setup begin
-        db = try sqlite.memory(App.background)
+        db = try sqlite.memory(App.scope)
         defer sql.close_quietly(db)
         try sqlkit.migrate(db, schema.migrations)
         db
@@ -880,7 +878,7 @@ test result: ok. 4 passed, 0 failed
 - The test group's [`setup`](/testing/#groups-and-setup) gives each test a
   fresh in-memory database with the shop's schema. The connection outlives
   the setup, so the group boots the app and passes its scope,
-  `App.background`. The second test breaks
+  `App.scope`. The second test breaks
   the `UNIQUE` on `email`, and the constraint gets its Postgres name,
   `users_email_key`.
 
@@ -892,7 +890,7 @@ program's scope, migrates, and keeps it in an app field, so code
 reads it as `App.db`:
 
 ```nomi
-fn boot(scope: TaskScope) -> Result<App, Error>
+fn boot(scope: ConcurrentScope) -> Result<App, Error>
     db = try sqlite.open(scope, "shop.db")
     defer sql.close_quietly(db)
     try sqlkit.migrate(db, schema.migrations)

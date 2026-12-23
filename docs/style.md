@@ -2459,7 +2459,7 @@ before it returns, so one function shows the whole life of each task (spec
 its caller and splits that life across two functions:
 
 ```nomi
-fn priced(scope: TaskScope, id: Int) -> Result<(Valid, Price), Error>
+fn priced(scope: ConcurrentScope, id: Int) -> Result<(Valid, Price), Error>
     validation = Task.spawn(scope, fn -> validate(id))
     pricing = Task.spawn(scope, fn -> price(id))
     Ok((try Task.await(validation), try Task.await(pricing)))

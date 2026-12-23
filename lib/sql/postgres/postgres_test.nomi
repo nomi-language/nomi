@@ -6,7 +6,7 @@ import
     std::sql.{self, Conn, ConstraintKind, Dialect, Row, Sql, Value}
     std::sql::testing
     std::streams.Stream
-    std::tasks.{Outcome, Task, TaskScope}
+    std::tasks.{Outcome, Task}
     std::timer
     std::uuid.Uuid
     postgres.{self, Listener, Notification}
@@ -16,7 +16,7 @@ end
 
 // Every test runs on a fresh database of the process's scratch server,
 // which needs `initdb` and `postgres` on PATH.
-fn fresh(scope: TaskScope) -> Result<Conn, sql.Error>
+fn fresh(scope: ConcurrentScope) -> Result<Conn, sql.Error>
     postgres.connect(scope, try postgres.scratch())
 end
 

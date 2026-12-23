@@ -408,14 +408,14 @@ describes the schema its `.up.sql` files build.
 A test group's `setup` can hand each test a fresh in-memory database with
 the schema, so no test sees another's rows. The connection runs in the
 scope the group's app was booted with, which the app keeps as
-`App.background`, since a `setup` has no `concurrent` block to run it in:
+`App.scope`, since a `setup` has no `concurrent` block to run it in:
 
 ```nomi
 group "the shop"
     boot main.boot()
 
     setup begin
-        db = try sqlite.memory(App.background)
+        db = try sqlite.memory(App.scope)
         defer sql.close_quietly(db)
         try sqlkit.migrate(db, schema.migrations)
         db
@@ -446,7 +446,7 @@ pub struct App
     db: Conn
 end
 
-pub fn boot(startup: Startup, scope: TaskScope) -> Result<App, Error>
+pub fn boot(startup: Startup, scope: ConcurrentScope) -> Result<App, Error>
     path = Map.get(startup.env, "SHOP_DATABASE") |> Option.with_default(":memory:")
     db = try sqlite.open(scope, path)
     defer sql.close_quietly(db)

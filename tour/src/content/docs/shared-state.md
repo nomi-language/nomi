@@ -22,16 +22,13 @@ the same moment, so you need no locks.
 This program counts visits:
 
 ```nomi-run
-import
-    std::actors.Actor
-    std::tasks.TaskScope
-end
+import std::actors.Actor
 
 struct App
     hits: Actor<Int>
 end
 
-fn boot(scope: TaskScope) -> Result<App, String>
+fn boot(scope: ConcurrentScope) -> Result<App, String>
     Ok(App{hits: Actor.new(scope, 0)})
 end
 
@@ -86,7 +83,6 @@ puts them back:
 // FILE: main.nomi
 import
     std::io
-    std::tasks.TaskScope
     limiter.Limiter
 end
 
@@ -94,7 +90,7 @@ struct App
     limiter: Limiter
 end
 
-fn boot(scope: TaskScope) -> Result<App, String>
+fn boot(scope: ConcurrentScope) -> Result<App, String>
     Ok(App{limiter: Limiter.new(scope, 2)})
 end
 
@@ -107,15 +103,12 @@ fn main()
 end
 
 // FILE: limiter.nomi
-import
-    std::actors.{self, Actor}
-    std::tasks.TaskScope
-end
+import std::actors.{self, Actor}
 
 pub opaque struct Limiter
     tokens: Actor<Int>
 
-    pub fn new(scope: TaskScope, tokens: Int) -> Limiter
+    pub fn new(scope: ConcurrentScope, tokens: Int) -> Limiter
         Limiter{tokens: Actor.new(scope, tokens)}
     end
 
@@ -167,7 +160,7 @@ Doing it in one step matters. Suppose `take` called `Actor.get` and then
 `Actor.update`. Two callers could both read "one token left" before either
 removed it, and both would get a token.
 
-`Limiter.new` takes the actor's scope as a parameter, of type `TaskScope`.
+`Limiter.new` takes the actor's scope as a parameter, of type `ConcurrentScope`.
 That lets each caller choose the scope:
 
 - `main.nomi` passes the program's scope, so the limiter lasts as long as the
@@ -192,13 +185,13 @@ two things:
 import
     std::actors.{self, Actor}
     std::actors.Turn.{Ready, Wait}
-    std::tasks.{Task, TaskScope}
+    std::tasks.Task
 end
 
 opaque struct Desk
     keys: Actor<List<String>>
 
-    fn new(scope: TaskScope, keys: List<String>) -> Desk
+    fn new(scope: ConcurrentScope, keys: List<String>) -> Desk
         Desk{keys: Actor.new(scope, keys)}
     end
 
@@ -291,10 +284,7 @@ This program keeps an actor for every device. Devices can be added, changed
 and removed while it runs:
 
 ```nomi-run
-import
-    std::actors.Actor
-    std::tasks.TaskScope
-end
+import std::actors.Actor
 
 struct Device
     name:     String
@@ -302,12 +292,12 @@ struct Device
 end
 
 struct App
-    background: TaskScope
-    devices:    Actor<Map<String, Actor<Device>>>
+    scope:   ConcurrentScope
+    devices: Actor<Map<String, Actor<Device>>>
 end
 
-fn boot(scope: TaskScope) -> Result<App, String>
-    Ok(App{background: scope, devices: Actor.new(scope, {})})
+fn boot(scope: ConcurrentScope) -> Result<App, String>
+    Ok(App{scope:, devices: Actor.new(scope, {})})
 end
 
 fn main()
@@ -324,7 +314,7 @@ fn main()
 end
 
 fn add(id: String, device: Device) -> Unit
-    actor = Actor.new(App.background, device)
+    actor = Actor.new(App.scope, device)
     _ = Actor.update(App.devices, fn all -> Map.put(all, id, actor))
 end
 
@@ -381,7 +371,7 @@ actor. After that they talk to that device alone. Two devices never wait for
 each other.
 
 - `add` starts an actor for the device and puts it in the map. The scope
-  is kept in `App.background` so `add` can use it.
+  is kept in `App.scope` so `add` can use it.
 - `update` changes one device's state.
 - `remove` takes the device out of the map and gets its actor back, in one
   `Actor.get_and_update`. Then it calls `Actor.stop`, which stops that one
@@ -425,16 +415,13 @@ A call returns a `Result`. Its error type is
 This change has a bug, and traps:
 
 ```nomi-run
-import
-    std::actors.Actor
-    std::tasks.TaskScope
-end
+import std::actors.Actor
 
 struct App
     hits: Actor<Int>
 end
 
-fn boot(scope: TaskScope) -> Result<App, String>
+fn boot(scope: ConcurrentScope) -> Result<App, String>
     Ok(App{hits: Actor.new(scope, 5)})
 end
 

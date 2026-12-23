@@ -4,7 +4,6 @@
 import
     std::actors.{self, Actor}
     std::io
-    std::tasks.TaskScope
 end
 
 pub struct App
@@ -14,7 +13,7 @@ pub struct App
     stops:     Actor<List<Int>>
 end
 
-pub fn boot(scope: TaskScope) -> Result<App, String>
+pub fn boot(scope: ConcurrentScope) -> Result<App, String>
     stops = Actor.new(scope, [])
 
     Ok(App{

@@ -6,17 +6,17 @@ import
     std::actors.Actor
     std::duration.Duration
     std::io
-    std::tasks.{Task, TaskScope}
+    std::tasks.Task
     std::timer
 end
 
 pub struct Shared
-    background: TaskScope
-    written:    Actor<Int>
+    scope:   ConcurrentScope
+    written: Actor<Int>
 end
 
-pub fn boot(scope: TaskScope) -> Result<Shared, String>
-    Ok(Shared{background: scope, written: Actor.new(scope, 0)})
+pub fn boot(scope: ConcurrentScope) -> Result<Shared, String>
+    Ok(Shared{scope:, written: Actor.new(scope, 0)})
 end
 
 // Adds `id` to the total after a while, and returns once the actor has
@@ -31,9 +31,9 @@ pub fn written() -> Int
 end
 
 fn main()
-    _ = Task.spawn(Shared.background, fn -> record(1))
-    _ = Task.spawn(Shared.background, fn -> record(2))
+    _ = Task.spawn(Shared.scope, fn -> record(1))
+    _ = Task.spawn(Shared.scope, fn -> record(2))
 
-    TaskScope.flush(Shared.background)
+    ConcurrentScope.flush(Shared.scope)
     io.print("flushed, total ${written()}")
 end

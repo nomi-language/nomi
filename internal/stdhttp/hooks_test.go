@@ -10,18 +10,18 @@ import std::http.{Body, Client, ConnState, Listener, Request, Response, Server, 
 import std::io.{self, Reader, Writer}
 import std::net.{self, Connection}
 import std::tls.{self, Certificate, ClientConfig, ClientHello, ConnectionState, Roots, ServerConfig}
-import std::tasks.{Task, TaskScope}
+import std::tasks.Task
 import std::url.Url
 import std::actors.Actor
 import std::duration.Duration
 import std::timer
 
 struct App
-    web:   TaskScope
-    notes: TaskScope
+    web:   ConcurrentScope
+    notes: ConcurrentScope
 end
 
-fn boot(scope: TaskScope) -> Result<App, String>
+fn boot(scope: ConcurrentScope) -> Result<App, String>
     Ok(App{web: scope, notes: scope})
 end
 

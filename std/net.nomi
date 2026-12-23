@@ -23,6 +23,7 @@
 
 import
     bool.Bool.{self, False, True}
+    concurrency.ConcurrentScope
     display.Display
     duration.Duration
     equatable.Equatable
@@ -35,7 +36,7 @@ import
     option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
     strings.String
-    tasks.{Task, TaskScope}
+    tasks.Task
     tls
     unit.Unit
 end
@@ -659,12 +660,12 @@ end
 /// task of `scope`, and closes the connection when the handler
 /// returns. Returns when the listener is closed or the calling task is
 /// stopped, as at shutdown, after closing the listener.
-pub fn serve(listener: Listener, handler: (Connection) -> Unit, scope: TaskScope) -> Unit
+pub fn serve(listener: Listener, handler: (Connection) -> Unit, scope: ConcurrentScope) -> Unit
     defer Listener.close(listener)
     accept_each(listener, handler, scope)
 end
 
-fn accept_each(listener: Listener, handler: (Connection) -> Unit, scope: TaskScope) -> Unit
+fn accept_each(listener: Listener, handler: (Connection) -> Unit, scope: ConcurrentScope) -> Unit
     case Listener.accept(listener)
         Ok(conn) ->
             _ = Task.spawn(scope, fn ->

@@ -477,7 +477,7 @@ type Task[T any] struct {
 // frame EnterScope returned: the value a `concurrent scope` block binds.
 func TaskScopeOfBlock(fr *Frame) TaskScope {
 	if fr.scope == nil {
-		Trap("concurrent: a block's TaskScope outside a block")
+		Trap("concurrent: a block's ConcurrentScope outside a block")
 	}
 	return TaskScope{s: fr.scope}
 }

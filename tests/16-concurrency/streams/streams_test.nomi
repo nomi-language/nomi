@@ -8,7 +8,7 @@ import
     std::duration.Duration
     std::instant.Monotonic
     std::streams.{Emitter, Stream}
-    std::tasks.{Outcome, Task, TaskScope}
+    std::tasks.{Outcome, Task}
     std::testing.Clock
     std::timer
     app.{self, Config}
@@ -266,13 +266,13 @@ group "on the program's scope"
     boot app.boot()
 
     test "its stream hands over its values and ends"
-        stream = Stream.new(Config.background, fn emit -> emit_all(emit, ["a", "b"]))
+        stream = Stream.new(Config.scope, fn emit -> emit_all(emit, ["a", "b"]))
         assert Iter.to_list(stream) == ["a", "b"]
         assert Stream.next(stream) == None
     end
 
     test "a producer that traps ends its stream after the values it emitted"
-        stream = Stream.new(Config.background, fn emit ->
+        stream = Stream.new(Config.scope, fn emit ->
             emit_all(emit, [1, 2])
             _ = must Iter.find([1], fn n -> n > 5)
         end)
@@ -282,7 +282,7 @@ group "on the program's scope"
     end
 
     test "stop cancels its producer"
-        stream = Stream.new(Config.background, buffer: 1, fn emit -> count_from(emit, 1))
+        stream = Stream.new(Config.scope, buffer: 1, fn emit -> count_from(emit, 1))
         assert Stream.next(stream) == Some(1)
         Stream.stop(stream)
         assert Stream.next(stream) == None
@@ -303,6 +303,6 @@ fn note(notes: Actor<String>, text: String) -> Unit
     _ = Actor.send(notes, fn _ -> text)
 end
 
-fn keep(scope: TaskScope) -> TaskScope
+fn keep(scope: ConcurrentScope) -> ConcurrentScope
     scope
 end

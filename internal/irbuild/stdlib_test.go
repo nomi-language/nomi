@@ -125,7 +125,7 @@ func TestEveryScalarHostFnIsBoundOrDeclared(t *testing.T) {
 		// scopeSpawn). Their signatures count as scalar since a generic
 		// std host type at a concrete argument (the result, `Task<Unit>`)
 		// projects to a shared instance.
-		"tasks.TaskScope.start_serving?": "a VM intrinsic lowered by name; the task runs the body on the machine, not an rt function",
+		"concurrency.ConcurrentScope.start_serving?": "a VM intrinsic lowered by name; the task runs the body on the machine, not an rt function",
 
 		// The Decimal operator impls, unbound for the reason the Int ones
 		// are: they lower through scalararith.go's arm, the same operation as

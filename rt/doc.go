@@ -88,7 +88,7 @@
 // # Task scopes
 //
 // A TaskScope (taskscope.go) is what tasks, actors and streams are started
-// on: std::tasks' `TaskScope`. Its tasks run on one of two things, a
+// on: std::concurrency's `ConcurrentScope`. Its tasks run on one of two things, a
 // `concurrent` block (blockScope) or the program (programScope), behind one
 // interface (scope), and `Actor.as_scope` answers the scope an actor runs
 // on with the actor beside it (TaskScopeOfActor). Every start goes through
@@ -96,7 +96,7 @@
 // an actor or a stream, so each is one call whatever the scope is.
 //
 // The program's scope is one per process (programscope.go), made on first
-// use. A machine passes it to a `boot` that declares a `TaskScope` parameter
+// use. A machine passes it to a `boot` that declares a `ConcurrentScope` parameter
 // (TaskScopeOfProgram), and it lasts until the program has shut down
 // (DrainProgram). A task on it that traps is reported on the diagnostic
 // output (ReportFailure), and nothing runs it again.
@@ -251,7 +251,7 @@
 // `Task.await`, `Task.outcome` and std/tasks' internal `ended_within?`
 // (TaskEndedWithin) wait for, a block's running tasks, which its end waits
 // for, a `once` another task forces (once.go), the tasks `Task.spawn` started
-// on a scope, which `TaskScope.flush` waits for, and the program scope's ordinary
+// on a scope, which `ConcurrentScope.flush` waits for, and the program scope's ordinary
 // tasks, which the drain's grace period waits for. A Go channel or WaitGroup would wake some goroutine without
 // saying which; a wait object's waker knows exactly whom it wakes.
 //
@@ -277,7 +277,7 @@
 // deadline or has ended already (an embedder's deadline, a task whose
 // cancel will wake it, a cleanup's final stop; a cleanup's wait does not
 // answer its task's cancel); when it is on a queue something
-// outside the tasks feeds; or when it is a `TaskScope.flush`, whose
+// outside the tasks feeds; or when it is a `ConcurrentScope.flush`, whose
 // scope's tasks may wait in ways no wait object records. Nothing is
 // reported while a drain runs (it closes queues and cancels background
 // tasks from a goroutine of its own), nor while a task lives that no main

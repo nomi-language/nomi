@@ -4,7 +4,6 @@ import
     std::json.Json
     std::sql.{self, Conn, Row, Sql, Value}
     std::sql::testing.Fake
-    std::tasks.TaskScope
     codegen.{self, Schema, Stamp}
     databases.{self, Database}
     described.{Column, QueryError, Table, TableColumn}
@@ -998,7 +997,7 @@ end
 
 // --- the runtime ---------------------------------------------------------
 // A fake connection whose every query returns rows of one column `n`.
-fn numbers(scope: TaskScope, values: List<Value>) -> Fake
+fn numbers(scope: ConcurrentScope, values: List<Value>) -> Fake
     Fake.new(
         scope,
         answer: fn statement, _ ->

@@ -460,13 +460,13 @@ func (s *iterSensitivity) stdFunctionKey(call *ast.Call) string {
 // infiniteIterOwners maps each owner whose functions the check knows to the
 // std module that declares it.
 var infiniteIterOwners = map[string]string{
-	"Iter":      "std/iter",
-	"Range":     "std/ranges",
-	"String":    "std/strings",
-	"Option":    "std/option",
-	"Result":    "std/results",
-	"Task":      "std/tasks",
-	"TaskScope": "std/tasks",
+	"Iter":            "std/iter",
+	"Range":           "std/ranges",
+	"String":          "std/strings",
+	"Option":          "std/option",
+	"Result":          "std/results",
+	"Task":            "std/tasks",
+	"ConcurrentScope": "std/concurrency",
 }
 
 // calleeSpan is where call's callee is written: its line, its first column

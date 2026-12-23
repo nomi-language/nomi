@@ -9,12 +9,13 @@
 
 import
     bool.Bool.{self, False, True}
+    concurrency.ConcurrentScope
     int.PositiveInt
     iter.Iter
     lists.List
     option.Option.{self, None, Some}
     streams::host.Queue
-    tasks.{Task, TaskScope}
+    tasks.Task
     unit.Unit
 end
 
@@ -72,13 +73,13 @@ pub opaque struct Stream<T>
     //! assert numbers == [1, 2, 3]
     //
     pub fn new(
-        scope:   TaskScope,
+        scope:   ConcurrentScope,
         buffer:  PositiveInt = 16,
         produce: (Emitter<T>) -> Unit,
     ) -> Stream<T>
         stream: Stream<T> = Stream{values: Queue.new(buffer), halt: Queue.new(1)}
 
-        TaskScope.serve(scope, Queue.closer(stream.halt), fn -> run(stream, produce), fn ->
+        ConcurrentScope.serve(scope, Queue.closer(stream.halt), fn -> run(stream, produce), fn ->
             finish(stream)
         end)
 

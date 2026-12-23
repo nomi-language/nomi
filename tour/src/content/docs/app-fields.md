@@ -44,11 +44,11 @@ can ask for two things:
   with `Map.get(startup.env, "APP_ENV")`. `startup.args` is a `List<String>`
   of the arguments. `Startup` is available everywhere, so you don't import
   it.
-- `scope: TaskScope` is where a program starts work that lasts as long as it
-  runs, such as background tasks. [Background Work](/background-work/)
-  covers it.
+- `scope: ConcurrentScope` is where a program starts work that lasts as long
+  as it runs, such as background tasks. You don't import `ConcurrentScope`
+  either. [Background Work](/background-work/) covers it.
 
-A `boot` that wants both writes `fn boot(startup: Startup, scope: TaskScope)`,
+A `boot` that wants both writes `fn boot(startup: Startup, scope: ConcurrentScope)`,
 in that order.
 
 App fields can't be read until `boot` has returned. So `boot` builds the

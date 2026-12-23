@@ -6,7 +6,7 @@ import
     std::actors.{self, Actor}
     std::actors.Turn.{Ready, Wait}
     std::duration.Duration
-    std::tasks.{Task, TaskScope}
+    std::tasks.Task
     std::testing.Clock
     std::timer
 end
@@ -42,13 +42,13 @@ struct Desk
     served: Actor<List<String>>
 end
 
-fn desk(scope: TaskScope, keys: List<String>) -> Desk
+fn desk(scope: ConcurrentScope, keys: List<String>) -> Desk
     Desk{keys: Actor.new(scope, keys), tries: Actor.new(scope, 0), served: Actor.new(scope, [])}
 end
 
 // Starts a caller that waits for `key`, and lets it arrive.
 fn waiting(
-    scope: TaskScope,
+    scope: ConcurrentScope,
     at:    Desk,
     key:   String,
     name:  String,

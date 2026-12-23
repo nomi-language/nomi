@@ -79,7 +79,7 @@ test "an unavailable field is rejected"
     assert has_diagnostic?(diagnostics, "type 'App' has no member 'missing'")
 end
 
-test "boot takes no parameter but a Startup and a TaskScope"
+test "boot takes no parameter but a Startup and a ConcurrentScope"
     diagnostics = compiler.check(
         """
         struct App
@@ -96,7 +96,7 @@ test "boot takes no parameter but a Startup and a TaskScope"
 
     assert has_diagnostic?(
         diagnostics,
-        "boot takes no parameter, `startup: Startup`, `scope: TaskScope`, or both in that order, and returns the application struct in a Result: `fn boot(startup: Startup, scope: TaskScope) -> Result<App, E>`",
+        "boot takes no parameter, `startup: Startup`, `scope: ConcurrentScope`, or both in that order, and returns the application struct in a Result: `fn boot(startup: Startup, scope: ConcurrentScope) -> Result<App, E>`",
     )
 end
 
@@ -142,7 +142,7 @@ test "boot takes at most one Startup"
 
     assert has_diagnostic?(
         diagnostics,
-        "boot takes no parameter, `startup: Startup`, `scope: TaskScope`, or both in that order, and returns the application struct in a Result: `fn boot(startup: Startup, scope: TaskScope) -> Result<App, E>`",
+        "boot takes no parameter, `startup: Startup`, `scope: ConcurrentScope`, or both in that order, and returns the application struct in a Result: `fn boot(startup: Startup, scope: ConcurrentScope) -> Result<App, E>`",
     )
 end
 

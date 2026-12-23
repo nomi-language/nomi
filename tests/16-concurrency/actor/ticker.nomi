@@ -7,7 +7,6 @@ import
     std::actors.Turn.{Ready, Wait}
     std::duration.Duration
     std::io
-    std::tasks.TaskScope
 end
 
 pub struct App
@@ -15,7 +14,7 @@ pub struct App
     keys:   Actor<List<String>>
 end
 
-pub fn boot(scope: TaskScope) -> Result<App, String>
+pub fn boot(scope: ConcurrentScope) -> Result<App, String>
     Ok(App{ticker: Actor.new(scope, 0, on_start: tick_later), keys: Actor.new(scope, [])})
 end
 

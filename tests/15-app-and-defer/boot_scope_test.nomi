@@ -6,26 +6,23 @@ import std::compiler
 test "boot keeps the program's scope and starts work in it"
     diagnostics = compiler.check(
         """
-        import
-          std::actors.Actor
-          std::tasks.TaskScope
-        end
+        import std::actors.Actor
 
         pub struct Counter
           count: Actor<Int>
         end
 
-        fn start(scope: TaskScope) -> Counter
+        fn start(scope: ConcurrentScope) -> Counter
           Counter{count: Actor.new(scope, 0)}
         end
 
         pub struct BootApp
-          background: TaskScope
+          scope: ConcurrentScope
           counter:    Counter
         end
 
-        fn boot(scope: TaskScope) -> Result<BootApp, String>
-          Ok(BootApp{background: scope, counter: start(scope)})
+        fn boot(scope: ConcurrentScope) -> Result<BootApp, String>
+          Ok(BootApp{scope:, counter: start(scope)})
         end
 
         fn main()
@@ -44,14 +41,14 @@ end
 test "a discarded task's body on the program's scope may not return a Result"
     diagnostics = compiler.check(
         """
-        import std::tasks.{Task, TaskScope}
+        import std::tasks.Task
 
         pub struct BootApp
-          background: TaskScope
+          scope: ConcurrentScope
         end
 
-        fn boot(scope: TaskScope) -> Result<BootApp, String>
-          Ok(BootApp{background: scope})
+        fn boot(scope: ConcurrentScope) -> Result<BootApp, String>
+          Ok(BootApp{scope:})
         end
 
         fn send(to: String) -> Result<Unit, String>
@@ -59,7 +56,7 @@ test "a discarded task's body on the program's scope may not return a Result"
         end
 
         fn main()
-          _ = Task.spawn(BootApp.background, fn -> send("ada@example.com"))
+          _ = Task.spawn(BootApp.scope, fn -> send("ada@example.com"))
         end
         """
     )

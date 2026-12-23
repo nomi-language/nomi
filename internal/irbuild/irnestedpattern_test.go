@@ -161,7 +161,7 @@ func TestIRNestedPattern_HandleFieldsInStructsAndVariants(t *testing.T) {
 }
 
 const irSpawnCallScopeSource = `import
-  std::tasks.{Outcome, Task, TaskScope}
+  std::tasks.{Outcome, Task}
   std::testing.Clock
 end
 
@@ -169,11 +169,11 @@ pub struct App
   jobs: List<Task<Unit>>
 end
 
-fn pick(scope: TaskScope, _n: Int) -> TaskScope
+fn pick(scope: ConcurrentScope, _n: Int) -> ConcurrentScope
   scope
 end
 
-fn start(scope: TaskScope, seen: Int) -> List<Task<Unit>>
+fn start(scope: ConcurrentScope, seen: Int) -> List<Task<Unit>>
   a = Task.spawn(pick(scope, 1), fn -> report(seen, 1))
   b = pick(scope, 2) |> Task.spawn(fn -> report(seen, 2))
   [a, b]
@@ -184,7 +184,7 @@ fn report(seen: Int, n: Int) -> Unit
   Unit
 end
 
-pub fn boot(scope: TaskScope) -> Result<App, String>
+pub fn boot(scope: ConcurrentScope) -> Result<App, String>
   Ok(App{jobs: start(scope, 0)})
 end
 
@@ -328,15 +328,15 @@ end
 func TestIRNestedPattern_SpawnOverACalledAppScope(t *testing.T) {
 	src := `import
   std::io
-  std::tasks.{Task, TaskScope}
+  std::tasks.Task
 end
 pub struct App
-  s: TaskScope
+  s: ConcurrentScope
 end
-fn boot(scope: TaskScope) -> Result<App, String>
+fn boot(scope: ConcurrentScope) -> Result<App, String>
   Ok(App{s: scope})
 end
-fn pick() -> TaskScope
+fn pick() -> ConcurrentScope
   App.s
 end
 fn spawn_into() -> Unit
@@ -345,7 +345,7 @@ fn spawn_into() -> Unit
 end
 fn main()
   spawn_into()
-  TaskScope.flush(App.s)
+  ConcurrentScope.flush(App.s)
   Unit
 end
 `
@@ -363,19 +363,19 @@ func TestIRNestedPattern_SpawnOverAMultilineCalledScope(t *testing.T) {
 	src := `import
   std::duration.Duration
   std::io
-  std::tasks.{Task, TaskScope}
+  std::tasks.Task
 end
 pub struct App
-  s: TaskScope
+  s: ConcurrentScope
 end
-fn boot(scope: TaskScope) -> Result<App, String>
+fn boot(scope: ConcurrentScope) -> Result<App, String>
   start(scope)
   Ok(App{s: scope})
 end
-fn pick(scope: TaskScope, _wait: Duration) -> TaskScope
+fn pick(scope: ConcurrentScope, _wait: Duration) -> ConcurrentScope
   scope
 end
-fn start(scope: TaskScope) -> Unit
+fn start(scope: ConcurrentScope) -> Unit
   _ =
     pick(
       scope,
@@ -395,7 +395,7 @@ fn idle(n: Int) -> Unit
   Unit
 end
 fn main()
-  TaskScope.flush(App.s)
+  ConcurrentScope.flush(App.s)
   io.print("done")
 end
 `

@@ -126,6 +126,7 @@ var sharedModuleHolds = map[string]string{
 	"collation":         "host fn",
 	"comparable":        "process-wide type",
 	"compiler":          "host fn",
+	"concurrency":       "host fn",
 	"contains":          "imported by a held module",
 	"convert":           "imported by a held module",
 	"csv/host":          "host fn",

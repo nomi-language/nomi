@@ -4,21 +4,20 @@
 import
     std::actors.Actor
     std::io
-    std::tasks.TaskScope
 end
 
 pub struct BootApp
-    audit: TaskScope
+    audit: ConcurrentScope
     count: Actor<Int>
     label: String = "staged"
     tier:  Int = 7
 end
 
-fn build(scope: TaskScope) -> BootApp
+fn build(scope: ConcurrentScope) -> BootApp
     BootApp{audit: scope, count: Actor.new(scope, 3)}
 end
 
-fn boot(scope: TaskScope) -> Result<BootApp, String>
+fn boot(scope: ConcurrentScope) -> Result<BootApp, String>
     Ok(build(scope))
 end
 

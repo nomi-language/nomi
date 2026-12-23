@@ -788,9 +788,8 @@
 // of it alone or in a holder, a variant's payload among them by the
 // call's record, CalleeVariant, task_lifetime.go) and the std
 // functions an endless iterator reaches (infinite_iter.go). The name a
-// `concurrent` block binds (`concurrent scope`) has std/tasks' `TaskScope`
-// type (checkBlockScopeName), and discovery builds std/tasks for a file
-// that writes such a block, as it builds a module imported in a block. stdFuncNamed answers for an
+// `concurrent` block binds (`concurrent scope`) has std/concurrency's `ConcurrentScope`
+// type (checkBlockScopeName), which the prelude imports. stdFuncNamed answers for an
 // interface's function as for a `fn`: a `Struct.update` patch's update
 // positions are `Struct.update`'s by its declaration, and the release
 // rules' `Release.release` and `Commit.commit` are theirs. StdRuleFuncs

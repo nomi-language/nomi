@@ -22,26 +22,26 @@ background:
 import
     std::duration.Duration
     std::io
-    std::tasks.{Task, TaskScope}
+    std::tasks.Task
     std::timer
 end
 
 struct App
-    background: TaskScope
+    scope: ConcurrentScope
 end
 
-fn boot(scope: TaskScope) -> Result<App, String>
-    Ok(App{background: scope})
+fn boot(scope: ConcurrentScope) -> Result<App, String>
+    Ok(App{scope:})
 end
 
 fn main()
     io.print(handle_order(1))
-    TaskScope.flush(App.background)
+    ConcurrentScope.flush(App.scope)
     io.print("done")
 end
 
 fn handle_order(id: Int) -> String
-    _ = Task.spawn(App.background, fn -> record_audit(id))
+    _ = Task.spawn(App.scope, fn -> record_audit(id))
     "order ${id} accepted"
 end
 
@@ -61,37 +61,37 @@ done
 was written.
 
 - `boot` receives the program's scope and stores it in `App`. Any function
-  can then reach it as `App.background`.
+  can then reach it as `App.scope`.
 - `Task.spawn` is the function you used in a `concurrent` block. Its first
   argument is the task's scope. There it was the block's, and here it is
-  `App.background`.
+  `App.scope`.
 - `_ =` means you are not keeping the task, so nothing will await it.
-- [`TaskScope.flush`](/reference/tasks/#taskscopeflush) waits until
+- [`ConcurrentScope.flush`](/reference/concurrency/#concurrentscopeflush) waits until
   every task in the scope has finished. It is here so the program doesn't end
   before the audit is written.
 
 A function can use a block and the program's scope together. This one needs the customer
 and the price before it can respond, so it waits for those in a block. It
-doesn't need the audit, so that goes on `App.background`:
+doesn't need the audit, so that goes on `App.scope`:
 
 ```nomi-run
 import
     std::io
-    std::tasks.{Task, TaskScope}
+    std::tasks.Task
 end
 
 struct App
-    background: TaskScope
+    scope: ConcurrentScope
 end
 
-fn boot(scope: TaskScope) -> Result<App, String>
-    Ok(App{background: scope})
+fn boot(scope: ConcurrentScope) -> Result<App, String>
+    Ok(App{scope:})
 end
 
 fn main()
     first = handle_order(1)
     second = handle_order(2)
-    TaskScope.flush(App.background)
+    ConcurrentScope.flush(App.scope)
 
     dbg first
     dbg second
@@ -106,7 +106,7 @@ fn handle_order(id: Int) -> Result<String, String>
         end
 
     response = "${customer} pays ${price}"
-    _ = Task.spawn(App.background, fn -> record_audit(id, response))
+    _ = Task.spawn(App.scope, fn -> record_audit(id, response))
     Ok(response)
 end
 
@@ -153,7 +153,7 @@ This code does not compile:
 
 ```nomi
 // send_email returns a Result, and nobody is around to look at it.
-_ = Task.spawn(App.background, fn -> send_email(user.email, body))
+_ = Task.spawn(App.scope, fn -> send_email(user.email, body))
 ```
 
 If the email failed, `send_email` would return an `Err`, and nothing would
@@ -164,7 +164,7 @@ The fix is a function that deals with the `Err` and returns nothing. Here
 `App.alerts` is a [`Logger`](/reference/log/) that `boot` put in `App`:
 
 ```nomi
-_ = Task.spawn(App.background, fn -> send_welcome(user))
+_ = Task.spawn(App.scope, fn -> send_welcome(user))
 
 fn send_welcome(user: User) -> Unit
     case send_email(user.email, welcome_body(user))
@@ -192,20 +192,20 @@ function, waits, and runs it again, forever:
 import
     std::duration.Duration
     std::io
-    std::tasks.{Task, TaskScope}
+    std::tasks.Task
     std::timer
 end
 
 struct App
-    background: TaskScope
+    scope: ConcurrentScope
 end
 
-fn boot(scope: TaskScope) -> Result<App, String>
-    Ok(App{background: scope})
+fn boot(scope: ConcurrentScope) -> Result<App, String>
+    Ok(App{scope:})
 end
 
 fn main()
-    _ = Task.spawn(App.background, outbox_worker)
+    _ = Task.spawn(App.scope, outbox_worker)
     io.print("main carries on")
     timer.sleep(Duration.milliseconds(250))
 end
@@ -252,7 +252,7 @@ A background task has no time limit of its own. To give it one, use
 then decides what to do when the time runs out:
 
 ```nomi
-_ = Task.spawn(App.background, sync_prices)
+_ = Task.spawn(App.scope, sync_prices)
 
 fn sync_prices() -> Unit
     case timer.with_timeout(Duration.minutes(5), fetch_prices)
@@ -270,24 +270,24 @@ So far nothing has waited for a background task. You can, though. Keep the
 ```nomi-run
 import
     std::duration.Duration
-    std::tasks.{Task, TaskScope}
+    std::tasks.Task
     std::timer
 end
 
 struct App
-    background: TaskScope
+    scope: ConcurrentScope
 end
 
-fn boot(scope: TaskScope) -> Result<App, String>
-    Ok(App{background: scope})
+fn boot(scope: ConcurrentScope) -> Result<App, String>
+    Ok(App{scope:})
 end
 
 fn main()
-    report = Task.spawn(App.background, fn -> build_report(100))
+    report = Task.spawn(App.scope, fn -> build_report(100))
     dbg timer.with_timeout(Duration.milliseconds(10), fn -> Task.await(report))
     dbg Task.await(report)
 
-    slow = Task.spawn(App.background, fn -> build_report(5_000))
+    slow = Task.spawn(App.scope, fn -> build_report(5_000))
     Task.cancel(slow)
     dbg Task.outcome(slow)
 end
@@ -335,12 +335,12 @@ Spec: [Flushing and shutdown](/spec/concurrency/#flushing-and-shutdown).
 
 ## Testing background work
 
-Suppose `signup` starts the welcome email on `App.background`. A test calls
+Suppose `signup` starts the welcome email on `App.scope`. A test calls
 `signup`, and `signup` returns before the email is sent. If the
 test checks for the email right away, it fails. Adding a sleep makes the test
 slow, and it still fails when the machine is busy.
 
-Use `TaskScope.flush` instead. It waits until the scope's tasks have finished,
+Use `ConcurrentScope.flush` instead. It waits until the scope's tasks have finished,
 and no longer. Each test of a group gets a scope of its own from the group's
 `boot` line, so one test's background work never runs into the next:
 
@@ -348,18 +348,18 @@ and no longer. Each test of a group gets a scope of its own from the group's
 import
     std::actors.Actor
     std::duration.Duration
-    std::tasks.{Task, TaskScope}
+    std::tasks.Task
     std::timer
 end
 
 struct App
-    background: TaskScope
+    scope: ConcurrentScope
     // Every address a welcome email went to.
     sent: Actor<List<String>>
 end
 
-fn boot(scope: TaskScope) -> Result<App, String>
-    Ok(App{background: scope, sent: Actor.new(scope, [])})
+fn boot(scope: ConcurrentScope) -> Result<App, String>
+    Ok(App{scope:, sent: Actor.new(scope, [])})
 end
 
 fn main()
@@ -367,7 +367,7 @@ fn main()
 end
 
 fn signup(email: String) -> Unit
-    _ = Task.spawn(App.background, fn -> send_welcome(email))
+    _ = Task.spawn(App.scope, fn -> send_welcome(email))
 end
 
 fn send_welcome(email: String) -> Unit
@@ -382,7 +382,7 @@ group "signup"
     test "sends a welcome email"
         signup("ada@example.com")
 
-        TaskScope.flush(App.background)
+        ConcurrentScope.flush(App.scope)
 
         assert Actor.get(App.sent, fn all -> all) == Ok(["ada@example.com"])
     end

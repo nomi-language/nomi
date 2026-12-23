@@ -27,6 +27,7 @@
 import
     actors.{self, Actor, Change}
     bool.Bool.{self, False, True}
+    concurrency.ConcurrentScope
     display.Display
     duration.Duration
     equatable.Equatable
@@ -43,7 +44,7 @@ import
     sql.{self, Conn}
     sql::testing.Fake
     strings.String
-    tasks.{Task, TaskScope}
+    tasks.Task
     timer
     unit.Unit
 end
@@ -112,7 +113,7 @@ pub opaque struct Memory
     /// actor in `scope`: a test's `concurrent` block's, or the one its
     /// app's `boot` receives. Once the scope has ended, every
     /// call on the store is `Err(.Closed)`, and it holds no jobs.
-    pub fn new(scope: TaskScope, retention: Duration = Duration.hours(24 * 7)) -> Memory
+    pub fn new(scope: ConcurrentScope, retention: Duration = Duration.hours(24 * 7)) -> Memory
         Memory{
             state: Actor.new(scope, State{next_id: 1, jobs: [], watchers: [], ticks: {}}),
             retention:,
@@ -276,7 +277,7 @@ impl JobStore for Memory
         end)
     end
 
-    fn watch(memory: Memory, _scope: TaskScope, wake: () -> Unit) -> Unit
+    fn watch(memory: Memory, _scope: ConcurrentScope, wake: () -> Unit) -> Unit
         _ = change(memory, fn state -> {reply: Unit, new_state: {..state, watchers: old + [wake]}})
     end
 
@@ -431,9 +432,9 @@ end
 /// One job `run_queued` ran: its id, kind and arguments, and what its
 /// handler returned.
 pub struct Ran
-    id:     JobId
-    kind:   String
-    args:   Json
+    id:      JobId
+    kind:    String
+    args:    Json
     outcome: Result<Unit, jobs.Failure>
 end
 

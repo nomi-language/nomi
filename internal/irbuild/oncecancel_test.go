@@ -66,7 +66,7 @@ end
   std::actors.Actor
   std::duration.Duration
   std::io
-  std::tasks.{Task, TaskScope}
+  std::tasks.Task
   std::timer
 end
 
@@ -75,7 +75,7 @@ struct App
   gate: Actor<Bool>
 end
 
-fn boot(scope: TaskScope) -> Result<App, String>
+fn boot(scope: ConcurrentScope) -> Result<App, String>
   Ok(App{started: Actor.new(scope, False), gate: Actor.new(scope, False)})
 end
 

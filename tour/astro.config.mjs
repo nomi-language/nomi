@@ -47,6 +47,7 @@ const referenceItems = [
 		'comparable',
 		'compiler',
 		'compress',
+		'concurrency',
 		'contains',
 		'convert',
 		'csv',

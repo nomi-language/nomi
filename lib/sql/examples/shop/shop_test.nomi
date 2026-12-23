@@ -16,7 +16,7 @@ group "the shop"
     // Each test gets a fresh in-memory database with the shop's schema,
     // under the program's scope.
     setup begin
-        db = try sqlite.memory(App.background)
+        db = try sqlite.memory(App.scope)
         defer sql.close_quietly(db)
         try sqlkit.migrate(db, schema.migrations)
         db

@@ -250,18 +250,17 @@ serves from:
 import
     std::embed.Files
     std::http.{self, Route, Router, Server}
-    std::tasks.TaskScope
     api
 end
 
 embed web `web/dist`
 
 struct App
-    background: TaskScope
+    scope: ConcurrentScope
 end
 
-fn boot(scope: TaskScope) -> Result<App, String>
-    Ok(App{background: scope})
+fn boot(scope: ConcurrentScope) -> Result<App, String>
+    Ok(App{scope:})
 end
 
 fn main() -> Result<Unit, http.Error>
@@ -273,7 +272,7 @@ fn main() -> Result<Unit, http.Error>
 
     routes = [Route.to("GET /api/todos", api.list_todos), Route.to("/", frontend)]
     listener = try http.listen(Server{address: ":8080"})
-    http.serve(listener, Router.handler(try Router.new(routes)), App.background)
+    http.serve(listener, Router.handler(try Router.new(routes)), App.scope)
     Ok(Unit)
 end
 

@@ -24,6 +24,7 @@
 import
     bool.Bool.{self, False, True}
     bytes.Bytes
+    concurrency.ConcurrentScope
     display.Display
     equatable.Equatable
     http::host
@@ -35,7 +36,7 @@ import
     option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
     strings.String
-    tasks.{Task, TaskScope}
+    tasks.Task
     unit.Unit
 end
 
@@ -420,7 +421,7 @@ end
 pub fn serve(
     socket:  Socket,
     handler: (Bytes, Address) -> Unit,
-    scope:   TaskScope,
+    scope:   ConcurrentScope,
     max:     PositiveInt = 65_535,
 ) -> Unit
     defer Socket.close(socket)
@@ -430,7 +431,7 @@ end
 fn receive_each(
     socket:  Socket,
     handler: (Bytes, Address) -> Unit,
-    scope:   TaskScope,
+    scope:   ConcurrentScope,
     max:     PositiveInt,
 ) -> Unit
     case Socket.receive(socket, max:)

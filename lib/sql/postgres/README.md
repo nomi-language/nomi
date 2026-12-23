@@ -122,7 +122,7 @@ effects --write` writes them into a project's `[effects]` tables.
   around it waits with a limit:
 
   ```nomi
-  notes = Listener.stream(App.background, listener)
+  notes = Listener.stream(App.scope, listener)
 
   case timer.with_timeout(Duration.seconds(30), fn -> Stream.next(notes))
       Ok(Some(note)) -> handle(note)

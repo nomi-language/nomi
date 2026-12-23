@@ -81,7 +81,7 @@ type hostCase struct {
 	shapeOnly bool
 }
 
-// idleScope is a TaskScope with no work, spelled `TaskScope` in the
+// idleScope is a `ConcurrentScope` with no work, spelled `ConcurrentScope` in the
 // recording's argument text, as the VM's IdleScope is.
 type idleScope struct{ s rt.TaskScope }
 
@@ -250,7 +250,7 @@ func hostArgText(args []any) string {
 		case rt.TaskScope:
 			parts[k] = "<scope>"
 		case idleScope:
-			parts[k] = "TaskScope"
+			parts[k] = "ConcurrentScope"
 		default:
 			parts[k] = rt.RowText(x)
 		}
@@ -664,7 +664,7 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 			{args: args(hDur(int64(time.Hour))), frame: inTask},
 			{args: args(hBigDur("-100000000000000000000000000000"))},
 		},
-		"tasks.TaskScope.flush": {
+		"concurrency.ConcurrentScope.flush": {
 			{args: args(idle)},
 			{args: args(busy), frame: inTask},
 		},
@@ -829,7 +829,7 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	for _, k := range []string{"new", "put?", "put_now", "put_after", "hand_back", "take", "close", "closer"} {
 		elsewhere["actors/host.Inbox."+k] = true
 	}
-	elsewhere["tasks.TaskScope.of_actor"] = true
+	elsewhere["concurrency.ConcurrentScope.of_actor"] = true
 	// tasks.report_failure writes to stderr and answers nothing to compare;
 	// std/actors' and std/timer's trap tests run it through Nomi programs.
 	elsewhere["tasks.report_failure"] = true
@@ -950,7 +950,7 @@ func canonText(v rt.Value, shapeOnly bool) string {
 		// prints a map's keys sorted.
 		return fmt.Sprintf("Dynamic(%#v)", x.Inner)
 	case rt.TaskScope:
-		return "TaskScope"
+		return "ConcurrentScope"
 	case rt.BytesBuilder:
 		return scalar("Builder", fmt.Sprintf("%q", string(rt.BytesBuilderToBytes(x))))
 	case rt.Hasher:

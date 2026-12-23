@@ -775,7 +775,7 @@ func (c *checker) leftOutSlot(call *ast.Call) int {
 	return c.statelessLoopSlot(call)
 }
 
-// bootLineScopeSlot is the index of the `TaskScope` parameter of the entry
+// bootLineScopeSlot is the index of the `ConcurrentScope` parameter of the entry
 // boot call calls when call is the `boot` line being checked, or -1.
 func (c *checker) bootLineScopeSlot(call *ast.Call) int {
 	if c.bootLine == nil || call == nil || c.bootLine.Boot != ast.Node(call) {

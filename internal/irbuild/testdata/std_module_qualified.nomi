@@ -1,6 +1,6 @@
 // Std types named only through their module's qualifier, in a file that
-// declares its own `Task`, `Actor`, `TaskScope` and `Error`. The qualifier
-// is the only spelling left for std's, so each must resolve by the
+// declares its own `Task`, `Actor` and `Error`. The qualifier is
+// the only spelling left for std's, so each must resolve by the
 // declaration the analyzer bound it to, not by the bare name.
 import
     std::actors
@@ -22,19 +22,15 @@ struct Actor
     id: Int
 end
 
-struct TaskScope
-    name: String
-end
-
 enum Error
     Mine
 end
 
 pub struct App
-    audit: tasks.TaskScope
+    audit: ConcurrentScope
 end
 
-fn boot(scope: tasks.TaskScope) -> Result<App, String>
+fn boot(scope: ConcurrentScope) -> Result<App, String>
     Ok(App{
         audit: scope,
     })
@@ -61,7 +57,6 @@ end
 fn main()
     io.print(Task.label(Task{name: "mine"}))
     io.print(Actor{id: 3}.id)
-    io.print(TaskScope{name: "local"}.name)
     io.print(mine(Error.Mine))
 
     n =

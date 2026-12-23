@@ -209,14 +209,14 @@ func TestLocaleImage_ABackgroundTaskReadsTheProgramsLocales(t *testing.T) {
 	src := `import
     std::calendar.{DateTime, DateTimeFields, NaiveDateTime}
     std::io
-    std::tasks.{Task, TaskScope}
+    std::tasks.Task
 end
 
 pub struct App
-    web: TaskScope
+    web: ConcurrentScope
 end
 
-pub fn boot(scope: TaskScope) -> Result<App, String>
+pub fn boot(scope: ConcurrentScope) -> Result<App, String>
     Ok(App{web: scope})
 end
 
@@ -235,7 +235,7 @@ end
 
 fn main()
     _ = Task.spawn(App.web, fn -> handle())
-    TaskScope.flush(App.web)
+    ConcurrentScope.flush(App.web)
 end
 `
 	p := loadWithLocales(t, src, "en", "pl")

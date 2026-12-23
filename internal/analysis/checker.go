@@ -3806,12 +3806,12 @@ func (c *checker) checkConcurrentBlock(n *ast.ConcurrentBlock) Type {
 const ConcurrentNeedsScopeCode = "concurrent-needs-scope"
 
 // checkBlockScopeName types the name a `concurrent` block binds
-// (`concurrent scope`): std::tasks' `TaskScope`, the block's own. The builder defined it in the body's scope.
+// (`concurrent scope`): std::concurrency's `ConcurrentScope`, the block's own. The builder defined it in the body's scope.
 func (c *checker) checkBlockScopeName(id *ast.Ident) {
 	c.requireSnakeCase(id.Name, id.Line, id.Col, "binding name")
 	ty := c.blockScopeType()
 	if ty == nil {
-		c.addError(id.Line, id.Col, "the name a `concurrent` block binds is a std::tasks `TaskScope`, and this program has no std::tasks")
+		c.addError(id.Line, id.Col, "the name a `concurrent` block binds is a std::concurrency `ConcurrentScope`, and this program has no std::concurrency")
 		return
 	}
 	if sym := c.fa.Definitions[Pos{Line: id.Line, Col: id.Col}]; sym != nil && sym.Type == nil {
@@ -3820,20 +3820,23 @@ func (c *checker) checkBlockScopeName(id *ast.Ident) {
 	c.fa.recordExprType(id, ty)
 }
 
-// blockScopeType is std::tasks' `TaskScope`, from the module's own scope when
-// this file is std/tasks and from the program's stdlib otherwise, or nil.
-// Discovery builds std/tasks for a file with a named block (discovery.go).
+// stdConcurrencyKey is std/concurrency's module key.
+const stdConcurrencyKey = "std/concurrency"
+
+// blockScopeType is std::concurrency's `ConcurrentScope`, from the module's own scope when
+// this file is std/concurrency and from the program's stdlib otherwise, or nil.
+// The prelude imports std/concurrency, so every program's stdlib holds it.
 func (c *checker) blockScopeType() Type {
 	var scope *Scope
-	if c.fa.Origin == stdTasksKey {
+	if c.fa.Origin == stdConcurrencyKey {
 		scope = c.fa.ModuleScope
 	} else if prog := c.fa.Program(); prog != nil {
-		scope = prog.StdlibModuleScopes[strings.TrimPrefix(stdTasksKey, "std/")]
+		scope = prog.StdlibModuleScopes[strings.TrimPrefix(stdConcurrencyKey, "std/")]
 	}
 	if scope == nil {
 		return nil
 	}
-	sym := resolvedSymbol(scope.LookupLocal("TaskScope"))
+	sym := resolvedSymbol(scope.LookupLocal("ConcurrentScope"))
 	if sym == nil {
 		return nil
 	}

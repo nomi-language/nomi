@@ -32,13 +32,13 @@ group "a worker one of whose claims traps"
     boot app.boot()
 
     test "a worker still counts the jobs running after a claim traps"
-        _ = try jobs.enqueue(App.crashed, Fake.new(App.background), long_job, Greeting{name: "a"})
+        _ = try jobs.enqueue(App.crashed, Fake.new(App.scope), long_job, Greeting{name: "a"})
         // The first claim takes `a`, and the second traps while `a` runs.
         must Worker.start(App.crashing, [long_job])
         assert app.next_report() == "started a"
 
         Iter.each(["b", "c", "d"], fn name ->
-            _ = jobs.enqueue(App.crashed, Fake.new(App.background), long_job, Greeting{name:})
+            _ = jobs.enqueue(App.crashed, Fake.new(App.scope), long_job, Greeting{name:})
         end)
 
         // Ten seconds covers the pause after the trapped claim, a second.
@@ -55,7 +55,7 @@ group "a worker one of whose claims traps"
         // The wake of this enqueue finds nothing due.
         _ = try jobs.enqueue(
             App.crashed,
-            Fake.new(App.background),
+            Fake.new(App.scope),
             greet_job,
             Greeting{name: "later"},
             run_at: Some(Instant.now() + Duration.seconds(2)),

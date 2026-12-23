@@ -50,7 +50,7 @@ import (
 // about to close, not until the scope's other tasks have ended.
 //
 // Once the first actor closes, the set starts nothing more of its own: a
-// serve then answers false, and std's `TaskScope.serve` runs `ended` at once,
+// serve then answers false, and std's `ConcurrentScope.serve` runs `ended` at once,
 // as on a scope that has ended. So an actor's `on_stop` function that
 // starts an actor adds no step to the end. A helper of an actor the set
 // has not closed still starts, since it closes before that actor and the

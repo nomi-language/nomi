@@ -25,6 +25,7 @@ var stdNames = []string{
 	"std::comparable",
 	"std::compiler",
 	"std::compress",
+	"std::concurrency",
 	"std::contains",
 	"std::convert",
 	"std::csv",

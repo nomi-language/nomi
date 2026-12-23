@@ -1,11 +1,7 @@
-//# Tasks: work running in parallel, and the `TaskScope` each one runs in. A
-//# `concurrent` block names its scope on its opening line (`concurrent
-//# scope`), and `Task.spawn(scope, body)` starts a task of that block,
-//# wherever the call is written, while `Task.await` waits for its value. The
-//# program has a scope of its own, which `boot` receives, for work that
-//# outlives the call that started it, and an actor's is
-//# `Actor.as_scope(actor)`. Each of them takes tasks, actors and streams,
-//# and none of those can outlive its scope.
+//# Tasks: work running in parallel. `Task.spawn(scope, body)` starts a task
+//# in a scope, such as the one a `concurrent` block names on its opening
+//# line, and `Task.await` waits for its value. std::concurrency has where a
+//# scope comes from and how long its tasks live.
 //# `Task.map` is a lazy pipeline stage that runs a function over a
 //# source's elements as tasks, a bounded number at once, in order or as
 //# they finish, and a consumer that stops at the first results cancels the
@@ -13,13 +9,13 @@
 //# `Err`. `Task.outcome` returns how a
 //# task ended as a value (`Outcome`: completed, canceled or failed), and
 //# `Task.cancel` stops one. `_ = Task.spawn(scope, body)` starts a task
-//# nobody awaits, whose body returns `Unit`. A helper that starts tasks,
-//# actors or streams takes a `TaskScope`.
+//# nobody awaits, whose body returns `Unit`.
 //# What may not escape a block, and how errors and cancellation travel,
 //# are language rules ([Concurrency](/spec/concurrency/)).
 
 import
     bool.Bool.{self, False, True}
+    concurrency.ConcurrentScope
     debug.Debug
     duration.Duration
     int.{Int, NonNegativeInt, PositiveInt}
@@ -61,7 +57,7 @@ end
 /// returns. A body that can fail returns a `Result`, and
 /// `try Task.await(task)` propagates its `Err` as any call's.
 ///
-/// A task runs in the `TaskScope` it was started on, and the compiler holds
+/// A task runs in the `ConcurrentScope` it was started on, and the compiler holds
 /// a `concurrent` block's task in its block. A
 /// handle that is bound and never awaited or canceled, by `Task.await`,
 /// `Task.outcome` or `Task.cancel`, in the function that
@@ -103,7 +99,7 @@ pub host type Task<T>
     //!
     //! assert value == 42
     //
-    pub host fn spawn<T>(scope: TaskScope, body: () -> T) -> Task<T>
+    pub host fn spawn<T>(scope: ConcurrentScope, body: () -> T) -> Task<T>
 
     /// Waits for `task` and returns its value.
     ///
@@ -305,148 +301,8 @@ pub host type Task<T>
     // now, or the earlier one it already had, so a host function under the
     // body learns when the wait runs out. The deadline cancels nothing;
     // `timer.with_timeout` cancels the task.
-    host fn spawn_with_timeout<T>(scope: TaskScope, wait: Duration, body: () -> T) -> Task<T>
+    host fn spawn_with_timeout<T>(scope: ConcurrentScope, wait: Duration, body: () -> T) -> Task<T>
 end
-
-/// What tasks, actors and streams run in, started with `Task.spawn`,
-/// `Actor.new` and `Stream.new`. It decides how long they live: none
-/// outlives its scope. Every scope takes all three, and one comes from three
-/// places:
-///
-/// - A `concurrent` block binds its own on its opening line: `concurrent
-///   scope`. The work is the block's, and the block waits for it or cancels
-///   it at its end.
-/// - `boot` receives the program's, `fn boot(scope: TaskScope)`, for work
-///   that lives past the call that started it, up to the life of the
-///   program.
-/// - `Actor.as_scope(actor)` is an actor's own, for work that lives as long
-///   as the actor.
-///
-/// A function that takes a `scope: TaskScope` starts its work in the scope
-/// its caller passes: a block's in a script or a test, and the program's in
-/// an application.
-///
-/// A block's scope stays in its block: it cannot be the block's value, be
-/// returned from the block, be handed to another task, or be stored in a
-/// value that leaves it. What is started on a scope that has ended never
-/// runs.
-///
-/// ## The program's scope
-///
-/// A `concurrent` block does not produce its value until its work has
-/// ended, which does not suit a signup handler that responds now and sends
-/// mail later, or a cache every request reads. Work on the program's scope
-/// keeps running when the call that started it returns. There is one, made
-/// before `boot` runs, and `boot` keeps it in the application struct, where
-/// the rest of the program reads it:
-///
-/// ```nomi
-/// struct App
-///     background: TaskScope
-/// end
-///
-/// fn boot(scope: TaskScope) -> Result<App, String>
-///     Ok(App{background: scope})
-/// end
-/// ```
-///
-/// A task on it that traps is reported on standard error, and the program
-/// carries on. Nothing runs the task again.
-///
-/// At shutdown its tasks and its streams' producers run for up to five
-/// seconds more. One that finishes in that time is never canceled. The rest
-/// are canceled and have up to a second to unwind and run their deferred
-/// calls, and then the runtime abandons them, so a task that never reaches a
-/// safe point cannot hang shutdown. The actors close after that, one at a
-/// time, the one started last first, each running what is queued and its
-/// `on_stop` function before the next closes. Those still open five seconds
-/// later are canceled. `boot`'s deferred calls run last, so they close what
-/// the work used only once the work has stopped.
-///
-/// A scope sets no limit on how much runs at once. `Task.map` with its
-/// `max_running` bounds work over a collection.
-///
-/// The work lives in the process and is not durable: a crash after the
-/// response is sent and before the email is sent loses the email. That is
-/// acceptable for a welcome message and not for a receipt, which std::jobs
-/// is for.
-//! import std::tasks.{Task, TaskScope}
-//!
-//! fn start_double(scope: TaskScope, n: Int) -> Task<Int>
-//!     Task.spawn(scope, fn -> n * 2)
-//! end
-//!
-//! doubled =
-//!     concurrent scope
-//!         Task.await(start_double(scope, 21))
-//!     end
-//!
-//! assert doubled == 42
-//
-pub host type TaskScope
-    /// Waits until every task on `scope` has finished.
-    ///
-    /// It cancels nothing, and shutdown still cancels what is left when its
-    /// five seconds run out. Call it where queued work must have gone
-    /// out before the program reports success, or in a test, so the
-    /// background work a call started finishes before the test asserts on
-    /// it.
-    ///
-    /// It waits for each task spawned before the call: `Task.spawn` adds its
-    /// task before it returns, so work started on an earlier line is always
-    /// included, and work a flushed task spawns on the scope is waited for
-    /// too. Work spawned after the call is not waited for.
-    ///
-    /// `flush` waits for the tasks `Task.spawn` started, not for the scope's
-    /// actors and streams, which run until something ends them. A change a
-    /// task sends with `Actor.update` or another call has run by the time
-    /// the task ends. A change sent with `Actor.send` may still be queued
-    /// when `flush` returns, and a later `Actor.get` sees every change
-    /// queued before it.
-    ///
-    /// It waits as long as the work takes. `timer.with_timeout` around it
-    /// limits the wait, and `Err(TimedOut)` means the work carries on:
-    ///
-    /// ```nomi
-    /// case timer.with_timeout(Duration.seconds(5), fn -> TaskScope.flush(App.background))
-    ///     Ok(_)         -> report_sent()
-    ///     Err(TimedOut) -> carry_on()
-    /// end
-    /// ```
-    pub host fn flush(scope: TaskScope) -> Unit
-
-    // Starts `body` as a task of `scope` that serves a queue, whose closing
-    // end is `inbox`: the task reads the queue until it closes, and the
-    // scope closes it as it ends. std::actors and std::streams start their
-    // tasks with it.
-    //
-    // `ended` runs in the task once its body has returned or trapped. A trap
-    // in it is a failure of the task. A block also runs it when it cancels
-    // the task. It runs at once, and the task never starts, on a scope that
-    // has ended or has begun to close its actors.
-    fn serve(scope: TaskScope, inbox: Closer, body: () -> Unit, ended: () -> Unit) -> Unit
-        if not TaskScope.start_serving?(scope, inbox, body, ended) then ended()
-    end
-
-    // `serve`, answering `False` and running nothing on a scope that
-    // starts nothing more.
-    host fn start_serving?(
-        scope: TaskScope,
-        inbox: Closer,
-        body:  () -> Unit,
-        ended: () -> Unit,
-    ) -> Bool
-
-    // The scope of the actor whose inbox `actor` closes, for
-    // `Actor.as_scope`.
-    host fn of_actor(actor: Closer) -> TaskScope
-end
-
-// The closing end of an actor's inbox or a stream's queue, with its element
-// type left out, which `TaskScope.serve` takes. The scope closes a stream's
-// when it begins to end, and an actor's after its other tasks, the actor
-// started last first. std::actors and std::streams make them.
-host type Closer end
 
 // Reports `failure` on standard error as the runtime reports a background
 // task's, `nomi: <what> trapped: <message>`, for a trap a std module took as
@@ -584,7 +440,7 @@ end
 // hand-over is deferred so that it runs however the reader ends: a reader
 // canceled just after the task started still hands it over, and the walk
 // stops it.
-fn start<U>(scope: TaskScope, handles: Queue<Task<U>>, work: () -> U) -> Unit
+fn start<U>(scope: ConcurrentScope, handles: Queue<Task<U>>, work: () -> U) -> Unit
     defer tell(handles, Task.spawn(scope, work))
 end
 

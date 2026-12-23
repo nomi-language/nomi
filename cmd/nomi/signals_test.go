@@ -257,15 +257,15 @@ func TestSignals_SIGTERMDrainsATaskBlockedOnAStream(t *testing.T) {
     std::io
     std::signals.{self, Signal}
     std::streams.Stream
-    std::tasks.{Task, TaskScope}
+    std::tasks.Task
     std::timer
 end
 
 struct App
-    work: TaskScope
+    work: ConcurrentScope
 end
 
-fn boot(scope: TaskScope) -> Result<App, String>
+fn boot(scope: ConcurrentScope) -> Result<App, String>
     defer io.print("cleanup")
     Ok(App{work: scope})
 end
@@ -303,16 +303,16 @@ func TestSignals_ASIGHUPDuringTheDrainIsDropped(t *testing.T) {
     std::duration.Duration
     std::io
     std::signals.{self, Signal}
-    std::tasks.{Task, TaskScope}
+    std::tasks.Task
     std::timer
 end
 
 struct App
-    streams: TaskScope
-    work:    TaskScope
+    streams: ConcurrentScope
+    work:    ConcurrentScope
 end
 
-fn boot(scope: TaskScope) -> Result<App, String>
+fn boot(scope: ConcurrentScope) -> Result<App, String>
     Ok(App{
         streams: scope,
         work:    scope,

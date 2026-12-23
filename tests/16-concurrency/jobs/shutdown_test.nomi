@@ -19,7 +19,6 @@ fn program() -> String
       std::json.{FromJson, ToJson}
       std::log.Logger
       std::sql::testing.Fake
-      std::tasks.TaskScope
       std::timer
     end
 
@@ -42,11 +41,11 @@ fn program() -> String
     struct App
       store:   Memory
       worker:  Worker
-      background: TaskScope
+      scope:   ConcurrentScope
       napping: Actor<Bool>
     end
 
-    fn boot(scope: TaskScope) -> Result<App, String>
+    fn boot(scope: ConcurrentScope) -> Result<App, String>
       store = Memory.new(scope)
       Ok(App{
         store:,
@@ -57,7 +56,7 @@ fn program() -> String
           poll:             Duration.milliseconds(10),
           logger:           Logger.text(io.stdout),
         ),
-        background: scope,
+        scope:,
         napping: Actor.new(scope, False),
       })
     end
@@ -76,7 +75,7 @@ fn program() -> String
 
     fn main()
       must Worker.start(App.worker, [nap_job])
-      _ = must jobs.enqueue(App.store, Fake.new(App.background), nap_job, Nap{name: "Sloth"})
+      _ = must jobs.enqueue(App.store, Fake.new(App.scope), nap_job, Nap{name: "Sloth"})
       if not running?(500) then io.print("the job never started")
     end
     """

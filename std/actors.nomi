@@ -148,6 +148,7 @@
 import
     actors::host.{Inbox, Slot}
     bool.{Bool, False, True}
+    concurrency.ConcurrentScope
     display.Display
     duration.Duration
     equatable.Equatable
@@ -157,7 +158,7 @@ import
     option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
     strings.String
-    tasks.{self, Failure, Task, TaskScope}
+    tasks.{self, Failure, Task}
     unit.Unit
     vectors.Vector
 end
@@ -219,7 +220,7 @@ pub opaque struct Actor<T>
     //! assert counted == Ok(3)
     //
     pub fn new(
-        scope:         TaskScope,
+        scope:         ConcurrentScope,
         initial_state: T,
         on_stop:       (T) -> Unit = fn _ -> Unit,
         on_start:      (Actor<T>) -> Unit = fn _ -> Unit,
@@ -246,7 +247,7 @@ pub opaque struct Actor<T>
             end
 
         // Once the task has ended, nothing more will read its inbox.
-        TaskScope.serve(scope, Inbox.closer(actor.inbox), work, fn -> shut(actor.inbox))
+        ConcurrentScope.serve(scope, Inbox.closer(actor.inbox), work, fn -> shut(actor.inbox))
 
         actor
     end
@@ -543,8 +544,8 @@ pub opaque struct Actor<T>
     //!
     //! assert closed == Ok(["worker", "link", "pool"])
     //
-    pub fn as_scope(actor: Actor<T>) -> TaskScope
-        TaskScope.of_actor(Inbox.closer(actor.inbox))
+    pub fn as_scope(actor: Actor<T>) -> ConcurrentScope
+        ConcurrentScope.of_actor(Inbox.closer(actor.inbox))
     end
 end
 

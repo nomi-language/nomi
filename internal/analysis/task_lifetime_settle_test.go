@@ -136,7 +136,7 @@ func TestTaskSettle_AScopeThatIsNoAppFieldOrATaskOfAValueIsSettled(t *testing.T)
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			src := scopedApp + `
-fn start(scope: TaskScope) -> String
+fn start(scope: ConcurrentScope) -> String
   kept = App.work
   _ = Task.spawn(kept, fn -> Unit)
   _ = Task.spawn(scope, fn -> Unit)
@@ -153,15 +153,15 @@ end`
 // scopedApp declares an app that keeps the program's scope and an actor.
 const scopedApp = `import
   std::actors.Actor
-  std::tasks.{Task, TaskScope}
+  std::tasks.Task
 end
 
 pub struct App
-  work:  TaskScope
+  work:  ConcurrentScope
   count: Actor<Int>
 end
 
-fn boot(scope: TaskScope) -> Result<App, String>
+fn boot(scope: ConcurrentScope) -> Result<App, String>
   Ok(App{work: scope, count: Actor.new(scope, 0)})
 end
 
@@ -213,13 +213,13 @@ end`
 // of a Unit body on it needs no settling. In any other function a parameter
 // may be a block's.
 func TestTaskLifetime_ATaskOnBootsScopeParameterNeedsNoSettling_OK(t *testing.T) {
-	src := `import std::tasks.{Task, TaskScope}
+	src := `import std::tasks.Task
 
 pub struct App
-  work: TaskScope
+  work: ConcurrentScope
 end
 
-fn boot(scope: TaskScope) -> Result<App, String>
+fn boot(scope: ConcurrentScope) -> Result<App, String>
   warm = Task.spawn(scope, fn -> Unit)
   _ = Task.inspect(warm)
   valued = Task.spawn(scope, fn -> 3)

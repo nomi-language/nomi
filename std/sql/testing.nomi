@@ -9,6 +9,7 @@
 import
     actors.{Actor, Change}
     bool.Bool.{self, False, True}
+    concurrency.ConcurrentScope
     display.Display
     duration.Duration
     equatable.Equatable
@@ -20,7 +21,7 @@ import
     results.Result.{self, Err, Ok}
     sql.{self, Conn, ConstraintKind, Dialect, Row, Sql, Statement, Value}
     strings.String
-    tasks.{Task, TaskScope}
+    tasks.Task
     unit.Unit
 end
 
@@ -72,7 +73,7 @@ pub opaque struct Fake
     //! end
     //
     pub fn new(
-        scope:   TaskScope,
+        scope:   ConcurrentScope,
         answer:  (Statement, List<Statement>) -> Result<List<Row>, sql.Error> = answer_nothing,
         dialect: Dialect = Dialect.Other("fake"),
     ) -> Fake

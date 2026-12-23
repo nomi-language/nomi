@@ -9,31 +9,31 @@ import (
 )
 
 // bootSignatureMsg is the checker's rejection of an entry boot that takes
-// any other parameters than a Startup and the program's TaskScope, in that
+// any other parameters than a Startup and the program's `ConcurrentScope`, in that
 // order.
-const bootSignatureMsg = "boot takes no parameter, `startup: Startup`, `scope: TaskScope`, or both in that order, and returns the application struct in a Result: `fn boot(startup: Startup, scope: TaskScope) -> Result<App, E>`"
+const bootSignatureMsg = "boot takes no parameter, `startup: Startup`, `scope: ConcurrentScope`, or both in that order, and returns the application struct in a Result: `fn boot(startup: Startup, scope: ConcurrentScope) -> Result<App, E>`"
 
 func TestScopedValuesRejectInvalidBootSignatures(t *testing.T) {
 	for signature, want := range map[string]string{
-		"(startup: Startup, other: Startup) -> MyApp":           bootSignatureMsg,
-		"(port: Int) -> MyApp":                                  bootSignatureMsg,
-		"(clock: Int) -> MyApp":                                 bootSignatureMsg,
-		"(startup: Startup, clock: Int) -> MyApp":               bootSignatureMsg,
-		"(scope: TaskScope, startup: Startup) -> MyApp":         bootSignatureMsg,
-		"(scope: TaskScope, other: TaskScope) -> MyApp":         bootSignatureMsg,
-		"(startup: Startup, scope: TaskScope, n: Int) -> MyApp": bootSignatureMsg,
-		"<T>() -> MyApp":                                        bootSignatureMsg,
-		"(startup: Startup) -> (Int, MyApp)":                    "boot must return `Result<App, E>`",
+		"(startup: Startup, other: Startup) -> MyApp":                 bootSignatureMsg,
+		"(port: Int) -> MyApp":                                        bootSignatureMsg,
+		"(clock: Int) -> MyApp":                                       bootSignatureMsg,
+		"(startup: Startup, clock: Int) -> MyApp":                     bootSignatureMsg,
+		"(scope: ConcurrentScope, startup: Startup) -> MyApp":         bootSignatureMsg,
+		"(scope: ConcurrentScope, other: ConcurrentScope) -> MyApp":   bootSignatureMsg,
+		"(startup: Startup, scope: ConcurrentScope, n: Int) -> MyApp": bootSignatureMsg,
+		"<T>() -> MyApp":                     bootSignatureMsg,
+		"(startup: Startup) -> (Int, MyApp)": "boot must return `Result<App, E>`",
 	} {
-		expectErrorT(t, buildProjectForDefaultConfig("import std::tasks.TaskScope\nstruct MyApp\n    port: Int\nend\nfn boot"+signature+"\n    MyApp{port: 3}\nend\nfn main()\nend"), want)
+		expectErrorT(t, buildProjectForDefaultConfig("struct MyApp\n    port: Int\nend\nfn boot"+signature+"\n    MyApp{port: 3}\nend\nfn main()\nend"), want)
 	}
 }
 
 // A boot takes no parameter, a Startup, the program's scope, or both, the
 // Startup first.
 func TestBootTakesAStartupAndTheProgramsScope(t *testing.T) {
-	for _, params := range []string{"", "_startup: Startup", "_scope: TaskScope", "_startup: Startup, _scope: TaskScope", "_startup: Startup = Startup{}, _scope: TaskScope"} {
-		expectNoErrorsT(t, buildProjectForDefaultConfig("import std::tasks.{TaskScope}\nstruct MyApp\n    port: Int\n    scope: Option<TaskScope>\nend\nfn boot("+params+") -> Result<MyApp, String>\n    Ok(MyApp{port: 3, scope: None})\nend\nfn main()\nend"))
+	for _, params := range []string{"", "_startup: Startup", "_scope: ConcurrentScope", "_startup: Startup, _scope: ConcurrentScope", "_startup: Startup = Startup{}, _scope: ConcurrentScope"} {
+		expectNoErrorsT(t, buildProjectForDefaultConfig("struct MyApp\n    port: Int\n    scope: Option<ConcurrentScope>\nend\nfn boot("+params+") -> Result<MyApp, String>\n    Ok(MyApp{port: 3, scope: None})\nend\nfn main()\nend"))
 	}
 }
 
@@ -42,24 +42,23 @@ func TestBootTakesAStartupAndTheProgramsScope(t *testing.T) {
 // function gives it a scope as any call does.
 func TestBootLineLeavesTheScopeOut(t *testing.T) {
 	src := func(params, line string) string {
-		return `import std::tasks.TaskScope
-struct MyApp
-    background: TaskScope
+		return `struct MyApp
+    scope: ConcurrentScope
 end
 fn boot(` + params + `) -> Result<MyApp, String>
-    Ok(MyApp{background: scope})
+    Ok(MyApp{scope:})
 end
 fn main()
 end
-fn any() -> TaskScope
-    MyApp.background
+fn any() -> ConcurrentScope
+    MyApp.scope
 end
 ` + line
 	}
 	group := func(call string) string {
 		return "group \"g\"\n  boot " + call + "\n  test \"t\"\n    assert 1 == 1\n  end\nend\n"
 	}
-	const scope, both, defaulted = "scope: TaskScope", "_startup: Startup, scope: TaskScope", "_startup: Startup = Startup{}, scope: TaskScope"
+	const scope, both, defaulted = "scope: ConcurrentScope", "_startup: Startup, scope: ConcurrentScope", "_startup: Startup = Startup{}, scope: ConcurrentScope"
 	for _, src := range []string{
 		src(scope, group("boot()")),
 		src(both, group("boot(Startup{})")),

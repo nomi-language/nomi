@@ -8,7 +8,7 @@ import (
 )
 
 // A block's normal end (ScopeFinish) lets a task TaskScopeServe started
-// finish, as std::tasks' `TaskScope.serve` relies on, and fails with the
+// finish, as std::concurrency's `ConcurrentScope.serve` relies on, and fails with the
 // first task failure no code observed. A block that unwinds (ScopeExit
 // alone) does neither.
 

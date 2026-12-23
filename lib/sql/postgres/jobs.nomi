@@ -5,12 +5,12 @@
 //# transaction.
 //#
 //# ```nomi
-//# fn boot(scope: TaskScope) -> Result<App, String>
+//# fn boot(scope: ConcurrentScope) -> Result<App, String>
 //#     url = "postgres://localhost/app"
 //#     db = postgres.pool(scope, url)
 //#     defer on error sql.close_quietly(db)
 //#     store = postgres::jobs.store(db, url) |> try Result.map_err(fn e -> "${e}")
-//#     Ok(App{..., background: scope, db:, store:, worker: Worker.new(scope, store, max_running: 4)})
+//#     Ok(App{..., scope:, db:, store:, worker: Worker.new(scope, store, max_running: 4)})
 //# end
 //# ```
 //#
@@ -46,7 +46,6 @@ import
     std::regex.Regex
     std::sql.{self, Conn, Row, Sql, Statement, Value}
     std::streams.Stream
-    std::tasks.TaskScope
     postgres.{self, Listener, Notification}
 end
 
@@ -414,7 +413,7 @@ impl JobStore for Table
         Conn.exec(t.db, in_table(t.table, statement))
     end
 
-    fn watch(t: Table, scope: TaskScope, wake: () -> Unit) -> Unit
+    fn watch(t: Table, scope: ConcurrentScope, wake: () -> Unit) -> Unit
         _ = watcher(t, scope, wake)
     end
 
@@ -507,7 +506,7 @@ end
 
 // The watcher: an actor in `scope` that listens on the table's channel
 // and calls `wake` for each notification. It connects at once.
-fn watcher(t: Table, scope: TaskScope, wake: () -> Unit) -> Actor<Watching>
+fn watcher(t: Table, scope: ConcurrentScope, wake: () -> Unit) -> Actor<Watching>
     reader = Actor.new(scope, Unit)
 
     Actor.new(
@@ -527,7 +526,7 @@ end
 // before the watcher.
 struct Watching
     table:     Table
-    scope:     TaskScope
+    scope:     ConcurrentScope
     reader:    Actor<Unit>
     wake:      () -> Unit
     listening: Option<Listening>

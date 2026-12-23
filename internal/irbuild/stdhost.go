@@ -129,7 +129,7 @@ type stdHostSpec struct {
 	//
 	// IT IS NOT READABLE OFF THE DECLARATION. Every std declaration is a bare
 	// `host type`, and `Regex`, `Client` and `Server` are indistinguishable in
-	// SOURCE from `TaskScope` and `Dynamic`.
+	// SOURCE from `ConcurrentScope` and `Dynamic`.
 	//
 	// So the authority is internal/stdlibbindings' Types(), and
 	// TestStdHostHandleRowsMatchTheBindingsTypeTable asserts both
@@ -254,27 +254,27 @@ var stdHostSpecs = []stdHostSpec{
 	// is what needs the representation. See rt/boolmarker.go.
 	{origin: "std/bool", nomi: "True", goType: reflect.TypeFor[rt.BoolTrue](), marker: true},
 	{origin: "std/bool", nomi: "False", goType: reflect.TypeFor[rt.BoolFalse](), marker: true},
-	// `TaskScope`, std/tasks' scope of tasks, actors and streams, the value a
+	// `ConcurrentScope`, std/concurrency's scope of tasks, actors and streams, the value a
 	// `concurrent` block hands its body and the runtime hands `boot`,
 	// origin-identified for the reason `Dynamic` is. An app-struct field such
-	// as `Config.background: TaskScope` needs it for its layout.
+	// as `Config.scope: ConcurrentScope` needs it for its layout.
 	//
 	// A LEAF whose payload rt owns, which is what `rtOpaque` says:
 	// `rt.TaskScope` is a small struct over unexported fields, so the VALUE is
 	// copyable — it sits in a `Config{}` literal and in a struct field with no
 	// position spelling a pointer — while nothing a program lowers can
 	// reach inside it. `Task[T]`'s arrangement.
-	{origin: "std/tasks", nomi: "TaskScope", goType: reflect.TypeFor[rt.TaskScope]()},
-	// `Closer`, std/tasks' closing end of a queue with no element type,
-	// which `TaskScope.serve` takes, for the reason `TaskScope` is.
-	{origin: "std/tasks", nomi: "Closer", goType: reflect.TypeFor[rt.Closer]()},
+	{origin: "std/concurrency", nomi: "ConcurrentScope", goType: reflect.TypeFor[rt.TaskScope]()},
+	// `Closer`, std/concurrency's closing end of a queue with no element type,
+	// which `ConcurrentScope.serve` takes, for the reason `ConcurrentScope` is.
+	{origin: "std/concurrency", nomi: "Closer", goType: reflect.TypeFor[rt.Closer]()},
 	// `Regex`, std/regex's compiled pattern, origin-identified, and a type that
 	// belongs to a CO-LOCATED ADAPTER rather than to the toolchain.
 	//
 	// It is this family's shape rather than opaque.go's: the declaration is an
 	// `*ast.ExternType`, and the analyzer's buildExternTypeShell gives it a
 	// per-load `*PrimitiveType`, which is `declaredHostType`'s test verbatim
-	// and `Dynamic`/`TaskScope`'s channel exactly.
+	// and `Dynamic`/`ConcurrentScope`'s channel exactly.
 	//
 	// THE GO TYPE IS IN rt WHILE THE IMPLEMENTATION IS NOT. `rt.Regex` is a
 	// handle whose payload rt cannot name (`*nomi/stdregex.Regex` is in the
@@ -294,7 +294,7 @@ var stdHostSpecs = []stdHostSpec{
 	// that correspondence in both directions.
 	{origin: "std/regex", nomi: "Regex", goType: reflect.TypeFor[rt.Regex](), handle: true, phantom: []string{"C"}},
 	// `Reader` and `Writer`, std/io's streams, origin-identified for the
-	// reason `TaskScope` is: a `pub host type` with rt's representation, a
+	// reason `ConcurrentScope` is: a `pub host type` with rt's representation, a
 	// one-field struct over an unexported stream, so the value is copyable
 	// and nothing a program lowers reaches inside it. Their functions are
 	// RtFuncs rows (rt/streams.go).

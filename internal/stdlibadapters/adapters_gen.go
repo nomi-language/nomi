@@ -620,8 +620,8 @@ func Names() []string {
 		"json.Json.encode",
 		"timer.sleep",
 		"timer.slept?",
-		"tasks.TaskScope.flush",
-		"tasks.TaskScope.of_actor",
+		"concurrency.ConcurrentScope.flush",
+		"concurrency.ConcurrentScope.of_actor",
 		"tasks.report_failure",
 		"actors/host.Slot.new",
 		"actors/host.Slot.answer?",
@@ -1588,8 +1588,8 @@ var regRows = [...]hostadapt.Row[*bound]{
 	{Key: "json.Json.encode", Fn: (*bound).fn550Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
 	{Key: "timer.sleep", Fn: (*bound).fn555Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "timer.slept?", Fn: (*bound).fn558Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
-	{Key: "tasks.TaskScope.flush", Fn: (*bound).fn559Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "tasks.TaskScope.of_actor", Fn: (*bound).fn562Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "concurrency.ConcurrentScope.flush", Fn: (*bound).fn559Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "concurrency.ConcurrentScope.of_actor", Fn: (*bound).fn562Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "tasks.report_failure", Fn: (*bound).fn566Regs, In: []rt.SlotType{rt.SlotString, rt.SlotBool, rt.SlotString}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "actors/host.Slot.new", Fn: (*bound).fn568Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "actors/host.Slot.answer?", Fn: (*bound).fn571Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
@@ -8445,25 +8445,25 @@ func (b *bound) fn558Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	return true, nil
 }
 
-// in560 reads a TaskScope as Go rt.TaskScope.
+// in560 reads a ConcurrentScope as Go rt.TaskScope.
 func (b *bound) in560(fr *rt.Frame, v rt.Value) (out rt.TaskScope, err error) {
 	x, ok := v.(rt.TaskScope)
 	if !ok {
-		return out, hostadapt.Want("TaskScope", v)
+		return out, hostadapt.Want("ConcurrentScope", v)
 	}
 	return x, nil
 }
 
-// fn559Regs is tasks.TaskScope.flush over slots.
+// fn559Regs is concurrency.ConcurrentScope.flush over slots.
 func (b *bound) fn559Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in560(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("tasks.TaskScope.flush", 0, "tasks.TaskScope.flush", "scope", err)
+		return false, hostadapt.Param("concurrency.ConcurrentScope.flush", 0, "concurrency.ConcurrentScope.flush", "scope", err)
 	}
 	r0 := rt.TaskScopeFlush(fr, a0)
 	w561, err := b.out302(r0)
 	if err != nil {
-		return false, hostadapt.Returned("tasks.TaskScope.flush", err)
+		return false, hostadapt.Returned("concurrency.ConcurrentScope.flush", err)
 	}
 	s.R[0] = w561
 	return true, nil
@@ -8478,21 +8478,21 @@ func (b *bound) in563(fr *rt.Frame, v rt.Value) (out rt.Closer, err error) {
 	return x, nil
 }
 
-// out564 builds a TaskScope from Go rt.TaskScope.
+// out564 builds a ConcurrentScope from Go rt.TaskScope.
 func (b *bound) out564(v rt.TaskScope) (rt.Value, error) {
 	return v, nil
 }
 
-// fn562Regs is tasks.TaskScope.of_actor over slots.
+// fn562Regs is concurrency.ConcurrentScope.of_actor over slots.
 func (b *bound) fn562Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in563(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("tasks.TaskScope.of_actor", 0, "tasks.TaskScope.of_actor", "actor", err)
+		return false, hostadapt.Param("concurrency.ConcurrentScope.of_actor", 0, "concurrency.ConcurrentScope.of_actor", "actor", err)
 	}
 	r0 := rt.TaskScopeOfActor(a0)
 	w565, err := b.out564(r0)
 	if err != nil {
-		return false, hostadapt.Returned("tasks.TaskScope.of_actor", err)
+		return false, hostadapt.Returned("concurrency.ConcurrentScope.of_actor", err)
 	}
 	s.R[0] = w565
 	return true, nil
@@ -16811,6 +16811,7 @@ var held = map[string]bool{
 	"compress/host.encoding_reader":        true,
 	"compress/host.reader":                 true,
 	"compress/host.writer":                 true,
+	"concurrency.ConcurrentScope.of_actor": true,
 	"csv/host.failure":                     true,
 	"csv/host.line":                        true,
 	"csv/host.message":                     true,
@@ -16996,7 +16997,6 @@ var held = map[string]bool{
 	"streams/host.Queue.closer":            true,
 	"streams/host.Queue.put?":              true,
 	"streams/host.Queue.take":              true,
-	"tasks.TaskScope.of_actor":             true,
 	"wasm/host.call":                       true,
 	"wasm/host.drop":                       true,
 	"wasm/host.memory_read":                true,
