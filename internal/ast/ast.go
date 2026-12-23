@@ -1326,14 +1326,12 @@ func (n *Unreachable) ReasonText() string {
 	return n.Reason.Value
 }
 
-// ConcurrentBlock is `concurrent { body }` — the structured-
-// concurrency scope from spec §16. The body type-checks
-// like a lambda body (last expression is the value; `return` / `try`
-// unwind to the block boundary, not the enclosing fn). At runtime
-// `Task.spawn(fn -> ...)` calls inside this block spawn goroutines that
-// must all be awaited (or explicitly discarded via `_ = Task.await(t)`)
-// before the block exits; the runtime cancels any in-flight
-// siblings on non-normal exit. Scope is the name written after
+// ConcurrentBlock is a `concurrent scope ... end` block, the structured-
+// concurrency scope from spec §16. The body is a block of the function around
+// it: its last expression is the value, and `return`, `try`, `break` and
+// `continue` in it act on that function or loop. Every way out of the block
+// ends its tasks first: its end waits for those nobody awaits, and the rest
+// are canceled. Scope is the name written after
 // `concurrent` on the opening line (`concurrent scope`), which the body
 // reads as the block's std::tasks `TaskScope`, or nil for a bare `concurrent`.
 // It declares that name and reads nothing.

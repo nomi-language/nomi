@@ -265,12 +265,10 @@ type checker struct {
 	// testBoundaryOverride lets attached tests reuse the ordinary test-checking
 	// path while presenting a declaration-oriented boundary in assertion hovers.
 	testBoundaryOverride string
-	// tryUnwinds accumulates one entry per `try` site within the innermost
-	// `try` boundary that INFERS its own result type — a `concurrent` block
-	// or a lambda. Pushed/restored by checkBoundaryBody, appended by
-	// unwrapTryResult (and by the two assertion sites, whose failure is a
-	// propagating Err of its own), consumed by resolveBoundaryErr to check the
-	// boundary's result and bind its error side.
+	// tryUnwinds accumulates one entry per `try` site within the innermost `try`
+	// boundary that INFERS its own result type, a lambda. Pushed/restored by
+	// checkBoundaryBody, appended by unwrapTryResult, consumed by
+	// resolveBoundaryErr to check the boundary's result and bind its error side.
 	//
 	// It carries the operand's FLAVOR and not only its error type, because
 	// spec §11's boundary rule has three clauses and two of them are about the
@@ -3767,14 +3765,12 @@ func exprStartLineCol(n ast.Node) (int, int) {
 	}
 }
 
-// checkConcurrentBlock type-checks `concurrent { body }` — the
-// structured-concurrency scope from spec §16. Semantically it's a
-// lambda-shaped value: the body is a fresh expression scope whose
-// last statement supplies the block's type, and `return`/`try`
-// unwind to the block boundary (not the enclosing fn). The runtime
-// behavior (task spawning, cancellation cascade, safe-point checks)
-// is layered on by the VM and rt; layer 1 only needs the type-check
-// path to reach end-to-end.
+// checkConcurrentBlock type-checks a `concurrent` block, spec §16's scope for
+// tasks. Its body is a block of the enclosing function: its value is its last
+// expression, and a `try`, `return`, `break` or `continue` in it is checked
+// as one in an `if` there is, against the function's result or the callback's.
+// That such an exit ends the block's tasks first is the builder's and the
+// VM's (irbuild, openConcurrent).
 //
 // A block names its scope (`concurrent scope`): one written without a name
 // is the ConcurrentNeedsScopeCode error, with a fix that names it `scope`.
@@ -3782,27 +3778,6 @@ func exprStartLineCol(n ast.Node) (int, int) {
 // tasks and scope stay in it, are analysis/task_lifetime.go's, a separate
 // pass after CheckTypes.
 func (c *checker) checkConcurrentBlock(n *ast.ConcurrentBlock) Type {
-	// `try` and `return` inside a concurrent block unwind to the block
-	// boundary, not the enclosing fn, the same rule lambdas follow (Nomi
-	// has no non-local returns). Push the boundary
-	// before walking the body, restore on the way out.
-	prevBoundary := c.tryBoundary
-	c.tryBoundary = "concurrent"
-	defer func() { c.tryBoundary = prevBoundary }()
-	defer c.enterBoundaryExits()()
-
-	// Clear `c.returnTy` for the duration of the body. The enclosing fn's
-	// return type must not bleed into generic-call inference inside the
-	// block: a `concurrent` block's tail expression flows up via its
-	// binding's RHS, not via a `return` to the fn. Without this, an inner
-	// `Task.await(...)` (whose return type is a generic `T`) gets `T` unified
-	// against the fn's return type by checkGenericCall's "fall back to
-	// enclosing return" fixup, which is the wrong direction here — the
-	// block is a value, the fn return is the consumer of that value.
-	prevReturnTy := c.returnTy
-	c.returnTy = nil
-	defer func() { c.returnTy = prevReturnTy }()
-
 	if n.Scope != nil {
 		c.checkBlockScopeName(n.Scope)
 	} else {
@@ -3820,11 +3795,10 @@ func (c *checker) checkConcurrentBlock(n *ast.ConcurrentBlock) Type {
 	if n.Body == nil {
 		return TypeUnit
 	}
-	bodyTy := c.checkBoundaryBody(func() Type { return c.checkBlockExpecting(n.Body, nil) }, n.Line, n.Col)
-	if bodyTy == nil {
-		return TypeUnit
+	if bodyTy := c.checkBlockExpecting(n.Body, nil); bodyTy != nil {
+		return bodyTy
 	}
-	return bodyTy
+	return TypeUnit
 }
 
 // ConcurrentNeedsScopeCode tags the error at a `concurrent` block that
@@ -3866,38 +3840,25 @@ func (c *checker) blockScopeType() Type {
 	return sym.Type
 }
 
-// tryUnwind is one early-exit site's contribution to an INFERRING
-// `try` boundary (a `concurrent` block or a lambda), which is the only kind of
-// boundary whose result type is not written down anywhere.
+// tryUnwind is one `try` site's contribution to an INFERRING `try` boundary,
+// a lambda, the one kind of boundary whose result type is not written down
+// anywhere.
 //
 // Flavor is the operand's prelude enum name — a member of
 // TryOperandTypeNames — and Err is the `Result`'s error type, nil for an
 // `Option`. Line/Col locate the site so a diagnostic lands on it rather than on
-// the block.
-//
-// Assertion marks the entries that are NOT `try` sites: an `assert` inside a
-// `concurrent` block also propagates an `Err`, of `AssertionFailure`, and has
-// contributed to this accumulator since it existed. It is flagged because the
-// flavor/result check (checkInferredBoundaryFlavor) must speak only about
-// `try`: a diagnostic reading "`try` cannot propagate…" pointed at an `assert`
-// names a keyword the user did not write.
-//
-// An assertion inside a `concurrent` block exits the block as
-// `Err(AssertionFailure)`, so checkInferredBoundaryFlavor requires the
-// block's value to be a `Result`, and resolveBoundaryErr unifies its error
-// side with AssertionFailure, as checkAssertionBoundaryAt does for a `fn`.
+// the lambda.
 type tryUnwind struct {
 	Flavor    string
 	Err       Type
-	Assertion bool
 	Line, Col int
 }
 
-// checkBoundaryBody checks the body of a concurrent block or a lambda, by
-// check, with fresh return and try accumulators. check answers
-// the body's type. Explicit returns and fallthrough determine its result;
-// try propagation must fit that result. Nested boundaries isolate both kinds
-// of exit. line/col anchor the conflict diagnostic.
+// checkBoundaryBody checks the body of a lambda by check, with fresh return
+// and try accumulators. check answers the body's type. Explicit returns and
+// fallthrough determine its result; try propagation must fit that result.
+// Nested boundaries isolate both kinds of exit. line/col anchor the conflict
+// diagnostic.
 func (c *checker) checkBoundaryBody(check func() Type, line, col int) Type {
 	prev := c.tryUnwinds
 	prevReturns := c.returnUnwinds
@@ -4052,7 +4013,7 @@ func (c *checker) recordBoundaryReturn(n *ast.Return, ty Type) {
 
 // resolveBoundaryErr applies spec §11's boundary rule to a boundary that
 // INFERS its own result, which is the half checkTryBoundary cannot answer: a
-// `concurrent` block and a lambda declare no result type, so the rule is
+// lambda declares no result type, so the rule is
 // checked against the result the body produced.
 //
 // bodyTy is the boundary's body/result type; unwinds are its `try` sites.
@@ -4067,7 +4028,7 @@ func (c *checker) recordBoundaryReturn(n *ast.Return, ty Type) {
 //     accumulated error types are unified together, then bound into the
 //     result's error side when it is still an unresolved variable, or
 //     validated against it when it is already concrete. This direction is why
-//     `Ok(f()?)` in a `concurrent` block needs no annotation.
+//     `Ok(try f())` ending a lambda needs no annotation.
 //
 // A boundary with no `try` sites, and a nil bodyTy, pass through unchanged.
 func (c *checker) resolveBoundaryErr(bodyTy Type, unwinds []tryUnwind, line, col int) Type {
@@ -4079,9 +4040,7 @@ func (c *checker) resolveBoundaryErr(bodyTy Type, unwinds []tryUnwind, line, col
 		return bodyTy
 	}
 	// Only a `Result` boundary has an error side to resolve. An `Option` one
-	// accumulated no error types, and a non-enum result reaches here only when
-	// every accumulated entry was an ASSERTION (which the flavor check waves
-	// through by design), so `rt` may legitimately be nil.
+	// accumulated no error types.
 	if !resultIsEnum || !isStdType(rt, stdResultType) || len(rt.TypeArgs) != 2 {
 		return bodyTy
 	}
@@ -4152,48 +4111,20 @@ func (c *checker) checkInferredBoundaryFlavor(bodyTy Type, rt *EnumType, resultI
 	if resolved == Type(TypeInfallible) {
 		return false
 	}
-	// An assertion exits its boundary as `Err(AssertionFailure)`, like a
-	// `try`, so a `concurrent` block holding one must produce a `Result`.
-	// Its error side is unified with AssertionFailure below.
-	if !resultIsEnum || !isStdType(rt, stdResultType) {
-		for _, u := range unwinds {
-			if u.Assertion {
-				c.addError(u.Line, u.Col, fmt.Sprintf(
-					"an assertion inside a concurrent block exits the block with Err(AssertionFailure), "+
-						"but the block's value is %s: end the block with a Result<_, AssertionFailure> "+
-						"(`Ok(...)`), or move the assertion out of the block", bodyTy))
-				return false
-			}
-		}
-	}
-	// Only `try` sites are policed below.
-	tries := make([]tryUnwind, 0, len(unwinds))
-	for _, u := range unwinds {
-		if !u.Assertion {
-			tries = append(tries, u)
-		}
-	}
-	if len(tries) == 0 {
-		return true
-	}
-	kind := "lambda"
-	if c.tryBoundary == "concurrent" {
-		kind = "concurrent block"
-	}
 	if !resultIsEnum || !isTryOperandName(rt.Name) {
-		u := tries[0]
+		u := unwinds[0]
 		c.addError(u.Line, u.Col, fmt.Sprintf(
-			"`try` cannot propagate %s %s out of a %s whose result is %s: the %s must produce a Result or an Option",
-			ArticleFor(u.Flavor), u.Flavor, kind, bodyTy, kind))
+			"`try` cannot propagate %s %s out of a lambda whose result is %s: the lambda must produce a Result or an Option",
+			ArticleFor(u.Flavor), u.Flavor, bodyTy))
 		return false
 	}
-	for _, u := range tries {
+	for _, u := range unwinds {
 		if u.Flavor == rt.Name {
 			continue
 		}
 		c.addError(u.Line, u.Col, fmt.Sprintf(
-			"`try` on %s %s cannot propagate out of a %s whose result is %s: the %s must produce %s %s",
-			ArticleFor(u.Flavor), u.Flavor, kind, bodyTy, kind, ArticleFor(u.Flavor), u.Flavor))
+			"`try` on %s %s cannot propagate out of a lambda whose result is %s: the lambda must produce %s %s",
+			ArticleFor(u.Flavor), u.Flavor, bodyTy, ArticleFor(u.Flavor), u.Flavor))
 		return false
 	}
 	return true
@@ -4256,14 +4187,7 @@ func (c *checker) checkAssertionSubject(n *ast.Assertion, ty Type) Type {
 		c.subtestsRowAsserts = true
 		return successTy
 	}
-	if c.tryUnwinds != nil && c.tryBoundary != "lambda" {
-		*c.tryUnwinds = append(*c.tryUnwinds, tryUnwind{
-			Flavor: "Result", Err: c.assertionFailureType(), Assertion: true,
-			Line: n.Line, Col: n.Col,
-		})
-	} else {
-		c.checkAssertionBoundary(n, kw)
-	}
+	c.checkAssertionBoundary(n, kw)
 	return successTy
 }
 
@@ -14365,14 +14289,7 @@ func (c *checker) checkPatternDestructure(n *ast.PatternDestructure) Type {
 		c.subtestsRowAsserts = true
 		return TypeUnit
 	}
-	if c.tryUnwinds != nil && c.tryBoundary != "lambda" {
-		*c.tryUnwinds = append(*c.tryUnwinds, tryUnwind{
-			Flavor: "Result", Err: c.assertionFailureType(), Assertion: true,
-			Line: n.AssertLine, Col: n.AssertCol,
-		})
-	} else {
-		c.checkAssertionBoundaryAt(n.Line, n.Col, "assert")
-	}
+	c.checkAssertionBoundaryAt(n.Line, n.Col, "assert")
 	return TypeUnit
 }
 
@@ -16009,7 +15926,7 @@ func (c *checker) unwrapTryResult(ty Type, at, operand ast.Node) Type {
 	}
 	c.noteUnwrapped(at, "try", et.TypeArgs[0])
 	// A `try` contributes an early exit to the enclosing `try` boundary. Record
-	// it so an INFERRING boundary (concurrent block, lambda) can check its
+	// it so an INFERRING boundary (a lambda) can check its
 	// result against what the site propagates and resolve its error side. The
 	// FLAVOR is recorded for every operand — a `try` on an Option carries no
 	// error type but still constrains the boundary — and the error type only
@@ -16055,7 +15972,7 @@ func (c *checker) unwrapTryResult(ty Type, at, operand ast.Node) Type {
 //
 // Boundaries this deliberately does not police:
 //
-//   - an INFERRING boundary (`concurrent` block, lambda), signaled by a live
+//   - an INFERRING boundary (a lambda), signaled by a live
 //     `c.tryUnwinds` accumulator. resolveBoundaryErr owns those and applies
 //     the SAME three clauses from the other direction — against the result the
 //     body produced, because there is no declaration to check against.

@@ -181,8 +181,8 @@ fn fast_fail() -> Result<Int, String>
   Err("boom")
 end
 
-fn main() -> Unit
-  outcome: Result<Int, String> = concurrent scope
+fn all() -> Result<Int, String>
+  concurrent scope
     fast = Task.spawn(scope, fn -> fast_fail())
     slow1 = Task.spawn(scope, fn -> slow_task())
     slow2 = Task.spawn(scope, fn -> slow_task())
@@ -190,7 +190,10 @@ fn main() -> Unit
     rest = try Task.await(slow1) + try Task.await(slow2)
     Ok(first + rest)
   end
-  case outcome
+end
+
+fn main() -> Unit
+  case all()
     Ok(v) -> io.print("ok:" + Display.to_string(v))
     Err(e) -> io.print("err:" + e)
   end

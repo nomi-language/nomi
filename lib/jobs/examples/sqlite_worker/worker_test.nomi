@@ -203,7 +203,5 @@ test "a job running at shutdown is released"
             db,
             Sql"SELECT count(*) AS n FROM nomi_jobs WHERE state = 'available' AND attempt = 0",
         ) == Ok(1)
-
-        Ok(Unit)
     end
 end

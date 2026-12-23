@@ -175,8 +175,8 @@ for a scope to look after.
   of the block. An await in only one branch of an `if` does not count.
 - For a task nobody awaits, write `_ = Task.spawn(scope, fn -> ...)`. Its
   body returns `Unit`, and the block waits for it at its end.
-- `return`, `try`, `break` and `continue` in the block leave the block, as in
-  a lambda, not the function around it.
+- `return`, `try`, `break` and `continue` in the block act on the function or
+  the loop around it, as in an `if`. The block's tasks have stopped by then.
 - A function that starts tasks for its caller's block takes the block's
   scope as a parameter, `scope: TaskScope`.
 
@@ -194,8 +194,9 @@ A task can go wrong in two ways. It can return an `Err`, or it can trap.
 An `Err` is an ordinary value, so `Task.await` gives it to you like any other
 result, and you decide what to do with it.
 
-If you put `try` in front of the await, an `Err` leaves the block. The block
-stops its other tasks and returns that `Err`:
+If you put `try` in front of the await, an `Err` returns from the function
+the block is in, as `try` does anywhere. The block stops its other tasks
+first:
 
 ```nomi-run
 import
@@ -205,16 +206,17 @@ import
 end
 
 fn main()
-    outcome =
-        concurrent scope
-            short = Task.spawn(scope, short_fail)
-            long = Task.spawn(scope, long_sleep)
-            n = try Task.await(short)
-            _ = try Task.await(long)
-            Ok(n)
-        end
+    dbg run_both()
+end
 
-    dbg outcome
+fn run_both() -> Result<Int, String>
+    concurrent scope
+        short = Task.spawn(scope, short_fail)
+        long = Task.spawn(scope, long_sleep)
+        n = try Task.await(short)
+        _ = try Task.await(long)
+        Ok(n)
+    end
 end
 
 fn short_fail() -> Result<Int, String>
@@ -231,7 +233,7 @@ end
 dbg line 17: outcome = Err("boom")
 -->
 
-The block returns after about 10 ms. It doesn't wait five seconds for `long`,
+`run_both` returns after about 10 ms. It doesn't wait five seconds for `long`,
 because `long` was stopped.
 
 The order of the awaits matters. The block only finds out about an `Err` when

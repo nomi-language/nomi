@@ -80,7 +80,7 @@ func (d *Debugger) addDebugFuncLocked(f *ir.Func, alias string) {
 		return
 	}
 	switch f.Name() {
-	case "lambda", "concurrent", "":
+	case "lambda", "":
 		return
 	}
 	if p := f.Pos(); !p.IsValid() || p.Synthesized() {

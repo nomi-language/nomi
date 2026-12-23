@@ -175,19 +175,23 @@ fn pair_of() -> (Int, String)
   (1, "one")
 end
 
+fn fail_beside_a_sleeper() -> Result<Int, String>
+  concurrent scope
+    short = Task.spawn(scope, fn -> short_fail())
+    long = Task.spawn(scope, fn -> long_sleep())
+    first = try Task.await(short)
+    Task.await(long)
+    Ok(first)
+  end
+end
+
 group "sibling cancellation under a virtual clock"
   clock Clock.Virtual
 
   test "a short-circuit cancels its siblings instead of waiting for them"
     before = Instant.now()
 
-    outcome = concurrent scope
-      short = Task.spawn(scope, fn -> short_fail())
-      long = Task.spawn(scope, fn -> long_sleep())
-      first = try Task.await(short)
-      Task.await(long)
-      Ok(first)
-    end
+    outcome = fail_beside_a_sleeper()
 
     elapsed = Instant.to_seconds(Instant.now()) - Instant.to_seconds(before)
 
@@ -199,7 +203,7 @@ group "sibling cancellation under a virtual clock"
   test "a failing pattern over a concurrent block shows its definition"
     outcome = concurrent scope
       short = Task.spawn(scope, fn -> short_fail())
-      Ok(try Task.await(short))
+      Task.await(short)
     end
 
     assert Ok(n) = outcome

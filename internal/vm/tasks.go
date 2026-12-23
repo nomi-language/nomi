@@ -174,36 +174,56 @@ func nullary(name string, args []any) (*functionValue, error) {
 	return f, nil
 }
 
-// concurrentHost runs a block's body inside a new scope and exits the scope
-// on every path: it cancels what is still running and waits for it. When
-// the body returns a value, and only then, the scope first lets the tasks
-// `_ = Task.spawn` and `TaskScope.start_serving?` started finish (rt.ScopeFinish); a
-// body that failed, or a cancellation unwinding through it, skips that. A
-// block that binds a name (`concurrent scope`) lowers to a body of one
-// parameter, which takes the block's rt.TaskScope.
-func concurrentHost(m *Machine, pos ir.Pos, args []any) (any, error) {
+// openBlockHost opens a `concurrent` block's scope and answers it as the
+// scope the builder stores for the block's extent (storeScope), so the body
+// runs on the block's frame. closeBlockHost, registered as a deferred call
+// right after, ends it on every path out of the block.
+func openBlockHost(m *Machine, _ ir.Pos, args []any) (any, error) {
+	if len(args) != 0 {
+		return nil, fmt.Errorf("vm: concurrent: expected no operand, got %d", len(args))
+	}
+	return &scopeValue{runtime: rt.EnterScope(m.hostFrame)}, nil
+}
+
+// blockOperand is the open block a crossing named name takes.
+func blockOperand(name string, args []any) (*scopeValue, error) {
 	if len(args) != 1 {
-		return nil, fmt.Errorf("vm: concurrent: expected one operand, got %d", len(args))
+		return nil, fmt.Errorf("vm: %s: expected one operand, got %d", name, len(args))
 	}
-	f, ok := args[0].(*functionValue)
-	if !ok || f.arity > 1 {
-		return nil, fmt.Errorf("vm: concurrent: the operand must be a function of no parameter or of the block's TaskScope")
+	block, ok := args[0].(*scopeValue)
+	if !ok {
+		return nil, fmt.Errorf("vm: %s: the operand is %T, not an open block", name, args[0])
 	}
-	scope := rt.EnterScope(m.hostFrame)
+	return block, nil
+}
+
+// blockScopeHost answers the rt.TaskScope of an open block, the value the
+// name in `concurrent scope` holds.
+func blockScopeHost(_ *Machine, _ ir.Pos, args []any) (any, error) {
+	block, err := blockOperand("concurrent.scope", args)
+	if err != nil {
+		return nil, err
+	}
+	return rt.TaskScopeOfBlock(block.runtime), nil
+}
+
+// closeBlockHost ends a block: it cancels what is still running and waits
+// for it. Unless a failure is leaving the block (scopeValue.failed), the
+// scope first lets the tasks `_ = Task.spawn` and `TaskScope.start_serving?`
+// started finish (rt.ScopeFinish).
+func closeBlockHost(m *Machine, pos ir.Pos, args []any) (any, error) {
+	block, err := blockOperand("concurrent.end", args)
+	if err != nil {
+		return nil, err
+	}
 	site := siteOf(nil, pos)
-	var bodyArgs []any
-	if f.arity == 1 {
-		bodyArgs = []any{rt.TaskScopeOfBlock(scope)}
-	}
-	v, err := func() (any, error) {
-		defer rt.ScopeExit(scope, site)
-		v, err := m.apply(f, bodyArgs, scope)
-		if err == nil {
-			err = rtFault(func() { rt.ScopeFinish(scope, site) })
+	err = rtFault(func() {
+		defer rt.ScopeExit(block.runtime, site)
+		if !block.failed {
+			rt.ScopeFinish(block.runtime, site)
 		}
-		return v, err
-	}()
-	return m.settled(v, err)
+	})
+	return m.settled(rt.Unit{}, err)
 }
 
 // taskHost adapts the task operations that take one handle.

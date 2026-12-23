@@ -65,7 +65,7 @@ end
 		src(both, group("boot(Startup{})")),
 		src(defaulted, group("boot()")),
 		src(defaulted, group("boot(Startup{})")),
-		src(scope, "test \"t\"\n  concurrent s\n    assert boot(s) is Ok(_)\n    Ok(Unit)\n  end\nend\n"),
+		src(scope, "test \"t\"\n  concurrent s\n    assert boot(s) is Ok(_)\n  end\nend\n"),
 	} {
 		expectNoErrorsT(t, buildProjectForDefaultConfig(src))
 	}

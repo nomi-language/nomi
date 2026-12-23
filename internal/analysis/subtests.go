@@ -127,13 +127,6 @@ func (c *checker) checkSubtestsName(name ast.Node) {
 // checkSubtestsBoundary places the statement as an assertion is placed: its
 // failure leaves the activation it is written in.
 func (c *checker) checkSubtestsBoundary(n *ast.Subtests) {
-	if c.tryUnwinds != nil && c.tryBoundary != "lambda" {
-		*c.tryUnwinds = append(*c.tryUnwinds, tryUnwind{
-			Flavor: "Result", Err: c.assertionFailureType(), Assertion: true,
-			Line: n.Line, Col: n.Col,
-		})
-		return
-	}
 	c.checkAssertionBoundaryAt(n.Line, n.Col, "subtests")
 }
 

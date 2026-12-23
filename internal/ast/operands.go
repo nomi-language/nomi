@@ -97,7 +97,7 @@ var operandFields = map[string]map[string]operandRule{
 	"Binary":           {"Left": evalNow, "Right": rightOperand},
 	"Call":             {"Func": calleeOperand, "Args": evalNow, "TypeArgs": evalNames},
 	"Case":             {"Value": evalNow, "Branches": evalLater},
-	"ConcurrentBlock":  {"Scope": evalNames, "Body": evalLater},
+	"ConcurrentBlock":  {"Scope": evalNames, "Body": evalScoped},
 	"Dbg":              {"Expr": evalNow},
 	"FieldAccess":      {"Object": evalNow, "Field": evalNames},
 	"GroupedExpr":      {"Expr": evalNow},

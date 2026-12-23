@@ -192,19 +192,23 @@ fn short_fail() -> Result<Int, String>
   Err("boom")
 end
 
+fn fail_beside_a_sleeper() -> Result<Int, String>
+  concurrent scope
+    short = Task.spawn(scope, fn -> short_fail())
+    long = Task.spawn(scope, fn -> long_sleep())
+    first = try Task.await(short)
+    Task.await(long)
+    Ok(first)
+  end
+end
+
 group "virtual clock"
   clock Clock.Virtual
 
   test "a short-circuit cancels its siblings"
     before = Instant.now()
 
-    outcome = concurrent scope
-      short = Task.spawn(scope, fn -> short_fail())
-      long = Task.spawn(scope, fn -> long_sleep())
-      first = try Task.await(short)
-      Task.await(long)
-      Ok(first)
-    end
+    outcome = fail_beside_a_sleeper()
 
     elapsed = Instant.to_seconds(Instant.now()) - Instant.to_seconds(before)
     failed: Result<Int, String> = Err("boom")
@@ -222,8 +226,8 @@ end
 `
 
 // concurrent_runtime_test.nomi's virtual-clock group, less its pattern
-// assertion: Instant.now reads the bubble's clock and a concurrent block runs
-// in the case.
+// assertion: Instant.now reads the bubble's clock, and a `try` in a block
+// returns from the function the case calls.
 func TestIRGroupGaps_InstantNowAndConcurrentBlocks(t *testing.T) {
 	run := irTestGroupVM(t, irGroupGapsClockSource, 2)
 	if run.vm.exit != 0 {

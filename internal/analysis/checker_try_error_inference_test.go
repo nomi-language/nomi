@@ -19,19 +19,21 @@ func expectClean(t *testing.T, errs []analysis.TypeError) {
 	t.Fatalf("expected no diagnostics, got %d:\n  %s", len(errs), strings.Join(msgs, "\n  "))
 }
 
-// A `concurrent` block whose tail is `Ok(Task.await(x)?)` infers the error
-// side of its Result from the `?` site (here `String`), so a downstream
-// String use of the Err binding type-checks without an annotation.
-func TestTryErrInference_ConcurrentBlockInfersResultErr(t *testing.T) {
+// A lambda whose block's value is `Ok(try Task.await(x))` infers the error
+// side of its Result from the `try` in the block (here `String`), so a
+// downstream String use of the Err binding type-checks without an annotation.
+func TestTryErrInference_LambdaAroundABlockInfersResultErr(t *testing.T) {
 	src := `fn short_fail() -> Result<Int, String>
   Err("boom")
 end
 fn demo() -> String
-  outcome = concurrent scope
-    x = Task.spawn(scope, fn -> short_fail())
-    Ok(try Task.await(x))
+  f = fn ->
+    concurrent scope
+      x = Task.spawn(scope, fn -> short_fail())
+      Ok(try Task.await(x))
+    end
   end
-  case outcome
+  case f()
     Ok(n) -> "ok"
     Err(e) -> e + "!"
   end
@@ -66,14 +68,16 @@ fn b() -> Result<Int, Int>
   Ok(2)
 end
 fn demo() -> Int
-  outcome = concurrent scope
-    x = Task.spawn(scope, fn -> a())
-    y = Task.spawn(scope, fn -> b())
-    r1 = try Task.await(x)
-    r2 = try Task.await(y)
-    Ok(r1 + r2)
+  f = fn ->
+    concurrent scope
+      x = Task.spawn(scope, fn -> a())
+      y = Task.spawn(scope, fn -> b())
+      r1 = try Task.await(x)
+      r2 = try Task.await(y)
+      Ok(r1 + r2)
+    end
   end
-  case outcome
+  case f()
     Ok(n) -> n
     Err(_) -> 0
   end
@@ -82,17 +86,19 @@ end`
 }
 
 // An `Option`-flavored boundary is unaffected: `?` on an `Option` carries no
-// error type, so nothing is accumulated and the block infers `Option<T>`.
+// error type, so nothing is accumulated and the lambda infers `Option<T>`.
 func TestTryErrInference_OptionBoundaryUnaffected(t *testing.T) {
 	src := `fn find() -> Option<Int>
   Some(1)
 end
 fn demo() -> Int
-  outcome = concurrent scope
-    x = Task.spawn(scope, fn -> find())
-    Some(try Task.await(x))
+  f = fn ->
+    concurrent scope
+      x = Task.spawn(scope, fn -> find())
+      Some(try Task.await(x))
+    end
   end
-  case outcome
+  case f()
     Some(n) -> n
     None -> 0
   end

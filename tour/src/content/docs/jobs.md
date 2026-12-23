@@ -139,7 +139,6 @@ test "a receipt job runs once it is enqueued"
         _ = must jobs.enqueue(store, Fake.new(scope), receipt_job, 42)
         ran = testing.run_queued(store, [receipt_job])
         assert ran |> Iter.map(fn run -> run.answer) |> Iter.to_list() == [Ok(Unit)]
-        Ok(Unit)
     end
 end
 ```

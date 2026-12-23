@@ -79,8 +79,9 @@ end
 	assertVirtualized(t, elapsed, "an unawaited nested task waited for at block end")
 }
 
-// A nested task's failure fails the task that awaits it, which fails the
-// block, and the block's other tasks are canceled.
+// A nested task's failure fails the task that awaits it, whose Err a
+// `try` in the block returns from the function once the block's other tasks
+// are canceled.
 func TestNestedSpawn_FailurePropagatesToTheBlock(t *testing.T) {
 	src := `
 import std::tasks.{Task, TaskScope}
@@ -102,14 +103,17 @@ fn outer(scope: TaskScope) -> Result<Int, String>
   Ok(try Task.await(inner))
 end
 
-fn main() -> Unit
-  outcome: Result<Int, String> = concurrent scope
+fn both() -> Result<Int, String>
+  concurrent scope
     parent = Task.spawn(scope, fn -> outer(scope))
     sibling = Task.spawn(scope, fn -> slow())
     first = try Task.await(parent)
     Ok(first + try Task.await(sibling))
   end
-  case outcome
+end
+
+fn main() -> Unit
+  case both()
     Ok(v) -> io.print("ok:" + Display.to_string(v))
     Err(e) -> io.print("err:" + e)
   end

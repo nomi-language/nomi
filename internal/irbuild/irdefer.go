@@ -81,13 +81,19 @@ func (bl *irScalarBuilder) deferCall(t *ast.Defer, scope *irDeferScope) bool {
 		bl.g.dc.note("a deferred call to a function that answers no value")
 		return false
 	}
-	bl.defers++
-	if d := bl.b.DeferLastCall(bl.g.irNodePos(t), bl.defers); t.OnError {
+	if d := bl.registerDefer(scope, t); t.OnError {
 		d.SetOnError()
 	}
-	scope.ids = append(scope.ids, bl.defers)
 	bl.irDiscardStmtUnit(t)
 	return true
+}
+
+// registerDefer makes the call the current block appended last a deferred
+// one, registered in scope at the node at.
+func (bl *irScalarBuilder) registerDefer(scope *irDeferScope, at ast.Node) *ir.Defer {
+	bl.defers++
+	scope.ids = append(scope.ids, bl.defers)
+	return bl.b.DeferLastCall(bl.g.irNodePos(at), bl.defers)
 }
 
 // scopedBlock lowers a block statement, `{ ... }`, with no destination: a Go
@@ -146,9 +152,10 @@ func (bl *irScalarBuilder) openWithScope(root bool) *irWithScope {
 }
 
 // closeWithScope restores, at a block's normal exit, the scope its first
-// `with` saved.
+// `with` saved. A block that every path leaves early has no normal exit (the
+// builder stands in a block no edge reaches), and nothing to restore.
 func (bl *irScalarBuilder) closeWithScope(ws *irWithScope, at ast.Node) {
-	if ws == nil || !ws.opened {
+	if ws == nil || !ws.opened || !ir.Reachable(bl.f)[bl.b.ID()] {
 		return
 	}
 	bl.b.Append(ir.NewStoreScope(bl.g.irNodePos(at), bl.g.irTypes().Symbol(irScopeHandle{}, "$scope"), ws.saved))
@@ -167,10 +174,21 @@ func (bl *irScalarBuilder) withStmt(w *ast.With, ws *irWithScope) bool {
 		return false
 	}
 	if !ws.root && !ws.opened {
-		ws.saved = bl.f.NewTemp()
-		bl.f.SetType(ws.saved, ir.NewHandleType(bl.g.irTypes().Symbol(irScopeHandle{}, "Scope")))
-		bl.b.Append(ir.NewRefScope(bl.g.irNodePos(w), ws.saved, bl.g.irTypes().Symbol(irScopeHandle{}, "$scope")))
-		ws.opened = true
+		bl.saveScope(ws, w)
 	}
 	return bl.appFieldStore(w)
+}
+
+// saveScope reads the running scope at the node at into ws, which
+// closeWithScope restores it from.
+func (bl *irScalarBuilder) saveScope(ws *irWithScope, at ast.Node) {
+	ws.saved = bl.f.NewTemp()
+	bl.f.SetType(ws.saved, bl.g.scopeHandleType())
+	bl.b.Append(ir.NewRefScope(bl.g.irNodePos(at), ws.saved, bl.g.irTypes().Symbol(irScopeHandle{}, "$scope")))
+	ws.opened = true
+}
+
+// scopeHandleType is the type of a saved scope's temporary.
+func (g *gen) scopeHandleType() *ir.ValType {
+	return ir.NewHandleType(g.irTypes().Symbol(irScopeHandle{}, "Scope"))
 }

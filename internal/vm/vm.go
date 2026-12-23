@@ -474,7 +474,9 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 	m.hosts = map[string]intrinsic{
 		"Result.map_err":           {fn: resultMapErrHost, pure: true},
 		"Option.to_result":         {fn: optionToResultHost, pure: true},
-		"concurrent":               {fn: concurrentHost, world: inside, held: true},
+		"concurrent":               {fn: openBlockHost, world: inside, held: true},
+		"concurrent.scope":         {fn: blockScopeHost, world: inside, held: true, written: "concurrent"},
+		"concurrent.end":           {fn: closeBlockHost, world: inside, held: true, written: "concurrent"},
 		"Task.spawn":               {fn: spawnHost("Task.spawn", spawnTask), world: outside, std: "tasks"},
 		"Task.spawn_with_timeout":  {fn: spawnHost("Task.spawn_with_timeout", spawnWithTimeout), world: outside, std: "tasks"},
 		"Task.await":               {fn: taskHost("Task.await"), world: inside, held: true},
@@ -1476,7 +1478,7 @@ func (f *functionValue) OpaqueText() string {
 			name = name[i+1:]
 		}
 		return rt.FunctionRowText(name)
-	case f.body.Name() == "lambda" || f.body.Name() == "concurrent":
+	case f.body.Name() == "lambda":
 		return "<func: <lambda>>"
 	}
 	return "<builtin: " + f.body.Name() + ">"

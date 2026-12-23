@@ -174,6 +174,24 @@ func (m *Machine) isBootFunc(f *ir.Func) bool {
 	return false
 }
 
+// closeBlocks ends the `concurrent` blocks a boot returns out of: it runs
+// the deferred calls registered since the outermost of them opened, as any
+// other function's exit does. What was registered before is the app's
+// cleanup, and stays.
+func (m *Machine) closeBlocks(fr *frame) error {
+	for i, d := range fr.deferred {
+		if d.block() == nil {
+			continue
+		}
+		app := fr.deferred[:i:i]
+		fr.deferred = fr.deferred[i:]
+		defer func() { fr.deferred = app }()
+		_, err := m.unwindDefers(fr, nil, nil, nil)
+		return err
+	}
+	return nil
+}
+
 // deferToBootCleanup hands a boot's pending deferred calls to rt's boot
 // cleanup instead of running them as boot answers: a `defer` in boot is the
 // app's cleanup and runs when the app ends (the program exits, or a test case
@@ -237,8 +255,15 @@ func storeAppField(fr *frame, n *ir.Store) error {
 }
 
 // scopeValue is the running scope a RefScope read: the activation's runtime
-// frame, whose lineage holds the app fields in force.
-type scopeValue struct{ runtime *rt.Frame }
+// frame, whose lineage holds the app fields in force. It is also what a
+// `concurrent` block's opening answers: the frame the block's body runs on
+// (openBlockHost).
+type scopeValue struct {
+	runtime *rt.Frame
+	// failed says a failure or a cancellation is leaving the block, which
+	// its end (closeBlockHost) then only cancels.
+	failed bool
+}
 
 // OpaqueText makes the handle an rt.Opaque; no Nomi value holds one.
 func (*scopeValue) OpaqueText() string { return "<scope>" }

@@ -220,27 +220,27 @@ end`
 		"`try` on an Option cannot propagate out of a function returning Result<Int, String>")
 }
 
-// An INFERRING boundary keeps its own regime: resolveBoundaryErr binds or
-// validates the block's error side from the accumulated `?` sites, and
-// checkTryBoundary must not also report against the enclosing fn's
-// declaration. Regression guard for the gate.
-func TestTryBoundary_ConcurrentBlockKeepsItsOwnRegime(t *testing.T) {
-	src := `fn short_fail() -> Result<Int, Int>
-  Err(7)
+// A `concurrent` block is no boundary: a `try` in it is held to the
+// function around the block, whatever the block's own value is.
+func TestTryBoundary_ConcurrentBlockIsNoBoundary(t *testing.T) {
+	const fail = `fn short_fail() -> Result<Int, String>
+  Err("boom")
 end
-fn demo() -> String
-  outcome = concurrent scope
+`
+	block := func(result, value string) string {
+		return fail + "fn demo() -> " + result + `
+  n = concurrent scope
     x = Task.spawn(scope, fn -> short_fail())
-    Ok(try Task.await(x))
+    try Task.await(x)
   end
-  case outcome
-    Ok(n) -> "ok"
-    Err(e) -> Int.to_string(e)
-  end
+  ` + value + `
 end`
-	errs := analyzeConcurrent(src)
-	expectNoConcurrentError(t, errs, "`try` error type mismatch")
-	expectNoConcurrentError(t, errs, "cannot propagate")
+	}
+	expectClean(t, analyzeConcurrent(block("Result<Int, String>", "Ok(n + 1)")))
+	expectConcurrentError(t, analyzeConcurrent(block("Unit", "_ = n")),
+		"`try` cannot propagate a Result out of a function returning Unit: the enclosing function must return a Result or an Option")
+	expectConcurrentError(t, analyzeConcurrent(block("Option<Int>", "Some(n)")),
+		"`try` on a Result cannot propagate out of a function returning Option<Int>")
 }
 
 // THE INFERRING HALF. A lambda declares no result, so there is nothing to
@@ -313,21 +313,27 @@ end`
 		"`try` on an Option cannot propagate out of a lambda whose result is Result")
 }
 
-// A `concurrent` block whose tail is not a Result/Option is the same violation
-// through the other inferring boundary, and the diagnostic says so.
-func TestTryBoundary_ConcurrentBlockResultCannotHoldIt(t *testing.T) {
-	src := `fn short_fail() -> Result<Int, String>
+// A `try` in a block in a lambda is held to the lambda, whose result is what
+// the block's value and the `try`s in it make it.
+func TestTryBoundary_ConcurrentBlockInALambda(t *testing.T) {
+	src := func(value string) string {
+		return `fn short_fail() -> Result<Int, String>
   Err("boom")
 end
-fn demo() -> Int
-  outcome = concurrent scope
-    x = Task.spawn(scope, fn -> short_fail())
-    try Task.await(x)
+fn demo() -> Unit
+  f = fn ->
+    concurrent scope
+      x = Task.spawn(scope, fn -> short_fail())
+      n = try Task.await(x)
+      ` + value + `
+    end
   end
-  outcome
+  _ = f()
 end`
-	expectConcurrentError(t, analyzeConcurrent(src),
-		"`try` cannot propagate a Result out of a concurrent block whose result is Int")
+	}
+	expectClean(t, analyzeConcurrent(src("Ok(n)")))
+	expectConcurrentError(t, analyzeConcurrent(src("n")),
+		"`try` cannot propagate a Result out of a lambda whose result is Int")
 }
 
 // A callback whose body only `break`s still has a result: `break value` is
@@ -397,11 +403,10 @@ end`
 	expectNoConcurrentError(t, analyzeConcurrentRaw(src), "cannot propagate")
 }
 
-// An `assert` inside a `concurrent` block exits the block as
-// Err(AssertionFailure), like a `?`, so a block whose value is not a
-// Result has nowhere to send the failure and is an error at the assertion.
-// The diagnostic names the assertion, not a `?` the user did not write.
-func TestTryBoundary_AssertionInAConcurrentBlockNeedsAResult(t *testing.T) {
+// An `assert` in a `concurrent` block returns Err(AssertionFailure) from the
+// function around the block, as one in an `if` does, so a function that
+// returns no such Result is refused at the assertion.
+func TestTryBoundary_AssertionInAConcurrentBlockIsTheFunctions(t *testing.T) {
 	src := `fn demo() -> Int
   v = concurrent scope
     assert 1 == 1
@@ -410,21 +415,22 @@ func TestTryBoundary_AssertionInAConcurrentBlockNeedsAResult(t *testing.T) {
   v
 end`
 	errs := analyzeConcurrentRaw(src)
-	expectConcurrentError(t, errs, "an assertion inside a concurrent block exits the block with Err(AssertionFailure), but the block's value is Int")
+	expectConcurrentError(t, errs, "`assert` can return AssertionFailure, but the enclosing function returns Int")
 	expectNoConcurrentError(t, errs, "cannot propagate")
 	expectNoConcurrentError(t, errs, "`try` error type mismatch")
 }
 
-// A block producing Result<_, AssertionFailure> holds its assertions; one
-// producing another error type is the try boundary's own mismatch.
-func TestTryBoundary_AssertionInAResultConcurrentBlock(t *testing.T) {
+// A function returning Result<_, AssertionFailure> holds the assertions in its
+// block, whose own value may be anything; one with another error type does not.
+func TestTryBoundary_AssertionInABlockOfAnAssertingFunction(t *testing.T) {
 	ok := `import std::assertions.{AssertionFailure}
 
 fn demo() -> Result<Int, AssertionFailure>
-  concurrent scope
+  n = concurrent scope
     assert 1 == 1
-    Ok(2)
+    2
   end
+  Ok(n)
 end`
 	errs := analyzeConcurrentRaw(ok)
 	expectNoConcurrentError(t, errs, "assertion")
@@ -435,5 +441,6 @@ end`
     Ok(2)
   end
 end`
-	expectConcurrentError(t, analyzeConcurrentRaw(bad), "AssertionFailure")
+	expectConcurrentError(t, analyzeConcurrentRaw(bad),
+		"`assert` can return AssertionFailure, but the enclosing function returns Result<_, String>")
 }

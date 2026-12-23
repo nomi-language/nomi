@@ -38,9 +38,8 @@ func (s IterSignals) Words() string {
 }
 
 // FuncIterSignals is the `break` and `continue` fd's own scope uses. The
-// bodies of the functions it builds (a lambda, a nested `fn`)
-// and a `concurrent` block are not its scope: a signal there is theirs, or
-// an error.
+// bodies of the functions it builds (a lambda, a nested `fn`) are not its
+// scope: a signal there is theirs, or an error.
 func FuncIterSignals(fd *ast.FuncDef) IterSignals {
 	if fd == nil || fd.Body == nil {
 		return IterSignals{}
@@ -66,7 +65,7 @@ func OwnScopeSignals(n ast.Node) IterSignals {
 			s.Break = true
 		case *ast.Continue:
 			s.Continue = true
-		case *ast.Lambda, *ast.FuncDef, *ast.ConcurrentBlock:
+		case *ast.Lambda, *ast.FuncDef:
 			return false
 		}
 		return true

@@ -380,6 +380,5 @@ test "two processes that migrate one Postgres database at once run each migratio
         db = must postgres.connect(scope, url)
         defer sql.close_quietly(db)
         assert count(db, "t") == Ok(1)
-        Ok(Unit)
     end
 end

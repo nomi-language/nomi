@@ -98,10 +98,10 @@ end
 
 fn handle_order(id: Int) -> Result<String, String>
     (customer, price) =
-        try concurrent scope
+        concurrent scope
             customer = Task.spawn(scope, fn -> fetch_customer(id))
             price = Task.spawn(scope, fn -> fetch_price(id))
-            Ok((try Task.await(customer), try Task.await(price)))
+            (try Task.await(customer), try Task.await(price))
         end
 
     response = "${customer} pays ${price}"
@@ -134,14 +134,10 @@ dbg line 20: second = Err("no customer 2")
 Both lookups can fail, so each returns a `Result`, and each `Task.await` has
 a `try`.
 
-Order 2 has no customer, so `fetch_customer` returns an `Err`. Two things
-then happen:
-
-1. The `try` on the await leaves the block with that `Err`.
-2. The `try` in front of the block returns it from `handle_order`.
-
-`handle_order` never reaches the audit line, so no audit is recorded for
-order 2.
+Order 2 has no customer, so `fetch_customer` returns an `Err`. The `try` on
+that await returns it from `handle_order`, once the block's other task has
+stopped. `handle_order` never reaches the audit line, so no audit is recorded
+for order 2.
 
 ## One scope for the program
 

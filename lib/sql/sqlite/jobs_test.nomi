@@ -62,8 +62,6 @@ test "the store passes std/jobs/testing's conformance suite"
         end)
 
         assert broken == []
-
-        Ok(Unit)
     end
 end
 
@@ -82,8 +80,6 @@ test "the store passes the conformance suite over two connections to a file"
         end)
 
         assert broken == []
-
-        Ok(Unit)
     end
 end
 
@@ -93,8 +89,6 @@ test "install is idempotent"
         _ = must jobs.enqueue(store, db, noop, 1)
         assert sqlite::jobs.install(db) == Ok(Unit)
         assert count(db, Sql"SELECT count(*) AS n FROM nomi_jobs") == Ok(1)
-
-        Ok(Unit)
     end
 end
 
@@ -112,8 +106,6 @@ test "a store over a missing table says how to create it"
         assert store_error(
             sqlite::jobs.store(scope, db)
         ) == "database error SQLITE_ERROR: sqlite::jobs: the table nomi_jobs_schedules does not exist. Call sqlite::jobs.install(conn) before sqlite::jobs.store, or create them in a migration from lib/sql/sqlite's jobs_schema.sql."
-
-        Ok(Unit)
     end
 end
 
@@ -137,8 +129,6 @@ test "a failure is kept on the row with its attempt"
         row = must Iter.first(rows)
         assert Row.get<String>(row, "error") == Ok("boom")
         assert Row.get<Int>(row, "attempt") == Ok(1)
-
-        Ok(Unit)
     end
 end
 
@@ -164,8 +154,6 @@ test "two connections to one file never claim the same job"
 
         assert Iter.count(claims) == 20
         assert Set.size(Iter.to_set(claims)) == 20
-
-        Ok(Unit)
     end
 end
 
@@ -209,8 +197,6 @@ test "a scheduler down across several ticks enqueues one job, for the latest"
         ]
 
         assert JobStore.last_tick(store, "hourly") == Ok(Some(nine() + Duration.hours(3)))
-
-        Ok(Unit)
     end
 end
 
@@ -232,8 +218,6 @@ test "two schedulers on connections of their own enqueue each tick once"
         assert Iter.all_match?(answers, Result.ok?)
         assert count(first, Sql"SELECT count(*) AS n FROM nomi_jobs") == Ok(5)
         assert count(first, Sql"SELECT count(DISTINCT run_at) AS n FROM nomi_jobs") == Ok(5)
-
-        Ok(Unit)
     end
 end
 
@@ -258,8 +242,6 @@ group "the store's clock"
             overdue = must sqlite::jobs.overdue(db, Duration.minutes(10))
             assert Iter.map(overdue, fn job -> job.id) |> Iter.to_list() == [id.id]
             assert sqlite::jobs.overdue(db, Duration.hours(2)) == Ok([])
-
-            Ok(Unit)
         end
     end
 
@@ -279,8 +261,6 @@ group "the store's clock"
             timer.sleep(Duration.minutes(2))
             assert JobStore.prune(store) == Ok(1)
             assert count(db, Sql"SELECT count(*) AS n FROM nomi_jobs") == Ok(1)
-
-            Ok(Unit)
         end
     end
 end
