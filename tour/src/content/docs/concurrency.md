@@ -451,7 +451,8 @@ it ([Files](/files/)).
 
 A [`Stream`](/reference/streams/) is for the case where a task should make
 the values while you handle them. You give it a function that makes the
-values, and it runs that function as a task:
+values, and it runs that function as a task. Like any task, it needs a scope
+to run in, which is `Stream.new`'s first argument:
 
 ```nomi-run
 import
