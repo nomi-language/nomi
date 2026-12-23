@@ -342,8 +342,8 @@ type cacheRun struct {
 	report []string
 }
 
-// String is the run as two runs are compared: a supervisor's retry delay is
-// drawn at random, so it reads as the expectation records read it.
+// String is the run as two runs are compared, as the expectation records read
+// it.
 func (r cacheRun) String() string {
 	return expectation.Normalize(fmt.Sprintf("exit %d\nstdout:\n%s\nstderr:\n%s", r.exit, r.stdout, r.stderr), "")
 }

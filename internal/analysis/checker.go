@@ -40,6 +40,9 @@ type checker struct {
 	// …)` (statelessLoopSlot), the one place a lambda of no parameters
 	// stands where its function type takes some.
 	statelessLoops map[*ast.Lambda]bool
+	// bootLine is the group whose `boot` line is being checked
+	// (bootLineScopeSlot), or nil.
+	bootLine *ast.TestDecl
 	// positionalReported holds each struct literal whose values without
 	// field names have been reported (reportPositionalStructLit).
 	positionalReported map[*ast.StructLit]bool
@@ -3829,12 +3832,12 @@ func (c *checker) checkConcurrentBlock(n *ast.ConcurrentBlock) Type {
 const ConcurrentNeedsScopeCode = "concurrent-needs-scope"
 
 // checkBlockScopeName types the name a `concurrent` block binds
-// (`concurrent scope`): std::tasks' `Owner`, the block's own. The builder defined it in the body's scope.
+// (`concurrent scope`): std::tasks' `TaskScope`, the block's own. The builder defined it in the body's scope.
 func (c *checker) checkBlockScopeName(id *ast.Ident) {
 	c.requireSnakeCase(id.Name, id.Line, id.Col, "binding name")
-	ty := c.blockOwnerType()
+	ty := c.blockScopeType()
 	if ty == nil {
-		c.addError(id.Line, id.Col, "the name a `concurrent` block binds is a std::tasks `Owner`, and this program has no std::tasks")
+		c.addError(id.Line, id.Col, "the name a `concurrent` block binds is a std::tasks `TaskScope`, and this program has no std::tasks")
 		return
 	}
 	if sym := c.fa.Definitions[Pos{Line: id.Line, Col: id.Col}]; sym != nil && sym.Type == nil {
@@ -3843,10 +3846,10 @@ func (c *checker) checkBlockScopeName(id *ast.Ident) {
 	c.fa.recordExprType(id, ty)
 }
 
-// blockOwnerType is std::tasks' `Owner`, from the module's own scope when
+// blockScopeType is std::tasks' `TaskScope`, from the module's own scope when
 // this file is std/tasks and from the program's stdlib otherwise, or nil.
 // Discovery builds std/tasks for a file with a named block (discovery.go).
-func (c *checker) blockOwnerType() Type {
+func (c *checker) blockScopeType() Type {
 	var scope *Scope
 	if c.fa.Origin == stdTasksKey {
 		scope = c.fa.ModuleScope
@@ -3856,7 +3859,7 @@ func (c *checker) blockOwnerType() Type {
 	if scope == nil {
 		return nil
 	}
-	sym := resolvedSymbol(scope.LookupLocal("Owner"))
+	sym := resolvedSymbol(scope.LookupLocal("TaskScope"))
 	if sym == nil {
 		return nil
 	}
@@ -4657,9 +4660,10 @@ func (c *checker) checkTestDeclWithContext(n *ast.TestDecl, contextTy Type) Type
 const refutableTestPatternMsg = "a test's pattern must match every setup value; bind it with a name or an irrefutable pattern and match it in the body"
 
 // checkTestBoot checks a group's `boot` line: a call to an entry file's boot.
-// The call is checked as an ordinary call against the boot's signature, so
-// `boot server.boot()` needs a boot with no parameter or a defaulted one, and
-// `boot server.boot(startup)` one whose parameter takes a Startup.
+// The call is checked as an ordinary call against the boot's signature, less
+// the program's scope, which the runtime passes it (bootLineScopeSlot): `boot
+// server.boot()` needs a boot with no Startup or a defaulted one, and `boot
+// server.boot(startup)` one that takes a Startup.
 func (c *checker) checkTestBoot(n *ast.TestDecl) {
 	call, ok := n.Boot.(*ast.Call)
 	if !ok {
@@ -4667,8 +4671,16 @@ func (c *checker) checkTestBoot(n *ast.TestDecl) {
 		c.checkNode(n.Boot)
 		return
 	}
+	c.bootLine = n
 	c.checkNode(call)
-	if TestGroupBoot(c.fa, n) == nil {
+	c.bootLine = nil
+	fd := TestGroupBoot(c.fa, n)
+	if params, _, ok := EntryBootParams(c.fa, fd); ok && params.Scope >= 0 {
+		if rc := c.fa.Calls[call]; rc != nil && params.Scope < len(rc.Slots) && rc.Slots[params.Scope].Fill == SlotArg {
+			c.report(errAt(call.Args[rc.Slots[params.Scope].Arg], "a group's `boot` line leaves out the scope: the runtime passes each case's boot a scope of its own"))
+		}
+	}
+	if fd == nil {
 		c.addError(n.BootLine, n.BootCol, fmt.Sprintf(
 			"`boot` in a `group` calls an entry's boot, the `fn boot` of a file that defines `fn main`, such as `boot server.boot(startup)`; %s is not one",
 			"`"+calleeText(call.Func)+"`"))
@@ -9600,6 +9612,9 @@ func (c *checker) checkPlainCall(n *ast.Call, ft *FuncType, isDispatch bool, hea
 	} else {
 		// Check argument count (skip for dispatch methods).
 		minArgs := len(ft.Params) - ft.DefaultCount
+		if c.leftOutSlot(n) >= 0 {
+			minArgs--
+		}
 		if !isDispatch && (len(n.Args) < minArgs || len(n.Args) > len(ft.Params)) {
 			if ft.DefaultCount > 0 {
 				c.report(arityError(n, n.Args, len(ft.Params), 0, fmt.Sprintf(
@@ -10296,9 +10311,9 @@ func (c *checker) firstMissingParam(call *ast.Call, args []ast.Node, slots []int
 		return missingParam{}, false
 	}
 	filled, positional := filledSlots(args, slots, pipedSlot, params, names)
-	seed := c.statelessLoopSlot(call)
+	leftOut := c.leftOutSlot(call)
 	for j := 0; j < nParams; j++ {
-		if filled[j] || defaults[j] || j == seed {
+		if filled[j] || defaults[j] || j == leftOut {
 			continue
 		}
 		decls := c.calleeParams(call.Func)
@@ -20140,8 +20155,8 @@ func (c *checker) checkStructLit(n *ast.StructLit, expected Type) Type {
 				}
 				if real.Kind == SymbolEnumVariant {
 					// An imported variant spelled bare
-					// (`import std::supervisors.Backoff.Exponential`, then
-					// `Exponential{}`): the literal builds the variant, as
+					// (`import shape.Shape.Circle`, then
+					// `Circle{}`): the literal builds the variant, as
 					// the qualified spelling does, not its constructor.
 					if et := enumOfVariantSymbol(real); et != nil {
 						return c.checkStructVariantLit(n, et, real.Name, st.Line, st.Col)

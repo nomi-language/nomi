@@ -21,10 +21,10 @@ const TaskNotSettledCode = "task-not-settled"
 const UnreadBatchCode = "unread-batch"
 
 // EscapesBlockCode tags Rule 3's error: a `Task<T>` a
-// `concurrent` block owns, or the block's own `Owner`, leaves it, or a
+// `concurrent` block owns, or the block's own `TaskScope`, leaves it, or a
 // function that captures one does.
-// Args holds what leaves, `Task<T>` or `Owner`, and for a function then the
-// name of the handle or the owner it captures.
+// Args holds what leaves, `Task<T>` or `TaskScope`, and for a function then the
+// name of the handle or the scope it captures.
 const EscapesBlockCode = "escapes-block"
 
 // CheckTaskLifetime enforces Rules 2 and 3 of the task lifetime rules
@@ -41,42 +41,43 @@ const EscapesBlockCode = "escapes-block"
 //	call of a function the program declares, does not, and neither does a
 //	settle in one branch only or inside a lambda that captures the
 //	handle. An unsettled binding is the TaskNotSettledCode error at the
-//	binding. `_ = Task.spawn(owner, body)` of a body that returns `Unit`
+//	binding. `_ = Task.spawn(scope, body)` of a body that returns `Unit`
 //	binds no handle (ResolvedCall.Unawaited); one of a body that returns a
 //	value is the error, whose message says to await the task or have its
 //	body handle its result and return `Unit`. A name bound from a
-//	`Task.spawn` of such a body on an owner read from an app field
-//	(`Config.audit`) is no handle the region settles either: `boot` made
-//	the owner, so it runs the task to its end, and the task has no result
-//	to lose. An owner in a name or a parameter may be a block's, so there
-//	the handle is settled as any other.
+//	`Task.spawn` of such a body on the program's scope, an app field read
+//	(`Config.background`) or `boot`'s own scope parameter inside `boot`, is
+//	no handle the region settles either: the scope runs the task to its
+//	end, and the task has no result to lose. A scope in any other name or
+//	parameter may be a block's, so there the handle is settled as any
+//	other.
 //
-//	Rule 3: a value the block owns, a `Task<T>` it spawned or the `Owner`
+//	Rule 3: a value the block owns, a `Task<T>` it spawned or the `TaskScope`
 //	it binds (`concurrent scope`), a function that captures one, or any
 //	composite containing one, cannot escape the block. It escapes as the
 //	block's tail, as the value of a `return` that leaves the block, and as
 //	a value a call anywhere in the block hands to another task
 //	(blockEscapes, handOffs): a value a stream emits, a change or an
 //	attempt an actor runs and an attempt's `on_undelivered`, and the value an
-//	actor starts with and its `on_stop`, `on_start` and `on_restart`,
-//	unless its owner is the block's own. Each of
+//	actor starts with and its `on_stop` and `on_start`, unless the actor
+//	is on the block's own scope. Each of
 //	these whose syntactic shape produces such a value
 //	(a direct `Task.spawn(...)` call, a reference to a Task binding
-//	declared inside the block or to the block's owner, a lambda whose body
+//	declared inside the block or to the block's scope, a lambda whose body
 //	names one of those, a name the block binds to such a function or to a
-//	value written with the block's owner in it, or a
+//	value written with the block's scope in it, or a
 //	nested `fn` that names one (bindCarriers), or a tuple, list
 //	or struct literal or a variant's construction containing any of the
 //	above, eachPart), and each whose recorded type holds a `Task`
 //	in a tuple, a list, a struct's field or a variant's payload
 //	(heldIn), is the EscapesBlockCode error `"Task<T> cannot escape
-//	its enclosing concurrent block"`, or `Owner`'s, and for a function
+//	its enclosing concurrent block"`, or `TaskScope`'s, and for a function
 //	``"this function captures `scope`, which cannot escape its enclosing
 //	concurrent block"``, or the task's. A capturing function used inside
 //	the block, passed to `Iter.each` or to `Task.spawn`, does not leave it.
-//	The type of an `Owner` says nothing of whose it is, so one leaves only
+//	The type of an `TaskScope` says nothing of whose it is, so one leaves only
 //	by the names and literals above, never by a value's type.
-//	A function that lends its block's owner (`fn group<T>(body: (Owner) -> T) -> T`)
+//	A function that lends its block's scope (`fn group<T>(body: (TaskScope) -> T) -> T`)
 //	cannot judge its own block's value, a `T`, so each use of it is judged
 //	instead, by the lambda passed and by what `T` is there (checkLent).
 //
@@ -84,8 +85,8 @@ const EscapesBlockCode = "escapes-block"
 // settled there, or returned, and a caller that binds the returned handle
 // settles it in turn. A handle `_ =` discards from `Task.spawn` of a Unit
 // body is not tracked, by the call's record (FileAnalysis.Unawaited):
-// nobody need await it. Nor is a name bound from one on an app
-// field's owner (handleCall).
+// nobody need await it. Nor is a name bound from one on the
+// program's scope (handleCall).
 func CheckTaskLifetime(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	tl := &taskLifetime{fa: fa, lent: map[*Symbol]map[string]bool{}, judged: map[Pos]bool{}}
 	for _, node := range nodes {
@@ -161,9 +162,9 @@ func (tl *taskLifetime) checkRegion(region ast.Node, result bool) []taskBinding 
 }
 
 // escape is what a value leaving a block carries out of it of what the
-// block owns: what, `Task<T>` or `Owner`, or "" for nothing. When the value
+// block owns: what, `Task<T>` or `TaskScope`, or "" for nothing. When the value
 // carries it in a function that captures it, fn is set, name is the
-// handle's or the owner's name, and at is the function value, or the name
+// handle's or the scope's name, and at is the function value, or the name
 // bound to it, that leaves.
 type escape struct {
 	what string
@@ -186,8 +187,8 @@ func (tl *taskLifetime) checkBlock(cb *ast.ConcurrentBlock, taskBindings []taskB
 }
 
 // checkLeaving applies Rule 3 to body, which owns taskBindings and scope,
-// the owner called name (nil for none): a block's body, or the body of a
-// lambda that is lent an owner (checkLent). refusal ends the message. It
+// the scope called name (nil for none): a block's body, or the body of a
+// lambda that is lent a scope (checkLent). refusal ends the message. It
 // reports whether it found an escape.
 func (tl *taskLifetime) checkLeaving(body *ast.Block, scope *Symbol, name string, taskBindings []taskBinding, refusal string) bool {
 	owned := map[*Symbol]escape{}
@@ -197,7 +198,7 @@ func (tl *taskLifetime) checkLeaving(body *ast.Block, scope *Symbol, name string
 		}
 	}
 	if scope != nil {
-		owned[scope] = escape{what: "Owner", name: name}
+		owned[scope] = escape{what: "TaskScope", name: name}
 	}
 	found := false
 	tl.bindCarriers(body, owned)
@@ -224,9 +225,9 @@ func (tl *taskLifetime) checkLeaving(body *ast.Block, scope *Symbol, name string
 		}
 		if esc.fn {
 			e.Args = append(e.Args, esc.name)
-			if esc.what == "Owner" {
+			if esc.what == "TaskScope" {
 				e.Message = fmt.Sprintf("this function captures `%s`, which %s", esc.name, refusal)
-				e.Hints = []string{fmt.Sprintf("a task started on `%s` after the block has ended is canceled; start the work inside the block, or take an `Owner` that outlives it", esc.name)}
+				e.Hints = []string{fmt.Sprintf("a task started on `%s` after the block has ended is canceled; start the work inside the block, or take a `TaskScope` that outlives it", esc.name)}
 			} else {
 				e.Message = fmt.Sprintf("this function captures the task `%s`, which %s", esc.name, refusal)
 				e.Hints = []string{fmt.Sprintf("await `%s` inside the block and capture its result", esc.name)}
@@ -237,15 +238,15 @@ func (tl *taskLifetime) checkLeaving(body *ast.Block, scope *Symbol, name string
 	return found
 }
 
-// checkLent applies Rule 3 where a function lends an owner: one that takes a
-// function of an `Owner` and answers what it answers, as `fn group<T>(body:
-// (Owner) -> T) -> T` does, whose block's value is a `T` that its own body
+// checkLent applies Rule 3 where a function lends a scope: one that takes a
+// function of a `TaskScope` and answers what it answers, as `fn group<T>(body:
+// (TaskScope) -> T) -> T` does, whose block's value is a `T` that its own body
 // cannot judge. fn names such a function, called by call or, for a nil
 // call, used as a value, and the type arguments the checker
 // instantiated it at (CallTypeArgs) say what `T` is here: one that holds a
 // `Task<T>` carries it out of the block. A lambda written as
 // the argument is checked as a block's body is, so that the error names
-// what leaves, and a function that captures the owner is found too, as is the owner
+// what leaves, and a function that captures the scope is found too, as is the scope
 // itself.
 func (tl *taskLifetime) checkLent(fn ast.Node, call *ast.Call) {
 	pos, named := calleeKey(fn)
@@ -261,7 +262,7 @@ func (tl *taskLifetime) checkLent(fn ast.Node, call *ast.Call) {
 	if len(lent) == 0 {
 		return
 	}
-	refusal := fmt.Sprintf("cannot leave the function that `%s` gives its owner to", calleeText(fn))
+	refusal := fmt.Sprintf("cannot leave the function that `%s` gives its scope to", calleeText(fn))
 	found := false
 	if call != nil {
 		for _, arg := range call.Args {
@@ -312,7 +313,7 @@ func (tl *taskLifetime) lentBy(fn ast.Node, ref *Symbol) map[string]bool {
 }
 
 // checkLentLambda checks the body of lambda, an argument of a call that
-// lends an owner, when one of its parameters is an `Owner`, and reports
+// lends a scope, when one of its parameters is a `TaskScope`, and reports
 // whether something leaves it.
 func (tl *taskLifetime) checkLentLambda(lambda *ast.Lambda, refusal string) bool {
 	ft, ok := resolveTypeVar(tl.fa.ExprTypes[lambda]).(*FuncType)
@@ -320,7 +321,7 @@ func (tl *taskLifetime) checkLentLambda(lambda *ast.Lambda, refusal string) bool
 		return false
 	}
 	for i, p := range lambda.Params {
-		if i < len(ft.Params) && isStdType(resolveTypeVar(ft.Params[i]), stdOwnerType) {
+		if i < len(ft.Params) && isStdType(resolveTypeVar(ft.Params[i]), stdTaskScopeType) {
 			scope := tl.fa.Definitions[Pos{Line: p.Line, Col: p.Col}]
 			return tl.checkLeaving(lambda.Body, scope, p.Name, tl.collectTaskBindings(lambda.Body), refusal)
 		}
@@ -329,7 +330,7 @@ func (tl *taskLifetime) checkLentLambda(lambda *ast.Lambda, refusal string) bool
 }
 
 // lentTypeParams is the type parameters of the signature ft that carry what
-// a function given an `Owner` answers: `T` of `body: (Owner) -> T`, wherever
+// a function given a `TaskScope` answers: `T` of `body: (TaskScope) -> T`, wherever
 // that function type stands in a parameter, a struct's field and a
 // variant's payload included.
 func lentTypeParams(ft *FuncType) map[string]bool {
@@ -356,7 +357,7 @@ func lentTypeParams(ft *FuncType) map[string]bool {
 	visit = func(t Type) bool {
 		switch tt := t.(type) {
 		case *FuncType:
-			if slices.ContainsFunc(tt.Params, func(p Type) bool { return isStdType(resolveTypeVar(p), stdOwnerType) }) {
+			if slices.ContainsFunc(tt.Params, func(p Type) bool { return isStdType(resolveTypeVar(p), stdTaskScopeType) }) {
 				walkType(tt.Return, func(r Type) bool {
 					if p, ok := r.(*TypeParam_); ok {
 						out[p.Name_] = true
@@ -404,7 +405,7 @@ func enumParts(et *EnumType) []Type {
 // body binds to a value that carries what owned holds: a binding
 // whose value is a function (by its recorded type) that escapee finds a
 // capture in, a nested `fn` whose body names what owned holds, and a
-// binding whose value is the block's owner or is written with it in it
+// binding whose value is the block's scope or is written with it in it
 // (`kept = Some(scope)`). Such a
 // name carries what its value does. Bindings are immutable and the
 // walk is in source order, so a function that names an earlier one
@@ -428,7 +429,7 @@ func (tl *taskLifetime) bindCarriers(body *ast.Block, owned map[*Symbol]escape) 
 			return false
 		case *ast.Binding:
 			_, isFunc := resolveTypeVar(tl.fa.ExprTypes[node.Value]).(*FuncType)
-			if esc := tl.escapee(node.Value, owned); isFunc && esc.fn || !esc.fn && esc.what == "Owner" {
+			if esc := tl.escapee(node.Value, owned); isFunc && esc.fn || !esc.fn && esc.what == "TaskScope" {
 				if sym := tl.fa.Definitions[Pos{Line: node.Line, Col: node.Col}]; sym != nil {
 					owned[sym] = esc
 				}
@@ -463,7 +464,7 @@ func (tl *taskLifetime) captures(body ast.Node, owned map[*Symbol]escape) escape
 // in a nested block or lambda leaves that one), and each argument of each
 // call in it that hands a value to another task (handedOff), nested blocks
 // and lambdas included, since what they hand over leaves too. scope is the
-// symbol of the block's owner, or nil. Nested FuncDefs are scopes of their own
+// symbol of the block's scope, or nil. Nested FuncDefs are scopes of their own
 // and are skipped.
 func (tl *taskLifetime) blockEscapes(body *ast.Block, scope *Symbol, leave func(ast.Node)) {
 	leave(unwrapExprStmt(body.Stmts[len(body.Stmts)-1]))
@@ -490,13 +491,12 @@ func (tl *taskLifetime) blockEscapes(body *ast.Block, scope *Symbol, leave func(
 
 // handOff is a std function that hands values to another task, which may
 // outlive the block that calls it. leaves names the parameters whose
-// arguments leave. owner, when set, names the parameter that takes the
-// owner of the task the call starts: when that argument is the block's
-// own, the task ends with the block and nothing leaves it.
+// arguments leave. scope, when set, names the parameter that takes the
+// scope the call starts a task on: when that argument is the block's own, the task ends with the block and nothing leaves it.
 type handOff struct {
 	fn     StdFunc
 	leaves []string
-	owner  string
+	scope  string
 }
 
 // handOffs are the arguments that run on another task or outlive the
@@ -505,10 +505,9 @@ type handOff struct {
 // again after later changes while it answers `Wait`; the `on_undelivered` of
 // `Actor.get_and_update` and `Actor.wait`, which turns an answer nobody read into a change
 // the actor runs; and the state an actor starts with, which lives as long
-// as its owner, and the functions it runs as it starts, starts
-// again and ends.
+// as its scope, and the functions it runs as it starts and ends.
 var handOffs = []handOff{
-	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "new"}, leaves: []string{"initial_state", "on_stop", "on_start", "on_restart"}, owner: "owner"},
+	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "new"}, leaves: []string{"initial_state", "on_stop", "on_start"}, scope: "scope"},
 	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "send"}, leaves: []string{"change"}},
 	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "send_or_drop"}, leaves: []string{"change"}},
 	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "send_after"}, leaves: []string{"change"}},
@@ -522,7 +521,7 @@ var handOffs = []handOff{
 // handedOff is the arguments call hands to another task, when it is a call
 // of a hand-off, by the declaration the checker resolved its callee to and
 // the parameters the checker placed its arguments in (FileAnalysis.Calls).
-// It is none when the hand-off's owner argument is scope, the block's own.
+// It is none when the hand-off's scope argument is scope, the block's own.
 func (tl *taskLifetime) handedOff(call *ast.Call, scope *Symbol) []ast.Node {
 	sym := tl.calleeSymbol(call.Func)
 	if sym == nil || sym.Kind != SymbolFunction {
@@ -547,8 +546,8 @@ func (tl *taskLifetime) handedOff(call *ast.Call, scope *Symbol) []ast.Node {
 		}
 		return arg
 	}
-	if h.owner != "" && scope != nil {
-		if ref, ok := argOf(h.owner).(*ast.Ident); ok && resolvedSymbol(tl.fa.References[Pos{Line: ref.Line, Col: ref.Col}]) == scope {
+	if h.scope != "" && scope != nil {
+		if ref, ok := argOf(h.scope).(*ast.Ident); ok && resolvedSymbol(tl.fa.References[Pos{Line: ref.Line, Col: ref.Col}]) == scope {
 			return nil
 		}
 	}
@@ -582,7 +581,7 @@ type taskBinding struct {
 // notSettled is Rule 2's message for tb. It names a path that leaves the
 // handle unsettled when the walk found one (gap), and otherwise the first
 // use the region makes of it when there is one. A handle discarded where
-// it is spawned (`_ = Task.spawn(owner, body)` of a body that returns a
+// it is spawned (`_ = Task.spawn(scope, body)` of a body that returns a
 // value) is pointed to awaiting it or to a body that returns `Unit`.
 func (tb taskBinding) notSettled(gap settleGap, use handleUse) string {
 	if tb.name == "_" && tb.spawn && !tb.many {
@@ -597,7 +596,7 @@ func (tb taskBinding) notSettled(gap settleGap, use handleUse) string {
 		if tb.many {
 			what, it = fmt.Sprintf("tasks from `%s` are awaited or canceled, and %s discards their handles", tb.from, discard), "them"
 		}
-		return what + "; await " + it + ", or start a task nobody awaits with `_ = Task.spawn(owner, body)`, whose body returns `Unit`"
+		return what + "; await " + it + ", or start a task nobody awaits with `_ = Task.spawn(scope, body)`, whose body returns `Unit`"
 	}
 	noun, verb, it := "Task", "is", "it"
 	if tb.many {
@@ -640,9 +639,9 @@ func (tb taskBinding) notSettled(gap settleGap, use handleUse) string {
 // a `Task<T>` or a `List<Task<T>>` (handleType), and each name or `_` a
 // tuple pattern binds to one of those in such a call's result. Another
 // pattern (`Id(n) = ...`, `{task:} = ...`) is not tracked. `_ =
-// Task.spawn(owner, body)` of a Unit body binds no handle
+// Task.spawn(scope, body)` of a Unit body binds no handle
 // (FileAnalysis.Unawaited), and neither does a name bound from one on
-// an app field's owner (handleCall).
+// the program's scope (handleCall).
 //
 // A nested ConcurrentBlock's, Lambda's or FuncDef's bindings are their own
 // region's (walkSubtree), so the walk does not enter them.
@@ -705,26 +704,44 @@ func (tl *taskLifetime) collectTaskBindings(region ast.Node) []taskBinding {
 // handleCall is the call a binding's value is (writtenCall) when it may
 // give a handle its caller settles: any but a `Task.spawn` whose handle
 // `_ =` discards (FileAnalysis.Unawaited), and any but a `Task.spawn` of a
-// Unit body on an owner read from an app field (FileAnalysis.AppReads),
-// which `boot` made, so the task runs to its end and has no result to
-// lose. It is nil for any other value.
+// Unit body on the program's scope (programScope), which runs the task to
+// its end, and the task has no result to lose. It is nil for any other
+// value.
 func (tl *taskLifetime) handleCall(value ast.Node) *ast.Call {
 	call, head := writtenCall(value)
 	if call == nil || tl.fa.Unawaited(call) {
 		return nil
 	}
 	if rc := tl.fa.Calls[call]; spawnsUnitBody(tl.fa, call, rc) {
-		owner := head
+		scope := head
 		if slot := rc.Slots[0]; slot.Fill == SlotArg && slot.Arg < len(call.Args) {
-			owner = call.Args[slot.Arg]
+			scope = call.Args[slot.Arg]
 		}
-		if owner != nil {
-			if _, field := tl.fa.AppReads[ungroupExpr(argValue(owner))]; field {
-				return nil
-			}
+		if scope != nil && tl.programScope(ungroupExpr(argValue(scope))) {
+			return nil
 		}
 	}
 	return call
+}
+
+// programScope reports whether scope, an expression of type `TaskScope`, is
+// the program's own by where it is read from: an app field
+// (FileAnalysis.AppReads), since `boot` has no other scope to store there,
+// or an entry boot's parameter, read in that boot.
+func (tl *taskLifetime) programScope(scope ast.Node) bool {
+	if _, field := tl.fa.AppReads[scope]; field {
+		return true
+	}
+	id, ok := scope.(*ast.Ident)
+	if !ok {
+		return false
+	}
+	sym := resolvedSymbol(tl.fa.References[Pos{Line: id.Line, Col: id.Col}])
+	if sym == nil {
+		return false
+	}
+	fd, ok := paramOwner(sym).(*ast.FuncDef)
+	return ok && tl.fa.Program().BootFunctions[fd]
 }
 
 // writtenCall is the call a binding's value is, written plain, in
@@ -1261,12 +1278,12 @@ func (tl *taskLifetime) calleeSymbol(fn ast.Node) *Symbol {
 
 // escapee is what a value leaving the block carries out of it of what the
 // block owns, or the zero escape for nothing. owned maps the block's task
-// bindings, its owner and the names bound to what carries one
+// bindings, its scope and the names bound to what carries one
 // (bindCarriers) to theirs. Four escape shapes are detected:
 //
 //  1. A Call to `Task.spawn(...)` directly.
 //  2. An Ident referencing a binding `t = Task.spawn(...)` declared inside
-//     the block, the block's owner, or a name the block binds to what
+//     the block, the block's scope, or a name the block binds to what
 //     carries one of those.
 //  3. A lambda whose body, or the body of a function written inside it,
 //     names one of those (captures).
@@ -1283,8 +1300,8 @@ func (tl *taskLifetime) calleeSymbol(fn ast.Node) *Symbol {
 //     variant of the shapes above (`u = [t]`, `u = Some(t)`), which
 //     heldIn finds by its type when it holds a handle, and
 //     does not when it holds a function that captures one.
-//   - The block's owner in a value a call answers (`keep(scope)`): the
-//     type `Owner` does not say whose it is. A task started on it once
+//   - The block's scope in a value a call answers (`keep(scope)`): the
+//     type `TaskScope` does not say whose it is. A task started on it once
 //     the block has ended is canceled.
 //   - A `|>` pipe expression whose post-pipe value is a Task — e.g.
 //     `concurrent { Task.spawn(fn -> 42) |> some_transform }`. The pipe is a

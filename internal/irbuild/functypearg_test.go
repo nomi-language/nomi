@@ -17,8 +17,7 @@ import (
 const funcTypeArgActorImports = `import
     std::actors.Actor
     std::io
-    std::supervisors.Restart
-    std::tasks.Owner
+    std::tasks.TaskScope
 end
 `
 
@@ -37,15 +36,14 @@ end
 
 const funcTypeArgApp = `
 pub struct App
-    workers: Owner
+    workers: TaskScope
     counter: Actor<(Int) -> Int>
 end
 
-pub fn boot() -> Result<App, String>
-    workers = Owner.new(restart: Restart.Transient)
-    counter: Actor<(Int) -> Int> = Actor.new(workers, initial_state: fn n -> n)
+pub fn boot(scope: TaskScope) -> Result<App, String>
+    counter: Actor<(Int) -> Int> = Actor.new(scope, initial_state: fn n -> n)
     _ = Actor.send(counter, fn f -> fn n -> f(n) + 1)
-    Ok(App{workers:, counter:})
+    Ok(App{workers: scope, counter:})
 end
 `
 
@@ -218,8 +216,7 @@ func TestIRFuncTypeArg_ATestGroupBootsTheActor(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "counter_test.nomi")
 	src := `import
     std::actors.Actor
-    std::supervisors.Restart
-    std::tasks.Owner
+    std::tasks.TaskScope
 end
 ` + funcTypeArgApp + funcTypeArgRead + `
 fn main() end

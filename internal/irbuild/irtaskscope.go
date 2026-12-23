@@ -1,22 +1,19 @@
 package irbuild
 
-// std/tasks' `Owner` in retained bodies.
+// std/tasks' `TaskScope` in retained bodies.
 //
-// An Owner is a retained value kind: the name a `concurrent` block binds, a
-// boot result field, an app-field read, and the parameter of std's
-// Nomi-bodied `new`. `Task.spawn(owner, body)` is one host crossing whichever
-// owner it is given, and rt runs the task as the owner says
-// (`rt.OwnerSpawn`). A `_ = Task.spawn(owner, body)` the checker recorded as
-// discarding its handle (analysis.ResolvedCall.Unawaited) is the crossing
-// irTaskStartHost instead (`rt.OwnerStart`), a task a block waits
-// for at its end. std's internal `Owner.spawn_with_end(owner, body,
-// ended)` is one to `rt.OwnerSpawnWithEnd`,
-// `Owner.start_serving?(owner, inbox, body, ended)`, under `Owner.serve`, one
-// to `rt.OwnerServe`, and `Task.spawn_with_timeout(owner, wait, body)` one to
-// `rt.OwnerSpawnWithTimeout` (ownerSpawn).
-// The host functions `flush`, `unfinished` and `new_exact`, which the Nomi
-// body of `new` calls, are frame-taking rt hosts (irFrameHost). The VM runs
-// all of them on the rt supervisor runtime.
+// A TaskScope is a retained value kind: the name a `concurrent` block binds,
+// boot's parameter, a boot result field, and an app-field read.
+// `Task.spawn(scope, body)` is one host crossing whichever scope it is
+// given, and rt runs the task as the scope says (`rt.TaskScopeSpawn`). A
+// `_ = Task.spawn(scope, body)` the checker recorded as discarding its
+// handle (analysis.ResolvedCall.Unawaited) is the crossing irTaskStartHost
+// instead (`rt.TaskScopeStart`), a task a block waits for at its end. std's
+// internal `TaskScope.start_serving?(scope, inbox, body, ended)`, under
+// `TaskScope.serve`, is one to `rt.TaskScopeServe`, and
+// `Task.spawn_with_timeout(scope, wait, body)` one to
+// `rt.TaskScopeSpawnWithTimeout` (scopeSpawn). The host functions `flush`
+// and `of_actor` take the ordinary route.
 //
 // A call that leaves out defaulted parameters of a std function fills each
 // with the module's `_DEFAULT<slot>` accessor over the slots before it,
@@ -40,9 +37,9 @@ import (
 // Child and Fake, the rt.ChildProcess and rt.ProcessFake std/process and
 // std/process/testing hold (rt/processes.go), or std/http/host's Client and
 // Exchange, the rt.HTTPClient and rt.HTTPExchange std/http holds
-// (rt/network.go), or std/tasks's Owner, the rt.Owner tasks are started on
-// (rt/owner.go), or std/tasks's Closer, the rt.Closer an inbox
-// or a stream's queue gives `Owner.serve` (rt/queue.go), or std/csv/host's Records and std/xml/host's Tokens,
+// (rt/network.go), or std/tasks's TaskScope, the rt.TaskScope tasks are started on
+// (rt/taskscope.go), or std/tasks's Closer, the rt.Closer an inbox
+// or a stream's queue gives `TaskScope.serve` (rt/queue.go), or std/csv/host's Records and std/xml/host's Tokens,
 // the readers std/csv and std/xml hold (rt/formats.go), or std/wasm/host's
 // Compiled, Live and Memory (rt/wasm.go), or std/bytes's Builder
 // (rt/bytesbuilder.go) or std/hash's Hasher (rt/hasher.go), or
@@ -72,38 +69,36 @@ var irStreamKinds = sync.OnceValue(func() []kind {
 		stdHostOriginKind("std/wasm/host", "Compiled"), stdHostOriginKind("std/wasm/host", "Live"),
 		stdHostOriginKind("std/wasm/host", "Memory"),
 		stdHostOriginKind("std/bytes", "Builder"), stdHostOriginKind("std/hash", "Hasher"),
-		stdHostOriginKind("std/tasks", "Owner"), stdHostOriginKind("std/tasks", "Closer"),
+		stdHostOriginKind("std/tasks", "TaskScope"), stdHostOriginKind("std/tasks", "Closer"),
 		stdHostOriginKind("std/actors/host", "Slot"), stdHostOriginKind("std/actors/host", "Inbox"),
 		stdHostOriginKind("std/streams/host", "Queue"),
 	}
 })
 
-// irTaskStartHost is the crossing of `_ = Task.spawn(owner, body)`, a
+// irTaskStartHost is the crossing of `_ = Task.spawn(scope, body)`, a
 // spawn whose handle the checker recorded as discarded
 // (analysis.ResolvedCall.Unawaited). The machine names it by what the
 // program writes, `Task.spawn`.
 const irTaskStartHost = "vm.task_start"
 
-// ownerSpawn lowers a spawn on an owner, id the std function t calls
-// (intrinsicArm): `Task.spawn(owner, body)`, and std's internal
-// `Task.spawn_with_timeout(owner, wait, body)`, `Owner.spawn_with_end(owner,
-// body, ended)` and `Owner.start_serving?(owner, inbox, body, ended)`. The
-// Owner comes first. start_serving?'s inbox, a Closer, or
+// scopeSpawn lowers a spawn on a scope, id the std function t calls
+// (intrinsicArm): `Task.spawn(scope, body)`, and std's internal
+// `Task.spawn_with_timeout(scope, wait, body)` and
+// `TaskScope.start_serving?(scope, inbox, body, ended)`. The
+// TaskScope comes first. start_serving?'s inbox, a Closer, or
 // spawn_with_timeout's wait, a Duration, comes next, and each operand after
 // them is a zero-parameter function (a lambda literal or any other function
 // value). The body of Task.spawn and spawn_with_timeout answers any value,
-// and the call a `Task` of it; every other body answers Unit,
-// start_serving? whether it started the task, and spawn_with_end Unit.
-func (bl *irScalarBuilder) ownerSpawn(t *ast.Call, id analysis.StdFunc) (ir.Temp, kind, bool, bool) {
+// and the call a `Task` of it; start_serving?'s bodies answer Unit, and the
+// call whether it started the task.
+func (bl *irScalarBuilder) scopeSpawn(t *ast.Call, id analysis.StdFunc) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	host := id.Owner + "." + id.Name
 	arity, inbox, wait := 2, false, false
 	switch host {
 	case "Task.spawn_with_timeout":
 		arity, wait = 3, true
-	case "Owner.spawn_with_end":
-		arity = 3
-	case "Owner.start_serving?":
+	case "TaskScope.start_serving?":
 		arity, inbox = 4, true
 	}
 	bl.mustBePlacedIntrinsic(t, arity, host)
@@ -111,8 +106,8 @@ func (bl *irScalarBuilder) ownerSpawn(t *ast.Call, id analysis.StdFunc) (ir.Temp
 	if !args.ok {
 		return no()
 	}
-	if args.kinds[0] != stdHostOriginKind("std/tasks", "Owner") {
-		panic("irbuild: " + host + "'s owner is of kind " + args.kinds[0].nomi() + "; the checker types it an Owner")
+	if args.kinds[0] != stdHostOriginKind("std/tasks", "TaskScope") {
+		panic("irbuild: " + host + "'s scope is of kind " + args.kinds[0].nomi() + "; the checker types it a TaskScope")
 	}
 	bodies := args.kinds[1:]
 	switch {
@@ -137,8 +132,6 @@ func (bl *irScalarBuilder) ownerSpawn(t *ast.Call, id analysis.StdFunc) (ir.Temp
 	switch {
 	case inbox:
 		result = kindBool
-	case host == "Owner.spawn_with_end":
-		result = kindUnit
 	case host == "Task.spawn" && bl.g.fa.Unawaited(t):
 		host = irTaskStartHost
 	}
@@ -408,23 +401,6 @@ func (bl *irScalarBuilder) stdShortCallee(t *ast.Call) *stdFunc {
 		return nil
 	}
 	return bl.g.stdFuncByID(bl.g.calleeAt(t).Std)
-}
-
-// stdDefault is a std enum field's default n, an rt constant, at kind k: an
-// Int, or a wrapping distinct over one such as Duration.
-func (bl *irScalarBuilder) stdDefault(at ast.Node, k kind, n int64) ir.Temp {
-	c := ir.NewInt(bl.g.irNodePos(at), bl.f.NewTemp(), n)
-	bl.b.Append(c)
-	if k == kindInt {
-		return c.Dst()
-	}
-	if k.tag != tagNamed || !irWrappingDistinct(k.def) || k.def.inner != kindInt {
-		return ir.NoTemp
-	}
-	m := ir.NewMakeDistinct(bl.g.irNodePos(at), bl.f.NewTemp(), bl.g.irTypeSym(k.def), c.Dst())
-	bl.b.Append(m)
-	bl.side(m.Dst(), irScalarSide{k: k, pureMake: true})
-	return m.Dst()
 }
 
 // irStdSlotRetain builds the `_DEFAULT<slot>` accessor of f for the VM

@@ -184,7 +184,7 @@ five minutes, so neither is a per-change check:
   -run 'TestSelfRecursion_VisitsEachNodeOnce|TestLeaves_Cost' -count=1`.
 - For concurrency changes, also run
   `go test -race ./internal/vm ./vmhost ./rt/...`.
-- `rt`'s supervisor and timer tests and `vmhost/synctest_test.go` carry
+- `rt`'s program scope and timer tests and `vmhost/synctest_test.go` carry
   wall-clock assertions. Re-run a failure in isolation before attributing it.
 - For language server changes, run `TestLSPSurvivesTyping`
   (`internal/lsp/typing_test.go`).

@@ -1,22 +1,22 @@
-//# The app streams_test.nomi boots for its app-owner group: one
-//# owner a stream's producer runs under, and a `main` that reads one.
+//# The app streams_test.nomi boots for its last group: the program's
+//# scope, where a stream's producer runs, and a `main` that reads one.
 
 import
     std::io
     std::streams.{Emitter, Stream}
-    std::tasks.Owner
+    std::tasks.TaskScope
 end
 
 pub struct Config
-    workers: Owner
+    background: TaskScope
 end
 
-pub fn boot() -> Result<Config, String>
-    Ok(Config{workers: Owner.new()})
+pub fn boot(scope: TaskScope) -> Result<Config, String>
+    Ok(Config{background: scope})
 end
 
-// Prints a stream of the app's owner.
+// Prints a stream on the program's scope.
 fn main()
-    stream = Stream.new(Config.workers, fn e -> Emitter.emit(e, "streamed"))
+    stream = Stream.new(Config.background, fn e -> Emitter.emit(e, "streamed"))
     io.print("${Stream.next(stream)}")
 end

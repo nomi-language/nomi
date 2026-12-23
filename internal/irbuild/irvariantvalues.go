@@ -1152,13 +1152,6 @@ func (bl *irScalarBuilder) variantFinish(at ast.Node, t *ast.StructLit, d *typeD
 			args[i] = val
 			continue
 		}
-		if p.stdDeflt != nil {
-			args[i] = bl.stdDefault(t, p.k, *p.stdDeflt)
-			if args[i] == ir.NoTemp {
-				return no()
-			}
-			continue
-		}
 		if p.deflt != nil && bl.defaultElsewhere(d) {
 			val, ok := bl.foreignFieldDefault(t, d, v.nomi, p.nomi, p.k)
 			if !ok {

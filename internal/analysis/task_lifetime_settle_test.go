@@ -123,47 +123,46 @@ func TestTaskLifetime_OtherUses_Errors(t *testing.T) {
 	}
 }
 
-// The checker knows a Unit task needs no handle only where its owner is
-// read from an app field, which `boot` made. A handle is held to Rule 2 on
-// an owner in a parameter or a name, which may be a block's, and on any
-// owner when the task returns a value, which nobody would read.
-func TestTaskSettle_AnOwnerThatIsNoAppFieldOrATaskOfAValueIsSettled(t *testing.T) {
-	for _, c := range []struct{ name, owner, body string }{
-		{"a parameter", "owner", "Unit"},
+// The checker knows a Unit task needs no handle only where its scope is
+// the program's: read from an app field, or `boot`'s own parameter. A handle is held to Rule 2 on
+// a scope in a parameter or a name, which may be a block's, and on any
+// scope when the task returns a value, which nobody would read.
+func TestTaskSettle_AScopeThatIsNoAppFieldOrATaskOfAValueIsSettled(t *testing.T) {
+	for _, c := range []struct{ name, scope, body string }{
+		{"a parameter", "scope", "Unit"},
 		{"a name bound to an app field", "kept", "Unit"},
-		{"an actor's owner", "Actor.as_owner(App.count)", "Unit"},
+		{"an actor's scope", "Actor.as_scope(App.count)", "Unit"},
 		{"a value on an app field", "App.work", "Err(1)"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			src := ownedApp + `
-fn start(owner: Owner) -> String
+			src := scopedApp + `
+fn start(scope: TaskScope) -> String
   kept = App.work
   _ = Task.spawn(kept, fn -> Unit)
-  _ = Task.spawn(owner, fn -> Unit)
-  s = Task.spawn(` + c.owner + `, fn -> ` + c.body + `)
+  _ = Task.spawn(scope, fn -> Unit)
+  s = Task.spawn(` + c.scope + `, fn -> ` + c.body + `)
   Task.inspect(s)
 end`
-			if _, ok := notSettled(checkOwnedApp(src))["s"]; !ok {
+			if _, ok := notSettled(checkScopedApp(src))["s"]; !ok {
 				t.Errorf("the unsettled handle is not reported")
 			}
 		})
 	}
 }
 
-// ownedApp declares an app with an owner and an actor.
-const ownedApp = `import
+// scopedApp declares an app that keeps the program's scope and an actor.
+const scopedApp = `import
   std::actors.Actor
-  std::tasks.{Owner, Task}
+  std::tasks.{Task, TaskScope}
 end
 
 pub struct App
-  work:  Owner
+  work:  TaskScope
   count: Actor<Int>
 end
 
-fn boot() -> Result<App, String>
-  work = Owner.new()
-  Ok(App{work:, count: Actor.new(work, 0)})
+fn boot(scope: TaskScope) -> Result<App, String>
+  Ok(App{work: scope, count: Actor.new(scope, 0)})
 end
 
 fn main()
@@ -171,9 +170,9 @@ fn main()
 end
 `
 
-// checkOwnedApp is the errors of src, a program with an app, with those of
+// checkScopedApp is the errors of src, a program with an app, with those of
 // the task lifetime rules.
-func checkOwnedApp(src string) []analysis.TypeError {
+func checkScopedApp(src string) []analysis.TypeError {
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
 	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
@@ -182,16 +181,16 @@ func checkOwnedApp(src string) []analysis.TypeError {
 	return append(errs, analysis.CheckTaskLifetime(fa, nodes)...)
 }
 
-// A task of a Unit body on an app field's owner is not held to Rule 2,
-// whether the owner is written as the first argument, by name or before a
+// A task of a Unit body on an app field's scope is not held to Rule 2,
+// whether the scope is written as the first argument, by name or before a
 // pipe: its handle needs no use.
-func TestTaskLifetime_ATaskOnAnAppFieldsOwnerNeedsNoSettling_OK(t *testing.T) {
-	src := ownedApp + `
+func TestTaskLifetime_ATaskOnTheProgramsScopeNeedsNoSettling_OK(t *testing.T) {
+	src := scopedApp + `
 fn start() -> Int
   concurrent scope
     s = Task.spawn(App.work, fn -> Unit)
     _ = Task.inspect(s)
-    named = Task.spawn(body: fn -> Unit, owner: App.work)
+    named = Task.spawn(body: fn -> Unit, scope: App.work)
     _ = Task.inspect(named)
     piped = App.work |> Task.spawn(fn -> Unit)
     _ = Task.inspect(piped)
@@ -199,13 +198,44 @@ fn start() -> Int
     0
   end
 end`
-	got := notSettled(checkOwnedApp(src))
+	got := notSettled(checkScopedApp(src))
 	for _, name := range []string{"s", "named", "piped"} {
 		if _, ok := got[name]; ok {
-			t.Errorf("the task %s on the app's owner is reported: %v", name, got)
+			t.Errorf("the task %s on the app's scope is reported: %v", name, got)
 		}
 	}
 	if _, ok := got["t"]; !ok {
 		t.Errorf("the block's own task is not reported: %v", got)
+	}
+}
+
+// Inside boot, boot's own scope parameter is the program's scope, so a task
+// of a Unit body on it needs no settling. In any other function a parameter
+// may be a block's.
+func TestTaskLifetime_ATaskOnBootsScopeParameterNeedsNoSettling_OK(t *testing.T) {
+	src := `import std::tasks.{Task, TaskScope}
+
+pub struct App
+  work: TaskScope
+end
+
+fn boot(scope: TaskScope) -> Result<App, String>
+  warm = Task.spawn(scope, fn -> Unit)
+  _ = Task.inspect(warm)
+  valued = Task.spawn(scope, fn -> 3)
+  _ = Task.inspect(valued)
+  Ok(App{work: scope})
+end
+
+fn main()
+  Unit
+end
+`
+	got := notSettled(checkScopedApp(src))
+	if _, ok := got["warm"]; ok {
+		t.Errorf("a Unit task on boot's scope is reported: %v", got)
+	}
+	if _, ok := got["valued"]; !ok {
+		t.Errorf("a task of a value on boot's scope is not reported: %v", got)
 	}
 }

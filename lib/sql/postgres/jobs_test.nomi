@@ -10,7 +10,7 @@ import
     std::jobs::testing.{self, Opened}
     std::sql.{self, Conn, Row, Sql}
     std::streams.Stream
-    std::tasks.{Owner, Task}
+    std::tasks.{Task, TaskScope}
     std::timer
     postgres.{self, Listener, Notification}
 end
@@ -18,9 +18,12 @@ end
 // A fresh database of the process's scratch server with the jobs table in
 // it, and a store over a pool of connections to it, so tasks that claim at
 // once use connections of their own.
-fn fresh(owner: Owner, table: String = "nomi_jobs") -> Result<(Conn, JobStore, String), sql.Error>
+fn fresh(
+    scope: TaskScope,
+    table: String = "nomi_jobs",
+) -> Result<(Conn, JobStore, String), sql.Error>
     url = try postgres.scratch()
-    db = postgres.pool(owner, url)
+    db = postgres.pool(scope, url)
     defer on error sql.close_quietly(db)
     try postgres::jobs.install(db, table:)
     Ok((db, try postgres::jobs.store(db, url, table:), url))
@@ -503,7 +506,7 @@ fn shutdown_program(url: String) -> String
       std::json.{FromJson, ToJson}
       std::log.Logger
       std::sql.{self, Conn, Row, Sql}
-      std::tasks.Owner
+      std::tasks.TaskScope
       std::timer
       postgres
     end
@@ -531,21 +534,21 @@ fn shutdown_program(url: String) -> String
       napping: Actor<Bool>
     end
 
-    fn boot() -> Result<App, String>
-      db = postgres.pool(Owner.new(), "${pooled}")
+    fn boot(scope: TaskScope) -> Result<App, String>
+      db = postgres.pool(scope, "${pooled}")
       defer on error sql.close_quietly(db)
       store = postgres::jobs.store(db, "${pooled}") |> try Result.map_err(fn e -> "\${e}")
       Ok(App{
         db:,
         store:,
         worker: Worker.new(
+          scope,
           store,
           max_running:      1,
           poll:             Duration.milliseconds(10),
-          shutdown_timeout: Duration.milliseconds(50),
           logger:           Logger.text(io.stdout),
         ),
-        napping: Actor.new(Owner.new(), False),
+        napping: Actor.new(scope, False),
       })
     end
 

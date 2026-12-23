@@ -43,7 +43,7 @@ import
     sql.{self, Conn}
     sql::testing.Fake
     strings.String
-    tasks.{Owner, Task}
+    tasks.{Task, TaskScope}
     timer
     unit.Unit
 end
@@ -109,12 +109,12 @@ pub opaque struct Memory
     retention: Duration
 
     /// An empty store that keeps finished jobs for `retention`, held by an
-    /// actor under `owner`: a test's `concurrent` block's, or one its
-    /// app's `boot` makes. Once the owner has ended, every
+    /// actor in `scope`: a test's `concurrent` block's, or the one its
+    /// app's `boot` receives. Once the scope has ended, every
     /// call on the store is `Err(.Closed)`, and it holds no jobs.
-    pub fn new(owner: Owner, retention: Duration = Duration.hours(24 * 7)) -> Memory
+    pub fn new(scope: TaskScope, retention: Duration = Duration.hours(24 * 7)) -> Memory
         Memory{
-            state: Actor.new(owner, State{next_id: 1, jobs: [], watchers: [], ticks: {}}),
+            state: Actor.new(scope, State{next_id: 1, jobs: [], watchers: [], ticks: {}}),
             retention:,
         }
     end
@@ -276,8 +276,7 @@ impl JobStore for Memory
         end)
     end
 
-    fn watch(memory: Memory, owner: Owner, wake: () -> Unit) -> Unit
-        _ = owner
+    fn watch(memory: Memory, _scope: TaskScope, wake: () -> Unit) -> Unit
         _ = change(memory, fn state -> {reply: Unit, new_state: {..state, watchers: old + [wake]}})
     end
 
@@ -1198,7 +1197,7 @@ fn id_of(JobId(n)) -> Int
 end
 
 // Runs `step` on the store's state in its actor, and answers its answer:
-// `Err(.Closed)` once the store's owner has ended. A step that traps traps
+// `Err(.Closed)` once the store's scope has ended. A step that traps traps
 // the caller.
 fn change<R>(memory: Memory, step: (State) -> Change<R, State>) -> Result<R, sql.Error>
     Actor.get_and_update(memory.state, change: step) |> Result.map_err(closed)

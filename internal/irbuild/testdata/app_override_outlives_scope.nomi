@@ -2,7 +2,7 @@ import
     std::actors.Actor
     std::duration.Duration
     std::io
-    std::tasks.{Owner, Task}
+    std::tasks.{Task, TaskScope}
     std::timer
 end
 
@@ -16,15 +16,15 @@ end
 // Each line below is a producer that reads the override after the scope ends,
 // plus two controls.
 struct Cfg
-    audit: Owner
+    audit: TaskScope
     done:  Actor<List<String>>
     tag:   String
 end
 
-fn boot() -> Result<Cfg, String>
+fn boot(scope: TaskScope) -> Result<Cfg, String>
     Ok(Cfg{
-        audit: Owner.new(),
-        done:  Actor.new(Owner.new(), []),
+        audit: scope,
+        done:  Actor.new(scope, []),
         tag:   "root",
     })
 end
@@ -35,30 +35,30 @@ fn report(seen: String) -> Unit
     Unit
 end
 
-// PRODUCER 1: `Task.spawn` on a pool. The pool owns the task, not the call
-// that spawned it, so the task runs after `handler` has returned.
-fn supervised_body() -> Unit
+// PRODUCER 1: `Task.spawn` on the program's scope. The task is the
+// scope's, not the call's that spawned it, so the task runs after `handler` has returned.
+fn background_body() -> Unit
     timer.sleep(Duration.milliseconds(60))
     report(Cfg.tag)
 end
 
-fn supervisor_spawn() -> Unit
+fn background_spawn() -> Unit
     with Cfg.tag = "handler-override"
-    _ = Task.spawn(Cfg.audit, fn -> supervised_body())
+    _ = Task.spawn(Cfg.audit, fn -> background_body())
     Unit
 end
 
-// PRODUCER 2: `Task.spawn` on a pool for each item, from a lambda.
-fn supervised_each(_n: Int) -> Unit
+// PRODUCER 2: `Task.spawn` on the program's scope for each item, from a lambda.
+fn background_each(_n: Int) -> Unit
     timer.sleep(Duration.milliseconds(60))
     report(Cfg.tag)
 end
 
-fn supervisor_spawn_all() -> Unit
+fn background_spawn_all() -> Unit
     with Cfg.tag = "handler-override"
 
     Iter.each([1], fn n ->
-        _ = Task.spawn(Cfg.audit, fn -> supervised_each(n))
+        _ = Task.spawn(Cfg.audit, fn -> background_each(n))
     end)
 end
 
@@ -66,13 +66,13 @@ end
 // prior reading recorded as AGREEING, and it agrees only when the `with`
 // lexically encloses the join. Here the handle leaves the overriding function,
 // so the scope exits before the body runs and the shape diverges exactly as the
-// supervised ones do.
+// background ones do.
 fn task_body() -> String
     timer.sleep(Duration.milliseconds(60))
     Cfg.tag
 end
 
-fn spawn_and_return(scope: Owner) -> Task<String>
+fn spawn_and_return(scope: TaskScope) -> Task<String>
     with Cfg.tag = "handler-override"
     Task.spawn(scope, fn -> task_body())
 end
@@ -90,7 +90,7 @@ fn task_each(_n: Int) -> String
     Cfg.tag
 end
 
-fn spawn_each_and_return(scope: Owner) -> List<Task<String>>
+fn spawn_each_and_return(scope: TaskScope) -> List<Task<String>>
     with Cfg.tag = "handler-override"
     [1] |> Iter.map(fn n -> Task.spawn(scope, fn -> task_each(n))) |> Iter.to_list()
 end
@@ -145,13 +145,13 @@ fn drain(label: String) -> Unit
 end
 
 fn main() -> Unit
-    supervisor_spawn()
-    Owner.flush(Cfg.audit)
-    drain("Task.spawn on a pool")
+    background_spawn()
+    TaskScope.flush(Cfg.audit)
+    drain("Task.spawn on the program's scope")
 
-    supervisor_spawn_all()
-    Owner.flush(Cfg.audit)
-    drain("Task.spawn on a pool per item")
+    background_spawn_all()
+    TaskScope.flush(Cfg.audit)
+    drain("Task.spawn on the program's scope per item")
 
     io.print("Task.spawn out of scope = ${task_outlives_scope()}")
     io.print("a list of tasks out of scope = ${task_all_outlives_scope()}")

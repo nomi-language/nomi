@@ -32,10 +32,7 @@ package std
 // and installed over the modules built from interfaces: each module's
 // diagnostics, the conformance demands its bodies and attached tests add to
 // its declarations' (its ImplManifest, which StdBase and the whole-file
-// import check fold), and each boot-only std function's first boot-only
-// call, which the boot-only check reads instead of the body (stdFactsBootCalls).
-// std's functions call only std's, so which are boot-only is the same in
-// every program. Positions in the facts name a module, not a path.
+// import check fold). Positions in the facts name a module, not a path.
 //
 // A module's bodies are grafted back from its source (analysis.GraftBodies,
 // which puts each function body, annotated `once` value and attached test

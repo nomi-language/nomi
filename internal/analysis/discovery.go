@@ -91,7 +91,7 @@ func discoverProject(entryNodes []ast.Node, projectRoot string, loader FileLoade
 const stdJSONKey = "std/json"
 
 // stdTasksKey is std/tasks' module key. A `concurrent` block that binds a
-// name gives it std/tasks' `Owner` (checkBlockScopeName), so discovery
+// name gives it std/tasks' `TaskScope` (checkBlockScopeName), so discovery
 // builds the module for a file that writes one, imported or not.
 const stdTasksKey = "std/tasks"
 

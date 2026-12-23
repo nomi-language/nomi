@@ -194,7 +194,7 @@ func TestSignals_TwoFeedsEachGetEachArrival(t *testing.T) {
 
 	cancelB()
 	if got := within(b, 10*time.Second); got != "closed" {
-		t.Fatalf("the feed whose owner ended answered %q, not a closed queue", got)
+		t.Fatalf("the feed whose task ended answered %q, not a closed queue", got)
 	}
 	raise(t, syscall.SIGUSR2)
 	if got := within(a, 10*time.Second); got != "a" {
@@ -214,9 +214,9 @@ func TestSignals_TwoFeedsEachGetEachArrival(t *testing.T) {
 // shutdown is dropped; the reset after the program's cleanup gives the
 // signal its default action back.
 func TestSignals_TheDrainClosesAFeedAndDropsArrivals(t *testing.T) {
-	defer ResetSupervisors()
+	defer ResetProgram()
 	r := feed(t, context.Background(), syscall.SIGUSR1, "usr1")
-	DrainSupervisors()
+	DrainProgram()
 	if got := within(r, 10*time.Second); got != "closed" {
 		t.Fatalf("a feed the drain closed answered %q", got)
 	}
@@ -225,7 +225,7 @@ func TestSignals_TheDrainClosesAFeedAndDropsArrivals(t *testing.T) {
 	}
 	raise(t, syscall.SIGUSR1)
 	time.Sleep(100 * time.Millisecond)
-	ResetSupervisors()
+	ResetProgram()
 	if caught(syscall.SIGUSR1) {
 		t.Fatal("SIGUSR1 is still caught after the reset")
 	}
@@ -233,14 +233,14 @@ func TestSignals_TheDrainClosesAFeedAndDropsArrivals(t *testing.T) {
 
 // A feed whose frame ends once the drain has begun, before the drain's own
 // hook has closed it, keeps its signal caught as the drain does: a stream
-// whose producer a supervisor's drain cancels ends this way.
+// whose producer the program's drain cancels ends this way.
 func TestSignals_AFeedWhoseFrameEndsDuringTheDrainKeepsItsSignalCaught(t *testing.T) {
-	ResetSupervisors()
-	defer ResetSupervisors()
+	ResetProgram()
+	defer ResetProgram()
 	ctx, cancel := context.WithCancel(context.Background())
 	r := feed(t, ctx, syscall.SIGUSR1, "usr1")
 	// The drain has begun and its hooks have not run.
-	reg := supervisors()
+	reg := program()
 	reg.mu.Lock()
 	reg.drained = true
 	reg.drainEnded = make(chan struct{})
@@ -253,7 +253,7 @@ func TestSignals_AFeedWhoseFrameEndsDuringTheDrainKeepsItsSignalCaught(t *testin
 	if !caught(syscall.SIGUSR1) {
 		t.Fatal("a feed closed during the drain stopped catching SIGUSR1, so one arriving during shutdown would end the process")
 	}
-	ResetSupervisors()
+	ResetProgram()
 	if caught(syscall.SIGUSR1) {
 		t.Fatal("SIGUSR1 is still caught after the reset")
 	}
@@ -261,13 +261,13 @@ func TestSignals_AFeedWhoseFrameEndsDuringTheDrainKeepsItsSignalCaught(t *testin
 
 // A feed made after the drain started is closed at once.
 func TestSignals_AFeedMadeDuringTheDrainIsClosed(t *testing.T) {
-	defer ResetSupervisors()
-	DrainSupervisors()
+	defer ResetProgram()
+	DrainProgram()
 	r := feed(t, context.Background(), syscall.SIGUSR1, "usr1")
 	if got := within(r, 10*time.Second); got != "closed" {
 		t.Fatalf("a feed made after the drain answered %q", got)
 	}
-	ResetSupervisors()
+	ResetProgram()
 	if caught(syscall.SIGUSR1) {
 		t.Fatal("SIGUSR1 is still caught after the reset")
 	}
@@ -277,8 +277,8 @@ func TestSignals_AFeedMadeDuringTheDrainIsClosed(t *testing.T) {
 // starts no watch. A watch it started would hold a Go channel of the
 // case's bubble, which the next case's ReleaseSignals would close from outside it.
 func TestSignals_AFeedMadeAfterACaseEndedStartsNoWatch(t *testing.T) {
-	ResetSupervisors()
-	defer ResetSupervisors()
+	ResetProgram()
+	defer ResetProgram()
 
 	var got string
 	err := RunBubbled(bubbleThen(func() {

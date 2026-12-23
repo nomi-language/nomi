@@ -264,10 +264,10 @@ func TestCompareSeesAWholePopulationMoveWithoutPrintingItAll(t *testing.T) {
 	}
 }
 
-func TestNormalizeTakesOutTheRootAndTheJitter(t *testing.T) {
+func TestNormalizeTakesOutTheRoot(t *testing.T) {
 	root := "/somewhere/nomi"
-	got := Normalize("at "+root+"/x.nomi retrying in 137ms\n", root)
-	want := "at <root>/x.nomi retrying in <jitter>\n"
+	got := Normalize("at "+root+"/x.nomi\n", root)
+	want := "at <root>/x.nomi\n"
 	if got != want {
 		t.Errorf("Normalize = %q, want %q", got, want)
 	}

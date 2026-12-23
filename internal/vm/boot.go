@@ -45,8 +45,8 @@ func (m *Machine) BootTest(group ir.TestGroup) (*Machine, error) {
 // frame rt's test runner hands a case, so the app is published where that
 // case's body runs and rt's per-case cleanup sees what boot registered. The
 // group's startup function runs first, on the same boot frame, and its value
-// is the Startup the boot receives. A group whose boot takes no parameter
-// has no startup function.
+// is the Startup the boot receives. A group whose boot takes no Startup has
+// no startup function.
 func (m *Machine) bootTestOn(group ir.TestGroup, root *rt.Frame) (*Machine, error) {
 	if m.dbg != nil {
 		m.dbg.adopt(root)
@@ -68,20 +68,14 @@ func (m *Machine) bootTestOn(group ir.TestGroup, root *rt.Frame) (*Machine, erro
 	return m.bootWith(group.Boot, startup, root)
 }
 
-// addBoots records the test-group boots mod declares and the renderer of its
-// entry boot's `Err` payload.
+// addBoots records the entry boot mod declares and the boots its test groups
+// start.
 func (m *Machine) addBoots(mod *ir.Module) {
-	if bf := mod.BootFailureOf(); bf.Boot != nil {
-		if m.bootFailures == nil {
-			m.bootFailures = map[*ir.Symbol]*ir.Symbol{}
+	if d := mod.BootDeclared(); d.Boot != nil {
+		if m.bootDecls == nil {
+			m.bootDecls = map[*ir.Symbol]ir.BootDecl{}
 		}
-		m.bootFailures[bf.Boot] = bf.Render
-		if bf.Exit {
-			if m.bootExits == nil {
-				m.bootExits = map[*ir.Symbol]bool{}
-			}
-			m.bootExits[bf.Boot] = true
-		}
+		m.bootDecls[d.Boot] = d
 	}
 	for _, sym := range mod.TestBoots() {
 		if m.testBoots == nil {
@@ -91,9 +85,10 @@ func (m *Machine) addBoots(mod *ir.Module) {
 	}
 }
 
-// bootWith runs boot sym on root and publishes the app its `Ok` holds. A
-// boot that takes no parameter is called with none; one that takes a Startup
-// receives startup, which must then be non-nil. A boot that returns `Err`
+// bootWith runs boot sym on root and publishes the app its `Ok` holds. It
+// passes the parameters the boot declares (ir.BootDecl): startup, which must
+// then be non-nil, and the program's scope (rt.TaskScopeOfProgram), which a
+// `group`'s `boot` line never writes. A boot that returns `Err`
 // publishes nothing and answers a *BootError; the cleanup it registered
 // with `defer` is already rt's boot cleanup, which the caller runs.
 func (m *Machine) bootWith(sym *ir.Symbol, startup any, root *rt.Frame) (*Machine, error) {
@@ -101,16 +96,19 @@ func (m *Machine) bootWith(sym *ir.Symbol, startup any, root *rt.Frame) (*Machin
 	if err != nil {
 		return nil, err
 	}
+	decl := m.bootDecls[sym]
 	var args []any
-	switch len(f.Params()) {
-	case 0:
-	case 1:
+	if decl.Startup {
 		if startup == nil {
 			return nil, fmt.Errorf("vm: %s takes a Startup and none was given", sym.Name())
 		}
-		args = []any{startup}
-	default:
-		return nil, fmt.Errorf("vm: %s takes %d parameters, not a boot's at most one Startup", sym.Name(), len(f.Params()))
+		args = append(args, startup)
+	}
+	if decl.Scope {
+		args = append(args, rt.TaskScopeOfProgram())
+	}
+	if len(args) != len(f.Params()) {
+		return nil, fmt.Errorf("vm: %s takes %d parameters and its module records %d", sym.Name(), len(f.Params()), len(args))
 	}
 	app, err := m.callWithFrame(f, args, rt.EnterBoot(root))
 	if err != nil {
@@ -125,12 +123,12 @@ func (m *Machine) bootWith(sym *ir.Symbol, startup any, root *rt.Frame) (*Machin
 		return nil, fmt.Errorf("vm: boot answered %s with no payload", variantName(result))
 	}
 	if variantName(result) == "Err" {
-		text, err := m.failureText(m.bootFailures[sym], payload)
+		text, err := m.failureText(decl.Render, payload)
 		if err != nil {
 			return nil, err
 		}
 		failed := &BootError{Text: text, result: result}
-		if m.bootExits[sym] {
+		if decl.Exit {
 			exit := exitOf(payload)
 			if _, isFault := exit.(*Fault); isFault {
 				return nil, exit

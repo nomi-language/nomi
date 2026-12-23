@@ -55,7 +55,7 @@
 //
 // RunCase returns only once synctest.Test has: every goroutine the case
 // started has ended, or waits on the bubble's own channels and timers and
-// can never run again. Cases share the process's state, rt's supervisor
+// can never run again. Cases share the process's state, rt's program
 // registry and signal watches among it, so a case whose bubble still ran
 // beside the next one could close a channel of one bubble from the other,
 // which Go ends the process for. Real time does not end a case here: a
@@ -102,7 +102,7 @@ import (
 // See the package header for why each layer of recovery is here. `body` is the
 // test case; `cleanup` runs inside the bubble after it, so any drain budget is
 // spent in virtual time and any background work the case started is finished
-// before the bubble closes. rt.RunBubbled passes the end of the supervisors;
+// before the bubble closes. rt.RunBubbled passes the end of the program's scope;
 // a nil `cleanup` is accepted.
 //
 // The signature is `func(body func() error, cleanup func()) error` because that

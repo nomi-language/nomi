@@ -1,0 +1,50 @@
+//# `TaskScope.flush` waits for a scope's tasks and not for the actor they write
+//# to, which runs in the same scope until the program shuts down.
+
+import
+    std::duration.Duration
+    std::tasks.{Task, TaskScope}
+    std::testing.Clock
+    std::timer.{self, TimedOut}
+    shared.{self, Shared, record, written}
+end
+
+group "a scope whose tasks write to an actor"
+    clock Clock.Virtual
+
+    boot shared.boot()
+
+    test "flush waits for the tasks and not for the actor"
+        _ = Task.spawn(Shared.background, fn -> record(1))
+        _ = Task.spawn(Shared.background, fn -> record(2))
+
+        TaskScope.flush(Shared.background)
+        assert written() == 3
+    end
+
+    test "with no task, flush returns at once"
+        assert timer.with_timeout(Duration.seconds(5), fn -> TaskScope.flush(Shared.background))
+            == Ok(Unit)
+    end
+
+    test "work a flushed task spawns is waited for"
+        _ = Task.spawn(Shared.background, fn ->
+            timer.sleep(Duration.milliseconds(10))
+            _ = Task.spawn(Shared.background, fn -> record(4))
+        end)
+
+        TaskScope.flush(Shared.background)
+        assert written() == 4
+    end
+
+    test "a flush given up on cancels nothing"
+        _ = Task.spawn(Shared.background, fn -> record(6))
+
+        assert timer.with_timeout(Duration.milliseconds(5), fn ->
+            TaskScope.flush(Shared.background)
+        end) == Err(TimedOut)
+
+        TaskScope.flush(Shared.background)
+        assert written() == 6
+    end
+end

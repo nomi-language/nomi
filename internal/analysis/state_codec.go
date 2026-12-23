@@ -48,17 +48,8 @@ type stdState struct {
 	files  map[string]*FileAnalysis
 	base   *StdBase
 	errors map[string][]TypeError
-	// whys are stdBootWhys' entries for the state's functions, which
-	// installing the facts stored (StdFacts.InstallModules).
-	whys []stateBootWhy
 	// generation is bodyGenerations when the state was written.
 	generation uint64
-}
-
-// stateBootWhy is one entry of stdBootWhys.
-type stateBootWhy struct {
-	fd  *ast.FuncDef
-	why BootCallFact[*ast.FuncDef]
 }
 
 const (
@@ -66,7 +57,7 @@ const (
 	// stateVersion is the format's version. The generated codec writes
 	// every field of every type it reaches, so a state is read only by the
 	// build that wrote it: a caller keys it by the binary (std's artifact).
-	stateVersion = 1
+	stateVersion = 2
 )
 
 // StdStateFormat names the code that writes and reads a state: the
@@ -154,23 +145,6 @@ func encodeStdState(s StdState, dir string, rec *stateRecording) (data []byte, e
 	}
 	st := &stdState{files: s.Files, nodes: s.Nodes, ifaces: s.Ifaces, base: s.Base, errors: s.Errors,
 		generation: bodyGenerations.Load()}
-	fds := map[*ast.FuncDef]bool{}
-	for _, nodes := range s.Nodes {
-		for _, n := range nodes {
-			ast.Inspect(n, func(m ast.Node) bool {
-				if fd, ok := m.(*ast.FuncDef); ok {
-					fds[fd] = true
-				}
-				return true
-			})
-		}
-	}
-	stdBootWhys.Range(func(k, v any) bool {
-		if fd := k.(*ast.FuncDef); fds[fd] {
-			st.whys = append(st.whys, stateBootWhy{fd: fd, why: v.(BootCallFact[*ast.FuncDef])})
-		}
-		return true
-	})
 	e := &stateEncoder{w: astcodec.NewEncoder(), ids: map[stateKey]int{}, strs: map[string]int{}, dir: dir, rec: rec}
 	defer func() {
 		if r := recover(); r != nil {
@@ -208,7 +182,7 @@ func encodeStdState(s StdState, dir string, rec *stateRecording) (data []byte, e
 // relative to the stdlib's directory under dir. data must not change
 // afterward: the state's strings are read in place. Every builder of the
 // state loads modules with loader. It installs what the build installed
-// for the process: the canonical std types and the facts' boot-only calls.
+// for the process: the canonical std types.
 func DecodeStdState(data []byte, dir string, loader FileLoader) (StdState, error) {
 	return decodeStdState(data, dir, loader, nil)
 }
@@ -265,9 +239,6 @@ func decodeStdState(data []byte, dir string, loader FileLoader, rec *stateRecord
 		if g >= st.generation || bodyGenerations.CompareAndSwap(g, st.generation) {
 			break
 		}
-	}
-	for _, w := range st.whys {
-		stdBootWhys.Store(w.fd, w.why)
 	}
 	cache := make(map[string]*FileAnalysis, len(st.files))
 	for name, fa := range st.files {

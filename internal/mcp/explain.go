@@ -226,15 +226,15 @@ var explanations = map[string]string{
 		"starts each task only as its result is read, so nothing runs. Read the results: end the pipe with " +
 		"`Iter.run()` to run `f` for what it does, or with `Iter.to_list()` to keep its values. " +
 		"`Task.map_ok` reads every result itself and stops at the first `Err`.",
-	"escapes-block": "A value a `concurrent` block owns, a `Task` from `Task.spawn` in it or the `Owner` it binds " +
+	"escapes-block": "A value a `concurrent` block owns, a `Task` from `Task.spawn` in it or the `TaskScope` it binds " +
 		"(`concurrent scope`), or a function that captures one, leaves the block: as the block's value, as the value of a " +
 		"`return` inside it, as a value it hands to another task (`Emitter.emit`, an actor's change, or the first value of " +
-		"`Actor.new`, unless the block's own owner holds the actor), or inside a " +
+		"`Actor.new`, unless the actor is on the block's own scope), or inside a " +
 		"tuple, list or struct that does one of those. A function captures a value when its body, or a function written " +
-		"inside it, names it, and a name the block binds to such a function, or to a value written with the owner in it, carries it too. The block cancels or waits " +
-		"for its tasks at its end, so nothing outside it may hold them, and a task started on its owner after it has " +
+		"inside it, names it, and a name the block binds to such a function, or to a value written with the scope in it, carries it too. The block cancels or waits " +
+		"for its tasks at its end, so nothing outside it may hold them, and a task started on its scope after it has " +
 		"ended is canceled. Await the task inside the block and let its result leave instead, or capture that result, " +
-		"or start the work on an `Owner` from `Owner.new`, whose tasks outlive the block. Pass the owner to a function " +
+		"or start the work on the program's `TaskScope`, which `boot` receives, whose tasks outlive the block. Pass the scope to a function " +
 		"rather than keeping it. A capturing function used inside the block " +
 		"(`Iter.each`, a task's body) is no escape.",
 	"infinite-iterator": "An `Iter` that never ends is consumed whole (`Iter.to_list`, `Iter.count`, ...), " +

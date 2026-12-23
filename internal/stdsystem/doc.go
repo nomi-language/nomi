@@ -25,7 +25,7 @@
 // values, live or not yet swept, and every byte the runtime has obtained
 // from the operating system. Go reports no total of the machine's memory
 // that holds on every system, so std::system has none. `runtime` reads
-// the process's task and supervisor counts from rt (rt.RuntimeCounts,
+// the process's task counts from rt (rt.RuntimeCounts,
 // which both task spawns keep with an atomic add) and the collector's
 // cycles and pause histogram from runtime/metrics, stopping nothing.
 package stdsystem

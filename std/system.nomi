@@ -126,8 +126,6 @@ pub struct Runtime
     tasks: NonNegativeInt
     /// Every task the process has started.
     tasks_started: NonNegativeInt
-    /// The owners the program made with `Owner.new`, each kept for its life.
-    supervisors: NonNegativeInt
     /// The garbage collector's finished cycles.
     gc_cycles: NonNegativeInt
     /// How long the collector has stopped the program in all, estimated
@@ -302,9 +300,9 @@ end
 //! assert after.gc_pause >= Duration.nanoseconds(0)
 //
 pub fn runtime() -> Runtime
-    (tasks, tasks_started, supervisors, gc_cycles, pause) = host.runtime()
+    (tasks, tasks_started, gc_cycles, pause) = host.runtime()
 
-    Runtime{tasks:, tasks_started:, supervisors:, gc_cycles:, gc_pause: Duration.nanoseconds(pause)}
+    Runtime{tasks:, tasks_started:, gc_cycles:, gc_pause: Duration.nanoseconds(pause)}
 end
 
 /// The release of Nomi the program runs on, such as `v0.0.2`: the release

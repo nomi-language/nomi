@@ -907,10 +907,9 @@ const (
 	// armTask is taskCall: every function of Task but the spawns, and
 	// std/actors/host's Slot.run.
 	armTask
-	// armOwner is ownerSpawn: a spawn on an Owner, Task.spawn and std's
-	// internal Task.spawn_with_timeout, Owner.spawn_with_end and
-	// Owner.start_serving?.
-	armOwner
+	// armScope is scopeSpawn: a spawn on a TaskScope, Task.spawn and std's
+	// internal Task.spawn_with_timeout and TaskScope.start_serving?.
+	armScope
 	// armReader is readerFromChunks.
 	armReader
 )
@@ -924,14 +923,14 @@ var stdIntrinsicOwners = []struct {
 	arm     intrinsicArm
 	members []string
 }{
-	// The spawns, on the owner they take first.
-	{analysis.StdType{Module: "std/tasks", Name: "Task"}, armOwner, []string{"spawn", "spawn_with_timeout"}},
+	// The spawns, on the scope they take first.
+	{analysis.StdType{Module: "std/tasks", Name: "Task"}, armScope, []string{"spawn", "spawn_with_timeout"}},
 	{analysis.StdType{Module: "std/tasks", Name: "Task"}, armTask, nil},
 	// Every other Slot function takes the ordinary route.
 	{analysis.StdType{Module: "std/actors/host", Name: "Slot"}, armTask, []string{"run"}},
-	// std::jobs' runs, and `Owner.serve`. The other host functions of Owner
-	// take the ordinary route.
-	{analysis.StdType{Module: "std/tasks", Name: "Owner"}, armOwner, []string{"spawn_with_end", "start_serving?"}},
+	// `TaskScope.serve`'s. The other host functions of TaskScope take the
+	// ordinary route.
+	{analysis.StdType{Module: "std/tasks", Name: "TaskScope"}, armScope, []string{"start_serving?"}},
 	// Every other Reader function takes the ordinary route.
 	{analysis.StdType{Module: "std/io", Name: "Reader"}, armReader, []string{"from_chunks", "from_text_chunks"}},
 }
@@ -1053,9 +1052,9 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 			return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
 				return bl.taskCall(t, id)
 			})
-		case arm == armOwner:
+		case arm == armScope:
 			spawn := func() (ir.Temp, kind, bool, bool) {
-				return bl.ownerSpawn(t, id)
+				return bl.scopeSpawn(t, id)
 			}
 			if bl.recording > 0 {
 				// Inside a grouped case's assertion subject, recorded

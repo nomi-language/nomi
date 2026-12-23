@@ -69,13 +69,13 @@ func TestIRGroupGaps_CallAndOptionEqualityInASubject(t *testing.T) {
 const irGroupGapsTaskSource = `import
     std::actors.Actor
     std::duration.Duration
-    std::tasks.{Outcome, Owner, Task}
+    std::tasks.{Outcome, Task, TaskScope}
     std::testing.Clock
     std::timer
 end
 
 pub struct App
-    work:    Owner
+    work:    TaskScope
     alerts:  Actor<List<String>>
 end
 
@@ -112,10 +112,10 @@ fn drain() -> List<String>
     end)
 end
 
-pub fn boot() -> Result<App, String>
+pub fn boot(scope: TaskScope) -> Result<App, String>
     Ok(App{
-        work:    Owner.new(),
-        alerts:  Actor.new(Owner.new(), []),
+        work:   scope,
+        alerts: Actor.new(scope, []),
     })
 end
 
@@ -135,14 +135,14 @@ group "tasks"
 
     test "a failing outcome comparison shows its rows"
         done = Task.spawn(App.work, fn -> report("quick"))
-        Owner.flush(App.work)
+        TaskScope.flush(App.work)
         canceled: Outcome<Unit> = .Canceled
         assert Task.outcome(done) == canceled
     end
 
     test "any and all over a drained list"
         _ = Task.spawn(App.work, fn -> report("audited 7"))
-        Owner.flush(App.work)
+        TaskScope.flush(App.work)
         seen = drain()
         assert Iter.any_match?(seen, fn m -> m == "audited 7")
         assert Iter.all_match?(seen, fn m -> String.contains?(m, "audited"))
@@ -151,13 +151,13 @@ group "tasks"
 
     test "a failing any shows its operand"
         _ = Task.spawn(App.work, fn -> report("x"))
-        Owner.flush(App.work)
+        TaskScope.flush(App.work)
         assert drain() |> Iter.all_match?(fn m -> m == "y")
     end
 end
 `
 
-// supervisors_test.nomi's shapes: an annotated binding, Outcome equality over
+// background_test.nomi's shapes: an annotated binding, Outcome equality over
 // `Task.outcome` in a subject, `Iter.any_match?`/`Iter.all_match?`, and the empty-seeded
 // branching loop in `drain`.
 func TestIRGroupGaps_OutcomeAnyAllAndAnEmptySeededLoop(t *testing.T) {

@@ -3,7 +3,7 @@ package irbuild
 import "testing"
 
 // `Task.spawn` takes any function value of its type, not only a lambda
-// literal: a named function and a bound lambda. It takes its owner from
+// literal: a named function and a bound lambda. It takes its scope from
 // any operand, a struct field and a conditional included, and from each
 // element's call in an Iter.map. `Task.map` takes any Iter, as std
 // declares: a Vector, a Set, a Range and a lazy Iter.
@@ -13,19 +13,19 @@ func TestConcurrentOperands_Run(t *testing.T) {
 	}
 	irRunSource(t, `import
     std::io
-    std::tasks.{Owner, Task}
+    std::tasks.{Task, TaskScope}
 end
 
 struct App
-    work: Owner
+    work: TaskScope
 end
 
 struct Holder
-    sup: Owner
+    sup: TaskScope
 end
 
-fn boot() -> Result<App, String>
-    Ok(App{work: Owner.new()})
+fn boot(scope: TaskScope) -> Result<App, String>
+    Ok(App{work: scope})
 end
 
 fn seven() -> Int

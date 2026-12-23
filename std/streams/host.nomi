@@ -35,6 +35,6 @@ host type Queue<T>
     /// Whether the queue is closed, whatever it still holds.
     host fn closed?(queue: Queue<T>) -> Bool
 
-    /// The `Closer` an owner closes the queue with as it begins to end.
+    /// The `Closer` a scope closes the queue with as it begins to end.
     host fn closer(queue: Queue<T>) -> Closer
 end

@@ -723,7 +723,7 @@ type Test struct {
 	// `clock` is per group.
 	//
 	// The second parameter is the in-bubble cleanup: runTest passes the end
-	// of the case's supervisors, through RunBubbled, which drops the registry
+	// of the case's program scope, through RunBubbled, which drops the scope
 	// once the bubble has ended. It is a parameter because the drain has to
 	// happen inside the bubble to spend virtual time.
 	Bubble func(body func() error, cleanup func()) error
@@ -782,7 +782,7 @@ func RunTestsLabeled(ctx context.Context, w io.Writer, label func(string) string
 }
 
 // RunTestCases is the run half of RunTestsLabeled: every case in order, each
-// on its own frame and clock with rt's per-case supervisor drain and boot
+// on its own frame and clock with rt's per-case drain and boot
 // cleanup, answering each case's error (nil when it passed) and the output
 // it wrote. It reports nothing and does not default NOMI_ENV, so a caller
 // that feeds several files' results into one TestReporter — `nomi test <dir>`
@@ -854,12 +854,12 @@ func runTestCase(fr *Frame, t Test) error {
 		// for. Deferred rather than sequential so a case that traps still
 		// drains — otherwise one failing case leaks live goroutines into every
 		// case after it.
-		defer ResetSupervisors()
+		defer ResetProgram()
 		return runTestBody(fr, t)
 	}
 	// Inside the bubble, which is the reason Test.Bubble has a second
 	// parameter. A drain budget spent out here would be real seconds, and a
-	// supervisor still holding a goroutine when the bubble closes is a hard
+	// background task still holding a goroutine when the bubble closes is a hard
 	// error — synctest reports "main bubble goroutine has exited but blocked
 	// goroutines remain".
 	err := RunBubbled(t.Bubble, func() error { return runTestBody(fr, t) }, t.Stop)
@@ -875,7 +875,7 @@ func runTestCase(fr *Frame, t Test) error {
 // with the next case.
 func runTestBody(fr *Frame, t Test) (err error) {
 	defer func() {
-		ResetSupervisors()
+		ResetProgram()
 		defer func() {
 			if r := recover(); r != nil {
 				if err == nil {

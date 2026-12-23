@@ -33,7 +33,7 @@
 // of the Nomi import graph (component.go, `componentOwners`). The name is a
 // namespace key, not a compiled artifact. A gen compares it with a std
 // function's `pkg` to tell a function of its own std module from another
-// module's (irstdmethodcall.go, irsupervisor.go, recordedimpl.go), which
+// module's (irstdmethodcall.go, irtaskscope.go, recordedimpl.go), which
 // only a std module's gen can match: a user file's name never equals a std
 // function's. For user files the partition serves the type groups of
 // typecycle.go (below). Nomi permits cyclic file
@@ -346,8 +346,8 @@
 // "Qualified calls from their records"), a call of a std function the VM
 // implements itself reaches `call`'s arm for it from the std function the
 // record names (`intrinsicArm` over `stdIntrinsicOwners`: Task's host
-// functions, std's internal `Owner.spawn_with_end` and
-// `Owner.start_serving?`, and `Reader.from_chunks`; a std
+// functions, std's internal
+// `TaskScope.start_serving?`, and `Reader.from_chunks`; a std
 // function with a Nomi body on those owners, such as `Task.map`, is
 // lowered from its body), so a program's own `Task` and an owner imported
 // under another name are told apart by identity, a call the record gives to a program's own

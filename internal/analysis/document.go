@@ -953,7 +953,6 @@ func (dm *DocumentManager) buildAnalysis(uri string, nodes []ast.Node, root, doc
 				fa.TypeErrors = append(fa.TypeErrors, errorsNamingFile(fa.FilePath, fa.Program().Errors)...)
 				fa.TypeErrors = append(fa.TypeErrors, checkErrs...)
 				fa.TypeErrors = append(fa.TypeErrors, iterErrs...)
-				fa.TypeErrors = append(fa.TypeErrors, CheckBootScope(fa, prog)...)
 				fa.TypeErrors = append(fa.TypeErrors, CheckOnceCycles(fa, prog)...)
 				fa.TypeErrors = append(fa.TypeErrors, CheckTaskLifetime(fa, prog)...)
 				// Post-CheckTypes coherence: missing-impl diagnostic et
@@ -1002,7 +1001,6 @@ func (dm *DocumentManager) buildAnalysis(uri string, nodes []ast.Node, root, doc
 	MarkTailCalls(prog)
 	fa.TypeErrors = append(fa.TypeErrors, checkErrs...)
 	fa.TypeErrors = append(fa.TypeErrors, iterErrs...)
-	fa.TypeErrors = append(fa.TypeErrors, CheckBootScope(fa, prog)...)
 	fa.TypeErrors = append(fa.TypeErrors, CheckOnceCycles(fa, prog)...)
 	fa.TypeErrors = append(fa.TypeErrors, CheckTaskLifetime(fa, prog)...)
 	// Post-CheckTypes coherence: missing-impl diagnostic et al. See

@@ -1,12 +1,12 @@
 // The shop on a fresh in-memory database: build the schema from the
 // migrations, add a user, place an order, mark it paid, read the user back
 // and count each user's orders with the checked queries. The app's
-// owner runs the connection, as it runs one an app keeps for all its
+// scope runs the connection, as it runs one an app keeps for all its
 // requests, and the tests boot it for theirs.
 import
     std::io
     std::sql.{self, Error}
-    std::tasks.Owner
+    std::tasks.TaskScope
     queries
     schema
     sqlite
@@ -14,15 +14,15 @@ import
 end
 
 pub struct App
-    workers: Owner
+    background: TaskScope
 end
 
-pub fn boot() -> Result<App, String>
-    Ok(App{workers: Owner.new()})
+pub fn boot(scope: TaskScope) -> Result<App, String>
+    Ok(App{background: scope})
 end
 
 fn main() -> Result<Unit, Error>
-    db = try sqlite.memory(App.workers)
+    db = try sqlite.memory(App.background)
     defer sql.close_quietly(db)
 
     try sqlkit.migrate(db, schema.migrations)

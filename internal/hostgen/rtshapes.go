@@ -12,7 +12,7 @@ import (
 
 // The conversions in this file are for Go functions written against rt's own
 // types: the rt functions the VM's hand-written hosts call (rt.StringToInt,
-// rt.JsonDecode, rt.OwnerNewExact, ...). What they must agree with is
+// rt.JsonDecode, rt.TaskScopeFlush, ...). What they must agree with is
 // the VM's `value`-based hosts in internal/vm/*hosts.go, and the parity
 // suite there holds them to it.
 //
@@ -20,12 +20,11 @@ import (
 //     and rt.Map[K, V], each converted element by element to and from the
 //     VM's forms (an Option or Result record, *rt.List[any], rt.Map[any, any]).
 //   - rt's tagged-struct encoding of a std enum (rt.Json, rt.Ordering,
-//     rt.Restart, rt.Backoff, rt.GiveUp): a Go
-//     struct whose first field is `Tag uint8`, 1-based in declaration order,
+//     rt.Failure): a Go struct whose first field is `Tag uint8`, 1-based in declaration order,
 //     with one Go field per payload. The Nomi value is an enum record. An
 //     adapter package's enum crosses the same way (taggedLayout).
 //   - the rt types a VM holds directly in the ref bank (rt.Decimal,
-//     rt.Owner, rt.Dynamic), which pass through unconverted.
+//     rt.TaskScope, rt.Dynamic), which pass through unconverted.
 
 var rtPkg = reflect.TypeFor[rt.Frame]().PkgPath()
 
@@ -34,7 +33,7 @@ var rtPkg = reflect.TypeFor[rt.Frame]().PkgPath()
 // themselves, so an adapter neither wraps nor unwraps them.
 var rtHeld = map[string]string{
 	"decimal.Decimal":       typeIdentity(reflect.TypeFor[rt.Decimal]()),
-	"tasks.Owner":           typeIdentity(reflect.TypeFor[rt.Owner]()),
+	"tasks.TaskScope":       typeIdentity(reflect.TypeFor[rt.TaskScope]()),
 	"dynamic.Dynamic":       typeIdentity(reflect.TypeFor[rt.Dynamic]()),
 	"io.Reader":             typeIdentity(reflect.TypeFor[rt.Reader]()),
 	"io.Writer":             typeIdentity(reflect.TypeFor[rt.Writer]()),

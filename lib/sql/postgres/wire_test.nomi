@@ -8,7 +8,7 @@ import
     std::net.{self, Connection}
     std::secret.Secret
     std::sql.{self, Conn, Sql}
-    std::tasks.{Owner, Task}
+    std::tasks.{Task, TaskScope}
     std::timer
     std::tls.{self, Certificate, ChannelBinding, ServerConfig}
     postgres
@@ -373,11 +373,11 @@ fn trusting_server(listener: net.Listener, seen: Actor<List<String>>)
     end
 end
 
-fn accepting(owner: Owner, listener: net.Listener, seen: Actor<List<String>>)
+fn accepting(scope: TaskScope, listener: net.Listener, seen: Actor<List<String>>)
     case net.Listener.accept(listener)
         Ok(conn) ->
-            _ = Task.spawn(owner, fn -> answer_queries(conn, seen))
-            accepting(owner, listener, seen)
+            _ = Task.spawn(scope, fn -> answer_queries(conn, seen))
+            accepting(scope, listener, seen)
 
         Err(_) ->
             Unit
@@ -417,12 +417,12 @@ fn answered(conn: Connection, seen: Actor<List<String>>, buffer: Bytes) -> Resul
 end
 
 // A pool of `size` connections to the trusting server at `listener`,
-// under `owner`.
-fn pool_of(owner: Owner, listener: net.Listener, size: Int) -> Conn
+// in `scope`.
+fn pool_of(scope: TaskScope, listener: net.Listener, size: Int) -> Conn
     (_, port) = must net.split_host_port(net.Listener.address(listener))
 
     postgres.pool(
-        owner,
+        scope,
         "postgres://ann@127.0.0.1:${port}/db?sslmode=disable&pool_max_conns=${size}",
     )
 end

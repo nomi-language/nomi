@@ -49,24 +49,24 @@ process.exit(0);
 `
 
 // program exercises the pieces most likely to break under GOOS=js:
-// goroutines, timers, cancellation, and a supervisor's shutdown drain.
+// goroutines, timers, cancellation, and the shutdown drain.
 // Go's wasm target drives timers off the JS event loop, so a blocking
 // sleep inside a synchronous nomiRun call is exactly the shape that
 // could deadlock.
 const program = `
 import
-  std::tasks.{Owner, Task}
+  std::tasks.{Task, TaskScope}
   std::duration.Duration
   std::timer
 end
 
 struct Config
-  work: Owner
+  work: TaskScope
 end
 
-fn boot() -> Result<Config, String>
+fn boot(scope: TaskScope) -> Result<Config, String>
   Ok(Config{
-      work: Owner.new(shutdown_timeout: Duration.seconds(1)),
+      work: scope,
     })
 end
 
@@ -90,7 +90,7 @@ fn main()
     Task.await(a) + Task.await(b)
   end
   _ = Task.spawn(Config.work, fn -> timer.sleep(Duration.milliseconds(10)))
-  Owner.flush(Config.work)
+  TaskScope.flush(Config.work)
   dbg total
 end
 `

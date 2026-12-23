@@ -71,5 +71,3 @@ end
 // --- a named argument to a stdlib callee ------------------------------------
 
 // --- the absent-key fault text ----------------------------------------------
-
-// --- std/supervisors.Restart ------------------------------------------------

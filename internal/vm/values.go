@@ -16,7 +16,7 @@ package vm
 //	a lazy Iter                rt.Seq[any]
 //	a host type's value        rt.HostHandle
 //	function values, tasks,    this package's types, each an rt.Opaque
-//	contexts, owners           (a function value is an rt.Closure)
+//	contexts, scopes           (a function value is an rt.Closure)
 //
 // Equality, hashing and the three renderings are rt's kernels (rt.Equal,
 // rt.Hash, rt.RowText, rt.DisplayText, rt.DebugText); rtkernels_test.go pins

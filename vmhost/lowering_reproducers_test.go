@@ -1044,15 +1044,15 @@ end
 		name: "gapTaskSpawnNamedArg",
 		src: `import
     std::io
-    std::tasks.{Owner, Task}
+    std::tasks.{Task, TaskScope}
 end
 
 struct App
-    work: Owner
+    work: TaskScope
 end
 
-fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{work: Owner.new()})
+fn boot(scope: TaskScope) -> Result<App, String>
+    Ok(App{work: scope})
 end
 
 fn main()

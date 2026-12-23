@@ -6,7 +6,7 @@ import
     std::actors.{self, Actor}
     std::actors.Turn.{Ready, Wait}
     std::duration.Duration
-    std::tasks.{Owner, Task}
+    std::tasks.{Task, TaskScope}
     std::testing.Clock
     std::timer
 end
@@ -42,13 +42,18 @@ struct Desk
     served: Actor<List<String>>
 end
 
-fn desk(owner: Owner, keys: List<String>) -> Desk
-    Desk{keys: Actor.new(owner, keys), tries: Actor.new(owner, 0), served: Actor.new(owner, [])}
+fn desk(scope: TaskScope, keys: List<String>) -> Desk
+    Desk{keys: Actor.new(scope, keys), tries: Actor.new(scope, 0), served: Actor.new(scope, [])}
 end
 
 // Starts a caller that waits for `key`, and lets it arrive.
-fn waiting(owner: Owner, at: Desk, key: String, name: String) -> Task<Result<String, actors.Error>>
-    caller = Task.spawn(owner, fn -> take(at.keys, key, at.tries, at.served, name))
+fn waiting(
+    scope: TaskScope,
+    at:    Desk,
+    key:   String,
+    name:  String,
+) -> Task<Result<String, actors.Error>>
+    caller = Task.spawn(scope, fn -> take(at.keys, key, at.tries, at.served, name))
     // A sleep ends once every task waits, so the call has arrived.
     timer.sleep(Duration.milliseconds(1))
     caller

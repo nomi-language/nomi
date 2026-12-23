@@ -1,10 +1,9 @@
 // Std types named only through their module's qualifier, in a file that
-// declares its own `Task`, `Actor`, `Owner` and `Error`. The qualifier
+// declares its own `Task`, `Actor`, `TaskScope` and `Error`. The qualifier
 // is the only spelling left for std's, so each must resolve by the
 // declaration the analyzer bound it to, not by the bare name.
 import
     std::actors
-    std::duration.Duration
     std::io
     std::json
     std::random
@@ -23,7 +22,7 @@ struct Actor
     id: Int
 end
 
-struct Owner
+struct TaskScope
     name: String
 end
 
@@ -32,12 +31,12 @@ enum Error
 end
 
 pub struct App
-    audit: tasks.Owner
+    audit: tasks.TaskScope
 end
 
-fn boot() -> Result<App, String>
+fn boot(scope: tasks.TaskScope) -> Result<App, String>
     Ok(App{
-        audit: tasks.Owner.new(shutdown_timeout: Duration.seconds(1)),
+        audit: scope,
     })
 end
 
@@ -62,7 +61,7 @@ end
 fn main()
     io.print(Task.label(Task{name: "mine"}))
     io.print(Actor{id: 3}.id)
-    io.print(Owner{name: "local"}.name)
+    io.print(TaskScope{name: "local"}.name)
     io.print(mine(Error.Mine))
 
     n =
@@ -82,7 +81,7 @@ fn main()
     io.print(greeting)
 
     audited: tasks.Task<Unit> = tasks.Task.spawn(App.audit, fn ->
-        io.print("supervised")
+        io.print("background")
     end)
 
     concurrent _scope

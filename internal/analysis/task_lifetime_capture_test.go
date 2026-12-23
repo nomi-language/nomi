@@ -9,7 +9,7 @@ import (
 )
 
 // captureImports is the header of each fixture below.
-const captureImports = "import\n    std::actors.Actor\n    std::duration.Duration\n    std::streams.Emitter\n    std::tasks.{Owner, Task}\nend\n\n"
+const captureImports = "import\n    std::actors.Actor\n    std::duration.Duration\n    std::streams.Emitter\n    std::tasks.{Task, TaskScope}\nend\n\n"
 
 // positionIn is the line and column of the first occurrence of at in src,
 // counted from 1.
@@ -24,7 +24,7 @@ func positionIn(t *testing.T, src, at string) (int, int) {
 }
 
 // expectCapture requires errs to hold exactly one EscapesBlockCode error,
-// for a function that captures name, which is what (`Owner` or
+// for a function that captures name, which is what (`TaskScope` or
 // `Task<T>`), at the first occurrence of at in src, with its message, its
 // hint and its Args, so a fixture that starts being admitted fails.
 func expectCapture(t *testing.T, src string, errs []analysis.TypeError, what, name, at string) {
@@ -40,7 +40,7 @@ func expectCapture(t *testing.T, src string, errs []analysis.TypeError, what, na
 	}
 	e := found[0]
 	message := fmt.Sprintf("this function captures `%s`, which cannot escape its enclosing concurrent block", name)
-	hint := fmt.Sprintf("a task started on `%s` after the block has ended is canceled; start the work inside the block, or take an `Owner` that outlives it", name)
+	hint := fmt.Sprintf("a task started on `%s` after the block has ended is canceled; start the work inside the block, or take a `TaskScope` that outlives it", name)
 	if what == "Task<T>" {
 		message = fmt.Sprintf("this function captures the task `%s`, which cannot escape its enclosing concurrent block", name)
 		hint = fmt.Sprintf("await `%s` inside the block and capture its result", name)
@@ -80,7 +80,7 @@ func TestTaskLifetime_ACapturingFunctionDoesNotLeaveItsBlock(t *testing.T) {
 
     u = later()
     dbg Task.await(u)
-end`, "Owner", "scope", "fn -> Task.spawn(scope, fn -> 2)"},
+end`, "TaskScope", "scope", "fn -> Task.spawn(scope, fn -> 2)"},
 		{"a lambda that captures a handle", `fn main()
     later =
         concurrent scope
@@ -98,7 +98,7 @@ end`, "Task<T>", "t", "fn -> Task.cancel(t)"},
         end
 
     _ = later()
-end`, "Owner", "scope", "fn -> fn ->"},
+end`, "TaskScope", "scope", "fn -> fn ->"},
 		{"a lambda that captures in a nested fn", `fn main()
     later =
         concurrent scope
@@ -126,7 +126,7 @@ end`, "Task<T>", "t", "fn ->\n"},
         end
 
     _ = later
-end`, "Owner", "scope", "start\n        end"},
+end`, "TaskScope", "scope", "start\n        end"},
 		{"a name bound to a lambda", `fn main()
     later =
         concurrent scope
@@ -135,7 +135,7 @@ end`, "Owner", "scope", "start\n        end"},
         end
 
     _ = later
-end`, "Owner", "scope", "start\n        end"},
+end`, "TaskScope", "scope", "start\n        end"},
 		{"a name bound to a function that names a capturing one", `fn main()
     later =
         concurrent scope
@@ -145,13 +145,13 @@ end`, "Owner", "scope", "start\n        end"},
         end
 
     _ = later
-end`, "Owner", "scope", "again\n        end"},
+end`, "TaskScope", "scope", "again\n        end"},
 		{"returned from the block", `fn f(early: Bool) -> () -> Unit
     concurrent scope
         if early then return fn -> Task.spawn(scope, fn -> Unit) |> Task.cancel()
         fn -> Unit
     end
-end`, "Owner", "scope", "fn -> Task.spawn(scope, fn -> Unit) |>"},
+end`, "TaskScope", "scope", "fn -> Task.spawn(scope, fn -> Unit) |>"},
 		{"in a tuple", `fn main()
     later =
         concurrent scope
@@ -159,7 +159,7 @@ end`, "Owner", "scope", "fn -> Task.spawn(scope, fn -> Unit) |>"},
         end
 
     _ = later
-end`, "Owner", "scope", "fn -> Task.spawn(scope, fn -> 2))"},
+end`, "TaskScope", "scope", "fn -> Task.spawn(scope, fn -> 2))"},
 		{"in a list", `fn main()
     later =
         concurrent scope
@@ -167,7 +167,7 @@ end`, "Owner", "scope", "fn -> Task.spawn(scope, fn -> 2))"},
         end
 
     _ = later
-end`, "Owner", "scope", "fn -> Task.spawn(scope, fn -> 2)]"},
+end`, "TaskScope", "scope", "fn -> Task.spawn(scope, fn -> 2)]"},
 		{"in a struct", `struct Runner
     run: () -> Task<Int>
 end
@@ -179,7 +179,7 @@ fn main()
         end
 
     _ = later
-end`, "Owner", "scope", "fn -> Task.spawn(scope, fn -> 2)}"},
+end`, "TaskScope", "scope", "fn -> Task.spawn(scope, fn -> 2)}"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := captureImports + tc.src
@@ -189,13 +189,13 @@ end`, "Owner", "scope", "fn -> Task.spawn(scope, fn -> 2)}"},
 }
 
 // A capturing function handed to another task leaves its block, as a
-// handle does: the value of an actor another owner holds, emitted on a
+// handle does: the value of an actor another scope holds, emitted on a
 // stream.
 func TestTaskLifetime_ACapturingFunctionHandedToAnotherTaskLeaves(t *testing.T) {
 	for _, tc := range []struct {
 		name, param, call string
 	}{
-		{"Actor.new's initial_state", "owner: Owner", "Actor.new(owner, initial_state: fn -> Task.cancel(t))"},
+		{"Actor.new's initial_state", "other: TaskScope", "Actor.new(other, initial_state: fn -> Task.cancel(t))"},
 		{"Emitter.emit", "out: Emitter<() -> Unit>", "Emitter.emit(out, fn -> Task.cancel(t))"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -297,14 +297,12 @@ func TestTaskLifetime_AHandOffRowsArgumentLeaves(t *testing.T) {
 		{"Actor.wait's on_undelivered", "a: Actor<Int>",
 			"Actor.wait(a, on_undelivered: fn n, _ -> n + Task.await(t), fn n -> .Ready({reply: 0, new_state: n}))",
 			"Task<T>", "t", "fn n, _"},
-		{"Actor.new's initial_state", "owner: Owner", "Actor.new(owner, initial_state: fn -> Task.spawn(scope, fn -> Unit))",
-			"Owner", "scope", "fn -> Task.spawn(scope, fn -> Unit))"},
-		{"Actor.new's on_start", "owner: Owner", "Actor.new(owner, 0, on_start: fn _me -> Task.cancel(t))",
+		{"Actor.new's initial_state", "other: TaskScope", "Actor.new(other, initial_state: fn -> Task.spawn(scope, fn -> Unit))",
+			"TaskScope", "scope", "fn -> Task.spawn(scope, fn -> Unit))"},
+		{"Actor.new's on_start", "other: TaskScope", "Actor.new(other, 0, on_start: fn _me -> Task.cancel(t))",
 			"Task<T>", "t", "fn _me"},
-		{"Actor.new's on_stop", "owner: Owner", "Actor.new(owner, 0, on_stop: fn _last -> Task.cancel(t))",
+		{"Actor.new's on_stop", "other: TaskScope", "Actor.new(other, 0, on_stop: fn _last -> Task.cancel(t))",
 			"Task<T>", "t", "fn _last"},
-		{"Actor.new's on_restart", "owner: Owner", "Actor.new(owner, 0, on_restart: fn n -> n + Task.await(t))",
-			"Task<T>", "t", "fn n"},
 		{"Actor.send_after's change", "a: Actor<Int>", "Actor.send_after(a, Duration.seconds(1), fn n -> n + Task.await(t))",
 			"Task<T>", "t", "fn n"},
 		{"Actor.send_or_drop's change", "a: Actor<Int>", "Actor.send_or_drop(a, fn n -> n + Task.await(t))",
@@ -328,8 +326,8 @@ end`
 // parameter that stays.
 func TestTaskLifetime_AHandleAHandOffRowTakesLeaves(t *testing.T) {
 	for _, tc := range []struct{ name, params, call, at string }{
-		{"Actor.new's initial_state", "owner: Owner", "Actor.new(owner, t)", "t)\n"},
-		{"Actor.new through a pipe", "owner: Owner", "owner |> Actor.new(t)", "t)\n"},
+		{"Actor.new's initial_state", "other: TaskScope", "Actor.new(other, t)", "t)\n"},
+		{"Actor.new through a pipe", "other: TaskScope", "other |> Actor.new(t)", "t)\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := captureImports + `fn f(` + tc.params + `) -> Unit

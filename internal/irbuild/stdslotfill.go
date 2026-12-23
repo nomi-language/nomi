@@ -12,8 +12,8 @@ import (
 //
 // A call of a std function that leaves a defaulted parameter out, by
 // writing fewer arguments (`Float.round(x)`) or by naming one past it
-// (`Owner.new(restart: Restart.Permanent)`, which
-// leaves `shutdown_timeout` out), fills each omitted slot with a call of
+// (`Actor.new(scope, 0, inbox: 8)`, which
+// leaves `on_stop` and `on_start` out), fills each omitted slot with a call of
 // that parameter's accessor and then calls the full body. That is the one
 // way a std default is filled from outside its module, trailing or not.
 //
@@ -34,12 +34,12 @@ import (
 // # WHERE IT IS BUILT IS THE POINT, NOT AN IMPLEMENTATION DETAIL
 //
 // In the DECLARING module's gen: a default is Nomi source belonging to the
-// module that declared it, so `shutdown_timeout: Duration =
+// module that declared it, so std::jobs' `poll: Duration =
 // Duration.seconds(5)` filled at the call site would need `Duration`
 // resolvable in the CALLER's registry, and a caller that omits the argument
 // has no reason to have imported it. Worse, a default naming a module-level
 // binding would resolve against whatever the caller has under that
-// spelling. Building the fill in std/tasks' own module removes the
+// spelling. Building the fill in std/jobs' own module removes the
 // question instead of answering it, and the caller sees a function of the
 // prefix's shape. The fill itself is callDefaults (ircalldefaults.go), the
 // evaluator every call's defaults go through.

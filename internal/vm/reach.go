@@ -120,7 +120,7 @@ func (w *reachWalk) run(roots []*ir.Func, boots []*ir.Symbol) (map[*ir.Func]bool
 			continue
 		}
 		w.symbol(sym, "boot", NotRetained, EdgeBoot)
-		if render := m.bootFailures[sym]; render != nil {
+		if render := m.bootDecls[sym].Render; render != nil {
 			w.symbol(render, "boot failure", NotRetained, EdgeBoot)
 		}
 		if f, err := m.resolveFunc(sym, "boot"); err == nil {

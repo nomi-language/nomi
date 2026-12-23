@@ -4,18 +4,14 @@ import
     std::actors.Actor
     std::duration.Duration
     std::io
-    std::tasks.{Owner, Task}
+    std::tasks.{Task, TaskScope}
     std::timer
 end
 
 pub struct Config
-    // One owner per shutdown policy, not per feature. `notify` owns every
-    // outbound notification — not one owner per email, and not one per
-    // request, since the email has to outlive the request.
-    notify: Owner
-    // A separate owner because audits deserve a different budget: losing
-    // one matters more than losing a welcome email.
-    audit: Owner
+    // The program's scope, for work that outlives the call that starts it:
+    // an email is sent after the request that asked for it was answered.
+    background: TaskScope
     // Where background work reports failures nobody is awaiting. Background
     // work has no caller to return an Err to, so it needs a destination.
     alerts: Actor<List<String>>
@@ -60,20 +56,13 @@ pub fn alerts() -> List<String>
     must Actor.get(Config.alerts, fn seen -> seen)
 end
 
-pub fn boot() -> Result<Config, String>
-    audit = Owner.new(shutdown_timeout: Duration.seconds(5))
-
-    Ok(Config{
-        notify: Owner.new(shutdown_timeout: Duration.milliseconds(200)),
-        audit:,
-        // The alerts share the audits' owner. A flush of it waits for the
-        // tasks alone.
-        alerts: Actor.new(audit, []),
-    })
+// A flush of the scope waits for the tasks and not for the alerts' actor.
+pub fn boot(scope: TaskScope) -> Result<Config, String>
+    Ok(Config{background: scope, alerts: Actor.new(scope, [])})
 end
 
 fn main()
-    _ = Task.spawn(Config.audit, fn -> record_audit(7))
-    Owner.flush(Config.audit)
+    _ = Task.spawn(Config.background, fn -> record_audit(7))
+    TaskScope.flush(Config.background)
     alerts() |> Iter.each(io.print)
 end

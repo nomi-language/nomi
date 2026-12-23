@@ -247,7 +247,7 @@ end
 	exited(t, cmd, 0, stderr)
 }
 
-// SIGTERM is shutdown's: a supervised task blocked on a signal stream
+// SIGTERM is shutdown's: a background task blocked on a signal stream
 // ends when the drain ends the stream, boot's cleanup runs, and the
 // program exits with 128 plus SIGTERM's number, as it does without a
 // stream.
@@ -257,17 +257,17 @@ func TestSignals_SIGTERMDrainsATaskBlockedOnAStream(t *testing.T) {
     std::io
     std::signals.{self, Signal}
     std::streams.Stream
-    std::tasks.{Owner, Task}
+    std::tasks.{Task, TaskScope}
     std::timer
 end
 
 struct App
-    work: Owner
+    work: TaskScope
 end
 
-fn boot(_startup: Startup) -> Result<App, String>
+fn boot(scope: TaskScope) -> Result<App, String>
     defer io.print("cleanup")
-    Ok(App{work: Owner.new()})
+    Ok(App{work: scope})
 end
 
 fn wait() -> Unit
@@ -295,7 +295,7 @@ end
 }
 
 // A SIGHUP that arrives while SIGTERM's drain runs is dropped, in a program
-// that streams Hangup on an owner: the drain ends the stream and
+// that streams Hangup on a scope: the drain ends the stream and
 // keeps the signal caught, so the program still exits with SIGTERM's
 // status.
 func TestSignals_ASIGHUPDuringTheDrainIsDropped(t *testing.T) {
@@ -303,19 +303,19 @@ func TestSignals_ASIGHUPDuringTheDrainIsDropped(t *testing.T) {
     std::duration.Duration
     std::io
     std::signals.{self, Signal}
-    std::tasks.{Owner, Task}
+    std::tasks.{Task, TaskScope}
     std::timer
 end
 
 struct App
-    streams: Owner
-    work:    Owner
+    streams: TaskScope
+    work:    TaskScope
 end
 
-fn boot(_startup: Startup) -> Result<App, String>
+fn boot(scope: TaskScope) -> Result<App, String>
     Ok(App{
-        streams: Owner.new(),
-        work:    Owner.new(shutdown_timeout: Duration.seconds(2)),
+        streams: scope,
+        work:    scope,
     })
 end
 
@@ -328,7 +328,7 @@ end
 `)
 	next("ready")
 	send(t, cmd, syscall.SIGTERM)
-	// The sleeping task holds the drain for its two-second budget.
+	// The sleeping task holds the drain for its five seconds.
 	time.Sleep(500 * time.Millisecond)
 	send(t, cmd, syscall.SIGHUP)
 	exited(t, cmd, 128+int(syscall.SIGTERM), stderr)

@@ -137,7 +137,6 @@ var stdlibInventory = []stdModuleRow{
 	{module: "signals"},
 	{module: "signals/host"},
 	{module: "streams/host"},
-	{module: "supervisors"},
 	{module: "tasks"},
 	{module: "testing"},
 	{module: "timer"},

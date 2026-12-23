@@ -306,19 +306,18 @@ group "timer.every"
         assert elapsed_seconds(start) == 1
     end
 
-    test "a job that traps ends every with its fault"
-        ended =
-            concurrent scope
-                ticker = Task.spawn(scope, fn ->
-                    timer.every(Duration.seconds(1), fn ->
-                        _ = trap_after(2)
-                    end)
-                end)
+    test "a job that traps is run again on the interval"
+        start = Monotonic.now()
 
-                Task.outcome(ticker)
-            end
+        (ended, runs) = logging(fn runs ->
+            every_until(5, 12, fn ->
+                tick(runs, start, 0)
+                // Traps on the second run.
+                _ = must NonZeroInt.option_from(elapsed_seconds(start) - 5)
+            end)
+        end)
 
-        assert Outcome.Failed(Failure.Trapped(fault)) = ended
-        assert String.contains?(fault, "found nothing")
+        assert ended == Outcome.Canceled
+        assert runs == [0, 5, 10]
     end
 end

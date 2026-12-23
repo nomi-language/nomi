@@ -6,7 +6,7 @@ import
     std::http.{Request, Response}
     std::http::testing
     std::io
-    std::tasks.Owner
+    std::tasks.TaskScope
     std::websocket.{self, WebSocket}
 end
 
@@ -14,9 +14,8 @@ pub struct App
     room: Actor<Map<Int, WebSocket>>
 end
 
-pub fn boot() -> Result<App, String>
-    rooms = Owner.new()
-    Ok(App{room: Actor.new(rooms, {})})
+pub fn boot(scope: TaskScope) -> Result<App, String>
+    Ok(App{room: Actor.new(scope, {})})
 end
 
 /// Joins the room, says `joined` once the room holds the connection, and

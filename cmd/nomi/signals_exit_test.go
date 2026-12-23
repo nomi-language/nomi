@@ -10,7 +10,7 @@ import (
 
 // A built program whose main returns while SIGTERM's drain runs (its main
 // was blocked on a signal stream the drain ended) still spends its
-// owner's shutdown budget, runs boot's deferred calls and exits with
+// scope's shutdown budget, runs boot's deferred calls and exits with
 // SIGTERM's status: main's own return waits for the drain, and the run
 // answers the signal's status rather than main's success.
 func TestSignals_ABuiltProgramWhoseMainReturnsDuringTheDrainExitsWithTheSignalsStatus(t *testing.T) {
@@ -28,17 +28,17 @@ func TestSignals_ABuiltProgramWhoseMainReturnsDuringTheDrainExitsWithTheSignalsS
     std::io
     std::signals.{self, Signal}
     std::streams.Stream
-    std::tasks.{Owner, Task}
+    std::tasks.{Task, TaskScope}
     std::timer
 end
 
 struct App
-    work: Owner
+    work: TaskScope
 end
 
-fn boot(_startup: Startup) -> Result<App, String>
+fn boot(scope: TaskScope) -> Result<App, String>
     defer io.print("cleanup")
-    Ok(App{work: Owner.new(shutdown_timeout: Duration.milliseconds(200))})
+    Ok(App{work: scope})
 end
 
 fn work(started: Actor<Bool>) -> Unit

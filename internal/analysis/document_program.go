@@ -543,8 +543,6 @@ type programChecks struct {
 	// frontEnd holds the derive-lowering and duplicate test name errors the
 	// front end reports before analysis.
 	frontEnd []TypeError
-	// bootScope holds each file's boot-only call errors, by key.
-	bootScope map[string][]TypeError
 	// onceCycles holds each file's cyclic `once` errors, by key.
 	onceCycles map[string][]TypeError
 }
@@ -619,14 +617,12 @@ func (c *programChecks) checkEntry(p *CheckedProgram) {
 // assemble sets p.Errors from the checks, in the order the front end reports
 // them.
 func (c *programChecks) assemble(p *CheckedProgram) {
-	// The boot-only check reads every file's calls (boot_scope.go), so it
-	// runs here, against the program as it is now, for every file.
-	// So does the once-cycle check (once_cycle.go).
-	c.bootScope = map[string][]TypeError{p.Entry: CheckBootScope(c.entry, p.Nodes[p.Entry])}
+	// The once-cycle check reads every file's `once` bindings
+	// (once_cycle.go), so it runs here, against the program as it is now,
+	// for every file.
 	c.onceCycles = map[string][]TypeError{p.Entry: CheckOnceCycles(c.entry, p.Nodes[p.Entry])}
 	for _, key := range c.checked {
 		if fa, nodes := c.fileOf(p, key); fa != nil && !IsStdlibKey(key) {
-			c.bootScope[key] = CheckBootScope(fa, nodes)
 			c.onceCycles[key] = CheckOnceCycles(fa, nodes)
 		}
 	}
@@ -651,7 +647,6 @@ func (c *programChecks) errorsWith(p *CheckedProgram, local func(key string) (bu
 	errs = append(errs, c.coherence...)
 	errs = append(errs, c.catalogTree...)
 	errs = append(errs, entryChecks...)
-	errs = append(errs, c.bootScope[p.Entry]...)
 	errs = append(errs, c.onceCycles[p.Entry]...)
 	out[p.Entry] = append(errs, frontEnd...)
 	for _, key := range c.checked {
@@ -663,7 +658,6 @@ func (c *programChecks) errorsWith(p *CheckedProgram, local func(key string) (bu
 		errs = append(errs, check...)
 		errs = append(errs, c.appRoots[key]...)
 		errs = append(errs, c.declChecks[key]...)
-		errs = append(errs, c.bootScope[key]...)
 		errs = append(errs, c.onceCycles[key]...)
 		out[key] = append(errs, c.implImports[key]...)
 	}

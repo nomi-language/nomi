@@ -438,8 +438,8 @@
 // function value the builder makes to
 // call the program's impl functions on a caller's behalf (an Iter view's
 // `each_while?`, a comparator) keeps nothing, and its calls run under the
-// caller's fields as a dispatched call's do. A supervised task starts from
-// its body's kept fields and runs the body under them (supervisedOn).
+// caller's fields as a dispatched call's do. A background task starts from
+// its body's kept fields and runs the body under them.
 //
 // # Iteration
 //

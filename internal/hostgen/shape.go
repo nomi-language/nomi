@@ -391,7 +391,7 @@ func (r *Resolver) named(mod *Module, name string, params []ast.TypeExpr) (*Shap
 		// An enum resolves; whether it crosses is decided by the Go side. The
 		// marshaler projects only Bool, Option and Result as variants, so an
 		// enum crosses only where the Go type is rt's tagged-struct encoding
-		// of it (rt.Json, rt.Ordering, rt.Restart, ...); emit.go refuses the
+		// of it (rt.Json, rt.Ordering, ...); emit.go refuses the
 		// rest.
 		if len(d.TypeParams) != 0 {
 			return nil, fmt.Errorf("type %s: a generic enum does not cross the host boundary", qualified)

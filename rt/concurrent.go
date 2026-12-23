@@ -41,8 +41,8 @@ import (
 // decision), so there is no return value a cancellation could ride. It
 // therefore rides a panic, exactly as a Nomi fault does, and is recovered at
 // the boundaries that can act on it, each classifying it with endingOf: the
-// task goroutine's own wrapper, a supervised task's attempt
-// (runSupervisedBody), and a call's step run on the actor's goroutine
+// task goroutine's own wrapper, a background task's body
+// (runBackgroundBody), and a step run on the actor's goroutine
 // (ReplySlotRun).
 //
 // A panicking task must not kill the process, and it is safe to swallow one
@@ -77,7 +77,7 @@ import (
 //
 // std/tasks.nomi: "Awaiting a task you canceled propagates the cancellation".
 // Inside a task the awaiter unwinds and settles Canceled; on the main line
-// there is no owner above, so the program fails with
+// there is no task above, so the program fails with
 // AwaitedCanceledTaskText. See raiseAwaitedCancel.
 //
 // # Reading a canceled task from a frame that was stopped too
@@ -119,22 +119,22 @@ type blockScope struct {
 	failMu   sync.Mutex
 	failures []*taskEnd
 
-	// startedMu guards started: the tasks OwnerStart started, in the
+	// startedMu guards started: the tasks TaskScopeStart started, in the
 	// order they were started, which the block's normal end waits for
 	// (ScopeFinish).
 	startedMu sync.Mutex
 	started   []*taskEnd
 
-	// served is the tasks the block serves (OwnerServe) and its actors'
+	// served is the tasks the block serves (TaskScopeServe) and its actors'
 	// helpers, which its normal end closes and waits for after the started
 	// ones (served.go).
 	served servers
 
 	// counted counts the tasks `Task.spawn` started on the block.
-	counted spawnCount
+	counted latch
 }
 
-// addStarted adds a task OwnerStart started to those the block's normal end
+// addStarted adds a task TaskScopeStart started to those the block's normal end
 // waits for.
 func (s *blockScope) addStarted(t *taskEnd) {
 	s.startedMu.Lock()
@@ -142,7 +142,7 @@ func (s *blockScope) addStarted(t *taskEnd) {
 	s.startedMu.Unlock()
 }
 
-// startedFrom answers the tasks OwnerStart started, from the i-th on.
+// startedFrom answers the tasks TaskScopeStart started, from the i-th on.
 func (s *blockScope) startedFrom(i int) []*taskEnd {
 	s.startedMu.Lock()
 	defer s.startedMu.Unlock()
@@ -190,12 +190,12 @@ func EnterScope(parent *Frame) *Frame {
 }
 
 // ScopeFinish is the normal end of a `concurrent { }` block, before its
-// ScopeExit. First the block waits for each task OwnerStart started, so the
+// ScopeExit. First the block waits for each task TaskScopeStart started, so the
 // work of a `_ = Task.spawn(scope, body)` runs to its end. Then it ends the
-// tasks it serves (OwnerServe), as the supervisors' drain ends theirs (served.go): it closes each
+// tasks it serves (TaskScopeServe), as the program's drain ends its own (served.go): it closes each
 // stream's queue and waits for its task, then closes each actor's inbox,
 // the one started last first, and waits for that actor to handle what is
-// queued, run its `stopped` function and end before it closes the next. So
+// queued, run its `on_stop` function and end before it closes the next. So
 // a spawned task that calls an actor finds it serving, and so does an actor
 // that calls one started before it. Then the block cancels the tasks still
 // running and waits for them, as ScopeExit does. Last, a task that failed
@@ -211,7 +211,7 @@ func EnterScope(parent *Frame) *Frame {
 // ScopeExit runs on every path and cannot tell the two apart. ScopeExit
 // then finds nothing left to cancel or wait for.
 //
-// A task OwnerStart starts while the block ends (one an actor's step
+// A task TaskScopeStart starts while the block ends (one an actor's step
 // started) is waited for before the next actor closes. Once the first actor
 // closes, the block serves nothing new: `Actor.new` there answers as on a
 // block that has ended. A task its starter canceled is waited for only as long as
@@ -293,9 +293,9 @@ func (s *blockScope) waitAtEnd(fr *Frame, site Site, t *taskEnd) {
 //
 // Waiting is unbounded, deliberately. Every call, loop iteration and wait is
 // a safe point (stopFlag), so only a task inside one long crossing into Go
-// can keep the block waiting after the cancel; the `drain:` budget that bounds a supervisor's
-// shutdown is a supervisor concept and a block has no equivalent, because a
-// block's tasks are all awaited by Rule 2. The wait is at site, the block,
+// can keep the block waiting after the cancel; the budgets that bound the
+// program's shutdown have no equivalent here, because a block's tasks are all
+// awaited by Rule 2. The wait is at site, the block,
 // and does not end with the frame's context, which the cancel just ended.
 func ScopeExit(fr *Frame, site Site) {
 	s := fr.scope
@@ -370,10 +370,10 @@ func AwaitedCanceledTaskText() string {
 
 // raiseAwaitedCancel propagates the cancellation of a task the caller awaited.
 //
-// std/tasks.nomi: the cancellation "propagates up the ownership chain rather
+// std/tasks.nomi: the cancellation "propagates up the chain of scopes rather
 // than being returned, the same way it would have surfaced had the body run
 // inline". Inside a task that is the ordinary unwind, and the awaiting task
-// settles Canceled. On the main line there is no owner above, so the program
+// settles Canceled. On the main line there is no task above, so the program
 // fails, and neither of raiseCanceled's two answers is the reason: nothing
 // canceled the caller's context; `Task.cancel` stopped the awaited task. A
 // caller whose own context has ended (a host's stop that also canceled the
@@ -416,27 +416,36 @@ type task[T any] struct {
 }
 
 // taskEnd is the part of a task's state that names no type: whether and how
-// it ended. The block's end waits on it for a task OwnerStart or OwnerServe
-// started, and reads how a task ended without its handle.
+// it ended. The block's end waits on it for a task TaskScopeStart or
+// TaskScopeServe started, and reads how a task ended without its handle.
 type taskEnd struct {
 	// end holds a count of 1 until the task settles.
 	end    latch
 	cancel context.CancelFunc
 	fail   Failure
 	tag    uint8
-	// scope is the block the task belongs to, or nil for a supervised task.
-	scope *blockScope
-	// rec is the registry's record of the task, which every frame the task
-	// runs on carries (Frame.task): what tells an actor's own sends from
-	// another task's (queue.runOf).
-	rec *taskRec
-	// counted counts the task among those `Task.spawn` started on its owner,
+	// counted counts the task among those `Task.spawn` started on its scope,
 	// nil for a served task.
-	counted *spawnCount
+	counted *latch
 	// observed says code read how the task ended: `Task.await` or
 	// `Task.outcome` took it. A block's normal end raises the first failure
 	// no code observed (ScopeFinish).
 	observed atomic.Bool
+}
+
+// began counts the task in on its scope, before it starts, so a flush that
+// begins after the spawn returned always sees it.
+func (t *taskEnd) began() {
+	if t.counted != nil {
+		t.counted.add(1)
+	}
+}
+
+// ended counts the task out, waking the flushes.
+func (t *taskEnd) ended() {
+	if t.counted != nil {
+		t.counted.add(-1)
+	}
 }
 
 // settle opens end, waking the task's awaiters. Every task's end opens
@@ -464,13 +473,13 @@ type Task[T any] struct {
 	t *task[T]
 }
 
-// ScopeOwner is the Owner of the block fr runs the body of, fr a frame
-// EnterScope returned: the value a `concurrent scope` block binds.
-func ScopeOwner(fr *Frame) Owner {
+// TaskScopeOfBlock is the TaskScope of the block fr runs the body of, fr a
+// frame EnterScope returned: the value a `concurrent scope` block binds.
+func TaskScopeOfBlock(fr *Frame) TaskScope {
 	if fr.scope == nil {
-		Trap("concurrent: a block's Owner outside a block")
+		Trap("concurrent: a block's TaskScope outside a block")
 	}
-	return Owner{o: fr.scope}
+	return TaskScope{s: fr.scope}
 }
 
 // withinDeadline is the deadline a wait from now gives: now itself for a
@@ -519,9 +528,9 @@ func (s *blockScope) enroll() bool {
 func (s *blockScope) serving() *servers { return &s.served }
 
 // spawned counts the tasks `Task.spawn` started on the block.
-func (s *blockScope) spawned() *spawnCount { return &s.counted }
+func (s *blockScope) spawned() *latch { return &s.counted }
 
-// start starts one task of the block (owner.start), unless the block's
+// start starts one task of the block (scope.start), unless the block's
 // context has ended: the block has ended or is ending, or what it runs under
 // was canceled. The block's end cancels the context before it waits for its
 // tasks, and enroll counts a task in only while the context has not ended,
@@ -549,7 +558,7 @@ func (s *blockScope) spawned() *spawnCount { return &s.counted }
 //     failure is recorded (ScopeFinish).
 //  5. `cancel()`, releasing the derived context. After the publish, because a
 //     context leak is cheap and an unpublished outcome is a hang.
-//  6. Wake the flushes of the task's owner, then count the task out of the
+//  6. Wake the flushes of the task's scope, then count the task out of the
 //     block's `live` latch, which is what `ScopeExit` waits for, so the
 //     block cannot proceed until every step above has run.
 //  7. Take the task's record out of the registry. Outermost, so every wake
@@ -573,25 +582,24 @@ func (s *blockScope) start(fr *Frame, site Site, t *taskEnd, body func(*Frame), 
 	}
 	ctx, cancel := context.WithCancel(s.ctx)
 	t.cancel = cancel
-	t.scope = s
-	rec := newTask(fr, site, nil)
-	t.rec = rec
-	t.counted.began()
+	rec := newTask(fr, site, false)
+	t.began()
 	if how.served != nil {
 		how.served.task = t
 	} else if how.discarded {
 		s.addStarted(t)
 	}
 	// `app` is carried from the spawn site's frame: a snapshot taken at
-	// spawn. A block task keeps the spawner's deadline, unlike a supervised
-	// one, because the block joins it — see supervisor.start. A task the
-	// body starts names its owner by an Owner value, never by this frame.
+	// spawn. A block task keeps the spawner's deadline, unlike a
+	// background one, because the block joins it (programScope.start). A task
+	// the body starts names its scope by a TaskScope value, never by this
+	// frame.
 	taskFr := &Frame{ctx: how.frameContext(ctx), forcing: fr.forcing, app: fr.app, booted: fr.booted, scope: s, inTask: true, stop: stopFlag(ctx), task: rec, capture: fr.capture, files: fr.files, processes: fr.processes, network: fr.network}
 	taskBegan()
 	go func() {
 		defer tasks.remove(rec)
 		defer s.live.add(-1)
-		defer t.counted.ended()
+		defer t.ended()
 		defer taskEnded()
 		defer cancel()
 		if how.served != nil {
@@ -606,13 +614,9 @@ func (s *blockScope) start(fr *Frame, site Site, t *taskEnd, body func(*Frame), 
 				s.noteFailure(t)
 			}
 		}()
-		defer func() {
-			t.counted.finished()
-			if how.ended != nil {
-				how.ended(Unstoppable(taskFr))
-			}
-		}()
-		tasks.inBody(rec, true)
+		if how.ended != nil {
+			defer func() { how.ended(Unstoppable(taskFr)) }()
+		}
 		body(taskFr)
 		t.tag = TagCompleted
 	}()
@@ -626,8 +630,8 @@ func (s *blockScope) start(fr *Frame, site Site, t *taskEnd, body func(*Frame), 
 // for a bug rather than for arithmetic. Any other panic is a defect in rt or
 // in the VM, swallowed rather than allowed to kill the process for the
 // reason the file header gives, and reported as `Panicked` so the two are
-// told apart in an Outcome. A block's task (blockScope.start), a supervised
-// task's run (runSupervisedBody) and a call's step (ReplySlotRun)
+// told apart in an Outcome. A block's task (blockScope.start), a background
+// task's body (runBackgroundBody) and an actor's step (ReplySlotRun)
 // classify with it.
 func endingOf(r any) (tag uint8, fail Failure) {
 	switch r := r.(type) {

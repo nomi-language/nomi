@@ -809,7 +809,7 @@ type stdFunc struct {
 	// irBody is the final retained declaration, owned by its cached module.
 	irBody *ir.Func
 	// irSlot is the VM's body of each default accessor (stdSlotName), by slot, set
-	// on the canonical function. See irsupervisor.go's irStdSlotRetain.
+	// on the canonical function. See irtaskscope.go's irStdSlotRetain.
 	irSlot map[int]*ir.Func
 }
 

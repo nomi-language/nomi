@@ -2,7 +2,7 @@
 //# message, a password by SCRAM-SHA-256, MD5 or in clear), sending
 //# messages and reading the server's, canceling what it runs, and closing
 //# it. A `Link` is the connection's handle and an actor, started under the
-//# owner `open` is given, that holds what changes as it is used (`Io`): the
+//# scope `open` is given, that holds what changes as it is used (`Io`): the
 //# bytes read and not yet taken, how many `ReadyForQuery` messages are
 //# owed, the statements prepared on it and the notifications it has heard.
 //#
@@ -36,7 +36,7 @@ import
     std::random
     std::secret.Secret
     std::sql
-    std::tasks.Owner
+    std::tasks.TaskScope
     std::tls.{self, Certificate, ChannelBinding, ClientConfig, Roots}
     postgres::auth.{self, Binding, Scram, ScramProof}
     postgres::config.{Config, SslMode}
@@ -55,7 +55,7 @@ once open_timeout = Duration.seconds(30)
 once statement_limit = 256
 
 /// What a link whose actor has stopped answers: it was closed, or the
-/// owner it was opened under has ended.
+/// scope it was opened under has ended.
 once gone = "the connection is closed"
 
 /// One connection to a server.
@@ -142,10 +142,10 @@ pub struct Prepared
 end
 
 /// A link to the server `config` names, opened now, with its actor under
-/// `owner`: TLS as its `sslmode` says, then the startup message and the
+/// `scope`: TLS as its `sslmode` says, then the startup message and the
 /// password the server asks for. Over a Unix socket there is no TLS,
 /// whatever `sslmode` says, as libpq does.
-pub fn open(owner: Owner, config: Config) -> Result<Link, sql.Error>
+pub fn open(scope: TaskScope, config: Config) -> Result<Link, sql.Error>
     deadline = Instant.now() + Option.with_default(config.connect_timeout, open_timeout)
 
     mode: SslMode = if Config.socket?(config) then .Disable else config.ssl_mode
@@ -156,12 +156,12 @@ pub fn open(owner: Owner, config: Config) -> Result<Link, sql.Error>
             // stops: the defer follows the dial with no call between.
             conn = try plain(config)
             defer on error Connection.close(conn)
-            start(owner, config, conn, False, deadline)
+            start(scope, config, conn, False, deadline)
 
         .Allow ->
-            case start(owner, config, try plain(config), False, deadline)
+            case start(scope, config, try plain(config), False, deadline)
                 Err(sql.Error.Connection{message: _}) ->
-                    start(owner, config, try secured(config, deadline), True, deadline)
+                    start(scope, config, try secured(config, deadline), True, deadline)
 
                 other ->
                     other
@@ -169,12 +169,12 @@ pub fn open(owner: Owner, config: Config) -> Result<Link, sql.Error>
 
         .Prefer ->
             case secured(config, deadline)
-                Ok(conn) -> start(owner, config, conn, True, deadline)
-                Err(_)   -> start(owner, config, try plain(config), False, deadline)
+                Ok(conn) -> start(scope, config, conn, True, deadline)
+                Err(_)   -> start(scope, config, try plain(config), False, deadline)
             end
 
         _ ->
-            start(owner, config, try secured(config, deadline), True, deadline)
+            start(scope, config, try secured(config, deadline), True, deadline)
     end
 end
 
@@ -290,11 +290,11 @@ fn unreachable_server(config: Config, reason: String) -> sql.Error
     }
 end
 
-// The link over `conn`, with its actor under `owner`, once the server has
+// The link over `conn`, with its actor in `scope`, once the server has
 // taken the startup message and the password and is ready for a statement.
 // A startup that fails or is stopped closes it.
 fn start(
-    owner:    Owner,
+    scope:    TaskScope,
     config:   Config,
     conn:     Connection,
     secure:   Bool,
@@ -306,7 +306,7 @@ fn start(
         conn:,
         reader: Connection.reader(conn),
         writer: Connection.writer(conn),
-        io:     Actor.new(owner, Io{used: Instant.now()}),
+        io:     Actor.new(scope, Io{used: Instant.now()}),
         key:,
         born: Instant.now(),
     }

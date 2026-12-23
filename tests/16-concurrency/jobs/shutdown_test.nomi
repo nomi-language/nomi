@@ -1,5 +1,5 @@
 //# A job still running when the program shuts down is handed back to its
-//# queue once the worker's grace period ends. The store's actor is started
+//# queue once the program has waited five seconds for it. The store's actor is started
 //# in boot, before `main` starts the worker, so it is still open when the
 //# worker's claimer closes and releases its jobs: the program's actors
 //# close in reverse order of start. The program runs nested, since the
@@ -19,7 +19,7 @@ fn program() -> String
       std::json.{FromJson, ToJson}
       std::log.Logger
       std::sql::testing.Fake
-      std::tasks.Owner
+      std::tasks.TaskScope
       std::timer
     end
 
@@ -42,23 +42,23 @@ fn program() -> String
     struct App
       store:   Memory
       worker:  Worker
-      fakes:   Owner
+      background: TaskScope
       napping: Actor<Bool>
     end
 
-    fn boot() -> Result<App, String>
-      store = Memory.new(Owner.new())
+    fn boot(scope: TaskScope) -> Result<App, String>
+      store = Memory.new(scope)
       Ok(App{
         store:,
         worker: Worker.new(
+          scope,
           store,
           max_running:      1,
           poll:             Duration.milliseconds(10),
-          shutdown_timeout: Duration.milliseconds(50),
           logger:           Logger.text(io.stdout),
         ),
-        fakes:   Owner.new(),
-        napping: Actor.new(Owner.new(), False),
+        background: scope,
+        napping: Actor.new(scope, False),
       })
     end
 
@@ -76,13 +76,13 @@ fn program() -> String
 
     fn main()
       must Worker.start(App.worker, [nap_job])
-      _ = must jobs.enqueue(App.store, Fake.new(App.fakes), nap_job, Nap{name: "Sloth"})
+      _ = must jobs.enqueue(App.store, Fake.new(App.background), nap_job, Nap{name: "Sloth"})
       if not running?(500) then io.print("the job never started")
     end
     """
 end
 
-test "a job running at shutdown is released after the grace period"
+test "a job running at shutdown is released after the shutdown wait"
     assert Ok(out) = compiler.run(program())
     assert "Sloth" in out
     assert "msg=\"jobs: released\" count=1" in out

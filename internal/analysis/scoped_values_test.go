@@ -301,36 +301,6 @@ func TestAppFieldsEntryBootCalledOnlyOnABootLineOrInATest(t *testing.T) {
  end`), refused)
 }
 
-// A test's call of an entry boot runs inside boot, so a boot that creates an
-// owner may be called there; the same call in a helper is refused as
-// a boot call, not as an owner made outside boot.
-func TestBootOnly_ATestMayCallABootThatCreatesAnOwner(t *testing.T) {
-	prefix := `
- import std::tasks.Owner
- struct App
-     name: String
-     work: Owner
- end
- fn boot() -> Result<App, String>
-     Ok(App{name: "app", work: Owner.new()})
- end
- fn main()
- end
- `
-	expectNoErrorsT(t, buildProjectForDefaultConfig(prefix+` test "boots"
-     assert boot() is Ok(_)
- end`))
-	result := buildProjectForDefaultConfig(prefix + ` fn again() -> Result<App, String>
-     boot()
- end`)
-	expectErrorT(t, result, "a test may call it to check the Result it returns")
-	for _, err := range result {
-		if strings.Contains(err.Message, "creates an owner") {
-			t.Fatalf("a boot call is reported as an owner made outside boot: %s", err.Message)
-		}
-	}
-}
-
 // A group's `boot` line runs before any field is published, so its argument
 // may read none.
 func TestAppFieldsBootLineArgumentReadsNoField(t *testing.T) {

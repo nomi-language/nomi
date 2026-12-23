@@ -456,15 +456,13 @@ func (c *Checker) Analyze(nodes []ast.Node) (*analysis.FileAnalysis, map[string]
 			sibErrs[key] = append(sibErrs[key], extChecks[key]...)
 		}
 	}
-	// Every file's calls to boot-only functions and its cyclic `once`
-	// bindings, which the checks follow across the whole program
-	// (analysis.CheckBootScope, analysis.CheckOnceCycles).
+	// Every file's cyclic `once` bindings, which the check follows across
+	// the whole program (analysis.CheckOnceCycles).
 	for _, key := range sibKeys {
 		sibFA := siblingFAs[key]
 		if _, shared := c.sharedStdlib(key, sibFA); shared {
 			continue
 		}
-		sibErrs[key] = append(sibErrs[key], c.kept(analysis.CheckBootScope(sibFA, siblingNodes[key]))...)
 		sibErrs[key] = append(sibErrs[key], c.kept(analysis.CheckOnceCycles(sibFA, siblingNodes[key]))...)
 	}
 	var sibDiags Diagnostics
@@ -507,7 +505,6 @@ func (c *Checker) Analyze(nodes []ast.Node) (*analysis.FileAnalysis, map[string]
 	tasks := analysis.CheckTaskLifetime(fa, nodes)
 	local[c.entryModRel].EntryChecks = append(slices.Clone(iter), tasks...)
 	errs = append(errs, iter...)
-	errs = append(errs, analysis.CheckBootScope(fa, nodes)...)
 	errs = append(errs, analysis.CheckOnceCycles(fa, nodes)...)
 	errs = append(errs, tasks...)
 	analysis.MarkTailCalls(nodes)

@@ -74,13 +74,10 @@
 // something of a rechecked one, or when the rechecked files are every file.
 //
 // The program-wide reductions over bodies (coherence, whole-file imports,
-// a rootless file's application-field roots, the boot-only check's and the
-// once-cycle check's summaries) keep each file's part with its analysis, so
-// a body edit reads only the edited files again. The boot-only and
-// once-cycle checks each rebuild their program graph once from the kept
-// summaries. The boot-only graph carries whether each function creates an
-// owner, so an edit that gives a function that, or takes it away,
-// reports at its callers in every file (CheckBootScope).
+// a rootless file's application-field roots, the once-cycle check's
+// summaries) keep each file's part with its analysis, so a body edit reads
+// only the edited files again. The once-cycle check rebuilds its program
+// graph once from the kept summaries.
 //
 // # Anonymous struct fields
 //
@@ -297,8 +294,7 @@
 // program (storedDocumentErrors): its build's and check's errors, its
 // task-lifetime and duplicate test name checks (the entry's own checks
 // and front-end errors for the entry), and the reductions' reports in it
-// (Reductions.of: boot-only calls and calls that start a task outside every
-// block, cyclic `once` bindings, application-field roots, unused
+// (Reductions.of: cyclic `once` bindings, application-field roots, unused
 // whole-file imports, as CheckImplImports settles them), dropped inside a
 // declaration the parse repaired. The state keeps them
 // (storedProgram.reports). Left to the whole check: the program's impl
@@ -790,10 +786,9 @@
 // `Actor.send`, `Emitter.emit` and the other hand-offs (a value
 // a `concurrent` block owns, or a function that captures one, handed out
 // of it alone or in a holder, a variant's payload among them by the
-// call's record, CalleeVariant, task_lifetime.go), `Owner.new`
-// (boot scope) and the std
+// call's record, CalleeVariant, task_lifetime.go) and the std
 // functions an endless iterator reaches (infinite_iter.go). The name a
-// `concurrent` block binds (`concurrent scope`) has std/tasks' `Owner`
+// `concurrent` block binds (`concurrent scope`) has std/tasks' `TaskScope`
 // type (checkBlockScopeName), and discovery builds std/tasks for a file
 // that writes such a block, as it builds a module imported in a block. stdFuncNamed answers for an
 // interface's function as for a `fn`: a `Struct.update` patch's update
@@ -1318,8 +1313,7 @@
 //
 // A `once` whose initializer reaches the `once` itself is an error at its
 // declaration (spec §6 *`once` Bindings*; once_cycle.go,
-// CheckOnceCycles). The check runs beside the boot-only check, after every
-// file is checked, and is built the same way: each file's bodies are read
+// CheckOnceCycles). The check runs after every file is checked: each file's bodies are read
 // once per body part into a summary of what each `once` initializer and
 // each function body reads and calls, the program's graph is built from
 // the summaries of its own files (std's are left out: std imports no module

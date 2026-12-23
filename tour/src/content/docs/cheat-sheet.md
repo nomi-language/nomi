@@ -525,17 +525,18 @@ entry_points = ["main"]
   the setup value with a pattern: `test "loads rows", db`. Each test runs
   clock, boot, setup and body afresh. `clock Clock.Virtual` makes waits
   instant.
-- `concurrent scope` binds a block's `Owner`; the block waits for its
+- `concurrent scope` binds a block's `TaskScope`; the block waits for its
   tasks: `Task.spawn(scope, fn -> ...)`. Await or cancel each one; it and
-  the owner stay in the block. `_ = Task.spawn(...)` is for a body that
+  the scope stay in the block. `_ = Task.spawn(...)` is for a body that
   returns `Unit`.
-- Work that outlives the call goes on an owner `boot` makes with
-  `Owner.new`. Every owner takes tasks, actors and streams.
+- Work that outlives the call goes on the program's scope:
+  `fn boot(scope: TaskScope)`, after any `Startup`. Every scope takes
+  tasks, actors and streams.
 
 ```nomi-run
 import
     std::io
-    std::tasks.{Owner, Task}
+    std::tasks.{Task, TaskScope}
 end
 
 struct App
@@ -573,7 +574,7 @@ group "greetings"
     end
 end
 
-fn sum(scope: Owner, a: Int, b: Int) -> Int
+fn sum(scope: TaskScope, a: Int, b: Int) -> Int
     x = Task.spawn(scope, fn -> a)
     y = Task.spawn(scope, fn -> b)
     Task.await(x) + Task.await(y)

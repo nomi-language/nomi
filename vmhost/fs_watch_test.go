@@ -11,17 +11,16 @@ import (
 )
 
 // fsWatchApp is the app the watcher programs below share, after their own
-// imports: an owner the watchers run under, whose shutdown waits a
-// minute for them, and a wait of five seconds for a watcher's next event,
+// imports: the program's scope, which the watchers run in, and a wait of five seconds for a watcher's next event,
 // which traps when none comes.
 const fsWatchApp = `
 struct App
-    watchers: Owner
+    watchers: TaskScope
 end
 
-fn boot() -> Result<App, String>
+fn boot(scope: TaskScope) -> Result<App, String>
     Ok(App{
-        watchers: Owner.new(shutdown_timeout: Duration.minutes(1)),
+        watchers: scope,
     })
 end
 
@@ -35,11 +34,11 @@ const fsWatchImports = `    std::duration.Duration
     std::fs.{self, Event, Watcher}
     std::io
     std::streams.Stream
-    std::tasks.Owner
+    std::tasks.TaskScope
     std::timer
 `
 
-// A watcher under the virtual clock: a supervised `fs.watch` over a sandbox
+// A watcher under the virtual clock: an `fs.watch` over a sandbox
 // reports each change one interval after it, a write that keeps the size
 // included, since the sandbox stamps a write with the clock in force; stop
 // ends its stream; a consumer that falls far
@@ -63,7 +62,7 @@ group "watching under the virtual clock"
 
     boot boot()
 
-    test "a supervised watcher reports each change and stops"
+    test "a watcher on the program's scope reports each change and stops"
         ran = testing.run(Sandbox{dirs: ["d"]}, fn ->
             w = must fs.watch(App.watchers, "d", options: {interval: Duration.seconds(1)})
             _ = fs.write_text("d/a.txt", "a")
@@ -145,7 +144,7 @@ end
 
 // A program whose main returns while a watcher waits out a long interval
 // ends at once: shutdown stops the watcher's stream and ends its wait, so
-// the drain does not wait out the owner's minute.
+// the drain does not wait its five seconds.
 func TestFsWatch_ShutdownEndsTheWatcher(t *testing.T) {
 	p, err := vmhost.Load(writeProgram(t, "import\n"+fsWatchImports+"end\n"+fsWatchApp+`
 fn main() -> Result<Unit, io.Error>

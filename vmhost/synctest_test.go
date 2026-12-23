@@ -200,33 +200,33 @@ end
 	assertVirtualized(t, elapsed, "cancellation cascade past 5m sleeps")
 }
 
-// ownerProgram is a program whose boot creates one owner named
-// notify with the given arguments.
-func ownerProgram(ownerArgs, rest string) string {
+// scopeProgram is a program that keeps the program's scope in a field named
+// notify.
+func scopeProgram(rest string) string {
 	return `
 import
   std::duration.Duration
   std::io
-  std::tasks.{Owner, Task}
+  std::tasks.{Task, TaskScope}
   std::timer
 end
 
 struct Config
-  notify: Owner
+  notify: TaskScope
 end
 
-fn boot() -> Result<Config, String>
-  Ok(Config{notify: Owner.new(` + ownerArgs + `)})
+fn boot(scope: TaskScope) -> Result<Config, String>
+  Ok(Config{notify: scope})
 end
 ` + rest
 }
 
-// A task that takes thirty virtual seconds under a five-minute drain budget.
-// The drain waits for it, and the whole thing is free.
+// A task that takes four of the five virtual seconds the drain waits. The
+// drain waits for it, and the whole thing is free.
 func TestSynctestGroupDrainVirtualizesItsBudget(t *testing.T) {
-	src := ownerProgram("shutdown_timeout: Duration.minutes(5)", `
+	src := scopeProgram(`
 fn note() -> Unit
-  timer.sleep(Duration.seconds(30))
+  timer.sleep(Duration.seconds(4))
   io.print("note sent")
 end
 
@@ -236,16 +236,14 @@ fn main() -> Unit
 end
 `)
 	_, elapsed := runInBubble(t, src, "note sent")
-	assertVirtualized(t, elapsed, "30s of background work under a 5m budget")
+	assertVirtualized(t, elapsed, "4s of background work under the 5s wait")
 }
 
-// The drain budget is two virtual minutes and the task sleeps an hour, so the
-// drain expires and abandons it. The abandoned goroutine must not stall the
-// bubble, and the two-minute budget must cost no real time. It works because
-// an abandoned task that is cancellation-aware still unwinds when the owner's
-// context fires.
+// The drain waits five virtual seconds and the task sleeps an hour, so the
+// drain cancels it. The canceled goroutine must not stall the bubble, and the
+// wait must cost no real time.
 func TestSynctestDrainExpiryAbandonsWithoutStallingTheBubble(t *testing.T) {
-	src := ownerProgram("shutdown_timeout: Duration.minutes(2)", `
+	src := scopeProgram(`
 fn forever() -> Unit
   timer.sleep(Duration.hours(1))
   io.print("SHOULD NOT PRINT")
@@ -260,39 +258,13 @@ end
 	if strings.Contains(out, "SHOULD NOT PRINT") {
 		t.Fatalf("work past its budget was waited for: %q", out)
 	}
-	assertVirtualized(t, elapsed, "a 2m drain budget expiring on a 1h task")
+	assertVirtualized(t, elapsed, "the 5s drain wait expiring on a 1h task")
 }
 
-// Three restarts on the built-in backoff curve, which starts at a second and
-// doubles. The delays are not configurable, so asserting the built-in curve
-// without paying for it in wall clock requires a bubble. The delays carry
-// jitter, so virtual time makes the clock reproducible, not the schedule.
-func TestSynctestRestartBackoffVirtualizesItsDelays(t *testing.T) {
-	src := ownerProgram("shutdown_timeout: Duration.minutes(10), "+
-		"restart: Restart.Transient, backoff: Backoff.Exponential{max_restarts: 3, max_elapsed: Duration.minutes(5)}", `
-fn breaks(zero: Int) -> Unit
-  io.print("run")
-  _ = 1 / must NonZeroInt.option_from(zero)
-  Unit
-end
-
-fn main() -> Unit
-  _ = Task.spawn(Config.notify, fn -> breaks(0))
-end
-`)
-	src = strings.Replace(src, "  std::tasks.{Owner, Task}\n", "  std::supervisors.{Backoff, Restart}\n  std::tasks.{Owner, Task}\n", 1)
-	src = strings.Replace(src, "  std::timer\n", "", 1)
-	out, elapsed := runInBubble(t, src)
-	if n := strings.Count(out, "run\n"); n != 4 {
-		t.Fatalf("expected 4 runs (1 + 3 restarts), got %d: %q", n, out)
-	}
-	assertVirtualized(t, elapsed, "3 restarts on the built-in curve")
-}
-
-// `Owner.flush` is the call that makes background work testable, so it is
+// `TaskScope.flush` is the call that makes background work testable, so it is
 // the one most likely to run inside a bubble.
 func TestSynctestGroupWaitIsInstant(t *testing.T) {
-	src := ownerProgram("shutdown_timeout: Duration.minutes(5)", `
+	src := scopeProgram(`
 fn note(n: Int) -> Unit
   timer.sleep(Duration.minutes(1))
   io.print("note " + Display.to_string(n))
@@ -301,7 +273,7 @@ end
 fn main() -> Unit
   _ = Task.spawn(Config.notify, fn -> note(1))
   _ = Task.spawn(Config.notify, fn -> note(2))
-  Owner.flush(Config.notify)
+  TaskScope.flush(Config.notify)
   io.print("flushed")
 end
 `)

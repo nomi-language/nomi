@@ -73,17 +73,17 @@ import std::http.{Body, Client, Listener, Request, Response, Server, Status}
 import std::io.{self, Reader, Writer}
 import std::net.{self, Connection}
 import std::tls.{self, Certificate, ClientConfig, Roots, ServerConfig, Version}
-import std::tasks.{Owner, Task}
+import std::tasks.{Task, TaskScope}
 import std::url.Url
 import std::duration.Duration
 import std::instant.Instant
 
 struct App
-    web: Owner
+    web: TaskScope
 end
 
-fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{web: Owner.new()})
+fn boot(scope: TaskScope) -> Result<App, String>
+    Ok(App{web: scope})
 end
 
 fn hello(request: Request) -> Response

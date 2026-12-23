@@ -76,7 +76,7 @@ end
 
 // A deferred call whose wait a bound cuts short unwinds by that
 // cancellation, and the deferred calls registered before it still run. The
-// bound is its owner's drain: once its shutdown_timeout has run out it
+// bound is its scope's drain: once its five seconds have run out it
 // stops the task, and the cleanup's wait, which nothing in the program
 // ends, ends by the drain too.
 func TestDefer_ACleanupCutShortByABoundLeavesEarlierOnesRunning(t *testing.T) {
@@ -86,17 +86,16 @@ func TestDefer_ACleanupCutShortByABoundLeavesEarlierOnesRunning(t *testing.T) {
     std::actors.Turn.{self, Wait}
     std::duration.Duration
     std::io
-    std::tasks.{Owner, Task}
+    std::tasks.{Task, TaskScope}
     std::timer
 end
 
 struct Config
-    workers: Owner
+    workers: TaskScope
 end
 
-fn boot() -> Result<Config, String>
-    workers = Owner.new(shutdown_timeout: Duration.minutes(2))
-    Ok(Config{workers:})
+fn boot(scope: TaskScope) -> Result<Config, String>
+    Ok(Config{workers: scope})
 end
 
 fn earlier()
@@ -237,7 +236,7 @@ end
 	}
 }
 
-// A background task stopped at its owner's drain runs its cleanup
+// A background task stopped at its scope's drain runs its cleanup
 // shielded from that stop: a cleanup's short sleep finishes within the
 // drain's unwind budget, and one that waits for good is ended when the
 // drain ends, so the drain returns and the task's goroutine exits (the
@@ -249,17 +248,16 @@ func TestDefer_ASupervisedTasksCleanupWaitsUntilTheDrainEnds(t *testing.T) {
     std::actors.Turn.{self, Wait}
     std::duration.Duration
     std::io
-    std::tasks.{Owner, Task}
+    std::tasks.{Task, TaskScope}
     std::timer
 end
 
 struct Config
-    workers: Owner
+    workers: TaskScope
 end
 
-fn boot() -> Result<Config, String>
-    workers = Owner.new(shutdown_timeout: Duration.minutes(2))
-    Ok(Config{workers:})
+fn boot(scope: TaskScope) -> Result<Config, String>
+    Ok(Config{workers: scope})
 end
 
 // waits_forever calls an actor whose value never suits the call.

@@ -190,17 +190,17 @@ func TestIRTestGroup_FailureReportsAgree(t *testing.T) {
 const irTestGroupVirtualSource = `import
   std::duration.Duration
   std::io
-  std::tasks.{Owner, Task}
+  std::tasks.{Task, TaskScope}
   std::testing.Clock
   std::timer
 end
 
 pub struct App
-  work: Owner
+  work: TaskScope
 end
 
-pub fn boot() -> Result<App, String>
-  Ok(App{work: Owner.new()})
+pub fn boot(scope: TaskScope) -> Result<App, String>
+  Ok(App{work: scope})
 end
 
 fn main() end
@@ -222,14 +222,14 @@ group "virtual"
 
   test "a group's work is flushed in virtual time"
     _ = Task.spawn(App.work, fn -> slow())
-    Owner.flush(App.work)
+    TaskScope.flush(App.work)
     assert 2 == 2
   end
 end
 `
 
 // `clock Clock.Virtual` runs each case, its boot and its drain in the bubble a
-// compiled table names: an hour of sleeping and ten minutes of supervised work
+// compiled table names: an hour of sleeping and ten minutes of background work
 // finish at once.
 func TestIRTestGroup_VirtualClockRunsInTheBubble(t *testing.T) {
 	run := irTestGroupVM(t, irTestGroupVirtualSource, 2)
@@ -239,7 +239,7 @@ func TestIRTestGroup_VirtualClockRunsInTheBubble(t *testing.T) {
 		}
 	}
 	if !strings.Contains(run.vm.stdout, "slow work done") || run.vm.exit != 0 {
-		t.Errorf("want the supervised work to finish and both cases to pass:\n%s", run.vm.stdout)
+		t.Errorf("want the background work to finish and both cases to pass:\n%s", run.vm.stdout)
 	}
 	// Outside a bubble the first case alone sleeps an hour; vclock's watchdog
 	// would end it at 30 seconds with a failure instead.

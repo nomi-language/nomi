@@ -15,12 +15,12 @@ import
     std::jobs.{self, Failure, Job, JobStore, Worker}
     std::json.{FromJson, ToJson}
     std::sql.{self, Conn, Sql}
-    std::tasks.Owner
+    std::tasks.TaskScope
     postgres
 end
 
 pub struct App
-    workers: Owner
+    background: TaskScope
     db:      Conn
     store:   JobStore
     worker:  Worker
@@ -35,20 +35,19 @@ derive FromJson for NotifyArgs
 
 once notify_job = Job.new("notify", notify)
 
-pub fn boot() -> Result<App, String>
+pub fn boot(scope: TaskScope) -> Result<App, String>
     url = "postgres://localhost/app"
-    workers = Owner.new()
-    db = postgres.pool(workers, url)
+    db = postgres.pool(scope, url)
     defer on error sql.close_quietly(db)
     postgres::jobs.install(db) |> try Result.map_err(fn e -> "${e}")
     store = postgres::jobs.store(db, url) |> try Result.map_err(fn e -> "${e}")
 
     Ok(
         App{
-            workers:,
+            background: scope,
             db:,
             store:,
-            worker: Worker.new(store, max_running: 4),
+            worker: Worker.new(scope, store, max_running: 4),
         }
     )
 end

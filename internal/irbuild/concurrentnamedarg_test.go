@@ -4,7 +4,7 @@ import "testing"
 
 // Named arguments to the concurrency functions, in any order, run as the
 // same call written positionally (irintrinsicnamed.go): `Task.spawn` and
-// `Task.await`, and `Task.spawn` on a pool as on a scope, and
+// `Task.await`, and `Task.spawn` on the program's scope as on a block's, and
 // `Task.map`, whose body is Nomi's.
 func TestConcurrentNamedArguments_Run(t *testing.T) {
 	if testing.Short() {
@@ -12,15 +12,15 @@ func TestConcurrentNamedArguments_Run(t *testing.T) {
 	}
 	irRunSource(t, `import
     std::io
-    std::tasks.{Owner, Task}
+    std::tasks.{Task, TaskScope}
 end
 
 struct App
-    work: Owner
+    work: TaskScope
 end
 
-fn boot() -> Result<App, String>
-    Ok(App{work: Owner.new()})
+fn boot(scope: TaskScope) -> Result<App, String>
+    Ok(App{work: scope})
 end
 
 fn main()
@@ -29,7 +29,7 @@ fn main()
         Task.await(task: t)
     end
     io.inspect(n)
-    one = Task.spawn(body: fn -> io.print("job"), owner: App.work)
+    one = Task.spawn(body: fn -> io.print("job"), scope: App.work)
     _ = Task.await(task: one)
     Task.map(f: fn x: Int -> io.inspect(x), source: [1], max_running: 1) |> Iter.run()
 end

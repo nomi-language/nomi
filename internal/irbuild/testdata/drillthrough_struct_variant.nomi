@@ -1,23 +1,23 @@
 import
-    std::duration.Duration
+    std::http.Redirects
+    std::http.Redirects.Follow
     std::io
-    std::supervisors.Backoff
-    std::supervisors.Backoff.Exponential
 end
 
 // A std enum's struct-shaped variant imported by name and built from a bare
 // brace literal, beside the qualified spelling of the same value.
-fn restarts(b: Backoff) -> Int
-    case b
-        Backoff.Exponential{max_restarts:, max_elapsed: _} -> max_restarts
+fn hops(r: Redirects) -> Int
+    case r
+        Redirects.Follow{max:} -> max
+        _                      -> 0
     end
 end
 
 fn main()
-    defaults = Exponential{}
-    three = Exponential{max_restarts: 3, max_elapsed: Duration.minutes(1)}
+    defaults = Follow{}
+    three = Follow{max: 3}
     io.print(Debug.inspect(defaults))
     io.print(Debug.inspect(three))
-    io.print(Debug.inspect(Backoff.Exponential{max_restarts: 3}))
-    io.print("${restarts(defaults)} ${restarts(three)}")
+    io.print(Debug.inspect(Redirects.Follow{max: 3}))
+    io.print("${hops(defaults)} ${hops(three)}")
 end
