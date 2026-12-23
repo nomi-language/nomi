@@ -553,5 +553,4 @@ test result: ok. 1 passed, 0 failed
 Only a test and a group's `boot` line can call an entry's `boot`. Anywhere
 else, a call of it, or a use of it as a value, is an error.
 
-[Input & Output](/input-and-output/) is next. It prints, reads input and
-sets the exit status.
+[Concurrency](/concurrency/) is next. It runs several tasks at once.

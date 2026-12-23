@@ -268,4 +268,4 @@ the terminal back when the program is interrupted, so a program stopped with
 Ctrl-C does not leave the shell broken. On this page and in a test nothing is
 a terminal, so `terminal.raw_mode()` is `Err(Error.NotATerminal)`.
 
-[Concurrency](/concurrency/) is next. It runs several tasks at once.
+[Files](/files/) is next. It reads and writes files.
