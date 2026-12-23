@@ -466,7 +466,7 @@ Spec: [Safe points](/spec/concurrency/#safe-points).
 
 ## The program's scope
 
-Every task on this page ran in a scope that ended while you waited: a block's,
+Every task so far ran in a scope that ended while you waited: a block's,
 or the one `Task.map` makes for itself. A program has a scope of its own too.
 It exists before `boot` runs, and it lasts until the program has shut down.
 
@@ -490,8 +490,8 @@ What you start in that scope keeps running after your function returns:
 _ = Task.spawn(App.scope, fn -> record_audit(id))
 ```
 
-The next two pages use it. [Shared State](/shared-state/) keeps actors in it,
-and [Background Work](/background-work/) runs tasks in it.
+[Shared State](/shared-state/) keeps actors in this scope, and
+[Background Work](/background-work/) runs tasks in it.
 
 ## Values that arrive over time
 
