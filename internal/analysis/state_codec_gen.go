@@ -557,6 +557,7 @@ func (e *stateEncoder) stFileDecls(x *FileDecls) {
 	e.stSTypeError(x.BootErrors)
 	e.stPProgram(x.program)
 	e.stMAstring_MAstring_PSymbol(x.TypeMethods)
+	e.stMAstring_MAstring_PSymbol(x.TypeOnces)
 	e.stMAPast_FuncDef_string(x.ImplBlockReceiver)
 	e.stMAPast_FuncDef_string(x.ImplBlockInterfaceKey)
 	e.stMAPast_FuncDef_string(x.ImplBlockReceiverModule)
@@ -589,6 +590,7 @@ func (d *stateDecoder) stFileDecls(x *FileDecls) {
 	x.BootErrors = d.stSTypeError()
 	x.program = d.stPProgram()
 	x.TypeMethods = d.stMAstring_MAstring_PSymbol()
+	x.TypeOnces = d.stMAstring_MAstring_PSymbol()
 	x.ImplBlockReceiver = d.stMAPast_FuncDef_string()
 	x.ImplBlockInterfaceKey = d.stMAPast_FuncDef_string()
 	x.ImplBlockReceiverModule = d.stMAPast_FuncDef_string()
@@ -9292,4 +9294,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "7a07e74949848ec2"
+const stateCodecDigest = "7136dc53e7e410ba"

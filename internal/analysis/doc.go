@@ -740,7 +740,13 @@
 // evaluated, which is the order they are written (spec §8 *Evaluation
 // order*). One function routes arguments to parameters (PlaceArgs), for a
 // direct call and a pipe stage, which is a call with the piped value
-// placed first; the direct, generic and pipe checks record what it answered
+// placed first. A trailing name goes to the last parameter only when it can
+// be a function, which it reads from the type of what the name refers to
+// (nameCanBeFunction): arguments are placed before they are checked, so that
+// type is a symbol's in References, an application field's or a type
+// member's, and a name with none yet may be a function. An `old` in an
+// update has its symbol from when the update is reached (setCurrentValue).
+// The direct, generic and pipe checks record what it answered
 // (recordPlacement). A form that takes its arguments in order (a
 // constructor, an operator function, `testing.check`) is recorded so,
 // through the same function, where the form is checked

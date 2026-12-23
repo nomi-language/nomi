@@ -61,3 +61,34 @@ func TestPlaceArgs(t *testing.T) {
 		})
 	}
 }
+
+// TestPlaceArgs_ANameRoutesByItsType holds what a name's type says of where
+// it goes: a type that is not known where arguments are placed, a type
+// parameter's included, leaves the name free to be a function.
+func TestPlaceArgs_ANameRoutesByItsType(t *testing.T) {
+	const own, last = 0, 1
+	fn := &FuncType{Params: []Type{TypeInt}, Return: TypeInt}
+	for _, tc := range []struct {
+		what string
+		ty   Type
+		want int
+	}{
+		{"a plain type", TypeInt, own},
+		{"a list of functions", &ListType{Elem: fn}, own},
+		{"a variable solved to a plain type", &TypeVar{Resolved: TypeInt}, own},
+		{"a function type", fn, last},
+		{"a variable solved to a function type", &TypeVar{Resolved: fn}, last},
+		{"no type yet", nil, last},
+		{"an open variable", &TypeVar{}, last},
+		{"a type parameter", &TypeParam_{Name_: "T"}, last},
+	} {
+		t.Run(tc.what, func(t *testing.T) {
+			fa := &FileAnalysis{}
+			fa.References = map[Pos]*Symbol{{Line: 1, Col: 3}: {Name: "x", Kind: SymbolBinding, Type: tc.ty}}
+			got := fa.PlaceArgs([]ast.Node{&ast.Ident{Name: "x", Line: 1, Col: 3}}, 0, nil, []Type{TypeInt, fn})
+			if !slices.Equal(got, []int{tc.want}) {
+				t.Fatalf("PlaceArgs = %v, want %v", got, []int{tc.want})
+			}
+		})
+	}
+}

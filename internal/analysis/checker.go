@@ -158,11 +158,6 @@ type checker struct {
 	// reports, so a demand they make of a type with no equality is not
 	// reported a second time (recordConformanceRecording).
 	boundsCheckedByCall bool
-	// ownTypeOnces is this file's owner-level `once` bindings, private ones
-	// included, by receiver base name then binding name. Built on first use
-	// by fileTypeOnceSymbol. An owner symbol's Members holds only the public
-	// ones, because Members is what other files see.
-	ownTypeOnces map[string]map[string]*Symbol
 	// instEdges are the instantiations generic bodies and generic type
 	// declarations make, checked for polymorphic recursion at the end
 	// (instantiation_cycle.go). typeDeclsWalked holds each type
@@ -2193,7 +2188,7 @@ func (c *checker) checkPublicInferredType(n *ast.OnceBinding, e exposure) {
 	if sym == nil {
 		return
 	}
-	c.ensureOnceType(sym)
+	c.fa.ensureOnceType(sym)
 	c.checkPublicTypeOf(sym.Type, e, n.Line, n.Col)
 }
 
@@ -5953,9 +5948,7 @@ func (c *checker) checkIdent(n *ast.Ident) Type {
 	// onto the facade's own proxy, so the chain is followed until it
 	// reaches a typed symbol.
 	if sym, ok := c.fa.References[pos]; ok {
-		real := typedResolvedSymbol(sym)
-		c.ensureOnceType(real)
-		ty = real.Type
+		ty = c.fa.typeOfSymbol(sym)
 		if narrowed, isNarrowed := c.narrowed[sym]; isNarrowed {
 			ty = narrowed
 		}
@@ -10340,42 +10333,87 @@ func positionalNamedConflicts(args []ast.Node, slots []int, paramNames []string,
 // depends on which one you wrote is a rule about syntax where the reader
 // expects a rule about arguments.
 //
-// A name is not self-evidently a function the way `fn n -> ...` is, and
-// its type is not known before the argument is checked against the slot it
-// fills. The parameter shapes settle it instead: route only when the last
-// parameter takes a function and the slot the name would otherwise fill
-// does not. Where both take functions, there is a real choice between
-// them, and left-to-right order is the one the call already states.
+// A name routes when it can be a function (nameCanBeFunction), the last
+// parameter takes a function and the slot the name is written in does not.
+// Where both take functions, there is a real choice between them, and
+// left-to-right order is the one the call already states.
 func (fa *FileAnalysis) routesAsTrailingFunc(arg ast.Node, params []Type, currentSlot int) bool {
-	if !fa.isNameArg(arg) {
-		return false
-	}
-	if len(params) == 0 {
+	if currentSlot < 0 || currentSlot >= len(params) {
 		return false
 	}
 	if _, ok := params[len(params)-1].(*FuncType); !ok {
 		return false
 	}
-	if currentSlot < 0 || currentSlot >= len(params) {
+	if _, currentTakesFunc := params[currentSlot].(*FuncType); currentTakesFunc {
 		return false
 	}
-	_, currentTakesFunc := params[currentSlot].(*FuncType)
-	return !currentTakesFunc
+	return fa.nameCanBeFunction(arg)
 }
 
-// isNameArg reports whether arg, a call argument, is a name: a bare one
-// (`double`), or a member named through a type, an interface, a type
-// parameter or a file (`String.length`, `Shape.area`, `T.show`,
-// `io.print`), as the reference recorded at the qualifier says
-// (qualifierOf). A field of a value (`config.level`) is no name.
-func (fa *FileAnalysis) isNameArg(arg ast.Node) bool {
+// nameCanBeFunction reports whether arg, a call argument, is a name that
+// can be a function: a bare one (`double`), or a member named through a
+// type, an interface, a type parameter or a file (`String.length`,
+// `Shape.area`, `T.show`, `io.print`), as the reference recorded at the
+// qualifier says (qualifierOf). A field of a value (`config.level`) is no
+// name.
+//
+// The type of what the name stands for decides. A name of a function type
+// can be a function, and so can a name whose type is not known where
+// arguments are placed: one with no type yet, an open inference variable, or
+// a type parameter. A name of any other type, such as a local that holds an
+// Int, cannot. Narrowing is left out, since it never makes a function type
+// of another type (narrowsTo).
+func (fa *FileAnalysis) nameCanBeFunction(arg ast.Node) bool {
+	var ty Type
 	switch a := ungroupedArg(arg).(type) {
 	case *ast.Ident:
-		return true
+		ty = fa.typeOfSymbol(fa.References[Pos{Line: a.Line, Col: a.Col}])
 	case *ast.FieldAccess:
-		return fa != nil && a.Field != nil && fa.qualifierOf(a.Object).Kind != QualNone
+		if a.Field == nil || fa.qualifierOf(a.Object).Kind == QualNone {
+			return false
+		}
+		ty = fa.qualifiedMemberType(a)
+	default:
+		return false
+	}
+	switch resolveTypeVar(ty).(type) {
+	case nil, *FuncType, *TypeVar, *TypeParam_:
+		return true
 	}
 	return false
+}
+
+// qualifiedMemberType is the type of `Q.m`, a member named through a type,
+// an interface or a file, before the checker has checked it: an application
+// field's, or the type of the member Q declares. Nil when it is not known
+// yet, as a function an impl declares is not. A struct's field named
+// through its type is no value, so it has none.
+func (fa *FileAnalysis) qualifiedMemberType(a *ast.FieldAccess) Type {
+	if read, ok := appReadOf(fa, a); ok {
+		return read.Field.Type
+	}
+	member := dottedTypeMember(fa.qualifierRef(a.Object), a.Field.Name)
+	if member == nil {
+		member = fa.ownerOnceSymbol(a.Object, a.Field.Name)
+	}
+	if member == nil {
+		member = fa.References[Pos{Line: a.Field.Line, Col: a.Field.Col}]
+	}
+	if member == nil || member.Kind == SymbolField {
+		return nil
+	}
+	return fa.typeOfSymbol(member)
+}
+
+// typeOfSymbol is the type of the declaration sym stands for, a `once`'s
+// inferred first (ensureOnceType). Nil when sym is nil or has no type yet.
+func (fa *FileAnalysis) typeOfSymbol(sym *Symbol) Type {
+	if sym == nil {
+		return nil
+	}
+	real := typedResolvedSymbol(sym)
+	fa.ensureOnceType(real)
+	return real.Type
 }
 
 // ungroupedArg is a call argument without the parentheses around it.
@@ -14998,11 +15036,11 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 			sym = c.lookupTypeOnceSymbol(tqBaseName, n.Field.Name)
 		}
 		if sym == nil {
-			sym = c.ownerOnceSymbol(n.Object, n.Field.Name)
+			sym = c.fa.ownerOnceSymbol(n.Object, n.Field.Name)
 		}
 		if sym != nil {
 			c.fa.References[fieldPos] = sym
-			c.ensureOnceType(sym)
+			c.fa.ensureOnceType(sym)
 			if sym.Type != nil {
 				return sym.Type
 			}
@@ -15150,7 +15188,7 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 		for real.Resolved != nil {
 			real = real.Resolved
 		}
-		c.ensureOnceType(real)
+		c.fa.ensureOnceType(real)
 		typeQualifiedField = tqTypeName != "" && real.Kind == SymbolField
 	}
 	if sym, ok := c.fa.References[fieldPos]; ok && sym.Type != nil && !typeQualifiedField {
@@ -21622,13 +21660,13 @@ func (c *checker) lookupTypeOnceSymbol(typeName, name string) *Symbol {
 // the type symbol the checker recorded for the owner's own name, and its
 // public members answer. A bare owner (`Policy.secret`) may name a private
 // binding declared in this file, which spec §14 *Visibility* makes visible here.
-func (c *checker) ownerOnceSymbol(object ast.Node, name string) *Symbol {
+func (fa *FileAnalysis) ownerOnceSymbol(object ast.Node, name string) *Symbol {
 	switch o := object.(type) {
 	case *ast.FieldAccess:
 		if o.Field == nil {
 			return nil
 		}
-		owner := c.fa.References[Pos{Line: o.Field.Line, Col: o.Field.Col}]
+		owner := fa.References[Pos{Line: o.Field.Line, Col: o.Field.Col}]
 		for owner != nil && owner.Resolved != nil {
 			owner = owner.Resolved
 		}
@@ -21644,36 +21682,9 @@ func (c *checker) ownerOnceSymbol(object ast.Node, name string) *Symbol {
 			return member
 		}
 	case *ast.TypeIdent:
-		return c.fileTypeOnceSymbol(o.Name, name)
+		return fa.TypeOnces[o.Name][name]
 	}
 	return nil
-}
-
-// fileTypeOnceSymbol is the owner-level `once` this file declares in an
-// inherent `impl owner` block, public or private.
-func (c *checker) fileTypeOnceSymbol(owner, name string) *Symbol {
-	if c.ownTypeOnces == nil {
-		c.ownTypeOnces = map[string]map[string]*Symbol{}
-		for _, sym := range c.fa.Definitions {
-			if sym == nil || sym.Kind != SymbolOnce || sym.OwningType == "" {
-				continue
-			}
-			if _, ok := sym.Node.(*ast.OnceBinding); !ok {
-				continue
-			}
-			byName := c.ownTypeOnces[sym.OwningType]
-			if byName == nil {
-				byName = map[string]*Symbol{}
-				c.ownTypeOnces[sym.OwningType] = byName
-			}
-			// A redeclared `once` is an error; the first declared answers,
-			// whatever order the map yields them in.
-			if prior := byName[sym.Name]; prior == nil || earlierDeclaration(sym, prior) {
-				byName[sym.Name] = sym
-			}
-		}
-	}
-	return c.ownTypeOnces[owner][name]
 }
 
 func (c *checker) sameOwnerBareCallType(ident *ast.Ident) (Type, bool) {

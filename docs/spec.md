@@ -5342,15 +5342,38 @@ fn apply(x: Int, scale: Int = 1, f: (Int) -> Int) -> Int
 end
 ```
 
-The parameter list decides the routing, not how the argument is written. A
-lambda routes on sight. A
-name routes when the last parameter takes a function and the slot it would
-otherwise fill does not, whether it is bare (`double`) or names a function
-through a type, an interface, a type parameter or a file
-(`Iter.sort_by(words, String.length)`, `Shape.area`, `T.show`,
-`io.print`); where both take functions, the written order wins. A field of
-a value (`config.level`) is no name and fills the slot it is written
-in. A trailing positional after named arguments skips the
+A lambda routes on sight. A name routes when it can be a function, the last
+parameter takes a function and the slot the name is written in does not;
+where both take functions, the written order wins. These names can be a
+function:
+
+- the name of a function, bare (`double`) or through a type, an interface, a
+  type parameter or a file (`Iter.sort_by(words, String.length)`,
+  `Shape.area`, `T.show`, `io.print`);
+- a name of a value whose type is a function type, such as a local bound to
+  a lambda;
+- a name of a value whose type is a type parameter, or is not yet known
+  where it is written.
+
+Any other name, such as a local, a parameter, a `once` or an application
+field that holds an `Int`, fills the slot it is written in, as the value
+itself would:
+
+```nomi
+fn main()
+    start = 5
+    dbg settle(1, 5)     // 5
+    dbg settle(1, start) // 5: an Int is no callback
+end
+
+fn settle<T>(times: Int, state: T, on_stop: (T) -> Unit = fn _ -> Unit) -> T
+    Iter.each(1..=times, fn _ -> on_stop(state))
+    state
+end
+```
+
+A field of a value (`config.level`) is no name and fills the slot it is
+written in. A trailing positional after named arguments skips the
 slots they claimed. A positional written before a named argument fills the
 slot it sits in.
 
@@ -10977,7 +11000,7 @@ When control leaves a block, at its end or by `try`, `return`, `break` or `conti
 
 A block also lets its actors and streams finish. After the tasks nobody awaits have finished, the block closes each stream's queue and waits for its producer to end. Then it closes the actors' inboxes one at a time, the actor started last first, and waits for each actor to run what is queued, run its `on_stop` function and end before it closes the next. An actor's `on_stop` function can therefore call the actors started before it. An actor or a stream started on `Actor.as_scope(actor)` belongs to that actor and takes its place in this order, whenever it was started: what the actor started closes just before it, the one started last first, and what an actor among them started before that one. A task `Task.spawn` started there is canceled at its place. So what an actor starts for itself after a later actor started, such as a pool's connection, is still open when that later actor's `on_stop` function calls it. Only then does the block cancel its other tasks. Once the first inbox closes, the block starts no new actor or stream of its own: one made then is made on a scope that has ended. Work on `Actor.as_scope(actor)` still starts while `actor` is open, and none starts once it has closed or ended. When an actor ends, what it started ends with it. A block that a trap or a cancellation leaves lets no task finish and raises no task's failure: it cancels every task still running and waits until each has stopped.
 
-An actor, `Actor<T>` from `std::actors`, is a task that holds state of type `T` and runs functions on it, one at a time, in the order they arrive. A call (`Actor.get`, `Actor.update`, `Actor.get_and_update` and `Actor.wait`) waits for its answer. `Actor.send(actor, change)` returns once the change is queued. `Actor.send_or_drop(actor, change)` never waits: it queues the change when the inbox has room and answers `Ok(True)`, and answers `Ok(False)` when the inbox is full.
+An actor, `Actor<T>` from `std::actors`, is a task that holds state of type `T` and runs functions on it, one at a time, in the order they arrive. A call (`Actor.get`, `Actor.update`, `Actor.get_and_update` and `Actor.wait`) waits for its answer. `Actor.send(actor, change)` returns once the change is queued. The actor's inbox holds 64 calls and changes, and a call or `Actor.send` waits while it is full. `Actor.send_or_drop(actor, change)` never waits: it queues the change when the inbox has room and answers `Ok(True)`, and answers `Ok(False)` when the inbox is full.
 
 An actor survives a function that traps, and keeps the state it had before that function ran. A call whose function trapped answers its caller `Err(Trapped(message))`. A change sent with `Actor.send` or `Actor.send_after` has no caller to tell, so its trap is reported on standard error (`nomi: an actor's change trapped: ...`), and the actor goes on to the next thing in its inbox. This holds on every scope: a trapped change does not fail a block. An actor stops only when its scope ends or `Actor.stop` is called.
 

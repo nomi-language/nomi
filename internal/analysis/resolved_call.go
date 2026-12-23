@@ -94,9 +94,10 @@ func (rc *ResolvedCall) ArgSlots(args int) []int {
 //     names claimed; one written before means the slot it sits in, so
 //     `add(1, a: 2)` gives `a` two values.
 //   - A final positional lambda goes to the last parameter when no name
-//     claims it, and so does a function passed by name, bare or qualified, when the last parameter takes a
-//     function and the slot the name would otherwise fill does not
-//     (routesAsTrailingFunc).
+//     claims it, and so does a name that can be a function, bare or
+//     qualified, when the last parameter takes a function and the slot the
+//     name is written in does not (routesAsTrailingFunc). A name whose
+//     type is known to be anything else stays in its slot.
 func (fa *FileAnalysis) PlaceArgs(args []ast.Node, piped int, paramNames []string, params []Type) []int {
 	out := make([]int, len(args))
 	claimed := make([]bool, len(params))

@@ -153,6 +153,11 @@ type FileDecls struct {
 	// receiver-specific lookup even when a module exposes one flattened name
 	// such as `users.inspect(...)` for several receiver types.
 	TypeMethods map[string]map[string]*Symbol
+	// TypeOnces is this file's `once` bindings declared in a type, at every
+	// visibility, by the type's base name then the binding's name
+	// (defineImplBlockStub). The type symbol's Members holds only the public
+	// ones, because Members is what other files see. Nil until the first.
+	TypeOnces map[string]map[string]*Symbol
 	// ImplBlockReceiver records, for each impl-block item FuncDef this file
 	// declares, the receiver type base name taken from the BLOCK HEADER (not
 	// the first parameter). The orphan rule (detectOrphanImpls) keys

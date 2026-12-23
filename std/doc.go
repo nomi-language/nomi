@@ -87,9 +87,9 @@
 // headers, which the unused-import check counts as a use.
 //
 // An actor is a task in the scope `Actor.new` is passed,
-// looping (`hold`) over `Inbox.take` on its inbox (64
-// letters unless the call says otherwise) and ending when the inbox
-// closes. It holds a private `Held`: the value, the callers whose
+// looping (`hold`) over `Inbox.take` on its inbox (64 letters)
+// and ending when the inbox closes. It holds a private `Held`:
+// the value, the callers whose
 // function answered `Wait`, oldest first, each its slot and its attempt,
 // whether the step just taken changed the value, and the length at which
 // that list is next pruned. The inbox holds `Letter`s: a
