@@ -1415,25 +1415,21 @@ func renderFuncSigFromType(prefix, name string, ft *analysis.FuncType, defNode a
 	b.WriteString(name)
 	b.WriteString("(")
 
-	// Get param names from definition.
-	var paramNames []string
+	// The definition's parameters give each one its name and its default.
+	var params []ast.Param
 	switch n := defNode.(type) {
 	case *ast.FuncDef:
-		for _, p := range n.Params {
-			paramNames = append(paramNames, ParamDisplayName(p))
-		}
+		params = n.Params
 	case *ast.ExternFunc:
-		for _, p := range n.Params {
-			paramNames = append(paramNames, ParamDisplayName(p))
-		}
+		params = n.Params
 	}
 
 	for i, p := range ft.Params {
 		if i > 0 {
 			b.WriteString(", ")
 		}
-		if i < len(paramNames) {
-			b.WriteString(paramNames[i])
+		if i < len(params) {
+			b.WriteString(ParamDisplayName(params[i]))
 			b.WriteString(": ")
 		}
 		// displayValueType replaces unresolved TypeParam_/TypeVar with `_`
@@ -1442,6 +1438,9 @@ func renderFuncSigFromType(prefix, name string, ft *analysis.FuncType, defNode a
 			b.WriteString(renderTypeExprSubstitutingSelf(paramTypeExprAt(defNode, i), receiverName))
 		} else {
 			b.WriteString(displayValueType(p))
+		}
+		if i < len(params) {
+			b.WriteString(renderDefault(params[i].Default))
 		}
 	}
 	b.WriteString(")")
