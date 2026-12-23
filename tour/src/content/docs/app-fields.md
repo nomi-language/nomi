@@ -360,7 +360,8 @@ is already set, which a program the tests start sees.
 
 Code that reads app fields, such as `Config.env`, needs a `boot` to run. In
 a test, the group calls `boot` on a `boot` line, passing a `Startup` if
-`boot` takes one. Code that reads no app field needs no `boot` line.
+`boot` takes one. The line never passes a `scope`: each test gets a fresh one
+from the test runner. Code that reads no app field needs no `boot` line.
 [Testing](/testing/#groups-and-setup) covers groups, `setup` and the order
 they run in for each test.
 
