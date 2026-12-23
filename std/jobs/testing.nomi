@@ -434,7 +434,7 @@ pub struct Ran
     id:     JobId
     kind:   String
     args:   Json
-    answer: Result<Unit, jobs.Failure>
+    outcome: Result<Unit, jobs.Failure>
 end
 
 derive Equatable for Ran
@@ -462,7 +462,7 @@ derive Equatable for Ran
 //!         (ran, Iter.map(Memory.jobs(store), fn job -> job.state) |> Iter.to_list())
 //!     end
 //!
-//! assert Iter.map(ran, fn job -> job.answer) |> Iter.to_list() == [
+//! assert Iter.map(ran, fn job -> job.outcome) |> Iter.to_list() == [
 //!     Ok(Unit),
 //!     Err(jobs.Failure.Discard("not positive")),
 //! ]
@@ -505,7 +505,7 @@ fn run_due(
                 jobs.settle_for(claimed, answer, Instant.now()),
             )
 
-            ran = Ran{id: claimed.id, kind: claimed.kind, args: claimed.args, answer:}
+            ran = Ran{id: claimed.id, kind: claimed.kind, args: claimed.args, outcome: answer}
             run_due(store, by_kind, kinds, done + [ran])
 
         _ ->

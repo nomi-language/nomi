@@ -1560,7 +1560,7 @@ both values.
 
 Build every field of the application struct in `boot`, from defaults and
 the startup input, and nowhere else (spec §15 *Scoped application fields*;
-tour: [App Fields & Defer](/app-fields/#the-basic-shape)):
+tour: [App Fields](/app-fields/#the-basic-shape)):
 
 ```nomi
 struct Config

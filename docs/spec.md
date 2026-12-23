@@ -7005,7 +7005,7 @@ end
 
 ### `defer`
 
-Taught in [App Fields & Defer](/app-fields/#defer-runs-block-scoped-cleanup).
+Taught in [Defer](/defer/).
 
 `defer call(args)` registers a call to run when the enclosing block ends.
 
@@ -10644,7 +10644,7 @@ A program that `SIGINT` or `SIGTERM` stops exits with status 130 or 143, the sta
 
 ### Scoped application fields
 
-Taught in [App Fields & Defer](/app-fields/#the-basic-shape).
+Taught in [App Fields](/app-fields/#the-basic-shape).
 
 #### Boot and `Startup`
 
@@ -10703,7 +10703,7 @@ An entry boot is called in two places: a `group`'s `boot` line, which publishes 
 
 #### `with`
 
-Taught in [App Fields & Defer](/app-fields/#with-replaces-a-field-for-the-rest-of-the-block).
+Taught in [App Fields](/app-fields/#with-replaces-a-field-for-the-rest-of-the-block).
 
 `with App.field = expr` is a statement that replaces one field from that line to the end of the enclosing block: the extent a `defer` on the same line would have. Every function called in that extent reads the replacement. However the block exits (its end, `return`, `try`, a failure), the previous value comes back. The value must have the field's type, and a `.Variant` value resolves against it. A struct literal needs no parentheses: `with App.store = FakeStore{}`.
 
@@ -10779,7 +10779,7 @@ Each entry's `main` runs under its file's boot, or none, and each test under its
 
 #### Cleanup and boot failure
 
-Taught in [App Fields & Defer](/app-fields/#cleanup-and-failure-in-boot).
+Taught in [App Fields](/app-fields/#cleanup-and-failure-in-boot).
 
 A `defer` in the outer block of an entry boot runs after `main` returns and the tasks it owns have stopped. A `defer` in a test's boot or `setup` runs after that test and its work, and so does one in a boot a test calls directly. A `defer` anywhere else runs when its block ends. A deferred call keeps the arguments and the field values in force when it was registered. A failing cleanup does not hide the first failure or stop the rest of the cleanup.
 

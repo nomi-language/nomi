@@ -1,6 +1,6 @@
 ---
-title: "App Fields & Defer"
-description: "Give a whole program settings and services through app fields, replace one for part of the program with `with`, and clean up with `defer`."
+title: "App Fields"
+description: "Give a whole program settings and services through app fields, replace one for part of the program with `with`, and test code that reads them."
 ---
 
 A program can define a function named `boot`. It builds a struct that holds
@@ -269,99 +269,9 @@ dbg line 11: Shop.tax_percent = 8
 `tax_free_total` works with a tax of 0, and `main` still reads 8 after the
 call returns.
 
-## `defer` runs block-scoped cleanup
-
-`defer` runs a call when the block it is in ends. Several deferred calls run
-in reverse order, last one first:
-
-```nomi-run
-import std::io
-
-fn main()
-    begin
-        io.print("open notes")
-        defer io.print("close notes")
-        io.print("open log")
-        defer io.print("close log")
-        io.print("body")
-    end
-
-    io.print("after the block")
-end
-```
-<!-- expect
-open notes
-open log
-body
-close log
-close notes
-after the block
--->
-
-`close log` runs before `close notes`, the reverse of the order they were
-deferred in. Both run when the inner block ends, before the line after it.
-
-Opening something can fail. When it returns a `Result`, open it with `try`
-and then defer the cleanup:
-
-```nomi
-notes = try fs.open("notes.txt")
-
-defer Reader.close_quietly(notes)
-```
-
-If opening fails, the `try` returns before the `defer` line runs, so there is
-nothing to close. Calls deferred earlier in the block still run.
-[Files](/files/#streams) has more on closing files.
-
-A function that opens something and returns it can't defer the close, since
-the caller still needs it. `defer on error` runs its call only if the
-function fails after that line, through a `try`, a `return` of `Err` or
-`None`, or a trap:
-
-```nomi
-fn open_log(path: String) -> Result<Writer, io.Error>
-    log = try fs.create(path)
-    defer on error Writer.close_quietly(log)
-    try Writer.write_text(log, "started\n")
-    Ok(log)
-end
-```
-
-If writing the first line fails, the file is closed. If it succeeds, the
-caller gets the open file and closes it later.
-
-The checker holds these rules for every resource. An opened value that is
-neither released by a `defer` nor returned is an error. So is a `try` between
-opening a value and handing it on, with nothing that releases it on that
-path, and a path that returns normally without the value, such as
-`return Ok(None)`, unless it calls the release first. A value that a plain `defer` releases can't leave
-its block, since it is closed by the time anything outside sees it.
-[Files](/files/#streams) shows the errors.
-
-<div class="tour-details">
-<p class="tour-details-label">Fine print</p>
-
-- The function and its arguments are evaluated on the `defer` line, with
-  the app fields in force there. Only the call waits.
-- The deferred call must return `Unit`, so it can't report a failure. A
-  cleanup that can fail handles it inside, as `Reader.close_quietly` does.
-- Every way out of the block runs it: the end, `return`, `break`,
-  `continue`, a `try` and a trap. A deferred call that traps doesn't stop the
-  others or hide the failure that ended the block.
-- A `defer` in a lambda runs when that call of the lambda ends, so one in
-  an `Iter` callback runs once per round.
-- A pending `defer` turns a tail call into an ordinary call
-  ([Recursion and tail calls](/iteration-and-loops/#recursion-and-tail-calls)).
-
-Spec: [`defer`](/spec/statements-and-control-flow/#defer),
-[Cleanup and boot failure](/spec/program-execution/#cleanup-and-boot-failure).
-
-</div>
-
 ## Cleanup and failure in `boot`
 
-A `defer` written directly in the body of the program's `boot` runs after
+A [`defer`](/defer/) written directly in the body of the program's `boot` runs after
 `main` has returned and the program's background work has stopped
 ([Shutdown](/background-work/#shutdown)). In a test, a `defer` in `boot`
 runs when that test finishes. A `defer` inside a function `boot` calls, or

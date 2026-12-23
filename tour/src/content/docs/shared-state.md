@@ -27,27 +27,27 @@ import
     std::tasks.TaskScope
 end
 
-struct Config
+struct App
     hits: Actor<Int>
 end
 
-fn boot(scope: TaskScope) -> Result<Config, String>
-    Ok(Config{hits: Actor.new(scope, 0)})
+fn boot(scope: TaskScope) -> Result<App, String>
+    Ok(App{hits: Actor.new(scope, 0)})
 end
 
 fn main()
     visit()
     visit()
-    dbg Actor.get(Config.hits, fn n -> n)
+    dbg Actor.get(App.hits, fn n -> n)
 end
 
 // Adds one to the count.
 fn visit() -> Unit
-    _ = Actor.update(Config.hits, fn n -> n + 1)
+    _ = Actor.update(App.hits, fn n -> n + 1)
 end
 ```
 <!-- expect
-dbg line 17: Actor.get(Config.hits, fn n -> n) = Ok(2)
+dbg line 17: Actor.get(App.hits, fn n -> n) = Ok(2)
 -->
 
 `Actor.new(scope, 0)` starts an actor whose state is `0`.
@@ -57,8 +57,8 @@ Like every task, an actor runs in a scope. Here it is the program's
 [background tasks](/background-work/): `boot` receives it, and it lasts as
 long as the program.
 
-`boot` stores the actor in `Config`, so any function can reach it as
-`Config.hits`.
+`boot` stores the actor in `App`, so any function can reach it as
+`App.hits`.
 
 The program uses two functions on the actor:
 
@@ -75,7 +75,7 @@ stopped ([When a call goes wrong](#when-a-call-goes-wrong)).
 
 ## An actor behind a type
 
-In the program above, any code that can see `Config.hits` can set the count
+In the program above, any code that can see `App.hits` can set the count
 to anything. That is fine in one small file. In a larger program, hide the
 actor inside an opaque type, and give that type a function for each thing
 callers are allowed to do.
@@ -91,20 +91,20 @@ import
     limiter.Limiter
 end
 
-struct Config
+struct App
     limiter: Limiter
 end
 
-fn boot(scope: TaskScope) -> Result<Config, String>
-    Ok(Config{limiter: Limiter.new(scope, 2)})
+fn boot(scope: TaskScope) -> Result<App, String>
+    Ok(App{limiter: Limiter.new(scope, 2)})
 end
 
 fn main()
-    io.print("first: ${Limiter.take(Config.limiter)}")
-    io.print("second: ${Limiter.take(Config.limiter)}")
-    io.print("third: ${Limiter.take(Config.limiter)}")
-    _ = Limiter.refill(Config.limiter, 2)
-    io.print("after a refill: ${Limiter.take(Config.limiter)}")
+    io.print("first: ${Limiter.take(App.limiter)}")
+    io.print("second: ${Limiter.take(App.limiter)}")
+    io.print("third: ${Limiter.take(App.limiter)}")
+    _ = Limiter.refill(App.limiter, 2)
+    io.print("after a refill: ${Limiter.take(App.limiter)}")
 end
 
 // FILE: limiter.nomi
@@ -302,13 +302,13 @@ struct Device
     readings: Int = 0
 end
 
-struct Config
+struct App
     background: TaskScope
     devices:    Actor<Map<String, Actor<Device>>>
 end
 
-fn boot(scope: TaskScope) -> Result<Config, String>
-    Ok(Config{background: scope, devices: Actor.new(scope, {})})
+fn boot(scope: TaskScope) -> Result<App, String>
+    Ok(App{background: scope, devices: Actor.new(scope, {})})
 end
 
 fn main()
@@ -325,12 +325,12 @@ fn main()
 end
 
 fn add(id: String, device: Device) -> Unit
-    actor = Actor.new(Config.background, device)
-    _ = Actor.update(Config.devices, fn all -> Map.put(all, id, actor))
+    actor = Actor.new(App.background, device)
+    _ = Actor.update(App.devices, fn all -> Map.put(all, id, actor))
 end
 
 fn find(id: String) -> Option<Actor<Device>>
-    case Actor.get(Config.devices, fn all -> Map.get(all, id))
+    case Actor.get(App.devices, fn all -> Map.get(all, id))
         Ok(found) -> found
         Err(_)    -> None
     end
@@ -355,7 +355,7 @@ fn update(id: String, change: (Device) -> Device) -> Unit
 end
 
 fn remove(id: String) -> Unit
-    removed = Actor.get_and_update(Config.devices, fn all ->
+    removed = Actor.get_and_update(App.devices, fn all ->
         {reply: Map.get(all, id), new_state: Map.remove(all, id)}
     end)
 
@@ -373,7 +373,7 @@ dbg line 30: read("lamp") = None
 There are two kinds of actor here:
 
 - Each device has an actor that holds its `Device`.
-- One more actor, `Config.devices`, holds a map from each device's id to its
+- One more actor, `App.devices`, holds a map from each device's id to its
   actor. The set of devices changes while the program runs, so the map is
   state too, and it needs an actor of its own.
 
@@ -382,7 +382,7 @@ actor. After that they talk to that device alone. Two devices never wait for
 each other.
 
 - `add` starts an actor for the device and puts it in the map. The scope
-  is kept in `Config.background` so `add` can use it.
+  is kept in `App.background` so `add` can use it.
 - `update` changes one device's state.
 - `remove` takes the device out of the map and gets its actor back, in one
   `Actor.get_and_update`. Then it calls `Actor.stop`, which stops that one

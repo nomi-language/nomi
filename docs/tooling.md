@@ -1425,8 +1425,8 @@ program the tests start reads it from `startup.env` as it reads any
 variable. `nomi run` does not set it. A `boot` that a test group's `boot`
 line calls gets the `Startup` that line builds, not the real environment,
 so a test passes the variable itself: `boot boot(Startup{env:
-{"NOMI_ENV" => "test"}})` ([App Fields &
-Defer](/app-fields/#settings-per-environment)).
+{"NOMI_ENV" => "test"}})` ([App
+Fields](/app-fields/#settings-per-environment)).
 
 **The working directory.** A test file's working directory is its package
 root: the nearest directory at or above the file that holds a

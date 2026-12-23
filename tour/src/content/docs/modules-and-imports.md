@@ -785,7 +785,6 @@ Any file can write ordinary functions that take an imported type. But it
 can't add a function, field or variant to that type, or an impl the orphan
 rule forbids.
 
-The next chapter, [App Fields & Defer](/app-fields/),
-shows how to give code things like a logger or a config without global
-variables. It covers app fields, replacing one with `with App.field = value`,
-and cleanup with `defer`.
+[Defer](/defer/) is next. It runs cleanup when a block ends. After it,
+[App Fields](/app-fields/) shows how to give code things like a logger or a
+config without global variables.

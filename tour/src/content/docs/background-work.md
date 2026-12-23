@@ -25,22 +25,22 @@ import
     std::timer
 end
 
-struct Config
+struct App
     background: TaskScope
 end
 
-fn boot(scope: TaskScope) -> Result<Config, String>
-    Ok(Config{background: scope})
+fn boot(scope: TaskScope) -> Result<App, String>
+    Ok(App{background: scope})
 end
 
 fn main()
     io.print(handle_order(1))
-    TaskScope.flush(Config.background)
+    TaskScope.flush(App.background)
     io.print("done")
 end
 
 fn handle_order(id: Int) -> String
-    _ = Task.spawn(Config.background, fn -> record_audit(id))
+    _ = Task.spawn(App.background, fn -> record_audit(id))
     "order ${id} accepted"
 end
 
@@ -59,13 +59,13 @@ done
 "order 1 accepted" prints first. `handle_order` returned before the audit
 was written.
 
-- `boot` receives the program's scope and stores it in `Config`. Any function
-  can then reach it as `Config.background` ([App Fields & Defer](/app-fields/)).
+- `boot` receives the program's scope and stores it in `App`. Any function
+  can then reach it as `App.background` ([App Fields](/app-fields/)).
   A program has one such scope. It exists before `boot` runs, and it lasts
   until the program has shut down.
 - `Task.spawn` is the function you used in a `concurrent` block. Its first
   argument is the task's scope. There it was the block's, and here it is
-  `Config.background`.
+  `App.background`.
 - `_ =` means you are not keeping the task, so nothing will await it.
 - [`TaskScope.flush`](/reference/tasks/#taskscopeflush) waits until
   every task in the scope has finished. It is here so the program doesn't end
@@ -73,7 +73,7 @@ was written.
 
 A function can use a block and the program's scope together. This one needs the customer
 and the price before it can respond, so it waits for those in a block. It
-doesn't need the audit, so that goes on `Config.background`:
+doesn't need the audit, so that goes on `App.background`:
 
 ```nomi-run
 import
@@ -81,18 +81,18 @@ import
     std::tasks.{Task, TaskScope}
 end
 
-struct Config
+struct App
     background: TaskScope
 end
 
-fn boot(scope: TaskScope) -> Result<Config, String>
-    Ok(Config{background: scope})
+fn boot(scope: TaskScope) -> Result<App, String>
+    Ok(App{background: scope})
 end
 
 fn main()
     first = handle_order(1)
     second = handle_order(2)
-    TaskScope.flush(Config.background)
+    TaskScope.flush(App.background)
 
     dbg first
     dbg second
@@ -107,7 +107,7 @@ fn handle_order(id: Int) -> Result<String, String>
         end
 
     response = "${customer} pays ${price}"
-    _ = Task.spawn(Config.background, fn -> record_audit(id, response))
+    _ = Task.spawn(App.background, fn -> record_audit(id, response))
     Ok(response)
 end
 
@@ -154,7 +154,7 @@ This code does not compile:
 
 ```nomi
 // send_email returns a Result, and nobody is around to look at it.
-_ = Task.spawn(Config.background, fn -> send_email(user.email, body))
+_ = Task.spawn(App.background, fn -> send_email(user.email, body))
 ```
 
 If the email failed, `send_email` would return an `Err`, and nothing would
@@ -162,15 +162,15 @@ ever look at it. So Nomi refuses to compile it. The error is
 `` `_ =` discards a task whose body returns a value nobody reads ``.
 
 The fix is a function that deals with the `Err` and returns nothing. Here
-`Config.alerts` is a [`Logger`](/reference/log/) that `boot` put in `Config`:
+`App.alerts` is a [`Logger`](/reference/log/) that `boot` put in `App`:
 
 ```nomi
-_ = Task.spawn(Config.background, fn -> send_welcome(user))
+_ = Task.spawn(App.background, fn -> send_welcome(user))
 
 fn send_welcome(user: User) -> Unit
     case send_email(user.email, welcome_body(user))
         Ok(_)  -> Unit
-        Err(e) -> log.error(Config.alerts, "welcome to ${user.email} failed: ${e}")
+        Err(e) -> log.error(App.alerts, "welcome to ${user.email} failed: ${e}")
     end
 end
 ```
@@ -191,7 +191,7 @@ function, waits, and runs it again, forever:
 
 ```nomi
 fn main()
-    _ = Task.spawn(Config.background, outbox_worker)
+    _ = Task.spawn(App.background, outbox_worker)
     serve_requests()
 end
 
@@ -215,12 +215,12 @@ A background task has no time limit of its own. To give it one, use
 then decides what to do when the time runs out:
 
 ```nomi
-_ = Task.spawn(Config.background, sync_prices)
+_ = Task.spawn(App.background, sync_prices)
 
 fn sync_prices() -> Unit
     case timer.with_timeout(Duration.minutes(5), fetch_prices)
         Ok(prices)    -> save_prices(prices)
-        Err(TimedOut) -> log.warn(Config.alerts, "price sync took over 5 minutes")
+        Err(TimedOut) -> log.warn(App.alerts, "price sync took over 5 minutes")
     end
 end
 ```
@@ -231,7 +231,7 @@ So far nothing has waited for a background task. You can, though. Keep the
 `Task` that `Task.spawn` returns, and use it as you would in a block:
 
 ```nomi
-report = Task.spawn(Config.background, fn -> build_report(id))
+report = Task.spawn(App.background, fn -> build_report(id))
 
 // Waits up to a second. The report goes on being built either way.
 dbg timer.with_timeout(Duration.seconds(1), fn -> Task.await(report))
@@ -267,7 +267,7 @@ Spec: [Flushing and shutdown](/spec/concurrency/#flushing-and-shutdown).
 
 ## Testing background work
 
-Suppose `signup` starts the welcome email on `Config.background`. A test calls
+Suppose `signup` starts the welcome email on `App.background`. A test calls
 `signup`, and `signup` returns before the email is sent. If the
 test checks for the email right away, it fails. Adding a sleep makes the test
 slow, and it still fails when the machine is busy.
@@ -280,7 +280,7 @@ and no longer. Each test of a group gets a scope of its own from the group's
 test "signup sends a welcome email"
     signup("ada@example.com")
 
-    TaskScope.flush(Config.background)
+    TaskScope.flush(App.background)
 
     assert was_sent_to("ada@example.com")
 end
