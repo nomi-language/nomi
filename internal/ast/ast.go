@@ -1333,7 +1333,7 @@ func (n *Unreachable) ReasonText() string {
 // ends its tasks first: its end waits for those nobody awaits, and the rest
 // are canceled. Scope is the name written after
 // `concurrent` on the opening line (`concurrent scope`), which the body
-// reads as the block's std::scopes `ConcurrentScope`, or nil for a bare `concurrent`.
+// reads as the block's std::concurrency `ConcurrentScope`, or nil for a bare `concurrent`.
 // It declares that name and reads nothing.
 type ConcurrentBlock struct {
 	TriviaCarrier

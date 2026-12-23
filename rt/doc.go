@@ -88,7 +88,7 @@
 // # Task scopes
 //
 // A TaskScope (taskscope.go) is what tasks, actors and streams are started
-// on: std::scopes' `ConcurrentScope`. Its tasks run on one of two things, a
+// on: std::concurrency's `ConcurrentScope`. Its tasks run on one of two things, a
 // `concurrent` block (blockScope) or the program (programScope), behind one
 // interface (scope), and `Actor.as_scope` answers the scope an actor runs
 // on with the actor beside it (TaskScopeOfActor). Every start goes through

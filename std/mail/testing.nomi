@@ -27,6 +27,7 @@ import
     base64
     bool.Bool.{self, False, True}
     bytes.{Byte, Bytes}
+    concurrency.ConcurrentScope
     display.Display
     duration.Duration
     equatable.Equatable
@@ -39,7 +40,6 @@ import
     net.{self, Connection, Listener}
     option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
-    scopes.ConcurrentScope
     secret.Secret
     strings.String
     tasks.Task

@@ -929,7 +929,7 @@ var stdIntrinsicOwners = []struct {
 	{analysis.StdType{Module: "std/actors/host", Name: "Slot"}, armTask, []string{"run"}},
 	// `ConcurrentScope.serve`'s. The other host functions of `ConcurrentScope` take the
 	// ordinary route.
-	{analysis.StdType{Module: "std/scopes", Name: "ConcurrentScope"}, armScope, []string{"start_serving?"}},
+	{analysis.StdType{Module: "std/concurrency", Name: "ConcurrentScope"}, armScope, []string{"start_serving?"}},
 	// Every other Reader function takes the ordinary route.
 	{analysis.StdType{Module: "std/io", Name: "Reader"}, armReader, []string{"from_chunks", "from_text_chunks"}},
 }

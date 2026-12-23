@@ -4,10 +4,10 @@
 
 import
     bool.Bool
+    concurrency.Closer
     duration.Duration
     int.PositiveInt
     option.Option
-    scopes.Closer
     tasks.Outcome
     unit.Unit
 end

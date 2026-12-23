@@ -664,7 +664,7 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 			{args: args(hDur(int64(time.Hour))), frame: inTask},
 			{args: args(hBigDur("-100000000000000000000000000000"))},
 		},
-		"scopes.ConcurrentScope.flush": {
+		"concurrency.ConcurrentScope.flush": {
 			{args: args(idle)},
 			{args: args(busy), frame: inTask},
 		},
@@ -829,7 +829,7 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	for _, k := range []string{"new", "put?", "put_now", "put_after", "hand_back", "take", "close", "closer"} {
 		elsewhere["actors/host.Inbox."+k] = true
 	}
-	elsewhere["scopes.ConcurrentScope.of_actor"] = true
+	elsewhere["concurrency.ConcurrentScope.of_actor"] = true
 	// tasks.report_failure writes to stderr and answers nothing to compare;
 	// std/actors' and std/timer's trap tests run it through Nomi programs.
 	elsewhere["tasks.report_failure"] = true

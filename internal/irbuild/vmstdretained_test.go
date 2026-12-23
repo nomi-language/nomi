@@ -379,7 +379,7 @@ func vmSampleForIn(k kind, qual string) any {
 	if irHostHandleKind(k) {
 		return vmRegexHandle()
 	}
-	if k == stdHostOriginKind("std/scopes", "ConcurrentScope") {
+	if k == stdHostOriginKind("std/concurrency", "ConcurrentScope") {
 		return vm.IdleScope()
 	}
 	for _, v := range vmCalendarValues() {

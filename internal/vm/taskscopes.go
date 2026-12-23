@@ -7,7 +7,7 @@ import (
 	"github.com/nomi-language/nomi/rt"
 )
 
-// A std/scopes `ConcurrentScope` is an rt.TaskScope, whatever it is the scope of: a
+// A std/concurrency `ConcurrentScope` is an rt.TaskScope, whatever it is the scope of: a
 // block's, bound to the name on its opening line (blockScopeHost), the
 // program's, handed
 // to its boot (bootWith), or an actor's. std's `flush` and `of_actor` are

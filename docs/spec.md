@@ -1559,7 +1559,7 @@ A struct literal names each field: `User{name: "Ada", age: 36}`. A field
 whose value is a binding of the same name may be punned: `User{name:, age:}`
 is `User{name: name, age: age}`, and punned and named fields mix. A struct
 has no positional construction. The name must be a struct's (or a
-struct-shaped variant's, `Shape.Rect{...}`): std::scopes' `ConcurrentScope{}` is `` `ConcurrentScope` is
+struct-shaped variant's, `Shape.Rect{...}`): std::concurrency's `ConcurrentScope{}` is `` `ConcurrentScope` is
 a host type, not a struct, so a struct literal cannot build it ``, and an
 enum or an interface is the same error. A distinct type over a struct, or
 over a subtype of one, is named in front of the struct's braces: for
@@ -10809,7 +10809,7 @@ Every task, actor and stream runs in a scope and cannot outlive it. The call tha
 
 Taught in [Concurrency](/concurrency/#different-things-at-once).
 
-`concurrent` and a name on one line, a body below it and `end`, is a block expression that opens a scope. `concurrent scope` binds `scope`, in the body only, to the block's `ConcurrentScope`, a prelude type that `std::scopes` declares, the value the block's tasks, actors and streams are started on. The name is the author's choice, and a nested block names its own. A `concurrent` with no name is the error `` a concurrent block names its scope: `concurrent scope` ``. The block's value is its last expression. `concurrent` is an ordinary name anywhere else, so a binding named `concurrent` read at the end of a line goes in parentheses. Every task of the block has finished or been canceled before control leaves the block.
+`concurrent` and a name on one line, a body below it and `end`, is a block expression that opens a scope. `concurrent scope` binds `scope`, in the body only, to the block's `ConcurrentScope`, a prelude type that `std::concurrency` declares, the value the block's tasks, actors and streams are started on. The name is the author's choice, and a nested block names its own. A `concurrent` with no name is the error `` a concurrent block names its scope: `concurrent scope` ``. The block's value is its last expression. `concurrent` is an ordinary name anywhere else, so a binding named `concurrent` read at the end of a line goes in parentheses. Every task of the block has finished or been canceled before control leaves the block.
 
 `return`, `try`, `break` and `continue` in the block mean what they mean in an `if`: `return` and `try` return from the enclosing function, lambda or test body, and `break` and `continue` act on the iteration around the block. Before control goes on, the block waits for the tasks it started with `_ =`, cancels the others that are unfinished and waits until they have stopped, and closes its actors and streams, as it does at its end (*Errors and cancellation*). In a task's body, which is a lambda, the four are the lambda's. A `defer` in the block runs before the block ends its tasks, whichever way control leaves.
 

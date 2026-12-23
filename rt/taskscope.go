@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-// TaskScope is std::scopes' `ConcurrentScope`: what tasks, actors and streams are
+// TaskScope is std::concurrency's `ConcurrentScope`: what tasks, actors and streams are
 // started on. It is one of three things: the block a `concurrent scope` opens
 // (TaskScopeOfBlock), the program's, which `boot` receives and which lasts
 // until the program has shut down (TaskScopeOfProgram), and an actor's own
@@ -128,7 +128,7 @@ func (s TaskScope) spawn(fr *Frame, site Site, t *taskEnd, body func(*Frame), ho
 }
 
 // TaskScopeServe is std's internal `ConcurrentScope.start_serving?(scope, inbox,
-// body, ended)`, under std::scopes' `ConcurrentScope.serve`: body runs as a task of s
+// body, ended)`, under std::concurrency's `ConcurrentScope.serve`: body runs as a task of s
 // that reads inbox until it closes, and s closes inbox as it ends (served.go),
 // so the task handles what is queued and ends. The request is registered
 // before the call returns, so a block's body cannot finish first. It reports

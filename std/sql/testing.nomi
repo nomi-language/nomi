@@ -9,6 +9,7 @@
 import
     actors.{Actor, Change}
     bool.Bool.{self, False, True}
+    concurrency.ConcurrentScope
     display.Display
     duration.Duration
     equatable.Equatable
@@ -18,7 +19,6 @@ import
     lists.List
     option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
-    scopes.ConcurrentScope
     sql.{self, Conn, ConstraintKind, Dialect, Row, Sql, Statement, Value}
     strings.String
     tasks.Task

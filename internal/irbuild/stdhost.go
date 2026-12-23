@@ -254,7 +254,7 @@ var stdHostSpecs = []stdHostSpec{
 	// is what needs the representation. See rt/boolmarker.go.
 	{origin: "std/bool", nomi: "True", goType: reflect.TypeFor[rt.BoolTrue](), marker: true},
 	{origin: "std/bool", nomi: "False", goType: reflect.TypeFor[rt.BoolFalse](), marker: true},
-	// `ConcurrentScope`, std/scopes' scope of tasks, actors and streams, the value a
+	// `ConcurrentScope`, std/concurrency's scope of tasks, actors and streams, the value a
 	// `concurrent` block hands its body and the runtime hands `boot`,
 	// origin-identified for the reason `Dynamic` is. An app-struct field such
 	// as `Config.scope: ConcurrentScope` needs it for its layout.
@@ -264,10 +264,10 @@ var stdHostSpecs = []stdHostSpec{
 	// copyable — it sits in a `Config{}` literal and in a struct field with no
 	// position spelling a pointer — while nothing a program lowers can
 	// reach inside it. `Task[T]`'s arrangement.
-	{origin: "std/scopes", nomi: "ConcurrentScope", goType: reflect.TypeFor[rt.TaskScope]()},
-	// `Closer`, std/scopes' closing end of a queue with no element type,
+	{origin: "std/concurrency", nomi: "ConcurrentScope", goType: reflect.TypeFor[rt.TaskScope]()},
+	// `Closer`, std/concurrency's closing end of a queue with no element type,
 	// which `ConcurrentScope.serve` takes, for the reason `ConcurrentScope` is.
-	{origin: "std/scopes", nomi: "Closer", goType: reflect.TypeFor[rt.Closer]()},
+	{origin: "std/concurrency", nomi: "Closer", goType: reflect.TypeFor[rt.Closer]()},
 	// `Regex`, std/regex's compiled pattern, origin-identified, and a type that
 	// belongs to a CO-LOCATED ADAPTER rather than to the toolchain.
 	//

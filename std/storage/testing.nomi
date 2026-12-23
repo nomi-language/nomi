@@ -24,6 +24,7 @@ import
     actors.Actor
     bool.Bool.{self, False, True}
     bytes.Bytes
+    concurrency.ConcurrentScope
     display.Display
     equatable.Equatable
     hex
@@ -33,7 +34,6 @@ import
     maps.Map
     option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
-    scopes.ConcurrentScope
     storage.{self, Entry, Error, Info, ListOptions, Listing, Object, Store}
     strings.String
     unit.Unit

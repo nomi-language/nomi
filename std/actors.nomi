@@ -148,6 +148,7 @@
 import
     actors::host.{Inbox, Slot}
     bool.{Bool, False, True}
+    concurrency.ConcurrentScope
     display.Display
     duration.Duration
     equatable.Equatable
@@ -156,7 +157,6 @@ import
     iter.Iter
     option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
-    scopes.ConcurrentScope
     strings.String
     tasks.{self, Failure, Task}
     unit.Unit

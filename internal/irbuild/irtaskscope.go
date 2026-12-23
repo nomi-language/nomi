@@ -1,6 +1,6 @@
 package irbuild
 
-// std/scopes' `ConcurrentScope` in retained bodies.
+// std/concurrency's `ConcurrentScope` in retained bodies.
 //
 // A `ConcurrentScope` is a retained value kind: the name a `concurrent` block binds,
 // boot's parameter, a boot result field, and an app-field read.
@@ -37,8 +37,8 @@ import (
 // Child and Fake, the rt.ChildProcess and rt.ProcessFake std/process and
 // std/process/testing hold (rt/processes.go), or std/http/host's Client and
 // Exchange, the rt.HTTPClient and rt.HTTPExchange std/http holds
-// (rt/network.go), or std/scopes' `ConcurrentScope`, the rt.TaskScope tasks are started on
-// (rt/taskscope.go), or std/scopes' Closer, the rt.Closer an inbox
+// (rt/network.go), or std/concurrency's `ConcurrentScope`, the rt.TaskScope tasks are started on
+// (rt/taskscope.go), or std/concurrency's Closer, the rt.Closer an inbox
 // or a stream's queue gives `ConcurrentScope.serve` (rt/queue.go), or std/csv/host's Records and std/xml/host's Tokens,
 // the readers std/csv and std/xml hold (rt/formats.go), or std/wasm/host's
 // Compiled, Live and Memory (rt/wasm.go), or std/bytes's Builder
@@ -69,7 +69,7 @@ var irStreamKinds = sync.OnceValue(func() []kind {
 		stdHostOriginKind("std/wasm/host", "Compiled"), stdHostOriginKind("std/wasm/host", "Live"),
 		stdHostOriginKind("std/wasm/host", "Memory"),
 		stdHostOriginKind("std/bytes", "Builder"), stdHostOriginKind("std/hash", "Hasher"),
-		stdHostOriginKind("std/scopes", "ConcurrentScope"), stdHostOriginKind("std/scopes", "Closer"),
+		stdHostOriginKind("std/concurrency", "ConcurrentScope"), stdHostOriginKind("std/concurrency", "Closer"),
 		stdHostOriginKind("std/actors/host", "Slot"), stdHostOriginKind("std/actors/host", "Inbox"),
 		stdHostOriginKind("std/streams/host", "Queue"),
 	}
@@ -106,13 +106,13 @@ func (bl *irScalarBuilder) scopeSpawn(t *ast.Call, id analysis.StdFunc) (ir.Temp
 	if !args.ok {
 		return no()
 	}
-	if args.kinds[0] != stdHostOriginKind("std/scopes", "ConcurrentScope") {
+	if args.kinds[0] != stdHostOriginKind("std/concurrency", "ConcurrentScope") {
 		panic("irbuild: " + host + "'s scope is of kind " + args.kinds[0].nomi() + "; the checker types it a ConcurrentScope")
 	}
 	bodies := args.kinds[1:]
 	switch {
 	case inbox:
-		if bodies[0] != stdHostOriginKind("std/scopes", "Closer") {
+		if bodies[0] != stdHostOriginKind("std/concurrency", "Closer") {
 			panic("irbuild: " + host + "'s inbox is of kind " + bodies[0].nomi() + "; the checker types it a Closer")
 		}
 		bodies = bodies[1:]

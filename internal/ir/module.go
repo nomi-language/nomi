@@ -344,7 +344,7 @@ func (m *Module) MainExits() bool { return m != nil && m.mainExit }
 // BootDecl is what a runner needs of the entry boot a unit declares, the
 // program's or the one a test group starts, beside its body. Startup and
 // Scope say which parameters it declares, in that order: std/startup's
-// Startup, and std/scopes' `ConcurrentScope`, the program's scope, which the runner
+// Startup, and std/concurrency's `ConcurrentScope`, the program's scope, which the runner
 // passes. Render is the function that renders the payload of an `Err` the
 // boot returns, one parameter of the boot's error type answering a String,
 // or nil when the builder retained none: a run whose boot returns `Err`

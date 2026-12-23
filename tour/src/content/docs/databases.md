@@ -97,7 +97,7 @@ sqlite = { dir = "tour_packages/sqlite" }
 - `sqlite.memory(App.scope)` opens a new, empty database in memory, and
   `sqlite.open(App.scope, "notes.db")` opens a file. The connection is a
   task of its own, which runs each statement, so it takes a scope: here
-  the program's [`ConcurrentScope`](/reference/scopes/#type-concurrentscope), which `boot` keeps in the app. A script
+  the program's [`ConcurrentScope`](/reference/concurrency/#type-concurrentscope), which `boot` keeps in the app. A script
   with no `boot` passes a [`concurrent` block's](/concurrency/) `scope`
   instead, as the next example does.
   `defer sql.close_quietly(db)` closes it however `main` ends. For a file,

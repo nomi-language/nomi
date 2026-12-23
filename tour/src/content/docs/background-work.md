@@ -66,7 +66,7 @@ was written.
   argument is the task's scope. There it was the block's, and here it is
   `App.scope`.
 - `_ =` means you are not keeping the task, so nothing will await it.
-- [`ConcurrentScope.flush`](/reference/scopes/#concurrentscopeflush) waits until
+- [`ConcurrentScope.flush`](/reference/concurrency/#concurrentscopeflush) waits until
   every task in the scope has finished. It is here so the program doesn't end
   before the audit is written.
 

@@ -23,6 +23,7 @@
 
 import
     bool.Bool.{self, False, True}
+    concurrency.ConcurrentScope
     display.Display
     duration.Duration
     equatable.Equatable
@@ -34,7 +35,6 @@ import
     lists.List
     option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
-    scopes.ConcurrentScope
     strings.String
     tasks.Task
     tls

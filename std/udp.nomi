@@ -24,6 +24,7 @@
 import
     bool.Bool.{self, False, True}
     bytes.Bytes
+    concurrency.ConcurrentScope
     display.Display
     equatable.Equatable
     http::host
@@ -34,7 +35,6 @@ import
     net.{self, Connection, Error}
     option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
-    scopes.ConcurrentScope
     strings.String
     tasks.Task
     unit.Unit

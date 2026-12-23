@@ -466,7 +466,7 @@ var infiniteIterOwners = map[string]string{
 	"Option":          "std/option",
 	"Result":          "std/results",
 	"Task":            "std/tasks",
-	"ConcurrentScope": "std/scopes",
+	"ConcurrentScope": "std/concurrency",
 }
 
 // calleeSpan is where call's callee is written: its line, its first column

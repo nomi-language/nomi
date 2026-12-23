@@ -1,6 +1,6 @@
 //# Tasks: work running in parallel. `Task.spawn(scope, body)` starts a task
 //# in a scope, such as the one a `concurrent` block names on its opening
-//# line, and `Task.await` waits for its value. std::scopes has where a
+//# line, and `Task.await` waits for its value. std::concurrency has where a
 //# scope comes from and how long its tasks live.
 //# `Task.map` is a lazy pipeline stage that runs a function over a
 //# source's elements as tasks, a bounded number at once, in order or as
@@ -15,6 +15,7 @@
 
 import
     bool.Bool.{self, False, True}
+    concurrency.ConcurrentScope
     debug.Debug
     duration.Duration
     int.{Int, NonNegativeInt, PositiveInt}
@@ -23,7 +24,6 @@ import
     maps.Map
     option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
-    scopes.ConcurrentScope
     streams::host.Queue
     strings.String
     timer

@@ -44,6 +44,7 @@ import
     code_points.Codepoint
     compress as compression
     compress.{Level, LevelNumber}
+    concurrency.ConcurrentScope
     display.Display
     duration.Duration
     embed.Files
@@ -69,7 +70,6 @@ import
     resources.Release
     results.Infallible
     results.Result.{self, Err, Ok}
-    scopes.ConcurrentScope
     secret.Secret
     strings.String
     tasks.Task

@@ -1,5 +1,7 @@
-//# Scopes: what every task, actor and stream runs in, and cannot outlive. A
-//# `concurrent` block gives one, the block's own, on its opening line
+//# Concurrency: the scope that every task, actor and stream runs in, and
+//# cannot outlive. Each kind of work has its own module, `std::tasks`,
+//# `std::actors` and `std::streams`, and this one holds what they share. A
+//# `concurrent` block gives a scope, the block's own, on its opening line
 //# (`concurrent scope`). `boot` receives the program's, for work that
 //# outlives the call that started it, and `Actor.as_scope(actor)` is an
 //# actor's. A function that starts work takes a `ConcurrentScope`, and its

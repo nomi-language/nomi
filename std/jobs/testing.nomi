@@ -27,6 +27,7 @@
 import
     actors.{self, Actor, Change}
     bool.Bool.{self, False, True}
+    concurrency.ConcurrentScope
     display.Display
     duration.Duration
     equatable.Equatable
@@ -39,7 +40,6 @@ import
     maps.Map
     option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
-    scopes.ConcurrentScope
     sets.Set
     sql.{self, Conn}
     sql::testing.Fake

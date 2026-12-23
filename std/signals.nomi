@@ -31,13 +31,13 @@
 
 import
     bool.Bool.False
+    concurrency.ConcurrentScope
     display.Display
     equatable.Equatable
     iter.Iter
     lists.List
     option.Option.{None, Some}
     results.Result.{self, Err, Ok}
-    scopes.ConcurrentScope
     signals::host
     streams.{Emitter, Stream}
     streams::host.Queue

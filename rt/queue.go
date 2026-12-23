@@ -72,7 +72,7 @@ func newQueue(capacity int64) *queue {
 	return q
 }
 
-// Closer is std/scopes' internal `Closer`: a queue's closing end with its
+// Closer is std/concurrency's internal `Closer`: a queue's closing end with its
 // element type left out, so code that only closes a queue, a scope ending
 // an inbox it serves, needs no type parameter for it. One is made from an
 // actor's inbox (ActorInboxCloser) or a stream's queue (StreamQueueCloser)

@@ -9,11 +9,11 @@
 
 import
     bool.Bool.{self, False, True}
+    concurrency.ConcurrentScope
     int.PositiveInt
     iter.Iter
     lists.List
     option.Option.{self, None, Some}
-    scopes.ConcurrentScope
     streams::host.Queue
     tasks.Task
     unit.Unit

@@ -76,7 +76,7 @@
 // std/log and std/log/testing are Nomi alone, no `host fn`, and so is
 // std/actors but for an actor's inbox and the slot a call waits on
 // (std/actors/host's `Inbox` and `Slot`, rt's ActorInbox and ReplySlot)
-// and std/scopes' `ConcurrentScope`, whose functions rt answers. A
+// and std/concurrency's `ConcurrentScope`, whose functions rt answers. A
 // `Logger` is an opaque struct over a private `Sink`: text, JSON, discard,
 // or the recorder's, which writes each record as one JSON array (time in
 // nanoseconds, level, message, then `[key, kind, value]` per field) that
@@ -158,7 +158,7 @@
 // An actor that has ended shuts its inbox (`shut`): it closes
 // the inbox and answers each queued call `Stopped`, so a later change or
 // call answers `Stopped` too. `Actor.new` starts the actor with
-// `ConcurrentScope.serve`, an unmarked function of std/scopes,
+// `ConcurrentScope.serve`, an unmarked function of std/concurrency,
 // passing the inbox's `Closer` (`Inbox.closer`, rt's Closer: the inbox
 // with its element type left out, so `serve` stays non-generic) and `shut` as
 // the function to run once the task has ended. `serve` calls

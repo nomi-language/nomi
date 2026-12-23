@@ -86,6 +86,7 @@
 import
     bool.Bool.{self, False, True}
     bytes.Bytes
+    concurrency
     contains.Contains
     duration.Duration
     equatable.Equatable
@@ -100,7 +101,6 @@ import
     path
     resources.Release
     results.Result.{self, Err, Ok}
-    scopes
     streams.{Emitter, Stream}
     strings.String
     timer
@@ -2418,7 +2418,7 @@ pub opaque struct Dir
     /// is closed ends.
     pub fn watch(
         dir:     Dir,
-        scope:   scopes.ConcurrentScope,
+        scope:   concurrency.ConcurrentScope,
         path:    String,
         options: WatchOptions = WatchOptions{},
     ) -> Result<Watcher, Error>
@@ -2537,7 +2537,7 @@ end
 //! assert ran.value == (Some(Event.Created{path: "d/a.txt"}), None, True)
 //
 pub fn watch(
-    scope:   scopes.ConcurrentScope,
+    scope:   concurrency.ConcurrentScope,
     path:    String,
     options: WatchOptions = WatchOptions{},
 ) -> Result<Watcher, Error>

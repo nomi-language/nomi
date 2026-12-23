@@ -15,6 +15,7 @@ pub import
     bytes.{Byte, Bytes}
     code_points.Codepoint
     comparable.{Comparable, Ordering}
+    concurrency.ConcurrentScope
     contains.Contains
     convert.{From, OptionFrom}
 
@@ -43,7 +44,6 @@ pub import
     resources.{Commit, Release}
     results.{Infallible, Result}
     results.Result.{Err, Ok}
-    scopes.ConcurrentScope
     sets.{NonEmptySet, Set}
     startup.Startup
     steppable.Steppable

@@ -571,7 +571,7 @@ func kindOfCrossing(name string, pure bool) crossingKind {
 	case outputCrossings[name]:
 		return crossOutput
 	case name == "concurrent", name == "concurrent.scope", name == "concurrent.end", name == taskStartName,
-		strings.HasPrefix(name, "Task."), strings.HasPrefix(name, "ConcurrentScope."), strings.HasPrefix(name, "scopes.ConcurrentScope."):
+		strings.HasPrefix(name, "Task."), strings.HasPrefix(name, "ConcurrentScope."), strings.HasPrefix(name, "concurrency.ConcurrentScope."):
 		return crossTasks
 	}
 	return crossAnswered
