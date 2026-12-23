@@ -414,7 +414,7 @@ func Names() []string {
 		"system/host.os",
 		"system/host.arch",
 		"system/host.cpu_count",
-		"tasks.default_running",
+		"tasks.cpu_count",
 		"system/host.hostname",
 		"system/host.executable",
 		"system/host.home_dir",
@@ -1382,7 +1382,7 @@ var regRows = [...]hostadapt.Row[*bound]{
 	{Key: "system/host.os", Fn: (*bound).fn235Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotString}},
 	{Key: "system/host.arch", Fn: (*bound).fn236Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotString}},
 	{Key: "system/host.cpu_count", Fn: (*bound).fn237Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotInt}},
-	{Key: "tasks.default_running", Fn: (*bound).fn238Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotInt}},
+	{Key: "tasks.cpu_count", Fn: (*bound).fn238Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotInt}},
 	{Key: "system/host.hostname", Fn: (*bound).fn239Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotString}, Whole: spec_d12},
 	{Key: "system/host.executable", Fn: (*bound).fn243Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotString}, Whole: spec_d12},
 	{Key: "system/host.home_dir", Fn: (*bound).fn244Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotString}, Whole: spec_d12},
@@ -4676,9 +4676,9 @@ func (b *bound) fn237Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	return true, nil
 }
 
-// fn238Regs is tasks.default_running over slots.
+// fn238Regs is tasks.cpu_count over slots.
 func (b *bound) fn238Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	defer hostadapt.Recover("tasks.default_running", &err)
+	defer hostadapt.Recover("tasks.cpu_count", &err)
 	r0 := stdsystem.CPUCount()
 	s.SetInt64(0, int64(r0))
 	return true, nil

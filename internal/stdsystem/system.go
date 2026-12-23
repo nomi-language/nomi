@@ -28,7 +28,7 @@ func OS() string { return runtime.GOOS }
 // architecture (`amd64`, `arm64`, `wasm`).
 func Arch() string { return runtime.GOARCH }
 
-// CPUCount is std/system/host's `cpu_count` and std/tasks' `default_running`,
+// CPUCount is std/system/host's `cpu_count` and std/tasks' `cpu_count`,
 // the default of `Task.map`'s `max_running`: the logical CPUs the process
 // may use, which a CPU affinity mask or a container's limit narrows, as
 // Go's runtime counts them. A js/wasm or wasip1 module answers 1.

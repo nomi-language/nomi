@@ -365,7 +365,7 @@ const passwordsHostPath = "github.com/nomi-language/nomi/internal/stdpasswords"
 const cipherHostPath = "github.com/nomi-language/nomi/internal/stdcipher"
 
 // systemHostPath is std/system/host's implementation and std/tasks'
-// `default_running`: facts about the machine and the process, over Go's os,
+// `cpu_count`: facts about the machine and the process, over Go's os,
 // os/user, runtime and runtime/metrics. Its boundary is String, Int,
 // PositiveInt, List<String> and Result<String, List<String>>.
 const systemHostPath = "github.com/nomi-language/nomi/internal/stdsystem"

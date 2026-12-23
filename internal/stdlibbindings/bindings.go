@@ -371,7 +371,7 @@ func Funcs() []Binding {
 		{Name: "system/host.cpu_count", Fn: stdsystem.CPUCount, World: Outside},
 		// The default of Task.map's max_running: the same count, as
 		// std::tasks' own row.
-		{Name: "tasks.default_running", Fn: stdsystem.CPUCount, World: Outside},
+		{Name: "tasks.cpu_count", Fn: stdsystem.CPUCount, World: Outside},
 		{Name: "system/host.hostname", Fn: stdsystem.Hostname, World: Outside},
 		{Name: "system/host.executable", Fn: stdsystem.Executable, World: Outside},
 		{Name: "system/host.home_dir", Fn: stdsystem.HomeDir, World: Outside},

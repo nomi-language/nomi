@@ -85,7 +85,7 @@ func stdRowModule(row hostgen.FuncRow) (string, error) {
 // internal/stdpasswords is std/passwords/host's; internal/stdcipher is
 // std/cipher/host's and std/key_exchange/host's; internal/stdcompress is
 // std/compress/host's; internal/stdsystem is std/system/host's and
-// std/tasks' `default_running`;
+// std/tasks' `cpu_count`;
 // internal/stdterminal is std/terminal/host's and std/io's
 // `stream_is_terminal?`; internal/stdwasm is std/wasm/host's;
 // internal/stdcanvas is std/canvas/host's.

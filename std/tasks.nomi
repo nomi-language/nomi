@@ -193,7 +193,7 @@ pub host type Task<T>
     pub fn map<T, U>(
         source:      Iter<T>,
         ordered:     Bool = True,
-        max_running: PositiveInt = default_running(),
+        max_running: PositiveInt = cpu_count(),
         f:           (T) -> U,
     ) -> Iter<U>
         Spawned{source:, f:, ordered:, max_running:}
@@ -224,7 +224,7 @@ pub host type Task<T>
     //
     pub fn map_ok<T, U, E>(
         source:      Iter<T>,
-        max_running: PositiveInt = default_running(),
+        max_running: PositiveInt = cpu_count(),
         f:           (T) -> Result<U, E>,
     ) -> Result<List<U>, E>
         // An endless source traps here, before a task starts, as any
@@ -463,7 +463,7 @@ host fn report_failure(what: String, panicked: Bool, message: String) -> Unit
 // The default of `Task.map`'s and `Task.map_ok`'s `max_running`: the logical
 // CPUs the process may use, as `system.cpu_count` answers. It is this
 // module's own host function, so std::tasks reaches nothing in std::system.
-host fn default_running() -> PositiveInt
+host fn cpu_count() -> PositiveInt
 
 impl Debug for Task<T>
     /// `<task>`, with its value left out: reading it would wait for the
