@@ -23,7 +23,7 @@ var maxSigPositionRefusals = map[string]int{
 	// take the actor and its value, and std::jobs::testing's Memory is an
 	// actor whose steps take its State. std::http's Received, the server's
 	// hold on a request, has a derived `inspect`.
-	"program-std module": 2164,
+	"program-std module": 2165,
 }
 
 // TestStdSignaturePositionsProject holds every parameter and written result

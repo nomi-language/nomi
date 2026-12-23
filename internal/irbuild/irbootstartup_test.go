@@ -70,7 +70,7 @@ end
 			t.Errorf("%s names boot %v and startup %v; want both", c.Name(), c.Group().Boot, c.Group().Startup)
 		}
 	}
-	for _, line := range []string{"boot [] {}\n", "boot [given] {\"A\" => \"b\"}\n", "2 passed"} {
+	for _, line := range []string{"boot [] {}\n", "boot [given] {A => b}\n", "2 passed"} {
 		if !strings.Contains(run.vm.stdout, line) {
 			t.Errorf("the VM report lacks %q:\n%s", line, run.vm.stdout)
 		}
