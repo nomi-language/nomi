@@ -127,8 +127,8 @@ end
 ```
 <!-- expect
 audit 1: Ada pays 40
-dbg line 20: first = Ok("Ada pays 40")
-dbg line 21: second = Err("no customer 2")
+dbg line 19: first = Ok("Ada pays 40")
+dbg line 20: second = Err("no customer 2")
 -->
 
 Both lookups can fail, so each returns a `Result`, and each `Task.await` has
