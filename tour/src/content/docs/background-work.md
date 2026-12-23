@@ -8,9 +8,10 @@ function that started it returned. Sometimes you don't want the caller to
 wait. A signup shouldn't wait for the welcome email to be sent. A request
 shouldn't wait for its audit record to be written.
 
-For that work there is the program's own *scope*. It is like the one a
-`concurrent` block gives you, but it lasts as long as the program. You start a
-task on it, your function returns, and the task keeps running.
+For that work there is
+[the program's scope](/concurrency/#the-programs-scope), the one `boot`
+receives. You start a task in it, your function returns, and the task keeps
+running.
 
 ## Starting work in the background
 
@@ -60,9 +61,7 @@ done
 was written.
 
 - `boot` receives the program's scope and stores it in `App`. Any function
-  can then reach it as `App.background` ([App Fields](/app-fields/)).
-  A program has one such scope. It exists before `boot` runs, and it lasts
-  until the program has shut down.
+  can then reach it as `App.background`.
 - `Task.spawn` is the function you used in a `concurrent` block. Its first
   argument is the task's scope. There it was the block's, and here it is
   `App.background`.
@@ -394,9 +393,8 @@ ok signup / sends a welcome email
 test result: ok. 1 passed, 0 failed
 -->
 
-`App.sent` is an [actor](/shared-state/), which the next page covers. Here it
-only keeps a list of the addresses a welcome went to, so the test has
-something to check.
+`App.sent` is an [actor](/shared-state/) that keeps a list of the addresses a
+welcome went to, so the test has something to check.
 
 Workers involve real waits, such as a second between runs. To
 test them without waiting, use
@@ -415,5 +413,5 @@ dies, the job is still in the database, and a worker runs it after the
 program starts again. [Jobs](/jobs/) covers this, after
 [Databases](/databases/).
 
-[Shared State](/shared-state/) is next. It shows how to keep state that
-changes while the program runs.
+[Generating Code](/generating-code/) is next. It shows how a tool writes
+Nomi code from data, as sqlkit does in [Databases](/databases/).

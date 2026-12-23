@@ -11,11 +11,11 @@ Tasks are cheap, so a program can run thousands of them.
 This page covers work that ends before your function returns. Two pages
 build on it:
 
-- [Background Work](/background-work/) is for work that goes on after your
-  function returns.
 - [Shared State](/shared-state/) is for state that changes while the program
   runs, such as a counter or a cache. A task of its own, called an
   actor, holds it.
+- [Background Work](/background-work/) is for work that goes on after your
+  function returns.
 
 ## One function over a list
 
@@ -538,6 +538,35 @@ changes to files.
 
 Spec: [Streams](/spec/concurrency/#streams).
 
+## The program's scope
+
+Every task on this page ran in a scope that ended while you waited: a block's,
+or the one `Task.map` makes for itself. A program has a scope of its own too.
+It exists before `boot` runs, and it lasts until the program has shut down.
+
+`boot` receives it when it declares a `scope: TaskScope` parameter. Store it
+in your app struct, and any function can reach it
+([App Fields](/app-fields/)):
+
+```nomi
+struct App
+    background: TaskScope
+end
+
+fn boot(scope: TaskScope) -> Result<App, String>
+    Ok(App{background: scope})
+end
+```
+
+What you start in that scope keeps running after your function returns:
+
+```nomi
+_ = Task.spawn(App.background, fn -> record_audit(id))
+```
+
+The next two pages use it. [Shared State](/shared-state/) keeps actors in it,
+and [Background Work](/background-work/) runs tasks in it.
+
 ## Which one to use
 
 | You want | Use |
@@ -548,8 +577,8 @@ Spec: [Streams](/spec/concurrency/#streams).
 | The first result, or the first few | `Task.map` with `ordered: False` |
 | A time limit | `timer.with_timeout` |
 | Values from one task as it makes them | `Stream.new` |
-| Work that goes on after you return | A task on the program's scope, from `boot` ([Background Work](/background-work/)) |
 | State that changes while the program runs | An actor ([Shared State](/shared-state/)) |
+| Work that goes on after you return | A task on the program's scope ([Background Work](/background-work/)) |
 
-[Background Work](/background-work/) is next. It shows how to start a task
-that keeps running after your function returns.
+[Shared State](/shared-state/) is next. It shows how to keep state that
+changes while the program runs.

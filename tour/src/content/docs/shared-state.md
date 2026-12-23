@@ -52,10 +52,9 @@ dbg line 17: Actor.get(App.hits, fn n -> n) = Ok(2)
 
 `Actor.new(scope, 0)` starts an actor whose state is `0`.
 
-Like every task, an actor runs in a scope. Here it is the program's
-[`TaskScope`](/reference/tasks/#type-taskscope), the one that holds
-[background tasks](/background-work/): `boot` receives it, and it lasts as
-long as the program.
+Like every task, an actor runs in a scope. Here it is
+[the program's scope](/concurrency/#the-programs-scope), which `boot`
+receives, so the actor lasts as long as the program.
 
 `boot` stores the actor in `App`, so any function can reach it as
 `App.hits`.
@@ -575,5 +574,5 @@ Reference: [`std::actors`](/reference/actors/).
 
 </div>
 
-[Generating Code](/generating-code/) is next. It shows how a tool writes
-Nomi code from data, as sqlkit does in [Databases](/databases/).
+[Background Work](/background-work/) is next. It runs tasks that keep going
+after your function returns.
