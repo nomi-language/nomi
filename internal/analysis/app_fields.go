@@ -185,6 +185,10 @@ func testCodeCalls(nodes []ast.Node) map[Pos]bool {
 				}
 			case *ast.ImplBlock:
 				visit(v.Items)
+			default:
+				// A type's own functions, written in its body, carry tests
+				// too.
+				visit(ast.TypeBodyItems(n))
 			}
 		}
 	}

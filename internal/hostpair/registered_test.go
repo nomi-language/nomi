@@ -213,7 +213,7 @@ func TestEveryHostDeclarationInAGoBackedModuleIsRegistered(t *testing.T) {
 			"the walk is not reaching most of the stdlib and the Go-backed set below is a lower bound",
 			report.Silent)
 	}
-	if got, want := strings.Join(report.GoBacked, " "), "calendar canvas/host cipher/host collation compress/host currency decimal duration float int key_exchange/host locale money/format passwords/host phrase/format plural random regex strings system/host toml/host"; got != want {
+	if got, want := strings.Join(report.GoBacked, " "), "calendar canvas/host cipher/host collation compress/host currency decimal duration float int key_exchange/host locale money/format passwords/host phrase/format plural random regex strings system/host tasks toml/host"; got != want {
 		t.Errorf("Go-backed std modules derived as %q, want %q. A NEW module here is fine — "+
 			"update this control. A MISSING one means its rows stopped matching its declarations.",
 			got, want)
@@ -238,7 +238,7 @@ func TestEveryHostDeclarationInAGoBackedModuleIsRegistered(t *testing.T) {
 // VM intrinsic. std/canvas/host's `present` is a Funcs row, since it
 // takes a frame's steps as std::picture's own values, and its `next_input`
 // an rt row.
-var mixedBackingModules = map[string]bool{"strings": true, "int": true, "float": true, "decimal": true, "duration": true, "phrase/format": true, "canvas/host": true}
+var mixedBackingModules = map[string]bool{"tasks": true, "strings": true, "int": true, "float": true, "decimal": true, "duration": true, "phrase/format": true, "canvas/host": true}
 
 // unregisteredModule is the module of a report.Unregistered entry, which reads
 // "func <module>.<key>" or "type <module>.<name>".

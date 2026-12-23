@@ -11,6 +11,7 @@ import (
 	"github.com/nomi-language/nomi/internal/expectation"
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/internal/vm"
+	"github.com/nomi-language/nomi/rt"
 )
 
 // TestReach_EveryEnteredFunctionIsReached holds the reach walk (reach.go)
@@ -172,6 +173,8 @@ func (s *soundness) program(label, path string) (*vm.Machine, map[*ir.Func]bool)
 	s.programs++
 	if booted, err := m.Boot(); err == nil {
 		_, _ = booted.Run("main")
+		// As vmRun: a worker one program left running must not hold the next.
+		rt.ResetProgram()
 	}
 	s.check(label, m, nil, reached, roots, boots)
 	return m, reached

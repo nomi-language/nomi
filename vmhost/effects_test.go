@@ -190,7 +190,7 @@ fn main()
         Task.await(t)
     end
 end
-`, []string{"std::tasks | program | main.nomi:5:23 | call Task.spawn | main(root) > concurrent(value)"}},
+`, []string{"std::tasks | program | main.nomi:5:23 | call Task.spawn | main(root)"}},
 		{"nested program", `import std::compiler
 
 fn main()

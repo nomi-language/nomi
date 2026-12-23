@@ -52,7 +52,7 @@ pub opaque struct Startup
     /// The program's scope, for work that outlives the call that starts it.
     /// It lasts until the program has shut down. In a test it is the test's
     /// own, and what runs on it ends with the test.
-    //! import tasks.Task
+    //! import std::tasks.Task
     //!
     //! startup = Startup.new()
     //! task = Task.spawn(Startup.scope(startup), fn -> 21 * 2)
