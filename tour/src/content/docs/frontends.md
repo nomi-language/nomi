@@ -259,8 +259,8 @@ struct App
     scope: ConcurrentScope
 end
 
-fn boot(scope: ConcurrentScope) -> Result<App, String>
-    Ok(App{scope:})
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{scope: Startup.scope(startup)})
 end
 
 fn main() -> Result<Unit, http.Error>

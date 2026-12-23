@@ -1132,7 +1132,7 @@ type TestDecl struct {
 	// comment written above it.
 	ClockLeading  []Trivia
 	ClockTrailing []Trivia
-	// Boot is the call on a group's `boot` line, `boot server.boot(startup)`:
+	// Boot is the call on a group's `boot` line, `boot server.boot(Startup.new())`:
 	// a call to an entry file's boot with one Startup argument, which each
 	// test in the group runs before its setup and body. nil when the group
 	// boots nothing.

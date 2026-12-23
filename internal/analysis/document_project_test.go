@@ -199,7 +199,7 @@ func TestDocumentManager_AppFieldAccessResolvesAcrossFiles(t *testing.T) {
   greeter
 end
 
-fn boot() -> Result<AppEnv, String>
+fn boot(_startup: Startup) -> Result<AppEnv, String>
   Ok(env.load("prod"))
 end
 

@@ -342,20 +342,17 @@ func (m *Module) SetMainExit() { m.mainExit = true }
 func (m *Module) MainExits() bool { return m != nil && m.mainExit }
 
 // BootDecl is what a runner needs of the entry boot a unit declares, the
-// program's or the one a test group starts, beside its body. Startup and
-// Scope say which parameters it declares, in that order: std/startup's
-// Startup, and std/concurrency's `ConcurrentScope`, the program's scope, which the runner
-// passes. Render is the function that renders the payload of an `Err` the
+// program's or the one a test group starts, beside its body, whose one
+// parameter is std/startup's Startup. Render is the function that renders the payload of an `Err` the
 // boot returns, one parameter of the boot's error type answering a String,
 // or nil when the builder retained none: a run whose boot returns `Err`
 // prints that String and fails, as a main that returns `Err` does, and a
 // test case under the boot fails with it. Exit says the error type is
 // std/process's Exit, which a run exits with as it does main's (SetMainExit).
 type BootDecl struct {
-	Boot           *Symbol
-	Startup, Scope bool
-	Render         *Symbol
-	Exit           bool
+	Boot   *Symbol
+	Render *Symbol
+	Exit   bool
 }
 
 // DeclareBoot records the entry boot this unit declares.

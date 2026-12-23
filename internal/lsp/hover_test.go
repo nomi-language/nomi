@@ -2154,7 +2154,7 @@ struct AppEnv
   logger: Logger
 end
 
-fn boot() -> Result<AppEnv, String>
+fn boot(_startup: Startup) -> Result<AppEnv, String>
   Ok(AppEnv{logger: Stdout})
 end
 

@@ -57,7 +57,8 @@ pub fn alerts() -> List<String>
 end
 
 // A flush of the scope waits for the tasks and not for the alerts' actor.
-pub fn boot(scope: ConcurrentScope) -> Result<Config, String>
+pub fn boot(startup: Startup) -> Result<Config, String>
+    scope = Startup.scope(startup)
     Ok(Config{scope:, alerts: Actor.new(scope, [])})
 end
 

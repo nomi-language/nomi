@@ -98,10 +98,9 @@ type irBootFailureKey struct{ boot *ast.FuncDef }
 const irBootFailureName = "boot failure"
 
 // irDeclareBoot records entry boot fd on this unit's module once fd itself is
-// retained (ir.Module.DeclareBoot): the parameters it declares, as the
-// checker read them (analysis.EntryBootParams), and its `boot failure`
-// function, built here, through which the VM renders the payload of an `Err`
-// the boot returns, of kind errK, as it renders main's.
+// retained (ir.Module.DeclareBoot), with its `boot failure` function, built
+// here, through which the VM renders the payload of an `Err` the boot
+// returns, of kind errK, as it renders main's.
 func (g *gen) irDeclareBoot(fd *ast.FuncDef, errK kind) {
 	if g.irMod == nil {
 		return
@@ -110,16 +109,10 @@ func (g *gen) irDeclareBoot(fd *ast.FuncDef, errK kind) {
 	if g.irMod.FuncFor(boot) == nil {
 		return
 	}
-	params, _, ok := analysis.EntryBootParams(g.fa, fd)
-	if !ok {
-		panic("irbuild: irDeclareBoot: the checker refuses a boot of any other parameters")
-	}
 	g.irMod.DeclareBoot(ir.BootDecl{
-		Boot:    boot,
-		Startup: params.Startup >= 0,
-		Scope:   params.Scope >= 0,
-		Render:  g.irBuildFailureRender(fd, irBootFailureKey{boot: fd}, irBootFailureName, errK),
-		Exit:    isStdExitKind(errK),
+		Boot:   boot,
+		Render: g.irBuildFailureRender(fd, irBootFailureKey{boot: fd}, irBootFailureName, errK),
+		Exit:   isStdExitKind(errK),
 	})
 }
 

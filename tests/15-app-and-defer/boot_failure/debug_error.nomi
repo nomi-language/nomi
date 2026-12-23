@@ -11,7 +11,7 @@ enum StartError
     TooLong Int
 end
 
-fn boot() -> Result<App, StartError>
+fn boot(_startup: Startup) -> Result<App, StartError>
     defer io.print("boot cleanup")
     Err(StartError.TooLong(3))
 end

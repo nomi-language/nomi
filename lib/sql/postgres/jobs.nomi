@@ -5,7 +5,8 @@
 //# transaction.
 //#
 //# ```nomi
-//# fn boot(scope: ConcurrentScope) -> Result<App, String>
+//# fn boot(startup: Startup) -> Result<App, String>
+//#     scope = Startup.scope(startup)
 //#     url = "postgres://localhost/app"
 //#     db = postgres.pool(scope, url)
 //#     defer on error sql.close_quietly(db)

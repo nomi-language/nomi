@@ -36,9 +36,9 @@ struct App
     work: ConcurrentScope
 end
 
-fn boot(scope: ConcurrentScope) -> Result<App, String>
+fn boot(startup: Startup) -> Result<App, String>
     defer io.print("cleanup")
-    Ok(App{work: scope})
+    Ok(App{work: Startup.scope(startup)})
 end
 
 fn work(started: Actor<Bool>) -> Unit

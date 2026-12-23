@@ -114,7 +114,7 @@ read what you type, or a file sent with `nomi run count.nomi < list.txt`.
 
 A program reads its command-line arguments and environment variables in
 `boot`, from its [`Startup`](/app-fields/#the-basic-shape):
-`startup.args` is a `List<String>`, and `startup.env` is a
+`Startup.args(startup)` is a `List<String>`, and `Startup.env(startup)` is a
 `Map<String, String>`. `boot` keeps what the program needs in its app
 struct:
 
@@ -126,7 +126,7 @@ struct App
 end
 
 fn boot(startup: Startup) -> Result<App, String>
-    Ok(App{args: startup.args})
+    Ok(App{args: Startup.args(startup)})
 end
 
 fn main()

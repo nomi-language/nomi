@@ -830,6 +830,11 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 		elsewhere["actors/host.Inbox."+k] = true
 	}
 	elsewhere["concurrency.ConcurrentScope.of_actor"] = true
+	// startup.read answers its operand and startup.program_scope the running
+	// program's scope, which has no value to record; std/startup's attached
+	// tests run both.
+	elsewhere["startup.read"] = true
+	elsewhere["startup.program_scope"] = true
 	// tasks.report_failure writes to stderr and answers nothing to compare;
 	// std/actors' and std/timer's trap tests run it through Nomi programs.
 	elsewhere["tasks.report_failure"] = true

@@ -1,6 +1,6 @@
 ---
 title: "Background Work"
-description: "Start work that keeps running after your function returns, in the scope boot receives: decide what happens when the work goes wrong, run workers, shut down cleanly, and test it."
+description: "Start work that keeps running after your function returns, in the program's scope: decide what happens when the work goes wrong, run workers, shut down cleanly, and test it."
 ---
 
 On the [Concurrency](/concurrency/) page, every task finished before the
@@ -9,8 +9,8 @@ wait. A signup shouldn't wait for the welcome email to be sent. A request
 shouldn't wait for its audit record to be written.
 
 For that work there is
-[the program's scope](/concurrency/#the-programs-scope), the one `boot`
-receives. You start a task in it, your function returns, and the task keeps
+[the program's scope](/concurrency/#the-programs-scope), the one `boot`'s
+`Startup` holds. You start a task in it, your function returns, and the task keeps
 running.
 
 ## Starting work in the background
@@ -30,8 +30,8 @@ struct App
     scope: ConcurrentScope
 end
 
-fn boot(scope: ConcurrentScope) -> Result<App, String>
-    Ok(App{scope:})
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{scope: Startup.scope(startup)})
 end
 
 fn main()
@@ -60,8 +60,8 @@ done
 "order 1 accepted" prints first. `handle_order` returned before the audit
 was written.
 
-- `boot` receives the program's scope and stores it in `App`. Any function
-  can then reach it as `App.scope`.
+- `boot` gets the program's scope from `startup` and stores it in `App`. Any
+  function can then reach it as `App.scope`.
 - `Task.spawn` is the function you used in a `concurrent` block. Its first
   argument is the task's scope. There it was the block's, and here it is
   `App.scope`.
@@ -84,8 +84,8 @@ struct App
     scope: ConcurrentScope
 end
 
-fn boot(scope: ConcurrentScope) -> Result<App, String>
-    Ok(App{scope:})
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{scope: Startup.scope(startup)})
 end
 
 fn main()
@@ -200,8 +200,8 @@ struct App
     scope: ConcurrentScope
 end
 
-fn boot(scope: ConcurrentScope) -> Result<App, String>
-    Ok(App{scope:})
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{scope: Startup.scope(startup)})
 end
 
 fn main()
@@ -278,8 +278,8 @@ struct App
     scope: ConcurrentScope
 end
 
-fn boot(scope: ConcurrentScope) -> Result<App, String>
-    Ok(App{scope:})
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{scope: Startup.scope(startup)})
 end
 
 fn main()
@@ -341,8 +341,8 @@ test checks for the email right away, it fails. Adding a sleep makes the test
 slow, and it still fails when the machine is busy.
 
 Use `ConcurrentScope.flush` instead. It waits until the scope's tasks have finished,
-and no longer. Each test of a group gets a scope of its own from the group's
-`boot` line, so one test's background work never runs into the next:
+and no longer. Each test gets a scope of its own, which `Startup.new()`
+carries, so one test's background work never runs into the next:
 
 ```nomi-run
 import
@@ -358,7 +358,8 @@ struct App
     sent: Actor<List<String>>
 end
 
-fn boot(scope: ConcurrentScope) -> Result<App, String>
+fn boot(startup: Startup) -> Result<App, String>
+    scope = Startup.scope(startup)
     Ok(App{scope:, sent: Actor.new(scope, [])})
 end
 
@@ -377,7 +378,7 @@ fn send_welcome(email: String) -> Unit
 end
 
 group "signup"
-    boot boot()
+    boot boot(Startup.new())
 
     test "sends a welcome email"
         signup("ada@example.com")

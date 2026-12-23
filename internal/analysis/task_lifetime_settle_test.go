@@ -161,8 +161,8 @@ pub struct App
   count: Actor<Int>
 end
 
-fn boot(scope: ConcurrentScope) -> Result<App, String>
-  Ok(App{work: scope, count: Actor.new(scope, 0)})
+fn boot(startup: Startup) -> Result<App, String>
+  Ok(App{work: Startup.scope(startup), count: Actor.new(Startup.scope(startup), 0)})
 end
 
 fn main()
@@ -209,22 +209,32 @@ end`
 	}
 }
 
-// Inside boot, boot's own scope parameter is the program's scope, so a task
-// of a Unit body on it needs no settling. In any other function a parameter
-// may be a block's.
-func TestTaskLifetime_ATaskOnBootsScopeParameterNeedsNoSettling_OK(t *testing.T) {
+// Inside boot, `Startup.scope` of boot's own parameter is the program's scope,
+// written in place, before a pipe or through a name, so a task of a Unit body
+// on it needs no settling. A name bound to a block's scope is not.
+func TestTaskLifetime_ATaskOnTheStartupsScopeNeedsNoSettling_OK(t *testing.T) {
 	src := `import std::tasks.Task
 
 pub struct App
   work: ConcurrentScope
 end
 
-fn boot(scope: ConcurrentScope) -> Result<App, String>
-  warm = Task.spawn(scope, fn -> Unit)
+fn boot(startup: Startup) -> Result<App, String>
+  warm = Task.spawn(Startup.scope(startup), fn -> Unit)
   _ = Task.inspect(warm)
-  valued = Task.spawn(scope, fn -> 3)
+  valued = Task.spawn(Startup.scope(startup), fn -> 3)
   _ = Task.inspect(valued)
-  Ok(App{work: scope})
+  scope = Startup.scope(startup)
+  named = Task.spawn(scope, fn -> Unit)
+  _ = Task.inspect(named)
+  piped = startup |> Startup.scope() |> Task.spawn(fn -> Unit)
+  _ = Task.inspect(piped)
+  concurrent block
+    copy = block
+    own = Task.spawn(copy, fn -> Unit)
+    _ = Task.inspect(own)
+  end
+  Ok(App{work: Startup.scope(startup)})
 end
 
 fn main()
@@ -232,10 +242,14 @@ fn main()
 end
 `
 	got := notSettled(checkScopedApp(src))
-	if _, ok := got["warm"]; ok {
-		t.Errorf("a Unit task on boot's scope is reported: %v", got)
+	for _, name := range []string{"warm", "named", "piped"} {
+		if _, ok := got[name]; ok {
+			t.Errorf("the Unit task %s on boot's scope is reported: %v", name, got)
+		}
 	}
-	if _, ok := got["valued"]; !ok {
-		t.Errorf("a task of a value on boot's scope is not reported: %v", got)
+	for _, name := range []string{"valued", "own"} {
+		if _, ok := got[name]; !ok {
+			t.Errorf("the task %s is not reported: %v", name, got)
+		}
 	}
 }

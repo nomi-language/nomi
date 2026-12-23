@@ -265,9 +265,9 @@ struct App
     work: ConcurrentScope
 end
 
-fn boot(scope: ConcurrentScope) -> Result<App, String>
+fn boot(startup: Startup) -> Result<App, String>
     defer io.print("cleanup")
-    Ok(App{work: scope})
+    Ok(App{work: Startup.scope(startup)})
 end
 
 fn wait() -> Unit
@@ -312,10 +312,10 @@ struct App
     work:    ConcurrentScope
 end
 
-fn boot(scope: ConcurrentScope) -> Result<App, String>
+fn boot(startup: Startup) -> Result<App, String>
     Ok(App{
-        streams: scope,
-        work:    scope,
+        streams: Startup.scope(startup),
+        work:    Startup.scope(startup),
     })
 end
 

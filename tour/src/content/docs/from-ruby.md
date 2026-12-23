@@ -31,7 +31,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `-7 / 2` is `-4`; `-7 % 3` is `2` | `/` on two `Int`s truncates toward zero, so `-7 / 2` is `-3`. Nomi has no `%` operator: `Int.floor_div` and `Int.modulo` are Ruby's `/` and `%`, so `Int.modulo(-7, 3)` is `2`, and `Int.remainder(-7, 3)` is `-1`, with the sign of its left operand. The divisor must be a `NonZeroInt`: a literal other than 0 is one, and so is `d` after `if d == 0 then return ..`. |
 | `File.open(path) do \|f\| .. end` | `defer Reader.close_quietly(r)` on the line after opening; it runs when its block ends, and the checker requires it for a resource |
 | `Thread.new { .. }`, `thread.value` | `Task.spawn(scope, fn -> ..)` and `Task.await(task)` inside `concurrent scope` ... `end`, which waits for its tasks |
-| Rails initializers in `config/initializers/` that set up shared clients | `fn boot() -> Result<App, String>` builds an `App` struct before `main` runs, and any function reads a field as `App.db`. A test replaces one with `with App.db = ..`. See [App Fields](/app-fields/). |
+| Rails initializers in `config/initializers/` that set up shared clients | `fn boot(startup: Startup) -> Result<App, String>` builds an `App` struct before `main` runs, and any function reads a field as `App.db`. A test replaces one with `with App.db = ..`. See [App Fields](/app-fields/). |
 
 ## Spelled differently
 

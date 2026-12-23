@@ -28,8 +28,8 @@ struct App
     hits: Actor<Int>
 end
 
-fn boot(scope: ConcurrentScope) -> Result<App, String>
-    Ok(App{hits: Actor.new(scope, 0)})
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{hits: Actor.new(Startup.scope(startup), 0)})
 end
 
 fn main()
@@ -51,7 +51,7 @@ dbg line 14: Actor.get(App.hits, fn n -> n) = Ok(2)
 
 Like every task, an actor runs in a scope. Here it is
 [the program's scope](/concurrency/#the-programs-scope), which `boot`
-receives, so the actor lasts as long as the program.
+gets from `startup`, so the actor lasts as long as the program.
 
 `boot` stores the actor in `App`, so any function can reach it as
 `App.hits`.
@@ -90,8 +90,8 @@ struct App
     limiter: Limiter
 end
 
-fn boot(scope: ConcurrentScope) -> Result<App, String>
-    Ok(App{limiter: Limiter.new(scope, 2)})
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{limiter: Limiter.new(Startup.scope(startup), 2)})
 end
 
 fn main()
@@ -296,7 +296,8 @@ struct App
     devices: Actor<Map<String, Actor<Device>>>
 end
 
-fn boot(scope: ConcurrentScope) -> Result<App, String>
+fn boot(startup: Startup) -> Result<App, String>
+    scope = Startup.scope(startup)
     Ok(App{scope:, devices: Actor.new(scope, {})})
 end
 
@@ -421,8 +422,8 @@ struct App
     hits: Actor<Int>
 end
 
-fn boot(scope: ConcurrentScope) -> Result<App, String>
-    Ok(App{hits: Actor.new(scope, 5)})
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{hits: Actor.new(Startup.scope(startup), 5)})
 end
 
 fn main()

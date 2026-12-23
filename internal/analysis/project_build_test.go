@@ -891,7 +891,7 @@ func TestBuildProject_AllowsLocalAppFileAlongsideStdApp(t *testing.T) {
   app: EffectsApp
 end
 
-fn boot() -> Result<EffectsApp, String>
+fn boot(_startup: Startup) -> Result<EffectsApp, String>
   Ok(EffectsApp{})
 end
 `)

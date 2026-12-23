@@ -39,10 +39,10 @@ pub struct App
     counter: Actor<(Int) -> Int>
 end
 
-pub fn boot(scope: ConcurrentScope) -> Result<App, String>
-    counter: Actor<(Int) -> Int> = Actor.new(scope, initial_state: fn n -> n)
+pub fn boot(startup: Startup) -> Result<App, String>
+    counter: Actor<(Int) -> Int> = Actor.new(Startup.scope(startup), initial_state: fn n -> n)
     _ = Actor.send(counter, fn f -> fn n -> f(n) + 1)
-    Ok(App{workers: scope, counter:})
+    Ok(App{workers: Startup.scope(startup), counter:})
 end
 `
 
@@ -218,7 +218,7 @@ func TestIRFuncTypeArg_ATestGroupBootsTheActor(t *testing.T) {
 fn main() end
 
 group "counter"
-    boot boot()
+    boot boot(Startup.new())
 
     test "applies each function"
         _ = Actor.send(App.counter, fn f -> fn n -> f(n) * 5)

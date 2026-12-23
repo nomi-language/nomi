@@ -21,7 +21,7 @@ group "background work on the program's scope"
     // through.
     clock Clock.Virtual
 
-    boot app.boot()
+    boot app.boot(Startup.new())
 
     test "work outlives the call that started it"
         // Nothing is awaited here: the task runs in the program's scope, so

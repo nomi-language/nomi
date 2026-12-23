@@ -13,7 +13,7 @@ pub struct App
     n:     Int
 end
 
-pub fn boot() -> Result<App, String>
+pub fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{level: .Info, label: "base", n: 1})
 end
 

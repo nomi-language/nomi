@@ -46,7 +46,7 @@ func TestReplVM_AnEnumCarriesBetweenInputs(t *testing.T) {
 // A `fn boot` runs with every input after it, so a later input, and a
 // function a later input declares, reads its application fields.
 func TestReplVM_LaterInputsRunUnderAnEarlierBoot(t *testing.T) {
-	replExpect(t, "struct App\n  n: Int\nend\nfn boot() -> Result<App, String>\n  Ok(App{n: 3})\nend\n"+
+	replExpect(t, "struct App\n  n: Int\nend\nfn boot(_startup: Startup) -> Result<App, String>\n  Ok(App{n: 3})\nend\n"+
 		"App.n\nfn twice() -> Int\n  App.n * 2\nend\ntwice()\nx = 5\nx + App.n\n",
 		"3\n6\n8\n")
 }

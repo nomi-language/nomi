@@ -4,14 +4,13 @@ package irbuild
 //
 // A group contributes three things to each case in it:
 //
-//   - `boot server.boot(startup)`: a fresh app per case, built on the case's
+//   - `boot server.boot(Startup.new())`: a fresh app per case, built on the case's
 //     own frame and torn down (its scope drained, boot cleanups run) when
 //     the case ends. The case records, in its `ir.TestGroup`, the entry
-//     boot's symbol and, for a boot that takes a Startup, a zero-parameter
-//     function that evaluates the `boot` line's argument or the parameter's
-//     default; `ir.Module` records the boot through `AddTestBoot`, and the VM
-//     runner calls the startup function and then the boot on the frame rt
-//     hands the case.
+//     boot's symbol and a zero-parameter function that evaluates the `boot`
+//     line's argument, the Startup; `ir.Module` records the boot through
+//     `AddTestBoot`, and the VM runner calls the startup function and then
+//     the boot on the frame rt hands the case.
 //   - `clock Clock.Virtual`: the case, its boot and its drain run in a
 //     virtual-time bubble. The VM runner supplies `rt/vclock.RunCase`, and
 //     rt's runner opens it.
@@ -40,7 +39,7 @@ func (g *gen) irTestGroup(c testCaseDecl) (ir.TestGroup, bool) {
 			g.dc.note("a test boot that names no entry boot this program lowers")
 			return ir.TestGroup{}, false
 		}
-		startup, ok := g.irTestStartup(t, fd, c.row)
+		startup, ok := g.irTestStartup(t, owner.typeOf(fd.Params[0].TypeAnnotation), c.row)
 		if !ok {
 			return ir.TestGroup{}, false
 		}
@@ -102,67 +101,30 @@ type irTestStartupToken struct {
 }
 
 // irTestStartup builds, once per group, the zero-parameter function that
-// evaluates the Startup the entry boot fd receives: the argument of the
-// group's `boot` line, or the parameter's declared default when the line
-// passes none. It answers the function's symbol, or nil when fd takes no
-// Startup. The line writes no other argument: the runner passes the
-// program's scope.
-//
-// The line's argument is an expression of the test file, lowered here. The
-// default is an expression of the entry file and may name what only that
-// file declares, so the entry's unit lowers it, into its own module.
+// evaluates the argument of the group's `boot` line, the Startup the entry
+// boot receives, whose kind is k, and answers its symbol.
 //
 // In a group's `subtests` block the argument may read the row, so each row
 // has a startup function of its own, which binds the row's pattern first.
-func (g *gen) irTestStartup(t *ast.TestDecl, fd *ast.FuncDef, row *testRow) (*ir.Symbol, bool) {
+func (g *gen) irTestStartup(t *ast.TestDecl, k kind, row *testRow) (*ir.Symbol, bool) {
 	call, isCall := t.Boot.(*ast.Call)
-	params, _, known := analysis.EntryBootParams(g.fa, fd)
-	if !isCall || len(call.Args) > 1 || !known {
-		g.dc.note("a test boot line that does not pass at most one Startup")
-		return nil, false
+	if !isCall || len(call.Args) != 1 {
+		panic("irbuild: irTestStartup: a `boot` line that does not call a boot with its Startup, which the checker refuses")
 	}
-	if params.Startup < 0 {
-		return nil, true
+	arg := call.Args[0]
+	if named, isNamed := arg.(*ast.NamedArg); isNamed {
+		arg = named.Value
 	}
-	if len(call.Args) == 1 {
-		arg := call.Args[0]
-		if named, isNamed := arg.(*ast.NamedArg); isNamed {
-			arg = named.Value
-		}
-		token := irTestStartupToken{group: t, row: -1}
-		if row != nil {
-			token.row = row.index
-		}
-		return g.irStartupFunc(token, fd, arg, row)
+	token := irTestStartupToken{group: t, row: -1}
+	if row != nil {
+		token.row = row.index
 	}
-	owner := g.irEntryBootOwner(fd)
-	if owner == nil || fd.Params[params.Startup].Default == nil {
-		g.dc.note("a test boot line that passes no Startup to a boot whose parameter has no default")
-		return nil, false
-	}
-	return owner.irStartupFunc(irBootDefaultToken{fd}, fd, fd.Params[params.Startup].Default, nil)
-}
-
-// irBootDefaultToken is the declaration identity of the function that
-// evaluates the default of entry boot fd's Startup parameter, shared by every group whose
-// `boot` line relies on it.
-type irBootDefaultToken struct{ boot *ast.FuncDef }
-
-// irStartupFunc builds, once per token, the zero-parameter function that
-// lowers arg as the Startup entry boot fd receives, into this unit's module,
-// with row's pattern bound first when row is not nil.
-func (g *gen) irStartupFunc(token any, fd *ast.FuncDef, arg ast.Node, row *testRow) (*ir.Symbol, bool) {
 	sym := g.irCalleeSym(token, "boot startup")
 	if g.irModule().FuncFor(sym) != nil {
 		return sym, true
 	}
-	params, ft, known := analysis.EntryBootParams(g.fa, fd)
-	if !known || params.Startup < 0 {
-		panic("irbuild: irStartupFunc: a boot that takes no Startup has no startup function")
-	}
-	k := g.project(ft.Params[params.Startup])
 	if !irRetainedValueKind(k) {
-		panic("irbuild: irStartupFunc: the boot's parameter is std's Startup struct, which is retained")
+		panic("irbuild: irTestStartup: the boot's parameter is std's Startup struct, which is retained")
 	}
 	at := g.irNodePos(arg)
 	f := ir.NewFuncFor(at, sym)

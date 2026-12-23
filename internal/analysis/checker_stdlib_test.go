@@ -1365,7 +1365,7 @@ func TestCheckerBreakAtTopLevel(t *testing.T) {
 	}
 	boot := func(vis string) string {
 		return "struct App\n    port: Int\nend\n\n" + vis +
-			"fn boot() -> Result<App, String>\n    if True then break Ok(App{port: 1})\n    Ok(App{port: 2})\nend\n"
+			"fn boot(_startup: Startup) -> Result<App, String>\n    if True then break Ok(App{port: 1})\n    Ok(App{port: 2})\nend\n"
 	}
 	cases := []struct {
 		name, src, want string

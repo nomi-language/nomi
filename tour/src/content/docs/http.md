@@ -290,8 +290,8 @@ struct App
     scope: ConcurrentScope
 end
 
-fn boot(scope: ConcurrentScope) -> Result<App, String>
-    Ok(App{scope:})
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{scope: Startup.scope(startup)})
 end
 
 fn main() -> Result<Unit, http.Error>
@@ -502,7 +502,7 @@ struct App
     trace_id: Option<String> = None
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{})
 end
 
@@ -723,7 +723,8 @@ struct App
     members: Actor<Map<Int, WebSocket>>
 end
 
-fn boot(scope: ConcurrentScope) -> Result<App, String>
+fn boot(startup: Startup) -> Result<App, String>
+    scope = Startup.scope(startup)
     Ok(App{scope:, members: Actor.new(scope, {})})
 end
 

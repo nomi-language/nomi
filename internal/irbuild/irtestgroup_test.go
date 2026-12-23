@@ -101,7 +101,7 @@ pub struct App
 end
 
 pub fn boot(startup: Startup) -> Result<App, String>
-  io.print("boot ${startup.args}")
+  io.print("boot ${Startup.args(startup)}")
   Ok(App{label: "booted"})
 end
 
@@ -112,7 +112,7 @@ fn show(suffix: String) -> String
 end
 
 group "group"
-  boot boot(Startup{args: ["group"]})
+  boot boot(Startup.new(args: ["group"]))
   setup {n: 1, word: "one"}
 
   test "reads the app and the setup value", {n:, word:}
@@ -158,14 +158,14 @@ const irTestGroupFailingSource = `pub struct App
   label: String
 end
 
-pub fn boot() -> Result<App, String>
+pub fn boot(_startup: Startup) -> Result<App, String>
   Ok(App{label: "booted"})
 end
 
 fn main() end
 
 group "group"
-  boot boot()
+  boot boot(Startup.new())
   setup {word: "one"}
 
   test "a failing qualified call shows its rows", {word:}
@@ -199,8 +199,8 @@ pub struct App
   work: ConcurrentScope
 end
 
-pub fn boot(scope: ConcurrentScope) -> Result<App, String>
-  Ok(App{work: scope})
+pub fn boot(startup: Startup) -> Result<App, String>
+  Ok(App{work: Startup.scope(startup)})
 end
 
 fn main() end
@@ -213,7 +213,7 @@ end
 group "virtual"
   clock Clock.Virtual
 
-  boot boot()
+  boot boot(Startup.new())
 
   test "an hour passes at once"
     timer.sleep(Duration.minutes(60))
@@ -256,14 +256,14 @@ fn zero() -> Int
   0
 end
 
-pub fn boot() -> Result<App, String>
+pub fn boot(_startup: Startup) -> Result<App, String>
   Ok(App{n: 10 / must NonZeroInt.option_from(zero())})
 end
 
 fn main() end
 
 group "group"
-  boot boot()
+  boot boot(Startup.new())
 
   test "never reaches its body"
     assert App.n == 10
@@ -287,7 +287,7 @@ func TestIRTestGroup_ASetupWithReachesTheBody(t *testing.T) {
   label: String
 end
 
-pub fn boot() -> Result<App, String>
+pub fn boot(_startup: Startup) -> Result<App, String>
   Ok(App{label: "booted"})
 end
 
@@ -298,7 +298,7 @@ fn label() -> String
 end
 
 group "group"
-  boot boot()
+  boot boot(Startup.new())
 
   test "plain"
     assert App.label == "booted"
@@ -306,7 +306,7 @@ group "group"
 end
 
 group "overridden"
-  boot boot()
+  boot boot(Startup.new())
   setup begin
     with App.label = "set up"
   end

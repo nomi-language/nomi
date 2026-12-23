@@ -645,14 +645,15 @@ end
 // derived FromJson fills when the JSON object lacks the key.
 // `16-concurrency/jobs/app.nomi` adds one, `Greeting.mood` on a top-level
 // struct, which a job's JSON arguments leave out.
+// `16-concurrency/task_map_default_test.nomi` adds two, the counters of its
+// top-level struct.
 //
-// `std` reads 217: std/assertions 5, std/compiler 2, std/fs/testing 7
+// `std` reads 215: std/assertions 5, std/compiler 2, std/fs/testing 7
 // (`Sandbox`'s files, directories, links and failures, empty by default, so
 // `Sandbox{}` is an empty file system), std/json 2, std/process 7 (the two
 // of its exit fields and `Command`'s args, env, clear_env, dir and stdin, so
 // `Command{program: "ls"}` runs it with no arguments), std/process/testing
-// 9 (`Answer`'s and `Call`'s optional fields), std/startup 2 (`Startup` declares `env` and `args` with empty defaults, so
-// `Startup{}` is an empty Startup), std/url 11 (`Url`'s parts and
+// 9 (`Answer`'s and `Call`'s optional fields), std/url 11 (`Url`'s parts and
 // `Userinfo.password`), std/http 118 (`Request`, `Response`, `Transport`,
 // `ClientOptions`, `Server`, `CrossOrigin`, `Cookie`, `ReverseProxy`,
 // `Http2Options`, `Tracer` and the other phase 6 options, on top-level
@@ -696,8 +697,8 @@ end
 // `admin`). `shared-state.md`'s device registry adds one, on the top-level
 // struct `Device` (`readings`).
 var fieldDefaultDenominator = map[string]int{
-	"std":             330,
-	"tests":           76,
+	"std":             328,
+	"tests":           78,
 	"tour (nomi-run)": 28,
 	"tour (nomi)":     0,
 }

@@ -21,7 +21,7 @@ struct App
     name: String
     n: Int
 end
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{name: "app", n: 1})
 end
 fn main()

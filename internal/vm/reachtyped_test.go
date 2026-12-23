@@ -269,7 +269,7 @@ struct Config
     verbose: Bool
 end
 
-fn boot() -> Result<Config, Failed>
+fn boot(_startup: Startup) -> Result<Config, Failed>
     Err(Failed{n: 3})
 end
 
@@ -298,7 +298,7 @@ test "a ? on a None"
 end
 
 group "a boot that fails"
-    boot boot()
+    boot boot(Startup.new())
 
     test "never runs"
         assert Config.verbose

@@ -491,7 +491,8 @@ fn shutdown_program(url: String) -> String
       napping: Actor<Bool>
     end
 
-    fn boot(scope: ConcurrentScope) -> Result<App, String>
+    fn boot(startup: Startup) -> Result<App, String>
+      scope = Startup.scope(startup)
       db = postgres.pool(scope, "${pooled}")
       defer on error sql.close_quietly(db)
       store = postgres::jobs.store(db, "${pooled}") |> try Result.map_err(fn e -> "\${e}")

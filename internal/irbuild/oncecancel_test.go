@@ -75,8 +75,8 @@ struct App
   gate: Actor<Bool>
 end
 
-fn boot(scope: ConcurrentScope) -> Result<App, String>
-  Ok(App{started: Actor.new(scope, False), gate: Actor.new(scope, False)})
+fn boot(startup: Startup) -> Result<App, String>
+  Ok(App{started: Actor.new(Startup.scope(startup), False), gate: Actor.new(Startup.scope(startup), False)})
 end
 
 fn wait_for(flag: Actor<Bool>) -> Unit

@@ -64,9 +64,9 @@ struct Config
   work: ConcurrentScope
 end
 
-fn boot(scope: ConcurrentScope) -> Result<Config, String>
+fn boot(startup: Startup) -> Result<Config, String>
   Ok(Config{
-      work: scope,
+      work: Startup.scope(startup),
     })
 end
 

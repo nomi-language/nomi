@@ -233,7 +233,7 @@ var explanations = map[string]string{
 		"inside it, names it, and a name the block binds to such a function, or to a value written with the scope in it, carries it too. The block cancels or waits " +
 		"for its tasks at its end, so nothing outside it may hold them, and a task started on its scope after it has " +
 		"ended is canceled. Await the task inside the block and let its result leave instead, or capture that result, " +
-		"or start the work on the program's `ConcurrentScope`, which `boot` receives, whose tasks outlive the block. Pass the scope to a function " +
+		"or start the work on the program's `ConcurrentScope`, `Startup.scope(startup)` in `boot`, whose tasks outlive the block. Pass the scope to a function " +
 		"rather than keeping it. A capturing function used inside the block " +
 		"(`Iter.each`, a task's body) is no escape.",
 	"infinite-iterator": "An `Iter` that never ends is consumed whole (`Iter.to_list`, `Iter.count`, ...), " +
@@ -242,6 +242,10 @@ var explanations = map[string]string{
 		"Every use of the name still means the built-in, so other errors may follow from this one. Rename the declaration.",
 	"boot-result": "An entry file's `boot` must return `Result<App, E>`: the application struct in `Ok`, " +
 		"or the error that stops the program. Wrap the struct: `Ok(App{...})`.",
+	"startup-new-outside-test": "`Startup.new` is called outside a test, or named as a value. It builds the `Startup` a test passes to a boot, " +
+		"so only a `test` body, a group's `boot` line or `setup`, and an attached test may call it; a function a test calls may not. " +
+		"A program receives its `Startup` in `boot`: read `Startup.env(startup)`, `Startup.args(startup)` and " +
+		"`Startup.scope(startup)` there, and pass what other functions need as arguments.",
 	"invalid-literal": "A typed literal checked at compile time does not parse as its type, and the message says why: " +
 		"a backtick literal (``Regex`...` ``, ``Locale`...` ``), or a checked literal in any quotes (`Url\"...\"`), " +
 		"whose error points at the character or slot its type refused. Fix the literal's text.",

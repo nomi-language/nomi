@@ -285,7 +285,7 @@ end
 group "on the program's scope"
     clock Clock.Virtual
 
-    boot app.boot()
+    boot app.boot(Startup.new())
 
     test "its stream hands over its values and ends"
         stream = Stream.new(Config.scope, fn emit -> emit_all(emit, ["a", "b"]))

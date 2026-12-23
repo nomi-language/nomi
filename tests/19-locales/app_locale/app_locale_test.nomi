@@ -1,7 +1,7 @@
 import main.{self, App}
 
 group "Polish from LANG"
-    boot main.boot(Startup{env: {"LANG" => "pl_PL.UTF-8"}})
+    boot main.boot(Startup.new(env: {"LANG" => "pl_PL.UTF-8"}))
 
     test "the boot reads the POSIX value"
         assert App.locale == Locale"pl-PL"
@@ -10,7 +10,7 @@ group "Polish from LANG"
 end
 
 group "no LANG"
-    boot main.boot(Startup{})
+    boot main.boot(Startup.new())
 
     test "the boot falls back to English"
         assert App.locale == Locale"en"
@@ -18,7 +18,7 @@ group "no LANG"
 end
 
 group "pinned in setup"
-    boot main.boot(Startup{env: {"LANG" => "pl_PL.UTF-8"}})
+    boot main.boot(Startup.new(env: {"LANG" => "pl_PL.UTF-8"}))
 
     setup begin
         with App.locale = Locale"en-US"

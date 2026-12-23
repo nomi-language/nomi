@@ -45,9 +45,10 @@
 //# scope, and is started in `main` with the jobs it runs:
 //#
 //# ```nomi
-//# fn boot(scope: ConcurrentScope) -> Result<App, String>
+//# fn boot(startup: Startup) -> Result<App, String>
 //#     store = postgres::jobs.store(db, url) |> try Result.map_err(fn e -> "${e}")
-//#     Ok(App{..., store:, worker: Worker.new(scope, store, max_running: 4)})
+//#     worker = Worker.new(Startup.scope(startup), store, max_running: 4)
+//#     Ok(App{..., store:, worker:})
 //# end
 //#
 //# fn main()

@@ -8,7 +8,7 @@ pub struct Settings
     size:  Int
 end
 
-pub fn boot() -> Result<Settings, String>
+pub fn boot(_startup: Startup) -> Result<Settings, String>
     Ok(Settings{label: "booted", size: 1})
 end
 
@@ -56,7 +56,7 @@ fn closure() -> () -> String
 end
 
 group "app fields"
-    boot boot()
+    boot boot(Startup.new())
 
     test "a read with no override sees the booted value"
         assert Settings.label == "booted"
@@ -111,7 +111,7 @@ group "app fields"
 end
 
 group "an override in a setup"
-    boot boot()
+    boot boot(Startup.new())
 
     setup begin
         with Settings.label = "from-setup"

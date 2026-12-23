@@ -34,7 +34,8 @@ derive FromJson for NotifyArgs
 
 once notify_job = Job.new("notify", notify)
 
-pub fn boot(scope: ConcurrentScope) -> Result<App, String>
+pub fn boot(startup: Startup) -> Result<App, String>
+    scope = Startup.scope(startup)
     db = sqlite.open(scope, "app.db") |> try Result.map_err(fn e -> "${e}")
     defer on error sql.close_quietly(db)
     sqlite::jobs.install(db) |> try Result.map_err(fn e -> "${e}")

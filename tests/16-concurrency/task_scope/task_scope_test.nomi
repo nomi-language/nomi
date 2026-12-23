@@ -145,7 +145,7 @@ end
 group "on the program's scope"
     clock Clock.Virtual
 
-    boot app.boot()
+    boot app.boot(Startup.new())
 
     test "the same helper starts its task on the program's scope"
         seen = Actor.new(Config.scope, 0)

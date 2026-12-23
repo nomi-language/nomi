@@ -65,8 +65,8 @@ pub struct App
     worker: Worker
 end
 
-pub fn boot(scope: ConcurrentScope) -> Result<App, String>
-    Ok(App{worker: Worker.new(scope, Memory.new(scope), max_running: 1)})
+pub fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{worker: Worker.new(Startup.scope(startup), Memory.new(Startup.scope(startup)), max_running: 1)})
 end
 
 fn main()

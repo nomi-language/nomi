@@ -21,7 +21,9 @@ struct Cfg
     tag:   String
 end
 
-fn boot(scope: ConcurrentScope) -> Result<Cfg, String>
+fn boot(startup: Startup) -> Result<Cfg, String>
+    scope = Startup.scope(startup)
+
     Ok(Cfg{
         audit: scope,
         done:  Actor.new(scope, []),

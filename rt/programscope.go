@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-// The program's scope: the TaskScope `boot` receives, for work that has to
+// The program's scope: the TaskScope in the `Startup` `boot` receives, for work that has to
 // outlive the call that started it. A process runs one program, and a program
 // has one such scope, which is also what shuts it down.
 //
@@ -147,8 +147,11 @@ func program() *programScope {
 	return programInUse
 }
 
-// TaskScopeOfProgram is the program's scope, which a machine passes to a
-// `boot` that declares a `ConcurrentScope` parameter.
+// TaskScopeOfProgram is the program's scope, which the `Startup` a machine
+// passes to `boot` holds. It is also std's internal
+// `startup.program_scope()`, under the `Startup.new` a test calls: a test
+// run drops the scope after each case (ResetProgram), so there it is the
+// running case's own.
 func TaskScopeOfProgram() TaskScope { return TaskScope{s: program()} }
 
 // serving is the scope's served tasks, which the drain closes.

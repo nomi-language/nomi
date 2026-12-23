@@ -1066,7 +1066,7 @@ var mxShells = []*mxContext{
 			"body\n" + want + "\n" + want + "\n\n--- ok: <nil>"
 	}},
 	{name: "with", shell: func(b *mxBuild, e, obs, want string) (string, []string, string) {
-		decls := []string{"struct App\n    v: " + b.typ + "\nend", "fn boot() -> Result<App, String>\n    Ok(App{v: " + mxIndentTail(mxIndentTail(e)) + "})\nend"}
+		decls := []string{"struct App\n    v: " + b.typ + "\nend", "fn boot(_startup: Startup) -> Result<App, String>\n    Ok(App{v: " + mxIndentTail(mxIndentTail(e)) + "})\nend"}
 		return "fn main()\n    with App.v = " + mxIndentTail(e) + "\n    got = App.v\n    io.print(" + mxObs(obs, "got") + ")\nend",
 			decls, want + "\n\n--- ok: <nil>"
 	}},

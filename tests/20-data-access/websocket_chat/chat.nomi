@@ -13,8 +13,8 @@ pub struct App
     room: Actor<Map<Int, WebSocket>>
 end
 
-pub fn boot(scope: ConcurrentScope) -> Result<App, String>
-    Ok(App{room: Actor.new(scope, {})})
+pub fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{room: Actor.new(Startup.scope(startup), {})})
 end
 
 /// Joins the room, says `joined` once the room holds the connection, and

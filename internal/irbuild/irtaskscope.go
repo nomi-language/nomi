@@ -3,7 +3,7 @@ package irbuild
 // std/concurrency's `ConcurrentScope` in retained bodies.
 //
 // A `ConcurrentScope` is a retained value kind: the name a `concurrent` block binds,
-// boot's parameter, a boot result field, and an app-field read.
+// what `Startup.scope` answers, a boot result field, and an app-field read.
 // `Task.spawn(scope, body)` is one host crossing whichever scope it is
 // given, and rt runs the task as the scope says (`rt.TaskScopeSpawn`). A
 // `_ = Task.spawn(scope, body)` the checker recorded as discarding its

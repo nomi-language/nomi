@@ -21,7 +21,7 @@ struct Cfg
   tag: String
 end
 
-fn boot() -> Result<Cfg, String>
+fn boot(_startup: Startup) -> Result<Cfg, String>
   Ok(Cfg{port: 1, tag: "hi"})
 end
 
@@ -150,7 +150,7 @@ struct App
   logger: String
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
   Ok(App{logger: "app"})
 end
 
@@ -163,7 +163,7 @@ fn main()
 end
 
 group "labels"
-  boot boot()
+  boot boot(Startup.new())
 
   test "reads the logger"
     assert label() == "app"

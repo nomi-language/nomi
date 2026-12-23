@@ -37,7 +37,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | A pool of workers reading jobs from one channel | `jobs \|> Task.map(f, max_running: 8)`, which reads the source only as fast as its results are read. |
 | Several goroutines sending to one reader | Each sends to one actor: `Actor.send(log, fn lines -> [..lines, line])`. Its inbox keeps the changes in the order they arrived, and it makes them one at a time. See [Shared State](/shared-state/). |
 | `context.WithValue(ctx, traceKey, id)` for a trace ID or the signed-in user | An app field replaced with `with App.trace_id = Some(id)`. Calls and tasks under it see it, and the old value is back when the block ends. A value middleware finds for a handler is an argument of the handler. See [App Fields](/app-fields/). |
-| Dependencies built in `main` and passed to handlers in a struct | `fn boot() -> Result<App, String>` builds an `App` struct before `main` runs, and any function reads a field as `App.db`, with nothing passed down. A test replaces one with `with App.db = ..`. See [App Fields](/app-fields/). |
+| Dependencies built in `main` and passed to handlers in a struct | `fn boot(startup: Startup) -> Result<App, String>` builds an `App` struct before `main` runs, and any function reads a field as `App.db`, with nothing passed down. A test replaces one with `with App.db = ..`. See [App Fields](/app-fields/). |
 
 ## Spelled differently
 

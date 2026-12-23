@@ -11,7 +11,7 @@ struct App
 end
 
 fn boot(startup: Startup) -> Result<App, String>
-    Ok(App{files: startup.args})
+    Ok(App{files: Startup.args(startup)})
 end
 
 fn main() -> Result<Unit, String>

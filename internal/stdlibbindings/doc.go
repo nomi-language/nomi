@@ -195,11 +195,14 @@
 //     no locale files and answers that it cannot, so no target needs to
 //     refuse the call.
 //
-// The environment and the arguments are not a row: the machine hands them
-// to the entry's boot as a Startup, and a boot that takes one has the
-// effect that reads them, `std::startup` (internal/vm's effects.go). An
-// exit status, a trap and a failed assertion end the program and are not
-// effects.
+// The machine hands the environment and the arguments to the entry's boot in
+// a Startup. `startup.read`, which `Startup.env` and `Startup.args` hand the
+// part they answer, answers it unchanged; it is a row, and Outside, so that
+// those two calls are the effect that reads the process's inputs,
+// `std::startup`, and a boot that calls neither has none.
+// `startup.program_scope`, under the `Startup.new` a test calls, only names
+// the running case's scope and is Pure. An exit status, a trap and a failed
+// assertion end the program and are not effects.
 //
 // The effects a program has are answered by vmhost.Program.EffectCalls:
 // each call a list names, whatever its World, is named by the std module

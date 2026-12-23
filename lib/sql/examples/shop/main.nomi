@@ -16,8 +16,8 @@ pub struct App
     scope: ConcurrentScope
 end
 
-pub fn boot(scope: ConcurrentScope) -> Result<App, String>
-    Ok(App{scope:})
+pub fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{scope: Startup.scope(startup)})
 end
 
 fn main() -> Result<Unit, Error>

@@ -20,7 +20,7 @@ func TestPreludeLifecycleProject(t *testing.T) {
  count: Int
  end
  fn boot(startup: Startup) -> Result<App, String>
-  Ok(App{count: Map.size(startup.env)})
+  Ok(App{count: Map.size(Startup.env(startup))})
  end
  fn main()
   _ = Date.new(2024, 1, 2)

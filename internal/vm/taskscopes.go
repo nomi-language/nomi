@@ -9,8 +9,7 @@ import (
 
 // A std/concurrency `ConcurrentScope` is an rt.TaskScope, whatever it is the scope of: a
 // block's, bound to the name on its opening line (blockScopeHost), the
-// program's, handed
-// to its boot (bootWith), or an actor's. std's `flush` and `of_actor` are
+// program's, in the Startup its boot receives (startupValue), or an actor's. std's `flush` and `of_actor` are
 // generated adapters (internal/stdlibadapters) over it. The hosts here start
 // a task on one, whose body is a retained function value run on the frame rt
 // gives the task.

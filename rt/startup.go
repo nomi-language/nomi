@@ -6,15 +6,24 @@ import (
 	"sync"
 )
 
-// Startup is the immutable process-input snapshot supplied to boot.
+// Startup is std::startup's `Startup`, what boot receives: an immutable
+// snapshot of the process's environment and arguments, and the program's
+// scope.
 type Startup struct {
-	Env  Map[string, string]
-	Args *List[string]
+	Env   Map[string, string]
+	Args  *List[string]
+	Scope TaskScope
 }
 
-// NewStartup copies explicit host inputs into immutable Nomi collections.
+// StartupRead is std's internal `startup.read(input)`: input, one of the
+// process's inputs a Startup holds, as it is. Its row is what makes reading
+// one an effect.
+func StartupRead(input Value) Value { return input }
+
+// NewStartup copies explicit host inputs into immutable Nomi collections,
+// beside the program's scope.
 func NewStartup(environ, args []string) Startup {
-	var s Startup
+	s := Startup{Scope: TaskScopeOfProgram()}
 	for _, entry := range environ {
 		key, value, ok := strings.Cut(entry, "=")
 		if ok {

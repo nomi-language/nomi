@@ -40,7 +40,8 @@ pub struct App
     scope:       ConcurrentScope
 end
 
-pub fn boot(scope: ConcurrentScope) -> Result<App, String>
+pub fn boot(startup: Startup) -> Result<App, String>
+    scope = Startup.scope(startup)
     store = Memory.new(scope)
     rated_store = Memory.new(scope)
     shared = Memory.new(scope)

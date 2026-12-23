@@ -17,8 +17,8 @@ fn build(scope: ConcurrentScope) -> BootApp
     BootApp{audit: scope, count: Actor.new(scope, 3)}
 end
 
-fn boot(scope: ConcurrentScope) -> Result<BootApp, String>
-    Ok(build(scope))
+fn boot(startup: Startup) -> Result<BootApp, String>
+    Ok(build(Startup.scope(startup)))
 end
 
 fn main()

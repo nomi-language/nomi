@@ -118,7 +118,7 @@ end
 end
 
 fn boot(startup: Startup) -> Result<App, String>
-    Ok(App{greeting: Map.get(startup.env, "GREETING") |> Option.with_default("hello")})
+    Ok(App{greeting: Map.get(Startup.env(startup), "GREETING") |> Option.with_default("hello")})
 end
 
 fn main()
@@ -134,8 +134,8 @@ end
 			if got.Name != c.call || len(got.Chain) == 0 || got.Chain[0].Edge != c.edge {
 				t.Errorf("the call is %+v, want %s from a root of kind %s", got, c.call, c.edge)
 			}
-			if c.edge == vm.EdgeBoot && !strings.HasSuffix(ce.Error(), "or have the boot take no Startup") {
-				t.Errorf("the boot's refusal does not say to take no Startup:\n%s", ce)
+			if !strings.HasSuffix(ce.Error(), "or remove the call") {
+				t.Errorf("the refusal does not say to remove the call:\n%s", ce)
 			}
 		})
 	}

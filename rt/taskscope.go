@@ -7,7 +7,7 @@ import (
 
 // TaskScope is std::concurrency's `ConcurrentScope`: what tasks, actors and streams are
 // started on. It is one of three things: the block a `concurrent scope` opens
-// (TaskScopeOfBlock), the program's, which `boot` receives and which lasts
+// (TaskScopeOfBlock), the program's, which `boot`'s `Startup` holds and which lasts
 // until the program has shut down (TaskScopeOfProgram), and an actor's own
 // (TaskScopeOfActor). An actor's names the block or the program its actor
 // runs on, and the actor beside it.

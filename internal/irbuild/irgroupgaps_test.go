@@ -17,14 +17,14 @@ pub struct App
     label: String
 end
 
-pub fn boot() -> Result<App, String>
+pub fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{label: "app"})
 end
 
 fn main() end
 
 group "option equality"
-    boot boot()
+    boot boot(Startup.new())
 
     test "a parsed value equals Some"
         assert String.to_int("1") == Some(1)
@@ -112,10 +112,10 @@ fn drain() -> List<String>
     end)
 end
 
-pub fn boot(scope: ConcurrentScope) -> Result<App, String>
+pub fn boot(startup: Startup) -> Result<App, String>
     Ok(App{
-        work:   scope,
-        alerts: Actor.new(scope, []),
+        work:   Startup.scope(startup),
+        alerts: Actor.new(Startup.scope(startup), []),
     })
 end
 
@@ -124,7 +124,7 @@ fn main() end
 group "tasks"
     clock Clock.Virtual
 
-    boot boot()
+    boot boot(Startup.new())
 
     test "a canceled task reports Canceled"
         doomed = Task.spawn(App.work, fn -> slow())

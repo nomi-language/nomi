@@ -54,7 +54,8 @@ fn wake_program() -> String
       ran:    Actor<List<String>>
     end
 
-    fn boot(scope: ConcurrentScope) -> Result<App, String>
+    fn boot(startup: Startup) -> Result<App, String>
+      scope = Startup.scope(startup)
       db = sqlite.memory(scope) |> try Result.map_err(fn e -> "\${e}")
       defer on error sql.close_quietly(db)
       sqlite::jobs.install(db) |> try Result.map_err(fn e -> "\${e}")
@@ -148,7 +149,8 @@ fn shutdown_program(path: String) -> String
       napping: Actor<Bool>
     end
 
-    fn boot(scope: ConcurrentScope) -> Result<App, String>
+    fn boot(startup: Startup) -> Result<App, String>
+      scope = Startup.scope(startup)
       db = sqlite.open(scope, "${path}") |> try Result.map_err(fn e -> "\${e}")
       defer on error sql.close_quietly(db)
       sqlite::jobs.install(db) |> try Result.map_err(fn e -> "\${e}")

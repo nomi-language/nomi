@@ -20,8 +20,8 @@ struct App
     web: ConcurrentScope
 end
 
-fn boot(scope: ConcurrentScope) -> Result<App, String>
-    Ok(App{web: scope})
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{web: Startup.scope(startup)})
 end
 
 // Each message comes back twice, sent by two tasks at once.

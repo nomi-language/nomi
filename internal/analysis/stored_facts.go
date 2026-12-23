@@ -101,8 +101,8 @@ type OnceRefFact[K comparable] struct {
 
 // AppFacts is the application-field root check's answer for one file, when
 // it is the file's own (Exact): the program declares no application type,
-// so the answer is the calls of an entry boot the file's references make
-// and its boot errors.
+// so the answer is the calls of an entry boot and of `Startup.new` the
+// file's references make, and its boot errors.
 type AppFacts struct {
 	Exact  bool
 	Errors []TypeError

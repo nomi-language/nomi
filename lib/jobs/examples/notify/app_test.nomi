@@ -34,7 +34,7 @@ fn job_count() -> Result<Int, sql.Error>
 end
 
 group "a blog's notifications on a Postgres job store"
-    boot app.boot()
+    boot app.boot(Startup.new())
 
     test "publishing a post emails each subscriber once"
         must Worker.start(App.worker, [email_job, batch_job])

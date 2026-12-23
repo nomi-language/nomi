@@ -17,7 +17,7 @@ struct App
     port: Int
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{port: 8080})
 end
 
@@ -36,25 +36,23 @@ A `boot` that cannot fail still returns `Result`, so adding a step that can
 fail later does not change its signature, and `try` works in its body. A
 `boot` that returns the struct without a `Result` is a compile error.
 
-`boot` goes in the same file as `main`. This `boot` takes no parameter. It
-can ask for two things:
+`boot` goes in the same file as `main`, and it always takes one parameter,
+`startup: Startup`. This `boot` has no use for it, so the name starts with an
+underscore. Three functions read what it holds:
 
-- `startup: Startup` holds the environment and the command-line arguments.
-  `startup.env` is a `Map<String, String>` of environment variables, read
-  with `Map.get(startup.env, "APP_ENV")`. `startup.args` is a `List<String>`
-  of the arguments. `Startup` is available everywhere, so you don't import
-  it.
-- `scope: ConcurrentScope` is where a program starts work that lasts as long
-  as it runs, such as background tasks. You don't import `ConcurrentScope`
-  either. [Background Work](/background-work/) covers it.
+- `Startup.env(startup)` is a `Map<String, String>` of the environment
+  variables. Read one with `Map.get(Startup.env(startup), "APP_ENV")`.
+- `Startup.args(startup)` is a `List<String>` of the command-line arguments.
+- `Startup.scope(startup)` is the `ConcurrentScope` where a program starts
+  work that lasts as long as it runs, such as background tasks.
+  [Background Work](/background-work/) covers it.
 
-A `boot` that wants both writes `fn boot(startup: Startup, scope: ConcurrentScope)`,
-in that order.
+`Startup` and `ConcurrentScope` are available everywhere, so you don't import
+them.
 
 App fields can't be read until `boot` has returned. So `boot` builds the
-struct from its `startup` parameter, if it has one, and from the functions it
-calls. If a helper builds part of the struct, pass it what it needs from
-`startup`.
+struct from `startup` and from the functions it calls. If a helper builds
+part of the struct, pass it what it needs from `startup`.
 
 The struct's fields are the app fields, with the same types. Here,
 `port: Int` makes `App.port` an `Int`. You can name the struct `App`,
@@ -88,7 +86,7 @@ struct App
     greeting: String
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{greeting: "hello"})
 end
 
@@ -139,7 +137,7 @@ struct App
     greeting: String
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{greeting: "hello"})
 end
 
@@ -227,7 +225,7 @@ struct Shop
     tax_percent: Int
 end
 
-fn boot() -> Result<Shop, String>
+fn boot(_startup: Startup) -> Result<Shop, String>
     Ok(Shop{tax_percent: 8})
 end
 
@@ -287,7 +285,7 @@ fn main()
 end
 
 fn setting(startup: Startup, key: String) -> Result<String, String>
-    case Map.get(startup.env, key)
+    case Map.get(Startup.env(startup), key)
         Some(value) -> Ok(value)
         None        -> Err("${key} is not set")
     end
@@ -319,11 +317,11 @@ struct Config
 end
 
 fn boot(startup: Startup) -> Result<Config, String>
-    deployment = Map.get(startup.env, "NOMI_ENV") |> Option.with_default("dev")
+    deployment = Map.get(Startup.env(startup), "NOMI_ENV") |> Option.with_default("dev")
     configured = configure(deployment)
 
     database_url =
-        Map.get(startup.env, "DATABASE_URL") |> Option.with_default(configured.database_url)
+        Map.get(Startup.env(startup), "DATABASE_URL") |> Option.with_default(configured.database_url)
 
     Ok({..configured, database_url:})
 end
@@ -351,7 +349,7 @@ hidden mapping from the environment to the struct.
 
 A group's `boot` line passes the `Startup` it builds, not the real
 environment, so a test picks the test settings with
-`boot boot(Startup{env: {"NOMI_ENV" => "test"}})`
+`boot boot(Startup.new(env: {"NOMI_ENV" => "test"}))`
 ([Testing code that reads app fields](#testing-code-that-reads-app-fields)).
 `nomi test` also sets `NOMI_ENV` to `test` in its own environment unless it
 is already set, which a program the tests start sees.
@@ -359,9 +357,9 @@ is already set, which a program the tests start sees.
 ## Testing code that reads app fields
 
 Code that reads app fields, such as `Config.env`, needs a `boot` to run. In
-a test, the group calls `boot` on a `boot` line, passing a `Startup` if
-`boot` takes one. The line never passes a `scope`: each test gets a fresh one
-from the test runner. Code that reads no app field needs no `boot` line.
+a test, the group calls `boot` on a `boot` line and passes it a `Startup`
+from `Startup.new`. Each test gets a scope of its own, which that `Startup`
+carries. Code that reads no app field needs no `boot` line.
 [Testing](/testing/#groups-and-setup) covers groups, `setup` and the order
 they run in for each test.
 
@@ -373,7 +371,7 @@ struct Config
 end
 
 fn boot(startup: Startup) -> Result<Config, String>
-    Ok(Config{env: Map.get(startup.env, "APP_ENV") |> Option.with_default("dev")})
+    Ok(Config{env: Map.get(Startup.env(startup), "APP_ENV") |> Option.with_default("dev")})
 end
 
 fn main()
@@ -381,7 +379,7 @@ fn main()
 end
 
 group "app-backed behavior"
-    boot boot(Startup{env: {"APP_ENV" => "test"}})
+    boot boot(Startup.new(env: {"APP_ENV" => "test"}))
 
     test "reads the booted field"
         assert Config.env == "test"
@@ -401,13 +399,11 @@ test result: ok. 2 passed, 0 failed
 -->
 
 The tests here are in the same file as `main`, so the `boot` line calls
-`boot` by its bare name. `Startup`'s fields are empty unless you set them, so
-the group sets only `env`.
+`boot` by its bare name. `Startup.new`'s `env` and `args` are empty unless you
+pass them, so the group passes only `env`.
 
-Most tests need no startup input. If `boot` reads none, it takes no
-parameter, and groups write `boot boot()`. If `boot` does read startup input,
-give its parameter a default. Then a group that needs no input writes
-`boot boot()`, and the others pass the inputs they want:
+Most tests need no startup input. Their group writes
+`boot boot(Startup.new())`, and the others pass the inputs they want:
 
 ```nomi-run
 import std::io
@@ -416,8 +412,8 @@ struct Config
     verbose: Bool
 end
 
-fn boot(startup: Startup = Startup{}) -> Result<Config, String>
-    Ok(Config{verbose: "-v" in startup.args})
+fn boot(startup: Startup) -> Result<Config, String>
+    Ok(Config{verbose: "-v" in Startup.args(startup)})
 end
 
 fn main()
@@ -425,7 +421,7 @@ fn main()
 end
 
 group "quiet by default"
-    boot boot()
+    boot boot(Startup.new())
 
     test "takes no arguments"
         assert Config.verbose == False
@@ -433,7 +429,7 @@ group "quiet by default"
 end
 
 group "verbose"
-    boot boot(Startup{args: ["-v"]})
+    boot boot(Startup.new(args: ["-v"]))
 
     test "reads -v"
         assert Config.verbose
@@ -447,8 +443,8 @@ ok verbose / reads -v
 test result: ok. 2 passed, 0 failed
 -->
 
-When the program itself runs, `boot` still gets the real arguments. The
-default is used only by a `boot` line that passes nothing. To run the same
+When the program itself runs, `boot` gets the real environment and
+arguments. Only a test can call `Startup.new`. To run the same
 tests under several boots, put the group's lines in a `subtests` block
 ([Testing](/testing/#subtests-in-a-group)).
 
@@ -466,7 +462,7 @@ import
 end
 
 group "welcome email"
-    boot server.boot(test_support.startup())
+    boot server.boot(Startup.new(env: test_support.env()))
 
     setup begin
         with App.mailer = FakeMailer
@@ -479,10 +475,8 @@ group "welcome email"
 end
 ```
 
-Here `test_support.startup()` builds the inputs this group needs. If
-`server.nomi` declares
-`fn boot(startup: Startup = Startup{}) -> Result<App, String>`, a group
-that needs no input writes `boot server.boot()`.
+Here `test_support.env()` returns the variables this project's tests boot
+with.
 
 ### A boot that fails
 
@@ -494,7 +488,7 @@ the test ends.
 
 ```nomi
 group "without a database path"
-    boot server.boot(Startup{})
+    boot server.boot(Startup.new())
 
     test "never gets this far"
         assert server.ready?()
@@ -508,15 +502,14 @@ If `server.boot` returns `Err("DATABASE_PATH is not set")` for an empty
 ```console
 FAIL server_test.nomi :: without a database path / never gets this far
   line 2: test returned early
-    boot server.boot(Startup{})
+    boot server.boot(Startup.new())
     returned:
       Err("DATABASE_PATH is not set")
 ```
 
 To test how `boot` fails, call it in the test like any function and assert
-on the `Result` it returns. A call in a test publishes no app fields. If
-`boot` takes a `scope`, the test passes a `concurrent` block's, and what
-`boot` starts ends with that block.
+on the `Result` it returns. A call in a test publishes no app fields, and
+what `boot` starts on `Startup.scope(startup)` ends with the test.
 
 ```nomi-run
 import std::io
@@ -526,9 +519,9 @@ struct App
 end
 
 fn boot(startup: Startup) -> Result<App, String>
-    store = Map.get(startup.env, "STORE") |> Option.with_default("memory")
+    store = Map.get(Startup.env(startup), "STORE") |> Option.with_default("memory")
 
-    if store == "postgres" and not ("DATABASE_URL" in startup.env) then
+    if store == "postgres" and not ("DATABASE_URL" in Startup.env(startup)) then
         return Err("STORE=postgres needs DATABASE_URL")
     end
 
@@ -540,7 +533,7 @@ fn main()
 end
 
 test "postgres without a URL stops the program"
-    startup = Startup{env: {"STORE" => "postgres"}}
+    startup = Startup.new(env: {"STORE" => "postgres"})
     assert boot(startup) is Err("STORE=postgres needs DATABASE_URL")
 end
 ```

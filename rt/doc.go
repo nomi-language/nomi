@@ -96,8 +96,8 @@
 // an actor or a stream, so each is one call whatever the scope is.
 //
 // The program's scope is one per process (programscope.go), made on first
-// use. A machine passes it to a `boot` that declares a `ConcurrentScope` parameter
-// (TaskScopeOfProgram), and it lasts until the program has shut down
+// use. A machine puts it in the `Startup` it passes to `boot`
+// (NewStartup, TaskScopeOfProgram), and it lasts until the program has shut down
 // (DrainProgram). A task on it that traps is reported on the diagnostic
 // output (ReportFailure), and nothing runs it again.
 //

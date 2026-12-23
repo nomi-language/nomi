@@ -75,7 +75,7 @@ struct Config
     outbox: List<String>
 end
 
-fn boot() -> Result<Config, String>
+fn boot(_startup: Startup) -> Result<Config, String>
     Ok(Config{outbox: ["sent"]})
 end
 

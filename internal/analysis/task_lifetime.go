@@ -46,7 +46,9 @@ const EscapesBlockCode = "escapes-block"
 //	value is the error, whose message says to await the task or have its
 //	body handle its result and return `Unit`. A name bound from a
 //	`Task.spawn` of such a body on the program's scope, an app field read
-//	(`Config.scope`) or `boot`'s own scope parameter inside `boot`, is
+//	(`Config.scope`) or, inside `boot`, `Startup.scope` of its own
+//	parameter, written there or bound to a name (`scope =
+//	Startup.scope(startup)`), is
 //	no handle the region settles either: the scope runs the task to its
 //	end, and the task has no result to lose. A scope in any other name or
 //	parameter may be a block's, so there the handle is settled as any
@@ -739,21 +741,52 @@ func (tl *taskLifetime) handleCall(value ast.Node) *ast.Call {
 // programScope reports whether scope, an expression of type `ConcurrentScope`, is
 // the program's own by where it is read from: an app field
 // (FileAnalysis.AppReads), since `boot` has no other scope to store there,
-// or an entry boot's parameter, read in that boot.
+// or `Startup.scope` of an entry boot's parameter (bootScope), or a name
+// that boot binds to it.
 func (tl *taskLifetime) programScope(scope ast.Node) bool {
 	if _, field := tl.fa.AppReads[scope]; field {
 		return true
 	}
-	id, ok := scope.(*ast.Ident)
-	if !ok {
+	if b, ok := tl.namedSymbol(scope).Node.(*ast.Binding); ok {
+		scope = b.Value
+	}
+	return tl.bootScope(scope)
+}
+
+// StdStartupScope is std/startup's `Startup.scope`, the program's scope.
+var StdStartupScope = StdFunc{Module: "std/startup", Owner: "Startup", Name: "scope"}
+
+// bootScope reports whether value is `Startup.scope(startup)`, or a pipe
+// that ends in it, over an entry boot's own parameter.
+func (tl *taskLifetime) bootScope(value ast.Node) bool {
+	call, head := writtenCall(value)
+	if call == nil {
 		return false
 	}
-	sym := resolvedSymbol(tl.fa.References[Pos{Line: id.Line, Col: id.Col}])
-	if sym == nil {
+	rc := tl.fa.Calls[call]
+	if rc == nil || rc.Callee.Std != StdStartupScope || len(rc.Slots) != 1 {
 		return false
 	}
-	fd, ok := paramOwner(sym).(*ast.FuncDef)
+	startup := head
+	if slot := rc.Slots[0]; slot.Fill == SlotArg && slot.Arg < len(call.Args) {
+		startup = argValue(call.Args[slot.Arg])
+	}
+	if startup == nil {
+		return false
+	}
+	fd, ok := paramOwner(tl.namedSymbol(ungroupExpr(startup))).(*ast.FuncDef)
 	return ok && tl.fa.Program().BootFunctions[fd]
+}
+
+// namedSymbol is the symbol n names when it is a name, and otherwise the
+// zero Symbol.
+func (tl *taskLifetime) namedSymbol(n ast.Node) *Symbol {
+	if id, ok := n.(*ast.Ident); ok {
+		if sym := resolvedSymbol(tl.fa.References[Pos{Line: id.Line, Col: id.Col}]); sym != nil {
+			return sym
+		}
+	}
+	return &Symbol{}
 }
 
 // writtenCall is the call a binding's value is, written plain, in

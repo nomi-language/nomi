@@ -157,22 +157,22 @@ end
 `, "main.nomi:7:5: this package's own code has the effect std::fs, and [effects.self] allows it only std::io\n" +
 			"main.nomi:7:5: help: reached from `main`; `main` reads `once config`, so its initializer counts; `once config` calls `load`\n" +
 			"main.nomi:7:5: help: add \"std::fs\" to effects under [effects.self] in nomi.toml, or remove the call"},
-		{"a boot that takes a Startup", `import std::io
+		{"a boot that reads its arguments", `import std::io
 
 struct App
     name: String
 end
 
 fn boot(startup: Startup) -> Result<App, String>
-    Ok(App{name: List.first(startup.args) |> Option.with_default("app")})
+    Ok(App{name: List.first(Startup.args(startup)) |> Option.with_default("app")})
 end
 
 fn main()
     io.print(App.name)
 end
-`, "main.nomi:7:4: this package's own code has the effect std::startup, and [effects.self] allows it only std::io\n" +
-			"main.nomi:7:4: help: reached from the boot `boot`\n" +
-			"main.nomi:7:4: help: add \"std::startup\" to effects under [effects.self] in nomi.toml, or have the boot take no Startup"},
+`, "main.nomi:8:29: this package's own code has the effect std::startup, and [effects.self] allows it only std::io\n" +
+			"main.nomi:8:29: help: reached from the boot `boot`\n" +
+			"main.nomi:8:29: help: add \"std::startup\" to effects under [effects.self] in nomi.toml, or remove the call"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

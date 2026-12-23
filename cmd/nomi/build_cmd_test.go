@@ -120,8 +120,8 @@ struct Settings
 end
 
 fn boot(startup: Startup) -> Result<Settings, String>
-  io.print(Map.get(startup.env, "NOMI_BUILD_TEST"))
-  io.print(startup.args)
+  io.print(Map.get(Startup.env(startup), "NOMI_BUILD_TEST"))
+  io.print(Startup.args(startup))
   Ok(Settings{name: "app"})
 end
 

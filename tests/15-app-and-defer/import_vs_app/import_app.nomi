@@ -11,7 +11,7 @@ pub struct ImportApp
     clock: Clock
 end
 
-pub fn boot() -> Result<ImportApp, String>
+pub fn boot(_startup: Startup) -> Result<ImportApp, String>
     Ok(ImportApp{clock: FakeClock{at: Instant.from_seconds(1234)}})
 end
 
