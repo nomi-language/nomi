@@ -22,10 +22,10 @@ import (
 // Arguments are evaluated as written (spec §8 *Evaluation order*; callPlan's
 // order), which is not the order of their slots:
 //
-//	TaskPool.new(shutdown_timeout: D, max_running: 4)
-//	  written    shutdown_timeout, max_running
-//	  evaluation shutdown_timeout, max_running
-//	  SLOT       max_running, shutdown_timeout   (std declares max_running first)
+//	Owner.new(restart: R, shutdown_timeout: D)
+//	  written    restart, shutdown_timeout
+//	  evaluation restart, shutdown_timeout
+//	  SLOT       shutdown_timeout, restart   (std declares shutdown_timeout first)
 //
 // So a caller cannot lower the arguments in slot order: that would differ on
 // any call whose named arguments are effectful. It walks `plan.order` and
@@ -34,8 +34,7 @@ import (
 // # Two restrictions, both refusals rather than guesses
 //
 //  1. A HOLE NEEDS A DEFAULT. Named arguments can leave a HOLE —
-//     `TaskPool.new(restart: R, max_running: 1)` claims slots 0 and 2 — and
-//     the tour's concurrency chapter writes exactly that hole. A hole over a
+//     `Owner.new(restart: R)` claims slot 1 and not slot 0. A hole over a
 //     parameter with a DEFAULT is filled as any omitted slot is, by a per-slot
 //     accessor built in the DECLARING module's gen. See stdslotfill.go.
 //

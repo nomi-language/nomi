@@ -9,7 +9,7 @@ import (
 	"github.com/nomi-language/nomi/rt"
 )
 
-// When the program starts draining its supervisors, a listening server
+// When the program starts draining its owners, a listening server
 // shuts down as Go's Server.Shutdown does: it stops accepting at once, and
 // a request it already took runs to its end and is answered. Before
 // rt.OnDrain the drain only canceled tasks at the end of its budget, and

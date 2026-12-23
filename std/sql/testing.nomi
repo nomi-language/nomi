@@ -20,7 +20,7 @@ import
     results.Result.{self, Err, Ok}
     sql.{self, Conn, ConstraintKind, Dialect, Row, Sql, Statement, Value}
     strings.String
-    tasks.{ActorOwner, Task}
+    tasks.{Owner, Task}
     unit.Unit
 end
 
@@ -60,8 +60,7 @@ pub opaque struct Fake
 
     /// A fake connection with nothing recorded. By default it calls itself
     /// `Dialect.Other("fake")` and responds to every statement with no rows.
-    /// It keeps its record in an actor under `owner`, a `concurrent`
-    /// block's scope or a supervisor, and once the owner has ended it is
+    /// It keeps its record in an actor under `owner`, and once the owner has ended it is
     /// closed and its record is empty.
     //! rows: List<Row> = [Row.new("SELECT 1 AS n", [("n", Value.Int(1))])]
     //!
@@ -73,7 +72,7 @@ pub opaque struct Fake
     //! end
     //
     pub fn new(
-        owner:   ActorOwner,
+        owner:   Owner,
         answer:  (Statement, List<Statement>) -> Result<List<Row>, sql.Error> = answer_nothing,
         dialect: Dialect = Dialect.Other("fake"),
     ) -> Fake

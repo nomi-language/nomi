@@ -71,8 +71,7 @@ import
     results.Result.{self, Err, Ok}
     secret.Secret
     strings.String
-    supervisors.TaskPool
-    tasks.{Scope, Task}
+    tasks.{Owner, Task}
     timer
     tls
     unit.Unit
@@ -2659,8 +2658,7 @@ pub fn listen(server: Server = Server{}) -> Result<Listener, Error>
 end
 
 /// Serves each request `listener` receives with `handler`, each as a task
-/// of `pool`, so its `max_running` bounds the requests served at once.
-/// Returns when the calling task is stopped, as at shutdown, after
+/// of `owner`. Returns when the calling task is stopped, as at shutdown, after
 /// shutting the listener down.
 ///
 /// A handler that has not returned within the server's `request_timeout`
@@ -2668,24 +2666,24 @@ end
 /// `timeout` middleware. The response a handler returns is written after,
 /// with no bound but `write_timeout`, so a long download or a WebSocket
 /// outlives `request_timeout`. The request's task is stopped when the
-/// client goes away. A handler that traps sends a 500. Use a pool that
+/// client goes away. A handler that traps sends a 500. Use an owner that
 /// does not restart its tasks (`Restart.Temporary`, the default); a
 /// restarted handler sends nothing.
 ///
 /// When the program shuts down, at a signal or when `main` returns, the
 /// server stops accepting at once, as `Listener.shutdown` does. The
 /// requests it took run to their end, for up to the server's
-/// `shutdown_timeout` and the pool's, and then `serve` returns.
-pub fn serve(listener: Listener, handler: Handler, pool: TaskPool) -> Unit
+/// `shutdown_timeout` and the owner's, and then `serve` returns.
+pub fn serve(listener: Listener, handler: Handler, owner: Owner) -> Unit
     defer Listener.shutdown(listener)
-    accept(listener, handler, pool)
+    accept(listener, handler, owner)
 end
 
-fn accept(listener: Listener, handler: Handler, pool: TaskPool) -> Unit
+fn accept(listener: Listener, handler: Handler, owner: Owner) -> Unit
     case host.next(listener.handle)
         Some(incoming) ->
-            _ = Task.spawn(pool, fn -> answer(listener, incoming, handler))
-            accept(listener, handler, pool)
+            _ = Task.spawn(owner, fn -> answer(listener, incoming, handler))
+            accept(listener, handler, owner)
 
         None ->
             Unit
@@ -5528,9 +5526,9 @@ end
 
 /// Serves each request `listener` receives with `handler`, each as a task
 /// of a `concurrent` block of its own, and returns once the listener shuts
-/// down and every request it took is served. For a server with no task
-/// pool, as in a test; a program's server uses `serve` and a pool, whose
-/// `max_running` bounds the requests in flight.
+/// down and every request it took is served. For a server that lives as
+/// long as a block, as in a test; a program's server uses `serve` and an
+/// owner `boot` made.
 pub fn serve_here(listener: Listener, handler: Handler) -> Unit
     concurrent scope
         take_requests(scope, listener, handler)
@@ -5539,7 +5537,7 @@ end
 
 // Starts a task of scope's block for each request listener takes, until it
 // shuts down. The block waits for them at its end.
-fn take_requests(scope: Scope, listener: Listener, handler: Handler) -> Unit
+fn take_requests(scope: Owner, listener: Listener, handler: Handler) -> Unit
     case host.next(listener.handle)
         Some(incoming) ->
             _ = Task.spawn(scope, fn -> answer(listener, incoming, handler))

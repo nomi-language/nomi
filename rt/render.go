@@ -464,9 +464,8 @@ func shapeText(v any, hook DebugHook, display bool) (string, error) {
 		// A function held in a tuple or record part.
 		return FunctionInspectText(), nil
 	case Opaque:
-		// A value kind with no declaration to render: a task (`<task>`), a
-		// Supervisor. Its placeholder is the
-		// one its values: row prints.
+		// A value kind with no declaration to render: a task (`<task>`). Its
+		// placeholder is the one its values: row prints.
 		return t.OpaqueText(), nil
 	}
 	if name, ok := HostTypeName(v); ok {

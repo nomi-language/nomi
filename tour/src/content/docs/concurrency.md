@@ -177,8 +177,8 @@ for an owner to look after.
   body returns `Unit`, and the block waits for it at its end.
 - `return`, `try`, `break` and `continue` in the block leave the block, as in
   a lambda, not the function around it.
-- A function that starts tasks for its caller's block takes the scope as a
-  parameter, `scope: Scope`.
+- A function that starts tasks for its caller's block takes the block's
+  owner as a parameter, `scope: Owner`.
 
 Spec: [`concurrent` and tasks](/spec/concurrency/#concurrent-and-tasks),
 [Static guarantees](/spec/concurrency/#static-guarantees).
@@ -537,7 +537,7 @@ Spec: [Streams](/spec/concurrency/#streams).
 | The first result, or the first few | `Task.map` with `ordered: False` |
 | A time limit | `timer.with_timeout` |
 | Values from one task as it makes them | `Stream.new` |
-| Work that goes on after you return | A task pool ([Background Work](/background-work/)) |
+| Work that goes on after you return | A task on an owner made in `boot` ([Background Work](/background-work/)) |
 | State that changes while the program runs | An actor ([Shared State](/shared-state/)) |
 
 [Background Work](/background-work/) is next. It shows how to start a task

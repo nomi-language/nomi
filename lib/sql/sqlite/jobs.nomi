@@ -6,7 +6,7 @@
 //#
 //# ```nomi
 //# fn boot() -> Result<App, String>
-//#     workers = Supervisor.new()
+//#     workers = Owner.new()
 //#     db = sqlite.open(workers, "app.db") |> try Result.map_err(fn e -> "${e}")
 //#     defer on error sql.close_quietly(db)
 //#     store = sqlite::jobs.store(workers, db) |> try Result.map_err(fn e -> "${e}")
@@ -51,7 +51,7 @@ import
     std::jobs.{Claimed, Enqueued, JobId, JobStore, NewJob, Settled}
     std::json.Json
     std::sql.{self, Conn, Row, Sql, Statement}
-    std::tasks.ActorOwner
+    std::tasks.Owner
 end
 
 embed schema `jobs_schema.sql`
@@ -59,13 +59,13 @@ embed schema `jobs_schema.sql`
 /// A job store in the `nomi_jobs` table of the database `db` is connected
 /// to. Finished jobs are deleted once they are older than `retention`. The
 /// actor that wakes the workers watching the store runs under `owner`, so
-/// build the store in boot, under a supervisor, before the workers.
+/// build the store in boot, on the app's owner, before the workers.
 ///
 /// It checks `db` first, and is an error naming the table that is missing
 /// when `nomi_jobs` or `nomi_jobs_schedules` is: `install`, or `jobs_schema.sql`
 /// run as a migration, creates them.
 pub fn store(
-    owner:     ActorOwner,
+    owner:     Owner,
     db:        Conn,
     retention: Duration = Duration.hours(24 * 7),
 ) -> Result<JobStore, sql.Error>
@@ -292,7 +292,7 @@ impl JobStore for Table
         Conn.exec(t.db, statement)
     end
 
-    fn watch(t: Table, owner: ActorOwner, wake: () -> Unit) -> Unit
+    fn watch(t: Table, owner: Owner, wake: () -> Unit) -> Unit
         _ = owner
         _ = Actor.send(t.watchers, fn wakes -> wakes + [wake])
     end

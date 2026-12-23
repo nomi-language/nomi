@@ -1,14 +1,13 @@
 package rt
 
 import (
-	"context"
 	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
 )
 
-// The tasks an owner serves a queue with (`ActorOwner.serve`), and the order the
+// The tasks an owner serves a queue with (OwnerServe), and the order the
 // owner closes them in as it ends. A block's end (ScopeFinish) and the
 // supervisors' drain (drainSupervisors) both end them through one servers
 // set: a block's own, or the supervisor registry's, which holds the served
@@ -41,9 +40,9 @@ import (
 //
 // # An actor's helpers
 //
-// A task served under `Actor.as_owner(actor)` (ActorOwnerOf) belongs to that
+// What is started on `Actor.as_owner(actor)` (OwnerOfActor) belongs to that
 // actor, its parent: a connection a pool opens on a caller's task, long
-// after the pool started. It is listed in the parent's set, and in the
+// after the pool started, or a task the pool starts for itself. It is listed in the parent's set, and in the
 // close order it sits at the parent's place, not at its own start: the set
 // closes the parent's helpers just before the parent, the one started last
 // first, whenever they were started. closeNext walks down from the actor
@@ -52,8 +51,13 @@ import (
 // connection opened during `main` still serves the worker that `main`
 // started before it, whose `on_stop` function goes through the pool.
 //
+// A helper is an actor, a stream's producer or a task `Task.spawn` started.
+// A task reads no queue the set could close, so closing it cancels it, and
+// it sits in the close order as an actor does: it runs until its parent is
+// about to close, not until the owner's other tasks have ended.
+//
 // Once the first actor closes, the set starts nothing more of its own: a
-// serve then answers false, and std's `ActorOwner.serve` runs `ended` at once,
+// serve then answers false, and std's `Owner.serve` runs `ended` at once,
 // as on an owner that has ended. So an actor's `on_stop` function that
 // starts an actor adds no step to the end. A helper of an actor the set
 // has not closed still starts, since it closes before that actor and the
@@ -80,29 +84,26 @@ import (
 // other task sends, a helper among them, is no run's and still arrives.
 //
 // A restarted actor keeps its place: its entry is made once, at
-// `ActorOwner.serve`, and lives until its task ends for good.
+// `Actor.new`, and lives until its task ends for good.
 
 // serveStarts numbers each served task as it starts, across the program.
 var serveStarts atomic.Uint64
 
-// server is one served task: its queue, whether the queue is an actor's
-// inbox, the task's end, and what stops it.
+// server is one task an owner closes as it ends: its queue, whether the
+// queue is an actor's inbox, the owner, and the task's end.
 type server struct {
 	// at orders the task's start among every served task's.
-	at    uint64
+	at uint64
+	// q is the queue the task reads, nil for a task `Task.spawn` started on
+	// an actor's owner.
 	q     *queue
 	actor bool
-	// in is the set that lists the task.
-	in *servers
+	// owner is what the task runs on, and in the set that lists it.
+	owner owner
+	in    *servers
 	// task is the task's end, which settles when it has ended for good.
 	task *taskEnd
-	// cancel stops the task; nil for a block's, which the block cancels.
-	cancel context.CancelFunc
-	// group is the supervisor the task runs under, nil for a block's.
-	group *supervisor
-	// scope is the block the task runs in, nil for a supervisor's.
-	scope *blockScope
-	// closed says the owner closed q as it ended, or the parent's run that
+	// closed says the owner closed the task (close) as it ended, or the parent's run that
 	// started the task ended, so a supervisor does not start the task again
 	// (runWithRestarts).
 	closed atomic.Bool
@@ -121,18 +122,22 @@ type server struct {
 	// its own queue with a delay that are still pending (pend). Guarded by
 	// in.mu.
 	after map[*time.Timer]struct{}
+	// spawned counts the tasks `Task.spawn` started on this actor's owner.
+	spawned spawnCount
 }
 
-// servesActor reports whether e's task serves an actor's inbox. Such a task
-// is no ordinary task of its supervisor: a flush and the drain's grace
-// period do not wait for it (supervisor.ordinary). A nil e, a task that serves no queue,
+// closesLast reports whether e's task closes with the actors, after its
+// owner's other tasks have ended: an actor's, and a task of an actor's
+// owner. Such a task is no ordinary task of its supervisor: the drain's
+// grace period does not wait for it (supervisor.ordinary). A stream's
+// producer closes first, and a nil e, a task its owner does not close,
 // never does.
-func (e *server) servesActor() bool {
-	return e != nil && e.actor
+func (e *server) closesLast() bool {
+	return e != nil && (e.actor || e.q == nil)
 }
 
-// closedByOwner reports whether e's owner closed its queue as it ended. A
-// nil e, a task that serves no queue, never is.
+// closedByOwner reports whether e's owner closed it as it ended. A nil e, a
+// task its owner does not close, never is.
 func (e *server) closedByOwner() bool {
 	return e != nil && e.closed.Load()
 }
@@ -155,50 +160,52 @@ type servers struct {
 	closing bool
 }
 
-// start lists the task spawn starts, serving q, an actor's inbox when
-// actor says so, as a helper of parent when parent is not nil. spawn
-// starts the task and fills e's task, cancel and group or scope, and
+// start lists the task spawn starts on o, reading inbox, or no queue for a
+// zero Closer, as a helper of o's actor when it has one. spawn
+// starts the task and fills e's task, and
 // answers false when the owner has ended and it started nothing. start
 // answers false, starting nothing, once the actors have begun to close,
 // unless parent is an actor the set has not closed, and for a parent that
 // has closed or ended. The task removes e when it ends for good (remove).
-func (s *servers) start(q *queue, actor bool, parent *server, spawn func(e *server) bool) bool {
+func (s *servers) start(o Owner, inbox Closer, spawn func(e *server) bool) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	q, parent := inbox.q, o.actor
 	if parent != nil {
-		if parent.in != s {
-			Trap("ActorOwner.serve: an actor's helper is served by another owner than the actor")
-		}
 		if parent.ended || parent.closed.Load() {
 			return false
 		}
 	} else if s.closing {
 		return false
 	}
-	e := &server{at: serveStarts.Add(1), q: q, actor: actor, in: s, parent: parent}
+	e := &server{at: serveStarts.Add(1), q: q, actor: inbox.actor, owner: o.o, in: s, parent: parent}
 	if parent != nil {
 		e.parentRun = parent.run
 	}
-	// Stored before the task starts: its body may ask at once which task
-	// serves q (queue.runOf, ActorOwnerOf), and then waits for s.mu, so it
-	// reads e as spawn left it.
-	q.served.Store(e)
+	if q != nil {
+		// Stored before the task starts: its body may ask at once which task
+		// serves q (OwnerOfActor, and queue.runOf, which waits for s.mu and
+		// so reads e as spawn left it).
+		q.served.Store(e)
+	}
 	if !spawn(e) {
-		q.served.Store(nil)
+		if q != nil {
+			q.served.Store(nil)
+		}
 		return false
 	}
 	s.list = append(s.list, e)
-	if s.fed {
+	if q != nil && s.fed {
 		q.feedUntilClosed()
 	}
-	if !actor && s.streamsClosed {
-		e.closeQueue()
+	if !e.closesLast() && s.streamsClosed {
+		e.close()
 	}
 	return true
 }
 
 // remove takes e out once its task has ended for good, and closes the
-// queues of the helpers it has left. Its queue no longer counts as fed: the
+// helpers it has left. Its queue no longer counts as fed: the
 // drain will not close it.
 func (s *servers) remove(e *server) {
 	s.mu.Lock()
@@ -208,13 +215,13 @@ func (s *servers) remove(e *server) {
 	e.ended = true
 	helpers := s.helpersOf(e, ^uint64(0))
 	woke := s.dropRun(e)
-	if s.fed {
+	if e.q != nil && s.fed {
 		e.q.stopFeeding()
 	}
 	s.mu.Unlock()
 	releasePuts(woke)
 	for _, h := range helpers {
-		h.closeQueue()
+		h.close()
 	}
 }
 
@@ -232,7 +239,7 @@ func (s *servers) endRun(e *server) {
 	s.mu.Unlock()
 	releasePuts(woke)
 	for _, h := range helpers {
-		h.closeQueue()
+		h.close()
 	}
 }
 
@@ -272,6 +279,9 @@ func (s *servers) dropRun(e *server) []*waitEntry {
 		}
 	}
 	e.after = nil
+	if e.q == nil {
+		return nil
+	}
 	return e.q.dropRunMessages()
 }
 
@@ -301,18 +311,18 @@ func (s *servers) closeStreams() []*server {
 	s.streamsClosed = true
 	var streams []*server
 	for _, e := range s.list {
-		if !e.actor {
+		if !e.closesLast() {
 			streams = append(streams, e)
 		}
 	}
 	s.mu.Unlock()
 	for _, e := range streams {
-		e.closeQueue()
+		e.close()
 	}
 	return streams
 }
 
-// closeNext closes the inbox of the next actor in the close order of those
+// closeNext closes the next task in the close order of those
 // the owner has not closed, and answers it, or nil when none is left: the
 // actor started last among the owner's own, or, while it has a helper
 // open, its helper started last, and so on down. From the first call on,
@@ -333,70 +343,45 @@ func (s *servers) closeNext() *server {
 	}
 	s.mu.Unlock()
 	if next != nil {
-		next.closeQueue()
+		next.close()
 	}
 	return next
 }
 
-// lastOpen answers the actor started last of those parent's helpers, or
-// the owner's own for a nil parent, that the owner has not closed, or nil.
+// lastOpen answers the task started last of parent's helpers, or of the
+// owner's own for a nil parent, that closes with the actors and that the
+// owner has not closed, or nil.
 // Called with s.mu held.
 func (s *servers) lastOpen(parent *server) *server {
 	var last *server
 	for _, e := range s.list {
-		if e.actor && e.parent == parent && !e.closed.Load() && (last == nil || e.at > last.at) {
+		if e.closesLast() && e.parent == parent && !e.closed.Load() && (last == nil || e.at > last.at) {
 			last = e
 		}
 	}
 	return last
 }
 
-// actors answers the actors still listed.
-func (s *servers) actors() []*server {
+// last answers the tasks still listed that close with the actors.
+func (s *servers) last() []*server {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var out []*server
 	for _, e := range s.list {
-		if e.actor {
+		if e.closesLast() {
 			out = append(out, e)
 		}
 	}
 	return out
 }
 
-// closeQueue closes e's queue for its owner.
-func (e *server) closeQueue() {
+// close ends e's task for its owner: it closes the queue the task reads,
+// or cancels a task that reads none.
+func (e *server) close() {
 	e.closed.Store(true)
+	if e.q == nil {
+		e.task.cancel()
+		return
+	}
 	e.q.close()
-}
-
-// ActorOwnerOf answers the owner the actor whose inbox actor closes runs
-// under, a Scope or a Supervisor, for `Actor.as_owner(actor)`'s
-// `ActorOwner.serve`, and whether the actor is open: started, not ended for
-// good and not closed by its owner. A task started under that owner with
-// actor as its parent (ScopeServe, SupervisorServe) is the actor's helper.
-func ActorOwnerOf(actor Closer) (owner any, open bool) {
-	e := actor.server()
-	if e == nil {
-		return nil, false
-	}
-	e.in.mu.Lock()
-	open = !e.ended && !e.closed.Load()
-	e.in.mu.Unlock()
-	if e.group != nil {
-		return Supervisor{s: e.group}, open
-	}
-	return Scope{s: e.scope}, open
-}
-
-// server is the served task of the actor whose inbox c closes, or nil for
-// a zero Closer, which names no actor, and for an actor never started.
-func (c Closer) server() *server {
-	if c.q == nil {
-		return nil
-	}
-	if !c.actor {
-		Trap("ActorOwner.serve: a stream's queue names no actor to belong to")
-	}
-	return c.q.served.Load()
 }

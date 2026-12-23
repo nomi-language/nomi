@@ -15,12 +15,12 @@ import
     std::jobs.{self, Failure, Job, JobStore, Worker}
     std::json.{FromJson, ToJson}
     std::sql.{self, Conn, Sql}
-    std::supervisors.Supervisor
+    std::tasks.Owner
     sqlite
 end
 
 pub struct App
-    workers: Supervisor
+    workers: Owner
     db:      Conn
     store:   JobStore
     worker:  Worker
@@ -36,7 +36,7 @@ derive FromJson for NotifyArgs
 once notify_job = Job.new("notify", notify)
 
 pub fn boot() -> Result<App, String>
-    workers = Supervisor.new()
+    workers = Owner.new()
     db = sqlite.open(workers, "app.db") |> try Result.map_err(fn e -> "${e}")
     defer on error sql.close_quietly(db)
     sqlite::jobs.install(db) |> try Result.map_err(fn e -> "${e}")
@@ -77,7 +77,7 @@ end
   `nomi_jobs` of the database `db` is connected to. An enqueue writes on
   the `Conn` it is given, so the job exists only if that transaction
   commits. `owner` runs the actor that wakes the workers, so the store is
-  built in boot, under a supervisor, before the workers start.
+  built in boot, on the app's owner, before the workers start.
 - `jobs_schema.sql` is the tables and their indexes, for a project's
   migrations to copy. `sqlite::jobs.install(conn)` runs it; every statement
   in it is `IF NOT EXISTS`, so it is safe on tables that already exist.

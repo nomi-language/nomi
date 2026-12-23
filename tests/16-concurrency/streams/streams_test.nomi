@@ -8,7 +8,7 @@ import
     std::duration.Duration
     std::instant.Monotonic
     std::streams.{Emitter, Stream}
-    std::tasks.{ActorOwner, Outcome, Task}
+    std::tasks.{Outcome, Owner, Task}
     std::testing.Clock
     std::timer
     app.{self, Config}
@@ -260,18 +260,18 @@ group "with a virtual clock"
     end
 end
 
-group "under a supervisor"
+group "on an app's owner"
     clock Clock.Virtual
 
     boot app.boot()
 
-    test "a supervisor's stream hands over its values and ends"
+    test "its stream hands over its values and ends"
         stream = Stream.new(Config.workers, fn emit -> emit_all(emit, ["a", "b"]))
         assert Iter.to_list(stream) == ["a", "b"]
         assert Stream.next(stream) == None
     end
 
-    test "stop cancels a supervisor's producer"
+    test "stop cancels its producer"
         stream = Stream.new(Config.workers, buffer: 1, fn emit -> count_from(emit, 1))
         assert Stream.next(stream) == Some(1)
         Stream.stop(stream)
@@ -293,6 +293,6 @@ fn note(notes: Actor<String>, text: String) -> Unit
     _ = Actor.send(notes, fn _ -> text)
 end
 
-fn keep(owner: ActorOwner) -> ActorOwner
+fn keep(owner: Owner) -> Owner
     owner
 end

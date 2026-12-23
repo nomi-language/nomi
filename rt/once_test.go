@@ -255,9 +255,9 @@ func TestOnceCellRHSReadsBootsPublicationNotTheForcersRebinds(t *testing.T) {
 
 	ResetSupervisors()
 	defer ResetSupervisors()
-	sup := newTestPool(EnterBoot(rebound), 1, Duration(time.Second))
+	sup := newTestOwner(EnterBoot(rebound), Duration(time.Second))
 	supervised := make(chan string, 1)
-	_ = TaskPoolSpawn(rebound, Site{}, sup, func(tf *Frame) Unit {
+	_ = OwnerSpawn(rebound, Site{}, sup, func(tf *Frame) Unit {
 		supervised <- read(tf)
 		return Unit{}
 	})

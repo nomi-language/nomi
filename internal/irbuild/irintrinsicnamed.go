@@ -65,8 +65,8 @@ func (bl *irScalarBuilder) namedIntrinsicCall(t *ast.Call, fa *ast.FieldAccess) 
 	names := make([]string, len(params))
 	for i, p := range params {
 		if p.Destructure != nil {
-			// namedIntrinsic answers only std's Task, Slot, Scope,
-			// Supervisor and Reader functions, none
+			// namedIntrinsic answers only std's Task, Slot, Owner
+			// and Reader functions, none
 			// of which takes a destructuring parameter.
 			panic("irbuild: a named intrinsic with a destructuring parameter: " + fa.Field.Name)
 		}

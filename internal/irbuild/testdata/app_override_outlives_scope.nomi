@@ -2,8 +2,7 @@ import
     std::actors.Actor
     std::duration.Duration
     std::io
-    std::supervisors.{Supervisor, TaskPool}
-    std::tasks.{Scope, Task}
+    std::tasks.{Owner, Task}
     std::timer
 end
 
@@ -17,15 +16,15 @@ end
 // Each line below is a producer that reads the override after the scope ends,
 // plus two controls.
 struct Cfg
-    audit: TaskPool
+    audit: Owner
     done:  Actor<List<String>>
     tag:   String
 end
 
 fn boot() -> Result<Cfg, String>
     Ok(Cfg{
-        audit: TaskPool.new(max_running: 4),
-        done:  Actor.new(Supervisor.new(), []),
+        audit: Owner.new(),
+        done:  Actor.new(Owner.new(), []),
         tag:   "root",
     })
 end
@@ -73,7 +72,7 @@ fn task_body() -> String
     Cfg.tag
 end
 
-fn spawn_and_return(scope: Scope) -> Task<String>
+fn spawn_and_return(scope: Owner) -> Task<String>
     with Cfg.tag = "handler-override"
     Task.spawn(scope, fn -> task_body())
 end
@@ -91,7 +90,7 @@ fn task_each(_n: Int) -> String
     Cfg.tag
 end
 
-fn spawn_each_and_return(scope: Scope) -> List<Task<String>>
+fn spawn_each_and_return(scope: Owner) -> List<Task<String>>
     with Cfg.tag = "handler-override"
     [1] |> Iter.map(fn n -> Task.spawn(scope, fn -> task_each(n))) |> Iter.to_list()
 end
@@ -147,11 +146,11 @@ end
 
 fn main() -> Unit
     supervisor_spawn()
-    TaskPool.flush(Cfg.audit)
+    Owner.flush(Cfg.audit)
     drain("Task.spawn on a pool")
 
     supervisor_spawn_all()
-    TaskPool.flush(Cfg.audit)
+    Owner.flush(Cfg.audit)
     drain("Task.spawn on a pool per item")
 
     io.print("Task.spawn out of scope = ${task_outlives_scope()}")

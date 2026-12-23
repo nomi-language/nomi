@@ -188,7 +188,7 @@ end
 ```
 
 Every call under it sees the new value, and so does every task started
-there, in a `concurrent` block or on a task pool. When `handle` ends,
+there, in a `concurrent` block or on an owner from `boot`. When `handle` ends,
 the field is back to what it was.
 
 <div class="tour-details">
@@ -312,7 +312,7 @@ function fails after that line, through a `try`, a `return` of `Err` or
 `None`, or a trap:
 
 ```nomi
-fn open(owner: ActorOwner, path: String) -> Result<SqliteStore, sql.Error>
+fn open(owner: Owner, path: String) -> Result<SqliteStore, sql.Error>
     conn = try sqlite.open(owner, path)
     defer on error sql.close_quietly(conn)
     _ = try Conn.exec(conn, Sql"CREATE TABLE IF NOT EXISTS notes (body TEXT)")

@@ -52,7 +52,7 @@ import (
 // body compiled WithEntryCounts) and the run did not end in a machine
 // refusal (vmRefused). Whatever else ends the run is the body's answer on
 // the probe's made-up arguments: a trap, an `Err`, a `todo`, the step or
-// call-depth limit, waiting on a reply nothing sends, Supervisor.new
+// call-depth limit, waiting on a reply nothing sends, Owner.new
 // outside boot, a boot that returns `Err`, or a fault on a field the probe
 // could not build. The bytecode compiler never fails (a construct it cannot
 // run compiles to a refusal raised on arrival), so entry alone is not
@@ -1134,7 +1134,7 @@ func (w *vmProbeWatch) entered(fn *ir.Func) bool {
 }
 
 // vmProbe runs one member: a boot the way a program or a test group starts
-// it, on a boot frame where Supervisor.new is legal, and any other function on
+// it, on a boot frame where Owner.new is legal, and any other function on
 // each synthesized argument vector until one runs. w sees the machine, and
 // ctx's end stops the probe (vmInBubble).
 func vmProbe(ctx context.Context, e vmProbeEntry, w *vmProbeWatch) vmProbeResult {
@@ -1647,19 +1647,19 @@ func vmFirstWords(s string, n int) string {
 }
 
 // vmHandleLeaves are values no literal in a retained body's parameters
-// builds: an idle TaskPool, which std's flush bodies receive, an empty
+// builds: an idle Owner, which std's flush bodies receive, an empty
 // Map, which a generic body handing its parameters to Map.get receives as
 // both the map and the key, an empty Reader and standard output, which
 // std/io's stream bodies hand to their host calls, and a File that is not
 // open, which File's bodies hand to theirs (each answers Closed). A `Type<T>`
 // witness is typed per parameter (vmLeafForType).
 //
-// Each is a vmBuildLeaf, built where the probe runs: the pool joins
-// rt's supervisor registry, and a probe in a virtual-time bubble
+// Each is a vmBuildLeaf, built where the probe runs: the owner joins
+// rt's registry, and a probe in a virtual-time bubble
 // (vmInBubble) must hold one its own bubble created and drains.
 func vmHandleLeaves() []any {
 	return []any{
-		vmBuildLeaf(vm.IdleTaskPool),
+		vmBuildLeaf(vm.IdleOwner),
 		vmBuildLeaf(vmEmptyMap),
 		vmBuildLeaf(func() any { return rt.ReaderFromText("") }),
 		vmBuildLeaf(func() any { return rt.IOStdout() }),

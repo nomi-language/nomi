@@ -156,7 +156,7 @@ var (
 	stdFragmentType = StdType{Module: "std/literals", Name: "Fragment"}
 	stdDebugType    = StdType{Module: "std/debug", Name: "Debug"}
 	stdTaskType     = StdType{Module: "std/tasks", Name: "Task"}
-	stdScopeType    = StdType{Module: "std/tasks", Name: "Scope"}
+	stdOwnerType    = StdType{Module: "std/tasks", Name: "Owner"}
 )
 
 // StdRuleTypes is every std type a checker rule or hint reads a checked
@@ -168,7 +168,7 @@ func StdRuleTypes() []StdType {
 		stdResultType, stdOptionType, stdBoolType, stdRangeType, stdVectorType,
 		stdIterType, stdDistinctType, stdStructType, stdToJsonType, stdFromJsonType,
 		stdLocalizeType, stdFragmentType, stdDebugType, stdRouteType, stdSetType,
-		stdTaskType, stdScopeType, stdTaskOwnerType, stdActorOwnerType, stdSupervisorType, stdTaskPoolType,
+		stdTaskType, stdOwnerType,
 	}
 	for t := range rangeOwners {
 		out = append(out, t)

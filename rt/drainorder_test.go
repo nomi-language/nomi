@@ -48,17 +48,25 @@ type testActor struct {
 }
 
 // serveActor starts a testActor under sup. handle and stopped may be nil.
-func serveActor(t *testing.T, fr *Frame, sup Supervisor, name string, log *closeLog, handle func(*Frame, any), stopped func(*Frame)) *testActor {
+func serveActor(t *testing.T, fr *Frame, sup Owner, name string, log *closeLog, handle func(*Frame, any), stopped func(*Frame)) *testActor {
 	t.Helper()
 	return serveUnder(t, fr, sup, Closer{}, name, log, handle, stopped)
 }
 
+// under is the owner of the actor of names, or o for a zero Closer.
+func under(o Owner, of Closer) Owner {
+	if of.q == nil {
+		return o
+	}
+	return OwnerOfActor(of)
+}
+
 // serveUnder starts a testActor under sup as a helper of the actor of
 // names, or as one of the supervisor's own for a zero Closer.
-func serveUnder(t *testing.T, fr *Frame, sup Supervisor, of Closer, name string, log *closeLog, handle func(*Frame, any), stopped func(*Frame)) *testActor {
+func serveUnder(t *testing.T, fr *Frame, sup Owner, of Closer, name string, log *closeLog, handle func(*Frame, any), stopped func(*Frame)) *testActor {
 	t.Helper()
 	a := &testActor{name: name, inbox: newQueue(4)}
-	if !SupervisorServe(fr, Site{}, sup, of, a.closer(), a.body(log, handle, stopped), nil) {
+	if !OwnerServe(fr, Site{}, under(sup, of), a.closer(), a.body(log, handle, stopped), nil) {
 		t.Fatalf("the supervisor refused to serve %s", name)
 	}
 	a.srv = a.inbox.served.Load()
@@ -70,7 +78,7 @@ func serveUnder(t *testing.T, fr *Frame, sup Supervisor, of Closer, name string,
 func scopeActor(t *testing.T, fr *Frame, of Closer, name string, log *closeLog) *testActor {
 	t.Helper()
 	a := &testActor{name: name, inbox: newQueue(4)}
-	if !ScopeServe(fr, Site{}, ScopeOf(fr), of, a.closer(), a.body(log, nil, nil)) {
+	if !OwnerServe(fr, Site{}, under(ScopeOwner(fr), of), a.closer(), a.body(log, nil, nil), nil) {
 		t.Fatalf("the block refused to serve %s", name)
 	}
 	a.srv = a.inbox.served.Load()
@@ -102,8 +110,10 @@ func (a *testActor) body(log *closeLog, handle func(*Frame, any), stopped func(*
 }
 
 // ended reports whether a's task has ended for good.
-func (a *testActor) ended() bool {
-	l := &a.srv.task.end
+func (a *testActor) ended() bool { return hasEnded(a.srv.task) }
+
+func hasEnded(t *taskEnd) bool {
+	l := &t.end
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	return l.count == 0
@@ -116,8 +126,8 @@ func (a *testActor) ended() bool {
 func TestDrain_ActorsCloseInReverseOrderOfStartAcrossSupervisors(t *testing.T) {
 	fr, cleanup := supervisorFixture(t)
 	defer cleanup()
-	first := newTestSupervisor(fr, Duration(5*time.Second))
-	second := newTestSupervisor(fr, Duration(5*time.Second))
+	first := newTestOwner(fr, Duration(5*time.Second))
+	second := newTestOwner(fr, Duration(5*time.Second))
 
 	var log closeLog
 	var actors []*testActor
@@ -176,8 +186,8 @@ func TestDrain_ActorsCloseInReverseOrderOfStartAcrossSupervisors(t *testing.T) {
 func TestDrain_AStoppedFunctionCallsAnEarlierActor(t *testing.T) {
 	fr, cleanup := supervisorFixture(t)
 	defer cleanup()
-	queues := newTestSupervisor(fr, Duration(5*time.Second))
-	workers := newTestSupervisor(fr, Duration(5*time.Second))
+	queues := newTestOwner(fr, Duration(5*time.Second))
+	workers := newTestOwner(fr, Duration(5*time.Second))
 
 	var log closeLog
 	queue := serveActor(t, fr, queues, "queue", &log, func(f *Frame, v any) {
@@ -197,7 +207,7 @@ func TestDrain_AStoppedFunctionCallsAnEarlierActor(t *testing.T) {
 			}
 			answered++
 		}
-		servedLate = SupervisorServe(f, Site{}, workers, Closer{}, Closer{q: newQueue(1), actor: true}, func(*Frame) Unit { return Unit{} }, nil)
+		servedLate = OwnerServe(f, Site{}, workers, Closer{q: newQueue(1), actor: true}, func(*Frame) Unit { return Unit{} }, nil)
 	})
 
 	DrainSupervisors()
@@ -219,8 +229,8 @@ func TestDrain_AStoppedFunctionCallsAnEarlierActor(t *testing.T) {
 func TestDrain_AnOrdinaryTaskCallsAnActorInItsGrace(t *testing.T) {
 	fr, cleanup := supervisorFixture(t)
 	defer cleanup()
-	sup := newTestSupervisor(fr, Duration(5*time.Second))
-	pool := newTestPool(fr, 1, Duration(5*time.Second))
+	sup := newTestOwner(fr, Duration(5*time.Second))
+	pool := newTestOwner(fr, Duration(5*time.Second))
 
 	var log closeLog
 	actor := serveActor(t, fr, sup, "actor", &log, func(f *Frame, v any) {
@@ -230,7 +240,7 @@ func TestDrain_AnOrdinaryTaskCallsAnActorInItsGrace(t *testing.T) {
 	draining := make(chan struct{})
 	OnDrain(func() { close(draining) })
 	answered := false
-	TaskPoolSpawn(fr, Site{}, pool, func(f *Frame) Unit {
+	OwnerSpawn(fr, Site{}, pool, func(f *Frame) Unit {
 		<-draining
 		reply := newQueue(1)
 		if testPut(f, Site{}, actor.inbox, reply) {
@@ -253,7 +263,7 @@ func TestDrain_AnOrdinaryTaskCallsAnActorInItsGrace(t *testing.T) {
 func TestDrain_AStuckActorIsCanceledAtTheBound(t *testing.T) {
 	fr, cleanup := supervisorFixture(t)
 	defer cleanup()
-	sup := newTestSupervisor(fr, Duration(50*time.Millisecond))
+	sup := newTestOwner(fr, Duration(50*time.Millisecond))
 
 	var log closeLog
 	early := serveActor(t, fr, sup, "early", &log, nil, nil)
@@ -284,7 +294,7 @@ func TestDrain_AStuckActorIsCanceledAtTheBound(t *testing.T) {
 func TestDrain_AnActorTheDrainClosedIsNotRestarted(t *testing.T) {
 	fr, cleanup := supervisorFixture(t)
 	defer cleanup()
-	sup := SupervisorNewExact(fr, Duration(5*time.Second),
+	sup := OwnerNewExact(fr, Duration(5*time.Second),
 		Restart{Tag: TagPermanent},
 		Backoff{Tag: TagExponential, MaxRestarts: SmallInt(BackoffDefaultMaxRestarts), MaxElapsed: BackoffDefaultMaxElapsed},
 		GiveUp{Tag: TagReport})
@@ -310,12 +320,12 @@ func TestScopeFinish_ActorsCloseInReverseOrderOfStart(t *testing.T) {
 	var log closeLog
 	serve := func(name string, actor bool) *queue {
 		q := newQueue(1)
-		if !ScopeServe(fr, Site{}, ScopeOf(fr), Closer{}, Closer{q: q, actor: actor}, func(f *Frame) Unit {
+		if !OwnerServe(fr, Site{}, ScopeOwner(fr), Closer{q: q, actor: actor}, func(f *Frame) Unit {
 			for takeOpt[int64](f, Site{}, q).Tag == TagSome {
 			}
 			log.add(name)
 			return Unit{}
-		}) {
+		}, nil) {
 			t.Fatalf("the block refused to serve %s", name)
 		}
 		return q
@@ -348,8 +358,8 @@ func (a *testActor) endsWithin() bool {
 func TestDrain_HelpersCloseJustBeforeTheirActor(t *testing.T) {
 	fr, cleanup := supervisorFixture(t)
 	defer cleanup()
-	pools := newTestSupervisor(fr, Duration(5*time.Second))
-	workers := newTestSupervisor(fr, Duration(5*time.Second))
+	pools := newTestOwner(fr, Duration(5*time.Second))
+	workers := newTestOwner(fr, Duration(5*time.Second))
 
 	var log closeLog
 	var mu sync.Mutex
@@ -398,20 +408,19 @@ func TestDrain_HelpersCloseJustBeforeTheirActor(t *testing.T) {
 func TestDrain_AHelperStartsWhileTheActorsClose(t *testing.T) {
 	fr, cleanup := supervisorFixture(t)
 	defer cleanup()
-	sup := newTestSupervisor(fr, Duration(5*time.Second))
+	sup := newTestOwner(fr, Duration(5*time.Second))
 
 	var log closeLog
 	reply := func(f *Frame, v any) { testPut(f, Site{}, v.(*queue), int64(1)) }
 	var pool *testActor
-	var underClosed, ownerOpen bool
+	var underClosed bool
 	pool = serveActor(t, fr, sup, "pool", &log, nil, func(f *Frame) {
-		_, ownerOpen = ActorOwnerOf(pool.closer())
-		underClosed = SupervisorServe(f, Site{}, sup, pool.closer(), Closer{q: newQueue(1), actor: true}, func(*Frame) Unit { return Unit{} }, nil)
+		underClosed = OwnerServe(f, Site{}, OwnerOfActor(pool.closer()), Closer{q: newQueue(1), actor: true}, func(*Frame) Unit { return Unit{} }, nil)
 	})
 	answered := false
 	serveActor(t, fr, sup, "worker", &log, nil, func(f *Frame) {
 		late := &testActor{name: "late", inbox: newQueue(4)}
-		if !SupervisorServe(f, Site{}, sup, pool.closer(), late.closer(), late.body(&log, reply, nil), nil) {
+		if !OwnerServe(f, Site{}, OwnerOfActor(pool.closer()), late.closer(), late.body(&log, reply, nil), nil) {
 			return
 		}
 		back := newQueue(1)
@@ -428,10 +437,10 @@ func TestDrain_AHelperStartsWhileTheActorsClose(t *testing.T) {
 	if got, want := log.all(), []string{"worker", "late", "pool"}; !slices.Equal(got, want) {
 		t.Errorf("the actors ended in the order %v, want %v", got, want)
 	}
-	if underClosed || ownerOpen {
-		t.Errorf("under the closing pool: a helper started %v, the owner was open %v; want neither", underClosed, ownerOpen)
+	if underClosed {
+		t.Error("the closing pool started a helper")
 	}
-	if SupervisorServe(fr, Site{}, sup, pool.closer(), Closer{q: newQueue(1), actor: true}, func(*Frame) Unit { return Unit{} }, nil) {
+	if OwnerServe(fr, Site{}, OwnerOfActor(pool.closer()), Closer{q: newQueue(1), actor: true}, func(*Frame) Unit { return Unit{} }, nil) {
 		t.Error("a helper of an actor that has ended was served")
 	}
 }
@@ -443,7 +452,7 @@ func TestDrain_AHelperStartsWhileTheActorsClose(t *testing.T) {
 func TestDrain_AStuckHelperIsCanceledAtTheBound(t *testing.T) {
 	fr, cleanup := supervisorFixture(t)
 	defer cleanup()
-	sup := newTestSupervisor(fr, Duration(50*time.Millisecond))
+	sup := newTestOwner(fr, Duration(50*time.Millisecond))
 
 	var log closeLog
 	pool := serveActor(t, fr, sup, "pool", &log, nil, nil)
@@ -479,7 +488,7 @@ func TestDrain_AStuckHelperIsCanceledAtTheBound(t *testing.T) {
 func TestDrain_ARestartedActorStartsWithNoHelpers(t *testing.T) {
 	fr, cleanup := supervisorFixture(t)
 	defer cleanup()
-	sup := SupervisorNewExact(fr, Duration(5*time.Second),
+	sup := OwnerNewExact(fr, Duration(5*time.Second),
 		Restart{Tag: TagTransient},
 		Backoff{Tag: TagExponential, MaxRestarts: SmallInt(1), MaxElapsed: BackoffDefaultMaxElapsed},
 		GiveUp{Tag: TagReport})
@@ -492,7 +501,7 @@ func TestDrain_ARestartedActorStartsWithNoHelpers(t *testing.T) {
 	body := func(f *Frame) Unit {
 		n := runs.Add(1)
 		h := &testActor{name: fmt.Sprintf("helper of run %d", n), inbox: newQueue(4)}
-		if SupervisorServe(f, Site{}, sup, actor, h.closer(), h.body(&log, nil, nil), nil) {
+		if OwnerServe(f, Site{}, OwnerOfActor(actor), h.closer(), h.body(&log, nil, nil), nil) {
 			h.srv = h.inbox.served.Load()
 			started <- h
 		} else {
@@ -509,7 +518,7 @@ func TestDrain_ARestartedActorStartsWithNoHelpers(t *testing.T) {
 		log.add("actor")
 		return Unit{}
 	}
-	if !SupervisorServe(fr, Site{}, sup, Closer{}, actor, body, nil) {
+	if !OwnerServe(fr, Site{}, sup, actor, body, nil) {
 		t.Fatal("the supervisor refused to serve the actor")
 	}
 	next := func() *testActor {
@@ -558,7 +567,7 @@ func TestScopeFinish_HelpersCloseJustBeforeTheirActor(t *testing.T) {
 	if got, want := log.all(), []string{"worker", "link's own", "link", "pool"}; !slices.Equal(got, want) {
 		t.Errorf("the block's actors ended in the order %v, want %v", got, want)
 	}
-	if ScopeServe(fr, Site{}, ScopeOf(fr), pool.closer(), Closer{q: newQueue(1), actor: true}, func(*Frame) Unit { return Unit{} }) {
+	if OwnerServe(fr, Site{}, OwnerOfActor(pool.closer()), Closer{q: newQueue(1), actor: true}, func(*Frame) Unit { return Unit{} }, nil) {
 		t.Error("a helper of an actor that has ended was served")
 	}
 }
@@ -580,8 +589,8 @@ func TestScopeFinish_AHelperEndsWithItsActor(t *testing.T) {
 	if !link.srv.closed.Load() {
 		t.Error("the link ended with its inbox open to its owner")
 	}
-	if _, open := ActorOwnerOf(pool.closer()); open {
-		t.Error("the stopped pool still answers as an open owner")
+	if h := OwnerSpawn(fr, Site{}, OwnerOfActor(pool.closer()), func(*Frame) Unit { return Unit{} }); h.t.tag != TagCanceled {
+		t.Errorf("a task on the stopped pool's owner settled as tag %d, want TagCanceled (%d)", h.t.tag, TagCanceled)
 	}
 
 	ScopeFinish(fr, Site{})

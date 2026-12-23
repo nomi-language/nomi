@@ -11,8 +11,8 @@ import (
 
 // A user file may declare a type named after a stdlib type it does not
 // import. Its identity is (declaring file, name), so std/tasks' rule that
-// a spawned task is awaited and std/supervisors' boot rule, which are about the stdlib's
-// `Task.spawn` and `Supervisor.new`, do not apply to its functions. Each case
+// a spawned task is awaited and its boot rule, which are about the stdlib's
+// `Task.spawn` and `Owner.new`, do not apply to its functions. Each case
 // is paired with the stdlib type spelled the same way, which must still be
 // rejected.
 
@@ -52,66 +52,66 @@ end`
 }
 
 func TestConcurrentScope_StdTaskSpawnBesideNoUserTask_Errors(t *testing.T) {
-	src := `import std::tasks.{Scope, Task}
+	src := `import std::tasks.{Owner, Task}
 
-fn start(scope: Scope) -> Unit
+fn start(scope: Owner) -> Unit
   t = Task.spawn(scope, fn -> 42)
   _ = Task.inspect(t)
 end`
 	expectConcurrentError(t, analyzeConcurrentRaw(src), "Task bound to 't' is never awaited or canceled")
 }
 
-func TestBootScope_UserSupervisorNewIsNotSupervisorNew_OK(t *testing.T) {
-	src := `struct Supervisor
+func TestBootScope_UserOwnerNewIsNotOwnerNew_OK(t *testing.T) {
+	src := `struct Owner
   name: String
 
-  fn new(name: String) -> Supervisor
-    Supervisor{name:}
+  fn new(name: String) -> Owner
+    Owner{name:}
   end
 end
 
-fn make() -> Supervisor
-  Supervisor.new("root")
+fn make() -> Owner
+  Owner.new("root")
 end
 
 fn demo() -> String
   make().name
 end`
 	if errs := analyzeBootScope(src); len(errs) != 0 {
-		t.Fatalf("a user Supervisor's `new` is held to the boot rule: %v", errs)
+		t.Fatalf("a user Owner's `new` is held to the boot rule: %v", errs)
 	}
 }
 
-func TestBootScope_StdTaskPoolNewOutsideBoot_Errors(t *testing.T) {
+func TestBootScope_StdOwnerNewOutsideBoot_Errors(t *testing.T) {
 	src := `import
   std::duration.Duration
-  std::supervisors.TaskPool
+  std::tasks.Owner
 end
 
-fn make_group() -> TaskPool
-  TaskPool.new(shutdown_timeout: Duration.seconds(5), max_running: 4)
+fn make_owner() -> Owner
+  Owner.new(shutdown_timeout: Duration.seconds(5))
 end
 
 fn main()
   Unit
 end`
-	expectConcurrentError(t, analyzeBootScope(src), "the bound would be per call rather than per downstream")
+	expectConcurrentError(t, analyzeBootScope(src), "an owner here would be a new one every time this runs, and each is kept for the life of the program")
 }
 
 // An attached test's body is a test body for the boot-only check too: its
-// call of a function that creates a task pool is the error, at the call.
+// call of a function that creates an owner is the error, at the call.
 func TestBootScope_AnAttachedTestCallingABootOnlyFunction_Errors(t *testing.T) {
 	src := `import
   std::duration.Duration
-  std::supervisors.TaskPool
+  std::tasks.Owner
 end
 
-//! _ = make_group()
+//! _ = make_owner()
 //! assert 1 + 1 == 2
-pub fn make_group() -> TaskPool
-  TaskPool.new(shutdown_timeout: Duration.seconds(5), max_running: 4)
+pub fn make_owner() -> Owner
+  Owner.new(shutdown_timeout: Duration.seconds(5))
 end`
-	expectErrors(t, analyzeBootScope(src), "6:19 `make_group` creates a task pool or a supervisor (`TaskPool.new` at .:9), "+
+	expectErrors(t, analyzeBootScope(src), "6:19 `make_owner` creates an owner (`Owner.new` at .:9), "+
 		"so it can only be called while `boot` builds the app value, in boot or in something boot calls: "+
 		"an owner made here would be a new one every time this runs")
 }

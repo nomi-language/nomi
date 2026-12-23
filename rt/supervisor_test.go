@@ -15,10 +15,9 @@ import (
 // concurrent_test.go's argument applies here with more force, not less:
 // a golden file records whatever the implementation printed, so a corpus
 // file cannot fail on a wrong restart
-// disposition, a semaphore that admits one task too many, a drain that
-// cancel-firsts, or a boot guard that never fires. Each of those is a wrong
+// disposition, a drain that cancel-firsts, or a boot guard that never fires. Each of those is a wrong
 // answer rather than a missing feature, and each is asserted here as a positive
-// — a demonstrated trap, a measured concurrency peak, a counted number of runs
+// — a demonstrated trap, a counted number of runs
 // — because "nothing went wrong" is also what a runtime nobody entered reports.
 //
 // # Run these under -race
@@ -39,7 +38,7 @@ import (
 
 // supervisorFixture returns a boot-phase frame and a cleanup that drains.
 //
-// The frame is `inBoot`, because `SupervisorNewExact` refuses otherwise and
+// The frame is `inBoot`, because `OwnerNewExact` refuses otherwise and
 // every test here needs to create one. That is the guard doing its job rather
 // than an inconvenience: TestSupervisorNewOutsideBootIsAFault is the paired
 // negative and asserts the same call fails without it.
@@ -50,19 +49,10 @@ func supervisorFixture(t *testing.T) (*Frame, func()) {
 	return fr, func() { ResetSupervisors() }
 }
 
-// newTestPool is `TaskPool.new(max_running: n)` with std's declared
-// defaults and the shutdown timeout given.
-func newTestPool(fr *Frame, maxRunning int64, shutdown Duration) TaskPool {
-	return TaskPoolNewExact(fr, SmallInt(maxRunning), shutdown,
-		Restart{Tag: TagTemporary},
-		Backoff{Tag: TagExponential, MaxRestarts: SmallInt(BackoffDefaultMaxRestarts), MaxElapsed: BackoffDefaultMaxElapsed},
-		GiveUp{Tag: TagReport})
-}
-
-// newTestSupervisor is `Supervisor.new()` with std's declared defaults and
+// newTestOwner is `Owner.new()` with std's declared defaults and
 // the shutdown timeout given.
-func newTestSupervisor(fr *Frame, shutdown Duration) Supervisor {
-	return SupervisorNewExact(fr, shutdown,
+func newTestOwner(fr *Frame, shutdown Duration) Owner {
+	return OwnerNewExact(fr, shutdown,
 		Restart{Tag: TagTemporary},
 		Backoff{Tag: TagExponential, MaxRestarts: SmallInt(BackoffDefaultMaxRestarts), MaxElapsed: BackoffDefaultMaxElapsed},
 		GiveUp{Tag: TagReport})
@@ -75,15 +65,15 @@ func TestSupervisorSpawnAndFlushRunTheWork(t *testing.T) {
 	fr, done := supervisorFixture(t)
 	defer done()
 
-	sup := newTestPool(fr, 4, DefaultShutdownTimeout)
+	sup := newTestOwner(fr, DefaultShutdownTimeout)
 	var ran atomic.Int64
 	for range 5 {
-		_ = TaskPoolSpawn(fr, Site{}, sup, func(*Frame) Unit {
+		_ = OwnerSpawn(fr, Site{}, sup, func(*Frame) Unit {
 			ran.Add(1)
 			return Unit{}
 		})
 	}
-	TaskPoolFlush(fr, sup)
+	OwnerFlush(fr, sup)
 	if got := ran.Load(); got != 5 {
 		t.Errorf("%d of 5 tasks ran by the time flush returned; flush is not waiting for enrolled work", got)
 	}
@@ -100,19 +90,19 @@ type supervisedValueKey struct{}
 func TestSupervisorTaskReadsTheSpawnersContextValues(t *testing.T) {
 	fr, done := supervisorFixture(t)
 	defer done()
-	sup := newTestPool(fr, 1, DefaultShutdownTimeout)
+	sup := newTestOwner(fr, DefaultShutdownTimeout)
 
 	spawnCtx, cancel := context.WithCancel(context.WithValue(context.Background(), supervisedValueKey{}, "machine data"))
 	spawner := NewFrame(spawnCtx)
 	cancel()
 	var got any
 	var stopped bool
-	_ = TaskPoolSpawn(spawner, Site{}, sup, func(taskFr *Frame) Unit {
+	_ = OwnerSpawn(spawner, Site{}, sup, func(taskFr *Frame) Unit {
 		got = taskFr.Context().Value(supervisedValueKey{})
 		stopped = taskFr.Context().Err() != nil
 		return Unit{}
 	})
-	TaskPoolFlush(fr, sup)
+	OwnerFlush(fr, sup)
 	if got != "machine data" {
 		t.Errorf("the task's context reads %v for the spawner's value, want %q", got, "machine data")
 	}
@@ -135,9 +125,9 @@ func TestSupervisorNewOutsideBootIsAFault(t *testing.T) {
 
 	// The negative: an ordinary frame.
 	outside := NewFrame(context.Background())
-	err := recoverTrap(func() { _ = newTestPool(outside, 1, DefaultShutdownTimeout) })
+	err := recoverTrap(func() { _ = newTestOwner(outside, DefaultShutdownTimeout) })
 	if err == nil {
-		t.Fatal("Supervisor.new outside boot did not trap; the bound would be per call rather than per downstream")
+		t.Fatal("Owner.new outside boot did not trap; the bound would be per call rather than per downstream")
 	}
 	if !strings.Contains(err.Msg, "while `boot` builds the app value") {
 		t.Errorf("the fault reads %q, which does not tell the programmer where to move the call", err.Msg)
@@ -146,13 +136,13 @@ func TestSupervisorNewOutsideBootIsAFault(t *testing.T) {
 	// The positive, so the test above is not also what a permanently-refusing
 	// constructor produces: the same call on a boot frame succeeds.
 	inside := EnterBoot(NewFrame(context.Background()))
-	if err := recoverTrap(func() { _ = newTestPool(inside, 1, DefaultShutdownTimeout) }); err != nil {
-		t.Fatalf("Supervisor.new INSIDE boot trapped: %v", err.Msg)
+	if err := recoverTrap(func() { _ = newTestOwner(inside, DefaultShutdownTimeout) }); err != nil {
+		t.Fatalf("Owner.new INSIDE boot trapped: %v", err.Msg)
 	}
 
 	// And the propagation, which is what a frame flag is for: a callee
 	// reached from boot is still in boot, with no name in common.
-	callee := func(fr *Frame) { _ = newTestPool(fr, 1, DefaultShutdownTimeout) }
+	callee := func(fr *Frame) { _ = newTestOwner(fr, DefaultShutdownTimeout) }
 	if err := recoverTrap(func() { callee(inside) }); err != nil {
 		t.Fatalf("a constructor boot calls could not create a supervisor: %v", err.Msg)
 	}
@@ -160,104 +150,19 @@ func TestSupervisorNewOutsideBootIsAFault(t *testing.T) {
 
 // TestSupervisorNewTakesANegativeBudgetAsNone pins a negative shutdown
 // budget as no grace period, the meaning a negative duration has for
-// timer.sleep and timer.with_timeout. A max_running of 0 is
-// not reachable here: std declares it a PositiveInt.
+// timer.sleep and timer.with_timeout.
 func TestSupervisorNewTakesANegativeBudgetAsNone(t *testing.T) {
 	fr, done := supervisorFixture(t)
 	defer done()
 
 	if err := recoverTrap(func() {
-		g := newTestPool(fr, 1, Duration(-1))
-		if g.s.shutdownTimeout != 0 {
-			t.Errorf("a negative shutdown_timeout became %v, want 0", g.s.shutdownTimeout)
+		g := newTestOwner(fr, Duration(-1))
+		if got := g.o.(*supervisor).shutdownTimeout; got != 0 {
+			t.Errorf("a negative shutdown_timeout became %v, want 0", got)
 		}
 	}); err != nil {
 		t.Errorf("a negative shutdown_timeout trapped: %v", err.Msg)
 	}
-	// max_running: 1 is a supervisor holding one long-lived worker, which
-	// std names as a legitimate shape.
-	if err := recoverTrap(func() {
-		_ = newTestPool(fr, 1, 0)
-	}); err != nil {
-		t.Errorf("max_running: 1 with a zero budget was rejected: %v", err.Msg)
-	}
-}
-
-// TestSupervisorMaxRunningIsAConcurrencyCeiling measures the peak, which is the
-// only reading that can fail when the semaphore is wrong.
-//
-// A count of completions cannot: every task completes whatever the bound is. A
-// peak of 2 against `max_running: 2` with eight tasks queued is the positive
-// that says the semaphore was entered, and the same measurement with the bound
-// raised is the control that says the meter can read higher — without it,
-// "peak <= 2" is also what a serialized runtime reports.
-func TestSupervisorMaxRunningIsAConcurrencyCeiling(t *testing.T) {
-	fr, done := supervisorFixture(t)
-	defer done()
-
-	peakUnder := measurePeak(t, fr, 2, 8)
-	if peakUnder > 2 {
-		t.Errorf("peak concurrency %d exceeded max_running: 2", peakUnder)
-	}
-	if peakUnder < 2 {
-		t.Errorf("peak concurrency %d never reached max_running: 2, so this test would pass against a runtime that ran everything serially", peakUnder)
-	}
-
-	// The control: the same eight tasks against a wider bound must read higher,
-	// or the meter is measuring nothing.
-	peakOver := measurePeak(t, fr, 6, 8)
-	if peakOver <= peakUnder {
-		t.Errorf("peak at max_running: 6 was %d, not above the %d measured at max_running: 2 — the meter is not sensitive to the bound",
-			peakOver, peakUnder)
-	}
-}
-
-// measurePeak runs n tasks under a supervisor of the given bound and returns the
-// highest number that were ever inside a body at once.
-//
-// The barrier is what makes the reading the bound rather than whatever the
-// scheduler happened to overlap: each admitted task holds its slot until
-// `maxRunning` of them are inside, so the peak is forced to the ceiling if the
-// ceiling permits it. Without it a correct semaphore of 6 could still read a
-// peak of 1 on a quiet machine, and the control below would fail spuriously.
-//
-// The barrier is a counter plus a close rather than a WaitGroup, because a
-// WaitGroup gives a wrong reading: a `Done()` past zero panics, the panic is
-// caught by the task wrapper as an ordinary failure, and the failing task then
-// skips its own decrement, which inflates `live` and reads a peak above the
-// bound. The runtime would look broken when the meter was.
-func measurePeak(t *testing.T, fr *Frame, maxRunning int64, n int) int64 {
-	t.Helper()
-	sup := newTestPool(fr, maxRunning, DefaultShutdownTimeout)
-	var mu sync.Mutex
-	var live, peak, admitted int64
-	release := make(chan struct{})
-	var once sync.Once
-
-	for range n {
-		_ = TaskPoolSpawn(fr, Site{}, sup, func(*Frame) Unit {
-			mu.Lock()
-			live++
-			admitted++
-			if live > peak {
-				peak = live
-			}
-			full := admitted >= maxRunning
-			mu.Unlock()
-			if full {
-				once.Do(func() { close(release) })
-			}
-			<-release
-			mu.Lock()
-			live--
-			mu.Unlock()
-			return Unit{}
-		})
-	}
-	TaskPoolFlush(fr, sup)
-	mu.Lock()
-	defer mu.Unlock()
-	return peak
 }
 
 // flushedWithin reports whether every ordinary task of g has finished
@@ -280,12 +185,12 @@ func flushNow(fr *Frame, g *supervisor) bool {
 func TestSupervisorGrace_AnActorAloneIsNoWork(t *testing.T) {
 	fr, done := supervisorFixture(t)
 	defer done()
-	sup := newTestSupervisor(fr, DefaultShutdownTimeout)
+	sup := newTestOwner(fr, DefaultShutdownTimeout)
 
 	var log closeLog
 	actor := serveActor(t, fr, sup, "actor", &log, nil, nil)
 
-	if !flushNow(fr, sup.s) {
+	if !flushNow(fr, sup.o.(*supervisor)) {
 		t.Fatalf("a supervisor holding only an actor has ordinary work")
 	}
 	if actor.ended() || actor.inbox.isClosed() {
@@ -294,18 +199,18 @@ func TestSupervisorGrace_AnActorAloneIsNoWork(t *testing.T) {
 }
 
 // TestSupervisorGrace_AnActorsHelperIsNoWork: a helper served under an
-// actor (`ActorOwner.serve` on `Actor.as_owner`) closes with the actor, so
+// actor (`Owner.serve` on `Actor.as_owner`) closes with the actor, so
 // it is no ordinary work either.
 func TestSupervisorGrace_AnActorsHelperIsNoWork(t *testing.T) {
 	fr, done := supervisorFixture(t)
 	defer done()
-	sup := newTestSupervisor(fr, DefaultShutdownTimeout)
+	sup := newTestOwner(fr, DefaultShutdownTimeout)
 
 	var log closeLog
 	pool := serveActor(t, fr, sup, "pool", &log, nil, nil)
 	link := serveUnder(t, fr, sup, pool.closer(), "link", &log, nil, nil)
 
-	if !flushNow(fr, sup.s) {
+	if !flushNow(fr, sup.o.(*supervisor)) {
 		t.Fatalf("a supervisor holding an actor and its helper has ordinary work")
 	}
 	if link.ended() || pool.ended() {
@@ -313,16 +218,16 @@ func TestSupervisorGrace_AnActorsHelperIsNoWork(t *testing.T) {
 	}
 }
 
-// TestTaskPoolFlush_WaitsForATaskThatCallsAnActor: a pool's flush waits for
+// TestOwnerFlush_WaitsForATaskThatCallsAnActor: an owner's flush waits for
 // its task that is running and calls an actor of a supervisor. While the
 // task runs, a flush given up on stops nothing; the task then calls the
 // actor, is answered and ends, and a flush returns with the call answered.
 // Every step is ordered by an event the task or the test sends.
-func TestTaskPoolFlush_WaitsForATaskThatCallsAnActor(t *testing.T) {
+func TestOwnerFlush_WaitsForATaskThatCallsAnActor(t *testing.T) {
 	fr, done := supervisorFixture(t)
 	defer done()
-	sup := newTestSupervisor(fr, DefaultShutdownTimeout)
-	pool := newTestPool(fr, 2, DefaultShutdownTimeout)
+	sup := newTestOwner(fr, DefaultShutdownTimeout)
+	pool := newTestOwner(fr, DefaultShutdownTimeout)
 
 	var log closeLog
 	actor := serveActor(t, fr, sup, "actor", &log, func(f *Frame, v any) {
@@ -332,7 +237,7 @@ func TestTaskPoolFlush_WaitsForATaskThatCallsAnActor(t *testing.T) {
 	running := make(chan struct{})
 	release := make(chan struct{})
 	answered := false
-	_ = TaskPoolSpawn(fr, Site{}, pool, func(f *Frame) Unit {
+	_ = OwnerSpawn(fr, Site{}, pool, func(f *Frame) Unit {
 		close(running)
 		<-release
 		reply := newQueue(1)
@@ -343,11 +248,11 @@ func TestTaskPoolFlush_WaitsForATaskThatCallsAnActor(t *testing.T) {
 	})
 
 	<-running
-	if flushNow(fr, pool.s) {
+	if flushNow(fr, pool.o.(*supervisor)) {
 		t.Fatalf("a flush while a pool's task runs waits for nothing")
 	}
 	close(release)
-	TaskPoolFlush(fr, pool)
+	OwnerFlush(fr, pool)
 	if !answered {
 		t.Error("flush returned before the task's call to the actor was answered")
 	}
@@ -372,9 +277,9 @@ func TestSupervisorDrainIsAGracePeriodNotAnUnwindWindow(t *testing.T) {
 	func() {
 		fr, done := supervisorFixture(t)
 		defer done()
-		sup := newTestPool(fr, 1, Duration(3*time.Second))
+		sup := newTestOwner(fr, Duration(3*time.Second))
 		var completed atomic.Bool
-		_ = TaskPoolSpawn(fr, Site{}, sup, func(taskFr *Frame) Unit {
+		_ = OwnerSpawn(fr, Site{}, sup, func(taskFr *Frame) Unit {
 			TimerSleep(taskFr, Duration(40*time.Millisecond))
 			completed.Store(true)
 			return Unit{}
@@ -390,10 +295,10 @@ func TestSupervisorDrainIsAGracePeriodNotAnUnwindWindow(t *testing.T) {
 	func() {
 		fr, done := supervisorFixture(t)
 		defer done()
-		sup := newTestPool(fr, 1, Duration(10*time.Millisecond))
+		sup := newTestOwner(fr, Duration(10*time.Millisecond))
 		started := make(chan struct{})
 		var completed atomic.Bool
-		_ = TaskPoolSpawn(fr, Site{}, sup, func(taskFr *Frame) Unit {
+		_ = OwnerSpawn(fr, Site{}, sup, func(taskFr *Frame) Unit {
 			close(started)
 			TimerSleep(taskFr, Duration(3*time.Second))
 			completed.Store(true)
@@ -453,19 +358,19 @@ func TestSupervisorRestartDispositions(t *testing.T) {
 			// is the elapsed budget working as documented: which of the two
 			// bounds binds depends on how fast the failures come.
 			var runs atomic.Int64
-			sup := TaskPoolNewExact(fr, SmallInt(1), Duration(2*time.Second),
+			sup := OwnerNewExact(fr, Duration(2*time.Second),
 				Restart{Tag: c.restart},
 				Backoff{Tag: TagExponential, MaxRestarts: SmallInt(1), MaxElapsed: BackoffDefaultMaxElapsed},
 				GiveUp{Tag: TagReport})
 
-			h := TaskPoolSpawn(fr, Site{}, sup, func(*Frame) Unit {
+			h := OwnerSpawn(fr, Site{}, sup, func(*Frame) Unit {
 				runs.Add(1)
 				if c.fail {
 					Trap("deliberate")
 				}
 				return Unit{}
 			})
-			TaskPoolFlush(fr, sup)
+			OwnerFlush(fr, sup)
 			if got := runs.Load(); got != c.wantRuns {
 				t.Errorf("the body ran %d time(s), want %d — %s", got, c.wantRuns, c.reasoning)
 			}
@@ -486,16 +391,16 @@ func TestSupervisorPermanentReturnIsReportedAsAFailure(t *testing.T) {
 	fr, done := supervisorFixture(t)
 	defer done()
 
-	sup := TaskPoolNewExact(fr, SmallInt(1), Duration(time.Second),
+	sup := OwnerNewExact(fr, Duration(time.Second),
 		Restart{Tag: TagPermanent},
 		Backoff{Tag: TagExponential, MaxRestarts: SmallInt(0), MaxElapsed: BackoffDefaultMaxElapsed},
 		GiveUp{Tag: TagReport})
-	h := TaskPoolSpawn(fr, Site{}, sup, func(*Frame) Unit { return Unit{} })
-	TaskPoolFlush(fr, sup)
+	h := OwnerSpawn(fr, Site{}, sup, func(*Frame) Unit { return Unit{} })
+	OwnerFlush(fr, sup)
 	if h.t.tag != TagFailed {
 		t.Fatalf("a permanent worker that returned settled at tag %d, want Failed(%d)", h.t.tag, TagFailed)
 	}
-	const want = "permanent task returned on its own; work under this supervisor is expected to run until it is stopped"
+	const want = "permanent task returned on its own; work on this owner is expected to run until it is stopped"
 	if h.t.fail.Msg != want {
 		t.Errorf("the synthesized failure reads\n  %q\nwant\n  %q", h.t.fail.Msg, want)
 	}
@@ -515,7 +420,7 @@ func TestSupervisorCanceledTaskIsNotAFailure(t *testing.T) {
 	fr, done := supervisorFixture(t)
 	defer done()
 
-	sup := TaskPoolNewExact(fr, SmallInt(2), Duration(time.Second),
+	sup := OwnerNewExact(fr, Duration(time.Second),
 		Restart{Tag: TagPermanent},
 		Backoff{Tag: TagExponential, MaxRestarts: SmallInt(BackoffDefaultMaxRestarts), MaxElapsed: BackoffDefaultMaxElapsed},
 		GiveUp{Tag: TagReport})
@@ -523,7 +428,7 @@ func TestSupervisorCanceledTaskIsNotAFailure(t *testing.T) {
 	var runs atomic.Int64
 	entered := make(chan struct{})
 	var once sync.Once
-	h := TaskPoolSpawn(fr, Site{}, sup, func(taskFr *Frame) Unit {
+	h := OwnerSpawn(fr, Site{}, sup, func(taskFr *Frame) Unit {
 		runs.Add(1)
 		once.Do(func() { close(entered) })
 		TimerSleep(taskFr, Duration(30*time.Second))
@@ -531,7 +436,7 @@ func TestSupervisorCanceledTaskIsNotAFailure(t *testing.T) {
 	})
 	<-entered
 	TaskCancel(h)
-	TaskPoolFlush(fr, sup)
+	OwnerFlush(fr, sup)
 	if got := TaskOutcomeOf(fr, Site{}, h); got.Tag != TagCanceled {
 		t.Errorf("outcome is tag %d, want Canceled(%d)", got.Tag, TagCanceled)
 	}
@@ -551,15 +456,15 @@ func TestSupervisorGiveUpExitRecordsRatherThanExits(t *testing.T) {
 	run := func(giveUp uint8) error {
 		fr, done := supervisorFixture(t)
 		defer done()
-		sup := TaskPoolNewExact(fr, SmallInt(1), Duration(time.Second),
+		sup := OwnerNewExact(fr, Duration(time.Second),
 			Restart{Tag: TagTemporary},
 			Backoff{Tag: TagExponential, MaxRestarts: SmallInt(0), MaxElapsed: BackoffDefaultMaxElapsed},
 			GiveUp{Tag: giveUp})
-		_ = TaskPoolSpawn(fr, Site{}, sup, func(*Frame) Unit {
+		_ = OwnerSpawn(fr, Site{}, sup, func(*Frame) Unit {
 			Trap("the downstream is gone")
 			return Unit{}
 		})
-		TaskPoolFlush(fr, sup)
+		OwnerFlush(fr, sup)
 		return SupervisorFatal()
 	}
 
@@ -658,9 +563,9 @@ func TestSupervisorClassifiesLikeTaskSpawn(t *testing.T) {
 			// The supervisor path, under Temporary so one run settles it.
 			fr, done := supervisorFixture(t)
 			defer done()
-			sup := newTestPool(fr, 1, Duration(time.Second))
-			sh := TaskPoolSpawn(fr, Site{}, sup, c.body)
-			TaskPoolFlush(fr, sup)
+			sup := newTestOwner(fr, Duration(time.Second))
+			sh := OwnerSpawn(fr, Site{}, sup, c.body)
+			OwnerFlush(fr, sup)
 
 			if blockOutcome != c.want || sh.t.tag != c.want {
 				t.Fatalf("block settled at %d and supervisor at %d, want %d for both", blockOutcome, sh.t.tag, c.want)
@@ -688,7 +593,7 @@ func TestSupervisorDrainSettlesAPermanentWorkerEarly(t *testing.T) {
 	fr, done := supervisorFixture(t)
 	defer done()
 
-	sup := TaskPoolNewExact(fr, SmallInt(1), Duration(3*time.Second),
+	sup := OwnerNewExact(fr, Duration(3*time.Second),
 		Restart{Tag: TagPermanent},
 		Backoff{Tag: TagExponential, MaxRestarts: SmallInt(BackoffDefaultMaxRestarts), MaxElapsed: BackoffDefaultMaxElapsed},
 		GiveUp{Tag: TagReport})
@@ -696,7 +601,7 @@ func TestSupervisorDrainSettlesAPermanentWorkerEarly(t *testing.T) {
 	ch := newQueue(1)
 	parked := make(chan struct{})
 	var once sync.Once
-	_ = TaskPoolSpawn(fr, Site{}, sup, func(taskFr *Frame) Unit {
+	_ = OwnerSpawn(fr, Site{}, sup, func(taskFr *Frame) Unit {
 		once.Do(func() { close(parked) })
 		// Blocks forever: nothing ever puts, and nothing closes it.
 		_ = takeOpt[int64](taskFr, Site{}, ch)
@@ -743,9 +648,9 @@ func TestOnDrain_RunsBeforeTheGracePeriod(t *testing.T) {
 	ResetSupervisors()
 	fr, cleanup := supervisorFixture(t)
 	defer cleanup()
-	sup := newTestPool(fr, 1, Duration(3*time.Second))
+	sup := newTestOwner(fr, Duration(3*time.Second))
 	release := make(chan struct{})
-	TaskPoolSpawn(fr, Site{}, sup, func(*Frame) Unit { <-release; return Unit{} })
+	OwnerSpawn(fr, Site{}, sup, func(*Frame) Unit { <-release; return Unit{} })
 
 	hooked := make(chan struct{})
 	OnDrain(func() { close(hooked); close(release) })
@@ -779,8 +684,8 @@ func TestOnDrain_RunsBeforeTheGracePeriod(t *testing.T) {
 func TestSupervisorServe_AStreamClosesWhenTheDrainStarts(t *testing.T) {
 	fr, cleanup := supervisorFixture(t)
 	defer cleanup()
-	sup := newTestSupervisor(fr, Duration(3*time.Second))
-	pool := newTestPool(fr, 1, Duration(3*time.Second))
+	sup := newTestOwner(fr, Duration(3*time.Second))
+	pool := newTestOwner(fr, Duration(3*time.Second))
 
 	stream := newQueue(1)
 	// The served task runs until the queue closes: one that ended before the
@@ -789,11 +694,11 @@ func TestSupervisorServe_AStreamClosesWhenTheDrainStarts(t *testing.T) {
 		takeOpt[Int](f, Site{}, stream)
 		return Unit{}
 	}
-	if !SupervisorServe(fr, Site{}, sup, Closer{}, Closer{q: stream}, produce, nil) {
+	if !OwnerServe(fr, Site{}, sup, Closer{q: stream}, produce, nil) {
 		t.Fatal("the supervisor refused to serve a stream before its drain")
 	}
 	ended := make(chan struct{})
-	TaskPoolSpawn(fr, Site{}, pool, func(f *Frame) Unit {
+	OwnerSpawn(fr, Site{}, pool, func(f *Frame) Unit {
 		for takeOpt[Int](f, Site{}, stream).Tag == TagSome {
 		}
 		close(ended)
@@ -820,7 +725,7 @@ func TestTimerSlept_EndsAtTheDrain(t *testing.T) {
 	ResetSupervisors()
 	fr, cleanup := supervisorFixture(t)
 	defer cleanup()
-	sup := newTestPool(fr, 1, Duration(3*time.Second))
+	sup := newTestOwner(fr, Duration(3*time.Second))
 
 	if !TimerSlept(fr, Duration(time.Millisecond)) {
 		t.Fatal("a sleep before the drain answered false")
@@ -828,7 +733,7 @@ func TestTimerSlept_EndsAtTheDrain(t *testing.T) {
 
 	slept := make(chan bool, 1)
 	asleep := make(chan struct{})
-	TaskPoolSpawn(fr, Site{}, sup, func(f *Frame) Unit {
+	OwnerSpawn(fr, Site{}, sup, func(f *Frame) Unit {
 		close(asleep)
 		slept <- TimerSlept(f, Duration(time.Hour))
 		return Unit{}

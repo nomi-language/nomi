@@ -190,18 +190,17 @@ func TestIRTestGroup_FailureReportsAgree(t *testing.T) {
 const irTestGroupVirtualSource = `import
   std::duration.Duration
   std::io
-  std::supervisors.TaskPool
-  std::tasks.Task
+  std::tasks.{Owner, Task}
   std::testing.Clock
   std::timer
 end
 
 pub struct App
-  work: TaskPool
+  work: Owner
 end
 
 pub fn boot() -> Result<App, String>
-  Ok(App{work: TaskPool.new(max_running: 2)})
+  Ok(App{work: Owner.new()})
 end
 
 fn main() end
@@ -223,7 +222,7 @@ group "virtual"
 
   test "a group's work is flushed in virtual time"
     _ = Task.spawn(App.work, fn -> slow())
-    TaskPool.flush(App.work)
+    Owner.flush(App.work)
     assert 2 == 2
   end
 end

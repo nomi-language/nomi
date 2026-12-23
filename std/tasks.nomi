@@ -1,8 +1,10 @@
-//# Tasks: work running in parallel. A `concurrent` block names its
-//# `Scope` on its opening line (`concurrent scope`), and
-//# `Task.spawn(scope, body)` starts a task of that block, wherever the call
-//# is written, while `Task.await` waits for its value. `Task.spawn` on a
-//# std::supervisors `TaskPool` starts a task that outlives the call.
+//# Tasks: work running in parallel, and the `Owner` each one belongs to. A
+//# `concurrent` block names its owner on its opening line (`concurrent
+//# scope`), and `Task.spawn(scope, body)` starts a task of that block,
+//# wherever the call is written, while `Task.await` waits for its value. An
+//# `Owner` made in `boot` with `Owner.new` runs work that outlives the call
+//# that started it, and an actor's own is `Actor.as_owner(actor)`. Each of
+//# them takes tasks, actors and streams.
 //# `Task.map` is a lazy pipeline stage that runs a function over a
 //# source's elements as tasks, a bounded number at once, in order or as
 //# they finish, and a consumer that stops at the first results cancels the
@@ -10,9 +12,8 @@
 //# `Err`. `Task.outcome` returns how a
 //# task ended as a value (`Outcome`: completed, canceled or failed), and
 //# `Task.cancel` stops one. `_ = Task.spawn(owner, body)` starts a task
-//# nobody awaits, whose body returns `Unit`. A helper that starts tasks
-//# takes a `TaskOwner`, and one that starts actors or streams an
-//# `ActorOwner`.
+//# nobody awaits, whose body returns `Unit`. A helper that starts tasks,
+//# actors or streams takes an `Owner`.
 //# What may not escape a block, and how errors and cancellation travel,
 //# are language rules ([Concurrency](/spec/concurrency/)).
 
@@ -27,6 +28,7 @@ import
     option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
     streams::host.Queue
+    supervisors.{Backoff, GiveUp, Restart}
     timer
     unit.Unit
 end
@@ -58,8 +60,8 @@ end
 /// returns. A body that can fail returns a `Result`, and
 /// `try Task.await(task)` propagates its `Err` as any call's.
 ///
-/// A task belongs to the `concurrent` block whose `Scope` started it, or to
-/// the `TaskPool` that did, and the compiler holds a block's task there. A
+/// A task belongs to the `Owner` that started it, and the compiler holds a
+/// `concurrent` block's task in its block. A
 /// handle that is bound and never awaited or canceled, by `Task.await`,
 /// `Task.outcome` or `Task.cancel`, in the function that
 /// binds it, is an error, and so is one that leaves its block by being
@@ -71,17 +73,22 @@ pub host type Task<T>
     /// Starts `body` as a task of `owner` and returns its handle at once.
     /// The body runs alongside the code that spawned it.
     ///
-    /// On a block's `Scope` the task is the block's, wherever the call is
-    /// written: a function that takes the scope may spawn on it. A bound
-    /// handle the block has not settled when it is left is canceled. A
+    /// On a `concurrent` block's owner the task is the block's, wherever the
+    /// call is written: a function that takes the owner may spawn on it. A
+    /// bound handle the block has not settled when it is left is canceled. A
     /// handle discarded with `_ =` is a task the block waits for at its end,
-    /// also when `try` or `return` leaves the block early. On a block that
-    /// has ended the task never runs, and the handle is already `Canceled`.
+    /// also when `try` or `return` leaves the block early.
     ///
-    /// On a `TaskPool` the task runs once one of the pool's `max_running`
-    /// slots is free, and outlives the call: the pool drains it at
-    /// shutdown. Its handle may be awaited, and giving up on the wait leaves
-    /// the task running.
+    /// On an owner `boot` made the task outlives the call, and the owner
+    /// drains it at shutdown. Its handle may be awaited, and giving up on the
+    /// wait leaves the task running.
+    ///
+    /// On `Actor.as_owner(actor)` the task is the actor's: it is canceled,
+    /// and has ended, before the actor closes, and it is canceled when the
+    /// actor ends.
+    ///
+    /// On an owner that has ended the task never runs, and the handle is
+    /// already `Canceled`.
     ///
     /// `_ = Task.spawn(owner, body)` is allowed only when `body` returns
     /// `Unit`, so a result nobody reads is never dropped: a body whose work
@@ -94,7 +101,7 @@ pub host type Task<T>
     //!
     //! assert value == 42
     //
-    pub host fn spawn<T>(owner: TaskOwner, body: () -> T) -> Task<T>
+    pub host fn spawn<T>(owner: Owner, body: () -> T) -> Task<T>
 
     /// Waits for `task` and returns its value.
     ///
@@ -288,70 +295,37 @@ pub host type Task<T>
     // whatever the wait. It reads no outcome.
     host fn ended_within?<T>(task: Task<T>, wait: Duration) -> Bool
 
-    // Starts `body` as a task of `scope`'s block, as `Task.spawn` does, for
+    // Starts `body` as a task of `owner`, as `Task.spawn` does, for
     // `timer.with_timeout`: the task's Go context answers a deadline `wait` from
     // now, or the earlier one it already had, so a host function under the
     // body learns when the wait runs out. The deadline cancels nothing;
     // `timer.with_timeout` cancels the task.
-    host fn spawn_with_timeout<T>(scope: Scope, wait: Duration, body: () -> T) -> Task<T>
+    host fn spawn_with_timeout<T>(owner: Owner, wait: Duration, body: () -> T) -> Task<T>
 end
 
-/// The value a `concurrent` block binds on its opening line: `concurrent
-/// scope`. It owns the block's tasks, so `Task.spawn(scope, body)` starts
-/// a task of that block wherever the call is written, in a helper or in a
-/// block nested inside it. The block waits for the task or cancels it at
-/// its end, as it does every task of its own.
+/// What tasks, actors and streams are started on, with `Task.spawn`,
+/// `Actor.new` and `Stream.new`. It decides how long they live. Every owner
+/// takes all three, and one comes from three places:
 ///
-/// A `Scope` stays in its block: it cannot be the block's value, be
-/// returned from the block, be handed to another task, or be stored in a value
-/// that leaves it. Passed as a `TaskOwner` or an `ActorOwner`, it may be
-/// kept, and a task started on it after its block has ended runs nothing
-/// and is `Canceled`.
-//! answer =
-//!     concurrent scope
-//!         task = Task.spawn(scope, fn -> Unit)
-//!         Task.outcome(task)
-//!     end
+/// - A `concurrent` block binds its owner on its opening line: `concurrent
+///   scope`. The work is the block's, and the block waits for it or cancels
+///   it at its end.
+/// - `Owner.new` makes one in `boot`, for work that lives past the call
+///   that started it, up to the life of the program.
+/// - `Actor.as_owner(actor)` is an actor's own, for work that lives as long
+///   as the actor.
+///
+/// A function that takes an `owner: Owner` starts its work on the owner its
+/// caller passes: a block's in a script or a test, and one `boot` made in an
+/// application.
+///
+/// A block's owner stays in its block: it cannot be the block's value, be
+/// returned from the block, be handed to another task, or be stored in a
+/// value that leaves it. What is started on an owner that has ended never
+/// runs.
+//! import std::tasks.{Owner, Task}
 //!
-//! expected: Outcome<Unit> = .Completed(Unit)
-//! assert answer == expected
-//
-pub host type Scope
-    // Starts `body` as a task of `scope`'s block, as `Task.spawn` does, and
-    // asks the block's normal end to close `inbox` and wait for the task
-    // before it cancels the rest: `ActorOwner.serve` for a `Scope`. Answers
-    // `False`, starting nothing, on a block that has ended or has begun to
-    // close its actors.
-    host fn start_serving?(scope: Scope, inbox: Closer, body: () -> Unit) -> Bool
-end
-
-/// The closing end of an actor's inbox or a stream's queue, with its
-/// element type left out. `ActorOwner.serve` takes one, and the owner closes
-/// the queue as it ends: a stream's when it begins to end, and an actor's
-/// after its other tasks, the actor started last first. std::actors and
-/// std::streams make them; nothing else can be done with one.
-pub host type Closer
-    // Starts `body` as a task of the owner the actor whose inbox `actor`
-    // closes runs under, as that owner's `ActorOwner.serve` does, and that
-    // belongs to the actor: the owner closes `inbox` just before the
-    // actor's, and the actor's run ending closes it too. `ended` runs as
-    // that owner's `serve` runs it. Answers `False`, starting nothing, on
-    // an actor that has closed or ended. `ActorOwner.serve` for
-    // `Actor.as_owner`.
-    host fn start_serving?(
-        actor: Closer,
-        inbox: Closer,
-        body:  () -> Unit,
-        ended: () -> Unit,
-    ) -> Bool
-end
-
-/// What `Task.spawn` starts a task on: a `concurrent` block's `Scope`, or a
-/// std::supervisors `TaskPool`. A function that takes an `owner: TaskOwner`
-/// starts its tasks on the owner its caller passes, a block's scope in a
-/// script or a test and a pool in an application. Only std can implement
-/// it.
-//! fn start_double(owner: TaskOwner, n: Int) -> Task<Int>
+//! fn start_double(owner: Owner, n: Int) -> Task<Int>
 //!     Task.spawn(owner, fn -> n * 2)
 //! end
 //!
@@ -362,44 +336,156 @@ end
 //!
 //! assert doubled == 42
 //
-pub interface TaskOwner end
-
-impl TaskOwner for Scope end
-
-/// What starts an actor or a stream: a `concurrent` block's `Scope`, a
-/// std::supervisors `Supervisor`, or an actor through std::actors'
-/// `Actor.as_owner`. A function that takes an `owner: ActorOwner` starts
-/// its actors and streams on the owner its caller passes, a block's scope
-/// in a script or a test and a supervisor in an application.
-pub interface ActorOwner
-    /// Starts `body` as a task of `owner` that serves a queue, whose
-    /// closing end is `inbox`: the task reads the queue until it closes. It
-    /// is for code that builds an actor-like type, as std::actors builds
-    /// `Actor`. The owner closes `inbox` as it ends, a block
-    /// when its body finishes and a supervisor when the program drains it,
-    /// and the task handles what is queued before it ends. A stream's queue
-    /// closes first. An actor's inbox closes after the owner's other tasks
-    /// have ended, and the actors close one at a time, the one started last
-    /// first, each ending before the next closes, so an actor's last calls
-    /// reach the actors started before it. `ended` runs once the task will
-    /// not run again: after its body returns, or a trap the owner does not
-    /// restart it after. A block also runs it when it cancels the task. It
-    /// runs at once, and the task never starts, on an owner that has ended
-    /// or has begun to close its actors.
-    fn serve(owner: self, inbox: Closer, body: () -> Unit, ended: () -> Unit) -> Unit
-end
-
-impl ActorOwner for Scope
-    fn serve(owner: Scope, inbox: Closer, body: () -> Unit, ended: () -> Unit) -> Unit
-        work =
-            fn ->
-                defer ended()
-                body()
-            end
-
-        if not Scope.start_serving?(owner, inbox, work) then ended()
+pub host type Owner
+    /// Creates an owner that lives as long as the program.
+    ///
+    /// A `concurrent` block does not produce its value until its work has
+    /// ended, which does not suit a signup handler that responds now and
+    /// sends mail later, or a cache every request reads. Work started on an
+    /// owner from `Owner.new` keeps running when the call that started it
+    /// returns, and `restart`, `backoff` and `on_give_up` say what happens
+    /// when it stops: see `Restart`, `Backoff` and `GiveUp`.
+    ///
+    /// Owners are fields of the application struct, one for each policy the
+    /// program needs. Put work on one owner when it should be treated the
+    /// same way at shutdown and on failure, not because it serves the same
+    /// feature:
+    ///
+    /// ```nomi
+    /// struct App
+    ///     audit:  Owner
+    ///     notify: Owner
+    /// end
+    ///
+    /// fn boot() -> Result<App, String>
+    ///     Ok(App{
+    ///         audit:  Owner.new(shutdown_timeout: Duration.seconds(30), restart: .Transient),
+    ///         notify: Owner.new(shutdown_timeout: Duration.milliseconds(200)),
+    ///     })
+    /// end
+    /// ```
+    ///
+    /// An owner sets no limit on how much runs at once. `Task.map` with its
+    /// `max_running` bounds work over a collection.
+    ///
+    /// `shutdown_timeout` is how long shutdown lets the owner's tasks and
+    /// its streams' producers run before canceling them. One that finishes
+    /// within it is never canceled. With a zero or negative timeout,
+    /// shutdown cancels them at once. All owners drain at the same time,
+    /// each within its own timeout, so a 30-second one and a
+    /// 200-millisecond one do not wait for each other. When the timeout runs
+    /// out, the runtime cancels what is left, waits up to one second for it
+    /// to unwind and run its deferred calls, and then abandons it, so a
+    /// task that never reaches a safe point cannot hang shutdown. A timeout
+    /// past about 292 years, the longest wait the clock counts, lets the
+    /// work run until it finishes.
+    ///
+    /// The actors close after every owner's other work has stopped, one at a
+    /// time, the one started last first, each running what is queued and its
+    /// `on_stop` function before the next closes. The longest timeout among
+    /// their owners bounds that phase, and the actors still open when it
+    /// runs out are canceled. Boot's deferred calls run after the drain, so
+    /// they close what the work used only once the work has stopped.
+    ///
+    /// An owner can be created only during `boot`: in `boot` itself or in a
+    /// constructor `boot` calls, which is how a server type has an owner and
+    /// a restart policy of its own. A call to `Owner.new` that `boot` does
+    /// not reach is a compile error, because each one lives as long as the
+    /// program, so one created per request would add up.
+    ///
+    /// The work lives in the process and is not durable: a crash after the
+    /// response is sent and before the email is sent loses the email. That
+    /// is acceptable for a welcome message and not for a receipt, which
+    /// std::jobs is for.
+    pub fn new(
+        shutdown_timeout: Duration = Duration.seconds(5),
+        restart:          Restart = .Temporary,
+        backoff:          Backoff = .Exponential{},
+        on_give_up:       GiveUp = .Report,
+    ) -> Owner
+        Owner.new_exact(shutdown_timeout, restart, backoff, on_give_up)
     end
+
+    // `new` with every argument given. A `host fn` binds no defaults, so the
+    // declaration of `new` is the one place that states them.
+    host fn new_exact(
+        shutdown_timeout: Duration,
+        restart:          Restart,
+        backoff:          Backoff,
+        on_give_up:       GiveUp,
+    ) -> Owner
+
+    /// Waits until every task on `owner` has finished.
+    ///
+    /// It cancels nothing, and shutdown still cancels what is left when
+    /// `shutdown_timeout` runs out. Call it where queued work must have gone
+    /// out before the program reports success, or in a test, so the
+    /// background work a call started finishes before the test asserts on
+    /// it.
+    ///
+    /// It waits for each task spawned before the call: `Task.spawn` adds its
+    /// task before it returns, so work started on an earlier line is always
+    /// included, and work a flushed task spawns on the owner is waited for
+    /// too. Work spawned after the call is not waited for.
+    ///
+    /// `flush` waits for the tasks `Task.spawn` started, not for the owner's
+    /// actors and streams, which run until something ends them. A change a
+    /// task sends with `Actor.update` or another call has run by the time
+    /// the task ends. A change sent with `Actor.send` may still be queued
+    /// when `flush` returns, and a later `Actor.get` sees every change
+    /// queued before it.
+    ///
+    /// It waits as long as the work takes. `timer.with_timeout` around it
+    /// limits the wait, and `Err(TimedOut)` means the work carries on:
+    ///
+    /// ```nomi
+    /// case timer.with_timeout(Duration.seconds(5), fn -> Owner.flush(App.notify))
+    ///     Ok(_)         -> report_sent()
+    ///     Err(TimedOut) -> carry_on()
+    /// end
+    /// ```
+    pub host fn flush(owner: Owner) -> Unit
+
+    // How many of the tasks `Task.spawn` and `spawn_with_end` started on
+    // `owner` have not finished for good: running, or waiting to be
+    // restarted. A task started with `spawn_with_end` has left the count
+    // when its `ended` runs. std::jobs' claimer counts its running jobs with
+    // it.
+    host fn unfinished(owner: Owner) -> Int
+
+    // Starts `body` as a task of `owner`, as `_ = Task.spawn(owner, body)`
+    // does, and runs `ended` in the task once `body` will not run again, as
+    // `serve` does. std::jobs starts its runs with it.
+    host fn spawn_with_end(owner: Owner, body: () -> Unit, ended: () -> Unit) -> Unit
+
+    // Starts `body` as a task of `owner` that serves a queue, whose closing
+    // end is `inbox`: the task reads the queue until it closes, and the
+    // owner closes it as it ends. std::actors and std::streams start their
+    // tasks with it.
+    //
+    // `ended` runs once the task will not run again: after its body returns,
+    // or a trap the owner does not restart it after. A trap in it is a
+    // failure of the task. A block also runs it when it cancels the task. It
+    // runs at once, and the task never starts, on an owner that has ended or
+    // has begun to close its actors.
+    fn serve(owner: Owner, inbox: Closer, body: () -> Unit, ended: () -> Unit) -> Unit
+        if not Owner.start_serving?(owner, inbox, body, ended) then ended()
+    end
+
+    // `serve`, answering `False` and running nothing on an owner that
+    // starts nothing more.
+    host fn start_serving?(owner: Owner, inbox: Closer, body: () -> Unit, ended: () -> Unit) -> Bool
+
+    // The owner of the actor whose inbox `actor` closes, for
+    // `Actor.as_owner`.
+    host fn of_actor(actor: Closer) -> Owner
 end
+
+// The closing end of an actor's inbox or a stream's queue, with its element
+// type left out, which `Owner.serve` takes. The owner closes a stream's
+// when it begins to end, and an actor's after its other tasks, the actor
+// started last first. std::actors and std::streams make them.
+host type Closer end
 
 impl Debug for Task<T>
     /// `<task>`, with its value left out: reading it would wait for the
@@ -520,7 +606,7 @@ end
 // hand-over is deferred so that it runs however the reader ends: a reader
 // canceled just after the task started still hands it over, and the walk
 // stops it.
-fn start<U>(scope: Scope, handles: Queue<Task<U>>, work: () -> U) -> Unit
+fn start<U>(scope: Owner, handles: Queue<Task<U>>, work: () -> U) -> Unit
     defer tell(handles, Task.spawn(scope, work))
 end
 

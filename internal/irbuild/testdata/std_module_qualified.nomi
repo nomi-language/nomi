@@ -1,5 +1,5 @@
 // Std types named only through their module's qualifier, in a file that
-// declares its own `Task`, `Actor`, `Supervisor` and `Error`. The qualifier
+// declares its own `Task`, `Actor`, `Owner` and `Error`. The qualifier
 // is the only spelling left for std's, so each must resolve by the
 // declaration the analyzer bound it to, not by the bare name.
 import
@@ -8,7 +8,6 @@ import
     std::io
     std::json
     std::random
-    std::supervisors
     std::tasks
 end
 
@@ -24,7 +23,7 @@ struct Actor
     id: Int
 end
 
-struct Supervisor
+struct Owner
     name: String
 end
 
@@ -33,12 +32,12 @@ enum Error
 end
 
 pub struct App
-    audit: supervisors.TaskPool
+    audit: tasks.Owner
 end
 
 fn boot() -> Result<App, String>
     Ok(App{
-        audit: supervisors.TaskPool.new(shutdown_timeout: Duration.seconds(1), max_running: 2),
+        audit: tasks.Owner.new(shutdown_timeout: Duration.seconds(1)),
     })
 end
 
@@ -63,7 +62,7 @@ end
 fn main()
     io.print(Task.label(Task{name: "mine"}))
     io.print(Actor{id: 3}.id)
-    io.print(Supervisor{name: "local"}.name)
+    io.print(Owner{name: "local"}.name)
     io.print(mine(Error.Mine))
 
     n =

@@ -35,8 +35,8 @@ pub host fn sleep(d: Duration) -> Unit
 /// 16 seconds.
 ///
 /// When the program starts shutting down, `every` returns at once if it is
-/// waiting, and as soon as the job returns if one is running, so a task
-/// pool's drain does not wait out its `shutdown_timeout` for it. A
+/// waiting, and as soon as the job returns if one is running, so an
+/// owner's drain does not wait out its `shutdown_timeout` for it. A
 /// job that traps ends `every` with its fault.
 ///
 /// ```nomi
@@ -101,6 +101,6 @@ pub type TimedOut end
 
 // Sleeps `d`, as `sleep` does, and answers `True`, or answers `False` as
 // soon as the program starts shutting down, at once when it already has.
-// std's own, for a task that waits between runs, as `every` does, so a
-// supervisor's drain does not wait out its `shutdown_timeout` for it.
+// std's own, for a task that waits between runs, as `every` does, so an
+// owner's drain does not wait out its `shutdown_timeout` for it.
 host fn slept?(d: Duration) -> Bool

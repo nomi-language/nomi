@@ -12,7 +12,7 @@ package irbuild
 // vm-retained.txt is for the corpus (vmretained_test.go). A function that ran
 // in the committed list and no longer runs is named before any other
 // difference. A function runs by the corpus test's rule (vmRan): the machine
-// entered its body and the run ended in no refusal, so Supervisor.new, which
+// entered its body and the run ended in no refusal, so Owner.new, which
 // rt refuses outside boot and this test runs no boot, ran. HOST and LINKING
 // are expected to be empty, and their classifiers are validated by
 // TestVMCoverage_TheHostClassifierCatchesItsPlant and
@@ -257,7 +257,7 @@ end
 // index keys it, with its receiver and interface instantiation
 // (`Date.Add<Duration, Date>.add`), since calendar.nomi alone declares
 // dozens of `add`s; a defaulted slot's accessor carries its own name
-// (`supervisors.Supervisor.new default 2`). A key may still repeat.
+// (`tasks.Owner.new default 2`). A key may still repeat.
 func vmStdDeclKey(fn *ir.Func, mod *ir.Module, f *stdFunc) string {
 	name := fn.Name()
 	if f != nil && f.irBody == fn {
@@ -379,11 +379,8 @@ func vmSampleForIn(k kind, qual string) any {
 	if irHostHandleKind(k) {
 		return vmRegexHandle()
 	}
-	if k == stdHostOriginKind("std/supervisors", "TaskPool") {
-		return vm.IdleTaskPool()
-	}
-	if irSupervisorKind(k) {
-		return vm.IdleSupervisor()
+	if k == stdHostOriginKind("std/tasks", "Owner") {
+		return vm.IdleOwner()
 	}
 	for _, v := range vmCalendarValues() {
 		if s, ok := v.(*rt.Record); ok && vmCalendarTypeOf(s) == k.def.nomi {

@@ -541,8 +541,8 @@ func irUserStructFieldKind(k kind) bool {
 		// A list of existentials (`params: List<Display>`), the concrete
 		// values themselves.
 		return true
-	case irSupervisorKind(k), irStreamKind(k):
-		// A Supervisor field (`audit: Supervisor`) or a stream field (`log:
+	case irStreamKind(k):
+		// An Owner field (`audit: Owner`) or a stream field (`log:
 		// io.Writer`), the rt value itself.
 		return true
 	case irHostHandleKind(k):
@@ -675,14 +675,14 @@ func irRetainedFieldKind(k kind) bool {
 // structs of those leaves and of retained structs, enums with unboxed
 // scalar-leaf payloads or embedded retained structs and markers, lists whose
 // leaves are scalars, plain scalar vectors, maps and sets, structural
-// tuples/records of retained values, task handles, a Supervisor and a
+// tuples/records of retained values, task handles, an Owner and a
 // Dynamic.
 // Struct fields use irRetainedFieldKind and user enum payloads use
 // irRetainedLeafKind. Prelude wrappers also admit retained lists and one
 // represented user enum without embedded variants; recursive nominal layouts
 // remain outside the retained domain.
 func irRetainedValueKind(k kind) bool {
-	if irRetainedRangeKind(k) || irHostHandleKind(k) || irConcHandleKind(k) || irSupervisorKind(k) || irStreamKind(k) || irDynamicKind(k) || irTypeWitnessKind(k) {
+	if irRetainedRangeKind(k) || irHostHandleKind(k) || irConcHandleKind(k) || irStreamKind(k) || irDynamicKind(k) || irTypeWitnessKind(k) {
 		return true
 	}
 	if irByteValueKind(k) || isDecimalKind(k) || irRetainedLeafKind(k) || irRetainedSeqKind(k) || irRetainedListKind(k) || irListTransportKind(k) || irRetainedMapKind(k) || irMapTransportKind(k) || irRetainedVectorKind(k) || irRetainedSetKind(k) || irRetainedTupleKind(k) || irRetainedRecordKind(k) {

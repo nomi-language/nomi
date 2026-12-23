@@ -69,14 +69,13 @@ func TestIRGroupGaps_CallAndOptionEqualityInASubject(t *testing.T) {
 const irGroupGapsTaskSource = `import
     std::actors.Actor
     std::duration.Duration
-    std::supervisors.{Supervisor, TaskPool}
-    std::tasks.{Outcome, Task}
+    std::tasks.{Outcome, Owner, Task}
     std::testing.Clock
     std::timer
 end
 
 pub struct App
-    work:    TaskPool
+    work:    Owner
     alerts:  Actor<List<String>>
 end
 
@@ -115,8 +114,8 @@ end
 
 pub fn boot() -> Result<App, String>
     Ok(App{
-        work:    TaskPool.new(max_running: 2),
-        alerts:  Actor.new(Supervisor.new(), []),
+        work:    Owner.new(),
+        alerts:  Actor.new(Owner.new(), []),
     })
 end
 
@@ -136,14 +135,14 @@ group "tasks"
 
     test "a failing outcome comparison shows its rows"
         done = Task.spawn(App.work, fn -> report("quick"))
-        TaskPool.flush(App.work)
+        Owner.flush(App.work)
         canceled: Outcome<Unit> = .Canceled
         assert Task.outcome(done) == canceled
     end
 
     test "any and all over a drained list"
         _ = Task.spawn(App.work, fn -> report("audited 7"))
-        TaskPool.flush(App.work)
+        Owner.flush(App.work)
         seen = drain()
         assert Iter.any_match?(seen, fn m -> m == "audited 7")
         assert Iter.all_match?(seen, fn m -> String.contains?(m, "audited"))
@@ -152,7 +151,7 @@ group "tasks"
 
     test "a failing any shows its operand"
         _ = Task.spawn(App.work, fn -> report("x"))
-        TaskPool.flush(App.work)
+        Owner.flush(App.work)
         assert drain() |> Iter.all_match?(fn m -> m == "y")
     end
 end

@@ -177,23 +177,23 @@ func nullary(name string, args []any) (*functionValue, error) {
 // concurrentHost runs a block's body inside a new scope and exits the scope
 // on every path: it cancels what is still running and waits for it. When
 // the body returns a value, and only then, the scope first lets the tasks
-// `_ = Task.spawn` and `Scope.start_serving?` started finish (rt.ScopeFinish); a
+// `_ = Task.spawn` and `Owner.start_serving?` started finish (rt.ScopeFinish); a
 // body that failed, or a cancellation unwinding through it, skips that. A
 // block that binds a name (`concurrent scope`) lowers to a body of one
-// parameter, which takes the block's rt.Scope.
+// parameter, which takes the block's rt.Owner.
 func concurrentHost(m *Machine, pos ir.Pos, args []any) (any, error) {
 	if len(args) != 1 {
 		return nil, fmt.Errorf("vm: concurrent: expected one operand, got %d", len(args))
 	}
 	f, ok := args[0].(*functionValue)
 	if !ok || f.arity > 1 {
-		return nil, fmt.Errorf("vm: concurrent: the operand must be a function of no parameter or of the block's Scope")
+		return nil, fmt.Errorf("vm: concurrent: the operand must be a function of no parameter or of the block's Owner")
 	}
 	scope := rt.EnterScope(m.hostFrame)
 	site := siteOf(nil, pos)
 	var bodyArgs []any
 	if f.arity == 1 {
-		bodyArgs = []any{rt.ScopeOf(scope)}
+		bodyArgs = []any{rt.ScopeOwner(scope)}
 	}
 	v, err := func() (any, error) {
 		defer rt.ScopeExit(scope, site)
@@ -204,179 +204,6 @@ func concurrentHost(m *Machine, pos ir.Pos, args []any) (any, error) {
 		return v, err
 	}()
 	return m.settled(v, err)
-}
-
-// spawnKind is which spawn of a block's task taskSpawnHost answers.
-type spawnKind uint8
-
-const (
-	// spawnTask is `t = Task.spawn(scope, body)`, a bound handle, which
-	// the block cancels if it has not settled it when it is left
-	// (rt.ScopeSpawn).
-	spawnTask spawnKind = iota
-	// spawnStarted is `_ = Task.spawn(scope, body)`, a handle the checker
-	// recorded as discarded (analysis.ResolvedCall.Unawaited): a task the
-	// block waits for at its end, also when it is left early (rt.ScopeStart).
-	spawnStarted
-	// spawnWithTimeout is std's internal `Task.spawn_with_timeout(scope, wait, body)`,
-	// under `timer.with_timeout`: a task whose Go context answers a deadline the
-	// wait away (rt.ScopeSpawnWithTimeout).
-	spawnWithTimeout
-)
-
-// taskSpawnHost is a spawn of a task, as kind says: body runs as a task of
-// the block the scope names, or of the pool (poolSpawnHost), whichever
-// value the owner is. On a block that has ended the task is already
-// canceled. The owner comes first, then spawn_with_timeout's wait, a
-// Duration, then the body.
-func taskSpawnHost(name string, kind spawnKind) hostFn {
-	operands := 2
-	if kind == spawnWithTimeout {
-		operands = 3
-	}
-	return func(m *Machine, pos ir.Pos, args []any) (any, error) {
-		if len(args) != operands {
-			return nil, fmt.Errorf("vm: %s: expected %d operands, got %d", name, operands, len(args))
-		}
-		args = append([]any{rt.Unbox(args[0])}, args[1:]...)
-		if _, ok := args[0].(rt.TaskPool); ok && kind != spawnWithTimeout {
-			return poolSpawnHost(m, pos, args)
-		}
-		sc, ok := args[0].(rt.Scope)
-		if !ok {
-			return nil, fmt.Errorf("vm: %s: the first operand is %T, not a Scope", name, args[0])
-		}
-		var wait rt.Duration
-		if kind == spawnWithTimeout {
-			if wait, ok = durationOperand(args[1]); !ok {
-				return nil, fmt.Errorf("vm: %s: the wait is %T, not a Duration", name, args[1])
-			}
-		}
-		f, err := nullary(name, args[operands-1:])
-		if err != nil {
-			return nil, err
-		}
-		body := func(fr *rt.Frame) any { return m.runTask(f, fr, pos) }
-		site := siteOf(nil, pos)
-		var h rt.Task[any]
-		if err := rtFault(func() {
-			switch kind {
-			case spawnStarted:
-				h = rt.ScopeStart(m.hostFrame, site, sc, body)
-			case spawnWithTimeout:
-				h = rt.ScopeSpawnWithTimeout(m.hostFrame, site, sc, wait, body)
-			default:
-				h = rt.ScopeSpawn(m.hostFrame, site, sc, body)
-			}
-		}); err != nil {
-			return nil, err
-		}
-		return &taskValue{t: h}, nil
-	}
-}
-
-// scopeStartServingHost is std's internal `Scope.start_serving?(scope,
-// inbox, body)`, under `ActorOwner.serve` for a Scope: body runs as a task of
-// the block the scope names, and the block's normal end closes inbox and
-// waits for it (rt.ScopeServe). It answers False, starting nothing, on a
-// block that has ended.
-func scopeStartServingHost(m *Machine, pos ir.Pos, args []any) (any, error) {
-	const name = "Scope.start_serving?"
-	if len(args) != 3 {
-		return nil, fmt.Errorf("vm: %s: expected three operands, got %d", name, len(args))
-	}
-	sc, ok := args[0].(rt.Scope)
-	if !ok {
-		return nil, fmt.Errorf("vm: %s: the first operand is %T, not a Scope", name, args[0])
-	}
-	inbox, ok := args[1].(rt.Closer)
-	if !ok {
-		return nil, fmt.Errorf("vm: %s: the second operand is %T, not a Closer", name, args[1])
-	}
-	return m.serveInBlock(name, pos, sc, rt.Closer{}, inbox, args[2], nil)
-}
-
-// serveInBlock starts the function value body as a task of the block sc
-// names that serves inbox (rt.ScopeServe), as a helper of the actor of
-// names, or of the block's own for a zero Closer, and answers whether it
-// started. ended, when not nil, runs in the task as it ends, on a trap or a
-// cancel too, as Scope's `serve` runs it in a deferred call: an actor's
-// helper is served by one `serve` std writes for both owners.
-func (m *Machine) serveInBlock(name string, pos ir.Pos, sc rt.Scope, of, inbox rt.Closer, body, ended any) (any, error) {
-	f, err := nullary(name, []any{body})
-	if err != nil {
-		return nil, err
-	}
-	var end *functionValue
-	if ended != nil {
-		if end, err = nullary(name, []any{ended}); err != nil {
-			return nil, err
-		}
-	}
-	var started bool
-	if err := rtFault(func() {
-		started = rt.ScopeServe(m.hostFrame, siteOf(nil, pos), sc, of, inbox, func(fr *rt.Frame) rt.Unit {
-			if end != nil {
-				defer m.runTask(end, fr, pos)
-			}
-			m.runTask(f, fr, pos)
-			return rt.Unit{}
-		})
-	}); err != nil {
-		return nil, err
-	}
-	return started, nil
-}
-
-// closerStartServingHost is std's internal `Closer.start_serving?(actor,
-// inbox, body, ended)`, `ActorOwner.serve` on `Actor.as_owner(actor)`: body runs
-// as a task of the owner the actor runs under that serves inbox, as that
-// owner's `ActorOwner.serve` runs it, and belongs to the actor, which it closes
-// just before (rt.ScopeServe, rt.SupervisorServe). It answers False,
-// starting nothing, on an actor that has closed or ended.
-func closerStartServingHost(m *Machine, pos ir.Pos, args []any) (any, error) {
-	const name = "Closer.start_serving?"
-	if len(args) != 4 {
-		return nil, fmt.Errorf("vm: %s: expected four operands, got %d", name, len(args))
-	}
-	inbox, ok := args[1].(rt.Closer)
-	if !ok {
-		return nil, fmt.Errorf("vm: %s: the second operand is %T, not a Closer", name, args[1])
-	}
-	owner, open, err := actorOwner(name, args[0])
-	switch o := owner.(type) {
-	case nil:
-		return nil, err
-	case rt.Supervisor:
-		if open {
-			return m.serveUnderSupervisor(name, pos, o, args[0].(rt.Closer), inbox, args[2], args[3])
-		}
-	case rt.Scope:
-		if open {
-			return m.serveInBlock(name, pos, o, args[0].(rt.Closer), inbox, args[2], args[3])
-		}
-	}
-	return false, nil
-}
-
-// actorOwner is the owner the actor whose inbox arg closes runs under, a
-// Scope or a Supervisor, and whether the actor is open (rt.ActorOwnerOf).
-// An actor never started has no owner, and answers a Scope that is not
-// open.
-func actorOwner(name string, arg any) (any, bool, error) {
-	actor, ok := arg.(rt.Closer)
-	if !ok {
-		return nil, false, fmt.Errorf("vm: %s: the first operand is %T, not a Closer", name, arg)
-	}
-	var owner any
-	var open bool
-	if err := rtFault(func() { owner, open = rt.ActorOwnerOf(actor) }); err != nil {
-		return nil, false, err
-	}
-	if owner == nil {
-		return rt.Scope{}, false, nil
-	}
-	return owner, open, nil
 }
 
 // taskHost adapts the task operations that take one handle.

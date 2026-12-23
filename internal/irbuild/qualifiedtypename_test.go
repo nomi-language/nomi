@@ -41,14 +41,14 @@ func TestQualifiedTypeName_AppFieldThroughItsModule(t *testing.T) {
 	irRunSource(t, `import std::io
 import std::sql
 import std::sql::testing.Fake
-import std::supervisors.Supervisor
+import std::tasks.Owner
 
 struct App
     db: sql.Conn
 end
 
 fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{db: Fake.new(Supervisor.new())})
+    Ok(App{db: Fake.new(Owner.new())})
 end
 
 fn main()

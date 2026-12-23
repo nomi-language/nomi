@@ -24,7 +24,7 @@ import
     std::io
     std::jobs.{self, Failure, Job, JobStore, Worker}
     std::sql.{self, Conn, Sql}
-    std::supervisors.Supervisor
+    std::tasks.Owner
     std::timer
     sqlite
 end
@@ -36,7 +36,7 @@ struct App
 end
 
 fn boot() -> Result<App, sql.Error>
-    owner = Supervisor.new()
+    owner = Owner.new()
     db = try sqlite.memory(owner)
     defer sql.close_quietly(db)
     try sqlite::jobs.install(db)

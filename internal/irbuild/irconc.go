@@ -9,10 +9,10 @@ package irbuild
 // parameter, the name's local at the kind of the `Scope` the checker
 // recorded for it; a bare block's function has none. The VM's adapter opens
 // an `rt` scope on the caller's runtime frame, runs the body on it, handing a
-// parameter the scope's rt.Scope, and exits the scope on every path.
+// parameter the block's rt.Owner, and exits the scope on every path.
 //
-// `Task.spawn(scope, body)` takes the block's Scope and a zero-parameter
-// function value, and lowers as a supervisor's spawns do (ownerSpawn).
+// `Task.spawn(scope, body)` takes the block's Owner and a zero-parameter
+// function value, and lowers as an owner's spawns do (ownerSpawn).
 // `Task.await`, `Task.outcome`, `Task.cancel` and std's own
 // `Task.ended_within?` take one task handle. Each is a host crossing named
 // `Task.<method>`, and the VM calls the `rt` task runtime.

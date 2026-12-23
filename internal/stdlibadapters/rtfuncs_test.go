@@ -28,7 +28,7 @@ package stdlibadapters
 //	"<key>#<case index><argument text>"	"<outcome>"
 //
 // each half Go-quoted, so no line breaks inside one. A result that depends on
-// the clock (Instant.now, a fresh Supervisor) is recorded by shape.
+// the clock (Instant.now, a fresh Owner) is recorded by shape.
 
 import (
 	"bytes"
@@ -81,13 +81,13 @@ type hostCase struct {
 	shapeOnly bool
 }
 
-// idlePool is a TaskPool with no work, spelled `TaskPool` in the
-// recording's argument text, as the VM's IdleTaskPool is.
-type idlePool struct{ s rt.TaskPool }
+// idleOwner is an Owner with no work, spelled `Owner` in the
+// recording's argument text, as the VM's IdleOwner is.
+type idleOwner struct{ s rt.Owner }
 
-func idlePoolValue() rt.TaskPool {
+func idleOwnerValue() rt.Owner {
 	fr := rt.EnterBoot(rt.NewFrame(context.Background()))
-	return rt.TaskPoolNewExact(fr, rt.SmallInt(1), rt.DefaultShutdownTimeout, rt.Restart{Tag: 1},
+	return rt.OwnerNewExact(fr, rt.DefaultShutdownTimeout, rt.Restart{Tag: 1},
 		rt.Backoff{Tag: 1, MaxRestarts: rt.SmallInt(rt.BackoffDefaultMaxRestarts), MaxElapsed: rt.BackoffDefaultMaxElapsed}, rt.GiveUp{Tag: 1})
 }
 
@@ -151,7 +151,7 @@ func newRtFuncsSuite(t *testing.T) *rtFuncsSuite {
 // toRT is the value an adapter receives for a case operand.
 func (p *rtFuncsSuite) toRT(a any) rt.Value {
 	switch x := a.(type) {
-	case idlePool:
+	case idleOwner:
 		return x.s
 	default:
 		return x
@@ -249,10 +249,10 @@ func hostArgText(args []any) string {
 	parts := make([]string, len(args))
 	for k, a := range args {
 		switch x := a.(type) {
-		case rt.TaskPool:
-			parts[k] = "<pool>"
-		case idlePool:
-			parts[k] = "TaskPool"
+		case rt.Owner:
+			parts[k] = "<owner>"
+		case idleOwner:
+			parts[k] = "Owner"
 		default:
 			parts[k] = rt.RowText(x)
 		}
@@ -632,30 +632,27 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 	// A Backoff record naming a variant std does not declare: the adapter
 	// refuses it rather than reading a tag it has no Go value for.
 	undeclared := hVariant("supervisors.Backoff", "Linear", nil)
-	good := func(limit int64, timeout int64, r, g string) []any {
-		return args(hInt(limit), hDur(timeout), restart(r), exponential(10, int64(15*time.Minute)), giveUp(g))
-	}
-	goodSup := func(timeout int64, r, g string) []any {
+	good := func(timeout int64, r, g string) []any {
 		return args(hDur(timeout), restart(r), exponential(10, int64(15*time.Minute)), giveUp(g))
 	}
 
-	// A pool with a task still running, for `unfinished` to count and a flush to wait on.
-	busy := rt.TaskPoolNewExact(boot, rt.SmallInt(1), rt.DefaultShutdownTimeout, rt.Restart{Tag: rt.TagTemporary},
+	// An owner with a task still running, for `unfinished` to count and a flush to wait on.
+	busy := rt.OwnerNewExact(boot, rt.DefaultShutdownTimeout, rt.Restart{Tag: rt.TagTemporary},
 		rt.Backoff{Tag: rt.TagExponential, MaxRestarts: rt.SmallInt(1), MaxElapsed: rt.Duration(time.Minute)}, rt.GiveUp{Tag: rt.TagReport})
 	release := make(chan struct{})
-	rt.TaskPoolSpawn(boot, rt.Site{}, busy, func(*rt.Frame) rt.Unit { <-release; return rt.Unit{} })
+	rt.OwnerSpawn(boot, rt.Site{}, busy, func(*rt.Frame) rt.Unit { <-release; return rt.Unit{} })
 	p.t.Cleanup(func() {
 		close(release)
-		rt.TaskPoolFlush(rt.NewFrame(context.Background()), busy)
+		rt.OwnerFlush(rt.NewFrame(context.Background()), busy)
 	})
 	// A canceled TASK frame: timer.sleep on it unwinds the task with rt's
 	// cancellation panic rather than trapping, and both sides must let that
 	// panic through untouched.
 	taskFrame := make(chan *rt.Frame)
 	finish := make(chan struct{})
-	holder := rt.TaskPoolNewExact(boot, rt.SmallInt(1), rt.DefaultShutdownTimeout, rt.Restart{Tag: rt.TagTemporary},
+	holder := rt.OwnerNewExact(boot, rt.DefaultShutdownTimeout, rt.Restart{Tag: rt.TagTemporary},
 		rt.Backoff{Tag: rt.TagExponential, MaxRestarts: rt.SmallInt(1), MaxElapsed: rt.Duration(time.Minute)}, rt.GiveUp{Tag: rt.TagReport})
-	task := rt.TaskPoolSpawn(boot, rt.Site{}, holder, func(fr *rt.Frame) rt.Unit {
+	task := rt.OwnerSpawn(boot, rt.Site{}, holder, func(fr *rt.Frame) rt.Unit {
 		taskFrame <- fr
 		<-finish
 		return rt.Unit{}
@@ -664,9 +661,9 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 	rt.TaskCancel(task)
 	p.t.Cleanup(func() {
 		close(finish)
-		rt.TaskPoolFlush(rt.NewFrame(context.Background()), holder)
+		rt.OwnerFlush(rt.NewFrame(context.Background()), holder)
 	})
-	idle := idlePool{idlePoolValue()}
+	idle := idleOwner{idleOwnerValue()}
 
 	return map[string][]hostCase{
 		"timer.sleep": {
@@ -676,7 +673,7 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 			{args: args(hBigDur("-100000000000000000000000000000"))},
 			{args: args(hBigDur("100000000000000000000000000000")), frame: canceled},
 		},
-		// No case drains the process's supervisors, so each sleep that
+		// No case drains the process's owners, so each sleep that
 		// ends answers True.
 		"timer.slept?": {
 			{args: args(hDur(0))}, {args: args(hDur(int64(time.Millisecond)))}, {args: args(hDur(-5))},
@@ -684,26 +681,19 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 			{args: args(hDur(int64(time.Hour))), frame: inTask},
 			{args: args(hBigDur("-100000000000000000000000000000"))},
 		},
-		"supervisors.TaskPool.new_exact": {
-			{args: good(1, 0, "Temporary", "Report"), frame: boot, shapeOnly: true},
-			{args: good(4, int64(time.Second), "Transient", "Exit"), frame: boot, shapeOnly: true},
-			{args: good(2, 5, "Permanent", "Report"), frame: boot, shapeOnly: true},
-			{args: good(1, -1, "Temporary", "Report"), frame: boot},
-			{args: good(1, 0, "Temporary", "Report")}, // not in boot
-			{args: args(hInt(1), hDur(0), restart("Temporary"), undeclared, giveUp("Report")), frame: boot},
-		},
-		"supervisors.Supervisor.new_exact": {
-			{args: goodSup(0, "Temporary", "Report"), frame: boot, shapeOnly: true},
-			{args: goodSup(int64(time.Second), "Transient", "Exit"), frame: boot, shapeOnly: true},
-			{args: goodSup(-1, "Temporary", "Report"), frame: boot},
-			{args: goodSup(0, "Temporary", "Report")}, // not in boot
+		"tasks.Owner.new_exact": {
+			{args: good(0, "Temporary", "Report"), frame: boot, shapeOnly: true},
+			{args: good(int64(time.Second), "Transient", "Exit"), frame: boot, shapeOnly: true},
+			{args: good(5, "Permanent", "Report"), frame: boot, shapeOnly: true},
+			{args: good(-1, "Temporary", "Report"), frame: boot},
+			{args: good(0, "Temporary", "Report")}, // not in boot
 			{args: args(hDur(0), restart("Temporary"), undeclared, giveUp("Report")), frame: boot},
 		},
-		"supervisors.TaskPool.flush": {
+		"tasks.Owner.flush": {
 			{args: args(idle)},
 			{args: args(busy), frame: inTask},
 		},
-		"supervisors.TaskPool.unfinished": cases(args(idle), args(busy)),
+		"tasks.Owner.unfinished": cases(args(idle), args(busy)),
 	}
 }
 
@@ -865,6 +855,7 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	for _, k := range []string{"new", "put?", "put_now", "put_after", "hand_back", "take", "close", "keep", "kept", "closer"} {
 		elsewhere["actors/host.Inbox."+k] = true
 	}
+	elsewhere["tasks.Owner.of_actor"] = true
 	// std/wasm/host's rows hold a compiled module and an instance in
 	// handles, and its memory rows need a Nomi import to be handed the
 	// memory; TestRtFuncs_WasmModules runs the module and instance rows,
@@ -981,10 +972,8 @@ func canonText(v rt.Value, shapeOnly bool) string {
 		// %#v spells each Go shape, so an int64 and a float64 differ, and it
 		// prints a map's keys sorted.
 		return fmt.Sprintf("Dynamic(%#v)", x.Inner)
-	case rt.Supervisor:
-		return "Supervisor"
-	case rt.TaskPool:
-		return "TaskPool"
+	case rt.Owner:
+		return "Owner"
 	case rt.BytesBuilder:
 		return scalar("Builder", fmt.Sprintf("%q", string(rt.BytesBuilderToBytes(x))))
 	case rt.Hasher:

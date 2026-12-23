@@ -185,7 +185,7 @@ func TestActorInbox_PutAfterQueuesOnTheClockAndDropsOnClose(t *testing.T) {
 func servedBy(fr *Frame, in ActorInbox) (*servers, *server) {
 	s := &servers{}
 	var e *server
-	s.start(in.c, true, nil, func(x *server) bool {
+	s.start(Owner{}, ActorInboxCloser(in), func(x *server) bool {
 		x.task = &taskEnd{rec: fr.task}
 		e = x
 		return true
@@ -307,7 +307,7 @@ func TestActorInbox_WhatTheBodySendsAsItStartsIsItsRuns(t *testing.T) {
 	s := &servers{}
 	var e *server
 	sent := make(chan struct{})
-	s.start(in.c, true, nil, func(started *server) bool {
+	s.start(Owner{}, ActorInboxCloser(in), func(started *server) bool {
 		e = started
 		go func() {
 			ActorInboxPutAfter(own, in, 0, int64(1))
@@ -325,7 +325,7 @@ func TestActorInbox_WhatTheBodySendsAsItStartsIsItsRuns(t *testing.T) {
 	}
 }
 
-// TestActorInbox_TheCloserClosesTheInbox: the Closer `ActorOwner.serve` takes
+// TestActorInbox_TheCloserClosesTheInbox: the Closer `Owner.serve` takes
 // closes this inbox, and so does a drain it was hooked to.
 func TestActorInbox_TheCloserClosesTheInbox(t *testing.T) {
 	in := newInbox(1)

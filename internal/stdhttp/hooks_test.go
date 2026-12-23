@@ -9,21 +9,20 @@ const hooksProgram = `import std::http
 import std::http.{Body, Client, ConnState, Listener, Request, Response, Server, Headers, Tracer, TraceEvent}
 import std::io.{self, Reader, Writer}
 import std::net.{self, Connection}
-import std::supervisors.{Supervisor, TaskPool}
 import std::tls.{self, Certificate, ClientConfig, ClientHello, ConnectionState, Roots, ServerConfig}
-import std::tasks.Task
+import std::tasks.{Owner, Task}
 import std::url.Url
 import std::actors.Actor
 import std::duration.Duration
 import std::timer
 
 struct App
-    web:   TaskPool
-    notes: Supervisor
+    web:   Owner
+    notes: Owner
 end
 
 fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{web: TaskPool.new(max_running: 8), notes: Supervisor.new()})
+    Ok(App{web: Owner.new(), notes: Owner.new()})
 end
 
 // note adds event to what the hooks saw.

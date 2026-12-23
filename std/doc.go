@@ -76,9 +76,7 @@
 // std/log and std/log/testing are Nomi alone, no `host fn`, and so is
 // std/actors but for an actor's inbox and the slot a call waits on
 // (std/actors/host's `Inbox` and `Slot`, rt's ActorInbox and ReplySlot)
-// and what `ActorOwner.serve` calls: `Scope.start_serving?`,
-// `Supervisor.start_serving?`, and `Closer.start_serving?` for
-// `Actor.as_owner`. A
+// and std/tasks' `Owner`, whose functions rt answers. A
 // `Logger` is an opaque struct over a private `Sink`: text, JSON, discard,
 // or the recorder's, which writes each record as one JSON array (time in
 // nanoseconds, level, message, then `[key, kind, value]` per field) that
@@ -88,8 +86,8 @@
 // no prelude, so it imports `debug.Debug` for the synthesized `impl Debug`
 // headers, which the unused-import check counts as a use.
 //
-// An actor is a task of the owner `Actor.new` is passed, a supervisor or
-// a block's scope, looping (`hold`) over `Inbox.take` on its inbox (64
+// An actor is a task of the owner `Actor.new` is passed,
+// looping (`hold`) over `Inbox.take` on its inbox (64
 // letters unless the call says otherwise) and ending when the inbox
 // closes. It holds a private `Held`: the value, the callers whose
 // function answered `Wait`, oldest first, each its slot and its attempt,
@@ -163,22 +161,20 @@
 // An actor that will not run again shuts its inbox (`shut`): it closes
 // the inbox and answers each queued call `Stopped`, so a later change or
 // call answers `Stopped` too. `Actor.new` starts the actor with
-// `ActorOwner.serve`, the one function every owner of actors answers,
+// `Owner.serve`, an unmarked function of std/tasks,
 // passing the inbox's `Closer` (`Inbox.closer`, rt's Closer: the inbox
-// with its element type left out, so `ActorOwner` stays non-generic and
-// std's impls of it are lowered once for the process) and `shut` as
-// the function to run once the task will not run again. A Scope serves
-// with `Scope.start_serving?` (rt's ScopeServe) and a Supervisor with
-// `Supervisor.start_serving?` (rt's SupervisorServe), `host fn`s std
-// declares without `pub`. Both owners end what they serve by one rule (rt
+// with its element type left out, so `serve` stays non-generic) and `shut` as
+// the function to run once the task will not run again. `serve` calls
+// `Owner.start_serving?` (rt's OwnerServe), and runs `shut` itself when the
+// owner starts nothing. A block's owner and one `boot` made end what they serve by one rule (rt
 // package doc, "Ending what an owner serves"): a stream's queue closes when
 // the owner begins to end, and the actors' inboxes close after the owner's
-// other tasks have ended (a block's spawned tasks, or every pool's and
-// supervisor's ordinary tasks after their grace period), one at a time,
+// other tasks have ended (a block's spawned tasks, or every owner's
+// ordinary tasks after their grace period), one at a time,
 // the actor started last first, each ended before the next closes. So an
 // actor's `on_stop` function finds the actors started before it open,
 // whichever owner holds them. A block's task runs `ended` as it ends, on a
-// trap or a cancel among other ways; a supervisor runs `ended` once the
+// trap or a cancel among other ways; an owner `boot` made runs `ended` once the
 // task has ended for good: it completed, or it failed and the restart rule
 // gave up. It never runs between restarts, so a restarted actor keeps its
 // queue and its place in the order. A task the drain closed is not
@@ -187,11 +183,9 @@
 // already closed and empty, so `shut` does nothing there; a task the drain
 // cancels runs nothing, and its inbox is already closed.
 //
-// `Actor.as_owner(actor)` answers a third `ActorOwner`, std::actors'
-// private `Helpers`, which holds the actor's `Closer`. Its `serve` calls
-// `Closer.start_serving?`, a std::tasks `host fn`, which the machine
-// answers on the actor's own owner, read from rt (rt's ActorOwnerOf), with
-// the actor as the task's parent: the task is the actor's helper, which
+// `Actor.as_owner(actor)` answers `Owner.of_actor` on the inbox's `Closer`
+// (rt's OwnerOfActor): the owner the actor runs on, with the actor as the
+// parent of what is started on it. That is the actor's helper, which
 // closes just before it and ends with its run (rt/served.go, "An actor's
 // helpers"). On an actor that has closed or ended nothing starts.
 //
@@ -210,10 +204,10 @@
 // call in progress through the frame it runs on. The timeout is the
 // worker's.
 //
-// `Worker.new` creates a supervisor and a task pool, so it can run only
-// while boot builds the app value: the supervisor `loops` (`.Transient`)
+// `Worker.new` creates two owners, which differ in restart rule, so it can
+// run only while boot builds the app value: `loops` (`.Transient`)
 // holds the claimer, the scheduler and what the queue's watcher starts;
-// the pool `runs` holds the jobs, with `max_running`. Both have the worker's shutdown timeout. Handlers arrive in
+// `runs` holds the jobs. Both have the worker's shutdown timeout. Handlers arrive in
 // `Worker.start`, in `main`, because boot runs what it references and a
 // handler reads app fields. The claimer is an actor of a private
 // `Claiming`, and each change it runs calls one `claim` with an `Event`:
@@ -225,11 +219,11 @@
 // actor, which `claim` passes on to what arms a timer or starts a run.
 // Each change claims one job at a time while a slot is free and the
 // rate's `next_allowed` has passed, spawning
-// each under `runs` with `TaskPool.spawn_with_end`, whose `ended` sends
+// each under `runs` with `Owner.spawn_with_end`, whose `ended` sends
 // `SlotFreed`. A slot is free while `runs` has fewer than `max_running`
-// unfinished tasks (`TaskPool.unfinished`, rt's TaskPoolUnfinished),
+// unfinished tasks (`Owner.unfinished`, rt's OwnerUnfinished),
 // a count a run leaves before its `ended` runs, so the claimer keeps no
-// count of its own, and one its supervisor starts again after a crash
+// count of its own, and one its owner starts again after a crash
 // counts the runs still going. A freed slot claims only when the claimer
 // had stopped for want of one, since otherwise a wake or its timer comes
 // next. A claim moves `next_allowed` to `max(next_allowed, now - slack) +

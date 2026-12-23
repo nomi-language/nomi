@@ -1,12 +1,12 @@
 // The shop on a fresh in-memory database: build the schema from the
 // migrations, add a user, place an order, mark it paid, read the user back
 // and count each user's orders with the checked queries. The app's
-// supervisor runs the connection, as it runs one an app keeps for all its
+// owner runs the connection, as it runs one an app keeps for all its
 // requests, and the tests boot it for theirs.
 import
     std::io
     std::sql.{self, Error}
-    std::supervisors.Supervisor
+    std::tasks.Owner
     queries
     schema
     sqlite
@@ -14,11 +14,11 @@ import
 end
 
 pub struct App
-    workers: Supervisor
+    workers: Owner
 end
 
 pub fn boot() -> Result<App, String>
-    Ok(App{workers: Supervisor.new()})
+    Ok(App{workers: Owner.new()})
 end
 
 fn main() -> Result<Unit, Error>

@@ -1,15 +1,15 @@
 import std::compiler
 
-test "a task pool created in a plain function is rejected"
+test "an owner created in a plain function is rejected"
     diagnostics = compiler.check(
         """
         import
           std::duration.Duration
-          std::supervisors.TaskPool
+          std::tasks.Owner
         end
 
-        fn make_group() -> TaskPool
-          TaskPool.new(shutdown_timeout: Duration.seconds(5), max_running: 4)
+        fn make_owner() -> Owner
+          Owner.new(shutdown_timeout: Duration.seconds(5))
         end
 
         fn main()
@@ -22,28 +22,27 @@ test "a task pool created in a plain function is rejected"
         |> Iter.any_match?(fn diagnostic ->
             String.contains?(
                 diagnostic.message,
-                "the bound would be per call rather than per downstream",
+                "an owner here would be a new one every time this runs",
             )
         end)
 end
 
-test "boot can create task pools"
+test "boot can create owners"
     diagnostics = compiler.check(
         """
         import
           std::duration.Duration
-          std::supervisors.TaskPool
+          std::tasks.Owner
         end
 
         pub struct BootApp
-          audit: TaskPool
+          audit: Owner
         end
 
         fn boot() -> Result<BootApp, String>
           Ok(BootApp{
-            audit: TaskPool.new(
+            audit: Owner.new(
               shutdown_timeout: Duration.seconds(30),
-              max_running: 4,
             ),
           })
         end
@@ -60,18 +59,17 @@ end
 // A field default is not lexically inside any function, so the boot-only
 // check must not reject it. It is still a declaration site rather than a
 // request handler, which is what the rule actually cares about.
-test "a struct field default may create a task pool"
+test "a struct field default may create an owner"
     diagnostics = compiler.check(
         """
         import
           std::duration.Duration
-          std::supervisors.TaskPool
+          std::tasks.Owner
         end
 
         pub struct BootApp
-          audit: TaskPool = TaskPool.new(
+          audit: Owner = Owner.new(
             shutdown_timeout: Duration.seconds(30),
-            max_running: 4,
           )
         end
 
@@ -92,24 +90,22 @@ end
 // returned value has nowhere to go, and for a Result that means a silently
 // discarded Err, the most common fire-and-forget bug in every language
 // with the feature.
-test "a discarded pool task's body may not return a Result"
+test "a discarded task's body on an app's owner may not return a Result"
     diagnostics = compiler.check(
         """
         import
           std::duration.Duration
-          std::supervisors.TaskPool
-          std::tasks.Task
+          std::tasks.{Owner, Task}
         end
 
         pub struct BootApp
-          notify: TaskPool
+          notify: Owner
         end
 
         fn boot() -> Result<BootApp, String>
           Ok(BootApp{
-            notify: TaskPool.new(
+            notify: Owner.new(
               shutdown_timeout: Duration.seconds(5),
-              max_running: 4,
             ),
           })
         end
@@ -135,15 +131,15 @@ end
 
 // The requirement is temporal — created *during* boot — so a constructor
 // that boot calls is fine even though it is not lexically boot. This is
-// the shape a server type uses to own its own group, which the earlier
-// lexical check rejected.
-test "a constructor boot calls may create its own group"
+// the shape a server type uses to hold its own owner, which a check
+// of where the call is written would refuse.
+test "a constructor boot calls may create its own owner"
     diagnostics = compiler.check(
         """
         import
           std::actors.Actor
           std::duration.Duration
-          std::supervisors.Supervisor
+          std::tasks.Owner
         end
 
         pub struct Counter
@@ -151,8 +147,8 @@ test "a constructor boot calls may create its own group"
         end
 
         fn start() -> Counter
-          group = Supervisor.new(shutdown_timeout: Duration.seconds(1))
-          Counter{count: Actor.new(group, 0)}
+          owner = Owner.new(shutdown_timeout: Duration.seconds(1))
+          Counter{count: Actor.new(owner, 0)}
         end
 
         pub struct BootApp
@@ -181,7 +177,7 @@ test "calling that constructor outside boot is rejected"
         import
           std::actors.Actor
           std::duration.Duration
-          std::supervisors.Supervisor
+          std::tasks.Owner
         end
 
         pub struct Counter
@@ -189,8 +185,8 @@ test "calling that constructor outside boot is rejected"
         end
 
         fn start() -> Counter
-          group = Supervisor.new(shutdown_timeout: Duration.seconds(1))
-          Counter{count: Actor.new(group, 0)}
+          owner = Owner.new(shutdown_timeout: Duration.seconds(1))
+          Counter{count: Actor.new(owner, 0)}
         end
 
         pub struct BootApp

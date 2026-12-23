@@ -5,8 +5,8 @@ Postgres's frontend/backend protocol (version 3) over `std::net` and
 `std::tls`, so a program that uses it needs no C compiler and no
 `libpq`. `postgres.pool(owner, url)` returns a `Conn`, std/sql's
 interface, so code written against `Conn` runs on it unchanged. Its
-connections run under `owner`: a `concurrent` block's scope, where they
-end with the block, or a supervisor, which an app's `boot` makes.
+connections run under `owner`: a `concurrent` block's, where they
+end with the block, or one an app's `boot` makes.
 
 ```sh
 nomi add github.com/nomi-language/nomi/lib/sql/postgres
@@ -49,9 +49,8 @@ end
 ```
 
 A program that uses the driver has the effects of `std::net` (it dials
-the server), `std::tls` (when the connection is TLS), `std::actors` and
-`std::tasks` (the pool, each connection and each transaction is an actor
-or an actor under the owner it is given), `std::streams`
+the server), `std::tls` (when the connection is TLS), `std::actors`
+(the pool, each connection and each transaction is an actor), `std::streams`
 (`Listener.stream`), `std::random` (the SCRAM nonce) and
 `std::instant` (the pool's ages and the reads' deadlines);
 `postgres.scratch()` adds `std::process` and `std::timer`. `nomi
@@ -118,7 +117,7 @@ effects --write` writes them into a project's `[effects]` tables.
   running on another task with `Error.Closed`.
 - `Listener.stream(owner, listener)` is the listener's notifications as
   a `Stream<Result<Notification, Error>>`: a task under the owner, an
-  app's supervisor or a `concurrent` block's scope, waits for each and
+  app's or a `concurrent` block's, waits for each and
   hands it over. `Stream.next` reads the next one, and `timer.with_timeout`
   around it waits with a limit:
 
@@ -136,7 +135,7 @@ effects --write` writes them into a project's `[effects]` tables.
   `Listener.close` the stream ends once its notifications are read, so
   `None` means the listener was closed or the stream stopped, and `Err`
   means the connection failed. `Stream.stop` ends it at once, and so
-  does its owner ending (a block's end, a supervisor's drain).
+  does its owner ending (a block's end, the program's drain).
 - `postgres.scratch()` is the URL of a fresh empty database on a
   throwaway server, for tests. The first call in a process starts the
   server with the `initdb` and `postgres` on `PATH`, in a temporary

@@ -12,17 +12,16 @@ import (
 // share: a field to replace, functions that read it and a task.
 const closureAppFieldsHeader = `import
     std::io
-    std::supervisors.TaskPool
-    std::tasks.Task
+    std::tasks.{Owner, Task}
 end
 
 struct App
     label:   String
-    workers: TaskPool
+    workers: Owner
 end
 
 fn boot() -> Result<App, String>
-    Ok(App{label: "base", workers: TaskPool.new(max_running: 1)})
+    Ok(App{label: "base", workers: Owner.new()})
 end
 
 fn label() -> String

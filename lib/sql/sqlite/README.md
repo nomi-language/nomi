@@ -44,7 +44,7 @@ end
   as its connection, what a test opens for each case. A connection is an
   actor (std::actors), started under `owner`: a `concurrent` block's
   scope, where it ends with the block, so close it there with
-  `defer sql.close_quietly(db)`, or a `Supervisor` an app's `boot` makes,
+  `defer sql.close_quietly(db)`, or an `Owner` an app's `boot` makes,
   to keep in an app field. `sqlite.open_in(owner, dir, name)` opens the database
   `name` in a `Dir` the program opened (`fs.open_dir`), and reaches no file
   outside it: its journal is beside it, and its temporary files are in the
@@ -232,14 +232,13 @@ open on a machine compiles it, about half a second.
   page the cache misses is a call out of the engine.
 - **Effects.** A program that opens its databases with `open_in` reaches
   `std::actors`, `std::calendar` (the machine's zone), `std::instant`,
-  `std::random`, `std::supervisors` and `std::tasks` (the owners a
-  connection's actors start under), `std::timer` and `std::wasm` in the
-  driver's code, and no `std::fs`: the files are reached through the
-  `Dir`, which the program's own `fs.open_dir` opened. Its `[dependencies]` entry can say so:
+  `std::random`, `std::timer` and `std::wasm` in the driver's code,
+  and no `std::fs`: the files are reached through the `Dir`, which the
+  program's own `fs.open_dir` opened. Its `[dependencies]` entry can say so:
 
   ```toml
   [dependencies]
-  sqlite = { repo = "github.com/nomi-language/nomi", subdir = "lib/sql/sqlite", version = "v0.0.1", effects = ["std::actors", "std::calendar", "std::instant", "std::random", "std::supervisors", "std::tasks", "std::timer", "std::wasm"] }
+  sqlite = { repo = "github.com/nomi-language/nomi", subdir = "lib/sql/sqlite", version = "v0.0.1", effects = ["std::actors", "std::calendar", "std::instant", "std::random", "std::timer", "std::wasm"] }
   ```
 
   `sqlite.open` and `sqlite.memory` open their directories themselves, so

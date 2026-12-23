@@ -118,8 +118,8 @@ func (s *Started) call(body func() (any, error)) (result any, err error) {
 	return body()
 }
 
-// Stop shuts the program down as Main's end does: the supervisors drain,
-// boot's cleanup runs, and a supervisor's recorded fatal is the error.
+// Stop shuts the program down as Main's end does: the owners drain,
+// boot's cleanup runs, and an owner's recorded fatal is the error.
 func (s *Started) Stop() (err error) {
 	defer rt.ResetSupervisors()
 	if s.end != nil {

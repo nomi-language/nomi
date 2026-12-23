@@ -101,15 +101,14 @@ end
 func TestIRDotVariant_StdStructVariantFromTheCallee(t *testing.T) {
 	verifyLambdaProgram(t, `import
   std::io
-  std::supervisors.TaskPool
+  std::tasks.Owner
 end
 struct App
-  workers: TaskPool
+  workers: Owner
 end
 fn boot() -> Result<App, String>
   Ok(App{
-    workers: TaskPool.new(
-      max_running: 2,
+    workers: Owner.new(
       restart: .Transient,
       backoff: .Exponential{max_restarts: 2},
       on_give_up: .Exit,

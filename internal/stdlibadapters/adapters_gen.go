@@ -623,10 +623,10 @@ func Names() []string {
 		"json.Json.encode",
 		"timer.sleep",
 		"timer.slept?",
-		"supervisors.TaskPool.new_exact",
-		"supervisors.TaskPool.flush",
-		"supervisors.TaskPool.unfinished",
-		"supervisors.Supervisor.new_exact",
+		"tasks.Owner.new_exact",
+		"tasks.Owner.flush",
+		"tasks.Owner.unfinished",
+		"tasks.Owner.of_actor",
 		"actors/host.Slot.new",
 		"actors/host.Slot.answer?",
 		"actors/host.Slot.refuse",
@@ -1597,10 +1597,10 @@ var regRows = [...]hostadapt.Row[*bound]{
 	{Key: "json.Json.encode", Fn: (*bound).fn549Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotString}},
 	{Key: "timer.sleep", Fn: (*bound).fn554Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "timer.slept?", Fn: (*bound).fn557Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
-	{Key: "supervisors.TaskPool.new_exact", Fn: (*bound).fn558Regs, In: []rt.SlotType{rt.SlotInt, rt.SlotRef, rt.SlotRef, rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "supervisors.TaskPool.flush", Fn: (*bound).fn564Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "supervisors.TaskPool.unfinished", Fn: (*bound).fn567Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}},
-	{Key: "supervisors.Supervisor.new_exact", Fn: (*bound).fn568Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef, rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "tasks.Owner.new_exact", Fn: (*bound).fn558Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef, rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "tasks.Owner.flush", Fn: (*bound).fn564Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "tasks.Owner.unfinished", Fn: (*bound).fn567Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotInt}},
+	{Key: "tasks.Owner.of_actor", Fn: (*bound).fn568Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "actors/host.Slot.new", Fn: (*bound).fn571Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "actors/host.Slot.answer?", Fn: (*bound).fn574Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotBool}},
 	{Key: "actors/host.Slot.refuse", Fn: (*bound).fn577Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
@@ -8523,101 +8523,92 @@ func (b *bound) in561(fr *rt.Frame, v rt.Value) (out rt.GiveUp, err error) {
 	return out, nil
 }
 
-// out562 builds a TaskPool from Go rt.TaskPool.
-func (b *bound) out562(v rt.TaskPool) (rt.Value, error) {
+// out562 builds a Owner from Go rt.Owner.
+func (b *bound) out562(v rt.Owner) (rt.Value, error) {
 	return v, nil
 }
 
-// fn558Regs is supervisors.TaskPool.new_exact over slots.
+// fn558Regs is tasks.Owner.new_exact over slots.
 func (b *bound) fn558Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0 := s.Int(0)
-	a1, err := b.in555(fr, s.R[1])
+	a0, err := b.in555(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("supervisors.TaskPool.new_exact", 1, "supervisors.TaskPool.new_exact", "shutdown_timeout", err)
+		return false, hostadapt.Param("tasks.Owner.new_exact", 0, "tasks.Owner.new_exact", "shutdown_timeout", err)
 	}
-	a2, err := b.in559(fr, s.R[2])
+	a1, err := b.in559(fr, s.R[1])
 	if err != nil {
-		return false, hostadapt.Param("supervisors.TaskPool.new_exact", 2, "supervisors.TaskPool.new_exact", "restart", err)
+		return false, hostadapt.Param("tasks.Owner.new_exact", 1, "tasks.Owner.new_exact", "restart", err)
 	}
-	a3, err := b.in560(fr, s.R[3])
+	a2, err := b.in560(fr, s.R[2])
 	if err != nil {
-		return false, hostadapt.Param("supervisors.TaskPool.new_exact", 3, "supervisors.TaskPool.new_exact", "backoff", err)
+		return false, hostadapt.Param("tasks.Owner.new_exact", 2, "tasks.Owner.new_exact", "backoff", err)
 	}
-	a4, err := b.in561(fr, s.R[4])
+	a3, err := b.in561(fr, s.R[3])
 	if err != nil {
-		return false, hostadapt.Param("supervisors.TaskPool.new_exact", 4, "supervisors.TaskPool.new_exact", "on_give_up", err)
+		return false, hostadapt.Param("tasks.Owner.new_exact", 3, "tasks.Owner.new_exact", "on_give_up", err)
 	}
-	r0 := rt.TaskPoolNewExact(fr, a0, a1, a2, a3, a4)
+	r0 := rt.OwnerNewExact(fr, a0, a1, a2, a3)
 	w563, err := b.out562(r0)
 	if err != nil {
-		return false, hostadapt.Returned("supervisors.TaskPool.new_exact", err)
+		return false, hostadapt.Returned("tasks.Owner.new_exact", err)
 	}
 	s.R[0] = w563
 	return true, nil
 }
 
-// in565 reads a TaskPool as Go rt.TaskPool.
-func (b *bound) in565(fr *rt.Frame, v rt.Value) (out rt.TaskPool, err error) {
-	x, ok := v.(rt.TaskPool)
+// in565 reads a Owner as Go rt.Owner.
+func (b *bound) in565(fr *rt.Frame, v rt.Value) (out rt.Owner, err error) {
+	x, ok := v.(rt.Owner)
 	if !ok {
-		return out, hostadapt.Want("TaskPool", v)
+		return out, hostadapt.Want("Owner", v)
 	}
 	return x, nil
 }
 
-// fn564Regs is supervisors.TaskPool.flush over slots.
+// fn564Regs is tasks.Owner.flush over slots.
 func (b *bound) fn564Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in565(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("supervisors.TaskPool.flush", 0, "supervisors.TaskPool.flush", "pool", err)
+		return false, hostadapt.Param("tasks.Owner.flush", 0, "tasks.Owner.flush", "owner", err)
 	}
-	r0 := rt.TaskPoolFlush(fr, a0)
+	r0 := rt.OwnerFlush(fr, a0)
 	w566, err := b.out301(r0)
 	if err != nil {
-		return false, hostadapt.Returned("supervisors.TaskPool.flush", err)
+		return false, hostadapt.Returned("tasks.Owner.flush", err)
 	}
 	s.R[0] = w566
 	return true, nil
 }
 
-// fn567Regs is supervisors.TaskPool.unfinished over slots.
+// fn567Regs is tasks.Owner.unfinished over slots.
 func (b *bound) fn567Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0, err := b.in565(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("supervisors.TaskPool.unfinished", 0, "supervisors.TaskPool.unfinished", "pool", err)
+		return false, hostadapt.Param("tasks.Owner.unfinished", 0, "tasks.Owner.unfinished", "owner", err)
 	}
-	r0 := rt.TaskPoolUnfinished(a0)
+	r0 := rt.OwnerUnfinished(a0)
 	s.SetInt64(0, int64(r0))
 	return true, nil
 }
 
-// out569 builds a Supervisor from Go rt.Supervisor.
-func (b *bound) out569(v rt.Supervisor) (rt.Value, error) {
-	return v, nil
+// in569 reads a Closer as Go rt.Closer.
+func (b *bound) in569(fr *rt.Frame, v rt.Value) (out rt.Closer, err error) {
+	x, ok := v.(rt.Closer)
+	if !ok {
+		return out, hostadapt.Want("Closer", v)
+	}
+	return x, nil
 }
 
-// fn568Regs is supervisors.Supervisor.new_exact over slots.
+// fn568Regs is tasks.Owner.of_actor over slots.
 func (b *bound) fn568Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in555(fr, s.R[0])
+	a0, err := b.in569(fr, s.R[0])
 	if err != nil {
-		return false, hostadapt.Param("supervisors.Supervisor.new_exact", 0, "supervisors.Supervisor.new_exact", "shutdown_timeout", err)
+		return false, hostadapt.Param("tasks.Owner.of_actor", 0, "tasks.Owner.of_actor", "actor", err)
 	}
-	a1, err := b.in559(fr, s.R[1])
+	r0 := rt.OwnerOfActor(a0)
+	w570, err := b.out562(r0)
 	if err != nil {
-		return false, hostadapt.Param("supervisors.Supervisor.new_exact", 1, "supervisors.Supervisor.new_exact", "restart", err)
-	}
-	a2, err := b.in560(fr, s.R[2])
-	if err != nil {
-		return false, hostadapt.Param("supervisors.Supervisor.new_exact", 2, "supervisors.Supervisor.new_exact", "backoff", err)
-	}
-	a3, err := b.in561(fr, s.R[3])
-	if err != nil {
-		return false, hostadapt.Param("supervisors.Supervisor.new_exact", 3, "supervisors.Supervisor.new_exact", "on_give_up", err)
-	}
-	r0 := rt.SupervisorNewExact(fr, a0, a1, a2, a3)
-	w570, err := b.out569(r0)
-	if err != nil {
-		return false, hostadapt.Returned("supervisors.Supervisor.new_exact", err)
+		return false, hostadapt.Returned("tasks.Owner.of_actor", err)
 	}
 	s.R[0] = w570
 	return true, nil
@@ -17159,7 +17150,8 @@ var held = map[string]bool{
 	"streams/host.Queue.closer":            true,
 	"streams/host.Queue.put?":              true,
 	"streams/host.Queue.take":              true,
-	"supervisors.TaskPool.unfinished":      true,
+	"tasks.Owner.of_actor":                 true,
+	"tasks.Owner.unfinished":               true,
 	"wasm/host.call":                       true,
 	"wasm/host.drop":                       true,
 	"wasm/host.memory_read":                true,

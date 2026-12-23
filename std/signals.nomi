@@ -17,16 +17,16 @@
 //# end
 //# ```
 //#
-//# `signals.each` runs a handler for each arrival as a task of a
-//# supervisor. Until a program subscribes, `SIGHUP`, `SIGUSR1` and
+//# `signals.each` runs a handler for each arrival as a task of an
+//# owner. Until a program subscribes, `SIGHUP`, `SIGUSR1` and
 //# `SIGUSR2` end it, as they end any process that does not handle them, and
 //# `SIGWINCH` is ignored.
 //#
 //# `SIGINT` and `SIGTERM` are not among them, and nothing lets a program
 //# catch, delay or ignore them: they ask a program to stop, and a Nomi
-//# program always stops when asked. The runtime drains the supervisors, runs
+//# program always stops when asked. The runtime drains the program's owners, runs
 //# boot's deferred cleanup and exits. A program that needs longer to finish
-//# its work gives the supervisor doing it a longer `shutdown_timeout`, and
+//# its work gives the owner it runs on a longer `shutdown_timeout`, and
 //# what must run on the way out goes in a `defer` in `boot`
 //# ([Concurrency](/spec/concurrency/)).
 
@@ -42,8 +42,7 @@ import
     streams.{Emitter, Stream}
     streams::host.Queue
     strings.String
-    supervisors.TaskPool
-    tasks.{ActorOwner, Task}
+    tasks.{Owner, Task}
     unit.Unit
 end
 
@@ -103,8 +102,7 @@ impl Display for Error
 end
 
 /// Each arrival of a signal in `wanted`, from this call on, as a value of
-/// a stream whose producer is a task under `owner`, a `concurrent`
-/// block's scope or a supervisor. A `SIGHUP`, `SIGUSR1` or `SIGUSR2` it
+/// a stream whose producer is a task under `owner`. A `SIGHUP`, `SIGUSR1` or `SIGUSR2` it
 /// wants no longer ends the program.
 ///
 /// The system does not queue a signal, and the stream holds few: while
@@ -134,7 +132,7 @@ end
 //!     Err(e)   -> assert String.starts_with?(e, "signals are unsupported: ")
 //! end
 //
-pub fn stream(owner: ActorOwner, wanted: List<Signal>) -> Result<Stream<Signal>, Error>
+pub fn stream(owner: Owner, wanted: List<Signal>) -> Result<Stream<Signal>, Error>
     case host.unsupported()
         Some(reason) -> Err(Error.Unsupported{reason:})
         None         -> Ok(subscribed(owner, wanted))
@@ -142,14 +140,14 @@ pub fn stream(owner: ActorOwner, wanted: List<Signal>) -> Result<Stream<Signal>,
 end
 
 /// Runs `handler` for each arrival of a signal in `wanted`, each as a task
-/// of `pool`, as `signals.stream` delivers them. Returns `Ok` when
+/// of `owner`, as `signals.stream` delivers them. Returns `Ok` when
 /// the calling task ends or the program starts shutting down, and
 /// `Err(Error.Unsupported)` where `signals.stream` does.
-pub fn each(wanted: List<Signal>, handler: (Signal) -> Unit, pool: TaskPool) -> Result<Unit, Error>
+pub fn each(wanted: List<Signal>, handler: (Signal) -> Unit, owner: Owner) -> Result<Unit, Error>
     concurrent scope
         case stream(scope, wanted)
             Ok(arrivals) ->
-                Iter.each(arrivals, fn signal -> start(pool, handler, signal))
+                Iter.each(arrivals, fn signal -> start(owner, handler, signal))
                 Ok(Unit)
 
             Err(error) ->
@@ -158,8 +156,8 @@ pub fn each(wanted: List<Signal>, handler: (Signal) -> Unit, pool: TaskPool) -> 
     end
 end
 
-fn start(pool: TaskPool, handler: (Signal) -> Unit, signal: Signal) -> Unit
-    _ = Task.spawn(pool, fn -> handler(signal))
+fn start(owner: Owner, handler: (Signal) -> Unit, signal: Signal) -> Unit
+    _ = Task.spawn(owner, fn -> handler(signal))
 end
 
 // The stream of `wanted`'s arrivals, returned once its producer has
@@ -168,7 +166,7 @@ end
 // `stream` returns is a value, never the signal's default action. The
 // producer emits nothing until `stream` has seen it subscribe, so the
 // wait below takes no value.
-fn subscribed(owner: ActorOwner, wanted: List<Signal>) -> Stream<Signal>
+fn subscribed(owner: Owner, wanted: List<Signal>) -> Stream<Signal>
     names = wanted |> Iter.map(Display.to_string) |> Iter.to_list()
     live: Queue<Unit> = Queue.new(1)
     go: Queue<Unit> = Queue.new(1)

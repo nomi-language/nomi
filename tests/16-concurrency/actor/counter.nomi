@@ -1,37 +1,38 @@
-//# A counter held by an actor under supervisors with different restart
+//# A counter held by an actor under owners with different restart
 //# rules, for counter_test.nomi and lifecycle_test.nomi.
 
 import
     std::actors.{self, Actor}
     std::duration.Duration
     std::io
-    std::supervisors.{Backoff, Restart, Supervisor}
+    std::supervisors.{Backoff, Restart}
+    std::tasks.Owner
     std::timer
 end
 
 pub struct App
     counter: Actor<Int>
-    // The same counter under a supervisor that never restarts it.
+    // The same counter under an owner that never restarts it.
     unrestarted: Actor<Int>
-    // The same counter under a supervisor that restarts it once.
+    // The same counter under an owner that restarts it once.
     once_restarted: Actor<Int>
-    // The same counter under a supervisor that restarts it, which reports
+    // The same counter under an owner that restarts it, which reports
     // each count it stops with to `stops`.
     reporting: Actor<Int>
     stops:     Actor<List<Int>>
 end
 
 pub fn boot() -> Result<App, String>
-    workers = Supervisor.new(restart: Restart.Transient)
-    temporary = Supervisor.new(restart: Restart.Temporary)
+    workers = Owner.new(restart: Restart.Transient)
+    temporary = Owner.new(restart: Restart.Temporary)
 
-    restarts_once = Supervisor.new(
+    restarts_once = Owner.new(
         restart: Restart.Transient,
         backoff: Backoff.Exponential{max_restarts: 1},
     )
 
-    restarts = Supervisor.new(restart: Restart.Transient)
-    stops = Actor.new(Supervisor.new(restart: Restart.Transient), [])
+    restarts = Owner.new(restart: Restart.Transient)
+    stops = Actor.new(Owner.new(restart: Restart.Transient), [])
 
     Ok(App{
         counter:        Actor.new(workers, 0),

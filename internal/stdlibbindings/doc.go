@@ -119,7 +119,7 @@
 //     machine, and what makes state inside it that later calls act through
 //     (`io.Reader.from_text`, `io.memory_writer`, `fs/host.new_sandbox`,
 //     `process/host.new_fake`, `http/host.pipe`, `new_jar`,
-//     `supervisors.Supervisor.new_exact`, `wasm/host.instantiate`), what
+//     `tasks.Owner.new_exact`, `wasm/host.instantiate`), what
 //     reads state the program
 //     installed (`locale.locale_loaded_raw`, `phrase/format.noun_raw`), and
 //     a nonce drawn for a result (`signatures/host.sign`). std/cipher draws
@@ -165,7 +165,7 @@
 //     apart.
 //   - Reading the clock is Outside when the program gets the reading or
 //     waits on it: `instant.Instant.now`, `Monotonic.now`, `timer.sleep`,
-//     `TaskPool.flush`. Formatting or parsing a time is Inside. Reading the zone the machine
+//     `Owner.flush`. Formatting or parsing a time is Inside. Reading the zone the machine
 //     is set to (`calendar.local_zone_raw`: TZ, /etc/localtime or the
 //     host's Intl) is Outside, as the clock is.
 //   - Reading the system's entropy is Outside when it is the value the

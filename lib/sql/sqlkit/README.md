@@ -407,8 +407,8 @@ describes the schema its `.up.sql` files build.
 
 A test group's `setup` can hand each test a fresh in-memory database with
 the schema, so no test sees another's rows. The connection runs under the
-supervisor of the app the group boots, since a `setup` has no
-`concurrent` block whose scope could own it:
+owner of the app the group boots, since a `setup` has no
+`concurrent` block whose owner it could run under:
 
 ```nomi
 group "the shop"
@@ -438,7 +438,7 @@ scale, transactions over queries and a `-> Changed` count.
 ### In an application
 
 A program that serves requests opens the database once, in its `boot`,
-under a supervisor it makes there, and keeps the connection in an app
+on an `Owner` it makes there, and keeps the connection in an app
 field, so every function reads it as `App.db`:
 
 ```nomi
@@ -448,7 +448,7 @@ end
 
 pub fn boot(startup: Startup) -> Result<App, Error>
     path = Map.get(startup.env, "SHOP_DATABASE") |> Option.with_default(":memory:")
-    db = try sqlite.open(Supervisor.new(), path)
+    db = try sqlite.open(Owner.new(), path)
     defer sql.close_quietly(db)
     try sqlkit.migrate(db, schema.migrations)
     Ok(App{db:})

@@ -75,7 +75,7 @@
 // std's analysis never changes (stdBootFact); so a test body's or a
 // lambda's call of std's `Worker.new` is reported whatever else the
 // program calls. A diagnostic names the shortest chain, the first call to
-// a callee nearest `Supervisor.new` (bootDepthsOf). No report reads a
+// a callee nearest `Owner.new` (bootDepthsOf). No report reads a
 // body: each file's bodies are read once per body part
 // (FileBodies.generation) into a summary (bootSummaryOf), and calls name
 // callees by *Symbol. The graph is built

@@ -80,25 +80,49 @@
 // function answered `Wait` after each change, each run on a context of
 // its own.
 //
-// TaskPoolSpawnWithEnd and SupervisorServe are how a task a pool or a
-// supervisor owns learns that it will not run again. Its ended function runs in the
+// # Owners
+//
+// An Owner (owner.go) is what tasks, actors and streams are started on:
+// std::tasks' `Owner`. Its tasks run on one of two things, a `concurrent`
+// block (blockScope) or an owner `boot` made (supervisor), behind one
+// interface (owner), and `Actor.as_owner` answers the owner an actor runs
+// on with the actor beside it (OwnerOfActor). Every start goes through
+// OwnerSpawn and its siblings, for `Task.spawn`, or OwnerServe, for an
+// actor or a stream, so each is one call whatever the owner is.
+//
+// A task starts on the owner the call names, whatever frame calls it. No
+// spawn reads the calling frame's block. A block counts a task in
+// (blockScope.enroll) only
+// while its context has not ended, under the lock its end's wait takes, so
+// an Owner kept past its block starts nothing and answers a task already
+// Canceled. OwnerStart is `_ = Task.spawn(owner, body)`, whose handle is
+// discarded: a task a block's normal end waits for before it cancels the
+// rest (ScopeFinish).
+// OwnerSpawnWithTimeout is the spawn under `timer.with_timeout`: its task's Go context
+// answers Deadline with the moment the wait runs out, or the earlier
+// deadline it already had, so Go code under the body (a dialer, an HTTP
+// client) bounds its work by it. The deadline ends nothing itself;
+// `timer.with_timeout` cancels the task, which ends its context as any cancel
+// does.
+//
+// An ended function (OwnerServe, OwnerSpawnWithEnd) is how a task's owner
+// tells code that the task will not run again. On a supervisor it runs in the
 // task's own goroutine once runWithRestarts has returned without canceling
 // it: the body completed, or it failed and the policy gave up. It never
-// runs between restarts, holds no `max_running` slot, and a trap in it is
+// runs between restarts, and a trap in it is
 // reported and contained (TestSupervisorEnded_*). std::actors passes the
 // actor's `shut`, so the calls still queued answer `Stopped`. Before it
-// runs, the task has left the supervisor's count of unfinished tasks
-// (TaskPoolUnfinished), so what it tells another task is read against a
-// count without it: std::jobs' runs tell the claimer their slot is free
+// runs, the task has left its owner's count of unfinished tasks
+// (OwnerUnfinished), so what it tells another task is read against a
+// count without it: std::jobs' runs tell the claimer their place is free
 // this way.
 //
 // # Ending what an owner serves
 //
-// SupervisorServe and ScopeServe are std::tasks' `ActorOwner.serve` on a
-// supervisor and on a block: a task that reads a queue, an actor's inbox or
-// a stream's, until its owner closes it. Both list the task in one servers
+// OwnerServe starts a task that reads a queue, an actor's inbox or
+// a stream's, until its owner closes it. The task is listed in one servers
 // set (served.go), a block's own or the supervisor registry's, and both
-// owners end what they serve the same way: a stream's queue closes when the
+// end what they serve the same way: a stream's queue closes when the
 // owner begins to end, and the actors' inboxes close after the owner's
 // other tasks have ended, one at a time, the actor started last first, each
 // actor's task ended before the next inbox closes. The order is the order
@@ -109,40 +133,21 @@
 // cancel and unwind), then closes the actors of all of them in that order
 // within the longest shutdown_timeout among their supervisors, and cancels
 // the actors left when it passes (closeActors). An actor's task is no
-// ordinary task of its supervisor (server.servesActor): the grace period
+// ordinary task of its supervisor (server.closesLast): the grace period
 // does not wait for it; the supervisor's cancel does not stop it; and once
 // the drain has closed its inbox the supervisor does not restart it. A
-// stream's producer is an ordinary task. A Supervisor has no `max_running`
-// slots, which are a TaskPool's, and a pool serves no queue (runInSlot).
-// Once the actors begin to
+// stream's producer is an ordinary task. Once the actors begin to
 // close, an owner serves nothing new of its own (servers.start answers
 // false).
 //
-// A task served with an actor as its parent (the `of` Closer, from
-// std::actors' `Actor.as_owner`, which ActorOwnerOf resolves to the actor's
-// owner) is that actor's helper, listed in the same set. It closes just
+// What is started on an actor's owner is that actor's helper, listed in the
+// same set. It closes just
 // before its parent, the helper started last first, whenever it started,
 // and a helper's own helpers before it (closeNext goes down from the actor
-// started last to its newest open helper). It may start while the actors
+// started last to its newest open helper). A helper `Task.spawn` started
+// reads no queue, so closing it cancels it. A helper may start while the actors
 // close, as long as its parent is open, and it ends with its parent's run:
 // a supervisor that restarts the parent starts it with none (endRun).
-//
-// ScopeSpawn is `Task.spawn(scope, body)` on a block's Scope, the value a
-// `concurrent scope` block hands its body (ScopeOf): the task starts in the
-// block the Scope names (spawnScopeTask), whatever frame calls it. No
-// spawn reads the calling frame's block. A block counts a task in (blockScope.enroll) only
-// while its context has not ended, under the lock its end's wait takes, so
-// a Scope kept past its block starts nothing and answers a task already
-// Canceled. ScopeStart is `_ = Task.spawn(scope, body)`, whose handle is
-// discarded: a task the block's normal end waits for before it cancels the
-// rest (ScopeFinish). ScopeServe is `ActorOwner.serve` on a block ("Ending
-// what an owner serves").
-// ScopeSpawnWithTimeout is the spawn under `timer.with_timeout`: its task's Go context
-// answers Deadline with the moment the wait runs out, or the earlier
-// deadline it already had, so Go code under the body (a dialer, an HTTP
-// client) bounds its work by it. The deadline ends nothing itself;
-// `timer.with_timeout` cancels the task, which ends its context as any cancel
-// does.
 //
 // A frame's Go context carries what the machine gives every frame: its
 // locale data, phrase tables, streams, files and input. A supervised task's
@@ -244,11 +249,9 @@
 // streamqueue.go), a task's end (latch), which
 // `Task.await`, `Task.outcome` and std/tasks' internal `ended_within?`
 // (TaskEndedWithin) wait for, a block's running tasks, which its end waits
-// for, a `max_running` slot (semaphore) of a pool's tasks, a `once` another
-// task forces
-// (once.go), and a supervisor's or a pool's ordinary tasks, those that serve
-// no actor's inbox, which `TaskPool.flush` and the drain's grace period wait
-// for. A Go channel or WaitGroup would wake some goroutine without
+// for, a `once` another task forces (once.go), the tasks `Task.spawn` started
+// on an owner, which `Owner.flush` waits for, and a supervisor's ordinary
+// tasks, which the drain's grace period waits for. A Go channel or WaitGroup would wake some goroutine without
 // saying which; a wait object's waker knows exactly whom it wakes.
 //
 // A waiter puts its parker on the list of each object it waits on and
@@ -273,8 +276,8 @@
 // deadline or has ended already (an embedder's deadline, a task whose
 // cancel will wake it, a cleanup's final stop; a cleanup's wait does not
 // answer its task's cancel); when it is on a queue something
-// outside the tasks feeds; or when it is a `TaskPool.flush`, whose
-// pool's tasks may wait in ways no wait object records. Nothing is
+// outside the tasks feeds; or when it is an `Owner.flush`, whose
+// owner's tasks may wait in ways no wait object records. Nothing is
 // reported while a drain runs (it closes queues and cancels supervised
 // tasks from goroutines of its own), nor while a task lives that no main
 // line spawned (a program kept for a host's calls), nor once the registry
@@ -284,13 +287,13 @@
 // What feeds a queue from outside the tasks, found in the code: a signal
 // feed (subscribeSignals), which puts from a goroutine of its own, the
 // drain of the supervisors, which a shutdown signal starts and which
-// closes each queue a supervisor's task serves (SupervisorServe,
+// closes each queue a supervisor's task serves (OwnerServe,
 // queue.feedUntilClosed), and a pending ActorInboxPutAfter (std::actors'
 // `Actor.send_after`), whose timer puts from a goroutine of its own, until
 // it fires or, when the actor sent it itself, its run's end drops it
 // (served.go, "What a run sends itself"). Each
 // counts itself on its queue while it can put or close
-// (taskRegistry.feed). A queue a block's task serves (ScopeServe) counts
+// (taskRegistry.feed). A queue a block's task serves counts
 // nothing: the block's own frame closes it when the body returns, and a
 // frame that waits cannot. Every other
 // outside event reaches a program

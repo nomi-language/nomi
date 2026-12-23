@@ -66,8 +66,7 @@ end
   std::actors.Actor
   std::duration.Duration
   std::io
-  std::supervisors.Supervisor
-  std::tasks.Task
+  std::tasks.{Owner, Task}
   std::timer
 end
 
@@ -77,7 +76,7 @@ struct App
 end
 
 fn boot() -> Result<App, String>
-  flags = Supervisor.new()
+  flags = Owner.new()
   Ok(App{started: Actor.new(flags, False), gate: Actor.new(flags, False)})
 end
 
@@ -109,7 +108,7 @@ fn main()
   dbg slow
   Unit
 end
-`, "forcing\ndbg line 42: outcome = Canceled\nforcing\ndbg line 44: slow = 1\ndbg line 45: slow = 1\n", "", 0},
+`, "forcing\ndbg line 41: outcome = Canceled\nforcing\ndbg line 43: slow = 1\ndbg line 44: slow = 1\n", "", 0},
 		{"a field read off a once", `struct P
   x: Int
 end

@@ -9,16 +9,15 @@ const unixHTTPProgram = `import std::fs
 import std::http.{self, Body, Client, ClientOptions, Listener, Request, Response, Server, Transport}
 import std::io
 import std::net
-import std::supervisors.TaskPool
-import std::tasks.Task
+import std::tasks.{Owner, Task}
 import std::url.Url
 
 struct App
-    web: TaskPool
+    web: Owner
 end
 
 fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{web: TaskPool.new(max_running: 8)})
+    Ok(App{web: Owner.new()})
 end
 
 fn show(request: Request) -> Response

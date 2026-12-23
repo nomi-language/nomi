@@ -2453,13 +2453,13 @@ loses what another task changed in between.
 
 ### 58. Await in the function that spawns
 
-A function that starts tasks takes the caller's `scope` and awaits them
+A function that starts tasks takes the caller's owner and awaits them
 before it returns, so one function shows the whole life of each task (spec
 §16 *Static guarantees*). One that returns a `Task` leaves the waiting to
 its caller and splits that life across two functions:
 
 ```nomi
-fn priced(scope: Scope, id: Int) -> Result<(Valid, Price), Error>
+fn priced(scope: Owner, id: Int) -> Result<(Valid, Price), Error>
     validation = Task.spawn(scope, fn -> validate(id))
     pricing = Task.spawn(scope, fn -> price(id))
     Ok((try Task.await(validation), try Task.await(pricing)))
@@ -2494,8 +2494,8 @@ Iter.each(Watcher.events(watcher), rebuild)
 
 Read a stream with `Iter.each` or another `Iter` function, which ends when
 the producer returns, rather than a loop that calls `Stream.next` and breaks on `None`. A stream
-ends with its owner, so one that should end at shutdown is made on a
-supervisor, and nothing closes it by hand:
+ends with its owner, so one that should end at shutdown is made on
+an owner from `boot`, and nothing closes it by hand:
 
 ```nomi
 total = Iter.sum(readings)

@@ -43,7 +43,7 @@
 //
 // The children are not tied to this process by the operating system. When
 // the program is ended by SIGINT or SIGTERM (rt.InstallShutdownSignals) it
-// drains its supervisors, which cancels their tasks and so kills the
+// drains its owners, which cancels their tasks and so kills the
 // children those tasks started, and exits; a child started under another
 // context outlives it unless the signal reached the child too.
 //

@@ -170,7 +170,7 @@ const libProjectMain = `import
     std::html.Html
     std::io
     std::sql.{self, Error}
-    std::supervisors.Supervisor
+    std::tasks.Owner
     image.{self, Image}
     markdown
     queries
@@ -180,11 +180,11 @@ const libProjectMain = `import
 end
 
 pub struct App
-    workers: Supervisor
+    workers: Owner
 end
 
 pub fn boot() -> Result<App, String>
-    Ok(App{workers: Supervisor.new()})
+    Ok(App{workers: Owner.new()})
 end
 
 fn main() -> Result<Unit, Error>

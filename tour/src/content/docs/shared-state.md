@@ -24,7 +24,7 @@ This program counts visits:
 ```nomi-run
 import
     std::actors.Actor
-    std::supervisors.Supervisor
+    std::tasks.Owner
 end
 
 struct Config
@@ -32,7 +32,7 @@ struct Config
 end
 
 fn boot() -> Result<Config, String>
-    workers = Supervisor.new()
+    workers = Owner.new()
     Ok(Config{hits: Actor.new(workers, 0)})
 end
 
@@ -53,10 +53,10 @@ dbg line 18: Actor.get(Config.hits, fn n -> n) = Ok(2)
 
 `Actor.new(workers, 0)` starts an actor whose state is `0`.
 
-Like every task, an actor needs an owner. Here the owner is `workers`, a
-[`Supervisor`](/reference/supervisors/#type-supervisor). A supervisor owns
-actors the way a [task pool](/background-work/) owns tasks: `boot` makes it,
-and it lasts as long as the program.
+Like every task, an actor needs an owner. Here the owner is `workers`, an
+[`Owner`](/reference/tasks/#type-owner) like the ones that hold
+[background tasks](/background-work/): `boot` makes it, and it lasts as long
+as the program.
 
 `boot` stores the actor in `Config`, so any function can reach it as
 `Config.hits`.
@@ -88,7 +88,8 @@ puts them back:
 // FILE: main.nomi
 import
     std::io
-    std::supervisors.{Restart, Supervisor}
+    std::supervisors.Restart
+    std::tasks.Owner
     limiter.Limiter
 end
 
@@ -97,7 +98,7 @@ struct Config
 end
 
 fn boot() -> Result<Config, String>
-    workers = Supervisor.new(restart: Restart.Transient)
+    workers = Owner.new(restart: Restart.Transient)
     Ok(Config{limiter: Limiter.new(workers, 2)})
 end
 
@@ -112,13 +113,13 @@ end
 // FILE: limiter.nomi
 import
     std::actors.{self, Actor}
-    std::tasks.ActorOwner
+    std::tasks.Owner
 end
 
 pub opaque struct Limiter
     tokens: Actor<Int>
 
-    pub fn new(owner: ActorOwner, tokens: Int) -> Limiter
+    pub fn new(owner: Owner, tokens: Int) -> Limiter
         Limiter{tokens: Actor.new(owner, tokens)}
     end
 
@@ -170,10 +171,10 @@ Doing it in one step matters. Suppose `take` called `Actor.get` and then
 `Actor.update`. Two callers could both read "one token left" before either
 removed it, and both would get a token.
 
-`Limiter.new` takes the actor's owner as a parameter, of type `ActorOwner`.
+`Limiter.new` takes the actor's owner as a parameter, of type `Owner`.
 That lets each caller choose the owner:
 
-- `main.nomi` passes a supervisor, so the limiter lasts as long as the
+- `main.nomi` passes an owner from `boot`, so the limiter lasts as long as the
   program.
 - The test passes the `scope` of a `concurrent` block. Each test gets a fresh
   limiter, and it stops when the block ends.
@@ -195,13 +196,13 @@ two things:
 import
     std::actors.{self, Actor}
     std::actors.Turn.{Ready, Wait}
-    std::tasks.{ActorOwner, Task}
+    std::tasks.{Owner, Task}
 end
 
 opaque struct Desk
     keys: Actor<List<String>>
 
-    fn new(owner: ActorOwner, keys: List<String>) -> Desk
+    fn new(owner: Owner, keys: List<String>) -> Desk
         Desk{keys: Actor.new(owner, keys)}
     end
 
@@ -296,7 +297,7 @@ and removed while it runs:
 ```nomi-run
 import
     std::actors.Actor
-    std::supervisors.Supervisor
+    std::tasks.Owner
 end
 
 struct Device
@@ -305,12 +306,12 @@ struct Device
 end
 
 struct Config
-    workers: Supervisor
+    workers: Owner
     devices: Actor<Map<String, Actor<Device>>>
 end
 
 fn boot() -> Result<Config, String>
-    workers = Supervisor.new()
+    workers = Owner.new()
     Ok(Config{workers:, devices: Actor.new(workers, {})})
 end
 
@@ -384,8 +385,8 @@ There are two kinds of actor here:
 actor. After that they talk to that device alone. Two devices never wait for
 each other.
 
-- `add` starts an actor for the device and puts it in the map. The supervisor
-  is kept in `Config.workers` so `add` can use it as the owner.
+- `add` starts an actor for the device and puts it in the map. The owner
+  is kept in `Config.workers` so `add` can use it.
 - `update` changes one device's state.
 - `remove` takes the device out of the map and gets its actor back, in one
   `Actor.get_and_update`. Then it calls `Actor.stop`, which stops that one
@@ -427,8 +428,8 @@ A call returns a `Result`. Its error type is
 - `Stopped`: the actor is no longer running.
 
 A `send` is different, because nobody is waiting to be told. If the function
-in a `send` traps, the actor itself fails. Its supervisor prints a report.
-The supervisor's [restart rule](/background-work/#it-traps) then decides
+in a `send` traps, the actor itself fails. The program prints a report.
+The owner's [restart rule](/background-work/#it-traps) then decides
 whether the actor starts again.
 
 An actor that restarts keeps the state it had just before the change that
@@ -498,7 +499,7 @@ timers.
 ## When an actor stops
 
 An actor stops when its owner does. For a `concurrent` block, that is the
-end of the block. For a supervisor, it is when the program
+end of the block. For an owner from `boot`, it is when the program
 [shuts down](/background-work/#shutdown).
 
 Before it stops, the actor finishes the changes already in its queue. Then it

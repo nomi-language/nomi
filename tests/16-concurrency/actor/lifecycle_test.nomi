@@ -4,7 +4,7 @@ import
     std::actors.{self, Actor}
     std::duration.Duration
     std::instant.Monotonic
-    std::tasks.{ActorOwner, Outcome, Task}
+    std::tasks.{Outcome, Owner, Task}
     std::testing.Clock
     std::timer
     counter.{self, App}
@@ -20,7 +20,7 @@ fn report_after(to: Actor<List<Int>>, wait: Duration, sum: Int) -> Unit
     report(to, sum)
 end
 
-fn keep(owner: ActorOwner) -> ActorOwner
+fn keep(owner: Owner) -> Owner
     owner
 end
 
@@ -163,14 +163,14 @@ group "an actor's start and end"
     end
 end
 
-group "an actor its supervisor restarts"
+group "an actor its owner restarts"
     clock Clock.Virtual
 
     boot counter.boot()
 
     test "on_stop runs once, at the end of the last start"
         _ = Actor.send(App.reporting, fn n -> n + 3)
-        // The trap ends this start without on_stop, and the supervisor
+        // The trap ends this start without on_stop, and the owner
         // starts the actor again from 3.
         counter.crash(App.reporting)
         _ = Actor.send(App.reporting, fn n -> n + 4)

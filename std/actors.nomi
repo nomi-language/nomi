@@ -1,7 +1,7 @@
 //# An actor is a task that holds state and runs functions on it, one at
 //# a time. Nothing else touches the state, so the tasks that share it need
-//# no locks. `Actor.new(owner, initial_state)` starts one under `owner`, an
-//# `ActorOwner`: a supervisor or a `concurrent` block's scope. Its inbox
+//# no locks. `Actor.new(owner, initial_state)` starts one under `owner`:
+//# a `concurrent` block's, one `boot` made, or another actor's. Its inbox
 //# holds 64 calls and changes unless the call gives another size
 //# (`inbox: 256`).
 //#
@@ -84,10 +84,10 @@
 //# A call whose function traps answers its caller `Err(Trapped(message))`,
 //# with the trap's text, and the actor keeps its state as it was. A change
 //# sent with `send` has no caller to tell, so a trap in it ends the actor.
-//# Under a supervisor, its restart rule decides whether the actor starts
+//# On an owner from `Owner.new`, its restart rule decides whether the actor starts
 //# again, with the state it held before that change, or with what the
 //# `on_restart` function of `Actor.new` makes of it. The calls and changes
-//# still queued wait for it and go to the new start. Once the supervisor will not
+//# still queued wait for it and go to the new start. Once the owner will not
 //# start it again, under `Restart.Temporary` or once its `Backoff` gives
 //# up, the actor has stopped: a call still queued and every later call or
 //# change answer `Err(Stopped)`.
@@ -104,7 +104,7 @@
 //# ```
 //#
 //# `Actor.stop` closes the inbox: the actor runs what is already queued and
-//# ends. Start an actor you stop under a `Restart.Transient` supervisor,
+//# ends. Start an actor you stop on a `Restart.Transient` owner,
 //# which restarts it after a failure and lets a stop end it;
 //# `Restart.Permanent` would start it again on its closed inbox.
 //#
@@ -112,7 +112,7 @@
 //#
 //# When its owner ends, an actor's inbox closes after the owner's other
 //# tasks have ended: a block's after the tasks `_ = Task.spawn` started,
-//# and a supervisor's after every pool's and supervisor's tasks have had
+//# and those of owners `boot` made after all their tasks have had
 //# their `shutdown_timeout` and been canceled. So a task's last calls are
 //# answered. The actors then close one at a time, the one started last
 //# first, each running what is queued and then `on_stop` before the next
@@ -162,7 +162,7 @@ import
     option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
     strings.String
-    tasks.{ActorOwner, Closer, Task}
+    tasks.{Owner, Task}
     unit.Unit
     vectors.Vector
 end
@@ -177,16 +177,15 @@ pub opaque struct Actor<T>
     /// inbox holds `inbox` of them, 64 unless the call says otherwise; a call
     /// or `send` waits while it is full.
     ///
-    /// The owner is a supervisor, for an actor that lives as long as the
-    /// program, or a `concurrent` block's scope, for one that lives until
-    /// the block ends. A supervisor's actor takes none of its `max_running`
-    /// slots and starts at once, even when every slot is taken. When a
+    /// The owner is one `boot` made, for an actor that lives as long as the
+    /// program, a `concurrent` block's, for one that lives until the block
+    /// ends, or another actor's (`as_owner`). When a
     /// block's body finishes, the actor runs what is already queued, and
     /// then it ends. On an owner that has ended the actor never starts, and
     /// every call or change answers `Err(Stopped)`.
     ///
-    /// A change sent with `send` that traps ends the task. A supervisor's
-    /// restart rule decides whether it starts again, and `on_restart` with
+    /// A change sent with `send` that traps ends the task. The
+    /// restart rule of an owner from `Owner.new` decides whether it starts again, and `on_restart` with
     /// what state. A block's actor has stopped for good: a call still queued
     /// and a later call or change answer `Err(Stopped)`, and the block fails
     /// when its body finishes, as if it had awaited the actor's task.
@@ -197,9 +196,9 @@ pub opaque struct Actor<T>
     /// what its state holds, and it can call the actors started before this
     /// one, which close after it. It runs inside the owner's ending, so a
     /// block waits for it and the longest shutdown timeout among the
-    /// supervisors' bounds the actors' close. A trap in it is a trap of the
+    /// program's owners bounds the actors' close. A trap in it is a trap of the
     /// actor's task. When a sent change's trap ends the task, `on_stop` does
-    /// not run; a supervisor that starts the actor again runs it at the end
+    /// not run; an owner that starts the actor again runs it at the end
     /// of the last start. An actor on an owner that
     /// has ended never starts, and `on_stop` never runs.
     ///
@@ -211,7 +210,7 @@ pub opaque struct Actor<T>
     /// not doubled. A trap in `on_start` is a trap of the actor's task: the
     /// actor runs nothing, and its owner's rule decides what comes next.
     ///
-    /// `on_restart` runs when a supervisor starts the actor again, before
+    /// `on_restart` runs when an owner starts the actor again, before
     /// `on_start`: it is given the state the last run held, without the
     /// change that trapped, and answers the state to start with. Unless
     /// given, it answers that state. Give one when part of the state ended
@@ -245,7 +244,7 @@ pub opaque struct Actor<T>
     //! assert counted == Ok(3)
     //
     pub fn new(
-        owner:         ActorOwner,
+        owner:         Owner,
         initial_state: T,
         on_stop:       (T) -> Unit = fn _ -> Unit,
         on_start:      (Actor<T>) -> Unit = fn _ -> Unit,
@@ -286,7 +285,7 @@ pub opaque struct Actor<T>
                 Inbox.keep(actor.inbox, nothing)
             end
 
-        ActorOwner.serve(owner, Inbox.closer(actor.inbox), work, ended)
+        Owner.serve(owner, Inbox.closer(actor.inbox), work, ended)
 
         actor
     end
@@ -459,7 +458,7 @@ pub opaque struct Actor<T>
     /// to run; `Err(Stopped)` when the actor has stopped. It runs in the
     /// actor after the calls and changes sent before it. A `get` the same
     /// task makes afterward sees the change. A `change` that traps ends the
-    /// actor, which its supervisor's restart rule may start again with the
+    /// actor, which its owner's restart rule may start again with the
     /// state it held before `change`.
     //! total =
     //!     concurrent scope
@@ -503,7 +502,7 @@ pub opaque struct Actor<T>
     /// Sends `change` once `delay` has passed on the clock in force, and
     /// returns at once. A `delay` of zero or less sends it at once. No task
     /// waits for it, so a pending change keeps no block open and holds up no
-    /// supervisor's shutdown. On a full inbox it is queued past the inbox's
+    /// program's shutdown. On a full inbox it is queued past the inbox's
     /// size rather than wait, so it is never lost there; an actor that has
     /// stopped by then drops it. A change the actor sends itself, from
     /// `on_start` or from a change, belongs to its current start: when the
@@ -551,10 +550,12 @@ pub opaque struct Actor<T>
     /// On an actor that has closed or ended nothing starts, as on an owner
     /// that has ended. When the actor ends, closed by its owner, stopped or
     /// crashed, its helpers end with it: each runs what is queued and
-    /// ends. A supervisor that starts the actor again starts it with no
+    /// ends. An owner that starts the actor again starts it with no
     /// helpers, and those started from then on belong to the new start.
-    /// It starts no task: a task an actor starts goes on a `TaskPool` and
-    /// sends its result back.
+    ///
+    /// A task started here with `Task.spawn` reads no inbox to close, so it
+    /// is canceled at the point where a helper closes. A task that must
+    /// finish belongs on the program's owner, and sends its result back.
     //! fn report(to: Actor<List<String>>, name: String) -> Unit
     //!     _ = Actor.update(to, fn names -> [..names, name])
     //! end
@@ -575,8 +576,8 @@ pub opaque struct Actor<T>
     //!
     //! assert closed == Ok(["worker", "link", "pool"])
     //
-    pub fn as_owner(actor: Actor<T>) -> ActorOwner
-        Helpers{actor: Inbox.closer(actor.inbox)}
+    pub fn as_owner(actor: Actor<T>) -> Owner
+        Owner.of_actor(Inbox.closer(actor.inbox))
     end
 end
 
@@ -651,17 +652,6 @@ impl Display for Error
             .Stopped          -> "the actor has stopped"
             .Trapped(message) -> "the function given to the actor trapped: ${message}"
         end
-    end
-end
-
-// The owner `Actor.as_owner` answers: the actor whose inbox `actor` closes.
-struct Helpers
-    actor: Closer
-end
-
-impl ActorOwner for Helpers
-    fn serve(owner: Helpers, inbox: Closer, body: () -> Unit, ended: () -> Unit) -> Unit
-        if not Closer.start_serving?(owner.actor, inbox, body, ended) then ended()
     end
 end
 

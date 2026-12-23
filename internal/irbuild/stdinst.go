@@ -1554,8 +1554,7 @@ func irOwnOperationFamily(owner analysis.StdType, method string) bool {
 	case stdIterType:
 		// The operations and constructors iterCall lowers, and `loop`.
 		return irIterMachineOp(method) || method == "loop"
-	case stdRangeType, stdMapType, stdListType, stdVectorType, stdSetType, stdStructType,
-		analysis.StdType{Module: "std/supervisors", Name: "Supervisor"}, analysis.StdType{Module: "std/supervisors", Name: "TaskPool"}:
+	case stdRangeType, stdMapType, stdListType, stdVectorType, stdSetType, stdStructType:
 		return true
 	case stdResultType:
 		return method == "map_err" || method == "with_default"

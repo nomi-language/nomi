@@ -78,8 +78,8 @@
 // once-cycle check's summaries) keep each file's part with its analysis, so
 // a body edit reads only the edited files again. The boot-only and
 // once-cycle checks each rebuild their program graph once from the kept
-// summaries. The boot-only graph carries whether each function creates a
-// supervisor, so an edit that gives a function that, or takes it away,
+// summaries. The boot-only graph carries whether each function creates an
+// owner, so an edit that gives a function that, or takes it away,
 // reports at its callers in every file (CheckBootScope).
 //
 // # Anonymous struct fields
@@ -790,10 +790,10 @@
 // `Actor.send`, `Emitter.emit` and the other hand-offs (a value
 // a `concurrent` block owns, or a function that captures one, handed out
 // of it alone or in a holder, a variant's payload among them by the
-// call's record, CalleeVariant, task_lifetime.go), `TaskPool.new` and
-// `Supervisor.new` (boot scope) and the std
+// call's record, CalleeVariant, task_lifetime.go), `Owner.new`
+// (boot scope) and the std
 // functions an endless iterator reaches (infinite_iter.go). The name a
-// `concurrent` block binds (`concurrent scope`) has std/tasks' `Scope`
+// `concurrent` block binds (`concurrent scope`) has std/tasks' `Owner`
 // type (checkBlockScopeName), and discovery builds std/tasks for a file
 // that writes such a block, as it builds a module imported in a block. stdFuncNamed answers for an
 // interface's function as for a `fn`: a `Struct.update` patch's update

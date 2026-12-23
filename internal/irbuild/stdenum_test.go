@@ -282,11 +282,11 @@ func TestStdEnumSpecsAreReachable(t *testing.T) {
 // signature of a registry-bound std host function whose RECEIVER the corpus
 // does name.
 //
-// WHY THE ARM EXISTS, and why it is not a loophole. `Supervisor.new`'s
+// WHY THE ARM EXISTS, and why it is not a loophole. `Owner.new`'s
 // declaration is
 //
 //	new(max_running: Int, shutdown_timeout: Duration, restart: Restart,
-//	    backoff: Backoff, on_give_up: GiveUp): Supervisor
+//	    backoff: Backoff, on_give_up: GiveUp): Owner
 //
 // and a signature is refused by its WIDEST parameter, not by the arguments a
 // caller passes. So `GiveUp` gates all three
@@ -307,7 +307,7 @@ func stdEnumGatesABoundSignature(s *stdEnumSpec, programs []corpusFile) (string,
 		if !named {
 			continue
 		}
-		// `supervisors.Supervisor.new_exact` -> `Supervisor`. The receiver is
+		// `tasks.Owner.new_exact` -> `Owner`. The receiver is
 		// the middle segment of a std key; a free function has two segments and
 		// yields "", which no corpus mention can match.
 		parts := strings.Split(key, ".")

@@ -100,7 +100,7 @@ func BodySummary(fa *FileAnalysis, nodes []ast.Node) [32]byte {
 	sort.Strings(fns)
 	refs := func(kind string, list []bootRef) {
 		for _, r := range list {
-			fmt.Fprintf(h, "%s %s %t\n", kind, target(r.sym), r.supervisor)
+			fmt.Fprintf(h, "%s %s %t\n", kind, target(r.sym), r.owner)
 		}
 	}
 	for _, name := range fns {

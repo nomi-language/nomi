@@ -23,7 +23,7 @@ import (
 // outright, which this form does not weaken but does route around.
 //
 // WHAT WOULD HAPPEN WITHOUT THIS GUARD, which is why it is worth its weight:
-// `Backoff.Exponential{}` is `Supervisor.new`'s own declared default, so EVERY
+// `Backoff.Exponential{}` is `Owner.new`'s own declared default, so EVERY
 // call that omits `backoff:` goes through it — and a program would retry on the
 // Go numbers while std's documentation states the Nomi ones. Nothing in the
 // corpus observes a backoff delay (the three supervisor files never fail a
@@ -37,7 +37,7 @@ import (
 // all, which is the "what would this have shown if the thing were false" failure
 // in its purest form.
 func TestBackoffDefaultsMatchTheStdDeclaration(t *testing.T) {
-	src := readStdSupervisorsSource(t)
+	src := readStdSource(t, "supervisors")
 
 	// `max_restarts: Int = 10`
 	restarts := regexp.MustCompile(`max_restarts:\s*Int\s*=\s*(\d+)`).FindStringSubmatch(src)
@@ -71,13 +71,13 @@ func TestBackoffDefaultsMatchTheStdDeclaration(t *testing.T) {
 
 	// `shutdown_timeout: Duration = Duration.seconds(5)` is the THIRD default of
 	// the same kind, and it is checked here rather than beside the other two
-	// because it belongs to `Supervisor.new` rather than to `Backoff`. Same
+	// because it belongs to `Owner.new` rather than to `Backoff`. Same
 	// hazard exactly: the declaration owns it (the new/new_exact split), but rt
 	// still carries the constant for a Go embedder, and a drift would make an
 	// embedder drain on a different budget from a Nomi program.
-	shutdown := regexp.MustCompile(`shutdown_timeout:\s*Duration\s*=\s*Duration\.seconds\((\d+)\)`).FindStringSubmatch(src)
+	shutdown := regexp.MustCompile(`shutdown_timeout:\s*Duration\s*=\s*Duration\.seconds\((\d+)\)`).FindStringSubmatch(readStdSource(t, "tasks"))
 	if shutdown == nil {
-		t.Fatal("std/supervisors.nomi declares no `shutdown_timeout: Duration = Duration.seconds(<n>)`")
+		t.Fatal("std/tasks.nomi declares no `shutdown_timeout: Duration = Duration.seconds(<n>)`")
 	}
 	if want := rt.Duration(5 * time.Second); rt.DefaultShutdownTimeout != want || shutdown[1] != "5" {
 		t.Errorf("std declares Duration.seconds(%s) and rt.DefaultShutdownTimeout is %d ns",
@@ -85,16 +85,17 @@ func TestBackoffDefaultsMatchTheStdDeclaration(t *testing.T) {
 	}
 }
 
-// readStdSupervisorsSource locates std/supervisors.nomi from this package's own
-// directory, so the reading does not depend on the test's working directory.
-func readStdSupervisorsSource(t *testing.T) string {
+// readStdSource is the source of the std module named module, located from
+// this package's own directory, so the reading does not depend on the
+// test's working directory.
+func readStdSource(t *testing.T, module string) string {
 	t.Helper()
 	wd, err := os.Getwd()
 	if err != nil {
 		t.Fatalf("cannot locate the std source: %v", err)
 	}
-	// internal/irbuild -> repository root -> std/supervisors.nomi
-	path := filepath.Join(wd, "..", "..", "std", "supervisors.nomi")
+	// internal/irbuild -> repository root -> std/<module>.nomi
+	path := filepath.Join(wd, "..", "..", "std", module+".nomi")
 	src, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("cannot read %s: %v", path, err)

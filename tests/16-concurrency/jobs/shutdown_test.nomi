@@ -19,7 +19,7 @@ fn program() -> String
       std::json.{FromJson, ToJson}
       std::log.Logger
       std::sql::testing.Fake
-      std::supervisors.Supervisor
+      std::tasks.Owner
       std::timer
     end
 
@@ -42,12 +42,12 @@ fn program() -> String
     struct App
       store:   Memory
       worker:  Worker
-      fakes:   Supervisor
+      fakes:   Owner
       napping: Actor<Bool>
     end
 
     fn boot() -> Result<App, String>
-      store = Memory.new(Supervisor.new())
+      store = Memory.new(Owner.new())
       Ok(App{
         store:,
         worker: Worker.new(
@@ -57,8 +57,8 @@ fn program() -> String
           shutdown_timeout: Duration.milliseconds(50),
           logger:           Logger.text(io.stdout),
         ),
-        fakes:   Supervisor.new(),
-        napping: Actor.new(Supervisor.new(), False),
+        fakes:   Owner.new(),
+        napping: Actor.new(Owner.new(), False),
       })
     end
 

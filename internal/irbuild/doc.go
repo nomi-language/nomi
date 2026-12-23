@@ -316,7 +316,7 @@
 // record through `callPlan` (callplan.go): a direct call, a sibling file's
 // function, a call with named arguments, a qualified call with omitted
 // defaults, a std short call, a call through a function value,
-// `Task.map`, a supervisor's functions and `Struct.update`. A pipe
+// `Task.map`, an owner's functions and `Struct.update`. A pipe
 // stage is lowered as its call with the head spliced in first, and reads
 // the stage's record, in which the head fills a slot. A bare `if` or
 // `case` stage is lowered as the stage itself, the head standing for its
@@ -346,8 +346,8 @@
 // "Qualified calls from their records"), a call of a std function the VM
 // implements itself reaches `call`'s arm for it from the std function the
 // record names (`intrinsicArm` over `stdIntrinsicOwners`: Task's host
-// functions, std's internal `TaskPool.spawn_with_end`, each owner's
-// `start_serving?`, and `Reader.from_chunks`; a std
+// functions, std's internal `Owner.spawn_with_end` and
+// `Owner.start_serving?`, and `Reader.from_chunks`; a std
 // function with a Nomi body on those owners, such as `Task.map`, is
 // lowered from its body), so a program's own `Task` and an owner imported
 // under another name are told apart by identity, a call the record gives to a program's own
