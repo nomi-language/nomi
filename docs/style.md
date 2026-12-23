@@ -1570,7 +1570,8 @@ end
 
 fn boot(startup: Startup) -> Result<Config, String>
     database =
-        Map.get(Startup.env(startup), "DATABASE_URL") |> try Option.to_result("DATABASE_URL is not set")
+        Map.get(Startup.env(startup), "DATABASE_URL")
+        |> try Option.to_result("DATABASE_URL is not set")
 
     Ok(Config{database:})
 end

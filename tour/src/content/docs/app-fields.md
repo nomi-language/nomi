@@ -321,7 +321,8 @@ fn boot(startup: Startup) -> Result<Config, String>
     configured = configure(deployment)
 
     database_url =
-        Map.get(Startup.env(startup), "DATABASE_URL") |> Option.with_default(configured.database_url)
+        Map.get(Startup.env(startup), "DATABASE_URL")
+        |> Option.with_default(configured.database_url)
 
     Ok({..configured, database_url:})
 end

@@ -29,7 +29,12 @@ struct App
 end
 
 fn boot(startup: Startup) -> Result<App, String>
-    Ok(App{hits: Actor.new(Startup.scope(startup), 0)})
+    hits =
+        startup
+        |> Startup.scope()
+        |> Actor.new(0)
+
+    App{hits:} |> Ok()
 end
 
 fn main()
@@ -44,7 +49,7 @@ fn visit() -> Unit
 end
 ```
 <!-- expect
-dbg line 14: Actor.get(App.hits, fn n -> n) = Ok(2)
+dbg line 19: Actor.get(App.hits, fn n -> n) = Ok(2)
 -->
 
 `Actor.new(scope, 0)` starts an actor whose state is `0`.
@@ -356,8 +361,8 @@ fn remove(id: String) -> Unit
 end
 ```
 <!-- expect
-dbg line 24: read("door") = Some(Device{name: "Back door", readings: 1})
-dbg line 27: read("lamp") = None
+dbg line 25: read("door") = Some(Device{name: "Back door", readings: 1})
+dbg line 28: read("lamp") = None
 -->
 
 There are two kinds of actor here:
