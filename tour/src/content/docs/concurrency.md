@@ -35,7 +35,7 @@ end
 fn main()
     counts =
         ["b.txt", "a.txt", "missing.txt"]
-        |> Task.map(words, max_running: 8)
+        |> Task.map(words)
         |> Iter.to_list()
 
     dbg counts
@@ -66,21 +66,28 @@ dbg line 13: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
   still comes last.
 - The missing file gives an `Err` in the list. The other two files are still
   counted.
-- `max_running: 8` means at most eight calls run at the same time.
 
-You always have to give `max_running`. A task costs almost nothing, but the
-thing it talks to has a limit. Ten thousand database queries at once would use
-up every connection. Pick a number the other side can handle, such as the size
-of your database pool or an API's rate limit. For work that only uses the CPU,
-use the number of cores. If you don't know, start low. A low number only makes
-the work slower.
+`Task.map` doesn't run every call at once. By default it runs as many at a
+time as the machine has CPU cores, and starts the next call when one
+finishes.
+
+A task costs almost nothing, but the thing it talks to has a limit. Ten
+thousand database queries at once would use up every connection. When you
+know what the other side can handle, say so with `max_running`:
+
+```nomi
+users |> Task.map(send_welcome, max_running: 20)
+```
+
+Good numbers are the size of your database pool, or what an API's rate limit
+allows.
 
 Like `Iter.map`, `Task.map` does nothing until you read its results. In the
 program above, `Iter.to_list()` reads them. If you don't need the results and only
 want the calls to happen, end the pipe with `Iter.run()`:
 
 ```nomi
-users |> Task.map(send_welcome, max_running: 8) |> Iter.run()
+users |> Task.map(send_welcome) |> Iter.run()
 ```
 
 ### Stopping at the first `Err`
@@ -90,7 +97,7 @@ Sometimes one failure means the whole batch is no use.
 `Err`. With the same files:
 
 ```nomi
-["b.txt", "a.txt", "missing.txt"] |> Task.map_ok(words, max_running: 8)
+["b.txt", "a.txt", "missing.txt"] |> Task.map_ok(words)
 // Err(NotFound{path: "missing.txt"})
 ```
 
@@ -320,8 +327,8 @@ All four mirrors are asked at the same time. `us` responds first, after
 calls are then stopped too. For the first two results, use `Iter.take(2)`
 in its place.
 
-Set `max_running` to at least the number of calls you want to race. With
-`max_running: 1`, only the first mirror would be asked.
+`max_running: 4` makes sure all four are asked at once, whatever the machine.
+With `max_running: 1`, only the first mirror would be asked.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
