@@ -82,69 +82,50 @@ field, build an updated copy of it:
 `with App.database = {..App.database, host: "localhost"}`.
 
 ```nomi-run
-import
-    std::log.{self, Logger}
-    std::log::testing
-end
+import std::io
 
 struct App
-    logger: Logger
+    greeting: String
 end
 
 fn boot() -> Result<App, String>
-    Ok(App{logger: Logger.text(min: .Warn)})
+    Ok(App{greeting: "hello"})
 end
 
 fn main()
-    greet("World")
+    greet("Ada")
+    whisper("Ben")
+    greet("Cy")
 end
 
 fn greet(name: String)
-    log.info(App.logger, "hello", [log.string("name", name)])
+    io.print("${App.greeting}, ${name}")
 end
 
-fn audit_greet(name: String)
-    with App.logger = Logger.with_fields(App.logger, [log.bool("audit", True)])
+fn whisper(name: String)
+    with App.greeting = "psst"
     greet(name)
-end
-
-group "greetings"
-    boot boot()
-
-    test "only the audited greeting carries the audit field"
-        got = testing.run(fn logger ->
-            with App.logger = logger
-            greet("World")
-            audit_greet("Alice")
-            greet("Bob")
-        end)
-
-        fields = Iter.map(got.records, fn record -> record.fields) |> Iter.to_list()
-
-        assert fields == [
-            [log.string("name", "World")],
-            [log.bool("audit", True), log.string("name", "Alice")],
-            [log.string("name", "Bob")],
-        ]
-    end
 end
 ```
 <!-- expect
-ok greetings / only the audited greeting carries the audit field
-test result: ok. 1 passed, 0 failed
+hello, Ada
+psst, Ben
+hello, Cy
 -->
+
+`whisper` replaces the greeting and calls `greet`, which reads the new one.
+`whisper` changed nothing for anyone else: the third line greets Cy with
+"hello" again.
 
 When the block ends, the field gets its old value back. This happens however
 the block ends: at its last line, through `return`, or through a `try`. So a
 function you call can't change the fields you see.
 
 To replace a field for only part of a function, move that part into a
-function of its own, as `audit_greet` does here.
+function of its own, as `whisper` is here.
 
-The app's [`std::log`](/reference/log/) `Logger` writes warnings and errors.
-The test replaces it with a `std::log::testing` recorder, which keeps every record
-as a value, so it can check that only Alice's greeting carries the `audit`
-field.
+The most common use is in a test, which replaces a real service with a fake
+one ([Testing code that reads app fields](#testing-code-that-reads-app-fields)).
 
 A closure keeps the app fields in force where it is made, and runs under
 them wherever it is called, as it keeps any other value it uses. So a
