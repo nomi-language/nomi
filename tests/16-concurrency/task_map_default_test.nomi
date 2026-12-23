@@ -1,0 +1,87 @@
+// `Task.map` and `Task.map_ok` with no `max_running`: at most as many calls
+// at once as the program has CPUs. The clock is virtual, so an elapsed time
+// says how many ran together.
+import
+    std::actors.Actor
+    std::duration.Duration
+    std::instant.Monotonic
+    std::system
+    std::tasks.Task
+    std::testing.Clock
+    std::timer
+end
+
+// The calls running now, and the most that ever ran at once.
+struct Running
+    now = 0
+    peak = 0
+end
+
+// Answers `n` a second later, counted in `running` for that second.
+fn counted(running: Actor<Running>, n: Int) -> Int
+    must Actor.update(running, fn r -> Running{now: r.now + 1, peak: Int.max(r.peak, r.now + 1)})
+    timer.sleep(Duration.seconds(1))
+    must Actor.update(running, fn r -> {..r, now: old - 1})
+    n
+end
+
+// Runs `body` over two items for each CPU, and answers its value, the most
+// calls that ran at once and the seconds it took.
+fn measured<R>(body: (Iter<Int>, Actor<Running>) -> R) -> (R, Int, Int)
+    start = Monotonic.now()
+
+    concurrent scope
+        running = Actor.new(scope, Running{})
+        value = body(1..=2 * system.cpu_count(), running)
+        peak = must Actor.get(running, fn r -> r.peak)
+        (value, peak, Duration.as_seconds(Monotonic.elapsed(start)))
+    end
+end
+
+group "with no max_running"
+    clock Clock.Virtual
+
+    test "Task.map gives the results it gives with one"
+        triple = fn n: Int -> n * 3
+        got = [3, 1, 2] |> Task.map(triple) |> Iter.to_list()
+
+        assert got == [9, 3, 6]
+        assert got == [3, 1, 2] |> Task.map(triple, max_running: 2) |> Iter.to_list()
+    end
+
+    test "Task.map_ok gives the results it gives with one"
+        positive =
+            fn n: Int ->
+                if n > 0 then
+                    Ok(n * 3)
+                else
+                    Err("${n} is not positive")
+                end
+            end
+
+        assert Task.map_ok([3, 1, 2], positive) == Ok([9, 3, 6])
+        assert Task.map_ok([3, 1, 2], positive) == Task.map_ok([3, 1, 2], positive, max_running: 2)
+        assert Task.map_ok([3, 0, 2], positive) == Err("0 is not positive")
+    end
+
+    test "Task.map runs as many calls at once as there are CPUs"
+        (got, peak, seconds) = measured(fn items, running ->
+            items |> Task.map(fn n -> counted(running, n)) |> Iter.to_list()
+        end)
+
+        assert got == Iter.to_list(1..=2 * system.cpu_count())
+        assert peak == system.cpu_count()
+        assert seconds == 2
+    end
+
+    test "Task.map_ok runs as many calls at once as there are CPUs"
+        (got, peak, seconds) = measured(fn items, running ->
+            Task.map_ok(items, fn n -> Ok(counted(running, n)))
+        end)
+
+        result: Result<List<Int>, String> = got
+        assert result == Ok(Iter.to_list(1..=2 * system.cpu_count()))
+        assert peak == system.cpu_count()
+        assert seconds == 2
+    end
+end

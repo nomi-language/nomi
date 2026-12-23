@@ -2469,11 +2469,13 @@ end
 A task's body that is one call is a lambda on one line, `fn -> price(id)`.
 A body that does more is `fn ->` and its lines.
 
-### 59. Give every batch a `max_running`
+### 59. Run a function over many items with `Task.map`
 
-Run one function over many items with `Task.map`, whose `max_running`
-bounds what the tasks talk to, never with a `Task.spawn` per item, which runs
-them all at once (tour: [One function over a list](/concurrency/#one-function-over-a-list)):
+Run one function over many items with `Task.map`, never with a `Task.spawn`
+per item, which runs them all at once (tour: [One function over a list](/concurrency/#one-function-over-a-list)).
+It runs as many calls at once as the program has CPUs. Set `max_running` when
+what the tasks talk to can take more or fewer, such as a database pool or an
+API with a rate limit:
 
 ```nomi
 ids |> Task.map(fetch_user, max_running: 8) |> Iter.to_list()

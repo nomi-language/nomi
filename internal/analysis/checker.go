@@ -8719,7 +8719,7 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 	}
 
 	// The piped value fills the first parameter, and the stage's own
-	// arguments are placed after it as a direct call's are (placeArgs).
+	// arguments are placed after it as a direct call's are (PlaceArgs).
 	// Too many arguments, counting the piped value, as the direct call
 	// counts them. Too few is checkRequiredSlotsFilled's below for a callee
 	// whose parameters have names; a function value's have none, so its
@@ -9549,7 +9549,7 @@ func (c *checker) checkPlainCall(n *ast.Call, ft *FuncType, isDispatch bool, hea
 			}
 		}
 
-		// Place the arguments before checking them (placeArgs): a trailing
+		// Place the arguments before checking them (PlaceArgs): a trailing
 		// callback goes to the last parameter, so its callback type drives
 		// a lambda's inference.
 		posSlots = c.fa.positionalSlots(n.Args, 0, c.callDefParams(n.Func), ft.Params)

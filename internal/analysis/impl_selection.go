@@ -561,8 +561,8 @@ func (c *checker) selectCallImpl(n *ast.Call, expected Type, piped ast.Node, pip
 		argNodes[0] = piped
 		shift = 1
 	}
-	// The call's own arguments go where every call's do (placeArgs).
-	for i, slot := range c.fa.placeArgs(n.Args, shift, m.ParamNames, m.Params) {
+	// The call's own arguments go where every call's do (PlaceArgs).
+	for i, slot := range c.fa.PlaceArgs(n.Args, shift, m.ParamNames, m.Params) {
 		if slot >= 0 && slot < len(argNodes) {
 			argNodes[slot] = n.Args[i]
 		}

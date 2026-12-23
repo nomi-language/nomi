@@ -185,6 +185,28 @@ end
 	)
 }
 
+// Task.map's default `max_running` is a host function of std::tasks, so a
+// call that leaves it out has the effect std::tasks and not std::system.
+func TestEffectCalls_TaskMapsDefaultIsNamedStdTasks(t *testing.T) {
+	p := loadProject(t, "main.nomi", map[string]string{"main.nomi": `import std::tasks.Task
+
+fn main()
+    [1, 2] |> Task.map(double) |> Iter.run()
+    _ = Task.map_ok([1, 2], fn n -> if n > 0 then Ok(n) else Err("no"))
+end
+
+fn double(n: Int) -> Int
+    n * 2
+end
+`})
+	checkEffects(t, p, vmhost.Roots{},
+		"std::tasks | program | main.nomi:4:23 | call Task<Int>.map | main(root)",
+		"std::tasks | program | main.nomi:4:23 | call tasks.Task.map<Int, Int> default 3 | main(root)",
+		"std::tasks | program | main.nomi:5:20 | call Task<Int>.map_ok | main(root)",
+		"std::tasks | program | main.nomi:5:20 | call tasks.Task.map_ok<Int, Int, String> default 2 | main(root)",
+	)
+}
+
 // A seeded random generator and a date formatter reach nothing outside, and
 // neither does a program that only computes.
 func TestEffectCalls_InsideCallsReachNothing(t *testing.T) {
