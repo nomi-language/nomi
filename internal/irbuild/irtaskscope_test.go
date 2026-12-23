@@ -253,19 +253,19 @@ end
 	t.Run("std accessors", func(t *testing.T) {
 		src := `import std::actors.Actor
 
-fn small?() -> Bool
+fn one?() -> Bool
   concurrent scope
-    a = Actor.new(scope, 1, inbox: 1)
+    a = Actor.new(scope, 1, on_start: fn _ -> Unit)
     Actor.get(a, fn n -> n) == Ok(1)
   end
 end
 
 fn main()
-  dbg small?()
+  dbg one?()
   Unit
 end
 `
-		verifyLambdaProgram(t, src, "dbg line 11: small?() = True\n")
+		verifyLambdaProgram(t, src, "dbg line 11: one?() = True\n")
 		p, err := AnalyzeSource("main.nomi", src)
 		if err != nil {
 			t.Fatalf("the front end now rejects this, so the count below is untested: %v", err)
@@ -277,11 +277,11 @@ end
 		retained := false
 		for _, mod := range res.IR {
 			for _, f := range mod.Funcs() {
-				retained = retained || f.Name() == "small?"
+				retained = retained || f.Name() == "one?"
 			}
 		}
 		if !retained {
-			t.Fatal("small? is not retained, so the VM's fill plan is untested")
+			t.Fatal("one? is not retained, so the VM's fill plan is untested")
 		}
 	})
 }

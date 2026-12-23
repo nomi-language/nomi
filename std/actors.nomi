@@ -2,8 +2,7 @@
 //# a time. Nothing else touches the state, so the tasks that share it need
 //# no locks. `Actor.new(scope, initial_state)` starts one in `scope`:
 //# a `concurrent` block's, the program's, or another actor's. Its inbox
-//# holds 64 calls and changes unless the call gives another size
-//# (`inbox: 256`).
+//# holds 64 calls and changes.
 //#
 //# A caller reaches the state in two ways. A call (`Actor.get`,
 //# `Actor.update`, `Actor.get_and_update` and `Actor.wait`) waits for its
@@ -153,7 +152,7 @@ import
     duration.Duration
     equatable.Equatable
     hashable.Hashable
-    int.{Int, PositiveInt}
+    int.Int
     iter.Iter
     option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
@@ -170,8 +169,7 @@ pub opaque struct Actor<T>
 
     /// Starts a task in `scope` that holds state, at first
     /// `initial_state`, and runs the calls and changes it is sent on it. The
-    /// inbox holds `inbox` of them, 64 unless the call says otherwise; a call
-    /// or `send` waits while it is full.
+    /// inbox holds 64 of them, and a call or `send` waits while it is full.
     ///
     /// The scope is the program's, for an actor that lives as long as the
     /// program, a `concurrent` block's, for one that lives until the block
@@ -224,9 +222,8 @@ pub opaque struct Actor<T>
         initial_state: T,
         on_stop:       (T) -> Unit = fn _ -> Unit,
         on_start:      (Actor<T>) -> Unit = fn _ -> Unit,
-        inbox:         PositiveInt = 64,
     ) -> Actor<T>
-        actor: Actor<T> = Actor{inbox: Inbox.new(inbox, .Closed)}
+        actor: Actor<T> = Actor{inbox: Inbox.new(64, .Closed)}
 
         work =
             fn ->
@@ -459,7 +456,7 @@ pub opaque struct Actor<T>
     /// as a change sent with `send` does.
     //! (first, after_stop) =
     //!     concurrent scope
-    //!         count = Actor.new(scope, 0, inbox: 1)
+    //!         count = Actor.new(scope, 0)
     //!         first = Actor.send_or_drop(count, fn n -> n + 1)
     //!         Actor.stop(count)
     //!         (first, Actor.send_or_drop(count, fn n -> n + 1))

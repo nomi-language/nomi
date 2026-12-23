@@ -12,10 +12,10 @@ import (
 //
 // A call of a std function that leaves a defaulted parameter out, by
 // writing fewer arguments (`Float.round(x)`) or by naming one past it
-// (`Actor.new(scope, 0, inbox: 8)`, which
-// leaves `on_stop` and `on_start` out), fills each omitted slot with a call of
-// that parameter's accessor and then calls the full body. That is the one
-// way a std default is filled from outside its module, trailing or not.
+// (`Actor.new(scope, 0, on_start: arm)`, which leaves `on_stop` out), fills
+// each omitted slot with a call of that parameter's accessor and then calls
+// the full body. That is the one way a std default is filled from outside
+// its module, trailing or not.
 //
 // # ONE ACCESSOR PER DEFAULTED PARAMETER
 //

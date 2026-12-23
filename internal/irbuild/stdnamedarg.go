@@ -34,7 +34,7 @@ import (
 // # Two restrictions, both refusals rather than guesses
 //
 //  1. A HOLE NEEDS A DEFAULT. Named arguments can leave a HOLE —
-//     `Actor.new(scope, 0, inbox: 8)` claims slots 0, 1 and 4. A hole over a
+//     `Actor.new(scope, 0, on_start: arm)` claims slots 0, 1 and 3. A hole over a
 //     parameter with a DEFAULT is filled as any omitted slot is, by a per-slot
 //     accessor built in the DECLARING module's gen. See stdslotfill.go.
 //
