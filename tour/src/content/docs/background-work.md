@@ -189,21 +189,59 @@ second, for as long as the program runs. Write a worker as a function that
 never returns. [`timer.every`](/reference/timer/#timerevery) helps: it runs a
 function, waits, and runs it again, forever:
 
-```nomi
+```nomi-run
+import
+    std::duration.Duration
+    std::io
+    std::tasks.{Task, TaskScope}
+    std::timer
+end
+
+struct App
+    background: TaskScope
+end
+
+fn boot(scope: TaskScope) -> Result<App, String>
+    Ok(App{background: scope})
+end
+
 fn main()
     _ = Task.spawn(App.background, outbox_worker)
-    serve_requests()
+    io.print("main carries on")
+    timer.sleep(Duration.milliseconds(250))
 end
 
 fn outbox_worker()
-    timer.every(Duration.seconds(1), send_queued_emails)
+    timer.every(Duration.milliseconds(100), send_queued_emails)
+end
+
+// This has a bug: it expects the queue to hold an email every time.
+fn send_queued_emails()
+    io.print("sending queued emails")
+    _ = must List.first(queue())
+end
+
+fn queue() -> List<String>
+    []
 end
 ```
+<!-- expect
+main carries on
+sending queued emails
+nomi: a `timer.every` run trapped: line 29: `List.first(queue())` found nothing
+sending queued emails
+nomi: a `timer.every` run trapped: line 29: `List.first(queue())` found nothing
+sending queued emails
+nomi: a `timer.every` run trapped: line 29: `List.first(queue())` found nothing
+-->
 
-`main` starts the worker once, on the program's scope.
+`main` starts the worker once, on the program's scope, and carries on. Here
+it sleeps for a quarter of a second, where a real program would serve
+requests.
 
-If one run of `send_queued_emails` traps, `timer.every` reports it and starts
-the next run a second later. The worker goes on.
+The worker's function has a bug, so every run traps. `timer.every` reports
+each trap and starts the next run 100 ms later. The worker goes on, and so
+does the program.
 
 When the program shuts down, `timer.every` lets the current run finish and
 then returns. If the worker has cleanup to do, put it in a `defer`.
@@ -230,17 +268,48 @@ end
 So far nothing has waited for a background task. You can, though. Keep the
 `Task` that `Task.spawn` returns, and use it as you would in a block:
 
-```nomi
-report = Task.spawn(App.background, fn -> build_report(id))
+```nomi-run
+import
+    std::duration.Duration
+    std::tasks.{Task, TaskScope}
+    std::timer
+end
 
-// Waits up to a second. The report goes on being built either way.
-dbg timer.with_timeout(Duration.seconds(1), fn -> Task.await(report))
+struct App
+    background: TaskScope
+end
 
-// Waits until it is done.
-dbg Task.await(report)
+fn boot(scope: TaskScope) -> Result<App, String>
+    Ok(App{background: scope})
+end
+
+fn main()
+    report = Task.spawn(App.background, fn -> build_report(100))
+    dbg timer.with_timeout(Duration.milliseconds(10), fn -> Task.await(report))
+    dbg Task.await(report)
+
+    slow = Task.spawn(App.background, fn -> build_report(5_000))
+    Task.cancel(slow)
+    dbg Task.outcome(slow)
+end
+
+// Stands in for a report that takes `delay` ms to build.
+fn build_report(delay: Int) -> Int
+    timer.sleep(Duration.milliseconds(delay))
+    delay
+end
 ```
+<!-- expect
+dbg line 17: timer.with_timeout(Duration.milliseconds(10), fn -> Task.await(report)) = Err(TimedOut)
+dbg line 18: Task.await(report) = 100
+dbg line 22: Task.outcome(slow) = Canceled
+-->
 
-`Task.cancel(report)` stops it.
+The first wait gives up after 10 ms, and the report goes on being built. The
+second wait gets it.
+
+`slow` would take five seconds. `Task.cancel` stops it, and `Task.outcome`
+says so.
 
 ## Shutdown
 
@@ -276,15 +345,58 @@ Use `TaskScope.flush` instead. It waits until the scope's tasks have finished,
 and no longer. Each test of a group gets a scope of its own from the group's
 `boot` line, so one test's background work never runs into the next:
 
-```nomi
-test "signup sends a welcome email"
+```nomi-run
+import
+    std::actors.Actor
+    std::duration.Duration
+    std::tasks.{Task, TaskScope}
+    std::timer
+end
+
+struct App
+    background: TaskScope
+    // Every address a welcome email went to.
+    sent: Actor<List<String>>
+end
+
+fn boot(scope: TaskScope) -> Result<App, String>
+    Ok(App{background: scope, sent: Actor.new(scope, [])})
+end
+
+fn main()
     signup("ada@example.com")
+end
 
-    TaskScope.flush(App.background)
+fn signup(email: String) -> Unit
+    _ = Task.spawn(App.background, fn -> send_welcome(email))
+end
 
-    assert was_sent_to("ada@example.com")
+fn send_welcome(email: String) -> Unit
+    // Stands in for a slow mail server.
+    timer.sleep(Duration.milliseconds(50))
+    _ = Actor.update(App.sent, fn all -> [..all, email])
+end
+
+group "signup"
+    boot boot()
+
+    test "sends a welcome email"
+        signup("ada@example.com")
+
+        TaskScope.flush(App.background)
+
+        assert Actor.get(App.sent, fn all -> all) == Ok(["ada@example.com"])
+    end
 end
 ```
+<!-- expect
+ok signup / sends a welcome email
+test result: ok. 1 passed, 0 failed
+-->
+
+`App.sent` is an [actor](/shared-state/), which the next page covers. Here it
+only keeps a list of the addresses a welcome went to, so the test has
+something to check.
 
 Workers involve real waits, such as a second between runs. To
 test them without waiting, use

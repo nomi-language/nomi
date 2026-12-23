@@ -423,6 +423,44 @@ A call returns a `Result`. Its error type is
   state it had and carries on.
 - `Stopped`: the actor is no longer running.
 
+This change has a bug, and traps:
+
+```nomi-run
+import
+    std::actors.Actor
+    std::tasks.TaskScope
+end
+
+struct App
+    hits: Actor<Int>
+end
+
+fn boot(scope: TaskScope) -> Result<App, String>
+    Ok(App{hits: Actor.new(scope, 5)})
+end
+
+fn main()
+    dbg Actor.update(App.hits, broken)
+    dbg Actor.get(App.hits, fn n -> n)
+end
+
+// A change with a bug in it: there are no readings.
+fn broken(n: Int) -> Int
+    n + must List.first(readings())
+end
+
+fn readings() -> List<Int>
+    []
+end
+```
+<!-- expect
+dbg line 15: Actor.update(App.hits, broken) = Err(Trapped("line 21: `List.first(readings())` found nothing"))
+dbg line 16: Actor.get(App.hits, fn n -> n) = Ok(5)
+-->
+
+The call returns `Err(Trapped(...))` with the trap's message. The count is
+still 5.
+
 A `send` is different, because nobody is waiting to be told. If the function
 in a `send` traps, the program prints a report. The actor keeps the state it
 had and carries on here too.
