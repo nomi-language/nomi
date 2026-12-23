@@ -186,7 +186,7 @@ var sharedModuleHolds = map[string]string{
 	"streams/host":      "host fn",
 	"signatures":        "process-wide type",
 	"signatures/host":   "host fn",
-	"startup":           "process-wide type",
+	"startup":           "host fn",
 	"steppable":         "imported by a held module",
 	"strings":           "host fn",
 	"structs":           "none",

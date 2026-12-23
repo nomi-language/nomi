@@ -56,8 +56,8 @@ struct App
     scope: ConcurrentScope
 end
 
-fn boot(scope: ConcurrentScope) -> Result<App, String>
-    Ok(App{scope:})
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{scope: Startup.scope(startup)})
 end
 
 fn main() -> Result<Unit, Error>
@@ -509,8 +509,8 @@ pub struct App
     scope: ConcurrentScope
 end
 
-pub fn boot(scope: ConcurrentScope) -> Result<App, String>
-    Ok(App{scope:})
+pub fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{scope: Startup.scope(startup)})
 end
 
 fn main() -> Result<Unit, Error>
@@ -555,7 +555,7 @@ import
 end
 
 group "the shop"
-    boot main.boot()
+    boot main.boot(Startup.new())
 
     // Each test gets a fresh in-memory database with the shop's schema,
     // on the program's scope.
@@ -890,8 +890,8 @@ program's scope, migrates, and keeps it in an app field, so code
 reads it as `App.db`:
 
 ```nomi
-fn boot(scope: ConcurrentScope) -> Result<App, Error>
-    db = try sqlite.open(scope, "shop.db")
+fn boot(startup: Startup) -> Result<App, Error>
+    db = try sqlite.open(Startup.scope(startup), "shop.db")
     defer sql.close_quietly(db)
     try sqlkit.migrate(db, schema.migrations)
     Ok(App{db:})

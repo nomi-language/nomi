@@ -14,7 +14,7 @@ end
 group "an actor after a sent change trapped"
     clock Clock.Virtual
 
-    boot ticker.boot()
+    boot ticker.boot(Startup.new())
 
     test "its timer keeps its schedule"
         // It ticks at 10s, and the next tick is pending for 20s when a

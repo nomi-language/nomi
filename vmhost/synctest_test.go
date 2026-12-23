@@ -218,8 +218,8 @@ struct Config
   notify: ConcurrentScope
 end
 
-fn boot(scope: ConcurrentScope) -> Result<Config, String>
-  Ok(Config{notify: scope})
+fn boot(startup: Startup) -> Result<Config, String>
+  Ok(Config{notify: Startup.scope(startup)})
 end
 ` + rest
 }

@@ -40,7 +40,7 @@ var encodedFields = map[reflect.Type]string{
 	reflect.TypeFor[ir.TestGroup]():     "Boot Startup VirtualClock BootLine BootText",
 	reflect.TypeFor[ir.Impl]():          "Method Type Func",
 	reflect.TypeFor[ir.DisplayImpl]():   "Type Func",
-	reflect.TypeFor[ir.BootDecl]():      "Boot Startup Scope Render Exit",
+	reflect.TypeFor[ir.BootDecl]():      "Boot Render Exit",
 	reflect.TypeFor[ir.Type]():          "owner name form embeds conforms val",
 	reflect.TypeFor[ir.Table]():         "types syms linker imports",
 	reflect.TypeFor[ir.ValType]():       "kind sym elems names result spread layout",

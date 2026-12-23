@@ -1570,7 +1570,7 @@ end
 
 fn boot(startup: Startup) -> Result<Config, String>
     database =
-        Map.get(startup.env, "DATABASE_URL") |> try Option.to_result("DATABASE_URL is not set")
+        Map.get(Startup.env(startup), "DATABASE_URL") |> try Option.to_result("DATABASE_URL is not set")
 
     Ok(Config{database:})
 end
@@ -1583,17 +1583,11 @@ different types returns an error type of its own with a `From` impl for each,
 so each `try` converts (spec §11 *Propagating with `try`*). A boot that cannot fail says `Result<App, String>` and returns
 `Ok(...)`.
 
-**Boot with no startup input when the tests need none.** A boot that reads no
-startup input declares no parameter, `fn boot() -> Result<App, E>`, and its
-groups write `boot server.boot()`. A boot that reads startup takes
-`startup: Startup`. When most of its tests need no input, default the
-parameter, `fn boot(startup: Startup = Startup{}) -> Result<App, E>`, so those
-groups write `boot server.boot()` and only the groups that test the inputs
-build a Startup. The runtime still passes the real Startup to `main`'s boot, so
-the default changes nothing outside tests. Leave the parameter required when
-every test must decide its inputs, such as a boot that fails without a
-database URL. Configuration helpers that build the whole application take
-`startup` as a parameter too.
+**Give a test's boot only the input it tests.** A group whose tests need no
+input writes `boot server.boot(Startup.new())`, and one that tests an input
+names it: `Startup.new(env: {"STORE" => "files"})`. A helper that reads
+configuration for `boot` takes the variables it needs, or
+`Startup.env(startup)`, and a test calls it with a map.
 
 Put `with` lines at the top of the block they govern where practical, so the
 reader sees the replaced fields before the code that runs under them:
@@ -1871,21 +1865,21 @@ end
 
 ### 44. Share a group's boot and fakes through a helper file
 
-Put the fakes a project's tests install, and the `Startup` they boot with when
+Put the fakes a project's tests install, and the environment they boot with when
 they need one (spec §17 *Groups*; tour: [Testing](/testing/#groups-and-setup)),
 in a test helper file such as `test_support.nomi`. It declares
-the fake types and, when tests need startup input, `fn startup() ->
-Startup`, unmarked, so the package's test files see them (§62). A group passes `test_support.startup()` to its `boot` line and
+the fake types and, when tests need environment variables, `fn env() ->
+Map<String, String>`, unmarked, so the package's test files see them (§62). A
+group's `boot` line builds its `Startup` from that map, and the group
 installs fakes with `with` lines in `setup`, so every test in the group runs
-against them. Build the Startup with only the fields it sets; the rest default
-to empty:
+against them:
 
 ```nomi
 // test_support.nomi
 import server.Mailer
 
-fn startup() -> Startup
-    Startup{env: {"SENDER" => "test@example.com"}}
+fn env() -> Map<String, String>
+    {"SENDER" => "test@example.com"}
 end
 
 type FakeMailer end
@@ -1906,7 +1900,7 @@ import
 end
 
 group "signup"
-    boot server.boot(test_support.startup())
+    boot server.boot(Startup.new(env: test_support.env()))
 
     setup begin
         with App.mailer = FakeMailer
@@ -1919,8 +1913,8 @@ group "signup"
 end
 ```
 
-A test that needs a different startup builds it from the shared one:
-`{..test_support.startup(), args: ["--dry-run"]}`. Groups do not nest; write
+A group that needs other input adds it on its own line:
+`Startup.new(env: test_support.env(), args: ["--dry-run"])`. Groups do not nest; write
 sibling groups, and share setup between them through a function.
 
 Put a group's `setup` at its top, after `clock` and `boot`, where a reader

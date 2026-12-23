@@ -12,7 +12,7 @@ end
 group "a counter actor"
     clock Clock.Virtual
 
-    boot counter.boot()
+    boot counter.boot(Startup.new())
 
     test "updates from many tasks at once all count"
         results =

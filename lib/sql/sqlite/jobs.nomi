@@ -5,7 +5,8 @@
 //# caller's transaction.
 //#
 //# ```nomi
-//# fn boot(scope: ConcurrentScope) -> Result<App, String>
+//# fn boot(startup: Startup) -> Result<App, String>
+//#     scope = Startup.scope(startup)
 //#     db = sqlite.open(scope, "app.db") |> try Result.map_err(fn e -> "${e}")
 //#     defer on error sql.close_quietly(db)
 //#     store = sqlite::jobs.store(scope, db) |> try Result.map_err(fn e -> "${e}")

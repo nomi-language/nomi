@@ -1,0 +1,38 @@
+//# Each test has a scope of its own, which `Startup.new` carries, so work one
+//# test starts on it is gone in the next. The group's `boot` line runs once
+//# for each test.
+
+import
+    std::duration.Duration
+    std::instant.Monotonic
+    std::io
+    std::tasks.Task
+    std::testing.Clock
+    std::timer
+    background.{self, App}
+end
+
+fn wait_long() -> Unit
+    defer io.print("work stopped")
+    timer.sleep(Duration.hours(1))
+end
+
+group "two tests, two scopes"
+    clock Clock.Virtual
+
+    boot background.boot(Startup.new(env: {"NAME" => "jobs"}))
+
+    test "the first starts work and leaves it running"
+        assert App.name == "jobs"
+        _ = Task.spawn(App.scope, wait_long)
+        timer.sleep(Duration.seconds(1))
+        io.print("first body ends")
+    end
+
+    test "the second has none to wait for"
+        started = Monotonic.now()
+        ConcurrentScope.flush(App.scope)
+        assert Monotonic.elapsed(started) == Duration.seconds(0)
+        io.print("second body ends")
+    end
+end

@@ -14,7 +14,7 @@
 //     `compiler.run` fixture can show.
 //
 //  2. A SIMULATED PROCESS ENVIRONMENT rides along in `RunFile.env`, visible to
-//     `Map.get(startup.env, ...)` inside the run source. `compiler.run` has no parameter for it and
+//     `Map.get(Startup.env(startup), ...)` inside the run source. `compiler.run` has no parameter for it and
 //     passes nil.
 //
 // Everything else — the pipeline, the `Result<String, String>` marshaling, the

@@ -15,7 +15,7 @@ struct App
     n: Int
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{v: Unit, n: 1})
 end
 

@@ -407,7 +407,7 @@ end
     settings.Settings
 end
 
-pub fn boot() -> Result<Settings, String>
+pub fn boot(_startup: Startup) -> Result<Settings, String>
     Ok(Settings{tag: "root"})
 end
 
@@ -709,7 +709,7 @@ test "nomi test defaults NOMI_ENV"
 
     fn boot(startup: Startup) -> Result<Env, String>
       name =
-        case Map.get(startup.env, "NOMI_ENV")
+        case Map.get(Startup.env(startup), "NOMI_ENV")
           Some(value) -> value
           None -> "missing"
         end

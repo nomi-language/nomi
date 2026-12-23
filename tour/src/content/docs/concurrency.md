@@ -567,8 +567,8 @@ Every task on this page ran in a scope that ended while you waited: a block's,
 or the one `Task.map` makes for itself. A program has a scope of its own too.
 It exists before `boot` runs, and it lasts until the program has shut down.
 
-`boot` receives it when it declares a `scope: ConcurrentScope` parameter. Store it
-in your app struct, and any function can reach it
+`Startup.scope(startup)` returns it in `boot`. Store it in your app struct, and
+any function can reach it
 ([App Fields](/app-fields/)):
 
 ```nomi
@@ -576,8 +576,8 @@ struct App
     scope: ConcurrentScope
 end
 
-fn boot(scope: ConcurrentScope) -> Result<App, String>
-    Ok(App{scope:})
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{scope: Startup.scope(startup)})
 end
 ```
 

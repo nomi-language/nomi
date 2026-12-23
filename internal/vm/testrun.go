@@ -225,9 +225,6 @@ func (m *Machine) groupLimit(group ir.TestGroup) string {
 	if b := group.Boot; b != nil && !m.testBoots[b] {
 		return fmt.Sprintf("its group boot %s is not one this program records", b.Name())
 	}
-	if group.Boot != nil && group.Startup == nil && m.bootDecls[group.Boot].Startup {
-		return fmt.Sprintf("its group boot %s takes a Startup and has no startup", group.Boot.Name())
-	}
 	return ""
 }
 

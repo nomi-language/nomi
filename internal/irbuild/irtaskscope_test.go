@@ -26,10 +26,10 @@ struct Config
   written: Actor<Int>
 end
 
-fn boot(scope: ConcurrentScope) -> Result<Config, String>
+fn boot(startup: Startup) -> Result<Config, String>
   Ok(Config{
-    audit: scope,
-    written: Actor.new(scope, 0),
+    audit: Startup.scope(startup),
+    written: Actor.new(Startup.scope(startup), 0),
   })
 end
 
@@ -80,8 +80,8 @@ fn labeled(scope: ConcurrentScope, label: String) -> App
   App{work: scope, label:}
 end
 
-fn boot(scope: ConcurrentScope) -> Result<App, String>
-  Ok(labeled(scope, "app"))
+fn boot(startup: Startup) -> Result<App, String>
+  Ok(labeled(Startup.scope(startup), "app"))
 end
 
 fn nap() -> Unit
@@ -136,7 +136,7 @@ struct App
   settings: Settings
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
   Ok(App{settings: Settings{label: "x", n: 2}})
 end
 
@@ -204,8 +204,8 @@ struct App
   seen: Actor<Int>
 end
 
-fn boot(scope: ConcurrentScope) -> Result<App, String>
-  Ok(App{audit: scope, seen: Actor.new(scope, 0)})
+fn boot(startup: Startup) -> Result<App, String>
+  Ok(App{audit: Startup.scope(startup), seen: Actor.new(Startup.scope(startup), 0)})
 end
 
 fn record(id: Int) -> Unit
@@ -293,8 +293,8 @@ func TestIRTaskScope_UnitPayloadDebug(t *testing.T) {
 struct App
   s: ConcurrentScope
 end
-fn boot(scope: ConcurrentScope) -> Result<App, String>
-  Ok(App{s: scope})
+fn boot(startup: Startup) -> Result<App, String>
+  Ok(App{s: Startup.scope(startup)})
 end
 fn ok() -> Result<Unit, String>
     Ok(Unit)

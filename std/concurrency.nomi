@@ -2,8 +2,8 @@
 //# cannot outlive. Each kind of work has its own module, `std::tasks`,
 //# `std::actors` and `std::streams`, and this one holds what they share. A
 //# `concurrent` block gives a scope, the block's own, on its opening line
-//# (`concurrent scope`). `boot` receives the program's, for work that
-//# outlives the call that started it, and `Actor.as_scope(actor)` is an
+//# (`concurrent scope`). `Startup.scope(startup)` in `boot` is the program's,
+//# for work that outlives the call that started it, and `Actor.as_scope(actor)` is an
 //# actor's. A function that starts work takes a `ConcurrentScope`, and its
 //# caller chooses which. `ConcurrentScope.flush` waits for the tasks started
 //# on one. The type is in the prelude, so a program doesn't import it.
@@ -22,9 +22,8 @@ end
 /// - A `concurrent` block binds its own on its opening line: `concurrent
 ///   scope`. The work is the block's, and the block waits for it or cancels
 ///   it at its end.
-/// - `boot` receives the program's, `fn boot(scope: ConcurrentScope)`, for work
-///   that lives past the call that started it, up to the life of the
-///   program.
+/// - `Startup.scope(startup)` in `boot` is the program's, for work that
+///   lives past the call that started it, up to the life of the program.
 /// - `Actor.as_scope(actor)` is an actor's own, for work that lives as long
 ///   as the actor.
 ///
@@ -51,8 +50,8 @@ end
 ///     scope: ConcurrentScope
 /// end
 ///
-/// fn boot(scope: ConcurrentScope) -> Result<App, String>
-///     Ok(App{scope:})
+/// fn boot(startup: Startup) -> Result<App, String>
+///     Ok(App{scope: Startup.scope(startup)})
 /// end
 /// ```
 ///

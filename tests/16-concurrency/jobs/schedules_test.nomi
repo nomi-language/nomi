@@ -274,7 +274,7 @@ end
 group "schedules on two workers over one store"
     clock Clock.Virtual
 
-    boot app.boot()
+    boot app.boot(Startup.new())
 
     test "two workers running one schedule enqueue each tick once"
         every_minute = Schedule.every("minutely", Duration"1m", tick_job, 0)

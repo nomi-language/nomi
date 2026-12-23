@@ -10607,7 +10607,7 @@ An **entry file** is a file that declares a top-level `fn main`. A program runs 
 
 #### Entry callbacks
 
-`fn main` takes no parameters. A `main` that declares one is the error `` `main` takes no parameters `` over its parameter list, whose help says a program reads its arguments in `fn boot(startup: Startup)` as `startup.args`.
+`fn main` takes no parameters. A `main` that declares one is the error `` `main` takes no parameters `` over its parameter list, whose help says a program reads its arguments in `fn boot(startup: Startup)` with `Startup.args(startup)`.
 
 `main` returns `Unit`, with or without the annotation, or `Result<Unit, E>` for any `E`. Any other result type is the error `` `main` must return `Unit` or `Result<Unit, E>` `` at the annotation, since a run would drop the value; its help says to print the value with `io.print` and return `Ok(Unit)`.
 
@@ -10647,27 +10647,27 @@ Taught in [App Fields](/app-fields/#the-basic-shape).
 
 #### Boot and `Startup`
 
-An entry file may declare a boot, a function that returns `Result<App, E>` for any struct `App` and any error type `E`. It has one of four forms, which take what the runtime passes it, a `Startup`, the program's `ConcurrentScope` (§16 *The program's scope*), or both in this order:
+An entry file may declare a boot, a function of one form:
 
-- `fn boot() -> Result<App, E>`
-- `fn boot(startup: Startup) -> Result<App, E>`
-- `fn boot(scope: ConcurrentScope) -> Result<App, E>`
-- `fn boot(startup: Startup, scope: ConcurrentScope) -> Result<App, E>`
-
-Boot builds the application value and returns it in `Ok`, or returns `Err` when the program cannot start. A boot that cannot fail still returns a `Result`, so adding a step that can fail does not change its signature. The struct in the `Ok` of an entry boot is an **application type**. Its name is not reserved and it needs no impl. A boot may also return an anonymous record (`fn boot() -> Result<{n: Int}, String>`); its fields are published, but no read can name them.
-
-`Startup`, in the prelude, holds snapshots of the process's environment and arguments:
-
-```nomi
-pub struct Startup
-    env:  Map<String, String> = {}
-    args: List<String> = []
-end
+```text
+fn boot(startup: Startup) -> Result<App, E>
 ```
 
-Startup is not ambient. Boot passes what helpers need as ordinary arguments, and a test builds one as an ordinary struct (`Startup{args: ["-v"]}`). The runtime passes the process's `Startup` to a boot that takes it. The parameter may have a default, `startup: Startup = Startup{}`; the runtime always passes the real one, so the default serves only a `group`'s `boot` line that passes none (§17 *Groups*).
+`App` is any struct and `E` any error type. The parameter has no default, and a boot that does not read it names it `_startup`. The runtime builds the `Startup` and passes it.
 
-The `ConcurrentScope`, also in the prelude, is where work that outlives the call that starts it runs. The runtime makes it before it calls boot, and it lasts until the program has shut down. Boot starts the program's actors on it, passes it to a helper that needs one, and keeps it in an application field for the functions that start background work. It is no field of `Startup`, so a `Startup` stays data a test can write.
+Boot builds the application value and returns it in `Ok`, or returns `Err` when the program cannot start. A boot that cannot fail still returns a `Result`, so adding a step that can fail does not change its signature. The struct in the `Ok` of an entry boot is an **application type**. Its name is not reserved and it needs no impl. A boot may also return an anonymous record (`-> Result<{n: Int}, String>`); its fields are published, but no read can name them.
+
+`Startup`, in the prelude, is an opaque struct that holds what a program starts with. Three functions read it:
+
+| Function | Result |
+|---|---|
+| `Startup.env(startup)` | The process's environment variables, a `Map<String, String>` |
+| `Startup.args(startup)` | The program's arguments, a `List<String>` |
+| `Startup.scope(startup)` | The program's `ConcurrentScope` (§16 *The program's scope*) |
+
+The environment and the arguments are snapshots taken before boot runs. Reading either is an effect, `std::startup` (§19 *Effects*), and taking a `Startup` or reading its scope is none. Startup is not ambient: boot passes what helpers need as ordinary arguments.
+
+`Startup.new(env: Map<String, String> = {}, args: List<String> = [])` builds the `Startup` a test passes to a boot, with the test's own scope (§17 *Groups*). Only a test may call it, in the places a test may call boot (§17 *Calling boot in a test*) and in a group's `boot` line.
 
 ```nomi
 import std::io
@@ -10677,7 +10677,7 @@ struct App
 end
 
 fn boot(startup: Startup) -> Result<App, String>
-    Ok(App{name: List.first(startup.args) |> Option.with_default("world")})
+    Ok(App{name: List.first(Startup.args(startup)) |> Option.with_default("world")})
 end
 
 fn main()
@@ -10689,10 +10689,11 @@ The boot's signature is checked:
 
 | Violation | Error |
 |---|---|
-| Any parameters but none, one `Startup`, one `ConcurrentScope`, or both in that order | `` boot takes no parameter, `startup: Startup`, `scope: ConcurrentScope`, or both in that order, and returns the application struct in a Result: `fn boot(startup: Startup, scope: ConcurrentScope) -> Result<App, E>` `` |
+| Any parameters but one `Startup` with no default | `` boot takes `startup: Startup` and returns the application struct in a Result: `fn boot(startup: Startup) -> Result<App, E>` `` |
 | A result that is not a `Result` of a struct | `` boot must return `Result<App, E>`: the application struct, or the error that stops the program `` |
-| `fn boot` in a file with no `fn main` | `` `boot` belongs in an entry file, one that defines `fn main`; a `group` names an entry's boot with `boot entry.boot(startup)` `` |
+| `fn boot` in a file with no `fn main` | `` `boot` belongs in an entry file, one that defines `fn main`; a `group` names an entry's boot with `boot entry.boot(Startup.new())` `` |
 | A call of boot outside a test, or a reference to it as a value | `` entry-point boot cannot be called or captured as an ordinary function; a `group` calls it on its `boot` line, and a test may call it to check the Result it returns `` |
+| A call of `Startup.new` outside a test, or a reference to it as a value | `` `Startup.new` builds a test's startup; a program receives its `Startup` in `boot` `` |
 
 An entry boot is called in two places: a `group`'s `boot` line, which publishes the app for the group's tests (§17 *Groups*), and a test, which calls it as an ordinary function to check the `Result` it returns (§17 *Calling boot in a test*). A test file names the boot through an import of its entry file, so a boot that tests run is `pub`, and so is its struct.
 
@@ -10740,7 +10741,7 @@ struct App
     greeting: String
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{greeting: "hello"})
 end
 
@@ -10793,7 +10794,7 @@ end
 
 fn boot(startup: Startup) -> Result<App, String>
     defer io.print("boot cleanup")
-    name = List.first(startup.args) |> try Option.to_result("pass a name")
+    name = List.first(Startup.args(startup)) |> try Option.to_result("pass a name")
     Ok(App{name:})
 end
 ```
@@ -10802,7 +10803,7 @@ Run with no arguments, a program with this boot prints `boot cleanup`, then `err
 
 ## 16. Concurrency
 
-Every task, actor and stream runs in a scope and cannot outlive it. The call that starts one names the scope: a `concurrent` block's, the program's, which `boot` receives, or an actor's. Values are immutable, so tasks share no mutable state. Tasks pass values to each other as a task's result, through an actor (`std::actors`), and through a stream (*Streams*).
+Every task, actor and stream runs in a scope and cannot outlive it. The call that starts one names the scope: a `concurrent` block's, the program's, or an actor's. Values are immutable, so tasks share no mutable state. Tasks pass values to each other as a task's result, through an actor (`std::actors`), and through a stream (*Streams*).
 
 ### `concurrent` and tasks
 
@@ -10832,7 +10833,7 @@ end
 
 A task belongs to the block whose scope started it, wherever the call is written: in the block's body, in a function the scope is passed to (`fn fetch_all(scope: ConcurrentScope, ...)`), in a task's body, or in a block nested inside. The block waits for it or cancels it, and its failure and cancellation are those of any task of that block. Canceling the task whose body started it does not cancel it.
 
-`ConcurrentScope` is the one type of scope. `Task.spawn`, `Actor.new` and `Stream.new` each take one, and every scope takes tasks, actors and streams. A scope comes from three places: the name a `concurrent` block binds, `boot`'s `scope` parameter (*The program's scope* below), and `Actor.as_scope(actor)` (`std::actors`), whose work belongs to that actor and ends with it. No function makes one. A function that takes a `scope: ConcurrentScope` leaves the choice to its caller.
+`ConcurrentScope` is the one type of scope. `Task.spawn`, `Actor.new` and `Stream.new` each take one, and every scope takes tasks, actors and streams. A scope comes from three places: the name a `concurrent` block binds, `Startup.scope(startup)` in `boot` (*The program's scope* below), and `Actor.as_scope(actor)` (`std::actors`), whose work belongs to that actor and ends with it. No function makes one. A function that takes a `scope: ConcurrentScope` leaves the choice to its caller.
 
 `_ = Task.spawn(scope, body)` starts a task nobody awaits. The body must return `Unit`, so no value or `Err` is dropped unread. A block waits for such a task when it ends.
 
@@ -10877,7 +10878,7 @@ The compiler enforces three rules, which together rule out leaked tasks.
 
     An `if` settles a handle when both branches do, and an `if` with no `else` settles nothing; a `case` settles it when every arm does. A branch that always leaves the region (`return`, `break`, `continue`, `unreachable`, a loop that never ends) needs no settle, and neither does the path a `try` takes out: every exit from a block other than its end cancels a task it bound and has not awaited, and a task a function leaves running is canceled when its block's body ends (*Errors and cancellation* below). What runs only sometimes or later settles nothing outside it: the right of `and` or `or`, and the body of a lambda, which may run many times or never, whether it is passed to a loop, bound to a name or returned. A settle in a nested `concurrent` block counts, since that block runs once in place.
 
-    No other use settles it: reading it (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name (`u = [t]`, `_ = t`), or passing it to a function the program declares. A handle that is not settled is the error `Task bound to 't' is never awaited or canceled`, which names the use the region makes of it, or `Task bound to 't' is not awaited or canceled on every path`, which names a branch that leaves it unsettled. `_ = Task.spawn(scope, body)` binds no handle when `body` returns `Unit`. When it returns a value, it is the error `` `_ =` discards a task whose body returns a value nobody reads ``. A handle from another call, `_ = start(scope)`, is the error `` a task from `start` is awaited or canceled, and `_ =` discards its handle ``. A name bound from `Task.spawn` need not be settled when the body returns `Unit` and the scope is the program's: the scope argument reads an application field, as in `t = Task.spawn(Config.scope, body)`, or is `boot`'s own `scope` parameter, read in `boot`. The task runs to its end whatever the caller does, and `t` can be kept to cancel it later. With the scope in any other name or parameter, which may be a block's, or with a body that returns a value, it must be.
+    No other use settles it: reading it (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name (`u = [t]`, `_ = t`), or passing it to a function the program declares. A handle that is not settled is the error `Task bound to 't' is never awaited or canceled`, which names the use the region makes of it, or `Task bound to 't' is not awaited or canceled on every path`, which names a branch that leaves it unsettled. `_ = Task.spawn(scope, body)` binds no handle when `body` returns `Unit`. When it returns a value, it is the error `` `_ =` discards a task whose body returns a value nobody reads ``. A handle from another call, `_ = start(scope)`, is the error `` a task from `start` is awaited or canceled, and `_ =` discards its handle ``. A name bound from `Task.spawn` need not be settled when the body returns `Unit` and the scope is the program's: the scope argument reads an application field, as in `t = Task.spawn(Config.scope, body)`, or is `Startup.scope(startup)` on `boot`'s own parameter, or a name bound to that, read in `boot`. The task runs to its end whatever the caller does, and `t` can be kept to cancel it later. With the scope in any other name or parameter, which may be a block's, or with a body that returns a value, it must be.
 
 3. **A block's `ConcurrentScope` and its `Task<T>`s do not leave the block.** Neither can be the block's value, be the value of a `return` or `break` in the block, or be handed to another task from inside it (emitted on a stream, run as an actor's change by `Actor.send`, `Actor.send_or_drop`, `Actor.send_after`, `Actor.update`, `Actor.get_and_update` or `Actor.wait`, as the function of `Actor.get` or the `on_undelivered` of `Actor.get_and_update` or `Actor.wait`, or given as the `initial_state` of `Actor.new` or as its `on_stop` or `on_start`, unless the actor is on the block's own scope), alone or held in a tuple, a list, a struct's field or a variant's payload (`Some(t)`, `Ok(scope)`): `Task<T> cannot escape its enclosing concurrent block`, and the same with `ConcurrentScope`. A function that captures the block's scope or one of its handles is held to the same rule: a lambda or a nested `fn` whose body, or the body of a function written inside it, names one, and a name the block binds to such a function. One that leaves is the error ``this function captures `scope`, which cannot escape its enclosing concurrent block``, or ``this function captures the task `t` ...``. Used inside the block, such a function leaves nothing: passed to `Iter.each` or `Iter.map`, or as a task's body.
 
@@ -11076,7 +11077,7 @@ The waits it counts are `Task.await`, `Task.outcome`, the next result of `Task.m
 
 Taught in [Background Work](/background-work/).
 
-Work that outlives the call that starts it runs in the program's scope. A program has one. The runtime makes it before it calls `boot`, and a `boot` that declares a `scope: ConcurrentScope` parameter receives it (§15 *Boot and `Startup`*). It lasts until the program has shut down. It is usually kept in an application field, and a function that boot calls and that needs it takes it as a parameter. A program with no boot, or whose boot leaves the parameter out, starts its work in `concurrent` blocks.
+Work that outlives the call that starts it runs in the program's scope. A program has one. The runtime makes it before it calls `boot`, whose `Startup` holds it: `Startup.scope(startup)` (§15 *Boot and `Startup`*). A test has one of its own, which ends with the test. It lasts until the program has shut down. It is usually kept in an application field, and a function that boot calls and that needs it takes it as a parameter. A program with no boot starts its work in `concurrent` blocks.
 
 ```nomi
 import std::actors.Actor
@@ -11086,7 +11087,8 @@ struct App
     hits:  Actor<Int>
 end
 
-fn boot(scope: ConcurrentScope) -> Result<App, String>
+fn boot(startup: Startup) -> Result<App, String>
+    scope = Startup.scope(startup)
     Ok(App{scope:, hits: Actor.new(scope, 0)})
 end
 ```
@@ -11190,9 +11192,9 @@ end
 | A `group` with no name | `` a `group` needs a name; name the group for what its tests share, such as `group "dates"` `` |
 | An empty name | `` a `group` name must not be empty; name the group for what its tests share, such as `group "dates"` `` |
 | A second `clock`, `boot` or `setup` | `` a `group` has at most one `setup` line `` (and the same for `clock` and `boot`) |
-| `fn boot` in a group | `` a `group` does not define `fn boot`; it names an entry's boot on a `boot` line, such as `boot server.boot(startup)` `` |
+| `fn boot` in a group | `` a `group` does not define `fn boot`; it names an entry's boot on a `boot` line, such as `boot server.boot(Startup.new())` `` |
 | Anything else in a group body | `` a group body may contain only clock, boot, setup, subtests and test declarations `` |
-| A `boot` line that calls anything but an entry's boot | `` `boot` in a `group` calls an entry's boot, the `fn boot` of a file that defines `fn main`, such as `boot server.boot(startup)`; `helpers.make_app` is not one `` |
+| A `boot` line that calls anything but an entry's boot | `` `boot` in a `group` calls an entry's boot, the `fn boot` of a file that defines `fn main`, such as `boot server.boot(Startup.new())`; `helpers.make_app` is not one `` |
 
 `group` is a keyword only at the top level of a file, before a name string or alone on its line. Anywhere else it is an ordinary name, so `group = Iter.group_by(...)` works.
 
@@ -11200,7 +11202,7 @@ end
 
 **`clock`.** `clock Clock.Virtual` or `clock Clock.System` (the default), with `Clock` from `std::testing`. Under a virtual clock, time moves only when every task in the test is blocked, so a test that sleeps or waits on a time limit costs no time and takes the same path every run. Work that can never finish is reported as a deadlock, and so is a wait on something outside the program (reading input, a network call), since that never lets a virtual clock move.
 
-**`boot`.** The `boot` line calls an entry's boot (§15 *Scoped application fields*) as an ordinary call checked against the boot's signature: `boot server.boot()` calls a boot that takes no `Startup` or whose `Startup` has a default, and `boot server.boot(startup)` passes one. The line never writes the boot's `scope`: the runtime passes each test's boot a scope of its own, which ends with the test, and an argument for it is the error `` a group's `boot` line leaves out the scope: the runtime passes each case's boot a scope of its own ``. The test file imports the entry file. A test outside a group, or in a group with no `boot` line, runs with no boot and cannot read application fields. A boot that returns `Err` fails each test it serves before the body runs, with the report of an early `try`: the `boot` line, and the `Err` it returned.
+**`boot`.** The `boot` line calls an entry's boot (§15 *Scoped application fields*) as an ordinary call, whose `Startup` the test builds: `boot server.boot(Startup.new())`, or `Startup.new(env: {"PORT" => "8080"})` for a boot that reads the environment. The line runs once for each test, so each test's `Startup` carries that test's own scope. The test file imports the entry file. A test outside a group, or in a group with no `boot` line, runs with no boot and cannot read application fields. A boot that returns `Err` fails each test it serves before the body runs, with the report of an early `try`: the `boot` line, and the `Err` it returned.
 
 ```nomi
 import
@@ -11209,7 +11211,7 @@ import
 end
 
 group "configured sender"
-    boot server.boot(Startup{env: {"SENDER" => "ada"}})
+    boot server.boot(Startup.new(env: {"SENDER" => "ada"}))
 
     test "reads the booted sender"
         assert App.sender == "ada"
@@ -11217,13 +11219,13 @@ group "configured sender"
 end
 ```
 
-**Calling boot in a test.** A test may also call an entry's boot as an ordinary function, to check what it returns: the `Err` that stops the program, or the fields of the app in `Ok`. The call may stand in a `test` body, a group's `setup` or an attached test, lambdas inside them included; anywhere else, and as a function value anywhere, it is the error in §15 *Scoped application fields*. The test passes every argument, a `ConcurrentScope` included, which is a `concurrent` block's. The call publishes nothing: the test reads the app's fields from the value it got, and `App.field` still reads only what the group's `boot` line published. What the boot starts belongs to the scope it was given, and the calls it registered with `defer` run when that test finishes, after its body, whether boot returned `Ok` or `Err`.
+**Calling boot in a test.** A test may also call an entry's boot as an ordinary function, to check what it returns: the `Err` that stops the program, or the fields of the app in `Ok`. The call may stand in a `test` body, a group's `setup` or an attached test, lambdas inside them included; anywhere else, and as a function value anywhere, it is the error in §15 *Scoped application fields*. The test passes a `Startup` it builds with `Startup.new`. The call publishes nothing: the test reads the app's fields from the value it got, and `App.field` still reads only what the group's `boot` line published. What the boot starts on `Startup.scope(startup)` ends with the test, and the calls it registered with `defer` run when that test finishes, after its body, whether boot returned `Ok` or `Err`.
 
 ```nomi
 import server
 
 test "postgres needs a database URL"
-    startup = Startup{env: {"STORE" => "postgres"}}
+    startup = Startup.new(env: {"STORE" => "postgres"})
     assert server.boot(startup) is Err("STORE=postgres needs DATABASE_URL")
 end
 ```
@@ -11415,7 +11417,7 @@ end
 
 group "todo api"
     subtests ["memory", "sqlite"], store
-        boot server.boot(Startup{env: {"STORE" => store}})
+        boot server.boot(Startup.new(env: {"STORE" => store}))
 
         test "boots the row's store"
             assert App.store == store
@@ -12010,7 +12012,7 @@ The standard library marks a std `host fn` pure when it computes its answer from
 
 An effects list in `nomi.toml` names a program's effects, by the std module the program's code called (`std::fs`), and an empty list allows none. A `dbg` (§8 *`dbg`*) prints and is an effect, but no list names it, since `nomi build` refuses a program that holds one. Using a value already made, such as reading from a reader, casting to an actor or awaiting a task, is named where the value was made: opening the file, starting the actor, starting the task. A std::fs `Dir` is such a value: `fs.open_dir` is the call a list names `std::fs`, and a call through the `Dir`, which reaches only what is under its directory, is named by none. A call through an interface value is one such use when the implementation it reaches is std's and only std code makes values of its type: `Store.put` on a store from `storage.local` is named `std::storage` at the `storage.local` call, and names nothing where the store is used. What a call costs is not an effect, and neither is failing.
 
-Reading the program's own embedded files (§18 *Embedded files*) is not an effect, since an `embed` declaration is no call. A `boot` that takes a `Startup` reads the environment and the arguments, and is named `std::startup`. A call is named by the std module the code called, not by a module that does the work underneath: `net.dial` is `std::net` though std::net dials through std::http's functions. A function an embedder's host table implements is named `host:` and its key (§19 *`host` declarations and embedders*), which only that embedder's own list can allow.
+Reading the program's own embedded files (§18 *Embedded files*) is not an effect, since an `embed` declaration is no call. A call is named by the std module the code called, not by a module that does the work underneath: `net.dial` is `std::net` though std::net dials through std::http's functions. A function an embedder's host table implements is named `host:` and its key (§19 *`host` declarations and embedders*), which only that embedder's own list can allow.
 
 A program has an effect when code it can reach has one, whether or not a run takes that path. The check walks the program as `nomi build` walks it to choose what a build keeps, from its roots: `main`, the boot, the exported functions, the test cases, and each public function of the project's own files, with the `impl` bodies of each type a public function's code makes a value of, since the value can leave through the function. A public function is one another package can call: a `pub fn` at the top of a file or in an inherent `impl`, outside a test file, and each function of an interface's `impl` for a `pub` type that is not `opaque`. A dependency's public functions are not roots, so a dependency's code is held where the program reaches it. The walk counts a call in a branch that never runs; a function used as a value, whether or not anything calls it; every implementation of an interface function the program calls through the interface, std's included for a type whose values code outside std makes; the `Display`, `Debug`, `Equatable` and `Hashable` bodies of each type a value the program displays, inspects, compares or hashes may be or hold, at any depth, and every such body where the value's type does not say what it holds, as an interface value's does not; every hand-written `Debug` body a test's assertion may show; and a `once`'s initializer when the program reads it.
 

@@ -319,7 +319,7 @@ var (
 		{Name: "Trapped", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotRef}}},
 	})
 	startupDesc = structDesc("startup.Startup", []rt.FieldSpec{
-		{Name: "env", Type: rt.SlotRef}, {Name: "args", Type: rt.SlotRef}})
+		{Name: "env", Type: rt.SlotRef}, {Name: "args", Type: rt.SlotRef}, {Name: "scope", Type: rt.SlotRef}})
 	setDesc   = structDesc("sets.Set", []rt.FieldSpec{{Name: "items", Type: rt.SlotRef}})
 	rangeDesc = structDesc("ranges.Range", []rt.FieldSpec{
 		{Name: "start", Type: rt.SlotRef}, {Name: "stop", Type: rt.SlotRef}, {Name: "inclusive", Type: rt.SlotBool}})

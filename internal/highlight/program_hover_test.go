@@ -278,7 +278,7 @@ import
     store
 end
 
-pub fn boot() -> Result<App, String>
+pub fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{dir: "notes", limit: 3})
 end
 

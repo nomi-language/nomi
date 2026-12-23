@@ -1,0 +1,16 @@
+// An entry that keeps the program's scope in its app struct.
+import std::io
+
+pub struct App
+    name:  String
+    scope: ConcurrentScope
+end
+
+pub fn boot(startup: Startup) -> Result<App, String>
+    name = Map.get(Startup.env(startup), "NAME") |> Option.with_default("none")
+    Ok(App{name:, scope: Startup.scope(startup)})
+end
+
+fn main()
+    io.print("background work for ${App.name}")
+end

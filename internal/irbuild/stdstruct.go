@@ -764,10 +764,13 @@ var stdStructSpecs = []stdStructSpec{{
 	},
 	transparent: true,
 }, {
-	origin: "std/startup", nomi: "Startup", goType: reflect.TypeFor[rt.Startup](), transparent: true,
+	origin: "std/startup", nomi: "Startup", goType: reflect.TypeFor[rt.Startup](),
 	fields: []stdStructField{
-		withDefault(stdMapField("env", "Map<String, String>", func([]*typeDef) kind { return kindString }, func([]*typeDef) kind { return kindString }), stdEmptyMapDefault()),
-		withDefault(stdStringListField("args", "List<String>"), stdEmptyListDefault()),
+		stdMapField("env", "Map<String, String>", func([]*typeDef) kind { return kindString }, func([]*typeDef) kind { return kindString }),
+		stdStringListField("args", "List<String>"),
+		{nomi: "scope", decl: "ConcurrentScope", kindOf: func([]*typeDef) kind {
+			return stdHostKindOfGoType(reflect.TypeFor[rt.TaskScope]())
+		}},
 	},
 }, {
 	// What `io.replay` answers. A row so that its `impl Assertable` is

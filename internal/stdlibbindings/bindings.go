@@ -647,6 +647,8 @@ func RtFuncs() []Binding {
 		{Name: "timer.slept?", Fn: rt.TimerSlept, World: Outside},
 		{Name: "concurrency.ConcurrentScope.flush", Fn: rt.TaskScopeFlush, World: Outside},
 		{Name: "concurrency.ConcurrentScope.of_actor", Fn: rt.TaskScopeOfActor, World: Inside, Held: true},
+		{Name: "startup.read", Fn: rt.StartupRead, World: Outside},
+		{Name: "startup.program_scope", Fn: rt.TaskScopeOfProgram, Pure: true},
 		{Name: "tasks.report_failure", Fn: rt.ReportFailure, World: Outside},
 		{Name: "actors/host.Slot.new", Fn: rt.ReplySlotNew, World: Inside},
 		{Name: "actors/host.Slot.answer?", Fn: rt.ReplySlotAnswer, World: Inside, Held: true},

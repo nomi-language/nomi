@@ -216,8 +216,8 @@ pub struct App
     web: ConcurrentScope
 end
 
-pub fn boot(scope: ConcurrentScope) -> Result<App, String>
-    Ok(App{web: scope})
+pub fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{web: Startup.scope(startup)})
 end
 
 once en = Locale"en-US"

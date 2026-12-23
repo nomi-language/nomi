@@ -37,7 +37,7 @@ pub fn greeting() -> String
     "hello"
 end
 
-pub fn boot() -> Result<Settings, String>
+pub fn boot(_startup: Startup) -> Result<Settings, String>
     Ok(Settings{name: "app", tag: "root"})
 end
 

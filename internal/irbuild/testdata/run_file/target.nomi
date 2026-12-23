@@ -7,7 +7,7 @@ end
 
 fn boot(startup: Startup) -> Result<Probe, String>
     found =
-        case Map.get(startup.env, "NOMI_RUN_FILE_FIXTURE_PROBE")
+        case Map.get(Startup.env(startup), "NOMI_RUN_FILE_FIXTURE_PROBE")
             Some(v) -> v
             None    -> "absent"
         end

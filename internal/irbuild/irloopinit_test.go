@@ -90,7 +90,7 @@ pub struct App
     stepped: Int
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
     input = Reader.from_text("1\n0\n2\n7\n4\n9\n6\n")
     total = Iter.loop(0, fn acc ->
         n = case Reader.read_line(input)
@@ -169,7 +169,7 @@ pub struct App
     base: Int
 end
 
-pub fn boot() -> Result<App, String>
+pub fn boot(_startup: Startup) -> Result<App, String>
     base = Iter.loop(0, fn i ->
         if i == 1 then return 6
         if i > 5 then break i * 10
@@ -186,7 +186,7 @@ struct Fix
 end
 
 group "loops in boot and setup"
-    boot boot()
+    boot boot(Startup.new())
     setup begin
         n = Iter.loop(0, fn i ->
             if i == 2 then return 7

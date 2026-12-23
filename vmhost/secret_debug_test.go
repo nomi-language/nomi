@@ -352,7 +352,7 @@ struct Config
     verbose: Bool
 end
 
-fn boot() -> Result<Config, Holder>
+fn boot(_startup: Startup) -> Result<Config, Holder>
     Err(Holder{key: key(), secret: Secret{code: 7}})
 end
 
@@ -399,7 +399,7 @@ test "a None"
 end
 
 group "a boot that fails"
-    boot boot()
+    boot boot(Startup.new())
 
     test "never runs"
         assert Config.verbose
@@ -445,7 +445,7 @@ FAIL returned_test.nomi :: a None
       None
 FAIL returned_test.nomi :: a boot that fails / never runs
   line 73: test returned early
-    boot boot()
+    boot boot(Startup.new())
     returned:
       Err(Holder{key: SessionKey(<hidden>), secret: Secret(<hidden>)})
 test result: FAILED. 0 passed, 7 failed

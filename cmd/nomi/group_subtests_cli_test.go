@@ -15,7 +15,7 @@ const groupSubtestsSource = `struct Config
 end
 
 fn boot(startup: Startup) -> Result<Config, String>
-  Ok(Config{store: Map.get(startup.env, "STORE") |> Option.with_default("none")})
+  Ok(Config{store: Map.get(Startup.env(startup), "STORE") |> Option.with_default("none")})
 end
 
 fn main() end
@@ -23,7 +23,7 @@ fn main() end
 group "todo api"
   // one row per store
   subtests ["memory", "sqlite"], store
-    boot boot(Startup{env: {"STORE" => store}})
+    boot boot(Startup.new(env: {"STORE" => store}))
 
     test "boots the row's store"
       assert Config.store == "memory"

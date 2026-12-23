@@ -150,7 +150,7 @@ hi
 ```
 
 Every argument after the file, flags included, is the program's own, so
-`boot` reads `["a", "b"]` as `startup.args` (spec §15 *Scoped application
+`boot` reads `["a", "b"]` as `Startup.args` (spec §15 *Scoped application
 fields*). `nomi` reads its first argument this way:
 
 1. A command name, such as `test`, is the command.
@@ -256,7 +256,7 @@ $ nomi tool sqlkit generate
   and its own `dir` entries are not read.
 
 The tool finds `<package>`, the name the project gives its package, in
-`NOMI_TOOL_PACKAGE` in its `startup.env`. It reads its settings from the
+`NOMI_TOOL_PACKAGE` in its `Startup.env`. It reads its settings from the
 project's `nomi.toml` in the table of that name, and code it generates
 imports the package's files by it. So a project with `db = { repo =
 "github.com/nomi-language/nomi", subdir = "lib/sql/sqlkit", ... }` writes
@@ -672,8 +672,7 @@ Each list holds only the calls written in its own files
 - With no `effects` key, `[effects.dependencies]` sets no ceiling and
   only the entries hold. A `[dependencies]` entry with no `effects` key
   leaves its package to the ceiling alone.
-- A name in a list is a std module as an import writes it (`std::fs`),
-  or `std::startup`.
+- A name in a list is a std module as an import writes it (`std::fs`).
 
 ### What counts as an effect
 
@@ -725,6 +724,7 @@ calls](#bold-calls)).
 | `std::signatures` | `PrivateKey.generate_ecdsa_p256`, `PrivateKey.generate_ecdsa_p384`, `PrivateKey.generate_ecdsa_p521`, `PrivateKey.generate_ed25519`, `PrivateKey.generate_rsa`, `signatures.encrypt`, `signatures.sign`, `signatures.sign_with` |
 | `std::sound` | `sound.play` |
 | `std::sql::testing` | `Fake.close`, `Fake.closed?`, `Fake.committed`, `Fake.each_row`, `Fake.exec`, `Fake.log`, `Fake.new`, `Fake.ping`, `Fake.query`, `Fake.statements`, `Fake.transaction`, `testing.conformance`, `testing.conformance_answer`, `testing.rules` |
+| `std::startup` | `Startup.args`, `Startup.env` |
 | `std::storage` | `storage.handler`, `storage.local`, `storage.local_dir` |
 | `std::storage::testing` | `Memory.delete`, `Memory.get`, `Memory.info`, `Memory.keys`, `Memory.list`, `Memory.new`, `Memory.put` |
 | `std::streams` | `Stream.new` |
@@ -739,8 +739,7 @@ calls](#bold-calls)).
 | `std::websocket` | `websocket.connect` |
 
 `dbg` is an effect too, but no list needs an entry for it, since `nomi
-build` refuses a program that holds one. A boot that takes a `Startup`
-is `std::startup`.
+build` refuses a program that holds one.
 
 ### Which list holds a call
 
@@ -1422,11 +1421,11 @@ right the expected, so put the value under test on the left:
 
 **`NOMI_ENV`.** `nomi test` sets the environment variable `NOMI_ENV` to
 `test` for the run, unless it is set already. Nothing else reads it: a
-program the tests start reads it from `startup.env` as it reads any
+program the tests start reads it from `Startup.env` as it reads any
 variable. `nomi run` does not set it. A `boot` that a test group's `boot`
 line calls gets the `Startup` that line builds, not the real environment,
-so a test passes the variable itself: `boot boot(Startup{env:
-{"NOMI_ENV" => "test"}})` ([App
+so a test passes the variable itself: `boot boot(Startup.new(env:
+{"NOMI_ENV" => "test"}))` ([App
 Fields](/app-fields/#settings-per-environment)).
 
 **The working directory.** A test file's working directory is its package
@@ -1883,8 +1882,8 @@ A page runs the program with `run`:
 import { run } from "./nomi.js";
 
 const { exitCode, fatal } = await run("./app.wasm", {
-  args: ["--verbose"],     // startup.args; default []
-  env: { NAME: "x" },      // startup.env; default {}
+  args: ["--verbose"],     // what Startup.args reads; default []
+  env: { NAME: "x" },      // what Startup.env reads; default {}
   stdout: (text) => {},    // default: console.log, one call per line
   stderr: (text) => {},    // default: console.error, one call per line
   // or an async () => string | null; default: end of input

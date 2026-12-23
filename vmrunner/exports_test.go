@@ -296,7 +296,7 @@ func TestInstance_AFailingMainIsTheStartError(t *testing.T) {
 // an Instance, with the text `nomi run` prints, and the cleanup it
 // registered has run.
 func TestInstance_AFailingBootIsTheStartError(t *testing.T) {
-	src := "import std::io\n\nstruct App\n    n: Int\nend\n\nfn boot() -> Result<App, String>\n    defer io.print(\"cleanup\")\n    Err(\"no database\")\nend\n\n" +
+	src := "import std::io\n\nstruct App\n    n: Int\nend\n\nfn boot(_startup: Startup) -> Result<App, String>\n    defer io.print(\"cleanup\")\n    Err(\"no database\")\nend\n\n" +
 		"fn main()\n    io.print(\"main ran\")\nend\n\nexport fn one() -> Int\n    App.n\nend\n"
 	for name, open := range map[string]func([]byte, *bytes.Buffer, *bytes.Buffer) (*vmrunner.Instance, error){
 		"Start": func(image []byte, out, errOut *bytes.Buffer) (*vmrunner.Instance, error) {

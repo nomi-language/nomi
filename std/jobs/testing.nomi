@@ -110,8 +110,8 @@ pub opaque struct Memory
     retention: Duration
 
     /// An empty store that keeps finished jobs for `retention`, held by an
-    /// actor in `scope`: a test's `concurrent` block's, or the one its
-    /// app's `boot` receives. Once the scope has ended, every
+    /// actor in `scope`: a test's `concurrent` block's, or the scope its
+    /// app's `boot` stored. Once the scope has ended, every
     /// call on the store is `Err(.Closed)`, and it holds no jobs.
     pub fn new(scope: ConcurrentScope, retention: Duration = Duration.hours(24 * 7)) -> Memory
         Memory{

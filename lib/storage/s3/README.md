@@ -26,7 +26,7 @@ import
 end
 
 fn boot(startup: Startup) -> Result<App, String>
-    env = startup.env
+    env = Startup.env(startup)
 
     store =
         if Map.get(env, "ENVIRONMENT") == Some("prod") then

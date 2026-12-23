@@ -15,7 +15,8 @@ pub struct Shared
     written: Actor<Int>
 end
 
-pub fn boot(scope: ConcurrentScope) -> Result<Shared, String>
+pub fn boot(startup: Startup) -> Result<Shared, String>
+    scope = Startup.scope(startup)
     Ok(Shared{scope:, written: Actor.new(scope, 0)})
 end
 

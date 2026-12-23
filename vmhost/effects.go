@@ -61,9 +61,7 @@ import (
 //     is http's host function, and a crossing the code makes itself
 //     (`io.print`, `Task.spawn`, a std host function used as a value) by
 //     the module that declares it. An embedder's own `host fn` is `host:`
-//     and its key. The entry boot that
-//     takes a Startup reads the environment and the arguments: `std::startup`
-//     at the boot.
+//     and its key.
 //   - A call is charged to the package whose file holds it (packageOf): the
 //     program for its own files, a dependency, by its name in the program, for
 //     the files under the nearest nomi.toml above them; and within that
@@ -617,8 +615,7 @@ type EffectCall struct {
 	// Callee is what the code at Site calls: a std function
 	// (`fs.read_text`), or the crossing itself when the code crosses.
 	Callee string
-	// Crossing is a crossing into Go the call leads to (`fs/host.read`),
-	// or "" for a boot's Startup, which crosses nothing.
+	// Crossing is a crossing into Go the call leads to (`fs/host.read`).
 	Crossing string
 	// Edge is how the code at Site reaches Callee.
 	Edge Edge
@@ -642,9 +639,7 @@ func (c EffectCall) ReachText() string {
 // EffectCalls is every effect call the program reaches from the roots r
 // names, in position order: each crossing of a std host function or VM
 // intrinsic that is neither pure nor held (internal/stdlibbindings,
-// "Effects and World"), each embedder's host function, and the entry
-// boot's Startup, which holds the environment and the arguments. A call
-// is named by the
+// "Effects and World"), and each embedder's host function. A call is named by the
 // std module the program's or a dependency's own code called, and charged
 // to the module whose file holds that call; a callback passed into std or
 // into a dependency is the code of the module that wrote it. Like the

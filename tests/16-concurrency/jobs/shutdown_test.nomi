@@ -45,7 +45,8 @@ fn program() -> String
       napping: Actor<Bool>
     end
 
-    fn boot(scope: ConcurrentScope) -> Result<App, String>
+    fn boot(startup: Startup) -> Result<App, String>
+      scope = Startup.scope(startup)
       store = Memory.new(scope)
       Ok(App{
         store:,

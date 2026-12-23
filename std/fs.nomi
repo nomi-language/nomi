@@ -1746,7 +1746,7 @@ end
 ///
 /// ```nomi
 /// fn boot(startup: Startup) -> Result<App, io.Error>
-///     dir = Map.get(startup.env, "DATA_DIR") |> Option.with_default("data")
+///     dir = Map.get(Startup.env(startup), "DATA_DIR") |> Option.with_default("data")
 ///     Ok(App{data: try fs.open_dir(dir)})
 /// end
 /// ```

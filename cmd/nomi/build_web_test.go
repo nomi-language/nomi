@@ -104,8 +104,8 @@ struct App
 end
 
 fn boot(startup: Startup) -> Result<App, String>
-  io.print(startup.args)
-  io.print(Map.get(startup.env, "NAME"))
+  io.print(Startup.args(startup))
+  io.print(Map.get(Startup.env(startup), "NAME"))
   Ok(App{name: "app"})
 end
 

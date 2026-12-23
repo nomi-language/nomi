@@ -21,8 +21,8 @@ struct App
     notes: ConcurrentScope
 end
 
-fn boot(scope: ConcurrentScope) -> Result<App, String>
-    Ok(App{web: scope, notes: scope})
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{web: Startup.scope(startup), notes: Startup.scope(startup)})
 end
 
 // note adds event to what the hooks saw.

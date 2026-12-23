@@ -135,13 +135,53 @@ end
 end
 
 fn boot(startup: Startup) -> Result<App, String>
-    Ok(App{greeting: Map.get(startup.env, "GREETING") |> Option.with_default("hello")})
+    Ok(App{greeting: Map.get(Startup.env(startup), "GREETING") |> Option.with_default("hello")})
 end
 
 fn main()
     _ = App.greeting
 end
-`, []string{"std::startup | program | main.nomi:5:4 | boot boot | boot(boot)"}},
+`, []string{"std::startup | program | main.nomi:6:41 | call Startup.env | boot(boot)"}},
+		{"arguments a helper reads", `struct App
+    greeting: String
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{greeting: greeting(startup)})
+end
+
+fn main()
+    _ = App.greeting
+end
+
+fn greeting(startup: Startup) -> String
+    Startup.args(startup) |> List.first() |> Option.with_default("hello")
+end
+`, []string{"std::startup | program | main.nomi:14:17 | call Startup.args | boot(boot) > greeting(call)"}},
+		{"a boot that reads only its scope", `struct App
+    scope: ConcurrentScope
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{scope: Startup.scope(startup)})
+end
+
+fn main()
+    _ = App.scope
+end
+`, nil},
+		{"a boot that leaves its Startup unread", `struct App
+    greeting: String
+end
+
+fn boot(_startup: Startup) -> Result<App, String>
+    Ok(App{greeting: "hello"})
+end
+
+fn main()
+    _ = App.greeting
+end
+`, nil},
 		{"task", `import std::tasks.Task
 
 fn main()
@@ -427,7 +467,7 @@ end
 
 fn boot(startup: Startup) -> Result<App, String>
     io.print("boot")
-    Ok(App{name: List.first(startup.args) |> Option.with_default("app")})
+    Ok(App{name: List.first(Startup.args(startup)) |> Option.with_default("app")})
 end
 
 interface Greeter
@@ -538,7 +578,8 @@ func TestEffectCalls_AHostFunctionIsNamedByItsKey(t *testing.T) {
 }
 
 // Test cases are roots of their own kind, and a group's boot is reached as
-// a boot; a Startup a test builds crosses nothing.
+// a boot. Building a Startup crosses nothing, and a boot that reads one a
+// test built has the effect it has in a program.
 func TestEffectCalls_FromTests(t *testing.T) {
 	p := loadProject(t, "main.nomi", map[string]string{"main.nomi": `import std::io
 
@@ -548,7 +589,7 @@ end
 
 fn boot(startup: Startup) -> Result<App, String>
     io.print("booting")
-    Ok(App{greeting: Map.get(startup.env, "GREETING") |> Option.with_default("hello")})
+    Ok(App{greeting: Map.get(Startup.env(startup), "GREETING") |> Option.with_default("hello")})
 end
 
 fn main()
@@ -556,7 +597,7 @@ fn main()
 end
 
 group "greetings"
-    boot boot(Startup{env: {"GREETING" => "hi"}})
+    boot boot(Startup.new(env: {"GREETING" => "hi"}))
 
     test "greets"
         io.print(App.greeting)
@@ -566,6 +607,7 @@ end
 `})
 	checkEffects(t, p, vmhost.Roots{Tests: &vmhost.TestOptions{}},
 		"std::io | program | main.nomi:8:13 | call io.print | boot(boot)",
+		"std::startup | program | main.nomi:9:41 | call Startup.env | boot(boot)",
 		"std::io | program | main.nomi:20:17 | call io.print | greetings / greets(test)",
 	)
 }

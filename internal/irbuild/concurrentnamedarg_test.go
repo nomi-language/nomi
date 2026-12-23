@@ -19,8 +19,8 @@ struct App
     work: ConcurrentScope
 end
 
-fn boot(scope: ConcurrentScope) -> Result<App, String>
-    Ok(App{work: scope})
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{work: Startup.scope(startup)})
 end
 
 fn main()

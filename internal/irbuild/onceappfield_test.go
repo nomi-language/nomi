@@ -22,7 +22,7 @@ struct App
 end
 
 `
-	const plainBoot = `fn boot() -> Result<App, String>
+	const plainBoot = `fn boot(_startup: Startup) -> Result<App, String>
   Ok(App{label: "booted"})
 end
 

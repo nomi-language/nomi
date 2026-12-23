@@ -49,7 +49,7 @@
 //#
 //# pub fn boot(startup: Startup) -> Result<App, String>
 //#     locale =
-//#         Map.get(startup.env, "LANG")
+//#         Map.get(Startup.env(startup), "LANG")
 //#         |> Option.flat_map(fn value -> Locale.from_posix(value) |> Result.to_option())
 //#         |> Option.with_default(Locale"en")
 //#

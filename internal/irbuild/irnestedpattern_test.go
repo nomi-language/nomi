@@ -184,8 +184,8 @@ fn report(seen: Int, n: Int) -> Unit
   Unit
 end
 
-pub fn boot(scope: ConcurrentScope) -> Result<App, String>
-  Ok(App{jobs: start(scope, 0)})
+pub fn boot(startup: Startup) -> Result<App, String>
+  Ok(App{jobs: start(Startup.scope(startup), 0)})
 end
 
 fn main() end
@@ -193,7 +193,7 @@ fn main() end
 group "spawn over a called scope"
   clock Clock.Virtual
 
-  boot boot()
+  boot boot(Startup.new())
 
   test "both tasks report"
     done = concurrent _scope
@@ -333,8 +333,8 @@ end
 pub struct App
   s: ConcurrentScope
 end
-fn boot(scope: ConcurrentScope) -> Result<App, String>
-  Ok(App{s: scope})
+fn boot(startup: Startup) -> Result<App, String>
+  Ok(App{s: Startup.scope(startup)})
 end
 fn pick() -> ConcurrentScope
   App.s
@@ -368,9 +368,9 @@ end
 pub struct App
   s: ConcurrentScope
 end
-fn boot(scope: ConcurrentScope) -> Result<App, String>
-  start(scope)
-  Ok(App{s: scope})
+fn boot(startup: Startup) -> Result<App, String>
+  start(Startup.scope(startup))
+  Ok(App{s: Startup.scope(startup)})
 end
 fn pick(scope: ConcurrentScope, _wait: Duration) -> ConcurrentScope
   scope

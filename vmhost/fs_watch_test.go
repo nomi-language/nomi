@@ -18,9 +18,9 @@ struct App
     watchers: ConcurrentScope
 end
 
-fn boot(scope: ConcurrentScope) -> Result<App, String>
+fn boot(startup: Startup) -> Result<App, String>
     Ok(App{
-        watchers: scope,
+        watchers: Startup.scope(startup),
     })
 end
 
@@ -59,7 +59,7 @@ end
 group "watching under the virtual clock"
     clock Clock.Virtual
 
-    boot boot()
+    boot boot(Startup.new())
 
     test "a watcher on the program's scope reports each change and stops"
         ran = testing.run(Sandbox{dirs: ["d"]}, fn ->

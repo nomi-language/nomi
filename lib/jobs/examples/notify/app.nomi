@@ -53,7 +53,8 @@ pub struct App
     sent:   Actor<List<String>>
 end
 
-pub fn boot(scope: ConcurrentScope) -> Result<App, String>
+pub fn boot(startup: Startup) -> Result<App, String>
+    scope = Startup.scope(startup)
     url = postgres.scratch() |> try Result.map_err(fn e -> "${e}")
     db = postgres.pool(scope, url)
     defer on error sql.close_quietly(db)

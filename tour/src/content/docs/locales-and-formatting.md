@@ -433,7 +433,7 @@ end
 
 once shop = [Locale"en", Locale"de", Locale"pl"]
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{locale: Locale"en"})
 end
 

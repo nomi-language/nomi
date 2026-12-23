@@ -54,9 +54,8 @@ const (
 	// the callee is.
 	SlotDefault
 	// SlotNone is a parameter the language lets this call leave out
-	// (leftOutSlot), which nothing in the call fills: the `from` of a
-	// stateless `Iter.loop(fn -> ...)`, whose state is Unit, and the scope
-	// of a group's `boot` line, which the runtime passes.
+	// (statelessLoopSlot), which nothing in the call fills: the `from` of a
+	// stateless `Iter.loop(fn -> ...)`, whose state is Unit.
 	SlotNone
 )
 
@@ -185,7 +184,7 @@ func (c *checker) recordPlacement(call *ast.Call, args []ast.Node, slots []int, 
 		}
 		rc.Slots[slot] = CallSlot{Fill: SlotArg, Arg: i}
 	}
-	if slot := c.leftOutSlot(call); slot >= 0 && slot < len(params) && rc.Slots[slot].Fill == SlotUnfilled {
+	if slot := c.statelessLoopSlot(call); slot >= 0 && slot < len(params) && rc.Slots[slot].Fill == SlotUnfilled {
 		rc.Slots[slot].Fill = SlotNone
 	}
 	rc.NeverReturns = c.loopNeverBreaks(call)

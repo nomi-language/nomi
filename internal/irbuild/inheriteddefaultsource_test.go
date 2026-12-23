@@ -72,7 +72,7 @@ pub struct App
     greeting: String
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{greeting: "hello"})
 end
 

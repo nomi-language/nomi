@@ -14,7 +14,7 @@ import (
 const appDecls = "import std::io\n\n" + appType
 
 const appType = "struct App\n    limit: Int\n    label: String\nend\n\n" +
-	"fn boot() -> Result<App, String>\n    Ok(App{limit: 3, label: \"lim\"})\nend\n\n"
+	"fn boot(_startup: Startup) -> Result<App, String>\n    Ok(App{limit: 3, label: \"lim\"})\nend\n\n"
 
 // A rule that reads an app field, its own body or a function it calls, is
 // an error at its declaration that names the field and says why, and is no

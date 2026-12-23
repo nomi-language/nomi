@@ -14,7 +14,7 @@ struct App
 end
 
 fn boot(startup: Startup) -> Result<App, String>
-    Ok(App{options: try cli.options("adopt", startup.args, startup.env)})
+    Ok(App{options: try cli.options("adopt", Startup.args(startup), Startup.env(startup))})
 end
 
 fn main() -> Result<Unit, String>

@@ -44,7 +44,7 @@ end
   as its connection, what a test opens for each case. A connection is an
   actor (std::actors), started in `scope`: a `concurrent` block's
   scope, where it ends with the block, so close it there with
-  `defer sql.close_quietly(db)`, or the scope `boot` receives,
+  `defer sql.close_quietly(db)`, or the program's, `Startup.scope(startup)` in `boot`,
   to keep the connection in an app field. `sqlite.open_in(scope, dir, name)` opens the database
   `name` in a `Dir` the program opened (`fs.open_dir`), and reaches no file
   outside it: its journal is beside it, and its temporary files are in the

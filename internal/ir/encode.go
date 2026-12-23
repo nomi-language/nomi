@@ -46,7 +46,7 @@ import (
 
 // FormatVersion is the version the encoder writes and the only one the
 // decoder reads. Bump it with any change to what is written.
-const FormatVersion = 60
+const FormatVersion = 61
 
 // formatMagic opens every encoded image.
 const formatMagic = "NOMIIR\x00"
@@ -731,8 +731,6 @@ func (e *encoder) module(w *wbuf, m *Module) {
 	w.uv(e.sym(m.mainFailure))
 	w.bool1(m.mainExit)
 	w.uv(e.sym(m.bootDecl.Boot))
-	w.bool1(m.bootDecl.Startup)
-	w.bool1(m.bootDecl.Scope)
 	w.uv(e.sym(m.bootDecl.Render))
 	w.bool1(m.bootDecl.Exit)
 	e.symList(w, m.testBoots)

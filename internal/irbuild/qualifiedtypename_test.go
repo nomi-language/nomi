@@ -46,8 +46,8 @@ struct App
     db: sql.Conn
 end
 
-fn boot(scope: ConcurrentScope) -> Result<App, String>
-    Ok(App{db: Fake.new(scope)})
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{db: Fake.new(Startup.scope(startup))})
 end
 
 fn main()

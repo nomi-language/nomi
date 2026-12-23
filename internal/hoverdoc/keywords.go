@@ -249,7 +249,7 @@ var keywordDocs = []keywordDoc{
 		link: "/interfaces-and-dispatch/#deriving-impls"},
 
 	// Contextual words.
-	{word: "boot", form: "boot server.boot(startup)",
+	{word: "boot", form: "boot server.boot(Startup.new())",
 		text: "Calls an entry file's `fn boot` before each test of the group, publishing the application value the tests read.",
 		link: "/testing/#groups-and-setup"},
 	{word: "clock", form: "clock Clock.Virtual",

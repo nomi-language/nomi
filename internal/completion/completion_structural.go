@@ -287,7 +287,7 @@ func testGroupLine(kw, indent string) (snippet, plain string) {
 	case "clock":
 		return "clock .${1|Virtual,System|}", "clock .Virtual"
 	case "boot":
-		return "boot ${1:entry}.boot(${2:startup})", "boot "
+		return "boot ${1:entry}.boot(Startup.new($2))", "boot "
 	case "setup":
 		return "setup begin\n" + inner + "$0\n" + indent + "end", "setup begin\n" + inner + "\n" + indent + "end"
 	case "test":

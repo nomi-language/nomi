@@ -33,7 +33,7 @@ end
 group "a worker over an in-memory store"
     clock Clock.Virtual
 
-    boot app.boot()
+    boot app.boot(Startup.new())
 
     test "it runs a job enqueued after it starts"
         must Worker.start(App.worker, known_jobs())
@@ -125,7 +125,7 @@ end
 group "a worker with a start rate"
     clock Clock.Virtual
 
-    boot app.boot()
+    boot app.boot(Startup.new())
 
     test "it starts no more jobs a second than its rate"
         Iter.each(1..=4, fn n ->

@@ -44,7 +44,7 @@ pub struct RunFile
     /// Module path without `.nomi`, such as `"main"` or `"tools/seed"`.
     entry_point: String
 
-    /// Process environment overrides included in `startup.env` when `boot`
+    /// Process environment overrides included in `Startup.env` when `boot`
     /// builds the app value. Missing keys inherit the current test process env.
     env: Map<String, String> = {}
 end

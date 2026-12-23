@@ -34,7 +34,8 @@ struct App
     worker: Worker
 end
 
-fn boot(scope: ConcurrentScope) -> Result<App, sql.Error>
+fn boot(startup: Startup) -> Result<App, sql.Error>
+    scope = Startup.scope(startup)
     db = try sqlite.memory(scope)
     defer sql.close_quietly(db)
     try sqlite::jobs.install(db)

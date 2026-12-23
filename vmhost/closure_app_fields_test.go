@@ -20,8 +20,8 @@ struct App
     workers: ConcurrentScope
 end
 
-fn boot(scope: ConcurrentScope) -> Result<App, String>
-    Ok(App{label: "base", workers: scope})
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{label: "base", workers: Startup.scope(startup)})
 end
 
 fn label() -> String
@@ -216,7 +216,7 @@ fn label() -> String
     App.label
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{label: "base", read: fn -> label()})
 end
 
@@ -235,7 +235,7 @@ fn label() -> String
     App.label
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{label: "base"})
 end
 
@@ -252,7 +252,7 @@ struct App
     label: String
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{label: "base"})
 end
 
@@ -293,7 +293,7 @@ func TestClosureAppFields_ASetupClosureKeepsTheSetupsFields(t *testing.T) {
     label: String
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{label: "base"})
 end
 
@@ -305,7 +305,7 @@ fn main()
 end
 
 group "setup closures"
-    boot boot()
+    boot boot(Startup.new())
 
     setup begin
         fn -> label()

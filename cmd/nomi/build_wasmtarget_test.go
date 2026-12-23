@@ -135,7 +135,7 @@ struct App
 end
 
 fn boot(startup: Startup) -> Result<App, String>
-  io.print(startup.args)
+  io.print(Startup.args(startup))
   Ok(App{name: "app"})
 end
 
@@ -306,8 +306,8 @@ struct App
 end
 
 fn boot(startup: Startup) -> Result<App, String>
-    probe = Map.get(startup.env, "NOMI_PROBE") |> Option.with_default("missing")
-    Ok(App{probe:, args: startup.args})
+    probe = Map.get(Startup.env(startup), "NOMI_PROBE") |> Option.with_default("missing")
+    Ok(App{probe:, args: Startup.args(startup)})
 end
 
 fn main() -> Result<Unit, Exit>

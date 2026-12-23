@@ -277,14 +277,8 @@ func HostAddHint(name, api string) string {
 	return fmt.Sprintf("add %q to the names the host passes to %s", name, api)
 }
 
-// RemoveHint is the other way out of a refusal: remove the call, or for a
-// boot's Startup (boot), have the boot take none.
-func RemoveHint(boot bool) string {
-	if boot {
-		return "have the boot take no Startup"
-	}
-	return "remove the call"
-}
+// RemoveHint is the other way out of a refusal.
+const RemoveHint = "remove the call"
 
 // ReportWidth is the width `nomi effects` wraps a list of names at.
 const ReportWidth = 80

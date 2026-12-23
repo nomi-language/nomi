@@ -12,8 +12,8 @@ pub struct Config
     scope: ConcurrentScope
 end
 
-pub fn boot(scope: ConcurrentScope) -> Result<Config, String>
-    Ok(Config{scope:})
+pub fn boot(startup: Startup) -> Result<Config, String>
+    Ok(Config{scope: Startup.scope(startup)})
 end
 
 // Starts one task on `scope`, which puts `n` in `seen`, and answers its

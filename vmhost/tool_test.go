@@ -91,7 +91,7 @@ struct App
 end
 
 fn boot(startup: Startup) -> Result<App, String>
-    Ok(App{env: startup.env})
+    Ok(App{env: Startup.env(startup)})
 end
 
 fn main()

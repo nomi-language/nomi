@@ -34,7 +34,8 @@ derive FromJson for NotifyArgs
 
 once notify_job = Job.new("notify", notify)
 
-pub fn boot(scope: ConcurrentScope) -> Result<App, String>
+pub fn boot(startup: Startup) -> Result<App, String>
+    scope = Startup.scope(startup)
     url = "postgres://localhost/app"
     db = postgres.pool(scope, url)
     defer on error sql.close_quietly(db)

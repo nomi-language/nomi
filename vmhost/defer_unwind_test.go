@@ -94,8 +94,8 @@ struct Config
     workers: ConcurrentScope
 end
 
-fn boot(scope: ConcurrentScope) -> Result<Config, String>
-    Ok(Config{workers: scope})
+fn boot(startup: Startup) -> Result<Config, String>
+    Ok(Config{workers: Startup.scope(startup)})
 end
 
 fn earlier()
@@ -256,8 +256,8 @@ struct Config
     workers: ConcurrentScope
 end
 
-fn boot(scope: ConcurrentScope) -> Result<Config, String>
-    Ok(Config{workers: scope})
+fn boot(startup: Startup) -> Result<Config, String>
+    Ok(Config{workers: Startup.scope(startup)})
 end
 
 // waits_forever calls an actor whose value never suits the call.

@@ -13,7 +13,8 @@ pub struct App
     stops:     Actor<List<Int>>
 end
 
-pub fn boot(scope: ConcurrentScope) -> Result<App, String>
+pub fn boot(startup: Startup) -> Result<App, String>
+    scope = Startup.scope(startup)
     stops = Actor.new(scope, [])
 
     Ok(App{

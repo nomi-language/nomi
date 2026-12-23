@@ -14,7 +14,8 @@ pub struct App
     keys:   Actor<List<String>>
 end
 
-pub fn boot(scope: ConcurrentScope) -> Result<App, String>
+pub fn boot(startup: Startup) -> Result<App, String>
+    scope = Startup.scope(startup)
     Ok(App{ticker: Actor.new(scope, 0, on_start: tick_later), keys: Actor.new(scope, [])})
 end
 

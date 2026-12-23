@@ -10,7 +10,7 @@ struct App
     name: String
 end
 
-fn boot() -> Result<App, Exit>
+fn boot(_startup: Startup) -> Result<App, Exit>
     defer io.eprint("boot cleanup")
     Ok(App{name: "count"})
 end

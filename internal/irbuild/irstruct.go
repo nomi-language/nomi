@@ -586,9 +586,12 @@ func irPlainUserEnumKind(k kind) bool {
 // irStdStructFieldKind widens a std struct's field domain past
 // irRetainedFieldKind: a retained scalar list, a list of leaf structs or
 // retained enums, a retained Map, and a retained enum or an anchored prelude
-// enum carried in an unboxed slot. The VM carries each as an rt value.
+// enum carried in an unboxed slot, or a host value such as a
+// `ConcurrentScope` (irStreamKind). The VM carries each as an rt value.
 func irStdStructFieldKind(d *typeDef, k kind) bool {
 	switch {
+	case irStreamKind(k):
+		return true
 	case k.tag == tagList:
 		if irRetainedListKind(k) {
 			return true

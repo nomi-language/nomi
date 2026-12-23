@@ -167,7 +167,7 @@ end
 group "an actor on the program's scope"
     clock Clock.Virtual
 
-    boot counter.boot()
+    boot counter.boot(Startup.new())
 
     test "on_stop runs once, after a change that trapped"
         _ = Actor.send(App.reporting, fn n -> n + 3)

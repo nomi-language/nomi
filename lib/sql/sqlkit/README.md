@@ -412,7 +412,7 @@ scope the group's app was booted with, which the app keeps as
 
 ```nomi
 group "the shop"
-    boot main.boot()
+    boot main.boot(Startup.new())
 
     setup begin
         db = try sqlite.memory(App.scope)
@@ -438,7 +438,7 @@ scale, transactions over queries and a `-> Changed` count.
 ### In an application
 
 A program that serves requests opens the database once, in its `boot`,
-in the scope `boot` receives, and keeps the connection in an app
+on the program's scope, and keeps the connection in an app
 field, so every function reads it as `App.db`:
 
 ```nomi
@@ -446,9 +446,9 @@ pub struct App
     db: Conn
 end
 
-pub fn boot(startup: Startup, scope: ConcurrentScope) -> Result<App, Error>
-    path = Map.get(startup.env, "SHOP_DATABASE") |> Option.with_default(":memory:")
-    db = try sqlite.open(scope, path)
+pub fn boot(startup: Startup) -> Result<App, Error>
+    path = Map.get(Startup.env(startup), "SHOP_DATABASE") |> Option.with_default(":memory:")
+    db = try sqlite.open(Startup.scope(startup), path)
     defer sql.close_quietly(db)
     try sqlkit.migrate(db, schema.migrations)
     Ok(App{db:})
@@ -469,7 +469,7 @@ the transaction a connection of its own. Inside the transaction, use the
 
 When the file does not open or a migration fails, `boot` returns the `Err`
 and `main` does not run. The `defer` closes the database when the program
-ends. A test group that writes `boot main.boot(Startup{})` gets a fresh
+ends. A test group that writes `boot main.boot(Startup.new())` gets a fresh
 in-memory database and its own `App.db` for each test; a test that builds
 its own database replaces the field with `with App.db = db` in its `setup`.
 

@@ -519,7 +519,7 @@ struct Config
 end
 
 fn boot(startup: Startup) -> Result<Config, String>
-    Ok(Config{store: Map.get(startup.env, "STORE") |> Option.with_default("memory")})
+    Ok(Config{store: Map.get(Startup.env(startup), "STORE") |> Option.with_default("memory")})
 end
 
 fn main() end
@@ -530,7 +530,7 @@ end
 
 group "storage"
     subtests ["memory", "sqlite"], store
-        boot boot(Startup{env: {"STORE" => store}})
+        boot boot(Startup.new(env: {"STORE" => store}))
 
         test "describes the booted store"
             assert describe() == "a ${store} store"

@@ -182,7 +182,7 @@ The tool's `main` returns an `Err`, which `nomi tool` prints after
 
 - A tool is any file in a package's `tools/` directory with a `fn main`. It
   needs no entry in `nomi.toml`.
-- The words after the tool's name are its `startup.args`, as a tool reads
+- The words after the tool's name are its `Startup.args`, as a tool reads
   `--check` below.
 - [The `nomi` command](/tooling/commands/#the-nomi-command) lists
   `nomi tool` with the other commands.
@@ -235,7 +235,7 @@ share is a package of its own. A project adds it like any dependency, with
 `nomi add ../csvdata`, and `nomi tool csvdata generate`, run there, reads
 and writes that project's files. The `csvdata` in that command is the name
 the project's `[dependencies]` gives the package. The tool finds that name in
-`NOMI_TOOL_PACKAGE` in its `startup.env`, and a shared generator writes its
+`NOMI_TOOL_PACKAGE` in its `Startup.env`, and a shared generator writes its
 imports, and reads its table in `nomi.toml`, by it.
 
 ## Where to go next

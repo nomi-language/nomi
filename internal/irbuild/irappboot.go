@@ -14,9 +14,9 @@ import (
 // value.
 //
 // irBootRetain builds an entry file's boot as an ordinary `ir.Func` taking
-// the parameters it declares, a Startup and the program's `ConcurrentScope`, either
-// or neither (irDeclareBoot), and answering its declared `Result<App, E>`: an `Ok` publishes the app, and an `Err` is rendered by the boot's
-// `boot failure` function (mainfailure.go) and fails the run or the case;
+// its Startup and answering its declared `Result<App, E>`: an `Ok` publishes
+// the app, and an `Err` is rendered by the boot's `boot failure` function
+// (mainfailure.go) and fails the run or the case;
 // `irbuild.go` records the entry unit's boot on its module with `ir.Module.SetBoot`,
 // retained or not, so a VM can refuse a program whose boot it cannot run.
 //

@@ -334,8 +334,6 @@ func (g *gen) linkName(token any, name string) string {
 			return within(g.declLink(inst.fd), "<"+stdInstLinkArgs(inst)+"> default "+strconv.Itoa(t.slot+1))
 		}
 		return within(stdFuncLink(g, t.f), " default "+strconv.Itoa(t.slot+1))
-	case irBootDefaultToken:
-		return within(g.declLink(t.boot), " startup default")
 	case literalCellKey:
 		// A program file's typed literal cell, which a subtype
 		// literal's build reads from outside the file's module

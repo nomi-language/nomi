@@ -6,7 +6,7 @@ pub struct App
     logger: Logger
 end
 
-pub fn boot() -> Result<App, String>
+pub fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{logger: Logger.text(min: .Warn)})
 end
 
