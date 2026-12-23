@@ -3213,6 +3213,18 @@ func (b *builder) defineImplBlockStub(n *ast.ImplBlock, scope *Scope) {
 				}
 			}
 		}
+		if kind == SymbolOnce {
+			if b.file.TypeOnces == nil {
+				b.file.TypeOnces = map[string]map[string]*Symbol{}
+			}
+			if b.file.TypeOnces[recv] == nil {
+				b.file.TypeOnces[recv] = map[string]*Symbol{}
+			}
+			// A redeclared `once` is an error; the first declared answers.
+			if _, present := b.file.TypeOnces[recv][name]; !present {
+				b.file.TypeOnces[recv][name] = sym
+			}
+		}
 		if ownerSym != nil && vis == ast.Public {
 			if ownerSym.Members == nil {
 				ownerSym.Members = make(map[string]*Symbol)

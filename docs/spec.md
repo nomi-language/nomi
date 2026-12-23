@@ -5342,15 +5342,38 @@ fn apply(x: Int, scale: Int = 1, f: (Int) -> Int) -> Int
 end
 ```
 
-The parameter list decides the routing, not how the argument is written. A
-lambda routes on sight. A
-name routes when the last parameter takes a function and the slot it would
-otherwise fill does not, whether it is bare (`double`) or names a function
-through a type, an interface, a type parameter or a file
-(`Iter.sort_by(words, String.length)`, `Shape.area`, `T.show`,
-`io.print`); where both take functions, the written order wins. A field of
-a value (`config.level`) is no name and fills the slot it is written
-in. A trailing positional after named arguments skips the
+A lambda routes on sight. A name routes when it can be a function, the last
+parameter takes a function and the slot the name is written in does not;
+where both take functions, the written order wins. These names can be a
+function:
+
+- the name of a function, bare (`double`) or through a type, an interface, a
+  type parameter or a file (`Iter.sort_by(words, String.length)`,
+  `Shape.area`, `T.show`, `io.print`);
+- a name of a value whose type is a function type, such as a local bound to
+  a lambda;
+- a name of a value whose type is a type parameter, or is not yet known
+  where it is written.
+
+Any other name, such as a local, a parameter, a `once` or an application
+field that holds an `Int`, fills the slot it is written in, as the value
+itself would:
+
+```nomi
+fn main()
+    start = 5
+    dbg settle(1, 5)     // 5
+    dbg settle(1, start) // 5: an Int is no callback
+end
+
+fn settle<T>(times: Int, state: T, on_stop: (T) -> Unit = fn _ -> Unit) -> T
+    Iter.each(1..=times, fn _ -> on_stop(state))
+    state
+end
+```
+
+A field of a value (`config.level`) is no name and fills the slot it is
+written in. A trailing positional after named arguments skips the
 slots they claimed. A positional written before a named argument fills the
 slot it sits in.
 
