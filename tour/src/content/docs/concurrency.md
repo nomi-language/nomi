@@ -464,6 +464,35 @@ database stays written.
 
 Spec: [Safe points](/spec/concurrency/#safe-points).
 
+## The program's scope
+
+Every task on this page ran in a scope that ended while you waited: a block's,
+or the one `Task.map` makes for itself. A program has a scope of its own too.
+It exists before `boot` runs, and it lasts until the program has shut down.
+
+`Startup.scope(startup)` returns it in `boot`. Store it in your app struct, and
+any function can reach it
+([App Fields](/app-fields/)):
+
+```nomi
+struct App
+    scope: ConcurrentScope
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{scope: Startup.scope(startup)})
+end
+```
+
+What you start in that scope keeps running after your function returns:
+
+```nomi
+_ = Task.spawn(App.scope, fn -> record_audit(id))
+```
+
+The next two pages use it. [Shared State](/shared-state/) keeps actors in it,
+and [Background Work](/background-work/) runs tasks in it.
+
 ## Values that arrive over time
 
 Some work produces many values, one after another: pages of search results,
@@ -559,35 +588,6 @@ process receives, and a file watcher's `Watcher.events` is a stream of
 changes to files.
 
 Spec: [Streams](/spec/concurrency/#streams).
-
-## The program's scope
-
-Every task on this page ran in a scope that ended while you waited: a block's,
-or the one `Task.map` makes for itself. A program has a scope of its own too.
-It exists before `boot` runs, and it lasts until the program has shut down.
-
-`Startup.scope(startup)` returns it in `boot`. Store it in your app struct, and
-any function can reach it
-([App Fields](/app-fields/)):
-
-```nomi
-struct App
-    scope: ConcurrentScope
-end
-
-fn boot(startup: Startup) -> Result<App, String>
-    Ok(App{scope: Startup.scope(startup)})
-end
-```
-
-What you start in that scope keeps running after your function returns:
-
-```nomi
-_ = Task.spawn(App.scope, fn -> record_audit(id))
-```
-
-The next two pages use it. [Shared State](/shared-state/) keeps actors in it,
-and [Background Work](/background-work/) runs tasks in it.
 
 ## Which one to use
 

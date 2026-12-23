@@ -190,6 +190,7 @@ function, waits, and runs it again, forever:
 
 ```nomi-run
 import
+    std::actors.Actor
     std::duration.Duration
     std::io
     std::tasks.Task
@@ -198,10 +199,13 @@ end
 
 struct App
     scope: ConcurrentScope
+    // How many times the worker has run.
+    runs: Actor<Int>
 end
 
 fn boot(startup: Startup) -> Result<App, String>
-    Ok(App{scope: Startup.scope(startup)})
+    scope = Startup.scope(startup)
+    Ok(App{scope:, runs: Actor.new(scope, 0)})
 end
 
 fn main()
@@ -216,31 +220,37 @@ end
 
 // This has a bug: it expects the queue to hold an email every time.
 fn send_queued_emails()
-    io.print("sending queued emails")
-    _ = must List.first(queue())
+    run = must Actor.get_and_update(App.runs, fn n -> {reply: n + 1, new_state: n + 1})
+    email = must List.first(queue(run))
+    io.print("run ${run}: sent ${email}")
 end
 
-fn queue() -> List<String>
-    []
+// Stands in for a queue that is empty on the second run.
+fn queue(run: Int) -> List<String>
+    if run == 2 then
+        []
+    else
+        ["a welcome to ada@example.com"]
+    end
 end
 ```
 <!-- expect
 main carries on
-sending queued emails
-nomi: a `timer.every` run trapped: line 29: `List.first(queue())` found nothing
-sending queued emails
-nomi: a `timer.every` run trapped: line 29: `List.first(queue())` found nothing
-sending queued emails
-nomi: a `timer.every` run trapped: line 29: `List.first(queue())` found nothing
+run 1: sent a welcome to ada@example.com
+nomi: a `timer.every` run trapped: line 33: `List.first(queue(run))` found nothing
+run 3: sent a welcome to ada@example.com
 -->
 
 `main` starts the worker once, on the program's scope, and carries on. Here
 it sleeps for a quarter of a second, where a real program would serve
 requests.
 
-The worker's function has a bug, so every run traps. `timer.every` reports
-each trap and starts the next run 100 ms later. The worker goes on, and so
-does the program.
+The worker's function has a bug, and the second run traps. `timer.every`
+reports the trap and starts the next run 100 ms later, so the third run
+sends its email. One bad run doesn't end the worker or the program.
+
+`App.runs` is an [actor](/shared-state/) that counts the runs. It is only
+here so the example can make its second run fail.
 
 When the program shuts down, `timer.every` lets the current run finish and
 then returns. If the worker has cleanup to do, put it in a `defer`.

@@ -385,8 +385,7 @@ each other.
   `Actor.get_and_update`. Then it calls `Actor.stop`, which stops that one
   actor.
 
-Starting an actor is cheap. The same program with five thousand devices
-starts them all in about a quarter of a second.
+Starting an actor is cheap, so thousands of devices are no problem.
 
 ## When a call goes wrong
 
@@ -467,19 +466,29 @@ possible:
 - `Actor.send_after` is a `send` with a delay.
 - `on_start:` is a function the actor runs when it starts.
 
-This ticker adds one to its count every second. `on_start:` schedules the
+This ticker adds one to its count every 100 ms. `on_start:` schedules the
 first tick, and each tick schedules the next:
 
 ```nomi-run
 import
     std::actors.Actor
     std::duration.Duration
-    std::testing.Clock
     std::timer
 end
 
+fn main()
+    ticks =
+        concurrent scope
+            ticker = Actor.new(scope, 0, on_start: tick_later)
+            timer.sleep(Duration.milliseconds(350))
+            Actor.get(ticker, fn ticks -> ticks)
+        end
+
+    dbg ticks
+end
+
 fn tick_later(ticker: Actor<Int>) -> Unit
-    Actor.send_after(ticker, Duration.seconds(1), fn ticks -> tick(ticker, ticks))
+    Actor.send_after(ticker, Duration.milliseconds(100), fn ticks -> tick(ticker, ticks))
 end
 
 // Counts one tick, and sets the timer for the next.
@@ -487,29 +496,14 @@ fn tick(ticker: Actor<Int>, ticks: Int) -> Int
     tick_later(ticker)
     ticks + 1
 end
-
-group "a ticker"
-    clock Clock.Virtual
-
-    test "it ticks once a second"
-        ticks =
-            concurrent scope
-                ticker = Actor.new(scope, 0, on_start: tick_later)
-                timer.sleep(Duration.milliseconds(3500))
-                Actor.get(ticker, fn ticks -> ticks)
-            end
-
-        assert ticks == Ok(3)
-    end
-end
 ```
 <!-- expect
-ok a ticker / it ticks once a second
-test result: ok. 1 passed, 0 failed
+dbg line 15: ticks = Ok(3)
 -->
 
-The test sleeps for 3.5 seconds and finds three ticks. It runs under a
-[virtual clock](/testing/#virtual-time), so those seconds take no real time.
+`main` sleeps for 350 ms and finds three ticks. A test of a timer like this
+runs under a [virtual clock](/testing/#virtual-time), so its waits take no
+real time.
 
 ## When an actor stops
 
