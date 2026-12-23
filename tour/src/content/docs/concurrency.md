@@ -488,7 +488,7 @@ end
 
 fn main()
     concurrent scope
-        pages = Stream.new(scope, buffer: 1, fetch_pages)
+        pages = Stream.new(scope, fetch_pages)
         Iter.each(pages, fn page -> dbg page)
     end
 end
@@ -521,9 +521,14 @@ The search has three pages of names, and each takes a while to fetch.
 `fetch_pages` calls `Emitter.emit` with each page as soon as it has it.
 `main` prints the first page while the second is still being fetched.
 
-`buffer: 1` means `fetch_pages` can be one page ahead of `main`. After that
-it waits until `main` has read a page. So a slow reader slows the producer
-down, and pages never pile up in memory.
+`fetch_pages` is never more than one page ahead of `main`. `Emitter.emit`
+waits until `main` takes the page, so `fetch_pages` fetches the next page
+while `main` handles this one, and then waits. A slow reader slows the
+producer down, and pages never pile up in memory.
+
+When the values are small and there are many of them, such as rows from a
+database, give the stream room to run further ahead: `buffer: 100` lets a
+hundred values wait unread.
 
 Here `main` reads all three pages. It doesn't have to. A stream's task is
 stopped when its block ends, so if `main` read two pages and left the block,
@@ -539,7 +544,7 @@ page.
 each page in a task of its own, two pages at a time:
 
 ```nomi
-Stream.new(scope, buffer: 1, fetch_pages)
+Stream.new(scope, fetch_pages)
 |> Task.map(save_page, max_running: 2)
 |> Iter.run()
 ```

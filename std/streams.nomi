@@ -2,15 +2,15 @@
 //# one at a time. `Stream.new(scope, produce)` runs `produce` as a task
 //# of `scope`, such as a `concurrent` block's, and the producer hands each
 //# value over with `Emitter.emit`. `Stream.next` reads the next value, and a stream is an `Iter`, so `Iter.each` and the rest read
-//# it to its end. The producer runs at most `buffer` values ahead of its
-//# reader. `Stream.stop` cancels
+//# it to its end. The producer is one value ahead of its reader, and
+//# `buffer` more when the call gives one. `Stream.stop` cancels
 //# the producer, and so does its scope ending. `timer.with_timeout` around
 //# `Stream.next` waits with a time limit and loses no value.
 
 import
     bool.Bool.{self, False, True}
     concurrency.ConcurrentScope
-    int.PositiveInt
+    int.NonNegativeInt
     iter.Iter
     lists.List
     option.Option.{self, None, Some}
@@ -50,7 +50,10 @@ pub opaque struct Stream<T>
     /// Runs `produce` as a task of `scope`, a `concurrent` block's or the
     /// program's, and returns the stream at once.
     /// `produce` hands values to the stream with `Emitter.emit`, which waits
-    /// while `buffer` values are unread. The stream ends when `produce`
+    /// until the reader takes the value. With a `buffer`, `emit` returns
+    /// while fewer than that many values are unread, so the producer runs
+    /// further ahead; without one it makes the next value while the reader
+    /// handles the last. The stream ends when `produce`
     /// returns, once its values are read.
     ///
     /// A block stops its stream when its body finishes, so a reader that
@@ -74,7 +77,7 @@ pub opaque struct Stream<T>
     //
     pub fn new(
         scope:   ConcurrentScope,
-        buffer:  PositiveInt = 16,
+        buffer:  NonNegativeInt = 0,
         produce: (Emitter<T>) -> Unit,
     ) -> Stream<T>
         stream: Stream<T> = Stream{values: Queue.new(buffer), halt: Queue.new(1)}
@@ -153,8 +156,8 @@ end
 pub opaque struct Emitter<T>
     values: Queue<T>
 
-    /// Hands `value` to the stream, waiting while `buffer` values are
-    /// unread. On a stream that has been stopped it drops `value` and
+    /// Hands `value` to the stream, waiting until the reader takes it, or,
+    /// on a stream with a `buffer`, while that many values are unread. On a stream that has been stopped it drops `value` and
     /// returns at once.
     pub fn emit(emitter: Emitter<T>, value: T) -> Unit
         _ = Queue.put?(emitter.values, value)

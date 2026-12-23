@@ -115,7 +115,8 @@ pub opaque struct Listener
 
     /// The listener's notifications as a stream: a task in `scope`, an
     /// app's or a `concurrent` block's, waits for each
-    /// and hands it over, at most `buffer` ahead of the reader. Read one
+    /// and hands it over, one ahead of the reader and `buffer` more when
+    /// the call gives one. Read one
     /// with `Stream.next`, and wait with a limit with `timer.with_timeout` around
     /// it. A connection that fails is the stream's last value, `Err(e)`;
     /// once the listener is closed, the stream ends after the
@@ -124,7 +125,7 @@ pub opaque struct Listener
     pub fn stream(
         scope:    ConcurrentScope,
         listener: Listener,
-        buffer:   PositiveInt = 16,
+        buffer:   NonNegativeInt = 0,
     ) -> Stream<Result<Notification, sql.Error>>
         Stream.new(scope, buffer, fn emit -> relay(listener, emit))
     end

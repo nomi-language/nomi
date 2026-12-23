@@ -1,5 +1,5 @@
 //# std::streams: a producer task in a scope hands values to its reader
-//# through a `Stream`, in order, at most `buffer` ahead; `Stream.stop` and
+//# through a `Stream`, in order, at most `buffer` values plus one ahead; `Stream.stop` and
 //# the scope's end cancel the producer, and `timer.with_timeout` around
 //# `Stream.next` loses no value.
 
@@ -167,6 +167,28 @@ group "with a virtual clock"
             end
 
         assert started == Ok(4)
+        assert read == Iter.to_list(1..=10)
+    end
+
+    test "with no buffer the producer is one value ahead of its reader"
+        (started, read) =
+            concurrent scope
+                count = Actor.new(scope, 0)
+
+                stream = Stream.new(scope, fn emit ->
+                    Iter.each(1..=10, fn n ->
+                        _ = Actor.update(count, fn m -> m + 1)
+                        Emitter.emit(emit, n)
+                    end)
+                end)
+
+                // Every task waits, so the producer has gone as far as it can.
+                timer.sleep(Duration.seconds(1))
+                started = Actor.get(count, fn n -> n)
+                (started, Iter.to_list(stream))
+            end
+
+        assert started == Ok(1)
         assert read == Iter.to_list(1..=10)
     end
 
