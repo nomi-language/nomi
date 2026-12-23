@@ -356,8 +356,8 @@ fn remove(id: String) -> Unit
 end
 ```
 <!-- expect
-dbg line 24: read("door") = Some(Device{name: "Back door", readings: 1})
-dbg line 27: read("lamp") = None
+dbg line 25: read("door") = Some(Device{name: "Back door", readings: 1})
+dbg line 28: read("lamp") = None
 -->
 
 There are two kinds of actor here:
