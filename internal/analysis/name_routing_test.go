@@ -57,6 +57,7 @@ func TestNameRouting_ANameThatCannotBeAFunctionStaysPut(t *testing.T) {
 		{"a local in parentheses", "start = 5\n    place(1, (start))", own},
 		{"a local through a pipe", "start = 5\n    1 |> place(start)", own},
 		{"a parameter of a plain type", "place(1, n)", own},
+		{"a value whose type is a type parameter", "place(1, s)", own},
 		{"a once", "place(1, base)", own},
 		{"a type's once", "place(1, State.initial)", own},
 		{"a variant with no payload", "place(1, Mode.Slow)", own},
@@ -68,7 +69,7 @@ func TestNameRouting_ANameThatCannotBeAFunctionStaysPut(t *testing.T) {
 	} {
 		t.Run(tc.what, func(t *testing.T) {
 			src := "import std::io\n" + nameRoutingDecls +
-				"\nfn demo(n: Int, h: (Int) -> Int) -> Unit\n    _ = (n, h)\n    " + tc.body + "\nend\n"
+				"\nfn demo<S>(n: Int, h: (Int) -> Int, s: S) -> Unit\n    _ = (n, h, s)\n    " + tc.body + "\nend\n"
 			fa, errs := checkSourceWithStdlib(src)
 			if len(errs) > 0 {
 				t.Fatalf("%s: the front end rejects it: %v", tc.body, errs)

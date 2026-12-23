@@ -10359,9 +10359,9 @@ func (fa *FileAnalysis) routesAsTrailingFunc(arg ast.Node, params []Type, curren
 //
 // The type of what the name stands for decides. A name of a function type
 // can be a function, and so can a name whose type is not known where
-// arguments are placed: one with no type yet, an open inference variable, or
-// a type parameter. A name of any other type, such as a local that holds an
-// Int, cannot. Narrowing is left out, since it never makes a function type
+// arguments are placed: one with no type yet or an open inference variable.
+// A name of any other type cannot: a local that holds an Int, or a value
+// whose type is a type parameter, which no function slot accepts. Narrowing is left out, since it never makes a function type
 // of another type (narrowsTo).
 func (fa *FileAnalysis) nameCanBeFunction(arg ast.Node) bool {
 	var ty Type
@@ -10377,7 +10377,7 @@ func (fa *FileAnalysis) nameCanBeFunction(arg ast.Node) bool {
 		return false
 	}
 	switch resolveTypeVar(ty).(type) {
-	case nil, *FuncType, *TypeVar, *TypeParam_:
+	case nil, *FuncType, *TypeVar:
 		return true
 	}
 	return false

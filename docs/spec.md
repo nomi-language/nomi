@@ -5352,12 +5352,11 @@ function:
   `Shape.area`, `T.show`, `io.print`);
 - a name of a value whose type is a function type, such as a local bound to
   a lambda;
-- a name of a value whose type is a type parameter, or is not yet known
-  where it is written.
+- a name of a value whose type is not yet known where it is written.
 
 Any other name, such as a local, a parameter, a `once` or an application
-field that holds an `Int`, fills the slot it is written in, as the value
-itself would:
+field that holds an `Int`, or a value whose type is a type parameter, fills
+the slot it is written in, as the value itself would:
 
 ```nomi
 fn main()

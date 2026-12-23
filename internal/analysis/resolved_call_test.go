@@ -63,8 +63,9 @@ func TestPlaceArgs(t *testing.T) {
 }
 
 // TestPlaceArgs_ANameRoutesByItsType holds what a name's type says of where
-// it goes: a type that is not known where arguments are placed, a type
-// parameter's included, leaves the name free to be a function.
+// it goes: a type that is not known where arguments are placed leaves the
+// name free to be a function, and a type parameter is a known type no
+// function slot accepts.
 func TestPlaceArgs_ANameRoutesByItsType(t *testing.T) {
 	const own, last = 0, 1
 	fn := &FuncType{Params: []Type{TypeInt}, Return: TypeInt}
@@ -80,7 +81,7 @@ func TestPlaceArgs_ANameRoutesByItsType(t *testing.T) {
 		{"a variable solved to a function type", &TypeVar{Resolved: fn}, last},
 		{"no type yet", nil, last},
 		{"an open variable", &TypeVar{}, last},
-		{"a type parameter", &TypeParam_{Name_: "T"}, last},
+		{"a type parameter", &TypeParam_{Name_: "T"}, own},
 	} {
 		t.Run(tc.what, func(t *testing.T) {
 			fa := &FileAnalysis{}
