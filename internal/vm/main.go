@@ -12,8 +12,8 @@ import (
 
 // Main runs the program as `nomi run` does: boot (when the program records
 // one), then `main`, on one rt frame. Shutdown is three steps in order — the
-// supervisor drain runs whether `main` returned or faulted, then boot cleanup,
-// then a supervisor's recorded fatal is read. A boot that returns `Err` fails
+// owners' drain runs whether `main` returned or faulted, then boot cleanup,
+// then an owner's recorded fatal is read. A boot that returns `Err` fails
 // the run as main returning it does, without running main, and any other
 // boot failure is wrapped as `boot() failed`.
 //

@@ -60,7 +60,7 @@ type queue struct {
 	ownerFeeds bool
 	// served is the task an owner serves the queue with, once one does
 	// (servers.start): for an actor's inbox, what names the actor its
-	// helpers belong to (ActorOwnerOf).
+	// helpers belong to (OwnerOfActor).
 	served atomic.Pointer[server]
 }
 

@@ -15,8 +15,7 @@ import
     std::json.{FromJson, ToJson}
     std::sql.{self, Conn}
     std::sql::testing.Fake
-    std::supervisors.Supervisor
-    std::tasks.ActorOwner
+    std::tasks.Owner
     std::timer
 end
 
@@ -39,16 +38,16 @@ pub struct App
     crashed:     Memory
     crashing:    Worker
     done:        Actor<List<String>>
-    fakes:       Supervisor
+    fakes:       Owner
 end
 
 pub fn boot() -> Result<App, String>
-    stores = Supervisor.new()
+    stores = Owner.new()
     store = Memory.new(stores)
     rated_store = Memory.new(stores)
     shared = Memory.new(stores)
     crashed = Memory.new(stores)
-    reports = Supervisor.new()
+    reports = Owner.new()
 
     Ok(App{
         store:,
@@ -70,7 +69,7 @@ pub fn boot() -> Result<App, String>
             poll:        Duration.milliseconds(50),
         ),
         done:  Actor.new(reports, []),
-        fakes: Supervisor.new(),
+        fakes: Owner.new(),
     })
 end
 
@@ -171,7 +170,7 @@ impl JobStore for Crashing
         JobStore.prune(store.inner)
     end
 
-    fn watch(store: Crashing, owner: ActorOwner, wake: () -> Unit) -> Unit
+    fn watch(store: Crashing, owner: Owner, wake: () -> Unit) -> Unit
         JobStore.watch(store.inner, owner, wake)
     end
 

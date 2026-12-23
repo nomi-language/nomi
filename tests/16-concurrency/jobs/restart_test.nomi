@@ -1,4 +1,4 @@
-//# A worker whose claimer crashes while jobs run: its supervisor starts
+//# A worker whose claimer crashes while jobs run: its owner starts
 //# the claimer again, and the new one counts the runs still going, so the
 //# worker never holds more jobs than `max_running`. Virtual time makes the
 //# waits free.

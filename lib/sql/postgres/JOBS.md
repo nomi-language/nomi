@@ -15,12 +15,12 @@ import
     std::jobs.{self, Failure, Job, JobStore, Worker}
     std::json.{FromJson, ToJson}
     std::sql.{self, Conn, Sql}
-    std::supervisors.Supervisor
+    std::tasks.Owner
     postgres
 end
 
 pub struct App
-    workers: Supervisor
+    workers: Owner
     db:      Conn
     store:   JobStore
     worker:  Worker
@@ -37,7 +37,7 @@ once notify_job = Job.new("notify", notify)
 
 pub fn boot() -> Result<App, String>
     url = "postgres://localhost/app"
-    workers = Supervisor.new()
+    workers = Owner.new()
     db = postgres.pool(workers, url)
     defer on error sql.close_quietly(db)
     postgres::jobs.install(db) |> try Result.map_err(fn e -> "${e}")

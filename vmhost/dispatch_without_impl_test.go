@@ -59,7 +59,7 @@ end
     std::io
     std::jobs.Worker
     std::jobs::testing.Memory
-    std::supervisors.Supervisor
+    std::tasks.Owner
 end
 
 pub struct App
@@ -67,7 +67,7 @@ pub struct App
 end
 
 pub fn boot() -> Result<App, String>
-    Ok(App{worker: Worker.new(Memory.new(Supervisor.new()), max_running: 1)})
+    Ok(App{worker: Worker.new(Memory.new(Owner.new()), max_running: 1)})
 end
 
 fn main()

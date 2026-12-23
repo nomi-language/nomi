@@ -44,7 +44,7 @@ type factRecording struct {
 }
 
 // stdBootWhy is one boot-only std function and its first boot-only call:
-// to `TaskPool.new` or `Supervisor.new`, calleeName, when calleeModule is
+// to `Owner.new`, calleeName, when calleeModule is
 // "", else to the function declared at callee in calleeModule, named with
 // owning as its type.
 type stdBootWhy struct {
@@ -110,7 +110,7 @@ func ComputeStdFacts(full, decls map[string]*FileAnalysis, errs map[string][]Typ
 			fn:     Pos{Line: fd.Line, Col: fd.Col},
 			call:   Pos{Line: why.Line, Col: why.Col},
 		}
-		if why.Supervisor {
+		if why.Owner {
 			w.calleeName = why.Target.Display
 		} else {
 			callee := why.Target.Fn
@@ -179,8 +179,8 @@ func (f *StdFacts) InstallModules(files map[string]*FileAnalysis, modules []stri
 		if fd == nil {
 			return fmt.Errorf("std/%s has no function at %d:%d", w.module, w.fn.Line, w.fn.Col)
 		}
-		why := BootCallFact[*ast.FuncDef]{Line: w.call.Line, Col: w.call.Col, Supervisor: w.calleeModule == ""}
-		if why.Supervisor {
+		why := BootCallFact[*ast.FuncDef]{Line: w.call.Line, Col: w.call.Col, Owner: w.calleeModule == ""}
+		if why.Owner {
 			why.Target.Display = w.calleeName
 		} else {
 			_, callee, sym := defOf(w.calleeModule, w.callee)

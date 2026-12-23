@@ -4,14 +4,13 @@
 import
     std::duration.Duration
     std::io
-    std::supervisors.TaskPool
-    std::tasks.Task
+    std::tasks.{Owner, Task}
     std::timer
 end
 
 pub struct App
     store: String
-    work:  TaskPool
+    work:  Owner
 end
 
 fn heartbeat() -> Unit
@@ -30,7 +29,7 @@ pub fn boot(startup: Startup) -> Result<App, String>
     store = Map.get(startup.env, "STORE") |> Option.with_default("memory")
     if store == "postgres" then return Err("STORE=postgres needs DATABASE_URL")
     defer close(store)
-    work = TaskPool.new(max_running: 2)
+    work = Owner.new()
 
     if "HEARTBEAT" in startup.env then
         _ = Task.spawn(work, heartbeat)

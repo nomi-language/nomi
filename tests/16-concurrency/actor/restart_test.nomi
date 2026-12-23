@@ -1,4 +1,4 @@
-// std/actors: an actor its supervisor starts again. `on_start` runs at
+// std/actors: an actor its owner starts again. `on_start` runs at
 // each start, and what a start sent itself with `send_after` ends with it,
 // so the timer `on_start` arms is not doubled. Callers whose function
 // answered `Wait` when a sent change traps answer Stopped. It keeps the
@@ -12,7 +12,7 @@ import
     ticker.{self, App}
 end
 
-group "an actor its supervisor starts again"
+group "an actor its owner starts again"
     clock Clock.Virtual
 
     boot ticker.boot()
@@ -22,7 +22,7 @@ group "an actor its supervisor starts again"
         // crashes at 15s.
         timer.sleep(Duration.seconds(15))
         ticker.crash(App.ticker)
-        // The supervisor starts it again within a second, and on_start
+        // The owner starts it again within a second, and on_start
         // arms a tick every ten seconds from about 26s.
         timer.sleep(Duration.seconds(80))
         assert ticker.ticks() == Ok(8)

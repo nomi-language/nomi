@@ -301,18 +301,18 @@ func TestAppFieldsEntryBootCalledOnlyOnABootLineOrInATest(t *testing.T) {
  end`), refused)
 }
 
-// A test's call of an entry boot runs inside boot, so a boot that creates a
-// supervisor may be called there; the same call in a helper is refused as
-// a boot call, not as a supervisor made outside boot.
-func TestBootOnly_ATestMayCallABootThatCreatesASupervisor(t *testing.T) {
+// A test's call of an entry boot runs inside boot, so a boot that creates an
+// owner may be called there; the same call in a helper is refused as
+// a boot call, not as an owner made outside boot.
+func TestBootOnly_ATestMayCallABootThatCreatesAnOwner(t *testing.T) {
 	prefix := `
- import std::supervisors.Supervisor
+ import std::tasks.Owner
  struct App
      name: String
- work: Supervisor
+     work: Owner
  end
  fn boot() -> Result<App, String>
-     Ok(App{name: "app", work: Supervisor.new()})
+     Ok(App{name: "app", work: Owner.new()})
  end
  fn main()
  end
@@ -325,8 +325,8 @@ func TestBootOnly_ATestMayCallABootThatCreatesASupervisor(t *testing.T) {
  end`)
 	expectErrorT(t, result, "a test may call it to check the Result it returns")
 	for _, err := range result {
-		if strings.Contains(err.Message, "creates a task pool or a supervisor") {
-			t.Fatalf("a boot call is reported as a supervisor made outside boot: %s", err.Message)
+		if strings.Contains(err.Message, "creates an owner") {
+			t.Fatalf("a boot call is reported as an owner made outside boot: %s", err.Message)
 		}
 	}
 }

@@ -4,20 +4,19 @@ import
     std::actors.Actor
     std::duration.Duration
     std::io
-    std::supervisors.{Supervisor, TaskPool}
-    std::tasks.Task
+    std::tasks.{Owner, Task}
     std::timer
 end
 
 pub struct Config
-    // One group per shutdown policy, not per feature. `notify` owns every
-    // outbound notification — not one group per email, and not one per
+    // One owner per shutdown policy, not per feature. `notify` owns every
+    // outbound notification — not one owner per email, and not one per
     // request, since the email has to outlive the request.
-    notify: TaskPool
-    // A separate group because audits deserve a different budget: losing
+    notify: Owner
+    // A separate owner because audits deserve a different budget: losing
     // one matters more than losing a welcome email.
-    audit: TaskPool
-    // Where background work reports failures nobody is awaiting. Grouped
+    audit: Owner
+    // Where background work reports failures nobody is awaiting. Background
     // work has no caller to return an Err to, so it needs a destination.
     alerts: Actor<List<String>>
 end
@@ -29,7 +28,7 @@ fn send_email(to: String) -> Result<Unit, String>
     end
 end
 
-// A group-owned body may not return a `Result`, so the error has to be
+// A discarded task's body may not return a `Result`, so the error has to be
 // handled *here*, which is the point of the rule. This wrapper is where
 // the "what does failure mean?" decision belongs.
 pub fn send_welcome(to: String) -> Unit
@@ -62,19 +61,19 @@ pub fn alerts() -> List<String>
 end
 
 pub fn boot() -> Result<Config, String>
-    // The alerts live under a supervisor, which holds actors, so flushing
-    // `notify` or `audit` waits for the work alone.
-    letters = Supervisor.new()
+    audit = Owner.new(shutdown_timeout: Duration.seconds(5))
 
     Ok(Config{
-        notify: TaskPool.new(shutdown_timeout: Duration.milliseconds(200), max_running: 4),
-        audit:  TaskPool.new(shutdown_timeout: Duration.seconds(5), max_running: 2),
-        alerts: Actor.new(letters, []),
+        notify: Owner.new(shutdown_timeout: Duration.milliseconds(200)),
+        audit:,
+        // The alerts share the audits' owner. A flush of it waits for the
+        // tasks alone.
+        alerts: Actor.new(audit, []),
     })
 end
 
 fn main()
     _ = Task.spawn(Config.audit, fn -> record_audit(7))
-    TaskPool.flush(Config.audit)
+    Owner.flush(Config.audit)
     alerts() |> Iter.each(io.print)
 end

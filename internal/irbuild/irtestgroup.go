@@ -5,7 +5,7 @@ package irbuild
 // A group contributes three things to each case in it:
 //
 //   - `boot server.boot(startup)`: a fresh app per case, built on the case's
-//     own frame and torn down (supervisors drained, boot cleanups run) when
+//     own frame and torn down (owners drained, boot cleanups run) when
 //     the case ends. The case records, in its `ir.TestGroup`, the entry
 //     boot's symbol and, for a boot that takes a Startup, a zero-parameter
 //     function that evaluates the `boot` line's argument or the parameter's
@@ -86,7 +86,7 @@ func (g *gen) irRecordTestBoot(sym *ir.Symbol) {
 // irNoteBootCall records callee as a boot this unit's tests start when decl
 // is an entry boot: a test that calls one as an ordinary function (the
 // checker admits no other call outside a group's `boot` line). The VM then
-// runs it on a boot frame, so it may create supervisors, and hands the calls
+// runs it on a boot frame, so it may create owners, and hands the calls
 // it defers to the case's cleanup, as for a group's boot.
 func (g *gen) irNoteBootCall(decl *ast.FuncDef, callee *ir.Symbol) {
 	if decl != nil && callee != nil && g.fa != nil && g.fa.Program().BootFunctions[decl] {

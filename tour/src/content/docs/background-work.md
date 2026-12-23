@@ -1,6 +1,6 @@
 ---
 title: "Background Work"
-description: "Start work that keeps running after your function returns, on a task pool: declare pools, decide what happens when the work goes wrong, run workers, shut down cleanly, and test it."
+description: "Start work that keeps running after your function returns, on an owner made in boot: declare owners, decide what happens when the work goes wrong, run workers, shut down cleanly, and test it."
 ---
 
 On the [Concurrency](/concurrency/) page, every task finished before the
@@ -8,9 +8,9 @@ function that started it returned. Sometimes you don't want the caller to
 wait. A signup shouldn't wait for the welcome email to be sent. A request
 shouldn't wait for its audit record to be written.
 
-For that work you use a *task pool*. A pool is an owner, like a `concurrent`
-block, but it lasts as long as the program. You start a task on it, your
-function returns, and the task keeps running.
+For that work you make an *owner* with `Owner.new`. It is like the one a
+`concurrent` block gives you, but it lasts as long as the program. You start a
+task on it, your function returns, and the task keeps running.
 
 ## Starting work in the background
 
@@ -21,22 +21,21 @@ background:
 import
     std::duration.Duration
     std::io
-    std::supervisors.TaskPool
-    std::tasks.Task
+    std::tasks.{Owner, Task}
     std::timer
 end
 
 struct Config
-    audit: TaskPool
+    audit: Owner
 end
 
 fn boot() -> Result<Config, String>
-    Ok(Config{audit: TaskPool.new(max_running: 4)})
+    Ok(Config{audit: Owner.new()})
 end
 
 fn main()
     io.print(handle_order(1))
-    TaskPool.flush(Config.audit)
+    Owner.flush(Config.audit)
     io.print("done")
 end
 
@@ -60,39 +59,38 @@ done
 "order 1 accepted" prints first. `handle_order` returned before the audit
 was written.
 
-- `boot` makes the pool and stores it in `Config`. Any function can then
+- `boot` makes the owner and stores it in `Config`. Any function can then
   reach it as `Config.audit` ([App Fields & Defer](/app-fields/)).
 - `Task.spawn` is the function you used in a `concurrent` block. Its first
-  argument is the task's owner. There it was `scope`, and here it is the
-  pool.
+  argument is the task's owner. There it was `scope`, and here it is
+  `Config.audit`.
 - `_ =` means you are not keeping the task, so nothing will await it.
-- [`TaskPool.flush`](/reference/supervisors/#taskpoolflush) waits until
-  every task on the pool has finished. It is here so the program doesn't end
+- [`Owner.flush`](/reference/tasks/#ownerflush) waits until
+  every task on the owner has finished. It is here so the program doesn't end
   before the audit is written.
 
-A function can use a block and a pool together. This one needs the customer
+A function can use a block and an owner from `boot` together. This one needs the customer
 and the price before it can respond, so it waits for those in a block. It
-doesn't need the audit, so that goes on the pool:
+doesn't need the audit, so that goes on `Config.audit`:
 
 ```nomi-run
 import
     std::io
-    std::supervisors.TaskPool
-    std::tasks.Task
+    std::tasks.{Owner, Task}
 end
 
 struct Config
-    audit: TaskPool
+    audit: Owner
 end
 
 fn boot() -> Result<Config, String>
-    Ok(Config{audit: TaskPool.new(max_running: 4)})
+    Ok(Config{audit: Owner.new()})
 end
 
 fn main()
     first = handle_order(1)
     second = handle_order(2)
-    TaskPool.flush(Config.audit)
+    Owner.flush(Config.audit)
 
     dbg first
     dbg second
@@ -145,52 +143,46 @@ then happen:
 `handle_order` never reaches the audit line, so no audit is recorded for
 order 2.
 
-## Declaring pools
+## Declaring owners
 
-Each pool has its own settings: how many of its tasks run at the same time,
-how long shutdown waits for them, and what happens when one fails. Make one
-pool for each kind of work that needs different settings:
+Each owner has its own settings: how long shutdown waits for its tasks, and
+what happens when one fails. Make one owner for each kind of work that needs
+different settings:
 
 ```nomi
 import
     std::duration.Duration
     std::log.Logger
-    std::supervisors.TaskPool
+    std::tasks.Owner
 end
 
 struct Config
-    audit:  TaskPool
-    notify: TaskPool
+    audit:  Owner
+    notify: Owner
     // Where background work reports failures nobody is awaiting.
     alerts: Logger
 end
 
 fn boot() -> Result<Config, String>
     Ok(Config{
-        audit:  TaskPool.new(max_running: 4, shutdown_timeout: Duration.seconds(30)),
-        notify: TaskPool.new(max_running: 50, shutdown_timeout: Duration.milliseconds(200)),
+        audit:  Owner.new(shutdown_timeout: Duration.seconds(30)),
+        notify: Owner.new(shutdown_timeout: Duration.milliseconds(200)),
         alerts: Logger.text(),
     })
 end
 ```
 
-- `max_running:` is how many of the pool's tasks run at the same time. If
-  more are started, they wait for a free place. You always have to give it.
-  Choose it the way you would for
-  [`Task.map`](/concurrency/#one-function-over-a-list).
-- `shutdown_timeout:` is how long the program waits for this pool's tasks
-  when it [shuts down](#shutdown). The default is five seconds. Here the
-  audit pool gets 30 seconds, because audit records matter. The notify pool
-  gets 200 ms, because a lost notification is not serious.
+`shutdown_timeout:` is how long the program waits for this owner's tasks
+when it [shuts down](#shutdown). The default is five seconds. Here `audit`
+gets 30 seconds, because audit records matter. `notify` gets 200 ms, because
+a lost notification is not serious.
 
-Put work in the same pool when it should share a limit. Every outgoing
-notification goes on `notify`, whatever feature sent it, so no more than 50
-are being sent at any moment.
+Put work on the same owner when it should be treated the same way. Every
+outgoing notification goes on `notify`, whatever feature sent it.
 
-You can only make a pool in `boot`, or in a function `boot` calls.
-`TaskPool.new` anywhere else is a compile error. Here is why: suppose each
-request made its own pool with `max_running: 8`. A thousand requests would
-then run eight thousand tasks, and the limit would mean nothing.
+You can only make an owner in `boot`, or in a function `boot` calls.
+`Owner.new` anywhere else is a compile error. Here is why: an owner lasts as
+long as the program. If each request made its own, they would add up.
 
 Spec: [Supervision](/spec/concurrency/#supervision).
 
@@ -229,22 +221,21 @@ end
 
 ### It traps
 
-A task that traps has failed. The pool prints a report of the failure. By
+A task that traps has failed. The program prints a report of the failure. By
 default it does nothing more, and the task is gone.
 
-You can tell a pool to run a failed task again:
+You can tell an owner to run a failed task again:
 
 ```nomi
 // Emails: run a failed one again a few times, then report it and move on.
-notify = TaskPool.new(max_running: 50, restart: Restart.Transient)
+notify = Owner.new(restart: Restart.Transient)
 
 // A worker: keep restarting it for up to an hour. If it still fails, shut
 // the program down.
-outbox = TaskPool.new(
-    max_running: 1,
-    restart:     Restart.Permanent,
-    backoff:     Backoff.Exponential{max_restarts: 60, max_elapsed: Duration.hours(1)},
-    on_give_up:  GiveUp.Exit,
+outbox = Owner.new(
+    restart:    Restart.Permanent,
+    backoff:    Backoff.Exponential{max_restarts: 60, max_elapsed: Duration.hours(1)},
+    on_give_up: GiveUp.Exit,
 )
 ```
 
@@ -259,15 +250,15 @@ outbox = TaskPool.new(
 Only a trap counts as a failure. A task that returns an `Err` is not run
 again. A task that was canceled is not run again either.
 
-A pool doesn't restart a task forever. It waits a little before each
+An owner doesn't restart a task forever. It waits a little before each
 restart, and longer each time. It stops after `max_restarts` restarts, or
 after it has spent `max_elapsed` trying.
 [`Backoff`](/reference/supervisors/#enum-backoff) lists the waits and the
 default limits.
 
-`on_give_up` says what happens when the pool stops trying:
+`on_give_up` says what happens when the owner stops trying:
 
-- `GiveUp.Report`, the default, prints a report. The pool's other tasks keep
+- `GiveUp.Report`, the default, prints a report. The owner's other tasks keep
   running.
 - `GiveUp.Exit` shuts the whole program down, with a non-zero exit status.
   Use it when the program is useless without that task, and something outside
@@ -293,12 +284,10 @@ fn outbox_worker()
 end
 ```
 
-`main` starts the worker once, on the `outbox` pool from the last section.
+`main` starts the worker once, on the `outbox` owner from the last section.
 
-Give a worker its own pool, with `max_running: 1` and `Restart.Permanent`,
-as `outbox` has. A worker never finishes, so it
-never frees its place in the pool. On a shared pool it would take a place
-from other work for good.
+Give workers an owner with `Restart.Permanent`, as `outbox` has. Other work
+should finish, so it goes on an owner with a different rule.
 
 When the program shuts down, `timer.every` lets the current run finish and
 then returns. If the worker has cleanup to do, put it in a `defer`.
@@ -323,34 +312,11 @@ end
 To stop a task yourself, keep the `Task` that `Task.spawn` returns, and call
 `Task.cancel` on it later.
 
-## Waiting for a pool's task
+## Waiting for a background task
 
-So far nothing has waited for a pool's task. You can, though: a pool's task
-can return a value, and `Task.await` gets it.
-
-This is useful when you want to limit some kind of work across the whole
-program. Suppose building a report is expensive. Here many requests can ask
-for a report, but only two reports are built at the same time. The other
-requests wait their turn:
-
-```nomi
-// In boot:
-reports = TaskPool.new(max_running: 2)
-
-fn report_for(id: Int) -> Result<Report, TimedOut>
-    timer.with_timeout(Duration.seconds(10), fn ->
-        Task.spawn(Config.reports, fn -> build_report(id)) |> Task.await()
-    end)
-end
-```
-
-If ten seconds pass, `report_for` returns `Err(TimedOut)`. The report itself
-is not stopped. The pool finishes building it.
-
-One thing to avoid: a task on a pool should not await another task on the
-same pool. The waiting task keeps its place. If every place is held by a
-task that is waiting for a place, they all wait forever. Put the inner work
-on a different pool.
+So far nothing has waited for a background task. You can, though: the task
+can return a value, and `Task.await` gets it. If you stop waiting, at a
+`timer.with_timeout` for example, the task itself is not stopped.
 
 ## Shutdown
 
@@ -358,9 +324,9 @@ A program starts shutting down when `main` returns. It also starts when the
 process receives `SIGINT` (you pressed Ctrl-C) or `SIGTERM` (for example, its
 container is being stopped). These steps follow:
 
-1. Every pool waits for its tasks to finish, for up to its
-   `shutdown_timeout:`. The pools wait at the same time. With a 30-second
-   pool and a 200 ms pool, the wait is at most 30 seconds, not 30.2.
+1. Every owner waits for its tasks to finish, for up to its
+   `shutdown_timeout:`. The owners wait at the same time. With a 30-second
+   owner and a 200 ms owner, the wait is at most 30 seconds, not 30.2.
 2. Tasks that are still running are canceled. The program gives them up to a
    second to run their `defer` calls.
 3. [Actors](/shared-state/#when-an-actor-stops) stop.
@@ -378,19 +344,19 @@ Spec: [Flushing and shutdown](/spec/concurrency/#flushing-and-shutdown).
 
 ## Testing background work
 
-Suppose `signup` starts the welcome email on the `notify` pool. A test calls
+Suppose `signup` starts the welcome email on `notify`. A test calls
 `signup`, and `signup` returns before the email is sent. If the
 test checks for the email right away, it fails. Adding a sleep makes the test
 slow, and it still fails when the machine is busy.
 
-Use `TaskPool.flush` instead. It waits until the pool's tasks have finished,
+Use `Owner.flush` instead. It waits until the owner's tasks have finished,
 and no longer:
 
 ```nomi
 test "signup sends a welcome email"
     signup("ada@example.com")
 
-    TaskPool.flush(Config.notify)
+    Owner.flush(Config.notify)
 
     assert was_sent_to("ada@example.com")
 end
@@ -403,7 +369,7 @@ same, but the waits take no real time.
 
 ## Work that must survive a crash
 
-A pool's tasks live in your program's memory. If the machine loses power
+Background tasks live in your program's memory. If the machine loses power
 before a welcome email is sent, that email is never sent. Nothing on this
 page prevents that.
 

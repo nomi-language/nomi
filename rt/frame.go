@@ -63,13 +63,13 @@ type Frame struct {
 	// two questions are different. See raiseCanceled.
 	inTask bool
 	// inBoot marks a frame running while the app value is being constructed,
-	// which is the one window `TaskPool.new` and `Supervisor.new` may be called in.
+	// which is the one window `Owner.new` may be called in.
 	//
 	// The requirement is temporal, not lexical, and a frame flag is what makes
 	// it so. A lexical `currentFnName != "boot"` check would be wrong: it would
-	// reject a server type creating its own supervisor in a constructor `boot`
+	// reject a server type creating its own owner in a constructor `boot`
 	// calls, which would cost a second app-struct field per server and make
-	// `Restart.Permanent` unusable, since one shared supervisor cannot
+	// `Restart.Permanent` unusable, since one shared owner cannot
 	// be permanent for some of its work and not the rest. The rule is that
 	// supervisors are created while boot runs, not that the call is written
 	// inside it — and a flag propagated caller-to-callee by the frame pointer

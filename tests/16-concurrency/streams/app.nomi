@@ -1,21 +1,21 @@
-//# The app streams_test.nomi boots for its supervisor group: one
-//# supervisor a stream's producer runs under, and a `main` that reads one.
+//# The app streams_test.nomi boots for its app-owner group: one
+//# owner a stream's producer runs under, and a `main` that reads one.
 
 import
     std::io
     std::streams.{Emitter, Stream}
-    std::supervisors.Supervisor
+    std::tasks.Owner
 end
 
 pub struct Config
-    workers: Supervisor
+    workers: Owner
 end
 
 pub fn boot() -> Result<Config, String>
-    Ok(Config{workers: Supervisor.new()})
+    Ok(Config{workers: Owner.new()})
 end
 
-// Prints a supervisor's stream.
+// Prints a stream of the app's owner.
 fn main()
     stream = Stream.new(Config.workers, fn e -> Emitter.emit(e, "streamed"))
     io.print("${Stream.next(stream)}")

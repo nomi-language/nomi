@@ -1,7 +1,7 @@
 //# SQLite for `std::sql`: `sqlite.open(owner, path)`,
 //# `sqlite.open_in(owner, dir, name)` and `sqlite.memory(owner)` return a
 //# `Conn` to one SQLite database that runs under `owner`: a `concurrent`
-//# block's scope, where it ends with the block, or a supervisor, which an
+//# block's, where it ends with the block, or one an
 //# app's `boot` makes. SQLite runs inside the program,
 //# compiled to WebAssembly and run by std::wasm; its file layer is Nomi
 //# over a std::fs `Dir` (README.md, "How it runs").
@@ -53,7 +53,7 @@ import
     std::io
     std::path
     std::sql.{self, Conn, Dialect, Row, Statement}
-    std::tasks.ActorOwner
+    std::tasks.Owner
     sqlite::internal::constraints
     sqlite::internal::engine.{self, Cell, Engine, Failure}
     sqlite::internal::values
@@ -98,7 +98,7 @@ struct Levels
 end
 
 /// The connection `c`, with its actors started under `owner`.
-fn started(owner: ActorOwner, c: Connection) -> Conn
+fn started(owner: Owner, c: Connection) -> Conn
     SqliteConn{
         connection: c,
         turns:      Actor.new(owner, Unit),
@@ -112,14 +112,14 @@ once batch = 64
 
 /// Open the SQLite database at `path`, creating it when it does not
 /// exist, with the connection under `owner`. Under a `concurrent` block's
-/// scope the connection ends with the block, so close it there, with
+/// owner the connection ends with the block, so close it there, with
 /// `defer sql.close_quietly(db)` on the next line; under an app's
-/// supervisor it lives until the app drains, kept in an app field.
+/// owner it lives until the app drains, kept in an app field.
 /// `":memory:"` is a fresh in-memory database, as `memory` is. A path that cannot be opened is `Err(.Connection)`. The connection
 /// opens the directory the file is in as a `Dir` of its own, as `open_in`
 /// takes one, and keeps its temporary files in `fs.temp_dir()`, or beside
 /// the database when that cannot be opened.
-pub fn open(owner: ActorOwner, path: String) -> Result<Conn, sql.Error>
+pub fn open(owner: Owner, path: String) -> Result<Conn, sql.Error>
     Ok(started(owner, try opened_at(path)))
 end
 
@@ -159,7 +159,7 @@ end
 /// end
 /// ```
 pub fn open_in(
-    owner: ActorOwner,
+    owner: Owner,
     dir:   Dir,
     name:  String,
     temp:  Option<Dir> = None,
@@ -170,7 +170,7 @@ end
 /// A fresh in-memory database with the connection under `owner`, which
 /// lives as long as its connection: what a test opens for each case. Its
 /// temporary files are in `fs.temp_dir()`.
-pub fn memory(owner: ActorOwner) -> Result<Conn, sql.Error>
+pub fn memory(owner: Owner) -> Result<Conn, sql.Error>
     Ok(started(owner, try in_memory()))
 end
 

@@ -179,7 +179,7 @@ runs.
 
 There is no function that exits on the spot. Returning an `Exit`, through
 `try` from deep in the program if needed, ends the program as returning from
-`main` does: deferred calls run and supervised tasks finish first.
+`main` does: deferred calls run and background tasks finish first.
 
 ## Running other programs
 

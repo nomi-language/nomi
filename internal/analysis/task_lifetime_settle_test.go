@@ -5,6 +5,9 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/lexer"
+	"github.com/nomi-language/nomi/internal/parser"
 )
 
 // settleFixture binds a single handle `t` and a list of handles `hs` in one
@@ -120,47 +123,87 @@ func TestTaskLifetime_OtherUses_Errors(t *testing.T) {
 	}
 }
 
-// A handle is held to Rule 2 on a pool whose task returns a value, which
-// nobody would read, and on a TaskOwner, which may be a block's scope.
-func TestTaskSettle_AValueOnAPoolOrAnyTaskOnATaskOwnerIsSettled(t *testing.T) {
-	for _, c := range []struct{ owner, body string }{
-		{"pool: TaskPool", "Err(1)"},
-		{"pool: TaskOwner", "Unit"},
+// The checker knows a Unit task needs no handle only where its owner is
+// read from an app field, which `boot` made. A handle is held to Rule 2 on
+// an owner in a parameter or a name, which may be a block's, and on any
+// owner when the task returns a value, which nobody would read.
+func TestTaskSettle_AnOwnerThatIsNoAppFieldOrATaskOfAValueIsSettled(t *testing.T) {
+	for _, c := range []struct{ name, owner, body string }{
+		{"a parameter", "owner", "Unit"},
+		{"a name bound to an app field", "kept", "Unit"},
+		{"an actor's owner", "Actor.as_owner(App.count)", "Unit"},
+		{"a value on an app field", "App.work", "Err(1)"},
 	} {
-		src := `import
-  std::supervisors.TaskPool
-  std::tasks.{Task, TaskOwner}
-end
-
-fn start(` + c.owner + `) -> String
-    s = Task.spawn(pool, fn -> ` + c.body + `)
-    Task.inspect(s)
+		t.Run(c.name, func(t *testing.T) {
+			src := ownedApp + `
+fn start(owner: Owner) -> String
+  kept = App.work
+  _ = Task.spawn(kept, fn -> Unit)
+  _ = Task.spawn(owner, fn -> Unit)
+  s = Task.spawn(` + c.owner + `, fn -> ` + c.body + `)
+  Task.inspect(s)
 end`
-		if _, ok := notSettled(analyzeConcurrentRaw(src))["s"]; !ok {
-			t.Errorf("%s, body %s: the unsettled handle is not reported", c.owner, c.body)
-		}
+			if _, ok := notSettled(checkOwnedApp(src))["s"]; !ok {
+				t.Errorf("the unsettled handle is not reported")
+			}
+		})
 	}
 }
 
-// A task of a Unit body a pool owns is not held to Rule 2: its handle needs
-// no use.
-func TestTaskLifetime_SupervisedTaskNeedsNoSettling_OK(t *testing.T) {
-	src := `import
-  std::supervisors.TaskPool
-  std::tasks.Task
+// ownedApp declares an app with an owner and an actor.
+const ownedApp = `import
+  std::actors.Actor
+  std::tasks.{Owner, Task}
 end
 
-fn start(pool: TaskPool) -> Int
+pub struct App
+  work:  Owner
+  count: Actor<Int>
+end
+
+fn boot() -> Result<App, String>
+  work = Owner.new()
+  Ok(App{work:, count: Actor.new(work, 0)})
+end
+
+fn main()
+  Unit
+end
+`
+
+// checkOwnedApp is the errors of src, a program with an app, with those of
+// the task lifetime rules.
+func checkOwnedApp(src string) []analysis.TypeError {
+	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
+	lib := loadStd()
+	fa := analysis.BuildProject(nodes, lib.Primitives, lib.Modules, lib.Files, "", nil)
+	errs := analysis.CheckTypes(fa, nodes)
+	return append(errs, analysis.CheckTaskLifetime(fa, nodes)...)
+}
+
+// A task of a Unit body on an app field's owner is not held to Rule 2,
+// whether the owner is written as the first argument, by name or before a
+// pipe: its handle needs no use.
+func TestTaskLifetime_ATaskOnAnAppFieldsOwnerNeedsNoSettling_OK(t *testing.T) {
+	src := ownedApp + `
+fn start() -> Int
   concurrent scope
-    s = Task.spawn(pool, fn -> Unit)
+    s = Task.spawn(App.work, fn -> Unit)
     _ = Task.inspect(s)
+    named = Task.spawn(body: fn -> Unit, owner: App.work)
+    _ = Task.inspect(named)
+    piped = App.work |> Task.spawn(fn -> Unit)
+    _ = Task.inspect(piped)
     t = Task.spawn(scope, fn -> 42)
     0
   end
 end`
-	got := notSettled(analyzeConcurrentRaw(src))
-	if _, ok := got["s"]; ok {
-		t.Errorf("a supervised task is reported: %v", got)
+	got := notSettled(checkOwnedApp(src))
+	for _, name := range []string{"s", "named", "piped"} {
+		if _, ok := got[name]; ok {
+			t.Errorf("the task %s on the app's owner is reported: %v", name, got)
+		}
 	}
 	if _, ok := got["t"]; !ok {
 		t.Errorf("the block's own task is not reported: %v", got)

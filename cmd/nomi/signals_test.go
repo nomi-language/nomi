@@ -257,18 +257,17 @@ func TestSignals_SIGTERMDrainsATaskBlockedOnAStream(t *testing.T) {
     std::io
     std::signals.{self, Signal}
     std::streams.Stream
-    std::supervisors.TaskPool
-    std::tasks.Task
+    std::tasks.{Owner, Task}
     std::timer
 end
 
 struct App
-    work: TaskPool
+    work: Owner
 end
 
 fn boot(_startup: Startup) -> Result<App, String>
     defer io.print("cleanup")
-    Ok(App{work: TaskPool.new(max_running: 1)})
+    Ok(App{work: Owner.new()})
 end
 
 fn wait() -> Unit
@@ -296,7 +295,7 @@ end
 }
 
 // A SIGHUP that arrives while SIGTERM's drain runs is dropped, in a program
-// that streams Hangup under a supervisor: the drain ends the stream and
+// that streams Hangup on an owner: the drain ends the stream and
 // keeps the signal caught, so the program still exits with SIGTERM's
 // status.
 func TestSignals_ASIGHUPDuringTheDrainIsDropped(t *testing.T) {
@@ -304,20 +303,19 @@ func TestSignals_ASIGHUPDuringTheDrainIsDropped(t *testing.T) {
     std::duration.Duration
     std::io
     std::signals.{self, Signal}
-    std::supervisors.{Supervisor, TaskPool}
-    std::tasks.Task
+    std::tasks.{Owner, Task}
     std::timer
 end
 
 struct App
-    streams: Supervisor
-    work:    TaskPool
+    streams: Owner
+    work:    Owner
 end
 
 fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{
-        streams: Supervisor.new(),
-        work:    TaskPool.new(max_running: 2, shutdown_timeout: Duration.seconds(2)),
+        streams: Owner.new(),
+        work:    Owner.new(shutdown_timeout: Duration.seconds(2)),
     })
 end
 

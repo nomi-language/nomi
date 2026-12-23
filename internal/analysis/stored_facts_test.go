@@ -455,14 +455,14 @@ func TestStoredReductions_AStdBootOnlyCallOutsideBootIsReportedByBoth(t *testing
     std::io
     std::jobs.Worker
     std::jobs::testing.Memory
-    std::tasks.ActorOwner
+    std::tasks.Owner
 end
 
 fn main()
     io.print("hi")
 end
 
-pub fn later(owner: ActorOwner) -> List<Worker>
+pub fn later(owner: Owner) -> List<Worker>
     [1, 2] |> Iter.map(fn _ -> Worker.new(Memory.new(owner), max_running: 2)) |> Iter.to_list()
 end
 
@@ -489,8 +489,8 @@ end
 		got = append(got, fmt.Sprintf("%d:%d %s", e.Line, e.Col, e.Message[:strings.Index(e.Message, " at jobs.nomi:")]))
 	}
 	want := []string{
-		"13:42 `Worker.new` creates a task pool or a supervisor (`Supervisor.new`",
-		"19:23 `Worker.new` creates a task pool or a supervisor (`Supervisor.new`",
+		"13:42 `Worker.new` creates an owner (`Owner.new`",
+		"19:23 `Worker.new` creates an owner (`Owner.new`",
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("the check reports:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
@@ -498,16 +498,16 @@ end
 }
 
 // reductionsProject draws a diagnostic from each reduction over bodies: a
-// chain of calls to Supervisor.new across two files that main and a
+// chain of calls to Owner.new across two files that main and a
 // private function nothing calls reach, a function value naming one, and
 // a whole-file import of a file whose impl nothing uses. Its edits add a
 // `once` whose initializer reaches itself through the other file.
 func reductionsProject() incrementalProject {
 	return incrementalProject{name: "reductions", entry: "main", texts: map[string]string{
-		"chain": `import std::supervisors.Supervisor
+		"chain": `import std::tasks.Owner
 
 pub fn deep() -> Int
-    _ = Supervisor.new()
+    _ = Owner.new()
     1
 end
 
@@ -564,20 +564,20 @@ var reductionsEdits = []editStep{
 	replace("body names a boot-only function as a value", "main", "    io.println(\"${lib.make()}\")\n", "    f = lib.make\n    io.println(\"${f()}\")\n"),
 	restore("body back", "main"),
 	restore("body back", "lib"),
-	replace("body calls Supervisor.new in a lambda", "chain", "pub fn plain() -> Int\n    2\n", "pub fn plain() -> Int\n    g = fn -> Supervisor.new()\n    _ = g\n    2\n"),
+	replace("body calls Owner.new in a lambda", "chain", "pub fn plain() -> Int\n    2\n", "pub fn plain() -> Int\n    g = fn -> Owner.new()\n    _ = g\n    2\n"),
 	restore("body back", "chain"),
-	replace("body calls a boot-only std function", "chain", "import std::supervisors.Supervisor\n", "import\n    std::supervisors.Supervisor\n    std::jobs.{Worker}\n    std::jobs::testing.{Memory}\nend\n"),
+	replace("body calls a boot-only std function", "chain", "import std::tasks.Owner\n", "import\n    std::tasks.Owner\n    std::jobs.{Worker}\n    std::jobs::testing.{Memory}\nend\n"),
 	replace("body calls a boot-only std function", "chain", "pub fn plain() -> Int\n    2\n", "pub fn plain() -> Int\n    concurrent scope\n        _ = Worker.new(Memory.new(scope), 1)\n    end\n\n    2\n"),
 	restore("body back", "chain"),
 	// A std boot-only function no function of the program calls outside a
 	// lambda is boot-only all the same.
-	replace("imports a boot-only std function", "chain", "import std::supervisors.Supervisor\n", "import\n    std::supervisors.Supervisor\n    std::jobs.{Worker}\n    std::jobs::testing.{Memory}\nend\n"),
-	replace("a lambda calls the boot-only std function", "chain", "pub fn plain() -> Int\n    2\n", "pub fn plain() -> Int\n    g = fn s: Supervisor -> Worker.new(Memory.new(s), 1)\n    _ = g\n    2\n"),
+	replace("imports a boot-only std function", "chain", "import std::tasks.Owner\n", "import\n    std::tasks.Owner\n    std::jobs.{Worker}\n    std::jobs::testing.{Memory}\nend\n"),
+	replace("a lambda calls the boot-only std function", "chain", "pub fn plain() -> Int\n    2\n", "pub fn plain() -> Int\n    g = fn s: Owner -> Worker.new(Memory.new(s), 1)\n    _ = g\n    2\n"),
 	replace("a test body calls it", "chain", "pub fn deep() -> Int\n", "test \"a worker\"\n    concurrent scope\n        _ = Worker.new(Memory.new(scope), 1)\n    end\nend\n\npub fn deep() -> Int\n"),
 	replace("a body names it as a value", "chain", "    _ = g\n    2\n", "    _ = g\n    h = Worker.new\n    _ = h\n    2\n"),
 	restore("body back", "chain"),
 	replace("a once calls into another file", "lib", "fn unused_private() -> Int\n", "pub once total: Int = chain.plain()\n\nfn unused_private() -> Int\n"),
-	replace("the other file imports it back", "chain", "import std::supervisors.Supervisor\n", "import\n    std::supervisors.Supervisor\n    lib\nend\n"),
+	replace("the other file imports it back", "chain", "import std::tasks.Owner\n", "import\n    std::tasks.Owner\n    lib\nend\n"),
 	replace("its function reads the once: a cycle", "chain", "pub fn plain() -> Int\n    2\n", "pub fn plain() -> Int\n    lib.total\n"),
 	restore("body back", "chain"),
 	restore("body back", "lib"),

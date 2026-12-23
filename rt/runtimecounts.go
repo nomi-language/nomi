@@ -3,10 +3,9 @@ package rt
 import "sync/atomic"
 
 // taskCounts counts the process's Nomi tasks, for std/system's `runtime`:
-// started is every task ever spawned, by `Task.spawn` or a supervisor,
-// and live those not yet settled, a task waiting for a
-// `max_running` slot included. Both task paths (spawnScopeTask and
-// supervisorEnroll) count through taskBegan and taskEnded, so an atomic add
+// started is every task ever started on an owner,
+// and live those not yet settled. Both task paths (blockScope.start and
+// supervisor.start) count through taskBegan and taskEnded, so an atomic add
 // is all a spawn pays.
 var taskCounts struct {
 	started, live atomic.Int64

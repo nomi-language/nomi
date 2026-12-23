@@ -11,17 +11,17 @@ import (
 )
 
 // fsWatchApp is the app the watcher programs below share, after their own
-// imports: a supervisor the watchers run under, whose shutdown waits a
+// imports: an owner the watchers run under, whose shutdown waits a
 // minute for them, and a wait of five seconds for a watcher's next event,
 // which traps when none comes.
 const fsWatchApp = `
 struct App
-    watchers: Supervisor
+    watchers: Owner
 end
 
 fn boot() -> Result<App, String>
     Ok(App{
-        watchers: Supervisor.new(shutdown_timeout: Duration.minutes(1)),
+        watchers: Owner.new(shutdown_timeout: Duration.minutes(1)),
     })
 end
 
@@ -35,7 +35,7 @@ const fsWatchImports = `    std::duration.Duration
     std::fs.{self, Event, Watcher}
     std::io
     std::streams.Stream
-    std::supervisors.Supervisor
+    std::tasks.Owner
     std::timer
 `
 
@@ -145,7 +145,7 @@ end
 
 // A program whose main returns while a watcher waits out a long interval
 // ends at once: shutdown stops the watcher's stream and ends its wait, so
-// the drain does not wait out the supervisor's minute.
+// the drain does not wait out the owner's minute.
 func TestFsWatch_ShutdownEndsTheWatcher(t *testing.T) {
 	p, err := vmhost.Load(writeProgram(t, "import\n"+fsWatchImports+"end\n"+fsWatchApp+`
 fn main() -> Result<Unit, io.Error>

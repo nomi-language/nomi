@@ -13,20 +13,19 @@ func TestConcurrentOperands_Run(t *testing.T) {
 	}
 	irRunSource(t, `import
     std::io
-    std::supervisors.TaskPool
-    std::tasks.Task
+    std::tasks.{Owner, Task}
 end
 
 struct App
-    work: TaskPool
+    work: Owner
 end
 
 struct Holder
-    sup: TaskPool
+    sup: Owner
 end
 
 fn boot() -> Result<App, String>
-    Ok(App{work: TaskPool.new(1)})
+    Ok(App{work: Owner.new()})
 end
 
 fn seven() -> Int

@@ -226,21 +226,17 @@ var explanations = map[string]string{
 		"starts each task only as its result is read, so nothing runs. Read the results: end the pipe with " +
 		"`Iter.run()` to run `f` for what it does, or with `Iter.to_list()` to keep its values. " +
 		"`Task.map_ok` reads every result itself and stops at the first `Err`.",
-	"escapes-block": "A value a `concurrent` block owns, a `Task` from `Task.spawn` in it or the `Scope` it binds " +
+	"escapes-block": "A value a `concurrent` block owns, a `Task` from `Task.spawn` in it or the `Owner` it binds " +
 		"(`concurrent scope`), or a function that captures one, leaves the block: as the block's value, as the value of a " +
 		"`return` inside it, as a value it hands to another task (`Emitter.emit`, an actor's change, or the first value of " +
-		"`Actor.new`, unless the block's own scope owns the actor), or inside a " +
+		"`Actor.new`, unless the block's own owner holds the actor), or inside a " +
 		"tuple, list or struct that does one of those. A function captures a value when its body, or a function written " +
-		"inside it, names it, and a name the block binds to such a function carries it too. The block cancels or waits " +
-		"for its tasks at its end, so nothing outside it may hold them, and a task started on its scope after it has " +
+		"inside it, names it, and a name the block binds to such a function, or to a value written with the owner in it, carries it too. The block cancels or waits " +
+		"for its tasks at its end, so nothing outside it may hold them, and a task started on its owner after it has " +
 		"ended is canceled. Await the task inside the block and let its result leave instead, or capture that result, " +
-		"or start the work on a `TaskPool`, whose tasks outlive the block. Pass the scope to a function that takes " +
-		"a `TaskOwner` or an `ActorOwner` rather than keeping it. A capturing function used inside the block " +
+		"or start the work on an `Owner` from `Owner.new`, whose tasks outlive the block. Pass the owner to a function " +
+		"rather than keeping it. A capturing function used inside the block " +
 		"(`Iter.each`, a task's body) is no escape.",
-	"owner-kind": "An owner of the wrong kind is passed: a `Supervisor` to `Task.spawn` or another function that takes a " +
-		"`TaskOwner`, or a `TaskPool` to `Actor.new`, `Stream.new` or another function that takes an `ActorOwner`. A " +
-		"`TaskPool` runs tasks, at most `max_running` at once, and a `Supervisor` holds actors and streams. Pass the " +
-		"other owner, or create one of the right kind in `boot`. A block's `Scope` is both.",
 	"infinite-iterator": "An `Iter` that never ends is consumed whole (`Iter.to_list`, `Iter.count`, ...), " +
 		"so the program never finishes. Limit it first with `Iter.take(n)` or `Iter.take_while`.",
 	"reserved-name": "A declaration reuses a name the language reserves for a built-in type (`Int`, `String`, ...). " +

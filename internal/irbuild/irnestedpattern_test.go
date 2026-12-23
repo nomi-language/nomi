@@ -162,8 +162,8 @@ func TestIRNestedPattern_HandleFieldsInStructsAndVariants(t *testing.T) {
 
 const irSpawnCallSupervisorSource = `import
   std::duration.Duration
-  std::supervisors.{Restart, TaskPool}
-  std::tasks.{Outcome, Task}
+  std::supervisors.Restart
+  std::tasks.{Outcome, Owner, Task}
   std::testing.Clock
 end
 
@@ -171,8 +171,8 @@ pub struct App
   jobs: List<Task<Unit>>
 end
 
-fn group(timeout: Duration) -> TaskPool
-  TaskPool.new(shutdown_timeout: timeout, max_running: 2, restart: Restart.Temporary)
+fn group(timeout: Duration) -> Owner
+  Owner.new(shutdown_timeout: timeout, restart: Restart.Temporary)
 end
 
 fn start(seen: Int) -> List<Task<Unit>>
@@ -330,16 +330,15 @@ end
 func TestIRNestedPattern_SpawnOverACalledAppSupervisor(t *testing.T) {
 	src := `import
   std::io
-  std::supervisors.{TaskPool}
-  std::tasks.Task
+  std::tasks.{Owner, Task}
 end
 pub struct App
-  s: TaskPool
+  s: Owner
 end
 fn boot() -> Result<App, String>
-  Ok(App{s: TaskPool.new(max_running: 1)})
+  Ok(App{s: Owner.new()})
 end
-fn pick() -> TaskPool
+fn pick() -> Owner
   App.s
 end
 fn spawn_into() -> Unit
@@ -348,7 +347,7 @@ fn spawn_into() -> Unit
 end
 fn main()
   spawn_into()
-  TaskPool.flush(App.s)
+  Owner.flush(App.s)
   Unit
 end
 `
@@ -366,24 +365,23 @@ func TestIRNestedPattern_SpawnOverAMultilineCalledSupervisor(t *testing.T) {
 	src := `import
   std::duration.Duration
   std::io
-  std::supervisors.{Backoff, Restart, TaskPool}
-  std::tasks.Task
+  std::supervisors.{Backoff, Restart}
+  std::tasks.{Owner, Task}
 end
 pub struct App
-  s: TaskPool
+  s: Owner
 end
 fn boot() -> Result<App, String>
   start()
-  Ok(App{s: TaskPool.new(max_running: 1)})
+  Ok(App{s: Owner.new()})
 end
-fn group(timeout: Duration) -> TaskPool
-  TaskPool.new(shutdown_timeout: timeout, max_running: 1)
+fn group(timeout: Duration) -> Owner
+  Owner.new(shutdown_timeout: timeout)
 end
 fn start() -> Unit
   _ =
-    TaskPool.new(
+    Owner.new(
       shutdown_timeout: Duration.seconds(5),
-      max_running: 1,
       restart: Restart.Temporary,
       backoff: Backoff.Exponential{
         max_restarts: 3,
@@ -402,7 +400,7 @@ fn idle(n: Int) -> Unit
   Unit
 end
 fn main()
-  TaskPool.flush(App.s)
+  Owner.flush(App.s)
   io.print("done")
 end
 `

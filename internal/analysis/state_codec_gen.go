@@ -155,14 +155,14 @@ func (d *stateDecoder) stAssertionInfo(x *AssertionInfo) {
 func (e *stateEncoder) stBootCallFactAPast_FuncDef_(x *BootCallFact[*ast.FuncDef]) {
 	e.w.Int(int64(x.Line))
 	e.w.Int(int64(x.Col))
-	e.w.Bool(x.Supervisor)
+	e.w.Bool(x.Owner)
 	e.stBootTargetAPast_FuncDef_(&x.Target)
 }
 
 func (d *stateDecoder) stBootCallFactAPast_FuncDef_(x *BootCallFact[*ast.FuncDef]) {
 	x.Line = int(d.w.Int())
 	x.Col = int(d.w.Int())
-	x.Supervisor = bool(d.w.Bool())
+	x.Owner = bool(d.w.Bool())
 	d.stBootTargetAPast_FuncDef_(&x.Target)
 }
 
@@ -9401,13 +9401,13 @@ func (d *stateDecoder) stbootGraphCache(x *bootGraphCache) {
 func (e *stateEncoder) stbootRef(x *bootRef) {
 	e.stPast_Call(x.call)
 	e.stPSymbol(x.sym)
-	e.w.Bool(x.supervisor)
+	e.w.Bool(x.owner)
 }
 
 func (d *stateDecoder) stbootRef(x *bootRef) {
 	x.call = d.stPast_Call()
 	x.sym = d.stPSymbol()
-	x.supervisor = bool(d.w.Bool())
+	x.owner = bool(d.w.Bool())
 }
 
 func (e *stateEncoder) stbootSummary(x *bootSummary) {
@@ -9972,4 +9972,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "6fda2249adc1791f"
+const stateCodecDigest = "d84d6e67b9a430d9"

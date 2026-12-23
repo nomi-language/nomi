@@ -2418,7 +2418,7 @@ pub opaque struct Dir
     /// is closed ends.
     pub fn watch(
         dir:     Dir,
-        owner:   tasks.ActorOwner,
+        owner:   tasks.Owner,
         path:    String,
         options: WatchOptions = WatchOptions{},
     ) -> Result<Watcher, Error>
@@ -2497,8 +2497,7 @@ pub struct WatchOptions
     settle: Duration = Duration.nanoseconds(0)
 end
 
-/// Watches `path` for changes, from a stream of `owner`, a supervisor or a
-/// `concurrent` block's scope, and returns the running `Watcher`:
+/// Watches `path` for changes, from a stream of `owner`, and returns the running `Watcher`:
 /// `Watcher.events` is the stream of what it finds. A directory's entries
 /// are watched, its whole tree with `WatchOptions.recursive`; a file is
 /// watched itself. What it reports, what a program may rely on and what it
@@ -2506,8 +2505,8 @@ end
 /// `NotFound`.
 ///
 /// The watcher ends when `Watcher.stop` is called, when its owner ends (a
-/// block's body finishing, or a supervisor draining as the program shuts
-/// down), and then its events end. A supervisor that restarts a task that
+/// block's body finishing, or the program shutting
+/// down), and then its events end. An owner that restarts a task that
 /// returned (`Restart.Permanent`) would start a stopped watcher again, so
 /// start one under `Restart.Temporary` or `Restart.Transient`.
 ///
@@ -2540,7 +2539,7 @@ end
 //! assert ran.value == (Some(Event.Created{path: "d/a.txt"}), None, True)
 //
 pub fn watch(
-    owner:   tasks.ActorOwner,
+    owner:   tasks.Owner,
     path:    String,
     options: WatchOptions = WatchOptions{},
 ) -> Result<Watcher, Error>

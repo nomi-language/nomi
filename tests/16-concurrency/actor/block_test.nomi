@@ -1,5 +1,5 @@
-// std/actors: actors started inside a `concurrent` block, under no
-// supervisor, that live until the block ends.
+// std/actors: actors started inside a `concurrent` block, on the block's
+// owner, that live until the block ends.
 import
     std::actors.{self, Actor}
     std::duration.Duration

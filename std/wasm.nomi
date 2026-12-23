@@ -299,7 +299,7 @@ end
 /// the instance stays usable. A deferred call runs
 /// as written, so a call it makes is not stopping when its task was
 /// canceled; it is once the deferred call's own time is up: the program or
-/// the host's call ends, a test case's time runs out, or a supervisor's
+/// the host's call ends, a test case's time runs out, or an owner's
 /// shutdown timeout passes.
 ///
 /// This import doubles its argument and counts its calls in an `Int`

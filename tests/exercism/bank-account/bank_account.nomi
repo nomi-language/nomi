@@ -5,7 +5,7 @@
 
 import
     std::actors.Actor
-    std::tasks.ActorOwner
+    std::tasks.Owner
 end
 
 /// Why an operation is refused.
@@ -31,9 +31,9 @@ end
 /// is not open. Copies of it reach the same balance.
 pub opaque type Account Actor<Option<Int>>
     /// A new account, not yet open, whose actor runs under `owner`: a
-    /// `concurrent` block's scope or a supervisor. The account works
+    /// `concurrent` block's or one `boot` makes. The account works
     /// until its owner ends, and an operation after that traps.
-    pub fn new(owner: ActorOwner) -> Account
+    pub fn new(owner: Owner) -> Account
         Account(Actor.new(owner, None))
     end
 

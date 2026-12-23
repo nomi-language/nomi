@@ -1044,16 +1044,15 @@ end
 		name: "gapTaskSpawnNamedArg",
 		src: `import
     std::io
-    std::supervisors.TaskPool
-    std::tasks.Task
+    std::tasks.{Owner, Task}
 end
 
 struct App
-    work: TaskPool
+    work: Owner
 end
 
 fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{work: TaskPool.new(2)})
+    Ok(App{work: Owner.new()})
 end
 
 fn main()

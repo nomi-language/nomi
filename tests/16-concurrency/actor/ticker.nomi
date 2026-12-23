@@ -1,4 +1,4 @@
-//# Actors under a supervisor that restarts them, for
+//# Actors under an owner that restarts them, for
 //# restart_test.nomi: one that ticks itself every ten seconds with
 //# `send_after`, armed from `on_start`, one whose callers wait for keys,
 //# and ones with an `on_restart`.
@@ -8,7 +8,8 @@ import
     std::actors.Turn.{Ready, Wait}
     std::duration.Duration
     std::io
-    std::supervisors.{Restart, Supervisor}
+    std::supervisors.Restart
+    std::tasks.Owner
 end
 
 pub struct App
@@ -28,7 +29,7 @@ pub struct App
 end
 
 pub fn boot() -> Result<App, String>
-    restarts = Supervisor.new(restart: Restart.Transient)
+    restarts = Owner.new(restart: Restart.Transient)
     starts = Actor.new(restarts, 0)
     closed = Actor.new(restarts, [])
 

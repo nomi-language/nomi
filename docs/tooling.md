@@ -693,7 +693,7 @@ calls](#bold-calls)).
 
 | Module | Functions with effects |
 |---|---|
-| `std::actors` | `Actor.as_owner`, `Actor.get`, `Actor.get_and_update`, `Actor.new`, `Actor.send_after`, `Actor.update`, `Actor.wait` |
+| `std::actors` | `Actor.get`, `Actor.get_and_update`, `Actor.new`, `Actor.send_after`, `Actor.update`, `Actor.wait` |
 | `std::calendar` | `DateTime.local_zone`, `DateTime.now_in`, `DateTime.now_local`, `NaiveDateTime.utc_now` |
 | `std::canvas` | `canvas.animate`, `canvas.next_input`, `canvas.run`, `canvas.show`, `canvas.sounding` |
 | `std::cipher` | `Key.generate`, `cipher.seal` |
@@ -727,9 +727,8 @@ calls](#bold-calls)).
 | `std::storage` | `storage.handler`, `storage.local`, `storage.local_dir` |
 | `std::storage::testing` | `Memory.delete`, `Memory.get`, `Memory.info`, `Memory.keys`, `Memory.list`, `Memory.new`, `Memory.put` |
 | `std::streams` | `Stream.new` |
-| `std::supervisors` | `Supervisor.new`, `Supervisor.serve`, `TaskPool.flush`, `TaskPool.new` |
 | `std::system` | `system.arch`, `system.cache_dir`, `system.config_dir`, `system.cpu_count`, `system.data_dir`, `system.executable`, `system.home_dir`, `system.hostname`, `system.memory`, `system.nomi_release`, `system.os`, `system.runtime`, `system.user` |
-| `std::tasks` | `Scope.serve`, `Task.map`, `Task.map_ok`, `Task.spawn` |
+| `std::tasks` | `Owner.flush`, `Owner.new`, `Task.map`, `Task.map_ok`, `Task.spawn` |
 | `std::terminal` | `RawMode.release`, `RawMode.restore`, `terminal.raw_mode`, `terminal.read_key`, `terminal.read_key_within`, `terminal.read_password`, `terminal.size`, `terminal.size_of`, `terminal.supports_color?` |
 | `std::timer` | `timer.every`, `timer.sleep`, `timer.with_timeout` |
 | `std::tls` | `Certificate.load`, `tls.client`, `tls.dial`, `tls.listen`, `tls.server`, `tls.wrap_listener` |
@@ -835,12 +834,12 @@ lists the check passes:
 
 ```console
 self: github.com/nomi-language/nomi/lib/sql/examples/shop
-  effects            std::io, std::supervisors
+  effects            std::io, std::tasks
   effects_in_tests   std::instant
 
 dependencies
   effects            std::actors, std::calendar, std::fs, std::instant,
-                     std::random, std::timer, std::wasm
+                     std::random, std::streams, std::timer, std::wasm
   effects_in_tests   std::system
   entries
     migrate
@@ -851,7 +850,7 @@ dependencies
       std::timer, std::wasm
     sqlkit
       std::actors, std::calendar, std::fs, std::instant, std::random,
-      std::system (tests only), std::timer, std::wasm
+      std::streams, std::system (tests only), std::timer, std::wasm
 
 nomi.toml has no [effects.self] or [effects.dependencies] table; nomi effects --write writes these
 ```

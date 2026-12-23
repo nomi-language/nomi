@@ -1335,7 +1335,7 @@ func (n *Unreachable) ReasonText() string {
 // before the block exits; the runtime cancels any in-flight
 // siblings on non-normal exit. Scope is the name written after
 // `concurrent` on the opening line (`concurrent scope`), which the body
-// reads as the block's std::tasks `Scope`, or nil for a bare `concurrent`.
+// reads as the block's std::tasks `Owner`, or nil for a bare `concurrent`.
 // It declares that name and reads nothing.
 type ConcurrentBlock struct {
 	TriviaCarrier

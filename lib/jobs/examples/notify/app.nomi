@@ -13,7 +13,7 @@ import
     std::jobs.{self, Failure, Job, JobStore, Rate, Worker}
     std::json.{FromJson, ToJson}
     std::sql.{self, Conn, Row, Sql}
-    std::supervisors.Supervisor
+    std::tasks.Owner
     std::timer
     std::uuid.Uuid
     postgres
@@ -47,7 +47,7 @@ derive ToJson for BatchArgs
 derive FromJson for BatchArgs
 
 pub struct App
-    workers: Supervisor
+    workers: Owner
     db:      Conn
     store:   JobStore
     worker:  Worker
@@ -56,8 +56,8 @@ end
 
 pub fn boot() -> Result<App, String>
     url = postgres.scratch() |> try Result.map_err(fn e -> "${e}")
-    workers = Supervisor.new()
-    mailbox = Supervisor.new()
+    workers = Owner.new()
+    mailbox = Owner.new()
     db = postgres.pool(workers, url)
     defer on error sql.close_quietly(db)
     create_tables(db) |> try Result.map_err(fn e -> "${e}")

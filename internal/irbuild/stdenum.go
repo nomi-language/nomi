@@ -667,7 +667,7 @@ var stdEnumSpecs = []stdEnumSpec{{
 		),
 	},
 }, {
-	// std/supervisors' `Restart`: whether a stopped supervised task runs again.
+	// std/supervisors' `Restart`: whether a stopped task runs again.
 	// Three bare variants, so this row is the same shape as Direction's and
 	// exercises no new machinery.
 	//
@@ -676,7 +676,7 @@ var stdEnumSpecs = []stdEnumSpec{{
 	//
 	// Reached from 16-concurrency/message_loop/message_loop_test.nomi as
 	// `Restart.Permanent`. The row makes the value nameable; supervision itself
-	// is `Supervisor`'s. See rt/restart.go.
+	// is `Owner`'s. See rt/restart.go.
 	origin:   "std/supervisors",
 	nomi:     "Restart",
 	goType:   reflect.TypeFor[rt.Restart](),
@@ -689,7 +689,7 @@ var stdEnumSpecs = []stdEnumSpec{{
 	// a task will not run again. Two bare variants.
 	//
 	// After the rows above, for the reason the Json row states. It is a
-	// PARAMETER of `Supervisor.new` (`on_give_up: GiveUp = .Report`), so without
+	// PARAMETER of `Owner.new` (`on_give_up: GiveUp = .Report`), so without
 	// it that signature does not project, whatever the call spells: a signature
 	// is refused by its WIDEST parameter, not by the arguments a caller passes.
 	origin:   "std/supervisors",
@@ -705,7 +705,7 @@ var stdEnumSpecs = []stdEnumSpec{{
 	// DEFAULTS, represented through payloadStructFields with a non-scalar field
 	// type and each default stated as an rt constant.
 	//
-	// `backoff: Backoff = .Exponential{}` is a PARAMETER of `Supervisor.new`, so
+	// `backoff: Backoff = .Exponential{}` is a PARAMETER of `Owner.new`, so
 	// without this row that signature refuses for every caller, including one
 	// that never spells a schedule.
 	origin:   "std/supervisors",

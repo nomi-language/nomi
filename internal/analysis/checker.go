@@ -3829,13 +3829,12 @@ func (c *checker) checkConcurrentBlock(n *ast.ConcurrentBlock) Type {
 const ConcurrentNeedsScopeCode = "concurrent-needs-scope"
 
 // checkBlockScopeName types the name a `concurrent` block binds
-// (`concurrent scope`): std::tasks' `Scope`, the value that names the
-// block's tasks. The builder defined it in the body's scope.
+// (`concurrent scope`): std::tasks' `Owner`, the block's own. The builder defined it in the body's scope.
 func (c *checker) checkBlockScopeName(id *ast.Ident) {
 	c.requireSnakeCase(id.Name, id.Line, id.Col, "binding name")
-	ty := c.blockScopeType()
+	ty := c.blockOwnerType()
 	if ty == nil {
-		c.addError(id.Line, id.Col, "the name a `concurrent` block binds is a std::tasks `Scope`, and this program has no std::tasks")
+		c.addError(id.Line, id.Col, "the name a `concurrent` block binds is a std::tasks `Owner`, and this program has no std::tasks")
 		return
 	}
 	if sym := c.fa.Definitions[Pos{Line: id.Line, Col: id.Col}]; sym != nil && sym.Type == nil {
@@ -3844,10 +3843,10 @@ func (c *checker) checkBlockScopeName(id *ast.Ident) {
 	c.fa.recordExprType(id, ty)
 }
 
-// blockScopeType is std::tasks' `Scope`, from the module's own scope when
+// blockOwnerType is std::tasks' `Owner`, from the module's own scope when
 // this file is std/tasks and from the program's stdlib otherwise, or nil.
 // Discovery builds std/tasks for a file with a named block (discovery.go).
-func (c *checker) blockScopeType() Type {
+func (c *checker) blockOwnerType() Type {
 	var scope *Scope
 	if c.fa.Origin == stdTasksKey {
 		scope = c.fa.ModuleScope
@@ -3857,7 +3856,7 @@ func (c *checker) blockScopeType() Type {
 	if scope == nil {
 		return nil
 	}
-	sym := resolvedSymbol(scope.LookupLocal("Scope"))
+	sym := resolvedSymbol(scope.LookupLocal("Owner"))
 	if sym == nil {
 		return nil
 	}
@@ -6658,7 +6657,6 @@ func (c *checker) checkImplBlock(n *ast.ImplBlock) {
 	if !ok {
 		return // not an interface (builder already errored)
 	}
-	c.checkTaskOwnerImpl(n, iface)
 	if c.checkDerivedInterface(n, iface) {
 		return
 	}
@@ -10782,10 +10780,6 @@ func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, s
 				// and the missing-impl report names P with its own help.
 				// Saying List<P> lacks Contains too would be a second,
 				// vaguer error for the one missing impl.
-				return
-			}
-			if e, wrong := ownerKindMismatch(line, col, label, argTy, iface); wrong {
-				c.report(e)
 				return
 			}
 			if pipe != nil {

@@ -7,7 +7,7 @@
 //# ```nomi
 //# fn boot() -> Result<App, String>
 //#     url = "postgres://localhost/app"
-//#     workers = Supervisor.new()
+//#     workers = Owner.new()
 //#     db = postgres.pool(workers, url)
 //#     defer on error sql.close_quietly(db)
 //#     store = postgres::jobs.store(db, url) |> try Result.map_err(fn e -> "${e}")
@@ -47,7 +47,7 @@ import
     std::regex.Regex
     std::sql.{self, Conn, Row, Sql, Statement, Value}
     std::streams.Stream
-    std::tasks.ActorOwner
+    std::tasks.Owner
     postgres.{self, Listener, Notification}
 end
 
@@ -415,7 +415,7 @@ impl JobStore for Table
         Conn.exec(t.db, in_table(t.table, statement))
     end
 
-    fn watch(t: Table, owner: ActorOwner, wake: () -> Unit) -> Unit
+    fn watch(t: Table, owner: Owner, wake: () -> Unit) -> Unit
         _ = watcher(t, owner, wake)
     end
 
@@ -508,7 +508,7 @@ end
 
 // The watcher: an actor under `owner` that listens on the table's channel
 // and calls `wake` for each notification. Each start connects at once.
-fn watcher(t: Table, owner: ActorOwner, wake: () -> Unit) -> Actor<Watching>
+fn watcher(t: Table, owner: Owner, wake: () -> Unit) -> Actor<Watching>
     reader = Actor.new(owner, Unit)
 
     Actor.new(
@@ -529,7 +529,7 @@ end
 // closes just before the watcher, and ends when a start of it ends.
 struct Watching
     table:     Table
-    owner:     ActorOwner
+    owner:     Owner
     reader:    Actor<Unit>
     wake:      () -> Unit
     listening: Option<Listening>

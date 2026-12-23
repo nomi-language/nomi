@@ -36,7 +36,7 @@
 //#   capture as `io.print` and `io.read_line` do.
 //# - A read of standard input that is waiting for input is a safe point. A
 //#   task canceled while it waits (`Task.cancel`, the teardown of its
-//#   `concurrent` block, a supervisor drain) unwinds there at once, as one
+//#   `concurrent` block, a shutdown) unwinds there at once, as one
 //#   waiting on a stream does, and what arrives afterward is returned to
 //#   the next read, a partial line included.
 //#

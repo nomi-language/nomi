@@ -87,7 +87,7 @@ package vm
 //
 // # One task
 //
-// A program that starts a task (`Task.spawn`, `concurrent`, a supervisor) is
+// A program that starts a task (`Task.spawn`, `concurrent`, an owner) is
 // not deterministic under replay. Time travel turns off
 // for good at the first such crossing; the log is dropped, and StepBack and
 // ReverseContinue answer why.
@@ -570,9 +570,8 @@ func kindOfCrossing(name string, pure bool) crossingKind {
 		return crossLive
 	case outputCrossings[name]:
 		return crossOutput
-	case name == "concurrent", name == taskStartName, name == "Scope.start_serving?",
-		name == "Closer.start_serving?", strings.HasPrefix(name, "Task."), strings.HasPrefix(name, "Supervisor."),
-		strings.HasPrefix(name, "TaskPool."), strings.HasPrefix(name, "supervisors."):
+	case name == "concurrent", name == taskStartName,
+		strings.HasPrefix(name, "Task."), strings.HasPrefix(name, "Owner."), strings.HasPrefix(name, "tasks.Owner."):
 		return crossTasks
 	}
 	return crossAnswered

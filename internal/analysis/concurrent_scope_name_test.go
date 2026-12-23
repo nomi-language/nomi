@@ -7,8 +7,8 @@ import (
 )
 
 // scopeBindingImports is the header of each fixture below: the names a block
-// that binds its Scope is written with.
-const scopeBindingImports = "import\n    std::actors.Actor\n    std::streams.Emitter\n    std::tasks.{ActorOwner, Scope, Task, TaskOwner}\nend\n\n"
+// that binds its owner is written with.
+const scopeBindingImports = "import\n    std::actors.Actor\n    std::streams.Emitter\n    std::tasks.{Owner, Task}\nend\n\n"
 
 // expectEscape requires errs to hold exactly one EscapesBlockCode error,
 // for what, at line:col, with its message, so a fixture that starts being
@@ -31,7 +31,7 @@ func expectEscape(t *testing.T, errs []analysis.TypeError, what string, line, co
 	}
 }
 
-// A block's Scope is held to rule 3 as its tasks are: it does not leave the
+// A block's owner is held to rule 3 as its tasks are: it does not leave the
 // block as the block's value, as a value returned from inside it, as the
 // value of an actor another owner holds or inside a value that leaves.
 func TestScopeBinding_DoesNotLeaveItsBlock(t *testing.T) {
@@ -39,24 +39,24 @@ func TestScopeBinding_DoesNotLeaveItsBlock(t *testing.T) {
 		name, src string
 		line, col int
 	}{
-		{"the block's value", `fn f() -> Scope
+		{"the block's value", `fn f() -> Owner
     concurrent scope
         scope
     end
 end`, 9, 9},
-		{"returned", `fn f(early: Bool, other: Scope) -> Scope
+		{"returned", `fn f(early: Bool, other: Owner) -> Owner
     concurrent scope
         if early then return scope
         other
     end
 end`, 9, 30},
-		{"an actor's state", `fn f(owner: ActorOwner) -> Unit
+		{"an actor's state", `fn f(owner: Owner) -> Unit
     concurrent scope
         _ = Actor.new(owner, scope)
     end
 end`, 9, 30},
 		{"stored in a returned struct", `struct Holder
-    scope: Scope
+    scope: Owner
 end
 
 fn f() -> Holder
@@ -67,7 +67,7 @@ end`, 13, 9},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := scopeBindingImports + tc.src
-			expectEscape(t, analyzeConcurrentRaw(src), "Scope", tc.line, tc.col)
+			expectEscape(t, analyzeConcurrentRaw(src), "Owner", tc.line, tc.col)
 		})
 	}
 }
@@ -81,8 +81,8 @@ func TestScopeBinding_TaskHandedToAnotherTaskLeaves(t *testing.T) {
 		name, params, call string
 		col                int
 	}{
-		{"Actor.new", "owner: ActorOwner", "Actor.new(owner, t)", 30},
-		{"named arguments", "owner: ActorOwner", "Actor.new(initial_state: t, owner:)", 38},
+		{"Actor.new", "owner: Owner", "Actor.new(owner, t)", 30},
+		{"named arguments", "owner: Owner", "Actor.new(initial_state: t, owner:)", 38},
 		{"Emitter.emit", "out: Emitter<Task<Int>>", "Emitter.emit(out, t)", 31},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -117,10 +117,10 @@ end`
 	}
 }
 
-// The scope passes to a function that takes a TaskOwner, and a task of a
+// The owner passes to a function that takes an `Owner`, and a task of a
 // Unit body started on it may be discarded: neither is an escape.
 func TestScopeBinding_PassingTheScopeIsNoEscape(t *testing.T) {
-	src := scopeBindingImports + `fn start(owner: TaskOwner)
+	src := scopeBindingImports + `fn start(owner: Owner)
     _ = Task.spawn(owner, fn -> Unit)
 end
 

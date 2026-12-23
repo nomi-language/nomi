@@ -1,8 +1,6 @@
 //# Streams: values a task produces and the code that made the stream reads,
 //# one at a time. `Stream.new(owner, produce)` runs `produce` as a task
-//# under `owner`, an `ActorOwner`: a `concurrent` block's scope or a
-//# supervisor, and the
-//# producer hands each value over with `Emitter.emit`. `Stream.next` reads the
+//# under `owner`, such as a `concurrent` block's, and the producer hands each value over with `Emitter.emit`. `Stream.next` reads the
 //# next value, and a stream is an `Iter`, so `Iter.each` and the rest read
 //# it to its end. The producer runs at most `buffer` values ahead of its
 //# reader. `Stream.stop` cancels
@@ -16,7 +14,7 @@ import
     lists.List
     option.Option.{self, None, Some}
     streams::host.Queue
-    tasks.{ActorOwner, Task}
+    tasks.{Owner, Task}
     unit.Unit
 end
 
@@ -48,20 +46,20 @@ pub opaque struct Stream<T>
     // ends. Nothing is put on it.
     halt: Queue<Unit>
 
-    /// Runs `produce` as a task under `owner`, a supervisor or a
-    /// `concurrent` block's scope, and returns the stream at once.
+    /// Runs `produce` as a task under `owner`, a `concurrent`
+    /// block's or one `boot` made, and returns the stream at once.
     /// `produce` hands values to the stream with `Emitter.emit`, which waits
     /// while `buffer` values are unread. The stream ends when `produce`
     /// returns, once its values are read.
     ///
     /// A block stops its stream when its body finishes, so a reader that
-    /// leaves values unread does not hold the block open. A supervisor
-    /// stops it when the program drains. A trap in `produce` fails as any
+    /// leaves values unread does not hold the block open. An owner
+    /// from `Owner.new` stops it when the program drains. A trap in `produce` fails as any
     /// task of that owner fails: a block fails when its body finishes, and
-    /// a supervisor applies its restart rule, which runs `produce` again
+    /// an owner from `Owner.new` applies its restart rule, which runs `produce` again
     /// from the start. The values emitted before the trap are still read.
     /// Under `Restart.Permanent`, `produce` starts again each time it
-    /// returns, so give a stream's supervisor `Temporary` or `Transient`.
+    /// returns, so give a stream's owner `Temporary` or `Transient`.
     /// On an owner that has ended, `produce` never runs and the stream is
     /// empty.
     //! numbers =
@@ -75,14 +73,10 @@ pub opaque struct Stream<T>
     //!
     //! assert numbers == [1, 2, 3]
     //
-    pub fn new(
-        owner:   ActorOwner,
-        buffer:  PositiveInt = 16,
-        produce: (Emitter<T>) -> Unit,
-    ) -> Stream<T>
+    pub fn new(owner: Owner, buffer: PositiveInt = 16, produce: (Emitter<T>) -> Unit) -> Stream<T>
         stream: Stream<T> = Stream{values: Queue.new(buffer), halt: Queue.new(1)}
 
-        ActorOwner.serve(owner, Queue.closer(stream.halt), fn -> run(stream, produce), fn ->
+        Owner.serve(owner, Queue.closer(stream.halt), fn -> run(stream, produce), fn ->
             finish(stream)
         end)
 
@@ -165,7 +159,7 @@ pub opaque struct Emitter<T>
 end
 
 // The producer's task: `produce` until it returns or the stream is
-// stopped, which cancels it. A supervisor that runs the task again after a
+// stopped, which cancels it. An owner that runs the task again after a
 // stop finds the stream stopped and runs nothing.
 fn run<T>(stream: Stream<T>, produce: (Emitter<T>) -> Unit) -> Unit
     if not stopped?(stream) then

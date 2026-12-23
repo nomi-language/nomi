@@ -907,10 +907,9 @@ const (
 	// armTask is taskCall: every function of Task but the spawns, and
 	// std/actors/host's Slot.run.
 	armTask
-	// armOwner is ownerSpawn: a spawn on an owner, Task.spawn on a
-	// TaskOwner, std's internal Task.spawn_with_timeout on a block's Scope, a TaskPool's
-	// spawn_with_end, and a Supervisor's, a Scope's and a Closer's
-	// start_serving?.
+	// armOwner is ownerSpawn: a spawn on an Owner, Task.spawn and std's
+	// internal Task.spawn_with_timeout, Owner.spawn_with_end and
+	// Owner.start_serving?.
 	armOwner
 	// armReader is readerFromChunks.
 	armReader
@@ -930,17 +929,9 @@ var stdIntrinsicOwners = []struct {
 	{analysis.StdType{Module: "std/tasks", Name: "Task"}, armTask, nil},
 	// Every other Slot function takes the ordinary route.
 	{analysis.StdType{Module: "std/actors/host", Name: "Slot"}, armTask, []string{"run"}},
-	// `new_exact`, the host function under `new`, `flush` and `unfinished`
+	// std::jobs' runs, and `Owner.serve`. The other host functions of Owner
 	// take the ordinary route.
-	// std::jobs' runs.
-	{analysis.StdType{Module: "std/supervisors", Name: "TaskPool"}, armOwner, []string{"spawn_with_end"}},
-	// `ActorOwner.serve` for a Supervisor.
-	{analysis.StdType{Module: "std/supervisors", Name: "Supervisor"}, armOwner, []string{"start_serving?"}},
-	// `ActorOwner.serve` for a block's Scope.
-	{analysis.StdType{Module: "std/tasks", Name: "Scope"}, armOwner, []string{"start_serving?"}},
-	// `ActorOwner.serve` for `Actor.as_owner(actor)`, on the actor's
-	// Closer.
-	{analysis.StdType{Module: "std/tasks", Name: "Closer"}, armOwner, []string{"start_serving?"}},
+	{analysis.StdType{Module: "std/tasks", Name: "Owner"}, armOwner, []string{"spawn_with_end", "start_serving?"}},
 	// Every other Reader function takes the ordinary route.
 	{analysis.StdType{Module: "std/io", Name: "Reader"}, armReader, []string{"from_chunks", "from_text_chunks"}},
 }

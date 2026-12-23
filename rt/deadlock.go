@@ -49,13 +49,11 @@ const (
 	waitTask
 	// waitBlock is the end of a `concurrent` block, waiting for its tasks.
 	waitBlock
-	// waitSlot is a task waiting for a `max_running` slot.
-	waitSlot
 	// waitOnce is a `once` another task is forcing.
 	waitOnce
 	// waitReply is a call to an actor waiting for its answer (replyslot.go).
 	waitReply
-	// waitFlush is `TaskPool.flush`, which always could wake: see
+	// waitFlush is `Owner.flush`, which always could wake: see
 	// couldWake.
 	waitFlush
 	// waitMessage is an actor waiting for a message on its inbox
@@ -79,14 +77,12 @@ func (k waitKind) text() string {
 		return "waits for a task to end"
 	case waitBlock:
 		return "waits for the tasks of its concurrent block to end"
-	case waitSlot:
-		return "waits for a max_running slot"
 	case waitOnce:
 		return "waits for a once value another task is computing"
 	case waitReply:
 		return "waits for an actor to answer a call"
 	case waitFlush:
-		return "waits for a supervisor's work to finish"
+		return "waits for an owner's tasks to finish"
 	case waitMessage:
 		return "waits for a message to its actor"
 	case waitInboxRoom:
@@ -116,7 +112,7 @@ type wait struct {
 // of its queue (signals.go, queue.feedUntilClosed). Called with the registry's
 // lock held, which guards a queue's feeders.
 //
-// A flush always could: its supervisor's tasks may wait for a slot, a
+// A flush always could: its owner's tasks may wait for a
 // restart's backoff or a timer, which are not records' waits. It is a
 // record's wait only so the drain counts the task as parked.
 func (w *wait) couldWake() bool {
@@ -147,7 +143,7 @@ type taskRec struct {
 	// group is the supervisor a task runs under, directly or in a block one
 	// of its tasks opened, or nil.
 	group *supervisor
-	// inBody says the task has a slot and runs its body: its supervisor's
+	// inBody says the task runs its body: its supervisor's
 	// drain counts it (taskRegistry.settled).
 	inBody bool
 	// blocked says the task waits, on w.

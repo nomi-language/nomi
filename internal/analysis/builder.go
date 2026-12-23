@@ -4564,7 +4564,7 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 		// passes after BuildTypes/CheckTypes.
 		// The name a block binds (`concurrent scope`) is defined in that
 		// child scope, so only the body sees it; the checker gives it the
-		// block's `Scope` type (checkConcurrentBlock).
+		// block's `Owner` type (checkConcurrentBlock).
 		if n.Body != nil {
 			child := NewScope(scope)
 			setScopeSpan(child, n.Body.Line, n.Body.Col, n.Body.EndLine, n.Body.EndCol)

@@ -6,7 +6,7 @@ import
     std::http.{Request, Response}
     std::http::testing
     std::io
-    std::supervisors.Supervisor
+    std::tasks.Owner
     std::websocket.{self, WebSocket}
 end
 
@@ -15,7 +15,7 @@ pub struct App
 end
 
 pub fn boot() -> Result<App, String>
-    rooms = Supervisor.new()
+    rooms = Owner.new()
     Ok(App{room: Actor.new(rooms, {})})
 end
 
