@@ -9,9 +9,9 @@ wait. A signup shouldn't wait for the welcome email to be sent. A request
 shouldn't wait for its audit record to be written.
 
 For that work there is
-[the program's scope](/concurrency/#the-programs-scope), the one `boot`'s
-`Startup` holds. You start a task in it, your function returns, and the task keeps
-running.
+[the program's scope](/concurrency/#the-programs-scope), which `boot` gets
+from its `Startup`. You start a task in it, your function returns, and the
+task keeps running.
 
 ## Starting work in the background
 
@@ -66,13 +66,13 @@ was written.
   argument is the task's scope. There it was the block's, and here it is
   `App.scope`.
 - `_ =` means you are not keeping the task, so nothing will await it.
-- [`ConcurrentScope.flush`](/reference/concurrency/#concurrentscopeflush) waits until
-  every task in the scope has finished. It is here so the program doesn't end
+- [`ConcurrentScope.flush`](/reference/concurrency/#concurrentscopeflush)
+  waits until every task in the scope has finished. It is here so the program doesn't end
   before the audit is written.
 
-A function can use a block and the program's scope together. This one needs the customer
-and the price before it can respond, so it waits for those in a block. It
-doesn't need the audit, so that goes on `App.scope`:
+A function can use a block and the program's scope together. This one needs
+the customer and the price before it can respond, so it waits for those in a
+block. It doesn't need the audit, so that goes on `App.scope`:
 
 ```nomi-run
 import
@@ -245,7 +245,7 @@ does the program.
 When the program shuts down, `timer.every` lets the current run finish and
 then returns. If the worker has cleanup to do, put it in a `defer`.
 
-## Limiting and stopping a task
+## A time limit for a background task
 
 A background task has no time limit of its own. To give it one, use
 [`timer.with_timeout`](/concurrency/#a-time-limit) inside the task. The task
@@ -340,8 +340,8 @@ Suppose `signup` starts the welcome email on `App.scope`. A test calls
 test checks for the email right away, it fails. Adding a sleep makes the test
 slow, and it still fails when the machine is busy.
 
-Use `ConcurrentScope.flush` instead. It waits until the scope's tasks have finished,
-and no longer. Each test gets a scope of its own, which `Startup.new()`
+Use `ConcurrentScope.flush` instead. It waits until the scope's tasks have
+finished, and no longer. Each test gets a scope of its own, which `Startup.new()`
 carries, so one test's background work never runs into the next:
 
 ```nomi-run

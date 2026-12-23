@@ -164,17 +164,16 @@ the task has finished or is stopped. Here the scope is the block's, and
 `scope` is the name you use to refer to it.
 
 The compiler holds you to two rules. You must await or cancel every task you
-start, and a task can't be passed out of its block. Together they mean that
+keep in a name, and a task can't be passed out of its block. Together they mean that
 when the block ends, none of its tasks are still running.
 
 A function takes a scope when what it starts is still running after the
 call returns. `Task.spawn` returns right away and its task runs on, so you
 tell it which scope the task runs in.
 
-`Task.map` took no scope. Its tasks run only while you read its
-results, and they are all finished when the reading is done. Nothing is left
-for a scope to look after. That holds inside a `concurrent` block too:
-`Task.map` there doesn't use the block's scope.
+`Task.map` took no scope. It makes one of its own, which ends when you have
+read the results, so nothing is left running. That holds inside a
+`concurrent` block too: `Task.map` there doesn't use the block's scope.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
@@ -259,8 +258,8 @@ and `unreachable`
 A task that traps has *failed*. It stopped partway, so it has no result.
 
 `Task.await` has nothing to give you for a failed task, so it traps too. That
-trap stops the block, and then the function the block is in. If nothing handles it, the program
-ends with a report.
+trap stops the block, then the function the block is in, and so on outward.
+The program ends with a report.
 
 To handle a failed task instead, use
 [`Task.outcome`](/reference/tasks/#taskoutcome) in place of `Task.await`. It
@@ -327,7 +326,7 @@ All four mirrors are asked at the same time. `us` responds first, after
 calls are then stopped too. For the first two results, use `Iter.take(2)`
 in its place.
 
-`max_running: 4` makes sure all four are asked at once, whatever the machine.
+`max_running: 4` makes sure all four are asked at once on any machine.
 With `max_running: 1`, only the first mirror would be asked.
 
 <div class="tour-details">
@@ -471,8 +470,8 @@ Some work produces many values, one after another: pages of search results,
 notifications from a database, changes to a watched folder.
 
 Often you need no task for that. `fs.lines(path)` gives you a file's lines one
-at a time, and so does every lazy `Iter`: each value is made when you ask for
-it ([Files](/files/)).
+at a time ([Files](/files/)). Every lazy `Iter` works that way: each value is
+made when you ask for it.
 
 A [`Stream`](/reference/streams/) is for the case where a task should make
 the values while you handle them. You give it a function that makes the
@@ -554,7 +553,7 @@ one of its two places is free, so `fetch_pages` is never far ahead of the
 work. That makes it safe on a stream with no end, such as incoming
 connections.
 
-Some std functions give you a stream.
+Some standard library functions give you a stream.
 [`signals.stream`](/reference/signals/) is a stream of the signals the
 process receives, and a file watcher's `Watcher.events` is a stream of
 changes to files.
@@ -599,6 +598,7 @@ and [Background Work](/background-work/) runs tasks in it.
 | Several different results | `Task.spawn` and `Task.await` in a `concurrent` block |
 | The first result, or the first few | `Task.map` with `ordered: False` |
 | A time limit | `timer.with_timeout` |
+| To stop one task | `Task.cancel` |
 | Values from one task as it makes them | `Stream.new` |
 | State that changes while the program runs | An actor ([Shared State](/shared-state/)) |
 | Work that goes on after you return | A task on the program's scope ([Background Work](/background-work/)) |

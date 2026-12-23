@@ -52,11 +52,13 @@ end
 dbg line 19: Actor.get(App.hits, fn n -> n) = Ok(2)
 -->
 
-`Actor.new(scope, 0)` starts an actor whose state is `0`.
+`Actor.new` takes a scope and the first state. It starts an actor whose
+state is `0`.
 
 Like every task, an actor runs in a scope. Here it is
-[the program's scope](/concurrency/#the-programs-scope), which `boot`
-gets from `startup`, so the actor lasts as long as the program.
+[the program's scope](/concurrency/#the-programs-scope). `boot` gets it
+with `Startup.scope` and pipes it into `Actor.new`, so the actor lasts as
+long as the program.
 
 `boot` stores the actor in `App`, so any function can reach it as
 `App.hits`.
@@ -269,7 +271,7 @@ Those are all five ways to use an actor:
 | `Actor.wait` | `Ready({reply: ..., new_state: ...})` or `Wait` | Until the function returns `Ready` |
 | `Actor.send` | The new state | Not at all |
 
-The first four are named *calls*, because the caller waits.
+The first four are *calls*: the caller waits.
 
 There is one more difference between a call and a `send`. If the caller of a
 call is canceled while it waits, the call is dropped, and the state does not
@@ -551,8 +553,8 @@ Often something simpler will do:
 - A function running inside an actor must not call that same actor. It would
   wait for itself forever. Use `Actor.send_after` to send the actor a change
   from inside.
-- `Actor.send` normally returns right away. It waits only if the actor's
-  queue is full.
+- `Actor.send` normally returns right away. The actor's queue holds 64
+  changes, and `send` waits only while it is full.
 - If an actor stops while callers are waiting, they get `Err(Stopped)`.
 - A caller can be canceled after the actor replied but before the caller
   read the reply. That matters when the reply hands something out, such as
