@@ -57,7 +57,7 @@ func StreamQueueClosed(q StreamQueue) bool {
 	return q.c.isClosed()
 }
 
-// StreamQueueCloser is `Queue.closer(queue)`: the Closer `TaskScope.serve`
+// StreamQueueCloser is `Queue.closer(queue)`: the Closer `ConcurrentScope.serve`
 // takes, which closes the queue when the scope begins to end (served.go).
 func StreamQueueCloser(q StreamQueue) Closer {
 	return Closer{q: q.c}

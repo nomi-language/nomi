@@ -55,16 +55,16 @@ process.exit(0);
 // could deadlock.
 const program = `
 import
-  std::tasks.{Task, TaskScope}
+  std::tasks.Task
   std::duration.Duration
   std::timer
 end
 
 struct Config
-  work: TaskScope
+  work: ConcurrentScope
 end
 
-fn boot(scope: TaskScope) -> Result<Config, String>
+fn boot(scope: ConcurrentScope) -> Result<Config, String>
   Ok(Config{
       work: scope,
     })
@@ -90,7 +90,7 @@ fn main()
     Task.await(a) + Task.await(b)
   end
   _ = Task.spawn(Config.work, fn -> timer.sleep(Duration.milliseconds(10)))
-  TaskScope.flush(Config.work)
+  ConcurrentScope.flush(Config.work)
   dbg total
 end
 `

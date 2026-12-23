@@ -69,9 +69,10 @@ import
     resources.Release
     results.Infallible
     results.Result.{self, Err, Ok}
+    scopes.ConcurrentScope
     secret.Secret
     strings.String
-    tasks.{Task, TaskScope}
+    tasks.Task
     timer
     tls
     unit.Unit
@@ -2673,12 +2674,12 @@ end
 /// requests it took run to their end, for up to the server's
 /// `shutdown_timeout` and, on the program's scope, for up to five seconds,
 /// and then `serve` returns.
-pub fn serve(listener: Listener, handler: Handler, scope: TaskScope) -> Unit
+pub fn serve(listener: Listener, handler: Handler, scope: ConcurrentScope) -> Unit
     defer Listener.shutdown(listener)
     accept(listener, handler, scope)
 end
 
-fn accept(listener: Listener, handler: Handler, scope: TaskScope) -> Unit
+fn accept(listener: Listener, handler: Handler, scope: ConcurrentScope) -> Unit
     case host.next(listener.handle)
         Some(incoming) ->
             _ = Task.spawn(scope, fn -> answer(listener, incoming, handler))
@@ -5535,7 +5536,7 @@ end
 
 // Starts a task of scope's block for each request listener takes, until it
 // shuts down. The block waits for them at its end.
-fn take_requests(scope: TaskScope, listener: Listener, handler: Handler) -> Unit
+fn take_requests(scope: ConcurrentScope, listener: Listener, handler: Handler) -> Unit
     case host.next(listener.handle)
         Some(incoming) ->
             _ = Task.spawn(scope, fn -> answer(listener, incoming, handler))

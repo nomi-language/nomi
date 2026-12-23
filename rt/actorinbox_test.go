@@ -179,7 +179,7 @@ func TestActorInbox_PutAfterQueuesOnTheClockAndDropsOnClose(t *testing.T) {
 	})
 }
 
-// TestActorInbox_TheCloserClosesTheInbox: the Closer `TaskScope.serve` takes
+// TestActorInbox_TheCloserClosesTheInbox: the Closer `ConcurrentScope.serve` takes
 // closes this inbox, and so does a drain it was hooked to.
 func TestActorInbox_TheCloserClosesTheInbox(t *testing.T) {
 	in := newInbox(1)

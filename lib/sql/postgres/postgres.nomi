@@ -28,7 +28,6 @@ import
     std::actors.{self, Actor}
     std::sql.{self, Conn, Dialect, Row, Statement}
     std::streams.{Emitter, Stream}
-    std::tasks.TaskScope
     postgres
     postgres::config
     postgres::pooled.{self, Db, Level}
@@ -57,7 +56,7 @@ end
 /// (`Actor.as_scope`), so as its scope ends they close just before the pool,
 /// after every actor started before them: a worker's `stopped` function
 /// can still run statements on it.
-pub fn pool(scope: TaskScope, url: String) -> Conn
+pub fn pool(scope: ConcurrentScope, url: String) -> Conn
     PgConn{db: pooled.pool(scope, config.parse(url)), level: None}
 end
 
@@ -67,7 +66,7 @@ end
 /// another task sends through the connection meanwhile waits for it;
 /// inside the transaction, use the `Conn` its body was handed. What a
 /// temporary table needs, since it lives on one connection.
-pub fn connect(scope: TaskScope, url: String) -> Result<Conn, sql.Error>
+pub fn connect(scope: ConcurrentScope, url: String) -> Result<Conn, sql.Error>
     parsed = config.parse(url) |> try Result.map_err(fn message -> sql.Error.Connection{message:})
     Ok(PgConn{db: try pooled.single(scope, parsed), level: None})
 end
@@ -123,7 +122,7 @@ pub opaque struct Listener
     /// notifications it holds. Call it once per listener. `Stream.stop`
     /// ends it at once, and so does its scope ending.
     pub fn stream(
-        scope:    TaskScope,
+        scope:    ConcurrentScope,
         listener: Listener,
         buffer:   PositiveInt = 16,
     ) -> Stream<Result<Notification, sql.Error>>
@@ -177,7 +176,7 @@ derive Equatable for Notification
 /// of its own in `scope`, opened now: an unreachable server is
 /// `Err(.Connection)`. A notification sent on the channel from then on
 /// waits for the listener's next `wait`, in the order they were sent.
-pub fn listen(scope: TaskScope, url: String, channel: String) -> Result<Listener, sql.Error>
+pub fn listen(scope: ConcurrentScope, url: String, channel: String) -> Result<Listener, sql.Error>
     parsed = config.parse(url) |> try Result.map_err(fn message -> sql.Error.Connection{message:})
     link = try wire.open(scope, parsed)
 

@@ -111,6 +111,7 @@ const referenceItems = [
 		'resources',
 		'results',
 		'reverse',
+		'scopes',
 		'secret',
 		'sessions',
 		'sets',

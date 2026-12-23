@@ -209,7 +209,7 @@ func blockScopeHost(_ *Machine, _ ir.Pos, args []any) (any, error) {
 
 // closeBlockHost ends a block: it cancels what is still running and waits
 // for it. Unless a failure is leaving the block (scopeValue.failed), the
-// scope first lets the tasks `_ = Task.spawn` and `TaskScope.start_serving?`
+// scope first lets the tasks `_ = Task.spawn` and `ConcurrentScope.start_serving?`
 // started finish (rt.ScopeFinish).
 func closeBlockHost(m *Machine, pos ir.Pos, args []any) (any, error) {
 	block, err := blockOperand("concurrent.end", args)

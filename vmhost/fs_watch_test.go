@@ -15,10 +15,10 @@ import (
 // which traps when none comes.
 const fsWatchApp = `
 struct App
-    watchers: TaskScope
+    watchers: ConcurrentScope
 end
 
-fn boot(scope: TaskScope) -> Result<App, String>
+fn boot(scope: ConcurrentScope) -> Result<App, String>
     Ok(App{
         watchers: scope,
     })
@@ -34,7 +34,6 @@ const fsWatchImports = `    std::duration.Duration
     std::fs.{self, Event, Watcher}
     std::io
     std::streams.Stream
-    std::tasks.TaskScope
     std::timer
 `
 

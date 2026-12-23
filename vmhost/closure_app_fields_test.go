@@ -12,15 +12,15 @@ import (
 // share: a field to replace, functions that read it and a task.
 const closureAppFieldsHeader = `import
     std::io
-    std::tasks.{Task, TaskScope}
+    std::tasks.Task
 end
 
 struct App
     label:   String
-    workers: TaskScope
+    workers: ConcurrentScope
 end
 
-fn boot(scope: TaskScope) -> Result<App, String>
+fn boot(scope: ConcurrentScope) -> Result<App, String>
     Ok(App{label: "base", workers: scope})
 end
 

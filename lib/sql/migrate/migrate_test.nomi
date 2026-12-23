@@ -1,7 +1,7 @@
 import
     std::fs
     std::sql.{self, Conn, Row, Sql, Statement}
-    std::tasks.{Task, TaskScope}
+    std::tasks.Task
     migrate.{self, Error, Migration, Status}
     migrate::checksum
     postgres
@@ -31,7 +31,7 @@ fn on_each<T>(body: (Conn) -> Result<T, Error>) -> List<(String, Result<T, Error
 end
 
 // A database of the process's scratch Postgres server, in `scope`.
-fn scratch(scope: TaskScope) -> Result<Conn, sql.Error>
+fn scratch(scope: ConcurrentScope) -> Result<Conn, sql.Error>
     postgres.connect(scope, try postgres.scratch())
 end
 
@@ -341,7 +341,7 @@ end
 
 // Opens its own connection to url in `scope`, applies, and closes.
 fn apply_at(
-    scope:      TaskScope,
+    scope:      ConcurrentScope,
     url:        String,
     migrations: List<Migration>,
 ) -> Result<List<String>, Error>

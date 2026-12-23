@@ -906,8 +906,8 @@ const (
 	// armTask is taskCall: every function of Task but the spawns, and
 	// std/actors/host's Slot.run.
 	armTask
-	// armScope is scopeSpawn: a spawn on a TaskScope, Task.spawn and std's
-	// internal Task.spawn_with_timeout and TaskScope.start_serving?.
+	// armScope is scopeSpawn: a spawn on a `ConcurrentScope`, Task.spawn and std's
+	// internal Task.spawn_with_timeout and ConcurrentScope.start_serving?.
 	armScope
 	// armReader is readerFromChunks.
 	armReader
@@ -927,9 +927,9 @@ var stdIntrinsicOwners = []struct {
 	{analysis.StdType{Module: "std/tasks", Name: "Task"}, armTask, nil},
 	// Every other Slot function takes the ordinary route.
 	{analysis.StdType{Module: "std/actors/host", Name: "Slot"}, armTask, []string{"run"}},
-	// `TaskScope.serve`'s. The other host functions of TaskScope take the
+	// `ConcurrentScope.serve`'s. The other host functions of `ConcurrentScope` take the
 	// ordinary route.
-	{analysis.StdType{Module: "std/tasks", Name: "TaskScope"}, armScope, []string{"start_serving?"}},
+	{analysis.StdType{Module: "std/scopes", Name: "ConcurrentScope"}, armScope, []string{"start_serving?"}},
 	// Every other Reader function takes the ordinary route.
 	{analysis.StdType{Module: "std/io", Name: "Reader"}, armReader, []string{"from_chunks", "from_text_chunks"}},
 }

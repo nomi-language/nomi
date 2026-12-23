@@ -24,7 +24,6 @@ import
     std::io
     std::jobs.{self, Failure, Job, JobStore, Worker}
     std::sql.{self, Conn, Sql}
-    std::tasks.TaskScope
     std::timer
     sqlite
 end
@@ -35,7 +34,7 @@ struct App
     worker: Worker
 end
 
-fn boot(scope: TaskScope) -> Result<App, sql.Error>
+fn boot(scope: ConcurrentScope) -> Result<App, sql.Error>
     db = try sqlite.memory(scope)
     defer sql.close_quietly(db)
     try sqlite::jobs.install(db)

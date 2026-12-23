@@ -210,15 +210,15 @@ func scopeProgram(rest string) string {
 import
   std::duration.Duration
   std::io
-  std::tasks.{Task, TaskScope}
+  std::tasks.Task
   std::timer
 end
 
 struct Config
-  notify: TaskScope
+  notify: ConcurrentScope
 end
 
-fn boot(scope: TaskScope) -> Result<Config, String>
+fn boot(scope: ConcurrentScope) -> Result<Config, String>
   Ok(Config{notify: scope})
 end
 ` + rest
@@ -264,7 +264,7 @@ end
 	assertVirtualized(t, elapsed, "the 5s drain wait expiring on a 1h task")
 }
 
-// `TaskScope.flush` is the call that makes background work testable, so it is
+// `ConcurrentScope.flush` is the call that makes background work testable, so it is
 // the one most likely to run inside a bubble.
 func TestSynctestGroupWaitIsInstant(t *testing.T) {
 	src := scopeProgram(`
@@ -276,7 +276,7 @@ end
 fn main() -> Unit
   _ = Task.spawn(Config.notify, fn -> note(1))
   _ = Task.spawn(Config.notify, fn -> note(2))
-  TaskScope.flush(Config.notify)
+  ConcurrentScope.flush(Config.notify)
   io.print("flushed")
 end
 `)

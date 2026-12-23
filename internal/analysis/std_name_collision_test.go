@@ -31,9 +31,9 @@ end`
 }
 
 func TestConcurrentScope_StdTaskSpawnBesideNoUserTask_Errors(t *testing.T) {
-	src := `import std::tasks.{Task, TaskScope}
+	src := `import std::tasks.Task
 
-fn start(scope: TaskScope) -> Unit
+fn start(scope: ConcurrentScope) -> Unit
   t = Task.spawn(scope, fn -> 42)
   _ = Task.inspect(t)
 end`

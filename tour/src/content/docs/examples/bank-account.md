@@ -16,10 +16,7 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 //# operations never touch the balance together and there is nothing to
 //# lock.
 
-import
-    std::actors.Actor
-    std::tasks.TaskScope
-end
+import std::actors.Actor
 
 /// Why an operation is refused.
 pub enum Error
@@ -46,7 +43,7 @@ pub opaque type Account Actor<Option<Int>>
     /// A new account, not yet open, whose actor runs in `scope`: a
     /// `concurrent` block's or one `boot` makes. The account works
     /// until its scope ends, and an operation after that traps.
-    pub fn new(scope: TaskScope) -> Account
+    pub fn new(scope: ConcurrentScope) -> Account
         Account(Actor.new(scope, None))
     end
 

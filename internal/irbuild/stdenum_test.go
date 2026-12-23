@@ -302,7 +302,7 @@ func stdEnumGatesABoundSignature(s *stdEnumSpec, programs []corpusFile) (string,
 		if !named {
 			continue
 		}
-		// `tasks.TaskScope.flush` -> `TaskScope`. The receiver is
+		// `scopes.ConcurrentScope.flush` -> `ConcurrentScope`. The receiver is
 		// the middle segment of a std key; a free function has two segments and
 		// yields "", which no corpus mention can match.
 		parts := strings.Split(key, ".")

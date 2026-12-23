@@ -21,7 +21,6 @@ const stdDispatchProgram = `import
     std::io
     std::sql.{self, Conn, Dialect, Row, Sql, Statement}
     std::sql::testing.{self, Fake}
-    std::tasks.TaskScope
 end
 
 struct Wrapped
@@ -58,7 +57,7 @@ impl Conn for Wrapped
     end
 end
 
-fn opened(scope: TaskScope) -> Result<Wrapped, sql.Error>
+fn opened(scope: ConcurrentScope) -> Result<Wrapped, sql.Error>
     Ok(Wrapped{inner: Fake.new(scope, answer: testing.conformance_answer)})
 end
 
@@ -130,11 +129,10 @@ func TestDispatchInst_AStdModulesAskReachesAnImplementorInAFileLoweredOnItsOwn(t
     std::io
     std::sql
     std::sql::testing.{self, Fake}
-    std::tasks.TaskScope
     wrapped.Wrapped
 end
 
-fn opened(scope: TaskScope) -> Result<Wrapped, sql.Error>
+fn opened(scope: ConcurrentScope) -> Result<Wrapped, sql.Error>
     Ok(Wrapped{inner: Fake.new(scope, answer: testing.conformance_answer)})
 end
 

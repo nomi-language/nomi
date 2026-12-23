@@ -277,30 +277,27 @@ dbg line 42: Response.text(Router.serve(router, testing.form_request(.Post, "/us
 ## Serving
 
 `http.listen` binds the server's address, and `http.serve` serves each
-request as a task of a [`TaskScope`](/background-work/). A handler's task stops
+request as a task of a [`ConcurrentScope`](/background-work/). A handler's task stops
 if the client goes away.
 When the program shuts down, at a signal or when `main` returns, the
 server stops accepting at once, and the requests it already took have up
 to five seconds to finish:
 
 ```nomi-run compile-only
-import
-    std::http.{self, Request, Response, Route, Router, Server}
-    std::tasks.TaskScope
-end
+import std::http.{self, Request, Response, Route, Router, Server}
 
 struct App
-    background: TaskScope
+    scope: ConcurrentScope
 end
 
-fn boot(scope: TaskScope) -> Result<App, String>
-    Ok(App{background: scope})
+fn boot(scope: ConcurrentScope) -> Result<App, String>
+    Ok(App{scope:})
 end
 
 fn main() -> Result<Unit, http.Error>
     router = try Router.new([Route.to_with("GET /users/{id}", show)])
     listener = try http.listen(Server{address: ":8080"})
-    http.serve(listener, Router.handler(router), App.background)
+    http.serve(listener, Router.handler(router), App.scope)
     Ok(Unit)
 end
 
@@ -718,22 +715,21 @@ and broadcast to them:
 import
     std::actors.Actor
     std::http.{self, Request, Response, Server}
-    std::tasks.TaskScope
     std::websocket.{self, WebSocket}
 end
 
 struct App
-    background: TaskScope
-    members:    Actor<Map<Int, WebSocket>>
+    scope:   ConcurrentScope
+    members: Actor<Map<Int, WebSocket>>
 end
 
-fn boot(scope: TaskScope) -> Result<App, String>
-    Ok(App{background: scope, members: Actor.new(scope, {})})
+fn boot(scope: ConcurrentScope) -> Result<App, String>
+    Ok(App{scope:, members: Actor.new(scope, {})})
 end
 
 fn main() -> Result<Unit, http.Error>
     listener = try http.listen(Server{address: ":8080"})
-    http.serve(listener, chat, App.background)
+    http.serve(listener, chat, App.scope)
     Ok(Unit)
 end
 

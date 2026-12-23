@@ -86,15 +86,15 @@ func TestDefer_ACleanupCutShortByABoundLeavesEarlierOnesRunning(t *testing.T) {
     std::actors.Turn.{self, Wait}
     std::duration.Duration
     std::io
-    std::tasks.{Task, TaskScope}
+    std::tasks.Task
     std::timer
 end
 
 struct Config
-    workers: TaskScope
+    workers: ConcurrentScope
 end
 
-fn boot(scope: TaskScope) -> Result<Config, String>
+fn boot(scope: ConcurrentScope) -> Result<Config, String>
     Ok(Config{workers: scope})
 end
 
@@ -248,15 +248,15 @@ func TestDefer_ASupervisedTasksCleanupWaitsUntilTheDrainEnds(t *testing.T) {
     std::actors.Turn.{self, Wait}
     std::duration.Duration
     std::io
-    std::tasks.{Task, TaskScope}
+    std::tasks.Task
     std::timer
 end
 
 struct Config
-    workers: TaskScope
+    workers: ConcurrentScope
 end
 
-fn boot(scope: TaskScope) -> Result<Config, String>
+fn boot(scope: ConcurrentScope) -> Result<Config, String>
     Ok(Config{workers: scope})
 end
 

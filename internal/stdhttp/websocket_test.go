@@ -10,17 +10,17 @@ import std::http.{Headers, Listener, Request, Response, Server}
 import std::io
 import std::log.Logger
 import std::duration.Duration
-import std::tasks.{Task, TaskScope}
+import std::tasks.Task
 import std::timer
 import std::tls.{Certificate, ClientConfig, Roots, ServerConfig}
 import std::url.Url
 import std::websocket.{self, AcceptOptions, ConnectOptions, Message, WebSocket}
 
 struct App
-    web: TaskScope
+    web: ConcurrentScope
 end
 
-fn boot(scope: TaskScope) -> Result<App, String>
+fn boot(scope: ConcurrentScope) -> Result<App, String>
     Ok(App{web: scope})
 end
 

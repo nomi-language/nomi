@@ -67,22 +67,22 @@ end`, "Task<T>", "Job.Running{task: t}"},
         Some(Task.spawn(scope, fn -> 1))
     end
 end`, "Task<T>", "(Task.spawn"},
-		{"the scope", `fn f() -> Option<TaskScope>
+		{"the scope", `fn f() -> Option<ConcurrentScope>
     concurrent scope
         Some(scope)
     end
-end`, "TaskScope", "(scope)"},
+end`, "ConcurrentScope", "(scope)"},
 		{"in a list", `fn f() -> List<Option<Task<Int>>>
     concurrent scope
         t = Task.spawn(scope, fn -> 1)
         [Some(t)]
     end
 end`, "Task<T>", "[Some(t)]"},
-		{"in a tuple", `fn f() -> (Int, Option<TaskScope>)
+		{"in a tuple", `fn f() -> (Int, Option<ConcurrentScope>)
     concurrent scope
         (1, Some(scope))
     end
-end`, "TaskScope", "(1, Some(scope))"},
+end`, "ConcurrentScope", "(1, Some(scope))"},
 		{"returned from the block", `fn f(early: Bool) -> Option<Task<Int>>
     n =
         concurrent scope
@@ -106,12 +106,12 @@ end`, "Task<T>", "u\n    end"},
         u
     end
 end`, "Task<T>", "u\n    end"},
-		{"a name bound to Some of the scope", `fn f() -> Option<TaskScope>
+		{"a name bound to Some of the scope", `fn f() -> Option<ConcurrentScope>
     concurrent scope
         u = Some(scope)
         u
     end
-end`, "TaskScope", "u\n    end"},
+end`, "ConcurrentScope", "u\n    end"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := captureImports + tc.src
@@ -125,9 +125,9 @@ end`, "TaskScope", "u\n    end"},
 // block, as a bare one does.
 func TestTaskLifetime_AVariantHandedToAnotherTaskLeaves(t *testing.T) {
 	for _, tc := range []struct{ name, param, call, what, at string }{
-		{"Actor.new of Some(t)", "other: TaskScope", "Actor.new(other, Some(t))", "Task<T>", "(t))"},
+		{"Actor.new of Some(t)", "other: ConcurrentScope", "Actor.new(other, Some(t))", "Task<T>", "(t))"},
 		{"Emitter.emit of Ok(t)", "out: Emitter<Result<Task<Int>, String>>", "Emitter.emit(out, Ok(t))", "Task<T>", "(t))"},
-		{"Emitter.emit of Some(scope)", "out: Emitter<Option<TaskScope>>", "Emitter.emit(out, Some(scope))", "TaskScope", "(scope))"},
+		{"Emitter.emit of Some(scope)", "out: Emitter<Option<ConcurrentScope>>", "Emitter.emit(out, Some(scope))", "ConcurrentScope", "(scope))"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := captureImports + `fn f(` + tc.param + `) -> Unit
@@ -164,8 +164,8 @@ fn f() -> Later
     concurrent scope
         .Run(fn -> Task.spawn(scope, fn -> 2))
     end
-end`, "TaskScope", "scope", "fn -> Task.spawn(scope, fn -> 2))"},
-		{"Actor.new of Some of a lambda", `fn f(other: TaskScope) -> Unit
+end`, "ConcurrentScope", "scope", "fn -> Task.spawn(scope, fn -> 2))"},
+		{"Actor.new of Some of a lambda", `fn f(other: ConcurrentScope) -> Unit
     concurrent scope
         t = Task.spawn(scope, fn -> 1)
         _ = Actor.new(other, Some(fn -> Task.await(t)))

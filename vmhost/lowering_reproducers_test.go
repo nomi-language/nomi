@@ -1044,14 +1044,14 @@ end
 		name: "gapTaskSpawnNamedArg",
 		src: `import
     std::io
-    std::tasks.{Task, TaskScope}
+    std::tasks.Task
 end
 
 struct App
-    work: TaskScope
+    work: ConcurrentScope
 end
 
-fn boot(scope: TaskScope) -> Result<App, String>
+fn boot(scope: ConcurrentScope) -> Result<App, String>
     Ok(App{work: scope})
 end
 

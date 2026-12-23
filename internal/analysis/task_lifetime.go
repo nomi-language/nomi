@@ -21,9 +21,9 @@ const TaskNotSettledCode = "task-not-settled"
 const UnreadBatchCode = "unread-batch"
 
 // EscapesBlockCode tags Rule 3's error: a `Task<T>` a
-// `concurrent` block owns, or the block's own `TaskScope`, leaves it, or a
+// `concurrent` block owns, or the block's own `ConcurrentScope`, leaves it, or a
 // function that captures one does.
-// Args holds what leaves, `Task<T>` or `TaskScope`, and for a function then the
+// Args holds what leaves, `Task<T>` or `ConcurrentScope`, and for a function then the
 // name of the handle or the scope it captures.
 const EscapesBlockCode = "escapes-block"
 
@@ -46,13 +46,13 @@ const EscapesBlockCode = "escapes-block"
 //	value is the error, whose message says to await the task or have its
 //	body handle its result and return `Unit`. A name bound from a
 //	`Task.spawn` of such a body on the program's scope, an app field read
-//	(`Config.background`) or `boot`'s own scope parameter inside `boot`, is
+//	(`Config.scope`) or `boot`'s own scope parameter inside `boot`, is
 //	no handle the region settles either: the scope runs the task to its
 //	end, and the task has no result to lose. A scope in any other name or
 //	parameter may be a block's, so there the handle is settled as any
 //	other.
 //
-//	Rule 3: a value the block owns, a `Task<T>` it spawned or the `TaskScope`
+//	Rule 3: a value the block owns, a `Task<T>` it spawned or the `ConcurrentScope`
 //	it binds (`concurrent scope`), a function that captures one, or any
 //	composite containing one, cannot escape the block. It escapes as the
 //	block's tail, as the value of a `return` or a `break` in it, and as
@@ -71,13 +71,13 @@ const EscapesBlockCode = "escapes-block"
 //	above, eachPart), and each whose recorded type holds a `Task`
 //	in a tuple, a list, a struct's field or a variant's payload
 //	(heldIn), is the EscapesBlockCode error `"Task<T> cannot escape
-//	its enclosing concurrent block"`, or `TaskScope`'s, and for a function
+//	its enclosing concurrent block"`, or `ConcurrentScope`'s, and for a function
 //	``"this function captures `scope`, which cannot escape its enclosing
 //	concurrent block"``, or the task's. A capturing function used inside
 //	the block, passed to `Iter.each` or to `Task.spawn`, does not leave it.
-//	The type of an `TaskScope` says nothing of whose it is, so one leaves only
+//	The type of a `ConcurrentScope` says nothing of whose it is, so one leaves only
 //	by the names and literals above, never by a value's type.
-//	A function that lends its block's scope (`fn group<T>(body: (TaskScope) -> T) -> T`)
+//	A function that lends its block's scope (`fn group<T>(body: (ConcurrentScope) -> T) -> T`)
 //	cannot judge its own block's value, a `T`, so each use of it is judged
 //	instead, by the lambda passed and by what `T` is there (checkLent).
 //
@@ -166,7 +166,7 @@ func (tl *taskLifetime) checkRegion(region ast.Node, result bool) []taskBinding 
 }
 
 // escape is what a value leaving a block carries out of it of what the
-// block owns: what, `Task<T>` or `TaskScope`, or "" for nothing. When the value
+// block owns: what, `Task<T>` or `ConcurrentScope`, or "" for nothing. When the value
 // carries it in a function that captures it, fn is set, name is the
 // handle's or the scope's name, and at is the function value, or the name
 // bound to it, that leaves.
@@ -202,7 +202,7 @@ func (tl *taskLifetime) checkLeaving(body *ast.Block, scope *Symbol, name string
 		}
 	}
 	if scope != nil {
-		owned[scope] = escape{what: "TaskScope", name: name}
+		owned[scope] = escape{what: "ConcurrentScope", name: name}
 	}
 	found := false
 	tl.bindCarriers(body, owned)
@@ -233,9 +233,9 @@ func (tl *taskLifetime) checkLeaving(body *ast.Block, scope *Symbol, name string
 		}
 		if esc.fn {
 			e.Args = append(e.Args, esc.name)
-			if esc.what == "TaskScope" {
+			if esc.what == "ConcurrentScope" {
 				e.Message = fmt.Sprintf("this function captures `%s`, which %s", esc.name, refusal)
-				e.Hints = []string{fmt.Sprintf("a task started on `%s` after the block has ended is canceled; start the work inside the block, or take a `TaskScope` that outlives it", esc.name)}
+				e.Hints = []string{fmt.Sprintf("a task started on `%s` after the block has ended is canceled; start the work inside the block, or take a `ConcurrentScope` that outlives it", esc.name)}
 			} else {
 				e.Message = fmt.Sprintf("this function captures the task `%s`, which %s", esc.name, refusal)
 				e.Hints = []string{fmt.Sprintf("await `%s` inside the block and capture its result", esc.name)}
@@ -247,8 +247,8 @@ func (tl *taskLifetime) checkLeaving(body *ast.Block, scope *Symbol, name string
 }
 
 // checkLent applies Rule 3 where a function lends a scope: one that takes a
-// function of a `TaskScope` and answers what it answers, as `fn group<T>(body:
-// (TaskScope) -> T) -> T` does, whose block's value is a `T` that its own body
+// function of a `ConcurrentScope` and answers what it answers, as `fn group<T>(body:
+// (ConcurrentScope) -> T) -> T` does, whose block's value is a `T` that its own body
 // cannot judge. fn names such a function, called by call or, for a nil
 // call, used as a value, and the type arguments the checker
 // instantiated it at (CallTypeArgs) say what `T` is here: one that holds a
@@ -321,7 +321,7 @@ func (tl *taskLifetime) lentBy(fn ast.Node, ref *Symbol) map[string]bool {
 }
 
 // checkLentLambda checks the body of lambda, an argument of a call that
-// lends a scope, when one of its parameters is a `TaskScope`, and reports
+// lends a scope, when one of its parameters is a `ConcurrentScope`, and reports
 // whether something leaves it.
 func (tl *taskLifetime) checkLentLambda(lambda *ast.Lambda, refusal string) bool {
 	ft, ok := resolveTypeVar(tl.fa.ExprTypes[lambda]).(*FuncType)
@@ -338,7 +338,7 @@ func (tl *taskLifetime) checkLentLambda(lambda *ast.Lambda, refusal string) bool
 }
 
 // lentTypeParams is the type parameters of the signature ft that carry what
-// a function given a `TaskScope` answers: `T` of `body: (TaskScope) -> T`, wherever
+// a function given a `ConcurrentScope` answers: `T` of `body: (ConcurrentScope) -> T`, wherever
 // that function type stands in a parameter, a struct's field and a
 // variant's payload included.
 func lentTypeParams(ft *FuncType) map[string]bool {
@@ -437,7 +437,7 @@ func (tl *taskLifetime) bindCarriers(body *ast.Block, owned map[*Symbol]escape) 
 			return false
 		case *ast.Binding:
 			_, isFunc := resolveTypeVar(tl.fa.ExprTypes[node.Value]).(*FuncType)
-			if esc := tl.escapee(node.Value, owned); isFunc && esc.fn || !esc.fn && esc.what == "TaskScope" {
+			if esc := tl.escapee(node.Value, owned); isFunc && esc.fn || !esc.fn && esc.what == "ConcurrentScope" {
 				if sym := tl.fa.Definitions[Pos{Line: node.Line, Col: node.Col}]; sym != nil {
 					owned[sym] = esc
 				}
@@ -736,7 +736,7 @@ func (tl *taskLifetime) handleCall(value ast.Node) *ast.Call {
 	return call
 }
 
-// programScope reports whether scope, an expression of type `TaskScope`, is
+// programScope reports whether scope, an expression of type `ConcurrentScope`, is
 // the program's own by where it is read from: an app field
 // (FileAnalysis.AppReads), since `boot` has no other scope to store there,
 // or an entry boot's parameter, read in that boot.
@@ -1313,7 +1313,7 @@ func (tl *taskLifetime) calleeSymbol(fn ast.Node) *Symbol {
 //     heldIn finds by its type when it holds a handle, and
 //     does not when it holds a function that captures one.
 //   - The block's scope in a value a call answers (`keep(scope)`): the
-//     type `TaskScope` does not say whose it is. A task started on it once
+//     type `ConcurrentScope` does not say whose it is. A task started on it once
 //     the block has ended is canceled.
 //   - A `|>` pipe expression whose post-pipe value is a Task — e.g.
 //     `concurrent { Task.spawn(fn -> 42) |> some_transform }`. The pipe is a

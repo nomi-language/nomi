@@ -9,14 +9,14 @@ const unixHTTPProgram = `import std::fs
 import std::http.{self, Body, Client, ClientOptions, Listener, Request, Response, Server, Transport}
 import std::io
 import std::net
-import std::tasks.{Task, TaskScope}
+import std::tasks.Task
 import std::url.Url
 
 struct App
-    web: TaskScope
+    web: ConcurrentScope
 end
 
-fn boot(scope: TaskScope) -> Result<App, String>
+fn boot(scope: ConcurrentScope) -> Result<App, String>
     Ok(App{web: scope})
 end
 

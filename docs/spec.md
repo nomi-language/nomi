@@ -1559,7 +1559,7 @@ A struct literal names each field: `User{name: "Ada", age: 36}`. A field
 whose value is a binding of the same name may be punned: `User{name:, age:}`
 is `User{name: name, age: age}`, and punned and named fields mix. A struct
 has no positional construction. The name must be a struct's (or a
-struct-shaped variant's, `Shape.Rect{...}`): std::tasks's `TaskScope{}` is `` `TaskScope` is
+struct-shaped variant's, `Shape.Rect{...}`): std::scopes' `ConcurrentScope{}` is `` `ConcurrentScope` is
 a host type, not a struct, so a struct literal cannot build it ``, and an
 enum or an interface is the same error. A distinct type over a struct, or
 over a subtype of one, is named in front of the struct's braces: for
@@ -4694,7 +4694,7 @@ Two `Type<T>` witnesses are equal when they name the same type, and hash by
 that type, so a witness can be a `Set` element or a `Map` key.
 
 These have no equality: a function, an `Iter`, and a handle to running state
-or to a resource outside the program. The handles are std's `Task`, `TaskScope`,
+or to a resource outside the program. The handles are std's `Task`, `ConcurrentScope`,
 `Actor`, `Stream` and `Emitter`; std::io's
 `Reader`, `Writer` and `File`; std::fs's `FileSystem`; std::process's `Child`
 and `Fake`; std::http's `Client`, `Exchange`, `Listener`, `Incoming`, `Mux`,
@@ -10408,7 +10408,7 @@ Every file outside the standard library starts with the imports in `std/prelude.
 - `Option` with `Some` and `None`, and `Result` with `Ok` and `Err`;
 - std's subtypes of the primitive and collection types (§4 *Subtypes*): `NonZeroInt`, `NonNegativeInt` and `PositiveInt`, the same three for `Float` and `Decimal` (`NonZeroFloat`, `PositiveDecimal`), `NonEmptyString`, `NonEmptyList`, `NonEmptyVector`, `NonEmptyMap`, `NonEmptySet`, and `NonEmptyRange`, `ClosedRange` and `BoundedRange`;
 - the interfaces `Add`, `Subtract`, `Multiply`, `Divide`, `Remainder`, `BitwiseAnd`, `BitwiseOr`, `BitwiseXor`, `BitwiseNot`, `ShiftLeft`, `ShiftRight`, `Averageable`, `Comparable`, `Contains`, `Debug`, `Discrete`, `Display`, `Distinct`, `Equatable`, `Hashable`, `Iter`, `Productable`, `Steppable`, `Struct`, `Summable` and `Variants`, `From` (§11 *Propagating with `try`*) and `OptionFrom` (§12 *OptionFrom*), and `Release` and `Commit` (§9 *Releasing resources*);
-- `Ordering`, `Type` and `Startup`;
+- `Ordering`, `Type` and `Startup`, and `ConcurrentScope` (§16 *`concurrent` and tasks*);
 - `Locale` (std::locale), and `Phrase` and `Noun` (§18 *Phrases*), so formatting a phrase needs no import.
 
 What it leaves out:
@@ -10648,12 +10648,12 @@ Taught in [App Fields](/app-fields/#the-basic-shape).
 
 #### Boot and `Startup`
 
-An entry file may declare a boot, a function that returns `Result<App, E>` for any struct `App` and any error type `E`. It has one of four forms, which take what the runtime passes it, a `Startup`, the program's `TaskScope` (§16 *The program's scope*), or both in this order:
+An entry file may declare a boot, a function that returns `Result<App, E>` for any struct `App` and any error type `E`. It has one of four forms, which take what the runtime passes it, a `Startup`, the program's `ConcurrentScope` (§16 *The program's scope*), or both in this order:
 
 - `fn boot() -> Result<App, E>`
 - `fn boot(startup: Startup) -> Result<App, E>`
-- `fn boot(scope: TaskScope) -> Result<App, E>`
-- `fn boot(startup: Startup, scope: TaskScope) -> Result<App, E>`
+- `fn boot(scope: ConcurrentScope) -> Result<App, E>`
+- `fn boot(startup: Startup, scope: ConcurrentScope) -> Result<App, E>`
 
 Boot builds the application value and returns it in `Ok`, or returns `Err` when the program cannot start. A boot that cannot fail still returns a `Result`, so adding a step that can fail does not change its signature. The struct in the `Ok` of an entry boot is an **application type**. Its name is not reserved and it needs no impl. A boot may also return an anonymous record (`fn boot() -> Result<{n: Int}, String>`); its fields are published, but no read can name them.
 
@@ -10668,7 +10668,7 @@ end
 
 Startup is not ambient. Boot passes what helpers need as ordinary arguments, and a test builds one as an ordinary struct (`Startup{args: ["-v"]}`). The runtime passes the process's `Startup` to a boot that takes it. The parameter may have a default, `startup: Startup = Startup{}`; the runtime always passes the real one, so the default serves only a `group`'s `boot` line that passes none (§17 *Groups*).
 
-The `TaskScope` is where work that outlives the call that starts it runs. The runtime makes it before it calls boot, and it lasts until the program has shut down. Boot starts the program's actors on it, passes it to a helper that needs one, and keeps it in an application field for the functions that start background work. It is no field of `Startup`, so a `Startup` stays data a test can write.
+The `ConcurrentScope`, also in the prelude, is where work that outlives the call that starts it runs. The runtime makes it before it calls boot, and it lasts until the program has shut down. Boot starts the program's actors on it, passes it to a helper that needs one, and keeps it in an application field for the functions that start background work. It is no field of `Startup`, so a `Startup` stays data a test can write.
 
 ```nomi
 import std::io
@@ -10690,7 +10690,7 @@ The boot's signature is checked:
 
 | Violation | Error |
 |---|---|
-| Any parameters but none, one `Startup`, one `TaskScope`, or both in that order | `` boot takes no parameter, `startup: Startup`, `scope: TaskScope`, or both in that order, and returns the application struct in a Result: `fn boot(startup: Startup, scope: TaskScope) -> Result<App, E>` `` |
+| Any parameters but none, one `Startup`, one `ConcurrentScope`, or both in that order | `` boot takes no parameter, `startup: Startup`, `scope: ConcurrentScope`, or both in that order, and returns the application struct in a Result: `fn boot(startup: Startup, scope: ConcurrentScope) -> Result<App, E>` `` |
 | A result that is not a `Result` of a struct | `` boot must return `Result<App, E>`: the application struct, or the error that stops the program `` |
 | `fn boot` in a file with no `fn main` | `` `boot` belongs in an entry file, one that defines `fn main`; a `group` names an entry's boot with `boot entry.boot(startup)` `` |
 | A call of boot outside a test, or a reference to it as a value | `` entry-point boot cannot be called or captured as an ordinary function; a `group` calls it on its `boot` line, and a test may call it to check the Result it returns `` |
@@ -10809,7 +10809,7 @@ Every task, actor and stream runs in a scope and cannot outlive it. The call tha
 
 Taught in [Concurrency](/concurrency/#different-things-at-once).
 
-`concurrent` and a name on one line, a body below it and `end`, is a block expression that opens a scope. `concurrent scope` binds `scope`, in the body only, to the block's `TaskScope` from `std::tasks`, the value the block's tasks, actors and streams are started on. The name is the author's choice, and a nested block names its own. A `concurrent` with no name is the error `` a concurrent block names its scope: `concurrent scope` ``. The block's value is its last expression. `concurrent` is an ordinary name anywhere else, so a binding named `concurrent` read at the end of a line goes in parentheses. Every task of the block has finished or been canceled before control leaves the block.
+`concurrent` and a name on one line, a body below it and `end`, is a block expression that opens a scope. `concurrent scope` binds `scope`, in the body only, to the block's `ConcurrentScope`, a prelude type that `std::scopes` declares, the value the block's tasks, actors and streams are started on. The name is the author's choice, and a nested block names its own. A `concurrent` with no name is the error `` a concurrent block names its scope: `concurrent scope` ``. The block's value is its last expression. `concurrent` is an ordinary name anywhere else, so a binding named `concurrent` read at the end of a line goes in parentheses. Every task of the block has finished or been canceled before control leaves the block.
 
 `return`, `try`, `break` and `continue` in the block mean what they mean in an `if`: `return` and `try` return from the enclosing function, lambda or test body, and `break` and `continue` act on the iteration around the block. Before control goes on, the block waits for the tasks it started with `_ =`, cancels the others that are unfinished and waits until they have stopped, and closes its actors and streams, as it does at its end (*Errors and cancellation*). In a task's body, which is a lambda, the four are the lambda's. A `defer` in the block runs before the block ends its tasks, whichever way control leaves.
 
@@ -10831,9 +10831,9 @@ end
 
 `Task.map(source, f, max_running: n)` runs `f` on each element of any `Iter`, each call a task, at most `n` at once. Without `max_running`, `n` is the number of CPUs the program may use, read at each call of `Task.map`. It takes no scope: it answers a lazy `Iter` of the results, and each walk of that runs its tasks in a block of its own, which ends with the walk. The results come in the source's order, or with `ordered: False` as the calls finish. The source is read in a task of its own, and only when there is room to start the element's call. A reader that stops early cancels the calls still running. Since nothing runs until the results are read, and `Iter.run()` reads them for a walk run only for what its calls do, `_ = Task.map(...)` is an error, and so is one that ends a lambda passed where the function's result is `Unit`. `Task.map_ok` reads every result of an `f` that answers a `Result`, and answers `Ok` with the values in order or the first `Err` to arrive, after canceling the rest. [`timer.with_timeout`](/reference/timer/#timerwith_timeout), which runs one function with a time limit, also takes no scope and runs it in a block of its own.
 
-A task belongs to the block whose scope started it, wherever the call is written: in the block's body, in a function the scope is passed to (`fn fetch_all(scope: TaskScope, ...)`), in a task's body, or in a block nested inside. The block waits for it or cancels it, and its failure and cancellation are those of any task of that block. Canceling the task whose body started it does not cancel it.
+A task belongs to the block whose scope started it, wherever the call is written: in the block's body, in a function the scope is passed to (`fn fetch_all(scope: ConcurrentScope, ...)`), in a task's body, or in a block nested inside. The block waits for it or cancels it, and its failure and cancellation are those of any task of that block. Canceling the task whose body started it does not cancel it.
 
-`TaskScope` is the one type of scope. `Task.spawn`, `Actor.new` and `Stream.new` each take one, and every scope takes tasks, actors and streams. A scope comes from three places: the name a `concurrent` block binds, `boot`'s `scope` parameter (*The program's scope* below), and `Actor.as_scope(actor)` (`std::actors`), whose work belongs to that actor and ends with it. No function makes one. A function that takes a `scope: TaskScope` leaves the choice to its caller.
+`ConcurrentScope` is the one type of scope. `Task.spawn`, `Actor.new` and `Stream.new` each take one, and every scope takes tasks, actors and streams. A scope comes from three places: the name a `concurrent` block binds, `boot`'s `scope` parameter (*The program's scope* below), and `Actor.as_scope(actor)` (`std::actors`), whose work belongs to that actor and ends with it. No function makes one. A function that takes a `scope: ConcurrentScope` leaves the choice to its caller.
 
 `_ = Task.spawn(scope, body)` starts a task nobody awaits. The body must return `Unit`, so no value or `Err` is dropped unread. A block waits for such a task when it ends.
 
@@ -10869,7 +10869,7 @@ A task body is a lambda, and an assertion in a lambda is an error (§17 *Asserti
 
 The compiler enforces three rules, which together rule out leaked tasks.
 
-1. **Nothing starts a task without a scope.** This holds by the signatures: `Task.spawn`, `Actor.new` and `Stream.new` each take a `TaskScope`. A function that starts work takes its scope as a parameter, and its caller passes a block's or the program's. Such a function is an ordinary function: it may be used as a value and may be an interface's impl function. Code with no scope at hand, such as `main` or a test, opens a `concurrent` block to get one.
+1. **Nothing starts a task without a scope.** This holds by the signatures: `Task.spawn`, `Actor.new` and `Stream.new` each take a `ConcurrentScope`. A function that starts work takes its scope as a parameter, and its caller passes a block's or the program's. Such a function is an ordinary function: it may be used as a value and may be an interface's impl function. Code with no scope at hand, such as `main` or a test, opens a `concurrent` block to get one.
 2. **Every task is awaited or canceled.** A handle is a name bound from a call whose result is a `Task<T>` or a `List<Task<T>>`, or a name a tuple pattern binds to one in such a call's result: `t = Task.spawn(scope, body)`, `t = start(scope)`, `handles = start_all(scope)`, `(a, b) = start_two(scope)`. It is settled on every path from its binding to the end of the region that binds it: a `concurrent` block's body, or a function's, a lambda's or a test's body. A reference settles it in these positions:
     - an argument of a call of `Task.await`, `Task.outcome` or `Task.cancel`;
     - an argument of a call where another argument names one of those functions, or is a lambda that calls one on its parameter on every path through its body: `Iter.each(handles, Task.cancel)`, `Iter.each(handles, fn t -> _ = Task.outcome(t))`;
@@ -10878,23 +10878,23 @@ The compiler enforces three rules, which together rule out leaked tasks.
 
     An `if` settles a handle when both branches do, and an `if` with no `else` settles nothing; a `case` settles it when every arm does. A branch that always leaves the region (`return`, `break`, `continue`, `unreachable`, a loop that never ends) needs no settle, and neither does the path a `try` takes out: every exit from a block other than its end cancels a task it bound and has not awaited, and a task a function leaves running is canceled when its block's body ends (*Errors and cancellation* below). What runs only sometimes or later settles nothing outside it: the right of `and` or `or`, and the body of a lambda, which may run many times or never, whether it is passed to a loop, bound to a name or returned. A settle in a nested `concurrent` block counts, since that block runs once in place.
 
-    No other use settles it: reading it (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name (`u = [t]`, `_ = t`), or passing it to a function the program declares. A handle that is not settled is the error `Task bound to 't' is never awaited or canceled`, which names the use the region makes of it, or `Task bound to 't' is not awaited or canceled on every path`, which names a branch that leaves it unsettled. `_ = Task.spawn(scope, body)` binds no handle when `body` returns `Unit`. When it returns a value, it is the error `` `_ =` discards a task whose body returns a value nobody reads ``. A handle from another call, `_ = start(scope)`, is the error `` a task from `start` is awaited or canceled, and `_ =` discards its handle ``. A name bound from `Task.spawn` need not be settled when the body returns `Unit` and the scope is the program's: the scope argument reads an application field, as in `t = Task.spawn(Config.background, body)`, or is `boot`'s own `scope` parameter, read in `boot`. The task runs to its end whatever the caller does, and `t` can be kept to cancel it later. With the scope in any other name or parameter, which may be a block's, or with a body that returns a value, it must be.
+    No other use settles it: reading it (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name (`u = [t]`, `_ = t`), or passing it to a function the program declares. A handle that is not settled is the error `Task bound to 't' is never awaited or canceled`, which names the use the region makes of it, or `Task bound to 't' is not awaited or canceled on every path`, which names a branch that leaves it unsettled. `_ = Task.spawn(scope, body)` binds no handle when `body` returns `Unit`. When it returns a value, it is the error `` `_ =` discards a task whose body returns a value nobody reads ``. A handle from another call, `_ = start(scope)`, is the error `` a task from `start` is awaited or canceled, and `_ =` discards its handle ``. A name bound from `Task.spawn` need not be settled when the body returns `Unit` and the scope is the program's: the scope argument reads an application field, as in `t = Task.spawn(Config.scope, body)`, or is `boot`'s own `scope` parameter, read in `boot`. The task runs to its end whatever the caller does, and `t` can be kept to cancel it later. With the scope in any other name or parameter, which may be a block's, or with a body that returns a value, it must be.
 
-3. **A block's `TaskScope` and its `Task<T>`s do not leave the block.** Neither can be the block's value, be the value of a `return` or `break` in the block, or be handed to another task from inside it (emitted on a stream, run as an actor's change by `Actor.send`, `Actor.send_or_drop`, `Actor.send_after`, `Actor.update`, `Actor.get_and_update` or `Actor.wait`, as the function of `Actor.get` or the `on_undelivered` of `Actor.get_and_update` or `Actor.wait`, or given as the `initial_state` of `Actor.new` or as its `on_stop` or `on_start`, unless the actor is on the block's own scope), alone or held in a tuple, a list, a struct's field or a variant's payload (`Some(t)`, `Ok(scope)`): `Task<T> cannot escape its enclosing concurrent block`, and the same with `TaskScope`. A function that captures the block's scope or one of its handles is held to the same rule: a lambda or a nested `fn` whose body, or the body of a function written inside it, names one, and a name the block binds to such a function. One that leaves is the error ``this function captures `scope`, which cannot escape its enclosing concurrent block``, or ``this function captures the task `t` ...``. Used inside the block, such a function leaves nothing: passed to `Iter.each` or `Iter.map`, or as a task's body.
+3. **A block's `ConcurrentScope` and its `Task<T>`s do not leave the block.** Neither can be the block's value, be the value of a `return` or `break` in the block, or be handed to another task from inside it (emitted on a stream, run as an actor's change by `Actor.send`, `Actor.send_or_drop`, `Actor.send_after`, `Actor.update`, `Actor.get_and_update` or `Actor.wait`, as the function of `Actor.get` or the `on_undelivered` of `Actor.get_and_update` or `Actor.wait`, or given as the `initial_state` of `Actor.new` or as its `on_stop` or `on_start`, unless the actor is on the block's own scope), alone or held in a tuple, a list, a struct's field or a variant's payload (`Some(t)`, `Ok(scope)`): `Task<T> cannot escape its enclosing concurrent block`, and the same with `ConcurrentScope`. A function that captures the block's scope or one of its handles is held to the same rule: a lambda or a nested `fn` whose body, or the body of a function written inside it, names one, and a name the block binds to such a function. One that leaves is the error ``this function captures `scope`, which cannot escape its enclosing concurrent block``, or ``this function captures the task `t` ...``. Used inside the block, such a function leaves nothing: passed to `Iter.each` or `Iter.map`, or as a task's body.
 
-    A task is found by its type, so one a call returns inside another value is found too. A `TaskScope`'s type does not say whose it is, so the block's is followed by name: the name the block binds, a literal that holds it, and a name bound to either. One that leaves inside a value a call returns, such as `keep(scope)` with `fn keep(scope: TaskScope) -> List<TaskScope>`, is not found; the block has ended by then, so what is started on it never runs (*`concurrent` and tasks* above). The program's scope is no block's, so it may be stored, passed on and captured anywhere.
+    A task is found by its type, so one a call returns inside another value is found too. A `ConcurrentScope`'s type does not say whose it is, so the block's is followed by name: the name the block binds, a literal that holds it, and a name bound to either. One that leaves inside a value a call returns, such as `keep(scope)` with `fn keep(scope: ConcurrentScope) -> List<ConcurrentScope>`, is not found; the block has ended by then, so what is started on it never runs (*`concurrent` and tasks* above). The program's scope is no block's, so it may be stored, passed on and captured anywhere.
 
-    A function that gives its block's scope to a function it takes, and answers what that one answers, as `fn group<T>(body: (TaskScope) -> T) -> T` does, holds its callers to the rule. A lambda passed to it is checked as a block's body is. Wherever `group` is used, called or as a value, `T` may not be a type that holds a `Task<T>`: ``Task<T> cannot leave the function that `group` gives its scope to``.
+    A function that gives its block's scope to a function it takes, and answers what that one answers, as `fn group<T>(body: (ConcurrentScope) -> T) -> T` does, holds its callers to the rule. A lambda passed to it is checked as a block's body is. Wherever `group` is used, called or as a value, `T` may not be a type that holds a `Task<T>`: ``Task<T> cannot leave the function that `group` gives its scope to``.
 
 Under rule 2, the first three functions below settle each handle, and the other three are errors:
 
 ```nomi
-fn start(scope: TaskScope) -> Task<Int>
+fn start(scope: ConcurrentScope) -> Task<Int>
     t = Task.spawn(scope, fn -> fetch(1))
     t // returned: its caller settles the handle it binds
 end
 
-fn head(scope: TaskScope) -> Int
+fn head(scope: ConcurrentScope) -> Int
     first = start(scope)
     rest = start_all(scope)      // a List<Task<Int>>
     Iter.each(rest, Task.cancel) // settles every handle in `rest`
@@ -10909,18 +10909,18 @@ fn total() -> Result<Int, Error>
     end
 end
 
-fn peek(scope: TaskScope) -> String
+fn peek(scope: ConcurrentScope) -> String
     t = Task.spawn(scope, fn -> fetch(1))
     Task.inspect(t) // error: Task bound to 't' is never awaited or canceled
 end
 
-fn maybe(scope: TaskScope, cached: Bool)
+fn maybe(scope: ConcurrentScope, cached: Bool)
     t = Task.spawn(scope, fn -> fetch(1)) // error: not awaited or canceled on every path
     // when `cached` is False, nothing awaits or cancels t
     if cached then use(Task.await(t))
 end
 
-fn later(scope: TaskScope)
+fn later(scope: ConcurrentScope)
     t = Task.spawn(scope, fn -> fetch(1)) // error: never awaited or canceled
     _check = fn -> Task.outcome(t)        // a lambda that is never called
 end
@@ -11070,28 +11070,25 @@ The waits it counts are `Task.await`, `Task.outcome`, the next result of `Task.m
 - a timer: `timer.with_timeout`;
 - a task in a call outside the program: a socket, a process, standard input, a file, `timer.sleep`;
 - a stream std feeds from outside the program (`signals.stream`, `Watcher.events`), or an actor's inbox a pending `Actor.send_after` sends to;
-- `TaskScope.flush`, and anything while the program shuts down;
+- `ConcurrentScope.flush`, and anything while the program shuts down;
 - an actor on the program's scope, since shutdown, which Ctrl-C starts, closes its inbox. A test case that waits for good on such an actor fails at its time limit, or at once under a virtual clock.
 
 ### The program's scope
 
 Taught in [Background Work](/background-work/).
 
-Work that outlives the call that starts it runs in the program's scope. A program has one. The runtime makes it before it calls `boot`, and a `boot` that declares a `scope: TaskScope` parameter receives it (§15 *Boot and `Startup`*). It lasts until the program has shut down. It is usually kept in an application field, and a function that boot calls and that needs it takes it as a parameter. A program with no boot, or whose boot leaves the parameter out, starts its work in `concurrent` blocks.
+Work that outlives the call that starts it runs in the program's scope. A program has one. The runtime makes it before it calls `boot`, and a `boot` that declares a `scope: ConcurrentScope` parameter receives it (§15 *Boot and `Startup`*). It lasts until the program has shut down. It is usually kept in an application field, and a function that boot calls and that needs it takes it as a parameter. A program with no boot, or whose boot leaves the parameter out, starts its work in `concurrent` blocks.
 
 ```nomi
-import
-    std::actors.Actor
-    std::tasks.TaskScope
-end
+import std::actors.Actor
 
 struct App
-    background: TaskScope
-    hits:       Actor<Int>
+    scope: ConcurrentScope
+    hits:  Actor<Int>
 end
 
-fn boot(scope: TaskScope) -> Result<App, String>
-    Ok(App{background: scope, hits: Actor.new(scope, 0)})
+fn boot(scope: ConcurrentScope) -> Result<App, String>
+    Ok(App{scope:, hits: Actor.new(scope, 0)})
 end
 ```
 
@@ -11099,12 +11096,12 @@ The scope sets no limit on how much runs at once.
 
 #### Tasks that outlive the call
 
-`Task.spawn(App.background, body)` starts a task on the program's scope and returns its handle at once. The task outlives the call.
+`Task.spawn(App.scope, body)` starts a task on the program's scope and returns its handle at once. The task outlives the call.
 
 ```nomi
 fn handle_order(id: Int) -> Response
     response = build_response(id)
-    _ = Task.spawn(App.background, fn -> record_audit(id, response))
+    _ = Task.spawn(App.scope, fn -> record_audit(id, response))
     response
 end
 ```
@@ -11115,7 +11112,7 @@ Such a task may open its own `concurrent` block. The tasks the block starts are 
 
 #### Flushing and shutdown
 
-`TaskScope.flush(scope)` waits for the tasks `Task.spawn` started on the scope before the call, and for those they start on it before they end. It takes any scope, a block's and an actor's too. It cancels nothing. `timer.with_timeout(d, fn -> TaskScope.flush(scope))` limits the wait and answers `Err(TimedOut)` when it runs out, with the work still running. Flush waits for the tasks, and not for the scope's actors and streams, the tasks an actor started on its own scope, or an actor's queue: a change a task sends with `Actor.update` or another call has run by the time the task ends, a change sent with `Actor.send` may still be queued, and a later `Actor.get` sees every change queued before it.
+`ConcurrentScope.flush(scope)` waits for the tasks `Task.spawn` started on the scope before the call, and for those they start on it before they end. It takes any scope, a block's and an actor's too. It cancels nothing. `timer.with_timeout(d, fn -> ConcurrentScope.flush(scope))` limits the wait and answers `Err(TimedOut)` when it runs out, with the work still running. Flush waits for the tasks, and not for the scope's actors and streams, the tasks an actor started on its own scope, or an actor's queue: a change a task sends with `Actor.update` or another call has run by the time the task ends, a change sent with `Actor.send` may still be queued, and a later `Actor.get` sees every change queued before it.
 
 The program's scope drains when `main` returns or the process receives `SIGINT` or `SIGTERM`, in two phases:
 
@@ -11221,7 +11218,7 @@ group "configured sender"
 end
 ```
 
-**Calling boot in a test.** A test may also call an entry's boot as an ordinary function, to check what it returns: the `Err` that stops the program, or the fields of the app in `Ok`. The call may stand in a `test` body, a group's `setup` or an attached test, lambdas inside them included; anywhere else, and as a function value anywhere, it is the error in §15 *Scoped application fields*. The test passes every argument, a `TaskScope` included, which is a `concurrent` block's. The call publishes nothing: the test reads the app's fields from the value it got, and `App.field` still reads only what the group's `boot` line published. What the boot starts belongs to the scope it was given, and the calls it registered with `defer` run when that test finishes, after its body, whether boot returned `Ok` or `Err`.
+**Calling boot in a test.** A test may also call an entry's boot as an ordinary function, to check what it returns: the `Err` that stops the program, or the fields of the app in `Ok`. The call may stand in a `test` body, a group's `setup` or an attached test, lambdas inside them included; anywhere else, and as a function value anywhere, it is the error in §15 *Scoped application fields*. The test passes every argument, a `ConcurrentScope` included, which is a `concurrent` block's. The call publishes nothing: the test reads the app's fields from the value it got, and `App.field` still reads only what the group's `boot` line published. What the boot starts belongs to the scope it was given, and the calls it registered with `defer` run when that test finishes, after its body, whether boot returned `Ok` or `Err`.
 
 ```nomi
 import server

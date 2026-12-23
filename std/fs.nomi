@@ -100,9 +100,9 @@ import
     path
     resources.Release
     results.Result.{self, Err, Ok}
+    scopes
     streams.{Emitter, Stream}
     strings.String
-    tasks
     timer
     unit.Unit
 end
@@ -2418,7 +2418,7 @@ pub opaque struct Dir
     /// is closed ends.
     pub fn watch(
         dir:     Dir,
-        scope:   tasks.TaskScope,
+        scope:   scopes.ConcurrentScope,
         path:    String,
         options: WatchOptions = WatchOptions{},
     ) -> Result<Watcher, Error>
@@ -2509,9 +2509,9 @@ end
 /// down), and then its events end.
 ///
 /// ```nomi
-/// watcher = try fs.watch(App.background, "config")
+/// watcher = try fs.watch(App.scope, "config")
 ///
-/// _ = Task.spawn(App.background, fn ->
+/// _ = Task.spawn(App.scope, fn ->
 ///     Watcher.events(watcher)
 ///     |> Iter.each(fn event ->
 ///         case event
@@ -2537,7 +2537,7 @@ end
 //! assert ran.value == (Some(Event.Created{path: "d/a.txt"}), None, True)
 //
 pub fn watch(
-    scope:   tasks.TaskScope,
+    scope:   scopes.ConcurrentScope,
     path:    String,
     options: WatchOptions = WatchOptions{},
 ) -> Result<Watcher, Error>

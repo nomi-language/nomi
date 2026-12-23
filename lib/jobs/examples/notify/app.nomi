@@ -13,7 +13,6 @@ import
     std::jobs.{self, Failure, Job, JobStore, Rate, Worker}
     std::json.{FromJson, ToJson}
     std::sql.{self, Conn, Row, Sql}
-    std::tasks.TaskScope
     std::timer
     std::uuid.Uuid
     postgres
@@ -47,14 +46,14 @@ derive ToJson for BatchArgs
 derive FromJson for BatchArgs
 
 pub struct App
-    background: TaskScope
-    db:         Conn
-    store:      JobStore
-    worker:     Worker
-    sent:       Actor<List<String>>
+    scope:  ConcurrentScope
+    db:     Conn
+    store:  JobStore
+    worker: Worker
+    sent:   Actor<List<String>>
 end
 
-pub fn boot(scope: TaskScope) -> Result<App, String>
+pub fn boot(scope: ConcurrentScope) -> Result<App, String>
     url = postgres.scratch() |> try Result.map_err(fn e -> "${e}")
     db = postgres.pool(scope, url)
     defer on error sql.close_quietly(db)
@@ -62,7 +61,7 @@ pub fn boot(scope: TaskScope) -> Result<App, String>
     store = postgres::jobs.store(db, url) |> try Result.map_err(fn e -> "${e}")
 
     Ok(App{
-        background: scope,
+        scope:,
         db:,
         store:,
         worker: Worker.new(

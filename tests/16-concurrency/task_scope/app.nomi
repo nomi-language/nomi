@@ -5,21 +5,21 @@
 import
     std::actors.Actor
     std::io
-    std::tasks.{Task, TaskScope}
+    std::tasks.Task
 end
 
 pub struct Config
-    background: TaskScope
+    scope: ConcurrentScope
 end
 
-pub fn boot(scope: TaskScope) -> Result<Config, String>
-    Ok(Config{background: scope})
+pub fn boot(scope: ConcurrentScope) -> Result<Config, String>
+    Ok(Config{scope:})
 end
 
 // Starts one task on `scope`, which puts `n` in `seen`, and answers its
-// handle. It takes a `TaskScope`, so the caller says whether the task is a
+// handle. It takes a `ConcurrentScope`, so the caller says whether the task is a
 // block's or outlives the call.
-pub fn report(scope: TaskScope, seen: Actor<Int>, n: Int) -> Task<Unit>
+pub fn report(scope: ConcurrentScope, seen: Actor<Int>, n: Int) -> Task<Unit>
     Task.spawn(scope, fn -> put(seen, n))
 end
 
@@ -28,7 +28,7 @@ fn put(seen: Actor<Int>, n: Int) -> Unit
 end
 
 fn main()
-    seen = Actor.new(Config.background, 0)
-    Task.await(report(Config.background, seen, 3))
+    seen = Actor.new(Config.scope, 0)
+    Task.await(report(Config.scope, seen, 3))
     io.print("${Actor.get(seen, fn n -> n)}")
 end

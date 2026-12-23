@@ -542,7 +542,7 @@ func irUserStructFieldKind(k kind) bool {
 		// values themselves.
 		return true
 	case irStreamKind(k):
-		// A TaskScope field (`background: TaskScope`) or a stream field (`log:
+		// A `ConcurrentScope` field (`scope: ConcurrentScope`) or a stream field (`log:
 		// io.Writer`), the rt value itself.
 		return true
 	case irHostHandleKind(k):
@@ -675,7 +675,7 @@ func irRetainedFieldKind(k kind) bool {
 // structs of those leaves and of retained structs, enums with unboxed
 // scalar-leaf payloads or embedded retained structs and markers, lists whose
 // leaves are scalars, plain scalar vectors, maps and sets, structural
-// tuples/records of retained values, task handles, a TaskScope and a
+// tuples/records of retained values, task handles, a `ConcurrentScope` and a
 // Dynamic.
 // Struct fields use irRetainedFieldKind and user enum payloads use
 // irRetainedLeafKind. Prelude wrappers also admit retained lists and one

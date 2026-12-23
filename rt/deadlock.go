@@ -53,7 +53,7 @@ const (
 	waitOnce
 	// waitReply is a call to an actor waiting for its answer (replyslot.go).
 	waitReply
-	// waitFlush is `TaskScope.flush`, which always could wake: see
+	// waitFlush is `ConcurrentScope.flush`, which always could wake: see
 	// couldWake.
 	waitFlush
 	// waitMessage is an actor waiting for a message on its inbox

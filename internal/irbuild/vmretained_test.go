@@ -52,7 +52,7 @@ import (
 // body compiled WithEntryCounts) and the run did not end in a machine
 // refusal (vmRefused). Whatever else ends the run is the body's answer on
 // the probe's made-up arguments: a trap, an `Err`, a `todo`, the step or
-// call-depth limit, waiting on a reply nothing sends, TaskScope.new
+// call-depth limit, waiting on a reply nothing sends, ConcurrentScope.new
 // outside boot, a boot that returns `Err`, or a fault on a field the probe
 // could not build. The bytecode compiler never fails (a construct it cannot
 // run compiles to a refusal raised on arrival), so entry alone is not
@@ -1647,7 +1647,7 @@ func vmFirstWords(s string, n int) string {
 }
 
 // vmHandleLeaves are values no literal in a retained body's parameters
-// builds: an idle TaskScope, which std's flush bodies receive, an empty
+// builds: an idle `ConcurrentScope`, which std's flush bodies receive, an empty
 // Map, which a generic body handing its parameters to Map.get receives as
 // both the map and the key, an empty Reader and standard output, which
 // std/io's stream bodies hand to their host calls, and a File that is not

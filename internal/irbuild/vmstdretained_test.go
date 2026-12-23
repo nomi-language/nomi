@@ -12,7 +12,7 @@ package irbuild
 // vm-retained.txt is for the corpus (vmretained_test.go). A function that ran
 // in the committed list and no longer runs is named before any other
 // difference. A function runs by the corpus test's rule (vmRan): the machine
-// entered its body and the run ended in no refusal, so TaskScope.new, which
+// entered its body and the run ended in no refusal, so ConcurrentScope.new, which
 // rt refuses outside boot and this test runs no boot, ran. HOST and LINKING
 // are expected to be empty, and their classifiers are validated by
 // TestVMCoverage_TheHostClassifierCatchesItsPlant and
@@ -379,7 +379,7 @@ func vmSampleForIn(k kind, qual string) any {
 	if irHostHandleKind(k) {
 		return vmRegexHandle()
 	}
-	if k == stdHostOriginKind("std/tasks", "TaskScope") {
+	if k == stdHostOriginKind("std/scopes", "ConcurrentScope") {
 		return vm.IdleScope()
 	}
 	for _, v := range vmCalendarValues() {

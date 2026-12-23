@@ -81,7 +81,7 @@ func ActorInboxClose(in ActorInbox) Unit {
 	return Unit{}
 }
 
-// ActorInboxCloser is `Inbox.closer(inbox)`: the Closer `TaskScope.serve`
+// ActorInboxCloser is `Inbox.closer(inbox)`: the Closer `ConcurrentScope.serve`
 // takes, which closes this inbox as the scope ends, after the scope's other
 // tasks and in reverse order of start among its actors (served.go).
 func ActorInboxCloser(in ActorInbox) Closer {

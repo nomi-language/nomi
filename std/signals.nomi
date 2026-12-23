@@ -37,11 +37,12 @@ import
     lists.List
     option.Option.{None, Some}
     results.Result.{self, Err, Ok}
+    scopes.ConcurrentScope
     signals::host
     streams.{Emitter, Stream}
     streams::host.Queue
     strings.String
-    tasks.{Task, TaskScope}
+    tasks.Task
     unit.Unit
 end
 
@@ -131,7 +132,7 @@ end
 //!     Err(e)   -> assert String.starts_with?(e, "signals are unsupported: ")
 //! end
 //
-pub fn stream(scope: TaskScope, wanted: List<Signal>) -> Result<Stream<Signal>, Error>
+pub fn stream(scope: ConcurrentScope, wanted: List<Signal>) -> Result<Stream<Signal>, Error>
     case host.unsupported()
         Some(reason) -> Err(Error.Unsupported{reason:})
         None         -> Ok(subscribed(scope, wanted))
@@ -145,7 +146,7 @@ end
 pub fn each(
     wanted:  List<Signal>,
     handler: (Signal) -> Unit,
-    scope:   TaskScope,
+    scope:   ConcurrentScope,
 ) -> Result<Unit, Error>
     concurrent reading
         case stream(reading, wanted)
@@ -159,7 +160,7 @@ pub fn each(
     end
 end
 
-fn start(scope: TaskScope, handler: (Signal) -> Unit, signal: Signal) -> Unit
+fn start(scope: ConcurrentScope, handler: (Signal) -> Unit, signal: Signal) -> Unit
     _ = Task.spawn(scope, fn -> handler(signal))
 end
 
@@ -169,7 +170,7 @@ end
 // `stream` returns is a value, never the signal's default action. The
 // producer emits nothing until `stream` has seen it subscribe, so the
 // wait below takes no value.
-fn subscribed(scope: TaskScope, wanted: List<Signal>) -> Stream<Signal>
+fn subscribed(scope: ConcurrentScope, wanted: List<Signal>) -> Stream<Signal>
     names = wanted |> Iter.map(Display.to_string) |> Iter.to_list()
     live: Queue<Unit> = Queue.new(1)
     go: Queue<Unit> = Queue.new(1)

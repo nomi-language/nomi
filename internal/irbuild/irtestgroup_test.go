@@ -190,16 +190,16 @@ func TestIRTestGroup_FailureReportsAgree(t *testing.T) {
 const irTestGroupVirtualSource = `import
   std::duration.Duration
   std::io
-  std::tasks.{Task, TaskScope}
+  std::tasks.Task
   std::testing.Clock
   std::timer
 end
 
 pub struct App
-  work: TaskScope
+  work: ConcurrentScope
 end
 
-pub fn boot(scope: TaskScope) -> Result<App, String>
+pub fn boot(scope: ConcurrentScope) -> Result<App, String>
   Ok(App{work: scope})
 end
 
@@ -222,7 +222,7 @@ group "virtual"
 
   test "a group's work is flushed in virtual time"
     _ = Task.spawn(App.work, fn -> slow())
-    TaskScope.flush(App.work)
+    ConcurrentScope.flush(App.work)
     assert 2 == 2
   end
 end

@@ -15,12 +15,11 @@ import
     std::jobs.{self, Failure, Job, JobStore, Worker}
     std::json.{FromJson, ToJson}
     std::sql.{self, Conn, Sql}
-    std::tasks.TaskScope
     sqlite
 end
 
 pub struct App
-    background: TaskScope
+    scope:   ConcurrentScope
     db:      Conn
     store:   JobStore
     worker:  Worker
@@ -35,7 +34,7 @@ derive FromJson for NotifyArgs
 
 once notify_job = Job.new("notify", notify)
 
-pub fn boot(scope: TaskScope) -> Result<App, String>
+pub fn boot(scope: ConcurrentScope) -> Result<App, String>
     db = sqlite.open(scope, "app.db") |> try Result.map_err(fn e -> "${e}")
     defer on error sql.close_quietly(db)
     sqlite::jobs.install(db) |> try Result.map_err(fn e -> "${e}")
@@ -43,7 +42,7 @@ pub fn boot(scope: TaskScope) -> Result<App, String>
 
     Ok(
         App{
-            background: scope,
+            scope:,
             db:,
             store:,
             worker: Worker.new(scope, store, max_running: 4),

@@ -45,7 +45,7 @@ pub host fn sleep(d: Duration) -> Unit
 /// does not wait its five seconds for it.
 ///
 /// ```nomi
-/// _ = Task.spawn(App.background, fn ->
+/// _ = Task.spawn(App.scope, fn ->
 ///     timer.every(Duration.minutes(5), fn -> refresh_prices())
 /// end)
 /// ```

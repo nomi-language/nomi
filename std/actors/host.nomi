@@ -7,7 +7,8 @@ import
     duration.Duration
     int.PositiveInt
     option.Option
-    tasks.{Closer, Outcome}
+    scopes.Closer
+    tasks.Outcome
     unit.Unit
 end
 
@@ -55,7 +56,7 @@ host type Inbox<M>
     /// nothing.
     host fn close(inbox: Inbox<M>) -> Unit
 
-    /// What `TaskScope.serve` takes to close the inbox when the scope begins
+    /// What `ConcurrentScope.serve` takes to close the inbox when the scope begins
     /// to end, or shutdown starts.
     host fn closer(inbox: Inbox<M>) -> Closer
 end

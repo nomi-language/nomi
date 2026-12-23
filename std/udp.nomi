@@ -34,8 +34,9 @@ import
     net.{self, Connection, Error}
     option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
+    scopes.ConcurrentScope
     strings.String
-    tasks.{Task, TaskScope}
+    tasks.Task
     unit.Unit
 end
 
@@ -420,7 +421,7 @@ end
 pub fn serve(
     socket:  Socket,
     handler: (Bytes, Address) -> Unit,
-    scope:   TaskScope,
+    scope:   ConcurrentScope,
     max:     PositiveInt = 65_535,
 ) -> Unit
     defer Socket.close(socket)
@@ -430,7 +431,7 @@ end
 fn receive_each(
     socket:  Socket,
     handler: (Bytes, Address) -> Unit,
-    scope:   TaskScope,
+    scope:   ConcurrentScope,
     max:     PositiveInt,
 ) -> Unit
     case Socket.receive(socket, max:)

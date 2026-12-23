@@ -156,7 +156,7 @@ var (
 	stdFragmentType  = StdType{Module: "std/literals", Name: "Fragment"}
 	stdDebugType     = StdType{Module: "std/debug", Name: "Debug"}
 	stdTaskType      = StdType{Module: "std/tasks", Name: "Task"}
-	stdTaskScopeType = StdType{Module: "std/tasks", Name: "TaskScope"}
+	stdTaskScopeType = StdType{Module: "std/scopes", Name: "ConcurrentScope"}
 	stdStartupType   = StdType{Module: "std/startup", Name: "Startup"}
 )
 

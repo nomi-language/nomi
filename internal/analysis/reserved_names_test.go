@@ -55,6 +55,10 @@ func TestCheckReservedTypeName_BroadenedSetFromPrelude(t *testing.T) {
 			names:    []string{"Option", "Result"},
 		},
 		{
+			category: "what boot receives",
+			names:    []string{"Startup", "ConcurrentScope"},
+		},
+		{
 			category: "iterator machinery",
 			names:    []string{"Range"},
 		},
@@ -127,7 +131,7 @@ func TestCheckReservedTypeName_BroadenedSetFromPrelude(t *testing.T) {
 // non-prelude surface becomes off-limits to users, which is
 // neither documented nor intended.
 func TestCheckReservedTypeName_NonPreludeNamesAllowed(t *testing.T) {
-	for _, name := range []string{"Date", "Duration", "App", "Error", "io.Error", "MyType", "Static", "Dynamic", "Less", "Greater", "Equal", "Control", "Break", "BreakWith", "Continue", "Return", "ReturnWith", "Task"} {
+	for _, name := range []string{"Date", "Duration", "App", "Error", "io.Error", "MyType", "Static", "Dynamic", "Less", "Greater", "Equal", "Control", "Break", "BreakWith", "Continue", "Return", "ReturnWith", "Task", "Scope"} {
 		name := name
 		t.Run(name, func(t *testing.T) {
 			src := "pub struct " + name + "\n    x: Int\nend\n\nfn main()\n    Unit\nend\n"

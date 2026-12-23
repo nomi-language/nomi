@@ -6,7 +6,7 @@ import
     bool.Bool
     int.PositiveInt
     lists.List
-    tasks.Closer
+    scopes.Closer
     unit.Unit
 end
 

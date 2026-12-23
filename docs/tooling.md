@@ -719,6 +719,7 @@ calls](#bold-calls)).
 | `std::process` | `Child.stop`, `process.id`, `process.output`, `process.run`, `process.spawn` |
 | `std::process::testing` | `testing.run` |
 | `std::random` | `Seed.from_os`, `random.secure_bytes` |
+| `std::scopes` | `ConcurrentScope.flush` |
 | `std::sessions` | `Session.new`, `sessions.with_session`, `sessions.write` |
 | `std::signals` | `signals.each`, `signals.stream` |
 | `std::signatures` | `PrivateKey.generate_ecdsa_p256`, `PrivateKey.generate_ecdsa_p384`, `PrivateKey.generate_ecdsa_p521`, `PrivateKey.generate_ed25519`, `PrivateKey.generate_rsa`, `signatures.encrypt`, `signatures.sign`, `signatures.sign_with` |
@@ -728,7 +729,7 @@ calls](#bold-calls)).
 | `std::storage::testing` | `Memory.delete`, `Memory.get`, `Memory.info`, `Memory.keys`, `Memory.list`, `Memory.new`, `Memory.put` |
 | `std::streams` | `Stream.new` |
 | `std::system` | `system.arch`, `system.cache_dir`, `system.config_dir`, `system.cpu_count`, `system.data_dir`, `system.executable`, `system.home_dir`, `system.hostname`, `system.memory`, `system.nomi_release`, `system.os`, `system.runtime`, `system.user` |
-| `std::tasks` | `Task.map`, `Task.map_ok`, `Task.spawn`, `TaskScope.flush` |
+| `std::tasks` | `Task.map`, `Task.map_ok`, `Task.spawn` |
 | `std::terminal` | `RawMode.release`, `RawMode.restore`, `terminal.raw_mode`, `terminal.read_key`, `terminal.read_key_within`, `terminal.read_password`, `terminal.size`, `terminal.size_of`, `terminal.supports_color?` |
 | `std::timer` | `timer.every`, `timer.sleep`, `timer.with_timeout` |
 | `std::tls` | `Certificate.load`, `tls.client`, `tls.dial`, `tls.listen`, `tls.server`, `tls.wrap_listener` |

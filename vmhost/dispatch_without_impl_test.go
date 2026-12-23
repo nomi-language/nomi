@@ -59,14 +59,13 @@ end
     std::io
     std::jobs.Worker
     std::jobs::testing.Memory
-    std::tasks.TaskScope
 end
 
 pub struct App
     worker: Worker
 end
 
-pub fn boot(scope: TaskScope) -> Result<App, String>
+pub fn boot(scope: ConcurrentScope) -> Result<App, String>
     Ok(App{worker: Worker.new(scope, Memory.new(scope), max_running: 1)})
 end
 

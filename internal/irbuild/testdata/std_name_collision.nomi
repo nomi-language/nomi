@@ -2,9 +2,8 @@
 //
 // A type's identity is its declaring file and its name, so each of these is
 // this file's own type and every call on it is this file's function: not
-// std/tasks', std/actors' or std/io's, and not held to std/tasks'
-// concurrent-block rule for `Task.spawn` or its boot rule for `TaskScope.new`.
-// The second group of functions carries exactly those std names.
+// std/tasks' or std/io's, and not held to std/tasks' concurrent-block rule for
+// `Task.spawn`. The second group of functions carries exactly those std names.
 import std::io
 
 struct Duration
@@ -185,32 +184,6 @@ impl Display for Reader
     end
 end
 
-struct TaskScope
-    n: Int
-
-    fn value(x: TaskScope) -> Int
-        x.n
-    end
-
-    fn new(n: Int) -> TaskScope
-        TaskScope{n: n * 10}
-    end
-
-    fn spawn(n: Int) -> TaskScope
-        TaskScope{n: n * 10}
-    end
-
-    fn spawn_all(x: TaskScope) -> Int
-        x.n + 1
-    end
-end
-
-impl Display for TaskScope
-    fn to_string(x: TaskScope) -> String
-        "TaskScope(${x.n})"
-    end
-end
-
 fn main()
     v_duration = Duration{n: 3}
     v_duration |> Duration.value() |> io.print()
@@ -289,13 +262,6 @@ fn main()
     io.print(Display.to_string(v_reader))
     io.print("${v_reader}")
     io.print(Debug.inspect(v_reader))
-    v_task_scope = TaskScope{n: 3}
-    v_task_scope |> TaskScope.value() |> io.print()
-
-    io.print(v_task_scope.n)
-    io.print(Display.to_string(v_task_scope))
-    io.print("${v_task_scope}")
-    io.print(Debug.inspect(v_task_scope))
     io.print(Task.spawn(4))
     Task{n: 4} |> Task.spawn_all() |> io.print()
 
@@ -306,7 +272,4 @@ fn main()
     Slot{n: 4} |> Slot.run() |> io.print()
 
     io.print(Reader.from_chunks(4))
-    io.print(TaskScope.new(4))
-    io.print(TaskScope.spawn(4))
-    TaskScope{n: 4} |> TaskScope.spawn_all() |> io.print()
 end

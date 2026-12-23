@@ -69,13 +69,13 @@ func TestIRGroupGaps_CallAndOptionEqualityInASubject(t *testing.T) {
 const irGroupGapsTaskSource = `import
     std::actors.Actor
     std::duration.Duration
-    std::tasks.{Outcome, Task, TaskScope}
+    std::tasks.{Outcome, Task}
     std::testing.Clock
     std::timer
 end
 
 pub struct App
-    work:    TaskScope
+    work:    ConcurrentScope
     alerts:  Actor<List<String>>
 end
 
@@ -112,7 +112,7 @@ fn drain() -> List<String>
     end)
 end
 
-pub fn boot(scope: TaskScope) -> Result<App, String>
+pub fn boot(scope: ConcurrentScope) -> Result<App, String>
     Ok(App{
         work:   scope,
         alerts: Actor.new(scope, []),
@@ -135,14 +135,14 @@ group "tasks"
 
     test "a failing outcome comparison shows its rows"
         done = Task.spawn(App.work, fn -> report("quick"))
-        TaskScope.flush(App.work)
+        ConcurrentScope.flush(App.work)
         canceled: Outcome<Unit> = .Canceled
         assert Task.outcome(done) == canceled
     end
 
     test "any and all over a drained list"
         _ = Task.spawn(App.work, fn -> report("audited 7"))
-        TaskScope.flush(App.work)
+        ConcurrentScope.flush(App.work)
         seen = drain()
         assert Iter.any_match?(seen, fn m -> m == "audited 7")
         assert Iter.all_match?(seen, fn m -> String.contains?(m, "audited"))
@@ -151,7 +151,7 @@ group "tasks"
 
     test "a failing any shows its operand"
         _ = Task.spawn(App.work, fn -> report("x"))
-        TaskScope.flush(App.work)
+        ConcurrentScope.flush(App.work)
         assert drain() |> Iter.all_match?(fn m -> m == "y")
     end
 end

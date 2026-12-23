@@ -180,6 +180,7 @@ var sharedModuleHolds = map[string]string{
 	"remainder":         "imported by a held module",
 	"resources":         "process-wide type",
 	"results":           "host type",
+	"scopes":            "host fn",
 	"sets":              "host fn",
 	"signals/host":      "host fn",
 	"streams/host":      "host fn",

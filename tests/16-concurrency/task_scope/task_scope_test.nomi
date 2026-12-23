@@ -1,5 +1,5 @@
 //# A `concurrent` block that binds a name, and `Task.spawn` on that
-//# `TaskScope` and on the program's: a task started on a block's scope is that block's,
+//# `ConcurrentScope` and on the program's: a task started on a block's scope is that block's,
 //# wherever the call is written. A handle `_ =` discards is a task the
 //# block waits for at its end, also when the block is left early; a bound
 //# handle the block has not settled is canceled then.
@@ -9,7 +9,7 @@ import
     std::duration.Duration
     std::instant.Monotonic
     std::streams.{Emitter, Stream}
-    std::tasks.{Outcome, Task, TaskScope}
+    std::tasks.{Outcome, Task}
     std::testing.Clock
     std::timer
     app.{self, Config, report}
@@ -26,7 +26,7 @@ test "a task spawned on the scope from the block's body"
     assert answer == expected
 end
 
-test "a helper that takes a TaskScope starts its task in the caller's block"
+test "a helper that takes a ConcurrentScope starts its task in the caller's block"
     received =
         concurrent scope
             seen = Actor.new(scope, 0)
@@ -37,7 +37,7 @@ test "a helper that takes a TaskScope starts its task in the caller's block"
     assert received == Ok(5)
 end
 
-test "a TaskScope kept past its block starts nothing"
+test "a ConcurrentScope kept past its block starts nothing"
     kept =
         concurrent scope
             keep(scope)
@@ -134,7 +134,7 @@ group "on a virtual clock"
             concurrent scope
                 _ = Task.spawn(scope, fn -> timer.sleep(Duration.seconds(1)))
                 _ = Actor.new(scope, 0)
-                TaskScope.flush(scope)
+                ConcurrentScope.flush(scope)
                 Monotonic.elapsed(start)
             end
 
@@ -148,35 +148,35 @@ group "on the program's scope"
     boot app.boot()
 
     test "the same helper starts its task on the program's scope"
-        seen = Actor.new(Config.background, 0)
-        Task.await(report(Config.background, seen, 6))
+        seen = Actor.new(Config.scope, 0)
+        Task.await(report(Config.scope, seen, 6))
 
         assert Actor.get(seen, fn n -> n) == Ok(6)
     end
 
     test "one scope holds tasks, actors and streams, and a flush waits for its tasks"
-        seen = Actor.new(Config.background, 0)
+        seen = Actor.new(Config.scope, 0)
 
-        numbers = Stream.new(Config.background, fn emit ->
+        numbers = Stream.new(Config.scope, fn emit ->
             Iter.each(1..=3, fn n -> Emitter.emit(emit, n))
         end)
 
-        _ = Task.spawn(Config.background, fn ->
+        _ = Task.spawn(Config.scope, fn ->
             timer.sleep(Duration.seconds(1))
             _ = Actor.update(seen, fn _ -> must Stream.next(numbers))
         end)
 
-        TaskScope.flush(Config.background)
+        ConcurrentScope.flush(Config.scope)
         assert Actor.get(seen, fn n -> n) == Ok(1)
     end
 
     test "a flush of an actor's scope waits for its tasks"
-        seen = Actor.new(Config.background, 0)
+        seen = Actor.new(Config.scope, 0)
         helpers = Actor.as_scope(seen)
         _ = Task.spawn(helpers, fn -> timer.sleep(Duration.seconds(1)))
         start = Monotonic.now()
 
-        TaskScope.flush(helpers)
+        ConcurrentScope.flush(helpers)
         assert Monotonic.elapsed(start) == Duration.seconds(1)
     end
 end
@@ -206,7 +206,7 @@ group "on an actor's scope"
     end
 end
 
-fn keep(scope: TaskScope) -> TaskScope
+fn keep(scope: ConcurrentScope) -> ConcurrentScope
     scope
 end
 
@@ -238,7 +238,7 @@ fn bind_then_fail(log: Actor<List<String>>) -> Result<Unit, String>
 end
 
 // Starts a task nobody awaits on `scope`, whichever scope it is.
-fn start_note(scope: TaskScope, log: Actor<List<String>>) -> Unit
+fn start_note(scope: ConcurrentScope, log: Actor<List<String>>) -> Unit
     _ = Task.spawn(scope, fn -> note_later(log, "helper"))
 end
 

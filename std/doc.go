@@ -76,7 +76,7 @@
 // std/log and std/log/testing are Nomi alone, no `host fn`, and so is
 // std/actors but for an actor's inbox and the slot a call waits on
 // (std/actors/host's `Inbox` and `Slot`, rt's ActorInbox and ReplySlot)
-// and std/tasks' `TaskScope`, whose functions rt answers. A
+// and std/scopes' `ConcurrentScope`, whose functions rt answers. A
 // `Logger` is an opaque struct over a private `Sink`: text, JSON, discard,
 // or the recorder's, which writes each record as one JSON array (time in
 // nanoseconds, level, message, then `[key, kind, value]` per field) that
@@ -158,11 +158,11 @@
 // An actor that has ended shuts its inbox (`shut`): it closes
 // the inbox and answers each queued call `Stopped`, so a later change or
 // call answers `Stopped` too. `Actor.new` starts the actor with
-// `TaskScope.serve`, an unmarked function of std/tasks,
+// `ConcurrentScope.serve`, an unmarked function of std/scopes,
 // passing the inbox's `Closer` (`Inbox.closer`, rt's Closer: the inbox
 // with its element type left out, so `serve` stays non-generic) and `shut` as
 // the function to run once the task has ended. `serve` calls
-// `TaskScope.start_serving?` (rt's TaskScopeServe), and runs `shut` itself
+// `ConcurrentScope.start_serving?` (rt's TaskScopeServe), and runs `shut` itself
 // when the scope starts nothing. A block's scope and the program's end what
 // they serve by one rule (rt package doc, "Ending what a scope serves"): a
 // stream's queue closes when the scope begins to end, and the actors'
@@ -176,7 +176,7 @@
 // close, starts nothing, and `ended` runs at once. An actor that ran to its
 // end finds its inbox closed and empty, so `shut` does nothing there.
 //
-// `Actor.as_scope(actor)` answers `TaskScope.of_actor` on the inbox's
+// `Actor.as_scope(actor)` answers `ConcurrentScope.of_actor` on the inbox's
 // `Closer` (rt's TaskScopeOfActor): the scope the actor runs in, with the
 // actor as the parent of what is started on it. That is the actor's helper, which
 // closes just before it and ends with it (rt/served.go, "An actor's

@@ -17,7 +17,6 @@ import (
 const funcTypeArgActorImports = `import
     std::actors.Actor
     std::io
-    std::tasks.TaskScope
 end
 `
 
@@ -36,11 +35,11 @@ end
 
 const funcTypeArgApp = `
 pub struct App
-    workers: TaskScope
+    workers: ConcurrentScope
     counter: Actor<(Int) -> Int>
 end
 
-pub fn boot(scope: TaskScope) -> Result<App, String>
+pub fn boot(scope: ConcurrentScope) -> Result<App, String>
     counter: Actor<(Int) -> Int> = Actor.new(scope, initial_state: fn n -> n)
     _ = Actor.send(counter, fn f -> fn n -> f(n) + 1)
     Ok(App{workers: scope, counter:})
@@ -214,10 +213,7 @@ func requireFuncTypeArgLowers(t *testing.T, src string) {
 // function, and its case sends it a change and reads the value back.
 func TestIRFuncTypeArg_ATestGroupBootsTheActor(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "counter_test.nomi")
-	src := `import
-    std::actors.Actor
-    std::tasks.TaskScope
-end
+	src := `import std::actors.Actor
 ` + funcTypeArgApp + funcTypeArgRead + `
 fn main() end
 

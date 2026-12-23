@@ -35,15 +35,15 @@ import std::fs
 import std::instant.Instant
 import std::io.{self, Reader, Writer}
 import std::net.{self, Connection, Error}
-import std::tasks.{Task, TaskScope}
+import std::tasks.Task
 import std::timer
 import std::udp.{self, Address, Socket}
 
 struct App
-    work: TaskScope
+    work: ConcurrentScope
 end
 
-fn boot(scope: TaskScope) -> Result<App, String>
+fn boot(scope: ConcurrentScope) -> Result<App, String>
     Ok(App{work: scope})
 end
 

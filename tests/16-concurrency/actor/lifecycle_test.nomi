@@ -4,7 +4,7 @@ import
     std::actors.{self, Actor}
     std::duration.Duration
     std::instant.Monotonic
-    std::tasks.{Outcome, Task, TaskScope}
+    std::tasks.{Outcome, Task}
     std::testing.Clock
     std::timer
     counter.{self, App}
@@ -20,7 +20,7 @@ fn report_after(to: Actor<List<Int>>, wait: Duration, sum: Int) -> Unit
     report(to, sum)
 end
 
-fn keep(scope: TaskScope) -> TaskScope
+fn keep(scope: ConcurrentScope) -> ConcurrentScope
     scope
 end
 

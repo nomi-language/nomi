@@ -1466,7 +1466,7 @@ func inferAppStruct(bootFn *ast.FuncDef, fas []*FileAnalysis) (Type, *Symbol) {
 
 // bootSignatureMsg rejects an entry boot of any other parameters than
 // bootParamsOf's.
-const bootSignatureMsg = "boot takes no parameter, `startup: Startup`, `scope: TaskScope`, or both in that order, and returns the application struct in a Result: `fn boot(startup: Startup, scope: TaskScope) -> Result<App, E>`"
+const bootSignatureMsg = "boot takes no parameter, `startup: Startup`, `scope: ConcurrentScope`, or both in that order, and returns the application struct in a Result: `fn boot(startup: Startup, scope: ConcurrentScope) -> Result<App, E>`"
 
 // BootParams is where an entry boot declares each parameter it may take, by
 // index, or -1 for one it does not take: Startup, the program's environment
@@ -1475,7 +1475,7 @@ const bootSignatureMsg = "boot takes no parameter, `startup: Startup`, `scope: T
 type BootParams struct{ Startup, Scope int }
 
 // bootParamsOf reads an entry boot's parameters: none, a `Startup`, a
-// `TaskScope`, or a `Startup` and then a `TaskScope`. ok is false for any
+// `ConcurrentScope`, or a `Startup` and then a `ConcurrentScope`. ok is false for any
 // others.
 func bootParamsOf(ft *FuncType) (params BootParams, ok bool) {
 	params = BootParams{Startup: -1, Scope: -1}

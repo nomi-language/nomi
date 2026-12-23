@@ -8,7 +8,7 @@ import (
 
 // scopeBindingImports is the header of each fixture below: the names a block
 // that binds its scope is written with.
-const scopeBindingImports = "import\n    std::actors.Actor\n    std::streams.Emitter\n    std::tasks.{Task, TaskScope}\nend\n\n"
+const scopeBindingImports = "import\n    std::actors.Actor\n    std::streams.Emitter\n    std::tasks.Task\nend\n\n"
 
 // expectEscape requires errs to hold exactly one EscapesBlockCode error,
 // for what, at line:col, with its message, so a fixture that starts being
@@ -39,24 +39,24 @@ func TestScopeBinding_DoesNotLeaveItsBlock(t *testing.T) {
 		name, src string
 		line, col int
 	}{
-		{"the block's value", `fn f() -> TaskScope
+		{"the block's value", `fn f() -> ConcurrentScope
     concurrent scope
         scope
     end
 end`, 9, 9},
-		{"returned", `fn f(early: Bool, other: TaskScope) -> TaskScope
+		{"returned", `fn f(early: Bool, other: ConcurrentScope) -> ConcurrentScope
     concurrent scope
         if early then return scope
         other
     end
 end`, 9, 30},
-		{"an actor's state", `fn f(outer: TaskScope) -> Unit
+		{"an actor's state", `fn f(outer: ConcurrentScope) -> Unit
     concurrent scope
         _ = Actor.new(outer, scope)
     end
 end`, 9, 30},
 		{"stored in a returned struct", `struct Holder
-    scope: TaskScope
+    scope: ConcurrentScope
 end
 
 fn f() -> Holder
@@ -67,7 +67,7 @@ end`, 13, 9},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := scopeBindingImports + tc.src
-			expectEscape(t, analyzeConcurrentRaw(src), "TaskScope", tc.line, tc.col)
+			expectEscape(t, analyzeConcurrentRaw(src), "ConcurrentScope", tc.line, tc.col)
 		})
 	}
 }
@@ -81,8 +81,8 @@ func TestScopeBinding_TaskHandedToAnotherTaskLeaves(t *testing.T) {
 		name, params, call string
 		col                int
 	}{
-		{"Actor.new", "outer: TaskScope", "Actor.new(outer, t)", 30},
-		{"named arguments", "outer: TaskScope", "Actor.new(initial_state: t, scope: outer)", 38},
+		{"Actor.new", "outer: ConcurrentScope", "Actor.new(outer, t)", 30},
+		{"named arguments", "outer: ConcurrentScope", "Actor.new(initial_state: t, scope: outer)", 38},
 		{"Emitter.emit", "out: Emitter<Task<Int>>", "Emitter.emit(out, t)", 31},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -117,10 +117,10 @@ end`
 	}
 }
 
-// The scope passes to a function that takes a `TaskScope`, and a task of a
+// The scope passes to a function that takes a `ConcurrentScope`, and a task of a
 // Unit body started on it may be discarded: neither is an escape.
 func TestScopeBinding_PassingTheScopeIsNoEscape(t *testing.T) {
-	src := scopeBindingImports + `fn start(scope: TaskScope)
+	src := scopeBindingImports + `fn start(scope: ConcurrentScope)
     _ = Task.spawn(scope, fn -> Unit)
 end
 

@@ -275,7 +275,7 @@ func TestProgramScopeGrace_AnActorAloneIsNoWork(t *testing.T) {
 }
 
 // TestProgramScopeGrace_AnActorsHelperIsNoWork: a helper served under an
-// actor (`TaskScope.serve` on `Actor.as_scope`) closes with the actor, so
+// actor (`ConcurrentScope.serve` on `Actor.as_scope`) closes with the actor, so
 // it is no ordinary work either.
 func TestProgramScopeGrace_AnActorsHelperIsNoWork(t *testing.T) {
 	fr, done := programFixture(t)

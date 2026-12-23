@@ -4,14 +4,14 @@ import
     std::actors.Actor
     std::duration.Duration
     std::io
-    std::tasks.{Task, TaskScope}
+    std::tasks.Task
     std::timer
 end
 
 pub struct Config
     // The program's scope, for work that outlives the call that starts it:
     // an email is sent after the request that asked for it was answered.
-    background: TaskScope
+    scope: ConcurrentScope
     // Where background work reports failures nobody is awaiting. Background
     // work has no caller to return an Err to, so it needs a destination.
     alerts: Actor<List<String>>
@@ -57,12 +57,12 @@ pub fn alerts() -> List<String>
 end
 
 // A flush of the scope waits for the tasks and not for the alerts' actor.
-pub fn boot(scope: TaskScope) -> Result<Config, String>
-    Ok(Config{background: scope, alerts: Actor.new(scope, [])})
+pub fn boot(scope: ConcurrentScope) -> Result<Config, String>
+    Ok(Config{scope:, alerts: Actor.new(scope, [])})
 end
 
 fn main()
-    _ = Task.spawn(Config.background, fn -> record_audit(7))
-    TaskScope.flush(Config.background)
+    _ = Task.spawn(Config.scope, fn -> record_audit(7))
+    ConcurrentScope.flush(Config.scope)
     alerts() |> Iter.each(io.print)
 end

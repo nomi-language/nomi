@@ -148,7 +148,7 @@ func program() *programScope {
 }
 
 // TaskScopeOfProgram is the program's scope, which a machine passes to a
-// `boot` that declares a `TaskScope` parameter.
+// `boot` that declares a `ConcurrentScope` parameter.
 func TaskScopeOfProgram() TaskScope { return TaskScope{s: program()} }
 
 // serving is the scope's served tasks, which the drain closes.
@@ -165,7 +165,7 @@ func (p *programScope) spawned() *latch { return &p.counted }
 // spawner's. Such work outlives the call that started it, and the ceiling
 // that call was under is not its ceiling. A handler bounding itself is the
 // ordinary shape for request work, and inheriting its deadline would kill
-// the background task it had just spawned while `TaskScope.flush` reported
+// the background task it had just spawned while `ConcurrentScope.flush` reported
 // success. The scoped fields inherit the spawn site's immutable snapshot
 // unchanged.
 //

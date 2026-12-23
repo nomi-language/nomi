@@ -170,13 +170,12 @@ func TestInheritedSockets_AnActivatedProgramServesThem(t *testing.T) {
 
 const inheritedServerProgram = `import std::http.{self, Body, Request, Response, Server}
 import std::net
-import std::tasks.TaskScope
 
 struct App
-    web: TaskScope
+    web: ConcurrentScope
 end
 
-fn boot(scope: TaskScope) -> Result<App, String>
+fn boot(scope: ConcurrentScope) -> Result<App, String>
     Ok(App{web: scope})
 end
 

@@ -347,7 +347,7 @@
 // implements itself reaches `call`'s arm for it from the std function the
 // record names (`intrinsicArm` over `stdIntrinsicOwners`: Task's host
 // functions, std's internal
-// `TaskScope.start_serving?`, and `Reader.from_chunks`; a std
+// `ConcurrentScope.start_serving?`, and `Reader.from_chunks`; a std
 // function with a Nomi body on those owners, such as `Task.map`, is
 // lowered from its body), so a program's own `Task` and an owner imported
 // under another name are told apart by identity, a call the record gives to a program's own

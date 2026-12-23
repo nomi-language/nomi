@@ -41,13 +41,12 @@ func TestQualifiedTypeName_AppFieldThroughItsModule(t *testing.T) {
 	irRunSource(t, `import std::io
 import std::sql
 import std::sql::testing.Fake
-import std::tasks.TaskScope
 
 struct App
     db: sql.Conn
 end
 
-fn boot(scope: TaskScope) -> Result<App, String>
+fn boot(scope: ConcurrentScope) -> Result<App, String>
     Ok(App{db: Fake.new(scope)})
 end
 
