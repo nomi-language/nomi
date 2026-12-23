@@ -36,12 +36,20 @@ A `boot` that cannot fail still returns `Result`, so adding a step that can
 fail later does not change its signature, and `try` works in its body. A
 `boot` that returns the struct without a `Result` is a compile error.
 
-`boot` goes in the same file as `main`. This `boot` takes no parameter. To
-read the environment or the command-line arguments, declare
-`fn boot(startup: Startup)` instead. `startup.env` is a
-`Map<String, String>` of environment variables, read with
-`Map.get(startup.env, "APP_ENV")`. `startup.args` is a `List<String>` of the
-arguments. `Startup` is available everywhere, so you don't import it.
+`boot` goes in the same file as `main`. This `boot` takes no parameter. It
+can ask for two things:
+
+- `startup: Startup` holds the environment and the command-line arguments.
+  `startup.env` is a `Map<String, String>` of environment variables, read
+  with `Map.get(startup.env, "APP_ENV")`. `startup.args` is a `List<String>`
+  of the arguments. `Startup` is available everywhere, so you don't import
+  it.
+- `scope: TaskScope` is where a program starts work that lasts as long as it
+  runs, such as background tasks. [Background Work](/background-work/)
+  covers it.
+
+A `boot` that wants both writes `fn boot(startup: Startup, scope: TaskScope)`,
+in that order.
 
 App fields can't be read until `boot` has returned. So `boot` builds the
 struct from its `startup` parameter, if it has one, and from the functions it
@@ -312,13 +320,16 @@ function fails after that line, through a `try`, a `return` of `Err` or
 `None`, or a trap:
 
 ```nomi
-fn open(scope: TaskScope, path: String) -> Result<SqliteStore, sql.Error>
-    conn = try sqlite.open(scope, path)
-    defer on error sql.close_quietly(conn)
-    _ = try Conn.exec(conn, Sql"CREATE TABLE IF NOT EXISTS notes (body TEXT)")
-    Ok(SqliteStore{conn:})
+fn open_log(path: String) -> Result<Writer, io.Error>
+    log = try fs.create(path)
+    defer on error Writer.close_quietly(log)
+    try Writer.write_text(log, "started\n")
+    Ok(log)
 end
 ```
+
+If writing the first line fails, the file is closed. If it succeeds, the
+caller gets the open file and closes it later.
 
 The checker holds these rules for every resource. An opened value that is
 neither released by a `defer` nor returned is an error. So is a `try` between
@@ -351,7 +362,8 @@ Spec: [`defer`](/spec/statements-and-control-flow/#defer),
 ## Cleanup and failure in `boot`
 
 A `defer` written directly in the body of the program's `boot` runs after
-`main` and the tasks it owns have finished. In a test, a `defer` in `boot`
+`main` has returned and the program's background work has stopped
+([Shutdown](/background-work/#shutdown)). In a test, a `defer` in `boot`
 runs when that test finishes. A `defer` inside a function `boot` calls, or
 inside a nested block, runs when that function or block ends, as usual. So
 if a helper opens something and returns it, `boot` must defer its cleanup.
@@ -610,8 +622,9 @@ FAIL server_test.nomi :: without a database path / never gets this far
 ```
 
 To test how `boot` fails, call it in the test like any function and assert
-on the `Result` it returns. A call in a test publishes no app fields, and
-what `boot` starts, its cleanup and background work, ends with the test.
+on the `Result` it returns. A call in a test publishes no app fields. If
+`boot` takes a `scope`, the test passes a `concurrent` block's, and what
+`boot` starts ends with that block.
 
 ```nomi-run
 import std::io

@@ -166,7 +166,8 @@ tell it which scope the task runs in.
 
 `Task.map` took no scope. Its tasks run only while you read its
 results, and they are all finished when the reading is done. Nothing is left
-for a scope to look after.
+for a scope to look after. That holds inside a `concurrent` block too:
+`Task.map` there doesn't use the block's scope.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
@@ -406,8 +407,8 @@ fn main()
         concurrent scope
             conn = Task.spawn(scope, serve_conn)
             Task.cancel(conn)
-            // `Task.await` on a canceled task would cancel this block too;
-            // `Task.outcome` reports it instead.
+            // A canceled task has no result to await. `Task.outcome` says
+            // how it ended.
             Task.outcome(conn)
         end
 

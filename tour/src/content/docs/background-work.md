@@ -61,6 +61,8 @@ was written.
 
 - `boot` receives the program's scope and stores it in `Config`. Any function
   can then reach it as `Config.background` ([App Fields & Defer](/app-fields/)).
+  A program has one such scope. It exists before `boot` runs, and it lasts
+  until the program has shut down.
 - `Task.spawn` is the function you used in a `concurrent` block. Its first
   argument is the task's scope. There it was the block's, and here it is
   `Config.background`.
@@ -132,40 +134,12 @@ dbg line 20: second = Err("no customer 2")
 -->
 
 Both lookups can fail, so each returns a `Result`, and each `Task.await` has
-a `try`.
+a `try`. As in an `if`, a `try` inside the block returns from `handle_order`.
 
 Order 2 has no customer, so `fetch_customer` returns an `Err`. The `try` on
 that await returns it from `handle_order`, once the block's other task has
 stopped. `handle_order` never reaches the audit line, so no audit is recorded
 for order 2.
-
-## One scope for the program
-
-A program has one scope of its own. It is made before `boot` runs, and it
-lasts until the program has shut down. `boot` receives it when it declares a
-`scope: TaskScope` parameter, after the `Startup` if it takes that too:
-
-```nomi
-import
-    std::log.Logger
-    std::tasks.TaskScope
-end
-
-struct Config
-    background: TaskScope
-    // Where background work reports failures nobody is awaiting.
-    alerts:     Logger
-end
-
-fn boot(scope: TaskScope) -> Result<Config, String>
-    Ok(Config{background: scope, alerts: Logger.text()})
-end
-```
-
-A function that `boot` calls and that needs the scope takes it as a
-parameter.
-
-Spec: [The program's scope](/spec/concurrency/#the-programs-scope).
 
 ## When background work goes wrong
 
@@ -187,7 +161,8 @@ If the email failed, `send_email` would return an `Err`, and nothing would
 ever look at it. So Nomi refuses to compile it. The error is
 `` `_ =` discards a task whose body returns a value nobody reads ``.
 
-The fix is a function that deals with the `Err` and returns nothing:
+The fix is a function that deals with the `Err` and returns nothing. Here
+`Config.alerts` is a [`Logger`](/reference/log/) that `boot` put in `Config`:
 
 ```nomi
 _ = Task.spawn(Config.background, fn -> send_welcome(user))
@@ -250,14 +225,22 @@ fn sync_prices() -> Unit
 end
 ```
 
-To stop a task yourself, keep the `Task` that `Task.spawn` returns, and call
-`Task.cancel` on it later.
-
 ## Waiting for a background task
 
-So far nothing has waited for a background task. You can, though: the task
-can return a value, and `Task.await` gets it. If you stop waiting, at a
-`timer.with_timeout` for example, the task itself is not stopped.
+So far nothing has waited for a background task. You can, though. Keep the
+`Task` that `Task.spawn` returns, and use it as you would in a block:
+
+```nomi
+report = Task.spawn(Config.background, fn -> build_report(id))
+
+// Waits up to a second. The report goes on being built either way.
+dbg timer.with_timeout(Duration.seconds(1), fn -> Task.await(report))
+
+// Waits until it is done.
+dbg Task.await(report)
+```
+
+`Task.cancel(report)` stops it.
 
 ## Shutdown
 
@@ -290,7 +273,8 @@ test checks for the email right away, it fails. Adding a sleep makes the test
 slow, and it still fails when the machine is busy.
 
 Use `TaskScope.flush` instead. It waits until the scope's tasks have finished,
-and no longer:
+and no longer. Each test of a group gets a scope of its own from the group's
+`boot` line, so one test's background work never runs into the next:
 
 ```nomi
 test "signup sends a welcome email"
