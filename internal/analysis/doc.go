@@ -738,7 +738,7 @@
 // Calls, a [ResolvedCall]): for each of the callee's parameters, the
 // written argument, the piped value or the default that fills it, and the written arguments in the order they are
 // evaluated, which is the order they are written (spec §8 *Evaluation
-// order*). One function routes arguments to parameters (placeArgs), for a
+// order*). One function routes arguments to parameters (PlaceArgs), for a
 // direct call and a pipe stage, which is a call with the piped value
 // placed first; the direct, generic and pipe checks record what it answered
 // (recordPlacement). A form that takes its arguments in order (a

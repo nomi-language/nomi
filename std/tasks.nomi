@@ -135,9 +135,11 @@ pub host type Task<T>
     /// `max_running - 1` other calls have started. So a slow consumer slows
     /// the source down, and an infinite source works.
     ///
-    /// `max_running` has no default. The limit protects what the tasks
-    /// call: ten thousand items should not become ten thousand database
-    /// queries at once, and only the program knows the right number.
+    /// `max_running` is the number of CPUs the program may use unless the
+    /// call says otherwise. Set it when what the tasks talk to can take more
+    /// calls or fewer: a database pool's size, or an API's rate limit. To
+    /// race calls with `ordered: False`, set it to at least the number of
+    /// calls, or some of them wait to start.
     ///
     /// Each walk of the result runs its tasks in a `concurrent` block of
     /// its own, which ends with the walk, so nothing starts until the
@@ -152,7 +154,7 @@ pub host type Task<T>
     /// once the results before it are read.
     //! doubled =
     //!     [1, 2, 3]
-    //!     |> Task.map(fn n -> n * 2, max_running: 2)
+    //!     |> Task.map(fn n -> n * 2)
     //!     |> Iter.to_list()
     //!
     //! assert doubled == [2, 4, 6]
@@ -190,9 +192,9 @@ pub host type Task<T>
     //
     pub fn map<T, U>(
         source:      Iter<T>,
-        f:           (T) -> U,
         ordered:     Bool = True,
-        max_running: PositiveInt,
+        max_running: PositiveInt = default_running(),
+        f:           (T) -> U,
     ) -> Iter<U>
         Spawned{source:, f:, ordered:, max_running:}
     end
@@ -200,7 +202,8 @@ pub host type Task<T>
     /// Runs `f` over every element of `source` as `Task.map` does,
     /// with at most `max_running` calls at once, and stops at the first
     /// `Err`. When every call answers `Ok`, the result is `Ok` with their
-    /// values in the source's order.
+    /// values in the source's order. `max_running` defaults as `Task.map`'s
+    /// does.
     ///
     /// The first `Err` is the first to arrive, in the order the calls
     /// finish, not their order in the source, and it is the answer as soon
@@ -211,7 +214,7 @@ pub host type Task<T>
     /// It reads the whole source before it answers. As with `Iter.to_list`,
     /// a source that is `Iter.infinite?` traps before any task starts, and
     /// one that never ends without saying so hangs.
-    //! answers = Task.map_ok([1, 2, 3], fn n -> if n == 2 then Err(n) else Ok(n * 10), max_running: 3)
+    //! answers = Task.map_ok([1, 2, 3], fn n -> if n == 2 then Err(n) else Ok(n * 10))
     //!
     //! assert answers == Err(2)
     //!
@@ -221,8 +224,8 @@ pub host type Task<T>
     //
     pub fn map_ok<T, U, E>(
         source:      Iter<T>,
+        max_running: PositiveInt = default_running(),
         f:           (T) -> Result<U, E>,
-        max_running: PositiveInt,
     ) -> Result<List<U>, E>
         // An endless source traps here, before a task starts, as any
         // terminal's does.
@@ -456,6 +459,11 @@ fn report(what: String, failure: Failure) -> Unit
 end
 
 host fn report_failure(what: String, panicked: Bool, message: String) -> Unit
+
+// The default of `Task.map`'s and `Task.map_ok`'s `max_running`: the logical
+// CPUs the process may use, as `system.cpu_count` answers. It is this
+// module's own host function, so std::tasks reaches nothing in std::system.
+host fn default_running() -> PositiveInt
 
 impl Debug for Task<T>
     /// `<task>`, with its value left out: reading it would wait for the
