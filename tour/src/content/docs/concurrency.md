@@ -230,7 +230,7 @@ fn long_sleep() -> Result<Int, String>
 end
 ```
 <!-- expect
-dbg line 17: outcome = Err("boom")
+dbg line 8: run_both() = Err("boom")
 -->
 
 `run_both` returns after about 10 ms. It doesn't wait five seconds for `long`,

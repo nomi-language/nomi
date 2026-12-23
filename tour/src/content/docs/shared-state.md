@@ -47,7 +47,7 @@ fn visit() -> Unit
 end
 ```
 <!-- expect
-dbg line 18: Actor.get(Config.hits, fn n -> n) = Ok(2)
+dbg line 17: Actor.get(Config.hits, fn n -> n) = Ok(2)
 -->
 
 `Actor.new(scope, 0)` starts an actor whose state is `0`.
@@ -366,8 +366,8 @@ fn remove(id: String) -> Unit
 end
 ```
 <!-- expect
-dbg line 28: read("door") = Some(Device{name: "Back door", readings: 1})
-dbg line 31: read("lamp") = None
+dbg line 27: read("door") = Some(Device{name: "Back door", readings: 1})
+dbg line 30: read("lamp") = None
 -->
 
 There are two kinds of actor here:

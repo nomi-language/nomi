@@ -81,7 +81,7 @@ entry_points = ["main"]
 sqlite = { dir = "tour_packages/sqlite" }
 ```
 <!-- expect
-dbg line 47: place_order("cake", -1) = Err(Constraint{kind: Check, name: "orders_price_check", table: Some("orders"), column: Some("price")})
+dbg line 46: place_order("cake", -1) = Err(Constraint{kind: Check, name: "orders_price_check", table: Some("orders"), column: Some("price")})
 sending the receipt for tea
 -->
 
