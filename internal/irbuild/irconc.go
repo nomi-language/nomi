@@ -9,10 +9,10 @@ package irbuild
 // parameter, the name's local at the kind of the `Scope` the checker
 // recorded for it; a bare block's function has none. The VM's adapter opens
 // an `rt` scope on the caller's runtime frame, runs the body on it, handing a
-// parameter the block's rt.Owner, and exits the scope on every path.
+// parameter the block's rt.TaskScope, and exits the scope on every path.
 //
 // `Task.spawn(scope, body)` takes the block's Owner and a zero-parameter
-// function value, and lowers as an owner's spawns do (ownerSpawn).
+// function value, and lowers as a scope's spawns do (scopeSpawn).
 // `Task.await`, `Task.outcome`, `Task.cancel` and std's own
 // `Task.ended_within?` take one task handle. Each is a host crossing named
 // `Task.<method>`, and the VM calls the `rt` task runtime.
@@ -134,7 +134,7 @@ func (bl *irScalarBuilder) taskCall(t *ast.Call, id analysis.StdFunc) (ir.Temp, 
 	method := id.Name
 	fn, known := taskFuncs[method]
 	if !known || fn.callback {
-		panic("irbuild: taskCall: taskFuncs lists every std/tasks function, and the spawns take the owner arm (ownerSpawn)")
+		panic("irbuild: taskCall: taskFuncs lists every std/tasks function, and the spawns take the scope arm (scopeSpawn)")
 	}
 	if namedArgNode(t.Args) != nil || len(t.Args) != fn.args {
 		// call sends a call with a named argument to namedIntrinsicCall,

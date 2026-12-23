@@ -39,13 +39,13 @@ end
 
 ## What it does
 
-- `sqlite.open(owner, path)` opens (or creates) a database file;
-  `sqlite.memory(owner)` is a fresh in-memory database that lives as long
+- `sqlite.open(scope, path)` opens (or creates) a database file;
+  `sqlite.memory(scope)` is a fresh in-memory database that lives as long
   as its connection, what a test opens for each case. A connection is an
-  actor (std::actors), started under `owner`: a `concurrent` block's
+  actor (std::actors), started in `scope`: a `concurrent` block's
   scope, where it ends with the block, so close it there with
-  `defer sql.close_quietly(db)`, or an `Owner` an app's `boot` makes,
-  to keep in an app field. `sqlite.open_in(owner, dir, name)` opens the database
+  `defer sql.close_quietly(db)`, or the scope `boot` receives,
+  to keep the connection in an app field. `sqlite.open_in(scope, dir, name)` opens the database
   `name` in a `Dir` the program opened (`fs.open_dir`), and reaches no file
   outside it: its journal is beside it, and its temporary files are in the
   `Dir` passed as `temp:`, or in `dir`. The `Dir`s stay the caller's to
@@ -264,7 +264,7 @@ options are listed at the top of the script.
 ## Background jobs
 
 `sqlite::jobs` keeps `std::jobs`' queue in a SQLite database:
-`sqlite::jobs.store(owner, db)` is a `JobStore`. [JOBS.md](JOBS.md) is its
+`sqlite::jobs.store(scope, db)` is a `JobStore`. [JOBS.md](JOBS.md) is its
 manual.
 
 ## Describing statements

@@ -170,7 +170,7 @@ const libProjectMain = `import
     std::html.Html
     std::io
     std::sql.{self, Error}
-    std::tasks.Owner
+    std::tasks.TaskScope
     image.{self, Image}
     markdown
     queries
@@ -180,11 +180,11 @@ const libProjectMain = `import
 end
 
 pub struct App
-    workers: Owner
+    background: TaskScope
 end
 
-pub fn boot() -> Result<App, String>
-    Ok(App{workers: Owner.new()})
+pub fn boot(scope: TaskScope) -> Result<App, String>
+    Ok(App{background: scope})
 end
 
 fn main() -> Result<Unit, Error>

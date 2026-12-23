@@ -113,7 +113,7 @@
 // progress handler does, so ends its call early and stays usable. A
 // deferred call already runs on rt.Unstoppable's frame, which its task's
 // cancel does not end, so its imports run as written; that frame ends only
-// at its final stop (the host's end, rt.WithCancel's, a supervisor's drain
+// at its final stop (the host's end, rt.WithCancel's, the program's drain
 // past its grace), and from then the declared answers hold.
 //
 // # State

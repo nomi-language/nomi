@@ -46,10 +46,6 @@
 //   - The absolute worktree root. Two worktrees of one commit must agree, and
 //     `rt.DisplayPath` emits an absolute path for anything outside the process
 //     working directory. Normalize handles it.
-//   - Jittered backoff delays, for the reason
-//     `internal/irbuild/differential_test.go` gives for the same mask: the text is
-//     the value of a jittered RNG, there is no correct answer for two readings
-//     to agree on, and comparing it tests the RNG.
 //
 // Every mask is a claim that some output is not observable behavior, and a
 // wrong mask hides a real change forever, so the list is short and each entry
@@ -62,7 +58,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	goruntime "runtime"
 	"sort"
 	"strconv"
@@ -134,11 +129,6 @@ func IsFailing(transcript string) bool {
 	return false
 }
 
-// jitteredBackoff is the one RNG-valued mask. Kept spelled identically to
-// `internal/irbuild/differential_test.go`'s, because they mask the same text for
-// the same reason and two spellings of one rule is how they drift.
-var jitteredBackoff = regexp.MustCompile(`retrying in \d+(\.\d+)?[a-z]+`)
-
 // Normalize turns a raw transcript into the comparable form.
 //
 // root is the directory whose occurrences become `<root>`. Pass the worktree
@@ -150,7 +140,7 @@ func Normalize(transcript, root string) string {
 		transcript = strings.ReplaceAll(transcript, root, "<root>")
 		transcript = SlashPathsAfter(strings.ReplaceAll(transcript, `<root>\`, "<root>/"), "<root>/")
 	}
-	return jitteredBackoff.ReplaceAllString(transcript, "retrying in <jitter>")
+	return transcript
 }
 
 // Digest is the hex sha256 of a normalized transcript.

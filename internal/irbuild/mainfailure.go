@@ -10,7 +10,7 @@ import (
 // A `fn main` declared to return `Result<T, E>` fails when it returns
 // `Err(e)`: the run prints e and exits 1. An entry boot, which always returns
 // `Result<App, E>`, fails the same way, and its renderer is the `boot
-// failure` function irBuildBootFailure records with ir.Module.SetBootFailure. The text is e's Display rendering
+// failure` function irDeclareBoot records with ir.Module.DeclareBoot. The text is e's Display rendering
 // when E implements Display (a String prints as itself), and its Debug
 // rendering otherwise.
 //
@@ -97,11 +97,12 @@ type irBootFailureKey struct{ boot *ast.FuncDef }
 // irBootFailureName is the `boot failure` function's display name.
 const irBootFailureName = "boot failure"
 
-// irBuildBootFailure builds and records the `boot failure` function of entry
-// boot fd, whose error type is errK, once fd itself is retained: the VM
-// renders the payload of an `Err` the boot returns through it, as it renders
-// main's (ir.Module.SetBootFailure).
-func (g *gen) irBuildBootFailure(fd *ast.FuncDef, errK kind) {
+// irDeclareBoot records entry boot fd on this unit's module once fd itself is
+// retained (ir.Module.DeclareBoot): the parameters it declares, as the
+// checker read them (analysis.EntryBootParams), and its `boot failure`
+// function, built here, through which the VM renders the payload of an `Err`
+// the boot returns, of kind errK, as it renders main's.
+func (g *gen) irDeclareBoot(fd *ast.FuncDef, errK kind) {
 	if g.irMod == nil {
 		return
 	}
@@ -109,12 +110,17 @@ func (g *gen) irBuildBootFailure(fd *ast.FuncDef, errK kind) {
 	if g.irMod.FuncFor(boot) == nil {
 		return
 	}
-	if sym := g.irBuildFailureRender(fd, irBootFailureKey{boot: fd}, irBootFailureName, errK); sym != nil {
-		g.irMod.SetBootFailure(boot, sym)
-		if isStdExitKind(errK) {
-			g.irMod.SetBootExit()
-		}
+	params, _, ok := analysis.EntryBootParams(g.fa, fd)
+	if !ok {
+		panic("irbuild: irDeclareBoot: the checker refuses a boot of any other parameters")
 	}
+	g.irMod.DeclareBoot(ir.BootDecl{
+		Boot:    boot,
+		Startup: params.Startup >= 0,
+		Scope:   params.Scope >= 0,
+		Render:  g.irBuildFailureRender(fd, irBootFailureKey{boot: fd}, irBootFailureName, errK),
+		Exit:    isStdExitKind(errK),
+	})
 }
 
 // irBuildFailureRender builds the function name, keyed by key, that renders

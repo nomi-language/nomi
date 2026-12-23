@@ -542,7 +542,7 @@ func irUserStructFieldKind(k kind) bool {
 		// values themselves.
 		return true
 	case irStreamKind(k):
-		// An Owner field (`audit: Owner`) or a stream field (`log:
+		// A TaskScope field (`background: TaskScope`) or a stream field (`log:
 		// io.Writer`), the rt value itself.
 		return true
 	case irHostHandleKind(k):
@@ -675,7 +675,7 @@ func irRetainedFieldKind(k kind) bool {
 // structs of those leaves and of retained structs, enums with unboxed
 // scalar-leaf payloads or embedded retained structs and markers, lists whose
 // leaves are scalars, plain scalar vectors, maps and sets, structural
-// tuples/records of retained values, task handles, an Owner and a
+// tuples/records of retained values, task handles, a TaskScope and a
 // Dynamic.
 // Struct fields use irRetainedFieldKind and user enum payloads use
 // irRetainedLeafKind. Prelude wrappers also admit retained lists and one
@@ -791,8 +791,7 @@ func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bo
 	}
 	if d, v, isVariant := bl.g.importedVariantAt(t, tn.Name, tn.Line, tn.Col); isVariant {
 		// A std enum's struct-shaped variant imported by name
-		// (`import std::supervisors.Backoff.Exponential`, then
-		// `Exponential{}`), which the checker types as the variant.
+		// (`import std::http.Redirects.Follow`, then `Follow{}`), which the checker types as the variant.
 		return bl.variantStructLitOf(t, d, v)
 	}
 	if a := bl.stdGenStructLitAnchor(t); a != nil {

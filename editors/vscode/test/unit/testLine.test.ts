@@ -92,11 +92,11 @@ test("CRLF line ends give the same lines", () => {
   assert.equal(at(crlf, 17), undefined);
 });
 
-test("a corpus file: tests/16-concurrency/supervisors/supervisors_test.nomi", () => {
-  const text = fs.readFileSync(path.join(repo, "tests/16-concurrency/supervisors/supervisors_test.nomi"), "utf8");
+test("a corpus file: tests/16-concurrency/background/background_test.nomi", () => {
+  const text = fs.readFileSync(path.join(repo, "tests/16-concurrency/background/background_test.nomi"), "utf8");
   const lines = text.split("\n");
   const header = (prefix: string) => lines.findIndex((l) => l.startsWith(prefix)) + 1;
-  const group = header('group "named task groups"');
+  const group = header('group "background work on the program\'s scope"');
   const first = header('    test "work outlives the call that started it"');
   assert.ok(group > 0 && first > group);
   assert.equal(at(text, group + 1), group);

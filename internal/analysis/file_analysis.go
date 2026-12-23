@@ -35,9 +35,6 @@ type FileAnalysis struct {
 	// imports is importsOf of the file's nodes for one body part, once a
 	// build or a discovery walk found it (importPaths).
 	imports *fileImports
-	// boot is what the file's bodies tell the boot-only check, for one
-	// body part (bootSummaryOf).
-	boot *bootSummary
 	// onces is what the file's bodies tell the once-cycle check, for one
 	// body part (onceSummaryOf).
 	onces *onceSummary
@@ -196,10 +193,6 @@ type FileDecls struct {
 	// declarations are read from it when something first asks for them
 	// (keptDecls; state_codec.go).
 	keptRest *stateRest
-	// bootFromFacts is set on a stdlib module built from its interface
-	// whose facts are installed (StdFacts.InstallModules): the boot-only
-	// check reads its functions' calls from the facts, not its bodies.
-	bootFromFacts bool
 	// ownNodes is how many of a project build's nodes for the file are the
 	// file's own: its declarations as lowered, after the prelude imports the
 	// build put before them and before the impls synthesis put after them.

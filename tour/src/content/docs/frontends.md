@@ -240,7 +240,7 @@ empty frontend; the next run after a build embeds it.
 ### Serving the build
 
 `app.nomi` routes `/api/todos` to its handler and every other path to the
-embedded build. The `App` struct and `boot` give the server an owner
+embedded build. The `App` struct and `boot` give the server a scope
 for its requests, as in [HTTP](/http/). Paths in an embedded tree start
 at the package root, so `Files.sub` makes `web/dist` the root the server
 serves from:
@@ -250,18 +250,18 @@ serves from:
 import
     std::embed.Files
     std::http.{self, Route, Router, Server}
-    std::tasks.Owner
+    std::tasks.TaskScope
     api
 end
 
 embed web `web/dist`
 
 struct App
-    server: Owner
+    background: TaskScope
 end
 
-fn boot(Startup) -> Result<App, String>
-    Ok(App{server: Owner.new()})
+fn boot(scope: TaskScope) -> Result<App, String>
+    Ok(App{background: scope})
 end
 
 fn main() -> Result<Unit, http.Error>
@@ -273,7 +273,7 @@ fn main() -> Result<Unit, http.Error>
 
     routes = [Route.to("GET /api/todos", api.list_todos), Route.to("/", frontend)]
     listener = try http.listen(Server{address: ":8080"})
-    http.serve(listener, Router.handler(try Router.new(routes)), App.server)
+    http.serve(listener, Router.handler(try Router.new(routes)), App.background)
     Ok(Unit)
 end
 

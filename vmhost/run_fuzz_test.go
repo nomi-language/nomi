@@ -148,7 +148,7 @@ var deterministicCrossings = map[string]bool{
 
 var nondeterministicCrossingPrefixes = []string{
 	"instant.", "timer.", "random.", "concurrent",
-	"Task.", "tasks.", "Owner.",
+	"Task.", "tasks.", "TaskScope.",
 }
 
 // effectClass is how a program's effects let it run: outside names the

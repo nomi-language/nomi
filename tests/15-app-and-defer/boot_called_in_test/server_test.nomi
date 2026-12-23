@@ -1,6 +1,7 @@
-//# A test may call an entry's boot as an ordinary function and check the
-//# Result it returns. What boot starts ends with the test: its deferred
-//# calls run and its supervised work stops when the test finishes.
+//# A test may call an entry's boot as an ordinary function, passing it a
+//# scope, and check the Result it returns. Its deferred calls run when the
+//# test finishes. A group that boots the entry passes the program's scope,
+//# and what boot starts there ends with the test.
 
 import
     std::compiler
@@ -8,36 +9,40 @@ import
     std::io
     std::testing.Clock
     std::timer
-    server
+    server.{self, App}
 end
 
 test "a boot that fails returns its Err"
-    assert server.boot(
-        Startup{env: {"STORE" => "postgres"}}
-    ) is Err("STORE=postgres needs DATABASE_URL")
+    concurrent scope
+        assert server.boot(
+            Startup{env: {"STORE" => "postgres"}},
+            scope,
+        ) is Err("STORE=postgres needs DATABASE_URL")
+
+        Ok(Unit)
+    end
 end
 
-group "a boot that succeeds"
+test "a boot that succeeds returns the app"
+    concurrent scope
+        booted = server.boot(Startup{env: {"STORE" => "files"}}, scope)
+        assert Ok(App{store: "files"}) = booted
+        io.print("test body ends")
+        Ok(Unit)
+    end
+end
+
+group "an entry a group boots"
     // Virtual time: a sleep ends once every task waits, so a body's sleep lets
     // the heartbeat start, and the drain after each test cuts its hour short.
     clock Clock.Virtual
 
-    test "returns the app"
-        app = try server.boot(Startup{env: {"STORE" => "files"}})
-        assert app.store == "files"
-        io.print("test body ends")
-    end
+    boot server.boot(Startup{env: {"STORE" => "files", "HEARTBEAT" => "on"}})
 
     test "starts work that ends with the test"
-        app = try server.boot(Startup{env: {"STORE" => "files", "HEARTBEAT" => "on"}})
-        assert app.store == "files"
+        assert App.store == "files"
         timer.sleep(Duration.seconds(1))
         io.print("test body ends")
-    end
-
-    test "the next test starts with none of it"
-        io.print("the next test runs")
-        assert True
     end
 end
 

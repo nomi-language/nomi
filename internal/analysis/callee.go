@@ -950,3 +950,18 @@ func (fa *FileAnalysis) inProgram(fd *ast.FuncDef) bool {
 	declaring := p.ScopedFunctionFiles[fd]
 	return declaring != nil && !IsStdlibKey(declaring.Origin)
 }
+
+// isTaskFunctionSymbol reports whether sym is std's `Task.<name>`, by its
+// declaration (StdFuncOf): through an alias of `Task` or a selective
+// import too, and never a program type's function of the same name.
+func isTaskFunctionSymbol(fa *FileAnalysis, sym *Symbol, name string) bool {
+	return sym != nil && sym.Kind == SymbolFunction &&
+		fa.StdFuncOf(sym.Node) == StdFunc{Module: "std/tasks", Owner: "Task", Name: name}
+}
+
+func resolvedSymbol(sym *Symbol) *Symbol {
+	for sym != nil && sym.Resolved != nil {
+		sym = sym.Resolved
+	}
+	return sym
+}

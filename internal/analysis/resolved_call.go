@@ -53,8 +53,10 @@ const (
 	// which FileAnalysis.CallDefaults names, or the default of the lambda
 	// the callee is.
 	SlotDefault
-	// SlotNone is the `from` of a stateless `Iter.loop(fn -> ...)`, whose
-	// state is Unit: the call leaves it out and nothing fills it.
+	// SlotNone is a parameter the language lets this call leave out
+	// (leftOutSlot), which nothing in the call fills: the `from` of a
+	// stateless `Iter.loop(fn -> ...)`, whose state is Unit, and the scope
+	// of a group's `boot` line, which the runtime passes.
 	SlotNone
 )
 
@@ -183,8 +185,8 @@ func (c *checker) recordPlacement(call *ast.Call, args []ast.Node, slots []int, 
 		}
 		rc.Slots[slot] = CallSlot{Fill: SlotArg, Arg: i}
 	}
-	if seed := c.statelessLoopSlot(call); seed >= 0 && seed < len(params) && rc.Slots[seed].Fill == SlotUnfilled {
-		rc.Slots[seed].Fill = SlotNone
+	if slot := c.leftOutSlot(call); slot >= 0 && slot < len(params) && rc.Slots[slot].Fill == SlotUnfilled {
+		rc.Slots[slot].Fill = SlotNone
 	}
 	rc.NeverReturns = c.loopNeverBreaks(call)
 	c.recordCall(call, rc)

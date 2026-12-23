@@ -7,7 +7,7 @@ import
     std::process.{self, Command, Status}
     std::sql.{self, Conn, ConstraintKind, Dialect, Row, Sql, Value}
     std::sql::testing
-    std::tasks.{Outcome, Owner, Task}
+    std::tasks.{Outcome, Task, TaskScope}
     std::testing.Clock
     std::timer
     std::uuid.Uuid
@@ -36,8 +36,8 @@ test "a connection says it is SQLite"
     end
 end
 
-fn values_db(owner: Owner) -> Result<Conn, sql.Error>
-    db = try sqlite.memory(owner)
+fn values_db(scope: TaskScope) -> Result<Conn, sql.Error>
+    db = try sqlite.memory(scope)
     defer on error sql.close_quietly(db)
 
     _ = try Conn.exec(
@@ -126,8 +126,8 @@ test "an expression's column has no declared type and keeps its storage class"
     end
 end
 
-fn money_db(owner: Owner) -> Result<Conn, sql.Error>
-    db = try sqlite.memory(owner)
+fn money_db(scope: TaskScope) -> Result<Conn, sql.Error>
+    db = try sqlite.memory(scope)
     defer on error sql.close_quietly(db)
     _ = try Conn.exec(db, Sql"CREATE TABLE m (id INTEGER PRIMARY KEY, amount DECIMAL(12, 2))")
     Ok(db)
@@ -254,8 +254,8 @@ test "a stored value that is not exactly a decimal of the column's scale is refu
     end
 end
 
-fn users_db(owner: Owner) -> Result<Conn, sql.Error>
-    db = try sqlite.memory(owner)
+fn users_db(scope: TaskScope) -> Result<Conn, sql.Error>
+    db = try sqlite.memory(scope)
     defer on error sql.close_quietly(db)
 
     _ = try Conn.exec(
@@ -410,8 +410,8 @@ test "exec answers the rows a statement changed"
     end
 end
 
-fn events_db(owner: Owner) -> Result<Conn, sql.Error>
-    db = try sqlite.memory(owner)
+fn events_db(scope: TaskScope) -> Result<Conn, sql.Error>
+    db = try sqlite.memory(scope)
     defer on error sql.close_quietly(db)
 
     _ = try Conn.exec(
@@ -557,8 +557,8 @@ fn beside_a_transaction(
 end
 
 /// A connection with an empty table `t`, in the caller's block.
-fn table_db(owner: Owner) -> Result<Conn, sql.Error>
-    db = try sqlite.memory(owner)
+fn table_db(scope: TaskScope) -> Result<Conn, sql.Error>
+    db = try sqlite.memory(scope)
     defer on error sql.close_quietly(db)
     _ = try Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")
     Ok(db)
@@ -826,8 +826,8 @@ fn temp_dir() -> Result<String, sql.Error>
     fs.make_temp_dir() |> Result.map_err(fn e -> sql.Error.Connection{message: "${e}"})
 end
 
-fn file_db(owner: Owner, dir: String) -> Result<Conn, sql.Error>
-    db = try sqlite.open(owner, "${dir}/shared.db")
+fn file_db(scope: TaskScope, dir: String) -> Result<Conn, sql.Error>
+    db = try sqlite.open(scope, "${dir}/shared.db")
     defer on error sql.close_quietly(db)
     _ = try Conn.exec(db, Sql"CREATE TABLE IF NOT EXISTS t (n INTEGER)")
     Ok(db)

@@ -1,6 +1,6 @@
 ---
 title: "Background Work"
-description: "Start work that keeps running after your function returns, on an owner made in boot: declare owners, decide what happens when the work goes wrong, run workers, shut down cleanly, and test it."
+description: "Start work that keeps running after your function returns, in the scope boot receives: decide what happens when the work goes wrong, run workers, shut down cleanly, and test it."
 ---
 
 On the [Concurrency](/concurrency/) page, every task finished before the
@@ -8,7 +8,7 @@ function that started it returned. Sometimes you don't want the caller to
 wait. A signup shouldn't wait for the welcome email to be sent. A request
 shouldn't wait for its audit record to be written.
 
-For that work you make an *owner* with `Owner.new`. It is like the one a
+For that work there is the program's own *scope*. It is like the one a
 `concurrent` block gives you, but it lasts as long as the program. You start a
 task on it, your function returns, and the task keeps running.
 
@@ -21,26 +21,26 @@ background:
 import
     std::duration.Duration
     std::io
-    std::tasks.{Owner, Task}
+    std::tasks.{Task, TaskScope}
     std::timer
 end
 
 struct Config
-    audit: Owner
+    background: TaskScope
 end
 
-fn boot() -> Result<Config, String>
-    Ok(Config{audit: Owner.new()})
+fn boot(scope: TaskScope) -> Result<Config, String>
+    Ok(Config{background: scope})
 end
 
 fn main()
     io.print(handle_order(1))
-    Owner.flush(Config.audit)
+    TaskScope.flush(Config.background)
     io.print("done")
 end
 
 fn handle_order(id: Int) -> String
-    _ = Task.spawn(Config.audit, fn -> record_audit(id))
+    _ = Task.spawn(Config.background, fn -> record_audit(id))
     "order ${id} accepted"
 end
 
@@ -59,38 +59,38 @@ done
 "order 1 accepted" prints first. `handle_order` returned before the audit
 was written.
 
-- `boot` makes the owner and stores it in `Config`. Any function can then
-  reach it as `Config.audit` ([App Fields & Defer](/app-fields/)).
+- `boot` receives the program's scope and stores it in `Config`. Any function
+  can then reach it as `Config.background` ([App Fields & Defer](/app-fields/)).
 - `Task.spawn` is the function you used in a `concurrent` block. Its first
-  argument is the task's owner. There it was `scope`, and here it is
-  `Config.audit`.
+  argument is the task's scope. There it was the block's, and here it is
+  `Config.background`.
 - `_ =` means you are not keeping the task, so nothing will await it.
-- [`Owner.flush`](/reference/tasks/#ownerflush) waits until
-  every task on the owner has finished. It is here so the program doesn't end
+- [`TaskScope.flush`](/reference/tasks/#taskscopeflush) waits until
+  every task in the scope has finished. It is here so the program doesn't end
   before the audit is written.
 
-A function can use a block and an owner from `boot` together. This one needs the customer
+A function can use a block and the program's scope together. This one needs the customer
 and the price before it can respond, so it waits for those in a block. It
-doesn't need the audit, so that goes on `Config.audit`:
+doesn't need the audit, so that goes on `Config.background`:
 
 ```nomi-run
 import
     std::io
-    std::tasks.{Owner, Task}
+    std::tasks.{Task, TaskScope}
 end
 
 struct Config
-    audit: Owner
+    background: TaskScope
 end
 
-fn boot() -> Result<Config, String>
-    Ok(Config{audit: Owner.new()})
+fn boot(scope: TaskScope) -> Result<Config, String>
+    Ok(Config{background: scope})
 end
 
 fn main()
     first = handle_order(1)
     second = handle_order(2)
-    Owner.flush(Config.audit)
+    TaskScope.flush(Config.background)
 
     dbg first
     dbg second
@@ -105,7 +105,7 @@ fn handle_order(id: Int) -> Result<String, String>
         end
 
     response = "${customer} pays ${price}"
-    _ = Task.spawn(Config.audit, fn -> record_audit(id, response))
+    _ = Task.spawn(Config.background, fn -> record_audit(id, response))
     Ok(response)
 end
 
@@ -143,48 +143,33 @@ then happen:
 `handle_order` never reaches the audit line, so no audit is recorded for
 order 2.
 
-## Declaring owners
+## One scope for the program
 
-Each owner has its own settings: how long shutdown waits for its tasks, and
-what happens when one fails. Make one owner for each kind of work that needs
-different settings:
+A program has one scope of its own. It is made before `boot` runs, and it
+lasts until the program has shut down. `boot` receives it when it declares a
+`scope: TaskScope` parameter, after the `Startup` if it takes that too:
 
 ```nomi
 import
-    std::duration.Duration
     std::log.Logger
-    std::tasks.Owner
+    std::tasks.TaskScope
 end
 
 struct Config
-    audit:  Owner
-    notify: Owner
+    background: TaskScope
     // Where background work reports failures nobody is awaiting.
-    alerts: Logger
+    alerts:     Logger
 end
 
-fn boot() -> Result<Config, String>
-    Ok(Config{
-        audit:  Owner.new(shutdown_timeout: Duration.seconds(30)),
-        notify: Owner.new(shutdown_timeout: Duration.milliseconds(200)),
-        alerts: Logger.text(),
-    })
+fn boot(scope: TaskScope) -> Result<Config, String>
+    Ok(Config{background: scope, alerts: Logger.text()})
 end
 ```
 
-`shutdown_timeout:` is how long the program waits for this owner's tasks
-when it [shuts down](#shutdown). The default is five seconds. Here `audit`
-gets 30 seconds, because audit records matter. `notify` gets 200 ms, because
-a lost notification is not serious.
+A function that `boot` calls and that needs the scope takes it as a
+parameter.
 
-Put work on the same owner when it should be treated the same way. Every
-outgoing notification goes on `notify`, whatever feature sent it.
-
-You can only make an owner in `boot`, or in a function `boot` calls.
-`Owner.new` anywhere else is a compile error. Here is why: an owner lasts as
-long as the program. If each request made its own, they would add up.
-
-Spec: [Supervision](/spec/concurrency/#supervision).
+Spec: [The program's scope](/spec/concurrency/#the-programs-scope).
 
 ## When background work goes wrong
 
@@ -199,7 +184,7 @@ This code does not compile:
 
 ```nomi
 // send_email returns a Result, and nobody is around to look at it.
-_ = Task.spawn(Config.notify, fn -> send_email(user.email, body))
+_ = Task.spawn(Config.background, fn -> send_email(user.email, body))
 ```
 
 If the email failed, `send_email` would return an `Err`, and nothing would
@@ -209,7 +194,7 @@ ever look at it. So Nomi refuses to compile it. The error is
 The fix is a function that deals with the `Err` and returns nothing:
 
 ```nomi
-_ = Task.spawn(Config.notify, fn -> send_welcome(user))
+_ = Task.spawn(Config.background, fn -> send_welcome(user))
 
 fn send_welcome(user: User) -> Unit
     case send_email(user.email, welcome_body(user))
@@ -221,50 +206,10 @@ end
 
 ### It traps
 
-A task that traps has failed. The program prints a report of the failure. By
-default it does nothing more, and the task is gone.
+A task that traps has failed. The program prints a report of the failure and
+carries on. The task is gone: nothing runs it again.
 
-You can tell an owner to run a failed task again:
-
-```nomi
-// Emails: run a failed one again a few times, then report it and move on.
-notify = Owner.new(restart: Restart.Transient)
-
-// A worker: keep restarting it for up to an hour. If it still fails, shut
-// the program down.
-outbox = Owner.new(
-    restart:    Restart.Permanent,
-    backoff:    Backoff.Exponential{max_restarts: 60, max_elapsed: Duration.hours(1)},
-    on_give_up: GiveUp.Exit,
-)
-```
-
-`restart:` takes one of three rules:
-
-| Rule | If the task fails | If the task returns | Use it for |
-| --- | --- | --- | --- |
-| `Temporary`, the default | Reported, not run again | Done | Work you can afford to lose |
-| `Transient` | Run again | Done | Work that should finish, such as sending an email |
-| `Permanent` | Run again | Reported, and run again | A worker that should never stop |
-
-Only a trap counts as a failure. A task that returns an `Err` is not run
-again. A task that was canceled is not run again either.
-
-An owner doesn't restart a task forever. It waits a little before each
-restart, and longer each time. It stops after `max_restarts` restarts, or
-after it has spent `max_elapsed` trying.
-[`Backoff`](/reference/supervisors/#enum-backoff) lists the waits and the
-default limits.
-
-`on_give_up` says what happens when the owner stops trying:
-
-- `GiveUp.Report`, the default, prints a report. The owner's other tasks keep
-  running.
-- `GiveUp.Exit` shuts the whole program down, with a non-zero exit status.
-  Use it when the program is useless without that task, and something outside
-  the program will start it again.
-
-Spec: [Failures and restarts](/spec/concurrency/#failures-and-restarts).
+Spec: [Failures](/spec/concurrency/#failures).
 
 ## A worker that runs forever
 
@@ -275,7 +220,7 @@ function, waits, and runs it again, forever:
 
 ```nomi
 fn main()
-    _ = Task.spawn(Config.outbox, outbox_worker)
+    _ = Task.spawn(Config.background, outbox_worker)
     serve_requests()
 end
 
@@ -284,10 +229,10 @@ fn outbox_worker()
 end
 ```
 
-`main` starts the worker once, on the `outbox` owner from the last section.
+`main` starts the worker once, on the program's scope.
 
-Give workers an owner with `Restart.Permanent`, as `outbox` has. Other work
-should finish, so it goes on an owner with a different rule.
+If one run of `send_queued_emails` traps, `timer.every` reports it and starts
+the next run a second later. The worker goes on.
 
 When the program shuts down, `timer.every` lets the current run finish and
 then returns. If the worker has cleanup to do, put it in a `defer`.
@@ -299,7 +244,7 @@ A background task has no time limit of its own. To give it one, use
 then decides what to do when the time runs out:
 
 ```nomi
-_ = Task.spawn(Config.notify, sync_prices)
+_ = Task.spawn(Config.background, sync_prices)
 
 fn sync_prices() -> Unit
     case timer.with_timeout(Duration.minutes(5), fetch_prices)
@@ -324,9 +269,8 @@ A program starts shutting down when `main` returns. It also starts when the
 process receives `SIGINT` (you pressed Ctrl-C) or `SIGTERM` (for example, its
 container is being stopped). These steps follow:
 
-1. Every owner waits for its tasks to finish, for up to its
-   `shutdown_timeout:`. The owners wait at the same time. With a 30-second
-   owner and a 200 ms owner, the wait is at most 30 seconds, not 30.2.
+1. The program waits for its background tasks to finish, for up to five
+   seconds.
 2. Tasks that are still running are canceled. The program gives them up to a
    second to run their `defer` calls.
 3. [Actors](/shared-state/#when-an-actor-stops) stop.
@@ -344,25 +288,25 @@ Spec: [Flushing and shutdown](/spec/concurrency/#flushing-and-shutdown).
 
 ## Testing background work
 
-Suppose `signup` starts the welcome email on `notify`. A test calls
+Suppose `signup` starts the welcome email on `Config.background`. A test calls
 `signup`, and `signup` returns before the email is sent. If the
 test checks for the email right away, it fails. Adding a sleep makes the test
 slow, and it still fails when the machine is busy.
 
-Use `Owner.flush` instead. It waits until the owner's tasks have finished,
+Use `TaskScope.flush` instead. It waits until the scope's tasks have finished,
 and no longer:
 
 ```nomi
 test "signup sends a welcome email"
     signup("ada@example.com")
 
-    Owner.flush(Config.notify)
+    TaskScope.flush(Config.background)
 
     assert was_sent_to("ada@example.com")
 end
 ```
 
-Restarts and workers involve real waits, such as a second between runs. To
+Workers involve real waits, such as a second between runs. To
 test them without waiting, use
 [`clock Clock.Virtual`](/testing/#virtual-time). The program behaves the
 same, but the waits take no real time.

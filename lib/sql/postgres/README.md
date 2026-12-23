@@ -3,9 +3,9 @@
 The Postgres driver for Nomi's `std/sql`, written in Nomi: it speaks
 Postgres's frontend/backend protocol (version 3) over `std::net` and
 `std::tls`, so a program that uses it needs no C compiler and no
-`libpq`. `postgres.pool(owner, url)` returns a `Conn`, std/sql's
+`libpq`. `postgres.pool(scope, url)` returns a `Conn`, std/sql's
 interface, so code written against `Conn` runs on it unchanged. Its
-connections run under `owner`: a `concurrent` block's, where they
+connections run in `scope`: a `concurrent` block's, where they
 end with the block, or one an app's `boot` makes.
 
 ```sh
@@ -58,7 +58,7 @@ effects --write` writes them into a project's `[effects]` tables.
 
 ## What it does
 
-- `postgres.pool(owner, url)` is a pool of connections. It connects lazily: an
+- `postgres.pool(scope, url)` is a pool of connections. It connects lazily: an
   unreachable server, or a URL that does not parse, is `Error.Connection`
   from the first statement, so a program that must fail early calls
   `Conn.ping`. A statement runs on any connection of the pool, and waits
@@ -66,7 +66,7 @@ effects --write` writes them into a project's `[effects]` tables.
   connection is dropped once it outlives `pool_max_conn_lifetime` (1 hour)
   or sits idle past `pool_max_conn_idle_time` (30 minutes), and one idle
   for over a second answers an empty query before a statement uses it.
-- `postgres.connect(owner, url)` is one connection, opened now. A temporary table
+- `postgres.connect(scope, url)` is one connection, opened now. A temporary table
   lives on one connection, so code that uses one connects.
 - The URL is `postgres://user:password@host:port/name?key=value` or libpq's
   `key=value` words. The keys are `host`, `port`, `user`, `password`,
@@ -111,18 +111,18 @@ effects --write` writes them into a project's `[effects]` tables.
   (`users_email_not_null`), which older servers do not report. A
   serialization failure or a deadlock is `Error.Serialization`; any other
   error is `Error.Database` with its SQLSTATE.
-- `postgres.listen(owner, url, channel)` is a `Listener` on a connection of its
+- `postgres.listen(scope, url, channel)` is a `Listener` on a connection of its
   own: `Listener.wait` answers the next `Notification` sent on the
   channel (`NOTIFY` or `pg_notify`). `Listener.close` ends a `wait`
   running on another task with `Error.Closed`.
-- `Listener.stream(owner, listener)` is the listener's notifications as
-  a `Stream<Result<Notification, Error>>`: a task under the owner, an
+- `Listener.stream(scope, listener)` is the listener's notifications as
+  a `Stream<Result<Notification, Error>>`: a task under the scope, an
   app's or a `concurrent` block's, waits for each and
   hands it over. `Stream.next` reads the next one, and `timer.with_timeout`
   around it waits with a limit:
 
   ```nomi
-  notes = Listener.stream(App.workers, listener)
+  notes = Listener.stream(App.background, listener)
 
   case timer.with_timeout(Duration.seconds(30), fn -> Stream.next(notes))
       Ok(Some(note)) -> handle(note)
@@ -135,7 +135,7 @@ effects --write` writes them into a project's `[effects]` tables.
   `Listener.close` the stream ends once its notifications are read, so
   `None` means the listener was closed or the stream stopped, and `Err`
   means the connection failed. `Stream.stop` ends it at once, and so
-  does its owner ending (a block's end, the program's drain).
+  does its scope ending (a block's end, the program's drain).
 - `postgres.scratch()` is the URL of a fresh empty database on a
   throwaway server, for tests. The first call in a process starts the
   server with the `initdb` and `postgres` on `PATH`, in a temporary

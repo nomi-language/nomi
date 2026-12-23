@@ -51,7 +51,7 @@ func TestDebug_ATaskFailureStopsInTheTaskAndAgainWhereItIsAwaited(t *testing.T) 
 	}
 	s.d.Continue()
 	st = s.stop()
-	s.at(st, vm.StopTaskFailure, "<concurrent>:12 concurrent:10 main:10", "scope: Owner = Owner, t: Task<Int> = <task>")
+	s.at(st, vm.StopTaskFailure, "<concurrent>:12 concurrent:10 main:10", "scope: TaskScope = TaskScope, t: Task<Int> = <task>")
 	if !strings.Contains(st.Text, "is too large") {
 		t.Fatalf("the failure's text: %q", st.Text)
 	}

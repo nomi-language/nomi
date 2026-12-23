@@ -10,18 +10,18 @@ import std::http.{Headers, Listener, Request, Response, Server}
 import std::io
 import std::log.Logger
 import std::duration.Duration
-import std::tasks.{Owner, Task}
+import std::tasks.{Task, TaskScope}
 import std::timer
 import std::tls.{Certificate, ClientConfig, Roots, ServerConfig}
 import std::url.Url
 import std::websocket.{self, AcceptOptions, ConnectOptions, Message, WebSocket}
 
 struct App
-    web: Owner
+    web: TaskScope
 end
 
-fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{web: Owner.new()})
+fn boot(scope: TaskScope) -> Result<App, String>
+    Ok(App{web: scope})
 end
 
 // Each message comes back twice, sent by two tasks at once.

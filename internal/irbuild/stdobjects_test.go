@@ -191,7 +191,6 @@ var sharedModuleHolds = map[string]string{
 	"structs":           "none",
 	"subtract":          "imported by a held module",
 	"summable":          "process-wide type",
-	"supervisors":       "host fn",
 	"tasks":             "host fn",
 	"terminal/host":     "host fn",
 	"testing":           "host fn",

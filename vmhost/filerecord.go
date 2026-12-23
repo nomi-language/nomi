@@ -34,8 +34,7 @@ package vmhost
 //     (analysis.NewStoredInterfaces), with no diagnostic, its own or one
 //     its build works out about the program's impls (a duplicate impl
 //     block, the orphan rules: analysis.FileCheck.Clean);
-//   - the program's reductions over bodies (boot-only calls,
-//     application-field roots, whole-file imports, missing impls) run over
+//   - the program's reductions over bodies (application-field roots, whole-file imports, missing impls) run over
 //     the checked files' new facts and the others' stored ones, with the
 //     stdlib base the checks' program is built over (analysis.ReduceFacts,
 //     which refuses a program over none), and find nothing, the supply worked out again

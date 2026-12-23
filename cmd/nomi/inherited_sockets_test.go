@@ -170,14 +170,14 @@ func TestInheritedSockets_AnActivatedProgramServesThem(t *testing.T) {
 
 const inheritedServerProgram = `import std::http.{self, Body, Request, Response, Server}
 import std::net
-import std::tasks.Owner
+import std::tasks.TaskScope
 
 struct App
-    web: Owner
+    web: TaskScope
 end
 
-fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{web: Owner.new()})
+fn boot(scope: TaskScope) -> Result<App, String>
+    Ok(App{web: scope})
 end
 
 fn show(request: Request) -> Response
@@ -214,7 +214,7 @@ func TestInheritedSockets_AnHTTPServerServesAnInheritedListener(t *testing.T) {
 	if err := cmd.Process.Signal(syscall.SIGTERM); err != nil {
 		t.Fatal(err)
 	}
-	// The program drains its owners, which shuts the server down,
+	// The program drains its scopes, which shuts the server down,
 	// and exits with 128 plus the signal's number.
 	waitFor(t, cmd, out, 128+int(syscall.SIGTERM))
 	if out.Len() != 0 {

@@ -43,7 +43,7 @@ var hostTypeNames = map[reflect.Type]StdHostType{
 	reflect.TypeFor[WasmMemory]():     {"std/wasm/host", "Memory"},
 	reflect.TypeFor[BytesBuilder]():   {"std/bytes", "Builder"},
 	reflect.TypeFor[Hasher]():         {"std/hash", "Hasher"},
-	reflect.TypeFor[Owner]():          {"std/tasks", "Owner"},
+	reflect.TypeFor[TaskScope]():      {"std/tasks", "TaskScope"},
 	reflect.TypeFor[Closer]():         {"std/tasks", "Closer"},
 	reflect.TypeFor[ReplySlot]():      {"std/actors/host", "Slot"},
 	reflect.TypeFor[StreamQueue]():    {"std/streams/host", "Queue"},

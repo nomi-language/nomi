@@ -32,8 +32,8 @@ import (
 // application types declared in F's closure, and the diagnostics of the
 // checks that read every file's declarations (entry placement and exported
 // names). The diagnostics the program reduces over every file's bodies
-// (application-field roots, unused whole-file imports, coherence, boot-only
-// calls, message agreement) are the program's and are not a file's check.
+// (application-field roots, unused whole-file imports, coherence,
+// message agreement) are the program's and are not a file's check.
 //
 // F that is not the program's entry is built as a file its build reaches
 // (buildInputs.roots) from an entry with no declarations, so that it is

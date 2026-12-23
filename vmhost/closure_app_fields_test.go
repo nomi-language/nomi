@@ -12,16 +12,16 @@ import (
 // share: a field to replace, functions that read it and a task.
 const closureAppFieldsHeader = `import
     std::io
-    std::tasks.{Owner, Task}
+    std::tasks.{Task, TaskScope}
 end
 
 struct App
     label:   String
-    workers: Owner
+    workers: TaskScope
 end
 
-fn boot() -> Result<App, String>
-    Ok(App{label: "base", workers: Owner.new()})
+fn boot(scope: TaskScope) -> Result<App, String>
+    Ok(App{label: "base", workers: scope})
 end
 
 fn label() -> String
@@ -183,7 +183,7 @@ fn main()
     end
 end
 `, "body made\ndeferred made deferring\n"},
-		{"a supervised task runs under the fields its body kept", `
+		{"a background task runs under the fields its body kept", `
 fn main()
     task = Task.spawn(App.workers, fn -> io.print("supervised ${label()}"))
     Task.await(task)

@@ -1,44 +1,25 @@
-//# A counter held by an actor under owners with different restart
-//# rules, for counter_test.nomi and lifecycle_test.nomi.
+//# A counter held by an actor on the program's scope, for
+//# counter_test.nomi and lifecycle_test.nomi.
 
 import
     std::actors.{self, Actor}
-    std::duration.Duration
     std::io
-    std::supervisors.{Backoff, Restart}
-    std::tasks.Owner
-    std::timer
+    std::tasks.TaskScope
 end
 
 pub struct App
     counter: Actor<Int>
-    // The same counter under an owner that never restarts it.
-    unrestarted: Actor<Int>
-    // The same counter under an owner that restarts it once.
-    once_restarted: Actor<Int>
-    // The same counter under an owner that restarts it, which reports
-    // each count it stops with to `stops`.
+    // The same counter, which reports each count it stops with to `stops`.
     reporting: Actor<Int>
     stops:     Actor<List<Int>>
 end
 
-pub fn boot() -> Result<App, String>
-    workers = Owner.new(restart: Restart.Transient)
-    temporary = Owner.new(restart: Restart.Temporary)
-
-    restarts_once = Owner.new(
-        restart: Restart.Transient,
-        backoff: Backoff.Exponential{max_restarts: 1},
-    )
-
-    restarts = Owner.new(restart: Restart.Transient)
-    stops = Actor.new(Owner.new(restart: Restart.Transient), [])
+pub fn boot(scope: TaskScope) -> Result<App, String>
+    stops = Actor.new(scope, [])
 
     Ok(App{
-        counter:        Actor.new(workers, 0),
-        unrestarted:    Actor.new(temporary, 0),
-        once_restarted: Actor.new(restarts_once, 0),
-        reporting:      Actor.new(restarts, 0, on_stop: fn count -> report(stops, count)),
+        counter:   Actor.new(scope, 0),
+        reporting: Actor.new(scope, 0, on_stop: fn count -> report(stops, count)),
         stops:,
     })
 end
@@ -48,29 +29,17 @@ fn report(stops: Actor<List<Int>>, count: Int) -> Unit
 end
 
 pub fn count() -> Result<Int, actors.Error>
-    count_of(App.counter)
-end
-
-pub fn count_of(counter: Actor<Int>) -> Result<Int, actors.Error>
-    Actor.get(counter, fn n -> n)
+    Actor.get(App.counter, fn n -> n)
 end
 
 pub fn next_id() -> Result<Int, actors.Error>
     Actor.get_and_update(App.counter, fn n -> {reply: n, new_state: n + 1})
 end
 
-// Sends a change that traps, which ends the actor's run.
+// Sends a change that traps.
 pub fn crash(counter: Actor<Int>) -> Unit
     // A text that is no number traps the change.
     _ = Actor.send(counter, fn n -> n + must String.to_int("none"))
-end
-
-// Sends a change that holds the actor for `wait`.
-pub fn nap(counter: Actor<Int>, wait: Duration) -> Unit
-    _ = Actor.send(counter, fn n ->
-        timer.sleep(wait)
-        n
-    end)
 end
 
 fn main()

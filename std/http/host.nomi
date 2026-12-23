@@ -243,9 +243,6 @@ host fn produce(
 /// nothing was written.
 host fn finish(incoming: Incoming, trailers: List<String>) -> Unit
 
-/// Whether `finish` has run.
-host fn answered_already?(incoming: Incoming) -> Bool
-
 /// Go's `ServeMux` over a router's patterns.
 host type Mux end
 

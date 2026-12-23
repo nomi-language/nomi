@@ -25,7 +25,7 @@ func (bl *irScalarBuilder) namedIntrinsic(t *ast.Call, fa *ast.FieldAccess) bool
 		return false
 	}
 	switch arm, _ := bl.g.intrinsicArm(t); arm {
-	case armTask, armOwner, armReader:
+	case armTask, armScope, armReader:
 		return true
 	}
 	return false

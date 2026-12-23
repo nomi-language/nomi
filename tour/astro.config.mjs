@@ -128,7 +128,6 @@ const referenceItems = [
 		'structs',
 		'subtract',
 		'summable',
-		'supervisors',
 		'system',
 		'tasks',
 		'terminal',

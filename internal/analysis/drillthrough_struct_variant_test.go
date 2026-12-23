@@ -6,38 +6,38 @@ import (
 )
 
 // A struct-shaped variant imported by name (`import
-// std/supervisors.Backoff.Exponential`) builds the variant from a bare brace
-// literal, as `Backoff.Exponential{}` does. The checker typed `Exponential{}`
+// std/http.Redirects.Follow`) builds the variant from a bare brace
+// literal, as `Redirects.Follow{}` does. The checker typed `Follow{}`
 // as the variant's constructor function and checked none of its fields.
 func TestDrillThroughStructVariantLit_TypesAsTheEnum(t *testing.T) {
-	_, errs := checkSourceWithStdlib(`import std::supervisors.Backoff
-import std::supervisors.Backoff.Exponential
+	_, errs := checkSourceWithStdlib(`import std::http.Redirects
+import std::http.Redirects.Follow
 
 fn main()
-  a: Backoff = Exponential{}
-  b: Backoff = Exponential{max_restarts: 3}
+  a: Redirects = Follow{}
+  b: Redirects = Follow{max: 3}
   _pair = (a, b)
 end
 `)
 	if len(errs) != 0 {
-		t.Fatalf("a bare imported struct variant literal must type as Backoff; got %v", errs)
+		t.Fatalf("a bare imported struct variant literal must type as Redirects; got %v", errs)
 	}
 }
 
 func TestDrillThroughStructVariantLit_ChecksFields(t *testing.T) {
-	_, errs := checkSourceWithStdlib(`import std::supervisors.Backoff.Exponential
+	_, errs := checkSourceWithStdlib(`import std::http.Redirects.Follow
 
 fn main()
-  _a = Exponential{max_restarts: "three"}
-  _b = Exponential{bogus: 1}
+  _a = Follow{max: "three"}
+  _b = Follow{bogus: 1}
 end
 `)
 	var mismatch, unknown bool
 	for _, e := range errs {
-		mismatch = mismatch || strings.Contains(e.Message, "max_restarts")
-		unknown = unknown || strings.Contains(e.Message, "no field 'bogus' on variant Exponential")
+		mismatch = mismatch || strings.Contains(e.Message, "max")
+		unknown = unknown || strings.Contains(e.Message, "no field 'bogus' on variant Follow")
 	}
 	if !mismatch || !unknown {
-		t.Fatalf("want a field type error on max_restarts and an unknown-field error on bogus; got %v", errs)
+		t.Fatalf("want a field type error on max and an unknown-field error on bogus; got %v", errs)
 	}
 }

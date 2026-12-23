@@ -218,7 +218,7 @@ An import reaches a member through its owner
 import std::iter.Iter.loop
 
 import
-    std::supervisors.Backoff.Exponential
+    std::http.Redirects.Follow
     results.Result.Ok
     bool.Bool.False
 end

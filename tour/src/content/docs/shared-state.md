@@ -24,16 +24,15 @@ This program counts visits:
 ```nomi-run
 import
     std::actors.Actor
-    std::tasks.Owner
+    std::tasks.TaskScope
 end
 
 struct Config
     hits: Actor<Int>
 end
 
-fn boot() -> Result<Config, String>
-    workers = Owner.new()
-    Ok(Config{hits: Actor.new(workers, 0)})
+fn boot(scope: TaskScope) -> Result<Config, String>
+    Ok(Config{hits: Actor.new(scope, 0)})
 end
 
 fn main()
@@ -51,12 +50,12 @@ end
 dbg line 18: Actor.get(Config.hits, fn n -> n) = Ok(2)
 -->
 
-`Actor.new(workers, 0)` starts an actor whose state is `0`.
+`Actor.new(scope, 0)` starts an actor whose state is `0`.
 
-Like every task, an actor needs an owner. Here the owner is `workers`, an
-[`Owner`](/reference/tasks/#type-owner) like the ones that hold
-[background tasks](/background-work/): `boot` makes it, and it lasts as long
-as the program.
+Like every task, an actor runs in a scope. Here it is the program's
+[`TaskScope`](/reference/tasks/#type-taskscope), the one that holds
+[background tasks](/background-work/): `boot` receives it, and it lasts as
+long as the program.
 
 `boot` stores the actor in `Config`, so any function can reach it as
 `Config.hits`.
@@ -88,8 +87,7 @@ puts them back:
 // FILE: main.nomi
 import
     std::io
-    std::supervisors.Restart
-    std::tasks.Owner
+    std::tasks.TaskScope
     limiter.Limiter
 end
 
@@ -97,9 +95,8 @@ struct Config
     limiter: Limiter
 end
 
-fn boot() -> Result<Config, String>
-    workers = Owner.new(restart: Restart.Transient)
-    Ok(Config{limiter: Limiter.new(workers, 2)})
+fn boot(scope: TaskScope) -> Result<Config, String>
+    Ok(Config{limiter: Limiter.new(scope, 2)})
 end
 
 fn main()
@@ -113,14 +110,14 @@ end
 // FILE: limiter.nomi
 import
     std::actors.{self, Actor}
-    std::tasks.Owner
+    std::tasks.TaskScope
 end
 
 pub opaque struct Limiter
     tokens: Actor<Int>
 
-    pub fn new(owner: Owner, tokens: Int) -> Limiter
-        Limiter{tokens: Actor.new(owner, tokens)}
+    pub fn new(scope: TaskScope, tokens: Int) -> Limiter
+        Limiter{tokens: Actor.new(scope, tokens)}
     end
 
     // Takes a token, and says whether there was one.
@@ -171,10 +168,10 @@ Doing it in one step matters. Suppose `take` called `Actor.get` and then
 `Actor.update`. Two callers could both read "one token left" before either
 removed it, and both would get a token.
 
-`Limiter.new` takes the actor's owner as a parameter, of type `Owner`.
-That lets each caller choose the owner:
+`Limiter.new` takes the actor's scope as a parameter, of type `TaskScope`.
+That lets each caller choose the scope:
 
-- `main.nomi` passes an owner from `boot`, so the limiter lasts as long as the
+- `main.nomi` passes the program's scope, so the limiter lasts as long as the
   program.
 - The test passes the `scope` of a `concurrent` block. Each test gets a fresh
   limiter, and it stops when the block ends.
@@ -196,14 +193,14 @@ two things:
 import
     std::actors.{self, Actor}
     std::actors.Turn.{Ready, Wait}
-    std::tasks.{Owner, Task}
+    std::tasks.{Task, TaskScope}
 end
 
 opaque struct Desk
     keys: Actor<List<String>>
 
-    fn new(owner: Owner, keys: List<String>) -> Desk
-        Desk{keys: Actor.new(owner, keys)}
+    fn new(scope: TaskScope, keys: List<String>) -> Desk
+        Desk{keys: Actor.new(scope, keys)}
     end
 
     // Waits for a free key.
@@ -297,7 +294,7 @@ and removed while it runs:
 ```nomi-run
 import
     std::actors.Actor
-    std::tasks.Owner
+    std::tasks.TaskScope
 end
 
 struct Device
@@ -306,13 +303,12 @@ struct Device
 end
 
 struct Config
-    workers: Owner
-    devices: Actor<Map<String, Actor<Device>>>
+    background: TaskScope
+    devices:    Actor<Map<String, Actor<Device>>>
 end
 
-fn boot() -> Result<Config, String>
-    workers = Owner.new()
-    Ok(Config{workers:, devices: Actor.new(workers, {})})
+fn boot(scope: TaskScope) -> Result<Config, String>
+    Ok(Config{background: scope, devices: Actor.new(scope, {})})
 end
 
 fn main()
@@ -329,7 +325,7 @@ fn main()
 end
 
 fn add(id: String, device: Device) -> Unit
-    actor = Actor.new(Config.workers, device)
+    actor = Actor.new(Config.background, device)
     _ = Actor.update(Config.devices, fn all -> Map.put(all, id, actor))
 end
 
@@ -385,8 +381,8 @@ There are two kinds of actor here:
 actor. After that they talk to that device alone. Two devices never wait for
 each other.
 
-- `add` starts an actor for the device and puts it in the map. The owner
-  is kept in `Config.workers` so `add` can use it.
+- `add` starts an actor for the device and puts it in the map. The scope
+  is kept in `Config.background` so `add` can use it.
 - `update` changes one device's state.
 - `remove` takes the device out of the map and gets its actor back, in one
   `Actor.get_and_update`. Then it calls `Actor.stop`, which stops that one
@@ -428,17 +424,8 @@ A call returns a `Result`. Its error type is
 - `Stopped`: the actor is no longer running.
 
 A `send` is different, because nobody is waiting to be told. If the function
-in a `send` traps, the actor itself fails. The program prints a report.
-The owner's [restart rule](/background-work/#it-traps) then decides
-whether the actor starts again.
-
-An actor that restarts keeps the state it had just before the change that
-trapped. To restart with a different state, pass `on_restart:`:
-
-```nomi
-// Start the count over after a crash.
-hits = Actor.new(workers, 0, on_restart: fn _ -> 0)
-```
+in a `send` traps, the program prints a report. The actor keeps the state it
+had and carries on here too.
 
 ## Working on a timer
 
@@ -492,14 +479,10 @@ test result: ok. 1 passed, 0 failed
 The test sleeps for 3.5 seconds and finds three ticks. It runs under a
 [virtual clock](/testing/#virtual-time), so those seconds take no real time.
 
-If the actor fails and restarts, its pending timer is thrown away, and
-`on_start:` runs again and sets a new one. The ticker never ends up with two
-timers.
-
 ## When an actor stops
 
-An actor stops when its owner does. For a `concurrent` block, that is the
-end of the block. For an owner from `boot`, it is when the program
+An actor stops when its scope ends. For a `concurrent` block, that is the
+end of the block. For the program's scope, it is when the program
 [shuts down](/background-work/#shutdown).
 
 Before it stops, the actor finishes the changes already in its queue. Then it
@@ -507,7 +490,7 @@ runs its `on_stop:` function, if you gave it one, with the final state. This
 log writes its lines out before it stops:
 
 ```nomi
-log = Actor.new(workers, [], on_stop: fn lines -> write_lines(lines))
+log = Actor.new(scope, [], on_stop: fn lines -> write_lines(lines))
 ```
 
 When several actors stop, they stop one at a time, in the reverse of the
@@ -546,8 +529,8 @@ Often something simpler will do:
   a connection from a pool. Pass `get_and_update` an `on_undelivered:`
   function, which receives the state and the unread reply, and returns the
   state with the reply put back.
-- An actor can own tasks and other actors. Start them with
-  [`Actor.as_owner(actor)`](/reference/actors/#actoras_owner) as their owner,
+- An actor can have tasks and other actors of its own. Start them on
+  [`Actor.as_scope(actor)`](/reference/actors/#actoras_scope),
   and they stop just before the actor does.
 
 Reference: [`std::actors`](/reference/actors/).

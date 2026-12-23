@@ -17,7 +17,7 @@ import (
 // that refuses a repeated Content-Length (envoy) reset every such response.
 // A HEAD answer, with no body the server measures, keeps the response's.
 func TestRespond_WritesOneContentLength(t *testing.T) {
-	defer rt.ResetSupervisors()
+	defer rt.ResetProgram()
 	durations := rt.Cons(rt.SmallInt(0), rt.Cons(rt.SmallInt(0), rt.Cons(rt.SmallInt(0), rt.Cons(rt.SmallInt(0), rt.Cons(rt.SmallInt(int64(5*time.Second)), (*rt.List[rt.Int])(nil))))))
 	flags := rt.Cons(true, rt.Cons(true, rt.Cons(true, (*rt.List[bool])(nil))))
 	res := Listen("127.0.0.1:0", rt.None[rt.NetListener](), durations, nil, flags, nil, false, nil, nil, nil, false, nil, false, nil, false, nil, false)

@@ -728,7 +728,7 @@ calls](#bold-calls)).
 | `std::storage::testing` | `Memory.delete`, `Memory.get`, `Memory.info`, `Memory.keys`, `Memory.list`, `Memory.new`, `Memory.put` |
 | `std::streams` | `Stream.new` |
 | `std::system` | `system.arch`, `system.cache_dir`, `system.config_dir`, `system.cpu_count`, `system.data_dir`, `system.executable`, `system.home_dir`, `system.hostname`, `system.memory`, `system.nomi_release`, `system.os`, `system.runtime`, `system.user` |
-| `std::tasks` | `Owner.flush`, `Owner.new`, `Task.map`, `Task.map_ok`, `Task.spawn` |
+| `std::tasks` | `Task.map`, `Task.map_ok`, `Task.spawn`, `TaskScope.flush` |
 | `std::terminal` | `RawMode.release`, `RawMode.restore`, `terminal.raw_mode`, `terminal.read_key`, `terminal.read_key_within`, `terminal.read_password`, `terminal.size`, `terminal.size_of`, `terminal.supports_color?` |
 | `std::timer` | `timer.every`, `timer.sleep`, `timer.with_timeout` |
 | `std::tls` | `Certificate.load`, `tls.client`, `tls.dial`, `tls.listen`, `tls.server`, `tls.wrap_listener` |
@@ -796,7 +796,7 @@ reports = { repo = "github.com/owner/reports", version = "v0.0.1", effects = [] 
 In `reports`, `write_daily(dir: Dir)` writes with `Dir.write_text(dir,
 "daily.csv", text)`, which the empty entry allows. A call there to
 `fs.write_text` or `fs.open_dir` is refused at the call. The SQLite
-driver's `sqlite.open_in(owner, dir, name)` works this way. A `Dir` from
+driver's `sqlite.open_in(scope, dir, name)` works this way. A `Dir` from
 `std::fs::testing.dir` holds files in memory, for the dependency's
 tests.
 

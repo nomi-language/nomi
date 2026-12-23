@@ -1,6 +1,6 @@
-//# SQLite for `std::sql`: `sqlite.open(owner, path)`,
-//# `sqlite.open_in(owner, dir, name)` and `sqlite.memory(owner)` return a
-//# `Conn` to one SQLite database that runs under `owner`: a `concurrent`
+//# SQLite for `std::sql`: `sqlite.open(scope, path)`,
+//# `sqlite.open_in(scope, dir, name)` and `sqlite.memory(scope)` return a
+//# `Conn` to one SQLite database that runs in `scope`: a `concurrent`
 //# block's, where it ends with the block, or one an
 //# app's `boot` makes. SQLite runs inside the program,
 //# compiled to WebAssembly and run by std::wasm; its file layer is Nomi
@@ -53,7 +53,7 @@ import
     std::io
     std::path
     std::sql.{self, Conn, Dialect, Row, Statement}
-    std::tasks.Owner
+    std::tasks.TaskScope
     sqlite::internal::constraints
     sqlite::internal::engine.{self, Cell, Engine, Failure}
     sqlite::internal::values
@@ -97,12 +97,12 @@ struct Levels
     last:  Int
 end
 
-/// The connection `c`, with its actors started under `owner`.
-fn started(owner: Owner, c: Connection) -> Conn
+/// The connection `c`, with its actors started in `scope`.
+fn started(scope: TaskScope, c: Connection) -> Conn
     SqliteConn{
         connection: c,
-        turns:      Actor.new(owner, Unit),
-        closer:     Actor.new(owner, False),
+        turns:      Actor.new(scope, Unit),
+        closer:     Actor.new(scope, False),
         level:      None,
     }
 end
@@ -111,16 +111,16 @@ end
 once batch = 64
 
 /// Open the SQLite database at `path`, creating it when it does not
-/// exist, with the connection under `owner`. Under a `concurrent` block's
-/// owner the connection ends with the block, so close it there, with
+/// exist, with the connection in `scope`. Under a `concurrent` block's
+/// scope the connection ends with the block, so close it there, with
 /// `defer sql.close_quietly(db)` on the next line; under an app's
-/// owner it lives until the app drains, kept in an app field.
+/// scope it lives until the app drains, kept in an app field.
 /// `":memory:"` is a fresh in-memory database, as `memory` is. A path that cannot be opened is `Err(.Connection)`. The connection
 /// opens the directory the file is in as a `Dir` of its own, as `open_in`
 /// takes one, and keeps its temporary files in `fs.temp_dir()`, or beside
 /// the database when that cannot be opened.
-pub fn open(owner: Owner, path: String) -> Result<Conn, sql.Error>
-    Ok(started(owner, try opened_at(path)))
+pub fn open(scope: TaskScope, path: String) -> Result<Conn, sql.Error>
+    Ok(started(scope, try opened_at(path)))
 end
 
 fn opened_at(file: String) -> Result<Connection, sql.Error>
@@ -139,7 +139,7 @@ fn opened_at(file: String) -> Result<Connection, sql.Error>
 end
 
 /// Open the SQLite database `name` under `dir`, creating it when it does
-/// not exist, with the connection under `owner`: what a program hands a
+/// not exist, with the connection in `scope`: what a program hands a
 /// library that should reach no file but the database's. Its journal is
 /// beside it under `dir`, and its temporary files are made in `temp`, or in
 /// `dir` when `temp` is `None`. The connection reaches no other file, so a
@@ -159,19 +159,19 @@ end
 /// end
 /// ```
 pub fn open_in(
-    owner: Owner,
+    scope: TaskScope,
     dir:   Dir,
     name:  String,
     temp:  Option<Dir> = None,
 ) -> Result<Conn, sql.Error>
-    Ok(started(owner, try connected(vfs.Place{dir: Some(dir), temp:}, name)))
+    Ok(started(scope, try connected(vfs.Place{dir: Some(dir), temp:}, name)))
 end
 
-/// A fresh in-memory database with the connection under `owner`, which
+/// A fresh in-memory database with the connection in `scope`, which
 /// lives as long as its connection: what a test opens for each case. Its
 /// temporary files are in `fs.temp_dir()`.
-pub fn memory(owner: Owner) -> Result<Conn, sql.Error>
-    Ok(started(owner, try in_memory()))
+pub fn memory(scope: TaskScope) -> Result<Conn, sql.Error>
+    Ok(started(scope, try in_memory()))
 end
 
 fn in_memory() -> Result<Connection, sql.Error>

@@ -9,20 +9,69 @@ import (
 )
 
 // bootSignatureMsg is the checker's rejection of an entry boot that takes
-// anything but no parameter or one Startup.
-const bootSignatureMsg = "boot must be `fn boot() -> Result<App, E>` or `fn boot(startup: Startup) -> Result<App, E>`, taking no parameter or one Startup and returning the application struct in a Result"
+// any other parameters than a Startup and the program's TaskScope, in that
+// order.
+const bootSignatureMsg = "boot takes no parameter, `startup: Startup`, `scope: TaskScope`, or both in that order, and returns the application struct in a Result: `fn boot(startup: Startup, scope: TaskScope) -> Result<App, E>`"
 
 func TestScopedValuesRejectInvalidBootSignatures(t *testing.T) {
 	for signature, want := range map[string]string{
-		"(startup: Startup, other: Startup) -> MyApp": bootSignatureMsg,
-		"(port: Int) -> MyApp":                        bootSignatureMsg,
-		"(clock: Int) -> MyApp":                       bootSignatureMsg,
-		"(startup: Startup, clock: Int) -> MyApp":     bootSignatureMsg,
-		"<T>() -> MyApp":                              bootSignatureMsg,
-		"(startup: Startup) -> (Int, MyApp)":          "boot must return `Result<App, E>`",
+		"(startup: Startup, other: Startup) -> MyApp":           bootSignatureMsg,
+		"(port: Int) -> MyApp":                                  bootSignatureMsg,
+		"(clock: Int) -> MyApp":                                 bootSignatureMsg,
+		"(startup: Startup, clock: Int) -> MyApp":               bootSignatureMsg,
+		"(scope: TaskScope, startup: Startup) -> MyApp":         bootSignatureMsg,
+		"(scope: TaskScope, other: TaskScope) -> MyApp":         bootSignatureMsg,
+		"(startup: Startup, scope: TaskScope, n: Int) -> MyApp": bootSignatureMsg,
+		"<T>() -> MyApp":                                        bootSignatureMsg,
+		"(startup: Startup) -> (Int, MyApp)":                    "boot must return `Result<App, E>`",
 	} {
-		expectErrorT(t, buildProjectForDefaultConfig("\nstruct MyApp\n    port: Int\nend\nfn boot"+signature+"\n    MyApp{port: 3}\nend\nfn main()\nend"), want)
+		expectErrorT(t, buildProjectForDefaultConfig("import std::tasks.TaskScope\nstruct MyApp\n    port: Int\nend\nfn boot"+signature+"\n    MyApp{port: 3}\nend\nfn main()\nend"), want)
 	}
+}
+
+// A boot takes no parameter, a Startup, the program's scope, or both, the
+// Startup first.
+func TestBootTakesAStartupAndTheProgramsScope(t *testing.T) {
+	for _, params := range []string{"", "_startup: Startup", "_scope: TaskScope", "_startup: Startup, _scope: TaskScope", "_startup: Startup = Startup{}, _scope: TaskScope"} {
+		expectNoErrorsT(t, buildProjectForDefaultConfig("import std::tasks.{TaskScope}\nstruct MyApp\n    port: Int\n    scope: Option<TaskScope>\nend\nfn boot("+params+") -> Result<MyApp, String>\n    Ok(MyApp{port: 3, scope: None})\nend\nfn main()\nend"))
+	}
+}
+
+// A group's `boot` line leaves the program's scope out, whatever else the
+// boot takes, and writing one is an error. A test that calls boot as a
+// function gives it a scope as any call does.
+func TestBootLineLeavesTheScopeOut(t *testing.T) {
+	src := func(params, line string) string {
+		return `import std::tasks.TaskScope
+struct MyApp
+    background: TaskScope
+end
+fn boot(` + params + `) -> Result<MyApp, String>
+    Ok(MyApp{background: scope})
+end
+fn main()
+end
+fn any() -> TaskScope
+    MyApp.background
+end
+` + line
+	}
+	group := func(call string) string {
+		return "group \"g\"\n  boot " + call + "\n  test \"t\"\n    assert 1 == 1\n  end\nend\n"
+	}
+	const scope, both, defaulted = "scope: TaskScope", "_startup: Startup, scope: TaskScope", "_startup: Startup = Startup{}, scope: TaskScope"
+	for _, src := range []string{
+		src(scope, group("boot()")),
+		src(both, group("boot(Startup{})")),
+		src(defaulted, group("boot()")),
+		src(defaulted, group("boot(Startup{})")),
+		src(scope, "test \"t\"\n  concurrent s\n    assert boot(s) is Ok(_)\n    Ok(Unit)\n  end\nend\n"),
+	} {
+		expectNoErrorsT(t, buildProjectForDefaultConfig(src))
+	}
+	expectErrorT(t, buildProjectForDefaultConfig(src(both, group("boot()"))), "missing '_startup'")
+	expectErrorT(t, buildProjectForDefaultConfig(src(scope, "test \"t\"\n  assert boot() is Ok(_)\nend\n")), "missing 'scope'")
+	expectErrorT(t, buildProjectForDefaultConfig(src(scope, group("boot(any())"))), "a group's `boot` line leaves out the scope")
 }
 
 // A boot that returns the application struct bare is one error, at its
@@ -78,8 +127,8 @@ fn main()
 end`), "`try` error type mismatch: expected String, got Int")
 }
 
-// An entry boot takes no parameter, one Startup, or one Startup with a
-// default.
+// An entry boot takes no parameter, or a Startup, which may have a default.
+// TestBootTakesAStartupAndTheProgramsScope holds the forms with a scope.
 func TestScopedValuesAcceptBootSignatures(t *testing.T) {
 	for _, boot := range []string{
 		"fn boot() -> Result<MyApp, String>\n    Ok(MyApp{port: 3})\nend",
@@ -87,7 +136,7 @@ func TestScopedValuesAcceptBootSignatures(t *testing.T) {
 		"fn boot(startup: Startup = Startup{}) -> Result<MyApp, String>\n    Ok(MyApp{port: Iter.count(startup.args)})\nend",
 		"fn boot(startup: Startup = Startup{args: [\"-v\"]}) -> Result<MyApp, String>\n    Ok(MyApp{port: Iter.count(startup.args)})\nend",
 	} {
-		expectNoErrorsT(t, buildProjectForDefaultConfig("\nstruct MyApp\n    port: Int\nend\n"+boot+"\nfn main() end"))
+		expectNoErrorsT(t, buildProjectForDefaultConfig("struct MyApp\n    port: Int\nend\n"+boot+"\nfn main() end"))
 	}
 }
 

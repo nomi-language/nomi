@@ -501,10 +501,12 @@ func (d *decoder) module(r *rbuf) *Module {
 	}
 	m.boot = d.sym(r.uv())
 	m.mainFailure = d.sym(r.uv())
-	m.bootFailure.Boot = d.sym(r.uv())
-	m.bootFailure.Render = d.sym(r.uv())
 	m.mainExit = r.bool1()
-	m.bootFailure.Exit = r.bool1()
+	m.bootDecl.Boot = d.sym(r.uv())
+	m.bootDecl.Startup = r.bool1()
+	m.bootDecl.Scope = r.bool1()
+	m.bootDecl.Render = d.sym(r.uv())
+	m.bootDecl.Exit = r.bool1()
 	m.testBoots = d.symList(r)
 	if n, isNil := r.slen(); !isNil {
 		m.impls = make([]Impl, n)

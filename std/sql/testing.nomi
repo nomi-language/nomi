@@ -20,7 +20,7 @@ import
     results.Result.{self, Err, Ok}
     sql.{self, Conn, ConstraintKind, Dialect, Row, Sql, Statement, Value}
     strings.String
-    tasks.{Owner, Task}
+    tasks.{Task, TaskScope}
     unit.Unit
 end
 
@@ -60,7 +60,7 @@ pub opaque struct Fake
 
     /// A fake connection with nothing recorded. By default it calls itself
     /// `Dialect.Other("fake")` and responds to every statement with no rows.
-    /// It keeps its record in an actor under `owner`, and once the owner has ended it is
+    /// It keeps its record in an actor in `scope`, and once the scope has ended it is
     /// closed and its record is empty.
     //! rows: List<Row> = [Row.new("SELECT 1 AS n", [("n", Value.Int(1))])]
     //!
@@ -72,7 +72,7 @@ pub opaque struct Fake
     //! end
     //
     pub fn new(
-        owner:   Owner,
+        scope:   TaskScope,
         answer:  (Statement, List<Statement>) -> Result<List<Row>, sql.Error> = answer_nothing,
         dialect: Dialect = Dialect.Other("fake"),
     ) -> Fake
@@ -86,7 +86,7 @@ pub opaque struct Fake
             closed:  False,
         }
 
-        Fake{state: Actor.new(owner, first), id: 0, dialect:, answer:}
+        Fake{state: Actor.new(scope, first), id: 0, dialect:, answer:}
     end
 
     /// Everything sent, in order: each statement as `Statement`'s `Display`
@@ -320,7 +320,7 @@ end
 
 // Runs `change` on the fake's state in its actor, one change at a time
 // whichever Conn of the fake sends it, and answers what `change` gives
-// back as its answer. A fake whose owner has ended is closed.
+// back as its answer. A fake whose scope has ended is closed.
 fn changed<T>(
     fake:   Fake,
     change: (State) -> Change<Result<T, sql.Error>, State>,
@@ -329,7 +329,7 @@ fn changed<T>(
     |> Result.with_default(Err(sql.Error.Closed))
 end
 
-// The fake's state, closed and empty once its owner has ended.
+// The fake's state, closed and empty once its scope has ended.
 fn peek(fake: Fake) -> State
     ended = State{log: [], statements: [], levels: [], next_id: 0, closed: True}
     Actor.get(fake.state, fn state -> state) |> Result.with_default(ended)
@@ -458,7 +458,7 @@ end
 ///
 /// A driver's test calls it with a function that opens a connection to a
 /// scratch database. A driver whose connection is a task opens it under
-/// an owner, here the scope of the test's block:
+/// a scope, here the test's block's:
 ///
 /// ```nomi
 /// test "conforms"

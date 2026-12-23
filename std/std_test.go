@@ -61,16 +61,6 @@ func TestLoadModules(t *testing.T) {
 	if regexSym := lib.Modules["regex"].Lookup("Regex"); regexSym == nil {
 		t.Error("expected co-located std/regex.Regex to resolve")
 	}
-
-	supervisorsMod, ok := lib.Modules["supervisors"]
-	if !ok {
-		t.Fatal("expected supervisors module to be loaded")
-	}
-	if restartSym := supervisorsMod.Lookup("Restart"); restartSym == nil {
-		t.Error("expected supervisors.Restart in supervisors module")
-	} else if restartSym.Kind != analysis.SymbolEnum {
-		t.Errorf("expected supervisors.Restart to be enum, got kind %v", restartSym.Kind)
-	}
 }
 
 func TestStdlibLoadOrderCoversEmbeddedModules(t *testing.T) {

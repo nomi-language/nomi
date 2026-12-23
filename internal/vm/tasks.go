@@ -177,23 +177,23 @@ func nullary(name string, args []any) (*functionValue, error) {
 // concurrentHost runs a block's body inside a new scope and exits the scope
 // on every path: it cancels what is still running and waits for it. When
 // the body returns a value, and only then, the scope first lets the tasks
-// `_ = Task.spawn` and `Owner.start_serving?` started finish (rt.ScopeFinish); a
+// `_ = Task.spawn` and `TaskScope.start_serving?` started finish (rt.ScopeFinish); a
 // body that failed, or a cancellation unwinding through it, skips that. A
 // block that binds a name (`concurrent scope`) lowers to a body of one
-// parameter, which takes the block's rt.Owner.
+// parameter, which takes the block's rt.TaskScope.
 func concurrentHost(m *Machine, pos ir.Pos, args []any) (any, error) {
 	if len(args) != 1 {
 		return nil, fmt.Errorf("vm: concurrent: expected one operand, got %d", len(args))
 	}
 	f, ok := args[0].(*functionValue)
 	if !ok || f.arity > 1 {
-		return nil, fmt.Errorf("vm: concurrent: the operand must be a function of no parameter or of the block's Owner")
+		return nil, fmt.Errorf("vm: concurrent: the operand must be a function of no parameter or of the block's TaskScope")
 	}
 	scope := rt.EnterScope(m.hostFrame)
 	site := siteOf(nil, pos)
 	var bodyArgs []any
 	if f.arity == 1 {
-		bodyArgs = []any{rt.ScopeOwner(scope)}
+		bodyArgs = []any{rt.TaskScopeOfBlock(scope)}
 	}
 	v, err := func() (any, error) {
 		defer rt.ScopeExit(scope, site)
@@ -235,8 +235,8 @@ func taskHost(name string) hostFn {
 	}
 }
 
-// taskEnding is the end of a task handle, a block's task or a supervised
-// one, for a wait over how tasks ended.
+// taskEnding is the end of a task handle, a block's task or one on the
+// program's scope, for a wait over how tasks ended.
 func taskEnding(name string, v any) (rt.TaskEnding, error) {
 	switch h := v.(type) {
 	case *taskValue:

@@ -94,10 +94,7 @@ func TestRtFuncs_ActorInboxes(t *testing.T) {
 	if !ok {
 		t.Error("the closer is not an rt.Closer")
 	}
-	want("the owner of the actor's helpers", text(call("tasks.Owner.of_actor", closer)), `Owner`)
-	want("what a run kept, before any", text(call("actors/host.Inbox.kept", inbox, "none")), `String("none")`)
-	want("a keep", text(call("actors/host.Inbox.keep", inbox, int64(7))), `Unit`)
-	want("what a run kept", text(call("actors/host.Inbox.kept", inbox, "none")), `Int(7)`)
+	want("the scope of the actor's helpers", text(call("tasks.TaskScope.of_actor", closer)), `TaskScope`)
 	want("the close", text(call("actors/host.Inbox.close", inbox)), `Unit`)
 	want("a put to a closed inbox", text(call("actors/host.Inbox.put?", inbox, int64(5))), `Bool(false)`)
 	want("a put now to a closed inbox", text(call("actors/host.Inbox.put_now", inbox, int64(6))), `option.Option/4.None{}`)

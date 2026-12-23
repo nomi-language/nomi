@@ -858,7 +858,7 @@ func ReachedEffects(entry *ir.Module, mods []*ir.Module, roots, late []*ir.Func,
 	// takes the Startup the machine builds from them. A test's boot takes
 	// the Startup the test builds, which crosses nothing.
 	if rootKind != EdgeTest && m.boot != nil && slices.Contains(boots, m.boot) {
-		if f, err := m.resolveFunc(m.boot, "boot"); err == nil && len(f.Params()) == 1 && !f.Pos().Stdlib() {
+		if f, err := m.resolveFunc(m.boot, "boot"); err == nil && m.bootDecls[m.boot].Startup && !f.Pos().Stdlib() {
 			out = append(out, heldCall{EffectCall{Std: "startup", At: f.Pos(), Callee: f.Name(), Edge: EdgeBoot, Chain: chain(f)}, f})
 		}
 	}

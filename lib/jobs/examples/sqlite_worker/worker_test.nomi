@@ -29,7 +29,7 @@ fn wake_program() -> String
       std::jobs.{self, Failure, Job, JobStore, Worker}
       std::json.{FromJson, ToJson}
       std::sql.{self, Conn, Row, Sql}
-      std::tasks.Owner
+      std::tasks.TaskScope
       std::timer
       sqlite
     end
@@ -55,17 +55,16 @@ fn wake_program() -> String
       ran:    Actor<List<String>>
     end
 
-    fn boot() -> Result<App, String>
-      owner = Owner.new()
-      db = sqlite.memory(owner) |> try Result.map_err(fn e -> "\${e}")
+    fn boot(scope: TaskScope) -> Result<App, String>
+      db = sqlite.memory(scope) |> try Result.map_err(fn e -> "\${e}")
       defer on error sql.close_quietly(db)
       sqlite::jobs.install(db) |> try Result.map_err(fn e -> "\${e}")
-      store = sqlite::jobs.store(owner, db) |> try Result.map_err(fn e -> "\${e}")
+      store = sqlite::jobs.store(scope, db) |> try Result.map_err(fn e -> "\${e}")
       Ok(App{
         db:,
         store:,
-        worker: Worker.new(store, max_running: 1, poll: Duration.hours(1)),
-        ran:    Actor.new(owner, []),
+        worker: Worker.new(scope, store, max_running: 1, poll: Duration.hours(1)),
+        ran:    Actor.new(scope, []),
       })
     end
 
@@ -123,7 +122,7 @@ fn shutdown_program(path: String) -> String
       std::json.{FromJson, ToJson}
       std::log.Logger
       std::sql.{self, Conn}
-      std::tasks.Owner
+      std::tasks.TaskScope
       std::timer
       sqlite
     end
@@ -151,23 +150,22 @@ fn shutdown_program(path: String) -> String
       napping: Actor<Bool>
     end
 
-    fn boot() -> Result<App, String>
-      owner = Owner.new()
-      db = sqlite.open(owner, "${path}") |> try Result.map_err(fn e -> "\${e}")
+    fn boot(scope: TaskScope) -> Result<App, String>
+      db = sqlite.open(scope, "${path}") |> try Result.map_err(fn e -> "\${e}")
       defer on error sql.close_quietly(db)
       sqlite::jobs.install(db) |> try Result.map_err(fn e -> "\${e}")
-      store = sqlite::jobs.store(owner, db) |> try Result.map_err(fn e -> "\${e}")
+      store = sqlite::jobs.store(scope, db) |> try Result.map_err(fn e -> "\${e}")
       Ok(App{
         db:,
         store:,
         worker: Worker.new(
+          scope,
           store,
           max_running:      1,
           poll:             Duration.milliseconds(10),
-          shutdown_timeout: Duration.milliseconds(50),
           logger:           Logger.text(io.stdout),
         ),
-        napping: Actor.new(Owner.new(), False),
+        napping: Actor.new(scope, False),
       })
     end
 

@@ -41,7 +41,7 @@ import
     results.Result.{self, Err, Ok}
     secret.Secret
     strings.String
-    tasks.{Owner, Task}
+    tasks.{Task, TaskScope}
     tls.{self, Certificate, ClientConfig, Roots, ServerConfig}
     unit.Unit
 end
@@ -93,11 +93,10 @@ pub opaque struct Memory
     state: Actor<State>
 
     /// A mailer that has sent nothing. It keeps what it sends in an actor
-    /// under `owner`, and
-    /// once the owner has ended it holds nothing and keeps nothing sent.
-    pub fn new(owner: Owner) -> Memory
+    /// in `scope`, and once the scope has ended it holds nothing and keeps nothing sent.
+    pub fn new(scope: TaskScope) -> Memory
         Memory{
-            state: Actor.new(owner, State{sent: [], received: []}),
+            state: Actor.new(scope, State{sent: [], received: []}),
         }
     end
 
@@ -135,7 +134,7 @@ impl Mailer for Memory
     end
 end
 
-// What the mailer has sent, nothing once its owner has ended.
+// What the mailer has sent, nothing once its scope has ended.
 fn peek(memory: Memory) -> State
     Actor.get(memory.state, fn state -> state)
     |> Result.with_default(State{sent: [], received: []})

@@ -22,10 +22,10 @@ import (
 // Arguments are evaluated as written (spec §8 *Evaluation order*; callPlan's
 // order), which is not the order of their slots:
 //
-//	Owner.new(restart: R, shutdown_timeout: D)
-//	  written    restart, shutdown_timeout
-//	  evaluation restart, shutdown_timeout
-//	  SLOT       shutdown_timeout, restart   (std declares shutdown_timeout first)
+//	http.serve(l, scope: S, handler: H)
+//	  written    scope, handler
+//	  evaluation scope, handler
+//	  SLOT       handler, scope   (std declares handler first)
 //
 // So a caller cannot lower the arguments in slot order: that would differ on
 // any call whose named arguments are effectful. It walks `plan.order` and
@@ -34,7 +34,7 @@ import (
 // # Two restrictions, both refusals rather than guesses
 //
 //  1. A HOLE NEEDS A DEFAULT. Named arguments can leave a HOLE —
-//     `Owner.new(restart: R)` claims slot 1 and not slot 0. A hole over a
+//     `Actor.new(scope, 0, inbox: 8)` claims slots 0, 1 and 4. A hole over a
 //     parameter with a DEFAULT is filled as any omitted slot is, by a per-slot
 //     accessor built in the DECLARING module's gen. See stdslotfill.go.
 //

@@ -5,32 +5,31 @@ import (
 	"testing"
 )
 
-// Owners in retained bodies: the Tour program that spawns on an
-// owner declared in boot and flushes it before reading the audit
-// actor, and focused programs for positional and named short calls to
-// std's defaulted `Owner.new`, an explicit flush bound, a supervised
-// task's await, a constructor boot calls, calendar's defaulted
-// Time.new, the prelude `with_default` pair
-// and a field read through an app field (`App.settings.label`).
-func TestIRSupervisor_CompletePrograms(t *testing.T) {
+// The program's scope in retained bodies: the Tour program that spawns on
+// the scope boot received and flushes it before reading the audit actor, and
+// focused programs for a scope a function boot calls hands on, a bounded
+// flush, a background task's await, calendar's defaulted Time.new, the
+// prelude `with_default` pair and a field read through an app field
+// (`App.settings.label`).
+func TestIRTaskScope_CompletePrograms(t *testing.T) {
 	for _, tc := range []struct{ name, src, want string }{
 		{"concurrency.md:L452", `import
   std::actors.Actor
-  std::tasks.{Owner, Task}
+  std::tasks.{Task, TaskScope}
   std::duration.Duration
   std::timer
 end
 
 struct Config
-  audit: Owner
+  audit: TaskScope
   // The sum of what the audit tasks wrote, so ` + "`main`" + ` can look.
   written: Actor<Int>
 end
 
-fn boot() -> Result<Config, String>
+fn boot(scope: TaskScope) -> Result<Config, String>
   Ok(Config{
-    audit: Owner.new(),
-    written: Actor.new(Owner.new(), 0),
+    audit: scope,
+    written: Actor.new(scope, 0),
   })
 end
 
@@ -62,34 +61,27 @@ fn main()
   dbg handle_order(2)
 
   // Only here, at the end, do we wait for the audit trail.
-  Owner.flush(Config.audit)
+  TaskScope.flush(Config.audit)
   dbg audited_total()
 end
 `, "dbg line 45: handle_order(1) = \"order 1 accepted\"\ndbg line 46: handle_order(2) = \"order 2 accepted\"\ndbg line 50: audited_total() = 3\n"},
-		{"positional and named short calls, a bound and an await", `import
-  std::supervisors.Restart
+		{"a scope a function boot calls hands on, a bounded flush and an await", `import
   std::duration.Duration
-  std::tasks.{Owner, Task}
+  std::tasks.{Task, TaskScope}
   std::timer
 end
 
 struct App
-  work: Owner
-  retry: Owner
+  work: TaskScope
   label: String
 end
 
-// A constructor boot calls, so the short call reads back to native's Go.
-fn retrying() -> Owner
-  Owner.new(shutdown_timeout: Duration.seconds(2), restart: Restart.Transient)
+fn labeled(scope: TaskScope, label: String) -> App
+  App{work: scope, label:}
 end
 
-fn boot() -> Result<App, String>
-  Ok(App{
-    work: Owner.new(Duration.seconds(1)),
-    retry: retrying(),
-    label: "app",
-  })
+fn boot(scope: TaskScope) -> Result<App, String>
+  Ok(labeled(scope, "app"))
 end
 
 fn nap() -> Unit
@@ -100,37 +92,13 @@ fn main()
   t = Task.spawn(App.work, fn -> nap())
   Task.await(t)
   dbg "awaited"
-  _ = Task.spawn(App.retry, fn -> nap())
-  flushed = timer.with_timeout(Duration.seconds(5), fn -> Owner.flush(App.retry))
+  _ = Task.spawn(App.work, fn -> nap())
+  flushed = timer.with_timeout(Duration.seconds(5), fn -> TaskScope.flush(App.work))
   dbg flushed
   dbg App.label
   Unit
 end
-`, "dbg line 34: \"awaited\" = \"awaited\"\ndbg line 37: flushed = Ok(Unit)\ndbg line 38: App.label = \"app\"\n"},
-		{"a constructor boot calls with one named argument", `import
-  std::duration.Duration
-  std::tasks.{Owner, Task}
-  std::timer
-end
-
-struct App
-  jobs: Owner
-end
-
-fn jobs() -> Owner
-  Owner.new()
-end
-
-fn boot() -> Result<App, String>
-  Ok(App{jobs: jobs()})
-end
-
-fn main()
-  _ = Task.spawn(App.jobs, fn -> timer.sleep(Duration.milliseconds(1)))
-  dbg Owner.flush(App.jobs)
-  Unit
-end
-`, "dbg line 21: Owner.flush(App.jobs) = Unit\n"},
+`, "dbg line 27: \"awaited\" = \"awaited\"\ndbg line 30: flushed = Ok(Unit)\ndbg line 31: App.label = \"app\"\n"},
 		{"short calls to calendar's defaulted Time.new", `import std::calendar.{Error, Time}
 
 fn noon() -> Result<Time, Error>
@@ -178,17 +146,17 @@ fn main()
   Unit
 end
 `, "dbg line 15: App.settings.label = \"x\"\ndbg line 16: App.settings.n + 1 = 3\n"},
-		{"a task per element on an owner", strings.Replace(irSupervisorBatchHeader, "TASKS", "  std::tasks.{Owner, Task}\n", 1) + `
+		{"a task per element on the program's scope", strings.Replace(irScopeBatchHeader, "TASKS", "  std::tasks.{Task, TaskScope}\n", 1) + `
 fn main()
   Iter.each([1, 2, 3], fn id ->
     _ = Task.spawn(App.audit, fn -> record(id))
   end)
-  Owner.flush(App.audit)
+  TaskScope.flush(App.audit)
   dbg total(3)
   Unit
 end
 `, "dbg line 38: total(3) = 6\n"},
-		{"awaiting each of a supervised batch", strings.Replace(irSupervisorBatchHeader, "TASKS", "  std::tasks.{Owner, Task}\n", 1) + `
+		{"awaiting each of a background batch", strings.Replace(irScopeBatchHeader, "TASKS", "  std::tasks.{Task, TaskScope}\n", 1) + `
 fn main()
   batch = [1, 2] |> Iter.map(fn id -> Task.spawn(App.audit, fn -> record(id))) |> Iter.to_list()
   _ = batch |> Iter.map(Task.await) |> Iter.to_list()
@@ -196,7 +164,7 @@ fn main()
   Unit
 end
 `, "dbg line 36: total(2) = 3\n"},
-		{"a supervised task's outcome", strings.Replace(irSupervisorBatchHeader, "TASKS", "  std::tasks.{Outcome, Owner, Task}\n", 1) + `
+		{"a background task's outcome", strings.Replace(irScopeBatchHeader, "TASKS", "  std::tasks.{Outcome, Task, TaskScope}\n", 1) + `
 fn describe(o: Outcome<Unit>) -> String
   case o
     Outcome.Completed(_) -> "completed"
@@ -218,77 +186,26 @@ fn main()
   Unit
 end
 `, "dbg line 43: describe(Task.outcome(t)) = \"completed\"\ndbg line 46: describe(Task.outcome(u)) = \"canceled\"\ndbg line 49: Task.outcome(u) != done = True\ndbg line 50: Task.outcome(u) == canceled = True\n"},
-		{"named arguments with holes, reordered, and reaching the last slot", `import
-  std::supervisors.{GiveUp, Restart}
-  std::duration.Duration
-  std::tasks.{Owner, Task}
-  std::timer
-end
-
-struct App
-  a: Owner
-  b: Owner
-  c: Owner
-  d: Owner
-end
-
-// Skips shutdown_timeout: native fills it with std's _DEFAULT1 accessor.
-fn permanent() -> Owner
-  Owner.new(restart: Restart.Permanent)
-end
-
-fn reordered() -> Owner
-  Owner.new(shutdown_timeout: Duration.seconds(1))
-end
-
-// Skips backoff and writes the last parameter, so it calls the full body.
-fn exits() -> Owner
-  Owner.new(Duration.seconds(2), Restart.Transient, on_give_up: GiveUp.Exit)
-end
-
-// Three holes. Each earlier hole's value is forced into a temporary and
-// passed to every later accessor's prefix.
-fn gives_up() -> Owner
-  Owner.new(on_give_up: GiveUp.Exit)
-end
-
-fn boot() -> Result<App, String>
-  Ok(App{a: permanent(), b: reordered(), c: exits(), d: gives_up()})
-end
-
-fn nap() -> Unit
-  timer.sleep(Duration.milliseconds(5))
-end
-
-fn main()
-  _ = Task.spawn(App.b, fn -> nap())
-  dbg Owner.flush(App.b)
-  dbg Owner.flush(App.c)
-  dbg Owner.flush(App.a)
-  dbg Owner.flush(App.d)
-  Unit
-end
-`, "dbg line 45: Owner.flush(App.b) = Unit\ndbg line 46: Owner.flush(App.c) = Unit\ndbg line 47: Owner.flush(App.a) = Unit\ndbg line 48: Owner.flush(App.d) = Unit\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) { verifyLambdaProgram(t, tc.src, tc.want) })
 	}
 }
 
-// irSupervisorBatchHeader is the app for the batch and outcome programs; TASKS
+// irScopeBatchHeader is the app for the batch and outcome programs; TASKS
 // is replaced by the std/tasks import each program needs.
-const irSupervisorBatchHeader = `import
+const irScopeBatchHeader = `import
   std::actors.Actor
 TASKS  std::duration.Duration
   std::timer
 end
 
 struct App
-  audit: Owner
+  audit: TaskScope
   seen: Actor<Int>
 end
 
-fn boot() -> Result<App, String>
-  Ok(App{audit: Owner.new(), seen: Actor.new(Owner.new(), 0)})
+fn boot(scope: TaskScope) -> Result<App, String>
+  Ok(App{audit: scope, seen: Actor.new(scope, 0)})
 end
 
 fn record(id: Int) -> Unit
@@ -310,9 +227,8 @@ end
 
 // Every omitted default runs once per call. A named call that skips several
 // defaulted parameters of a user function prints each default once, in slot
-// order, after every written argument; and a std call with three holes calls
-// each `_DEFAULT<slot>` accessor once, passing an earlier hole's value, not a
-// second call of its accessor, to the later ones. Std's defaults are pure, so
+// order, after every written argument; and a std call that names its last
+// default and skips the two before it fills each. Std's defaults are pure, so
 // the std case checks the output and that the caller is retained rather than
 // counting calls.
 func TestIRDefaults_EachHoleRunsOnce(t *testing.T) {
@@ -335,27 +251,21 @@ end
 `, "a\ne\nb\nc\nd\n20\nc!\nb\nd\n28\n")
 	})
 	t.Run("std accessors", func(t *testing.T) {
-		src := `import std::supervisors.GiveUp
-import std::tasks.Owner
+		src := `import std::actors.Actor
 
-struct App
-  s: Owner
-end
-
-fn gives_up() -> Owner
-  Owner.new(on_give_up: GiveUp.Exit)
-end
-
-fn boot() -> Result<App, String>
-  Ok(App{s: gives_up()})
+fn small?() -> Bool
+  concurrent scope
+    a = Actor.new(scope, 1, inbox: 1)
+    Actor.get(a, fn n -> n) == Ok(1)
+  end
 end
 
 fn main()
-  dbg Owner.flush(App.s)
+  dbg small?()
   Unit
 end
 `
-		verifyLambdaProgram(t, src, "dbg line 17: Owner.flush(App.s) = Unit\n")
+		verifyLambdaProgram(t, src, "dbg line 11: small?() = True\n")
 		p, err := AnalyzeSource("main.nomi", src)
 		if err != nil {
 			t.Fatalf("the front end now rejects this, so the count below is untested: %v", err)
@@ -367,26 +277,26 @@ end
 		retained := false
 		for _, mod := range res.IR {
 			for _, f := range mod.Funcs() {
-				retained = retained || f.Name() == "gives_up"
+				retained = retained || f.Name() == "small?"
 			}
 		}
 		if !retained {
-			t.Fatal("gives_up is not retained, so the VM's fill plan is untested")
+			t.Fatal("small? is not retained, so the VM's fill plan is untested")
 		}
 	})
 }
 
-// Debug of a Unit, bare and as a supervised task's Completed payload, renders
+// Debug of a Unit, bare and as a background task's Completed payload, renders
 // `Unit`.
-func TestIRSupervisor_UnitPayloadDebug(t *testing.T) {
+func TestIRTaskScope_UnitPayloadDebug(t *testing.T) {
 	verifyLambdaProgram(t, `import
-  std::tasks.{Owner, Task}
+  std::tasks.{Task, TaskScope}
 end
 struct App
-  s: Owner
+  s: TaskScope
 end
-fn boot() -> Result<App, String>
-  Ok(App{s: Owner.new()})
+fn boot(scope: TaskScope) -> Result<App, String>
+  Ok(App{s: scope})
 end
 fn ok() -> Result<Unit, String>
     Ok(Unit)
@@ -400,7 +310,7 @@ fn show() -> Unit
 end
 fn main()
   show()
-  Owner.flush(App.s)
+  TaskScope.flush(App.s)
   Unit
 end
 `, "dbg line 15: Task.outcome(t) = Completed(Unit)\ndbg line 16: ok() = Ok(Unit)\ndbg line 17: Unit = Unit\n")

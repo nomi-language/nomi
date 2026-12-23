@@ -12,7 +12,7 @@ package irbuild
 // vm-retained.txt is for the corpus (vmretained_test.go). A function that ran
 // in the committed list and no longer runs is named before any other
 // difference. A function runs by the corpus test's rule (vmRan): the machine
-// entered its body and the run ended in no refusal, so Owner.new, which
+// entered its body and the run ended in no refusal, so TaskScope.new, which
 // rt refuses outside boot and this test runs no boot, ran. HOST and LINKING
 // are expected to be empty, and their classifiers are validated by
 // TestVMCoverage_TheHostClassifierCatchesItsPlant and
@@ -53,7 +53,7 @@ func TestIRRetainedStdPopulationRuns(t *testing.T) {
 	idx := buildStdlibIndex()
 	var fns []*ir.Func
 	var modules []*ir.Module
-	owners := map[*ir.Func]*ir.Module{}
+	scopes := map[*ir.Func]*ir.Module{}
 	pkgs := make([]string, 0, len(idx.irModules))
 	for pkg := range idx.irModules {
 		pkgs = append(pkgs, pkg)
@@ -64,7 +64,7 @@ func TestIRRetainedStdPopulationRuns(t *testing.T) {
 		modules = append(modules, mod)
 		for _, fn := range mod.Funcs() {
 			fns = append(fns, fn)
-			owners[fn] = mod
+			scopes[fn] = mod
 		}
 	}
 
@@ -104,7 +104,7 @@ func TestIRRetainedStdPopulationRuns(t *testing.T) {
 			}
 		}
 
-		mod := owners[fn]
+		mod := scopes[fn]
 		if vmNeverParam(fn) {
 			key := vmStdDeclKey(fn, mod, byBody[fn])
 			failures[vmNeverParamClass] = append(failures[vmNeverParamClass], key)
@@ -257,7 +257,7 @@ end
 // index keys it, with its receiver and interface instantiation
 // (`Date.Add<Duration, Date>.add`), since calendar.nomi alone declares
 // dozens of `add`s; a defaulted slot's accessor carries its own name
-// (`tasks.Owner.new default 2`). A key may still repeat.
+// (`actors.Actor.new default 2`). A key may still repeat.
 func vmStdDeclKey(fn *ir.Func, mod *ir.Module, f *stdFunc) string {
 	name := fn.Name()
 	if f != nil && f.irBody == fn {
@@ -379,8 +379,8 @@ func vmSampleForIn(k kind, qual string) any {
 	if irHostHandleKind(k) {
 		return vmRegexHandle()
 	}
-	if k == stdHostOriginKind("std/tasks", "Owner") {
-		return vm.IdleOwner()
+	if k == stdHostOriginKind("std/tasks", "TaskScope") {
+		return vm.IdleScope()
 	}
 	for _, v := range vmCalendarValues() {
 		if s, ok := v.(*rt.Record); ok && vmCalendarTypeOf(s) == k.def.nomi {
@@ -411,8 +411,8 @@ func vmSampleForIn(k kind, qual string) any {
 				return &probeVariant{enum: name, variant: v.nomi}
 			}
 		}
-		// A struct-shaped variant, such as Backoff.Exponential, over a
-		// sample of each field.
+		// A struct-shaped variant, such as http's Redirects.Follow, over
+		// a sample of each field.
 		for _, v := range k.def.variants {
 			if v.kind != "struct" {
 				continue

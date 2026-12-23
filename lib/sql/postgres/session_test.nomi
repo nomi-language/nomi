@@ -3,13 +3,13 @@ import
     std::instant.Instant
     std::json.Json
     std::sql.{self, Conn, Row, Sql, Value}
-    std::tasks.Owner
+    std::tasks.TaskScope
     std::uuid.Uuid
     postgres
 end
 
-fn fresh(owner: Owner) -> Result<Conn, sql.Error>
-    postgres.connect(owner, try postgres.scratch())
+fn fresh(scope: TaskScope) -> Result<Conn, sql.Error>
+    postgres.connect(scope, try postgres.scratch())
 end
 
 fn first_row(rows: List<Row>) -> Result<List<Value>, sql.Error>

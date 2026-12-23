@@ -10,19 +10,19 @@ import std::http.{Body, Client, ConnState, Listener, Request, Response, Server, 
 import std::io.{self, Reader, Writer}
 import std::net.{self, Connection}
 import std::tls.{self, Certificate, ClientConfig, ClientHello, ConnectionState, Roots, ServerConfig}
-import std::tasks.{Owner, Task}
+import std::tasks.{Task, TaskScope}
 import std::url.Url
 import std::actors.Actor
 import std::duration.Duration
 import std::timer
 
 struct App
-    web:   Owner
-    notes: Owner
+    web:   TaskScope
+    notes: TaskScope
 end
 
-fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{web: Owner.new(), notes: Owner.new()})
+fn boot(scope: TaskScope) -> Result<App, String>
+    Ok(App{web: scope, notes: scope})
 end
 
 // note adds event to what the hooks saw.

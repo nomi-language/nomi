@@ -152,21 +152,21 @@ also takes about 50 ms.
 - [`Task.await(task)`](/reference/tasks/#taskawait) waits for that task to
   finish and gives you its result.
 
-Every task has an *owner*. The owner is responsible for the task: it makes
-sure the task finishes or is stopped. Here the owner is the block, and
+Every task runs in a *scope*, and cannot outlive it. When the scope ends,
+the task has finished or is stopped. Here the scope is the block's, and
 `scope` is the name you use to refer to it.
 
 The compiler holds you to two rules. You must await or cancel every task you
 start, and a task can't be passed out of its block. Together they mean that
 when the block ends, none of its tasks are still running.
 
-A function takes an owner when what it starts is still running after the
+A function takes a scope when what it starts is still running after the
 call returns. `Task.spawn` returns right away and its task runs on, so you
-tell it who owns the task.
+tell it which scope the task runs in.
 
-`Task.map` took no owner. Its tasks run only while you read its
+`Task.map` took no scope. Its tasks run only while you read its
 results, and they are all finished when the reading is done. Nothing is left
-for an owner to look after.
+for a scope to look after.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
@@ -178,7 +178,7 @@ for an owner to look after.
 - `return`, `try`, `break` and `continue` in the block leave the block, as in
   a lambda, not the function around it.
 - A function that starts tasks for its caller's block takes the block's
-  owner as a parameter, `scope: Owner`.
+  scope as a parameter, `scope: TaskScope`.
 
 Spec: [`concurrent` and tasks](/spec/concurrency/#concurrent-and-tasks),
 [Static guarantees](/spec/concurrency/#static-guarantees).
@@ -271,7 +271,7 @@ end
 | `Canceled` | Something stopped it. |
 | `Failed` | It trapped. |
 
-Spec: [Failures and restarts](/spec/concurrency/#failures-and-restarts).
+Spec: [Failures](/spec/concurrency/#failures).
 
 ## Stopping work early
 
@@ -537,7 +537,7 @@ Spec: [Streams](/spec/concurrency/#streams).
 | The first result, or the first few | `Task.map` with `ordered: False` |
 | A time limit | `timer.with_timeout` |
 | Values from one task as it makes them | `Stream.new` |
-| Work that goes on after you return | A task on an owner made in `boot` ([Background Work](/background-work/)) |
+| Work that goes on after you return | A task on the program's scope, from `boot` ([Background Work](/background-work/)) |
 | State that changes while the program runs | An actor ([Shared State](/shared-state/)) |
 
 [Background Work](/background-work/) is next. It shows how to start a task

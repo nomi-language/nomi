@@ -778,6 +778,31 @@ func (c *checker) routeAroundSeed(call *ast.Call, args []ast.Node, slots []int, 
 	}
 }
 
+// leftOutSlot is the index of a parameter without a default that the
+// language lets call leave out, or -1: a stateless loop's `from`
+// (statelessLoopSlot) or the scope of a group's `boot` line
+// (bootLineScopeSlot). The arity checks count it as optional for that call
+// alone, and the call's record marks it SlotNone.
+func (c *checker) leftOutSlot(call *ast.Call) int {
+	if slot := c.bootLineScopeSlot(call); slot >= 0 {
+		return slot
+	}
+	return c.statelessLoopSlot(call)
+}
+
+// bootLineScopeSlot is the index of the `TaskScope` parameter of the entry
+// boot call calls when call is the `boot` line being checked, or -1.
+func (c *checker) bootLineScopeSlot(call *ast.Call) int {
+	if c.bootLine == nil || call == nil || c.bootLine.Boot != ast.Node(call) {
+		return -1
+	}
+	params, _, ok := EntryBootParams(c.fa, TestGroupBoot(c.fa, c.bootLine))
+	if !ok {
+		return -1
+	}
+	return params.Scope
+}
+
 // statelessLoopSlot is the index of `Iter.loop`'s `from` parameter when call
 // is a stateless loop, `Iter.loop(fn -> ...)`, or -1 for any other call. A
 // stateless loop's state is Unit, so it leaves `from` out: the arity checks

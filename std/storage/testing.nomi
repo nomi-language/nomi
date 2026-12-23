@@ -35,7 +35,7 @@ import
     results.Result.{self, Err, Ok}
     storage.{self, Entry, Error, Info, ListOptions, Listing, Object, Store}
     strings.String
-    tasks.Owner
+    tasks.TaskScope
     unit.Unit
     url.Url
 end
@@ -56,11 +56,11 @@ pub opaque struct Memory
     public_base: Url
 
     /// An empty store whose URLs start with `public_base`. It holds its
-    /// objects in an actor under `owner`, and once the owner has ended it holds nothing and
+    /// objects in an actor in `scope`, and once the scope has ended it holds nothing and
     /// keeps nothing put.
-    pub fn new(owner: Owner, public_base: Url = Url"https://storage.test/") -> Memory
+    pub fn new(scope: TaskScope, public_base: Url = Url"https://storage.test/") -> Memory
         Memory{
-            state: Actor.new(owner, State{objects: {}}),
+            state: Actor.new(scope, State{objects: {}}),
             public_base:,
         }
     end
@@ -141,7 +141,7 @@ fn change(memory: Memory, next: (State) -> State)
     _ = Actor.update(memory.state, next)
 end
 
-// The store's state, empty once its owner has ended.
+// The store's state, empty once its scope has ended.
 fn peek(memory: Memory) -> State
     Actor.get(memory.state, fn state -> state) |> Result.with_default(State{objects: {}})
 end

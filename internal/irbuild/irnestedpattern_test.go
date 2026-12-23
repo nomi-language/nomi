@@ -160,10 +160,8 @@ func TestIRNestedPattern_HandleFieldsInStructsAndVariants(t *testing.T) {
 	verifyLambdaProgram(t, irActorFieldSource, "12\n")
 }
 
-const irSpawnCallSupervisorSource = `import
-  std::duration.Duration
-  std::supervisors.Restart
-  std::tasks.{Outcome, Owner, Task}
+const irSpawnCallScopeSource = `import
+  std::tasks.{Outcome, Task, TaskScope}
   std::testing.Clock
 end
 
@@ -171,13 +169,13 @@ pub struct App
   jobs: List<Task<Unit>>
 end
 
-fn group(timeout: Duration) -> Owner
-  Owner.new(shutdown_timeout: timeout, restart: Restart.Temporary)
+fn pick(scope: TaskScope, _n: Int) -> TaskScope
+  scope
 end
 
-fn start(seen: Int) -> List<Task<Unit>>
-  a = Task.spawn(group(Duration.seconds(1)), fn -> report(seen, 1))
-  b = group(Duration.seconds(2)) |> Task.spawn(fn -> report(seen, 2))
+fn start(scope: TaskScope, seen: Int) -> List<Task<Unit>>
+  a = Task.spawn(pick(scope, 1), fn -> report(seen, 1))
+  b = pick(scope, 2) |> Task.spawn(fn -> report(seen, 2))
   [a, b]
 end
 
@@ -186,13 +184,13 @@ fn report(seen: Int, n: Int) -> Unit
   Unit
 end
 
-pub fn boot() -> Result<App, String>
-  Ok(App{jobs: start(0)})
+pub fn boot(scope: TaskScope) -> Result<App, String>
+  Ok(App{jobs: start(scope, 0)})
 end
 
 fn main() end
 
-group "spawn over a called supervisor"
+group "spawn over a called scope"
   clock Clock.Virtual
 
   boot boot()
@@ -206,10 +204,10 @@ group "spawn over a called supervisor"
 end
 `
 
-// A supervisor argument that is a call, written directly or piped, is
+// A scope argument that is a call, written directly or piped, is
 // evaluated after the task body's func literal, as native writes it inline.
-func TestIRNestedPattern_SpawnOverACalledSupervisor(t *testing.T) {
-	run := irTestGroupVM(t, irSpawnCallSupervisorSource, 1)
+func TestIRNestedPattern_SpawnOverACalledScope(t *testing.T) {
+	run := irTestGroupVM(t, irSpawnCallScopeSource, 1)
 	retained := map[string]bool{}
 	for _, f := range run.module.Funcs() {
 		retained[f.Name()] = true
@@ -324,21 +322,21 @@ end
 	}
 }
 
-// A supervisor operand that is a call to a function reading an app field retains, with
+// A scope operand that is a call to a function reading an app field retains, with
 // native's Go: the call is spelled inline in the spawn, after the task body's
 // func literal.
-func TestIRNestedPattern_SpawnOverACalledAppSupervisor(t *testing.T) {
+func TestIRNestedPattern_SpawnOverACalledAppScope(t *testing.T) {
 	src := `import
   std::io
-  std::tasks.{Owner, Task}
+  std::tasks.{Task, TaskScope}
 end
 pub struct App
-  s: Owner
+  s: TaskScope
 end
-fn boot() -> Result<App, String>
-  Ok(App{s: Owner.new()})
+fn boot(scope: TaskScope) -> Result<App, String>
+  Ok(App{s: scope})
 end
-fn pick() -> Owner
+fn pick() -> TaskScope
   App.s
 end
 fn spawn_into() -> Unit
@@ -347,7 +345,7 @@ fn spawn_into() -> Unit
 end
 fn main()
   spawn_into()
-  Owner.flush(App.s)
+  TaskScope.flush(App.s)
   Unit
 end
 `
@@ -357,40 +355,37 @@ end
 	verifyLambdaProgram(t, src, "ran\n")
 }
 
-// A called supervisor operand spread over several lines keeps native's line
-// map: the task body's func literal is written where the supervisor call's
+// A called scope operand spread over several lines keeps native's line
+// map: the task body's func literal is written where the scope call's
 // operands left the cursor, whether the call is piped or an argument. The
 // tasks' own order is the scheduler's, so they print nothing.
-func TestIRNestedPattern_SpawnOverAMultilineCalledSupervisor(t *testing.T) {
+func TestIRNestedPattern_SpawnOverAMultilineCalledScope(t *testing.T) {
 	src := `import
   std::duration.Duration
   std::io
-  std::supervisors.{Backoff, Restart}
-  std::tasks.{Owner, Task}
+  std::tasks.{Task, TaskScope}
 end
 pub struct App
-  s: Owner
+  s: TaskScope
 end
-fn boot() -> Result<App, String>
-  start()
-  Ok(App{s: Owner.new()})
+fn boot(scope: TaskScope) -> Result<App, String>
+  start(scope)
+  Ok(App{s: scope})
 end
-fn group(timeout: Duration) -> Owner
-  Owner.new(shutdown_timeout: timeout)
+fn pick(scope: TaskScope, _wait: Duration) -> TaskScope
+  scope
 end
-fn start() -> Unit
+fn start(scope: TaskScope) -> Unit
   _ =
-    Owner.new(
-      shutdown_timeout: Duration.seconds(5),
-      restart: Restart.Temporary,
-      backoff: Backoff.Exponential{
-        max_restarts: 3,
-        max_elapsed: Duration.minutes(5),
-      },
+    pick(
+      scope,
+      Duration.minutes(
+        5,
+      ),
     )
     |> Task.spawn(fn -> idle(1))
   _ = Task.spawn(
-    group(Duration.seconds(1)),
+    pick(scope, Duration.seconds(1)),
     fn -> idle(2),
   )
   Unit
@@ -400,7 +395,7 @@ fn idle(n: Int) -> Unit
   Unit
 end
 fn main()
-  Owner.flush(App.s)
+  TaskScope.flush(App.s)
   io.print("done")
 end
 `

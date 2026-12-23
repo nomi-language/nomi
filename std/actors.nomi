@@ -1,7 +1,7 @@
 //# An actor is a task that holds state and runs functions on it, one at
 //# a time. Nothing else touches the state, so the tasks that share it need
-//# no locks. `Actor.new(owner, initial_state)` starts one under `owner`:
-//# a `concurrent` block's, one `boot` made, or another actor's. Its inbox
+//# no locks. `Actor.new(scope, initial_state)` starts one in `scope`:
+//# a `concurrent` block's, the program's, or another actor's. Its inbox
 //# holds 64 calls and changes unless the call gives another size
 //# (`inbox: 256`).
 //#
@@ -77,20 +77,19 @@
 //#
 //# An actor that changes itself on a timer arms the first change from
 //# `on_start` with `Actor.send_after`, and each change arms the next.
-//# `on_start` runs before the first call or change at each start.
+//# `on_start` runs before the first call or change.
 //#
-//# ## Crashes and restarts
+//# ## Traps
 //#
-//# A call whose function traps answers its caller `Err(Trapped(message))`,
-//# with the trap's text, and the actor keeps its state as it was. A change
-//# sent with `send` has no caller to tell, so a trap in it ends the actor.
-//# On an owner from `Owner.new`, its restart rule decides whether the actor starts
-//# again, with the state it held before that change, or with what the
-//# `on_restart` function of `Actor.new` makes of it. The calls and changes
-//# still queued wait for it and go to the new start. Once the owner will not
-//# start it again, under `Restart.Temporary` or once its `Backoff` gives
-//# up, the actor has stopped: a call still queued and every later call or
-//# change answer `Err(Stopped)`.
+//# An actor survives a function that traps, and keeps the state it had
+//# before that function ran. A call answers its caller
+//# `Err(Trapped(message))`, with the trap's text. A change sent with `send`
+//# or `send_after` has no caller to tell, so the trap is reported on
+//# standard error, `nomi: an actor's change trapped: <message>`, and the
+//# actor goes on to the next thing in its inbox. A trap in `on_start` or
+//# `on_stop` is reported the same way. An actor stops only when its scope
+//# ends or `Actor.stop` is called; a call still queued then, and every later
+//# call or change, answers `Err(Stopped)`.
 //#
 //# A call belongs to its caller. A caller that stops waiting, because it is
 //# canceled, its block ends, a `timer.with_timeout` around it gives up, or it
@@ -104,30 +103,27 @@
 //# ```
 //#
 //# `Actor.stop` closes the inbox: the actor runs what is already queued and
-//# ends. Start an actor you stop on a `Restart.Transient` owner,
-//# which restarts it after a failure and lets a stop end it;
-//# `Restart.Permanent` would start it again on its closed inbox.
+//# ends.
 //#
-//# ## Owners and closing
+//# ## Scopes and closing
 //#
-//# When its owner ends, an actor's inbox closes after the owner's other
+//# When its scope ends, an actor's inbox closes after the scope's other
 //# tasks have ended: a block's after the tasks `_ = Task.spawn` started,
-//# and those of owners `boot` made after all their tasks have had
-//# their `shutdown_timeout` and been canceled. So a task's last calls are
-//# answered. The actors then close one at a time, the one started last
-//# first, each running what is queued and then `on_stop` before the next
-//# closes, so an actor's `on_stop` can call the actors started before it,
-//# whichever owner holds them. Start an actor after what it calls: a queue
-//# in `boot`, the worker that calls it in `main`. A call to an actor that
-//# has closed answers `Err(Stopped)` at once.
+//# and the program's after its tasks have had their five seconds and been
+//# canceled. So a task's last calls are answered. The actors then close one
+//# at a time, the one started last first, each running what is queued and
+//# then `on_stop` before the next closes, so an actor's `on_stop` can call
+//# the actors started before it. Start an actor after what it calls: a
+//# queue in `boot`, the worker that calls it in `main`. A call to an actor
+//# that has closed answers `Err(Stopped)` at once.
 //#
 //# What an actor starts for itself later, such as a pool's connections,
-//# goes under `Actor.as_owner(actor)`: those tasks close just before the
+//# goes on `Actor.as_scope(actor)`: those tasks close just before the
 //# actor, whenever they were started, so an actor started before them that
 //# calls this one still finds them open.
 //#
 //# An actor that a single block or function uses needs no opaque type. One
-//# whose owner is a `concurrent` block's scope lives until the block ends,
+//# in a `concurrent` block's scope lives until the block ends,
 //# for state the block's tasks share while they run, such as a budget they
 //# draw from:
 //#
@@ -146,8 +142,7 @@
 //#
 //# When the block's body finishes, the actor runs what is already queued
 //# and ends. Read its final state with a call before the body finishes, or
-//# in `on_stop` as it ends. A sent change that traps ends it, and the block
-//# fails when its body finishes. For a total at the end, have each task
+//# in `on_stop` as it ends. For a total at the end, have each task
 //# return its part and add them up.
 
 import
@@ -162,7 +157,7 @@ import
     option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
     strings.String
-    tasks.{Owner, Task}
+    tasks.{self, Failure, Task, TaskScope}
     unit.Unit
     vectors.Vector
 end
@@ -172,53 +167,33 @@ end
 pub opaque struct Actor<T>
     inbox: Inbox<Letter<T>>
 
-    /// Starts a task under `owner` that holds state, at first
+    /// Starts a task in `scope` that holds state, at first
     /// `initial_state`, and runs the calls and changes it is sent on it. The
     /// inbox holds `inbox` of them, 64 unless the call says otherwise; a call
     /// or `send` waits while it is full.
     ///
-    /// The owner is one `boot` made, for an actor that lives as long as the
+    /// The scope is the program's, for an actor that lives as long as the
     /// program, a `concurrent` block's, for one that lives until the block
-    /// ends, or another actor's (`as_owner`). When a
+    /// ends, or another actor's (`as_scope`). When a
     /// block's body finishes, the actor runs what is already queued, and
-    /// then it ends. On an owner that has ended the actor never starts, and
+    /// then it ends. On a scope that has ended the actor never starts, and
     /// every call or change answers `Err(Stopped)`.
     ///
-    /// A change sent with `send` that traps ends the task. The
-    /// restart rule of an owner from `Owner.new` decides whether it starts again, and `on_restart` with
-    /// what state. A block's actor has stopped for good: a call still queued
-    /// and a later call or change answer `Err(Stopped)`, and the block fails
-    /// when its body finishes, as if it had awaited the actor's task.
+    /// `on_start` runs once, in the actor's task, before the first call or
+    /// change. It is where an actor arms a timer on itself with
+    /// `send_after`: the change it sends captures the actor, so the state
+    /// needs no field that holds it. A trap in it is reported on standard
+    /// error, and the actor runs on with its initial state.
     ///
     /// `on_stop` runs once, in the actor's task, with the last state, after
-    /// the inbox has closed and everything queued has run: when the owner
+    /// the inbox has closed and everything queued has run: when the scope
     /// begins to end, or after `Actor.stop`. It is where an actor releases
     /// what its state holds, and it can call the actors started before this
-    /// one, which close after it. It runs inside the owner's ending, so a
-    /// block waits for it and the longest shutdown timeout among the
-    /// program's owners bounds the actors' close. A trap in it is a trap of the
-    /// actor's task. When a sent change's trap ends the task, `on_stop` does
-    /// not run; an owner that starts the actor again runs it at the end
-    /// of the last start. An actor on an owner that
-    /// has ended never starts, and `on_stop` never runs.
-    ///
-    /// `on_start` runs in the actor's task each time the task starts, a
-    /// restart included, before the first call or change. It is where an
-    /// actor arms a timer on itself with `send_after`: the change it sends
-    /// captures the actor, so the state needs no field that holds it. A
-    /// restart drops what the earlier start sent itself, so the timer is
-    /// not doubled. A trap in `on_start` is a trap of the actor's task: the
-    /// actor runs nothing, and its owner's rule decides what comes next.
-    ///
-    /// `on_restart` runs when an owner starts the actor again, before
-    /// `on_start`: it is given the state the last run held, without the
-    /// change that trapped, and answers the state to start with. Unless
-    /// given, it answers that state. Give one when part of the state ended
-    /// with the run, such as a connection the actor had opened under
-    /// `as_owner`, or a note that a timer is set. `on_restart: fn _ -> 0`
-    /// starts again from 0, for a state that could itself cause the trap.
-    /// After a trap in `on_restart` or `on_start` the next start is given
-    /// the same state, or `initial_state` when no run has held one.
+    /// one, which close after it. It runs inside the scope's ending, so a
+    /// block waits for it, and at shutdown the program's actors have five
+    /// seconds between them to close. A trap in it is reported on standard
+    /// error. On a scope that has ended the actor never starts, and neither
+    /// function runs.
     ///
     /// Neither `on_start` nor a change sends its own actor a change with
     /// `send`, or a call, which wait while the inbox is full, and the only
@@ -244,48 +219,34 @@ pub opaque struct Actor<T>
     //! assert counted == Ok(3)
     //
     pub fn new(
-        owner:         Owner,
+        scope:         TaskScope,
         initial_state: T,
         on_stop:       (T) -> Unit = fn _ -> Unit,
         on_start:      (Actor<T>) -> Unit = fn _ -> Unit,
-        on_restart:    (T) -> T = fn state -> state,
         inbox:         PositiveInt = 64,
     ) -> Actor<T>
         actor: Actor<T> = Actor{inbox: Inbox.new(inbox, .Closed)}
 
-        nothing: Option<T> = None
-
-        // What the run before kept stays until `on_start` has returned, so
-        // the start after a trap in `on_restart` or `on_start` finds it.
         work =
             fn ->
-                state =
-                    case Inbox.kept(actor.inbox, nothing)
-                        Some(kept) -> on_restart(kept)
-                        None       -> initial_state
-                    end
-
-                on_start(actor)
-                Inbox.keep(actor.inbox, nothing)
+                unasked("an actor's `on_start`", Unit, fn -> on_start(actor))
 
                 last = hold(
                     actor.inbox,
-                    Held{state:, waiting: [], changed: False, prune_at: pruning_at(0)},
+                    Held{
+                        state:    initial_state,
+                        waiting:  [],
+                        changed:  False,
+                        prune_at: pruning_at(0),
+                    },
                 )
 
-                run_ended(actor.inbox, last)
-                on_stop(last.state)
+                refuse_waiting(last)
+                unasked("an actor's `on_stop`", Unit, fn -> on_stop(last.state))
             end
 
-        // Once the task will not run again, nothing more will read its
-        // inbox or what its last run kept.
-        ended =
-            fn ->
-                shut(actor.inbox)
-                Inbox.keep(actor.inbox, nothing)
-            end
-
-        Owner.serve(owner, Inbox.closer(actor.inbox), work, ended)
+        // Once the task has ended, nothing more will read its inbox.
+        TaskScope.serve(scope, Inbox.closer(actor.inbox), work, fn -> shut(actor.inbox))
 
         actor
     end
@@ -457,9 +418,9 @@ pub opaque struct Actor<T>
     /// Sends `change` and returns once it is queued, without waiting for it
     /// to run; `Err(Stopped)` when the actor has stopped. It runs in the
     /// actor after the calls and changes sent before it. A `get` the same
-    /// task makes afterward sees the change. A `change` that traps ends the
-    /// actor, which its owner's restart rule may start again with the
-    /// state it held before `change`.
+    /// task makes afterward sees the change. A `change` that traps is
+    /// reported on standard error, and the actor goes on with the state it
+    /// held before `change`.
     //! total =
     //!     concurrent scope
     //!         sum = Actor.new(scope, 1)
@@ -469,6 +430,17 @@ pub opaque struct Actor<T>
     //!     end
     //!
     //! assert total == Ok(10)
+    //!
+    //! // The change that traps leaves the state as it was.
+    //! kept =
+    //!     concurrent scope
+    //!         sum = Actor.new(scope, 1)
+    //!         _ = Actor.send(sum, fn n -> n + must Iter.first([]))
+    //!         _ = Actor.send(sum, fn n -> n + 1)
+    //!         Actor.get(sum, fn n -> n)
+    //!     end
+    //!
+    //! assert kept == Ok(2)
     //
     pub fn send(actor: Actor<T>, change: (T) -> T) -> Result<Unit, Error>
         if Inbox.put?(actor.inbox, sent(change)) then
@@ -504,11 +476,8 @@ pub opaque struct Actor<T>
     /// waits for it, so a pending change keeps no block open and holds up no
     /// program's shutdown. On a full inbox it is queued past the inbox's
     /// size rather than wait, so it is never lost there; an actor that has
-    /// stopped by then drops it. A change the actor sends itself, from
-    /// `on_start` or from a change, belongs to its current start: when the
-    /// actor's task ends, traps or is canceled, the change is dropped,
-    /// pending or queued. One any other task sent still arrives after a
-    /// restart. There is no cancel: a change ignores a tick it no longer
+    /// stopped by then drops it. A trap in it is reported as one in a change
+    /// sent with `send` is. There is no cancel: a change ignores a tick it no longer
     /// wants, which a counter in the state tells it.
     //! import std::timer
     //!
@@ -534,28 +503,26 @@ pub opaque struct Actor<T>
         Inbox.close(actor.inbox)
     end
 
-    /// An owner whose actors and streams belong to `actor`, its helpers:
+    /// A scope whose actors and streams belong to `actor`, its helpers:
     /// what an actor starts for itself on a caller's task, long after it
     /// started, such as the connections a pool opens when a caller first
     /// needs one.
     ///
-    /// When the actor's owner ends, the helpers close just before the
+    /// When the actor's scope ends, the helpers close just before the
     /// actor, the one started last first, whenever they were started. So
     /// an actor started before a helper, whose `on_stop` function calls
     /// this actor, finds the helper open too. A helper's own helpers close
-    /// before it. A helper may start while the owner's actors close, as
+    /// before it. A helper may start while the scope's actors close, as
     /// long as `actor` has not closed, so an `on_stop` function's call can
-    /// open a fresh connection; the owner's time bound still holds it.
+    /// open a fresh connection; shutdown's time bound still holds it.
     ///
-    /// On an actor that has closed or ended nothing starts, as on an owner
-    /// that has ended. When the actor ends, closed by its owner, stopped or
-    /// crashed, its helpers end with it: each runs what is queued and
-    /// ends. An owner that starts the actor again starts it with no
-    /// helpers, and those started from then on belong to the new start.
+    /// On an actor that has closed or ended nothing starts, as on a scope
+    /// that has ended. When the actor ends, closed by its scope or stopped,
+    /// its helpers end with it: each runs what is queued and ends.
     ///
     /// A task started here with `Task.spawn` reads no inbox to close, so it
     /// is canceled at the point where a helper closes. A task that must
-    /// finish belongs on the program's owner, and sends its result back.
+    /// finish belongs on the program's scope, and sends its result back.
     //! fn report(to: Actor<List<String>>, name: String) -> Unit
     //!     _ = Actor.update(to, fn names -> [..names, name])
     //! end
@@ -568,7 +535,7 @@ pub opaque struct Actor<T>
     //!             pool = Actor.new(scope, Unit, on_stop: fn _ -> report(log, "pool"))
     //!             _ = Actor.new(scope, Unit, on_stop: fn _ -> report(log, "worker"))
     //!             // Started last, and closed just before the pool.
-    //!             _ = Actor.new(Actor.as_owner(pool), Unit, on_stop: fn _ -> report(log, "link"))
+    //!             _ = Actor.new(Actor.as_scope(pool), Unit, on_stop: fn _ -> report(log, "link"))
     //!         end
     //!
     //!         Actor.get(log, fn names -> names)
@@ -576,8 +543,8 @@ pub opaque struct Actor<T>
     //!
     //! assert closed == Ok(["worker", "link", "pool"])
     //
-    pub fn as_owner(actor: Actor<T>) -> Owner
-        Owner.of_actor(Inbox.closer(actor.inbox))
+    pub fn as_scope(actor: Actor<T>) -> TaskScope
+        TaskScope.of_actor(Inbox.closer(actor.inbox))
     end
 end
 
@@ -612,8 +579,8 @@ end
 /// `timer.with_timeout` around it gives up, takes nothing, and its function
 /// does not run again. A function that traps answers its own caller
 /// `Err(Trapped(message))` and leaves the state as it was, whichever change
-/// led to it. Callers still waiting when the actor stops, or when a change
-/// sent with `send` traps and ends it, answer `Err(Stopped)`.
+/// led to it. Callers still waiting when the actor stops answer
+/// `Err(Stopped)`.
 //! wait: Turn<Int> = Turn.Wait
 //! assert Turn.Ready(3) == Turn.Ready(3)
 //! assert "${wait}" == "Wait"
@@ -850,48 +817,59 @@ fn without<T>(waiting: Vector<Waiter<T>>, at: Int) -> Vector<Waiter<T>>
     Vector.remove_at(waiting, at) |> Option.with_default(waiting)
 end
 
-// The run ends on `held`: its state is kept for the next run, if there is
-// one, and each caller waiting, whose attempt the run held, is told the
-// actor stopped.
-fn run_ended<T>(inbox: Inbox<Letter<T>>, held: Held<T>) -> Unit
-    Inbox.keep(inbox, Some(held.state))
+// Tells each caller waiting that the actor stopped.
+fn refuse_waiting<T>(held: Held<T>) -> Unit
     Iter.each(held.waiting, fn waiter -> Slot.refuse(waiter.slot, Error.Stopped))
 end
 
 // Runs each step on `inbox` on `held`, then tries the callers waiting,
 // until the inbox is closed and empty, and answers what it held then. The
 // trying runs outside the call that brought the step, so its caller leaving
-// does not stop it. A sent change runs in the actor's own task, so a trap
-// in it ends the run on the state before the change (`run_ended`), and so
-// does the task's cancellation.
+// does not stop it. A cancellation of the actor's task ends it early.
 fn hold<T>(inbox: Inbox<Letter<T>>, held: Held<T>) -> Held<T>
     Iter.loop(held, fn current ->
-        defer on error run_ended(inbox, current)
+        defer on error refuse_waiting(current)
 
         case Inbox.take(inbox)
-            .Sent{step:}          -> settled(step(current))
+            .Sent{step:} -> settled(unasked("an actor's change", current, fn -> step(current)))
             .Call{step:, caller:} -> settled(answer(caller, current, fn -> step(current)))
-            .Closed               -> break current
+            .Closed -> break current
         end
     end)
 end
 
 // Runs `work` for the caller waiting on `slot`, in the actor's own task,
 // and answers what it gave: what a call's step left, or how a waiting
-// caller's attempt went. It answers `state` when the caller
-// withdrew (`Slot.run` stops `work` running when its caller withdraws, and
-// runs none when it withdrew first) or `work` trapped, which answers the
-// caller `Trapped`. Taking the trap as a value means it fails no block.
+// caller's attempt went. A trap in it answers the caller `Trapped`.
 fn answer<S>(slot: Slot, state: S, work: () -> S) -> S
     // The actor stopping while `work` runs ends the call.
     defer on error Slot.refuse(slot, Error.Stopped)
 
+    kept_on_trap(slot, state, work, fn failure ->
+        case failure
+            .Panicked(message) or .Trapped(message) -> Slot.refuse(slot, Error.Trapped(message))
+        end
+    end)
+end
+
+// Runs `work` that no caller waits for, in the actor's own task, and
+// answers what it gave. A trap in it is reported as `what`'s.
+fn unasked<S>(what: String, state: S, work: () -> S) -> S
+    kept_on_trap(Slot.new(), state, work, fn failure -> tasks.report(what, failure))
+end
+
+// Runs `work` and answers what it gave, or `state` when it trapped, which
+// `trapped` is told, or when the caller of `slot` withdrew (`Slot.run` stops
+// `work` running when its caller withdraws, and runs none when it withdrew
+// first). Taking the trap as a value is what keeps the actor running and
+// fails no block.
+fn kept_on_trap<S>(slot: Slot, state: S, work: () -> S, trapped: (Failure) -> Unit) -> S
     case Slot.run(slot, work)
         .Completed(next) ->
             next
 
-        .Failed(.Panicked(message) or .Trapped(message)) ->
-            Slot.refuse(slot, Error.Trapped(message))
+        .Failed(failure) ->
+            trapped(failure)
             state
 
         .Canceled ->

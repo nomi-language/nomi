@@ -1,5 +1,5 @@
 // std/actors: actors started inside a `concurrent` block, on the block's
-// owner, that live until the block ends.
+// scope, that live until the block ends.
 import
     std::actors.{self, Actor}
     std::duration.Duration
@@ -90,7 +90,7 @@ group "for the length of one block"
         assert total == Ok(820)
     end
 
-    test "a sent change that traps ends the actor, answers Stopped, and fails the block"
+    test "a sent change that traps leaves the actor taking calls, and the block goes on"
         (outcome, seen) =
             concurrent scope
                 seen: Actor<Option<Result<Unit, actors.Error>>> = Actor.new(scope, None)
@@ -108,8 +108,8 @@ group "for the length of one block"
                 (Task.outcome(work), Actor.get(seen, fn answer -> answer))
             end
 
-        assert seen == Ok(Some(Err(actors.Error.Stopped)))
-        assert Outcome.Failed(_) = outcome
+        assert seen == Ok(Some(Ok(Unit)))
+        assert outcome is Outcome.Completed(_)
     end
 
     test "an actor used after its block has ended answers Stopped"

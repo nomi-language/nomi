@@ -218,7 +218,7 @@ func stdMapField(nomi, decl string, key, val func(defs []*typeDef) kind) stdStru
 // For the rows that have no blessed singleton to be keyed on. That table has
 // two channels and this is the second one: `Byte`,
 // `Bytes` and `Decimal` are `*analysis.PrimitiveType` singletons a pointer
-// comparison identifies, while `Dynamic`, `Owner` and the two
+// comparison identifies, while `Dynamic`, `TaskScope` and the two
 // Bool markers get a per-load `*PrimitiveType` and can only be anchored by where
 // they were declared.
 //

@@ -21,7 +21,7 @@ tasks run only inside a `concurrent` block, which waits for them, and
 streams and actors stand where channels would.
 
 **[Elixir](/from-elixir/).** Immutable data, pipes, pattern matching,
-functions called through their module and supervised tasks carry over. Types
+functions called through their module and background tasks carry over. Types
 are static, an `enum` variant stands where an atom or a tagged tuple would,
 `Iter` does the work of `Enum` and `Stream`, and `std::actors` has actors
 where a `GenServer` would be.

@@ -19,7 +19,7 @@ import (
 // and two tasks capturing at once each write to their own. A nested capture
 // takes over for its extent and points back at the one it replaced.
 //
-// A task can outlive the call (a supervised one does). Once the call returns
+// A task can outlive the call (a background one does). Once the call returns
 // the capture is closed, and a closed capture passes reads and writes on to
 // the one it replaced, ending at the program's own input and output: a late
 // write never lands in a `Captured` the caller already holds.

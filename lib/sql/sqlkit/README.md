@@ -406,16 +406,16 @@ describes the schema its `.up.sql` files build.
 ### Testing with the schema
 
 A test group's `setup` can hand each test a fresh in-memory database with
-the schema, so no test sees another's rows. The connection runs under the
-owner of the app the group boots, since a `setup` has no
-`concurrent` block whose owner it could run under:
+the schema, so no test sees another's rows. The connection runs in the
+scope the group's app was booted with, which the app keeps as
+`App.background`, since a `setup` has no `concurrent` block to run it in:
 
 ```nomi
 group "the shop"
     boot main.boot()
 
     setup begin
-        db = try sqlite.memory(App.workers)
+        db = try sqlite.memory(App.background)
         defer sql.close_quietly(db)
         try sqlkit.migrate(db, schema.migrations)
         db
@@ -438,7 +438,7 @@ scale, transactions over queries and a `-> Changed` count.
 ### In an application
 
 A program that serves requests opens the database once, in its `boot`,
-on an `Owner` it makes there, and keeps the connection in an app
+in the scope `boot` receives, and keeps the connection in an app
 field, so every function reads it as `App.db`:
 
 ```nomi
@@ -446,9 +446,9 @@ pub struct App
     db: Conn
 end
 
-pub fn boot(startup: Startup) -> Result<App, Error>
+pub fn boot(startup: Startup, scope: TaskScope) -> Result<App, Error>
     path = Map.get(startup.env, "SHOP_DATABASE") |> Option.with_default(":memory:")
-    db = try sqlite.open(Owner.new(), path)
+    db = try sqlite.open(scope, path)
     defer sql.close_quietly(db)
     try sqlkit.migrate(db, schema.migrations)
     Ok(App{db:})

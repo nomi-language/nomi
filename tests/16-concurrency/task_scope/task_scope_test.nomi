@@ -1,5 +1,5 @@
-//# A `concurrent` block that binds a name, and `Task.spawn` on that `Owner`
-//# and on an app's: a task started on a block's owner is that block's,
+//# A `concurrent` block that binds a name, and `Task.spawn` on that
+//# `TaskScope` and on the program's: a task started on a block's scope is that block's,
 //# wherever the call is written. A handle `_ =` discards is a task the
 //# block waits for at its end, also when the block is left early; a bound
 //# handle the block has not settled is canceled then.
@@ -9,7 +9,7 @@ import
     std::duration.Duration
     std::instant.Monotonic
     std::streams.{Emitter, Stream}
-    std::tasks.{Outcome, Owner, Task}
+    std::tasks.{Outcome, Task, TaskScope}
     std::testing.Clock
     std::timer
     app.{self, Config, report}
@@ -26,7 +26,7 @@ test "a task spawned on the scope from the block's body"
     assert answer == expected
 end
 
-test "a helper that takes an Owner starts its task in the caller's block"
+test "a helper that takes a TaskScope starts its task in the caller's block"
     received =
         concurrent scope
             seen = Actor.new(scope, 0)
@@ -37,7 +37,7 @@ test "a helper that takes an Owner starts its task in the caller's block"
     assert received == Ok(5)
 end
 
-test "an Owner kept past its block starts nothing"
+test "a TaskScope kept past its block starts nothing"
     kept =
         concurrent scope
             keep(scope)
@@ -134,7 +134,7 @@ group "on a virtual clock"
             concurrent scope
                 _ = Task.spawn(scope, fn -> timer.sleep(Duration.seconds(1)))
                 _ = Actor.new(scope, 0)
-                Owner.flush(scope)
+                TaskScope.flush(scope)
                 Monotonic.elapsed(start)
             end
 
@@ -142,46 +142,46 @@ group "on a virtual clock"
     end
 end
 
-group "on an app's owner"
+group "on the program's scope"
     clock Clock.Virtual
 
     boot app.boot()
 
-    test "the same helper starts its task on the app's owner"
-        seen = Actor.new(Config.workers, 0)
-        Task.await(report(Config.workers, seen, 6))
+    test "the same helper starts its task on the program's scope"
+        seen = Actor.new(Config.background, 0)
+        Task.await(report(Config.background, seen, 6))
 
         assert Actor.get(seen, fn n -> n) == Ok(6)
     end
 
-    test "one owner holds tasks, actors and streams, and a flush waits for its tasks"
-        seen = Actor.new(Config.workers, 0)
+    test "one scope holds tasks, actors and streams, and a flush waits for its tasks"
+        seen = Actor.new(Config.background, 0)
 
-        numbers = Stream.new(Config.workers, fn emit ->
+        numbers = Stream.new(Config.background, fn emit ->
             Iter.each(1..=3, fn n -> Emitter.emit(emit, n))
         end)
 
-        _ = Task.spawn(Config.workers, fn ->
+        _ = Task.spawn(Config.background, fn ->
             timer.sleep(Duration.seconds(1))
             _ = Actor.update(seen, fn _ -> must Stream.next(numbers))
         end)
 
-        Owner.flush(Config.workers)
+        TaskScope.flush(Config.background)
         assert Actor.get(seen, fn n -> n) == Ok(1)
     end
 
-    test "a flush of an actor's owner waits for its tasks"
-        seen = Actor.new(Config.workers, 0)
-        helpers = Actor.as_owner(seen)
+    test "a flush of an actor's scope waits for its tasks"
+        seen = Actor.new(Config.background, 0)
+        helpers = Actor.as_scope(seen)
         _ = Task.spawn(helpers, fn -> timer.sleep(Duration.seconds(1)))
         start = Monotonic.now()
 
-        Owner.flush(helpers)
+        TaskScope.flush(helpers)
         assert Monotonic.elapsed(start) == Duration.seconds(1)
     end
 end
 
-group "on an actor's owner"
+group "on an actor's scope"
     clock Clock.Virtual
 
     test "a task ends with its actor"
@@ -193,7 +193,7 @@ group "on an actor's owner"
 
                 concurrent scope
                     worker = Actor.new(scope, Unit)
-                    _ = Task.spawn(Actor.as_owner(worker), fn -> note_later(log, "helper"))
+                    _ = Task.spawn(Actor.as_scope(worker), fn -> note_later(log, "helper"))
                     Unit
                 end
 
@@ -206,8 +206,8 @@ group "on an actor's owner"
     end
 end
 
-fn keep(owner: Owner) -> Owner
-    owner
+fn keep(scope: TaskScope) -> TaskScope
+    scope
 end
 
 fn fail() -> Result<Unit, String>
@@ -237,9 +237,9 @@ fn bind_then_fail(log: Actor<List<String>>) -> Result<Unit, String>
     end
 end
 
-// Starts a task nobody awaits on `owner`, whichever owner it is.
-fn start_note(owner: Owner, log: Actor<List<String>>) -> Unit
-    _ = Task.spawn(owner, fn -> note_later(log, "helper"))
+// Starts a task nobody awaits on `scope`, whichever scope it is.
+fn start_note(scope: TaskScope, log: Actor<List<String>>) -> Unit
+    _ = Task.spawn(scope, fn -> note_later(log, "helper"))
 end
 
 fn help_then_fail(log: Actor<List<String>>) -> Result<Unit, String>

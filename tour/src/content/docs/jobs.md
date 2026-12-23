@@ -24,7 +24,7 @@ import
     std::io
     std::jobs.{self, Failure, Job, JobStore, Worker}
     std::sql.{self, Conn, Sql}
-    std::tasks.Owner
+    std::tasks.TaskScope
     std::timer
     sqlite
 end
@@ -35,14 +35,13 @@ struct App
     worker: Worker
 end
 
-fn boot() -> Result<App, sql.Error>
-    owner = Owner.new()
-    db = try sqlite.memory(owner)
+fn boot(scope: TaskScope) -> Result<App, sql.Error>
+    db = try sqlite.memory(scope)
     defer sql.close_quietly(db)
     try sqlite::jobs.install(db)
     _ = try Conn.exec(db, Sql"CREATE TABLE orders (item TEXT, price INTEGER CHECK (price > 0))")
-    store = try sqlite::jobs.store(owner, db)
-    Ok(App{db:, store:, worker: Worker.new(store, max_running: 2)})
+    store = try sqlite::jobs.store(scope, db)
+    Ok(App{db:, store:, worker: Worker.new(scope, store, max_running: 2)})
 end
 
 once receipt_job = Job.new("receipt", send_receipt)
@@ -89,7 +88,7 @@ sending the receipt for tea
 The cake order enqueues its job first, and then the database refuses the
 price. The transaction rolls back and takes the job with it, so only the
 tea's receipt is sent. To keep jobs across a crash, open a file with
-`sqlite.open(owner, "app.db")` instead of `sqlite.memory(owner)`.
+`sqlite.open(scope, "app.db")` instead of `sqlite.memory(scope)`.
 
 In your own project, add the SQLite package, which has the driver and the job
 store:

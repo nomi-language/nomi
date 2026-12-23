@@ -9,14 +9,14 @@ const targetProgram = `import std::http
 import std::http.{Body, Listener, Request, Response, Server}
 import std::io.{self, Reader, Writer}
 import std::net.{self, Connection}
-import std::tasks.{Owner, Task}
+import std::tasks.{Task, TaskScope}
 
 struct App
-    web: Owner
+    web: TaskScope
 end
 
-fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{web: Owner.new()})
+fn boot(scope: TaskScope) -> Result<App, String>
+    Ok(App{web: scope})
 end
 
 fn show(request: Request) -> Response

@@ -225,7 +225,7 @@ func (q *waitq) claim() *waitEntry {
 
 // latch is a wait object that is open while its count is zero: a task's
 // end (count 1 until it settles), a block's first failure, a block's tasks
-// (one per task still running), a supervisor's enrolled work. Opening wakes
+// (one per task still running), the program scope's enrolled work. Opening wakes
 // every waiter.
 type latch struct {
 	mu    sync.Mutex

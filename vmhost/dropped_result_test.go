@@ -35,19 +35,19 @@ end
 }
 
 // Task.spawn takes a body of another result, its handle bound and
-// awaited, on a block's owner and on an app's.
+// awaited, on a block's scope and on an app's.
 func TestDroppedResult_TaskSpawnTakesABodyOfAnyResult(t *testing.T) {
 	got := runSourceOutput(t, `import
     std::io
-    std::tasks.{Owner, Task}
+    std::tasks.{Task, TaskScope}
 end
 
 struct App
-    work: Owner
+    work: TaskScope
 end
 
-fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{work: Owner.new()})
+fn boot(scope: TaskScope) -> Result<App, String>
+    Ok(App{work: scope})
 end
 
 fn five(who: String) -> Int
@@ -57,15 +57,15 @@ end
 
 fn main()
     concurrent scope
-        s = Task.spawn(scope, fn -> five("a block's owner"))
+        s = Task.spawn(scope, fn -> five("a block's scope"))
         _ = Task.await(s)
     end
-    t = Task.spawn(App.work, fn -> five("an app's owner"))
+    t = Task.spawn(App.work, fn -> five("an app's scope"))
     _ = Task.await(t)
     io.print("done")
 end
 `)
-	if want := "five ran on a block's owner\nfive ran on an app's owner\ndone\n"; got != want {
+	if want := "five ran on a block's scope\nfive ran on an app's scope\ndone\n"; got != want {
 		t.Fatalf("output = %q, want %q", got, want)
 	}
 }

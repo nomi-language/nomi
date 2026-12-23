@@ -14,15 +14,15 @@ import (
 const channelBindingProgram = `import std::hex
 import std::io.{self, Reader, Writer}
 import std::net.{self, Connection}
-import std::tasks.{Owner, Task}
+import std::tasks.{Task, TaskScope}
 import std::tls.{self, Certificate, ChannelBinding, ClientConfig, Roots, ServerConfig, Version}
 
 struct App
-    web: Owner
+    web: TaskScope
 end
 
-fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{web: Owner.new()})
+fn boot(scope: TaskScope) -> Result<App, String>
+    Ok(App{web: scope})
 end
 
 fn shown(result: Result<Bytes, String>) -> String
