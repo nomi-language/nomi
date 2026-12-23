@@ -206,8 +206,7 @@ var explanations = map[string]string{
 	"concurrent-needs-scope": "A `concurrent` block binds a name on its opening line, `concurrent scope`: the block's " +
 		"`Scope`, which `Task.spawn(scope, body)` and `Actor.new(scope, ...)` take to start " +
 		"work the block owns. Name the scope after `concurrent` and pass it to what starts the tasks. A block that starts " +
-		"nothing is not needed: remove it and keep its body. Name the scope `_scope` only in a block kept for how a `try` " +
-		"in it leaves it: the `try` ends the block, not the function around it.",
+		"nothing is not needed: remove it and keep its body.",
 	"task-not-settled": "A task handle, a name bound from a call whose result is a `Task<T>` or a `List<Task<T>>` " +
 		"(`Task.spawn`, or a function that returns one), is not awaited, canceled or returned on every " +
 		"path to the end of the block or function that binds it. Pass it to `Task.await`, `Task.outcome` or " +

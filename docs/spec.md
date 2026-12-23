@@ -4984,7 +4984,7 @@ end
   `return`, `break`, `continue` or assertion written directly in it is an
   error at that token:
   `` `try` cannot be used in the initializer of `once port`: a `once` has no function to return from ``.
-  A lambda, a nested `fn` or a `concurrent` block inside it is a boundary of
+  A lambda or a nested `fn` inside it is a boundary of
   its own.
 - **Cycles.** A `once` whose initializer reaches the `once` itself is an
   error at its declaration, naming the chain:
@@ -5559,7 +5559,7 @@ the nearest function or lambda with `value`, and a bare `return` leaves a
 `Unit` one. `return`, `break` and `continue` leave only the function they are
 written in; there is no non-local exit and there are no exceptions (§13). A
 `try` inside a lambda returns from the lambda (§11). A `return` inside a nested
-function, a lambda or a `concurrent` block belongs to that inner boundary.
+function or a lambda belongs to that inner boundary.
 A tail `return value` is legal. A body whose last statement always
 evaluates an operand that returns in every path needs no result after it:
 `defer close(if c then return 1 else return 2)` may end a function that
@@ -8204,9 +8204,10 @@ end
   then fn v -> ...` the lambda's result, and `|> try case ... end` the
   `case`'s value. `try tap` is an error (§8 *The `tap` stage*). At a
   pipeline's head, `try x |> f()` tries `x` alone.
-- **A boundary** is the enclosing `fn`, lambda or test body, or a
-  `concurrent` block (§16). A `try` in a lambda returns from it,
-  so its result is a `Result` or `Option`. A failing `try` in a test body ends the
+- **A boundary** is the enclosing `fn`, lambda or test body. A `try` in a
+  lambda returns from it, so its result is a `Result` or `Option`. A
+  `concurrent` block is no boundary: a `try` in one returns from the
+  function around it (§16). A failing `try` in a test body ends the
   test with a report of the `try` and its value (§17).
 - **Some places have no boundary.** A `try` written directly in a `once`
   initializer, a parameter or field default, or a `subtests` row or row name is
@@ -8306,17 +8307,13 @@ fn status(text: String) -> Result<Int, Int>
 end
 ```
 
-**Inferred boundaries.** At a boundary with no declared result (a `concurrent`
-block, an unannotated lambda) the error type is inferred from the `try` sites in
+**Inferred boundaries.** At a boundary with no declared result, an unannotated
+lambda, the error type is inferred from the `try` sites in
 it. A body whose last expression is `Ok(...)` fixes only the success type.
 
 ```nomi
-// outcome: Result<Int, String>; String comes from `try Task.await(t)`
-outcome =
-    concurrent scope
-        t = Task.spawn(scope, fn -> fetch()) // fetch(): Result<Int, String>
-        Ok(try Task.await(t))
-    end
+// total: () -> Result<Int, String>; String comes from `try fetch()`
+total = fn -> Ok(try fetch() + 1) // fetch(): Result<Int, String>
 ```
 
 - `try` sites with different error types in one boundary are the error ``
@@ -10276,7 +10273,7 @@ A fold or loop takes its starting value before the callback:
   Inside a callback the help is ``to decide in this callback instead, return an
   `Option` or an enum from `keep` and write `continue` here``.
 - A `break` or `continue` in a lambda that is not itself an
-  iteration callback, in a nested `fn`, or directly in a `concurrent` block is
+  iteration callback, or in a nested `fn`, is
   an error (§9 *`break` and `continue`*).
 - An iter-sensitive function may be internal or `pub`. Which of `break` and
   `continue` it uses is part of how other files may use it, and their uses are
@@ -10812,9 +10809,23 @@ Every task, actor and stream runs in a scope and cannot outlive it. The call tha
 
 Taught in [Concurrency](/concurrency/#different-things-at-once).
 
-`concurrent` and a name on one line, a body below it and `end`, is a block expression that opens a scope. `concurrent scope` binds `scope`, in the body only, to the block's `TaskScope` from `std::tasks`, the value the block's tasks, actors and streams are started on. The name is the author's choice, and a nested block names its own. A `concurrent` with no name is the error `` a concurrent block names its scope: `concurrent scope` ``. The block's value is its last expression. `concurrent` is an ordinary name anywhere else, so a binding named `concurrent` read at the end of a line goes in parentheses. Every task of the block has finished or been canceled before the block's value is produced.
+`concurrent` and a name on one line, a body below it and `end`, is a block expression that opens a scope. `concurrent scope` binds `scope`, in the body only, to the block's `TaskScope` from `std::tasks`, the value the block's tasks, actors and streams are started on. The name is the author's choice, and a nested block names its own. A `concurrent` with no name is the error `` a concurrent block names its scope: `concurrent scope` ``. The block's value is its last expression. `concurrent` is an ordinary name anywhere else, so a binding named `concurrent` read at the end of a line goes in parentheses. Every task of the block has finished or been canceled before control leaves the block.
 
-Control flow in the block is scoped to the block, as in a lambda: `return`, `try`, `break` and `continue` leave the block, not the enclosing function. An exit other than reaching the end cancels the tasks the block has not awaited before the exit continues outward, and waits for those it started with `_ =` (*Errors and cancellation*).
+`return`, `try`, `break` and `continue` in the block mean what they mean in an `if`: `return` and `try` return from the enclosing function, lambda or test body, and `break` and `continue` act on the iteration around the block. Before control goes on, the block waits for the tasks it started with `_ =`, cancels the others that are unfinished and waits until they have stopped, and closes its actors and streams, as it does at its end (*Errors and cancellation*). In a task's body, which is a lambda, the four are the lambda's. A `defer` in the block runs before the block ends its tasks, whichever way control leaves.
+
+```nomi
+fn handle_order(id: Int) -> Result<String, String>
+    (customer, price) =
+        concurrent scope
+            customer = Task.spawn(scope, fn -> fetch_customer(id))
+            price = Task.spawn(scope, fn -> fetch_price(id))
+            // an Err returns from handle_order, once the other task has stopped
+            (try Task.await(customer), try Task.await(price))
+        end
+
+    Ok("${customer} pays ${price}")
+end
+```
 
 `Task<T>`, from `std::tasks`, is the handle of a running task; `T` is its body's result. `Task.spawn(scope, body)` starts `body`, a function of no parameters, as a task of `scope`, here the block's, and returns its `Task<T>` at once. The body runs alongside the code that started it, and the values it captures are shared, immutably. `Task.await(task)` waits for the task and returns its `T`. `Task.outcome` and `Task.cancel` are in [std::tasks](/reference/tasks/).
 
@@ -10850,7 +10861,7 @@ fn square(n: Int) -> Int
 end
 ```
 
-A failed `assert` or `refute` in the block's own body leaves the block as `Err(AssertionFailure)`, so the block's value must be a `Result<_, AssertionFailure>`. Any other value is the error `` an assertion inside a concurrent block exits the block with Err(AssertionFailure), but the block's value is Int: end the block with a Result<_, AssertionFailure> (`Ok(...)`), or move the assertion out of the block `` at the assertion. In a test, such a block as the body's final value fails the case with the assertion's report.
+A failed `assert` or `refute` in the block's own body does what it does outside a block: it returns `Err(AssertionFailure)` from the enclosing function, or fails the enclosing test, once the block's tasks have stopped.
 
 A task body is a lambda, and an assertion in a lambda is an error (§17 *Assertions*). To assert in a task, spawn a `fn` that returns `Result<_, AssertionFailure>`; its failure is the task's value, which the code that awaits it handles. A test fails only from its own line of execution.
 
@@ -10869,7 +10880,7 @@ The compiler enforces three rules, which together rule out leaked tasks.
 
     No other use settles it: reading it (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name (`u = [t]`, `_ = t`), or passing it to a function the program declares. A handle that is not settled is the error `Task bound to 't' is never awaited or canceled`, which names the use the region makes of it, or `Task bound to 't' is not awaited or canceled on every path`, which names a branch that leaves it unsettled. `_ = Task.spawn(scope, body)` binds no handle when `body` returns `Unit`. When it returns a value, it is the error `` `_ =` discards a task whose body returns a value nobody reads ``. A handle from another call, `_ = start(scope)`, is the error `` a task from `start` is awaited or canceled, and `_ =` discards its handle ``. A name bound from `Task.spawn` need not be settled when the body returns `Unit` and the scope is the program's: the scope argument reads an application field, as in `t = Task.spawn(Config.background, body)`, or is `boot`'s own `scope` parameter, read in `boot`. The task runs to its end whatever the caller does, and `t` can be kept to cancel it later. With the scope in any other name or parameter, which may be a block's, or with a body that returns a value, it must be.
 
-3. **A block's `TaskScope` and its `Task<T>`s do not leave the block.** Neither can be the block's value, be returned from the block, or be handed to another task from inside it (emitted on a stream, run as an actor's change by `Actor.send`, `Actor.send_or_drop`, `Actor.send_after`, `Actor.update`, `Actor.get_and_update` or `Actor.wait`, as the function of `Actor.get` or the `on_undelivered` of `Actor.get_and_update` or `Actor.wait`, or given as the `initial_state` of `Actor.new` or as its `on_stop` or `on_start`, unless the actor is on the block's own scope), alone or held in a tuple, a list, a struct's field or a variant's payload (`Some(t)`, `Ok(scope)`): `Task<T> cannot escape its enclosing concurrent block`, and the same with `TaskScope`. A function that captures the block's scope or one of its handles is held to the same rule: a lambda or a nested `fn` whose body, or the body of a function written inside it, names one, and a name the block binds to such a function. One that leaves is the error ``this function captures `scope`, which cannot escape its enclosing concurrent block``, or ``this function captures the task `t` ...``. Used inside the block, such a function leaves nothing: passed to `Iter.each` or `Iter.map`, or as a task's body.
+3. **A block's `TaskScope` and its `Task<T>`s do not leave the block.** Neither can be the block's value, be the value of a `return` or `break` in the block, or be handed to another task from inside it (emitted on a stream, run as an actor's change by `Actor.send`, `Actor.send_or_drop`, `Actor.send_after`, `Actor.update`, `Actor.get_and_update` or `Actor.wait`, as the function of `Actor.get` or the `on_undelivered` of `Actor.get_and_update` or `Actor.wait`, or given as the `initial_state` of `Actor.new` or as its `on_stop` or `on_start`, unless the actor is on the block's own scope), alone or held in a tuple, a list, a struct's field or a variant's payload (`Some(t)`, `Ok(scope)`): `Task<T> cannot escape its enclosing concurrent block`, and the same with `TaskScope`. A function that captures the block's scope or one of its handles is held to the same rule: a lambda or a nested `fn` whose body, or the body of a function written inside it, names one, and a name the block binds to such a function. One that leaves is the error ``this function captures `scope`, which cannot escape its enclosing concurrent block``, or ``this function captures the task `t` ...``. Used inside the block, such a function leaves nothing: passed to `Iter.each` or `Iter.map`, or as a task's body.
 
     A task is found by its type, so one a call returns inside another value is found too. A `TaskScope`'s type does not say whose it is, so the block's is followed by name: the name the block binds, a literal that holds it, and a name bound to either. One that leaves inside a value a call returns, such as `keep(scope)` with `fn keep(scope: TaskScope) -> List<TaskScope>`, is not found; the block has ended by then, so what is started on it never runs (*`concurrent` and tasks* above). The program's scope is no block's, so it may be stored, passed on and captured anywhere.
 
@@ -10893,7 +10904,7 @@ end
 fn total() -> Result<Int, Error>
     concurrent scope
         t = Task.spawn(scope, fn -> fetch(1))
-        n = try fetch(0) // an Err leaves the block and cancels t
+        n = try fetch(0) // an Err returns from total and cancels t
         Ok(n + try Task.await(t))
     end
 end
@@ -10947,7 +10958,7 @@ fn load() -> Result<(User, Order), Error>
         a = Task.spawn(scope, fn -> fetch_user(42))
         b = Task.spawn(scope, fn -> fetch_order(101))
 
-        u = try Task.await(a) // an Err leaves the block and cancels b
+        u = try Task.await(a) // an Err returns from load and cancels b
 
         o =
             case Task.await(b)
@@ -10962,9 +10973,9 @@ end
 
 A task that fails is a different matter: its body trapped, so there is no value to return. `Task.await` propagates the failure to the code that awaits it, by design, as the trap would have surfaced had the body run inline, and awaiting a task that was canceled propagates the cancellation. On the main line either ends the program with the task's fault, as any trap does. A walk of `Task.map` does the same when a failed call's result is the next to be read. `Task.outcome(task)` is the total form: it waits as `Task.await` does and returns how the task ended as a value, `Outcome<T>` (*Failures* below). Code that canceled a task, or that reports a task's failure instead of inheriting it, reads the task with `Task.outcome`.
 
-When a block's body returns, at its end or when a `try` or `return` leaves the block, the block first waits for each task `_ = Task.spawn` started on its scope to finish, so such a task that never ends holds the block open. Then it cancels each of its other tasks still running and waits for it to stop. A failure no code reads is not lost: when a task of the block failed that no `Task.await` or `Task.outcome` read, the block fails with the first such failure, after it has canceled and waited for its other tasks, as if it had awaited that task there. A task that was canceled, or whose body returned an `Err`, fails nothing.
+When control leaves a block, at its end or by `try`, `return`, `break` or `continue`, the block first waits for each task `_ = Task.spawn` started on its scope to finish, so such a task that never ends holds the block open. Then it cancels each of its other tasks still running and waits for it to stop. A failure no code reads is not lost: when a task of the block failed that no `Task.await` or `Task.outcome` read, the block fails with the first such failure, after it has canceled and waited for its other tasks, as if it had awaited that task there. A task that was canceled, or whose body returned an `Err`, fails nothing.
 
-A block also lets its actors and streams finish. When its body returns, after the tasks nobody awaits have finished, the block closes each stream's queue and waits for its producer to end. Then it closes the actors' inboxes one at a time, the actor started last first, and waits for each actor to run what is queued, run its `on_stop` function and end before it closes the next. An actor's `on_stop` function can therefore call the actors started before it. An actor or a stream started on `Actor.as_scope(actor)` belongs to that actor and takes its place in this order, whenever it was started: what the actor started closes just before it, the one started last first, and what an actor among them started before that one. A task `Task.spawn` started there is canceled at its place. So what an actor starts for itself after a later actor started, such as a pool's connection, is still open when that later actor's `on_stop` function calls it. Only then does the block cancel its other tasks. Once the first inbox closes, the block starts no new actor or stream of its own: one made then is made on a scope that has ended. Work on `Actor.as_scope(actor)` still starts while `actor` is open, and none starts once it has closed or ended. When an actor ends, what it started ends with it. The body returns at its end, and also when a `try` or `return` leaves the block. A block that ends by a trap or a cancellation lets no task finish and raises no task's failure: it cancels every task still running.
+A block also lets its actors and streams finish. After the tasks nobody awaits have finished, the block closes each stream's queue and waits for its producer to end. Then it closes the actors' inboxes one at a time, the actor started last first, and waits for each actor to run what is queued, run its `on_stop` function and end before it closes the next. An actor's `on_stop` function can therefore call the actors started before it. An actor or a stream started on `Actor.as_scope(actor)` belongs to that actor and takes its place in this order, whenever it was started: what the actor started closes just before it, the one started last first, and what an actor among them started before that one. A task `Task.spawn` started there is canceled at its place. So what an actor starts for itself after a later actor started, such as a pool's connection, is still open when that later actor's `on_stop` function calls it. Only then does the block cancel its other tasks. Once the first inbox closes, the block starts no new actor or stream of its own: one made then is made on a scope that has ended. Work on `Actor.as_scope(actor)` still starts while `actor` is open, and none starts once it has closed or ended. When an actor ends, what it started ends with it. A block that a trap or a cancellation leaves lets no task finish and raises no task's failure: it cancels every task still running and waits until each has stopped.
 
 An actor, `Actor<T>` from `std::actors`, is a task that holds state of type `T` and runs functions on it, one at a time, in the order they arrive. A call (`Actor.get`, `Actor.update`, `Actor.get_and_update` and `Actor.wait`) waits for its answer. `Actor.send(actor, change)` returns once the change is queued. `Actor.send_or_drop(actor, change)` never waits: it queues the change when the inbox has room and answers `Ok(True)`, and answers `Ok(False)` when the inbox is full.
 
@@ -10978,7 +10989,7 @@ An actor survives a function that traps, and keeps the state it had before that 
 
 Cancellation has two sources. Both stop the work at its next safe point (*Safe points* below), and the stop unwinds the task, running its deferred calls on the way out.
 
-- **The block exits early.** When a `concurrent` block exits by `try`, `return`, `break` or `continue`, it cancels every task still running in it. User code does not see this: the canceled body stops and unwinds.
+- **The block exits early.** When a `concurrent` block exits by `try`, `return`, `break` or `continue`, it cancels every task still running in it but those it waits for. User code does not see this: the canceled body stops and unwinds.
 - **A time limit or the embedder.** `timer.with_timeout(timeout, body)` runs `body` as a task of a block of its own and cancels it when `timeout` runs out first. The task settles `Canceled`, and the call answers `Err(TimedOut)`. An embedder that ends a run or a call stops the work under it, and its call answers its own context's error.
 
 A time limit is a value: the code after `timer.with_timeout` runs whether the body finished or not, and a `case` on the result says what a timeout means.

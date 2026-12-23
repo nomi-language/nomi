@@ -9,9 +9,9 @@ package analysis
 // E, or, when E converts into another impl's argument (a Circle into the
 // Shape that embeds it), the most specific that takes E. It is one
 // conversion, never a chain through a third type's `From`, and no identity
-// impl, since equal types never reach here. Only a DECLARED boundary converts; an inferred one (a lambda with no
-// declared result, a `concurrent` block) has no F to look up, and
-// checkTryBoundary never reaches here for it.
+// impl, since equal types never reach here. Only a DECLARED boundary
+// converts; an inferred one (a lambda with no declared result) has no F to
+// look up, and checkTryBoundary never reaches here for it.
 //
 // The conversion is recorded on the `try`'s hover symbol: TryOpInfo.Convert
 // names the two types, and the impl's `from` is the symbol's DispatchImpl,

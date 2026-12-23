@@ -4555,9 +4555,9 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 		b.walkNode(n.Plain, scope)
 
 	case *ast.ConcurrentBlock:
-		// `concurrent { body }` is the structured-concurrency scope —
-		// for the symbol/reference walk it's a child scope wrapping
-		// the body, same as a lambda body. The structural rules
+		// A `concurrent` block is the structured-concurrency scope. For
+		// the symbol/reference walk it is a child scope wrapping the body,
+		// as any block's is. The structural rules
 		// (spawn-inside-concurrent, task-must-be-awaited,
 		// task-cannot-escape) live in analysis/task_lifetime.go, which runs as a separate
 		// pass after BuildTypes/CheckTypes.

@@ -204,12 +204,13 @@ func EnterScope(parent *Frame) *Frame {
 // block had awaited the task there. A failure is never dropped, and it
 // surfaces at the block's end, not when it happens.
 //
-// Called only when the body returned, never while one unwinds: a trap, a
-// cancellation from outside or a fault in the body ends the block by
+// Called only when control leaves the body, never while the body unwinds: a
+// trap, a cancellation from outside or a fault in the body ends the block by
 // ScopeExit alone, which raises no task's failure. The VM calls it on the
-// body's return (internal/vm's concurrentHost), since the deferred
-// ScopeExit runs on every path and cannot tell the two apart. ScopeExit
-// then finds nothing left to cancel or wait for.
+// body's return and on a `try`, `return`, `break` or `continue` that leaves
+// the block (internal/vm's closeBlockHost), since the deferred ScopeExit runs
+// on every path and cannot tell them from a trap. ScopeExit then finds nothing
+// left to cancel or wait for.
 //
 // A task TaskScopeStart starts while the block ends (one an actor's step
 // started) is waited for before the next actor closes. Once the first actor
@@ -286,10 +287,9 @@ func (s *blockScope) waitAtEnd(fr *Frame, site Site, t *taskEnd) {
 // block completes normally with both in flight and the cancel here is the only
 // thing that stops them.
 //
-// Called behind a Go `defer`, so it also runs while a panic unwinds — a `try`
-// propagating out of the block, a Nomi fault, or a cancellation from an
-// ancestor. The panic continues afterward, so the exit signal is re-raised
-// outward for free.
+// Called behind a Go `defer`, so it also runs while ScopeFinish unwinds, by
+// a task's failure or a cancellation from an ancestor. The panic continues
+// afterward.
 //
 // Waiting is unbounded, deliberately. Every call, loop iteration and wait is
 // a safe point (stopFlag), so only a task inside one long crossing into Go

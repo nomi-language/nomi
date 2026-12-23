@@ -113,7 +113,7 @@ end
 	},
 	{
 		// A Result whose error type nothing fixes (a `concurrent` block
-		// whose only `?` is on `Ok(3)`, or `Ok(4)` alone) keeps it open,
+		// whose value is `Ok(3)`, or `Ok(4)` alone) keeps it open,
 		// and interpolating it renders through Result's Display instance
 		// with the open E as a hole: the Err arm's dispatch on E is
 		// unreachable, as it is for an explicit `Display.to_string(c)`.
@@ -122,8 +122,7 @@ end
 
 fn main()
     c = concurrent _scope
-        v = try Ok(3)
-        Ok(v)
+        Ok(3)
     end
     io.print("${c}")
     d = Ok(4)

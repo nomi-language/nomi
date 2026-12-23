@@ -55,7 +55,7 @@ const EscapesBlockCode = "escapes-block"
 //	Rule 3: a value the block owns, a `Task<T>` it spawned or the `TaskScope`
 //	it binds (`concurrent scope`), a function that captures one, or any
 //	composite containing one, cannot escape the block. It escapes as the
-//	block's tail, as the value of a `return` that leaves the block, and as
+//	block's tail, as the value of a `return` or a `break` in it, and as
 //	a value a call anywhere in the block hands to another task
 //	(blockEscapes, handOffs): a value a stream emits, a change or an
 //	attempt an actor runs and an attempt's `on_undelivered`, and the value an
@@ -88,7 +88,7 @@ const EscapesBlockCode = "escapes-block"
 // nobody need await it. Nor is a name bound from one on the
 // program's scope (handleCall).
 func CheckTaskLifetime(fa *FileAnalysis, nodes []ast.Node) []TypeError {
-	tl := &taskLifetime{fa: fa, lent: map[*Symbol]map[string]bool{}, judged: map[Pos]bool{}}
+	tl := &taskLifetime{fa: fa, lent: map[*Symbol]map[string]bool{}, judged: map[Pos]bool{}, escaped: map[Pos]bool{}}
 	for _, node := range nodes {
 		tl.walkSubtree(node)
 	}
@@ -103,6 +103,10 @@ type taskLifetime struct {
 	// judged holds each reference checkLent has judged, by its position: a
 	// call's callee, judged with the call, is also a name the walk reaches.
 	judged map[Pos]bool
+	// escaped holds the position of each value reported as leaving a block:
+	// a `return` in a nested block leaves the blocks around it too, and is
+	// one error.
+	escaped map[Pos]bool
 }
 
 // walkSubtree checks each region under the top-level node n: n itself
@@ -216,6 +220,10 @@ func (tl *taskLifetime) checkLeaving(body *ast.Block, scope *Symbol, name string
 			at = esc.at
 		}
 		line, col := ast.Position(at)
+		if tl.escaped[Pos{Line: line, Col: col}] {
+			return
+		}
+		tl.escaped[Pos{Line: line, Col: col}] = true
 		e := TypeError{
 			Line:    line,
 			Col:     col,
@@ -460,9 +468,9 @@ func (tl *taskLifetime) captures(body ast.Node, owned map[*Symbol]escape) escape
 }
 
 // blockEscapes calls leave with each value that leaves the block whose body
-// is body: its tail, the value of each `return` in it that leaves it (one
-// in a nested block or lambda leaves that one), and each argument of each
-// call in it that hands a value to another task (handedOff), nested blocks
+// is body: its tail, the value of each `return` and `break` in it that
+// leaves it (one in a lambda leaves that one, and one in a nested block
+// leaves both), and each argument of each call in it that hands a value to another task (handedOff), nested blocks
 // and lambdas included, since what they hand over leaves too. scope is the
 // symbol of the block's scope, or nil. Nested FuncDefs are scopes of their own
 // and are skipped.
@@ -473,9 +481,13 @@ func (tl *taskLifetime) blockEscapes(body *ast.Block, scope *Symbol, leave func(
 		switch v := n.(type) {
 		case *ast.FuncDef:
 			return
-		case *ast.Lambda, *ast.ConcurrentBlock:
+		case *ast.Lambda:
 			own = false
 		case *ast.Return:
+			if own && v.Value != nil {
+				leave(v.Value)
+			}
+		case *ast.Break:
 			if own && v.Value != nil {
 				leave(v.Value)
 			}

@@ -28,20 +28,19 @@ import "strconv"
 // # The boundary is not on this node
 //
 // `try` unwinds to the enclosing activation: a lambda is one, so a `try` inside
-// a lambda leaves the lambda and not the enclosing `fn`. There are four boundaries — a `fn`, a lambda, a `concurrent` block and a
-// test body — and they have three different exits, so it is tempting to put the
-// answer on the node.
+// a lambda leaves the lambda and not the enclosing `fn`. There are three
+// boundaries, a `fn`, a lambda and a test body, and they have two different
+// exits, so it is tempting to put the answer on the node.
 //
 // It does not go here, because the consumer reads no field for it. The
 // boundary is the innermost activation, which is the node's POSITION
 // in the program, and a linear IR inside a Region already expresses that; a
 // field would be a second statement of it and able to disagree.
 //
-// What the boundary does decide is the SHAPE of the exit — a value rebuilt at
-// the boundary's own result type, a report for a test body, nothing at all for
-// a block — and that is delivery, which belongs to the consumer. irbuild
-// reads the classification back off the CHECKER's hover symbol rather than
-// re-deriving it, because its own two flags get one of the four wrong.
+// What the boundary does decide is the SHAPE of the exit, a value rebuilt at
+// the boundary's own result type or a report for a test body, and that is
+// delivery, which belongs to the consumer. irbuild reads the classification
+// back off the CHECKER's hover symbol rather than re-deriving it.
 //
 // So: no boundary field, no predicate, and the class adds one node.
 

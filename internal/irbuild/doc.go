@@ -2226,7 +2226,7 @@
 // ...)` loops over a Display), through `valueKind`, a lambda's result
 // (`lambdaResultKind`), a `todo` or `unreachable` (`trapKind`), a type name
 // used as a value, the X of the `Type<X>` the checker records for it
-// (`witnessTypeKind`). A lambda's or a `concurrent` body's result is
+// (`witnessTypeKind`). A lambda's result is
 // the result every `return` in it is lowered at (`returnKind`), as a
 // declared one is a `fn`'s, and every arm of a region is lowered at the
 // region's kind. A node the builder writes in place of source carries the

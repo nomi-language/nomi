@@ -18,8 +18,6 @@ test "a boot that fails returns its Err"
             Startup{env: {"STORE" => "postgres"}},
             scope,
         ) is Err("STORE=postgres needs DATABASE_URL")
-
-        Ok(Unit)
     end
 end
 
@@ -28,7 +26,6 @@ test "a boot that succeeds returns the app"
         booted = server.boot(Startup{env: {"STORE" => "files"}}, scope)
         assert Ok(App{store: "files"}) = booted
         io.print("test body ends")
-        Ok(Unit)
     end
 end
 

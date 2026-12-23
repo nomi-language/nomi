@@ -23,8 +23,6 @@ end
 test "Memory passes the conformance suite"
     concurrent scope
         assert storage::testing.conformance(fn -> Ok(Memory.new(scope))) == []
-
-        Ok(Unit)
     end
 end
 
@@ -129,8 +127,6 @@ test "the handler serves an object with its stored type"
         assert Headers.get(response.headers, "Content-Type") == Some("image/webp")
         assert Headers.get(response.headers, "Cache-Control") == None
         assert Response.text(response) == Ok("RIFF....WEBP")
-
-        Ok(Unit)
     end
 end
 
@@ -150,8 +146,6 @@ test "the handler answers a range, a HEAD and a conditional request"
         later = http.format_time(Instant.now() + Duration.hours(1))
         unchanged = serve(store, Method.Get, "a.txt", headers: [("If-Modified-Since", later)])
         assert unchanged.status == Status.not_modified
-
-        Ok(Unit)
     end
 end
 
@@ -176,8 +170,6 @@ test "the handler maps store errors to statuses"
             Status.service_unavailable,
             Status.internal_server_error,
         ]
-
-        Ok(Unit)
     end
 end
 
@@ -222,8 +214,6 @@ test "a key's URL routes back to its object"
             |> Iter.to_list()
 
         assert served == keys |> Iter.map(fn key -> ("/files/${key}", Ok(key))) |> Iter.to_list()
-
-        Ok(Unit)
     end
 end
 

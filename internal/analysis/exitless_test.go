@@ -153,6 +153,15 @@ end`,
 			hint: "handle the Result or Option inside the default with `case`, or compute the value in a function and pass the field",
 		},
 		{
+			name: "try in a concurrent block in a once",
+			src: `once c: Result<Int, String> = concurrent _scope
+    v = try Ok(3)
+    Ok(v)
+end`,
+			line: 2, col: 9,
+			msg: "`try` cannot be used in",
+		},
+		{
 			name: "return in a variant field default",
 			src: `enum Shape
     Circle {radius: Int = begin
@@ -193,8 +202,8 @@ end`,
 	}
 }
 
-// A lambda, a nested `fn` and a `concurrent` block inside such an expression
-// are boundaries of their own: an exit there leaves that boundary.
+// A lambda and a nested `fn` inside such an expression are boundaries of
+// their own: an exit there leaves that boundary.
 func TestExitless_ExitInsideANestedBoundaryIsAccepted(t *testing.T) {
 	cases := []struct{ name, src string }{
 		{"try in a lambda in a once", `once f = fn x: Result<Int, String> ->
@@ -212,10 +221,6 @@ end`},
         Some(try x)
     end
     h(Some(4))
-end`},
-		{"try in a concurrent block in a once", `once c: Result<Int, String> = concurrent scope
-    v = try Ok(3)
-    Ok(v)
 end`},
 		{"continue in an iteration callback in a once", `once total = [1, 2, 3] |> Iter.map(fn x ->
     if x == 2 then

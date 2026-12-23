@@ -1349,7 +1349,6 @@ group "virtual"
             db = must sqlite.memory(scope)
             defer sql.close_quietly(db)
             assert Conn.ping(db) == Ok(Unit)
-            Ok(Unit)
         end
     end
 end

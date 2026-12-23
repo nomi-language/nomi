@@ -358,8 +358,6 @@ test "sslmode require refuses a server with no TLS, and prefer talks to it in pl
         db = must postgres.connect(scope, String.replace(url, "sslmode=disable", "sslmode=prefer"))
         defer sql.close_quietly(db)
         assert Conn.ping(db) == Ok(Unit)
-
-        Ok(Unit)
     end
 end
 
@@ -455,8 +453,6 @@ test "a statement waiting for a pool's only connection gives its place up when i
         // The turn the transaction gave back went to no one.
         assert timer.with_timeout(Duration.seconds(5), fn -> Conn.exec(db, Sql"SELECT 1"))
             == Ok(Ok(1))
-
-        Ok(Unit)
     end
 end
 
@@ -488,7 +484,6 @@ test "callers waiting for a pool's only connection get it in the order they aske
         ]
 
         assert Actor.get(order, fn so_far -> so_far) == Ok([1, 2, 3])
-        Ok(Unit)
     end
 end
 
@@ -517,8 +512,6 @@ test "a task canceled while its transaction holds a pool's only connection gives
 
         assert timer.with_timeout(Duration.seconds(5), fn -> Conn.exec(db, Sql"SELECT 1"))
             == Ok(Ok(1))
-
-        Ok(Unit)
     end
 end
 
@@ -544,7 +537,6 @@ test "a listener's wait cut short leaves it working, and closing it ends a wait 
         assert Task.await(waiter) == Err(sql.Error.Closed)
         assert postgres.Listener.wait(heard) == Err(sql.Error.Closed)
         assert postgres.Listener.close(heard) == Ok(Unit)
-        Ok(Unit)
     end
 end
 
@@ -568,7 +560,6 @@ test "a transaction canceled in its body is rolled back on the server by its def
             == Ok(Ok(1))
 
         assert Actor.get(seen, fn so_far -> so_far) == Ok(["BEGIN", "ROLLBACK", "SELECT 1"])
-        Ok(Unit)
     end
 end
 
@@ -606,7 +597,6 @@ test "callers canceled at any moment around their turn leave every turn in the p
             == Ok(Ok(1))
 
         assert Task.await(holder) == Ok(Unit)
-        Ok(Unit)
     end
 end
 

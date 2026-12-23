@@ -35,18 +35,12 @@ import (
 //
 // The checker maintains `tryBoundary` for its own diagnostics and stamps the
 // answer on the assertion keyword's own hover symbol —
-// analysis.AssertionInfo.Boundary, one of `"fn <name>"`, `"lambda"`,
-// `"concurrent"`, `"test \"<name>\""`. try.go reads the same field off a `?`
-// and for the same two reasons, both of which apply verbatim here:
-//
-//   - It is RIGHT where the builder's own flags are not. `g.inTest` is true for
-//     an assertion inside a `concurrent` block inside a test body, and that
-//     assertion unwinds the BLOCK — the checker pushes a boundary for one and the
-//     test keeps running. Reading `g.inTest` there would end the case at an
-//     assertion the program runs straight through.
-//   - It makes a boundary DISAGREEMENT a refusal instead of a wrong answer.
-//     `g.inTest` is an independent statement of one of the checker's bits,
-//     so when it diverges the honest answer is neither.
+// analysis.AssertionInfo.Boundary, one of `"fn <name>"`, `"lambda"`
+// or `"test \"<name>\""`. try.go reads the same field off a `?`. It makes a
+// boundary DISAGREEMENT a refusal instead of a wrong answer: `g.inTest` is an
+// independent statement of one of the checker's bits, so when it diverges the
+// honest answer is neither. An assertion in a `concurrent` block belongs to
+// the function or test around the block, whose boundary it carries.
 //
 // Both spellings register: `checkAssertionSubject` for `assert expr` at the
 // keyword's own position, `checkPatternDestructure` for `assert pat = expr` at
