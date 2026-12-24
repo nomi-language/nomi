@@ -187,6 +187,13 @@ const go = new Go();
 // stop-the-world collection marks at its trigger, so the heap stays near
 // twice what is live. vmhost's node driver sets the same.
 go.env = { GODEBUG: "gcstoptheworld=1" };
+// On a phone or tablet (the page says so, tour-client.mjs's smallDevice) the
+// compiler's heap aims under 200 MiB, where it aims under 700 MiB elsewhere
+// (cmd/nomi-wasm's softMemoryLimit). Measured under Node on 2026-12-23 over
+// 27 blocks of six pages: the wasm memory peaks at 237 MB with this limit
+// and 320 MB without, at the same speed. About 190 MB is live after one
+// block that imports much of std, so a limit of 150 MiB stalls.
+if (self.location.search === "?small") go.env.GOMEMLIMIT = "200MiB";
 
 // loadCompiler loads the compiler. A compiler that cannot load is dead, and
 // the page, told so, fails what it waits on and replaces this worker.
