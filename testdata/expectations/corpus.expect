@@ -13,7 +13,7 @@ population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 764
 declared-cases 4382
-failing 4
+failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
 N 3
@@ -454,26 +454,12 @@ T ok <root>/tests/02-testing/subtests_test.nomi :: discarded columns work with a
 T test result: ok. 38 passed, 0 failed
 T
 C 03-tooling-and-diagnostics/compiler_project/compiler_project_test.nomi
-E 1
+E 0
 N 2
-H d62cb5010581c0456b6b4e8e693b5df61dde2d68cd80d41787d6fe0c57a09ff4
-T FAIL <root>/tests/03-tooling-and-diagnostics/compiler_project/compiler_project_test.nomi :: compiler can check diagnostics across an in-memory project
-T   line 38: assertion failed
-T     assert Iter.count(diagnostics) == 1
-T     values:
-T       diagnostics
-T         = [Diagnostic{col: 19, line: 1, message: "`secret` is private to `api.nomi`\nhelp: drop `private` to name it from the other files of its package, or write `pub` to name it from any package"}, Diagnostic{col: 27, line: 37, message: "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`"}, Diagnostic{col: 27, line: 45, message: "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`"}, Diagnostic{col: 27, line: 57, message: "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`"}, Diagnostic{col: 27, line: 79, message: "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`"}]
-T       Iter.count(diagnostics)
-T         = 5
-T FAIL <root>/tests/03-tooling-and-diagnostics/compiler_project/compiler_project_test.nomi :: compiler project checks manifest entry points
-T   line 69: assertion failed
-T     assert Iter.count(diagnostics) == 2
-T     values:
-T       diagnostics
-T         = [Diagnostic{col: 4, line: 3, message: "main has a `fn main` but is not declared in nomi.toml entry_points; add \"main\" to entry_points, or move `fn main` to an entry file or to a tool under tools/"}, Diagnostic{col: 1, line: 1, message: "other is declared in nomi.toml entry_points but has no `fn main`; add one, or remove \"other\" from entry_points"}, Diagnostic{col: 27, line: 37, message: "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`"}, Diagnostic{col: 27, line: 45, message: "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`"}, Diagnostic{col: 27, line: 57, message: "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`"}, Diagnostic{col: 27, line: 79, message: "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`"}]
-T       Iter.count(diagnostics)
-T         = 6
-T test result: FAILED. 0 passed, 2 failed
+H e2ba2bae1a783a85ac9e77bb72513d551d07a564db5a5bb6b566c1cdc95067f5
+T ok <root>/tests/03-tooling-and-diagnostics/compiler_project/compiler_project_test.nomi :: compiler can check diagnostics across an in-memory project
+T ok <root>/tests/03-tooling-and-diagnostics/compiler_project/compiler_project_test.nomi :: compiler project checks manifest entry points
+T test result: ok. 2 passed, 0 failed
 T
 C 03-tooling-and-diagnostics/compiler_project/test_helpers.nomi
 E 1
@@ -1303,9 +1289,9 @@ T --- stderr ---
 T nomi run: <root>/tests/07-structs-and-enums/field_types_from_defaults/models.nomi declares no `fn main`, so there is no program to run
 T
 C 07-structs-and-enums/nested_update/nested_update_test.nomi
-E 1
+E 0
 N 23
-H ce011600f0f0556d7b77e4bb1a808f034b13e290cfde74ed07025a002c4b5aad
+H 5ece9af0baaea9ee9f8d1ff6ad0291caacee2710f9e29ae990081c4ac54fb668
 T ok <root>/tests/07-structs-and-enums/nested_update/nested_update_test.nomi :: a `..` literal at a struct field changes only the fields it writes
 T ok <root>/tests/07-structs-and-enums/nested_update/nested_update_test.nomi :: a brace without `..` replaces the field whole
 T ok <root>/tests/07-structs-and-enums/nested_update/nested_update_test.nomi :: updates nest three deep
@@ -1327,16 +1313,9 @@ T ok <root>/tests/07-structs-and-enums/nested_update/nested_update_test.nomi :: 
 T ok <root>/tests/07-structs-and-enums/nested_update/nested_update_test.nomi :: a missing key needs a default for every field not written
 T ok <root>/tests/07-structs-and-enums/nested_update/nested_update_test.nomi :: a bare `..` cannot reach inside an Option
 T ok <root>/tests/07-structs-and-enums/nested_update/nested_update_test.nomi :: a `..` at a position of another kind is refused
-T FAIL <root>/tests/07-structs-and-enums/nested_update/nested_update_test.nomi :: an opaque struct's fields stay closed through a nested `..`
-T   line 416: assertion failed
-T     assert Iter.count(diagnostics) == 2
-T     values:
-T       diagnostics
-T         = [Diagnostic{col: 26, line: 10, message: "cannot update field 'value' of opaque type 'Counter' outside `counter.nomi` — use an exported constructor function"}, Diagnostic{col: 38, line: 11, message: "cannot update field 'value' of opaque type 'Counter' outside `counter.nomi` — use an exported constructor function"}, Diagnostic{col: 27, line: 57, message: "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`"}, Diagnostic{col: 27, line: 79, message: "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`"}, Diagnostic{col: 27, line: 37, message: "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`"}, Diagnostic{col: 27, line: 45, message: "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`"}]
-T       Iter.count(diagnostics)
-T         = 6
+T ok <root>/tests/07-structs-and-enums/nested_update/nested_update_test.nomi :: an opaque struct's fields stay closed through a nested `..`
 T ok <root>/tests/07-structs-and-enums/nested_update/nested_update_test.nomi :: hover inside a `..` literal reads the field of the old value
-T test result: FAILED. 22 passed, 1 failed
+T test result: ok. 23 passed, 0 failed
 T
 C 07-structs-and-enums/recursive_structs_test.nomi
 E 0
@@ -2509,20 +2488,13 @@ T --- stderr ---
 T nomi run: <root>/tests/11-interfaces-and-impls/interface_defaults/test_helpers.nomi declares no `fn main`, so there is no program to run
 T
 C 11-interfaces-and-impls/interface_diagnostics/interface_diagnostics_test.nomi
-E 1
+E 0
 N 3
-H 4d3eb81a9857301ef413bb53342db13e30334d24d8836bdf889a37af694aaaf4
+H 8b502af387fac4cf12a5f339778d4d2ff9476a980311aa494b8ee293306af6e2
 T ok <root>/tests/11-interfaces-and-impls/interface_diagnostics/interface_diagnostics_test.nomi :: duplicate impl blocks report coherence diagnostics
-T FAIL <root>/tests/11-interfaces-and-impls/interface_diagnostics/interface_diagnostics_test.nomi :: package-local types can use impl blocks
-T   line 68: assertion failed
-T     assert Iter.count(diagnostics) == 0
-T     values:
-T       diagnostics
-T         = [Diagnostic{col: 27, line: 37, message: "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`"}, Diagnostic{col: 27, line: 45, message: "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`"}, Diagnostic{col: 27, line: 57, message: "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`"}, Diagnostic{col: 27, line: 79, message: "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`"}]
-T       Iter.count(diagnostics)
-T         = 4
+T ok <root>/tests/11-interfaces-and-impls/interface_diagnostics/interface_diagnostics_test.nomi :: package-local types can use impl blocks
 T ok <root>/tests/11-interfaces-and-impls/interface_diagnostics/interface_diagnostics_test.nomi :: duplicate type-owned functions report coherence diagnostics
-T test result: FAILED. 2 passed, 1 failed
+T test result: ok. 3 passed, 0 failed
 T
 C 11-interfaces-and-impls/interface_diagnostics/test_helpers.nomi
 E 1
@@ -3735,34 +3707,13 @@ T --- stderr ---
 T nomi run: <root>/tests/14-modules-and-packaging/visibility_diagnostics/test_helpers.nomi declares no `fn main`, so there is no program to run
 T
 C 14-modules-and-packaging/visibility_diagnostics/visibility_diagnostics_test.nomi
-E 1
+E 0
 N 3
-H 7f4c6aa20c37ecb93fd09bff2022471886e1b4df926c679e0e6cdb4239694489
-T FAIL <root>/tests/14-modules-and-packaging/visibility_diagnostics/visibility_diagnostics_test.nomi :: private functions cannot be imported
-T   line 25: assertion failed
-T     assert Iter.count(diagnostics) == 1
-T     values:
-T       diagnostics
-T         = [Diagnostic{col: 12, line: 1, message: "`ping` is private to `api.nomi`\nhelp: drop `private` to name it from the other files of its package, or write `pub` to name it from any package"}, Diagnostic{col: 27, line: 57, message: "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`"}, Diagnostic{col: 27, line: 79, message: "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`"}, Diagnostic{col: 27, line: 37, message: "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`"}, Diagnostic{col: 27, line: 45, message: "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`"}]
-T       Iter.count(diagnostics)
-T         = 5
-T FAIL <root>/tests/14-modules-and-packaging/visibility_diagnostics/visibility_diagnostics_test.nomi :: private types cannot be imported through public modules
-T   line 48: assertion failed
-T     assert Iter.count(diagnostics) == 1
-T     values:
-T       diagnostics
-T         = [Diagnostic{col: 12, line: 1, message: "`Hidden` is private to `api.nomi`\nhelp: drop `private` to name it from the other files of its package, or write `pub` to name it from any package"}, Diagnostic{col: 27, line: 57, message: "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`"}, Diagnostic{col: 27, line: 79, message: "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`"}, Diagnostic{col: 27, line: 37, message: "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`"}, Diagnostic{col: 27, line: 45, message: "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`"}]
-T       Iter.count(diagnostics)
-T         = 5
-T FAIL <root>/tests/14-modules-and-packaging/visibility_diagnostics/visibility_diagnostics_test.nomi :: private helpers are hidden from imported modules
-T   line 84: assertion failed
-T     assert Iter.count(diagnostics) == 1
-T     values:
-T       diagnostics
-T         = [Diagnostic{col: 11, line: 5, message: "`secret` is private to `api.nomi`\nhelp: drop `private` to name it from the other files of its package, or write `pub` to name it from any package"}, Diagnostic{col: 27, line: 57, message: "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`"}, Diagnostic{col: 27, line: 79, message: "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`"}, Diagnostic{col: 27, line: 37, message: "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`"}, Diagnostic{col: 27, line: 45, message: "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`"}]
-T       Iter.count(diagnostics)
-T         = 5
-T test result: FAILED. 0 passed, 3 failed
+H 971d68d6e02e436bc5b2cd1516e72b26dc411548a45bcc7bdb68bc905a0b05c1
+T ok <root>/tests/14-modules-and-packaging/visibility_diagnostics/visibility_diagnostics_test.nomi :: private functions cannot be imported
+T ok <root>/tests/14-modules-and-packaging/visibility_diagnostics/visibility_diagnostics_test.nomi :: private types cannot be imported through public modules
+T ok <root>/tests/14-modules-and-packaging/visibility_diagnostics/visibility_diagnostics_test.nomi :: private helpers are hidden from imported modules
+T test result: ok. 3 passed, 0 failed
 T
 C 15-app-and-defer/app_field_permission/app_field_permission_test.nomi
 E 0

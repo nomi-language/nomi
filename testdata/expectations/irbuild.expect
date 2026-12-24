@@ -3931,11 +3931,11 @@ T
 C internal/irbuild/testdata/check_project.nomi@ec85a345a547f548
 E 0
 N 0
-H 60ed4e11aca4dd1693495ed09ef761ba64b33d10a1affcdbf3b1f4392c29cbc0
-T private import count is 1: False
+H 19845bdd207b1256a62fdd3a196cdc90f7743bfd4ac294e00e18aba02eaaaa67
+T private import count is 1: True
 T private import says private: True
-T no manifest is clean: False
-T a manifest naming the wrong entry gives 2: False
+T no manifest is clean: True
+T a manifest naming the wrong entry gives 2: True
 T it names main: True
 T it names other: True
 T first diagnostic line is 1, col 12

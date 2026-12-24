@@ -13,7 +13,7 @@ population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 105
 declared-cases 1722
-failing 1
+failing 0
 C actors
 E 0
 N 12
@@ -445,52 +445,15 @@ T ok <root>/std/comparable.nomi :: Comparable //! test lines 97-127
 T test result: ok. 2 passed, 0 failed
 T
 C compiler
-E 1
+E 0
 N 5
-H 1490d2d65e088f2143ef111067ea31707839bd5b3924bb79dd219f6121d7bddc
+H d1eea76e54319807ad71f8578f9f0db07635d2fcf0d190cde74157e69f8f2ee0
 T ok <root>/std/compiler.nomi :: check //! test lines 60-72
 T ok <root>/std/compiler.nomi :: format //! test lines 82-93
 T ok <root>/std/compiler.nomi :: run //! test lines 109-121
 T ok <root>/std/compiler.nomi :: hover //! test lines 134-145
-T FAIL <root>/std/compiler.nomi :: check_project //! test lines 153-200
-T   line 190: pattern did not match
-T     assert [diagnostic] = diagnostics
-T     defined as:
-T       compiler.check_project(Project{
-T           entry_point: "main",
-T           manifest: Option.Some(
-T               """
-T               [package]
-T               name = "demo"
-T               entry_points = ["main"]
-T               """
-T           ),
-T           files: {
-T               "main" => """
-T                   import api.{Widget, make}
-T
-T                   fn main()
-T                     w = make("Ada")
-T                     Widget.secret(w)
-T                   end
-T                   """,
-T               "api" => """
-T                   pub struct Widget
-T                     name: String
-T                   end
-T
-T                   fn secret(w: Widget) -> String
-T                     "secret " + w.name
-T                   end
-T
-T                   pub fn make(name: String) -> Widget
-T                     Widget{name:}
-T                   end
-T                   """,
-T           },
-T       })
-T     actual: [Diagnostic{col: 10, line: 5, message: "type 'Widget' has no member 'secret'"}, Diagnostic{col: 27, line: 57, message: "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`"}, Diagnostic{col: 27, line: 79, message: "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`"}, Diagnostic{col: 27, line: 37, message: "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`"}, Diagnostic{col: 27, line: 45, message: "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`"}]
-T test result: FAILED. 4 passed, 1 failed
+T ok <root>/std/compiler.nomi :: check_project //! test lines 153-200
+T test result: ok. 5 passed, 0 failed
 T
 C compress
 E 0
