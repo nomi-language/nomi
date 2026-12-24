@@ -28,9 +28,15 @@ import (
 // dispatched by the VM's ordinary path; a
 // shared generic std body over one of its types (List<Uuid>, a Map key,
 // Iter.sort, Debug, Display, equality, hashing) is instantiated per program,
-// as it is for any type the program declares (stdinst.go). Nothing of a
-// listed module is cached: its lowering belongs to the program, and the next
-// program lowers it again.
+// as it is for any type the program declares (stdinst.go). Which modules a
+// program reaches is read from the stdlib's import index
+// (std.StdLib.ModuleImports), so finding them checks no body.
+//
+// A program links the bodies of the modules it reaches from one lowering the
+// process keeps (programstdlink.go), and then checks a module's bodies only
+// if it lowers something of it (gen.needBodies). A program that links none
+// lowers the modules itself, and GenerateIR has their bodies checked before
+// it reads any of them.
 //
 // # Which modules are listed
 //
@@ -153,36 +159,35 @@ func withProgramStd(p *Program) *Program {
 		}
 	}
 	var added []string
-	var reach func(nodes []ast.Node, inStd bool)
-	reach = func(nodes []ast.Node, inStd bool) {
-		for _, name := range importedStdModules(nodes, inStd) {
-			if !isProgramStd(name) || seen[name] {
-				continue
-			}
+	add := func(name string) {
+		if isProgramStd(name) && !seen[name] {
 			seen[name] = true
 			added = append(added, name)
-			stdBodies(name)
-			reach(programStdModuleNodes()[name], true)
 		}
 	}
 	for i := range p.Modules {
 		_, inStd := strings.CutPrefix(p.Modules[i].Name, "std/")
-		reach(p.Modules[i].Nodes, inStd)
+		for _, name := range importedStdModules(p.Modules[i].Nodes, inStd) {
+			if !isProgramStd(name) {
+				continue
+			}
+			add(name)
+			// Its bodies' and `//!` prompts' imports included, which its
+			// nodes lack until its bodies are checked.
+			for _, reached := range std.Shared().ModuleImports(name) {
+				add(reached)
+			}
+		}
 	}
 	if len(added) == 0 {
 		return p
 	}
 	slices.Sort(added)
-	lib := std.Shared()
+	std.Shared().Ensure(added...)
 	q := *p
 	q.Modules = append(slices.Clip(p.Modules), make([]Module, 0, len(added))...)
 	for _, name := range added {
-		q.Modules = append(q.Modules, Module{
-			Path:  lib.SourcePath(name),
-			Name:  "std/" + name,
-			Nodes: programStdModuleNodes()[name],
-			FA:    lib.Files[name],
-		})
+		q.Modules = append(q.Modules, programStdModule(name))
 	}
 	return &q
 }

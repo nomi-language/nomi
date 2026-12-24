@@ -58,7 +58,7 @@ func (g *gen) irPos(line, col int) ir.Pos {
 // (ir.Pos.WithStdlib). Every position the builder lowers passes here.
 func (g *gen) ownPos(p ir.Pos) ir.Pos {
 	p = p.Below(g.linesAbove)
-	if g.stdModule != "" || g.programStd {
+	if g.stdModule != "" || g.programStd != "" {
 		return p.WithStdlib()
 	}
 	return p

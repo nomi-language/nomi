@@ -20,10 +20,11 @@ package irbuild
 // every table of the program resolves a linkage name the kept lowering
 // defines to the kept symbol (ir.Table.SetLinkage). What a program asks of a
 // linked module that the kept lowering lacks, a generic function's instance
-// at one of the program's types, is lowered by the linked gen as before, and
-// links beside the kept modules. A body both define (a std instance the
-// program asks for too) is kept once, the kept lowering's (ir's link-once
-// rule). What the modules' bodies ask of every implementor of an interface
+// at one of the program's types, is lowered by the linked gen, which has the
+// module's bodies checked first (gen.needBodies), and links beside the kept
+// modules. A linked module nothing is asked of is declared from its interface
+// alone, its bodies unchecked. A body both define (a std instance the program
+// asks for too) is kept once, the kept lowering's (ir's link-once rule). What the modules' bodies ask of every implementor of an interface
 // function with type parameters of its own, the program serves to its own
 // implementors (linkedStd.asks, dispatchinst.go).
 //
@@ -160,10 +161,10 @@ func linkedStdNames(p *Program, from int) []string {
 }
 
 // programStdModule is the listed module name as one Module of a program,
-// from the shared analysis.
+// from the shared analysis, which has built it. Its bodies may be unchecked:
+// GenerateIR asks for them when it lowers the module (stdBodies).
 func programStdModule(name string) Module {
 	lib := std.Shared()
-	stdBodies(name)
 	return Module{
 		Path:  lib.SourcePath(name),
 		Name:  "std/" + name,

@@ -87,7 +87,7 @@ func (g *gen) ifaceParamDefault(d ast.Node) (ifaceParamDefault, bool) {
 	if r.ifaceParamDefaults == nil {
 		r.ifaceParamDefaults = map[ast.Node]ifaceParamDefault{}
 		for unit, o := range r.gens {
-			if o == nil || o.stdModule != "" || o.programStd {
+			if o == nil || o.stdModule != "" || o.programStd != "" {
 				continue
 			}
 			for _, n := range o.nodes {

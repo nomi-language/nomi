@@ -433,6 +433,17 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 			linked = ls
 		}
 	}
+	// A listed module this program lowers itself is lowered from its bodies,
+	// which everything below may read. A linked one's are asked for by what
+	// reads one (gen.needBodies).
+	for i := range p.Modules {
+		if linked != nil && i >= linkFrom {
+			break
+		}
+		if name, inStd := strings.CutPrefix(p.Modules[i].Name, "std/"); inStd {
+			stdBodies(name)
+		}
+	}
 	// The lowered standard library, built once for the process. Taken after
 	// the listed lowering is, whose decoding decodes the shared modules it
 	// names, so the program links them.
