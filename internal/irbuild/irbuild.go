@@ -586,8 +586,13 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	// another file for, so the sites are built before those are flushed.
 	var subtypes []SubtypeSite
 	var subtypeRules []SubtypeRuleSite
-	for _, g := range gens {
-		g.subtypes, g.subtypeRuleSites = g.subtypeSites(), g.subtypeRules()
+	for i, g := range gens {
+		if i < own {
+			// A std module the program reaches holds the same literals in
+			// every program, and its own cases check them.
+			g.subtypes = g.subtypeSites()
+		}
+		g.subtypeRuleSites = g.subtypeRules()
 		subtypes = append(subtypes, g.subtypes...)
 		subtypeRules = append(subtypeRules, g.subtypeRuleSites...)
 	}
