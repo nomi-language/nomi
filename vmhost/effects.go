@@ -1,6 +1,7 @@
 package vmhost
 
 import (
+	"cmp"
 	"fmt"
 	"io"
 	"os"
@@ -229,6 +230,9 @@ type Roots struct {
 	// editor's hover and marks add to what the program runs (editorWalks),
 	// a generic function nothing instantiates among it.
 	Besides []Walk
+	// without is functions Public and Besides do not start from: those
+	// made for a tour block's other tests alone (madeByTests).
+	without map[*ir.Func]bool
 }
 
 // reachRoots is the functions and boots r names, and the edge kind its
@@ -248,14 +252,8 @@ func (p *Program) reachRoots(r Roots) ([]*ir.Func, []*ir.Symbol, vm.EdgeKind) {
 		// the program's own lowering too, for what a hover says of them.
 		abstract, _ := p.res.Abstract()
 		for _, m := range append(slices.Clip(p.res.IR), abstract...) {
-			funcs := m.Funcs()
-			for _, c := range m.Cells() {
-				if f := c.Initializer(); f != nil {
-					funcs = append(slices.Clip(funcs), f)
-				}
-			}
-			for _, f := range funcs {
-				if !f.Pos().Stdlib() && !walked[f] {
+			for _, f := range funcsOf(m) {
+				if !f.Pos().Stdlib() && !walked[f] && !r.without[f] {
 					roots = append(roots, f)
 				}
 			}
@@ -315,6 +313,91 @@ func (p *Program) reachRoots(r Roots) ([]*ir.Func, []*ir.Symbol, vm.EdgeKind) {
 		}
 	}
 	return roots, boots, vm.EdgeRoot
+}
+
+// funcsOf is each function m declares, then the initializer of each of its
+// `once` values.
+func funcsOf(m *ir.Module) []*ir.Func {
+	funcs := slices.Clip(m.Funcs())
+	for _, c := range m.Cells() {
+		if f := c.Initializer(); f != nil {
+			funcs = append(funcs, f)
+		}
+	}
+	return funcs
+}
+
+// madeByTests is the functions the lowering made only for the tests of the
+// files beside the entry (irbuild.Program.TestModules, a tour block's), nil
+// when it built none: each group's boot startup function, and each instance
+// of a generic function or of a generic type's impl those tests reach and
+// nothing else of the program does. The marks a page shows are of the
+// program without those tests, so no walk of theirs starts from one
+// (editorReached): the generic function's abstract body, which every
+// lowering has, says what it does.
+func (p *Program) madeByTests() map[*ir.Func]bool {
+	if len(p.prog.TestModules) == 0 {
+		return nil
+	}
+	made := map[*ir.Func]bool{}
+	var cases, startups, rest []*ir.Func
+	for _, m := range p.res.IR {
+		beside := p.prog.TestModules[m.Name()]
+		for _, c := range m.Tests() {
+			if !beside {
+				rest = append(rest, c.Fn())
+				continue
+			}
+			cases = append(cases, c.Fn())
+			if s := c.Group().Startup; s != nil {
+				if f := m.FuncFor(s); f != nil {
+					startups = append(startups, f)
+				}
+			}
+		}
+	}
+	if len(cases) == 0 {
+		return nil
+	}
+	type place struct {
+		file      string
+		line, col int
+	}
+	at := func(pos ir.Pos) place { return place{pos.File(), pos.Line(), pos.Col()} }
+	// generic is where each declaration with instances is.
+	generic := map[place]bool{}
+	abstract, declines := p.res.Abstract()
+	for _, m := range abstract {
+		for _, f := range m.Funcs() {
+			generic[at(f.Pos())] = true
+		}
+	}
+	for _, d := range declines {
+		generic[at(d.At)] = true
+	}
+	entry := cmp.Or(p.entry, ir.NewModule(p.prog.Entry().Path))
+	walked := func(roots []*ir.Func) []*ir.Func {
+		return vm.ReachedEffects(entry, p.res.IRModules(), roots, nil, vm.EdgeTest, nil, compilerCrossing).Walked()
+	}
+	for _, f := range walked(append(cases, startups...)) {
+		if !f.Pos().Stdlib() && generic[at(f.Pos())] {
+			made[f] = true
+		}
+	}
+	for _, f := range startups {
+		made[f] = true
+	}
+	for _, m := range p.res.IR {
+		for _, f := range funcsOf(m) {
+			if !made[f] {
+				rest = append(rest, f)
+			}
+		}
+	}
+	for _, f := range walked(rest) {
+		delete(made, f)
+	}
+	return made
 }
 
 // publicFuncs is each function of the program's lowering, in the
@@ -660,7 +743,7 @@ func (p *Program) walk(r Roots) Walk {
 		abstract, _ = p.res.Abstract()
 	}
 	if r.Public && r.Tests == nil {
-		late = p.publicFuncs(abstract)
+		late = slices.DeleteFunc(p.publicFuncs(abstract), func(f *ir.Func) bool { return r.without[f] })
 	}
 	if len(roots) == 0 && len(boots) == 0 && len(late) == 0 {
 		return w

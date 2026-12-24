@@ -156,10 +156,11 @@ func (p *Program) undeterminedDiagnostics() Diagnostics {
 // (checkedRoots), then the walk from every function of the program's own
 // lowering that they do not reach (Roots.Besides): what an editor's hover
 // and marks say, so a function nothing calls yet shows its effects too.
+// It starts from none of without (Roots.without).
 // The lists, `nomi effects`, a build and a test's reach read the checked
 // walks alone.
-func (p *Program) editorWalks(checked []Walk) []Walk {
-	return append(slices.Clip(checked), p.walk(Roots{Besides: checked}))
+func (p *Program) editorWalks(checked []Walk, without map[*ir.Func]bool) []Walk {
+	return append(slices.Clip(checked), p.walk(Roots{Besides: checked, without: without}))
 }
 
 // reachedCalls is what an editor's hover says of the effects code has

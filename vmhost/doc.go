@@ -107,8 +107,9 @@
 // Call and the image a build makes. Test reports a refusal as the file
 // failing; Cases, which answers data, answers each selected case failed
 // with the error and runs none. LoadMarked and ToolMarked, which load a
-// block for the tour's runner, hold it at the load from what `nomi check`
-// holds, so a block over its lists fails as one that does not compile
+// block for the tour's runner, hold it before they answer its program, from
+// what `nomi check` holds, so a block over its lists fails as one that does
+// not compile
 // (TestEffectLists_EveryEntryPointRefuses); a test file LoadMarked leaves
 // for its first use fails so at Program.LoadTests. Evaluate refuses every
 // effect already.
@@ -307,6 +308,16 @@
 // test file of a block with [effects] lists or a `fn boot`, is loaded as a
 // program of its own, entered at that file
 // (TestLoadMarked_HeldTestFilesRunInTheEntrysProgram).
+//
+// The tour marks a block's effect calls before it runs the block, and
+// OpenMarked answers both from one load (MarkedBlock). The load holds the
+// block to no list: Reached shows a refused call as refused, and Program
+// holds the program to its lists, then gives it the run's error output and
+// display. The marks are those of the block without its other files'
+// tests, so what the lowering made only for those tests is no root of
+// their walks (madeByTests). LoadMarked and ReachedMarked are the two
+// halves of an opened block, each on its own. A program is run once, since
+// its in-memory files keep what the run wrote.
 //
 // # The engine and nomi check
 //

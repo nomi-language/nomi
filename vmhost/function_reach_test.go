@@ -34,7 +34,7 @@ func hoverReach(t *testing.T, p *Program, dir, file, needle string, nth int) []s
 	line := strings.Count(text[:at], "\n") + 1
 	col := at - strings.LastIndex(text[:at], "\n")
 	pos := analysis.Pos{Line: line, Col: col}
-	shown := hoverdoc.AppendReach("", p.reachedCalls(p.editorWalks(p.walks(p.checkedRoots()))), func(c string) bool { return samePathForTest(c, path) }, pos, pos)
+	shown := hoverdoc.AppendReach("", p.reachedCalls(p.editorWalks(p.walks(p.checkedRoots()), nil)), func(c string) bool { return samePathForTest(c, path) }, pos, pos)
 	var out []string
 	for _, l := range strings.Split(shown, "\n") {
 		if l != "" {
