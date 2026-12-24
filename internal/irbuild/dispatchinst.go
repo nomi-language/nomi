@@ -272,7 +272,7 @@ func (g *gen) ifaceDeclType(home *gen, d *ifaceDef) *analysis.InterfaceType {
 // served r to g's blocks: r is that lowering's ask, and g the gen of a
 // module the program links from it.
 func (r *dispatchInstRequest) servedByKept(g *gen) bool {
-	return r.kept && g.linked && g.programStd
+	return r.kept && g.linked && g.programStd != ""
 }
 
 // dispatchInstsOf is each request for function m of iface, in the order
@@ -370,6 +370,7 @@ func (g *gen) dispatchInstItem(d *implDef, m *ifaceMethod, r *dispatchInstReques
 // (analysis.FileBodies.ImplFuncTypeParams), read in the file whose check
 // wrote fd.
 func (g *gen) implFuncTypeParams(fd *ast.FuncDef) (map[string]string, bool) {
+	g.needBodies()
 	if rec, ok := g.srcFA().ImplFuncTypeParams[fd]; ok {
 		return rec, true
 	}

@@ -35,7 +35,6 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
-	"github.com/nomi-language/nomi/std"
 )
 
 // stdModuleTestCases collects a stdlib module's cases in the order and under
@@ -201,16 +200,10 @@ func listedStdModulesOfCases(nodes []ast.Node) []string {
 // (Program.stdCases): a call or a type of a listed module resolves as a
 // sibling file's, and everything else as the module's cases always do.
 func generateStdlibTestIRWithProgramStd(v *stdModuleView, nodes, cases []ast.Node, fa *analysis.FileAnalysis, listed []string, newCasesGen func(*programBuild) *gen, extra []*ir.Module, link bool, hooks DeclineHooks) (*Program, *Result, error) {
-	lib := std.Shared()
 	p := &Program{linkAllStd: link, Declines: hooks}
 	for _, name := range listed {
 		stdBodies(name)
-		p.Modules = append(p.Modules, Module{
-			Path:  lib.SourcePath(name),
-			Name:  "std/" + name,
-			Nodes: programStdModuleNodes()[name],
-			FA:    lib.Files[name],
-		})
+		p.Modules = append(p.Modules, programStdModule(name))
 	}
 	p.stdCases = func(b *programBuild) *gen {
 		g := newCasesGen(b)

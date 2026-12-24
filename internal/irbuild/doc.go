@@ -71,7 +71,9 @@
 // one (below). The builder asks std for a module's checked bodies
 // (`stdBodies`, std.StdLib.Bodies) before it reads one, since the stdlib is
 // built from its interfaces and checks a module's bodies only when
-// something reads them (std/shared.go's file comment).
+// something reads them (std/shared.go's file comment). A listed module a
+// program links has its bodies checked only when the program lowers
+// something of it (`gen.needBodies`).
 //
 // The shared lowering lowers std modules in dependency order
 // (`stdLoweringOrder`), and a module's bodies resolve only against the

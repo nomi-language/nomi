@@ -54,8 +54,8 @@ type methodInst struct {
 
 // withheldMember is the declaration of an impl function block d withheld
 // because a call must instantiate it: its parameters, its own type
-// parameters, its result annotation and body, and for an inherited interface
-// default the interface method's self shape.
+// parameters, its result annotation, and for an inherited interface default
+// its body and the interface method's self shape.
 type withheldMember struct {
 	params []ast.Param
 	tps    []ast.TypeParam
@@ -92,7 +92,7 @@ func (d *implDef) withheldMember(method string) (withheldMember, bool) {
 		if w.decl.Body == nil {
 			return w, false
 		}
-		w.params, w.tps, w.ret, w.line, w.body = w.decl.Params, w.decl.TypeParams, w.decl.ReturnTypeExpr, w.decl.Line, w.decl.Body
+		w.params, w.tps, w.ret, w.line = w.decl.Params, w.decl.TypeParams, w.decl.ReturnTypeExpr, w.decl.Line
 	case d.iface != nil && d.iface.methods[method] != nil:
 		m := d.iface.methods[method]
 		if m.decl == nil || m.decl.Body == nil || m.decl.Extern {

@@ -40,9 +40,9 @@ package std
 // holds) and checked in place, with its test declarations, when something
 // first reads them (Bodies, analysis.CheckDeferredBodies): the module's
 // lowering when no std bundle has it, an instance of one of its generic
-// functions, a program that lowers a listed module, the module's cases
-// (TestDecls), and an editor's hover, which shows a declaration's attached
-// tests (AttachedTests). internal/irbuild asks through its stdBodies before
+// functions, a program that lowers a listed module or part of one it links,
+// the module's cases (TestDecls), and an editor's hover, which shows a
+// declaration's attached tests (AttachedTests). internal/irbuild asks through its stdBodies before
 // it reads a body. The test declarations are checked after the module's own
 // declarations and before the impls the synthesis appends to them, where
 // Load has them, since every std module's tests follow its declarations.
