@@ -956,10 +956,24 @@ var stdAnchorLib = std.Shared
 // interfaces, whose bodies are stubs, and checks a module's bodies when
 // asked (std.StdLib.Bodies). Every path that lowers a std body asks first:
 // the module's own lowering, an instance of one of its generic functions,
-// a listed module a program lowers, and a module's cases.
+// a listed module a program lowers itself (GenerateIR), what a program lowers
+// of a listed module it links (gen.needBodies), and a module's cases.
 func stdBodies(module string) {
 	if err := std.Shared().Bodies(module); err != nil {
 		panic("irbuild: " + err.Error())
+	}
+}
+
+// needBodies is stdBodies for the listed module g declares, and nothing for a
+// gen of any other file. A linked module's bodies are not checked until
+// something calls it, so what reads one, or a record only a check of the
+// bodies makes, calls it first: a flush of a queue that holds work
+// (emitModule, flushInstanceQueues), a parameter default lowered at a call
+// in another file (fillDefaultRun), an impl function's type parameters
+// (implFuncTypeParams) and a generic subtype's rule (subtypeRules).
+func (g *gen) needBodies() {
+	if g.programStd != "" {
+		stdBodies(g.programStd)
 	}
 }
 

@@ -379,10 +379,10 @@ type implItem struct {
 	name   string
 	params []kind
 	result kind
-	// params0 and body carry the parameters and body lowered. For an inherited
-	// default these come from the INTERFACE's declaration, so the lowered
+	// params0 is the parameters lowered, and body an inherited default's body.
+	// A default's come from the INTERFACE's declaration, so the lowered
 	// graph's positions point at the interface body, which is where the code
-	// was written.
+	// was written. A declared member's body is decl's (irImplSource).
 	params0 []ast.Param
 	body    *ast.Block
 	line    int
@@ -916,7 +916,7 @@ func (g *gen) resolveImplDef(d *implDef, ib *ast.ImplBlock, recv kind) {
 				d.instArgs = args
 			}
 		}
-		if d.iface == nil && rec == nil && (d.typeScope != nil || (name == "Debug" && d.synth && g.programStd)) {
+		if d.iface == nil && rec == nil && (d.typeScope != nil || (name == "Debug" && d.synth && g.programStd != "")) {
 			// The universal Debug the front end writes for an opaque type
 			// declared in a body (FileBodies.BlockDebug, registered with its
 			// block's scope), or synthesizes for every opaque and host type a
@@ -1116,7 +1116,6 @@ func (g *gen) implItemSig(d *implDef, fd *ast.FuncDef) (*implItem, implGap) {
 		decl:      fd,
 		name:      fd.Name,
 		params0:   fd.Params,
-		body:      fd.Body,
 		line:      fd.Line,
 		result:    kindUnit,
 		vis:       fd.Visibility,
@@ -1587,25 +1586,30 @@ func (g *gen) implFunc(d *implDef, it *implItem) {
 
 	prev := g.result
 	g.result = it.result
-	g.irBodyObserve(irBodyImplFn, irImplSource(it) != nil)
+	src := irImplSource(it)
+	g.irBodyObserve(irBodyImplFn, src != nil)
 	g.dc.take()
 	produced, retained := g.irImplLower(d, it, it.params)
 	if !retained {
 		declined := g.dc.take()
-		if irImplSource(it) == nil {
+		if src == nil {
 			declined = irBecause("an impl function with no source body")
 		}
 		g.unloweredBody(declined)
 		produced = it.result
 	}
+	var body *ast.Block
+	if src != nil {
+		body = src.Body
+	}
 	switch {
 	case produced == kindInvalid:
 		// Declines `impl return type mismatch`.
-		g.suppress(it.body)
+		g.suppress(body)
 	case produced != it.result:
 		g.reject("impl return type mismatch",
 			fmt.Sprintf("%s.%s declares %s and returns %s",
-				d.label(), it.name, it.result.nomi(), produced.nomi()), it.body)
+				d.label(), it.name, it.result.nomi(), produced.nomi()), body)
 	}
 	g.result = prev
 }

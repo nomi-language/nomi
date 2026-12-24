@@ -3,16 +3,19 @@ package irbuild
 import (
 	"bytes"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/artifactcache"
 	"github.com/nomi-language/nomi/internal/ir"
+	"github.com/nomi-language/nomi/std"
 )
 
 // stdBundleOutEnv makes TestStdBundle_WrittenByAFreshProcess write a bundle
@@ -116,69 +119,75 @@ func TestStdBundle_ListedDecodesToTheLowering(t *testing.T) {
 	if listed == nil {
 		t.Fatal("the bundle has no listed section")
 	}
-	decoded, err := decodeListedSection(listed)
+	k, err := readListedSection(listed, sharedObjectsForTest())
 	if err != nil {
-		t.Fatalf("the listed section a fresh process wrote does not decode: %v", err)
+		t.Fatalf("the listed section a fresh process wrote does not read: %v", err)
 	}
-	lowered, _ := lowerListedStd()
-	if lowered.all.err != nil {
-		t.Fatal(lowered.all.err)
+	decoded := k.restrict(listedStdNames())
+	lowered, instNeeds := lowerListedStd()
+	if lowered.err != nil {
+		t.Fatal(lowered.err)
 	}
-	relinkListedByName(t, lowered)
-	if got, want := listedDump(t, decoded), listedDump(t, lowered); got != want {
+	needs := make([][]string, 0, len(lowered.mods))
+	for _, m := range lowered.units {
+		for _, name := range listedStdNames() {
+			if std.Shared().SourcePath(name) == m.Name() {
+				needs = append(needs, []string{name})
+			}
+		}
+	}
+	needs = append(needs, instNeeds...)
+	if got, want := listedDump(t, decoded, k.needs), listedDump(t, relinkListedByName(t, lowered), needs); got != want {
 		t.Errorf("the decoded listed lowering differs from this process's:\n%s", dumpDifference(got, want))
 	}
-	if len(decoded.all.units) == 0 || len(decoded.all.mods) == len(decoded.all.units) || len(decoded.all.asks) == 0 {
+	if len(decoded.units) == 0 || len(decoded.mods) == len(decoded.units) || len(decoded.asks) == 0 {
 		t.Fatalf("the decoded lowering has %d units, %d modules and %d asks, so the comparison compared little",
-			len(decoded.all.units), len(decoded.all.mods), len(decoded.all.asks))
+			len(decoded.units), len(decoded.mods), len(decoded.asks))
 	}
 }
 
-// relinkListedByName replaces k's modules with their copies encoded as
-// objects and linked by name against this process's shared lowering, and
-// each literal site's cell and renderer with theirs.
-func relinkListedByName(t *testing.T, k *listedStd) {
+// relinkListedByName is ls with its modules' copies encoded as objects and
+// linked by name against this process's shared lowering, and each literal
+// site's cell and renderer theirs.
+func relinkListedByName(t *testing.T, ls *linkedStd) *linkedStd {
 	t.Helper()
-	shared := stdlibLowering().sortedModules()
-	var mods []*ir.Module
-	var funcs map[*ir.Func]*ir.Func
-	var cells map[*ir.Cell]*ir.Cell
-	err := stdBundleState.objects.linkOver(shared, func(l *ir.Linker) (err error) {
-		mods, funcs, cells, err = relinkObjects(l, k.all.mods)
-		return err
-	})
+	o := stdBundleState.objects
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	mods, funcs, cells, err := relinkObjects(ir.NewLinkerOver(o.linker), ls.mods)
 	if err != nil {
 		t.Fatal(err)
 	}
-	needs := map[*ir.Module][]string{}
-	for i, m := range k.all.mods {
-		needs[mods[i]] = k.needs[m]
+	out := &linkedStd{literals: slices.Clone(ls.literals), unsupported: ls.unsupported, masked: ls.masked,
+		synthRefused: ls.synthRefused, asks: ls.asks}
+	for _, m := range mods {
+		out.link(m)
 	}
-	// In place: k.all.units is the first of k.all.mods.
-	copy(k.all.mods, mods)
-	k.needs = needs
-	for i := range k.all.literals {
-		s := &k.all.literals[i]
+	out.units = out.mods[:len(ls.units)]
+	for i := range out.literals {
+		s := &out.literals[i]
 		s.Cell = cells[s.Cell]
 		if s.Render != nil {
 			s.Render = funcs[s.Render]
 		}
 	}
+	return out
 }
 
-// listedDump prints a listed lowering: each module as an object, its needs,
-// the rest by reflection, a cell or function named by its module and place,
-// and its asks for dispatch instances.
-func listedDump(t *testing.T, k *listedStd) string {
+// listedDump prints listed std modules lowered: each module as an object,
+// its needs, the rest by reflection, a cell or function named by its module
+// and place, the names the modules name and define, and their asks for
+// dispatch instances.
+func listedDump(t *testing.T, ls *linkedStd, needs [][]string) string {
 	t.Helper()
 	var b strings.Builder
 	names := map[uintptr]string{}
-	for i, m := range k.all.mods {
+	for i, m := range ls.mods {
 		data, err := ir.EncodeObject(m)
 		if err != nil {
 			t.Fatal(err)
 		}
-		fmt.Fprintf(&b, "module %d %s needs %v object %x\n", i, m.Name(), k.needs[m], data)
+		fmt.Fprintf(&b, "module %d %s needs %v object %x\n", i, m.Name(), needs[i], data)
 		for j, f := range m.Funcs() {
 			names[reflect.ValueOf(f).Pointer()] = fmt.Sprintf("func %d#%d", i, j)
 		}
@@ -187,13 +196,18 @@ func listedDump(t *testing.T, k *listedStd) string {
 		}
 	}
 	val := reflectDump(names)
-	fmt.Fprintf(&b, "units %d\n", len(k.all.units))
-	fmt.Fprintf(&b, "literals %s\n", val(reflect.ValueOf(k.all.literals)))
-	fmt.Fprintf(&b, "unsupported %s\n", val(reflect.ValueOf(k.all.unsupported)))
-	fmt.Fprintf(&b, "masked %s\n", val(reflect.ValueOf(k.all.masked)))
-	fmt.Fprintf(&b, "synthRefused %s\n", val(reflect.ValueOf(k.all.synthRefused)))
-	fmt.Fprintf(&b, "defined %d own %d\n", len(k.all.defined), len(k.all.own))
-	for _, a := range k.all.asks {
+	fmt.Fprintf(&b, "units %d\n", len(ls.units))
+	fmt.Fprintf(&b, "literals %s\n", val(reflect.ValueOf(ls.literals)))
+	fmt.Fprintf(&b, "unsupported %s\n", val(reflect.ValueOf(ls.unsupported)))
+	fmt.Fprintf(&b, "masked %s\n", val(reflect.ValueOf(ls.masked)))
+	fmt.Fprintf(&b, "synthRefused %s\n", val(reflect.ValueOf(ls.synthRefused)))
+	for link, sym := range ls.defined {
+		if sym.Link() != link {
+			t.Errorf("%s names the symbol of %s", link, sym.Link())
+		}
+	}
+	fmt.Fprintf(&b, "defined %q\nown %q\n", slices.Sorted(maps.Keys(ls.defined)), slices.Sorted(maps.Keys(ls.own)))
+	for _, a := range ls.asks {
 		fmt.Fprintf(&b, "ask %s %s function %d %v\n", a.module, a.iface, a.method, a.args)
 	}
 	return strings.ReplaceAll(b.String(), "; ", ";\n  ")
@@ -225,7 +239,7 @@ func TestStdBundle_RejectsAStaleOrCorruptBundle(t *testing.T) {
 	}
 	// Each case reads its records again, since a case may change them.
 	fresh := func() []*stdModuleRecord {
-		objects, err := readSharedSection(shared)
+		objects, err := readObjectTable(shared, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -307,7 +321,7 @@ func TestStdBundle_RejectsAStaleOrCorruptBundle(t *testing.T) {
 		}
 		t.Error("no record names a function, so nothing was tested")
 	}()
-	// A listed section is checked when it is decoded, so a corrupt one costs
+	// A listed section is checked when it is read, so a corrupt one costs
 	// only itself: the shared section still decodes.
 	all, needs := lowerListedStd()
 	if _, err := encodeListedSection(all, nil); err == nil {
@@ -318,8 +332,19 @@ func TestStdBundle_RejectsAStaleOrCorruptBundle(t *testing.T) {
 		t.Fatal(err)
 	}
 	framed := frameSection(listed)
-	if _, err := decodeListedSection(framed); err != nil {
-		t.Fatalf("the unchanged listed section does not decode: %v", err)
+	if _, err := readListedSection(framed, stdBundleState.objects); err != nil {
+		t.Fatalf("the unchanged listed section does not read: %v", err)
+	}
+	if _, err := readListedSection(framed, nil); err == nil {
+		t.Error("a listed section read with no shared modules to link over")
+	}
+	// A bundle of another layout is refused by its version, before either
+	// section is read.
+	older := head
+	older.version--
+	if _, _, err := splitStdBundle(assembleStdBundle(older, shared, listed)); err == nil ||
+		err.Error() != fmt.Sprintf("bundle version %d, this build reads %d", older.version, head.version) {
+		t.Errorf("a bundle of the version before this one: %v", err)
 	}
 	bad := append([]byte(nil), framed...)
 	bad[len(bad)/2] ^= 0x40
@@ -330,11 +355,11 @@ func TestStdBundle_RejectsAStaleOrCorruptBundle(t *testing.T) {
 	if err != nil {
 		t.Fatalf("a bundle whose listed section is corrupt does not split: %v", err)
 	}
-	if _, err := decodeListedSection(gotListed); err == nil {
-		t.Error("a corrupt listed section decoded")
+	if _, err := readListedSection(gotListed, stdBundleState.objects); err == nil {
+		t.Error("a corrupt listed section read")
 	}
-	if _, err := decodeListedSection(framed[:len(framed)-3]); err == nil {
-		t.Error("a truncated listed section decoded")
+	if _, err := readListedSection(framed[:len(framed)-3], stdBundleState.objects); err == nil {
+		t.Error("a truncated listed section read")
 	}
 }
 

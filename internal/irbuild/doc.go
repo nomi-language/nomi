@@ -71,7 +71,9 @@
 // one (below). The builder asks std for a module's checked bodies
 // (`stdBodies`, std.StdLib.Bodies) before it reads one, since the stdlib is
 // built from its interfaces and checks a module's bodies only when
-// something reads them (std/shared.go's file comment).
+// something reads them (std/shared.go's file comment). A listed module a
+// program links has its bodies checked only when the program lowers
+// something of it (`gen.needBodies`).
 //
 // The shared lowering lowers std modules in dependency order
 // (`stdLoweringOrder`), and a module's bodies resolve only against the
@@ -152,7 +154,9 @@
 // file comment has the rules). A program takes the part its reached listed
 // modules make (`restrict`): their modules, the std instances whose type
 // arguments are declared only in them (`stdInstances.needs`), and their
-// literal sites and refusals. It still builds its type registry, file index
+// literal sites and refusals. A process that reads the lowering from its std
+// bundle decodes, and has the stdlib build, only what its programs take
+// ("The std bundle"). A program still builds its type registry, file index
 // and impl index over those modules, but their gens are `linked`:
 // `emitModule` skips their walk, a synthesized impl block takes the kept
 // verdict, and every table resolves a linkage name the kept lowering
@@ -1384,9 +1388,9 @@
 // A process restores a module when the shared stdlib has built it
 // (`stdlibIndex.withModules`, run by `stdlibLowering` when std.Shared has
 // grown), and decodes its body then, with the bodies of the modules it
-// depends on at any depth (`stdObjects.decode`, the one place a shared
-// object is decoded), all with one [ir.Linker]. Dependencies may form
-// cycles, the members of an import cycle naming each other's functions:
+// depends on at any depth (`stdObjects.decode`, the one place a std
+// module's object is decoded), all with one [ir.Linker]. Dependencies may
+// form cycles, the members of an import cycle naming each other's functions:
 // the set is closed first, the linker links a name read before its
 // definition is decoded to the symbol the definition then has, and the
 // outcomes are resolved once the whole set is decoded. Restoring builds
@@ -1416,21 +1420,38 @@
 // lowering records them (KeptUnit.Imports), since its check reads only the
 // files it imports, so it links what the whole lowering links.
 //
-// The listed section is decoded when a program first reaches a listed
-// module, with a linker over the shared one ([ir.NewLinkerOver]), so a
-// listed module's call of a shared one is to the shared module's symbol. It
-// names the shared modules to decode first: those whose objects define a
-// name it writes and, for a name no shared module defines, those that
-// write it too, so a shared module decoded after it links that name to the
-// same symbol. A lowering takes the stdlib's index after linking the listed
-// modules (GenerateIR, LowerFile), so it holds what that decode added. Two
-// std instance modules defining one instance keep one body. The section
-// also holds the modules' asks for dispatch instances ("Instantiation and
-// dispatch"), each type in it by its spelling
-// (analysis.AppendTypeSpelling), read back against the process's std
-// declarations. A process that
-// lowers the stdlib encodes it as a bundle and runs on the bundle decoded,
-// as every later process does.
+// The listed section holds its modules, units and std instances, as the
+// shared section does: a table of contents and a body each, read and
+// decoded by the same code (`readObjectTable`, `stdObjects`). A program
+// that links listed modules decodes those its set needs and what they
+// depend on, less what an earlier program decoded (`listedStd.restrict`),
+// with one linker, kept for the process, over the shared one
+// ([ir.NewLinkerOver]), so a listed module's call of a shared one is to the
+// shared module's symbol, and a module two programs link is one module.
+// Each entry names the shared modules to decode first: those whose objects
+// define a name it writes and, for a name no shared module defines, those
+// that write it too. So a shared module decoded after it writes no name
+// the listed linker alone knows, and links to the same symbols
+// (`stdObjects.decodeRecords`). A lowering takes the stdlib's index after
+// linking the listed modules (GenerateIR, LowerFile), so it holds what that
+// decode added. Two std instance modules defining one instance keep one
+// body, the earlier's in the table, on which the later depends.
+//
+// The section also holds a part for each listed module (`listedPart`): its
+// literal sites, refusals and refused impl blocks, and its asks for dispatch
+// instances ("Instantiation and dispatch"), each type in it by its spelling
+// (analysis.AppendTypeSpelling). A part names std declarations, so it is
+// read once the stdlib has built its module, which builds every module
+// whose declarations the part can name. A listed module no program reaches
+// is not built, and is decoded only when one a program links depends on it
+// (TestStdBundle_AProgramBuildsOnlyTheListedModulesItReaches). Every program
+// that links any listed module links the instances at no listed module's
+// type, about half the section's modules and a sixteenth of its bytes. A
+// process whose bundle has no listed section lowers every listed module at
+// once, which builds them all.
+//
+// A process that lowers the stdlib encodes it as a bundle and runs on the
+// bundle decoded, as every later process does.
 //
 // A binary built with the `nomi_stdbundle` tag embeds a bundle that
 // internal/irbuild/stdbundlegen lowers from the same tree just before the
@@ -1446,24 +1467,26 @@
 // `go test`, and in a child a test starts, the cache is under the system
 // temp directory.
 //
-// A module that does not restore or decode is lowered (in a test it
-// panics). `decodeStdBundle`, which tests use, restores every module, so it
-// decodes every one, and checks the order too. The checksum covers the
-// whole shared section and is checked when the bundle is read, so a body
-// that fails to decode later is a defect, not a corrupt file.
+// A shared module that does not restore or decode is lowered, and listed
+// modules that do not decode are lowered with each program that reaches
+// them (in a test either panics). `decodeStdBundle`, which tests use,
+// restores every shared module, so it decodes every one, and checks the
+// order too. A section's checksum covers the whole of it and is checked
+// when the section is read, so a body that fails to decode later is a
+// defect, not a corrupt file.
 // TestStdObjects_AModuleDecodesWithWhatItNames decodes each module alone
 // and requires its dependencies to define what it names, and
 // TestStdObjects_DecodedWhenNeededLowersAsAllDecoded holds every
-// irbuild.expect program's lowering to its lowering with every module
-// decoded (stdDecodeEagerly). A failing cached bundle is ignored and
-// rewritten, a failing listed section costs only itself, and a failing
-// embedded bundle is reported on stderr. NOMI_DEBUG_STD_BUNDLE=1 reports
-// why a bundle was not used. Decoding is roughly a tenth of lowering
-// natively (about 5 ms against 40-45 ms shared, 22-27 ms against 240 ms
-// listed) and under js/wasm; a binary's first run with an empty cache pays
-// the lowering. A process that builds only the base modules and what they
-// import (hello world) decodes 24 of the 42 shared modules with IR, 630 of
-// their 769 functions.
+// irbuild.expect program's lowering to its lowering with every module of
+// both sections decoded (stdDecodeEagerly). A failing cached bundle is
+// ignored and rewritten, a failing listed section costs only itself, and a
+// failing embedded bundle is reported on stderr. NOMI_DEBUG_STD_BUNDLE=1
+// reports why a bundle was not used. Decoding is roughly a tenth of
+// lowering natively (about 5 ms against 40-45 ms shared, 22-27 ms against
+// 240 ms for the whole listed section) and under js/wasm; a binary's first
+// run with an empty cache pays the lowering. A process that builds only the
+// base modules and what they import (hello world) decodes 24 of the 42
+// shared modules with IR, 630 of their 769 functions.
 //
 // # Linkage names
 //

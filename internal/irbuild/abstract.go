@@ -157,7 +157,7 @@ func newAbstractLowering(gens []*gen, dc *declineCensus, insts *stdInstances, na
 				return lowerAbstractBodies(gens, dc, insts)
 			}}
 		}
-		a.own = a.own || g.stdModule == "" && !g.programStd
+		a.own = a.own || g.stdModule == "" && g.programStd == ""
 	}
 	return a
 }

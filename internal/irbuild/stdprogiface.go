@@ -110,7 +110,7 @@ func (g *gen) stdProgBuilds() bool {
 		return true
 	}
 	abstract := g.dc != nil && g.dc.abstract
-	return (g.stdModule == "" || g.programStd || g.stdCases || abstract) && g.stdInstCur == nil
+	return (g.stdModule == "" || g.programStd != "" || g.stdCases || abstract) && g.stdInstCur == nil
 }
 
 // withStdSrc makes std module's file the source srcFA answers, for

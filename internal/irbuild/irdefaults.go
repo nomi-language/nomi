@@ -247,6 +247,7 @@ func (bl *irScalarBuilder) fillDefaultRun(t *ast.Call, run defaultRun, kinds []k
 	// recorded of them (what each name names, a bare `None`'s type) is in
 	// its analysis, and is read there.
 	if unit := slices.Index(g.reg.gens, owner); unit >= 0 {
+		owner.needBodies()
 		defer g.lowerNamesFrom(unit)()
 	}
 	return bl.callDefaultsThrough(sig, temps, through)
@@ -405,7 +406,7 @@ func (g *gen) fileGen(path string) *gen {
 		return nil
 	}
 	for _, o := range g.reg.gens {
-		if o != nil && o.fa != nil && o.stdModule == "" && !o.programStd && o.fa.FilePath == path {
+		if o != nil && o.fa != nil && o.stdModule == "" && o.programStd == "" && o.fa.FilePath == path {
 			return o
 		}
 	}

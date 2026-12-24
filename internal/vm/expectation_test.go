@@ -246,6 +246,9 @@ func vmRun(path string) (transcript string, reason string) {
 		// a runner's to print, and this runs main bare.
 		return "", "main returned Err, which only a runner reports"
 	}
+	// Drained before the transcript is read: a worker still running writes
+	// to out until then.
+	rt.ResetProgram()
 	return expectation.Transcript(out.String(), errOut.String()), ""
 }
 

@@ -433,6 +433,17 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 			linked = ls
 		}
 	}
+	// A listed module this program lowers itself is lowered from its bodies,
+	// which everything below may read. A linked one's are asked for by what
+	// reads one (gen.needBodies).
+	for i := range p.Modules {
+		if linked != nil && i >= linkFrom {
+			break
+		}
+		if name, inStd := strings.CutPrefix(p.Modules[i].Name, "std/"); inStd {
+			stdBodies(name)
+		}
+	}
 	// The lowered standard library, built once for the process. Taken after
 	// the listed lowering is, whose decoding decodes the shared modules it
 	// names, so the program links them.
@@ -586,8 +597,13 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	// another file for, so the sites are built before those are flushed.
 	var subtypes []SubtypeSite
 	var subtypeRules []SubtypeRuleSite
-	for _, g := range gens {
-		g.subtypes, g.subtypeRuleSites = g.subtypeSites(), g.subtypeRules()
+	for i, g := range gens {
+		if i < own {
+			// A std module the program reaches holds the same literals in
+			// every program, and its own cases check them.
+			g.subtypes = g.subtypeSites()
+		}
+		g.subtypeRuleSites = g.subtypeRules()
 		subtypes = append(subtypes, g.subtypes...)
 		subtypeRules = append(subtypeRules, g.subtypeRuleSites...)
 	}

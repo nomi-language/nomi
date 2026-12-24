@@ -232,6 +232,9 @@ func (g *gen) irRetryWalkOnlyTestBodiesWith(setup func(testCaseDecl) func()) {
 // flushInstanceQueues builds every queued generic function instance, generic
 // type instance impl and method instance, until no queue grows.
 func (g *gen) flushInstanceQueues() {
+	if g.instancesPending() {
+		g.needBodies()
+	}
 	for {
 		impls, monos, methods, defaults := len(g.genericImplQueue), len(g.monoQueue), len(g.methodInstQueue), len(g.fieldDefaultQueue)
 		accessors, ifaceDefaults, slots := len(g.instImplAccessorQueue), len(g.ifaceDefaultQueue), len(g.ifaceSlotQueue)

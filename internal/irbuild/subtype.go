@@ -179,6 +179,7 @@ func (g *gen) subtypeRules() []SubtypeRuleSite {
 			return ""
 		}
 		if td, isType := n.(*ast.TypeDef); isType && len(td.TypeParams) > 0 {
+			g.needBodies()
 			rc := fa.SubtypeRuleChecks[td]
 			if rc == nil {
 				// The checker records no rule check where the declaration

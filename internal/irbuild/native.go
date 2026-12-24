@@ -295,11 +295,11 @@ type gen struct {
 	// unit's modules has, by linkage name, so a module lowered again in a
 	// later pass defines the symbols the other members already call.
 	stdUnitSyms map[string]*ir.Symbol
-	// programStd is set when this gen lowers a std module listed in
-	// programStdModules with the program (programstd.go): its positions are
-	// stdlib positions, as a shared std module's are, so a trap inside it is
-	// reported at the program's call (ownPos).
-	programStd bool
+	// programStd is the std module this gen declares with the program, one
+	// listed in programStdModules (`uuid`; programstd.go), or "": its
+	// positions are stdlib positions, as a shared std module's are, so a
+	// trap inside it is reported at the program's call (ownPos).
+	programStd string
 	// stdTypesBuild is set on the gen that builds a std module's types for
 	// the process (stdtypes.go), which lowers no body.
 	stdTypesBuild bool
@@ -1003,7 +1003,7 @@ func newGen(m *Module, pkg string, std *stdlibIndex, files *fileIndex, unit int,
 	g.declaresTests = m.DeclaresTests
 	g.twins = m.twins
 	if name, inStd := strings.CutPrefix(m.Name, "std/"); inStd && isProgramStd(name) {
-		g.programStd = true
+		g.programStd = name
 	}
 	// Loaded here rather than on first use, so no builder arm's answer
 	// depends on whether an earlier expression happened to load them
@@ -1113,6 +1113,9 @@ func (g *gen) emitModule(m *Module) ([]Unsupported, []Suppression) {
 		// Its bodies are the kept lowering's; only the instances the
 		// program's files asked of it are lowered here, and its refusals
 		// are the kept lowering's (programstdlink.go).
+		if g.instancesPending() {
+			g.needBodies()
+		}
 		g.flushMonoInstances()
 		g.flushGenericImpls()
 		g.flushMethodInsts()

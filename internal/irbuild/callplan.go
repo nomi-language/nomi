@@ -422,9 +422,9 @@ func (g *gen) instanceFA() *analysis.FileAnalysis {
 	if g.stdProgCaller != nil {
 		return g.stdProgCaller.srcFA()
 	}
-	if g.programStd && g.stdInsts != nil {
+	if g.programStd != "" && g.stdInsts != nil {
 		for _, og := range g.stdInsts.program {
-			if og != nil && og.stdModule == "" && !og.programStd && og.fa != nil {
+			if og != nil && og.stdModule == "" && og.programStd == "" && og.fa != nil {
 				return og.fa
 			}
 		}

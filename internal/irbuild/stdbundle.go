@@ -28,10 +28,12 @@ package irbuild
 // closure among them (stdlibIndex.linkedShared).
 //
 // The listed section is one lowering of every listed module
-// (stdbundlelisted.go), its modules objects too, decoded only when a
-// program first reaches one of them, with a linker over the shared
-// modules' (ir.NewLinkerOver): its symbols name the shared modules' by
-// linkage name, and it names the shared modules it needs decoded first.
+// (stdbundlelisted.go), its modules written as the shared section's are: a
+// table of contents and a body each. A process decodes those a program
+// links when it first reaches them, by the same code (stdObjects.decode)
+// with a linker over the shared modules' (ir.NewLinkerOver): their symbols
+// name the shared modules' by linkage name, and each entry names the shared
+// modules to decode first.
 //
 // Where a bundle comes from:
 //
@@ -89,7 +91,7 @@ const (
 	stdBundleMagic = "NOMISTDB"
 	// stdBundleVersion versions this file's own layout; ir.FormatVersion
 	// versions the images inside it.
-	stdBundleVersion = 8
+	stdBundleVersion = 9
 )
 
 // stdBundleState is the bundle this process's stdlib lowering came from,
@@ -106,20 +108,25 @@ var stdBundleState struct {
 	// path is where this binary's bundle is cached, "" for no cache.
 	path string
 	// objects is the shared section's modules, each decoded from its
-	// object when the process needs it, which the listed section links
+	// object when the process needs it, which the listed section's link
 	// over; nil when the process runs on a lowering that did not encode.
 	objects *stdObjects
 }
 
-// stdObjects is the shared section's modules, each decoded from its object
-// when the process first needs it (decode), all with one linker.
+// stdObjects is a section's modules, each decoded from its object when the
+// process first needs it (decode), all with one linker: the shared
+// section's, or the listed section's, which link over the shared ones
+// (base).
 type stdObjects struct {
 	// mu serializes decoding, which writes linker and the maps below, with
-	// what reads them: a decode over linker (linkOver) and an index's copy
-	// of the decoded modules (decodedModules).
+	// what reads them: a decode of objects over these (base) and an index's
+	// copy of the decoded modules (decodedModules). A decode holds its own
+	// and then its base's.
 	mu sync.Mutex
-	// linker links every module decoded. What is linked against the shared
-	// stdlib by name links over it (ir.NewLinkerOver).
+	// base is the shared section's modules for the listed section's, whose
+	// linker links over base's, and nil for the shared section's.
+	base *stdObjects
+	// linker links every module decoded.
 	linker *ir.Linker
 	// recs is the section's table of contents, one record per module in the
 	// bundle's order, and byName finds a record by its module's name.
@@ -140,36 +147,53 @@ type stdObjects struct {
 	// gen counts the decodes that decoded a module, so an index made before
 	// one knows it lacks that module (stdlibIndex.objectsGen).
 	gen atomic.Int64
+	// decoded counts the objects decoded: modules, the functions they
+	// define once linked, and the objects' bytes. Read by tests.
+	decoded struct{ modules, funcs, bytes int }
 }
 
-// stdObjectsDecoded counts, process-wide, the shared modules' objects this
-// process decoded: modules, the functions they define once linked, and the
-// objects' bytes. Read by tests.
-var stdObjectsDecoded struct{ modules, funcs, bytes atomic.Int64 }
-
 // StdObjectsDecodedForTest is what this process decoded of the shared std
-// modules' objects so far (stdObjectsDecoded). It panics outside a test
+// modules' objects so far (stdObjects.decoded). It panics outside a test
 // binary.
 func StdObjectsDecodedForTest() (modules, funcs, bytes int) {
 	if !testing.Testing() {
 		panic("irbuild.StdObjectsDecodedForTest called outside a test")
 	}
-	d := &stdObjectsDecoded
-	return int(d.modules.Load()), int(d.funcs.Load()), int(d.bytes.Load())
+	return stdBundleState.objects.decodedCounts()
+}
+
+// decodedCounts is decoded, zeros for no objects.
+func (o *stdObjects) decodedCounts() (modules, funcs, bytes int) {
+	if o == nil {
+		return 0, 0, 0
+	}
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return o.decoded.modules, o.decoded.funcs, o.decoded.bytes
 }
 
 // stdDecodeEagerly, set by a test before the process's first lowering,
-// decodes every shared module's object when the bundle is read, so the
-// test can hold a lowering over objects decoded when needed to one over
-// all of them (TestStdObjects_DecodedWhenNeededLowersAsAllDecoded).
+// decodes every module's object when its section is read, so the test can
+// hold a lowering over objects decoded when needed to one over all of them (TestStdObjects_DecodedWhenNeededLowersAsAllDecoded).
 var stdDecodeEagerly bool
 
-// decode decodes the objects of the modules named and of every module they
+// decode decodes the objects of the modules named (decodeRecords).
+func (o *stdObjects) decode(names ...string) error {
+	recs := make([]*stdModuleRecord, len(names))
+	for i, name := range names {
+		if recs[i] = o.byName[name]; recs[i] == nil {
+			return fmt.Errorf("the std bundle has no module %s", name)
+		}
+	}
+	return o.decodeRecords(recs)
+}
+
+// decodeRecords decodes the objects of recs and of every module they
 // depend on at any depth (stdModuleRecord.deps), those not decoded yet, in
 // the bundle's order, and then reads their records' outcomes. It is the one
-// place a shared module's object is decoded: restoring a module the stdlib
-// has built decodes it, and decoding the listed section decodes the shared
-// modules it names.
+// place a std module's object is decoded: restoring a shared module the
+// stdlib has built decodes it, and linking listed modules (listedStd)
+// decodes theirs and the shared modules those name.
 //
 // The dependencies may form cycles (the members of an import cycle name
 // each other's functions). The set is closed first, and the linker links a
@@ -179,39 +203,61 @@ var stdDecodeEagerly bool
 // once every object of the set is decoded. A module that does not decode is
 // a defect: the section's checksum held, so the bundle's writer and this
 // reader disagree.
-func (o *stdObjects) decode(names ...string) error {
+//
+// Objects over a base first decode the shared modules the set names
+// (stdModuleRecord.baseDeps), and hold the base while they link. A shared
+// module decoded later still links to the symbols they do: a name it
+// writes that one of these writes too is either defined by a shared
+// module, which was decoded first, or by none, and then every shared module
+// that writes it was decoded first, this one among them. So a later shared
+// decode never meets a name that only the linker over the base knows.
+//
+// One name may be defined by two listed modules (one std instance, asked
+// for twice). The linker keeps the definition it decodes first, and the
+// later module depends on the earlier, since its object writes the name, so
+// the earlier in the bundle's order is kept whichever a process asks for
+// first.
+func (o *stdObjects) decodeRecords(recs []*stdModuleRecord) error {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	want := make([]bool, len(o.recs))
+	var set []*stdModuleRecord
 	var visit func(rec *stdModuleRecord)
 	visit = func(rec *stdModuleRecord) {
 		if want[rec.at] || rec.decoded {
 			return
 		}
 		want[rec.at] = true
+		set = append(set, rec)
 		for _, d := range rec.deps {
 			visit(o.recs[d])
 		}
 	}
-	for _, name := range names {
-		rec := o.byName[name]
-		if rec == nil {
-			return fmt.Errorf("the std bundle has no module %s", name)
-		}
+	for _, rec := range recs {
 		visit(rec)
 	}
-	var resolve []func() error
-	decoded := false
-	for i, rec := range o.recs {
-		if !want[i] {
-			continue
+	if len(set) == 0 {
+		return nil
+	}
+	slices.SortFunc(set, func(a, b *stdModuleRecord) int { return a.at - b.at })
+	if o.base != nil {
+		var first []string
+		for _, rec := range set {
+			first = append(first, rec.baseDeps...)
 		}
+		if err := o.base.decode(first...); err != nil {
+			return err
+		}
+		o.base.mu.Lock()
+		defer o.base.mu.Unlock()
+	}
+	var resolve []func() error
+	for _, rec := range set {
 		res, err := o.readBody(rec)
 		if err != nil {
 			return fmt.Errorf("decoding %s from the std bundle: %w", rec.name, err)
 		}
 		resolve = append(resolve, res...)
-		decoded = true
 	}
 	for _, res := range resolve {
 		if err := res(); err != nil {
@@ -221,35 +267,19 @@ func (o *stdObjects) decode(names ...string) error {
 	if o.badFile != "" {
 		return fmt.Errorf("the bundle names %s, which is not a std file", o.badFile)
 	}
-	for i, rec := range o.recs {
-		if want[i] {
-			rec.decoded, rec.body = true, nil
-		}
+	for _, rec := range set {
+		rec.decoded, rec.body = true, nil
 	}
-	if decoded {
-		o.gen.Add(1)
-	}
+	o.gen.Add(1)
 	return nil
 }
 
 // decodeAll decodes every module's object.
-func (o *stdObjects) decodeAll() error {
-	names := make([]string, len(o.recs))
-	for i, rec := range o.recs {
-		names[i] = rec.name
-	}
-	return o.decode(names...)
-}
+func (o *stdObjects) decodeAll() error { return o.decodeRecords(o.recs) }
 
-// linkOver runs link with a linker over the shared modules', for objects
-// that name theirs by linkage name, while no module decodes. It fails when
-// mods, the shared lowering they are to link with, holds a module the
-// objects did not decode (a module restoring lowered, which no object
-// defines).
-func (o *stdObjects) linkOver(mods []*ir.Module, link func(*ir.Linker) error) error {
-	if o == nil {
-		return errors.New("the shared stdlib is not decoded from its objects")
-	}
+// holds fails when mods, a shared lowering, holds a module these objects
+// did not decode: one restoring lowered, whose symbols no object names.
+func (o *stdObjects) holds(mods []*ir.Module) error {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	for _, m := range mods {
@@ -257,7 +287,48 @@ func (o *stdObjects) linkOver(mods []*ir.Module, link func(*ir.Linker) error) er
 			return fmt.Errorf("the shared stdlib's %s is not one its objects decoded", m.Name())
 		}
 	}
-	return link(ir.NewLinkerOver(o.linker))
+	return nil
+}
+
+// neededFirst answers, for a module of objects over these, the names of
+// the modules of these to decode before it, sorted: each whose object
+// defines a linkage name the module writes, and, for a name none defines,
+// each whose object writes it too (decodeRecords says why). It decodes
+// every module to read what each defines and names.
+func (o *stdObjects) neededFirst() (func(*ir.Module) []string, error) {
+	if err := o.decodeAll(); err != nil {
+		return nil, err
+	}
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	needed := map[string][]string{}
+	for _, rec := range o.recs {
+		if rec.mod == nil {
+			continue
+		}
+		for _, s := range ir.ModuleSymbols(rec.mod) {
+			if link := s.Link(); link != "" && o.definedIn[link] == nil {
+				needed[link] = append(needed[link], rec.name)
+			}
+		}
+	}
+	for link, rec := range o.definedIn {
+		needed[link] = []string{rec.name}
+	}
+	return func(m *ir.Module) []string {
+		need := map[string]bool{}
+		for _, s := range ir.ModuleSymbols(m) {
+			for _, name := range needed[s.Link()] {
+				need[name] = true
+			}
+		}
+		out := make([]string, 0, len(need))
+		for name := range need {
+			out = append(out, name)
+		}
+		slices.Sort(out)
+		return out
+	}, nil
 }
 
 // decodedModules is mods, by namespace key, with every module decoded
@@ -599,8 +670,8 @@ func StdBundle() ([]byte, error) {
 		return nil, err
 	}
 	all, needs := lowerListedStd()
-	if all.all.err != nil {
-		return nil, all.all.err
+	if all.err != nil {
+		return nil, all.err
 	}
 	listed, err := encodeListedSection(all, needs)
 	if err != nil {
@@ -649,9 +720,11 @@ func markStdUnits(recs []*stdModuleRecord, idx *stdlibIndex) {
 
 // stdModuleRecord is what lowering one module decided: the module's IR,
 // its unlowered table, and each declaration's outcome, in the view's order.
-// Read from a bundle, a record is its entry in the shared section's table
-// of contents until its module is decoded (stdObjects.decode): name,
-// withPrev, at, deps and body, with the rest unset.
+// Read from a bundle, a record is its entry in its section's table of
+// contents until its module is decoded (stdObjects.decode): name, withPrev,
+// at, deps, baseDeps and body, with the rest unset. A module of the listed
+// section has no outcome: a program declares it, and reads what it defines
+// by linkage name.
 type stdModuleRecord struct {
 	name      string
 	mod       *ir.Module
@@ -668,6 +741,9 @@ type stdModuleRecord struct {
 	// with it.
 	at   int
 	deps []int
+	// baseDeps are, for a module of the listed section, the shared modules
+	// decoded before it (stdObjects.neededFirst).
+	baseDeps []string
 	// body is the record's object and outcomes as the section holds them,
 	// until decoded is set.
 	body    []byte
@@ -760,11 +836,13 @@ func restoreStdModule(v *stdModuleView, rec *stdModuleRecord) ([]*stdFunc, []*st
 //	the shared section: uint32 its CRC-32, then its bytes
 //	bool whether a listed section follows; if so its CRC-32 and bytes
 //
-// The shared section is its table of contents: uvarint the record count and
-// each record's entry. An entry is the module's name, whether it was
-// lowered in one unit with the record before it, uvarint the count of its
-// dependencies and each one's place in the table (the records whose objects
-// define what this one names), and bytes its body. A body is bytes its
+// The shared section is its table of contents (encodeObjectTable): uvarint
+// the record count and each record's entry. An entry is the module's name,
+// whether it was lowered in one unit with the record before it, uvarint the
+// count of its dependencies and each one's place in the table (the records
+// whose objects define what this one names), uvarint the count of the
+// shared modules decoded before it and each one's name (none in the shared
+// section), and bytes its body. A body is bytes its
 // object ("" for a module with no IR), its unlowered table (absent, or
 // count and sorted pairs), its declarations and its onces. An *ir.Func or
 // an irCell is written as its symbol's linkage name ("" for nil), which the
@@ -772,7 +850,8 @@ func restoreStdModule(v *stdModuleView, rec *stdModuleRecord) ([]*stdFunc, []*st
 // is defined by two objects, so a name is in the same module whichever
 // modules a process decodes first. Reading the section reads the entries
 // and keeps each body's bytes; a body is decoded with its dependencies
-// (stdObjects.decode). The listed section is stdbundlelisted.go's.
+// (stdObjects.decode). The listed section holds such a table too, with
+// what stdbundlelisted.go adds.
 
 // stdHostDigest is a checksum of the host function registry the lowering
 // reads (stdlibHostFunc): a binary whose registry differs lowers std
@@ -860,7 +939,7 @@ func unframeSection(framed []byte) ([]byte, error) {
 
 // splitStdBundle checks data's header and answers its shared section,
 // checked against its checksum, and its listed section framed
-// (frameSection), checked when it is decoded (decodeListedSection), since
+// (frameSection), checked when it is read (readListedSection), since
 // only a program that reaches a listed module needs it.
 func splitStdBundle(data []byte) (shared, listed []byte, err error) {
 	if len(data) < len(stdBundleMagic) || string(data[:len(stdBundleMagic)]) != stdBundleMagic {
@@ -906,6 +985,12 @@ func (w *bundleWriter) uv(v uint64) { w.b = binary.AppendUvarint(w.b, v) }
 func (w *bundleWriter) str(s string) {
 	w.uv(uint64(len(s)))
 	w.b = append(w.b, s...)
+}
+func (w *bundleWriter) strs(list []string) {
+	w.uv(uint64(len(list)))
+	for _, s := range list {
+		w.str(s)
+	}
 }
 func (w *bundleWriter) bool1(v bool) {
 	if v {
@@ -958,6 +1043,14 @@ func (r *bundleReader) bytes() []byte {
 }
 
 func (r *bundleReader) str() string { return string(r.bytes()) }
+
+func (r *bundleReader) strs() []string {
+	var out []string
+	for n := r.count(); n > 0 && r.err == nil; n-- {
+		out = append(out, r.str())
+	}
+	return out
+}
 
 func (r *bundleReader) bool1() bool {
 	if len(r.b) < 1 {
@@ -1016,7 +1109,26 @@ func stdSourceName(bad *string) func(string) string {
 // encodeSharedSection writes recs, the modules buildStdlibIndex lowered in
 // its order, as a shared section.
 func encodeSharedSection(recs []*stdModuleRecord) ([]byte, error) {
+	return encodeObjectTable(recs, nil)
+}
+
+// encodeObjectTable writes recs as a table of contents and bodies: the
+// shared section's, or with base, the shared section's modules, the listed
+// section's, which link over them.
+func encodeObjectTable(recs []*stdModuleRecord, base *stdObjects) ([]byte, error) {
 	var mods []*ir.Module
+	var baseDeps func(*ir.Module) []string
+	if base != nil {
+		var err error
+		if baseDeps, err = base.neededFirst(); err != nil {
+			return nil, err
+		}
+		for _, rec := range base.recs {
+			if rec.mod != nil {
+				mods = append(mods, rec.mod)
+			}
+		}
+	}
 	for _, rec := range recs {
 		if rec.mod != nil {
 			mods = append(mods, rec.mod)
@@ -1027,10 +1139,10 @@ func encodeSharedSection(recs []*stdModuleRecord) ([]byte, error) {
 	if err := ir.CheckLinkage(mods, nil); err != nil {
 		return nil, err
 	}
-	// Each linkage name a module defines, and the module. A process decodes
-	// the modules it needs in the order it needs them, and the linker keeps
-	// the first definition of a name, so a name two modules defined would be
-	// in whichever was decoded first.
+	// Each linkage name a module defines, and the first module that defines
+	// it. Two shared modules never define one name. Two listed ones may (a
+	// std instance asked for twice), and the later then depends on the
+	// earlier, whose definition the linker keeps (stdObjects.decodeRecords).
 	funcs := map[string]*ir.Func{}
 	cells := map[string]*ir.Symbol{}
 	definer := map[string]int{}
@@ -1063,7 +1175,7 @@ func encodeSharedSection(recs []*stdModuleRecord) ([]byte, error) {
 			}
 		}
 	}
-	if len(twice) > 0 {
+	if len(twice) > 0 && base == nil {
 		sort.Strings(twice)
 		return nil, fmt.Errorf("the std lowering defines names in two modules: %s", strings.Join(twice, ", "))
 	}
@@ -1187,6 +1299,11 @@ func encodeSharedSection(recs []*stdModuleRecord) ([]byte, error) {
 		for _, d := range sorted {
 			w.uv(uint64(d))
 		}
+		var first []string
+		if baseDeps != nil && rec.mod != nil {
+			first = baseDeps(rec.mod)
+		}
+		w.strs(first)
 		w.str(string(b.b))
 	}
 	if len(bad) > 0 {
@@ -1246,7 +1363,7 @@ func readStdBundleSections(data []byte) (objects *stdObjects, shared, listed []b
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	objects, err = readSharedSection(shared)
+	objects, err = readObjectTable(shared, nil)
 	if err != nil {
 		return nil, nil, nil, err
 	}
@@ -1266,7 +1383,7 @@ func decodeStdShared(data []byte) (idx *stdlibIndex, objects *stdObjects, err er
 			idx, objects, err = nil, nil, fmt.Errorf("decoding the std bundle: %v", r)
 		}
 	}()
-	objects, err = readSharedSection(data)
+	objects, err = readObjectTable(data, nil)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -1339,13 +1456,19 @@ func restoreStdShared(objects *stdObjects) (idx *stdlibIndex, err error) {
 	return idx.restoring(lib, false)
 }
 
-// readSharedSection reads a shared section's table of contents: each
+// readObjectTable reads the table of contents encodeObjectTable wrote: each
 // record's entry, with its body kept to decode when the process needs the
-// module (stdObjects.decode).
-func readSharedSection(data []byte) (*stdObjects, error) {
+// module (stdObjects.decode). base is the shared section's modules for the
+// listed section's table, else nil.
+func readObjectTable(data []byte, base *stdObjects) (*stdObjects, error) {
 	r := &bundleReader{b: data}
+	linker := ir.NewLinker()
+	if base != nil {
+		linker = ir.NewLinkerOver(base.linker)
+	}
 	objects := &stdObjects{
-		linker:      ir.NewLinker(),
+		base:        base,
+		linker:      linker,
 		byName:      map[string]*stdModuleRecord{},
 		mods:        map[*ir.Module]bool{},
 		linkedFuncs: map[string]*ir.Func{},
@@ -1364,6 +1487,7 @@ func readSharedSection(data []byte) (*stdObjects, error) {
 			}
 			rec.deps = append(rec.deps, int(dep))
 		}
+		rec.baseDeps = r.strs()
 		rec.body = r.bytes()
 		if r.err == nil && objects.byName[rec.name] != nil {
 			r.fail("module " + rec.name + " twice")
@@ -1387,7 +1511,8 @@ func readSharedSection(data []byte) (*stdObjects, error) {
 
 // readBody decodes rec's object, linking it, and reads its outcomes,
 // answering what resolves the functions and cells they name once every
-// object decode decodes with it is linked. o.mu is held.
+// object decodeRecords decodes with it is linked. o.mu is held, and
+// o.base's when it has one.
 func (o *stdObjects) readBody(rec *stdModuleRecord) (resolve []func() error, err error) {
 	defer func() {
 		// The reader bounds-checks what it reads; a panic is a bug in this
@@ -1423,9 +1548,9 @@ func (o *stdObjects) readBody(rec *stdModuleRecord) (resolve []func() error, err
 		}
 		rec.mod = m
 		o.mods[m] = true
-		stdObjectsDecoded.modules.Add(1)
-		stdObjectsDecoded.funcs.Add(int64(len(m.Funcs())))
-		stdObjectsDecoded.bytes.Add(int64(len(obj)))
+		o.decoded.modules++
+		o.decoded.funcs += len(m.Funcs())
+		o.decoded.bytes += len(obj)
 		for _, f := range m.Funcs() {
 			if s := f.Sym(); s != nil && s.Link() != "" {
 				o.linkedFuncs[s.Link()] = f
