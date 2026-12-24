@@ -186,7 +186,14 @@ const go = new Go();
 // heap grows without bound until the run hits the 1 GiB cap. A
 // stop-the-world collection marks at its trigger, so the heap stays near
 // twice what is live. vmhost's node driver sets the same.
-go.env = { GODEBUG: "gcstoptheworld=1" };
+//
+// GOGC=25 has the collector run when the heap is a quarter over what was
+// live, where Go's default lets it double. Wasm memory never shrinks, so
+// every peak is kept. Measured under Node on 2026-12-23 over 27 blocks of six
+// pages: the wasm memory peaks at 241 MB with it and 320 MB without, the
+// first block that loads std takes 2.8 s where it took 2.0 s, and later
+// blocks take the same time.
+go.env = { GODEBUG: "gcstoptheworld=1", GOGC: "25" };
 // On a phone or tablet (the page says so, tour-client.mjs's smallDevice) the
 // compiler's heap aims under 200 MiB, where it aims under 700 MiB elsewhere
 // (cmd/nomi-wasm's softMemoryLimit). Measured under Node on 2026-12-23 over
