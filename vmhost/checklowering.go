@@ -77,6 +77,8 @@ func CheckLowering(ctx context.Context, path, src string, opts ...Option) (found
 // and the walk from every function they do not reach (editorWalks). For a
 // program lowered from the declarations that checked (config.errored),
 // nil when a walk panics: an editor shows its marks or goes without.
+// What the tests of a tour block's other files alone made is no root of
+// any walk (madeByTests).
 func (p *Program) editorReached() (calls []analyzedlowering.Reached) {
 	if p.prog.ErrorDecls != nil {
 		defer func() {
@@ -85,7 +87,12 @@ func (p *Program) editorReached() (calls []analyzedlowering.Reached) {
 			}
 		}()
 	}
-	return p.reachedCalls(p.editorWalks(p.walks(p.checkedRoots())))
+	made := p.madeByTests()
+	checked := p.checkedRoots()
+	for i := range checked {
+		checked[i].without = made
+	}
+	return p.reachedCalls(p.editorWalks(p.walks(checked), made))
 }
 
 func init() {
@@ -252,7 +259,7 @@ func loweringProblems(p *Program, src string) (out LoweringFound, err error) {
 	held, _ := p.walkedProblems(walks)
 	found = append(found, held...)
 	found = append(found, p.currencyCallHints()...)
-	out.Reached = p.reachedCalls(p.editorWalks(walks))
+	out.Reached = p.reachedCalls(p.editorWalks(walks, nil))
 	if len(found) > 0 {
 		out.Problems = found
 	}
