@@ -45,7 +45,7 @@ func sharedSectionForTest(t *testing.T) []byte {
 func TestStdObjects_AModuleDecodesWithWhatItNames(t *testing.T) {
 	shared := sharedSectionForTest(t)
 	read := func() *stdObjects {
-		o, err := readSharedSection(shared)
+		o, err := readObjectTable(shared, nil)
 		if err != nil {
 			t.Fatal(err)
 		}

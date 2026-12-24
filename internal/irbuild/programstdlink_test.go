@@ -167,8 +167,8 @@ func TestLinkedStd_ChecksOnlyTheBodiesItLowers(t *testing.T) {
 		if artifactcache.Root() == "" {
 			t.Skip("no cache to hand the child a kept lowering through")
 		}
-		if ls := keptListedStd(); ls.all.err != nil {
-			t.Fatal(ls.all.err)
+		if k := keptListedStd(); k.err != nil {
+			t.Fatal(k.err)
 		}
 		cmd := exec.Command(os.Args[0], "-test.run=^TestLinkedStd_ChecksOnlyTheBodiesItLowers$", "-test.count=1", "-test.v")
 		cmd.Env = append(os.Environ(), linkedBodiesChildEnv+"=1")
