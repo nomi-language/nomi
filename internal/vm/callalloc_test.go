@@ -147,7 +147,7 @@ struct App
   step: Int
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
   Ok(App{step: 1})
 end
 

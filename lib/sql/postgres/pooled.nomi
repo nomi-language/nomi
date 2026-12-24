@@ -1,7 +1,7 @@
 //# The connections behind one `Conn`: a pool of them, from
 //# `postgres.pool`, or a single one, from `postgres.connect`, which is a
 //# pool of one that opens its link at once and keeps it. An actor under
-//# the pool's owner holds the pool: how many more turns it may lend (one
+//# the pool's scope holds the pool: how many more turns it may lend (one
 //# per connection it may open), its idle links, and what each lent turn
 //# holds. A statement takes a turn, with an idle link or a new one, and
 //# gives the turn back when it ends. A link taken from the pool is checked
@@ -10,8 +10,8 @@
 //# that outlived the pool's lifetime or idle time, is replaced, and one
 //# idle for over a second answers an empty query before it is used.
 //#
-//# A caller waits for a turn with `Actor.get_and_update`, first come first:
-//# its function answers `Wait` while no turn is free, and its `on_undelivered`
+//# A caller waits for a turn with `Actor.wait`, first come first: its
+//# function answers `Wait` while no turn is free, and its `on_undelivered`
 //# gives back a turn nobody read. Once the actor has answered, either the
 //# caller reads the turn and defers the change that gives it back, with no
 //# safe point between, or the actor runs `unread` on the answer and takes
@@ -32,15 +32,12 @@
 //# and the same change gives the turn back and stops the actor.
 
 import
-    std::actors.{self, Actor}
+    std::actors.{self, Actor, Change}
     std::actors.Turn.{Ready, Wait}
     std::duration.Duration
     std::instant.Instant
     std::sql
-    std::tasks.ActorOwner
-    std::timer
     postgres::config.{self, Config}
-    postgres::scratch
     postgres::session
     postgres::wire.{self, Link}
 end
@@ -54,8 +51,8 @@ pub opaque struct Db
     config: Result<Config, String>
     /// What the pool's actor runs under, and a single connection's link.
     /// The links the pool opens and each transaction's actor run under
-    /// the pool's actor (`Actor.as_owner`), so they close just before it.
-    owner: ActorOwner
+    /// the pool's actor (`Actor.as_scope`), so they close just before it.
+    scope: ConcurrentScope
     /// Whether this is one connection, which keeps its link for good.
     single: Bool
     pool:   Actor<Pool>
@@ -113,44 +110,33 @@ pub struct Level
     token: Int
 end
 
-/// A pool of up to `config`'s `pool_max_conns` connections under `owner`,
+/// A pool of up to `config`'s `pool_max_conns` connections in `scope`,
 /// which opens each when a statement first needs it.
-pub fn pool(owner: ActorOwner, config: Result<Config, String>) -> Db
+pub fn pool(scope: ConcurrentScope, config: Result<Config, String>) -> Db
     max =
         case config
             Ok(c)  -> c.max_conns
             Err(_) -> 1
         end
 
-    db(owner, config, False, max, [])
+    db(scope, config, False, max, [])
 end
 
-/// One connection under `owner`, opened now.
-pub fn single(owner: ActorOwner, config: Config) -> Result<Db, sql.Error>
-    link = try wire.open(owner, config)
-    Ok(db(owner, Ok(config), True, 1, [link]))
+/// One connection in `scope`, opened now.
+pub fn single(scope: ConcurrentScope, config: Config) -> Result<Db, sql.Error>
+    link = try wire.open(scope, config)
+    Ok(db(scope, Ok(config), True, 1, [link]))
 end
 
 fn db(
-    owner:  ActorOwner,
+    scope:  ConcurrentScope,
     config: Result<Config, String>,
     single: Bool,
     max:    PositiveInt,
     idle:   List<Link>,
 ) -> Db
     start = Pool{closed: False, free: max, idle:, lent: {}, next: 1}
-    Db{config:, owner:, single:, pool: Actor.new(owner, start, on_restart: restarted)}
-end
-
-// The pool as it starts again after a crash. A statement still running
-// gives its turn back when it ends, so its turn stays lent. A transaction's
-// actor ended with the crash, so nothing will give its turn back, and it
-// comes back here. A link that ended too fails its check when it is next
-// lent, and a new one takes its place (`checked`).
-fn restarted(pool: Pool) -> Pool
-    Iter.reduce(pool.lent, pool, fn current, (turn, lent) ->
-        if lent.tx is Some(_) then returned(current, turn) else current
-    end)
+    Db{config:, scope:, single:, pool: Actor.new(scope, start)}
 end
 
 fn close_some(link: Option<Link>)
@@ -161,7 +147,7 @@ fn close_some(link: Option<Link>)
 end
 
 // A turn lent, with an idle link when there is one, and the pool after.
-fn lend(pool: Pool) -> (Result<Grant, sql.Error>, Pool)
+fn lend(pool: Pool) -> Change<Result<Grant, sql.Error>, Pool>
     (link, idle) =
         case pool.idle
             [first, ..rest] -> (Some(first), rest)
@@ -170,16 +156,16 @@ fn lend(pool: Pool) -> (Result<Grant, sql.Error>, Pool)
 
     turn = pool.next
 
-    (
-        Ok(Grant{turn:, link:}),
-        {
+    {
+        reply: Ok(Grant{turn:, link:}),
+        new_state: {
             ..pool,
             free: pool.free - 1,
             idle:,
             lent: Map.put(pool.lent, turn, Lent{link:, tx: None}),
             next: turn + 1,
         },
-    )
+    }
 end
 
 // The pool with the turn `turn` given back, its link idle (or closed,
@@ -208,7 +194,7 @@ fn returned(pool: Pool, turn: Int) -> Pool
 end
 
 // The answer of a call to the pool's actor: `Closed` once it has stopped,
-// because the pool's owner has ended.
+// because the pool's scope has ended.
 fn asked<T>(called: Result<T, actors.Error>) -> Result<T, sql.Error>
     case called
         Ok(answer)                      -> Ok(answer)
@@ -235,20 +221,20 @@ pub fn statement<T>(
                     |> Result.flat_map(fn link -> innermost(state, at, link))
                     |> Result.flat_map(work)
 
-                (answer, state)
+                {reply: answer, new_state: state}
             end)
     end
 end
 
-// Runs `change` on the transaction's state, in its actor, and answers the
-// first part of its result. Once the transaction has ended, and its actor
+// Runs `change` on the transaction's state, in its actor, and answers its
+// answer. Once the transaction has ended, and its actor
 // with it, `Finished`, or `Closed` when the pool is closed.
 fn in_tx<T>(
     db:     Db,
     tx:     Tx,
-    change: (TxState) -> (Result<T, sql.Error>, TxState),
+    change: (TxState) -> Change<Result<T, sql.Error>, TxState>,
 ) -> Result<T, sql.Error>
-    case Actor.get_and_update(tx.state, fn state -> Ready(change(state)))
+    case Actor.get_and_update(tx.state, change:)
         Ok(answer)                      -> answer
         Err(actors.Error.Stopped)       -> Err(ended(db))
         Err(actors.Error.Trapped(trap)) -> wire.retrapped(trap)
@@ -304,9 +290,9 @@ end
 // `give_back` on the next line, with no call between, so no stop can land
 // after the answer and before it.
 fn ask_turn(db: Db) -> Result<Result<Grant, sql.Error>, actors.Error>
-    Actor.get_and_update(db.pool, on_undelivered: unread, fn pool ->
+    Actor.wait(db.pool, on_undelivered: unread, fn pool ->
         if pool.closed then
-            Ready((Err(sql.Error.Closed), pool))
+            Ready({reply: Err(sql.Error.Closed), new_state: pool})
         else if pool.free > 0 then
             Ready(lend(pool))
         else
@@ -361,7 +347,7 @@ end
 // the link is open still hands it over, and the pool closes it.
 fn opened(db: Db, turn: Int) -> Result<Link, sql.Error>
     config = db.config |> try Result.map_err(fn reason -> sql.Error.Connection{message: reason})
-    link = try wire.open(Actor.as_owner(db.pool), config)
+    link = try wire.open(Actor.as_scope(db.pool), config)
     defer swap(db, turn, Some(link))
     Ok(link)
 end
@@ -438,7 +424,7 @@ pub fn start(db: Db) -> Result<Level, sql.Error>
     _ = try session.simple(link, "BEGIN")
 
     state = Actor.new(
-        Actor.as_owner(db.pool),
+        Actor.as_scope(db.pool),
         TxState{open: True, closed: False, tokens: [1], next_token: 2},
     )
 
@@ -450,10 +436,13 @@ pub fn start(db: Db) -> Result<Level, sql.Error>
     began = Actor.get_and_update(db.pool, fn pool ->
         case Map.get(pool.lent, turn)
             Some(lent) when not pool.closed ->
-                Ready((True, {..pool, lent: Map.put(pool.lent, turn, {..lent, tx: Some(tx)})}))
+                {
+                    reply:     True,
+                    new_state: {..pool, lent: Map.put(pool.lent, turn, {..lent, tx: Some(tx)})},
+                }
 
             _ ->
-                Ready((False, pool))
+                {reply: False, new_state: pool}
         end
     end)
 
@@ -470,7 +459,7 @@ pub fn savepoint(db: Db, at: Level) -> Result<Level, sql.Error>
     in_tx(db, at.tx, fn state ->
         case usable(state, at) |> Result.flat_map(fn link -> innermost(state, at, link))
             Err(e) ->
-                (Err(e), state)
+                {reply: Err(e), new_state: state}
 
             Ok(link) ->
                 depth = at.depth + 1
@@ -479,13 +468,13 @@ pub fn savepoint(db: Db, at: Level) -> Result<Level, sql.Error>
                     Ok(_) ->
                         token = state.next_token
 
-                        (
-                            Ok(Level{tx: at.tx, depth:, token:}),
-                            {..state, tokens: old + [token], next_token: token + 1},
-                        )
+                        {
+                            reply:     Ok(Level{tx: at.tx, depth:, token:}),
+                            new_state: {..state, tokens: old + [token], next_token: token + 1},
+                        }
 
                     Err(e) ->
-                        (Err(e), state)
+                        {reply: Err(e), new_state: state}
                 end
         end
     end)
@@ -531,10 +520,10 @@ fn ended_by(
     at:      Level,
     command: String,
     state:   TxState,
-) -> (Result<Unit, sql.Error>, TxState)
+) -> Change<Result<Unit, sql.Error>, TxState>
     case usable(state, at)
         Err(e) ->
-            (Err(e), state)
+            {reply: Err(e), new_state: state}
 
         Ok(link) when at.depth == 1 ->
             done =
@@ -546,7 +535,11 @@ fn ended_by(
 
             Actor.stop(at.tx.state)
             return_turn(db, at.tx.turn)
-            (done, {..state, open: False, tokens: []})
+
+            {
+                reply:     done,
+                new_state: {..state, open: False, tokens: []},
+            }
 
         Ok(link) ->
             case session.simple(link, command)
@@ -560,10 +553,10 @@ fn ended_by(
                         )
                         |> Iter.to_list()
 
-                    (Ok(Unit), {..state, tokens: kept})
+                    {reply: Ok(Unit), new_state: {..state, tokens: kept}}
 
                 Err(e) ->
-                    (Err(e), state)
+                    {reply: Err(e), new_state: state}
             end
     end
 end
@@ -590,7 +583,7 @@ pub fn ping(db: Db, level: Option<Level>) -> Result<Unit, sql.Error>
                         Err(sql.Error.Finished)
                     end
 
-                (answer, held)
+                {reply: answer, new_state: held}
             end)
 
         None ->
@@ -608,9 +601,9 @@ end
 fn open_tx(db: Db) -> Result<Result<Option<Tx>, sql.Error>, actors.Error>
     Actor.get(db.pool, fn pool ->
         if pool.closed then
-            Ready(Err(sql.Error.Closed))
+            Err(sql.Error.Closed)
         else
-            Ready(Ok(Iter.find_map(Map.values(pool.lent), fn lent -> lent.tx)))
+            Ok(Iter.find_map(Map.values(pool.lent), fn lent -> lent.tx))
         end
     end)
 end
@@ -625,7 +618,7 @@ pub fn close(db: Db) -> Result<Unit, sql.Error>
     // closed.
     closing = Actor.get_and_update(db.pool, fn pool ->
         if pool.closed then
-            Ready((None, pool))
+            {reply: None, new_state: pool}
         else
             Iter.each(pool.idle, wire.close)
 
@@ -635,7 +628,10 @@ pub fn close(db: Db) -> Result<Unit, sql.Error>
                 |> Option.values()
                 |> Iter.to_list()
 
-            Ready((Some(open), {..pool, closed: True, idle: []}))
+            {
+                reply:     Some(open),
+                new_state: {..pool, closed: True, idle: []},
+            }
         end
     end)
 
@@ -653,68 +649,7 @@ fn end_closed(db: Db, tx: Tx)
     at = Level{tx:, depth: 1, token: 1}
 
     _ = in_tx(db, tx, fn state ->
-        (rolled, ended) = ended_by(db, at, "ROLLBACK", state)
-        (rolled, {..ended, closed: True})
+        ended = ended_by(db, at, "ROLLBACK", state)
+        {reply: ended.reply, new_state: {..ended.new_state, closed: True}}
     end)
-end
-
-// Does to a pool what a crash of its actor does: ends the actors that ran
-// under it, each link's and each transaction's, and starts it again on
-// what `restarted` makes of its state.
-fn crash(db: Db) -> Result<Unit, actors.Error>
-    Actor.update(db.pool, fn pool ->
-        Iter.each(pool.idle, fn link -> Actor.stop(link.io))
-
-        Iter.each(Map.values(pool.lent), fn lent ->
-            if Some(link) = lent.link then Actor.stop(link.io)
-            if Some(tx) = lent.tx then Actor.stop(tx.state)
-        end)
-
-        Ready(restarted(pool))
-    end)
-end
-
-fn select_one(db: Db) -> Result<Unit, sql.Error>
-    with_link(db, fn link -> session.simple(link, "SELECT 1") |> Result.map(fn _ -> Unit))
-end
-
-fn pool_of_one(owner: ActorOwner) -> Db
-    url = must scratch.database()
-    pool(owner, Ok({..must config.parse(url), max_conns: 1}))
-end
-
-test "a pool started again gets back the turn of an open transaction"
-    concurrent scope
-        db = pool_of_one(scope)
-        level = must start(db)
-        assert crash(db) == Ok(Unit)
-        assert timer.with_timeout(Duration.seconds(20), fn -> select_one(db)) == Ok(Ok(Unit))
-        assert commit(db, level) == Err(sql.Error.Finished)
-        _ = close(db)
-        Ok(Unit)
-    end
-end
-
-test "a pool started again waits for a statement that was running"
-    concurrent scope
-        db = pool_of_one(scope)
-        assert select_one(db) == Ok(Unit)
-        asked_for = ask_turn(db)
-        assert crash(db) == Ok(Unit)
-        assert Err(_) = timer.with_timeout(Duration.milliseconds(200), fn -> select_one(db))
-        give_back(db, asked_for)
-        assert timer.with_timeout(Duration.seconds(20), fn -> select_one(db)) == Ok(Ok(Unit))
-        _ = close(db)
-        Ok(Unit)
-    end
-end
-
-test "a closed pool started again stays closed"
-    concurrent scope
-        db = pool_of_one(scope)
-        _ = close(db)
-        assert crash(db) == Ok(Unit)
-        assert select_one(db) == Err(sql.Error.Closed)
-        Ok(Unit)
-    end
 end

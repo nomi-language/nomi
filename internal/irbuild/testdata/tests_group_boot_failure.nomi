@@ -7,11 +7,11 @@ struct App
     name: String
 end
 
-fn boot(startup: Startup = Startup{}) -> Result<App, String>
+fn boot(startup: Startup) -> Result<App, String>
     defer io.print("first cleanup")
     defer io.print("second cleanup")
 
-    case List.first(startup.args)
+    case List.first(Startup.args(startup))
         Some(name) -> Ok(App{name:})
         None       -> Err("no name was passed")
     end
@@ -20,7 +20,7 @@ end
 fn main() end
 
 group "a boot that fails"
-    boot boot()
+    boot boot(Startup.new())
 
     test "never runs its body"
         io.print("the body ran")
@@ -29,7 +29,7 @@ group "a boot that fails"
 end
 
 group "a boot that works"
-    boot boot(Startup{args: ["ann"]})
+    boot boot(Startup.new(args: ["ann"]))
 
     test "reads the app"
         assert App.name == "ann"

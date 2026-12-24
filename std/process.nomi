@@ -4,7 +4,7 @@
 //# <file>"})` prints the message to stderr and exits with status 2. There
 //# is no function that exits on the spot: returning `Exit` through `try` ends
 //# the program the way returning from `main` does, so `defer`s run and
-//# supervisors drain first.
+//# the program's scope ends first.
 //#
 //# A `Command` names a program and its arguments, with no shell between:
 //# nothing in an argument is expanded, split or quoted, so an argument
@@ -41,9 +41,9 @@
 //# system. When a function that spawned it returns, its deferred
 //# `Child.kill` ends it; when a task is canceled, the programs that task
 //# started are killed. When this program is ended by an interrupt or a
-//# terminate signal, its supervisors drain, which cancels their tasks and
-//# kills the programs those tasks started, and then it exits: a program
-//# started outside a supervisor's task keeps running unless the signal
+//# terminate signal, its scope ends, which cancels the tasks still running
+//# and kills the programs those tasks started, and then it exits: a program
+//# started outside such a task keeps running unless the signal
 //# reached it too, as Ctrl-C at a terminal reaches every program in the
 //# terminal's foreground group, which a program started with `new_group`
 //# is not in.

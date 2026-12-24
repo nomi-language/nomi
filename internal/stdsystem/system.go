@@ -28,7 +28,8 @@ func OS() string { return runtime.GOOS }
 // architecture (`amd64`, `arm64`, `wasm`).
 func Arch() string { return runtime.GOARCH }
 
-// CPUCount is std/system/host's `cpu_count`: the logical CPUs the process
+// CPUCount is std/system/host's `cpu_count` and std/tasks' `cpu_count`,
+// the default of `Task.map`'s `max_running`: the logical CPUs the process
 // may use, which a CPU affinity mask or a container's limit narrows, as
 // Go's runtime counts them. A js/wasm or wasip1 module answers 1.
 func CPUCount() int64 { return int64(max(runtime.NumCPU(), 1)) }
@@ -66,16 +67,15 @@ var gcSamples = [...]string{
 	"/sched/pauses/total/gc:seconds",
 }
 
-// Runtime is std/system/host's `runtime`: the process's live tasks, the
-// tasks it ever started and its supervisors (rt.RuntimeCounts), the
-// garbage collector's finished cycles, and the nanoseconds its pauses
+// Runtime is std/system/host's `runtime`: the process's live tasks and
+// the tasks it ever started (rt.RuntimeCounts), the garbage collector's finished cycles, and the nanoseconds its pauses
 // took. The runtime keeps each pause in a histogram bucket, not its exact
 // length, so the total sums each bucket's count times its midpoint (its
 // lower bound for the last, open one): an estimate within a bucket's
 // width per pause. Nothing here stops the program, as runtime.ReadMemStats
 // would.
-func Runtime() (live, started, supervisorCount, cycles, pauseNanos int64) {
-	live, started, supervisorCount = rt.RuntimeCounts()
+func Runtime() (live, started, cycles, pauseNanos int64) {
+	live, started = rt.RuntimeCounts()
 	samples := make([]metrics.Sample, len(gcSamples))
 	for i, name := range gcSamples {
 		samples[i].Name = name
@@ -99,7 +99,7 @@ func Runtime() (live, started, supervisorCount, cycles, pauseNanos int64) {
 		}
 		pauseNanos = int64(min(seconds*1e9, float64(int64(1)<<62)))
 	}
-	return live, started, supervisorCount, cycles, pauseNanos
+	return live, started, cycles, pauseNanos
 }
 
 // unsupported is the parts of std/system's `Error.Unsupported` for

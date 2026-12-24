@@ -49,6 +49,6 @@ host fn memory() -> (NonNegativeInt, NonNegativeInt)
 /// The release the binary was built as, None for a build from source.
 host fn nomi_release() -> Option<String>
 
-/// The live tasks, the tasks ever started, the supervisors, the
-/// collector's finished cycles and the nanoseconds of its pauses.
-host fn runtime() -> (NonNegativeInt, NonNegativeInt, NonNegativeInt, NonNegativeInt, NonNegativeInt)
+/// The live tasks, the tasks ever started, the collector's
+/// finished cycles and the nanoseconds of its pauses.
+host fn runtime() -> (NonNegativeInt, NonNegativeInt, NonNegativeInt, NonNegativeInt)

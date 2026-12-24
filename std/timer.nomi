@@ -9,7 +9,7 @@ import
     instant.Instant
     iter.Iter
     results.Result.{self, Err, Ok}
-    tasks.Task
+    tasks.{self, Task}
     unit.Unit
 end
 
@@ -34,13 +34,18 @@ pub host fn sleep(d: Duration) -> Unit
 /// after it ends: a three-second job every five seconds starts at 0, 8 and
 /// 16 seconds.
 ///
+/// A job that traps does not end `every`: the trap is reported on standard
+/// error, and the next run starts `interval` later. Each run is a task of
+/// its own, which `every` waits for, so the run's deferred calls and any
+/// `concurrent` block in it have finished before the wait starts. Canceling
+/// the calling task cancels the run too.
+///
 /// When the program starts shutting down, `every` returns at once if it is
-/// waiting, and as soon as the job returns if one is running, so a task
-/// pool's drain does not wait out its `shutdown_timeout` for it. A
-/// job that traps ends `every` with its fault.
+/// waiting, and as soon as the job returns if one is running, so shutdown
+/// does not wait its five seconds for it.
 ///
 /// ```nomi
-/// _ = Task.spawn(App.workers, fn ->
+/// _ = Task.spawn(App.scope, fn ->
 ///     timer.every(Duration.minutes(5), fn -> refresh_prices())
 /// end)
 /// ```
@@ -59,9 +64,23 @@ pub host fn sleep(d: Duration) -> Unit
 //
 pub fn every(interval: Duration, job: () -> Unit) -> Unit
     Iter.loop(fn ->
-        job()
+        run_once(job)
         if not slept?(interval) then break
     end)
+end
+
+// Runs `job` once, as a task of its own, so that a trap in it is a value to
+// report. Awaiting a run that did not fail passes on a cancellation the job
+// ended with.
+fn run_once(job: () -> Unit) -> Unit
+    concurrent scope
+        run = Task.spawn(scope, job)
+
+        case Task.outcome(run)
+            .Failed(failure) -> tasks.report("a `timer.every` run", failure)
+            _                -> Task.await(run)
+        end
+    end
 end
 
 /// Runs `body` with a time limit: `Ok(value)` with the body's value, or
@@ -101,6 +120,6 @@ pub type TimedOut end
 
 // Sleeps `d`, as `sleep` does, and answers `True`, or answers `False` as
 // soon as the program starts shutting down, at once when it already has.
-// std's own, for a task that waits between runs, as `every` does, so a
-// supervisor's drain does not wait out its `shutdown_timeout` for it.
+// std's own, for a task that waits between runs, as `every` does, so
+// shutdown does not wait out its five seconds for it.
 host fn slept?(d: Duration) -> Bool

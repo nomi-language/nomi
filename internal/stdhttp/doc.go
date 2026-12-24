@@ -61,7 +61,7 @@
 // request; the handler hands the request to the program over a channel
 // (`std::http::host.next`) and waits for `std::http::host.finish`, so no Nomi code runs
 // on Go's goroutines. `http.serve` loops on `next` and spawns each request
-// on its supervisor. The request task answers through
+// on its scope. The request task answers through
 // `std::http::host.request_on` (`networkRequestHost` in internal/vm, lowered
 // by `requestOn`), on a frame that stops when the client goes away
 // (rt.EnterRequest). With the server's `request_timeout` the handler's call
@@ -71,8 +71,7 @@
 // outlives it. Every write to
 // the `ResponseWriter` holds the request's lock, and after Go's handler
 // returns a write fails. A handler that wrote nothing gets a 500 from the
-// deferred `finish`; a request task a supervisor restarts finds the
-// response sent and returns. `Body.Produce` writes through an rt `Writer`
+// deferred `finish`. `Body.Produce` writes through an rt `Writer`
 // that flushes to the client on each write.
 //
 // `request_of` builds the `Request` from the incoming accessors, and puts

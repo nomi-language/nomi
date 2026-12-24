@@ -7,25 +7,25 @@ import (
 	"time"
 )
 
-// A block's normal end (ScopeFinish) lets a task ScopeServe started
-// finish, as std::tasks' `ActorOwner.serve` for a Scope relies on, and fails with the
+// A block's normal end (ScopeFinish) lets a task TaskScopeServe started
+// finish, as std::concurrency's `ConcurrentScope.serve` relies on, and fails with the
 // first task failure no code observed. A block that unwinds (ScopeExit
 // alone) does neither.
 
-// reader starts a task in fr's block with ScopeServe, whose inbox is ch,
+// reader starts a task in fr's block with TaskScopeServe, whose inbox is ch,
 // that counts what it takes from ch until ch closes. It returns the
 // task's handle, found through the block's request, and its count, which
 // the task writes before it settles.
 func reader(fr *Frame, ch *queue, after func()) (*taskEnd, *int) {
 	got := new(int)
-	if !ScopeServe(fr, Site{}, ScopeOf(fr), Closer{}, Closer{q: ch}, func(task *Frame) Unit {
+	if !TaskScopeServe(fr, Site{}, TaskScopeOfBlock(fr), Closer{q: ch}, func(task *Frame) Unit {
 		for takeOpt[int64](task, Site{}, ch).Tag == TagSome {
 			*got++
 		}
 		after()
 		return Unit{}
-	}) {
-		panic("ScopeServe refused a block that has not ended")
+	}, nil) {
+		panic("TaskScopeServe refused a block that has not ended")
 	}
 	served := fr.scope.served.list
 	return served[len(served)-1].task, got
@@ -60,7 +60,7 @@ func TestScopeFinish_ACancelThatStoppedTheTaskFirstUnwinds(t *testing.T) {
 	task := NewFrame(ctx)
 	task.inTask = true
 	fr := EnterScope(task)
-	h := ScopeStart(fr, Site{}, ScopeOf(fr), func(task *Frame) Unit {
+	h := TaskScopeStart(fr, Site{}, TaskScopeOfBlock(fr), func(task *Frame) Unit {
 		<-task.Context().Done()
 		CancelIfDone(task)
 		return Unit{}
@@ -108,12 +108,12 @@ func TestScopeFinish_RaisesARegisteredTasksTrap(t *testing.T) {
 	}
 }
 
-// TestScopeServe_RecordsItsTrapBeforeItLeavesTheList: a served task that
+// TestTaskScopeServe_RecordsItsTrapBeforeItLeavesTheList: a served task that
 // traps is listed in its block until its failure is recorded, so a block
 // that ends as the task traps finds one or the other (ScopeFinish). The
 // task leaves the list on its own goroutine, so many rounds look for a
 // moment at which neither holds.
-func TestScopeServe_RecordsItsTrapBeforeItLeavesTheList(t *testing.T) {
+func TestTaskScopeServe_RecordsItsTrapBeforeItLeavesTheList(t *testing.T) {
 	for range 2000 {
 		fr := EnterScope(NewFrame(context.Background()))
 		ch := newQueue(1)
@@ -204,27 +204,27 @@ func TestScopeFinish_ACanceledTaskIsSilent(t *testing.T) {
 	}
 }
 
-// TestScopeServe_OnAnEndedBlockStartsNothing: a block whose context has
+// TestTaskScopeServe_OnAnEndedBlockStartsNothing: a block whose context has
 // ended starts no task and registers no request.
-func TestScopeServe_OnAnEndedBlockStartsNothing(t *testing.T) {
+func TestTaskScopeServe_OnAnEndedBlockStartsNothing(t *testing.T) {
 	main := NewFrame(context.Background())
 	block := EnterScope(main)
-	kept := ScopeOf(block)
+	kept := TaskScopeOfBlock(block)
 	ScopeExit(block, Site{})
 	ch := newQueue(1)
 	ran := false
-	if ScopeServe(main, Site{}, kept, Closer{}, Closer{q: ch}, func(*Frame) Unit {
+	if TaskScopeServe(main, Site{}, kept, Closer{q: ch}, func(*Frame) Unit {
 		ran = true
 		return Unit{}
-	}) {
-		t.Error("ScopeServe started a task on a block that had ended")
+	}, nil) {
+		t.Error("TaskScopeServe started a task on a block that had ended")
 	}
-	if ran || len(kept.s.served.list) != 0 {
-		t.Errorf("ran %v, %d requests registered", ran, len(kept.s.served.list))
+	if ran || len(block.scope.served.list) != 0 {
+		t.Errorf("ran %v, %d requests registered", ran, len(block.scope.served.list))
 	}
 }
 
-// TestScopeFinish_WaitsForAStartedTask: a task ScopeStart started runs to
+// TestScopeFinish_WaitsForAStartedTask: a task TaskScopeStart started runs to
 // its end before the block's normal end cancels the rest, and the end
 // waits for it before it closes a served inbox, so the task's send reaches
 // a server still reading.
@@ -233,7 +233,7 @@ func TestScopeFinish_WaitsForAStartedTask(t *testing.T) {
 	ch := newQueue(1)
 	_, got := reader(fr, ch, func() {})
 	gate := make(chan struct{})
-	h := ScopeStart(fr, Site{}, ScopeOf(fr), func(task *Frame) Unit {
+	h := TaskScopeStart(fr, Site{}, TaskScopeOfBlock(fr), func(task *Frame) Unit {
 		<-gate
 		testPut(task, Site{}, ch, int64(1))
 		return Unit{}
@@ -253,7 +253,7 @@ func TestScopeFinish_WaitsForAStartedTask(t *testing.T) {
 // started task; it cancels it.
 func TestScopeExit_CancelsAStartedTask(t *testing.T) {
 	fr := EnterScope(NewFrame(context.Background()))
-	h := ScopeStart(fr, Site{}, ScopeOf(fr), func(task *Frame) Unit {
+	h := TaskScopeStart(fr, Site{}, TaskScopeOfBlock(fr), func(task *Frame) Unit {
 		TimerSleep(task, Duration(time.Hour))
 		return Unit{}
 	})

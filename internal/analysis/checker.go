@@ -158,11 +158,6 @@ type checker struct {
 	// reports, so a demand they make of a type with no equality is not
 	// reported a second time (recordConformanceRecording).
 	boundsCheckedByCall bool
-	// ownTypeOnces is this file's owner-level `once` bindings, private ones
-	// included, by receiver base name then binding name. Built on first use
-	// by fileTypeOnceSymbol. An owner symbol's Members holds only the public
-	// ones, because Members is what other files see.
-	ownTypeOnces map[string]map[string]*Symbol
 	// instEdges are the instantiations generic bodies and generic type
 	// declarations make, checked for polymorphic recursion at the end
 	// (instantiation_cycle.go). typeDeclsWalked holds each type
@@ -212,7 +207,7 @@ type checker struct {
 	// writtenCall), or a lambda checked as a callback whose result is Unit,
 	// whose body ends in the call (checkLambdaExpecting). settleCallees
 	// marks a binding's `Task.spawn` of a Unit body Unawaited, and refuses a
-	// `Task.spawn_all` either way.
+	// `Task.map` either way.
 	discarded map[*ast.Call]discardedBy
 	// selectedImplBlocks are, by the position of a call's method name, the
 	// impl blocks recordSelectedImpl chose that inherit the function the
@@ -262,12 +257,10 @@ type checker struct {
 	// testBoundaryOverride lets attached tests reuse the ordinary test-checking
 	// path while presenting a declaration-oriented boundary in assertion hovers.
 	testBoundaryOverride string
-	// tryUnwinds accumulates one entry per `try` site within the innermost
-	// `try` boundary that INFERS its own result type — a `concurrent` block
-	// or a lambda. Pushed/restored by checkBoundaryBody, appended by
-	// unwrapTryResult (and by the two assertion sites, whose failure is a
-	// propagating Err of its own), consumed by resolveBoundaryErr to check the
-	// boundary's result and bind its error side.
+	// tryUnwinds accumulates one entry per `try` site within the innermost `try`
+	// boundary that INFERS its own result type, a lambda. Pushed/restored by
+	// checkBoundaryBody, appended by unwrapTryResult, consumed by
+	// resolveBoundaryErr to check the boundary's result and bind its error side.
 	//
 	// It carries the operand's FLAVOR and not only its error type, because
 	// spec §11's boundary rule has three clauses and two of them are about the
@@ -1795,7 +1788,7 @@ func (c *checker) fileLevelStatement(n ast.Node) {
 
 // checkMainParams rejects a top-level `fn main` that declares parameters:
 // nothing calls main with arguments. A program's arguments reach it through
-// its boot, as `startup.args`.
+// its boot, with `Startup.args(startup)`.
 func (c *checker) checkMainParams(fn *ast.FuncDef) {
 	if fn.Name != "main" || len(fn.Params) == 0 {
 		return
@@ -1805,7 +1798,7 @@ func (c *checker) checkMainParams(fn *ast.FuncDef) {
 	if end, ok := paramEnd(last); ok {
 		e.EndLine, e.EndCol = end.EndLine, end.EndCol
 	}
-	e.Hints = []string{"a program reads its arguments in `fn boot(startup: Startup)` as `startup.args`, and keeps what `main` needs in the application struct"}
+	e.Hints = []string{"a program reads its arguments in `fn boot(startup: Startup)` with `Startup.args(startup)`, and keeps what `main` needs in the application struct"}
 	c.report(e)
 }
 
@@ -2195,7 +2188,7 @@ func (c *checker) checkPublicInferredType(n *ast.OnceBinding, e exposure) {
 	if sym == nil {
 		return
 	}
-	c.ensureOnceType(sym)
+	c.fa.ensureOnceType(sym)
 	c.checkPublicTypeOf(sym.Type, e, n.Line, n.Col)
 }
 
@@ -3764,14 +3757,12 @@ func exprStartLineCol(n ast.Node) (int, int) {
 	}
 }
 
-// checkConcurrentBlock type-checks `concurrent { body }` — the
-// structured-concurrency scope from spec §16. Semantically it's a
-// lambda-shaped value: the body is a fresh expression scope whose
-// last statement supplies the block's type, and `return`/`try`
-// unwind to the block boundary (not the enclosing fn). The runtime
-// behavior (task spawning, cancellation cascade, safe-point checks)
-// is layered on by the VM and rt; layer 1 only needs the type-check
-// path to reach end-to-end.
+// checkConcurrentBlock type-checks a `concurrent` block, spec §16's scope for
+// tasks. Its body is a block of the enclosing function: its value is its last
+// expression, and a `try`, `return`, `break` or `continue` in it is checked
+// as one in an `if` there is, against the function's result or the callback's.
+// That such an exit ends the block's tasks first is the builder's and the
+// VM's (irbuild, openConcurrent).
 //
 // A block names its scope (`concurrent scope`): one written without a name
 // is the ConcurrentNeedsScopeCode error, with a fix that names it `scope`.
@@ -3779,27 +3770,6 @@ func exprStartLineCol(n ast.Node) (int, int) {
 // tasks and scope stay in it, are analysis/task_lifetime.go's, a separate
 // pass after CheckTypes.
 func (c *checker) checkConcurrentBlock(n *ast.ConcurrentBlock) Type {
-	// `try` and `return` inside a concurrent block unwind to the block
-	// boundary, not the enclosing fn, the same rule lambdas follow (Nomi
-	// has no non-local returns). Push the boundary
-	// before walking the body, restore on the way out.
-	prevBoundary := c.tryBoundary
-	c.tryBoundary = "concurrent"
-	defer func() { c.tryBoundary = prevBoundary }()
-	defer c.enterBoundaryExits()()
-
-	// Clear `c.returnTy` for the duration of the body. The enclosing fn's
-	// return type must not bleed into generic-call inference inside the
-	// block: a `concurrent` block's tail expression flows up via its
-	// binding's RHS, not via a `return` to the fn. Without this, an inner
-	// `Task.await(...)` (whose return type is a generic `T`) gets `T` unified
-	// against the fn's return type by checkGenericCall's "fall back to
-	// enclosing return" fixup, which is the wrong direction here — the
-	// block is a value, the fn return is the consumer of that value.
-	prevReturnTy := c.returnTy
-	c.returnTy = nil
-	defer func() { c.returnTy = prevReturnTy }()
-
 	if n.Scope != nil {
 		c.checkBlockScopeName(n.Scope)
 	} else {
@@ -3817,11 +3787,10 @@ func (c *checker) checkConcurrentBlock(n *ast.ConcurrentBlock) Type {
 	if n.Body == nil {
 		return TypeUnit
 	}
-	bodyTy := c.checkBoundaryBody(func() Type { return c.checkBlockExpecting(n.Body, nil) }, n.Line, n.Col)
-	if bodyTy == nil {
-		return TypeUnit
+	if bodyTy := c.checkBlockExpecting(n.Body, nil); bodyTy != nil {
+		return bodyTy
 	}
-	return bodyTy
+	return TypeUnit
 }
 
 // ConcurrentNeedsScopeCode tags the error at a `concurrent` block that
@@ -3829,13 +3798,12 @@ func (c *checker) checkConcurrentBlock(n *ast.ConcurrentBlock) Type {
 const ConcurrentNeedsScopeCode = "concurrent-needs-scope"
 
 // checkBlockScopeName types the name a `concurrent` block binds
-// (`concurrent scope`): std::tasks' `Scope`, the value that names the
-// block's tasks. The builder defined it in the body's scope.
+// (`concurrent scope`): std::concurrency's `ConcurrentScope`, the block's own. The builder defined it in the body's scope.
 func (c *checker) checkBlockScopeName(id *ast.Ident) {
 	c.requireSnakeCase(id.Name, id.Line, id.Col, "binding name")
 	ty := c.blockScopeType()
 	if ty == nil {
-		c.addError(id.Line, id.Col, "the name a `concurrent` block binds is a std::tasks `Scope`, and this program has no std::tasks")
+		c.addError(id.Line, id.Col, "the name a `concurrent` block binds is a std::concurrency `ConcurrentScope`, and this program has no std::concurrency")
 		return
 	}
 	if sym := c.fa.Definitions[Pos{Line: id.Line, Col: id.Col}]; sym != nil && sym.Type == nil {
@@ -3844,58 +3812,48 @@ func (c *checker) checkBlockScopeName(id *ast.Ident) {
 	c.fa.recordExprType(id, ty)
 }
 
-// blockScopeType is std::tasks' `Scope`, from the module's own scope when
-// this file is std/tasks and from the program's stdlib otherwise, or nil.
-// Discovery builds std/tasks for a file with a named block (discovery.go).
+// stdConcurrencyKey is std/concurrency's module key.
+const stdConcurrencyKey = "std/concurrency"
+
+// blockScopeType is std::concurrency's `ConcurrentScope`, from the module's own scope when
+// this file is std/concurrency and from the program's stdlib otherwise, or nil.
+// The prelude imports std/concurrency, so every program's stdlib holds it.
 func (c *checker) blockScopeType() Type {
 	var scope *Scope
-	if c.fa.Origin == stdTasksKey {
+	if c.fa.Origin == stdConcurrencyKey {
 		scope = c.fa.ModuleScope
 	} else if prog := c.fa.Program(); prog != nil {
-		scope = prog.StdlibModuleScopes[strings.TrimPrefix(stdTasksKey, "std/")]
+		scope = prog.StdlibModuleScopes[strings.TrimPrefix(stdConcurrencyKey, "std/")]
 	}
 	if scope == nil {
 		return nil
 	}
-	sym := resolvedSymbol(scope.LookupLocal("Scope"))
+	sym := resolvedSymbol(scope.LookupLocal("ConcurrentScope"))
 	if sym == nil {
 		return nil
 	}
 	return sym.Type
 }
 
-// tryUnwind is one early-exit site's contribution to an INFERRING
-// `try` boundary (a `concurrent` block or a lambda), which is the only kind of
-// boundary whose result type is not written down anywhere.
+// tryUnwind is one `try` site's contribution to an INFERRING `try` boundary,
+// a lambda, the one kind of boundary whose result type is not written down
+// anywhere.
 //
 // Flavor is the operand's prelude enum name — a member of
 // TryOperandTypeNames — and Err is the `Result`'s error type, nil for an
 // `Option`. Line/Col locate the site so a diagnostic lands on it rather than on
-// the block.
-//
-// Assertion marks the entries that are NOT `try` sites: an `assert` inside a
-// `concurrent` block also propagates an `Err`, of `AssertionFailure`, and has
-// contributed to this accumulator since it existed. It is flagged because the
-// flavor/result check (checkInferredBoundaryFlavor) must speak only about
-// `try`: a diagnostic reading "`try` cannot propagate…" pointed at an `assert`
-// names a keyword the user did not write.
-//
-// An assertion inside a `concurrent` block exits the block as
-// `Err(AssertionFailure)`, so checkInferredBoundaryFlavor requires the
-// block's value to be a `Result`, and resolveBoundaryErr unifies its error
-// side with AssertionFailure, as checkAssertionBoundaryAt does for a `fn`.
+// the lambda.
 type tryUnwind struct {
 	Flavor    string
 	Err       Type
-	Assertion bool
 	Line, Col int
 }
 
-// checkBoundaryBody checks the body of a concurrent block or a lambda, by
-// check, with fresh return and try accumulators. check answers
-// the body's type. Explicit returns and fallthrough determine its result;
-// try propagation must fit that result. Nested boundaries isolate both kinds
-// of exit. line/col anchor the conflict diagnostic.
+// checkBoundaryBody checks the body of a lambda by check, with fresh return
+// and try accumulators. check answers the body's type. Explicit returns and
+// fallthrough determine its result; try propagation must fit that result.
+// Nested boundaries isolate both kinds of exit. line/col anchor the conflict
+// diagnostic.
 func (c *checker) checkBoundaryBody(check func() Type, line, col int) Type {
 	prev := c.tryUnwinds
 	prevReturns := c.returnUnwinds
@@ -3963,11 +3921,26 @@ func (c *checker) checkLambdaBody(n *ast.Lambda, result, expected Type) Type {
 // as a `(T, T) -> Ordering` resolves its dot variant as a fn body ending in
 // `.Less` does. A result still holding a type parameter or an unsolved
 // variable is nil: the body is what solves it, and checkLambdaExpecting
-// unifies the body's type against it afterward. A Unit result is nil too: a
-// callback for `Iter.each` may end in any expression and discard it.
-func lambdaTailExpected(ret Type) Type {
-	if ret == nil || ContainsTypeParam(ret) || containsTypeVar(ret) || isUnitLike(ret) {
+// unifies the body's type against it afterward. The one exception is a
+// result that holds a struct, with a tail that holds a struct literal: a
+// literal with no type name builds the struct only where its position
+// expects it (checkTargetTypedStructLit), which solves the struct's open
+// arguments from its fields, as it does for a direct argument. So `fn n ->
+// {answer: n > 0, new_state: n - 1}` passed as a `(Int) -> Reply<R, Int>`
+// builds a `Reply<Bool, Int>`, through an `if` or `case` and inside a
+// variant's payload as well. A literal with the struct's name takes the
+// arguments the expected type fixes as the unnamed one does
+// (checkStructLitAgainstStruct). Earlier arms supply the same expectation
+// where nothing else does (earlierArmsExpected). A Unit result is nil too:
+// a callback for `Iter.each` may end in any expression and discard it.
+func lambdaTailExpected(ret Type, body ast.Node) Type {
+	if ret == nil || isUnitLike(ret) {
 		return nil
+	}
+	if ContainsTypeParam(ret) || containsTypeVar(ret) {
+		if !structInType(ret) || !holdsStructLit(valueExpr(body), true) {
+			return nil
+		}
 	}
 	return ret
 }
@@ -4035,7 +4008,7 @@ func (c *checker) recordBoundaryReturn(n *ast.Return, ty Type) {
 
 // resolveBoundaryErr applies spec §11's boundary rule to a boundary that
 // INFERS its own result, which is the half checkTryBoundary cannot answer: a
-// `concurrent` block and a lambda declare no result type, so the rule is
+// lambda declares no result type, so the rule is
 // checked against the result the body produced.
 //
 // bodyTy is the boundary's body/result type; unwinds are its `try` sites.
@@ -4050,7 +4023,7 @@ func (c *checker) recordBoundaryReturn(n *ast.Return, ty Type) {
 //     accumulated error types are unified together, then bound into the
 //     result's error side when it is still an unresolved variable, or
 //     validated against it when it is already concrete. This direction is why
-//     `Ok(f()?)` in a `concurrent` block needs no annotation.
+//     `Ok(try f())` ending a lambda needs no annotation.
 //
 // A boundary with no `try` sites, and a nil bodyTy, pass through unchanged.
 func (c *checker) resolveBoundaryErr(bodyTy Type, unwinds []tryUnwind, line, col int) Type {
@@ -4062,9 +4035,7 @@ func (c *checker) resolveBoundaryErr(bodyTy Type, unwinds []tryUnwind, line, col
 		return bodyTy
 	}
 	// Only a `Result` boundary has an error side to resolve. An `Option` one
-	// accumulated no error types, and a non-enum result reaches here only when
-	// every accumulated entry was an ASSERTION (which the flavor check waves
-	// through by design), so `rt` may legitimately be nil.
+	// accumulated no error types.
 	if !resultIsEnum || !isStdType(rt, stdResultType) || len(rt.TypeArgs) != 2 {
 		return bodyTy
 	}
@@ -4135,48 +4106,20 @@ func (c *checker) checkInferredBoundaryFlavor(bodyTy Type, rt *EnumType, resultI
 	if resolved == Type(TypeInfallible) {
 		return false
 	}
-	// An assertion exits its boundary as `Err(AssertionFailure)`, like a
-	// `try`, so a `concurrent` block holding one must produce a `Result`.
-	// Its error side is unified with AssertionFailure below.
-	if !resultIsEnum || !isStdType(rt, stdResultType) {
-		for _, u := range unwinds {
-			if u.Assertion {
-				c.addError(u.Line, u.Col, fmt.Sprintf(
-					"an assertion inside a concurrent block exits the block with Err(AssertionFailure), "+
-						"but the block's value is %s: end the block with a Result<_, AssertionFailure> "+
-						"(`Ok(...)`), or move the assertion out of the block", bodyTy))
-				return false
-			}
-		}
-	}
-	// Only `try` sites are policed below.
-	tries := make([]tryUnwind, 0, len(unwinds))
-	for _, u := range unwinds {
-		if !u.Assertion {
-			tries = append(tries, u)
-		}
-	}
-	if len(tries) == 0 {
-		return true
-	}
-	kind := "lambda"
-	if c.tryBoundary == "concurrent" {
-		kind = "concurrent block"
-	}
 	if !resultIsEnum || !isTryOperandName(rt.Name) {
-		u := tries[0]
+		u := unwinds[0]
 		c.addError(u.Line, u.Col, fmt.Sprintf(
-			"`try` cannot propagate %s %s out of a %s whose result is %s: the %s must produce a Result or an Option",
-			ArticleFor(u.Flavor), u.Flavor, kind, bodyTy, kind))
+			"`try` cannot propagate %s %s out of a lambda whose result is %s: the lambda must produce a Result or an Option",
+			ArticleFor(u.Flavor), u.Flavor, bodyTy))
 		return false
 	}
-	for _, u := range tries {
+	for _, u := range unwinds {
 		if u.Flavor == rt.Name {
 			continue
 		}
 		c.addError(u.Line, u.Col, fmt.Sprintf(
-			"`try` on %s %s cannot propagate out of a %s whose result is %s: the %s must produce %s %s",
-			ArticleFor(u.Flavor), u.Flavor, kind, bodyTy, kind, ArticleFor(u.Flavor), u.Flavor))
+			"`try` on %s %s cannot propagate out of a lambda whose result is %s: the lambda must produce %s %s",
+			ArticleFor(u.Flavor), u.Flavor, bodyTy, ArticleFor(u.Flavor), u.Flavor))
 		return false
 	}
 	return true
@@ -4239,14 +4182,7 @@ func (c *checker) checkAssertionSubject(n *ast.Assertion, ty Type) Type {
 		c.subtestsRowAsserts = true
 		return successTy
 	}
-	if c.tryUnwinds != nil && c.tryBoundary != "lambda" {
-		*c.tryUnwinds = append(*c.tryUnwinds, tryUnwind{
-			Flavor: "Result", Err: c.assertionFailureType(), Assertion: true,
-			Line: n.Line, Col: n.Col,
-		})
-	} else {
-		c.checkAssertionBoundary(n, kw)
-	}
+	c.checkAssertionBoundary(n, kw)
 	return successTy
 }
 
@@ -4642,21 +4578,19 @@ func (c *checker) checkTestDeclWithContext(n *ast.TestDecl, contextTy Type) Type
 // group's setup value.
 const refutableTestPatternMsg = "a test's pattern must match every setup value; bind it with a name or an irrefutable pattern and match it in the body"
 
-// checkTestBoot checks a group's `boot` line: a call to an entry file's boot.
-// The call is checked as an ordinary call against the boot's signature, so
-// `boot server.boot()` needs a boot with no parameter or a defaulted one, and
-// `boot server.boot(startup)` one whose parameter takes a Startup.
+// checkTestBoot checks a group's `boot` line: a call to an entry file's boot,
+// checked as an ordinary call.
 func (c *checker) checkTestBoot(n *ast.TestDecl) {
 	call, ok := n.Boot.(*ast.Call)
 	if !ok {
-		c.addError(n.BootLine, n.BootCol, "`boot` in a `group` calls an entry's boot, such as `boot server.boot(startup)`")
+		c.addError(n.BootLine, n.BootCol, "`boot` in a `group` calls an entry's boot, such as `boot server.boot(Startup.new())`")
 		c.checkNode(n.Boot)
 		return
 	}
 	c.checkNode(call)
 	if TestGroupBoot(c.fa, n) == nil {
 		c.addError(n.BootLine, n.BootCol, fmt.Sprintf(
-			"`boot` in a `group` calls an entry's boot, the `fn boot` of a file that defines `fn main`, such as `boot server.boot(startup)`; %s is not one",
+			"`boot` in a `group` calls an entry's boot, the `fn boot` of a file that defines `fn main`, such as `boot server.boot(Startup.new())`; %s is not one",
 			"`"+calleeText(call.Func)+"`"))
 	}
 }
@@ -6014,9 +5948,7 @@ func (c *checker) checkIdent(n *ast.Ident) Type {
 	// onto the facade's own proxy, so the chain is followed until it
 	// reaches a typed symbol.
 	if sym, ok := c.fa.References[pos]; ok {
-		real := typedResolvedSymbol(sym)
-		c.ensureOnceType(real)
-		ty = real.Type
+		ty = c.fa.typeOfSymbol(sym)
 		if narrowed, isNarrowed := c.narrowed[sym]; isNarrowed {
 			ty = narrowed
 		}
@@ -6643,7 +6575,6 @@ func (c *checker) checkImplBlock(n *ast.ImplBlock) {
 	if !ok {
 		return // not an interface (builder already errored)
 	}
-	c.checkTaskOwnerImpl(n, iface)
 	if c.checkDerivedInterface(n, iface) {
 		return
 	}
@@ -8616,6 +8547,29 @@ func concreteExpected(expected Type) bool {
 	return expected != nil && !ContainsTypeParam(expected) && !containsTypeVar(expected)
 }
 
+// openStructExpected is the expected type a generic call's seed is solved
+// from when expected still names a type parameter: it holds a struct, and
+// an argument holds a literal with no type name, which builds that struct
+// only where its position expects it (lambdaTailExpected's exception, for
+// a call in the lambda's result). Each type parameter in it that is not
+// the enclosing function's own is a fresh variable, which the argument
+// solves. So `Turn.Ready({answer: n, new_state: n})` where a
+// `Turn<Reply<R, Int>>` is expected checks the literal against
+// `Reply<?, Int>`, the literal builds a Reply whose answer is n's type, as
+// `.Ready({...})` does there, and the call's result meets the expected
+// type afterward. nil where the seed is not taken this way.
+func (c *checker) openStructExpected(expected Type, args []ast.Node) Type {
+	if expected == nil || containsTypeVar(expected) || !c.containsForeignTypeParam(expected) || !structInType(expected) {
+		return nil
+	}
+	for _, a := range args {
+		if holdsAnonStructLit(unwrapNamedArg(a)) {
+			return c.openCalleeParams(expected, map[*TypeParam_]Type{})
+		}
+	}
+	return nil
+}
+
 // pipeHeadExpected is the type a pipe's head is expected to have when the
 // stage calls the generic function calleeTy and the whole pipe is expected to
 // be `expected`: the first parameter under the substitution that unifying
@@ -8747,7 +8701,7 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 	}
 
 	// The piped value fills the first parameter, and the stage's own
-	// arguments are placed after it as a direct call's are (placeArgs).
+	// arguments are placed after it as a direct call's are (PlaceArgs).
 	// Too many arguments, counting the piped value, as the direct call
 	// counts them. Too few is checkRequiredSlotsFilled's below for a callee
 	// whose parameters have names; a function value's have none, so its
@@ -9564,6 +9518,9 @@ func (c *checker) checkPlainCall(n *ast.Call, ft *FuncType, isDispatch bool, hea
 	} else {
 		// Check argument count (skip for dispatch methods).
 		minArgs := len(ft.Params) - ft.DefaultCount
+		if c.statelessLoopSlot(n) >= 0 {
+			minArgs--
+		}
 		if !isDispatch && (len(n.Args) < minArgs || len(n.Args) > len(ft.Params)) {
 			if ft.DefaultCount > 0 {
 				c.report(arityError(n, n.Args, len(ft.Params), 0, fmt.Sprintf(
@@ -9574,7 +9531,7 @@ func (c *checker) checkPlainCall(n *ast.Call, ft *FuncType, isDispatch bool, hea
 			}
 		}
 
-		// Place the arguments before checking them (placeArgs): a trailing
+		// Place the arguments before checking them (PlaceArgs): a trailing
 		// callback goes to the last parameter, so its callback type drives
 		// a lambda's inference.
 		posSlots = c.fa.positionalSlots(n.Args, 0, c.callDefParams(n.Func), ft.Params)
@@ -10260,9 +10217,9 @@ func (c *checker) firstMissingParam(call *ast.Call, args []ast.Node, slots []int
 		return missingParam{}, false
 	}
 	filled, positional := filledSlots(args, slots, pipedSlot, params, names)
-	seed := c.statelessLoopSlot(call)
+	leftOut := c.statelessLoopSlot(call)
 	for j := 0; j < nParams; j++ {
-		if filled[j] || defaults[j] || j == seed {
+		if filled[j] || defaults[j] || j == leftOut {
 			continue
 		}
 		decls := c.calleeParams(call.Func)
@@ -10376,42 +10333,87 @@ func positionalNamedConflicts(args []ast.Node, slots []int, paramNames []string,
 // depends on which one you wrote is a rule about syntax where the reader
 // expects a rule about arguments.
 //
-// A name is not self-evidently a function the way `fn n -> ...` is, and
-// its type is not known before the argument is checked against the slot it
-// fills. The parameter shapes settle it instead: route only when the last
-// parameter takes a function and the slot the name would otherwise fill
-// does not. Where both take functions, there is a real choice between
-// them, and left-to-right order is the one the call already states.
+// A name routes when it can be a function (nameCanBeFunction), the last
+// parameter takes a function and the slot the name is written in does not.
+// Where both take functions, there is a real choice between them, and
+// left-to-right order is the one the call already states.
 func (fa *FileAnalysis) routesAsTrailingFunc(arg ast.Node, params []Type, currentSlot int) bool {
-	if !fa.isNameArg(arg) {
-		return false
-	}
-	if len(params) == 0 {
+	if currentSlot < 0 || currentSlot >= len(params) {
 		return false
 	}
 	if _, ok := params[len(params)-1].(*FuncType); !ok {
 		return false
 	}
-	if currentSlot < 0 || currentSlot >= len(params) {
+	if _, currentTakesFunc := params[currentSlot].(*FuncType); currentTakesFunc {
 		return false
 	}
-	_, currentTakesFunc := params[currentSlot].(*FuncType)
-	return !currentTakesFunc
+	return fa.nameCanBeFunction(arg)
 }
 
-// isNameArg reports whether arg, a call argument, is a name: a bare one
-// (`double`), or a member named through a type, an interface, a type
-// parameter or a file (`String.length`, `Shape.area`, `T.show`,
-// `io.print`), as the reference recorded at the qualifier says
-// (qualifierOf). A field of a value (`config.level`) is no name.
-func (fa *FileAnalysis) isNameArg(arg ast.Node) bool {
+// nameCanBeFunction reports whether arg, a call argument, is a name that
+// can be a function: a bare one (`double`), or a member named through a
+// type, an interface, a type parameter or a file (`String.length`,
+// `Shape.area`, `T.show`, `io.print`), as the reference recorded at the
+// qualifier says (qualifierOf). A field of a value (`config.level`) is no
+// name.
+//
+// The type of what the name stands for decides. A name of a function type
+// can be a function, and so can a name whose type is not known where
+// arguments are placed: one with no type yet or an open inference variable.
+// A name of any other type cannot: a local that holds an Int, or a value
+// whose type is a type parameter, which no function slot accepts. Narrowing is left out, since it never makes a function type
+// of another type (narrowsTo).
+func (fa *FileAnalysis) nameCanBeFunction(arg ast.Node) bool {
+	var ty Type
 	switch a := ungroupedArg(arg).(type) {
 	case *ast.Ident:
-		return true
+		ty = fa.typeOfSymbol(fa.References[Pos{Line: a.Line, Col: a.Col}])
 	case *ast.FieldAccess:
-		return fa != nil && a.Field != nil && fa.qualifierOf(a.Object).Kind != QualNone
+		if a.Field == nil || fa.qualifierOf(a.Object).Kind == QualNone {
+			return false
+		}
+		ty = fa.qualifiedMemberType(a)
+	default:
+		return false
+	}
+	switch resolveTypeVar(ty).(type) {
+	case nil, *FuncType, *TypeVar:
+		return true
 	}
 	return false
+}
+
+// qualifiedMemberType is the type of `Q.m`, a member named through a type,
+// an interface or a file, before the checker has checked it: an application
+// field's, or the type of the member Q declares. Nil when it is not known
+// yet, as a function an impl declares is not. A struct's field named
+// through its type is no value, so it has none.
+func (fa *FileAnalysis) qualifiedMemberType(a *ast.FieldAccess) Type {
+	if read, ok := appReadOf(fa, a); ok {
+		return read.Field.Type
+	}
+	member := dottedTypeMember(fa.qualifierRef(a.Object), a.Field.Name)
+	if member == nil {
+		member = fa.ownerOnceSymbol(a.Object, a.Field.Name)
+	}
+	if member == nil {
+		member = fa.References[Pos{Line: a.Field.Line, Col: a.Field.Col}]
+	}
+	if member == nil || member.Kind == SymbolField {
+		return nil
+	}
+	return fa.typeOfSymbol(member)
+}
+
+// typeOfSymbol is the type of the declaration sym stands for, a `once`'s
+// inferred first (ensureOnceType). Nil when sym is nil or has no type yet.
+func (fa *FileAnalysis) typeOfSymbol(sym *Symbol) Type {
+	if sym == nil {
+		return nil
+	}
+	real := typedResolvedSymbol(sym)
+	fa.ensureOnceType(real)
+	return real.Type
 }
 
 // ungroupedArg is a call argument without the parentheses around it.
@@ -10744,10 +10746,6 @@ func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, s
 				// and the missing-impl report names P with its own help.
 				// Saying List<P> lacks Contains too would be a second,
 				// vaguer error for the one missing impl.
-				return
-			}
-			if e, wrong := ownerKindMismatch(line, col, label, argTy, iface); wrong {
-				c.report(e)
 				return
 			}
 			if pipe != nil {
@@ -11224,13 +11222,25 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// subtype in it gives whatever the arguments are.
 	var seed, proofSeed expectedSeed
 	argsTakeSeed := flatVariant || callArgsNeedExpectedType(n.Args) && !unitSeedsOnlyLambdas(n.Args, expected) || numberLiteralsTakeExpected(n.Args, expected) || c.subtypeLiteralsTakeExpected(n.Args, expected) || !isUnitLike(expected) && c.argsTakeExpectedType(n.Args) || expectsInterfaceArgument(expected)
-	if concreteExpected(expected) && !skipReturnInfer &&
+	seedFrom := expected
+	if open := c.openStructExpected(expected, n.Args); open != nil {
+		seedFrom = open
+	}
+	if (concreteExpected(expected) || seedFrom != expected) && !skipReturnInfer &&
 		ContainsTypeParam(resultTy) && (argsTakeSeed || subtypeInType(expected)) {
 		trial := make(map[*TypeParam_]Type, len(subs))
 		for k, v := range subs {
 			trial[k] = v
 		}
-		if c.unifyInto(expected, resultTy, trial) == nil {
+		// The trial may bind the variables an opened expected type holds;
+		// they are restored after it, so only the arguments decide them.
+		var saved typeVarSnapshot
+		if seedFrom != expected {
+			saved = saveTypeVars(seedFrom, resultTy)
+		}
+		err := c.unifyInto(seedFrom, resultTy, trial)
+		saved.restore()
+		if err == nil {
 			proofSeed = seedFromTrial(trial, subs)
 			if argsTakeSeed {
 				seed = proofSeed
@@ -13116,11 +13126,36 @@ func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType
 	// The type the literal is expected to have, when it is this struct with
 	// its arguments (`f: Box<(Int) -> Int> = Box{v: fn x -> x + 1}`), says what
 	// a field whose type the values have not yet solved should be checked
-	// against, so a lambda there gets its parameter types. It only steers
-	// the field's check: the values still decide the arguments, and the
-	// caller compares the result with what it expected.
+	// against, so a lambda there gets its parameter types. An argument it
+	// fixes (one naming no variable and no type parameter but the enclosing
+	// function's own) is the literal's: a field of that type is checked
+	// against it, as when every argument is known, so `{answer: n,
+	// new_state: n}` where a `Reply<R, Int>` is expected is a Reply whose
+	// new_state is an Int whatever subtype n is. The values solve the
+	// arguments it leaves open, and the caller compares the result with
+	// what it expected.
 	hints := expectedStructArgs(st, expected)
+	var fixed map[*TypeParam_]Type
+	if canInferArgs {
+		for def, h := range hints {
+			if !c.openElemType(h) {
+				if fixed == nil {
+					fixed = map[*TypeParam_]Type{}
+				}
+				fixed[def] = h
+				subs[def] = h
+			}
+		}
+	}
 	var fieldVals [][2]Type
+	// fixedFields are the fields whose type names an argument the expected
+	// type fixes, checked against it once the values have solved the rest.
+	type fixedField struct {
+		f        ast.StructFieldVal
+		declared Type
+		val      Type
+	}
+	var fixedFields []fixedField
 
 	provided := make(map[string]bool, len(lit.Fields))
 	for _, f := range lit.Fields {
@@ -13171,23 +13206,24 @@ func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType
 		if valTy == nil {
 			continue
 		}
+		if canInferArgs && namesTypeParamIn(declared, fixed) {
+			fixedFields = append(fixedFields, fixedField{f, declared, valTy})
+		}
 		if canInferArgs {
-			_ = c.unifyInto(declared, valTy, subs)
+			// A value still open where the field names a fixed argument
+			// (`None` for `v: Option<List<T>>` where a `B<Int>` is
+			// expected) takes the argument, not the struct's own T.
+			_ = c.unifyInto(Substitute(declared, fixed), valTy, subs)
 			fieldVals = append(fieldVals, [2]Type{declared, valTy})
 		} else {
-			valLine, valCol := nodeLineCol(f.Value)
-			if valLine == 0 {
-				valLine, valCol = lit.Line, lit.Col
-			}
-			if !c.argMatchesParam(valTy, declared, c.site(valLine, valCol, RecordingKindInterfaceTypedParam)) {
-				err := TypeError{Line: valLine, Col: valCol, Message: c.typef("field '%s' of %s: expected %s, got %s", f.Name, owner, declared, valTy)}.
-					Spanning(f.Value).WithHint(c.typedLiteralHint(declared, valTy, f.Value)).WithHint(numberLiteralHint(declared, valTy, f.Value)).WithHint(c.mismatchHint(declared, valTy))
-				if nested, ok := f.Value.(*ast.StructLit); ok {
-					err = err.WithHint(c.wholeValueHint(nested, declared))
-				}
-				c.report(err)
-			}
+			c.checkLitFieldValue(lit, f, owner, declared, valTy)
 		}
+	}
+	for def, h := range fixed {
+		subs[def] = h
+	}
+	for _, ff := range fixedFields {
+		c.checkLitFieldValue(lit, ff.f, owner, Substitute(ff.declared, subs), ff.val)
 	}
 
 	// Every required (non-defaulted) field must be supplied — UNLESS this
@@ -13264,6 +13300,41 @@ func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType
 		}
 	}
 	return st
+}
+
+// checkLitFieldValue checks valTy, the type of the value lit gives field f,
+// against declared, the field's type in the struct the literal builds, and
+// reports a value that does not fit. owner is the type the message names.
+func (c *checker) checkLitFieldValue(lit *ast.StructLit, f ast.StructFieldVal, owner string, declared, valTy Type) {
+	valLine, valCol := nodeLineCol(f.Value)
+	if valLine == 0 {
+		valLine, valCol = lit.Line, lit.Col
+	}
+	if c.argMatchesParam(valTy, declared, c.site(valLine, valCol, RecordingKindInterfaceTypedParam)) {
+		return
+	}
+	err := TypeError{Line: valLine, Col: valCol, Message: c.typef("field '%s' of %s: expected %s, got %s", f.Name, owner, declared, valTy)}.
+		Spanning(f.Value).WithHint(c.typedLiteralHint(declared, valTy, f.Value)).WithHint(numberLiteralHint(declared, valTy, f.Value)).WithHint(c.mismatchHint(declared, valTy))
+	if nested, ok := f.Value.(*ast.StructLit); ok {
+		err = err.WithHint(c.wholeValueHint(nested, declared))
+	}
+	c.report(err)
+}
+
+// namesTypeParamIn reports whether t names one of the type parameters set
+// maps.
+func namesTypeParamIn(t Type, set map[*TypeParam_]Type) bool {
+	if len(set) == 0 {
+		return false
+	}
+	names := map[*TypeParam_]bool{}
+	collectTypeParamPtrs(t, names)
+	for tp := range names {
+		if _, ok := set[tp]; ok {
+			return true
+		}
+	}
+	return false
 }
 
 // expectedStructArgs maps st's type parameters to the arguments of expected,
@@ -14245,14 +14316,7 @@ func (c *checker) checkPatternDestructure(n *ast.PatternDestructure) Type {
 		c.subtestsRowAsserts = true
 		return TypeUnit
 	}
-	if c.tryUnwinds != nil && c.tryBoundary != "lambda" {
-		*c.tryUnwinds = append(*c.tryUnwinds, tryUnwind{
-			Flavor: "Result", Err: c.assertionFailureType(), Assertion: true,
-			Line: n.AssertLine, Col: n.AssertCol,
-		})
-	} else {
-		c.checkAssertionBoundaryAt(n.Line, n.Col, "assert")
-	}
+	c.checkAssertionBoundaryAt(n.Line, n.Col, "assert")
 	return TypeUnit
 }
 
@@ -14572,7 +14636,7 @@ func (c *checker) checkIfBranches(n *ast.If, condTy Type, expected Type, pattern
 	// branch's type when it names an enum (earlierArmsExpected).
 	elseWant := expected
 	if thenTy != TypeInfallible {
-		elseWant = earlierArmsExpected(expected, thenTy, n.Else)
+		elseWant = c.earlierArmsExpected(expected, thenTy, n.Else)
 	}
 	var elseTy Type
 	restore := c.narrowSubtypes(c.ifProves(n, false))
@@ -14972,11 +15036,11 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 			sym = c.lookupTypeOnceSymbol(tqBaseName, n.Field.Name)
 		}
 		if sym == nil {
-			sym = c.ownerOnceSymbol(n.Object, n.Field.Name)
+			sym = c.fa.ownerOnceSymbol(n.Object, n.Field.Name)
 		}
 		if sym != nil {
 			c.fa.References[fieldPos] = sym
-			c.ensureOnceType(sym)
+			c.fa.ensureOnceType(sym)
 			if sym.Type != nil {
 				return sym.Type
 			}
@@ -15124,7 +15188,7 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 		for real.Resolved != nil {
 			real = real.Resolved
 		}
-		c.ensureOnceType(real)
+		c.fa.ensureOnceType(real)
 		typeQualifiedField = tqTypeName != "" && real.Kind == SymbolField
 	}
 	if sym, ok := c.fa.References[fieldPos]; ok && sym.Type != nil && !typeQualifiedField {
@@ -15889,7 +15953,7 @@ func (c *checker) unwrapTryResult(ty Type, at, operand ast.Node) Type {
 	}
 	c.noteUnwrapped(at, "try", et.TypeArgs[0])
 	// A `try` contributes an early exit to the enclosing `try` boundary. Record
-	// it so an INFERRING boundary (concurrent block, lambda) can check its
+	// it so an INFERRING boundary (a lambda) can check its
 	// result against what the site propagates and resolve its error side. The
 	// FLAVOR is recorded for every operand — a `try` on an Option carries no
 	// error type but still constrains the boundary — and the error type only
@@ -15935,7 +15999,7 @@ func (c *checker) unwrapTryResult(ty Type, at, operand ast.Node) Type {
 //
 // Boundaries this deliberately does not police:
 //
-//   - an INFERRING boundary (`concurrent` block, lambda), signaled by a live
+//   - an INFERRING boundary (a lambda), signaled by a live
 //     `c.tryUnwinds` accumulator. resolveBoundaryErr owns those and applies
 //     the SAME three clauses from the other direction — against the result the
 //     body produced, because there is no declaration to check against.
@@ -16586,8 +16650,12 @@ func (c *checker) checkLitElem(pos *litPosition, item ast.Node, have Type) Type 
 // has an enum in it, or a named struct and the body holds an anonymous
 // struct literal. So the first arm that names the enum sets it for the bare
 // variants after it, `case c { .Less -> Format.Portrait  .Equal -> .Square }`
-// as `[Format.Portrait, .Square]`.
-func earlierArmsExpected(expected, have Type, body ast.Node) Type {
+// as `[Format.Portrait, .Square]`. An expected type that still holds a
+// callee's unsolved type parameter (a callback's `Reply<R, Int>`) takes
+// what have solves of them under the same rule, so the bare variant in
+// `if c then Reply{answer: Kind.Foo, ...} else {answer: .Bar, ...}` resolves
+// as it does with no expected type at all.
+func (c *checker) earlierArmsExpected(expected, have Type, body ast.Node) Type {
 	if have != nil && !isInfallibleLike(have) && unsolvedExpected(expected) &&
 		literalInType(have) && holdsNumberLiteral(valueExpr(body)) {
 		// A literal arm after a Byte, Float or Decimal one is one too
@@ -16596,17 +16664,31 @@ func earlierArmsExpected(expected, have Type, body ast.Node) Type {
 		// for it, as below: `if x > 1 then x else 0` is a Float.
 		return eraseSubtypes(have, 0)
 	}
-	if expected != nil || have == nil || isInfallibleLike(have) {
+	if have == nil || isInfallibleLike(have) {
 		return expected
 	}
-	if enumInType(have) || (structInType(have) && holdsAnonStructLit(valueExpr(body))) ||
-		(seqInType(have) && holdsUnnamedCollectionLit(valueExpr(body))) {
-		// A subtype the earlier arms gave is no rule for this one: a
-		// literal here is its base's, and the arms join at the nearest
-		// ancestor they share (subtypeJoin).
-		return eraseSubtypes(have, 0)
+	// open is an expected type the earlier arms may solve more of.
+	open := expected != nil && c.containsForeignTypeParam(expected) &&
+		!containsTypeVar(expected) && !containsTypeVar(have)
+	if expected != nil && !open {
+		return expected
 	}
-	return nil
+	if !enumInType(have) && !(structInType(have) && holdsAnonStructLit(valueExpr(body))) &&
+		!(seqInType(have) && holdsUnnamedCollectionLit(valueExpr(body))) {
+		return expected
+	}
+	// A subtype the earlier arms gave is no rule for this one: a literal
+	// here is its base's, and the arms join at the nearest ancestor they
+	// share (subtypeJoin).
+	have = eraseSubtypes(have, 0)
+	if expected == nil {
+		return have
+	}
+	subs := map[*TypeParam_]Type{}
+	if c.unifyInto(expected, have, subs) == nil && len(subs) > 0 {
+		return Substitute(expected, subs)
+	}
+	return expected
 }
 
 // seqInType reports whether ty holds a collection an unnamed literal takes
@@ -16697,6 +16779,12 @@ func structInType(ty Type) bool {
 // holdsAnonStructLit reports whether item is an anonymous struct literal
 // (`{a: 1}`) or holds one in a literal around it, not inside a lambda.
 func holdsAnonStructLit(item ast.Node) bool {
+	return holdsStructLit(item, false)
+}
+
+// holdsStructLit is holdsAnonStructLit counting, when named is true, a
+// literal with a type name (`Reply{...}`) too.
+func holdsStructLit(item ast.Node, named bool) bool {
 	found := false
 	ast.Inspect(item, func(n ast.Node) bool {
 		if found {
@@ -16706,7 +16794,7 @@ func holdsAnonStructLit(item ast.Node) bool {
 		case *ast.Lambda:
 			return false
 		case *ast.StructLit:
-			if v.TypeName == nil {
+			if v.TypeName == nil || named {
 				found = true
 				return false
 			}
@@ -18802,7 +18890,7 @@ func (c *checker) checkCaseWithScrutineeType(n *ast.Case, scrutineeTy Type, expe
 	// they prove (armFacts).
 	var earlier []subtypeFact
 	for _, branch := range n.Branches {
-		bodyTy := c.checkArm(n.Value, scrutineeTy, branch, &earlier, earlierArmsExpected(expected, resultTy, branch.Body))
+		bodyTy := c.checkArm(n.Value, scrutineeTy, branch, &earlier, c.earlierArmsExpected(expected, resultTy, branch.Body))
 		if bodyTy == nil {
 			continue
 		}
@@ -19582,7 +19670,7 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 			defer func() { c.iterBreakTy, c.iterStateless = prev, prevStateless }()
 		}
 		errsBefore := len(c.errors)
-		bodyTy := c.checkLambdaBody(n, expectedReturn, lambdaTailExpected(expectedReturn))
+		bodyTy := c.checkLambdaBody(n, expectedReturn, lambdaTailExpected(expectedReturn, n.Body))
 		if bodyTy == nil {
 			if len(c.errors) > errsBefore {
 				return nil // unknown, as checkLambda answers
@@ -19752,7 +19840,7 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 	}
 
 	errsBefore := len(c.errors)
-	bodyTy := c.checkLambdaBody(n, expectedReturn, lambdaTailExpected(expectedReturn))
+	bodyTy := c.checkLambdaBody(n, expectedReturn, lambdaTailExpected(expectedReturn, n.Body))
 	if bodyTy == nil {
 		if len(c.errors) > errsBefore {
 			return nil // unknown, as checkLambda answers
@@ -20011,8 +20099,8 @@ func (c *checker) checkStructLit(n *ast.StructLit, expected Type) Type {
 				}
 				if real.Kind == SymbolEnumVariant {
 					// An imported variant spelled bare
-					// (`import std::supervisors.Backoff.Exponential`, then
-					// `Exponential{}`): the literal builds the variant, as
+					// (`import shape.Shape.Circle`, then
+					// `Circle{}`): the literal builds the variant, as
 					// the qualified spelling does, not its constructor.
 					if et := enumOfVariantSymbol(real); et != nil {
 						return c.checkStructVariantLit(n, et, real.Name, st.Line, st.Col)
@@ -21572,13 +21660,13 @@ func (c *checker) lookupTypeOnceSymbol(typeName, name string) *Symbol {
 // the type symbol the checker recorded for the owner's own name, and its
 // public members answer. A bare owner (`Policy.secret`) may name a private
 // binding declared in this file, which spec §14 *Visibility* makes visible here.
-func (c *checker) ownerOnceSymbol(object ast.Node, name string) *Symbol {
+func (fa *FileAnalysis) ownerOnceSymbol(object ast.Node, name string) *Symbol {
 	switch o := object.(type) {
 	case *ast.FieldAccess:
 		if o.Field == nil {
 			return nil
 		}
-		owner := c.fa.References[Pos{Line: o.Field.Line, Col: o.Field.Col}]
+		owner := fa.References[Pos{Line: o.Field.Line, Col: o.Field.Col}]
 		for owner != nil && owner.Resolved != nil {
 			owner = owner.Resolved
 		}
@@ -21594,36 +21682,9 @@ func (c *checker) ownerOnceSymbol(object ast.Node, name string) *Symbol {
 			return member
 		}
 	case *ast.TypeIdent:
-		return c.fileTypeOnceSymbol(o.Name, name)
+		return fa.TypeOnces[o.Name][name]
 	}
 	return nil
-}
-
-// fileTypeOnceSymbol is the owner-level `once` this file declares in an
-// inherent `impl owner` block, public or private.
-func (c *checker) fileTypeOnceSymbol(owner, name string) *Symbol {
-	if c.ownTypeOnces == nil {
-		c.ownTypeOnces = map[string]map[string]*Symbol{}
-		for _, sym := range c.fa.Definitions {
-			if sym == nil || sym.Kind != SymbolOnce || sym.OwningType == "" {
-				continue
-			}
-			if _, ok := sym.Node.(*ast.OnceBinding); !ok {
-				continue
-			}
-			byName := c.ownTypeOnces[sym.OwningType]
-			if byName == nil {
-				byName = map[string]*Symbol{}
-				c.ownTypeOnces[sym.OwningType] = byName
-			}
-			// A redeclared `once` is an error; the first declared answers,
-			// whatever order the map yields them in.
-			if prior := byName[sym.Name]; prior == nil || earlierDeclaration(sym, prior) {
-				byName[sym.Name] = sym
-			}
-		}
-	}
-	return c.ownTypeOnces[owner][name]
 }
 
 func (c *checker) sameOwnerBareCallType(ident *ast.Ident) (Type, bool) {

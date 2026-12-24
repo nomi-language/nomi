@@ -102,8 +102,7 @@ type EffectCall struct {
 	// Callee is what the code at Site calls: a std function, or the
 	// crossing itself.
 	Callee string
-	// Crossing is a crossing into Go the call leads to, or "" for a boot's
-	// Startup.
+	// Crossing is a crossing into Go the call leads to.
 	Crossing string
 	// Edge is how the code at Site reaches Callee.
 	Edge Edge
@@ -137,7 +136,7 @@ func (e *EffectError) Error() string {
 		}
 		b.WriteString(c.Site + ": " + effects.Message("this program has", c.Name, "the host", "", c.Allowed))
 		b.WriteString("\n" + c.Site + ": help: " + vm.ReachText(c.Chain, c.Edge, c.Callee))
-		b.WriteString("\n" + c.Site + ": help: " + effects.HostAddHint(add, c.list.via) + ", or " + effects.RemoveHint(c.Edge == vm.EdgeBoot))
+		b.WriteString("\n" + c.Site + ": help: " + effects.HostAddHint(add, c.list.via) + ", or " + effects.RemoveHint)
 	}
 	return b.String()
 }

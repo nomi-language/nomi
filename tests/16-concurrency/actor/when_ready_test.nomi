@@ -1,12 +1,12 @@
-// std/actors: a call whose function answers `Wait`. A caller waits until
-// its function finds what it needs in the actor's state and answers
+// std/actors: `Actor.wait`, whose function answers `Wait`. A caller waits
+// until its function finds what it needs in the actor's state and answers
 // `Ready`. Each change tries every caller waiting, the oldest first, and
-// starts again from the oldest after one changes the value.
+// starts again from the oldest after one is answered.
 import
     std::actors.{self, Actor}
     std::actors.Turn.{Ready, Wait}
     std::duration.Duration
-    std::tasks.{Scope, Task}
+    std::tasks.Task
     std::testing.Clock
     std::timer
 end
@@ -20,12 +20,17 @@ fn take(
     served: Actor<List<String>>,
     name:   String,
 ) -> Result<String, actors.Error>
-    got = Actor.get_and_update(desk, fn keys ->
+    got = Actor.wait(desk, fn keys ->
         _ = Actor.send(tries, fn n -> n + 1)
-        if List.contains?(keys, key) then Ready((key, List.remove(keys, key))) else Wait
+
+        if List.contains?(keys, key) then
+            Ready({reply: key, new_state: List.remove(keys, key)})
+        else
+            Wait
+        end
     end)
 
-    _ = Actor.update(served, fn names -> Ready([..names, name]))
+    _ = Actor.update(served, fn names -> [..names, name])
     got
 end
 
@@ -37,12 +42,17 @@ struct Desk
     served: Actor<List<String>>
 end
 
-fn desk(scope: Scope, keys: List<String>) -> Desk
+fn desk(scope: ConcurrentScope, keys: List<String>) -> Desk
     Desk{keys: Actor.new(scope, keys), tries: Actor.new(scope, 0), served: Actor.new(scope, [])}
 end
 
 // Starts a caller that waits for `key`, and lets it arrive.
-fn waiting(scope: Scope, at: Desk, key: String, name: String) -> Task<Result<String, actors.Error>>
+fn waiting(
+    scope: ConcurrentScope,
+    at:    Desk,
+    key:   String,
+    name:  String,
+) -> Task<Result<String, actors.Error>>
     caller = Task.spawn(scope, fn -> take(at.keys, key, at.tries, at.served, name))
     // A sleep ends once every task waits, so the call has arrived.
     timer.sleep(Duration.milliseconds(1))
@@ -52,20 +62,20 @@ end
 // The attempts run so far. The desk has run what was sent before, and the
 // attempts' counts were sent to `tries` before it answered.
 fn tries(at: Desk) -> Result<Int, actors.Error>
-    _ = Actor.get(at.keys, fn _ -> Ready(Unit))
-    Actor.get(at.tries, fn n -> Ready(n))
+    _ = Actor.get(at.keys, fn _ -> Unit)
+    Actor.get(at.tries, fn n -> n)
 end
 
 fn served(at: Desk) -> Result<List<String>, actors.Error>
-    Actor.get(at.served, fn names -> Ready(names))
+    Actor.get(at.served, fn names -> names)
 end
 
-// Waits until `key` is in the desk, and answers it without taking it. Each
-// attempt is counted in `tries`.
+// Waits until `key` is in the desk, and answers it without taking it: it
+// hands the keys back. Each attempt is counted in `tries`.
 fn look(at: Desk, key: String) -> Result<String, actors.Error>
-    Actor.get(at.keys, fn keys ->
+    Actor.wait(at.keys, fn keys ->
         _ = Actor.send(at.tries, fn n -> n + 1)
-        if List.contains?(keys, key) then Ready(key) else Wait
+        if List.contains?(keys, key) then Ready({reply: key, new_state: keys}) else Wait
     end)
 end
 
@@ -88,7 +98,7 @@ group "callers that wait"
                 at = desk(scope, [])
                 caller = waiting(scope, at, "a", "first")
                 _ = Actor.send(at.keys, fn keys -> [..keys, "b", "a"])
-                (Task.await(caller), Actor.get(at.keys, fn keys -> Ready(keys)))
+                (Task.await(caller), Actor.get(at.keys, fn keys -> keys))
             end
 
         assert got == Ok("a")
@@ -121,9 +131,9 @@ group "callers that wait"
 
                 // Takes "y" and leaves an "x" in its place.
                 swapper = Task.spawn(scope, fn ->
-                    Actor.update(at.keys, fn keys ->
+                    Actor.wait(at.keys, fn keys ->
                         if List.contains?(keys, "y") then
-                            Ready([..List.remove(keys, "y"), "x"])
+                            Ready({reply: Unit, new_state: [..List.remove(keys, "y"), "x"]})
                         else
                             Wait
                         end
@@ -157,11 +167,11 @@ group "callers that wait"
                 arrived = tries(at)
                 third = waiting(scope, at, "c", "third")
                 one_more = tries(at)
-                _ = Actor.get(at.keys, fn keys -> Ready(keys))
+                _ = Actor.get(at.keys, fn keys -> keys)
                 after_get = tries(at)
 
                 _ = Actor.update(at.keys, fn keys ->
-                    Ready([..keys, must String.to_int("none") |> Int.to_string()])
+                    [..keys, must String.to_int("none") |> Int.to_string()]
                 end)
 
                 after_trap = tries(at)
@@ -186,7 +196,7 @@ group "callers that wait"
                 end)
 
                 _ = Actor.send(at.keys, fn keys -> [..keys, "a"])
-                (gave_up, Actor.get(at.keys, fn keys -> Ready(keys)))
+                (gave_up, Actor.get(at.keys, fn keys -> keys))
             end
 
         assert gave_up is Err(_)
@@ -222,9 +232,9 @@ group "callers that wait"
                 at = desk(scope, [])
 
                 broken = Task.spawn(scope, fn ->
-                    Actor.get_and_update(at.keys, fn keys ->
+                    Actor.wait(at.keys, fn keys ->
                         if List.contains?(keys, "a") then
-                            Ready((must String.to_int("none"), keys))
+                            Ready({reply: must String.to_int("none"), new_state: keys})
                         else
                             Wait
                         end
@@ -233,13 +243,13 @@ group "callers that wait"
 
                 timer.sleep(Duration.milliseconds(1))
                 fine = waiting(scope, at, "a", "fine")
-                sender = Actor.update(at.keys, fn _ -> Ready(["a"]))
+                sender = Actor.update(at.keys, fn _ -> ["a"])
 
                 (
                     Task.await(broken),
                     Task.await(fine),
                     sender,
-                    Actor.get(at.keys, fn keys -> Ready(keys)),
+                    Actor.get(at.keys, fn keys -> keys),
                 )
             end
 
@@ -271,21 +281,21 @@ group "callers that wait"
 
                 caller = Task.spawn(scope, fn ->
                     timer.with_timeout(Duration.seconds(30), fn ->
-                        Actor.get(keys, fn held ->
+                        Actor.wait(keys, fn held ->
                             // The open actor answers after a second, so the
                             // attempt waits for it each time it runs.
                             open? = must Actor.get(open, fn flag ->
                                 timer.sleep(Duration.seconds(1))
-                                Ready(flag)
+                                flag
                             end)
 
-                            if open? then Ready(held) else Wait
+                            if open? then Ready({reply: held, new_state: held}) else Wait
                         end)
                     end)
                 end)
 
                 timer.sleep(Duration.seconds(5))
-                _ = Actor.update(open, fn _ -> Ready(True))
+                _ = Actor.update(open, fn _ -> True)
                 _ = Actor.send(keys, fn _ -> ["a"])
                 Task.await(caller)
             end
@@ -293,14 +303,14 @@ group "callers that wait"
         assert got == Ok(Ok(["a"]))
     end
 
-    test "a get waits until a change makes its value ready, and takes nothing"
+    test "a read waits until a change makes its value ready, and takes nothing"
         (got, left) =
             concurrent scope
                 at = desk(scope, [])
                 looker = Task.spawn(scope, fn -> look(at, "a"))
                 timer.sleep(Duration.milliseconds(1))
                 _ = Actor.send(at.keys, fn keys -> [..keys, "a"])
-                (Task.await(looker), Actor.get(at.keys, fn keys -> Ready(keys)))
+                (Task.await(looker), Actor.get(at.keys, fn keys -> keys))
             end
 
         assert got == Ok("a")
@@ -313,20 +323,22 @@ group "callers that wait"
                 budget = Actor.new(scope, 1)
 
                 spender = Task.spawn(scope, fn ->
-                    Actor.update(budget, fn n -> if n >= 3 then Ready(n - 3) else Wait)
+                    Actor.wait(budget, fn n ->
+                        if n >= 3 then Ready({reply: Unit, new_state: n - 3}) else Wait
+                    end)
                 end)
 
                 timer.sleep(Duration.milliseconds(1))
                 _ = Actor.send(budget, fn n -> n + 1)
                 _ = Actor.send(budget, fn n -> n + 4)
-                (Task.await(spender), Actor.get(budget, fn n -> Ready(n)))
+                (Task.await(spender), Actor.get(budget, fn n -> n))
             end
 
         assert spent == Ok(Unit)
         assert left == Ok(3)
     end
 
-    test "a waiting get that is answered tries no other caller again"
+    test "a waiting read that is answered tries the other callers again"
         (before, after, got) =
             concurrent scope
                 at = desk(scope, [])
@@ -335,8 +347,9 @@ group "callers that wait"
                 timer.sleep(Duration.milliseconds(1))
                 before = tries(at)
                 // The change tries the taker, which still waits, and then the
-                // looker, which is answered. Its answer changes nothing, so
-                // the taker is not tried again.
+                // looker, which is answered with the keys it was given. An
+                // answered call gives the next state, so the taker is tried
+                // again.
                 _ = Actor.send(at.keys, fn keys -> [..keys, "a"])
                 got = Task.await(looker)
                 after = tries(at)
@@ -346,7 +359,7 @@ group "callers that wait"
             end
 
         assert before == Ok(2)
-        assert after == Ok(4)
+        assert after == Ok(5)
         assert got == Ok("a")
     end
 
@@ -354,16 +367,16 @@ group "callers that wait"
         (crashed, left) =
             concurrent scope
                 count = Actor.new(scope, 5)
-                crashed = Actor.get(count, fn n -> Ready(n + must String.to_int("none")))
+                crashed = Actor.get(count, fn n -> n + must String.to_int("none"))
                 _ = Actor.send(count, fn n -> n + 1)
-                (crashed, Actor.get(count, fn n -> Ready(n)))
+                (crashed, Actor.get(count, fn n -> n))
             end
 
         assert Err(actors.Error.Trapped(_)) = crashed
         assert left == Ok(6)
     end
 
-    test "a waiting get that is canceled leaves the actor serving others"
+    test "a waiting read that is canceled leaves the actor serving others"
         (gave_up, got, left) =
             concurrent scope
                 at = desk(scope, [])
@@ -374,7 +387,7 @@ group "callers that wait"
 
                 _ = Actor.send(at.keys, fn keys -> [..keys, "a"])
                 got = take(at.keys, "a", at.tries, at.served, "after")
-                (gave_up, got, Actor.get(at.keys, fn keys -> Ready(keys)))
+                (gave_up, got, Actor.get(at.keys, fn keys -> keys))
             end
 
         assert gave_up is Err(_)

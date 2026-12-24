@@ -21,7 +21,7 @@ var appUsesFiles = map[string]string{
 		"pub fn taxed(n: Int) -> Int\n    n + n * App.tax_rate / 100\nend\n\n" +
 		"pub fn total(n: Int) -> Int\n    taxed(n) + 1\nend\n",
 	"main.nomi": "import\n    std::fs\n    std::io\n    app.App\n    pricing\nend\n\n" +
-		"pub fn boot() -> Result<App, String>\n    Ok(App{tax_rate: 20, label: \"shop\"})\nend\n\n" +
+		"pub fn boot(_startup: Startup) -> Result<App, String>\n    Ok(App{tax_rate: 20, label: \"shop\"})\nend\n\n" +
 		"fn summary(n: Int) -> String\n    \"${pricing.total(n)}\"\nend\n\n" +
 		"fn report(n: Int) -> String\n    notes = fs.read_text(\"notes.txt\") |> Result.with_default(\"\")\n    \"${App.label} ${summary(n)} ${notes}\"\nend\n\n" +
 		"fn plain(n: Int) -> Int\n    n * 2\nend\n\n" +
@@ -47,7 +47,7 @@ func checkAppUses(t *testing.T, s *Server, c *rpcClient, dir string) {
 	waitReachAt(t, s, c, mainURI, main, "main()", "Has effects: `std::fs`, `std::io`.", both)
 	waitReachAt(t, s, c, mainURI, main, "plain(n: Int")
 	waitReachAt(t, s, c, mainURI, main, "plain(2)")
-	waitReachAt(t, s, c, mainURI, main, "boot()")
+	waitReachAt(t, s, c, mainURI, main, "boot(_startup")
 	waitReachAt(t, s, c, pricingURI, pricing, "total(n: Int", taxRate)
 	waitReachAt(t, s, c, pricingURI, pricing, "taxed(n) +", taxRate)
 	waitReachAt(t, s, c, pricingURI, pricing, "taxed(n: Int", taxRate)

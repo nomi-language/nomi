@@ -11,12 +11,12 @@ import
 end
 
 group "the shop"
-    boot main.boot()
+    boot main.boot(Startup.new())
 
     // Each test gets a fresh in-memory database with the shop's schema,
-    // under the app's supervisor.
+    // under the program's scope.
     setup begin
-        db = try sqlite.memory(App.workers)
+        db = try sqlite.memory(App.scope)
         defer sql.close_quietly(db)
         try sqlkit.migrate(db, schema.migrations)
         db

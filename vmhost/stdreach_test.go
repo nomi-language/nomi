@@ -9,17 +9,16 @@ func TestRun_ReachableStdBodiesRun(t *testing.T) {
 	cases := []struct {
 		name, src, want string
 	}{
-		{"Backoff's Debug and its defaulted variant", `import std::io
-import std::duration.{Duration}
-import std::supervisors.{Backoff}
+		{"Redirects' Debug and its defaulted variant", `import std::io
+import std::http.{Redirects}
 
 fn main()
-  a: Backoff = Backoff.Exponential{}
-  b: Backoff = Backoff.Exponential{max_restarts: 3, max_elapsed: Duration.minutes(1)}
+  a: Redirects = Redirects.Follow{}
+  b: Redirects = Redirects.Follow{max: 3}
   io.inspect(a)
   io.print(Debug.inspect(b))
 end
-`, "Exponential{max_restarts: 10, max_elapsed: 15m}\nExponential{max_restarts: 3, max_elapsed: 1m}\n"},
+`, "Follow{max: 10}\nFollow{max: 3}\n"},
 		{"Range.from and Range.naturals as function values", `import std::io
 
 fn main()

@@ -285,17 +285,6 @@ type payload struct {
 	k    kind
 	// deflt is a struct-shaped variant field's default, or nil.
 	deflt ast.Node
-	// stdDeflt is the value filling this field when a literal omits it, or
-	// nil.
-	//
-	// The other half of `deflt`, and the two are exclusive: `deflt` is the
-	// declaring file's Nomi expression, lowered in the gen that constructs the
-	// value, and this is an rt constant a std enum's spec states
-	// (stdEnumFieldSpec.deflt). A SHARED def needs this one, because a std
-	// enum's *typeDef is process-wide and has no gen to lower Nomi source in,
-	// which is the reason stdenum.go's payloadStructScalar rejects a
-	// defaulted std field outright.
-	stdDeflt *int64
 	// slot indexes typeDef.slots, or is -1 for a payload of Unit or of a
 	// marker, which is stored nowhere at all (irSlotlessPayload).
 	slot int

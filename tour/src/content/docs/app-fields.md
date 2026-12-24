@@ -1,6 +1,6 @@
 ---
-title: "App Fields & Defer"
-description: "Give a whole program settings and services through app fields, replace one for part of the program with `with`, and clean up with `defer`."
+title: "App Fields"
+description: "Give a whole program settings and services through app fields, replace one for part of the program with `with`, and test code that reads them."
 ---
 
 A program can define a function named `boot`. It builds a struct that holds
@@ -17,7 +17,7 @@ struct App
     port: Int
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{port: 8080})
 end
 
@@ -36,17 +36,23 @@ A `boot` that cannot fail still returns `Result`, so adding a step that can
 fail later does not change its signature, and `try` works in its body. A
 `boot` that returns the struct without a `Result` is a compile error.
 
-`boot` goes in the same file as `main`. This `boot` takes no parameter. To
-read the environment or the command-line arguments, declare
-`fn boot(startup: Startup)` instead. `startup.env` is a
-`Map<String, String>` of environment variables, read with
-`Map.get(startup.env, "APP_ENV")`. `startup.args` is a `List<String>` of the
-arguments. `Startup` is available everywhere, so you don't import it.
+`boot` goes in the same file as `main`, and it always takes one parameter,
+`startup: Startup`. This `boot` has no use for it, so the name starts with an
+underscore. Three functions read what it holds:
+
+- `Startup.env(startup)` is a `Map<String, String>` of the environment
+  variables. Read one with `Map.get(Startup.env(startup), "APP_ENV")`.
+- `Startup.args(startup)` is a `List<String>` of the command-line arguments.
+- `Startup.scope(startup)` is the `ConcurrentScope` where a program starts
+  work that lasts as long as it runs, such as background tasks.
+  [Background Work](/background-work/) covers it.
+
+`Startup` and `ConcurrentScope` are available everywhere, so you don't import
+them.
 
 App fields can't be read until `boot` has returned. So `boot` builds the
-struct from its `startup` parameter, if it has one, and from the functions it
-calls. If a helper builds part of the struct, pass it what it needs from
-`startup`.
+struct from `startup` and from the functions it calls. If a helper builds
+part of the struct, pass it what it needs from `startup`.
 
 The struct's fields are the app fields, with the same types. Here,
 `port: Int` makes `App.port` an `Int`. You can name the struct `App`,
@@ -74,69 +80,50 @@ field, build an updated copy of it:
 `with App.database = {..App.database, host: "localhost"}`.
 
 ```nomi-run
-import
-    std::log.{self, Logger}
-    std::log::testing
-end
+import std::io
 
 struct App
-    logger: Logger
+    greeting: String
 end
 
-fn boot() -> Result<App, String>
-    Ok(App{logger: Logger.text(min: .Warn)})
+fn boot(_startup: Startup) -> Result<App, String>
+    Ok(App{greeting: "hello"})
 end
 
 fn main()
-    greet("World")
+    greet("Ada")
+    whisper("Ben")
+    greet("Cy")
 end
 
 fn greet(name: String)
-    log.info(App.logger, "hello", [log.string("name", name)])
+    io.print("${App.greeting}, ${name}")
 end
 
-fn audit_greet(name: String)
-    with App.logger = Logger.with_fields(App.logger, [log.bool("audit", True)])
+fn whisper(name: String)
+    with App.greeting = "psst"
     greet(name)
-end
-
-group "greetings"
-    boot boot()
-
-    test "only the audited greeting carries the audit field"
-        got = testing.run(fn logger ->
-            with App.logger = logger
-            greet("World")
-            audit_greet("Alice")
-            greet("Bob")
-        end)
-
-        fields = Iter.map(got.records, fn record -> record.fields) |> Iter.to_list()
-
-        assert fields == [
-            [log.string("name", "World")],
-            [log.bool("audit", True), log.string("name", "Alice")],
-            [log.string("name", "Bob")],
-        ]
-    end
 end
 ```
 <!-- expect
-ok greetings / only the audited greeting carries the audit field
-test result: ok. 1 passed, 0 failed
+hello, Ada
+psst, Ben
+hello, Cy
 -->
+
+`whisper` replaces the greeting and calls `greet`, which reads the new one.
+`whisper` changed nothing for anyone else: the third line greets Cy with
+"hello" again.
 
 When the block ends, the field gets its old value back. This happens however
 the block ends: at its last line, through `return`, or through a `try`. So a
 function you call can't change the fields you see.
 
 To replace a field for only part of a function, move that part into a
-function of its own, as `audit_greet` does here.
+function of its own, as `whisper` is here.
 
-The app's [`std::log`](/reference/log/) `Logger` writes warnings and errors.
-The test replaces it with a `std::log::testing` recorder, which keeps every record
-as a value, so it can check that only Alice's greeting carries the `audit`
-field.
+The most common use is in a test, which replaces a real service with a fake
+one ([Testing code that reads app fields](#testing-code-that-reads-app-fields)).
 
 A closure keeps the app fields in force where it is made, and runs under
 them wherever it is called, as it keeps any other value it uses. So a
@@ -150,7 +137,7 @@ struct App
     greeting: String
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{greeting: "hello"})
 end
 
@@ -188,7 +175,7 @@ end
 ```
 
 Every call under it sees the new value, and so does every task started
-there, in a `concurrent` block or on a task pool. When `handle` ends,
+there, in a `concurrent` block or on the program's scope. When `handle` ends,
 the field is back to what it was.
 
 <div class="tour-details">
@@ -238,7 +225,7 @@ struct Shop
     tax_percent: Int
 end
 
-fn boot() -> Result<Shop, String>
+fn boot(_startup: Startup) -> Result<Shop, String>
     Ok(Shop{tax_percent: 8})
 end
 
@@ -261,97 +248,11 @@ dbg line 11: Shop.tax_percent = 8
 `tax_free_total` works with a tax of 0, and `main` still reads 8 after the
 call returns.
 
-## `defer` runs block-scoped cleanup
-
-`defer` runs a call when the block it is in ends. Several deferred calls run
-in reverse order, last one first:
-
-```nomi-run
-import std::io
-
-fn main()
-    begin
-        io.print("open notes")
-        defer io.print("close notes")
-        io.print("open log")
-        defer io.print("close log")
-        io.print("body")
-    end
-
-    io.print("after the block")
-end
-```
-<!-- expect
-open notes
-open log
-body
-close log
-close notes
-after the block
--->
-
-`close log` runs before `close notes`, the reverse of the order they were
-deferred in. Both run when the inner block ends, before the line after it.
-
-Opening something can fail. When it returns a `Result`, open it with `try`
-and then defer the cleanup:
-
-```nomi
-notes = try fs.open("notes.txt")
-
-defer Reader.close_quietly(notes)
-```
-
-If opening fails, the `try` returns before the `defer` line runs, so there is
-nothing to close. Calls deferred earlier in the block still run.
-[Files](/files/#streams) has more on closing files.
-
-A function that opens something and returns it can't defer the close, since
-the caller still needs it. `defer on error` runs its call only if the
-function fails after that line, through a `try`, a `return` of `Err` or
-`None`, or a trap:
-
-```nomi
-fn open(owner: ActorOwner, path: String) -> Result<SqliteStore, sql.Error>
-    conn = try sqlite.open(owner, path)
-    defer on error sql.close_quietly(conn)
-    _ = try Conn.exec(conn, Sql"CREATE TABLE IF NOT EXISTS notes (body TEXT)")
-    Ok(SqliteStore{conn:})
-end
-```
-
-The checker holds these rules for every resource. An opened value that is
-neither released by a `defer` nor returned is an error. So is a `try` between
-opening a value and handing it on, with nothing that releases it on that
-path, and a path that returns normally without the value, such as
-`return Ok(None)`, unless it calls the release first. A value that a plain `defer` releases can't leave
-its block, since it is closed by the time anything outside sees it.
-[Files](/files/#streams) shows the errors.
-
-<div class="tour-details">
-<p class="tour-details-label">Fine print</p>
-
-- The function and its arguments are evaluated on the `defer` line, with
-  the app fields in force there. Only the call waits.
-- The deferred call must return `Unit`, so it can't report a failure. A
-  cleanup that can fail handles it inside, as `Reader.close_quietly` does.
-- Every way out of the block runs it: the end, `return`, `break`,
-  `continue`, a `try` and a trap. A deferred call that traps doesn't stop the
-  others or hide the failure that ended the block.
-- A `defer` in a lambda runs when that call of the lambda ends, so one in
-  an `Iter` callback runs once per round.
-- A pending `defer` turns a tail call into an ordinary call
-  ([Recursion and tail calls](/iteration-and-loops/#recursion-and-tail-calls)).
-
-Spec: [`defer`](/spec/statements-and-control-flow/#defer),
-[Cleanup and boot failure](/spec/program-execution/#cleanup-and-boot-failure).
-
-</div>
-
 ## Cleanup and failure in `boot`
 
-A `defer` written directly in the body of the program's `boot` runs after
-`main` and the tasks it owns have finished. In a test, a `defer` in `boot`
+A [`defer`](/defer/) written directly in the body of the program's `boot` runs after
+`main` has returned and the program's background work has stopped
+([Shutdown](/background-work/#shutdown)). In a test, a `defer` in `boot`
 runs when that test finishes. A `defer` inside a function `boot` calls, or
 inside a nested block, runs when that function or block ends, as usual. So
 if a helper opens something and returns it, `boot` must defer its cleanup.
@@ -384,7 +285,7 @@ fn main()
 end
 
 fn setting(startup: Startup, key: String) -> Result<String, String>
-    case Map.get(startup.env, key)
+    case Map.get(Startup.env(startup), key)
         Some(value) -> Ok(value)
         None        -> Err("${key} is not set")
     end
@@ -416,11 +317,12 @@ struct Config
 end
 
 fn boot(startup: Startup) -> Result<Config, String>
-    deployment = Map.get(startup.env, "NOMI_ENV") |> Option.with_default("dev")
+    deployment = Map.get(Startup.env(startup), "NOMI_ENV") |> Option.with_default("dev")
     configured = configure(deployment)
 
     database_url =
-        Map.get(startup.env, "DATABASE_URL") |> Option.with_default(configured.database_url)
+        Map.get(Startup.env(startup), "DATABASE_URL")
+        |> Option.with_default(configured.database_url)
 
     Ok({..configured, database_url:})
 end
@@ -448,7 +350,7 @@ hidden mapping from the environment to the struct.
 
 A group's `boot` line passes the `Startup` it builds, not the real
 environment, so a test picks the test settings with
-`boot boot(Startup{env: {"NOMI_ENV" => "test"}})`
+`boot boot(Startup.new(env: {"NOMI_ENV" => "test"}))`
 ([Testing code that reads app fields](#testing-code-that-reads-app-fields)).
 `nomi test` also sets `NOMI_ENV` to `test` in its own environment unless it
 is already set, which a program the tests start sees.
@@ -456,8 +358,9 @@ is already set, which a program the tests start sees.
 ## Testing code that reads app fields
 
 Code that reads app fields, such as `Config.env`, needs a `boot` to run. In
-a test, the group calls `boot` on a `boot` line, passing a `Startup` if
-`boot` takes one. Code that reads no app field needs no `boot` line.
+a test, the group calls `boot` on a `boot` line and passes it a `Startup`
+from `Startup.new`. Each test gets a scope of its own, which that `Startup`
+carries. Code that reads no app field needs no `boot` line.
 [Testing](/testing/#groups-and-setup) covers groups, `setup` and the order
 they run in for each test.
 
@@ -469,7 +372,7 @@ struct Config
 end
 
 fn boot(startup: Startup) -> Result<Config, String>
-    Ok(Config{env: Map.get(startup.env, "APP_ENV") |> Option.with_default("dev")})
+    Ok(Config{env: Map.get(Startup.env(startup), "APP_ENV") |> Option.with_default("dev")})
 end
 
 fn main()
@@ -477,7 +380,7 @@ fn main()
 end
 
 group "app-backed behavior"
-    boot boot(Startup{env: {"APP_ENV" => "test"}})
+    boot boot(Startup.new(env: {"APP_ENV" => "test"}))
 
     test "reads the booted field"
         assert Config.env == "test"
@@ -497,13 +400,11 @@ test result: ok. 2 passed, 0 failed
 -->
 
 The tests here are in the same file as `main`, so the `boot` line calls
-`boot` by its bare name. `Startup`'s fields are empty unless you set them, so
-the group sets only `env`.
+`boot` by its bare name. `Startup.new`'s `env` and `args` are empty unless you
+pass them, so the group passes only `env`.
 
-Most tests need no startup input. If `boot` reads none, it takes no
-parameter, and groups write `boot boot()`. If `boot` does read startup input,
-give its parameter a default. Then a group that needs no input writes
-`boot boot()`, and the others pass the inputs they want:
+Most tests need no startup input. Their group writes
+`boot boot(Startup.new())`, and the others pass the inputs they want:
 
 ```nomi-run
 import std::io
@@ -512,8 +413,8 @@ struct Config
     verbose: Bool
 end
 
-fn boot(startup: Startup = Startup{}) -> Result<Config, String>
-    Ok(Config{verbose: "-v" in startup.args})
+fn boot(startup: Startup) -> Result<Config, String>
+    Ok(Config{verbose: "-v" in Startup.args(startup)})
 end
 
 fn main()
@@ -521,7 +422,7 @@ fn main()
 end
 
 group "quiet by default"
-    boot boot()
+    boot boot(Startup.new())
 
     test "takes no arguments"
         assert Config.verbose == False
@@ -529,7 +430,7 @@ group "quiet by default"
 end
 
 group "verbose"
-    boot boot(Startup{args: ["-v"]})
+    boot boot(Startup.new(args: ["-v"]))
 
     test "reads -v"
         assert Config.verbose
@@ -543,8 +444,8 @@ ok verbose / reads -v
 test result: ok. 2 passed, 0 failed
 -->
 
-When the program itself runs, `boot` still gets the real arguments. The
-default is used only by a `boot` line that passes nothing. To run the same
+When the program itself runs, `boot` gets the real environment and
+arguments. Only a test can call `Startup.new`. To run the same
 tests under several boots, put the group's lines in a `subtests` block
 ([Testing](/testing/#subtests-in-a-group)).
 
@@ -562,7 +463,7 @@ import
 end
 
 group "welcome email"
-    boot server.boot(test_support.startup())
+    boot server.boot(Startup.new(env: test_support.env()))
 
     setup begin
         with App.mailer = FakeMailer
@@ -575,10 +476,8 @@ group "welcome email"
 end
 ```
 
-Here `test_support.startup()` builds the inputs this group needs. If
-`server.nomi` declares
-`fn boot(startup: Startup = Startup{}) -> Result<App, String>`, a group
-that needs no input writes `boot server.boot()`.
+Here `test_support.env()` returns the variables this project's tests boot
+with.
 
 ### A boot that fails
 
@@ -590,7 +489,7 @@ the test ends.
 
 ```nomi
 group "without a database path"
-    boot server.boot(Startup{})
+    boot server.boot(Startup.new())
 
     test "never gets this far"
         assert server.ready?()
@@ -604,14 +503,14 @@ If `server.boot` returns `Err("DATABASE_PATH is not set")` for an empty
 ```console
 FAIL server_test.nomi :: without a database path / never gets this far
   line 2: test returned early
-    boot server.boot(Startup{})
+    boot server.boot(Startup.new())
     returned:
       Err("DATABASE_PATH is not set")
 ```
 
 To test how `boot` fails, call it in the test like any function and assert
 on the `Result` it returns. A call in a test publishes no app fields, and
-what `boot` starts, its cleanup and background work, ends with the test.
+what `boot` starts on `Startup.scope(startup)` ends with the test.
 
 ```nomi-run
 import std::io
@@ -621,9 +520,9 @@ struct App
 end
 
 fn boot(startup: Startup) -> Result<App, String>
-    store = Map.get(startup.env, "STORE") |> Option.with_default("memory")
+    store = Map.get(Startup.env(startup), "STORE") |> Option.with_default("memory")
 
-    if store == "postgres" and not ("DATABASE_URL" in startup.env) then
+    if store == "postgres" and not ("DATABASE_URL" in Startup.env(startup)) then
         return Err("STORE=postgres needs DATABASE_URL")
     end
 
@@ -635,7 +534,7 @@ fn main()
 end
 
 test "postgres without a URL stops the program"
-    startup = Startup{env: {"STORE" => "postgres"}}
+    startup = Startup.new(env: {"STORE" => "postgres"})
     assert boot(startup) is Err("STORE=postgres needs DATABASE_URL")
 end
 ```
@@ -648,5 +547,4 @@ test result: ok. 1 passed, 0 failed
 Only a test and a group's `boot` line can call an entry's `boot`. Anywhere
 else, a call of it, or a use of it as a value, is an error.
 
-[Input & Output](/input-and-output/) is next. It prints, reads input and
-sets the exit status.
+[Concurrency](/concurrency/) is next. It runs several tasks at once.

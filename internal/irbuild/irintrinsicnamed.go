@@ -25,7 +25,7 @@ func (bl *irScalarBuilder) namedIntrinsic(t *ast.Call, fa *ast.FieldAccess) bool
 		return false
 	}
 	switch arm, _ := bl.g.intrinsicArm(t); arm {
-	case armTask, armOwner, armReader:
+	case armTask, armScope, armReader:
 		return true
 	}
 	return false
@@ -65,8 +65,8 @@ func (bl *irScalarBuilder) namedIntrinsicCall(t *ast.Call, fa *ast.FieldAccess) 
 	names := make([]string, len(params))
 	for i, p := range params {
 		if p.Destructure != nil {
-			// namedIntrinsic answers only std's Task, Slot, Scope,
-			// Supervisor and Reader functions, none
+			// namedIntrinsic answers only std's Task, Slot, Owner
+			// and Reader functions, none
 			// of which takes a destructuring parameter.
 			panic("irbuild: a named intrinsic with a destructuring parameter: " + fa.Field.Name)
 		}

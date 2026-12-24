@@ -150,6 +150,8 @@ func TestHover_ContextualKeywords(t *testing.T) {
 			[]string{"An open default of an interface"}, nil},
 		{"concurrent", "fn main()\n  x = ▮concurrent scope\n    1\n  end\n  io.inspect(x)\nend\n",
 			[]string{"opens a task scope", "/concurrency/"}, nil},
+		{"return in a concurrent block", "fn five() -> Int\n  concurrent _scope\n    ▮return 5\n  end\nend\n",
+			[]string{"return value: Int", "Leaves `fn five` with `value`"}, nil},
 		{"when before a guard", "fn f(n: Int) -> Int\n  case n\n    k ▮when k > 1 -> k\n    _ -> 0\n  end\nend\n",
 			[]string{"```nomi\nPattern when condition -> body\n```", "A guard"}, nil},
 	})

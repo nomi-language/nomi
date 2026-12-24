@@ -135,14 +135,14 @@ func (fa *FileAnalysis) leaves(stmt ast.Node, traps bool) exitSet {
 	return 0
 }
 
-// leavingRegion answers how n leaves when n is itself what leaves, and 0
-// when it is not: a `return`, `break` or `continue`, an `unreachable` when
-// traps is set, an `Iter.loop` that never breaks, a block holding a
-// statement that leaves, an `if` with an `else` whose every branch leaves,
-// or a `case` whose every arm does. Whether a statement or a branch inside
-// it leaves is leaves's answer. leaves and AlwaysExits call it, and the
-// unreachable-code rule to tell a region from a statement that leaves
-// through an operand.
+// leavingRegion answers how n leaves when n is itself what leaves, and 0 when
+// it is not: a `return`, `break` or `continue`, an `unreachable` when traps is
+// set, an `Iter.loop` that never breaks, a block holding a statement that
+// leaves, a `concurrent` block whose body does, an `if` with an `else` whose
+// every branch leaves, or a `case` whose every arm does. Whether a statement
+// or a branch inside it leaves is leaves's answer. leaves and AlwaysExits call
+// it, and the unreachable-code rule to tell a region from a statement that
+// leaves through an operand.
 func (fa *FileAnalysis) leavingRegion(n ast.Node, traps bool) exitSet {
 	if es, ok := n.(*ast.ExprStmt); ok {
 		n = es.Expr
@@ -161,6 +161,10 @@ func (fa *FileAnalysis) leavingRegion(n ast.Node, traps bool) exitSet {
 	case *ast.Call:
 		if fa.NeverReturns(s) {
 			return exitNever
+		}
+	case *ast.ConcurrentBlock:
+		if s != nil {
+			return fa.leavingRegion(s.Body, traps)
 		}
 	case *ast.Block:
 		if s == nil {

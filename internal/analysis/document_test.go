@@ -675,7 +675,7 @@ func TestDocumentManager_SubdirectoryImportResolvesAgainstProjectRoot(t *testing
 	//
 	// Type chosen as `Settings` (not `Config`) — Config is the project's
 	// flat root struct per spec §15; declaring one without a
-	// matching `fn boot() -> Result<Config, E>` is a separate analyzer error.
+	// matching `fn boot(_startup: Startup) -> Result<Config, E>` is a separate analyzer error.
 	mustWrite("main.nomi", "import types\n\nfn main()\n    io.inspect(types.Settings{port: 80}.port)\nend\n")
 	mustWrite("types.nomi", "pub struct Settings\n    port: Int\nend\n")
 	subFoo := mustWrite("sub/uses_types.nomi", "import types.{Settings}\n\npub fn handle(c: Settings) -> Int\n    c.port\nend\n")

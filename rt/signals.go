@@ -12,7 +12,7 @@ import (
 // The signals a program receives as values: one registry for the process.
 //
 // SIGINT and SIGTERM are the runtime's (shutdown.go): they drain the
-// supervisors and end the program, and nothing here takes them. The signals
+// program's scope and end the program, and nothing here takes them. The signals
 // that ask a running program to do something and keep running (SIGHUP,
 // SIGUSR1, SIGUSR2) and the terminal's SIGWINCH reach a program only
 // through a feed made here (subscribeSignals): std::signals' streams read
@@ -57,11 +57,11 @@ import (
 // A feed belongs to the frame that made it: it closes when that frame's
 // context ends (the task that subscribed returns or is canceled, the
 // `concurrent` block it was made in ends), and when the program starts
-// draining its supervisors (OnDrain), as a listener does. Closing the
+// shutting down (OnDrain), as a listener does. Closing the
 // queue ends a take waiting on it. A feed the drain closes,
 // or whose frame ends once the drain has begun, leaves its watches running
 // with no feed to hand an arrival to, so a SIGHUP during shutdown is
-// dropped rather than ending the drain early; ResetSupervisors, once the
+// dropped rather than ending the drain early; ResetProgram, once the
 // program's cleanup has run, stops those watches (ReleaseSignals). A feed made once the drain has begun is closed
 // at once and starts no watch, so no watch outlives the drain that
 // ReleaseSignals follows: a task a test case left running cannot leave one
@@ -158,7 +158,7 @@ func subscribeSignals(fr *Frame, c *queue, wanted map[os.Signal]func() Value) {
 	}
 	ports := make(map[os.Signal]*signalPort, len(wanted))
 	var once sync.Once
-	var stopOwner func() bool
+	var stopWithTask func() bool
 	var unhook func()
 	var hooked sync.WaitGroup
 	hooked.Add(1)
@@ -172,7 +172,7 @@ func subscribeSignals(fr *Frame, c *queue, wanted map[os.Signal]func() Value) {
 	closeFeed := func(draining bool) {
 		once.Do(func() {
 			// A frame that ends once the drain has begun (a stream's
-			// producer a supervisor's drain cancels) closes the feed as the
+			// producer the program's drain cancels) closes the feed as the
 			// drain does.
 			draining = draining || drainBegun()
 			signalRegistry.mu.Lock()
@@ -190,10 +190,10 @@ func subscribeSignals(fr *Frame, c *queue, wanted map[os.Signal]func() Value) {
 			tasks.feed(c, -1)
 			go func() {
 				// The hooks are set once both are registered; the drain's
-				// may close the feed before the owner's is.
+				// may close the feed before the task's is.
 				hooked.Wait()
-				if stopOwner != nil {
-					stopOwner()
+				if stopWithTask != nil {
+					stopWithTask()
 				}
 				unhook()
 			}()
@@ -230,7 +230,7 @@ func subscribeSignals(fr *Frame, c *queue, wanted map[os.Signal]func() Value) {
 	}
 	signalRegistry.mu.Unlock()
 	if fr != nil && fr.ctx != nil {
-		stopOwner = context.AfterFunc(fr.ctx, func() { closeFeed(false) })
+		stopWithTask = context.AfterFunc(fr.ctx, func() { closeFeed(false) })
 	}
 	hooked.Done()
 }

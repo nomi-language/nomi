@@ -9,13 +9,13 @@ import (
 	"github.com/nomi-language/nomi/rt"
 )
 
-// When the program starts draining its supervisors, a listening server
+// When the program starts shutting down, a listening server
 // shuts down as Go's Server.Shutdown does: it stops accepting at once, and
 // a request it already took runs to its end and is answered. Before
 // rt.OnDrain the drain only canceled tasks at the end of its budget, and
 // a server kept accepting through the whole grace period.
 func TestListen_DrainStopsAcceptingAndFinishesWhatItTook(t *testing.T) {
-	defer rt.ResetSupervisors()
+	defer rt.ResetProgram()
 	durations := rt.Cons(rt.SmallInt(0), rt.Cons(rt.SmallInt(0), rt.Cons(rt.SmallInt(0), rt.Cons(rt.SmallInt(0), rt.Cons(rt.SmallInt(int64(5*time.Second)), (*rt.List[rt.Int])(nil))))))
 	flags := rt.Cons(true, rt.Cons(true, rt.Cons(true, (*rt.List[bool])(nil))))
 	res := Listen("127.0.0.1:0", rt.None[rt.NetListener](), durations, nil, flags, nil, false, nil, nil, nil, false, nil, false, nil, false, nil, false)
@@ -65,7 +65,7 @@ func TestListen_DrainStopsAcceptingAndFinishesWhatItTook(t *testing.T) {
 	<-taken // the server has handed the request to the program
 
 	drained := make(chan struct{})
-	go func() { rt.DrainSupervisors(); close(drained) }()
+	go func() { rt.DrainProgram(); close(drained) }()
 
 	// The server stops accepting as the drain starts, while the request it
 	// took is still unanswered.

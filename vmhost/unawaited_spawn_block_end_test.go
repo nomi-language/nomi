@@ -21,10 +21,10 @@ func TestUnawaitedSpawn_ABlockWaitsForAHelpersTask(t *testing.T) {
 	src := `
 import std::duration.Duration
 import std::io
-import std::tasks.{Scope, Task}
+import std::tasks.Task
 import std::timer
 
-fn hand_off(scope: Scope)
+fn hand_off(scope: ConcurrentScope)
   _ = Task.spawn(scope, fn ->
     timer.sleep(Duration.seconds(30))
     io.print("task finished")
@@ -50,10 +50,10 @@ func TestUnawaitedSpawn_ATrapOrACancelLeavingTheBlockCancelsTheTask(t *testing.T
 	src := `
 import std::duration.Duration
 import std::io
-import std::tasks.{Outcome, Scope, Task}
+import std::tasks.{Outcome, Task}
 import std::timer
 
-fn hand_off(scope: Scope, name: String)
+fn hand_off(scope: ConcurrentScope, name: String)
   _ = Task.spawn(scope, fn ->
     timer.sleep(Duration.hours(1))
     io.print("${name} finished")
@@ -134,6 +134,7 @@ end
 func TestUnawaitedSpawn_ABlockWaitingOnATaskNothingCanWakeIsADeadlock(t *testing.T) {
 	src := `
 import std::actors.Actor
+import std::actors.Change
 import std::actors.Turn.{self, Wait}
 import std::tasks.Task
 
@@ -142,7 +143,7 @@ fn main() -> Unit
     silent = Actor.new(outer, Unit)
     concurrent scope
       _ = Task.spawn(scope, fn ->
-        _ = Actor.get(silent, fn _ -> Wait as Turn<Int>)
+        _ = Actor.wait(silent, fn _ -> Wait as Turn<Change<Int, Unit>>)
       end)
     end
   end

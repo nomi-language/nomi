@@ -18,7 +18,7 @@ impl Display for ConfigError
 end
 
 fn setting(startup: Startup, key: String) -> Result<String, ConfigError>
-    case Map.get(startup.env, key)
+    case Map.get(Startup.env(startup), key)
         Some(value) -> Ok(value)
         None        -> Err(ConfigError{key:})
     end

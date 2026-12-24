@@ -1,0 +1,156 @@
+// A lambda whose result is a generic struct with a type argument the call
+// has not solved builds that struct from a literal with no name, and the
+// literal's fields solve the argument: in `fn n -> {answer: n > 0, ...}`
+// passed as a `(T) -> Reply<R, T>`, R is Bool. Each result here is bound
+// with no annotation, so only the literal says what R is.
+struct Reply<R, T>
+    answer:    R
+    new_state: T
+end
+
+enum Kind
+    Foo
+    Bar
+end
+
+enum Turn<T>
+    Ready T
+    Wait
+end
+
+fn step<R, T>(state: T, change: (T) -> Reply<R, T>) -> Reply<R, T>
+    change(state)
+end
+
+fn turn<R, T>(state: T, change: (T) -> Turn<Reply<R, T>>) -> Option<Reply<R, T>>
+    case change(state)
+        .Ready(reply) -> Some(reply)
+        .Wait         -> None
+    end
+end
+
+test "the lambda's whole body"
+    reply = step(2, fn n -> {answer: n > 0, new_state: n - 1})
+    assert reply.answer
+    assert reply.new_state == 1
+end
+
+test "an if's branches"
+    up = step(2, fn n ->
+        if n > 0 then
+            {answer: "pos", new_state: n - 1}
+        else
+            {answer: "neg", new_state: n + 1}
+        end
+    end)
+
+    down = step(-2, fn n ->
+        if n > 0 then
+            {answer: "pos", new_state: n - 1}
+        else
+            {answer: "neg", new_state: n + 1}
+        end
+    end)
+
+    assert (up.answer, up.new_state) == ("pos", 1)
+    assert (down.answer, down.new_state) == ("neg", -1)
+end
+
+test "a case's arms"
+    reply = step([1, 2, 3], fn xs ->
+        case xs
+            []              -> {answer: 0, new_state: []}
+            [first, ..rest] -> {answer: first, new_state: rest}
+        end
+    end)
+
+    assert reply.answer == 1
+    assert reply.new_state == [2, 3]
+end
+
+test "a variant's payload"
+    take =
+        fn xs: List<Int> ->
+            turn(xs, fn items ->
+                case items
+                    []            -> .Wait
+                    [key, ..rest] -> .Ready({answer: key, new_state: rest})
+                end
+            end)
+        end
+
+    assert Some(reply) = take([1, 2])
+    assert reply.answer == 1
+    assert reply.new_state == [2]
+    assert take([]) == None
+end
+
+test "a bare variant after an arm that names its enum"
+    reply = step(Kind.Foo, fn k ->
+        case k
+            .Foo -> Reply{answer: Kind.Bar, new_state: k}
+            .Bar -> {answer: .Foo, new_state: k}
+        end
+    end)
+
+    assert reply.answer == Kind.Bar
+    assert reply.new_state == Kind.Foo
+end
+
+test "a variant written with its enum's name"
+    take =
+        fn xs: List<Int> ->
+            turn(xs, fn items ->
+                case items
+                    []            -> Turn.Wait
+                    [key, ..rest] -> Turn.Ready({answer: key, new_state: rest})
+                end
+            end)
+        end
+
+    assert Some(reply) = take([1, 2])
+    assert (reply.answer, reply.new_state) == (1, [2])
+    assert take([]) == None
+end
+
+// After `n >= 3`, n is a PositiveInt. The Int the callback's type gives
+// new_state stays an Int, and only answer's argument comes from n.
+test "an argument the callback's type fixes"
+    reached =
+        fn start: Int ->
+            turn(start, fn n -> if n >= 3 then Turn.Ready({answer: n, new_state: n}) else Turn.Wait)
+        end
+
+    assert Some(reply) = reached(3)
+    assert (reply.answer, reply.new_state) == (3, 3)
+    assert reached(2) == None
+
+    unnamed = step(3, fn n ->
+        if n >= 3 then
+            {answer: n, new_state: n}
+        else
+            {answer: 0, new_state: 0}
+        end
+    end)
+
+    named = step(3, fn n ->
+        if n >= 3 then
+            Reply{answer: n, new_state: n}
+        else
+            Reply{answer: 0, new_state: 0}
+        end
+    end)
+
+    assert (unnamed.answer, unnamed.new_state) == (3, 3)
+    assert (named.answer, named.new_state) == (3, 3)
+
+    low = step(1, fn n ->
+        if n >= 3 then
+            {answer: n, new_state: n}
+        else
+            {answer: 0, new_state: 0}
+        end
+    end)
+
+    assert (low.answer, low.new_state) == (0, 0)
+end

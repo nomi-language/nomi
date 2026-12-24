@@ -9,16 +9,16 @@ import (
 
 // lentDecls declares functions that open a block and give its scope to a
 // function the caller passes, whose answer is theirs.
-const lentDecls = `import std::tasks.{Scope, Task}
+const lentDecls = `import std::tasks.Task
 
-fn group<T>(body: (Scope) -> T) -> T
+fn group<T>(body: (ConcurrentScope) -> T) -> T
     concurrent scope
         body(scope)
     end
 end
 
 struct Job<R>
-    run: (Scope) -> R
+    run: (ConcurrentScope) -> R
 end
 
 fn go<T>(job: Job<T>) -> T
@@ -29,20 +29,20 @@ fn go<T>(job: Job<T>) -> T
 end
 
 interface Runner
-    fn within<T>(r: self, body: (Scope) -> T) -> T
+    fn within<T>(r: self, body: (ConcurrentScope) -> T) -> T
 end
 
 struct Plain end
 
 impl Runner for Plain
-    fn within<T>(_r: Plain, body: (Scope) -> T) -> T
+    fn within<T>(_r: Plain, body: (ConcurrentScope) -> T) -> T
         concurrent scope
             body(scope)
         end
     end
 end
 
-fn start(scope: Scope) -> Task<Int>
+fn start(scope: ConcurrentScope) -> Task<Int>
     Task.spawn(scope, fn -> 1)
 end
 
@@ -57,7 +57,7 @@ func TestTaskLifetime_NothingLeavesAFunctionLentAScope(t *testing.T) {
 	for _, tc := range []struct{ name, body, message, at string }{
 		{"a lambda's task", "Task.outcome(group(fn s -> Task.spawn(s, fn -> 1)))",
 			"Task<T>" + leaves + "group` gives its scope to", "(s, fn"},
-		{"a lambda's scope", "group(fn s -> s)", "Scope" + leaves + "group` gives its scope to", "s)"},
+		{"a lambda's scope", "group(fn s -> s)", "ConcurrentScope" + leaves + "group` gives its scope to", "s)"},
 		{"a lambda's task in a list", "Iter.map(group(fn s -> [start(s)]), Task.await)",
 			"Task<T>" + leaves + "group` gives its scope to", "[start"},
 		{"a lambda that returns early", "group(fn s ->\n        return Some(start(s))\n    end)",
@@ -102,7 +102,7 @@ func TestTaskLifetime_AFunctionLentAScopeAnswersResults(t *testing.T) {
     end)
     dbg n
 end`},
-		{"a function of its own that lends", `fn twice<U>(body: (Scope) -> U) -> (U, U)
+		{"a function of its own that lends", `fn twice<U>(body: (ConcurrentScope) -> U) -> (U, U)
     (group(body), group(body))
 end
 

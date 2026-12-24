@@ -1,0 +1,28 @@
+// A program whose `boot` receives the program's scope and keeps it, through a
+// constructor it calls: `build` is an ordinary function that takes the scope
+// as a parameter, starts an actor in it and builds the app value.
+import
+    std::actors.Actor
+    std::io
+end
+
+pub struct BootApp
+    audit: ConcurrentScope
+    count: Actor<Int>
+    label: String = "staged"
+    tier:  Int = 7
+end
+
+fn build(scope: ConcurrentScope) -> BootApp
+    BootApp{audit: scope, count: Actor.new(scope, 3)}
+end
+
+fn boot(startup: Startup) -> Result<BootApp, String>
+    Ok(build(Startup.scope(startup)))
+end
+
+fn main()
+    io.print("label=${BootApp.label}")
+    io.print("tier=${BootApp.tier}")
+    io.print("count=${Actor.get(BootApp.count, fn n -> n)}")
+end

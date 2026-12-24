@@ -76,9 +76,7 @@
 // std/log and std/log/testing are Nomi alone, no `host fn`, and so is
 // std/actors but for an actor's inbox and the slot a call waits on
 // (std/actors/host's `Inbox` and `Slot`, rt's ActorInbox and ReplySlot)
-// and what `ActorOwner.serve` calls: `Scope.start_serving?`,
-// `Supervisor.start_serving?`, and `Closer.start_serving?` for
-// `Actor.as_owner`. A
+// and std/concurrency's `ConcurrentScope`, whose functions rt answers. A
 // `Logger` is an opaque struct over a private `Sink`: text, JSON, discard,
 // or the recorder's, which writes each record as one JSON array (time in
 // nanoseconds, level, message, then `[key, kind, value]` per field) that
@@ -88,10 +86,10 @@
 // no prelude, so it imports `debug.Debug` for the synthesized `impl Debug`
 // headers, which the unused-import check counts as a use.
 //
-// An actor is a task of the owner `Actor.new` is passed, a supervisor or
-// a block's scope, looping (`hold`) over `Inbox.take` on its inbox (64
-// letters unless the call says otherwise) and ending when the inbox
-// closes. It holds a private `Held`: the value, the callers whose
+// An actor is a task in the scope `Actor.new` is passed,
+// looping (`hold`) over `Inbox.take` on its inbox (64 letters)
+// and ending when the inbox closes. It holds a private `Held`:
+// the value, the callers whose
 // function answered `Wait`, oldest first, each its slot and its attempt,
 // whether the step just taken changed the value, and the length at which
 // that list is next pruned. The inbox holds `Letter`s: a
@@ -108,19 +106,25 @@
 // instance's accessor fills the default (`slottedOperands`,
 // `methodInstAccessors` in internal/irbuild).
 //
-// A sent change runs in the actor's task, so its trap ends the run. A call
-// puts a `Slot` in its letter and waits on it. The slot is a `host type`
+// Every function an actor is given runs in the actor's own task through
+// `Slot.run` (rt's ReplySlotRun, through `kept_on_trap`), which gives its
+// trap as a `Failed` outcome, so a trap leaves the state as it was, ends no
+// run and fails no block. A call's trap goes to its caller. A sent change,
+// `on_start` and `on_stop` have none: they run on a slot of their own
+// (`unasked`), and their trap goes to `tasks.report`, which writes it on
+// the diagnostic output (rt's ReportFailure). std/timer's `every` reports a
+// trapped run the same way.
+//
+// A call puts a `Slot` in its letter and waits on it. The slot is a `host type`
 // of the nested internal module std/actors/host, since a module lowered
 // with each program declares no `host type`; it holds a value of any type,
 // so a `Letter<T>` carries it whatever the call answers. The caller's
 // `defer on error`, which runs when the caller traps or is canceled and
 // does not wait, withdraws from it. The actor runs a call's step with
-// `Slot.run` (rt's ReplySlotRun, through `answer`): in the actor's own
-// task, stopped as a canceled task is when the caller withdraws, and not
+// `answer`: stopped as a canceled task is when the caller withdraws, and not
 // run at all when it withdrew first. Its `Outcome` gives the next `Held`,
 // or keeps the old one when the step trapped (the caller gets `Trapped`
-// with the trap's text from the `Failed` outcome, and the trap fails no
-// block) or was stopped. The step answers the slot with `Slot.answer?`,
+// with the trap's text from the `Failed` outcome) or was stopped. The step answers the slot with `Slot.answer?`,
 // and the actor's `Trapped` or `Stopped` refuses it; neither waits. An
 // answer the slot refuses, or the caller's withdrawal finds and did not
 // return, goes to the caller's `back`. For a call given `on_undelivered`, that
@@ -131,67 +135,51 @@
 // which answers whether the inbox had room and never waits.
 // `Actor.send_after` puts with `Inbox.put_after` (rt's ActorInboxPutAfter):
 // a runtime timer, no task, that queues the change as a hand-back does
-// once it fires, and drops it on an inbox closed by then. A change the
-// actor's own task sent belongs to that run of the task: rt drops it,
-// pending or queued, when the run ends, so a restart that runs `on_start`
-// again does not double a timer.
+// once it fires, and drops it on an inbox closed by then.
 //
-// `get`, `update` and `get_and_update` send one kind of call, built by
-// `attempted`: its step runs the caller's attempt once, inside the call
-// (`arrived`). The attempt turns the function's `Turn` into a `Tried`:
-// `Answered` with the next value, `Waits`, or `Done` for a `get` that
-// was answered, which leaves the value as it was. Only an attempt that
-// waits is kept, as a `Waiter`, so a call answered at once keeps nothing.
+// `get`, `update`, `get_and_update` and `wait` send one kind of call,
+// built by `attempted`: its step runs the caller's attempt once, inside the
+// call (`arrived`). The attempt answers a `Tried`: `Answered` with the next
+// value, `Done` for a `get`, which leaves the value as it was, or, for a
+// `wait` whose function answered the `Turn` `Wait`, `Waits`. Only an
+// attempt that waits is kept, as a `Waiter`, so a call answered at once
+// keeps nothing.
 // After a step that changed the value, `settled` tries the callers
 // waiting, each attempt through `answer` on the caller's own slot, so a
 // caller that left is skipped and a trap answers its own caller
 // `Trapped`. A slot therefore runs as many times as its caller waits (rt's
 // ReplySlotRun makes each run's context afresh). An arrival that finds the
 // list at its prune length first drops the callers that left, found by a
-// `Slot.run` of nothing, which runs nothing on a withdrawn slot. A run that
-// ends with a trap or a cancellation (a `defer on error` per letter), and
-// the run's end, refuse each caller still waiting `Stopped`, since a
-// deferred call has no trap text. Both keep the state with the inbox too
-// (`run_ended`, rt's ActorInboxKeep), where a restart finds it: the run's
-// closure gives it to `on_restart`, which makes the state of the new run.
-// What is kept is dropped once `on_start` has returned, so a start that
-// traps before then leaves it for the next, and when the task has ended for
-// good. `on_start` runs at the start of each run, after `on_restart` and
-// before the first take.
+// `Slot.run` of nothing, which runs nothing on a withdrawn slot. The end of
+// the actor, and a cancellation (a `defer on error` per letter), refuse
+// each caller still waiting `Stopped`. `on_start` runs once, before the
+// first take.
 //
-// An actor that will not run again shuts its inbox (`shut`): it closes
+// An actor that has ended shuts its inbox (`shut`): it closes
 // the inbox and answers each queued call `Stopped`, so a later change or
 // call answers `Stopped` too. `Actor.new` starts the actor with
-// `ActorOwner.serve`, the one function every owner of actors answers,
+// `ConcurrentScope.serve`, an unmarked function of std/concurrency,
 // passing the inbox's `Closer` (`Inbox.closer`, rt's Closer: the inbox
-// with its element type left out, so `ActorOwner` stays non-generic and
-// std's impls of it are lowered once for the process) and `shut` as
-// the function to run once the task will not run again. A Scope serves
-// with `Scope.start_serving?` (rt's ScopeServe) and a Supervisor with
-// `Supervisor.start_serving?` (rt's SupervisorServe), `host fn`s std
-// declares without `pub`. Both owners end what they serve by one rule (rt
-// package doc, "Ending what an owner serves"): a stream's queue closes when
-// the owner begins to end, and the actors' inboxes close after the owner's
-// other tasks have ended (a block's spawned tasks, or every pool's and
-// supervisor's ordinary tasks after their grace period), one at a time,
-// the actor started last first, each ended before the next closes. So an
-// actor's `on_stop` function finds the actors started before it open,
-// whichever owner holds them. A block's task runs `ended` as it ends, on a
-// trap or a cancel among other ways; a supervisor runs `ended` once the
-// task has ended for good: it completed, or it failed and the restart rule
-// gave up. It never runs between restarts, so a restarted actor keeps its
-// queue and its place in the order. A task the drain closed is not
-// restarted. An owner that has ended, or whose actors have begun to close,
-// starts nothing, and `ended` runs at once. A completed actor's inbox is
-// already closed and empty, so `shut` does nothing there; a task the drain
-// cancels runs nothing, and its inbox is already closed.
+// with its element type left out, so `serve` stays non-generic) and `shut` as
+// the function to run once the task has ended. `serve` calls
+// `ConcurrentScope.start_serving?` (rt's TaskScopeServe), and runs `shut` itself
+// when the scope starts nothing. A block's scope and the program's end what
+// they serve by one rule (rt package doc, "Ending what a scope serves"): a
+// stream's queue closes when the scope begins to end, and the actors'
+// inboxes close after the scope's other tasks have ended (a block's spawned
+// tasks, or the program's after their grace period), one at a time, the
+// actor started last first, each ended before the next closes. So an
+// actor's `on_stop` function finds the actors started before it open. A
+// block's task runs `ended` as it ends, on a cancel among other ways, and so
+// does one on the program's scope unless the drain canceled it: its inbox is
+// already closed then. A scope that has ended, or whose actors have begun to
+// close, starts nothing, and `ended` runs at once. An actor that ran to its
+// end finds its inbox closed and empty, so `shut` does nothing there.
 //
-// `Actor.as_owner(actor)` answers a third `ActorOwner`, std::actors'
-// private `Helpers`, which holds the actor's `Closer`. Its `serve` calls
-// `Closer.start_serving?`, a std::tasks `host fn`, which the machine
-// answers on the actor's own owner, read from rt (rt's ActorOwnerOf), with
-// the actor as the task's parent: the task is the actor's helper, which
-// closes just before it and ends with its run (rt/served.go, "An actor's
+// `Actor.as_scope(actor)` answers `ConcurrentScope.of_actor` on the inbox's
+// `Closer` (rt's TaskScopeOfActor): the scope the actor runs in, with the
+// actor as the parent of what is started on it. That is the actor's helper, which
+// closes just before it and ends with it (rt/served.go, "An actor's
 // helpers"). On an actor that has closed or ended nothing starts.
 //
 // # Background jobs
@@ -209,27 +197,24 @@
 // call in progress through the frame it runs on. The timeout is the
 // worker's.
 //
-// `Worker.new` creates a supervisor and a task pool, so it can run only
-// while boot builds the app value: the supervisor `loops` (`.Transient`)
-// holds the claimer, the scheduler and what the queue's watcher starts;
-// the pool `runs` holds the jobs, with `max_running`. Both have the worker's shutdown timeout. Handlers arrive in
-// `Worker.start`, in `main`, because boot runs what it references and a
-// handler reads app fields. The claimer is an actor of a private
+// `Worker.new` takes the program's scope, which holds the claimer, the
+// scheduler, what the queue's watcher starts and the jobs that run.
+// Handlers arrive in `Worker.start`, in `main`, because boot runs what it
+// references and a handler reads app fields. The claimer is an actor of a private
 // `Claiming`, and each change it runs calls one `claim` with an `Event`:
 // `Woken` (from the queue's `watch`, sent with `Actor.send_or_drop`, so a
 // wake never waits), `SlotFreed` (from each run as it ends) and `TimerDue`
 // (its own, sent with `send_after`). `on_start` sends the first `Woken`
-// with `send_after` at once, at each start, and `on_restart` forgets the
-// timer, which ended with the run that armed it. Each change captures the
+// with `send_after` at once. Each change captures the
 // actor, which `claim` passes on to what arms a timer or starts a run.
 // Each change claims one job at a time while a slot is free and the
-// rate's `next_allowed` has passed, spawning
-// each under `runs` with `TaskPool.spawn_with_end`, whose `ended` sends
-// `SlotFreed`. A slot is free while `runs` has fewer than `max_running`
-// unfinished tasks (`TaskPool.unfinished`, rt's TaskPoolUnfinished),
-// a count a run leaves before its `ended` runs, so the claimer keeps no
-// count of its own, and one its supervisor starts again after a crash
-// counts the runs still going. A freed slot claims only when the claimer
+// rate's `next_allowed` has passed, spawning each run on the scope with a
+// `defer` that sends `SlotFreed`, so a run that traps frees its slot too.
+// `running` counts the runs that have not said so, and a slot is free while
+// it is under `max_running`. The store's claim runs as a task of its own,
+// read with `Task.outcome`: a claim that traps is reported and leaves
+// `running` true, and the claimer arms a tick a second later
+// (`after_a_trap`). A freed slot claims only when the claimer
 // had stopped for want of one, since otherwise a wake or its timer comes
 // next. A claim moves `next_allowed` to `max(next_allowed, now - slack) +
 // interval`, with `slack` the burst's `interval * (burst - 1)`. An empty
@@ -237,8 +222,8 @@
 // says wait arms one at the instant it allows. One tick is armed at a time:
 // one that a sooner one replaced still arrives, as one more claim. Once the
 // program starts shutting down the claimer claims nothing (`timer.slept?`
-// of no time answers `False`). The drain gives `runs` its grace period and
-// cancels what is left, then closes the claimer's inbox before the store's
+// of no time answers `False`). The drain gives the runs the program's five
+// seconds and cancels what is left, then closes the claimer's inbox before the store's
 // actors, which were started before it: it handles what was queued, and
 // its `on_stop` calls `release` for its worker id. A task beside the handler
 // renews the lease every third of it, and is canceled when the run ends.
@@ -248,10 +233,12 @@
 // write one key; `NewJob` carries the string and when the key is free again.
 // A backend compares strings only. Priority orders claims before due time.
 //
-// Schedules. Given any, `Worker.start` starts a second actor in `loops`,
+// Schedules. Given any, `Worker.start` starts a second actor on the scope,
 // with one change, that calls `enqueue_due` per schedule and sends itself
 // the next with `send_after` at the earliest next tick, the first from
-// `on_start`; the drain drops that change. `enqueue_due` reads
+// `on_start`; the drain drops that change. Each round runs as a task read
+// with `Task.outcome`, as a claim does, so one that traps is followed by the
+// next a second later. `enqueue_due` reads
 // `JobStore.last_tick`,
 // finds the latest tick at or before now, and passes its job to
 // `JobStore.record_tick`, which records the tick and inserts the job in one
@@ -275,16 +262,13 @@
 // and release match on id, attempt and worker, so a settle after a rescue
 // changes nothing; the table name option rewrites `nomi_jobs` in each
 // statement. The watcher is an actor whose changes connect and report a
-// listener lost. `on_start` sends the first connect with `send_after`, and
-// `on_restart` drops the listener, which ended with the last run.
-// A connect opens a listener under the watcher (`Actor.as_owner`), known by
-// when it was opened, and starts a task under the worker's `loops` that
+// listener lost. `on_start` sends the first connect with `send_after`.
+// A connect opens a listener under the watcher (`Actor.as_scope`), known by
+// when it was opened, and starts a task on the worker's scope that
 // reads `Listener.stream`, wakes the worker for each notification, and
 // sends `lost` with that time when the stream ends with an error. `lost`
 // closes the listener and connects again five seconds later with
-// `send_after`, but only for the listener it holds: a restart ends the
-// earlier start's listener, whose reader runs on and reports it lost to
-// the new start. The drain stops the stream, so the reading task returns. A unique key
+// `send_after`, but only for the listener it holds. The drain stops the stream, so the reading task returns. A unique key
 // is a partial unique index over rows that hold one
 // (`unique_until = 'deleted' OR state IN ('available', 'running')`); an insert
 // is `ON CONFLICT ... DO NOTHING`, then, if nothing was stored, a select of
@@ -302,7 +286,7 @@
 // `Instant.now()` bound as a parameter, written as the driver's UTC text,
 // which sorts in time order with or without a fraction. Queue and kind
 // lists are JSON arrays read by `json_each`. With no `NOTIFY`, the store
-// is an actor under the owner `store` takes, holding each worker's wake;
+// is an actor in the scope `store` takes, holding each worker's wake;
 // an insert that stores a job sends it, with `send_or_drop`, a change that
 // calls them. The woken claim runs on the store's connection, which runs a
 // statement only after a transaction open on it ends, so it sees the

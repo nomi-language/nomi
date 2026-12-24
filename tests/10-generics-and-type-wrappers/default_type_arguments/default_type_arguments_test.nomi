@@ -60,7 +60,8 @@ test "a bare name means the default, not a type to infer"
         end
 
         fn main()
-            _ = label(Tagged{value: 1, tag: 2})
+            numbered = Tagged{value: 1, tag: 2}
+            _ = label(numbered)
         end
         """
     )

@@ -1559,7 +1559,7 @@ A struct literal names each field: `User{name: "Ada", age: 36}`. A field
 whose value is a binding of the same name may be punned: `User{name:, age:}`
 is `User{name: name, age: age}`, and punned and named fields mix. A struct
 has no positional construction. The name must be a struct's (or a
-struct-shaped variant's, `Shape.Rect{...}`): std::tasks's `Scope{}` is `` `Scope` is
+struct-shaped variant's, `Shape.Rect{...}`): std::concurrency's `ConcurrentScope{}` is `` `ConcurrentScope` is
 a host type, not a struct, so a struct literal cannot build it ``, and an
 enum or an interface is the same error. A distinct type over a struct, or
 over a subtype of one, is named in front of the struct's braces: for
@@ -1615,7 +1615,22 @@ The positions that supply a struct are the ones that supply an enum to a
 - a generic position once its type argument is known
   (`b: Box<Int> = {v: 3}`, `Some({...})` under `Option<Address>`), the
   enclosing function's own type parameters among them (`Some((x, {...}))`
-  under `Option<(T, Box<T>)>` builds a `Box<T>`).
+  under `Option<(T, Box<T>)>` builds a `Box<T>`);
+- a generic position whose type argument the call has not solved, an
+  argument's or a lambda's result, where the literal's fields solve it:
+  with `fn step<R, T>(state: T, change: (T) -> Change<R, T>)`,
+  `step(2, fn n -> {reply: n > 0, new_state: n - 1})` builds a
+  `Change<Bool, Int>`, through an `if` or `case` in the lambda and inside a
+  variant's payload, written with a dot or with its enum's name
+  (`.Ready({reply: key, new_state: rest})`,
+  `Turn.Ready({reply: key, new_state: rest})`), as well.
+
+A type argument the expected struct already gives is the literal's, and
+its field takes a value of that type as any field does, a subtype's
+included. The fields solve only the arguments it leaves open. Where a
+`Change<R, Int>` is expected and `n` is a `PositiveInt`,
+`{reply: n, new_state: n}` builds a `Change<PositiveInt, Int>`, and so does
+`Change{reply: n, new_state: n}`.
 
 ```nomi
 struct Address
@@ -1983,7 +1998,9 @@ declaration. The walk passes through:
   the other operand's type (`k == .Deposit`, `.Deposit == k`);
 - a lambda's result, checked against the callback's declared result
   (`Iter.sort_with(xs, fn a, b -> .Equal)`), unless that result holds a type
-  parameter;
+  parameter. A result that holds one and a struct is still the expected
+  type where the lambda's result holds a struct literal with no name
+  (*Target-typed construction*);
 - a pattern, whose expected type is the scrutinee's (§10).
 
 A bracket literal checked against `Iter<T>` checks each item
@@ -2014,8 +2031,10 @@ type is still open sets nothing and blocks nothing. A tuple's items are separate
 positions, so `(Color.Red, .Green)` gives `.Green` nothing.
 
 A `case` or `if` with no expected type does the same for its arms: each arm
-after the first is checked against the type the earlier arms give. A
-diverging arm (`todo`, `return`) gives nothing.
+after the first is checked against the type the earlier arms give. Where
+its expected type holds a type parameter the call has not solved, each arm
+after the first is checked against that type with the parameters the
+earlier arms solve. A diverging arm (`todo`, `return`) gives nothing.
 
 | Site | Resolves? |
 |---|---|
@@ -3145,12 +3164,11 @@ would otherwise trap or be ignored takes one: `Int.pow`'s exponent,
 `Int.bit_count`'s argument, a count of elements or characters
 (`Iter.take`, `Iter.drop`, `Iter.combinations`, `String.take`,
 `String.drop`, `String.repeat`), the width of `String.pad_start` and
-`String.pad_end`, and the digit counts of `Int.format`,
+`String.pad_end`, `Stream.new`'s `buffer`, and the digit counts of `Int.format`,
 `Float.format_percent` and `Duration.clock` are `NonNegativeInt`s, so
 `Int.pow(2, -1)` and `Iter.take(xs, -1)` are
 ``-1 is not a NonNegativeInt: `fn n -> n >= 0` is false``; a size
-that must hold something is a `PositiveInt` (`Stream.new`'s
-`buffer`, `Reader.read`'s `max`, `Iter.chunks` and `Iter.windows`); and
+that must hold something is a `PositiveInt` (`Reader.read`'s `max`, `Iter.chunks` and `Iter.windows`); and
 the divisor of a named function that divides is a `NonZeroInt`
 (`Int.modulo`, `Int.floor_div`) or a `NonZeroDecimal` (`Decimal.divide`,
 `Decimal.divide_exact`). Two bounds that must agree are one range of the
@@ -4675,8 +4693,8 @@ Two `Type<T>` witnesses are equal when they name the same type, and hash by
 that type, so a witness can be a `Set` element or a `Map` key.
 
 These have no equality: a function, an `Iter`, and a handle to running state
-or to a resource outside the program. The handles are std's `Task`, `Scope`,
-`Actor`, `Stream`, `Emitter`, `TaskPool` and `Supervisor`; std::io's
+or to a resource outside the program. The handles are std's `Task`, `ConcurrentScope`,
+`Actor`, `Stream` and `Emitter`; std::io's
 `Reader`, `Writer` and `File`; std::fs's `FileSystem`; std::process's `Child`
 and `Fake`; std::http's `Client`, `Exchange`, `Listener`, `Incoming`, `Mux`,
 `Jar` and `Handle`, and std::tls, std::net and std::udp's `Certificate`,
@@ -4965,7 +4983,7 @@ end
   `return`, `break`, `continue` or assertion written directly in it is an
   error at that token:
   `` `try` cannot be used in the initializer of `once port`: a `once` has no function to return from ``.
-  A lambda, a nested `fn` or a `concurrent` block inside it is a boundary of
+  A lambda or a nested `fn` inside it is a boundary of
   its own.
 - **Cycles.** A `once` whose initializer reaches the `once` itself is an
   error at its declaration, naming the chain:
@@ -5324,15 +5342,37 @@ fn apply(x: Int, scale: Int = 1, f: (Int) -> Int) -> Int
 end
 ```
 
-The parameter list decides the routing, not how the argument is written. A
-lambda routes on sight. A
-name routes when the last parameter takes a function and the slot it would
-otherwise fill does not, whether it is bare (`double`) or names a function
-through a type, an interface, a type parameter or a file
-(`Iter.sort_by(words, String.length)`, `Shape.area`, `T.show`,
-`io.print`); where both take functions, the written order wins. A field of
-a value (`config.level`) is no name and fills the slot it is written
-in. A trailing positional after named arguments skips the
+A lambda routes on sight. A name routes when it can be a function, the last
+parameter takes a function and the slot the name is written in does not;
+where both take functions, the written order wins. These names can be a
+function:
+
+- the name of a function, bare (`double`) or through a type, an interface, a
+  type parameter or a file (`Iter.sort_by(words, String.length)`,
+  `Shape.area`, `T.show`, `io.print`);
+- a name of a value whose type is a function type, such as a local bound to
+  a lambda;
+- a name of a value whose type is not yet known where it is written.
+
+Any other name, such as a local, a parameter, a `once` or an application
+field that holds an `Int`, or a value whose type is a type parameter, fills
+the slot it is written in, as the value itself would:
+
+```nomi
+fn main()
+    start = 5
+    dbg settle(1, 5)     // 5
+    dbg settle(1, start) // 5: an Int is no callback
+end
+
+fn settle<T>(times: Int, state: T, on_stop: (T) -> Unit = fn _ -> Unit) -> T
+    Iter.each(1..=times, fn _ -> on_stop(state))
+    state
+end
+```
+
+A field of a value (`config.level`) is no name and fills the slot it is
+written in. A trailing positional after named arguments skips the
 slots they claimed. A positional written before a named argument fills the
 slot it sits in.
 
@@ -5540,7 +5580,7 @@ the nearest function or lambda with `value`, and a bare `return` leaves a
 `Unit` one. `return`, `break` and `continue` leave only the function they are
 written in; there is no non-local exit and there are no exceptions (§13). A
 `try` inside a lambda returns from the lambda (§11). A `return` inside a nested
-function, a lambda or a `concurrent` block belongs to that inner boundary.
+function or a lambda belongs to that inner boundary.
 A tail `return value` is legal. A body whose last statement always
 evaluates an operand that returns in every path needs no result after it:
 `defer close(if c then return 1 else return 2)` may end a function that
@@ -6986,7 +7026,7 @@ end
 
 ### `defer`
 
-Taught in [App Fields & Defer](/app-fields/#defer-runs-block-scoped-cleanup).
+Taught in [Defer](/defer/).
 
 `defer call(args)` registers a call to run when the enclosing block ends.
 
@@ -8185,9 +8225,10 @@ end
   then fn v -> ...` the lambda's result, and `|> try case ... end` the
   `case`'s value. `try tap` is an error (§8 *The `tap` stage*). At a
   pipeline's head, `try x |> f()` tries `x` alone.
-- **A boundary** is the enclosing `fn`, lambda or test body, or a
-  `concurrent` block (§16). A `try` in a lambda returns from it,
-  so its result is a `Result` or `Option`. A failing `try` in a test body ends the
+- **A boundary** is the enclosing `fn`, lambda or test body. A `try` in a
+  lambda returns from it, so its result is a `Result` or `Option`. A
+  `concurrent` block is no boundary: a `try` in one returns from the
+  function around it (§16). A failing `try` in a test body ends the
   test with a report of the `try` and its value (§17).
 - **Some places have no boundary.** A `try` written directly in a `once`
   initializer, a parameter or field default, or a `subtests` row or row name is
@@ -8287,17 +8328,13 @@ fn status(text: String) -> Result<Int, Int>
 end
 ```
 
-**Inferred boundaries.** At a boundary with no declared result (a `concurrent`
-block, an unannotated lambda) the error type is inferred from the `try` sites in
+**Inferred boundaries.** At a boundary with no declared result, an unannotated
+lambda, the error type is inferred from the `try` sites in
 it. A body whose last expression is `Ok(...)` fixes only the success type.
 
 ```nomi
-// outcome: Result<Int, String>; String comes from `try Task.await(t)`
-outcome =
-    concurrent scope
-        t = Task.spawn(scope, fn -> fetch()) // fetch(): Result<Int, String>
-        Ok(try Task.await(t))
-    end
+// total: () -> Result<Int, String>; String comes from `try fetch()`
+total = fn -> Ok(try fetch() + 1) // fetch(): Result<Int, String>
 ```
 
 - `try` sites with different error types in one boundary are the error ``
@@ -8407,7 +8444,7 @@ Any other program that never finishes runs until something outside stops it.
 
 - **A trap is never caught inside the program.** It ends the task it happens
   in: a program's main task ends the program with status 1, and a spawned
-  task's trap is its `Failed` outcome (§16), which a pool or a supervisor may restart.
+  task's trap is its `Failed` outcome (§16).
 
 A function named `get` returns an `Option` (`Map.get`, `Vector.get`, `Bytes.get`,
 `Iter.get`). A caller that knows the value is there writes `must Map.get(m, k)`. A
@@ -10257,7 +10294,7 @@ A fold or loop takes its starting value before the callback:
   Inside a callback the help is ``to decide in this callback instead, return an
   `Option` or an enum from `keep` and write `continue` here``.
 - A `break` or `continue` in a lambda that is not itself an
-  iteration callback, in a nested `fn`, or directly in a `concurrent` block is
+  iteration callback, or in a nested `fn`, is
   an error (§9 *`break` and `continue`*).
 - An iter-sensitive function may be internal or `pub`. Which of `break` and
   `continue` it uses is part of how other files may use it, and their uses are
@@ -10392,7 +10429,7 @@ Every file outside the standard library starts with the imports in `std/prelude.
 - `Option` with `Some` and `None`, and `Result` with `Ok` and `Err`;
 - std's subtypes of the primitive and collection types (§4 *Subtypes*): `NonZeroInt`, `NonNegativeInt` and `PositiveInt`, the same three for `Float` and `Decimal` (`NonZeroFloat`, `PositiveDecimal`), `NonEmptyString`, `NonEmptyList`, `NonEmptyVector`, `NonEmptyMap`, `NonEmptySet`, and `NonEmptyRange`, `ClosedRange` and `BoundedRange`;
 - the interfaces `Add`, `Subtract`, `Multiply`, `Divide`, `Remainder`, `BitwiseAnd`, `BitwiseOr`, `BitwiseXor`, `BitwiseNot`, `ShiftLeft`, `ShiftRight`, `Averageable`, `Comparable`, `Contains`, `Debug`, `Discrete`, `Display`, `Distinct`, `Equatable`, `Hashable`, `Iter`, `Productable`, `Steppable`, `Struct`, `Summable` and `Variants`, `From` (§11 *Propagating with `try`*) and `OptionFrom` (§12 *OptionFrom*), and `Release` and `Commit` (§9 *Releasing resources*);
-- `Ordering`, `Type` and `Startup`;
+- `Ordering`, `Type` and `Startup`, and `ConcurrentScope` (§16 *`concurrent` and tasks*);
 - `Locale` (std::locale), and `Phrase` and `Noun` (§18 *Phrases*), so formatting a phrase needs no import.
 
 What it leaves out:
@@ -10592,7 +10629,7 @@ An **entry file** is a file that declares a top-level `fn main`. A program runs 
 
 #### Entry callbacks
 
-`fn main` takes no parameters. A `main` that declares one is the error `` `main` takes no parameters `` over its parameter list, whose help says a program reads its arguments in `fn boot(startup: Startup)` as `startup.args`.
+`fn main` takes no parameters. A `main` that declares one is the error `` `main` takes no parameters `` over its parameter list, whose help says a program reads its arguments in `fn boot(startup: Startup)` with `Startup.args(startup)`.
 
 `main` returns `Unit`, with or without the annotation, or `Result<Unit, E>` for any `E`. Any other result type is the error `` `main` must return `Unit` or `Result<Unit, E>` `` at the annotation, since a run would drop the value; its help says to print the value with `io.print` and return `Ok(Unit)`.
 
@@ -10622,28 +10659,37 @@ end // as `main`: prints `usage: count <file>` and exits 2
 
 Only std's `Exit` does this. A program's own type named `Exit` is an ordinary error and prints after `error: `. No function exits on the spot: an `Exit` returned through `try` ends the program from anywhere `main` calls. A test checks an exit as a value: `assert main() == Err(Exit{code: 2, message: "usage"})`.
 
-A boot that returns `Err` ends the program the same way, before `main` runs (*Cleanup and boot failure* below). For a boot declared `-> Result<App, Exit>`, supervised tasks drain and boot's deferred calls run before the program exits with the code, so the message prints after them.
+A boot that returns `Err` ends the program the same way, before `main` runs (*Cleanup and boot failure* below). For a boot declared `-> Result<App, Exit>`, the work on the program's scope drains and boot's deferred calls run before the program exits with the code, so the message prints after them.
 
-A program that `SIGINT` or `SIGTERM` stops exits with status 130 or 143, the status a shell gives a process the signal ends, after its pools and supervisors drain and boot's deferred calls run (§16 *Flushing and shutdown*). It does so whatever `main` returns, also when `main` returns during the drain.
+A program that `SIGINT` or `SIGTERM` stops exits with status 130 or 143, the status a shell gives a process the signal ends, after the program's scope drains and boot's deferred calls run (§16 *Flushing and shutdown*). It does so whatever `main` returns, also when `main` returns during the drain.
 
 ### Scoped application fields
 
-Taught in [App Fields & Defer](/app-fields/#the-basic-shape).
+Taught in [App Fields](/app-fields/#the-basic-shape).
 
 #### Boot and `Startup`
 
-An entry file may declare a boot, `fn boot() -> Result<App, E>` or `fn boot(startup: Startup) -> Result<App, E>`, for any struct `App` and any error type `E`. Boot builds the application value and returns it in `Ok`, or returns `Err` when the program cannot start. A boot that cannot fail still returns a `Result`, so adding a step that can fail does not change its signature. The struct in the `Ok` of an entry boot is an **application type**. Its name is not reserved and it needs no impl. A boot may also return an anonymous record (`fn boot() -> Result<{n: Int}, String>`); its fields are published, but no read can name them.
+An entry file may declare a boot, a function of one form:
 
-`Startup`, in the prelude, holds snapshots of the process's environment and arguments:
-
-```nomi
-pub struct Startup
-    env:  Map<String, String> = {}
-    args: List<String> = []
-end
+```text
+fn boot(startup: Startup) -> Result<App, E>
 ```
 
-Startup is not ambient. Boot passes what helpers need as ordinary arguments, and a test builds one as an ordinary struct (`Startup{args: ["-v"]}`). The runtime calls a boot that takes no parameter with no arguments, and passes the process's `Startup` to one that takes it. The parameter may have a default, `startup: Startup = Startup{}`; the runtime always passes the real one, so the default serves only a `group`'s `boot` line that passes none (§17 *Groups*).
+`App` is any struct and `E` any error type. The parameter has no default, and a boot that does not read it names it `_startup`. The runtime builds the `Startup` and passes it.
+
+Boot builds the application value and returns it in `Ok`, or returns `Err` when the program cannot start. A boot that cannot fail still returns a `Result`, so adding a step that can fail does not change its signature. The struct in the `Ok` of an entry boot is an **application type**. Its name is not reserved and it needs no impl. A boot may also return an anonymous record (`-> Result<{n: Int}, String>`); its fields are published, but no read can name them.
+
+`Startup`, in the prelude, is an opaque struct that holds what a program starts with. Three functions read it:
+
+| Function | Result |
+|---|---|
+| `Startup.env(startup)` | The process's environment variables, a `Map<String, String>` |
+| `Startup.args(startup)` | The program's arguments, a `List<String>` |
+| `Startup.scope(startup)` | The program's `ConcurrentScope` (§16 *The program's scope*) |
+
+The environment and the arguments are snapshots taken before boot runs. Reading either is an effect, `std::startup` (§19 *Effects*), and taking a `Startup` or reading its scope is none. Startup is not ambient: boot passes what helpers need as ordinary arguments.
+
+`Startup.new(env: Map<String, String> = {}, args: List<String> = [])` builds the `Startup` a test passes to a boot, with the test's own scope (§17 *Groups*). Only a test may call it, in the places a test may call boot (§17 *Calling boot in a test*) and in a group's `boot` line.
 
 ```nomi
 import std::io
@@ -10653,7 +10699,7 @@ struct App
 end
 
 fn boot(startup: Startup) -> Result<App, String>
-    Ok(App{name: List.first(startup.args) |> Option.with_default("world")})
+    Ok(App{name: List.first(Startup.args(startup)) |> Option.with_default("world")})
 end
 
 fn main()
@@ -10665,10 +10711,11 @@ The boot's signature is checked:
 
 | Violation | Error |
 |---|---|
-| Any parameters but none or one `Startup` | `` boot must be `fn boot() -> Result<App, E>` or `fn boot(startup: Startup) -> Result<App, E>`, taking no parameter or one Startup and returning the application struct in a Result `` |
+| Any parameters but one `Startup` with no default | `` boot takes `startup: Startup` and returns the application struct in a Result: `fn boot(startup: Startup) -> Result<App, E>` `` |
 | A result that is not a `Result` of a struct | `` boot must return `Result<App, E>`: the application struct, or the error that stops the program `` |
-| `fn boot` in a file with no `fn main` | `` `boot` belongs in an entry file, one that defines `fn main`; a `group` names an entry's boot with `boot entry.boot(startup)` `` |
+| `fn boot` in a file with no `fn main` | `` `boot` belongs in an entry file, one that defines `fn main`; a `group` names an entry's boot with `boot entry.boot(Startup.new())` `` |
 | A call of boot outside a test, or a reference to it as a value | `` entry-point boot cannot be called or captured as an ordinary function; a `group` calls it on its `boot` line, and a test may call it to check the Result it returns `` |
+| A call of `Startup.new` outside a test, or a reference to it as a value | `` `Startup.new` builds a test's startup; a program receives its `Startup` in `boot` `` |
 
 An entry boot is called in two places: a `group`'s `boot` line, which publishes the app for the group's tests (§17 *Groups*), and a test, which calls it as an ordinary function to check the `Result` it returns (§17 *Calling boot in a test*). A test file names the boot through an import of its entry file, so a boot that tests run is `pub`, and so is its struct.
 
@@ -10678,7 +10725,7 @@ An entry boot is called in two places: a `group`'s `boot` line, which publishes 
 
 #### `with`
 
-Taught in [App Fields & Defer](/app-fields/#with-replaces-a-field-for-the-rest-of-the-block).
+Taught in [App Fields](/app-fields/#with-replaces-a-field-for-the-rest-of-the-block).
 
 `with App.field = expr` is a statement that replaces one field from that line to the end of the enclosing block: the extent a `defer` on the same line would have. Every function called in that extent reads the replacement. However the block exits (its end, `return`, `try`, a failure), the previous value comes back. The value must have the field's type, and a `.Variant` value resolves against it. A struct literal needs no parentheses: `with App.store = FakeStore{}`.
 
@@ -10716,7 +10763,7 @@ struct App
     greeting: String
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{greeting: "hello"})
 end
 
@@ -10754,7 +10801,7 @@ Each entry's `main` runs under its file's boot, or none, and each test under its
 
 #### Cleanup and boot failure
 
-Taught in [App Fields & Defer](/app-fields/#cleanup-and-failure-in-boot).
+Taught in [App Fields](/app-fields/#cleanup-and-failure-in-boot).
 
 A `defer` in the outer block of an entry boot runs after `main` returns and the tasks it owns have stopped. A `defer` in a test's boot or `setup` runs after that test and its work, and so does one in a boot a test calls directly. A `defer` anywhere else runs when its block ends. A deferred call keeps the arguments and the field values in force when it was registered. A failing cleanup does not hide the first failure or stop the rest of the cleanup.
 
@@ -10769,7 +10816,7 @@ end
 
 fn boot(startup: Startup) -> Result<App, String>
     defer io.print("boot cleanup")
-    name = List.first(startup.args) |> try Option.to_result("pass a name")
+    name = List.first(Startup.args(startup)) |> try Option.to_result("pass a name")
     Ok(App{name:})
 end
 ```
@@ -10778,27 +10825,41 @@ Run with no arguments, a program with this boot prints `boot cleanup`, then `err
 
 ## 16. Concurrency
 
-Every task has an owner, a `concurrent` block, a task pool or a supervisor, and the call that starts a task names it. There is no task without an owner. Values are immutable, so tasks share no mutable state. Tasks pass values to each other as a task's result, through an actor (`std::actors`), and through a stream (*Streams*).
+Every task, actor and stream runs in a scope and cannot outlive it. The call that starts one names the scope: a `concurrent` block's, the program's, or an actor's. Values are immutable, so tasks share no mutable state. Tasks pass values to each other as a task's result, through an actor (`std::actors`), and through a stream (*Streams*).
 
 ### `concurrent` and tasks
 
 Taught in [Concurrency](/concurrency/#different-things-at-once).
 
-`concurrent` and a name on one line, a body below it and `end`, is a block expression that opens a task scope. `concurrent scope` binds `scope`, in the body only, to the block's `Scope` from `std::tasks`, the value that owns the block's tasks. The name is the author's choice, and a nested block names its own. A `concurrent` with no name is the error `` a concurrent block names its scope: `concurrent scope` ``. The block's value is its last expression. `concurrent` is an ordinary name anywhere else, so a binding named `concurrent` read at the end of a line goes in parentheses. Every task of the block has finished or been canceled before the block's value is produced.
+`concurrent` and a name on one line, a body below it and `end`, is a block expression that opens a scope. `concurrent scope` binds `scope`, in the body only, to the block's `ConcurrentScope`, a prelude type that `std::concurrency` declares, the value the block's tasks, actors and streams are started on. The name is the author's choice, and a nested block names its own. A `concurrent` with no name is the error `` a concurrent block names its scope: `concurrent scope` ``. The block's value is its last expression. `concurrent` is an ordinary name anywhere else, so a binding named `concurrent` read at the end of a line goes in parentheses. Every task of the block has finished or been canceled before control leaves the block.
 
-Control flow in the block is scoped to the block, as in a lambda: `return`, `try`, `break` and `continue` leave the block, not the enclosing function. An exit other than reaching the end cancels the tasks the block has not awaited before the exit continues outward, and waits for those it started with `_ =` (*Errors and cancellation*).
+`return`, `try`, `break` and `continue` in the block mean what they mean in an `if`: `return` and `try` return from the enclosing function, lambda or test body, and `break` and `continue` act on the iteration around the block. Before control goes on, the block waits for the tasks it started with `_ =`, cancels the others that are unfinished and waits until they have stopped, and closes its actors and streams, as it does at its end (*Errors and cancellation*). In a task's body, which is a lambda, the four are the lambda's. A `defer` in the block runs before the block ends its tasks, whichever way control leaves.
 
-`Task<T>`, from `std::tasks`, is the handle of a running task; `T` is its body's result. `Task.spawn(owner, body)` starts `body`, a function of no parameters, as a task of `owner`, here the block's scope, and returns its `Task<T>` at once. The body runs alongside the code that started it, and the values it captures are shared, immutably. `Task.await(task)` waits for the task and returns its `T`. `Task.outcome` and `Task.cancel` are in [std::tasks](/reference/tasks/).
+```nomi
+fn handle_order(id: Int) -> Result<String, String>
+    (customer, price) =
+        concurrent scope
+            customer = Task.spawn(scope, fn -> fetch_customer(id))
+            price = Task.spawn(scope, fn -> fetch_price(id))
+            // an Err returns from handle_order, once the other task has stopped
+            (try Task.await(customer), try Task.await(price))
+        end
 
-`Task.spawn_all(source, f, max_running: n)` runs `f` on each element of any `Iter`, each call a task, at most `n` at once. It takes no owner: it answers a lazy `Iter` of the results, and each walk of that runs its tasks in a block of its own, which ends with the walk. The results come in the source's order, or with `ordered: False` as the calls finish. The source is read in a task of its own, and only when there is room to start the element's call. A reader that stops early cancels the calls still running. Since nothing runs until the results are read, and `Iter.run()` reads them for a walk run only for what its calls do, `_ = Task.spawn_all(...)` is an error, and so is one that ends a lambda passed where the function's result is `Unit`. `Task.spawn_all_ok` reads every result of an `f` that answers a `Result`, and answers `Ok` with the values in order or the first `Err` to arrive, after canceling the rest. [`timer.with_timeout`](/reference/timer/#timerwith_timeout), which runs one function with a time limit, also takes no owner and runs it in a block of its own.
+    Ok("${customer} pays ${price}")
+end
+```
 
-A task belongs to the block whose scope started it, wherever the call is written: in the block's body, in a function the scope is passed to (`fn fetch_all(scope: Scope, ...)`), in a task's body, or in a block nested inside. The block waits for it or cancels it, and its failure and cancellation are those of any task of that block. Canceling the task whose body started it does not cancel it.
+`Task<T>`, from `std::tasks`, is the handle of a running task; `T` is its body's result. `Task.spawn(scope, body)` starts `body`, a function of no parameters, as a task of `scope`, here the block's, and returns its `Task<T>` at once. The body runs alongside the code that started it, and the values it captures are shared, immutably. `Task.await(task)` waits for the task and returns its `T`. `Task.outcome` and `Task.cancel` are in [std::tasks](/reference/tasks/).
 
-Two interfaces from `std::tasks` name what can own work, for a function that leaves the choice to its caller. `TaskOwner` is what `Task.spawn` takes: a block's `Scope` or a `TaskPool` (*Supervision* below). Only std implements it. `ActorOwner` is what `Actor.new` and `Stream.new` take: a `Scope`, a `Supervisor`, or the owner `Actor.as_owner(actor)` (`std::actors`) answers, whose actors and streams belong to that actor. A `Supervisor` passed where a task starts, or a `TaskPool` where an actor or a stream does, is an error that names the other. `ActorOwner.serve`, for code that builds an actor-like type, is in [std::tasks](/reference/tasks/).
+`Task.map(source, f, max_running: n)` runs `f` on each element of any `Iter`, each call a task, at most `n` at once. Without `max_running`, `n` is the number of CPUs the program may use, read at each call of `Task.map`. It takes no scope: it answers a lazy `Iter` of the results, and each walk of that runs its tasks in a block of its own, which ends with the walk. The results come in the source's order, or with `ordered: False` as the calls finish. The source is read in a task of its own, and only when there is room to start the element's call. A reader that stops early cancels the calls still running. Since nothing runs until the results are read, and `Iter.run()` reads them for a walk run only for what its calls do, `_ = Task.map(...)` is an error, and so is one that ends a lambda passed where the function's result is `Unit`. `Task.map_ok` reads every result of an `f` that answers a `Result`, and answers `Ok` with the values in order or the first `Err` to arrive, after canceling the rest. [`timer.with_timeout`](/reference/timer/#timerwith_timeout), which runs one function with a time limit, also takes no scope and runs it in a block of its own.
 
-`_ = Task.spawn(owner, body)` starts a task nobody awaits. The body must return `Unit`, so no value or `Err` is dropped unread. A block waits for such a task when it ends.
+A task belongs to the block whose scope started it, wherever the call is written: in the block's body, in a function the scope is passed to (`fn fetch_all(scope: ConcurrentScope, ...)`), in a task's body, or in a block nested inside. The block waits for it or cancels it, and its failure and cancellation are those of any task of that block. Canceling the task whose body started it does not cancel it.
 
-An owner that has ended starts nothing: a block's scope after the block's end, reached as a `TaskOwner` or an `ActorOwner` or through a function that captured it, or a pool or a supervisor after the program drains it. A task started on it is `Canceled` before it runs, an actor made on it answers every call and change `Err(Stopped)`, and a stream made on it is empty.
+`ConcurrentScope` is the one type of scope. `Task.spawn`, `Actor.new` and `Stream.new` each take one, and every scope takes tasks, actors and streams. A scope comes from three places: the name a `concurrent` block binds, `Startup.scope(startup)` in `boot` (*The program's scope* below), and `Actor.as_scope(actor)` (`std::actors`), whose work belongs to that actor and ends with it. No function makes one. A function that takes a `scope: ConcurrentScope` leaves the choice to its caller.
+
+`_ = Task.spawn(scope, body)` starts a task nobody awaits. The body must return `Unit`, so no value or `Err` is dropped unread. A block waits for such a task when it ends.
+
+A scope that has ended starts nothing: a block's after the block's end, an actor's after the actor has stopped, or the program's after it has drained. A task started on it is `Canceled` before it runs, an actor made on it answers every call and change `Err(Stopped)`, and a stream made on it is empty.
 
 ```nomi
 import
@@ -10822,7 +10883,7 @@ fn square(n: Int) -> Int
 end
 ```
 
-A failed `assert` or `refute` in the block's own body leaves the block as `Err(AssertionFailure)`, so the block's value must be a `Result<_, AssertionFailure>`. Any other value is the error `` an assertion inside a concurrent block exits the block with Err(AssertionFailure), but the block's value is Int: end the block with a Result<_, AssertionFailure> (`Ok(...)`), or move the assertion out of the block `` at the assertion. In a test, such a block as the body's final value fails the case with the assertion's report.
+A failed `assert` or `refute` in the block's own body does what it does outside a block: it returns `Err(AssertionFailure)` from the enclosing function, or fails the enclosing test, once the block's tasks have stopped.
 
 A task body is a lambda, and an assertion in a lambda is an error (§17 *Assertions*). To assert in a task, spawn a `fn` that returns `Result<_, AssertionFailure>`; its failure is the task's value, which the code that awaits it handles. A test fails only from its own line of execution.
 
@@ -10830,7 +10891,7 @@ A task body is a lambda, and an assertion in a lambda is an error (§17 *Asserti
 
 The compiler enforces three rules, which together rule out leaked tasks.
 
-1. **Nothing starts a task without an owner.** This holds by the signatures: `Task.spawn` takes a `TaskOwner`, and `Actor.new` and `Stream.new` an `ActorOwner`. A function that starts work takes its owner as a parameter, and its caller passes a block's scope, a pool or a supervisor. Such a function is an ordinary function: it may be used as a value and may be an interface's impl function. Code with no pool or supervisor at hand, such as `main` or a test, opens a `concurrent` block to get a scope.
+1. **Nothing starts a task without a scope.** This holds by the signatures: `Task.spawn`, `Actor.new` and `Stream.new` each take a `ConcurrentScope`. A function that starts work takes its scope as a parameter, and its caller passes a block's or the program's. Such a function is an ordinary function: it may be used as a value and may be an interface's impl function. Code with no scope at hand, such as `main` or a test, opens a `concurrent` block to get one.
 2. **Every task is awaited or canceled.** A handle is a name bound from a call whose result is a `Task<T>` or a `List<Task<T>>`, or a name a tuple pattern binds to one in such a call's result: `t = Task.spawn(scope, body)`, `t = start(scope)`, `handles = start_all(scope)`, `(a, b) = start_two(scope)`. It is settled on every path from its binding to the end of the region that binds it: a `concurrent` block's body, or a function's, a lambda's or a test's body. A reference settles it in these positions:
     - an argument of a call of `Task.await`, `Task.outcome` or `Task.cancel`;
     - an argument of a call where another argument names one of those functions, or is a lambda that calls one on its parameter on every path through its body: `Iter.each(handles, Task.cancel)`, `Iter.each(handles, fn t -> _ = Task.outcome(t))`;
@@ -10839,19 +10900,23 @@ The compiler enforces three rules, which together rule out leaked tasks.
 
     An `if` settles a handle when both branches do, and an `if` with no `else` settles nothing; a `case` settles it when every arm does. A branch that always leaves the region (`return`, `break`, `continue`, `unreachable`, a loop that never ends) needs no settle, and neither does the path a `try` takes out: every exit from a block other than its end cancels a task it bound and has not awaited, and a task a function leaves running is canceled when its block's body ends (*Errors and cancellation* below). What runs only sometimes or later settles nothing outside it: the right of `and` or `or`, and the body of a lambda, which may run many times or never, whether it is passed to a loop, bound to a name or returned. A settle in a nested `concurrent` block counts, since that block runs once in place.
 
-    No other use settles it: reading it (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name (`u = [t]`, `_ = t`), or passing it to a function the program declares. A handle that is not settled is the error `Task bound to 't' is never awaited or canceled`, which names the use the region makes of it, or `Task bound to 't' is not awaited or canceled on every path`, which names a branch that leaves it unsettled. `_ = Task.spawn(owner, body)` binds no handle when `body` returns `Unit`. When it returns a value, it is the error `` `_ =` discards a task whose body returns a value nobody reads ``. A handle from another call, `_ = start(scope)`, is the error `` a task from `start` is awaited or canceled, and `_ =` discards its handle ``. A name bound from `Task.spawn` of a body that returns `Unit` on a `TaskPool` need not be settled, so it can be kept to cancel the task later. On a `Scope` or a `TaskOwner`, or with a body that returns a value, it must be.
+    No other use settles it: reading it (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name (`u = [t]`, `_ = t`), or passing it to a function the program declares. A handle that is not settled is the error `Task bound to 't' is never awaited or canceled`, which names the use the region makes of it, or `Task bound to 't' is not awaited or canceled on every path`, which names a branch that leaves it unsettled. `_ = Task.spawn(scope, body)` binds no handle when `body` returns `Unit`. When it returns a value, it is the error `` `_ =` discards a task whose body returns a value nobody reads ``. A handle from another call, `_ = start(scope)`, is the error `` a task from `start` is awaited or canceled, and `_ =` discards its handle ``. A name bound from `Task.spawn` need not be settled when the body returns `Unit` and the scope is the program's: the scope argument reads an application field, as in `t = Task.spawn(Config.scope, body)`, or is `Startup.scope(startup)` on `boot`'s own parameter, or a name bound to that, read in `boot`. The task runs to its end whatever the caller does, and `t` can be kept to cancel it later. With the scope in any other name or parameter, which may be a block's, or with a body that returns a value, it must be.
 
-3. **A `Scope` and a `Task<T>` do not leave their block.** Neither can be the block's value, be returned from the block, or be handed to another task from inside it (emitted on a stream, run as an actor's change by `Actor.send`, `Actor.send_or_drop`, `Actor.send_after`, `Actor.update` or `Actor.get_and_update`, as the function of `Actor.get` or the `on_undelivered` of `Actor.get_and_update`, or given as the `initial_state` of `Actor.new` or as its `on_stop` or `on_start`, unless the block's own scope is its owner), alone or held in a tuple, a list, a struct's field or a variant's payload (`Some(t)`, `Ok(scope)`): `Task<T> cannot escape its enclosing concurrent block`, and the same with `Scope`. A function that captures the block's scope or one of its handles is held to the same rule: a lambda or a nested `fn` whose body, or the body of a function written inside it, names one, and a name the block binds to such a function. One that leaves is the error ``this function captures `scope`, which cannot escape its enclosing concurrent block``, or ``this function captures the task `t` ...``. Used inside the block, such a function leaves nothing: passed to `Iter.each` or `Iter.map`, or as a task's body. A function that gives a scope to a function it takes, and answers what that one answers, as `fn group<T>(body: (Scope) -> T) -> T` does, holds its callers to the rule: a lambda passed to it is checked as a block's body is, and wherever `group` is used, called or as a value, `T` may not be a type that holds a `Task<T>` or a `Scope`: ``Task<T> cannot leave the function that `group` gives its scope to``. A scope passed where a `TaskOwner` or an `ActorOwner` is expected may be kept; a task started on it after the block has ended runs nothing (*`concurrent` and tasks* above).
+3. **A block's `ConcurrentScope` and its `Task<T>`s do not leave the block.** Neither can be the block's value, be the value of a `return` or `break` in the block, or be handed to another task from inside it (emitted on a stream, run as an actor's change by `Actor.send`, `Actor.send_or_drop`, `Actor.send_after`, `Actor.update`, `Actor.get_and_update` or `Actor.wait`, as the function of `Actor.get` or the `on_undelivered` of `Actor.get_and_update` or `Actor.wait`, or given as the `initial_state` of `Actor.new` or as its `on_stop` or `on_start`, unless the actor is on the block's own scope), alone or held in a tuple, a list, a struct's field or a variant's payload (`Some(t)`, `Ok(scope)`): `Task<T> cannot escape its enclosing concurrent block`, and the same with `ConcurrentScope`. A function that captures the block's scope or one of its handles is held to the same rule: a lambda or a nested `fn` whose body, or the body of a function written inside it, names one, and a name the block binds to such a function. One that leaves is the error ``this function captures `scope`, which cannot escape its enclosing concurrent block``, or ``this function captures the task `t` ...``. Used inside the block, such a function leaves nothing: passed to `Iter.each` or `Iter.map`, or as a task's body.
+
+    A task is found by its type, so one a call returns inside another value is found too. A `ConcurrentScope`'s type does not say whose it is, so the block's is followed by name: the name the block binds, a literal that holds it, and a name bound to either. One that leaves inside a value a call returns, such as `keep(scope)` with `fn keep(scope: ConcurrentScope) -> List<ConcurrentScope>`, is not found; the block has ended by then, so what is started on it never runs (*`concurrent` and tasks* above). The program's scope is no block's, so it may be stored, passed on and captured anywhere.
+
+    A function that gives its block's scope to a function it takes, and answers what that one answers, as `fn group<T>(body: (ConcurrentScope) -> T) -> T` does, holds its callers to the rule. A lambda passed to it is checked as a block's body is. Wherever `group` is used, called or as a value, `T` may not be a type that holds a `Task<T>`: ``Task<T> cannot leave the function that `group` gives its scope to``.
 
 Under rule 2, the first three functions below settle each handle, and the other three are errors:
 
 ```nomi
-fn start(scope: Scope) -> Task<Int>
+fn start(scope: ConcurrentScope) -> Task<Int>
     t = Task.spawn(scope, fn -> fetch(1))
     t // returned: its caller settles the handle it binds
 end
 
-fn head(scope: Scope) -> Int
+fn head(scope: ConcurrentScope) -> Int
     first = start(scope)
     rest = start_all(scope)      // a List<Task<Int>>
     Iter.each(rest, Task.cancel) // settles every handle in `rest`
@@ -10861,23 +10926,23 @@ end
 fn total() -> Result<Int, Error>
     concurrent scope
         t = Task.spawn(scope, fn -> fetch(1))
-        n = try fetch(0) // an Err leaves the block and cancels t
+        n = try fetch(0) // an Err returns from total and cancels t
         Ok(n + try Task.await(t))
     end
 end
 
-fn peek(scope: Scope) -> String
+fn peek(scope: ConcurrentScope) -> String
     t = Task.spawn(scope, fn -> fetch(1))
     Task.inspect(t) // error: Task bound to 't' is never awaited or canceled
 end
 
-fn maybe(scope: Scope, cached: Bool)
+fn maybe(scope: ConcurrentScope, cached: Bool)
     t = Task.spawn(scope, fn -> fetch(1)) // error: not awaited or canceled on every path
     // when `cached` is False, nothing awaits or cancels t
     if cached then use(Task.await(t))
 end
 
-fn later(scope: Scope)
+fn later(scope: ConcurrentScope)
     t = Task.spawn(scope, fn -> fetch(1)) // error: never awaited or canceled
     _check = fn -> Task.outcome(t)        // a lambda that is never called
 end
@@ -10915,7 +10980,7 @@ fn load() -> Result<(User, Order), Error>
         a = Task.spawn(scope, fn -> fetch_user(42))
         b = Task.spawn(scope, fn -> fetch_order(101))
 
-        u = try Task.await(a) // an Err leaves the block and cancels b
+        u = try Task.await(a) // an Err returns from load and cancels b
 
         o =
             case Task.await(b)
@@ -10928,23 +10993,25 @@ fn load() -> Result<(User, Order), Error>
 end
 ```
 
-A task that fails is a different matter: its body trapped, so there is no value to return. `Task.await` propagates the failure to the code that awaits it, by design, as the trap would have surfaced had the body run inline, and awaiting a task that was canceled propagates the cancellation. On the main line either ends the program with the task's fault, as any trap does. A walk of `Task.spawn_all` does the same when a failed call's result is the next to be read. `Task.outcome(task)` is the total form: it waits as `Task.await` does and returns how the task ended as a value, `Outcome<T>` (*Failures and restarts* below). Code that canceled a task, or that reports a task's failure instead of inheriting it, reads the task with `Task.outcome`.
+A task that fails is a different matter: its body trapped, so there is no value to return. `Task.await` propagates the failure to the code that awaits it, by design, as the trap would have surfaced had the body run inline, and awaiting a task that was canceled propagates the cancellation. On the main line either ends the program with the task's fault, as any trap does. A walk of `Task.map` does the same when a failed call's result is the next to be read. `Task.outcome(task)` is the total form: it waits as `Task.await` does and returns how the task ended as a value, `Outcome<T>` (*Failures* below). Code that canceled a task, or that reports a task's failure instead of inheriting it, reads the task with `Task.outcome`.
 
-When a block's body returns, at its end or when a `try` or `return` leaves the block, the block first waits for each task `_ = Task.spawn` started on its scope to finish, so such a task that never ends holds the block open. Then it cancels each of its other tasks still running and waits for it to stop. A failure no code reads is not lost: when a task of the block failed that no `Task.await` or `Task.outcome` read, the block fails with the first such failure, after it has canceled and waited for its other tasks, as if it had awaited that task there. A task that was canceled, or whose body returned an `Err`, fails nothing.
+When control leaves a block, at its end or by `try`, `return`, `break` or `continue`, the block first waits for each task `_ = Task.spawn` started on its scope to finish, so such a task that never ends holds the block open. Then it cancels each of its other tasks still running and waits for it to stop. A failure no code reads is not lost: when a task of the block failed that no `Task.await` or `Task.outcome` read, the block fails with the first such failure, after it has canceled and waited for its other tasks, as if it had awaited that task there. A task that was canceled, or whose body returned an `Err`, fails nothing.
 
-A block also lets its actors and streams finish. When its body returns, after the tasks nobody awaits have finished, the block closes each stream's queue and waits for its producer to end. Then it closes the actors' inboxes one at a time, the actor started last first, and waits for each actor to run what is queued, run its `on_stop` function and end before it closes the next. An actor's `on_stop` function can therefore call the actors started before it. A task started under `Actor.as_owner(actor)` belongs to that actor and takes its place in this order, whenever it was started: the actor's tasks close just before it, the one started last first, and a task's own before it. So what an actor starts for itself after a later actor started, such as a pool's connection, is still open when that later actor's `on_stop` function calls it. Only then does the block cancel its other tasks. Once the first inbox closes, the block starts no new actor or stream of its own: one made then is made on an owner that has ended. A task under `Actor.as_owner(actor)` still starts while `actor` is open, and none starts once it has closed or ended. When an actor ends, its tasks end with it. The body returns at its end, and also when a `try` or `return` leaves the block. A block that ends by a trap or a cancellation lets no task finish and raises no task's failure: it cancels every task still running.
+A block also lets its actors and streams finish. After the tasks nobody awaits have finished, the block closes each stream's queue and waits for its producer to end. Then it closes the actors' inboxes one at a time, the actor started last first, and waits for each actor to run what is queued, run its `on_stop` function and end before it closes the next. An actor's `on_stop` function can therefore call the actors started before it. An actor or a stream started on `Actor.as_scope(actor)` belongs to that actor and takes its place in this order, whenever it was started: what the actor started closes just before it, the one started last first, and what an actor among them started before that one. A task `Task.spawn` started there is canceled at its place. So what an actor starts for itself after a later actor started, such as a pool's connection, is still open when that later actor's `on_stop` function calls it. Only then does the block cancel its other tasks. Once the first inbox closes, the block starts no new actor or stream of its own: one made then is made on a scope that has ended. Work on `Actor.as_scope(actor)` still starts while `actor` is open, and none starts once it has closed or ended. When an actor ends, what it started ends with it. A block that a trap or a cancellation leaves lets no task finish and raises no task's failure: it cancels every task still running and waits until each has stopped.
 
-An actor, `Actor<T>` from `std::actors`, is a task that holds state of type `T` and runs functions on it, one at a time, in the order they arrive. A call (`Actor.get`, `Actor.update` and `Actor.get_and_update`) waits for its answer. Its function runs in the actor, and one that traps answers that caller `Err(Trapped(message))` and leaves the state as it was. `Actor.send(actor, change)` returns once the change is queued, and a change sent that traps ends the actor's run. `Actor.send_or_drop(actor, change)` never waits: it queues the change when the inbox has room and answers `Ok(True)`, and answers `Ok(False)` when the inbox is full.
+An actor, `Actor<T>` from `std::actors`, is a task that holds state of type `T` and runs functions on it, one at a time, in the order they arrive. A call (`Actor.get`, `Actor.update`, `Actor.get_and_update` and `Actor.wait`) waits for its answer. `Actor.send(actor, change)` returns once the change is queued. The actor's inbox holds 64 calls and changes, and a call or `Actor.send` waits while it is full. `Actor.send_or_drop(actor, change)` never waits: it queues the change when the inbox has room and answers `Ok(True)`, and answers `Ok(False)` when the inbox is full.
 
-`Actor.new(owner, initial_state, on_stop: f, on_start: g, on_restart: h)` runs `f` once in the actor's task with the last state, after the inbox has closed and everything queued has run, so a block waits for it and a supervisor's drain bounds it (*Flushing and shutdown*). A trap in `f` is a trap of the actor's task. A sent change that traps ends the task, and `f` does not run; under a supervisor that starts the actor again, `f` runs once, at the end of the last start. An actor on an owner that has ended never starts, and `f` never runs. `g` runs with the actor in its task each time the task starts, a restart included, before the first call or change, and a trap in `g` is a trap of the actor's task. Both default to doing nothing. `h` runs when a supervisor starts the actor again, before `g`: it is given the state the last run held, without the change that trapped, and answers the state the new run starts with. It defaults to answering the state it is given. A trap in `h` is a trap of the actor's task. A start that traps in `h` or `g` held no state, so the next start is given what that one was, and starts with `initial_state` when no run has held a state.
+An actor survives a function that traps, and keeps the state it had before that function ran. A call whose function trapped answers its caller `Err(Trapped(message))`. A change sent with `Actor.send` or `Actor.send_after` has no caller to tell, so its trap is reported on standard error (`nomi: an actor's change trapped: ...`), and the actor goes on to the next thing in its inbox. This holds on every scope: a trapped change does not fail a block. An actor stops only when its scope ends or `Actor.stop` is called.
 
-`Actor.send_after(actor, delay, change)` sends `change` once `delay` has passed on the clock in force. No task waits for it, so a block whose body finished and a supervisor's drain end without waiting for a pending one, and an actor that has stopped by then drops it. On a full inbox it is queued past the inbox's size. A change an actor sends itself, from `on_start` or from a change, belongs to the run of the actor's task that sent it. When that run returns, traps or is canceled, the change is dropped, whether it is still pending or queued and not yet run. A change any other task sent, a task under `Actor.as_owner` among them, still arrives after a restart. So an actor arms a timer on itself from `on_start`, with a change that captures the actor, and a restart does not double it.
+`Actor.new(scope, initial_state, on_stop: f, on_start: g)` starts an actor in `scope` that holds `initial_state`. It runs `g` with the actor once, in the actor's task, before the first call or change, and `f` once with the last state, after the inbox has closed and everything queued has run. So a block waits for `f`, and the drain bounds it on the program's scope (*Flushing and shutdown*). Both default to doing nothing. A trap in `g` is reported, and the actor runs on with its initial state. A trap in `f` is reported. An actor on a scope that has ended never starts, and neither function runs.
 
-A call's function answers a `Turn` (`std::actors`): `Ready(...)`, or `Wait` when the state is not ready for it yet. `Actor.get(actor, read)` answers the caller `Ok(answer)` once `read` answers `Ready(answer)`, and leaves the state as it was. `Actor.update(actor, change)` makes `next` the state once `change` answers `Ready(next)`, and answers `Ok(Unit)`. `Actor.get_and_update(actor, change)` answers `Ok(answer)` and makes `next` the state once `change` answers `Ready((answer, next))`. On `Wait` the state stays as it was, the caller keeps waiting, and the actor goes on with its inbox. The actor tries a caller once when its call arrives. After each call or change that changed the state, it tries every caller waiting, the oldest first, and after each caller whose function changed the state it starts again from the oldest. A `get` that is answered, and a function that trapped, leave the state as it was and try nobody. A caller that stops waiting takes nothing, and its function does not run again. Callers still waiting when the actor stops, or when a change sent with `send` traps and ends the run, answer `Err(Stopped)`. With `on_undelivered: f`, once the function of `Actor.get_and_update` has answered `v`, either the call returns `Ok(v)` or the actor runs `f(state, v)` as a change, once, unless it has stopped.
+`Actor.send_after(actor, delay, change)` sends `change` once `delay` has passed on the clock in force. No task waits for it, so a block whose body finished and the program's drain end without waiting for a pending one, and an actor that has stopped by then drops it. On a full inbox it is queued past the inbox's size. An actor arms a timer on itself from `on_start`, with a change that captures the actor and arms the next. A change that traps before it arms the next one ends the timer, so it arms the next one first.
+
+`Actor.get(actor, read)` answers the caller `Ok(read(state))` and leaves the state as it was. `Actor.update(actor, change)` makes `change(state)` the state and answers `Ok(Unit)`. `Actor.get_and_update(actor, change)` answers `Ok(reply)` and makes `new_state` the state, where `change(state)` is a `Change` (`std::actors`), the struct of those two fields, written `{reply: ..., new_state: ...}` since the function's type names it (*Target-typed construction*). `Actor.wait(actor, change)` is the call that waits until the state allows it: its function answers a `Turn` (`std::actors`), `Ready` with a `Change`, `Ready({reply:, new_state:})`, which answers and changes the state as `Actor.get_and_update` does, or `Wait` while the state does not allow it. On `Wait` the state stays as it was, the caller keeps waiting, and the actor goes on with its inbox. The actor tries a waiting caller once when its call arrives. After each call or change that changed the state, it tries every caller waiting, the oldest first, and after each caller it answers it starts again from the oldest. A `get` and a function that trapped leave the state as it was and try nobody. A caller that stops waiting takes nothing, and its function does not run again. Callers still waiting when the actor stops answer `Err(Stopped)`. With `on_undelivered: f`, once the function of `Actor.get_and_update` or `Actor.wait` has answered `v`, either the call returns `Ok(v)` or the actor runs `f(state, v)` as a change, once, unless it has stopped.
 
 Cancellation has two sources. Both stop the work at its next safe point (*Safe points* below), and the stop unwinds the task, running its deferred calls on the way out.
 
-- **The block exits early.** When a `concurrent` block exits by `try`, `return`, `break` or `continue`, it cancels every task still running in it. User code does not see this: the canceled body stops and unwinds.
+- **The block exits early.** When a `concurrent` block exits by `try`, `return`, `break` or `continue`, it cancels every task still running in it but those it waits for. User code does not see this: the canceled body stops and unwinds.
 - **A time limit or the embedder.** `timer.with_timeout(timeout, body)` runs `body` as a task of a block of its own and cancels it when `timeout` runs out first. The task settles `Canceled`, and the call answers `Err(TimedOut)`. An embedder that ends a run or a call stops the work under it, and its call answers its own context's error.
 
 A time limit is a value: the code after `timer.with_timeout` runs whether the body finished or not, and a `case` on the result says what a timeout means.
@@ -10969,21 +11036,21 @@ A **safe point** is every function call, tail calls included; every loop iterati
 
 A task that was canceled stops at the first safe point it reaches, so pure computation stops too. A single call to a host function is not interrupted; the work stops at the next safe point after it returns. A program must not depend on which safe point a stop lands on.
 
-The deferred calls a stopped task runs as it unwinds have no safe point, and their waits do not wake for the cancellation or withdrawn call that is unwinding the task, so a cleanup that calls an actor or sleeps finishes. Time running out still ends them: the end of the drain of the task's supervisor (*Flushing and shutdown*), the embedder ending the run, a test's time limit, the process exiting on a signal, and a deadlock (*Deadlock*).
+The deferred calls a stopped task runs as it unwinds have no safe point, and their waits do not wake for the cancellation or withdrawn call that is unwinding the task, so a cleanup that calls an actor or sleeps finishes. Time running out still ends them: the end of the program's drain (*Flushing and shutdown*), the embedder ending the run, a test's time limit, the process exiting on a signal, and a deadlock (*Deadlock*).
 
 ### Streams
 
 Taught in [Concurrency](/concurrency/#values-that-arrive-over-time).
 
-`Stream<T>`, from `std::streams`, is values a task produces, read one at a time by the code that holds the stream. `Stream.new(owner, produce)` runs `produce` as a task under `owner`, and returns the stream at once. The producer hands each value over with `Emitter.emit`, which waits while `buffer` values (16 unless the call gives another) are unread. `Stream.next` answers `Some` of the next value, waiting for one, and `None` once the producer has returned and its values are read. A stream is an `Iter` of the values not yet read: a read takes them, so one that stops early leaves the rest to the next, and one that goes to the end waits for the producer to return.
+`Stream<T>`, from `std::streams`, is values a task produces, read one at a time by the code that holds the stream. `Stream.new(scope, produce)` runs `produce` as a task of `scope`, and returns the stream at once. The producer hands each value over with `Emitter.emit`, which waits until the reader takes the value. So the producer is one value ahead of its reader: it makes the next value while the reader handles the last. A call that gives `buffer: n` lets `emit` return while fewer than `n` values are unread, which puts the producer up to `n` more ahead. `Stream.next` answers `Some` of the next value, waiting for one, and `None` once the producer has returned and its values are read. A stream is an `Iter` of the values not yet read: a read takes them, so one that stops early leaves the rest to the next, and one that goes to the end waits for the producer to return.
 
-- **Stopping is cancellation.** `Stream.stop`, and the owner ending (a block's body finishing, a supervisor's drain), cancel the producer wherever it waits, and it unwinds through its deferred calls. Values not yet read are dropped, and `next` answers `None` from then on.
+- **Stopping is cancellation.** `Stream.stop`, and the scope ending (a block's body finishing, the program's drain), cancel the producer wherever it waits, and it unwinds through its deferred calls. Values not yet read are dropped, and `next` answers `None` from then on.
 - **`next` takes a value or nothing.** A `next` stopped while it waits, by a cancel or by a `timer.with_timeout` around it that runs out, has taken no value, which stays for the next read. `timer.with_timeout(d, fn -> Stream.next(s))` is how to wait with a limit.
-- **A trap in the producer** fails as any task of its owner fails, and `next` answers the values emitted before it, then `None`.
-- **A stream holds no task handle**, so it may leave the block that made it (rule 3 of *Static guarantees*). Read after its owner has ended, it answers `None`.
+- **A trap in the producer** ends the stream: `next` answers the values emitted before it, then `None`. The trap itself is that of any task of its scope, which fails a block and is reported on the program's scope (*Failures*).
+- **A stream holds no task handle**, so it may leave the block that made it (rule 3 of *Static guarantees*). Read after its scope has ended, it answers `None`.
 - **A stream has one producer.** Values from several tasks meet in one actor (`std::actors`), whose inbox holds the changes they send in the order they arrived and runs them one at a time. A change sent with `Actor.send` waits while the inbox is full, as `Emitter.emit` waits on a full buffer.
 
-std hands out a stream for each source of events outside the program: `signals.stream` for signals (*Flushing and shutdown*), `Watcher.events` for the changes `fs.watch` finds. Each ends when its owner ends, so a supervisor's drain at shutdown ends it.
+std hands out a stream for each source of events outside the program: `signals.stream` for signals (*Flushing and shutdown*), `Watcher.events` for the changes `fs.watch` finds. Each ends when its scope ends, so the drain at shutdown ends one on the program's scope.
 
 ```nomi
 import
@@ -11020,68 +11087,66 @@ line 9: every task is waiting, so none can run again:
   the task spawned at shop.nomi:7 waits for an actor to answer a call at shop.nomi:4
 ```
 
-The waits it counts are `Task.await`, `Task.outcome`, the next result of `Task.spawn_all`, an actor's call, a change waiting for room in an inbox, `Emitter.emit` waiting for room in a stream's buffer, `Stream.next`, the end of a `concurrent` block, a `max_running` slot, and a `once` another task is computing. It reports only when nothing else could still end one of them. These could, so a program waiting on one is not reported, and runs until it ends or is stopped:
+The waits it counts are `Task.await`, `Task.outcome`, the next result of `Task.map`, an actor's call, a change waiting for room in an inbox, `Emitter.emit` waiting for room in a stream's buffer, `Stream.next`, the end of a `concurrent` block, and a `once` another task is computing. It reports only when nothing else could still end one of them. These could, so a program waiting on one is not reported, and runs until it ends or is stopped:
 
 - a timer: `timer.with_timeout`;
-- a task in a call outside the program: a socket, a process, standard input, a file, `timer.sleep`, a supervisor's restart delay;
+- a task in a call outside the program: a socket, a process, standard input, a file, `timer.sleep`;
 - a stream std feeds from outside the program (`signals.stream`, `Watcher.events`), or an actor's inbox a pending `Actor.send_after` sends to;
-- `TaskPool.flush`, and anything while the program shuts down;
-- an actor a supervisor owns, since shutdown, which Ctrl-C starts, closes its inbox. A test case that waits for good on such an actor fails at its time limit, or at once under a virtual clock.
+- `ConcurrentScope.flush`, and anything while the program shuts down;
+- an actor on the program's scope, since shutdown, which Ctrl-C starts, closes its inbox. A test case that waits for good on such an actor fails at its time limit, or at once under a virtual clock.
 
-### Supervision
+### The program's scope
 
-Taught in [Background Work](/background-work/#declaring-pools).
+Taught in [Background Work](/background-work/).
 
-Work that outlives the call that starts it is owned by a value the application makes in `boot`. `std::supervisors` has two: a `TaskPool` runs tasks, and a `Supervisor` holds actors and streams. Each is one policy for the work under it: a shutdown budget (`shutdown_timeout`, with a default for ordinary background work) and a restart policy. A pool also has `max_running`, a `PositiveInt` that bounds how many of its tasks run at once. It is required, because no default bound is safe for an unknown downstream. A supervisor has no bound: an actor or a stream runs as long as something uses it.
-
-A pool or a supervisor is created only while `boot` builds the application value, in boot or in something boot calls, and is usually kept in an application field. Anywhere else, `TaskPool.new` is the error `` a task pool here would be a new one every time this runs, and each is kept for the life of the program with a `max_running` of its own, so the bound would be per call rather than per downstream. Create it while `boot` builds the app value: in boot, or in something boot calls ``, and `Supervisor.new` is the same error without the bound.
-
-The checker follows this across the whole program, std included. A function is *boot-only* when it calls `TaskPool.new`, `Supervisor.new` or another boot-only function, directly or through any chain of calls in any module: std::jobs's `Worker.new` is one, and so is an app's function that calls it. Code starts running outside boot in `fn main`, in a test body, in a lambda (wherever it is written, since it runs whenever it is called), and in a private function nothing calls. Each call such code makes to a boot-only function is an error at that call, naming the chain down to the `new`: `` `make_worker` creates a task pool or a supervisor (through `Worker.new` at workers.nomi:4, then `Supervisor.new` at jobs.nomi:483), so it can only be called while `boot` builds the app value ``. A call inside a boot-only function is not itself an error; the call into that function is. A `pub` function nothing calls is not checked from inside: it is another package's to call. `boot`, and a function a test group's `boot` calls, runs inside boot, and so does an entry boot a test calls. A boot-only function named as a value (`f = Worker.new`) is an error where it is named, in boot too, since a function value may be called anywhere. The runtime traps with the same message as a backstop.
+Work that outlives the call that starts it runs in the program's scope. A program has one. The runtime makes it before it calls `boot`, whose `Startup` holds it: `Startup.scope(startup)` (§15 *Boot and `Startup`*). A test has one of its own, which ends with the test. It lasts until the program has shut down. It is usually kept in an application field, and a function that boot calls and that needs it takes it as a parameter. A program with no boot starts its work in `concurrent` blocks.
 
 ```nomi
-import
-    std::duration.Duration
-    std::supervisors.{Supervisor, TaskPool}
-end
+import std::actors.Actor
 
 struct App
-    audit:    TaskPool
-    services: Supervisor
+    scope: ConcurrentScope
+    hits:  Actor<Int>
 end
 
-fn boot() -> Result<App, String>
-    Ok(App{
-        audit:    TaskPool.new(max_running: 4, shutdown_timeout: Duration.seconds(30)),
-        services: Supervisor.new(),
-    })
+fn boot(startup: Startup) -> Result<App, String>
+    scope = Startup.scope(startup)
+    Ok(App{scope:, hits: Actor.new(scope, 0)})
 end
 ```
 
-#### Tasks on a pool
+The scope sets no limit on how much runs at once.
 
-`Task.spawn(pool, body)` starts a task on a pool and returns its handle at once. The task runs when one of the pool's `max_running` slots is free, and it outlives the call.
+#### Tasks that outlive the call
+
+`Task.spawn(App.scope, body)` starts a task on the program's scope and returns its handle at once. The task outlives the call.
 
 ```nomi
 fn handle_order(id: Int) -> Response
     response = build_response(id)
-    _ = Task.spawn(App.audit, fn -> record_audit(id, response))
+    _ = Task.spawn(App.scope, fn -> record_audit(id, response))
     response
 end
 ```
 
-A handle may be awaited, which waits for a slot, the run and any restarts. Awaiting a task that failed for good raises its failure, which the pool has also reported. Code that stops waiting, by `timer.with_timeout` or by being canceled itself, leaves the task running; `Task.cancel` stops it. A pool's task that awaits another task of the same pool holds its slot while it waits, so a pool whose every slot is held that way never moves on (*Deadlock* above).
+A handle may be awaited. Awaiting a task that failed raises its failure, which the runtime has also reported. Code that stops waiting, by `timer.with_timeout` or by being canceled itself, leaves the task running; `Task.cancel` stops it.
 
-A pool's task may open its own `concurrent` block; the block owns the tasks it starts, and the pool owns the task.
+Such a task may open its own `concurrent` block. The tasks the block starts are the block's, and the task itself is the program's.
 
 #### Flushing and shutdown
 
-`TaskPool.flush(pool)` waits for the tasks started on the pool before the call, and for those they start on it before they end. It cancels nothing. `timer.with_timeout(d, fn -> TaskPool.flush(pool))` limits the wait and answers `Err(TimedOut)` when it runs out, with the work still running. Flush waits for the tasks and not for an actor's queue: a change a task sends with `Actor.update` or another call has run by the time the task ends, a change sent with `Actor.send` may still be queued, and a later `Actor.get` sees every change queued before it.
+`ConcurrentScope.flush(scope)` waits for the tasks `Task.spawn` started on the scope before the call, and for those they start on it before they end. It takes any scope, a block's and an actor's too. It cancels nothing. `timer.with_timeout(d, fn -> ConcurrentScope.flush(scope))` limits the wait and answers `Err(TimedOut)` when it runs out, with the work still running. Flush waits for the tasks, and not for the scope's actors and streams, the tasks an actor started on its own scope, or an actor's queue: a change a task sends with `Actor.update` or another call has run by the time the task ends, a change sent with `Actor.send` may still be queued, and a later `Actor.get` sees every change queued before it.
 
-The program drains every pool and supervisor when `main` returns or the process receives `SIGINT` or `SIGTERM`, in two phases. First, streams close, and each pool's tasks and each supervisor's producers get its `shutdown_timeout`, all at the same time. When a budget runs out, the remaining work is canceled, and shutdown waits up to one second for it to unwind and run its deferred calls before abandoning it, which ends a deferred call still waiting. Actors stay open through this phase, so a task's last calls and changes are answered. Second, the actors of every supervisor close one at a time, the one started last first, whichever supervisor holds it, each running what is queued and running its `on_stop` function before the next closes, as a block closes its own. An actor's `on_stop` function can therefore call what was started before it: a worker started in `main` can still reach a queue `boot` made. The longest `shutdown_timeout` among their supervisors bounds this phase; when it runs out, the actors still open are canceled as the first phase's work is. An actor the drain closed is not started again, and no actor starts once the second phase has begun, except under `Actor.as_owner` of an actor still open. Such an actor closes just before the one it belongs to, as in a block, and a supervisor that starts an actor again starts it with none of what its last start had. Boot's deferred calls run after that (§15 *Cleanup and boot failure*). A second interrupt exits at once. When the drain starts, a terminal std::terminal holds in raw mode, or with echo off for a password, is put back in the mode it had before, so a program interrupted there leaves the terminal as it found it ([std::terminal](/reference/terminal/)).
+The program's scope drains when `main` returns or the process receives `SIGINT` or `SIGTERM`, in two phases:
 
-`SIGINT` and `SIGTERM` belong to the runtime: no program can catch, delay or ignore them, so a program always stops when asked, and one that needs longer to finish gives its pools and supervisors a longer `shutdown_timeout`. `SIGHUP`, `SIGUSR1` and `SIGUSR2`, which ask a running program to do something and keep running, end the program until it subscribes to them; [std::signals](/reference/signals/)'s `signals.stream` makes each arrival a value of a stream instead (*Streams*). `SIGWINCH`, a change in the terminal's size, is ignored until a program subscribes to it, and is then a value the same way. The drain ends those streams as it closes a listener, and a signal that arrives during it is dropped.
+1. Streams close, and the scope's tasks and producers get five seconds to finish. When the five seconds run out, the remaining work is canceled, and shutdown waits up to one second for it to unwind and run its deferred calls before abandoning it, which ends a deferred call still waiting. Actors stay open through this phase, so a task's last calls and changes are answered.
+2. The actors close one at a time, the one started last first, each running what is queued and running its `on_stop` function before the next closes, as a block closes its own. An actor's `on_stop` function can therefore call what was started before it: a worker started in `main` can still reach a queue `boot` made. The actors have five seconds between them. When it runs out, those still open are canceled as the first phase's work is. No actor starts once this phase has begun, except on `Actor.as_scope` of an actor still open. Such an actor closes just before the one it belongs to, as in a block.
 
-#### Failures and restarts
+Boot's deferred calls run after that (§15 *Cleanup and boot failure*). A second interrupt exits at once. When the drain starts, a terminal std::terminal holds in raw mode, or with echo off for a password, is put back in the mode it had before, so a program interrupted there leaves the terminal as it found it ([std::terminal](/reference/terminal/)).
+
+`SIGINT` and `SIGTERM` belong to the runtime: no program can catch, delay or ignore them, so a program always stops when asked. `SIGHUP`, `SIGUSR1` and `SIGUSR2`, which ask a running program to do something and keep running, end the program until it subscribes to them; [std::signals](/reference/signals/)'s `signals.stream` makes each arrival a value of a stream instead (*Streams*). `SIGWINCH`, a change in the terminal's size, is ignored until a program subscribes to it, and is then a value the same way. The drain ends those streams as it closes a listener, and a signal that arrives during it is dropped.
+
+#### Failures
 
 `Task.outcome(task)` reports how a task ended, as std::tasks's `Outcome<T>`:
 
@@ -11093,7 +11158,16 @@ enum Outcome<T>
 end
 ```
 
-A body that returns `Err(e)` produced a value, so its outcome is `Completed(Err(e))`. `Failed` is a trap (§11 *Traps, `Option` and `Result`*). A pool or a supervisor may restart failed work, and never restarts a canceled task, since cancellation is not a failure. [std::supervisors](/reference/supervisors/) has the restart policies.
+A body that returns `Err(e)` produced a value, so its outcome is `Completed(Err(e))`. `Failed` is a trap (§11 *Traps, `Option` and `Result`*).
+
+What a trap does depends on what trapped and on its scope:
+
+- A task of a `concurrent` block fails the block, unless code read its outcome (*Errors and cancellation*).
+- A task on the program's scope is reported on standard error, `nomi: background task trapped: ...`, and the program carries on. Nothing runs the task again.
+- An actor reports a function nobody waits for and goes on with the state it had, whatever its scope (*Errors and cancellation*).
+- A stream's producer ends its stream (*Streams*).
+
+Work that should go on after a trap runs each step as a task and reads its outcome. `timer.every(interval, job)`, which runs `job` again `interval` after each run ends, does this: a run that traps is reported, and the next one starts on time. It returns when the program shuts down, and canceling the task that called it ends it.
 
 ## 17. Tests
 
@@ -11140,9 +11214,9 @@ end
 | A `group` with no name | `` a `group` needs a name; name the group for what its tests share, such as `group "dates"` `` |
 | An empty name | `` a `group` name must not be empty; name the group for what its tests share, such as `group "dates"` `` |
 | A second `clock`, `boot` or `setup` | `` a `group` has at most one `setup` line `` (and the same for `clock` and `boot`) |
-| `fn boot` in a group | `` a `group` does not define `fn boot`; it names an entry's boot on a `boot` line, such as `boot server.boot(startup)` `` |
+| `fn boot` in a group | `` a `group` does not define `fn boot`; it names an entry's boot on a `boot` line, such as `boot server.boot(Startup.new())` `` |
 | Anything else in a group body | `` a group body may contain only clock, boot, setup, subtests and test declarations `` |
-| A `boot` line that calls anything but an entry's boot | `` `boot` in a `group` calls an entry's boot, the `fn boot` of a file that defines `fn main`, such as `boot server.boot(startup)`; `helpers.make_app` is not one `` |
+| A `boot` line that calls anything but an entry's boot | `` `boot` in a `group` calls an entry's boot, the `fn boot` of a file that defines `fn main`, such as `boot server.boot(Startup.new())`; `helpers.make_app` is not one `` |
 
 `group` is a keyword only at the top level of a file, before a name string or alone on its line. Anywhere else it is an ordinary name, so `group = Iter.group_by(...)` works.
 
@@ -11150,7 +11224,7 @@ end
 
 **`clock`.** `clock Clock.Virtual` or `clock Clock.System` (the default), with `Clock` from `std::testing`. Under a virtual clock, time moves only when every task in the test is blocked, so a test that sleeps or waits on a time limit costs no time and takes the same path every run. Work that can never finish is reported as a deadlock, and so is a wait on something outside the program (reading input, a network call), since that never lets a virtual clock move.
 
-**`boot`.** The `boot` line calls an entry's boot (§15 *Scoped application fields*) as an ordinary call checked against the boot's signature: `boot server.boot()` calls a boot that takes no parameter or whose parameter has a default, and `boot server.boot(startup)` passes a `Startup`. The test file imports the entry file. A test outside a group, or in a group with no `boot` line, runs with no boot and cannot read application fields. A boot that returns `Err` fails each test it serves before the body runs, with the report of an early `try`: the `boot` line, and the `Err` it returned.
+**`boot`.** The `boot` line calls an entry's boot (§15 *Scoped application fields*) as an ordinary call, whose `Startup` the test builds: `boot server.boot(Startup.new())`, or `Startup.new(env: {"PORT" => "8080"})` for a boot that reads the environment. The line runs once for each test, so each test's `Startup` carries that test's own scope. The test file imports the entry file. A test outside a group, or in a group with no `boot` line, runs with no boot and cannot read application fields. A boot that returns `Err` fails each test it serves before the body runs, with the report of an early `try`: the `boot` line, and the `Err` it returned.
 
 ```nomi
 import
@@ -11159,7 +11233,7 @@ import
 end
 
 group "configured sender"
-    boot server.boot(Startup{env: {"SENDER" => "ada"}})
+    boot server.boot(Startup.new(env: {"SENDER" => "ada"}))
 
     test "reads the booted sender"
         assert App.sender == "ada"
@@ -11167,13 +11241,13 @@ group "configured sender"
 end
 ```
 
-**Calling boot in a test.** A test may also call an entry's boot as an ordinary function, to check what it returns: the `Err` that stops the program, or the fields of the app in `Ok`. The call may stand in a `test` body, a group's `setup` or an attached test, lambdas inside them included; anywhere else, and as a function value anywhere, it is the error in §15 *Scoped application fields*. The call runs boot as the program does, so boot may create supervisors, but it publishes nothing: the test reads the app's fields from the value it got, and `App.field` still reads only what the group's `boot` line published. What the boot starts belongs to the test that called it: its supervised work is stopped and the calls it registered with `defer` run when that test finishes, after its body, whether boot returned `Ok` or `Err`.
+**Calling boot in a test.** A test may also call an entry's boot as an ordinary function, to check what it returns: the `Err` that stops the program, or the fields of the app in `Ok`. The call may stand in a `test` body, a group's `setup` or an attached test, lambdas inside them included; anywhere else, and as a function value anywhere, it is the error in §15 *Scoped application fields*. The test passes a `Startup` it builds with `Startup.new`. The call publishes nothing: the test reads the app's fields from the value it got, and `App.field` still reads only what the group's `boot` line published. What the boot starts on `Startup.scope(startup)` ends with the test, and the calls it registered with `defer` run when that test finishes, after its body, whether boot returned `Ok` or `Err`.
 
 ```nomi
 import server
 
 test "postgres needs a database URL"
-    startup = Startup{env: {"STORE" => "postgres"}}
+    startup = Startup.new(env: {"STORE" => "postgres"})
     assert server.boot(startup) is Err("STORE=postgres needs DATABASE_URL")
 end
 ```
@@ -11365,7 +11439,7 @@ end
 
 group "todo api"
     subtests ["memory", "sqlite"], store
-        boot server.boot(Startup{env: {"STORE" => store}})
+        boot server.boot(Startup.new(env: {"STORE" => store}))
 
         test "boots the row's store"
             assert App.store == store
@@ -11960,7 +12034,7 @@ The standard library marks a std `host fn` pure when it computes its answer from
 
 An effects list in `nomi.toml` names a program's effects, by the std module the program's code called (`std::fs`), and an empty list allows none. A `dbg` (§8 *`dbg`*) prints and is an effect, but no list names it, since `nomi build` refuses a program that holds one. Using a value already made, such as reading from a reader, casting to an actor or awaiting a task, is named where the value was made: opening the file, starting the actor, starting the task. A std::fs `Dir` is such a value: `fs.open_dir` is the call a list names `std::fs`, and a call through the `Dir`, which reaches only what is under its directory, is named by none. A call through an interface value is one such use when the implementation it reaches is std's and only std code makes values of its type: `Store.put` on a store from `storage.local` is named `std::storage` at the `storage.local` call, and names nothing where the store is used. What a call costs is not an effect, and neither is failing.
 
-Reading the program's own embedded files (§18 *Embedded files*) is not an effect, since an `embed` declaration is no call. A `boot` that takes a `Startup` reads the environment and the arguments, and is named `std::startup`. A call is named by the std module the code called, not by a module that does the work underneath: `net.dial` is `std::net` though std::net dials through std::http's functions. A function an embedder's host table implements is named `host:` and its key (§19 *`host` declarations and embedders*), which only that embedder's own list can allow.
+Reading the program's own embedded files (§18 *Embedded files*) is not an effect, since an `embed` declaration is no call. A call is named by the std module the code called, not by a module that does the work underneath: `net.dial` is `std::net` though std::net dials through std::http's functions. A function an embedder's host table implements is named `host:` and its key (§19 *`host` declarations and embedders*), which only that embedder's own list can allow.
 
 A program has an effect when code it can reach has one, whether or not a run takes that path. The check walks the program as `nomi build` walks it to choose what a build keeps, from its roots: `main`, the boot, the exported functions, the test cases, and each public function of the project's own files, with the `impl` bodies of each type a public function's code makes a value of, since the value can leave through the function. A public function is one another package can call: a `pub fn` at the top of a file or in an inherent `impl`, outside a test file, and each function of an interface's `impl` for a `pub` type that is not `opaque`. A dependency's public functions are not roots, so a dependency's code is held where the program reaches it. The walk counts a call in a branch that never runs; a function used as a value, whether or not anything calls it; every implementation of an interface function the program calls through the interface, std's included for a type whose values code outside std makes; the `Display`, `Debug`, `Equatable` and `Hashable` bodies of each type a value the program displays, inspects, compares or hashes may be or hold, at any depth, and every such body where the value's type does not say what it holds, as an interface value's does not; every hand-written `Debug` body a test's assertion may show; and a `once`'s initializer when the program reads it.
 

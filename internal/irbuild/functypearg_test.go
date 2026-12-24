@@ -16,9 +16,7 @@ import (
 
 const funcTypeArgActorImports = `import
     std::actors.Actor
-    std::actors.Turn.Ready
     std::io
-    std::supervisors.{Restart, Supervisor}
 end
 `
 
@@ -31,21 +29,20 @@ end
 // funcTypeArgRead asks the actor for its function and applies it to 0.
 const funcTypeArgRead = `
 fn read(actor: Actor<(Int) -> Int>) -> Option<Int>
-    Actor.get(actor, fn f -> Ready(f(0))) |> Result.to_option()
+    Actor.get(actor, fn f -> f(0)) |> Result.to_option()
 end
 `
 
 const funcTypeArgApp = `
 pub struct App
-    workers: Supervisor
+    workers: ConcurrentScope
     counter: Actor<(Int) -> Int>
 end
 
-pub fn boot() -> Result<App, String>
-    workers = Supervisor.new(restart: Restart.Transient)
-    counter: Actor<(Int) -> Int> = Actor.new(workers, initial_state: fn n -> n)
+pub fn boot(startup: Startup) -> Result<App, String>
+    counter: Actor<(Int) -> Int> = Actor.new(Startup.scope(startup), initial_state: fn n -> n)
     _ = Actor.send(counter, fn f -> fn n -> f(n) + 1)
-    Ok(App{workers:, counter:})
+    Ok(App{workers: Startup.scope(startup), counter:})
 end
 `
 
@@ -216,16 +213,12 @@ func requireFuncTypeArgLowers(t *testing.T, src string) {
 // function, and its case sends it a change and reads the value back.
 func TestIRFuncTypeArg_ATestGroupBootsTheActor(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "counter_test.nomi")
-	src := `import
-    std::actors.Actor
-    std::actors.Turn.Ready
-    std::supervisors.{Restart, Supervisor}
-end
+	src := `import std::actors.Actor
 ` + funcTypeArgApp + funcTypeArgRead + `
 fn main() end
 
 group "counter"
-    boot boot()
+    boot boot(Startup.new())
 
     test "applies each function"
         _ = Actor.send(App.counter, fn f -> fn n -> f(n) * 5)

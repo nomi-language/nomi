@@ -10,7 +10,7 @@ import (
 
 // A built program whose main returns while SIGTERM's drain runs (its main
 // was blocked on a signal stream the drain ended) still spends its
-// supervisor's shutdown budget, runs boot's deferred calls and exits with
+// scope's shutdown budget, runs boot's deferred calls and exits with
 // SIGTERM's status: main's own return waits for the drain, and the run
 // answers the signal's status rather than main's success.
 func TestSignals_ABuiltProgramWhoseMainReturnsDuringTheDrainExitsWithTheSignalsStatus(t *testing.T) {
@@ -24,34 +24,32 @@ func TestSignals_ABuiltProgramWhoseMainReturnsDuringTheDrainExitsWithTheSignalsS
 	entry := filepath.Join(dir, "main.nomi")
 	mustWrite(t, entry, `import
     std::actors.Actor
-    std::actors.Turn.Ready
     std::duration.Duration
     std::io
     std::signals.{self, Signal}
     std::streams.Stream
-    std::supervisors.TaskPool
     std::tasks.Task
     std::timer
 end
 
 struct App
-    work: TaskPool
+    work: ConcurrentScope
 end
 
-fn boot(_startup: Startup) -> Result<App, String>
+fn boot(startup: Startup) -> Result<App, String>
     defer io.print("cleanup")
-    Ok(App{work: TaskPool.new(max_running: 1, shutdown_timeout: Duration.milliseconds(200))})
+    Ok(App{work: Startup.scope(startup)})
 end
 
 fn work(started: Actor<Bool>) -> Unit
     defer io.print("work unwound")
-    _ = Actor.update(started, fn _ -> Ready(True))
+    _ = Actor.update(started, fn _ -> True)
     timer.sleep(Duration.seconds(60))
 end
 
 // wait_until_started returns once work has registered its deferred call.
 fn wait_until_started(started: Actor<Bool>)
-    if not (Actor.get(started, fn s -> Ready(s)) |> Result.with_default(False)) then
+    if not (Actor.get(started, fn s -> s) |> Result.with_default(False)) then
         timer.sleep(Duration.milliseconds(5))
         wait_until_started(started)
     end

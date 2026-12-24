@@ -1,22 +1,21 @@
-//# The app streams_test.nomi boots for its supervisor group: one
-//# supervisor a stream's producer runs under, and a `main` that reads one.
+//# The app streams_test.nomi boots for its last group: the program's
+//# scope, where a stream's producer runs, and a `main` that reads one.
 
 import
     std::io
     std::streams.{Emitter, Stream}
-    std::supervisors.Supervisor
 end
 
 pub struct Config
-    workers: Supervisor
+    scope: ConcurrentScope
 end
 
-pub fn boot() -> Result<Config, String>
-    Ok(Config{workers: Supervisor.new()})
+pub fn boot(startup: Startup) -> Result<Config, String>
+    Ok(Config{scope: Startup.scope(startup)})
 end
 
-// Prints a supervisor's stream.
+// Prints a stream on the program's scope.
 fn main()
-    stream = Stream.new(Config.workers, fn e -> Emitter.emit(e, "streamed"))
+    stream = Stream.new(Config.scope, fn e -> Emitter.emit(e, "streamed"))
     io.print("${Stream.next(stream)}")
 end

@@ -1,6 +1,6 @@
 //# Stream connections: TCP, and Unix-domain sockets. `net.dial` opens a
 //# connection, and `net.listen` with `net.serve` handles the connections
-//# that arrive, each as a task of a supervisor, as `http.serve` handles
+//# that arrive, each as a task of a scope, as `http.serve` handles
 //# requests. A connection is read and written through std::io's streams:
 //#
 //# ```nomi
@@ -23,6 +23,7 @@
 
 import
     bool.Bool.{self, False, True}
+    concurrency.ConcurrentScope
     display.Display
     duration.Duration
     equatable.Equatable
@@ -35,7 +36,6 @@ import
     option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
     strings.String
-    supervisors.TaskPool
     tasks.Task
     tls
     unit.Unit
@@ -534,7 +534,7 @@ fn srv_records(parts: List<String>) -> List<Srv>
 end
 
 /// A listening socket. Close it with `Listener.close`; a program that is
-/// shutting down closes every listener when its supervisors start draining.
+/// shutting down closes every listener as soon as it starts.
 pub opaque struct Listener
     handle: host.TcpListener
 
@@ -657,23 +657,23 @@ pub fn inherited_listeners(name: Option<String> = None) -> Result<List<Listener>
 end
 
 /// Handles each connection `listener` accepts with `handler`, each as a
-/// task of `pool`, and closes the connection when the handler
+/// task of `scope`, and closes the connection when the handler
 /// returns. Returns when the listener is closed or the calling task is
 /// stopped, as at shutdown, after closing the listener.
-pub fn serve(listener: Listener, handler: (Connection) -> Unit, pool: TaskPool) -> Unit
+pub fn serve(listener: Listener, handler: (Connection) -> Unit, scope: ConcurrentScope) -> Unit
     defer Listener.close(listener)
-    accept_each(listener, handler, pool)
+    accept_each(listener, handler, scope)
 end
 
-fn accept_each(listener: Listener, handler: (Connection) -> Unit, pool: TaskPool) -> Unit
+fn accept_each(listener: Listener, handler: (Connection) -> Unit, scope: ConcurrentScope) -> Unit
     case Listener.accept(listener)
         Ok(conn) ->
-            _ = Task.spawn(pool, fn ->
+            _ = Task.spawn(scope, fn ->
                 defer Connection.close(conn)
                 handler(conn)
             end)
 
-            accept_each(listener, handler, pool)
+            accept_each(listener, handler, scope)
 
         Err(_) ->
             Unit

@@ -150,3 +150,41 @@ end`
 	errs = analyzeConcurrent(awaited)
 	expectNoConcurrentError(t, errs, "is never awaited")
 }
+
+// A `try` or `return` in the block leaves the function, and the block cancels
+// what is unfinished on the way, so a handle awaited later in the block is
+// settled on every path.
+func TestTaskLifetime_AnEarlyExitSettlesTheBlocksTasks_OK(t *testing.T) {
+	for _, exit := range []string{
+		"n = try Task.await(a)",
+		"n = 1\n    if early then return Task.await(a)\n    _ = Task.await(a)",
+	} {
+		src := `fn one() -> Result<Int, String>
+  Ok(1)
+end
+fn f(early: Bool) -> Result<Int, String>
+  total = concurrent scope
+    a = Task.spawn(scope, one)
+    b = Task.spawn(scope, fn -> 2)
+    ` + exit + `
+    n + Task.await(b)
+  end
+  Ok(total)
+end`
+		expectClean(t, analyzeConcurrent(src))
+	}
+}
+
+// The value of a `return` in a block goes to the function's caller, past the
+// block's end, so it may not hold a task the block owns.
+func TestTaskLifetime_AHandleReturnedFromInsideTheBlock_Errors(t *testing.T) {
+	src := `fn f(early: Bool) -> Task<Int>
+  concurrent scope
+    a = Task.spawn(scope, fn -> 1)
+    if early then return a
+    _ = Task.await(a)
+  end
+  todo
+end`
+	expectConcurrentError(t, analyzeConcurrent(src), "Task<T> cannot escape its enclosing concurrent block")
+}

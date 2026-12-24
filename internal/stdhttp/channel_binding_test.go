@@ -14,16 +14,15 @@ import (
 const channelBindingProgram = `import std::hex
 import std::io.{self, Reader, Writer}
 import std::net.{self, Connection}
-import std::supervisors.TaskPool
 import std::tasks.Task
 import std::tls.{self, Certificate, ChannelBinding, ClientConfig, Roots, ServerConfig, Version}
 
 struct App
-    web: TaskPool
+    web: ConcurrentScope
 end
 
-fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{web: TaskPool.new(max_running: 8)})
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{web: Startup.scope(startup)})
 end
 
 fn shown(result: Result<Bytes, String>) -> String

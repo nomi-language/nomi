@@ -120,8 +120,14 @@ func (w *reachWalk) run(roots []*ir.Func, boots []*ir.Symbol) (map[*ir.Func]bool
 			continue
 		}
 		w.symbol(sym, "boot", NotRetained, EdgeBoot)
-		if render := m.bootFailures[sym]; render != nil {
-			w.symbol(render, "boot failure", NotRetained, EdgeBoot)
+		// boots names a group's startup function beside its boot. It returns
+		// no `Err`, so what follows is the boot's alone.
+		decl, isBoot := m.bootDecls[sym]
+		if !isBoot {
+			continue
+		}
+		if decl.Render != nil {
+			w.symbol(decl.Render, "boot failure", NotRetained, EdgeBoot)
 		}
 		if f, err := m.resolveFunc(sym, "boot"); err == nil {
 			// A group's boot that returns `Err` ends each of its cases,

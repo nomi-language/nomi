@@ -49,7 +49,7 @@ struct App
 end
 
 fn boot(startup: Startup) -> Result<App, String>
-    Ok(App{args: startup.args, env: startup.env})
+    Ok(App{args: Startup.args(startup), env: Startup.env(startup)})
 end
 
 /// What a database says of the schema the migrations build and of each

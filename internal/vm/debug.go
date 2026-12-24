@@ -722,11 +722,8 @@ func callerAt(fr *frame) (ir.Pos, debugPoint) {
 // frameName is how a stack frame names its function: a lambda is
 // `<lambda>`, anything else its declared name.
 func frameName(f *ir.Func) string {
-	switch f.Name() {
-	case "lambda":
+	if f.Name() == "lambda" {
 		return "<lambda>"
-	case "concurrent":
-		return "<concurrent>"
 	}
 	return f.Name()
 }

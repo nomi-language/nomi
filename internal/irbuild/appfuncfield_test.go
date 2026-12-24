@@ -36,7 +36,7 @@ fn plus(a: Int, b: Int) -> Int
   a + b
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
   k = 7
   Ok(App{
     steps: double,
@@ -80,14 +80,14 @@ pub struct App
   steps: (Int) -> Int
 end
 
-pub fn boot() -> Result<App, String>
+pub fn boot(_startup: Startup) -> Result<App, String>
   Ok(App{steps: fn x -> x * 2})
 end
 
 fn main() end
 
 group "app steps"
-  boot boot()
+  boot boot(Startup.new())
 
   test "calls the field"
     io.print("${App.steps(10)}")
@@ -147,7 +147,7 @@ fn double(x: Int) -> Int
   x * 2
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
   Ok(App{steps: double})
 end
 

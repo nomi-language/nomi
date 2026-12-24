@@ -6,7 +6,7 @@ import (
 )
 
 // namedArgCandidates offers, where a call's argument starts (`f(‸`,
-// `f(a, ‸`, `xs |> Task.spawn_all(f, ‸`), the callee's parameters that no
+// `f(a, ‸`, `xs |> Task.map(f, ‸`), the callee's parameters that no
 // argument fills yet, each as `name: ` with a tab stop for the value. They
 // join the expression candidates there, since a positional argument is an
 // expression.
@@ -16,10 +16,10 @@ import (
 // the rank of an imported name, because the language lets any parameter be
 // named and naming a bare literal reads better (`max_running: 2`).
 //
-// Positional arguments before the cursor fill the slots from the first, a
-// pipe's value fills the first, a lone positional after named arguments
-// fills the first slot they leave empty, and a named argument anywhere in
-// the call fills its own. A parameter named `self`, typed `self` (whose name
+// The arguments before the cursor, and the named ones after it, fill the
+// parameters the checker places them in (FileAnalysis.PlaceArgs), so a
+// lambda fills the last parameter and the defaults before it are still
+// offered. A parameter named `self`, typed `self` (whose name
 // each implementation picks) or destructured has no name to call it by.
 func (r *completionRequest) namedArgCandidates() []candidate {
 	h := r.ctx.hit
@@ -38,44 +38,30 @@ func (r *completionRequest) namedArgCandidates() []candidate {
 		return nil
 	}
 	filled := make([]bool, len(params))
-	next := 0
+	piped := 0
 	if _, field := h.at(1); field == "Right" {
 		if b, ok := firstOf(h.at(2)).(*ast.Binary); ok && b.Op == "|>" {
 			filled[0] = true
-			next = 1
+			piped = 1
 		}
 	}
+	names := make([]string, len(params))
+	for i, p := range params {
+		names[i] = p.Name
+	}
 	cursorArg := h.path[len(h.path)-1].index
-	afterNamed := false
+	var written []ast.Node
 	for i, a := range call.Args {
-		if i == cursorArg {
-			continue
+		if _, named := a.(*ast.NamedArg); i < cursorArg || named && i > cursorArg {
+			written = append(written, a)
 		}
-		if na, ok := a.(*ast.NamedArg); ok {
-			for j, p := range params {
-				if p.Name == na.Name {
-					filled[j] = true
-				}
-			}
-			afterNamed = true
-			continue
+	}
+	// The parameters go without their types, so that only a lambda is a
+	// trailing callback: in `Task.map(xs, ‸` the name `xs` is the source.
+	for _, slot := range r.fa.PlaceArgs(written, piped, names, make([]analysis.Type, len(params))) {
+		if slot >= 0 && slot < len(filled) {
+			filled[slot] = true
 		}
-		if i > cursorArg {
-			continue
-		}
-		if afterNamed {
-			for j := range filled {
-				if !filled[j] {
-					filled[j] = true
-					break
-				}
-			}
-			continue
-		}
-		if next < len(filled) {
-			filled[next] = true
-		}
-		next++
 	}
 	var out []candidate
 	for i, p := range params {

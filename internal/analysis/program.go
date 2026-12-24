@@ -64,10 +64,6 @@ type Program struct {
 	// (stored_program.go), answers those files' declarations as their
 	// sources have them (DeclarationSource).
 	sources *declarationSources
-	// bootGraph is the boot-only check's graph of the program's functions
-	// and the summaries it was built from, kept until one changes
-	// (programBootGraph). The check fills it on first use, under bootMu.
-	bootGraph *bootGraphCache
 	// onceGraph is the once-cycle check's graph of the program's `once`
 	// bindings and functions and the summaries it was built from, kept
 	// until one changes (programOnceGraph). The check fills it on first

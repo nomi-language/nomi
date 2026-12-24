@@ -1113,7 +1113,7 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 			} else {
 				fb.fa.BootErrors = append(fb.fa.BootErrors, TypeError{
 					Line: fn.Line, Col: fn.Col,
-					Message: "`boot` belongs in an entry file, one that defines `fn main`; a `group` names an entry's boot with `boot entry.boot(startup)`",
+					Message: "`boot` belongs in an entry file, one that defines `fn main`; a `group` names an entry's boot with `boot entry.boot(Startup.new())`",
 				})
 			}
 		}
@@ -1464,9 +1464,16 @@ func inferAppStruct(bootFn *ast.FuncDef, fas []*FileAnalysis) (Type, *Symbol) {
 	return nil, nil
 }
 
-// bootSignatureMsg rejects an entry boot that takes anything but no parameter
-// or one Startup.
-const bootSignatureMsg = "boot must be `fn boot() -> Result<App, E>` or `fn boot(startup: Startup) -> Result<App, E>`, taking no parameter or one Startup and returning the application struct in a Result"
+// bootSignatureMsg rejects an entry boot whose parameters are not one
+// `Startup` with no default (bootTakesStartup).
+const bootSignatureMsg = "boot takes `startup: Startup` and returns the application struct in a Result: `fn boot(startup: Startup) -> Result<App, E>`"
+
+// bootTakesStartup reports whether entry boot fd, of type ft, takes what
+// the runtime passes it: one `Startup`, with no default.
+func bootTakesStartup(fd *ast.FuncDef, ft *FuncType) bool {
+	return len(fd.TypeParams) == 0 && len(ft.Params) == 1 && fd.Params[0].Default == nil &&
+		isStdType(resolveTypeVar(ft.Params[0]), stdStartupType)
+}
 
 // BootResultMsg rejects an entry boot whose result is not a Result of the
 // application struct.
@@ -1502,12 +1509,12 @@ func reportBootResult(fa *FileAnalysis, fn *ast.FuncDef, app Type) {
 	fa.BootErrors = append(fa.BootErrors, e)
 }
 
-// validateScopedBootSignature checks an entry boot's signature: it takes no
-// parameter or one `Startup`, which may have a default, and returns a
-// `Result` whose Ok type is a struct or an anonymous record. It answers the
-// struct a valid boot returns, which is an application type, or nil. A boot that returns the struct bare is an
-// error at its annotation and still answers the struct, so the program's
-// field reads resolve and report nothing more.
+// validateScopedBootSignature checks an entry boot's signature: it takes one
+// `Startup` (bootTakesStartup) and returns a `Result` whose Ok type is a
+// struct or an anonymous record. It answers the struct a valid boot returns,
+// which is an application type, or nil. A boot that returns the struct bare
+// is an error at its annotation and still answers the struct, so the
+// program's field reads resolve and report nothing more.
 func validateScopedBootSignature(fa *FileAnalysis, fn *ast.FuncDef) *StructType {
 	sym := fa.Definitions[Pos{Line: fn.Line, Col: fn.Col}]
 	if sym == nil {
@@ -1518,14 +1525,8 @@ func validateScopedBootSignature(fa *FileAnalysis, fn *ast.FuncDef) *StructType 
 		return nil
 	}
 	ft, ok := sym.Type.(*FuncType)
-	if !ok || len(fn.TypeParams) > 0 || len(ft.Params) > 1 {
+	if !ok || !bootTakesStartup(fn, ft) {
 		return report(bootSignatureMsg)
-	}
-	if len(ft.Params) == 1 {
-		startup, ok := ft.Params[0].(*StructType)
-		if !ok || startup.Name != "Startup" || startup.Origin != "std/startup" {
-			return report(bootSignatureMsg)
-		}
 	}
 	app := BootAppType(ft.Return)
 	if !isScopedSchema(app) {

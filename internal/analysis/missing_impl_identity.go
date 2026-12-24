@@ -233,7 +233,7 @@ func recordImplsByIdentity(idx *ProjectImplIndex, filesByKey, own map[string]*Fi
 	}
 	// A block that writes no function (a derived Equatable, Hashable, Debug
 	// or Display, or the impl of an interface that declares none, as
-	// `impl TaskOwner for Scope end`) is on neither map, and supplies its
+	// `impl Marker for Point end`) is on neither map, and supplies its
 	// interface all the same: each such block of the files idx folds
 	// (own), which their types record (FileAnalysis.ImplBlocks).
 	for home, fa := range own {

@@ -48,16 +48,19 @@ end`, "Int"},
   result = f()
   _ = result
 end`, "Int"},
-		{"concurrent value", `fn main()
-    result = concurrent _scope
-        return 7
+		{"a return in a concurrent block", `fn main()
+    f = fn ->
+        concurrent _scope
+            return 7
+        end
     end
+    result = f()
     _ = result
 end`, "Int"},
 		{"nested concurrent", `fn main()
   f = fn ->
       _ = concurrent _scope
-          return "inner"
+          "inner"
       end
       return 9
   end
@@ -160,10 +163,13 @@ end`,
     _ = f(False)
 end`,
 		`fn main()
-    _ = concurrent scope
-        (if True then return "bad")
-        7
+    f = fn ->
+        concurrent _scope
+            (if True then return "bad")
+            7
+        end
     end
+    _ = f()
 end`,
 		`fn use(f: (Bool) -> Int) -> Int
     f(True)

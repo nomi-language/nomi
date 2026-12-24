@@ -198,7 +198,7 @@ func WithOutput(w io.Writer) Option {
 	return func(c *config) { c.out = w }
 }
 
-// WithErrorOutput is where the runtime's own diagnostics go — a supervised
+// WithErrorOutput is where the runtime's own diagnostics go: a background
 // task's failure report. Default os.Stderr. A program's failure is the error
 // Run answers, not written here.
 func WithErrorOutput(w io.Writer) Option {

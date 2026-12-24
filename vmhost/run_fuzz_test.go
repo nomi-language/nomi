@@ -135,7 +135,7 @@ func (o runOutcome) describe(src string) string {
 // the same way every time (the output writes go to the run's buffer, and
 // `io.read_line` reads the empty input). One in nondeterministicCrossings
 // stays inside the machine but may answer differently each run: the clock,
-// randomness, tasks, supervisors, time limits. Any other
+// randomness, tasks and their owners, time limits. Any other
 // callee (files, `std/compiler`, an embedder's host function, a callee added later that
 // nobody has sorted) reaches outside the machine, and the program is not
 // run.
@@ -147,8 +147,8 @@ var deterministicCrossings = map[string]bool{
 }
 
 var nondeterministicCrossingPrefixes = []string{
-	"instant.", "timer.", "random.", "concurrent", "supervisors.",
-	"Task.", "Scope.", "Supervisor.",
+	"instant.", "timer.", "random.", "concurrent",
+	"Task.", "tasks.", "ConcurrentScope.", "concurrency.",
 }
 
 // effectClass is how a program's effects let it run: outside names the

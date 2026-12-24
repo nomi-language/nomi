@@ -2,7 +2,6 @@
 // so an elapsed time says which task the helper waited for.
 import
     std::actors.Actor
-    std::actors.Turn.Ready
     std::duration.Duration
     std::instant.Monotonic
     std::tasks.{Failure, Outcome, Task}
@@ -40,7 +39,7 @@ fn logging<T, R>(body: (Actor<List<T>>) -> R) -> (R, List<T>)
     concurrent scope
         log: Actor<List<T>> = Actor.new(scope, [])
         value = body(log)
-        (value, must Actor.get(log, fn entries -> Ready(entries)))
+        (value, must Actor.get(log, fn entries -> entries))
     end
 end
 
@@ -48,12 +47,12 @@ fn elapsed_seconds(start: Monotonic) -> Int
     Duration.as_seconds(Monotonic.elapsed(start))
 end
 
-group "Task.spawn_all_ok"
+group "Task.map_ok"
     clock Clock.Virtual
 
     test "every Ok answers in the order of the source"
         start = Monotonic.now()
-        got = Task.spawn_all_ok([3, 1, 2], fn n -> after(n, Ok(n * 10)), max_running: 3)
+        got = Task.map_ok([3, 1, 2], fn n -> after(n, Ok(n * 10)), max_running: 3)
 
         result: Result<List<Int>, String> = got
         assert result == Ok([30, 10, 20])
@@ -63,7 +62,7 @@ group "Task.spawn_all_ok"
     test "the first Err to finish answers, not the first in the source"
         start = Monotonic.now()
 
-        got = Task.spawn_all_ok(
+        got = Task.map_ok(
             [(5, Err("late")), (1, Err("early")), (9, Ok(0))],
             fn (n, answer) -> after(n, answer),
             max_running: 3,
@@ -77,7 +76,7 @@ group "Task.spawn_all_ok"
         start = Monotonic.now()
 
         (got, stopped) = logging(fn stopped ->
-            Task.spawn_all_ok([10, 2, 30], fn n -> job(n, stopped), max_running: 3)
+            Task.map_ok([10, 2, 30], fn n -> job(n, stopped), max_running: 3)
         end)
 
         assert got == Err("two")
@@ -88,7 +87,7 @@ group "Task.spawn_all_ok"
 
     test "an Err reads no more of the source"
         (got, started) = logging(fn started ->
-            Task.spawn_all_ok(
+            Task.map_ok(
                 1..=100,
                 fn n ->
                     tell(started, n)
@@ -104,7 +103,7 @@ group "Task.spawn_all_ok"
 
     test "no source elements is Ok with no values"
         none: List<Int> = []
-        got = Task.spawn_all_ok(none, fn n -> after(n, Ok(n)), max_running: 1)
+        got = Task.map_ok(none, fn n -> after(n, Ok(n)), max_running: 1)
 
         result: Result<List<Int>, String> = got
         assert result == Ok([])
@@ -116,7 +115,7 @@ group "Task.spawn_all_ok"
         ended =
             concurrent scope
                 waiter = Task.spawn(scope, fn ->
-                    Task.spawn_all_ok(
+                    Task.map_ok(
                         [fn -> trap_after(1), fn -> after(9, Ok(0))],
                         fn run -> run(),
                         max_running: 2,
@@ -135,11 +134,11 @@ end
 // Runs every body at once and answers the first to finish.
 fn first<T>(bodies: List<() -> T>) -> Option<T>
     bodies
-    |> Task.spawn_all(fn body -> body(), max_running: 8, ordered: False)
+    |> Task.map(fn body -> body(), max_running: 8, ordered: False)
     |> Iter.first()
 end
 
-group "the first result of an unordered Task.spawn_all"
+group "the first result of an unordered Task.map"
     clock Clock.Virtual
 
     test "the first body to finish answers"
@@ -155,7 +154,7 @@ group "the first result of an unordered Task.spawn_all"
 
         winners =
             [5, 2, 9, 4]
-            |> Task.spawn_all(fn n -> after(n, n), max_running: 4, ordered: False)
+            |> Task.map(fn n -> after(n, n), max_running: 4, ordered: False)
             |> Iter.take(2)
             |> Iter.to_list()
 
@@ -307,19 +306,18 @@ group "timer.every"
         assert elapsed_seconds(start) == 1
     end
 
-    test "a job that traps ends every with its fault"
-        ended =
-            concurrent scope
-                ticker = Task.spawn(scope, fn ->
-                    timer.every(Duration.seconds(1), fn ->
-                        _ = trap_after(2)
-                    end)
-                end)
+    test "a job that traps is run again on the interval"
+        start = Monotonic.now()
 
-                Task.outcome(ticker)
-            end
+        (ended, runs) = logging(fn runs ->
+            every_until(5, 12, fn ->
+                tick(runs, start, 0)
+                // Traps on the second run.
+                _ = must NonZeroInt.option_from(elapsed_seconds(start) - 5)
+            end)
+        end)
 
-        assert Outcome.Failed(Failure.Trapped(fault)) = ended
-        assert String.contains?(fault, "found nothing")
+        assert ended == Outcome.Canceled
+        assert runs == [0, 5, 10]
     end
 end

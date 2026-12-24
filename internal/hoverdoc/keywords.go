@@ -93,16 +93,16 @@ var keywordDocs = []keywordDoc{
 		link: "/pipes/#other-stages"},
 	{word: "defer", form: "defer call(args)",
 		text: "Registers a call to run when the enclosing block ends, however it ends; the most recently registered runs first. The function and its arguments are evaluated where the `defer` stands, and the call returns `Unit`.",
-		link: "/app-fields/#defer-runs-block-scoped-cleanup"},
+		link: "/defer/"},
 	{word: "defer", context: "error", form: "defer on error call(args)",
 		text: "Registers a call to run only if the enclosing block is left through an error: a `try` that propagates `Err` or `None`, a `return` of one, or a trap. A normal exit drops it. It releases a resource the function hands on when it succeeds.",
-		link: "/app-fields/#defer-runs-block-scoped-cleanup"},
+		link: "/defer/"},
 	{word: "on", form: "defer on error call(args)",
 		text: "Registers a call to run only if the enclosing block is left through an error: a `try` that propagates `Err` or `None`, a `return` of one, or a trap. A normal exit drops it. It releases a resource the function hands on when it succeeds.",
-		link: "/app-fields/#defer-runs-block-scoped-cleanup"},
+		link: "/defer/"},
 	{word: "error", form: "defer on error call(args)",
 		text: "Registers a call to run only if the enclosing block is left through an error: a `try` that propagates `Err` or `None`, a `return` of one, or a trap. A normal exit drops it. It releases a resource the function hands on when it succeeds.",
-		link: "/app-fields/#defer-runs-block-scoped-cleanup"},
+		link: "/defer/"},
 	{word: "else", form: "if condition then\n    ...\nelse\n    ...\nend",
 		text: "The branch that runs when the `if` condition is `False`, or its pattern does not match. `else if` chains another condition.",
 		link: "/bindings-and-expressions/#ifelse-and-case-are-expressions"},
@@ -182,7 +182,7 @@ var keywordDocs = []keywordDoc{
 		text: "Requires `expr` to fail: `False`, `Err(_)`, `None`, or an `Assertable` with a failure. Otherwise it leaves the nearest test or `Result`-returning function with `Err(AssertionFailure)`.",
 		link: "/testing/#assertions", existing: typedKeyword},
 	{word: "return", form: "return value\nreturn",
-		text: "Leaves the nearest function or lambda with `value`; a bare `return` leaves a `Unit` one. One in a nested function, a lambda or a `concurrent` block leaves only that.",
+		text: "Leaves the nearest function or lambda with `value`; a bare `return` leaves a `Unit` one. One in a nested function or a lambda leaves only that.",
 		link: "/spec/functions-and-closures/#returning"},
 	{word: "self", form: "fn f(value: self) -> Result",
 		text: "The type that implements the interface. It is a type, valid only in an interface's signatures: not a value, not a parameter.",
@@ -249,14 +249,14 @@ var keywordDocs = []keywordDoc{
 		link: "/interfaces-and-dispatch/#deriving-impls"},
 
 	// Contextual words.
-	{word: "boot", form: "boot server.boot(startup)",
+	{word: "boot", form: "boot server.boot(Startup.new())",
 		text: "Calls an entry file's `fn boot` before each test of the group, publishing the application value the tests read.",
 		link: "/testing/#groups-and-setup"},
 	{word: "clock", form: "clock Clock.Virtual",
 		text: "Selects the clock the group's tests run under, `Clock.System` by default. Under `Clock.Virtual`, time moves only when every task in the test is blocked.",
 		link: "/testing/#groups-and-setup"},
 	{word: "concurrent", form: "concurrent scope\n    ...\nend",
-		text: "A block that opens a task scope and names it on its opening line: `Task.spawn(scope, body)` starts a task of the block, and every task started on it has finished or been canceled before the block's value is produced. `return`, `try`, `break` and `continue` leave the block, not the function.",
+		text: "A block that opens a task scope and names it on its opening line: `Task.spawn(scope, body)` starts a task of the block, and every task started on it has finished or been canceled before control leaves the block. `return`, `try`, `break` and `continue` in it act on the function or loop around the block, once its tasks have stopped.",
 		link: "/concurrency/#different-things-at-once"},
 	{word: "derive", form: "derive Interface for Type",
 		text: "Asks the compiler to write `Type`'s impl of `Interface` from its fields or variants. It sits in the file of the type's declaration.",
@@ -811,8 +811,6 @@ func (k *keywordSite) returnContext() string {
 			}
 		}
 		return "Here it leaves the lambda."
-	case *ast.ConcurrentBlock:
-		return "Here it leaves the `concurrent` block, with the block's value."
 	case *ast.TestDecl:
 		if b.Group {
 			return "Here it ends the group's `setup` with its value."
@@ -833,8 +831,6 @@ func (k *keywordSite) loopExtra() string {
 			return "Here it leaves this lambda, which must be an iteration callback."
 		case *ast.FuncDef:
 			return fmt.Sprintf("Here it leaves `fn %s`, which is passed as an iteration callback.", b.Name)
-		case *ast.ConcurrentBlock:
-			return "Here it stands directly in a `concurrent` block, which no iteration catches it in."
 		}
 	}
 	return ""
@@ -878,7 +874,7 @@ func calleeName(n ast.Node) string {
 
 func isBoundary(n ast.Node) bool {
 	switch n.(type) {
-	case *ast.FuncDef, *ast.Lambda, *ast.ConcurrentBlock, *ast.TestDecl:
+	case *ast.FuncDef, *ast.Lambda, *ast.TestDecl:
 		return true
 	}
 	return false

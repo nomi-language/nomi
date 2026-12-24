@@ -52,9 +52,8 @@ type TestCase struct {
 // Boot is the entry boot the group's `boot` line calls, or nil. It names a
 // boot the module records with AddTestBoot, and a runner starts it afresh for
 // each case. Startup is the zero-parameter function that evaluates the
-// Startup the boot receives, the `boot` line's argument or the boot
-// parameter's default; a runner calls it before the boot, on the same frame.
-// It is nil for a boot that takes no parameter. VirtualClock marks a group whose
+// Startup the boot receives, the `boot` line's argument; a runner calls it
+// before the boot, on the same frame. VirtualClock marks a group whose
 // `clock` declaration names `Clock.Virtual`: the case, its boot and its
 // cleanup run in a virtual-time bubble. BootLine and BootText are the
 // `boot` line's source line and text, which a case whose boot returns `Err`

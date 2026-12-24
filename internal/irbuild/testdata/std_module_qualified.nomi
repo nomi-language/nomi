@@ -1,14 +1,12 @@
 // Std types named only through their module's qualifier, in a file that
-// declares its own `Task`, `Actor`, `Supervisor` and `Error`. The qualifier
-// is the only spelling left for std's, so each must resolve by the
+// declares its own `Task`, `Actor` and `Error`. The qualifier is
+// the only spelling left for std's, so each must resolve by the
 // declaration the analyzer bound it to, not by the bare name.
 import
     std::actors
-    std::duration.Duration
     std::io
     std::json
     std::random
-    std::supervisors
     std::tasks
 end
 
@@ -24,21 +22,17 @@ struct Actor
     id: Int
 end
 
-struct Supervisor
-    name: String
-end
-
 enum Error
     Mine
 end
 
 pub struct App
-    audit: supervisors.TaskPool
+    audit: ConcurrentScope
 end
 
-fn boot() -> Result<App, String>
+fn boot(startup: Startup) -> Result<App, String>
     Ok(App{
-        audit: supervisors.TaskPool.new(shutdown_timeout: Duration.seconds(1), max_running: 2),
+        audit: Startup.scope(startup),
     })
 end
 
@@ -63,7 +57,6 @@ end
 fn main()
     io.print(Task.label(Task{name: "mine"}))
     io.print(Actor{id: 3}.id)
-    io.print(Supervisor{name: "local"}.name)
     io.print(mine(Error.Mine))
 
     n =
@@ -77,13 +70,13 @@ fn main()
     greeting =
         concurrent scope
             a: actors.Actor<String> = actors.Actor.new(scope, "hi")
-            must actors.Actor.get(a, fn s -> actors.Turn.Ready(Some(s)))
+            must actors.Actor.get(a, fn s -> Some(s))
         end
 
     io.print(greeting)
 
     audited: tasks.Task<Unit> = tasks.Task.spawn(App.audit, fn ->
-        io.print("supervised")
+        io.print("background")
     end)
 
     concurrent _scope

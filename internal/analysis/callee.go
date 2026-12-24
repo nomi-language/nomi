@@ -913,7 +913,7 @@ func stdTypeDeclsOf(f *FileAnalysis) map[ast.Node]bool {
 // (recordCall), once its bodies are checked and the dispatch records are
 // final. Of the calls whose value nothing reads (checker.discarded), it
 // marks a `Task.spawn` of a Unit body a `_ =` binding discards
-// (ResolvedCall.Unawaited) and reports a `Task.spawn_all`, which would run
+// (ResolvedCall.Unawaited) and reports a `Task.map`, which would run
 // nothing (unreadBatch). A record another check made is that check's: the file's own
 // calls, when a test is checked against the file afterward
 // (CheckAddedTest), share their records with the file, and this check saw
@@ -949,4 +949,19 @@ func (fa *FileAnalysis) inProgram(fd *ast.FuncDef) bool {
 	}
 	declaring := p.ScopedFunctionFiles[fd]
 	return declaring != nil && !IsStdlibKey(declaring.Origin)
+}
+
+// isTaskFunctionSymbol reports whether sym is std's `Task.<name>`, by its
+// declaration (StdFuncOf): through an alias of `Task` or a selective
+// import too, and never a program type's function of the same name.
+func isTaskFunctionSymbol(fa *FileAnalysis, sym *Symbol, name string) bool {
+	return sym != nil && sym.Kind == SymbolFunction &&
+		fa.StdFuncOf(sym.Node) == StdFunc{Module: "std/tasks", Owner: "Task", Name: name}
+}
+
+func resolvedSymbol(sym *Symbol) *Symbol {
+	for sym != nil && sym.Resolved != nil {
+		sym = sym.Resolved
+	}
+	return sym
 }

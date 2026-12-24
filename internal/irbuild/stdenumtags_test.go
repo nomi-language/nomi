@@ -41,17 +41,6 @@ func TestStdEnumRowTagsMatchRtConstants(t *testing.T) {
 			"NFC": int(rt.TagNFC), "NFD": int(rt.TagNFD),
 			"NFKC": int(rt.TagNFKC), "NFKD": int(rt.TagNFKD),
 		},
-	}, {
-		// std/supervisors' Restart. Three bare variants, so the guard here is
-		// entirely about the ORDER agreeing with rt's constants: the spec's
-		// variant list is what the emitted literals follow and rt's constants
-		// are an independently-written second encoding of the same numbering.
-		nomi: "Restart",
-		expected: map[string]int{
-			"Temporary": int(rt.TagTemporary),
-			"Transient": int(rt.TagTransient),
-			"Permanent": int(rt.TagPermanent),
-		},
 	}}
 	defs := stdEnumDefs()
 	for _, tc := range cases {

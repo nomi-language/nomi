@@ -15,6 +15,7 @@ pub import
     bytes.{Byte, Bytes}
     code_points.Codepoint
     comparable.{Comparable, Ordering}
+    concurrency.ConcurrentScope
     contains.Contains
     convert.{From, OptionFrom}
 

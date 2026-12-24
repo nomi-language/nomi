@@ -1,6 +1,5 @@
 import
     std::actors.Actor
-    std::actors.Turn.Ready
     std::assertions.AssertionFailure
     std::calendar.OffsetDateTime
     std::duration.Duration
@@ -401,7 +400,7 @@ fn delete_from_flaky(
 
         answer =
             fn _request: Request ->
-                n = must Actor.get_and_update(calls, fn n -> Ready((n, n + 1)))
+                n = must Actor.get_and_update(calls, fn n -> {reply: n, new_state: n + 1})
                 status = if n < failures then first else 200
 
                 Ok(
@@ -747,7 +746,7 @@ test "the store passes the conformance suite against a fake server"
 
             open =
                 fn ->
-                    n = must Actor.get_and_update(buckets, fn n -> Ready((n, n + 1)))
+                    n = must Actor.get_and_update(buckets, fn n -> {reply: n, new_state: n + 1})
                     s3.store({..config(), bucket: "bucket${n}"})
                 end
 

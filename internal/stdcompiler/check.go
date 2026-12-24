@@ -126,6 +126,13 @@ func ProjectDiagnostics(entryNodes []ast.Node, root string, loader analysis.File
 	// The application-field roots, once every file is checked.
 	errs = append(errs, analysis.CheckAppRoots(fa, entryNodes)...)
 	for _, f := range program[1:] {
+		if len(f.Nodes) == 0 {
+			// A stdlib module the build reached comes with its analysis
+			// and no nodes. Its own check (std.All) reports on it, with
+			// the tests its doc comments hold, which this walk cannot
+			// see without the nodes.
+			continue
+		}
 		checkErrs := append(sibCheckErrs[f.FA], analysis.CheckAppRoots(f.FA, f.Nodes)...)
 		if includeSiblingDiagnostics {
 			sibErrs = append(sibErrs, f.FA.TypeErrors...)
@@ -144,7 +151,6 @@ func ProjectDiagnostics(entryNodes []ast.Node, root string, loader analysis.File
 	errs = append(errs, sibErrs...)
 	errs = append(errs, analysis.FinalizeCoherence(fa)...)
 	errs = append(errs, analysis.AnalyzeIterSensitivity(fa, entryNodes)...)
-	errs = append(errs, analysis.CheckBootScope(fa, entryNodes)...)
 	errs = append(errs, analysis.CheckOnceCycles(fa, entryNodes)...)
 	errs = append(errs, analysis.CheckTaskLifetime(fa, entryNodes)...)
 

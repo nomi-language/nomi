@@ -309,12 +309,12 @@ to `f`, so `factor` keeps its default. The same happens after a named
 argument, as in the second call.
 
 The last call passes `double`, an existing function, instead of a lambda. It
-goes to `f` the same way. What decides is the parameter list, not how the
-argument is written.
+goes to `f` the same way.
 
 This happens only when the last parameter takes a function and the skipped
 one does not. When both take functions, the arguments fill the parameters in
-order.
+order. A variable that holds something else, such as an `Int`, always fills
+the parameter it is written at.
 
 ## Unwritten code
 

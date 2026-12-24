@@ -5,19 +5,19 @@ import (
 	"testing"
 )
 
-// A Scope kept past its block starts nothing: Task.spawn on it answers a
+// A TaskScope kept past its block starts nothing: Task.spawn on it answers a
 // task already settled Canceled, without running the body and without a
 // trap, read from a frame outside any block.
-func TestScopeSpawn_OnAnEndedBlockAnswersACanceledTask(t *testing.T) {
+func TestTaskScopeSpawn_OnAnEndedBlockAnswersACanceledTask(t *testing.T) {
 	main := NewFrame(context.Background())
 	block := EnterScope(main)
-	kept := ScopeOf(block)
+	kept := TaskScopeOfBlock(block)
 	ScopeExit(block, Site{})
 
 	ran := false
 	var got Outcome[Unit]
 	if err := recoverFault(func() {
-		h := ScopeSpawn(main, Site{}, kept, func(*Frame) Unit {
+		h := TaskScopeSpawn(main, Site{}, kept, func(*Frame) Unit {
 			ran = true
 			return Unit{}
 		})
@@ -33,19 +33,19 @@ func TestScopeSpawn_OnAnEndedBlockAnswersACanceledTask(t *testing.T) {
 	}
 }
 
-// A task started through a Scope from inside a task of another block
-// belongs to the Scope's block: it runs after the inner block has ended,
+// A task started through a TaskScope from inside a task of another block
+// belongs to the TaskScope's block: it runs after the inner block has ended,
 // and the outer block waits for it.
-func TestScopeSpawn_TheTaskIsTheNamedBlocks(t *testing.T) {
+func TestTaskScopeSpawn_TheTaskIsTheNamedBlocks(t *testing.T) {
 	outer := EnterScope(NewFrame(context.Background()))
-	sc := ScopeOf(outer)
+	sc := TaskScopeOfBlock(outer)
 	gate := make(chan struct{})
 	done := false
 	var h Task[Unit]
 	func() {
 		defer ScopeExit(outer, Site{})
 		inner := EnterScope(outer)
-		h = ScopeSpawn(inner, Site{}, sc, func(*Frame) Unit {
+		h = TaskScopeSpawn(inner, Site{}, sc, func(*Frame) Unit {
 			<-gate
 			done = true
 			return Unit{}
@@ -65,5 +65,5 @@ func TestScopeSpawn_TheTaskIsTheNamedBlocks(t *testing.T) {
 // taskSpawn is `Task.spawn(scope, body)` for the block fr runs in, fr a
 // block's frame or one of its tasks', as these tests write a spawn.
 func taskSpawn[T any](fr *Frame, site Site, body func(*Frame) T) Task[T] {
-	return ScopeSpawn(fr, site, ScopeOf(fr), body)
+	return TaskScopeSpawn(fr, site, TaskScopeOfBlock(fr), body)
 }

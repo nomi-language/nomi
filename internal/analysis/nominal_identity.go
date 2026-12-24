@@ -142,21 +142,22 @@ func nominalOrigin(t Type) (string, bool) {
 // The std types a checker rule recognizes a checked type as (isStdType),
 // with stdSetType.
 var (
-	stdResultType   = StdType{Module: "std/results", Name: "Result"}
-	stdOptionType   = StdType{Module: "std/option", Name: "Option"}
-	stdBoolType     = StdType{Module: "std/bool", Name: "Bool"}
-	stdRangeType    = StdType{Module: "std/ranges", Name: "Range"}
-	stdVectorType   = StdType{Module: "std/vectors", Name: "Vector"}
-	stdIterType     = StdType{Module: "std/iter", Name: "Iter"}
-	stdDistinctType = StdType{Module: "std/structs", Name: "Distinct"}
-	stdStructType   = StdType{Module: "std/structs", Name: "Struct"}
-	stdToJsonType   = StdType{Module: "std/json", Name: "ToJson"}
-	stdFromJsonType = StdType{Module: "std/json", Name: "FromJson"}
-	stdLocalizeType = StdType{Module: "std/localize", Name: "Localize"}
-	stdFragmentType = StdType{Module: "std/literals", Name: "Fragment"}
-	stdDebugType    = StdType{Module: "std/debug", Name: "Debug"}
-	stdTaskType     = StdType{Module: "std/tasks", Name: "Task"}
-	stdScopeType    = StdType{Module: "std/tasks", Name: "Scope"}
+	stdResultType    = StdType{Module: "std/results", Name: "Result"}
+	stdOptionType    = StdType{Module: "std/option", Name: "Option"}
+	stdBoolType      = StdType{Module: "std/bool", Name: "Bool"}
+	stdRangeType     = StdType{Module: "std/ranges", Name: "Range"}
+	stdVectorType    = StdType{Module: "std/vectors", Name: "Vector"}
+	stdIterType      = StdType{Module: "std/iter", Name: "Iter"}
+	stdDistinctType  = StdType{Module: "std/structs", Name: "Distinct"}
+	stdStructType    = StdType{Module: "std/structs", Name: "Struct"}
+	stdToJsonType    = StdType{Module: "std/json", Name: "ToJson"}
+	stdFromJsonType  = StdType{Module: "std/json", Name: "FromJson"}
+	stdLocalizeType  = StdType{Module: "std/localize", Name: "Localize"}
+	stdFragmentType  = StdType{Module: "std/literals", Name: "Fragment"}
+	stdDebugType     = StdType{Module: "std/debug", Name: "Debug"}
+	stdTaskType      = StdType{Module: "std/tasks", Name: "Task"}
+	stdTaskScopeType = StdType{Module: "std/concurrency", Name: "ConcurrentScope"}
+	stdStartupType   = StdType{Module: "std/startup", Name: "Startup"}
 )
 
 // StdRuleTypes is every std type a checker rule or hint reads a checked
@@ -168,7 +169,7 @@ func StdRuleTypes() []StdType {
 		stdResultType, stdOptionType, stdBoolType, stdRangeType, stdVectorType,
 		stdIterType, stdDistinctType, stdStructType, stdToJsonType, stdFromJsonType,
 		stdLocalizeType, stdFragmentType, stdDebugType, stdRouteType, stdSetType,
-		stdTaskType, stdScopeType, stdTaskOwnerType, stdActorOwnerType, stdSupervisorType, stdTaskPoolType,
+		stdTaskType, stdTaskScopeType,
 	}
 	for t := range rangeOwners {
 		out = append(out, t)

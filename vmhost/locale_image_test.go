@@ -199,26 +199,25 @@ func takesFrame(fn any) bool {
 	return ft.NumIn() > 0 && ft.In(0) == reflect.TypeFor[*rt.Frame]()
 }
 
-// A task a supervisor runs reads the program's locale data, as main does.
-// The shape is a server's: boot makes the supervisor, each request is a
+// A task on an app's scope reads the program's locale data, as main does.
+// The shape is a server's: boot makes the scope, each request is a
 // task on it, and the handler formats a date with a `once` locale and a
 // skeleton passed in. A runner links no locale data of its own, so a task
 // that lost the machine's read empty data and wrote root's patterns
 // (`2025 9 10` for `September 10, 2025`).
-func TestLocaleImage_ASupervisedTaskReadsTheProgramsLocales(t *testing.T) {
+func TestLocaleImage_ABackgroundTaskReadsTheProgramsLocales(t *testing.T) {
 	src := `import
     std::calendar.{DateTime, DateTimeFields, NaiveDateTime}
     std::io
-    std::supervisors.TaskPool
     std::tasks.Task
 end
 
 pub struct App
-    web: TaskPool
+    web: ConcurrentScope
 end
 
-pub fn boot() -> Result<App, String>
-    Ok(App{web: TaskPool.new(max_running: 2)})
+pub fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{web: Startup.scope(startup)})
 end
 
 once en = Locale"en-US"
@@ -236,7 +235,7 @@ end
 
 fn main()
     _ = Task.spawn(App.web, fn -> handle())
-    TaskPool.flush(App.web)
+    ConcurrentScope.flush(App.web)
 end
 `
 	p := loadWithLocales(t, src, "en", "pl")

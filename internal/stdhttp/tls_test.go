@@ -72,7 +72,6 @@ const tlsProgram = `import std::http
 import std::http.{Body, Client, Listener, Request, Response, Server, Status}
 import std::io.{self, Reader, Writer}
 import std::net.{self, Connection}
-import std::supervisors.TaskPool
 import std::tls.{self, Certificate, ClientConfig, Roots, ServerConfig, Version}
 import std::tasks.Task
 import std::url.Url
@@ -80,11 +79,11 @@ import std::duration.Duration
 import std::instant.Instant
 
 struct App
-    web: TaskPool
+    web: ConcurrentScope
 end
 
-fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{web: TaskPool.new(max_running: 8)})
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{web: Startup.scope(startup)})
 end
 
 fn hello(request: Request) -> Response

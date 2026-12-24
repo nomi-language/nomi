@@ -52,7 +52,7 @@ import (
 // body compiled WithEntryCounts) and the run did not end in a machine
 // refusal (vmRefused). Whatever else ends the run is the body's answer on
 // the probe's made-up arguments: a trap, an `Err`, a `todo`, the step or
-// call-depth limit, waiting on a reply nothing sends, Supervisor.new
+// call-depth limit, waiting on a reply nothing sends, ConcurrentScope.new
 // outside boot, a boot that returns `Err`, or a fault on a field the probe
 // could not build. The bytecode compiler never fails (a construct it cannot
 // run compiles to a refusal raised on arrival), so entry alone is not
@@ -1134,7 +1134,7 @@ func (w *vmProbeWatch) entered(fn *ir.Func) bool {
 }
 
 // vmProbe runs one member: a boot the way a program or a test group starts
-// it, on a boot frame where Supervisor.new is legal, and any other function on
+// it, on a boot frame, and any other function on
 // each synthesized argument vector until one runs. w sees the machine, and
 // ctx's end stops the probe (vmInBubble).
 func vmProbe(ctx context.Context, e vmProbeEntry, w *vmProbeWatch) vmProbeResult {
@@ -1511,7 +1511,7 @@ func vmHardFailure(err error) bool {
 const vmBlockedText = "gave no answer within the probe's virtual-time bound"
 
 // vmProbeBound is how much virtual time a probe may take. Far longer than any
-// sleep in the corpus (supervisors' slow_work sleeps thirty seconds), and
+// sleep in the corpus (the background tests' slow_work sleeps thirty seconds), and
 // free, since virtual time passes only while every goroutine in the bubble is
 // blocked.
 const vmProbeBound = 24 * time.Hour
@@ -1536,7 +1536,7 @@ func vmBlockedError(fn *ir.Func, bubbleErr error) error {
 // The machine, its boot and the calls are all made inside the bubble, so every
 // goroutine and timer they start is the bubble's. That buys two things.
 //
-// A sleep or timeout spends virtual time, so supervisors' `slow_work` (thirty
+// A sleep or timeout spends virtual time, so the background tests' `slow_work` (thirty
 // seconds) and concurrent_runtime_test's `long_sleep` (five) cost no real
 // time.
 //
@@ -1550,9 +1550,9 @@ func vmBlockedError(fn *ir.Func, bubbleErr error) error {
 //
 // The root rather than synctest's own deadlock report ends a blocked probe
 // because the bubble's cleanup must still run: rt.RunBubbled, as for a test
-// case, drains the supervisors a boot started inside the bubble and empties
-// rt's supervisor registry once the bubble has ended. A registry left holding
-// one bubble's supervisors is unusable from the next bubble.
+// case, drains the program's scope a boot started work in inside the bubble
+// and gives rt a new one once the bubble has ended. One bubble's scope is
+// unusable from the next bubble.
 //
 // A probe the root gives up on is stopped: its context, which the probe's
 // machine runs over (vm.Machine.StopOn), is canceled, so a wait wakes and
@@ -1608,15 +1608,15 @@ func vmInBubble[T any](probe func(ctx context.Context) T) (v T, answered bool, b
 // inside the first probe's bubble, a later probe would use them from another
 // bubble, which synctest refuses.
 //
-// It drains and empties rt's supervisor registry on the real clock. Other
-// tests in this package boot programs and leave their supervisors there, and
+// It drains the program's scope on the real clock and gives rt a new one.
+// Other tests in this package boot programs and leave their work there, and
 // the first bubble's cleanup would otherwise drain them from inside the
 // bubble, where a wait on a channel the bubble did not create never lets the
 // virtual clock advance.
 func vmPrepareBubbles() {
 	vmRegexHandle()
 	vmCalendarValues()
-	rt.ResetSupervisors()
+	rt.ResetProgram()
 }
 
 func vmClassify(err error) string {
@@ -1647,19 +1647,19 @@ func vmFirstWords(s string, n int) string {
 }
 
 // vmHandleLeaves are values no literal in a retained body's parameters
-// builds: an idle TaskPool, which std's flush bodies receive, an empty
+// builds: an idle `ConcurrentScope`, which std's flush bodies receive, an empty
 // Map, which a generic body handing its parameters to Map.get receives as
 // both the map and the key, an empty Reader and standard output, which
 // std/io's stream bodies hand to their host calls, and a File that is not
 // open, which File's bodies hand to theirs (each answers Closed). A `Type<T>`
 // witness is typed per parameter (vmLeafForType).
 //
-// Each is a vmBuildLeaf, built where the probe runs: the pool joins
-// rt's supervisor registry, and a probe in a virtual-time bubble
-// (vmInBubble) must hold one its own bubble created and drains.
+// Each is a vmBuildLeaf, built where the probe runs: the scope is
+// the program's, and a probe in a virtual-time bubble (vmInBubble) must hold
+// one its own bubble created and drains.
 func vmHandleLeaves() []any {
 	return []any{
-		vmBuildLeaf(vm.IdleTaskPool),
+		vmBuildLeaf(vm.IdleScope),
 		vmBuildLeaf(vmEmptyMap),
 		vmBuildLeaf(func() any { return rt.ReaderFromText("") }),
 		vmBuildLeaf(func() any { return rt.IOStdout() }),

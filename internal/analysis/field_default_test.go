@@ -452,8 +452,8 @@ end
 		{
 			// Dot-variant shorthand: no type name at all on the right.
 			// Works only because the declared field type is pushed as
-			// the expected type. std/supervisors and
-			// tests/07-structs-and-enums both rely on it.
+			// the expected type. tests/07-structs-and-enums
+			// relies on it.
 			name: "dot-variant shorthand default",
 			src: `enum Restart
   Temporary
@@ -645,15 +645,15 @@ end
 // derived FromJson fills when the JSON object lacks the key.
 // `16-concurrency/jobs/app.nomi` adds one, `Greeting.mood` on a top-level
 // struct, which a job's JSON arguments leave out.
+// `16-concurrency/task_map_default_test.nomi` adds two, the counters of its
+// top-level struct.
 //
-// `std` reads 219: std/assertions 5, std/compiler 2, std/fs/testing 7
+// `std` reads 215: std/assertions 5, std/compiler 2, std/fs/testing 7
 // (`Sandbox`'s files, directories, links and failures, empty by default, so
 // `Sandbox{}` is an empty file system), std/json 2, std/process 7 (the two
 // of its exit fields and `Command`'s args, env, clear_env, dir and stdin, so
 // `Command{program: "ls"}` runs it with no arguments), std/process/testing
-// 9 (`Answer`'s and `Call`'s optional fields), std/startup 2 (`Startup` declares `env` and `args` with empty defaults, so
-// `Startup{}` is an empty Startup) and std/supervisors 2 (the fields of the
-// `Backoff.Exponential` record variant), std/url 11 (`Url`'s parts and
+// 9 (`Answer`'s and `Call`'s optional fields), std/url 11 (`Url`'s parts and
 // `Userinfo.password`), std/http 118 (`Request`, `Response`, `Transport`,
 // `ClientOptions`, `Server`, `CrossOrigin`, `Cookie`, `ReverseProxy`,
 // `Http2Options`, `Tracer` and the other phase 6 options, on top-level
@@ -694,11 +694,12 @@ end
 // std/passwords and std/jwt add ten, all on top-level structs: `Pbkdf2`'s
 // three parameters, `Phc`'s `version` and `params`, and `Validation`'s
 // five checks. tests/20-data-access/jwt_test.nomi adds one (`Login`'s
-// `admin`).
+// `admin`). `shared-state.md`'s device registry adds one, on the top-level
+// struct `Device` (`readings`).
 var fieldDefaultDenominator = map[string]int{
-	"std":             332,
-	"tests":           76,
-	"tour (nomi-run)": 27,
+	"std":             328,
+	"tests":           78,
+	"tour (nomi-run)": 28,
 	"tour (nomi)":     0,
 }
 

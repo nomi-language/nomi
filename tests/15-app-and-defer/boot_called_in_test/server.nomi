@@ -1,17 +1,15 @@
-// An entry whose boot can fail, and whose app can own background work: the
+// An entry whose boot can fail, and can start background work: the
 // partner test calls the boot as an ordinary function. Run as a program, it
 // starts no heartbeat and closes no store, so its output is main's alone.
 import
     std::duration.Duration
     std::io
-    std::supervisors.TaskPool
     std::tasks.Task
     std::timer
 end
 
 pub struct App
     store: String
-    work:  TaskPool
 end
 
 fn heartbeat() -> Unit
@@ -27,16 +25,15 @@ fn close(store: String) -> Unit
 end
 
 pub fn boot(startup: Startup) -> Result<App, String>
-    store = Map.get(startup.env, "STORE") |> Option.with_default("memory")
+    store = Map.get(Startup.env(startup), "STORE") |> Option.with_default("memory")
     if store == "postgres" then return Err("STORE=postgres needs DATABASE_URL")
     defer close(store)
-    work = TaskPool.new(max_running: 2)
 
-    if "HEARTBEAT" in startup.env then
-        _ = Task.spawn(work, heartbeat)
+    if "HEARTBEAT" in Startup.env(startup) then
+        _ = Task.spawn(Startup.scope(startup), heartbeat)
     end
 
-    Ok(App{store:, work:})
+    Ok(App{store:})
 end
 
 fn main()

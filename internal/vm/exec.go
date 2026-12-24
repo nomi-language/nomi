@@ -933,12 +933,13 @@ func (m *Machine) finish(fr *frame, err error) error {
 			return nil
 		}
 	}
-	if err == nil && m.isBootFunc(fr.fn) {
-		m.deferToBootCleanup(fr)
-		return nil
-	}
 	s := fr.stk
 	rw, rs, rr, rcls, rty := s.rw, s.rs, s.rr, s.rcls, s.rty
+	if err == nil && m.isBootFunc(fr.fn) {
+		if err = m.closeBlocks(fr); err == nil {
+			m.deferToBootCleanup(fr)
+		}
+	}
 	_, err = m.unwindDefers(fr, nil, err, nil)
 	s.rw, s.rs, s.rr, s.rcls, s.rty = rw, rs, rr, rcls, rty
 	return err

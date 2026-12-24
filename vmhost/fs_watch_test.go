@@ -11,17 +11,16 @@ import (
 )
 
 // fsWatchApp is the app the watcher programs below share, after their own
-// imports: a supervisor the watchers run under, whose shutdown waits a
-// minute for them, and a wait of five seconds for a watcher's next event,
+// imports: the program's scope, which the watchers run in, and a wait of five seconds for a watcher's next event,
 // which traps when none comes.
 const fsWatchApp = `
 struct App
-    watchers: Supervisor
+    watchers: ConcurrentScope
 end
 
-fn boot() -> Result<App, String>
+fn boot(startup: Startup) -> Result<App, String>
     Ok(App{
-        watchers: Supervisor.new(shutdown_timeout: Duration.minutes(1)),
+        watchers: Startup.scope(startup),
     })
 end
 
@@ -35,11 +34,10 @@ const fsWatchImports = `    std::duration.Duration
     std::fs.{self, Event, Watcher}
     std::io
     std::streams.Stream
-    std::supervisors.Supervisor
     std::timer
 `
 
-// A watcher under the virtual clock: a supervised `fs.watch` over a sandbox
+// A watcher under the virtual clock: an `fs.watch` over a sandbox
 // reports each change one interval after it, a write that keeps the size
 // included, since the sandbox stamps a write with the clock in force; stop
 // ends its stream; a consumer that falls far
@@ -49,7 +47,6 @@ const fsWatchImports = `    std::duration.Duration
 func TestFsWatch_VirtualClock(t *testing.T) {
 	t.Setenv("NOMI_COLOR", "never")
 	src := "import\n" + fsWatchImports + `    std::actors.Actor
-    std::actors.Turn.Ready
     std::fs::testing.{self, Sandbox}
     std::tasks.{Outcome, Task}
     std::testing.Clock
@@ -62,9 +59,9 @@ end
 group "watching under the virtual clock"
     clock Clock.Virtual
 
-    boot boot()
+    boot boot(Startup.new())
 
-    test "a supervised watcher reports each change and stops"
+    test "a watcher on the program's scope reports each change and stops"
         ran = testing.run(Sandbox{dirs: ["d"]}, fn ->
             w = must fs.watch(App.watchers, "d", options: {interval: Duration.seconds(1)})
             _ = fs.write_text("d/a.txt", "a")
@@ -112,14 +109,14 @@ group "watching under the virtual clock"
 
                 task = Task.spawn(scope, fn ->
                     fs.watch_each("d", options: {interval: Duration.seconds(1)}, fn e ->
-                        _ = Actor.update(seen, fn es -> Ready([e, ..es]))
+                        _ = Actor.update(seen, fn es -> [e, ..es])
                     end)
                 end)
 
                 timer.sleep(Duration.milliseconds(1))
                 _ = fs.write_text("d/a.txt", "a")
                 timer.sleep(Duration.seconds(2))
-                got = Actor.get(seen, fn es -> Ready(es))
+                got = Actor.get(seen, fn es -> es)
                 Task.cancel(task)
                 (got, Task.outcome(task) is Outcome.Canceled)
             end
@@ -146,7 +143,7 @@ end
 
 // A program whose main returns while a watcher waits out a long interval
 // ends at once: shutdown stops the watcher's stream and ends its wait, so
-// the drain does not wait out the supervisor's minute.
+// the drain does not wait its five seconds.
 func TestFsWatch_ShutdownEndsTheWatcher(t *testing.T) {
 	p, err := vmhost.Load(writeProgram(t, "import\n"+fsWatchImports+"end\n"+fsWatchApp+`
 fn main() -> Result<Unit, io.Error>

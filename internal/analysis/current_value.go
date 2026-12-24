@@ -22,7 +22,7 @@ import (
 // itself: `visits: old + 1`, `street: rename(old)`. The parser reads `old`
 // as any other name; the checker resolves each `old` read in the value of a
 // field or key of an update to that value, a SymbolCurrentValue it records
-// at the `old` (checkOld). Each `..` and `old` belongs to the innermost
+// at the `old` (setCurrentValue). Each `..` and `old` belongs to the innermost
 // field or key whose value holds it (currentReads, over
 // ast.InspectPosition), and its type is that position's.
 //
@@ -94,10 +94,7 @@ func currentReads(value ast.Node) []ast.Node {
 func (c *checker) atUpdatePosition(value ast.Node, ty Type, missing bool) {
 	reads := currentReads(value)
 	for _, r := range reads {
-		if c.currentValues == nil {
-			c.currentValues = map[ast.Node]currentAt{}
-		}
-		c.currentValues[r] = currentAt{ty: ty, missing: missing, at: value}
+		c.setCurrentValue(r, currentAt{ty: ty, missing: missing, at: value})
 	}
 	if id, ok := value.(*ast.Ident); ok && len(reads) == 1 && reads[0] == ast.Node(id) {
 		c.report(errAt(id, "a field or key whose value is `old` keeps the value it holds; leave it out"))
@@ -121,12 +118,24 @@ func (c *checker) atUpdatePosition(value ast.Node, ty Type, missing bool) {
 // kept.
 func (c *checker) atUpdateSyntax(value ast.Node) {
 	for _, r := range currentReads(value) {
-		if c.currentValues == nil {
-			c.currentValues = map[ast.Node]currentAt{}
-		}
 		if _, ok := c.currentValues[r]; !ok {
-			c.currentValues[r] = currentAt{at: value}
+			c.setCurrentValue(r, currentAt{at: value})
 		}
+	}
+}
+
+// setCurrentValue records what read, a bare `..` or an `old`, stands for.
+// An `old` refers to a SymbolCurrentValue from here on, so its type is known
+// where a call places it as an argument (PlaceArgs); one that a binding in
+// scope also names keeps that reference, which checkOld reports.
+func (c *checker) setCurrentValue(read ast.Node, at currentAt) {
+	if c.currentValues == nil {
+		c.currentValues = map[ast.Node]currentAt{}
+	}
+	c.currentValues[read] = at
+	if n, ok := read.(*ast.Ident); ok && !c.oldNamesBinding(n) {
+		pos := Pos{Line: n.Line, Col: n.Col}
+		c.fa.References[pos] = &Symbol{Name: n.Name, Kind: SymbolCurrentValue, Pos: pos, Node: at.at, Type: at.ty}
 	}
 }
 
@@ -143,16 +152,13 @@ func (c *checker) checkCurrentValue(n *ast.CurrentValue) Type {
 }
 
 // checkOld types n, a name `old` read in the value of a field or key of an
-// update, which at says: the value already there, recorded at n as a
-// SymbolCurrentValue. A binding `old` the resolver found in scope is the
+// update, which at says: the value already there. A binding `old` the resolver found in scope is the
 // error OldBindingCode instead.
 func (c *checker) checkOld(n *ast.Ident, at currentAt) Type {
-	pos := Pos{Line: n.Line, Col: n.Col}
 	if c.oldNamesBinding(n) {
 		c.report(oldBindingError(n))
 		return nil
 	}
-	c.fa.References[pos] = &Symbol{Name: n.Name, Kind: SymbolCurrentValue, Pos: pos, Node: at.at, Type: at.ty}
 	if at.ty == nil {
 		// The update could not be checked, and said why.
 		return nil

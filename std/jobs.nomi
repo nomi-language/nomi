@@ -41,13 +41,14 @@
 //#
 //# ## Running jobs
 //#
-//# A `Worker` is built while boot builds the app value, since it creates a
-//# supervisor and a task pool, and is started in `main` with the jobs it runs:
+//# A `Worker` is built while boot builds the app value, on the program's
+//# scope, and is started in `main` with the jobs it runs:
 //#
 //# ```nomi
-//# fn boot() -> Result<App, String>
+//# fn boot(startup: Startup) -> Result<App, String>
 //#     store = postgres::jobs.store(db, url) |> try Result.map_err(fn e -> "${e}")
-//#     Ok(App{..., store:, worker: Worker.new(store, max_running: 4)})
+//#     worker = Worker.new(Startup.scope(startup), store, max_running: 4)
+//#     Ok(App{..., store:, worker:})
 //# end
 //#
 //# fn main()
@@ -61,11 +62,12 @@
 //# of its own without counting an attempt, or `Discard`. A trap counts as a
 //# `Retry`, and so does running past the job's `timeout`, which cancels the
 //# handler's task. A job that reaches `max_attempts` is discarded. At
-//# shutdown the worker claims no more jobs, gives running jobs its
-//# `shutdown_timeout`, then hands back the ones still running, so another
-//# process takes them at once. The store must still be open then: a store
-//# whose actors a supervisor serves is started before the worker, as boot
-//# builds it before `main` starts the worker, and the program's actors
+//# shutdown the worker claims no more jobs, running jobs have the program's
+//# five seconds to finish, and then the worker hands back the ones still
+//# running, so another process takes them at once. The store must still be
+//# open then: a store whose actors run on the program's scope is started
+//# before the worker, as boot builds it before `main` starts the worker, and
+//# the program's actors
 //# close in reverse order of start.
 //#
 //# ## Unique jobs and priorities
@@ -145,6 +147,7 @@ import
     bool.Bool.{self, False, True}
     calendar.{self, Anchored, DateParts, DateTime, Disambiguation, NaiveDateTime, TimeParts}
     code_points.Codepoint
+    concurrency.ConcurrentScope
     debug.Debug
     display.Display
     duration.{Duration, PositiveDuration}
@@ -162,8 +165,7 @@ import
     sets.Set
     sql.{self, Conn}
     strings.String
-    supervisors.{Supervisor, TaskPool}
-    tasks.{ActorOwner, Task}
+    tasks.Task
     timer
     unit.Unit
     uuid.Uuid
@@ -1065,14 +1067,11 @@ pub opaque struct Worker
     poll:        Duration
     lease:       Duration
     logger:      Logger
-    loops:       Supervisor
-    runs:        TaskPool
+    scope:       ConcurrentScope
 
     /// A worker for the jobs `store` holds in `queues`, running up to `max_running`
-    /// jobs at once. Call it while boot builds the app value, since it
-    /// creates the worker's supervisor, for the actors that claim and
-    /// schedule jobs and for the store's watcher, and its task pool, for
-    /// the jobs.
+    /// jobs at once. `scope` is the program's: the jobs, the actors that
+    /// claim and schedule them, and the store's watcher run on it.
     ///
     /// - `rate` holds back claims to a start rate.
     /// - `poll` is how often an idle worker looks for due jobs when the
@@ -1080,19 +1079,20 @@ pub opaque struct Worker
     /// - `lease` is how long a claimed job is held before another worker
     ///   may rescue it; a running job's lease is renewed every third of
     ///   it.
-    /// - `shutdown_timeout` is how long running jobs get to finish at
-    ///   shutdown before they are canceled and handed back.
     /// - `logger` gets a line for each job claimed, completed, retried,
     ///   snoozed or discarded, and for each store call that failed.
+    ///
+    /// A store call that traps while the worker claims or schedules jobs is
+    /// reported on standard error, and the worker tries again a second later.
     pub fn new(
-        store:            JobStore,
-        max_running:      PositiveInt,
-        queues:           List<String> = ["default"],
-        rate:             Option<Rate> = None,
-        poll:             Duration = Duration.seconds(5),
-        lease:            Duration = Duration.seconds(30),
-        shutdown_timeout: Duration = Duration.seconds(10),
-        logger:           Logger = Logger.discard(),
+        scope:       ConcurrentScope,
+        store:       JobStore,
+        max_running: PositiveInt,
+        queues:      List<String> = ["default"],
+        rate:        Option<Rate> = None,
+        poll:        Duration = Duration.seconds(5),
+        lease:       Duration = Duration.seconds(30),
+        logger:      Logger = Logger.discard(),
     ) -> Worker
         id =
             case Uuid.v4()
@@ -1109,13 +1109,7 @@ pub opaque struct Worker
             poll:,
             lease:,
             logger:,
-            // The claimer, the scheduler and what a store's watcher starts,
-            // which for a Postgres store is the actor that reads its
-            // notifications and the listening connection's actors. Its
-            // shutdown timeout bounds the actors' close, the claimer's
-            // release among them.
-            loops: Supervisor.new(shutdown_timeout:, restart: .Transient),
-            runs:  TaskPool.new(max_running:, shutdown_timeout:),
+            scope:,
         }
     end
 
@@ -1144,33 +1138,30 @@ pub opaque struct Worker
             worker:,
             jobs: by_kind,
             kinds:,
+            running:      0,
             full:         False,
             next_allowed: Instant.from_seconds(0),
             timer_at:     None,
         }
 
-        // Each start claims at once.
         claimer = Actor.new(
-            worker.loops,
+            worker.scope,
             claiming,
             on_stop: shut_down,
             on_start: fn claimer ->
                 Actor.send_after(claimer, Duration.seconds(0), fn c -> claim(claimer, c, .Woken))
             end,
-            // The timer armed ended with the run that armed it.
-            on_restart: fn c -> {..c, timer_at: None},
         )
 
         // A wake never waits: the store may call it from a task the
         // claimer is itself waiting for.
-        JobStore.watch(worker.store, worker.loops, fn ->
+        JobStore.watch(worker.store, worker.scope, fn ->
             _ = Actor.send_or_drop(claimer, fn c -> claim(claimer, c, .Woken))
         end)
 
         if not Iter.empty?(schedules) then
-            // Each start looks at once.
             _ = Actor.new(
-                worker.loops,
+                worker.scope,
                 Scheduling{worker:, schedules:},
                 on_start: fn scheduler ->
                     look_after(scheduler, Duration.seconds(0))
@@ -1227,9 +1218,9 @@ pub interface JobStore
     /// many.
     fn prune(store: self) -> Result<Int, sql.Error>
     /// Calls `wake` when a job may have become due, from an actor or a
-    /// stream under `owner`. `wake` never waits. A store with no way to
+    /// stream in `scope`. `wake` never waits. A store with no way to
     /// know does nothing; the worker also claims on a timer.
-    fn watch(store: self, owner: ActorOwner, wake: () -> Unit) -> Unit
+    fn watch(store: self, scope: ConcurrentScope, wake: () -> Unit) -> Unit
     /// The latest instant `record_tick` recorded for the schedule named
     /// `schedule`, or `None` when it recorded none.
     fn last_tick(store: self, schedule: String) -> Result<Option<Instant>, sql.Error>
@@ -1574,20 +1565,34 @@ fn look_after(scheduler: Actor<Scheduling>, delay: Duration)
 end
 
 // Enqueue each schedule's due tick, then look again at the next tick of any
-// of them.
+// of them. The round runs as a task, so a store call that traps in it is
+// reported and ends the round alone, and the next look comes a second later.
 fn schedule_due(scheduler: Actor<Scheduling>, scheduling: Scheduling) -> Scheduling
+    worker = scheduling.worker
     now = Instant.now()
-    Iter.each(scheduling.schedules, fn schedule -> schedule_one(scheduling.worker, schedule, now))
+
+    round = Task.spawn(worker.scope, fn ->
+        Iter.each(scheduling.schedules, fn schedule -> schedule_one(worker, schedule, now))
+    end)
 
     next =
-        scheduling.schedules
-        |> Iter.map(fn schedule -> Schedule.next_after(schedule, now))
-        |> Iter.min_by(Instant.as_nanos)
-        |> Option.with_default(now + Duration.minutes(1))
+        case Task.outcome(round)
+            .Completed(_) ->
+                scheduling.schedules
+                |> Iter.map(fn schedule -> Schedule.next_after(schedule, now))
+                |> Iter.min_by(Instant.as_nanos)
+                |> Option.with_default(now + Duration.minutes(1))
+
+            _ ->
+                Instant.now() + after_a_trap
+        end
 
     look_after(scheduler, Instant.between(Instant.now(), next))
     scheduling
 end
+
+// How long the claimer and the scheduler wait after a pass that trapped.
+once after_a_trap = Duration.seconds(1)
 
 fn schedule_one(worker: Worker, schedule: Schedule, now: Instant)
     case enqueue_due(worker.store, schedule, now)
@@ -1618,14 +1623,14 @@ enum Event
     TimerDue Instant
 end
 
-// The claimer's value: whether its last claim stopped for want of a free
-// slot, when the rate allows the next claim, and the one timer armed, if
-// any. The runs still going are `runs`' own count, so a claimer its
-// supervisor starts again after a crash knows them too.
+// The claimer's value: how many of its runs have not ended, whether its last
+// claim stopped for want of a free slot, when the rate allows the next
+// claim, and the one timer armed, if any.
 struct Claiming
     worker:       Worker
     jobs:         Map<String, AnyJob>
     kinds:        List<String>
+    running:      Int
     full:         Bool
     next_allowed: Instant
     timer_at:     Option<Instant>
@@ -1638,8 +1643,11 @@ end
 // Each event is a change `claimer` runs on its value.
 fn claim(claimer: Actor<Claiming>, claiming: Claiming, event: Event) -> Claiming
     case event
-        .SlotFreed when not claiming.full ->
-            claiming
+        .SlotFreed when claiming.full ->
+            claim_due(claimer, {..claiming, running: old - 1, full: False})
+
+        .SlotFreed ->
+            {..claiming, running: old - 1}
 
         .TimerDue(at) when claiming.timer_at == Some(at) ->
             claim_due(claimer, {..claiming, full: False, timer_at: None})
@@ -1649,48 +1657,60 @@ fn claim(claimer: Actor<Claiming>, claiming: Claiming, event: Event) -> Claiming
     end
 end
 
-// Claim and start one job at a time while a slot is free: while `runs`
-// has fewer than `max_running` runs that have not ended. When the rate
-// says wait, or nothing is due, arm a tick for then; with no slot free,
-// wait for a run to end.
+// Claim and start one job at a time while a slot is free: while fewer than
+// `max_running` runs have not ended. When the rate says wait, or nothing is
+// due, arm a tick for then; with no slot free, wait for a run to end.
+//
+// Each claim runs as a task, so a store call that traps in it is reported
+// and ends the claim alone, and the next comes a second later.
 //
 // Once the program starts shutting down, claim nothing: the runs have their
-// grace period, and the claimer stays open through it, as every actor does,
-// for the runs that end to tell it so.
+// five seconds, and the claimer stays open through them, as every actor
+// does, for the runs that end to tell it so.
 fn claim_due(claimer: Actor<Claiming>, claiming: Claiming) -> Claiming
     worker = claiming.worker
     if not timer.slept?(Duration.seconds(0)) then return claiming
-    if TaskPool.unfinished(worker.runs) >= worker.max_running then return {..claiming, full: True}
+    if claiming.running >= worker.max_running then return {..claiming, full: True}
     now = Instant.now()
 
     if Instant.before?(now, claiming.next_allowed) then
         return arm(claimer, claiming, claiming.next_allowed)
     end
 
-    case JobStore.claim(worker.store, worker.id, worker.queues, claiming.kinds, 1, worker.lease)
-        Ok([claimed, ..]) ->
-            log.debug(worker.logger, "jobs: claimed", fields(claimed))
+    pass = Task.spawn(worker.scope, fn -> claim_one(worker, claiming.kinds))
 
-            // A run leaves `runs`' count before `free_slot` runs, so the
-            // claim its message starts does not count it.
-            TaskPool.spawn_with_end(worker.runs, fn ->
+    case Task.outcome(pass)
+        .Completed(Some(claimed)) ->
+            _ = Task.spawn(worker.scope, fn ->
+                defer free_slot(claimer)
                 run_claimed(worker, claiming.jobs, claimed)
-            end, fn ->
-                free_slot(claimer)
             end)
 
-            claim_due(
-                claimer,
-                {..claiming, next_allowed: charge(worker.rate, claiming.next_allowed, now)},
-            )
+            next_allowed = charge(worker.rate, claiming.next_allowed, now)
+            claim_due(claimer, {..claiming, running: old + 1, next_allowed:})
+
+        .Completed(None) ->
+            arm(claimer, claiming, Instant.now() + worker.poll)
+
+        _ ->
+            arm(claimer, claiming, Instant.now() + after_a_trap)
+    end
+end
+
+// Claims the next due job. With none due it tidies the store.
+fn claim_one(worker: Worker, kinds: List<String>) -> Option<Claimed>
+    case JobStore.claim(worker.store, worker.id, worker.queues, kinds, 1, worker.lease)
+        Ok([claimed, ..]) ->
+            log.debug(worker.logger, "jobs: claimed", fields(claimed))
+            Some(claimed)
 
         Ok([]) ->
             tidy(worker)
-            arm(claimer, claiming, Instant.now() + worker.poll)
+            None
 
         Err(error) ->
             log.warn(worker.logger, "jobs: claim failed", [log.string("error", "${error}")])
-            arm(claimer, claiming, Instant.now() + worker.poll)
+            None
     end
 end
 
@@ -1877,8 +1897,8 @@ fn rfc3339(at: Instant) -> String
     end
 end
 
-// A run ended, on its own or by a trap, and is out of `runs`' count. A run
-// the drain cancels tells nothing, and a claimer that has stopped is told
+// A run ended, on its own or by a trap. A run the drain cancels tells
+// nothing, and a claimer that has stopped is told
 // nothing.
 fn free_slot(claimer: Actor<Claiming>)
     _ = Actor.send(claimer, fn c -> claim(claimer, c, .SlotFreed))
@@ -1886,8 +1906,8 @@ end
 
 // The claimer's end, once the drain closed its inbox and it handled what
 // was queued: hand back what is still claimed, so another worker takes it
-// at once. The drain closes the actors after the runs have had the grace
-// period and been canceled, and the claimer before the store's actors,
+// at once. The drain closes the actors after the runs have had their five
+// seconds and been canceled, and the claimer before the store's actors,
 // which were started before it.
 fn shut_down(claiming: Claiming)
     worker = claiming.worker

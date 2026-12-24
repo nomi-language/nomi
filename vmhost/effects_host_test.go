@@ -71,13 +71,13 @@ end
 end
 
 fn boot(startup: Startup) -> Result<App, String>
-    Ok(App{greeting: Map.get(startup.env, "GREETING") |> Option.with_default("hello")})
+    Ok(App{greeting: Map.get(Startup.env(startup), "GREETING") |> Option.with_default("hello")})
 end
 
 fn main()
     _ = App.greeting
 end
-`, "main.nomi:5:4: this program has the effect std::startup, and the host allows no effects"},
+`, "main.nomi:6:30: this program has the effect std::startup, and the host allows no effects"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

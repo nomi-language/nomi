@@ -31,7 +31,7 @@ writes for a package in a directory: the page keeps its copy of the
 driver in `tour_packages/sqlite`.
 
 For Postgres, add `github.com/nomi-language/nomi/lib/sql/postgres` instead
-and open a pool of connections with `postgres.pool(owner, url)`, a driver written
+and open a pool of connections with `postgres.pool(scope, url)`, a driver written
 in Nomi. Both give you a `Conn`, so the Nomi code here works with either.
 The SQL is the database's own: SQLite fills in an `INTEGER PRIMARY KEY` that
 an insert leaves out, and Postgres needs `GENERATED ALWAYS AS IDENTITY` for
@@ -49,20 +49,19 @@ reads them back:
 import
     std::io
     std::sql.{self, Conn, Error, Row, Sql}
-    std::supervisors.Supervisor
     sqlite
 end
 
 struct App
-    workers: Supervisor
+    scope: ConcurrentScope
 end
 
-fn boot() -> Result<App, String>
-    Ok(App{workers: Supervisor.new()})
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{scope: Startup.scope(startup)})
 end
 
 fn main() -> Result<Unit, Error>
-    db = try sqlite.memory(App.workers)
+    db = try sqlite.memory(App.scope)
     defer sql.close_quietly(db)
 
     _ = try Conn.exec(db, Sql"CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT NOT NULL)")
@@ -95,10 +94,10 @@ sqlite = { dir = "tour_packages/sqlite" }
 2: call Ada
 -->
 
-- `sqlite.memory(App.workers)` opens a new, empty database in memory, and
-  `sqlite.open(App.workers, "notes.db")` opens a file. The connection is a
-  task of its own, which runs each statement, so it takes an owner: here
-  the [supervisor](/reference/supervisors/#type-supervisor) `boot` keeps in the app. A script
+- `sqlite.memory(App.scope)` opens a new, empty database in memory, and
+  `sqlite.open(App.scope, "notes.db")` opens a file. The connection is a
+  task of its own, which runs each statement, so it takes a scope: here
+  the program's [`ConcurrentScope`](/reference/concurrency/#type-concurrentscope), which `boot` keeps in the app. A script
   with no `boot` passes a [`concurrent` block's](/concurrency/) `scope`
   instead, as the next example does.
   `defer sql.close_quietly(db)` closes it however `main` ends. For a file,
@@ -303,8 +302,8 @@ A transaction is a `Conn` too, so anything that takes a connection runs
 inside one. `Conn.transaction` on a transaction starts a savepoint inside
 it, so a failure there undoes only the inner part.
 
-One `Conn` can serve a whole program: a server opens it in `boot` with a
-supervisor as its owner, keeps it in an app field, and every
+One `Conn` can serve a whole program: a server opens it in `boot` on the
+program's scope, keeps it in an app field, and every
 request uses it. While one task has a transaction open, a statement
 another task sends through the shared `Conn` runs outside it: on another
 connection of a Postgres pool, or after the transaction ends on SQLite's
@@ -336,7 +335,7 @@ partway through, every change the transaction made is undone.
 
 - Open a database with `sqlite.memory(scope)` in each test, in a
   `concurrent scope` block, so no test sees another's rows. A group's
-  `setup` that hands one to each test passes the supervisor of the app the
+  `setup` that hands one to each test passes the scope from the app the
   group boots, as the [shop's tests](#running-the-shop) do.
 - To test code with no database at all, [`Fake`](/reference/sql/testing/)
   from `std::sql::testing` is a `Conn` that runs no SQL. It records each
@@ -495,12 +494,11 @@ show the change.
 // FILE: main.nomi
 // The shop on a fresh in-memory database: build the schema from the
 // migrations, add a user, place an order, mark it paid, read the user back
-// and count each user's orders with the checked queries. The app's
-// supervisor runs the connection, and the tests boot it for theirs.
+// and count each user's orders with the checked queries. The program's
+// scope runs the connection, and the tests boot it for theirs.
 import
     std::io
     std::sql.{self, Error}
-    std::supervisors.Supervisor
     queries
     schema
     sqlite
@@ -508,15 +506,15 @@ import
 end
 
 pub struct App
-    workers: Supervisor
+    scope: ConcurrentScope
 end
 
-pub fn boot() -> Result<App, String>
-    Ok(App{workers: Supervisor.new()})
+pub fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{scope: Startup.scope(startup)})
 end
 
 fn main() -> Result<Unit, Error>
-    db = try sqlite.memory(App.workers)
+    db = try sqlite.memory(App.scope)
     defer sql.close_quietly(db)
 
     try sqlkit.migrate(db, schema.migrations)
@@ -557,12 +555,12 @@ import
 end
 
 group "the shop"
-    boot main.boot()
+    boot main.boot(Startup.new())
 
     // Each test gets a fresh in-memory database with the shop's schema,
-    // under the app's supervisor.
+    // on the program's scope.
     setup begin
-        db = try sqlite.memory(App.workers)
+        db = try sqlite.memory(App.scope)
         defer sql.close_quietly(db)
         try sqlkit.migrate(db, schema.migrations)
         db
@@ -879,21 +877,21 @@ test result: ok. 4 passed, 0 failed
   so her `last_order` is `None`.
 - The test group's [`setup`](/testing/#groups-and-setup) gives each test a
   fresh in-memory database with the shop's schema. The connection outlives
-  the setup, so the group boots the app and passes its supervisor,
-  `App.workers`, as the owner. The second test breaks
+  the setup, so the group boots the app and passes its scope,
+  `App.scope`. The second test breaks
   the `UNIQUE` on `email`, and the constraint gets its Postgres name,
   `users_email_key`.
 
 A query function takes any `Conn`, so it runs inside a
 [transaction](#transactions) as a direct statement does.
 
-A program that [boots](/app-fields/) opens the connection in `boot`, with a
-supervisor as its owner, migrates, and keeps it in an app field, so code
+A program that [boots](/app-fields/) opens the connection in `boot`, on the
+program's scope, migrates, and keeps it in an app field, so code
 reads it as `App.db`:
 
 ```nomi
-fn boot(Startup) -> Result<App, Error>
-    db = try sqlite.open(Supervisor.new(), "shop.db")
+fn boot(startup: Startup) -> Result<App, Error>
+    db = try sqlite.open(Startup.scope(startup), "shop.db")
     defer sql.close_quietly(db)
     try sqlkit.migrate(db, schema.migrations)
     Ok(App{db:})

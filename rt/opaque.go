@@ -78,7 +78,7 @@ type Instant int64
 // --- std/duration ----------------------------------------------------------
 
 // DurationToString is DurationNanosToString for a Duration Go code holds,
-// such as a supervisor's shutdown timeout in a trap message.
+// such as a timeout in a trap message.
 func DurationToString(d Duration) string {
 	return DurationNanosToString(IntOf(int64(d)))
 }
@@ -215,7 +215,7 @@ func InstantTimeOf(ns Int) time.Time {
 // Returning Unit instead would let a canceled task run on past its sleep:
 // `Task.spawn(fn -> { timer.sleep(Duration.hours(1)); io.print("done") })` would
 // print, and `Task.outcome` would report `Completed` where std says
-// `Canceled`. `16-concurrency/supervisors/supervisors_test.nomi`
+// `Canceled`. `16-concurrency/background/background_test.nomi`
 // asserts exactly the second of those.
 //
 // The raise's own guard is in concurrent.go: a frame with no task to unwind to
@@ -228,9 +228,9 @@ func TimerSleep(fr *Frame, d Duration) Unit {
 }
 
 // TimerSlept is std/timer's internal `slept?`: TimerSleep that also ends
-// when the program starts draining its supervisors, and answers whether d
+// when the program starts shutting down, and answers whether d
 // passed first. `timer.every` waits between runs with it, so a drain does
-// not wait out a supervisor's grace period for a task parked between runs.
+// not wait out the shutdown wait for a task parked between runs.
 // A drain already begun answers false at once.
 //
 // The drain's hook opens a latch, a wait object of rt's own, so the

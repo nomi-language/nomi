@@ -170,14 +170,13 @@ func TestInheritedSockets_AnActivatedProgramServesThem(t *testing.T) {
 
 const inheritedServerProgram = `import std::http.{self, Body, Request, Response, Server}
 import std::net
-import std::supervisors.TaskPool
 
 struct App
-    web: TaskPool
+    web: ConcurrentScope
 end
 
-fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{web: TaskPool.new(max_running: 8)})
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{web: Startup.scope(startup)})
 end
 
 fn show(request: Request) -> Response
@@ -214,7 +213,7 @@ func TestInheritedSockets_AnHTTPServerServesAnInheritedListener(t *testing.T) {
 	if err := cmd.Process.Signal(syscall.SIGTERM); err != nil {
 		t.Fatal(err)
 	}
-	// The program drains its supervisors, which shuts the server down,
+	// The program drains its scopes, which shuts the server down,
 	// and exits with 128 plus the signal's number.
 	waitFor(t, cmd, out, 128+int(syscall.SIGTERM))
 	if out.Len() != 0 {

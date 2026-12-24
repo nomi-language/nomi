@@ -298,21 +298,22 @@ end
 	}
 }
 
-// A `break` or `continue` directly in a `concurrent` block cannot leave it,
-// in a callback or in an iter-sensitive function's own body.
-func TestIterSensitiveCall_RejectsASignalInAConcurrentBlock(t *testing.T) {
-	for _, c := range []struct{ src, want string }{
-		{`fn main()
+// A `break` or `continue` in a `concurrent` block acts on the iteration
+// around the block, in a callback and in an iter-sensitive function's own
+// body, and is refused where no iteration is around the block.
+func TestIterSensitiveCall_ASignalInAConcurrentBlock(t *testing.T) {
+	for _, src := range []string{
+		`fn main()
     _ = Iter.map([1, 2], fn x ->
-        concurrent scope
+        concurrent _scope
             if x > 1 then continue
         end
         x
     end) |> Iter.to_list()
 end
-`, "'continue' cannot leave a `concurrent` block: the block runs as an activation of its own, so no iteration around it sees the signal"},
-		{`fn stop(x: Int) -> Int
-    concurrent scope
+`,
+		`fn stop(x: Int) -> Int
+    concurrent _scope
         if x > 1 then break
     end
     x
@@ -321,16 +322,20 @@ end
 fn main()
     _ = Iter.map([1, 2], stop) |> Iter.to_list()
 end
-`, "'break' cannot leave a `concurrent` block: the block runs as an activation of its own, so no iteration around it sees the signal"},
+`,
 	} {
-		got := iterSensitivityErrors(c.src)
-		found := false
-		for _, g := range got {
-			found = found || g == c.want
+		if got := iterSensitivityErrors(src); len(got) != 0 {
+			t.Errorf("the checker rejects a signal in a block: %v\n%s", got, src)
 		}
-		if !found {
-			t.Errorf("the checker admits this or reports something else; want %q, got %v\n%s", c.want, got, c.src)
-		}
+	}
+	src := `fn main()
+    concurrent _scope
+        break
+    end
+end
+`
+	if _, errs := checkSourceWithStdlib(src); len(errs) == 0 {
+		t.Errorf("the checker admits a `break` in a block with no iteration around it\n%s", src)
 	}
 }
 

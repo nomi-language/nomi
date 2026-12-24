@@ -2,7 +2,7 @@
 //# message, a password by SCRAM-SHA-256, MD5 or in clear), sending
 //# messages and reading the server's, canceling what it runs, and closing
 //# it. A `Link` is the connection's handle and an actor, started under the
-//# owner `open` is given, that holds what changes as it is used (`Io`): the
+//# scope `open` is given, that holds what changes as it is used (`Io`): the
 //# bytes read and not yet taken, how many `ReadyForQuery` messages are
 //# owed, the statements prepared on it and the notifications it has heard.
 //#
@@ -27,8 +27,7 @@
 //# ends does not stop the reads and writes after it.
 
 import
-    std::actors.{self, Actor}
-    std::actors.Turn.Ready
+    std::actors.{self, Actor, Change}
     std::base64
     std::duration.Duration
     std::instant.Instant
@@ -37,7 +36,6 @@ import
     std::random
     std::secret.Secret
     std::sql
-    std::tasks.ActorOwner
     std::tls.{self, Certificate, ChannelBinding, ClientConfig, Roots}
     postgres::auth.{self, Binding, Scram, ScramProof}
     postgres::config.{Config, SslMode}
@@ -56,7 +54,7 @@ once open_timeout = Duration.seconds(30)
 once statement_limit = 256
 
 /// What a link whose actor has stopped answers: it was closed, or the
-/// owner it was opened under has ended.
+/// scope it was opened under has ended.
 once gone = "the connection is closed"
 
 /// One connection to a server.
@@ -143,10 +141,10 @@ pub struct Prepared
 end
 
 /// A link to the server `config` names, opened now, with its actor under
-/// `owner`: TLS as its `sslmode` says, then the startup message and the
+/// `scope`: TLS as its `sslmode` says, then the startup message and the
 /// password the server asks for. Over a Unix socket there is no TLS,
 /// whatever `sslmode` says, as libpq does.
-pub fn open(owner: ActorOwner, config: Config) -> Result<Link, sql.Error>
+pub fn open(scope: ConcurrentScope, config: Config) -> Result<Link, sql.Error>
     deadline = Instant.now() + Option.with_default(config.connect_timeout, open_timeout)
 
     mode: SslMode = if Config.socket?(config) then .Disable else config.ssl_mode
@@ -157,12 +155,12 @@ pub fn open(owner: ActorOwner, config: Config) -> Result<Link, sql.Error>
             // stops: the defer follows the dial with no call between.
             conn = try plain(config)
             defer on error Connection.close(conn)
-            start(owner, config, conn, False, deadline)
+            start(scope, config, conn, False, deadline)
 
         .Allow ->
-            case start(owner, config, try plain(config), False, deadline)
+            case start(scope, config, try plain(config), False, deadline)
                 Err(sql.Error.Connection{message: _}) ->
-                    start(owner, config, try secured(config, deadline), True, deadline)
+                    start(scope, config, try secured(config, deadline), True, deadline)
 
                 other ->
                     other
@@ -170,12 +168,12 @@ pub fn open(owner: ActorOwner, config: Config) -> Result<Link, sql.Error>
 
         .Prefer ->
             case secured(config, deadline)
-                Ok(conn) -> start(owner, config, conn, True, deadline)
-                Err(_)   -> start(owner, config, try plain(config), False, deadline)
+                Ok(conn) -> start(scope, config, conn, True, deadline)
+                Err(_)   -> start(scope, config, try plain(config), False, deadline)
             end
 
         _ ->
-            start(owner, config, try secured(config, deadline), True, deadline)
+            start(scope, config, try secured(config, deadline), True, deadline)
     end
 end
 
@@ -291,11 +289,11 @@ fn unreachable_server(config: Config, reason: String) -> sql.Error
     }
 end
 
-// The link over `conn`, with its actor under `owner`, once the server has
+// The link over `conn`, with its actor in `scope`, once the server has
 // taken the startup message and the password and is ready for a statement.
 // A startup that fails or is stopped closes it.
 fn start(
-    owner:    ActorOwner,
+    scope:    ConcurrentScope,
     config:   Config,
     conn:     Connection,
     secure:   Bool,
@@ -307,7 +305,7 @@ fn start(
         conn:,
         reader: Connection.reader(conn),
         writer: Connection.writer(conn),
-        io:     Actor.new(owner, Io{used: Instant.now()}),
+        io:     Actor.new(scope, Io{used: Instant.now()}),
         key:,
         born: Instant.now(),
     }
@@ -498,16 +496,16 @@ end
 // The link's Io as its actor holds it now; a broken one when the actor has
 // stopped. Its `get` only takes the value, which cannot trap.
 fn snapshot(link: Link) -> Io
-    case Actor.get(link.io, fn held -> Ready(held))
+    case Actor.get(link.io, fn held -> held)
         Ok(held) -> held
         Err(_)   -> Io{used: link.born, broken: Some(gone)}
     end
 end
 
-// Runs `change` on the link's Io in its actor and answers the first part of
-// its result, or `stopped` when the actor has stopped.
-fn changed<R>(link: Link, stopped: R, change: (Io) -> (R, Io)) -> R
-    case Actor.get_and_update(link.io, fn io -> Ready(change(io)))
+// Runs `change` on the link's Io in its actor and answers its answer, or
+// `stopped` when the actor has stopped.
+fn changed<R>(link: Link, stopped: R, change: (Io) -> Change<R, Io>) -> R
+    case Actor.get_and_update(link.io, change:)
         Ok(answer)                      -> answer
         Err(actors.Error.Stopped)       -> stopped
         Err(actors.Error.Trapped(trap)) -> retrapped(trap)
@@ -550,12 +548,12 @@ pub fn hear(link: Link, stopping: () -> Bool) -> Result<Option<Heard>, sql.Error
     pull(link)
 
     found = changed(link, Err(sql.Error.Connection{message: gone}), fn held ->
-        (frames, taken) = take_frames(held)
+        {reply: frames, new_state: taken} = take_frames(held)
 
         case (taken.heard, frames)
-            (_, Err(e))          -> (Err(e), taken)
-            ([first, ..rest], _) -> (Ok(Some(first)), {..taken, heard: rest})
-            ([], _)              -> (Ok(None), taken)
+            (_, Err(e))          -> {reply: Err(e), new_state: taken}
+            ([first, ..rest], _) -> {reply: Ok(Some(first)), new_state: {..taken, heard: rest}}
+            ([], _)              -> {reply: Ok(None), new_state: taken}
         end
     end)
 
@@ -606,19 +604,25 @@ end
 // `ReadyForQuery`: the messages a statement waits for, with the heard
 // notifications moved to `heard` and notices and parameter reports
 // dropped.
-fn take_frames(held: Io) -> (Result<List<Message>, sql.Error>, Io)
+fn take_frames(held: Io) -> Change<Result<List<Message>, sql.Error>, Io>
     if held.broken != None and held.parts == [] and Bytes.length(held.pending) == 0 then
-        return (Err(sql.Error.Connection{message: Option.with_default(held.broken, "")}), held)
+        return {
+            reply:     Err(sql.Error.Connection{message: Option.with_default(held.broken, "")}),
+            new_state: held,
+        }
     end
 
     (after, taken) = frames_from(joined_bytes(held), [])
 
     case taken
         Ok(found) when found == [] and after.broken != None ->
-            (Err(sql.Error.Connection{message: Option.with_default(after.broken, "")}), after)
+            {
+                reply: Err(sql.Error.Connection{message: Option.with_default(after.broken, "")}),
+                new_state: after,
+            }
 
         _ ->
-            (taken, after)
+            {reply: taken, new_state: after}
     end
 end
 
@@ -727,9 +731,9 @@ fn claim_cancel?(link: Link, exchange: Int) -> Bool
             and held.owed > 0
             and not held.canceled
             and held.broken == None then
-            (True, {..held, canceled: True})
+            {reply: True, new_state: {..held, canceled: True}}
         else
-            (False, held)
+            {reply: False, new_state: held}
         end
     end)
 end
@@ -800,7 +804,11 @@ pub fn statement_name(link: Link) -> (String, List<String>)
             end
 
         kept = if dropped == [] then held.statements else {}
-        ((name, dropped), {..held, next_name: held.next_name + 1, statements: kept})
+
+        {
+            reply:     (name, dropped),
+            new_state: {..held, next_name: held.next_name + 1, statements: kept},
+        }
     end)
 end
 

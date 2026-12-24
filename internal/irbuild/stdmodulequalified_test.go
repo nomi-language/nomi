@@ -3,10 +3,9 @@ package irbuild
 import "testing"
 
 // Std types reached only through a whole-module import's qualifier, in a file
-// that declares its own `Task`, `Actor`, `Supervisor` and `Error`:
+// that declares its own `Task`, `Actor` and `Error`:
 // `tasks.Task.spawn` and `tasks.Task<Int>`, `actors.Actor.new` and
-// `actors.Actor<String>`, `supervisors.Supervisor.new` with named and
-// defaulted arguments in boot, an app field of type `supervisors.Supervisor`,
+// `actors.Actor<String>`,
 // `random.Error.OsEntropy{...}` built and matched, and `json.Json.Int(3)` and
 // `json.Json.Null`. The
 // intrinsic arms recognize std's function by the call's record
@@ -18,11 +17,10 @@ func TestStdModuleQualified_TypesResolveByDeclaration(t *testing.T) {
 	const want = "" +
 		"task mine\n" +
 		"3\n" +
-		"local\n" +
 		"my error\n" +
 		"42\n" +
 		"Some(hi)\n" +
-		"supervised\n" +
+		"background\n" +
 		"entropy: x\n" +
 		"weight: 0.5\n" +
 		"other\n" +

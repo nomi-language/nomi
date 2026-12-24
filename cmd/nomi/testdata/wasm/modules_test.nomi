@@ -1,6 +1,5 @@
 import
     std::actors.Actor
-    std::actors.Turn.Ready
     std::duration.Duration
     std::embed.Files
     std::streams.{Emitter, Stream}
@@ -253,7 +252,7 @@ test "a stopped task's deferred call runs the import"
                 Stream.stop(started)
             end
 
-            Actor.get(answer, fn a -> Ready(a))
+            Actor.get(answer, fn a -> a)
         end
 
     assert answered == Ok(Some(Ok([.I64(42)])))
@@ -262,5 +261,5 @@ end
 
 fn report(to: Actor<Option<Result<List<Value>, Error>>>, instance: Instance)
     answer = Instance.call(instance, "twice", [.I64(21)])
-    _ = Actor.update(to, fn _ -> Ready(Some(answer)))
+    _ = Actor.update(to, fn _ -> Some(answer))
 end

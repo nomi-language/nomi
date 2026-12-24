@@ -19,7 +19,7 @@ struct Config
 end
 
 fn boot(startup: Startup) -> Result<Config, String>
-  store = Map.get(startup.env, "STORE") |> Option.with_default("none")
+  store = Map.get(Startup.env(startup), "STORE") |> Option.with_default("none")
   io.print("booting ${store}")
   Ok(Config{store:})
 end
@@ -43,7 +43,7 @@ end
 
 group "todo api"
   subtests ["memory", "sqlite"], store
-    boot boot(Startup{env: {"STORE" => store}})
+    boot boot(Startup.new(env: {"STORE" => store}))
 
     test "creates"
       assert Config.store == store

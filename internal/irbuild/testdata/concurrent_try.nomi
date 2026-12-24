@@ -5,13 +5,14 @@
 // three DIFFERENT programs, so a fixture that exercised one would pass on an
 // builder that confused it with either other:
 //
-//   - `?` in the BLOCK        ends the block; the statement after it runs.
+//   - `?` in the BLOCK        ends the function around the block, so neither
+//                             the rest of the block nor what follows it runs.
 //   - `?` in a LAMBDA         ends the lambda; the block continues.
 //   - `?` in the TEST body    ends the CASE as an early-return failure.
 //
 // Every line below is printed, so getting any boundary wrong changes the text
 // rather than only the tally. The `after ...` lines are the discriminators: an
-// builder that let a block's `?` end the enclosing function would drop them.
+// builder that let a block's `?` end only the block would print them.
 //
 // Deliberately NO task and NO stream — a task would make the ordering a
 // scheduling question, and the subject here is purely where a `return` lands.
@@ -25,46 +26,43 @@ fn works() -> Result<Int, String>
     Ok(3)
 end
 
-// The `?` propagates out of the CONCURRENT BLOCK, so the block's value is the
-// Err and `after block` still prints. If the boundary were the function, `after
-// block` would vanish and the report would show it.
-fn block_boundary() -> String
-    outcome =
-        concurrent _scope
-            v = try fails()
-
-            Ok(v + 1)
-        end
-
-    io.print("after block")
-
-    case outcome
+fn spell(r: Result<Int, String>) -> String
+    case r
         Ok(n)  -> "ok ${n}"
         Err(e) -> "err ${e}"
     end
+end
+
+// The `?` propagates out of the FUNCTION, so `after block` never prints. If
+// the block were the boundary, `after block` would print and the report would
+// show it.
+fn block_boundary() -> Result<Int, String>
+    n =
+        concurrent _scope
+            v = try fails()
+            v + 1
+        end
+
+    io.print("after block")
+    Ok(n)
 end
 
 // The same shape with a successful operand, so the Ok path through the block's
 // own guard is exercised too. A guard emitted with an inverted condition passes
 // the Err case and fails this one.
-fn block_boundary_ok() -> String
-    outcome =
+fn block_boundary_ok() -> Result<Int, String>
+    n =
         concurrent _scope
             v = try works()
-
-            Ok(v + 1)
+            v + 1
         end
 
-    case outcome
-        Ok(n)  -> "ok ${n}"
-        Err(e) -> "err ${e}"
-    end
+    io.print("after block")
+    Ok(n)
 end
 
-// A `?` in a LAMBDA nested inside the block. The checker calls this boundary
-// `lambda`, not `concurrent`, and the builder's cross-check is IDENTITY on the
-// result inference rather than a flag precisely so this case selects the lambda
-// arm. The lambda's Err becomes an ordinary value and the block runs on.
+// A `?` in a LAMBDA nested inside the block is the lambda's. The lambda's Err
+// becomes an ordinary value and the block runs on.
 fn lambda_boundary() -> String
     inner =
         concurrent _scope
@@ -88,12 +86,12 @@ fn lambda_boundary() -> String
     end
 end
 
-test "a `?` in a concurrent block ends the block"
-    assert block_boundary() == "err nope"
+test "a `?` in a concurrent block ends the function"
+    assert spell(block_boundary()) == "err nope"
 end
 
 test "a `?` in a concurrent block with an Ok operand runs on"
-    assert block_boundary_ok() == "ok 4"
+    assert spell(block_boundary_ok()) == "ok 4"
 end
 
 test "a `?` in a lambda inside a block ends only the lambda"

@@ -4663,10 +4663,10 @@ func (p *Parser) parseGroupItems(out *groupBody, children *[]ast.Node, rows *ast
 
 		if p.peek().Type == token.FN && p.peekAt(1).Lexeme == "boot" {
 			fnTok := p.peek()
-			return nil, errorAt(fnTok.Line, fnTok.Col, "a `group` does not define `fn boot`; it names an entry's boot on a `boot` line, such as `boot server.boot(startup)`")
+			return nil, errorAt(fnTok.Line, fnTok.Col, "a `group` does not define `fn boot`; it names an entry's boot on a `boot` line, such as `boot server.boot(Startup.new())`")
 		}
 
-		// `boot server.boot(startup)` names the entry boot each test in
+		// `boot server.boot(Startup.new())` names the entry boot each test in
 		// the group runs. Contextual keyword, like clock and setup.
 		if p.peek().Type == token.IDENT && p.peek().Lexeme == "boot" && p.peekAt(1).Line == p.peek().Line {
 			bootTok := p.peek()
@@ -4675,7 +4675,7 @@ func (p *Parser) parseGroupItems(out *groupBody, children *[]ast.Node, rows *ast
 			}
 			p.advance() // consume contextual boot
 			if p.atEnd() || p.peek().Line != bootTok.Line || !canStartRangeOperand(p.peek().Type) {
-				return nil, errorAt(bootTok.Line, bootTok.Col, "expected a call to an entry's boot after `boot`, such as `boot server.boot(startup)`")
+				return nil, errorAt(bootTok.Line, bootTok.Col, "expected a call to an entry's boot after `boot`, such as `boot server.boot(Startup.new())`")
 			}
 			bootNode, err := p.parseExpr(1)
 			if err != nil {

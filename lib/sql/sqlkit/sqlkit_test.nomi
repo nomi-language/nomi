@@ -4,7 +4,6 @@ import
     std::json.Json
     std::sql.{self, Conn, Row, Sql, Value}
     std::sql::testing.Fake
-    std::tasks.ActorOwner
     codegen.{self, Schema, Stamp}
     databases.{self, Database}
     described.{Column, QueryError, Table, TableColumn}
@@ -998,9 +997,9 @@ end
 
 // --- the runtime ---------------------------------------------------------
 // A fake connection whose every query returns rows of one column `n`.
-fn numbers(owner: ActorOwner, values: List<Value>) -> Fake
+fn numbers(scope: ConcurrentScope, values: List<Value>) -> Fake
     Fake.new(
-        owner,
+        scope,
         answer: fn statement, _ ->
             query = "${statement}"
 
@@ -1022,8 +1021,6 @@ test "Rows.fold folds each row in order"
         rows = n_rows(numbers(scope, [Value.Int(1), Value.Int(2), Value.Int(3)]))
         assert Rows.fold(rows, [], fn acc, n -> acc + [n]) == Ok([1, 2, 3])
         assert Rows.to_list(rows) == Ok([1, 2, 3])
-
-        Ok(Unit)
     end
 end
 
@@ -1033,8 +1030,6 @@ test "a row that does not decode stops Rows.fold with its error"
 
         assert Rows.fold(rows, 0, fn acc, n -> acc + n)
             == Err(sql.Error.Decode{query: "n_rows", column: "n", expected: "Int", found: "Text"})
-
-        Ok(Unit)
     end
 end
 
@@ -1047,8 +1042,6 @@ test "a NULL in a column asserted never NULL names the query and the column"
         end)
 
         assert rows == Err(sql.Error.UnexpectedNull{query: "totals", column: "n"})
-
-        Ok(Unit)
     end
 end
 
@@ -1061,8 +1054,6 @@ test "an expression's number reads as a wider number type"
         end)
 
         assert rows == Ok([30d, 2.5d])
-
-        Ok(Unit)
     end
 end
 
@@ -1075,8 +1066,6 @@ test "a float that is not exactly a short decimal is not read as one"
         end)
 
         assert Result.err?(rows)
-
-        Ok(Unit)
     end
 end
 
@@ -1136,8 +1125,6 @@ test "one and optional count the rows"
 
         assert runtime.optional(two, "q", Sql"SELECT n", read)
             == Err(sql.Error.RowCount{query: "q", expected: "at most one", found: 2})
-
-        Ok(Unit)
     end
 end
 

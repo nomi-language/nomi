@@ -106,21 +106,21 @@ func TestWithCancel_IsTheFinalStopOfItsFrame(t *testing.T) {
 	}
 }
 
-// A supervised task's final stop is the supervisor registry's root, which
+// A background task's final stop is the program scope's root, which
 // the drain ends, not the final stop of the frame that spawned it.
-func TestSupervisorTask_ItsFinalStopIsTheDrainsEnd(t *testing.T) {
-	ResetSupervisors()
-	defer ResetSupervisors()
+func TestBackgroundTask_ItsFinalStopIsTheDrainsEnd(t *testing.T) {
+	ResetProgram()
+	defer ResetProgram()
 	host, endHost := context.WithCancel(context.Background())
 	defer endHost()
 	spawner := EnterBoot(NewHostFrame(host))
-	sup := newTestPool(spawner, 1, 0)
+	sup := TaskScopeOfProgram()
 	seen := make(chan context.Context, 1)
-	TaskPoolSpawn(spawner, Site{}, sup, func(fr *Frame) Unit {
+	TaskScopeSpawn(spawner, Site{}, sup, func(fr *Frame) Unit {
 		seen <- finalStopOf(fr.ctx)
 		return Unit{}
 	})
-	if got, want := <-seen, supervisors().root; got != want {
-		t.Errorf("the supervised task's final stop is %v, want the registry's root %v", got, want)
+	if got, want := <-seen, program().root; got != want {
+		t.Errorf("the background task's final stop is %v, want the scope's root %v", got, want)
 	}
 }

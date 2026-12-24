@@ -308,12 +308,12 @@ func TestCollect_SelectiveStdEnumImportEmitsEnumToken(t *testing.T) {
   std::tasks.{self, Task}
   std::duration.{self, Duration as Span}
   std::iter.Iter
-  std::supervisors.{self, Restart}
+  std::jobs.{self, Missed}
   std::testing.Clock
 end
 
 fn main()
-  _ = Restart.Permanent
+  _ = Missed.Skip
   Unit
 end
 `
@@ -323,17 +323,17 @@ end
 	}
 
 	for _, tok := range semtokens.Collect(fa) {
-		if tok.Line == 5 && tok.Col == 27 {
-			if tok.Type != "enum" || tok.Length != len("Restart") {
-				pos := analysis.Pos{Line: 5, Col: 27}
-				t.Fatalf("Restart import token should be enum length %d, got %+v; def=%#v ref=%#v",
-					len("Restart"), tok, fa.Definitions[pos], fa.References[pos])
+		if tok.Line == 5 && tok.Col == 20 {
+			if tok.Type != "enum" || tok.Length != len("Missed") {
+				pos := analysis.Pos{Line: 5, Col: 20}
+				t.Fatalf("Missed import token should be enum length %d, got %+v; def=%#v ref=%#v",
+					len("Missed"), tok, fa.Definitions[pos], fa.References[pos])
 			}
 			return
 		}
 	}
-	pos := analysis.Pos{Line: 5, Col: 27}
-	t.Fatalf("missing Restart import semantic token; def=%#v ref=%#v tokens: %+v",
+	pos := analysis.Pos{Line: 5, Col: 20}
+	t.Fatalf("missing Missed import semantic token; def=%#v ref=%#v tokens: %+v",
 		fa.Definitions[pos], fa.References[pos], semtokens.Collect(fa))
 }
 

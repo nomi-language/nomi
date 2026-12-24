@@ -82,7 +82,7 @@ test "Can handle concurrent transactions"
 
             transactions =
                 1..=1000
-                |> Task.spawn_all(max_running: 100, fn _ ->
+                |> Task.map(max_running: 100, fn _ ->
                     try Account.deposit(account, 1)
                     Account.withdraw(account, 1)
                 end)

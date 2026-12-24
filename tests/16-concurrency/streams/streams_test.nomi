@@ -1,15 +1,14 @@
-//# std::streams: a producer task under an owner hands values to its reader
-//# through a `Stream`, in order, at most `buffer` ahead; `Stream.stop` and
-//# the owner's end cancel the producer, and `timer.with_timeout` around
+//# std::streams: a producer task in a scope hands values to its reader
+//# through a `Stream`, in order, at most `buffer` values plus one ahead; `Stream.stop` and
+//# the scope's end cancel the producer, and `timer.with_timeout` around
 //# `Stream.next` loses no value.
 
 import
     std::actors.Actor
-    std::actors.Turn.Ready
     std::duration.Duration
     std::instant.Monotonic
     std::streams.{Emitter, Stream}
-    std::tasks.{ActorOwner, Outcome, Task}
+    std::tasks.{Outcome, Task}
     std::testing.Clock
     std::timer
     app.{self, Config}
@@ -81,7 +80,7 @@ test "stop unwinds a producer waiting in emit and runs its defer"
                     (first, Stream.next(stream))
                 end
 
-            (first, after, Actor.get(notes, fn text -> Ready(text)))
+            (first, after, Actor.get(notes, fn text -> text))
         end
 
     assert first == Some(1)
@@ -108,17 +107,17 @@ test "the end of its block stops a stream nobody reads to the end"
             stream
         end
 
-    // Its owner has ended, so the values it held are gone.
+    // Its scope has ended, so the values it held are gone.
     assert Stream.next(kept) == None
 end
 
-test "a stream made on an owner that has ended is empty"
-    owner =
+test "a stream made on a scope that has ended is empty"
+    ended =
         concurrent scope
             keep(scope)
         end
 
-    stream = Stream.new(owner, fn emit -> emit_all(emit, [1, 2]))
+    stream = Stream.new(ended, fn emit -> emit_all(emit, [1, 2]))
     assert Stream.next(stream) == None
 end
 
@@ -135,11 +134,11 @@ test "a trap in the producer fails its block after the values it emitted"
                     end)
 
                     read = Iter.to_list(stream)
-                    _ = Actor.update(seen, fn _ -> Ready(read))
+                    _ = Actor.update(seen, fn _ -> read)
                 end
             end)
 
-            (Task.outcome(outer), Actor.get(seen, fn read -> Ready(read)))
+            (Task.outcome(outer), Actor.get(seen, fn read -> read))
         end
 
     assert outcome is Outcome.Failed(_)
@@ -156,18 +155,40 @@ group "with a virtual clock"
 
                 stream = Stream.new(scope, buffer: 3, fn emit ->
                     Iter.each(1..=10, fn n ->
-                        _ = Actor.update(count, fn m -> Ready(m + 1))
+                        _ = Actor.update(count, fn m -> m + 1)
                         Emitter.emit(emit, n)
                     end)
                 end)
 
                 // Every task waits, so the producer has gone as far as it can.
                 timer.sleep(Duration.seconds(1))
-                started = Actor.get(count, fn n -> Ready(n))
+                started = Actor.get(count, fn n -> n)
                 (started, Iter.to_list(stream))
             end
 
         assert started == Ok(4)
+        assert read == Iter.to_list(1..=10)
+    end
+
+    test "with no buffer the producer is one value ahead of its reader"
+        (started, read) =
+            concurrent scope
+                count = Actor.new(scope, 0)
+
+                stream = Stream.new(scope, fn emit ->
+                    Iter.each(1..=10, fn n ->
+                        _ = Actor.update(count, fn m -> m + 1)
+                        Emitter.emit(emit, n)
+                    end)
+                end)
+
+                // Every task waits, so the producer has gone as far as it can.
+                timer.sleep(Duration.seconds(1))
+                started = Actor.get(count, fn n -> n)
+                (started, Iter.to_list(stream))
+            end
+
+        assert started == Ok(1)
         assert read == Iter.to_list(1..=10)
     end
 
@@ -261,19 +282,29 @@ group "with a virtual clock"
     end
 end
 
-group "under a supervisor"
+group "on the program's scope"
     clock Clock.Virtual
 
-    boot app.boot()
+    boot app.boot(Startup.new())
 
-    test "a supervisor's stream hands over its values and ends"
-        stream = Stream.new(Config.workers, fn emit -> emit_all(emit, ["a", "b"]))
+    test "its stream hands over its values and ends"
+        stream = Stream.new(Config.scope, fn emit -> emit_all(emit, ["a", "b"]))
         assert Iter.to_list(stream) == ["a", "b"]
         assert Stream.next(stream) == None
     end
 
-    test "stop cancels a supervisor's producer"
-        stream = Stream.new(Config.workers, buffer: 1, fn emit -> count_from(emit, 1))
+    test "a producer that traps ends its stream after the values it emitted"
+        stream = Stream.new(Config.scope, fn emit ->
+            emit_all(emit, [1, 2])
+            _ = must Iter.find([1], fn n -> n > 5)
+        end)
+
+        assert Iter.to_list(stream) == [1, 2]
+        assert Stream.next(stream) == None
+    end
+
+    test "stop cancels its producer"
+        stream = Stream.new(Config.scope, buffer: 1, fn emit -> count_from(emit, 1))
         assert Stream.next(stream) == Some(1)
         Stream.stop(stream)
         assert Stream.next(stream) == None
@@ -294,6 +325,6 @@ fn note(notes: Actor<String>, text: String) -> Unit
     _ = Actor.send(notes, fn _ -> text)
 end
 
-fn keep(owner: ActorOwner) -> ActorOwner
-    owner
+fn keep(scope: ConcurrentScope) -> ConcurrentScope
+    scope
 end

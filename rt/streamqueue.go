@@ -14,10 +14,10 @@ import "fmt"
 type StreamQueue struct{ c *queue }
 
 // StreamQueueNew is `Queue.new(capacity)`: an open queue that holds up to
-// capacity values before a put waits.
+// capacity values before a put waits; at zero every put waits for a take.
 func StreamQueueNew(capacity Int) StreamQueue {
 	n, ok := capacity.Int64()
-	if !ok || n < 1 {
+	if !ok || n < 0 {
 		Trap(fmt.Sprintf("Queue.new: a capacity of %s values", capacity))
 	}
 	return StreamQueue{c: newQueue(n)}
@@ -57,8 +57,8 @@ func StreamQueueClosed(q StreamQueue) bool {
 	return q.c.isClosed()
 }
 
-// StreamQueueCloser is `Queue.closer(queue)`: the Closer `ActorOwner.serve`
-// takes, which closes the queue when the owner begins to end (served.go).
+// StreamQueueCloser is `Queue.closer(queue)`: the Closer `ConcurrentScope.serve`
+// takes, which closes the queue when the scope begins to end (served.go).
 func StreamQueueCloser(q StreamQueue) Closer {
 	return Closer{q: q.c}
 }

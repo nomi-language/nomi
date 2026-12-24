@@ -1,7 +1,7 @@
 import
     std::fs
     std::sql.{self, Conn, Row, Sql, Statement}
-    std::tasks.{ActorOwner, Task}
+    std::tasks.Task
     migrate.{self, Error, Migration, Status}
     migrate::checksum
     postgres
@@ -30,9 +30,9 @@ fn on_each<T>(body: (Conn) -> Result<T, Error>) -> List<(String, Result<T, Error
     [("sqlite", on_sqlite), ("postgres", on_postgres)]
 end
 
-// A database of the process's scratch Postgres server, under `owner`.
-fn scratch(owner: ActorOwner) -> Result<Conn, sql.Error>
-    postgres.connect(owner, try postgres.scratch())
+// A database of the process's scratch Postgres server, in `scope`.
+fn scratch(scope: ConcurrentScope) -> Result<Conn, sql.Error>
+    postgres.connect(scope, try postgres.scratch())
 end
 
 // What body answers on the database opened, which it then closes.
@@ -339,13 +339,13 @@ test "adoption refuses a dirty version, a version with no file, and a database g
     )
 end
 
-// Opens its own connection to url under `owner`, applies, and closes.
+// Opens its own connection to url in `scope`, applies, and closes.
 fn apply_at(
-    owner:      ActorOwner,
+    scope:      ConcurrentScope,
     url:        String,
     migrations: List<Migration>,
 ) -> Result<List<String>, Error>
-    db = postgres.connect(owner, url) |> try Result.map_err(db_error)
+    db = postgres.connect(scope, url) |> try Result.map_err(db_error)
     defer sql.close_quietly(db)
     migrate.apply(db, migrations)
 end
@@ -380,6 +380,5 @@ test "two processes that migrate one Postgres database at once run each migratio
         db = must postgres.connect(scope, url)
         defer sql.close_quietly(db)
         assert count(db, "t") == Ok(1)
-        Ok(Unit)
     end
 end

@@ -364,10 +364,10 @@ const passwordsHostPath = "github.com/nomi-language/nomi/internal/stdpasswords"
 // Option<Bytes>.
 const cipherHostPath = "github.com/nomi-language/nomi/internal/stdcipher"
 
-// systemHostPath is std/system/host's implementation: facts about the
-// machine and the process, over Go's os, os/user, runtime and
-// runtime/metrics. Its boundary is String, Int, PositiveInt, List<String>
-// and Result<String, List<String>>.
+// systemHostPath is std/system/host's implementation and std/tasks'
+// `cpu_count`: facts about the machine and the process, over Go's os,
+// os/user, runtime and runtime/metrics. Its boundary is String, Int,
+// PositiveInt, List<String> and Result<String, List<String>>.
 const systemHostPath = "github.com/nomi-language/nomi/internal/stdsystem"
 
 // compressHostPath is std/compress/host's implementation: gzip, zlib and
@@ -809,7 +809,7 @@ type stdFunc struct {
 	// irBody is the final retained declaration, owned by its cached module.
 	irBody *ir.Func
 	// irSlot is the VM's body of each default accessor (stdSlotName), by slot, set
-	// on the canonical function. See irsupervisor.go's irStdSlotRetain.
+	// on the canonical function. See irtaskscope.go's irStdSlotRetain.
 	irSlot map[int]*ir.Func
 }
 

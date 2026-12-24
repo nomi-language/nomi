@@ -12,7 +12,7 @@ end
 group "logging through an app field"
     clock Clock.Virtual
 
-    boot orders_app.boot()
+    boot orders_app.boot(Startup.new())
 
     test "a test records what the program logs"
         got = testing.run(fn logger ->

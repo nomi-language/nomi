@@ -16,7 +16,7 @@ end
 
 pub fn boot(startup: Startup) -> Result<EffectsApp, String>
     deployment =
-        case Map.get(startup.env, "NOMI_ENV")
+        case Map.get(Startup.env(startup), "NOMI_ENV")
             Some(value) -> value
             None        -> "dev"
         end

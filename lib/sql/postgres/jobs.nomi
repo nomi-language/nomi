@@ -5,13 +5,13 @@
 //# transaction.
 //#
 //# ```nomi
-//# fn boot() -> Result<App, String>
+//# fn boot(startup: Startup) -> Result<App, String>
+//#     scope = Startup.scope(startup)
 //#     url = "postgres://localhost/app"
-//#     workers = Supervisor.new()
-//#     db = postgres.pool(workers, url)
+//#     db = postgres.pool(scope, url)
 //#     defer on error sql.close_quietly(db)
 //#     store = postgres::jobs.store(db, url) |> try Result.map_err(fn e -> "${e}")
-//#     Ok(App{..., workers:, db:, store:, worker: Worker.new(store, max_running: 4)})
+//#     Ok(App{..., scope:, db:, store:, worker: Worker.new(scope, store, max_running: 4)})
 //# end
 //# ```
 //#
@@ -47,7 +47,6 @@ import
     std::regex.Regex
     std::sql.{self, Conn, Row, Sql, Statement, Value}
     std::streams.Stream
-    std::tasks.ActorOwner
     postgres.{self, Listener, Notification}
 end
 
@@ -415,8 +414,8 @@ impl JobStore for Table
         Conn.exec(t.db, in_table(t.table, statement))
     end
 
-    fn watch(t: Table, owner: ActorOwner, wake: () -> Unit) -> Unit
-        _ = watcher(t, owner, wake)
+    fn watch(t: Table, scope: ConcurrentScope, wake: () -> Unit) -> Unit
+        _ = watcher(t, scope, wake)
     end
 
     fn last_tick(t: Table, schedule: String) -> Result<Option<Instant>, sql.Error>
@@ -506,30 +505,29 @@ fn insert_job(t: Table, conn: Conn, job: NewJob, tries: Int) -> Result<Enqueued,
     end
 end
 
-// The watcher: an actor under `owner` that listens on the table's channel
-// and calls `wake` for each notification. Each start connects at once.
-fn watcher(t: Table, owner: ActorOwner, wake: () -> Unit) -> Actor<Watching>
-    reader = Actor.new(owner, Unit)
+// The watcher: an actor in `scope` that listens on the table's channel
+// and calls `wake` for each notification. It connects at once.
+fn watcher(t: Table, scope: ConcurrentScope, wake: () -> Unit) -> Actor<Watching>
+    reader = Actor.new(scope, Unit)
 
     Actor.new(
-        owner,
-        Watching{table: t, owner:, reader:, wake:, listening: None},
+        scope,
+        Watching{table: t, scope:, reader:, wake:, listening: None},
         on_stop: unlisten,
         on_start: fn watcher ->
             Actor.send_after(watcher, Duration.seconds(0), fn w -> connect(watcher, w))
         end,
-        // The listener ended with the run that opened it.
-        on_restart: fn w -> {..w, listening: None},
     )
 end
 
-// The watcher's value: the table it listens for, the owner the listener's
+// The watcher's value: the table it listens for, the scope the listener's
 // stream runs under, the actor that reads each listener's stream in turn,
-// the worker's wake, and the listener while it is connected. The listener runs under the watcher (`Actor.as_owner`), so it
-// closes just before the watcher, and ends when a start of it ends.
+// the worker's wake, and the listener while it is connected. The listener
+// runs on the watcher's own scope (`Actor.as_scope`), so it closes just
+// before the watcher.
 struct Watching
     table:     Table
-    owner:     ActorOwner
+    scope:     ConcurrentScope
     reader:    Actor<Unit>
     wake:      () -> Unit
     listening: Option<Listening>
@@ -547,10 +545,10 @@ end
 // after a pause; the worker also claims on a timer, so a notification lost
 // meanwhile costs at most a poll.
 fn connect(watcher: Actor<Watching>, w: Watching) -> Watching
-    case postgres.listen(Actor.as_owner(watcher), w.table.url, w.table.table)
+    case postgres.listen(Actor.as_scope(watcher), w.table.url, w.table.table)
         Ok(listener) ->
             opened = Monotonic.now()
-            hear(w.reader, Listener.stream(w.owner, listener), w.wake, watcher, opened)
+            hear(w.reader, Listener.stream(w.scope, listener), w.wake, watcher, opened)
             {..w, listening: Some(Listening{listener:, opened:})}
 
         Err(_) ->
@@ -559,9 +557,7 @@ fn connect(watcher: Actor<Watching>, w: Watching) -> Watching
 end
 
 // The connection of the listener opened at `opened` failed: close it and try
-// again. The reader runs under the worker, not the watcher, so a start
-// that ends leaves it reading a listener the end closed, whose stream
-// fails; the next start's listener was opened later, and stays.
+// again. A listener opened later stays.
 fn lost(watcher: Actor<Watching>, w: Watching, opened: Monotonic) -> Watching
     case w.listening
         Some(listening) when listening.opened == opened ->
@@ -591,7 +587,7 @@ end
 // Has `reader` wake the worker for each notification, one a turn, sending
 // itself the next turn, until the stream ends: with an error, which tells
 // the watcher the listener opened at `opened` is lost, or as the listener
-// closes or the owner drains.
+// closes or the scope drains.
 fn hear(
     reader:  Actor<Unit>,
     notes:   Stream<Result<Notification, sql.Error>>,

@@ -4,7 +4,7 @@ import
     settings.Settings
 end
 
-fn boot() -> Result<Settings, String>
+fn boot(_startup: Startup) -> Result<Settings, String>
     Ok(Settings{tag: "booted"})
 end
 

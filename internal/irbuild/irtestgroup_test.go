@@ -101,7 +101,7 @@ pub struct App
 end
 
 pub fn boot(startup: Startup) -> Result<App, String>
-  io.print("boot ${startup.args}")
+  io.print("boot ${Startup.args(startup)}")
   Ok(App{label: "booted"})
 end
 
@@ -112,7 +112,7 @@ fn show(suffix: String) -> String
 end
 
 group "group"
-  boot boot(Startup{args: ["group"]})
+  boot boot(Startup.new(args: ["group"]))
   setup {n: 1, word: "one"}
 
   test "reads the app and the setup value", {n:, word:}
@@ -158,14 +158,14 @@ const irTestGroupFailingSource = `pub struct App
   label: String
 end
 
-pub fn boot() -> Result<App, String>
+pub fn boot(_startup: Startup) -> Result<App, String>
   Ok(App{label: "booted"})
 end
 
 fn main() end
 
 group "group"
-  boot boot()
+  boot boot(Startup.new())
   setup {word: "one"}
 
   test "a failing qualified call shows its rows", {word:}
@@ -190,18 +190,17 @@ func TestIRTestGroup_FailureReportsAgree(t *testing.T) {
 const irTestGroupVirtualSource = `import
   std::duration.Duration
   std::io
-  std::supervisors.TaskPool
   std::tasks.Task
   std::testing.Clock
   std::timer
 end
 
 pub struct App
-  work: TaskPool
+  work: ConcurrentScope
 end
 
-pub fn boot() -> Result<App, String>
-  Ok(App{work: TaskPool.new(max_running: 2)})
+pub fn boot(startup: Startup) -> Result<App, String>
+  Ok(App{work: Startup.scope(startup)})
 end
 
 fn main() end
@@ -214,7 +213,7 @@ end
 group "virtual"
   clock Clock.Virtual
 
-  boot boot()
+  boot boot(Startup.new())
 
   test "an hour passes at once"
     timer.sleep(Duration.minutes(60))
@@ -223,14 +222,14 @@ group "virtual"
 
   test "a group's work is flushed in virtual time"
     _ = Task.spawn(App.work, fn -> slow())
-    TaskPool.flush(App.work)
+    ConcurrentScope.flush(App.work)
     assert 2 == 2
   end
 end
 `
 
 // `clock Clock.Virtual` runs each case, its boot and its drain in the bubble a
-// compiled table names: an hour of sleeping and ten minutes of supervised work
+// compiled table names: an hour of sleeping and ten minutes of background work
 // finish at once.
 func TestIRTestGroup_VirtualClockRunsInTheBubble(t *testing.T) {
 	run := irTestGroupVM(t, irTestGroupVirtualSource, 2)
@@ -240,7 +239,7 @@ func TestIRTestGroup_VirtualClockRunsInTheBubble(t *testing.T) {
 		}
 	}
 	if !strings.Contains(run.vm.stdout, "slow work done") || run.vm.exit != 0 {
-		t.Errorf("want the supervised work to finish and both cases to pass:\n%s", run.vm.stdout)
+		t.Errorf("want the background work to finish and both cases to pass:\n%s", run.vm.stdout)
 	}
 	// Outside a bubble the first case alone sleeps an hour; vclock's watchdog
 	// would end it at 30 seconds with a failure instead.
@@ -257,14 +256,14 @@ fn zero() -> Int
   0
 end
 
-pub fn boot() -> Result<App, String>
+pub fn boot(_startup: Startup) -> Result<App, String>
   Ok(App{n: 10 / must NonZeroInt.option_from(zero())})
 end
 
 fn main() end
 
 group "group"
-  boot boot()
+  boot boot(Startup.new())
 
   test "never reaches its body"
     assert App.n == 10
@@ -288,7 +287,7 @@ func TestIRTestGroup_ASetupWithReachesTheBody(t *testing.T) {
   label: String
 end
 
-pub fn boot() -> Result<App, String>
+pub fn boot(_startup: Startup) -> Result<App, String>
   Ok(App{label: "booted"})
 end
 
@@ -299,7 +298,7 @@ fn label() -> String
 end
 
 group "group"
-  boot boot()
+  boot boot(Startup.new())
 
   test "plain"
     assert App.label == "booted"
@@ -307,7 +306,7 @@ group "group"
 end
 
 group "overridden"
-  boot boot()
+  boot boot(Startup.new())
   setup begin
     with App.label = "set up"
   end

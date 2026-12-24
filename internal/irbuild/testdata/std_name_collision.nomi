@@ -1,13 +1,9 @@
 // User types named after stdlib types, which this file does not import.
 //
 // A type's identity is its declaring file and its name, so each of these is
-// this file's own type and every call on it is this file's function. The
-// builder once recognized `Task.*`, `Scope.*`, `Slot.*`, `Reader.*` and
-// `Supervisor.spawn` by spelling and lowered them as std/tasks, std/actors,
-// std/io and std/supervisors calls, which declined; and the checker applied
-// std/tasks' concurrent-block rule to a user `Task.spawn` and
-// std/supervisors' boot rule to a user `Supervisor.new`. The second group of
-// functions carries exactly those std names.
+// this file's own type and every call on it is this file's function: not
+// std/tasks' or std/io's, and not held to std/tasks' concurrent-block rule for
+// `Task.spawn`. The second group of functions carries exactly those std names.
 import std::io
 
 struct Duration
@@ -188,32 +184,6 @@ impl Display for Reader
     end
 end
 
-struct Supervisor
-    n: Int
-
-    fn value(x: Supervisor) -> Int
-        x.n
-    end
-
-    fn new(n: Int) -> Supervisor
-        Supervisor{n: n * 10}
-    end
-
-    fn spawn(n: Int) -> Supervisor
-        Supervisor{n: n * 10}
-    end
-
-    fn spawn_all(x: Supervisor) -> Int
-        x.n + 1
-    end
-end
-
-impl Display for Supervisor
-    fn to_string(x: Supervisor) -> String
-        "Supervisor(${x.n})"
-    end
-end
-
 fn main()
     v_duration = Duration{n: 3}
     v_duration |> Duration.value() |> io.print()
@@ -292,13 +262,6 @@ fn main()
     io.print(Display.to_string(v_reader))
     io.print("${v_reader}")
     io.print(Debug.inspect(v_reader))
-    v_supervisor = Supervisor{n: 3}
-    v_supervisor |> Supervisor.value() |> io.print()
-
-    io.print(v_supervisor.n)
-    io.print(Display.to_string(v_supervisor))
-    io.print("${v_supervisor}")
-    io.print(Debug.inspect(v_supervisor))
     io.print(Task.spawn(4))
     Task{n: 4} |> Task.spawn_all() |> io.print()
 
@@ -309,7 +272,4 @@ fn main()
     Slot{n: 4} |> Slot.run() |> io.print()
 
     io.print(Reader.from_chunks(4))
-    io.print(Supervisor.new(4))
-    io.print(Supervisor.spawn(4))
-    Supervisor{n: 4} |> Supervisor.spawn_all() |> io.print()
 end

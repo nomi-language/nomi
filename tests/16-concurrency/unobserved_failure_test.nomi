@@ -2,20 +2,20 @@
 // finishes, rather than vanishing.
 import
     std::duration.Duration
-    std::tasks.{Outcome, Scope, Task, TaskOwner}
+    std::tasks.{Outcome, Task}
     std::timer
 end
 
-// Starts a task under `owner` that nobody awaits, and whose body traps.
-fn helper(owner: TaskOwner)
-    _ = Task.spawn(owner, fn ->
+// Starts a task in `scope` that nobody awaits, and whose body traps.
+fn helper(scope: ConcurrentScope)
+    _ = Task.spawn(scope, fn ->
         _ = must String.to_int("none")
         Unit
     end)
 end
 
 // Spawns a task that traps, and reads how it ended.
-fn helper_reads(scope: Scope) -> Outcome<Int>
+fn helper_reads(scope: ConcurrentScope) -> Outcome<Int>
     work = Task.spawn(scope, fn -> must String.to_int("none"))
     Task.outcome(work)
 end

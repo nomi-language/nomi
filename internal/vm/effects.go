@@ -62,9 +62,11 @@ import (
 // EffectHostOf which std `host fn` is an effect crossing itself: the
 // stdlib reference marks those functions (cmd/nomi-docgen, "Effects").
 //
-// The environment and the arguments cross no call: the machine hands them
-// to the entry's boot as a Startup (boot.go). An entry boot that takes one
-// is the effect call that reads them, named `startup`, at the boot.
+// The environment and the arguments are read as anything else is: the
+// machine hands them to the entry's boot in a Startup (boot.go), and
+// `Startup.env` and `Startup.args` read them through a crossing
+// (`startup.read`), so a call of either is the effect call, named `startup`.
+// A boot that calls neither has no effect for the Startup it takes.
 //
 // The walk records every edge out of each function it visits, so the
 // functions a walk from one function alone reaches are those its edges
@@ -172,7 +174,7 @@ type EffectCall struct {
 	// module declares (a project's binding; Crossing says which).
 	Std string
 	// Crossing is a crossing into Go the call leads to (`fs/host.read`),
-	// the first one the walk found; "" for the boot's Startup.
+	// the first one the walk found.
 	Crossing string
 	// At is the call, in code outside std.
 	At ir.Pos
@@ -854,14 +856,6 @@ func ReachedEffects(entry *ir.Module, mods []*ir.Module, roots, late []*ir.Func,
 		holder *ir.Func
 	}
 	var out []heldCall
-	// The entry's boot reads the environment and the arguments when it
-	// takes the Startup the machine builds from them. A test's boot takes
-	// the Startup the test builds, which crosses nothing.
-	if rootKind != EdgeTest && m.boot != nil && slices.Contains(boots, m.boot) {
-		if f, err := m.resolveFunc(m.boot, "boot"); err == nil && len(f.Params()) == 1 && !f.Pos().Stdlib() {
-			out = append(out, heldCall{EffectCall{Std: "startup", At: f.Pos(), Callee: f.Name(), Edge: EdgeBoot, Chain: chain(f)}, f})
-		}
-	}
 	for _, f := range order {
 		if f.Pos().Stdlib() {
 			continue

@@ -14,11 +14,7 @@ import (
 // (DroppedResultCode): the call would drop the Result and lose its Err. Any
 // other result is still dropped.
 
-const droppedResultPrelude = `import
-    std::supervisors.Supervisor
-end
-
-typealias Saved Result<Int, String>
+const droppedResultPrelude = `typealias Saved Result<Int, String>
 
 fn risky(n: Int) -> Result<Int, String>
     if n > 1 then Err("big") else Ok(n)
@@ -41,7 +37,7 @@ fn run_with<T>(x: T, body: () -> Unit) -> T
     x
 end
 
-fn keep(_sup: Supervisor) -> Unit
+fn keep(_sup: ConcurrentScope) -> Unit
     Unit
 end
 `
@@ -50,7 +46,7 @@ end
 // answers the dropped-result errors with the rest.
 func droppedResultErrors(t *testing.T, body string) (dropped, other []analysis.TypeError) {
 	t.Helper()
-	src := droppedResultPrelude + "\nfn start(sup: Supervisor)\n" + body + "\n    keep(sup)\nend\n"
+	src := droppedResultPrelude + "\nfn start(sup: ConcurrentScope)\n" + body + "\n    keep(sup)\nend\n"
 	_, _, errs := checkSourceAsWrittenWithStdlib(src)
 	for _, e := range errs {
 		if e.Code == analysis.DroppedResultCode {
@@ -117,7 +113,7 @@ func TestDroppedResult_ALambdaGetsTheDiscardFix(t *testing.T) {
 		t.Fatalf("fix = %+v, want one edit", fix)
 	}
 	ed := fix.Edits[0]
-	src := droppedResultPrelude + "\nfn start(sup: Supervisor)\n"
+	src := droppedResultPrelude + "\nfn start(sup: ConcurrentScope)\n"
 	line := strings.Count(src, "\n") + 1
 	if ed.Text != "_ = " || ed.Start != ed.End || ed.Start.Line != line || ed.Start.Col != len("    Iter.each([1, 2], fn n -> ")+1 {
 		t.Fatalf("edit = %+v, want an insert of `_ = ` at %d:%d", ed, line, len("    Iter.each([1, 2], fn n -> ")+1)

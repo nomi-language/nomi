@@ -2,17 +2,14 @@ package irbuild
 
 // `concurrent { body }` and the `std/tasks` calls inside it.
 //
-// The block lowers as a function value whose body is the block's statements,
-// passed to the `concurrent` host crossing. The body is a separate `ir.Func`,
-// so a `try` or `return` in it ends the block, as the checker's boundary says.
-// A block that binds a name (`concurrent scope`) gives the function one
-// parameter, the name's local at the kind of the `Scope` the checker
-// recorded for it; a bare block's function has none. The VM's adapter opens
-// an `rt` scope on the caller's runtime frame, runs the body on it, handing a
-// parameter the scope's rt.Scope, and exits the scope on every path.
+// The block's body is lowered in place, as a block statement's is, so a
+// `try`, `return`, `break` or `continue` in it leaves what it leaves
+// anywhere else in the function. Around the body the builder opens the
+// block's scope and registers its end as a deferred call, so the machinery
+// that runs a `defer` at every exit ends the block there too (openConcurrent).
 //
-// `Task.spawn(scope, body)` takes the block's Scope and a zero-parameter
-// function value, and lowers as a supervisor's spawns do (ownerSpawn).
+// `Task.spawn(scope, body)` takes the block's Owner and a zero-parameter
+// function value, and lowers as a scope's spawns do (scopeSpawn).
 // `Task.await`, `Task.outcome`, `Task.cancel` and std's own
 // `Task.ended_within?` take one task handle. Each is a host crossing named
 // `Task.<method>`, and the VM calls the `rt` task runtime.
@@ -23,104 +20,93 @@ import (
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
-// concurrent lowers `concurrent { body }` in expression position.
+// irOpenBlock is a `concurrent` block whose body is being lowered: the scope
+// that holds its end as a deferred call, and the running scope its normal
+// end restores.
+type irOpenBlock struct {
+	end  *irDeferScope
+	with *irWithScope
+}
+
+// openConcurrent opens the block t: it saves the running scope, enters the
+// block's own, registers the block's end as a deferred call and binds the
+// block's name. The body's own `defer`s register after the end does, so
+// they run before it, whichever way control leaves: the body's last
+// statement (closeConcurrent), a jump of a loop around the block (loopJump),
+// or any exit of the activation, where the VM runs what is pending.
+// restore puts the builder's state back; the caller defers it.
+func (bl *irScalarBuilder) openConcurrent(t *ast.ConcurrentBlock) (open *irOpenBlock, restore func(), ok bool) {
+	if t.Body == nil {
+		panic("irbuild: openConcurrent: the parser gives every concurrent block a body")
+	}
+	keepDefers, deferOK, recording := bl.keepOpenDefers(), bl.deferOK, bl.recording
+	restore = func() {
+		keepDefers()
+		bl.deferOK, bl.recording = deferOK, recording
+	}
+	// A `defer` in the body has the body's end to run at, whatever holds the
+	// block, and an assertion subject reads the block's value alone.
+	bl.deferOK, bl.recording = true, 0
+
+	at := bl.g.irNodePos(t)
+	open = &irOpenBlock{end: &irDeferScope{block: t.Body, outer: bl.openDefers}, with: &irWithScope{}}
+	bl.saveScope(open.with, t)
+	scope := ir.NewHostCall(at, bl.f.NewTemp(), ir.OrdinaryCall, bl.g.irCalleeSym("concurrent", "concurrent"))
+	bl.f.SetType(scope.Dst(), bl.g.scopeHandleType())
+	bl.b.Append(scope)
+	end := ir.NewHostCall(at, bl.f.NewTemp(), ir.OrdinaryCall, bl.g.irCalleeSym("concurrent.end", "concurrent.end"), scope.Dst())
+	bl.b.Append(end)
+	bl.side(end.Dst(), irScalarSide{k: kindUnit, deferrable: true})
+	bl.registerDefer(open.end, t)
+	bl.openDefers = open.end
+	bl.b.Append(ir.NewStoreScope(at, bl.g.irTypes().Symbol(irScopeHandle{}, "$scope"), scope.Dst()))
+
+	id := t.Scope
+	if id == nil || ast.IsDiscardName(id.Name) {
+		return open, restore, true
+	}
+	k, recorded := bl.valueKind("a `concurrent` block's scope", id)
+	if !recorded {
+		return open, restore, false
+	}
+	named := ir.NewHostCall(at, bl.f.NewTemp(), ir.OrdinaryCall, bl.g.irCalleeSym("concurrent.scope", "concurrent.scope"), scope.Dst())
+	bl.b.Append(named)
+	bl.side(named.Dst(), irScalarSide{k: k})
+	bind := ir.NewBind(bl.g.irPos(id.Line, id.Col), bl.f.NewTemp(), named.Dst(), ir.NewSymbol(id.Name))
+	bl.b.Append(bind)
+	bl.side(bind.Dst(), irScalarSide{k: k})
+	bl.declareLocal(id.Line, id.Col, bind.Dst(), k)
+	bl.declareBind(bind, k)
+	return open, restore, true
+}
+
+// closeConcurrent ends the block at its body's normal end.
+func (bl *irScalarBuilder) closeConcurrent(open *irOpenBlock, t *ast.ConcurrentBlock) {
+	bl.closeDefers(open.end, t)
+	bl.closeWithScope(open.with, t)
+}
+
+// concurrent lowers a `concurrent` block for its value, its body's last
+// expression. A block whose body leaves instead is lowered by leavingBlocks,
+// and one that is a statement of a test body by testStmt.
 func (bl *irScalarBuilder) concurrent(t *ast.ConcurrentBlock) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	if t.Body == nil {
-		panic("irbuild: concurrent: the parser gives every concurrent block a body")
-	}
-	defer bl.g.enterBlockTypes(t.Body)()
-	lead, body := bl.g.irScalarBlock(t.Body)
-	at := bl.g.irNodePos(t)
-	f := ir.NewFunc(at, "concurrent")
-	sh := &irFuncShell{fn: f, params: map[string]ir.Temp{}}
-	sh.entry = f.NewBlock(at, "entry")
-	// The body's result is the checker's type for the block (valueKind),
-	// which every `return` in it answers too.
 	result, recorded := bl.valueKind("concurrent", t)
 	if !recorded {
 		bl.g.dc.note("a `concurrent` block with no type in the checker's records")
 		return no()
 	}
-	var tries []irPendingTry
-	child := &irScalarBuilder{g: bl.g, sh: sh, f: f, b: sh.entry, parent: bl,
-		returnKind: result, concTries: &tries, tryBoundary: "concurrent"}
-	child.root = t
-	var params []kind
-	if id := t.Scope; id != nil {
-		sk, recorded := bl.valueKind("a `concurrent` block's scope", id)
-		if !recorded {
-			return no()
-		}
-		param := bl.g.irAddParam(f, ir.NewSymbol(id.Name), sk)
-		if !ast.IsDiscardName(id.Name) {
-			child.declareLocal(id.Line, id.Col, param, sk)
-			child.declareVar(id.Name, param, sk, id.Line, id.Col)
-		}
-		params = append(params, sk)
-	}
-	// A `defer` in the body runs when the body's activation ends, at each of
-	// its exits, as one in a lambda's body does. The checker holds every task
-	// the body spawns to an await in the body, so the body ends after them.
-	child.deferOK = true
-	child.openDeferScope(t.Body)
-	child.openWithScope(true)
-	if !child.leading(lead) {
-		return no()
-	}
-	sig := irFuncSig{result: result}
-	var k kind
-	var ok bool
-	// A body ending in a block whose tail leaves: its statements, then its
-	// tail here.
-	body, restore, unwrapped := child.leavingBlocks(body)
+	open, restore, ok := bl.openConcurrent(t)
 	defer restore()
-	if !unwrapped {
-		return no()
-	}
-	child.markStmt(body, ir.StmtStatement)
-	switch t := body.(type) {
-	case *ast.Return:
-		k, ok = child.explicitReturn(t)
-	case *ast.If:
-		sh.result = f.NewTemp()
-		k, ok = child.tailIf(t, sig)
-	case *ast.Case:
-		sh.result = f.NewTemp()
-		k, ok = child.tailCase(t, sig)
-	default:
-		if bl.g.neverFinishes(body) {
-			// An `Iter.loop` with no `break` never answers: the body's
-			// result is the block's, which its returns answer.
-			_, ok = child.endlessLoop(body)
-			k = result
-			break
-		}
-		var answer ir.Temp
-		answer, k, _, ok = child.lowerWant(body, result)
-		if ok {
-			child.b.SetTerm(ir.NewReturn(bl.g.irNodePos(body), answer))
-		}
-	}
-	if ok && k == kindDiverged {
-		// A body that is a `return todo` traps and returns nothing.
-		k = result
-	}
 	if !ok {
 		return no()
 	}
-	irHeldOperand(k, "a `concurrent` body's result")
-	if !child.settleConcurrentTries(tries, k) {
+	val, k, ok := bl.typedRegionValue(t.Body, result)
+	if !ok {
 		return no()
 	}
-	bl.g.irRequireLint(f, "a `concurrent` body graph")
-	fv := ir.NewFuncValue(at, bl.f.NewTemp(), f, child.captures...)
-	bl.b.Append(fv)
-	bl.side(fv.Dst(), irScalarSide{k: funcKindIn(bl.g, params, k)})
-	call := ir.NewHostCall(at, bl.f.NewTemp(), ir.OrdinaryCall, bl.g.irCalleeSym("concurrent", "concurrent"), fv.Dst())
-	bl.b.Append(call)
-	bl.side(call.Dst(), irScalarSide{k: k, deferrable: true})
-	return call.Dst(), k, true, true
+	bl.closeConcurrent(open, t)
+	return val, k, true, true
 }
 
 // taskCall lowers the `std/tasks` calls this producer retains, and
@@ -134,7 +120,7 @@ func (bl *irScalarBuilder) taskCall(t *ast.Call, id analysis.StdFunc) (ir.Temp, 
 	method := id.Name
 	fn, known := taskFuncs[method]
 	if !known || fn.callback {
-		panic("irbuild: taskCall: taskFuncs lists every std/tasks function, and the spawns take the owner arm (ownerSpawn)")
+		panic("irbuild: taskCall: taskFuncs lists every std/tasks function, and the spawns take the scope arm (scopeSpawn)")
 	}
 	if namedArgNode(t.Args) != nil || len(t.Args) != fn.args {
 		// call sends a call with a named argument to namedIntrinsicCall,

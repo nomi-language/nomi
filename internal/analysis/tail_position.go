@@ -31,6 +31,8 @@ import "github.com/nomi-language/nomi/internal/ast"
 //   - the sub-expression of `try` — the keyword performs a pattern-match
 //     between the call's return and the function's return, so the call inside
 //     `try expr` is not in tail position
+//   - a `concurrent` block: its end runs after the body's last call returns,
+//     as a pending `defer` does
 //   - non-last stmts of a Block
 //   - sub-expressions of Call, Binding/destructure RHS, default values,
 //     aggregate literals (list/tuple/map/struct), range bounds, field-access

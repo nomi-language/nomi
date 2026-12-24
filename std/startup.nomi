@@ -1,18 +1,94 @@
 import
+    concurrency.ConcurrentScope
     lists.List
     maps.Map
 end
 
-//# The inputs a program or a test starts with: its environment variables
-//# and its arguments.
+//# What a program starts with: its environment variables, its arguments and
+//# the scope its background work runs in. An entry file's `boot` receives a
+//# `Startup`, and a test builds one with `Startup.new`.
 
-/// The inputs a program starts with. `env` holds the environment variables;
-/// read one with `Map.get(startup.env, name)`. `args` holds the program's
-/// arguments, without the executable or source path. Both fields default to
-/// empty, so `Startup{}` is a Startup with no
-/// environment and no arguments, and a test writes only the inputs it sets:
-/// `Startup{args: ["-v"]}` or `Startup{env: {"PORT" => "8080"}}`.
-pub struct Startup
-    env:  Map<String, String> = {}
-    args: List<String> = []
+/// What an entry file's `boot` receives. The runtime builds the only one a
+/// program sees, from the process's environment and arguments and the
+/// program's scope. `Startup.env`, `Startup.args` and `Startup.scope` read
+/// its three parts, and `boot` passes what the rest of the program needs as
+/// ordinary arguments or keeps it in the application struct:
+///
+/// ```nomi
+/// struct App
+///     port:  String
+///     scope: ConcurrentScope
+/// end
+///
+/// fn boot(startup: Startup) -> Result<App, String>
+///     port = Map.get(Startup.env(startup), "PORT") |> Option.with_default("8080")
+///     Ok(App{port:, scope: Startup.scope(startup)})
+/// end
+/// ```
+///
+/// A test passes `Startup.new(...)` to the boot it calls.
+pub opaque struct Startup
+    env:   Map<String, String>
+    args:  List<String>
+    scope: ConcurrentScope
+
+    /// The environment variables the program started with. Read one with
+    /// `Map.get`.
+    //! startup = Startup.new(env: {"PORT" => "8080"})
+    //!
+    //! assert Startup.env(startup) == {"PORT" => "8080"}
+    pub fn env(startup: Startup) -> Map<String, String>
+        read(startup.env)
+    end
+
+    /// The program's arguments, without the executable or source path.
+    //! startup = Startup.new(args: ["-v", "notes.txt"])
+    //!
+    //! assert Startup.args(startup) == ["-v", "notes.txt"]
+    pub fn args(startup: Startup) -> List<String>
+        read(startup.args)
+    end
+
+    /// The program's scope, for work that outlives the call that starts it.
+    /// It lasts until the program has shut down. In a test it is the test's
+    /// own, and what runs on it ends with the test.
+    //! import std::tasks.Task
+    //!
+    //! startup = Startup.new()
+    //! task = Task.spawn(Startup.scope(startup), fn -> 21 * 2)
+    //!
+    //! assert Task.await(task) == 42
+    pub fn scope(startup: Startup) -> ConcurrentScope
+        startup.scope
+    end
+
+    /// A `Startup` for a test to pass to a boot, with the environment and the
+    /// arguments the test gives and the test's own scope. Only a test calls
+    /// it: a `test` body, or a group's `boot` line or `setup`. A program
+    /// receives its `Startup` in `boot`.
+    ///
+    /// ```nomi
+    /// group "files store"
+    ///     boot server.boot(Startup.new(env: {"STORE" => "files"}))
+    ///
+    ///     test "boots the store the environment names"
+    ///         assert App.store == "files"
+    ///     end
+    /// end
+    /// ```
+    //! startup = Startup.new(env: {"STORE" => "files"})
+    //!
+    //! assert Startup.env(startup) == {"STORE" => "files"}
+    //! assert Startup.args(startup) == []
+    pub fn new(env: Map<String, String> = {}, args: List<String> = []) -> Startup
+        Startup{env:, args:, scope: program_scope()}
+    end
 end
+
+// `input`, one of the process's inputs `boot` is handed. The crossing is what
+// makes a call of `Startup.env` or `Startup.args` an effect, named
+// `std::startup`.
+host fn read<T>(input: T) -> T
+
+// The scope of the running program, which is the running test's in a test.
+host fn program_scope() -> ConcurrentScope

@@ -17,7 +17,7 @@ struct Services
   name: String
  port: Int
 end
-fn boot() -> Result<Services, String>
+fn boot(_startup: Startup) -> Result<Services, String>
     Ok(Services{name: "app", port: 3})
 end
 fn main()
@@ -83,7 +83,7 @@ struct App
   name: String
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
   Ok(App{port: 8080, name: "app"})
 end
 
@@ -135,7 +135,7 @@ struct App
   name: String
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
   Ok(App{logger: Logger{prefix: "a"}, name: "app"})
 end
 
@@ -200,7 +200,7 @@ func TestAppFieldRename_FieldAndType(t *testing.T) {
   name: String
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
   Ok(App{port: 8080, name: "app"})
 end
 

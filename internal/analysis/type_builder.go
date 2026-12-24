@@ -2493,7 +2493,7 @@ func buildImplBlockTypes(fa *FileAnalysis, reg *TypeRegistry, n *ast.ImplBlock) 
 		// Defaults count here as they do for a module-level extern (see
 		// buildExternFuncTypeWithBase). This is the path a member of
 		// `host type T { ... }` takes: the body is lowered into an
-		// inherent impl block, so `Supervisor.new`'s signature is built
+		// inherent impl block, so `Slot.new`'s signature is built
 		// right here rather than there.
 		externDefaultCount := 0
 		for _, p := range ef.Params {

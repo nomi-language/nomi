@@ -10,7 +10,6 @@ import std::http.{Headers, Listener, Request, Response, Server}
 import std::io
 import std::log.Logger
 import std::duration.Duration
-import std::supervisors.TaskPool
 import std::tasks.Task
 import std::timer
 import std::tls.{Certificate, ClientConfig, Roots, ServerConfig}
@@ -18,11 +17,11 @@ import std::url.Url
 import std::websocket.{self, AcceptOptions, ConnectOptions, Message, WebSocket}
 
 struct App
-    web: TaskPool
+    web: ConcurrentScope
 end
 
-fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{web: TaskPool.new(max_running: 8)})
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{web: Startup.scope(startup)})
 end
 
 // Each message comes back twice, sent by two tasks at once.

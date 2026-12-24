@@ -124,10 +124,10 @@ type Hooks struct {
 // used when hasProtocols; http2 and http2Flags are an Http2Options' parts
 // (http2Config). An Err is an http.Error variant's name and fields.
 //
-// When the program starts draining its supervisors, as at SIGTERM, the
+// When the program starts draining its scope, as at SIGTERM, the
 // server shuts down as Shutdown does with the shutdown timeout: it stops
 // accepting at once, and the requests it took finish inside the
-// supervisors' grace period (rt.OnDrain).
+// scope's grace period (rt.OnDrain).
 func Listen(
 	address string,
 	given rt.Option[rt.NetListener],
@@ -619,15 +619,6 @@ func Finish(i rt.HTTPIncoming, trailers *rt.List[string]) rt.Unit {
 	}
 	close(in.done)
 	return rt.Unit{}
-}
-
-// Answered is `std::http::host.answered_already?`: whether Finish has run, so a
-// handler task a supervisor restarts does not answer twice.
-func Answered(i rt.HTTPIncoming) bool {
-	in := incomingOf(i)
-	in.mu.Lock()
-	defer in.mu.Unlock()
-	return in.finished
 }
 
 // DetectContentType is `std::http::host.detect_content_type`: Go's

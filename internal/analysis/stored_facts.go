@@ -8,8 +8,6 @@ import (
 	"path/filepath"
 	"slices"
 	"sort"
-	"strings"
-	"weak"
 
 	"github.com/nomi-language/nomi/internal/ast"
 )
@@ -17,8 +15,7 @@ import (
 // Stored facts: what the program's reductions over bodies read of one file,
 // kept with the file's record and named so another process can read it.
 //
-// The reductions are the boot-only check (CheckBootScope), the once-cycle
-// check (CheckOnceCycles), the application-field roots (CheckAppRoots), the
+// The reductions are the once-cycle check (CheckOnceCycles), the application-field roots (CheckAppRoots), the
 // whole-file imports
 // (CheckImplImports) and coherence's missing impls (FinalizeCoherence).
 // Each reads every file's bodies, through summaries keyed by AST and
@@ -33,17 +30,12 @@ import (
 // A check and ReduceFacts share each reduction's reading and rule, keyed
 // by declaration in a check and by DeclRef here: the once-cycle graph and
 // report (onceDeclsOf, onceCycleErrors, onceReport), the whole-file import
-// decision (implImportsOf, foreignImplsOf, unusedImports), the missing-impl
-// bucket and order (missingInBucket, missingInOrder) and the boot-only
-// reading, graph and report (bootReading, bootGraphOf, bootGraph.report),
-// where a call into std carries the callee's depth in std's own graph
-// (stdBootFact) in both. The application-field roots are CheckAppRoots' own
+// decision (implImportsOf, foreignImplsOf, unusedImports) and the missing-impl
+// bucket and order (missingInBucket, missingInOrder). The application-field roots are CheckAppRoots' own
 // answer (AppFacts.Errors).
 //
 // A file's facts depend on the file's own check, and on nothing of
-// another file's bodies: a call names its callee by DeclRef, and a call
-// into std carries what std's facts say of the callee, which is the same
-// in every program. So the facts of a file checked against its imports'
+// another file's bodies: a call names its callee by DeclRef. So the facts of a file checked against its imports'
 // interfaces (ProgramInterfaces.Check) are the facts of the file in the
 // program's check from source, and a build that rechecks some files can
 // reduce over their new facts and the others' stored ones.
@@ -65,7 +57,6 @@ type FileFacts struct {
 	// Path is the file's path, and Base its name, as diagnostics name it
 	// ("orders.nomi").
 	Path, Base  string
-	Boot        BootFacts[DeclRef]
 	Once        OnceFacts[DeclRef]
 	App         AppFacts
 	ImplImports ImplImportFacts
@@ -73,73 +64,6 @@ type FileFacts struct {
 	// with each position in the file itself written with no file (Path
 	// holds it), which keeps the facts small (recording).
 	Demands []DemandFact
-}
-
-// BootFacts is the boot-only check's reading of one file, each function
-// keyed by K: its DeclRef in a file's stored facts, its declaration in a
-// check (CheckBootScope).
-type BootFacts[K comparable] struct {
-	// Fns is each function the file defines with a body: the program's
-	// graph is built from every file's.
-	Fns []BootFnFact[K]
-	// Visits is what the file's report visits, in order: each function,
-	// each test body and each attached test's body.
-	Visits []BootVisit[K]
-}
-
-// BootFnFact is one function's calls outside lambdas and every project
-// function it calls, lambdas included. Entry says it is an entry boot (a
-// top-level `fn boot` of a file that defines `fn main`), which a test may
-// call.
-type BootFnFact[K comparable] struct {
-	Key    K
-	Entry  bool
-	Calls  []BootCallFact[K]
-	Called []K
-}
-
-// BootTarget is a function a body calls or names: a project file's (Fn),
-// or std's, with its depth from an owner's `new` (0 when it is not boot-only)
-// and the steps of its chain, which are the same in every program
-// (stdBootFact).
-type BootTarget[K comparable] struct {
-	Fn       K
-	Std      bool
-	StdDepth int
-	StdSteps []string
-	// Display is how a diagnostic names it (bootName): `TaskPool.new` or
-	// `Supervisor.new` for an owner's `new`.
-	Display string
-}
-
-// BootCallFact is one call: to `TaskPool.new` or `Supervisor.new` when
-// Supervisor is set, which Target.Display names, else to Target.
-type BootCallFact[K comparable] struct {
-	Line, Col  int
-	Supervisor bool
-	Target     BootTarget[K]
-}
-
-// BootValueFact is a function named as a value: Target.
-type BootValueFact[K comparable] struct {
-	Line, Col int
-	Target    BootTarget[K]
-}
-
-// BootVisit is one function or test body (an attached test's included)
-// the report visits, a function keyed by Key. A test body is a root; a
-// function is one unless Boot (it is `boot`, a function a test group's
-// boot calls, or an entry boot), and is `main`, or private and called by
-// no function of the program.
-type BootVisit[K comparable] struct {
-	Test               bool
-	Key                K
-	Main, Public, Boot bool
-	// Fn, when above zero, says the function is Fns[Fn-1], whose Calls are
-	// its calls, and Calls is empty.
-	Fn                 int
-	Calls, LambdaCalls []BootCallFact[K]
-	Values             []BootValueFact[K]
 }
 
 // OnceFacts is the once-cycle check's reading of one file, each
@@ -177,8 +101,8 @@ type OnceRefFact[K comparable] struct {
 
 // AppFacts is the application-field root check's answer for one file, when
 // it is the file's own (Exact): the program declares no application type,
-// so the answer is the calls of an entry boot the file's references make
-// and its boot errors.
+// so the answer is the calls of an entry boot and of `Startup.new` the
+// file's references make, and its boot errors.
 type AppFacts struct {
 	Exact  bool
 	Errors []TypeError
@@ -406,22 +330,6 @@ func FileFactsOf(key string, fa *FileAnalysis, nodes []ast.Node, namer *FactsNam
 		p := topLevelPos(node)
 		return DeclRef{File: key, Name: fmt.Sprintf("@%d:%d", p.Line, p.Col)}
 	}
-	// The boot-only check.
-	bootMu.Lock()
-	read := bootReading[DeclRef]{fa: fa, s: fa.bootSummaryOf(), std: stdFnsOf(fa.Program()), key: func(fd *ast.FuncDef) (DeclRef, bool) {
-		if name, isOwn := own[fd]; isOwn {
-			return DeclRef{File: key, Name: name}, true
-		}
-		if r, ok := namer.ref(fd); ok {
-			return r, true
-		}
-		return ownRef(fd), false
-	}}
-	f.Boot.Fns = read.fns()
-	slices.SortFunc(f.Boot.Fns, func(a, b BootFnFact[DeclRef]) int { return strings.Compare(a.Key.Name, b.Key.Name) })
-	f.Boot.Visits = read.visits(nodes, f.Boot.Fns)
-	bootMu.Unlock()
-
 	// The once-cycle check.
 	f.Once = onceFactsOf(fa, nodes, namer, ownRef)
 
@@ -508,58 +416,6 @@ func (f *FileFacts) recording(d *DemandFact) Recording {
 	}
 	return rec
 }
-
-// stdFnsOf answers the analysis of the std file of p that declares a
-// function with a body, or nil.
-func stdFnsOf(p *Program) func(*ast.FuncDef) *FileAnalysis {
-	files := map[*FileAnalysis]bool{}
-	for _, f := range p.Files() {
-		if f != nil && isStdFile(f) {
-			files[f] = true
-		}
-	}
-	return stdFnsIn(files)
-}
-
-// stdFnsIn answers the analysis of the std file among files, std files
-// isStdFile indexed, that declares a function with a body, or nil.
-func stdFnsIn(files map[*FileAnalysis]bool) func(*ast.FuncDef) *FileAnalysis {
-	return func(fd *ast.FuncDef) *FileAnalysis {
-		if w, ok := stdFnFile.load(fd); ok {
-			if f := w.Value(); files[f] {
-				return f
-			}
-		}
-		return nil
-	}
-}
-
-// isStdFile reports whether f is a std file, and indexes its functions
-// with bodies when it is (stdFnsIn). Each std analysis is indexed once, for
-// as long as it lives: a std analysis never changes once built.
-func isStdFile(f *FileAnalysis) bool {
-	if _, ok := stdIndexed.load(f); ok {
-		return true
-	}
-	if _, isStd := stdlibModuleForPath(f.FilePath); !isStd {
-		return false
-	}
-	for _, sym := range f.Definitions {
-		if fd, ok := sym.Node.(*ast.FuncDef); ok && sym.Kind == SymbolFunction && fd.Body != nil {
-			stdFnFile.set(fd, weak.Make(f))
-		}
-	}
-	stdIndexed.store(f, true)
-	return true
-}
-
-// stdFnFile holds each indexed std function's analysis, and stdIndexed the
-// std analyses indexed. The analysis is held weakly, since it reaches the
-// function that keys it.
-var (
-	stdFnFile  ownedCache[ast.FuncDef, weak.Pointer[FileAnalysis]]
-	stdIndexed ownedCache[FileAnalysis, bool]
-)
 
 // SupplyOf answers the supply side of the missing-impl check of fa's
 // program, a program checked from source, or nil when it has no impl index.
@@ -702,9 +558,9 @@ func stdContextOf(fa *FileAnalysis) (stdContext, bool) {
 // AppRoots holds a file's answer only when every file's AppFacts is exact
 // (AppExact).
 type Reductions struct {
-	Boot, Once, AppRoots, ImplImports map[string][]TypeError
-	Coherence                         []TypeError
-	AppExact                          bool
+	Once, AppRoots, ImplImports map[string][]TypeError
+	Coherence                   []TypeError
+	AppExact                    bool
 }
 
 // Clean reports whether r holds no diagnostic, its application-field roots
@@ -717,7 +573,7 @@ func (r *Reductions) Clean(appTypes bool) bool {
 	if !appTypes && (!r.AppExact || len(r.AppRoots) > 0) {
 		return false
 	}
-	return len(r.Boot) == 0 && len(r.Once) == 0 && len(r.ImplImports) == 0
+	return len(r.Once) == 0 && len(r.ImplImports) == 0
 }
 
 // ReduceFacts runs the program's reductions over its project files' facts,
@@ -732,8 +588,7 @@ func ReduceFacts(files map[string]*FileFacts, supply *ProgramSupply, over *FileA
 		return nil, false
 	}
 	keys := sortedKeys(files)
-	r := &Reductions{Boot: map[string][]TypeError{}, Once: map[string][]TypeError{}, AppRoots: map[string][]TypeError{}, ImplImports: map[string][]TypeError{}, AppExact: true}
-	reduceBoot(files, keys, r)
+	r := &Reductions{Once: map[string][]TypeError{}, AppRoots: map[string][]TypeError{}, ImplImports: map[string][]TypeError{}, AppExact: true}
 	reduceOnce(files, keys, r)
 	for _, key := range keys {
 		if !files[key].App.Exact {
@@ -748,21 +603,6 @@ func ReduceFacts(files map[string]*FileFacts, supply *ProgramSupply, over *FileA
 	reduceImplImports(files, keys, std, r)
 	r.Coherence = reduceCoherence(files, keys, supply, std)
 	return r, true
-}
-
-// reduceBoot is CheckBootScope over facts: the program's graph of every
-// file's functions (bootGraphOf), then each file's report.
-func reduceBoot(files map[string]*FileFacts, keys []string, r *Reductions) {
-	read := make([]bootFile[DeclRef], len(keys))
-	for i, key := range keys {
-		read[i] = bootFile[DeclRef]{base: files[key].Base, fns: files[key].Boot.Fns}
-	}
-	g := bootGraphOf(read)
-	for _, key := range keys {
-		if errs := g.report(files[key].Boot); len(errs) > 0 {
-			r.Boot[key] = errs
-		}
-	}
 }
 
 // reduceImplImports is CheckImplImports over facts: the uses and demands
@@ -968,12 +808,9 @@ func (dm *DocumentManager) StoredFactsForTest(full *CheckedProgram) (fromSource,
 	dm.analyzeMu.Unlock()
 
 	c := full.checks
-	whole = &Reductions{Boot: map[string][]TypeError{}, Once: map[string][]TypeError{}, AppRoots: map[string][]TypeError{}, ImplImports: map[string][]TypeError{}, Coherence: c.coherence}
+	whole = &Reductions{Once: map[string][]TypeError{}, AppRoots: map[string][]TypeError{}, ImplImports: map[string][]TypeError{}, Coherence: c.coherence}
 	whole.AppExact = !appTypes
 	for key := range project {
-		if errs := c.bootScope[key]; len(errs) > 0 {
-			whole.Boot[key] = errs
-		}
 		if errs := c.onceCycles[key]; len(errs) > 0 {
 			whole.Once[key] = errs
 		}

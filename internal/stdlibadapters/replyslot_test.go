@@ -90,12 +90,11 @@ func TestRtFuncs_ActorInboxes(t *testing.T) {
 	want("a put now to a full inbox", text(call("actors/host.Inbox.put_now", inbox, int64(2))), `option.Option/4.Some{0=Bool(false)}`)
 	want("a hand-back", text(call("actors/host.Inbox.hand_back", inbox, int64(3))), `Unit`)
 	want("a put after no delay", text(call("actors/host.Inbox.put_after", inbox, hDur(0), int64(4))), `Unit`)
-	if _, ok := call("actors/host.Inbox.closer", inbox).(rt.Closer); !ok {
+	closer, ok := call("actors/host.Inbox.closer", inbox).(rt.Closer)
+	if !ok {
 		t.Error("the closer is not an rt.Closer")
 	}
-	want("what a run kept, before any", text(call("actors/host.Inbox.kept", inbox, "none")), `String("none")`)
-	want("a keep", text(call("actors/host.Inbox.keep", inbox, int64(7))), `Unit`)
-	want("what a run kept", text(call("actors/host.Inbox.kept", inbox, "none")), `Int(7)`)
+	want("the scope of the actor's helpers", text(call("concurrency.ConcurrentScope.of_actor", closer)), `ConcurrentScope`)
 	want("the close", text(call("actors/host.Inbox.close", inbox)), `Unit`)
 	want("a put to a closed inbox", text(call("actors/host.Inbox.put?", inbox, int64(5))), `Bool(false)`)
 	want("a put now to a closed inbox", text(call("actors/host.Inbox.put_now", inbox, int64(6))), `option.Option/4.None{}`)

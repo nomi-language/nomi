@@ -141,9 +141,8 @@ type Module struct {
 	// mainExit says main's error type is std/process's Exit. See
 	// SetMainExit.
 	mainExit bool
-	// bootFailure renders the payload of an `Err` this unit's entry boot
-	// returns. See SetBootFailure.
-	bootFailure BootFailure
+	// bootDecl is the entry boot this unit declares. See DeclareBoot.
+	bootDecl BootDecl
 	// testBoots are the boots this unit's test groups declare. Each may
 	// name a declaration the unit did not retain.
 	testBoots []*Symbol
@@ -342,37 +341,34 @@ func (m *Module) SetMainExit() { m.mainExit = true }
 // MainExits reports what SetMainExit recorded.
 func (m *Module) MainExits() bool { return m != nil && m.mainExit }
 
-// BootFailure pairs an entry boot with the function that renders the payload
-// of an `Err` it returns: one parameter of the boot's error type, answering
-// a String. A run whose boot returns `Err` prints that String and fails, as a
-// main that returns `Err` does; a test case under the boot fails with it.
-// Exit says the error type is std/process's Exit, which a run exits with as
-// it does main's (SetMainExit).
-type BootFailure struct {
-	Boot, Render *Symbol
-	Exit         bool
+// BootDecl is what a runner needs of the entry boot a unit declares, the
+// program's or the one a test group starts, beside its body, whose one
+// parameter is std/startup's Startup. Render is the function that renders the payload of an `Err` the
+// boot returns, one parameter of the boot's error type answering a String,
+// or nil when the builder retained none: a run whose boot returns `Err`
+// prints that String and fails, as a main that returns `Err` does, and a
+// test case under the boot fails with it. Exit says the error type is
+// std/process's Exit, which a run exits with as it does main's (SetMainExit).
+type BootDecl struct {
+	Boot   *Symbol
+	Render *Symbol
+	Exit   bool
 }
 
-// SetBootFailure records render as the renderer of boot's `Err` payload. boot
-// is the entry boot this unit declares, the program's or the one a test
-// group starts. The builder records it only when it retained render.
-func (m *Module) SetBootFailure(boot, render *Symbol) {
-	if boot == nil || render == nil {
-		panic("ir.Module.SetBootFailure(nil)")
+// DeclareBoot records the entry boot this unit declares.
+func (m *Module) DeclareBoot(d BootDecl) {
+	if d.Boot == nil {
+		panic("ir.Module.DeclareBoot: a declaration of no boot")
 	}
-	m.bootFailure = BootFailure{Boot: boot, Render: render}
+	m.bootDecl = d
 }
 
-// SetBootExit records that the boot SetBootFailure recorded returns
-// std/process's Exit as its error (BootFailure.Exit).
-func (m *Module) SetBootExit() { m.bootFailure.Exit = true }
-
-// BootFailureOf is what SetBootFailure recorded, or the zero BootFailure.
-func (m *Module) BootFailureOf() BootFailure {
+// BootDeclared is what DeclareBoot recorded, or the zero BootDecl.
+func (m *Module) BootDeclared() BootDecl {
 	if m == nil {
-		return BootFailure{}
+		return BootDecl{}
 	}
-	return m.bootFailure
+	return m.bootDecl
 }
 
 // AddTestBoot records sym as a boot one of this unit's test groups
@@ -583,7 +579,7 @@ func (m *Module) String() string { return "module " + m.name }
 // built program runs no test. m itself is not changed: the stdlib's modules
 // are shared by every program a process lowers.
 func (m *Module) Pruned(keep func(*Func) bool, keepBody func(*Symbol) bool) *Module {
-	out := &Module{name: m.name, boot: m.boot, mainFailure: m.mainFailure, mainExit: m.mainExit, bootFailure: m.bootFailure}
+	out := &Module{name: m.name, boot: m.boot, mainFailure: m.mainFailure, mainExit: m.mainExit, bootDecl: m.bootDecl}
 	for _, f := range m.funcs {
 		if keep(f) {
 			out.funcs = append(out.funcs, f)
@@ -619,6 +615,6 @@ func (m *Module) Pruned(keep func(*Func) bool, keepBody func(*Symbol) bool) *Mod
 // Empty reports whether m holds nothing a consumer could run or look up.
 func (m *Module) Empty() bool {
 	return len(m.funcs) == 0 && len(m.cells) == 0 && len(m.tests) == 0 && m.boot == nil &&
-		m.mainFailure == nil && m.bootFailure.Boot == nil && len(m.testBoots) == 0 && len(m.impls) == 0 && len(m.unretainedImpls) == 0 && len(m.displays) == 0 &&
+		m.mainFailure == nil && m.bootDecl.Boot == nil && len(m.testBoots) == 0 && len(m.impls) == 0 && len(m.unretainedImpls) == 0 && len(m.displays) == 0 &&
 		len(m.rowDebugs) == 0 && len(m.equates) == 0 && len(m.hashes) == 0
 }

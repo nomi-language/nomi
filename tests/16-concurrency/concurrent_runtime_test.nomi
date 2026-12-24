@@ -27,6 +27,26 @@ fn nested_outer_body() -> Result<Int, String>
     end
 end
 
+fn fail_beside_sleepers() -> Result<Int, String>
+    concurrent scope
+        short = Task.spawn(scope, fn -> short_fail())
+        long1 = Task.spawn(scope, fn -> long_sleep())
+        long2 = Task.spawn(scope, fn -> long_sleep())
+        first = try Task.await(short)
+        rest = try Task.await(long1) + try Task.await(long2)
+        Ok(first + rest)
+    end
+end
+
+fn fail_beside_a_nested_block() -> Result<Int, String>
+    concurrent scope
+        short = Task.spawn(scope, fn -> short_fail())
+        outer = Task.spawn(scope, fn -> nested_outer_body())
+        first = try Task.await(short)
+        Ok(first + try Task.await(outer))
+    end
+end
+
 test "parallel sleepers complete inside concurrent block"
     concurrent scope
         a = Task.spawn(scope, fn -> timer.sleep(Duration.milliseconds(100)))
@@ -41,29 +61,14 @@ test "parallel sleepers complete inside concurrent block"
 end
 
 test "failed task cancels long sibling tasks"
-    outcome =
-        concurrent scope
-            short = Task.spawn(scope, fn -> short_fail())
-            long1 = Task.spawn(scope, fn -> long_sleep())
-            long2 = Task.spawn(scope, fn -> long_sleep())
-            result = try Task.await(short)
-            _ = try Task.await(long1)
-            _ = try Task.await(long2)
-            Ok(result)
-        end
+    outcome = fail_beside_sleepers()
 
     assert Err(e) = outcome
     assert e == "boom"
 end
 
 test "nested concurrent blocks observe parent cancellation"
-    outcome =
-        concurrent scope
-            short = Task.spawn(scope, fn -> short_fail())
-            outer = Task.spawn(scope, fn -> nested_outer_body())
-            first = try Task.await(short)
-            Ok(first + try Task.await(outer))
-        end
+    outcome = fail_beside_a_nested_block()
 
     assert Err(e) = outcome
     assert e == "boom"
@@ -99,24 +104,16 @@ end
 //
 // Under `clock Clock.Virtual` the clock only moves when every task is blocked,
 // so elapsed virtual time is a deterministic statement about behavior.
-// These assertions discriminate: replacing the `?` with an
-// `outcome` — so nothing short-circuits and the siblings run to
-// completion — turns the 0 into the sleep's full duration.
+// These assertions discriminate: replacing a `try` with an
+// `outcome`, so nothing short-circuits and the siblings run to
+// completion, turns the 0 into the sleep's full duration.
 group "sibling cancellation is observable under a virtual clock"
     clock Clock.Virtual
 
     test "a short-circuit cancels its siblings instead of waiting for them"
         before = Instant.now()
 
-        outcome =
-            concurrent scope
-                short = Task.spawn(scope, fn -> short_fail())
-                long1 = Task.spawn(scope, fn -> long_sleep())
-                long2 = Task.spawn(scope, fn -> long_sleep())
-                first = try Task.await(short)
-                rest = try Task.await(long1) + try Task.await(long2)
-                Ok(first + rest)
-            end
+        outcome = fail_beside_sleepers()
 
         elapsed = Instant.to_seconds(Instant.now()) - Instant.to_seconds(before)
 
@@ -129,13 +126,7 @@ group "sibling cancellation is observable under a virtual clock"
     test "cancellation reaches tasks nested inside a canceled sibling"
         before = Instant.now()
 
-        outcome =
-            concurrent scope
-                short = Task.spawn(scope, fn -> short_fail())
-                outer = Task.spawn(scope, fn -> nested_outer_body())
-                first = try Task.await(short)
-                Ok(first + try Task.await(outer))
-            end
+        outcome = fail_beside_a_nested_block()
 
         elapsed = Instant.to_seconds(Instant.now()) - Instant.to_seconds(before)
 

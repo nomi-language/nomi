@@ -15,12 +15,11 @@ import
     std::jobs.{self, Failure, Job, JobStore, Worker}
     std::json.{FromJson, ToJson}
     std::sql.{self, Conn, Sql}
-    std::supervisors.Supervisor
     postgres
 end
 
 pub struct App
-    workers: Supervisor
+    scope:   ConcurrentScope
     db:      Conn
     store:   JobStore
     worker:  Worker
@@ -35,20 +34,20 @@ derive FromJson for NotifyArgs
 
 once notify_job = Job.new("notify", notify)
 
-pub fn boot() -> Result<App, String>
+pub fn boot(startup: Startup) -> Result<App, String>
+    scope = Startup.scope(startup)
     url = "postgres://localhost/app"
-    workers = Supervisor.new()
-    db = postgres.pool(workers, url)
+    db = postgres.pool(scope, url)
     defer on error sql.close_quietly(db)
     postgres::jobs.install(db) |> try Result.map_err(fn e -> "${e}")
     store = postgres::jobs.store(db, url) |> try Result.map_err(fn e -> "${e}")
 
     Ok(
         App{
-            workers:,
+            scope:,
             db:,
             store:,
-            worker: Worker.new(store, max_running: 4),
+            worker: Worker.new(scope, store, max_running: 4),
         }
     )
 end

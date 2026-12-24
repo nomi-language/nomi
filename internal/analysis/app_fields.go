@@ -12,8 +12,7 @@ import (
 
 // Application fields.
 //
-// An entry's boot, `fn boot() -> Result<App, E>` or
-// `fn boot(startup: Startup) -> Result<App, E>` in a file that defines
+// An entry's boot, `fn boot(startup: Startup) -> Result<App, E>` in a file that defines
 // `fn main`, returns the application value in `Ok` (BootAppType): a struct.
 // Code reads one of its fields by naming the type,
 // `MyApp.logger`, and replaces one from a statement to the end of its block
@@ -149,13 +148,12 @@ func TestGroupBoot(fa *FileAnalysis, t *ast.TestDecl) *ast.FuncDef {
 	return fn
 }
 
-// testBootCalls is where each call written inside a test records its
-// callee (calleePos): in a `test` body, a group's `setup` or an attached
-// test, lambdas inside them included. These are the places an entry boot
-// may be called as an ordinary function (spec §15 *Scoped application
-// fields*); a group's `boot` line is not among them, since it is checked
-// as the group's boot.
-func testBootCalls(nodes []ast.Node) map[Pos]bool {
+// testCodeCalls is where each call written in test code records its callee
+// (calleePos): in a `test` body, a group's `boot` line or `setup`, or an
+// attached test, lambdas inside them included. These are the places an
+// entry boot (spec §15 *Scoped application fields*) and `Startup.new` may
+// be called. A function a test calls is not test code, in a test file too.
+func testCodeCalls(nodes []ast.Node) map[Pos]bool {
 	calls := map[Pos]bool{}
 	walk := func(body ast.Node) {
 		WalkNodes(body, func(n ast.Node) {
@@ -176,6 +174,9 @@ func testBootCalls(nodes []ast.Node) map[Pos]bool {
 			}
 			switch v := n.(type) {
 			case *ast.TestDecl:
+				if v.Boot != nil {
+					walk(v.Boot)
+				}
 				if v.Setup != nil {
 					walk(v.Setup)
 				}
@@ -184,11 +185,39 @@ func testBootCalls(nodes []ast.Node) map[Pos]bool {
 				}
 			case *ast.ImplBlock:
 				visit(v.Items)
+			default:
+				// A type's own functions, written in its body, carry tests
+				// too.
+				visit(ast.TypeBodyItems(n))
 			}
 		}
 	}
 	visit(nodes)
 	return calls
+}
+
+// StdStartupNew is std/startup's `Startup.new`, which only test code calls.
+var StdStartupNew = StdFunc{Module: "std/startup", Owner: "Startup", Name: "new"}
+
+// StartupNewCode tags the error for `Startup.new` outside test code, called
+// or named as a value.
+const StartupNewCode = "startup-new-outside-test"
+
+// testOnlyFunc reports whether sym is a function only test code may call
+// (testCodeCalls), an entry's boot or `Startup.new`, and the error, with no
+// position, for a reference to it anywhere else.
+func testOnlyFunc(fa *FileAnalysis, sym *Symbol) (refusal TypeError, only bool) {
+	fn, ok := sym.Node.(*ast.FuncDef)
+	if !ok || sym.Kind != SymbolFunction {
+		return TypeError{}, false
+	}
+	switch {
+	case fa.Program().BootFunctions[fn]:
+		return TypeError{Message: "entry-point boot cannot be called or captured as an ordinary function; a `group` calls it on its `boot` line, and a test may call it to check the Result it returns"}, true
+	case fn.Name == StdStartupNew.Name && sym.SourceFile == "" && fa.StdFuncOf(fn) == StdStartupNew:
+		return TypeError{Message: "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`"}.coded(StartupNewCode), true
+	}
+	return TypeError{}, false
 }
 
 // calleePos is where the analyzer records the reference a call's callee,
@@ -249,8 +278,9 @@ func (s appReadSite) where() string {
 
 // CheckAppRoots checks that each execution root in this file boots the
 // application type every read reachable from it names, and that an entry
-// point's boot is called only on a `group`'s `boot` line, and answers those
-// errors followed by the file's boot errors (FileAnalysis.BootErrors).
+// point's boot and `Startup.new` are called only in test code
+// (testCodeCalls), and answers those errors followed by the file's boot
+// errors (FileAnalysis.BootErrors).
 //
 // Roots are an entry's `main` (under its file's boot), each test (under its
 // group's boot, or none), each group's setup, and each boot body and group
@@ -268,8 +298,9 @@ func CheckAppRoots(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 
 // checkAppRootsOf is CheckAppRoots, and reports whether the file has a root
 // whose reads it followed. A file with none reads nothing of another file's
-// bodies: its errors are the calls of an entry boot its own references make
-// and its boot errors, so they change only when its own bodies do.
+// bodies: its errors are the calls of an entry boot and of `Startup.new` its
+// own references make and its boot errors, so they change only when its own
+// bodies do.
 func checkAppRootsOf(fa *FileAnalysis, nodes []ast.Node) ([]TypeError, bool) {
 	errs, rooted := checkAppRoots(fa, nodes)
 	// A boot's signature and placement are checked once per project build,
@@ -297,32 +328,19 @@ func checkAppRootsUnder(fa *FileAnalysis, nodes []ast.Node, under *ast.FuncDef, 
 // checkAppRootsWith is checkAppRootsUnder over the walker w, or a new one
 // when w is nil.
 func checkAppRootsWith(fa *FileAnalysis, nodes []ast.Node, under *ast.FuncDef, underFA *FileAnalysis, w *appReadWalker) (errors []TypeError, rooted bool) {
-	// The one place an entry boot may be called: a group's `boot` line.
-	bootLines := map[Pos]bool{}
-	for _, n := range nodes {
-		if t, ok := n.(*ast.TestDecl); ok && t.Group {
-			if call, ok := t.Boot.(*ast.Call); ok {
-				if pos, ok := calleePos(call.Func); ok {
-					bootLines[pos] = true
-				}
-			}
-		}
-	}
-	// A test may also call it as an ordinary function, to assert on the
-	// Result it returns; testBootCalls, read only when a reference needs it.
+	// The calls test code makes, read only when a reference needs them.
 	var testCalls map[Pos]bool
 	for pos, sym := range fa.References {
-		for sym.Resolved != nil {
-			sym = sym.Resolved
+		refusal, only := testOnlyFunc(fa, resolveRef(sym))
+		if !only {
+			continue
 		}
-		if fn, ok := sym.Node.(*ast.FuncDef); ok && sym.Kind == SymbolFunction && fa.Program().BootFunctions[fn] && !bootLines[pos] {
-			if testCalls == nil {
-				testCalls = testBootCalls(nodes)
-			}
-			if testCalls[pos] {
-				continue
-			}
-			errors = append(errors, TypeError{Line: pos.Line, Col: pos.Col, Message: "entry-point boot cannot be called or captured as an ordinary function; a `group` calls it on its `boot` line, and a test may call it to check the Result it returns"})
+		if testCalls == nil {
+			testCalls = testCodeCalls(nodes)
+		}
+		if !testCalls[pos] {
+			refusal.Line, refusal.Col = pos.Line, pos.Col
+			errors = append(errors, refusal)
 		}
 	}
 	// Every other error names an application-field read, and a program with

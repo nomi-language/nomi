@@ -17,7 +17,7 @@ struct App
 end
 
 fn boot(startup: Startup) -> Result<App, String>
-    io.print(startup.args)
+    io.print(Startup.args(startup))
     Ok(App{name: "app"})
 end
 

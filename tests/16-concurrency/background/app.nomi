@@ -1,0 +1,69 @@
+// The entry file the tests boot: the app's config struct, its boot, and the
+// background work the groups run.
+import
+    std::actors.Actor
+    std::duration.Duration
+    std::io
+    std::tasks.Task
+    std::timer
+end
+
+pub struct Config
+    // The program's scope, for work that outlives the call that starts it:
+    // an email is sent after the request that asked for it was answered.
+    scope: ConcurrentScope
+    // Where background work reports failures nobody is awaiting. Background
+    // work has no caller to return an Err to, so it needs a destination.
+    alerts: Actor<List<String>>
+end
+
+fn send_email(to: String) -> Result<Unit, String>
+    case to == ""
+        True  -> Err("no address")
+        False -> Ok(Unit)
+    end
+end
+
+// A discarded task's body may not return a `Result`, so the error has to be
+// handled *here*, which is the point of the rule. This wrapper is where
+// the "what does failure mean?" decision belongs.
+pub fn send_welcome(to: String) -> Unit
+    case send_email(to)
+        Ok(_)  -> Unit
+        Err(e) -> report("welcome to '" + to + "' failed: " + e)
+    end
+end
+
+// An alert sent after the actor has stopped, at shutdown, is dropped.
+fn report(message: String) -> Unit
+    _ = Actor.send(Config.alerts, fn texts -> texts + [message])
+end
+
+pub fn record_audit(id: Int) -> Unit
+    timer.sleep(Duration.milliseconds(10))
+    report("audited " + Display.to_string(id))
+end
+
+pub fn slow_work() -> Unit
+    timer.sleep(Duration.seconds(30))
+    report("SHOULD NOT ARRIVE")
+end
+
+// Every alert reported so far. The actor handles messages in the order
+// they arrive, so a report made before this call is in the answer. Each
+// test gets a fresh app value from `boot`, so the alerts are its own.
+pub fn alerts() -> List<String>
+    must Actor.get(Config.alerts, fn seen -> seen)
+end
+
+// A flush of the scope waits for the tasks and not for the alerts' actor.
+pub fn boot(startup: Startup) -> Result<Config, String>
+    scope = Startup.scope(startup)
+    Ok(Config{scope:, alerts: Actor.new(scope, [])})
+end
+
+fn main()
+    _ = Task.spawn(Config.scope, fn -> record_audit(7))
+    ConcurrentScope.flush(Config.scope)
+    alerts() |> Iter.each(io.print)
+end

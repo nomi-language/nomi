@@ -219,7 +219,7 @@ func TestOnceCellAForceItsHostStoppedUnwindsToTheHost(t *testing.T) {
 // against the module-level app state. A forcer that dropped scoped fields
 // would make `once seen = App.label` trap "application field label is
 // unavailable". Each forcer here has rebound `App.label`; the scope, the
-// block task and the supervised task are the hand-built frames that must
+// block task and the background task are the hand-built frames that must
 // carry the publication across.
 func TestOnceCellRHSReadsBootsPublicationNotTheForcersRebinds(t *testing.T) {
 	root := NewFrame(context.Background())
@@ -253,21 +253,21 @@ func TestOnceCellRHSReadsBootsPublicationNotTheForcersRebinds(t *testing.T) {
 		t.Errorf("forced from a block task: %q, want booted", fromTask)
 	}
 
-	ResetSupervisors()
-	defer ResetSupervisors()
-	sup := newTestPool(EnterBoot(rebound), 1, Duration(time.Second))
-	supervised := make(chan string, 1)
-	_ = TaskPoolSpawn(rebound, Site{}, sup, func(tf *Frame) Unit {
-		supervised <- read(tf)
+	ResetProgram()
+	defer ResetProgram()
+	scope := TaskScopeOfProgram()
+	background := make(chan string, 1)
+	_ = TaskScopeSpawn(rebound, Site{}, scope, func(tf *Frame) Unit {
+		background <- read(tf)
 		return Unit{}
 	})
 	select {
-	case got := <-supervised:
+	case got := <-background:
 		if got != "booted" {
-			t.Errorf("forced from a supervised task: %q, want booted", got)
+			t.Errorf("forced from a background task: %q, want booted", got)
 		}
 	case <-time.After(5 * time.Second):
-		t.Fatal("the supervised task never answered; did its force trap?")
+		t.Fatal("the background task never answered; did its force trap?")
 	}
 
 	// Before boot publishes, the RHS sees no fields, like any pre-boot read.

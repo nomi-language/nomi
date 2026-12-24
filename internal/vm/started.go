@@ -118,14 +118,14 @@ func (s *Started) call(body func() (any, error)) (result any, err error) {
 	return body()
 }
 
-// Stop shuts the program down as Main's end does: the supervisors drain,
-// boot's cleanup runs, and a supervisor's recorded fatal is the error.
+// Stop shuts the program down as Main's end does: its scope drains, then
+// boot's cleanup runs, whose fault is the error.
 func (s *Started) Stop() (err error) {
-	defer rt.ResetSupervisors()
+	defer rt.ResetProgram()
 	if s.end != nil {
 		defer s.end()
 	}
-	rt.DrainSupervisors()
+	rt.DrainProgram()
 	func() {
 		defer func() {
 			if r := recover(); r != nil {
@@ -134,10 +134,5 @@ func (s *Started) Stop() (err error) {
 		}()
 		rt.RunBootCleanup(s.fr)
 	}()
-	if err == nil {
-		if fatal := rt.SupervisorFatal(); fatal != nil {
-			err = &Fault{err: fatal}
-		}
-	}
 	return err
 }

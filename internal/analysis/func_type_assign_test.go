@@ -109,7 +109,7 @@ func TestFuncTypeAssign_UnsoundIsRejected(t *testing.T) {
 		{"a struct field", "", "  h = Holder{f: sum_list}\n  _ = h.f([1])\n",
 			"field 'f' of Holder: expected (Iter<Int>) -> Int, got (List<Int>) -> Int"},
 		{"a generic struct's type argument", "", "  b: Box<(Display) -> String> = Box{v: float_str}\n  _ = b.v(1.5)\n",
-			"type mismatch: expected Box<(Display) -> String>, got Box<(Float) -> String>"},
+			"field 'v' of Box: expected (Display) -> String, got (Float) -> String"},
 		{"a result", funcAssignReturns, "  _ = ret_bad()\n",
 			"return type mismatch: expected (Iter<Int>) -> Int, got (List<Int>) -> Int"},
 		{"an early return", funcAssignReturns, "  _ = ret_bad_early(True)\n",

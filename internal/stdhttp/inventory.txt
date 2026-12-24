@@ -128,7 +128,7 @@ Header.Clone | mapped | phase 2 | Values are immutable; nothing to copy
 Header.WriteSubset | covered | phase 5 | `Headers.write_to(headers, w, except: names)`
 Hijacker | mapped | phase 6 | `Response.upgrade(status, headers, on_connection)`: the server answers, then hands `on_connection` the connection as a `Connection` with its `Reader` and `Writer`
 Hijacker.Hijack | mapped | phase 6 | The `on_connection` function of `Response.upgrade`
-ListenAndServe | covered | phase 3 | `http.listen(server)`, then `http.serve(listener, handler, supervisor)`; binding first lets boot report an address in use
+ListenAndServe | covered | phase 3 | `http.listen(server)`, then `http.serve(listener, handler, scope)`; binding first lets boot report an address in use
 ListenAndServeTLS | covered | phase 5 | `http.listen` with `Server.tls: Some(...)`, then `http.serve`
 LocalAddrContextKey | covered | phase 6 | `Request.local_address: String`
 MaxBytesError | covered | phase 3 | `Error.BodyTooLarge{limit}`
@@ -251,7 +251,7 @@ ResponseWriter.WriteHeader | covered | phase 3 | `Response.status`; a 1xx goes i
 RoundTripper | covered | phase 2 | `ClientOptions.round_trip: Option<(Request) -> Result<Response, Error>>`, a function that answers every request
 RoundTripper.RoundTrip | covered | phase 2 | `ClientOptions.round_trip: Option<RoundTrip>`
 SameSite | covered | phase 3 | `SameSite` enum: `Default`, `Lax`, `Strict`, `None`
-Serve | covered | phase 3 | `http.serve(listener, handler, supervisor)` over a `Listener` from `http.listen`
+Serve | covered | phase 3 | `http.serve(listener, handler, scope)` over a `Listener` from `http.listen`
 ServeContent | covered | phase 3 | `Response.content(request, name, modified: Option<Instant>, content: Content) -> Response` (ranges, `If-*`, `ETag`)
 ServeFile | covered | phase 3 | `http.serve_file(request, path) -> Response`
 ServeFileFS | covered | phase 3 | `http.serve_file(request, path)` (std/fs's backend)
@@ -284,7 +284,7 @@ Server.Close | mapped | phase 3 | `Listener.shutdown` closes the connections sti
 Server.Shutdown | covered | phase 3 | `Listener.shutdown(listener)`: stop accepting, wait for requests in flight up to `Server.shutdown_timeout`, then close what is left; `http.serve` calls it when its task is stopped
 Server.RegisterOnShutdown | covered | phase 6 | `Server.on_shutdown: Option<() -> Unit>`
 Server.ListenAndServe | covered | phase 3 | `http.serve`
-Server.Serve | covered | phase 3 | `http.serve(listener, handler, supervisor)`, on a std::net `Listener` (a Unix or inherited one) through `Server.listener`
+Server.Serve | covered | phase 3 | `http.serve(listener, handler, scope)`, on a std::net `Listener` (a Unix or inherited one) through `Server.listener`
 Server.ServeTLS | covered | phase 5 | `http.listen` with `Server.tls`
 Server.SetKeepAlivesEnabled | covered | phase 3 | `Server.keep_alives: Bool = True`
 Server.ListenAndServeTLS | covered | phase 5 | `http.listen` with `Server.tls`, then `http.serve`

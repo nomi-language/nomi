@@ -1,6 +1,6 @@
 ---
 title: "HTTP"
-description: "Send HTTP requests, write handlers, route requests by checked patterns, serve on a task pool, and test it all with no network."
+description: "Send HTTP requests, write handlers, route requests by checked patterns, serve them as background tasks, and test it all with no network."
 ---
 
 ## Making requests
@@ -277,31 +277,27 @@ dbg line 42: Response.text(Router.serve(router, testing.form_request(.Post, "/us
 ## Serving
 
 `http.listen` binds the server's address, and `http.serve` serves each
-request as a task of a [`TaskPool`](/background-work/), so its
-`max_running` bounds the requests served at once. A handler's task stops
+request as a task of a [`ConcurrentScope`](/background-work/). A handler's task stops
 if the client goes away.
 When the program shuts down, at a signal or when `main` returns, the
-server stops accepting at once, and the requests it already took finish
-within its `shutdown_timeout`:
+server stops accepting at once, and the requests it already took have up
+to five seconds to finish:
 
 ```nomi-run compile-only
-import
-    std::http.{self, Request, Response, Route, Router, Server}
-    std::supervisors.TaskPool
-end
+import std::http.{self, Request, Response, Route, Router, Server}
 
 struct App
-    web: TaskPool
+    scope: ConcurrentScope
 end
 
-fn boot(Startup) -> Result<App, String>
-    Ok(App{web: TaskPool.new(max_running: 256)})
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{scope: Startup.scope(startup)})
 end
 
 fn main() -> Result<Unit, http.Error>
     router = try Router.new([Route.to_with("GET /users/{id}", show)])
     listener = try http.listen(Server{address: ":8080"})
-    http.serve(listener, Router.handler(router), App.web)
+    http.serve(listener, Router.handler(router), App.scope)
     Ok(Unit)
 end
 
@@ -506,7 +502,7 @@ struct App
     trace_id: Option<String> = None
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{})
 end
 
@@ -719,22 +715,22 @@ and broadcast to them:
 import
     std::actors.Actor
     std::http.{self, Request, Response, Server}
-    std::supervisors.{Supervisor, TaskPool}
     std::websocket.{self, WebSocket}
 end
 
 struct App
-    web:     TaskPool
+    scope:   ConcurrentScope
     members: Actor<Map<Int, WebSocket>>
 end
 
-fn boot(Startup) -> Result<App, String>
-    Ok(App{web: TaskPool.new(max_running: 256), members: Actor.new(Supervisor.new(), {})})
+fn boot(startup: Startup) -> Result<App, String>
+    scope = Startup.scope(startup)
+    Ok(App{scope:, members: Actor.new(scope, {})})
 end
 
 fn main() -> Result<Unit, http.Error>
     listener = try http.listen(Server{address: ":8080"})
-    http.serve(listener, chat, App.web)
+    http.serve(listener, chat, App.scope)
     Ok(Unit)
 end
 

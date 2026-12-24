@@ -121,14 +121,11 @@ func TestEveryScalarHostFnIsBoundOrDeclared(t *testing.T) {
 		"int.Int.ShiftLeft<NonNegativeInt, Int>.shift_left":   "operator impl; `<<<` on Int is lowered natively and the shift-count trap carries the operator's line",
 		"int.Int.ShiftRight<NonNegativeInt, Int>.shift_right": "operator impl; see int.Int.ShiftLeft<NonNegativeInt, Int>.shift_left",
 
-		// VM intrinsics the builder lowers by name (irsupervisor.go's
-		// ownerSpawn). Their signatures count as scalar since a generic
+		// VM intrinsics the builder lowers by name (irtaskscope.go's
+		// scopeSpawn). Their signatures count as scalar since a generic
 		// std host type at a concrete argument (the result, `Task<Unit>`)
 		// projects to a shared instance.
-		"supervisors.TaskPool.spawn_with_end":   "a VM intrinsic lowered by name; the crossing needs the machine's pool, not an rt function",
-		"supervisors.Supervisor.start_serving?": "a VM intrinsic lowered by name; the task runs the body on the machine, as supervisors.TaskPool.spawn_with_end's does",
-		"tasks.Scope.start_serving?":            "a VM intrinsic lowered by name; the task runs the body on the machine, as supervisors.TaskPool.spawn_with_end's does",
-		"tasks.Closer.start_serving?":           "a VM intrinsic lowered by name; the task runs the body on the machine, as supervisors.TaskPool.spawn_with_end's does",
+		"concurrency.ConcurrentScope.start_serving?": "a VM intrinsic lowered by name; the task runs the body on the machine, not an rt function",
 
 		// The Decimal operator impls, unbound for the reason the Int ones
 		// are: they lower through scalararith.go's arm, the same operation as

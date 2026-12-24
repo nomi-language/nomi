@@ -1,8 +1,7 @@
-// std/actors: actors started inside a `concurrent` block, under no
-// supervisor, that live until the block ends.
+// std/actors: actors started inside a `concurrent` block, on the block's
+// scope, that live until the block ends.
 import
     std::actors.{self, Actor}
-    std::actors.Turn.Ready
     std::duration.Duration
     std::instant.Monotonic
     std::tasks.{Outcome, Task}
@@ -14,15 +13,11 @@ end
 // and what was handed out, and answers whether there was one.
 fn take(budget: Actor<(Int, Int)>) -> Result<Bool, actors.Error>
     Actor.get_and_update(budget, fn (left, spent) ->
-        // One Ready around the `if`: a tuple's parts widen where its
-        // branches meet, and a Turn's do not.
-        Ready(
-            if left > 0 then
-                (True, (left - 1, spent + 1))
-            else
-                (False, (left, spent))
-            end
-        )
+        if left > 0 then
+            {reply: True, new_state: (left - 1, spent + 1)}
+        else
+            {reply: False, new_state: (left, spent)}
+        end
     end)
 end
 
@@ -36,13 +31,13 @@ group "for the length of one block"
 
                 results =
                     1..=100
-                    |> Task.spawn_all(max_running: 16, fn n ->
+                    |> Task.map(max_running: 16, fn n ->
                         _ = Actor.send(tally, fn total -> total + n)
                         n * 2
                     end)
                     |> Iter.to_list()
 
-                (results, Actor.get(tally, fn n -> Ready(n)))
+                (results, Actor.get(tally, fn n -> n))
             end
 
         assert Iter.count(doubled) == 100
@@ -56,10 +51,10 @@ group "for the length of one block"
 
                 answers =
                     1..=25
-                    |> Task.spawn_all(max_running: 8, fn _ -> take(budget))
+                    |> Task.map(max_running: 8, fn _ -> take(budget))
                     |> Iter.to_list()
 
-                (answers, Actor.get(budget, fn (_, spent) -> Ready(spent)))
+                (answers, Actor.get(budget, fn (_, spent) -> spent))
             end
 
         assert granted |> Iter.filter(fn result -> result == Ok(True)) |> Iter.count() == 10
@@ -83,19 +78,19 @@ group "for the length of one block"
                     |> Iter.each(fn n ->
                         _ = Actor.send(echo, fn _ ->
                             timer.sleep(Duration.seconds(1))
-                            _ = Actor.update(seen, fn total -> Ready(total + n))
+                            _ = Actor.update(seen, fn total -> total + n)
                         end)
                     end)
                 end
 
-                (Monotonic.elapsed(start), Actor.get(seen, fn n -> Ready(n)))
+                (Monotonic.elapsed(start), Actor.get(seen, fn n -> n))
             end
 
         assert ended == Duration.seconds(40)
         assert total == Ok(820)
     end
 
-    test "a sent change that traps ends the actor, answers Stopped, and fails the block"
+    test "a sent change that traps leaves the actor taking calls, and the block goes on"
         (outcome, seen) =
             concurrent scope
                 seen: Actor<Option<Result<Unit, actors.Error>>> = Actor.new(scope, None)
@@ -105,16 +100,16 @@ group "for the length of one block"
                         tally = Actor.new(inner_scope, 0)
                         // A text that is no number traps the change.
                         _ = Actor.send(tally, fn n -> n + must String.to_int("none"))
-                        answer = Actor.update(tally, fn m -> Ready(m + 1))
-                        _ = Actor.update(seen, fn _ -> Ready(Some(answer)))
+                        answer = Actor.update(tally, fn m -> m + 1)
+                        _ = Actor.update(seen, fn _ -> Some(answer))
                     end
                 end)
 
-                (Task.outcome(work), Actor.get(seen, fn answer -> Ready(answer)))
+                (Task.outcome(work), Actor.get(seen, fn answer -> answer))
             end
 
-        assert seen == Ok(Some(Err(actors.Error.Stopped)))
-        assert Outcome.Failed(_) = outcome
+        assert seen == Ok(Some(Ok(Unit)))
+        assert outcome is Outcome.Completed(_)
     end
 
     test "an actor used after its block has ended answers Stopped"
@@ -124,6 +119,6 @@ group "for the length of one block"
             end
 
         assert Actor.send(tally, fn m -> m + 1) == Err(actors.Error.Stopped)
-        assert Actor.get(tally, fn n -> Ready(n)) == Err(actors.Error.Stopped)
+        assert Actor.get(tally, fn n -> n) == Err(actors.Error.Stopped)
     end
 end

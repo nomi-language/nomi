@@ -1,7 +1,6 @@
 package rt
 
 import (
-	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -11,7 +10,7 @@ import (
 // stream's values (StreamQueue) and a signal feed (signals.go) are each one
 // queue under entry points of their own, so a put that waits for room, a
 // take that waits for a value, a close that wakes both, a value queued after
-// a delay and a close on a supervisor's drain are written once.
+// a delay and a close on the program's drain are written once.
 //
 // # A wait object, not a Go channel
 //
@@ -50,17 +49,16 @@ type queue struct {
 	takeq  waitq
 	putq   waitq
 	// fed counts what outside the tasks may put on the queue or close it: a
-	// signal's feed, a supervisor's drain, a pending enqueueAfter. Guarded
+	// signal's feed, the program's drain, a pending enqueueAfter. Guarded
 	// by the task registry's lock (taskRegistry.feed), since it is read when
 	// the registry decides whether a wait could end.
 	fed int
-	// ownerFeeds says the drain of the supervisor whose task serves the
-	// queue will close it, which is counted in fed until the queue closes
-	// (feedUntilClosed).
-	ownerFeeds bool
-	// served is the task an owner serves the queue with, once one does
+	// drainFeeds says the program's drain will close the queue, which is
+	// counted in fed until the queue closes (feedUntilClosed).
+	drainFeeds bool
+	// served is the task a scope serves the queue with, once one does
 	// (servers.start): for an actor's inbox, what names the actor its
-	// helpers belong to (ActorOwnerOf).
+	// helpers belong to (TaskScopeOfActor).
 	served atomic.Pointer[server]
 }
 
@@ -74,30 +72,15 @@ func newQueue(capacity int64) *queue {
 	return q
 }
 
-// Closer is std/tasks' internal `Closer`: a queue's closing end with its
-// element type left out, so code that only closes a queue, an owner ending
+// Closer is std/concurrency's internal `Closer`: a queue's closing end with its
+// element type left out, so code that only closes a queue, a scope ending
 // an inbox it serves, needs no type parameter for it. One is made from an
 // actor's inbox (ActorInboxCloser) or a stream's queue (StreamQueueCloser)
-// and closes that queue; actor says which, since an owner closes the two at
+// and closes that queue; actor says which, since a scope closes the two at
 // different points as it ends (served.go).
 type Closer struct {
 	q     *queue
 	actor bool
-}
-
-// runMessage is a value the task that serves a queue sent it with a delay
-// (enqueueAfter), held in the queue while it waits to be taken. It belongs
-// to the run of the task that sent it, whose end drops it
-// (dropRunMessages). A take answers the value inside.
-type runMessage struct{ v any }
-
-// unwrapRun answers the value a take hands out for v: the value inside a
-// runMessage, and v itself otherwise.
-func unwrapRun(v any) any {
-	if m, ok := v.(runMessage); ok {
-		return m.v
-	}
-	return v
 }
 
 // --- the operations under the lock -------------------------------------------
@@ -108,7 +91,7 @@ func unwrapRun(v any) any {
 // held, and q open but for a hand-back (enqueue).
 func (q *queue) tryPutLocked(v any) (woke *waitEntry, ready bool) {
 	if e := q.takeq.claim(); e != nil {
-		e.v, e.ok = unwrapRun(v), true
+		e.v, e.ok = v, true
 		return e, true
 	}
 	if q.n < len(q.buf) {
@@ -136,10 +119,10 @@ func (q *queue) tryTakeLocked() (v any, ok bool, woke *waitEntry, ready bool) {
 			q.n++
 			woke = e
 		}
-		return unwrapRun(v), true, woke, true
+		return v, true, woke, true
 	}
 	if v, ok := q.takeOverLocked(); ok {
-		return unwrapRun(v), true, nil, true
+		return v, true, nil, true
 	}
 	if e := q.takePutLocked(); e != nil {
 		return e.v, true, e, true
@@ -280,23 +263,14 @@ func (q *queue) putNow(v any) (sent, open bool) {
 // and drops it when the queue has closed by then. A wait of zero or less
 // queues it at once.
 //
-// No task waits out the timer, so nothing waits for it: a block's end, a
-// supervisor's drain and a program's exit leave it pending. The timer is
+// No task waits out the timer, so nothing waits for it: a block's end, the
+// program's drain and its exit leave it pending. The timer is
 // one of the calling goroutine's, so in a virtual-clock bubble it runs on
 // the bubble's clock, as `timer.sleep` does, and it fires only while the
 // bubble's root runs. While it is pending it counts itself as a feeder of
 // the queue (taskRegistry.feed), so a task waiting to take from it is one
 // something outside the tasks may wake, and no deadlock is reported for it.
-//
-// run is the task that serves q when that task sent v (runOf), and nil for
-// any other sender. Such a v belongs to the task's current run: its timer
-// is listed on run (servers.pend) and v is queued as a runMessage, so the
-// run's end drops it whether it is still pending or queued and not taken
-// (servers.dropRun).
-func (q *queue) enqueueAfter(wait Duration, v any, run *server) {
-	if run != nil {
-		v = runMessage{v}
-	}
+func (q *queue) enqueueAfter(wait Duration, v any) {
 	if wait <= 0 {
 		q.enqueue(v, false)
 		return
@@ -308,77 +282,12 @@ func (q *queue) enqueueAfter(wait Duration, v any, run *server) {
 		return
 	}
 	tasks.feed(q, 1)
-	// Queued before the feed is let go, so a take it wakes runs before
-	// the registry checks again.
-	deliver := func() { q.enqueue(v, false) }
-	if run != nil {
-		run.in.pend(run, wait, deliver)
-		return
-	}
 	time.AfterFunc(time.Duration(wait), func() {
-		deliver()
+		// Queued before the feed is let go, so a take it wakes runs before
+		// the registry checks again.
+		q.enqueue(v, false)
 		tasks.feed(q, -1)
 	})
-}
-
-// runOf answers the served task of q when fr runs as that task, so that
-// what fr sends q belongs to the task's current run, and nil otherwise. A
-// call's handler (ReplySlotRun) runs on the task's frames too.
-func (q *queue) runOf(fr *Frame) *server {
-	e := q.served.Load()
-	if e == nil || fr == nil || fr.task == nil {
-		return nil
-	}
-	// The lock waits out a start that has not filled e yet (servers.start).
-	e.in.mu.Lock()
-	defer e.in.mu.Unlock()
-	if e.task == nil || e.task.rec != fr.task {
-		return nil
-	}
-	return e
-}
-
-// dropRunMessages drops every runMessage q holds, as the run that sent
-// them has ended, and fills the room they leave from the values queued past
-// the buffer and then from the puts waiting, in order. It answers the puts
-// it took, for the caller to release once its locks are let go.
-func (q *queue) dropRunMessages() []*waitEntry {
-	q.mu.Lock()
-	defer q.mu.Unlock()
-	kept := make([]any, 0, q.n+len(q.over))
-	for i := range q.n {
-		kept = append(kept, q.buf[(q.head+i)%len(q.buf)])
-	}
-	kept = append(kept, q.over...)
-	held := len(kept)
-	kept = slices.DeleteFunc(kept, func(v any) bool {
-		_, ok := v.(runMessage)
-		return ok
-	})
-	if len(kept) == held {
-		return nil
-	}
-	clear(q.buf)
-	q.head, q.n, q.over = 0, 0, nil
-	for _, v := range kept {
-		if q.n < len(q.buf) {
-			q.buf[q.n] = v
-			q.n++
-		} else {
-			q.over = append(q.over, v)
-		}
-	}
-	var woke []*waitEntry
-	for q.n < len(q.buf) {
-		e := q.takePutLocked()
-		if e == nil {
-			break
-		}
-		q.buf[q.n] = e.v
-		q.n++
-		woke = append(woke, e)
-	}
-	return woke
 }
 
 // take answers the next value, or ok false once q is closed and drained: a
@@ -416,7 +325,7 @@ func (q *queue) take(fr *Frame, kind waitKind, site Site) (any, bool) {
 }
 
 // close closes q: every waiting take answers closed and every waiting put
-// false, and a supervisor's drain no longer feeds it. A second close does
+// false, and the program's drain no longer feeds it. A second close does
 // nothing.
 func (q *queue) close() {
 	q.mu.Lock()
@@ -432,7 +341,7 @@ func (q *queue) isClosed() bool {
 }
 
 // shutLocked closes q, with q.mu held, waking its waiters. A wake is
-// recorded before the owner's feed is let go, so the registry never finds a
+// recorded before the drain's feed is let go, so the registry never finds a
 // woken waiter unaccounted for.
 func (q *queue) shutLocked() {
 	if q.closed {
@@ -447,23 +356,23 @@ func (q *queue) shutLocked() {
 		e.ok = false
 		e.p.release()
 	}
-	if q.ownerFeeds {
-		q.ownerFeeds = false
+	if q.drainFeeds {
+		q.drainFeeds = false
 		tasks.feed(q, -1)
 	}
 }
 
 // feedUntilClosed counts q as fed from outside the tasks until it closes:
-// it serves a task of a supervisor, whose drain, which a shutdown signal may
-// start, closes it (servers.start). A closed queue counts nothing.
+// it serves a task of the program's scope, whose drain, which a shutdown
+// signal may start, closes it (servers.start). A closed queue counts nothing.
 func (q *queue) feedUntilClosed() {
 	q.mu.Lock()
 	defer q.mu.Unlock()
-	if q.closed || q.ownerFeeds {
+	if q.closed || q.drainFeeds {
 		return
 	}
 	// Counted with q.mu held, so the close that lets it go comes after.
-	q.ownerFeeds = true
+	q.drainFeeds = true
 	tasks.feed(q, 1)
 }
 
@@ -472,8 +381,8 @@ func (q *queue) feedUntilClosed() {
 func (q *queue) stopFeeding() {
 	q.mu.Lock()
 	defer q.mu.Unlock()
-	if q.ownerFeeds {
-		q.ownerFeeds = false
+	if q.drainFeeds {
+		q.drainFeeds = false
 		tasks.feed(q, -1)
 	}
 }

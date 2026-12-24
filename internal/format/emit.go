@@ -1723,7 +1723,7 @@ func emitTestDecl(v *ast.TestDecl) Doc {
 	return Concat(Text("group "), Text(encodeNomiString(v.Name)), emitDocsBlockForceBroken(body, v.Body.GetTrailing()))
 }
 
-// emitTestBoot renders a group's `boot server.boot(startup)` line.
+// emitTestBoot renders a group's `boot server.boot(Startup.new())` line.
 func emitTestBoot(expr ast.Node) Doc {
 	return Group(Concat(Text("boot "), emit(expr)))
 }

@@ -1349,7 +1349,6 @@ group "virtual"
             db = must sqlite.memory(scope)
             defer sql.close_quietly(db)
             assert Conn.ping(db) == Ok(Unit)
-            Ok(Unit)
         end
     end
 end
@@ -1526,8 +1525,16 @@ func runUnderNode(t *testing.T, node string, probes any) []nodeAnswer {
 		// the one it was on.
 		t.Fatalf("node driver over %s failed: %v\nstderr:\n%s", staged, err, stderr.String())
 	}
+	// The driver's answers are the last line it writes. A line before it is
+	// the runtime's own report of a trap nobody waits for (rt.ReportFailure):
+	// Go's wasm_exec.js writes the process's standard error through
+	// console.log, so under node it arrives on this stream.
+	out := bytes.TrimRight(stdout.Bytes(), "\n")
+	if i := bytes.LastIndexByte(out, '\n'); i >= 0 {
+		out = out[i+1:]
+	}
 	var answers []nodeAnswer
-	if err := json.Unmarshal(stdout.Bytes(), &answers); err != nil {
+	if err := json.Unmarshal(out, &answers); err != nil {
 		t.Fatalf("decode driver output: %v\nstdout:\n%s\nstderr:\n%s", err, stdout.String(), stderr.String())
 	}
 	progress := regexp.MustCompile(`(?m)driver: .* \d+ ms\n`)

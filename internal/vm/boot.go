@@ -16,7 +16,7 @@ import (
 // Boot runs on a boot frame with the startup snapshot; its result's fields
 // are published on the frame every later call inherits, so an app-field read
 // resolves through the same scoped lineage a replacement enters and leaves.
-// args are the program arguments `Startup.args` holds.
+// args are the program arguments `Startup.args` answers.
 //
 // A recorded boot this program did not retain is refused rather than skipped:
 // an entry started without its app would skip boot's effects and read fields
@@ -45,17 +45,13 @@ func (m *Machine) BootTest(group ir.TestGroup) (*Machine, error) {
 // frame rt's test runner hands a case, so the app is published where that
 // case's body runs and rt's per-case cleanup sees what boot registered. The
 // group's startup function runs first, on the same boot frame, and its value
-// is the Startup the boot receives. A group whose boot takes no parameter
-// has no startup function.
+// is the Startup the boot receives.
 func (m *Machine) bootTestOn(group ir.TestGroup, root *rt.Frame) (*Machine, error) {
 	if m.dbg != nil {
 		m.dbg.adopt(root)
 	}
 	if !m.testBoots[group.Boot] {
 		return nil, fmt.Errorf("vm: %s is not a test-group boot this program records", group.Boot.Name())
-	}
-	if group.Startup == nil {
-		return m.bootWith(group.Boot, nil, root)
 	}
 	f, err := m.resolveFunc(group.Startup, "boot startup")
 	if err != nil {
@@ -68,20 +64,14 @@ func (m *Machine) bootTestOn(group ir.TestGroup, root *rt.Frame) (*Machine, erro
 	return m.bootWith(group.Boot, startup, root)
 }
 
-// addBoots records the test-group boots mod declares and the renderer of its
-// entry boot's `Err` payload.
+// addBoots records the entry boot mod declares and the boots its test groups
+// start.
 func (m *Machine) addBoots(mod *ir.Module) {
-	if bf := mod.BootFailureOf(); bf.Boot != nil {
-		if m.bootFailures == nil {
-			m.bootFailures = map[*ir.Symbol]*ir.Symbol{}
+	if d := mod.BootDeclared(); d.Boot != nil {
+		if m.bootDecls == nil {
+			m.bootDecls = map[*ir.Symbol]ir.BootDecl{}
 		}
-		m.bootFailures[bf.Boot] = bf.Render
-		if bf.Exit {
-			if m.bootExits == nil {
-				m.bootExits = map[*ir.Symbol]bool{}
-			}
-			m.bootExits[bf.Boot] = true
-		}
+		m.bootDecls[d.Boot] = d
 	}
 	for _, sym := range mod.TestBoots() {
 		if m.testBoots == nil {
@@ -91,9 +81,8 @@ func (m *Machine) addBoots(mod *ir.Module) {
 	}
 }
 
-// bootWith runs boot sym on root and publishes the app its `Ok` holds. A
-// boot that takes no parameter is called with none; one that takes a Startup
-// receives startup, which must then be non-nil. A boot that returns `Err`
+// bootWith runs boot sym on root with startup, the Startup it takes, and
+// publishes the app its `Ok` holds. A boot that returns `Err`
 // publishes nothing and answers a *BootError; the cleanup it registered
 // with `defer` is already rt's boot cleanup, which the caller runs.
 func (m *Machine) bootWith(sym *ir.Symbol, startup any, root *rt.Frame) (*Machine, error) {
@@ -101,18 +90,8 @@ func (m *Machine) bootWith(sym *ir.Symbol, startup any, root *rt.Frame) (*Machin
 	if err != nil {
 		return nil, err
 	}
-	var args []any
-	switch len(f.Params()) {
-	case 0:
-	case 1:
-		if startup == nil {
-			return nil, fmt.Errorf("vm: %s takes a Startup and none was given", sym.Name())
-		}
-		args = []any{startup}
-	default:
-		return nil, fmt.Errorf("vm: %s takes %d parameters, not a boot's at most one Startup", sym.Name(), len(f.Params()))
-	}
-	app, err := m.callWithFrame(f, args, rt.EnterBoot(root))
+	decl := m.bootDecls[sym]
+	app, err := m.callWithFrame(f, []any{startup}, rt.EnterBoot(root))
 	if err != nil {
 		return nil, err
 	}
@@ -125,12 +104,12 @@ func (m *Machine) bootWith(sym *ir.Symbol, startup any, root *rt.Frame) (*Machin
 		return nil, fmt.Errorf("vm: boot answered %s with no payload", variantName(result))
 	}
 	if variantName(result) == "Err" {
-		text, err := m.failureText(m.bootFailures[sym], payload)
+		text, err := m.failureText(decl.Render, payload)
 		if err != nil {
 			return nil, err
 		}
 		failed := &BootError{Text: text, result: result}
-		if m.bootExits[sym] {
+		if decl.Exit {
 			exit := exitOf(payload)
 			if _, isFault := exit.(*Fault); isFault {
 				return nil, exit
@@ -174,6 +153,24 @@ func (m *Machine) isBootFunc(f *ir.Func) bool {
 		}
 	}
 	return false
+}
+
+// closeBlocks ends the `concurrent` blocks a boot returns out of: it runs
+// the deferred calls registered since the outermost of them opened, as any
+// other function's exit does. What was registered before is the app's
+// cleanup, and stays.
+func (m *Machine) closeBlocks(fr *frame) error {
+	for i, d := range fr.deferred {
+		if d.block() == nil {
+			continue
+		}
+		app := fr.deferred[:i:i]
+		fr.deferred = fr.deferred[i:]
+		defer func() { fr.deferred = app }()
+		_, err := m.unwindDefers(fr, nil, nil, nil)
+		return err
+	}
+	return nil
 }
 
 // deferToBootCleanup hands a boot's pending deferred calls to rt's boot
@@ -239,8 +236,15 @@ func storeAppField(fr *frame, n *ir.Store) error {
 }
 
 // scopeValue is the running scope a RefScope read: the activation's runtime
-// frame, whose lineage holds the app fields in force.
-type scopeValue struct{ runtime *rt.Frame }
+// frame, whose lineage holds the app fields in force. It is also what a
+// `concurrent` block's opening answers: the frame the block's body runs on
+// (openBlockHost).
+type scopeValue struct {
+	runtime *rt.Frame
+	// failed says a failure or a cancellation is leaving the block, which
+	// its end (closeBlockHost) then only cancels.
+	failed bool
+}
 
 // OpaqueText makes the handle an rt.Opaque; no Nomi value holds one.
 func (*scopeValue) OpaqueText() string { return "<scope>" }
@@ -260,8 +264,9 @@ func storeScope(fr *frame, n *ir.Store) error {
 	return nil
 }
 
-// startupValue is the `Startup` boot receives: the process environment with
-// the host's overrides appended, and args, snapshotted through rt.NewStartup.
+// startupValue is the `Startup` a program's boot receives: the process
+// environment with the host's overrides appended, args and the program's
+// scope, snapshotted through rt.NewStartup.
 func startupValue(args []string, hostEnv map[string]string) *rt.Record {
 	environ := os.Environ()
 	for key, val := range hostEnv {
@@ -276,5 +281,5 @@ func startupValue(args []string, hostEnv map[string]string) *rt.Record {
 	for i, arg := range args {
 		argv[i] = arg
 	}
-	return startupDesc.Make(mapOf(nil, pairs), listOf(argv))
+	return startupDesc.Make(mapOf(nil, pairs), listOf(argv), snapshot.Scope)
 }

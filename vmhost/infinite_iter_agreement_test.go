@@ -73,7 +73,7 @@ var infiniteIterCases = []infiniteIterCase{
 	{"chunks", []string{"Iter.chunks"}, pipe("Iter.from(0)", " |> Iter.chunks(3) |> Iter.to_list()"), true},
 
 	{"windows", []string{"Iter.windows"}, pipe("Iter.from(0)", " |> Iter.windows(2) |> Iter.to_list()"), true},
-	{"Task.spawn_all", []string{"Task.spawn_all"}, pipe("Iter.repeat(1)", " |> Task.spawn_all(fn x -> x * 2, max_running: 2) |> Iter.to_list()"), true},
+	{"Task.map", []string{"Task.map"}, pipe("Iter.repeat(1)", " |> Task.map(fn x -> x * 2, max_running: 2) |> Iter.to_list()"), true},
 
 	{"cycle of an infinite source", []string{"Iter.cycle"}, pipe("Iter.from(0)", " |> Iter.cycle() |> Iter.to_list()"), true},
 	{"cycle of a list", []string{"Iter.cycle"}, pipe("[1, 2] |> Iter.cycle()", " |> Iter.to_list()"), true},
@@ -134,8 +134,8 @@ var infiniteIterCases = []infiniteIterCase{
 	{"map_reduce", []string{"Iter.map_reduce"}, pipe("Iter.from(0)", " |> Iter.map_reduce(0, fn s, x -> (s + x, x))"), true},
 	{"String.join", []string{"String.join"}, pipe("Iter.repeat(\"a\")", " |> String.join(\", \")"), true},
 	{"Result.partition", []string{"Result.partition"}, pipe("Iter.repeat(ok)", " |> Result.partition()"), true},
-	{"Task.spawn_all_ok", []string{"Task.spawn_all_ok"}, func(src func(string) string) string {
-		return "Task.spawn_all_ok(" + src("Iter.repeat(1)") + ", fn x -> if x > 0 then Ok(x) else Err(\"no\"), max_running: 2)"
+	{"Task.map_ok", []string{"Task.map_ok"}, func(src func(string) string) string {
+		return "Task.map_ok(" + src("Iter.repeat(1)") + ", fn x -> if x > 0 then Ok(x) else Err(\"no\"), max_running: 2)"
 	}, true},
 	// Terminals that may stop early.
 	{"find", []string{"Iter.find"}, pipe("Iter.from(0)", " |> Iter.find(fn x -> x > 3)"), false},
@@ -163,12 +163,12 @@ var infiniteIterRuntimeNames = map[string]string{}
 // tell apart from another: the name its trap gives, and the name the
 // checker gives. `Range.naturals()` is the value `Range.from(0)` builds, so
 // the trap names `Range.from`; the checker sees the call and names
-// `Range.naturals`. `Task.spawn_all`'s walk is an iterator std declares, so
+// `Range.naturals`. `Task.map`'s walk is an iterator std declares, so
 // the trap names its type, `Spawned`; the checker names the source the
 // walk keeps endless.
 var infiniteIterRuntimeSources = map[string]struct{ runtime, checker string }{
 	"Range.naturals": {"Range.from", "Range.naturals"},
-	"Task.spawn_all": {"Spawned", "Iter.repeat"},
+	"Task.map":       {"Spawned", "Iter.repeat"},
 }
 
 // infiniteIterUntested names the std functions the agreement test does not

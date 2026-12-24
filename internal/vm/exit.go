@@ -7,7 +7,7 @@ import (
 )
 
 // Exit is a `main` or an entry boot that returned `Err(Exit{code:, message:})`
-// with std/process's Exit (ir.Module.SetMainExit, BootFailure.Exit): the
+// with std/process's Exit (ir.Module.SetMainExit, ir.BootDecl.Exit): the
 // program ends with status Code, after the same shutdown as any other end
 // of main, and prints Message and a newline to stderr when it is not empty,
 // with no `error: ` before it. Code is 0 to 255, since std declares the field

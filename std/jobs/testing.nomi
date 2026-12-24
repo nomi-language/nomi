@@ -25,9 +25,9 @@
 //# passes: a backend's own tests run it against stores it opens.
 
 import
-    actors.{self, Actor}
-    actors.Turn.Ready
+    actors.{self, Actor, Change}
     bool.Bool.{self, False, True}
+    concurrency.ConcurrentScope
     display.Display
     duration.Duration
     equatable.Equatable
@@ -44,7 +44,7 @@ import
     sql.{self, Conn}
     sql::testing.Fake
     strings.String
-    tasks.{ActorOwner, Task}
+    tasks.Task
     timer
     unit.Unit
 end
@@ -110,19 +110,19 @@ pub opaque struct Memory
     retention: Duration
 
     /// An empty store that keeps finished jobs for `retention`, held by an
-    /// actor under `owner`: a test's `concurrent` block's scope, or a
-    /// supervisor its app's `boot` makes. Once the owner has ended, every
+    /// actor in `scope`: a test's `concurrent` block's, or the scope its
+    /// app's `boot` stored. Once the scope has ended, every
     /// call on the store is `Err(.Closed)`, and it holds no jobs.
-    pub fn new(owner: ActorOwner, retention: Duration = Duration.hours(24 * 7)) -> Memory
+    pub fn new(scope: ConcurrentScope, retention: Duration = Duration.hours(24 * 7)) -> Memory
         Memory{
-            state: Actor.new(owner, State{next_id: 1, jobs: [], watchers: [], ticks: {}}),
+            state: Actor.new(scope, State{next_id: 1, jobs: [], watchers: [], ticks: {}}),
             retention:,
         }
     end
 
     /// Every job held, in the order they were enqueued.
     pub fn jobs(memory: Memory) -> List<StoredJob>
-        Actor.get(memory.state, fn state -> Ready(state.jobs)) |> Result.with_default([])
+        Actor.get(memory.state, fn state -> state.jobs) |> Result.with_default([])
     end
 end
 
@@ -140,7 +140,7 @@ impl JobStore for Memory
 
         (enqueued, wake) = try change(memory, fn state ->
             (enqueued, stored_state) = stored(state, job, now)
-            ((enqueued, woken(state, enqueued)), stored_state)
+            {reply: (enqueued, woken(state, enqueued)), new_state: stored_state}
         end)
 
         Iter.each(wake, fn w -> w())
@@ -273,17 +273,16 @@ impl JobStore for Memory
 
         change(memory, fn state ->
             kept = state.jobs |> Iter.filter(fn job -> not old(job)) |> Iter.to_list()
-            (Iter.count(state.jobs) - Iter.count(kept), {..state, jobs: kept})
+            {reply: Iter.count(state.jobs) - Iter.count(kept), new_state: {..state, jobs: kept}}
         end)
     end
 
-    fn watch(memory: Memory, owner: ActorOwner, wake: () -> Unit) -> Unit
-        _ = owner
-        _ = change(memory, fn state -> (Unit, {..state, watchers: old + [wake]}))
+    fn watch(memory: Memory, _scope: ConcurrentScope, wake: () -> Unit) -> Unit
+        _ = change(memory, fn state -> {reply: Unit, new_state: {..state, watchers: old + [wake]}})
     end
 
     fn last_tick(memory: Memory, schedule: String) -> Result<Option<Instant>, sql.Error>
-        change(memory, fn state -> (Map.get(state.ticks, schedule), state))
+        change(memory, fn state -> {reply: Map.get(state.ticks, schedule), new_state: state})
     end
 
     fn record_tick(
@@ -306,10 +305,10 @@ impl JobStore for Memory
             case job
                 Some(new_job) ->
                     (enqueued, stored_state) = stored(ticked, new_job, now)
-                    ((Some(enqueued), woken(ticked, enqueued)), stored_state)
+                    {reply: (Some(enqueued), woken(ticked, enqueued)), new_state: stored_state}
 
                 None ->
-                    ((None, []), ticked)
+                    {reply: (None, []), new_state: ticked}
             end
         end)
 
@@ -372,7 +371,7 @@ fn claimed(
     kinds:  List<String>,
     limit:  Int,
     lease:  Duration,
-) -> (List<Claimed>, State)
+) -> Change<List<Claimed>, State>
     picked =
         state.jobs
         |> Iter.filter(fn job ->
@@ -416,7 +415,7 @@ fn claimed(
         })
         |> Iter.to_list()
 
-    (claimed, {..state, jobs: updated})
+    {reply: claimed, new_state: {..state, jobs: updated}}
 end
 
 // Whether `stored` holds the unique key `key`.
@@ -433,10 +432,10 @@ end
 /// One job `run_queued` ran: its id, kind and arguments, and what its
 /// handler returned.
 pub struct Ran
-    id:     JobId
-    kind:   String
-    args:   Json
-    answer: Result<Unit, jobs.Failure>
+    id:      JobId
+    kind:    String
+    args:    Json
+    outcome: Result<Unit, jobs.Failure>
 end
 
 derive Equatable for Ran
@@ -464,7 +463,7 @@ derive Equatable for Ran
 //!         (ran, Iter.map(Memory.jobs(store), fn job -> job.state) |> Iter.to_list())
 //!     end
 //!
-//! assert Iter.map(ran, fn job -> job.answer) |> Iter.to_list() == [
+//! assert Iter.map(ran, fn job -> job.outcome) |> Iter.to_list() == [
 //!     Ok(Unit),
 //!     Err(jobs.Failure.Discard("not positive")),
 //! ]
@@ -507,7 +506,7 @@ fn run_due(
                 jobs.settle_for(claimed, answer, Instant.now()),
             )
 
-            ran = Ran{id: claimed.id, kind: claimed.kind, args: claimed.args, answer:}
+            ran = Ran{id: claimed.id, kind: claimed.kind, args: claimed.args, outcome: answer}
             run_due(store, by_kind, kinds, done + [ran])
 
         _ ->
@@ -1198,11 +1197,11 @@ fn id_of(JobId(n)) -> Int
     n
 end
 
-// Runs `step` on the store's state in its actor, and answers the first part
-// of its result: `Err(.Closed)` once the store's owner has ended. A step
-// that traps traps the caller.
-fn change<R>(memory: Memory, step: (State) -> (R, State)) -> Result<R, sql.Error>
-    Actor.get_and_update(memory.state, fn state -> Ready(step(state))) |> Result.map_err(closed)
+// Runs `step` on the store's state in its actor, and answers its answer:
+// `Err(.Closed)` once the store's scope has ended. A step that traps traps
+// the caller.
+fn change<R>(memory: Memory, step: (State) -> Change<R, State>) -> Result<R, sql.Error>
+    Actor.get_and_update(memory.state, change: step) |> Result.map_err(closed)
 end
 
 fn closed(error: actors.Error) -> sql.Error
@@ -1247,6 +1246,6 @@ fn change_where(
             |> Iter.map(fn job -> if matches(job) then edit(job) else job)
             |> Iter.to_list()
 
-        (Iter.count_by(state.jobs, matches), {..state, jobs: updated})
+        {reply: Iter.count_by(state.jobs, matches), new_state: {..state, jobs: updated}}
     end)
 end

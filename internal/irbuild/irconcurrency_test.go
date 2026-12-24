@@ -73,18 +73,22 @@ fn long_sleep() -> Result<Int, String>
   Ok(0)
 end
 
-fn main()
-  outcome = concurrent scope
+fn first() -> Result<Int, String>
+  n = concurrent scope
     short = Task.spawn(scope, fn -> short_fail())
     long = Task.spawn(scope, fn -> long_sleep())
     n = try Task.await(short)
     _ = try Task.await(long)
-    Ok(n)
+    n
   end
+  Ok(n)
+end
 
+fn main()
+  outcome = first()
   _ = dbg outcome
 end
-`, "dbg line 26: outcome = Err(\"boom\")\n"},
+`, "dbg line 30: outcome = Err(\"boom\")\n"},
 		{"concurrency.md:L243", `import
   std::tasks.Task
 end
@@ -101,7 +105,7 @@ fn main()
   results =
     [3, 2, 1]
     |> Iter.filter(active?)
-    |> Task.spawn_all(fetch_user, max_running: 8)
+    |> Task.map(fetch_user, max_running: 8)
     |> Iter.to_list()
   dbg results
 end
@@ -191,23 +195,27 @@ fn half(n: Int) -> Option<Int>
   if Int.remainder(n, 2) == 0 then Some(n / 2) else None
 end
 
-fn main()
-  outcome = concurrent scope
-    t = Task.spawn(scope, fn -> 21 * 2)
-    Task.outcome(t)
-  end
-  dbg outcome
-  found = concurrent scope
+fn both() -> Option<Int>
+  concurrent scope
     a = Task.spawn(scope, fn -> half(10))
     b = Task.spawn(scope, fn -> half(7))
     x = try Task.await(a)
     y = try Task.await(b)
     Some(x + y)
   end
+end
+
+fn main()
+  outcome = concurrent scope
+    t = Task.spawn(scope, fn -> 21 * 2)
+    Task.outcome(t)
+  end
+  dbg outcome
+  found = both()
   dbg found
   Unit
 end
-`, "dbg line 12: outcome = Completed(42)\ndbg line 20: found = None\n"},
+`, "dbg line 22: outcome = Completed(42)\ndbg line 24: found = None\n"},
 		{"a lambda batch body over a mapped sequence", `import std::tasks.Task
 
 fn main()
@@ -215,7 +223,7 @@ fn main()
   results =
     [1, 2, 3, 4]
     |> Iter.map(fn n -> n * 10)
-    |> Task.spawn_all(fn n -> n + offset, max_running: 2)
+    |> Task.map(fn n -> n + offset, max_running: 2)
     |> Iter.to_list()
   dbg results
   Unit

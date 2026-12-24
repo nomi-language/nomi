@@ -15,7 +15,7 @@ test "an ordinary named application exposes scoped fields"
           tag: String
         end
 
-        fn boot() -> Result<Settings, String>
+        fn boot(_startup: Startup) -> Result<Settings, String>
           Ok(Settings{tag: "base"})
         end
 
@@ -46,7 +46,7 @@ test "an anonymous application boots, and code that reads no field runs under it
           std::io
         end
 
-        fn boot() -> Result<{tag: String, port: Int}, String>
+        fn boot(_startup: Startup) -> Result<{tag: String, port: Int}, String>
           Ok({tag: "anonymous", port: 8080})
         end
 
@@ -66,7 +66,7 @@ test "an unavailable field is rejected"
           port: Int
         end
 
-        fn boot() -> Result<App, String>
+        fn boot(_startup: Startup) -> Result<App, String>
           Ok(App{port: 8080})
         end
 
@@ -79,25 +79,38 @@ test "an unavailable field is rejected"
     assert has_diagnostic?(diagnostics, "type 'App' has no member 'missing'")
 end
 
-test "boot takes no parameter but a Startup"
-    diagnostics = compiler.check(
-        """
-        struct App
-          port: Int
-        end
+test "boot takes one Startup, with no default, and nothing else"
+    subtests [
+        "",
+        "port: Int",
+        "scope: ConcurrentScope",
+        "startup: Startup, scope: ConcurrentScope",
+        "startup: Startup, port: Int",
+        "startup: Startup = make()",
+    ], params
+        diagnostics = compiler.check(
+            """
+            struct App
+              port: Int
+            end
 
-        fn boot(port: Int) -> Result<App, String>
-          Ok(App{port:})
-        end
+            fn boot(${params}) -> Result<App, String>
+              Ok(App{port: 1})
+            end
 
-        fn main() end
-        """
-    )
+            fn main() end
 
-    assert has_diagnostic?(
-        diagnostics,
-        "boot must be `fn boot() -> Result<App, E>` or `fn boot(startup: Startup) -> Result<App, E>`, taking no parameter or one Startup and returning the application struct in a Result",
-    )
+            fn make() -> Startup
+              unreachable "only the signature is read"
+            end
+            """
+        )
+
+        assert has_diagnostic?(
+            diagnostics,
+            "boot takes `startup: Startup` and returns the application struct in a Result: `fn boot(startup: Startup) -> Result<App, E>`",
+        )
+    end
 end
 
 test "field replacement preserves the declared field type"
@@ -111,7 +124,7 @@ test "field replacement preserves the declared field type"
           tag: String
         end
 
-        fn boot() -> Result<App, String>
+        fn boot(_startup: Startup) -> Result<App, String>
           Ok(App{tag: "base"})
         end
 
@@ -125,15 +138,36 @@ test "field replacement preserves the declared field type"
     assert has_diagnostic?(diagnostics, "`App.tag` replacement expects String, got Int")
 end
 
-test "boot takes at most one Startup"
+test "boot takes a Startup"
     diagnostics = compiler.check(
         """
         struct App
           port: Int
         end
 
-        fn boot(startup: Startup, _port: Int) -> Result<App, String>
-          Ok(App{port: Iter.count(startup.args)})
+        fn boot(startup: Startup) -> Result<App, String>
+          Ok(App{port: Iter.count(Startup.args(startup))})
+        end
+
+        fn main() end
+        """
+    )
+
+    assert diagnostics == []
+end
+
+test "a program cannot build a Startup or read its fields"
+    diagnostics = compiler.check(
+        """
+        struct App
+          port: Int
+        end
+
+        fn boot(startup: Startup) -> Result<App, String>
+          dbg startup.args
+          dbg Startup{args: []}
+          dbg Startup.new()
+          Ok(App{port: 1})
         end
 
         fn main() end
@@ -142,39 +176,16 @@ test "boot takes at most one Startup"
 
     assert has_diagnostic?(
         diagnostics,
-        "boot must be `fn boot() -> Result<App, E>` or `fn boot(startup: Startup) -> Result<App, E>`, taking no parameter or one Startup and returning the application struct in a Result",
-    )
-end
-
-test "boot may take no parameter, or a Startup with a default"
-    no_parameter = compiler.check(
-        """
-        struct App
-          port: Int
-        end
-
-        fn boot() -> Result<App, String>
-          Ok(App{port: 8080})
-        end
-
-        fn main() end
-        """
+        "cannot access field 'args' of opaque type 'Startup' outside `startup.nomi` — use an exported accessor",
     )
 
-    defaulted = compiler.check(
-        """
-        struct App
-          port: Int
-        end
-
-        fn boot(startup: Startup = Startup{}) -> Result<App, String>
-          Ok(App{port: Iter.count(startup.args)})
-        end
-
-        fn main() end
-        """
+    assert has_diagnostic?(
+        diagnostics,
+        "constructor of opaque type 'Startup' is private to `startup.nomi` — use an exported constructor function",
     )
 
-    assert no_parameter == []
-    assert defaulted == []
+    assert has_diagnostic?(
+        diagnostics,
+        "`Startup.new` builds a test's startup; a program receives its `Startup` in `boot`",
+    )
 end

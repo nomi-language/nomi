@@ -11,7 +11,7 @@ import (
 
 // bubbleThen is vclock.RunCase with then run inside the bubble after the
 // case's own cleanup has returned: what a task the case left running does
-// once the case has ended its supervisors and before the bubble does.
+// once the case has ended its program's scope and before the bubble does.
 func bubbleThen(then func()) func(body func() error, cleanup func()) error {
 	return func(body func() error, cleanup func()) error {
 		return vclock.RunCase(body, func() {
@@ -26,8 +26,8 @@ func bubbleThen(then func()) func(body func() error, cleanup func()) error {
 // it. Run by the next case, it would close a queue the first case's bubble
 // made from outside that bubble, waking its waiters there.
 func TestRunBubbled_AHookRegisteredAfterTheCleanupStaysInItsCase(t *testing.T) {
-	ResetSupervisors()
-	defer ResetSupervisors()
+	ResetProgram()
+	defer ResetProgram()
 
 	var lateClosed bool
 	err := RunBubbled(bubbleThen(func() {
@@ -54,8 +54,8 @@ func TestRunBubbled_AHookRegisteredAfterTheCleanupStaysInItsCase(t *testing.T) {
 // first. The wait here is on a channel made outside the bubble, which the
 // bubble's clock does not count as blocked, as a socket's is not.
 func TestRunBubbled_ABubbleWaitingOutsideIsTheLastCaseToStart(t *testing.T) {
-	ResetSupervisors()
-	defer ResetSupervisors()
+	ResetProgram()
+	defer ResetProgram()
 	defer func(grace time.Duration) { caseGrace = grace }(caseGrace)
 	caseGrace = 10 * time.Millisecond
 
@@ -97,8 +97,8 @@ func TestRunBubbled_ABubbleWaitingOutsideIsTheLastCaseToStart(t *testing.T) {
 // A bubble that ends within caseGrace of its case's time running out is the
 // case's result, and the next case starts.
 func TestRunBubbled_ABubbleThatEndsOnItsStopIsItsCasesResult(t *testing.T) {
-	ResetSupervisors()
-	defer ResetSupervisors()
+	ResetProgram()
+	defer ResetProgram()
 
 	stop := make(chan struct{})
 	close(stop)

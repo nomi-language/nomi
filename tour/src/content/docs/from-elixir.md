@@ -5,7 +5,7 @@ description: What carries over from Elixir to Nomi, what differs, and the same p
 
 Much of Elixir carries over: every value is immutable, `|>` pipes, `case`
 with pattern matching, `%{"a" => 1}` maps, `Map` and `Enum`-style functions
-called through their module, string interpolation, supervised tasks, and tests
+called through their module, string interpolation, background tasks, and tests
 beside the code. What differs most: Nomi is statically typed, so every
 `case` must cover every shape, failures are `Result` and `Option` values rather
 than `{:error, _}` tuples, there are no atoms, and a task has no mailbox of
@@ -29,7 +29,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `cond do`, `if .. do` | `case` alone on its line for `cond`, and `if .. then` .. `else` .. `end` for `if`. Without `else`, Elixir's gives `nil` when the condition fails; Nomi's is a statement with no value, and its branch must be `Unit` or leave. Nothing stands in for `nil` there: Elixir's `if c, do: x` is `if c then Some(x) else None`. |
 | `7 / 2` is `3.5`; `div(7, 2)`, `rem(-7, 3)` | `/` on two `Int`s is `div`: `7 / 2` is `3`, truncated toward zero. `rem` is `Int.remainder`: `Int.remainder(-7, 3)` is `-1`, and Elixir's `Integer.mod` is `Int.modulo`. Convert an operand with `Int.to_float` for a `Float` result. The divisor must be a `NonZeroInt`: a literal other than 0 is one, and so is `d` after `if d == 0 then return ..`. |
 | `Task.async(fn -> .. end)`, `Task.await(t)` | `Task.spawn(scope, fn -> ..)` and `Task.await(t)` inside a `concurrent scope` ... `end` block, which waits for its tasks |
-| `Task.async_stream(xs, f, max_concurrency: 8)` | `Task.spawn_all(xs, f, max_running: 8)`, a lazy stage that yields the results in order as they are read, or as they finish with `ordered: False`. `Task.spawn_all_ok` stops at the first `Err` and cancels the rest. `max_running` has no default. |
+| `Task.async_stream(xs, f, max_concurrency: 8)` | `Task.map(xs, f, max_running: 8)`, a lazy stage that yields the results in order as they are read, or as they finish with `ordered: False`. `Task.map_ok` stops at the first `Err` and cancels the rest. `max_running` has no default. |
 | `send(pid, msg)`, `receive do .. end` | `Actor.send(actor, change)`: an actor's messages are functions, which it runs on its state one at a time, in the order they arrived. A task that produces values for another is a `Stream` (`std::streams`). |
 | `File.open(path, fn file -> .. end)` | `defer Reader.close_quietly(r)` on the line after opening; it runs when its block ends, and the checker requires it for a resource |
 
@@ -45,13 +45,13 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `def`, `defp` | `pub fn`, `private fn`. Between them, an unmarked `fn` is seen by every file of its project and by no other project, a level Elixir lacks |
 | `defprotocol Speak`, `defimpl Speak, for: Dog` | `interface Speak`, `impl Speak for Dog` |
 | `alias MyApp.Db.Posts`, then `Posts.find(1)` | `import db::posts`, then `posts.find(1)`: a file is used by its path's last part. `import db` imports the directory, and `db::posts.find(1)` reaches the file through it. |
-| `Supervisor`, `Task.Supervisor` | `Supervisor.new` for actors and `TaskPool.new` for tasks, in `boot`. `Task.spawn(App.pool, fn -> ...)` starts a task, and a pool's `max_running` limits how many run at once. |
-| `Task.yield_many(tasks, timeout)`, or racing tasks | `timer.with_timeout(timeout, f)`, `Err(TimedOut)` when the time runs out, and `Task.spawn_all(xs, f, max_running: 8, ordered: False) \|> Iter.first()`, the first call to finish. Both cancel what is still running. |
-| `Agent.start_link(fn -> 0 end)`, `Agent.update`, `Agent.get` | `Actor.new(supervisor, 0)` in `boot`, `Actor.update`, `Actor.get`, from `std::actors`. The owner is an argument, a supervisor or a block's `scope`, not the calling process. |
+| `Supervisor`, `Task.Supervisor` | `Startup.scope(startup)` in `boot` is the program's scope, for actors and tasks alike. `Task.spawn(App.scope, fn -> ...)` starts a task on it. Nothing restarts a task that crashed: the crash is reported and the program goes on. An actor keeps its state when a change crashes, and `timer.every` goes on to its next run. |
+| `Task.yield_many(tasks, timeout)`, or racing tasks | `timer.with_timeout(timeout, f)`, `Err(TimedOut)` when the time runs out, and `Task.map(xs, f, max_running: 8, ordered: False) \|> Iter.first()`, the first call to finish. Both cancel what is still running. |
+| `Agent.start_link(fn -> 0 end)`, `Agent.update`, `Agent.get` | `Actor.new(scope, 0)` in `boot`, `Actor.update`, `Actor.get`, from `std::actors`. The scope is an argument, the program's or a block's, not the calling process. |
 | `GenServer` with client functions, `call`, `cast` and `terminate` | An `Actor` inside an opaque type, with a function for each thing a caller can do: `Actor.get_and_update` where it would `call`, `Actor.send` where it would `cast`. `Actor.new`'s `on_stop:` function gets the last state. See [Shared State](/shared-state/). |
-| `GenServer` that replies later (`:noreply`, then `GenServer.reply`) | The function given to `Actor.get`, `Actor.update` or `Actor.get_and_update` returns `Wait` until it has an answer, then `Ready(...)`: [Waiting until it's ready](/shared-state/#waiting-until-its-ready) |
-| `init` with `self()`, `Process.send_after(self(), msg, ms)` | `Actor.new(owner, initial_state, on_start: fn me -> ...)`, which runs at each start, and `Actor.send_after(me, delay, change)` |
-| The application callback, `start/2`, which starts the supervision tree; settings read with `Application.get_env` | `fn boot() -> Result<App, String>` builds an `App` struct, and makes any supervisors and task pools, before `main` runs. Any function reads a field as `App.repo`. A test replaces one with `with App.repo = ..`. See [App Fields](/app-fields/). |
+| `GenServer` that replies later (`:noreply`, then `GenServer.reply`) | The function given to `Actor.wait` returns `Wait` until it has an answer, then `Ready({reply: ..., new_state: ...})`: [Waiting until it's ready](/shared-state/#waiting-until-its-ready) |
+| `init` with `self()`, `Process.send_after(self(), msg, ms)` | `Actor.new(scope, initial_state, on_start: fn me -> ...)`, which runs once, before the first message, and `Actor.send_after(me, delay, change)` |
+| The application callback, `start/2`, which starts the supervision tree; settings read with `Application.get_env` | `fn boot(startup: Startup) -> Result<App, String>` builds an `App` struct, and starts any actors on the scope, before `main` runs. Any function reads a field as `App.repo`. A test replaces one with `with App.repo = ..`. See [App Fields](/app-fields/). |
 | `ExUnit` | `test "name"` ... `end` |
 | Phoenix's `get "/users/:id", UserController, :show`, with `%{"id" => id}` a string | `Route.to_with("GET /users/{id}", show)` with `fn show(Request, user: {id: Int}) -> Response`. The handler gets `user.id` already parsed, `/users/ann` gets a 404, and the pattern is checked when the program is. See [HTTP](/http/#handlers-and-routes) and [Frontends](/frontends/). |
 

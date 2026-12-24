@@ -222,7 +222,7 @@ fn main()
 end
 
 group "entry"
-    boot boot(Startup{})
+    boot boot(Startup.new())
 
     test "in the entry"
         assert greet("bo") == "hi bo"
@@ -233,7 +233,7 @@ end
 import main
 
 group "greeting"
-    boot main.boot(Startup{})
+    boot main.boot(Startup.new())
 
     test "booted from the entry"
         assert main.greet("cy") == "hi cy"

@@ -890,6 +890,35 @@ func TestHover_DestructureParamCallSiteInstantiated(t *testing.T) {
 	}
 }
 
+// A call-site hover on a generic fn shows each parameter's default, as the
+// definition's hover does, so a reader sees which arguments may be left out.
+func TestHover_GenericCallSiteShowsDefaults(t *testing.T) {
+	src := "fn pick<T>(x: T, limit: Int = 10, loud: Bool = False) -> T\n    x\nend\n" +
+		"fn main()\n    pick(\"a\")\nend"
+	tokens := lexer.Lex(src)
+	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes = ast.LowerTypeBodies(nodes)
+	file := buildFile(nodes)
+	analysis.BuildTypes(file, nodes)
+	analysis.CheckTypes(file, nodes)
+
+	var callSym *analysis.Symbol
+	for pos, sym := range file.References {
+		if sym.Name == "pick" && pos.Line == 5 {
+			callSym = sym
+			break
+		}
+	}
+	if callSym == nil {
+		t.Fatal("expected reference to pick on line 5")
+	}
+	result := renderHover(callSym)
+	expected := "```nomi\nfn pick(x: String, limit: Int = 10, loud: Bool = False) -> String\n```"
+	if result != expected {
+		t.Errorf("got:\n%s\n\nexpected:\n%s", result, expected)
+	}
+}
+
 func TestHover_GenericCallSiteShowsInstantiatedType(t *testing.T) {
 	src := `fn identity<T>(x: T) -> T
     x
@@ -2125,7 +2154,7 @@ struct AppEnv
   logger: Logger
 end
 
-fn boot() -> Result<AppEnv, String>
+fn boot(_startup: Startup) -> Result<AppEnv, String>
   Ok(AppEnv{logger: Stdout})
 end
 

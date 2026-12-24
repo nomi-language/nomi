@@ -613,20 +613,19 @@ type storedReport struct {
 }
 
 // storedReduced is what the program's reductions over bodies report in one
-// file: its boot-only calls, its cyclic `once` bindings, its
-// application-field roots and its unused whole-file imports.
+// file: its cyclic `once` bindings, its application-field roots and its unused whole-file imports.
 type storedReduced struct {
-	Boot, Once, App, Imports []TypeError
+	Once, App, Imports []TypeError
 }
 
 // count is how many diagnostics d holds.
 func (d storedReduced) count() int {
-	return len(d.Boot) + len(d.Once) + len(d.App) + len(d.Imports)
+	return len(d.Once) + len(d.App) + len(d.Imports)
 }
 
 // of answers what r reports in the file with key.
 func (r *Reductions) of(key string) storedReduced {
-	return storedReduced{Boot: r.Boot[key], Once: r.Once[key], App: r.AppRoots[key], Imports: r.ImplImports[key]}
+	return storedReduced{Once: r.Once[key], App: r.AppRoots[key], Imports: r.ImplImports[key]}
 }
 
 // reductions answers what the reductions report in r's file, none for a
@@ -699,14 +698,12 @@ func storedDocumentErrors(c *FileCheck, entry bool, entryOwn int, red storedRedu
 		errs = append(errs, c.Check...)
 		errs = append(errs, red.App...)
 		errs = append(errs, c.EntryChecks...)
-		errs = append(errs, red.Boot...)
 		errs = append(errs, red.Once...)
 		errs = append(errs, red.Imports...)
 		errs = append(errs, c.FrontEnd...)
 	} else {
 		errs = append(errs, c.Check...)
 		errs = append(errs, red.App...)
-		errs = append(errs, red.Boot...)
 		errs = append(errs, red.Once...)
 		errs = append(errs, CheckTaskLifetime(fa, own)...)
 		errs = append(errs, red.Imports...)

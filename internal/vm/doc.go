@@ -438,8 +438,8 @@
 // function value the builder makes to
 // call the program's impl functions on a caller's behalf (an Iter view's
 // `each_while?`, a comparator) keeps nothing, and its calls run under the
-// caller's fields as a dispatched call's do. A supervised task starts from
-// its body's kept fields and runs the body under them (supervisedOn).
+// caller's fields as a dispatched call's do. A background task starts from
+// its body's kept fields and runs the body under them.
 //
 // # Iteration
 //
@@ -639,6 +639,19 @@
 // once the context it was registered under has ended runs on
 // rt.Unstoppable's frame, shielded from that stop until its final stop
 // (rt package doc, "Cleanups after a stop").
+//
+// A `concurrent` block runs in the frame of the function around it, and its
+// end is a deferred call too: the builder registers "concurrent.end" as the
+// block opens (openBlockHost), so a `return`, a `try`, a loop's jump and the
+// block's own last statement all run it where they run the block's `defer`s,
+// after them. closeBlockHost waits for the block's tasks and closes its scope.
+// What it fails with is the block's failure and not a cleanup's, so it is the
+// exit's outcome, unwrapped (pendingDefer.block). When the activation is
+// failing by a trap or unwinding, its tasks are only canceled and waited for
+// (scopeValue.failed). A failed assertion or `try` that ends a test case is
+// neither (endsCase), so the block's actors and streams close as at its end.
+// A boot's return runs its blocks' ends and leaves its own `defer`s, the
+// app's cleanup, for later (closeBlocks).
 //
 // # The fault edge
 //

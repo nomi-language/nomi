@@ -93,8 +93,8 @@ func (bl *irScalarBuilder) explicitReturn(ret *ast.Return) (kind, bool) {
 // It always agrees, so a disagreement panics:
 //
 //   - The builder sets returnKind where it is built: a declared result, a
-//     fold callback's accumulator, a lambda's or a `concurrent` body's
-//     result as the checker's records give it.
+//     fold callback's accumulator, a lambda's result as the checker's
+//     records give it.
 //   - A value is lowered at returnKind (lowerWant, whose kind is then
 //     returnKind). An Infallible value (`return todo`) answers nothing: its
 //     trap ends the path before it returns, so its callers end the block

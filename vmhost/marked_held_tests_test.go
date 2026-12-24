@@ -155,7 +155,7 @@ test "area"
 end
 
 group "booted"
-    boot main.boot(Startup{})
+    boot main.boot(Startup.new())
 
     test "the app's size"
         assert area(main.App.size) == 9

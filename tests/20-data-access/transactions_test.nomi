@@ -1,6 +1,5 @@
 import
     std::actors.Actor
-    std::actors.Turn.Ready
     std::fs
     std::sql.{self, Conn, Dialect, Row, Sql, Statement, Value}
     std::sql::testing.{self, Fake}
@@ -30,8 +29,6 @@ test "the fake records every statement and answers with no rows"
 
         assert Conn.ping(fake) == Ok(Unit)
         assert Conn.dialect(fake) == Dialect.Other("fake")
-
-        Ok(Unit)
     end
 end
 
@@ -64,8 +61,6 @@ test "a fake answers each statement with the function it was given"
 
         // A statement the answer refused took no effect.
         assert Fake.committed(fake) == [Sql"SELECT name FROM users"]
-
-        Ok(Unit)
     end
 end
 
@@ -80,11 +75,11 @@ test "each_row stops when the callback answers False"
 
             result = Conn.each_row(fake, Sql"SELECT n", fn row ->
                 n = Row.get<Int>(row, "n") |> Result.with_default(0)
-                _ = Actor.update(seen, fn list -> Ready(list + [n]))
+                _ = Actor.update(seen, fn list -> list + [n])
                 n < 2
             end)
 
-            (result, Actor.get(seen, fn ns -> Ready(ns)))
+            (result, Actor.get(seen, fn ns -> ns))
         end
 
     assert result == Ok(Unit)
@@ -111,8 +106,6 @@ test "a transaction commits when its body returns Ok"
         ]
 
         assert names(Fake.committed(fake)) == [Value.Text("Ada"), Value.Text("Grace")]
-
-        Ok(Unit)
     end
 end
 
@@ -128,8 +121,6 @@ test "a transaction rolls back when its body returns Err, and answers that Err"
         assert answer == Err(sql.Error.Timeout)
         assert Fake.log(fake) == ["BEGIN", "INSERT INTO users (name) VALUES (?1)", "ROLLBACK"]
         assert Fake.committed(fake) == []
-
-        Ok(Unit)
     end
 end
 
@@ -200,8 +191,6 @@ test "a transaction inside a transaction is a savepoint"
 
         // Only the failed savepoints' writes are gone.
         assert names(Fake.committed(fake)) == [Value.Text("Ada"), Value.Text("Grace")]
-
-        Ok(Unit)
     end
 end
 
@@ -217,8 +206,6 @@ test "a savepoint committed inside a transaction rolled back is rolled back with
 
         assert answer == Err(sql.Error.Timeout)
         assert Fake.committed(fake) == []
-
-        Ok(Unit)
     end
 end
 
@@ -229,8 +216,6 @@ test "a transaction's Conn kept after its body returns refuses statements and tr
         assert insert(tx, "Ada") == Err(sql.Error.Finished)
         assert Conn.transaction(tx, fn sp -> insert(sp, "Grace")) == Err(sql.Error.Finished)
         assert Fake.log(fake) == ["BEGIN", "COMMIT"]
-
-        Ok(Unit)
     end
 end
 
@@ -239,8 +224,6 @@ test "the fake passes the conformance suite"
         assert testing.conformance(fn ->
             Ok(Fake.new(scope, answer: testing.conformance_answer))
         end) == []
-
-        Ok(Unit)
     end
 end
 
@@ -261,14 +244,14 @@ test "the suite closes every connection it opens"
             open =
                 fn ->
                     fake = Fake.new(scope, answer: testing.conformance_answer)
-                    _ = Actor.update(opened, fn fakes -> Ready(fakes + [fake]))
+                    _ = Actor.update(opened, fn fakes -> fakes + [fake])
                     Ok(fake)
                 end
 
             failures = testing.conformance(open)
 
             closed =
-                Actor.get(opened, fn fakes -> Ready(fakes))
+                Actor.get(opened, fn fakes -> fakes)
                 |> Result.map(fn fakes -> Iter.map(fakes, Fake.closed?) |> Iter.to_list())
 
             (failures, closed)
@@ -350,8 +333,6 @@ test "the suite names each rule a broken driver breaks"
 
         assert Some(first) = Iter.first(failures)
         assert "${first}" == "a transaction rolls back on Err: expected the rows [], found [1]"
-
-        Ok(Unit)
     end
 end
 
@@ -419,8 +400,6 @@ test "the suite names the close rules a driver that never closes breaks"
         assert Some(first) = Iter.first(failures)
 
         assert "${first}" == "every operation after close is Closed: the connection's ping answered Ok, not Closed"
-
-        Ok(Unit)
     end
 end
 
@@ -447,11 +426,11 @@ test "close ends every transaction, refuses everything after, and a second close
         handles: Actor<List<Conn>> = Actor.new(scope, [])
 
         answer = Conn.transaction(fake, fn tx ->
-            _ = Actor.update(handles, fn conns -> Ready(conns + [tx]))
+            _ = Actor.update(handles, fn conns -> conns + [tx])
             try insert(tx, "Grace")
 
             Conn.transaction(tx, fn sp ->
-                _ = Actor.update(handles, fn conns -> Ready(conns + [sp]))
+                _ = Actor.update(handles, fn conns -> conns + [sp])
                 Conn.close(fake)
             end)
         end)
@@ -460,7 +439,7 @@ test "close ends every transaction, refuses everything after, and a second close
         assert answer == Err(sql.Error.Closed)
         assert Conn.close(fake) == Ok(Unit)
         assert Fake.closed?(fake)
-        assert Ok([tx, sp]) = Actor.get(handles, fn conns -> Ready(conns))
+        assert Ok([tx, sp]) = Actor.get(handles, fn conns -> conns)
 
         // The open transaction's write is gone; the committed one stays.
         assert names(Fake.committed(fake)) == [Value.Text("Ada")]
@@ -478,8 +457,6 @@ test "close ends every transaction, refuses everything after, and a second close
             "SAVEPOINT sp1",
             "CLOSE",
         ]
-
-        Ok(Unit)
     end
 end
 
@@ -497,8 +474,6 @@ test "closing a transaction closes its connection"
         assert Conn.ping(fake) == Err(sql.Error.Closed)
         assert Fake.committed(fake) == []
         assert Fake.log(fake) == ["BEGIN", "INSERT INTO users (name) VALUES (?1)", "CLOSE"]
-
-        Ok(Unit)
     end
 end
 
@@ -508,8 +483,6 @@ test "a closed connection's transaction answers Closed"
         assert Conn.close(fake) == Ok(Unit)
         assert Conn.transaction(fake, fn tx -> insert(tx, "Ada")) == Err(sql.Error.Closed)
         assert Fake.log(fake) == ["CLOSE"]
-
-        Ok(Unit)
     end
 end
 
@@ -532,8 +505,6 @@ test "a deferred close_quietly closes the connection on Ok and on Err"
         failed = Fake.new(scope)
         assert add_then(failed, Err(sql.Error.Timeout)) == Err(sql.Error.Timeout)
         assert Fake.log(failed) == ["INSERT INTO users (name) VALUES (?1)", "CLOSE"]
-
-        Ok(Unit)
     end
 end
 
@@ -577,8 +548,6 @@ test "a transaction commits before the deferred close"
         ]
 
         assert names(Fake.committed(fake)) == [Value.Text("Ada")]
-
-        Ok(Unit)
     end
 end
 
@@ -589,7 +558,6 @@ test "a new fake is open and has run nothing"
         assert Conn.ping(fake) == Ok(Unit)
         assert insert(fake, "Ada") == Ok(Unit)
         refute Fake.closed?(fake)
-        Ok(Unit)
     end
 end
 

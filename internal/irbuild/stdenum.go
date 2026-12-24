@@ -184,8 +184,7 @@ const (
 	// payloads is a slice and types.go's struct-variant path reads all of them),
 	// but a second field is a second slot and a second dedup decision, and the
 	// only declaration reaching THIS form wants one. payloadStructFields below
-	// is the wider form; this one stays as it is because its members declare no
-	// default and gain nothing from the wider machinery.
+	// is the wider form.
 	payloadStructScalar
 	// payloadStdStruct carries one positional payload of a std RECORD STRUCT
 	// row, the stdStructSpecs index `ref` names: `Decode Json.DecodeError`.
@@ -193,35 +192,18 @@ const (
 	// tables' builds never wait on each other; the shell is `rtDeclared`,
 	// which is what makes the payload package-neutral.
 	payloadStdStruct
-	// payloadStructFields carries N NAMED fields whose types need not be
-	// scalars and which MAY carry defaults — the
-	// `Exponential {max_restarts: Int = 10, max_elapsed: Duration = …}` shape.
+	// payloadStructFields carries N named fields, `Reset {path: String, code:
+	// Int}`, each a scalar or an opaque std newtype. A newtype field states an
+	// `opaqueSpecs` INDEX rather than a kind for the reason `ref` is one: a
+	// `kind` in this table's initializer would call `opaqueKind`, and a row
+	// holding a function reference is what stdEnumPayloadForm's own header
+	// says produced an initialization cycle.
 	//
-	// THREE THINGS payloadStructScalar refuses and this form admits, each a
-	// separate decision:
-	//
-	//  1. MORE THAN ONE FIELD, which is the widening payloadStructScalar's own
-	//     note invited and which costs only a loop.
-	//  2. A NON-SCALAR FIELD TYPE. `max_elapsed: Duration` is an opaque std
-	//     newtype, so the field states an `opaqueSpecs` INDEX rather than a
-	//     kind. An index rather than a kind value for the reason `ref` is one:
-	//     a `kind` in this table's initializer would call `opaqueKind`, and a
-	//     row holding a function reference is what stdEnumPayloadForm's own
-	//     header says produced an initialization cycle.
-	//  3. A DEFAULT, which payloadStructScalar rejects outright with a stated
-	//     reason — "a default is Nomi source belonging to the declaring module,
-	//     and a shared def has no gen to lower it in". THAT REASON IS CORRECT
-	//     AND THIS FORM DOES NOT WEAKEN IT: the default here is an rt constant
-	//     stated in the spec (`deflt`), lowered nowhere, so no gen is asked to
-	//     lower std's Nomi source. What the spec then owes is that the two
-	//     encodings agree, and TestBackoffDefaultsMatchTheStdDeclaration reads
-	//     std's declared default text and rt's constant and holds them equal —
-	//     the same standard TestStdEnumTagsMatchRT applies to the tag numbering.
-	//
-	// The shape check is correspondingly stricter than the others: field COUNT,
-	// field NAMES in order, each annotation, and the PRESENCE of a default
-	// exactly where the spec says there is one. A std edit that added a third
-	// field, renamed one, or dropped a default produces NO ANCHOR.
+	// The shape check holds the field COUNT, field NAMES in order, each
+	// annotation, and the absence of a default, which is Nomi source
+	// belonging to the declaring module that a shared def has no gen to lower
+	// in. A std edit that added a field, renamed one, or gave one a default
+	// produces NO ANCHOR.
 	payloadStructFields
 )
 
@@ -230,7 +212,7 @@ const (
 // `nomi` is what the declaration spells and what a pattern binds; `field` is
 // the name of goType's field for it, which keys the field's slot in
 // stdEnumDefs. Two names rather than one derived from the other, for
-// structScalarVariant's reason: deriving `MaxRestarts` from `max_restarts`
+// structScalarVariant's reason: deriving `Path` from `path`
 // would be a naming rule this package would then own, and rt's struct is
 // hand-written.
 type stdEnumFieldSpec struct {
@@ -240,17 +222,11 @@ type stdEnumFieldSpec struct {
 	// kindInvalid when `opaque` names the type instead.
 	scalar kind
 	// opaque is the opaqueSpecs INDEX of a std newtype field, or -1. See
-	// payloadStructFields' point 2 for why an index rather than a kind.
+	// payloadStructFields for why an index rather than a kind.
 	opaque int
 	// decl is the field's type as std's declaration writes it (typeText): the
 	// scalar's own name, or the std newtype's.
 	decl string
-	// deflt is the value that fills this field when a literal omits it, an rt
-	// constant, or nil for a field with no default. An Int, or the Int a
-	// wrapping distinct such as Duration holds. Its agreement with std's
-	// declared default is a test's job
-	// (TestBackoffDefaultsMatchTheStdDeclaration).
-	deflt *int64
 }
 
 // fieldKind is the kind this field holds.
@@ -337,20 +313,19 @@ func structFieldsVariant(name string, fields ...stdEnumFieldSpec) stdEnumVariant
 }
 
 // scalarField and opaqueField are the two field shapes structFieldsVariant
-// admits. `deflt` is nil for a field with no default. A scalar field is
-// spelled as scalarVariant's payload is.
-func scalarField(nomi, goField string, k kind, deflt *int64) stdEnumFieldSpec {
-	return stdEnumFieldSpec{nomi: nomi, field: goField, scalar: k, decl: k.nomi(), opaque: -1, deflt: deflt}
+// admits. A scalar field is spelled as scalarVariant's payload is.
+func scalarField(nomi, goField string, k kind) stdEnumFieldSpec {
+	return stdEnumFieldSpec{nomi: nomi, field: goField, scalar: k, decl: k.nomi(), opaque: -1}
 }
 
 // opaqueField names a std newtype by its opaqueSpecs INDEX and by the Nomi
 // spelling the declaration must use. The index decides the KIND and the
 // spelling is what the shape check holds std's annotation to;
 // TestStdSpecSpellingsAreTheirKinds holds the two together.
-func opaqueField(nomi, goField string, opaqueIdx int, decl string, deflt *int64) stdEnumFieldSpec {
+func opaqueField(nomi, goField string, opaqueIdx int, decl string) stdEnumFieldSpec {
 	return stdEnumFieldSpec{
 		nomi: nomi, field: goField, scalar: kindInvalid,
-		opaque: opaqueIdx, decl: decl, deflt: deflt,
+		opaque: opaqueIdx, decl: decl,
 	}
 }
 
@@ -441,22 +416,7 @@ func (v *stdEnumVariantSpec) declaredStructShapeOK(fields []ast.StructField) boo
 
 // declaredStructFieldsOK reports whether std's N-FIELD variant declaration is
 // the one this spec describes: the same fields, in the same order, with the
-// same names, the same annotations, and a default present at exactly the
-// positions the spec says have one.
-//
-// THE DEFAULT'S PRESENCE IS CHECKED IN BOTH DIRECTIONS, and that asymmetry with
-// declaredStructShapeOK above is the point. That one rejects a default outright
-// because it has nowhere to put it; this one has somewhere (the spec's
-// `deflt` value), so what it must detect is disagreement: a std edit that
-// dropped `= 10` would make `Backoff.Exponential{}` a program the front end
-// rejects while this builder still filled a value, and one that added a
-// default to a field the spec holds as required would make the front end and
-// this builder accept different programs.
-//
-// It does not check the default's value, because the declaration's default is
-// Nomi source and the spec's is an rt constant. That agreement is
-// TestBackoffDefaultsMatchTheStdDeclaration's, which can read both and compare
-// them; here there is only a `!= nil`.
+// same names, the same annotations, and no default.
 func (v *stdEnumVariantSpec) declaredStructFieldsOK(fields []ast.StructField) bool {
 	if v.form != payloadStructFields || len(fields) != len(v.fields) {
 		return false
@@ -466,7 +426,7 @@ func (v *stdEnumVariantSpec) declaredStructFieldsOK(fields []ast.StructField) bo
 		if got.Name != want.nomi {
 			return false
 		}
-		if (got.Default != nil) != (want.deflt != nil) {
+		if got.Default != nil {
 			return false
 		}
 		if typeText(got.TypeAnnotation) != want.decl {
@@ -637,16 +597,16 @@ var stdEnumSpecs = []stdEnumSpec{{
 		structScalarVariant("IsADirectory", "path", "Path", kindString),
 		structScalarVariant("DirectoryNotEmpty", "path", "Path", kindString),
 		structFieldsVariant("InvalidPath",
-			scalarField("path", "Path", kindString, nil),
-			scalarField("reason", "Reason", kindString, nil),
+			scalarField("path", "Path", kindString),
+			scalarField("reason", "Reason", kindString),
 		),
 		structFieldsVariant("InvalidText",
-			scalarField("path", "Path", kindString, nil),
-			scalarField("offset", "Offset", kindInt, nil),
+			scalarField("path", "Path", kindString),
+			scalarField("offset", "Offset", kindInt),
 		),
 		structFieldsVariant("Corrupt",
-			scalarField("path", "Path", kindString, nil),
-			scalarField("reason", "Reason", kindString, nil),
+			scalarField("path", "Path", kindString),
+			scalarField("reason", "Reason", kindString),
 		),
 		structScalarVariant("Truncated", "path", "Path", kindString),
 		structScalarVariant("NoSpace", "path", "Path", kindString),
@@ -657,65 +617,13 @@ var stdEnumSpecs = []stdEnumSpec{{
 		structScalarVariant("Reset", "path", "Path", kindString),
 		bareVariant("TimedOut"),
 		structFieldsVariant("Unsupported",
-			scalarField("operation", "Operation", kindString, nil),
-			scalarField("target", "Target", kindString, nil),
+			scalarField("operation", "Operation", kindString),
+			scalarField("target", "Target", kindString),
 		),
 		structFieldsVariant("Other",
-			scalarField("operation", "Operation", kindString, nil),
-			scalarField("path", "Path", kindString, nil),
-			scalarField("code", "Code", kindString, nil),
-		),
-	},
-}, {
-	// std/supervisors' `Restart`: whether a stopped supervised task runs again.
-	// Three bare variants, so this row is the same shape as Direction's and
-	// exercises no new machinery.
-	//
-	// After the rows above, for the reason the Json row states: rows name each
-	// other POSITIONALLY and inserting mid-table repoints every index silently.
-	//
-	// Reached from 16-concurrency/message_loop/message_loop_test.nomi as
-	// `Restart.Permanent`. The row makes the value nameable; supervision itself
-	// is `Supervisor`'s. See rt/restart.go.
-	origin:   "std/supervisors",
-	nomi:     "Restart",
-	goType:   reflect.TypeFor[rt.Restart](),
-	tagField: "Tag",
-	variants: []stdEnumVariantSpec{
-		bareVariant("Temporary"), bareVariant("Transient"), bareVariant("Permanent"),
-	},
-}, {
-	// std/supervisors' `GiveUp`: what happens at the moment the runtime decides
-	// a task will not run again. Two bare variants.
-	//
-	// After the rows above, for the reason the Json row states. It is a
-	// PARAMETER of `Supervisor.new` (`on_give_up: GiveUp = .Report`), so without
-	// it that signature does not project, whatever the call spells: a signature
-	// is refused by its WIDEST parameter, not by the arguments a caller passes.
-	origin:   "std/supervisors",
-	nomi:     "GiveUp",
-	goType:   reflect.TypeFor[rt.GiveUp](),
-	tagField: "Tag",
-	variants: []stdEnumVariantSpec{bareVariant("Report"), bareVariant("Exit")},
-}, {
-	// std/supervisors' `Backoff`: WHEN a stopped task runs again and how many
-	// times, which is a separate question from Restart's WHETHER.
-	//
-	// `Exponential` is a struct-shaped variant of TWO named fields carrying
-	// DEFAULTS, represented through payloadStructFields with a non-scalar field
-	// type and each default stated as an rt constant.
-	//
-	// `backoff: Backoff = .Exponential{}` is a PARAMETER of `Supervisor.new`, so
-	// without this row that signature refuses for every caller, including one
-	// that never spells a schedule.
-	origin:   "std/supervisors",
-	nomi:     "Backoff",
-	goType:   reflect.TypeFor[rt.Backoff](),
-	tagField: "Tag",
-	variants: []stdEnumVariantSpec{
-		structFieldsVariant("Exponential",
-			scalarField("max_restarts", "MaxRestarts", kindInt, new(int64(rt.BackoffDefaultMaxRestarts))),
-			opaqueField("max_elapsed", "MaxElapsed", opaqueDuration, "Duration", new(int64(rt.BackoffDefaultMaxElapsed))),
+			scalarField("operation", "Operation", kindString),
+			scalarField("path", "Path", kindString),
+			scalarField("code", "Code", kindString),
 		),
 	},
 }, {
@@ -763,12 +671,12 @@ var stdEnumSpecs = []stdEnumSpec{{
 	tagField: "Tag",
 	variants: []stdEnumVariantSpec{
 		structFieldsVariant("Unreachable",
-			opaqueField("locale", "Locale", opaqueLocale, "Locale", nil),
-			scalarField("reason", "Reason", kindString, nil),
+			opaqueField("locale", "Locale", opaqueLocale, "Locale"),
+			scalarField("reason", "Reason", kindString),
 		),
 		structFieldsVariant("Unreadable",
-			opaqueField("locale", "Locale", opaqueLocale, "Locale", nil),
-			scalarField("reason", "Reason", kindString, nil),
+			opaqueField("locale", "Locale", opaqueLocale, "Locale"),
+			scalarField("reason", "Reason", kindString),
 		),
 	},
 }, {
@@ -797,15 +705,15 @@ var stdEnumSpecs = []stdEnumSpec{{
 	variants: []stdEnumVariantSpec{
 		bareVariant("Empty"),
 		structFieldsVariant("Unexpected",
-			scalarField("at", "At", kindInt, nil),
-			scalarField("text", "Text", kindString, nil),
+			scalarField("at", "At", kindInt),
+			scalarField("text", "Text", kindString),
 		),
 		structScalarVariant("Grouping", "at", "At", kindInt),
 		bareVariant("OutOfRange"),
 		structScalarVariant("TooManyFractionDigits", "max", "Max", kindInt),
 		structFieldsVariant("WrongCurrency",
-			opaqueField("expected", "Expected", opaqueCurrency, "Currency", nil),
-			scalarField("found", "Found", kindString, nil),
+			opaqueField("expected", "Expected", opaqueCurrency, "Currency"),
+			scalarField("found", "Found", kindString),
 		),
 	},
 }, {
@@ -1044,7 +952,7 @@ var stdEnumDefs = sync.OnceValue(func() []*typeDef {
 						d.slots = append(d.slots, slotDef{k: f.fieldKind()})
 						slotOf[f.field] = slot
 					}
-					ps = append(ps, payload{nomi: f.nomi, k: f.fieldKind(), stdDeflt: f.deflt, slot: slot})
+					ps = append(ps, payload{nomi: f.nomi, k: f.fieldKind(), slot: slot})
 				}
 				d.variants = append(d.variants, variantDef{
 					nomi: v.nomi, tag: j + 1, kind: "struct", payloads: ps,

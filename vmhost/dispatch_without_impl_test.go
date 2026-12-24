@@ -59,15 +59,14 @@ end
     std::io
     std::jobs.Worker
     std::jobs::testing.Memory
-    std::supervisors.Supervisor
 end
 
 pub struct App
     worker: Worker
 end
 
-pub fn boot() -> Result<App, String>
-    Ok(App{worker: Worker.new(Memory.new(Supervisor.new()), max_running: 1)})
+pub fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{worker: Worker.new(Startup.scope(startup), Memory.new(Startup.scope(startup)), max_running: 1)})
 end
 
 fn main()

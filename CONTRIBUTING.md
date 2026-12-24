@@ -10,10 +10,11 @@ Nomi is early and pre-release. The language changes freely, with no
 compatibility promise yet, so expect breaking changes and prefer the better
 design over the backward-compatible one.
 
-[`AGENTS.md`](AGENTS.md) is the full working guide to this repository
-(architecture, verification cadence, grammar workflow, conventions). It is
-written for human contributors and coding agents alike. This file is the short
-version.
+[`AGENTS.md`](AGENTS.md) is the working guide to this repository
+(verification cadence, conventions), and points to the guides under
+[`docs/contributing/`](docs/contributing/) for architecture, test harnesses,
+the tour, the grammar and the stdlib. They are written for human contributors
+and coding agents alike. This file is the short version.
 
 ## Prerequisites
 
@@ -90,8 +91,9 @@ files.
 
 Keep each commit one coherent change with its tests. Describe what changed
 and why in the commit message. For a change to the grammar, follow the
-checklist in AGENTS.md: the grammar feeds the Zed, Helix, Neovim and bat
-syntax definitions, and the tour's grammar wasm.
+checklist in [`docs/contributing/grammar.md`](docs/contributing/grammar.md):
+the grammar feeds the Zed, Helix, Neovim and bat syntax definitions, and the
+tour's grammar wasm.
 
 ## Releases
 

@@ -28,7 +28,7 @@ package stdlibadapters
 //	"<key>#<case index><argument text>"	"<outcome>"
 //
 // each half Go-quoted, so no line breaks inside one. A result that depends on
-// the clock (Instant.now, a fresh Supervisor) is recorded by shape.
+// the clock (Instant.now, a fresh Owner) is recorded by shape.
 
 import (
 	"bytes"
@@ -81,14 +81,12 @@ type hostCase struct {
 	shapeOnly bool
 }
 
-// idlePool is a TaskPool with no work, spelled `TaskPool` in the
-// recording's argument text, as the VM's IdleTaskPool is.
-type idlePool struct{ s rt.TaskPool }
+// idleScope is a `ConcurrentScope` with no work, spelled `ConcurrentScope` in the
+// recording's argument text, as the VM's IdleScope is.
+type idleScope struct{ s rt.TaskScope }
 
-func idlePoolValue() rt.TaskPool {
-	fr := rt.EnterBoot(rt.NewFrame(context.Background()))
-	return rt.TaskPoolNewExact(fr, rt.SmallInt(1), rt.DefaultShutdownTimeout, rt.Restart{Tag: 1},
-		rt.Backoff{Tag: 1, MaxRestarts: rt.SmallInt(rt.BackoffDefaultMaxRestarts), MaxElapsed: rt.BackoffDefaultMaxElapsed}, rt.GiveUp{Tag: 1})
+func idleScopeValue() rt.TaskScope {
+	return rt.TaskScopeOfProgram()
 }
 
 type rtFuncsSuite struct {
@@ -151,7 +149,7 @@ func newRtFuncsSuite(t *testing.T) *rtFuncsSuite {
 // toRT is the value an adapter receives for a case operand.
 func (p *rtFuncsSuite) toRT(a any) rt.Value {
 	switch x := a.(type) {
-	case idlePool:
+	case idleScope:
 		return x.s
 	default:
 		return x
@@ -249,10 +247,10 @@ func hostArgText(args []any) string {
 	parts := make([]string, len(args))
 	for k, a := range args {
 		switch x := a.(type) {
-		case rt.TaskPool:
-			parts[k] = "<pool>"
-		case idlePool:
-			parts[k] = "TaskPool"
+		case rt.TaskScope:
+			parts[k] = "<scope>"
+		case idleScope:
+			parts[k] = "ConcurrentScope"
 		default:
 			parts[k] = rt.RowText(x)
 		}
@@ -619,43 +617,25 @@ func (p *rtFuncsSuite) jsonCases() map[string][]hostCase {
 // concurrencyCases exercise the six hosts that act on a frame or a
 // runtime handle.
 func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
-	boot := rt.EnterBoot(rt.NewFrame(context.Background()))
 	canceledCtx, cancel := context.WithCancel(context.Background())
 	cancel()
 	canceled := rt.NewFrame(canceledCtx)
 
-	restart := func(v string) any { return hVariant("supervisors.Restart", v, nil) }
-	giveUp := func(v string) any { return hVariant("supervisors.GiveUp", v, nil) }
-	exponential := func(n int64, d int64) any {
-		return rb.FieldVariant("supervisors.Backoff", "Exponential", "max_restarts", hInt(n), "max_elapsed", hDur(d))
-	}
-	// A Backoff record naming a variant std does not declare: the adapter
-	// refuses it rather than reading a tag it has no Go value for.
-	undeclared := hVariant("supervisors.Backoff", "Linear", nil)
-	good := func(limit int64, timeout int64, r, g string) []any {
-		return args(hInt(limit), hDur(timeout), restart(r), exponential(10, int64(15*time.Minute)), giveUp(g))
-	}
-	goodSup := func(timeout int64, r, g string) []any {
-		return args(hDur(timeout), restart(r), exponential(10, int64(15*time.Minute)), giveUp(g))
-	}
-
-	// A pool with a task still running, for `unfinished` to count and a flush to wait on.
-	busy := rt.TaskPoolNewExact(boot, rt.SmallInt(1), rt.DefaultShutdownTimeout, rt.Restart{Tag: rt.TagTemporary},
-		rt.Backoff{Tag: rt.TagExponential, MaxRestarts: rt.SmallInt(1), MaxElapsed: rt.Duration(time.Minute)}, rt.GiveUp{Tag: rt.TagReport})
+	// A block's scope with a task still running, for a flush to wait on.
+	busy := rt.TaskScopeOfBlock(rt.EnterScope(rt.NewFrame(context.Background())))
 	release := make(chan struct{})
-	rt.TaskPoolSpawn(boot, rt.Site{}, busy, func(*rt.Frame) rt.Unit { <-release; return rt.Unit{} })
+	rt.TaskScopeSpawn(rt.NewFrame(context.Background()), rt.Site{}, busy, func(*rt.Frame) rt.Unit { <-release; return rt.Unit{} })
 	p.t.Cleanup(func() {
 		close(release)
-		rt.TaskPoolFlush(rt.NewFrame(context.Background()), busy)
+		rt.TaskScopeFlush(rt.NewFrame(context.Background()), busy)
 	})
 	// A canceled TASK frame: timer.sleep on it unwinds the task with rt's
 	// cancellation panic rather than trapping, and both sides must let that
 	// panic through untouched.
 	taskFrame := make(chan *rt.Frame)
 	finish := make(chan struct{})
-	holder := rt.TaskPoolNewExact(boot, rt.SmallInt(1), rt.DefaultShutdownTimeout, rt.Restart{Tag: rt.TagTemporary},
-		rt.Backoff{Tag: rt.TagExponential, MaxRestarts: rt.SmallInt(1), MaxElapsed: rt.Duration(time.Minute)}, rt.GiveUp{Tag: rt.TagReport})
-	task := rt.TaskPoolSpawn(boot, rt.Site{}, holder, func(fr *rt.Frame) rt.Unit {
+	holder := rt.TaskScopeOfBlock(rt.EnterScope(rt.NewFrame(context.Background())))
+	task := rt.TaskScopeSpawn(rt.NewFrame(context.Background()), rt.Site{}, holder, func(fr *rt.Frame) rt.Unit {
 		taskFrame <- fr
 		<-finish
 		return rt.Unit{}
@@ -664,9 +644,9 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 	rt.TaskCancel(task)
 	p.t.Cleanup(func() {
 		close(finish)
-		rt.TaskPoolFlush(rt.NewFrame(context.Background()), holder)
+		rt.TaskScopeFlush(rt.NewFrame(context.Background()), holder)
 	})
-	idle := idlePool{idlePoolValue()}
+	idle := idleScope{idleScopeValue()}
 
 	return map[string][]hostCase{
 		"timer.sleep": {
@@ -676,7 +656,7 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 			{args: args(hBigDur("-100000000000000000000000000000"))},
 			{args: args(hBigDur("100000000000000000000000000000")), frame: canceled},
 		},
-		// No case drains the process's supervisors, so each sleep that
+		// No case drains the program's scope, so each sleep that
 		// ends answers True.
 		"timer.slept?": {
 			{args: args(hDur(0))}, {args: args(hDur(int64(time.Millisecond)))}, {args: args(hDur(-5))},
@@ -684,26 +664,10 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 			{args: args(hDur(int64(time.Hour))), frame: inTask},
 			{args: args(hBigDur("-100000000000000000000000000000"))},
 		},
-		"supervisors.TaskPool.new_exact": {
-			{args: good(1, 0, "Temporary", "Report"), frame: boot, shapeOnly: true},
-			{args: good(4, int64(time.Second), "Transient", "Exit"), frame: boot, shapeOnly: true},
-			{args: good(2, 5, "Permanent", "Report"), frame: boot, shapeOnly: true},
-			{args: good(1, -1, "Temporary", "Report"), frame: boot},
-			{args: good(1, 0, "Temporary", "Report")}, // not in boot
-			{args: args(hInt(1), hDur(0), restart("Temporary"), undeclared, giveUp("Report")), frame: boot},
-		},
-		"supervisors.Supervisor.new_exact": {
-			{args: goodSup(0, "Temporary", "Report"), frame: boot, shapeOnly: true},
-			{args: goodSup(int64(time.Second), "Transient", "Exit"), frame: boot, shapeOnly: true},
-			{args: goodSup(-1, "Temporary", "Report"), frame: boot},
-			{args: goodSup(0, "Temporary", "Report")}, // not in boot
-			{args: args(hDur(0), restart("Temporary"), undeclared, giveUp("Report")), frame: boot},
-		},
-		"supervisors.TaskPool.flush": {
+		"concurrency.ConcurrentScope.flush": {
 			{args: args(idle)},
 			{args: args(busy), frame: inTask},
 		},
-		"supervisors.TaskPool.unfinished": cases(args(idle), args(busy)),
 	}
 }
 
@@ -760,7 +724,7 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	// each through a Nomi program serving on 127.0.0.1.
 	for _, k := range []string{"listen", "address", "next", "shutdown", "in_method", "in_host",
 		"in_remote", "in_target", "in_protocol", "in_headers", "in_trailers", "in_content_length",
-		"in_transfer_encoding", "in_close?", "in_body", "respond", "produce", "finish", "answered_already?",
+		"in_transfer_encoding", "in_close?", "in_body", "respond", "produce", "finish",
 		"detect_content_type", "new_mux", "route", "answer_content", "answer_redirect", "format_time",
 		"parse_time", "limit_body", "read_at_most", "cookie_text", "cookie_valid", "parse_cookie", "parse_set_cookie",
 		"new_jar", "jar_cookies", "jar_set", "with_jar"} {
@@ -862,9 +826,18 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	// Its inbox rows hold an inbox between calls; TestRtFuncs_ActorInboxes
 	// runs each row, and std/actors' attached tests run them through Nomi
 	// programs.
-	for _, k := range []string{"new", "put?", "put_now", "put_after", "hand_back", "take", "close", "keep", "kept", "closer"} {
+	for _, k := range []string{"new", "put?", "put_now", "put_after", "hand_back", "take", "close", "closer"} {
 		elsewhere["actors/host.Inbox."+k] = true
 	}
+	elsewhere["concurrency.ConcurrentScope.of_actor"] = true
+	// startup.read answers its operand and startup.program_scope the running
+	// program's scope, which has no value to record; std/startup's attached
+	// tests run both.
+	elsewhere["startup.read"] = true
+	elsewhere["startup.program_scope"] = true
+	// tasks.report_failure writes to stderr and answers nothing to compare;
+	// std/actors' and std/timer's trap tests run it through Nomi programs.
+	elsewhere["tasks.report_failure"] = true
 	// std/wasm/host's rows hold a compiled module and an instance in
 	// handles, and its memory rows need a Nomi import to be handed the
 	// memory; TestRtFuncs_WasmModules runs the module and instance rows,
@@ -886,9 +859,9 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	t.Logf("%d of %d RtFuncs rows covered here, %d argument sets, %d adapter calls: %d recorded values, "+
 		"%d recorded fault texts, %d recorded panics, %d recorded refusals; %d record operands read by offset",
 		len(p.covered), len(stdlibbindings.RtFuncs()), len(p.lines), p.calls, p.values, p.faults, p.panics, p.refusals, p.fastRecords)
-	if p.faults == 0 || p.panics == 0 || p.refusals == 0 || p.fastRecords == 0 {
-		t.Errorf("a population is empty (faults %d, panics %d, refusals %d, by-offset records %d); "+
-			"the comparison has stopped reaching it", p.faults, p.panics, p.refusals, p.fastRecords)
+	if p.faults == 0 || p.panics == 0 || p.fastRecords == 0 {
+		t.Errorf("a population is empty (faults %d, panics %d, by-offset records %d); "+
+			"the comparison has stopped reaching it", p.faults, p.panics, p.fastRecords)
 	}
 }
 
@@ -981,10 +954,8 @@ func canonText(v rt.Value, shapeOnly bool) string {
 		// %#v spells each Go shape, so an int64 and a float64 differ, and it
 		// prints a map's keys sorted.
 		return fmt.Sprintf("Dynamic(%#v)", x.Inner)
-	case rt.Supervisor:
-		return "Supervisor"
-	case rt.TaskPool:
-		return "TaskPool"
+	case rt.TaskScope:
+		return "ConcurrentScope"
 	case rt.BytesBuilder:
 		return scalar("Builder", fmt.Sprintf("%q", string(rt.BytesBuilderToBytes(x))))
 	case rt.Hasher:

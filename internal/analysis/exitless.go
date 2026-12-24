@@ -10,8 +10,8 @@ import (
 // initializer, a parameter's default, or a field's default. Each is evaluated
 // on its own, outside any function body, so an early exit written directly in
 // it (`try`, `return`, `break`, `continue`, an assertion) has nothing to exit.
-// A lambda, a nested `fn` or a `concurrent` block inside it is a boundary of
-// its own, and an exit there leaves that boundary as it does anywhere.
+// A lambda or a nested `fn` inside it is a boundary of its own, and an exit
+// there leaves that boundary as it does anywhere.
 type exitlessSite struct {
 	// what names the expression in the diagnostic: "the initializer of `once
 	// n`", "the default of parameter 'x'".
@@ -47,9 +47,8 @@ func fieldDefaultExitless(field, owner string) *exitlessSite {
 }
 
 // checkExitless runs check with site as the innermost enclosing expression
-// that no function encloses. Every boundary checked inside it (a `fn`, a
-// lambda, a `concurrent` block) clears the site for its own body
-// (enterBoundaryExits).
+// that no function encloses. Every boundary checked inside it (a `fn` or a
+// lambda) clears the site for its own body (enterBoundaryExits).
 func (c *checker) checkExitless(site *exitlessSite, check func() Type) Type {
 	prev := c.exitless
 	c.exitless = site

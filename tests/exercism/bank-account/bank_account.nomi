@@ -3,11 +3,7 @@
 //# operations never touch the balance together and there is nothing to
 //# lock.
 
-import
-    std::actors.Actor
-    std::actors.Turn.Ready
-    std::tasks.ActorOwner
-end
+import std::actors.Actor
 
 /// Why an operation is refused.
 pub enum Error
@@ -31,11 +27,11 @@ end
 /// An account: the actor that holds its balance, `None` while the account
 /// is not open. Copies of it reach the same balance.
 pub opaque type Account Actor<Option<Int>>
-    /// A new account, not yet open, whose actor runs under `owner`: a
-    /// `concurrent` block's scope or a supervisor. The account works
-    /// until its owner ends, and an operation after that traps.
-    pub fn new(owner: ActorOwner) -> Account
-        Account(Actor.new(owner, None))
+    /// A new account, not yet open, whose actor runs in `scope`: a
+    /// `concurrent` block's or one `boot` makes. The account works
+    /// until its scope ends, and an operation after that traps.
+    pub fn new(scope: ConcurrentScope) -> Account
+        Account(Actor.new(scope, None))
     end
 
     /// Opens the account with a balance of 0.
@@ -61,7 +57,7 @@ pub opaque type Account Actor<Option<Int>>
     /// The balance of an open account.
     pub fn balance(account: Account) -> Result<Int, Error>
         Account(balance) = account
-        must Actor.get(balance, fn state -> Ready(Option.to_result(state, Error.AccountNotOpen)))
+        must Actor.get(balance, fn state -> Option.to_result(state, Error.AccountNotOpen))
     end
 end
 
@@ -75,8 +71,8 @@ fn change(
 
     must Actor.get_and_update(balance, fn current ->
         case next(current)
-            Ok(changed) -> Ready((Ok(Unit), changed))
-            Err(error)  -> Ready((Err(error), current))
+            Ok(changed) -> {reply: Ok(Unit), new_state: changed}
+            Err(error)  -> {reply: Err(error), new_state: current}
         end
     end)
 end

@@ -5,18 +5,17 @@ import
     std::actors.Turn.{Ready, Wait}
     std::duration.Duration
     std::instant.Monotonic
-    std::tasks.ActorOwner
     std::testing.Clock
     std::timer
 end
 
 fn report(to: Actor<List<Int>>, n: Int) -> Unit
-    _ = Actor.update(to, fn list -> Ready([..list, n]))
+    _ = Actor.update(to, fn list -> [..list, n])
 end
 
 // An actor that runs the changes `echo` makes.
-fn echoes(owner: ActorOwner, inbox: PositiveInt = 64) -> Actor<Unit>
-    Actor.new(owner, Unit, inbox:)
+fn echoes(scope: ConcurrentScope) -> Actor<Unit>
+    Actor.new(scope, Unit)
 end
 
 // The change that adds `n` to `seen`.
@@ -34,14 +33,14 @@ end
 
 // What `seen` holds.
 fn all_of(seen: Actor<List<Int>>) -> Result<List<Int>, actors.Error>
-    Actor.get(seen, fn ns -> Ready(ns))
+    Actor.get(seen, fn ns -> ns)
 end
 
 // Waits until a stamp has arrived, and takes the oldest not yet read.
 fn next(stamps: Actor<List<Duration>>) -> Result<Duration, actors.Error>
-    Actor.get_and_update(stamps, fn arrived ->
+    Actor.wait(stamps, fn arrived ->
         case arrived
-            [first, ..rest] -> Ready((first, rest))
+            [first, ..rest] -> Ready({reply: first, new_state: rest})
             []              -> Wait
         end
     end)
@@ -122,12 +121,16 @@ group "a change sent later"
                 seen = Actor.new(outer, [])
 
                 concurrent scope
-                    each = echoes(scope, inbox: 1)
+                    each = echoes(scope)
                     _ = Actor.send(each, slow(seen, 1))
-                    // The actor takes 1 and sleeps; 2 fills the inbox, and 3
-                    // arrives a second later.
+                    // The actor takes 1 and sleeps; 64 changes fill the
+                    // inbox, and 3 arrives a second later.
                     timer.sleep(Duration.seconds(1))
-                    _ = Actor.send(each, slow(seen, 2))
+
+                    Iter.each(1..=64, fn _ ->
+                        _ = Actor.send(each, echo(seen, 2))
+                    end)
+
                     Actor.send_after(each, Duration.seconds(1), slow(seen, 3))
                     timer.sleep(Duration.seconds(2))
                 end
@@ -135,8 +138,8 @@ group "a change sent later"
                 (Monotonic.elapsed(start), all_of(seen))
             end
 
-        assert ended == Duration.seconds(15)
-        assert seen == Ok([1, 2, 3])
+        assert ended == Duration.seconds(10)
+        assert seen == Ok([1, ..Iter.to_list(Iter.map(1..=64, fn _ -> 2)), 3])
     end
 
     test "send_or_drop answers Ok(False) on a full inbox, and what it queued runs"
@@ -146,14 +149,15 @@ group "a change sent later"
 
                 answers =
                     concurrent scope
-                        each = echoes(scope, inbox: 2)
+                        each = echoes(scope)
                         first = Actor.send_or_drop(each, slow(seen, 1))
-                        // The actor takes 1 and sleeps.
+                        // The actor takes 1 and sleeps. The inbox holds the
+                        // next 64, and the one after is dropped.
                         timer.sleep(Duration.seconds(1))
 
                         rest =
-                            [2, 4, 8]
-                            |> Iter.map(fn n -> Actor.send_or_drop(each, slow(seen, n)))
+                            2..=66
+                            |> Iter.map(fn n -> Actor.send_or_drop(each, echo(seen, n)))
                             |> Iter.to_list()
 
                         [first, ..rest]
@@ -162,7 +166,7 @@ group "a change sent later"
                 (answers, all_of(seen))
             end
 
-        assert answers == [Ok(True), Ok(True), Ok(True), Ok(False)]
-        assert seen == Ok([1, 2, 4])
+        assert answers == [..Iter.to_list(Iter.map(1..=65, fn _ -> Ok(True))), Ok(False)]
+        assert seen == Ok(Iter.to_list(1..=65))
     end
 end

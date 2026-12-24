@@ -139,7 +139,7 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 	if supplier < 0 {
 		// A try in the body leaves the lambda's own activation, the
 		// innermost one.
-		child.concTries, child.tryBoundary = &tries, "lambda"
+		child.lambdaTries, child.tryBoundary = &tries, "lambda"
 		if bl.nestedFn != "" {
 			child.tryBoundary = "fn " + bl.nestedFn
 		}
@@ -333,7 +333,7 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 	}
 	irHeldOperand(k, "a lambda's result")
 	if supplier < 0 {
-		if !child.settleConcurrentTries(tries, k) {
+		if !child.settleLambdaTries(tries, k) {
 			bl.g.dc.note("a try whose operand does not exit to the lambda's result: " + k.nomi())
 			return no()
 		}

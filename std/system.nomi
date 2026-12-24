@@ -121,14 +121,11 @@ derive Equatable for Memory
 /// The program's tasks and its garbage collector, for a metrics exporter.
 /// Reading it does not pause the program.
 pub struct Runtime
-    /// The tasks running now: spawned by `Task.spawn`, `Task.spawn_all` or
-    /// a supervisor and not yet finished, those waiting for a supervisor's
-    /// `max_running` included.
+    /// The tasks running now: those `Task.spawn` and `Task.map` started, and
+    /// each actor's and stream's, not yet finished.
     tasks: NonNegativeInt
     /// Every task the process has started.
     tasks_started: NonNegativeInt
-    /// The supervisors the program made, each kept for its life.
-    supervisors: NonNegativeInt
     /// The garbage collector's finished cycles.
     gc_cycles: NonNegativeInt
     /// How long the collector has stopped the program in all, estimated
@@ -303,9 +300,9 @@ end
 //! assert after.gc_pause >= Duration.nanoseconds(0)
 //
 pub fn runtime() -> Runtime
-    (tasks, tasks_started, supervisors, gc_cycles, pause) = host.runtime()
+    (tasks, tasks_started, gc_cycles, pause) = host.runtime()
 
-    Runtime{tasks:, tasks_started:, supervisors:, gc_cycles:, gc_pause: Duration.nanoseconds(pause)}
+    Runtime{tasks:, tasks_started:, gc_cycles:, gc_pause: Duration.nanoseconds(pause)}
 end
 
 /// The release of Nomi the program runs on, such as `v0.0.2`: the release

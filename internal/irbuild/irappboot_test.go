@@ -20,7 +20,7 @@ struct App
   port: Int
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
   Ok(App{port: 8080})
 end
 
@@ -56,7 +56,7 @@ struct App
   logger: Logger
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
   Ok(App{logger: Stdout})
 end
 
@@ -87,7 +87,7 @@ fn base() -> Int
     8000
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
   Ok(App{name: "api", port: base() + 80})
 end
 
@@ -111,7 +111,7 @@ struct App
   config: Config
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
   Ok(App{config: Config{host: "localhost", port: 5432}})
 end
 
@@ -127,7 +127,7 @@ struct App
   label: String
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
   Ok(App{level: 1, label: "base"})
 end
 
@@ -183,7 +183,7 @@ struct App
   shape: Shape
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
   Ok(App{shape: Square{side: 3}})
 end
 
@@ -220,7 +220,7 @@ struct Ports
   port: Int
 end
 
-fn boot() -> Result<Ports, String>
+fn boot(_startup: Startup) -> Result<Ports, String>
   Ok(Ports{port: 8080})
 end
 
@@ -258,7 +258,7 @@ end
 func TestIRAppBoot_AnonymousBootRuns(t *testing.T) {
 	verifyDeferProgram(t, `import std::io
 
-fn boot() -> Result<{port: Int}, String>
+fn boot(_startup: Startup) -> Result<{port: Int}, String>
   Ok({port: 8080})
 end
 
@@ -291,7 +291,7 @@ struct App
   named: Named
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
   Ok(App{named: Plain{label: "p"}})
 end
 
@@ -317,7 +317,7 @@ struct App
   label: String
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
   Ok(App{label: "base"})
 end
 
@@ -380,7 +380,7 @@ struct App
   label: String
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
   Ok(App{label: "base"})
 end
 
@@ -548,7 +548,7 @@ struct App
   label: String
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
   Ok(App{label: "base"})
 end
 

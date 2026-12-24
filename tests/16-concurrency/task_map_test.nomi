@@ -1,0 +1,273 @@
+// `Task.map` under the virtual clock: an elapsed time says which tasks
+// ran together, and a log in an actor says what started when.
+import
+    std::actors.Actor
+    std::duration.Duration
+    std::instant.Monotonic
+    std::streams.{Emitter, Stream}
+    std::tasks.{Failure, Outcome, Task}
+    std::testing.Clock
+    std::timer
+end
+
+// Answers `value` after `seconds` of the clock.
+fn after<T>(seconds: Int, value: T) -> T
+    timer.sleep(Duration.seconds(seconds))
+    value
+end
+
+fn tell<T>(log: Actor<List<T>>, value: T)
+    _ = Actor.send(log, fn items -> items + [value])
+end
+
+fn elapsed_seconds(start: Monotonic) -> Int
+    Duration.as_seconds(Monotonic.elapsed(start))
+end
+
+// Adds to `log` that the call for `n` started, then answers `n` a second
+// later.
+fn logged(log: Actor<List<String>>, n: Int) -> Int
+    tell(log, "start ${n}")
+    after(1, n)
+end
+
+// Takes `n` after ten seconds, and adds that to `log`.
+fn take_slowly(log: Actor<List<String>>, n: Int) -> Int
+    timer.sleep(Duration.seconds(10))
+    tell(log, "took ${n}")
+    n
+end
+
+// Sleeps `seconds`, then answers it; it adds to `stopped` that it ended,
+// however it ended.
+fn job(seconds: Int, stopped: Actor<List<Int>>) -> Int
+    defer tell(stopped, seconds)
+    after(seconds, seconds)
+end
+
+// Traps after `seconds` of the clock.
+fn trap_after(seconds: Int) -> Int
+    timer.sleep(Duration.seconds(seconds))
+    must Iter.find([1], fn n -> n > 5)
+end
+
+// Runs `body` with a log that any task may add to, and answers its value
+// and what was logged by the time it returned.
+fn logging<T, R>(body: (Actor<List<T>>) -> R) -> (R, List<T>)
+    concurrent scope
+        log: Actor<List<T>> = Actor.new(scope, [])
+        value = body(log)
+        (value, must Actor.get(log, fn entries -> entries))
+    end
+end
+
+// How many calls had started at each "took" entry of `log`. Calls that
+// start together may log in either order, so only the counts are read.
+fn starts_at_each_take(log: List<String>) -> List<Int>
+    none: (Int, List<Int>) = (0, [])
+
+    (_, counts) = Iter.reduce(log, none, fn (starts, counts), entry ->
+        if String.starts_with?(entry, "start") then
+            (starts + 1, counts)
+        else
+            (starts, List.concat(counts, [starts]))
+        end
+    end)
+
+    counts
+end
+
+group "Task.map"
+    clock Clock.Virtual
+
+    test "results come in the source's order, not the order tasks finish"
+        start = Monotonic.now()
+
+        got =
+            [3, 1, 2]
+            |> Task.map(fn n -> after(n, n * 10), max_running: 3)
+            |> Iter.to_list()
+
+        assert got == [30, 10, 20]
+        assert elapsed_seconds(start) == 3
+    end
+
+    test "at most max_running tasks run at once"
+        start = Monotonic.now()
+
+        got =
+            [1, 2, 3, 4, 5, 6]
+            |> Task.map(fn n -> after(1, n), max_running: 2)
+            |> Iter.to_list()
+
+        assert got == [1, 2, 3, 4, 5, 6]
+        assert elapsed_seconds(start) == 3
+    end
+
+    test "a slow consumer holds the source back"
+        (got, log) = logging(fn log ->
+            Iter.from(1)
+            |> Task.map(fn n -> logged(log, n), max_running: 2)
+            |> Iter.map(fn n -> take_slowly(log, n))
+            |> Iter.take(3)
+            |> Iter.to_list()
+        end)
+
+        assert got == [1, 2, 3]
+        // When the consumer has taken k results, k + 1 calls have started,
+        // and the source was read no further.
+        assert starts_at_each_take(log) == [2, 3, 4]
+    end
+
+    test "a consumer that stops early cancels the tasks still running"
+        start = Monotonic.now()
+
+        (first, stopped) = logging(fn stopped ->
+            [10, 20, 30, 40]
+            |> Task.map(fn n -> job(n, stopped), max_running: 3)
+            |> Iter.first()
+        end)
+
+        assert first == Some(10)
+        assert elapsed_seconds(start) == 10
+        // 20 and 30 were canceled and ran their defers; 40 never started.
+        assert Iter.sort(stopped) == [10, 20, 30]
+    end
+
+    test "a consumer that stops after the source ends cancels the rest too"
+        start = Monotonic.now()
+
+        (first, stopped) = logging(fn stopped ->
+            [10, 20, 30]
+            |> Task.map(fn n -> job(n, stopped), max_running: 3)
+            |> Iter.first()
+        end)
+
+        assert first == Some(10)
+        assert elapsed_seconds(start) == 10
+        assert Iter.sort(stopped) == [10, 20, 30]
+    end
+
+    test "a task that traps ends the walk with its fault"
+        ended =
+            concurrent scope
+                walker = Task.spawn(scope, fn ->
+                    [1, 2]
+                    |> Task.map(
+                        fn n -> if n == 1 then trap_after(1) else after(5, n),
+                        max_running: 2,
+                    )
+                    |> Iter.to_list()
+                end)
+
+                Task.outcome(walker)
+            end
+
+        assert Outcome.Failed(Failure.Trapped(fault)) = ended
+        assert String.contains?(fault, "found nothing")
+    end
+
+    test "a result is handed over when it is ready, even while the source waits"
+        start = Monotonic.now()
+
+        first =
+            [0, 10]
+            |> Iter.map(fn n -> after(n, n))
+            |> Task.map(fn n -> after(1, n), max_running: 2)
+            |> Iter.map(fn n -> (n, elapsed_seconds(start)))
+            |> Iter.first()
+
+        assert first == Some((0, 1))
+    end
+
+    test "a consumer that stops early raises no failure of a task it did not read"
+        start = Monotonic.now()
+
+        first =
+            [1, 2]
+            |> Task.map(fn n -> if n == 1 then after(5, n) else trap_after(1), max_running: 2)
+            |> Iter.first()
+
+        assert first == Some(1)
+        assert elapsed_seconds(start) == 5
+    end
+
+    test "a trap in the source ends the walk after the results before it"
+        (ended, read) = logging(fn read ->
+            concurrent scope
+                walker = Task.spawn(scope, fn ->
+                    [1, 2, 3]
+                    |> Iter.map(fn n -> if n == 3 then trap_after(1) else n)
+                    |> Task.map(fn n -> n * 10, max_running: 2)
+                    |> Iter.each(fn n -> tell(read, n))
+                end)
+
+                Task.outcome(walker)
+            end
+        end)
+
+        assert Outcome.Failed(Failure.Trapped(fault)) = ended
+        assert String.contains?(fault, "found nothing")
+        assert read == [10, 20]
+    end
+
+    test "canceling the walk stops the reader and every task"
+        start = Monotonic.now()
+
+        (ended, stopped) = logging(fn stopped ->
+            concurrent scope
+                walker = Task.spawn(scope, fn ->
+                    [10, 20, 30]
+                    |> Task.map(fn n -> job(n, stopped), max_running: 2)
+                    |> Iter.to_list()
+                end)
+
+                timer.sleep(Duration.seconds(1))
+                Task.cancel(walker)
+                Task.outcome(walker)
+            end
+        end)
+
+        assert ended == Outcome.Canceled
+        assert elapsed_seconds(start) == 1
+        // 30 never started.
+        assert Iter.sort(stopped) == [10, 20]
+    end
+
+    test "over a stream, no more values are taken than have started"
+        (got, rest) =
+            concurrent scope
+                stream = Stream.new(scope, buffer: 1, fn emit ->
+                    Iter.each(1..=6, fn n -> Emitter.emit(emit, n))
+                end)
+
+                got = stream |> Task.map(fn n -> n * 10, max_running: 2) |> Iter.first()
+                (got, Iter.to_list(stream))
+            end
+
+        assert got == Some(10)
+        // 1 and 2 started; the walk stopped before it read 3.
+        assert rest == [3, 4, 5, 6]
+    end
+
+    test "a walk may run inside a task of another"
+        got =
+            [1, 2]
+            |> Task.map(max_running: 2, fn n ->
+                [n, n * 10] |> Task.map(fn m -> m + 1, max_running: 2) |> Iter.to_list()
+            end)
+            |> Iter.to_list()
+
+        assert got == [[2, 11], [3, 21]]
+    end
+
+    test "a walk may be the source of another"
+        got =
+            [1, 2, 3]
+            |> Task.map(fn n -> after(n, n * 2), max_running: 2)
+            |> Task.map(fn n -> n + 1, max_running: 2)
+            |> Iter.to_list()
+
+        assert got == [3, 5, 7]
+    end
+end

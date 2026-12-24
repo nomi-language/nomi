@@ -21,7 +21,7 @@ import (
 // facts read from the program's check from source must equal its facts
 // read from its check against interfaces, and the program's reductions
 // over bodies run over the facts, encoded and read back, must report what
-// the passes over the program's analyses report: the boot-only calls, the
+// the passes over the program's analyses report: the
 // cyclic `once` bindings, the application-field roots (when the program declares no application type),
 // the whole-file imports and coherence's missing impls, diagnostic for
 // diagnostic (StoredFactsForTest).
@@ -69,7 +69,6 @@ func storedDiff(p incrementalProject, texts map[string]string) string {
 		// reduced over facts: a build relinking it checks it whole.
 		return ""
 	}
-	storedCompared.boot += len(whole.Boot)
 	storedCompared.once += len(whole.Once)
 	storedCompared.appRoots += len(whole.AppRoots)
 	storedCompared.implImports += len(whole.ImplImports)
@@ -81,7 +80,7 @@ func storedDiff(p incrementalProject, texts map[string]string) string {
 }
 
 // storedCompared counts the diagnostics storedDiff compared, by pass.
-var storedCompared struct{ boot, once, appRoots, implImports, coherence int }
+var storedCompared struct{ once, appRoots, implImports, coherence int }
 
 // renderReductions prints r for comparison. A file's application-field
 // root errors are sorted, since the check finds an entry boot's calls in
@@ -106,7 +105,6 @@ func renderReductions(r *analysis.Reductions) string {
 			fmt.Fprintf(&b, "%s %s:\n%s", name, key, strings.Join(lines, ""))
 		}
 	}
-	section("boot", r.Boot, false)
 	section("once", r.Once, false)
 	section("app roots", r.AppRoots, true)
 	section("impl imports", r.ImplImports, false)
@@ -203,9 +201,9 @@ func TestStoredReductionsMatchTheProgram(t *testing.T) {
 		})
 	}
 	c := storedCompared
-	t.Logf("compared files with boot-only errors %d, once cycles %d, application-root errors %d, unused whole-file imports %d, missing impls %d",
-		c.boot, c.once, c.appRoots, c.implImports, c.coherence)
-	if c.boot == 0 || c.once == 0 || c.appRoots == 0 || c.implImports == 0 || c.coherence == 0 {
+	t.Logf("compared files with once cycles %d, application-root errors %d, unused whole-file imports %d, missing impls %d",
+		c.once, c.appRoots, c.implImports, c.coherence)
+	if c.once == 0 || c.appRoots == 0 || c.implImports == 0 || c.coherence == 0 {
 		t.Fatalf("some pass reported nothing, so the harness compared nothing of it: %+v", c)
 	}
 }
@@ -446,72 +444,12 @@ end
 	}
 }
 
-// A call of std's Worker.new in a lambda and in a test body, with no
-// function of the program calling it elsewhere, is reported by the check
-// and by the reduction over stored facts alike.
-func TestStoredReductions_AStdBootOnlyCallOutsideBootIsReportedByBoth(t *testing.T) {
-	p := incrementalProject{name: "std-boot-only", entry: "main", texts: map[string]string{
-		"main": `import
-    std::io
-    std::jobs.Worker
-    std::jobs::testing.Memory
-    std::tasks.ActorOwner
-end
-
-fn main()
-    io.print("hi")
-end
-
-pub fn later(owner: ActorOwner) -> List<Worker>
-    [1, 2] |> Iter.map(fn _ -> Worker.new(Memory.new(owner), max_running: 2)) |> Iter.to_list()
-end
-
-test "a worker"
-    concurrent scope
-        store = Memory.new(scope)
-        w = Worker.new(store, max_running: 2)
-        assert Worker.id(w) != ""
-        Ok(Unit)
-    end
-end
-`,
-	}}
-	if diff := storedDiff(p, p.texts); diff != "" {
-		t.Fatal(diff)
-	}
-	dm := newManager()
-	_, _, whole, stored := dm.StoredFactsForTest(dm.CheckProgram(p.root(), p.entry, p.texts))
-	if stored == nil {
-		t.Fatal("the program is not reduced over stored facts")
-	}
-	var got []string
-	for _, e := range whole.Boot["main"] {
-		got = append(got, fmt.Sprintf("%d:%d %s", e.Line, e.Col, e.Message[:strings.Index(e.Message, " at jobs.nomi:")]))
-	}
-	want := []string{
-		"13:42 `Worker.new` creates a task pool or a supervisor (`Supervisor.new`",
-		"19:23 `Worker.new` creates a task pool or a supervisor (`Supervisor.new`",
-	}
-	if strings.Join(got, "\n") != strings.Join(want, "\n") {
-		t.Fatalf("the check reports:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
-	}
-}
-
-// reductionsProject draws a diagnostic from each reduction over bodies: a
-// chain of calls to Supervisor.new across two files that main and a
-// private function nothing calls reach, a function value naming one, and
-// a whole-file import of a file whose impl nothing uses. Its edits add a
-// `once` whose initializer reaches itself through the other file.
+// reductionsProject draws a diagnostic from a whole-file import of a file
+// whose impl nothing uses. Its edits add a `once` whose initializer reaches
+// itself through the other file.
 func reductionsProject() incrementalProject {
 	return incrementalProject{name: "reductions", entry: "main", texts: map[string]string{
-		"chain": `import std::supervisors.Supervisor
-
-pub fn deep() -> Int
-    _ = Supervisor.new()
-    1
-end
-
-pub fn plain() -> Int
+		"chain": `pub fn plain() -> Int
     2
 end
 `,
@@ -519,10 +457,6 @@ end
 
 pub fn make() -> Int
     chain.plain()
-end
-
-fn unused_private() -> Int
-    chain.deep()
 end
 `,
 		"point": `pub struct Point
@@ -560,24 +494,8 @@ end
 }
 
 var reductionsEdits = []editStep{
-	replace("body calls a boot-only function", "lib", "    chain.plain()\n", "    chain.deep()\n"),
-	replace("body names a boot-only function as a value", "main", "    io.println(\"${lib.make()}\")\n", "    f = lib.make\n    io.println(\"${f()}\")\n"),
-	restore("body back", "main"),
-	restore("body back", "lib"),
-	replace("body calls Supervisor.new in a lambda", "chain", "pub fn plain() -> Int\n    2\n", "pub fn plain() -> Int\n    g = fn -> Supervisor.new()\n    _ = g\n    2\n"),
-	restore("body back", "chain"),
-	replace("body calls a boot-only std function", "chain", "import std::supervisors.Supervisor\n", "import\n    std::supervisors.Supervisor\n    std::jobs.{Worker}\n    std::jobs::testing.{Memory}\nend\n"),
-	replace("body calls a boot-only std function", "chain", "pub fn plain() -> Int\n    2\n", "pub fn plain() -> Int\n    concurrent scope\n        _ = Worker.new(Memory.new(scope), 1)\n    end\n\n    2\n"),
-	restore("body back", "chain"),
-	// A std boot-only function no function of the program calls outside a
-	// lambda is boot-only all the same.
-	replace("imports a boot-only std function", "chain", "import std::supervisors.Supervisor\n", "import\n    std::supervisors.Supervisor\n    std::jobs.{Worker}\n    std::jobs::testing.{Memory}\nend\n"),
-	replace("a lambda calls the boot-only std function", "chain", "pub fn plain() -> Int\n    2\n", "pub fn plain() -> Int\n    g = fn s: Supervisor -> Worker.new(Memory.new(s), 1)\n    _ = g\n    2\n"),
-	replace("a test body calls it", "chain", "pub fn deep() -> Int\n", "test \"a worker\"\n    concurrent scope\n        _ = Worker.new(Memory.new(scope), 1)\n    end\nend\n\npub fn deep() -> Int\n"),
-	replace("a body names it as a value", "chain", "    _ = g\n    2\n", "    _ = g\n    h = Worker.new\n    _ = h\n    2\n"),
-	restore("body back", "chain"),
-	replace("a once calls into another file", "lib", "fn unused_private() -> Int\n", "pub once total: Int = chain.plain()\n\nfn unused_private() -> Int\n"),
-	replace("the other file imports it back", "chain", "import std::supervisors.Supervisor\n", "import\n    std::supervisors.Supervisor\n    lib\nend\n"),
+	replace("a once calls into another file", "lib", "pub fn make() -> Int\n", "pub once total: Int = chain.plain()\n\npub fn make() -> Int\n"),
+	replace("the other file imports it back", "chain", "pub fn plain() -> Int\n", "import lib\n\npub fn plain() -> Int\n"),
 	replace("its function reads the once: a cycle", "chain", "pub fn plain() -> Int\n    2\n", "pub fn plain() -> Int\n    lib.total\n"),
 	restore("body back", "chain"),
 	restore("body back", "lib"),

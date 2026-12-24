@@ -28,7 +28,7 @@ package vm
 //     signature takes an `*rt.Frame`. A case with no group boot ignores it:
 //     this machine's activation state is its own `frame`. A case under a
 //     group boot starts that boot on it and runs the body in the app it
-//     publishes, so rt's per-case supervisor drain and boot cleanup see the
+//     publishes, so rt's per-case drain and boot cleanup see the
 //     case's own app.
 //   - THE BUBBLE, for a case under `clock Clock.Virtual`: `rt/vclock.RunCase`,
 //     handed to rt's runner in the `rt.Test.Bubble` field, with the case's
@@ -117,7 +117,7 @@ func (m *Machine) RunTests(path string) (exit int, reason string) {
 		test := rt.Test{Name: c.Name(), Fn: m.testFn(fn, group, &unrunnable)}
 		if group.VirtualClock {
 			// rt's runner opens the bubble around the boot, the body and the
-			// supervisor drain, so all three spend virtual time.
+			// drain, so all three spend virtual time.
 			test.Bubble = vclock.RunCase
 		}
 		tests = append(tests, test)
@@ -224,11 +224,6 @@ func (m *Machine) RunCases(cases []ir.TestCase) (failures []error, outputs []str
 func (m *Machine) groupLimit(group ir.TestGroup) string {
 	if b := group.Boot; b != nil && !m.testBoots[b] {
 		return fmt.Sprintf("its group boot %s is not one this program records", b.Name())
-	}
-	if group.Boot != nil && group.Startup == nil {
-		if f, err := m.resolveFunc(group.Boot, "boot"); err == nil && len(f.Params()) != 0 {
-			return fmt.Sprintf("its group boot %s takes a Startup and has no startup", group.Boot.Name())
-		}
 	}
 	return ""
 }

@@ -1,0 +1,118 @@
+//# Background work on the program's scope end to end: work that outlives
+//# the call, flushed at a checkpoint, with failures that go somewhere
+//# instead of vanishing.
+//#
+//# The shape here is the one the tour recommends: the scope and a
+//# dead-letter actor in the app's config struct, and a wrapper function per
+//# unit of background work that decides what failure means.
+
+import
+    std::duration.Duration
+    std::tasks.{Outcome, Task}
+    std::testing.Clock
+    std::timer
+    app.{self, Config, alerts, record_audit, send_welcome, slow_work}
+end
+
+group "background work on the program's scope"
+    // Background work is what virtual time is for: every test below either
+    // sleeps or waits for a flush, and none of it costs real time. A
+    // canceled 30-second task unwinds at once rather than being slept
+    // through.
+    clock Clock.Virtual
+
+    boot app.boot(Startup.new())
+
+    test "work outlives the call that started it"
+        // Nothing is awaited here: the task runs in the program's scope, so
+        // this returns immediately.
+        _ = Task.spawn(Config.scope, fn -> record_audit(7))
+
+        // The flush is what makes background work testable. Without it the
+        // alternative is sleeping and hoping.
+        ConcurrentScope.flush(Config.scope)
+
+        assert "audited 7" in alerts()
+    end
+
+    test "a failure nobody awaits still goes somewhere"
+        _ = Task.spawn(Config.scope, fn -> send_welcome(""))
+        ConcurrentScope.flush(Config.scope)
+
+        assert alerts()
+            |> Iter.any_match?(fn text -> String.contains?(text, "no address"))
+    end
+
+    test "a task that traps ends alone, and the next one runs"
+        trapped = Task.spawn(Config.scope, fn ->
+            _ = must String.to_int("none")
+            Unit
+        end)
+
+        timer.sleep(Duration.milliseconds(1))
+        _ = Task.spawn(Config.scope, fn -> record_audit(8))
+        ConcurrentScope.flush(Config.scope)
+
+        assert Outcome.Failed(_) = Task.outcome(trapped)
+        assert alerts() == ["audited 8"]
+    end
+
+    test "a flush waits for a whole batch"
+        // Work reaches the scope from call sites all over the program, and
+        // one flush waits for all of it.
+        Iter.each(["a@example.com", "b@example.com"], fn to ->
+            _ = Task.spawn(Config.scope, fn -> send_welcome(to))
+        end)
+
+        ConcurrentScope.flush(Config.scope)
+
+        // Both succeeded, so nothing was reported.
+        assert Iter.count(alerts()) == 0
+    end
+
+    test "the handles a batch returns can be awaited on their own"
+        // Safe for these tasks in a way it is not for a block's:
+        // nothing cancels them at a block's end, because they run in the
+        // program's scope.
+        batch =
+            [1, 2]
+            |> Iter.map(fn id -> Task.spawn(Config.scope, fn -> record_audit(id)))
+            |> Iter.to_list()
+
+        _ = batch |> Iter.map(Task.await) |> Iter.to_list()
+
+        assert Iter.count(alerts()) == 2
+    end
+
+    test "canceling one task of the scope leaves the rest alone"
+        doomed = Task.spawn(Config.scope, fn -> slow_work())
+        _ = Task.spawn(Config.scope, fn -> send_welcome("keeper@example.com"))
+
+        Task.cancel(doomed)
+        ConcurrentScope.flush(Config.scope)
+
+        // The canceled task never reported, and the sibling was untouched:
+        // a canceled task is not a failed one, so nothing was alerted.
+        assert Iter.count(alerts()) == 0
+    end
+
+    test "a canceled task reports Canceled rather than Completed"
+        doomed = Task.spawn(Config.scope, fn -> slow_work())
+        Task.cancel(doomed)
+
+        // `Task.outcome`, not `Task.await`: awaiting a task you canceled
+        // yourself would propagate a cancellation you asked for.
+        // Annotated because `==` constrains neither side, so the shorthand
+        // has nothing to resolve against.
+        canceled: Outcome<Unit> = .Canceled
+        assert Task.outcome(doomed) == canceled
+    end
+
+    test "a spawn in an assertion's subject"
+        assert Task.await(Task.spawn(Config.scope, fn -> record_audit(3))) == Unit
+        assert Task.await(Task.spawn(Config.scope, fn -> record_audit(4))) == Unit
+        ConcurrentScope.flush(Config.scope)
+
+        assert Iter.count(alerts()) == 2
+    end
+end

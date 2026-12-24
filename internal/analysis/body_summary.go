@@ -10,8 +10,7 @@ import (
 )
 
 // BodySummary fingerprints what the program's reductions over bodies read
-// of one file's bodies: the boot-only check's calls, lambda calls and
-// function values of each function (bootSummaryOf), each declaration's
+// of one file's bodies: each declaration's
 // references to declarations and members, in order, with the impl a
 // dispatched call resolved to (whole-file imports, application-field
 // roots), and the impls the file's checks demand (coherence's missing
@@ -83,38 +82,6 @@ func BodySummary(fa *FileAnalysis, nodes []ast.Node) [32]byte {
 		io.WriteString(h, "\n")
 	}
 
-	// The boot-only check's reading of each function.
-	bootMu.Lock()
-	s := fa.bootSummaryOf()
-	bootMu.Unlock()
-	fns := make([]string, 0, len(s.fns))
-	byName := map[string]*bootFnSummary{}
-	for fd, fn := range s.fns {
-		name := names[fd]
-		if name == "" {
-			name = node(fd)
-		}
-		fns = append(fns, name)
-		byName[name] = fn
-	}
-	sort.Strings(fns)
-	refs := func(kind string, list []bootRef) {
-		for _, r := range list {
-			fmt.Fprintf(h, "%s %s %t\n", kind, target(r.sym), r.supervisor)
-		}
-	}
-	for _, name := range fns {
-		fn := byName[name]
-		fmt.Fprintf(h, "boot %s\n", name)
-		refs("call", fn.body.calls)
-		refs("lambda call", fn.body.lambdaCalls)
-		for _, v := range fn.body.values {
-			fmt.Fprintf(h, "value %s\n", target(v.sym))
-		}
-		for _, c := range fn.called {
-			fmt.Fprintf(h, "called %s\n", target(c))
-		}
-	}
 	// The impls the file's checks demand.
 	ifaces := make([]string, 0, len(fa.ImplManifest))
 	for iface := range fa.ImplManifest {

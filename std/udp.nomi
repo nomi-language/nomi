@@ -19,11 +19,12 @@
 //# and `udp.inherited_sockets` gives the sockets a service manager started
 //# the program with.
 //# `udp.serve` handles each datagram that arrives as a task of a
-//# supervisor. A socket's errors are std::net's `Error`.
+//# scope. A socket's errors are std::net's `Error`.
 
 import
     bool.Bool.{self, False, True}
     bytes.Bytes
+    concurrency.ConcurrentScope
     display.Display
     equatable.Equatable
     http::host
@@ -35,7 +36,6 @@ import
     option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
     strings.String
-    supervisors.TaskPool
     tasks.Task
     unit.Unit
 end
@@ -413,7 +413,7 @@ pub fn inherited_sockets(name: Option<String> = None) -> Result<List<Socket>, Er
 end
 
 /// Handles each datagram `socket` receives, at most `max` bytes, with
-/// `handler`, each as a task of `pool`; a handler answers with
+/// `handler`, each as a task of `scope`; a handler answers with
 /// `Socket.send_to` to the address it is given. A datagram longer than
 /// `max` is dropped. Returns when the socket is closed, a read deadline
 /// passes or the calling task is stopped, as at shutdown, after closing the
@@ -421,31 +421,31 @@ end
 pub fn serve(
     socket:  Socket,
     handler: (Bytes, Address) -> Unit,
-    pool:    TaskPool,
+    scope:   ConcurrentScope,
     max:     PositiveInt = 65_535,
 ) -> Unit
     defer Socket.close(socket)
-    receive_each(socket, handler, pool, max)
+    receive_each(socket, handler, scope, max)
 end
 
 fn receive_each(
     socket:  Socket,
     handler: (Bytes, Address) -> Unit,
-    pool:    TaskPool,
+    scope:   ConcurrentScope,
     max:     PositiveInt,
 ) -> Unit
     case Socket.receive(socket, max:)
         Ok((data, from)) ->
-            _ = Task.spawn(pool, fn -> handler(data, from))
-            receive_each(socket, handler, pool, max)
+            _ = Task.spawn(scope, fn -> handler(data, from))
+            receive_each(socket, handler, scope, max)
 
         // A datagram too long, or (on Windows) the report that an earlier
         // datagram found no receiver: the socket still receives.
         Err(.Truncated{address: _, max: _}) ->
-            receive_each(socket, handler, pool, max)
+            receive_each(socket, handler, scope, max)
 
         Err(.Reset{address: _}) ->
-            receive_each(socket, handler, pool, max)
+            receive_each(socket, handler, scope, max)
 
         Err(_) ->
             Unit

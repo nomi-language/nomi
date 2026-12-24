@@ -504,6 +504,8 @@ func (bl *irScalarBuilder) testStmt(s ast.Node) bool {
 		return bl.testRegion(st)
 	case *ast.Block:
 		return bl.testBlock(st)
+	case *ast.ConcurrentBlock:
+		return bl.testConcurrent(st)
 	case *ast.Defer:
 		return bl.deferCall(st, bl.testDeferScope)
 	case *ast.ImportStmt:
@@ -523,6 +525,8 @@ func (bl *irScalarBuilder) testStmt(s ast.Node) bool {
 			return bl.testRegion(st.Expr)
 		case *ast.Block:
 			return bl.testBlock(e)
+		case *ast.ConcurrentBlock:
+			return bl.testConcurrent(e)
 		}
 		if bl.testTail && bl.setupExit != nil {
 			return bl.setupValue(st, st.Expr)
@@ -652,6 +656,19 @@ func (bl *irScalarBuilder) testBlock(block *ast.Block) bool {
 	}
 	bl.closeDefers(scope, block)
 	bl.closeWithScope(ws, block)
+	return true
+}
+
+// testConcurrent lowers a `concurrent` block statement in a test body: its
+// body is a block of test statements between the block's opening and its end.
+func (bl *irScalarBuilder) testConcurrent(t *ast.ConcurrentBlock) bool {
+	open, restore, ok := bl.openConcurrent(t)
+	defer restore()
+	defer bl.pushSetupFrame(open.end, open.with)()
+	if !ok || !bl.testBlock(t.Body) {
+		return false
+	}
+	bl.closeConcurrent(open, t)
 	return true
 }
 

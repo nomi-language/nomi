@@ -9,9 +9,9 @@ import (
 // adds to the total, which never falls; no task runs here, so the task
 // counts stand still.
 func TestRuntime_CountsTheCollectorsCycles(t *testing.T) {
-	live, started, _, cycles, pause := Runtime()
+	live, started, cycles, pause := Runtime()
 	runtime.GC()
-	live2, started2, _, cycles2, pause2 := Runtime()
+	live2, started2, cycles2, pause2 := Runtime()
 	if cycles2 <= cycles {
 		t.Errorf("a forced collection leaves the cycles at %d, from %d", cycles2, cycles)
 	}

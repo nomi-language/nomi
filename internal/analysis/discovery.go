@@ -90,11 +90,6 @@ func discoverProject(entryNodes []ast.Node, projectRoot string, loader FileLoade
 // stdJSONKey is std/json's module key.
 const stdJSONKey = "std/json"
 
-// stdTasksKey is std/tasks' module key. A `concurrent` block that binds a
-// name gives it std/tasks' `Scope` (checkBlockScopeName), so discovery
-// builds the module for a file that writes one, imported or not.
-const stdTasksKey = "std/tasks"
-
 func discoverProjectStd(entryNodes []ast.Node, projectRoot string, loader FileLoader, mfst *Manifest, analyzed func(key string) bool, reused map[string]reusedFile, roots []string, stdBlock func(key string)) (*Project, error) {
 	p := &Project{
 		Entry:        entryNodes,
@@ -294,8 +289,7 @@ func walkImports(nodes []ast.Node) [][]string {
 
 // walkImportsInto is walkImports that also appends to stdBlocks, when it is
 // not nil, the path of each stdlib module imported in a block, which
-// walkImports leaves out, and std/tasks' for each `concurrent` block that
-// binds a name (stdTasksKey).
+// walkImports leaves out.
 func walkImportsInto(nodes []ast.Node, stdBlocks *[][]string) [][]string {
 	var paths [][]string
 	for _, n := range nodes {
@@ -320,10 +314,6 @@ func walkImportsInto(nodes []ast.Node, stdBlocks *[][]string) [][]string {
 					}
 				}
 				return false
-			case *ast.ConcurrentBlock:
-				if m.(*ast.ConcurrentBlock).Scope != nil && stdBlocks != nil {
-					*stdBlocks = append(*stdBlocks, strings.Split(stdTasksKey, "/"))
-				}
 			}
 			return true
 		})

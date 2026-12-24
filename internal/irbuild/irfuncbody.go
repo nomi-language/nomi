@@ -51,10 +51,9 @@ type irScalarBuilder struct {
 	// evaluated, by the synthetic node that stands for each (irnamedarg.go).
 	placed map[ast.Node]irPlacedArg
 	// returnKind is the result of the activation this builder lowers, which
-	// every `return` in it answers: a `fn`'s declared one, a lambda's or a
-	// `concurrent` body's the checker's (lambdaResultKind, valueKind), and
-	// kindInvalid for one no `return` leaves (a lambda's default supplier,
-	// a test body).
+	// every `return` in it answers: a `fn`'s declared one, a lambda's the
+	// checker's (lambdaResultKind), and kindInvalid for one no `return`
+	// leaves (a lambda's default supplier, a test body).
 	returnKind kind
 	// stalledStmt is the innermost statement a `leading` run of this builder
 	// failed at, which a lambda's decline names when no site named a reason.
@@ -249,11 +248,11 @@ type irScalarBuilder struct {
 	// nothing reaches only while it is that call, so a loop whose value some
 	// other position would read declines.
 	endless *ast.Call
-	// concTries collects the tries of a `concurrent` body or a lambda, whose
-	// boundary is the body's kind once it settles. Nil outside such a body.
-	// tryBoundary is the checker's name for that boundary: "concurrent",
-	// "lambda", or "fn <name>" for a nested fn lowered as a lambda.
-	concTries   *[]irPendingTry
+	// lambdaTries collects the tries of a lambda, whose boundary is the
+	// body's kind once it settles. Nil outside a lambda's body. tryBoundary
+	// is the checker's name for that boundary: "lambda", or "fn <name>" for
+	// a nested fn lowered as a lambda.
+	lambdaTries *[]irPendingTry
 	tryBoundary string
 	// nestedFn names the nested fn whose lambda this builder is about to
 	// build (nestedFunc), or is empty: that lambda's tries leave the fn,
@@ -907,11 +906,9 @@ const (
 	// armTask is taskCall: every function of Task but the spawns, and
 	// std/actors/host's Slot.run.
 	armTask
-	// armOwner is ownerSpawn: a spawn on an owner, Task.spawn on a
-	// TaskOwner, std's internal Task.spawn_with_timeout on a block's Scope, a TaskPool's
-	// spawn_with_end, and a Supervisor's, a Scope's and a Closer's
-	// start_serving?.
-	armOwner
+	// armScope is scopeSpawn: a spawn on a `ConcurrentScope`, Task.spawn and std's
+	// internal Task.spawn_with_timeout and ConcurrentScope.start_serving?.
+	armScope
 	// armReader is readerFromChunks.
 	armReader
 )
@@ -925,22 +922,14 @@ var stdIntrinsicOwners = []struct {
 	arm     intrinsicArm
 	members []string
 }{
-	// The spawns, on the owner they take first.
-	{analysis.StdType{Module: "std/tasks", Name: "Task"}, armOwner, []string{"spawn", "spawn_with_timeout"}},
+	// The spawns, on the scope they take first.
+	{analysis.StdType{Module: "std/tasks", Name: "Task"}, armScope, []string{"spawn", "spawn_with_timeout"}},
 	{analysis.StdType{Module: "std/tasks", Name: "Task"}, armTask, nil},
 	// Every other Slot function takes the ordinary route.
 	{analysis.StdType{Module: "std/actors/host", Name: "Slot"}, armTask, []string{"run"}},
-	// `new_exact`, the host function under `new`, `flush` and `unfinished`
-	// take the ordinary route.
-	// std::jobs' runs.
-	{analysis.StdType{Module: "std/supervisors", Name: "TaskPool"}, armOwner, []string{"spawn_with_end"}},
-	// `ActorOwner.serve` for a Supervisor.
-	{analysis.StdType{Module: "std/supervisors", Name: "Supervisor"}, armOwner, []string{"start_serving?"}},
-	// `ActorOwner.serve` for a block's Scope.
-	{analysis.StdType{Module: "std/tasks", Name: "Scope"}, armOwner, []string{"start_serving?"}},
-	// `ActorOwner.serve` for `Actor.as_owner(actor)`, on the actor's
-	// Closer.
-	{analysis.StdType{Module: "std/tasks", Name: "Closer"}, armOwner, []string{"start_serving?"}},
+	// `ConcurrentScope.serve`'s. The other host functions of `ConcurrentScope` take the
+	// ordinary route.
+	{analysis.StdType{Module: "std/concurrency", Name: "ConcurrentScope"}, armScope, []string{"start_serving?"}},
 	// Every other Reader function takes the ordinary route.
 	{analysis.StdType{Module: "std/io", Name: "Reader"}, armReader, []string{"from_chunks", "from_text_chunks"}},
 }
@@ -951,7 +940,7 @@ var stdIntrinsicOwners = []struct {
 // spelling. A program's own type of an intrinsic owner's name reaches no
 // arm, an owner imported under another name (`Task as T`) reaches its
 // own, and an impl's function on an intrinsic owner (`Debug.inspect(t)`)
-// and a Nomi-bodied one (`Task.spawn_all`) take the ordinary route. armNone for
+// and a Nomi-bodied one (`Task.map`) take the ordinary route. armNone for
 // any other call.
 func (g *gen) intrinsicArm(t *ast.Call) (intrinsicArm, analysis.StdFunc) {
 	callee := g.calleeOf(t)
@@ -1062,9 +1051,9 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 			return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
 				return bl.taskCall(t, id)
 			})
-		case arm == armOwner:
+		case arm == armScope:
 			spawn := func() (ir.Temp, kind, bool, bool) {
-				return bl.ownerSpawn(t, id)
+				return bl.scopeSpawn(t, id)
 			}
 			if bl.recording > 0 {
 				// Inside a grouped case's assertion subject, recorded
@@ -1595,23 +1584,35 @@ func (g *gen) irScalarBody(fd *ast.FuncDef) ([]ast.Node, ast.Node) {
 
 // exitingRegion reports whether n is an `if` or `case` every branch of which
 // leaves the block by `return`, `break` or `continue` or never finishes, an
-// `Iter.loop` with no `break`, which never finishes, or a block whose tail
-// leaves (blockLeaves). For an `if`, a `case` or a call it is the checker's
-// answer for a node that is itself what leaves (analysis, AlwaysExits over
-// leavingRegion), which asks of each branch whether its statements leave,
-// through their operands too, and of a call whether its record says it
-// never returns. The checker's unreachable-code rule and a block's type ask
-// the wider question of a whole statement (analysis, leaves); the builder
-// finds the region among the operands itself (exitingOperand), since it
-// lowers the operands before it.
+// `Iter.loop` with no `break`, which never finishes, or a block, a
+// `concurrent` one included, whose tail leaves (blockLeaves). For an `if`, a
+// `case` or a call it is the checker's answer for a node that is itself what
+// leaves (analysis, AlwaysExits over leavingRegion), which asks of each branch
+// whether its statements leave, through their operands too, and of a call
+// whether its record says it never returns. The checker's unreachable-code
+// rule and a block's type ask the wider question of a whole statement
+// (analysis, leaves); the builder finds the region among the operands itself
+// (exitingOperand), since it lowers the operands before it.
 func (g *gen) exitingRegion(n ast.Node) bool {
 	switch v := n.(type) {
 	case *ast.If, *ast.Case, *ast.Call:
 		return g.fa.AlwaysExits(n)
-	case *ast.Block:
-		return g.blockLeaves(v)
+	case *ast.Block, *ast.ConcurrentBlock:
+		return g.blockLeaves(blockOf(v))
 	}
 	return false
+}
+
+// blockOf is the block n runs in place: n itself, or a `concurrent` block's
+// body. It is nil for any other node.
+func blockOf(n ast.Node) *ast.Block {
+	switch v := n.(type) {
+	case *ast.Block:
+		return v
+	case *ast.ConcurrentBlock:
+		return v.Body
+	}
+	return nil
 }
 
 // blockLeaves reports whether block's tail, as irScalarBlock finds it,
@@ -1640,8 +1641,8 @@ func (g *gen) neverFinishes(n ast.Node) bool {
 	if g.fa.NeverReturns(n) {
 		return true
 	}
-	block, isBlock := n.(*ast.Block)
-	if !isBlock || block == nil {
+	block := blockOf(n)
+	if block == nil {
 		return false
 	}
 	_, tail := g.irScalarBlock(block)
@@ -1657,11 +1658,11 @@ func (g *gen) neverFinishes(n ast.Node) bool {
 // tail the same way. It answers whether n is such a node, and when it is,
 // whether it lowered.
 func (bl *irScalarBuilder) endlessLoop(n ast.Node) (endless, ok bool) {
-	if block, isBlock := n.(*ast.Block); isBlock {
-		if !bl.g.neverFinishes(block) {
+	if blockOf(n) != nil {
+		if !bl.g.neverFinishes(n) {
 			return false, false
 		}
-		tail, restore, ok := bl.leavingBlocks(block)
+		tail, restore, ok := bl.leavingBlocks(n)
 		defer restore()
 		if !ok {
 			return true, false
@@ -1690,7 +1691,9 @@ func (bl *irScalarBuilder) endlessLoop(n ast.Node) (endless, ok bool) {
 // n stood. Nothing reaches the end of such a block, so it writes no value
 // and runs no deferred call and restores no `with` there, as an arm block
 // that returns does. A `return` from its tail leaves the activation, which
-// runs every deferred call still registered, the block's first. restore
+// runs every deferred call still registered, the block's first. A
+// `concurrent` block is opened as ever, and its end is one of those calls
+// (openConcurrent). restore
 // puts back the scopes it opened; the caller defers it. n that is no such
 // block is answered as it is.
 func (bl *irScalarBuilder) leavingBlocks(n ast.Node) (tail ast.Node, restore func(), ok bool) {
@@ -1701,9 +1704,16 @@ func (bl *irScalarBuilder) leavingBlocks(n ast.Node) (tail ast.Node, restore fun
 		}
 	}
 	for {
-		block, isBlock := n.(*ast.Block)
-		if !isBlock || !bl.g.blockLeaves(block) {
+		block := blockOf(n)
+		if !bl.g.blockLeaves(block) {
 			return n, restore, true
+		}
+		if conc, isConc := n.(*ast.ConcurrentBlock); isConc {
+			_, close, ok := bl.openConcurrent(conc)
+			undo = append(undo, close)
+			if !ok {
+				return n, restore, false
+			}
 		}
 		undo = append(undo, bl.g.enterBlockTypes(block))
 		lead, inner := bl.g.irScalarBlock(block)
@@ -2300,8 +2310,8 @@ func (bl *irScalarBuilder) armInto(arm, exit *ir.Block, body ast.Node, sig irFun
 		return kindDiverged, true
 	}
 	if ret, isReturn := body.(*ast.Return); isReturn && isNilNode(ret.Value) && bl.returnKind == kindUnit && !bl.inTest {
-		// A bare `return` ending an arm of a Unit function, lambda or
-		// `concurrent` body leaves it with Unit, as a guard's does. The arm's
+		// A bare `return` ending an arm of a Unit function or lambda
+		// leaves it with Unit, as a guard's does. The arm's
 		// region need not be Unit: the else of `Some(d) = m else { return }`
 		// is a region of the payload's kind, and the arm reaches no exit, so
 		// its kind is the other arms'.

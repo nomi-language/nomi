@@ -134,7 +134,7 @@ end
 struct App
 logger:Logger
 end
-fn boot() ->Result<App, String>
+fn boot(_startup: Startup) ->Result<App, String>
     Ok(App{logger:Console{}})
 end
 fn main()

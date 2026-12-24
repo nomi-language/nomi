@@ -24,10 +24,10 @@
 
 import
     actors.Actor
-    actors.Turn.Ready
     base64
     bool.Bool.{self, False, True}
     bytes.{Byte, Bytes}
+    concurrency.ConcurrentScope
     display.Display
     duration.Duration
     equatable.Equatable
@@ -42,7 +42,7 @@ import
     results.Result.{self, Err, Ok}
     secret.Secret
     strings.String
-    tasks.{ActorOwner, Task}
+    tasks.Task
     tls.{self, Certificate, ClientConfig, Roots, ServerConfig}
     unit.Unit
 end
@@ -94,11 +94,10 @@ pub opaque struct Memory
     state: Actor<State>
 
     /// A mailer that has sent nothing. It keeps what it sends in an actor
-    /// under `owner`, a `concurrent` block's scope or a supervisor, and
-    /// once the owner has ended it holds nothing and keeps nothing sent.
-    pub fn new(owner: ActorOwner) -> Memory
+    /// in `scope`, and once the scope has ended it holds nothing and keeps nothing sent.
+    pub fn new(scope: ConcurrentScope) -> Memory
         Memory{
-            state: Actor.new(owner, State{sent: [], received: []}),
+            state: Actor.new(scope, State{sent: [], received: []}),
         }
     end
 
@@ -126,19 +125,19 @@ impl Mailer for Memory
         }
 
         _ = Actor.update(memory.state, fn state ->
-            Ready(State{
+            State{
                 sent:     List.concat(state.sent, [message]),
                 received: List.concat(state.received, [received]),
-            })
+            }
         end)
 
         Ok(Unit)
     end
 end
 
-// What the mailer has sent, nothing once its owner has ended.
+// What the mailer has sent, nothing once its scope has ended.
 fn peek(memory: Memory) -> State
-    Actor.get(memory.state, fn state -> Ready(state))
+    Actor.get(memory.state, fn state -> state)
     |> Result.with_default(State{sent: [], received: []})
 end
 
@@ -182,7 +181,7 @@ pub opaque struct SmtpServer
     /// Every message it accepted, oldest first. It is empty once
     /// `with_smtp_server` has returned.
     pub fn received(server: SmtpServer) -> List<Received>
-        Actor.get(server.received, fn received -> Ready(received)) |> Result.with_default([])
+        Actor.get(server.received, fn received -> received) |> Result.with_default([])
     end
 end
 
@@ -417,7 +416,7 @@ fn converse(peer: Peer, rules: Rules)
                                 }
 
                                 _ = Actor.update(rules.received, fn earlier ->
-                                    Ready(List.concat(earlier, [received]))
+                                    List.concat(earlier, [received])
                                 end)
 
                                 answer({..peer, from: None, recipients: []}, "250 queued")

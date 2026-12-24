@@ -25,7 +25,7 @@ import (
 // that never call the adapter and rt is what every gen can name
 // (rt/regexhandle.go). `pub host type Regex` parses to an
 // `*ast.ExternType`, so it is an stdHostSpecs row, as `Dynamic` and
-// `Supervisor` are, and not an opaqueSpecs row.
+// `ConcurrentScope` are, and not an opaqueSpecs row.
 
 // TestAdapterWall_AdapterSignaturesNeedShims holds what the adapter's own Go
 // signatures do in the registry, and that the shims for them bind.

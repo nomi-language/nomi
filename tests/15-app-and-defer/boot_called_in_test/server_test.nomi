@@ -1,6 +1,8 @@
-//# A test may call an entry's boot as an ordinary function and check the
-//# Result it returns. What boot starts ends with the test: its deferred
-//# calls run and its supervised work stops when the test finishes.
+//# A test may call an entry's boot as an ordinary function, passing it a
+//# `Startup` from `Startup.new`, and check the Result it returns. The
+//# `Startup` carries the test's own scope, so what boot starts there ends with
+//# the test, as its deferred calls do. A group's `boot` line builds one for
+//# each test.
 
 import
     std::compiler
@@ -8,36 +10,43 @@ import
     std::io
     std::testing.Clock
     std::timer
-    server
+    server.{self, App}
 end
 
 test "a boot that fails returns its Err"
     assert server.boot(
-        Startup{env: {"STORE" => "postgres"}}
+        Startup.new(env: {"STORE" => "postgres"})
     ) is Err("STORE=postgres needs DATABASE_URL")
 end
 
-group "a boot that succeeds"
+test "a boot that succeeds returns the app"
+    booted = server.boot(Startup.new(env: {"STORE" => "files"}))
+    assert Ok(App{store: "files"}) = booted
+    io.print("test body ends")
+end
+
+group "a boot a test calls"
+    clock Clock.Virtual
+
+    test "starts work that ends with the test"
+        booted = server.boot(Startup.new(env: {"HEARTBEAT" => "on"}))
+        assert Ok(App{store: "memory"}) = booted
+        timer.sleep(Duration.seconds(1))
+        io.print("test body ends")
+    end
+end
+
+group "an entry a group boots"
     // Virtual time: a sleep ends once every task waits, so a body's sleep lets
     // the heartbeat start, and the drain after each test cuts its hour short.
     clock Clock.Virtual
 
-    test "returns the app"
-        app = try server.boot(Startup{env: {"STORE" => "files"}})
-        assert app.store == "files"
-        io.print("test body ends")
-    end
+    boot server.boot(Startup.new(env: {"STORE" => "files", "HEARTBEAT" => "on"}))
 
     test "starts work that ends with the test"
-        app = try server.boot(Startup{env: {"STORE" => "files", "HEARTBEAT" => "on"}})
-        assert app.store == "files"
+        assert App.store == "files"
         timer.sleep(Duration.seconds(1))
         io.print("test body ends")
-    end
-
-    test "the next test starts with none of it"
-        io.print("the next test runs")
-        assert True
     end
 end
 
@@ -48,17 +57,15 @@ test "outside a test, a call of boot is refused"
           name: String
         end
 
-        pub fn boot() -> Result<App, String>
+        pub fn boot(_startup: Startup) -> Result<App, String>
           Ok(App{name: "app"})
         end
 
-        fn restart() -> Result<App, String>
-          boot()
+        fn restart(startup: Startup) -> Result<App, String>
+          boot(startup)
         end
 
-        fn main()
-          _ = restart()
-        end
+        fn main() end
         """
     )
 

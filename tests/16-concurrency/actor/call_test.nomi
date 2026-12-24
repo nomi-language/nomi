@@ -4,7 +4,6 @@
 // was.
 import
     std::actors.{self, Actor}
-    std::actors.Turn.Ready
     std::duration.Duration
     std::tasks.Task
     std::testing.Clock
@@ -15,7 +14,7 @@ end
 fn bump(probe: Actor<Int>, wait: Duration = Duration.seconds(0)) -> Result<Int, actors.Error>
     Actor.get_and_update(probe, fn count ->
         timer.sleep(wait)
-        Ready((count + 1, count + 1))
+        {reply: count + 1, new_state: count + 1}
     end)
 end
 
@@ -26,7 +25,7 @@ fn stuck(probe: Actor<Int>, log: Actor<List<String>>) -> Result<Int, actors.Erro
         note(log, "started")
         timer.sleep(Duration.hours(1))
         note(log, "went on")
-        Ready((count + 1, count + 1))
+        {reply: count + 1, new_state: count + 1}
     end)
 end
 
@@ -35,7 +34,7 @@ fn note(log: Actor<List<String>>, line: String) -> Unit
 end
 
 fn handled(probe: Actor<Int>) -> Result<Int, actors.Error>
-    Actor.get(probe, fn count -> Ready(count))
+    Actor.get(probe, fn count -> count)
 end
 
 fn closed() -> Result<Int, String>
@@ -85,7 +84,7 @@ group "a call and its caller"
                         handled(probe)
                     end
 
-                (Actor.get(log, fn lines -> Ready(lines)), count)
+                (Actor.get(log, fn lines -> lines), count)
             end
 
         assert lines == Ok(["started", "deferred call ran"])
@@ -114,13 +113,13 @@ group "a call and its caller"
             concurrent scope
                 tally = Actor.new(scope, 1)
                 // An `Err` under `must` traps the change.
-                crashed = Actor.update(tally, fn n -> Ready(n + must closed()))
-                (crashed, Actor.get(tally, fn n -> Ready(n)))
+                crashed = Actor.update(tally, fn n -> n + must closed())
+                (crashed, Actor.get(tally, fn n -> n))
             end
 
         // The block did not fail at its end, or the test would have.
         assert crashed
-            == Err(actors.Error.Trapped("line 117: `closed()` failed: the ledger is closed"))
+            == Err(actors.Error.Trapped("line 116: `closed()` failed: the ledger is closed"))
 
         assert value == Ok(1)
     end

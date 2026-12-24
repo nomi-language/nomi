@@ -218,7 +218,7 @@ func stdMapField(nomi, decl string, key, val func(defs []*typeDef) kind) stdStru
 // For the rows that have no blessed singleton to be keyed on. That table has
 // two channels and this is the second one: `Byte`,
 // `Bytes` and `Decimal` are `*analysis.PrimitiveType` singletons a pointer
-// comparison identifies, while `Dynamic`, `Supervisor` and the two
+// comparison identifies, while `Dynamic`, `ConcurrentScope` and the two
 // Bool markers get a per-load `*PrimitiveType` and can only be anchored by where
 // they were declared.
 //
@@ -764,10 +764,13 @@ var stdStructSpecs = []stdStructSpec{{
 	},
 	transparent: true,
 }, {
-	origin: "std/startup", nomi: "Startup", goType: reflect.TypeFor[rt.Startup](), transparent: true,
+	origin: "std/startup", nomi: "Startup", goType: reflect.TypeFor[rt.Startup](),
 	fields: []stdStructField{
-		withDefault(stdMapField("env", "Map<String, String>", func([]*typeDef) kind { return kindString }, func([]*typeDef) kind { return kindString }), stdEmptyMapDefault()),
-		withDefault(stdStringListField("args", "List<String>"), stdEmptyListDefault()),
+		stdMapField("env", "Map<String, String>", func([]*typeDef) kind { return kindString }, func([]*typeDef) kind { return kindString }),
+		stdStringListField("args", "List<String>"),
+		{nomi: "scope", decl: "ConcurrentScope", kindOf: func([]*typeDef) kind {
+			return stdHostKindOfGoType(reflect.TypeFor[rt.TaskScope]())
+		}},
 	},
 }, {
 	// What `io.replay` answers. A row so that its `impl Assertable` is

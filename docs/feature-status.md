@@ -32,7 +32,7 @@ match each item above.
 
 ## Known quirks and open defects
 
-- **Some deadlocks are not reported.** A program stops with a report when every task waits for another of its tasks (spec §16 *Deadlock*), and the report errs toward silence where rt cannot tell whether a wait could end. These are never reported: a task in `TaskPool.flush`, since the pool's tasks may wait for a slot or a restart's delay, which rt's task registry does not record as waits; a wait on a stream that only the program's shutdown ends (`signals.stream`), even where no shutdown signal can arrive (`nomi test`, an embedder's call); a program kept for a host's calls (`export fn`); and, in a process that runs programs one after another (the REPL, `nomi test`), a later program while a task an earlier one's drain abandoned is still in a call into Go. Such a program waits as before, and `nomi test` fails the case at its time limit.
+- **Some deadlocks are not reported.** A program stops with a report when every task waits for another of its tasks (spec §16 *Deadlock*), and the report errs toward silence where rt cannot tell whether a wait could end. These are never reported: a task in `ConcurrentScope.flush`; a wait on a stream that only the program's shutdown ends (`signals.stream`), even where no shutdown signal can arrive (`nomi test`, an embedder's call); a program kept for a host's calls (`export fn`); and, in a process that runs programs one after another (the REPL, `nomi test`), a later program while a task an earlier one's drain abandoned is still in a call into Go. Such a program waits as before, and `nomi test` fails the case at its time limit.
 - **`continue` in `Iter.loop` retries with the same state.** By design, and stated in the spec's `loop` section. `continue (i + 1, s)` is a checker error naming the working form.
 - **Programs the checker accepts and the VM cannot run.** The IR builder declines some bodies. `nomi check` lowers the program without running it and reports each declined body that `main` or a test reaches as an error at the expression the builder stopped at, one per function; a function only a declined function calls is reported once its caller lowers. It takes test files and directories of them, and lowers each case as `nomi test` would; on a stdlib module it lowers the module's `//!` cases. `nomi run` stops with the same errors before its first effect, and `nomi test` reports each case it cannot run as `BLOCKED` with the same error; `NOMI_DEBUG_LOWERING=1` adds the builder's own reason to each as a hint. The language server reports them when a file is opened or saved and 400 ms after the last edit of a burst. Each shape found is pinned in `vmhost/lowering_gaps_test.go` and listed here. None is known.
 
@@ -40,10 +40,13 @@ match each item above.
 
 Parts of a shipped feature that are not built. Each line is open work.
 
-- **Tasks.** Rule 3 (spec §16 *Static guarantees*) finds a `Scope` or a
-  `Task` that leaves its block in a value whose type holds one, and a
-  function that captures one. A lazy `Iter` or stream built from such a
-  function may leave it, and a task it starts afterward is canceled.
+- **Tasks.** Rule 3 (spec §16 *Static guarantees*) finds a
+  `Task` that leaves its block in a value whose type holds one, the
+  block's `ConcurrentScope` by the names and literals that hold it, and a function
+  that captures either. A scope a call returns inside another value is
+  not found, and what is started on it after the block never runs. A lazy
+  `Iter` or stream built from such a function may leave it, and a task it
+  starts afterward is canceled.
   Rule 2 holds a handle a caller binds alone, in
   a list or through a tuple pattern. One a call returns inside a struct,
   or in a tuple bound to one name, it does not hold.
@@ -173,7 +176,7 @@ Editor support:
 
 Not yet implemented:
 
-- Step back in a program that starts a task (an actor and a stream start one), uses `concurrent`, a task pool or a supervisor: it turns off at the first one, saying why. A replay cannot reproduce how tasks interleave.
+- Step back in a program that starts a task (an actor and a stream start one), or uses `concurrent` or a `ConcurrentScope`: it turns off at the first one, saying why. A replay cannot reproduce how tasks interleave.
 - A step back's replay runs to its target without stopping; pause does not interrupt it.
 - An expression evaluated with `// allow effects` runs outside the recording: what it reads or writes is not replayed.
 - A type the frame cannot name that no program file, or two, declare `pub` (a private type of another file) does not compile in an expression.

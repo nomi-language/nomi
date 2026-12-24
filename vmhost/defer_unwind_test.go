@@ -76,27 +76,26 @@ end
 
 // A deferred call whose wait a bound cuts short unwinds by that
 // cancellation, and the deferred calls registered before it still run. The
-// bound is a supervisor's drain: once its shutdown_timeout has run out it
+// bound is its scope's drain: once its five seconds have run out it
 // stops the task, and the cleanup's wait, which nothing in the program
 // ends, ends by the drain too.
 func TestDefer_ACleanupCutShortByABoundLeavesEarlierOnesRunning(t *testing.T) {
 	out, err := runDeferProgram(t, `import
     std::actors.Actor
+    std::actors.Change
     std::actors.Turn.{self, Wait}
     std::duration.Duration
     std::io
-    std::supervisors.TaskPool
     std::tasks.Task
     std::timer
 end
 
 struct Config
-    workers: TaskPool
+    workers: ConcurrentScope
 end
 
-fn boot() -> Result<Config, String>
-    workers = TaskPool.new(shutdown_timeout: Duration.minutes(2), max_running: 4)
-    Ok(Config{workers:})
+fn boot(startup: Startup) -> Result<Config, String>
+    Ok(Config{workers: Startup.scope(startup)})
 end
 
 fn earlier()
@@ -108,7 +107,7 @@ fn waits_forever()
     io.print("cleanup waits")
     _ = concurrent scope
         silent = Actor.new(scope, Unit)
-        Actor.get(silent, fn _ -> Wait as Turn<Int>)
+        Actor.wait(silent, fn _ -> Wait as Turn<Change<Int, Unit>>)
     end
     io.print("SHOULD NOT PRINT")
 end
@@ -144,7 +143,6 @@ end
 func actorCleanupProgram(first, second string) string {
 	return `import
     std::actors.Actor
-    std::actors.Turn.Ready
     std::duration.Duration
     std::tasks.Task
     std::timer
@@ -155,7 +153,7 @@ fn sent(log: Actor<List<String>>)
 end
 
 fn called(log: Actor<List<String>>)
-    _ = Actor.update(log, fn seen -> Ready([..seen, "call in defer"]))
+    _ = Actor.update(log, fn seen -> [..seen, "call in defer"])
 end
 
 fn work(log: Actor<List<String>>)
@@ -171,7 +169,7 @@ fn main()
         timer.sleep(Duration.milliseconds(50))
         Task.cancel(t)
         timer.sleep(Duration.milliseconds(50))
-        dbg Actor.get(log, fn seen -> Ready(seen))
+        dbg Actor.get(log, fn seen -> seen)
         Unit
     end
 end
@@ -191,7 +189,7 @@ func TestDefer_ACanceledTasksCleanupCallsAnActor(t *testing.T) {
 			if err != nil {
 				t.Fatalf("the run failed: %v\noutput:\n%s", err, out)
 			}
-			if want := "Actor.get(log, fn seen -> Ready(seen)) = " + c.want; !strings.Contains(out, want) {
+			if want := "Actor.get(log, fn seen -> seen) = " + c.want; !strings.Contains(out, want) {
 				t.Errorf("want %q in:\n%s", want, out)
 			}
 		})
@@ -203,7 +201,6 @@ func TestDefer_ACanceledTasksCleanupCallsAnActor(t *testing.T) {
 func TestDefer_ACanceledTasksCleanupSleepsAndThenWrites(t *testing.T) {
 	out, err := runDeferProgram(t, `import
     std::actors.Actor
-    std::actors.Turn.Ready
     std::duration.Duration
     std::tasks.Task
     std::timer
@@ -211,7 +208,7 @@ end
 
 fn later(log: Actor<List<String>>)
     timer.sleep(Duration.seconds(1))
-    _ = Actor.update(log, fn seen -> Ready([..seen, "after the sleep"]))
+    _ = Actor.update(log, fn seen -> [..seen, "after the sleep"])
 end
 
 fn work(log: Actor<List<String>>)
@@ -226,7 +223,7 @@ fn main()
         timer.sleep(Duration.milliseconds(50))
         Task.cancel(t)
         timer.sleep(Duration.seconds(2))
-        dbg Actor.get(log, fn seen -> Ready(seen))
+        dbg Actor.get(log, fn seen -> seen)
         Unit
     end
 end
@@ -234,12 +231,12 @@ end
 	if err != nil {
 		t.Fatalf("the run failed: %v\noutput:\n%s", err, out)
 	}
-	if want := `Actor.get(log, fn seen -> Ready(seen)) = Ok(["after the sleep"])`; !strings.Contains(out, want) {
+	if want := `Actor.get(log, fn seen -> seen) = Ok(["after the sleep"])`; !strings.Contains(out, want) {
 		t.Errorf("want %q in:\n%s", want, out)
 	}
 }
 
-// A supervised task stopped at its supervisor's drain runs its cleanup
+// A background task stopped at its scope's drain runs its cleanup
 // shielded from that stop: a cleanup's short sleep finishes within the
 // drain's unwind budget, and one that waits for good is ended when the
 // drain ends, so the drain returns and the task's goroutine exits (the
@@ -247,28 +244,27 @@ end
 func TestDefer_ASupervisedTasksCleanupWaitsUntilTheDrainEnds(t *testing.T) {
 	out, err := runDeferProgram(t, `import
     std::actors.Actor
+    std::actors.Change
     std::actors.Turn.{self, Wait}
     std::duration.Duration
     std::io
-    std::supervisors.TaskPool
     std::tasks.Task
     std::timer
 end
 
 struct Config
-    workers: TaskPool
+    workers: ConcurrentScope
 end
 
-fn boot() -> Result<Config, String>
-    workers = TaskPool.new(shutdown_timeout: Duration.minutes(2), max_running: 4)
-    Ok(Config{workers:})
+fn boot(startup: Startup) -> Result<Config, String>
+    Ok(Config{workers: Startup.scope(startup)})
 end
 
 // waits_forever calls an actor whose value never suits the call.
 fn waits_forever()
     _ = concurrent scope
         silent = Actor.new(scope, Unit)
-        Actor.get(silent, fn _ -> Wait as Turn<Int>)
+        Actor.wait(silent, fn _ -> Wait as Turn<Change<Int, Unit>>)
     end
     io.print("SHOULD NOT PRINT")
 end
@@ -309,6 +305,7 @@ end
 func TestDefer_ACleanupWaitNothingCanEndIsADeadlock(t *testing.T) {
 	p, err := vmhost.LoadSource("main", `import
     std::actors.Actor
+    std::actors.Change
     std::actors.Turn.{self, Wait}
     std::duration.Duration
     std::tasks.Task
@@ -316,7 +313,7 @@ func TestDefer_ACleanupWaitNothingCanEndIsADeadlock(t *testing.T) {
 end
 
 fn waits(never: Actor<Unit>)
-    _ = Actor.get(never, fn _ -> Wait as Turn<Int>)
+    _ = Actor.wait(never, fn _ -> Wait as Turn<Change<Int, Unit>>)
 end
 
 fn work(never: Actor<Unit>)
@@ -365,14 +362,13 @@ end
 func TestDefer_AWithdrawnCallsChangeCleanupFinishes(t *testing.T) {
 	out, err := runDeferProgram(t, `import
     std::actors.Actor
-    std::actors.Turn.Ready
     std::duration.Duration
     std::timer
 end
 
 fn note(log: Actor<List<String>>)
     timer.sleep(Duration.seconds(1))
-    _ = Actor.update(log, fn seen -> Ready([..seen, "change cleanup"]))
+    _ = Actor.update(log, fn seen -> [..seen, "change cleanup"])
 end
 
 fn slow_change(log: Actor<List<String>>, n: Int) -> Int
@@ -385,9 +381,9 @@ fn main()
     concurrent scope
         log = Actor.new(scope, [])
         slow = Actor.new(scope, 0)
-        dbg timer.with_timeout(Duration.seconds(1), fn -> Actor.update(slow, fn n -> Ready(slow_change(log, n))))
+        dbg timer.with_timeout(Duration.seconds(1), fn -> Actor.update(slow, fn n -> slow_change(log, n)))
         timer.sleep(Duration.seconds(5))
-        dbg Actor.get(log, fn seen -> Ready(seen))
+        dbg Actor.get(log, fn seen -> seen)
         Unit
     end
 end
@@ -397,7 +393,7 @@ end
 	}
 	for _, want := range []string{
 		"= Err(TimedOut)",
-		`Actor.get(log, fn seen -> Ready(seen)) = Ok(["change cleanup"])`,
+		`Actor.get(log, fn seen -> seen) = Ok(["change cleanup"])`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("want %q in:\n%s", want, out)

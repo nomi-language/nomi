@@ -64,10 +64,8 @@ end
 `, "entered\ndbg line 15: r = Err(TimedOut)\n", "", 0},
 		{"a later force re-runs the RHS", `import
   std::actors.Actor
-  std::actors.Turn.Ready
   std::duration.Duration
   std::io
-  std::supervisors.Supervisor
   std::tasks.Task
   std::timer
 end
@@ -77,14 +75,13 @@ struct App
   gate: Actor<Bool>
 end
 
-fn boot() -> Result<App, String>
-  flags = Supervisor.new()
-  Ok(App{started: Actor.new(flags, False), gate: Actor.new(flags, False)})
+fn boot(startup: Startup) -> Result<App, String>
+  Ok(App{started: Actor.new(Startup.scope(startup), False), gate: Actor.new(Startup.scope(startup), False)})
 end
 
 fn wait_for(flag: Actor<Bool>) -> Unit
   Iter.loop(Unit, fn _ ->
-    if Actor.get(flag, fn open -> Ready(open)) == Ok(True) then break Unit
+    if Actor.get(flag, fn open -> open) == Ok(True) then break Unit
     timer.sleep(Duration.milliseconds(1))
   end
   )
@@ -92,7 +89,7 @@ end
 
 once slow: Int = begin
   io.print("forcing")
-  _ = Actor.update(App.started, fn _ -> Ready(True))
+  _ = Actor.update(App.started, fn _ -> True)
   wait_for(App.gate)
   1
 end
@@ -105,12 +102,12 @@ fn main()
     Task.outcome(t)
   end
   dbg outcome
-  _ = Actor.update(App.gate, fn _ -> Ready(True))
+  _ = Actor.update(App.gate, fn _ -> True)
   dbg slow
   dbg slow
   Unit
 end
-`, "forcing\ndbg line 43: outcome = Canceled\nforcing\ndbg line 45: slow = 1\ndbg line 46: slow = 1\n", "", 0},
+`, "forcing\ndbg line 40: outcome = Canceled\nforcing\ndbg line 42: slow = 1\ndbg line 43: slow = 1\n", "", 0},
 		{"a field read off a once", `struct P
   x: Int
 end

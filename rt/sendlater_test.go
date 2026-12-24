@@ -57,9 +57,9 @@ func TestQueuePutNow_HandsToAWaitingTake(t *testing.T) {
 func TestQueueEnqueueAfter_QueuesOnceItsWaitHasPassed(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		q := newQueue(4)
-		q.enqueueAfter(Duration(time.Second), int64(1), nil)
-		q.enqueueAfter(0, int64(2), nil)
-		q.enqueueAfter(-Duration(time.Second), int64(3), nil)
+		q.enqueueAfter(Duration(time.Second), int64(1))
+		q.enqueueAfter(0, int64(2))
+		q.enqueueAfter(-Duration(time.Second), int64(3))
 		if got, _ := takeAllQueued(t, q); !equalInts(got, []int64{2, 3}) {
 			t.Fatalf("read %v at once, want [2 3]", got)
 		}
@@ -84,7 +84,7 @@ func TestQueueEnqueueAfter_QueuesPastAFullBuffer(t *testing.T) {
 		fr := NewFrame(context.Background())
 		q := newQueue(1)
 		testPut(fr, Site{}, q, int64(1))
-		q.enqueueAfter(Duration(time.Second), int64(2), nil)
+		q.enqueueAfter(Duration(time.Second), int64(2))
 		time.Sleep(time.Second)
 		synctest.Wait()
 		if got, _ := takeAllQueued(t, q); !equalInts(got, []int64{1, 2}) {
@@ -99,10 +99,10 @@ func TestQueueEnqueueAfter_QueuesPastAFullBuffer(t *testing.T) {
 func TestQueueEnqueueAfter_DropsOnAClosedQueue(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		q := newQueue(2)
-		q.enqueueAfter(Duration(time.Second), int64(1), nil)
+		q.enqueueAfter(Duration(time.Second), int64(1))
 		q.close()
-		q.enqueueAfter(Duration(time.Second), int64(2), nil)
-		q.enqueueAfter(0, int64(3), nil)
+		q.enqueueAfter(Duration(time.Second), int64(2))
+		q.enqueueAfter(0, int64(3))
 		time.Sleep(2 * time.Second)
 		synctest.Wait()
 		if got, closed := takeAllQueued(t, q); len(got) != 0 || !closed {
@@ -127,7 +127,7 @@ func TestDeadlock_ATakeAnEnqueueAfterFeedsIsNotReported(t *testing.T) {
 		end := MainLine(fr, "the test")
 		defer end()
 		q := newQueue(0)
-		q.enqueueAfter(Duration(time.Hour), int64(7), nil)
+		q.enqueueAfter(Duration(time.Hour), int64(7))
 		start := time.Now()
 		var got Option[int64]
 		if err := recoverFault(func() {

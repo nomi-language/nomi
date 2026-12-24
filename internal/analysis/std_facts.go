@@ -3,12 +3,9 @@ package analysis
 import (
 	"errors"
 	"fmt"
-	"path/filepath"
 	"slices"
 	"sort"
-	"sync"
 
-	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ast/astcodec"
 )
 
@@ -20,11 +17,7 @@ import (
 //   - each module's diagnostics, as std.Load gathers them;
 //   - the conformance demands each module's bodies add to its declarations'
 //     (its ImplManifest), which a program's missing-impl and whole-file
-//     import checks fold (StdBase);
-//   - each boot-only std function's first boot-only call, which the
-//     boot-only check follows into std (CheckBootScope). std's functions
-//     call only std's, so which of them are boot-only, and why, is the
-//     same in every program.
+//     import checks fold (StdBase).
 //
 // Positions name a module by its name; the files a module's positions name
 // are mapped to and from a portable name by the caller (std.ImageName).
@@ -33,27 +26,12 @@ type StdFacts struct {
 	Errors map[string][]TypeError
 	// manifests holds each module's body demands, by module name.
 	manifests map[string][]factRecording
-	// boot holds the boot-only functions' first boot-only calls.
-	boot []stdBootWhy
 }
 
 // factRecording is one recording a module's bodies add to its manifest.
 type factRecording struct {
 	iface, typeName string
 	rec             Recording
-}
-
-// stdBootWhy is one boot-only std function and its first boot-only call:
-// to `TaskPool.new` or `Supervisor.new`, calleeName, when calleeModule is
-// "", else to the function declared at callee in calleeModule, named with
-// owning as its type.
-type stdBootWhy struct {
-	module             string
-	fn                 Pos
-	call               Pos
-	calleeModule       string
-	callee             Pos
-	owning, calleeName string
 }
 
 // ComputeStdFacts works out the stdlib's facts from full, its analyses from
@@ -69,10 +47,8 @@ func ComputeStdFacts(full, decls map[string]*FileAnalysis, errs map[string][]Typ
 		}
 	}
 	names := sortedFileNames(full)
-	moduleOf := map[*FileAnalysis]string{}
 	for _, name := range names {
 		fa := full[name]
-		moduleOf[fa] = name
 		declared := decls[name]
 		if declared == nil {
 			return nil, fmt.Errorf("std/%s was not built from its interface", name)
@@ -90,106 +66,24 @@ func ComputeStdFacts(full, decls map[string]*FileAnalysis, errs map[string][]Typ
 			}
 		}
 	}
-	// std's own graph: every std function, read from its body.
-	read := make([]bootFile[*ast.FuncDef], 0, len(names))
-	fileOf := map[*ast.FuncDef]*FileAnalysis{}
-	bootMu.Lock()
-	for _, name := range names {
-		fa := full[name]
-		fns := stdReading(fa, fa.bootSummaryOf()).fns()
-		for _, fn := range fns {
-			fileOf[fn.Key] = fa
-		}
-		read = append(read, bootFile[*ast.FuncDef]{base: filepath.Base(fa.FilePath), fns: fns})
-	}
-	bootMu.Unlock()
-	g := bootGraphOf(read)
-	for fd, why := range g.why {
-		w := stdBootWhy{
-			module: moduleOf[fileOf[fd]],
-			fn:     Pos{Line: fd.Line, Col: fd.Col},
-			call:   Pos{Line: why.Line, Col: why.Col},
-		}
-		if why.Supervisor {
-			w.calleeName = why.Target.Display
-		} else {
-			callee := why.Target.Fn
-			cf := fileOf[callee]
-			w.calleeModule = moduleOf[cf]
-			w.callee = Pos{Line: callee.Line, Col: callee.Col}
-			w.calleeName = callee.Name
-			if sym := cf.Definitions[w.callee]; sym != nil {
-				w.owning = sym.OwningType
-			}
-		}
-		f.boot = append(f.boot, w)
-	}
-	before := func(am, bm string, a, b Pos) bool {
-		if am != bm {
-			return am < bm
-		}
-		if a.Line != b.Line {
-			return a.Line < b.Line
-		}
-		return a.Col < b.Col
-	}
-	sort.Slice(f.boot, func(i, j int) bool {
-		return before(f.boot[i].module, f.boot[j].module, f.boot[i].fn, f.boot[j].fn)
-	})
 	return f, nil
 }
 
 // Install gives files, the stdlib's analyses by module name built from its
 // interfaces, what f says of their bodies: each module's manifest is its
-// declarations' with its bodies' demands after them, and the boot-only
-// check reads each std function's calls from f instead of its body. It
-// answers an error, and changes nothing, when f names a module or a
-// function files lack.
+// declarations' with its bodies' demands after them. It answers an error,
+// and changes nothing, when f names a module files lack.
 func (f *StdFacts) Install(files map[string]*FileAnalysis) error {
 	return f.InstallModules(files, sortedFileNames(files))
 }
 
 // InstallModules is Install for modules alone, files' analyses by name of
 // a stdlib built a module at a time: files holds modules and every module
-// they import, and each of modules takes its facts. A boot-only function's
-// call names a function of its own module or of one it imports.
+// they import, and each of modules takes its facts.
 func (f *StdFacts) InstallModules(files map[string]*FileAnalysis, modules []string) error {
 	installing := make(map[string]bool, len(modules))
 	for _, name := range modules {
 		installing[name] = true
-	}
-	defOf := func(module string, pos Pos) (*FileAnalysis, *ast.FuncDef, *Symbol) {
-		fa := files[module]
-		if fa == nil {
-			return nil, nil, nil
-		}
-		sym := fa.Definitions[pos]
-		fd := funcDefOf(sym)
-		if fd == nil || fd.Line != pos.Line || fd.Col != pos.Col {
-			return nil, nil, nil
-		}
-		return fa, fd, sym
-	}
-	whys := map[*ast.FuncDef]BootCallFact[*ast.FuncDef]{}
-	for _, w := range f.boot {
-		if !installing[w.module] {
-			continue
-		}
-		_, fd, _ := defOf(w.module, w.fn)
-		if fd == nil {
-			return fmt.Errorf("std/%s has no function at %d:%d", w.module, w.fn.Line, w.fn.Col)
-		}
-		why := BootCallFact[*ast.FuncDef]{Line: w.call.Line, Col: w.call.Col, Supervisor: w.calleeModule == ""}
-		if why.Supervisor {
-			why.Target.Display = w.calleeName
-		} else {
-			_, callee, sym := defOf(w.calleeModule, w.callee)
-			if callee == nil || callee.Name != w.calleeName || sym.OwningType != w.owning {
-				return fmt.Errorf("std/%s has no function %s at %d:%d", w.calleeModule, w.calleeName, w.callee.Line, w.callee.Col)
-			}
-			why.Target = BootTarget[*ast.FuncDef]{Fn: callee, Display: bootName(sym, callee)}
-		}
-		whys[fd] = why
 	}
 	for name := range f.manifests {
 		if installing[name] && (files[name] == nil || files[name].keptDecls() == nil) {
@@ -215,32 +109,8 @@ func (f *StdFacts) InstallModules(files map[string]*FileAnalysis, modules []stri
 			m[r.iface][r.typeName] = append(m[r.iface][r.typeName], r.rec)
 		}
 		fa.ImplManifest = m
-		// Each of the module's functions is read from the facts, not from
-		// its body, a stub until Bodies grafts the source's back
-		// (stdFactsBootCalls).
-		fa.bootFromFacts = true
-	}
-	for fd, why := range whys {
-		stdBootWhys.Store(fd, why)
 	}
 	return nil
-}
-
-// stdBootWhys holds each boot-only std function's first boot-only call, by
-// its declaration, from the facts of the modules installed.
-var stdBootWhys sync.Map // *ast.FuncDef -> BootCallFact[*ast.FuncDef]
-
-// stdFactsBootCalls is fd's calls in std's boot graph when f, its file,
-// takes its boot facts from the stdlib's facts (InstallModules): its first
-// boot-only call, or none.
-func stdFactsBootCalls(f *FileAnalysis, fd *ast.FuncDef) (calls []BootCallFact[*ast.FuncDef], ok bool) {
-	if !f.bootFromFacts {
-		return nil, false
-	}
-	if why, ok := stdBootWhys.Load(fd); ok {
-		calls = []BootCallFact[*ast.FuncDef]{why.(BootCallFact[*ast.FuncDef])}
-	}
-	return calls, true
 }
 
 // sameRecordings reports whether a and b hold the same recordings, a
@@ -274,7 +144,7 @@ func sortedKeys[V any](m map[string]V) []string {
 }
 
 // stdFactsVersion versions Encode's layout.
-const stdFactsVersion = 8
+const stdFactsVersion = 9
 
 // Encode writes f, naming each file a position names by fileName.
 func (f *StdFacts) Encode(fileName func(string) string) []byte {
@@ -342,16 +212,6 @@ func (f *StdFacts) Encode(fileName func(string) string) []byte {
 			e.String(b.Bound)
 		}
 	}
-	e.Uint(uint64(len(f.boot)))
-	for _, w := range f.boot {
-		e.String(w.module)
-		pos(w.fn)
-		pos(w.call)
-		e.String(w.calleeModule)
-		pos(w.callee)
-		e.String(w.owning)
-		e.String(w.calleeName)
-	}
 	return e.Bytes()
 }
 
@@ -409,11 +269,6 @@ func DecodeStdFacts(data []byte, filePath func(string) string) (*StdFacts, error
 				r.rec.Bound = ImplBound{Receiver: d.String(), Iface: d.String(), Param: d.String(), Bound: d.String()}
 				f.manifests[name] = append(f.manifests[name], r)
 			}
-		}
-		for n := d.Uint(); n > 0; n-- {
-			w := stdBootWhy{module: d.String(), fn: pos(), call: pos(), calleeModule: d.String(), callee: pos()}
-			w.owning, w.calleeName = d.String(), d.String()
-			f.boot = append(f.boot, w)
 		}
 		ok = d.Done()
 	})

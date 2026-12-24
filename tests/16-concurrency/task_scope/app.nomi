@@ -1,0 +1,34 @@
+//# The entry file task_scope_test.nomi boots: an app that keeps the
+//# program's scope, and a helper that starts its work in the scope it is
+//# passed.
+
+import
+    std::actors.Actor
+    std::io
+    std::tasks.Task
+end
+
+pub struct Config
+    scope: ConcurrentScope
+end
+
+pub fn boot(startup: Startup) -> Result<Config, String>
+    Ok(Config{scope: Startup.scope(startup)})
+end
+
+// Starts one task on `scope`, which puts `n` in `seen`, and answers its
+// handle. It takes a `ConcurrentScope`, so the caller says whether the task is a
+// block's or outlives the call.
+pub fn report(scope: ConcurrentScope, seen: Actor<Int>, n: Int) -> Task<Unit>
+    Task.spawn(scope, fn -> put(seen, n))
+end
+
+fn put(seen: Actor<Int>, n: Int) -> Unit
+    _ = Actor.update(seen, fn _ -> n)
+end
+
+fn main()
+    seen = Actor.new(Config.scope, 0)
+    Task.await(report(Config.scope, seen, 3))
+    io.print("${Actor.get(seen, fn n -> n)}")
+end

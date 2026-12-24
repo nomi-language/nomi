@@ -229,6 +229,10 @@ func vmRun(path string) (transcript string, reason string) {
 	if reason != "" {
 		return "", reason
 	}
+	// The program's scope is process-wide, so it is drained and dropped
+	// here as a run does (RunMain): a worker one program left running would
+	// otherwise hold the next program's `ConcurrentScope.flush` forever.
+	defer rt.ResetProgram()
 	booted, err := machine.Boot()
 	if err != nil {
 		return "", "the VM could not boot it: " + err.Error()

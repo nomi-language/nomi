@@ -75,7 +75,7 @@ const (
 	// and whose concrete type travels with it. Sym is the interface.
 	KindIface
 	// KindHandle is an opaque host value the IR only passes around: a
-	// Task, a Supervisor, a Regex, a Dynamic.
+	// Task, a `ConcurrentScope`, a Regex, a Dynamic.
 	// Sym is the host type's declaration; Elems its type arguments.
 	KindHandle
 	// KindNever is `Infallible`, the type with no values: the type of an

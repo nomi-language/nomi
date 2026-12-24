@@ -476,7 +476,7 @@ func inCanceledTaskUnder(root *rt.Frame, body func(fr *rt.Frame, cancel func()))
 	fr := rt.EnterScope(root)
 	defer rt.ScopeExit(fr, rt.Site{})
 	handle := make(chan rt.Task[int64], 1)
-	h := rt.ScopeStart(fr, rt.Site{}, rt.ScopeOf(fr), func(inner *rt.Frame) int64 {
+	h := rt.TaskScopeSpawn(fr, rt.Site{}, rt.TaskScopeOfBlock(fr), func(inner *rt.Frame) int64 {
 		task := <-handle
 		body(inner, func() { rt.TaskCancel(task) })
 		return 0

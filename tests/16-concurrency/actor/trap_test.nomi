@@ -1,0 +1,69 @@
+// std/actors: a sent change that traps. The actor keeps the state it had
+// before the change and goes on to the next: what it sent itself with
+// `send_after` still arrives, and callers whose function answered `Wait` go
+// on waiting.
+import
+    std::actors.Actor
+    std::duration.Duration
+    std::tasks.Task
+    std::testing.Clock
+    std::timer
+    ticker.{self, App}
+end
+
+group "an actor after a sent change trapped"
+    clock Clock.Virtual
+
+    boot ticker.boot(Startup.new())
+
+    test "its timer keeps its schedule"
+        // It ticks at 10s, and the next tick is pending for 20s when a
+        // change traps at 15s.
+        timer.sleep(Duration.seconds(15))
+        ticker.crash(App.ticker)
+        timer.sleep(Duration.seconds(80))
+        assert ticker.ticks() == Ok(9)
+    end
+
+    test "a tick queued behind the trapped change still runs"
+        timer.sleep(Duration.seconds(15))
+
+        // The actor naps until 25s, the change that traps waits behind the
+        // nap, and the tick due at 20s is queued behind that.
+        _ = Actor.send(App.ticker, fn ticks ->
+            timer.sleep(Duration.seconds(10))
+            ticks
+        end)
+
+        ticker.crash(App.ticker)
+        timer.sleep(Duration.seconds(11))
+        assert ticker.ticks() == Ok(2)
+    end
+
+    test "callers waiting go on waiting"
+        (first, second) =
+            concurrent scope
+                first = Task.spawn(scope, fn -> ticker.take("a"))
+                second = Task.spawn(scope, fn -> ticker.take("b"))
+                timer.sleep(Duration.seconds(1))
+                ticker.crash(App.keys)
+                _ = Actor.update(App.keys, fn _ -> ["a", "b"])
+                (Task.await(first), Task.await(second))
+            end
+
+        assert first == Ok("a")
+        assert second == Ok("b")
+    end
+
+    test "what the change made before it trapped is not kept"
+        _ = Actor.send(App.keys, fn keys -> [..keys, "a"])
+
+        _ = Actor.send(App.keys, fn keys ->
+            changed = [..keys, "b"]
+            _ = must String.to_int("none")
+            changed
+        end)
+
+        assert Actor.get(App.keys, fn keys -> keys) == Ok(["a"])
+    end
+end

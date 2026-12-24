@@ -553,7 +553,7 @@ func (bl *irScalarBuilder) effectFree(t ir.Temp) bool {
 // Prelude wrappers can carry one represented user enum. Its own payloads are
 // scalar leaves, so this does not recursively admit nominal layouts.
 func irRetainedPreludePayload(k kind) bool {
-	if k == kindUnit || irRetainedRangeKind(k) || irByteValueKind(k) || isDecimalKind(k) || irHostHandleKind(k) || irConcHandleKind(k) || irSupervisorKind(k) || irStreamKind(k) || irDynamicKind(k) || irTypeWitnessKind(k) || irRetainedLeafKind(k) || irRetainedListKind(k) || irRetainedVectorKind(k) || irLeafTupleKind(k) {
+	if k == kindUnit || irRetainedRangeKind(k) || irByteValueKind(k) || isDecimalKind(k) || irHostHandleKind(k) || irConcHandleKind(k) || irStreamKind(k) || irDynamicKind(k) || irTypeWitnessKind(k) || irRetainedLeafKind(k) || irRetainedListKind(k) || irRetainedVectorKind(k) || irLeafTupleKind(k) {
 		return true
 	}
 	if irRetainedTupleKind(k) {
@@ -1150,13 +1150,6 @@ func (bl *irScalarBuilder) variantFinish(at ast.Node, t *ast.StructLit, d *typeD
 		p := &v.payloads[i]
 		if val, given := vals[p.nomi]; given {
 			args[i] = val
-			continue
-		}
-		if p.stdDeflt != nil {
-			args[i] = bl.stdDefault(t, p.k, *p.stdDeflt)
-			if args[i] == ir.NoTemp {
-				return no()
-			}
 			continue
 		}
 		if p.deflt != nil && bl.defaultElsewhere(d) {

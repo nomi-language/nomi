@@ -64,8 +64,9 @@ type irLoopBuild struct {
 	k             kind
 	broke         bool
 	// scope is the running scope read at the head when the callback's body
-	// holds a `with`, or ir.NoTemp: every jump back to the head or out to the
-	// exit restores it, so an override ends with the iteration that made it.
+	// replaces it (irBodyWrites), or ir.NoTemp: every jump back to the head or out
+	// to the exit restores it, so an override ends with the iteration that made
+	// it.
 	scope ir.Temp
 	// defers is the callback body's own defer scope: every jump back to the
 	// head or out to the exit runs what the iteration registered, in it and
@@ -73,15 +74,16 @@ type irLoopBuild struct {
 	defers *irDeferScope
 }
 
-// irBodyWrites reports whether a callback body holds a `with` statement in
-// its own statements or any block nested in them (an arm, a binding's
-// `else`, a `begin`), not counting the bodies of lambdas and nested
-// functions it builds, which are activations of their own.
+// irBodyWrites reports whether a callback body replaces the running scope, by
+// a `with` statement or a `concurrent` block, in its own statements or any
+// block nested in them (an arm, a binding's `else`, a `begin`), not counting
+// the bodies of lambdas and nested functions it builds, which are activations
+// of their own.
 func irBodyWrites(body ast.Node) bool {
 	found := false
 	ast.Inspect(body, func(n ast.Node) bool {
 		switch n.(type) {
-		case *ast.With:
+		case *ast.With, *ast.ConcurrentBlock:
 			found = true
 		case *ast.Lambda, *ast.FuncDef:
 			return false
@@ -100,7 +102,7 @@ func (bl *irScalarBuilder) loopWithScope(lp *irLoopBuild) {
 }
 
 // loopJump ends block b with a jump to target, restoring the scope read at
-// the loop's head first when the body holds a `with`.
+// the loop's head first when the body replaces it.
 func (bl *irScalarBuilder) loopJump(b *ir.Block, at ast.Node, lp *irLoopBuild, target *ir.Block) {
 	// The iteration ends here: the deferred calls it registered on this
 	// path run, innermost block first and most recent first in each. The
@@ -267,7 +269,7 @@ func (bl *irScalarBuilder) iterLoop(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	bl.markStmt(lam, ir.StmtIteration)
 	if irBodyWrites(lam.Body) {
 		lp.scope = bl.f.NewTemp()
-		bl.f.SetType(lp.scope, ir.NewHandleType(bl.g.irTypes().Symbol(irScopeHandle{}, "Scope")))
+		bl.f.SetType(lp.scope, bl.g.scopeHandleType())
 		bl.b.Append(ir.NewRefScope(bl.g.irNodePos(lam), lp.scope, bl.g.irTypes().Symbol(irScopeHandle{}, "$scope")))
 	}
 	arg := state.Dst()

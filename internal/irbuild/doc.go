@@ -33,7 +33,7 @@
 // of the Nomi import graph (component.go, `componentOwners`). The name is a
 // namespace key, not a compiled artifact. A gen compares it with a std
 // function's `pkg` to tell a function of its own std module from another
-// module's (irstdmethodcall.go, irsupervisor.go, recordedimpl.go), which
+// module's (irstdmethodcall.go, irtaskscope.go, recordedimpl.go), which
 // only a std module's gen can match: a user file's name never equals a std
 // function's. For user files the partition serves the type groups of
 // typecycle.go (below). Nomi permits cyclic file
@@ -316,7 +316,7 @@
 // record through `callPlan` (callplan.go): a direct call, a sibling file's
 // function, a call with named arguments, a qualified call with omitted
 // defaults, a std short call, a call through a function value,
-// `Task.spawn_all`, a supervisor's functions and `Struct.update`. A pipe
+// `Task.map`, an owner's functions and `Struct.update`. A pipe
 // stage is lowered as its call with the head spliced in first, and reads
 // the stage's record, in which the head fills a slot. A bare `if` or
 // `case` stage is lowered as the stage itself, the head standing for its
@@ -346,9 +346,9 @@
 // "Qualified calls from their records"), a call of a std function the VM
 // implements itself reaches `call`'s arm for it from the std function the
 // record names (`intrinsicArm` over `stdIntrinsicOwners`: Task's host
-// functions, std's internal `TaskPool.spawn_with_end`, each owner's
-// `start_serving?`, and `Reader.from_chunks`; a std
-// function with a Nomi body on those owners, such as `Task.spawn_all`, is
+// functions, std's internal
+// `ConcurrentScope.start_serving?`, and `Reader.from_chunks`; a std
+// function with a Nomi body on those owners, such as `Task.map`, is
 // lowered from its body), so a program's own `Task` and an owner imported
 // under another name are told apart by identity, a call the record gives to a program's own
 // `fn` stays out of the route for std's Range functions
@@ -1731,7 +1731,7 @@
 // template of an inherent block is generic over the block parameters its
 // signature names and no others (`stdTemplateParams`,
 // analysis.ImplFuncBlockParams), since a call determines no other: `fn
-// spawn_all_ok<T, U, E>` in `impl Task<T>` is built at its own `T`, `U`
+// map_ok<T, U, E>` in `impl Task<T>` is built at its own `T`, `U`
 // and `E`. A struct or
 // variant construction is built at the instance the checker typed it as
 // (`literalTypeArgs`). An impl a receiver kind selects (`impl Display for
@@ -2226,7 +2226,7 @@
 // ...)` loops over a Display), through `valueKind`, a lambda's result
 // (`lambdaResultKind`), a `todo` or `unreachable` (`trapKind`), a type name
 // used as a value, the X of the `Type<X>` the checker records for it
-// (`witnessTypeKind`). A lambda's or a `concurrent` body's result is
+// (`witnessTypeKind`). A lambda's result is
 // the result every `return` in it is lowered at (`returnKind`), as a
 // declared one is a `fn`'s, and every arm of a region is lowered at the
 // region's kind. A node the builder writes in place of source carries the

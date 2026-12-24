@@ -520,23 +520,23 @@ entry_points = ["main"]
   `Some` or `Ok`, or a pattern; `refute` the opposite. `nomi test` runs
   them.
 - A `group` holds at most one `clock`, `boot` and `setup`, in that order,
-  then its tests. Groups do not nest. `boot server.boot(startup)` calls an
+  then its tests. Groups do not nest. `boot server.boot(Startup.new())` calls an
   entry's boot, which a test may call to check its `Result`. A test binds
   the setup value with a pattern: `test "loads rows", db`. Each test runs
   clock, boot, setup and body afresh. `clock Clock.Virtual` makes waits
   instant.
-- `concurrent scope` binds a block's `Scope`; the block waits for its
+- `concurrent scope` binds a block's `ConcurrentScope`; the block waits for its
   tasks: `Task.spawn(scope, fn -> ...)`. Await or cancel each one; it and
   the scope stay in the block. `_ = Task.spawn(...)` is for a body that
   returns `Unit`.
-- Work that outlives the call goes on an owner `boot` makes: tasks on a
-  `TaskPool`, actors and streams on a `Supervisor`. A scope is both a
-  `TaskOwner` and an `ActorOwner`.
+- Work that outlives the call goes on the program's scope,
+  `Startup.scope(startup)` in `boot`. Every scope takes tasks, actors and
+  streams.
 
 ```nomi-run
 import
     std::io
-    std::tasks.{Scope, Task}
+    std::tasks.Task
 end
 
 struct App
@@ -544,7 +544,7 @@ struct App
 end
 
 fn boot(startup: Startup) -> Result<App, String>
-    Ok(App{greeting: Map.get(startup.env, "GREETING") |> Option.with_default("hello")})
+    Ok(App{greeting: Map.get(Startup.env(startup), "GREETING") |> Option.with_default("hello")})
 end
 
 fn main()
@@ -556,7 +556,7 @@ fn greet(name: String) -> String
 end
 
 group "greetings"
-    boot boot(Startup{env: {"GREETING" => "hi"}})
+    boot boot(Startup.new(env: {"GREETING" => "hi"}))
 
     test "app fields"
         assert greet("Ada") == "hi, Ada"
@@ -574,7 +574,7 @@ group "greetings"
     end
 end
 
-fn sum(scope: Scope, a: Int, b: Int) -> Int
+fn sum(scope: ConcurrentScope, a: Int, b: Int) -> Int
     x = Task.spawn(scope, fn -> a)
     y = Task.spawn(scope, fn -> b)
     Task.await(x) + Task.await(y)

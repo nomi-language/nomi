@@ -8,10 +8,9 @@ directories' files from the ones `nomi` carries; from a checkout, `make
 install-helix`, `install-nvim`, `install-vscode` and `install-zed` run it
 from the checkout, building the VS Code and Zed extensions first. This file
 is the setup for running each editor against this checkout while working
-on Nomi. The checklist after a grammar change,
-publishing the grammar and the git hooks are in the repository's `AGENTS.md`
-("Grammar and editor extensions"); the rules behind the grammar's checks are
-in `tree-sitter-nomi/README.md`.
+on Nomi. The checklist after a grammar change, publishing the grammar and
+the git hooks are in the repository's `docs/contributing/grammar.md`; the
+rules behind the grammar's checks are in `tree-sitter-nomi/README.md`.
 
 ## All editors
 

@@ -8,13 +8,11 @@
 // did.
 import
     std::actors.Actor
-    std::actors.Turn.Ready
     std::duration.Duration
     std::io
     std::jobs.{self, Failure, Job, JobStore, Rate, Worker}
     std::json.{FromJson, ToJson}
     std::sql.{self, Conn, Row, Sql}
-    std::supervisors.Supervisor
     std::timer
     std::uuid.Uuid
     postgres
@@ -48,33 +46,33 @@ derive ToJson for BatchArgs
 derive FromJson for BatchArgs
 
 pub struct App
-    workers: Supervisor
-    db:      Conn
-    store:   JobStore
-    worker:  Worker
-    sent:    Actor<List<String>>
+    scope:  ConcurrentScope
+    db:     Conn
+    store:  JobStore
+    worker: Worker
+    sent:   Actor<List<String>>
 end
 
-pub fn boot() -> Result<App, String>
+pub fn boot(startup: Startup) -> Result<App, String>
+    scope = Startup.scope(startup)
     url = postgres.scratch() |> try Result.map_err(fn e -> "${e}")
-    workers = Supervisor.new()
-    mailbox = Supervisor.new()
-    db = postgres.pool(workers, url)
+    db = postgres.pool(scope, url)
     defer on error sql.close_quietly(db)
     create_tables(db) |> try Result.map_err(fn e -> "${e}")
     store = postgres::jobs.store(db, url) |> try Result.map_err(fn e -> "${e}")
 
     Ok(App{
-        workers:,
+        scope:,
         db:,
         store:,
         worker: Worker.new(
+            scope,
             store,
             max_running: 1,
             poll:        Duration.milliseconds(200),
             rate:        Some(Rate{count: 4, per: Duration.seconds(1), burst: 2}),
         ),
-        sent: Actor.new(mailbox, []),
+        sent: Actor.new(scope, []),
     })
 end
 
@@ -252,8 +250,8 @@ end
 fn next_delivery(checks: Int) -> String
     taken = Actor.get_and_update(App.sent, fn sent ->
         case sent
-            [first, ..rest] -> Ready((Some(first), rest))
-            []              -> Ready((None, sent))
+            [first, ..rest] -> {reply: Some(first), new_state: rest}
+            []              -> {reply: None, new_state: sent}
         end
     end)
 

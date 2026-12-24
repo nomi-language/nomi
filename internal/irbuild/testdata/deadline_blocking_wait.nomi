@@ -3,7 +3,7 @@
 // `timer.with_timeout(timeout, body)` runs the body as a task and cancels it
 // when the time runs out. A body blocked in a wait must wake then: a
 // `timer.sleep`, a `Task.await`, a `Task.outcome`, a `concurrent` scope's
-// wait and `TaskPool.flush` all select on the task's Go context, and the
+// wait and `ConcurrentScope.flush` all select on the task's Go context, and the
 // cancel ends it.
 //
 // Getting this wrong is invisible to most output comparisons, because a

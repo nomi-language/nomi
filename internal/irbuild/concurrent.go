@@ -32,9 +32,9 @@ type taskFn struct {
 // append-only rule the spec tables carry does not apply here.
 //
 // `spawn` and std's internal `spawn_with_timeout` take a CALLBACK and
-// therefore set `callback`: they lower on the owner arm (ownerSpawn).
+// therefore set `callback`: they lower on the scope arm (scopeSpawn).
 // taskCall lowers the rest, and std/actors/host's `Slot.run`, which also
-// takes one, on its own (slotRun). `spawn_all` and `spawn_all_ok` have
+// takes one, on its own (slotRun). `map` and `map_ok` have
 // Nomi bodies and are lowered from them.
 var taskFuncs = map[string]taskFn{
 	"spawn":   {args: 2, callback: true},

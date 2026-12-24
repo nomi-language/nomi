@@ -22,7 +22,7 @@ pub struct App
   label: String
 end
 
-pub fn boot() -> Result<App, String>
+pub fn boot(_startup: Startup) -> Result<App, String>
   Ok(App{label: "booted"})
 end
 
@@ -33,7 +33,7 @@ fn show(suffix: String) -> String
 end
 
 group "group"
-  boot boot()
+  boot boot(Startup.new())
 
   test "reads the group's app"
     io.print(show("!"))
@@ -71,8 +71,8 @@ func TestIRTestBoot_AGroupBootPublishesTheAppItsCasesRead(t *testing.T) {
 		t.Fatalf("%d case(s) retained; want the group's one", len(entry.Tests()))
 	}
 	group := entry.Tests()[0].Group()
-	if group.Boot != entry.TestBoots()[0] || group.Startup != nil {
-		t.Fatalf("the case's group names boot %v and startup %v; want the recorded boot and no startup, since the boot takes no parameter", group.Boot, group.Startup)
+	if group.Boot != entry.TestBoots()[0] || group.Startup == nil {
+		t.Fatalf("the case's group names boot %v and startup %v; want the recorded boot and the function that builds its Startup", group.Boot, group.Startup)
 	}
 	var out bytes.Buffer
 	m := vm.NewProgram(entry, res.IRModules(), &out)

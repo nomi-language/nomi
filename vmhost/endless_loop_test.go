@@ -1,8 +1,6 @@
 package vmhost
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -43,57 +41,5 @@ end
 					o.class, o.skip, o.crash, o.transcript, c.transcript, c.output)
 			}
 		})
-	}
-}
-
-// The tour's worker loop (background-work.md, "A worker that runs forever") has no
-// `break`: it runs until its task is canceled. It is a plain block, since a
-// doctest cannot wait for that, so this checks it as `nomi check` does,
-// beside the declarations it names.
-func TestTourWorkerLoopChecks(t *testing.T) {
-	doc, err := os.ReadFile(filepath.Join("..", "tour", "src", "content", "docs", "background-work.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var block string
-	for _, part := range strings.Split(string(doc), "```nomi\n")[1:] {
-		code, _, _ := strings.Cut(part, "```")
-		if strings.Contains(code, "fn outbox_worker()") {
-			block = code
-		}
-	}
-	if block == "" {
-		t.Fatal("background-work.md has no plain block declaring `fn outbox_worker()`")
-	}
-	src := `import
-    std::duration.Duration
-    std::io
-    std::timer
-end
-
-struct Config
-    outbox: List<String>
-end
-
-fn boot() -> Result<Config, String>
-    Ok(Config{outbox: ["sent"]})
-end
-
-fn drain_pending(outbox: List<String>)
-    Iter.each(outbox, io.print)
-end
-
-` + block + `
-fn main()
-    worker: () -> Unit = outbox_worker
-    _ = worker
-end
-`
-	path := filepath.Join(t.TempDir(), "main.nomi")
-	if err := os.WriteFile(path, []byte(src), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if err := Check(path); err != nil {
-		t.Fatalf("nomi check rejects the tour's worker loop:\n%s\n%v", src, err)
 	}
 }

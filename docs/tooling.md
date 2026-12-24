@@ -150,7 +150,7 @@ hi
 ```
 
 Every argument after the file, flags included, is the program's own, so
-`boot` reads `["a", "b"]` as `startup.args` (spec §15 *Scoped application
+`boot` reads `["a", "b"]` as `Startup.args` (spec §15 *Scoped application
 fields*). `nomi` reads its first argument this way:
 
 1. A command name, such as `test`, is the command.
@@ -256,7 +256,7 @@ $ nomi tool sqlkit generate
   and its own `dir` entries are not read.
 
 The tool finds `<package>`, the name the project gives its package, in
-`NOMI_TOOL_PACKAGE` in its `startup.env`. It reads its settings from the
+`NOMI_TOOL_PACKAGE` in its `Startup.env`. It reads its settings from the
 project's `nomi.toml` in the table of that name, and code it generates
 imports the package's files by it. So a project with `db = { repo =
 "github.com/nomi-language/nomi", subdir = "lib/sql/sqlkit", ... }` writes
@@ -672,8 +672,7 @@ Each list holds only the calls written in its own files
 - With no `effects` key, `[effects.dependencies]` sets no ceiling and
   only the entries hold. A `[dependencies]` entry with no `effects` key
   leaves its package to the ceiling alone.
-- A name in a list is a std module as an import writes it (`std::fs`),
-  or `std::startup`.
+- A name in a list is a std module as an import writes it (`std::fs`).
 
 ### What counts as an effect
 
@@ -693,11 +692,12 @@ calls](#bold-calls)).
 
 | Module | Functions with effects |
 |---|---|
-| `std::actors` | `Actor.as_owner`, `Actor.get`, `Actor.get_and_update`, `Actor.new`, `Actor.send_after`, `Actor.update` |
+| `std::actors` | `Actor.get`, `Actor.get_and_update`, `Actor.new`, `Actor.send_after`, `Actor.update`, `Actor.wait` |
 | `std::calendar` | `DateTime.local_zone`, `DateTime.now_in`, `DateTime.now_local`, `NaiveDateTime.utc_now` |
 | `std::canvas` | `canvas.animate`, `canvas.next_input`, `canvas.run`, `canvas.show`, `canvas.sounding` |
 | `std::cipher` | `Key.generate`, `cipher.seal` |
 | `std::compiler` | `compiler.check`, `compiler.check_project`, `compiler.hover`, `compiler.run`, `compiler.run_file` |
+| `std::concurrency` | `ConcurrentScope.flush` |
 | `std::fs` | `Dir.watch`, `Dir.watch_each`, `fs.chunks`, `fs.copy`, `fs.create`, `fs.create_dir`, `fs.create_link`, `fs.create_symlink`, `fs.current_dir`, `fs.disk_usage`, `fs.exists`, `fs.glob`, `fs.group_name`, `fs.lines`, `fs.link_metadata`, `fs.list`, `fs.make_temp_dir`, `fs.metadata`, `fs.open`, `fs.open_dir`, `fs.open_file`, `fs.read`, `fs.read_link`, `fs.read_text`, `fs.remove`, `fs.remove_all`, `fs.remove_all_quietly`, `fs.rename`, `fs.same_file`, `fs.set_link_owner`, `fs.set_mode`, `fs.set_owner`, `fs.set_times`, `fs.sync_dir`, `fs.temp_dir`, `fs.touch`, `fs.truncate`, `fs.user_name`, `fs.walk`, `fs.watch`, `fs.watch_each`, `fs.within`, `fs.write`, `fs.write_text` |
 | `std::fs::testing` | `testing.conformance`, `testing.dir`, `testing.run` |
 | `std::http` | `Body.reader`, `Client.new`, `Client.stream`, `Client.with_tls`, `CookieJar.new`, `FormFile.open`, `Request.dump`, `Request.dump_outgoing`, `Request.limit_body`, `Request.parts`, `Response.content`, `Response.dump`, `ReverseProxy.to`, `Tracer.new`, `http.default_client`, `http.fetch`, `http.file_server`, `http.file_server_embedded`, `http.get`, `http.head`, `http.limit_body`, `http.listen`, `http.log_requests`, `http.post`, `http.post_form`, `http.request_id`, `http.reverse_proxy`, `http.serve`, `http.serve_embedded`, `http.serve_file`, `http.serve_here`, `http.stream`, `http.timeout` |
@@ -724,12 +724,12 @@ calls](#bold-calls)).
 | `std::signatures` | `PrivateKey.generate_ecdsa_p256`, `PrivateKey.generate_ecdsa_p384`, `PrivateKey.generate_ecdsa_p521`, `PrivateKey.generate_ed25519`, `PrivateKey.generate_rsa`, `signatures.encrypt`, `signatures.sign`, `signatures.sign_with` |
 | `std::sound` | `sound.play` |
 | `std::sql::testing` | `Fake.close`, `Fake.closed?`, `Fake.committed`, `Fake.each_row`, `Fake.exec`, `Fake.log`, `Fake.new`, `Fake.ping`, `Fake.query`, `Fake.statements`, `Fake.transaction`, `testing.conformance`, `testing.conformance_answer`, `testing.rules` |
+| `std::startup` | `Startup.args`, `Startup.env` |
 | `std::storage` | `storage.handler`, `storage.local`, `storage.local_dir` |
 | `std::storage::testing` | `Memory.delete`, `Memory.get`, `Memory.info`, `Memory.keys`, `Memory.list`, `Memory.new`, `Memory.put` |
 | `std::streams` | `Stream.new` |
-| `std::supervisors` | `Supervisor.new`, `Supervisor.serve`, `TaskPool.flush`, `TaskPool.new` |
 | `std::system` | `system.arch`, `system.cache_dir`, `system.config_dir`, `system.cpu_count`, `system.data_dir`, `system.executable`, `system.home_dir`, `system.hostname`, `system.memory`, `system.nomi_release`, `system.os`, `system.runtime`, `system.user` |
-| `std::tasks` | `Scope.serve`, `Task.spawn`, `Task.spawn_all`, `Task.spawn_all_ok` |
+| `std::tasks` | `Task.map`, `Task.map_ok`, `Task.spawn` |
 | `std::terminal` | `RawMode.release`, `RawMode.restore`, `terminal.raw_mode`, `terminal.read_key`, `terminal.read_key_within`, `terminal.read_password`, `terminal.size`, `terminal.size_of`, `terminal.supports_color?` |
 | `std::timer` | `timer.every`, `timer.sleep`, `timer.with_timeout` |
 | `std::tls` | `Certificate.load`, `tls.client`, `tls.dial`, `tls.listen`, `tls.server`, `tls.wrap_listener` |
@@ -739,8 +739,7 @@ calls](#bold-calls)).
 | `std::websocket` | `websocket.connect` |
 
 `dbg` is an effect too, but no list needs an entry for it, since `nomi
-build` refuses a program that holds one. A boot that takes a `Startup`
-is `std::startup`.
+build` refuses a program that holds one.
 
 ### Which list holds a call
 
@@ -797,7 +796,7 @@ reports = { repo = "github.com/owner/reports", version = "v0.0.1", effects = [] 
 In `reports`, `write_daily(dir: Dir)` writes with `Dir.write_text(dir,
 "daily.csv", text)`, which the empty entry allows. A call there to
 `fs.write_text` or `fs.open_dir` is refused at the call. The SQLite
-driver's `sqlite.open_in(owner, dir, name)` works this way. A `Dir` from
+driver's `sqlite.open_in(scope, dir, name)` works this way. A `Dir` from
 `std::fs::testing.dir` holds files in memory, for the dependency's
 tests.
 
@@ -835,12 +834,12 @@ lists the check passes:
 
 ```console
 self: github.com/nomi-language/nomi/lib/sql/examples/shop
-  effects            std::io, std::supervisors
+  effects            std::io, std::tasks
   effects_in_tests   std::instant
 
 dependencies
   effects            std::actors, std::calendar, std::fs, std::instant,
-                     std::random, std::timer, std::wasm
+                     std::random, std::streams, std::timer, std::wasm
   effects_in_tests   std::system
   entries
     migrate
@@ -851,7 +850,7 @@ dependencies
       std::timer, std::wasm
     sqlkit
       std::actors, std::calendar, std::fs, std::instant, std::random,
-      std::system (tests only), std::timer, std::wasm
+      std::streams, std::system (tests only), std::timer, std::wasm
 
 nomi.toml has no [effects.self] or [effects.dependencies] table; nomi effects --write writes these
 ```
@@ -1422,12 +1421,12 @@ right the expected, so put the value under test on the left:
 
 **`NOMI_ENV`.** `nomi test` sets the environment variable `NOMI_ENV` to
 `test` for the run, unless it is set already. Nothing else reads it: a
-program the tests start reads it from `startup.env` as it reads any
+program the tests start reads it from `Startup.env` as it reads any
 variable. `nomi run` does not set it. A `boot` that a test group's `boot`
 line calls gets the `Startup` that line builds, not the real environment,
-so a test passes the variable itself: `boot boot(Startup{env:
-{"NOMI_ENV" => "test"}})` ([App Fields &
-Defer](/app-fields/#settings-per-environment)).
+so a test passes the variable itself: `boot boot(Startup.new(env:
+{"NOMI_ENV" => "test"}))` ([App
+Fields](/app-fields/#settings-per-environment)).
 
 **The working directory.** A test file's working directory is its package
 root: the nearest directory at or above the file that holds a
@@ -1883,8 +1882,8 @@ A page runs the program with `run`:
 import { run } from "./nomi.js";
 
 const { exitCode, fatal } = await run("./app.wasm", {
-  args: ["--verbose"],     // startup.args; default []
-  env: { NAME: "x" },      // startup.env; default {}
+  args: ["--verbose"],     // what Startup.args reads; default []
+  env: { NAME: "x" },      // what Startup.env reads; default {}
   stdout: (text) => {},    // default: console.log, one call per line
   stderr: (text) => {},    // default: console.error, one call per line
   // or an async () => string | null; default: end of input

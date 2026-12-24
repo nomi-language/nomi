@@ -1,10 +1,11 @@
 //# Postgres for `std::sql`, written in Nomi over std::net and std::tls:
-//# `postgres.pool(owner, url)` returns a `Conn` over a pool of
-//# connections, and `postgres.connect(owner, url)` one over a single
-//# connection, under `owner`: a `concurrent` block's scope, where it ends
-//# with the block, or a supervisor, which an app's `boot` makes. `postgres.scratch()` makes a fresh empty database
-//# on a throwaway server, for tests, and `postgres.listen(owner, url,
-//# channel)` hears `NOTIFY`, one notification at a time or as a stream.
+//# `postgres.pool(scope, url)` returns a `Conn` over a pool of
+//# connections, and `postgres.connect(scope, url)` one over a single
+//# connection, in `scope`: a `concurrent` block's, where it ends
+//# with the block, or one an app's `boot` makes.
+//# `postgres.scratch()` makes a fresh empty database on a throwaway
+//# server, for tests, and `postgres.listen(scope, url, channel)`
+//# hears `NOTIFY`, one notification at a time or as a stream.
 //#
 //# Parameters are bound as `$1`, `$2`, ..., never spliced into the SQL.
 //# Each `Value` is sent as the type the server inferred for its parameter,
@@ -25,10 +26,8 @@
 
 import
     std::actors.{self, Actor}
-    std::actors.Turn.Ready
     std::sql.{self, Conn, Dialect, Row, Statement}
     std::streams.{Emitter, Stream}
-    std::tasks.ActorOwner
     postgres
     postgres::config
     postgres::pooled.{self, Db, Level}
@@ -46,30 +45,30 @@ end
 
 /// A pool of connections to the database at `url`
 /// (`postgres://user:password@host:5432/name`, or `host=... dbname=...`),
-/// under `owner`. Under a `concurrent` block's scope the pool ends with
+/// in `scope`. Under a `concurrent` block's scope the pool ends with
 /// the block, so close it there, with `defer sql.close_quietly(db)` on the
-/// next line; under an app's supervisor it lives until the app drains,
+/// next line; under the program's scope it lives until the app drains,
 /// kept in an app field. It connects lazily: an unreachable server, or a
 /// `url` that does not parse, is `Err(.Connection)` from the first
 /// statement, so a program that must fail early calls `Conn.ping` on it.
 /// Statements run on any connection of the pool, and a transaction on one
 /// it holds until it ends. The pool opens its connections under itself
-/// (`Actor.as_owner`), so as its owner ends they close just before the pool,
+/// (`Actor.as_scope`), so as its scope ends they close just before the pool,
 /// after every actor started before them: a worker's `stopped` function
 /// can still run statements on it.
-pub fn pool(owner: ActorOwner, url: String) -> Conn
-    PgConn{db: pooled.pool(owner, config.parse(url)), level: None}
+pub fn pool(scope: ConcurrentScope, url: String) -> Conn
+    PgConn{db: pooled.pool(scope, config.parse(url)), level: None}
 end
 
-/// One connection to the database at `url` under `owner`, as for `pool`,
+/// One connection to the database at `url` in `scope`, as for `pool`,
 /// opened now: an unreachable server is `Err(.Connection)`. A transaction
 /// has the whole connection to itself until it ends, so a statement
 /// another task sends through the connection meanwhile waits for it;
 /// inside the transaction, use the `Conn` its body was handed. What a
 /// temporary table needs, since it lives on one connection.
-pub fn connect(owner: ActorOwner, url: String) -> Result<Conn, sql.Error>
+pub fn connect(scope: ConcurrentScope, url: String) -> Result<Conn, sql.Error>
     parsed = config.parse(url) |> try Result.map_err(fn message -> sql.Error.Connection{message:})
-    Ok(PgConn{db: try pooled.single(owner, parsed), level: None})
+    Ok(PgConn{db: try pooled.single(scope, parsed), level: None})
 end
 
 /// The URL of a fresh empty database on a throwaway server, for tests:
@@ -94,7 +93,7 @@ pub opaque struct Listener
         h = listener.handle
         if closing?(h) then return Err(sql.Error.Closed)
 
-        case Actor.get_and_update(h.turn, fn _ -> Ready((heard(h), Unit)))
+        case Actor.get_and_update(h.turn, fn _ -> {reply: heard(h), new_state: Unit})
             Ok(answer)                      -> answer
             Err(actors.Error.Stopped)       -> Err(sql.Error.Closed)
             Err(actors.Error.Trapped(trap)) -> wire.retrapped(trap)
@@ -105,29 +104,30 @@ pub opaque struct Listener
     /// ends with `Err(.Closed)`. Closing it again does nothing.
     pub fn close(listener: Listener) -> Result<Unit, sql.Error>
         h = listener.handle
-        _ = Actor.update(h.state, fn state -> Ready({..state, closing: True}))
+        _ = Actor.update(h.state, fn state -> {..state, closing: True})
 
         // Once the running wait, if any, has seen the listener closing.
-        _ = Actor.update(h.turn, fn _ -> Ready(wire.close(h.link)))
+        _ = Actor.update(h.turn, fn _ -> wire.close(h.link))
         Actor.stop(h.state)
         Actor.stop(h.turn)
         Ok(Unit)
     end
 
-    /// The listener's notifications as a stream: a task under `owner`, an
-    /// app's supervisor or a `concurrent` block's scope, waits for each
-    /// and hands it over, at most `buffer` ahead of the reader. Read one
+    /// The listener's notifications as a stream: a task in `scope`, an
+    /// app's or a `concurrent` block's, waits for each
+    /// and hands it over, one ahead of the reader and `buffer` more when
+    /// the call gives one. Read one
     /// with `Stream.next`, and wait with a limit with `timer.with_timeout` around
     /// it. A connection that fails is the stream's last value, `Err(e)`;
     /// once the listener is closed, the stream ends after the
     /// notifications it holds. Call it once per listener. `Stream.stop`
-    /// ends it at once, and so does its owner ending.
+    /// ends it at once, and so does its scope ending.
     pub fn stream(
-        owner:    ActorOwner,
+        scope:    ConcurrentScope,
         listener: Listener,
-        buffer:   PositiveInt = 16,
+        buffer:   NonNegativeInt = 0,
     ) -> Stream<Result<Notification, sql.Error>>
-        Stream.new(owner, buffer, fn emit -> relay(listener, emit))
+        Stream.new(scope, buffer, fn emit -> relay(listener, emit))
     end
 end
 
@@ -152,7 +152,7 @@ end
 
 // The listener's link, the actor a `wait` reads in, one at a time, and
 // the actor holding what `close` and the tests read. Both run under the
-// listener's owner, and `close` stops them.
+// listener's scope, and `close` stops them.
 struct ListenHandle
     link:  Link
     turn:  Actor<Unit>
@@ -174,12 +174,12 @@ end
 derive Equatable for Notification
 
 /// A `Listener` on `channel` of the database at `url`, over a connection
-/// of its own under `owner`, opened now: an unreachable server is
+/// of its own in `scope`, opened now: an unreachable server is
 /// `Err(.Connection)`. A notification sent on the channel from then on
 /// waits for the listener's next `wait`, in the order they were sent.
-pub fn listen(owner: ActorOwner, url: String, channel: String) -> Result<Listener, sql.Error>
+pub fn listen(scope: ConcurrentScope, url: String, channel: String) -> Result<Listener, sql.Error>
     parsed = config.parse(url) |> try Result.map_err(fn message -> sql.Error.Connection{message:})
-    link = try wire.open(owner, parsed)
+    link = try wire.open(scope, parsed)
 
     case session.simple(link, "LISTEN ${identifier(channel)}")
         Ok(_) ->
@@ -187,8 +187,8 @@ pub fn listen(owner: ActorOwner, url: String, channel: String) -> Result<Listene
                 Listener{
                     handle: ListenHandle{
                         link:,
-                        turn:  Actor.new(owner, Unit),
-                        state: Actor.new(owner, ListenState{closing: False, waiting: False}),
+                        turn:  Actor.new(scope, Unit),
+                        state: Actor.new(scope, ListenState{closing: False, waiting: False}),
                     },
                 }
             )
@@ -232,12 +232,12 @@ end
 // Whether `close` has been called on the listener: its state says so, or
 // `close` has stopped it.
 fn closing?(h: ListenHandle) -> Bool
-    Actor.get(h.state, fn state -> Ready(state.closing)) != Ok(False)
+    Actor.get(h.state, fn state -> state.closing) != Ok(False)
 end
 
 // Whether a `wait` is waiting on the server now; for this module's tests.
 fn listener_waiting?(listener: Listener) -> Bool
-    Actor.get(listener.handle.state, fn state -> Ready(state.waiting)) == Ok(True)
+    Actor.get(listener.handle.state, fn state -> state.waiting) == Ok(True)
 end
 
 impl Conn for PgConn

@@ -1,7 +1,7 @@
-//# SQLite for `std::sql`: `sqlite.open(owner, path)`,
-//# `sqlite.open_in(owner, dir, name)` and `sqlite.memory(owner)` return a
-//# `Conn` to one SQLite database that runs under `owner`: a `concurrent`
-//# block's scope, where it ends with the block, or a supervisor, which an
+//# SQLite for `std::sql`: `sqlite.open(scope, path)`,
+//# `sqlite.open_in(scope, dir, name)` and `sqlite.memory(scope)` return a
+//# `Conn` to one SQLite database that runs in `scope`: a `concurrent`
+//# block's, where it ends with the block, or one an
 //# app's `boot` makes. SQLite runs inside the program,
 //# compiled to WebAssembly and run by std::wasm; its file layer is Nomi
 //# over a std::fs `Dir` (README.md, "How it runs").
@@ -48,13 +48,11 @@
 //# of the column's scale.
 
 import
-    std::actors.{self, Actor}
-    std::actors.Turn.Ready
+    std::actors.{self, Actor, Change}
     std::fs.{self, Dir}
     std::io
     std::path
     std::sql.{self, Conn, Dialect, Row, Statement}
-    std::tasks.ActorOwner
     sqlite::internal::constraints
     sqlite::internal::engine.{self, Cell, Engine, Failure}
     sqlite::internal::values
@@ -98,12 +96,12 @@ struct Levels
     last:  Int
 end
 
-/// The connection `c`, with its actors started under `owner`.
-fn started(owner: ActorOwner, c: Connection) -> Conn
+/// The connection `c`, with its actors started in `scope`.
+fn started(scope: ConcurrentScope, c: Connection) -> Conn
     SqliteConn{
         connection: c,
-        turns:      Actor.new(owner, Unit),
-        closer:     Actor.new(owner, False),
+        turns:      Actor.new(scope, Unit),
+        closer:     Actor.new(scope, False),
         level:      None,
     }
 end
@@ -112,16 +110,16 @@ end
 once batch = 64
 
 /// Open the SQLite database at `path`, creating it when it does not
-/// exist, with the connection under `owner`. Under a `concurrent` block's
+/// exist, with the connection in `scope`. Under a `concurrent` block's
 /// scope the connection ends with the block, so close it there, with
 /// `defer sql.close_quietly(db)` on the next line; under an app's
-/// supervisor it lives until the app drains, kept in an app field.
+/// scope it lives until the app drains, kept in an app field.
 /// `":memory:"` is a fresh in-memory database, as `memory` is. A path that cannot be opened is `Err(.Connection)`. The connection
 /// opens the directory the file is in as a `Dir` of its own, as `open_in`
 /// takes one, and keeps its temporary files in `fs.temp_dir()`, or beside
 /// the database when that cannot be opened.
-pub fn open(owner: ActorOwner, path: String) -> Result<Conn, sql.Error>
-    Ok(started(owner, try opened_at(path)))
+pub fn open(scope: ConcurrentScope, path: String) -> Result<Conn, sql.Error>
+    Ok(started(scope, try opened_at(path)))
 end
 
 fn opened_at(file: String) -> Result<Connection, sql.Error>
@@ -140,7 +138,7 @@ fn opened_at(file: String) -> Result<Connection, sql.Error>
 end
 
 /// Open the SQLite database `name` under `dir`, creating it when it does
-/// not exist, with the connection under `owner`: what a program hands a
+/// not exist, with the connection in `scope`: what a program hands a
 /// library that should reach no file but the database's. Its journal is
 /// beside it under `dir`, and its temporary files are made in `temp`, or in
 /// `dir` when `temp` is `None`. The connection reaches no other file, so a
@@ -160,19 +158,19 @@ end
 /// end
 /// ```
 pub fn open_in(
-    owner: ActorOwner,
+    scope: ConcurrentScope,
     dir:   Dir,
     name:  String,
     temp:  Option<Dir> = None,
 ) -> Result<Conn, sql.Error>
-    Ok(started(owner, try connected(vfs.Place{dir: Some(dir), temp:}, name)))
+    Ok(started(scope, try connected(vfs.Place{dir: Some(dir), temp:}, name)))
 end
 
-/// A fresh in-memory database with the connection under `owner`, which
+/// A fresh in-memory database with the connection in `scope`, which
 /// lives as long as its connection: what a test opens for each case. Its
 /// temporary files are in `fs.temp_dir()`.
-pub fn memory(owner: ActorOwner) -> Result<Conn, sql.Error>
-    Ok(started(owner, try in_memory()))
+pub fn memory(scope: ConcurrentScope) -> Result<Conn, sql.Error>
+    Ok(started(scope, try in_memory()))
 end
 
 fn in_memory() -> Result<Connection, sql.Error>
@@ -274,10 +272,10 @@ impl Conn for SqliteConn
     // `Closed`.
     fn close(conn: SqliteConn) -> Result<Unit, sql.Error>
         closed = Actor.get_and_update(conn.closer, fn closed ->
-            if closed then return Ready((Ok(Unit), True))
+            if closed then return {reply: Ok(Unit), new_state: True}
             Actor.stop(conn.turns)
             Actor.stop(conn.closer)
-            Ready((shut(conn.connection), True))
+            {reply: shut(conn.connection), new_state: True}
         end)
 
         case closed
@@ -375,19 +373,28 @@ fn savepoint<T>(
 end
 
 /// The savepoint inside `level`, begun, and the levels with it.
-fn opened(c: Connection, level: Level, levels: Levels) -> (Result<Level, sql.Error>, Levels)
-    if Err(e) = usable(level, levels) then return (Err(e), levels)
+fn opened(c: Connection, level: Level, levels: Levels) -> Change<Result<Level, sql.Error>, Levels>
+    if Err(e) = usable(level, levels) then return {reply: Err(e), new_state: levels}
 
     if List.length(levels.stack) != level.depth then
-        return (Err(misuse("a savepoint is already open inside this transaction")), levels)
+        return {
+            reply:     Err(misuse("a savepoint is already open inside this transaction")),
+            new_state: levels,
+        }
     end
 
     depth = level.depth + 1
     token = levels.last + 1
 
     case statement(c, "SAVEPOINT sp${depth}")
-        Ok(_) -> (Ok({..level, depth:, token:}), Levels{stack: levels.stack + [token], last: token})
-        Err(e) -> (Err(e), levels)
+        Ok(_) ->
+            {
+                reply:     Ok({..level, depth:, token:}),
+                new_state: Levels{stack: levels.stack + [token], last: token},
+            }
+
+        Err(e) ->
+            {reply: Err(e), new_state: levels}
     end
 end
 
@@ -399,21 +406,21 @@ fn ended(
     inner:  Level,
     levels: Levels,
     commit: Bool,
-) -> (Result<Unit, sql.Error>, Levels)
-    if Err(e) = usable(inner, levels) then return (Err(e), levels)
+) -> Change<Result<Unit, sql.Error>, Levels>
+    if Err(e) = usable(inner, levels) then return {reply: Err(e), new_state: levels}
     closed = {..levels, stack: kept(levels.stack, inner.depth - 1)}
 
     if commit then
         case statement(c, "RELEASE SAVEPOINT sp${inner.depth}")
             Ok(_) ->
-                (Ok(Unit), closed)
+                {reply: Ok(Unit), new_state: closed}
 
             Err(e) ->
                 _ = rolled_back(c, inner.depth)
-                (Err(e), closed)
+                {reply: Err(e), new_state: closed}
         end
     else
-        (rolled_back(c, inner.depth), closed)
+        {reply: rolled_back(c, inner.depth), new_state: closed}
     end
 end
 
@@ -422,7 +429,7 @@ end
 /// answer.
 fn abandon_savepoint(c: Connection, inner: Level)
     _ = Actor.send(inner.levels, fn levels ->
-        ended(c, inner, levels, False).second
+        ended(c, inner, levels, False).new_state
     end)
 end
 
@@ -479,8 +486,8 @@ fn entered<T>(conn: SqliteConn, work: (Connection) -> Result<T, sql.Error>) -> R
         Some(level) ->
             leveled(conn, level, fn levels ->
                 case runnable(level, levels)
-                    Err(e) -> (Err(e), levels)
-                    Ok(_)  -> (work(conn.connection), levels)
+                    Err(e) -> {reply: Err(e), new_state: levels}
+                    Ok(_)  -> {reply: work(conn.connection), new_state: levels}
                 end
             end)
     end
@@ -489,7 +496,7 @@ end
 /// `work` run in the connection's turn, in its actor's task, on behalf of
 /// this task: `Closed` once the connection is closed.
 fn taking_turn<T>(conn: SqliteConn, work: () -> Result<T, sql.Error>) -> Result<T, sql.Error>
-    Actor.get_and_update(conn.turns, fn _ -> Ready((work(), Unit)))
+    Actor.get_and_update(conn.turns, fn _ -> {reply: work(), new_state: Unit})
     |> answered(fn -> sql.Error.Closed)
 end
 
@@ -499,9 +506,9 @@ end
 fn leveled<T>(
     conn:  SqliteConn,
     level: Level,
-    work:  (Levels) -> (Result<T, sql.Error>, Levels),
+    work:  (Levels) -> Change<Result<T, sql.Error>, Levels>,
 ) -> Result<T, sql.Error>
-    Actor.get_and_update(level.levels, fn levels -> Ready(work(levels)))
+    Actor.get_and_update(level.levels, change: work)
     |> answered(fn ->
         case engine.alive(conn.connection.engine)
             Err(.Stopped) -> sql.Error.Closed

@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 393
+records 387
 declared-cases 0
-failing 95
+failing 92
 C assert_subject_test.nomi@b946d06d983d4f0c
 E 1
 N 0
@@ -89,18 +89,18 @@ T     refute find(1)
 T     actual: Some("Ada")
 T test result: FAILED. 2 passed, 3 failed
 T
-C boot_test.nomi@dabfaa00e0a2cade
+C boot_test.nomi@ae2720ff513061f2
 E 0
 N 0
 H 2d97a44397a38f77696a7107a7d7154763e40891069701280f1cfba175a4c9a5
-S -- boot_test.nomi 322 --
+S -- boot_test.nomi 352 --
 S import std::io
 S
 S pub struct App
 S   label: String
 S end
 S
-S pub fn boot() -> Result<App, String>
+S pub fn boot(_startup: Startup) -> Result<App, String>
 S   Ok(App{label: "booted"})
 S end
 S
@@ -111,7 +111,7 @@ S   App.label + suffix
 S end
 S
 S group "group"
-S   boot boot()
+S   boot boot(Startup.new())
 S
 S   test "reads the group's app"
 S     io.print(show("!"))
@@ -2459,320 +2459,23 @@ T n,a
 T b|x|y
 T True
 T
-C group_test.nomi@05c870498b88d42d
-E 0
-N 0
-H 948b5dec549328c30d9c542c0d6ad177d80e5f6e8ade95edf28086511cc9082d
-S -- group_test.nomi 133 --
-S import
-S   server.{self, App}
-S end
-S
-S group "group"
-S   boot server.boot()
-S
-S   test "reads the app"
-S     assert App.label == "zero"
-S   end
-S end
-S
-S -- server.nomi 152 --
-S import std::io
-S
-S pub struct App
-S   label: String
-S end
-S
-S pub fn boot() -> Result<App, String>
-S   io.print("boot")
-S   Ok(App{label: "zero"})
-S end
-S
-S fn main() end
-S
-S
-T ok <dir>/group_test.nomi :: group / reads the app
-T   boot
-T test result: ok. 1 passed, 0 failed
-T
-C group_test.nomi@1a0d49cf23a3f7fd
-E 0
-N 0
-H 1a684ae52eb5443ab1db810b2a2cf2e83c63f6f03504a22e0e59cb410a2c70c0
-S -- group_test.nomi 534 --
-S pub struct App
-S   label: String
-S end
-S
-S pub fn boot() -> Result<App, String>
-S   Ok(App{label: "booted"})
-S end
-S
-S fn main() end
-S
-S fn label() -> String
-S   App.label
-S end
-S
-S group "group"
-S   boot boot()
-S
-S   test "plain"
-S     assert App.label == "booted"
-S   end
-S end
-S
-S group "overridden"
-S   boot boot()
-S   setup begin
-S     with App.label = "set up"
-S   end
-S
-S   test "reads the setup's override"
-S     assert App.label == "set up"
-S     assert label() == "set up"
-S   end
-S
-S   test "reads its own override"
-S     with App.label = "own"
-S     assert label() == "own"
-S   end
-S end
-S
-S
-T ok <dir>/group_test.nomi :: group / plain
-T ok <dir>/group_test.nomi :: overridden / reads the setup's override
-T ok <dir>/group_test.nomi :: overridden / reads its own override
-T test result: ok. 3 passed, 0 failed
-T
-C group_test.nomi@1bd0c832e915f20b
-E 1
-N 0
-H 291e17ebd483039f7bca3b649f7b9f05c640b4f849f38b8bfa3b92173ac80908
-S -- group_test.nomi 949 --
-S import
-S   std::duration.Duration
-S   std::supervisors.{Restart, Supervisor}
-S   std::tasks.{Outcome, Owner, Task}
-S   std::testing.Clock
-S end
-S
-S pub struct App
-S   jobs: List<Task<Unit>>
-S end
-S
-S fn group(timeout: Duration) -> Supervisor
-S   Supervisor.new(shutdown_timeout: timeout, max_running: 2, restart: Restart.Temporary)
-S end
-S
-S fn start(seen: Int) -> List<Task<Unit>>
-S   a = Owner.spawn(group(Duration.seconds(1)), fn -> report(seen, 1))
-S   b = group(Duration.seconds(2)) |> Owner.spawn(fn -> report(seen, 2))
-S   [a, b]
-S end
-S
-S fn report(seen: Int, n: Int) -> Unit
-S   _ = seen + n
-S   Unit
-S end
-S
-S pub fn boot() -> Result<App, String>
-S   Ok(App{jobs: start(0)})
-S end
-S
-S fn main() end
-S
-S group "spawn over a called supervisor"
-S   clock Clock.Virtual
-S
-S   boot boot()
-S
-S   test "both tasks report"
-S     done = concurrent _scope
-S       Iter.map(App.jobs, fn job -> Task.outcome(job)) |> Iter.to_list()
-S     end
-S     assert done == [Outcome.Completed(Unit), Outcome.Completed(Unit)]
-S   end
-S end
-S
-S
-T FAIL <dir>/group_test.nomi
-T error: file 'std::tasks' has no exported name 'Owner'
-T  --> <dir>/group_test.nomi:4:24
-T   |
-T 4 |   std::tasks.{Outcome, Owner, Task}
-T   |                        ^^^^^
-T
-T error: no parameter named 'max_running'
-T   --> <dir>/group_test.nomi:13:45
-T    |
-T 13 |   Supervisor.new(shutdown_timeout: timeout, max_running: 2, restart: Restart.Temporary)
-T    |                                             ^^^^^^^^^^^
-T test result: FAILED. 0 passed, 1 failed
-T
-C group_test.nomi@2b379afbf4f174ce
-E 1
-N 0
-H d89309e026ff51aa9b9ab32ff1b1f4a235aa99b01c05f68da8efdb4711e0244d
-S -- group_test.nomi 665 --
-S import
-S   std::duration.Duration
-S   std::io
-S   std::supervisors.Supervisor
-S   std::tasks.Owner
-S   std::testing.Clock
-S   std::timer
-S end
-S
-S pub struct App
-S   work: Supervisor
-S end
-S
-S pub fn boot() -> Result<App, String>
-S   Ok(App{work: Supervisor.new(max_running: 2)})
-S end
-S
-S fn main() end
-S
-S fn slow() -> Unit
-S   timer.sleep(Duration.minutes(10))
-S   io.print("slow work done")
-S end
-S
-S group "virtual"
-S   clock Clock.Virtual
-S
-S   boot boot()
-S
-S   test "an hour passes at once"
-S     timer.sleep(Duration.minutes(60))
-S     assert 1 == 1
-S   end
-S
-S   test "a group's work is flushed in virtual time"
-S     _ = Owner.spawn(App.work, fn -> slow())
-S     Supervisor.flush(App.work)
-S     assert 2 == 2
-S   end
-S end
-S
-S
-T FAIL <dir>/group_test.nomi
-T error: file 'std::tasks' has no exported name 'Owner'
-T  --> <dir>/group_test.nomi:5:14
-T   |
-T 5 |   std::tasks.Owner
-T   |              ^^^^^
-T
-T error: no parameter named 'max_running'
-T   --> <dir>/group_test.nomi:15:31
-T    |
-T 15 |   Ok(App{work: Supervisor.new(max_running: 2)})
-T    |                               ^^^^^^^^^^^
-T
-T error: type 'Supervisor' has no member 'flush'
-T   --> <dir>/group_test.nomi:37:16
-T    |
-T 37 |     Supervisor.flush(App.work)
-T    |                ^^^^^
-T test result: FAILED. 0 passed, 1 failed
-T
-C group_test.nomi@354da86a48372d52
-E 1
-N 0
-H 789d3b128670ed109c494e9317deacd1b435d17a69f2bddfab2b6b0cfb1e8276
-S -- group_test.nomi 888 --
-S import std::duration.Duration
-S
-S pub struct App
-S     label: String
-S end
-S
-S pub fn boot() -> Result<App, String>
-S     Ok(App{label: "app"})
-S end
-S
-S fn main() end
-S
-S group "option equality"
-S     boot boot()
-S
-S     test "a parsed value equals Some"
-S         assert String.to_int("1") == Some(1)
-S     end
-S
-S     test "a failing parse shows the call's row and both operands"
-S         assert String.to_int("2") == Some(1)
-S     end
-S
-S     test "a piped parse records no call row"
-S         assert "3" |> String.to_int() == Some(1)
-S     end
-S
-S     test "a piped qualified call records no call row"
-S         s = "abc"
-S         assert s |> String.length() == 4
-S     end
-S
-S     test "std equality shows its operands"
-S         d = Duration.seconds(2)
-S         assert d == Duration.seconds(1)
-S     end
-S
-S     test "text that is no number answers None"
-S         none: Option<Int> = None
-S         assert String.to_int("x") == none
-S     end
-S end
-S
-S
-T ok <dir>/group_test.nomi :: option equality / a parsed value equals Some
-T FAIL <dir>/group_test.nomi :: option equality / a failing parse shows the call's row and both operands
-T   line 21: assertion failed
-T     assert String.to_int("2") == Some(1)
-T     values:
-T       String.to_int("2")
-T         = Some(2)
-T FAIL <dir>/group_test.nomi :: option equality / a piped parse records no call row
-T   line 25: assertion failed
-T     assert "3" |> String.to_int() == Some(1)
-T     values:
-T       "3" |> String.to_int()
-T         = Some(3)
-T FAIL <dir>/group_test.nomi :: option equality / a piped qualified call records no call row
-T   line 30: assertion failed
-T     assert s |> String.length() == 4
-T     values:
-T       s |> String.length()
-T         = 3
-T FAIL <dir>/group_test.nomi :: option equality / std equality shows its operands
-T   line 35: assertion failed
-T     assert d == Duration.seconds(1)
-T     values:
-T       d
-T         = 2s
-T       Duration.seconds(1)
-T         = 1s
-T ok <dir>/group_test.nomi :: option equality / text that is no number answers None
-T test result: FAILED. 2 passed, 4 failed
-T
-C group_test.nomi@368557627a6a3e49
+C group_test.nomi@0c2f2d0f5842a9ba
 E 1
 N 0
 H fd95428be9731c487d45e87c573d4c275c52a04021b0e95ee8fbfba3f1a88345
-S -- group_test.nomi 348 --
+S -- group_test.nomi 378 --
 S pub struct App
 S   label: String
 S end
 S
-S pub fn boot() -> Result<App, String>
+S pub fn boot(_startup: Startup) -> Result<App, String>
 S   Ok(App{label: "booted"})
 S end
 S
 S fn main() end
 S
 S group "group"
-S   boot boot()
+S   boot boot(Startup.new())
 S   setup {word: "one"}
 S
 S   test "a failing qualified call shows its rows", {word:}
@@ -2802,91 +2505,6 @@ T         = "booted"
 T       word
 T         = "one"
 T test result: FAILED. 0 passed, 2 failed
-T
-C group_test.nomi@5b21ce02a25e5316
-E 0
-N 0
-H 0a5fde324db6f998faf15d5b5166759a09335b74e58d8dd0afe02f5bdbacb723
-S -- group_test.nomi 689 --
-S import std::io
-S
-S pub struct App
-S   label: String
-S end
-S
-S pub fn boot(startup: Startup) -> Result<App, String>
-S   io.print("boot ${startup.args}")
-S   Ok(App{label: "booted"})
-S end
-S
-S fn main() end
-S
-S fn show(suffix: String) -> String
-S   App.label + suffix
-S end
-S
-S group "group"
-S   boot boot(Startup{args: ["group"]})
-S   setup {n: 1, word: "one"}
-S
-S   test "reads the app and the setup value", {n:, word:}
-S     io.print(show("!"))
-S     assert App.label == "booted"
-S     assert n == 1
-S     assert word == "one"
-S   end
-S
-S   test "binds the value with a name", value
-S     assert value.n == 1
-S   end
-S
-S   test "binds the value with a nested pattern", {n: count, word:}
-S     assert count == 1
-S     assert word == "one"
-S   end
-S end
-S
-S
-T ok <dir>/group_test.nomi :: group / reads the app and the setup value
-T   boot [group]
-T   booted!
-T ok <dir>/group_test.nomi :: group / binds the value with a name
-T   boot [group]
-T ok <dir>/group_test.nomi :: group / binds the value with a nested pattern
-T   boot [group]
-T test result: ok. 3 passed, 0 failed
-T
-C group_test.nomi@5f67b73767352c7c
-E 1
-N 0
-H 39be3927fc13061e0dd160ef419f17c9860aad1c6f62995e959a7c60d127499f
-S -- group_test.nomi 261 --
-S pub struct App
-S   n: Int
-S end
-S
-S fn zero() -> Int
-S   0
-S end
-S
-S pub fn boot() -> Result<App, String>
-S   Ok(App{n: 10 / must NonZeroInt.option_from(zero())})
-S end
-S
-S fn main() end
-S
-S group "group"
-S   boot boot()
-S
-S   test "never reaches its body"
-S     assert App.n == 10
-S   end
-S end
-S
-S
-T FAIL <dir>/group_test.nomi :: group / never reaches its body
-T   line 10: `NonZeroInt.option_from(zero())` found nothing
-T test result: FAILED. 0 passed, 1 failed
 T
 C group_test.nomi@606dbbd38ca9172b
 E 1
@@ -2949,6 +2567,59 @@ T   line 26: check failed
 T     check 5 == 6
 T ok <dir>/group_test.nomi :: ok / binds the Ok
 T test result: FAILED. 1 passed, 3 failed
+T
+C group_test.nomi@67031237268606a2
+E 0
+N 0
+H 0a5fde324db6f998faf15d5b5166759a09335b74e58d8dd0afe02f5bdbacb723
+S -- group_test.nomi 702 --
+S import std::io
+S
+S pub struct App
+S   label: String
+S end
+S
+S pub fn boot(startup: Startup) -> Result<App, String>
+S   io.print("boot ${Startup.args(startup)}")
+S   Ok(App{label: "booted"})
+S end
+S
+S fn main() end
+S
+S fn show(suffix: String) -> String
+S   App.label + suffix
+S end
+S
+S group "group"
+S   boot boot(Startup.new(args: ["group"]))
+S   setup {n: 1, word: "one"}
+S
+S   test "reads the app and the setup value", {n:, word:}
+S     io.print(show("!"))
+S     assert App.label == "booted"
+S     assert n == 1
+S     assert word == "one"
+S   end
+S
+S   test "binds the value with a name", value
+S     assert value.n == 1
+S   end
+S
+S   test "binds the value with a nested pattern", {n: count, word:}
+S     assert count == 1
+S     assert word == "one"
+S   end
+S end
+S
+S
+T ok <dir>/group_test.nomi :: group / reads the app and the setup value
+T   boot [group]
+T   booted!
+T ok <dir>/group_test.nomi :: group / binds the value with a name
+T   boot [group]
+T ok <dir>/group_test.nomi :: group / binds the value with a nested pattern
+T   boot [group]
+T test result: ok. 3 passed, 0 failed
 T
 C group_test.nomi@672cebb19cee4263
 E 0
@@ -3062,14 +2733,90 @@ T   before
 T   body after a bare return
 T test result: ok. 6 passed, 0 failed
 T
-C group_test.nomi@9867c6bbe86d013c
+C group_test.nomi@6e03ad00f6c156eb
+E 1
+N 0
+H 39be3927fc13061e0dd160ef419f17c9860aad1c6f62995e959a7c60d127499f
+S -- group_test.nomi 291 --
+S pub struct App
+S   n: Int
+S end
+S
+S fn zero() -> Int
+S   0
+S end
+S
+S pub fn boot(_startup: Startup) -> Result<App, String>
+S   Ok(App{n: 10 / must NonZeroInt.option_from(zero())})
+S end
+S
+S fn main() end
+S
+S group "group"
+S   boot boot(Startup.new())
+S
+S   test "never reaches its body"
+S     assert App.n == 10
+S   end
+S end
+S
+S
+T FAIL <dir>/group_test.nomi :: group / never reaches its body
+T   line 10: `NonZeroInt.option_from(zero())` found nothing
+T test result: FAILED. 0 passed, 1 failed
+T
+C group_test.nomi@6e1d532a57790f73
 E 0
 N 0
-H 98afb7ef4d52deb592cc504b06e20f03e8c5f2f0e6be9c92f520b0554853bb20
-S -- group_test.nomi 934 --
+H 6c3a04ef55bef3e23632839823172acd246907b082466c0db72708838481cc84
+S -- group_test.nomi 297 --
 S import
-S   std::duration.Duration
-S   std::supervisors.{Restart, TaskPool}
+S   server.{self, App}
+S end
+S
+S group "empty"
+S   boot server.boot(Startup.new())
+S
+S   test "reads none"
+S     assert App.first == "none"
+S   end
+S end
+S
+S group "given"
+S   boot server.boot(Startup.new(env: {"A" => "b"}, args: ["given"]))
+S
+S   test "reads the argument"
+S     assert App.first == "given"
+S   end
+S end
+S
+S -- server.nomi 275 --
+S import std::io
+S
+S pub struct App
+S   first: String
+S end
+S
+S pub fn boot(startup: Startup) -> Result<App, String>
+S   io.print("boot ${Startup.args(startup)} ${Startup.env(startup)}")
+S   Ok(App{first: Iter.first(Startup.args(startup)) |> Option.with_default("none")})
+S end
+S
+S fn main() end
+S
+S
+T ok <dir>/group_test.nomi :: empty / reads none
+T   boot [] {}
+T ok <dir>/group_test.nomi :: given / reads the argument
+T   boot [given] {A => b}
+T test result: ok. 2 passed, 0 failed
+T
+C group_test.nomi@938791664694d7e9
+E 0
+N 0
+H e0265a0af58a4db376c4b8ac5a515fb84bb9fdecd326b2a61e999ca0af553eae
+S -- group_test.nomi 860 --
+S import
 S   std::tasks.{Outcome, Task}
 S   std::testing.Clock
 S end
@@ -3078,13 +2825,13 @@ S pub struct App
 S   jobs: List<Task<Unit>>
 S end
 S
-S fn group(timeout: Duration) -> TaskPool
-S   TaskPool.new(shutdown_timeout: timeout, max_running: 2, restart: Restart.Temporary)
+S fn pick(scope: ConcurrentScope, _n: Int) -> ConcurrentScope
+S   scope
 S end
 S
-S fn start(seen: Int) -> List<Task<Unit>>
-S   a = Task.spawn(group(Duration.seconds(1)), fn -> report(seen, 1))
-S   b = group(Duration.seconds(2)) |> Task.spawn(fn -> report(seen, 2))
+S fn start(scope: ConcurrentScope, seen: Int) -> List<Task<Unit>>
+S   a = Task.spawn(pick(scope, 1), fn -> report(seen, 1))
+S   b = pick(scope, 2) |> Task.spawn(fn -> report(seen, 2))
 S   [a, b]
 S end
 S
@@ -3093,16 +2840,16 @@ S   _ = seen + n
 S   Unit
 S end
 S
-S pub fn boot() -> Result<App, String>
-S   Ok(App{jobs: start(0)})
+S pub fn boot(startup: Startup) -> Result<App, String>
+S   Ok(App{jobs: start(Startup.scope(startup), 0)})
 S end
 S
 S fn main() end
 S
-S group "spawn over a called supervisor"
+S group "spawn over a called scope"
 S   clock Clock.Virtual
 S
-S   boot boot()
+S   boot boot(Startup.new())
 S
 S   test "both tasks report"
 S     done = concurrent _scope
@@ -3113,367 +2860,14 @@ S   end
 S end
 S
 S
-T ok <dir>/group_test.nomi :: spawn over a called supervisor / both tasks report
+T ok <dir>/group_test.nomi :: spawn over a called scope / both tasks report
 T test result: ok. 1 passed, 0 failed
 T
-C group_test.nomi@b560b1ebc5b44c0c
-E 1
-N 0
-H 33f93a9c56572bf76a6006063c8c9ac0938685ea6836f5f3f4ac73db225d2ae3
-S -- group_test.nomi 2292 --
-S import
-S     std::actors.Actor
-S     std::actors.Turn.Ready
-S     std::duration.Duration
-S     std::supervisors.{Supervisor, TaskPool}
-S     std::tasks.{Outcome, Task}
-S     std::testing.Clock
-S     std::timer
-S end
-S
-S pub struct App
-S     work:    TaskPool
-S     alerts:  Actor<List<String>>
-S end
-S
-S fn report(message: String) -> Unit
-S     case Actor.update(App.alerts, fn seen -> Ready(seen + [message]))
-S         Ok(_)  -> Unit
-S         Err(_) -> Unit
-S     end
-S end
-S
-S fn slow() -> Unit
-S     timer.sleep(Duration.seconds(30))
-S     report("SHOULD NOT ARRIVE")
-S end
-S
-S // The oldest alert not yet taken.
-S fn take() -> Option<String>
-S     App.alerts
-S     |> Actor.get_and_update(fn seen ->
-S         case seen
-S             [first, ..rest] -> Ready((Some(first), rest))
-S             []              -> Ready((None, []))
-S         end
-S     end)
-S     |> Result.with_default(None)
-S end
-S
-S fn drain() -> List<String>
-S     Iter.loop([], fn seen ->
-S         case take()
-S             Some(message) -> [message, ..seen]
-S             None          -> break seen
-S         end
-S     end)
-S end
-S
-S pub fn boot() -> Result<App, String>
-S     Ok(App{
-S         work:    TaskPool.new(max_running: 2),
-S         alerts:  Actor.new(Supervisor.new(), []),
-S     })
-S end
-S
-S fn main() end
-S
-S group "tasks"
-S     clock Clock.Virtual
-S
-S     boot boot()
-S
-S     test "a canceled task reports Canceled"
-S         doomed = Task.spawn(App.work, fn -> slow())
-S         Task.cancel(doomed)
-S         canceled: Outcome<Unit> = .Canceled
-S         assert Task.outcome(doomed) == canceled
-S     end
-S
-S     test "a failing outcome comparison shows its rows"
-S         done = Task.spawn(App.work, fn -> report("quick"))
-S         TaskPool.flush(App.work)
-S         canceled: Outcome<Unit> = .Canceled
-S         assert Task.outcome(done) == canceled
-S     end
-S
-S     test "any and all over a drained list"
-S         _ = Task.spawn(App.work, fn -> report("audited 7"))
-S         TaskPool.flush(App.work)
-S         seen = drain()
-S         assert Iter.any_match?(seen, fn m -> m == "audited 7")
-S         assert Iter.all_match?(seen, fn m -> String.contains?(m, "audited"))
-S         refute Iter.any_match?(seen, fn m -> m == "missing")
-S     end
-S
-S     test "a failing any shows its operand"
-S         _ = Task.spawn(App.work, fn -> report("x"))
-S         TaskPool.flush(App.work)
-S         assert drain() |> Iter.all_match?(fn m -> m == "y")
-S     end
-S end
-S
-S
-T ok <dir>/group_test.nomi :: tasks / a canceled task reports Canceled
-T FAIL <dir>/group_test.nomi :: tasks / a failing outcome comparison shows its rows
-T   line 74: assertion failed
-T     assert Task.outcome(done) == canceled
-T     values:
-T       done
-T         = <task>
-T       Task.outcome(done)
-T         = Completed(Unit)
-T       canceled
-T         = Canceled
-T ok <dir>/group_test.nomi :: tasks / any and all over a drained list
-T FAIL <dir>/group_test.nomi :: tasks / a failing any shows its operand
-T   line 89: assertion failed
-T     assert drain() |> Iter.all_match?(fn m -> m == "y")
-T test result: FAILED. 2 passed, 2 failed
-T
-C group_test.nomi@d084827d471470cc
-E 0
-N 0
-H 236157263803fe1ce52c0756ac47ff1846250a9cdb21ccb4902b0a258d0cde29
-S -- group_test.nomi 655 --
-S import
-S   std::duration.Duration
-S   std::io
-S   std::supervisors.TaskPool
-S   std::tasks.Task
-S   std::testing.Clock
-S   std::timer
-S end
-S
-S pub struct App
-S   work: TaskPool
-S end
-S
-S pub fn boot() -> Result<App, String>
-S   Ok(App{work: TaskPool.new(max_running: 2)})
-S end
-S
-S fn main() end
-S
-S fn slow() -> Unit
-S   timer.sleep(Duration.minutes(10))
-S   io.print("slow work done")
-S end
-S
-S group "virtual"
-S   clock Clock.Virtual
-S
-S   boot boot()
-S
-S   test "an hour passes at once"
-S     timer.sleep(Duration.minutes(60))
-S     assert 1 == 1
-S   end
-S
-S   test "a group's work is flushed in virtual time"
-S     _ = Task.spawn(App.work, fn -> slow())
-S     TaskPool.flush(App.work)
-S     assert 2 == 2
-S   end
-S end
-S
-S
-T ok <dir>/group_test.nomi :: virtual / an hour passes at once
-T ok <dir>/group_test.nomi :: virtual / a group's work is flushed in virtual time
-T   slow work done
-T test result: ok. 2 passed, 0 failed
-T
-C group_test.nomi@da33d13d978e693e
-E 0
-N 0
-H 350efb91cc8aa888cdfe1c8f9e305e4e5cc50526e58f2273a291512d3e7c10a0
-S -- group_test.nomi 275 --
-S import
-S   server.{self, App}
-S end
-S
-S group "defaulted"
-S   boot server.boot()
-S
-S   test "reads the default"
-S     assert App.first == "default"
-S   end
-S end
-S
-S group "given"
-S   boot server.boot(Startup{args: ["given"]})
-S
-S   test "reads the argument"
-S     assert App.first == "given"
-S   end
-S end
-S
-S -- server.nomi 319 --
-S import std::io
-S
-S pub struct App
-S   first: String
-S end
-S
-S fn default_startup() -> Startup
-S   Startup{args: ["default"]}
-S end
-S
-S pub fn boot(startup: Startup = default_startup()) -> Result<App, String>
-S   io.print("boot ${startup.args}")
-S   Ok(App{first: Iter.first(startup.args) |> Option.with_default("none")})
-S end
-S
-S fn main() end
-S
-S
-T ok <dir>/group_test.nomi :: defaulted / reads the default
-T   boot [default]
-T ok <dir>/group_test.nomi :: given / reads the argument
-T   boot [given]
-T test result: ok. 2 passed, 0 failed
-T
-C group_test.nomi@e2edeb9107d99095
-E 1
-N 0
-H 3b89d445d5a62e68c9619146881a2006acac47df608da8449d6d2f7064cfd6c6
-S -- group_test.nomi 2315 --
-S import
-S     std::actors.Actor
-S     std::actors.Turn.Ready
-S     std::duration.Duration
-S     std::supervisors.Supervisor
-S     std::tasks.{Outcome, Owner, Task}
-S     std::testing.Clock
-S     std::timer
-S end
-S
-S pub struct App
-S     work:    Supervisor
-S     alerts:  Actor<List<String>>
-S end
-S
-S fn report(message: String) -> Unit
-S     case Actor.update(App.alerts, fn seen -> Ready(seen + [message]))
-S         Ok(_)  -> Unit
-S         Err(_) -> Unit
-S     end
-S end
-S
-S fn slow() -> Unit
-S     timer.sleep(Duration.seconds(30))
-S     report("SHOULD NOT ARRIVE")
-S end
-S
-S // The oldest alert not yet taken.
-S fn take() -> Option<String>
-S     App.alerts
-S     |> Actor.get_and_update(fn seen ->
-S         case seen
-S             [first, ..rest] -> Ready((Some(first), rest))
-S             []              -> Ready((None, []))
-S         end
-S     end)
-S     |> Result.with_default(None)
-S end
-S
-S fn drain() -> List<String>
-S     Iter.loop([], fn seen ->
-S         case take()
-S             Some(message) -> [message, ..seen]
-S             None          -> break seen
-S         end
-S     end)
-S end
-S
-S pub fn boot() -> Result<App, String>
-S     Ok(App{
-S         work:    Supervisor.new(max_running: 2),
-S         alerts:  Actor.new(Supervisor.new(max_running: 1), []),
-S     })
-S end
-S
-S fn main() end
-S
-S group "tasks"
-S     clock Clock.Virtual
-S
-S     boot boot()
-S
-S     test "a canceled task reports Canceled"
-S         doomed = Owner.spawn(App.work, fn -> slow())
-S         Task.cancel(doomed)
-S         canceled: Outcome<Unit> = .Canceled
-S         assert Task.outcome(doomed) == canceled
-S     end
-S
-S     test "a failing outcome comparison shows its rows"
-S         done = Owner.spawn(App.work, fn -> report("quick"))
-S         Supervisor.flush(App.work)
-S         canceled: Outcome<Unit> = .Canceled
-S         assert Task.outcome(done) == canceled
-S     end
-S
-S     test "any and all over a drained list"
-S         _ = Owner.spawn(App.work, fn -> report("audited 7"))
-S         Supervisor.flush(App.work)
-S         seen = drain()
-S         assert Iter.any_match?(seen, fn m -> m == "audited 7")
-S         assert Iter.all_match?(seen, fn m -> String.contains?(m, "audited"))
-S         refute Iter.any_match?(seen, fn m -> m == "missing")
-S     end
-S
-S     test "a failing any shows its operand"
-S         _ = Owner.spawn(App.work, fn -> report("x"))
-S         Supervisor.flush(App.work)
-S         assert drain() |> Iter.all_match?(fn m -> m == "y")
-S     end
-S end
-S
-S
-T FAIL <dir>/group_test.nomi
-T error: file 'std::tasks' has no exported name 'Owner'
-T  --> <dir>/group_test.nomi:6:26
-T   |
-T 6 |     std::tasks.{Outcome, Owner, Task}
-T   |                          ^^^^^
-T
-T error: no parameter named 'max_running'
-T   --> <dir>/group_test.nomi:51:33
-T    |
-T 51 |         work:    Supervisor.new(max_running: 2),
-T    |                                 ^^^^^^^^^^^
-T
-T error: no parameter named 'max_running'
-T   --> <dir>/group_test.nomi:52:43
-T    |
-T 52 |         alerts:  Actor.new(Supervisor.new(max_running: 1), []),
-T    |                                           ^^^^^^^^^^^
-T
-T error: type 'Supervisor' has no member 'flush'
-T   --> <dir>/group_test.nomi:72:20
-T    |
-T 72 |         Supervisor.flush(App.work)
-T    |                    ^^^^^
-T
-T error: type 'Supervisor' has no member 'flush'
-T   --> <dir>/group_test.nomi:79:20
-T    |
-T 79 |         Supervisor.flush(App.work)
-T    |                    ^^^^^
-T
-T error: type 'Supervisor' has no member 'flush'
-T   --> <dir>/group_test.nomi:88:20
-T    |
-T 88 |         Supervisor.flush(App.work)
-T    |                    ^^^^^
-T test result: FAILED. 0 passed, 1 failed
-T
-C group_test.nomi@f7bbb6ac22c99edf
+C group_test.nomi@b74f59d85d5ca29c
 E 0
 N 0
 H ce3c5c5db875733f7a8e6d65d188599feb85ec376f89ebcaf542412274688302
-S -- group_test.nomi 943 --
+S -- group_test.nomi 1012 --
 S import
 S   std::instant.Instant
 S   std::duration.Duration
@@ -3490,19 +2884,23 @@ S fn short_fail() -> Result<Int, String>
 S   Err("boom")
 S end
 S
+S fn fail_beside_a_sleeper() -> Result<Int, String>
+S   concurrent scope
+S     short = Task.spawn(scope, fn -> short_fail())
+S     long = Task.spawn(scope, fn -> long_sleep())
+S     first = try Task.await(short)
+S     Task.await(long)
+S     Ok(first)
+S   end
+S end
+S
 S group "virtual clock"
 S   clock Clock.Virtual
 S
 S   test "a short-circuit cancels its siblings"
 S     before = Instant.now()
 S
-S     outcome = concurrent scope
-S       short = Task.spawn(scope, fn -> short_fail())
-S       long = Task.spawn(scope, fn -> long_sleep())
-S       first = try Task.await(short)
-S       Task.await(long)
-S       Ok(first)
-S     end
+S     outcome = fail_beside_a_sleeper()
 S
 S     elapsed = Instant.to_seconds(Instant.now()) - Instant.to_seconds(before)
 S     failed: Result<Int, String> = Err("boom")
@@ -3522,6 +2920,299 @@ S
 T ok <dir>/group_test.nomi :: virtual clock / a short-circuit cancels its siblings
 T ok <dir>/group_test.nomi :: virtual clock / time passes in the bubble
 T test result: ok. 2 passed, 0 failed
+T
+C group_test.nomi@c127479dcb8d5f61
+E 1
+N 0
+H 789d3b128670ed109c494e9317deacd1b435d17a69f2bddfab2b6b0cfb1e8276
+S -- group_test.nomi 918 --
+S import std::duration.Duration
+S
+S pub struct App
+S     label: String
+S end
+S
+S pub fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{label: "app"})
+S end
+S
+S fn main() end
+S
+S group "option equality"
+S     boot boot(Startup.new())
+S
+S     test "a parsed value equals Some"
+S         assert String.to_int("1") == Some(1)
+S     end
+S
+S     test "a failing parse shows the call's row and both operands"
+S         assert String.to_int("2") == Some(1)
+S     end
+S
+S     test "a piped parse records no call row"
+S         assert "3" |> String.to_int() == Some(1)
+S     end
+S
+S     test "a piped qualified call records no call row"
+S         s = "abc"
+S         assert s |> String.length() == 4
+S     end
+S
+S     test "std equality shows its operands"
+S         d = Duration.seconds(2)
+S         assert d == Duration.seconds(1)
+S     end
+S
+S     test "text that is no number answers None"
+S         none: Option<Int> = None
+S         assert String.to_int("x") == none
+S     end
+S end
+S
+S
+T ok <dir>/group_test.nomi :: option equality / a parsed value equals Some
+T FAIL <dir>/group_test.nomi :: option equality / a failing parse shows the call's row and both operands
+T   line 21: assertion failed
+T     assert String.to_int("2") == Some(1)
+T     values:
+T       String.to_int("2")
+T         = Some(2)
+T FAIL <dir>/group_test.nomi :: option equality / a piped parse records no call row
+T   line 25: assertion failed
+T     assert "3" |> String.to_int() == Some(1)
+T     values:
+T       "3" |> String.to_int()
+T         = Some(3)
+T FAIL <dir>/group_test.nomi :: option equality / a piped qualified call records no call row
+T   line 30: assertion failed
+T     assert s |> String.length() == 4
+T     values:
+T       s |> String.length()
+T         = 3
+T FAIL <dir>/group_test.nomi :: option equality / std equality shows its operands
+T   line 35: assertion failed
+T     assert d == Duration.seconds(1)
+T     values:
+T       d
+T         = 2s
+T       Duration.seconds(1)
+T         = 1s
+T ok <dir>/group_test.nomi :: option equality / text that is no number answers None
+T test result: FAILED. 2 passed, 4 failed
+T
+C group_test.nomi@d7aeb2838618034a
+E 0
+N 0
+H 1a684ae52eb5443ab1db810b2a2cf2e83c63f6f03504a22e0e59cb410a2c70c0
+S -- group_test.nomi 577 --
+S pub struct App
+S   label: String
+S end
+S
+S pub fn boot(_startup: Startup) -> Result<App, String>
+S   Ok(App{label: "booted"})
+S end
+S
+S fn main() end
+S
+S fn label() -> String
+S   App.label
+S end
+S
+S group "group"
+S   boot boot(Startup.new())
+S
+S   test "plain"
+S     assert App.label == "booted"
+S   end
+S end
+S
+S group "overridden"
+S   boot boot(Startup.new())
+S   setup begin
+S     with App.label = "set up"
+S   end
+S
+S   test "reads the setup's override"
+S     assert App.label == "set up"
+S     assert label() == "set up"
+S   end
+S
+S   test "reads its own override"
+S     with App.label = "own"
+S     assert label() == "own"
+S   end
+S end
+S
+S
+T ok <dir>/group_test.nomi :: group / plain
+T ok <dir>/group_test.nomi :: overridden / reads the setup's override
+T ok <dir>/group_test.nomi :: overridden / reads its own override
+T test result: ok. 3 passed, 0 failed
+T
+C group_test.nomi@e9d10e4fb0398d31
+E 0
+N 0
+H 236157263803fe1ce52c0756ac47ff1846250a9cdb21ccb4902b0a258d0cde29
+S -- group_test.nomi 664 --
+S import
+S   std::duration.Duration
+S   std::io
+S   std::tasks.Task
+S   std::testing.Clock
+S   std::timer
+S end
+S
+S pub struct App
+S   work: ConcurrentScope
+S end
+S
+S pub fn boot(startup: Startup) -> Result<App, String>
+S   Ok(App{work: Startup.scope(startup)})
+S end
+S
+S fn main() end
+S
+S fn slow() -> Unit
+S   timer.sleep(Duration.minutes(10))
+S   io.print("slow work done")
+S end
+S
+S group "virtual"
+S   clock Clock.Virtual
+S
+S   boot boot(Startup.new())
+S
+S   test "an hour passes at once"
+S     timer.sleep(Duration.minutes(60))
+S     assert 1 == 1
+S   end
+S
+S   test "a group's work is flushed in virtual time"
+S     _ = Task.spawn(App.work, fn -> slow())
+S     ConcurrentScope.flush(App.work)
+S     assert 2 == 2
+S   end
+S end
+S
+S
+T ok <dir>/group_test.nomi :: virtual / an hour passes at once
+T ok <dir>/group_test.nomi :: virtual / a group's work is flushed in virtual time
+T   slow work done
+T test result: ok. 2 passed, 0 failed
+T
+C group_test.nomi@f6b6cbe5dcfc1fec
+E 1
+N 0
+H 8118f081675df4678db8f8402f01377acc02c8964442158e2475f11d20b3ab55
+S -- group_test.nomi 2291 --
+S import
+S     std::actors.Actor
+S     std::duration.Duration
+S     std::tasks.{Outcome, Task}
+S     std::testing.Clock
+S     std::timer
+S end
+S
+S pub struct App
+S     work:    ConcurrentScope
+S     alerts:  Actor<List<String>>
+S end
+S
+S fn report(message: String) -> Unit
+S     case Actor.update(App.alerts, fn seen -> seen + [message])
+S         Ok(_)  -> Unit
+S         Err(_) -> Unit
+S     end
+S end
+S
+S fn slow() -> Unit
+S     timer.sleep(Duration.seconds(30))
+S     report("SHOULD NOT ARRIVE")
+S end
+S
+S // The oldest alert not yet taken.
+S fn take() -> Option<String>
+S     App.alerts
+S     |> Actor.get_and_update(fn seen ->
+S         case seen
+S             [first, ..rest] -> {reply: Some(first), new_state: rest}
+S             []              -> {reply: None, new_state: []}
+S         end
+S     end)
+S     |> Result.with_default(None)
+S end
+S
+S fn drain() -> List<String>
+S     Iter.loop([], fn seen ->
+S         case take()
+S             Some(message) -> [message, ..seen]
+S             None          -> break seen
+S         end
+S     end)
+S end
+S
+S pub fn boot(startup: Startup) -> Result<App, String>
+S     Ok(App{
+S         work:   Startup.scope(startup),
+S         alerts: Actor.new(Startup.scope(startup), []),
+S     })
+S end
+S
+S fn main() end
+S
+S group "tasks"
+S     clock Clock.Virtual
+S
+S     boot boot(Startup.new())
+S
+S     test "a canceled task reports Canceled"
+S         doomed = Task.spawn(App.work, fn -> slow())
+S         Task.cancel(doomed)
+S         canceled: Outcome<Unit> = .Canceled
+S         assert Task.outcome(doomed) == canceled
+S     end
+S
+S     test "a failing outcome comparison shows its rows"
+S         done = Task.spawn(App.work, fn -> report("quick"))
+S         ConcurrentScope.flush(App.work)
+S         canceled: Outcome<Unit> = .Canceled
+S         assert Task.outcome(done) == canceled
+S     end
+S
+S     test "any and all over a drained list"
+S         _ = Task.spawn(App.work, fn -> report("audited 7"))
+S         ConcurrentScope.flush(App.work)
+S         seen = drain()
+S         assert Iter.any_match?(seen, fn m -> m == "audited 7")
+S         assert Iter.all_match?(seen, fn m -> String.contains?(m, "audited"))
+S         refute Iter.any_match?(seen, fn m -> m == "missing")
+S     end
+S
+S     test "a failing any shows its operand"
+S         _ = Task.spawn(App.work, fn -> report("x"))
+S         ConcurrentScope.flush(App.work)
+S         assert drain() |> Iter.all_match?(fn m -> m == "y")
+S     end
+S end
+S
+S
+T ok <dir>/group_test.nomi :: tasks / a canceled task reports Canceled
+T FAIL <dir>/group_test.nomi :: tasks / a failing outcome comparison shows its rows
+T   line 72: assertion failed
+T     assert Task.outcome(done) == canceled
+T     values:
+T       done
+T         = <task>
+T       Task.outcome(done)
+T         = Completed(Unit)
+T       canceled
+T         = Canceled
+T ok <dir>/group_test.nomi :: tasks / any and all over a drained list
+T FAIL <dir>/group_test.nomi :: tasks / a failing any shows its operand
+T   line 87: assertion failed
+T     assert drain() |> Iter.all_match?(fn m -> m == "y")
+T test result: FAILED. 2 passed, 2 failed
 T
 C internal/irbuild/testdata/anon_recursive.nomi@98328af8628a69c5
 E 0
@@ -3569,7 +3260,7 @@ T       rec
 T         = {x: 1, y: 2}
 T test result: FAILED. 0 passed, 2 failed
 T
-C internal/irbuild/testdata/app_fields.nomi@cf3bb1ee6368bba0
+C internal/irbuild/testdata/app_fields.nomi@282982261172de3a
 E 0
 N 0
 H 740afabbd921ebc939081a30785702a0ca5ef66e353f561e7b92437d28f1dde1
@@ -3583,12 +3274,12 @@ T ok <dir>/app_fields.nomi :: app fields / a later case does not see an earlier 
 T ok <dir>/app_fields.nomi :: an override in a setup / reaches the test body
 T test result: ok. 8 passed, 0 failed
 T
-C internal/irbuild/testdata/app_override_outlives_scope.nomi@23005fb4ffacbc35
+C internal/irbuild/testdata/app_override_outlives_scope.nomi@db5124a38e8cb043
 E 0
 N 0
-H bffd461b6e7a93bde1569b519c82b4cd3cc975bbc754e33ca9dfd94775e93630
-T Task.spawn on a pool = handler-override
-T Task.spawn on a pool per item = handler-override
+H b7fe2c8c8656ec03ddfc2d42d072032006b2df3fe1c3a129c5ed7d9272021387
+T Task.spawn on the program's scope = handler-override
+T Task.spawn on the program's scope per item = handler-override
 T Task.spawn out of scope = handler-override
 T a list of tasks out of scope = handler-override
 T joined inside scope = handler-override
@@ -4378,13 +4069,13 @@ T nested = [got deep
 T
 T ]
 T
-C internal/irbuild/testdata/concurrent_try.nomi@2666b030a605b630
+C internal/irbuild/testdata/concurrent_try.nomi@12da3d4195e01784
 E 0
 N 0
-H f19ba200802715b6ba46b80a48e50bc47b56f8898b664ba6fb6b89c954c76e34
-T ok <dir>/concurrent_try.nomi :: a `?` in a concurrent block ends the block
-T   after block
+H 774e5ab760fcfeeab954fc3dd31a25ec4f27e2e51fd77a25d4aac356951ad5c7
+T ok <dir>/concurrent_try.nomi :: a `?` in a concurrent block ends the function
 T ok <dir>/concurrent_try.nomi :: a `?` in a concurrent block with an Ok operand runs on
+T   after block
 T ok <dir>/concurrent_try.nomi :: a `?` in a lambda inside a block ends only the lambda
 T   after lambda call
 T ok <dir>/concurrent_try.nomi :: a concurrent block with no `?` produces its tail
@@ -4490,7 +4181,7 @@ T       r
 T         = Rev{alpha: 4, zeta: 3}
 T test result: FAILED. 5 passed, 4 failed
 T
-C internal/irbuild/testdata/deadline_blocking_wait.nomi@8a0600cc99d29ae0
+C internal/irbuild/testdata/deadline_blocking_wait.nomi@61e8b64bcc23e5b9
 E 0
 N 0
 H 08902a5b6558ffe28a792fe70c0904353aa079c910226b78d4d6aa9e8d004f59
@@ -6999,13 +6690,6 @@ T annotated = 11
 T annotated_err = no
 T moved = 4
 T
-C internal/irbuild/testdata/program_boot_supervisor.nomi@04384af156b4b122
-E 0
-N 0
-H 4ff5f12ba4d28d29fcee8a449e73034b0ec4f7a2134aefd130f4c2e296216f05
-T label=staged
-T tier=7
-T
 C internal/irbuild/testdata/ranges.nomi@1f5255a7bb2e4bc3
 E 0
 N 0
@@ -7102,7 +6786,7 @@ T 1 pt5
 T pt6
 T pt7
 T
-C internal/irbuild/testdata/run_file/main.nomi@2bb2e96353a2f219
+C internal/irbuild/testdata/run_file/main.nomi@1121e0f34da4fd49
 E 0
 N 0
 H daf9ffb34b5cd91077f0a0a45cdfe3b0e9e3eed1946b987d0d8ce21e26c0f036
@@ -10170,6 +9854,97 @@ T       make(who)
 T         = "widget:Bo"
 T test result: FAILED. 2 passed, 1 failed
 T
+C pattern_test.nomi@3832957ec3431291
+E 1
+N 0
+H bacdd7d733104bfd807d8f90e25a56ae2d6875b39e18f5a0bda8a6b99a7a2f2e
+S -- pattern_test.nomi 1407 --
+S import
+S   std::duration.Duration
+S   std::instant.Instant
+S   std::tasks.Task
+S   std::testing.Clock
+S   std::timer
+S end
+S
+S fn long_sleep() -> Unit
+S   timer.sleep(Duration.seconds(5))
+S end
+S
+S fn short_fail() -> Result<Int, String>
+S   Err("boom")
+S end
+S
+S fn pair_of() -> (Int, String)
+S   (1, "one")
+S end
+S
+S fn fail_beside_a_sleeper() -> Result<Int, String>
+S   concurrent scope
+S     short = Task.spawn(scope, fn -> short_fail())
+S     long = Task.spawn(scope, fn -> long_sleep())
+S     first = try Task.await(short)
+S     Task.await(long)
+S     Ok(first)
+S   end
+S end
+S
+S group "sibling cancellation under a virtual clock"
+S   clock Clock.Virtual
+S
+S   test "a short-circuit cancels its siblings instead of waiting for them"
+S     before = Instant.now()
+S
+S     outcome = fail_beside_a_sleeper()
+S
+S     elapsed = Instant.to_seconds(Instant.now()) - Instant.to_seconds(before)
+S
+S     assert Err(e) = outcome
+S     assert e == "boom"
+S     assert elapsed == 0
+S   end
+S
+S   test "a failing pattern over a concurrent block shows its definition"
+S     outcome = concurrent scope
+S       short = Task.spawn(scope, fn -> short_fail())
+S       Task.await(short)
+S     end
+S
+S     assert Ok(n) = outcome
+S     assert n == 1
+S   end
+S
+S   test "a tuple pattern binds both parts"
+S     pair = pair_of()
+S     assert (n, word) = pair
+S     assert n == 1
+S     assert word == "one"
+S   end
+S
+S   test "a list pattern that does not match shows the whole list"
+S     assert [a, b] = ["one"]
+S     assert a == b
+S   end
+S end
+S
+S
+T ok <dir>/pattern_test.nomi :: sibling cancellation under a virtual clock / a short-circuit cancels its siblings instead of waiting for them
+T FAIL <dir>/pattern_test.nomi :: sibling cancellation under a virtual clock / a failing pattern over a concurrent block shows its definition
+T   line 52: pattern did not match
+T     assert Ok(n) = outcome
+T     defined as:
+T       concurrent scope
+T           short = Task.spawn(scope, fn -> short_fail())
+T           Task.await(short)
+T       end
+T     actual: Err("boom")
+T ok <dir>/pattern_test.nomi :: sibling cancellation under a virtual clock / a tuple pattern binds both parts
+T FAIL <dir>/pattern_test.nomi :: sibling cancellation under a virtual clock / a list pattern that does not match shows the whole list
+T   line 64: pattern did not match
+T     assert [a, b] = ["one"]
+T     actual: ["one"]
+T test result: FAILED. 2 passed, 2 failed
+T
 C pattern_test.nomi@6f5dc6719913f2cb
 E 1
 N 0
@@ -10328,93 +10103,6 @@ T     defined as:
 T       3 < 4
 T ok <dir>/pattern_test.nomi :: a passing bare name
 T test result: FAILED. 4 passed, 7 failed
-T
-C pattern_test.nomi@e9db6dc9e75db0af
-E 1
-N 0
-H 712d002414e1107b5472befc012b6b2ab96a717431cf4618e4da6aaab0ccb554
-S -- pattern_test.nomi 1346 --
-S import
-S   std::duration.Duration
-S   std::instant.Instant
-S   std::tasks.Task
-S   std::testing.Clock
-S   std::timer
-S end
-S
-S fn long_sleep() -> Unit
-S   timer.sleep(Duration.seconds(5))
-S end
-S
-S fn short_fail() -> Result<Int, String>
-S   Err("boom")
-S end
-S
-S fn pair_of() -> (Int, String)
-S   (1, "one")
-S end
-S
-S group "sibling cancellation under a virtual clock"
-S   clock Clock.Virtual
-S
-S   test "a short-circuit cancels its siblings instead of waiting for them"
-S     before = Instant.now()
-S
-S     outcome = concurrent scope
-S       short = Task.spawn(scope, fn -> short_fail())
-S       long = Task.spawn(scope, fn -> long_sleep())
-S       first = try Task.await(short)
-S       Task.await(long)
-S       Ok(first)
-S     end
-S
-S     elapsed = Instant.to_seconds(Instant.now()) - Instant.to_seconds(before)
-S
-S     assert Err(e) = outcome
-S     assert e == "boom"
-S     assert elapsed == 0
-S   end
-S
-S   test "a failing pattern over a concurrent block shows its definition"
-S     outcome = concurrent scope
-S       short = Task.spawn(scope, fn -> short_fail())
-S       Ok(try Task.await(short))
-S     end
-S
-S     assert Ok(n) = outcome
-S     assert n == 1
-S   end
-S
-S   test "a tuple pattern binds both parts"
-S     pair = pair_of()
-S     assert (n, word) = pair
-S     assert n == 1
-S     assert word == "one"
-S   end
-S
-S   test "a list pattern that does not match shows the whole list"
-S     assert [a, b] = ["one"]
-S     assert a == b
-S   end
-S end
-S
-S
-T ok <dir>/pattern_test.nomi :: sibling cancellation under a virtual clock / a short-circuit cancels its siblings instead of waiting for them
-T FAIL <dir>/pattern_test.nomi :: sibling cancellation under a virtual clock / a failing pattern over a concurrent block shows its definition
-T   line 48: pattern did not match
-T     assert Ok(n) = outcome
-T     defined as:
-T       concurrent scope
-T           short = Task.spawn(scope, fn -> short_fail())
-T           Ok(try Task.await(short))
-T       end
-T     actual: Err("boom")
-T ok <dir>/pattern_test.nomi :: sibling cancellation under a virtual clock / a tuple pattern binds both parts
-T FAIL <dir>/pattern_test.nomi :: sibling cancellation under a virtual clock / a list pattern that does not match shows the whole list
-T   line 60: pattern did not match
-T     assert [a, b] = ["one"]
-T     actual: ["one"]
-T test result: FAILED. 2 passed, 2 failed
 T
 C tests/01-foundations/inline_annotations/inline_annotations_test.nomi@5f9ceae640b63eb4
 E 0
@@ -10638,7 +10326,7 @@ H 8a57c41f6038372c81d0861b50ece456653c0489a46d51dc2e03789560b87c15
 T ok <dir>/defer_cleanup_test.nomi :: defer runs on normal exit failed acquire and early return
 T test result: ok. 1 passed, 0 failed
 T
-C tests/15-app-and-defer/effects/main.nomi@fe4c7905b48bebc9
+C tests/15-app-and-defer/effects/main.nomi@adc3825eb1c71db9
 E 0
 N 0
 H 6a94b1f8a741fbd54caf90e98618196b2eecc20aeef83ab7e13114bd52a11d30
@@ -10656,19 +10344,6 @@ T clock-after=0
 T [INFO] hello, Ada
 T [WARN] config checked
 T console ready
-T
-C tests/16-concurrency/supervisors/supervisors_test.nomi@9d6fcc987b191cde
-E 0
-N 0
-H 73082f16179b20a0638f2a0c136b60b4736c6f8d3b40f9937f542d9722f2df2e
-T ok <dir>/supervisors_test.nomi :: named task groups / work outlives the call that started it
-T ok <dir>/supervisors_test.nomi :: named task groups / a failure nobody awaits still goes somewhere
-T ok <dir>/supervisors_test.nomi :: named task groups / a batch is bounded by the group's own limit
-T ok <dir>/supervisors_test.nomi :: named task groups / the handles a batch returns can be awaited on their own
-T ok <dir>/supervisors_test.nomi :: named task groups / canceling one grouped task leaves the rest alone
-T ok <dir>/supervisors_test.nomi :: named task groups / a canceled task reports Canceled rather than Completed
-T ok <dir>/supervisors_test.nomi :: named task groups / a spawn in an assertion's subject
-T test result: ok. 7 passed, 0 failed
 T
 C tests/17-typed-literals/toml_literal_test.nomi@dbe517f95089a54f
 E 0

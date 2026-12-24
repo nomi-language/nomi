@@ -37,7 +37,7 @@ pub struct Cfg
   name: String = "dev"
 end
 
-fn boot() -> Result<Cfg, String>
+fn boot(_startup: Startup) -> Result<Cfg, String>
   Ok(Cfg{})
 end
 `

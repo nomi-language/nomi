@@ -62,22 +62,10 @@ type Frame struct {
 	// goroutine has a scope while having nothing above it to unwind to. The
 	// two questions are different. See raiseCanceled.
 	inTask bool
-	// inBoot marks a frame running while the app value is being constructed,
-	// which is the one window `TaskPool.new` and `Supervisor.new` may be called in.
-	//
-	// The requirement is temporal, not lexical, and a frame flag is what makes
-	// it so. A lexical `currentFnName != "boot"` check would be wrong: it would
-	// reject a server type creating its own supervisor in a constructor `boot`
-	// calls, which would cost a second app-struct field per server and make
-	// `Restart.Permanent` unusable, since one shared supervisor cannot
-	// be permanent for some of its work and not the rest. The rule is that
-	// supervisors are created while boot runs, not that the call is written
-	// inside it — and a flag propagated caller-to-callee by the frame pointer
-	// is exactly that, because every call passes the frame down.
-	//
-	// A frame field is narrower than a process-wide counter around the boot
-	// callback would be: a goroutine started during boot does not inherit it,
-	// because a task body's frame is built by rt and sets only `inTask`.
+	// inBoot marks a frame running while the app value is being constructed:
+	// in `boot` and in every function it calls. A function value made there
+	// keeps no app fields (KeptFields). A task started during boot does not
+	// inherit it, because a task body's frame is built by rt.
 	inBoot bool
 	// host is the context of the activation a host started this lineage
 	// in (NewHostFrame): an embedder's Program.Call or Run. When it has
@@ -93,7 +81,7 @@ type Frame struct {
 	// that never waits still stops; see stopFlag.
 	stop *atomic.Bool
 	// task is the registry's record of the task this lineage runs as: a main
-	// line, a `concurrent` task or a supervised task, or nil on a lineage
+	// line, a `concurrent` task or a background task, or nil on a lineage
 	// recorded nowhere (deadlock.go). Every wait on the frame blocks it.
 	task *taskRec
 	// app is the application fields in force, an immutable
@@ -214,7 +202,7 @@ func SafePoint(fr *Frame) {
 // first call or its first wait. It has no safe point, and its context keeps
 // fr's values and ends only with the final stop fr's context carries
 // (withFinalStop): its host's context, a test case's time limit, or the end
-// of its supervisor's drain. Every wait reads that context, so a wait in
+// of the program's drain. Every wait reads that context, so a wait in
 // the cleanup ignores the cancellation already unwinding the task and still
 // ends when time is up. A lineage with no final stop, a program's main line
 // run with no context that ends, has cleanups only a deadlock report or the

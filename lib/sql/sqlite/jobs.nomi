@@ -1,16 +1,16 @@
 //# A durable `std::jobs` store in a SQLite database, over lib/sql/sqlite.
-//# `sqlite::jobs.store(owner, db)` returns a `JobStore` whose jobs live in
+//# `sqlite::jobs.store(scope, db)` returns a `JobStore` whose jobs live in
 //# the `nomi_jobs` table of the database `db` is connected to; an enqueue
 //# writes on the caller's `Conn`, so it commits or rolls back with the
 //# caller's transaction.
 //#
 //# ```nomi
-//# fn boot() -> Result<App, String>
-//#     workers = Supervisor.new()
-//#     db = sqlite.open(workers, "app.db") |> try Result.map_err(fn e -> "${e}")
+//# fn boot(startup: Startup) -> Result<App, String>
+//#     scope = Startup.scope(startup)
+//#     db = sqlite.open(scope, "app.db") |> try Result.map_err(fn e -> "${e}")
 //#     defer on error sql.close_quietly(db)
-//#     store = sqlite::jobs.store(workers, db) |> try Result.map_err(fn e -> "${e}")
-//#     Ok(App{..., workers:, db:, store:, worker: Worker.new(store, max_running: 4)})
+//#     store = sqlite::jobs.store(scope, db) |> try Result.map_err(fn e -> "${e}")
+//#     Ok(App{..., scope:, db:, store:, worker: Worker.new(scope, store, max_running: 4)})
 //# end
 //# ```
 //#
@@ -28,7 +28,7 @@
 //# it. Finished jobs are kept for `retention`, 7 days unless given, then
 //# deleted by any worker.
 //#
-//# SQLite has no `NOTIFY`. `store` starts an actor under `owner` that holds
+//# SQLite has no `NOTIFY`. `store` starts an actor in `scope` that holds
 //# each watching worker's wake, and an enqueue that stores a job sends it
 //# a change, without waiting, that wakes them. A connection runs its
 //# statements one at a time, so a worker woken while the enqueue's
@@ -51,27 +51,26 @@ import
     std::jobs.{Claimed, Enqueued, JobId, JobStore, NewJob, Settled}
     std::json.Json
     std::sql.{self, Conn, Row, Sql, Statement}
-    std::tasks.ActorOwner
 end
 
 embed schema `jobs_schema.sql`
 
 /// A job store in the `nomi_jobs` table of the database `db` is connected
 /// to. Finished jobs are deleted once they are older than `retention`. The
-/// actor that wakes the workers watching the store runs under `owner`, so
-/// build the store in boot, under a supervisor, before the workers.
+/// actor that wakes the workers watching the store runs in `scope`, so
+/// build the store in boot, on the program's scope, before the workers.
 ///
 /// It checks `db` first, and is an error naming the table that is missing
 /// when `nomi_jobs` or `nomi_jobs_schedules` is: `install`, or `jobs_schema.sql`
 /// run as a migration, creates them.
 pub fn store(
-    owner:     ActorOwner,
+    scope:     ConcurrentScope,
     db:        Conn,
     retention: Duration = Duration.hours(24 * 7),
 ) -> Result<JobStore, sql.Error>
     try check_schema(db)
     none: List<() -> Unit> = []
-    Ok(Table{db:, retention:, watchers: Actor.new(owner, none)})
+    Ok(Table{db:, retention:, watchers: Actor.new(scope, none)})
 end
 
 // An error naming the tables of jobs_schema.sql that `db` lacks. The indexes
@@ -292,8 +291,8 @@ impl JobStore for Table
         Conn.exec(t.db, statement)
     end
 
-    fn watch(t: Table, owner: ActorOwner, wake: () -> Unit) -> Unit
-        _ = owner
+    fn watch(t: Table, scope: ConcurrentScope, wake: () -> Unit) -> Unit
+        _ = scope
         _ = Actor.send(t.watchers, fn wakes -> wakes + [wake])
     end
 

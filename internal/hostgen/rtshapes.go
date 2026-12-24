@@ -12,7 +12,7 @@ import (
 
 // The conversions in this file are for Go functions written against rt's own
 // types: the rt functions the VM's hand-written hosts call (rt.StringToInt,
-// rt.JsonDecode, rt.SupervisorNewExact, ...). What they must agree with is
+// rt.JsonDecode, rt.TaskScopeFlush, ...). What they must agree with is
 // the VM's `value`-based hosts in internal/vm/*hosts.go, and the parity
 // suite there holds them to it.
 //
@@ -20,12 +20,11 @@ import (
 //     and rt.Map[K, V], each converted element by element to and from the
 //     VM's forms (an Option or Result record, *rt.List[any], rt.Map[any, any]).
 //   - rt's tagged-struct encoding of a std enum (rt.Json, rt.Ordering,
-//     rt.Restart, rt.Backoff, rt.GiveUp): a Go
-//     struct whose first field is `Tag uint8`, 1-based in declaration order,
+//     rt.Failure): a Go struct whose first field is `Tag uint8`, 1-based in declaration order,
 //     with one Go field per payload. The Nomi value is an enum record. An
 //     adapter package's enum crosses the same way (taggedLayout).
 //   - the rt types a VM holds directly in the ref bank (rt.Decimal,
-//     rt.Supervisor, rt.TaskPool, rt.Dynamic), which pass through unconverted.
+//     rt.TaskScope, rt.Dynamic), which pass through unconverted.
 
 var rtPkg = reflect.TypeFor[rt.Frame]().PkgPath()
 
@@ -33,38 +32,37 @@ var rtPkg = reflect.TypeFor[rt.Frame]().PkgPath()
 // qualified Nomi name. The VM values design holds these in the ref bank as
 // themselves, so an adapter neither wraps nor unwraps them.
 var rtHeld = map[string]string{
-	"decimal.Decimal":        typeIdentity(reflect.TypeFor[rt.Decimal]()),
-	"supervisors.Supervisor": typeIdentity(reflect.TypeFor[rt.Supervisor]()),
-	"supervisors.TaskPool":   typeIdentity(reflect.TypeFor[rt.TaskPool]()),
-	"dynamic.Dynamic":        typeIdentity(reflect.TypeFor[rt.Dynamic]()),
-	"io.Reader":              typeIdentity(reflect.TypeFor[rt.Reader]()),
-	"io.Writer":              typeIdentity(reflect.TypeFor[rt.Writer]()),
-	"io.File":                typeIdentity(reflect.TypeFor[rt.File]()),
-	"fs/host.FileSystem":     typeIdentity(reflect.TypeFor[rt.FileSystem]()),
-	"process/host.Child":     typeIdentity(reflect.TypeFor[rt.ChildProcess]()),
-	"http/host.Client":       typeIdentity(reflect.TypeFor[rt.HTTPClient]()),
-	"http/host.Exchange":     typeIdentity(reflect.TypeFor[rt.HTTPExchange]()),
-	"http/host.Listener":     typeIdentity(reflect.TypeFor[rt.HTTPListener]()),
-	"http/host.Incoming":     typeIdentity(reflect.TypeFor[rt.HTTPIncoming]()),
-	"http/host.Certificate":  typeIdentity(reflect.TypeFor[rt.TLSCertificate]()),
-	"http/host.TlsConfig":    typeIdentity(reflect.TypeFor[rt.TLSConfig]()),
-	"http/host.Conn":         typeIdentity(reflect.TypeFor[rt.NetConn]()),
-	"http/host.TcpListener":  typeIdentity(reflect.TypeFor[rt.NetListener]()),
-	"http/host.Mux":          typeIdentity(reflect.TypeFor[rt.HTTPMux]()),
-	"http/host.Jar":          typeIdentity(reflect.TypeFor[rt.HTTPJar]()),
-	"process/host.Fake":      typeIdentity(reflect.TypeFor[rt.ProcessFake]()),
-	"http/host.Handle":       typeIdentity(reflect.TypeFor[rt.HTTPHandle]()),
-	"csv/host.Records":       typeIdentity(reflect.TypeFor[rt.CsvRecords]()),
-	"actors/host.Slot":       typeIdentity(reflect.TypeFor[rt.ReplySlot]()),
-	"streams/host.Queue":     typeIdentity(reflect.TypeFor[rt.StreamQueue]()),
-	"actors/host.Inbox":      typeIdentity(reflect.TypeFor[rt.ActorInbox]()),
-	"tasks.Closer":           typeIdentity(reflect.TypeFor[rt.Closer]()),
-	"xml/host.Tokens":        typeIdentity(reflect.TypeFor[rt.XmlTokens]()),
-	"wasm/host.Compiled":     typeIdentity(reflect.TypeFor[rt.WasmModule]()),
-	"wasm/host.Live":         typeIdentity(reflect.TypeFor[rt.WasmInstance]()),
-	"wasm/host.Memory":       typeIdentity(reflect.TypeFor[rt.WasmMemory]()),
-	"bytes.Builder":          typeIdentity(reflect.TypeFor[rt.BytesBuilder]()),
-	"hash.Hasher":            typeIdentity(reflect.TypeFor[rt.Hasher]()),
+	"decimal.Decimal":             typeIdentity(reflect.TypeFor[rt.Decimal]()),
+	"concurrency.ConcurrentScope": typeIdentity(reflect.TypeFor[rt.TaskScope]()),
+	"dynamic.Dynamic":             typeIdentity(reflect.TypeFor[rt.Dynamic]()),
+	"io.Reader":                   typeIdentity(reflect.TypeFor[rt.Reader]()),
+	"io.Writer":                   typeIdentity(reflect.TypeFor[rt.Writer]()),
+	"io.File":                     typeIdentity(reflect.TypeFor[rt.File]()),
+	"fs/host.FileSystem":          typeIdentity(reflect.TypeFor[rt.FileSystem]()),
+	"process/host.Child":          typeIdentity(reflect.TypeFor[rt.ChildProcess]()),
+	"http/host.Client":            typeIdentity(reflect.TypeFor[rt.HTTPClient]()),
+	"http/host.Exchange":          typeIdentity(reflect.TypeFor[rt.HTTPExchange]()),
+	"http/host.Listener":          typeIdentity(reflect.TypeFor[rt.HTTPListener]()),
+	"http/host.Incoming":          typeIdentity(reflect.TypeFor[rt.HTTPIncoming]()),
+	"http/host.Certificate":       typeIdentity(reflect.TypeFor[rt.TLSCertificate]()),
+	"http/host.TlsConfig":         typeIdentity(reflect.TypeFor[rt.TLSConfig]()),
+	"http/host.Conn":              typeIdentity(reflect.TypeFor[rt.NetConn]()),
+	"http/host.TcpListener":       typeIdentity(reflect.TypeFor[rt.NetListener]()),
+	"http/host.Mux":               typeIdentity(reflect.TypeFor[rt.HTTPMux]()),
+	"http/host.Jar":               typeIdentity(reflect.TypeFor[rt.HTTPJar]()),
+	"process/host.Fake":           typeIdentity(reflect.TypeFor[rt.ProcessFake]()),
+	"http/host.Handle":            typeIdentity(reflect.TypeFor[rt.HTTPHandle]()),
+	"csv/host.Records":            typeIdentity(reflect.TypeFor[rt.CsvRecords]()),
+	"actors/host.Slot":            typeIdentity(reflect.TypeFor[rt.ReplySlot]()),
+	"streams/host.Queue":          typeIdentity(reflect.TypeFor[rt.StreamQueue]()),
+	"actors/host.Inbox":           typeIdentity(reflect.TypeFor[rt.ActorInbox]()),
+	"concurrency.Closer":          typeIdentity(reflect.TypeFor[rt.Closer]()),
+	"xml/host.Tokens":             typeIdentity(reflect.TypeFor[rt.XmlTokens]()),
+	"wasm/host.Compiled":          typeIdentity(reflect.TypeFor[rt.WasmModule]()),
+	"wasm/host.Live":              typeIdentity(reflect.TypeFor[rt.WasmInstance]()),
+	"wasm/host.Memory":            typeIdentity(reflect.TypeFor[rt.WasmMemory]()),
+	"bytes.Builder":               typeIdentity(reflect.TypeFor[rt.BytesBuilder]()),
+	"hash.Hasher":                 typeIdentity(reflect.TypeFor[rt.Hasher]()),
 }
 
 // rtGenericBase is the generic type an rt instantiation instantiates, or "".

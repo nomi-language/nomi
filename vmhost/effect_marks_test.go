@@ -226,7 +226,7 @@ struct App
     out: Writer
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{out: io.stderr})
 end
 

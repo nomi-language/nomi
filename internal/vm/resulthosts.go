@@ -64,3 +64,23 @@ func optionToResultHost(_ *Machine, _ ir.Pos, args []any) (any, error) {
 	}
 	return errValue(result.Err), nil
 }
+
+// withDefaultHost is `Option.with_default` and `Result.with_default`: the
+// payload of a Some or an Ok, else the default.
+func withDefaultHost(present string) hostFn {
+	return func(_ *Machine, _ ir.Pos, args []any) (any, error) {
+		if len(args) != 2 {
+			return nil, fmt.Errorf("vm: with_default: expected two operands, got %d", len(args))
+		}
+		v, ok := enumRecord(args[0])
+		if !ok {
+			return nil, fmt.Errorf("vm: with_default: the receiver is %T", args[0])
+		}
+		if variantName(v) == present {
+			if p, has := payloadOf(v); has {
+				return p, nil
+			}
+		}
+		return args[1], nil
+	}
+}

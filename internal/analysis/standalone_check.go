@@ -86,7 +86,6 @@ func CheckStandaloneFile(f StandaloneFile) StandaloneCheck {
 	errs = append(errs, CheckTypes(fa, nodes)...)
 	errs = append(errs, CheckAppRoots(fa, nodes)...)
 	errs = append(errs, AnalyzeIterSensitivity(fa, nodes)...)
-	errs = append(errs, CheckBootScope(fa, nodes)...)
 	errs = append(errs, CheckOnceCycles(fa, nodes)...)
 	errs = append(errs, CheckTaskLifetime(fa, nodes)...)
 	return StandaloneCheck{Nodes: nodes, FA: fa, BuildErrors: built, CheckErrors: errs}

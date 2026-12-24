@@ -17,7 +17,7 @@ end
 
 /// The iteration counts from a program's arguments: `[iterations [inner]]`.
 pub fn config(startup: Startup) -> Result<Config, String>
-    case startup.args
+    case Startup.args(startup)
         []                 -> Ok(Config{iterations: 1, inner: 1})
         [outer]            -> Ok(Config{iterations: try count(outer), inner: 1})
         [outer, inner, ..] -> Ok(Config{iterations: try count(outer), inner: try count(inner)})

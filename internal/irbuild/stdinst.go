@@ -443,7 +443,7 @@ func (g *gen) stdInstImplFunc(inst *stdInst) *ir.ImplFunc {
 // build lowers one instance's body through its own gen, answering why it
 // declined, or "". Then it builds the impl blocks of each generic type of
 // the module the body instantiated (`Spawned<Int, Int>` in
-// `Task.spawn_all<Int, Int>`), as a program's gen does after its module walk
+// `Task.map<Int, Int>`), as a program's gen does after its module walk
 // (flushGenericImpls): a value of one converted to an interface, or walked
 // as an `Iter`, reaches those blocks' functions by their symbols, and the
 // instances they call join this closure.
@@ -1554,8 +1554,7 @@ func irOwnOperationFamily(owner analysis.StdType, method string) bool {
 	case stdIterType:
 		// The operations and constructors iterCall lowers, and `loop`.
 		return irIterMachineOp(method) || method == "loop"
-	case stdRangeType, stdMapType, stdListType, stdVectorType, stdSetType, stdStructType,
-		analysis.StdType{Module: "std/supervisors", Name: "Supervisor"}, analysis.StdType{Module: "std/supervisors", Name: "TaskPool"}:
+	case stdRangeType, stdMapType, stdListType, stdVectorType, stdSetType, stdStructType:
 		return true
 	case stdResultType:
 		return method == "map_err" || method == "with_default"

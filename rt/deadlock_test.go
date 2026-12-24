@@ -172,35 +172,6 @@ func TestDeadlock_ACollectorOfATrappedTaskIsReported(t *testing.T) {
 	wantReport(t, reportOf(t, r.fault(t)), "main waits for a stream's next value at p.nomi:34")
 }
 
-// A pool's task waiting for a `max_running` slot its sibling never gives
-// back.
-func TestDeadlock_ATaskWaitingForASlotIsReported(t *testing.T) {
-	ResetSupervisors()
-	defer ResetSupervisors()
-	r := startMainLine(t, func(fr *Frame) {
-		pool := newTestPool(EnterBoot(fr), 1, Duration(time.Second))
-		never := newQueue(0)
-		var handles []Task[Unit]
-		for range 2 {
-			handles = append(handles, TaskPoolSpawn(fr, at(51), pool, func(tf *Frame) Unit {
-				takeOpt[int64](tf, at(60), never)
-				return Unit{}
-			}))
-		}
-		TaskAwait(fr, at(52), handles[1])
-	})
-	err := reportOf(t, r.fault(t))
-	for _, line := range []string{
-		"main waits for a task to end at p.nomi:52",
-		"the supervised task spawned at p.nomi:51 waits for a stream's next value at p.nomi:60",
-		"the supervised task spawned at p.nomi:51 waits for a max_running slot at p.nomi:51",
-	} {
-		if !strings.Contains(err, "\n  "+line) {
-			t.Errorf("the report has no line %q:\n%s", line, err)
-		}
-	}
-}
-
 // A task waiting for a `once` another task forces, while that force waits
 // on a queue nobody puts on.
 func TestDeadlock_ATaskWaitingForAOnceIsReported(t *testing.T) {
@@ -281,16 +252,16 @@ func TestDeadlock_AWaitUnderADeadlineIsNotReported(t *testing.T) {
 	})
 }
 
-// A stream's queue a supervisor serves could close: the drain closes it, so
+// A stream's queue the program serves could close: the drain closes it, so
 // nothing is reported while the main line waits on it, and the drain's close
-// ends the wait. The queue is listed with no task, as SupervisorServe lists
+// ends the wait. The queue is listed with no task, as TaskScopeServe lists
 // it, since the registry this test reads must hold no task but the main
 // line.
 func TestDeadlock_AQueueTheDrainClosesIsNotReported(t *testing.T) {
-	ResetSupervisors()
-	defer ResetSupervisors()
+	ResetProgram()
+	defer ResetProgram()
 	ch := newQueue(1)
-	supervisors().served.start(ch, false, nil, func(*server) bool { return true })
+	program().served.start(TaskScope{}, Closer{q: ch}, func(*server) bool { return true })
 	var got Option[int64]
 	r := startMainLine(t, func(fr *Frame) {
 		got = takeOpt[int64](fr, at(9), ch)
@@ -298,7 +269,7 @@ func TestDeadlock_AQueueTheDrainClosesIsNotReported(t *testing.T) {
 	if !r.waitsNow(t) {
 		t.Fatal("a wait on a queue the drain closes was reported")
 	}
-	DrainSupervisors()
+	DrainProgram()
 	if err := r.fault(t); err != nil {
 		t.Fatalf("the main line faulted: %s", err.Msg)
 	}

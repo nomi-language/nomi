@@ -355,9 +355,10 @@ func passwordsCases() map[string][]argSet {
 // and a fresh key by shape, since it is random.
 // systemCases covers std/system/host's rows by shape alone, since each
 // answers a fact of the machine the test runs on; internal/stdsystem's
-// tests hold the values to Go's own.
+// tests hold the values to Go's own. std/tasks' `cpu_count` is the
+// same Go function as `cpu_count`.
 func systemCases() map[string][]argSet {
-	c := map[string][]argSet{}
+	c := map[string][]argSet{"tasks.cpu_count": {{args: a(), shapeOnly: true}}}
 	for _, name := range []string{"os", "arch", "cpu_count", "hostname", "executable", "home_dir", "cache_dir",
 		"config_dir", "data_dir", "user", "memory", "runtime", "nomi_release"} {
 		c["system/host."+name] = []argSet{{args: a(), shapeOnly: true}}

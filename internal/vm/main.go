@@ -11,9 +11,9 @@ import (
 )
 
 // Main runs the program as `nomi run` does: boot (when the program records
-// one), then `main`, on one rt frame. Shutdown is three steps in order — the
-// supervisor drain runs whether `main` returned or faulted, then boot cleanup,
-// then a supervisor's recorded fatal is read. A boot that returns `Err` fails
+// one), then `main`, on one rt frame. Shutdown is two steps in order,
+// whether `main` returned or faulted: the program's scope drains, then
+// boot's cleanup runs. A boot that returns `Err` fails
 // the run as main returning it does, without running main, and any other
 // boot failure is wrapped as `boot() failed`.
 //
@@ -74,7 +74,7 @@ func (m *Machine) mainResultError(result any) error {
 
 // failureText renders an `Err` payload main or a boot returned through sym,
 // the entry module's `main failure` function (ir.Module.SetMainFailure) or
-// the boot's `boot failure` function (ir.Module.SetBootFailure). A nil sym,
+// the boot's `boot failure` function (ir.BootDecl.Render). A nil sym,
 // because the builder could not render the error type, gets the payload's
 // structural text.
 func (m *Machine) failureText(sym *ir.Symbol, payload any) (string, error) {
@@ -128,7 +128,7 @@ func (m *Machine) entry(ctx context.Context, name string, args []string, handleS
 				panic(r)
 			}
 		}
-		rt.DrainSupervisors()
+		rt.DrainProgram()
 		func() {
 			defer func() {
 				if r := recover(); r != nil {
@@ -144,11 +144,6 @@ func (m *Machine) entry(ctx context.Context, name string, args []string, handleS
 		// What a writer the program never closed buffered reaches its file,
 		// as a process exit flushes buffered output.
 		rt.FlushOpenWriters()
-		if err == nil {
-			if fatal := rt.SupervisorFatal(); fatal != nil {
-				err = &Fault{err: fatal}
-			}
-		}
 		// A SIGINT or SIGTERM started the drain (rt.InstallShutdownSignals):
 		// the program ends with that signal's status whatever main answered,
 		// as the signal's own goroutine ends it when main is still running.
@@ -160,10 +155,10 @@ func (m *Machine) entry(ctx context.Context, name string, args []string, handleS
 			}
 			err = exit
 		}
-		// rt's supervisor registry is process-wide and a drained one takes
-		// no new work, so it is dropped for the next program this process
-		// runs — the REPL's next input, the tour's next block.
-		rt.ResetSupervisors()
+		// The program's scope is process-wide and a drained one takes no new
+		// work, so it is dropped for the next program this process runs: the
+		// REPL's next input, the tour's next block.
+		rt.ResetProgram()
 	}()
 	run, err := m.bootOn(fr, args)
 	if err != nil {

@@ -81,7 +81,7 @@ struct App
     name: String
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{name: "Ada"})
 end
 

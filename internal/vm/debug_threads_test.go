@@ -44,14 +44,14 @@ func TestDebug_ATaskFailureStopsInTheTaskAndAgainWhereItIsAwaited(t *testing.T) 
 		}
 	}
 	switch _, stack := s.stack(main.ID); stack {
-	case "Task.await:12 <concurrent>:12 concurrent:10 main:10",
-		"Task.spawn:11 <concurrent>:11 concurrent:10 main:10":
+	case "Task.await:12 main:12",
+		"Task.spawn:11 main:11":
 	default:
 		t.Fatalf("the spawning thread's stack: %s", stack)
 	}
 	s.d.Continue()
 	st = s.stop()
-	s.at(st, vm.StopTaskFailure, "<concurrent>:12 concurrent:10 main:10", "scope: Scope = Scope, t: Task<Int> = <task>")
+	s.at(st, vm.StopTaskFailure, "main:12", "scope: ConcurrentScope = ConcurrentScope, t: Task<Int> = <task>")
 	if !strings.Contains(st.Text, "is too large") {
 		t.Fatalf("the failure's text: %q", st.Text)
 	}

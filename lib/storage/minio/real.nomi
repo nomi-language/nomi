@@ -23,7 +23,7 @@ end
 fn boot(startup: Startup) -> Result<App, String>
     variable =
         fn name: String ->
-            Map.get(startup.env, name) |> Option.to_result("${name} is not set")
+            Map.get(Startup.env(startup), name) |> Option.to_result("${name} is not set")
         end
 
     endpoint =
@@ -36,7 +36,9 @@ fn boot(startup: Startup) -> Result<App, String>
             access_key: try variable("NOMI_S3_TEST_ACCESS_KEY"),
             secret_key: Secret.new(try variable("NOMI_S3_TEST_SECRET_KEY")),
         },
-        region: Map.get(startup.env, "NOMI_S3_TEST_REGION") |> Option.with_default("us-east-1"),
+
+        region: Map.get(Startup.env(startup), "NOMI_S3_TEST_REGION")
+        |> Option.with_default("us-east-1"),
     }
 
     Ok(App{config:})

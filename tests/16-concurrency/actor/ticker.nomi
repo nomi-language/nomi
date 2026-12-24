@@ -1,52 +1,22 @@
-//# Actors under a supervisor that restarts them, for
-//# restart_test.nomi: one that ticks itself every ten seconds with
-//# `send_after`, armed from `on_start`, one whose callers wait for keys,
-//# and ones with an `on_restart`.
+//# Actors on the program's scope, for trap_test.nomi: one that ticks
+//# itself every ten seconds with `send_after`, armed from `on_start`, and
+//# one whose callers wait for keys.
 
 import
     std::actors.{self, Actor}
     std::actors.Turn.{Ready, Wait}
     std::duration.Duration
     std::io
-    std::supervisors.{Restart, Supervisor}
 end
 
 pub struct App
     ticker: Actor<Int>
     keys:   Actor<List<String>>
-    // Starts again from what it held, with "again" added.
-    marked: Actor<List<String>>
-    // Starts again from 0, whatever it held.
-    reset: Actor<Int>
-    // Its on_start traps on the second of its starts.
-    fragile: Actor<Int>
-    starts:  Actor<Int>
-    // Its on_stop says what it was given, and traps the first time. It does
-    // nothing with 0, which the other tests leave.
-    closing: Actor<Int>
-    closed:  Actor<List<Int>>
 end
 
-pub fn boot() -> Result<App, String>
-    restarts = Supervisor.new(restart: Restart.Transient)
-    starts = Actor.new(restarts, 0)
-    closed = Actor.new(restarts, [])
-
-    Ok(App{
-        ticker: Actor.new(restarts, 0, on_start: tick_later),
-        keys:   Actor.new(restarts, []),
-        marked: Actor.new(restarts, [], on_restart: fn held -> [..held, "again"]),
-        reset:  Actor.new(restarts, 0, on_restart: fn _ -> 0),
-        fragile: Actor.new(
-            restarts,
-            0,
-            on_start:   fn _ -> trap_on_second(starts),
-            on_restart: fn n -> n + 100,
-        ),
-        starts:,
-        closing: Actor.new(restarts, 0, on_stop: fn n -> trap_at_first(closed, n)),
-        closed:,
-    })
+pub fn boot(startup: Startup) -> Result<App, String>
+    scope = Startup.scope(startup)
+    Ok(App{ticker: Actor.new(scope, 0, on_start: tick_later), keys: Actor.new(scope, [])})
 end
 
 // Arms the next tick, ten seconds on. The change re-arms it.
@@ -57,7 +27,7 @@ fn tick_later(me: Actor<Int>) -> Unit
     end)
 end
 
-// Sends a change that traps, which ends the actor's run.
+// Sends a change that traps.
 pub fn crash<T>(actor: Actor<T>) -> Unit
     // A text that is no number traps the change.
     _ = Actor.send(actor, fn value ->
@@ -66,29 +36,19 @@ pub fn crash<T>(actor: Actor<T>) -> Unit
     end)
 end
 
-fn trap_on_second(starts: Actor<Int>) -> Unit
-    if Actor.get_and_update(starts, fn n -> Ready((n + 1, n + 1))) == Ok(2) then
-        _ = must String.to_int("none")
-    end
-end
-
-fn trap_at_first(closed: Actor<List<Int>>, n: Int) -> Unit
-    if n == 0 then return Unit
-
-    if Actor.get_and_update(closed, fn ns -> Ready((ns, [..ns, n]))) == Ok([]) then
-        _ = must String.to_int("none")
-    end
-end
-
-// The ticks of the ticker, over all its starts.
+// The ticks of the ticker.
 pub fn ticks() -> Result<Int, actors.Error>
-    Actor.get(App.ticker, fn n -> Ready(n))
+    Actor.get(App.ticker, fn n -> n)
 end
 
 // Waits until `key` is free and takes it.
 pub fn take(key: String) -> Result<String, actors.Error>
-    Actor.get_and_update(App.keys, fn keys ->
-        if List.contains?(keys, key) then Ready((key, List.remove(keys, key))) else Wait
+    Actor.wait(App.keys, fn keys ->
+        if List.contains?(keys, key) then
+            Ready({reply: key, new_state: List.remove(keys, key)})
+        else
+            Wait
+        end
     end)
 end
 

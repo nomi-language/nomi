@@ -6,7 +6,7 @@ import "github.com/nomi-language/nomi/internal/ast"
 // (FileAnalysis.Calls): which argument fills which of the callee's
 // parameters, and in what order the arguments are evaluated. A plain call
 // and a pipe stage (a call with the piped value placed first) each have
-// one, made by the one function that places arguments (placeArgs), so the
+// one, made by the one function that places arguments (PlaceArgs), so the
 // IR builder places nothing itself. It says what the call means and nothing of how a machine holds
 // its values.
 type ResolvedCall struct {
@@ -53,8 +53,9 @@ const (
 	// which FileAnalysis.CallDefaults names, or the default of the lambda
 	// the callee is.
 	SlotDefault
-	// SlotNone is the `from` of a stateless `Iter.loop(fn -> ...)`, whose
-	// state is Unit: the call leaves it out and nothing fills it.
+	// SlotNone is a parameter the language lets this call leave out
+	// (statelessLoopSlot), which nothing in the call fills: the `from` of a
+	// stateless `Iter.loop(fn -> ...)`, whose state is Unit.
 	SlotNone
 )
 
@@ -80,7 +81,7 @@ func (rc *ResolvedCall) ArgSlots(args int) []int {
 	return out
 }
 
-// placeArgs is the parameter each written argument of a call fills, -1 for
+// PlaceArgs is the parameter each written argument of a call fills, -1 for
 // one that names no parameter (spec §7 *Lambdas at Call Sites*). paramNames
 // are the callee's parameter names, nil when it has no declaration behind
 // it, and piped is how many leading parameters a pipe's head fills (0 or
@@ -93,10 +94,11 @@ func (rc *ResolvedCall) ArgSlots(args int) []int {
 //     names claimed; one written before means the slot it sits in, so
 //     `add(1, a: 2)` gives `a` two values.
 //   - A final positional lambda goes to the last parameter when no name
-//     claims it, and so does a function passed by name, bare or qualified, when the last parameter takes a
-//     function and the slot the name would otherwise fill does not
-//     (routesAsTrailingFunc).
-func (fa *FileAnalysis) placeArgs(args []ast.Node, piped int, paramNames []string, params []Type) []int {
+//     claims it, and so does a name that can be a function, bare or
+//     qualified, when the last parameter takes a function and the slot the
+//     name is written in does not (routesAsTrailingFunc). A name whose
+//     type is known to be anything else stays in its slot.
+func (fa *FileAnalysis) PlaceArgs(args []ast.Node, piped int, paramNames []string, params []Type) []int {
 	out := make([]int, len(args))
 	claimed := make([]bool, len(params))
 	for i, arg := range args {
@@ -140,10 +142,10 @@ func (fa *FileAnalysis) placeArgs(args []ast.Node, piped int, paramNames []strin
 	return out
 }
 
-// positionalSlots is placeArgs with a named argument's entry -1, for the
+// positionalSlots is PlaceArgs with a named argument's entry -1, for the
 // callers that route a named argument by its name themselves.
 func (fa *FileAnalysis) positionalSlots(args []ast.Node, piped int, paramNames []string, params []Type) []int {
-	out := fa.placeArgs(args, piped, paramNames, params)
+	out := fa.PlaceArgs(args, piped, paramNames, params)
 	for i, arg := range args {
 		if _, isNamed := arg.(*ast.NamedArg); isNamed {
 			out[i] = -1
@@ -183,8 +185,8 @@ func (c *checker) recordPlacement(call *ast.Call, args []ast.Node, slots []int, 
 		}
 		rc.Slots[slot] = CallSlot{Fill: SlotArg, Arg: i}
 	}
-	if seed := c.statelessLoopSlot(call); seed >= 0 && seed < len(params) && rc.Slots[seed].Fill == SlotUnfilled {
-		rc.Slots[seed].Fill = SlotNone
+	if slot := c.statelessLoopSlot(call); slot >= 0 && slot < len(params) && rc.Slots[slot].Fill == SlotUnfilled {
+		rc.Slots[slot].Fill = SlotNone
 	}
 	rc.NeverReturns = c.loopNeverBreaks(call)
 	c.recordCall(call, rc)
@@ -248,7 +250,7 @@ func (c *checker) recordStageCall(stage ast.Node) {
 // `Point({x: 1})`, `Shape.Rect({...})`), an operator function
 // (`Add.add(a, b)`) or a keyword form written as a call
 // (`testing.check(c)`). Each such form records it where the form is
-// checked. It goes through placeArgs as every call does, so a named
+// checked. It goes through PlaceArgs as every call does, so a named
 // argument there is placed nowhere.
 func (c *checker) recordPositional(call *ast.Call, piped bool) {
 	if c.fa == nil || call == nil {
@@ -263,7 +265,7 @@ func (c *checker) recordPositional(call *ast.Call, piped bool) {
 	if piped {
 		rc.Slots[0] = CallSlot{Fill: SlotPiped}
 	}
-	for i, slot := range c.fa.placeArgs(call.Args, shift, nil, params) {
+	for i, slot := range c.fa.PlaceArgs(call.Args, shift, nil, params) {
 		rc.Order[i] = i
 		if slot < 0 {
 			continue

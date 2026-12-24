@@ -364,7 +364,7 @@ struct Shop
     currency:    String
 end
 
-fn boot() -> Result<Shop, String>
+fn boot(_startup: Startup) -> Result<Shop, String>
     Ok(Shop{tax_percent: 8, currency: "USD"})
 end
 

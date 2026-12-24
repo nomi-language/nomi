@@ -1038,7 +1038,7 @@ end
 ///
 /// ```nomi
 /// group "sessions"
-///     boot main.boot()
+///     boot main.boot(Startup.new())
 ///
 ///     setup begin
 ///         conn = try sqlite.open(App.workers, "app.db")

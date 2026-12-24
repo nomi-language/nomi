@@ -119,7 +119,7 @@
 //     machine, and what makes state inside it that later calls act through
 //     (`io.Reader.from_text`, `io.memory_writer`, `fs/host.new_sandbox`,
 //     `process/host.new_fake`, `http/host.pipe`, `new_jar`,
-//     `supervisors.Supervisor.new_exact`, `wasm/host.instantiate`), what
+//     `wasm/host.instantiate`), what
 //     reads state the program
 //     installed (`locale.locale_loaded_raw`, `phrase/format.noun_raw`), and
 //     a nonce drawn for a result (`signatures/host.sign`). std/cipher draws
@@ -165,7 +165,7 @@
 //     apart.
 //   - Reading the clock is Outside when the program gets the reading or
 //     waits on it: `instant.Instant.now`, `Monotonic.now`, `timer.sleep`,
-//     `TaskPool.flush`. Formatting or parsing a time is Inside. Reading the zone the machine
+//     `ConcurrentScope.flush`. Formatting or parsing a time is Inside. Reading the zone the machine
 //     is set to (`calendar.local_zone_raw`: TZ, /etc/localtime or the
 //     host's Intl) is Outside, as the clock is.
 //   - Reading the system's entropy is Outside when it is the value the
@@ -195,11 +195,14 @@
 //     no locale files and answers that it cannot, so no target needs to
 //     refuse the call.
 //
-// The environment and the arguments are not a row: the machine hands them
-// to the entry's boot as a Startup, and a boot that takes one has the
-// effect that reads them, `std::startup` (internal/vm's effects.go). An
-// exit status, a trap and a failed assertion end the program and are not
-// effects.
+// The machine hands the environment and the arguments to the entry's boot in
+// a Startup. `startup.read`, which `Startup.env` and `Startup.args` hand the
+// part they answer, answers it unchanged; it is a row, and Outside, so that
+// those two calls are the effect that reads the process's inputs,
+// `std::startup`, and a boot that calls neither has none.
+// `startup.program_scope`, under the `Startup.new` a test calls, only names
+// the running case's scope and is Pure. An exit status, a trap and a failed
+// assertion end the program and are not effects.
 //
 // The effects a program has are answered by vmhost.Program.EffectCalls:
 // each call a list names, whatever its World, is named by the std module
@@ -248,7 +251,7 @@
 // (std/csv/host.nomi, imported inside std as `csv::host`), an rt struct over
 // `any` (rt/formats.go, rt/processes.go), a row in `stdHostSpecs`
 // (internal/irbuild/stdhost.go), `rtHeld` (internal/hostgen/rtshapes.go) and
-// `irStreamKinds` (internal/irbuild/irsupervisor.go), and the module in
+// `irStreamKinds` (internal/irbuild/irtaskscope.go), and the module in
 // `alsoImplements` (internal/hostgen/stdtable) when the Go package is named
 // for the public module (internal/stdcsv is std/csv/host's). The `host`
 // module declares nothing `pub`, so a program can name none of it and the

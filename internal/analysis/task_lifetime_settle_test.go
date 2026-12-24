@@ -5,6 +5,9 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/lexer"
+	"github.com/nomi-language/nomi/internal/parser"
 )
 
 // settleFixture binds a single handle `t` and a list of handles `hs` in one
@@ -120,49 +123,133 @@ func TestTaskLifetime_OtherUses_Errors(t *testing.T) {
 	}
 }
 
-// A handle is held to Rule 2 on a pool whose task returns a value, which
-// nobody would read, and on a TaskOwner, which may be a block's scope.
-func TestTaskSettle_AValueOnAPoolOrAnyTaskOnATaskOwnerIsSettled(t *testing.T) {
-	for _, c := range []struct{ owner, body string }{
-		{"pool: TaskPool", "Err(1)"},
-		{"pool: TaskOwner", "Unit"},
+// The checker knows a Unit task needs no handle only where its scope is
+// the program's: read from an app field, or `boot`'s own parameter. A handle is held to Rule 2 on
+// a scope in a parameter or a name, which may be a block's, and on any
+// scope when the task returns a value, which nobody would read.
+func TestTaskSettle_AScopeThatIsNoAppFieldOrATaskOfAValueIsSettled(t *testing.T) {
+	for _, c := range []struct{ name, scope, body string }{
+		{"a parameter", "scope", "Unit"},
+		{"a name bound to an app field", "kept", "Unit"},
+		{"an actor's scope", "Actor.as_scope(App.count)", "Unit"},
+		{"a value on an app field", "App.work", "Err(1)"},
 	} {
-		src := `import
-  std::supervisors.TaskPool
-  std::tasks.{Task, TaskOwner}
-end
-
-fn start(` + c.owner + `) -> String
-    s = Task.spawn(pool, fn -> ` + c.body + `)
-    Task.inspect(s)
+		t.Run(c.name, func(t *testing.T) {
+			src := scopedApp + `
+fn start(scope: ConcurrentScope) -> String
+  kept = App.work
+  _ = Task.spawn(kept, fn -> Unit)
+  _ = Task.spawn(scope, fn -> Unit)
+  s = Task.spawn(` + c.scope + `, fn -> ` + c.body + `)
+  Task.inspect(s)
 end`
-		if _, ok := notSettled(analyzeConcurrentRaw(src))["s"]; !ok {
-			t.Errorf("%s, body %s: the unsettled handle is not reported", c.owner, c.body)
-		}
+			if _, ok := notSettled(checkScopedApp(src))["s"]; !ok {
+				t.Errorf("the unsettled handle is not reported")
+			}
+		})
 	}
 }
 
-// A task of a Unit body a pool owns is not held to Rule 2: its handle needs
-// no use.
-func TestTaskLifetime_SupervisedTaskNeedsNoSettling_OK(t *testing.T) {
-	src := `import
-  std::supervisors.TaskPool
+// scopedApp declares an app that keeps the program's scope and an actor.
+const scopedApp = `import
+  std::actors.Actor
   std::tasks.Task
 end
 
-fn start(pool: TaskPool) -> Int
+pub struct App
+  work:  ConcurrentScope
+  count: Actor<Int>
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+  Ok(App{work: Startup.scope(startup), count: Actor.new(Startup.scope(startup), 0)})
+end
+
+fn main()
+  Unit
+end
+`
+
+// checkScopedApp is the errors of src, a program with an app, with those of
+// the task lifetime rules.
+func checkScopedApp(src string) []analysis.TypeError {
+	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes = ast.LowerTypeBodies(nodes)
+	lib := loadStd()
+	fa := analysis.BuildProject(nodes, lib.Primitives, lib.Modules, lib.Files, "", nil)
+	errs := analysis.CheckTypes(fa, nodes)
+	return append(errs, analysis.CheckTaskLifetime(fa, nodes)...)
+}
+
+// A task of a Unit body on an app field's scope is not held to Rule 2,
+// whether the scope is written as the first argument, by name or before a
+// pipe: its handle needs no use.
+func TestTaskLifetime_ATaskOnTheProgramsScopeNeedsNoSettling_OK(t *testing.T) {
+	src := scopedApp + `
+fn start() -> Int
   concurrent scope
-    s = Task.spawn(pool, fn -> Unit)
+    s = Task.spawn(App.work, fn -> Unit)
     _ = Task.inspect(s)
+    named = Task.spawn(body: fn -> Unit, scope: App.work)
+    _ = Task.inspect(named)
+    piped = App.work |> Task.spawn(fn -> Unit)
+    _ = Task.inspect(piped)
     t = Task.spawn(scope, fn -> 42)
     0
   end
 end`
-	got := notSettled(analyzeConcurrentRaw(src))
-	if _, ok := got["s"]; ok {
-		t.Errorf("a supervised task is reported: %v", got)
+	got := notSettled(checkScopedApp(src))
+	for _, name := range []string{"s", "named", "piped"} {
+		if _, ok := got[name]; ok {
+			t.Errorf("the task %s on the app's scope is reported: %v", name, got)
+		}
 	}
 	if _, ok := got["t"]; !ok {
 		t.Errorf("the block's own task is not reported: %v", got)
+	}
+}
+
+// Inside boot, `Startup.scope` of boot's own parameter is the program's scope,
+// written in place, before a pipe or through a name, so a task of a Unit body
+// on it needs no settling. A name bound to a block's scope is not.
+func TestTaskLifetime_ATaskOnTheStartupsScopeNeedsNoSettling_OK(t *testing.T) {
+	src := `import std::tasks.Task
+
+pub struct App
+  work: ConcurrentScope
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+  warm = Task.spawn(Startup.scope(startup), fn -> Unit)
+  _ = Task.inspect(warm)
+  valued = Task.spawn(Startup.scope(startup), fn -> 3)
+  _ = Task.inspect(valued)
+  scope = Startup.scope(startup)
+  named = Task.spawn(scope, fn -> Unit)
+  _ = Task.inspect(named)
+  piped = startup |> Startup.scope() |> Task.spawn(fn -> Unit)
+  _ = Task.inspect(piped)
+  concurrent block
+    copy = block
+    own = Task.spawn(copy, fn -> Unit)
+    _ = Task.inspect(own)
+  end
+  Ok(App{work: Startup.scope(startup)})
+end
+
+fn main()
+  Unit
+end
+`
+	got := notSettled(checkScopedApp(src))
+	for _, name := range []string{"warm", "named", "piped"} {
+		if _, ok := got[name]; ok {
+			t.Errorf("the Unit task %s on boot's scope is reported: %v", name, got)
+		}
+	}
+	for _, name := range []string{"valued", "own"} {
+		if _, ok := got[name]; !ok {
+			t.Errorf("the task %s is not reported: %v", name, got)
+		}
 	}
 }

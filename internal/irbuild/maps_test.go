@@ -97,7 +97,7 @@ func TestMapKeyOpsAgreeOnTheirDomain(t *testing.T) {
 // rt.Equal answer it by its key (irStdHandleKind).
 //
 // The REFUSING row is what keeps this from being a one-sided claim: a
-// `Supervisor` is a host handle with no structural contents and no key, so a
+// `ConcurrentScope` is a host handle with no structural contents and no key, so a
 // widening of the admitted arm to `rtOpaque` in general would silently take
 // it.
 func TestMapKeyOpsAdmitDecimalAndRefuseOpaqueLeaves(t *testing.T) {
@@ -110,7 +110,7 @@ func TestMapKeyOpsAdmitDecimalAndRefuseOpaqueLeaves(t *testing.T) {
 		{"Decimal", decimalKind(), true},
 		{"Byte", stdHostKindOfGoType(reflect.TypeFor[rt.Byte]()), true},
 		{"Bytes", stdHostKindOfGoType(reflect.TypeFor[rt.Bytes]()), true},
-		{"Supervisor", stdHostKindOfGoType(reflect.TypeFor[rt.Supervisor]()), false},
+		{"ConcurrentScope", stdHostKindOfGoType(reflect.TypeFor[rt.TaskScope]()), false},
 		{"Regex", stdHostKindOfGoType(reflect.TypeFor[rt.Regex]()), true},
 	} {
 		if c.k == kindInvalid {

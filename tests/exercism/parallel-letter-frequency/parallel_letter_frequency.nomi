@@ -12,7 +12,7 @@ once workers: PositiveInt = 4
 /// task finishes.
 pub fn frequency(texts: List<String>) -> Map<String, Int>
     texts
-    |> Task.spawn_all(letter_counts, max_running: workers)
+    |> Task.map(letter_counts, max_running: workers)
     |> Iter.reduce({}, fn acc, count -> Map.merge_with(acc, count, Int.add))
 end
 

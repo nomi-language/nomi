@@ -150,7 +150,7 @@ host type Incoming end
 /// priority; `protocols` HTTP/1, HTTP/2 and unencrypted HTTP/2, when
 /// `has_protocols`; `http2` and `http2_flags` an Http2Options' parts. Each
 /// hook runs on the task waiting in `next`. When the program starts
-/// draining its supervisors, the server shuts down as `shutdown` does. An
+/// to shut down, the server shuts down as `shutdown` does. An
 /// `Err` is an `http.Error` variant's name and its fields.
 host fn listen(
     address:            String,
@@ -242,9 +242,6 @@ host fn produce(
 /// The program has responded: sets the trailers, and sends a 500 when
 /// nothing was written.
 host fn finish(incoming: Incoming, trailers: List<String>) -> Unit
-
-/// Whether `finish` has run.
-host fn answered_already?(incoming: Incoming) -> Bool
 
 /// Go's `ServeMux` over a router's patterns.
 host type Mux end

@@ -1,6 +1,5 @@
 import
     std::actors.Actor
-    std::actors.Turn.Ready
     std::base64
     std::bytes.Builder
     std::duration.Duration
@@ -9,7 +8,7 @@ import
     std::net.{self, Connection}
     std::secret.Secret
     std::sql.{self, Conn, Sql}
-    std::tasks.{ActorOwner, Task, TaskOwner}
+    std::tasks.Task
     std::timer
     std::tls.{self, Certificate, ChannelBinding, ServerConfig}
     postgres
@@ -359,8 +358,6 @@ test "sslmode require refuses a server with no TLS, and prefer talks to it in pl
         db = must postgres.connect(scope, String.replace(url, "sslmode=disable", "sslmode=prefer"))
         defer sql.close_quietly(db)
         assert Conn.ping(db) == Ok(Unit)
-
-        Ok(Unit)
     end
 end
 
@@ -374,11 +371,11 @@ fn trusting_server(listener: net.Listener, seen: Actor<List<String>>)
     end
 end
 
-fn accepting(owner: TaskOwner, listener: net.Listener, seen: Actor<List<String>>)
+fn accepting(scope: ConcurrentScope, listener: net.Listener, seen: Actor<List<String>>)
     case net.Listener.accept(listener)
         Ok(conn) ->
-            _ = Task.spawn(owner, fn -> answer_queries(conn, seen))
-            accepting(owner, listener, seen)
+            _ = Task.spawn(scope, fn -> answer_queries(conn, seen))
+            accepting(scope, listener, seen)
 
         Err(_) ->
             Unit
@@ -405,7 +402,7 @@ fn answered(conn: Connection, seen: Actor<List<String>>, buffer: Bytes) -> Resul
 
         Some((kind, body, next)) ->
             if kind == 81 then
-                _ = Actor.update(seen, fn so_far -> Ready(so_far + [text_after_nul(body)]))
+                _ = Actor.update(seen, fn so_far -> so_far + [text_after_nul(body)])
                 try send(conn, "C", String.to_bytes("SELECT 1") + Bytes.from_list([0]))
                 try send(conn, "Z", String.to_bytes("I"))
             end
@@ -418,12 +415,12 @@ fn answered(conn: Connection, seen: Actor<List<String>>, buffer: Bytes) -> Resul
 end
 
 // A pool of `size` connections to the trusting server at `listener`,
-// under `owner`.
-fn pool_of(owner: ActorOwner, listener: net.Listener, size: Int) -> Conn
+// in `scope`.
+fn pool_of(scope: ConcurrentScope, listener: net.Listener, size: Int) -> Conn
     (_, port) = must net.split_host_port(net.Listener.address(listener))
 
     postgres.pool(
-        owner,
+        scope,
         "postgres://ann@127.0.0.1:${port}/db?sslmode=disable&pool_max_conns=${size}",
     )
 end
@@ -456,8 +453,6 @@ test "a statement waiting for a pool's only connection gives its place up when i
         // The turn the transaction gave back went to no one.
         assert timer.with_timeout(Duration.seconds(5), fn -> Conn.exec(db, Sql"SELECT 1"))
             == Ok(Ok(1))
-
-        Ok(Unit)
     end
 end
 
@@ -488,15 +483,14 @@ test "callers waiting for a pool's only connection get it in the order they aske
             Ok(Unit),
         ]
 
-        assert Actor.get(order, fn so_far -> Ready(so_far)) == Ok([1, 2, 3])
-        Ok(Unit)
+        assert Actor.get(order, fn so_far -> so_far) == Ok([1, 2, 3])
     end
 end
 
 // Notes `n` in `order` in a transaction, which holds the pool's turn.
 fn recorded(db: Conn, order: Actor<List<Int>>, n: Int) -> Result<Unit, sql.Error>
     Conn.transaction(db, fn _ ->
-        _ = Actor.update(order, fn so_far -> Ready(so_far + [n]))
+        _ = Actor.update(order, fn so_far -> so_far + [n])
         Ok(Unit)
     end)
 end
@@ -518,8 +512,6 @@ test "a task canceled while its transaction holds a pool's only connection gives
 
         assert timer.with_timeout(Duration.seconds(5), fn -> Conn.exec(db, Sql"SELECT 1"))
             == Ok(Ok(1))
-
-        Ok(Unit)
     end
 end
 
@@ -545,7 +537,6 @@ test "a listener's wait cut short leaves it working, and closing it ends a wait 
         assert Task.await(waiter) == Err(sql.Error.Closed)
         assert postgres.Listener.wait(heard) == Err(sql.Error.Closed)
         assert postgres.Listener.close(heard) == Ok(Unit)
-        Ok(Unit)
     end
 end
 
@@ -568,8 +559,7 @@ test "a transaction canceled in its body is rolled back on the server by its def
         assert timer.with_timeout(Duration.seconds(5), fn -> Conn.exec(db, Sql"SELECT 1"))
             == Ok(Ok(1))
 
-        assert Actor.get(seen, fn so_far -> Ready(so_far)) == Ok(["BEGIN", "ROLLBACK", "SELECT 1"])
-        Ok(Unit)
+        assert Actor.get(seen, fn so_far -> so_far) == Ok(["BEGIN", "ROLLBACK", "SELECT 1"])
     end
 end
 
@@ -607,7 +597,6 @@ test "callers canceled at any moment around their turn leave every turn in the p
             == Ok(Ok(1))
 
         assert Task.await(holder) == Ok(Unit)
-        Ok(Unit)
     end
 end
 

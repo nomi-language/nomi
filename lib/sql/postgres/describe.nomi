@@ -25,7 +25,6 @@ import
     std::random
     std::regex.Regex
     std::sql.{self, Row, Value}
-    std::tasks.ActorOwner
     postgres::config
     postgres::messages
     postgres::session
@@ -130,7 +129,7 @@ fn message(e: sql.Error) -> String
 end
 
 fn described(
-    owner:      ActorOwner,
+    scope:      ConcurrentScope,
     url:        String,
     migrations: List<Migration>,
     statements: List<String>,
@@ -142,7 +141,7 @@ fn described(
         end)
 
     admin =
-        wire.open(owner, settings)
+        wire.open(scope, settings)
         |> try Result.map_err(fn e ->
             failed("the development server does not answer: ${message(e)}")
         end)
@@ -161,7 +160,7 @@ fn described(
     defer drop(admin, name)
 
     link =
-        wire.open(owner, {..settings, database: name})
+        wire.open(scope, {..settings, database: name})
         |> try Result.map_err(fn e ->
             failed("cannot connect to the scratch database ${name}: ${message(e)}")
         end)

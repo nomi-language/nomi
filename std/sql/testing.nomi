@@ -7,9 +7,9 @@
 //# savepoints above all, and names each rule a driver breaks.
 
 import
-    actors.Actor
-    actors.Turn.Ready
+    actors.{Actor, Change}
     bool.Bool.{self, False, True}
+    concurrency.ConcurrentScope
     display.Display
     duration.Duration
     equatable.Equatable
@@ -21,7 +21,7 @@ import
     results.Result.{self, Err, Ok}
     sql.{self, Conn, ConstraintKind, Dialect, Row, Sql, Statement, Value}
     strings.String
-    tasks.{ActorOwner, Task}
+    tasks.Task
     unit.Unit
 end
 
@@ -61,8 +61,7 @@ pub opaque struct Fake
 
     /// A fake connection with nothing recorded. By default it calls itself
     /// `Dialect.Other("fake")` and responds to every statement with no rows.
-    /// It keeps its record in an actor under `owner`, a `concurrent`
-    /// block's scope or a supervisor, and once the owner has ended it is
+    /// It keeps its record in an actor in `scope`, and once the scope has ended it is
     /// closed and its record is empty.
     //! rows: List<Row> = [Row.new("SELECT 1 AS n", [("n", Value.Int(1))])]
     //!
@@ -74,7 +73,7 @@ pub opaque struct Fake
     //! end
     //
     pub fn new(
-        owner:   ActorOwner,
+        scope:   ConcurrentScope,
         answer:  (Statement, List<Statement>) -> Result<List<Row>, sql.Error> = answer_nothing,
         dialect: Dialect = Dialect.Other("fake"),
     ) -> Fake
@@ -88,7 +87,7 @@ pub opaque struct Fake
             closed:  False,
         }
 
-        Fake{state: Actor.new(owner, first), id: 0, dialect:, answer:}
+        Fake{state: Actor.new(scope, first), id: 0, dialect:, answer:}
     end
 
     /// Everything sent, in order: each statement as `Statement`'s `Display`
@@ -207,14 +206,14 @@ impl Conn for Fake
     fn close(conn: Fake) -> Result<Unit, sql.Error>
         _ = Actor.update(conn.state, fn state ->
             if state.closed then
-                Ready(state)
+                state
             else
-                Ready({
+                {
                     ..state,
                     log:    old + ["CLOSE"],
                     levels: Iter.take(old, 1) |> Iter.to_list(),
                     closed: True,
-                })
+                }
             end
         end)
 
@@ -228,7 +227,7 @@ fn start(conn: Fake) -> Result<Fake, sql.Error>
     changed(conn, fn state ->
         case open_level(state, conn.id)
             Err(e) ->
-                (Err(e), state)
+                {reply: Err(e), new_state: state}
 
             Ok(_) ->
                 open = Iter.count(state.levels)
@@ -242,7 +241,7 @@ fn start(conn: Fake) -> Result<Fake, sql.Error>
 
                 level = Level{id: state.next_id, effects: []}
                 next = {..state, log: old + [line], levels: old + [level], next_id: old + 1}
-                (Ok({..conn, id: level.id}), next)
+                {reply: Ok({..conn, id: level.id}), new_state: next}
         end
     end)
 end
@@ -252,7 +251,7 @@ fn commit(tx: Fake) -> Result<Unit, sql.Error>
     changed(tx, fn state ->
         case open_level(state, tx.id)
             Err(e) ->
-                (Err(e), state)
+                {reply: Err(e), new_state: state}
 
             Ok(index) when index > 0 ->
                 line =
@@ -273,10 +272,13 @@ fn commit(tx: Fake) -> Result<Unit, sql.Error>
                     effects: inner |> Iter.flat_map(fn level -> level.effects) |> Iter.to_list(),
                 }
 
-                (Ok(Unit), {..state, log: old + [line], levels: outer + [merged]})
+                {
+                    reply:     Ok(Unit),
+                    new_state: {..state, log: old + [line], levels: outer + [merged]},
+                }
 
             Ok(_) ->
-                (Err(sql.Error.Finished), state)
+                {reply: Err(sql.Error.Finished), new_state: state}
         end
     end)
 end
@@ -287,7 +289,7 @@ fn rollback(tx: Fake) -> Result<Unit, sql.Error>
     changed(tx, fn state ->
         case open_level(state, tx.id)
             Err(.Closed) ->
-                (Err(sql.Error.Closed), state)
+                {reply: Err(sql.Error.Closed), new_state: state}
 
             Ok(index) when index > 0 ->
                 line =
@@ -298,10 +300,10 @@ fn rollback(tx: Fake) -> Result<Unit, sql.Error>
                     end
 
                 levels = Iter.take(state.levels, index) |> Iter.to_list()
-                (Ok(Unit), {..state, log: old + [line], levels:})
+                {reply: Ok(Unit), new_state: {..state, log: old + [line], levels:}}
 
             _ ->
-                (Ok(Unit), state)
+                {reply: Ok(Unit), new_state: state}
         end
     end)
 end
@@ -319,16 +321,19 @@ end
 
 // Runs `change` on the fake's state in its actor, one change at a time
 // whichever Conn of the fake sends it, and answers what `change` gives
-// back. A fake whose owner has ended is closed.
-fn changed<T>(fake: Fake, change: (State) -> (Result<T, sql.Error>, State)) -> Result<T, sql.Error>
-    Actor.get_and_update(fake.state, fn state -> Ready(change(state)))
+// back as its answer. A fake whose scope has ended is closed.
+fn changed<T>(
+    fake:   Fake,
+    change: (State) -> Change<Result<T, sql.Error>, State>,
+) -> Result<T, sql.Error>
+    Actor.get_and_update(fake.state, change:)
     |> Result.with_default(Err(sql.Error.Closed))
 end
 
-// The fake's state, closed and empty once its owner has ended.
+// The fake's state, closed and empty once its scope has ended.
 fn peek(fake: Fake) -> State
     ended = State{log: [], statements: [], levels: [], next_id: 0, closed: True}
-    Actor.get(fake.state, fn state -> Ready(state)) |> Result.with_default(ended)
+    Actor.get(fake.state, fn state -> state) |> Result.with_default(ended)
 end
 
 // Where the level `id` stands among the open ones, as `depth` says, or why
@@ -363,19 +368,19 @@ fn run(fake: Fake, statement: Statement) -> Result<List<Row>, sql.Error>
     visible = try changed(fake, fn state ->
         case open_level(state, fake.id)
             Err(e) ->
-                (Err(e), state)
+                {reply: Err(e), new_state: state}
 
             Ok(_) ->
                 sent = {..state, log: old + ["${statement}"], statements: old + [statement]}
 
-                (
-                    Ok(
+                {
+                    reply: Ok(
                         state.levels
                         |> Iter.flat_map(fn level -> level.effects)
                         |> Iter.to_list()
                     ),
-                    sent,
-                )
+                    new_state: sent,
+                }
         end
     end)
 
@@ -384,7 +389,7 @@ fn run(fake: Fake, statement: Statement) -> Result<List<Row>, sql.Error>
 
     if result is Ok(_) then
         _ = Actor.update(fake.state, fn state ->
-            Ready({..state, levels: with_effect(old, statement)})
+            {..state, levels: with_effect(old, statement)}
         end)
     end
 
@@ -454,7 +459,7 @@ end
 ///
 /// A driver's test calls it with a function that opens a connection to a
 /// scratch database. A driver whose connection is a task opens it under
-/// an owner, here the scope of the test's block:
+/// a scope, here the test's block's:
 ///
 /// ```nomi
 /// test "conforms"
@@ -751,14 +756,14 @@ fn keeping<T>(handles: Actor<List<Conn>>, body: (Conn) -> Result<T, sql.Error>) 
     Conn
 ) -> Result<T, sql.Error>
     fn tx ->
-        _ = Actor.update(handles, fn conns -> Ready(conns + [tx]))
+        _ = Actor.update(handles, fn conns -> conns + [tx])
         body(tx)
     end
 end
 
 // The Conns the bodies added to `handles`, in order.
 fn handed(handles: Actor<List<Conn>>) -> List<Conn>
-    Actor.get(handles, fn conns -> Ready(conns)) |> Result.with_default([])
+    Actor.get(handles, fn conns -> conns) |> Result.with_default([])
 end
 
 // Runs body on conn as a function that holds a connection does: the close
@@ -943,14 +948,14 @@ fn checks() -> List<(String, (Conn) -> Result<Unit, String>)>
 
                         stop =
                             fn _: Row ->
-                                _ = Actor.update(calls, fn count -> Ready(count + 1))
+                                _ = Actor.update(calls, fn count -> count + 1)
                                 False
                             end
 
                         ran = Conn.each_row(conn, read_all(), stop)
 
                         Result.map(ran, fn _ ->
-                            Actor.get(calls, fn n -> Ready(n)) |> Result.with_default(0)
+                            Actor.get(calls, fn n -> n) |> Result.with_default(0)
                         end)
                     end
 

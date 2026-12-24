@@ -14,7 +14,7 @@ import (
 )
 
 // These tests hold `timer.with_timeout` and the first result of an
-// unordered `Task.spawn_all` to the body that returned: a body that returned
+// unordered `Task.map` to the body that returned: a body that returned
 // answers its value however its end and the timer's interleave, a body
 // stopped before it returned answers the timeout, and the first result is
 // one contender's value.
@@ -47,7 +47,6 @@ func (f *finishAnyway) table(*hostadapt.Env) (map[string]hostadapt.Func, error) 
 
 const withinRaceProgram = `import
     std::actors.{self, Actor}
-    std::actors.Turn.Ready
     std::duration.Duration
     std::tasks.Task
     std::timer.{self, TimedOut}
@@ -101,7 +100,7 @@ end
 fn borrow(pool: Actor<Int>, delay: Int) -> Result<Int, actors.Error>
     Actor.get_and_update(pool, on_undelivered: fn lent, _ -> lent - 1, fn lent ->
         timer.sleep(Duration.milliseconds(delay))
-        Ready((lent + 1, lent + 1))
+        {reply: lent + 1, new_state: lent + 1}
     end)
 end
 
@@ -131,14 +130,14 @@ pub fn pool_after_borrows_within(rounds: Int) -> (Int, Int)
             |> Iter.filter(fn x -> x)
             |> Iter.count()
 
-        (must Actor.get(pool, fn lent -> Ready(lent)), borrowed)
+        (must Actor.get(pool, fn lent -> lent), borrowed)
     end
 end
 
 // Runs every body at once and answers the first value.
 fn first(bodies: List<() -> Int>) -> Int
     bodies
-    |> Task.spawn_all(fn body -> body(), max_running: 4, ordered: False)
+    |> Task.map(fn body -> body(), max_running: 4, ordered: False)
     |> must Iter.first()
 end
 

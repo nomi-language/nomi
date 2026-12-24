@@ -1,0 +1,72 @@
+//# What `boot` may do with the scope the program passes it: keep it in the
+//# app, and hand it to the functions it calls.
+
+import std::compiler
+
+test "boot keeps the program's scope and starts work in it"
+    diagnostics = compiler.check(
+        """
+        import std::actors.Actor
+
+        pub struct Counter
+          count: Actor<Int>
+        end
+
+        fn start(scope: ConcurrentScope) -> Counter
+          Counter{count: Actor.new(scope, 0)}
+        end
+
+        pub struct BootApp
+          scope: ConcurrentScope
+          counter:    Counter
+        end
+
+        fn boot(startup: Startup) -> Result<BootApp, String>
+          scope = Startup.scope(startup)
+          Ok(BootApp{scope:, counter: start(scope)})
+        end
+
+        fn main()
+          Unit
+        end
+        """
+    )
+
+    assert diagnostics |> Iter.map(fn d -> d.message) |> Iter.to_list() == []
+end
+
+// Nobody is obliged to await a task whose handle `_ =` discards, so a
+// returned value has nowhere to go, and for a Result that means a silently
+// discarded Err, the most common fire-and-forget bug in every language
+// with the feature.
+test "a discarded task's body on the program's scope may not return a Result"
+    diagnostics = compiler.check(
+        """
+        import std::tasks.Task
+
+        pub struct BootApp
+          scope: ConcurrentScope
+        end
+
+        fn boot(startup: Startup) -> Result<BootApp, String>
+          Ok(BootApp{scope: Startup.scope(startup)})
+        end
+
+        fn send(to: String) -> Result<Unit, String>
+          Err("no route to " + to)
+        end
+
+        fn main()
+          _ = Task.spawn(BootApp.scope, fn -> send("ada@example.com"))
+        end
+        """
+    )
+
+    assert diagnostics
+        |> Iter.any_match?(fn diagnostic ->
+            String.contains?(
+                diagnostic.message,
+                "`_ =` discards a task whose body returns a value nobody reads",
+            )
+        end)
+end

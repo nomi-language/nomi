@@ -5,22 +5,21 @@ import (
 	"testing"
 )
 
-// serverProgram serves handle on 127.0.0.1, port 0, under a supervisor boot
+// serverProgram serves handle on 127.0.0.1, port 0, on a scope boot
 // makes, and runs main's requests against it with std/http's own client.
 const serverProgram = `import std::http
 import std::http.{Body, Client, ClientOptions, Cookie, CookieJar, Headers, Listener, Request, Response, Server, Status}
 import std::duration.Duration
 import std::io.{self, Writer}
-import std::supervisors.TaskPool
 import std::tasks.Task
 import std::url.Url
 
 struct App
-    web: TaskPool
+    web: ConcurrentScope
 end
 
-fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{web: TaskPool.new(max_running: 8)})
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{web: Startup.scope(startup)})
 end
 
 fn handle(request: Request) -> Response
@@ -103,7 +102,7 @@ func TestServer_AnswersWithAHandler(t *testing.T) {
 
 // A handler past the server's request_timeout is stopped and its client
 // gets a 503, and the server goes on to answer the next request: on a
-// server http.serve runs under a supervisor, and on one
+// server http.serve runs on an app's scope, and on one
 // testing.with_server runs as tasks of a block, which a request canceled
 // by its deadline used to end. The timeout bounds the handler's return and
 // not the writing of its response, so a body produced for longer than it
@@ -114,18 +113,17 @@ import std::http
 import std::http.{Body, Client, Listener, Request, Response, Server, Status}
 import std::http::testing
 import std::io.{self, Writer}
-import std::supervisors.TaskPool
 import std::tasks.Task
 import std::timer
 import std::url.Url
 import std::websocket.{self, Message, WebSocket}
 
 struct App
-    web: TaskPool
+    web: ConcurrentScope
 end
 
-fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{web: TaskPool.new(max_running: 8)})
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{web: Startup.scope(startup)})
 end
 
 fn handle(request: Request) -> Response

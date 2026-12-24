@@ -1560,7 +1560,7 @@ both values.
 
 Build every field of the application struct in `boot`, from defaults and
 the startup input, and nowhere else (spec §15 *Scoped application fields*;
-tour: [App Fields & Defer](/app-fields/#the-basic-shape)):
+tour: [App Fields](/app-fields/#the-basic-shape)):
 
 ```nomi
 struct Config
@@ -1570,7 +1570,8 @@ end
 
 fn boot(startup: Startup) -> Result<Config, String>
     database =
-        Map.get(startup.env, "DATABASE_URL") |> try Option.to_result("DATABASE_URL is not set")
+        Map.get(Startup.env(startup), "DATABASE_URL")
+        |> try Option.to_result("DATABASE_URL is not set")
 
     Ok(Config{database:})
 end
@@ -1583,17 +1584,11 @@ different types returns an error type of its own with a `From` impl for each,
 so each `try` converts (spec §11 *Propagating with `try`*). A boot that cannot fail says `Result<App, String>` and returns
 `Ok(...)`.
 
-**Boot with no startup input when the tests need none.** A boot that reads no
-startup input declares no parameter, `fn boot() -> Result<App, E>`, and its
-groups write `boot server.boot()`. A boot that reads startup takes
-`startup: Startup`. When most of its tests need no input, default the
-parameter, `fn boot(startup: Startup = Startup{}) -> Result<App, E>`, so those
-groups write `boot server.boot()` and only the groups that test the inputs
-build a Startup. The runtime still passes the real Startup to `main`'s boot, so
-the default changes nothing outside tests. Leave the parameter required when
-every test must decide its inputs, such as a boot that fails without a
-database URL. Configuration helpers that build the whole application take
-`startup` as a parameter too.
+**Give a test's boot only the input it tests.** A group whose tests need no
+input writes `boot server.boot(Startup.new())`, and one that tests an input
+names it: `Startup.new(env: {"STORE" => "files"})`. A helper that reads
+configuration for `boot` takes the variables it needs, or
+`Startup.env(startup)`, and a test calls it with a map.
 
 Put `with` lines at the top of the block they govern where practical, so the
 reader sees the replaced fields before the code that runs under them:
@@ -1871,21 +1866,21 @@ end
 
 ### 44. Share a group's boot and fakes through a helper file
 
-Put the fakes a project's tests install, and the `Startup` they boot with when
+Put the fakes a project's tests install, and the environment they boot with when
 they need one (spec §17 *Groups*; tour: [Testing](/testing/#groups-and-setup)),
 in a test helper file such as `test_support.nomi`. It declares
-the fake types and, when tests need startup input, `fn startup() ->
-Startup`, unmarked, so the package's test files see them (§62). A group passes `test_support.startup()` to its `boot` line and
+the fake types and, when tests need environment variables, `fn env() ->
+Map<String, String>`, unmarked, so the package's test files see them (§62). A
+group's `boot` line builds its `Startup` from that map, and the group
 installs fakes with `with` lines in `setup`, so every test in the group runs
-against them. Build the Startup with only the fields it sets; the rest default
-to empty:
+against them:
 
 ```nomi
 // test_support.nomi
 import server.Mailer
 
-fn startup() -> Startup
-    Startup{env: {"SENDER" => "test@example.com"}}
+fn env() -> Map<String, String>
+    {"SENDER" => "test@example.com"}
 end
 
 type FakeMailer end
@@ -1906,7 +1901,7 @@ import
 end
 
 group "signup"
-    boot server.boot(test_support.startup())
+    boot server.boot(Startup.new(env: test_support.env()))
 
     setup begin
         with App.mailer = FakeMailer
@@ -1919,8 +1914,8 @@ group "signup"
 end
 ```
 
-A test that needs a different startup builds it from the shared one:
-`{..test_support.startup(), args: ["--dry-run"]}`. Groups do not nest; write
+A group that needs other input adds it on its own line:
+`Startup.new(env: test_support.env(), args: ["--dry-run"])`. Groups do not nest; write
 sibling groups, and share setup between them through a function.
 
 Put a group's `setup` at its top, after `clock` and `boot`, where a reader
@@ -2440,7 +2435,7 @@ do, so the rules are in one place:
 
 ```nomi
 pub fn refill(limiter: Limiter, tokens: Int) -> Result<Unit, actors.Error>
-    Actor.update(limiter.tokens, fn _ -> Ready(tokens))
+    Actor.update(limiter.tokens, fn _ -> tokens)
 end
 ```
 
@@ -2453,13 +2448,13 @@ loses what another task changed in between.
 
 ### 58. Await in the function that spawns
 
-A function that starts tasks takes the caller's `scope` and awaits them
+A function that starts tasks takes the caller's scope and awaits them
 before it returns, so one function shows the whole life of each task (spec
 §16 *Static guarantees*). One that returns a `Task` leaves the waiting to
 its caller and splits that life across two functions:
 
 ```nomi
-fn priced(scope: Scope, id: Int) -> Result<(Valid, Price), Error>
+fn priced(scope: ConcurrentScope, id: Int) -> Result<(Valid, Price), Error>
     validation = Task.spawn(scope, fn -> validate(id))
     pricing = Task.spawn(scope, fn -> price(id))
     Ok((try Task.await(validation), try Task.await(pricing)))
@@ -2469,14 +2464,16 @@ end
 A task's body that is one call is a lambda on one line, `fn -> price(id)`.
 A body that does more is `fn ->` and its lines.
 
-### 59. Give every batch a `max_running`
+### 59. Run a function over many items with `Task.map`
 
-Run one function over many items with `Task.spawn_all`, whose `max_running`
-bounds what the tasks talk to, never with a `Task.spawn` per item, which runs
-them all at once (tour: [One function over a list](/concurrency/#one-function-over-a-list)):
+Run one function over many items with `Task.map`, never with a `Task.spawn`
+per item, which runs them all at once (tour: [One function over a list](/concurrency/#one-function-over-a-list)).
+It runs as many calls at once as the program has CPUs. Set `max_running` when
+what the tasks talk to can take more or fewer, such as a database pool or an
+API with a rate limit:
 
 ```nomi
-ids |> Task.spawn_all(fetch_user, max_running: 8) |> Iter.to_list()
+ids |> Task.map(fetch_user, max_running: 8) |> Iter.to_list()
 ```
 
 ### 60. Read values that arrive over time from a stream
@@ -2490,12 +2487,12 @@ values from several tasks go to one actor:
 Iter.each(Watcher.events(watcher), rebuild)
 ```
 
-### 61. Let the owner end a stream
+### 61. Let the scope end a stream
 
 Read a stream with `Iter.each` or another `Iter` function, which ends when
 the producer returns, rather than a loop that calls `Stream.next` and breaks on `None`. A stream
-ends with its owner, so one that should end at shutdown is made on a
-supervisor, and nothing closes it by hand:
+ends with its scope, so one that should end at shutdown is made on
+the program's scope, and nothing closes it by hand:
 
 ```nomi
 total = Iter.sum(readings)

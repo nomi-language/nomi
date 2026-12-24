@@ -114,7 +114,7 @@ read what you type, or a file sent with `nomi run count.nomi < list.txt`.
 
 A program reads its command-line arguments and environment variables in
 `boot`, from its [`Startup`](/app-fields/#the-basic-shape):
-`startup.args` is a `List<String>`, and `startup.env` is a
+`Startup.args(startup)` is a `List<String>`, and `Startup.env(startup)` is a
 `Map<String, String>`. `boot` keeps what the program needs in its app
 struct:
 
@@ -126,7 +126,7 @@ struct App
 end
 
 fn boot(startup: Startup) -> Result<App, String>
-    Ok(App{args: startup.args})
+    Ok(App{args: Startup.args(startup)})
 end
 
 fn main()
@@ -179,7 +179,7 @@ runs.
 
 There is no function that exits on the spot. Returning an `Exit`, through
 `try` from deep in the program if needed, ends the program as returning from
-`main` does: deferred calls run and supervised tasks finish first.
+`main` does: deferred calls run and background tasks finish first.
 
 ## Running other programs
 
@@ -268,4 +268,4 @@ the terminal back when the program is interrupted, so a program stopped with
 Ctrl-C does not leave the shell broken. On this page and in a test nothing is
 a terminal, so `terminal.raw_mode()` is `Err(Error.NotATerminal)`.
 
-[Concurrency](/concurrency/) is next. It runs several tasks at once.
+[Files](/files/) is next. It reads and writes files.

@@ -61,7 +61,6 @@ func RunFrontEnd(source, root string, virtualFiles map[string]string) ([]ast.Nod
 	errs = append(errs, analysis.CheckImplImports(program)[fa]...)
 	errs = append(errs, analysis.FinalizeCoherence(fa)...)
 	errs = append(errs, analysis.AnalyzeIterSensitivity(fa, nodes)...)
-	errs = append(errs, analysis.CheckBootScope(fa, nodes)...)
 	errs = append(errs, analysis.CheckOnceCycles(fa, nodes)...)
 	errs = append(errs, analysis.CheckTaskLifetime(fa, nodes)...)
 	if len(errs) > 0 {

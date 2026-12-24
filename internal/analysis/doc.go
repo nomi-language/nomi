@@ -74,13 +74,10 @@
 // something of a rechecked one, or when the rechecked files are every file.
 //
 // The program-wide reductions over bodies (coherence, whole-file imports,
-// a rootless file's application-field roots, the boot-only check's and the
-// once-cycle check's summaries) keep each file's part with its analysis, so
-// a body edit reads only the edited files again. The boot-only and
-// once-cycle checks each rebuild their program graph once from the kept
-// summaries. The boot-only graph carries whether each function creates a
-// supervisor, so an edit that gives a function that, or takes it away,
-// reports at its callers in every file (CheckBootScope).
+// a rootless file's application-field roots, the once-cycle check's
+// summaries) keep each file's part with its analysis, so a body edit reads
+// only the edited files again. The once-cycle check rebuilds its program
+// graph once from the kept summaries.
 //
 // # Anonymous struct fields
 //
@@ -297,8 +294,7 @@
 // program (storedDocumentErrors): its build's and check's errors, its
 // task-lifetime and duplicate test name checks (the entry's own checks
 // and front-end errors for the entry), and the reductions' reports in it
-// (Reductions.of: boot-only calls and calls that start a task outside every
-// block, cyclic `once` bindings, application-field roots, unused
+// (Reductions.of: cyclic `once` bindings, application-field roots, unused
 // whole-file imports, as CheckImplImports settles them), dropped inside a
 // declaration the parse repaired. The state keeps them
 // (storedProgram.reports). Left to the whole check: the program's impl
@@ -372,6 +368,27 @@
 // (typedOnItsOwn): a checked literal, and a lambda whose unannotated
 // parameter's type no earlier argument gives (lambdaWaitsFor), so
 // `drive(fn none -> ..., step)` types `none` from `step`.
+//
+// A lambda argument's body is checked against the slot's result type only
+// where that is closed (lambdaTailExpected), since the body is what solves
+// an open one. A result that holds a struct, where the body's result holds
+// an unnamed struct literal, is handed down open: the literal builds the
+// struct where its position expects it (checkTargetTypedStructLit), its
+// fields solve the struct's open arguments as a direct argument's do, and
+// the call unifies the lambda's type against the slot afterward. A
+// generic call there, `Turn.Ready({...})` under `Turn<Reply<R, Int>>`,
+// solves its seed from the expected type with each type parameter that is
+// not the enclosing function's own opened to a fresh variable
+// (openStructExpected), so the literal is checked against `Reply<?, Int>`
+// as `.Ready({...})`'s is. An argument the expected struct fixes, one that
+// names no variable and no callee's type parameter, is the literal's, and
+// its field takes a value of that type as when every argument is known (a
+// value still open there, `None` in an `Option<List<T>>` field, takes it);
+// the fields solve only the rest (checkStructLitAgainstStruct), for a
+// literal written with or without the struct's name. A `case`
+// or `if` arm after the first under such an open type takes it with the
+// parameters the earlier arms solve (earlierArmsExpected), so a bare
+// variant there resolves as it does with no expected type.
 //
 // A pipe stage is the call it means: `x |> f(a)` is `f(x, a)`. Each step
 // checkCallExpr takes before a direct call reaches the shared path, a
@@ -721,9 +738,15 @@
 // Calls, a [ResolvedCall]): for each of the callee's parameters, the
 // written argument, the piped value or the default that fills it, and the written arguments in the order they are
 // evaluated, which is the order they are written (spec §8 *Evaluation
-// order*). One function routes arguments to parameters (placeArgs), for a
+// order*). One function routes arguments to parameters (PlaceArgs), for a
 // direct call and a pipe stage, which is a call with the piped value
-// placed first; the direct, generic and pipe checks record what it answered
+// placed first. A trailing name goes to the last parameter only when it can
+// be a function, which it reads from the type of what the name refers to
+// (nameCanBeFunction): arguments are placed before they are checked, so that
+// type is a symbol's in References, an application field's or a type
+// member's, and a name with none yet may be a function. An `old` in an
+// update has its symbol from when the update is reached (setCurrentValue).
+// The direct, generic and pipe checks record what it answered
 // (recordPlacement). A form that takes its arguments in order (a
 // constructor, an operator function, `testing.check`) is recorded so,
 // through the same function, where the form is checked
@@ -759,22 +782,20 @@
 // rule runs in the check, once the file's bodies are checked, and not as
 // the file is built. The checks that recognize a std function by the
 // symbol a later pass resolved read StdFuncOf of its declaration too:
-// `Task.spawn` and `Task.spawn_all` (structured concurrency; a
+// `Task.spawn` and `Task.map` (structured concurrency; a
 // `Task.spawn` that a `_ =` binding discards and whose body returns
 // `Unit` is a task its block waits for, recorded on the call's record,
 // ResolvedCall.Unawaited, which the IR builder reads, and a
-// `Task.spawn_all` a `_ =` binding discards is an error, since its walk
+// `Task.map` a `_ =` binding discards is an error, since its walk
 // starts a task only as a result is read: settleCallees, from the calls
 // checkBinding found discarded),
 // `Actor.send`, `Emitter.emit` and the other hand-offs (a value
 // a `concurrent` block owns, or a function that captures one, handed out
 // of it alone or in a holder, a variant's payload among them by the
-// call's record, CalleeVariant, task_lifetime.go), `TaskPool.new` and
-// `Supervisor.new` (boot scope) and the std
+// call's record, CalleeVariant, task_lifetime.go) and the std
 // functions an endless iterator reaches (infinite_iter.go). The name a
-// `concurrent` block binds (`concurrent scope`) has std/tasks' `Scope`
-// type (checkBlockScopeName), and discovery builds std/tasks for a file
-// that writes such a block, as it builds a module imported in a block. stdFuncNamed answers for an
+// `concurrent` block binds (`concurrent scope`) has std/concurrency's `ConcurrentScope`
+// type (checkBlockScopeName), which the prelude imports. stdFuncNamed answers for an
 // interface's function as for a `fn`: a `Struct.update` patch's update
 // positions are `Struct.update`'s by its declaration, and the release
 // rules' `Release.release` and `Commit.commit` are theirs. StdRuleFuncs
@@ -1297,8 +1318,7 @@
 //
 // A `once` whose initializer reaches the `once` itself is an error at its
 // declaration (spec §6 *`once` Bindings*; once_cycle.go,
-// CheckOnceCycles). The check runs beside the boot-only check, after every
-// file is checked, and is built the same way: each file's bodies are read
+// CheckOnceCycles). The check runs after every file is checked: each file's bodies are read
 // once per body part into a summary of what each `once` initializer and
 // each function body reads and calls, the program's graph is built from
 // the summaries of its own files (std's are left out: std imports no module

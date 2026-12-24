@@ -1,0 +1,40 @@
+//# An app that starts an actor in the program's scope and runs the tasks
+//# that write to it there, for flush_test.nomi. Its main flushes the scope
+//# and prints the total the tasks wrote.
+
+import
+    std::actors.Actor
+    std::duration.Duration
+    std::io
+    std::tasks.Task
+    std::timer
+end
+
+pub struct Shared
+    scope:   ConcurrentScope
+    written: Actor<Int>
+end
+
+pub fn boot(startup: Startup) -> Result<Shared, String>
+    scope = Startup.scope(startup)
+    Ok(Shared{scope:, written: Actor.new(scope, 0)})
+end
+
+// Adds `id` to the total after a while, and returns once the actor has
+// run the change.
+pub fn record(id: Int) -> Unit
+    timer.sleep(Duration.milliseconds(20))
+    _ = Actor.update(Shared.written, fn total -> total + id)
+end
+
+pub fn written() -> Int
+    must Actor.get(Shared.written, fn total -> total)
+end
+
+fn main()
+    _ = Task.spawn(Shared.scope, fn -> record(1))
+    _ = Task.spawn(Shared.scope, fn -> record(2))
+
+    ConcurrentScope.flush(Shared.scope)
+    io.print("flushed, total ${written()}")
+end

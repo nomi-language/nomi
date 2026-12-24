@@ -1,0 +1,51 @@
+// std/actors: `Actor.as_scope`, a scope whose actors belong to an actor and
+// close just before it, whenever they were started.
+import std::actors.{self, Actor}
+
+// The counter's value, asked through the store, which starts the counter
+// in `scope` the first time it is asked.
+fn count(store: Actor<Option<Actor<Int>>>, scope: ConcurrentScope) -> Result<Int, actors.Error>
+    counter = try Actor.get_and_update(store, fn held ->
+        counter =
+            case held
+                Some(c) -> c
+                None    -> Actor.new(scope, 41)
+            end
+
+        {reply: counter, new_state: Some(counter)}
+    end)
+
+    Actor.get(counter, fn n -> n)
+end
+
+fn report(to: Actor<Option<Result<Int, actors.Error>>>, counted: Result<Int, actors.Error>) -> Unit
+    _ = Actor.update(to, fn _ -> Some(counted))
+end
+
+// A store started first and a worker started second, whose on_stop
+// function counts through the store. The block's body then asks the store,
+// which starts its counter: in its own `Actor.as_scope` when `owned`, else in
+// the block's scope. Answers what the worker's on_stop function
+// counted as the block closed its actors.
+fn counted_at_close(owned: Bool) -> Option<Result<Int, actors.Error>>
+    concurrent outer
+        seen: Actor<Option<Result<Int, actors.Error>>> = Actor.new(outer, None)
+
+        concurrent scope
+            store = Actor.new(scope, None)
+            counters: ConcurrentScope = if owned then Actor.as_scope(store) else scope
+            _ = Actor.new(scope, Unit, on_stop: fn _ -> report(seen, count(store, counters)))
+            _ = count(store, counters)
+        end
+
+        must Actor.get(seen, fn counted -> counted)
+    end
+end
+
+test "an on_stop function reaches what an earlier actor started under itself"
+    assert counted_at_close(True) == Some(Ok(41))
+end
+
+test "what an earlier actor started under the block's scope has closed first"
+    assert counted_at_close(False) == Some(Err(actors.Error.Stopped))
+end

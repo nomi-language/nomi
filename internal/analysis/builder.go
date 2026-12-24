@@ -3213,6 +3213,18 @@ func (b *builder) defineImplBlockStub(n *ast.ImplBlock, scope *Scope) {
 				}
 			}
 		}
+		if kind == SymbolOnce {
+			if b.file.TypeOnces == nil {
+				b.file.TypeOnces = map[string]map[string]*Symbol{}
+			}
+			if b.file.TypeOnces[recv] == nil {
+				b.file.TypeOnces[recv] = map[string]*Symbol{}
+			}
+			// A redeclared `once` is an error; the first declared answers.
+			if _, present := b.file.TypeOnces[recv][name]; !present {
+				b.file.TypeOnces[recv][name] = sym
+			}
+		}
 		if ownerSym != nil && vis == ast.Public {
 			if ownerSym.Members == nil {
 				ownerSym.Members = make(map[string]*Symbol)
@@ -4555,16 +4567,15 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 		b.walkNode(n.Plain, scope)
 
 	case *ast.ConcurrentBlock:
-		// `concurrent { body }` is the structured-concurrency scope —
-		// for the symbol/reference walk it's a child scope wrapping
-		// the body, same as a lambda body. The structural rules
+		// A `concurrent` block is the structured-concurrency scope. For
+		// the symbol/reference walk it is a child scope wrapping the body,
+		// as any block's is. The structural rules
 		// (spawn-inside-concurrent, task-must-be-awaited,
-		// task-cannot-escape) live in analysis/boot_scope.go's program
-		// graph and analysis/task_lifetime.go, which run as separate
-		// passes after BuildTypes/CheckTypes.
+		// task-cannot-escape) live in analysis/task_lifetime.go, which runs as a separate
+		// pass after BuildTypes/CheckTypes.
 		// The name a block binds (`concurrent scope`) is defined in that
 		// child scope, so only the body sees it; the checker gives it the
-		// block's `Scope` type (checkConcurrentBlock).
+		// block's `ConcurrentScope` type (checkConcurrentBlock).
 		if n.Body != nil {
 			child := NewScope(scope)
 			setScopeSpan(child, n.Body.Line, n.Body.Col, n.Body.EndLine, n.Body.EndCol)

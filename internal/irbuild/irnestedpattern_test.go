@@ -97,7 +97,6 @@ func TestIRNestedPattern_VariantInsidePreludePayload(t *testing.T) {
 
 const irActorFieldSource = `import
   std::actors.Actor
-  std::actors.Turn.Ready
   std::io
 end
 
@@ -119,8 +118,8 @@ fn increment(counter: Counter, n: Int) -> Unit
 end
 
 fn ask(counter: Counter, seen: Actor<Int>) -> Int
-  _ = Actor.update(counter.count, fn count -> Ready(handle(count, Request.Report{to: seen})))
-  case Actor.get(seen, fn n -> Ready(n))
+  _ = Actor.update(counter.count, fn count -> handle(count, Request.Report{to: seen}))
+  case Actor.get(seen, fn n -> n)
     Ok(v) -> v
     Err(_) -> -1
   end
@@ -161,9 +160,7 @@ func TestIRNestedPattern_HandleFieldsInStructsAndVariants(t *testing.T) {
 	verifyLambdaProgram(t, irActorFieldSource, "12\n")
 }
 
-const irSpawnCallSupervisorSource = `import
-  std::duration.Duration
-  std::supervisors.{Restart, TaskPool}
+const irSpawnCallScopeSource = `import
   std::tasks.{Outcome, Task}
   std::testing.Clock
 end
@@ -172,13 +169,13 @@ pub struct App
   jobs: List<Task<Unit>>
 end
 
-fn group(timeout: Duration) -> TaskPool
-  TaskPool.new(shutdown_timeout: timeout, max_running: 2, restart: Restart.Temporary)
+fn pick(scope: ConcurrentScope, _n: Int) -> ConcurrentScope
+  scope
 end
 
-fn start(seen: Int) -> List<Task<Unit>>
-  a = Task.spawn(group(Duration.seconds(1)), fn -> report(seen, 1))
-  b = group(Duration.seconds(2)) |> Task.spawn(fn -> report(seen, 2))
+fn start(scope: ConcurrentScope, seen: Int) -> List<Task<Unit>>
+  a = Task.spawn(pick(scope, 1), fn -> report(seen, 1))
+  b = pick(scope, 2) |> Task.spawn(fn -> report(seen, 2))
   [a, b]
 end
 
@@ -187,16 +184,16 @@ fn report(seen: Int, n: Int) -> Unit
   Unit
 end
 
-pub fn boot() -> Result<App, String>
-  Ok(App{jobs: start(0)})
+pub fn boot(startup: Startup) -> Result<App, String>
+  Ok(App{jobs: start(Startup.scope(startup), 0)})
 end
 
 fn main() end
 
-group "spawn over a called supervisor"
+group "spawn over a called scope"
   clock Clock.Virtual
 
-  boot boot()
+  boot boot(Startup.new())
 
   test "both tasks report"
     done = concurrent _scope
@@ -207,10 +204,10 @@ group "spawn over a called supervisor"
 end
 `
 
-// A supervisor argument that is a call, written directly or piped, is
+// A scope argument that is a call, written directly or piped, is
 // evaluated after the task body's func literal, as native writes it inline.
-func TestIRNestedPattern_SpawnOverACalledSupervisor(t *testing.T) {
-	run := irTestGroupVM(t, irSpawnCallSupervisorSource, 1)
+func TestIRNestedPattern_SpawnOverACalledScope(t *testing.T) {
+	run := irTestGroupVM(t, irSpawnCallScopeSource, 1)
 	retained := map[string]bool{}
 	for _, f := range run.module.Funcs() {
 		retained[f.Name()] = true
@@ -325,22 +322,21 @@ end
 	}
 }
 
-// A supervisor operand that is a call to a function reading an app field retains, with
+// A scope operand that is a call to a function reading an app field retains, with
 // native's Go: the call is spelled inline in the spawn, after the task body's
 // func literal.
-func TestIRNestedPattern_SpawnOverACalledAppSupervisor(t *testing.T) {
+func TestIRNestedPattern_SpawnOverACalledAppScope(t *testing.T) {
 	src := `import
   std::io
-  std::supervisors.{TaskPool}
   std::tasks.Task
 end
 pub struct App
-  s: TaskPool
+  s: ConcurrentScope
 end
-fn boot() -> Result<App, String>
-  Ok(App{s: TaskPool.new(max_running: 1)})
+fn boot(startup: Startup) -> Result<App, String>
+  Ok(App{s: Startup.scope(startup)})
 end
-fn pick() -> TaskPool
+fn pick() -> ConcurrentScope
   App.s
 end
 fn spawn_into() -> Unit
@@ -349,7 +345,7 @@ fn spawn_into() -> Unit
 end
 fn main()
   spawn_into()
-  TaskPool.flush(App.s)
+  ConcurrentScope.flush(App.s)
   Unit
 end
 `
@@ -359,41 +355,37 @@ end
 	verifyLambdaProgram(t, src, "ran\n")
 }
 
-// A called supervisor operand spread over several lines keeps native's line
-// map: the task body's func literal is written where the supervisor call's
+// A called scope operand spread over several lines keeps native's line
+// map: the task body's func literal is written where the scope call's
 // operands left the cursor, whether the call is piped or an argument. The
 // tasks' own order is the scheduler's, so they print nothing.
-func TestIRNestedPattern_SpawnOverAMultilineCalledSupervisor(t *testing.T) {
+func TestIRNestedPattern_SpawnOverAMultilineCalledScope(t *testing.T) {
 	src := `import
   std::duration.Duration
   std::io
-  std::supervisors.{Backoff, Restart, TaskPool}
   std::tasks.Task
 end
 pub struct App
-  s: TaskPool
+  s: ConcurrentScope
 end
-fn boot() -> Result<App, String>
-  start()
-  Ok(App{s: TaskPool.new(max_running: 1)})
+fn boot(startup: Startup) -> Result<App, String>
+  start(Startup.scope(startup))
+  Ok(App{s: Startup.scope(startup)})
 end
-fn group(timeout: Duration) -> TaskPool
-  TaskPool.new(shutdown_timeout: timeout, max_running: 1)
+fn pick(scope: ConcurrentScope, _wait: Duration) -> ConcurrentScope
+  scope
 end
-fn start() -> Unit
+fn start(scope: ConcurrentScope) -> Unit
   _ =
-    TaskPool.new(
-      shutdown_timeout: Duration.seconds(5),
-      max_running: 1,
-      restart: Restart.Temporary,
-      backoff: Backoff.Exponential{
-        max_restarts: 3,
-        max_elapsed: Duration.minutes(5),
-      },
+    pick(
+      scope,
+      Duration.minutes(
+        5,
+      ),
     )
     |> Task.spawn(fn -> idle(1))
   _ = Task.spawn(
-    group(Duration.seconds(1)),
+    pick(scope, Duration.seconds(1)),
     fn -> idle(2),
   )
   Unit
@@ -403,7 +395,7 @@ fn idle(n: Int) -> Unit
   Unit
 end
 fn main()
-  TaskPool.flush(App.s)
+  ConcurrentScope.flush(App.s)
   io.print("done")
 end
 `

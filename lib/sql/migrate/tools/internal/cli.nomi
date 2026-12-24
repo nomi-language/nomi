@@ -2,7 +2,6 @@
 // open.
 import
     std::sql.{self, Conn}
-    std::tasks.ActorOwner
     postgres
     sqlite
 end
@@ -49,12 +48,12 @@ fn read(tool: String, args: List<String>, so_far: Options) -> Result<Options, St
     end
 end
 
-/// A connection to the database at `url`, under `owner`.
-fn open(owner: ActorOwner, url: String) -> Result<Conn, sql.Error>
+/// A connection to the database at `url`, in `scope`.
+fn open(scope: ConcurrentScope, url: String) -> Result<Conn, sql.Error>
     if String.starts_with?(url, "postgres://") or String.starts_with?(url, "postgresql://") then
-        postgres.connect(owner, url)
+        postgres.connect(scope, url)
     else if String.starts_with?(url, "sqlite:") then
-        sqlite.open(owner, String.replace(url, "sqlite:", ""))
+        sqlite.open(scope, String.replace(url, "sqlite:", ""))
     else
         Err(
             sql.Error.Connection{

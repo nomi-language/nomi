@@ -35,9 +35,6 @@ type FileAnalysis struct {
 	// imports is importsOf of the file's nodes for one body part, once a
 	// build or a discovery walk found it (importPaths).
 	imports *fileImports
-	// boot is what the file's bodies tell the boot-only check, for one
-	// body part (bootSummaryOf).
-	boot *bootSummary
 	// onces is what the file's bodies tell the once-cycle check, for one
 	// body part (onceSummaryOf).
 	onces *onceSummary
@@ -156,6 +153,11 @@ type FileDecls struct {
 	// receiver-specific lookup even when a module exposes one flattened name
 	// such as `users.inspect(...)` for several receiver types.
 	TypeMethods map[string]map[string]*Symbol
+	// TypeOnces is this file's `once` bindings declared in a type, at every
+	// visibility, by the type's base name then the binding's name
+	// (defineImplBlockStub). The type symbol's Members holds only the public
+	// ones, because Members is what other files see. Nil until the first.
+	TypeOnces map[string]map[string]*Symbol
 	// ImplBlockReceiver records, for each impl-block item FuncDef this file
 	// declares, the receiver type base name taken from the BLOCK HEADER (not
 	// the first parameter). The orphan rule (detectOrphanImpls) keys
@@ -196,10 +198,6 @@ type FileDecls struct {
 	// declarations are read from it when something first asks for them
 	// (keptDecls; state_codec.go).
 	keptRest *stateRest
-	// bootFromFacts is set on a stdlib module built from its interface
-	// whose facts are installed (StdFacts.InstallModules): the boot-only
-	// check reads its functions' calls from the facts, not its bodies.
-	bootFromFacts bool
 	// ownNodes is how many of a project build's nodes for the file are the
 	// file's own: its declarations as lowered, after the prelude imports the
 	// build put before them and before the impls synthesis put after them.

@@ -49,13 +49,11 @@ const (
 	waitTask
 	// waitBlock is the end of a `concurrent` block, waiting for its tasks.
 	waitBlock
-	// waitSlot is a task waiting for a `max_running` slot.
-	waitSlot
 	// waitOnce is a `once` another task is forcing.
 	waitOnce
 	// waitReply is a call to an actor waiting for its answer (replyslot.go).
 	waitReply
-	// waitFlush is `TaskPool.flush`, which always could wake: see
+	// waitFlush is `ConcurrentScope.flush`, which always could wake: see
 	// couldWake.
 	waitFlush
 	// waitMessage is an actor waiting for a message on its inbox
@@ -79,14 +77,12 @@ func (k waitKind) text() string {
 		return "waits for a task to end"
 	case waitBlock:
 		return "waits for the tasks of its concurrent block to end"
-	case waitSlot:
-		return "waits for a max_running slot"
 	case waitOnce:
 		return "waits for a once value another task is computing"
 	case waitReply:
 		return "waits for an actor to answer a call"
 	case waitFlush:
-		return "waits for a supervisor's work to finish"
+		return "waits for a scope's tasks to finish"
 	case waitMessage:
 		return "waits for a message to its actor"
 	case waitInboxRoom:
@@ -116,9 +112,8 @@ type wait struct {
 // of its queue (signals.go, queue.feedUntilClosed). Called with the registry's
 // lock held, which guards a queue's feeders.
 //
-// A flush always could: its supervisor's tasks may wait for a slot, a
-// restart's backoff or a timer, which are not records' waits. It is a
-// record's wait only so the drain counts the task as parked.
+// A flush always could: its scope's tasks may wait for a timer, which is
+// not a record's wait.
 func (w *wait) couldWake() bool {
 	if w.timed || w.kind == waitFlush {
 		return true
@@ -135,7 +130,7 @@ func (w *wait) couldWake() bool {
 }
 
 // taskRec is one task's record in the registry: a main line, a
-// `concurrent` task or a supervised task.
+// `concurrent` task or a background task.
 type taskRec struct {
 	// root is the main line the task descends from, itself for a main line,
 	// and nil for a task no main line spawned (newTask).
@@ -144,12 +139,9 @@ type taskRec struct {
 	name string
 	// spawned is where a task was spawned.
 	spawned Site
-	// group is the supervisor a task runs under, directly or in a block one
-	// of its tasks opened, or nil.
-	group *supervisor
-	// inBody says the task has a slot and runs its body: its supervisor's
-	// drain counts it (taskRegistry.settled).
-	inBody bool
+	// background says the task runs on the program's scope, directly or in a
+	// block one of its tasks opened.
+	background bool
 	// blocked says the task waits, on w.
 	blocked bool
 	w       wait
@@ -175,10 +167,10 @@ func (t *taskRec) who() string {
 	switch {
 	case t.root == t:
 		return t.name
-	case t.group != nil && t.spawned.File != "":
-		return "the supervised task spawned at " + t.spawned.String()
-	case t.group != nil:
-		return "a supervised task"
+	case t.background && t.spawned.File != "":
+		return "the background task spawned at " + t.spawned.String()
+	case t.background:
+		return "a background task"
 	case t.spawned.File != "":
 		return "the task spawned at " + t.spawned.String()
 	}
@@ -194,7 +186,7 @@ type taskRegistry struct {
 	// running counts the records not blocked.
 	running int
 	// sources counts the wake sources outside the tasks that are armed: a
-	// drain in progress (drainSupervisors).
+	// drain in progress (drainProgram).
 	sources int
 	// unsure is set once two goroutines were found waiting on one record:
 	// the registry no longer knows which tasks run, and reports nothing.
@@ -218,21 +210,18 @@ func MainLine(fr *Frame, name string) (end func()) {
 	return func() { tasks.remove(rec) }
 }
 
-// newTask records a task fr spawns at site, under group (nil for a
-// `concurrent` task, which inherits its spawner's). A task whose spawner
+// newTask records a task fr spawns at site, background for one on the
+// program's scope (a `concurrent` task inherits its spawner's). A task whose spawner
 // runs on no main line (a program kept for a host's calls, a frame a host
-// made by hand) is recorded with no root: its supervisor's drain still
-// counts it, and while it lives nothing is reported, since the goroutine
+// made by hand) is recorded with no root, and while it lives nothing is reported, since the goroutine
 // that spawned it is recorded nowhere.
-func newTask(fr *Frame, site Site, group *supervisor) *taskRec {
+func newTask(fr *Frame, site Site, background bool) *taskRec {
 	var root *taskRec
 	if fr != nil && fr.task != nil {
 		root = fr.task.root
-		if group == nil {
-			group = fr.task.group
-		}
+		background = background || fr.task.background
 	}
-	rec := &taskRec{root: root, spawned: site, group: group}
+	rec := &taskRec{root: root, spawned: site, background: background}
 	tasks.add(rec)
 	return rec
 }
@@ -253,7 +242,7 @@ func (r *taskRegistry) add(rec *taskRec) {
 }
 
 // remove takes rec out when its task has ended, after every wake the task's
-// end makes (its awaiters, its block, its supervisor's flush).
+// end makes (its awaiters, its block, its scope's flushes).
 func (r *taskRegistry) remove(rec *taskRec) {
 	if rec == nil {
 		return
@@ -405,36 +394,6 @@ func (r *taskRegistry) reportLocked(main *taskRec) string {
 		}
 	}
 	return b.String()
-}
-
-// settled reports that every task of g that runs its body waits: the drain
-// may stop waiting for work that cannot arrive (supervisor.go's grace).
-// False when none runs its body, the ordinary finished case.
-func (r *taskRegistry) settled(g *supervisor) bool {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	n := 0
-	for t := r.first; t != nil; t = t.next {
-		if t.group != g || !t.inBody {
-			continue
-		}
-		if !t.blocked {
-			return false
-		}
-		n++
-	}
-	return n > 0
-}
-
-// inBody records whether rec runs its body, for settled, which asks only
-// about a supervisor's tasks.
-func (r *taskRegistry) inBody(rec *taskRec, in bool) {
-	if rec == nil || rec.group == nil {
-		return
-	}
-	r.mu.Lock()
-	rec.inBody = in
-	r.mu.Unlock()
 }
 
 // GoNote is what EnterGo answers, for LeaveGo to restore.

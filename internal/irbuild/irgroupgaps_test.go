@@ -17,14 +17,14 @@ pub struct App
     label: String
 end
 
-pub fn boot() -> Result<App, String>
+pub fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{label: "app"})
 end
 
 fn main() end
 
 group "option equality"
-    boot boot()
+    boot boot(Startup.new())
 
     test "a parsed value equals Some"
         assert String.to_int("1") == Some(1)
@@ -68,21 +68,19 @@ func TestIRGroupGaps_CallAndOptionEqualityInASubject(t *testing.T) {
 
 const irGroupGapsTaskSource = `import
     std::actors.Actor
-    std::actors.Turn.Ready
     std::duration.Duration
-    std::supervisors.{Supervisor, TaskPool}
     std::tasks.{Outcome, Task}
     std::testing.Clock
     std::timer
 end
 
 pub struct App
-    work:    TaskPool
+    work:    ConcurrentScope
     alerts:  Actor<List<String>>
 end
 
 fn report(message: String) -> Unit
-    case Actor.update(App.alerts, fn seen -> Ready(seen + [message]))
+    case Actor.update(App.alerts, fn seen -> seen + [message])
         Ok(_)  -> Unit
         Err(_) -> Unit
     end
@@ -98,8 +96,8 @@ fn take() -> Option<String>
     App.alerts
     |> Actor.get_and_update(fn seen ->
         case seen
-            [first, ..rest] -> Ready((Some(first), rest))
-            []              -> Ready((None, []))
+            [first, ..rest] -> {reply: Some(first), new_state: rest}
+            []              -> {reply: None, new_state: []}
         end
     end)
     |> Result.with_default(None)
@@ -114,10 +112,10 @@ fn drain() -> List<String>
     end)
 end
 
-pub fn boot() -> Result<App, String>
+pub fn boot(startup: Startup) -> Result<App, String>
     Ok(App{
-        work:    TaskPool.new(max_running: 2),
-        alerts:  Actor.new(Supervisor.new(), []),
+        work:   Startup.scope(startup),
+        alerts: Actor.new(Startup.scope(startup), []),
     })
 end
 
@@ -126,7 +124,7 @@ fn main() end
 group "tasks"
     clock Clock.Virtual
 
-    boot boot()
+    boot boot(Startup.new())
 
     test "a canceled task reports Canceled"
         doomed = Task.spawn(App.work, fn -> slow())
@@ -137,14 +135,14 @@ group "tasks"
 
     test "a failing outcome comparison shows its rows"
         done = Task.spawn(App.work, fn -> report("quick"))
-        TaskPool.flush(App.work)
+        ConcurrentScope.flush(App.work)
         canceled: Outcome<Unit> = .Canceled
         assert Task.outcome(done) == canceled
     end
 
     test "any and all over a drained list"
         _ = Task.spawn(App.work, fn -> report("audited 7"))
-        TaskPool.flush(App.work)
+        ConcurrentScope.flush(App.work)
         seen = drain()
         assert Iter.any_match?(seen, fn m -> m == "audited 7")
         assert Iter.all_match?(seen, fn m -> String.contains?(m, "audited"))
@@ -153,13 +151,13 @@ group "tasks"
 
     test "a failing any shows its operand"
         _ = Task.spawn(App.work, fn -> report("x"))
-        TaskPool.flush(App.work)
+        ConcurrentScope.flush(App.work)
         assert drain() |> Iter.all_match?(fn m -> m == "y")
     end
 end
 `
 
-// supervisors_test.nomi's shapes: an annotated binding, Outcome equality over
+// background_test.nomi's shapes: an annotated binding, Outcome equality over
 // `Task.outcome` in a subject, `Iter.any_match?`/`Iter.all_match?`, and the empty-seeded
 // branching loop in `drain`.
 func TestIRGroupGaps_OutcomeAnyAllAndAnEmptySeededLoop(t *testing.T) {
@@ -194,19 +192,23 @@ fn short_fail() -> Result<Int, String>
   Err("boom")
 end
 
+fn fail_beside_a_sleeper() -> Result<Int, String>
+  concurrent scope
+    short = Task.spawn(scope, fn -> short_fail())
+    long = Task.spawn(scope, fn -> long_sleep())
+    first = try Task.await(short)
+    Task.await(long)
+    Ok(first)
+  end
+end
+
 group "virtual clock"
   clock Clock.Virtual
 
   test "a short-circuit cancels its siblings"
     before = Instant.now()
 
-    outcome = concurrent scope
-      short = Task.spawn(scope, fn -> short_fail())
-      long = Task.spawn(scope, fn -> long_sleep())
-      first = try Task.await(short)
-      Task.await(long)
-      Ok(first)
-    end
+    outcome = fail_beside_a_sleeper()
 
     elapsed = Instant.to_seconds(Instant.now()) - Instant.to_seconds(before)
     failed: Result<Int, String> = Err("boom")
@@ -224,8 +226,8 @@ end
 `
 
 // concurrent_runtime_test.nomi's virtual-clock group, less its pattern
-// assertion: Instant.now reads the bubble's clock and a concurrent block runs
-// in the case.
+// assertion: Instant.now reads the bubble's clock, and a `try` in a block
+// returns from the function the case calls.
 func TestIRGroupGaps_InstantNowAndConcurrentBlocks(t *testing.T) {
 	run := irTestGroupVM(t, irGroupGapsClockSource, 2)
 	if run.vm.exit != 0 {

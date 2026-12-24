@@ -19,8 +19,8 @@ editor's own queries live under `editors/` in the main repository.
 
 ## Checks in the main repository
 
-These run in nomi-language/nomi, whose `AGENTS.md` ("Grammar and editor
-extensions") holds the checklist after a grammar change. This section is the
+These run in nomi-language/nomi, whose `docs/contributing/grammar.md`
+("Grammar and editor extensions") holds the checklist after a grammar change. This section is the
 rules behind its checks.
 
 `go test ./internal/parser -run TestTreeSitterParsesWhatTheParserAccepts`

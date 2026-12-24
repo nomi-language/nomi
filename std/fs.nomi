@@ -43,7 +43,7 @@
 //# ## Watching for changes
 //#
 //# `fs.watch` reports what changes under a path as a stream of `Event`s,
-//# from a task of the owner it is given, and `fs.watch_each` hands each
+//# from a task of the scope it is given, and `fs.watch_each` hands each
 //# event to a function in the calling task. The watcher polls: every
 //# `WatchOptions.interval` it lists the directories and reads the metadata
 //# of each entry, and compares what it found with what the poll before
@@ -86,6 +86,7 @@
 import
     bool.Bool.{self, False, True}
     bytes.Bytes
+    concurrency
     contains.Contains
     duration.Duration
     equatable.Equatable
@@ -102,7 +103,6 @@ import
     results.Result.{self, Err, Ok}
     streams.{Emitter, Stream}
     strings.String
-    tasks
     timer
     unit.Unit
 end
@@ -1746,7 +1746,7 @@ end
 ///
 /// ```nomi
 /// fn boot(startup: Startup) -> Result<App, io.Error>
-///     dir = Map.get(startup.env, "DATA_DIR") |> Option.with_default("data")
+///     dir = Map.get(Startup.env(startup), "DATA_DIR") |> Option.with_default("data")
 ///     Ok(App{data: try fs.open_dir(dir)})
 /// end
 /// ```
@@ -2418,13 +2418,13 @@ pub opaque struct Dir
     /// is closed ends.
     pub fn watch(
         dir:     Dir,
-        owner:   tasks.ActorOwner,
+        scope:   concurrency.ConcurrentScope,
         path:    String,
         options: WatchOptions = WatchOptions{},
     ) -> Result<Watcher, Error>
         first = try watching(dir, path, options)
 
-        events = Stream.new(owner, fn emit ->
+        events = Stream.new(scope, fn emit ->
             watch_loop(first, fn found -> Iter.each(found, fn event -> Emitter.emit(emit, event)))
         end)
 
@@ -2497,24 +2497,21 @@ pub struct WatchOptions
     settle: Duration = Duration.nanoseconds(0)
 end
 
-/// Watches `path` for changes, from a stream of `owner`, a supervisor or a
-/// `concurrent` block's scope, and returns the running `Watcher`:
+/// Watches `path` for changes, from a stream in `scope`, and returns the running `Watcher`:
 /// `Watcher.events` is the stream of what it finds. A directory's entries
 /// are watched, its whole tree with `WatchOptions.recursive`; a file is
 /// watched itself. What it reports, what a program may rely on and what it
 /// costs are in the module's "Watching for changes". Nothing at `path` is
 /// `NotFound`.
 ///
-/// The watcher ends when `Watcher.stop` is called, when its owner ends (a
-/// block's body finishing, or a supervisor draining as the program shuts
-/// down), and then its events end. A supervisor that restarts a task that
-/// returned (`Restart.Permanent`) would start a stopped watcher again, so
-/// start one under `Restart.Temporary` or `Restart.Transient`.
+/// The watcher ends when `Watcher.stop` is called, when its scope ends (a
+/// block's body finishing, or the program shutting
+/// down), and then its events end.
 ///
 /// ```nomi
-/// watcher = try fs.watch(App.watchers, "config")
+/// watcher = try fs.watch(App.scope, "config")
 ///
-/// _ = Task.spawn(App.workers, fn ->
+/// _ = Task.spawn(App.scope, fn ->
 ///     Watcher.events(watcher)
 ///     |> Iter.each(fn event ->
 ///         case event
@@ -2540,11 +2537,11 @@ end
 //! assert ran.value == (Some(Event.Created{path: "d/a.txt"}), None, True)
 //
 pub fn watch(
-    owner:   tasks.ActorOwner,
+    scope:   concurrency.ConcurrentScope,
     path:    String,
     options: WatchOptions = WatchOptions{},
 ) -> Result<Watcher, Error>
-    Dir.watch(Dir{files: host.here()}, owner, path, options:)
+    Dir.watch(Dir{files: host.here()}, scope, path, options:)
 end
 
 /// Watches `path` as `fs.watch` does, and runs `handler` on each event in

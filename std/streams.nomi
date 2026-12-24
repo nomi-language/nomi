@@ -1,22 +1,21 @@
 //# Streams: values a task produces and the code that made the stream reads,
-//# one at a time. `Stream.new(owner, produce)` runs `produce` as a task
-//# under `owner`, an `ActorOwner`: a `concurrent` block's scope or a
-//# supervisor, and the
-//# producer hands each value over with `Emitter.emit`. `Stream.next` reads the
-//# next value, and a stream is an `Iter`, so `Iter.each` and the rest read
-//# it to its end. The producer runs at most `buffer` values ahead of its
-//# reader. `Stream.stop` cancels
-//# the producer, and so does its owner ending. `timer.with_timeout` around
+//# one at a time. `Stream.new(scope, produce)` runs `produce` as a task
+//# of `scope`, such as a `concurrent` block's, and the producer hands each
+//# value over with `Emitter.emit`. `Stream.next` reads the next value, and a stream is an `Iter`, so `Iter.each` and the rest read
+//# it to its end. The producer is one value ahead of its reader, and
+//# `buffer` more when the call gives one. `Stream.stop` cancels
+//# the producer, and so does its scope ending. `timer.with_timeout` around
 //# `Stream.next` waits with a time limit and loses no value.
 
 import
     bool.Bool.{self, False, True}
-    int.PositiveInt
+    concurrency.ConcurrentScope
+    int.NonNegativeInt
     iter.Iter
     lists.List
     option.Option.{self, None, Some}
     streams::host.Queue
-    tasks.{ActorOwner, Task}
+    tasks.Task
     unit.Unit
 end
 
@@ -28,7 +27,7 @@ end
 /// Any read waits for values until the producer returns or the stream stops.
 ///
 /// A stream holds no task handle, so it may leave the block that made it,
-/// as an `Actor` may. Once its owner has ended it is stopped, and `next`
+/// as an `Actor` may. Once its scope has ended it is stopped, and `next`
 /// answers `None`.
 //! reads =
 //!     concurrent scope
@@ -44,25 +43,26 @@ end
 //
 pub opaque struct Stream<T>
     values: Queue<T>
-    // Closed when the stream is stopped: by `stop`, or by the owner as it
+    // Closed when the stream is stopped: by `stop`, or by the scope as it
     // ends. Nothing is put on it.
     halt: Queue<Unit>
 
-    /// Runs `produce` as a task under `owner`, a supervisor or a
-    /// `concurrent` block's scope, and returns the stream at once.
+    /// Runs `produce` as a task of `scope`, a `concurrent` block's or the
+    /// program's, and returns the stream at once.
     /// `produce` hands values to the stream with `Emitter.emit`, which waits
-    /// while `buffer` values are unread. The stream ends when `produce`
+    /// until the reader takes the value. With a `buffer`, `emit` returns
+    /// while fewer than that many values are unread, so the producer runs
+    /// further ahead; without one it makes the next value while the reader
+    /// handles the last. The stream ends when `produce`
     /// returns, once its values are read.
     ///
     /// A block stops its stream when its body finishes, so a reader that
-    /// leaves values unread does not hold the block open. A supervisor
-    /// stops it when the program drains. A trap in `produce` fails as any
-    /// task of that owner fails: a block fails when its body finishes, and
-    /// a supervisor applies its restart rule, which runs `produce` again
-    /// from the start. The values emitted before the trap are still read.
-    /// Under `Restart.Permanent`, `produce` starts again each time it
-    /// returns, so give a stream's supervisor `Temporary` or `Transient`.
-    /// On an owner that has ended, `produce` never runs and the stream is
+    /// leaves values unread does not hold the block open. The program's
+    /// scope stops it when the program shuts down. A trap in `produce` ends
+    /// the stream once the values emitted before it are read, and fails as
+    /// any task of that scope fails: a block fails when its body finishes,
+    /// and on the program's scope the trap is reported and the program
+    /// carries on. On a scope that has ended, `produce` never runs and the stream is
     /// empty.
     //! numbers =
     //!     concurrent scope
@@ -76,13 +76,13 @@ pub opaque struct Stream<T>
     //! assert numbers == [1, 2, 3]
     //
     pub fn new(
-        owner:   ActorOwner,
-        buffer:  PositiveInt = 16,
+        scope:   ConcurrentScope,
+        buffer:  NonNegativeInt = 0,
         produce: (Emitter<T>) -> Unit,
     ) -> Stream<T>
         stream: Stream<T> = Stream{values: Queue.new(buffer), halt: Queue.new(1)}
 
-        ActorOwner.serve(owner, Queue.closer(stream.halt), fn -> run(stream, produce), fn ->
+        ConcurrentScope.serve(scope, Queue.closer(stream.halt), fn -> run(stream, produce), fn ->
             finish(stream)
         end)
 
@@ -113,11 +113,11 @@ pub opaque struct Stream<T>
     /// Stops the producer and ends the stream at once: `next` answers
     /// `None` from now on, and values not yet read are dropped. The
     /// producer is canceled, wherever it waits, and unwinds, running its
-    /// deferred calls; its owner waits for that, not `stop`. Stopping a
+    /// deferred calls; its scope waits for that, not `stop`. Stopping a
     /// stream twice, or one that has ended, does nothing.
     ///
     /// A reader done early stops the stream rather than leaving its
-    /// producer to run until its owner ends:
+    /// producer to run until its scope ends:
     /// `defer Stream.stop(stream)` on the line after `Stream.new`.
     //! first =
     //!     concurrent scope
@@ -156,8 +156,8 @@ end
 pub opaque struct Emitter<T>
     values: Queue<T>
 
-    /// Hands `value` to the stream, waiting while `buffer` values are
-    /// unread. On a stream that has been stopped it drops `value` and
+    /// Hands `value` to the stream, waiting until the reader takes it, or,
+    /// on a stream with a `buffer`, while that many values are unread. On a stream that has been stopped it drops `value` and
     /// returns at once.
     pub fn emit(emitter: Emitter<T>, value: T) -> Unit
         _ = Queue.put?(emitter.values, value)
@@ -165,13 +165,13 @@ pub opaque struct Emitter<T>
 end
 
 // The producer's task: `produce` until it returns or the stream is
-// stopped, which cancels it. A supervisor that runs the task again after a
-// stop finds the stream stopped and runs nothing.
+// stopped, which cancels it. A stream stopped before the task starts runs
+// nothing.
 fn run<T>(stream: Stream<T>, produce: (Emitter<T>) -> Unit) -> Unit
     if not stopped?(stream) then
         _ =
             [fn -> produce(Emitter{values: stream.values}), fn -> halted(stream.halt)]
-            |> Task.spawn_all(fn body -> body(), max_running: 2, ordered: False)
+            |> Task.map(fn body -> body(), max_running: 2, ordered: False)
             |> Iter.first()
     end
 end
@@ -181,7 +181,7 @@ fn halted(halt: Queue<Unit>) -> Unit
     _ = Queue.take(halt)
 end
 
-// The producer will not run again: the stream ends after its values, or at
+// The producer has ended: the stream ends after its values, or at
 // once when it was stopped.
 fn finish<T>(stream: Stream<T>) -> Unit
     if stopped?(stream) then

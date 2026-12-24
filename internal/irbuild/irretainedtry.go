@@ -10,24 +10,23 @@ import (
 func (bl *irScalarBuilder) tryValue(t *ast.TryOp, operand, whole ast.Node) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	boundary, recorded := bl.g.recordedTryBoundary(t)
-	// A `concurrent` body's boundary is the block, and a lambda's is the
-	// lambda's own activation; either's kind settles after its body, and
-	// the builder checks each try against it then.
-	concurrent := recorded && bl.concTries != nil && boundary == bl.tryBoundary
+	// A lambda's boundary is its own activation, whose kind settles after
+	// its body, and the builder checks each try against it then.
+	inLambda := recorded && bl.lambdaTries != nil && boundary == bl.tryBoundary
 	// A try whose boundary is a test body ends the case with a report
 	// rather than returning a value, so no boundary kind is involved: the
 	// VM's runner builds the rt.EarlyReturnFailure from the Try's own line
-	// and text. The checker's boundary decides it: a try in a `concurrent`
-	// block or a lambda inside a test unwinds that, not the case.
+	// and text. The checker's boundary decides it: a try in a
+	// lambda inside a test unwinds that, not the case.
 	testBoundary := recorded && bl.inTest && bl.parent == nil &&
 		isTestBoundary(boundary)
 	if !recorded || (bl.inTest && !testBoundary) || isNilNode(operand) {
 		return no()
 	}
-	if !concurrent && !testBoundary && (!strings.HasPrefix(boundary, "fn ") || bl.parent != nil) {
+	if !inLambda && !testBoundary && (!strings.HasPrefix(boundary, "fn ") || bl.parent != nil) {
 		return no()
 	}
-	if !concurrent && !testBoundary && !irTryBoundaryKind(bl.returnKind) {
+	if !inLambda && !testBoundary && !irTryBoundaryKind(bl.returnKind) {
 		return no()
 	}
 	src, k, pure, ok := bl.lower(operand)
@@ -43,7 +42,7 @@ func (bl *irScalarBuilder) tryValue(t *ast.TryOp, operand, whole ast.Node) (ir.T
 	if conv := bl.g.recordedTryConversion(t); conv != nil {
 		// A `try` the checker converts through the boundary's `From` impl
 		// exits to a fn's declared result only.
-		if concurrent || testBoundary {
+		if inLambda || testBoundary {
 			return no()
 		}
 		return bl.convertingTry(t, operand, whole, src, k, pure, conv)
@@ -55,7 +54,7 @@ func (bl *irScalarBuilder) tryValue(t *ast.TryOp, operand, whole ast.Node) (ir.T
 		if _, anchored := assertionFailureKind(); !anchored {
 			panic("irbuild: tryValue: std/assertions' AssertionFailure always anchors")
 		}
-	} else if !concurrent && !irTryFits(bl.returnKind, d, carried) {
+	} else if !inLambda && !irTryFits(bl.returnKind, d, carried) {
 		if irTryWidens(bl.returnKind, d, carried) {
 			// The operand's error inhabits the boundary's: an interface
 			// it implements, an enum that embeds it, a structure at wider
@@ -72,8 +71,8 @@ func (bl *irScalarBuilder) tryValue(t *ast.TryOp, operand, whole ast.Node) (ir.T
 	}
 	tr := ir.NewTry(bl.g.irNodePos(t), src, renderNode(whole))
 	bl.b.Append(tr)
-	if concurrent {
-		*bl.concTries = append(*bl.concTries, irPendingTry{operand: d, carried: carried})
+	if inLambda {
+		*bl.lambdaTries = append(*bl.lambdaTries, irPendingTry{operand: d, carried: carried})
 	}
 	v := &d.variants[0]
 	part := v.payloads[0]
@@ -83,7 +82,7 @@ func (bl *irScalarBuilder) tryValue(t *ast.TryOp, operand, whole ast.Node) (ir.T
 	return pr.Dst(), part.k, true, true
 }
 
-// irPendingTry is a try in a `concurrent` body, checked against the block's
+// irPendingTry is a try in a lambda's body, checked against the lambda's
 // kind once the body settles.
 type irPendingTry struct {
 	operand *typeDef
@@ -101,9 +100,9 @@ func irTryFits(boundary kind, d *typeDef, carried []kind) bool {
 	return irTryBoundaryKind(boundary) && d.preludeOf.spec == boundary.def.preludeOf.spec && tryBoundaryFits(boundary, d, carried)
 }
 
-// settleConcurrentTries gives each try in a `concurrent` body the block's
+// settleLambdaTries gives each try in a lambda's body the lambda's
 // settled kind as its boundary, or reports that one cannot exit to it.
-func (bl *irScalarBuilder) settleConcurrentTries(pending []irPendingTry, boundary kind) bool {
+func (bl *irScalarBuilder) settleLambdaTries(pending []irPendingTry, boundary kind) bool {
 	for _, p := range pending {
 		if !irTryFits(boundary, p.operand, p.carried) {
 			return false

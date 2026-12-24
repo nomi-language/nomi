@@ -28,7 +28,7 @@ import (
 type Value = any
 
 // Opaque is a runtime object with no structure a kernel may look into: a
-// closure, a task, a context, a supervisor, a module. It reads the
+// closure, a task, a context, a scope, a module. It reads the
 // same in all three renderings, is equal to nothing (Equal answers false for
 // every such kind, even against itself), and hashes to 0 because it can never
 // be a Map key.

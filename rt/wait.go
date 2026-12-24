@@ -225,7 +225,7 @@ func (q *waitq) claim() *waitEntry {
 
 // latch is a wait object that is open while its count is zero: a task's
 // end (count 1 until it settles), a block's first failure, a block's tasks
-// (one per task still running), a supervisor's enrolled work. Opening wakes
+// (one per task still running), the program scope's enrolled work. Opening wakes
 // every waiter.
 type latch struct {
 	mu    sync.Mutex
@@ -311,59 +311,4 @@ func lockOrder(ls []*latch) []*latch {
 		return 0
 	})
 	return slices.Compact(order)
-}
-
-// semaphore is a wait object of n slots: `max_running`, for a pool's
-// tasks. A release hands its slot straight
-// to the first waiter.
-type semaphore struct {
-	mu   sync.Mutex
-	free int64
-	q    waitq
-}
-
-func newSemaphore(n int64) *semaphore { return &semaphore{free: n} }
-
-// acquire takes a slot for fr's task, waiting as w says. It answers false,
-// taking none, when w's context has ended, before or during the wait: a
-// task still queued when its block or supervisor stops never runs.
-func (s *semaphore) acquire(fr *Frame, w wait) bool {
-	if w.ctx.Err() != nil {
-		return false
-	}
-	s.mu.Lock()
-	if s.free > 0 {
-		s.free--
-		s.mu.Unlock()
-		return true
-	}
-	p := parkerOf(fr)
-	defer p.close()
-	e := &p.ents[0]
-	e.reset(p, 0)
-	s.q.push(e)
-	p.block(w)
-	s.mu.Unlock()
-	won := p.sleep(w)
-	if won == 0 {
-		return true
-	}
-	s.mu.Lock()
-	s.q.remove(e)
-	s.mu.Unlock()
-	if won == wonDeadlock {
-		p.deadlocked()
-	}
-	return false
-}
-
-// release gives a slot back: to the first waiter, or to the pool.
-func (s *semaphore) release() {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if e := s.q.claim(); e != nil {
-		e.p.release()
-		return
-	}
-	s.free++
 }

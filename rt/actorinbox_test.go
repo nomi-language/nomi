@@ -143,9 +143,9 @@ func TestActorInbox_HandBackQueuesPastTheSizeAndOnAClosedInbox(t *testing.T) {
 func TestActorInbox_PutAfterQueuesOnTheClockAndDropsOnClose(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		in := newInbox(1)
-		ActorInboxPutAfter(nil, in, Duration(time.Second), int64(1))
-		ActorInboxPutAfter(nil, in, 0, int64(2))
-		ActorInboxPutAfter(nil, in, Duration(2*time.Second), int64(3))
+		ActorInboxPutAfter(in, Duration(time.Second), int64(1))
+		ActorInboxPutAfter(in, 0, int64(2))
+		ActorInboxPutAfter(in, Duration(2*time.Second), int64(3))
 		time.Sleep(time.Second - time.Nanosecond)
 		synctest.Wait()
 		if got, _ := takeAll(t, in); !sameValues(got, int64(2)) {
@@ -162,9 +162,9 @@ func TestActorInbox_PutAfterQueuesOnTheClockAndDropsOnClose(t *testing.T) {
 		if got, _ := takeAll(t, in); !sameValues(got, int64(3)) {
 			t.Fatalf("took %v once the longer delay passed, want [3]", got)
 		}
-		ActorInboxPutAfter(nil, in, Duration(time.Second), int64(5))
+		ActorInboxPutAfter(in, Duration(time.Second), int64(5))
 		ActorInboxClose(in)
-		ActorInboxPutAfter(nil, in, Duration(time.Second), int64(6))
+		ActorInboxPutAfter(in, Duration(time.Second), int64(6))
 		time.Sleep(2 * time.Second)
 		synctest.Wait()
 		if got, closed := takeAll(t, in); len(got) != 0 || !closed {
@@ -179,153 +179,7 @@ func TestActorInbox_PutAfterQueuesOnTheClockAndDropsOnClose(t *testing.T) {
 	})
 }
 
-// servedBy lists in as served by the task whose frames carry fr's record,
-// in a set of its own, and answers the set and the task's entry, whose
-// runs a test ends with endRun.
-func servedBy(fr *Frame, in ActorInbox) (*servers, *server) {
-	s := &servers{}
-	var e *server
-	s.start(in.c, true, nil, func(x *server) bool {
-		x.task = &taskEnd{rec: fr.task}
-		e = x
-		return true
-	})
-	return s, e
-}
-
-// fedCount is how many feeders q counts (taskRegistry.feed).
-func fedCount(q *queue) int {
-	tasks.mu.Lock()
-	defer tasks.mu.Unlock()
-	return q.fed
-}
-
-// TestActorInbox_ARunsEndDropsWhatItSentItself: what the actor's own task
-// sent its inbox with put_after is dropped when its run ends, pending or
-// queued, and the room it leaves takes a waiting put. What any other task
-// sent stays and arrives, and the inbox is fed by nothing once the timers
-// are done.
-func TestActorInbox_ARunsEndDropsWhatItSentItself(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		own := NewFrame(context.Background())
-		own.task = &taskRec{name: "the actor"}
-		in := newInbox(3)
-		s, e := servedBy(own, in)
-		ActorInboxPutAfter(own, in, 0, int64(1))
-		ActorInboxPutAfter(nil, in, 0, int64(2))
-		ActorInboxPutAfter(own, in, 0, int64(3))
-		// Past the full buffer.
-		ActorInboxHandBack(in, int64(4))
-		ActorInboxPutAfter(own, in, Duration(time.Second), int64(5))
-		ActorInboxPutAfter(own, in, Duration(time.Hour), int64(8))
-		ActorInboxPutAfter(nil, in, Duration(time.Hour), int64(6))
-		time.Sleep(time.Second)
-		synctest.Wait()
-		put := make(chan bool, 1)
-		go func() { put <- ActorInboxPut(NewFrame(context.Background()), in, int64(7)) }()
-		synctest.Wait()
-		if n := fedCount(in.c); n != 2 {
-			t.Fatalf("the inbox is fed %d times before the run ends, want 2", n)
-		}
-		s.endRun(e)
-		synctest.Wait()
-		select {
-		case ok := <-put:
-			if !ok {
-				t.Fatal("the waiting put answered false")
-			}
-		default:
-			// Closed, so the put ends and the bubble with it.
-			ActorInboxClose(in)
-			t.Fatal("the put still waits once the run's messages left room")
-		}
-		if n := fedCount(in.c); n != 1 {
-			t.Errorf("the inbox is fed %d times once the run ended, want 1", n)
-		}
-		time.Sleep(2 * time.Hour)
-		synctest.Wait()
-		if got, _ := takeAll(t, in); !sameValues(got, int64(2), int64(4), int64(7), int64(6)) {
-			t.Errorf("took %v, want [2 4 7 6]", got)
-		}
-		if n := fedCount(in.c); n != 0 {
-			t.Errorf("the inbox is fed %d times once its timers have fired, want 0", n)
-		}
-		// The next run's own message stays.
-		ActorInboxPutAfter(own, in, Duration(time.Second), int64(9))
-		time.Sleep(time.Second)
-		synctest.Wait()
-		if got, _ := takeAll(t, in); !sameValues(got, int64(9)) {
-			t.Errorf("took %v from the next run, want [9]", got)
-		}
-	})
-}
-
-// TestActorInbox_ATimerFiringAsItsRunEndsIsLetGoOnce: a timer of the run
-// that has begun to fire when the run ends, too late to stop, delivers
-// nothing and lets go of its feed once. The test holds the set's lock
-// past the timer's time, so the timer waits for it, and ends the run
-// under that lock, as endRun does.
-func TestActorInbox_ATimerFiringAsItsRunEndsIsLetGoOnce(t *testing.T) {
-	own := NewFrame(context.Background())
-	own.task = &taskRec{name: "the actor"}
-	for attempt := range 10 {
-		in := newInbox(1)
-		s, e := servedBy(own, in)
-		ActorInboxPutAfter(own, in, Duration(time.Millisecond), int64(1))
-		s.mu.Lock()
-		time.Sleep(time.Duration(attempt+1) * 20 * time.Millisecond)
-		s.dropRun(e)
-		// Still counted: the timer has begun and lets its feed go itself.
-		raced := fedCount(in.c) == 1
-		s.mu.Unlock()
-		for range 10000 {
-			if fedCount(in.c) != 1 {
-				break
-			}
-			time.Sleep(time.Millisecond)
-		}
-		if n := fedCount(in.c); n != 0 {
-			t.Fatalf("the inbox is fed %d times once the timer let go, want 0", n)
-		}
-		if got, _ := takeAll(t, in); len(got) != 0 {
-			t.Fatalf("took %v, want nothing", got)
-		}
-		if raced {
-			return
-		}
-	}
-	t.Fatal("the timer never began to fire before the run ended")
-}
-
-// TestActorInbox_WhatTheBodySendsAsItStartsIsItsRuns: an actor's first
-// state arms its timer while the start that runs it has not returned, and
-// the message still belongs to the run.
-func TestActorInbox_WhatTheBodySendsAsItStartsIsItsRuns(t *testing.T) {
-	own := NewFrame(context.Background())
-	own.task = &taskRec{name: "the actor"}
-	in := newInbox(1)
-	s := &servers{}
-	var e *server
-	sent := make(chan struct{})
-	s.start(in.c, true, nil, func(started *server) bool {
-		e = started
-		go func() {
-			ActorInboxPutAfter(own, in, 0, int64(1))
-			close(sent)
-		}()
-		// The body runs on while the start is still under way.
-		time.Sleep(20 * time.Millisecond)
-		e.task = &taskEnd{rec: own.task}
-		return true
-	})
-	<-sent
-	s.endRun(e)
-	if got, _ := takeAll(t, in); len(got) != 0 {
-		t.Errorf("took %v once the run ended, want nothing", got)
-	}
-}
-
-// TestActorInbox_TheCloserClosesTheInbox: the Closer `ActorOwner.serve` takes
+// TestActorInbox_TheCloserClosesTheInbox: the Closer `ConcurrentScope.serve` takes
 // closes this inbox, and so does a drain it was hooked to.
 func TestActorInbox_TheCloserClosesTheInbox(t *testing.T) {
 	in := newInbox(1)
@@ -364,7 +218,7 @@ func TestDeadlock_ATakeAPutAfterFeedsIsNotReported(t *testing.T) {
 		end := MainLine(fr, "the test")
 		defer end()
 		in := newInbox(1)
-		ActorInboxPutAfter(nil, in, Duration(time.Hour), int64(7))
+		ActorInboxPutAfter(in, Duration(time.Hour), int64(7))
 		start := time.Now()
 		var got Value
 		if err := recoverFault(func() { got = ActorInboxTake(fr, in) }); err != nil {
@@ -377,18 +231,4 @@ func TestDeadlock_ATakeAPutAfterFeedsIsNotReported(t *testing.T) {
 			t.Errorf("the take waited %v, want 1h", waited)
 		}
 	})
-}
-
-// TestDeadlock_APutAfterItsRunDroppedFeedsNothing: a message the actor
-// sent itself, dropped as its run ended, no longer feeds the inbox, so a
-// take nothing else can end is reported.
-func TestDeadlock_APutAfterItsRunDroppedFeedsNothing(t *testing.T) {
-	r := startMainLine(t, func(fr *Frame) {
-		in := newInbox(1)
-		s, e := servedBy(fr, in)
-		ActorInboxPutAfter(fr, in, Duration(time.Hour), int64(7))
-		s.endRun(e)
-		ActorInboxTake(fr, in)
-	})
-	wantReport(t, reportOf(t, r.fault(t)), "main waits for a message to its actor")
 }

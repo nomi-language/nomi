@@ -20,27 +20,23 @@ import (
 )
 
 // fnAssertion reports whether the assertion keyword at line:col is inside an
-// ordinary `fn` or a `concurrent` block the checker names as its boundary,
-// where a failure is that activation's `Err(AssertionFailure)`: a
-// `concurrent` body is its own ir.Func, so the failure ends the block as a
-// `try` does and the block's scope exit cancels its in-flight tasks. The
-// classification is the checker's (`assertionBoundary`); a lambda boundary
-// declines rather than being lowered as though the enclosing function were
-// the boundary.
+// ordinary `fn` the checker names as its boundary, where a failure is that
+// activation's `Err(AssertionFailure)`. The classification is the checker's
+// (`assertionBoundary`); a lambda boundary declines rather than being lowered
+// as though the enclosing function were the boundary.
 //
 // Inside a test body's own activation (an arm or block of a region the body
 // binds or returns), the boundary is the case, and a failure ends it as a
 // statement assertion there does.
 func (bl *irScalarBuilder) fnAssertion(line, col int) bool {
 	boundary, ok := bl.g.assertionBoundary(line, col)
-	inBlock := boundary == "concurrent" && bl.tryBoundary == "concurrent"
 	inCase := ok && bl.inTest && bl.parent == nil && isTestBoundary(boundary)
 	inRow := ok && bl.subtestsRow && isSubtestsRowBoundary(boundary)
 	if inCase || inRow {
 		return true
 	}
-	if !ok || bl.inTest || !(strings.HasPrefix(boundary, "fn ") || inBlock) {
-		bl.g.dc.note("an assertion whose boundary is not an ordinary fn, a concurrent block or a test case")
+	if !ok || bl.inTest || !strings.HasPrefix(boundary, "fn ") {
+		bl.g.dc.note("an assertion whose boundary is not an ordinary fn or a test case")
 		return false
 	}
 	return true

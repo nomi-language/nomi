@@ -149,7 +149,7 @@ end
 }
 
 // A std enum's parameter has the variance its payloads give it, as a
-// program's enum's does: an actor's function whose branches hold a
+// program's enum's does: an `Actor.wait` function whose branches hold a
 // narrowed Int and an Int answers one Turn.
 func TestTypeArgumentVariance_AStdEnumConvertsAsItsPayloads(t *testing.T) {
 	src := `import
@@ -160,11 +160,11 @@ func TestTypeArgumentVariance_AStdEnumConvertsAsItsPayloads(t *testing.T) {
 end
 
 fn take?(budget: Actor<Int>) -> Bool
-  took = Actor.get_and_update(budget, fn left ->
+  took = Actor.wait(budget, fn left ->
       if left > 0 then
-          Ready((True, left - 1))
+          Ready({reply: True, new_state: left - 1})
       else
-          Ready((False, left))
+          Ready({reply: False, new_state: left})
       end
   end)
   took == Ok(True)

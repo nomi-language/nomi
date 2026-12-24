@@ -1759,7 +1759,7 @@ func (g *gen) patternBlock(inTest bool) string {
 // callBlock is a statement block of calls placed by name, functions passed
 // as values and the sources std's concurrency functions take: named
 // arguments to the concurrency functions in any order, a named function
-// spawned as a task, and `Task.spawn_all` over each kind of Iter.
+// spawned as a task, and `Task.map` over each kind of Iter.
 func (g *gen) callBlock() string {
 	r := g.call
 	g.cn++
@@ -1844,7 +1844,7 @@ func (g *gen) callBlock() string {
 		sources := []string{fmt.Sprintf("Vector[%d, 2]", n), fmt.Sprintf("Set[%d]", n), fmt.Sprintf("1..=%d", n+1),
 			fmt.Sprintf("[%d] |> Iter.map(fn x: Int -> x + 1)", n), fmt.Sprintf("[%d]", n)}
 		fmt.Fprintf(&out, "fn %s(x: Int) -> Int\nx * 2\nend\n", name("cd"))
-		fmt.Fprintf(&out, "%s = %s |> Task.spawn_all(%s, max_running: %d) |> Iter.to_list()\n",
+		fmt.Fprintf(&out, "%s = %s |> Task.map(%s, max_running: %d) |> Iter.to_list()\n",
 			name("ct"), sources[r.Intn(len(sources))], name("cd"), n+1)
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("ct"))
 	}

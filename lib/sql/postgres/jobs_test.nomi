@@ -10,7 +10,7 @@ import
     std::jobs::testing.{self, Opened}
     std::sql.{self, Conn, Row, Sql}
     std::streams.Stream
-    std::tasks.{ActorOwner, Task}
+    std::tasks.Task
     std::timer
     postgres.{self, Listener, Notification}
 end
@@ -19,11 +19,11 @@ end
 // it, and a store over a pool of connections to it, so tasks that claim at
 // once use connections of their own.
 fn fresh(
-    owner: ActorOwner,
+    scope: ConcurrentScope,
     table: String = "nomi_jobs",
 ) -> Result<(Conn, JobStore, String), sql.Error>
     url = try postgres.scratch()
-    db = postgres.pool(owner, url)
+    db = postgres.pool(scope, url)
     defer on error sql.close_quietly(db)
     try postgres::jobs.install(db, table:)
     Ok((db, try postgres::jobs.store(db, url, table:), url))
@@ -44,8 +44,6 @@ test "the store passes std/jobs/testing's conformance suite"
         end)
 
         assert broken == []
-
-        Ok(Unit)
     end
 end
 
@@ -53,8 +51,6 @@ test "install is idempotent"
     concurrent scope
         (db, _, _) = must fresh(scope)
         assert postgres::jobs.install(db) == Ok(Unit)
-
-        Ok(Unit)
     end
 end
 
@@ -64,8 +60,6 @@ test "a store keeps its jobs in the table it names"
         _ = must jobs.enqueue(store, db, noop, 1)
         assert count(db, Sql"SELECT count(*) AS n FROM other_jobs") == Ok(1)
         assert Result.err?(Conn.query(db, Sql"SELECT count(*) AS n FROM nomi_jobs"))
-
-        Ok(Unit)
     end
 end
 
@@ -84,8 +78,6 @@ test "an enqueue notifies the table's channel at commit, not before"
         after = timer.with_timeout(Duration.seconds(5), fn -> Stream.next(heard))
         assert Result.map(during, Result.err?) == Ok(True)
         assert after == Ok(Some(Ok(Notification{channel: "nomi_jobs", payload: "default"})))
-
-        Ok(Unit)
     end
 end
 
@@ -105,28 +97,26 @@ test "a lost listener the watcher no longer holds leaves its listener connected"
 
         defer Actor.stop(watcher)
 
-        opened = must Actor.get(watcher, fn w ->
+        opened = must Actor.wait(watcher, fn w ->
             case w.listening
-                Some(listening) -> Ready(listening.opened)
+                Some(listening) -> Ready({reply: listening.opened, new_state: w})
                 None            -> Wait
             end
         end)
 
-        _ = must Actor.update(watcher, fn w -> Ready(postgres::jobs.lost(watcher, w, before)))
+        _ = must Actor.update(watcher, fn w -> postgres::jobs.lost(watcher, w, before))
 
-        assert Actor.get(watcher, fn w -> Ready(Option.map(w.listening, fn l -> l.opened)))
+        assert Actor.get(watcher, fn w -> Option.map(w.listening, fn l -> l.opened))
             == Ok(Some(opened))
 
         // The listener still hears an enqueue.
         _ = must jobs.enqueue(store, db, noop, 1)
 
         heard = timer.with_timeout(Duration.seconds(5), fn ->
-            Actor.get(woken, fn n -> if n > 0 then Ready(Unit) else Wait)
+            Actor.wait(woken, fn n -> if n > 0 then Ready({reply: Unit, new_state: n}) else Wait)
         end)
 
         assert heard == Ok(Ok(Unit))
-
-        Ok(Unit)
     end
 end
 
@@ -138,8 +128,6 @@ test "overdue lists jobs no worker has claimed"
         overdue = must postgres::jobs.overdue(db, Duration.minutes(10))
         assert Iter.map(overdue, fn job -> job.id) |> Iter.to_list() == [id.id]
         assert postgres::jobs.overdue(db, Duration.hours(2)) == Ok([])
-
-        Ok(Unit)
     end
 end
 
@@ -166,8 +154,6 @@ test "prune deletes finished jobs older than the retention"
 
         assert JobStore.prune(store) == Ok(1)
         assert count(db, Sql"SELECT count(*) AS n FROM nomi_jobs") == Ok(1)
-
-        Ok(Unit)
     end
 end
 
@@ -191,8 +177,6 @@ test "a failure is kept on the row with its attempt"
         row = must Iter.first(rows)
         assert Row.get<String>(row, "error") == Ok("boom")
         assert Row.get<Int>(row, "attempt") == Ok(1)
-
-        Ok(Unit)
     end
 end
 
@@ -251,8 +235,6 @@ test "a store over a table made from an earlier jobs_schema.sql names what it la
         assert store_error(
             postgres::jobs.store(db, url)
         ) == "database error 42703: postgres::jobs: the jobs table nomi_jobs is older than this version of postgres::jobs and lacks the columns priority, unique_key, unique_until; the index nomi_jobs_unique; the table nomi_jobs_schedules. Call postgres::jobs.install(conn) before postgres::jobs.store, or add lib/sql/postgres's jobs_schema_upgrade.sql to your migrations as a new migration."
-
-        Ok(Unit)
     end
 end
 
@@ -271,8 +253,6 @@ test "a store names the table it names when that table is behind"
         assert store_error(
             postgres::jobs.store(db, url, table: "app_jobs")
         ) == "database error 42703: postgres::jobs: the jobs table app_jobs is older than this version of postgres::jobs and lacks the columns unique_key, unique_until; the index app_jobs_unique; the table app_jobs_schedules. Call postgres::jobs.install(conn) before postgres::jobs.store, or add lib/sql/postgres's jobs_schema_upgrade.sql to your migrations as a new migration, with nomi_jobs replaced by app_jobs."
-
-        Ok(Unit)
     end
 end
 
@@ -285,8 +265,6 @@ test "a store over a missing table says how to create it"
         assert store_error(
             postgres::jobs.store(db, url)
         ) == "database error 42P01: postgres::jobs: the jobs table nomi_jobs does not exist. Call postgres::jobs.install(conn) before postgres::jobs.store, or create it in a migration from lib/sql/postgres's jobs_schema.sql."
-
-        Ok(Unit)
     end
 end
 
@@ -296,8 +274,6 @@ test "a store over a bad table name is an error"
         db = postgres.pool(scope, url)
         defer sql.close_quietly(db)
         assert Result.err?(postgres::jobs.store(db, url, table: "Jobs; DROP"))
-
-        Ok(Unit)
     end
 end
 
@@ -317,8 +293,6 @@ test "install brings a table made from an earlier jobs_schema.sql up to date"
             db,
             Sql"SELECT count(*) AS n FROM pg_indexes WHERE indexname = 'nomi_jobs_due'",
         ) == Ok(0)
-
-        Ok(Unit)
     end
 end
 
@@ -343,8 +317,6 @@ test "install replaces the unique_states column and the unique index over it"
         first = must jobs.enqueue(store, db, noop, 1, unique: Some(unique))
         again = must jobs.enqueue(store, db, noop, 1, unique: Some(unique))
         assert not first.duplicate and again.duplicate
-
-        Ok(Unit)
     end
 end
 
@@ -359,8 +331,6 @@ test "jobs_schema_upgrade.sql as a migration brings an earlier table up to date"
         _ = must jobs.enqueue(store, db, noop, 2, priority: Some(1))
         claimed = must JobStore.claim(store, "w1", ["default"], ["noop"], 2, Duration.minutes(1))
         assert Iter.map(claimed, fn job -> job.args) |> Iter.to_list() == [.Int(2), .Int(1)]
-
-        Ok(Unit)
     end
 end
 
@@ -374,8 +344,6 @@ test "a table made from jobs_schema.sql, then jobs_schema_upgrade.sql, makes a s
         store = must postgres::jobs.store(db, url)
         _ = must jobs.enqueue(store, db, noop, 1)
         assert count(db, Sql"SELECT count(*) AS n FROM nomi_jobs") == Ok(1)
-
-        Ok(Unit)
     end
 end
 
@@ -388,8 +356,6 @@ test "a table made from jobs_schema.sql under another name makes a store of that
         store = must postgres::jobs.store(db, url, table: "app_jobs")
         _ = must jobs.enqueue(store, db, noop, 1)
         assert count(db, Sql"SELECT count(*) AS n FROM app_jobs") == Ok(1)
-
-        Ok(Unit)
     end
 end
 
@@ -416,8 +382,6 @@ test "two schedulers on their own connections enqueue each tick once"
         assert Iter.all_match?(answers, Result.ok?)
         assert count(db, Sql"SELECT count(*) AS n FROM nomi_jobs") == Ok(5)
         assert count(db, Sql"SELECT count(DISTINCT run_at) AS n FROM nomi_jobs") == Ok(5)
-
-        Ok(Unit)
     end
 end
 
@@ -442,8 +406,6 @@ test "a scheduler down across several ticks enqueues one job, for the latest"
         ]
 
         assert JobStore.last_tick(store, "hourly") == Ok(Some(nine() + Duration.hours(3)))
-
-        Ok(Unit)
     end
 end
 
@@ -462,8 +424,6 @@ test "a repeated 01:30 in New York is enqueued once across the fall change"
         assert Iter.map(rows, fn row -> Row.get<Instant>(row, "run_at")) |> Iter.to_list() == [
             Ok(Anchored.to_instant(DateTime"2026-11-01T01:30:00-04:00[America/New_York]")),
         ]
-
-        Ok(Unit)
     end
 end
 
@@ -474,8 +434,6 @@ test "a schedule keeps its ticks in the table the store names"
         _ = must jobs.enqueue_due(store, hourly(), nine() + Duration.hours(1))
         assert count(db, Sql"SELECT count(*) AS n FROM other_jobs_schedules") == Ok(1)
         assert count(db, Sql"SELECT count(*) AS n FROM other_jobs") == Ok(1)
-
-        Ok(Unit)
     end
 end
 
@@ -500,14 +458,12 @@ fn shutdown_program(url: String) -> String
     """
     import
       std::actors.Actor
-      std::actors.Turn.Ready
       std::duration.Duration
       std::io
       std::jobs.{self, Failure, Job, JobStore, Worker}
       std::json.{FromJson, ToJson}
       std::log.Logger
       std::sql.{self, Conn, Row, Sql}
-      std::supervisors.Supervisor
       std::timer
       postgres
     end
@@ -521,7 +477,7 @@ fn shutdown_program(url: String) -> String
 
     fn nap(n: Nap) -> Result<Unit, Failure>
       io.print(n.name)
-      _ = Actor.update(App.napping, fn _ -> Ready(True))
+      _ = Actor.update(App.napping, fn _ -> True)
       timer.sleep(Duration.minutes(10))
       Ok(Unit)
     end
@@ -535,21 +491,22 @@ fn shutdown_program(url: String) -> String
       napping: Actor<Bool>
     end
 
-    fn boot() -> Result<App, String>
-      db = postgres.pool(Supervisor.new(), "${pooled}")
+    fn boot(startup: Startup) -> Result<App, String>
+      scope = Startup.scope(startup)
+      db = postgres.pool(scope, "${pooled}")
       defer on error sql.close_quietly(db)
       store = postgres::jobs.store(db, "${pooled}") |> try Result.map_err(fn e -> "\${e}")
       Ok(App{
         db:,
         store:,
         worker: Worker.new(
+          scope,
           store,
           max_running:      1,
           poll:             Duration.milliseconds(10),
-          shutdown_timeout: Duration.milliseconds(50),
           logger:           Logger.text(io.stdout),
         ),
-        napping: Actor.new(Supervisor.new(), False),
+        napping: Actor.new(scope, False),
       })
     end
 
@@ -563,7 +520,7 @@ fn shutdown_program(url: String) -> String
           Ok([row, ..]) -> Row.get<Int>(row, "n") == Ok(1)
           _             -> False
         end
-      running = claimed and Actor.get(App.napping, fn napping -> Ready(napping)) == Ok(True)
+      running = claimed and Actor.get(App.napping, fn napping -> napping) == Ok(True)
       if running or checks == 0 then return running
       timer.sleep(Duration.milliseconds(10))
       running?(checks - 1)
@@ -589,7 +546,5 @@ test "a job running at shutdown is released through a connection opened during m
 
         assert count(db, Sql"SELECT count(*) AS n FROM nomi_jobs WHERE state = 'available'")
             == Ok(1)
-
-        Ok(Unit)
     end
 end

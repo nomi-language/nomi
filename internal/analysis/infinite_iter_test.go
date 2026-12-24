@@ -203,13 +203,13 @@ func TestInfiniteIter_Accepted(t *testing.T) {
 func TestInfiniteIter_OtherSpellings(t *testing.T) {
 	for _, tc := range []struct{ name, src, want string }{
 		{
-			"Task.spawn_all_ok",
-			"import std::tasks.Task\n\nfn main()\n    _ = Task.spawn_all_ok(Iter.repeat(1), fn x -> if x > 0 then Ok(x) else Err(\"none\"), max_running: 2)\nend\n",
-			infiniteMessage("Task.spawn_all_ok", "Iter.repeat"),
+			"Task.map_ok",
+			"import std::tasks.Task\n\nfn main()\n    _ = Task.map_ok(Iter.repeat(1), fn x -> if x > 0 then Ok(x) else Err(\"none\"), max_running: 2)\nend\n",
+			infiniteMessage("Task.map_ok", "Iter.repeat"),
 		},
 		{
-			"Task.spawn_all keeps the source's end",
-			"import std::tasks.Task\n\nfn main()\n    _ = Iter.repeat(1) |> Task.spawn_all(fn x -> x * 2, max_running: 2) |> Iter.to_list()\nend\n",
+			"Task.map keeps the source's end",
+			"import std::tasks.Task\n\nfn main()\n    _ = Iter.repeat(1) |> Task.map(fn x -> x * 2, max_running: 2) |> Iter.to_list()\nend\n",
 			infiniteMessage("Iter.to_list", "Iter.repeat"),
 		},
 		{

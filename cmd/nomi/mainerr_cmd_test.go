@@ -161,7 +161,7 @@ fn port(text: String) -> Result<Int, String>
   end
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
   defer io.print("first registered, last run")
   defer io.print("last registered, first run")
   p = try port("")
@@ -186,7 +186,7 @@ impl Display for Missing
   end
 end
 
-fn boot() -> Result<App, Missing>
+fn boot(_startup: Startup) -> Result<App, Missing>
   Err(Missing{key: "PORT"})
 end
 
@@ -202,7 +202,7 @@ struct Missing
   key: String
 end
 
-fn boot() -> Result<App, Missing>
+fn boot(_startup: Startup) -> Result<App, Missing>
   Err(Missing{key: "PORT"})
 end
 

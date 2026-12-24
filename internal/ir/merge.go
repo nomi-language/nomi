@@ -134,7 +134,7 @@ func Parts(m *Module) (map[string][32]byte, error) {
 		}
 		out["test "+t.name] = sha256.Sum256(data)
 	}
-	named("boot", m.boot, m.mainFailure, m.bootFailure.Boot, m.bootFailure.Render)
+	named("boot", m.boot, m.mainFailure, m.bootDecl.Boot, m.bootDecl.Render)
 	for _, s := range m.testBoots {
 		named("test boot "+symKey(s), s)
 	}

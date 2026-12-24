@@ -175,7 +175,7 @@ func loadOrderFingerprint(dir, src string) string {
 	o := runInput(dir, src)
 	if o.once {
 		// A clock, randomness or concurrency: its transcript is its own
-		// to vary (a supervisor's jittered retry delay), so only the
+		// to vary, so only the
 		// outcome's class is compared.
 		fmt.Fprintf(&b, "run: %s, nondeterministic\n", o.class)
 		return b.String()

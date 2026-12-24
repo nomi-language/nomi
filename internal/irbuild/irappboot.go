@@ -14,8 +14,9 @@ import (
 // value.
 //
 // irBootRetain builds an entry file's boot as an ordinary `ir.Func` taking
-// a Startup and answering its declared `Result<App, E>`: an `Ok` publishes the app, and an `Err` is rendered by the boot's
-// `boot failure` function (mainfailure.go) and fails the run or the case;
+// its Startup and answering its declared `Result<App, E>`: an `Ok` publishes
+// the app, and an `Err` is rendered by the boot's `boot failure` function
+// (mainfailure.go) and fails the run or the case;
 // `irbuild.go` records the entry unit's boot on its module with `ir.Module.SetBoot`,
 // retained or not, so a VM can refuse a program whose boot it cannot run.
 //
@@ -48,7 +49,7 @@ func irDynamicKind(k kind) bool {
 }
 
 // irBootStructKind is a boot result declaration: a struct whose fields hold
-// retained values, including task handles and supervisors, an interface's
+// retained values, including task handles and scopes, an interface's
 // existential, or a function value
 // (irAppFieldKind).
 func irBootStructKind(d *typeDef) bool {
@@ -353,7 +354,7 @@ func (g *gen) irBootRetain(fd *ast.FuncDef) {
 	defer func() { g.irBoot, g.result = previous, previousResult }()
 	g.irBodyObserve(irBodyModuleFn, true)
 	g.irScalarLower(fd, sig, sh, result)
-	g.irBuildBootFailure(fd, errK)
+	g.irDeclareBoot(fd, errK)
 }
 
 // irBootResultParts splits a boot's declared result, `Result<App, E>`, into

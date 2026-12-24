@@ -247,7 +247,7 @@ end
 	exited(t, cmd, 0, stderr)
 }
 
-// SIGTERM is shutdown's: a supervised task blocked on a signal stream
+// SIGTERM is shutdown's: a background task blocked on a signal stream
 // ends when the drain ends the stream, boot's cleanup runs, and the
 // program exits with 128 plus SIGTERM's number, as it does without a
 // stream.
@@ -257,18 +257,17 @@ func TestSignals_SIGTERMDrainsATaskBlockedOnAStream(t *testing.T) {
     std::io
     std::signals.{self, Signal}
     std::streams.Stream
-    std::supervisors.TaskPool
     std::tasks.Task
     std::timer
 end
 
 struct App
-    work: TaskPool
+    work: ConcurrentScope
 end
 
-fn boot(_startup: Startup) -> Result<App, String>
+fn boot(startup: Startup) -> Result<App, String>
     defer io.print("cleanup")
-    Ok(App{work: TaskPool.new(max_running: 1)})
+    Ok(App{work: Startup.scope(startup)})
 end
 
 fn wait() -> Unit
@@ -296,7 +295,7 @@ end
 }
 
 // A SIGHUP that arrives while SIGTERM's drain runs is dropped, in a program
-// that streams Hangup under a supervisor: the drain ends the stream and
+// that streams Hangup on a scope: the drain ends the stream and
 // keeps the signal caught, so the program still exits with SIGTERM's
 // status.
 func TestSignals_ASIGHUPDuringTheDrainIsDropped(t *testing.T) {
@@ -304,20 +303,19 @@ func TestSignals_ASIGHUPDuringTheDrainIsDropped(t *testing.T) {
     std::duration.Duration
     std::io
     std::signals.{self, Signal}
-    std::supervisors.{Supervisor, TaskPool}
     std::tasks.Task
     std::timer
 end
 
 struct App
-    streams: Supervisor
-    work:    TaskPool
+    streams: ConcurrentScope
+    work:    ConcurrentScope
 end
 
-fn boot(_startup: Startup) -> Result<App, String>
+fn boot(startup: Startup) -> Result<App, String>
     Ok(App{
-        streams: Supervisor.new(),
-        work:    TaskPool.new(max_running: 2, shutdown_timeout: Duration.seconds(2)),
+        streams: Startup.scope(startup),
+        work:    Startup.scope(startup),
     })
 end
 
@@ -330,7 +328,7 @@ end
 `)
 	next("ready")
 	send(t, cmd, syscall.SIGTERM)
-	// The sleeping task holds the drain for its two-second budget.
+	// The sleeping task holds the drain for its five seconds.
 	time.Sleep(500 * time.Millisecond)
 	send(t, cmd, syscall.SIGHUP)
 	exited(t, cmd, 128+int(syscall.SIGTERM), stderr)

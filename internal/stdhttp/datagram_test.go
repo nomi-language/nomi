@@ -35,17 +35,16 @@ import std::fs
 import std::instant.Instant
 import std::io.{self, Reader, Writer}
 import std::net.{self, Connection, Error}
-import std::supervisors.TaskPool
 import std::tasks.Task
 import std::timer
 import std::udp.{self, Address, Socket}
 
 struct App
-    work: TaskPool
+    work: ConcurrentScope
 end
 
-fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{work: TaskPool.new(max_running: 8)})
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{work: Startup.scope(startup)})
 end
 
 fn answer(socket: Socket, data: Bytes, from: Address) -> Unit

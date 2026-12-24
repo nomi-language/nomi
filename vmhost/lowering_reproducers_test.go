@@ -1044,16 +1044,15 @@ end
 		name: "gapTaskSpawnNamedArg",
 		src: `import
     std::io
-    std::supervisors.TaskPool
     std::tasks.Task
 end
 
 struct App
-    work: TaskPool
+    work: ConcurrentScope
 end
 
-fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{work: TaskPool.new(2)})
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{work: Startup.scope(startup)})
 end
 
 fn main()
@@ -1079,7 +1078,7 @@ end
 `,
 	},
 	{
-		name: "gapTaskSpawnAllVector",
+		name: "gapTaskMapVector",
 		src: `import
     std::io
     std::tasks.Task
@@ -1093,7 +1092,7 @@ fn main()
     xs =
         [1, 2, 3]
         |> Iter.to_vector()
-        |> Task.spawn_all(double, max_running: 2)
+        |> Task.map(double, max_running: 2)
         |> Iter.to_list()
 
     io.inspect(xs)

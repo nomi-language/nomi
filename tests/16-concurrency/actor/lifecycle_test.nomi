@@ -2,17 +2,16 @@
 // value it ends with.
 import
     std::actors.{self, Actor}
-    std::actors.Turn.Ready
     std::duration.Duration
     std::instant.Monotonic
-    std::tasks.{ActorOwner, Outcome, Task}
+    std::tasks.{Outcome, Task}
     std::testing.Clock
     std::timer
     counter.{self, App}
 end
 
 fn report(to: Actor<List<Int>>, sum: Int) -> Unit
-    _ = Actor.update(to, fn list -> Ready([..list, sum]))
+    _ = Actor.update(to, fn list -> [..list, sum])
 end
 
 // Reports `sum` once `wait` has passed.
@@ -21,8 +20,8 @@ fn report_after(to: Actor<List<Int>>, wait: Duration, sum: Int) -> Unit
     report(to, sum)
 end
 
-fn keep(owner: ActorOwner) -> ActorOwner
-    owner
+fn keep(scope: ConcurrentScope) -> ConcurrentScope
+    scope
 end
 
 group "an actor's start and end"
@@ -48,7 +47,7 @@ group "an actor's start and end"
                     _ = Actor.send(total, fn sum -> sum + 7)
                 end
 
-                (Monotonic.elapsed(start), Actor.get(closed, fn sums -> Ready(sums)))
+                (Monotonic.elapsed(start), Actor.get(closed, fn sums -> sums))
             end
 
         assert ended == Duration.seconds(1)
@@ -65,14 +64,14 @@ group "an actor's start and end"
                 // The actor ends while the block's body still runs: a sleep
                 // ends once every task waits.
                 timer.sleep(Duration.milliseconds(1))
-                (Actor.get(closed, fn sums -> Ready(sums)), Actor.send(total, fn sum -> sum + 4))
+                (Actor.get(closed, fn sums -> sums), Actor.send(total, fn sum -> sum + 4))
             end
 
         assert seen == Ok([3])
         assert late == Err(actors.Error.Stopped)
     end
 
-    test "a sent change that traps ends a block's actor without on_stop"
+    test "a sent change that traps ends neither a block's actor nor the block"
         (outcome, closed) =
             concurrent scope
                 closed = Actor.new(scope, [])
@@ -85,14 +84,15 @@ group "an actor's start and end"
                     end
                 end)
 
-                (Task.outcome(work), Actor.get(closed, fn sums -> Ready(sums)))
+                (Task.outcome(work), Actor.get(closed, fn sums -> sums))
             end
 
-        assert Outcome.Failed(_) = outcome
-        assert closed == Ok([])
+        assert outcome is Outcome.Completed(_)
+        // on_stop gets the state from before the trapped change.
+        assert closed == Ok([1])
     end
 
-    test "an actor on an owner that has ended never starts, and on_stop never runs"
+    test "an actor on a scope that has ended never starts, and on_stop never runs"
         kept =
             concurrent scope
                 keep(scope)
@@ -102,14 +102,14 @@ group "an actor's start and end"
             concurrent outer
                 closed = Actor.new(outer, [])
                 total = Actor.new(kept, 0, on_stop: fn sum -> report(closed, sum))
-                (Actor.send(total, fn sum -> sum + 1), Actor.get(closed, fn sums -> Ready(sums)))
+                (Actor.send(total, fn sum -> sum + 1), Actor.get(closed, fn sums -> sums))
             end
 
         assert sent == Err(actors.Error.Stopped)
         assert closed == Ok([])
     end
 
-    test "a trap in on_stop is a trap of the actor's task"
+    test "a trap in on_stop does not fail the block"
         (outcome, closed) =
             concurrent scope
                 closed = Actor.new(scope, [])
@@ -129,14 +129,14 @@ group "an actor's start and end"
                     end
                 end)
 
-                (Task.outcome(work), Actor.get(closed, fn sums -> Ready(sums)))
+                (Task.outcome(work), Actor.get(closed, fn sums -> sums))
             end
 
         assert closed == Ok([5])
-        assert Outcome.Failed(_) = outcome
+        assert outcome is Outcome.Completed(_)
     end
 
-    test "a trap in on_start ends the task before any change"
+    test "an actor whose on_start traps runs on with its initial state"
         (outcome, answer) =
             concurrent scope
                 answered = Actor.new(scope, None)
@@ -151,34 +151,32 @@ group "an actor's start and end"
                             end,
                         )
 
-                        got = Actor.get(counter, fn n -> Ready(n))
-                        _ = Actor.update(answered, fn _ -> Ready(Some(got)))
+                        got = Actor.get(counter, fn n -> n)
+                        _ = Actor.update(answered, fn _ -> Some(got))
                     end
                 end)
 
-                (Task.outcome(work), Actor.get(answered, fn got -> Ready(got)))
+                (Task.outcome(work), Actor.get(answered, fn got -> got))
             end
 
-        assert Outcome.Failed(_) = outcome
-        assert answer == Ok(Some(Err(actors.Error.Stopped)))
+        assert outcome is Outcome.Completed(_)
+        assert answer == Ok(Some(Ok(0)))
     end
 end
 
-group "an actor its supervisor restarts"
+group "an actor on the program's scope"
     clock Clock.Virtual
 
-    boot counter.boot()
+    boot counter.boot(Startup.new())
 
-    test "on_stop runs once, at the end of the last start"
+    test "on_stop runs once, after a change that trapped"
         _ = Actor.send(App.reporting, fn n -> n + 3)
-        // The trap ends this start without on_stop, and the supervisor
-        // starts the actor again from 3.
         counter.crash(App.reporting)
         _ = Actor.send(App.reporting, fn n -> n + 4)
         Actor.stop(App.reporting)
 
-        // A minute is long past the end of the last start.
-        timer.sleep(Duration.minutes(1))
-        assert Actor.get(App.stops, fn counts -> Ready(counts)) == Ok([7])
+        // A sleep ends once every task waits, so the actor has stopped.
+        timer.sleep(Duration.milliseconds(1))
+        assert Actor.get(App.stops, fn counts -> counts) == Ok([7])
     end
 end

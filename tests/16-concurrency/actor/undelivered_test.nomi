@@ -4,7 +4,6 @@
 // however its callers stop.
 import
     std::actors.{self, Actor}
-    std::actors.Turn.Ready
     std::duration.Duration
     std::tasks.{Outcome, Task}
     std::testing.Clock
@@ -16,7 +15,7 @@ end
 fn borrow(pool: Actor<Int>, wait: Duration = Duration.seconds(0)) -> Result<Int, actors.Error>
     Actor.get_and_update(pool, on_undelivered: give_back, fn lent ->
         timer.sleep(wait)
-        Ready((lent + 1, lent + 1))
+        {reply: lent + 1, new_state: lent + 1}
     end)
 end
 
@@ -29,7 +28,7 @@ fn return_item(pool: Actor<Int>, _item: Int) -> Unit
 end
 
 fn lent(pool: Actor<Int>) -> Result<Int, actors.Error>
-    Actor.get(pool, fn n -> Ready(n))
+    Actor.get(pool, fn n -> n)
 end
 
 // Borrows from a pool that lends at one second, cancels the caller at

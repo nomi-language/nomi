@@ -30,7 +30,6 @@ func analyzeConcurrentRaw(src string) []analysis.TypeError {
 	var errs []analysis.TypeError
 	errs = append(errs, analysis.BuildTypes(fa, nodes)...)
 	errs = append(errs, analysis.CheckTypes(fa, nodes)...)
-	errs = append(errs, analysis.CheckBootScope(fa, nodes)...)
 	errs = append(errs, analysis.CheckTaskLifetime(fa, nodes)...)
 	return errs
 }
@@ -145,9 +144,9 @@ end`)
 // std's Task imported as `Job` starts a task whose handle is held to rule
 // 2, and a program's own `Task` does not.
 func TestConcurrentScope_SpawnIsStdsByDeclaration(t *testing.T) {
-	errs := analyzeConcurrentRaw(`import std::tasks.{Scope, Task as Job}
+	errs := analyzeConcurrentRaw(`import std::tasks.Task as Job
 
-fn start(scope: Scope) -> Unit
+fn start(scope: ConcurrentScope) -> Unit
   t = Job.spawn(scope, fn -> 42)
   _ = Job.inspect(t)
 end`)
@@ -170,18 +169,18 @@ end`)
 
 // A function that takes a block's scope starts tasks on it and settles the
 // handles it binds before it returns; called in a block, or passed the
-// scope as a TaskOwner, it is accepted.
+// scope, it is accepted.
 func TestConcurrentScope_AHelperTakingTheScopeSpawns_OK(t *testing.T) {
-	src := `import std::tasks.{Scope, Task, TaskOwner}
+	src := `import std::tasks.Task
 
-fn both(scope: Scope) -> Int
+fn both(scope: ConcurrentScope) -> Int
   a = Task.spawn(scope, fn -> 1)
   b = Task.spawn(scope, fn -> 2)
   Task.await(a) + Task.await(b)
 end
 
-fn later(owner: TaskOwner) -> Unit
-  _ = Task.spawn(owner, fn -> Unit)
+fn later(scope: ConcurrentScope) -> Unit
+  _ = Task.spawn(scope, fn -> Unit)
 end
 
 fn main()
@@ -197,28 +196,28 @@ end`
 // handedOn is a program whose helpers return handles, plain, bound and in
 // a tuple, and one that puts a handle in a struct; main binds their
 // results and does USE.
-const handedOn = `import std::tasks.{Scope, Task}
+const handedOn = `import std::tasks.Task
 
 struct Held
   task: Task<Int>
 end
 
-fn start(scope: Scope) -> Task<Int>
+fn start(scope: ConcurrentScope) -> Task<Int>
   Task.spawn(scope, fn -> 1)
 end
 
-fn handed(scope: Scope, first: Bool) -> Task<Int>
+fn handed(scope: ConcurrentScope, first: Bool) -> Task<Int>
   t = Task.spawn(scope, fn -> 2)
   if first then t else t
 end
 
-fn pair(scope: Scope) -> (Task<Int>, List<Task<Int>>)
+fn pair(scope: ConcurrentScope) -> (Task<Int>, List<Task<Int>>)
   a = Task.spawn(scope, fn -> 3)
   hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> n)) |> Iter.to_list()
   (a, hs)
 end
 
-fn held(scope: Scope) -> Held
+fn held(scope: ConcurrentScope) -> Held
   h = Task.spawn(scope, fn -> 4)
   Held{task: h}
 end
@@ -267,13 +266,13 @@ func TestConcurrentScope_AHandleFromAHelperIsTheCallersToSettle(t *testing.T) {
 // A handle from a helper discarded with `_` is rule 2's error, which names
 // the helper.
 func TestConcurrentScope_ADiscardedHandleFromAHelperIsRejected(t *testing.T) {
-	src := `import std::tasks.{Scope, Task}
+	src := `import std::tasks.Task
 
-fn start(scope: Scope) -> Task<Int>
+fn start(scope: ConcurrentScope) -> Task<Int>
   Task.spawn(scope, fn -> 1)
 end
 
-fn both(scope: Scope) -> (Task<Int>, Task<Int>)
+fn both(scope: ConcurrentScope) -> (Task<Int>, Task<Int>)
   (start(scope), start(scope))
 end
 
@@ -287,9 +286,9 @@ end`
 	errs := analyzeConcurrentRaw(src)
 	expectErrors(t, errs,
 		"13:5 a task from `start` is awaited or canceled, and `_ =` discards its handle; "+
-			"await it, or start a task nobody awaits with `_ = Task.spawn(owner, body)`, whose body returns `Unit`",
+			"await it, or start a task nobody awaits with `_ = Task.spawn(scope, body)`, whose body returns `Unit`",
 		"14:9 a task from `both` is awaited or canceled, and `_` discards its handle; "+
-			"await it, or start a task nobody awaits with `_ = Task.spawn(owner, body)`, whose body returns `Unit`")
+			"await it, or start a task nobody awaits with `_ = Task.spawn(scope, body)`, whose body returns `Unit`")
 	for _, e := range errs {
 		if e.Code != analysis.TaskNotSettledCode {
 			t.Fatalf("code %q", e.Code)
@@ -301,9 +300,9 @@ end`
 // returns a value, whose message points to awaiting it or to a body that
 // returns Unit. A body that returns Unit is a task the block waits for.
 func TestConcurrentScope_ADiscardedSpawnOfAValueIsRefused(t *testing.T) {
-	src := `import std::tasks.{Scope, Task}
+	src := `import std::tasks.Task
 
-fn start(scope: Scope) -> Unit
+fn start(scope: ConcurrentScope) -> Unit
   _ = Task.spawn(scope, fn -> 1)
 end`
 	errs := analyzeConcurrentRaw(src)
@@ -312,27 +311,28 @@ end`
 	if errs[0].Code != analysis.TaskNotSettledCode {
 		t.Fatalf("code %q", errs[0].Code)
 	}
-	expectAccepted(t, analyzeConcurrentRaw(`import std::tasks.{Scope, Task}
+	expectAccepted(t, analyzeConcurrentRaw(`import std::tasks.Task
 
-fn start(scope: Scope) -> Unit
+fn start(scope: ConcurrentScope) -> Unit
   _ = Task.spawn(scope, fn -> Unit)
 end`))
 }
 
-// A Task or a Scope held in a struct, a tuple or a list that leaves its
-// block is rejected by its type, whatever expression makes it.
-func TestConcurrentScope_AnOwnedValueLeavingInsideAValueIsRejectedByType(t *testing.T) {
-	src := `import std::tasks.{Scope, Task}
+// A Task held in a struct, a tuple or a list that leaves its block is
+// rejected by its type, whatever expression makes it. A `ConcurrentScope`'s type does
+// not say whose it is, so one a call answers inside a value is not.
+func TestConcurrentScope_ATaskLeavingInsideAValueIsRejectedByType(t *testing.T) {
+	src := `import std::tasks.Task
 
 struct Held
   task: Task<Int>
 end
 
-fn hold(scope: Scope) -> Held
+fn hold(scope: ConcurrentScope) -> Held
   Held{task: Task.spawn(scope, fn -> 1)}
 end
 
-fn keep(scope: Scope) -> List<Scope>
+fn keep(scope: ConcurrentScope) -> List<ConcurrentScope>
   [scope]
 end
 
@@ -356,7 +356,6 @@ end`
 	}
 	want := []string{
 		"18:11 Task<T> cannot escape its enclosing concurrent block",
-		"23:11 Scope cannot escape its enclosing concurrent block",
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("got %q, want %q", got, want)

@@ -24,7 +24,6 @@ import
     std::io
     std::jobs.{self, Failure, Job, JobStore, Worker}
     std::sql.{self, Conn, Sql}
-    std::supervisors.Supervisor
     std::timer
     sqlite
 end
@@ -35,14 +34,14 @@ struct App
     worker: Worker
 end
 
-fn boot() -> Result<App, sql.Error>
-    owner = Supervisor.new()
-    db = try sqlite.memory(owner)
+fn boot(startup: Startup) -> Result<App, sql.Error>
+    scope = Startup.scope(startup)
+    db = try sqlite.memory(scope)
     defer sql.close_quietly(db)
     try sqlite::jobs.install(db)
     _ = try Conn.exec(db, Sql"CREATE TABLE orders (item TEXT, price INTEGER CHECK (price > 0))")
-    store = try sqlite::jobs.store(owner, db)
-    Ok(App{db:, store:, worker: Worker.new(store, max_running: 2)})
+    store = try sqlite::jobs.store(scope, db)
+    Ok(App{db:, store:, worker: Worker.new(scope, store, max_running: 2)})
 end
 
 once receipt_job = Job.new("receipt", send_receipt)
@@ -69,7 +68,8 @@ fn main()
 
     must place_order("tea", 4)
 
-    // Give the worker time to send the receipt before the program ends.
+    // A real program keeps running. This one waits a moment, so that the
+    // worker can run the job before `main` returns.
     timer.sleep(Duration.milliseconds(200))
 end
 
@@ -82,14 +82,18 @@ entry_points = ["main"]
 sqlite = { dir = "tour_packages/sqlite" }
 ```
 <!-- expect
-dbg line 47: place_order("cake", -1) = Err(Constraint{kind: Check, name: "orders_price_check", table: Some("orders"), column: Some("price")})
+dbg line 46: place_order("cake", -1) = Err(Constraint{kind: Check, name: "orders_price_check", table: Some("orders"), column: Some("price")})
 sending the receipt for tea
 -->
+
+`boot` passes the program's scope to the database, the job store and the
+worker. Each of them starts tasks that run as long as the program does
+([Background Work](/background-work/)).
 
 The cake order enqueues its job first, and then the database refuses the
 price. The transaction rolls back and takes the job with it, so only the
 tea's receipt is sent. To keep jobs across a crash, open a file with
-`sqlite.open(owner, "app.db")` instead of `sqlite.memory(owner)`.
+`sqlite.open(scope, "app.db")` instead of `sqlite.memory(scope)`.
 
 In your own project, add the SQLite package, which has the driver and the job
 store:
@@ -104,6 +108,10 @@ store with `postgres::jobs.store(db, url)`. The manuals for
 and
 [Postgres](https://github.com/nomi-language/nomi/blob/main/lib/sql/postgres/JOBS.md)
 say how to create the tables in a migration, and what else each store does.
+
+When the program shuts down, the worker takes no more jobs, and the ones it
+is running get five seconds to finish. A job that doesn't finish stays in the
+database and runs after the program starts again.
 
 A job may run twice: the program can die after the receipt is sent and before
 the job is marked done. So write a handler that is safe to run again, such as
@@ -139,8 +147,7 @@ test "a receipt job runs once it is enqueued"
         store = Memory.new(scope)
         _ = must jobs.enqueue(store, Fake.new(scope), receipt_job, 42)
         ran = testing.run_queued(store, [receipt_job])
-        assert ran |> Iter.map(fn run -> run.answer) |> Iter.to_list() == [Ok(Unit)]
-        Ok(Unit)
+        assert ran |> Iter.map(fn run -> run.outcome) |> Iter.to_list() == [Ok(Unit)]
     end
 end
 ```

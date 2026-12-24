@@ -46,7 +46,7 @@ struct App
   port: Int
 end
 
-fn boot() -> Result<App, Exit>
+fn boot(_startup: Startup) -> Result<App, Exit>
   defer io.print("cleanup")
   Err(Exit{code: 5, message: "no port"})
 end

@@ -646,4 +646,5 @@ the program, and `Locale.load` returns `Ok(Unit)` at once.
 `web_embedded` under `[i18n]` names the locales to put in `app.wasm`
 ([Locales in the browser](/tooling/building/#locales-in-the-browser)).
 
-[Files](/files/) is next. It reads and writes files.
+[Input & Output](/input-and-output/) is next. It prints, reads input and
+sets the exit status.

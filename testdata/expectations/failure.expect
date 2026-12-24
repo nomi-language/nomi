@@ -597,7 +597,7 @@ T
 C infinite_iter_traps.nomi
 E 1
 N 34
-H ef4053438d61def89271bbca84f5042ab61156573ce98c2acc033ec735d9e4b2
+H f76d064b52089878b8c8c852ecd88b803e03f824d09b6974b7c555a304976b73
 T ok <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: a user source that says it is infinite
 T FAIL <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: to_list of repeat
 T   line 46: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
@@ -651,9 +651,9 @@ T FAIL <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: String.join
 T   line 151: `String.join` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T FAIL <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: Result.partition
 T   line 156: `Result.partition` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: Task.spawn_all_ok
-T   line 160: `Task.spawn_all_ok` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: Task.spawn_all
+T FAIL <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: Task.map_ok
+T   line 160: `Task.map_ok` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T FAIL <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: Task.map
 T   line 172: `Iter.to_list` of an infinite iterator (`Spawned`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T FAIL <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: through adapters that keep it infinite
 T   line 187: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
@@ -1211,12 +1211,12 @@ T
 C tests_group_boot_failure.nomi
 E 1
 N 2
-H 3535e0cf5f8762e549c95a900f81a9c5384fd91ef8f82e6a1cf6d8e556e68603
+H 2e7ed628fb0c6a6b888b540e38ab282129c3b262a848220203c8b90d1f186941
 T FAIL <root>/internal/irbuild/testdata/tests_group_boot_failure.nomi :: a boot that fails / never runs its body
 T   second cleanup
 T   first cleanup
 T   line 23: test returned early
-T     boot boot()
+T     boot boot(Startup.new())
 T     returned:
 T       Err("no name was passed")
 T ok <root>/internal/irbuild/testdata/tests_group_boot_failure.nomi :: a boot that works / reads the app

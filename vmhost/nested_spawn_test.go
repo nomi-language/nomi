@@ -16,20 +16,20 @@ import (
 // A helper called from a task body spawns, and the task awaits what it spawned.
 func TestNestedSpawn_AwaitedByTheTaskThatSpawnedIt(t *testing.T) {
 	src := `
-import std::tasks.{Scope, Task}
+import std::tasks.Task
 import std::io
 
 fn square(n: Int) -> Int
   n * n
 end
 
-fn sum_of_squares(scope: Scope, a: Int, b: Int) -> Int
+fn sum_of_squares(scope: ConcurrentScope, a: Int, b: Int) -> Int
   x = Task.spawn(scope, fn -> square(a))
   y = Task.spawn(scope, fn -> square(b))
   Task.await(x) + Task.await(y)
 end
 
-fn deeper(scope: Scope, n: Int) -> Int
+fn deeper(scope: ConcurrentScope, n: Int) -> Int
   t = Task.spawn(scope, fn -> sum_of_squares(scope, n, n + 1))
   Task.await(t)
 end
@@ -52,7 +52,7 @@ end
 // before the block's value.
 func TestNestedSpawn_UnawaitedIsWaitedForAtBlockEnd(t *testing.T) {
 	src := `
-import std::tasks.{Scope, Task}
+import std::tasks.Task
 import std::duration.Duration
 import std::io
 import std::timer
@@ -62,7 +62,7 @@ fn background() -> Unit
   io.print("background finished")
 end
 
-fn start(scope: Scope) -> Int
+fn start(scope: ConcurrentScope) -> Int
   _ = Task.spawn(scope, fn -> background())
   1
 end
@@ -79,11 +79,12 @@ end
 	assertVirtualized(t, elapsed, "an unawaited nested task waited for at block end")
 }
 
-// A nested task's failure fails the task that awaits it, which fails the
-// block, and the block's other tasks are canceled.
+// A nested task's failure fails the task that awaits it, whose Err a
+// `try` in the block returns from the function once the block's other tasks
+// are canceled.
 func TestNestedSpawn_FailurePropagatesToTheBlock(t *testing.T) {
 	src := `
-import std::tasks.{Scope, Task}
+import std::tasks.Task
 import std::duration.Duration
 import std::io
 import std::timer
@@ -97,19 +98,22 @@ fn slow() -> Result<Int, String>
   Ok(0)
 end
 
-fn outer(scope: Scope) -> Result<Int, String>
+fn outer(scope: ConcurrentScope) -> Result<Int, String>
   inner = Task.spawn(scope, fn -> fast_fail())
   Ok(try Task.await(inner))
 end
 
-fn main() -> Unit
-  outcome: Result<Int, String> = concurrent scope
+fn both() -> Result<Int, String>
+  concurrent scope
     parent = Task.spawn(scope, fn -> outer(scope))
     sibling = Task.spawn(scope, fn -> slow())
     first = try Task.await(parent)
     Ok(first + try Task.await(sibling))
   end
-  case outcome
+end
+
+fn main() -> Unit
+  case both()
     Ok(v) -> io.print("ok:" + Display.to_string(v))
     Err(e) -> io.print("err:" + e)
   end
@@ -123,13 +127,13 @@ end
 // task fails the program with the trap's text.
 func TestNestedSpawn_TrapFailsTheAwaiter(t *testing.T) {
 	src := `
-import std::tasks.{Scope, Task}
+import std::tasks.Task
 
 fn divide(n: Int) -> Int
   100 / must NonZeroInt.option_from(n)
 end
 
-fn outer(scope: Scope) -> Int
+fn outer(scope: ConcurrentScope) -> Int
   inner = Task.spawn(scope, fn -> divide(0))
   Task.await(inner)
 end
@@ -157,7 +161,7 @@ end
 // block, is canceled and waited for when the block exits.
 func TestNestedSpawn_CancelingTheParent(t *testing.T) {
 	src := `
-import std::tasks.{Scope, Task}
+import std::tasks.Task
 import std::duration.Duration
 import std::io
 import std::timer
@@ -168,7 +172,7 @@ fn slow() -> Int
   0
 end
 
-fn outer(scope: Scope) -> Int
+fn outer(scope: ConcurrentScope) -> Int
   inner = Task.spawn(scope, fn -> slow())
   Task.await(inner)
 end

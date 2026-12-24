@@ -39,12 +39,8 @@ type Machine struct {
 	boot *ir.Symbol
 	// testBoots are the `group` boots the program's modules record.
 	testBoots map[*ir.Symbol]bool
-	// bootFailures are the `boot failure` renderers the modules record, by
-	// the entry boot whose `Err` payload each renders.
-	bootFailures map[*ir.Symbol]*ir.Symbol
-	// bootExits are the entry boots whose error type is std/process's Exit
-	// (ir.BootFailure.Exit).
-	bootExits map[*ir.Symbol]bool
+	// bootDecls are the entry boots the program's modules declare.
+	bootDecls map[*ir.Symbol]ir.BootDecl
 	// dispatch is every module's dispatch entries: by interface method, the
 	// implementing body for each declared type name a value carries.
 	dispatch map[*ir.Symbol]map[string]*ir.Symbol
@@ -245,7 +241,7 @@ func (m *Machine) WithHostEnv(env map[string]string) *Machine {
 }
 
 // WithErrorOutput sets the program's standard error, where `io.eprint`,
-// `io.ewrite` and the runtime's own diagnostics (a supervised task's failure
+// `io.ewrite` and the runtime's own diagnostics (a background task's failure
 // report) go, instead of os.Stderr. A host that captures a program's error
 // stream passes it here. Writes to it are serialized as writes to the output
 // are, so two tasks never split a line.
@@ -476,28 +472,27 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		}
 	}
 	m.hosts = map[string]intrinsic{
-		"Result.map_err":            {fn: resultMapErrHost, pure: true},
-		"Option.to_result":          {fn: optionToResultHost, pure: true},
-		"concurrent":                {fn: concurrentHost, world: inside, held: true},
-		"Task.spawn":                {fn: taskSpawnHost("Task.spawn", spawnTask), world: outside, std: "tasks"},
-		"Task.spawn_with_timeout":   {fn: taskSpawnHost("Task.spawn_with_timeout", spawnWithTimeout), world: outside, std: "tasks"},
-		"Task.await":                {fn: taskHost("Task.await"), world: inside, held: true},
-		"Task.cancel":               {fn: taskHost("Task.cancel"), world: inside, held: true},
-		"Task.outcome":              {fn: taskHost("Task.outcome"), world: inside, held: true},
-		"Task.ended_within?":        {fn: taskEndedWithinHost, world: outside, std: "tasks"},
-		"Slot.run":                  {fn: slotRunHost, world: inside, held: true},
-		taskStartName:               {fn: taskSpawnHost("Task.spawn", spawnStarted), world: outside, std: "tasks", written: "Task.spawn"},
-		"Scope.start_serving?":      {fn: scopeStartServingHost, world: outside, std: "tasks"},
-		"TaskPool.spawn_with_end":   {fn: poolSpawnHost, world: outside, std: "supervisors"},
-		"Supervisor.start_serving?": {fn: supervisorStartServingHost, world: outside, std: "supervisors"},
-		"Closer.start_serving?":     {fn: closerStartServingHost, world: outside, std: "tasks"},
-		"Option.with_default":       {fn: withDefaultHost("Some"), pure: true, defaults: true},
-		"Result.with_default":       {fn: withDefaultHost("Ok"), pure: true, defaults: true},
-		"List.first":                {fn: listHost("List.first"), pure: true},
-		"List.tail":                 {fn: listHost("List.tail"), pure: true},
-		"List.concat":               {fn: listHost("List.concat"), pure: true},
-		"List.contains?":            {fn: listContainsHost, pure: true},
-		"List.remove_at":            {fn: listRemoveAtHost, pure: true},
+		"Result.map_err":                 {fn: resultMapErrHost, pure: true},
+		"Option.to_result":               {fn: optionToResultHost, pure: true},
+		"concurrent":                     {fn: openBlockHost, world: inside, held: true},
+		"concurrent.scope":               {fn: blockScopeHost, world: inside, held: true, written: "concurrent"},
+		"concurrent.end":                 {fn: closeBlockHost, world: inside, held: true, written: "concurrent"},
+		"Task.spawn":                     {fn: spawnHost("Task.spawn", spawnTask), world: outside, std: "tasks"},
+		"Task.spawn_with_timeout":        {fn: spawnHost("Task.spawn_with_timeout", spawnWithTimeout), world: outside, std: "tasks"},
+		"Task.await":                     {fn: taskHost("Task.await"), world: inside, held: true},
+		"Task.cancel":                    {fn: taskHost("Task.cancel"), world: inside, held: true},
+		"Task.outcome":                   {fn: taskHost("Task.outcome"), world: inside, held: true},
+		"Task.ended_within?":             {fn: taskEndedWithinHost, world: outside, std: "tasks"},
+		"Slot.run":                       {fn: slotRunHost, world: inside, held: true},
+		taskStartName:                    {fn: spawnHost("Task.spawn", spawnStarted), world: outside, std: "tasks", written: "Task.spawn"},
+		"ConcurrentScope.start_serving?": {fn: startServingHost, world: outside, std: "concurrency"},
+		"Option.with_default":            {fn: withDefaultHost("Some"), pure: true, defaults: true},
+		"Result.with_default":            {fn: withDefaultHost("Ok"), pure: true, defaults: true},
+		"List.first":                     {fn: listHost("List.first"), pure: true},
+		"List.tail":                      {fn: listHost("List.tail"), pure: true},
+		"List.concat":                    {fn: listHost("List.concat"), pure: true},
+		"List.contains?":                 {fn: listContainsHost, pure: true},
+		"List.remove_at":                 {fn: listRemoveAtHost, pure: true},
 
 		// The two traps of a failed `must` (unwrap.go).
 		"vm.bang_failed": {fn: bangFailedHost, pure: true},
@@ -1483,7 +1478,7 @@ func (f *functionValue) OpaqueText() string {
 			name = name[i+1:]
 		}
 		return rt.FunctionRowText(name)
-	case f.body.Name() == "lambda" || f.body.Name() == "concurrent":
+	case f.body.Name() == "lambda":
 		return "<func: <lambda>>"
 	}
 	return "<builtin: " + f.body.Name() + ">"

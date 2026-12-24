@@ -4,9 +4,9 @@
 
 import
     bool.Bool
-    int.PositiveInt
+    concurrency.Closer
+    int.NonNegativeInt
     lists.List
-    tasks.Closer
     unit.Unit
 end
 
@@ -16,7 +16,8 @@ end
 /// deadlock.
 host type Queue<T>
     /// An open queue that holds up to `capacity` values before a put waits.
-    host fn new(capacity: PositiveInt) -> Queue<T>
+    /// With a capacity of zero every put waits for a take.
+    host fn new(capacity: NonNegativeInt) -> Queue<T>
 
     /// Puts `value` last, waiting while the queue is full, and answers True.
     /// False, with `value` dropped, once the queue is closed, also when it
@@ -35,6 +36,6 @@ host type Queue<T>
     /// Whether the queue is closed, whatever it still holds.
     host fn closed?(queue: Queue<T>) -> Bool
 
-    /// The `Closer` an owner closes the queue with as it begins to end.
+    /// The `Closer` a scope closes the queue with as it begins to end.
     host fn closer(queue: Queue<T>) -> Closer
 end

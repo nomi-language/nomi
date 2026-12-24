@@ -183,18 +183,18 @@ test "std's enums, at the types their payloads hold"
 end
 
 // After the check, `left - 1` is a NonNegativeInt and `left` an Int.
-fn took(left: Int) -> Turn<(Bool, Int)>
+fn took(left: Int) -> Turn<{reply: Bool, new_state: Int}>
     turn =
         if left > 0 then
-            Ready((True, left - 1))
+            Ready({reply: True, new_state: left - 1})
         else
-            Ready((False, left))
+            Ready({reply: False, new_state: left})
         end
 
     turn
 end
 
 test "branches that hold a subtype and its base join"
-    assert took(2) == Ready((True, 1))
-    assert took(0) == Ready((False, 0))
+    assert took(2) == Ready({reply: True, new_state: 1})
+    assert took(0) == Ready({reply: False, new_state: 0})
 end

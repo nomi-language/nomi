@@ -16,7 +16,6 @@ import (
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
-	"github.com/nomi-language/nomi/internal/vm"
 	"github.com/nomi-language/nomi/std"
 )
 
@@ -796,7 +795,7 @@ func addition(n NotAllowed, tests bool) (item string, lists []string) {
 // when they do not allow it either, and that the fix is in that package's
 // own nomi.toml, named by its path.
 func (p *Program) notAllowedHelp(n NotAllowed, tests bool) []string {
-	remove := ", or " + effects.RemoveHint(n.Edge == vm.EdgeBoot)
+	remove := ", or " + effects.RemoveHint
 	switch {
 	case n.Host:
 		return []string{effects.HostAddHint(n.Name, "vmhost.WithEffects") + remove}

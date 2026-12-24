@@ -6,7 +6,7 @@ import
 end
 
 group "imported helpers stay independent of active app fields"
-    boot import_app.boot()
+    boot import_app.boot(Startup.new())
 
     // The override is LOAD-BEARING: `boot` sets 1234 and the `with`
     // installs 4321, so deleting the override fails this assertion with

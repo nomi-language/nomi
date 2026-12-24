@@ -3,13 +3,12 @@ import
     std::instant.Instant
     std::json.Json
     std::sql.{self, Conn, Row, Sql, Value}
-    std::tasks.ActorOwner
     std::uuid.Uuid
     postgres
 end
 
-fn fresh(owner: ActorOwner) -> Result<Conn, sql.Error>
-    postgres.connect(owner, try postgres.scratch())
+fn fresh(scope: ConcurrentScope) -> Result<Conn, sql.Error>
+    postgres.connect(scope, try postgres.scratch())
 end
 
 fn first_row(rows: List<Row>) -> Result<List<Value>, sql.Error>
@@ -77,8 +76,6 @@ test "every kind of value reads back as itself, json keeping its text and jsonb 
 
         text = must first_row(must Conn.query(db, Sql"SELECT js::text AS raw FROM v"))
         assert text == [Value.Text("{\"a\":2,\"b\":1}")]
-
-        Ok(Unit)
     end
 end
 
@@ -107,8 +104,6 @@ test "a type with no Value of its own reads as its text, and infinity as its wor
 
         assert first_row(must Conn.query(db, Sql"SELECT '-Infinity'::numeric"))
             == Ok([Value.Float(Float.negative_infinity())])
-
-        Ok(Unit)
     end
 end
 
@@ -133,8 +128,6 @@ test "dates and times far from today cross whole"
             Value.Timestamptz(old),
             Value.Text("0045-03-15 BC"),
         ]
-
-        Ok(Unit)
     end
 end
 
@@ -150,8 +143,6 @@ test "an Instant past what a timestamptz holds is refused, not sent wrapped"
                 message: "parameter $1: the Instant 1000000000000000000000000000000ns from the epoch is past what a timestamptz holds, 4713 BC to 294276 AD",
             }
         )
-
-        Ok(Unit)
     end
 end
 
@@ -182,8 +173,6 @@ test "an array of two kinds, or of arrays, is refused"
                 message: "the column `m` holds an array of more than one dimension, which has no Nomi form",
             }
         )
-
-        Ok(Unit)
     end
 end
 
@@ -197,8 +186,6 @@ test "exec answers how many rows changed, and runs several statements at once"
 
         assert Conn.exec(db, Sql"UPDATE t SET n = n + ${10} WHERE n > ${1}") == Ok(2)
         assert Conn.exec(db, Sql"DELETE FROM t") == Ok(3)
-
-        Ok(Unit)
     end
 end
 
@@ -213,8 +200,6 @@ test "a statement prepared once runs again after the table under it changes"
 
         assert first_row(must Conn.query(db, Sql"SELECT * FROM t"))
             == Ok([Value.Int(1), Value.Null])
-
-        Ok(Unit)
     end
 end
 
@@ -232,7 +217,5 @@ test "COPY FROM STDIN is refused and the connection stays usable"
         )
 
         assert first_row(must Conn.query(db, Sql"SELECT 1 AS n")) == Ok([Value.Int(1)])
-
-        Ok(Unit)
     end
 end

@@ -117,7 +117,7 @@ fn spin(n: Int) -> Int
     if n < 0 then n else spin(n + 1)
 end
 
-fn boot() -> Result<App, String>
+fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{n: spin(0)})
 end
 

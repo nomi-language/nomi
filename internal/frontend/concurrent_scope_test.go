@@ -22,9 +22,9 @@ fn main()
         end
 end
 `,
-		"helper.nomi": `import std::tasks.{Scope, Task}
+		"helper.nomi": `import std::tasks.Task
 
-pub fn start(scope: Scope) -> Task<Int>
+pub fn start(scope: ConcurrentScope) -> Task<Int>
     Task.spawn(scope, fn -> 1)
 end
 `,

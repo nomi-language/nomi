@@ -29,8 +29,6 @@ const (
 	irBodyLambda
 	// irBodyTestBody is `testCase`'s body; see irtestbody.go.
 	irBodyTestBody
-	// irBodyConcurrent is `concurrent`'s body.
-	irBodyConcurrent
 	// irBodyStdFn is `emitStdFunc`'s body: a Nomi-bodied `std/`
 	// declaration. `irScalarLower`'s second caller.
 	irBodyStdFn
@@ -50,8 +48,6 @@ func (c irBodyClass) String() string {
 		return "lambda"
 	case irBodyTestBody:
 		return "test body"
-	case irBodyConcurrent:
-		return "concurrent block"
 	case irBodyStdFn:
 		return "std fn"
 	}

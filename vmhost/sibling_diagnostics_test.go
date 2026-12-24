@@ -92,7 +92,7 @@ func loadAppProjectWithLeaf(t *testing.T, leaf string) error {
 		"  leaf",
 		"end",
 		"",
-		"fn boot() -> Result<Svc, String>",
+		"fn boot(_startup: Startup) -> Result<Svc, String>",
 		"  Ok(Svc{})",
 		"end",
 		"",

@@ -659,7 +659,7 @@ func TestReleaseDeferredInAnEntryBootMayLeaveInTheApp(t *testing.T) {
     reader: Reader
 end
 
-fn boot() -> Result<App, Error>
+fn boot(_startup: Startup) -> Result<App, Error>
     r = try fs.open("/dev/null")
     defer Reader.close_quietly(r)
     Ok(App{reader: r})
@@ -671,7 +671,7 @@ fn main() end
     reader: Reader
 end
 
-fn boot() -> Result<App, Error>
+fn boot(_startup: Startup) -> Result<App, Error>
     reader = begin
         r = try fs.open("/dev/null")
         defer Reader.close_quietly(r)

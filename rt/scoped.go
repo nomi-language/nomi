@@ -74,7 +74,7 @@ func KeptFields(fr *Frame) *AppFields {
 
 // WithKeptFields is fr with kept in force, as a `with` of every field would
 // make it: the frame a function value's body runs on when called from fr,
-// and the frame work that leaves its caller starts from (a supervised task).
+// and the frame work that leaves its caller starts from (a background task).
 // nil keeps fr's.
 //
 // It answers fr itself when kept is nil or already in force, so a program

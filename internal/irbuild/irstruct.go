@@ -541,8 +541,8 @@ func irUserStructFieldKind(k kind) bool {
 		// A list of existentials (`params: List<Display>`), the concrete
 		// values themselves.
 		return true
-	case irSupervisorKind(k), irStreamKind(k):
-		// A Supervisor field (`audit: Supervisor`) or a stream field (`log:
+	case irStreamKind(k):
+		// A `ConcurrentScope` field (`scope: ConcurrentScope`) or a stream field (`log:
 		// io.Writer`), the rt value itself.
 		return true
 	case irHostHandleKind(k):
@@ -586,9 +586,12 @@ func irPlainUserEnumKind(k kind) bool {
 // irStdStructFieldKind widens a std struct's field domain past
 // irRetainedFieldKind: a retained scalar list, a list of leaf structs or
 // retained enums, a retained Map, and a retained enum or an anchored prelude
-// enum carried in an unboxed slot. The VM carries each as an rt value.
+// enum carried in an unboxed slot, or a host value such as a
+// `ConcurrentScope` (irStreamKind). The VM carries each as an rt value.
 func irStdStructFieldKind(d *typeDef, k kind) bool {
 	switch {
+	case irStreamKind(k):
+		return true
 	case k.tag == tagList:
 		if irRetainedListKind(k) {
 			return true
@@ -675,14 +678,14 @@ func irRetainedFieldKind(k kind) bool {
 // structs of those leaves and of retained structs, enums with unboxed
 // scalar-leaf payloads or embedded retained structs and markers, lists whose
 // leaves are scalars, plain scalar vectors, maps and sets, structural
-// tuples/records of retained values, task handles, a Supervisor and a
+// tuples/records of retained values, task handles, a `ConcurrentScope` and a
 // Dynamic.
 // Struct fields use irRetainedFieldKind and user enum payloads use
 // irRetainedLeafKind. Prelude wrappers also admit retained lists and one
 // represented user enum without embedded variants; recursive nominal layouts
 // remain outside the retained domain.
 func irRetainedValueKind(k kind) bool {
-	if irRetainedRangeKind(k) || irHostHandleKind(k) || irConcHandleKind(k) || irSupervisorKind(k) || irStreamKind(k) || irDynamicKind(k) || irTypeWitnessKind(k) {
+	if irRetainedRangeKind(k) || irHostHandleKind(k) || irConcHandleKind(k) || irStreamKind(k) || irDynamicKind(k) || irTypeWitnessKind(k) {
 		return true
 	}
 	if irByteValueKind(k) || isDecimalKind(k) || irRetainedLeafKind(k) || irRetainedSeqKind(k) || irRetainedListKind(k) || irListTransportKind(k) || irRetainedMapKind(k) || irMapTransportKind(k) || irRetainedVectorKind(k) || irRetainedSetKind(k) || irRetainedTupleKind(k) || irRetainedRecordKind(k) {
@@ -791,8 +794,7 @@ func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bo
 	}
 	if d, v, isVariant := bl.g.importedVariantAt(t, tn.Name, tn.Line, tn.Col); isVariant {
 		// A std enum's struct-shaped variant imported by name
-		// (`import std::supervisors.Backoff.Exponential`, then
-		// `Exponential{}`), which the checker types as the variant.
+		// (`import std::http.Redirects.Follow`, then `Follow{}`), which the checker types as the variant.
 		return bl.variantStructLitOf(t, d, v)
 	}
 	if a := bl.stdGenStructLitAnchor(t); a != nil {

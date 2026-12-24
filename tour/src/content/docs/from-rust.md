@@ -28,7 +28,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `#[derive(PartialEq, Eq, Hash, Debug)]` | Nothing: `==`, hashing and `dbg` work on every struct and enum, field by field. `derive Comparable for T` orders field by field, as `#[derive(PartialOrd, Ord)]` does. |
 | `fn f(x: &dyn Speak)`, `fn f(x: impl Speak)` | `fn f(x: Speak)`: a parameter used only through one interface takes it as its type. Write a type parameter when the type comes back, as in `fn larger<T>(a: T, b: T) -> T` |
 | `Box<dyn Speak + Send>`; `dyn Speak + Display` is refused, since only auto traits join a trait object | `Speak and Display`: a value of any type implementing both, through either interface, as a parameter, a field or a list element (`List<Speak and Display>`) |
-| A state struct built in `main`, passed with `.with_state(state)` and read through `State<AppState>` | `fn boot() -> Result<App, String>` builds an `App` struct before `main` runs, and any function reads a field as `App.db`, with no extractor or parameter. A test replaces one with `with App.db = ..`. See [App Fields](/app-fields/). |
+| A state struct built in `main`, passed with `.with_state(state)` and read through `State<AppState>` | `fn boot(startup: Startup) -> Result<App, String>` builds an `App` struct before `main` runs, and any function reads a field as `App.db`, with no extractor or parameter. A test replaces one with `with App.db = ..`. See [App Fields](/app-fields/). |
 
 ## Spelled differently
 
@@ -52,7 +52,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `todo!("parse")` | `todo "parse"` |
 | `xs.is_empty()`, `fn is_valid(&self) -> bool` | `Iter.empty?(xs)`, `fn valid?(form: Form) -> Bool`: a function that returns `Bool` must end in `?`, a `Bool` value may, and no other name may. |
 | `tokio::spawn` | `Task.spawn(scope, f)` inside a `concurrent scope` ... `end` block, which waits for its tasks |
-| `tokio::time::timeout(d, f)`, `tokio::select!` over futures | `timer.with_timeout(d, f)`, `Task.spawn_all(xs, f, max_running: 8, ordered: False) \|> Iter.first()`: both cancel what did not finish |
+| `tokio::time::timeout(d, f)`, `tokio::select!` over futures | `timer.with_timeout(d, f)`, `Task.map(xs, f, max_running: 8, ordered: False) \|> Iter.first()`: both cancel what did not finish |
 | `#[test] fn t()` | `test "name"` ... `end` |
 | `pub`, `pub(crate)`, private by default | `pub`, unmarked, `private`. Nomi's default is `pub(crate)`'s level: every file of the package sees an unmarked declaration, and `private` keeps one to its file |
 | `mod`, `use a::b` | A file is the unit of import: `import a.{b}`. A path is `::`-joined like Rust's (`import db::posts`), and the file is then used by its last part, `posts.find(1)`. Importing a directory, `import db`, is like `use crate::db`: `db::posts.find(1)` reaches the file. |

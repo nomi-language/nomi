@@ -165,7 +165,7 @@ line 3: `half(3)` failed: 3 is odd
 
 A stop is never caught inside the program. It ends the task it happens in.
 In `main` it ends the program with status 1, and in a spawned task it is
-the task's `Failed` outcome, which a supervisor may restart.
+the task's `Failed` outcome.
 
 Write `must` where you know a fact the types cannot see, such as a key that came
 from the map itself. Each place a program can stop is then written in its

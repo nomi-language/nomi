@@ -1,6 +1,5 @@
 import
     std::actors.Actor
-    std::actors.Turn.Ready
     std::duration.Duration
     std::sql.{self, Conn, Row, Sql}
     std::tasks.Task
@@ -34,18 +33,16 @@ test "a pool runs a statement beside an open transaction on another connection"
                     (Task.await(read), Task.await(wrote))
                 end
 
-            _ = Actor.update(kept, fn _ -> Ready(Some((tx, beside))))
+            _ = Actor.update(kept, fn _ -> Some((tx, beside)))
             Err(sql.Error.Timeout)
         end)
 
         assert rolled_back == Err(sql.Error.Timeout)
-        assert Ok(Some((tx, beside))) = Actor.get(kept, fn k -> Ready(k))
+        assert Ok(Some((tx, beside))) = Actor.get(kept, fn k -> k)
         assert beside == (Ok(0), Ok(1)) or beside == (Ok(1), Ok(1))
         assert n_of(db, Sql"SELECT count(*) AS n FROM t WHERE n = 2") == Ok(1)
         assert n_of(db, Sql"SELECT count(*) AS n FROM t WHERE n = 1") == Ok(0)
         assert Conn.exec(tx, Sql"SELECT 1") == Err(sql.Error.Finished)
-
-        Ok(Unit)
     end
 end
 
@@ -73,8 +70,6 @@ test "on one connection a statement beside an open transaction waits for it to e
 
         assert early == Ok(Ok(1))
         assert n_of(db, Sql"SELECT count(*) AS n FROM t") == Ok(2)
-
-        Ok(Unit)
     end
 end
 
@@ -102,8 +97,6 @@ test "a statement sent through an outer level while a savepoint is open is refus
 
         assert after == Ok(1)
         assert finished == Err(sql.Error.Finished)
-
-        Ok(Unit)
     end
 end
 
@@ -117,8 +110,6 @@ test "a pool whose URL does not parse fails its first statement"
                 message: "sslmode `sometimes` is not one of disable, allow, prefer, require, verify-ca, verify-full",
             }
         )
-
-        Ok(Unit)
     end
 end
 
@@ -151,8 +142,6 @@ test "a pool opens no more connections than it may, and a statement waits for on
             end
 
         assert counted == Ok(2)
-
-        Ok(Unit)
     end
 end
 
@@ -173,7 +162,5 @@ test "closing a connection rolls back its open transaction"
         again = must postgres.connect(scope, url)
         defer sql.close_quietly(again)
         assert n_of(again, Sql"SELECT count(*) AS n FROM t") == Ok(0)
-
-        Ok(Unit)
     end
 end

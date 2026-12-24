@@ -2,8 +2,8 @@ package rt
 
 // ActorInbox is std/actors/host's `Inbox<M>`: an actor's queue of
 // messages (package doc, "Calls to an actor"). It is the bounded queue of
-// queue.go, so an inbox's waits, its timers and its close on a
-// supervisor's drain are the queue's. A wait on an inbox reads in a
+// queue.go, so an inbox's waits, its timers and its close on the
+// program's drain are the queue's. A wait on an inbox reads in a
 // deadlock's report as one on an actor (waitMessage, waitInboxRoom).
 //
 // A struct over the queue, so the value is copyable and nothing a
@@ -15,17 +15,13 @@ package rt
 type ActorInbox struct {
 	c      *queue
 	closed Value
-	// kept is what the actor's last run left for the next one
-	// (ActorInboxKeep), nil when it left nothing. The actor's runs follow
-	// one another, so it needs no lock.
-	kept *Value
 }
 
 // ActorInboxNew is `Inbox.new(size, closed)`: an empty inbox that holds
 // size messages before a put waits, whose take answers closed once it is
 // closed and drained.
 func ActorInboxNew(size Int, closed Value) ActorInbox {
-	return ActorInbox{c: newQueue(IntSaturated(size.Value())), closed: closed, kept: new(Value)}
+	return ActorInbox{c: newQueue(IntSaturated(size.Value())), closed: closed}
 }
 
 // ActorInboxPut is `Inbox.put?(inbox, message)`: queues v, waiting while
@@ -50,11 +46,9 @@ func ActorInboxPutNow(in ActorInbox, v Value) Option[bool] {
 // once delay has passed on the clock in force, past the inbox's size when
 // it is full, and drops it when the inbox has closed by then. No task
 // waits for it, and while it is pending it feeds the inbox, so an actor
-// waiting for it is not deadlocked (queue.enqueueAfter). Sent by the
-// actor's own task, it belongs to the actor's current run, whose end drops
-// it while it is pending or queued and not taken (servers.endRun).
-func ActorInboxPutAfter(fr *Frame, in ActorInbox, delay Duration, v Value) Unit {
-	in.c.enqueueAfter(delay, v, in.c.runOf(fr))
+// waiting for it is not deadlocked (queue.enqueueAfter).
+func ActorInboxPutAfter(in ActorInbox, delay Duration, v Value) Unit {
+	in.c.enqueueAfter(delay, v)
 	return Unit{}
 }
 
@@ -87,24 +81,8 @@ func ActorInboxClose(in ActorInbox) Unit {
 	return Unit{}
 }
 
-// ActorInboxKeep is `Inbox.keep(inbox, kept)`: holds v beside the queue
-// for the actor's next run, in place of what was held.
-func ActorInboxKeep(in ActorInbox, v Value) Unit {
-	*in.kept = v
-	return Unit{}
-}
-
-// ActorInboxKept is `Inbox.kept(inbox, none)`: what ActorInboxKeep holds,
-// or none when nothing was kept.
-func ActorInboxKept(in ActorInbox, none Value) Value {
-	if *in.kept == nil {
-		return none
-	}
-	return *in.kept
-}
-
-// ActorInboxCloser is `Inbox.closer(inbox)`: the Closer `ActorOwner.serve`
-// takes, which closes this inbox as the owner ends, after the owner's other
+// ActorInboxCloser is `Inbox.closer(inbox)`: the Closer `ConcurrentScope.serve`
+// takes, which closes this inbox as the scope ends, after the scope's other
 // tasks and in reverse order of start among its actors (served.go).
 func ActorInboxCloser(in ActorInbox) Closer {
 	return Closer{q: in.c, actor: true}

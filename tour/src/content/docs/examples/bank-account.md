@@ -16,11 +16,7 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 //# operations never touch the balance together and there is nothing to
 //# lock.
 
-import
-    std::actors.Actor
-    std::actors.Turn.Ready
-    std::tasks.ActorOwner
-end
+import std::actors.Actor
 
 /// Why an operation is refused.
 pub enum Error
@@ -44,11 +40,11 @@ end
 /// An account: the actor that holds its balance, `None` while the account
 /// is not open. Copies of it reach the same balance.
 pub opaque type Account Actor<Option<Int>>
-    /// A new account, not yet open, whose actor runs under `owner`: a
-    /// `concurrent` block's scope or a supervisor. The account works
-    /// until its owner ends, and an operation after that traps.
-    pub fn new(owner: ActorOwner) -> Account
-        Account(Actor.new(owner, None))
+    /// A new account, not yet open, whose actor runs in `scope`: a
+    /// `concurrent` block's or one `boot` makes. The account works
+    /// until its scope ends, and an operation after that traps.
+    pub fn new(scope: ConcurrentScope) -> Account
+        Account(Actor.new(scope, None))
     end
 
     /// Opens the account with a balance of 0.
@@ -74,7 +70,7 @@ pub opaque type Account Actor<Option<Int>>
     /// The balance of an open account.
     pub fn balance(account: Account) -> Result<Int, Error>
         Account(balance) = account
-        must Actor.get(balance, fn state -> Ready(Option.to_result(state, Error.AccountNotOpen)))
+        must Actor.get(balance, fn state -> Option.to_result(state, Error.AccountNotOpen))
     end
 end
 
@@ -88,8 +84,8 @@ fn change(
 
     must Actor.get_and_update(balance, fn current ->
         case next(current)
-            Ok(changed) -> Ready((Ok(Unit), changed))
-            Err(error)  -> Ready((Err(error), current))
+            Ok(changed) -> {reply: Ok(Unit), new_state: changed}
+            Err(error)  -> {reply: Err(error), new_state: current}
         end
     end)
 end
@@ -209,7 +205,7 @@ test "Can handle concurrent transactions"
 
             transactions =
                 1..=1000
-                |> Task.spawn_all(max_running: 100, fn _ ->
+                |> Task.map(max_running: 100, fn _ ->
                     try Account.deposit(account, 1)
                     Account.withdraw(account, 1)
                 end)
@@ -241,8 +237,8 @@ test result: ok. 18 passed, 0 failed
 
 - Adapted: the exercise asks for a mutable account object whose methods change its balance, safely under concurrent calls. Nomi values are immutable, so the balance is the state of an `Actor` (`std::actors`), a task that applies one change at a time. Each operation sends its change to the actor and waits for the answer. Two tasks never touch the balance, so there is nothing to lock.
 - `Account` is an opaque type over the actor, `Actor<Option<Int>>`, and the operations are its functions (`Account.deposit(account, 1)`). The balance is `None` while the account is not open. Code outside the file cannot take it apart.
-- `Account.new(owner)` makes an account that is not open yet, with its actor under `owner`: a `concurrent` block's scope in the tests, or a supervisor in a program. The account works until its owner ends.
-- Each operation is one `Actor.get_and_update`, which runs a pure function, `opened`, `closed`, `deposited` or `withdrawn`, on the balance in the actor and keeps its result, or keeps the balance when it refuses. Its function answers `Ready` with the answer and the next balance: an operation never waits for the balance to change. The checks come in the canonical order: not open, then a non-positive amount, then an amount above the balance. The actor runs one change at a time, so a withdrawal checks the balance it changes.
+- `Account.new(scope)` makes an account that is not open yet, with its actor under `scope`: a `concurrent` block's scope in the tests, or one `boot` makes in a program. The account works until its scope ends.
+- Each operation is one `Actor.get_and_update`, which runs a pure function, `opened`, `closed`, `deposited` or `withdrawn`, on the balance in the actor and keeps its result, or keeps the balance when it refuses. Its function returns `{reply: answer, new_state:}`: the answer and the next balance. The checks come in the canonical order: not open, then a non-positive amount, then an amount above the balance. The actor runs one change at a time, so a withdrawal checks the balance it changes.
 - The four canonical errors are an `Error` enum with an `impl Display` giving the canonical messages, which one test checks.
 - The canonical cases are lists of operations ending in the one whose result is expected. The test file's `replay` runs a case's operations as `Step`s on a new account in a `concurrent` block, stopping at the first refused one, and then asks the balance, so each row is the operations before the final balance check and the expected `Result<Int, Error>`. A case that ends in a refused operation never reaches the balance check.
-- The 16 sequential cases are one `subtests` table named by the description column. "Can handle concurrent transactions" is its own test: 1000 tasks (100 running at once, `Task.spawn_all`) each deposit 1 and withdraw 1, and the balance is 0 after.
+- The 16 sequential cases are one `subtests` table named by the description column. "Can handle concurrent transactions" is its own test: 1000 tasks (100 running at once, `Task.map`) each deposit 1 and withdraw 1, and the balance is 0 after.

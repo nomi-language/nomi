@@ -7,11 +7,11 @@ import (
 	"time"
 )
 
-// A task ScopeSpawnWithTimeout starts answers a deadline the wait away, the
+// A task TaskScopeSpawnWithTimeout starts answers a deadline the wait away, the
 // parent's when that is earlier, and now for a wait of zero or less, and
 // the deadline ends nothing: the task's context is still open past it, and
 // a cancel ends it.
-func TestScopeSpawnWithTimeout_TheTaskAnswersTheWaitsDeadline(t *testing.T) {
+func TestTaskScopeSpawnWithTimeout_TheTaskAnswersTheWaitsDeadline(t *testing.T) {
 	seen := func(parent context.Context, wait Duration) (time.Time, bool, error) {
 		fr := EnterScope(NewFrame(parent))
 		defer ScopeExit(fr, Site{})
@@ -20,7 +20,7 @@ func TestScopeSpawnWithTimeout_TheTaskAnswersTheWaitsDeadline(t *testing.T) {
 			ok  bool
 			err error
 		}
-		h := ScopeSpawnWithTimeout(fr, Site{}, ScopeOf(fr), wait, func(task *Frame) answer {
+		h := TaskScopeSpawnWithTimeout(fr, Site{}, TaskScopeOfBlock(fr), wait, func(task *Frame) answer {
 			at, ok := task.Context().Deadline()
 			return answer{at, ok, task.Context().Err()}
 		})
@@ -63,7 +63,7 @@ func TestScopeSpawnWithTimeout_TheTaskAnswersTheWaitsDeadline(t *testing.T) {
 	fr := EnterScope(NewFrame(context.Background()))
 	defer ScopeExit(fr, Site{})
 	started := make(chan struct{})
-	h := ScopeSpawnWithTimeout(fr, Site{}, ScopeOf(fr), 0, func(task *Frame) error {
+	h := TaskScopeSpawnWithTimeout(fr, Site{}, TaskScopeOfBlock(fr), 0, func(task *Frame) error {
 		close(started)
 		<-task.Context().Done()
 		return task.Context().Err()

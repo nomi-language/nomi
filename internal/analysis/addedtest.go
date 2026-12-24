@@ -52,7 +52,6 @@ func (fa *FileAnalysis) CheckAddedTest(test *ast.TestDecl) (copied *FileAnalysis
 	all = append(all, CheckTypes(&cp, nodes)...)
 	all = append(all, CheckAppRoots(&cp, nodes)...)
 	all = append(all, AnalyzeIterSensitivity(&cp, nodes)...)
-	all = append(all, CheckBootScope(&cp, nodes)...)
 	all = append(all, CheckTaskLifetime(&cp, nodes)...)
 	for _, e := range all {
 		if e.Line >= test.Line {

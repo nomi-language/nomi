@@ -3,11 +3,10 @@
 // come. `rated` starts at most two jobs a second. `first` and
 // `second` are two workers over one store, as two processes would be, for
 // the schedule tests. `crashing` runs over a store whose second claim
-// traps, which ends its claimer once. `fakes` owns the fake connections
-// jobs are enqueued on.
+// traps. `scope` is the program's scope, which the fake connections
+// jobs are enqueued on run in.
 import
     std::actors.Actor
-    std::actors.Turn.Ready
     std::duration.Duration
     std::instant.Instant
     std::io
@@ -16,8 +15,6 @@ import
     std::json.{FromJson, ToJson}
     std::sql.{self, Conn}
     std::sql::testing.Fake
-    std::supervisors.Supervisor
-    std::tasks.ActorOwner
     std::timer
 end
 
@@ -40,38 +37,39 @@ pub struct App
     crashed:     Memory
     crashing:    Worker
     done:        Actor<List<String>>
-    fakes:       Supervisor
+    scope:       ConcurrentScope
 end
 
-pub fn boot() -> Result<App, String>
-    stores = Supervisor.new()
-    store = Memory.new(stores)
-    rated_store = Memory.new(stores)
-    shared = Memory.new(stores)
-    crashed = Memory.new(stores)
-    reports = Supervisor.new()
+pub fn boot(startup: Startup) -> Result<App, String>
+    scope = Startup.scope(startup)
+    store = Memory.new(scope)
+    rated_store = Memory.new(scope)
+    shared = Memory.new(scope)
+    crashed = Memory.new(scope)
 
     Ok(App{
         store:,
-        worker: Worker.new(store, max_running: 2, poll: Duration.milliseconds(50)),
+        worker: Worker.new(scope, store, max_running: 2, poll: Duration.milliseconds(50)),
         rated_store:,
         rated: Worker.new(
+            scope,
             rated_store,
             max_running: 4,
             poll:        Duration.milliseconds(50),
             rate:        Some(Rate{count: 2, per: Duration.seconds(1)}),
         ),
         shared:,
-        first:  Worker.new(shared, max_running: 2, poll: Duration.seconds(1)),
-        second: Worker.new(shared, max_running: 2, poll: Duration.seconds(1)),
+        first:  Worker.new(scope, shared, max_running: 2, poll: Duration.seconds(1)),
+        second: Worker.new(scope, shared, max_running: 2, poll: Duration.seconds(1)),
         crashed:,
         crashing: Worker.new(
-            Crashing{inner: crashed, claims: Actor.new(stores, 0), crash_at: 2},
+            scope,
+            Crashing{inner: crashed, claims: Actor.new(scope, 0), crash_at: 2},
             max_running: 2,
             poll:        Duration.milliseconds(50),
         ),
-        done:  Actor.new(reports, []),
-        fakes: Supervisor.new(),
+        done: Actor.new(scope, []),
+        scope:,
     })
 end
 
@@ -136,7 +134,7 @@ impl JobStore for Crashing
         limit:  Int,
         lease:  Duration,
     ) -> Result<List<Claimed>, sql.Error>
-        n = must Actor.get_and_update(store.claims, fn n -> Ready((n + 1, n + 1)))
+        n = must Actor.get_and_update(store.claims, fn n -> {reply: n + 1, new_state: n + 1})
         // `must` on `None` traps.
         _ = must NonZeroInt.option_from(n - store.crash_at)
         JobStore.claim(store.inner, worker, queues, kinds, limit, lease)
@@ -172,8 +170,8 @@ impl JobStore for Crashing
         JobStore.prune(store.inner)
     end
 
-    fn watch(store: Crashing, owner: ActorOwner, wake: () -> Unit) -> Unit
-        JobStore.watch(store.inner, owner, wake)
+    fn watch(store: Crashing, scope: ConcurrentScope, wake: () -> Unit) -> Unit
+        JobStore.watch(store.inner, scope, wake)
     end
 
     fn last_tick(store: Crashing, schedule: String) -> Result<Option<Instant>, sql.Error>
@@ -199,8 +197,8 @@ end
 pub fn next_report(checks: Int = 500) -> String
     taken = Actor.get_and_update(App.done, fn reports ->
         case reports
-            [first, ..rest] -> Ready((Some(first), rest))
-            []              -> Ready((None, reports))
+            [first, ..rest] -> {reply: Some(first), new_state: rest}
+            []              -> {reply: None, new_state: reports}
         end
     end)
 
@@ -219,6 +217,6 @@ end
 
 fn main()
     must Worker.start(App.worker, [greet_job, slow_job])
-    _ = jobs.enqueue(App.store, Fake.new(App.fakes), greet_job, Greeting{name: "Ada"})
+    _ = jobs.enqueue(App.store, Fake.new(App.scope), greet_job, Greeting{name: "Ada"})
     io.print(next_report())
 end

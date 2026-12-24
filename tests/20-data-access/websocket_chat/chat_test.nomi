@@ -7,7 +7,7 @@ import
 end
 
 group "a chat room"
-    boot chat.boot()
+    boot chat.boot(Startup.new())
 
     test "a message reaches every member"
         heard = testing.open_websocket(chat.join, "/chat", fn ann ->

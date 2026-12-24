@@ -3,11 +3,9 @@
 
 import
     std::actors.Actor
-    std::actors.Turn.Ready
     std::http.{Request, Response}
     std::http::testing
     std::io
-    std::supervisors.Supervisor
     std::websocket.{self, WebSocket}
 end
 
@@ -15,16 +13,15 @@ pub struct App
     room: Actor<Map<Int, WebSocket>>
 end
 
-pub fn boot() -> Result<App, String>
-    rooms = Supervisor.new()
-    Ok(App{room: Actor.new(rooms, {})})
+pub fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{room: Actor.new(Startup.scope(startup), {})})
 end
 
 /// Joins the room, says `joined` once the room holds the connection, and
 /// says each text message to the room until the client leaves.
 pub fn join(request: Request) -> Response
     websocket.accept(request, fn ws ->
-        _ = Actor.update(App.room, fn members -> Ready(Map.put(members, WebSocket.id(ws), ws)))
+        _ = Actor.update(App.room, fn members -> Map.put(members, WebSocket.id(ws), ws))
         _ = WebSocket.send_text(ws, "joined")
 
         _ = WebSocket.each(ws, fn message ->

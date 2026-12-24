@@ -304,10 +304,10 @@ func (t *OnceTable) inferType(n *ast.OnceBinding) {
 // ensureOnceType gives a module-level unannotated `once` its type before a
 // read uses it. Only the inference phase infers one: once the phase is done,
 // every type it could give is already on its symbol.
-func (c *checker) ensureOnceType(sym *Symbol) {
-	if sym != nil && sym.Kind == SymbolOnce && c.fa != nil {
+func (fa *FileAnalysis) ensureOnceType(sym *Symbol) {
+	if sym != nil && sym.Kind == SymbolOnce && fa != nil {
 		// The inference phase notes what each value it checks reads.
-		if t := c.fa.Program().Onces; t != nil && !t.inferred && len(t.checking) > 0 {
+		if t := fa.Program().Onces; t != nil && !t.inferred && len(t.checking) > 0 {
 			if n, ok := sym.Node.(*ast.OnceBinding); ok {
 				reader := t.checking[len(t.checking)-1]
 				if t.reads == nil {
@@ -317,14 +317,14 @@ func (c *checker) ensureOnceType(sym *Symbol) {
 			}
 		}
 	}
-	if sym == nil || sym.Kind != SymbolOnce || sym.Type != nil || c.fa == nil || c.fa.Program().Onces == nil {
+	if sym == nil || sym.Kind != SymbolOnce || sym.Type != nil || fa == nil || fa.Program().Onces == nil {
 		return
 	}
 	n, ok := sym.Node.(*ast.OnceBinding)
 	if !ok || n.TypeAnnotation != nil {
 		return
 	}
-	t := c.fa.Program().Onces
+	t := fa.Program().Onces
 	if t.inferred {
 		return
 	}

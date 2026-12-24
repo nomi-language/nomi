@@ -65,7 +65,7 @@ end
 
 // A `.Variant` whose enum is a std declaration the calling file never names:
 // the expected type comes from the std callee's parameter. Every shape the
-// checker resolves this way lowers: a pipe and an owner call, a defaulted
+// checker resolves this way lowers: a pipe and a scope call, a defaulted
 // parameter, a payload variant, a struct-shaped variant, a lambda's result,
 // and a list element. The file's own `Direction` is a different enum with the
 // same variant names, so a resolution by name would build the wrong one.
@@ -98,26 +98,14 @@ end
 `, "[3, 2, 1]\n[1, 2, 3]\n[3, 2, 1]\n[3, 2, 1]\n5.0\n1\n[1,null]\n[Less, Greater]\nDescending\n")
 }
 
-func TestIRDotVariant_StdStructVariantFromTheCallee(t *testing.T) {
+func TestIRDotVariant_StdStructVariantFromTheField(t *testing.T) {
 	verifyLambdaProgram(t, `import
+  std::http.ClientOptions
   std::io
-  std::supervisors.TaskPool
-end
-struct App
-  workers: TaskPool
-end
-fn boot() -> Result<App, String>
-  Ok(App{
-    workers: TaskPool.new(
-      max_running: 2,
-      restart: .Transient,
-      backoff: .Exponential{max_restarts: 2},
-      on_give_up: .Exit,
-    ),
-  })
 end
 fn main()
-  io.print("booted")
+  options = ClientOptions{redirects: .Follow{max: 2}}
+  io.print(Debug.inspect(options.redirects))
 end
-`, "booted\n")
+`, "Follow{max: 2}\n")
 }

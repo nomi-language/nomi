@@ -502,7 +502,7 @@ Spec: [Groups](/spec/tests/#groups).
 ## Booting the application
 
 A group can also start the application with a `boot` line;
-[App Fields & Defer](/app-fields/#testing-code-that-reads-app-fields)
+[App Fields](/app-fields/#testing-code-that-reads-app-fields)
 shows how. A test can also call `boot` itself and assert on the `Result`, to
 check [how it fails](/app-fields/#a-boot-that-fails).
 
@@ -519,7 +519,7 @@ struct Config
 end
 
 fn boot(startup: Startup) -> Result<Config, String>
-    Ok(Config{store: Map.get(startup.env, "STORE") |> Option.with_default("memory")})
+    Ok(Config{store: Map.get(Startup.env(startup), "STORE") |> Option.with_default("memory")})
 end
 
 fn main() end
@@ -530,7 +530,7 @@ end
 
 group "storage"
     subtests ["memory", "sqlite"], store
-        boot boot(Startup{env: {"STORE" => store}})
+        boot boot(Startup.new(env: {"STORE" => store}))
 
         test "describes the booted store"
             assert describe() == "a ${store} store"
@@ -593,7 +593,7 @@ Tests outside a group with a `clock` line use the real clock.
 
 Under the fake clock, a test that can never finish is reported as a deadlock.
 It doesn't hang the run. So you can safely test calls that wait with no
-timeout, such as `TaskPool.flush`.
+timeout, such as `ConcurrentScope.flush`.
 
 The fake clock is off by default because it changes how a test behaves:
 

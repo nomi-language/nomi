@@ -36,7 +36,7 @@
 //#   capture as `io.print` and `io.read_line` do.
 //# - A read of standard input that is waiting for input is a safe point. A
 //#   task canceled while it waits (`Task.cancel`, the teardown of its
-//#   `concurrent` block, a supervisor drain) unwinds there at once, as one
+//#   `concurrent` block, a shutdown) unwinds there at once, as one
 //#   waiting on a stream does, and what arrives afterward is returned to
 //#   the next read, a partial line included.
 //#
@@ -1250,8 +1250,8 @@ end
 /// other's input or output. An inner `io.capture` takes over for its own
 /// call, so its output and reads land only in its own `Captured`, and an
 /// inner capture's reads are in its own transcript only. Once `io.capture`
-/// returns, its capture is closed: a task that outlives the call (a
-/// supervised one) reads and writes whatever was in force where
+/// returns, its capture is closed: a task that outlives the call,
+/// on the program's scope, reads and writes whatever was in force where
 /// `io.capture` was called. If `run` traps, the trap propagates as it would
 /// without the capture and the output captured so far is dropped.
 /// `io.capture` works outside tests too, in `nomi run` and in `nomi build`

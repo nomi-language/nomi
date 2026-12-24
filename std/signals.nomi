@@ -18,20 +18,20 @@
 //# ```
 //#
 //# `signals.each` runs a handler for each arrival as a task of a
-//# supervisor. Until a program subscribes, `SIGHUP`, `SIGUSR1` and
+//# scope. Until a program subscribes, `SIGHUP`, `SIGUSR1` and
 //# `SIGUSR2` end it, as they end any process that does not handle them, and
 //# `SIGWINCH` is ignored.
 //#
 //# `SIGINT` and `SIGTERM` are not among them, and nothing lets a program
 //# catch, delay or ignore them: they ask a program to stop, and a Nomi
-//# program always stops when asked. The runtime drains the supervisors, runs
-//# boot's deferred cleanup and exits. A program that needs longer to finish
-//# its work gives the supervisor doing it a longer `shutdown_timeout`, and
-//# what must run on the way out goes in a `defer` in `boot`
+//# program always stops when asked. The runtime ends the program's scope,
+//# which gives its tasks five seconds to finish, runs boot's deferred cleanup
+//# and exits. What must run on the way out goes in a `defer` in `boot`
 //# ([Concurrency](/spec/concurrency/)).
 
 import
     bool.Bool.False
+    concurrency.ConcurrentScope
     display.Display
     equatable.Equatable
     iter.Iter
@@ -42,8 +42,7 @@ import
     streams.{Emitter, Stream}
     streams::host.Queue
     strings.String
-    supervisors.TaskPool
-    tasks.{ActorOwner, Task}
+    tasks.Task
     unit.Unit
 end
 
@@ -103,8 +102,7 @@ impl Display for Error
 end
 
 /// Each arrival of a signal in `wanted`, from this call on, as a value of
-/// a stream whose producer is a task under `owner`, a `concurrent`
-/// block's scope or a supervisor. A `SIGHUP`, `SIGUSR1` or `SIGUSR2` it
+/// a stream whose producer is a task of `scope`. A `SIGHUP`, `SIGUSR1` or `SIGUSR2` it
 /// wants no longer ends the program.
 ///
 /// The system does not queue a signal, and the stream holds few: while
@@ -112,14 +110,14 @@ end
 /// values, and the arrivals past them are dropped.
 ///
 /// The stream ends, and `Stream.next` answers `None`, when it is stopped,
-/// when its owner ends and when the program starts shutting down, which
+/// when its scope ends and when the program starts shutting down, which
 /// drops a signal that arrives during the drain. Its signals then act as
 /// they did before it, ending the program or, for `SIGWINCH`, doing
 /// nothing, unless another stream still wants them; each stream gets each
 /// arrival. A stream that wants no signal ends at once.
 ///
 /// `Err(Error.Unsupported)` on Windows, in a browser and on WASI, whatever
-/// `wanted` holds, before any task starts, so `stream(owner, [])` asks
+/// `wanted` holds, before any task starts, so `stream(scope, [])` asks
 /// whether this system has signals.
 //! answer =
 //!     concurrent scope
@@ -134,22 +132,26 @@ end
 //!     Err(e)   -> assert String.starts_with?(e, "signals are unsupported: ")
 //! end
 //
-pub fn stream(owner: ActorOwner, wanted: List<Signal>) -> Result<Stream<Signal>, Error>
+pub fn stream(scope: ConcurrentScope, wanted: List<Signal>) -> Result<Stream<Signal>, Error>
     case host.unsupported()
         Some(reason) -> Err(Error.Unsupported{reason:})
-        None         -> Ok(subscribed(owner, wanted))
+        None         -> Ok(subscribed(scope, wanted))
     end
 end
 
 /// Runs `handler` for each arrival of a signal in `wanted`, each as a task
-/// of `pool`, as `signals.stream` delivers them. Returns `Ok` when
+/// of `scope`, as `signals.stream` delivers them. Returns `Ok` when
 /// the calling task ends or the program starts shutting down, and
 /// `Err(Error.Unsupported)` where `signals.stream` does.
-pub fn each(wanted: List<Signal>, handler: (Signal) -> Unit, pool: TaskPool) -> Result<Unit, Error>
-    concurrent scope
-        case stream(scope, wanted)
+pub fn each(
+    wanted:  List<Signal>,
+    handler: (Signal) -> Unit,
+    scope:   ConcurrentScope,
+) -> Result<Unit, Error>
+    concurrent reading
+        case stream(reading, wanted)
             Ok(arrivals) ->
-                Iter.each(arrivals, fn signal -> start(pool, handler, signal))
+                Iter.each(arrivals, fn signal -> start(scope, handler, signal))
                 Ok(Unit)
 
             Err(error) ->
@@ -158,22 +160,22 @@ pub fn each(wanted: List<Signal>, handler: (Signal) -> Unit, pool: TaskPool) -> 
     end
 end
 
-fn start(pool: TaskPool, handler: (Signal) -> Unit, signal: Signal) -> Unit
-    _ = Task.spawn(pool, fn -> handler(signal))
+fn start(scope: ConcurrentScope, handler: (Signal) -> Unit, signal: Signal) -> Unit
+    _ = Task.spawn(scope, fn -> handler(signal))
 end
 
 // The stream of `wanted`'s arrivals, returned once its producer has
 // subscribed. The feed belongs to the producer's task, so stopping the
-// stream or its owner ending ends it, and a signal that arrives after
+// stream or its scope ending ends it, and a signal that arrives after
 // `stream` returns is a value, never the signal's default action. The
 // producer emits nothing until `stream` has seen it subscribe, so the
 // wait below takes no value.
-fn subscribed(owner: ActorOwner, wanted: List<Signal>) -> Stream<Signal>
+fn subscribed(scope: ConcurrentScope, wanted: List<Signal>) -> Stream<Signal>
     names = wanted |> Iter.map(Display.to_string) |> Iter.to_list()
     live: Queue<Unit> = Queue.new(1)
     go: Queue<Unit> = Queue.new(1)
 
-    arrivals = Stream.new(owner, buffer: 1, fn emit ->
+    arrivals = Stream.new(scope, buffer: 1, fn emit ->
         feed = host.subscribe(wanted, names)
         _ = Queue.put?(live, Unit)
         _ = Queue.take(go)
@@ -188,11 +190,11 @@ fn subscribed(owner: ActorOwner, wanted: List<Signal>) -> Stream<Signal>
         |> Iter.each(fn signal -> Emitter.emit(emit, signal))
     end)
 
-    // On an owner that has ended the producer never runs, and the stream
+    // On a scope that has ended the producer never runs, and the stream
     // ends at once.
     _ =
         [fn -> wait(live), fn -> ended(arrivals)]
-        |> Task.spawn_all(fn body -> body(), max_running: 2, ordered: False)
+        |> Task.map(fn body -> body(), max_running: 2, ordered: False)
         |> Iter.first()
 
     _ = Queue.put?(go, Unit)

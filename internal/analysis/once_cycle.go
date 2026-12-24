@@ -46,8 +46,7 @@ import (
 //
 // No body is read here. Each file's bodies are read once per body part into
 // its summary (onceSummaryOf), and the program's graph is built from the
-// summaries and kept until one of them changes (programOnceGraph), as the
-// boot-only check keeps its own. A summary is read as OnceFacts keyed by
+// summaries and kept until one of them changes (programOnceGraph). A summary is read as OnceFacts keyed by
 // declaration node here and by DeclRef in a file's stored facts
 // (onceDeclsOf, onceReportsOf), and both graphs are built and reported by
 // the same code (onceCycleErrors, onceReport): a check and a reduction over

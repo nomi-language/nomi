@@ -19,7 +19,7 @@ func (g *gen) bootDecl() *ast.FuncDef {
 func declaresBoot(nodes []ast.Node) *ast.FuncDef {
 	for _, n := range nodes {
 		fd, isFunc := n.(*ast.FuncDef)
-		if isFunc && fd.Name == "boot" && len(fd.Params) <= 1 {
+		if isFunc && fd.Name == "boot" {
 			return fd
 		}
 	}

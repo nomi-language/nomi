@@ -1,23 +1,21 @@
-//# Tasks: work running in parallel. A `concurrent` block names its
-//# `Scope` on its opening line (`concurrent scope`), and
-//# `Task.spawn(scope, body)` starts a task of that block, wherever the call
-//# is written, while `Task.await` waits for its value. `Task.spawn` on a
-//# std::supervisors `TaskPool` starts a task that outlives the call.
-//# `Task.spawn_all` is a lazy pipeline stage that runs a function over a
+//# Tasks: work running in parallel. `Task.spawn(scope, body)` starts a task
+//# in a scope, such as the one a `concurrent` block names on its opening
+//# line, and `Task.await` waits for its value. std::concurrency has where a
+//# scope comes from and how long its tasks live.
+//# `Task.map` is a lazy pipeline stage that runs a function over a
 //# source's elements as tasks, a bounded number at once, in order or as
 //# they finish, and a consumer that stops at the first results cancels the
-//# rest; `Task.spawn_all_ok` collects every value or stops at the first
+//# rest; `Task.map_ok` collects every value or stops at the first
 //# `Err`. `Task.outcome` returns how a
 //# task ended as a value (`Outcome`: completed, canceled or failed), and
-//# `Task.cancel` stops one. `_ = Task.spawn(owner, body)` starts a task
-//# nobody awaits, whose body returns `Unit`. A helper that starts tasks
-//# takes a `TaskOwner`, and one that starts actors or streams an
-//# `ActorOwner`.
+//# `Task.cancel` stops one. `_ = Task.spawn(scope, body)` starts a task
+//# nobody awaits, whose body returns `Unit`.
 //# What may not escape a block, and how errors and cancellation travel,
 //# are language rules ([Concurrency](/spec/concurrency/)).
 
 import
     bool.Bool.{self, False, True}
+    concurrency.ConcurrentScope
     debug.Debug
     duration.Duration
     int.{Int, NonNegativeInt, PositiveInt}
@@ -27,6 +25,7 @@ import
     option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
     streams::host.Queue
+    strings.String
     timer
     unit.Unit
 end
@@ -58,32 +57,38 @@ end
 /// returns. A body that can fail returns a `Result`, and
 /// `try Task.await(task)` propagates its `Err` as any call's.
 ///
-/// A task belongs to the `concurrent` block whose `Scope` started it, or to
-/// the `TaskPool` that did, and the compiler holds a block's task there. A
+/// A task runs in the `ConcurrentScope` it was started on, and the compiler holds
+/// a `concurrent` block's task in its block. A
 /// handle that is bound and never awaited or canceled, by `Task.await`,
 /// `Task.outcome` or `Task.cancel`, in the function that
 /// binds it, is an error, and so is one that leaves its block by being
 /// returned or handed to another task (captured by a change sent to an
 /// actor, emitted on a stream). A task nobody awaits is started with
-/// `_ = Task.spawn(owner, body)`, and its body returns `Unit`.
+/// `_ = Task.spawn(scope, body)`, and its body returns `Unit`.
 /// `_ = Task.await(t)` waits for a task and discards its value.
 pub host type Task<T>
-    /// Starts `body` as a task of `owner` and returns its handle at once.
+    /// Starts `body` as a task of `scope` and returns its handle at once.
     /// The body runs alongside the code that spawned it.
     ///
-    /// On a block's `Scope` the task is the block's, wherever the call is
-    /// written: a function that takes the scope may spawn on it. A bound
-    /// handle the block has not settled when it is left is canceled. A
+    /// On a `concurrent` block's scope the task is the block's, wherever the
+    /// call is written: a function that takes the scope may spawn on it. A
+    /// bound handle the block has not settled when it is left is canceled. A
     /// handle discarded with `_ =` is a task the block waits for at its end,
-    /// also when `try` or `return` leaves the block early. On a block that
-    /// has ended the task never runs, and the handle is already `Canceled`.
+    /// also when `try` or `return` leaves the block early.
     ///
-    /// On a `TaskPool` the task runs once one of the pool's `max_running`
-    /// slots is free, and outlives the call: the pool drains it at
-    /// shutdown. Its handle may be awaited, and giving up on the wait leaves
-    /// the task running.
+    /// On the program's scope the task outlives the call, and shutdown gives
+    /// it five seconds to finish. A trap in it is reported on standard error
+    /// and the program carries on. Its handle may be awaited, and giving up
+    /// on the wait leaves the task running.
     ///
-    /// `_ = Task.spawn(owner, body)` is allowed only when `body` returns
+    /// On `Actor.as_scope(actor)` the task is the actor's: it is canceled,
+    /// and has ended, before the actor closes, and it is canceled when the
+    /// actor ends.
+    ///
+    /// On a scope that has ended the task never runs, and the handle is
+    /// already `Canceled`.
+    ///
+    /// `_ = Task.spawn(scope, body)` is allowed only when `body` returns
     /// `Unit`, so a result nobody reads is never dropped: a body whose work
     /// can fail handles its `Err` itself.
     //! value =
@@ -94,7 +99,7 @@ pub host type Task<T>
     //!
     //! assert value == 42
     //
-    pub host fn spawn<T>(owner: TaskOwner, body: () -> T) -> Task<T>
+    pub host fn spawn<T>(scope: ConcurrentScope, body: () -> T) -> Task<T>
 
     /// Waits for `task` and returns its value.
     ///
@@ -126,13 +131,15 @@ pub host type Task<T>
     /// `max_running - 1` other calls have started. So a slow consumer slows
     /// the source down, and an infinite source works.
     ///
-    /// `max_running` has no default. The limit protects what the tasks
-    /// call: ten thousand items should not become ten thousand database
-    /// queries at once, and only the program knows the right number.
+    /// `max_running` is the number of CPUs the program may use unless the
+    /// call says otherwise. Set it when what the tasks talk to can take more
+    /// calls or fewer: a database pool's size, or an API's rate limit. To
+    /// race calls with `ordered: False`, set it to at least the number of
+    /// calls, or some of them wait to start.
     ///
     /// Each walk of the result runs its tasks in a `concurrent` block of
     /// its own, which ends with the walk, so nothing starts until the
-    /// result is read: `_ = Task.spawn_all(...)` is an error, and a pipe
+    /// result is read: `_ = Task.map(...)` is an error, and a pipe
     /// read only for what its tasks do ends with
     /// `Iter.run()`. A consumer that stops early, as
     /// `Iter.take` does, cancels the tasks still running and waits for
@@ -143,14 +150,14 @@ pub host type Task<T>
     /// once the results before it are read.
     //! doubled =
     //!     [1, 2, 3]
-    //!     |> Task.spawn_all(fn n -> n * 2, max_running: 2)
+    //!     |> Task.map(fn n -> n * 2)
     //!     |> Iter.to_list()
     //!
     //! assert doubled == [2, 4, 6]
     //!
     //! firsts =
     //!     Iter.from(1)
-    //!     |> Task.spawn_all(fn n -> n * 10, max_running: 4)
+    //!     |> Task.map(fn n -> n * 10, max_running: 4)
     //!     |> Iter.take(2)
     //!     |> Iter.to_list()
     //!
@@ -159,7 +166,7 @@ pub host type Task<T>
     //! // The first call to finish answers, and the others are canceled.
     //! fastest =
     //!     [Duration.hours(1), Duration.milliseconds(1)]
-    //!     |> Task.spawn_all(
+    //!     |> Task.map(
     //!         fn wait ->
     //!             timer.sleep(wait)
     //!             wait
@@ -174,50 +181,47 @@ pub host type Task<T>
     //! // As each call finishes, so the order may differ from run to run.
     //! squares =
     //!     [1, 2, 3]
-    //!     |> Task.spawn_all(fn n -> n * n, ordered: False, max_running: 3)
+    //!     |> Task.map(fn n -> n * n, ordered: False, max_running: 3)
     //!     |> Iter.to_set()
     //!
     //! assert squares == Set[1, 4, 9]
     //
-    pub fn spawn_all<T, U>(
+    pub fn map<T, U>(
         source:      Iter<T>,
-        f:           (T) -> U,
         ordered:     Bool = True,
-        max_running: PositiveInt,
+        max_running: PositiveInt = cpu_count(),
+        f:           (T) -> U,
     ) -> Iter<U>
         Spawned{source:, f:, ordered:, max_running:}
     end
 
-    /// Runs `f` over every element of `source` as `Task.spawn_all` does,
+    /// Runs `f` over every element of `source` as `Task.map` does,
     /// with at most `max_running` calls at once, and stops at the first
     /// `Err`. When every call answers `Ok`, the result is `Ok` with their
-    /// values in the source's order.
+    /// values in the source's order. `max_running` defaults as `Task.map`'s
+    /// does.
     ///
     /// The first `Err` is the first to arrive, in the order the calls
     /// finish, not their order in the source, and it is the answer as soon
     /// as it arrives: the calls still running are canceled, and
-    /// `spawn_all_ok` waits for them to stop before it returns it. A call
+    /// `map_ok` waits for them to stop before it returns it. A call
     /// that traps ends it with its fault once the trap arrives.
     ///
     /// It reads the whole source before it answers. As with `Iter.to_list`,
     /// a source that is `Iter.infinite?` traps before any task starts, and
     /// one that never ends without saying so hangs.
-    //! answers = Task.spawn_all_ok(
-    //!     [1, 2, 3],
-    //!     fn n -> if n == 2 then Err(n) else Ok(n * 10),
-    //!     max_running: 3,
-    //! )
+    //! answers = Task.map_ok([1, 2, 3], fn n -> if n == 2 then Err(n) else Ok(n * 10))
     //!
     //! assert answers == Err(2)
     //!
-    //! all_ok = Task.spawn_all_ok([1, 3], fn n -> if n == 2 then Err(n) else Ok(n * 10), max_running: 3)
+    //! all_ok = Task.map_ok([1, 3], fn n -> if n == 2 then Err(n) else Ok(n * 10), max_running: 3)
     //!
     //! assert all_ok == Ok([10, 30])
     //
-    pub fn spawn_all_ok<T, U, E>(
+    pub fn map_ok<T, U, E>(
         source:      Iter<T>,
+        max_running: PositiveInt = cpu_count(),
         f:           (T) -> Result<U, E>,
-        max_running: PositiveInt,
     ) -> Result<List<U>, E>
         // An endless source traps here, before a task starts, as any
         // terminal's does.
@@ -227,7 +231,7 @@ pub host type Task<T>
 
         source
         |> Iter.with_index()
-        |> Task.spawn_all(
+        |> Task.map(
             fn (n, item) -> Result.map(f(item), fn value -> (n, value)),
             ordered: False,
             max_running:,
@@ -278,7 +282,7 @@ pub host type Task<T>
     /// Asks one task to stop and leaves the other tasks alone. The task
     /// stops at its next safe point and unwinds, running its deferred
     /// calls. A `concurrent` block inside it is canceled too. It cancels a
-    /// task of a `concurrent` block and a supervised task alike.
+    /// task of a `concurrent` block and one on the program's scope alike.
     ///
     /// Canceling a task settles it in its block, as awaiting does. To read
     /// how it ended, pass it to `Task.outcome`, which returns `Canceled`;
@@ -292,118 +296,30 @@ pub host type Task<T>
     // whatever the wait. It reads no outcome.
     host fn ended_within?<T>(task: Task<T>, wait: Duration) -> Bool
 
-    // Starts `body` as a task of `scope`'s block, as `Task.spawn` does, for
+    // Starts `body` as a task of `scope`, as `Task.spawn` does, for
     // `timer.with_timeout`: the task's Go context answers a deadline `wait` from
     // now, or the earlier one it already had, so a host function under the
     // body learns when the wait runs out. The deadline cancels nothing;
     // `timer.with_timeout` cancels the task.
-    host fn spawn_with_timeout<T>(scope: Scope, wait: Duration, body: () -> T) -> Task<T>
+    host fn spawn_with_timeout<T>(scope: ConcurrentScope, wait: Duration, body: () -> T) -> Task<T>
 end
 
-/// The value a `concurrent` block binds on its opening line: `concurrent
-/// scope`. It owns the block's tasks, so `Task.spawn(scope, body)` starts
-/// a task of that block wherever the call is written, in a helper or in a
-/// block nested inside it. The block waits for the task or cancels it at
-/// its end, as it does every task of its own.
-///
-/// A `Scope` stays in its block: it cannot be the block's value, be
-/// returned from the block, be handed to another task, or be stored in a value
-/// that leaves it. Passed as a `TaskOwner` or an `ActorOwner`, it may be
-/// kept, and a task started on it after its block has ended runs nothing
-/// and is `Canceled`.
-//! answer =
-//!     concurrent scope
-//!         task = Task.spawn(scope, fn -> Unit)
-//!         Task.outcome(task)
-//!     end
-//!
-//! expected: Outcome<Unit> = .Completed(Unit)
-//! assert answer == expected
-//
-pub host type Scope
-    // Starts `body` as a task of `scope`'s block, as `Task.spawn` does, and
-    // asks the block's normal end to close `inbox` and wait for the task
-    // before it cancels the rest: `ActorOwner.serve` for a `Scope`. Answers
-    // `False`, starting nothing, on a block that has ended or has begun to
-    // close its actors.
-    host fn start_serving?(scope: Scope, inbox: Closer, body: () -> Unit) -> Bool
-end
-
-/// The closing end of an actor's inbox or a stream's queue, with its
-/// element type left out. `ActorOwner.serve` takes one, and the owner closes
-/// the queue as it ends: a stream's when it begins to end, and an actor's
-/// after its other tasks, the actor started last first. std::actors and
-/// std::streams make them; nothing else can be done with one.
-pub host type Closer
-    // Starts `body` as a task of the owner the actor whose inbox `actor`
-    // closes runs under, as that owner's `ActorOwner.serve` does, and that
-    // belongs to the actor: the owner closes `inbox` just before the
-    // actor's, and the actor's run ending closes it too. `ended` runs as
-    // that owner's `serve` runs it. Answers `False`, starting nothing, on
-    // an actor that has closed or ended. `ActorOwner.serve` for
-    // `Actor.as_owner`.
-    host fn start_serving?(
-        actor: Closer,
-        inbox: Closer,
-        body:  () -> Unit,
-        ended: () -> Unit,
-    ) -> Bool
-end
-
-/// What `Task.spawn` starts a task on: a `concurrent` block's `Scope`, or a
-/// std::supervisors `TaskPool`. A function that takes an `owner: TaskOwner`
-/// starts its tasks on the owner its caller passes, a block's scope in a
-/// script or a test and a pool in an application. Only std can implement
-/// it.
-//! fn start_double(owner: TaskOwner, n: Int) -> Task<Int>
-//!     Task.spawn(owner, fn -> n * 2)
-//! end
-//!
-//! doubled =
-//!     concurrent scope
-//!         Task.await(start_double(scope, 21))
-//!     end
-//!
-//! assert doubled == 42
-//
-pub interface TaskOwner end
-
-impl TaskOwner for Scope end
-
-/// What starts an actor or a stream: a `concurrent` block's `Scope`, a
-/// std::supervisors `Supervisor`, or an actor through std::actors'
-/// `Actor.as_owner`. A function that takes an `owner: ActorOwner` starts
-/// its actors and streams on the owner its caller passes, a block's scope
-/// in a script or a test and a supervisor in an application.
-pub interface ActorOwner
-    /// Starts `body` as a task of `owner` that serves a queue, whose
-    /// closing end is `inbox`: the task reads the queue until it closes. It
-    /// is for code that builds an actor-like type, as std::actors builds
-    /// `Actor`. The owner closes `inbox` as it ends, a block
-    /// when its body finishes and a supervisor when the program drains it,
-    /// and the task handles what is queued before it ends. A stream's queue
-    /// closes first. An actor's inbox closes after the owner's other tasks
-    /// have ended, and the actors close one at a time, the one started last
-    /// first, each ending before the next closes, so an actor's last calls
-    /// reach the actors started before it. `ended` runs once the task will
-    /// not run again: after its body returns, or a trap the owner does not
-    /// restart it after. A block also runs it when it cancels the task. It
-    /// runs at once, and the task never starts, on an owner that has ended
-    /// or has begun to close its actors.
-    fn serve(owner: self, inbox: Closer, body: () -> Unit, ended: () -> Unit) -> Unit
-end
-
-impl ActorOwner for Scope
-    fn serve(owner: Scope, inbox: Closer, body: () -> Unit, ended: () -> Unit) -> Unit
-        work =
-            fn ->
-                defer ended()
-                body()
-            end
-
-        if not Scope.start_serving?(owner, inbox, work) then ended()
+// Reports `failure` on standard error as the runtime reports a background
+// task's, `nomi: <what> trapped: <message>`, for a trap a std module took as
+// a value and goes on after.
+fn report(what: String, failure: Failure) -> Unit
+    case failure
+        .Panicked(message) -> report_failure(what, True, message)
+        .Trapped(message)  -> report_failure(what, False, message)
     end
 end
+
+host fn report_failure(what: String, panicked: Bool, message: String) -> Unit
+
+// The default of `Task.map`'s and `Task.map_ok`'s `max_running`: the logical
+// CPUs the process may use, as `system.cpu_count` answers. It is this
+// module's own host function, so std::tasks reaches nothing in std::system.
+host fn cpu_count() -> PositiveInt
 
 impl Debug for Task<T>
     /// `<task>`, with its value left out: reading it would wait for the
@@ -421,7 +337,7 @@ impl Debug for Task<T>
     end
 end
 
-// `Task.spawn_all`'s result. Each walk runs in a `concurrent` block of its
+// `Task.map`'s result. Each walk runs in a `concurrent` block of its
 // own: a reader task walks the source and starts a task per element, and
 // the walk hands their results to the consumer as they are ready, never
 // waiting on the source while a result is ready.
@@ -524,7 +440,7 @@ end
 // hand-over is deferred so that it runs however the reader ends: a reader
 // canceled just after the task started still hands it over, and the walk
 // stops it.
-fn start<U>(scope: Scope, handles: Queue<Task<U>>, work: () -> U) -> Unit
+fn start<U>(scope: ConcurrentScope, handles: Queue<Task<U>>, work: () -> U) -> Unit
     defer tell(handles, Task.spawn(scope, work))
 end
 

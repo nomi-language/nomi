@@ -61,16 +61,6 @@ func TestLoadModules(t *testing.T) {
 	if regexSym := lib.Modules["regex"].Lookup("Regex"); regexSym == nil {
 		t.Error("expected co-located std/regex.Regex to resolve")
 	}
-
-	supervisorsMod, ok := lib.Modules["supervisors"]
-	if !ok {
-		t.Fatal("expected supervisors module to be loaded")
-	}
-	if restartSym := supervisorsMod.Lookup("Restart"); restartSym == nil {
-		t.Error("expected supervisors.Restart in supervisors module")
-	} else if restartSym.Kind != analysis.SymbolEnum {
-		t.Errorf("expected supervisors.Restart to be enum, got kind %v", restartSym.Kind)
-	}
 }
 
 func TestStdlibLoadOrderCoversEmbeddedModules(t *testing.T) {
@@ -357,7 +347,7 @@ func TestPreludeExposesUniversalNames(t *testing.T) {
 		// type witnesses
 		"Type",
 		// application lifecycle
-		"Startup",
+		"Startup", "ConcurrentScope",
 	}
 	for _, name := range want {
 		if sym := lib.Primitives.Lookup(name); sym == nil {
@@ -365,7 +355,7 @@ func TestPreludeExposesUniversalNames(t *testing.T) {
 		}
 	}
 
-	for _, name := range []string{"assertions", "code_points", "startup", "decimal", "float", "int", "iter", "maps", "option", "ranges", "results", "sets", "strings", "vectors"} {
+	for _, name := range []string{"assertions", "code_points", "startup", "concurrency", "decimal", "float", "int", "iter", "maps", "option", "ranges", "results", "sets", "strings", "vectors"} {
 		if sym := lib.Primitives.Lookup(name); sym != nil {
 			t.Errorf("expected file API object %q to require an explicit import", name)
 		}

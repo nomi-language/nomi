@@ -6,7 +6,7 @@ import
     std::sql.{self, Conn, ConstraintKind, Dialect, Row, Sql, Value}
     std::sql::testing
     std::streams.Stream
-    std::tasks.{ActorOwner, Outcome, Task}
+    std::tasks.{Outcome, Task}
     std::timer
     std::uuid.Uuid
     postgres.{self, Listener, Notification}
@@ -16,8 +16,8 @@ end
 
 // Every test runs on a fresh database of the process's scratch server,
 // which needs `initdb` and `postgres` on PATH.
-fn fresh(owner: ActorOwner) -> Result<Conn, sql.Error>
-    postgres.connect(owner, try postgres.scratch())
+fn fresh(scope: ConcurrentScope) -> Result<Conn, sql.Error>
+    postgres.connect(scope, try postgres.scratch())
 end
 
 test "the driver passes std/sql/testing's conformance suite"
@@ -25,8 +25,6 @@ test "the driver passes std/sql/testing's conformance suite"
         url = must postgres.scratch()
         failures = testing.conformance(fn -> postgres.connect(scope, url))
         assert failures == []
-
-        Ok(Unit)
     end
 end
 
@@ -76,8 +74,6 @@ test "a connection says it is Postgres"
         db = must fresh(scope)
         defer sql.close_quietly(db)
         assert Conn.dialect(db) == Dialect.Postgres
-
-        Ok(Unit)
     end
 end
 
@@ -134,8 +130,6 @@ test "every Value reads back as the Value it was written as"
 
         ns: List<Int> = must Row.get(row, "ns")
         assert ns == [1, 2, 3]
-
-        Ok(Unit)
     end
 end
 
@@ -151,8 +145,6 @@ test "a List parameter matches with = ANY"
         names = rows |> Iter.map(fn row -> Row.get<String>(row, "name")) |> must Result.collect()
 
         assert names == ["a", "c"]
-
-        Ok(Unit)
     end
 end
 
@@ -166,8 +158,6 @@ test "an Int past BIGINT is written as a decimal"
         row = must Iter.first(rows)
 
         assert Row.value(row, "n") == Ok(Value.Decimal(123456789012345678901d))
-
-        Ok(Unit)
     end
 end
 
@@ -200,8 +190,6 @@ test "a constraint error names the constraint, its table and its columns"
                 column: Some("email"),
             }
         )
-
-        Ok(Unit)
     end
 end
 
@@ -213,8 +201,6 @@ test "SQL the server rejects is a Database error with its SQLSTATE"
         assert Conn.query(db, Sql"SELECT * FROM missing") == Err(
             sql.Error.Database{code: "42P01", message: "relation \"missing\" does not exist"}
         )
-
-        Ok(Unit)
     end
 end
 
@@ -241,8 +227,6 @@ test "a pool's transaction holds one connection until it ends"
         assert Row.get<Int>(before, "n") == Ok(0)
         after = must Conn.query(db, Sql"SELECT n FROM t")
         assert after |> Iter.map(fn row -> Row.get<Int>(row, "n")) |> Iter.to_list() == [Ok(1)]
-
-        Ok(Unit)
     end
 end
 
@@ -258,8 +242,6 @@ test "a listener answers a notification sent on its channel"
 
         must Listener.close(listener)
         assert Listener.wait(listener) == Err(sql.Error.Closed)
-
-        Ok(Unit)
     end
 end
 
@@ -280,8 +262,6 @@ test "a pool connects lazily: an unreachable server fails its first statement"
             end
 
         assert reached == "Connection"
-
-        Ok(Unit)
     end
 end
 
@@ -329,8 +309,6 @@ test "a listener's stream hands over each notification and ends when it closes"
         assert first == Ok(Some(Ok(Notification{channel: "orders", payload: "one"})))
         assert second == Some(Ok(Notification{channel: "orders", payload: "two"}))
         assert Stream.next(notes) == None
-
-        Ok(Unit)
     end
 end
 
@@ -346,8 +324,6 @@ test "a listener's stream waits with a limit and stops"
 
         assert waited is Err(_)
         assert Stream.next(notes) == None
-
-        Ok(Unit)
     end
 end
 
@@ -372,8 +348,6 @@ test "canceling a task ends its wait on a listener, which still works"
         defer sql.close_quietly(db)
         _ = must Conn.query(db, Sql"SELECT pg_notify('orders', 'after')")
         assert Listener.wait(listener) == Ok(Notification{channel: "orders", payload: "after"})
-
-        Ok(Unit)
     end
 end
 
@@ -426,8 +400,6 @@ test "canceling a task stops its query on the server, and the connection still w
 
         rows = must Conn.query(db, Sql"SELECT 1 AS n")
         assert rows |> Iter.map(fn row -> Row.get<Int>(row, "n")) |> Iter.to_list() == [Ok(1)]
-
-        Ok(Unit)
     end
 end
 
@@ -443,7 +415,5 @@ test "a host that is a directory connects over the Unix socket in it, with no TL
         assert rows |> Iter.map(fn row -> Row.get<Bool>(row, "local")) |> Iter.to_list() == [
             Ok(True),
         ]
-
-        Ok(Unit)
     end
 end

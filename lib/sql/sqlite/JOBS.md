@@ -1,7 +1,7 @@
 # Background jobs in SQLite
 
 `sqlite::jobs` is a durable job store for `std::jobs`, kept in a SQLite
-database. `sqlite::jobs.store(owner, db)` returns a `JobStore`, std::jobs'
+database. `sqlite::jobs.store(scope, db)` returns a `JobStore`, std::jobs'
 interface, so code written against `JobStore` runs on it unchanged. It is
 part of the [SQLite driver's package](README.md), so `import sqlite`
 reaches both.
@@ -15,12 +15,11 @@ import
     std::jobs.{self, Failure, Job, JobStore, Worker}
     std::json.{FromJson, ToJson}
     std::sql.{self, Conn, Sql}
-    std::supervisors.Supervisor
     sqlite
 end
 
 pub struct App
-    workers: Supervisor
+    scope:   ConcurrentScope
     db:      Conn
     store:   JobStore
     worker:  Worker
@@ -35,19 +34,19 @@ derive FromJson for NotifyArgs
 
 once notify_job = Job.new("notify", notify)
 
-pub fn boot() -> Result<App, String>
-    workers = Supervisor.new()
-    db = sqlite.open(workers, "app.db") |> try Result.map_err(fn e -> "${e}")
+pub fn boot(startup: Startup) -> Result<App, String>
+    scope = Startup.scope(startup)
+    db = sqlite.open(scope, "app.db") |> try Result.map_err(fn e -> "${e}")
     defer on error sql.close_quietly(db)
     sqlite::jobs.install(db) |> try Result.map_err(fn e -> "${e}")
-    store = sqlite::jobs.store(workers, db) |> try Result.map_err(fn e -> "${e}")
+    store = sqlite::jobs.store(scope, db) |> try Result.map_err(fn e -> "${e}")
 
     Ok(
         App{
-            workers:,
+            scope:,
             db:,
             store:,
-            worker: Worker.new(store, max_running: 4),
+            worker: Worker.new(scope, store, max_running: 4),
         }
     )
 end
@@ -73,11 +72,11 @@ end
 
 ## What it does
 
-- `sqlite::jobs.store(owner, db)` returns a `JobStore` in the table
+- `sqlite::jobs.store(scope, db)` returns a `JobStore` in the table
   `nomi_jobs` of the database `db` is connected to. An enqueue writes on
   the `Conn` it is given, so the job exists only if that transaction
-  commits. `owner` runs the actor that wakes the workers, so the store is
-  built in boot, under a supervisor, before the workers start.
+  commits. `scope` runs the actor that wakes the workers, so the store is
+  built in boot, on the program's scope, before the workers start.
 - `jobs_schema.sql` is the tables and their indexes, for a project's
   migrations to copy. `sqlite::jobs.install(conn)` runs it; every statement
   in it is `IF NOT EXISTS`, so it is safe on tables that already exist.

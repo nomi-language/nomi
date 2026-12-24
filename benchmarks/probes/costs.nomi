@@ -19,7 +19,7 @@ struct App
 end
 
 fn boot(startup: Startup) -> Result<App, String>
-    case startup.args
+    case Startup.args(startup)
         [arg, ..] ->
             String.to_int(arg)
             |> Option.to_result("not a number: ${arg}")

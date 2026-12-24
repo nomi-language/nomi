@@ -4,10 +4,11 @@
 
 import
     bool.Bool
+    concurrency.Closer
     duration.Duration
     int.PositiveInt
     option.Option
-    tasks.{Closer, Outcome}
+    tasks.Outcome
     unit.Unit
 end
 
@@ -35,9 +36,7 @@ host type Inbox<M>
     /// Queues `message` once `delay` has passed on the clock in force, at
     /// once for a `delay` of zero or less, past the inbox's size when it is
     /// full, and drops it when the inbox has closed by then. No task waits
-    /// for it, so a block's end and a supervisor's drain leave it pending.
-    /// Put by the task that serves the inbox, it is dropped when that run of
-    /// the task ends, pending or queued.
+    /// for it, so a block's end and shutdown leave it pending.
     host fn put_after(inbox: Inbox<M>, delay: Duration, message: M) -> Unit
 
     /// Queues `message` at once and never waits: past the inbox's size when
@@ -57,16 +56,8 @@ host type Inbox<M>
     /// nothing.
     host fn close(inbox: Inbox<M>) -> Unit
 
-    /// Holds `kept` beside the queue for the actor's next run, in place of
-    /// what was held. Only the actor's own task calls it and `kept`.
-    host fn keep<K>(inbox: Inbox<M>, kept: K) -> Unit
-
-    /// What `keep` holds, read back as the type it was given, or `none`
-    /// when nothing was kept.
-    host fn kept<K>(inbox: Inbox<M>, none: K) -> K
-
-    /// What `ActorOwner.serve` takes to close the inbox when the owner begins to
-    /// end, or a supervisor's drain starts.
+    /// What `ConcurrentScope.serve` takes to close the inbox when the scope begins
+    /// to end, or shutdown starts.
     host fn closer(inbox: Inbox<M>) -> Closer
 end
 

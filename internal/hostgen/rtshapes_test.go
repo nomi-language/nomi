@@ -28,12 +28,6 @@ func TestTaggedLayoutMatchesRtTagConstants(t *testing.T) {
 			"Arr": rt.TagJsonArr, "Obj": rt.TagJsonObj, "Null": rt.TagJsonNull}},
 		{"comparable", "Ordering", reflect.TypeFor[rt.Ordering](), map[string]uint8{
 			"Less": rt.TagLess, "Equal": rt.TagEqual, "Greater": rt.TagGreater}},
-		{"supervisors", "Restart", reflect.TypeFor[rt.Restart](), map[string]uint8{
-			"Temporary": rt.TagTemporary, "Transient": rt.TagTransient, "Permanent": rt.TagPermanent}},
-		{"supervisors", "Backoff", reflect.TypeFor[rt.Backoff](), map[string]uint8{
-			"Exponential": rt.TagExponential}},
-		{"supervisors", "GiveUp", reflect.TypeFor[rt.GiveUp](), map[string]uint8{
-			"Report": rt.TagReport, "Exit": rt.TagExit}},
 		{"picture", "Step", reflect.TypeFor[stdcanvas.Step](), map[string]uint8{
 			"Save": uint8(stdcanvas.OpSave), "Restore": uint8(stdcanvas.OpRestore), "Move": uint8(stdcanvas.OpMove),
 			"Turn": uint8(stdcanvas.OpTurn), "Scale": uint8(stdcanvas.OpScale), "Opacity": uint8(stdcanvas.OpOpacity),
@@ -59,7 +53,7 @@ func TestTaggedLayoutMatchesRtTagConstants(t *testing.T) {
 		}
 		return &Module{Name: name, Nodes: nodes}
 	}
-	for _, name := range []string{"json", "comparable", "supervisors", "duration", "option", "results",
+	for _, name := range []string{"json", "comparable", "duration", "option", "results",
 		"picture", "angle", "bool", "debug", "equatable", "float", "int", "iter", "lists", "strings"} {
 		mods = append(mods, load(name))
 	}
@@ -101,8 +95,12 @@ end
 	if err != nil {
 		t.Fatal(err)
 	}
-	// rt.Backoff has no field for Circle.
-	if _, err := taggedLayout(s, reflect.TypeFor[rt.Backoff]()); err == nil || !strings.Contains(err.Error(), "has no field for t.Shape.Circle") {
+	type other struct {
+		Tag    uint8
+		Reason string
+	}
+	// other has no field for Circle.
+	if _, err := taggedLayout(s, reflect.TypeFor[other]()); err == nil || !strings.Contains(err.Error(), "has no field for t.Shape.Circle") {
 		t.Errorf("a missing payload field: %v", err)
 	}
 	// A struct whose first field is no uint8 tag is not the encoding.
@@ -123,7 +121,7 @@ end
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := taggedLayout(two, reflect.TypeFor[rt.Backoff]()); err == nil || !strings.Contains(err.Error(), "which no variant of u.Two claims") {
+	if _, err := taggedLayout(two, reflect.TypeFor[other]()); err == nil || !strings.Contains(err.Error(), "which no variant of u.Two claims") {
 		t.Errorf("an unclaimed Go field: %v", err)
 	}
 }

@@ -45,30 +45,26 @@ import (
 // assert the FRONT END rejects each, as for `try boundary disagreement`.
 //
 // The boundary a `fn` propagates into is its declared result, known before the
-// body is lowered. A LAMBDA declares nothing, and neither does a `concurrent`
-// block: its kind settles after its body. So tryValue keeps each such `try` as
-// an irPendingTry, and settleConcurrentTries checks it against the settled
-// kind (irretainedtry.go).
+// body is lowered. A LAMBDA declares nothing: its kind settles after its
+// body. So tryValue keeps each such `try` as an irPendingTry, and
+// settleLambdaTries checks it against the settled kind (irretainedtry.go).
 //
-// # Four boundaries, and the classification is the CHECKER's
+// # Three boundaries, and the classification is the CHECKER's
 //
-// A `?` can sit in exactly four boundaries, and the checker already names
+// A `?` can sit in exactly three boundaries, and the checker already names
 // which: it maintains `tryBoundary` for its own diagnostics and stamps the
-// answer on the `?`'s hover symbol — `"fn <name>"`, `"lambda"`,
-// `"concurrent"`, `"test \"<name>\""`. This file reads that back rather than
-// re-deriving it (inferred.go's doctrine, applied to a fact the front end
-// already settled), because the builder's own flags get one of the four wrong:
-// `g.inTest` is true for a `try` inside a `concurrent` block inside a test
-// body, and that `try` unwinds the BLOCK, not the test. The test-body arm
-// returns out of the lowered test function, so reading `g.inTest` as "the
-// boundary is the test" would end the case at a `try` that only unwinds the
-// block.
+// answer on the `?`'s hover symbol: `"fn <name>"`, `"lambda"` or
+// `"test \"<name>\""`. This file reads that back rather than re-deriving it
+// (inferred.go's doctrine, applied to a fact the front end already settled).
+// A `concurrent` block is not one: its body is lowered in the function around
+// it (irconc.go), so a `try` in it takes that function's guard, and the
+// block's end runs on the way out as a `defer` does.
 //
-// The two views are cross-checked on the `test` bit, against `g.inTest`. A
+// The checker's view is cross-checked on the `test` bit, against `g.inTest`. A
 // disagreement is refused at the `try`'s own position, so a drift between
 // them can never be a wrong answer.
 //
-// Three of the four lower; one is refused:
+// All three lower:
 //
 //   - A `fn`'s declared result and a LAMBDA's recorded one both take the
 //     ordinary guard, which propagates a value — see tryValue.
@@ -88,10 +84,6 @@ import (
 //     declares no result (gen.testDecl sets g.result to kindInvalid), so
 //     `try boundary mismatch` cannot arise here. See rt.TestFailure for
 //     the failure shape.
-//
-//   - A `concurrent` block. It is refused wholesale elsewhere, so this arm
-//     only ever fires while probing a subtree that is already lost; it exists
-//     so the report says WHY instead of blaming the enclosing test.
 //
 // # A `try` stage needs no separate lowering, but it does need its own TEXT
 //

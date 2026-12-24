@@ -66,25 +66,6 @@
 // (defaultArgKinds). A file using `Box` for `Box<T = Config>` need not
 // import `Config`, and its own `Config` does not replace it.
 //
-// # Boot-only check
-//
-// CheckBootScope (spec §16 *Supervision*; analysis's boot_scope.go) is
-// reported per file over a graph of the whole program's project functions.
-// A call into std carries its callee's depth and chain in std's own graph,
-// worked out once per process, since std's functions call only std's and
-// std's analysis never changes (stdBootFact); so a test body's or a
-// lambda's call of std's `Worker.new` is reported whatever else the
-// program calls. A diagnostic names the shortest chain, the first call to
-// a callee nearest `Supervisor.new` (bootDepthsOf). No report reads a
-// body: each file's bodies are read once per body part
-// (FileBodies.generation) into a summary (bootSummaryOf), and calls name
-// callees by *Symbol. The graph is built
-// once per program and kept on the Program until a summary or the file list
-// changes (programBootGraph); rebuilding it per file is quadratic. The
-// check runs when a file's diagnostics are assembled, never from a cached
-// check, so an edit that makes a function boot-only, or makes it start a
-// task, reaches its callers' files when the language server re-analyzes a changed file's importers.
-//
 // # Syntax the parser settles
 //
 //   - Shift. The lexer leaves `>>>` as three `>` tokens; the parser joins

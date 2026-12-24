@@ -196,7 +196,5 @@ test "the scratch database is dropped"
         d = describe.describe(url, shop_migrations, ["SELECT 1"])
         assert d.error == ""
         assert names() == Ok(before)
-
-        Ok(Unit)
     end
 end

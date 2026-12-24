@@ -16,8 +16,7 @@ package vm
 //	a lazy Iter                rt.Seq[any]
 //	a host type's value        rt.HostHandle
 //	function values, tasks,    this package's types, each an rt.Opaque
-//	contexts,                  (a function value is an rt.Closure)
-//	supervisors
+//	contexts, scopes           (a function value is an rt.Closure)
 //
 // Equality, hashing and the three renderings are rt's kernels (rt.Equal,
 // rt.Hash, rt.RowText, rt.DisplayText, rt.DebugText); rtkernels_test.go pins
@@ -320,7 +319,7 @@ var (
 		{Name: "Trapped", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotRef}}},
 	})
 	startupDesc = structDesc("startup.Startup", []rt.FieldSpec{
-		{Name: "env", Type: rt.SlotRef}, {Name: "args", Type: rt.SlotRef}})
+		{Name: "env", Type: rt.SlotRef}, {Name: "args", Type: rt.SlotRef}, {Name: "scope", Type: rt.SlotRef}})
 	setDesc   = structDesc("sets.Set", []rt.FieldSpec{{Name: "items", Type: rt.SlotRef}})
 	rangeDesc = structDesc("ranges.Range", []rt.FieldSpec{
 		{Name: "start", Type: rt.SlotRef}, {Name: "stop", Type: rt.SlotRef}, {Name: "inclusive", Type: rt.SlotBool}})

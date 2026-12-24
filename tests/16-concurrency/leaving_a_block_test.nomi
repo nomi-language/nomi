@@ -1,0 +1,281 @@
+import
+    std::actors.Actor
+    std::duration.Duration
+    std::tasks.Task
+    std::testing.Clock
+    std::timer
+end
+
+// `try`, `return`, `break` and `continue` in a `concurrent` block act on the
+// function or the loop around the block. Each test reads a log the block's
+// tasks write as they stop, so it shows they had stopped before control went
+// on.
+typealias Log Actor<List<String>>
+
+fn note(log: Log, line: String) -> Unit
+    must Actor.update(log, fn lines -> [..lines, line])
+end
+
+fn lines(log: Log) -> List<String>
+    must Actor.get(log, fn lines -> lines)
+end
+
+// Sleeps far longer than any test waits, and notes when it is stopped.
+fn sleeper(log: Log, name: String) -> Int
+    defer note(log, "${name} stopped")
+    note(log, "${name} started")
+    timer.sleep(Duration.seconds(60))
+    1
+end
+
+fn fail_soon() -> Result<Int, String>
+    timer.sleep(Duration.milliseconds(10))
+    Err("boom")
+end
+
+// Lets the tasks spawned so far run up to their waits.
+fn let_them_start() -> Unit
+    timer.sleep(Duration.milliseconds(10))
+end
+
+fn try_in_a_block(log: Log) -> Result<String, String>
+    n =
+        concurrent scope
+            long = Task.spawn(scope, fn -> sleeper(log, "long"))
+            short = Task.spawn(scope, fn -> fail_soon())
+            first = try Task.await(short)
+            first + Task.await(long)
+        end
+
+    note(log, "after the block")
+    Ok("${n}")
+end
+
+fn return_from_a_block(log: Log, leave: Bool) -> Int
+    concurrent scope
+        long = Task.spawn(scope, fn -> sleeper(log, "long"))
+        let_them_start()
+
+        if leave then return 1
+
+        Task.cancel(long)
+        _ = Task.outcome(long)
+    end
+
+    note(log, "after the block")
+    2
+end
+
+fn both(a: Result<Int, String>, b: Result<Int, String>) -> Result<(Int, Int), String>
+    (x, y) =
+        concurrent scope
+            first = Task.spawn(scope, fn -> a)
+            second = Task.spawn(scope, fn -> b)
+            (try Task.await(first), try Task.await(second))
+        end
+
+    Ok((x, y))
+end
+
+fn every_path_leaves(n: Int) -> String
+    concurrent scope
+        task = Task.spawn(scope, fn -> n * 2)
+
+        if Task.await(task) > 10 then
+            return "big"
+        else
+            return "small"
+        end
+    end
+end
+
+fn out_of_two_blocks(log: Log) -> Int
+    concurrent outer
+        far = Task.spawn(outer, fn -> sleeper(log, "outer"))
+        let_them_start()
+
+        concurrent inner
+            near = Task.spawn(inner, fn -> sleeper(log, "inner"))
+            let_them_start()
+
+            if List.length(lines(log)) == 2 then return 7
+
+            _ = Task.await(near)
+        end
+
+        Task.await(far)
+    end
+end
+
+fn defers_and_tasks(log: Log) -> Result<Int, String>
+    defer note(log, "function defer")
+
+    concurrent scope
+        defer note(log, "block defer")
+        long = Task.spawn(scope, fn -> sleeper(log, "long"))
+        let_them_start()
+        n = try fail_soon()
+        Ok(n + Task.await(long))
+    end
+end
+
+fn actor_in_a_block(log: Log) -> Int
+    concurrent scope
+        inner: Actor<Int> = Actor.new(scope, 0, on_stop: fn n -> note(log, "stopped at ${n}"))
+        _ = Actor.update(inner, fn n -> n + 1)
+        return 5
+    end
+end
+
+group "leaving a concurrent block"
+    clock Clock.Virtual
+
+    test "a `try` returns the Err from the function once the other task has stopped"
+        concurrent scope
+            log: Log = Actor.new(scope, [])
+            assert try_in_a_block(log) == Err("boom")
+            assert lines(log) == ["long started", "long stopped"]
+        end
+    end
+
+    test "a `return` returns from the function once the task has stopped"
+        concurrent scope
+            log: Log = Actor.new(scope, [])
+            assert return_from_a_block(log, True) == 1
+            assert lines(log) == ["long started", "long stopped"]
+            assert return_from_a_block(log, False) == 2
+            assert List.length(lines(log)) == 5
+        end
+    end
+
+    test "a `return` in a nested block leaves both blocks, the inner one first"
+        concurrent scope
+            log: Log = Actor.new(scope, [])
+            assert out_of_two_blocks(log) == 7
+
+            assert lines(log) == [
+                "outer started",
+                "inner started",
+                "inner stopped",
+                "outer stopped",
+            ]
+        end
+    end
+
+    test "a `defer` in the block runs before the block stops its tasks"
+        concurrent scope
+            log: Log = Actor.new(scope, [])
+            assert defers_and_tasks(log) == Err("boom")
+            assert lines(log) == ["long started", "block defer", "long stopped", "function defer"]
+        end
+    end
+
+    test "an actor is closed when a `return` leaves its block"
+        concurrent scope
+            log: Log = Actor.new(scope, [])
+            assert actor_in_a_block(log) == 5
+            assert lines(log) == ["stopped at 1"]
+        end
+    end
+
+    test "`break` and `continue` act on the callback's iteration around the block"
+        concurrent scope
+            log: Log = Actor.new(scope, [])
+
+            (1..5)
+            |> Iter.each(fn n ->
+                concurrent round
+                    long = Task.spawn(round, fn -> sleeper(log, "task ${n}"))
+                    let_them_start()
+
+                    if n == 1 then continue
+
+                    if n == 3 then break
+
+                    Task.cancel(long)
+                    _ = Task.outcome(long)
+                end
+
+                note(log, "round ${n} done")
+            end)
+
+            assert lines(log) == [
+                "task 1 started",
+                "task 1 stopped",
+                "task 2 started",
+                "task 2 stopped",
+                "round 2 done",
+                "task 3 started",
+                "task 3 stopped",
+            ]
+        end
+    end
+
+    test "`break` and `continue` act on the `Iter.loop` around the block"
+        concurrent scope
+            log: Log = Actor.new(scope, [])
+
+            // The first round's `continue` keeps the state, which the log's
+            // length tells from the second round's.
+            answer = Iter.loop(1, fn n ->
+                next =
+                    concurrent round
+                        long = Task.spawn(round, fn -> sleeper(log, "task ${n}"))
+                        let_them_start()
+
+                        if List.length(lines(log)) == 1 then continue
+
+                        if n == 2 then break n * 100
+
+                        Task.cancel(long)
+                        _ = Task.outcome(long)
+                        n + 1
+                    end
+
+                note(log, "next is ${next}")
+                next
+            end)
+
+            assert answer == 200
+
+            assert lines(log) == [
+                "task 1 started",
+                "task 1 stopped",
+                "task 1 started",
+                "task 1 stopped",
+                "next is 2",
+                "task 2 started",
+                "task 2 stopped",
+            ]
+        end
+    end
+end
+
+test "a block's value is its last expression"
+    n =
+        concurrent scope
+            a = Task.spawn(scope, fn -> 20)
+            b = Task.spawn(scope, fn -> 22)
+            Task.await(a) + Task.await(b)
+        end
+
+    assert n == 42
+    assert both(Ok(1), Ok(2)) == Ok((1, 2))
+    assert both(Ok(1), Err("second")) == Err("second")
+end
+
+test "a block every path of which returns is the function's answer"
+    assert every_path_leaves(2) == "small"
+    assert every_path_leaves(9) == "big"
+end
+
+test "a `try` in a lambda in a block leaves the lambda"
+    answers =
+        concurrent scope
+            doubled = fn r: Result<Int, String> -> Ok(try r * 2)
+            task = Task.spawn(scope, fn -> doubled(Err("inner")))
+            (Task.await(task), doubled(Ok(4)))
+        end
+
+    assert answers == (Err("inner"), Ok(8))
+end

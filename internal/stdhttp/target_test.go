@@ -9,15 +9,14 @@ const targetProgram = `import std::http
 import std::http.{Body, Listener, Request, Response, Server}
 import std::io.{self, Reader, Writer}
 import std::net.{self, Connection}
-import std::supervisors.TaskPool
 import std::tasks.Task
 
 struct App
-    web: TaskPool
+    web: ConcurrentScope
 end
 
-fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{web: TaskPool.new(max_running: 8)})
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{web: Startup.scope(startup)})
 end
 
 fn show(request: Request) -> Response

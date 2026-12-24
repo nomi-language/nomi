@@ -22,9 +22,9 @@
 
 import
     actors.Actor
-    actors.Turn.Ready
     bool.Bool.{self, False, True}
     bytes.Bytes
+    concurrency.ConcurrentScope
     display.Display
     equatable.Equatable
     hex
@@ -36,7 +36,6 @@ import
     results.Result.{self, Err, Ok}
     storage.{self, Entry, Error, Info, ListOptions, Listing, Object, Store}
     strings.String
-    tasks.ActorOwner
     unit.Unit
     url.Url
 end
@@ -57,12 +56,11 @@ pub opaque struct Memory
     public_base: Url
 
     /// An empty store whose URLs start with `public_base`. It holds its
-    /// objects in an actor under `owner`, a `concurrent` block's scope or
-    /// a supervisor, and once the owner has ended it holds nothing and
+    /// objects in an actor in `scope`, and once the scope has ended it holds nothing and
     /// keeps nothing put.
-    pub fn new(owner: ActorOwner, public_base: Url = Url"https://storage.test/") -> Memory
+    pub fn new(scope: ConcurrentScope, public_base: Url = Url"https://storage.test/") -> Memory
         Memory{
-            state: Actor.new(owner, State{objects: {}}),
+            state: Actor.new(scope, State{objects: {}}),
             public_base:,
         }
     end
@@ -140,12 +138,12 @@ end
 
 // Replaces the store's state with `next` of it, in its actor.
 fn change(memory: Memory, next: (State) -> State)
-    _ = Actor.update(memory.state, fn state -> Ready(next(state)))
+    _ = Actor.update(memory.state, next)
 end
 
-// The store's state, empty once its owner has ended.
+// The store's state, empty once its scope has ended.
 fn peek(memory: Memory) -> State
-    Actor.get(memory.state, fn state -> Ready(state)) |> Result.with_default(State{objects: {}})
+    Actor.get(memory.state, fn state -> state) |> Result.with_default(State{objects: {}})
 end
 
 /// A `Store` whose every call fails with `error`, whatever the key, for

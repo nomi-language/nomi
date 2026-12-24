@@ -515,7 +515,7 @@ func firstOwnSignal(n ast.Node) ast.Node {
 		case *ast.Break, *ast.Continue:
 			found = m
 			return false
-		case *ast.Lambda, *ast.FuncDef, *ast.ConcurrentBlock:
+		case *ast.Lambda, *ast.FuncDef:
 			return false
 		}
 		return true
@@ -525,23 +525,17 @@ func firstOwnSignal(n ast.Node) ast.Node {
 
 // reportStrayBreaks flags break/continue statements that no iteration can
 // catch: one outside every function and callback, one in a lambda that is
-// not itself an iteration function's callback, one in a function other
-// than a top-level one (an impl's, a nested `fn`), and one in a
-// `concurrent` block, which runs as an activation of its own. A `break` or
+// not itself an iteration function's callback, and one in a function other
+// than a top-level one (an impl's, a nested `fn`). A `break` or
 // `continue` in a top-level function's own scope makes it iter-sensitive,
 // and checkUses checks where it is used.
 func (s *iterSensitivity) reportStrayBreaks(nodes []ast.Node) {
-	// A place says whether a signal at the current position is caught, by
-	// a callback's iteration or as an iter-sensitive function's own, and
-	// whether it stands in a `concurrent` block.
-	type place struct {
-		caught     bool
-		concurrent bool
-	}
 	callbacks := map[ast.Node]bool{}
-	var walk func(n ast.Node, in place)
-	walkCall := func(call *ast.Call, pipeLHS ast.Node, in place) {
-		walk(call.Func, in)
+	// caught says whether a signal at the current position is caught, by a
+	// callback's iteration or as an iter-sensitive function's own.
+	var walk func(n ast.Node, caught bool)
+	walkCall := func(call *ast.Call, pipeLHS ast.Node, caught bool) {
+		walk(call.Func, caught)
 		slots := s.callbackSlots(call, pipeLHS)
 		args := call.Args
 		if pipeLHS != nil {
@@ -551,69 +545,65 @@ func (s *iterSensitivity) reportStrayBreaks(nodes []ast.Node) {
 			if slots != nil && isCallbackArg(slots, args, i) {
 				callbacks[unwrapNamedArg(arg)] = true
 			}
-			walk(arg, in)
+			walk(arg, caught)
 		}
 	}
-	walk = func(n ast.Node, in place) {
+	walk = func(n ast.Node, caught bool) {
 		if n == nil {
 			return
 		}
 		switch node := n.(type) {
 		case *ast.FuncDef:
 			for _, p := range node.Params {
-				walk(p.Default, place{})
+				walk(p.Default, false)
 			}
 			if node.Body != nil {
 				sym := s.fa.Definitions[Pos{Line: node.Line, Col: node.Col}]
-				walk(node.Body, place{caught: sym != nil && s.sensitive[sym]})
+				walk(node.Body, sym != nil && s.sensitive[sym])
 			}
 		case *ast.Lambda:
 			// The body of an iteration function's callback catches its
 			// `break` and `continue`. Any other lambda is an activation of
 			// its own that nothing catches them in.
 			for _, p := range node.Params {
-				walk(p.Default, in)
+				walk(p.Default, caught)
 			}
 			if node.Body != nil {
-				walk(node.Body, place{caught: callbacks[node]})
-			}
-		case *ast.ConcurrentBlock:
-			if node.Body != nil {
-				walk(node.Body, place{concurrent: true})
+				walk(node.Body, callbacks[node])
 			}
 		case *ast.TestDecl:
 			// A `break` in a test body has no iteration to stop unless a
 			// callback position catches it.
-			ast.Children(n, func(c ast.Node) { walk(c, place{}) })
+			ast.Children(n, func(c ast.Node) { walk(c, false) })
 		case *ast.Break, *ast.Continue:
-			if !in.caught {
-				s.errors = append(s.errors, strayBreakError(node, in.concurrent))
+			if !caught {
+				s.errors = append(s.errors, strayBreakError(node))
 			}
 			if b, ok := node.(*ast.Break); ok && b.Value != nil {
-				walk(b.Value, in)
+				walk(b.Value, caught)
 			}
 		case *ast.Call:
-			walkCall(node, nil, in)
+			walkCall(node, nil, caught)
 		case *ast.Binary:
 			if node.Op == "|>" {
 				if call, ok := node.Right.(*ast.Call); ok {
-					walkCall(call, node.Left, in)
+					walkCall(call, node.Left, caught)
 					break
 				}
 			}
-			walk(node.Left, in)
-			walk(node.Right, in)
+			walk(node.Left, caught)
+			walk(node.Right, caught)
 		default:
-			ast.Children(n, func(c ast.Node) { walk(c, in) })
+			ast.Children(n, func(c ast.Node) { walk(c, caught) })
 		}
 	}
 	for _, node := range nodes {
-		walk(node, place{})
+		walk(node, false)
 	}
 }
 
 // strayBreakError is the error at a `break` or `continue` nothing catches.
-func strayBreakError(n ast.Node, concurrent bool) TypeError {
+func strayBreakError(n ast.Node) TypeError {
 	name := "break"
 	if _, ok := n.(*ast.Continue); ok {
 		name = "continue"
@@ -622,11 +612,6 @@ func strayBreakError(n ast.Node, concurrent bool) TypeError {
 	msg := fmt.Sprintf(
 		"'%s' can only be used inside an iter-callback (e.g. a lambda passed to Iter.map/Iter.filter/Iter.loop/etc.)",
 		name)
-	if concurrent {
-		msg = fmt.Sprintf(
-			"'%s' cannot leave a `concurrent` block: the block runs as an activation of its own, so no iteration around it sees the signal",
-			name)
-	}
 	return TypeError{Line: line, Col: col, Message: msg}
 }
 
@@ -719,7 +704,7 @@ func firstOwnContinue(n ast.Node) ast.Node {
 		case *ast.Continue:
 			found = m
 			return false
-		case *ast.Lambda, *ast.FuncDef, *ast.ConcurrentBlock:
+		case *ast.Lambda, *ast.FuncDef:
 			return false
 		}
 		return true
@@ -781,7 +766,8 @@ func (c *checker) routeAroundSeed(call *ast.Call, args []ast.Node, slots []int, 
 // statelessLoopSlot is the index of `Iter.loop`'s `from` parameter when call
 // is a stateless loop, `Iter.loop(fn -> ...)`, or -1 for any other call. A
 // stateless loop's state is Unit, so it leaves `from` out: the arity checks
-// count the parameter as optional for it alone. The call is still being
+// count the parameter as optional for it alone, and the call's record marks
+// it SlotNone. The call is still being
 // checked, so the callee is read from the reference at its name
 // (stdFuncNamed).
 func (c *checker) statelessLoopSlot(call *ast.Call) int {
