@@ -1,6 +1,6 @@
 //# std::streams: a producer task in a scope hands values to its reader
 //# through a `Stream`, in order, at most `buffer` values plus one ahead; `Stream.stop` and
-//# the scope's end cancel the producer, and `timer.with_timeout` around
+//# the scope's end cancel the producer, and `Task.with_timeout` around
 //# `Stream.next` loses no value.
 
 import
@@ -200,7 +200,7 @@ group "with a virtual clock"
                     Emitter.emit(emit, 7)
                 end)
 
-                waited = timer.with_timeout(Duration.seconds(30), fn -> Stream.next(stream))
+                waited = Task.with_timeout(Duration.seconds(30), fn -> Stream.next(stream))
                 (waited, Stream.next(stream))
             end
 
@@ -216,7 +216,7 @@ group "with a virtual clock"
                     Emitter.emit(emit, 7)
                 end)
 
-                timer.with_timeout(Duration.seconds(30), fn -> Stream.next(stream))
+                Task.with_timeout(Duration.seconds(30), fn -> Stream.next(stream))
             end
 
         assert waited == Ok(Some(7))
@@ -232,7 +232,7 @@ group "with a virtual clock"
                         Emitter.emit(emit, round)
                     end)
 
-                    case timer.with_timeout(Duration.seconds(1), fn -> Stream.next(stream))
+                    case Task.with_timeout(Duration.seconds(1), fn -> Stream.next(stream))
                         Ok(value) -> value
                         Err(_)    -> Stream.next(stream)
                     end

@@ -314,11 +314,11 @@ there waits for its own transaction.
 ### A time limit
 
 A query has no time limit of its own. To give it one, wrap the call in
-[`timer.with_timeout`](/concurrency/#a-time-limit), as you would any other
+[`Task.with_timeout`](/concurrency/#a-time-limit), as you would any other
 function:
 
 ```nomi
-case timer.with_timeout(Duration.seconds(2), fn -> Conn.query(db, report))
+case Task.with_timeout(Duration.seconds(2), fn -> Conn.query(db, report))
     Ok(result)    -> result
     Err(TimedOut) -> Err(too_slow())
 end

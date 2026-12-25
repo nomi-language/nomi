@@ -27,7 +27,7 @@ const (
 	// (rt.TaskScopeStart).
 	spawnStarted
 	// spawnWithTimeout is std's internal `Task.spawn_with_timeout(scope, wait, body)`,
-	// under `timer.with_timeout`: a task whose Go context answers a deadline the
+	// under `Task.with_timeout`: a task whose Go context answers a deadline the
 	// wait away (rt.TaskScopeSpawnWithTimeout).
 	spawnWithTimeout
 )

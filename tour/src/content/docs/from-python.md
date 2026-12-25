@@ -30,8 +30,8 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `for x in xs:`, `while` | `Iter.each`, a fold, recursion, or `Iter.loop` |
 | Duck typing, or a `Protocol` any class of that shape satisfies | An `interface`, and a type implements one by saying so: `impl Speak for Dog` |
 | `asyncio.gather(f(), g())`, `async def`, `await` | `Task.spawn(scope, f)` and `Task.await` inside `concurrent scope` ... `end`. No function is marked `async`. |
-| `asyncio.wait_for(f(), timeout)`, or `asyncio.wait` with `FIRST_COMPLETED` | `timer.with_timeout(timeout, fn -> ..)`, `Err(TimedOut)` when the time runs out, and `Task.map(xs, f, max_running: 8, ordered: False) \|> Iter.first()`, the first call to finish. Both cancel what is still running and wait for it to stop. |
-| `while True:` with `await asyncio.sleep(d)` after the work | `timer.every(d, fn -> ..)`, which waits `d` after each run. It repeats until the program shuts down or its task is canceled. |
+| `asyncio.wait_for(f(), timeout)`, or `asyncio.wait` with `FIRST_COMPLETED` | `Task.with_timeout(timeout, fn -> ..)`, `Err(TimedOut)` when the time runs out, and `Task.map(xs, f, max_running: 8, ordered: False) \|> Iter.first()`, the first call to finish. Both cancel what is still running and wait for it to stop. |
+| `while True:` with `await asyncio.sleep(d)` after the work | `Task.every(d, fn -> ..)`, which waits `d` after each run. It repeats until the program shuts down or its task is canceled. |
 | A `create_app()` factory that sets `app.config` and calls `db.init_app(app)` | `fn boot(startup: Startup) -> Result<App, String>` builds an `App` struct before `main` runs, and any function reads a field as `App.db`. A test replaces one with `with App.db = ..`. See [App Fields](/app-fields/). |
 
 ## Spelled differently

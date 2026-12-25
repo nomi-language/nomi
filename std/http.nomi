@@ -12,7 +12,7 @@
 //# ```
 //#
 //# Canceling the task a request runs on cancels the request, so a
-//# `timer.with_timeout` around it bounds it. A request also ends after 30
+//# `Task.with_timeout` around it bounds it. A request also ends after 30
 //# seconds, unless its client's `ClientOptions.timeout` says otherwise.
 //# `std::http::testing.run` serves requests with a function instead of the
 //# network, in tests and in the tour. A `Client` made with `Client.new`
@@ -1674,7 +1674,7 @@ pub enum Error
     Dns {host: String, reason: String}
     Connect {address: String, reason: String}
     Tls {reason: String}
-    /// The client's timeout, the time limit of a `timer.with_timeout` the
+    /// The client's timeout, the time limit of a `Task.with_timeout` the
     /// request runs under, or a transport timeout.
     Timeout {during: String}
     Canceled
@@ -3700,7 +3700,7 @@ end
 //
 pub fn timeout(handler: Handler, after: Duration, message: String) -> (Request) -> Response
     fn request ->
-        case timer.with_timeout(after, fn -> ToResponse.to_response(handler(request)))
+        case Task.with_timeout(after, fn -> ToResponse.to_response(handler(request)))
             Ok(response) -> response
             Err(_)       -> Response.error(Status.service_unavailable, message)
         end

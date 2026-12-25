@@ -225,13 +225,13 @@ group "the first result of an unordered Task.map"
     end
 end
 
-group "timer.with_timeout"
+group "Task.with_timeout"
     clock Clock.Virtual
 
     test "a body that finishes in time answers Ok"
         start = Monotonic.now()
 
-        assert timer.with_timeout(Duration.seconds(5), fn -> after(2, "done")) == Ok("done")
+        assert Task.with_timeout(Duration.seconds(5), fn -> after(2, "done")) == Ok("done")
         assert elapsed_seconds(start) == 2
     end
 
@@ -239,7 +239,7 @@ group "timer.with_timeout"
         start = Monotonic.now()
 
         (got, stopped) = logging(fn stopped ->
-            timer.with_timeout(Duration.seconds(3), fn -> job(10, stopped))
+            Task.with_timeout(Duration.seconds(3), fn -> job(10, stopped))
         end)
 
         assert got is Err(_)
@@ -251,7 +251,7 @@ group "timer.with_timeout"
         ended =
             concurrent scope
                 waiter = Task.spawn(scope, fn ->
-                    timer.with_timeout(Duration.seconds(5), fn -> trap_after(1))
+                    Task.with_timeout(Duration.seconds(5), fn -> trap_after(1))
                 end)
 
                 Task.outcome(waiter)
@@ -262,7 +262,7 @@ group "timer.with_timeout"
     end
 end
 
-// A job for `timer.every`: adds to `runs` when it started, then takes
+// A job for `Task.every`: adds to `runs` when it started, then takes
 // `seconds`.
 fn tick(runs: Actor<List<Int>>, start: Monotonic, seconds: Int) -> Unit
     tell(runs, elapsed_seconds(start))
@@ -273,14 +273,14 @@ end
 // then cancels it, and answers how it ended.
 fn every_until(interval: Int, stop_at: Int, job: () -> Unit) -> Outcome<Unit>
     concurrent scope
-        ticker = Task.spawn(scope, fn -> timer.every(Duration.seconds(interval), job))
+        ticker = Task.spawn(scope, fn -> Task.every(Duration.seconds(interval), job))
         timer.sleep(Duration.seconds(stop_at))
         Task.cancel(ticker)
         Task.outcome(ticker)
     end
 end
 
-group "timer.every"
+group "Task.every"
     clock Clock.Virtual
 
     test "a quick job runs on the interval"

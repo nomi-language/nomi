@@ -77,12 +77,12 @@ T
 C background-work.md:L191
 E 0
 N 0
-H eec145c3712fc214e963160c16b8d86295c2193b7180660e1199da5d416b9684
+H 28e6830d76390266d08c126ee2f78ba72e64e76578f6fb6860b5242c714e1503
 T main carries on
 T run 1: sent a welcome to ada@example.com
 T run 3: sent a welcome to ada@example.com
 T --- stderr ---
-T nomi: a `timer.every` run trapped: line 35: `List.first(queue(run))` found nothing
+T nomi: a `Task.every` run trapped: line 34: `List.first(queue(run))` found nothing
 T
 C background-work.md:L21
 E 0
@@ -92,15 +92,15 @@ T order 1 accepted
 T order 1 audited
 T done
 T
-C background-work.md:L283
+C background-work.md:L282
 E 0
 N 0
-H 9c9750473b3e0556cc16b54f502b0baab708dfea44687cf33b1b2b36481502c6
-T dbg line 17: timer.with_timeout(Duration.milliseconds(10), fn -> Task.await(report)) = Err(TimedOut)
+H 43e532ed324ca16d4ab9ca569757a6964cf1a4ab2b4f7b9dcdbab30fbd368fa0
+T dbg line 17: Task.with_timeout(Duration.milliseconds(10), fn -> Task.await(report)) = Err(TimedOut)
 T dbg line 18: Task.await(report) = 100
 T dbg line 22: Task.outcome(slow) = Canceled
 T
-C background-work.md:L360
+C background-work.md:L359
 E 0
 N 1
 H c627783dbd86d392749752efaeea94341f18f5b1d5db186e955fd05bbaa8ec43
@@ -3604,17 +3604,17 @@ T
 C concurrency.md:L356
 E 0
 N 0
-H 0709f74b532b21e6f17c276400edc789d3a79d8cd12e9c8c8644ca73b1c6504a
-T dbg line 8: timer.with_timeout(limit, fn -> fetch_rates(10)) = Ok("today's rates")
-T dbg line 9: timer.with_timeout(limit, fn -> fetch_rates(5_000)) = Err(TimedOut)
+H 7cf3963207bf2eab7419b24a3a8e91aa2cc60a9213e73ccf6cba85e42c563e82
+T dbg line 9: Task.with_timeout(limit, fn -> fetch_rates(10)) = Ok("today's rates")
+T dbg line 10: Task.with_timeout(limit, fn -> fetch_rates(5_000)) = Err(TimedOut)
 T
-C concurrency.md:L406
+C concurrency.md:L407
 E 0
 N 0
 H 45a47855149de5abe7066f5c9ef8aad6621a44d716045ee7c180ae02cb264780
 T dbg line 23: price = 120
 T
-C concurrency.md:L510
+C concurrency.md:L511
 E 0
 N 0
 H 1abd45a368c0a9b9c5b252eb15abf75d5467d6098c0dc0025f92be409dfab5c6

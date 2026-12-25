@@ -13,7 +13,7 @@ import (
 	"github.com/nomi-language/nomi/vmhost"
 )
 
-// These tests hold `timer.with_timeout` and the first result of an
+// These tests hold `Task.with_timeout` and the first result of an
 // unordered `Task.map` to the body that returned: a body that returned
 // answers its value however its end and the timer's interleave, a body
 // stopped before it returned answers the timeout, and the first result is
@@ -48,8 +48,8 @@ func (f *finishAnyway) table(*hostadapt.Env) (map[string]hostadapt.Func, error) 
 const withinRaceProgram = `import
     std::actors.{self, Actor}
     std::duration.Duration
-    std::tasks.Task
-    std::timer.{self, TimedOut}
+    std::tasks.{Task, TimedOut}
+    std::timer
 end
 
 host fn finish_anyway() -> Int
@@ -70,13 +70,13 @@ end
 // The timer ends first and the caller cancels the body, which returns
 // after its cancel: the body returned, so its value is the answer.
 pub fn within_returns_after_its_cancel() -> String
-    answer(timer.with_timeout(Duration.milliseconds(1), fn -> finish_anyway()))
+    answer(Task.with_timeout(Duration.milliseconds(1), fn -> finish_anyway()))
 end
 
 // The body returns at the instant the wait runs out.
 pub fn within_returns_at_the_deadline(rounds: Int) -> String
     1..=rounds
-    |> Iter.map(fn _ -> answer(timer.with_timeout(Duration.milliseconds(10), fn -> sleep_through(10))))
+    |> Iter.map(fn _ -> answer(Task.with_timeout(Duration.milliseconds(10), fn -> sleep_through(10))))
     |> Iter.reject(fn x -> x == "returned 10")
     |> Iter.to_list()
     |> List.first()
@@ -86,7 +86,7 @@ end
 // The body is stopped in its sleep, before it returns: the timeout is the
 // answer, and the body's deferred call ran.
 pub fn within_stops_a_body_before_it_returns() -> String
-    answer(timer.with_timeout(Duration.milliseconds(10), fn -> sleeps_with_a_cleanup()))
+    answer(Task.with_timeout(Duration.milliseconds(10), fn -> sleeps_with_a_cleanup()))
 end
 
 fn sleeps_with_a_cleanup() -> Int
@@ -107,7 +107,7 @@ end
 // Borrows from pool within 10 ms, the answer coming after delay ms, and
 // gives back what it got. Answers whether it got one.
 fn borrow_within?(pool: Actor<Int>, delay: Int) -> Bool
-    case timer.with_timeout(Duration.milliseconds(10), fn -> borrow(pool, delay))
+    case Task.with_timeout(Duration.milliseconds(10), fn -> borrow(pool, delay))
         Ok(Ok(_)) ->
             _ = Actor.send(pool, fn lent -> lent - 1)
             True

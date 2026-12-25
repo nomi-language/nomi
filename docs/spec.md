@@ -10851,7 +10851,7 @@ end
 
 `Task<T>`, from `std::tasks`, is the handle of a running task; `T` is its body's result. `Task.spawn(scope, body)` starts `body`, a function of no parameters, as a task of `scope`, here the block's, and returns its `Task<T>` at once. The body runs alongside the code that started it, and the values it captures are shared, immutably. `Task.await(task)` waits for the task and returns its `T`. `Task.outcome` and `Task.cancel` are in [std::tasks](/reference/tasks/).
 
-`Task.map(source, f, max_running: n)` runs `f` on each element of any `Iter`, each call a task, at most `n` at once. Without `max_running`, `n` is the number of CPUs the program may use, read at each call of `Task.map`. It takes no scope: it answers a lazy `Iter` of the results, and each walk of that runs its tasks in a block of its own, which ends with the walk. The results come in the source's order, or with `ordered: False` as the calls finish. The source is read in a task of its own, and only when there is room to start the element's call. A reader that stops early cancels the calls still running. Since nothing runs until the results are read, and `Iter.run()` reads them for a walk run only for what its calls do, `_ = Task.map(...)` is an error, and so is one that ends a lambda passed where the function's result is `Unit`. `Task.map_ok` reads every result of an `f` that answers a `Result`, and answers `Ok` with the values in order or the first `Err` to arrive, after canceling the rest. [`timer.with_timeout`](/reference/timer/#timerwith_timeout), which runs one function with a time limit, also takes no scope and runs it in a block of its own.
+`Task.map(source, f, max_running: n)` runs `f` on each element of any `Iter`, each call a task, at most `n` at once. Without `max_running`, `n` is the number of CPUs the program may use, read at each call of `Task.map`. It takes no scope: it answers a lazy `Iter` of the results, and each walk of that runs its tasks in a block of its own, which ends with the walk. The results come in the source's order, or with `ordered: False` as the calls finish. The source is read in a task of its own, and only when there is room to start the element's call. A reader that stops early cancels the calls still running. Since nothing runs until the results are read, and `Iter.run()` reads them for a walk run only for what its calls do, `_ = Task.map(...)` is an error, and so is one that ends a lambda passed where the function's result is `Unit`. `Task.map_ok` reads every result of an `f` that answers a `Result`, and answers `Ok` with the values in order or the first `Err` to arrive, after canceling the rest. [`Task.with_timeout`](/reference/tasks/#taskwith_timeout), which runs one function with a time limit, also takes no scope and runs it in a block of its own.
 
 A task belongs to the block whose scope started it, wherever the call is written: in the block's body, in a function the scope is passed to (`fn fetch_all(scope: ConcurrentScope, ...)`), in a task's body, or in a block nested inside. The block waits for it or cancels it, and its failure and cancellation are those of any task of that block. Canceling the task whose body started it does not cancel it.
 
@@ -11012,13 +11012,13 @@ An actor survives a function that traps, and keeps the state it had before that 
 Cancellation has two sources. Both stop the work at its next safe point (*Safe points* below), and the stop unwinds the task, running its deferred calls on the way out.
 
 - **The block exits early.** When a `concurrent` block exits by `try`, `return`, `break` or `continue`, it cancels every task still running in it but those it waits for. User code does not see this: the canceled body stops and unwinds.
-- **A time limit or the embedder.** `timer.with_timeout(timeout, body)` runs `body` as a task of a block of its own and cancels it when `timeout` runs out first. The task settles `Canceled`, and the call answers `Err(TimedOut)`. An embedder that ends a run or a call stops the work under it, and its call answers its own context's error.
+- **A time limit or the embedder.** `Task.with_timeout(timeout, body)` runs `body` as a task of a block of its own and cancels it when `timeout` runs out first. The task settles `Canceled`, and the call answers `Err(TimedOut)`. An embedder that ends a run or a call stops the work under it, and its call answers its own context's error.
 
-A time limit is a value: the code after `timer.with_timeout` runs whether the body finished or not, and a `case` on the result says what a timeout means.
+A time limit is a value: the code after `Task.with_timeout` runs whether the body finished or not, and a `case` on the result says what a timeout means.
 
 ```nomi
 fn fetch_both() -> Result<(Int, Int), TimedOut>
-    timer.with_timeout(Duration.milliseconds(50), both)
+    Task.with_timeout(Duration.milliseconds(50), both)
 end
 
 fn both() -> (Int, Int)
@@ -11045,7 +11045,7 @@ Taught in [Concurrency](/concurrency/#values-that-arrive-over-time).
 `Stream<T>`, from `std::streams`, is values a task produces, read one at a time by the code that holds the stream. `Stream.new(scope, produce)` runs `produce` as a task of `scope`, and returns the stream at once. The producer hands each value over with `Emitter.emit`, which waits until the reader takes the value. So the producer is one value ahead of its reader: it makes the next value while the reader handles the last. A call that gives `buffer: n` lets `emit` return while fewer than `n` values are unread, which puts the producer up to `n` more ahead. `Stream.next` answers `Some` of the next value, waiting for one, and `None` once the producer has returned and its values are read. A stream is an `Iter` of the values not yet read: a read takes them, so one that stops early leaves the rest to the next, and one that goes to the end waits for the producer to return.
 
 - **Stopping is cancellation.** `Stream.stop`, and the scope ending (a block's body finishing, the program's drain), cancel the producer wherever it waits, and it unwinds through its deferred calls. Values not yet read are dropped, and `next` answers `None` from then on.
-- **`next` takes a value or nothing.** A `next` stopped while it waits, by a cancel or by a `timer.with_timeout` around it that runs out, has taken no value, which stays for the next read. `timer.with_timeout(d, fn -> Stream.next(s))` is how to wait with a limit.
+- **`next` takes a value or nothing.** A `next` stopped while it waits, by a cancel or by a `Task.with_timeout` around it that runs out, has taken no value, which stays for the next read. `Task.with_timeout(d, fn -> Stream.next(s))` is how to wait with a limit.
 - **A trap in the producer** ends the stream: `next` answers the values emitted before it, then `None`. The trap itself is that of any task of its scope, which fails a block and is reported on the program's scope (*Failures*).
 - **A stream holds no task handle**, so it may leave the block that made it (rule 3 of *Static guarantees*). Read after its scope has ended, it answers `None`.
 - **A stream has one producer.** Values from several tasks meet in one actor (`std::actors`), whose inbox holds the changes they send in the order they arrived and runs them one at a time. A change sent with `Actor.send` waits while the inbox is full, as `Emitter.emit` waits on a full buffer.
@@ -11057,6 +11057,7 @@ import
     std::duration.Duration
     std::io
     std::streams.{Emitter, Stream}
+    std::tasks.Task
     std::timer
 end
 
@@ -11069,7 +11070,7 @@ fn main()
 
         squares |> Iter.take(3) |> Iter.each(fn n -> io.print("${n}")) // 1, 4, 9
 
-        case timer.with_timeout(Duration.milliseconds(10), fn -> Stream.next(squares))
+        case Task.with_timeout(Duration.milliseconds(10), fn -> Stream.next(squares))
             Ok(next) -> io.print("then ${next}")
             Err(_)   -> io.print("nothing more within 10 ms") // printed
         end
@@ -11089,7 +11090,7 @@ line 9: every task is waiting, so none can run again:
 
 The waits it counts are `Task.await`, `Task.outcome`, the next result of `Task.map`, an actor's call, a change waiting for room in an inbox, `Emitter.emit` waiting for room in a stream's buffer, `Stream.next`, the end of a `concurrent` block, and a `once` another task is computing. It reports only when nothing else could still end one of them. These could, so a program waiting on one is not reported, and runs until it ends or is stopped:
 
-- a timer: `timer.with_timeout`;
+- a timer: `Task.with_timeout`;
 - a task in a call outside the program: a socket, a process, standard input, a file, `timer.sleep`;
 - a stream std feeds from outside the program (`signals.stream`, `Watcher.events`), or an actor's inbox a pending `Actor.send_after` sends to;
 - `ConcurrentScope.flush`, and anything while the program shuts down;
@@ -11129,13 +11130,13 @@ fn handle_order(id: Int) -> Response
 end
 ```
 
-A handle may be awaited. Awaiting a task that failed raises its failure, which the runtime has also reported. Code that stops waiting, by `timer.with_timeout` or by being canceled itself, leaves the task running; `Task.cancel` stops it.
+A handle may be awaited. Awaiting a task that failed raises its failure, which the runtime has also reported. Code that stops waiting, by `Task.with_timeout` or by being canceled itself, leaves the task running; `Task.cancel` stops it.
 
 Such a task may open its own `concurrent` block. The tasks the block starts are the block's, and the task itself is the program's.
 
 #### Flushing and shutdown
 
-`ConcurrentScope.flush(scope)` waits for the tasks `Task.spawn` started on the scope before the call, and for those they start on it before they end. It takes any scope, a block's and an actor's too. It cancels nothing. `timer.with_timeout(d, fn -> ConcurrentScope.flush(scope))` limits the wait and answers `Err(TimedOut)` when it runs out, with the work still running. Flush waits for the tasks, and not for the scope's actors and streams, the tasks an actor started on its own scope, or an actor's queue: a change a task sends with `Actor.update` or another call has run by the time the task ends, a change sent with `Actor.send` may still be queued, and a later `Actor.get` sees every change queued before it.
+`ConcurrentScope.flush(scope)` waits for the tasks `Task.spawn` started on the scope before the call, and for those they start on it before they end. It takes any scope, a block's and an actor's too. It cancels nothing. `Task.with_timeout(d, fn -> ConcurrentScope.flush(scope))` limits the wait and answers `Err(TimedOut)` when it runs out, with the work still running. Flush waits for the tasks, and not for the scope's actors and streams, the tasks an actor started on its own scope, or an actor's queue: a change a task sends with `Actor.update` or another call has run by the time the task ends, a change sent with `Actor.send` may still be queued, and a later `Actor.get` sees every change queued before it.
 
 The program's scope drains when `main` returns or the process receives `SIGINT` or `SIGTERM`, in two phases:
 
@@ -11167,7 +11168,7 @@ What a trap does depends on what trapped and on its scope:
 - An actor reports a function nobody waits for and goes on with the state it had, whatever its scope (*Errors and cancellation*).
 - A stream's producer ends its stream (*Streams*).
 
-Work that should go on after a trap runs each step as a task and reads its outcome. `timer.every(interval, job)`, which runs `job` again `interval` after each run ends, does this: a run that traps is reported, and the next one starts on time. It returns when the program shuts down, and canceling the task that called it ends it.
+Work that should go on after a trap runs each step as a task and reads its outcome. `Task.every(interval, job)`, which runs `job` again `interval` after each run ends, does this: a run that traps is reported, and the next one starts on time. It returns when the program shuts down, and canceling the task that called it ends it.
 
 ## 17. Tests
 

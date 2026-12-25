@@ -294,7 +294,7 @@ func Unwound(r any) bool {
 }
 
 // Context is the cancellation and deadline carrier. It is idiomatic Go, so
-// a task's cancellation and a `timer.with_timeout` deadline reach Go libraries
+// a task's cancellation and a `Task.with_timeout` deadline reach Go libraries
 // for free, and a debugger reads the active context off a real Go struct.
 func (fr *Frame) Context() context.Context { return fr.ctx }
 

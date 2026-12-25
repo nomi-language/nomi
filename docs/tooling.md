@@ -729,9 +729,9 @@ calls](#bold-calls)).
 | `std::storage::testing` | `Memory.delete`, `Memory.get`, `Memory.info`, `Memory.keys`, `Memory.list`, `Memory.new`, `Memory.put` |
 | `std::streams` | `Stream.new` |
 | `std::system` | `system.arch`, `system.cache_dir`, `system.config_dir`, `system.cpu_count`, `system.data_dir`, `system.executable`, `system.home_dir`, `system.hostname`, `system.memory`, `system.nomi_release`, `system.os`, `system.runtime`, `system.user` |
-| `std::tasks` | `Task.map`, `Task.map_ok`, `Task.spawn` |
+| `std::tasks` | `Task.every`, `Task.map`, `Task.map_ok`, `Task.spawn`, `Task.with_timeout` |
 | `std::terminal` | `RawMode.release`, `RawMode.restore`, `terminal.raw_mode`, `terminal.read_key`, `terminal.read_key_within`, `terminal.read_password`, `terminal.size`, `terminal.size_of`, `terminal.supports_color?` |
-| `std::timer` | `timer.every`, `timer.sleep`, `timer.with_timeout` |
+| `std::timer` | `timer.sleep` |
 | `std::tls` | `Certificate.load`, `tls.client`, `tls.dial`, `tls.listen`, `tls.server`, `tls.wrap_listener` |
 | `std::udp` | `udp.bind`, `udp.bind_unix`, `udp.dial`, `udp.dial_unix`, `udp.inherited_sockets`, `udp.serve` |
 | `std::uuid` | `Uuid.v4`, `Uuid.v7` |

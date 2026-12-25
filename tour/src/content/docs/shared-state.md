@@ -393,17 +393,17 @@ Starting an actor is cheap, so thousands of devices are no problem.
 
 A call waits as long as it has to. If `borrow` is called and the key never
 comes back, it waits forever. To give up after some time, wrap the call in
-[`timer.with_timeout`](/concurrency/#a-time-limit):
+[`Task.with_timeout`](/concurrency/#a-time-limit):
 
 ```nomi
-case timer.with_timeout(Duration.seconds(1), fn -> Desk.borrow(desk))
+case Task.with_timeout(Duration.seconds(1), fn -> Desk.borrow(desk))
     Ok(Ok(key))   -> use_key(key)
     Ok(Err(_))    -> desk_closed()
     Err(TimedOut) -> come_back_later()
 end
 ```
 
-There are two `Result`s here. The outer one is from `timer.with_timeout`,
+There are two `Result`s here. The outer one is from `Task.with_timeout`,
 and the inner one is `borrow`'s own.
 
 When the time runs out, the call is dropped. The actor's state is as it was

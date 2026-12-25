@@ -349,20 +349,21 @@ With `max_running: 1`, only the first mirror would be asked.
 
 ### A time limit
 
-[`timer.with_timeout`](/reference/timer/#timerwith_timeout) runs a function
+[`Task.with_timeout`](/reference/tasks/#taskwith_timeout) runs a function
 and stops it if it takes too long. You get `Ok` with the function's result,
 or `Err(TimedOut)`:
 
 ```nomi-run
 import
     std::duration.Duration
+    std::tasks.Task
     std::timer
 end
 
 fn main()
     limit = Duration.milliseconds(200)
-    dbg timer.with_timeout(limit, fn -> fetch_rates(10))
-    dbg timer.with_timeout(limit, fn -> fetch_rates(5_000))
+    dbg Task.with_timeout(limit, fn -> fetch_rates(10))
+    dbg Task.with_timeout(limit, fn -> fetch_rates(5_000))
 end
 
 // Stands in for a request that takes `delay` ms.
@@ -372,8 +373,8 @@ fn fetch_rates(delay: Int) -> String
 end
 ```
 <!-- expect
-dbg line 8: timer.with_timeout(limit, fn -> fetch_rates(10)) = Ok("today's rates")
-dbg line 9: timer.with_timeout(limit, fn -> fetch_rates(5_000)) = Err(TimedOut)
+dbg line 9: Task.with_timeout(limit, fn -> fetch_rates(10)) = Ok("today's rates")
+dbg line 10: Task.with_timeout(limit, fn -> fetch_rates(5_000)) = Err(TimedOut)
 -->
 
 The second call gives up after 200 ms. `fetch_rates` is stopped; it doesn't
@@ -387,7 +388,7 @@ To give several tasks one time limit, put the `concurrent` block inside the
 function:
 
 ```nomi
-timer.with_timeout(Duration.seconds(2), fn ->
+Task.with_timeout(Duration.seconds(2), fn ->
     concurrent scope
         name = Task.spawn(scope, fn -> fetch_name(7))
         orders = Task.spawn(scope, fn -> count_orders(7))
@@ -597,7 +598,7 @@ Spec: [Streams](/spec/concurrency/#streams).
 | The same, stopping at the first `Err` | `Task.map_ok` |
 | Several different results | `Task.spawn` and `Task.await` in a `concurrent` block |
 | The first result, or the first few | `Task.map` with `ordered: False` |
-| A time limit | `timer.with_timeout` |
+| A time limit | `Task.with_timeout` |
 | To stop one task | `Task.cancel` |
 | Values from one task as it makes them | `Stream.new` |
 | State that changes while the program runs | An actor ([Shared State](/shared-state/)) |

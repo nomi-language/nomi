@@ -16,7 +16,7 @@
 //# microsecond, as Postgres stores it.
 //#
 //# A task stopped while a statement runs (canceled, or past the time a
-//# `timer.with_timeout` around it gives) stops at the next wait, within a
+//# `Task.with_timeout` around it gives) stops at the next wait, within a
 //# tenth of a second; the statement is canceled on the server and the
 //# connection stays usable. A transaction holds one connection of the pool
 //# until it ends; a transaction inside one is a savepoint. A constraint
@@ -87,7 +87,7 @@ pub opaque struct Listener
     handle: ListenHandle
 
     /// The next notification, waiting for one as long as it takes. A
-    /// canceled task stops the wait, as does a `timer.with_timeout` around
+    /// canceled task stops the wait, as does a `Task.with_timeout` around
     /// it, and the listener still works. After `close` it is `Err(.Closed)`.
     pub fn wait(listener: Listener) -> Result<Notification, sql.Error>
         h = listener.handle
@@ -117,7 +117,7 @@ pub opaque struct Listener
     /// app's or a `concurrent` block's, waits for each
     /// and hands it over, one ahead of the reader and `buffer` more when
     /// the call gives one. Read one
-    /// with `Stream.next`, and wait with a limit with `timer.with_timeout` around
+    /// with `Stream.next`, and wait with a limit with `Task.with_timeout` around
     /// it. A connection that fails is the stream's last value, `Err(e)`;
     /// once the listener is closed, the stream ends after the
     /// notifications it holds. Call it once per listener. `Stream.stop`

@@ -1276,7 +1276,7 @@ func (w *settleWalk) isSettler(n ast.Node) bool {
 // isTaskSettleSymbol reports whether sym is one of std's functions that
 // settle the task they are given: they await it or cancel it. The other
 // functions std/tasks declares over a task do neither: `Debug.inspect`
-// renders a handle, and `timer.with_timeout` takes a body, not tasks.
+// renders a handle, and `Task.with_timeout` takes a body, not tasks.
 func isTaskSettleSymbol(fa *FileAnalysis, sym *Symbol) bool {
 	for _, name := range [...]string{"await", "outcome", "cancel"} {
 		if isTaskFunctionSymbol(fa, sym, name) {
@@ -1299,7 +1299,7 @@ func paramOwner(sym *Symbol) ast.Node {
 }
 
 // isSpawnCall reports whether `n` is a Call to `Task.spawn`, or std's
-// internal `Task.spawn_with_timeout` under `timer.with_timeout`: a call
+// internal `Task.spawn_with_timeout` under `Task.with_timeout`: a call
 // that starts a task a block owns. The callee is decided by the symbol the
 // checker resolved it to.
 func (tl *taskLifetime) isSpawnCall(n ast.Node) bool {

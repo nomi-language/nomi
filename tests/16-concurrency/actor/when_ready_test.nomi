@@ -191,7 +191,7 @@ group "callers that wait"
             concurrent scope
                 at = desk(scope, [])
 
-                gave_up = timer.with_timeout(Duration.seconds(1), fn ->
+                gave_up = Task.with_timeout(Duration.seconds(1), fn ->
                     take(at.keys, "a", at.tries, at.served, "gave up")
                 end)
 
@@ -209,7 +209,7 @@ group "callers that wait"
                 at = desk(scope, [])
 
                 Iter.each(1..=200, fn _ ->
-                    _ = timer.with_timeout(Duration.milliseconds(5), fn ->
+                    _ = Task.with_timeout(Duration.milliseconds(5), fn ->
                         take(at.keys, "a", at.tries, at.served, "gave up")
                     end)
                 end)
@@ -280,7 +280,7 @@ group "callers that wait"
                 open = Actor.new(scope, False)
 
                 caller = Task.spawn(scope, fn ->
-                    timer.with_timeout(Duration.seconds(30), fn ->
+                    Task.with_timeout(Duration.seconds(30), fn ->
                         Actor.wait(keys, fn held ->
                             // The open actor answers after a second, so the
                             // attempt waits for it each time it runs.
@@ -381,7 +381,7 @@ group "callers that wait"
             concurrent scope
                 at = desk(scope, [])
 
-                gave_up = timer.with_timeout(Duration.seconds(1), fn ->
+                gave_up = Task.with_timeout(Duration.seconds(1), fn ->
                     look(at, "a")
                 end)
 

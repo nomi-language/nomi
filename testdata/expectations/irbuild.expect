@@ -4181,7 +4181,7 @@ T       r
 T         = Rev{alpha: 4, zeta: 3}
 T test result: FAILED. 5 passed, 4 failed
 T
-C internal/irbuild/testdata/deadline_blocking_wait.nomi@61e8b64bcc23e5b9
+C internal/irbuild/testdata/deadline_blocking_wait.nomi@753e2faeaed14a61
 E 0
 N 0
 H 08902a5b6558ffe28a792fe70c0904353aa079c910226b78d4d6aa9e8d004f59

@@ -1818,13 +1818,15 @@ T ok system.runtime
 T ok system.nomi_release
 C tasks
 E 0
-N 6
-H 7cbd8e4faffad22eb8c8b8ce8e26a3fe06c322538aad27f583f4bc2c64d4b3c4
+N 8
+H 2e37036f4b67549bf98d83870a1853be2fee583a914b0b6f803e89b67b8a8a71
 T ok Task.spawn
 T ok Task.await
 T ok Task.map
 T ok Task.map_ok
 T ok Task.outcome
+T ok Task.with_timeout
+T ok Task.every
 T ok Task.inspect (impl Debug for Task<T>)
 C terminal
 E 0
@@ -1845,11 +1847,9 @@ H 6398852afff1a9f28089291a1efc524b98c389acc9dc39228bc270b4fb7929f2
 T ok testing.check
 C timer
 E 0
-N 3
-H b1ab27360607c3c84106839b957e1dc29eec34e216ef4c96ee6af6b5d335bd4f
+N 1
+H d32ee0ffb81943e76ef7703be67e41e793ba900ec933672de8b19741ddfeb05f
 T ok timer.sleep
-T ok timer.every
-T ok timer.with_timeout
 C tls
 E 0
 N 7

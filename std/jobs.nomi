@@ -1320,7 +1320,7 @@ end
 fn run_one(job: AnyJob, args: Json) -> Result<Unit, Failure>
     concurrent scope
         task = Task.spawn(scope, fn -> AnyJob.run(job, args))
-        outcome = timer.with_timeout(AnyJob.timeout(job), fn -> Task.outcome(task))
+        outcome = Task.with_timeout(AnyJob.timeout(job), fn -> Task.outcome(task))
         Task.cancel(task)
 
         case outcome

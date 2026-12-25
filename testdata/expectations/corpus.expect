@@ -4135,10 +4135,10 @@ T
 C 16-concurrency/actor/call_test.nomi
 E 0
 N 5
-H d31e8b944bf414d91b64138982dfd106644c04edd6bb557b1896338130032116
+H 682c6db480d1191c94034e43bd825b72c66e0d460762fd2920ec3acb05c63f89
 T ok <root>/tests/16-concurrency/actor/call_test.nomi :: a call and its caller / a call withdrawn while it is queued is never run
 T ok <root>/tests/16-concurrency/actor/call_test.nomi :: a call and its caller / a caller canceled while its change runs stops the change
-T ok <root>/tests/16-concurrency/actor/call_test.nomi :: a call and its caller / a call timer.with_timeout gives up on leaves the value as it was
+T ok <root>/tests/16-concurrency/actor/call_test.nomi :: a call and its caller / a call Task.with_timeout gives up on leaves the value as it was
 T ok <root>/tests/16-concurrency/actor/call_test.nomi :: a call and its caller / a change that traps answers Trapped with the trap's text and leaves the value
 T ok <root>/tests/16-concurrency/actor/call_test.nomi :: a call and its caller / a call waits as long as its change takes
 T test result: ok. 5 passed, 0 failed
@@ -4437,7 +4437,7 @@ T
 C 16-concurrency/task_helpers_test.nomi
 E 0
 N 20
-H 0d0ee4627e3fd3de357541e8fe0ae5505c0a60458ef29655c9ca7611c5ab59fb
+H 0729e6af6e32d361e6a4db6488e35cd63524bb4b69afdf8b87b14e1ff7b2e9a1
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.map_ok / every Ok answers in the order of the source
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.map_ok / the first Err to finish answers, not the first in the source
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.map_ok / an Err cancels the tasks still running and waits for them
@@ -4451,16 +4451,16 @@ T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: the first result of a
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: the first result of an unordered Task.map / a body that traps first ends the walk with its fault
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: the first result of an unordered Task.map / a loser is canceled before it can trap
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: the first result of an unordered Task.map / canceling the caller cancels every body
-T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: timer.with_timeout / a body that finishes in time answers Ok
-T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: timer.with_timeout / a wait that runs out answers TimedOut and stops the body
-T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: timer.with_timeout / a body that traps in time ends the call with its fault
-T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: timer.every / a quick job runs on the interval
-T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: timer.every / the wait starts when the job ends
-T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: timer.every / canceling the caller stops the wait at once
-T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: timer.every / a job that traps is run again on the interval
+T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.with_timeout / a body that finishes in time answers Ok
+T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.with_timeout / a wait that runs out answers TimedOut and stops the body
+T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.with_timeout / a body that traps in time ends the call with its fault
+T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.every / a quick job runs on the interval
+T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.every / the wait starts when the job ends
+T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.every / canceling the caller stops the wait at once
+T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.every / a job that traps is run again on the interval
 T test result: ok. 20 passed, 0 failed
 T --- stderr ---
-T nomi: a `timer.every` run trapped: line 316: `NonZeroInt.option_from(elapsed_seconds(start) - 5)` found nothing
+T nomi: a `Task.every` run trapped: line 316: `NonZeroInt.option_from(elapsed_seconds(start) - 5)` found nothing
 T
 C 16-concurrency/task_map_default_test.nomi
 E 0

@@ -610,11 +610,10 @@ func TestEvict_DisabledByZeroBound(t *testing.T) {
 	}
 }
 
-// TestEvict_SweepCostOnALargeRoot is the overhead measurement wired
-// as a test so it cannot rot: build a root the size of the one this
-// change was written for and assert the sweep stays inside a budget.
-// The threshold is loose on purpose — it is a regression tripwire for
-// an accidental O(n) file read per entry, not a benchmark.
+// A sweep of a large root inside its budget reads no entry, and one over
+// it reads each entry once. It counts the entries read and times nothing:
+// a directory listing of this size has taken 385 ms on a loaded Windows
+// machine.
 func TestEvict_SweepCostOnALargeRoot(t *testing.T) {
 	if testing.Short() {
 		t.Skip("plants 2656 directories")
@@ -641,28 +640,24 @@ func TestEvict_SweepCostOnALargeRoot(t *testing.T) {
 	// In-budget and swept today: readdir only, no per-entry work.
 	artifactcache.Due(cacheRoot, sweepEvery, false)
 	t.Setenv(maxEntriesEnv, strconv.Itoa(n))
-	start := time.Now()
+	before := entriesScanned.Load()
 	if removed, err := evictCache(cacheRoot, "", false); err != nil || removed.Entries != 0 {
 		t.Fatalf("in-budget sweep: removed %d, err %v", removed, err)
 	}
-	inBudget := time.Since(start)
+	if got := entriesScanned.Load() - before; got != 0 {
+		t.Fatalf("the in-budget path read %d of %d entries; it should be one readdir", got, n)
+	}
 
 	// Over budget: readdir plus a stat and a read per entry, plus the
 	// planning sort. Every root is live and every stamp is fresh, so
-	// nothing is removable and this measures the scan alone.
+	// nothing is removable and this counts the scan alone.
 	t.Setenv(maxEntriesEnv, "256")
-	start = time.Now()
+	before = entriesScanned.Load()
 	if _, err := evictCache(cacheRoot, "", false); err != nil {
 		t.Fatalf("over-budget sweep: %v", err)
 	}
-	fullScan := time.Since(start)
-
-	t.Logf("eviction overhead at %d entries: in-budget %v, full scan %v", n, inBudget, fullScan)
-	if inBudget > 250*time.Millisecond {
-		t.Fatalf("the in-budget path costs %v at %d entries; it should be one readdir", inBudget, n)
-	}
-	if fullScan > 3*time.Second {
-		t.Fatalf("the full scan costs %v at %d entries", fullScan, n)
+	if got := entriesScanned.Load() - before; got != n {
+		t.Fatalf("the full scan read %d entries of %d; it reads each once", got, n)
 	}
 }
 

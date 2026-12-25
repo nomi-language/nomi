@@ -1518,7 +1518,7 @@ const vmProbeBound = 24 * time.Hour
 
 // vmProbeRealBound is how much real time a probe's bubble may take before
 // rt.RunBubbled gives up on it (vmInBubble). Far longer than the slowest
-// probe takes (a one-nanosecond `timer.every` loop that runs until its step
+// probe takes (a one-nanosecond `Task.every` loop that runs until its step
 // budget is spent, about 13 seconds on a fast machine).
 const vmProbeRealBound = 5 * time.Minute
 

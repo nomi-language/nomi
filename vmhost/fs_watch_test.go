@@ -25,7 +25,7 @@ fn boot(startup: Startup) -> Result<App, String>
 end
 
 fn next(w: Watcher) -> Option<Event>
-    must timer.with_timeout(Duration.seconds(5), fn -> Stream.next(Watcher.events(w)))
+    must Task.with_timeout(Duration.seconds(5), fn -> Stream.next(Watcher.events(w)))
 end
 `
 
@@ -34,7 +34,7 @@ const fsWatchImports = `    std::duration.Duration
     std::fs.{self, Event, Watcher}
     std::io
     std::streams.Stream
-    std::timer
+    std::tasks.Task
 `
 
 // A watcher under the virtual clock: an `fs.watch` over a sandbox
@@ -48,8 +48,9 @@ func TestFsWatch_VirtualClock(t *testing.T) {
 	t.Setenv("NOMI_COLOR", "never")
 	src := "import\n" + fsWatchImports + `    std::actors.Actor
     std::fs::testing.{self, Sandbox}
-    std::tasks.{Outcome, Task}
+    std::tasks.Outcome
     std::testing.Clock
+    std::timer
 end
 ` + fsWatchApp + `
 fn main()

@@ -2100,15 +2100,17 @@ T test result: ok. 16 passed, 0 failed
 T
 C tasks
 E 0
-N 6
-H ebcfdd24052709da9b56bd29c4922d5f5746677111a2d6af25547307d1a9d848
-T ok <root>/std/tasks.nomi :: Task.spawn //! test lines 94-100
-T ok <root>/std/tasks.nomi :: Task.await //! test lines 113-119
-T ok <root>/std/tasks.nomi :: Task.map //! test lines 151-187
-T ok <root>/std/tasks.nomi :: Task.map_ok //! test lines 213-219
-T ok <root>/std/tasks.nomi :: Task.outcome //! test lines 256-278
-T ok <root>/std/tasks.nomi :: Task.inspect //! test lines 327-333
-T test result: ok. 6 passed, 0 failed
+N 8
+H 0adc67e2b53afc703ef1201df48128173c98d305b4505c23397a7fb4b6423a1a
+T ok <root>/std/tasks.nomi :: Task.spawn //! test lines 100-106
+T ok <root>/std/tasks.nomi :: Task.await //! test lines 119-125
+T ok <root>/std/tasks.nomi :: Task.map //! test lines 157-193
+T ok <root>/std/tasks.nomi :: Task.map_ok //! test lines 219-225
+T ok <root>/std/tasks.nomi :: Task.outcome //! test lines 262-284
+T ok <root>/std/tasks.nomi :: Task.with_timeout //! test lines 309-312
+T ok <root>/std/tasks.nomi :: Task.every //! test lines 355-364
+T ok <root>/std/tasks.nomi :: Task.inspect //! test lines 420-426
+T test result: ok. 8 passed, 0 failed
 T
 C terminal
 E 0
@@ -2135,12 +2137,10 @@ T test result: ok. 2 passed, 0 failed
 T
 C timer
 E 0
-N 3
-H e316c2c06281b89bce69aa6ba66b3377bf9bfb8e9cb5cc18fe9dff6cd6568e45
-T ok <root>/std/timer.nomi :: sleep //! test lines 24-25
-T ok <root>/std/timer.nomi :: every //! test lines 52-63
-T ok <root>/std/timer.nomi :: with_timeout //! test lines 95-98
-T test result: ok. 3 passed, 0 failed
+N 1
+H fca7629c43c7986f72e18f7a35cb4fb393ebabf3bb91a9211686183389895827
+T ok <root>/std/timer.nomi :: sleep //! test lines 21-22
+T test result: ok. 1 passed, 0 failed
 T
 C tls
 E 0

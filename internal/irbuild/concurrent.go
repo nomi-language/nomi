@@ -41,9 +41,9 @@ var taskFuncs = map[string]taskFn{
 	"await":   {args: 1},
 	"outcome": {args: 1},
 	"cancel":  {args: 1},
-	// std's own wait on how a task ended, under timer.with_timeout.
+	// std's own wait on how a task ended, under Task.with_timeout.
 	"ended_within?": {args: 2},
-	// std's own spawn under timer.with_timeout.
+	// std's own spawn under Task.with_timeout.
 	"spawn_with_timeout": {args: 3, callback: true},
 }
 

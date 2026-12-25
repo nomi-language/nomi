@@ -109,11 +109,11 @@ pub host type ConcurrentScope
     /// when `flush` returns, and a later `Actor.get` sees every change
     /// queued before it.
     ///
-    /// It waits as long as the work takes. `timer.with_timeout` around it
+    /// It waits as long as the work takes. `Task.with_timeout` around it
     /// limits the wait, and `Err(TimedOut)` means the work carries on:
     ///
     /// ```nomi
-    /// case timer.with_timeout(Duration.seconds(5), fn -> ConcurrentScope.flush(App.scope))
+    /// case Task.with_timeout(Duration.seconds(5), fn -> ConcurrentScope.flush(App.scope))
     ///     Ok(_)         -> report_sent()
     ///     Err(TimedOut) -> carry_on()
     /// end

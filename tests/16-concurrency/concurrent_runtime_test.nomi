@@ -2,9 +2,9 @@ import
     std::duration.Duration
     std::instant.Instant
     std::streams.Stream
-    std::tasks.Task
+    std::tasks.{Task, TimedOut}
     std::testing.Clock
-    std::timer.{self, TimedOut}
+    std::timer
 end
 
 fn long_sleep() -> Result<Int, String>
@@ -75,10 +75,10 @@ test "nested concurrent blocks observe parent cancellation"
 end
 
 // The time limit unblocks both reads, and the rest of the body unwinds with
-// the work, so the body never reaches its last line: `timer.with_timeout`
+// the work, so the body never reaches its last line: `Task.with_timeout`
 // answers `Err(TimedOut)`, not the body's value.
 test "a timeout cancels tasks waiting on a stream"
-    result = timer.with_timeout(Duration.milliseconds(50), fn ->
+    result = Task.with_timeout(Duration.milliseconds(50), fn ->
         concurrent scope
             // The producer emits nothing for an hour.
             stream: Stream<Int> = Stream.new(scope, fn _ -> timer.sleep(Duration.hours(1)))

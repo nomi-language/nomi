@@ -446,12 +446,12 @@ test "a statement waiting for a pool's only connection gives its place up when i
 
         holder = Task.spawn(scope, fn -> holding(db, Duration.milliseconds(300)))
         timer.sleep(Duration.milliseconds(50))
-        waited = timer.with_timeout(Duration.milliseconds(100), fn -> Conn.exec(db, Sql"SELECT 1"))
+        waited = Task.with_timeout(Duration.milliseconds(100), fn -> Conn.exec(db, Sql"SELECT 1"))
         assert Result.err?(waited)
         assert Task.await(holder) == Ok(Unit)
 
         // The turn the transaction gave back went to no one.
-        assert timer.with_timeout(Duration.seconds(5), fn -> Conn.exec(db, Sql"SELECT 1"))
+        assert Task.with_timeout(Duration.seconds(5), fn -> Conn.exec(db, Sql"SELECT 1"))
             == Ok(Ok(1))
     end
 end
@@ -510,7 +510,7 @@ test "a task canceled while its transaction holds a pool's only connection gives
         timer.sleep(Duration.milliseconds(100))
         Task.cancel(holder)
 
-        assert timer.with_timeout(Duration.seconds(5), fn -> Conn.exec(db, Sql"SELECT 1"))
+        assert Task.with_timeout(Duration.seconds(5), fn -> Conn.exec(db, Sql"SELECT 1"))
             == Ok(Ok(1))
     end
 end
@@ -528,7 +528,7 @@ test "a listener's wait cut short leaves it working, and closing it ends a wait 
         heard = must postgres.listen(scope, url, "jobs")
 
         assert Result.err?(
-            timer.with_timeout(Duration.milliseconds(150), fn -> postgres.Listener.wait(heard))
+            Task.with_timeout(Duration.milliseconds(150), fn -> postgres.Listener.wait(heard))
         )
 
         waiter = Task.spawn(scope, fn -> postgres.Listener.wait(heard))
@@ -556,7 +556,7 @@ test "a transaction canceled in its body is rolled back on the server by its def
         Task.cancel(holder)
 
         // The rollback ran before the turn came back.
-        assert timer.with_timeout(Duration.seconds(5), fn -> Conn.exec(db, Sql"SELECT 1"))
+        assert Task.with_timeout(Duration.seconds(5), fn -> Conn.exec(db, Sql"SELECT 1"))
             == Ok(Ok(1))
 
         assert Actor.get(seen, fn so_far -> so_far) == Ok(["BEGIN", "ROLLBACK", "SELECT 1"])
@@ -593,7 +593,7 @@ test "callers canceled at any moment around their turn leave every turn in the p
         holder = Task.spawn(scope, fn -> holding(db, Duration.milliseconds(400)))
         timer.sleep(Duration.milliseconds(100))
 
-        assert timer.with_timeout(Duration.milliseconds(200), fn -> Conn.exec(db, Sql"SELECT 1"))
+        assert Task.with_timeout(Duration.milliseconds(200), fn -> Conn.exec(db, Sql"SELECT 1"))
             == Ok(Ok(1))
 
         assert Task.await(holder) == Ok(Unit)

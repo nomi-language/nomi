@@ -93,7 +93,7 @@ fn main()
   Task.await(t)
   dbg "awaited"
   _ = Task.spawn(App.work, fn -> nap())
-  flushed = timer.with_timeout(Duration.seconds(5), fn -> ConcurrentScope.flush(App.work))
+  flushed = Task.with_timeout(Duration.seconds(5), fn -> ConcurrentScope.flush(App.work))
   dbg flushed
   dbg App.label
   Unit

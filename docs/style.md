@@ -2418,12 +2418,12 @@ step measures as the lambda does.
 ### 56. Reach for a task function before building one
 
 Running a few things at once, a batch, the first few answers or a wait with
-a limit is a call to `std::tasks` or `std::timer` (spec §16 *`concurrent`
+a limit is a call to `std::tasks` (spec §16 *`concurrent`
 and tasks*; tour: [Concurrency](/concurrency/)). Built by hand from tasks,
 an actor and a timer, each is a cancel and a wait that std already gets right:
 
 ```nomi
-quote = timer.with_timeout(Duration.seconds(2), fetch_quote)
+quote = Task.with_timeout(Duration.seconds(2), fetch_quote)
 ```
 
 ### 57. Keep shared state in an `Actor` inside an opaque type

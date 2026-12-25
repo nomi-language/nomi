@@ -836,7 +836,7 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	elsewhere["startup.read"] = true
 	elsewhere["startup.program_scope"] = true
 	// tasks.report_failure writes to stderr and answers nothing to compare;
-	// std/actors' and std/timer's trap tests run it through Nomi programs.
+	// std/actors' and std/tasks' trap tests run it through Nomi programs.
 	elsewhere["tasks.report_failure"] = true
 	// std/wasm/host's rows hold a compiled module and an instance in
 	// handles, and its memory rows need a Nomi import to be handed the

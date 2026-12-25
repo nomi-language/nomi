@@ -3,9 +3,9 @@
 
 import
     std::duration.Duration
-    std::tasks.Task
+    std::tasks.{Task, TimedOut}
     std::testing.Clock
-    std::timer.{self, TimedOut}
+    std::timer
     shared.{self, Shared, record, written}
 end
 
@@ -23,7 +23,7 @@ group "a scope whose tasks write to an actor"
     end
 
     test "with no task, flush returns at once"
-        assert timer.with_timeout(Duration.seconds(5), fn -> ConcurrentScope.flush(Shared.scope))
+        assert Task.with_timeout(Duration.seconds(5), fn -> ConcurrentScope.flush(Shared.scope))
             == Ok(Unit)
     end
 
@@ -40,7 +40,7 @@ group "a scope whose tasks write to an actor"
     test "a flush given up on cancels nothing"
         _ = Task.spawn(Shared.scope, fn -> record(6))
 
-        assert timer.with_timeout(Duration.milliseconds(5), fn ->
+        assert Task.with_timeout(Duration.milliseconds(5), fn ->
             ConcurrentScope.flush(Shared.scope)
         end) == Err(TimedOut)
 

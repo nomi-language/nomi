@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/nomi-language/nomi/internal/artifactcache"
@@ -210,6 +211,11 @@ type cacheEntry struct {
 	hasRoot bool
 }
 
+// entriesScanned counts the entries scanCacheEntries has read, each a stat
+// and a read of its origin file. TestEvict_SweepCostOnALargeRoot holds the
+// sweep's cost to it.
+var entriesScanned atomic.Int64
+
 // scanCacheEntries lists the cache root's entries with a last-use
 // reading for each.
 //
@@ -231,6 +237,7 @@ func scanCacheEntries(root string) ([]cacheEntry, error) {
 		if !de.IsDir() || !isCacheKeyName(de.Name()) {
 			continue
 		}
+		entriesScanned.Add(1)
 		e := cacheEntry{name: de.Name()}
 		dir := filepath.Join(root, de.Name())
 		if st, err := os.Stat(filepath.Join(dir, originFile)); err == nil {

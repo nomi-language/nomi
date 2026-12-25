@@ -390,7 +390,7 @@ func TestIRParamShapeAgreesWithTheVMForStd(t *testing.T) {
 		}
 	}
 	// A function the population test records as `blocks` (it waits past
-	// the probe's bound: timer.every) is one this test's bubble sees enter
+	// the probe's bound: Task.every) is one this test's bubble sees enter
 	// and then block, which it counts as run, so the two classes together
 	// are what the free search reaches here.
 	wantRan := vmRetainedStd.ranCount(t) + vmRetainedStd.classCount(t, vmStdBlocks)
