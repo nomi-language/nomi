@@ -3586,8 +3586,9 @@ end
   whose type is that parent already, by its declaration or by a check
   that guards the call: with `subtype EvenPositive PositiveInt` whose rule is
   `even?`, `even?(n)` proves it of a `PositiveInt`, and of an `Int`
-  inside `if n > 0`. A check in the same condition, `n > 0 and
-  even?(n)`, does not count.
+  inside `if n > 0`. The left operand of an `and` guards the right one,
+  so `n > 0 and even?(n)` proves it too, and `even?(n) and n > 0` does
+  not.
 - The call is the function's own, whatever it is written as:
   `email?(x)`, `x |> email?()`, `mail.email?(x)`, or a name the file
   imports the function under. A function that calls the rule, the rule
@@ -3648,7 +3649,8 @@ half(n) else 0`, `n` is an `Even` in the first branch, and after `if xs is
 [] then return 0`, `xs` is a `NonEmptyList`. `not c` proves what `c`
 proves when it has the other value; `a and b` that
 is true proves what each proves true, and `a or b` that is false what each
-proves false. So `n is Even(_) and n is Port(_)` proves `n` is an `Even
+proves false, with `b` read where `a` is true or false, as in an `if`
+inside an `if`. So `n is Even(_) and n is Port(_)` proves `n` is an `Even
 and Port`. Two facts about one binding meet: two ranges as the values
 in both, and two subtypes as their intersection. A binding that is a std
 subtype already narrows further the same way, so a `NonNegativeInt`
