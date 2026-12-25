@@ -761,9 +761,9 @@ strings.nomi:strings.String.join_list default 3	ran
 strings.nomi:strings.String.join_list default 4	ran
 strings.nomi:strings.String.pad_end default 3	ran
 strings.nomi:strings.String.pad_start default 3	ran
+tasks.nomi:Task.every	ran
 tasks.nomi:report	ran
-timer.nomi:every	ran
-timer.nomi:run_once	ran
+tasks.nomi:run_once	ran
 unit.nomi:Unit.equal?	ran
 unit.nomi:Unit.hash	ran
 unit.nomi:Unit.inspect	ran
