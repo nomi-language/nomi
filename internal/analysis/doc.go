@@ -2040,8 +2040,12 @@
 // names in its file's scope; an import by name that only such a call uses
 // is held in RuleImports until CheckTypes has read the file's calls,
 // settleRuleImports), through `not`, `and` and `or`, into a
-// range, non-emptiness or a subtype per binding, and narrowSubtypes meets the binding's range
-// with it in checker.symRanges and records the subtype the range proves
+// range, non-emptiness or a subtype per binding. It reads the right operand
+// of an `and` that is true, or an `or` that is false, with the left one's
+// facts applied (narrowSubtypes), and meets the subtype the right proves
+// with the type the left gives, so the operator proves what an `if` inside
+// an `if` does. narrowSubtypes meets the binding's range with the fact's
+// in checker.symRanges and records the subtype the range proves
 // in checker.narrowed, which every read of the binding takes
 // (checkIdent), so ExprTypes, hover and the IR builder see it. A pattern
 // matched against a value that is a binding is the check it makes of it,

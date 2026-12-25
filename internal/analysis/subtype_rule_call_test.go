@@ -115,6 +115,11 @@ func TestNarrowing_ACallOfASubtypesRuleNarrowsToIt(t *testing.T) {
 		{"a lambda's parameter", "    [n] |> Iter.map(fn k -> if even?(k) then half(k) else 0) |> Iter.sum()"},
 		{"a parent the binding's type gives", "    if even?(p) then even_positive(p) else 0"},
 		{"a parent a check gave", "    if n <= 0 then return 0\n    if even?(n) then even_positive(n) else 0"},
+		{"a parent the left of and gives", "    if n > 0 and even?(n) then even_positive(n) else 0"},
+		{"a parent the left of and gives, piped", "    if n > 0 and (n |> even?()) then even_positive(n) else 0"},
+		{"a parent the left of an or that is false gives", "    if n <= 0 or not even?(n) then 0 else even_positive(n)"},
+		{"a parent the left of and gives, after a return", "    if not (n > 0 and even?(n)) then return 0\n    even_positive(n)"},
+		{"a parent the left of and gives, in a guard", "    case n\n        _ when n > 0 and even?(n) -> even_positive(n)\n        _                          -> 0\n    end"},
 		{"a String", "    if lower?(t) then lower(t) else 0"},
 		{"a generic subtype", "    if short?(xs) then short(xs) else 0"},
 		{"with another fact", "    if even?(n) and n != 0 then half(n) + 100 / n else 0"},
@@ -137,12 +142,151 @@ func TestNarrowing_ACallOfASubtypesRuleProvesNoMore(t *testing.T) {
 		{"a subtype whose rule is a lambda that calls it", "    if even?(n) then written(n) else 0", "expected Written, got Even and Twin"},
 		{"an argument that is no binding", "    if even?(n + 0) then half(n) else 0", "expected Even, got Int"},
 		{"a parent the binding is not", "    if even?(n) then even_positive(n) else 0", "expected EvenPositive, got Even and Twin"},
-		{"a parent the same condition checks", "    if n > 0 and even?(n) then even_positive(n) else 0", "expected EvenPositive, got Even and Twin"},
+		{"a parent another check of the condition does not give", "    if n >= 0 and even?(n) then even_positive(n) else 0", "expected EvenPositive, got Even and NonNegativeInt and Twin"},
+		{"a parent checked after the call", "    if even?(n) and n > 0 then even_positive(n) else 0", "expected EvenPositive, got Even and Twin"},
+		{"a parent the left of an or checks", "    if n > 0 or even?(n) then even_positive(n) else 0", "expected EvenPositive, got Int"},
 		{"a validated type, which is a new type", "    if lower?(t) then tag(t) else 0", "expected Tag, got Lower"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, errs := checkSourceWithStdlib(ruleCallSource(tc.body))
 			expectOnlyError(t, errs, tc.want)
+		})
+	}
+}
+
+// The right operand of an `and` that is true, and of an `or` that is false,
+// is read where the left one is, so the two prove of a binding what an `if`
+// inside an `if` does. Each pair passes the binding to tag, which takes no
+// Int or String, so that the error names the type the binding has.
+func TestNarrowing_AndProvesWhatNestedIfsDo(t *testing.T) {
+	const decls = `subtype SmallEvenPositive EvenPositive
+    when small?
+end
+
+subtype LowerSome NonEmptyString
+    when lower?
+end
+
+subtype Near Int
+    when near?
+end
+
+fn small?(n: Int) -> Bool
+    n < 100
+end
+
+fn near?(n: Int) -> Bool
+    n < 1000
+end
+
+`
+	for _, tc := range []struct{ name, and, nested, got string }{
+		{"a range, then a rule",
+			"    if n > 0 and even?(n) then tag(n) else 0",
+			"    if n > 0 then if even?(n) then tag(n) else 0 else 0",
+			"Even and EvenPositive and Twin"},
+		{"a range, then a rule piped",
+			"    if n > 0 and (n |> even?()) then tag(n) else 0",
+			"    if n > 0 then if n |> even?() then tag(n) else 0 else 0",
+			"Even and EvenPositive and Twin"},
+		{"a rule, then the range its subtype needs",
+			"    if even?(n) and n > 0 then tag(n) else 0",
+			"    if even?(n) then if n > 0 then tag(n) else 0 else 0",
+			"Even and Twin"},
+		{"a rule that needs what a rule proved",
+			"    if n > 0 and even?(n) and small?(n) then tag(n) else 0",
+			"    if n > 0 then if even?(n) then if small?(n) then tag(n) else 0 else 0 else 0",
+			"Even and SmallEvenPositive and Twin"},
+		{"the same, grouped to the right",
+			"    if n > 0 and (even?(n) and small?(n)) then tag(n) else 0",
+			"    if n > 0 then if even?(n) then if small?(n) then tag(n) else 0 else 0 else 0",
+			"Even and SmallEvenPositive and Twin"},
+		{"a range, past a rule that does not need it",
+			"    if n > 0 and near?(n) and even?(n) then tag(n) else 0",
+			"    if n > 0 then if near?(n) then if even?(n) then tag(n) else 0 else 0 else 0",
+			"Even and EvenPositive and Near and Twin"},
+		{"a String that holds something, then a rule",
+			"    if t != \"\" and lower?(t) then tag(t) else 0",
+			"    if t != \"\" then if lower?(t) then tag(t) else 0 else 0",
+			"Lower and LowerSome"},
+		{"a pattern, then a rule",
+			"    if n is PositiveInt(_) and even?(n) then tag(n) else 0",
+			"    if n is PositiveInt(_) then if even?(n) then tag(n) else 0 else 0",
+			"Even and EvenPositive and Twin"},
+		{"a range, then a pattern",
+			"    if n > 0 and n is Even(_) then tag(n) else 0",
+			"    if n > 0 then if n is Even(_) then tag(n) else 0 else 0",
+			"Even and PositiveInt"},
+		{"two ranges",
+			"    if n >= 0 and n != 0 then tag(n) else 0",
+			"    if n >= 0 then if n != 0 then tag(n) else 0 else 0",
+			"PositiveInt"},
+		{"a constant, then a comparison with it",
+			"    if p == 3 and n >= p then tag(n) else 0",
+			"    if p == 3 then if n >= p then tag(n) else 0 else 0",
+			"PositiveInt"},
+		{"an or that is false",
+			"    if n <= 0 or not even?(n) then 0 else tag(n)",
+			"    if n <= 0 then 0 else if not even?(n) then 0 else tag(n)",
+			"Even and EvenPositive and Twin"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			want := "expected Tag, got " + tc.got
+			for _, body := range []string{tc.nested, tc.and} {
+				_, errs := checkSourceWithStdlib(decls + ruleCallSource(body))
+				expectOnlyError(t, errs, want)
+				if msg := withoutUnusedBindingErrors(errs)[0].Message; !strings.HasSuffix(msg, want) {
+					t.Fatalf("%s\nwant the error to end %q, got %q", body, want, msg)
+				}
+			}
+		})
+	}
+}
+
+// A rule whose parameter is the parent itself is called only of a binding
+// that is one, which the left of an `and` may prove. Where it does not, the
+// call is the error it is anywhere, and it proves nothing.
+func TestNarrowing_ACallOfARuleOverTheParent(t *testing.T) {
+	source := func(cond string) string {
+		return `subtype Port PositiveInt
+    when in_range?
+end
+
+fn in_range?(n: PositiveInt) -> Bool
+    n <= 65535
+end
+
+fn port(p: Port) -> Int
+    p
+end
+
+fn f(n: Int) -> Int
+    if ` + cond + ` then port(n) else 0
+end
+`
+	}
+	t.Run("the left proves the parent", func(t *testing.T) {
+		expectChecks(t, source("n > 0 and in_range?(n)"))
+	})
+	for _, tc := range []struct {
+		name, cond string
+		want       []string
+	}{
+		{"the left proves less than the parent", "n >= 0 and in_range?(n)",
+			[]string{"expected PositiveInt, got NonNegativeInt", "expected Port, got NonNegativeInt"}},
+		{"the parent is checked after the call", "in_range?(n) and n > 0",
+			[]string{"expected PositiveInt, got Int", "expected Port, got PositiveInt"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, errs := checkSourceWithStdlib(source(tc.cond))
+			if len(errs) != len(tc.want) {
+				t.Fatalf("want the errors %q, got %v", tc.want, errs)
+			}
+			for i, want := range tc.want {
+				if !strings.HasSuffix(errs[i].Message, want) {
+					t.Errorf("error %d is %q, want it to end %q", i, errs[i].Message, want)
+				}
+			}
 		})
 	}
 }

@@ -63,7 +63,9 @@ type subtypeFact struct {
 //
 //   - `not c` proves what c proves where it has the other value;
 //   - `a and b` true proves what each proves true, and `a or b` false what
-//     each proves false; the other two prove nothing;
+//     each proves false, b read where a is, with the bindings a narrows
+//     narrowed: the two prove what an `if` on b inside an `if` on a does.
+//     The other two prove nothing;
 //   - `x op k` or `k op x`, a comparison of a binding with a literal that
 //     says whether it is empty or with a constant of its type
 //     (comparedFact);
@@ -85,7 +87,19 @@ func (c *checker) condFacts(cond ast.Node, truth bool) []subtypeFact {
 			if (n.Op == "and") != truth {
 				return nil
 			}
-			return mergeSubtypeFacts(c.condFacts(n.Left, truth), c.condFacts(n.Right, truth))
+			left := c.condFacts(n.Left, truth)
+			restore := c.narrowSubtypes(left)
+			defer restore()
+			right := c.condFacts(n.Right, truth)
+			for i, f := range right {
+				// The subtype the right proves is met with the type the
+				// left gives, which a range the left proves is no part of
+				// once the two are one fact.
+				if m := subtypeProved(c.bindingType(f.sym), f); m != nil {
+					right[i].is = m
+				}
+			}
+			return mergeSubtypeFacts(left, right)
 		case "==", "!=", "<", "<=", ">", ">=":
 			if facts := c.comparedFact(c.narrowableBinding(n.Left), n.Right, n.Op, truth); facts != nil {
 				return facts
@@ -467,10 +481,20 @@ func negatedComparison(op string) string {
 	return op
 }
 
+// subtypeProved is the type of a binding of type t that f proves a subtype
+// of its base, with what t already says (subtypeMeet), or nil when f proves
+// no subtype of t's base.
+func subtypeProved(t Type, f subtypeFact) Type {
+	if t == nil || f.is == nil || !TypesIdentical(SubtypeBase(t), SubtypeBase(f.is)) {
+		return nil
+	}
+	return subtypeMeet(t, f.is)
+}
+
 // narrowedSubtype is the type f gives its binding, whose type is t, and
 // the range it has there, or nil when f narrows neither. A binding proven a
 // subtype of its base is that subtype with what t already says
-// (subtypeMeet), and has the range the subtype states. A List, Vector,
+// (subtypeProved), and has the range the subtype states. A List, Vector,
 // Map, Set or String that holds something is its std non-empty subtype,
 // and a user's subtype of one keeps its type and holds something, which
 // its range records (famRange.nonEmpty). A numeric fact meets
@@ -485,10 +509,8 @@ func negatedComparison(op string) string {
 // still rests on literals.
 func (c *checker) narrowedSubtype(t Type, f subtypeFact) (Type, *famRange) {
 	var nt Type
-	if f.is != nil && TypesIdentical(SubtypeBase(t), SubtypeBase(f.is)) {
-		if m := subtypeMeet(t, f.is); !TypesIdentical(m, resolveTypeVar(t)) {
-			nt, t = m, m
-		}
+	if m := subtypeProved(t, f); m != nil && !TypesIdentical(m, resolveTypeVar(t)) {
+		nt, t = m, m
 	}
 	if f.nonEmpty {
 		if ne := c.nonEmptySubtypeOf(t); ne != nil {
