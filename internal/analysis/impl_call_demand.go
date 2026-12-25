@@ -65,7 +65,11 @@ func (c *checker) recordTypeQualifiedImplDemand(n *ast.Call, fa *ast.FieldAccess
 	// provider is an interface's identity, which the demand carries, and
 	// the demand is judged by the receiver's identity when it is checked
 	// (unsuppliedRecordings).
-	providers := c.interfacesDeclaringMethod(ownerBase, c.receiverOriginForReceiver(fa.Object, ownerBase), fa.Field.Name)
+	origin := c.receiverOriginForReceiver(fa.Object, ownerBase)
+	if c.typeOwnFunction(ownerBase, fa.Field.Name, origin) != nil {
+		return
+	}
+	providers := c.interfacesDeclaringMethod(ownerBase, origin, fa.Field.Name)
 	if len(providers) != 1 {
 		return
 	}

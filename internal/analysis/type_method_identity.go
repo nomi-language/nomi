@@ -222,6 +222,16 @@ func (idx *ProjectImplIndex) foreignTypeMethod(sym *Symbol, origin string) bool 
 	return ok && symOrigin != origin
 }
 
+// typeMethodOrigin is the declaring origin of the receiver sym, a type's
+// function, is keyed under, or OriginUnresolved for one the index never
+// keyed.
+func (idx *ProjectImplIndex) typeMethodOrigin(sym *Symbol) string {
+	if idx == nil {
+		return OriginUnresolved
+	}
+	return idx.TypeMethodOrigin[sym]
+}
+
 // typeNameHead is the leading segment of a possibly-namespaced type name.
 // A nested type (`Json.DecodeError`) takes its origin from its owner, which is
 // the name the declaring file's scope actually binds — `qualifyReceiver` reads

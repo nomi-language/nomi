@@ -10003,6 +10003,17 @@ func (c *checker) operatorInterfaceForCall(fn ast.Node) (operatorInterface, bool
 		// A user's `Money` with an inherent `add` is not std/money's
 		// `impl Add for Money`: the providers are the receiver's own.
 		origin := c.receiverOriginForReceiver(f.Object, recvName)
+		// The type's own function is the call's when it takes two operands
+		// (`Money.add(a, b)`, whatever impl of Add a program writes). One
+		// that does not leaves them to the operator's impl:
+		// `Decimal.divide(a, b)` is Divide's beside the function that also
+		// takes a scale and a mode.
+		if own := c.typeOwnFunction(recvName, opIface.Method, origin); own != nil {
+			ft, isFn := own.Type.(*FuncType)
+			if !isFn || len(ft.Params) >= 2 && len(ft.Params)-ft.DefaultCount <= 2 {
+				return operatorInterface{}, false
+			}
+		}
 		// An operator's interface is a name the prelude reserves, which no
 		// program declares twice, so its name is its identity.
 		for _, provider := range c.interfacesDeclaringMethod(recvName, origin, opIface.Method) {
@@ -15061,7 +15072,14 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 		// two providers, named through their files.
 		recvOrigin := c.receiverOriginForReceiver(n.Object, tqTypeName, tqBaseName)
 		providers := c.interfacesWritingMethod(tqBaseName, recvOrigin, n.Field.Name)
-		if len(providers) >= 2 {
+		sym = c.lookupTypeMethodSymbol(tqTypeName, n.Field.Name, recvOrigin)
+		if sym == nil && tqBaseName != tqTypeName {
+			sym = c.lookupTypeMethodSymbol(tqBaseName, n.Field.Name, recvOrigin)
+		}
+		// A function the type declares itself is the one the name means,
+		// however many interfaces give the type another.
+		own := sym != nil && !resolveRef(sym).IsImplMethod
+		if len(providers) >= 2 && !own {
 			shown := shownInterfaces(providers)
 			c.addError(fieldPos.Line, fieldPos.Col, fmt.Sprintf(
 				"type '%s' impl %s, which each declare '%s' — type-qualified '%s.%s(...)' is ambiguous; qualify by interface, e.g. '%s.%s(...)'",
@@ -15073,10 +15091,6 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 				}
 			}
 			return nil
-		}
-		sym = c.lookupTypeMethodSymbol(tqTypeName, n.Field.Name, recvOrigin)
-		if sym == nil && tqBaseName != tqTypeName {
-			sym = c.lookupTypeMethodSymbol(tqBaseName, n.Field.Name, recvOrigin)
 		}
 		if sym != nil {
 			c.fa.References[fieldPos] = sym
@@ -21445,7 +21459,7 @@ func (c *checker) lookupTypeMethodSymbol(typeName, method, origin string) *Symbo
 		// `no project root set; cannot resolve imports`. The bare path
 		// encoded the same intent as `key != ""`, which does not hold when
 		// the entry's build key is a real name.
-		c.recordTypeMethodModuleByIdentity(origin, typeName, method)
+		c.recordTypeMethodModuleByIdentity(c.fa.Program().ImplIndex.typeMethodOrigin(sym), typeName, method)
 	case typeMethodByName:
 		// Cross-module resolution: record the provider module so the
 		// runtime type-method bridge force-loads it before main (the
@@ -21524,6 +21538,12 @@ const (
 
 // resolveTypeMethodSymbol is lookupTypeMethodSymbol's answer with no side
 // effects, plus which table supplied it.
+//
+// A function the type declares itself, in its body, answers before any
+// impl's of the same name, whichever file writes the impl (spec §12
+// *Function Name Collisions*): `String.uppercase` is std's in a file whose
+// `impl Shouty for String` writes an `uppercase`, which
+// `Shouty.uppercase` names.
 func (c *checker) resolveTypeMethodSymbol(typeName, method, origin string) (*Symbol, typeMethodSource) {
 	if c == nil || c.fa == nil {
 		return nil, typeMethodUnresolved
@@ -21536,24 +21556,32 @@ func (c *checker) resolveTypeMethodSymbol(typeName, method, origin string) (*Sym
 	// to alpha's method with the origin correctly in hand, which is the original
 	// defect one table over.
 	idx := c.fa.Program().ImplIndex
+	local := c.fa.LookupVisibleTypeMethod(typeName, method)
 	byIdentity := idx.LookupTypeMethodByIdentity(origin, typeName, method)
+	if origin == OriginUnresolved && local != nil && local.IsImplMethod {
+		// A primitive's type carries no origin, but the index has the one
+		// of the receiver local's impl names. It is asked for the type's
+		// own function only: among impls, local answers.
+		byIdentity = idx.LookupTypeMethodByIdentity(idx.typeMethodOrigin(local), typeName, method)
+		if byIdentity != nil && byIdentity.IsImplMethod {
+			byIdentity = nil
+		}
+	}
 	if byIdentity != nil && !byIdentity.IsImplMethod && !c.fa.Sees(byIdentity) {
 		// The index holds every module's internal functions too, and a file
 		// reaches only those its module's files may name.
 		byIdentity = nil
 	}
-	local := c.fa.LookupVisibleTypeMethod(typeName, method)
-	// The file's own impl of the method wins: the identity index keeps one
-	// function per receiver and name, so with two files each implementing
-	// their own same-named interface for `List<Int>`, it answers one file's
-	// `List.size` with the other's.
-	// It answers only for the receiver its impl header names: under a block
-	// import of std's `Duration`, the file's own `struct Duration` and its
-	// `Duration.seconds` are not the receiver.
-	ownImpl := local != nil && local.SourceFile != "" && local.SourceFile == c.fa.FilePath &&
-		!c.fileDeclaresOtherType(typeName, origin)
-	if byIdentity != nil && byIdentity != local && !ownImpl {
-		return byIdentity, typeMethodByIdentity
+	// The function a program's file itself writes wins over an impl's: the
+	// identity index keeps one function per receiver and name, so with two
+	// files each implementing their own same-named interface for
+	// `List<Int>`, it answers one file's `List.size` with the other's. An
+	// impl's function the file writes does not win over the type's own.
+	if byIdentity != nil && byIdentity != local {
+		mine := c.fileTypeMethod(typeName, method, origin)
+		if mine == nil || mine.SourceFile == "" || mine.IsImplMethod && !byIdentity.IsImplMethod {
+			return byIdentity, typeMethodByIdentity
+		}
 	}
 	// A receiver whose declaring module is known is never answered by
 	// another module's same-named type: a program's own `interface Html`
@@ -21577,6 +21605,30 @@ func (c *checker) resolveTypeMethodSymbol(typeName, method, origin string) (*Sym
 		}
 	}
 	return nil, typeMethodUnresolved
+}
+
+// fileTypeMethod is the function the checked file itself writes for
+// `typeName.method`, in the type's body or in an impl, or nil. It answers
+// only for the receiver its block names: under a block import of std's
+// `Duration`, the file's own `struct Duration` and its `Duration.seconds`
+// are not the receiver.
+func (c *checker) fileTypeMethod(typeName, method, origin string) *Symbol {
+	sym := c.fa.LookupTypeMethod(typeName, method)
+	if sym == nil || c.fileDeclaresOtherType(typeName, origin) {
+		return nil
+	}
+	return sym
+}
+
+// typeOwnFunction is the function `typeName.method` names when the type
+// declares it itself, in its body: a call of it goes through no interface.
+// Nil when the name is an impl's function, or none the file reaches.
+func (c *checker) typeOwnFunction(typeName, method, origin string) *Symbol {
+	sym, _ := c.resolveTypeMethodSymbol(typeName, method, origin)
+	if sym == nil || resolveRef(sym).IsImplMethod {
+		return nil
+	}
+	return sym
 }
 
 // receiverOriginForReceiver resolves the declaring module of the type a call
@@ -21723,7 +21775,14 @@ func (c *checker) sameOwnerBareCallType(ident *ast.Ident) (Type, bool) {
 		return nil, true
 	}
 	pos := Pos{Line: ident.Line, Col: ident.Col}
-	if sym := c.lookupTypeMethodSymbol(c.selfTypeName, ident.Name, selfOrigin); sym != nil {
+	// A sibling the file writes for the receiver is what a bare name means
+	// in its impl, `uppercase(s)` in `impl Shouty for String` included, where
+	// `String.uppercase` is the type's own function.
+	sym := c.fileTypeMethod(c.selfTypeName, ident.Name, selfOrigin)
+	if sym == nil {
+		sym = c.lookupTypeMethodSymbol(c.selfTypeName, ident.Name, selfOrigin)
+	}
+	if sym != nil {
 		c.fa.References[pos] = sym
 		if sym.Type != nil {
 			return sym.Type, true
