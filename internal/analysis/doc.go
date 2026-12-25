@@ -2037,7 +2037,9 @@
 // which proves each subtype with that rule whose parents the binding's
 // type gives (ruleCallFacts, subtype_rule_call.go: the function is the
 // callee's declaration, and a subtype's rule the function its `when`
-// names in its file's scope), through `not`, `and` and `or`, into a
+// names in its file's scope; an import by name that only such a call uses
+// is held in RuleImports until CheckTypes has read the file's calls,
+// settleRuleImports), through `not`, `and` and `or`, into a
 // range, non-emptiness or a subtype per binding, and narrowSubtypes meets the binding's range
 // with it in checker.symRanges and records the subtype the range proves
 // in checker.narrowed, which every read of the binding takes

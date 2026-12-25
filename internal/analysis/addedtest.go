@@ -118,6 +118,7 @@ func (fb FileBodies) clone() FileBodies {
 	out.AppReadsByPos = maps.Clone(fb.AppReadsByPos)
 	out.ImportedModules = slices.Clone(fb.ImportedModules)
 	out.ImplImports = slices.Clone(fb.ImplImports)
+	out.RuleImports = slices.Clone(fb.RuleImports)
 	out.TypeErrors = slices.Clone(fb.TypeErrors)
 	return out
 }

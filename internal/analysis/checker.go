@@ -186,6 +186,9 @@ type checker struct {
 	// that matched it against an embedded variant (narrowing.go), or where
 	// a check proved a subtype of it (subtype_narrowing.go).
 	narrowed map[*Symbol]Type
+	// ruleImportsUsed is each import binding through which a call of a
+	// subtype's rule proved the subtype (ruleCallFacts).
+	ruleImportsUsed map[*Symbol]bool
 	// ranges is the range of each numeric expression the checker
 	// computed one for, and symRanges what each binding's value proves
 	// where the checker is: the range of the value it was bound to, or
@@ -1737,6 +1740,7 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	c.closeOpenVariables()
 	c.checkValueNames()
 	c.settleCallDefaults()
+	c.settleRuleImports()
 	// Before the callees settle: a callee's Ref is the reference that
 	// carries the interface instance (Symbol.CallInterface).
 	// The universal Debug of each type a body declares, checked where its

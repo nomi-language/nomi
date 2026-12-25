@@ -47,8 +47,12 @@ import (
 // in fa.ImplImports, because importing a file is also what puts the file's
 // impl blocks into the program, and whether the program uses one of them is
 // known only after every file is type-checked. CheckImplImports decides it.
+// Nor is one of a subtype whose rule is a function's name: it is kept in
+// fa.RuleImports, because a call of that function may prove the subtype
+// through the import, which CheckTypes finds (settleRuleImports).
 func CheckUnusedImports(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	fa.ImplImports = nil
+	fa.RuleImports = nil
 	unused := findUnusedImports(fa, nodes)
 	if len(unused) == 0 {
 		return nil
@@ -57,6 +61,10 @@ func CheckUnusedImports(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	for _, u := range unused {
 		if u.module != nil && !isStdlibImportStmt(fa, u.Stmt) {
 			fa.ImplImports = append(fa.ImplImports, &ImplImport{UnusedImport: u})
+			continue
+		}
+		if u.ruled != nil {
+			fa.RuleImports = append(fa.RuleImports, &RuleImport{UnusedImport: u})
 			continue
 		}
 		errs = append(errs, unusedImportError(u))
@@ -122,6 +130,9 @@ type UnusedImport struct {
 	// module is the imported file's scope, for a whole-file import whose
 	// file resolved. Nil for every other item.
 	module *Scope
+	// ruled is the binding of an import by name of a subtype whose rule is
+	// a function's name. Nil for every other item.
+	ruled *Symbol
 }
 
 // FindUnusedImports returns one UnusedImport per imported item that no visible
@@ -132,11 +143,19 @@ type UnusedImport struct {
 //
 // A whole-file import in fa.ImplImports is included only once
 // CheckImplImports has found that the program uses none of the file's impl
-// blocks. Until then, removing it could drop impls the program needs.
+// blocks. Until then, removing it could drop impls the program needs. An
+// import in fa.RuleImports is included only once CheckTypes has found that no
+// call proves its subtype.
 func FindUnusedImports(fa *FileAnalysis, nodes []ast.Node) []UnusedImport {
 	unused := findUnusedImports(fa, nodes)
-	if len(fa.ImplImports) == 0 {
+	if len(fa.ImplImports) == 0 && len(fa.RuleImports) == 0 {
 		return unused
+	}
+	keepRuled := make(map[*Symbol]bool, len(fa.RuleImports))
+	for _, ri := range fa.RuleImports {
+		if !ri.Unused {
+			keepRuled[ri.ruled] = true
+		}
 	}
 	keep := make(map[*ast.ImportStmt]bool, len(fa.ImplImports))
 	for _, ii := range fa.ImplImports {
@@ -146,7 +165,7 @@ func FindUnusedImports(fa *FileAnalysis, nodes []ast.Node) []UnusedImport {
 	}
 	var out []UnusedImport
 	for _, u := range unused {
-		if u.module != nil && keep[u.Stmt] {
+		if u.module != nil && keep[u.Stmt] || u.ruled != nil && keepRuled[u.ruled] {
 			continue
 		}
 		out = append(out, u)
@@ -317,6 +336,11 @@ func findUnusedImports(fa *FileAnalysis, nodes []ast.Node) []UnusedImport {
 		}
 		if it.module {
 			u.module = it.sym.ModuleScope
+		}
+		if real := resolvedImportTarget(it.sym); real != nil {
+			if _, name := ruleName(real.Node); name != "" {
+				u.ruled = it.sym
+			}
 		}
 		out = append(out, u)
 	}

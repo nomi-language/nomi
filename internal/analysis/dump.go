@@ -216,6 +216,9 @@ func dumpFile(fa *FileAnalysis, errs []TypeError, root string, unused func(*Impl
 	for _, ii := range fa.ImplImports {
 		fmt.Fprintf(&b, "impl import %d:%d unused %v\n", ii.Pos.Line, ii.Pos.Col, unused(ii))
 	}
+	for _, ri := range fa.RuleImports {
+		fmt.Fprintf(&b, "rule import %d:%d unused %v\n", ri.Pos.Line, ri.Pos.Col, ri.Unused)
+	}
 	if fa.ModuleScope != nil {
 		b.WriteString("scopes\n")
 		dumpScope(&b, fa.ModuleScope, 1)

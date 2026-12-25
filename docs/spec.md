@@ -10492,6 +10492,7 @@ An imported item that nothing in the file uses is an error, not a warning. Nomi 
 - `self` in a brace list is its own item, used when the name it binds is used.
 - Any reference that resolves to the imported name is a use: an expression, a pattern, a type annotation, an `impl` header, a `where` bound, a `derive` declaration, and a typed literal's prefix (`Date"..."` uses `Date`).
 - An item re-exported with `pub import` is used.
+- A subtype imported by name is used where a call of its rule's function proves it through the import (§4 *Narrowing*): `mail.{self, Email}` in a file that writes `if checks.email?(text) then mail.send(text) else ""`, with `Email`'s rule `checks.email?`. A call that proves nothing does not use it.
 - A name in a comment or a doc-comment example is not a use.
 - A dot-shorthand pattern (`.Some(v)`) resolves through the scrutinee's type, so it does not use a variant import.
 

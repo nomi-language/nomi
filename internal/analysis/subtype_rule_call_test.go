@@ -3,6 +3,10 @@ package analysis_test
 import (
 	"strings"
 	"testing"
+
+	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/lexer"
+	"github.com/nomi-language/nomi/internal/parser"
 )
 
 // A call of a subtype's rule narrows (spec §4 *Narrowing*). When a
@@ -193,14 +197,83 @@ end
 	})
 }
 
+// A subtype whose rule is another file's function is proved where the file
+// imports it by name, and the call that proves it is the import's use, so
+// the import is no error though no text names the subtype. An import no
+// call proves the subtype through is unused.
+func TestNarrowing_ACallOfASubtypesRuleUsesItsImport(t *testing.T) {
+	files := map[string]string{
+		"checks.nomi": `pub fn email?(s: String) -> Bool
+    String.contains?(s, "@")
+end
+
+pub fn looks_like_email?(s: String) -> Bool
+    String.contains?(s, "@")
+end
+
+pub subtype Checked String
+    when email?
+end
+
+pub fn checked(s: Checked) -> Int
+    String.length(s)
+end
+`,
+		"mail.nomi": `import checks
+
+pub subtype Email String
+    when checks.email?
+end
+
+pub fn send(to: Email) -> Int
+    String.length(to)
+end
+`,
+		"front.nomi": "pub import mail.{Email}\n",
+	}
+	const unused = "imported name 'Email' is unused"
+	for _, tc := range []struct{ name, imports, body, want string }{
+		{"a call that narrows", "import mail.{self, Email}", "if checks.email?(s) then mail.send(s) else 0", ""},
+		{"a piped call", "import mail.{self, Email}", "if s |> checks.email?() then mail.send(s) else 0", ""},
+		{"under an alias", "import mail.{self, Email as Address}", "if checks.email?(s) then mail.send(s) else 0", ""},
+		{"through a re-export", "import mail\nimport front.{Email}", "if checks.email?(s) then mail.send(s) else 0", ""},
+		{"under two names", "import mail.{self, Email}\nimport front.{Email as Address}", "if checks.email?(s) then mail.send(s) else 0", ""},
+		{"a function that is not the rule", "import mail.{self, Email}", "if checks.looks_like_email?(s) then mail.send(\"a@b\") else 0", unused},
+		{"a call that narrows nothing", "import mail.{self, Email}", "if checks.email?(s + \"\") then mail.send(\"a@b\") else 0", unused},
+		{"a subtype the function's own file proves", "import mail\nimport checks.{Checked}", "if checks.email?(s) then checks.checked(s) + mail.send(\"a@b\") else 0", "imported name 'Checked' is unused"},
+		{"no import by name", "import mail", "if checks.email?(s) then mail.send(s) else 0", "expected Email, got Checked"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := "import checks\n" + tc.imports + "\n\nfn f(s: String) -> Int\n    " + tc.body + "\nend\n"
+			fa, errs := checkProjectWithFiles(t, src, files)
+			nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+			removable := len(analysis.FindUnusedImports(fa, nodes))
+			if tc.want == "" {
+				expectNoStdlibErrors(t, errs)
+			} else {
+				expectOnlyError(t, errs, tc.want)
+			}
+			if want := strings.Contains(tc.want, "is unused"); (removable == 1) != want || removable > 1 {
+				t.Fatalf("%d imports can be removed; want one: %v", removable, want)
+			}
+		})
+	}
+	t.Run("a function that is not the rule proves nothing", func(t *testing.T) {
+		src := "import checks\nimport mail.{self, Email}\n\nfn f(s: String, e: Email) -> Int\n    if checks.looks_like_email?(s) then mail.send(s) + mail.send(e) else 0\nend\n"
+		_, errs := checkProjectWithFiles(t, src, files)
+		expectOnlyError(t, errs, "expected Email, got String")
+	})
+}
+
 // A file checked against the other files' interfaces, which hold no
 // function body, narrows as the program's check from source does: by a
 // call of another file's rule, whose subtype the interface declares with
 // the rule's name, and by another file's subtype as a pattern.
 func TestNarrowing_AnotherFilesSubtypeNarrowsAgainstInterfaces(t *testing.T) {
 	p := incrementalProject{name: "another file's subtype", entry: "main", texts: map[string]string{
-		"main": `import mail
-import mail.{Email, email? as valid?}
+		"main": `import checks
+import mail
+import mail.{Email, Shout, email? as valid?}
 
 subtype Local String
     when mail.email?
@@ -221,15 +294,33 @@ fn by_pattern(s: String) -> Int
     end
 end
 
+fn by_import(s: String) -> Int
+    if checks.loud?(s) then mail.shout(s) else 0
+end
+
 fn by_is(s: String) -> Int
     if s is mail.Email(_) then mail.send(s) else 0
 end
 
 fn main()
-    dbg by_call("a@b") + by_pattern("a@b") + by_is("a@b")
+    dbg by_call("a@b") + by_pattern("a@b") + by_is("a@b") + by_import("A")
 end
 `,
-		"mail": `pub fn email?(s: String) -> Bool
+		"checks": `pub fn loud?(s: String) -> Bool
+    String.uppercase(s) == s
+end
+`,
+		"mail": `import checks
+
+pub subtype Shout String
+    when checks.loud?
+end
+
+pub fn shout(s: Shout) -> Int
+    String.length(s)
+end
+
+pub fn email?(s: String) -> Bool
     String.contains?(s, "@")
 end
 
@@ -246,7 +337,7 @@ end
 	if want != got {
 		t.Fatalf("checked against interfaces differs from a full check:\n%s", dumpDiff(want, got))
 	}
-	if strings.Contains(want, "expected Email") || strings.Contains(want, "expected Local") || strings.Contains(want, "pattern names") {
+	if strings.Contains(want, "expected Email") || strings.Contains(want, "expected Local") || strings.Contains(want, "expected Shout") || strings.Contains(want, "is unused") || strings.Contains(want, "pattern names") {
 		t.Fatalf("the program no longer checks, so nothing is compared:\n%s", want)
 	}
 }
