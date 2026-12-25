@@ -6075,7 +6075,9 @@ func (p *Parser) parseFuncParamList(tok token.Token) ([]ast.Param, []ast.Trivia,
 // an annotation in parentheses before it reads two ways: `fn f: (Int) -> Int
 // -> body` takes a function, and `fn p: (Int, Int) -> body` a tuple. It is a
 // function type when what follows that type ends a parameter (`,`, `->` or
-// `=`), and otherwise the parenthesized type alone.
+// `=`), and otherwise the parenthesized type alone. A `,` may also follow the
+// whole lambda, an argument or a list element, so before one the result must
+// be spelled as a type: `fn p: (Int, Int) -> p.first, 3` takes a tuple.
 func (p *Parser) parseParamPattern(lambda bool) (ast.Param, error) {
 	if tok := p.peek(); tok.Type != token.SELF {
 		if err := keywordAsName(tok, "a parameter"); err != nil {
@@ -6223,23 +6225,7 @@ func (p *Parser) typeOnlyParam(lambda bool) (ast.TypeExpr, bool) {
 // that starts lowercase is a binding, not a type, so `(a, b)` is a tuple
 // pattern.
 func typeOnlyForm(te ast.TypeExpr, first token.Token) bool {
-	named := true
-	ast.Inspect(te, func(n ast.Node) bool {
-		var name string
-		switch t := n.(type) {
-		case *ast.SimpleType:
-			name = t.Name
-		case *ast.GenericType:
-			name = t.Name
-		default:
-			return named
-		}
-		if r, _ := utf8.DecodeRuneInString(name); !unicode.IsUpper(r) {
-			named = false
-		}
-		return named
-	})
-	if !named {
+	if !spelledAsType(te) {
 		return false
 	}
 	switch t := te.(type) {
@@ -6256,10 +6242,36 @@ func typeOnlyForm(te ast.TypeExpr, first token.Token) bool {
 	return true
 }
 
+// spelledAsType reports whether every name in te, and every segment of a
+// dotted one past its module (`http.Request`), starts uppercase, as a type's
+// does. The type parser also reads a value's name or field path (`p`,
+// `p.first`, `Shape.default`), which is not.
+func spelledAsType(te ast.TypeExpr) bool {
+	named := true
+	ast.Inspect(te, func(n ast.Node) bool {
+		var name string
+		switch t := n.(type) {
+		case *ast.SimpleType:
+			name = t.Name
+		case *ast.GenericType:
+			name = t.Name
+		default:
+			return named
+		}
+		for segment := range strings.SplitSeq(name, ".") {
+			if r, _ := utf8.DecodeRuneInString(segment); !unicode.IsUpper(r) {
+				named = false
+			}
+		}
+		return named
+	})
+	return named
+}
+
 // endsLambdaParam reports whether a lambda parameter's annotation, just
 // parsed as te with err, stands as read: anything but a function type read
-// from parentheses, or one that the end of a parameter follows
-// (parseParamPattern).
+// from parentheses, or one that the end of a parameter follows, with a
+// result spelled as a type when that end is a `,` (parseParamPattern).
 func (p *Parser) endsLambdaParam(te ast.TypeExpr, err error) bool {
 	if err == nil {
 		ft, ok := te.(*ast.FuncType)
@@ -6267,7 +6279,9 @@ func (p *Parser) endsLambdaParam(te ast.TypeExpr, err error) bool {
 			return true
 		}
 		switch p.nextPastBreaks() {
-		case token.COMMA, token.ARROW, token.EQ:
+		case token.COMMA:
+			return spelledAsType(ft.Return)
+		case token.ARROW, token.EQ:
 			return true
 		}
 	}

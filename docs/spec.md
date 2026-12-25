@@ -5399,9 +5399,12 @@ between `fn` and `->`. The first `->` that is not inside a parameter's
 annotation ends the parameters, so `fn f: (Int) -> Int -> f(1)` takes `f`.
 An annotation in parentheses is a function type when what follows its result
 type ends a parameter (`,`, `->` or `=`); otherwise the `->` ends the
-parameters, so `fn p: (Int, Int) -> p.first` takes a tuple `p`. A lambda that
-takes one tuple apart writes the tuple pattern as its parameter,
-`fn (name, score) -> ...`. There is no implicit parameter.
+parameters, so `fn p: (Int, Int) -> p.first` takes a tuple `p`. Before a `,`
+the result type's names must also start uppercase, as a type's do, past any
+module name: `fn f: (Int) -> http.Request, x -> ...` takes a function, and in
+`apply(fn p: (Int, Int) -> p.first, 3)` the lambda takes a tuple and its body
+is `p.first`. A lambda that takes one tuple apart writes the tuple pattern as
+its parameter, `fn (name, score) -> ...`. There is no implicit parameter.
 
 ```nomi
 fn main()

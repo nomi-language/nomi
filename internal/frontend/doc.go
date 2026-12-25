@@ -77,8 +77,9 @@
 //     (parseParenExpr, parseSinglePatternInner, parseFuncTypeAnnotation). In
 //     a type, a `->` after the `)` makes the list a function's parameters. A
 //     lambda parameter's annotation is read as written and, when it is a
-//     function type that what follows does not end a parameter after, again
-//     with parenTypeNoArrow set, leaving the `->` to the lambda
+//     function type that what follows does not end a parameter after, or
+//     whose result before a `,` is not spelled as a type, again with
+//     parenTypeNoArrow set, leaving the `->` to the lambda
 //     (parseParamPattern); the tree-sitter grammar keeps both readings by a
 //     declared conflict. A call's `(` must be on the line its callee ends
 //     on, so a line starting with `(` after `must f()` starts a statement. `#(`
