@@ -1408,6 +1408,14 @@ button.nomi-copy > svg + svg {
    in a circle beside it and a line down to the next. On a narrow screen
    the number sits in the heading's line and the step's content takes the
    whole width. */
+/* A list item that ends with a block, most often a paragraph, has space
+   under it. Starlight's own rule for this selects the list with :has(),
+   which is slow in WebKit, and the build removes it (withoutListHas,
+   astro.config.mjs). */
+.sl-markdown-content li > :last-child:not(a, strong, em, del, span, input, code, br, script, ol, ul, :where(.not-content *)) {
+  margin-bottom: 1.25rem;
+}
+
 .sl-markdown-content ol.nomi-steps {
   counter-reset: nomi-step;
   list-style: none;
