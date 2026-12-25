@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -73,7 +74,7 @@ func runLowered(t *testing.T, res *Result) string {
 // moduleNamed is the module of mods whose name ends in suffix, or nil.
 func moduleNamed(mods []*ir.Module, suffix string) *ir.Module {
 	for _, m := range mods {
-		if strings.HasSuffix(m.Name(), suffix) {
+		if strings.HasSuffix(filepath.ToSlash(m.Name()), suffix) {
 			return m
 		}
 	}
