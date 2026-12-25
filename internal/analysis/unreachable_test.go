@@ -8,7 +8,7 @@ import (
 
 // unreachableCheck builds and checks src against the stdlib as it is
 // written. The unreachable-code rule runs in the check, once the file's
-// calls have their records (checkUnreachableCode).
+// calls have their records (checkBlockStatements).
 func unreachableCheck(t *testing.T, src string) []analysis.TypeError {
 	t.Helper()
 	_, _, errs := checkSourceAsWrittenWithStdlib(src)

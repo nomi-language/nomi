@@ -10,17 +10,26 @@ import (
 // statement that always exits its block.
 const UnreachableCodeCode = "unreachable-code"
 
-// checkUnreachableCode reports, in each block of the file's nodes, the
-// first statement that follows a statement that always exits
-// (checkUnreachable). It runs once the file's bodies are checked, since
-// whether a call never returns is the call's record (NeverReturns). A block
-// is reported after the blocks it holds.
-func (c *checker) checkUnreachableCode(nodes []ast.Node) {
+// checkBlockStatements reports, in each block of the file's nodes, a
+// statement its place in the block makes useless: the first one that
+// follows a statement that always exits (checkUnreachable), or else a
+// `with` that ends the block (checkUselessWith). It runs once the file's
+// bodies are checked, since whether a call never returns is the call's
+// record (NeverReturns). A block is reported after the blocks it holds.
+func (c *checker) checkBlockStatements(nodes []ast.Node) {
+	setups := map[ast.Node]bool{}
 	var walk func(ast.Node)
 	walk = func(n ast.Node) {
+		if test, ok := n.(*ast.TestDecl); ok && test.Setup != nil {
+			setups[test.Setup] = true
+		}
 		ast.Children(n, walk)
 		if block, ok := n.(*ast.Block); ok {
-			if te, found := checkUnreachable(c.fa, block); found {
+			te, found := checkUnreachable(c.fa, block)
+			if !found && !setups[block] {
+				te, found = checkUselessWith(block)
+			}
+			if found {
 				c.report(te)
 			}
 		}

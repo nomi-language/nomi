@@ -322,6 +322,10 @@ var explanations = map[string]string{
 		"alone, `Shape.Dot`.",
 	"useless-return": "A bare `return` is the last statement of its body, where the body ends anyway. Remove it. " +
 		"If the function is not written yet, write `todo`.",
+	"useless-with": "A `with App.field = value` is the last statement of its block. It replaces the field until that block " +
+		"ends, so with nothing after it no code reads the replacement. Put the code that needs the replacement after the " +
+		"`with`, in the same block, or remove the `with`. In a group's `setup` it may come last, since it holds for the " +
+		"test's body.",
 	"missing-translation": "A `phrase` or a `noun` has no entry in the catalog of a locale the project lists. " +
 		"Add the entry to that locale's catalog, as the help spells out, or list the locale in `[i18n].partial_locales`.",
 	"named-collection-literal": "A list or map literal is written with std's type name in front (`List[1, 2]`, `Map{\"a\" => 1}`). " +

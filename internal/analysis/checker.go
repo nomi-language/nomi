@@ -1724,7 +1724,7 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 		}
 	}
 
-	c.checkUnreachableCode(nodes)
+	c.checkBlockStatements(nodes)
 	c.errors = append(c.errors, c.recursion.report()...)
 	c.checkFileCatalogs(nodes)
 	c.rejectValueAssertions(nodes)

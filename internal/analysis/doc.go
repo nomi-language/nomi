@@ -780,9 +780,10 @@
 // call's record (ResolvedCall.NeverReturns), which a block's type, the
 // unreachable-code rule and the IR builder read; so the unreachable-code
 // rule runs in the check, once the file's bodies are checked, and not as
-// the file is built. The checks that recognize a std function by the
-// symbol a later pass resolved read StdFuncOf of its declaration too:
-// `Task.spawn` and `Task.map` (structured concurrency; a
+// the file is built (checkBlockStatements, whose one walk over the file's
+// blocks also reports a `with` that ends its block, checkUselessWith).
+// The checks that recognize a std function by the symbol a later pass
+// resolved read StdFuncOf of its declaration too: `Task.spawn` and `Task.map` (structured concurrency; a
 // `Task.spawn` that a `_ =` binding discards and whose body returns
 // `Unit` is a task its block waits for, recorded on the call's record,
 // ResolvedCall.Unawaited, which the IR builder reads, and a
