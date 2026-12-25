@@ -5,12 +5,12 @@
 //# says the terminal changed size. `signals.stream` makes each arrival of
 //# the signals it is given a value of a std::streams `Stream`, so a task
 //# waits for one beside its other work, with a time limit through
-//# `timer.with_timeout`:
+//# `Task.with_timeout`:
 //#
 //# ```nomi
 //# reloads = try signals.stream(scope, [Signal.Hangup])
 //#
-//# case timer.with_timeout(Duration.minutes(1), fn -> Stream.next(reloads))
+//# case Task.with_timeout(Duration.minutes(1), fn -> Stream.next(reloads))
 //#     Ok(Some(_)) -> reload()
 //#     Ok(None)    -> Unit
 //#     Err(_)      -> flush()

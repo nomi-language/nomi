@@ -9,7 +9,9 @@
 //# `Err`. `Task.outcome` returns how a
 //# task ended as a value (`Outcome`: completed, canceled or failed), and
 //# `Task.cancel` stops one. `_ = Task.spawn(scope, body)` starts a task
-//# nobody awaits, whose body returns `Unit`.
+//# nobody awaits, whose body returns `Unit`. `Task.with_timeout` runs a
+//# function with a time limit, and `Task.every` runs a job again and again
+//# with a wait between runs.
 //# What may not escape a block, and how errors and cancellation travel,
 //# are language rules ([Concurrency](/spec/concurrency/)).
 
@@ -52,6 +54,10 @@ pub enum Outcome<T>
     /// The body trapped.
     Failed Failure
 end
+
+/// Returned by `Task.with_timeout` when its wait ran out before the body
+/// finished.
+pub type TimedOut end
 
 /// The handle of a running or finished task. `T` is the type its body
 /// returns. A body that can fail returns a `Result`, and
@@ -291,17 +297,104 @@ pub host type Task<T>
     /// Canceling a task twice, or one that has finished, does nothing.
     pub host fn cancel<T>(task: Task<T>) -> Unit
 
+    /// Runs `body` with a time limit: `Ok(value)` with the body's value, or
+    /// `Err(TimedOut)` when `timeout` runs out first, on the clock in force.
+    /// The body can be any function. It runs as a task of its own, and on a
+    /// timeout it is canceled, and `with_timeout` waits for it to stop. A
+    /// body that returns before its cancel stops it answers its value, even
+    /// when the time ran out first. A body that traps before then ends the
+    /// call with its fault. A Go host function the body calls sees the
+    /// moment the time runs out as its context's deadline, or an earlier
+    /// deadline it already had.
+    //! assert Task.with_timeout(Duration.seconds(5), fn -> 42) == Ok(42)
+    //!
+    //! late = Task.with_timeout(Duration.seconds(0), fn -> timer.sleep(Duration.hours(1)))
+    //! assert late == Err(TimedOut)
+    //
+    pub fn with_timeout<T>(timeout: Duration, body: () -> T) -> Result<T, TimedOut>
+        concurrent scope
+            task = Task.spawn_with_timeout(scope, timeout, body)
+
+            if Task.ended_within?(task, timeout) then
+                Ok(Task.await(task))
+            else
+                Task.cancel(task)
+
+                case Task.outcome(task)
+                    .Completed(value) -> Ok(value)
+                    _                 -> Err(TimedOut)
+                end
+            end
+        end
+    end
+
+    /// Runs `job`, waits `interval` on the clock in force, and repeats,
+    /// until the program starts shutting down or the calling task is
+    /// canceled.
+    ///
+    /// The wait starts when `job` returns, so runs never overlap and none
+    /// is skipped. A job that takes longer than `interval` runs again
+    /// `interval` after it ends: a three-second job every five seconds
+    /// starts at 0, 8 and 16 seconds.
+    ///
+    /// A job that traps does not end `every`: the trap is reported on
+    /// standard error, and the next run starts `interval` later. Each run
+    /// is a task of its own, which `every` waits for, so the run's deferred
+    /// calls and any `concurrent` block in it have finished before the wait
+    /// starts. Canceling the calling task cancels the run too.
+    ///
+    /// When the program starts shutting down, `every` returns at once if it is
+    /// waiting, and as soon as the job returns if one is running, so shutdown
+    /// does not wait its five seconds for it.
+    ///
+    /// ```nomi
+    /// _ = Task.spawn(App.scope, fn ->
+    ///     Task.every(Duration.minutes(5), fn -> refresh_prices())
+    /// end)
+    /// ```
+    //! // Canceling the calling task ends `every`.
+    //! ended =
+    //!     concurrent scope
+    //!         ticker = Task.spawn(scope, fn -> Task.every(Duration.hours(1), fn -> Unit))
+    //!         Task.cancel(ticker)
+    //!         Task.outcome(ticker)
+    //!     end
+    //!
+    //! expected: Outcome<Unit> = .Canceled
+    //! assert ended == expected
+    //
+    pub fn every(interval: Duration, job: () -> Unit) -> Unit
+        Iter.loop(fn ->
+            run_once(job)
+            if not timer.slept?(interval) then break
+        end)
+    end
+
     // Waits for `task` to end, at most `wait` on the clock in force, and
     // answers whether it ended. A task that has ended answers True at once,
     // whatever the wait. It reads no outcome.
     host fn ended_within?<T>(task: Task<T>, wait: Duration) -> Bool
 
     // Starts `body` as a task of `scope`, as `Task.spawn` does, for
-    // `timer.with_timeout`: the task's Go context answers a deadline `wait` from
-    // now, or the earlier one it already had, so a host function under the
-    // body learns when the wait runs out. The deadline cancels nothing;
-    // `timer.with_timeout` cancels the task.
+    // `Task.with_timeout`: the task's Go context answers a deadline `wait`
+    // from now, or the earlier one it already had, so a host function under
+    // the body learns when the wait runs out. The deadline cancels nothing;
+    // `Task.with_timeout` cancels the task.
     host fn spawn_with_timeout<T>(scope: ConcurrentScope, wait: Duration, body: () -> T) -> Task<T>
+end
+
+// Runs `job` once, as a task of its own, so that a trap in it is a value to
+// report. Awaiting a run that did not fail passes on a cancellation the job
+// ended with.
+fn run_once(job: () -> Unit) -> Unit
+    concurrent scope
+        run = Task.spawn(scope, job)
+
+        case Task.outcome(run)
+            .Failed(failure) -> report("a `Task.every` run", failure)
+            _                -> Task.await(run)
+        end
+    end
 end
 
 // Reports `failure` on standard error as the runtime reports a background

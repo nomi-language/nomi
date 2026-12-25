@@ -74,7 +74,7 @@ var stdlibBacklogCases = []struct{ cause, module, decl string }{
 	{"Task.map over a List", "tasks", "Task.map"},
 	// A std marker value (`TimedOut`) and `Range.contains?` over a
 	// Decimal range with its host comparator.
-	{"std marker value", "timer", "with_timeout"},
+	{"std marker value", "tasks", "Task.with_timeout"},
 	{"Decimal Range.contains?", "ranges", "Range.contains?"},
 	// A bound lambda whose `if` takes the checker's result type, a std
 	// generic instance over `[]` and an Option of a tuple, and a Vector
@@ -146,8 +146,8 @@ func TestStdlibBacklog_CasesRunOnTheVM(t *testing.T) {
 // file, where no stdlib module's own scope applies. Every assertion states
 // its expected value, so a case that runs and passes is a right answer.
 const stdlibBacklogUserSource = `import std::duration.Duration
-import std::tasks.Task
-import std::timer.{self, TimedOut}
+import std::tasks.{Task, TimedOut}
+import std::timer
 
 test "Option.None as a field access"
   assert Option.none?(Option.None)
@@ -178,8 +178,8 @@ test "lists of Byte and Bytes equality"
 end
 
 test "a std marker value"
-  refute timer.with_timeout(Duration.seconds(5), fn -> 7) == Result.Err(TimedOut)
-  assert timer.with_timeout(Duration.seconds(0), fn -> timer.sleep(Duration.hours(1))) == Result.Err(TimedOut)
+  refute Task.with_timeout(Duration.seconds(5), fn -> 7) == Result.Err(TimedOut)
+  assert Task.with_timeout(Duration.seconds(0), fn -> timer.sleep(Duration.hours(1))) == Result.Err(TimedOut)
 end
 
 test "Task.map over a List"

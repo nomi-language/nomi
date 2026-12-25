@@ -1834,7 +1834,7 @@ func (g *gen) callBlock() string {
 			name("ct"), name("cs"), name("st"), emit, name("cs"), name("st"))
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("ct"))
 	case 2:
-		fmt.Fprintf(&out, "%s = timer.with_timeout(body: fn -> %d, timeout: Duration.seconds(5))\n", name("cx"), n)
+		fmt.Fprintf(&out, "%s = Task.with_timeout(body: fn -> %d, timeout: Duration.seconds(5))\n", name("cx"), n)
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("cx"))
 	case 3:
 		fmt.Fprintf(&out, "fn %s() -> Int\n%d\nend\n", name("cw"), n)
@@ -2230,7 +2230,7 @@ func generatedProgramSized(i, bindings, depth int) loweringSeed {
 	}
 	// holdBlock's TimedOut.
 	if strings.Contains(out, "TimedOut") {
-		out = "import std::timer.TimedOut\n" + out
+		out = "import std::tasks.TimedOut\n" + out
 	}
 	if strings.Contains(out, "testing.check") {
 		out = "import std::testing\n" + out

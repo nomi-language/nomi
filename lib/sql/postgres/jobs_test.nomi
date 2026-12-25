@@ -11,7 +11,6 @@ import
     std::sql.{self, Conn, Row, Sql}
     std::streams.Stream
     std::tasks.Task
-    std::timer
     postgres.{self, Listener, Notification}
 end
 
@@ -72,10 +71,10 @@ test "an enqueue notifies the table's channel at commit, not before"
 
         during = Conn.transaction(db, fn tx ->
             _ = try jobs.enqueue(store, tx, noop, 1)
-            Ok(timer.with_timeout(Duration.milliseconds(200), fn -> Stream.next(heard)))
+            Ok(Task.with_timeout(Duration.milliseconds(200), fn -> Stream.next(heard)))
         end)
 
-        after = timer.with_timeout(Duration.seconds(5), fn -> Stream.next(heard))
+        after = Task.with_timeout(Duration.seconds(5), fn -> Stream.next(heard))
         assert Result.map(during, Result.err?) == Ok(True)
         assert after == Ok(Some(Ok(Notification{channel: "nomi_jobs", payload: "default"})))
     end
@@ -112,7 +111,7 @@ test "a lost listener the watcher no longer holds leaves its listener connected"
         // The listener still hears an enqueue.
         _ = must jobs.enqueue(store, db, noop, 1)
 
-        heard = timer.with_timeout(Duration.seconds(5), fn ->
+        heard = Task.with_timeout(Duration.seconds(5), fn ->
             Actor.wait(woken, fn n -> if n > 0 then Ready({reply: Unit, new_state: n}) else Wait)
         end)
 

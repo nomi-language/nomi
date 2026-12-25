@@ -291,7 +291,7 @@ func runBackgroundBody(body func(*Frame), fr *Frame) (tag uint8, fail Failure) {
 // the golden files record it.
 //
 // It is also std's internal `tasks.report_failure`, for a trap std::actors
-// and std::timer took as a value and go on after.
+// and std::tasks took as a value and go on after.
 func ReportFailure(fr *Frame, what string, panicked bool, msg string) Unit {
 	how := "trapped"
 	if panicked {

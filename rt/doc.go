@@ -109,11 +109,11 @@
 // Canceled. TaskScopeStart is `_ = Task.spawn(scope, body)`, whose handle is
 // discarded: a task a block's normal end waits for before it cancels the
 // rest (ScopeFinish).
-// TaskScopeSpawnWithTimeout is the spawn under `timer.with_timeout`: its
+// TaskScopeSpawnWithTimeout is the spawn under `Task.with_timeout`: its
 // task's Go context answers Deadline with the moment the wait runs out, or
 // the earlier deadline it already had, so Go code under the body (a dialer,
 // an HTTP client) bounds its work by it. The deadline ends nothing itself;
-// `timer.with_timeout` cancels the task, which ends its context as any cancel
+// `Task.with_timeout` cancels the task, which ends its context as any cancel
 // does.
 //
 // The ended function TaskScopeServe takes runs in the task's own goroutine

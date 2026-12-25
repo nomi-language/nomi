@@ -190,7 +190,7 @@ end
 /// longest wait the clock counts, never fires. A Unix dial reads only the
 /// timeout, the local address (a path) and the reuse options.
 pub struct DialOptions
-    /// The longest connecting may take. A `timer.with_timeout` the dial runs
+    /// The longest connecting may take. A `Task.with_timeout` the dial runs
     /// under applies too.
     timeout:    Option<Duration> = None
     keep_alive: KeepAlive = KeepAlive{}
@@ -233,7 +233,7 @@ pub enum Error
     Reset {address: String}
     AddressInUse {address: String}
     /// A deadline passed: an option's, the connection's, or the time limit of
-    /// a `timer.with_timeout` the call runs under.
+    /// a `Task.with_timeout` the call runs under.
     Timeout {address: String}
     /// The listener or connection is closed, or the task waiting was
     /// stopped.

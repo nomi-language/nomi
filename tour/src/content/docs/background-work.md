@@ -185,7 +185,7 @@ Spec: [Failures](/spec/concurrency/#failures).
 
 Some background work never finishes. A worker might send queued emails every
 second, for as long as the program runs. Write a worker as a function that
-never returns. [`timer.every`](/reference/timer/#timerevery) helps: it runs a
+never returns. [`Task.every`](/reference/tasks/#taskevery) helps: it runs a
 function, waits, and runs it again, forever:
 
 ```nomi-run
@@ -195,7 +195,6 @@ import
     std::duration.Duration
     std::io
     std::tasks.Task
-    std::timer
 end
 
 struct App
@@ -217,7 +216,7 @@ fn main()
 end
 
 fn outbox_worker()
-    timer.every(Duration.milliseconds(100), send_queued_emails)
+    Task.every(Duration.milliseconds(100), send_queued_emails)
 end
 
 // This has a bug: it expects the queue to hold an email every time.
@@ -239,7 +238,7 @@ end
 <!-- expect
 main carries on
 run 1: sent a welcome to ada@example.com
-nomi: a `timer.every` run trapped: line 35: `List.first(queue(run))` found nothing
+nomi: a `Task.every` run trapped: line 34: `List.first(queue(run))` found nothing
 run 3: sent a welcome to ada@example.com
 -->
 
@@ -247,7 +246,7 @@ run 3: sent a welcome to ada@example.com
 it waits for the worker's third run, where a real program would serve
 requests.
 
-The worker's function has a bug, and the second run traps. `timer.every`
+The worker's function has a bug, and the second run traps. `Task.every`
 reports the trap and starts the next run 100 ms later, so the third run
 sends its email. One bad run doesn't end the worker or the program.
 
@@ -255,20 +254,20 @@ sends its email. One bad run doesn't end the worker or the program.
 here so the example can make its second run fail and `main` can
 [wait](/shared-state/#waiting-until-its-ready) for the third.
 
-When the program shuts down, `timer.every` lets the current run finish and
+When the program shuts down, `Task.every` lets the current run finish and
 then returns. If the worker has cleanup to do, put it in a `defer`.
 
 ## A time limit for a background task
 
 A background task has no time limit of its own. To give it one, use
-[`timer.with_timeout`](/concurrency/#a-time-limit) inside the task. The task
+[`Task.with_timeout`](/concurrency/#a-time-limit) inside the task. The task
 then decides what to do when the time runs out:
 
 ```nomi
 _ = Task.spawn(App.scope, sync_prices)
 
 fn sync_prices() -> Unit
-    case timer.with_timeout(Duration.minutes(5), fetch_prices)
+    case Task.with_timeout(Duration.minutes(5), fetch_prices)
         Ok(prices)    -> save_prices(prices)
         Err(TimedOut) -> log.warn(App.alerts, "price sync took over 5 minutes")
     end
@@ -297,7 +296,7 @@ end
 
 fn main()
     report = Task.spawn(App.scope, fn -> build_report(100))
-    dbg timer.with_timeout(Duration.milliseconds(10), fn -> Task.await(report))
+    dbg Task.with_timeout(Duration.milliseconds(10), fn -> Task.await(report))
     dbg Task.await(report)
 
     slow = Task.spawn(App.scope, fn -> build_report(5_000))
@@ -312,7 +311,7 @@ fn build_report(delay: Int) -> Int
 end
 ```
 <!-- expect
-dbg line 17: timer.with_timeout(Duration.milliseconds(10), fn -> Task.await(report)) = Err(TimedOut)
+dbg line 17: Task.with_timeout(Duration.milliseconds(10), fn -> Task.await(report)) = Err(TimedOut)
 dbg line 18: Task.await(report) = 100
 dbg line 22: Task.outcome(slow) = Canceled
 -->
