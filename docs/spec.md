@@ -413,7 +413,11 @@ fn main()
 end
 ```
 
-<!-- OPEN: a leading zero reads the literal as octal: `077` is 63, though octal is written `0o77` and the old text called the C-style form not Nomi's. Decide whether `077` is decimal 77, an error, or octal. -->
+A number does not start with a zero and another digit, with or without a `_`
+between them. `077` is an error, not octal:
+`` a number has no leading zeros: write `77`, or `0o77` for octal ``. The same
+holds for a float, a decimal and a percent literal (`007.5`, `010d`, `05%`).
+`0` and `0.5` are numbers.
 
 `1__0` and `10_` are errors (`invalid integer "1__0"`).
 

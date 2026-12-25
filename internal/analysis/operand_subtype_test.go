@@ -39,7 +39,7 @@ func TestOperandSubtype_LiteralZeroDivisor(t *testing.T) {
 		{"negative zero", "x / -0", "-0", "-0"},
 		{"negative parenthesized", "x / (-0)", "(-0)", "-0"},
 		{"hex zero", "x / 0x0", "0x0", "0x0"},
-		{"underscored zero", "x / 0_0", "0_0", "0_0"},
+		{"underscored zero", "x / 0x0_0", "0x0_0", "0x0_0"},
 		{"subtype dividend", "p / 0", "0", "0"},
 		{"decimal divide", "d / 0d", "0d", "0d"},
 		{"decimal remainder", "Decimal.remainder(d, 0.00d)", "0.00d", "0.00d"},

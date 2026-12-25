@@ -262,7 +262,7 @@ func TestConstructorValue_OpaqueDistinctOutsideItsFile(t *testing.T) {
 // as its record, held to the prefix form's rules, and a pipe into an opaque
 // distinct's name is its private constructor, as the prefix call is. Each
 // rejected form below passed the checker, the struct ones with no type on
-// the pipe; `00 |> Range()` was BLOCKED at run time with "a type name in
+// the pipe; `0 |> Range()` was BLOCKED at run time with "a type name in
 // value position: Range".
 func TestTypeName_PipedIntoAStructIsTheCallForm(t *testing.T) {
 	for _, tc := range []struct {
@@ -270,7 +270,7 @@ func TestTypeName_PipedIntoAStructIsTheCallForm(t *testing.T) {
 		expr    string
 		want    string
 	}{
-		{"", `00 |> Range()`, "constructor of opaque type 'Range' is private to `ranges.nomi`"},
+		{"", `0 |> Range()`, "constructor of opaque type 'Range' is private to `ranges.nomi`"},
 		{"", `1 |> Point()`, "Point expects an anonymous struct literal {...} matching its fields, got Int"},
 		{"", `{x: 1} |> Point(2)`, "Point takes the piped record as its only argument, got 1 more"},
 		{"", `{y: 1} |> Point()`, "Point has no field 'y'"},

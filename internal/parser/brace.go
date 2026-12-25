@@ -41,13 +41,14 @@ func (p *Parser) punColonEndsAt(offset int, close token.TokenType) bool {
 
 // canStartPattern reports whether the token at the cursor can begin a
 // pattern: one canStartPatternAssertion names, or a `{` that opens a struct
-// pattern, `{x:, y:}`.
+// pattern, `{x:, y:}`. A token the lexer found malformed counts too, so that
+// the pattern parser reports its problem (`1 or 02`).
 func (p *Parser) canStartPattern() bool {
 	if p.atEnd() {
 		return false
 	}
-	t := p.peek().Type
-	return canStartPatternAssertion(t) || t == token.LBRACE && p.braceOpensStruct(0)
+	tok := p.peek()
+	return canStartPatternAssertion(tok.Type) || tok.Problem != "" || tok.Type == token.LBRACE && p.braceOpensStruct(0)
 }
 
 // dotBraceError is the error at a `.{`, the `.` at dot: an anonymous
