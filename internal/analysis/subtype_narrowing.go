@@ -63,9 +63,8 @@ type subtypeFact struct {
 //
 //   - `not c` proves what c proves where it has the other value;
 //   - `a and b` true proves what each proves true, and `a or b` false what
-//     each proves false, b read where a is, with the bindings a narrows
-//     narrowed: the two prove what an `if` on b inside an `if` on a does.
-//     The other two prove nothing;
+//     each proves false, b read where a is (factsWhere). The other two
+//     prove nothing;
 //   - `x op k` or `k op x`, a comparison of a binding with a literal that
 //     says whether it is empty or with a constant of its type
 //     (comparedFact);
@@ -87,19 +86,9 @@ func (c *checker) condFacts(cond ast.Node, truth bool) []subtypeFact {
 			if (n.Op == "and") != truth {
 				return nil
 			}
-			left := c.condFacts(n.Left, truth)
-			restore := c.narrowSubtypes(left)
-			defer restore()
-			right := c.condFacts(n.Right, truth)
-			for i, f := range right {
-				// The subtype the right proves is met with the type the
-				// left gives, which a range the left proves is no part of
-				// once the two are one fact.
-				if m := subtypeProved(c.bindingType(f.sym), f); m != nil {
-					right[i].is = m
-				}
-			}
-			return mergeSubtypeFacts(left, right)
+			return c.factsWhere(c.condFacts(n.Left, truth), func() []subtypeFact {
+				return c.condFacts(n.Right, truth)
+			})
 		case "==", "!=", "<", "<=", ">", ">=":
 			if facts := c.comparedFact(c.narrowableBinding(n.Left), n.Right, n.Op, truth); facts != nil {
 				return facts
@@ -121,6 +110,27 @@ func (c *checker) condFacts(cond ast.Node, truth bool) []subtypeFact {
 		return c.patternFacts(c.narrowableBinding(n.Value), n.Pattern, truth)
 	}
 	return nil
+}
+
+// factsWhere joins before, the facts earlier checks prove, with what a check
+// made where they hold proves. proves answers the check's facts, and runs
+// with the bindings before narrows narrowed, so the two prove what an `if` on
+// the check inside an `if` on the earlier ones does. The operands of an
+// `and` or `or` (condFacts), the arms of a `case` (armFacts) and the tests
+// of an `else if` chain (factsAfter) are such checks.
+func (c *checker) factsWhere(before []subtypeFact, proves func() []subtypeFact) []subtypeFact {
+	restore := c.narrowSubtypes(before)
+	defer restore()
+	facts := proves()
+	for i, f := range facts {
+		// The subtype the check proves is met with the type before gives,
+		// which a range before proves is no part of once the two are one
+		// fact.
+		if m := subtypeProved(c.bindingType(f.sym), f); m != nil {
+			facts[i].is = m
+		}
+	}
+	return mergeSubtypeFacts(before, facts)
 }
 
 // callFacts is what `f(arg)`, with f the callee funcNode, proves of the
@@ -772,7 +782,8 @@ func (c *checker) ifProves(n *ast.If, truth bool) []subtypeFact {
 // a block's end, has run and the block goes on: after an `if` whose first
 // branch leaves, its test did not pass (ifProves), and after one whose
 // `else` leaves, it did; after an `else if` chain with no final `else`
-// whose branches all leave, no test passed; after `assert c`, c is true,
+// whose branches all leave, no test passed, each read where the ones before
+// it did not (factsWhere); after `assert c`, c is true,
 // and after `refute c` false; after `Pattern = value else ...` and `assert
 // Pattern = value`, the pattern matched (patternFacts). A binding's `else`
 // that gives a fallback goes on where the pattern did not match, and
@@ -807,7 +818,9 @@ func (c *checker) factsAfter(stmt ast.Node) []subtypeFact {
 			if !c.blockLeaves(link.Then) {
 				return nil
 			}
-			facts = mergeSubtypeFacts(facts, c.ifProves(link, false))
+			facts = c.factsWhere(facts, func() []subtypeFact {
+				return c.ifProves(link, false)
+			})
 		}
 		if !ifChainLacksElse(n) {
 			return nil

@@ -154,12 +154,9 @@ func TestNarrowing_ACallOfASubtypesRuleProvesNoMore(t *testing.T) {
 	}
 }
 
-// The right operand of an `and` that is true, and of an `or` that is false,
-// is read where the left one is, so the two prove of a binding what an `if`
-// inside an `if` does. Each pair passes the binding to tag, which takes no
-// Int or String, so that the error names the type the binding has.
-func TestNarrowing_AndProvesWhatNestedIfsDo(t *testing.T) {
-	const decls = `subtype SmallEvenPositive EvenPositive
+// nestedIfDecls are the subtypes the tests that compare a form with an `if`
+// inside an `if` add to ruleCallDecls.
+const nestedIfDecls = `subtype SmallEvenPositive EvenPositive
     when small?
 end
 
@@ -180,6 +177,26 @@ fn near?(n: Int) -> Bool
 end
 
 `
+
+// expectNarrowsAsNested fails unless form and nested, two bodies that pass a
+// binding to tag, which takes no Int or String, are each refused for the
+// type got: the binding has the same type in both.
+func expectNarrowsAsNested(t *testing.T, form, nested, got string) {
+	t.Helper()
+	want := "expected Tag, got " + got
+	for _, body := range []string{nested, form} {
+		_, errs := checkSourceWithStdlib(nestedIfDecls + ruleCallSource(body))
+		expectOnlyError(t, errs, want)
+		if msg := withoutUnusedBindingErrors(errs)[0].Message; !strings.HasSuffix(msg, want) {
+			t.Fatalf("%s\nwant the error to end %q, got %q", body, want, msg)
+		}
+	}
+}
+
+// The right operand of an `and` that is true, and of an `or` that is false,
+// is read where the left one is, so the two prove of a binding what an `if`
+// inside an `if` does.
+func TestNarrowing_AndProvesWhatNestedIfsDo(t *testing.T) {
 	for _, tc := range []struct{ name, and, nested, got string }{
 		{"a range, then a rule",
 			"    if n > 0 and even?(n) then tag(n) else 0",
@@ -231,23 +248,65 @@ end
 			"Even and EvenPositive and Twin"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			want := "expected Tag, got " + tc.got
-			for _, body := range []string{tc.nested, tc.and} {
-				_, errs := checkSourceWithStdlib(decls + ruleCallSource(body))
-				expectOnlyError(t, errs, want)
-				if msg := withoutUnusedBindingErrors(errs)[0].Message; !strings.HasSuffix(msg, want) {
-					t.Fatalf("%s\nwant the error to end %q, got %q", body, want, msg)
-				}
-			}
+			expectNarrowsAsNested(t, tc.and, tc.nested, tc.got)
+		})
+	}
+}
+
+// An arm of a `case` is read where the arms before it did not match, and a
+// test of an `else if` chain where the tests before it did not pass, so they
+// prove of a binding what an `if` inside an `if` does.
+func TestNarrowing_ArmsAndChainsProveWhatNestedIfsDo(t *testing.T) {
+	const nested = "    if n > 0 then if even?(n) then tag(n) else 0 else 0"
+	const both = "Even and EvenPositive and Twin"
+	for _, tc := range []struct{ name, form, nested, got string }{
+		{"an arm's condition",
+			"    case\n        n <= 0   -> 0\n        even?(n) -> tag(n)\n        _        -> 0\n    end",
+			nested, both},
+		{"an earlier arm that is the rule's negation",
+			"    case\n        n <= 0       -> 0\n        not even?(n) -> 0\n        _            -> tag(n)\n    end",
+			nested, both},
+		{"three arms",
+			"    case\n        n <= 0        -> 0\n        not even?(n)  -> 0\n        not small?(n) -> 0\n        _             -> tag(n)\n    end",
+			"    if n > 0 then if even?(n) then if small?(n) then tag(n) else 0 else 0 else 0",
+			"Even and SmallEvenPositive and Twin"},
+		{"an earlier arm with a guard proves nothing",
+			"    case\n        n <= 0 when xs == [] -> 0\n        even?(n)             -> tag(n)\n        _                    -> 0\n    end",
+			"    if even?(n) then tag(n) else 0",
+			"Even and Twin"},
+		{"a pattern after a literal's arm",
+			"    case n\n        0       -> 0\n        Even(_) -> tag(n)\n        _       -> 0\n    end",
+			"    if n != 0 then if n is Even(_) then tag(n) else 0 else 0",
+			"Even and NonZeroInt"},
+		{"the name of a pattern after a literal's arm",
+			"    case n\n        0            -> 0\n        Even(_) as m -> tag(m)\n        _            -> 0\n    end",
+			"    if n != 0 then if n is Even(_) then tag(n) else 0 else 0",
+			"Even and NonZeroInt"},
+		{"a chain whose branches return",
+			"    if n <= 0 then\n        return 0\n    else if not even?(n) then\n        return 0\n    end\n    tag(n)",
+			nested, both},
+		{"a chain of three",
+			"    if n <= 0 then\n        return 0\n    else if not even?(n) then\n        return 0\n    else if not small?(n) then\n        return 0\n    end\n    tag(n)",
+			"    if n > 0 then if even?(n) then if small?(n) then tag(n) else 0 else 0 else 0",
+			"Even and SmallEvenPositive and Twin"},
+		{"a chain whose branches break and continue",
+			"    Iter.loop(n, fn k ->\n        if k <= 0 then\n            break 0\n        else if not even?(k) then\n            continue\n        end\n        tag(k)\n    end)",
+			"    Iter.loop(n, fn k ->\n        if k > 0 then if even?(k) then tag(k) else 0 else 0\n    end)",
+			both},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			expectNarrowsAsNested(t, tc.form, tc.nested, tc.got)
 		})
 	}
 }
 
 // A rule whose parameter is the parent itself is called only of a binding
-// that is one, which the left of an `and` may prove. Where it does not, the
-// call is the error it is anywhere, and it proves nothing.
+// that is one, which a check the call is made after may prove: the left of
+// an `and`, an earlier arm of a `case` or an earlier test of an `else if`
+// chain. Where none does, the call is the error it is anywhere, and it
+// proves nothing.
 func TestNarrowing_ACallOfARuleOverTheParent(t *testing.T) {
-	source := func(cond string) string {
+	source := func(body string) string {
 		return `subtype Port PositiveInt
     when in_range?
 end
@@ -261,24 +320,42 @@ fn port(p: Port) -> Int
 end
 
 fn f(n: Int) -> Int
-    if ` + cond + ` then port(n) else 0
+` + body + `
 end
 `
 	}
-	t.Run("the left proves the parent", func(t *testing.T) {
-		expectChecks(t, source("n > 0 and in_range?(n)"))
-	})
+	and := func(cond string) string { return "    if " + cond + " then port(n) else 0" }
+	arms := func(first string) string {
+		return "    case\n        " + first + " -> 0\n        in_range?(n) -> port(n)\n        _ -> 0\n    end"
+	}
+	negated := func(first string) string {
+		return "    case\n        " + first + " -> 0\n        not in_range?(n) -> 0\n        _ -> port(n)\n    end"
+	}
+	chain := func(first string) string {
+		return "    if " + first + " then\n        return 0\n    else if not in_range?(n) then\n        return 0\n    end\n    port(n)"
+	}
+	for _, tc := range []struct{ name, body string }{
+		{"the left of an and proves the parent", and("n > 0 and in_range?(n)")},
+		{"an earlier arm proves the parent", arms("n <= 0")},
+		{"an earlier arm proves the parent, before the rule's negation", negated("n <= 0")},
+		{"an earlier test of a chain proves the parent", chain("n <= 0")},
+	} {
+		t.Run(tc.name, func(t *testing.T) { expectChecks(t, source(tc.body)) })
+	}
+	less := []string{"expected PositiveInt, got NonNegativeInt", "expected Port, got NonNegativeInt"}
 	for _, tc := range []struct {
-		name, cond string
+		name, body string
 		want       []string
 	}{
-		{"the left proves less than the parent", "n >= 0 and in_range?(n)",
-			[]string{"expected PositiveInt, got NonNegativeInt", "expected Port, got NonNegativeInt"}},
-		{"the parent is checked after the call", "in_range?(n) and n > 0",
+		{"the left of an and proves less than the parent", and("n >= 0 and in_range?(n)"), less},
+		{"the parent is checked after the call", and("in_range?(n) and n > 0"),
 			[]string{"expected PositiveInt, got Int", "expected Port, got PositiveInt"}},
+		{"an earlier arm proves less than the parent", arms("n < 0"), less},
+		{"an earlier arm proves less than the parent, before the rule's negation", negated("n < 0"), less},
+		{"an earlier test of a chain proves less than the parent", chain("n < 0"), less},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib(source(tc.cond))
+			_, errs := checkSourceWithStdlib(source(tc.body))
 			if len(errs) != len(tc.want) {
 				t.Fatalf("want the errors %q, got %v", tc.want, errs)
 			}
