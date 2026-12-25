@@ -508,6 +508,7 @@ fn quiet(on: Bool) -> Unit
       return
     end
     with App.label = "quiet"
+    io.print("quiet in ${label()}")
   end
   io.print("quiet late ${label()}")
 end
@@ -535,7 +536,7 @@ fn main()
   io.print(label())
 end
 `, "in block inner\nclose first base\nearly inner\nin block inner\nblock end\nclose first base\nlate base\n"+
-		"quiet early\nquiet late base\n[one lambda, other base]\nbase\n",
+		"quiet early\nquiet in quiet\nquiet late base\n[one lambda, other base]\nbase\n",
 		"boot", "label", "close", "first", "quiet", "mapped", "main")
 }
 

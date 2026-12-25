@@ -1,6 +1,9 @@
 package irbuild
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // An `if` or `case` every arm of which leaves the iteration, the callback or
 // the function writes no value, and no path reaches its join. The join must
@@ -769,14 +772,13 @@ end
 }
 
 // A `with` whose value holds an `if` every arm of which returns overrides
-// nothing: the function returns from the arm.
+// nothing: the body returns from the arm. It ends a group's `setup`, the one
+// body that may end in a `with`.
 func TestIRDivergedArms_WithValue(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
 	}
-	const src = `import std::io
-
-struct App
+	const src = `struct App
     greeting: String
 end
 
@@ -784,17 +786,27 @@ fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{greeting: "hello"})
 end
 
-fn pick(c: Bool) -> String
-    with App.greeting = "x ${if c then return "left" else return "right"}"
-end
+fn main() end
 
-fn main()
-    io.print(pick(True))
-    io.print(pick(False))
+group "g"
+    subtests [("left", True), ("right", False)], (name, c)
+        boot boot(Startup.new())
+
+        setup begin
+            with App.greeting = "x ${if c then return "left" else return "right"}"
+        end
+
+        test "t", side
+            assert side == name
+            assert App.greeting == "hello"
+        end
+    end
 end
 `
-	irRunSource(t, src, "left\n"+
-		"right\n")
+	out, exit := runTestFileCases(t, map[string]string{"with_test.nomi": src}, "with_test.nomi")
+	if exit != 0 || !strings.Contains(out, "2 passed, 0 failed") {
+		t.Errorf("exit %d, want both rows to pass:\n%s", exit, out)
+	}
 }
 
 // A callee that is an expression is evaluated before a leaving argument,

@@ -10786,12 +10786,13 @@ fn in_region()
 end
 ```
 
-`with` works in any block: a function body, an `if` or `case` arm, a `begin` block, a lambda body, a test body, a group's `setup`. It has no value and takes no block. To limit an override to part of a function, put the line in a `begin` block or a helper function. There is no override of the whole application value or of a nested field; replace a structured field with an update, `with App.database = {..App.database, host: "localhost"}`.
+`with` works in any block: a function body, an `if` or `case` arm, a `begin` block, a lambda body, a test body, a group's `setup`. It has no value and takes no block. To limit an override to part of a function, put the line in a `begin` block or a helper function. A `with` that no statement follows in its block replaces the field for no code, and is an error; a comment is not a statement, and of several `with` lines that end a block the last is the error. A group's `setup` may end in a `with`, since its replacements hold for the body of the test it serves (§17 *Groups*). There is no override of the whole application value or of a nested field; replace a structured field with an update, `with App.database = {..App.database, host: "localhost"}`.
 
 | Violation | Error |
 |---|---|
 | A comma after the value | ``a `with` statement replaces one field; write one `with` line per field`` |
 | A `{` after the value on its line | `` `with` is a statement and takes no block: the override lasts to the end of the enclosing block `` |
+| Nothing after it in its block | ``this `with` has nothing after it in its block to apply to`` |
 | A target that is not an application field | `` `with` replaces an application field, such as `MyApp.logger`; `Point.x` is not one `` |
 | A value of the wrong type | `` `App.port` replacement expects Int, got String `` |
 

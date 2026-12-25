@@ -513,9 +513,9 @@ entry_points = ["main"]
 - A program's configuration and dependencies are one app struct. The entry
   file's `fn boot(startup: Startup) -> Result<App, E>` builds it from the
   arguments and environment. An `Err` stops the program before `main`.
-- Code reads a field as `App.field`. `with App.field = value` replaces
-  one field to the end of the block. A closure keeps the fields in force
-  where it is made.
+- Read a field as `App.field`. `with App.field = value` replaces one
+  field until its block ends; code must follow it. A closure keeps the
+  fields in force where it is made.
 - `test "name"` blocks sit beside the code. `assert` checks a `Bool`,
   `Some` or `Ok`, or a pattern; `refute` the opposite. `nomi test` runs
   them.
