@@ -3586,9 +3586,8 @@ end
   whose type is that parent already, by its declaration or by a check
   that guards the call: with `subtype EvenPositive PositiveInt` whose rule is
   `even?`, `even?(n)` proves it of a `PositiveInt`, and of an `Int`
-  inside `if n > 0`. The left operand of an `and` guards the right one,
-  so `n > 0 and even?(n)` proves it too, and `even?(n) and n > 0` does
-  not.
+  inside `if n > 0`. A check guards the ones made after it (below), so
+  `n > 0 and even?(n)` proves it too, and `even?(n) and n > 0` does not.
 - The call is the function's own, whatever it is written as:
   `email?(x)`, `x |> email?()`, `mail.email?(x)`, or a name the file
   imports the function under. A function that calls the rule, the rule
@@ -3647,10 +3646,12 @@ alternative matched, and is not narrowed.
 that is false what `P` proves where it did not: in `if n is Even(_) then
 half(n) else 0`, `n` is an `Even` in the first branch, and after `if xs is
 [] then return 0`, `xs` is a `NonEmptyList`. `not c` proves what `c`
-proves when it has the other value; `a and b` that
-is true proves what each proves true, and `a or b` that is false what each
-proves false, with `b` read where `a` is true or false, as in an `if`
-inside an `if`. So `n is Even(_) and n is Port(_)` proves `n` is an `Even
+proves when it has the other value; `a and b` that is true proves what
+each proves true, and `a or b` that is false what each proves false. A check made after others is read with what they prove in
+force, and the checks together prove what an `if` inside an `if` does:
+the right operand of `and` and `or` after the left one, an arm of a `case`
+after the arms before it, and a test of an `else if` chain after the tests
+before it. So `n is Even(_) and n is Port(_)` proves `n` is an `Even
 and Port`. Two facts about one binding meet: two ranges as the values
 in both, and two subtypes as their intersection. A binding that is a std
 subtype already narrows further the same way, so a `NonNegativeInt`
@@ -3666,7 +3667,10 @@ narrows:
   `case` with no subject its condition is true, and where no earlier arm
   without a guard did: after an arm `[]` the subject is not empty in every
   later arm, after `0` it is not zero, and after `""` it is a
-  `NonEmptyString`. An earlier arm with a `when` guard proves nothing
+  `NonEmptyString`. The condition itself is narrowed by the earlier arms:
+  with `subtype Port PositiveInt` whose rule `in_range?` takes a
+  `PositiveInt`, an arm `in_range?(n)` after an arm `n <= 0` is no error
+  and proves `n` is a `Port`. An earlier arm with a `when` guard proves nothing
   there, since its guard may have failed. The arm's body is also where
   its own guard is true;
 - the `else` of a binding where its pattern did not match: in
@@ -3681,7 +3685,8 @@ narrows:
   passed, after `assert c` where `c` is true and `refute c` where it is
   false, and after a binding with `else` and `assert Pattern = value`
   where the pattern matched: past `[first, ..] = words else return ""`,
-  `words` is a `NonEmptyList`.
+  `words` is a `NonEmptyList`. Past a chain that returns on `n <= 0` and
+  then on `not in_range?(n)`, `n` is a `Port`.
 
 Bindings are immutable, so a narrowed binding holds its value everywhere
 in that code, a lambda's body included, and a name rebound there is a new
@@ -6908,9 +6913,9 @@ in the arms below.
 body`, and the first arm whose condition is `True` runs. A condition is a
 `Bool`: `x + 1 -> ...` is `case condition must be Bool, got Int`. The arms must
 end with `_ -> body`, since conditions cannot be shown exhaustive: without one
-the error is ``non-exhaustive case: add a `_` arm``. An arm's body runs where
-its condition is true and every earlier one false, which narrows the
-bindings they check (§4 *Narrowing*): after `n < 0` and `n == 0`, the `_`
+the error is ``non-exhaustive case: add a `_` arm``. An arm's condition
+is read where every earlier one is false, and its body where its own is also
+true, which narrows the bindings they check (§4 *Narrowing*): after `n < 0` and `n == 0`, the `_`
 arm's `n` is a `PositiveInt`.
 
 ```nomi

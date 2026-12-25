@@ -2053,13 +2053,16 @@
 // names in its file's scope; an import by name that only such a call uses
 // is held in RuleImports until CheckTypes has read the file's calls,
 // settleRuleImports), through `not`, `and` and `or`, into a
-// range, non-emptiness or a subtype per binding. It reads the right operand
-// of an `and` that is true, or an `or` that is false, with the left one's
-// facts applied (narrowSubtypes), and meets the subtype the right proves
-// with the type the left gives, so the operator proves what an `if` inside
-// an `if` does. narrowSubtypes meets the binding's range with the fact's
-// in checker.symRanges and records the subtype the range proves
-// in checker.narrowed, which every read of the binding takes
+// range, non-emptiness or a subtype per binding. A check made where earlier
+// ones hold is read with their facts applied (narrowSubtypes), and the
+// subtype it proves is met with the type they give, so the checks prove what
+// an `if` inside an `if` does. factsWhere is the one function that joins
+// them: the right operand of an `and` that is true, or an `or` that is
+// false, with the left one, an arm of a `case` with the arms before it, and
+// a test of an `else if` chain with the tests before it. narrowSubtypes
+// meets the binding's range with the fact's in checker.symRanges and
+// records the subtype the range proves in checker.narrowed, which every
+// read of the binding takes
 // (checkIdent), so ExprTypes, hover and the IR builder see it. A pattern
 // matched against a value that is a binding is the check it makes of it,
 // a literal `subject == k` and a pattern only a value that holds
@@ -2086,10 +2089,10 @@
 // where the name is the other alternatives' too; a name for an arm's
 // whole pattern also takes what the earlier arms prove of the subject.
 // The regions are the branches of an `if`, the right operand
-// of `and` and `or`, a `case` arm's guard and body, where its pattern
-// matched, or in a case with no subject its condition is true, and no
-// earlier unguarded arm's did (armFacts), the body after the guard, the
-// `else` of a binding, and the rest of a block after an `if`
+// of `and` and `or`, an arm's condition in a case with no subject, where no
+// earlier unguarded arm's was true (checkArm), a `case` arm's guard and
+// body, where its pattern also matched or its condition is true (armFacts),
+// the body after the guard, the `else` of a binding, and the rest of a block after an `if`
 // that leaves, an assertion or a binding with `else` (factsAfter). An arm
 // of a `case` and an arm of a binding's `else` are checked by one
 // function, checkArm, the binding's pattern counting as an earlier arm
