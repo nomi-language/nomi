@@ -707,7 +707,6 @@ func storedDocumentErrors(c *FileCheck, entry bool, entryOwn int, red storedRedu
 		errs = append(errs, red.Once...)
 		errs = append(errs, CheckTaskLifetime(fa, own)...)
 		errs = append(errs, red.Imports...)
-		errs = append(errs, CheckDuplicateTestNames(own)...)
 	}
 	return suppressInDamagedSpans(errs, damaged)
 }

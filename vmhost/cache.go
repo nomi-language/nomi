@@ -285,10 +285,7 @@ func (p *Program) runsClean() bool {
 	if !p.prog.HasTests {
 		return true
 	}
-	plan, duplicates := frontend.SelectTests(p.prog.Entry().Nodes, TestOptions{})
-	if len(duplicates) > 0 {
-		return false
-	}
+	plan := frontend.SelectTests(p.prog.Entry().Nodes, TestOptions{})
 	retained := map[string]ir.TestCase{}
 	for _, tc := range p.entry.Tests() {
 		retained[tc.Name()] = tc

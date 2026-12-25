@@ -43,7 +43,6 @@ func (c *Checker) SessionSource(text func(key string) (string, bool)) *analysis.
 				return decls, err == nil
 			}))
 			StripAttachedTests(nodes)
-			errs = append(errs, analysis.CheckDuplicateTestNames(nodes)...)
 			return analysis.SynthesizeUniversalDebug(nodes), errs
 		},
 		Loader:     loader,

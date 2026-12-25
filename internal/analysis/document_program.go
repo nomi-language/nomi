@@ -385,7 +385,6 @@ func (dm *DocumentManager) checkProgramFrom(root, entry string, texts map[string
 	entryPath := filepath.Join(root, filepath.FromSlash(entry)+".nomi")
 	nodes, lowerErrs := LowerDerives(nodes)
 	p.entryOwn = len(nodes)
-	testNameErrs := CheckDuplicateTestNames(nodes)
 	prog := nodes
 	prog = SynthesizeUniversalDebug(prog)
 
@@ -508,7 +507,7 @@ func (dm *DocumentManager) checkProgramFrom(root, entry string, texts map[string
 	}
 	// The front end reports these before analysis; the language server
 	// adds them to the entry's.
-	c.frontEnd = append(lowerErrs, testNameErrs...)
+	c.frontEnd = lowerErrs
 	c.assemble(p)
 	return p
 }
@@ -540,8 +539,8 @@ type programChecks struct {
 	// declChecks holds the agreement of nouns and phrases, by module
 	// key, "" for the entry to report (CheckProgramDeclarations).
 	declChecks map[string][]TypeError
-	// frontEnd holds the derive-lowering and duplicate test name errors the
-	// front end reports before analysis.
+	// frontEnd holds the derive-lowering errors the front end reports
+	// before analysis.
 	frontEnd []TypeError
 	// onceCycles holds each file's cyclic `once` errors, by key.
 	onceCycles map[string][]TypeError

@@ -508,12 +508,12 @@ func ownNodeBounds(fa *FileAnalysis, nodes []ast.Node, entry bool, entryOwn int)
 //   - the entry: the build's, the program's own, CheckTypes', the
 //     application-field roots', the iteration and concurrency checks',
 //     coherence over every file, the unused whole-file imports, and the
-//     derive-lowering and duplicate test name errors;
+//     derive-lowering errors;
 //   - another file: the build's (derive lowering's among them), the
 //     program's own that are about it (TypeError.File), CheckTypes',
 //     the application-field roots', the iteration and concurrency checks
-//     over its own nodes, the missing impls its own demands find, its
-//     unused whole-file imports, and its duplicate test names.
+//     over its own nodes, the missing impls its own demands find, and its
+//     unused whole-file imports.
 //
 // Diagnostics inside a declaration the parse repaired are dropped
 // (suppressInDamagedSpans).
@@ -563,7 +563,6 @@ func documentErrors(p *CheckedProgram, key string) []TypeError {
 		errs = append(errs, MissingImpls(fa.Program(), []*FileAnalysis{fa})...)
 		errs = append(errs, c.implImports[key]...)
 		errs = append(errs, c.declChecks[key]...)
-		errs = append(errs, CheckDuplicateTestNames(own)...)
 	}
 	return suppressInDamagedSpans(errs, p.damaged[key])
 }
@@ -585,7 +584,7 @@ func entryCoherence(p *CheckedProgram) []TypeError {
 // entryProgramOf is the EntryProgram of p's entry, or nil when it is not
 // offered: when the entry reaches other project files, they and the entry
 // must have no syntax error and no diagnostic, and the entry no derive
-// lowering or duplicate test name error.
+// lowering error.
 func entryProgramOf(p *CheckedProgram, manifest string) *EntryProgram {
 	ep := &EntryProgram{Nodes: p.Nodes[p.Entry], Root: p.Root, Manifest: manifest}
 	if len(p.Files) == 1 {
@@ -606,7 +605,7 @@ func entryProgramOf(p *CheckedProgram, manifest string) *EntryProgram {
 
 // programClean reports whether p, a program of several files, may be
 // lowered from its analyses: no file has a syntax error or a diagnostic,
-// the entry no derive lowering or duplicate test name error, the build
+// the entry no derive lowering error, the build
 // read no file of another module, and every file but the entry has an
 // absolute path.
 func programClean(p *CheckedProgram) bool {

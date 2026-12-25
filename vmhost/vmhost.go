@@ -483,8 +483,7 @@ func (r *CaseResult) blockedBy(b *Blocked) {
 // Cases runs the entry's runnable test cases and answers every selected case
 // in source order, each with the output it wrote (CaseResult.Output). out
 // receives only output written outside every case: a task that outlives the
-// case that started it. When the file declares
-// duplicate case names it answers those as failures and runs nothing.
+// case that started it.
 //
 // A program LoadMarked loads from a block with tests in more than one file
 // answers the entry's cases and then each other test file's, in block
@@ -501,7 +500,7 @@ func (r *CaseResult) blockedBy(b *Blocked) {
 // *EffectError.
 func (p *Program) Cases(out io.Writer, opts TestOptions) []CaseResult {
 	if err := p.effectError(Roots{Tests: &opts}); err != nil {
-		plan, _ := frontend.SelectTests(p.prog.Entry().Nodes, opts)
+		plan := frontend.SelectTests(p.prog.Entry().Nodes, opts)
 		results := make([]CaseResult, len(plan))
 		for i, tc := range plan {
 			results[i] = CaseResult{Name: tc.FullName(), Line: tc.Line, EndLine: tc.LastLine(), Err: err}
@@ -556,15 +555,7 @@ func (p *Program) moduleCases(mod int, out io.Writer, opts TestOptions, passes *
 		// A debugged run stops where its breakpoints say, in every case.
 		passes = nil
 	}
-	plan, duplicates := frontend.SelectTests(p.prog.Modules[mod].Nodes, opts)
-	if len(duplicates) > 0 {
-		results := make([]CaseResult, len(duplicates))
-		for i, d := range duplicates {
-			results[i] = CaseResult{Name: d.Name, Err: d.Err, Line: d.Line, EndLine: d.EndLine}
-			results[i].counted(0)
-		}
-		return results
-	}
+	plan := frontend.SelectTests(p.prog.Modules[mod].Nodes, opts)
 	retained := map[string]ir.TestCase{}
 	var m *vm.Machine
 	if tests != nil {

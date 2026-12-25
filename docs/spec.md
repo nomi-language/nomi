@@ -11205,7 +11205,7 @@ end
 
 - A `test` is declared at the top level of a file or in a `group`. One inside a body (a function's, a lambda's, a test's or a `once` initializer's) is the error `` a `test` is declared at the top level of a file or in a `group`; it cannot be nested inside a body ``.
 - A test must be able to fail, so its body holds at least one `assert`, `refute` or `subtests` statement. One without is the error `test block must contain at least one assert or refute`.
-- A test's name is not empty or only whitespace: `` a test name must not be empty; name the test for what it checks, such as `test "parses a date"` ``. Names are unique within a file by their full path, group included. `nomi check` accepts a duplicate; `nomi test` reports it as a failed case, `duplicate test name "x" at line 5; first declared at line 1`.
+- A test's name is not empty or only whitespace: `` a test name must not be empty; name the test for what it checks, such as `test "parses a date"` ``. Names are unique within a file by their full path, group included. A second test of one name is the error `` duplicate test name "math / adds"; first declared at line 2 ``. In a group with a `subtests` block the path holds the row (*Subtests in a group*), so two rows of one name are the same error.
 - `return` in a test body ends the test: its pending deferred calls run and it passes. `return value` makes `value` the body's final value (*Assertions* below).
 - A `with App.field = value` line in a test body replaces an application field for the rest of the body (§15 *Scoped application fields*).
 

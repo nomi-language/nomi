@@ -193,6 +193,10 @@ var explanations = map[string]string{
 	"unconditional-recursion": "Every path through the function calls the function itself with its own parameters " +
 		"before it can return, directly or through other functions that pass them back (`ping` calls `pong`, which " +
 		"calls `ping`), so a call never ends. Add a case that returns without recursing, or change the arguments.",
+	"duplicate-test-name": "Two tests of one file have the same full name, the enclosing group's name and then the test's own. " +
+		"`nomi test` reports and selects a test by that name. Rename one, or put them in groups with different names. In a group " +
+		"with a `subtests` block each row's tests are named with the row (`todo api [memory] / creates a todo`), so two rows with " +
+		"one name make this error too: give each row its own.",
 	"polymorphic-recursion": "A generic function calls itself, or a generic type holds itself, at a type argument built from " +
 		"its own type parameter (`grow(Box{inner: x})` inside `fn grow<T>`, `inner: Option<Nested<List<T>>>` inside " +
 		"`struct Nested<T>`), directly or through other declarations. Each generic function and type has an instance per type " +

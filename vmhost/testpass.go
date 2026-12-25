@@ -340,10 +340,7 @@ func unchangedCases(path string, rec passesRecord, image [32]byte, opts TestOpti
 	if err != nil {
 		return nil, "it does not parse"
 	}
-	plan, duplicates := frontend.SelectTests(nodes, opts)
-	if len(duplicates) > 0 {
-		return nil, "it declares a test name twice"
-	}
+	plan := frontend.SelectTests(nodes, opts)
 	results := make([]CaseResult, len(plan))
 	for i, tc := range plan {
 		name := tc.FullName()

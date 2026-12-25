@@ -270,7 +270,7 @@ func (p *Program) reachRoots(r Roots) ([]*ir.Func, []*ir.Symbol, vm.EdgeKind) {
 		if p.entry == nil {
 			return nil, nil, vm.EdgeTest
 		}
-		plan, _ := frontend.SelectTests(p.prog.Entry().Nodes, *r.Tests)
+		plan := frontend.SelectTests(p.prog.Entry().Nodes, *r.Tests)
 		retained := map[string]ir.TestCase{}
 		for _, c := range p.entry.Tests() {
 			retained[c.Name()] = c

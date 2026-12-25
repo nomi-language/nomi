@@ -1877,30 +1877,58 @@ end
 	}
 }
 
-func TestTestCommand_DuplicateTestNamesFail(t *testing.T) {
+// Two tests of one name are a check error at the second's name, from every
+// command that checks the file: the entry's own, whatever `--line` or
+// `--run` selects, or a file the entry imports.
+func TestTestCommand_DuplicateTestNamesAreACheckError(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
 	}
 	cacheRoot := t.TempDir()
 	dir := t.TempDir()
-	testPath := filepath.Join(dir, "duplicates_test.nomi")
-	mustWrite(t, testPath, `test "same"
-  assert True
+	mustWrite(t, filepath.Join(dir, "nomi.toml"), "[package]\nname = \"dup\"\nentry_points = [\"main\"]\n")
+	lib := filepath.Join(dir, "lib.nomi")
+	mustWrite(t, lib, `pub fn one() -> Int
+    1
 end
 
 test "same"
-  assert True
+    assert one() == 1
+end
+
+test "same"
+    assert one() > 0
 end
 `)
-	out, err := runNomi(t, cacheRoot, "test", testPath)
-	if err == nil {
-		t.Fatalf("expected nomi test to fail, output:\n%s", out)
-	}
-	if !strings.Contains(out, `duplicate test name "same"`) ||
-		!strings.Contains(out, "line 5") ||
-		!strings.Contains(out, "first declared at line 1") ||
-		!strings.Contains(out, "0 passed, 1 failed") {
-		t.Fatalf("expected duplicate test name failure, got:\n%s", out)
+	entry := filepath.Join(dir, "main.nomi")
+	mustWrite(t, entry, `import
+    lib
+    std::io
+end
+
+fn main()
+    io.print("ran ${lib.one()}")
+end
+`)
+	for _, args := range [][]string{
+		{"check", lib},
+		{"test", lib},
+		{"test", "--line", "5", lib},
+		{"test", "--run", "same", lib},
+		{"check", entry},
+		{"run", entry},
+	} {
+		out, err := runNomi(t, cacheRoot, args...)
+		if err == nil {
+			t.Errorf("nomi %v accepts a duplicate test name:\n%s", args[:len(args)-1], out)
+			continue
+		}
+		if strings.Count(out, `duplicate test name "same"; first declared at line 5`) != 1 ||
+			strings.Count(out, "error: ") != 1 ||
+			!strings.Contains(out, "lib.nomi:9:6") ||
+			strings.Contains(out, ":: same") || strings.Contains(out, "ran 1") {
+			t.Errorf("nomi %v: want that error alone, at lib.nomi:9:6, and nothing run; got:\n%s", args[:len(args)-1], out)
+		}
 	}
 }
 

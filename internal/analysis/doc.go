@@ -292,8 +292,8 @@
 // An edit that leaves something to report stays in the state. Each checked
 // file's diagnostics are assembled as documentErrors would from the whole
 // program (storedDocumentErrors): its build's and check's errors, its
-// task-lifetime and duplicate test name checks (the entry's own checks
-// and front-end errors for the entry), and the reductions' reports in it
+// task-lifetime check (the entry's own checks and front-end errors for the
+// entry), and the reductions' reports in it
 // (Reductions.of: cyclic `once` bindings, application-field roots, unused
 // whole-file imports, as CheckImplImports settles them), dropped inside a
 // declaration the parse repaired. The state keeps them

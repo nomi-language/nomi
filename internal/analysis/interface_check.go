@@ -1074,9 +1074,7 @@ func (dm *DocumentManager) textSourceProgram(root, entry string, text func(key s
 			if own != nil {
 				*own = len(nodes)
 			}
-			testNameErrs := CheckDuplicateTestNames(nodes)
-			prog := nodes
-			return SynthesizeUniversalDebug(prog), append(lowerErrs, testNameErrs...)
+			return SynthesizeUniversalDebug(nodes), lowerErrs
 		},
 		Loader:     dm.makeLoader(),
 		Primitives: primitives,
