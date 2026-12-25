@@ -337,8 +337,7 @@ func (bl *irScalarBuilder) qualCheckedLitWant(t *ast.Call, i int, arg ast.Node) 
 
 // qualCheckedFuncWant is the function type the checker instantiated
 // parameter i of the call at, when operand i is a function value of kind k
-// of the same arity whose parameters differ from it, wider than the call's,
-// or whose result the call drops.
+// of the same arity whose parameters differ from it, wider than the call's.
 func (bl *irScalarBuilder) qualCheckedFuncWant(t *ast.Call, i int, k kind) (kind, bool) {
 	if k.tag != tagFunc || k.comp == nil {
 		return kindInvalid, false
@@ -370,12 +369,6 @@ func (bl *irScalarBuilder) qualCheckedFuncWant(t *ast.Call, i int, k kind) (kind
 	// expected) needs the adapter too, as an element of a list of them
 	// gets one (irlist.go).
 	if r := funcResult(want); r.tag == tagIface && funcResult(k) != r {
-		return want, true
-	}
-	// A result the checker recorded as dropped (`Box.run(1, fn n -> n + 1)`
-	// against `f: (T) -> Unit`) needs the adapter that answers Unit, as an
-	// unqualified call's operand gets it (convertTo).
-	if funcResult(want) == kindUnit && bl.resultDropped(argExpr(t.Args[i]), k) {
 		return want, true
 	}
 	return kindInvalid, false

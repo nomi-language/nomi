@@ -380,12 +380,6 @@ test "opens"
     try fs.open("a")
 end
 
-fn each(paths: List<String>)
-    Iter.each(paths, fn p ->
-        must fs.open(p)
-    end)
-end
-
 fn named(path: String) -> Result<Unit, Error>
     reader = 1
     _ = reader
@@ -396,8 +390,7 @@ end
 		at(2, 5, "the `Reader` this acquires is never released; bind it and write `defer Reader.close_quietly(reader)` after it"),
 		at(3, 5, "the `Reader` this acquires is never released; bind it and write `defer Reader.close_quietly(reader)` after it"),
 		at(9, 5, "the `Reader` this acquires is never released; bind it and write `defer Reader.close_quietly(reader)` after it"),
-		at(14, 9, "the `Reader` this acquires is never released; bind it and write `defer Reader.close_quietly(reader)` after it"),
-		at(21, 5, "the `Reader` this acquires is never released; bind it and write `defer Reader.close_quietly(reader2)` after it"))
+		at(15, 5, "the `Reader` this acquires is never released; bind it and write `defer Reader.close_quietly(reader2)` after it"))
 	fix := errs[0].Fix
 	if fix == nil || fix.Title != "Release the `Reader`" || len(fix.Edits) != 2 {
 		t.Fatalf("fix = %+v, want the name and the defer", fix)

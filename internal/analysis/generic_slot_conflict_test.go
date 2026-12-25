@@ -83,7 +83,7 @@ fn label<T>(pair: (String, T)) -> String
 end
 
 fn walk<T>(xs: List<T>) -> Int
-    Iter.each(xs, fn _x -> 5)
+    Iter.each(xs, fn _x -> Unit)
     Iter.count(xs)
 end
 
@@ -141,11 +141,9 @@ func TestGenericSlotConflict_MismatchIsRejectedAtTheArgument(t *testing.T) {
 	}
 }
 
-// The mirror: the right types in those slots check, and so do the two
-// failed unifications reportGenericArgMismatch leaves alone: a callback
-// whose result a Unit-result parameter discards, inside a generic body
-// (walk's `Iter.each(xs, fn _x -> 5)`), and a patch whose Partial<self> is
-// not solved yet.
+// The mirror: the right types in those slots check, and so does the failed
+// unification reportGenericArgMismatch leaves alone, a patch whose
+// Partial<self> is not solved yet.
 func TestGenericSlotConflict_MatchingArgumentsAreAccepted(t *testing.T) {
 	for _, stmt := range []string{
 		`x = weight((10.0, "x"))`,

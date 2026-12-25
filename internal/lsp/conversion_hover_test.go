@@ -30,10 +30,6 @@ fn shown<T>(xs: List<T>) -> List<Display> where T: Display
     ▮xs
 end
 
-fn bump(n: Int) -> Int
-    n + 1
-end
-
 `
 	cases := []struct {
 		name, body string
@@ -70,8 +66,6 @@ end
     wide: List<Display> = ▮xs`, ""},
 		{"a nested List relabeled", `    xs = [[1]]
     wide: List<List<Display>> = ▮xs`, ""},
-		{"a function whose result is dropped", `    Iter.each([1, 2], ▮bump)
-    wide = 0`, "*drops* the result of each call: `(Int) -> Unit` is expected"},
 		{"a function relabeled", `    f = fn -> 1
     wide: () -> Display = ▮f`, ""},
 	}

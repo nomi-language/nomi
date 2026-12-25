@@ -224,8 +224,7 @@ var explanations = map[string]string{
 		"the handle as its result instead, and its caller settles what it binds from the call. A task nobody awaits " +
 		"is `_ = Task.spawn(owner, body)` with a body that returns `Unit`; one whose body returns a value is this " +
 		"error, so await the task, or have its body handle its result and return `Unit`.",
-	"unread-batch": "`_ = xs |> Task.map(f, max_running: n)` discards the results of a lazy walk, and so does a " +
-		"lambda that ends in one where the function's result is Unit, as `Iter.each`'s is. The walk " +
+	"unread-batch": "`_ = xs |> Task.map(f, max_running: n)` discards the results of a lazy walk, and the walk " +
 		"starts each task only as its result is read, so nothing runs. Read the results: end the pipe with " +
 		"`Iter.run()` to run `f` for what it does, or with `Iter.to_list()` to keep its values. " +
 		"`Task.map_ok` reads every result itself and stops at the first `Err`.",
@@ -290,10 +289,10 @@ var explanations = map[string]string{
 	"argument-type-mismatch": "A call passes an argument whose type its parameter does not take. The message names the argument, " +
 		"the parameter's type and the argument's. Pass a value of the parameter's type, or convert the value first; the help says " +
 		"how when one conversion is right for the two types.",
-	"dropped-result": "A generic call, or a call of an interface's function, passes a function whose result is a `Result` " +
-		"where a function returning `Unit` is expected, such as `Iter.each(xs, save)`. " +
-		"The call drops any other result, but dropping a `Result` would lose its `Err` without anyone seeing it. Handle the " +
-		"error in the function's body, or discard it there with `_ =`: `fn x -> _ = save(x)`.",
+	"dropped-result": "A call passes a function that returns a value where a function returning `Unit` is expected, such as " +
+		"`Iter.each(xs, save)`. Nothing would read the value, and a `Result`'s `Err` would be lost. Handle the value in the " +
+		"function's body, or discard it there with `_ =`: `fn x -> _ = save(x)`. To keep each result, call a function that " +
+		"collects them, such as `Iter.map`.",
 	"unmet-bound": "A generic call's type argument does not implement an interface a `where` bound of the callee requires " +
 		"of it. The message names the type, the interface it lacks and the bound; a type that shares its name with another " +
 		"is named through its file (`lib.Error`). Write the impl for the type, or pass a value of a type that has one.",

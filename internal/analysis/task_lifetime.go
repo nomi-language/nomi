@@ -15,9 +15,8 @@ import (
 const TaskNotSettledCode = "task-not-settled"
 
 // UnreadBatchCode tags the error at a `Task.map` whose result nothing
-// reads (unreadBatch), since a `_ =` binding discards it or it ends a
-// lambda whose result is Unit: the walk starts its tasks as its results are
-// read, so nothing would run.
+// reads (unreadBatch), since a `_ =` binding discards it: the walk starts
+// its tasks as its results are read, so nothing would run.
 const UnreadBatchCode = "unread-batch"
 
 // EscapesBlockCode tags Rule 3's error: a `Task<T>` a
@@ -837,42 +836,26 @@ var StdTaskSpawn = StdFunc{Module: "std/tasks", Owner: "Task", Name: "spawn"}
 // may not discard (unreadBatch).
 var StdTaskMap = StdFunc{Module: "std/tasks", Owner: "Task", Name: "map"}
 
-// discardedBy is what drops a call's value (checker.discarded).
-type discardedBy int
-
-const (
-	notDiscarded discardedBy = iota
-	// discardedByBinding is a `_ =` binding whose value the call is.
-	discardedByBinding
-	// discardedByCallback is a lambda checked as a callback whose result is
-	// Unit, whose body ends in the call.
-	discardedByCallback
-)
-
-// noteDiscarded records the call value is (writtenCall), if it is one, as
-// dropped by by.
-func (c *checker) noteDiscarded(value ast.Node, by discardedBy) {
+// noteDiscarded records the call that value, a `_ =` binding's, is
+// (writtenCall), if it is one, as one whose value nothing reads.
+func (c *checker) noteDiscarded(value ast.Node) {
 	call, _ := writtenCall(value)
 	if call == nil {
 		return
 	}
 	if c.discarded == nil {
-		c.discarded = map[*ast.Call]discardedBy{}
+		c.discarded = map[*ast.Call]bool{}
 	}
-	c.discarded[call] = by
+	c.discarded[call] = true
 }
 
 // unreadBatch is the UnreadBatchCode error at call, a `Task.map`
-// whose result by drops, or nil for any other call.
-func unreadBatch(call *ast.Call, rc *ResolvedCall, by discardedBy) *TypeError {
+// whose result nothing reads, or nil for any other call.
+func unreadBatch(call *ast.Call, rc *ResolvedCall) *TypeError {
 	if rc == nil || rc.Callee.Std != StdTaskMap {
 		return nil
 	}
-	reader := "`_ =` reads none"
-	if by == discardedByCallback {
-		reader = "a function whose result is Unit reads none"
-	}
-	e := errAt(call.Func, "`Task.map` starts its tasks as its results are read, and "+reader+"; end the pipe with `Iter.run()`")
+	e := errAt(call.Func, "`Task.map` starts its tasks as its results are read, and `_ =` reads none; end the pipe with `Iter.run()`")
 	e.Code = UnreadBatchCode
 	return &e
 }

@@ -182,22 +182,13 @@ end`)
 	}
 }
 
-// --- Unit-discarding callbacks (Iter.each / lists.each's `(T) -> ()`) ---
+// --- Unit callbacks (Iter.each's `(T) -> Unit`) ---
 
-// A side-effect callback declared `(T) -> ()` discards its return, so a lambda
-// returning a value is accepted (the parameter types must still match).
-func TestUnitDiscardCallback_ValueReturningLambda_Clean(t *testing.T) {
+// A Unit callback of a wrong parameter type is rejected. Its result is
+// dropped_result_test.go's.
+func TestUnitCallback_WrongParamType_Rejected(t *testing.T) {
 	src := `fn main() -> Unit
-  Iter.each([1, 2, 3], fn x -> x + 1)
-end`
-	expectClean(t, checkWithStdlib(src))
-}
-
-// The Unit-discard relation ignores only the return — a wrong parameter type is
-// still rejected.
-func TestUnitDiscardCallback_WrongParamType_Rejected(t *testing.T) {
-	src := `fn main() -> Unit
-  Iter.each([1, 2, 3], fn s: String -> s)
+  Iter.each([1, 2, 3], fn s: String -> _ = s)
 end`
 	errs := checkWithStdlib(src)
 	if len(errs) == 0 {
