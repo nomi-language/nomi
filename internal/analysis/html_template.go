@@ -20,9 +20,9 @@ import (
 // Each slot is a call of the std/html function its context chose, whose
 // parameter's interface is the slot's type rule, so a value with no
 // rendering where it stands is the argument check's error at the slot.
-// Element content takes a `ToHtml` or another `Display`, so the checker
-// moves a `slot_text` call whose value is only `Display` to
-// `slot_text_display` (chooseHtmlTextSlots).
+// Element content takes a `ToHtml` or a value of another type that is
+// `Display`, so the checker moves a `slot_text` call whose value is only
+// `Display` to `slot_text_display` (chooseHtmlTextSlots).
 // The slot expressions are the user's own nodes. `html$` is a hidden
 // import of std/html that a file importing std/html gains
 // (withHtmlImport); std/html's own literals call the functions by name.
@@ -416,15 +416,14 @@ var htmlDisplaySlots = map[string]bool{
 // htmlTextTakesDisplay reports whether an element-content slot writes a
 // value of type t through `Display` rather than `ToHtml`: t does not
 // implement `ToHtml` and does implement `Display`, and is not an `Option`, a
-// `Result` or a collection, whose text is not the value's. A value of
-// interface type goes by its interface; a type parameter keeps `ToHtml`.
+// `Result` or a collection, whose text is not the value's. A value of an
+// interface type or a type parameter may hold one of those, so it keeps
+// `ToHtml`, which its interface or bound has to be.
 func (c *checker) htmlTextTakesDisplay(t Type, at Recording) bool {
 	switch r := resolveTypeVar(t).(type) {
 	case nil, *TypeVar:
 		return false
-	case *InterfaceType:
-		return r.Name == "Display"
-	case *TypeParam_:
+	case *InterfaceType, *TypeParam_:
 		return false
 	case *PrimitiveType:
 		if r == TypeAny || r == TypeInfallible {
@@ -535,13 +534,14 @@ var htmlSlotHelps = map[string]string{
 	"slot_optional_attribute": "`name=${...}` writes the attribute or leaves it out: pass a `Bool` or an `Option<String>`; to write text, quote the value, `name=\"${...}\"`",
 }
 
-// The help for an element-content slot whose value is a wrapper or a
-// collection that is `Display` but not `ToHtml`.
+// The help for an element-content slot whose value is a wrapper, a
+// collection or a tuple that is `Display` but not `ToHtml`, or may hold one.
 const (
 	htmlTextWrapperHelp    = "an `Option` or a `Result` would show as `Some(...)` or `Ok(...)`: unwrap it; an `Option` of a `ToHtml` value shows its value, and `None` nothing"
 	htmlTextCollectionHelp = "a collection would show as its `Display` form, `[a, b]`: render its elements with `Html.each`, or join them into a `String`"
 	htmlNestedOptionHelp   = "an `Option` writes its value or nothing, and the inner `Option` would show as `Some(...)`: flatten it with `Option.flatten`"
 	htmlTextTupleHelp      = "a tuple would show as `(a, b)`: put each part in a slot of its own"
+	htmlTextUnknownHelp    = "a value known only as a `Display` may hold an `Option`, a list or a tuple, which would show as `Some(...)`, `[a, b]` or `(a, b)`: take a `ToHtml`, or write it as text first, `\"${...}\"`"
 )
 
 // htmlArticle is articleFor, with `Html` read as "an HTML", and `Url` and
@@ -608,6 +608,9 @@ func (c *checker) htmlSlotHelp(expansion ast.Node, before int) {
 		case htmlTextTuple:
 			e.Message = fmt.Sprintf("element content does not show %s", got)
 			e.Hints = []string{htmlTextTupleHelp}
+		case htmlTextUnknown:
+			e.Message = fmt.Sprintf("element content does not show %s", got)
+			e.Hints = []string{htmlTextUnknownHelp}
 		default:
 			e.Message = fmt.Sprintf("this slot takes a `ToHtml` or a `Display`, and %s is neither", got)
 		}
@@ -615,18 +618,30 @@ func (c *checker) htmlSlotHelp(expansion ast.Node, before int) {
 }
 
 // The kinds of `Display` value that element content does not write as
-// text: a wrapper, whose text names its variant, a collection and a tuple.
+// text: a wrapper, whose text names its variant, a collection, a tuple, and
+// a value known only as a `Display`, which may hold any of these.
 const (
 	htmlTextScalar = iota
 	htmlTextWrapper
 	htmlTextCollection
 	htmlTextTuple
+	htmlTextUnknown
 )
 
 // htmlTextShape is whether t is std's `Option` or `Result`, one of its
-// collections, a tuple, or none of these.
+// collections, a tuple, a value known only as a `Display` (an interface
+// type or a type parameter that has it), or none of these.
 func htmlTextShape(t Type) int {
 	t = resolveTypeVar(t)
+	known := InterfaceMembers(t)
+	if tp, ok := t.(*TypeParam_); ok {
+		known = tp.Bounds
+	}
+	for _, iface := range known {
+		if isStdInterfaceNamed(iface, "Display") {
+			return htmlTextUnknown
+		}
+	}
 	switch t.(type) {
 	case *ListType, *MapType:
 		return htmlTextCollection
