@@ -118,6 +118,58 @@ func TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes(t *testing.T) {
 	}
 }
 
+// A value known only as a `Display`, through the interface or a type
+// parameter's bound, may hold an `Option` or a collection, so element
+// content refuses it. One known as a `ToHtml` renders itself, and a context
+// that takes a `Display` takes either.
+func TestHtmlTemplate_ElementContentRefusesAValueKnownOnlyAsDisplay(t *testing.T) {
+	const unknown = "take a `ToHtml`, or write it as text first, `\"${...}\"`"
+	const neither = "or any other `Display` value, escaped as text"
+	cases := []struct{ sig, body, msg, help string }{
+		{"cell(x: Display) -> Html", `Html"<td>${x}</td>"`, "element content does not show a `Display`", unknown},
+		{"cell<T>(x: T) -> Html where T: Display", `Html"<td>${x}</td>"`, "element content does not show a `T`", unknown},
+		{"cell(x: Option<Display>) -> Html", `Html"<td>${x}</td>"`, "element content does not show an `Option<Display>`", "unwrap it"},
+		{"cell(x: Named) -> Html", `Html"<td>${x}</td>"`, "this slot takes a `ToHtml` or a `Display`, and a `Named` is neither", neither},
+		{"cell<T>(x: T) -> Html", `Html"<td>${x}</td>"`, "this slot takes a `ToHtml` or a `Display`, and a `T` is neither", neither},
+
+		{"cell(x: Display) -> Html", `Html"<td title='${x}'></td>"`, "", ""},
+		{"cell(x: Display) -> Html", `Html"<a href='/p/${x}'>x</a>"`, "", ""},
+		{"cell(x: Display) -> Html", `Html"<td>${"${x}"}</td>"`, "", ""},
+		{"cell(x: ToHtml) -> Html", `Html"<td>${x}</td>"`, "", ""},
+		{"cell<T>(x: T) -> Html where T: ToHtml", `Html"<td>${x}</td>"`, "", ""},
+		{"cell(x: Int) -> Html", `Html"<td>${x}</td>"`, "", ""},
+		{"cell(x: Bool) -> Html", `Html"<td>${x}</td>"`, "", ""},
+	}
+	for _, tc := range cases {
+		src := `import std::html.{Html, ToHtml}
+
+pub interface Named
+    fn name(value: self) -> String
+end
+
+pub fn plain(x: ToHtml) -> Html
+    Html"<p>${x}</p>"
+end
+
+pub fn ` + tc.sig + "\n    " + tc.body + "\nend\n"
+		err := checkSource(t, src)
+		if tc.msg == "" {
+			if err != nil {
+				t.Errorf("fn %s: %s is refused: %v", tc.sig, tc.body, err)
+			}
+			continue
+		}
+		var ds frontend.Diagnostics
+		if !errors.As(err, &ds) {
+			t.Errorf("fn %s: %s: want %q, got %v", tc.sig, tc.body, tc.msg, err)
+			continue
+		}
+		if len(ds) != 1 || !strings.Contains(ds[0].Message, tc.msg) || len(ds[0].Hints) != 1 || !strings.Contains(ds[0].Hints[0], tc.help) {
+			t.Errorf("fn %s: %s: want one error %q with help %q, got %+v", tc.sig, tc.body, tc.msg, tc.help, ds)
+		}
+	}
+}
+
 // A type of the program's own named Html is an ordinary typed-literal
 // prefix: its literal goes to its own handler, not to the template reader.
 func TestHtmlTemplate_AProgramsOwnHtmlIsAnOrdinaryPrefix(t *testing.T) {

@@ -51,10 +51,11 @@
 // parameter cannot say, so the checker checks each `slot_text` argument
 // first (chooseHtmlTextSlots). A type that is `Display` and not `ToHtml`,
 // and is not std's `Option`, `Result`, a collection or a tuple, moves the
-// call (and the reference at the callee) to `slot_text_display`. A slot
-// whose function takes a `Display` (`slot_attribute`, `slot_rcdata`,
-// `slot_url_path`, `slot_url_query`, `slot_url_fragment`) moves to its
-// `_option` twin when the argument is an `Option` of a `Display`, writing
+// call (and the reference at the callee) to `slot_text_display`. A value of
+// an interface type or a type parameter keeps `slot_text`, since one known
+// only as a `Display` may hold any of those. A slot whose function takes a
+// `Display` (`slot_attribute`, `slot_rcdata`, `slot_url_path`,
+// `slot_url_query`, `slot_url_fragment`) moves to its `_option` twin when the argument is an `Option` of a `Display`, writing
 // nothing for `None`; an `Option` of an `Option` there is an error. `UrlValue`
 // and `CssValue` reach the same rule through impls for `Option<T>`. The
 // argument's type is kept in checkedSlots so the call does not check it
