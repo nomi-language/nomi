@@ -6093,7 +6093,9 @@ enough for any amount of money and any rate applied to it.
   with `e` a `Decimal` is ``` `/` divides by a NonZeroDecimal; `e` is a Decimal ```
   until a check (`if e == 0d then ...`) or a type says it is not zero.
 - `Divide.divide(a, b)` and `Decimal.divide(a, b)` are the same operation,
-  and `Decimal` meets a `Divide<NonZeroDecimal, Decimal>` bound.
+  and `Decimal` meets a `Divide<NonZeroDecimal, Decimal>` bound. `Decimal`'s
+  own `divide` takes four arguments, so a call with two is the impl's (§12
+  *Function Name Collisions*).
 - `/` takes two `Decimal`s, as `*` does: with `n` an `Int`, `1d / n` is
   `` `/` needs two values of one type, and these are Decimal and Int ``,
   whose help names `Int.to_decimal`. A literal divisor is a `Decimal`:
@@ -9071,6 +9073,22 @@ end
   `` `Ord2`'s `least` is final and cannot be overridden, so give this function
   another name ``, and for a derived impl it says to rename the function or
   replace the derive with a written impl.
+- A program's impl for a standard library type may write a function that has
+  the name of one the type declares itself. `Type.name(...)` is then the
+  type's own function, in every file, the impl's included. Beside `impl
+  Shouty for String` with a `fn uppercase`, `String.uppercase("abc")` is
+  `"ABC"`, and so are the pipe stage `"abc" |> String.uppercase()` and the
+  function value `String.uppercase`. The impl's function is called through
+  the interface, `Shouty.uppercase("abc")`, and code bounded by `T: Shouty`
+  reaches it. Several impls with that name do not make the type-qualified
+  call ambiguous. In the standard library, `Bytes.to_string(b)` is `Bytes`'s
+  own function, which decodes UTF-8 and returns a `Result`, and
+  `Display.to_string(b)` is its `Display` impl's.
+- An operator interface's function (`add`, `divide`, `remainder`) called with
+  two arguments through a type whose own function of that name does not take
+  two is the impl's: `Decimal.divide(a, b)` is `Divide.divide(a, b)`, and
+  `Decimal.divide(a, b, scale, mode)` is `Decimal`'s own function. The count
+  of arguments decides, never their types.
 - `Display` and `Debug` name their functions `to_string` and `inspect`, so a
   type implements both without a collision.
 

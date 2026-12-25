@@ -846,7 +846,10 @@
 // (analysis.Callee.Std: module, owner, the interface an impl's function
 // is declared for, name). That is std's key for its own functions, and a
 // declaration node is a program's: the std bundle keeps no declaration
-// for a `host fn`, and builds the key from names it holds. A std module's call of a generic sibling
+// for a `host fn`, and builds the key from names it holds. Where a type's
+// own function and an impl's share a name, the record names the one the
+// call reaches: a program's `impl Shouty for String` with an `uppercase`
+// leaves `String.uppercase` std's. A std module's call of a generic sibling
 // (`stdGenericSiblingCall`), a file-qualified or selectively imported
 // generic std function (`stdGenericFileCall`, `stdTemplateOf`), the bare
 // callees `callsGenericSibling` scans for, and `testing.check` are found

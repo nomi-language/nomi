@@ -1577,9 +1577,8 @@ func detectInherentImplCollisions(inherents []InherentMethodRecord, pathOf func(
 // home file resolves it. A record or an impl whose origin is unresolved (an
 // impl over a type parameter) matches nothing. Both sides come from the same
 // files (`ifaceImpls` and `inherents` are collected over one build's files),
-// and a type's inherent functions and its impls are in one module's files
-// (the orphan rule), so a std type's clashes are std's own, which a build of
-// std reports.
+// so a program's impl for a std type is no clash with the type's own
+// function: `Type.name` names the type's own (resolveTypeMethodSymbol).
 func detectInherentImplNameClashes(
 	inherents []InherentMethodRecord,
 	ifaceImpls map[string]map[string][]*ast.FuncDef,

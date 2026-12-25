@@ -181,7 +181,11 @@ func (c *checker) unnamedImplementorInstance(n *ast.Call, ft *FuncType) bool {
 		return false
 	}
 	owner := typeQualifiedOwnerBaseName(c, fa.Object)
-	providers := c.interfacesDeclaringMethod(owner, c.receiverOriginForReceiver(fa.Object, owner), fa.Field.Name)
+	origin := c.receiverOriginForReceiver(fa.Object, owner)
+	if c.typeOwnFunction(owner, fa.Field.Name, origin) != nil {
+		return false
+	}
+	providers := c.interfacesDeclaringMethod(owner, origin, fa.Field.Name)
 	if len(providers) != 1 {
 		return false
 	}

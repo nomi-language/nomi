@@ -1187,6 +1187,19 @@
 // and so does a file's interface (ExtractInterface), so a build of the
 // interface analyzes the declaration nodes GraftBodies later fills.
 //
+// `Type.name` names the type's own function before any impl's
+// (resolveTypeMethodSymbol), so a program's `impl Shouty for String` that
+// writes an `uppercase` leaves `String.uppercase` std's, and such a call
+// goes through no interface (typeOwnFunction): no ambiguity between impls,
+// no choice among a generic interface's impls, no demand for one. An
+// operator's function called with two operands where the type's own does
+// not take two is the one call the operator's impl answers
+// (operatorInterfaceForCall, `Decimal.divide(a, b)`). A bare name in an
+// impl is the file's sibling function (sameOwnerBareCallType). The call's
+// reference and its Callee carry the answer. In one program a type's own
+// function and an impl's may not share a name at all
+// (detectInherentImplNameClashes).
+//
 // `impl Name` with no `for` gives an interface its own functions. One
 // whose Name its file declares as a type is an error at the block
 // (ImplOfTypeCode, detectInherentImplsOfTypes); one whose Name another

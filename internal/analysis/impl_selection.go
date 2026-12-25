@@ -433,9 +433,13 @@ func (c *checker) multiImplCallee(fn ast.Node) (iface *InterfaceType, m *MethodS
 	if recvName == "" {
 		return nil, nil, "", false
 	}
+	origin := c.receiverOriginForReceiver(fa.Object, recvName)
+	if c.typeOwnFunction(recvName, method, origin) != nil {
+		return nil, nil, "", false
+	}
 	var found *InterfaceType
 	var foundSig *MethodSig
-	for _, id := range c.fa.interfacesImplementedBy(recvName, c.receiverOriginForReceiver(fa.Object, recvName)) {
+	for _, id := range c.fa.interfacesImplementedBy(recvName, origin) {
 		it := c.implementedInterface(recvName, id)
 		if pi, pm, picked := pick(it); picked {
 			if found != nil {
