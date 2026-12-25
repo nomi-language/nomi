@@ -468,15 +468,12 @@ func (s lineShifts) at(line, col int) (int, int, bool) {
 // preparedNodes are a file's nodes from a new text as a build prepares
 // them: for the entry as CheckProgram does before its build, and for any
 // other file as the build does, with the prelude imports the kept nodes
-// start with. frontEnd are the entry's derive-lowering and duplicate test
-// name errors.
+// start with. frontEnd are the entry's derive-lowering errors.
 func preparedNodes(nodes []ast.Node, entry bool, kept []ast.Node, site *ExpansionSite) (prepared []ast.Node, frontEnd []TypeError) {
 	if entry {
 		nodes = ExpandDeclarations(nodes, site)
 		nodes, lowerErrs := LowerDerives(nodes)
-		testNameErrs := CheckDuplicateTestNames(nodes)
-		prog := nodes
-		return SynthesizeUniversalDebug(prog), append(lowerErrs, testNameErrs...)
+		return SynthesizeUniversalDebug(nodes), lowerErrs
 	}
 	var prelude []ast.Node
 	for _, n := range kept {

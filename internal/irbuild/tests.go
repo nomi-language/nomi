@@ -473,11 +473,10 @@ func (g *gen) rejectTestBody(c testCaseDecl) {
 // refuseDuplicateTestNames refuses a module whose cases do not have distinct
 // RUNNABLE names.
 //
-// `nomi test` reports duplicates instead of running anything
-// (frontend.DuplicateTestNames), which is a different report from the one a
-// built table would produce. Refusing the file is the honest answer: the
-// builder does not lower that report, so it must not pretend the file is
-// covered.
+// The checker reports two `test` declarations of one name
+// (analysis.DuplicateTestNameCode), so no file it accepts has them. A runner
+// finds a case's body by its name, so a table that held two of one name
+// would run one body for both; this keeps such a table from being built.
 //
 // The name compared is the JOINED path, which is what makes this a group
 // question rather than a `test` question: `group "a" { test "x" }` twice is one

@@ -2,66 +2,55 @@ package analysis
 
 import (
 	"fmt"
+
 	"github.com/nomi-language/nomi/internal/ast"
-	"strings"
 )
 
-// CheckDuplicateTestNames reports duplicate runnable test names within a
-// module. The full name includes enclosing modules and test groups, matching
-// the runtime test runner's reporting path.
-func CheckDuplicateTestNames(nodes []ast.Node) []TypeError {
-	first := map[string]testNameSite{}
-	var errs []TypeError
-	checkDuplicateTestNames(nodes, nil, first, &errs)
-	return errs
-}
+// DuplicateTestNameCode is the code of the error for a test whose full name
+// an earlier test in the file already has. Args is that name.
+const DuplicateTestNameCode = "duplicate-test-name"
 
-type testNameSite struct {
-	line int
-}
-
-func checkDuplicateTestNames(nodes []ast.Node, prefix []string, first map[string]testNameSite, errs *[]TypeError) {
-	for _, n := range nodes {
-		switch v := n.(type) {
-		case *ast.TestDecl:
-			checkDuplicateTestDecl(v, prefix, first, errs)
-		}
-	}
-}
-
-func checkDuplicateTestDecl(decl *ast.TestDecl, prefix []string, first map[string]testNameSite, errs *[]TypeError) {
-	names := appendTestName(prefix, decl.Name)
-	if !decl.Group {
-		fullName := strings.Join(names, " / ")
-		if site, ok := first[fullName]; ok {
-			line, col := decl.NameLine, decl.NameCol
-			if line == 0 {
-				line = decl.Line
+// checkTestNames reports each test of the file whose full name, as `nomi
+// test` prints and selects it, an earlier one already has. The name is the
+// enclosing group's, then the test's own. A group with a `subtests` block
+// names each row's tests with the row's label (ast.GroupRowLabels), so two
+// groups of one name whose rows differ share no test name, and two rows
+// with one label do.
+//
+// An attached `//!` test is not looked at: its name holds the lines it
+// spans (frontend.AttachedTestName), which no other test starts on.
+func (c *checker) checkTestNames(nodes []ast.Node) {
+	first := map[string]int{}
+	var walk func(nodes []ast.Node, prefix string)
+	walk = func(nodes []ast.Node, prefix string) {
+		for _, n := range nodes {
+			t, ok := n.(*ast.TestDecl)
+			if !ok || t.Body == nil {
+				continue
 			}
-			if col == 0 {
-				col = decl.Col
+			switch {
+			case t.Subtests != nil:
+				for _, label := range ast.GroupRowLabels(t.Subtests) {
+					walk(t.Body.Stmts, prefix+ast.GroupRowSegment(t.Name, label)+" / ")
+				}
+			case t.Group:
+				walk(t.Body.Stmts, prefix+t.Name+" / ")
+			default:
+				name := prefix + t.Name
+				line, dup := first[name]
+				if !dup {
+					first[name] = t.Line
+					continue
+				}
+				c.report(TypeError{
+					Line:    t.NameLine,
+					Col:     t.NameCol,
+					Message: fmt.Sprintf("duplicate test name %q; first declared at line %d", name, line),
+					Code:    DuplicateTestNameCode,
+					Args:    []string{name},
+				})
 			}
-			*errs = append(*errs, TypeError{
-				Line:    line,
-				Col:     col,
-				Message: fmt.Sprintf("duplicate test name %q; first declared at line %d", fullName, site.line),
-			})
-			return
-		}
-		first[fullName] = testNameSite{line: decl.Line}
-		return
-	}
-	for _, stmt := range decl.Body.Stmts {
-		if child, ok := stmt.(*ast.TestDecl); ok {
-			checkDuplicateTestDecl(child, names, first, errs)
 		}
 	}
-}
-
-func appendTestName(prefix []string, name string) []string {
-	out := append([]string(nil), prefix...)
-	if name != "" {
-		out = append(out, name)
-	}
-	return out
+	walk(nodes, "")
 }

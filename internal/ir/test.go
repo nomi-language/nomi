@@ -88,8 +88,7 @@ func (c TestCase) Group() TestGroup { return c.group }
 // wrong about, which is `DeclareCell`'s line — and accepts a repeated name,
 // because whether two cases share a reported name is a fact about the SET.
 // `internal/irbuild`'s `refuseDuplicateTestNames` already refuses that file
-// outright, on the ground that duplicates are reported instead of running
-// anything, so a container that panicked here would turn a refusal
+// outright, so a container that panicked here would turn a refusal
 // into a crash.
 func (m *Module) DeclareTest(name string, f *Func) {
 	m.DeclareTestIn(name, f, TestGroup{})

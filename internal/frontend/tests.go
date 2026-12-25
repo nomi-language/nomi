@@ -97,62 +97,11 @@ func CompileTestRun(pattern string) (*regexp.Regexp, error) {
 	return re, nil
 }
 
-// TestResult is one case's outcome.
-type TestResult struct {
-	Name string
-	Err  error
-	// Line and EndLine are the declaration's first and last lines, which a
-	// JSON report locates the result by.
-	Line    int
-	EndLine int
-}
-
-// DuplicateTestNameError is the failure of a case whose name an earlier case
-// in the file already took.
-type DuplicateTestNameError struct {
-	Name      string
-	FirstLine int
-	Line      int
-}
-
-// SourceLine is the duplicate declaration's line, which a JSON test report
-// records as the failure's error_line.
-func (e *DuplicateTestNameError) SourceLine() int { return e.Line }
-
-func (e *DuplicateTestNameError) Error() string {
-	return fmt.Sprintf("duplicate test name %q at line %d; first declared at line %d", e.Name, e.Line, e.FirstLine)
-}
-
 // SelectTests collects nodes' cases and applies opts' line and name filters.
-// When the selection holds duplicate names it answers those as failed results
-// instead, and nothing should run.
-func SelectTests(nodes []ast.Node, opts TestOptions) (cases []TestCase, duplicates []TestResult) {
-	cases = filterTests(CollectTestCases(nodes), opts)
-	if d := DuplicateTestNames(cases); len(d) > 0 {
-		return nil, d
-	}
-	return cases, nil
-}
-
-// DuplicateTestNames answers a failed result for every case whose name an
-// earlier case already took.
-func DuplicateTestNames(cases []TestCase) []TestResult {
-	firstLine := make(map[string]int, len(cases))
-	var duplicates []TestResult
-	for _, tc := range cases {
-		name := tc.FullName()
-		if line, ok := firstLine[name]; ok {
-			duplicates = append(duplicates, TestResult{
-				Name:    name,
-				Line:    tc.Line,
-				EndLine: tc.LastLine(),
-				Err:     &DuplicateTestNameError{Name: name, FirstLine: line, Line: tc.Line},
-			})
-			continue
-		}
-		firstLine[name] = tc.Line
-	}
-	return duplicates
+// No two cases of a file that checks share a name (analysis's
+// checkTestNames).
+func SelectTests(nodes []ast.Node, opts TestOptions) []TestCase {
+	return filterTests(CollectTestCases(nodes), opts)
 }
 
 // CollectTestCases is every case in nodes, in order: `test` blocks inside
@@ -380,7 +329,7 @@ func SourceSelectsTests(src string, opts TestOptions) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return len(filterTests(CollectTestCases(nodes), opts)) > 0, nil
+	return len(SelectTests(nodes, opts)) > 0, nil
 }
 
 // FilterTestCases is `--line N`: the cases whose declaration spans N (or

@@ -281,7 +281,9 @@
 // row's cases exist before anything runs. An attached test is named by
 // AttachedTestName, a function of a type as `Type.fn`, and irbuild names
 // the cases it lowers with the same function, since vmhost finds a case's
-// lowered body by its name. SelectTests narrows the list by
+// lowered body by its name. The checker refuses a file with two tests of
+// one name (analysis's checkTestNames, part of CheckTypes and so of every
+// check of a file), so a list has none. SelectTests narrows the list by
 // TestOptions: `--line` (FilterTestCases), then `--run`, a regexp matched
 // against FullName. The VM runs only the selected cases, and a case boots
 // its own group, so a row none of whose cases is selected never boots. The

@@ -55,7 +55,6 @@ func (c *Checker) StoredSource(path string, mode Mode, appTypes []analysis.AppTy
 			if !mode.Tests {
 				StripAttachedTests(nodes)
 			}
-			errs = append(errs, analysis.CheckDuplicateTestNames(nodes)...)
 			return analysis.SynthesizeUniversalDebug(nodes), errs
 		},
 		Loader:       loader,

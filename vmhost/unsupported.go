@@ -74,7 +74,7 @@ func (p *Program) Unsupported() error {
 		reach([]*ir.Func{e.Func}, boots)
 	}
 	if p.prog.HasTests {
-		plan, _ := frontend.SelectTests(p.prog.Entry().Nodes, TestOptions{})
+		plan := frontend.SelectTests(p.prog.Entry().Nodes, TestOptions{})
 		retained := map[string]ir.TestCase{}
 		if p.entry != nil {
 			for _, c := range p.entry.Tests() {
@@ -570,7 +570,7 @@ func deriveLineOf(mod *irbuild.Module, owner, iface string) (int, int) {
 func (p *Program) declarationOf(name string, impl ir.ImplFunc) (string, int, int) {
 	entry := p.prog.Entry()
 	if test, ok := strings.CutPrefix(name, "test body: "); ok {
-		plan, _ := frontend.SelectTests(entry.Nodes, TestOptions{})
+		plan := frontend.SelectTests(entry.Nodes, TestOptions{})
 		for _, tc := range plan {
 			if tc.FullName() == test {
 				return entry.Path, tc.Line, 0

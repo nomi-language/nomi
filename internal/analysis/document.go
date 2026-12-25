@@ -838,19 +838,15 @@ func (dm *DocumentManager) build(uri, content string) builtAnalysis {
 	// capture them here and fold them into the focused doc's TypeErrors once
 	// the build has created fa (below, after every branch).
 	nodes, lowerErrs := LowerDerives(nodes)
-	testNameErrs := CheckDuplicateTestNames(nodes)
 	// A program is offered only for a text with no error before analysis;
 	// the build checks a program's other files only then.
-	wantProgram := len(errs) == 0 && len(damaged) == 0 && len(lowerErrs) == 0 && len(testNameErrs) == 0
+	wantProgram := len(errs) == 0 && len(damaged) == 0 && len(lowerErrs) == 0
 	fa, program := dm.buildAnalysis(uri, nodes, root, docPath, wantProgram)
 	if fa != nil {
 		if len(lowerErrs) > 0 {
 			fa.TypeErrors = append(fa.TypeErrors, lowerErrs...)
 		}
-		if len(testNameErrs) > 0 {
-			fa.TypeErrors = append(fa.TypeErrors, testNameErrs...)
-		}
-		// Last, after every branch and the two folds above: a declaration
+		// Last, after every branch and the fold above: a declaration
 		// the parser had to repair is only partly read, so no type claim
 		// about it is meaningful. Reporting those claims would bury the
 		// real syntax error under invented type errors on the valid half.
