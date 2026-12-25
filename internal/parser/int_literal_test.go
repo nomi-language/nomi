@@ -68,3 +68,53 @@ func TestIntLiteralMalformed(t *testing.T) {
 		t.Errorf("error %v, want invalid integer \"0b1__1\"", err)
 	}
 }
+
+// An integer literal is read in the base it is written in, and a zero that
+// leads no other digit changes nothing.
+func TestIntLiteralBases(t *testing.T) {
+	for src, want := range map[string]int64{"0": 0, "0x1F": 31, "0b101": 5, "0o77": 63, "0O17": 15, "0o077": 63, "1_000": 1000} {
+		file, err := Parse(lexer.Lex(src))
+		if err != nil {
+			t.Errorf("Parse(%q) rejects the literal: %v", src, err)
+			continue
+		}
+		lit, ok := file[0].(*ast.ExprStmt).Expr.(*ast.IntLit)
+		if !ok || lit.Value != want {
+			t.Errorf("Parse(%q) = %+v, want the integer %d", src, lit, want)
+		}
+	}
+}
+
+// A number with a leading zero is one error, at the number, wherever a
+// literal stands: in an expression and in every kind of pattern.
+func TestLeadingZeroIsOneErrorAtTheNumber(t *testing.T) {
+	const octal = "a number has no leading zeros: write `77`, or `0o77` for octal"
+	cases := []struct {
+		src, message string
+		line, col    int
+	}{
+		{"fn f() -> Int\n    077\nend", octal, 2, 5},
+		{"fn f() -> Int\n    -077\nend", octal, 2, 6},
+		{"fn f() -> Int\n    1 + 077\nend", octal, 2, 9},
+		{"fn f() -> List<Int>\n    [1, 077]\nend", octal, 2, 9},
+		{"fn f() -> String\n    \"${077}\"\nend", octal, 2, 8},
+		{"fn f() -> Date\n    Date.new(2026, 08, 5)\nend", "a number has no leading zeros: write `8`", 2, 20},
+		{"fn f(n: Int = 077) -> Int\n    n\nend", octal, 1, 15},
+		{"fn f(n: Int) -> Int\n    case n\n        077 -> 1\n        _ -> 0\n    end\nend", octal, 3, 9},
+		{"fn f(n: Int) -> Int\n    case n\n        -077 -> 1\n        _ -> 0\n    end\nend", octal, 3, 10},
+		{"fn f(n: Int) -> Int\n    case n\n        1 or 077 -> 1\n        _ -> 0\n    end\nend", octal, 3, 14},
+		{"fn f(p: (Int, Int)) -> Int\n    case p\n        (_, -077) -> 1\n        _ -> 0\n    end\nend", octal, 3, 14},
+		{"fn f(n: Int) -> Bool\n    n is 077\nend", octal, 2, 10},
+	}
+	for _, c := range cases {
+		_, errs := ParseAll(lexer.Lex(c.src))
+		if len(errs) != 1 {
+			t.Errorf("ParseAll(%q): %d errors, want 1: %v", c.src, len(errs), errs)
+			continue
+		}
+		var pe ParseError
+		if !errors.As(errs[0], &pe) || pe.Message != c.message || pe.Line != c.line || pe.Col != c.col {
+			t.Errorf("ParseAll(%q) = %v, want %q at %d:%d", c.src, errs[0], c.message, c.line, c.col)
+		}
+	}
+}

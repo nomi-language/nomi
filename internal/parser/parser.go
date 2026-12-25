@@ -8560,6 +8560,9 @@ func (p *Parser) parseNegativeLiteralPattern() (ast.Node, error) {
 		p.advance()
 		return percentLit(next, "-", minusTok.Line, minusTok.Col)
 	default:
+		if next.Problem != "" {
+			return nil, problemError(next)
+		}
 		return nil, errorAt(minusTok.Line, minusTok.Col, "expected number after '-' in pattern")
 	}
 }

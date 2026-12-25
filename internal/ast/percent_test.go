@@ -19,7 +19,6 @@ func TestPercentLitValue(t *testing.T) {
 		{"100%", "1.00", 1},
 		{"-50%", "-0.50", -0.5},
 		{"33.333%", "0.33333", 0.33333},
-		{"0012%", "0.12", 0.12},
 	}
 	for _, c := range cases {
 		lit := &PercentLit{Lexeme: c.lexeme}

@@ -1131,7 +1131,7 @@ func (l *lexer) scanNumber() {
 	if !hasExponent && !l.atEnd() && (l.peek() == 'd' || l.peek() == 'D') &&
 		!(l.pos+1 < len(l.source) && isIdentPart(l.source[l.pos+1])) {
 		l.advance() // consume 'd'/'D'
-		l.tokens = append(l.tokens, token.Token{Type: token.DECIMAL, Lexeme: l.source[start:l.pos], Line: startLine, Col: startCol})
+		l.numberToken(token.DECIMAL, "", start, startLine, startCol)
 		return
 	}
 
@@ -1159,14 +1159,47 @@ const percentInBase10 = "a percent literal is written in base 10, as in `250%`"
 func (l *lexer) number(typ token.TokenType, problem string, start, line, col int) {
 	if !l.atEnd() && l.peek() == '%' {
 		l.advance()
-		tok := token.Token{Type: token.PERCENT_LITERAL, Lexeme: l.source[start:l.pos], Line: line, Col: col}
-		if problem != "" {
-			tok.Type, tok.Problem = token.ILLEGAL, problem
-		}
-		l.tokens = append(l.tokens, tok)
+		l.numberToken(token.PERCENT_LITERAL, problem, start, line, col)
 		return
 	}
-	l.tokens = append(l.tokens, token.Token{Type: typ, Lexeme: l.source[start:l.pos], Line: line, Col: col})
+	l.numberToken(typ, "", start, line, col)
+}
+
+// numberToken appends the number literal l.source[start:l.pos] as one token
+// of type typ, or as an ILLEGAL token when it has a problem: the one given,
+// or else its leading zeros.
+func (l *lexer) numberToken(typ token.TokenType, problem string, start, line, col int) {
+	tok := token.Token{Type: typ, Lexeme: l.source[start:l.pos], Line: line, Col: col}
+	if problem == "" {
+		problem = leadingZeroProblem(typ, tok.Lexeme)
+	}
+	if problem != "" {
+		tok.Type, tok.Problem = token.ILLEGAL, problem
+	}
+	l.tokens = append(l.tokens, tok)
+}
+
+// leadingZeroProblem is the problem with the number literal text, of type
+// typ, when it starts with a zero and another digit (`077`, `0_77`,
+// `007.5`), and "" for any other. The problem names the number without the
+// zeros and, for an integer whose digits can be octal, the `0o` form. Both
+// are written without the `_`s, so what it says to write is a valid number
+// wherever they stood.
+func leadingZeroProblem(typ token.TokenType, text string) string {
+	rest, zero := strings.CutPrefix(text, "0")
+	rest = strings.TrimPrefix(rest, "_")
+	if !zero || rest == "" || !isDigit(rest[0]) {
+		return ""
+	}
+	digits := strings.TrimLeft(strings.ReplaceAll(text, "_", ""), "0")
+	if digits == "" || !isDigit(digits[0]) {
+		digits = "0" + digits
+	}
+	problem := "a number has no leading zeros: write `" + digits + "`"
+	if typ == token.INT && !strings.ContainsAny(digits, "89") {
+		problem += ", or `0o" + digits + "` for octal"
+	}
+	return problem
 }
 
 // --- Identifiers and keywords ---

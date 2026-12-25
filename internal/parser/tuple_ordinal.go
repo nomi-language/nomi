@@ -14,7 +14,7 @@ import (
 // that says so. The lexer reads `t.1.0`'s `1.0` as one Float, which is two
 // indices. Each index is plain decimal digits with no leading zero; an
 // index past the last ordinal has none. ok is false when tok is no index at
-// all (`t.1e3`, `t.0x1`, `t.01`), which is the plain field-name error.
+// all (`t.1e3`, `t.0x1`, `t.1.01`), which is the plain field-name error.
 func tupleIndexOrdinals(tok token.Token) (names []string, ok bool, past int) {
 	if tok.Type != token.INT && tok.Type != token.FLOAT {
 		return nil, false, 0
