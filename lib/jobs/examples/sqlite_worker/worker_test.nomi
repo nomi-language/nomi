@@ -29,7 +29,7 @@ fn wake_program() -> String
       std::jobs.{self, Failure, Job, JobStore, Worker}
       std::json.{FromJson, ToJson}
       std::sql.{self, Conn, Row, Sql}
-      std::timer
+      std::tasks.Task
       sqlite
     end
 
@@ -84,7 +84,7 @@ fn wake_program() -> String
 
       committed = Monotonic.now()
 
-      ran = timer.with_timeout(Duration.seconds(30), fn ->
+      ran = Task.with_timeout(Duration.seconds(30), fn ->
         Actor.wait(App.ran, fn names -> if names == [] then Wait else Ready({reply: names, new_state: names}))
       end)
 

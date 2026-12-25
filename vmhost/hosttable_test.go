@@ -201,7 +201,6 @@ func TestHosts_ACallbackIsHeldToTheHostsList(t *testing.T) {
 const contextProgram = `import
     std::duration.Duration
     std::tasks.{Outcome, Task}
-    std::timer
 end
 
 host fn has_deadline?() -> Bool
@@ -223,7 +222,7 @@ pub fn stopped(limit_ms: Int) -> String
 end
 
 pub fn within(limit_ms: Int) -> String
-    answer = timer.with_timeout(Duration.milliseconds(50), fn -> if has_deadline?() then wait_or_stop(limit_ms) else "no deadline")
+    answer = Task.with_timeout(Duration.milliseconds(50), fn -> if has_deadline?() then wait_or_stop(limit_ms) else "no deadline")
 
     case answer
         Ok(text) -> "answered ${text}"
@@ -315,7 +314,7 @@ func (c *contextTable) table(*hostadapt.Env) (map[string]hostadapt.Func, error) 
 }
 
 // A host function reads the calling task's context off its frame: outside
-// timer.with_timeout it has no deadline, and a wait on it runs to its own
+// Task.with_timeout it has no deadline, and a wait on it runs to its own
 // limit. TestHosts_WithTimeoutTellsTheHostItsDeadline holds the deadline
 // inside one.
 func TestHosts_AnUnboundedTaskHasNoDeadline(t *testing.T) {
@@ -335,8 +334,8 @@ func TestHosts_AnUnboundedTaskHasNoDeadline(t *testing.T) {
 	}
 }
 
-// A host function under timer.with_timeout reads the moment the wait runs out as
-// its frame's deadline. The deadline ends nothing itself: timer.with_timeout
+// A host function under Task.with_timeout reads the moment the wait runs out as
+// its frame's deadline. The deadline ends nothing itself: Task.with_timeout
 // cancels the body when the wait runs out, the host function sees the
 // cancel, and the call answers Err(TimedOut).
 func TestHosts_WithTimeoutTellsTheHostItsDeadline(t *testing.T) {
@@ -353,7 +352,7 @@ func TestHosts_WithTimeoutTellsTheHostItsDeadline(t *testing.T) {
 	}
 	<-c.waiting
 	if e := <-c.ended; !errors.Is(e, context.Canceled) {
-		t.Errorf("the wait under timer.with_timeout ended with %v, want its cancel", e)
+		t.Errorf("the wait under Task.with_timeout ended with %v, want its cancel", e)
 	}
 	select {
 	case at := <-c.deadlines:
@@ -362,7 +361,7 @@ func TestHosts_WithTimeoutTellsTheHostItsDeadline(t *testing.T) {
 			t.Errorf("the host saw the deadline %v; want 50ms after the spawn, between %v and %v", at, before.Add(wait), after.Add(wait))
 		}
 	default:
-		t.Error("the host saw no deadline under timer.with_timeout")
+		t.Error("the host saw no deadline under Task.with_timeout")
 	}
 }
 
@@ -431,6 +430,7 @@ func TestHosts_ACanceledTaskEndsTheHostsWait(t *testing.T) {
 func TestHosts_ACanceledCallEndsATimersWait(t *testing.T) {
 	const src = `import
     std::duration.Duration
+    std::tasks.Task
     std::timer
 end
 
@@ -441,7 +441,7 @@ pub fn sleeps(limit_ms: Int) -> Unit
 end
 
 pub fn sleeps_bounded(limit_ms: Int) -> Unit
-    _ = timer.with_timeout(Duration.seconds(60), fn -> timer.sleep(Duration.milliseconds(limit_ms)))
+    _ = Task.with_timeout(Duration.seconds(60), fn -> timer.sleep(Duration.milliseconds(limit_ms)))
 end
 `
 	p, err := vmhost.LoadSource("main", src)
@@ -472,12 +472,12 @@ end
 func TestHosts_ContextHostsAreHeldToTheHostsList(t *testing.T) {
 	c := newContextTable()
 	hosts := []string{"host:has_deadline?", "host:wait_for_cancel", "host:wait_or_stop", "host:await_waiting"}
-	std := []string{"std::tasks", "std::timer"}
+	std := []string{"std::tasks"}
 	if _, err := vmhost.LoadSource("main", contextProgram, vmhost.WithHosts(c.table), vmhost.WithEffects(append(hosts, std...)...)); err != nil {
 		t.Fatalf("the host allows every crossing, and the load refuses: %v", err)
 	}
 	ce := refusedByHost(t, contextProgram, vmhost.WithHosts(c.table), vmhost.WithEffects(append([]string{"host:has_deadline?", "host:wait_or_stop", "host:await_waiting"}, std...)...))
-	want := "main.nomi:9:9: this program has the effect host:wait_for_cancel, and the host allows only host:has_deadline?, host:wait_or_stop, host:await_waiting, std::tasks, std::timer"
+	want := "main.nomi:8:9: this program has the effect host:wait_for_cancel, and the host allows only host:has_deadline?, host:wait_or_stop, host:await_waiting, std::tasks"
 	if got := firstLine(ce); got != want {
 		t.Errorf("refusal:\n%s\nwant first line:\n%s", ce, want)
 	}

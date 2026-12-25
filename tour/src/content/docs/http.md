@@ -46,7 +46,7 @@ literal](/typed-literals/#checked-literals): it is a `Url`, not a `Result`,
 and it escapes each `${...}` for where it stands. `ann b` goes out as the
 path segment `ann%20b`, and the handler's `request.url.path` reads it back
 decoded. Canceling the task that makes a request stops it, and so does a
-`timer.with_timeout` around it that runs out. Otherwise it ends after 30 seconds,
+`Task.with_timeout` around it that runs out. Otherwise it ends after 30 seconds,
 as `Error.Timeout`. `Client.new(ClientOptions{timeout: Some(Duration.minutes(2))})`
 makes a client that waits longer, and `timeout: None` one that waits for as
 long as it takes. For `http.stream` the limit covers the wait for the

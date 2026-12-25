@@ -117,14 +117,14 @@ func TestSafePoint_ACanceledIterationDrivenInGoStops(t *testing.T) {
 	assertCanceledMidWork(t, safePointTask("", "Iter.from(0) |> Iter.take(30_000_000) |> Iter.last() |> Option.with_default(0)"))
 }
 
-// A time limit over a loop that never waits: timer.with_timeout cancels the
+// A time limit over a loop that never waits: Task.with_timeout cancels the
 // body, which stops at a safe point, runs its deferred call and leaves
 // with_timeout to answer Err(TimedOut), as a body canceled in a wait does.
 func TestSafePoint_ATimeLimitStopsABusyLoop(t *testing.T) {
 	out, err := runSafePoint(t, `import
     std::duration.Duration
     std::io
-    std::timer
+    std::tasks.Task
 end
 
 fn note(text: String)
@@ -147,7 +147,7 @@ fn busy() -> Int
 end
 
 fn main()
-    outcome = timer.with_timeout(Duration.milliseconds(5), fn -> busy())
+    outcome = Task.with_timeout(Duration.milliseconds(5), fn -> busy())
     dbg outcome
 end
 `)

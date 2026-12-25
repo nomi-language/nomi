@@ -28,8 +28,8 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `for (const x of xs) { .. }`, `while` | `Iter.each(xs, fn x -> ..)`, a fold, recursion, or `Iter.loop` |
 | `interface Named { name: string }`, which any value of that shape satisfies | An `interface` holds functions, and a type implements one by saying so: `impl Named for User` |
 | `async` / `await`, `Promise.all` | `Task.spawn(scope, f)` and `Task.await` inside `concurrent scope` ... `end`; for a list, `Task.map(xs, f, max_running: 8)`. No function is marked `async`. |
-| `Promise.race`, or a timeout raced with `setTimeout` | `Task.map(xs, f, max_running: 8, ordered: False) \|> Iter.first()`, the first call to finish, and `timer.with_timeout(timeout, fn -> ..)`, `Err(TimedOut)` when the time runs out. Both cancel what is still running and wait for it to stop. |
-| `setInterval(f, ms)` | `timer.every(Duration.milliseconds(ms), f)`. The wait starts when a run ends, so runs never overlap. It repeats until the program shuts down or its task is canceled. |
+| `Promise.race`, or a timeout raced with `setTimeout` | `Task.map(xs, f, max_running: 8, ordered: False) \|> Iter.first()`, the first call to finish, and `Task.with_timeout(timeout, fn -> ..)`, `Err(TimedOut)` when the time runs out. Both cancel what is still running and wait for it to stop. |
+| `setInterval(f, ms)` | `Task.every(Duration.milliseconds(ms), f)`. The wait starts when a run ends, so runs never overlap. It repeats until the program shuts down or its task is canceled. |
 | `try { .. } finally { f.close() }`, `using` | `defer Reader.close_quietly(r)` on the line after opening; it runs when its block ends, and the checker requires it for a resource |
 | A module-level singleton, `export const db = ..`, or a DI container | `fn boot(startup: Startup) -> Result<App, String>` builds an `App` struct before `main` runs, and any function reads a field as `App.db`. A test replaces one with `with App.db = ..`. See [App Fields](/app-fields/). |
 

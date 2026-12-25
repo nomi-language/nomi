@@ -229,7 +229,7 @@ func TimerSleep(fr *Frame, d Duration) Unit {
 
 // TimerSlept is std/timer's internal `slept?`: TimerSleep that also ends
 // when the program starts shutting down, and answers whether d
-// passed first. `timer.every` waits between runs with it, so a drain does
+// passed first. `Task.every` waits between runs with it, so a drain does
 // not wait out the shutdown wait for a task parked between runs.
 // A drain already begun answers false at once.
 //
