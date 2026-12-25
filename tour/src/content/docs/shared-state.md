@@ -472,16 +472,19 @@ first tick, and each tick schedules the next:
 ```nomi-run
 import
     std::actors.Actor
+    std::actors.Turn.{Ready, Wait}
     std::duration.Duration
-    std::timer
 end
 
 fn main()
     ticks =
         concurrent scope
             ticker = Actor.new(scope, 0, on_start: tick_later)
-            timer.sleep(Duration.milliseconds(350))
-            Actor.get(ticker, fn ticks -> ticks)
+
+            // Waits for the third tick.
+            Actor.wait(ticker, fn ticks ->
+                if ticks >= 3 then Ready({reply: ticks, new_state: ticks}) else Wait
+            end)
         end
 
     dbg ticks
@@ -498,12 +501,12 @@ fn tick(ticker: Actor<Int>, ticks: Int) -> Int
 end
 ```
 <!-- expect
-dbg line 15: ticks = Ok(3)
+dbg line 18: ticks = Ok(3)
 -->
 
-`main` sleeps for 350 ms and finds three ticks. A test of a timer like this
-runs under a [virtual clock](/testing/#virtual-time), so its waits take no
-real time.
+`main` waits for the third tick with `Actor.wait`. A test of a timer like
+this runs under a [virtual clock](/testing/#virtual-time), so its waits take
+no real time.
 
 ## When an actor stops
 

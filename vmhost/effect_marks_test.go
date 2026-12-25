@@ -18,7 +18,7 @@ func markedSpans(t *testing.T, p *Program, dir, file string) []string {
 	path := filepath.Join(dir, filepath.FromSlash(file))
 	var spans []span
 	seen := map[span]bool{}
-	for _, r := range p.reachedCalls(p.editorWalks(p.walks(p.checkedRoots()))) {
+	for _, r := range p.reachedCalls(p.editorWalks(p.walks(p.checkedRoots()), nil)) {
 		s := span{r.Path, r.Line, r.Col, r.EndLine, r.EndCol}
 		if !r.Marked || !samePathForTest(r.Path, path) || seen[s] {
 			continue

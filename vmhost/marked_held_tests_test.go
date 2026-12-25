@@ -201,7 +201,8 @@ func enteredOnTheirOwn(t *testing.T, src, dir string) []CaseResult {
 				t.Fatal(err)
 			}
 		}
-		p, r, err := loadMarkedProject(at, dir, root, nil, true, nil)
+		p, r, err := loadMarkedProject(at, dir, root, nil, nil)
+		p, err = heldUnder(r, p, err)
 		if err != nil {
 			t.Fatalf("%s entered on its own: %v", name, err)
 		}

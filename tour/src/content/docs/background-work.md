@@ -191,6 +191,7 @@ function, waits, and runs it again, forever:
 ```nomi-run
 import
     std::actors.Actor
+    std::actors.Turn.{Ready, Wait}
     std::duration.Duration
     std::io
     std::tasks.Task
@@ -211,7 +212,8 @@ end
 fn main()
     _ = Task.spawn(App.scope, outbox_worker)
     io.print("main carries on")
-    timer.sleep(Duration.milliseconds(250))
+    // Waits for the worker's third run.
+    _ = Actor.wait(App.runs, fn n -> if n >= 3 then Ready({reply: Unit, new_state: n}) else Wait)
 end
 
 fn outbox_worker()
@@ -237,12 +239,12 @@ end
 <!-- expect
 main carries on
 run 1: sent a welcome to ada@example.com
-nomi: a `timer.every` run trapped: line 33: `List.first(queue(run))` found nothing
+nomi: a `timer.every` run trapped: line 35: `List.first(queue(run))` found nothing
 run 3: sent a welcome to ada@example.com
 -->
 
 `main` starts the worker once, on the program's scope, and carries on. Here
-it sleeps for a quarter of a second, where a real program would serve
+it waits for the worker's third run, where a real program would serve
 requests.
 
 The worker's function has a bug, and the second run traps. `timer.every`
@@ -250,7 +252,8 @@ reports the trap and starts the next run 100 ms later, so the third run
 sends its email. One bad run doesn't end the worker or the program.
 
 `App.runs` is an [actor](/shared-state/) that counts the runs. It is only
-here so the example can make its second run fail.
+here so the example can make its second run fail and `main` can
+[wait](/shared-state/#waiting-until-its-ready) for the third.
 
 When the program shuts down, `timer.every` lets the current run finish and
 then returns. If the worker has cleanup to do, put it in a `defer`.

@@ -69,29 +69,111 @@ import (
 // A test file the entry's program does not hold is loaded here, entered
 // at it, since nothing else has checked it.
 //
-// A block is loaded for its run and its tests, so each load holds it to
-// its nomi.toml's [effects] lists as `nomi check` does (checkedRoots):
+// A block is loaded for its run and its tests, so each program is held to
+// its nomi.toml's [effects] lists as `nomi check` holds it (checkedRoots):
 // main, the boot and the exports to effects, and each test file's cases
 // to effects with effects_in_tests. A block over its lists fails to load,
 // with the diagnostics at the calls, as a block that does not compile
 // does; the tour shows it as a compile error. For a test file loaded on
 // its first use, LoadTests answers that error.
+//
+// A caller that also shows the block's effect marks opens it with
+// OpenMarked, which answers both from one load.
 func LoadMarked(src, dir string, opts ...Option) (p *Program, hasTests bool, err error) {
-	project, err := virtualproject.FromMarkedSource(src)
-	if err != nil {
-		return nil, false, err
+	return OpenMarked(src, dir, opts...).Program()
+}
+
+// MarkedBlock is a tour block, loaded once, on the first use of Program or
+// Reached: its program, as LoadMarked answers it, and the effect calls its
+// page marks, as ReachedMarked answers them, come from one front-end pass
+// and one lowering. The load holds the block to no list: Program holds the
+// loaded program to its lists, and Reached shows a call they refuse as
+// refused. It is for one goroutine at a time.
+type MarkedBlock struct {
+	src, dir string
+	opts     []Option
+	// project is src split into its files, and unsplit why it does not
+	// split.
+	project virtualproject.Project
+	unsplit error
+	// loaded says the block has been loaded, and forMarks that the load
+	// asked for the declarations that checked in a block that does not
+	// compile (config.errored).
+	loaded, forMarks bool
+	// p is the block's program and root the directory it was written
+	// under ("" for a block loaded from memory). When the load failed, err
+	// is why, p is nil, and errored is the program of the declarations that
+	// checked, or nil.
+	p, errored *Program
+	root       string
+	err        error
+}
+
+// OpenMarked is src, a tour-style source, ready to load as LoadMarked loads
+// it, with opts and under dir. Nothing is loaded yet.
+func OpenMarked(src, dir string, opts ...Option) *MarkedBlock {
+	b := &MarkedBlock{src: src, dir: dir, opts: slices.Clip(opts)}
+	b.project, b.unsplit = virtualproject.FromMarkedSource(src)
+	return b
+}
+
+// load loads the block unless it is loaded. For marks, a block that does
+// not compile is loaded again when the load before did not keep the
+// declarations that checked.
+func (b *MarkedBlock) load(marks bool) {
+	if b.loaded && (b.err == nil || b.forMarks || !marks) {
+		return
 	}
+	b.loaded, b.forMarks = true, marks
+	opts := b.opts
+	var errored *Program
+	if marks {
+		opts = append(opts, func(c *config) { c.errored = &errored })
+	}
+	b.p, b.root, b.err = loadMarkedProject(b.project, b.dir, "", opts, b.project.TestFiles)
+	b.errored = errored
+}
+
+// Program is the block's program and whether the block has tests, as
+// LoadMarked answers them. run are the options of the run it is for,
+// WithErrorOutput and WithDisplay, given here since the block may have been
+// loaded for its marks before there was a run. The program is one: its file
+// system starts from the files the block shows and keeps what a run
+// writes, so a block's second run opens the block again.
+func (b *MarkedBlock) Program(run ...Option) (p *Program, hasTests bool, err error) {
+	if b.unsplit != nil {
+		return nil, false, b.unsplit
+	}
+	project := b.project
 	hasTests, err = SourceContainsTests(project.EntrySource)
 	if err != nil {
 		return nil, false, err
 	}
-	p, root, err := loadMarkedProject(project, dir, "", opts, true, project.TestFiles)
+	loadedBefore := b.loaded
+	b.load(false)
+	if b.err != nil {
+		return nil, false, b.err
+	}
+	if loadedBefore && b.root != "" {
+		// The program reads its files again (an `embed`, a test file
+		// loaded on its first use), and another block may have been
+		// written under dir since the load.
+		if _, err := project.Write(b.dir); err != nil {
+			return nil, false, err
+		}
+	}
+	for _, o := range run {
+		o(&b.p.cfg)
+	}
+	b.p.errOut = b.p.cfg.errOut
+	p, err = heldUnder(b.root, b.p, nil)
 	if err != nil {
 		return nil, false, err
 	}
 	if len(project.TestFiles) == 0 {
 		return p, hasTests, nil
 	}
+	opts := append(b.opts, run...)
 	held := map[string]int{}
 	for i, m := range p.prog.Modules {
 		held[p.blockPath(m.Path)] = i
@@ -99,12 +181,12 @@ func LoadMarked(src, dir string, opts ...Option) (p *Program, hasTests bool, err
 	runs := p.runsHeldTests()
 	tests := &blockTests{names: project.TestFiles, progs: make([]*Program, len(project.TestFiles)), modules: make([]int, len(project.TestFiles))}
 	tests.load = func(name string) (*Program, error) {
-		tp, err := virtualproject.FromMarkedSourceAt(src, name)
+		tp, err := virtualproject.FromMarkedSourceAt(b.src, name)
 		if err != nil {
 			return nil, err
 		}
-		t, _, err := loadMarkedProject(tp, dir, root, opts, true, nil)
-		return t, err
+		t, root, err := loadMarkedProject(tp, b.dir, b.root, opts, nil)
+		return heldUnder(root, t, err)
 	}
 	for i, name := range project.TestFiles {
 		mod, ok := held[path.Clean(name)]
@@ -200,19 +282,13 @@ func (p *Program) blockPath(path string) string {
 	return path
 }
 
-// loadMarkedProject loads a block's project at its entry, held to its
-// lists when hold is set (held), with the tests of each file tests names
-// that the program holds built beside the entry's (config.testFiles). A
-// project that names packages is written under dir, unless root is where
-// an earlier load of the same block wrote it, and answers the root it is
+// loadMarkedProject loads a block's project at its entry, with the tests of
+// each file tests names that the program holds built beside the entry's
+// (config.testFiles). It holds the program to no list: heldUnder does. A
+// project that names packages is written under dir, unless root is where an
+// earlier load of the same block wrote it, and answers the root it is
 // loaded from.
-func loadMarkedProject(project virtualproject.Project, dir, root string, opts []Option, hold bool, tests []string) (*Program, string, error) {
-	load := func(p *Program, err error) (*Program, error) {
-		if hold {
-			return held(p, err)
-		}
-		return p, err
-	}
+func loadMarkedProject(project virtualproject.Project, dir, root string, opts []Option, tests []string) (*Program, string, error) {
 	// builds names the block's test files to the lowering, by the paths
 	// of the modules it holds, each named as blockPath names it.
 	builds := func(name func(string) string) Option {
@@ -229,7 +305,7 @@ func loadMarkedProject(project virtualproject.Project, dir, root string, opts []
 	if project.Files == nil {
 		opts = append([]Option{WithVirtualFiles(project.VirtualFiles), WithVirtualManifest(project.Manifest), WithVirtualData(project.DataFiles)}, opts...)
 		opts = append(opts, builds(func(path string) string { return path }))
-		p, err := load(LoadSource(project.EntryName, project.EntrySource, opts...))
+		p, err := LoadSource(project.EntryName, project.EntrySource, opts...)
 		return p, "", err
 	}
 	if root == "" {
@@ -239,7 +315,7 @@ func loadMarkedProject(project virtualproject.Project, dir, root string, opts []
 		}
 	}
 	fileNames := func(path string) string { return pathFromRoot(path, root) }
-	p, err := load(Load(filepath.Join(root, filepath.FromSlash(project.EntryName)), append(opts, builds(fileNames))...))
+	p, err := Load(filepath.Join(root, filepath.FromSlash(project.EntryName)), append(opts, builds(fileNames))...)
 	if err != nil {
 		return nil, "", &underRoot{err: err, root: root}
 	}
@@ -257,24 +333,36 @@ type ReachedCall = analyzedlowering.Reached
 // (editorWalks, reachedCalls, hoverdoc.AppendReach), each with
 // its file named as the block's tabs name it. The block is loaded as
 // LoadMarked loads it, but not held to its lists, so a call they refuse is
-// shown refused; its other test files are not loaded. A block that does
-// not compile answers its error, beside the calls of the declarations that
-// checked when its errors are all in functions, impl functions and tests,
-// as CheckLowering answers them.
+// shown refused. The cases of its other test files are no root, and
+// neither is what the lowering made for them alone (madeByTests); a test
+// file the entry does not hold is not loaded. A block that does not compile
+// answers its error, beside the calls of the declarations that checked when
+// its errors are all in functions, impl functions and tests, as
+// CheckLowering answers them.
 func ReachedMarked(src, dir string, opts ...Option) ([]ReachedCall, error) {
-	project, err := virtualproject.FromMarkedSource(src)
-	if err != nil {
-		return nil, err
+	return OpenMarked(src, dir, opts...).Reached()
+}
+
+// Reached is the effect calls the block's page marks, as ReachedMarked
+// answers them.
+func (b *MarkedBlock) Reached() ([]ReachedCall, error) {
+	if b.unsplit != nil {
+		return nil, b.unsplit
 	}
-	var errored *Program
-	opts = append(slices.Clip(opts), func(c *config) { c.errored = &errored })
-	p, _, err := loadMarkedProject(project, dir, "", opts, false, nil)
-	if err != nil && errored == nil {
-		return nil, err
-	}
+	b.load(true)
+	p, err := b.p, b.err
 	if err != nil {
-		p = errored
-		p.sources = map[string]string{p.prog.Entry().Path: project.EntrySource}
+		if p = b.errored; p == nil {
+			if len(b.project.TestFiles) == 0 {
+				return nil, err
+			}
+			// What fails may be in the other files' tests, which the
+			// marks do not read: a literal there that its check refuses.
+			alone := &MarkedBlock{src: b.src, dir: b.dir, opts: b.opts, project: b.project}
+			alone.project.TestFiles = nil
+			return alone.Reached()
+		}
+		p.sources = map[string]string{p.prog.Entry().Path: b.project.EntrySource}
 		if u := (*underRoot)(nil); errors.As(err, &u) {
 			p.fileNames = func(path string) string { return pathFromRoot(path, u.root) }
 		}
@@ -298,6 +386,19 @@ func held(p *Program, err error) (*Program, error) {
 		return nil, err
 	}
 	return p, nil
+}
+
+// heldUnder is held for a block's program written under root, "" for one
+// loaded from memory: its refusal names each file by its path from root, as
+// the load's own errors do.
+func heldUnder(root string, p *Program, err error) (*Program, error) {
+	if err != nil {
+		return nil, err
+	}
+	if p, err = held(p, nil); err != nil && root != "" {
+		err = &underRoot{err: err, root: root}
+	}
+	return p, err
 }
 
 // pathFromRoot is how a run of a project written under root names one of

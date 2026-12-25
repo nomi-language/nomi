@@ -140,7 +140,7 @@ let formatSeq = 0;
 
 function ensureWorker() {
   if (worker) return;
-  worker = new Worker(ASSET("run-worker.js") + (smallDevice() ? "?small" : ""));
+  worker = new Worker(ASSET("run-worker.js"));
   worker.onmessage = (e) => {
     const m = e.data;
     if (m.type === "ready") return;
@@ -5683,16 +5683,4 @@ function filterExamples(controls, table) {
   const controls = document.querySelector("[data-examples-filter]");
   const table = document.querySelector("table[data-examples]");
   if (controls && table) filterExamples(controls, table);
-}
-
-// smallDevice reports a phone or tablet, where a page gets far less memory
-// than on a desktop (iOS reliably gives a WebAssembly page about 300 MB).
-// The worker cannot ask this itself: an iPad calls itself a Mac, and only
-// the page sees its touch points. The worker lowers the compiler's heap
-// limit for one (run-worker.js, "?small").
-function smallDevice() {
-  const ua = navigator.userAgent;
-  if (/iPhone|iPad|iPod|Android/.test(ua)) return true;
-  if (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) return true;
-  return typeof navigator.deviceMemory === "number" && navigator.deviceMemory <= 4;
 }

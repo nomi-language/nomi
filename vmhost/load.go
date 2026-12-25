@@ -10,6 +10,7 @@ import (
 	"runtime/debug"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/nomi-language/nomi/hostadapt"
 	"github.com/nomi-language/nomi/internal/analysis"
@@ -401,6 +402,11 @@ func lower(cfg config, analyze func() (*irbuild.Program, error)) (*Program, erro
 	return lowerLocked(cfg, analyze)
 }
 
+// programsLowered counts the programs lowerLocked has lowered in this
+// process, for a test that counts what a path costs
+// (TestOpenMarked_MarksThenBuildLowersOnce).
+var programsLowered atomic.Int64
+
 // lowerLocked is lower for a caller that holds the lowering lock.
 func lowerLocked(cfg config, analyze func() (*irbuild.Program, error)) (*Program, error) {
 	declines := map[string]string{}
@@ -453,6 +459,7 @@ func lowerLocked(cfg config, analyze func() (*irbuild.Program, error)) (*Program
 		if cfg.lowering != nil {
 			prog.Stop = func() bool { return cfg.lowering.Err() != nil }
 		}
+		programsLowered.Add(1)
 		if cfg.generate != nil {
 			res, err = cfg.generate(prog)
 		} else {

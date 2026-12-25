@@ -77,12 +77,12 @@ T
 C background-work.md:L191
 E 0
 N 0
-H 40f7720bffe1826f05c5e34f35a21329d1a38e3cfc4b4196d6eace628d44b05f
+H eec145c3712fc214e963160c16b8d86295c2193b7180660e1199da5d416b9684
 T main carries on
 T run 1: sent a welcome to ada@example.com
 T run 3: sent a welcome to ada@example.com
 T --- stderr ---
-T nomi: a `timer.every` run trapped: line 33: `List.first(queue(run))` found nothing
+T nomi: a `timer.every` run trapped: line 35: `List.first(queue(run))` found nothing
 T
 C background-work.md:L21
 E 0
@@ -92,7 +92,7 @@ T order 1 accepted
 T order 1 audited
 T done
 T
-C background-work.md:L280
+C background-work.md:L283
 E 0
 N 0
 H 9c9750473b3e0556cc16b54f502b0baab708dfea44687cf33b1b2b36481502c6
@@ -100,7 +100,7 @@ T dbg line 17: timer.with_timeout(Duration.milliseconds(10), fn -> Task.await(re
 T dbg line 18: Task.await(report) = 100
 T dbg line 22: Task.outcome(slow) = Canceled
 T
-C background-work.md:L357
+C background-work.md:L360
 E 0
 N 1
 H c627783dbd86d392749752efaeea94341f18f5b1d5db186e955fd05bbaa8ec43
@@ -6751,8 +6751,8 @@ T
 C shared-state.md:L472
 E 0
 N 0
-H 93df630ac999b99462e131fa0bcc6e000bd14c0c3be0db87dc82081d3d3ce1fc
-T dbg line 15: ticks = Ok(3)
+H 0e50e632ba22a6cb6e4a320cc7bd1fff6a3601277dc28548069456087b4aa3a8
+T dbg line 18: ticks = Ok(3)
 T
 C shared-state.md:L89
 E 0

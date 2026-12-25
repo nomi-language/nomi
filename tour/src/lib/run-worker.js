@@ -194,13 +194,11 @@ const go = new Go();
 // first block that loads std takes 0.8 s where it took 0.5 s, and later
 // blocks take the same time.
 go.env = { GODEBUG: "gcstoptheworld=1", GOGC: "25" };
-// On a phone or tablet (the page says so, tour-client.mjs's smallDevice) the
-// compiler's heap aims under 200 MiB, where it aims under 700 MiB elsewhere
-// (cmd/nomi-wasm's softMemoryLimit). Measured under Node on 2026-12-23 over
-// 27 blocks of six pages, before GOGC was set and before a program loaded
-// only the std it uses: the wasm memory peaked at 237 MB with this limit and
-// 320 MB without, at the same speed.
-if (self.location.search === "?small") go.env.GOMEMLIMIT = "200MiB";
+// No lower GOMEMLIMIT is set for a phone. Go's limit counts memory the heap
+// has ever grown into, which a wasm runtime cannot give back, so once a build
+// has peaked past the limit the collector runs without pause. Measured under
+// Node on 2026-12-24 with 200 MiB: the book's finished game builds, at 213 MB
+// of wasm memory, and the highlighting after it never ends.
 
 // loadCompiler loads the compiler. A compiler that cannot load is dead, and
 // the page, told so, fails what it waits on and replaces this worker.

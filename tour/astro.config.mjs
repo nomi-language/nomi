@@ -164,9 +164,30 @@ const site = process.env.SITE_URL || 'https://nomi-lang.org';
 // book is being written, and not in a build of the site.
 const bookInNav = process.argv.includes('dev');
 
+// withoutListHas removes Starlight's rule for spacing inside lists from its
+// markdown.css. The rule selects a list by :has(> li > :not(...)), which
+// nearly every element matches, so WebKit works out again which lists it
+// selects for each element a script adds anywhere on the page: about 4 ms
+// an element in Safari and every iPhone browser, and two minutes to show
+// the book's finished game its highlighted code, with the page frozen.
+// tour.css spaces lists with a rule that has no :has(). The build fails
+// when the rule is not found, so that a Starlight that words it another
+// way does not bring it back unseen.
+const listHas = /\.sl-markdown-content\s+:is\(ol, ul\):has\(> li > :not\([^{]*\{[^}]*\}/;
+const withoutListHas = {
+	name: 'nomi-without-list-has',
+	enforce: 'pre',
+	transform(code, id) {
+		if (!/@astrojs\/starlight\/(dist\/)?style\/markdown\.css/.test(id)) return null;
+		if (!listHas.test(code)) throw new Error(`${id}: Starlight's list spacing rule was not found; see withoutListHas in astro.config.mjs`);
+		return { code: code.replace(listHas, ''), map: null };
+	},
+};
+
 // https://astro.build/config
 export default defineConfig({
 	site,
+	vite: { plugins: [withoutListHas] },
 	// Starlight's component styles are scoped with `:where(.astro-HASH)`,
 	// which adds no specificity, so a rule in tour.css overrides a Starlight
 	// rule of the same selector. Astro's default, attribute selectors, would

@@ -32,6 +32,11 @@
 // ended, when nomiPictureEnd runs its tests as nomiRun runs a block's
 // tests after its main.
 //
+// The page asks for a block's tokens, whose effect marks need the block
+// checked and lowered, just before it runs or builds the block. One load
+// serves both: the compiler keeps the block it loaded last until a run
+// takes its program or another source is loaded (blocks, in blocks.go).
+//
 //	GOOS=js GOARCH=wasm go build -o nomi.wasm ./cmd/nomi-wasm
 //
 // scripts/build-tour-wasm.sh builds it so, with the std bundle embedded.
@@ -158,7 +163,10 @@ func runSource(src string, buf *bytes.Buffer, screen vmhost.Display, runMain boo
 // buf, drawing on screen when it is not nil, and answers the program and
 // whether it has tests, or the run's answer when it does not compile. With
 // tests unset, the test files LoadMarked leaves for their first use are
-// not loaded yet: finish loads them before it runs the tests.
+// not loaded yet: finish loads them before it runs the tests, and the
+// program's main does not run here. The program is the one the block's
+// marks were read from when that was the last source loaded
+// (blocks.program).
 func load(src string, buf *bytes.Buffer, screen vmhost.Display, tests bool) (*vmhost.Program, bool, any) {
 	// A block whose nomi.toml names a package the tour links (`sqlite = {
 	// dir = "tour_packages/sqlite" }`) gets the package's files there
@@ -173,7 +181,7 @@ func load(src string, buf *bytes.Buffer, screen vmhost.Display, tests bool) (*vm
 	// data files, and with a [dependencies] table modules of its own); with no markers
 	// the input is a single-file program named "main" (vmhost.LoadMarked).
 	// The VM runs the block: one front-end pass and one IR lowering serve
-	// both the program and its tests, as `nomi run` and `nomi test` do.
+	// its marks, the program and its tests.
 	// Standard error is shown in the output panel, interleaved with
 	// standard output as a terminal shows them. The block's data files
 	// (`// FILE: notes.txt`) seed an in-memory file system of its own, which
@@ -183,7 +191,7 @@ func load(src string, buf *bytes.Buffer, screen vmhost.Display, tests bool) (*vm
 	if screen != nil {
 		opts = append(opts, vmhost.WithDisplay(screen))
 	}
-	p, hasTests, err := vmhost.LoadMarked(src, projectDir, opts...)
+	p, hasTests, err := kept.program(src, tests, opts...)
 	if err == nil && tests {
 		err = p.LoadTests()
 	}
@@ -229,7 +237,8 @@ func finish(p *vmhost.Program, hasTests bool, buf *bytes.Buffer, stopped string)
 
 // pictures are the programs that draw whose image the page's drawing
 // runner runs, each by its key until the run ends (pictureEnd), when its
-// tests run on this module's lowering. One without tests holds no program.
+// tests run on this module's lowering. A program here is not among the
+// blocks kept, and one without tests is not here.
 var pictures = map[int]*vmhost.Program{}
 
 // pictureKey is the key of the last picture buildPicture made.
@@ -525,34 +534,16 @@ func hoverSrc(this js.Value, args []js.Value) (res any) {
 	return hoverdoc.AtReaching(fa, nodes, src, analysis.Pos{Line: line, Col: highlight.ByteCol(src, line, args[2].Int())}, reachedOf(src), highlight.InFile(highlight.SingleFile))
 }
 
-// reaches is the effects the programs of the sources the page last asked
-// about have (reachedOf), by source. A block's tokens are
-// asked for when it scrolls into view, and its hovers after, so each
-// block's program is loaded once for its tokens and every hover until the
-// visitor edits a tab. It keeps maxReaches sources, and starts again when
-// it holds more.
-var reaches = map[string][]vmhost.ReachedCall{}
-
-// maxReaches is how many sources reaches keeps: more than a page's blocks.
-const maxReaches = 64
+// kept is what this module keeps of the sources the page asks about.
+var kept = newBlocks(projectDir)
 
 // reachedOf is each effect call the program of src, a block, reaches,
 // and each function that can reach one, with the line a hover there ends
-// with and the token the page marks (vmhost.ReachedMarked,
+// with and the token the page marks (blocks.reached,
 // hoverdoc.AppendReach, hoverdoc.MarkReaching), as the language server
 // shows them; in a block that does not compile, those of the functions and
 // tests that check, and nil when an error is outside every one of them.
-func reachedOf(src string) []vmhost.ReachedCall {
-	if calls, done := reaches[src]; done {
-		return calls
-	}
-	if len(reaches) >= maxReaches {
-		clear(reaches)
-	}
-	calls, _ := vmhost.ReachedMarked(src, projectDir)
-	reaches[src] = calls
-	return calls
-}
+func reachedOf(src string) []vmhost.ReachedCall { return kept.reached(src) }
 
 // lastProgram is the analysis of the last multi-file source nomiHoverIn or
 // nomiSemTokensIn was asked about. A run asks for the source's tokens and
