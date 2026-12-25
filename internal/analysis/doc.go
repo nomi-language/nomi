@@ -1117,17 +1117,11 @@
 // builder relabels the value where Cost says it costs nothing and
 // otherwise rebuilds it, boxing each part by the record's impl
 // (internal/irbuild, irrelabel.go, irembedsrebuild.go, irboxed.go); the
-// hover reports the same Cost. A function of another result where a
-// generic call's parameter expects one returning Unit
-// (argSatisfiesConcreteParam admits it, so `Iter.each(xs, fn x -> 5)`
-// checks) has a record too, whose DropsResult says the result is dropped
-// (dropsResult): the builder wraps the function in an adapter that
-// answers Unit, and Iter.each, which drops every result, calls it as it
-// is (internal/irbuild, irfuncwiden.go's resultDropped). The same place
-// refuses a function whose result is a Result, through an alias or a
-// subtype, since the drop would lose an `Err` (droppedResultRefused,
-// DroppedResultCode): a lambda, a named function and a function value
-// alike, in every generic or interface-qualified call.
+// hover reports the same Cost. No conversion makes a function of another
+// result one returning Unit: a call of any callee that passes one where a
+// function returning Unit is expected is refused (unitResultError,
+// DroppedResultCode), a lambda, a named function and a function value
+// alike.
 //
 // vmhost's TestElaborationGate runs the verifier over the corpus, the
 // stdlib, the tour, the spec and internal/irbuild's fixtures and fails on
@@ -1405,9 +1399,8 @@
 //   - `discarded-resource` (checkDiscarded): an acquiring call bound to a
 //     discard name, or the last statement of a block whose value nothing
 //     takes. markDropped finds those blocks: a test's body, a body whose
-//     result is `Unit`, a lambda recorded in unitCallbacks
-//     (checkLambdaExpecting with a `Unit` result), and the value blocks of a
-//     statement whose value is dropped.
+//     result is `Unit`, and the value blocks of a statement whose value is
+//     dropped.
 //   - `unreleased-resource`: a name with no `defer` among its block's later
 //     statements whose call takes it, and that handedOn does not find
 //     returned, yielded, stored in a literal or constructor, or rebound. A

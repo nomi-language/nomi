@@ -11,12 +11,10 @@ import (
 // top (FileAnalysis.Conversions): an `Option<List<Int>>` where an
 // `Option<Display>` is expected, a `Box<Circle>` where a `Box<Shape>` is,
 // a `() -> Int` where a `() -> Display` is (spec §5 *Covariant
-// conversion*), and a `() -> Int` where a generic call expects a
-// `() -> Unit`, whose result the call drops (DropsResult). The IR builder
-// relabels the value where Cost says it costs nothing, and otherwise
-// rebuilds it with each part converted, boxing a part by the impl Boxes
-// names (internal/irbuild, irrelabel.go, irembedsrebuild.go,
-// irfuncwiden.go).
+// conversion*). The IR builder relabels the value where Cost says it costs
+// nothing, and otherwise rebuilds it with each part converted, boxing a
+// part by the impl Boxes names (internal/irbuild, irrelabel.go,
+// irembedsrebuild.go, irfuncwiden.go).
 type Conversion struct {
 	// From is the value's own type and To the expected one.
 	From, To Type
@@ -34,48 +32,40 @@ type Conversion struct {
 	Cost ConversionCost
 }
 
-// DropsResult reports whether the conversion is a function's whose result
-// the expected function type drops: one of another result where a function
-// returning `Unit` is expected (dropsResult).
-func (r *Conversion) DropsResult() bool {
-	to, toFunc := resolveTypeVar(r.To).(*FuncType)
-	from, fromFunc := resolveTypeVar(r.From).(*FuncType)
-	return toFunc && fromFunc && dropsResult(normalizeReturn(to.Return), normalizeReturn(from.Return), false)
-}
-
-// dropsResult reports whether a function's result have converts to want by
-// being dropped: want is Unit and have is not, outside a parameter's
-// position. A generic call admits a function of any result but a Result at
-// a parameter whose function type returns Unit (argSatisfiesConcreteParam),
-// so the result is dropped where the parameter's function is called.
-func dropsResult(want, have Type, flipped bool) bool {
-	return !flipped && isUnitLike(want) && !isUnitLike(have)
-}
-
-// DroppedResultCode tags the error for a function whose result is a Result
-// where a function returning Unit is expected: the drop would lose an
-// `Err`. Its argument is the function's result type, as the message writes
-// it.
+// DroppedResultCode tags the error for a function that returns a value where a
+// function returning Unit is expected. Its argument is the function's
+// result type, as the message writes it.
 const DroppedResultCode = "dropped-result"
 
-// droppedResultRefused reports whether a function's result t may not be
-// dropped: a Result, named through an alias or as a subtype of one.
-func droppedResultRefused(t Type) bool {
-	et, ok := resolveTypeVar(SubtypeBase(resolveTypeVar(t))).(*EnumType)
-	return ok && isStdType(et, stdResultType)
-}
-
-// droppedResultError is the error on arg, a function whose result type
-// result is a Result, where a function returning Unit is expected. On a
-// lambda it carries the fix that discards the result in the body: `_ = `
-// before the body's last expression.
-func (c *checker) droppedResultError(result Type, arg ast.Node, line, col int) TypeError {
-	shown := c.typef("%s", result)
-	e := TypeError{Line: line, Col: col, Message: fmt.Sprintf(
-		"this function returns %s, but a function returning Unit is expected here, so an `Err` would be lost", shown)}.
-		Spanning(arg).
-		WithHint("handle the error in the function's body, or discard it there with `_ = ...`").
-		coded(DroppedResultCode, shown)
+// unitResultError is the error on arg, a function of type got, where a call
+// expects want, a function returning Unit that got differs from in its
+// result alone (spec §5 *Assignability*). It answers false for any other
+// mismatch. The error for a Result, named through an alias or as a subtype
+// of one, says that its `Err` would be lost. On a lambda the error carries
+// the fix that discards the result in the body: `_ = ` before the body's
+// last expression.
+func (c *checker) unitResultError(want, got Type, arg ast.Node) (TypeError, bool) {
+	wf, ok := resolveTypeVar(want).(*FuncType)
+	if !ok || !isUnitLike(wf.Return) {
+		return TypeError{}, false
+	}
+	gf, ok := resolveTypeVar(got).(*FuncType)
+	if !ok || isUnitLike(gf.Return) {
+		return TypeError{}, false
+	}
+	asUnit := &FuncType{Params: gf.Params, Return: TypeUnit, DefaultCount: gf.DefaultCount}
+	if c.unifyInto(wf, asUnit, nil) != nil {
+		return TypeError{}, false
+	}
+	arg = argValue(arg)
+	shown := c.typef("%s", gf.Return)
+	msg := fmt.Sprintf("this function returns %s, but a function returning Unit is expected here", shown)
+	help := "end its body with `Unit`, or discard the value there with `_ = ...`"
+	if et, ok := resolveTypeVar(SubtypeBase(resolveTypeVar(gf.Return))).(*EnumType); ok && isStdType(et, stdResultType) {
+		msg += ", so an `Err` would be lost"
+		help = "handle the error in the function's body, or discard it there with `_ = ...`"
+	}
+	e := errAt(arg, msg).WithHint(help).coded(DroppedResultCode, shown)
 	if lam, ok := arg.(*ast.Lambda); ok && lam.Body != nil && len(lam.Body.Stmts) > 0 {
 		if es, ok := lam.Body.Stmts[len(lam.Body.Stmts)-1].(*ast.ExprStmt); ok {
 			if sp, ok := spanOf(es.Expr); ok {
@@ -83,14 +73,7 @@ func (c *checker) droppedResultError(result Type, arg ast.Node, line, col int) T
 			}
 		}
 	}
-	return e
-}
-
-// isParamResult reports whether a function's result t is a type
-// parameter, which an instance may make Unit.
-func isParamResult(t Type) bool {
-	_, ok := resolveTypeVar(t).(*TypeParam_)
-	return ok
+	return e, true
 }
 
 // ConversionCost is what a covariant conversion does at run time (spec §5
@@ -228,16 +211,7 @@ func conversionCost(want, have Type, flipped bool) ConversionCost {
 			for i := range w.Params {
 				add(conversionCost(h.Params[i], w.Params[i], !flipped))
 			}
-			wr, hr := normalizeReturn(w.Return), normalizeReturn(h.Return)
-			switch {
-			case !dropsResult(wr, hr, flipped):
-				add(conversionCost(wr, hr, flipped))
-			case isParamResult(hr):
-				// An instance whose result is Unit drops nothing.
-				add(ConversionPerInstance)
-			default:
-				add(ConversionRebuilds)
-			}
+			add(conversionCost(normalizeReturn(w.Return), normalizeReturn(h.Return), flipped))
 		}
 	case *StructType:
 		if h, ok := have.(*StructType); ok && sameTypeShape(w, h) {
@@ -417,11 +391,7 @@ func convParts(want, have Type, flipped bool, box func(Type, Type)) bool {
 			// type, to have's function.
 			changed = convParts(h.Params[i], w.Params[i], !flipped, box) || changed
 		}
-		wr, hr := normalizeReturn(w.Return), normalizeReturn(h.Return)
-		if dropsResult(wr, hr, flipped) {
-			return true
-		}
-		return convParts(wr, hr, flipped, box) || changed
+		return convParts(normalizeReturn(w.Return), normalizeReturn(h.Return), flipped, box) || changed
 	case *StructType:
 		if h, ok := have.(*StructType); ok && sameTypeShape(w, h) {
 			return argParts(w, w.TypeArgs, h.TypeArgs, flipped, box)

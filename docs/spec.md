@@ -4209,16 +4209,15 @@ operators*, §3 *Spreads*). With
 `argument 3: expected (Display) -> String, got (Float) -> String`; pass a
 lambda of the one type instead: `pick(c, float_str, fn x -> shown(x))`.
 
-In a call of a generic function or of an interface's function, a parameter
-whose function type returns `Unit` takes a function of any result but a
-`Result`, and each call drops that result: `Iter.each(xs, fn x -> x + 1)`
-runs. A function that returns a
-`Result` is refused there, since dropping it would lose an `Err`:
+A parameter whose function type returns `Unit` takes only a function that
+returns `Unit`, whichever function is called. Passing any other, a lambda or
+a function by name, is an error: `Iter.each(xs, fn x -> x + 1)` is
+`this function returns Int, but a function returning Unit is expected here`.
+To drop a value, discard it in the function's body:
+`fn row -> _ = save(row)`. A lambda that ends in `dbg x` returns `x`, so
+there it is written `fn x -> _ = dbg x`. The error for a function that
+returns a `Result` also says what the drop would lose:
 ``this function returns Result<Unit, String>, but a function returning Unit is expected here, so an `Err` would be lost``.
-Handle the error in the function's body, or discard it there:
-`fn -> _ = save(row)`. In a call of any other function, such a parameter
-takes only a function that returns `Unit`:
-`argument 1: expected () -> Unit, got () -> Int`.
 
 ### Covariant conversion
 
@@ -7259,9 +7258,8 @@ end
 An acquisition whose value is dropped is the error `` the `Reader` this
 acquires is never released; bind it and write `defer
 Reader.close_quietly(reader)` after it ``: one bound to `_`
-(`_ = try fs.open(path)`), and one that is the last expression of a body whose
-value nothing takes, a test's or a callback's whose result is `Unit` (the
-function `Iter.each` calls). Any other statement whose value is not `Unit`
+(`_ = try fs.open(path)`), and one that is the last expression of a test's
+body, whose value nothing takes. Any other statement whose value is not `Unit`
 is already an error.
 
 Passing it to a call is a use, not a hand-on: the check reads one body and
@@ -10899,7 +10897,7 @@ end
 
 `Task<T>`, from `std::tasks`, is the handle of a running task; `T` is its body's result. `Task.spawn(scope, body)` starts `body`, a function of no parameters, as a task of `scope`, here the block's, and returns its `Task<T>` at once. The body runs alongside the code that started it, and the values it captures are shared, immutably. `Task.await(task)` waits for the task and returns its `T`. `Task.outcome` and `Task.cancel` are in [std::tasks](/reference/tasks/).
 
-`Task.map(source, f, max_running: n)` runs `f` on each element of any `Iter`, each call a task, at most `n` at once. Without `max_running`, `n` is the number of CPUs the program may use, read at each call of `Task.map`. It takes no scope: it answers a lazy `Iter` of the results, and each walk of that runs its tasks in a block of its own, which ends with the walk. The results come in the source's order, or with `ordered: False` as the calls finish. The source is read in a task of its own, and only when there is room to start the element's call. A reader that stops early cancels the calls still running. Since nothing runs until the results are read, and `Iter.run()` reads them for a walk run only for what its calls do, `_ = Task.map(...)` is an error, and so is one that ends a lambda passed where the function's result is `Unit`. `Task.map_ok` reads every result of an `f` that answers a `Result`, and answers `Ok` with the values in order or the first `Err` to arrive, after canceling the rest. [`Task.with_timeout`](/reference/tasks/#taskwith_timeout), which runs one function with a time limit, also takes no scope and runs it in a block of its own.
+`Task.map(source, f, max_running: n)` runs `f` on each element of any `Iter`, each call a task, at most `n` at once. Without `max_running`, `n` is the number of CPUs the program may use, read at each call of `Task.map`. It takes no scope: it answers a lazy `Iter` of the results, and each walk of that runs its tasks in a block of its own, which ends with the walk. The results come in the source's order, or with `ordered: False` as the calls finish. The source is read in a task of its own, and only when there is room to start the element's call. A reader that stops early cancels the calls still running. Since nothing runs until the results are read, and `Iter.run()` reads them for a walk run only for what its calls do, `_ = Task.map(...)` is an error. `Task.map_ok` reads every result of an `f` that answers a `Result`, and answers `Ok` with the values in order or the first `Err` to arrive, after canceling the rest. [`Task.with_timeout`](/reference/tasks/#taskwith_timeout), which runs one function with a time limit, also takes no scope and runs it in a block of its own.
 
 A task belongs to the block whose scope started it, wherever the call is written: in the block's body, in a function the scope is passed to (`fn fetch_all(scope: ConcurrentScope, ...)`), in a task's body, or in a block nested inside. The block waits for it or cancels it, and its failure and cancellation are those of any task of that block. Canceling the task whose body started it does not cancel it.
 

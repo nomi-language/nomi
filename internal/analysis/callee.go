@@ -924,9 +924,9 @@ func (c *checker) settleCallees() {
 		switch n := n.(type) {
 		case *ast.Call:
 			rc.Callee = c.classifyCallee(n.Func)
-			if by := c.discarded[n]; by != notDiscarded {
-				rc.Unawaited = by == discardedByBinding && spawnsUnitBody(c.fa, n, rc)
-				if e := unreadBatch(n, rc, by); e != nil {
+			if c.discarded[n] {
+				rc.Unawaited = spawnsUnitBody(c.fa, n, rc)
+				if e := unreadBatch(n, rc); e != nil {
 					c.report(*e)
 				}
 			}

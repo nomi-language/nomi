@@ -6,13 +6,11 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
-	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// A function whose result is a Result, passed where a generic or
-// interface-qualified call expects a function returning Unit, is refused
-// (DroppedResultCode): the call would drop the Result and lose its Err. Any
-// other result is still dropped.
+// A function that returns a value, passed where a call of any callee expects
+// a function returning Unit, is refused (DroppedResultCode). For a Result the
+// error says that its Err would be lost.
 
 const droppedResultPrelude = `typealias Saved Result<Int, String>
 
@@ -35,6 +33,29 @@ end
 fn run_with<T>(x: T, body: () -> Unit) -> T
     body()
     x
+end
+
+fn run_on<T>(x: T, f: (T) -> Unit) -> T
+    f(x)
+    x
+end
+
+fn plain(f: (Int) -> Unit) -> Unit
+    f(1)
+end
+
+interface Runs
+    fn run(value: self, f: (Int) -> Unit) -> Unit
+end
+
+impl Runs for Int
+    fn run(value: Int, f: (Int) -> Unit) -> Unit
+        f(value)
+    end
+end
+
+fn note(n: Int) -> Unit
+    _ = n
 end
 
 fn keep(_sup: ConcurrentScope) -> Unit
@@ -88,17 +109,96 @@ func TestDroppedResult_AResultIsRefused(t *testing.T) {
 	}
 }
 
-func TestDroppedResult_OtherResultsAreDropped(t *testing.T) {
-	for _, body := range []string{
-		"    Iter.each([1, 2], count)",
-		"    Iter.each([1, 2], fn n -> count(n))",
-		"    Iter.each([1, 2], fn n -> _ = risky(n))",
-		"    _ = run_with(1, fn -> count(1))",
-	} {
-		dropped, other := droppedResultErrors(t, body)
-		if len(dropped)+len(other) != 0 {
-			t.Fatalf("%s: refused: %v %v", body, dropped, other)
+// unitCallees are a call of each kind of callee that takes a function
+// returning Unit, %s being the function passed.
+var unitCallees = []struct{ name, call string }{
+	{"a std generic function", "    Iter.each([1, 2], %s)"},
+	{"a user generic function", "    _ = run_on(1, %s)"},
+	{"a named argument of a generic function", "    _ = run_on(1, f: %s)"},
+	{"an interface's function", "    Runs.run(1, %s)"},
+	{"a plain function", "    plain(%s)"},
+	{"a named argument of a plain function", "    plain(f: %s)"},
+}
+
+// The rule is one for every callee: only a function returning Unit is
+// taken, and the error is the same wherever another is passed.
+func TestDroppedResult_EveryCalleeTakesOnlyAUnitFunction(t *testing.T) {
+	const lost = ", so an `Err` would be lost"
+	cases := []struct {
+		name, fn string
+		// shown is the refused result, or "" where fn is accepted.
+		shown, tail string
+	}{
+		{"a named Unit function", "note", "", ""},
+		{"a Unit lambda", "fn n -> note(n)", "", ""},
+		{"a discarded Int", "fn n -> _ = count(n)", "", ""},
+		{"a discarded Result", "fn n -> _ = risky(n)", "", ""},
+		{"an Int lambda", "fn n -> n + 1", "Int", ""},
+		{"a named Int function", "count", "Int", ""},
+		{"a Result lambda", "fn n -> risky(n)", "Result<Int, String>", lost},
+		{"a named Result function", "risky", "Result<Int, String>", lost},
+		{"a Result in a tuple", "fn n -> (n, risky(n))", "(Int, Result<Int, String>)", ""},
+		{"a Result in an Option", "fn n -> Some(risky(n))", "Option<Result<Int, String>>", ""},
+		{"a Result in a List", "fn n -> [risky(n)]", "List<Result<Int, String>>", ""},
+		{"a dbg", "fn n -> dbg n", "Int", ""},
+	}
+	for _, callee := range unitCallees {
+		for _, tc := range cases {
+			t.Run(callee.name+"/"+tc.name, func(t *testing.T) {
+				dropped, other := droppedResultErrors(t, fmt.Sprintf(callee.call, tc.fn))
+				if len(other) != 0 {
+					t.Fatalf("errors beside the refused result: %v", other)
+				}
+				if tc.shown == "" {
+					if len(dropped) != 0 {
+						t.Fatalf("a function returning Unit is refused: %v", dropped)
+					}
+					return
+				}
+				if len(dropped) != 1 {
+					t.Fatalf("got %d errors, want 1 (the source is admitted, or refused twice): %v", len(dropped), dropped)
+				}
+				want := "this function returns " + tc.shown + ", but a function returning Unit is expected here" + tc.tail
+				if dropped[0].Message != want {
+					t.Fatalf("message = %q, want %q", dropped[0].Message, want)
+				}
+				help := "end its body with `Unit`, or discard the value there with `_ = ...`"
+				if tc.tail != "" {
+					help = "handle the error in the function's body, or discard it there with `_ = ...`"
+				}
+				if len(dropped[0].Hints) != 1 || dropped[0].Hints[0] != help {
+					t.Fatalf("help = %q, want %q alone", dropped[0].Hints, help)
+				}
+			})
 		}
+	}
+}
+
+// A function piped into the parameter has the same error, at the function.
+func TestDroppedResult_APipedFunctionIsRefusedAtTheFunction(t *testing.T) {
+	dropped, other := droppedResultErrors(t, "    risky |> plain()")
+	if len(dropped) != 1 || len(other) != 0 {
+		t.Fatalf("want one dropped-result error alone, got %v and %v", dropped, other)
+	}
+	if !strings.Contains(dropped[0].Message, "an `Err` would be lost") || dropped[0].Col != 5 {
+		t.Fatalf("got col %d %q, want col 5 and the lost Err", dropped[0].Col, dropped[0].Message)
+	}
+}
+
+// A callback that ends in a value nothing would read has this error alone:
+// a resource it acquires and a `Task.map` it starts are its result.
+func TestDroppedResult_AnAcquisitionOrAWalkIsTheCallbacksResult(t *testing.T) {
+	for _, tc := range []struct{ name, src, shown string }{
+		{"a reader", "import std::fs\n\nfn each(paths: List<String>)\n    Iter.each(paths, fn p -> must fs.open(p))\nend\n", "Reader"},
+		{"a walk", "import std::tasks.Task\n\nfn each(xs: List<Int>)\n    Iter.each(xs, fn n -> [n] |> Task.map(fn x -> x, max_running: 1))\nend\n", "Iter<Int>"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, _, errs := checkSourceAsWrittenWithStdlib(tc.src)
+			want := "this function returns " + tc.shown + ", but a function returning Unit is expected here"
+			if len(errs) != 1 || errs[0].Code != analysis.DroppedResultCode || errs[0].Message != want {
+				t.Fatalf("want the one error %q, got %v", want, errs)
+			}
+		})
 	}
 }
 
@@ -120,13 +220,10 @@ func TestDroppedResult_ALambdaGetsTheDiscardFix(t *testing.T) {
 	}
 }
 
-// A lambda passed to a generic type's function where a function returning
-// Unit is expected, after a parameter the call leaves to its default, has
-// its own result, and the drop is recorded at it. A body that ends in an
-// `Iter.loop` that never breaks has the loop's state type, as one whose loop
-// breaks does; neither is Unit. A body that discards the loop's value is
-// Unit and drops nothing.
-func TestDroppedResult_ALoopAtATypesFunctionIsRecorded(t *testing.T) {
+// A lambda that ends in an `Iter.loop` has the loop's state type, whether or
+// not the loop breaks, so it is refused after a parameter the call leaves to
+// its default too. One that discards the loop's value returns Unit.
+func TestDroppedResult_ALoopsValueIsTheCallbacksResult(t *testing.T) {
 	const src = `struct Box<T>
     value: T
 
@@ -141,48 +238,25 @@ fn start()
     end)
 end
 `
-	cases := []struct {
-		name, body, lambda string
-		drops, never       bool
+	for _, tc := range []struct {
+		name, body string
+		refused    bool
 	}{
-		{"a loop that never breaks", "        Iter.loop(n, fn k -> k + 1)", "(Int) -> Int", true, true},
-		{"a loop that breaks", "        Iter.loop(n, fn k ->\n            if k > 3 then\n                break k\n            else\n                k + 1\n            end\n        end)", "(Int) -> Int", true, false},
-		{"a loop whose value is discarded", "        _ = Iter.loop(n, fn k -> k + 1)", "(Int) -> Unit", false, true},
-	}
-	for _, tc := range cases {
+		{"a loop that never breaks", "        Iter.loop(n, fn k -> k + 1)", true},
+		{"a loop that breaks", "        Iter.loop(n, fn k ->\n            if k > 3 then\n                break k\n            else\n                k + 1\n            end\n        end)", true},
+		{"a loop whose value is discarded", "        _ = Iter.loop(n, fn k -> k + 1)", false},
+	} {
 		t.Run(tc.name, func(t *testing.T) {
-			fa, nodes, errs := checkSourceAsWrittenWithStdlib(fmt.Sprintf(src, tc.body))
-			if len(errs) != 0 {
-				t.Fatalf("the checker refuses it: %v", errs)
+			_, _, errs := checkSourceAsWrittenWithStdlib(fmt.Sprintf(src, tc.body))
+			if !tc.refused {
+				if len(errs) != 0 {
+					t.Fatalf("the checker refuses it: %v", errs)
+				}
+				return
 			}
-			var lam *ast.Lambda
-			var loop *ast.Call
-			for _, n := range nodes {
-				ast.Inspect(n, func(n ast.Node) bool {
-					switch n := n.(type) {
-					case *ast.Call:
-						if fe, ok := n.Func.(*ast.FieldAccess); ok && fe.Field != nil && fe.Field.Name == "run" && len(n.Args) == 2 {
-							lam, _ = n.Args[1].(*ast.Lambda)
-						}
-						if fe, ok := n.Func.(*ast.FieldAccess); ok && fe.Field != nil && fe.Field.Name == "loop" {
-							loop = n
-						}
-					}
-					return true
-				})
-			}
-			if lam == nil || loop == nil {
-				t.Fatal("want a call of Box.run with a lambda, and an Iter.loop, in the source")
-			}
-			if got := fa.ExprTypes[lam]; got == nil || got.String() != tc.lambda {
-				t.Fatalf("the lambda's type = %v, want %s", got, tc.lambda)
-			}
-			rec := fa.Conversions[lam]
-			if drops := rec != nil && rec.DropsResult(); drops != tc.drops {
-				t.Fatalf("a dropped result recorded = %v, want %v (record %+v)", drops, tc.drops, rec)
-			}
-			if got := fa.NeverReturns(loop); got != tc.never {
-				t.Fatalf("the loop never returns = %v, want %v", got, tc.never)
+			want := "this function returns Int, but a function returning Unit is expected here"
+			if len(errs) != 1 || errs[0].Message != want {
+				t.Fatalf("want the one error %q, got %v", want, errs)
 			}
 		})
 	}

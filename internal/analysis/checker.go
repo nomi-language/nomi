@@ -33,9 +33,6 @@ type checker struct {
 	helpForValue bool
 	// resourceKinds caches resourceKindOf by the type's origin and name.
 	resourceKinds map[string]*resourceKind
-	// unitCallbacks holds each lambda checked as a callback whose result is
-	// Unit, which drops the value its body ends in (`Iter.each`).
-	unitCallbacks map[*ast.Lambda]bool
 	// statelessLoops holds the callback of each stateless `Iter.loop(fn ->
 	// …)` (statelessLoopSlot), the one place a lambda of no parameters
 	// stands where its function type takes some.
@@ -205,13 +202,10 @@ type checker struct {
 	// recordedCalls are the calls this check recorded (recordCall), which
 	// settleCallees classifies.
 	recordedCalls []ast.Node
-	// discarded are the calls whose value nothing reads, each with what
-	// drops it: a `_ =` binding whose value the call is (checkBinding,
-	// writtenCall), or a lambda checked as a callback whose result is Unit,
-	// whose body ends in the call (checkLambdaExpecting). settleCallees
-	// marks a binding's `Task.spawn` of a Unit body Unawaited, and refuses a
-	// `Task.map` either way.
-	discarded map[*ast.Call]discardedBy
+	// discarded are the calls whose value nothing reads: each is the value
+	// of a `_ =` binding (checkBinding, writtenCall). settleCallees marks a
+	// `Task.spawn` of a Unit body Unawaited, and refuses a `Task.map`.
+	discarded map[*ast.Call]bool
 	// selectedImplBlocks are, by the position of a call's method name, the
 	// impl blocks recordSelectedImpl chose that inherit the function the
 	// call names, which no DispatchImpl records (classifyCallee).
@@ -2847,7 +2841,7 @@ func (c *checker) checkFunc(fn *ast.FuncDef) {
 	}
 	c.checkSelfRecursion(fn, impl)
 	if !fn.AutoSynth && !IsSynthesizedLine(fn.Line) {
-		c.checkReleases(fn.Body, c.returnTy, false, false, impl == nil && c.implBlock == nil && fn.Name == "boot")
+		c.checkReleases(fn.Body, c.returnTy, false, impl == nil && c.implBlock == nil && fn.Name == "boot")
 	}
 }
 
@@ -4282,11 +4276,9 @@ func (c *checker) checkAssertionBoundaryAt(line, col int, kw string) {
 	}
 	// A lambda is a boundary of its own — `assert` unwinds to it exactly as
 	// `return` does — so the failure becomes the lambda's *value*, and
-	// whatever invoked the lambda decides what happens to it. For
-	// `Iter.each` and friends that decision is to discard it, and since a
-	// callback typed `-> Unit` accepts any result, nothing downstream
-	// objects either. The assertion then passes no matter what it says,
-	// which is worse than not writing it at all.
+	// whatever invoked the lambda decides what happens to it. Where that
+	// is to discard it, the assertion passes no matter what it says, which
+	// is worse than not writing it at all.
 	//
 	// Checked ahead of the return-type rule because a lambda's return type
 	// is often inferred as something plausible; the problem is the boundary,
@@ -4575,7 +4567,7 @@ func (c *checker) checkTestDeclWithContext(n *ast.TestDecl, contextTy Type) Type
 	}
 	defer func() { c.tryBoundary = prevBoundary }()
 	c.checkBlock(n.Body)
-	c.checkReleases(n.Body, nil, true, true, false)
+	c.checkReleases(n.Body, nil, true, false)
 	return TypeUnit
 }
 
@@ -9570,7 +9562,7 @@ func (c *checker) checkPlainCall(n *ast.Call, ft *FuncType, isDispatch bool, hea
 			if !isDispatch && expectedParamTy != nil && argTy != nil {
 				argLine, argCol := nodeLineCol(a.Value)
 				if !c.argMatchesParam(argTy, expectedParamTy, c.argSite(n, slot, a.Value, argLine, argCol)) {
-					c.report(c.argMismatch(errAt(a.Value, ""), namedArgLabel(a.Name), expectedParamTy, argTy).WithHint(c.defaultedFuncValueHint(expectedParamTy, argTy, a.Value)).WithHint(c.wholeResultHint(expectedParamTy, argTy, a.Value)).WithHint(c.unwrappedOneShortHint(expectedParamTy, argTy, a.Value)).WithHint(c.typedLiteralHint(expectedParamTy, argTy, a.Value)).WithHint(numberLiteralHint(expectedParamTy, argTy, a.Value)).WithHint(c.mismatchHint(expectedParamTy, argTy)))
+					c.report(c.argMismatch(errAt(a.Value, ""), a.Value, namedArgLabel(a.Name), expectedParamTy, argTy).WithHint(c.defaultedFuncValueHint(expectedParamTy, argTy, a.Value)).WithHint(c.wholeResultHint(expectedParamTy, argTy, a.Value)).WithHint(c.unwrappedOneShortHint(expectedParamTy, argTy, a.Value)).WithHint(c.typedLiteralHint(expectedParamTy, argTy, a.Value)).WithHint(numberLiteralHint(expectedParamTy, argTy, a.Value)).WithHint(c.mismatchHint(expectedParamTy, argTy)))
 				}
 			}
 		default:
@@ -9586,7 +9578,7 @@ func (c *checker) checkPlainCall(n *ast.Call, ft *FuncType, isDispatch bool, hea
 			if !isDispatch && slot >= 0 && slot < len(ft.Params) && ft.Params[slot] != nil && argTy != nil {
 				argLine, argCol := nodeLineCol(arg)
 				if !c.argMatchesParam(argTy, ft.Params[slot], c.argSite(n, slot, arg, argLine, argCol)) {
-					c.report(c.argMismatch(errAt(arg, ""), c.argLabel(n, i+shift), ft.Params[slot], argTy).WithHint(c.routeCallHint(n, ft.Params[slot], argTy)).WithHint(c.defaultedFuncValueHint(ft.Params[slot], argTy, arg)).WithHint(c.wholeResultHint(ft.Params[slot], argTy, arg)).WithHint(c.unwrappedOneShortHint(ft.Params[slot], argTy, arg)).WithHint(c.typedLiteralHint(ft.Params[slot], argTy, arg)).WithHint(numberLiteralHint(ft.Params[slot], argTy, arg)).WithHint(c.mismatchHint(ft.Params[slot], argTy)))
+					c.report(c.argMismatch(errAt(arg, ""), arg, c.argLabel(n, i+shift), ft.Params[slot], argTy).WithHint(c.routeCallHint(n, ft.Params[slot], argTy)).WithHint(c.defaultedFuncValueHint(ft.Params[slot], argTy, arg)).WithHint(c.wholeResultHint(ft.Params[slot], argTy, arg)).WithHint(c.unwrappedOneShortHint(ft.Params[slot], argTy, arg)).WithHint(c.typedLiteralHint(ft.Params[slot], argTy, arg)).WithHint(numberLiteralHint(ft.Params[slot], argTy, arg)).WithHint(c.mismatchHint(ft.Params[slot], argTy)))
 				}
 			}
 		}
@@ -10684,32 +10676,13 @@ func isSolvedParam(substituted Type) bool {
 //   - a deep-partial patch against a `Partial<T>` parameter (Struct.update).
 //
 // Anything else — `g(1, "two")`, `Map.get(Map<Int, _>, "wrong")` — is rejected.
-// `line`/`col` position any diagnostic the `Partial<T>` opacity gate emits;
-// arg is the argument, which a dropped `Result`'s error spans.
-func (c *checker) argSatisfiesConcreteParam(argTy, concreteParam Type, arg ast.Node, line, col int) bool {
+// `line`/`col` position any diagnostic the `Partial<T>` opacity gate emits.
+func (c *checker) argSatisfiesConcreteParam(argTy, concreteParam Type, line, col int) bool {
 	if TypeAssignable(concreteParam, argTy) {
 		return true
 	}
 	if pt, ok := concreteParam.(*PartialType); ok {
 		return c.partialPatchOK(argTy, pt.Inner, line, col)
-	}
-	// A callback parameter declared to return Unit — e.g. Iter.each's
-	// `(T) -> ()` — discards the callback's return value, so a function
-	// returning any type but a Result is acceptable (a side-effect
-	// callback; dropsResult). Match the parameters but ignore the return
-	// by unifying against a Unit-returning rewrite. A Result's error would
-	// be lost, so that drop is the argument's error (droppedResultError).
-	if pf, ok := concreteParam.(*FuncType); ok && isUnitLike(pf.Return) {
-		if af, ok := argTy.(*FuncType); ok {
-			rewritten := &FuncType{Params: af.Params, Return: TypeUnit, DefaultCount: af.DefaultCount}
-			if c.unifyInto(concreteParam, rewritten, nil) != nil {
-				return false
-			}
-			if droppedResultRefused(af.Return) {
-				c.report(c.droppedResultError(af.Return, arg, line, col))
-			}
-			return true
-		}
 	}
 	if _, _, down := embedsDowncast(concreteParam, argTy); down {
 		return false
@@ -10740,7 +10713,7 @@ func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, s
 		if pipe != nil {
 			return c.pipeHeadMismatch(pipe, want, argTy)
 		}
-		return c.argMismatch(TypeError{Line: line, Col: col}, label, want, argTy).Spanning(arg)
+		return c.argMismatch(TypeError{Line: line, Col: col}, arg, label, want, argTy).Spanning(arg)
 	}
 	if te, ok := c.callbackDowncast(callee, arg, Substitute(param, subs), argTy, label, line, col); ok {
 		c.report(te)
@@ -10780,10 +10753,9 @@ func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, s
 	// A parameter the earlier arguments made concrete, or that holds only
 	// the enclosing function's own type parameters (rigid here), admits the
 	// relations argSatisfiesConcreteParam names beyond unification: an
-	// interface impl, a patch for a Partial<T>, any function for a
-	// Unit-result callback (`Iter.each(xs, fn _x -> 5)` in a generic body).
+	// interface impl, a patch for a Partial<T>.
 	if substituted != nil && !c.containsForeignTypeParam(substituted) && !containsTypeVar(substituted) {
-		if !c.argSatisfiesConcreteParam(argTy, substituted, arg, line, col) {
+		if !c.argSatisfiesConcreteParam(argTy, substituted, line, col) {
 			hint := c.defaultedFuncValueHint(substituted, argTy, arg)
 			if hint == "" {
 				hint = c.functionJoinHint(param, substituted, argTy)
@@ -10834,9 +10806,12 @@ func positionalArgLabel(i int) string { return fmt.Sprintf("argument %d", i+1) }
 // argument's, as the message writes them.
 const ArgumentMismatchCode = "argument-type-mismatch"
 
-// argMismatch is e as the error that the argument label names has type got
-// where its parameter takes a want.
-func (c *checker) argMismatch(e TypeError, label string, want, got Type) TypeError {
+// argMismatch is e as the error that arg, the argument label names, has type
+// got where its parameter takes a want.
+func (c *checker) argMismatch(e TypeError, arg ast.Node, label string, want, got Type) TypeError {
+	if te, ok := c.unitResultError(want, got, arg); ok {
+		return te
+	}
 	wantS, gotS := c.typePair(want, got)
 	e.Message = fmt.Sprintf("%s: expected %s, got %s", label, wantS, gotS)
 	return e.coded(ArgumentMismatchCode, wantS, gotS)
@@ -14173,7 +14148,7 @@ func (c *checker) checkBinding(n *ast.Binding) Type {
 	if !ast.IsDiscardName(n.Name) {
 		c.checkLocallyDetermined(n.Name, n.Value, valTy, declared, n.Line, n.Col)
 	} else {
-		c.noteDiscarded(n.Value, discardedByBinding)
+		c.noteDiscarded(n.Value)
 	}
 
 	// Attach the type to the binding's symbol. When an annotation was
@@ -19659,13 +19634,6 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 	// Same boundary push as checkLambda — `try` inside the body unwinds
 	// to this lambda, not the enclosing fn.
 	defer c.enterFunctionBoundary()()
-	if expected.Return != nil && isUnitLike(resolveTypeVar(expected.Return)) {
-		if c.unitCallbacks == nil {
-			c.unitCallbacks = map[*ast.Lambda]bool{}
-		}
-		c.unitCallbacks[n] = true
-		c.noteDiscarded(valueExpr(n.Body), discardedByCallback)
-	}
 
 	// A lambda of no parameters where the expected function type takes some.
 	// The one place that fits is a stateless `Iter.loop(fn -> …)`, whose

@@ -76,8 +76,13 @@ func (p *pipeHead) source() ast.Node {
 // it, want being the parameter's type and have the value's: `String.pad_start`
 // takes a String as its first argument, but the pipe passes a Fahrenheit. It
 // is placed on the stage, notes where the value comes from, and carries the
-// pipe-specific help for the two types.
+// pipe-specific help for the two types. A piped function that returns a
+// value where one returning Unit is expected has the error an argument has
+// (unitResultError).
 func (c *checker) pipeHeadMismatch(p *pipeHead, want, have Type) TypeError {
+	if e, ok := c.unitResultError(want, have, p.source()); ok {
+		return e
+	}
 	wantS, haveS := c.typePair(want, have)
 	msg := fmt.Sprintf("%s takes %s as %s, but the pipe passes %s",
 		p.stageName(), withArticle(wantS), p.argName(), withArticle(haveS))

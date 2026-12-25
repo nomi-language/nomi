@@ -368,17 +368,15 @@ type acquisition struct {
 }
 
 // checkReleases applies the release rules to body, a function's or a
-// test's, whose result is result, and to each lambda in it. dropped says
-// nothing takes the body's value, as for a test or a Unit callback; a body
-// whose result is Unit drops it too. boot says body is a top-level
-// `fn boot`'s.
-func (c *checker) checkReleases(body *ast.Block, result Type, test, dropped, boot bool) {
+// test's, whose result is result, and to each lambda in it. Nothing takes
+// the value of a test's body. boot says body is a top-level `fn boot`'s.
+func (c *checker) checkReleases(body *ast.Block, result Type, test, boot bool) {
 	if body == nil || c.fa == nil {
 		return
 	}
 	rb := &releaseBody{block: body, tails: map[*ast.Block]bool{}, propagates: test || propagatesInto(result), boot: boot}
 	markTailBlocks(body, rb.tails)
-	rb.markDropped(dropped || result == nil || IsUnitType(resolveTypeVar(result)))
+	rb.markDropped(test || result == nil || IsUnitType(resolveTypeVar(result)))
 	var acqs []*acquisition
 	c.collectAcquisitions(body, rb, &acqs)
 	for _, a := range acqs {
@@ -467,7 +465,7 @@ func (c *checker) collectAcquisitions(n ast.Node, rb *releaseBody, acqs *[]*acqu
 			if v.Body != nil {
 				// A lambda written as one expression has a body block the
 				// parser made, with no braces to insert a `defer` in.
-				c.checkReleases(v.Body, result, false, c.unitCallbacks[v], false)
+				c.checkReleases(v.Body, result, false, false)
 			}
 			return
 		case *ast.Block:

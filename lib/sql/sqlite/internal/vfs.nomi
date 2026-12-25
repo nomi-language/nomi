@@ -68,7 +68,7 @@ end
 /// trapped. The place's directories are closed too when the connection
 /// opened them.
 fn close_all(table: Table, place: Place)
-    Iter.each(table.opened, fn (_, entry) -> closed?(entry))
+    Iter.each(table.opened, fn (_, entry) -> _ = closed?(entry))
 
     if place.owned then Iter.each(Option.values([place.dir, place.temp]), Dir.close)
 end
