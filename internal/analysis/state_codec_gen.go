@@ -25,7 +25,7 @@ var (
 )
 
 // stateKinds is the number of types the pointer table keys on.
-const stateKinds = 209
+const stateKinds = 211
 
 // stateGlobalValues answers every package-level pointer, map and Type,
 // in name order.
@@ -476,6 +476,7 @@ func (e *stateEncoder) stFileBodies(x *FileBodies) {
 	e.stMAPos_AppRead(x.AppReadsByPos)
 	e.stSstring(x.ImportedModules)
 	e.stSPImplImport(x.ImplImports)
+	e.stSPRuleImport(x.RuleImports)
 	e.stSTypeError(x.TypeErrors)
 	e.w.Uint(uint64(x.generation))
 }
@@ -534,6 +535,7 @@ func (d *stateDecoder) stFileBodies(x *FileBodies) {
 	x.AppReadsByPos = d.stMAPos_AppRead()
 	x.ImportedModules = d.stSstring()
 	x.ImplImports = d.stSPImplImport()
+	x.RuleImports = d.stSPRuleImport()
 	x.TypeErrors = d.stSTypeError()
 	x.generation = uint64(d.w.Uint())
 }
@@ -3222,7 +3224,7 @@ func (e *stateEncoder) stMAstring_MAstring_MAstring_bool(x map[string]map[string
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 201) {
+	if !e.ref(mapPointer(x), 203) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -3582,7 +3584,7 @@ func (e *stateEncoder) stMAstring_PFileAnalysis(x map[string]*FileAnalysis) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 199) {
+	if !e.ref(mapPointer(x), 201) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -3906,7 +3908,7 @@ func (e *stateEncoder) stMAstring_STypeError(x map[string][]TypeError) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 200) {
+	if !e.ref(mapPointer(x), 202) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -4230,7 +4232,7 @@ func (e *stateEncoder) stMAtypeMethodSlot_bool(x map[typeMethodSlot]bool) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 202) {
+	if !e.ref(mapPointer(x), 204) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -4692,7 +4694,7 @@ func (e *stateEncoder) stPFileAnalysis(x *FileAnalysis) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 198) {
+	if e.ref(unsafe.Pointer(x), 200) {
 		e.stFileAnalysis(x)
 	}
 }
@@ -5143,6 +5145,30 @@ func (d *stateDecoder) stPResolvedCall() *ResolvedCall {
 	return v.(*ResolvedCall)
 }
 
+func (e *stateEncoder) stPRuleImport(x *RuleImport) {
+	if x == nil {
+		e.w.Uint(0)
+		return
+	}
+	if e.ref(unsafe.Pointer(x), 196) {
+		e.stRuleImport(x)
+	}
+}
+
+func (d *stateDecoder) stPRuleImport() *RuleImport {
+	v, fresh := d.ref()
+	if fresh {
+		x := new(RuleImport)
+		d.add(x)
+		d.stRuleImport(x)
+		return x
+	}
+	if v == nil {
+		return nil
+	}
+	return v.(*RuleImport)
+}
+
 func (e *stateEncoder) stPScope(x *Scope) {
 	if x == nil {
 		e.w.Uint(0)
@@ -5436,7 +5462,7 @@ func (e *stateEncoder) stPTypeRegistry(x *TypeRegistry) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 207) {
+	if e.ref(unsafe.Pointer(x), 209) {
 		e.stTypeRegistry(x)
 	}
 }
@@ -5850,7 +5876,7 @@ func (e *stateEncoder) stPbuilder(x *builder) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 204) {
+	if e.ref(unsafe.Pointer(x), 206) {
 		e.stbuilder(x)
 	}
 }
@@ -5946,7 +5972,7 @@ func (e *stateEncoder) stPfileImports(x *fileImports) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 197) {
+	if e.ref(unsafe.Pointer(x), 199) {
 		e.stfileImports(x)
 	}
 }
@@ -5970,7 +5996,7 @@ func (e *stateEncoder) stPkeptDecls(x *keptDecls) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 208) {
+	if e.ref(unsafe.Pointer(x), 210) {
 		e.stkeptDecls(x)
 	}
 }
@@ -6216,7 +6242,7 @@ func (e *stateEncoder) stPrefutablePattern(x *refutablePattern) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 203) {
+	if e.ref(unsafe.Pointer(x), 205) {
 		e.strefutablePattern(x)
 	}
 }
@@ -6466,6 +6492,16 @@ func (d *stateDecoder) stResolvedCall(x *ResolvedCall) {
 	x.Piped = bool(d.w.Bool())
 	x.NeverReturns = bool(d.w.Bool())
 	x.Unawaited = bool(d.w.Bool())
+}
+
+func (e *stateEncoder) stRuleImport(x *RuleImport) {
+	e.stUnusedImport(&x.UnusedImport)
+	e.w.Bool(x.Unused)
+}
+
+func (d *stateDecoder) stRuleImport(x *RuleImport) {
+	d.stUnusedImport(&x.UnusedImport)
+	x.Unused = bool(d.w.Bool())
 }
 
 func (e *stateEncoder) stSCallSlot(x []CallSlot) {
@@ -6804,6 +6840,40 @@ func (d *stateDecoder) stSPInterfaceType() []*InterfaceType {
 	d.add(x)
 	for i := range x {
 		x[i] = d.stPInterfaceType()
+	}
+	return x
+}
+
+func (e *stateEncoder) stSPRuleImport(x []*RuleImport) {
+	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 197) {
+		return
+	}
+	for i := range x {
+		e.stPRuleImport(x[i])
+	}
+}
+
+func (d *stateDecoder) stSPRuleImport() []*RuleImport {
+	n := d.w.SliceLen()
+	if n < 0 {
+		return nil
+	}
+	if n == 0 {
+		return []*RuleImport{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]*RuleImport)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
+	x := make([]*RuleImport, n)
+	d.add(x)
+	for i := range x {
+		x[i] = d.stPRuleImport()
 	}
 	return x
 }
@@ -7218,7 +7288,7 @@ func (d *stateDecoder) stSRelatedInfo() []RelatedInfo {
 
 func (e *stateEncoder) stSSstring(x [][]string) {
 	e.w.Len(x == nil, len(x))
-	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 196) {
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 198) {
 		return
 	}
 	for i := range x {
@@ -7852,7 +7922,7 @@ func (d *stateDecoder) stSkeptProgramFiles() []keptProgramFiles {
 
 func (e *stateEncoder) stSkeptRef(x []keptRef) {
 	e.w.Len(x == nil, len(x))
-	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 205) {
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 207) {
 		return
 	}
 	for i := range x {
@@ -7886,7 +7956,7 @@ func (d *stateDecoder) stSkeptRef() []keptRef {
 
 func (e *stateEncoder) stSkeptType(x []keptType) {
 	e.w.Len(x == nil, len(x))
-	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 206) {
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 208) {
 		return
 	}
 	for i := range x {
@@ -8657,6 +8727,7 @@ func (e *stateEncoder) stUnusedImport(x *UnusedImport) {
 	e.stPos(&x.Pos)
 	e.str(string(x.Message))
 	e.stPScope(x.module)
+	e.stPSymbol(x.ruled)
 }
 
 func (d *stateDecoder) stUnusedImport(x *UnusedImport) {
@@ -8667,6 +8738,7 @@ func (d *stateDecoder) stUnusedImport(x *UnusedImport) {
 	d.stPos(&x.Pos)
 	x.Message = string(d.str())
 	x.module = d.stPScope()
+	x.ruled = d.stPSymbol()
 }
 
 func (e *stateEncoder) stVariantDef(x *VariantDef) {
@@ -9294,4 +9366,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "7136dc53e7e410ba"
+const stateCodecDigest = "412fb1187b8e6fc3"

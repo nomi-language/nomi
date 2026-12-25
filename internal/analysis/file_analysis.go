@@ -600,6 +600,11 @@ type FileBodies struct {
 	// (CheckImplImports). See unused_imports.go. Whether a name is used
 	// depends on the bodies, so these are found with the bodies' references.
 	ImplImports []*ImplImport
+	// RuleImports are this file's imports by name of a subtype whose rule
+	// is a function's name, when no text names the subtype. A call of the
+	// rule may still prove the subtype through the import, which CheckTypes
+	// decides (settleRuleImports, subtype_rule_call.go).
+	RuleImports []*RuleImport
 	// TypeErrors holds type-checking errors discovered after analysis.
 	TypeErrors []TypeError
 	// generation tells this body part from every other one the process

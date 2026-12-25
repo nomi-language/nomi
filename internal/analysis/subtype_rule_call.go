@@ -17,6 +17,41 @@ import (
 // the file that declares it (ruleFunction). Nothing reads a rule's body: a
 // lambda rule written out again, and a function that calls the rule, prove
 // nothing.
+//
+// A subtype the file imports by name may be proved here and named nowhere
+// else, and the import is then what lets the call prove it. So an import of
+// a subtype whose rule is a function's name, when no text names it, is held
+// (RuleImport) until the file is checked, and is used when a call proved
+// the subtype through it (settleRuleImports).
+
+// RuleImport is an import by name of a subtype whose rule is a function's
+// name, which no text of the importing file uses.
+type RuleImport struct {
+	UnusedImport
+	// Unused is whether the checker found that no call of the rule proved
+	// the subtype through this import. Until the file is checked the import
+	// counts as used.
+	Unused bool
+}
+
+// settleRuleImports decides each of the file's RuleImports by the calls the
+// checker read, and reports the unused ones.
+func (c *checker) settleRuleImports() {
+	for _, ri := range c.fa.RuleImports {
+		ri.Unused = !c.ruleImportsUsed[ri.ruled]
+		if ri.Unused {
+			c.errors = append(c.errors, unusedImportError(ri.UnusedImport))
+		}
+	}
+}
+
+// ruledSubtype is a subtype a function is the rule of, and the imports by
+// which the file being checked names it, none when the file that declares
+// the function or the checked file itself declares it.
+type ruledSubtype struct {
+	st  *DistinctType
+	via []*Symbol
+}
 
 // ruleCallFacts is what `f(arg)`, with f the callee funcNode, proves where
 // it is true: that the binding arg reads is each subtype f is the rule of
@@ -38,8 +73,8 @@ func (c *checker) ruleCallFacts(funcNode, arg ast.Node) []subtypeFact {
 		return nil
 	}
 	var facts []subtypeFact
-	for _, st := range c.subtypesRuledBy(fn) {
-		inst := c.subtypeAt(st, SubtypeBase(t))
+	for _, ruled := range c.subtypesRuledBy(fn) {
+		inst := c.subtypeAt(ruled.st, SubtypeBase(t))
 		if inst == nil {
 			continue
 		}
@@ -52,6 +87,12 @@ func (c *checker) ruleCallFacts(funcNode, arg ast.Node) []subtypeFact {
 		}
 		if proven {
 			facts = mergeSubtypeFacts(facts, []subtypeFact{{sym: sym, is: inst}})
+			for _, via := range ruled.via {
+				if c.ruleImportsUsed == nil {
+					c.ruleImportsUsed = map[*Symbol]bool{}
+				}
+				c.ruleImportsUsed[via] = true
+			}
 		}
 	}
 	return facts
@@ -60,9 +101,9 @@ func (c *checker) ruleCallFacts(funcNode, arg ast.Node) []subtypeFact {
 // subtypesRuledBy is the subtypes whose rule is the function fn, among
 // those the file being checked can name without a module (its own and the
 // ones it imports) and those the file that declares fn declares, in the
-// order of their names.
-func (c *checker) subtypesRuledBy(fn *Symbol) []*DistinctType {
-	var out []*DistinctType
+// order of their names. The second need no import, so they are read first.
+func (c *checker) subtypesRuledBy(fn *Symbol) []ruledSubtype {
+	var out []ruledSubtype
 	scan := func(fa *FileAnalysis) {
 		if fa == nil || fa.ModuleScope == nil {
 			return
@@ -72,24 +113,36 @@ func (c *checker) subtypesRuledBy(fn *Symbol) []*DistinctType {
 			if dt == nil || dt.Intersection || dt.Rule == "" {
 				continue
 			}
+			imported := fa == c.fa && s.Resolved != nil
 			known := false
-			for _, o := range out {
-				known = known || sameNominalIdentity(o.Origin, o.Name, dt.Origin, dt.Name)
+			for i, o := range out {
+				if sameNominalIdentity(o.st.Origin, o.st.Name, dt.Origin, dt.Name) {
+					known = true
+					if imported && len(o.via) > 0 {
+						// Imported under two names, it is proved through both.
+						out[i].via = append(o.via, s)
+					}
+				}
 			}
 			if rule := c.ruleFunction(dt); !known && rule != nil && rule.Node == fn.Node {
-				out = append(out, dt)
+				ruled := ruledSubtype{st: dt}
+				if imported {
+					ruled.via = []*Symbol{s}
+				}
+				out = append(out, ruled)
 			}
 		}
 	}
-	scan(c.fa)
 	if home := c.fa.declaringFileOf(fn.Node); home != c.fa {
 		scan(home)
 	}
+	scan(c.fa)
 	sort.SliceStable(out, func(i, j int) bool {
-		if out[i].Name != out[j].Name {
-			return out[i].Name < out[j].Name
+		a, b := out[i].st, out[j].st
+		if a.Name != b.Name {
+			return a.Name < b.Name
 		}
-		return out[i].Origin < out[j].Origin
+		return a.Origin < b.Origin
 	})
 	return out
 }
@@ -106,27 +159,17 @@ func (c *checker) ruleFunction(dt *DistinctType) *Symbol {
 	if decl == nil {
 		return nil
 	}
-	td, ok := decl.Node.(*ast.TypeDef)
-	if !ok || !td.Subtype {
+	module, name := ruleName(decl.Node)
+	if name == "" {
 		return nil
 	}
 	scope := home.ModuleScope
-	var name string
-	switch r := td.Rule.(type) {
-	case *ast.Ident:
-		name = r.Name
-	case *ast.FieldAccess:
-		obj, ok := r.Object.(*ast.Ident)
-		if !ok || r.Field == nil {
-			return nil
-		}
-		mod := scope.Lookup(obj.Name)
+	if module != "" {
+		mod := scope.Lookup(module)
 		if mod == nil || mod.Kind != SymbolModule || mod.ModuleScope == nil {
 			return nil
 		}
-		scope, name = mod.ModuleScope, r.Field.Name
-	default:
-		return nil
+		scope = mod.ModuleScope
 	}
 	sym := scope.Lookup(name)
 	if sym == nil {
@@ -136,4 +179,23 @@ func (c *checker) ruleFunction(dt *DistinctType) *Symbol {
 		return nil
 	}
 	return sym
+}
+
+// ruleName is the name the rule of the subtype decl declares is written as,
+// with the module it is reached through (`mail.is_email`) or "", and "" for
+// a rule that is no name and for a declaration of anything else.
+func ruleName(decl ast.Node) (module, name string) {
+	td, ok := decl.(*ast.TypeDef)
+	if !ok || !td.Subtype {
+		return "", ""
+	}
+	switch r := td.Rule.(type) {
+	case *ast.Ident:
+		return "", r.Name
+	case *ast.FieldAccess:
+		if obj, ok := r.Object.(*ast.Ident); ok && r.Field != nil {
+			return obj.Name, r.Field.Name
+		}
+	}
+	return "", ""
 }
