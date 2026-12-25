@@ -875,7 +875,9 @@ An empty literal takes its element types from the expected type. With none,
 its binding needs an annotation (§5 *Locally-determined bindings and
 turbofish*).
 
-A literal evaluates its parts from left to right, each once.
+A literal evaluates its parts from left to right, each once, except that a
+list, vector, set or map literal evaluates its spreads before its elements
+(*Spreads*).
 
 ### Spreads
 
@@ -4680,7 +4682,7 @@ end
 
 `==` on `Float` is reflexive: `nan == nan` is `True`, so pattern matching,
 `Option` equality and container equality agree. This differs from IEEE 754 in
-`==` only. `==` compares every bit otherwise, and
+`==` only. Otherwise `==` is exact, with `-0.0 == 0.0` as in IEEE 754, and
 `Float.equal_within?(a, b, tolerance)` compares within a tolerance.
 
 Two `Regex` values are equal when their patterns are, and hash alike, at
@@ -4818,10 +4820,12 @@ for W`, field `f`)`` (§12 *Derive*).
 
 #### Ordering requires a declared `Comparable`
 
-`<`, `>`, `<=` and `>=` call `Comparable.compare`, and a type has no
-ordering unless it declares one. Structural equality has one meaning; a
-structural order would depend on field order, so a reordering refactor would
-change it silently. On a struct with no `Comparable`:
+`<`, `>`, `<=` and `>=` call `Comparable.compare`, except on two `Float`s,
+which they compare as IEEE 754 does (*NaN and the three comparison
+behaviors*). A type has no ordering unless it declares one. Structural
+equality has one meaning; a structural order would depend on field order, so a
+reordering refactor would change it silently. On a struct with no
+`Comparable`:
 
 ```nomi
 Point{x: 1, y: 2} < Point{x: 3, y: 4}
@@ -4870,6 +4874,10 @@ Its equality is unaffected.
 `Hashable` for `Float` treats every NaN, and both zeros, as one value.
 `compare` agrees with `==`, so a sort is deterministic and gathers NaNs at
 one end. So `a == b` does not imply `a <= b` when both are NaN.
+
+A tuple, a list and a vector compare their elements with `compare`, and a
+derived `Comparable` its fields, so a NaN inside one follows the total order
+under `<` too: `(nan, 1) <= (nan, 2)` and `[nan] <= [nan]` are `True`.
 
 ## 6. Declarations and scope
 
@@ -5619,10 +5627,11 @@ is:
   operands. Nor is an `unreachable` that is an operand: code after
   `x: Int = unreachable "..."` stays legal.
 
-A `todo` is `Unit` and does not exit, so code after a stub stays legal, and
-no other call counts as an exit. When the branches of an `if` or `case` all
-exit and one of them traps, the message says it `exits` in every branch; when
-all of them trap, it says it `traps`.
+A `todo` has the type its position expects (§11 *Unwritten code: `todo`*) and
+is exempt from this rule, so code after a stub stays legal, and no other call
+counts as an exit. When the branches of an `if` or `case` all exit and one of
+them traps, the message says it `exits` in every branch; when all of them trap,
+it says it `traps`.
 
 ### Tail-call optimization
 
@@ -5984,7 +5993,7 @@ Where a value must fit a machine integer, the boundary says so:
   at least six digits (`+010000-01-01`, `-000001-12-31`), and every `parse`
   reads it back.
   [std::json](/reference/json/) reads and writes an `Int` of any size, and an
-  `export fn` result past ±2⁵³ fails the call (§7 *Exported Functions*).
+  `export fn` takes and returns one exactly (§7 *Exported Functions*).
 
 #### Integer division and remainder
 
@@ -7463,10 +7472,12 @@ name may hide a `once` as it may any other name.
 ### Literal patterns
 
 A literal pattern (`3`, `-1`, `2.5`, `1.50d`, `"a"`, `'a'`, `True`) matches a
-value equal to the literal. The value must have the literal's type, at any
-depth. A literal never converts: an arm `"a" -> ...` over an `Int` is the
-error `pattern "a" is a String, but the value is an Int`, and `3` does not
-match a `Float` (write `3.0`).
+value equal to the literal. A number literal takes the number type of the
+value it is matched against, at any depth (§3 *Number literals by position*):
+`3` matches the `Float` `3.0`, and `2.5` the `Decimal` `2.5d`. A literal that
+cannot take the value's type is an error: an arm `"a" -> ...` over an `Int` is
+`pattern "a" is a String, but the value is an Int`, and `3.0` over an `Int` is
+`pattern 3.0 is a Float, but the value is an Int`.
 
 The constants are patterns too. `True`, `False` and `None` are variant
 patterns (*Variant patterns*), and `Unit` matches the one value of type
@@ -8442,9 +8453,12 @@ Beyond those, a run stops when it:
 
 Any other program that never finishes runs until something outside stops it.
 
-- **A trap is never caught inside the program.** It ends the task it happens
-  in: a program's main task ends the program with status 1, and a spawned
-  task's trap is its `Failed` outcome (§16).
+- **A trap ends the task it happens in.** No code in that task catches it. A
+  program's main task ends the program with status 1. Code that holds a
+  spawned task can read its trap as a value: `Task.outcome` returns
+  `Failed(Trapped(message))`. An actor goes on after a function that traps,
+  and a call whose function trapped returns `Err(Trapped(message))` to its
+  caller (§16 *Errors and cancellation*).
 
 A function named `get` returns an `Option` (`Map.get`, `Vector.get`, `Bytes.get`,
 `Iter.get`). A caller that knows the value is there writes `must Map.get(m, k)`. A
@@ -10721,7 +10735,7 @@ An entry boot is called in two places: a `group`'s `boot` line, which publishes 
 
 #### Reading a field
 
-`App.field` reads one top-level field of the application value in force. `T.field` is a field read only when `T` is an application type, which the checker learns from the project's entry boots: the entry file's own and those of the entry files it imports. A file that reads a field imports the type as it imports any name. On an application type, `App.field` always names the field, so the type may not declare an inherent function or `once` with a field's name: `` `App` is an application type, so `App.n` reads its field `n`; rename this member ``. On any other type, `Type.member` keeps its owner-qualified meaning.
+`App.field` reads one top-level field of the application value in force. `T.field` is a field read only when `T` is an application type, which the checker learns from the project's entry boots: the entry file's own and those of the entry files it imports. A file that reads a field imports the type as it imports any name. On an application type, `App.field` always names the field, so the type's body may not declare a function or `once` with a field's name: `` `App` is an application type, so `App.n` reads its field `n`; rename this member ``. On any other type, `Type.member` keeps its owner-qualified meaning.
 
 #### `with`
 
@@ -11454,7 +11468,7 @@ A case is named with its row after the group's name, in brackets: `todo api [mem
 The rows are read when the tests are collected, before anything runs, because each row's cases are named and counted then. So:
 
 - The rows are a list literal: `` the rows of a `subtests` block in a `group` are a list literal, such as `["memory", "sqlite"]`: each row's tests are named and counted when the tests are collected, before anything runs ``. A test that needs computed rows runs a `subtests` statement in its body.
-- Each row is a literal value, a String without interpolation, an Int or Float with or without a `-`, `True` or `False`, or a tuple of them: `` a row of a `subtests` block in a `group` is a literal value, read when the tests are collected: a String, a number, True or False, or a tuple of them ``. A `?` in a row is `` `?` cannot be used in a row of a `subtests` block in a `group`: the rows are literal values, read when the tests are collected ``.
+- Each row is a literal value, a String without interpolation, an Int or Float with or without a `-`, `True` or `False`, or a tuple of them: `` a row of a `subtests` block in a `group` is a literal value, read when the tests are collected: a String, a number, True or False, or a tuple of them ``. A `try` in a row is `` `try` cannot be used in a row of a `subtests` block in a `group`: the rows are literal values, read when the tests are collected ``.
 - The pattern must match every row, as a statement's must: `` a `subtests` pattern must match every row; bind it with a name or an irrefutable pattern and match it in the body ``.
 - A name is a String column of the pattern: `` the name of a row of a `subtests` block in a `group` is a String column its pattern binds, such as `subtests [("memory", 1)], (store, workers), store` ``, and a column of another type is `` the name of a `subtests` row must be a String, got Int ``.
 - The block is the group's only item, so every item runs once per row and none runs without one: `` a `group` with a `subtests` block holds nothing else: its clock, boot, setup and tests go inside the block, which runs them once per row ``.
@@ -11523,7 +11537,7 @@ Neither `Literal`, `Fragment` nor `Fragment`'s variants are in the prelude. Only
 The prefix is a type, found by ordinary name lookup, and its `Literal` or `CheckedLiteral` impl supplies the handler. Importing the type brings its impl, as it brings a `Display` impl. A domain type makes the literal read as a constructor (`Date"2026-05-04"`), and a zero-sized type gives a DSL a stateless prefix (`type Sql end`, then `Sql"SELECT ..."`).
 
 - A prefix that is not a type in scope is the error ``tag 'Nope' is not in scope — a typed literal `Nope"..."` requires `Nope` to be a type with an `impl Literal for Nope` block``.
-- A type with no `Literal` impl is ``type 'Plain' has no typed-literal handler — write `impl Literal for Plain { fn from_fragments(fragments: List<Fragment<I>>) -> R }` ``.
+- A type with no `Literal` impl is ``type 'Plain' has no typed-literal handler — write `impl Literal for Plain` with `fn from_fragments(fragments: List<Fragment<I>>) -> R` ``.
 - A slot whose type does not implement `I`, or is not `I`, is an error at the slot: `slot expression of type 'Int' does not match required type 'String' (required by tag 'Joiner')`.
 
 **`Html` is a prefix the compiler knows.** std::html's `Html` has no `Literal` handler: the compiler reads an `Html` literal's text as an HTML template (§18 *HTML templates*), and the literal is an `Html`, never a `Result`. A type named `Html` declared anywhere else is an ordinary prefix, since a type's identity is its declaring file and name.
@@ -11751,7 +11765,7 @@ The URL attributes are `action`, `background`, `cite`, `formaction`, `href`, `ic
 
 A value of the wrong type is an error at the slot that says what the slot takes: `<title>${page}</title>` with an `Html` is ``this slot takes a `Display`, and an `Html` is not one``, with help for the context.
 
-In element content, a type that implements `ToHtml` renders itself, even when it is also `Display`. Std's `Option`, `Result`, collections and tuples are `Display`, but their text is not the value's, `Some(x)` or `[a, b]`, so element content refuses one that is not `ToHtml`: `<p>${names}</p>` with a `List<String>` is ``element content does not show a `List<String>` ``, with help to render the elements with `Html.each`. A value of a type parameter is taken as a `ToHtml`.
+In element content, a type that implements `ToHtml` renders itself, even when it is also `Display`. Std's `Option`, `Result`, collections and tuples are `Display`, but their text is not the value's, `Some(x)` or `[a, b]`, so element content refuses one that is not `ToHtml`: `<p>${names}</p>` with a `List<String>` is ``element content does not show a `List<String>` ``, with help to render the elements with `Html.each`. A value of a type parameter is always taken as a `ToHtml`, so in `<p>${x}</p>` with `x: T` the function needs `where T: ToHtml`; `where T: Display` is an error at the slot.
 
 A slot shows a part of the page only when a condition holds by holding an `Option`: `${if active then Some("active") else None}` is `None` when `active` is false (§8 *`if`/`else`*). A fragment over several lines is wrapped by a `|> Some()` on the line after its closing `"""`, with `else None` below it. In a whole unquoted value an `Option` writes the attribute or leaves it out. In every other context it writes its value as that context writes one, or nothing for `None`, so an `Option`'s text, `Some(...)`, is never written:
 
@@ -11785,7 +11799,7 @@ end
 <span class='badge ' data-count=''>old</span>
 ```
 
-The rule goes by the slot's type when the program is checked: a value whose type is a type parameter or `Display` writes its `Display` text, `Some(...)` included, when it holds an `Option`. In a context that takes a `Display`, an `Option` of an `Option` is an error at the slot, ``this slot does not show an `Option<Option<Int>>` ``, with help to flatten it with `Option.flatten`. `None` in a URL attribute's value writes an empty value, `href=''`, which is a link to the page itself.
+The rule goes by the slot's type when the program is checked. In a context that takes a `Display`, a value whose type is a type parameter or `Display` writes its `Display` text, `Some(...)` included, when it holds an `Option`. In element content a value of type `Display` does the same, and one of a type parameter is written by its `to_html`, so an `Option` it holds writes its value or nothing. In a context that takes a `Display`, an `Option` of an `Option` is an error at the slot, ``this slot does not show an `Option<Option<Int>>` ``, with help to flatten it with `Option.flatten`. `None` in a URL attribute's value writes an empty value, `href=''`, which is a link to the page itself.
 
 A slot anywhere else is an error at the slot:
 
@@ -11941,7 +11955,7 @@ An `embed` declaration names files a program carries inside itself:
 
 The compiler finds the files the patterns match when it compiles the program, and records each one's size and SHA-256, and `name` is a value of std::embed's `Files`, a read-only tree of them ([std::embed](/reference/embed/)). It is read like a `once` value (`site`, `web.site` from another file). A program reaches an embedded file only through the declaration that names it, and a built image holds the files of the declarations the program reaches.
 
-**When a file is read.** The tree, each file's path, size and SHA-256, is in the program from the start: `paths`, `list`, `walk`, `metadata`, `exists`, `sum` and `sub` read no file, and `metadata` reports the Unix epoch as every file's modification time. A file's contents are read when the program reads that file (`read`, `read_text`), each time it does, and are kept only as long as the program keeps the `Bytes`. A built program holds the contents in its image, after the code it starts from, so `nomi build`'s executable, its WebAssembly modules and a `.nomic` read no file but their own, and starting one costs the same however much it embeds. `nomi run`, `nomi test` and the REPL read a file's contents from the file, and a file whose size or SHA-256 is not what the program was compiled with stops the program with an error naming the file (`static/a.css changed after the program was compiled`); the next run compiles the new contents. A build checks each file the same way when it writes it into the image.
+**When a file is read.** The tree, each file's path, size and SHA-256, is in the program from the start: `paths`, `list`, `walk`, `metadata`, `exists?`, `sum` and `sub` read no file, and `metadata` reports the Unix epoch as every file's modification time. A file's contents are read when the program reads that file (`read`, `read_text`), each time it does, and are kept only as long as the program keeps the `Bytes`. A built program holds the contents in its image, after the code it starts from, so `nomi build`'s executable, its WebAssembly modules and a `.nomic` read no file but their own, and starting one costs the same however much it embeds. `nomi run`, `nomi test` and the REPL read a file's contents from the file, and a file whose size or SHA-256 is not what the program was compiled with stops the program with an error naming the file (`static/a.css changed after the program was compiled`); the next run compiles the new contents. A build checks each file the same way when it writes it into the image.
 
 ```nomi
 import std::embed.Files
@@ -11984,7 +11998,7 @@ What a pattern embeds:
 | Another package's directory | ``cannot embed `tools`: it is another package, with its own nomi.toml`` |
 | No body, parameters or a result type | ``an `embed` names the files it holds`` |
 
-**Literal paths are checked.** A call to `Files.read`, `read_text`, `metadata`, `list`, `walk` or `sub` whose path is a string literal, and whose tree is an `embed` declaration (`site`, `web.site`) or a `Files.sub` of one with a literal directory, unwrapped with `!` or `?` (`Files.sub(site, "static")!`, nested or piped), is checked against the files the declaration holds. `read` and `read_text` name a file, `list`, `walk` and `sub` a directory, and `metadata` either. The path is cleaned as the run time cleans it, so `./static//a.css` is `static/a.css`. A path built at run time (an interpolation, a variable, a parameter) is not checked and stays a run-time `Result`, and neither `exists` nor `paths` is checked. A literal at or under the base of a pattern whose base does not exist is not checked either, since its files are not there to check it against; the build refuses the pattern itself.
+**Literal paths are checked.** A call to `Files.read`, `read_text`, `metadata`, `list`, `walk` or `sub` whose path is a string literal, and whose tree is an `embed` declaration (`site`, `web.site`) or a `Files.sub` of one with a literal directory, unwrapped with `try` or `must` (`must Files.sub(site, "static")`, nested or piped), is checked against the files the declaration holds. `read` and `read_text` name a file, `list`, `walk` and `sub` a directory, and `metadata` either. The path is cleaned as the run time cleans it, so `./static//a.css` is `static/a.css`. A path built at run time (an interpolation, a variable, a parameter) is not checked and stays a run-time `Result`, and neither `exists?` nor `paths` is checked. A literal at or under the base of a pattern whose base does not exist is not checked either, since its files are not there to check it against; the build refuses the pattern itself.
 
 | Violation | Error, at the literal |
 |---|---|
@@ -12010,7 +12024,7 @@ host type Int end
 host fn abs(n: Int) -> Int
 ```
 
-- `host type Name end` declares a type with no visible fields or body. Its operations are `host fn` declarations or functions in `impl` blocks, and its derives and impls are sibling `derive` and `impl` declarations.
+- `host type Name ... end` declares a type whose values the host makes. It has no fields. Its body may be empty (`host type Int end`) or hold the type's functions, each a `host fn` or a `fn`, and its `once` values, as any type's body does (§4): std::regex's `Regex` declares `pub host fn compile` in its body. Its derives and impls are sibling `derive` and `impl` declarations.
 - `host fn name(params) -> R` declares a function with no body. It may also be an item of a type's body or an `impl` block, where its host key is `module.Type.function`.
 - Host declarations take doc comments like any declaration.
 
@@ -12037,6 +12051,6 @@ An effects list in `nomi.toml` names a program's effects, by the std module the 
 
 Reading the program's own embedded files (§18 *Embedded files*) is not an effect, since an `embed` declaration is no call. A call is named by the std module the code called, not by a module that does the work underneath: `net.dial` is `std::net` though std::net dials through std::http's functions. A function an embedder's host table implements is named `host:` and its key (§19 *`host` declarations and embedders*), which only that embedder's own list can allow.
 
-A program has an effect when code it can reach has one, whether or not a run takes that path. The check walks the program as `nomi build` walks it to choose what a build keeps, from its roots: `main`, the boot, the exported functions, the test cases, and each public function of the project's own files, with the `impl` bodies of each type a public function's code makes a value of, since the value can leave through the function. A public function is one another package can call: a `pub fn` at the top of a file or in an inherent `impl`, outside a test file, and each function of an interface's `impl` for a `pub` type that is not `opaque`. A dependency's public functions are not roots, so a dependency's code is held where the program reaches it. The walk counts a call in a branch that never runs; a function used as a value, whether or not anything calls it; every implementation of an interface function the program calls through the interface, std's included for a type whose values code outside std makes; the `Display`, `Debug`, `Equatable` and `Hashable` bodies of each type a value the program displays, inspects, compares or hashes may be or hold, at any depth, and every such body where the value's type does not say what it holds, as an interface value's does not; every hand-written `Debug` body a test's assertion may show; and a `once`'s initializer when the program reads it.
+A program has an effect when code it can reach has one, whether or not a run takes that path. The check walks the program as `nomi build` walks it to choose what a build keeps, from its roots: `main`, the boot, the exported functions, the test cases, and each public function of the project's own files, with the `impl` bodies of each type a public function's code makes a value of, since the value can leave through the function. A public function is one another package can call: a `pub fn` at the top of a file or in a type's body, outside a test file, and each function of an interface's `impl` for a `pub` type that is not `opaque`. A dependency's public functions are not roots, so a dependency's code is held where the program reaches it. The walk counts a call in a branch that never runs; a function used as a value, whether or not anything calls it; every implementation of an interface function the program calls through the interface, std's included for a type whose values code outside std makes; the `Display`, `Debug`, `Equatable` and `Hashable` bodies of each type a value the program displays, inspects, compares or hashes may be or hold, at any depth, and every such body where the value's type does not say what it holds, as an interface value's does not; every hand-written `Debug` body a test's assertion may show; and a `once`'s initializer when the program reads it.
 
 A public generic function runs at whatever types its callers give it, so it is read with each type parameter held as its bounds, whether or not anything instantiates it. A call through a bound counts every implementation in the program, as a call through an interface value does, including a function of the bound that takes no value of the type (`T.from_sql(v)`); a use of `Comparable`, `Debug` or `Display` through a bound counts every implementation, whatever file declares it. A type parameter with no bound is held as any value. A generic function it calls at its type parameters, or at a type made of them (`Option<T>`), is read the same way, and so is each function of an `impl` over a generic type and each generic function of any `impl`. Under a project's `[effects.self]`, a public generic function whose body cannot be read this way is an error at its name with the code `effects-not-determined` and the reason as its help.
