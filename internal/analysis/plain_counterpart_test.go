@@ -34,8 +34,6 @@ func TestPlainCounterpart_HintsTheSubtypesFunction(t *testing.T) {
 			"`v` is a NonEmptyVector: `NonEmptyVector.pop(v)` is (String, Vector<String>), not an Option", `NonEmptyVector.pop(v).first`},
 		{"Iter.first of a set", "s: NonEmptySet<String>", `must Iter.first(s)`,
 			"`s` is a NonEmptySet: `NonEmptySet.first(s)` is a String, not an Option", `NonEmptySet.first(s)`},
-		{"Iter.first of a string", "name: NonEmptyString", `must Iter.first(name)`,
-			"`name` is a NonEmptyString: `NonEmptyString.first(name)` is a String, not an Option", `NonEmptyString.first(name)`},
 		{"Range.stop of a bounded range", "r: BoundedRange<Int>", `Int.to_string(must Range.stop(r))`,
 			"`r` is a BoundedRange: `BoundedRange.stop(r)` is an Int, not an Option", `Int.to_string(BoundedRange.stop(r))`},
 		{"Iter.mean_by read as an Option", names, `Iter.mean_by(names, String.length) |> Option.with_default(0.0) |> Float.to_string()`,

@@ -11,8 +11,14 @@ package irbuild
 // and builds the cases against that lowering.
 //
 // Only this module is re-lowered. Every other stdlib module stays the cached,
-// embedded lowering, and a call another module makes into this one still
-// reaches the embedded body: its graph names the cached symbol. The re-lowered
+// embedded lowering, and a call one of its cached bodies makes into this one
+// still reaches the embedded body: its graph names the cached symbol. A
+// generic function of another module is instantiated for the cases, against
+// the index that holds this module's view, so its call reaches the edited
+// body (`Iter.filter_map` calls an edited `Option.to_list`). Cases that
+// import a listed module are lowered inside a program, whose instance table
+// holds the shared index, so there such a call reaches the embedded body.
+// The re-lowered
 // module is linked after the cached ones, so an interface dispatch on one of
 // this module's types (`Display.to_string(time)`) selects the edited impl.
 //

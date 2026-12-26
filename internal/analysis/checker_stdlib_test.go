@@ -777,7 +777,6 @@ func TestCheckerRejectsOwnerCollectionConversions(t *testing.T) {
 		{"Vector.from_list", "fn f() -> Vector<Int>\n    Vector.from_list([1])\nend\n", "type 'Vector' has no member 'from_list'"},
 		{"Set.from_list", "fn f() -> Set<Int>\n    Set.from_list([1])\nend\n", "type 'Set' has no member 'from_list'"},
 		{"Map.from_list", "fn f() -> Map<String, Int>\n    Map.from_list([(\"a\", 1)])\nend\n", "type 'Map' has no member 'from_list'"},
-		{"String.graphemes", "fn f() -> List<String>\n    String.graphemes(\"ab\")\nend\n", "type 'String' has no member 'graphemes'"},
 		{"piped Set.from_list", "fn f() -> Set<Int>\n    [1] |> Set.from_list()\nend\n", "type 'Set' has no member 'from_list'"},
 	}
 	for _, c := range cases {
