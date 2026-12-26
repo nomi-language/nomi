@@ -310,6 +310,20 @@
 // `compare` and `next`, a source view, an adapter) keeps none, since those
 // calls are the caller's.
 //
+// # A written each_while?
+//
+// The `each_while?` of a named type's `impl Iter` is walked only under a
+// guarded `yield`: once the consumer has answered False, the body's later
+// yields do not reach it and answer False, and the walk answers False. The
+// guard is rt.UserSeq's, which every view of the source runs through. The
+// function itself opens with `guardEachWhile` (iteruser.go), which tests its
+// `yield` with the VM's `vm.yield_guarded?` and, for one that is not
+// guarded, walks its source through that view. So a call by the type's name,
+// a call through a bound and a call of the function as a value are guarded as
+// a pipeline is, and a body that hands its own `yield` on takes the test's
+// other branch, where a tail call stays one. A source the runtime walks
+// itself (a List, a Range, a Set, std's `Seq`) has no such body.
+//
 // # Calls
 //
 // The builder decides nothing about where a call's arguments go, the

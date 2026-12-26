@@ -10060,6 +10060,10 @@ end
   ran out and `False` when a consumer stopped it. This is the whole
   early-termination mechanism: `Iter.take(3)` stops an infinite source by
   refusing a fourth element.
+- An `each_while?` should return as soon as `yield` returns `False`. One that
+  keeps going is cut off: its later calls of `yield` deliver nothing and return
+  `False`, and `each_while?` returns `False` to its caller whatever its body
+  returns. This holds however the function is called.
 - `known_count` is `Some(n)` when the source knows its length without being
   walked, and `None` otherwise. `Iter.count` consults it. `List`, `Vector`,
   `Map`, `Set` and bounded ranges whose element type can count steps
@@ -10187,8 +10191,9 @@ dispatched defaults.
 ### Custom Iters
 
 A type implements `Iter<T>` by writing `each_while?`: walk the structure, pass
-each element to `yield`, and stop as soon as `yield` returns `False`. Every
-`Iter` owner function then works on it.
+each element to `yield`, and stop as soon as `yield` returns `False`. Elements
+yielded after that are not delivered (*The Iter protocol*). Every `Iter` owner
+function then works on it.
 
 ```nomi
 struct Countdown

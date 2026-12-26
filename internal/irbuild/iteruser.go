@@ -43,6 +43,18 @@ import (
 // this call site, while the impl block has already committed to a concrete
 // element, `yield: (Int) -> Bool` for a Tree of Ints.
 //
+// # The guard
+//
+// Nothing holds a written `each_while?` to stopping when `yield` answers
+// False, so rt.UserSeq guards the `yield` it hands out: once the consumer has
+// answered False, a later yield does not reach it, and the walk is one that was
+// stopped. A call that hands `each_while?` a `yield` of its own
+// (`Tree.each_while?(t, f)`, `S.each_while?(s, f)` at a bound, the function
+// read as a value) goes through the same view: the function opens with a test
+// of its `yield`, and walks its source as `Iter.each_while?` does when the
+// `yield` is not a guarded one (guardEachWhile). The guard is in one place, and
+// no call site decides whether it applies.
+//
 // # Where it sits
 //
 // The checker records which impl block a written source's view walks
@@ -201,6 +213,53 @@ func (g *gen) iterUserEachWhile(u userIterImpl, recv kind) (userIterFn, kind, bo
 		return userIterFn{}, kindInvalid, false
 	}
 	return f, yp[0], true
+}
+
+// walkedBy reports whether it is the `each_while?` that walks u's source: the
+// one function a view of the source calls, which guardEachWhile guards. The
+// receivers with a walk of the runtime's own (a Set, a Range, std's Seq) are
+// not named types.
+func (u userIterImpl) walkedBy(it *implItem) bool {
+	return u.d.ifaceKey == stdIfaceImplKey(stdIter) && it.name == "each_while?" && u.d.recv.tag == tagNamed
+}
+
+// irYieldGuardedHost is the VM intrinsic that answers whether a `yield` is
+// one a source's view handed out, which rt.UserSeq guards.
+const irYieldGuardedHost = "vm.yield_guarded?"
+
+// guardEachWhile opens the body sh of u's `each_while?`, declared at fd,
+// with the test that puts every walk of a named source under rt.UserSeq's
+// guard:
+//
+//	if vm.yield_guarded?(yield) then the body
+//	else Iter.each_while?(collection, yield)
+//
+// The `Iter.each_while?` walks the source through its view, as any
+// operation of `Iter` over it does, and the view calls this function again
+// with a guarded `yield`. So a call by the type's name, a call through a
+// bound and a call of the function as a value are the same walk as a
+// pipeline's, and none of them needs to know it. A body that hands its own
+// `yield` on (`each_while?(left, yield)`) hands on a guarded one, so its
+// recursion takes the first branch, and a tail call stays one.
+func (g *gen) guardEachWhile(fd *ast.FuncDef, u userIterImpl, sh *irFuncShell) {
+	each, elem, ok := g.iterUserEachWhile(u, u.d.recv)
+	if !ok {
+		panic("irbuild: guardEachWhile: the checker admitted an `each_while?` of another shape: " + u.d.recv.nomi())
+	}
+	bl := &irScalarBuilder{g: g, sh: sh, f: sh.fn, b: sh.entry, returnKind: kindBool}
+	pos := g.irNodePos(fd)
+	collection, yield := sh.paramTemps[0], sh.paramTemps[1]
+	guarded := ir.NewHostCall(pos, bl.f.NewTemp(), ir.OrdinaryCall, g.irCalleeSym(irYieldGuardedHost, irYieldGuardedHost), yield)
+	bl.b.Append(guarded)
+	bl.side(guarded.Dst(), irScalarSide{k: kindBool})
+	walk, body := sh.fn.NewBlock(pos, "guard yield"), sh.fn.NewBlock(pos, "each_while")
+	bl.b.SetTerm(ir.NewBranch(pos, guarded.Dst(), body.ID(), walk.ID()))
+
+	bl.b = walk
+	view := bl.userView(fd, collection, u.d.recv, &userIterSource{each: each}, elem)
+	bl.resultCopy(fd, bl.iterAppend(fd, ir.IterEachWhile, ir.IterOverSeq, kindBool, view, yield))
+	bl.b.SetTerm(ir.NewReturn(pos, sh.result))
+	sh.entry = body
 }
 
 // userIterImplByBlock is block, the `impl Iter` the checker recorded for a

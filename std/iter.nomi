@@ -205,6 +205,10 @@ end
 /// stopped it early. Every function in this module is built on it, so a type
 /// that implements `each_while?` gets all of them.
 ///
+/// An `each_while?` should return as soon as `yield` returns `False`. One that
+/// keeps going is cut off: its later calls of `yield` deliver nothing and
+/// return `False`, and so does the walk.
+///
 /// `each_while?` reads a value that never changes, so running the same source
 /// twice yields the same elements. A stream's iterators (`Reader.lines`) read
 /// the stream as they run, and do not.

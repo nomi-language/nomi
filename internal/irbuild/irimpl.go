@@ -33,6 +33,9 @@ func (g *gen) irImplLower(d *implDef, it *implItem, params []kind) (kind, bool) 
 	sym := g.irImplSym(it)
 	sig := irFuncSig{result: it.result, decl: fd, name: sym.Name(), origin: irFromImpl}
 	sh := g.irFuncShellWithCallee(fd, sig, params, sym)
+	if u := (userIterImpl{owner: g, d: d}); sh != nil && u.walkedBy(it) {
+		g.guardEachWhile(fd, u, sh)
+	}
 	if it.inherited {
 		prev := g.defaultSelf
 		g.defaultSelf = &irDefaultSelf{iface: d.iface, recv: d.recv, typ: d.recvType}
