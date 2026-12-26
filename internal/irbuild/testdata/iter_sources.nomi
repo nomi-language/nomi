@@ -19,16 +19,16 @@ fn show(m: Option<Int>) -> String
 end
 
 fn main()
-    // --- String as a push source -----------------------------------------------
+    // --- String.graphemes as a push source -------------------------------------
     // Grapheme CLUSTERS, not bytes and not code points: "e" plus U+0301 is one
     // element. A walk over runes prints six here and a walk over bytes seven.
-    io.print("${"héllo" |> Iter.to_list()}")
-    io.print("${"héllo" |> Iter.count()}")
+    io.print("${String.graphemes("héllo") |> Iter.to_list()}")
+    io.print("${String.graphemes("héllo") |> Iter.count()}")
 
-    // A FUSED chain over a String. Three lazy stages compose into one walk, and
+    // A FUSED chain over a String's graphemes. Three lazy stages compose into one walk, and
     // the element type changes on the way through.
     labeled =
-        "abcde"
+        String.graphemes("abcde")
         |> Iter.drop(1)
         |> Iter.with_index()
         |> Iter.map(fn pair ->
@@ -40,7 +40,7 @@ fn main()
     io.print("${labeled}")
 
     // The empty String yields nothing rather than one empty element.
-    io.print("${"" |> Iter.to_list()}")
+    io.print("${String.graphemes("") |> Iter.to_list()}")
 
     // --- Map as a push source --------------------------------------------------
     // Insertion order, which is what a Map's iteration promises.
@@ -75,7 +75,7 @@ fn main()
 
     io.print(
         show(
-            "abc"
+            String.graphemes("abc")
             |> Iter.known_count()
         )
     )

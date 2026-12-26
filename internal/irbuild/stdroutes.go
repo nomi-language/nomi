@@ -159,11 +159,12 @@ const (
 	// as Display's own function (typeQualRoutes).
 	routeScalarText
 	routeDisplay
-	// routeEachWhile is `Bytes.each_while?` and `String.each_while?`, and
-	// routeStringJoin `String.join`: Iter operations over the value's
-	// view (iterCall).
+	// routeEachWhile is `Bytes.each_while?`, and routeStringJoin
+	// `String.join`: Iter operations over the value's view (iterCall).
+	// routeGraphemes is `String.graphemes`, a source with no view.
 	routeEachWhile
 	routeStringJoin
+	routeGraphemes
 	// routeMapErr is `Result.map_err`, routeToResult `Option.to_result`,
 	// and routeWithDefault `Option.with_default` and
 	// `Result.with_default`.
@@ -258,7 +259,7 @@ func stdQualRouteTable() map[stdQualKey]stdRoute {
 		{stdStringType, "to_string"}:    routeScalarText,
 		{stdDisplayType, "to_string"}:   routeDisplay,
 		{stdBytesType, "each_while?"}:   routeEachWhile,
-		{stdStringType, "each_while?"}:  routeEachWhile,
+		{stdStringType, "graphemes"}:    routeGraphemes,
 		{stdStringType, "join"}:         routeStringJoin,
 		{stdResultType, "map_err"}:      routeMapErr,
 		{stdOptionType, "to_result"}:    routeToResult,

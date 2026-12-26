@@ -50,8 +50,8 @@ func TestIRIter_EveryOpHasASpec(t *testing.T) {
 		admits := 0
 		for _, d := range []ir.IterDomain{
 			ir.IterOverNothing, ir.IterOverSeq, ir.IterOverList, ir.IterOverEmptyList,
-			ir.IterOverString, ir.IterOverMap, ir.IterOverSet, ir.IterOverVector,
-			ir.IterOverRange, ir.IterOverBytes, ir.IterOverUserImpl,
+			ir.IterOverMap, ir.IterOverSet, ir.IterOverVector, ir.IterOverRange,
+			ir.IterOverBytes, ir.IterOverUserImpl,
 		} {
 			if op.Admits(d) {
 				admits++
@@ -157,16 +157,17 @@ func TestIRIter_ADomainIsCheckedAgainstTheOperation(t *testing.T) {
 	mustPanic(t, "from over a Seq", func() {
 		ir.NewIter(at, 1, ir.IterFrom, ir.IterOverSeq, 2)
 	})
-	mustPanic(t, "count over a String", func() {
-		ir.NewIter(at, 1, ir.IterCount, ir.IterOverString, 2)
+	mustPanic(t, "count over a Set", func() {
+		ir.NewIter(at, 1, ir.IterCount, ir.IterOverSet, 2)
 	})
 	// THE PLANT: the three operations that DO read a domain must accept the
 	// families std declares an override for, or the four above would pass
 	// against a constructor that rejected every domain.
 	ir.NewIter(at, 1, ir.IterView, ir.IterOverList, 2)
 	ir.NewIter(at, 1, ir.IterCount, ir.IterOverMap, 2)
-	ir.NewIter(at, 1, ir.IterKnownCount, ir.IterOverString, 2)
+	ir.NewIter(at, 1, ir.IterKnownCount, ir.IterOverSet, 2)
 	ir.NewIter(at, 1, ir.IterFrom, ir.IterOverNothing, 2)
+	ir.NewIter(at, 1, ir.IterGraphemes, ir.IterOverNothing, 2)
 }
 
 func TestIRIter_SignalingIsRefusedWhereTheFrontEndHasNoSlot(t *testing.T) {

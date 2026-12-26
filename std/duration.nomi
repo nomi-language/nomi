@@ -503,6 +503,7 @@ fn parts(
     if digits == at then return Err(unexpected(text, at))
 
     unit_end = digits + (String.slice(text, digits, String.length(text))
+    |> String.graphemes()
     |> Iter.take_while(fn m -> not ascii_digit?(m))
     |> Iter.count())
 
@@ -550,6 +551,7 @@ end
 // The index after the run of ASCII digits in `text` that starts at `at`.
 fn digits_end(text: String, at: Int) -> Int
     at + (String.slice(text, at, String.length(text))
+    |> String.graphemes()
     |> Iter.take_while(ascii_digit?)
     |> Iter.count())
 end

@@ -813,7 +813,7 @@ fn f() -> List<String>
         String.join(["a", "b"]),
         Set["a"] |> String.join("-"),
         Vector["a", "b"] |> String.join(),
-        "héllo" |> Iter.map(String.uppercase) |> String.join(),
+        String.graphemes("héllo") |> Iter.map(String.uppercase) |> String.join(),
         1..=3 |> Iter.map(Int.to_string) |> String.join("-"),
     ]
 end
@@ -990,12 +990,12 @@ end
 	expectNoStdlibErrors(t, errs)
 }
 
-// TestStringToListReturnsListString — same pattern, concrete element type: a
-// String iterates by grapheme cluster, so its list is List<String>.
+// TestStringToListReturnsListString — same pattern, concrete element type:
+// String.graphemes is an Iter<String>, so its list is List<String>.
 func TestStringToListReturnsListString(t *testing.T) {
 	_, errs := checkSourceWithStdlib(`
 fn f() -> List<String>
-    Iter.to_list("abc")
+    Iter.to_list(String.graphemes("abc"))
 end
 `)
 	expectNoStdlibErrors(t, errs)

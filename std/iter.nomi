@@ -1,7 +1,6 @@
 //# Lazy iteration over any `Iter<T>`: a `List`, `Vector`, `Set`, `Map`,
-//# `String`, `Bytes` or range, and any type with an `Iter` impl.
-//# Each function here is called as `Iter.map(xs, f)`, or as a stage of a
-//# pipe:
+//# `Bytes` or range, and any type with an `Iter` impl. Each function here is
+//# called as `Iter.map(xs, f)`, or as a stage of a pipe:
 //#
 //# ```nomi
 //# total =
@@ -17,10 +16,12 @@
 //# ## What a source yields
 //#
 //# A `List`, `Vector` or `Set` yields its elements, a `List` and a `Vector`
-//# in order. A `Map<K, V>` yields `(key, value)` pairs in insertion order, a
-//# `String` its grapheme clusters, and a range its values. An `Option` is not
-//# a source: `Option.to_list(x)` is its value as a List of zero or one
-//# elements, and `Iter.filter_map(xs, f)` takes an `f` that returns an
+//# in order. A `Map<K, V>` yields `(key, value)` pairs in insertion order, and
+//# a range its values.
+//#
+//# A `String` is not a source: `String.graphemes(s)` yields its characters.
+//# Nor is an `Option`: `Option.to_list(x)` is its value as a List of zero or
+//# one elements, and `Iter.filter_map(xs, f)` takes an `f` that returns an
 //# `Option` and keeps the `Some` values.
 //#
 //# ## Adapters and terminals
@@ -208,8 +209,9 @@ end
 /// twice yields the same elements. A stream's iterators (`Reader.lines`) read
 /// the stream as they run, and do not.
 ///
-/// `List`, `Vector`, `Set`, `Map`, `String`, `Bytes` and ranges over
-/// `Discrete` values (`Int`, `Codepoint`) implement `Iter`. To implement it
+/// `List`, `Vector`, `Set`, `Map`, `Bytes` and ranges over `Discrete` values
+/// (`Int`, `Codepoint`) implement `Iter`. A `String` does not:
+/// `String.graphemes` is an `Iter` of its characters. To implement it
 /// for a type of your own, walk the structure and stop as soon as `yield`
 /// says to:
 ///
@@ -233,7 +235,7 @@ pub interface Iter<T>
 
     /// `Some(n)` when the source can say how many elements it yields without
     /// walking them, as a `List` or a bounded `Int` range can. `None` when it
-    /// cannot (a filtered chain, a `String`) or never ends (`infinite?`
+    /// cannot (a filtered chain, `String.graphemes`) or never ends (`infinite?`
     /// reports that). `Iter.count` asks it first. `Iter.take(n)` knows its
     /// count when its source does or never ends.
     open fn known_count(_collection: self) -> Option<Int>
@@ -691,7 +693,7 @@ impl Iter<T>
     //! assert Iter.get([10, 20, 30], 1) == Some(20)
     //! assert Iter.get([10, 20, 30], 9) == None
     //! assert Iter.get([10, 20, 30], -1) == None
-    //! assert Iter.get("héllo", 1) == Some("é")
+    //! assert Iter.get(String.graphemes("héllo"), 1) == Some("é")
     //
     pub fn get<T>(source: Iter<T>, index: Int) -> Option<T>
         if index < 0 then
@@ -764,7 +766,7 @@ impl Iter<T>
     /// source.
     //
     //! assert Iter.frequencies(["a", "b", "a"]) == {"a" => 2, "b" => 1}
-    //! assert Iter.frequencies("banana") |> Map.keys() == ["b", "a", "n"]
+    //! assert Iter.frequencies(String.graphemes("banana")) |> Map.keys() == ["b", "a", "n"]
     //! assert Iter.frequencies([3, 1, 3, 3]) |> Map.get(3) == Some(3)
     //!
     //! empty: List<Int> = []
@@ -784,7 +786,7 @@ impl Iter<T>
     //
     //! assert [1, 2, 3] |> Iter.map(fn n -> n * 2) |> Iter.to_list() == [2, 4, 6]
     //! assert Iter.to_list(1..=3) == [1, 2, 3]
-    //! assert Iter.to_list("hey") == ["h", "e", "y"]
+    //! assert Iter.to_list(String.graphemes("hey")) == ["h", "e", "y"]
     //! assert Iter.from(0) |> Iter.take(3) |> Iter.to_list() == [0, 1, 2]
     //
     pub host fn to_list<T>(source: Iter<T>) -> List<T>
@@ -1121,7 +1123,7 @@ impl Iter<T>
     /// is.
     //
     //! assert [1, 1, 2, 2, 1] |> Iter.chunk_equal() |> Iter.to_list() == [[1, 1], [2, 2], [1]]
-    //! assert "aaabcc" |> Iter.chunk_equal() |> Iter.map(Iter.count) |> Iter.to_list() == [3, 1, 2]
+    //! assert ["a", "a", "b"] |> Iter.chunk_equal() |> Iter.map(Iter.count) |> Iter.to_list() == [2, 1]
     //! assert Iter.from(0) |> Iter.chunk_equal() |> Iter.first() == Some([0])
     //
     pub fn chunk_equal<T>(source: Iter<T>) -> Iter<NonEmptyList<T>> where T: Equatable
@@ -1264,7 +1266,7 @@ impl Iter<T>
     //! assert Iter.transpose([[1, 2, 3], [4, 5, 6]]) == [[1, 4], [2, 5], [3, 6]]
     //! assert Iter.transpose([[1, 2, 3], [4], [5, 6]]) == [[1, 4, 5], [2, 6], [3]]
     //! assert Iter.transpose(Vector[Vector[1, 2], Vector[3, 4]]) == [[1, 3], [2, 4]]
-    //! assert Iter.transpose(["ab", "cd"]) == [["a", "c"], ["b", "d"]]
+    //! assert Iter.transpose(Iter.map(["ab", "cd"], String.graphemes)) == [["a", "c"], ["b", "d"]]
     //! assert Iter.transpose([[1], []]) == [[1]]
     //
     pub fn transpose<T>(rows: Iter<Iter<T>>) -> List<NonEmptyList<T>>
@@ -1284,10 +1286,10 @@ impl Iter<T>
     end
 
     /// The number of elements in `source`. A source that stores its size (a
-    /// `List`, `Vector`, `Map`, `Set`, `Option`, or a bounded range whose
-    /// element type can count steps) answers at once, through `known_count`.
-    /// Any other source, such as a `String` or a filtered chain, is walked to
-    /// its end and counted.
+    /// `List`, `Vector`, `Map`, `Set`, or a bounded range whose element type
+    /// can count steps) answers at once, through `known_count`.
+    /// Any other source, such as `String.graphemes` or a filtered chain, is
+    /// walked to its end and counted.
     ///
     /// It traps on an infinite source; limit one with `Iter.take` first.
     /// `Iter.known_count` returns the count only when it is known without a
@@ -1295,7 +1297,7 @@ impl Iter<T>
     //
     //! assert Iter.count([10, 20, 30]) == 3
     //! assert Iter.count([]) == 0
-    //! assert Iter.count("héllo") == 5
+    //! assert Iter.count(String.graphemes("héllo")) == 5
     //! assert 1..=10 |> Iter.filter(fn n -> Int.remainder(n, 3) == 0) |> Iter.count() == 3
     //! assert Iter.from(0) |> Iter.take(5) |> Iter.count() == 5
     //
@@ -1312,7 +1314,7 @@ impl Iter<T>
     /// an infinite one.
     //
     //! assert Iter.count_by([1, 2, 3, 4, 5], fn n -> n > 2) == 3
-    //! assert Iter.count_by("banana", fn text -> text == "a") == 3
+    //! assert Iter.count_by(String.graphemes("banana"), fn text -> text == "a") == 3
     //! assert Iter.count_by([True, False, True], fn yes -> yes) == 2
     //! none: List<Int> = []
     //! assert Iter.count_by(none, fn n -> n > 0) == 0

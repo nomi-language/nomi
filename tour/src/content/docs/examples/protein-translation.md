@@ -35,7 +35,7 @@ end
 /// The amino acids `strand`'s codons stand for, up to its first STOP codon.
 /// Whatever follows a STOP is not read.
 pub fn proteins(strand: String) -> Result<List<AminoAcid>, Error>
-    strand
+    String.graphemes(strand)
     |> Iter.chunks(3)
     |> Iter.map(String.join)
     |> Iter.map(translate)

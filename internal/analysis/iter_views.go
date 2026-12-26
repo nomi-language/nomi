@@ -11,8 +11,8 @@ type IterView struct {
 	// Source is the source's own type.
 	Source Type
 	// Elem is the element the source pushes: a List's, Vector's, Set's or
-	// Range's element, a Map's `(K, V)` pair, a String's grapheme as a
-	// String, a Bytes' Byte, or the element of the type's own `impl Iter`. Nil for a type parameter, whose instances
+	// Range's element, a Map's `(K, V)` pair, a Bytes' Byte, or the element
+	// of the type's own `impl Iter`. Nil for a type parameter, whose instances
 	// each push their own.
 	Elem Type
 	// Domain is which walk the view is.
@@ -27,11 +27,10 @@ type IterView struct {
 type IterViewDomain uint8
 
 const (
-	// IterViewList, IterViewString, IterViewBytes, IterViewRange,
-	// IterViewVector, IterViewSet and IterViewMap are std's built-in
-	// sources, each walked by the machine.
+	// IterViewList, IterViewBytes, IterViewRange, IterViewVector,
+	// IterViewSet and IterViewMap are std's built-in sources, each walked by
+	// the machine.
 	IterViewList IterViewDomain = iota + 1
-	IterViewString
 	IterViewBytes
 	IterViewRange
 	IterViewVector
@@ -82,11 +81,7 @@ func (c *checker) iterViewOf(it *InterfaceType, t Type) *IterView {
 		view.Domain, view.Elem = IterViewMap, &TupleType{Elems: []Type{ty.Key, ty.Val}}
 		return view
 	case *PrimitiveType:
-		switch ty {
-		case TypeString:
-			view.Domain, view.Elem = IterViewString, TypeString
-			return view
-		case TypeBytes:
+		if ty == TypeBytes {
 			view.Domain, view.Elem = IterViewBytes, TypeByte
 			return view
 		}

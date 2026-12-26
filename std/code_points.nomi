@@ -12,9 +12,9 @@ import
     strings.String
 end
 
-//# Unicode scalar values. `String` iterates by grapheme cluster for text
-//# workflows; use `String.to_codepoints` when code needs to inspect the scalar
-//# values that make up a string. An ASCII codepoint is written as a literal,
+//# Unicode scalar values. `String.graphemes` gives a text's characters; use
+//# `String.to_codepoints` when code needs to inspect the scalar values that
+//# make up a string. An ASCII codepoint is written as a literal,
 //# `'a'` or `'\n'`; every other scalar value comes from `Int.to_codepoint`.
 //# The categories and properties the `?` functions report are those of
 //# Unicode 17.0.0.

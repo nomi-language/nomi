@@ -61,7 +61,7 @@ fn read(board: List<String>) -> Map<Point, String>
     board
     |> Iter.with_index()
     |> Iter.flat_map(fn (y, row) ->
-        row |> Iter.with_index() |> Iter.map(fn (x, stone) -> ((x, y), stone))
+        String.graphemes(row) |> Iter.with_index() |> Iter.map(fn (x, stone) -> ((x, y), stone))
     end)
     |> Iter.to_map()
 end

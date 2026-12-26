@@ -91,7 +91,7 @@ end
 //
 pub fn digits(d: Decimal) -> Int
     whole = String.split("${Decimal.abs(d)}", ".") |> NonEmptyList.first()
-    Iter.count(Iter.drop_while(whole, fn c -> c == "0")) + Decimal.scale(d)
+    Iter.count(Iter.drop_while(String.graphemes(whole), fn c -> c == "0")) + Decimal.scale(d)
 end
 
 /// The decimal of at most 15 digits, at `scale`, that x is the float of, if

@@ -47,5 +47,5 @@ test result: ok. 9 passed, 0 failed
 
 - The solution is `String.reverse`, which already reverses by grapheme, so
   the two grapheme-cluster cases pass with no extra work. A hand-written
-  `Iter.reverse(text) |> String.join()` does the same thing and would only
-  restate the stdlib.
+  `Iter.reverse(String.graphemes(text)) |> String.join()` does the same thing
+  and would only restate the stdlib.

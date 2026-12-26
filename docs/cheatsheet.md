@@ -408,11 +408,11 @@ test result: ok. 1 passed, 0 failed
 - `x |> f(a)` is `f(x, a)`. Chained calls are written as a pipe, where `dbg`
   is only a stage: `|> dbg`.
 - Every collection is an `Iter`, and the algorithms are `Iter`'s functions:
-  `Iter.map`, `Iter.filter`, `Iter.reduce`, `Iter.sort`. There is no
-  `List.map`. One container's own operations stay on its type:
-  `List.first`, `Map.get`, `Set.union`.
+  `Iter.map`, `Iter.filter`, `Iter.reduce`, `Iter.count`. There is no `List.map`.
+  One container's own stay on its type: `List.first`, `Map.get`, `Set.union`. A
+  `String` is no `Iter`: walk `String.graphemes(s)`. Nor is an `Option`.
 - Adapters are lazy. `Iter.to_list`, `to_vector`, `to_set`, `to_map` and
-  `String.join` collect. `Iter.filter_map(xs, f)` keeps the `Some`s.
+  `String.join` collect. `Iter.filter_map` keeps `Some`s.
 - A fold's starting value comes before its callback:
   `Iter.reduce(xs, 0, fn acc, x -> acc + x)`. So do `Iter.scan`,
   `Iter.map_reduce` and `Iter.loop`.
@@ -422,7 +422,7 @@ test result: ok. 1 passed, 0 failed
   calls run in constant stack), or `Iter.loop(start, fn state -> ...)` with
   `break`.
 - A type is iterable through an `impl Iter` whose `each_while?` hands out its
-  elements. An `Option` is no `Iter`: write `Option.to_list(x)`.
+  elements.
 
 ```nomi-run
 test "iteration and pipes"

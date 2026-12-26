@@ -432,24 +432,29 @@ func stdOnlyInterface(iface string) bool {
 	return ok
 }
 
-// insteadOfImpl is what to write where a std type, by origin and name, has
-// no impl of a std interface on purpose: a type whose text is for a reader
-// in a locale has no `Display`, and an `Option` is no `Iter`.
-var insteadOfImpl = map[string]string{
-	"Display for std/phrase.Phrase": "a `Phrase` is formatted for a reader: `Phrase.format(m, locale)`",
-	"Display for std/phrase.Noun":   "a `Noun` is formatted for a reader: `Localize.localize(noun, locale)`",
-	"Iter for std/option.Option":    "unwrap the Option first, or write `Option.to_list(x)` for zero or one elements",
+// lackedImpl names an interface a type lacks, the type by its origin and
+// name.
+type lackedImpl struct{ iface, origin, typeName string }
+
+// insteadOfImpl is the help for a std type that lacks a std interface on
+// purpose: the calls that do what the impl would. A Phrase's or a Noun's text
+// is for a reader in a locale, a String has no one unit to be walked by, and an
+// Option walked as zero or one elements would hide one nobody unwrapped.
+var insteadOfImpl = map[lackedImpl]string{
+	{"Display", "std/phrase", "Phrase"}:  "a `Phrase` is formatted for a reader: `Phrase.format(m, locale)`",
+	{"Display", "std/phrase", "Noun"}:    "a `Noun` is formatted for a reader: `Localize.localize(noun, locale)`",
+	{"Iter", OriginUnresolved, "String"}: "a String is walked by `String.graphemes(s)`, `String.to_codepoints(s)` or `String.to_bytes(s)`",
+	{"Iter", "std/option", "Option"}:     "unwrap the Option first, or write `Option.to_list(x)` for zero or one elements",
 }
 
 // foreignTypeHelp is the help for typeName, a type of origin that another
 // package declares, which has no impl of iface, an interface this package
 // does not declare either: only owner could write the impl (implWriters). A
-// std type that has none on purpose says what to write instead
-// (insteadOfImpl); any other gets ownerOnlyHelp's.
+// type in insteadOfImpl gets its help there; any other gets ownerOnlyHelp's.
 func foreignTypeHelp(owner, iface, typeName, origin string, implementers []string) string {
 	name, _, _ := strings.Cut(typeName, "<")
-	if instead, ok := insteadOfImpl[iface+" for "+origin+"."+name]; ok {
-		return instead
+	if help, ok := insteadOfImpl[lackedImpl{iface, origin, name}]; ok {
+		return help
 	}
 	return ownerOnlyHelp(owner, typeName, iface, implementers)
 }
@@ -572,6 +577,14 @@ func (c *checker) boundHelp(concrete Type, bound *InterfaceType) string {
 	}
 	if help, ok := c.subtypeReadByKindHelp(concrete, bound); ok {
 		return help
+	}
+	if base := resolveTypeVar(SubtypeBase(resolveTypeVar(concrete))); base != resolveTypeVar(concrete) {
+		// A subtype's value is its base's, so what does the job for the base
+		// does it for the subtype.
+		origin, _ := nominalOrigin(base)
+		if help, ok := insteadOfImpl[lackedImpl{bound.Name, origin, concreteTypeName(base)}]; ok {
+			return help
+		}
 	}
 	show := c.boundTypeText(concrete, bound)
 	name := show(concrete)

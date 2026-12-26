@@ -225,7 +225,7 @@ fn unquote(name: String) -> String
             name
 
         Some(quoted) ->
-            (out, _) = Iter.reduce(quoted, ("", False), fn (out, escaped), g ->
+            (out, _) = Iter.reduce(String.graphemes(quoted), ("", False), fn (out, escaped), g ->
                 if escaped then
                     ("${out}${g}", False)
                 else if g == "\\" then
@@ -285,7 +285,7 @@ fn local_problem(local: String) -> Result<Unit, String>
     else if Iter.any_match?(String.split(local, "."), fn atom -> atom == "") then
         Err("the part before the @ starts or ends with a dot, or has two together")
     else
-        case Iter.find(local, fn g -> not (g == "." or atext?(g)))
+        case Iter.find(String.graphemes(local), fn g -> not (g == "." or atext?(g)))
             Some(g) -> Err("the part before the @ holds ${String.to_literal(g)}")
             None    -> Ok(Unit)
         end
@@ -304,7 +304,9 @@ fn domain_problem(domain: String) -> Result<Unit, String>
         else if String.starts_with?(label, "-") or String.ends_with?(label, "-") then
             Some("a domain label starts or ends with a hyphen")
         else
-            Iter.find(label, fn g -> not (g == "-" or letter_or_digit?(code_of(g))))
+            Iter.find(String.graphemes(label), fn g ->
+                not (g == "-" or letter_or_digit?(code_of(g)))
+            end)
             |> Option.map(fn g -> "the domain holds ${String.to_literal(g)}")
         end
     end)
@@ -797,14 +799,14 @@ end
 fn check_header(name: String, value: String) -> Result<Unit, Error>
     if name == "" then
         invalid("a header has an empty name")
-    else if Iter.any_match?(name, fn g ->
+    else if Iter.any_match?(String.graphemes(name), fn g ->
         c = code_of(g)
         c < 33 or c > 126 or g == ":"
     end) then
         invalid("the header name ${String.to_literal(name)} holds a character a name cannot")
     else if Iter.contains?(reserved_headers(), String.lowercase(name)) then
         invalid("the header ${name} is written from the message's fields, not its headers")
-    else if Iter.any_match?(value, control?) then
+    else if Iter.any_match?(String.graphemes(value), control?) then
         invalid("the ${name} header's value holds a line break or another control character")
     else
         Ok(Unit)
@@ -835,7 +837,7 @@ fn check_attachment(attachment: Attachment) -> Result<Unit, Error>
         )
     end
 
-    if Iter.any_match?(name, control?) then
+    if Iter.any_match?(String.graphemes(name), control?) then
         return invalid(
             "the attachment filename ${String.to_literal(name)} holds a control character"
         )
@@ -844,8 +846,8 @@ fn check_attachment(attachment: Attachment) -> Result<Unit, Error>
     case String.split(attachment.content_type, "/")
         [kind, sub] when kind != ""
             and sub != ""
-            and Iter.all_match?(kind, token_char?)
-            and Iter.all_match?(sub, token_char?) ->
+            and Iter.all_match?(String.graphemes(kind), token_char?)
+            and Iter.all_match?(String.graphemes(sub), token_char?) ->
             Ok(Unit)
 
         _ ->
@@ -988,7 +990,7 @@ fn attachment_part(attachment: Attachment) -> (List<String>, String)
     name = attachment.filename
 
     (type_line, disposition) =
-        if Iter.all_match?(name, fn g ->
+        if Iter.all_match?(String.graphemes(name), fn g ->
             c = code_of(g)
             c >= 32 and c <= 126 and g != "\"" and g != "\\"
         end) then
@@ -1009,6 +1011,7 @@ end
 // RFC 2231's attr-char kept, every other byte as %XX.
 fn percent_encode(text: String) -> String
     text
+    |> String.graphemes()
     |> Iter.flat_map(fn g ->
         if letter_or_digit?(code_of(g)) or String.contains?("!#$&+-.^_`|~", g) then
             [g]
@@ -1048,6 +1051,7 @@ end
 
 fn base64_lines(data: Bytes) -> String
     base64.encode(data)
+    |> String.graphemes()
     |> Iter.chunks(76)
     |> Iter.map(String.join)
     |> String.join("\r\n")
@@ -1068,7 +1072,7 @@ end
 // Printable ASCII with no `=?` (which a reader would take for an encoded
 // word) and no word too long to fold.
 fn plain?(text: String) -> Bool
-    Iter.all_match?(text, fn g ->
+    Iter.all_match?(String.graphemes(text), fn g ->
         c = code_of(g)
         c >= 32 and c <= 126
     end) and not String.contains?(text, "=?") and Iter.all_match?(String.split(
@@ -1084,7 +1088,7 @@ end
 //! assert encoded_words("Grüße") == ["=?utf-8?b?R3LDvMOfZQ==?="]
 //
 pub fn encoded_words(text: String) -> List<String>
-    (done, last) = Iter.reduce(text, ([], ""), fn (done, current), g ->
+    (done, last) = Iter.reduce(String.graphemes(text), ([], ""), fn (done, current), g ->
         if current != "" and byte_length(current) + byte_length(g) > 39 then
             (List.concat(done, [current]), g)
         else
@@ -1128,7 +1132,7 @@ fn mailbox(address: Address) -> String
             ""
         else if String.trim(name) == name
             and not String.contains?(name, "  ")
-            and Iter.all_match?(name, fn g -> g == " " or atext?(g)) then
+            and Iter.all_match?(String.graphemes(name), fn g -> g == " " or atext?(g)) then
             name
         else if plain?(name) then
             "\"${String.replace(String.replace(name, "\\", "\\\\"), "\"", "\\\"")}\""

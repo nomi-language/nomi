@@ -2,7 +2,7 @@ package irbuild
 
 import "testing"
 
-// A Range, a String, Bytes and a type's own `impl Iter` entering an
+// A Range, Bytes and a type's own `impl Iter` entering an
 // `Iter<Display>` are viewed at their own element, each element already
 // the interface's value: a parameter, an annotated binding.
 func TestIRViewEntersAnInterfaceIter_Runs(t *testing.T) {
@@ -35,7 +35,7 @@ fn main()
     io.inspect(show(1..3))
     xs: Iter<Display> = 1..=2
     io.inspect(Iter.count(xs))
-    io.inspect(show("ab"))
+    io.inspect(show(String.graphemes("ab")))
     io.inspect(show(Bytes.from_list([])))
     io.inspect(show(Countdown{from: 2}))
 end
@@ -70,7 +70,7 @@ end
 }
 
 // A Set whose elements are an interface's values enters an `Iter` of that
-// interface as a Vector, a List, a Map, a Range and a String do
+// interface as a Vector, a List, a Map and a Range do
 // (viewAs asks one question for every domain): as an argument, a named
 // argument, a struct field, a function value's result, a lambda's result and
 // an element of a list of sources.
@@ -138,7 +138,7 @@ fn main()
     io.print(show([1, 2]))
     io.print(show(1..3))
     io.print(show({1 => 2}))
-    io.print(show("ab"))
+    io.print(show(String.graphemes("ab")))
     io.print(show(Set["a", "b"]))
     io.print(names(Vector[P{n: 3}]))
     io.print(names([P{n: 4}]))
@@ -213,7 +213,8 @@ end
 // A source below the top of a type enters an `Iter` there as one at the top
 // does, its walk read from its kind: a generic struct's field, a tuple's
 // part, an Option's payload, a Map's value and the error of a `?`, for a
-// Vector, a Set, a List, a String, a Range and a type's own `impl Iter`.
+// Vector, a Set, a List, a Range, an `Iter` of a String's graphemes and a
+// type's own `impl Iter`.
 func TestIRViewBelowTheTopOfAType_Runs(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
@@ -267,7 +268,7 @@ fn r(c: Bool) -> Result<Int, Iter<Display>>
 end
 
 fn rs() -> Result<Int, Iter<Display>>
-    e: Result<Int, String> = Err("ab")
+    e: Result<Int, Iter<String>> = Err(String.graphemes("ab"))
     n = try e
     Ok(n)
 end
@@ -298,7 +299,7 @@ fn main()
     io.print(open(bs))
     bl = Box{v: [5, 6]}
     io.print(open(bl))
-    bstr = Box{v: "ab"}
+    bstr = Box{v: String.graphemes("ab")}
     io.print(open(bstr))
     br = Box{v: 1..3}
     io.print(open(br))

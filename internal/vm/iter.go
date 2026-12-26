@@ -52,6 +52,14 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 		fr.write(n.Dst(), rt.SeqRepeat(src))
 		return nil
 	}
+	if n.Op() == ir.IterGraphemes {
+		text, ok := src.(string)
+		if !ok {
+			return fmt.Errorf("vm: String.graphemes reads %T, not a string", src)
+		}
+		fr.write(n.Dst(), rt.SeqGraphemes(text))
+		return nil
+	}
 	if n.Op() == ir.IterIterate {
 		f, err := iterCallback(fr, n, 1, 1)
 		if err != nil {
@@ -151,14 +159,6 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 				return fmt.Errorf("vm: byte iteration reads %T, not Bytes", src)
 			}
 			fr.write(n.Dst(), sourceView(rt.SeqMap(rt.BytesSeq(data), func(_ *rt.Frame, b rt.Byte) any { return b }), src, nil))
-			return nil
-		}
-		if n.Over() == ir.IterOverString {
-			text, ok := src.(string)
-			if !ok {
-				return fmt.Errorf("vm: string iteration reads %T, not a string", src)
-			}
-			fr.write(n.Dst(), sourceView(rt.SeqMap(rt.StringSeq(text), func(_ *rt.Frame, cluster string) any { return cluster }), src, nil))
 			return nil
 		}
 		if n.Over() != ir.IterOverList {
@@ -984,12 +984,6 @@ func knownCount(fr *frame, n *ir.Iter, src any) error {
 			return fmt.Errorf("vm: list known_count reads %T, not a list", src)
 		}
 		got = rt.ListCellKnownCount[any](xs)
-	case ir.IterOverString:
-		text, ok := src.(string)
-		if !ok {
-			return fmt.Errorf("vm: string known_count reads %T, not a String", src)
-		}
-		got = rt.StringKnownCount(text)
 	case ir.IterOverVector:
 		v, ok := src.(rt.Vector[any])
 		if !ok {

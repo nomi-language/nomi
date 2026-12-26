@@ -1287,16 +1287,18 @@ Bytes` concatenates.
 Taught in [Scalars & Strings](/scalars-and-strings/#text-model).
 
 A `String` is UTF-8 text, always. It is a sequence of graphemes, the
-characters a reader sees: `String.length` counts graphemes, and a `String`
-iterates by grapheme. Its bytes and codepoints are reached through
-`String.to_bytes` and `String.to_codepoints`.
+characters a reader sees, and `String.length` counts them. A `String` is not
+an `Iter` (§13 *The Iter protocol*): a walk over one names its unit.
+`String.graphemes` is an `Iter<String>` of its graphemes,
+`String.to_codepoints` a list of its codepoints and `String.to_bytes` its
+bytes.
 
 ```nomi
 fn main()
-    dbg String.length("café")               // 4
-    dbg Iter.to_list("café")                // ["c", "a", "f", "é"]
-    dbg String.length("👨‍👩‍👧")                 // 1
-    dbg Iter.count(String.to_bytes("café")) // 5
+    dbg String.length("café")                  // 4
+    dbg Iter.to_list(String.graphemes("café")) // ["c", "a", "f", "é"]
+    dbg String.length("👨‍👩‍👧")                    // 1
+    dbg Iter.count(String.to_bytes("café"))    // 5
 end
 ```
 
@@ -10070,12 +10072,16 @@ end
   field, a tuple or record part, a payload, a list element and a closure can
   hold one. Holding it runs nothing, and each consumer runs it from its start.
 - Any source stands where an `Iter<T>` is expected (a `List`, `Vector`, `Set`,
-  `Map`, `String`, `Bytes`, range, or a type with an `impl Iter`) and keeps its
-  own `known_count` there.
+  `Map`, `Bytes`, range, or a type with an `impl Iter`) and keeps its own
+  `known_count` there.
 
-`Map<K, V>` is an `Iter<(K, V)>`, and `String` an `Iter<String>` of grapheme
-clusters. A range is an `Iter` when its element type is `Discrete` (§3 *Range
-literals*). What each std source yields is in [std::iter](/reference/iter/).
+`Map<K, V>` is an `Iter<(K, V)>`. A range is an `Iter` when its element type is
+`Discrete` (§3 *Range literals*). What each std source yields is in
+[std::iter](/reference/iter/).
+
+A `String` is not an `Iter`, so `Iter.count("abc")` and a `String` passed for
+an `Iter<String>` are type errors, whose help is ``a String is walked by
+`String.graphemes(s)`, `String.to_codepoints(s)` or `String.to_bytes(s)` ``.
 
 An `Option` is not an `Iter`, so an `Option<List<T>>` nobody unwrapped is never
 walked as a collection of one: `Iter.count(Some([1, 2, 3]))` is a type error.

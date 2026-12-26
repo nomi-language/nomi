@@ -21,7 +21,7 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 pub fn count(lines: List<String>) -> Int
     grid =
         lines
-        |> Iter.map(Iter.to_vector)
+        |> Iter.map(fn line -> Iter.to_vector(String.graphemes(line)))
         |> Iter.to_vector()
 
     corners =

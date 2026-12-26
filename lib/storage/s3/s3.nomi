@@ -787,6 +787,7 @@ fn uri_encode(text: String, keep_slash: Bool = False) -> String
     unreserved = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.~"
 
     text
+    |> String.graphemes()
     |> Iter.map(fn c ->
         if String.length(c) == 1 and String.contains?(unreserved, c) or keep_slash and c == "/" then
             c

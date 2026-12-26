@@ -16,8 +16,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 /// The sum of the letter values in `word`, in either case. Anything that is
 /// not a Latin letter scores nothing.
 pub fn score(word: String) -> Int
-    word
-    |> String.fold_case()
+    String.fold_case(word)
+    |> String.graphemes()
     |> Iter.map(letter_value)
     |> Iter.sum()
 end

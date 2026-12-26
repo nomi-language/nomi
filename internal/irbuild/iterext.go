@@ -17,19 +17,16 @@ import (
 // Two refusal keys meet here and are distinct: `unlowered Iter function` names
 // an `Iter.X` with no lowering, and `Iter over an unlowered source` names a
 // source whose `each_while?` has no walk the VM can run.
-// `13-iterators-and-pipes/string_iterators_test.nomi` exercises both, and
-// neither implies the other.
+// Neither implies the other.
 //
 // # `known_count` is answered from the static kind
 //
 // `Iter.count` already resolves the `known_count` protocol at compile time from
 // the source's kind rather than at run time through dispatch. `known_count`
 // itself does the same, and the two must agree — a List answers `Some(n)`
-// from its cached length in both, a Map from its stored size, and a String and
-// a lazy `Seq` decline. `String` declining is the load-bearing one: a grapheme
-// cluster count is inherently O(n), so `known_count` on text is `None` and the
-// O(1) spelling is `String.length`. Making it countable would be a wrong answer
-// (bytes are not clusters) or a silent O(n) behind a name that promises O(1).
+// from its cached length in both, a Map from its stored size, and a lazy `Seq`
+// declines. `String.graphemes` is such a `Seq`: counting grapheme clusters
+// walks the text, which `known_count` promises not to do.
 
 // --- sources -----------------------------------------------------------------
 

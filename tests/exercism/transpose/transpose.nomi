@@ -5,8 +5,8 @@
 /// with spaces on the right first, so a character never moves left; nothing
 /// pads past the last line that reaches a column.
 pub fn transpose(lines: List<String>) -> List<String>
-    lines
-    |> padded()
+    padded(lines)
+    |> Iter.map(String.graphemes)
     |> Iter.transpose()
     |> Iter.map(String.join)
     |> Iter.to_list()

@@ -17,12 +17,12 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 /// Letter case does not matter, and a word is not an anagram of itself.
 pub fn find(subject: String, candidates: List<String>) -> List<String>
     subject = String.fold_case(subject)
-    letters = Iter.sort(subject)
+    letters = Iter.sort(String.graphemes(subject))
 
     candidates
     |> Iter.filter(fn candidate ->
         candidate = String.fold_case(candidate)
-        candidate != subject and Iter.sort(candidate) == letters
+        candidate != subject and Iter.sort(String.graphemes(candidate)) == letters
     end)
     |> Iter.to_list()
 end
@@ -103,7 +103,7 @@ test result: ok. 18 passed, 0 failed
 
 ## How it's written
 
-- The anagram key is `Iter.sort(word)`: a `String` iterates by grapheme, so sorting it gives a `List<String>` to compare, with no codepoint conversion.
+- The anagram key is `Iter.sort(String.graphemes(word))`: the word's characters, sorted, are a `List<String>` to compare, with no codepoint conversion.
 - Case is ignored with `String.fold_case` on both sides, once for the subject and once per candidate. Folding is Unicode's caseless matching, which `String.lowercase` only approximates: the two Greek sigmas `ς` and `σ` fold to one letter and lower-case to two.
 - All 18 current cases are one `subtests` table, since every row is the same call and comparison. The four cases that newer ones reimplement are left out.
 - Each row carries its canonical description as its first column and is named by it (`subtests cases, (description, subject, candidates, expected), description`), so a failing row reports under its description.

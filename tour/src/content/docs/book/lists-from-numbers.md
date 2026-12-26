@@ -4995,7 +4995,7 @@ end
 
 A range is not a list, and `Iter.map` took it all the same. The `Iter`
 functions take anything that holds items one after another. The program
-below hands them a range, a text and a set. A set is what `input.keys`
+below hands them a range, the letters of a text and a set. A set is what `input.keys`
 is in [chapter 16](/book/a-small-game/): a group of values with no order,
 where no value is there twice.
 
@@ -5004,28 +5004,29 @@ fn main()
     held = Set["left", "up"]
 
     dbg Iter.count(1..=15)
-    dbg Iter.count("crabs")
+    dbg Iter.count(String.graphemes("crabs"))
     dbg Iter.count(held)
-    dbg Iter.to_list("abc")
+    dbg Iter.to_list(String.graphemes("abc"))
     dbg Iter.to_set([1, 2, 2])
 end
 ```
 <!-- expect
 dbg line 4: Iter.count(1..=15) = 15
-dbg line 5: Iter.count("crabs") = 5
+dbg line 5: Iter.count(String.graphemes("crabs")) = 5
 dbg line 6: Iter.count(held) = 2
-dbg line 7: Iter.to_list("abc") = ["a", "b", "c"]
+dbg line 7: Iter.to_list(String.graphemes("abc")) = ["a", "b", "c"]
 dbg line 8: Iter.to_set([1, 2, 2]) = Set[1, 2]
 -->
 
 - `Iter.count(1..=15)` is 15. Both ends of the range are in it.
-- The items of a text are its letters, so `Iter.count("crabs")` is 5.
+- A text is one item. `String.graphemes("crabs")` gives its letters, and
+  there are 5.
 - `held` is a set of two texts, so its count is 2.
-- `Iter.to_list("abc")` collects the letters of a text into a list.
+- `Iter.to_list` collects the letters of `"abc"` into a list.
 - `Iter.to_set` collects into a set, where `Iter.to_list` collects into a
   list. The list has 2 twice, and the set holds it once.
 
-`Iter.map` and `Iter.filter` take a list, a range, a text or a set, and
+`Iter.map` and `Iter.filter` take a list, a range or a set, and
 hand on items one at a time without collecting them. `[..` collects them
 into a list, and so does `Iter.to_list()` at the end of a pipeline.
 
@@ -5303,7 +5304,7 @@ Restore
 - A range that ends before it starts, such as `1..=0`, holds nothing.
 - An `if` with `else if` asks one question after another, and the first
   `True` picks the value.
-- The `Iter` functions take a list, a range, a text and a set. `[..` or
+- The `Iter` functions take a list, a range and a set. `[..` or
   `Iter.to_list()` collects what they hand on into a list, and
   `Iter.to_set()` into a set.
 

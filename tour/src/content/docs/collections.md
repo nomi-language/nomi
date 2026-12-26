@@ -26,8 +26,8 @@ what lets you chain calls with pipes.
 ## Iter
 
 Every collection is an [`Iter`](/reference/iter/#interface-iter): something you
-can walk through one value at a time. So is a range of whole numbers or
-codepoints, and so is a `String`, which gives one character at a time.
+can walk through one value at a time. So is a range of whole numbers or codepoints.
+`String.graphemes(text)` gives an `Iter` of a `String`'s characters.
 
 The general operations live on `Iter` and work on all of them: `Iter.map`,
 `Iter.filter`, `Iter.take`, `Iter.reduce`, `Iter.sum`, `Iter.count`,

@@ -299,16 +299,16 @@ Nomi looks at text at four levels:
 Most string functions count graphemes. [`String.length`](/reference/strings/#stringlength),
 [`String.slice`](/reference/strings/#stringslice) and
 [`String.reverse`](/reference/strings/#stringreverse) work in characters as
-a reader sees them, not in bytes. Iterating over a `String` also gives its
-graphemes, so `Iter.to_list("café")` is a list of four strings.
+a reader sees them, not in bytes.
 
-[`String.to_codepoints`](/reference/strings/#stringto_codepoints) gives the
-code points instead:
+A `String` is not an `Iter`, so walking one says by what unit.
+[`String.graphemes`](/reference/strings/#stringgraphemes) gives its characters and
+[`String.to_codepoints`](/reference/strings/#stringto_codepoints) its code points:
 
 ```nomi-run
 fn main()
     dbg String.length("café")
-    dbg Iter.to_list("café")
+    dbg Iter.to_list(String.graphemes("café"))
 
     "café"
     |> String.to_codepoints()
@@ -319,7 +319,7 @@ end
 ```
 <!-- expect
 dbg line 2: String.length("café") = 4
-dbg line 3: Iter.to_list("café") = ["c", "a", "f", "é"]
+dbg line 3: Iter.to_list(String.graphemes("café")) = ["c", "a", "f", "é"]
 dbg line 9:
   "café"
   |> String.to_codepoints()
