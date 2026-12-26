@@ -9,7 +9,7 @@ import (
 
 // A source at an `Iter<T>` position is viewed as the sequence the callee
 // walks (spec §13 *The Iter protocol*). Which walk the view is (a List's,
-// a String's, a Range's, a type's own `impl Iter`, ...) is the checker's
+// a Bytes', a Range's, a type's own `impl Iter`, ...) is the checker's
 // record of the source expression (analysis.FileAnalysis.IterViews), read
 // here. The record is what chooses among a type's own `impl Iter` blocks;
 // a source without one is read from its kind (viewSourceOfKind), which
@@ -22,7 +22,7 @@ import (
 // top of the expression's type (a field of a `Box<Vector<Int>>` entering a
 // `Box<Iter<Display>>`, the error of a `try`); a spread's part; and the
 // receiver of a call its own type names (`Range.each_while?`,
-// `String.each_while?`).
+// `Bytes.each_while?`).
 
 // viewSeq is the domain of a source that is a sequence already: a value
 // of type `Iter<T>`, which has no view of its own.
@@ -107,8 +107,6 @@ func (bl *irScalarBuilder) viewSourceIn(dom analysis.IterViewDomain, impl *ast.I
 		if sk.tag == tagList && sk.comp != nil && len(sk.comp.parts) == 1 {
 			vs.elem, ok = sk.comp.parts[0], true
 		}
-	case analysis.IterViewString:
-		vs.elem, ok = kindString, sk == kindString
 	case analysis.IterViewBytes:
 		vs.elem, ok = irByteKind(), sk == irBytesKind()
 	case analysis.IterViewRange:
@@ -149,8 +147,6 @@ func (bl *irScalarBuilder) viewSourceOfKind(sk kind) (viewSource, bool) {
 	switch {
 	case sk.tag == tagList:
 		dom = analysis.IterViewList
-	case sk == kindString:
-		dom = analysis.IterViewString
 	case sk == irBytesKind():
 		dom = analysis.IterViewBytes
 	case sk.tag == tagMap:
@@ -199,7 +195,7 @@ func (bl *irScalarBuilder) seqView(at ast.Node, src ir.Temp, sk, elem kind) (ir.
 // viewAs views src, a value of kind sk walked as vs, as an `Iter<elem>`.
 // Whether the source's own elements are elem's already is one test for
 // every domain: `it: Iter<Shape> = [circle]` for an interface Shape,
-// `show(1..3)`, `show("ab")`, `show(a_set)` or `count({1 => 2})` into an
+// `show(1..3)`, `show(a_set)` or `count({1 => 2})` into an
 // `Iter<Display>` walk the source as it is, since an existential is the
 // concrete value. A source whose element is not elem but becomes it (`it:
 // Iter<Shape> = [circle]` for `enum Shape { embeds Circle }`) is viewed at
@@ -257,8 +253,6 @@ func (bl *irScalarBuilder) viewOwn(at ast.Node, src ir.Temp, sk kind, vs viewSou
 	switch vs.dom {
 	case analysis.IterViewList:
 		return view(ir.IterOverList, src)
-	case analysis.IterViewString:
-		return view(ir.IterOverString, src)
 	case analysis.IterViewBytes:
 		return view(ir.IterOverBytes, src)
 	case analysis.IterViewVector:

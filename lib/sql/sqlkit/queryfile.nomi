@@ -325,7 +325,7 @@ end
 // The query an annotation starts, with no doc and no SQL yet. `rest` is
 // the line after `-- query:`.
 fn annotation(path: String, number: Int, line: String, rest: String) -> Result<Query, Problem>
-    chars = Iter.to_vector(line)
+    chars = Iter.to_vector(String.graphemes(line))
     first = String.length(line) - String.length(rest)
     start = skip_spaces(chars, first)
     name_end = skip_while(chars, start, name_char?)
@@ -523,9 +523,13 @@ fn space?(c: String) -> Bool
 end
 
 fn trim_start(s: String) -> String
-    s |> Iter.drop_while(space?) |> String.join()
+    s |> String.graphemes() |> Iter.drop_while(space?) |> String.join()
 end
 
 fn trim_end(s: String) -> String
-    s |> Iter.reverse() |> Iter.drop_while(space?) |> Iter.reverse() |> String.join()
+    String.graphemes(s)
+    |> Iter.reverse()
+    |> Iter.drop_while(space?)
+    |> Iter.reverse()
+    |> String.join()
 end

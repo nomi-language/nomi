@@ -247,9 +247,10 @@ end
 	}
 }
 
-// `Bytes.each_while?` and `String.each_while?` called by their type run on the
-// VM's byte and grapheme views: each yields until the callback answers False,
-// and answers False when stopped and True when the source ran out.
+// `Bytes.each_while?` called by its type runs on the VM's byte view, and
+// `Iter.each_while?` over `String.graphemes`: each yields until the callback
+// answers False, and answers False when stopped and True when the source ran
+// out.
 func TestRunCommand_EachWhileRunsDirectly(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
@@ -265,16 +266,46 @@ fn main()
   end)
   io.print(stopped)
   io.print(Bytes.each_while?(b, fn _x -> True))
-  graphemes = String.each_while?("héllo", fn g ->
+  graphemes = Iter.each_while?(String.graphemes("héllo"), fn g ->
     io.print(g)
     g != "l"
   end)
   io.print(graphemes)
-  io.print(String.each_while?("ab", fn _g -> True))
+  io.print(Iter.each_while?(String.graphemes("ab"), fn _g -> True))
 end
 `)
 	out, err := runNomi(t, t.TempDir(), "run", entry)
 	want := "97\n98\nFalse\nTrue\nh\né\nl\nFalse\nTrue\n"
+	if err != nil || out != want {
+		t.Fatalf("nomi run: %v\ngot:\n%s\nwant:\n%s", err, out, want)
+	}
+}
+
+// `String.graphemes` is an iterator source of its own: named as a function
+// value it is the same source, a run of it starts from the String's start, and
+// it says neither its count nor that it never ends.
+func TestRunCommand_StringGraphemesIsASource(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; -short")
+	}
+	entry := filepath.Join(t.TempDir(), "main.nomi")
+	mustWrite(t, entry, `import std::io
+
+fn main()
+    g = String.graphemes("héllo")
+    io.print("${Iter.count(g)} ${Iter.count(g)}")
+    io.print(Iter.take(g, 2) |> Iter.to_list())
+    io.print("${Iter.known_count(g)} ${Iter.infinite?(g)}")
+    io.inspect(g)
+    f = String.graphemes
+    io.print(f("ab") |> String.join("-"))
+    io.print(Iter.flat_map(["ab", "cd"], String.graphemes) |> String.join("-"))
+    name: NonEmptyString = "e\u{301}a"
+    io.print(String.graphemes(name) |> Iter.count())
+end
+`)
+	out, err := runNomi(t, t.TempDir(), "run", entry)
+	want := "5 5\n[h, é]\nNone False\n<iter>\na-b\na-b-c-d\n2\n"
 	if err != nil || out != want {
 		t.Fatalf("nomi run: %v\ngot:\n%s\nwant:\n%s", err, out, want)
 	}

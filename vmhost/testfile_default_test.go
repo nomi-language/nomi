@@ -20,7 +20,7 @@ func TestTestFile_LeavesAnInternalFunctionsDefaultOut(t *testing.T) {
 	files := map[string]string{
 		"nomi.toml": "[package]\nname = \"gap\"\n",
 		"gap.nomi": `fn enc(text: String, keep: Bool = False) -> String
-    text |> Iter.map(fn c -> if keep and c == "/" then c else "x") |> String.join("")
+    text |> String.graphemes() |> Iter.map(fn c -> if keep and c == "/" then c else "x") |> String.join("")
 end
 
 pub fn use_it() -> String

@@ -48,7 +48,7 @@ import "math"
 // mapped or filtered sequence is `None`, and such a `Seq` has no Src and no
 // Count.
 //
-// A view is different. A List, Map, Set, Vector, String, Bytes, Range or a
+// A view is different. A List, Map, Set, Vector, Bytes, Range or a
 // value whose own type implements `Iter` becomes a `Seq` where it enters a
 // declared `Iter<T>` position (a parameter, a field, a payload): an `Iter<T>`
 // holding that source is still that source, so its `known_count` is the

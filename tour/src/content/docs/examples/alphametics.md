@@ -47,7 +47,7 @@ end
 fn places(word: String, sign: Int) -> List<(String, Int, Bool)>
     last = String.length(word) - 1
 
-    word
+    String.graphemes(word)
     |> Iter.reverse()
     |> Iter.with_index()
     |> Iter.map(fn (place, name) ->

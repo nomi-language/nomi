@@ -9,7 +9,7 @@ import (
 //
 // # The protocol's extension point
 //
-// Every other source is built in (a List, a String, a Map, a Set, a Vector, a
+// Every other source is built in (a List, a Bytes, a Map, a Set, a Vector, a
 // Range) and each has a hand-written `rt` walk. `impl Iter for MyType` is the
 // case where the walk is the programmer's.
 //

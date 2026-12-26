@@ -180,7 +180,7 @@ func TestInfiniteIter_Accepted(t *testing.T) {
 		"chunks of a variable":          "fn main()\n    n: PositiveInt = 2\n    _ = Iter.from(0) |> Iter.chunks(n) |> Iter.take(1) |> Iter.to_list()\nend\n",
 		"cycle of an empty list":        "fn main()\n    xs: List<Int> = []\n    _ = [] |> Iter.cycle() |> Iter.to_list()\n    _ = xs\nend\n",
 		"cycle of a filter":             "fn main()\n    _ = [1, 2] |> Iter.filter(fn x -> x > 1) |> Iter.cycle() |> Iter.take(2) |> Iter.to_list()\nend\n",
-		"cycle of a string":             "fn main()\n    _ = \"ab\" |> Iter.cycle() |> Iter.take(2) |> Iter.to_list()\nend\n",
+		"cycle of a string":             "fn main()\n    _ = String.graphemes(\"ab\") |> Iter.cycle() |> Iter.take(2) |> Iter.to_list()\nend\n",
 		"zip with a finite side":        "fn main()\n    _ = Iter.zip(Iter.from(0), [\"a\", \"b\"]) |> Iter.to_list()\nend\n",
 		"concat of two finite":          "fn main()\n    _ = Iter.concat([1], [2]) |> Iter.to_list()\nend\n",
 		"flat_map of an infinite inner": "fn main()\n    _ = [1, 2] |> Iter.flat_map(fn x -> Iter.repeat(x)) |> Iter.take(3) |> Iter.to_list()\nend\n",

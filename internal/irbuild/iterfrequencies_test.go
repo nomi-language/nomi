@@ -2,7 +2,7 @@ package irbuild
 
 import "testing"
 
-// `Iter.frequencies` runs over a list, a String, a lazy pipeline, struct and
+// `Iter.frequencies` runs over a list, a String's graphemes, a lazy pipeline, struct and
 // tuple elements, an empty list, in a pipe, and as a function value. It is
 // instantiated from its std body, since iterCall does not lower it itself.
 func TestIRIterFrequencies_Runs(t *testing.T) {
@@ -18,7 +18,7 @@ end
 
 fn main()
     io.print(Iter.frequencies(["a", "b", "a"]))
-    io.print(Iter.frequencies("banana"))
+    io.print(Iter.frequencies(String.graphemes("banana")))
     io.print([3, 1, 3, 3] |> Iter.frequencies())
     io.print(Iter.frequencies(1..=5 |> Iter.map(fn n -> Int.remainder(n, 2))))
     io.inspect(Iter.frequencies([Pt{x: 1, y: 2}, Pt{x: 1, y: 2}]))

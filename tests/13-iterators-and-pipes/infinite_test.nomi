@@ -29,7 +29,7 @@ end
 
 test "finite sources do not"
     refute Iter.infinite?([1, 2])
-    refute Iter.infinite?("abc")
+    refute Iter.infinite?(String.graphemes("abc"))
     refute Iter.infinite?({"a" => 1})
     refute Iter.infinite?(Set[1])
     refute Iter.infinite?(Vector[1])

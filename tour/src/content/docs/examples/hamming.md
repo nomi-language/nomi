@@ -20,7 +20,7 @@ pub fn distance(strand1: String, strand2: String) -> Result<Int, String>
         return Err("strands must be of equal length")
     end
 
-    Iter.zip(strand1, strand2)
+    Iter.zip(String.graphemes(strand1), String.graphemes(strand2))
     |> Iter.count_by(fn (a, b) -> a != b)
     |> Ok()
 end
@@ -57,8 +57,8 @@ test result: ok. 9 passed, 0 failed
   message is the useful part; an enum with a single variant would be a name
   for the same string.
 - The length check is an early `return Err(...)`, and the count is a
-  `zip` piped into `Iter.count_by`, ending in `|> Ok()`. Strings iterate by
-  grapheme, so `Iter.zip(strand1, strand2)` pairs the letters directly.
+  `zip` piped into `Iter.count_by`, ending in `|> Ok()`. The zip
+  is over each strand's `String.graphemes`, so it pairs the letters.
 - Every reimplemented error case uses its newest version, all with the
   message "strands must be of equal length". That leaves nine cases: five
   distances and four errors.

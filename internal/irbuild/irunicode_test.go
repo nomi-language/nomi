@@ -8,7 +8,7 @@ func TestIRUnicode_TourTextProgram(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 fn main()
  io.print(String.length("café"))
- io.inspect(Iter.to_list("café"))
+ io.inspect(Iter.to_list(String.graphemes("café")))
  "café" |> String.to_codepoints() |> Iter.map(Codepoint.to_int) |> Iter.to_list() |> io.inspect()
 end
 `, "4\n[\"c\", \"a\", \"f\", \"é\"]\n[99, 97, 102, 233]\n")
@@ -23,12 +23,12 @@ fn numbers(s: String) -> List<Int>
  points(s) |> Iter.map(Codepoint.to_int) |> Iter.to_list()
 end
 fn main()
- io.print(Iter.count("é👩‍💻"))
- io.inspect(Iter.to_list("é👩‍💻"))
+ io.print(Iter.count(String.graphemes("é👩‍💻")))
+ io.inspect(Iter.to_list(String.graphemes("é👩‍💻")))
  io.inspect(numbers("é👩‍💻"))
  io.inspect(numbers(""))
- io.inspect(Iter.to_list(""))
- xs = Iter.map("é👩‍💻x", fn s ->
+ io.inspect(Iter.to_list(String.graphemes("")))
+ xs = Iter.map(String.graphemes("é👩‍💻x"), fn s ->
      io.print(s)
      s
  end) |> Iter.take(2)

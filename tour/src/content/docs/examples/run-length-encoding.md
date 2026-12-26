@@ -18,7 +18,7 @@ import std::regex.Regex
 /// `text` with each run of a repeated character written as its length and
 /// the character once. A character that is not repeated keeps no count.
 pub fn encode(text: String) -> String
-    text
+    String.graphemes(text)
     |> Iter.chunk_equal()
     |> Iter.map(encode_run)
     |> String.join()

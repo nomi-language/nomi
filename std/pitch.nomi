@@ -240,6 +240,7 @@ end
 // How many marks at the start of `text` are among `marks`.
 fn run_of(text: String, marks: String) -> Int
     text
+    |> String.graphemes()
     |> Iter.take_while(fn mark -> String.length(mark) == 1 and String.contains?(marks, mark))
     |> Iter.count()
 end

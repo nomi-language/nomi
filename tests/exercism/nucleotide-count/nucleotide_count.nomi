@@ -25,7 +25,7 @@ derive Variants for Nucleotide
 /// present, or an error when the strand holds anything else.
 pub fn counts(strand: String) -> Result<Map<Nucleotide, Int>, String>
     nucleotides =
-        strand
+        String.graphemes(strand)
         |> Iter.map(Nucleotide.parse)
         |> try Result.collect()
 

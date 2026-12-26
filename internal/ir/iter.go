@@ -53,7 +53,7 @@ import "strconv"
 // # THE SOURCE VIEW IS THE OPERATION THAT ERASES THE DOMAIN
 //
 // `IterView` is not written anywhere in a Nomi program. It is what happens
-// where a List, a String, a Map, a Set, a Vector, a Range, a `Bytes` or a user
+// where a List, a Map, a Set, a Vector, a Range, a `Bytes` or a user
 // type with its own `impl Iter` meets a parameter declared `Iter<T>`. It is
 // also the reason this class has ONE instruction shape rather than 31: after
 // the view, every other operation runs on a sequence, so exactly three
@@ -147,7 +147,6 @@ const (
 	// IterOverEmptyList is an untyped `[]`, whose element type is
 	// unobservable because nothing is ever pushed.
 	IterOverEmptyList
-	IterOverString
 	IterOverMap
 	IterOverSet
 	IterOverVector
@@ -179,8 +178,6 @@ func (d IterDomain) String() string {
 		return "list"
 	case IterOverEmptyList:
 		return "[]"
-	case IterOverString:
-		return "string"
 	case IterOverMap:
 		return "map"
 	case IterOverSet:
@@ -215,6 +212,8 @@ const (
 	IterFrom
 	IterRepeat
 	IterIterate
+	// IterGraphemes is `String.graphemes`: a String's grapheme clusters.
+	IterGraphemes
 
 	// The lazy stages.
 	IterMap
@@ -307,7 +306,7 @@ var iterOpSpecs = map[IterOp]iterOpSpec{
 	// takes the `each_while?` its impl declares, because walking it calls that;
 	// newIter holds every other domain to its one operand.
 	IterView: {name: "(source view)", form: IterFormSource, min: 1, max: 4, over: []IterDomain{
-		IterOverList, IterOverEmptyList, IterOverString, IterOverMap, IterOverSet,
+		IterOverList, IterOverEmptyList, IterOverMap, IterOverSet,
 		IterOverVector, IterOverRange, IterOverBytes, IterOverUserImpl, IterOverOption, IterOverIntRange,
 		IterOverCodepointRange,
 	}},
@@ -315,6 +314,8 @@ var iterOpSpecs = map[IterOp]iterOpSpec{
 	IterFrom:    {name: "from", form: IterFormSource, min: 1, max: 1, over: []IterDomain{IterOverNothing}},
 	IterRepeat:  {name: "repeat", form: IterFormSource, min: 1, max: 1, over: []IterDomain{IterOverNothing}},
 	IterIterate: {name: "iterate", form: IterFormSource, min: 2, max: 2, over: []IterDomain{IterOverNothing}, signal: true},
+
+	IterGraphemes: {name: "graphemes", form: IterFormSource, min: 1, max: 1, over: []IterDomain{IterOverNothing}},
 
 	IterMap:         {name: "map", form: IterFormStage, min: 2, max: 2, over: overSeq, signal: true},
 	IterFilter:      {name: "filter", form: IterFormStage, min: 2, max: 2, over: overSeq, signal: true},
@@ -341,7 +342,7 @@ var iterOpSpecs = map[IterOp]iterOpSpec{
 		IterOverSeq, IterOverList, IterOverMap,
 	}},
 	IterKnownCount: {name: "known_count", form: IterFormTerminal, min: 1, max: 1, over: []IterDomain{
-		IterOverSeq, IterOverList, IterOverMap, IterOverString, IterOverSet, IterOverVector, IterOverOption,
+		IterOverSeq, IterOverList, IterOverMap, IterOverSet, IterOverVector, IterOverOption,
 	}},
 	IterEmpty: {name: "empty?", form: IterFormTerminal, min: 1, max: 1, over: overSeq},
 	IterFirst: {name: "first", form: IterFormTerminal, min: 1, max: 1, over: overSeq},

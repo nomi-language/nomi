@@ -17,8 +17,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 /// any other non-digit, or fewer than two digits, makes it invalid.
 pub fn valid?(number: String) -> Bool
     digits =
-        number
-        |> String.replace(" ", "")
+        String.replace(number, " ", "")
+        |> String.graphemes()
         |> Iter.map(String.to_int)
         |> Option.collect()
 

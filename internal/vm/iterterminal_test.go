@@ -13,7 +13,7 @@ func TestIterTerminal_RejectsWrongSource(t *testing.T) {
 		over ir.IterDomain
 		want string
 	}{
-		{ir.IterView, ir.IterOverString, "not a string"},
+		{ir.IterGraphemes, ir.IterOverNothing, "not a string"},
 		{ir.IterCount, ir.IterOverList, "not a list"},
 		{ir.IterCount, ir.IterOverSeq, "not a sequence"},
 		{ir.IterEmpty, ir.IterOverSeq, "not a sequence"},

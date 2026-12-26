@@ -432,23 +432,26 @@ func stdOnlyInterface(iface string) bool {
 	return ok
 }
 
-// readerFormatted are the std types, by origin and name, that have no
-// `Display` because their text is for a reader in a locale, with the call
-// that writes it.
-var readerFormatted = map[string]string{
-	"std/phrase.Phrase": "Phrase.format(m, locale)",
-	"std/phrase.Noun":   "Localize.localize(noun, locale)",
+// lackedImpl names an interface a type lacks, the type by its origin and
+// name.
+type lackedImpl struct{ iface, origin, typeName string }
+
+// insteadOfImpl is the help for a std type that lacks a std interface on
+// purpose: the calls that do what the impl would. A Phrase's or a Noun's text
+// is for a reader in a locale, and a String has no one unit to be walked by.
+var insteadOfImpl = map[lackedImpl]string{
+	{"Display", "std/phrase", "Phrase"}:  "a `Phrase` is formatted for a reader: `Phrase.format(m, locale)`",
+	{"Display", "std/phrase", "Noun"}:    "a `Noun` is formatted for a reader: `Localize.localize(noun, locale)`",
+	{"Iter", OriginUnresolved, "String"}: "a String is walked by `String.graphemes(s)`, `String.to_codepoints(s)` or `String.to_bytes(s)`",
 }
 
 // foreignTypeHelp is the help for typeName, a type of origin that another
 // package declares, which has no impl of iface, an interface this package
-// does not declare either: only owner could write the impl (implWriters). A std type formatted
-// for a reader says how to format it; any other gets ownerOnlyHelp's.
+// does not declare either: only owner could write the impl (implWriters). A
+// type in insteadOfImpl gets its help there; any other gets ownerOnlyHelp's.
 func foreignTypeHelp(owner, iface, typeName, origin string, implementers []string) string {
-	if iface == "Display" {
-		if how, ok := readerFormatted[origin+"."+typeName]; ok {
-			return fmt.Sprintf("a `%s` is formatted for a reader: `%s`", typeName, how)
-		}
+	if help, ok := insteadOfImpl[lackedImpl{iface, origin, typeName}]; ok {
+		return help
 	}
 	return ownerOnlyHelp(owner, typeName, iface, implementers)
 }
@@ -571,6 +574,14 @@ func (c *checker) boundHelp(concrete Type, bound *InterfaceType) string {
 	}
 	if help, ok := c.subtypeReadByKindHelp(concrete, bound); ok {
 		return help
+	}
+	if base := resolveTypeVar(SubtypeBase(resolveTypeVar(concrete))); base != resolveTypeVar(concrete) {
+		// A subtype's value is its base's, so what does the job for the base
+		// does it for the subtype.
+		origin, _ := nominalOrigin(base)
+		if help, ok := insteadOfImpl[lackedImpl{bound.Name, origin, concreteTypeName(base)}]; ok {
+			return help
+		}
 	}
 	show := c.boundTypeText(concrete, bound)
 	name := show(concrete)

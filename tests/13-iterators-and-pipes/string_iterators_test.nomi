@@ -1,12 +1,12 @@
-test "strings implement Iter over graphemes"
+test "String.graphemes is an Iter of the characters"
     indexed =
-        "abc"
+        String.graphemes("abc")
         |> Iter.with_index()
         |> Iter.to_list()
 
-    assert Iter.first("hello") == Some("h")
-    assert Iter.last("hello") == Some("o")
-    assert Iter.get("hello", 1) == Some("e")
+    assert Iter.first(String.graphemes("hello")) == Some("h")
+    assert Iter.last(String.graphemes("hello")) == Some("o")
+    assert Iter.get(String.graphemes("hello"), 1) == Some("e")
     assert indexed == [(0, "a"), (1, "b"), (2, "c")]
 end
 
