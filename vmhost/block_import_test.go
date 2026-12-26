@@ -79,7 +79,11 @@ end
 // embedded parse's `to_list`, and the function lowered is the edited
 // parse's: one std function, which the builder's callee check has to find
 // in both. The edit makes a Some two elements, so the answer says which
-// body ran.
+// body ran. The case also calls to_list itself, which is generic, so that
+// call is an instance too. A case that imports a listed std module
+// (std::uuid) is lowered inside a program with that module, and both read
+// the same edited index: Uuid.to_bytes makes its 16 bytes with
+// `Iter.filter_map`, so it makes 32.
 func TestEditedStdlib_AnotherModulesInstanceCallsTheEditedFunction(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; lowers and runs a std/option case on the VM; -short")
@@ -99,30 +103,38 @@ func TestEditedStdlib_AnotherModulesInstanceCallsTheEditedFunction(t *testing.T)
 		t.Fatalf("std/option holds the line this test edits in `Option.to_list` %d times, want 1", n)
 	}
 	edited := strings.Replace(string(src), body, "            Some(v) -> [v, v]\n", 1)
-	p, err := vmhost.LoadStdlibSource("option", strings.TrimRight(edited, "\n")+`
+	for _, tc := range []struct{ name, prompt string }{
+		{"no listed module", ""},
+		{"a listed module", "//! import std::bytes.Bytes\n//! import std::uuid.Uuid\n//! assert Uuid.nil() |> Uuid.to_bytes() |> Bytes.length() == 32\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p, err := vmhost.LoadStdlibSource("option", strings.TrimRight(edited, "\n")+`
 
 /// Probe.
+`+tc.prompt+`//! assert Option.to_list(Option.Some(1)) == [1, 1]
 //! assert [1, 2] |> Iter.filter_map(fn n -> Option.Some(n)) |> Iter.to_list() == [1, 1, 2, 2]
 //
 pub fn edited_callee_probe() -> Int
     0
 end
 `)
-	if err != nil {
-		t.Fatalf("the front end rejects the edited module: %v", err)
-	}
-	ran := false
-	for _, c := range p.Cases(io.Discard, vmhost.TestOptions{}) {
-		if !strings.Contains(c.Name, "edited_callee_probe") {
-			continue
-		}
-		ran = true
-		if c.Err != nil || c.Blocked != nil {
-			t.Errorf("%s does not pass: err %v, blocked %v", c.Name, c.Err, c.Blocked)
-		}
-	}
-	if !ran {
-		t.Error("the probe case did not run")
+			if err != nil {
+				t.Fatalf("the front end rejects the edited module: %v", err)
+			}
+			ran := false
+			for _, c := range p.Cases(io.Discard, vmhost.TestOptions{}) {
+				if !strings.Contains(c.Name, "edited_callee_probe") {
+					continue
+				}
+				ran = true
+				if c.Err != nil || c.Blocked != nil {
+					t.Errorf("%s does not pass: err %v, blocked %v", c.Name, c.Err, c.Blocked)
+				}
+			}
+			if !ran {
+				t.Error("the probe case did not run")
+			}
+		})
 	}
 }
 

@@ -1032,7 +1032,7 @@ func LowerFileAmong(p *Program, kept *KeptLowering, moved bool, relowering, aske
 			imports = append(imports, u.Imports...)
 		}
 	}
-	shared := std.linkedShared(std.irModules, imports, units, listed, insts)
+	shared := std.linkedShared(imports, units, listed, insts)
 	libs := append(append(slices.Clip(shared), listed...), insts...)
 	subtypes, rules, err := relinkedSubtypes(kept, old, l, st.subtypes, st.subtypeRules)
 	if err != nil {

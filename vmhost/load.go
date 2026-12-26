@@ -584,9 +584,11 @@ func checkedProgram(cfg config, abs string) (*Program, error) {
 // not, the file is checked, the module's own bodies are lowered from it, and
 // the cases call those (irbuild.GenerateEditedStdlibTestIR), so an edited
 // prompt and an edited body are both what the run tests. Every other stdlib
-// module is still the embedded one, including where it calls into this
-// module: an edit to two stdlib files, or to one another module calls, needs a
-// rebuilt nomi to be tested together.
+// module's source is still the embedded one. What the run lowers of it (a
+// generic function's instance, a listed module) calls the edited bodies, and
+// a body the process has already lowered calls the embedded ones, so an edit
+// to two stdlib files, or to one such a body calls, needs a rebuilt nomi to
+// be tested together.
 func LoadStdlib(path string) (*Program, error) {
 	key, _, ok, err := frontend.StdlibFile(path)
 	if err != nil {
