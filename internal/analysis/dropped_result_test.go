@@ -137,10 +137,21 @@ func TestDroppedResult_EveryCalleeTakesOnlyAUnitFunction(t *testing.T) {
 		{"a named Int function", "count", "Int", ""},
 		{"a Result lambda", "fn n -> risky(n)", "Result<Int, String>", lost},
 		{"a named Result function", "risky", "Result<Int, String>", lost},
-		{"a Result in a tuple", "fn n -> (n, risky(n))", "(Int, Result<Int, String>)", ""},
-		{"a Result in an Option", "fn n -> Some(risky(n))", "Option<Result<Int, String>>", ""},
-		{"a Result in a List", "fn n -> [risky(n)]", "List<Result<Int, String>>", ""},
-		{"a dbg", "fn n -> dbg n", "Int", ""},
+		{"a Result in a tuple", "fn n -> (n, risky(n))", "(Int, Result<Int, String>)", lost},
+		{"a Result in an Option", "fn n -> Some(risky(n))", "Option<Result<Int, String>>", lost},
+		{"a Result in a List", "fn n -> [risky(n)]", "List<Result<Int, String>>", lost},
+		{"a function that returns a Result", "fn _n -> risky", "(Int) -> Result<Int, String>", ""},
+		{"a dbg", "fn n -> dbg n", "", ""},
+		{"a dbg after a statement", "fn n ->\n        note(n)\n        dbg n\n    end", "", ""},
+		{"a dbg stage", "fn n -> count(n) |> dbg", "", ""},
+		{"a dbg of a function that returns a Result", "fn _n -> dbg risky", "", ""},
+		{"a value after a dbg", "fn n ->\n        dbg n\n        n\n    end", "Int", ""},
+		{"a discarded dbg of a Result", "fn n -> _ = dbg risky(n)", "", ""},
+		{"a dbg of a Result", "fn n -> dbg risky(n)", "Result<Int, String>", lost},
+		{"a dbg stage after a Result", "fn n -> risky(n) |> dbg", "Result<Int, String>", lost},
+		{"a dbg of an alias of Result", "fn n -> dbg saved(n)", "Result<Int, String>", lost},
+		{"a dbg of a Result in a tuple", "fn n -> dbg (n, risky(n))", "(Int, Result<Int, String>)", lost},
+		{"a dbg of a Result in a List", "fn n -> dbg [risky(n)]", "List<Result<Int, String>>", lost},
 	}
 	for _, callee := range unitCallees {
 		for _, tc := range cases {
@@ -171,6 +182,39 @@ func TestDroppedResult_EveryCalleeTakesOnlyAUnitFunction(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+// Every position that expects a function returning Unit of a lambda lets it
+// end in a `dbg`, and none lets the `dbg` drop a Result.
+func TestDroppedResult_ADbgEndsALambdaWhereverUnitIsExpected(t *testing.T) {
+	for _, tc := range []struct{ name, body, refused string }{
+		{"an annotated binding", "    f: (Int) -> Unit = fn n -> dbg %s\n    f(1)",
+			"type mismatch: expected (Int) -> Unit, got (Int) -> Result<Int, String>"},
+		{"a Unit loop", "    Iter.loop(Unit, fn _u ->\n        n = 1\n        if n == 1 then\n            break\n        end\n        dbg %s\n    end)",
+			"this function returns Result<Int, String>, but a function returning Unit is expected here, so an `Err` would be lost"},
+		{"a stateless loop", "    Iter.loop(fn ->\n        n = 1\n        if n == 1 then\n            break\n        end\n        dbg %s\n    end)",
+			"a stateless `Iter.loop` has state Unit, so its callback cannot end in Result<Int, String>"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dropped, other := droppedResultErrors(t, fmt.Sprintf(tc.body, "n"))
+			if len(dropped)+len(other) != 0 {
+				t.Fatalf("a dbg of an Int is refused: %v %v", dropped, other)
+			}
+			dropped, other = droppedResultErrors(t, fmt.Sprintf(tc.body, "risky(n)"))
+			errs := append(dropped, other...)
+			if len(errs) != 1 || errs[0].Message != tc.refused {
+				t.Fatalf("a dbg of a Result: want the one error %q, got %v", tc.refused, errs)
+			}
+		})
+	}
+}
+
+// A function whose result is not fixed as Unit keeps its dbg's value.
+func TestDroppedResult_ADbgIsTheResultWhereTheResultIsOpen(t *testing.T) {
+	dropped, other := droppedResultErrors(t, "    xs = [1, 2] |> Iter.map(fn n -> dbg n) |> Iter.to_list()\n    note(List.length(xs) + Iter.sum(xs))")
+	if len(dropped)+len(other) != 0 {
+		t.Fatalf("the dbg's value is not the callback's result: %v %v", dropped, other)
 	}
 }
 

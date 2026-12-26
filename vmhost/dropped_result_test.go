@@ -150,3 +150,59 @@ end
 		t.Fatalf("output = %q, want %q", got, want)
 	}
 }
+
+// A lambda whose result is Unit may end in a `dbg`, which prints and whose
+// value is dropped: in a generic, an interface's and a plain function's
+// callback, after a `continue` guard, and in a loop's body.
+func TestDroppedResult_ACallbackEndsInADbg(t *testing.T) {
+	got := runSourceOutput(t, `import std::io
+
+interface Runs
+    fn run(value: self, f: (Int) -> Unit) -> Unit
+end
+
+impl Runs for Int
+    fn run(value: Int, f: (Int) -> Unit) -> Unit
+        f(value)
+    end
+end
+
+fn plain(f: (Int) -> Unit) -> Unit
+    f(5)
+end
+
+fn show<T>(xs: List<T>) -> Unit
+    Iter.each(xs, fn x -> dbg x)
+end
+
+fn main()
+    Iter.each([1, 2], fn n -> dbg n)
+    Iter.each([1, 2, 3], fn n ->
+        if n == 2 then
+            continue
+        end
+        io.print("got one")
+        dbg n
+    end)
+    Runs.run(4, fn n -> n |> dbg)
+    plain(fn n -> dbg n + 1)
+    show(["a"])
+    Iter.loop(fn ->
+        done = List.length([1]) == 1
+        if done then
+            break
+        end
+        dbg done
+    end)
+    kept = [6] |> Iter.map(fn n -> dbg n) |> Iter.to_list()
+    io.print("${kept}")
+end
+`)
+	want := "dbg line 22: n = 1\ndbg line 22: n = 2\n" +
+		"got one\ndbg line 28: n = 1\ngot one\ndbg line 28: n = 3\n" +
+		"dbg line 30: n = 4\ndbg line 31: n + 1 = 6\ndbg line 18: x = \"a\"\n" +
+		"dbg line 40: n = 6\n[6]\n"
+	if got != want {
+		t.Fatalf("output = %q, want %q", got, want)
+	}
+}

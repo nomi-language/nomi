@@ -121,13 +121,6 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 	if body == nil {
 		return no()
 	}
-	if supplier < 0 && bl.g.unitFnLambda == t && analysis.EndsInDbg(body) {
-		// A nested Unit `fn` ending in a `dbg` observation: the observation
-		// runs as a statement and the function answers Unit.
-		line, col := nodePos(body)
-		lead = append(lead, body)
-		body = &ast.TypeIdent{Name: "Unit", Line: line, Col: col}
-	}
 	at := bl.g.irNodePos(t)
 	f := ir.NewFunc(at, "lambda")
 	sh := &irFuncShell{fn: f, params: map[string]ir.Temp{}}
@@ -257,6 +250,7 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 	}
 	if supplier < 0 {
 		child.returnKind = sig.result
+		lead, body = unitBodyDbg(lead, body, sig.result)
 	}
 	if supplier < 0 && child.ctl != irCtlNone {
 		lead, body = bl.g.irCtlTailGuard(lead, body)

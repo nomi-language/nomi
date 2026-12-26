@@ -330,6 +330,7 @@ func (bl *irScalarBuilder) iterLoop(t *ast.Call) (ir.Temp, kind, bool, bool) {
 
 	defer bl.g.enterBlockTypes(lam.Body)()
 	lead, final := bl.g.irScalarBlock(lam.Body)
+	lead, final = unitBodyDbg(lead, final, sk)
 	outerLoop, outerDefers, outerSignal := bl.loop, bl.openDefers, bl.signalCall
 	bl.loop = lp
 	lp.defers = &irDeferScope{block: lam.Body, outer: outerDefers}

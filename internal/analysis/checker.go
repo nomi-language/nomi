@@ -3908,11 +3908,26 @@ func (c *checker) checkFunctionBody(result Type, line, col int, check func() Typ
 // LAMBDA's own position, a function type, is not the body's: a `.Variant` in
 // the body resolves against expected or reports that nothing names its enum,
 // never against the callback type around it.
+//
+// A body whose result is Unit may end in a `dbg` observation, as a `fn`'s
+// may, and is checked as a `fn`'s is (checkBlockExpectingReturn). An
+// observation whose value holds a Result keeps its type as the lambda's
+// result, which the position refuses as it refuses any other value there
+// (unitResultError), so no `Err` is dropped.
 func (c *checker) checkLambdaBody(n *ast.Lambda, result, expected Type) Type {
 	prevAt, prevEnum := c.expectedAt, c.expectedEnum
 	c.expectedAt, c.expectedEnum = nil, nil
 	defer func() { c.expectedAt, c.expectedEnum = prevAt, prevEnum }()
-	return c.checkFunctionBody(result, n.Line, n.Col, func() Type { return c.checkBlockExpecting(n.Body, expected) })
+	return c.checkFunctionBody(result, n.Line, n.Col, func() Type {
+		if tail := tailExpr(n.Body); isUnitLike(result) && EndsInDbg(tail) {
+			bodyTy := c.checkBlockExpectingReturn(n.Body)
+			if seen := c.fa.ExprTypes[tail]; holdsResult(seen) {
+				return seen
+			}
+			return bodyTy
+		}
+		return c.checkBlockExpecting(n.Body, expected)
+	})
 }
 
 // lambdaTailExpected is the type a callback's body tail is checked against:
@@ -3931,7 +3946,8 @@ func (c *checker) checkLambdaBody(n *ast.Lambda, result, expected Type) Type {
 // arguments the expected type fixes as the unnamed one does
 // (checkStructLitAgainstStruct). Earlier arms supply the same expectation
 // where nothing else does (earlierArmsExpected). A Unit result is nil too:
-// a callback for `Iter.each` may end in any expression and discard it.
+// the body's own type is what the error for a value there names
+// (unitResultError).
 func lambdaTailExpected(ret Type, body ast.Node) Type {
 	if ret == nil || isUnitLike(ret) {
 		return nil
@@ -4731,8 +4747,9 @@ func (c *checker) blockResult(block *ast.Block, last Type) Type {
 }
 
 // EndsInDbg reports whether expr is a `dbg` observation: `dbg x`, or a pipe
-// whose last stage is a bare `dbg` (`x |> f() |> dbg`). A Unit body may end
-// in one, and its value is discarded.
+// whose last stage is a bare `dbg` (`x |> f() |> dbg`). A body whose result
+// is Unit, a `fn`'s or a lambda's, may end in one, and its value is
+// discarded (checkBlockExpectingReturn).
 func EndsInDbg(expr ast.Node) bool {
 	switch e := expr.(type) {
 	case *ast.Dbg:

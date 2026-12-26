@@ -1884,6 +1884,19 @@ func (g *gen) leadStatement(lead []ast.Node, s ast.Node) (_ []ast.Node, region a
 	panic(fmt.Sprintf("irbuild: a block holds %T before its last statement, which is no statement (nodeForms)", s))
 }
 
+// unitBodyDbg is a function's, a lambda's or a loop callback's body, its
+// leading statements and its tail, as it lowers for the result the checker
+// gave it. Where that is Unit and the tail is a `dbg` observation, the
+// observation runs as a statement, its value is discarded, and the tail is
+// Unit.
+func unitBodyDbg(lead []ast.Node, tail ast.Node, result kind) ([]ast.Node, ast.Node) {
+	if result != kindUnit || !analysis.EndsInDbg(tail) {
+		return lead, tail
+	}
+	line, col := nodePos(tail)
+	return append(lead, tail), &ast.TypeIdent{Name: "Unit", Line: line, Col: col}
+}
+
 // irScalarBuild builds one function body into a retained `ir.Func`, or
 // declines.
 //
@@ -1908,14 +1921,7 @@ func (g *gen) irScalarBuild(fd *ast.FuncDef, sig irFuncSig, sh *irFuncShell) (*i
 		lead = append(lead, block)
 		body = &ast.TypeIdent{Name: "Unit", Line: block.Line, Col: block.Col}
 	}
-	if sig.result == kindUnit && analysis.EndsInDbg(body) {
-		// A Unit function ending in a `dbg` observation: the observation
-		// runs as a statement, its value is discarded, and the function
-		// answers Unit, as the checker types it.
-		line, col := nodePos(body)
-		lead = append(lead, body)
-		body = &ast.TypeIdent{Name: "Unit", Line: line, Col: col}
-	}
+	lead, body = unitBodyDbg(lead, body, sig.result)
 	declLine, _ := nodePos(fd)
 	bl := &irScalarBuilder{
 		g: g, sh: sh, f: sh.fn, b: sh.entry,

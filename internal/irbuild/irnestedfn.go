@@ -71,11 +71,6 @@ func (bl *irScalarBuilder) nestedInstance(fd *ast.FuncDef, local madeName) bool 
 	saved := bl.nestedFn
 	bl.nestedFn = fd.Name
 	defer func() { bl.nestedFn = saved }()
-	if fd.ReturnTypeExpr == nil || bl.g.typeOf(fd.ReturnTypeExpr) == kindUnit {
-		savedUnit := bl.g.unitFnLambda
-		bl.g.unitFnLambda = lam
-		defer func() { bl.g.unitFnLambda = savedUnit }()
-	}
 	if fd.ReturnTypeExpr != nil {
 		if want := bl.g.typeOf(fd.ReturnTypeExpr); want != kindUnit && irCallableValueKind(want) {
 			// `fn f() -> Shape { Spot{n: 3} }`, `fn f() -> Display { 5 }`,
