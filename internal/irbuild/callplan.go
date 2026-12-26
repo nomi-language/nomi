@@ -244,7 +244,7 @@ func (g *gen) verifyCalleeIn(t *ast.Call, decl ast.Node, block *ast.ImplBlock) {
 		same = sameImplBlock(have, block)
 	}
 	if !same {
-		g.calleeMismatch(t.Line, t.Col, fmt.Sprintf("a call the checker resolved to %s is lowered as a call of %s", declLabel(want), declLabel(decl)))
+		g.calleeMismatch(t.Line, t.Col, fmt.Sprintf("a call the checker resolved to %s is lowered as a call of %s", declLabel(want, id), declLabel(decl, g.stdFuncIn(id, decl))))
 	}
 }
 
@@ -255,7 +255,7 @@ func (g *gen) verifyDispatched(t *ast.Call) {
 		return
 	}
 	if rec := g.resolvedCallOf(t); rec != nil && rec.Callee.Impl != nil {
-		g.calleeMismatch(t.Line, t.Col, fmt.Sprintf("a call the checker resolved to %s is lowered as a call dispatched where it runs", declLabel(rec.Callee.Decl)))
+		g.calleeMismatch(t.Line, t.Col, fmt.Sprintf("a call the checker resolved to %s is lowered as a call dispatched where it runs", declLabel(rec.Callee.Decl, rec.Callee.Std)))
 	}
 }
 
@@ -270,15 +270,21 @@ func shellSource(n ast.Node) ast.Node {
 	return n
 }
 
-// declLabel names a function declaration in a verifyCallee failure.
-func declLabel(n ast.Node) string {
+// declLabel names a function declaration in a verifyCallee failure, with
+// the std function it is (`option.Option.to_list`) where std is one: two
+// functions of one name may sit at one line of two modules.
+func declLabel(n ast.Node, std analysis.StdFunc) string {
+	of := ""
+	if !std.IsZero() {
+		of = stdHostKey(std) + ", "
+	}
 	switch d := n.(type) {
 	case *ast.FuncDef:
-		return fmt.Sprintf("`fn %s` (line %d)", d.Name, d.Line)
+		return fmt.Sprintf("`fn %s` (%sline %d)", d.Name, of, d.Line)
 	case *ast.ExternFunc:
-		return fmt.Sprintf("`host fn %s` (line %d)", d.Name, d.Line)
+		return fmt.Sprintf("`host fn %s` (%sline %d)", d.Name, of, d.Line)
 	case *ast.InterfaceMethod:
-		return fmt.Sprintf("the interface function `%s` (line %d)", d.Name, d.Line)
+		return fmt.Sprintf("the interface function `%s` (%sline %d)", d.Name, of, d.Line)
 	}
 	return fmt.Sprintf("%T", n)
 }
@@ -340,10 +346,13 @@ func (g *gen) stdFuncIn(want analysis.StdFunc, decl ast.Node) analysis.StdFunc {
 		return analysis.StdFunc{}
 	}
 	parses := []*analysis.FileAnalysis{std.Shared().Files[name], g.srcFA()}
-	if g.std != nil {
-		// The parse the std index was built from, whose functions the
-		// routes over it name.
-		if v := g.std.views[name]; v != nil {
+	if g.stdInsts != nil {
+		// The parse the instance table's index holds, whose templates the
+		// routes instantiate (stdTemplateOf): the edited module's, where a
+		// module's cases are lowered from edited source. g.std is no
+		// substitute, since a std module's gen holds a local index with no
+		// views (bindStdSiblingViews).
+		if v := g.stdInsts.std.views[name]; v != nil {
 			parses = append(parses, v.fa)
 		}
 	}
@@ -496,7 +505,7 @@ func (g *gen) verifyCalleeAt(t *ast.Call, p *irQualPlan) {
 		return
 	}
 	if p.dispatch {
-		g.calleeMismatch(t.Line, t.Col, fmt.Sprintf("an instance's call the checker resolves to %s is lowered as a call dispatched where it runs", declLabel(at.Decl)))
+		g.calleeMismatch(t.Line, t.Col, fmt.Sprintf("an instance's call the checker resolves to %s is lowered as a call dispatched where it runs", declLabel(at.Decl, at.Std)))
 		return
 	}
 	target, block := irQualPlanTarget(p)
@@ -509,7 +518,7 @@ func (g *gen) verifyCalleeAt(t *ast.Call, p *irQualPlan) {
 		same = sameImplBlock(have, block)
 	}
 	if !same {
-		g.calleeMismatch(t.Line, t.Col, fmt.Sprintf("an instance's call the checker resolves to %s is lowered as a call of %s", declLabel(at.Decl), declLabel(target)))
+		g.calleeMismatch(t.Line, t.Col, fmt.Sprintf("an instance's call the checker resolves to %s is lowered as a call of %s", declLabel(at.Decl, at.Std), declLabel(target, g.stdFuncIn(at.Std, target))))
 	}
 }
 

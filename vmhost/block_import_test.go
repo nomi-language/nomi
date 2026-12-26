@@ -73,6 +73,59 @@ end
 	}
 }
 
+// A generic function of another std module that calls the edited module's
+// (`Iter.filter_map` calls `Option.to_list`) is instantiated for the edited
+// module's cases against the edited function. The call's record names the
+// embedded parse's `to_list`, and the function lowered is the edited
+// parse's: one std function, which the builder's callee check has to find
+// in both. The edit makes a Some two elements, so the answer says which
+// body ran.
+func TestEditedStdlib_AnotherModulesInstanceCallsTheEditedFunction(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; lowers and runs a std/option case on the VM; -short")
+	}
+	pinStdlibEnv(t)
+	restoreEnv, err := vmhost.DefaultTestEnv()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer restoreEnv()
+	src, ok := std.ReadFile("option")
+	if !ok {
+		t.Fatal("std/option is not embedded")
+	}
+	const body = "            Some(v) -> [v]\n"
+	if n := strings.Count(string(src), body); n != 1 {
+		t.Fatalf("std/option holds the line this test edits in `Option.to_list` %d times, want 1", n)
+	}
+	edited := strings.Replace(string(src), body, "            Some(v) -> [v, v]\n", 1)
+	p, err := vmhost.LoadStdlibSource("option", strings.TrimRight(edited, "\n")+`
+
+/// Probe.
+//! assert [1, 2] |> Iter.filter_map(fn n -> Option.Some(n)) |> Iter.to_list() == [1, 1, 2, 2]
+//
+pub fn edited_callee_probe() -> Int
+    0
+end
+`)
+	if err != nil {
+		t.Fatalf("the front end rejects the edited module: %v", err)
+	}
+	ran := false
+	for _, c := range p.Cases(io.Discard, vmhost.TestOptions{}) {
+		if !strings.Contains(c.Name, "edited_callee_probe") {
+			continue
+		}
+		ran = true
+		if c.Err != nil || c.Blocked != nil {
+			t.Errorf("%s does not pass: err %v, blocked %v", c.Name, c.Err, c.Blocked)
+		}
+	}
+	if !ran {
+		t.Error("the probe case did not run")
+	}
+}
+
 // A user file imports nothing at file level; function bodies, an attached
 // test and a test block each import what they use: a type, a variant, a
 // function (the spec's `shout`) and a whole file (`io` in main). The module
