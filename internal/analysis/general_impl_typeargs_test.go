@@ -31,7 +31,6 @@ func TestStdlibIterTypeArgsSolve(t *testing.T) {
 		"Map":         "(K, V)",
 		"Range":       "T",
 		"StepByRange": "T",
-		"String":      "String",
 	}
 	wantReceiver := map[string]string{
 		"List":        "List<T>",
@@ -41,7 +40,6 @@ func TestStdlibIterTypeArgsSolve(t *testing.T) {
 		"Map":         "Map<K, V>",
 		"Range":       "Range<T>",
 		"StepByRange": "StepByRange<T, S>",
-		"String":      "String",
 	}
 	for typeName, wantArg := range want {
 		set := pi.ImplTypeArgSets[typeName]["Iter"]

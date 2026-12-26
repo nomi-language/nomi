@@ -69,8 +69,8 @@ import (
 //
 // Plain `go test` checks every core type (toType.core) under every core
 // operation (toOp.core), and one in toSample of the other cells: about
-// 3500 cells in 8 seconds. NOMI_TYPE_OPS=full checks every cell, about
-// 12,600 in 30 seconds; run it before committing a change to the value
+// 6200 cells in 20 seconds. NOMI_TYPE_OPS=full checks every cell, about
+// 17,400 in 55 seconds; run it before committing a change to the value
 // domain or a retained predicate. NOMI_TYPE_OPS_ONLY=<text> checks only the cells whose
 // name holds text, in either size. Cells run on every CPU at once and are
 // reported in order.
@@ -323,7 +323,7 @@ var toTypes = []toType{
 	{name: "enum subtype", subtype: true, inspect: "Circle(1.5)", decls: toShape + "\n\nsubtype Round Shape\n    when fn s -> s is .Circle(_)\nend", typ: "Round", expr: "Round(.Circle(1.5))",
 		obs: "Debug.inspect($v is .Circle(_))", want: "True"},
 	{name: "string subtype walked", subtype: true, inspect: `"ab"`, decls: "subtype Tag String\n    when fn s -> String.length(s) > 0\nend", typ: "Tag", expr: `Tag("ab")`,
-		obs: `String.join($v, "-")`, want: "a-b", shown: "ab", parses: true},
+		obs: `String.join(String.graphemes($v), "-")`, want: "a-b", shown: "ab", parses: true},
 	{name: "list distinct", decls: "type Ids List<Int> end", typ: "Ids", expr: "Ids[1]", want: "Ids([1])"},
 	{name: "tuple distinct", decls: "type Pair (Int, String) end", typ: "Pair", expr: "Pair(1, \"a\")", want: "Pair(1, \"a\")"},
 	{name: "map distinct", decls: "type Kvs Map<String, Int> end", typ: "Kvs", expr: "Kvs{\"a\" => 1}", want: "Kvs({\"a\" => 1})"},
