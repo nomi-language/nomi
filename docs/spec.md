@@ -909,9 +909,9 @@ end
 ```
 
 A spread in a list, vector or set literal is any `Iter` of the literal's
-elements: a collection, an `Option` (zero or one element), a `Range`, a lazy
-`Iter` chain, or a type with an `impl Iter`. Its elements join in the order
-it hands them out. A spread that is no `Iter` is
+elements: a collection, a `Range`, a lazy `Iter` chain, or a type with an
+`impl Iter`. Its elements join in the order it hands them out. A spread that
+is no `Iter`, as an `Option` is not, is
 ``list spread `..` requires an Iter of the list's elements, got Int`` (or
 `vector`, `set`). An error about a spread is reported at its `..`, in every
 kind of literal.
@@ -3442,7 +3442,7 @@ The elements of some iterables have a range, and a lambda
 that a std `Iter` function calls with them takes it for the parameter
 that receives one: the element of `Iter.map`, `filter`, `reject`,
 `each`, `find`, `find_map`, `find_index`, `any_match?`, `all_match?`,
-`flat_map`, `take_while`, `drop_while`, `partition`, `group_by`,
+`flat_map`, `filter_map`, `take_while`, `drop_while`, `partition`, `group_by`,
 `count_by`, `min_by`, `max_by`, `sum_by`, `mean_by`, `product_by`,
 `chunk_by`, `sort_by` and `sort_with`, and the item of `reduce`, `scan`,
 `reduce_ok` and `map_reduce`. The parameter keeps its type, an `Int`
@@ -10060,7 +10060,7 @@ end
   refusing a fourth element.
 - `known_count` is `Some(n)` when the source knows its length without being
   walked, and `None` otherwise. `Iter.count` consults it. `List`, `Vector`,
-  `Map`, `Set`, `Option` and bounded ranges whose element type can count steps
+  `Map`, `Set` and bounded ranges whose element type can count steps
   override it.
 - `infinite?` is `True` when the source never ends on its own (*Infinite
   iterators*).
@@ -10072,16 +10072,30 @@ end
   field, a tuple or record part, a payload, a list element and a closure can
   hold one. Holding it runs nothing, and each consumer runs it from its start.
 - Any source stands where an `Iter<T>` is expected (a `List`, `Vector`, `Set`,
-  `Map`, `Bytes`, `Option`, range, or a type with an `impl Iter`) and
-  keeps its own `known_count` there.
+  `Map`, `Bytes`, range, or a type with an `impl Iter`) and keeps its own
+  `known_count` there.
 
-`Map<K, V>` is an `Iter<(K, V)>`, and `Option<T>` an `Iter<T>` of zero or one
-element. A range is an `Iter` when its element type is `Discrete` (§3 *Range
-literals*). What each std source yields is in [std::iter](/reference/iter/).
+`Map<K, V>` is an `Iter<(K, V)>`. A range is an `Iter` when its element type is
+`Discrete` (§3 *Range literals*). What each std source yields is in
+[std::iter](/reference/iter/).
 
 A `String` is not an `Iter`, so `Iter.count("abc")` and a `String` passed for
 an `Iter<String>` are type errors, whose help is ``a String is walked by
 `String.graphemes(s)`, `String.to_codepoints(s)` or `String.to_bytes(s)` ``.
+
+An `Option` is not an `Iter`, so an `Option<List<T>>` nobody unwrapped is never
+walked as a collection of one: `Iter.count(Some([1, 2, 3]))` is a type error.
+`Option.to_list(x)` is the value as a List of zero or one elements, and
+`Iter.filter_map(xs, f)` keeps the `Some` values of an `f` that returns an
+`Option`.
+
+```nomi
+fn main()
+    note = Some("b")
+    Iter.concat(["a"], Option.to_list(note)) |> Iter.to_list() |> dbg          // ["a", "b"]
+    ["1", "x", "3"] |> Iter.filter_map(String.to_int) |> Iter.to_list() |> dbg // [1, 3]
+end
+```
 
 **A collection is an `Iter`; an `Iter` is not a collection.** An `Iter<T>`
 where a collection is expected (an annotation, an argument, a field, an

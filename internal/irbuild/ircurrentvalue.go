@@ -319,14 +319,14 @@ func (bl *irScalarBuilder) setUpdate(t *ast.ListLit, want kind) (ir.Temp, kind, 
 	if !ok {
 		return no()
 	}
-	// A base that is another Iter (`[..option, x]`) is made a Set.
+	// A base that is another Iter (`[..xs, x]` of a list) is made a Set.
 	p, ok := bl.collectSpread(t, spreadPart{at: spread, v: base, k: bk}, setSpreadJoin, want)
 	if !ok {
 		return no()
 	}
 	base, bk = p.v, p.k
 	if len(t.Items) == 0 {
-		// `[..option]`: the Iter made a Set is the literal.
+		// `Set[..xs]`: the Iter made a Set is the literal.
 		return base, bk, false, true
 	}
 	// The elements, a copy of the literal without its spread, are a set of
@@ -426,14 +426,14 @@ func (bl *irScalarBuilder) vectorUpdate(t *ast.ListLit, want kind) (ir.Temp, kin
 	if !ok {
 		return no()
 	}
-	// A spread that is another Iter (`[x, ..option]`) is made a Vector.
+	// A spread that is another Iter (`[x, ..xs]` of a list) is made a Vector.
 	p, ok := bl.collectSpread(t, spreadPart{at: spread, v: base, k: bk}, vectorSpreadJoin, want)
 	if !ok {
 		return no()
 	}
 	base, bk = p.v, p.k
 	if len(t.Items) == 0 {
-		// `[..option]`: the Iter made a Vector is the literal.
+		// `Vector[..xs]`: the Iter made a Vector is the literal.
 		return base, bk, false, true
 	}
 	if _, isVector := vectorElem(bk); !isVector {

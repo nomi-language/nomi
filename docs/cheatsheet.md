@@ -410,19 +410,19 @@ test result: ok. 1 passed, 0 failed
 - Every collection is an `Iter`, and the algorithms are `Iter`'s functions:
   `Iter.map`, `Iter.filter`, `Iter.reduce`, `Iter.count`. There is no `List.map`.
   One container's own stay on its type: `List.first`, `Map.get`, `Set.union`. A
-  `String` is no `Iter`: walk it with `String.graphemes(s)`.
+  `String` is no `Iter`: walk `String.graphemes(s)`. Nor is an `Option`.
 - Adapters are lazy. `Iter.to_list`, `to_vector`, `to_set`, `to_map` and
-  `String.join` collect.
+  `String.join` collect. `Iter.filter_map` keeps `Some`s.
 - A fold's starting value comes before its callback:
   `Iter.reduce(xs, 0, fn acc, x -> acc + x)`. So do `Iter.scan`,
   `Iter.map_reduce` and `Iter.loop`.
-- A callback is a function's name (`Iter.map(xs, String.length)`) or a
-  lambda (`fn user -> user.name`).
+- A callback is a function's name, as in `Iter.map(xs, String.length)`, or a
+  lambda.
 - There are no `for` or `while` loops. Use `Iter` functions, recursion (tail
   calls run in constant stack), or `Iter.loop(start, fn state -> ...)` with
   `break`.
-- `Iter` is a push protocol: a type is iterable through an `impl Iter` whose
-  `each_while?` hands out its elements.
+- A type is iterable through an `impl Iter` whose `each_while?` hands out its
+  elements.
 
 ```nomi-run
 test "iteration and pipes"

@@ -12,7 +12,7 @@ fn describe(option_email: Option<Email>) -> String
 end
 
 test "opaque distinct types expose smart constructors and accessors"
-    inbox = Iter.to_list(email.from_string("inbox@example.com"))
+    inbox = Option.to_list(email.from_string("inbox@example.com"))
 
     assert describe(email.from_string("alice@example.com")) == "valid: alice@example.com"
 

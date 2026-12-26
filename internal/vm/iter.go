@@ -153,14 +153,6 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 			fr.write(n.Dst(), sourceView(rt.VectorSeq(v), src, func(*rt.Frame) rt.Option[int64] { return rt.VectorKnownCount(v) }))
 			return nil
 		}
-		if n.Over() == ir.IterOverOption {
-			m, err := optionSource(src)
-			if err != nil {
-				return err
-			}
-			fr.write(n.Dst(), sourceView(rt.OptionSeq(m), src, func(*rt.Frame) rt.Option[int64] { return rt.OptionKnownCount(m) }))
-			return nil
-		}
 		if n.Over() == ir.IterOverBytes {
 			data, ok := src.(rt.Bytes)
 			if !ok {
@@ -1010,29 +1002,11 @@ func knownCount(fr *frame, n *ir.Iter, src any) error {
 			return err
 		}
 		got = rt.MapKnownCount(items)
-	case ir.IterOverOption:
-		m, err := optionSource(src)
-		if err != nil {
-			return err
-		}
-		got = rt.OptionKnownCount(m)
 	default:
 		return fmt.Errorf("vm: known_count over %s is not supported", n.Over())
 	}
 	fr.write(n.Dst(), countValue(got))
 	return nil
-}
-
-// optionSource reads an Option a view walks as zero or one elements.
-func optionSource(src any) (rt.Option[any], error) {
-	payload, isSome, ok := optionParts(src)
-	if !ok {
-		return rt.Option[any]{}, fmt.Errorf("vm: option iteration reads %T, not an Option", src)
-	}
-	if isSome {
-		return rt.Some(payload), nil
-	}
-	return rt.Option[any]{Tag: rt.TagNone}, nil
 }
 
 // countValue boxes a known count.

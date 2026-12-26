@@ -438,11 +438,13 @@ type lackedImpl struct{ iface, origin, typeName string }
 
 // insteadOfImpl is the help for a std type that lacks a std interface on
 // purpose: the calls that do what the impl would. A Phrase's or a Noun's text
-// is for a reader in a locale, and a String has no one unit to be walked by.
+// is for a reader in a locale, a String has no one unit to be walked by, and an
+// Option walked as zero or one elements would hide one nobody unwrapped.
 var insteadOfImpl = map[lackedImpl]string{
 	{"Display", "std/phrase", "Phrase"}:  "a `Phrase` is formatted for a reader: `Phrase.format(m, locale)`",
 	{"Display", "std/phrase", "Noun"}:    "a `Noun` is formatted for a reader: `Localize.localize(noun, locale)`",
 	{"Iter", OriginUnresolved, "String"}: "a String is walked by `String.graphemes(s)`, `String.to_codepoints(s)` or `String.to_bytes(s)`",
+	{"Iter", "std/option", "Option"}:     "unwrap the Option first, or write `Option.to_list(x)` for zero or one elements",
 }
 
 // foreignTypeHelp is the help for typeName, a type of origin that another
@@ -450,7 +452,8 @@ var insteadOfImpl = map[lackedImpl]string{
 // does not declare either: only owner could write the impl (implWriters). A
 // type in insteadOfImpl gets its help there; any other gets ownerOnlyHelp's.
 func foreignTypeHelp(owner, iface, typeName, origin string, implementers []string) string {
-	if help, ok := insteadOfImpl[lackedImpl{iface, origin, typeName}]; ok {
+	name, _, _ := strings.Cut(typeName, "<")
+	if help, ok := insteadOfImpl[lackedImpl{iface, origin, name}]; ok {
 		return help
 	}
 	return ownerOnlyHelp(owner, typeName, iface, implementers)

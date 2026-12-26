@@ -107,3 +107,31 @@ end
 		})
 	}
 }
+
+// An `Option` is no `Iter`: one in each position that takes a source is
+// refused, and where the refusal names the missing impl, its help says what
+// to write for zero or one elements.
+func TestOptionIsNoIter(t *testing.T) {
+	const help = "unwrap the Option first, or write `Option.to_list(x)` for zero or one elements"
+	const decls = "fn total<S>(s: S) -> Int where S: Iter<Int>\n    Iter.sum(s)\nend\n\n"
+	for _, tc := range []struct{ name, expr, message, help string }{
+		{"an optional collection nobody unwrapped", `Iter.count(Some([1, 2, 3]))`,
+			"argument 1: Option<List<Int>> does not implement Iter", help},
+		{"a second source", `Iter.concat([1], Some(2))`,
+			"argument 2: Option<Int> does not implement Iter", help},
+		{"a where bound", `total(Some(2))`,
+			"Option<Int> does not implement Iter<Int> (required by `where S: Iter<Int>`)", help},
+		{"a flat_map callback's result", `Iter.flat_map([1, 2], fn n -> Some(n)) |> Iter.to_list()`,
+			"argument 2: expected (Int) -> Iter<U>, got (Int) -> Option<Int>", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			errs := checkWithStdlib(decls + "fn main()\n    _ = " + tc.expr + "\nend\n")
+			if len(errs) != 1 || errs[0].Message != tc.message {
+				t.Fatalf("errors = %v, want exactly %q", errs, tc.message)
+			}
+			if got := strings.Join(errs[0].Hints, "\n"); got != tc.help {
+				t.Errorf("help %q, want %q", got, tc.help)
+			}
+		})
+	}
+}

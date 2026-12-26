@@ -1096,7 +1096,7 @@
 // A source at an `Iter<T>` position has a record of the view instead
 // (iter_views.go, IterViews), made in the same pass: the source's type,
 // the element it pushes, and which walk the view is: std's List, Bytes,
-// Range, Vector, Set, Map or Option, the type's own `impl Iter`,
+// Range, Vector, Set or Map, the type's own `impl Iter`,
 // whose block the record names (implCandidates, or the type's one impl
 // of Iter where a where clause bounds it inside a generic body), or a
 // type parameter bounded by Iter, which each instance resolves. A

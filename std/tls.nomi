@@ -288,7 +288,7 @@ pub struct CipherSuite
                     insecure: insecure == "true",
 
                     versions: versions
-                    |> Iter.flat_map(fn v ->
+                    |> Iter.filter_map(fn v ->
                         String.to_int(v) |> Option.flat_map(Version.of_number)
                     end)
                     |> Iter.to_list(),
@@ -490,11 +490,11 @@ pub opaque struct ClientHello
             protocols:,
 
             versions: versions
-            |> Iter.flat_map(fn v -> String.to_int(v) |> Option.flat_map(Version.of_number))
+            |> Iter.filter_map(fn v -> String.to_int(v) |> Option.flat_map(Version.of_number))
             |> Iter.to_list(),
 
             cipher_suites: suites
-            |> Iter.flat_map(fn s ->
+            |> Iter.filter_map(fn s ->
                 String.to_int(s) |> Option.flat_map(NonNegativeInt.option_from)
             end)
             |> Iter.to_list(),

@@ -150,7 +150,7 @@ test "a regex compiled while the program runs lists its groups"
 end
 
 fn first_groups<C>(re: Regex<C>, texts: List<String>) -> List<C>
-    texts |> Iter.flat_map(fn text -> String.captures(text, re)) |> Iter.to_list()
+    texts |> Iter.filter_map(fn text -> String.captures(text, re)) |> Iter.to_list()
 end
 
 fn match_count<C>(re: Regex<C>, text: String) -> Int

@@ -20,7 +20,7 @@ end
 
 fn live_neighbors(board: Vector<Vector<Int>>, row: Int, column: Int) -> Int
     neighbors
-    |> Iter.flat_map(fn (dr, dc) -> cell_at(board, row + dr, column + dc))
+    |> Iter.filter_map(fn (dr, dc) -> cell_at(board, row + dr, column + dc))
     |> Iter.sum()
 end
 
