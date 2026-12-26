@@ -478,7 +478,9 @@ pub fn check_content_type(content_type: String) -> Result<Unit, Error>
 
     if length == 0
         or length > 255
-        or Iter.any_match?(content_type, fn c -> not String.contains?(printable, c)) then
+        or Iter.any_match?(String.graphemes(content_type), fn c ->
+            not String.contains?(printable, c)
+        end) then
         Err(Error.InvalidContentType{content_type:})
     else
         Ok(Unit)

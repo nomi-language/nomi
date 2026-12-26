@@ -6,7 +6,7 @@ import (
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
-// iterCall retains list, string, bytes, range, vector, map, set and user-impl
+// iterCall retains list, bytes, range, vector, map, set and user-impl
 // views, ordinary callbacks, bounded consumption, cardinality and
 // `known_count`, the positional terminals (`first`, `last`, `at`, `find`),
 // pairing stages (`with_index`, `zip`), `Iter.from`, `reverse`, `partition`,
@@ -253,8 +253,6 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 		switch vs.dom {
 		case analysis.IterViewList:
 			over = ir.IterOverList
-		case analysis.IterViewString:
-			over = ir.IterOverString
 		case viewSeq:
 			over = ir.IterOverSeq
 		case analysis.IterViewVector:
@@ -299,8 +297,6 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 		src = appendOp(t.Args[0], ir.IterView, ir.IterOverList, seqKindIn(bl.g, elem), src)
 	case analysis.IterViewBytes:
 		src = appendOp(t.Args[0], ir.IterView, ir.IterOverBytes, seqKindIn(bl.g, elem), src)
-	case analysis.IterViewString:
-		src = appendOp(t.Args[0], ir.IterView, ir.IterOverString, seqKindIn(bl.g, elem), src)
 	}
 	if v, k, ok, handled := bl.iterStage(t, args, method, src, elem); handled {
 		return v, k, false, ok
@@ -1023,8 +1019,6 @@ func (bl *irScalarBuilder) iterPlainView(at ast.Node, src ir.Temp, sk kind) (ir.
 		if v, ok := bl.viewAs(at, src, sk, vs, vs.elem); ok {
 			return v, vs.elem, true
 		}
-	case analysis.IterViewString:
-		return view(ir.IterOverString)
 	case analysis.IterViewBytes:
 		return view(ir.IterOverBytes)
 	case viewSeq:

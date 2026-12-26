@@ -1173,7 +1173,7 @@ pub fn row_name?(text: String) -> Bool
 
     first != ""
         and first in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-        and Iter.all_match?(text, fn c ->
+        and Iter.all_match?(String.graphemes(text), fn c ->
             c in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"
         end)
         and not Iter.contains?(prelude, text)
@@ -1939,7 +1939,7 @@ fn type_name?(text: String) -> Bool
 
     first in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
         and first != ""
-        and Iter.all_match?(text, fn c ->
+        and Iter.all_match?(String.graphemes(text), fn c ->
             c in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"
         end)
 end

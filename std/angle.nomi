@@ -346,6 +346,7 @@ end
 // and an exponent's `e`) at the start of `text`.
 fn number_end(text: String) -> Int
     text
+    |> String.graphemes()
     |> Iter.take_while(fn mark ->
         String.length(mark) == 1 and String.contains?("0123456789.-+eE", mark)
     end)

@@ -16,7 +16,7 @@ fn main()
   xs |> Iter.map(fn x -> x * 2) |> Iter.first() |> io.inspect()
   Iter.last(xs) |> io.inspect()
   [5] |> Iter.filter(fn x -> x > 10) |> Iter.first() |> io.inspect()
-  Iter.last("héllo") |> io.inspect()
+  Iter.last(String.graphemes("héllo")) |> io.inspect()
   Iter.from(0) |> Iter.find(fn x -> x * x > 50) |> io.inspect()
 end
 `, "Some(8)\nNone\nSome(6)\nSome(12)\nNone\nSome(\"o\")\nSome(8)\n"},
@@ -26,7 +26,7 @@ fn main()
   xs = [1, 2, 3]
   Iter.reverse(xs) |> io.inspect()
   xs |> Iter.map(fn x -> x * 10) |> Iter.reverse() |> io.inspect()
-  "abc" |> Iter.with_index() |> Iter.map(fn p -> "${p.first}:${p.second}") |> Iter.to_list() |> io.inspect()
+  String.graphemes("abc") |> Iter.with_index() |> Iter.map(fn p -> "${p.first}:${p.second}") |> Iter.to_list() |> io.inspect()
   Iter.zip(xs, ["a", "b"]) |> Iter.map(fn p -> "${p.second}${p.first}") |> Iter.to_list() |> io.inspect()
   Iter.zip(Iter.from(10), xs) |> Iter.map(fn p -> p.first + p.second) |> Iter.to_list() |> io.inspect()
   Iter.from(5) |> Iter.take(3) |> Iter.with_index() |> Iter.map(fn p -> p.first * p.second) |> Iter.to_list() |> io.inspect()
@@ -36,7 +36,7 @@ end
 
 fn main()
   Iter.known_count([1, 2, 3]) |> io.inspect()
-  Iter.known_count("abc") |> io.inspect()
+  Iter.known_count(String.graphemes("abc")) |> io.inspect()
   Iter.known_count([1, 2] |> Iter.map(fn x -> x)) |> io.inspect()
   Iter.known_count(Vector[4, 5]) |> io.inspect()
   Iter.known_count(String.to_bytes("ab")) |> io.inspect()

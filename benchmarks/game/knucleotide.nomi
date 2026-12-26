@@ -49,6 +49,7 @@ fn main()
         |> Iter.drop(1)
         |> Iter.map(String.uppercase)
         |> String.join()
+        |> String.graphemes()
         |> Iter.to_list()
 
     percentages(sequence, 1)

@@ -144,13 +144,11 @@ func TestEveryScalarHostFnIsBoundOrDeclared(t *testing.T) {
 		"int.Int.Remainder<NonZeroInt, Int>.remainder":                 "operator impl; `Int.remainder` is lowered natively and the divide-by-zero trap carries the call's line",
 		"float.Float.Remainder<Float, Float>.remainder":                "operator impl; `Float.remainder` lowers to rt.ModFloat",
 
-		// Three iteration protocol hosts, which count here because a std
+		// Two iteration protocol hosts, which count here because a std
 		// signature's function type projects. None is a crossing a program
 		// reaches: each is served by the VM's iteration drivers.
 		"bytes.Bytes.each_while?": "served by internal/vm's byte view: `Bytes.each_while?(b, f)` lowers as " +
 			"`Iter.each_while?` over it (irqualcall.go); TestRunCommand_EachWhileRunsDirectly",
-		"strings.String.each_while?": "served by internal/vm's grapheme view: `String.each_while?(s, f)` lowers " +
-			"as `Iter.each_while?` over it (irqualcall.go); TestRunCommand_EachWhileRunsDirectly",
 		"iter.from_each?": "file-private to std/iter, and its one caller `Iter.from` lowers to the VM's " +
 			"ir.IterFrom driver (iriterbody.go), so no program reaches the crossing",
 
@@ -160,6 +158,7 @@ func TestEveryScalarHostFnIsBoundOrDeclared(t *testing.T) {
 		"io.Reader.from_chunks": "lowered by call's Reader arm (irreader.go, readerFromChunks), which drives " +
 			"the Iter into the reader",
 		"io.Reader.from_text_chunks": "lowered by call's Reader arm (irreader.go, readerFromChunks); see io.Reader.from_chunks",
+		"strings.String.graphemes":   "lowered to the VM's ir.IterGraphemes source (stdroutes.go's routeGraphemes, irqualcall.go)",
 		"strings.String.join":        "lowered as `Iter.join` over its source (stdroutes.go's routeStringJoin, iriterbody.go)",
 	}
 

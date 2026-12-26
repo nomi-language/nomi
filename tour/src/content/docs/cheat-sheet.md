@@ -411,9 +411,9 @@ test result: ok. 1 passed, 0 failed
 - `x |> f(a)` is `f(x, a)`. Chained calls are written as a pipe, where `dbg`
   is only a stage: `|> dbg`.
 - Every collection is an `Iter`, and the algorithms are `Iter`'s functions:
-  `Iter.map`, `Iter.filter`, `Iter.reduce`, `Iter.count`, `Iter.sort`. There is
-  no `List.map`. Operations particular to one container stay on its type:
-  `List.first`, `List.length`, `Map.get`, `Set.insert`, `Set.union`.
+  `Iter.map`, `Iter.filter`, `Iter.reduce`, `Iter.count`. There is no `List.map`.
+  One container's own stay on its type: `List.first`, `Map.get`, `Set.union`. A
+  `String` is no `Iter`: walk it with `String.graphemes(s)`.
 - Adapters are lazy. `Iter.to_list`, `to_vector`, `to_set`, `to_map` and
   `String.join` collect.
 - A fold's starting value comes before its callback:

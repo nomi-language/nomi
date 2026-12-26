@@ -24,8 +24,8 @@ pub fn ciphertext(plaintext: String) -> String
     columns = width(length)
     rows = (length + columns - 1) / columns
 
-    text
-    |> String.pad_end(rows * columns)
+    String.pad_end(text, rows * columns)
+    |> String.graphemes()
     |> Iter.chunks(columns)
     |> Iter.transpose()
     |> Iter.map(String.join)

@@ -16,7 +16,7 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 /// `message` read off the rails, top rail first.
 pub fn encode(message: String, rails: Int) -> String
-    message
+    String.graphemes(message)
     |> Iter.zip(zigzag(rails))
     |> Iter.sort_by(fn (_, rail) -> rail)
     |> Iter.map(fn (letter, _) -> letter)
@@ -32,7 +32,7 @@ pub fn decode(ciphertext: String, rails: Int) -> String
         |> Iter.map(fn (position, _) -> position)
 
     positions
-    |> Iter.zip(ciphertext)
+    |> Iter.zip(String.graphemes(ciphertext))
     |> Iter.sort_by(fn (position, _) -> position)
     |> Iter.map(fn (_, letter) -> letter)
     |> String.join()

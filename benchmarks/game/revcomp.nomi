@@ -34,6 +34,7 @@ fn flush(lines: List<String>)
     lines
     |> Iter.map(String.reverse)
     |> String.join()
+    |> String.graphemes()
     |> Iter.map(complement)
     |> Iter.chunks(60)
     |> Iter.each(fn texts -> io.print(String.join(texts)))

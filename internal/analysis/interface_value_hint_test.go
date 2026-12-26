@@ -264,6 +264,43 @@ func TestInterfaceValueParam_MismatchHelp(t *testing.T) {
 	}
 }
 
+// A String is no Iter: a call that takes one refuses a String, one of its
+// subtypes and a String piped in, and the help names the calls that walk it.
+// Each of those calls is taken where the String is refused.
+func TestStringIsNoIter(t *testing.T) {
+	const help = "a String is walked by `String.graphemes(s)`, `String.to_codepoints(s)` or `String.to_bytes(s)`"
+	source := func(call string) string {
+		return "subtype Digit String\n    when fn s -> String.length(s) == 1\nend\n\n" +
+			"fn joined(names: Iter<String>) -> String\n    String.join(names)\nend\n\n" +
+			"fn use(d: Digit, n: NonEmptyString)\n    _ = (d, n)\n    _ = " + call + "\nend\n"
+	}
+	for _, c := range []struct{ call, msg string }{
+		{`Iter.count("abc")`, "argument 1: String does not implement Iter"},
+		{`String.join("abc", ", ")`, "argument 1: expected Iter<String>, got String"},
+		{`joined("abc")`, "argument 1: expected Iter<String>, got String"},
+		{`Iter.count(d)`, "argument 1: Digit does not implement Iter"},
+		{`Iter.count(n)`, "argument 1: NonEmptyString does not implement Iter"},
+		{`"abc" |> Iter.count()`, "`Iter.count` takes an Iter as its first argument, but the pipe passes a String, which does not implement Iter"},
+	} {
+		errs, _ := checkHints(t, source(c.call))
+		if len(errs) != 1 || errs[0].Message != c.msg {
+			t.Errorf("%s: want the one error %q, got %v", c.call, c.msg, errs)
+			continue
+		}
+		if len(errs[0].Hints) != 1 || errs[0].Hints[0] != help {
+			t.Errorf("%s: help %q, want %q", c.call, errs[0].Hints, help)
+		}
+	}
+	for _, call := range []string{
+		`Iter.count(String.graphemes("abc"))`, `String.join(String.graphemes(d), ", ")`, `joined(String.graphemes(n))`,
+		`Iter.count(String.to_codepoints("abc"))`, `Iter.count(String.to_bytes("abc"))`,
+	} {
+		if errs, _ := checkHints(t, source(call)); len(errs) > 0 {
+			t.Errorf("%s is refused: %v", call, errs)
+		}
+	}
+}
+
 // An interface of a std module the IR builder lowers with each program
 // (std/sql's ToSql) gets the hint as any interface does: a value of it
 // dispatches in any module (irbuild's TestProgramStdInterfaceValue_*).

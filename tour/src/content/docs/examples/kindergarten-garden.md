@@ -80,7 +80,7 @@ pub opaque struct Garden
 end
 
 fn parse_row(row: String) -> Option<List<Plant>>
-    row
+    String.graphemes(row)
     |> Iter.map(Plant.from_letter)
     |> Option.collect()
 end

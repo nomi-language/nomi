@@ -89,10 +89,10 @@ test "a Map subtype iterates, looks up and passes as its Map"
     assert "${shown}" == "${s}"
 end
 
-test "a String subtype iterates, calls String and passes as its String"
+test "a String subtype gives its graphemes, calls String and passes as its String"
     w: Word = "abc"
-    assert w |> Iter.map(String.uppercase) |> String.join("-") == "A-B-C"
-    assert Iter.count(w) == 3
+    assert String.graphemes(w) |> Iter.map(String.uppercase) |> String.join("-") == "A-B-C"
+    assert Iter.count(String.graphemes(w)) == 3
     assert String.length(w) == 3
     assert shout(w) == "ABC"
     assert "b" in w

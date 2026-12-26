@@ -31,7 +31,7 @@ once font = [
 
 /// Each digit's drawing, its four rows of three characters joined, to the
 /// digit.
-once digits = font |> glyphs() |> Iter.zip("0123456789") |> Iter.to_map()
+once digits = font |> glyphs() |> Iter.zip(String.graphemes("0123456789")) |> Iter.to_map()
 
 /// The number `rows` draw: each four rows are a line of digits, each three
 /// columns a digit, and the lines are joined by commas. A drawing that is
@@ -62,7 +62,7 @@ end
 /// three-column cells, read down each column of cells.
 fn glyphs(rows: List<String>) -> List<String>
     rows
-    |> Iter.map(fn row -> row |> Iter.chunks(3) |> Iter.map(String.join))
+    |> Iter.map(fn row -> String.graphemes(row) |> Iter.chunks(3) |> Iter.map(String.join))
     |> Iter.transpose()
     |> Iter.map(String.join)
     |> Iter.to_list()

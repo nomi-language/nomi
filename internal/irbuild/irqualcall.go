@@ -577,13 +577,18 @@ func (bl *irScalarBuilder) typeQualRoutes(t *ast.Call, method string) (ir.Temp, 
 	if route == routeIter {
 		return bl.iterCall(t, args, method, irIterSourceArg(t))
 	}
-	if route == routeEachWhile && args.ok && len(args.kinds) == 2 &&
-		((routeKey.Owner == stdBytesType && args.kinds[0] == irBytesKind()) || (routeKey.Owner == stdStringType && args.kinds[0] == kindString)) {
-		// `Bytes.each_while?(b, f)` / `String.each_while?(s, f)`: the impl's
-		// host fn is the protocol the VM's byte and grapheme views already
-		// drive, so the type-qualified call is `Iter.each_while?` over that
-		// view rather than a crossing no host table answers.
+	if route == routeEachWhile && args.ok && len(args.kinds) == 2 && args.kinds[0] == irBytesKind() {
+		// `Bytes.each_while?(b, f)`: the impl's host fn is the protocol the
+		// VM's byte view already drives, so the type-qualified call is
+		// `Iter.each_while?` over that view rather than a crossing no host
+		// table answers.
 		return bl.iterCall(t, args, "each_while?", nil)
+	}
+	if route == routeGraphemes && args.ok && len(args.kinds) == 1 && args.kinds[0] == kindString {
+		// `String.graphemes(s)`: a source built from its operand, as
+		// `Iter.repeat(x)` is.
+		k := seqKindIn(bl.g, kindString)
+		return bl.iterAppend(t, ir.IterGraphemes, ir.IterOverNothing, k, args.temps[0]), k, false, true
 	}
 	if route == routeStringJoin && args.ok && (len(args.kinds) == 1 || len(args.kinds) == 2) {
 		// `String.join(parts, separator)` drives any Iter<String> once,

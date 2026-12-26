@@ -10755,7 +10755,7 @@ func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, s
 				return
 			}
 			if pipe != nil {
-				c.report(c.pipeHeadNotImplemented(pipe, c.shownInterfaceFor(argTy, iface, false), argTy))
+				c.report(c.pipeHeadNotImplemented(pipe, c.shownInterfaceFor(argTy, iface, false), argTy).WithHint(c.mismatchHint(iface, argTy)))
 				return
 			}
 			// The help is a plain call's for the same argument (argMismatch's
@@ -17010,9 +17010,8 @@ func (c *checker) checkSpreadLitExpecting(n *ast.ListLit, shape spreadShape, ele
 // spreadElemType is the element type of a spread of type ty in a list,
 // vector or set literal: T when ty is a `List<T>`, a `Vector<T>`, a
 // `Set<T>`, std's `Iter<T>` or any other type that is an Iter of T (an
-// Option, a Range, a Map's pairs, a String's graphemes, a type with an `impl
-// Iter`). It is false for a type that is no Iter and for an open type
-// variable.
+// Option, a Range, a Map's pairs, a type with an `impl Iter`). It is false
+// for a type that is no Iter and for an open type variable.
 func (c *checker) spreadElemType(ty Type) (Type, bool) {
 	ty = resolveTypeVar(ty)
 	if ty == nil {

@@ -42,7 +42,7 @@ end
 fn run() -> Int
     m = {"a" => 1}
     s: Iter<Int> = [1, 2]
-    Iter.count([1, 2]) + Iter.count("ab") + Iter.count(1..3) + Iter.count(m) +
+    Iter.count([1, 2]) + Iter.count(String.to_bytes("ab")) + Iter.count(1..3) + Iter.count(m) +
         Iter.count(Countdown{from: 3}) + Iter.count(s) + Iter.count(Some(1)) + total(Countdown{from: 2})
 end
 `
@@ -76,7 +76,7 @@ func TestIterViews_RecordEachSource(t *testing.T) {
 		impl *ast.ImplBlock
 	}{
 		"ListLit@33":   {analysis.IterViewList, "Int", nil},
-		"StringLit@33": {analysis.IterViewString, "String", nil},
+		"Call@33":      {analysis.IterViewBytes, "Byte", nil},
 		"RangeLit@33":  {analysis.IterViewRange, "Int", nil},
 		"Ident@33":     {analysis.IterViewMap, "(String, Int)", nil},
 		"StructLit@34": {analysis.IterViewImpl, "Int", impls["Countdown"]},

@@ -18,8 +18,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 /// digits weighted 10 down to 1 sum to a multiple of 11.
 pub fn valid?(isbn: String) -> Bool
     values =
-        isbn
-        |> String.replace("-", "")
+        String.replace(isbn, "-", "")
+        |> String.graphemes()
         |> Iter.with_index()
         |> Iter.map(fn (i, character) -> value(character, is_check: i == 9))
         |> Option.collect()

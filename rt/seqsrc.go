@@ -36,7 +36,7 @@ import (
 // reports whether it ran to exhaustion.
 //
 // Frame-free and error-free on purpose: this is the boundary rule, and each
-// caller wraps it in its own protocol (`StringEachWhile` below is one). One
+// caller wraps it in its own protocol (`SeqGraphemes` below is one). One
 // encoding, which is the reason `String.length` / `slice` / `reverse`
 // live in grapheme.go too — see that file's header. A second copy of a UAX #29
 // walk is a divergence waiting for the input the fixtures do not name.
@@ -58,16 +58,11 @@ func EachGraphemeCluster(s string, yield func(cluster string) bool) bool {
 	return true
 }
 
-// StringEachWhile is `impl Iter for String`'s
-// `host fn each_while?(s: String, yield: (String) -> Bool) -> Bool`.
-func StringEachWhile(fr *Frame, s string, yield func(fr *Frame, item string) bool) bool {
-	return EachGraphemeCluster(s, func(cluster string) bool { return yield(fr, cluster) })
-}
-
-// StringSeq views a String as a push sequence of its grapheme clusters.
-func StringSeq(s string) Seq[string] {
-	return Seq[string]{Run: func(fr *Frame, yield func(fr *Frame, item string) bool) bool {
-		return StringEachWhile(fr, s, yield)
+// SeqGraphemes is `String.graphemes`: s's grapheme clusters, each a string.
+// Each run walks s from its start.
+func SeqGraphemes(s string) Seq[any] {
+	return Seq[any]{Run: func(fr *Frame, yield func(fr *Frame, item any) bool) bool {
+		return EachGraphemeCluster(s, func(cluster string) bool { return yield(fr, cluster) })
 	}}
 }
 
@@ -77,7 +72,7 @@ func StringSeq(s string) Seq[string] {
 // `host fn each_while?(data: Bytes, yield: (Byte) -> Bool) -> Bool`.
 //
 // Octets, not grapheme clusters and not runes, and the distinction from
-// StringSeq above is the
+// SeqGraphemes above is the
 // reason the two are separate walks over what is, in this package, the same Go
 // `string`: `rt.Bytes` is a `string` for the reasons rt/bytes.go gives.
 //
@@ -177,32 +172,15 @@ func ListCellKnownCount[T any, N ListCellShape[T, N]](xs *N) Option[int64] {
 // MapKnownCount is `impl Iter for Map<K, V>`'s override, `Some(size(m))`.
 func MapKnownCount[K, V any](m Map[K, V]) Option[int64] { return Some(MapSize(m)) }
 
-// SeqKnownCount and StringKnownCount are the interface default, and the two
-// sources that inherit it.
+// SeqKnownCount is the interface default, which a `Seq` inherits unless it
+// views a source with an override (Seq.Count): a lazy pipeline cannot say how
+// many elements it will yield without running, and an unbounded source would
+// never answer at all. `String.graphemes` is such a pipeline, since counting
+// grapheme clusters runs the boundary rule over the text; `String.length` is
+// the spelling for that count.
 //
-// A `Seq` inherits it, unless it views a source with an override (Seq.Count),
-// because a lazy pipeline cannot say how many elements it will yield without
-// running — std's `Seq` overrides nothing, and an unbounded
-// source would never answer at all.
-//
-// A String inherits it for a different reason, and the difference matters:
-// std/strings declares `each_while?` and no `known_count`, because a grapheme
-// cluster count is inherently O(n) — the boundary rule has to be run. Answering
-// `Some(int64(len(s)))` here would be O(1) and wrong (bytes are not clusters),
-// and answering `Some(StringLength(s))` would be a correct number obtained by
-// doing exactly the work `known_count` exists to avoid, which would make
-// `Iter.known_count` on text a silent O(n) where a caller chose it to be sure
-// of O(1). `String.length` is the spelling for the count; this is the spelling
-// for "ask me and I will decline".
-//
-// Each takes its source and ignores it, and the parameter is not decorative: a
-// no-argument `NoKnownCount()` would let a caller drop the source expression
-// entirely, and building a pipeline is not free of effects — the list literal
-// is evaluated, the lambdas are closed over. Nomi evaluates the argument and
-// then calls the protocol default, so these evaluate it exactly once and then
-// decline. It is also the difference between
-// declining and consuming: neither calls `Run`, which is what makes
-// `known_count` the safe probe on an infinite source.
+// It never calls `Run`, which is what makes `known_count` the safe probe on an
+// infinite source.
 func SeqKnownCount[T any](fr *Frame, src Seq[T]) Option[int64] {
 	if src.Count != nil {
 		// A view answers its source's override (see Seq).
@@ -210,9 +188,6 @@ func SeqKnownCount[T any](fr *Frame, src Seq[T]) Option[int64] {
 	}
 	return None[int64]()
 }
-
-// StringKnownCount is the same decline for a String. See SeqKnownCount.
-func StringKnownCount(s string) Option[int64] { return None[int64]() }
 
 // --- the protocol primitive --------------------------------------------------
 
