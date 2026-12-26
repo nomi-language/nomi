@@ -104,17 +104,31 @@ func ListEachWhile[T any](fr *Frame, xs *List[T], yield func(fr *Frame, item T) 
 //
 // The impl's `each_while?` is passed in rather than reached through a
 // dispatch table, because the caller selected it statically: the source's kind
-// named exactly one impl block. So this costs the same one closure
-// ListCellSeq costs and nothing per element, and the walk is a direct Go call.
+// named exactly one impl block. So the walk is a direct Go call.
 //
 // Two type parameters rather than one, with the element first so the call site
 // can write `rt.UserSeq[int64](tree, …)` and let Go infer the receiver. R is
 // not constrained to anything: a Nomi `impl` receiver may be a struct, an enum
 // pointer or a newtype, and every one of them is just the first argument of the
 // function being handed over.
+//
+// The yield is guarded, because nothing holds a written walk to stopping where
+// it is asked to. Once the consumer's yield has answered false, a later call
+// does not reach it and answers false, and the walk is one that was stopped,
+// whatever `each_while?` answers. So a consumer reads what it would of a
+// source that stopped there, and its yield is never called again. A walk
+// allocates the guard, a closure and its flag, and an element allocates
+// nothing.
 func UserSeq[T, R any](recv R, each func(fr *Frame, r R, yield func(fr *Frame, item T) bool) bool) Seq[T] {
 	return Seq[T]{Run: func(fr *Frame, yield func(fr *Frame, item T) bool) bool {
-		return each(fr, recv, yield)
+		stopped := false
+		ended := each(fr, recv, func(fr *Frame, item T) bool {
+			if !stopped {
+				stopped = !yield(fr, item)
+			}
+			return !stopped
+		})
+		return ended && !stopped
 	}}
 }
 

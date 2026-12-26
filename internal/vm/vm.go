@@ -498,6 +498,8 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		"vm.bang_failed": {fn: bangFailedHost, pure: true},
 		"vm.bang_none":   {fn: bangNoneHost, pure: true},
 		"vm.when_rule":   {fn: subtypeRuleHost, pure: true},
+		// Whether an `each_while?`'s yield is a view's (iter.go).
+		"vm.yield_guarded?": {fn: yieldGuardedHost, pure: true},
 		// `String.captures`' groups as the regex's capture type (captureshape.go).
 		captureShapeKey: {fn: captureShapeHost, pure: true},
 		// `Hashable.hash` of a value hashed by its shape (keys.go).
@@ -1449,8 +1451,9 @@ type functionValue struct {
 	// body runs under wherever it is called (callValue), or nil where none
 	// were in force (rt.KeptFields).
 	kept *rt.AppFields
-	// host is a callable a runtime driver hands the program instead of an IR
-	// body: the `yield` rt.UserSeq passes to a user source's `each_while?`.
+	// host is the `yield` rt.UserSeq passes to a user source's
+	// `each_while?`, instead of an IR body, and nothing else: a function
+	// value that has one is a guarded `yield` (yieldGuardedHost).
 	host func(runtime *rt.Frame, args []any) (any, error)
 }
 

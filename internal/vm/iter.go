@@ -785,6 +785,18 @@ func sourceView(seq rt.Seq[any], src any, count func(*rt.Frame) rt.Option[int64]
 	return seq
 }
 
+// yieldGuardedHost is `vm.yield_guarded?`, the test a named source's
+// `each_while?` opens with (irbuild's guardEachWhile): whether its `yield` is
+// one userView handed out.
+func yieldGuardedHost(_ *Machine, _ ir.Pos, args []any) (any, error) {
+	if len(args) == 1 {
+		if yield, ok := args[0].(*functionValue); ok {
+			return boolValue(yield.host != nil), nil
+		}
+	}
+	return nil, fmt.Errorf("vm: vm.yield_guarded? takes an each_while?'s yield")
+}
+
 // userView walks a value whose own `impl Iter` declares its `each_while?`,
 // through rt.UserSeq. Each run hands the linked body the
 // receiver and the driver's `yield` as a host-backed function value, so a

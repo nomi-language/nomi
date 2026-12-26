@@ -1,0 +1,172 @@
+// A program's `each_while?` should stop when `yield` answers False. Nothing makes
+// it, so one that keeps going is cut off: the consumer gets no later element.
+import std::actors.Actor
+
+struct Three end
+
+// Ignores every answer of `yield`, and says it ran to its end.
+impl Iter for Three
+    fn each_while?(_collection: Three, yield: (Int) -> Bool) -> Bool
+        _ = yield(1)
+        _ = yield(2)
+        _ = yield(3)
+        True
+    end
+end
+
+enum Tree
+    Leaf
+    Node {left: Tree, value: Int, right: Tree}
+end
+
+// Ignores its children's answers too, one asked by the bare name and one by
+// the type's.
+impl Iter for Tree
+    fn each_while?(t: Tree, yield: (Int) -> Bool) -> Bool
+        case t
+            .Leaf ->
+                True
+
+            .Node{left:, value:, right:} ->
+                _ = each_while?(left, yield)
+                _ = yield(value)
+                _ = Tree.each_while?(right, yield)
+                True
+        end
+    end
+end
+
+struct Pair<T>
+    a: T
+    b: T
+end
+
+impl Iter for Pair<T>
+    fn each_while?(p: Pair<T>, yield: (T) -> Bool) -> Bool
+        _ = yield(p.a)
+        _ = yield(p.b)
+        True
+    end
+end
+
+// Stops where it is asked to, through a helper that hands `yield` back.
+struct Countdown
+    from: Int
+end
+
+impl Iter for Countdown
+    fn each_while?(c: Countdown, yield: (Int) -> Bool) -> Bool
+        if c.from == 0 then True else count_on?(c, yield)
+    end
+end
+
+fn count_on?(c: Countdown, yield: (Int) -> Bool) -> Bool
+    if yield(c.from) then Countdown.each_while?(Countdown{from: c.from - 1}, yield) else False
+end
+
+fn node(left: Tree, value: Int, right: Tree) -> Tree
+    Tree.Node{left:, value:, right:}
+end
+
+fn tree() -> Tree
+    node(node(Tree.Leaf, 1, Tree.Leaf), 2, node(Tree.Leaf, 3, Tree.Leaf))
+end
+
+fn first_two(source: Iter<Int>) -> List<Int>
+    source |> Iter.take(2) |> Iter.to_list()
+end
+
+fn walk_bound?<S>(source: S, f: (Int) -> Bool) -> Bool where S: Iter<Int>
+    S.each_while?(source, f)
+end
+
+// The elements a walk hands a consumer that answers False at 2, and what the
+// walk answers.
+fn seen_until_two(walk: ((Int) -> Bool) -> Bool) -> (List<Int>, Bool)
+    concurrent scope
+        seen: Actor<List<Int>> = Actor.new(scope, [])
+
+        ended = walk(fn n ->
+            _ = Actor.update(seen, fn ns -> ns + [n])
+            n < 2
+        end)
+
+        (must Actor.get(seen, fn ns -> ns), ended)
+    end
+end
+
+test "a source that ignores a stop is cut off where the consumer stopped"
+    assert Three{} |> Iter.take(1) |> Iter.to_list() == [1]
+    assert Three{} |> Iter.first() == Some(1)
+    assert Three{} |> Iter.any_match?(fn n -> n == 1)
+    assert Three{} |> Iter.find(fn n -> n == 1) == Some(1)
+    assert Three{} |> Iter.take_while(fn n -> n < 2) |> Iter.to_list() == [1]
+    assert Iter.zip(Three{}, [10]) |> Iter.to_list() == [(1, 10)]
+end
+
+test "a later element that would match is not delivered"
+    assert Three{} |> Iter.find(fn n -> n >= 1) == Some(1)
+    assert Three{} |> Iter.take_while(fn n -> n != 2) |> Iter.to_list() == [1]
+    refute Three{} |> Iter.all_match?(fn n -> n != 2)
+    refute Iter.empty?(Three{})
+end
+
+test "a break ends the walk"
+    total = Iter.reduce(Three{}, 0, fn acc, n ->
+        if n == 2 then
+            break acc
+        else
+            acc + n
+        end
+    end)
+
+    assert total == 1
+
+    (seen, ended) = seen_until_two(fn f ->
+        Iter.each(Three{}, fn n ->
+            if not f(n) then
+                break
+            end
+        end)
+
+        True
+    end)
+
+    assert seen == [1, 2]
+    assert ended
+end
+
+test "the consumer is not called again, however the walk is started"
+    as_value = Three.each_while?
+
+    assert seen_until_two(fn f -> Iter.each_while?(Three{}, f)) == ([1, 2], False)
+    assert seen_until_two(fn f -> Three.each_while?(Three{}, f)) == ([1, 2], False)
+    assert seen_until_two(fn f -> as_value(Three{}, f)) == ([1, 2], False)
+    assert seen_until_two(fn f -> walk_bound?(Three{}, f)) == ([1, 2], False)
+    assert seen_until_two(fn f -> Tree.each_while?(tree(), f)) == ([1, 2], False)
+end
+
+test "a source nested in itself and one passed as an Iter are cut off"
+    assert tree() |> Iter.first() == Some(1)
+    assert first_two(tree()) == [1, 2]
+    assert first_two(Three{}) == [1, 2]
+    assert Pair{a: "x", b: "y"} |> Iter.take(1) |> Iter.to_list() == ["x"]
+    assert Iter.concat(Three{}, tree()) |> Iter.take(4) |> Iter.to_list() == [1, 2, 3, 1]
+end
+
+test "a walk nobody stops runs to its end"
+    assert Three{} |> Iter.to_list() == [1, 2, 3]
+    assert tree() |> Iter.to_list() == [1, 2, 3]
+    assert Three.each_while?(Three{}, fn _n -> True)
+    assert Tree.each_while?(tree(), fn _n -> True)
+end
+
+test "a source that stops when asked is unchanged"
+    assert Countdown{from: 3} |> Iter.to_list() == [3, 2, 1]
+    assert Countdown{from: 3} |> Iter.take(2) |> Iter.to_list() == [3, 2]
+    assert Countdown.each_while?(Countdown{from: 3}, fn _n -> True)
+    refute Countdown.each_while?(Countdown{from: 3}, fn n -> n > 2)
+    // The recursion passes through the helper in tail position.
+    assert Countdown.each_while?(Countdown{from: 200000}, fn _n -> True)
+    assert Iter.count(Countdown{from: 200000}) == 200000
+end
