@@ -3910,21 +3910,14 @@ func (c *checker) checkFunctionBody(result Type, line, col int, check func() Typ
 // never against the callback type around it.
 //
 // A body whose result is Unit may end in a `dbg` observation, as a `fn`'s
-// may, and is checked as a `fn`'s is (checkBlockExpectingReturn). An
-// observation whose value holds a Result keeps its type as the lambda's
-// result, which the position refuses as it refuses any other value there
-// (unitResultError), so no `Err` is dropped.
+// may, and is checked as a `fn`'s is (checkBlockExpectingReturn).
 func (c *checker) checkLambdaBody(n *ast.Lambda, result, expected Type) Type {
 	prevAt, prevEnum := c.expectedAt, c.expectedEnum
 	c.expectedAt, c.expectedEnum = nil, nil
 	defer func() { c.expectedAt, c.expectedEnum = prevAt, prevEnum }()
 	return c.checkFunctionBody(result, n.Line, n.Col, func() Type {
-		if tail := tailExpr(n.Body); isUnitLike(result) && EndsInDbg(tail) {
-			bodyTy := c.checkBlockExpectingReturn(n.Body)
-			if seen := c.fa.ExprTypes[tail]; holdsResult(seen) {
-				return seen
-			}
-			return bodyTy
+		if isUnitLike(result) && EndsInDbg(tailExpr(n.Body)) {
+			return c.checkBlockExpectingReturn(n.Body)
 		}
 		return c.checkBlockExpecting(n.Body, expected)
 	})
@@ -4710,7 +4703,8 @@ func (c *checker) checkBlockExpectingReturn(block *ast.Block) Type {
 				if isUnitLike(c.returnTy) && EndsInDbg(es.Expr) {
 					// A Unit body may end in a `dbg` observation: the value
 					// dbg passes through is discarded, as it is for a dbg
-					// statement before the end. Nothing expects its type,
+					// statement before the end. The dbg shows the value,
+					// so an `Err` in it is seen. Nothing expects its type,
 					// so the operand is checked on its own.
 					c.checkNode(es.Expr)
 					last = TypeUnit

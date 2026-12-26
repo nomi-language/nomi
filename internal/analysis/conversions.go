@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/parser"
@@ -60,7 +61,7 @@ func (c *checker) unitResultError(want, got Type, arg ast.Node) (TypeError, bool
 	shown := c.typef("%s", gf.Return)
 	msg := fmt.Sprintf("this function returns %s, but a function returning Unit is expected here", shown)
 	help := "end its body with `Unit`, or discard the value there with `_ = ...`"
-	if holdsResult(gf.Return) {
+	if c.holdsResult(gf.Return, map[string]bool{}) {
 		msg += ", so an `Err` would be lost"
 		help = "handle the error in the function's body, or discard it there with `_ = ...`"
 	}
@@ -76,17 +77,22 @@ func (c *checker) unitResultError(want, got Type, arg ast.Node) (TypeError, bool
 }
 
 // holdsResult reports whether dropping a value of type t would drop a
-// Result: t is one, named through an alias or as a subtype of one, or is
-// built from one (an element, a type argument; typeChildren). A function's
-// result is no part of the function's value.
-func holdsResult(t Type) bool {
+// Result: t is one, named through an alias or as a subtype of one, is built
+// from one (an element, a type argument; typeChildren), or is a declared
+// type with a part that holds one (declaredParts). A function's result is
+// no part of the function's value, and the parts of a type that is opaque
+// to this file (opaqueOutside) are not this file's to know. seen holds each
+// declaration already asked (partsFirstAsked).
+func (c *checker) holdsResult(t Type, seen map[string]bool) bool {
 	found := false
-	walkType(eraseSubtypes(t, 0), func(p Type) bool {
-		if _, isFunc := p.(*FuncType); isFunc {
+	walkType(t, func(p Type) bool {
+		if _, isFunc := p.(*FuncType); isFunc || found {
 			return false
 		}
-		et, isEnum := p.(*EnumType)
-		found = found || isEnum && isStdType(et, stdResultType)
+		found = isStdType(p, stdResultType)
+		if opaque, _ := c.opaqueOutside(p); !found && opaque == "" {
+			found = slices.ContainsFunc(partsFirstAsked(p, seen), func(part Type) bool { return c.holdsResult(part, seen) })
+		}
 		return !found
 	})
 	return found

@@ -291,8 +291,8 @@ var explanations = map[string]string{
 		"how when one conversion is right for the two types.",
 	"dropped-result": "A call passes a function that returns a value where a function returning `Unit` is expected, such as " +
 		"`Iter.each(xs, save)`. Nothing would read the value, and a `Result`'s `Err` would be lost. Handle the value in the " +
-		"function's body, or discard it there with `_ =`: `fn x -> _ = save(x)`. A lambda there may end in `dbg x`, unless " +
-		"`x` is or holds a `Result`. To keep each result, call a function that collects them, such as `Iter.map`.",
+		"function's body, or discard it there with `_ =`: `fn x -> _ = save(x)`. A lambda there may end in `dbg x`, " +
+		"which shows the value. To keep each result, call a function that collects them, such as `Iter.map`.",
 	"unmet-bound": "A generic call's type argument does not implement an interface a `where` bound of the callee requires " +
 		"of it. The message names the type, the interface it lacks and the bound; a type that shares its name with another " +
 		"is named through its file (`lib.Error`). Write the impl for the type, or pass a value of a type that has one.",

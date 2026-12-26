@@ -95,12 +95,6 @@ func (c *checker) checkTapReturnsUnit(n *ast.Tap, ret Type) {
 	default:
 		if body := n.Lambda.Body; body != nil && len(body.Stmts) > 0 {
 			if es, ok := body.Stmts[len(body.Stmts)-1].(*ast.ExprStmt); ok {
-				if EndsInDbg(es.Expr) {
-					// The observation of a value that holds a Result, whose
-					// type the lambda keeps (checkLambdaBody). Every other
-					// one gave the lambda the result Unit.
-					return
-				}
 				at = es.Expr
 			}
 		}
