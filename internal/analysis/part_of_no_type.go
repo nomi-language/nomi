@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
@@ -39,57 +40,54 @@ func hasPartOfNoType(t Type) bool {
 }
 
 // partOfNoType is hasPartOfNoType, with seen holding each declaration
-// already asked, by identity (Origin and Name), so a recursive type ends.
+// already asked (partsFirstAsked).
 func partOfNoType(t Type, seen map[string]bool) bool {
+	parts := partsFirstAsked(t, seen)
+	if slices.Contains(parts, nil) {
+		return true
+	}
+	return slices.ContainsFunc(parts, func(p Type) bool { return typeHoldsPartOfNoType(p, seen) })
+}
+
+// partsFirstAsked is declaredParts of t the first time seen meets t's
+// declaration, by identity (Origin and Name), and nil after, so a walk into
+// the parts of a recursive type ends.
+func partsFirstAsked(t Type, seen map[string]bool) []Type {
+	t = resolveTypeVar(t)
+	name, origin := declaredTypeName(t)
+	if name == "" || !firstAsked(seen, origin, name) {
+		return nil
+	}
+	return declaredParts(t)
+}
+
+// declaredParts is the types the declaration of the declared type t writes
+// its parts with, over its own type parameters: a struct's fields, a
+// variant's payload or fields, a distinct type's inner type. A part of no
+// type is nil. Any other type has none; what it is built from is
+// typeChildren.
+func declaredParts(t Type) []Type {
 	var parts []Type
-	switch tt := resolveTypeVar(t).(type) {
+	switch tt := t.(type) {
 	case *StructType:
-		if !firstAsked(seen, tt.Origin, tt.Name) {
-			return false
-		}
 		for _, f := range tt.Fields {
-			if f.Type == nil {
-				return true
-			}
 			parts = append(parts, f.Type)
 		}
 	case *EnumType:
-		if !firstAsked(seen, tt.Origin, tt.Name) {
-			return false
-		}
 		for _, v := range tt.Variants {
-			if (v.Kind == VariantPositional || v.Kind == VariantEmbedded) && v.DataType == nil {
-				return true
-			}
-			if v.DataType != nil {
+			if v.DataType != nil || v.Kind == VariantPositional || v.Kind == VariantEmbedded {
 				parts = append(parts, v.DataType)
 			}
 			for _, f := range v.Fields {
-				if f.Type == nil {
-					return true
-				}
 				parts = append(parts, f.Type)
 			}
 		}
 	case *DistinctType:
-		if tt.InnerOfNoType {
-			return true
-		}
-		if !firstAsked(seen, tt.Origin, tt.Name) {
-			return false
-		}
-		if tt.Inner != nil {
+		if tt.Inner != nil || tt.InnerOfNoType {
 			parts = append(parts, tt.Inner)
 		}
-	default:
-		return false
 	}
-	for _, p := range parts {
-		if typeHoldsPartOfNoType(p, seen) {
-			return true
-		}
-	}
-	return false
+	return parts
 }
 
 // typeHoldsPartOfNoType reports whether t, or a type it holds (an element,

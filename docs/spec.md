@@ -4219,7 +4219,8 @@ To drop a value, discard it in the function's body:
 `fn row -> _ = save(row)`. A lambda there may end in a `dbg`:
 `Iter.each(xs, fn x -> dbg x)` prints each element (§9 *Statements and the
 Unit rule*). The error for a function that returns a `Result`, or a value
-whose type is built from one, also says what the drop would lose:
+that holds one in a part this file can see, also says what the drop would
+lose:
 ``this function returns Result<Unit, String>, but a function returning Unit is expected here, so an `Err` would be lost``.
 
 ### Covariant conversion
@@ -7009,8 +7010,10 @@ end
   1)` is the error `` a parenthesized `dbg expr` is not a pipe stage: it is
   the value of `expr`, and the pipe has nothing to call ``, whose help names
   `|> dbg`.
-- A `dbg` may be a non-final statement, and may end a `Unit` body (§9
-  *Statements and the Unit rule*).
+- A `dbg` shows its value, so the value may be dropped whatever it is, a
+  `Result` included. A `dbg` may be a non-final statement, and may end a
+  `Unit` body, a function's or a callback's (§9 *Statements and the Unit
+  rule*).
 - `dbg` is for development: `nomi build` refuses a program that holds one
   ([tooling reference](/tooling/building/#executables)).
 
@@ -7033,10 +7036,9 @@ Statements end at a newline (§2).
   is `|> dbg`. The body returns `Unit`. Any other last statement whose type is
   not `Unit` is the error `return type mismatch: expected Unit, got Int`.
 - A lambda's body may end in a `dbg` observation too where the function type
-  expected of it returns `Unit`, as in `Iter.each(xs, fn x -> dbg x)`. If the
-  value is a `Result`, or its type is built from one, the lambda returns that
-  value, which is an error there (§5 *Assignability*); `fn x -> _ = dbg
-  save(x)` drops it.
+  expected of it returns `Unit`, as in `Iter.each(xs, fn x -> dbg save(x))`.
+  The lambda then returns `Unit`. Without the `dbg`, that lambda is an error
+  (§5 *Assignability*).
 - A body whose last statement is no expression (a binding, a destructure,
   `defer`, `with` or a nested declaration) has type `Unit`.
 - A statement after one that always exits is unreachable code and an error

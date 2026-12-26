@@ -1122,8 +1122,10 @@
 // function returning Unit is expected is refused (unitResultError,
 // DroppedResultCode), a lambda, a named function and a function value
 // alike. A lambda whose expected result is Unit may end in a `dbg`
-// observation and is then a function returning Unit, unless the observed
-// value holds a Result (checkLambdaBody, holdsResult).
+// observation, as a `fn` returning Unit may, and is then a function
+// returning Unit, whatever the observed value holds: the `dbg` shows it
+// (checkLambdaBody). The error for a result that is a Result or holds one
+// (holdsResult) says that an `Err` would be lost.
 //
 // vmhost's TestElaborationGate runs the verifier over the corpus, the
 // stdlib, the tour, the spec and internal/irbuild's fixtures and fails on

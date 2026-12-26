@@ -14,6 +14,32 @@ import (
 
 const droppedResultPrelude = `typealias Saved Result<Int, String>
 
+struct Row
+    saved: Result<Int, String>
+end
+
+struct Tree
+    n: Int
+    kids: List<Tree>
+end
+
+struct Log
+    rest: List<Log>
+    saved: Result<Int, String>
+end
+
+enum Outcome
+    Skipped
+    Ran Result<Int, String>
+end
+
+enum Step
+    Waiting
+    Done { saved: Result<Int, String> }
+end
+
+type Wrapped Result<Int, String> end
+
 fn risky(n: Int) -> Result<Int, String>
     if n > 1 then Err("big") else Ok(n)
 end
@@ -147,11 +173,16 @@ func TestDroppedResult_EveryCalleeTakesOnlyAUnitFunction(t *testing.T) {
 		{"a dbg of a function that returns a Result", "fn _n -> dbg risky", "", ""},
 		{"a value after a dbg", "fn n ->\n        dbg n\n        n\n    end", "Int", ""},
 		{"a discarded dbg of a Result", "fn n -> _ = dbg risky(n)", "", ""},
-		{"a dbg of a Result", "fn n -> dbg risky(n)", "Result<Int, String>", lost},
-		{"a dbg stage after a Result", "fn n -> risky(n) |> dbg", "Result<Int, String>", lost},
-		{"a dbg of an alias of Result", "fn n -> dbg saved(n)", "Result<Int, String>", lost},
-		{"a dbg of a Result in a tuple", "fn n -> dbg (n, risky(n))", "(Int, Result<Int, String>)", lost},
-		{"a dbg of a Result in a List", "fn n -> dbg [risky(n)]", "List<Result<Int, String>>", lost},
+		{"a dbg of a Result", "fn n -> dbg risky(n)", "", ""},
+		{"a dbg stage after a Result", "fn n -> risky(n) |> dbg", "", ""},
+		{"a dbg of a struct with a Result field", "fn n -> dbg Row{saved: risky(n)}", "", ""},
+		{"a struct with a Result field", "fn n -> Row{saved: risky(n)}", "Row", lost},
+		{"a struct in a List", "fn n -> [Row{saved: risky(n)}]", "List<Row>", lost},
+		{"a variant with a Result payload", "fn n -> Outcome.Ran(risky(n))", "Outcome", lost},
+		{"a variant with a Result field", "fn n -> Step.Done{saved: risky(n)}", "Step", lost},
+		{"a distinct type over a Result", "fn n -> Wrapped(risky(n))", "Wrapped", lost},
+		{"a recursive struct with a Result field", "fn n -> Log{rest: [], saved: risky(n)}", "Log", lost},
+		{"a recursive struct with none", "fn n -> Tree{n: n, kids: []}", "Tree", ""},
 	}
 	for _, callee := range unitCallees {
 		for _, tc := range cases {
@@ -185,26 +216,82 @@ func TestDroppedResult_EveryCalleeTakesOnlyAUnitFunction(t *testing.T) {
 	}
 }
 
-// Every position that expects a function returning Unit of a lambda lets it
-// end in a `dbg`, and none lets the `dbg` drop a Result.
-func TestDroppedResult_ADbgEndsALambdaWhereverUnitIsExpected(t *testing.T) {
-	for _, tc := range []struct{ name, body, refused string }{
-		{"an annotated binding", "    f: (Int) -> Unit = fn n -> dbg %s\n    f(1)",
-			"type mismatch: expected (Int) -> Unit, got (Int) -> Result<Int, String>"},
-		{"a Unit loop", "    Iter.loop(Unit, fn _u ->\n        n = 1\n        if n == 1 then\n            break\n        end\n        dbg %s\n    end)",
-			"this function returns Result<Int, String>, but a function returning Unit is expected here, so an `Err` would be lost"},
-		{"a stateless loop", "    Iter.loop(fn ->\n        n = 1\n        if n == 1 then\n            break\n        end\n        dbg %s\n    end)",
-			"a stateless `Iter.loop` has state Unit, so its callback cannot end in Result<Int, String>"},
+// A `dbg` shows its value, so every position that drops the value takes a
+// `dbg` of a Result as it takes any other, and refuses the value alone.
+func TestDroppedResult_ADbgMayDropAResultInEveryPosition(t *testing.T) {
+	for _, at := range []struct{ name, body string }{
+		{"a statement", "    n = 1\n    %s\n    note(n)"},
+		{"the end of a function with no return type", "    fn show(n: Int)\n        %s\n    end\n    show(1)"},
+		{"the end of a function returning Unit", "    fn show(n: Int) -> Unit\n        %s\n    end\n    show(1)"},
+		{"the end of a tap lambda", "    m = 1 |> tap fn n ->\n        %s\n    end\n    note(m)"},
+		{"the end of an if without else", "    n = 1\n    if count(n) == 1 then\n        %s\n    end"},
+		{"the end of a callback", "    Iter.each([1, 2], fn n -> %s)"},
+		{"the end of an annotated lambda", "    f: (Int) -> Unit = fn n -> %s\n    f(1)"},
+		{"the end of a Unit loop", "    Iter.loop(Unit, fn _u ->\n        n = 1\n        if n == 1 then\n            break\n        end\n        %s\n    end)"},
+		{"the end of a stateless loop", "    Iter.loop(fn ->\n        n = 1\n        if n == 1 then\n            break\n        end\n        %s\n    end)"},
+	} {
+		t.Run(at.name, func(t *testing.T) {
+			for _, value := range []string{"dbg n", "dbg risky(n)", "risky(n) |> dbg", "dbg [risky(n)]", "dbg Row{saved: risky(n)}"} {
+				if dropped, other := droppedResultErrors(t, fmt.Sprintf(at.body, value)); len(dropped)+len(other) != 0 {
+					t.Errorf("`%s` is refused: %v %v", value, dropped, other)
+				}
+			}
+			for _, value := range []string{"risky(n)", "Row{saved: risky(n)}"} {
+				if dropped, other := droppedResultErrors(t, fmt.Sprintf(at.body, value)); len(dropped)+len(other) != 1 {
+					t.Errorf("`%s` with no dbg: want one error, got %v %v", value, dropped, other)
+				}
+			}
+		})
+	}
+}
+
+// A statement whose value holds a Result is refused as any other value is,
+// and the error suggests `dbg`, which shows the value.
+func TestDroppedResult_AStatementThatHoldsAResultIsRefused(t *testing.T) {
+	for _, tc := range []struct{ stmt, shown string }{
+		{"risky(1)", "Result<Int, String>"},
+		{"Row{saved: risky(1)}", "Row"},
+	} {
+		dropped, other := droppedResultErrors(t, "    "+tc.stmt)
+		want := "non-final expression has type " + tc.shown + ", but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it"
+		if len(dropped) != 0 || len(other) != 1 || other[0].Message != want {
+			t.Errorf("%s: want the one error %q, got %v %v", tc.stmt, want, dropped, other)
+		}
+	}
+}
+
+// What an opaque type holds is its file's to know: the error for a callback
+// that returns one names an `Err` in the type's own file alone.
+func TestDroppedResult_AnOpaqueTypeHidesTheResultItHolds(t *testing.T) {
+	const lib = `pub opaque struct Ticket
+    saved: Result<Int, String>
+end
+
+pub struct Stub
+    saved: Result<Int, String>
+end
+
+pub fn ticket(n: Int) -> Ticket
+    Ticket{saved: Ok(n)}
+end
+
+pub fn stub(n: Int) -> Stub
+    Stub{saved: Ok(n)}
+end
+`
+	const lost = ", so an `Err` would be lost"
+	for _, tc := range []struct{ name, src, want string }{
+		{"an opaque type from another file", "import lib\n\nfn main()\n    Iter.each([1], fn n -> lib.ticket(n))\nend\n",
+			"this function returns Ticket, but a function returning Unit is expected here"},
+		{"an open type from another file", "import lib\n\nfn main()\n    Iter.each([1], fn n -> lib.stub(n))\nend\n",
+			"this function returns Stub, but a function returning Unit is expected here" + lost},
+		{"an opaque type in its own file", lib + "\nfn main()\n    Iter.each([1], fn n -> ticket(n))\nend\n",
+			"this function returns Ticket, but a function returning Unit is expected here" + lost},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			dropped, other := droppedResultErrors(t, fmt.Sprintf(tc.body, "n"))
-			if len(dropped)+len(other) != 0 {
-				t.Fatalf("a dbg of an Int is refused: %v %v", dropped, other)
-			}
-			dropped, other = droppedResultErrors(t, fmt.Sprintf(tc.body, "risky(n)"))
-			errs := append(dropped, other...)
-			if len(errs) != 1 || errs[0].Message != tc.refused {
-				t.Fatalf("a dbg of a Result: want the one error %q, got %v", tc.refused, errs)
+			errs := checkConversions(t, "main", map[string]string{"main": tc.src, "lib": lib})
+			if len(errs) != 1 || errs[0].Code != analysis.DroppedResultCode || errs[0].Message != tc.want {
+				t.Fatalf("want the one error %q, got %v", tc.want, errs)
 			}
 		})
 	}

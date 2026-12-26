@@ -152,7 +152,7 @@ end
 }
 
 // A lambda whose result is Unit may end in a `dbg`, which prints and whose
-// value is dropped: in a generic, an interface's and a plain function's
+// value is dropped, a Result's included: in a generic, an interface's and a plain function's
 // callback, after a `continue` guard, and in a loop's body.
 func TestDroppedResult_ACallbackEndsInADbg(t *testing.T) {
 	got := runSourceOutput(t, `import std::io
@@ -196,12 +196,19 @@ fn main()
     end)
     kept = [6] |> Iter.map(fn n -> dbg n) |> Iter.to_list()
     io.print("${kept}")
+    Iter.each([7, 8], fn n -> dbg half(n))
+    plain(fn n -> half(n) |> dbg)
+end
+
+fn half(n: Int) -> Result<Int, String>
+    if Int.remainder(n, 2) == 0 then Ok(n / 2) else Err("odd")
 end
 `)
 	want := "dbg line 22: n = 1\ndbg line 22: n = 2\n" +
 		"got one\ndbg line 28: n = 1\ngot one\ndbg line 28: n = 3\n" +
 		"dbg line 30: n = 4\ndbg line 31: n + 1 = 6\ndbg line 18: x = \"a\"\n" +
-		"dbg line 40: n = 6\n[6]\n"
+		"dbg line 40: n = 6\n[6]\n" +
+		"dbg line 42: half(n) = Err(\"odd\")\ndbg line 42: half(n) = Ok(4)\ndbg line 43: half(n) = Err(\"odd\")\n"
 	if got != want {
 		t.Fatalf("output = %q, want %q", got, want)
 	}
