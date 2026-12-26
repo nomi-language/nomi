@@ -142,12 +142,19 @@ func TestQualifiedDistinctPrefix_SameNameRightModuleAccepted(t *testing.T) {
 end
 
 fn f(xs: kinds.Items, pt: kinds.Pt, ys: other.Items) -> Int
-    a = case xs
+    a1 = case xs
         kinds.Items[x, ..] -> x
+        _ -> 0
+    end
+    a2 = case xs
         k2.Items[x, ..] -> x
+        _ -> 0
+    end
+    a3 = case xs
         Items[x, ..] -> x
         _ -> 0
     end
+    a = a1 + a2 + a3
     b = case ys
         other.Items[x, ..] -> x
         _ -> 0
