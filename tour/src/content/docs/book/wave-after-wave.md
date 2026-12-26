@@ -11192,7 +11192,7 @@ end
 ### A rest that ends
 
 `ticked` should count a rest down and start the fight when it reaches 0.
-A rest at 0 never ends. Fix it until all three tests pass.
+A rest at 0 never ends. Add an arm until all three tests pass.
 
 ```nomi-run lesson
 // Between two waves: resting with some ticks to go, or fighting.
@@ -11201,11 +11201,11 @@ enum Phase
     Fighting
 end
 
-// The phase one tick later.
+// The phase one tick later. A rest counts down, but at 0 nothing starts
+// the fight yet.
 fn ticked(phase: Phase) -> Phase
     case phase
         .Resting(left) -> .Resting(left - 1)
-        .Resting(0)    -> .Fighting
         .Fighting      -> .Fighting
     end
 end
@@ -11225,11 +11225,11 @@ end
 ```
 
 ```nomi-hint
-Arms are tried from the top. Which arm does .Resting(0) match first?
+A pattern can hold a number: .Resting(0) matches only a rest with 0 ticks left.
 ```
 
 ```nomi-hint
-Move the .Resting(0) arm above the .Resting(left) arm.
+Add .Resting(0) -> .Fighting above the .Resting(left) arm. Below it, the arm would never run, since arms are tried from the top.
 ```
 
 ```nomi-solution

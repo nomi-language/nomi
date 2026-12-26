@@ -288,8 +288,8 @@ test result: ok. 1 passed, 0 failed
   right as it can, so `(if c then a else b) |> f` pipes the whole `if`.
 - `case x`, one arm per line, then `end`. An arm is `pattern -> expr`, or
   `pattern ->` at the line's end with its statements below, up to the next
-  arm or `end`. `case` must cover every shape of the value. A guard is
-  written `when`: `Some(n) when n > 0 -> ...`.
+  arm or `end`. Arms must cover every shape, and none may be dead. A guard
+  is `when`: `Some(n) when n > 0 -> ...`.
 - A name in a pattern binds a new variable; it never compares. A pattern
   name that names a `once` is an error, so write the comparison as a guard:
   `c when c == not_found -> ...`.

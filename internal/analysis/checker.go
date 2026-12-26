@@ -14435,9 +14435,12 @@ func (c *checker) checkPatternBinding(n *ast.PatternBinding) Type {
 	// that proves of a value that is a binding (patternFacts), and each of
 	// its arms is checked as a `case` arm is (checkArm), with the binding's
 	// pattern an earlier arm that did not match.
-	earlier := c.patternFacts(c.narrowableBinding(n.Value), n.Pattern, false)
+	above := armsAbove{facts: c.patternFacts(c.narrowableBinding(n.Value), n.Pattern, false)}
+	if judged && !irrefutable {
+		above.patterns = []ast.Node{n.Pattern}
+	}
 	if block := n.Else.Block; block != nil {
-		restore := c.narrowSubtypes(earlier)
+		restore := c.narrowSubtypes(above.facts)
 		ty := c.checkBlockExpecting(block, expected)
 		restore()
 		line, col := block.Line, block.Col
@@ -14460,7 +14463,7 @@ func (c *checker) checkPatternBinding(n *ast.PatternBinding) Type {
 	}
 	c.checkPatternCoverage(n.Else.Line, n.Else.Col, nil, "`else`", patterns, valTy)
 	for _, arm := range n.Else.Arms {
-		ty := c.checkArm(n.Value, valTy, false, arm, &earlier, expected)
+		ty := c.checkArm(n.Value, valTy, false, arm, &above, expected)
 		line, col := arm.Line, arm.Col
 		if arm.Body != nil {
 			line, col = exprStartLineCol(arm.Body)
@@ -18408,7 +18411,7 @@ func (c *checker) checkPatternCoverage(line, col int, subject ast.Node, what str
 	t = resolveTypeVar(t)
 	enumTy, ok := t.(*EnumType)
 	if !ok || len(enumTy.Variants) == 0 {
-		w, missing := c.uncoveredValue([]Type{t}, patternRows(patterns))
+		w, missing := c.uncoveredValue([]Type{t}, patternRows(patterns), []ast.Node{nil}, nil)
 		if !missing {
 			return
 		}
@@ -18441,6 +18444,63 @@ func (c *checker) checkPatternCoverage(line, col int, subject ast.Node, what str
 		e.Args = missing
 	}
 	c.report(e.WithHint("add an arm for each missing variant, or a `_` arm"))
+}
+
+// UnreachableArmCode tags the error for a pattern that matches no value the
+// patterns before it leave: an arm's, or an alternative of an `or` pattern.
+const UnreachableArmCode = "unreachable-arm"
+
+// checkArmReached reports arm, whose pattern is checked against t, when the
+// arms above it match every value it does, and adds its pattern to theirs
+// unless it is dead or guarded.
+func (c *checker) checkArmReached(arm ast.CaseBranch, t Type, above *armsAbove) {
+	if c.checkPatternReached(arm.Pattern, t, above.patterns) && arm.Guard == nil {
+		above.patterns = append(above.patterns, arm.Pattern)
+	}
+}
+
+// checkPatternReached reports whether some value of type t that pattern
+// matches is matched by none of the patterns above it, by the coverage
+// matrix (uncoveredValue), and reports an error where there is none: at
+// pattern, or when only some alternatives of its `or` patterns can never
+// match, at each of them. pattern and the patterns above it have no error
+// of their own. Only a pattern shown to be dead is reported: what the
+// matrix does not take apart (a subtype's rule, a map or set pattern) leaves
+// every value for the patterns after it.
+func (c *checker) checkPatternReached(pattern ast.Node, t Type, above []ast.Node) bool {
+	reached := &patternReach{}
+	ast.Inspect(pattern, func(n ast.Node) bool {
+		if _, isOr := n.(*ast.OrPattern); isOr {
+			reached.alternatives = map[ast.Node]bool{}
+		}
+		return reached.alternatives == nil
+	})
+	matches := func(rows []ast.Node, r *patternReach) bool {
+		_, some := c.uncoveredValue([]Type{t}, patternRows(rows), []ast.Node{pattern}, r)
+		return some
+	}
+	if !matches(above, reached) {
+		e := errAt(pattern, "this arm never runs: the patterns above already match every value it matches").coded(UnreachableArmCode)
+		for _, p := range above {
+			if matches([]ast.Node{p}, &patternReach{}) {
+				continue
+			}
+			if r, ok := relatedAt(p, "this pattern matches them all"); ok {
+				e = e.WithRelated(r)
+			}
+			break
+		}
+		c.report(e)
+		return false
+	}
+	ast.Inspect(pattern, func(n ast.Node) bool {
+		if some, asked := reached.alternatives[n]; asked && !some {
+			c.report(errAt(n, "this alternative never matches: the patterns before it already match every value it matches").coded(UnreachableArmCode))
+			return false
+		}
+		return true
+	})
+	return true
 }
 
 // patternRows makes a one-column pattern matrix, one row per pattern.
@@ -18500,7 +18560,7 @@ func isScalarPrimitive(t Type) bool {
 // patternsExhaustiveOver reports whether the given pattern set covers every
 // possible value of type t (see checkCaseExhaustiveness for the rules).
 func (c *checker) patternsExhaustiveOver(t Type, patterns []ast.Node) bool {
-	_, missing := c.uncoveredValue([]Type{t}, patternRows(patterns))
+	_, missing := c.uncoveredValue([]Type{t}, patternRows(patterns), []ast.Node{nil}, nil)
 	return !missing
 }
 
@@ -18549,14 +18609,26 @@ func (c *checker) patternIrrefutable(pattern ast.Node) bool {
 // and neither has one checked against no known type: what it matches is
 // not settled until the error is fixed, so the positions that require a
 // pattern that can fail (a pattern `if`, a binding with `else`, an `is`
-// test) or one that cannot (a binding with no `else`) say nothing more.
+// test) or one that cannot (a binding with no `else`) say nothing more, and
+// an arm above others is not held against them (checkArmReached).
 func (c *checker) patternVerdict(pattern ast.Node, t Type) (irrefutable, judged bool) {
 	mark := len(c.errors)
 	c.checkPattern(pattern, t)
-	if t == nil || len(c.errors) > mark {
+	if t == nil || c.patternRefused(pattern, mark) {
 		return false, false
 	}
 	return c.patternIrrefutable(pattern), true
+}
+
+// patternRefused reports whether pattern has an error of its own: one
+// checking it reported, past the first mark errors, or a name in it that
+// names a `once` (OnceShadowCode), which the builder reports.
+func (c *checker) patternRefused(pattern ast.Node, mark int) bool {
+	if len(c.errors) > mark {
+		return true
+	}
+	shadows := onceShadows(c.fa)
+	return len(shadows) > 0 && slices.ContainsFunc(patternSites(pattern), func(s patternSite) bool { return shadows[s.pos] })
 }
 
 // enumTypeArgSubs builds a TypeParam_ → TypeArg substitution for the enum so
@@ -18890,9 +18962,9 @@ func (c *checker) checkCaseArms(n *ast.Case, scrutineeTy Type, conditions bool, 
 	// An arm runs where its pattern matched, or in a case with no subject
 	// its condition is true, and no earlier arm's did, which narrows what
 	// they prove (armFacts).
-	var earlier []subtypeFact
+	var above armsAbove
 	for _, branch := range n.Branches {
-		bodyTy := c.checkArm(n.Value, scrutineeTy, conditions, branch, &earlier, c.earlierArmsExpected(expected, resultTy, branch.Body))
+		bodyTy := c.checkArm(n.Value, scrutineeTy, conditions, branch, &above, c.earlierArmsExpected(expected, resultTy, branch.Body))
 		if bodyTy == nil {
 			continue
 		}
@@ -18964,30 +19036,42 @@ func (c *checker) checkCaseArms(n *ast.Case, scrutineeTy Type, conditions bool, 
 	return resultTy
 }
 
+// armsAbove is what checkArm knows of the arms above the one it checks: what
+// holds of bindings where none of them ran, and the patterns no value that
+// reaches the arm matches. An arm with a guard adds neither, since its guard
+// may be what failed.
+type armsAbove struct {
+	facts    []subtypeFact
+	patterns []ast.Node
+}
+
 // checkArm checks arm, an arm of a `case` over subject or of the `else` of
 // a binding of subject, whose value has the type subjectTy, and answers its
 // body's type, checked against expected. The arm's pattern is checked
 // against subjectTy, or with conditions, when it is an arm of a `case`
 // with no subject, as a condition that runs where no earlier unguarded
-// arm's was true. The guard and body run where the pattern also matched, or
+// arm's was true. A pattern the arms above leave nothing for is an error
+// (checkArmReached). The guard and body run where the pattern also matched, or
 // the condition is true, which narrows what that proves (armFacts) and, for
 // a pattern that matches one `embeds` variant, the subject's name to the
 // embedded type (narrowingFor); and the body runs where the guard is true
 // as well.
-func (c *checker) checkArm(subject ast.Node, subjectTy Type, conditions bool, arm ast.CaseBranch, earlier *[]subtypeFact, expected Type) (bodyTy Type) {
+func (c *checker) checkArm(subject ast.Node, subjectTy Type, conditions bool, arm ast.CaseBranch, above *armsAbove, expected Type) (bodyTy Type) {
 	switch {
 	case arm.Pattern == nil:
 	case conditions:
 		if !isAdHocCatchAll(arm.Pattern) {
-			restore := c.narrowSubtypes(*earlier)
+			restore := c.narrowSubtypes(above.facts)
 			c.checkCondition(arm.Pattern, "case condition")
 			restore()
 		}
 	case subjectTy != nil:
-		c.checkPattern(arm.Pattern, subjectTy)
+		if _, judged := c.patternVerdict(arm.Pattern, subjectTy); judged {
+			c.checkArmReached(arm, subjectTy, above)
+		}
 		c.notePatternBindings(patternSites(arm.Pattern), subject)
 	}
-	facts := c.armFacts(subject, conditions, arm, earlier)
+	facts := c.armFacts(subject, conditions, arm, &above.facts)
 	narrowSym, narrowTy := c.narrowingFor(subject, subjectTy, arm.Pattern)
 	c.withNarrowing(narrowSym, narrowTy, func() {
 		restore := c.narrowSubtypes(facts)

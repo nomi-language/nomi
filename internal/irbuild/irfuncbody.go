@@ -2506,8 +2506,8 @@ func (bl *irScalarBuilder) caseRegion(t *ast.Case, sig irFuncSig) (kind, bool) {
 			result, have = k, true
 		}
 		if next == nil {
-			// An unguarded irrefutable arm matches every value, so the arms
-			// after it never run: the first match wins.
+			// An unguarded irrefutable arm matches every value, so it is the
+			// last one: the checker refuses an arm after it.
 			break
 		}
 	}

@@ -112,7 +112,7 @@ fn read_text(text: List<Codepoint>, value: String) -> Result<(String, List<Codep
         [']', ..rest]                    -> Ok((value, rest))
         ['\\', '\n', ..rest]             -> read_text(rest, value)
         ['\\', c, ..rest] or [c, ..rest] -> read_text(rest, value + plain(c))
-        [] or ['\\']                     -> Err(.Malformed)
+        []                               -> Err(.Malformed)
     end
 end
 

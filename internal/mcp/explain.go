@@ -312,6 +312,10 @@ var explanations = map[string]string{
 		"for a variant with a payload, `.Circle{..}` or `.Circle{radius:}` for a variant with fields.",
 	"non-exhaustive-case": "A `case` has no arm for some value of its subject. Add an arm for each value the message names, " +
 		"or a `_` arm that takes the rest. A guarded arm does not count toward coverage.",
+	"unreachable-arm": "An arm of a `case` or of a binding's `else`, or an alternative of an `or` pattern, matches only values " +
+		"the patterns before it already match, so it never runs: `1` after `_`, `Some(1)` after `Some(_)`, the same literal " +
+		"twice, or `_` after every variant. Put the specific arm above the general one, or remove it. An arm with a `when` " +
+		"guard covers nothing, so it makes no later arm unreachable.",
 	"bare-pipe-stage": "A pipe stage is a name without parentheses (`3 |> double`). A stage is a call that the pipe fills at " +
 		"its first argument, and a bare name is a function reference. Write the call: `3 |> double()`.",
 	"lambda-pipe-stage": "A lambda stands where a pipe stage is expected (`x |> fn v -> v + 1`). A lambda is not a stage; " +

@@ -36,9 +36,9 @@ import std::io
 //     payload into the arm (`Some(n) -> n`); `ignored` answers from a `_` arm
 //     and from `if` bodies that never mention the condition. A stage whose value
 //     is dropped is where a builder can silently skip evaluating it.
-//   - ARM ORDER. `overlap` has a `_` arm BETWEEN two tag arms, so a lowering
-//     that hoisted the tag tests would answer the third arm where Nomi answers
-//     the second.
+//   - ARM ORDER. `overlap` has a guarded arm BETWEEN two literal arms, so a
+//     lowering that hoisted the literal tests would answer the third arm where
+//     Nomi answers the second.
 //   - LAMBDA-SCOPED vs FUNCTION-SCOPED EARLY EXIT. A `return` inside a pipe
 //     stage body leaves the enclosing FUNCTION (`early`), and a `return` inside
 //     a pipe stage body that is itself inside a LAMBDA leaves the LAMBDA
@@ -114,13 +114,14 @@ fn ignored(m: Option<Int>) -> String
     end
 end
 
-// A `_` arm BETWEEN two tag arms: arm order is observable.
+// A guarded arm BETWEEN two literal arms: arm order is observable.
 fn overlap(n: Int) -> String
     n
     |> case
-        0 -> "zero"
-        _ -> "other"
-        1 -> "one"
+        0            -> "zero"
+        m when m < 9 -> "other"
+        1            -> "one"
+        _            -> "big"
     end
 end
 

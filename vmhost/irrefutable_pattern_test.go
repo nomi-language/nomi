@@ -3,11 +3,9 @@ package vmhost_test
 import "testing"
 
 // An arm whose pattern always matches (the checker's record: a struct of
-// names, a one-variant enum's variant, a distinct's pattern) ends the arms:
-// the ones after it never run, and lowering them is no error. Before the
-// builder read the record, it tested `{x:, y:}` and lowered the next arm
-// into a block nothing reached, which the IR lint refused.
-func TestIrrefutablePattern_ArmsAfterOneThatAlwaysMatchesNeverRun(t *testing.T) {
+// names, a one-variant enum's variant, a distinct's pattern) is the last one,
+// and lowers with no test and no path past it.
+func TestIrrefutablePattern_AnArmThatAlwaysMatchesIsNotTested(t *testing.T) {
 	got := runSourceOutput(t, `import std::io
 
 struct P
@@ -23,22 +21,21 @@ type Meters Int end
 
 fn point(p: P) -> Int
     case p
-        {x:, y:} -> x + y
         P{x: 1, y:} -> y
+        {x:, y:} -> x + y
     end
 end
 
 fn only(o: Only) -> Int
     case o
         .One(n) -> n
-        _ -> 0
     end
 end
 
 fn meters(m: Meters) -> Int
     case m
-        Meters(n) -> n
         Meters(0) -> -1
+        Meters(n) -> n
     end
 end
 
@@ -48,7 +45,7 @@ fn main()
     io.inspect(meters(Meters(0)))
 end
 `)
-	want := "3\n5\n0\n"
+	want := "2\n5\n-1\n"
 	if got != want {
 		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
 	}
