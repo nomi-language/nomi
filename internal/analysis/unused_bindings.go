@@ -29,12 +29,7 @@ func CheckUnusedBindings(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	markComparisonsWrittenAsPatterns(fa, nodes, used)
 
 	// A pattern name refused for naming a `once` is reported there.
-	onceShadows := make(map[Pos]bool)
-	for _, e := range fa.TypeErrors {
-		if e.Code == OnceShadowCode {
-			onceShadows[Pos{Line: e.Line, Col: e.Col}] = true
-		}
-	}
+	shadows := onceShadows(fa)
 
 	var errs []TypeError
 	// A name an `or` pattern binds is one symbol defined at each
@@ -71,7 +66,7 @@ func CheckUnusedBindings(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 		if IsSynthesizedLine(sym.Pos.Line) {
 			continue
 		}
-		if used[sym] || onceShadows[Pos{Line: sym.Pos.Line, Col: sym.Pos.Col}] {
+		if used[sym] || shadows[Pos{Line: sym.Pos.Line, Col: sym.Pos.Col}] {
 			continue
 		}
 		if kind == "parameter" && unfinishedBody(fa, owner) {
@@ -192,4 +187,19 @@ func markComparisonsWrittenAsPatterns(fa *FileAnalysis, nodes []ast.Node, used m
 			return true
 		})
 	}
+}
+
+// onceShadows is where fa's patterns bind a name that names a `once`
+// (OnceShadowCode), nil when none does.
+func onceShadows(fa *FileAnalysis) map[Pos]bool {
+	var at map[Pos]bool
+	for _, e := range fa.TypeErrors {
+		if e.Code == OnceShadowCode {
+			if at == nil {
+				at = map[Pos]bool{}
+			}
+			at[Pos{Line: e.Line, Col: e.Col}] = true
+		}
+	}
+	return at
 }

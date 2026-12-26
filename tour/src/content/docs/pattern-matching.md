@@ -9,9 +9,9 @@ it. You saw simple `case` expressions in
 kinds of pattern, then [`Option<T>`](/reference/option/),
 [`Result<T, E>`](/reference/results/), and the `try` that passes a failure up.
 
-A `case` must cover every possible value. If you leave out a variant of an
-enum, the program does not compile. You find out when you build, not when the
-program runs.
+A `case` must cover every possible value, and every arm must be able to run.
+If you leave out a variant of an enum, or put an arm below others that already
+match everything it matches, the program does not compile.
 
 ## Binding patterns and guards
 
@@ -53,7 +53,7 @@ the condition is true. `_` matches anything and names nothing.
 - Coverage works part by part. For a pair of `Option<Int>` values, arms for
   `(Some(x), _)` and `(_, Some(y))` miss
   `non-exhaustive case on (Option<Int>, Option<Int>): missing (None, None)`.
-- A literal never converts: `3` doesn't match a `Float`. Write `3.0`.
+- A number literal takes the value's number type: `3` matches the `Float` `3.0`.
 
 Spec: [Exhaustiveness checking](/spec/patterns/#exhaustiveness-checking),
 [Guards](/spec/patterns/#guards),

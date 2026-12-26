@@ -5,15 +5,13 @@ import (
 )
 
 // A pattern that is only a suffix (`[.._rest]`, `[..rest]`) matches every
-// list, so it builds no length test; an arm after it, which the checker
-// admits, still lowers. A literal head (`[1, ..]`) retains through
+// list, so it builds no length test. A literal head (`[1, ..]`) retains through
 // listCaseTestNested; TestIRListPattern_LiteralHeadRetains runs one.
 func TestIRListPattern_SuffixOnlyMatchesEveryList(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 fn pick(xs: List<Int>) -> Int
     case xs
         [.._rest] -> 1
-        _ -> 0
     end
 end
 fn all(xs: List<Int>) -> List<Int>

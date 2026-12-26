@@ -68,7 +68,6 @@ fn main()
     Signal.Idle -> 0
     Signal.Value(0) -> 10
     Signal.Value(n) -> n
-    _ -> 20
   end
   io.print(n)
 end`, "subject\n3\n"},

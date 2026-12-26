@@ -24,7 +24,12 @@ type orAlternative struct {
 // sets that symbol's type; it is read after each alternative and set back to
 // the first alternative's at the end. A name an `_` starts binds nothing and
 // is not compared.
+//
+// An alternative the ones before it cover is an error wherever the pattern
+// stands (checkPatternReached). One that an arm above covers is found when
+// the whole arm is (checkArmReached).
 func (c *checker) checkOrPattern(n *ast.OrPattern, expectedTy Type) {
+	mark := len(c.errors)
 	bound := make([]map[string]orAlternative, len(n.Alternatives))
 	order := make([][]string, len(n.Alternatives))
 	for i, alt := range n.Alternatives {
@@ -86,6 +91,9 @@ func (c *checker) checkOrPattern(n *ast.OrPattern, expectedTy Type) {
 		if sym := c.fa.Definitions[f.pos]; sym != nil && f.ty != nil {
 			sym.Type = f.ty
 		}
+	}
+	if expectedTy != nil && !c.patternRefused(n, mark) {
+		c.checkPatternReached(n, expectedTy, nil)
 	}
 }
 

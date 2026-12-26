@@ -6910,7 +6910,8 @@ Taught in [Pattern Matching](/pattern-matching/#binding-patterns-and-guards).
 `case value`, its arms on the lines below and `end`, matches the value
 against each arm's pattern in order and has the value of the first arm that
 matches. An arm is `Pattern -> body` or `Pattern when guard -> body` (§10
-*Guards*). The arms must be exhaustive (§10 *Exhaustiveness checking*).
+*Guards*). The arms must be exhaustive (§10 *Exhaustiveness checking*), and
+each must match some value the arms above it leave (§10 *Unreachable arms*).
 When the value is a parameter or local binding, an arm's pattern narrows
 it in the arm, and so does each earlier arm without a guard, which did
 not match (§4 *Narrowing*): after an arm `[]`, a List is a `NonEmptyList`
@@ -7900,7 +7901,8 @@ pattern's names are in scope in the condition.
   be Bool, got Int ``.
 - In a guard, `or` is the Boolean operator: `.Circle{r:} when r < 1.0 or r >
   9.0`.
-- An arm with a guard never counts toward exhaustiveness.
+- An arm with a guard never counts toward exhaustiveness, and makes no later
+  arm unreachable (*Unreachable arms*).
 - A guard narrows what it checks in the arm's body, as an `if` condition
   does its branch (§4 *Narrowing*): in `n when n > 0 -> ...`, `n` is a
   `PositiveInt`.
@@ -7950,7 +7952,8 @@ end
   `(A or B) or C` is `A or B or C`.
 - A guard applies to the whole arm. When it is `False`, matching continues
   with the next arm, not the next alternative.
-- Coverage is the union of the alternatives.
+- Coverage is the union of the alternatives. An alternative that matches
+  nothing the ones before it leave is an error (*Unreachable arms*).
 - `or` stands wherever a pattern does. Where the pattern must match every
   value, the alternatives must together cover the type: `fn value(.L(n) or
   .R(n): Side)` over a two-variant `Side` is accepted, and `fn f(.Red or
@@ -8051,6 +8054,36 @@ missing (None, None)`, `non-exhaustive case on List<Int>: missing [_, _,
 value no list of literals can cover is missing, as in a `case (n, n)` whose
 only arm is `(0, 0) -> "zero"`, the error is ``non-exhaustive case: add a
 `_` arm``.
+
+### Unreachable arms
+
+An arm whose pattern matches only values that the unguarded arms above it
+already match can never run. It is the error `this arm never runs: the
+patterns above already match every value it matches`, at the arm's pattern.
+When one pattern above matches them all, the error points at it too.
+
+- `1 -> ...` after `_ -> ...`, `Some(1) -> ...` after `Some(_) -> ...`, a
+  second `1 -> ...`, and `_ -> ...` after `True -> ...` and `False -> ...` are
+  each the error. Write the specific arm first, or remove the dead one.
+- The check is the one *Exhaustiveness checking* describes, asked of the
+  values the arm matches. An arm with a `when` guard covers nothing, so no arm
+  is dead because of it. A guarded arm is dead when the unguarded arms above
+  it cover its pattern.
+- Two literals are compared by value: over a `Float`, `1.0` after `1` is dead.
+  A string prefix covers the strings and the longer prefixes that begin with
+  it: `"/users/me"` after `"/users/" + id` is dead.
+- An arm is refused only when it is shown to be dead. A subtype's pattern that
+  tests its rule, a map pattern and a set pattern are not known to cover any
+  value, so a second `Even(_)` or `{"k" => v}` is accepted.
+- An alternative of an `or` pattern is held to the arms above and to the
+  alternatives before it, at any depth and wherever the pattern stands:
+  `Some(1 or 1)`, and the `1` of `1 or 2` after an arm `1`, are `this
+  alternative never matches: the patterns before it already match every value
+  it matches`, at the alternative.
+- An arm of a binding's `else` (*Bindings with `else`*) is held to the
+  binding's own pattern too: after `Some(n) = o else`, an arm `Some(0) -> ...`
+  is dead.
+- The arms of a subject-less `case` are conditions and are not checked.
 
 ### Type Narrowing
 

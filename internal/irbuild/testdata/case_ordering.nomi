@@ -25,16 +25,16 @@ fn nested(v: Option<Result<Int, String>>) -> String
         Some(Ok(n))            -> "some ok ${n}"
         Some(Err(e))           -> "some err ${e}"
         None                   -> "none"
-        _                      -> "unreachable"
     end
 end
 
-// A wildcard placed FIRST shadows everything after it. An open-coded tree that
-// reordered arms for efficiency would print the later answer.
+// A guarded wildcard placed FIRST wins over what follows it. An open-coded
+// tree that reordered arms for efficiency would print the later answer.
 fn wildcard_first(n: Int) -> String
     case n
-        _ -> "wildcard"
-        0 -> "zero"
+        _ when n >= 0 -> "wildcard"
+        0             -> "zero"
+        _             -> "negative"
     end
 end
 

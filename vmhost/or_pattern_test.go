@@ -116,7 +116,7 @@ end
 
 fn nested(m: Option<Ev>) -> String
     case m
-        Some(.A(n) or (.B(n) or .A(n))) or Some(.B(n)) -> "${n}"
+        Some(.A(n) or (.B(0 as n) or .B(1 as n))) or Some(.B(n)) -> "${n}"
         Some(.C(_)) or None -> "none"
     end
 end
@@ -164,7 +164,7 @@ fn fallback(r: Result<Two, String>) -> Int
 end
 
 fn fallback_name(r: Result<Int, String>) -> Int
-    Ok(n or n) = r else
+    Ok((0 as n) or n) = r else
         5
     end
     n
@@ -281,7 +281,7 @@ func TestOrPattern_RunsInTests(t *testing.T) {
 end
 
 test "assert binds from either alternative"
-    assert Some(n) or Some(n) = Some(3)
+    assert Some(0 as n) or Some(n) = Some(3)
     assert n == 3
     assert .L(k) or .R(k) = Two.R(4)
     assert k == 4

@@ -122,7 +122,7 @@ const (
 // unreachable "..."` is a binding, as `x: T = todo` is, and code after it
 // stays legal.
 func (fa *FileAnalysis) leaves(stmt ast.Node, traps bool) exitSet {
-	leavesCount()
+	leavesWork.add(1)
 	if ast.IsNilNode(stmt) {
 		return 0
 	}

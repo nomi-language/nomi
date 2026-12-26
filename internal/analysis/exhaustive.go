@@ -9,9 +9,12 @@ import (
 // Pattern coverage by constructor matrix (Maranget's usefulness check).
 //
 // A set of patterns over a type is exhaustive when no value escapes every
-// pattern. The check works on a matrix: one row per pattern, one column per
-// component still to be examined. At each step the first column's type
-// decides how values split into constructors:
+// pattern, and an arm is dead when no value its pattern matches escapes the
+// patterns above it. Both are one question, whether some value one pattern
+// matches escapes the others, asked of a catch-all for the first
+// (uncoveredValue). The check works on a matrix: one row per pattern, one
+// column per component still to be examined. At each step the first column's
+// type decides how values split into constructors:
 //
 //   - An enum splits into its variants; a variant's payload (or its fields,
 //     as an anonymous struct) becomes a new column.
@@ -22,7 +25,9 @@ import (
 //     tells apart.
 //   - Every other type (Int, String, Codepoint, Map, Set, ...) has no finite
 //     constructor set, so a literal, a string prefix, a map pattern or a set
-//     pattern never covers it: only rows with a catch-all there go on.
+//     pattern never covers it: only rows with a catch-all there go on. Asked
+//     of a literal or a string prefix, rows whose literal covers it do too
+//     (literalCovers).
 //   - A value of a subtype is its base's, so a column of a subtype splits
 //     as its base does: a Round over `enum Shape` into every variant of
 //     Shape, since no rule says which of them a Round can be.
@@ -36,7 +41,8 @@ import (
 // checked on the rows that match it. Otherwise only the catch-all rows can
 // cover the constructors nobody named. A pattern that does not fit its
 // column's type is an error reported by checkPattern; here it counts as a
-// catch-all so one mistake does not also report a coverage error.
+// catch-all so one mistake does not also report a coverage error, and as
+// matching nothing when the question is whether an arm is dead.
 
 // patCtor is one constructor of a column's type: what a pattern must name
 // to match it, and the types of the components a match exposes.
@@ -53,9 +59,15 @@ type patCtor struct {
 	render   func(subs []string) string
 }
 
-// uncoveredValue returns a value of the given column types that no row
-// matches, rendered one string per column, and whether there is one.
-func (c *checker) uncoveredValue(tys []Type, rows [][]ast.Node) ([]string, bool) {
+// uncoveredValue returns a value of the given column types that the patterns
+// of asked match, one per column, and no row does, rendered one string per
+// column, and whether there is one. Asked of a catch-all in every column, it
+// is a value the rows miss, and they are exhaustive when there is none
+// (patternsExhaustiveOver). Asked of an arm's pattern over the rows of the
+// arms above it, it is a value that arm runs for, and with none the arm is
+// dead (checkPatternReached), which is the question when reached is not nil.
+func (c *checker) uncoveredValue(tys []Type, rows [][]ast.Node, asked []ast.Node, reached *patternReach) ([]string, bool) {
+	coverageWork.add(1 + len(rows))
 	if len(tys) == 0 {
 		return []string{}, len(rows) == 0
 	}
@@ -64,85 +76,167 @@ func (c *checker) uncoveredValue(tys []Type, rows [][]ast.Node) ([]string, bool)
 	// a subtype is taken apart as its base's is.
 	value := resolveTypeVar(tys[0])
 	rows = c.firstColumn(value, rows)
+	head := c.askedPattern(value, asked[0])
+	if or, isOr := head.(*ast.OrPattern); isOr {
+		return c.uncoveredAlternative(tys, rows, or, asked[1:], reached)
+	}
 	t := resolveTypeVar(SubtypeBase(value))
-	column := make([]ast.Node, len(rows))
+	column := make([]ast.Node, len(rows), len(rows)+1)
 	for i, r := range rows {
 		column[i] = r[0]
 	}
+	if !isCatchAllPattern(head) {
+		// The lengths of a list that head tells apart are told apart too.
+		column = append(column, head)
+	}
 	ctors := c.patternCtors(t, column)
-	if len(ctors) > 0 {
-		used := make([]bool, len(ctors))
-		anyUsed := false
+	column = column[:len(rows)]
+	// split is the constructors to look into one by one: the ones head
+	// names, or all of them when head names none and the rows name each.
+	split := c.namedCtors(t, ctors, head)
+	var unused *patCtor
+	if len(split) == 0 && len(ctors) > 0 {
+		// head matches no more than a catch-all does.
+		head = nil
+		used := 0
 		for i, ctor := range ctors {
-			for _, p := range column {
-				if isCatchAllPattern(p) {
-					continue
-				}
-				if _, ok := c.specializePattern(t, ctor, p); ok {
-					used[i] = true
-					anyUsed = true
-					break
-				}
+			if c.columnNames(t, ctor, column) {
+				used++
+			} else if unused == nil {
+				unused = &ctors[i]
 			}
 		}
-		allUsed := anyUsed
-		for _, u := range used {
-			allUsed = allUsed && u
+		if unused == nil {
+			split = ctors
+		} else if used == 0 {
+			unused = nil
 		}
-		if allUsed {
-			for _, ctor := range ctors {
-				var sub [][]ast.Node
-				for _, r := range rows {
-					args, ok := c.specializePattern(t, ctor, r[0])
-					if !ok {
-						continue
-					}
+	}
+	if len(split) > 0 {
+		var first []string
+		for _, ctor := range split {
+			var sub [][]ast.Node
+			for _, r := range rows {
+				if args, ok := c.specializePattern(t, ctor, r[0]); ok {
 					sub = append(sub, append(args, r[1:]...))
 				}
-				w, missing := c.uncoveredValue(append(append([]Type{}, ctor.subTypes...), tys[1:]...), sub)
-				if missing {
-					n := len(ctor.subTypes)
-					return append([]string{ctor.render(w[:n])}, w[n:]...), true
-				}
 			}
-			return nil, false
-		}
-		var def [][]ast.Node
-		for _, r := range rows {
-			if c.coversColumn(value, t, ctors, r[0]) {
-				def = append(def, r[1:])
-			}
-		}
-		w, missing := c.uncoveredValue(tys[1:], def)
-		if !missing {
-			return nil, false
-		}
-		head := "_"
-		if anyUsed {
-			for i, ctor := range ctors {
-				if !used[i] {
-					wild := make([]string, len(ctor.subTypes))
-					for j := range wild {
-						wild[j] = "_"
-					}
-					head = ctor.render(wild)
+			args, _ := c.specializePattern(t, ctor, head)
+			w, missing := c.uncoveredValue(append(append([]Type{}, ctor.subTypes...), tys[1:]...), sub, append(args, asked[1:]...), reached)
+			if missing && first == nil {
+				n := len(ctor.subTypes)
+				first = append([]string{ctor.render(w[:n])}, w[n:]...)
+				if !reached.everyAlternative() {
 					break
 				}
 			}
 		}
-		return append([]string{head}, w...), true
+		return first, first != nil
 	}
 	var def [][]ast.Node
 	for _, r := range rows {
-		if !isUnenumerableConstraint(t, r[0]) && !c.patternTestsSubtype(r[0], value) {
+		if c.coversColumn(value, t, ctors, r[0], reached == nil) || head != nil && literalCovers(t, r[0], head) {
 			def = append(def, r[1:])
 		}
 	}
-	w, missing := c.uncoveredValue(tys[1:], def)
+	w, missing := c.uncoveredValue(tys[1:], def, asked[1:], reached)
 	if !missing {
 		return nil, false
 	}
-	return append([]string{"_"}, w...), true
+	shown := "_"
+	if unused != nil {
+		wild := make([]string, len(unused.subTypes))
+		for j := range wild {
+			wild[j] = "_"
+		}
+		shown = unused.render(wild)
+	}
+	return append([]string{shown}, w...), true
+}
+
+// patternReach is what uncoveredValue is asked when it is asked whether a
+// pattern can match, and not whether the rows are exhaustive. A pattern in a
+// row covers a value then only when it is known to: one that does not fit
+// its column's type, or stands over a type not known, covers nothing.
+type patternReach struct {
+	// alternatives holds, for each alternative of an `or` pattern asked
+	// about, whether some value reaches it: one the alternative matches, and
+	// neither a row nor an earlier alternative does. An alternative the
+	// matrix never came to, inside a pattern it does not take apart, is not
+	// in it. Nil when the pattern asked about holds no `or`.
+	alternatives map[ast.Node]bool
+}
+
+// everyAlternative reports whether the answer needs every value looked for,
+// and not only the first found.
+func (r *patternReach) everyAlternative() bool { return r != nil && r.alternatives != nil }
+
+// uncoveredAlternative is uncoveredValue asked of `or` in the first column
+// and rest in the others. Alternatives are tried in order, so each is asked
+// over the rows and the alternatives before it.
+func (c *checker) uncoveredAlternative(tys []Type, rows [][]ast.Node, or *ast.OrPattern, rest []ast.Node, reached *patternReach) ([]string, bool) {
+	var first []string
+	rows = rows[:len(rows):len(rows)]
+	for _, alt := range or.Alternatives {
+		row := append([]ast.Node{alt}, rest...)
+		w, missing := c.uncoveredValue(tys, rows, row, reached)
+		if reached.everyAlternative() {
+			reached.alternatives[alt] = reached.alternatives[alt] || missing
+		}
+		if !missing {
+			continue
+		}
+		if first == nil {
+			first = w
+			if !reached.everyAlternative() {
+				break
+			}
+		}
+		rows = append(rows, row)
+	}
+	return first, first != nil
+}
+
+// askedPattern is p, a pattern uncoveredValue is asked of over a column of
+// type t, without its `as` names and the subtypes it names: `Even(p)`
+// matches no value `p` does not, so when nothing is left for `p` nothing is
+// for `Even(p)`.
+func (c *checker) askedPattern(t Type, p ast.Node) ast.Node {
+	for {
+		p = ast.WithoutAs(p)
+		if _, named := c.columnSubtypePattern(p, t); !named {
+			return p
+		}
+		p = subtypePatternPayload(p)
+	}
+}
+
+// namedCtors returns the constructors of ctors that p names, none for a
+// catch-all.
+func (c *checker) namedCtors(t Type, ctors []patCtor, p ast.Node) []patCtor {
+	if isCatchAllPattern(p) {
+		return nil
+	}
+	var named []patCtor
+	for _, ctor := range ctors {
+		if _, ok := c.specializePattern(t, ctor, p); ok {
+			named = append(named, ctor)
+		}
+	}
+	return named
+}
+
+// columnNames reports whether some pattern of column names ctor.
+func (c *checker) columnNames(t Type, ctor patCtor, column []ast.Node) bool {
+	for _, p := range column {
+		if isCatchAllPattern(p) {
+			continue
+		}
+		if _, ok := c.specializePattern(t, ctor, p); ok {
+			return true
+		}
+	}
+	return false
 }
 
 // firstColumn returns rows with each first pattern, over a column of type
@@ -238,26 +332,70 @@ func withoutAsColumn(rows [][]ast.Node) [][]ast.Node {
 }
 
 // coversColumn reports whether p, in a column of type value whose base t has
-// the constructors ctors, matches every value: a catch-all, or a pattern
-// that fits none of the constructors (a type error checkPattern reports). A
-// pattern that tests a subtype's rules (patternTestsSubtype) covers only the
-// values that pass.
-func (c *checker) coversColumn(value, t Type, ctors []patCtor, p ast.Node) bool {
-	if isCatchAllPattern(p) {
+// the constructors ctors, matches every value: a catch-all, or `Unit` over a
+// Unit. A pattern that tests a subtype's rules (patternTestsSubtype) covers
+// only the values that pass. A pattern that fits neither a constructor nor,
+// with no ctors, a type of open values is a type error checkPattern reports,
+// or stands over a type not known, and covers only when lenient.
+func (c *checker) coversColumn(value, t Type, ctors []patCtor, p ast.Node, lenient bool) bool {
+	if isCatchAllPattern(p) || t == TypeUnit && IsUnitPattern(p) {
 		return true
 	}
-	if c.patternTestsSubtype(p, value) {
+	if !lenient || c.patternTestsSubtype(p, value) {
 		return false
 	}
-	if constrainedRest(p) {
-		return false
+	if len(ctors) == 0 {
+		return !isUnenumerableConstraint(t, p)
 	}
-	for _, ctor := range ctors {
-		if _, ok := c.specializePattern(t, ctor, p); ok {
+	return !constrainedRest(p) && len(c.namedCtors(t, ctors, p)) == 0
+}
+
+// literalCovers reports whether p matches every value asked does, where both
+// test a value of the type t against a literal: two number or codepoint
+// literals of one value, two equal strings, or a string prefix before a
+// string or a longer prefix that starts with it.
+func literalCovers(t Type, p, asked ast.Node) bool {
+	if want, prefix, ok := stringTest(p); ok {
+		text, longer, ok := stringTest(asked)
+		if !ok {
 			return false
 		}
+		if prefix {
+			return strings.HasPrefix(text, want)
+		}
+		return !longer && text == want
 	}
-	return true
+	if want, ok := p.(*ast.CodepointLit); ok {
+		cp, ok := asked.(*ast.CodepointLit)
+		return ok && cp.Value == want.Value
+	}
+	fam := familyOfBase(t)
+	if t == TypeByte {
+		fam = intFamily
+	}
+	if fam == nil {
+		return false
+	}
+	want, ok := literalRange(p, fam)
+	if !ok || !want.known {
+		return false
+	}
+	got, ok := literalRange(asked, fam)
+	return ok && got.known && within(got, want)
+}
+
+// stringTest reads a string literal pattern, or a string prefix pattern, as
+// its text and whether it is a prefix.
+func stringTest(p ast.Node) (text string, prefix, ok bool) {
+	switch v := p.(type) {
+	case *ast.StringLit:
+		return v.Value, false, true
+	case *ast.Binary:
+		if lit, isLit := v.Left.(*ast.StringLit); isLit {
+			return lit.Value, true, true
+		}
+	}
+	return "", false, false
 }
 
 // isCatchAllPattern reports whether p matches every value at any type.
@@ -585,6 +723,7 @@ func variantPayloadType(v VariantDef, subs map[*TypeParam_]Type) Type {
 // components against, when p matches values built by ctor. A catch-all
 // matches every constructor with catch-all components.
 func (c *checker) specializePattern(t Type, ctor patCtor, p ast.Node) ([]ast.Node, bool) {
+	coverageWork.add(1)
 	if isCatchAllPattern(p) {
 		return make([]ast.Node, len(ctor.subTypes)), true
 	}

@@ -1289,7 +1289,11 @@
 // every alternative's site, and the checker compares the alternatives'
 // name sets and types (or_pattern.go, checkOrPattern). Coverage expands an
 // `or` into its alternatives in each column of the constructor matrix
-// (expandOrPatterns).
+// (expandOrPatterns). An alternative the ones before it cover is an error
+// wherever the pattern stands (checkOrPattern), and so is one an arm above
+// covers (checkPatternReached): asked of a pattern that holds an `or`, the
+// matrix says of each alternative whether some value reaches it
+// (patternReach).
 //
 // The IR builder (internal/irbuild, irorpattern.go) tests the alternatives
 // in order against one value. A matching alternative copies each name into
@@ -1789,6 +1793,19 @@
 // pattern always matches (bindingFallbackPayload), is recorded in
 // FileAnalysis.BindingFallbacks for every binding with an `else`, nil
 // when every path must leave.
+//
+// The matrix answers one question: whether some value one pattern matches
+// is matched by none of a list of others. Asked of `_` over a `case`'s
+// unguarded arms it is exhaustiveness (checkPatternCoverage). Asked of an
+// arm over the unguarded arms above it, it is whether the arm can run, and an
+// arm that cannot is an error (UnreachableArmCode). checkArm asks it once the
+// arm's pattern is checked (checkArmReached), for a `case`'s arms and for a
+// binding's `else` arms, whose list starts with the binding's own pattern. A
+// pattern with an error of its own is left out on both sides
+// (patternRefused). Where a pattern may cover less than the matrix can tell,
+// a subtype's test, a map or a set pattern, it counts as covering nothing, so
+// only an arm shown to be dead is refused. The answer costs at most the
+// square of the number of arms (TestCoverage_CostGrowsWithTheSquareOfTheArms).
 //
 // [VerifyElaboration] holds every pattern node to a PatternTypes record
 // and an IrrefutablePatterns record, every variant-naming head to a
