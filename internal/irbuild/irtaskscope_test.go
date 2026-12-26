@@ -221,7 +221,7 @@ end
 
 // The actor sums the ids in whichever order the tasks got there.
 fn total(n: Int) -> Int
-  if n == 0 then 0 else Actor.get(App.seen, fn sum -> sum) |> Result.with_default(0)
+  if n == 0 then 0 else (Actor.get(App.seen, fn sum -> sum) |> Result.with_default(0))
 end
 `
 

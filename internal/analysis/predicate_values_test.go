@@ -43,7 +43,7 @@ func TestPredicateName_BoolValuesMayHaveOne(t *testing.T) {
 		{"anonymous struct field", "fn f?(box: {ok?: Bool}) -> Bool\n    a = {ok?: True, n: 1}\n    box.ok? and a.ok?\nend\n"},
 		{"once", "once ready?: Bool = False\n\nfn f?() -> Bool\n    ready?\nend\n"},
 		{"predicate function binding", "fn f?() -> Bool\n    even? = fn n: Int -> Int.remainder(n, 2) == 0\n    even?(4)\nend\n"},
-		{"predicate function parameter", "fn keep(xs: List<Int>, pick?: (Int) -> Bool) -> List<Int>\n    if pick?(0) then xs else xs |> Iter.filter(pick?) |> Iter.to_list()\nend\n"},
+		{"predicate function parameter", "fn keep(xs: List<Int>, pick?: (Int) -> Bool) -> List<Int>\n    if pick?(0) then xs else (xs |> Iter.filter(pick?) |> Iter.to_list())\nend\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			expectNoStdlibErrors(t, checkParsedWithStdlib(t, tc.src))

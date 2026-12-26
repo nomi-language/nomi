@@ -341,6 +341,11 @@ var explanations = map[string]string{
 	"field-shorthand": "A dot and a field name start an expression (`Iter.map(people, .name)`). Nomi has no such shorthand: " +
 		"a function value is a function's name or a lambda, so a function that reads a field is the lambda " +
 		"`fn person -> person.name`. A leading dot is only ever an enum variant, `.Red`.",
+	"inline-if-pipe": "A `|>` follows the last branch of an `if` written on one line, with no parentheses " +
+		"(`if loud then \"hi\" else \"bye\" |> String.uppercase()`). The pipeline would be the `else` branch's alone, though it reads as " +
+		"the whole `if`'s. Write `(if loud then \"hi\" else \"bye\") |> String.uppercase()` to pipe the `if`'s value, or " +
+		"`else (\"bye\" |> String.uppercase())` to pipe the branch. A `then` branch with no `else` after it takes the same parentheses. " +
+		"The block form, with each branch on the lines below, needs none.",
 	"dollar-interpolation": "A string writes `$name` where a value named `name` is in scope. That is text, not the value: " +
 		"Nomi interpolates with `${name}`. It is a warning, since the text may be meant.",
 	"missing-question-mark": "A function whose result type is `Bool` is named without a `?` at the end. The name of a function " +

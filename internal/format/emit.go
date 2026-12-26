@@ -1909,7 +1909,8 @@ func emitIfInner(v *ast.If) Doc {
 	if cond := emitIfCondition(v); cond != nil {
 		parts = append(parts, Text(" "), cond)
 	}
-	parts = append(parts, Text(" then "), emitInlineBranch(v.Then))
+	last := v.LastBranch()
+	parts = append(parts, Text(" then "), emitInlineBranch(v.Then, v.Then == last))
 	if v.Else != nil {
 		parts = append(parts, Text(" else "))
 		// `else if` chain: recurse without adding a nested Group so the whole
@@ -1917,7 +1918,7 @@ func emitIfInner(v *ast.If) Doc {
 		if nested, ok := v.Else.(*ast.If); ok {
 			parts = append(parts, emitIfInner(nested))
 		} else if b, ok := v.Else.(*ast.Block); ok {
-			parts = append(parts, emitInlineBranch(b))
+			parts = append(parts, emitInlineBranch(b, b == last))
 		} else {
 			parts = append(parts, emit(v.Else))
 		}
@@ -1925,10 +1926,16 @@ func emitIfInner(v *ast.If) Doc {
 	return Concat(parts...)
 }
 
-// emitInlineBranch writes the one statement of an inline branch.
-func emitInlineBranch(b *ast.Block) Doc {
+// emitInlineBranch writes the one statement of an inline branch. The last
+// branch of the `if` holds a pipeline in parentheses, without which the
+// parser refuses it (ast.BranchPipe): a block form with `b |> f()` below
+// its `else` is `if c then a else (b |> f())` on one line.
+func emitInlineBranch(b *ast.Block, last bool) Doc {
 	if b == nil || len(b.Stmts) != 1 {
 		return Nil()
+	}
+	if last && ast.BranchPipe(b.Stmts[0]) != nil {
+		return Concat(Text("("), emitWithTrivia(b.Stmts[0]), Text(")"))
 	}
 	return emitWithTrivia(b.Stmts[0])
 }

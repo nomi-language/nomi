@@ -106,7 +106,7 @@ func (r *refactorRequest) convertToPipe(top *ast.Call) (string, string, bool) {
 	line, _ := completion.NodePos(subject)
 	// Two or more stages are stacked, unless the pipeline is grouped where
 	// it stands: an operand reads better on one line.
-	grouped := !r.standsFree(top) || r.inBareThenBody(top)
+	grouped := !r.standsFree(top) || r.inBareThenBody(top) || r.endsInlineIf(top)
 	stacked := len(stages) >= 2 && !grouped
 	var pipe ast.Node = subject
 	for i := len(stages) - 1; i >= 0; i-- {
@@ -140,6 +140,21 @@ func (r *refactorRequest) standsFree(n ast.Node) bool {
 		return true
 	}
 	return false
+}
+
+// endsInlineIf reports whether n is the last branch of an inline `if`,
+// where a pipeline stands in parentheses (ast.BranchPipe).
+func (r *refactorRequest) endsInlineIf(n ast.Node) bool {
+	stmt, ok := r.parent[n].(*ast.ExprStmt)
+	if !ok {
+		return false
+	}
+	branch, ok := r.parent[stmt].(*ast.Block)
+	if !ok {
+		return false
+	}
+	ifn, ok := r.parent[branch].(*ast.If)
+	return ok && ifn.Inline && ifn.LastBranch() == branch
 }
 
 // inBareThenBody reports whether n stands at the top of a `then` or `tap`

@@ -15,7 +15,7 @@ func (p *Parser) tokensText(from, to int, fallback string) string {
 	endCol := 0
 	for i := from; i < to && i < len(p.tokens); i++ {
 		t := p.tokens[i]
-		if t.Line != p.tokens[from].Line || t.EndLine > t.Line {
+		if t.Line != p.tokens[from].Line || t.EndLine > t.Line || t.EndCol == 0 && lexer.LexemeIsValue(t.Type) {
 			return fallback
 		}
 		text := t.Lexeme

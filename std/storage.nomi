@@ -744,7 +744,7 @@ impl Store for Local
                     end
             end
 
-        if is_file then Local.remove(local, object) |> try Result.map_err(fn e -> from_io(key, e))
+        if is_file then (Local.remove(local, object) |> try Result.map_err(fn e -> from_io(key, e)))
 
         case Local.remove(local, Local.type_path(local, key))
             Ok(_) ->

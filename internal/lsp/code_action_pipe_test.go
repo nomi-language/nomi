@@ -154,3 +154,12 @@ func TestFromPipe_InnermostPipeline(t *testing.T) {
 		t.Fatalf("got\n%s\nwant\n%s", got, want)
 	}
 }
+
+// The branch that ends an inline `if` holds a pipeline in parentheses.
+func TestToPipe_EndsAnInlineIf(t *testing.T) {
+	decls := "fn f(n: Int) -> Int\n    n + 1\nend\n\n"
+	got := checkRefactor(t, fnMainAfter(decls, "a = 1\nn = if a > 1 then 0 else f(f‸(a))\nio.inspect(n)\n"), "Convert to pipe", rewrite)
+	if want := fnMainAfter(decls, "a = 1\nn = if a > 1 then 0 else (a |> f() |> f())\nio.inspect(n)\n"); got != want {
+		t.Fatalf("got\n%s\nwant\n%s", got, want)
+	}
+}
