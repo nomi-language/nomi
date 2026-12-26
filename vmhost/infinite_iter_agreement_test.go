@@ -59,6 +59,7 @@ var infiniteIterCases = []infiniteIterCase{
 	{"map that can break", []string{"Iter.map"}, pipe("Iter.from(0)", " |> Iter.map(fn x ->\n        if x > 2 then\n            break x\n        else\n            x\n        end\n    end) |> Iter.to_list()"), false},
 	{"filter", []string{"Iter.filter"}, pipe("Iter.from(0)", " |> Iter.filter(fn x -> x > 3) |> Iter.to_list()"), true},
 	{"reject", []string{"Iter.reject"}, pipe("Iter.from(0)", " |> Iter.reject(fn x -> x > 3) |> Iter.to_list()"), true},
+	{"filter_map", []string{"Iter.filter_map"}, pipe("Iter.from(0)", " |> Iter.filter_map(fn x -> if x > 3 then Some(x) else None) |> Iter.to_list()"), true},
 	{"filter that can break", []string{"Iter.filter"}, pipe("Iter.from(0)", " |> Iter.filter(fn x ->\n        if x > 2 then\n            break False\n        else\n            True\n        end\n    end) |> Iter.to_list()"), false},
 	{"drop", []string{"Iter.drop"}, pipe("Iter.from(0)", " |> Iter.drop(2) |> Iter.to_list()"), true},
 	{"drop_while", []string{"Iter.drop_while"}, pipe("Iter.from(0)", " |> Iter.drop_while(fn x -> x < 10) |> Iter.to_list()"), true},

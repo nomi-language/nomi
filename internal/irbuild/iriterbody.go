@@ -263,8 +263,6 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 			over = ir.IterOverMap
 		case analysis.IterViewSet:
 			over = ir.IterOverSet
-		case analysis.IterViewOption:
-			over = ir.IterOverOption
 		}
 		if over != ir.IterOverNothing {
 			return appendOp(t, ir.IterKnownCount, over, mk, src), mk, false, true
@@ -289,8 +287,6 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 		src = bl.mapView(t.Args[0], src, sk, elem)
 	case analysis.IterViewSet:
 		src = appendOp(t.Args[0], ir.IterView, ir.IterOverSet, seqKindIn(bl.g, elem), src)
-	case analysis.IterViewOption:
-		src = appendOp(t.Args[0], ir.IterView, ir.IterOverOption, seqKindIn(bl.g, elem), src)
 	case analysis.IterViewVector:
 		src = appendOp(t.Args[0], ir.IterView, ir.IterOverVector, seqKindIn(bl.g, elem), src)
 	case analysis.IterViewImpl:
@@ -692,19 +688,6 @@ func (bl *irScalarBuilder) userView(at ast.Node, src ir.Temp, sk kind, us *userI
 	return n.Dst()
 }
 
-// optionIterElem is the element a prelude `Option<T>` pushes as an `Iter`
-// source (std's `impl Iter for Option<T>`): its payload, zero or one times.
-func optionIterElem(k kind) (kind, bool) {
-	if !irOptionKind(k) || len(k.def.preludeArgs) != 1 {
-		return kindInvalid, false
-	}
-	elem := k.def.preludeArgs[0]
-	if !irCallableValueKind(elem) && elem != kindUnit {
-		return kindInvalid, false
-	}
-	return elem, true
-}
-
 // irIterRangeElem is the element of a Range the retained pipeline can walk.
 func irIterRangeElem(k kind) (kind, bool) {
 	elem, ok := rangeElem(k)
@@ -1014,8 +997,6 @@ func (bl *irScalarBuilder) iterPlainView(at ast.Node, src ir.Temp, sk kind) (ir.
 		return view(ir.IterOverVector)
 	case analysis.IterViewSet:
 		return view(ir.IterOverSet)
-	case analysis.IterViewOption:
-		return view(ir.IterOverOption)
 	case analysis.IterViewMap, analysis.IterViewRange, analysis.IterViewImpl:
 		// `Iter.zip(xs, m)`, `Iter.zip(xs, 5..9)`: a Map pushes its `(K, V)`
 		// pairs, a Range its elements and a user source what its

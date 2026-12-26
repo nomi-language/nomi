@@ -121,8 +121,6 @@ func (bl *irScalarBuilder) viewSourceIn(dom analysis.IterViewDomain, impl *ast.I
 		if sk.tag == tagMap && sk.comp != nil && len(sk.comp.parts) == 2 {
 			vs.elem, ok = bl.g.tupleKind([]kind{sk.comp.parts[0], sk.comp.parts[1]}), true
 		}
-	case analysis.IterViewOption:
-		vs.elem, ok = optionIterElem(sk)
 	case analysis.IterViewImpl:
 		if u, found := bl.g.userIterImplByBlock(sk, impl); found {
 			vs.user, vs.elem = bl.userSource(sk, u)
@@ -162,8 +160,6 @@ func (bl *irScalarBuilder) viewSourceOfKind(sk kind) (viewSource, bool) {
 			dom = analysis.IterViewVector
 		} else if _, ok := setElem(sk); ok {
 			dom = analysis.IterViewSet
-		} else if _, ok := optionIterElem(sk); ok {
-			dom = analysis.IterViewOption
 		} else if u, ok := bl.g.userIterImplOf(sk); ok {
 			vs := viewSource{dom: analysis.IterViewImpl}
 			vs.user, vs.elem = bl.userSource(sk, u)
@@ -265,8 +261,6 @@ func (bl *irScalarBuilder) viewOwn(at ast.Node, src ir.Temp, sk kind, vs viewSou
 		return view(ir.IterOverVector, src)
 	case analysis.IterViewSet:
 		return view(ir.IterOverSet, src)
-	case analysis.IterViewOption:
-		return view(ir.IterOverOption, src)
 	case analysis.IterViewMap:
 		if vs.elem == elem {
 			return bl.mapView(at, src, sk, vs.elem), true

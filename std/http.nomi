@@ -1281,7 +1281,7 @@ pub struct Response
     /// `Cookie.parse_set_cookie`; one that does not parse is left out.
     pub fn cookies(response: Response) -> List<Cookie>
         Headers.values(response.headers, "Set-Cookie")
-        |> Iter.flat_map(fn line -> Cookie.parse_set_cookie(line) |> Result.to_option())
+        |> Iter.filter_map(fn line -> Cookie.parse_set_cookie(line) |> Result.to_option())
         |> Iter.to_list()
     end
 
@@ -1886,7 +1886,7 @@ impl Display for Protocols
             if protocols.unencrypted_http2 then Some("UnencryptedHTTP2") else None,
         ]
 
-        "{${names |> Iter.flat_map(fn n -> n) |> String.join(",")}}"
+        "{${names |> Option.values() |> String.join(",")}}"
     end
 end
 
@@ -5823,7 +5823,7 @@ pub opaque struct Tracer
     /// What happened so far, in order.
     pub fn events(tracer: Tracer) -> List<TraceEvent>
         host.tracer_events(tracer.handle)
-        |> Iter.flat_map(TraceEvent.of_parts)
+        |> Iter.filter_map(TraceEvent.of_parts)
         |> Iter.to_list()
     end
 end

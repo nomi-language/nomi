@@ -71,6 +71,7 @@ func TestInfiniteIter_Rejected(t *testing.T) {
 		{"scan", "_ = Iter.from(0) |> Iter.scan(0, fn total, x -> total + x) |> Iter.to_list()", "Iter.to_list", "Iter.from"},
 		{"chunk_by", "_ = Iter.from(0) |> Iter.chunk_by(fn x -> x / 4) |> Iter.to_list()", "Iter.to_list", "Iter.from"},
 		{"flat_map", "_ = Iter.from(0) |> Iter.flat_map(fn x -> [x, x]) |> Iter.to_list()", "Iter.to_list", "Iter.from"},
+		{"filter_map", "_ = Iter.from(0) |> Iter.filter_map(fn x -> if x > 3 then Some(x) else None) |> Iter.to_list()", "Iter.to_list", "Iter.from"},
 		{"flatten", "_ = Iter.repeat([1]) |> Iter.flatten() |> Iter.to_list()", "Iter.to_list", "Iter.repeat"},
 		{"Option.values", "_ = Iter.repeat(Option.Some(1)) |> Option.values() |> Iter.to_list()", "Iter.to_list", "Iter.repeat"},
 		{"chunks", "_ = Iter.from(0) |> Iter.chunks(3) |> Iter.to_list()", "Iter.to_list", "Iter.from"},

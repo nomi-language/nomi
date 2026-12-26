@@ -70,7 +70,7 @@ end
 }
 
 // A Set whose elements are an interface's values enters an `Iter` of that
-// interface as a Vector, a List, an Option, a Map, a Range and a String do
+// interface as a Vector, a List, a Map, a Range and a String do
 // (viewAs asks one question for every domain): as an argument, a named
 // argument, a struct field, a function value's result, a lambda's result and
 // an element of a list of sources.
@@ -138,12 +138,10 @@ fn main()
     io.print(show([1, 2]))
     io.print(show(1..3))
     io.print(show({1 => 2}))
-    io.print(show(Some(1)))
     io.print(show("ab"))
     io.print(show(Set["a", "b"]))
     io.print(names(Vector[P{n: 3}]))
     io.print(names([P{n: 4}]))
-    io.print(names(Some(P{n: 5})))
 end
 `
 	irRunSource(t, src, "1,2\n"+
@@ -158,16 +156,14 @@ end
 		"1,2\n"+
 		"1,2\n"+
 		"(1, 2)\n"+
-		"1\n"+
 		"a,b\n"+
 		"a,b\n"+
 		"p3\n"+
-		"p4\n"+
-		"p5\n")
+		"p4\n")
 }
 
-// A List, a Vector, a Set and an Option of a struct enter an `Iter` of a
-// conjunction both of whose interfaces the struct implements.
+// A List, a Vector and a Set of a struct enter an `Iter` of a conjunction
+// both of whose interfaces the struct implements.
 func TestIRCollectionsEnterAConjunctionIter_Runs(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
@@ -207,20 +203,17 @@ fn main()
     io.print(both(Vector[P{n: 2}]))
     ps: Set<P> = [P{n: 3}]
     io.print(both(ps))
-    io.print(both(Some(P{n: 4})))
 end
 `
 	irRunSource(t, src, "p1=1\n"+
 		"p2=2\n"+
-		"p3=3\n"+
-		"p4=4\n")
+		"p3=3\n")
 }
 
 // A source below the top of a type enters an `Iter` there as one at the top
 // does, its walk read from its kind: a generic struct's field, a tuple's
 // part, an Option's payload, a Map's value and the error of a `?`, for a
-// Vector, a Set, a List, a String, a Range, an Option and a type's own `impl
-// Iter`.
+// Vector, a Set, a List, a String, a Range and a type's own `impl Iter`.
 func TestIRViewBelowTheTopOfAType_Runs(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
@@ -309,8 +302,6 @@ fn main()
     io.print(open(bstr))
     br = Box{v: 1..3}
     io.print(open(br))
-    bm = Box{v: Some(7)}
-    io.print(open(bm))
     bc = Box{v: Countdown{from: 3}}
     io.print(open(bc))
     bb: Box<Iter<Display>> = b
@@ -337,7 +328,6 @@ end
 		"5,6\n"+
 		"a,b\n"+
 		"1,2\n"+
-		"7\n"+
 		"1,2\n"+
 		"1,2\n"+
 		"2:1\n"+

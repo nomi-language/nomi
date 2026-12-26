@@ -1,5 +1,5 @@
 //# Lazy iteration over any `Iter<T>`: a `List`, `Vector`, `Set`, `Map`,
-//# `String`, `Option`, `Bytes` or range, and any type with an `Iter` impl.
+//# `String`, `Bytes` or range, and any type with an `Iter` impl.
 //# Each function here is called as `Iter.map(xs, f)`, or as a stage of a
 //# pipe:
 //#
@@ -18,18 +18,19 @@
 //#
 //# A `List`, `Vector` or `Set` yields its elements, a `List` and a `Vector`
 //# in order. A `Map<K, V>` yields `(key, value)` pairs in insertion order, a
-//# `String` its grapheme clusters, and a range its values. An `Option` yields
-//# its value when it is `Some`, so `Iter.flat_map(xs, f)` with an `f` that
-//# returns an `Option` keeps the `Some` values.
+//# `String` its grapheme clusters, and a range its values. An `Option` is not
+//# a source: `Option.to_list(x)` is its value as a List of zero or one
+//# elements, and `Iter.filter_map(xs, f)` takes an `f` that returns an
+//# `Option` and keeps the `Some` values.
 //#
 //# ## Adapters and terminals
 //#
 //# - **Adapters** take a source and return another `Iter`: `map`, `filter`,
-//#   `reject`, `scan`, `take`, `drop`, `take_while`, `drop_while`,
-//#   `flat_map`, `flatten`, `zip`, `cycle`, `concat`, `intersperse`,
-//#   `with_index`, `chunks`, `windows`, `chunk_by`, `chunk_equal`,
-//#   `permutations`, `combinations`. An adapter is lazy: it reads nothing
-//#   until a terminal asks it for elements.
+//#   `reject`, `filter_map`, `scan`, `take`, `drop`, `take_while`,
+//#   `drop_while`, `flat_map`, `flatten`, `zip`, `cycle`, `concat`,
+//#   `intersperse`, `with_index`, `chunks`, `windows`, `chunk_by`,
+//#   `chunk_equal`, `permutations`, `combinations`. An adapter is lazy: it
+//#   reads nothing until a terminal asks it for elements.
 //# - **Terminals** read the source and return a value: `reduce`,
 //#   `reduce_ok`, `map_reduce`, `find`, `find_index`, `find_map`, `each`,
 //#   `any_match?`, `all_match?`, `contains?`, `empty?`, `first`, `last`,
@@ -50,8 +51,8 @@
 //# and `Iter.reverse` returns a List.
 //#
 //# `Iter.count` returns at once for a source that stores or can compute its
-//# count (`List`, `Vector`, `Map`, `Set`, `Option`, a bounded range whose
-//# element type can count steps) and walks any other source to its end.
+//# count (`List`, `Vector`, `Map`, `Set`, a bounded range whose element type
+//# can count steps) and walks any other source to its end.
 //#
 //# `Iter.loop` repeats a function with no source at all.
 //#
@@ -116,7 +117,7 @@
 //#
 //# | Adapter | Infinite when |
 //# |---|---|
-//# | `map`, `filter`, `drop`, `drop_while`, `with_index`, `intersperse`, `scan`, `chunk_by`, `chunk_equal`, `flat_map`, `flatten`, `Option.values` | the source is, unless the callback can `break` |
+//# | `map`, `filter`, `filter_map`, `drop`, `drop_while`, `with_index`, `intersperse`, `scan`, `chunk_by`, `chunk_equal`, `flat_map`, `flatten`, `Option.values` | the source is, unless the callback can `break` |
 //# | `Task.map` | the source is |
 //# | `chunks(n)` | the source is |
 //# | `cycle` | the source is, or knows a count above zero |
@@ -207,7 +208,7 @@ end
 /// twice yields the same elements. A stream's iterators (`Reader.lines`) read
 /// the stream as they run, and do not.
 ///
-/// `List`, `Vector`, `Set`, `Map`, `String`, `Option`, `Bytes` and ranges over
+/// `List`, `Vector`, `Set`, `Map`, `String`, `Bytes` and ranges over
 /// `Discrete` values (`Int`, `Codepoint`) implement `Iter`. To implement it
 /// for a type of your own, walk the structure and stop as soon as `yield`
 /// says to:
@@ -995,6 +996,29 @@ impl Iter<T>
         Iter.filter(source, fn item -> not pred(item))
     end
 
+    /// Lazy: calls `f` with each element of `source` and yields the value
+    /// inside each `Some` it returns, in order, dropping every `None`: a
+    /// `filter` and a `map` in one pass, for a test that also computes the
+    /// result. `Iter.find_map` returns only the first.
+    ///
+    /// The result is infinite when `source` is, even if nothing is kept.
+    //
+    //! assert ["1", "x", "3"] |> Iter.filter_map(String.to_int) |> Iter.to_list() == [1, 3]
+    //! assert ["x", "y"] |> Iter.filter_map(String.to_int) |> Iter.empty?()
+    //! none: List<String> = []
+    //! assert none |> Iter.filter_map(String.to_int) |> Iter.empty?()
+    //!
+    //! odd_tens =
+    //!     Iter.from(1)
+    //!     |> Iter.filter_map(fn n -> if Int.remainder(n, 2) == 1 then Some(n * 10) else None)
+    //!
+    //! assert odd_tens |> Iter.take(3) |> Iter.to_list() == [10, 30, 50]
+    //! assert Iter.infinite?(odd_tens)
+    //
+    pub fn filter_map<T, U>(source: Iter<T>, f: (T) -> Option<U>) -> Iter<U>
+        Iter.flat_map(source, fn item -> Option.to_list(f(item)))
+    end
+
     /// Lazy: skips the first `n` elements of `source` and yields the rest. An
     /// `n` of 0 skips nothing, and one past the end leaves nothing. The count
     /// is a `NonNegativeInt`, as `Iter.take`'s is.
@@ -1018,15 +1042,13 @@ impl Iter<T>
 
     /// Lazy: calls `f` with each element of `source` and yields every element
     /// of what it returns, in order: a `map` whose results are joined into
-    /// one sequence. An `f` that returns an `Option` keeps the `Some` values
-    /// and drops the `None`s.
+    /// one sequence. For an `f` that returns an `Option`, use
+    /// `Iter.filter_map`.
     //
     //! assert [1, 2, 3] |> Iter.flat_map(fn x -> [x, x * 10]) |> Iter.to_list() == [1, 10, 2, 20, 3, 30]
     //!
     //! words = ["a b", "c"] |> Iter.flat_map(fn s -> String.split(s, " ")) |> Iter.to_list()
     //! assert words == ["a", "b", "c"]
-    //!
-    //! assert ["1", "x", "3"] |> Iter.flat_map(String.to_int) |> Iter.to_list() == [1, 3]
     //
     pub fn flat_map<T, U>(source: Iter<T>, f: (T) -> Iter<U>) -> Iter<U>
         Seq{run: fn yield: (U) -> Bool -> flat_map_each?(source, f, yield)}

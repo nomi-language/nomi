@@ -125,6 +125,7 @@ var infiniteIterAdapters = map[string]iterAdapterRule{
 	"Iter.map":         {iterKeeps, iterCallbackArg},
 	"Iter.filter":      {iterKeeps, &iterArg{1, "pred"}},
 	"Iter.reject":      {iterKeeps, &iterArg{1, "pred"}},
+	"Iter.filter_map":  {iterKeeps, iterCallbackArg},
 	"Iter.drop":        {iterKeeps, nil},
 	"Iter.drop_while":  {iterKeeps, &iterArg{1, "pred"}},
 	"Iter.with_index":  {iterKeeps, nil},

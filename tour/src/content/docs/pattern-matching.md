@@ -512,10 +512,10 @@ results into two lists: the values and the errors. For `Option`,
 `Option.collect` gives `Some` of every value or `None`, and `Option.values` keeps
 the `Some` values and drops the rest.
 
-An `Option` is also an `Iter` of zero or one elements, so it goes where an
-`Iter` does: `Iter.to_list(Some(3))` is `[3]`, `Iter.to_list(None)` is `[]`,
-and `Iter.flat_map` with a function that returns an `Option` keeps only the
-`Some` values.
+`Iter.filter_map` maps and drops in one step: it takes a function that returns
+an `Option` and keeps the `Some` values. An `Option` is not an `Iter` itself.
+Where a collection is wanted, `Option.to_list(Some(3))` is `[3]`, and
+`Option.to_list(None)` is `[]`.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>

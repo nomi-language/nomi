@@ -351,7 +351,7 @@ end
 
 fn half_bytes(half: Int) -> Bytes
     0..8
-    |> Iter.flat_map(fn i -> Int.to_byte(half >>> ((7 - i) * 8) &&& 255))
+    |> Iter.filter_map(fn i -> Int.to_byte(half >>> ((7 - i) * 8) &&& 255))
     |> Iter.to_list()
     |> Bytes.from_list()
 end

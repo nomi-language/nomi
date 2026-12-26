@@ -97,26 +97,6 @@ func BytesEachWhile(fr *Frame, data Bytes, yield func(fr *Frame, item Byte) bool
 	return true
 }
 
-// OptionSeq is `impl Iter for Option<T>`'s `each_while?`: Some(x) pushes x,
-// and None pushes nothing.
-func OptionSeq[T any](m Option[T]) Seq[T] {
-	return Seq[T]{Run: func(fr *Frame, yield func(fr *Frame, item T) bool) bool {
-		if m.Tag != TagSome {
-			return true
-		}
-		return yield(fr, m.Some)
-	}}
-}
-
-// OptionKnownCount is `impl Iter for Option<T>`'s `known_count`: one for
-// Some, zero for None.
-func OptionKnownCount[T any](m Option[T]) Option[int64] {
-	if m.Tag == TagSome {
-		return Some(int64(1))
-	}
-	return Some(int64(0))
-}
-
 // BytesSeq views a Bytes as a push sequence of its octets. One closure,
 // allocated once.
 func BytesSeq(data Bytes) Seq[Byte] {

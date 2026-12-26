@@ -127,7 +127,7 @@ fn main()
     io.print(sorted(k))
     l: List<Display> = [..ss, "a"]
     io.print(sorted(l))
-    m: List<Display> = ["a", ..Some(1)]
+    m: List<Display> = ["a", ..Option.to_list(Some(1))]
     io.print(show(m))
     n: List<Display> = [..1..3, "a"]
     io.print(show(n))

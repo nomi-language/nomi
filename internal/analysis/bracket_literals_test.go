@@ -62,7 +62,7 @@ fn main()
     lit_empty_vector: Vector<String> = []
     lit_spread_vector = [..v, 3]
     lit_spread_set = [..s, 3]
-    lit_spread_option = [..Some(1), 2]
+    lit_spread_option = [..Option.to_list(Some(1)), 2]
     lit_named_vector = Vector[1, 2]
     lit_named_set = Set["a"]
     lit_named_path = Path[1]

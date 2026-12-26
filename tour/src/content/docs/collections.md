@@ -352,8 +352,8 @@ updates the same way
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- A list, vector or set spread can be any `Iter` of the elements, including
-  an `Option`, which adds zero or one: `[1, ..Some(2), ..None]` is `[1, 2]`.
+- A list, vector or set spread can be any `Iter` of the elements. An `Option`
+  is not one: `[1, ..Option.to_list(m)]` adds its value, or nothing for `None`.
 - A map spread must be a map of the literal's type. A later key replaces an
   earlier one's value and keeps its position.
 - A literal holding one spread of its own type and nothing else is an

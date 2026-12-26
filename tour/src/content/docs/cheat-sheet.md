@@ -411,21 +411,21 @@ test result: ok. 1 passed, 0 failed
 - `x |> f(a)` is `f(x, a)`. Chained calls are written as a pipe, where `dbg`
   is only a stage: `|> dbg`.
 - Every collection is an `Iter`, and the algorithms are `Iter`'s functions:
-  `Iter.map`, `Iter.filter`, `Iter.reduce`, `Iter.count`, `Iter.sort`. There is
-  no `List.map`. Operations particular to one container stay on its type:
-  `List.first`, `List.length`, `Map.get`, `Set.insert`, `Set.union`.
+  `Iter.map`, `Iter.filter`, `Iter.reduce`, `Iter.sort`. There is no
+  `List.map`. One container's own operations stay on its type:
+  `List.first`, `Map.get`, `Set.union`.
 - Adapters are lazy. `Iter.to_list`, `to_vector`, `to_set`, `to_map` and
-  `String.join` collect.
+  `String.join` collect. `Iter.filter_map(xs, f)` keeps the `Some`s.
 - A fold's starting value comes before its callback:
   `Iter.reduce(xs, 0, fn acc, x -> acc + x)`. So do `Iter.scan`,
   `Iter.map_reduce` and `Iter.loop`.
-- A callback is a function's name (`Iter.map(xs, String.length)`) or a
-  lambda (`fn user -> user.name`).
+- A callback is a function's name, as in `Iter.map(xs, String.length)`, or a
+  lambda.
 - There are no `for` or `while` loops. Use `Iter` functions, recursion (tail
   calls run in constant stack), or `Iter.loop(start, fn state -> ...)` with
   `break`.
-- `Iter` is a push protocol: a type is iterable through an `impl Iter` whose
-  `each_while?` hands out its elements.
+- A type is iterable through an `impl Iter` whose `each_while?` hands out its
+  elements. An `Option` is no `Iter`: write `Option.to_list(x)`.
 
 ```nomi-run
 test "iteration and pipes"

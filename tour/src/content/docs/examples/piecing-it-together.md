@@ -105,7 +105,7 @@ fn fits?(clues: Clues, jigsaw: Jigsaw) -> Bool
         ]
         |> Iter.all_match?(fn (known, actual) -> agrees?(known, actual))
 
-    ratio_agrees = Iter.all_match?(clues.aspect_ratio, fn ratio ->
+    ratio_agrees = Iter.all_match?(Option.to_list(clues.aspect_ratio), fn ratio ->
         Float.equal_within?(ratio, jigsaw.aspect_ratio, 1e-9)
     end)
 
@@ -114,7 +114,7 @@ end
 
 /// Whether `actual` is the `known` value, when there is one.
 fn agrees?<T>(known: Option<T>, actual: T) -> Bool where T: Equatable
-    Iter.all_match?(known, fn item -> item == actual)
+    Option.with_default(known, actual) == actual
 end
 
 /// The row counts worth trying: the known one, or every count up to a bound
@@ -162,7 +162,7 @@ fn column_rule(clues: Clues) -> Option<(Int) -> List<Int>>
             end)
 
         {aspect_ratio: Some(ratio), ..} ->
-            Some(fn rows -> Iter.to_list(nearest(Int.to_float(rows) * ratio)))
+            Some(fn rows -> Option.to_list(nearest(Int.to_float(rows) * ratio)))
 
         {format: Some(.Square), ..} ->
             Some(fn rows -> [rows])
@@ -295,7 +295,7 @@ test result: ok. 8 passed, 0 failed
 ## How it's written
 
 - What is known is a `Clues` struct whose seven fields are `Option`s that default to `None`, so a case writes only what it knows: `{rows: Some(32), format: Some(.Square)}`. The answer is a `Jigsaw` with every field filled, or `Error.InsufficientData` or `Error.ContradictoryData`.
-- A puzzle is settled by its rows and columns, so `jigsaw_data` searches them rather than solving each combination of clues by its own formula. `row_candidates` gives the known row count, or every count up to a bound some known part sets (the pieces, the border, the inside pieces plus two, or the columns with a ratio or a format that keeps the rows at most the columns). `column_rule` answers a function from a row count to the column counts worth trying, from the first known part that settles the columns. `puzzle` builds the whole puzzle from rows and columns, and `fits?` keeps those that agree with every clue. A clue agrees when it is `None` or matches, which is `Iter.all_match?` over the `Option`, an `Iter` of none or one value.
+- A puzzle is settled by its rows and columns, so `jigsaw_data` searches them rather than solving each combination of clues by its own formula. `row_candidates` gives the known row count, or every count up to a bound some known part sets (the pieces, the border, the inside pieces plus two, or the columns with a ratio or a format that keeps the rows at most the columns). `column_rule` answers a function from a row count to the column counts worth trying, from the first known part that settles the columns. `puzzle` builds the whole puzzle from rows and columns, and `fits?` keeps those that agree with every clue. A clue agrees when it is `None` or matches, which is comparing the puzzle's part with `Option.with_default(known, actual)`; the ratio, a `Float`, matches within a tolerance.
 - The search stops at the second fitting puzzle with `Iter.take(2)`: none is a contradiction, one is the answer, two are too many. When nothing bounds the rows or settles the columns, endlessly many puzzles fit and the answer is `InsufficientData` before any search.
 - The aspect ratio is compared within 1e-9, since it is a `Float` computed as columns over rows and the canonical data writes 5/3 as `1.6666666666666667`.
 - The five complete puzzles are one `subtests` table named by the description column; the two errors are plain tests.

@@ -432,23 +432,24 @@ func stdOnlyInterface(iface string) bool {
 	return ok
 }
 
-// readerFormatted are the std types, by origin and name, that have no
-// `Display` because their text is for a reader in a locale, with the call
-// that writes it.
-var readerFormatted = map[string]string{
-	"std/phrase.Phrase": "Phrase.format(m, locale)",
-	"std/phrase.Noun":   "Localize.localize(noun, locale)",
+// insteadOfImpl is what to write where a std type, by origin and name, has
+// no impl of a std interface on purpose: a type whose text is for a reader
+// in a locale has no `Display`, and an `Option` is no `Iter`.
+var insteadOfImpl = map[string]string{
+	"Display for std/phrase.Phrase": "a `Phrase` is formatted for a reader: `Phrase.format(m, locale)`",
+	"Display for std/phrase.Noun":   "a `Noun` is formatted for a reader: `Localize.localize(noun, locale)`",
+	"Iter for std/option.Option":    "unwrap the Option first, or write `Option.to_list(x)` for zero or one elements",
 }
 
 // foreignTypeHelp is the help for typeName, a type of origin that another
 // package declares, which has no impl of iface, an interface this package
-// does not declare either: only owner could write the impl (implWriters). A std type formatted
-// for a reader says how to format it; any other gets ownerOnlyHelp's.
+// does not declare either: only owner could write the impl (implWriters). A
+// std type that has none on purpose says what to write instead
+// (insteadOfImpl); any other gets ownerOnlyHelp's.
 func foreignTypeHelp(owner, iface, typeName, origin string, implementers []string) string {
-	if iface == "Display" {
-		if how, ok := readerFormatted[origin+"."+typeName]; ok {
-			return fmt.Sprintf("a `%s` is formatted for a reader: `%s`", typeName, how)
-		}
+	name, _, _ := strings.Cut(typeName, "<")
+	if instead, ok := insteadOfImpl[iface+" for "+origin+"."+name]; ok {
+		return instead
 	}
 	return ownerOnlyHelp(owner, typeName, iface, implementers)
 }
