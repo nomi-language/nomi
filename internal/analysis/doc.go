@@ -1121,7 +1121,9 @@
 // result one returning Unit: a call of any callee that passes one where a
 // function returning Unit is expected is refused (unitResultError,
 // DroppedResultCode), a lambda, a named function and a function value
-// alike.
+// alike. A lambda whose expected result is Unit may end in a `dbg`
+// observation and is then a function returning Unit, unless the observed
+// value holds a Result (checkLambdaBody, holdsResult).
 //
 // vmhost's TestElaborationGate runs the verifier over the corpus, the
 // stdlib, the tour, the spec and internal/irbuild's fixtures and fails on

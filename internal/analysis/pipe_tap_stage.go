@@ -8,8 +8,8 @@ import (
 
 // checkTapStage checks the stage `x |> tap fn v -> body` (or `tap f`), whose piped value has type left. The function takes the piped
 // value and returns Unit, and the stage answers the piped value itself. A
-// body ending in a `dbg` observation returns Unit, as a Unit function body
-// ending in one does.
+// body may end in a `dbg` observation, as any body whose result is Unit may
+// (checkLambdaBody).
 func (c *checker) checkTapStage(pipe *ast.Binary, n *ast.Tap, left Type) Type {
 	c.recordStageCall(n)
 	expectedFT := &FuncType{Params: []Type{left}, Return: TypeUnit}
@@ -96,6 +96,9 @@ func (c *checker) checkTapReturnsUnit(n *ast.Tap, ret Type) {
 		if body := n.Lambda.Body; body != nil && len(body.Stmts) > 0 {
 			if es, ok := body.Stmts[len(body.Stmts)-1].(*ast.ExprStmt); ok {
 				if EndsInDbg(es.Expr) {
+					// The observation of a value that holds a Result, whose
+					// type the lambda keeps (checkLambdaBody). Every other
+					// one gave the lambda the result Unit.
 					return
 				}
 				at = es.Expr

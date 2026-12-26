@@ -518,7 +518,7 @@ end
 fn main()
     concurrent scope
         pages = Stream.new(scope, fetch_pages)
-        Iter.each(pages, fn page -> _ = dbg page)
+        Iter.each(pages, fn page -> dbg page)
     end
 end
 

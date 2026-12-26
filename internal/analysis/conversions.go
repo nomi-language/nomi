@@ -40,10 +40,9 @@ const DroppedResultCode = "dropped-result"
 // unitResultError is the error on arg, a function of type got, where a call
 // expects want, a function returning Unit that got differs from in its
 // result alone (spec §5 *Assignability*). It answers false for any other
-// mismatch. The error for a Result, named through an alias or as a subtype
-// of one, says that its `Err` would be lost. On a lambda the error carries
-// the fix that discards the result in the body: `_ = ` before the body's
-// last expression.
+// mismatch. The error for a result that holds a Result (holdsResult) says
+// that its `Err` would be lost. On a lambda the error carries the fix that
+// discards the result in the body: `_ = ` before the body's last expression.
 func (c *checker) unitResultError(want, got Type, arg ast.Node) (TypeError, bool) {
 	wf, ok := resolveTypeVar(want).(*FuncType)
 	if !ok || !isUnitLike(wf.Return) {
@@ -61,7 +60,7 @@ func (c *checker) unitResultError(want, got Type, arg ast.Node) (TypeError, bool
 	shown := c.typef("%s", gf.Return)
 	msg := fmt.Sprintf("this function returns %s, but a function returning Unit is expected here", shown)
 	help := "end its body with `Unit`, or discard the value there with `_ = ...`"
-	if et, ok := resolveTypeVar(SubtypeBase(resolveTypeVar(gf.Return))).(*EnumType); ok && isStdType(et, stdResultType) {
+	if holdsResult(gf.Return) {
 		msg += ", so an `Err` would be lost"
 		help = "handle the error in the function's body, or discard it there with `_ = ...`"
 	}
@@ -74,6 +73,23 @@ func (c *checker) unitResultError(want, got Type, arg ast.Node) (TypeError, bool
 		}
 	}
 	return e, true
+}
+
+// holdsResult reports whether dropping a value of type t would drop a
+// Result: t is one, named through an alias or as a subtype of one, or is
+// built from one (an element, a type argument; typeChildren). A function's
+// result is no part of the function's value.
+func holdsResult(t Type) bool {
+	found := false
+	walkType(eraseSubtypes(t, 0), func(p Type) bool {
+		if _, isFunc := p.(*FuncType); isFunc {
+			return false
+		}
+		et, isEnum := p.(*EnumType)
+		found = found || isEnum && isStdType(et, stdResultType)
+		return !found
+	})
+	return found
 }
 
 // ConversionCost is what a covariant conversion does at run time (spec §5

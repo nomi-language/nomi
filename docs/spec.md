@@ -4214,9 +4214,10 @@ returns `Unit`, whichever function is called. Passing any other, a lambda or
 a function by name, is an error: `Iter.each(xs, fn x -> x + 1)` is
 `this function returns Int, but a function returning Unit is expected here`.
 To drop a value, discard it in the function's body:
-`fn row -> _ = save(row)`. A lambda that ends in `dbg x` returns `x`, so
-there it is written `fn x -> _ = dbg x`. The error for a function that
-returns a `Result` also says what the drop would lose:
+`fn row -> _ = save(row)`. A lambda there may end in a `dbg`:
+`Iter.each(xs, fn x -> dbg x)` prints each element (§9 *Statements and the
+Unit rule*). The error for a function that returns a `Result`, or a value
+whose type is built from one, also says what the drop would lose:
 ``this function returns Result<Unit, String>, but a function returning Unit is expected here, so an `Err` would be lost``.
 
 ### Covariant conversion
@@ -6675,8 +6676,8 @@ This prints `got 3 words`, then `GO NORTH NOW`, then `12`.
   a bare body ends at the next `|>`.
 - The lambda returns `Unit`. A body of another type is `` `tap` passes its
   input on unchanged, so its lambda must return Unit; got Int ``, whose help
-  says to use `then`. A body may end in a `dbg` observation, as a `Unit`
-  function body may (§9).
+  says to use `then`. A body may end in a `dbg` observation of any value, as
+  a `Unit` function body may (§9).
 - A function by name is a plain name (`log_it`), a qualified one
   (`io.print`, `Log.info`) or a local binding that holds a function,
   perhaps in parentheses: `tap (log_it)` is `tap log_it`. Only a name may
@@ -7029,6 +7030,11 @@ Statements end at a newline (§2).
   omitted, may be a `dbg` observation: `dbg expr`, or a pipe whose last stage
   is `|> dbg`. The body returns `Unit`. Any other last statement whose type is
   not `Unit` is the error `return type mismatch: expected Unit, got Int`.
+- A lambda's body may end in a `dbg` observation too where the function type
+  expected of it returns `Unit`, as in `Iter.each(xs, fn x -> dbg x)`. If the
+  value is a `Result`, or its type is built from one, the lambda returns that
+  value, which is an error there (§5 *Assignability*); `fn x -> _ = dbg
+  save(x)` drops it.
 - A body whose last statement is no expression (a binding, a destructure,
   `defer`, `with` or a nested declaration) has type `Unit`.
 - A statement after one that always exits is unreachable code and an error

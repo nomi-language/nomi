@@ -829,9 +829,6 @@ type gen struct {
 	// readSubst names, while the call a membership test stands for
 	// lowers, the local its left operand is read as (substread.go).
 	readSubst map[ast.Node]madeName
-	// unitFnLambda is the lambda a nested Unit `fn` is lowering as: its
-	// body may end in a `dbg` observation, whose value is discarded.
-	unitFnLambda *ast.Lambda
 	// declaredFnLambda is the lambda a nested `fn` with a declared result
 	// is lowering as: its result is that type (lambdaWant), never the
 	// body's own.
