@@ -13,13 +13,14 @@ package irbuild
 // Only this module is re-lowered. Every other stdlib module stays the cached,
 // embedded lowering, and a call one of its cached bodies makes into this one
 // still reaches the embedded body: its graph names the cached symbol. A
-// generic function of another module is instantiated for the cases, against
-// the index that holds this module's view, so its call reaches the edited
-// body (`Iter.filter_map` calls an edited `Option.to_list`). Cases that
-// import a listed module are lowered inside a program, whose instance table
-// holds the shared index, so there such a call reaches the embedded body.
-// The re-lowered
-// module is linked after the cached ones, so an interface dispatch on one of
+// generic function of another module is instantiated for the cases, from the
+// index the cases are lowered against (editedStdIndex), which holds this
+// module's edited view, so its call reaches the edited body
+// (`Iter.filter_map` calls an edited `Option.to_list`). Cases that import a
+// listed module are lowered inside a program that reads the same index
+// (Program.std), so there the instances, and the listed modules' own bodies,
+// reach the edited body too. The re-lowered module is linked after the
+// cached ones (stdlibIndex.relowered), so an interface dispatch on one of
 // this module's types (`Display.to_string(time)`) selects the edited impl.
 //
 // A listed module checked from edited source is lowered with its program
@@ -38,7 +39,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/ir"
 )
 
 // GenerateEditedStdlibTestIR is GenerateStdlibTestIR for a stdlib module whose
@@ -51,23 +51,30 @@ func GenerateEditedStdlibTestIR(module string, nodes []ast.Node, fa *analysis.Fi
 	if isProgramStd(module) {
 		return generateProgramStdTestIR(module, nodes, fa, hooks)
 	}
-	std := stdlibLowering()
-	v := std.views[module]
-	if v == nil {
+	if stdlibLowering().views[module] == nil {
 		return nil, nil, fmt.Errorf("irbuild: std/%s is not a lowered stdlib module", module)
 	}
+	dc := newDeclineCensus(hooks)
+	index := func() *stdlibIndex { return editedStdIndex(module, nodes, fa, dc) }
+	return generateStdlibTestIR(index, module, nodes, nodes, fa, false, dc)
+}
+
+// editedStdIndex is the stdlib's index with module, a shared one, lowered
+// again from nodes, its edited source, as fa checked it: every other
+// module's cached entries, and this module's re-lowered ones. dc notes the
+// declines of the module's bodies.
+func editedStdIndex(module string, nodes []ast.Node, fa *analysis.FileAnalysis, dc *declineCensus) *stdlibIndex {
+	std := stdlibLowering()
+	v := std.views[module]
 	earlierMods := std.earlierMods[module]
 	earlier := std.filtered(func(m string) bool { return earlierMods[m] })
 	nv := stdModuleContext(module, v.path, v.pkg, nodes, fa, earlier)
 	nv.twins = implFuncTwins(v.nodes, nodes)
-	dc := newDeclineCensus(hooks)
 	funcs, onces, irMod := lowerStdlibModuleIn(nv, earlier, dc)
 	if irMod != nil {
 		irLintFinished(irMod)
 	}
 
-	// The index the cases resolve against: every other module's cached
-	// entries, and this module's re-lowered ones.
 	edited := std.filtered(func(m string) bool { return m != module })
 	for _, f := range funcs {
 		edited.add(f)
@@ -79,23 +86,23 @@ func GenerateEditedStdlibTestIR(module string, nodes []ast.Node, fa *analysis.Fi
 	if len(nv.unlowered) > 0 {
 		edited.unlowered[v.pkg] = nv.unlowered
 	}
-	var extra []*ir.Module
 	if irMod != nil && (len(irMod.Funcs()) > 0 || len(irMod.Cells()) > 0) {
-		extra = append(extra, irMod)
+		edited.relowered = irMod
 	}
-	return generateStdlibTestIR(edited, nv, nv.nodes, nv.nodes, nv.fa, std.irModules, extra, false, dc)
+	return edited
 }
 
 // filtered is a copy of the index holding only the entries of the modules keep
-// accepts. The copy's maps are its own, so adding to it leaves x unchanged; the
-// entries themselves are shared.
+// accepts. The copy's maps of entries are its own, so adding to it leaves x
+// unchanged; the entries themselves are shared. It holds the IR of every
+// module x does, since a cached body it keeps may call any of them.
 func (x *stdlibIndex) filtered(keep func(module string) bool) *stdlibIndex {
 	out := &stdlibIndex{
 		byID:        map[analysis.StdFunc]*stdFunc{},
 		byType:      map[string][]*stdFunc{},
 		byIface:     map[analysis.StdFunc]map[kind][]*stdFunc{},
 		unlowered:   map[string]map[string]string{},
-		irModules:   map[string]*ir.Module{},
+		irModules:   x.irModules,
 		modulePkg:   map[string]string{},
 		byKey:       map[string]*stdFunc{},
 		byOnce:      map[string]*stdOnce{},
@@ -150,9 +157,6 @@ func (x *stdlibIndex) filtered(keep func(module string) bool) *stdlibIndex {
 		out.modulePkg[module] = pkg
 		if !keep(module) {
 			continue
-		}
-		if m := x.irModules[pkg]; m != nil {
-			out.irModules[pkg] = m
 		}
 		if u := x.unlowered[pkg]; u != nil {
 			out.unlowered[pkg] = u

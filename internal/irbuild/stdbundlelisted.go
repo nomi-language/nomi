@@ -640,7 +640,7 @@ func stdDeclsByName() map[string]ast.Node {
 }
 
 // sortedModules is the index's modules in package order: the order GenerateIR
-// links them in.
+// links them in, with an edited module's own lowering last (relowered).
 func (x *stdlibIndex) sortedModules() []*ir.Module {
 	pkgs := make([]string, 0, len(x.irModules))
 	for pkg := range x.irModules {
@@ -650,6 +650,9 @@ func (x *stdlibIndex) sortedModules() []*ir.Module {
 	mods := make([]*ir.Module, len(pkgs))
 	for i, pkg := range pkgs {
 		mods[i] = x.irModules[pkg]
+	}
+	if x.relowered != nil {
+		mods = append(mods, x.relowered)
 	}
 	return mods
 }

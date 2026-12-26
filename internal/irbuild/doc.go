@@ -1592,12 +1592,20 @@
 // A shared module checked from edited source is lowered again in the scope
 // the shared lowering gave it (stdedited.go), since its types and
 // interfaces are the process's and the other shared modules link to it.
-// Its twins are its view's (`stdModuleView.twins`), and every gen built
-// from the view carries them (`stdModuleView.genIn`): the module's, its
-// cases' and its generic instances'. Its interfaces adopt the process's
-// defs by name, as its types do (`adoptedStdIface`), and its dispatch
-// symbols are the ones the shared objects dispatch on (`linkImport`), so
-// an impl its cases record answers a dispatch in an edited body.
+// Its cases are lowered against an index that holds the edited module in
+// place of the embedded one (`editedStdIndex`). Every std instance they
+// reach is built from that index, and when they import listed modules, the
+// program those are lowered in reads it too (`Program.std`). So
+// `Iter.filter_map` in a case, or in std/uuid that a case imports, calls an
+// edited `Option.to_list`. Only a body the process has already lowered, a
+// shared module's monomorphic one, calls the embedded function.
+// The edited module's twins are its view's (`stdModuleView.twins`), and
+// every gen built from the view carries them (`stdModuleView.genIn`): the
+// module's, its cases' and its generic instances'. Its interfaces adopt
+// the process's defs by name, as its types do (`adoptedStdIface`), and its
+// dispatch symbols are the ones the shared objects dispatch on
+// (`linkImport`), so an impl its cases record answers a dispatch in an
+// edited body.
 //
 // # Lowering one file
 //

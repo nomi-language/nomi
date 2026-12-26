@@ -11,7 +11,10 @@ package irbuild
 // another module's function only because their names agree. The object
 // harness (internal/expectation's TestObjectsLinkToTheSameProgram, and
 // `NOMI_LINK_OBJECTS=1` for any other test) runs recorded programs this way
-// and requires their output to be the golden files' byte for byte.
+// and requires their output to be the golden files' byte for byte. The cases
+// of a std module checked from edited source link by symbol: their program
+// holds the embedded module beside the edited one, and both define the same
+// names (stdedited.go).
 
 import (
 	"fmt"

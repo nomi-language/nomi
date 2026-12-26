@@ -35,6 +35,7 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
+	"github.com/nomi-language/nomi/std"
 )
 
 // stdModuleTestCases collects a stdlib module's cases in the order and under
@@ -77,7 +78,7 @@ func GenerateStdlibTestIR(module string, hooks DeclineHooks) (*Program, *Result,
 		return nil, nil, err
 	}
 	nodes := append(slices.Clip(v.nodes), tests...)
-	return generateStdlibTestIR(std, v, nodes, nodes, v.fa, std.irModules, nil, false, newDeclineCensus(hooks))
+	return generateStdlibTestIR(stdlibLowering, module, nodes, nodes, v.fa, false, newDeclineCensus(hooks))
 }
 
 // GenerateStdlibReferenceIR lowers test, one case appended to the embedded
@@ -101,28 +102,38 @@ func GenerateStdlibReferenceIR(module string, test *ast.TestDecl, fa *analysis.F
 	}
 	stdBodies(module)
 	nodes := append(slices.Clip(v.nodes), test)
-	return generateStdlibTestIR(std, v, nodes, cases, fa, std.irModules, nil, true, newDeclineCensus(hooks))
+	return generateStdlibTestIR(stdlibLowering, module, nodes, cases, fa, true, newDeclineCensus(hooks))
 }
 
-// generateStdlibTestIR builds the cases of cases, nodes of the module v
-// lowered (nodes, as fa checked them), against the index std, and links them
-// beside libMods (the cached stdlib's modules, by package) and extra, which
-// is linked after them. With link, the listed std modules the cases import
-// link the kept lowering rather than being lowered with them. dc is the
+// generateStdlibTestIR builds the cases of cases, nodes of the shared stdlib
+// module (nodes, as fa checked them), against the index index answers, and
+// links them beside its modules. The index holds the module's view the cases
+// are built from, and every std instance they reach is built from its views
+// too: stdlibLowering's, or for a module checked from edited source
+// editedStdIndex's. With link, the listed std modules the cases import link
+// the kept lowering rather than being lowered with them. dc is the
 // lowering's census.
-func generateStdlibTestIR(std *stdlibIndex, v *stdModuleView, nodes, cases []ast.Node, fa *analysis.FileAnalysis, libMods map[string]*ir.Module, extra []*ir.Module, link bool, dc *declineCensus) (*Program, *Result, error) {
-	module := v.module
-	newCasesGen := func(in *programBuild) *gen {
-		g := v.genIn(nodes, fa, std, in, nil)
+func generateStdlibTestIR(index func() *stdlibIndex, module string, nodes, cases []ast.Node, fa *analysis.FileAnalysis, link bool, dc *declineCensus) (*Program, *Result, error) {
+	newCasesGen := func(idx *stdlibIndex, in *programBuild) *gen {
+		g := idx.views[module].genIn(nodes, fa, idx, in, nil)
 		g.stdCases = true
 		return g
 	}
-	if listed := listedStdModulesOfCases(cases); len(listed) > 0 {
-		return generateStdlibTestIRWithProgramStd(v, nodes, cases, fa, listed, newCasesGen, extra, link, dc.hooks)
+	prog := &Program{
+		Modules:  []Module{{Path: std.Shared().SourcePath(module), Name: module, Nodes: nodes, FA: fa, DeclaresTests: true}},
+		HasTests: true,
 	}
-	g := newCasesGen(nil)
+	if listed := listedStdModulesOfCases(cases); len(listed) > 0 {
+		res, err := generateStdlibTestIRWithProgramStd(index, cases, listed, newCasesGen, link, dc.hooks)
+		if err != nil {
+			return nil, nil, err
+		}
+		return prog, res, nil
+	}
+	idx := index()
+	g := newCasesGen(idx, nil)
 	g.dc = dc
-	insts := newStdInstances(std, dc)
+	insts := newStdInstances(idx, dc)
 	g.stdInsts = insts
 	g.lowerStdCases(cases)
 	if g.irMod != nil {
@@ -140,16 +151,12 @@ func generateStdlibTestIR(std *stdlibIndex, v *stdModuleView, nodes, cases []ast
 	for _, m := range instMods {
 		irLintFinished(m)
 	}
-	// The cached modules of the cases' closure (linkedShared), then the
-	// edited module's own lowering and the cases' instances.
-	libs := append(append(std.linkedShared(libMods, append([]string{module}, importedStdModules(nodes, true)...), irMods, extra, instMods), extra...), instMods...)
+	// The std modules of the cases' closure (linkedShared), then the cases'
+	// instances.
+	libs := append(idx.linkedShared(append([]string{module}, importedStdModules(nodes, true)...), irMods, instMods), instMods...)
 	irWithdrawUnforceableReads(dc, irMods, libs)
 	for _, m := range irMods {
 		irLintFinished(m)
-	}
-	prog := &Program{
-		Modules:  []Module{{Path: v.path, Name: module, Nodes: nodes, FA: fa, DeclaresTests: true}},
-		HasTests: true,
 	}
 	return prog, &Result{IR: irMods, irLibraries: libs, Literals: g.literalSites}, nil
 }
@@ -198,15 +205,16 @@ func listedStdModulesOfCases(nodes []ast.Node) []string {
 // lowered as a program's files are (GenerateIR, withProgramStd), and the
 // cases are built on the module's own gen inside that program
 // (Program.stdCases): a call or a type of a listed module resolves as a
-// sibling file's, and everything else as the module's cases always do.
-func generateStdlibTestIRWithProgramStd(v *stdModuleView, nodes, cases []ast.Node, fa *analysis.FileAnalysis, listed []string, newCasesGen func(*programBuild) *gen, extra []*ir.Module, link bool, hooks DeclineHooks) (*Program, *Result, error) {
-	p := &Program{linkAllStd: link, Declines: hooks}
+// sibling file's, and everything else as the module's cases always do. The
+// program reads the index the cases do (Program.std).
+func generateStdlibTestIRWithProgramStd(index func() *stdlibIndex, cases []ast.Node, listed []string, newCasesGen func(*stdlibIndex, *programBuild) *gen, link bool, hooks DeclineHooks) (*Result, error) {
+	p := &Program{linkAllStd: link, Declines: hooks, std: index}
 	for _, name := range listed {
 		stdBodies(name)
 		p.Modules = append(p.Modules, programStdModule(name))
 	}
 	p.stdCases = func(b *programBuild) *gen {
-		g := newCasesGen(b)
+		g := newCasesGen(b.insts.std, b)
 		g.lowerStdCases(cases)
 		return g
 	}
@@ -214,18 +222,7 @@ func generateStdlibTestIRWithProgramStd(v *stdModuleView, nodes, cases []ast.Nod
 	// the entry of; a body the cases reach and the builder declined blocks
 	// its case as anywhere else.
 	res, _, err := GenerateIR(p)
-	if err != nil {
-		return nil, nil, err
-	}
-	// An edited module's own lowering links after the cached modules, as
-	// generateStdlibTestIR links it, and before the program's instances.
-	cached := res.sharedStd
-	res.irLibraries = append(append(slices.Clip(res.irLibraries[:cached]), extra...), res.irLibraries[cached:]...)
-	prog := &Program{
-		Modules:  []Module{{Path: v.path, Name: v.module, Nodes: nodes, FA: fa, DeclaresTests: true}},
-		HasTests: true,
-	}
-	return prog, res, nil
+	return res, err
 }
 
 // stdTestOwnType reports that a test body of a stdlib module is being built.

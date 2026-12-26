@@ -108,6 +108,12 @@ type Program struct {
 	// it once every module's bodies are lowered, and links the gen it
 	// answers first.
 	stdCases func(b *programBuild) *gen
+	// std, set with stdCases, answers the std index the cases are lowered
+	// against, which every gen of the program and its std instances read
+	// too: the process's (stdlibLowering, which any other program reads), or
+	// the one holding the cases' module as checked from edited source
+	// (editedStdIndex).
+	std func() *stdlibIndex
 	// noLinkStd lowers every listed std module the program reaches with
 	// it rather than linking a kept lowering (programstdlink.go): set on
 	// the program that makes the kept lowering.
@@ -318,7 +324,7 @@ type Result struct {
 	// irLibraries shares immutable graphs with the process-cached stdlib index.
 	irLibraries []*ir.Module
 	// sharedStd is how many of irLibraries, the first, are the shared
-	// stdlib's modules (GenerateIR's).
+	// stdlib's modules (GenerateIR's, linkedShared).
 	sharedStd int
 	// irHostKeys are the extern keys the program's `host fn` bodies
 	// cross under: bindings only a host that linked the project's Go
@@ -447,7 +453,11 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	// The lowered standard library, built once for the process. Taken after
 	// the listed lowering is, whose decoding decodes the shared modules it
 	// names, so the program links them.
-	std := stdlibLowering()
+	index := stdlibLowering
+	if p.std != nil {
+		index = p.std
+	}
+	std := index()
 	// Every type declaration in the program, keyed by the node that declared
 	// it and named program-uniquely, so one module can name both its own
 	// `Point` and a sibling file's. See foreign.go.
@@ -676,7 +686,7 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	if linked != nil {
 		linkedMods = linked.mods
 	}
-	shared := std.linkedShared(std.irModules, programStdImports(p), irMods, linkedMods, instMods)
+	shared := std.linkedShared(programStdImports(p), irMods, linkedMods, instMods)
 	irLibraries = append(append(slices.Clip(shared), linkedMods...), instMods...)
 
 	res = &Result{HasMain: hasMain,
@@ -710,11 +720,20 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 			}
 		}
 	}
+	// A kept lowering is linked through objects with each program that
+	// links it, never on its own: its modules are kept as they lowered.
+	// One file lowered on its own (LowerFile) already names the other
+	// files' symbols as its linker decoded them from their objects;
+	// relinking its lowering alone would give each of those names a
+	// symbol of its own, which no module defines. A program with a std
+	// module lowered from edited source links the embedded module too, and
+	// the two define the same names, which only their symbols tell apart.
+	relink := linksThroughObjects() && !p.noLinkStd && p.perFile == nil && std.relowered == nil
 	// Each generic function's abstract body is lowered on first use, once
 	// the lowering is done, into modules no program links (abstract.go). A
 	// lowering of one file, and one relinked through objects below, name
 	// other files' symbols as decoded objects, and build none.
-	if p.perFile == nil && !perFileHarness() && !(linksThroughObjects() && !p.noLinkStd) {
+	if p.perFile == nil && !perFileHarness() && !relink {
 		res.abstract = newAbstractLowering(gens, declines, insts, reg.linkNames)
 	}
 	if perFileHarness() {
@@ -722,13 +741,7 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 			return nil, nil, err
 		}
 	}
-	// A kept lowering is linked through objects with each program that
-	// links it, never on its own: its modules are kept as they lowered.
-	// One file lowered on its own (LowerFile) already names the other
-	// files' symbols as its linker decoded them from their objects;
-	// relinking its lowering alone would give each of those names a
-	// symbol of its own, which no module defines.
-	if linksThroughObjects() && !p.noLinkStd && p.perFile == nil {
+	if relink {
 		if err := relinkThroughObjects(res); err != nil {
 			return nil, nil, err
 		}

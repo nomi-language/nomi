@@ -858,6 +858,10 @@ type stdlibIndex struct {
 	// irModules holds each lowered module's IR, by namespace key.
 	// Callers must link these declaring modules, preserving symbol identity.
 	irModules map[string]*ir.Module
+	// relowered is the IR of the module editedStdIndex lowered again from
+	// edited source, or nil. irModules holds the embedded one's too, which
+	// the cached bodies call.
+	relowered *ir.Module
 	// modulePkg maps a stdlib module name to its namespace key (stdPackage).
 	modulePkg map[string]string
 	// byKey is every declaration the walk saw, under its host key (stdKey),

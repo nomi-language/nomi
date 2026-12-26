@@ -353,10 +353,11 @@ func (o *stdObjects) decodedModules(mods map[string]*ir.Module, pkgOf map[string
 }
 
 // linkedShared is the shared std modules a program links, by namespace
-// key, in key order, taken from have (an index's irModules): the program's
-// closure, which depends on the program alone, never on what else the
-// process decoded. from is the program's modules (its own, the listed
-// modules it links, its std instances).
+// key, in key order: the program's closure, which depends on the program
+// alone, never on what else the process decoded. from is the program's
+// modules (its own, the listed modules it links, its std instances). The
+// lowering of a module checked from edited source (relowered) is linked
+// after them.
 //
 // The closure starts from the base modules every stdlib is built with, the
 // std modules the program's files import (imports, importedStdModules of
@@ -374,7 +375,11 @@ func (o *stdObjects) decodedModules(mods map[string]*ir.Module, pkgOf map[string
 // modules a program can reach, the same in every process. An index lowered
 // without a bundle has no table of contents, and its program links have
 // whole.
-func (x *stdlibIndex) linkedShared(have map[string]*ir.Module, imports []string, from ...[]*ir.Module) []*ir.Module {
+func (x *stdlibIndex) linkedShared(imports []string, from ...[]*ir.Module) []*ir.Module {
+	have := x.irModules
+	if x.relowered != nil {
+		from = append(slices.Clip(from), []*ir.Module{x.relowered})
+	}
 	pkgs := make([]string, 0, len(have))
 	if o := x.objects; o != nil && x.lib != nil {
 		// closed holds each module whose imports at any depth are queued
@@ -417,6 +422,9 @@ func (x *stdlibIndex) linkedShared(have map[string]*ir.Module, imports []string,
 	out := make([]*ir.Module, len(pkgs))
 	for i, pkg := range pkgs {
 		out[i] = have[pkg]
+	}
+	if x.relowered != nil {
+		out = append(out, x.relowered)
 	}
 	return out
 }
