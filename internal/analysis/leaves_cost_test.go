@@ -13,14 +13,14 @@ import (
 // at 200). When leaves asked a block's statements twice the count doubled
 // with each level instead, and a check of 200 nested `if`s never ended.
 //
-// The count comes from leavesCount, which is compiled out of a normal
-// build (leavescount_off.go), so under a plain `go test` this test re-runs
-// itself with `-tags analysisleavescount` and fails if the child fails.
+// The count comes from leavesWork, which is compiled out of a normal
+// build (workcount_off.go), so under a plain `go test` this test re-runs
+// itself with `-tags analysisworkcount` and fails if the child fails.
 // There the counter panics past the bound, so work that doubles fails in
 // milliseconds with the count and never hangs.
 func TestLeaves_CostGrowsWithTheSquareOfTheDepth(t *testing.T) {
-	if !leavesCounting {
-		runCountingBuild(t, "analysisleavescount", "TestLeaves_CostGrowsWithTheSquareOfTheDepth")
+	if !workCounting {
+		runCountingBuild(t, "analysisworkcount", "TestLeaves_CostGrowsWithTheSquareOfTheDepth")
 		return
 	}
 	for _, depth := range []int{25, 50, 100, 200} {
@@ -33,14 +33,14 @@ func TestLeaves_CostGrowsWithTheSquareOfTheDepth(t *testing.T) {
 					t.Fatalf("%d nested ifs: %v; the bound is 12·depth² + 100", depth, r)
 				}
 			}()
-			leavesCountReset(bound)
+			leavesWork.reset(bound)
 			checkSourceWithModules(t, src, nil)
 		}()
-		if asked := leavesCountRead(); asked == 0 {
+		if asked := leavesWork.read(); asked == 0 {
 			t.Fatalf("%d nested ifs: leaves was never asked, so the counter is not wired", depth)
 		}
 	}
-	leavesCountReset(0)
+	leavesWork.reset(0)
 }
 
 // runCountingBuild runs the test named test in a child `go test` built

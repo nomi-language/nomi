@@ -233,7 +233,7 @@ log's path. Run the last after the `internal/expectation` command, since it read
   node visits under `-tags rtmapcount`), and give the counter a bound it
   panics past, so that work that grows without limit fails the test at once
   and never hangs (`TestLeaves_CostGrowsWithTheSquareOfTheDepth`,
-  `internal/analysis/leavescount_on.go`).
+  `internal/analysis/workcount_on.go`).
 
 ## Format
 
