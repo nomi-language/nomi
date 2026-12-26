@@ -228,7 +228,10 @@
 // formatter has no precedence table of its own. `dbg` is one of its
 // operators: a `dbg`'s operand holds no pipe bare and a `dbg` on an
 // operator's left needs parentheses (emitDbg, outermostOperator), so
-// `dbg (x |> f())` and `(dbg x) |> f()` keep theirs.
+// `dbg (x |> f())` and `(dbg x) |> f()` keep theirs. A pipeline that ends
+// an inline `if` is no operand: the parser refuses it bare, by
+// ast.BranchPipe, and emitInlineBranch puts it in parentheses by the same
+// function when a block form goes on one line.
 //
 // A TryOp is written `try` before its operand and an Unwrap `must`
 // (emitFailing). Each keyword is a prefix that binds as `-` does, so its

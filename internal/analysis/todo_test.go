@@ -144,7 +144,7 @@ func TestTodo_UnfinishedBodiesDoNotReportUnreadParameters(t *testing.T) {
 // TestTodos_ListsEveryTodoInSourceOrder pins the walk `nomi build` and the
 // language server share.
 func TestTodos_ListsEveryTodoInSourceOrder(t *testing.T) {
-	src := "fn a() -> Int\n    todo \"one\"\nend\n\nfn b(f: Bool) -> Int\n    if f then todo else [1] |> Iter.map(fn x -> todo \"two\") |> Iter.count()\nend\n"
+	src := "fn a() -> Int\n    todo \"one\"\nend\n\nfn b(f: Bool) -> Int\n    if f then todo else ([1] |> Iter.map(fn x -> todo \"two\") |> Iter.count())\nend\n"
 	nodes, perrs := parser.ParseWithRecovery(lexer.Lex(src))
 	nodes = ast.LowerTypeBodies(nodes)
 	if len(perrs) > 0 {
@@ -154,7 +154,7 @@ func TestTodos_ListsEveryTodoInSourceOrder(t *testing.T) {
 	for _, td := range analysis.Todos(nodes, analysis.BuildFile(nodes)) {
 		got = append(got, todoSite(td))
 	}
-	want := []string{`2:5 "one"`, `6:15 ""`, `6:49 "two"`}
+	want := []string{`2:5 "one"`, `6:15 ""`, `6:50 "two"`}
 	if strings.Join(got, "|") != strings.Join(want, "|") {
 		t.Fatalf("Todos = %q, want %q", got, want)
 	}

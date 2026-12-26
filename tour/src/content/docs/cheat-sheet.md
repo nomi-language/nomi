@@ -284,8 +284,8 @@ test result: ok. 1 passed, 0 failed
 - `if` and `case` are expressions. `if c then` at a line's end takes the
   lines below to `else` or `end`, and an `else if c then` chain shares one
   `end`. Anything after `then` on its line makes an inline `if` with no
-  `end`: `sign = if n < 0 then "-" else "+"`. Its `else` branch runs as far
-  right as it can, so `(if c then a else b) |> f` pipes the whole `if`.
+  `end`: `sign = if n < 0 then "-" else "+"`. Its `else` runs far right;
+  `|>` takes parentheses: `(if c then a else b) |> f`, `else (b |> f)`.
 - `case x`, one arm per line, then `end`. An arm is `pattern -> expr`, or
   `pattern ->` at the line's end with its statements below, up to the next
   arm or `end`. Arms must cover every shape, and none may be dead. A guard

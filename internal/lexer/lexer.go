@@ -173,7 +173,7 @@ func (l *lexer) scan() {
 		l.scanToken()
 		// A string literal's Lexeme is its value, not its source text, so
 		// its end is where the step that read it stopped.
-		if n := len(l.tokens); n > before && endsAtCursor(l.tokens[n-1].Type) {
+		if n := len(l.tokens); n > before && LexemeIsValue(l.tokens[n-1].Type) {
 			l.tokens[n-1].EndCol = l.col
 			if l.line != l.tokens[n-1].Line {
 				l.tokens[n-1].EndLine = l.line
@@ -1722,10 +1722,11 @@ func canEndStatement(tt token.TokenType) bool {
 	}
 }
 
-// endsAtCursor reports whether a token of type t ends where the lexer step
-// that produced it stopped: the literal kinds whose Lexeme is a value rather
-// than source text.
-func endsAtCursor(t token.TokenType) bool {
+// LexemeIsValue reports whether a token of type t is a literal, or the end
+// of one, whose Lexeme is a value rather than source text. Such a token ends
+// where the lexer step that produced it stopped; one inside an
+// interpolation has no EndCol, so its end is unknown.
+func LexemeIsValue(t token.TokenType) bool {
 	switch t {
 	case token.STRING_LITERAL, token.TRIPLE_STRING_LITERAL,
 		token.RAW_STRING_LITERAL, token.RAW_TRIPLE_STRING_LITERAL,

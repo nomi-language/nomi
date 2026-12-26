@@ -57,7 +57,8 @@ func pipeOutsideParens(operand ast.Node) *ast.Binary {
 // fix keeps what the `dbg` shows: it drops the `dbg` and writes `|> dbg`
 // as the pipeline's last stage, on a line of its own when the last stage
 // starts one, and puts the pipeline in parentheses when the `dbg` was an
-// operator's operand (`1 + dbg x |> f()`). Otherwise (`dbg a == b |> f()`)
+// operator's operand (`1 + dbg x |> f()`) or an inline branch, which holds
+// no pipeline bare (checkInlineIfPipe). Otherwise (`dbg a == b |> f()`)
 // it puts the operand in parentheses.
 func (p *Parser) dbgOverPipeError(dbg token.Token, first int, operand ast.Node, pipe *ast.Binary) error {
 	e := ParseError{Line: dbg.Line, Col: dbg.Col, Message: dbgOverPipeMessage, Hints: []string{dbgOverPipeHint}}
@@ -75,7 +76,7 @@ func (p *Parser) dbgOverPipeError(dbg token.Token, first int, operand ast.Node, 
 		return e
 	}
 	open, stage := "", " |> dbg"
-	if first >= 2 && isOperatorToken(p.tokens[first-2].Type) {
+	if before := first - 2; before >= 0 && (isOperatorToken(p.tokens[before].Type) || p.tokens[before].Type == token.THEN || p.tokens[before].Type == token.ELSE) {
 		open, stage = "(", " |> dbg)"
 	} else {
 		for i := p.pos - 1; i > first; i-- {

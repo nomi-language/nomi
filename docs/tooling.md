@@ -1592,7 +1592,8 @@ An empty one is `end` on the header's line.
   `None`, `0`, `""` or `[]`.
 - An `else if` chain is always in block form. So is a binding `else`
   whose statement holds an `if` or a `case`.
-- An inline `if` that something follows on its line goes in parentheses.
+- An inline `if` that something follows on its line goes in parentheses,
+  and so does a pipeline that ends one: `if c then a else (b |> f())`.
   An `if` stage that another stage follows is written in block form.
 - A single-expression lambda whose body is an `if` holding `break`,
   `continue` or `return` goes below the header, closed by `end`, as does a

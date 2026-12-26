@@ -97,13 +97,13 @@ func TestIf_BlockForm(t *testing.T) {
 // with no `end`; its `else` branch extends as far right as an expression
 // does, and an inline `else if` chains on the same line.
 func TestIf_InlineForm(t *testing.T) {
-	n := parseExpr(t, "if a then 1 else 2 |> f").(*ast.If)
+	n := parseExpr(t, "if a then 1 else 2 + b").(*ast.If)
 	if !n.Inline {
 		t.Fatal("want the inline form")
 	}
 	es := n.Else.(*ast.Block).Stmts[0].(*ast.ExprStmt)
-	if pipe, ok := es.Expr.(*ast.Binary); !ok || pipe.Op != "|>" {
-		t.Errorf("else branch %#v, want the pipe: it extends right", es.Expr)
+	if sum, ok := es.Expr.(*ast.Binary); !ok || sum.Op != "+" {
+		t.Errorf("else branch %#v, want the sum: it extends right", es.Expr)
 	}
 	chain := parseExpr(t, "if a then 1 else if b then 2 else 3").(*ast.If)
 	if inner, ok := chain.Else.(*ast.If); !ok || !inner.Inline {

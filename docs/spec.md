@@ -6775,10 +6775,20 @@ follows `then` on its line:
   expression on that line, with no `end`: `sign = if n < 0 then "-" else "+"`.
   Each branch is one expression, or `break`, `continue` or `return`. The
   `else` stands on the same line, and its branch extends as far right as an
-  expression does, as a lambda's body does: `if c then a else b |> f` pipes
-  `b` alone, and `(if c then a else b) |> f` pipes the `if`. A `,`, `)`, `]`
-  or the end of the line ends it. `else if` chains work inline, and an `if`
-  with no `else` is inline too: `if verbose then log("x")`.
+  expression does, as a lambda's body does: `if c then 1 else 2 + n` adds in
+  the `else` branch. A `,`, `)`, `]` or the end of the line ends it. `else if`
+  chains work inline, and an `if` with no `else` is inline too:
+  `if verbose then log("x")`.
+
+An inline `if` does not end with a bare pipeline, since a reader could take
+the `|>` for the `if`'s. `if c then a else b |> f()` is the error ``a `|>`
+after an inline `else` pipes only the `else` branch``. Parentheses say which
+is meant: `(if c then a else b) |> f()` pipes the `if`, and
+`if c then a else (b |> f())` pipes the branch. The rule covers the last
+branch of an inline `else if` chain and the `then` branch of an inline `if`
+with no `else`. A `then` branch that an `else` follows needs no parentheses,
+as in `if c then a |> f() else b`, and neither does a branch of the block
+form.
 
 An inline `if` is single-line only: an `else` on the next line is an error,
 and `nomi fmt` writes an inline `if` too wide for its line in block form.

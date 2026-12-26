@@ -34,6 +34,9 @@ func TestDbg_OverAPipeIsAnError(t *testing.T) {
 		{"an operand of an operator",
 			"fn main()\n    n = 1 + dbg x |> f()\nend\n",
 			"fn main()\n    n = 1 + (x |> f() |> dbg)\nend\n"},
+		{"the branch that ends an inline if",
+			"fn main()\n    n = if c then 1 else dbg x |> f()\nend\n",
+			"fn main()\n    n = if c then 1 else (x |> f() |> dbg)\nend\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := Parse(lexer.Lex(tc.src))

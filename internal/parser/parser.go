@@ -2813,6 +2813,7 @@ func (p *Parser) parsePipeIfStage(left ast.Node, pipeTok token.Token, leadingFor
 	if err != nil {
 		return nil, err
 	}
+	p.checkInlineIfPipe(ifNode, stageStart)
 	ifNode.StagePrefix = condition != nil
 	p.recordSpan(ifNode, stageStart)
 	for _, tr := range leadingForRight {
@@ -4114,13 +4115,19 @@ func (p *Parser) parseTaggedStringInterp() (ast.Node, error) {
 //	if <cond> { <block> } [else { <block> } | else if ...]
 //	if <pattern> = <expr> { <block> } [else { <block> } | else if ...]
 func (p *Parser) parseIf() (ast.Node, error) {
+	start := p.pos
 	tok := p.peek()
 	p.advance() // consume IF
 	cond, condPattern, err := p.parseIfCondition()
 	if err != nil {
 		return nil, err
 	}
-	return p.parseIfBranches(tok, cond, condPattern, false)
+	n, err := p.parseIfBranches(tok, cond, condPattern, false)
+	if err != nil {
+		return nil, err
+	}
+	p.checkInlineIfPipe(n, start)
+	return n, nil
 }
 
 // parseIfCondition parses an `if`'s condition up to its `then`: a Bool, or
@@ -4212,7 +4219,8 @@ func (p *Parser) parseIfBranches(tok token.Token, cond, condPattern ast.Node, ch
 
 // parseInlineIf parses the inline form after its `then`: the branch, and an
 // `else` on the same line whose branch extends as far right as an
-// expression does, or an inline `else if`.
+// expression does, or an inline `else if`. A last branch that is a pipeline
+// is an error (checkInlineIfPipe).
 func (p *Parser) parseInlineIf(tok, thenTok token.Token, cond, condPattern ast.Node) (*ast.If, error) {
 	node, err := p.parseInlineBranch()
 	if err != nil {
