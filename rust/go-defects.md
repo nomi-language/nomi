@@ -1,0 +1,88 @@
+# Go behavior the Rust engine copies and should not keep
+
+The Rust engine is checked against the Go engine's output, so where the Go
+engine or a Go library it uses is wrong, the Rust code is wrong the same way on
+purpose. Each such place is listed here with what the right behavior is. Fix an
+entry in both engines together, or in Rust alone once the Go engine no longer
+records the expected output; then delete the entry.
+
+Add an entry whenever a port copies behavior that looks like a defect.
+
+## Text (`nomi-text`, `nomi-host`)
+
+- **Line breaking.** `String.wrap` can break between an emoji with a skin tone
+  and a following full stop (uniseg rule LB30b returns state 1 where 0 is
+  meant). The look-ahead of LB25 runs after any hyphen. A U+FFFD in the text
+  ends the look-ahead.
+- **Sentences and words.** No rule for a separator after the SB8a spaces. Ⓜ, 🅰,
+  🅱, 🅾 and 🅿 sit in two overlapping rows of the word table.
+- **Unicode version.** Grapheme clusters follow Unicode 15.0 (no rule GB9c),
+  ported by hand from uniseg. The `unicode-segmentation` crate would replace
+  the port.
+- **NFC.** U+1099 U+110BA composes into U+1109A (x/text keys its table on the
+  low 16 bits).
+- **String literals.** Go's quoting panics on some invalid UTF-8 such as
+  `"\xff\u200d"`; the Rust code escapes the joiner. A Nomi String should never
+  hold that.
+- **Strings that are not UTF-8.** `Url.parse` of the path `/%ff` answers one in
+  Go. The Rust function refuses. Decide whether a String may hold such bytes.
+
+## Numbers (`nomi-num`)
+
+- **Float math differs by processor in Go.** `exp`, `log`, `pow`, `hypot` and
+  the trigonometric functions are ported from Go's source and give Go's arm64
+  answers on every machine.
+- **`exp`** returns 0 for x between about -745.13 and -744.79, where the
+  nearest Float is 5e-324.
+- **Decimal hashing.** Equal Decimals can hash differently, because
+  normalizing never raises a negative scale to 0.
+- **`String.to_float`** answers None for long exponents.
+
+## Regular expressions (`nomi-regex`)
+
+- `String.ends_with?` with a regex that leaves a `\Q` open (`\Qab`), or that is
+  already as large or as deep as Go allows, panics. It compiles `(?:pattern)\z`,
+  and that does not compile. The answer should be whether a match ends the text.
+  Go panics with a nil pointer's text when asked again, and the Rust crate
+  gives the first text each time.
+- An unknown class name, as in `\p{Foo}` or `[[:foo:]]`, is reported as an
+  `invalid character class range`.
+
+## JSON, TOML, XML, HTML (`nomi-host`)
+
+- `Json.decode("1 ]")` and `"1 }"` answer `Ok(1)`; `"1 ,"` is an error.
+- A JSON error for a misplaced multi-byte character names its last byte, and
+  its text depends on where the character falls in a 64-byte buffer.
+- `Toml.decode` promises keys in the order written, but a table created only
+  by a dotted key or dotted header comes last: `a.c = 1` then `b = 2` gives b
+  before a.
+- A TOML error's offset and column are too early when the text starts with a
+  byte order mark.
+- HTML unescaping: `&#x100000041;` gives `A`; `&#1` without a semicolon stays
+  text but `&#12` is read.
+- An XML mistake just after a line end is given column 0.
+
+## Dates, times and zones (`nomi-host`, `nomi-zones`)
+
+- Parsing accepts signs inside a field: `2024-+1-01` and `+1:02:03` parse.
+- `DateTime.to_string` drops the seconds of an offset: New York before
+  1883-11-18 is -4:56:02 and prints `-04:56`.
+- Go reads the machine's zone database before its embedded copy, so zone names
+  and pre-1970 offsets vary by machine. The Rust crate has only the embedded
+  database, which is the intended behavior; the Go engine is the one to change.
+
+## Locales (`nomi-locale`)
+
+- Six scripts corrupt the tag (`Zmth`, `Zsye`, `Zsym`, `Zxxx`, `Zyyy`, `Zzzz`):
+  `sv-Zmth` reads as `sw`, `pa-Zzzz` as `pa-Arab`.
+- `en-000` is reported as an unknown subtag with empty text.
+- Grandfathered tags match on the low byte of each character.
+- A region override can be lost: `en-US-u-rg-uszzzz` becomes `en-US`.
+
+## Test reports (`nomi-report`, `nomi-vm`)
+
+- `assert holds?(even?, 3)` prints a useless row, `even? = <func: even?>`.
+- A `subtests` row whose helper runs its own `subtests` reports "2 of 2
+  subtests failed" and none of the inner rows.
+- A test that fails an assertion, and whose boot cleanup also traps, prints
+  only the assertion. (In the Go runner; check the Rust runner when fixing.)

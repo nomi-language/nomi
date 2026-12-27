@@ -10,7 +10,6 @@ import (
 	"maps"
 	"math"
 	"math/big"
-	"math/rand"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -20,7 +19,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nomi-language/nomi/hostadapt"
 	"github.com/nomi-language/nomi/rt"
 )
 
@@ -125,140 +123,166 @@ func zoneRules(t *testing.T, name string, file []byte) []byte {
 	return second[counts:]
 }
 
-// TestZoneExport writes what the host functions that read a zone's rules
-// answer, for the Rust engine's to answer the same
-// (rust/nomi-zones/tests/cases.rs). It runs only when NOMI_ZONE_EXPORT names
-// the file to write, an absolute path. Each call goes through the adapter the
-// VM calls, and a line is one of TestHostExport's.
-//
-// Two answers are Go's time package's own: "time.lookup" is the
-// abbreviation, the offset and the daylight saving flag of a zone at a
-// second, and "time.names" is every name of the database.
+// zoneDatabase is the zones of zoneArchive, as Go's time package loads them.
+type zoneDatabase struct {
+	files   map[string][]byte
+	names   []string
+	loaded  map[string]*time.Location
+	machine map[string]bool // whether only the machine's database has a name
+	leftOut int
+}
+
+// loadZones makes Go read the zones from zoneArchive, and requires that it
+// does.
 //
 // Go looks for a zone in the machine's database before the one it embeds.
-// The test sets ZONEINFO to the toolchain's copy of the embedded one, which
-// comes before both, and fails when a zone was not read from it. A name that
-// only the machine's has, such as america/new_york where file names ignore
-// case, is left out, and the test logs how many cases that is.
+// ZONEINFO names the toolchain's copy of the embedded one, which comes before
+// both. A name that only the machine's has, such as america/new_york where
+// file names ignore case, still loads: onlyMachine reports one, and its cases
+// are left out.
+func loadZones(t *testing.T) *zoneDatabase {
+	t.Setenv("ZONEINFO", zoneArchive())
+	db := &zoneDatabase{files: zoneFiles(t), loaded: map[string]*time.Location{"UTC": time.UTC}, machine: map[string]bool{}}
+	db.names = slices.Sorted(maps.Keys(db.files))
+	for _, name := range db.names {
+		if name == "UTC" {
+			continue
+		}
+		got, err := time.LoadLocation(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want, err := time.LoadLocationFromTZData(name, db.files[name])
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("%s is not read from %s: run this test alone", name, zoneArchive())
+		}
+		db.loaded[name] = got
+	}
+	return db
+}
+
+func (db *zoneDatabase) onlyMachine(zone string) bool {
+	if _, known := db.machine[zone]; !known {
+		_, err := time.LoadLocation(zone)
+		apart := zone == "" || zone == "Local" || zone == "UTC"
+		db.machine[zone] = !apart && err == nil && db.files[zone] == nil
+	}
+	return db.machine[zone]
+}
+
+// distinct is one name of each zone.
+func (db *zoneDatabase) distinct() []string {
+	var names []string
+	seen := map[string]bool{}
+	for _, name := range db.names {
+		if rules := string(db.files[name]); !seen[rules] {
+			seen[rules] = true
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
+// TestZoneExport writes what Go's time package answers of the zones that no
+// host function does, for the Rust engine's to answer the same
+// (rust/nomi-zones/tests/cases.rs). It runs only when NOMI_ZONE_EXPORT names
+// the file to write, an absolute path. A line is one of TestHostExport's,
+// which has the host functions over the zones.
+//
+// "time.lookup" is the abbreviation, the offset and the daylight saving flag
+// of a zone at a second: of every name at a few moments and far ones, of
+// every zone on both sides of each of its changes, and of zoneSample around
+// the ends of the years 1900 to 2100. "time.names" is every name of the
+// database.
 func TestZoneExport(t *testing.T) {
 	path := os.Getenv("NOMI_ZONE_EXPORT")
 	if path == "" {
-		t.Skip("writes the zone functions' answers for the Rust engine; set NOMI_ZONE_EXPORT to the file to write")
+		t.Skip("writes the zones' clocks for the Rust engine; set NOMI_ZONE_EXPORT to the file to write")
 	}
-	t.Setenv("ZONEINFO", zoneArchive())
-	table, err := Bind(&hostadapt.Env{})
-	if err != nil {
-		t.Fatal(err)
-	}
+	db := loadZones(t)
 	file, err := os.Create(path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer file.Close()
 	out := bufio.NewWriter(file)
-	host := &hostExport{t: t, table: table, rnd: rand.New(rand.NewSource(20261227)), enc: json.NewEncoder(out)}
-	host.enc.SetEscapeHTML(false)
-	rb = newRecordBuilder()
+	enc := json.NewEncoder(out)
+	enc.SetEscapeHTML(false)
+	cases := 0
+	write := func(name string, args []string, want ...string) {
+		line := hostLine{Name: name, Args: args, Want: "[" + strings.Join(want, ",") + "]"}
+		if err := enc.Encode(line); err != nil {
+			t.Fatal(err)
+		}
+		cases++
+	}
+	lookup := func(zone string, second int64) {
+		at := time.Unix(second, 0).In(db.loaded[zone])
+		name, offset := at.Zone()
+		write("time.lookup", []string{hostText(t, zone), hostText(t, second)},
+			hostText(t, name), hostText(t, int64(offset)), hostText(t, at.IsDST()))
+	}
 
-	z := &zoneExport{hostExport: host, files: zoneFiles(t), counts: map[string]int{}, machine: map[string]bool{}}
-	z.names = slices.Sorted(maps.Keys(z.files))
-	z.locations()
+	var names []string
+	for _, name := range db.names {
+		names = append(names, hostText(t, name))
+	}
+	write("time.names", []string{}, names...)
+	for _, name := range append([]string{"UTC"}, db.names...) {
+		for _, second := range zoneMoments {
+			lookup(name, second)
+		}
+	}
+	for _, name := range db.distinct() {
+		for _, change := range zoneChanges(db.loaded[name]) {
+			lookup(name, change-1)
+			lookup(name, change)
+		}
+	}
+	for _, name := range zoneSample {
+		for _, start := range yearStarts(db.loaded[name]) {
+			lookup(name, start-1)
+			lookup(name, start)
+		}
+	}
+	if err := out.Flush(); err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("%d cases; check them with NOMI_ZONE_CASES=%s cargo test --manifest-path rust/Cargo.toml -p nomi-zones", cases, path)
+}
+
+// zoneExport makes the calls of the host functions that read a time zone's
+// rules.
+type zoneExport struct {
+	*hostExport
+	*zoneDatabase
+	cases map[string][][]any
+}
+
+// zoneCases is the argument lists TestHostExport calls each function with
+// that reads a time zone's rules: at the changes of zones, around readings a
+// zone skips or shows twice, and with malformed names and texts.
+func zoneCases(x *hostExport, db *zoneDatabase) map[string][][]any {
+	z := &zoneExport{hostExport: x, zoneDatabase: db, cases: map[string][][]any{}}
 	z.everyName()
-	z.everyChange()
 	z.sampled()
 	z.oddNames()
 	z.texts()
 	z.arithmetic()
-
-	if err := out.Flush(); err != nil {
-		t.Fatal(err)
-	}
-	total := 0
-	for _, name := range slices.Sorted(maps.Keys(z.counts)) {
-		t.Logf("%s: %d", name, z.counts[name])
-		total += z.counts[name]
-	}
-	t.Logf("left out %d cases of a zone only this machine's database has", z.leftOut)
-	t.Logf("%d cases; check them with NOMI_ZONE_CASES=%s cargo test --manifest-path rust/Cargo.toml -p nomi-zones", total, path)
+	return z.cases
 }
 
-type zoneExport struct {
-	*hostExport
-	files   map[string][]byte
-	names   []string
-	loaded  map[string]*time.Location
-	counts  map[string]int
-	machine map[string]bool // whether only the machine's database has a name
-	leftOut int
-}
-
-// call writes a call of a host function, unless what it answers for zone
-// comes from the machine's database.
+// call adds a call of a host function, unless what it answers for zone comes
+// from the machine's database.
 func (z *zoneExport) call(name, zone string, args ...any) {
 	if z.onlyMachine(zone) {
 		z.leftOut++
 		return
 	}
-	z.counts[name]++
-	z.write(name, args)
-}
-
-func (z *zoneExport) onlyMachine(zone string) bool {
-	if _, known := z.machine[zone]; !known {
-		_, err := time.LoadLocation(zone)
-		apart := zone == "" || zone == "Local" || zone == "UTC"
-		z.machine[zone] = !apart && err == nil && z.files[zone] == nil
-	}
-	return z.machine[zone]
-}
-
-// locations loads every zone, and requires each to be of zoneArchive.
-func (z *zoneExport) locations() {
-	z.loaded = map[string]*time.Location{"UTC": time.UTC}
-	want := "[" + hostTexts(z.t, z.names) + "]"
-	if err := z.enc.Encode(hostLine{Name: "time.names", Args: []string{}, Want: want}); err != nil {
-		z.t.Fatal(err)
-	}
-	z.counts["time.names"]++
-	for _, name := range z.names {
-		if name == "UTC" {
-			continue
-		}
-		got, err := time.LoadLocation(name)
-		if err != nil {
-			z.t.Fatal(err)
-		}
-		want, err := time.LoadLocationFromTZData(name, z.files[name])
-		if err != nil {
-			z.t.Fatal(err)
-		}
-		if !reflect.DeepEqual(got, want) {
-			z.t.Fatalf("%s is not read from %s: run this test alone", name, zoneArchive())
-		}
-		z.loaded[name] = got
-	}
-}
-
-func hostTexts(t *testing.T, texts []string) string {
-	var items []string
-	for _, text := range texts {
-		items = append(items, hostText(t, text))
-	}
-	return strings.Join(items, ",")
-}
-
-func (z *zoneExport) lookup(zone string, second int64) {
-	at := time.Unix(second, 0).In(z.loaded[zone])
-	name, offset := at.Zone()
-	line := hostLine{
-		Name: "time.lookup",
-		Args: []string{hostText(z.t, zone), hostText(z.t, second)},
-		Want: "[" + strings.Join([]string{hostText(z.t, name), hostText(z.t, int64(offset)), hostText(z.t, at.IsDST())}, ",") + "]",
-	}
-	if err := z.enc.Encode(line); err != nil {
-		z.t.Fatal(err)
-	}
-	z.counts["time.lookup"]++
+	z.cases[name] = append(z.cases[name], args)
 }
 
 // zonedAt is a DateTime, whose instant is an Int of any size.
@@ -279,21 +303,22 @@ var zoneFar = []int64{
 	9_223_372_036, 9_223_372_037, 253_402_300_800, 1 << 40, 1 << 55, 1 << 62, math.MaxInt64 - 86400, math.MaxInt64 - 1, math.MaxInt64,
 }
 
+// zoneMoments is the seconds at which every name is read.
+var zoneMoments = slices.Concat(zoneFar, []int64{-2_208_988_800, -631_152_000, -1, 0, 962_409_600, 1_767_225_600, 1_782_864_000, 4_118_083_200})
+
 // zoneFields is the functions that answer a part of a DateTime.
 var zoneFields = []string{
 	"calendar.zoned_offset_nanos", "DateTime.to_string", "DateTime.to_offset", "DateTime.year", "DateTime.month", "DateTime.day",
 	"DateTime.hour", "DateTime.minute", "DateTime.second", "DateTime.nanosecond",
 }
 
-// everyName writes each name's answers at a few moments and far ones.
+// everyName calls with each name, at a few moments and far ones.
 func (z *zoneExport) everyName() {
-	moments := slices.Concat(zoneFar, []int64{-2_208_988_800, -631_152_000, -1, 0, 962_409_600, 1_767_225_600, 1_782_864_000, 4_118_083_200})
 	for _, name := range append([]string{"UTC"}, z.names...) {
 		z.call("calendar.zoned_from_instant_in_raw", name, z.instant(), name)
 		z.call("calendar.zoned_with_zone_raw", name, zonedAt(z.instant(), z.names[z.rnd.Intn(len(z.names))]), name)
 		z.call("calendar.zoned_in_zone_raw", name, z.naive(), name, int64(1+z.rnd.Intn(4)))
-		for _, second := range moments {
-			z.lookup(name, second)
+		for _, second := range zoneMoments {
 			z.call("DateTime.to_string", name, zonedAt(nanosAt(second, 0), name))
 		}
 	}
@@ -315,29 +340,6 @@ func zoneChanges(loc *time.Location) []int64 {
 	return changes
 }
 
-// distinct is one name of each zone.
-func (z *zoneExport) distinct() []string {
-	var names []string
-	seen := map[string]bool{}
-	for _, name := range z.names {
-		if rules := string(z.files[name]); !seen[rules] {
-			seen[rules] = true
-			names = append(names, name)
-		}
-	}
-	return names
-}
-
-// everyChange writes a zone's clock on both sides of each of its changes.
-func (z *zoneExport) everyChange() {
-	for _, name := range z.distinct() {
-		for _, change := range zoneChanges(z.loaded[name]) {
-			z.lookup(name, change-1)
-			z.lookup(name, change)
-		}
-	}
-}
-
 // zoneSample is zones of every kind of rule: north and south of the equator,
 // daylight saving in winter, offsets of a half hour and of a quarter, a gap
 // and an overlap of a day, changes at midnight and past 24 hours, and none.
@@ -349,7 +351,18 @@ var zoneSample = []string{
 	"EST5EDT",
 }
 
-// sampled writes every function of zoneSample at its changes and around the
+// yearStarts is when the years 1900 to 2100 begin at UTC and by loc's clock.
+func yearStarts(loc *time.Location) []int64 {
+	var starts []int64
+	for year := 1900; year <= 2100; year++ {
+		for _, in := range []*time.Location{time.UTC, loc} {
+			starts = append(starts, time.Date(year, 1, 1, 0, 0, 0, 0, in).Unix())
+		}
+	}
+	return starts
+}
+
+// sampled calls every function with zoneSample at its changes and around the
 // ends of the years 1900 to 2100, and resolves the readings around each
 // change under every mode.
 func (z *zoneExport) sampled() {
@@ -375,14 +388,10 @@ func (z *zoneExport) sampled() {
 			mode := z.pick([]any{int64(0), int64(5), int64(-1), int64(256 + 4), int64(256 + 2), int64(math.MinInt64)})
 			z.call("calendar.zoned_in_zone_raw", name, readingAt((low+high)/2, z.rnd.Int63n(1_000_000_000)), name, mode)
 		}
-		for year := 1900; year <= 2100; year++ {
-			for _, in := range []*time.Location{time.UTC, loc} {
-				start := time.Date(year, 1, 1, 0, 0, 0, 0, in).Unix()
-				for _, second := range []int64{start - 1, start} {
-					z.lookup(name, second)
-					z.call("DateTime.year", name, zonedAt(nanosAt(second, 0), name))
-					z.call("DateTime.to_string", name, zonedAt(nanosAt(second, 999_999_999), name))
-				}
+		for _, start := range yearStarts(loc) {
+			for _, second := range []int64{start - 1, start} {
+				z.call("DateTime.year", name, zonedAt(nanosAt(second, 0), name))
+				z.call("DateTime.to_string", name, zonedAt(nanosAt(second, 999_999_999), name))
 			}
 		}
 		for range 200 {
@@ -410,7 +419,7 @@ var zoneOddNames = []string{
 	"a\"b", "a\\b", "a\nb", "[UTC]", "UTC]", strings.Repeat("a", 5000),
 }
 
-// oddNames writes every function of a zone that may not exist.
+// oddNames calls every function with a zone that may not exist.
 func (z *zoneExport) oddNames() {
 	names := slices.Clone(zoneOddNames)
 	for range 300 {
@@ -490,7 +499,7 @@ var zoneUnits = []string{
 	"calendar.zoned_add_seconds", "calendar.zoned_add_milliseconds", "calendar.zoned_add_microseconds", "calendar.zoned_add_nanoseconds",
 }
 
-// arithmetic writes each unit from moments near a change, by as much as lands
+// arithmetic moves by each unit from moments near a change, by as much as lands
 // near it from the other side, and from any moment by any number.
 func (z *zoneExport) arithmetic() {
 	changes := map[string][]int64{}
