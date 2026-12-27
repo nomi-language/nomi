@@ -1,0 +1,185 @@
+// A literal evaluates its parts, elements and spreads alike, left to right
+// as written, each once. A `mark(n)` below records n when it runs and
+// answers n.
+import
+    std::actors.Actor
+    std::compiler
+end
+
+type Ids List<Int> end
+
+type Row Vector<Int> end
+
+type Kvs Map<Int, Int> end
+
+struct Team
+    names:  List<Int>
+    scores: Map<Int, Int>
+end
+
+// The numbers `build` marks, in the order it marks them.
+fn marked<T>(build: ((Int) -> Int) -> T) -> List<Int>
+    concurrent scope
+        seen: Actor<List<Int>> = Actor.new(scope, [])
+
+        _ = build(fn n ->
+            _ = Actor.update(seen, fn ns -> ns + [n])
+            n
+        end)
+
+        must Actor.get(seen, fn ns -> ns)
+    end
+end
+
+test "a list literal's parts run as written"
+    assert marked(fn mark -> [mark(1), ..[mark(2)], mark(3), ..[mark(4)]]) == [1, 2, 3, 4]
+    assert marked(fn mark -> [mark(1), mark(2), ..[mark(3)]]) == [1, 2, 3]
+    assert marked(fn mark -> [..[mark(1)], mark(2)]) == [1, 2]
+    assert marked(fn mark -> [..[mark(1)], ..[mark(2)], mark(3)]) == [1, 2, 3]
+end
+
+test "a vector literal's parts run as written"
+    assert marked(fn mark -> Vector[mark(1), ..[mark(2)], mark(3), ..Vector[mark(4)]]) == [
+        1, 2, 3, 4,
+    ]
+
+    assert marked(fn mark -> Vector[mark(1), mark(2), ..Vector[mark(3)]]) == [1, 2, 3]
+    assert marked(fn mark -> Vector[..Vector[mark(1)], mark(2)]) == [1, 2]
+end
+
+test "a set literal's parts run as written"
+    assert marked(fn mark -> Set[mark(1), ..[mark(2)], mark(3), ..Set[mark(4)]]) == [1, 2, 3, 4]
+    assert marked(fn mark -> Set[mark(1), mark(2), ..Set[mark(3)]]) == [1, 2, 3]
+    assert marked(fn mark -> Set[..Set[mark(1)], mark(2)]) == [1, 2]
+end
+
+test "a map literal's parts run as written, each key before its value"
+    assert marked(fn mark -> {mark(1) => mark(2), mark(3) => mark(4)}) == [1, 2, 3, 4]
+    assert marked(fn mark -> {mark(1) => mark(2), ..{mark(3) => mark(4)}}) == [1, 2, 3, 4]
+    assert marked(fn mark -> {..{mark(1) => mark(2)}, mark(3) => mark(4)}) == [1, 2, 3, 4]
+
+    assert marked(fn mark -> {mark(1) => 0, ..{mark(2) => 0}, mark(3) => 0, ..{mark(4) => 0}}) == [
+        1, 2, 3, 4,
+    ]
+end
+
+test "a literal of a type over a collection runs its parts as written"
+    assert marked(fn mark -> Ids[mark(1), ..[mark(2)], mark(3), ..Ids[mark(4)]]) == [1, 2, 3, 4]
+    assert marked(fn mark -> Row[mark(1), ..Vector[mark(2)]]) == [1, 2]
+    assert marked(fn mark -> Kvs{mark(1) => mark(2), ..{mark(3) => mark(4)}}) == [1, 2, 3, 4]
+
+    assert marked(fn mark ->
+        ids: Ids = [mark(1), ..[mark(2)], mark(3)]
+        ids
+    end) == [1, 2, 3]
+end
+
+test "a nested literal runs whole where it is written"
+    assert marked(fn mark -> [[mark(1), ..[mark(2)]], ..[[mark(3), ..[mark(4)]]], [mark(5)]]) == [
+        1, 2, 3, 4, 5,
+    ]
+
+    assert marked(fn mark -> {
+        mark(1) => [mark(2), ..[mark(3)]],
+        ..{mark(4) => [mark(5)]}
+    }) == [1, 2, 3, 4, 5]
+end
+
+// A lazy chain is read into the literal where it is written, before the
+// next part runs.
+test "a spread of a lazy Iter is read where it is written"
+    assert marked(fn mark -> [mark(1), ..Iter.map([2, 3], mark), mark(4)]) == [1, 2, 3, 4]
+    assert marked(fn mark -> [mark(1), ..Iter.map([2, 3], mark)]) == [1, 2, 3]
+    assert marked(fn mark -> Vector[mark(1), ..Iter.map([2, 3], mark), mark(4)]) == [1, 2, 3, 4]
+    assert marked(fn mark -> Set[mark(1), ..Iter.map([2, 3], mark), mark(4)]) == [1, 2, 3, 4]
+end
+
+test "a struct update runs its base, then its fields as written"
+    assert marked(fn mark ->
+        {
+            ..Team{names: [mark(1)], scores: {}},
+            scores: {mark(2) => mark(3), ..},
+            names:  [mark(4), .., mark(5)],
+        }
+    end) == [1, 2, 3, 4, 5]
+end
+
+test "an entry that updates the value at its key runs where it is written"
+    assert marked(fn mark ->
+        {
+            1 => [mark(1)],
+            ..{2 => [mark(2)]},
+            2 => [.., mark(3)],
+            ..{3 => [mark(4)]},
+            3 => [mark(5), ..],
+        }
+    end) == [1, 2, 3, 4, 5]
+end
+
+fn leaves_a_list(mark: (Int) -> Int, first: Bool) -> Int
+    _ = [mark(1), ..[mark(2)], if first then return 1 else return 2, ..[mark(3)]]
+end
+
+fn leaves_a_map(mark: (Int) -> Int, first: Bool) -> Int
+    _ = {
+        mark(1) => mark(2),
+        ..{mark(3) => 0},
+        mark(4) => if first then return 1 else return 2,
+        ..{mark(5) => 0}
+    }
+end
+
+test "a part that returns leaves after the parts before it and no others"
+    assert marked(fn mark -> leaves_a_list(mark, True)) == [1, 2]
+    assert marked(fn mark -> leaves_a_map(mark, False)) == [1, 2, 3, 4]
+end
+
+test "the parts join in the same order they run"
+    more = [2]
+
+    assert [1, ..more, 3, ..[4]] == [1, 2, 3, 4]
+    assert Iter.to_list({1 => "a", ..{2 => "b", 1 => "c"}, 2 => "d"}) == [(1, "c"), (2, "d")]
+end
+
+// What a program whose `main` holds the literal reports: the part that
+// stopped it.
+fn stopped_by(literal: String) -> String
+    result =
+        """
+        fn main()
+            _ = ${literal}
+        end
+
+        fn missing() -> Int
+            must None
+        end
+
+        fn stop() -> List<Int>
+            todo "stop"
+        end
+
+        fn stop_map() -> Map<Int, Int>
+            todo "stop"
+        end
+        """
+        |> compiler.run()
+
+    case result
+        Ok(_)        -> "ran"
+        Err(message) -> message
+    end
+end
+
+test "the part written first is the one that stops the program"
+    subtests [
+        ("[missing(), ..stop()]",          "found nothing"),
+        ("[..stop(), missing()]",          "todo reached"),
+        ("[missing(), ..stop(), 3]",       "found nothing"),
+        ("Vector[missing(), ..stop()]",    "found nothing"),
+        ("Set[missing(), ..stop()]",       "found nothing"),
+        ("{missing() => 1, ..stop_map()}", "found nothing"),
+        ("{..stop_map(), missing() => 1}", "todo reached"),
+    ], (literal, part)
+        assert String.contains?(stopped_by(literal), part)
+    end
+end

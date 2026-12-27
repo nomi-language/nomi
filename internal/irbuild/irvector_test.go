@@ -93,8 +93,8 @@ end
 }
 
 // A named spread at either end of a vector literal is Vector.concat: the
-// spread, then the elements, are evaluated (as a list spread's tail is
-// first), and an empty `[]` spread takes the elements' kind.
+// parts are evaluated as written, and an empty `[]` spread takes the
+// elements' kind.
 func TestIRVector_NamedSpread(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 fn mark(n: Int) -> Int
@@ -124,7 +124,7 @@ fn main()
   io.inspect({..t, names: Vector["Zed", ..]})
   io.inspect(names)
 end
-`, "Vector[\"Ada\", \"Bo\", \"Iris\"]\nVector[\"Iris\", \"Ada\", \"Bo\"]\nVector[\"Ada\", \"Bo\", \"Iris\", \"Eve\"]\nVector[1, 2]\nVector[1]\nVector[None]\nvector\n2\nVector[1, 2]\nvector\n3\nVector[3, 4]\nVector[\"Ada\", \"Bo\", \"Cy\"]\nTeam{names: Vector[\"Zed\", \"Ada\", \"Bo\"]}\nVector[\"Ada\", \"Bo\"]\n")
+`, "Vector[\"Ada\", \"Bo\", \"Iris\"]\nVector[\"Iris\", \"Ada\", \"Bo\"]\nVector[\"Ada\", \"Bo\", \"Iris\", \"Eve\"]\nVector[1, 2]\nVector[1]\nVector[None]\nvector\n2\nVector[1, 2]\n3\nvector\nVector[3, 4]\nVector[\"Ada\", \"Bo\", \"Cy\"]\nTeam{names: Vector[\"Zed\", \"Ada\", \"Bo\"]}\nVector[\"Ada\", \"Bo\"]\n")
 }
 
 // A Vector of an interface's existential holds each item as the value it

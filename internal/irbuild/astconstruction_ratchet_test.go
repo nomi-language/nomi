@@ -38,7 +38,7 @@ var (
 		"Ident":              24,
 		"If":                 2,
 		"Lambda":             2,
-		"ListLit":            6,
+		"ListLit":            5,
 		"ListPattern":        2,
 		"MapLit":             4,
 		"MapPattern":         2,

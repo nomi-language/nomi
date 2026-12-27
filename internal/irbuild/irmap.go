@@ -234,15 +234,11 @@ func (bl *irScalarBuilder) mapMakeOf(t *ast.MapLit, want kind) (ir.Temp, kind, b
 func (bl *irScalarBuilder) mapUpdate(t *ast.MapLit, want kind) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	spread := t.Spreads[0].Head
-	base, bk, _, ok := bl.lower(spread)
+	p, ok := bl.lowerSpread(t, spread, mapSpreadJoin, want)
 	if !ok {
 		return no()
 	}
-	p, ok := bl.collectSpread(t, spreadPart{at: spread, v: base, k: bk}, mapSpreadJoin, want)
-	if !ok {
-		return no()
-	}
-	base, bk = p.v, p.k
+	base, bk := p.v, p.k
 	if !mapSpreadJoin.typed(want) {
 		// A copy the builder made of a literal, which has no record, takes
 		// its base's kind.

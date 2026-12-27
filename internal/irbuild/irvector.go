@@ -23,9 +23,6 @@ func (g *gen) irVectorValueKind(k kind) bool {
 // each item lowered against the vector's element (lowerItemsAt).
 func (bl *irScalarBuilder) vectorMakeOf(t *ast.ListLit, want kind) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	if len(t.Spreads) == 1 && (t.Spreads[0].At == 0 || t.Spreads[0].At == len(t.Items)) {
-		return bl.vectorUpdate(t, want)
-	}
 	if len(t.Spreads) > 0 {
 		return bl.vectorSpreadLit(t, want)
 	}

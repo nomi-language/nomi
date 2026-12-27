@@ -879,9 +879,8 @@ An empty literal takes its element types from the expected type. With none,
 its binding needs an annotation (§5 *Locally-determined bindings and
 turbofish*).
 
-A literal evaluates its parts from left to right, each once, except that a
-list, vector, set or map literal evaluates its spreads before its elements
-(*Spreads*).
+A literal evaluates its parts, spreads and elements alike, from left to
+right as written, each once. A map entry's key is evaluated before its value.
 
 ### Spreads
 
@@ -969,8 +968,9 @@ lone spread whose elements convert to the expected element type,
 `ns: List<Int> = [..ps]` with `ps: List<PositiveInt>`, and one of a
 distinct type's inner type, which builds the distinct type.
 
-The spreads are evaluated first, from left to right, then the elements from
-left to right. Each expression runs once.
+The parts are evaluated from left to right as written, each once: in
+`[f(), ..g(), h()]`, `f` runs, then `g`, then `h`. A spread of a lazy `Iter`
+is read where it is written, before the next part is evaluated.
 
 A named literal takes spreads where its name is a collection or a type
 over one. The std collections' names fix the collection where a spread of

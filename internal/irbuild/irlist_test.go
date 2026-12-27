@@ -109,7 +109,7 @@ fn main()
  ys = [mark(5), mark(6)]
  dbg ys
  Unit
-end`, "3\n1\n2\ndbg line 12: xs = [1, 2, 3, 4]\n5\n6\ndbg line 14: ys = [5, 6]\n"},
+end`, "1\n2\n3\ndbg line 12: xs = [1, 2, 3, 4]\n5\n6\ndbg line 14: ys = [5, 6]\n"},
 		{"nested lists and captured tails", `fn main()
  base = [1, 2]
  prepend = fn x: Int -> [x, ..base]

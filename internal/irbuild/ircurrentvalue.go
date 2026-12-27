@@ -15,14 +15,13 @@ package irbuild
 // it (bl.current) before it lowers the value: for each bare `..` that
 // belongs to the position (ast.CurrentValuesOf), and for the position
 // itself, which each `old` read there names. A literal with a bare `..`
-// then lowers as the update it is: a struct spread (structSpread), a map
-// spread (mapUpdate), a set spread (setUpdate) or a list spread
-// (listMakeOf), each with the old value as its base. There is no second
-// lowering of any of them. An `old` reads the same record, so the base is
-// evaluated once however many reads there are. An inner update records its
-// own positions, which its `..`s and `old`s belong to. A `..` or `old` in a
-// lambda written in the value is captured from the builder that holds it,
-// as a captured name is (captureCurrent).
+// then lowers as the literal it is, a struct update (structSpread) or a
+// collection literal with spreads (irspread.go), with the old value as the
+// spread. There is no second lowering of either. An `old` reads the same
+// record, so the base is evaluated once however many reads there are. An
+// inner update records its own positions, which its `..`s and `old`s belong
+// to. A `..` or `old` in a lambda written in the value is captured from the
+// builder that holds it, as a captured name is (captureCurrent).
 //
 // A struct field always has an old value, projected from the base. A map key
 // may not: the old value is `Map.get(base, key)`, and the literal is lowered
@@ -314,17 +313,12 @@ func (g *gen) patchHasHole(lit *ast.StructLit) bool {
 // new ones follow, as Map.merge orders a map's keys.
 func (bl *irScalarBuilder) setUpdate(t *ast.ListLit, want kind) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	spread := t.Spreads[0].Head
-	base, bk, _, ok := bl.lower(spread)
-	if !ok {
-		return no()
-	}
 	// A base that is another Iter (`[..xs, x]` of a list) is made a Set.
-	p, ok := bl.collectSpread(t, spreadPart{at: spread, v: base, k: bk}, setSpreadJoin, want)
+	p, ok := bl.lowerSpread(t, t.Spreads[0].Head, setSpreadJoin, want)
 	if !ok {
 		return no()
 	}
-	base, bk = p.v, p.k
+	base, bk := p.v, p.k
 	if len(t.Items) == 0 {
 		// `Set[..xs]`: the Iter made a Set is the literal.
 		return base, bk, false, true
@@ -411,52 +405,4 @@ func (bl *irScalarBuilder) structUpdateHoles(t *ast.Call, ops structUpdateArgs, 
 		bl.qualRecordSeen = true
 	}
 	return n.Dst(), k, false, true
-}
-
-// vectorUpdate builds a vector literal with one spread at either end:
-// `[..v, x]` as `Vector.concat(v, [x])` and `[x, ..v]` as
-// `Vector.concat([x], v)`, where v is the spread, or the vector a bare `..`
-// stands for. The spread is lowered before the elements, as a list spread's
-// tail is. An empty spread (`[..[], x]`) takes the elements' kind.
-func (bl *irScalarBuilder) vectorUpdate(t *ast.ListLit, want kind) (ir.Temp, kind, bool, bool) {
-	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	spread := t.Spreads[0].Head
-	spreadLast := t.Spreads[0].At > 0
-	base, bk, _, ok := bl.lower(spread)
-	if !ok {
-		return no()
-	}
-	// A spread that is another Iter (`[x, ..xs]` of a list) is made a Vector.
-	p, ok := bl.collectSpread(t, spreadPart{at: spread, v: base, k: bk}, vectorSpreadJoin, want)
-	if !ok {
-		return no()
-	}
-	base, bk = p.v, p.k
-	if len(t.Items) == 0 {
-		// `Vector[..xs]`: the Iter made a Vector is the literal.
-		return base, bk, false, true
-	}
-	if _, isVector := vectorElem(bk); !isVector {
-		return no()
-	}
-	// The elements, a copy of the literal without its spread, are a vector
-	// of the spread's kind, the literal's (collectSpread).
-	items := *t
-	items.Spreads = nil
-	lit, lk, _, ok := bl.vectorMakeOf(&items, bk)
-	if !ok {
-		return no()
-	}
-	if lit, lk, ok = bl.convertTo(t, lit, lk, bk); !ok {
-		return no()
-	}
-	first, second := base, lit
-	if spreadLast {
-		first, second = lit, base
-	}
-	c := ir.NewHostCall(bl.g.irNodePos(t), bl.f.NewTemp(), ir.OrdinaryCall,
-		bl.g.irCalleeSym("Vector.concat", "Vector.concat"), first, second)
-	bl.b.Append(c)
-	bl.side(c.Dst(), irScalarSide{k: bk, deferrable: true})
-	return c.Dst(), bk, false, true
 }
