@@ -9,10 +9,10 @@ use crate::native::{Answer, Cx};
 use crate::parts::whole_payload;
 
 /// Answers a call at `Pos` with these operands.
-pub(crate) type Intrinsic = fn(&mut Cx<'_>, Pos, Vec<Value>) -> Result<Answer, Halt>;
+pub(crate) type Intrinsic = Box<dyn Fn(&mut Cx<'_>, Pos, Vec<Value>) -> Result<Answer, Halt>>;
 
 pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
-    Ok(match name {
+    let own: fn(&mut Cx<'_>, Pos, Vec<Value>) -> Result<Answer, Halt> = match name {
         "io.print" | "io.inspect" => |cx, _, args| {
             let text = one_text(&args)?;
             cx.output.stdout.push_str(text);
@@ -89,8 +89,14 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
             other => Err(refused(&other)),
         },
         _ if LATER.contains(&name) => return Err(Halt::unsupported(format!("intrinsic {name}"))),
-        _ => return Err(Halt::unsupported(format!("host {name}"))),
-    })
+        _ => {
+            return match nomi_host::find(name) {
+                Some(host) => Ok(Box::new(move |_, _, args| host(&args).map(Answer::Value))),
+                None => Err(Halt::unsupported(format!("host {name}"))),
+            }
+        }
+    };
+    Ok(Box::new(own))
 }
 
 /// The intrinsics still to write. Any other name is a host's.
