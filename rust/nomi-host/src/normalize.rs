@@ -5,6 +5,8 @@
 //! That package makes stream-safe text: past 30 combining marks in a row it
 //! puts in a U+034F, which UAX #15 leaves out of the forms themselves.
 
+use std::cmp::Ordering;
+
 use crate::tables;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -82,6 +84,18 @@ pub(crate) fn normalize(s: &str, form: Form) -> String {
     }
     segment.flush();
     segment.out
+}
+
+/// Where a code point's combining class puts it: `None` for a starter, and
+/// otherwise how it orders beside the class of the marks above a letter.
+pub(crate) fn beside_above(c: char) -> Option<Ordering> {
+    let class = match decomposition(c, false) {
+        // Tibetan's vowel signs of two marks are starters.
+        Some(_) if matches!(c, '\u{f73}' | '\u{f75}' | '\u{f81}') => 0,
+        Some((_, _, text)) => text.chars().next().map_or(0, |first| info(first).0),
+        None => info(c).0,
+    };
+    (class != 0).then(|| class.cmp(&info('\u{300}').0))
 }
 
 fn info(c: char) -> Info {

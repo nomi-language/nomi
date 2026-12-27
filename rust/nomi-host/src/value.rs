@@ -6,7 +6,7 @@ use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
 use nomi_num::{Decimal, Int, RoundingMode};
-use nomi_rt::{Bytes, Halt, Layout, List, Prelude, Record, Shared, Str, TypeDesc, Value};
+use nomi_rt::{Bytes, Halt, Layout, List, Prelude, Record, Shared, Str, TypeDesc, Value, OPTION};
 
 use crate::normalize::Form;
 
@@ -59,16 +59,28 @@ pub(crate) fn field<'a, T: Arg<'a>>(value: &'a Value, name: &str, field: &str) -
     T::read(value.as_struct(name)?.field_named(field)?)
 }
 
+/// What a distinct type named `name` wraps.
+fn wrapped<'a, T: Arg<'a>>(value: &'a Value, name: &str) -> Option<T> {
+    let record = value.as_record()?;
+    match record.fields() {
+        [inner] if *record.desc().name == *name => T::read(inner),
+        _ => None,
+    }
+}
+
 /// A `Codepoint`, which wraps its number.
 impl<'a> Arg<'a> for char {
     fn read(value: &'a Value) -> Option<char> {
-        let record = value.as_record()?;
-        match record.fields() {
-            [Value::Int(n)] if *record.desc().name == *CODEPOINT => {
-                nomi_text::codepoint::from_int(n.as_i64()?)
-            }
-            _ => None,
-        }
+        nomi_text::codepoint::from_int(wrapped(value, CODEPOINT)?)
+    }
+}
+
+/// A `Locale`, which wraps its tag.
+pub(crate) struct Locale<'a>(pub(crate) &'a str);
+
+impl<'a> Arg<'a> for Locale<'a> {
+    fn read(value: &'a Value) -> Option<Locale<'a>> {
+        wrapped(value, "locale.Locale").map(Locale)
     }
 }
 
@@ -96,6 +108,18 @@ impl<'a> Arg<'a> for Form {
 impl<'a, T: Arg<'a>> Arg<'a> for Vec<T> {
     fn read(value: &'a Value) -> Option<Vec<T>> {
         value.as_list()?.iter().map(T::read).collect()
+    }
+}
+
+/// An `Option`.
+impl<'a, T: Arg<'a>> Arg<'a> for Option<T> {
+    fn read(value: &'a Value) -> Option<Option<T>> {
+        let record = value.as_variant()?;
+        match (record.variant_of(OPTION)?, record.fields()) {
+            ("Some", [inner]) => T::read(inner).map(Some),
+            ("None", _) => Some(None),
+            _ => None,
+        }
     }
 }
 
@@ -145,12 +169,28 @@ impl<T: Answer> Answer for Vec<T> {
     }
 }
 
-impl<A: Answer, B: Answer> Answer for (A, B) {
-    fn answer(self) -> Value {
-        let fields = vec![self.0.answer(), self.1.answer()];
-        shapes(|s| record(&s.pair, fields))
-    }
+/// A tuple.
+macro_rules! tuple {
+    ($($type:ident $at:tt),+) => {
+        impl<$($type: Answer),+> Answer for ($($type,)+) {
+            fn answer(self) -> Value {
+                let fields = vec![$(self.$at.answer()),+];
+                let desc = shapes(|s| {
+                    let mut tuples = s.tuples.borrow_mut();
+                    let desc = tuples.entry(fields.len());
+                    let desc = desc.or_insert_with_key(|&n| Shared::new(TypeDesc::tuple(n)));
+                    desc.clone()
+                });
+                record(&desc, fields)
+            }
+        }
+    };
 }
+
+tuple!(A 0, B 1);
+tuple!(A 0, B 1, C 2);
+tuple!(A 0, B 1, C 2, D 3);
+tuple!(A 0, B 1, C 2, D 3, E 4);
 
 /// A value made already.
 impl Answer for Value {
@@ -212,7 +252,8 @@ impl<T: Answer, E: Into<Halt>> Outcome for Result<T, E> {
 struct Shapes {
     prelude: Prelude,
     codepoint: Shared<TypeDesc>,
-    pair: Shared<TypeDesc>,
+    /// Those of tuples, by length.
+    tuples: RefCell<BTreeMap<usize, Shared<TypeDesc>>>,
     /// Those of [`structure`], by name.
     structs: RefCell<BTreeMap<&'static str, Shared<TypeDesc>>>,
 }
@@ -223,7 +264,7 @@ impl Default for Shapes {
         Shapes {
             prelude: Prelude::default(),
             codepoint: Shared::new(codepoint),
-            pair: Shared::new(TypeDesc::tuple(2)),
+            tuples: RefCell::default(),
             structs: RefCell::default(),
         }
     }
@@ -244,7 +285,7 @@ fn record(desc: &Shared<TypeDesc>, fields: Vec<Value>) -> Value {
 
 #[cfg(test)]
 mod tests {
-    use nomi_rt::{OPTION, ORDERING};
+    use nomi_rt::ORDERING;
 
     use super::*;
 

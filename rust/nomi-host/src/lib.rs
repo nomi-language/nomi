@@ -1,7 +1,8 @@
-//! The host functions of std's `strings`, `int`, `float`, `decimal`,
-//! `code_points`, `bytes`, `duration`, `angle`, `calendar`, `json`,
-//! `random`, `currency` and `url/host`: the functions a Nomi signature names
-//! and the engine answers, without the engine.
+//! The pure host functions of std: those a Nomi signature names and the
+//! engine answers, without the engine. They are of `strings`, the numbers,
+//! `bytes`, `base64`, `hex`, `hash`, `checksum`, `calendar`, `json` and the
+//! other modules `hostPrefixes` names
+//! (internal/stdlibadapters/hostexport_test.go).
 //!
 //! [`find`] is the one lookup, by a function's printed name. A [`HostFn`] is
 //! given its arguments and answers a value or a fault. It reaches no machine,
@@ -10,33 +11,50 @@
 //! (internal/stdlibbindings/bindings.go), which `tests/cases.rs` checks
 //! against answers the Go functions wrote. A function `find` does not have is
 //! one the engine does not run yet: those that read locale data or the time
-//! zones' rules, those on a value only a host holds, and those with an
-//! effect.
+//! zones' rules, those on a value only a host holds, those with an effect,
+//! and those `hostLeftOut` names there.
 //!
-//! Many of them are in `nomi-num` and `nomi-text`. The rest are here:
-//! `bytes`, `duration`, `calendar` and its `pattern`s, `json`, `random`,
-//! `url`, the plain parts of `text`, and the Unicode algorithms `segment`,
-//! `width` and `normalize`, whose tables are generated. `value` reads
-//! arguments and makes answers.
+//! Many of them are in `nomi-num` and `nomi-text`. The rest are here, in a
+//! file for each module or kind of text: `http` has `cookie` and `sniff`,
+//! which says what kind of file octets are, beside it, `calendar` has its
+//! `pattern`s, and `gotime` reads a moment for `http` and `toml` as Go's
+//! `time.Parse` does. The digests of `digest` are RustCrypto's. The Unicode
+//! algorithms are `casing`, `segment`, `width` and `normalize`, and `tables`
+//! and `text_tables` are generated. `value` reads arguments and makes
+//! answers.
 //!
 //! Hashes are keyed by [`nomi_rt::hash_key`], the one key of the process, so
 //! `String.hash` answers what a Map hashes that String to.
 
 mod bytes;
 mod calendar;
+mod casing;
+mod cookie;
+mod csv;
+mod digest;
 mod duration;
+mod encoding;
+mod gotime;
 mod hash;
+mod html;
+mod http;
 mod json;
 mod normalize;
+mod path;
 mod pattern;
 mod random;
 mod segment;
+mod sniff;
 #[rustfmt::skip]
 mod tables;
 mod text;
+#[rustfmt::skip]
+mod text_tables;
+mod toml;
 mod url;
 mod value;
 mod width;
+mod xml;
 
 use nomi_num::{float, math, trig, Decimal, Fault, Int};
 use nomi_rt::{Bytes, Halt, Value};
@@ -378,6 +396,95 @@ pub fn find(name: &str) -> Option<HostFn> {
         "url/host.query_pairs" => |a| one(a, url::query_pairs),
         "url/host.query_error" => |a| one(a, url::query_error),
         "url/host.query_encode" => |a| one(a, url::query_encode),
+
+        "iter.as_count" => |a| one(a, Int::clone),
+        "averageable.int_ratio_to_float" => |a| two(a, float::int_ratio),
+        "testing.last_or" => |a| two(a, last_or),
+
+        "String.capitalize" => |a| one(a, |s: &str| casing::capitalize(s, casing::NO_LOCALE)),
+        "String.capitalize_in" => |a| two(a, casing::capitalize),
+        "String.fold_case" => |a| one(a, casing::fold),
+        "String.lowercase_in" => |a| two(a, casing::lowercase),
+        "String.uppercase_in" => |a| two(a, casing::uppercase),
+        "String.snake_case" => |a| one(a, |s: &str| casing::lowercase_words(s, "_")),
+        "String.kebab_case" => |a| one(a, |s: &str| casing::lowercase_words(s, "-")),
+        "String.pascal_case" => |a| one(a, casing::pascal),
+        "String.camel_case" => |a| one(a, casing::camel),
+
+        "base64.standard" => |a| two(a, encoding::base64_encode),
+        "base64.decode" => |a| one(a, |s: &str| encoding::base64_decode(s.as_bytes())),
+        "base64.decode_bytes" => |a| one(a, encoding::base64_decode),
+        "base64.url_safe" => |a| two(a, encoding::base64_encode_url),
+        "base64.decode_url" => |a| one(a, |s: &str| encoding::base64_decode_url(s.as_bytes())),
+        "base64.decode_url_bytes" => |a| one(a, encoding::base64_decode_url),
+        "hex.encode" => |a| one(a, encoding::hex_encode),
+        "hex.decode" => |a| one(a, |s: &str| encoding::hex_decode(s.as_bytes())),
+        "hex.decode_bytes" => |a| one(a, encoding::hex_decode),
+
+        "path/host.clean" => |a| one(a, path::clean),
+        "path/host.join" => |a| one(a, path::join),
+        "path/host.base" => |a| one(a, path::base),
+        "path/host.dir" => |a| one(a, path::dir),
+
+        "html/host.escape" => |a| one(a, html::escape),
+        "html/host.filter_url" => |a| one(a, html::filter_url),
+        "html/host.escape_url_path" => |a| {
+            one(a, |s: &str| {
+                url::escape_segment(s).map(|s| s.replace(':', "%3A"))
+            })
+        },
+        "html/host.unescape_references" => |a| one(a, html::unescape),
+        "html/host.named_reference" => |a| one(a, html::named_reference),
+
+        "http/host.canonical_key" => |a| one(a, http::canonical_key),
+        "http/host.status_text" => |a| one(a, |code: &Int| http::status_text(code.saturated())),
+        "http/host.headers_wire" => |a| two(a, http::headers_wire),
+        "http/host.parse_http_version" => |a| one(a, http::version),
+        "http/host.basic_auth" => |a| one(a, http::basic_auth),
+        "http/host.add_cookie" => |a| two(a, cookie::add),
+        "http/host.cross_origin_check" => |a| four(a, http::cross_origin),
+        "http/host.cipher_suites" => |a| one(a, http::cipher_suites),
+        "http/host.cipher_suite_name" => |a| one(a, http::cipher_suite_name),
+        "http/host.split_host_port" => |a| one(a, http::split_host_port),
+        "http/host.join_host_port" => |a| two(a, http::join_host_port),
+        "http/host.ws_accept_key" => |a| one(a, http::ws_accept_key),
+        "http/host.ws_valid_key?" => |a| one(a, http::ws_valid_key),
+        "http/host.ws_deflate_response" => |a| one(a, http::ws_deflate_response),
+        "http/host.encode_multipart" => |a| one(a, http::encode_multipart),
+        "http/host.file_content_disposition" => |a| two(a, http::file_disposition),
+        "http/host.detect_content_type" => |a| one(a, sniff::content_type),
+        "http/host.check_pattern" => |a| one(a, http::check_pattern),
+        "http/host.answer_redirect" => |a| five(a, http::answer_redirect),
+        "http/host.format_time" => |a| one(a, http::format_time),
+        "http/host.parse_time" => |a| one(a, http::parse_time),
+        "http/host.cookie_text" => |a| one(a, cookie::text),
+        "http/host.cookie_valid" => |a| one(a, cookie::check),
+        "http/host.parse_cookie" => |a| one(a, cookie::parse),
+        "http/host.parse_set_cookie" => |a| one(a, cookie::parse_set),
+
+        "csv/host.decode" => |a| six(a, csv::decode),
+        "csv/host.encode" => |a| three(a, csv::encode),
+
+        "xml/host.decode" => |a| two(a, xml::decode),
+        "xml/host.escape_text" => |a| one(a, xml::escape_text),
+        "xml/host.escape_attribute" => |a| one(a, xml::escape_attribute),
+        "xml/host.name?" => |a| one(a, xml::is_name),
+
+        "toml/host.check" => |a| one(a, toml::check),
+        "toml/host.build" => |a| two(a, toml::build),
+        "toml/host.quote" => |a| one(a, toml::quote),
+        "toml/host.float" => |a| one(a, toml::float),
+        "toml/host.decode" => |a| one(a, toml::decode),
+
+        "hash.digest_by" => |a| two(a, digest::digest),
+        "hash.hmac_by" => |a| three(a, digest::hmac),
+        "hash.hkdf_by" => |a| five(a, digest::hkdf),
+        "hash.hkdf_extract_by" => |a| three(a, digest::hkdf_extract),
+        "hash.hkdf_expand_by" => |a| four(a, digest::hkdf_expand),
+        "hash.pbkdf2_sha256" => |a| four(a, digest::pbkdf2_sha256),
+        "hash.equal_in_constant_time?" => |a| two(a, digest::equal_in_constant_time),
+        "checksum.crc32_update" => |a| two(a, digest::crc32),
+        "checksum.adler32_update" => |a| two(a, digest::adler32),
         _ => return None,
     };
     Some(host)
@@ -390,64 +497,34 @@ fn none<R: Outcome>(args: &[Value], answer: R) -> Result<Value, Halt> {
     }
 }
 
-fn one<'a, A, R>(args: &'a [Value], f: impl FnOnce(A) -> R) -> Result<Value, Halt>
-where
-    A: Arg<'a>,
-    R: Outcome,
-{
-    let read = || match args {
-        [a] => Some(A::read(a)?),
-        _ => None,
+/// Calls a function of so many arguments, each read as its parameter's type.
+macro_rules! call {
+    ($($name:ident($($arg:ident: $type:ident),+);)*) => {
+        $(fn $name<'a, $($type,)+ R>(
+            args: &'a [Value],
+            f: impl FnOnce($($type),+) -> R,
+        ) -> Result<Value, Halt>
+        where
+            $($type: Arg<'a>,)+
+            R: Outcome,
+        {
+            let read = || match args {
+                [$($arg),+] => Some(($($type::read($arg)?,)+)),
+                _ => None,
+            };
+            let ($($arg,)+) = read().ok_or_else(|| refused(args))?;
+            f($($arg),+).outcome()
+        })*
     };
-    f(read().ok_or_else(|| refused(args))?).outcome()
 }
 
-fn two<'a, A, B, R>(args: &'a [Value], f: impl FnOnce(A, B) -> R) -> Result<Value, Halt>
-where
-    A: Arg<'a>,
-    B: Arg<'a>,
-    R: Outcome,
-{
-    let read = || match args {
-        [a, b] => Some((A::read(a)?, B::read(b)?)),
-        _ => None,
-    };
-    let (a, b) = read().ok_or_else(|| refused(args))?;
-    f(a, b).outcome()
-}
-
-fn three<'a, A, B, C, R>(args: &'a [Value], f: impl FnOnce(A, B, C) -> R) -> Result<Value, Halt>
-where
-    A: Arg<'a>,
-    B: Arg<'a>,
-    C: Arg<'a>,
-    R: Outcome,
-{
-    let read = || match args {
-        [a, b, c] => Some((A::read(a)?, B::read(b)?, C::read(c)?)),
-        _ => None,
-    };
-    let (a, b, c) = read().ok_or_else(|| refused(args))?;
-    f(a, b, c).outcome()
-}
-
-fn four<'a, A, B, C, D, R>(
-    args: &'a [Value],
-    f: impl FnOnce(A, B, C, D) -> R,
-) -> Result<Value, Halt>
-where
-    A: Arg<'a>,
-    B: Arg<'a>,
-    C: Arg<'a>,
-    D: Arg<'a>,
-    R: Outcome,
-{
-    let read = || match args {
-        [a, b, c, d] => Some((A::read(a)?, B::read(b)?, C::read(c)?, D::read(d)?)),
-        _ => None,
-    };
-    let (a, b, c, d) = read().ok_or_else(|| refused(args))?;
-    f(a, b, c, d).outcome()
+call! {
+    one(a: A);
+    two(a: A, b: B);
+    three(a: A, b: B, c: C);
+    four(a: A, b: B, c: C, d: D);
+    five(a: A, b: B, c: C, d: D, e: E);
+    six(a: A, b: B, c: C, d: D, e: E, f_: F);
 }
 
 /// A function of `N` arguments of one type.
@@ -472,6 +549,11 @@ fn refused(args: &[Value]) -> Halt {
 fn int_from_digits(digits: Vec<&Int>, base: &Int) -> Result<Option<Int>, Fault> {
     let digits: Vec<Int> = digits.into_iter().cloned().collect();
     Int::from_digits(&digits, base)
+}
+
+/// `testing.last_or`: the last item, or `fallback` when there is none.
+fn last_or(items: Vec<&Value>, fallback: &Value) -> Value {
+    items.last().map_or(fallback, |last| last).clone()
 }
 
 /// The row of a table of ranges that holds `c`: its first code point and what

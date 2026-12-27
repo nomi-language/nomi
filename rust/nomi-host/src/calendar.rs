@@ -296,6 +296,11 @@ impl Date {
         }
     }
 
+    /// The day of the week, from 0 for Sunday. 1970 began on a Thursday.
+    pub(crate) fn day_of_week(&self) -> i64 {
+        floor_div(&(&self.days() + &Int::from(4i64)), 7).1
+    }
+
     pub(crate) fn day_of_year(&self) -> i64 {
         let first = Date {
             month: 1,
@@ -355,11 +360,15 @@ impl Time {
 
 impl Naive {
     /// The nanoseconds from 1970 to this reading of a clock at UTC.
-    fn nanos(&self) -> Int {
+    pub(crate) fn nanos(&self) -> Int {
         &(&self.date.days() * &DAY.into()) + &self.time.nanos().into()
     }
 
-    fn from_nanos(nanos: &Int) -> Naive {
+    pub(crate) fn plus_seconds(&self, seconds: i64) -> Naive {
+        Naive::from_nanos(&(&self.nanos() + &(seconds * SECOND).into()))
+    }
+
+    pub(crate) fn from_nanos(nanos: &Int) -> Naive {
         let (days, rest) = floor_div(nanos, DAY);
         Naive {
             date: Date::from_days(&days),
@@ -368,7 +377,7 @@ impl Naive {
     }
 
     /// The moment a clock `seconds` from UTC reads this.
-    fn at(&self, seconds: i64) -> Offset {
+    pub(crate) fn at(&self, seconds: i64) -> Offset {
         Offset {
             instant: &self.nanos() - &(seconds * SECOND).into(),
             seconds,

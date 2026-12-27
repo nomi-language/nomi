@@ -8,6 +8,7 @@
 use nomi_rt::{Fault, Halt};
 use nomi_text::quote::quote;
 
+use crate::text::utf8;
 use crate::value::Tried;
 
 /// What is written escaped, each kind with characters of its own that need
@@ -118,24 +119,20 @@ fn cut(s: &[u8], at: u8) -> (&[u8], Option<&[u8]>) {
     }
 }
 
-fn text(bytes: Vec<u8>) -> Result<String, Halt> {
-    String::from_utf8(bytes).map_err(|_| Halt::unsupported("a String that is not UTF-8"))
-}
-
 /// Go's `url.URL`.
 #[derive(Clone, Default)]
-struct Url {
-    scheme: Vec<u8>,
+pub(crate) struct Url {
+    pub(crate) scheme: Vec<u8>,
     opaque: Vec<u8>,
     /// The name, and the password when there is one.
     user: Option<(Vec<u8>, Option<Vec<u8>>)>,
-    host: Vec<u8>,
-    path: Vec<u8>,
+    pub(crate) host: Vec<u8>,
+    pub(crate) path: Vec<u8>,
     /// The path as it was escaped, when that is not how [`escape`] does it.
     raw_path: Vec<u8>,
     force_query: bool,
-    raw_query: Vec<u8>,
-    fragment: Vec<u8>,
+    pub(crate) raw_query: Vec<u8>,
+    pub(crate) fragment: Vec<u8>,
     raw_fragment: Vec<u8>,
     omit_host: bool,
 }
@@ -188,12 +185,12 @@ impl Url {
             self.raw_fragment,
             flag(self.omit_host),
         ];
-        parts.into_iter().map(text).collect()
+        parts.into_iter().map(utf8).collect()
     }
 
     /// Reads a URL. A `request`'s is absolute or begins with `/`, and has no
     /// fragment.
-    fn parse(s: &[u8], request: bool) -> Result<Url, String> {
+    pub(crate) fn parse(s: &[u8], request: bool) -> Result<Url, String> {
         let (s, fragment) = if request { (s, None) } else { cut(s, b'#') };
         let mut url = Url::parse_reference(s, request)?;
         if let Some(fragment) = fragment {
@@ -275,7 +272,7 @@ impl Url {
         Ok(())
     }
 
-    fn escaped_path(&self) -> Vec<u8> {
+    pub(crate) fn escaped_path(&self) -> Vec<u8> {
         let escaped = still_escapes(&self.raw_path, &self.path, Within::Path);
         // A path that is only a star is a request to a server as a whole.
         escaped.unwrap_or_else(|| match &self.path[..] {
@@ -547,7 +544,7 @@ fn check_address(s: &[u8]) -> Result<(), String> {
 /// Why a text is no address, and from where on.
 type Wrong<'a> = (&'static str, &'a [u8]);
 
-fn check_ipv4(s: &[u8]) -> Result<(), Wrong<'_>> {
+pub(crate) fn check_ipv4(s: &[u8]) -> Result<(), Wrong<'_>> {
     let (mut value, mut digits, mut dots) = (0, 0, 0);
     for (i, &b) in s.iter().enumerate() {
         match b {
@@ -696,15 +693,15 @@ fn resolve_path(base: &[u8], reference: &[u8]) -> Vec<u8> {
 // The host functions.
 
 pub(crate) fn escape_query(s: &str) -> Result<String, Halt> {
-    text(escape(s.as_bytes(), Within::Query))
+    utf8(escape(s.as_bytes(), Within::Query))
 }
 
 pub(crate) fn escape_segment(s: &str) -> Result<String, Halt> {
-    text(escape(s.as_bytes(), Within::Segment))
+    utf8(escape(s.as_bytes(), Within::Segment))
 }
 
 pub(crate) fn escape_fragment(s: &str) -> Result<String, Halt> {
-    text(escape(s.as_bytes(), Within::Fragment))
+    utf8(escape(s.as_bytes(), Within::Fragment))
 }
 
 pub(crate) fn unescape_query(s: &str) -> Tried<String, String> {
@@ -734,7 +731,7 @@ pub(crate) fn parse(s: &str, request: bool) -> Result<Tried<Vec<String>, String>
 }
 
 pub(crate) fn format(parts: Vec<&str>) -> Result<String, Halt> {
-    text(Url::of(parts)?.format())
+    utf8(Url::of(parts)?.format())
 }
 
 /// The URL as text, with `xxxxx` for its password.
@@ -743,27 +740,27 @@ pub(crate) fn redacted(parts: Vec<&str>) -> Result<String, Halt> {
     if let Some((_, Some(password))) = &mut url.user {
         *password = b"xxxxx".into();
     }
-    text(url.format())
+    utf8(url.format())
 }
 
 pub(crate) fn escaped_path(parts: Vec<&str>) -> Result<String, Halt> {
-    text(Url::of(parts)?.escaped_path())
+    utf8(Url::of(parts)?.escaped_path())
 }
 
 pub(crate) fn escaped_fragment(parts: Vec<&str>) -> Result<String, Halt> {
-    text(Url::of(parts)?.escaped_fragment())
+    utf8(Url::of(parts)?.escaped_fragment())
 }
 
 pub(crate) fn request_uri(parts: Vec<&str>) -> Result<String, Halt> {
-    text(Url::of(parts)?.request_uri())
+    utf8(Url::of(parts)?.request_uri())
 }
 
 pub(crate) fn hostname(parts: Vec<&str>) -> Result<String, Halt> {
-    text(Url::of(parts)?.host_and_port().0.into())
+    utf8(Url::of(parts)?.host_and_port().0.into())
 }
 
 pub(crate) fn port(parts: Vec<&str>) -> Result<String, Halt> {
-    text(Url::of(parts)?.host_and_port().1.into())
+    utf8(Url::of(parts)?.host_and_port().1.into())
 }
 
 pub(crate) fn resolve(base: Vec<&str>, reference: Vec<&str>) -> Result<Vec<String>, Halt> {
@@ -800,7 +797,7 @@ fn read_query(query: &str) -> (Vec<Vec<u8>>, Option<String>) {
 
 /// The keys and values of a query, each key before its value.
 pub(crate) fn query_pairs(query: &str) -> Result<Vec<String>, Halt> {
-    read_query(query).0.into_iter().map(text).collect()
+    read_query(query).0.into_iter().map(utf8).collect()
 }
 
 /// The first thing wrong with a query, or "".
@@ -818,7 +815,7 @@ pub(crate) fn query_encode(pairs: Vec<&str>) -> Result<String, Halt> {
         out.push(b'=');
         out.extend(escape(pair[1].as_bytes(), Within::Query));
     }
-    text(out)
+    utf8(out)
 }
 
 #[cfg(test)]
