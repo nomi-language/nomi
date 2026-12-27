@@ -3,13 +3,14 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use nomi_rt::{Handle, Record, Shared, Str, Value};
+use nomi_rt::{Halt, Handle, Record, Shared, Str, Value};
 
 use crate::frame::{Deferred, WalkId};
 use crate::once::Cell;
 use crate::output::Output;
 use crate::program::Program;
-use crate::task::ProgramScope;
+use crate::schedule::{Clock, Scheduler};
+use crate::task::{Run, TaskScope, Wait, WaitId};
 
 pub(crate) struct World<'p> {
     pub(crate) program: &'p Program,
@@ -25,8 +26,9 @@ pub(crate) struct World<'p> {
     embedded: Mutex<Vec<EmbeddedFile>>,
     /// How many walks have started.
     walks: AtomicU64,
-    /// The scope the program's tasks run on.
-    pub(crate) scope: Value,
+    /// The scope the program's tasks run on, until it is over.
+    scope: Mutex<Shared<TaskScope>>,
+    pub(crate) scheduler: Mutex<Scheduler>,
 }
 
 /// One file of an `embed`, as the program was compiled with it.
@@ -54,7 +56,8 @@ impl<'p> World<'p> {
             boot_cleanup: Mutex::default(),
             embedded: Mutex::default(),
             walks: AtomicU64::new(0),
-            scope: Value::Handle(Handle::new(Shared::new(ProgramScope))),
+            scope: Mutex::new(Shared::new(TaskScope::program())),
+            scheduler: Mutex::default(),
         }
     }
 
@@ -72,6 +75,80 @@ impl<'p> World<'p> {
 
     pub(crate) fn boot_cleanup(&self) -> MutexGuard<'_, Vec<Deferred>> {
         locked(&self.boot_cleanup)
+    }
+
+    pub(crate) fn scope(&self) -> Shared<TaskScope> {
+        locked(&self.scope).clone()
+    }
+
+    /// The program's scope as a value.
+    pub(crate) fn scope_value(&self) -> Value {
+        Value::Handle(Handle::new(self.scope()))
+    }
+
+    /// Gives up every task there is, for the next program or test to start
+    /// with none.
+    pub(crate) fn abandon_tasks(&self) {
+        let tasks = locked(&self.scheduler).clear();
+        drop(tasks);
+        for binding in &self.bindings {
+            binding.abandon();
+        }
+        *locked(&self.scope) = Shared::new(TaskScope::program());
+    }
+
+    /// Reports the failure of work that nothing waits for (`ReportFailure` in
+    /// rt/programscope.go). No capture takes it.
+    pub(crate) fn report(&self, what: &str, panicked: bool, message: &str) {
+        let how = if panicked { "panicked" } else { "trapped" };
+        let text = format!("nomi: {what} {how}: {message}\n");
+        self.output().stderr.push_str(&text);
+    }
+
+    pub(crate) fn set_clock(&self, clock: Clock) {
+        locked(&self.scheduler).set_clock(clock);
+    }
+
+    /// The program's time, in nanoseconds.
+    pub(crate) fn now(&self) -> u64 {
+        locked(&self.scheduler).now()
+    }
+
+    pub(crate) fn number_task(&self) -> u64 {
+        locked(&self.scheduler).number()
+    }
+
+    /// Queues a run behind those that can go on.
+    pub(crate) fn queue(&self, run: Box<Run>) {
+        locked(&self.scheduler).queue(run);
+    }
+
+    /// Puts a run into what it waits for.
+    pub(crate) fn park(&self, run: Box<Run>, wait: Wait) {
+        let event = wait.event.clone();
+        let stop = wait.stop.clone();
+        let id = locked(&self.scheduler).park(run, wait);
+        // One that has happened meanwhile wakes nothing by itself.
+        if !event.is_none_or(|event| event.list(id)) {
+            self.wake(id, Ok(Value::Bool(true)));
+        }
+        if !stop.is_none_or(|token| token.canceled.list(id)) {
+            self.wake(id, Err(Halt::Canceled));
+        }
+    }
+
+    /// Ends a wait, unless something else has.
+    pub(crate) fn wake(&self, id: WaitId, with: Result<Value, Halt>) {
+        let Some((run, wait)) = locked(&self.scheduler).unpark(id, with) else {
+            return;
+        };
+        if let Some(event) = &wait.event {
+            event.unlist(id);
+        }
+        if let Some(token) = &wait.stop {
+            token.canceled.unlist(id);
+        }
+        self.queue(run);
     }
 
     /// A name no other walk of the run has.

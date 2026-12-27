@@ -7,7 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use nomi_vm::{Outcome, Record};
+use nomi_vm::{Clock, Outcome, Record};
 
 /// More steps than any record takes.
 const STEPS: u64 = 500_000_000;
@@ -116,7 +116,7 @@ fn records_under(root: &Path) -> Vec<Record> {
 }
 
 fn judge(record: &Record) -> Verdict {
-    let run = record.run(STEPS).unwrap();
+    let run = record.run(STEPS, Clock::Virtual).unwrap();
     let status = match run.outcome {
         Outcome::Exited(status) => status,
         Outcome::Unsupported(what) => return Verdict::Unsupported(what),

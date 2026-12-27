@@ -10,12 +10,12 @@
 //! walk answers when it is over, and until then gives the operation each
 //! element with its own frames ([`Native::element`]).
 
-use nomi_rt::{Fault, Halt, Step, Value};
+use nomi_rt::{Halt, Shared, Step, Value};
 
 use crate::frame::Paused;
 use crate::program::Program;
-use crate::scope::Callee;
-use crate::task::Own;
+use crate::scope::{Callee, Runs};
+use crate::task::{Own, Request, Task};
 use crate::world::World;
 
 /// What an operation comes to: its answer, or a function to run first.
@@ -28,10 +28,10 @@ pub(crate) trait Native: Send {
     /// for answered.
     fn resume(&mut self, cx: &mut Cx<'_>, answer: Option<Value>) -> Result<Next, Halt>;
 
-    /// Goes on after the function it waits for failed, which most operations
-    /// do by failing with it.
-    fn fail(&mut self, _cx: &mut Cx<'_>, fault: Fault) -> Result<Next, Halt> {
-        Err(Halt::Fault(fault))
+    /// Goes on after what it waits for failed with a fault or was canceled,
+    /// which most operations do by failing with it.
+    fn fail(&mut self, _cx: &mut Cx<'_>, halt: Halt) -> Result<Next, Halt> {
+        Err(halt)
     }
 
     /// Takes an element from the walk it waits for. The walk goes on when the
@@ -50,6 +50,7 @@ pub(crate) trait Native: Send {
 pub(crate) struct Cx<'a> {
     pub(crate) program: &'a Program,
     pub(crate) world: &'a World<'a>,
+    pub(crate) task: &'a Shared<Task>,
     pub(crate) own: &'a mut Own,
 }
 
@@ -58,6 +59,15 @@ pub(crate) enum Answer {
     Value(Value),
     /// The operation waits for this function's answer.
     Wait(Box<dyn Native>, Callee, Vec<Value>),
+    /// What the machine says to this.
+    Ask(Request),
+}
+
+impl Request {
+    /// Asks it for an operation, which goes on with what the machine says.
+    pub(crate) fn ask(self) -> Next {
+        Step::Call(Runs::Ask(Box::new(self)).into(), Vec::new())
+    }
 }
 
 impl Cx<'_> {

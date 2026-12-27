@@ -3,6 +3,7 @@
 use nomi_image::*;
 use nomi_rt::Halt;
 
+use crate::intrinsics::BLOCK_END;
 use crate::program::Program;
 use crate::schedule::{MainLine, Stop};
 
@@ -407,14 +408,37 @@ impl Body<'_> {
 
     /// Registers a call that runs when the function ends.
     pub(crate) fn defer(&mut self, id: i64, on_error: bool, callee: SymbolId, args: &[Temp]) {
+        self.defers(id, on_error, callee, args, false);
+    }
+
+    fn defers(&mut self, id: i64, on_error: bool, to: SymbolId, args: &[Temp], crosses: bool) {
         self.emit(|pos, _| {
+            let call = Call {
+                crosses,
+                ..direct(pos, Temp::NONE, to, args)
+            };
             Instr::Defer(Defer {
                 pos,
                 id,
                 on_error,
-                call: direct(pos, Temp::NONE, callee, args),
+                call,
             })
         });
+    }
+
+    /// Opens a `concurrent` block, which [`Body::run_defer`] ends, and answers
+    /// its scope.
+    pub(crate) fn block(&mut self, id: i64) -> Temp {
+        let block = self.intrinsic("concurrent", &[]);
+        let end = self.build.symbol(BLOCK_END);
+        self.defers(id, false, end, &[block], true);
+        self.intrinsic("concurrent.scope", &[block])
+    }
+
+    /// A `Duration` of so many nanoseconds.
+    pub(crate) fn duration(&mut self, nanoseconds: Temp) -> Temp {
+        let ty = self.build.symbol("duration.Duration");
+        self.structure(ty, &["nanoseconds"], &[nanoseconds])
     }
 
     /// Ends the scope of the last `defer`.
@@ -754,6 +778,21 @@ impl Body<'_> {
                 impls: impls.into(),
             })
         })
+    }
+
+    /// Prints a value's Debug.
+    pub(crate) fn show_debug(&mut self, value: Temp) {
+        let text = self.emit(|pos, dst| {
+            Instr::Render(Render {
+                pos,
+                dst,
+                src: value,
+                kind: RenderKind::Debug,
+                erased: true,
+                impls: List::NIL,
+            })
+        });
+        self.intrinsic("io.print", &[text]);
     }
 
     /// Prints a value's Display.

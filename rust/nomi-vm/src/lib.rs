@@ -60,13 +60,40 @@
 //! to its end, and a fault leaves through each walk that waits, so what they
 //! deferred runs.
 //!
+//! # Tasks
+//!
+//! What runs is a `Run` (`task.rs`): a stack of frames and what its native
+//! code holds beside them, all owned and `Send`. What every run of a program
+//! shares is the `World` (`world.rs`). A `Task` is what a program's handle is
+//! of: its token, and how it ended.
+//!
+//! One worker (`schedule.rs`) takes the run at the head of a queue and goes on
+//! with it for a slice of steps. A native operation waits by asking for it
+//! (`Request` in `task.rs`), as it asks for a call. The run then leaves its
+//! worker and stands in the scheduler under a number, which the event, the
+//! time and the token that can end the wait each hold. The first of them to
+//! come queues the run again. When every run waits and no time is left to
+//! wait for, the main line fails with a report of what each waits for.
+//!
+//! A `concurrent` block and the program each have a `TaskScope`. The end of a
+//! block is a deferred call (`concurrency.rs`), which waits for the tasks
+//! whose handles are discarded, cancels the others and fails with the first
+//! failure that nothing read. The program's scope is drained after `main` and
+//! before what the boot deferred.
+//!
+//! A cancel marks a token and those under it, and ends their waits. A task
+//! looks at its token when it calls a function, jumps back or has walked many
+//! elements without a call, and leaves its frames with `Halt::Canceled`,
+//! which runs what they deferred. A deferred call that starts after the cancel
+//! is shielded from it and runs whole.
+//!
 //! # Tests
 //!
-//! `suite.rs` runs each test on a machine of its own: its group's boot, its
-//! body with the app that the boot answered, then what the boot deferred. It
-//! gives what came of them to `nomi-report`, which owns the report's text.
-//! When one test meets something the engine does not implement, the whole run
-//! is unsupported and there is no report.
+//! `suite.rs` runs each test on a main line of its own: its group's boot, its
+//! body with the app that the boot answered, the drain of its scope, then what
+//! the boot deferred. It gives what came of them to `nomi-report`, which owns
+//! the report's text. When one test meets something the engine does not
+//! implement, the whole run is unsupported and there is no report.
 //!
 //! An assertion (`assertion.rs`) takes the rows that the instructions before
 //! it recorded, and reads the function's graph for what a String's diff
@@ -86,7 +113,7 @@
 //! A program's fault unwinds the frames, and each one it leaves may place it
 //! at a line ([`nomi_rt::Fault`]) and runs what it deferred. An instruction,
 //! construction, intrinsic or host function that is not implemented stops the
-//! run with [`Outcome::Unsupported`] when it is reached, and never before. An
+//! run, whichever task reaches it, with [`Outcome::Unsupported`] when it is reached, and never before. An
 //! image the compiler does not make stops it with [`Outcome::MachineError`].
 //!
 //! # Holding it to the Go engine
@@ -100,6 +127,7 @@ mod assertion;
 mod capture;
 mod collections;
 mod compare;
+mod concurrency;
 mod control;
 mod failure;
 mod frame;
@@ -138,4 +166,5 @@ pub use output::Output;
 pub use program::Program;
 pub use record::Record;
 pub use run::{run, Outcome, Ran};
+pub use schedule::Clock;
 pub use suite::{run_tests, Unit};

@@ -1,17 +1,184 @@
-//! Who runs next. One worker takes a run, goes on with it for a slice of
-//! steps, and hears why it stopped.
+//! Who runs next. One worker takes the run at the head of the queue, goes on
+//! with it for a slice of steps, and hears why it stopped.
+//!
+//! A run that waits is not in the queue. The scheduler holds it by a number,
+//! and what it waits for holds the number: an event, the token that cancels
+//! it, the timers. The first of them to come takes the run back to the end of
+//! the queue, and the others find nothing under the number.
+//!
+//! So tasks take turns in the order they started and were woken. A program
+//! must not rely on that, and the Go engine gives it no order at all.
+//!
+//! When nothing is queued, time passes until the next timer. With no timer
+//! either, every task waits for another, and the main line is told so
+//! (rt/deadlock.go).
 
-use nomi_image::FuncId;
-use nomi_rt::{Halt, Value};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use nomi_image::{FuncId, Pos};
+use nomi_rt::{Fault, Halt, Shared, Value};
 
 use crate::frame::Ready;
 use crate::machine::Stopped;
+use crate::native::{Cx, Native, Next};
 use crate::program::Program;
-use crate::task::{Own, Run};
-use crate::world::World;
+use crate::task::{Due, Ended, Own, Run, Task, TaskScope, Wait, WaitId, What, Who};
+use crate::world::{locked, World};
 
 /// How many steps a run takes before the next one has its turn.
-const SLICE: u64 = 10_000;
+const SLICE: u64 = 1_000;
+
+/// How long a program that is over lets its tasks go on, and how long the
+/// canceled ones then have to end (rt/programscope.go).
+const SHUTDOWN: u64 = 5_000_000_000;
+const UNWINDING: u64 = 1_000_000_000;
+
+/// The clock a program runs by.
+#[derive(Clone, Copy, Debug)]
+pub enum Clock {
+    /// The machine's.
+    Real,
+    /// One that stands still while anything can run, and then goes straight
+    /// to the time that something waits for.
+    Virtual,
+}
+
+#[derive(Default)]
+pub(crate) struct Scheduler {
+    ready: VecDeque<Box<Run>>,
+    parked: BTreeMap<WaitId, (Box<Run>, Wait)>,
+    /// When a wait is over.
+    timers: BTreeSet<(u64, WaitId)>,
+    waits: WaitId,
+    tasks: u64,
+    time: Time,
+}
+
+enum Time {
+    Real(Instant),
+    /// Nanoseconds since the start.
+    Virtual(u64),
+}
+
+impl Default for Time {
+    fn default() -> Time {
+        Time::Virtual(0)
+    }
+}
+
+impl Scheduler {
+    pub(crate) fn set_clock(&mut self, clock: Clock) {
+        self.time = match clock {
+            Clock::Real => Time::Real(Instant::now()),
+            Clock::Virtual => Time::Virtual(0),
+        };
+    }
+
+    pub(crate) fn now(&self) -> u64 {
+        match self.time {
+            Time::Real(start) => u64::try_from(start.elapsed().as_nanos()).unwrap_or(u64::MAX),
+            Time::Virtual(now) => now,
+        }
+    }
+
+    /// The number of the next task to start.
+    pub(crate) fn number(&mut self) -> u64 {
+        self.tasks += 1;
+        self.tasks
+    }
+
+    pub(crate) fn queue(&mut self, run: Box<Run>) {
+        self.ready.push_back(run);
+    }
+
+    pub(crate) fn park(&mut self, run: Box<Run>, wait: Wait) -> WaitId {
+        self.waits += 1;
+        if let Some(until) = wait.until {
+            self.timers.insert((until, self.waits));
+        }
+        self.parked.insert(self.waits, (run, wait));
+        self.waits
+    }
+
+    pub(crate) fn unpark(
+        &mut self,
+        id: WaitId,
+        with: Result<Value, Halt>,
+    ) -> Option<(Box<Run>, Wait)> {
+        let (mut run, wait) = self.parked.remove(&id)?;
+        if let Some(until) = wait.until {
+            self.timers.remove(&(until, id));
+        }
+        run.due = Due::Woken(with);
+        Some((run, wait))
+    }
+
+    /// Forgets every run, and answers them for the caller to free.
+    pub(crate) fn clear(&mut self) -> impl Sized {
+        self.timers.clear();
+        (
+            std::mem::take(&mut self.ready),
+            std::mem::take(&mut self.parked),
+        )
+    }
+
+    /// The next wait whose time has come. Virtual time passes when nothing
+    /// is queued.
+    fn over(&mut self) -> Option<WaitId> {
+        let &(until, id) = self.timers.first()?;
+        if let (Time::Virtual(now), true) = (&mut self.time, self.ready.is_empty()) {
+            *now = until.max(*now);
+        }
+        (until <= self.now()).then_some(id)
+    }
+
+    /// How long until something can run, when nothing is queued.
+    fn until_next(&self) -> Option<Duration> {
+        let &(until, _) = self.timers.first()?;
+        Some(Duration::from_nanos(until.saturating_sub(self.now())))
+    }
+
+    /// What each task waits for, when they all wait for each other
+    /// (`reportLocked` in rt/deadlock.go).
+    fn deadlock(&self, program: &Program) -> String {
+        let mut waits: Vec<_> = self.parked.values().collect();
+        waits.sort_by_key(|(run, _)| run.task.id);
+        let mut report = "every task is waiting, so none can run again:".to_owned();
+        for (run, wait) in waits {
+            let who = match run.task.who {
+                Who::Main(name) => name.to_owned(),
+                Who::Spawned { at, background } => {
+                    let kind = if background {
+                        "background task"
+                    } else {
+                        "task"
+                    };
+                    format!("the {kind} spawned at {}", place(program, at))
+                }
+            };
+            let line = format!("\n  {who} {}", wait.what.text());
+            report.push_str(&line);
+            // A flush says no more in the Go engine either.
+            if !matches!(wait.what, What::Flush) {
+                report.push_str(&format!(" at {}", place(program, wait.at)));
+            }
+        }
+        report
+    }
+}
+
+/// A place as a message names it: the file, from the working directory when it
+/// is in there, and the line (`DisplayPath` in rt/trap.go).
+pub(crate) fn place(program: &Program, at: Pos) -> String {
+    let file = &**program.str(at.file);
+    let below = std::env::current_dir().ok().and_then(|dir| {
+        let path = std::path::Path::new(file).strip_prefix(dir).ok()?;
+        path.to_str().map(str::to_owned)
+    });
+    format!("{}:{}", below.as_deref().unwrap_or(file), at.line)
+}
 
 /// Why a call did not answer.
 #[derive(Debug, PartialEq, Eq)]
@@ -22,22 +189,36 @@ pub(crate) enum Stop {
 }
 
 /// One run of a program: the calls its start and its end are made of, one
-/// after another, over the world they share.
+/// after another, and the tasks they start.
 pub(crate) struct MainLine<'p> {
     pub(crate) world: World<'p>,
     /// What each call takes up from the one before it.
     pub(crate) own: Own,
-    /// How many steps every run of the program together may still take.
+    task: Shared<Task>,
+    /// How many steps the program's tasks may still take together.
     steps_left: u64,
 }
 
+fn main_task(name: &'static str) -> Shared<Task> {
+    Shared::new(Task::new(0, Who::Main(name), Shared::default()))
+}
+
 impl<'p> MainLine<'p> {
+    /// A run by a virtual clock.
     pub(crate) fn new(program: &'p Program, steps: u64) -> MainLine<'p> {
         MainLine {
             world: World::new(program),
             own: Own::default(),
+            task: main_task("main"),
             steps_left: steps,
         }
+    }
+
+    /// Starts a test, which its own report of a deadlock calls `name`.
+    pub(crate) fn start_test(&mut self, name: &'static str, clock: Clock) {
+        self.world.abandon_tasks();
+        self.world.set_clock(clock);
+        self.task = main_task(name);
     }
 
     /// Runs a function to its answer.
@@ -45,23 +226,139 @@ impl<'p> MainLine<'p> {
         self.finish(Ready::Nomi(func.into(), args))
     }
 
-    /// Runs a call to its answer.
+    /// Runs a call to its answer, and meanwhile every task that can run.
     pub(crate) fn finish(&mut self, call: Ready) -> Result<Value, Stop> {
-        let mut run = Run::new(std::mem::take(&mut self.own), call);
-        let ended = loop {
-            let quota = SLICE.min(self.steps_left);
-            let (stopped, taken) = run.slice(&self.world, quota);
+        let world = &self.world;
+        world.queue(Box::new(Run {
+            task: self.task.clone(),
+            member_of: None,
+            stack: Default::default(),
+            own: std::mem::take(&mut self.own),
+            due: Due::Start(call),
+        }));
+        loop {
+            let Some(mut run) = next(world) else {
+                let what = "the main line is neither queued nor waits";
+                return Err(Stop::Halt(Halt::malformed(what)));
+            };
+            if self.steps_left == 0 {
+                return Err(Stop::OverBudget);
+            }
+            let (stopped, taken) = run.slice(world, SLICE.min(self.steps_left));
             self.steps_left -= taken;
-            match stopped {
-                Stopped::Finished(value) => break Ok(value),
-                Stopped::Faulted(halt) => break Err(Stop::Halt(halt)),
-                Stopped::Quota if self.steps_left == 0 => return Err(Stop::OverBudget),
-                Stopped::Quota => {}
+            let ended = match stopped {
+                Stopped::Quota(due) => {
+                    run.due = due;
+                    world.queue(run);
+                    continue;
+                }
+                Stopped::Parked(wait) => {
+                    world.park(run, wait);
+                    continue;
+                }
+                Stopped::Ended(ended) => ended,
+            };
+            #[cfg(test)]
+            assert_eq!(run.stack.len(), 0, "frames are left");
+            if let Err(halt @ (Halt::Unsupported(_) | Halt::Malformed(_))) = ended {
+                return Err(Stop::Halt(halt));
+            }
+            let Some(scope) = run.member_of else {
+                self.own = run.own;
+                return ended.map_err(|halt| {
+                    Stop::Halt(match halt {
+                        // Nothing cancels a main line (`raiseCanceled` in
+                        // rt/concurrent.go).
+                        Halt::Canceled => Halt::Fault(Fault::new(
+                            "concurrent: cancellation reached a frame with no task to unwind",
+                        )),
+                        halt => halt,
+                    })
+                });
+            };
+            let ended = match ended {
+                Ok(value) => Ended::Completed(value),
+                Err(Halt::Fault(fault)) => Ended::Failed(fault.to_string()),
+                Err(_) => Ended::Canceled,
+            };
+            scope.end(world, &run.task, ended);
+        }
+    }
+
+    /// Shuts the program's scope down: its tasks may go on for a while, and
+    /// are canceled then (`DrainProgram` in rt/programscope.go). One that has
+    /// not ended even so never runs again.
+    pub(crate) fn drain(&mut self) -> Result<(), Stop> {
+        let scope = self.world.scope();
+        let drain: crate::intrinsics::Intrinsic = Arc::new(move |cx, _, _| {
+            cx.start(Drain {
+                scope: scope.clone(),
+                until: None,
+            })
+        });
+        self.finish(Ready::Native(drain, Pos::default(), Vec::new()))?;
+        self.world.abandon_tasks();
+        Ok(())
+    }
+}
+
+/// The next run to go on. There is one while the main line is queued or
+/// waits, since it is told when nothing can end its wait.
+fn next(world: &World<'_>) -> Option<Box<Run>> {
+    loop {
+        let mut scheduler = locked(&world.scheduler);
+        if let Some(id) = scheduler.over() {
+            drop(scheduler);
+            world.wake(id, Ok(Value::Bool(false)));
+            continue;
+        }
+        if let Some(run) = scheduler.ready.pop_front() {
+            return Some(run);
+        }
+        if let Some(rest) = scheduler.until_next() {
+            drop(scheduler);
+            std::thread::sleep(rest);
+            continue;
+        }
+        let report = scheduler.deadlock(world.program);
+        let mut parked = scheduler.parked.iter();
+        let main = parked.find(|(_, (run, _))| run.task.is_main());
+        let main = main.map(|(&id, _)| id);
+        drop(scheduler);
+        world.wake(main?, Err(Halt::Fault(Fault::new(report))));
+    }
+}
+
+/// The end of a program's scope in progress.
+struct Drain {
+    scope: Shared<TaskScope>,
+    /// When its tasks are canceled, and then when they are given up.
+    until: Option<u64>,
+}
+
+impl Native for Drain {
+    fn resume(&mut self, cx: &mut Cx<'_>, _: Option<Value>) -> Result<Next, Halt> {
+        let now = cx.world.now();
+        if self.until.is_none() {
+            if let Some(draining) = self.scope.draining() {
+                draining.happen(cx.world);
+            }
+        }
+        let Some(idle) = self.scope.idle() else {
+            return Ok(Next::Done(Value::Unit));
+        };
+        let until = match self.until {
+            None => now.saturating_add(SHUTDOWN),
+            Some(until) if now < until => until,
+            Some(_) if self.scope.token.is_canceled() => return Ok(Next::Done(Value::Unit)),
+            Some(_) => {
+                self.scope.token.cancel(cx.world);
+                now.saturating_add(UNWINDING)
             }
         };
-        #[cfg(test)]
-        assert_eq!(run.stack.len(), 0, "frames are left");
-        self.own = run.own;
-        ended
+        self.until = Some(until);
+        let mut wait = Wait::of(idle, What::Flush, Pos::default());
+        wait.until = Some(until);
+        Ok(wait.ask())
     }
 }

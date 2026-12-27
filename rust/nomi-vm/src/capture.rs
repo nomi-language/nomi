@@ -9,7 +9,7 @@
 
 use std::sync::{Mutex, MutexGuard};
 
-use nomi_rt::{Fault, Halt, Shared, Step, Value};
+use nomi_rt::{Halt, Shared, Step, Value};
 
 use crate::function::ask;
 use crate::native::{Answer, Cx, Native, Next};
@@ -340,11 +340,11 @@ impl Native for Capturing {
     }
 
     /// What `run` printed before it failed goes with the capture.
-    fn fail(&mut self, cx: &mut Cx<'_>, fault: Fault) -> Result<Next, Halt> {
+    fn fail(&mut self, cx: &mut Cx<'_>, halt: Halt) -> Result<Next, Halt> {
         if let Phase::Running(capture) = &self.phase {
             cx.own.captures.close(capture);
         }
-        Err(Halt::Fault(fault))
+        Err(halt)
     }
 }
 

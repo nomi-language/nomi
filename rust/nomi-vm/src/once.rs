@@ -3,30 +3,43 @@
 
 use std::sync::{Mutex, OnceLock};
 
-use nomi_rt::{Fault, Halt, Step, Value};
+use nomi_image::Pos;
+use nomi_rt::{Fault, Halt, Shared, Step, Value};
 
 use crate::native::{Cx, Native, Next};
 use crate::scope::{Callee, Runs, Scope, Within};
+use crate::task::{Event, Wait, What};
 use crate::world::locked;
 
 /// One binding.
 #[derive(Default)]
 pub(crate) struct Cell {
     value: OnceLock<Value>,
-    /// Some run computes it.
-    forced: Mutex<bool>,
+    /// Happens when the task that computes it is done, with a value or
+    /// without.
+    forced: Mutex<Option<Shared<Event>>>,
+}
+
+impl Cell {
+    /// The task that computes it is no more.
+    pub(crate) fn abandon(&self) {
+        *locked(&self.forced) = None;
+    }
 }
 
 /// Reads a binding.
 pub(crate) struct Read {
     /// Its place among the program's.
     pub(crate) binding: usize,
+    pub(crate) at: Pos,
+    /// This read computes it, and then this happens.
+    pub(crate) forces: Option<Shared<Event>>,
 }
 
 impl Native for Read {
     fn resume(&mut self, cx: &mut Cx<'_>, answer: Option<Value>) -> Result<Next, Halt> {
         let cell = &cx.world.bindings[self.binding];
-        if let Some(value) = answer {
+        if let (Some(value), true) = (answer, self.forces.is_some()) {
             // Nothing else computes it, so this is its first value.
             let value = cell.value.get_or_init(|| value).clone();
             self.end(cx);
@@ -43,9 +56,16 @@ impl Native for Read {
             let text = format!("cyclic 'once' binding: '{name}' depends on itself");
             return Err(Halt::Fault(Fault::new(text)));
         }
-        if std::mem::replace(&mut *locked(&cell.forced), true) {
-            return Err(Halt::unsupported("a binding another task computes"));
+        let done = Shared::<Event>::default();
+        let mut forced = locked(&cell.forced);
+        if let Some(done) = &*forced {
+            // Another task computes it. No cancel ends this wait, as in the
+            // Go engine.
+            return Ok(Wait::of(done.clone(), What::Once, self.at).ask());
         }
+        *forced = Some(done.clone());
+        drop(forced);
+        self.forces = Some(done);
         cx.own.forcing.push(self.binding);
         // Its value is every reader's, so it has the app fields the boot
         // answered, whatever a test replaced at this read.
@@ -58,17 +78,20 @@ impl Native for Read {
     }
 
     /// A failed initializer leaves no value, so the next read runs it again.
-    fn fail(&mut self, cx: &mut Cx<'_>, fault: Fault) -> Result<Next, Halt> {
+    fn fail(&mut self, cx: &mut Cx<'_>, halt: Halt) -> Result<Next, Halt> {
         self.end(cx);
-        Err(Halt::Fault(fault))
+        Err(halt)
     }
 }
 
 impl Read {
-    /// The initializer is over, with a value or without.
-    fn end(&self, cx: &mut Cx<'_>) {
-        cx.own.forcing.pop();
-        *locked(&cx.world.bindings[self.binding].forced) = false;
+    /// The initializer is over, with a value or without, if this read ran it.
+    fn end(&mut self, cx: &mut Cx<'_>) {
+        if let Some(done) = self.forces.take() {
+            cx.own.forcing.pop();
+            cx.world.bindings[self.binding].abandon();
+            done.happen(cx.world);
+        }
     }
 }
 

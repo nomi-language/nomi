@@ -10,7 +10,7 @@ use crate::failure;
 use crate::output::Output;
 use crate::parts::whole_payload;
 use crate::program::{Failure, Program};
-use crate::schedule::{MainLine, Stop};
+use crate::schedule::{Clock, MainLine, Stop};
 
 /// One finished run.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -33,10 +33,11 @@ pub enum Outcome {
     OverBudget,
 }
 
-/// Runs a program for at most `steps` instructions: its boot, its `main`, and
-/// then what the boot deferred.
-pub fn run(program: &Program, steps: u64) -> Ran {
+/// Runs a program for at most `steps` instructions: its boot, its `main`, the
+/// end of its tasks, and then what the boot deferred.
+pub fn run(program: &Program, steps: u64, clock: Clock) -> Ran {
     let mut line = MainLine::new(program, steps);
+    line.world.set_clock(clock);
     let outcome = match run_main(program, &mut line) {
         Ok(ending) => {
             line.world.output().stderr.push_str(&ending.report);
@@ -55,6 +56,7 @@ pub(crate) fn ended(stop: Stop) -> Outcome {
         Stop::Halt(Halt::Unsupported(what)) => Outcome::Unsupported(what),
         Stop::Halt(Halt::Malformed(what)) => Outcome::MachineError(what),
         Stop::Halt(Halt::Fault(fault)) => Outcome::MachineError(fault.to_string()),
+        Stop::Halt(Halt::Canceled) => Outcome::MachineError("a canceled main line".to_owned()),
     }
 }
 
@@ -78,10 +80,12 @@ impl Ending {
     }
 }
 
-/// Runs a program's boot, its `main` and what the boot deferred. A program
+/// Runs a program's boot and its `main`, shuts its scope down, and runs what
+/// the boot deferred (`entry` in internal/vm/main.go). A program
 /// that stopped where the engine cannot go on runs none of that.
 pub(crate) fn run_main(program: &Program, line: &mut MainLine<'_>) -> Result<Ending, Stop> {
     let mut ending = main_run(program, line)?;
+    line.drain()?;
     if let Some(failures) = clean_up(line)? {
         match &mut ending {
             ending if ending.own => {}
@@ -179,7 +183,7 @@ fn startup(line: &MainLine<'_>) -> Result<Value, Halt> {
         };
     }
     let args = Value::List(List::EMPTY);
-    let scope = line.world.scope.clone();
+    let scope = line.world.scope_value();
     Ok(line.world.program.prelude.startup(env, args, scope))
 }
 
@@ -238,7 +242,7 @@ pub(crate) fn clean_up(line: &mut MainLine<'_>) -> Result<Option<String>, Stop> 
         match line.finish(deferred.call) {
             Ok(_) => {}
             Err(Stop::Halt(Halt::Fault(fault))) => {
-                failures.push(fault.of_cleanup(deferred.line).to_string());
+                failures.push(fault.of_cleanup(deferred.pos.line).to_string());
             }
             Err(stop) => return Err(stop),
         }
@@ -254,7 +258,7 @@ mod tests {
     use crate::testing::{Body, Build};
 
     fn outcome(program: &Program) -> (Outcome, String, String) {
-        let ran = run(program, 10_000);
+        let ran = run(program, 10_000, Clock::Virtual);
         (ran.outcome, ran.output.stdout, ran.output.stderr)
     }
 

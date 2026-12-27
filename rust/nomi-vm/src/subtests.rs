@@ -7,7 +7,7 @@
 
 use nomi_image::{FuncId, Subtests, Temp};
 use nomi_report::{subtest_name_trap_failure, subtests_failure, AssertionFailure, SubtestFailure};
-use nomi_rt::{Fault, Halt, Step, Value};
+use nomi_rt::{Halt, Step, Value};
 
 use crate::assertion::Verdict;
 use crate::frame::Temps;
@@ -126,15 +126,15 @@ impl Table {
 
     /// Goes on after a fault. One in a row's name fails the row, which does
     /// not run. Any other ends the statement.
-    pub(crate) fn fail(&mut self, cx: &mut Cx<'_>, fault: Fault) -> Result<Took, Halt> {
-        if let Doing::Naming(_) = self.doing {
+    pub(crate) fn fail(&mut self, cx: &mut Cx<'_>, halt: Halt) -> Result<Took, Halt> {
+        if let (Doing::Naming(_), Halt::Fault(fault)) = (&self.doing, &halt) {
             let expr = cx.program.str(self.statement.name_text);
             let line = self.statement.name_line.into();
             let failure = subtest_name_trap_failure(line, expr, &fault.to_string());
             return self.failed(cx, Box::new(failure));
         }
         self.close(cx);
-        Err(Halt::Fault(fault))
+        Err(halt)
     }
 
     fn failed(&mut self, cx: &mut Cx<'_>, failure: Box<AssertionFailure>) -> Result<Took, Halt> {

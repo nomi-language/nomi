@@ -352,17 +352,17 @@ impl Native for Drive {
         }
     }
 
-    fn fail(&mut self, cx: &mut Cx<'_>, fault: Fault) -> Result<Next, Halt> {
+    fn fail(&mut self, cx: &mut Cx<'_>, halt: Halt) -> Result<Next, Halt> {
         let took = match &mut self.terminal {
-            Some(terminal) => terminal.fail(cx, fault),
-            None => Err(Halt::Fault(fault)),
+            Some(terminal) => terminal.fail(cx, halt),
+            None => Err(halt),
         };
-        let fault = match took {
+        let halt = match took {
             Ok(took) => return self.taken(cx, took),
-            Err(Halt::Fault(fault)) => fault,
+            Err(halt @ (Halt::Fault(_) | Halt::Canceled)) => halt,
             Err(halt) => return Err(halt),
         };
-        let out = self.run.fail(fault)?;
+        let out = self.run.fail(halt)?;
         // The walks that end now answer the run.
         self.phase = Phase::Stopping;
         self.go(cx, out)

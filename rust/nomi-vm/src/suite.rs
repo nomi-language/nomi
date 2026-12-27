@@ -17,7 +17,7 @@ use crate::output::Output;
 use crate::program::Program;
 use crate::render;
 use crate::run::{boot, clean_up, ended, run_main, Outcome, Ran};
-use crate::schedule::{MainLine, Stop};
+use crate::schedule::{Clock, MainLine, Stop};
 use crate::scope::Runs;
 
 /// One image of a report.
@@ -29,13 +29,15 @@ pub struct Unit {
 
 /// Runs the tests of `units` in order, each unit for at most `steps`
 /// instructions, and prints one report of them all. `label` is the file a
-/// report names before each test, or "".
-pub fn run_tests(units: &[Unit], label: &str, steps: u64) -> Ran {
+/// report names before each test, or "". `clock` is for `main` and for each
+/// test whose group names none.
+pub fn run_tests(units: &[Unit], label: &str, steps: u64, clock: Clock) -> Ran {
     let mut output = Output::default();
     let mut cases = Vec::new();
     for unit in units {
         let mut line = MainLine::new(&unit.program, steps);
-        let ran = run_unit(&mut line, unit, &mut cases);
+        line.world.set_clock(clock);
+        let ran = run_unit(&mut line, clock, unit, &mut cases);
         let printed = std::mem::take(&mut *line.world.output());
         output.stdout.push_str(&printed.stdout);
         output.stderr.push_str(&printed.stderr);
@@ -57,7 +59,12 @@ pub fn run_tests(units: &[Unit], label: &str, steps: u64) -> Ran {
     }
 }
 
-fn run_unit(line: &mut MainLine<'_>, unit: &Unit, cases: &mut Vec<Case>) -> Result<(), Stop> {
+fn run_unit(
+    line: &mut MainLine<'_>,
+    clock: Clock,
+    unit: &Unit,
+    cases: &mut Vec<Case>,
+) -> Result<(), Stop> {
     if unit.main {
         let ending = run_main(&unit.program, line)?;
         if ending.status != 0 || !ending.report.is_empty() {
@@ -67,21 +74,28 @@ fn run_unit(line: &mut MainLine<'_>, unit: &Unit, cases: &mut Vec<Case>) -> Resu
         }
     }
     for test in unit.program.tests() {
-        cases.push(run_case(line, test)?);
+        cases.push(run_case(line, clock, test)?);
     }
     Ok(())
 }
 
-/// Runs one test: its group's boot, its body, and what the boot deferred.
+/// Runs one test: its group's boot, its body, the end of its tasks, and what
+/// the boot deferred.
 /// What it prints goes to its case, and it has the app fields of its own boot
 /// alone.
-fn run_case(line: &mut MainLine<'_>, test: &TestCase) -> Result<Case, Stop> {
+fn run_case(line: &mut MainLine<'_>, clock: Clock, test: &TestCase) -> Result<Case, Stop> {
+    let clock = match test.group.virtual_clock {
+        true => Clock::Virtual,
+        false => clock,
+    };
+    line.start_test("the test", clock);
     line.world.publish(None);
     let capture = line.own.captures.open_case();
     let failure = match run_body(line, test) {
         Err(Stop::Halt(Halt::Fault(fault))) => Some(Failure::Fault(fault.to_string())),
         ended => ended?,
     };
+    line.drain()?;
     let failure = match (failure, clean_up(line)?) {
         (None, cleanup) => cleanup.map(Failure::Fault),
         (Some(Failure::Fault(text)), Some(cleanup)) => {
