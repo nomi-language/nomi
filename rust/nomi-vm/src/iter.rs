@@ -169,12 +169,28 @@ pub(crate) fn run(
     })
 }
 
+/// Gives each element of `seq` to a terminal that answers for itself how the
+/// run ends.
+pub(crate) fn drive(cx: &mut Cx<'_>, seq: &Value, terminal: Terminal) -> Result<Answer, Halt> {
+    pipeline(seq)?;
+    cx.start(Drive {
+        op: IterOp::Each,
+        named_by: None,
+        seq: seq.clone(),
+        run: Pipeline::new(seq.clone()),
+        terminal: Some(terminal),
+        phase: Phase::Running,
+    })
+}
+
 /// What a trap calls the operation a program called: the std function that
 /// runs it, or its own name.
 fn name(program: &Program, op: IterOp, named_by: Option<FuncId>) -> String {
     let sym = named_by.and_then(|func| program.image[func].sym);
     if let Some(imp) = sym.and_then(|sym| program.image[sym].imp.as_ref()) {
-        return format!("{}.{}", &**program.str(imp.ty), &**program.str(imp.func));
+        // Source code names a generic type without its arguments.
+        let ty = program.str(imp.ty).split('<').next().unwrap_or_default();
+        return format!("{ty}.{}", &**program.str(imp.func));
     }
     match op {
         IterOp::Join => "String.join".to_owned(),
@@ -236,6 +252,14 @@ impl Drive {
         }
     }
 
+    /// Goes on with what the terminal came to after its function.
+    fn taken(&mut self, cx: &mut Cx<'_>, took: Took) -> Result<Next, Halt> {
+        match self.took(cx, took)? {
+            Step::Done(out) => self.go(cx, out),
+            Step::Call(callee, args) => Ok(Step::Call(callee, args)),
+        }
+    }
+
     /// Goes on with what the terminal came to with an element.
     fn took(&mut self, cx: &mut Cx<'_>, took: Took) -> Result<Step<Out, Callee>, Halt> {
         Ok(match took {
@@ -262,10 +286,10 @@ impl Drive {
     fn over(&mut self, cx: &mut Cx<'_>, end: Option<bool>) -> Result<Next, Halt> {
         let terminal = self.terminal.take();
         let terminal = terminal.ok_or_else(|| Halt::malformed("a run that is over"))?;
-        match terminal.over(&cx.program.prelude, end)? {
+        match terminal.over(cx, end)? {
             Made::Value(value) => Ok(Step::Done(value)),
             Made::Sort(sorting) => {
-                self.phase = Phase::Sorting(sorting);
+                self.phase = Phase::Sorting(*sorting);
                 self.resume(cx, None)
             }
         }
@@ -323,15 +347,21 @@ impl Native for Drive {
             }
             (Phase::Taking, answer) => {
                 let took = self.terminal()?.answer(cx, answer.unwrap_or_default())?;
-                match self.took(cx, took)? {
-                    Step::Done(out) => self.go(cx, out),
-                    Step::Call(callee, args) => Ok(Step::Call(callee, args)),
-                }
+                self.taken(cx, took)
             }
         }
     }
 
     fn fail(&mut self, cx: &mut Cx<'_>, fault: Fault) -> Result<Next, Halt> {
+        let took = match &mut self.terminal {
+            Some(terminal) => terminal.fail(cx, fault),
+            None => Err(Halt::Fault(fault)),
+        };
+        let fault = match took {
+            Ok(took) => return self.taken(cx, took),
+            Err(Halt::Fault(fault)) => fault,
+            Err(halt) => return Err(halt),
+        };
         let out = self.run.fail(fault)?;
         // The walks that end now answer the run.
         self.phase = Phase::Stopping;

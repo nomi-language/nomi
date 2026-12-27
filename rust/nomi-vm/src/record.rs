@@ -1,15 +1,15 @@
-//! The recorded programs the engine is held to: an image, the transcript the
-//! Go engine printed from it, and its exit status (`TestIRImage_Export` in
+//! The recorded runs the engine is held to: images, the transcript the Go
+//! engine printed from them, and its exit status (`TestIRImage_Export` in
 //! internal/vm writes them).
 
 use std::path::{Path, PathBuf};
 
-use nomi_rt::Halt;
-
 use crate::json::Json;
+use crate::machine::Stop;
 use crate::output::Output;
 use crate::program::Program;
-use crate::run::{run, Outcome, Run};
+use crate::run::{ended, run, Run};
+use crate::suite::{run_tests, Unit};
 
 pub struct Record {
     /// Its population and its id there, `tour/files.md:L106`.
@@ -19,8 +19,17 @@ pub struct Record {
     pub kind: String,
     /// The status it exits with.
     pub exit: i32,
+    /// The path a report names before each test, or "".
+    label: String,
+    /// What the environment holds for the run.
+    env: Vec<(String, String)>,
+    /// The images, in the order they run, and whether the `main` of each does.
+    images: Vec<(PathBuf, bool)>,
     dir: PathBuf,
 }
+
+/// The variable that says which environment a program runs in.
+const ENV: &str = "NOMI_ENV";
 
 impl Record {
     /// Reads the record a directory holds.
@@ -29,21 +38,37 @@ impl Record {
         let at = |e: String| format!("{}: {e}", path.display());
         let text = std::fs::read_to_string(&path).map_err(|e| at(e.to_string()))?;
         let manifest = Json::parse(&text).map_err(at)?;
-        let text = |name: &str| {
-            let field = manifest.get(name).and_then(Json::str);
-            field
-                .map(str::to_owned)
-                .ok_or_else(|| at(format!("no {name}")))
+        let missing = |name: &str| at(format!("no {name}"));
+        let text = |of: &Json, name: &str| {
+            let field = of.get(name).and_then(Json::str);
+            field.map(str::to_owned).ok_or_else(|| missing(name))
         };
-        let population = text("population")?;
+        let population = text(&manifest, "population")?;
+        let env = manifest.get("env").and_then(Json::members).unwrap_or(&[]);
+        let env = env.iter().map(|(name, value)| {
+            let value = value.str().ok_or_else(|| missing(name))?;
+            Ok((name.clone(), value.to_owned()))
+        });
+        let images = manifest.get("images").and_then(Json::items);
+        let images = images
+            .ok_or_else(|| missing("images"))?
+            .iter()
+            .map(|image| {
+                let main = image.get("run_main").and_then(Json::bool);
+                let main = main.ok_or_else(|| missing("run_main"))?;
+                Ok((dir.join(text(image, "file")?), main))
+            });
         Ok(Record {
-            id: format!("{population}/{}", text("id")?),
+            id: format!("{population}/{}", text(&manifest, "id")?),
             population,
-            kind: text("kind")?,
+            kind: text(&manifest, "kind")?,
             exit: manifest
                 .get("exit")
                 .and_then(Json::int)
-                .ok_or_else(|| at("no exit".to_owned()))?,
+                .ok_or_else(|| missing("exit"))?,
+            label: text(&manifest, "label")?,
+            env: env.collect::<Result<_, String>>()?,
+            images: images.collect::<Result<_, String>>()?,
             dir: dir.to_owned(),
         })
     }
@@ -54,23 +79,33 @@ impl Record {
         std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))
     }
 
-    /// Runs it from the start for at most `steps` instructions.
+    /// Runs it from the start, each image for at most `steps` instructions.
+    /// The process's environment becomes the one the record was made in.
     pub fn run(&self, steps: u64) -> Result<Run, String> {
-        let ended = |outcome| Run {
-            outcome,
-            output: Output::default(),
-        };
-        if self.kind != "program" {
-            let what = format!("record kind {}", self.kind);
-            return Ok(ended(Outcome::Unsupported(what)));
+        std::env::remove_var(ENV);
+        for (name, value) in &self.env {
+            std::env::set_var(name, value);
         }
-        let path = self.dir.join("image.bin");
-        let image = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-        Ok(match Program::load(&image) {
-            Ok(program) => run(&program, steps),
-            Err(Halt::Unsupported(what)) => ended(Outcome::Unsupported(what)),
-            Err(Halt::Malformed(what)) => ended(Outcome::MachineError(what)),
-            Err(Halt::Fault(fault)) => ended(Outcome::MachineError(fault.to_string())),
-        })
+        let mut units = Vec::new();
+        for (path, main) in &self.images {
+            let image = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
+            match Program::load(&image) {
+                Ok(program) => units.push(Unit {
+                    program,
+                    main: *main,
+                }),
+                Err(halt) => {
+                    return Ok(Run {
+                        outcome: ended(Stop::Halt(halt)),
+                        output: Output::default(),
+                    })
+                }
+            }
+        }
+        match (&*self.kind, &units[..]) {
+            ("program", [unit]) => Ok(run(&unit.program, steps)),
+            ("report", units) => Ok(run_tests(units, &self.label, steps)),
+            (kind, units) => Err(format!("{}: a {kind} of {} images", self.id, units.len())),
+        }
     }
 }

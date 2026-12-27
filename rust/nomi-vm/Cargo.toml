@@ -9,4 +9,5 @@ publish.workspace = true
 nomi-host = { path = "../nomi-host" }
 nomi-image = { path = "../nomi-image" }
 nomi-num = { path = "../nomi-num" }
+nomi-report = { path = "../nomi-report" }
 nomi-rt = { path = "../nomi-rt" }

@@ -1,6 +1,7 @@
-//! `nomi-engine <record directory>` runs one recorded program and writes its
-//! transcript to stdout. It exits with the program's status, with 3 when the
-//! engine does not run the program yet, and with 2 when it could not try.
+//! `nomi-engine <record directory>` runs one recorded program or test report,
+//! as its manifest says, and writes the transcript to stdout. It exits with the
+//! run's status, with 3 when the engine does not run the record yet, and with
+//! 2 when it could not try.
 
 use std::path::Path;
 use std::process::ExitCode;

@@ -15,6 +15,69 @@ pub const SET: &str = "sets.Set";
 pub const RANGE: &str = "ranges.Range";
 /// What a program's boot is given.
 pub const STARTUP: &str = "startup.Startup";
+/// The handle of the scope the program's tasks run on.
+pub const SCOPE: &str = "concurrency.ConcurrentScope";
+
+/// The structs of std's `assertions` that say how an assertion failed, by
+/// what the report calls them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reported {
+    Failure,
+    /// A failed row of a `subtests` statement.
+    Subtest,
+    /// Where the name an assertion is about was defined.
+    Binding,
+    /// An operand.
+    Value,
+    /// What an `Assertable` says beside its reason.
+    Detail,
+    /// One observed value of a pipeline.
+    Stage,
+}
+
+impl Reported {
+    const ALL: [Reported; 6] = [
+        Reported::Failure,
+        Reported::Subtest,
+        Reported::Binding,
+        Reported::Value,
+        Reported::Detail,
+        Reported::Stage,
+    ];
+
+    /// The struct's run-time name.
+    pub fn name(self) -> &'static str {
+        match self {
+            Reported::Failure => "assertions.AssertionFailure",
+            Reported::Subtest => "assertions.SubtestFailure",
+            Reported::Binding => "assertions.AssertionBinding",
+            Reported::Value => "assertions.AssertionValue",
+            Reported::Detail => "assertions.AssertionDetail",
+            Reported::Stage => "assertions.AssertionPipelineStage",
+        }
+    }
+
+    fn fields(self) -> &'static [&'static str] {
+        match self {
+            Reported::Failure => &[
+                "line",
+                "keyword",
+                "expression",
+                "reason",
+                "actual",
+                "binding",
+                "values",
+                "details",
+                "subtests",
+            ],
+            Reported::Subtest => &["row", "failure"],
+            Reported::Binding => &["name", "expression", "value", "pipeline"],
+            Reported::Value => &["expression", "value", "pipeline"],
+            Reported::Detail => &["label", "value"],
+            Reported::Stage => &["expression", "value"],
+        }
+    }
+}
 
 /// Builds the values of std's types that a native operation answers. They
 /// name no instance, as the Go engine's do not.
@@ -26,6 +89,8 @@ pub struct Prelude {
     set: Shared<TypeDesc>,
     range: Shared<TypeDesc>,
     startup: Shared<TypeDesc>,
+    /// Indexed by [`Reported`].
+    reported: [Shared<TypeDesc>; 6],
 }
 
 impl Default for Prelude {
@@ -47,6 +112,7 @@ impl Default for Prelude {
             set: structure(SET, &["items"]),
             range: structure(RANGE, &["start", "stop", "inclusive"]),
             startup: structure(STARTUP, &["env", "args", "scope"]),
+            reported: Reported::ALL.map(|of| structure(of.name(), of.fields())),
         }
     }
 }
@@ -86,8 +152,15 @@ impl Prelude {
         structure(&self.range, vec![start, stop, Value::Bool(inclusive)])
     }
 
-    pub fn startup(&self, env: Map, args: Value, scope: Value) -> Value {
+    pub fn startup(&self, env: Map, args: Value) -> Value {
+        let scope = Value::Handle(SCOPE.into());
         structure(&self.startup, vec![Value::Map(env), args, scope])
+    }
+
+    /// A struct of std's `assertions`, from its fields in the order it
+    /// declares them.
+    pub fn reported(&self, of: Reported, fields: Vec<Value>) -> Value {
+        structure(&self.reported[of as usize], fields)
     }
 }
 
@@ -144,7 +217,11 @@ mod tests {
         assert!(range
             .field_named("stop")
             .is_some_and(|v| v.as_variant().is_some()));
-        let startup = prelude.startup(Map::default(), Value::Unit, Value::Unit);
+        let startup = prelude.startup(Map::default(), Value::Unit);
         assert!(startup.as_struct(STARTUP).is_some());
+        for of in Reported::ALL {
+            let fields = vec![Value::Unit; of.fields().len()];
+            assert!(prelude.reported(of, fields).as_struct(of.name()).is_some());
+        }
     }
 }
