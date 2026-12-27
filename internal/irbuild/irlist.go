@@ -76,8 +76,8 @@ func irNominalElemKind(k kind) bool {
 // listMakeOf builds the list literal at, of the elements items and the
 // spread tail, at its kind (literalKind: its record, or want, the kind of
 // the position, where the builder made it): each element is lowered against
-// the list's element, as an argument is against its parameter, and the tail
-// enters the list's kind.
+// the list's element, as an argument is against its parameter, and then the
+// tail, which enters the list's kind.
 func (bl *irScalarBuilder) listMakeOf(at ast.Node, items []ast.Node, tail ast.Node, want kind) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if len(items) == 0 && tail == nil {
@@ -96,24 +96,20 @@ func (bl *irScalarBuilder) listMakeOf(at ast.Node, items []ast.Node, tail ast.No
 		return no()
 	}
 	elem := k.comp.parts[0]
+	values, ok := bl.lowerItemsAt(items, elem)
+	if !ok {
+		return no()
+	}
 	rest := ir.NoTemp
 	if tail != nil {
-		v, tk, _, ok := bl.lower(tail)
-		if !ok {
-			return no()
-		}
 		// A tail that is another Iter (`[x, ..set]`) is made a List.
-		p, ok := bl.collectSpread(at, spreadPart{at: tail, v: v, k: tk}, listSpreadJoin, want)
+		p, ok := bl.lowerSpread(at, tail, listSpreadJoin, want)
 		if !ok {
 			return no()
 		}
 		if rest, _, ok = bl.convertTo(tail, p.v, p.k, k); !ok {
 			return no()
 		}
-	}
-	values, ok := bl.lowerItemsAt(items, elem)
-	if !ok {
-		return no()
 	}
 	n := ir.NewMakeList(bl.g.irNodePos(at), bl.f.NewTemp(), values, rest)
 	bl.b.Append(n)

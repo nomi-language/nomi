@@ -4,9 +4,8 @@ package irbuild
 // forms with a lowering of their own: `[..xs, y]`, `[x, ..v, y]`,
 // `[..s, ..t]`, `{"a" => 1, ..m}`. The forms with one spread where it
 // shares the existing collection keep theirs: a list's spread written last
-// (`[x, ..xs]`, the elements consed onto it, listMakeOf), a vector's at
-// either end (vectorUpdate), and a set's or map's written first
-// (`[..s, x]`, setUpdate; `{..m, k => v}`, mapUpdate).
+// (`[x, ..xs]`, the elements consed onto it, listMakeOf), and a set's or
+// map's written first (`[..s, x]`, setUpdate; `{..m, k => v}`, mapUpdate).
 //
 // A spread in a list, vector or set literal may be any Iter of the
 // literal's elements (an Option, a Set in a list, an Iter chain): it is
@@ -18,8 +17,9 @@ package irbuild
 // between them, and the parts are joined in the order written with the
 // collection's own join: `List.concat`, `Vector.concat`, `Set.union` or
 // `Map.merge`, so a later map key replaces an earlier one's value, as `+`
-// does. The spreads are evaluated first, from left to right, then the
-// elements from left to right, as in the one-spread forms.
+// does. The parts are lowered in the order written, each whole before the
+// next: a run's elements and the collection they make, a spread's head and
+// the collection made of it. The one-spread forms keep the same order.
 
 import (
 	"github.com/nomi-language/nomi/internal/ast"
@@ -95,21 +95,15 @@ type spreadPart struct {
 	k  kind
 }
 
-// spreadHeads lowers the heads of the spreads of the literal at, lowered
-// for a position of kind want, from left to right, each made a collection
-// of the literal's (collectSpread).
-func (bl *irScalarBuilder) spreadHeads(at ast.Node, spreads []ast.Spread, join spreadJoin, want kind) ([]spreadPart, bool) {
-	out := make([]spreadPart, len(spreads))
-	for i, sp := range spreads {
-		v, k, _, ok := bl.lower(sp.Head)
-		if !ok {
-			return nil, false
-		}
-		if out[i], ok = bl.collectSpread(at, spreadPart{at: sp.Head, v: v, k: k}, join, want); !ok {
-			return nil, false
-		}
+// lowerSpread lowers the spread whose head is head, of the literal at
+// lowered for a position of kind want, as a collection of the literal's
+// (collectSpread).
+func (bl *irScalarBuilder) lowerSpread(at, head ast.Node, join spreadJoin, want kind) (spreadPart, bool) {
+	v, k, _, ok := bl.lower(head)
+	if !ok {
+		return spreadPart{}, false
 	}
-	return out, true
+	return bl.collectSpread(at, spreadPart{at: head, v: v, k: k}, join, want)
 }
 
 // collectSpread answers the spread p of the literal at, of join's shape, as
@@ -266,10 +260,6 @@ func (bl *irScalarBuilder) joinAll(at ast.Node, parts []spreadPart, k kind, join
 func (bl *irScalarBuilder) seqSpreadLit(at ast.Node, items []ast.Node, spreads []ast.Spread, join spreadJoin, want kind,
 	run func(items []ast.Node, k kind) (ir.Temp, kind, bool, bool)) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	heads, ok := bl.spreadHeads(at, spreads, join, want)
-	if !ok {
-		return no()
-	}
 	k, ok := bl.builtLiteralKind(at, join, want)
 	if !ok {
 		return no()
@@ -288,11 +278,15 @@ func (bl *irScalarBuilder) seqSpreadLit(at ast.Node, items []ast.Node, spreads [
 		next = end
 		return true
 	}
-	for i, sp := range spreads {
+	for _, sp := range spreads {
 		if !addRun(sp.At) {
 			return no()
 		}
-		parts = append(parts, heads[i])
+		p, ok := bl.lowerSpread(at, sp.Head, join, want)
+		if !ok {
+			return no()
+		}
+		parts = append(parts, p)
 	}
 	if !addRun(len(items)) {
 		return no()
@@ -308,8 +302,7 @@ func (bl *irScalarBuilder) listSpreadLit(t *ast.ListLit, want kind) (ir.Temp, ki
 	})
 }
 
-// vectorSpreadLit lowers a vector literal with spreads other than one at
-// either end.
+// vectorSpreadLit lowers a vector literal with spreads.
 func (bl *irScalarBuilder) vectorSpreadLit(t *ast.ListLit, want kind) (ir.Temp, kind, bool, bool) {
 	return bl.seqSpreadLit(t, t.Items, t.Spreads, vectorSpreadJoin, want, func(items []ast.Node, k kind) (ir.Temp, kind, bool, bool) {
 		run := *t
@@ -334,10 +327,6 @@ func (bl *irScalarBuilder) setSpreadLit(t *ast.ListLit, want kind) (ir.Temp, kin
 // the value at its key from the map the parts before it make.
 func (bl *irScalarBuilder) mapSpreadLit(t *ast.MapLit, want kind) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	heads, ok := bl.spreadHeads(t, t.Spreads, mapSpreadJoin, want)
-	if !ok {
-		return no()
-	}
 	k, ok := bl.builtLiteralKind(t, mapSpreadJoin, want)
 	if !ok {
 		return no()
@@ -374,8 +363,12 @@ func (bl *irScalarBuilder) mapSpreadLit(t *ast.MapLit, want kind) (ir.Temp, kind
 		v, rk, _, ok := bl.mapEntries(&run, k)
 		return ok && add(spreadPart{at: at, v: v, k: rk})
 	}
-	for i, sp := range t.Spreads {
-		if !addRun(sp.At) || !add(heads[i]) {
+	for _, sp := range t.Spreads {
+		if !addRun(sp.At) {
+			return no()
+		}
+		p, ok := bl.lowerSpread(t, sp.Head, mapSpreadJoin, want)
+		if !ok || !add(p) {
 			return no()
 		}
 	}

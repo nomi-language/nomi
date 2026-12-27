@@ -561,7 +561,7 @@ end
 // that always evaluates it, after the operands before it: a string's hole,
 // `dbg`, a `defer`'s argument, a destructure's value, a pattern binding's, a
 // `return`'s, a map, range, vector and set literal's, a spread and an
-// element beside one (spreads first), a struct update's field, `is`, `as`, a
+// element beside one, a struct update's field, `is`, `as`, a
 // named argument, a pipe stage's argument and a field's object.
 func TestIRDivergedArms_EveryOperandPosition(t *testing.T) {
 	if testing.Short() {
@@ -745,12 +745,13 @@ end
 		"19\n"+
 		"n1\n"+
 		"30\n"+
-		"n2\n"+
 		"n1\n"+
+		"n2\n"+
 		"31\n"+
-		"32\n"+
-		"n2\n"+
 		"n1\n"+
+		"32\n"+
+		"n1\n"+
+		"n2\n"+
 		"n3\n"+
 		"3\n"+
 		"n1\n"+

@@ -1,6 +1,7 @@
 package ast
 
 import (
+	"cmp"
 	"reflect"
 	"slices"
 )
@@ -196,10 +197,8 @@ var operandFields = map[string]map[string]operandRule{
 
 // EvaluatedOperands is the nodes directly beneath n that are evaluated
 // whenever n is (operandNow in operandFields), in the order they are: the
-// order written, which is Nomi's, except that a collection literal
-// evaluates its spreads before its elements. A named
-// argument is its value, and a pipe's operands are its source and then a
-// stage call's own operands.
+// order written, which is Nomi's. A named argument is its value, and a
+// pipe's operands are its source and then a stage call's own operands.
 func EvaluatedOperands(n Node) []Node {
 	if IsNilNode(n) {
 		return nil
@@ -225,7 +224,7 @@ func EvaluatedOperands(n Node) []Node {
 		}
 		out = append(out, c)
 	})
-	out = inEvaluationOrder(n, out)
+	sortAsWritten(out)
 	if pipe, isPipe := n.(*Binary); isPipe && pipe.Op == "|>" {
 		if stage, isCall := pipe.Right.(*Call); isCall {
 			out = append(out, EvaluatedOperands(stage)...)
@@ -234,48 +233,15 @@ func EvaluatedOperands(n Node) []Node {
 	return out
 }
 
-// inEvaluationOrder sorts the operands of n as n evaluates them: as
-// written, a collection literal's spreads first.
-func inEvaluationOrder(n Node, operands []Node) []Node {
-	if len(operands) < 2 {
-		return operands
-	}
-	var spreads []Spread
-	switch v := n.(type) {
-	case *ListLit:
-		spreads = v.Spreads
-	case *MapLit:
-		spreads = v.Spreads
-	}
-	type placed struct {
-		n         Node
-		spread    bool
-		line, col int
-	}
-	at := make([]placed, len(operands))
-	for i, c := range operands {
-		line, col := Position(c)
-		at[i] = placed{n: c, line: line, col: col}
-		for _, sp := range spreads {
-			at[i].spread = at[i].spread || sp.Head == c
-		}
-	}
-	slices.SortStableFunc(at, func(a, b placed) int {
-		if a.spread != b.spread {
-			if a.spread {
-				return -1
-			}
-			return 1
-		}
-		if a.line != b.line {
-			return a.line - b.line
-		}
-		return a.col - b.col
+// sortAsWritten sorts operands by where they are written. A node's fields
+// may hold them in another order: a collection literal's spreads are held
+// after its elements.
+func sortAsWritten(operands []Node) {
+	slices.SortStableFunc(operands, func(a, b Node) int {
+		aLine, aCol := Position(a)
+		bLine, bCol := Position(b)
+		return cmp.Or(aLine-bLine, aCol-bCol)
 	})
-	for i, p := range at {
-		operands[i] = p.n
-	}
-	return operands
 }
 
 // IsNilNode reports whether n is nil or a nil pointer in a Node.
