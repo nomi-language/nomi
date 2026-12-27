@@ -339,16 +339,21 @@ NOMI_TEXT_CASES=<that file> cargo test --manifest-path rust/Cargo.toml -p nomi-t
 
 ### Host functions
 
-The crate `nomi-host` answers the host functions of std's `strings`, `int`,
-`float`, `decimal`, `code_points` and `bytes`. `TestHostExport`
+The crate `nomi-host` answers the pure host functions of std's `strings`,
+`int`, `float`, `decimal`, `code_points`, `bytes`, `duration`, `angle`,
+`calendar`, `json`, `random`, `currency` and `url/host`. `TestHostExport`
 (`internal/stdlibadapters/hostexport_test.go`) calls each through the adapter
 the Go engine calls, over edge cases and arguments from a fixed seed, and
-writes one case a line. It takes the functions from the binding table, and
-logs each one it leaves out with the reason: a type no case can hold, or a
-read of locale data. `rust/nomi-host/tests/cases.rs` requires every answer and
-every fault's text to agree, and prints how many cases it checked. It fails on
-a function the crate does not have. Without its variable each of these tests
-checks nothing and says so.
+writes one case a line. It takes the functions from the binding table by the
+names in `hostPrefixes`, and logs each one it leaves out with the reason: a
+type no case can hold, a read of locale data or of the time zones' rules, or
+an effect. `rust/nomi-host/tests/cases.rs` requires every answer and every
+fault's text to agree, and prints how many cases it checked. It fails on a
+function the crate does not have. A Go String can hold bytes that are not
+UTF-8, as the path of the URL `/%ff` does, and a String of the Rust engine
+cannot. Where the Go function answers one, the test requires the crate's to
+refuse the call as unsupported, and it prints how many cases that is. Without
+its variable each of these tests checks nothing and says so.
 
 The crate's Unicode tables (`rust/nomi-host/src/tables.rs`) are written by
 `TestHostTables` from Go's `unicode` package, uniseg and
@@ -362,8 +367,29 @@ NOMI_HOST_CASES=<that file> cargo test --manifest-path rust/Cargo.toml -p nomi-h
 ```
 
 Write the cases on an arm64 machine. Go's `math` package rounds some results
-differently on amd64, and `rust/nomi-num/src/math.rs` gives the arm64 results
-on every machine.
+differently on amd64, and `math.rs` and `trig.rs` in `rust/nomi-num/src` give
+the arm64 results on every machine.
+
+### Test reports
+
+The crate `nomi-report` prints what `nomi test` prints: a line for each test,
+the block under a failed one, and the `test result:` line. It takes each
+value as text already rendered, and holds no Nomi value. `TestReportExport`
+(`rt/reportexport_test.go`) hands the Go reporter hand-picked runs and runs
+from a fixed seed, and writes each run with what the reporter printed, with
+color off and on. `rust/nomi-report/tests/differential.rs` requires the same
+bytes, and prints how many cases it checked. A change to the text report, or
+to the rules in `rt/assertion.go` and `rt/assertable.go`, is made in the crate
+too. Without its variable each of these tests checks nothing and says so. Both
+paths are absolute:
+
+```sh
+NOMI_REPORT_EXPORT=<file> go test ./rt -run '^TestReportExport$' -count=1 -v
+NOMI_REPORT_CASES=<that file> cargo test --manifest-path rust/Cargo.toml -p nomi-report -- --nocapture
+```
+
+The crate does not write the JSON report, and does not highlight source in a
+colored report.
 
 ## Golden files
 

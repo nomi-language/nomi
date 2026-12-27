@@ -1,16 +1,21 @@
 //! The host functions of std's `strings`, `int`, `float`, `decimal`,
-//! `code_points` and `bytes`: the functions a Nomi signature names and the
-//! engine answers, without the engine.
+//! `code_points`, `bytes`, `duration`, `angle`, `calendar`, `json`,
+//! `random`, `currency` and `url/host`: the functions a Nomi signature names
+//! and the engine answers, without the engine.
 //!
 //! [`find`] is the one lookup, by a function's printed name. A [`HostFn`] is
 //! given its arguments and answers a value or a fault. It reaches no machine,
 //! runs no Nomi code and does no input or output. What each answers is what
 //! the Go function its name is bound to answers
 //! (internal/stdlibbindings/bindings.go), which `tests/cases.rs` checks
-//! against answers the Go functions wrote.
+//! against answers the Go functions wrote. A function `find` does not have is
+//! one the engine does not run yet: those that read locale data or the time
+//! zones' rules, those on a value only a host holds, and those with an
+//! effect.
 //!
-//! Most of them are in `nomi-num` and `nomi-text`. The rest are here:
-//! `bytes`, the plain parts of `text`, and the Unicode algorithms `segment`,
+//! Many of them are in `nomi-num` and `nomi-text`. The rest are here:
+//! `bytes`, `duration`, `calendar` and its `pattern`s, `json`, `random`,
+//! `url`, the plain parts of `text`, and the Unicode algorithms `segment`,
 //! `width` and `normalize`, whose tables are generated. `value` reads
 //! arguments and makes answers.
 //!
@@ -18,19 +23,26 @@
 //! `String.hash` answers what a Map hashes that String to.
 
 mod bytes;
+mod calendar;
+mod duration;
 mod hash;
+mod json;
 mod normalize;
+mod pattern;
+mod random;
 mod segment;
 #[rustfmt::skip]
 mod tables;
 mod text;
+mod url;
 mod value;
 mod width;
 
-use nomi_num::{float, math, Decimal, Fault, Int};
+use nomi_num::{float, math, trig, Decimal, Fault, Int};
 use nomi_rt::{Bytes, Halt, Value};
 use nomi_text::{codepoint, grapheme, literal};
 
+use calendar::{Date, Naive, Offset, Time};
 use value::{Arg, Outcome};
 
 /// A host function: its arguments in, its result or a fault out.
@@ -282,6 +294,90 @@ pub fn find(name: &str) -> Option<HostFn> {
                 bytes::read::<8, _, f64>(d, at, f64::from_le_bytes)
             })
         },
+
+        "duration.render_nanos" => |a| one(a, duration::render),
+
+        "angle.sine" => |a| one(a, trig::sin),
+        "angle.cosine" => |a| one(a, trig::cos),
+        "angle.tangent" => |a| one(a, trig::tan),
+        "angle.arcsine" => |a| one(a, trig::asin),
+        "angle.arccosine" => |a| one(a, trig::acos),
+        "angle.arctangent" => |a| one(a, trig::atan),
+        "angle.arctangent2" => |a| two(a, trig::atan2),
+
+        "Date.days_between" => |a| two(a, calendar::days_between),
+        "Date.to_string" => |a| one(a, |d: Date| d.to_string()),
+        "Time.to_string" => |a| one(a, |t: Time| t.to_string()),
+        "NaiveDateTime.to_string" => |a| one(a, |n: Naive| n.to_string()),
+        "NaiveDateTime.to_date" => |a| one(a, |n: Naive| n.date),
+        "NaiveDateTime.to_time" => |a| one(a, |n: Naive| n.time),
+        "OffsetDateTime.to_string" => |a| one(a, |o: Offset| o.to_string()),
+        "OffsetDateTime.to_naive" => |a| one(a, |o: Offset| o.wall()),
+        "OffsetDateTime.year" => |a| one(a, |o: Offset| o.wall().date.year),
+        "OffsetDateTime.month" => |a| one(a, |o: Offset| o.wall().date.month),
+        "OffsetDateTime.day" => |a| one(a, |o: Offset| o.wall().date.day),
+        "OffsetDateTime.hour" => |a| one(a, |o: Offset| o.wall().time.hour),
+        "OffsetDateTime.minute" => |a| one(a, |o: Offset| o.wall().time.minute),
+        "OffsetDateTime.second" => |a| one(a, |o: Offset| o.wall().time.second),
+        "OffsetDateTime.nanosecond" => |a| one(a, |o: Offset| o.wall().time.nanosecond),
+        "calendar.date_new_raw" => |a| three(a, calendar::new_date),
+        "calendar.date_parse_raw" => |a| one(a, calendar::parse_date),
+        "calendar.date_parse_pattern" => |a| two(a, pattern::read_date),
+        "calendar.date_add_years" => |a| two(a, calendar::date_add_years),
+        "calendar.date_add_months" => |a| two(a, calendar::date_add_months),
+        "calendar.date_add_days" => |a| two(a, calendar::date_add_days),
+        "calendar.time_parse_raw" => |a| one(a, calendar::parse_time),
+        "calendar.time_parse_pattern" => |a| two(a, pattern::read_time),
+        "calendar.time_add_nanos" => |a| two(a, calendar::time_add_nanos),
+        "calendar.naive_new_exact_raw" => |a| all(a, calendar::new_naive),
+        "calendar.naive_parse_raw" => |a| one(a, calendar::parse_naive),
+        "calendar.naive_parse_pattern" => |a| two(a, pattern::read_naive),
+        "calendar.naive_between_nanos" => |a| two(a, calendar::naive_between),
+        "calendar.naive_add_years" => |a| two(a, calendar::naive_add_years),
+        "calendar.naive_add_months" => |a| two(a, calendar::naive_add_months),
+        "calendar.naive_add_days" => |a| two(a, calendar::naive_add_days),
+        "calendar.naive_add_nanos" => |a| two(a, calendar::naive_add_nanos),
+        "calendar.offset_parse_raw" => |a| one(a, calendar::parse_offset),
+        "calendar.offset_with_offset_raw" => |a| two(a, calendar::with_offset),
+        "calendar.offset_from_instant_nanos" => |a| two(a, calendar::from_instant),
+        "calendar.offset_add_years" => |a| two(a, calendar::offset_add_years),
+        "calendar.offset_add_months" => |a| two(a, calendar::offset_add_months),
+        "calendar.offset_add_nanos" => |a| two(a, calendar::offset_add_nanos),
+        "calendar.zoned_add_nanos" => |a| two(a, calendar::zoned_add_nanos),
+        "calendar.civil_format_pattern" => |a| three(a, pattern::write),
+        "calendar.pattern_check" => |a| two(a, pattern::check_pattern),
+        "calendar.fields_check" => |a| two(a, pattern::check_skeleton),
+
+        "json.Json.decode" => |a| one(a, json::decode),
+        "json.Json.encode" => |a| one(a, json::encode),
+
+        "random.between_state" => |a| three(a, random::between),
+        "random.unit_float_state" => |a| one(a, random::unit_float),
+
+        "currency.currency_code_of" => |a| {
+            one(a, |s: &str| {
+                s.split(':').next().unwrap_or_default().to_owned()
+            })
+        },
+
+        "url/host.escape_query" => |a| one(a, url::escape_query),
+        "url/host.unescape_query" => |a| one(a, url::unescape_query),
+        "url/host.escape_path_segment" => |a| one(a, url::escape_segment),
+        "url/host.unescape_path_segment" => |a| one(a, url::unescape_segment),
+        "url/host.escape_fragment" => |a| one(a, url::escape_fragment),
+        "url/host.parse_parts" => |a| two(a, url::parse),
+        "url/host.format_parts" => |a| one(a, url::format),
+        "url/host.redacted_parts" => |a| one(a, url::redacted),
+        "url/host.escaped_path_parts" => |a| one(a, url::escaped_path),
+        "url/host.escaped_fragment_parts" => |a| one(a, url::escaped_fragment),
+        "url/host.request_uri_parts" => |a| one(a, url::request_uri),
+        "url/host.hostname_parts" => |a| one(a, url::hostname),
+        "url/host.port_parts" => |a| one(a, url::port),
+        "url/host.resolve_parts" => |a| two(a, url::resolve),
+        "url/host.join_path_parts" => |a| two(a, url::join),
+        "url/host.query_pairs" => |a| one(a, url::query_pairs),
+        "url/host.query_error" => |a| one(a, url::query_error),
+        "url/host.query_encode" => |a| one(a, url::query_encode),
         _ => return None,
     };
     Some(host)
@@ -352,6 +448,20 @@ where
     };
     let (a, b, c, d) = read().ok_or_else(|| refused(args))?;
     f(a, b, c, d).outcome()
+}
+
+/// A function of `N` arguments of one type.
+fn all<'a, A, R, const N: usize>(
+    args: &'a [Value],
+    f: impl FnOnce([A; N]) -> R,
+) -> Result<Value, Halt>
+where
+    A: Arg<'a>,
+    R: Outcome,
+{
+    let read: Option<Vec<A>> = args.iter().map(A::read).collect();
+    let read = read.and_then(|args| args.try_into().ok());
+    f(read.ok_or_else(|| refused(args))?).outcome()
 }
 
 /// The checker lets no program call a host function with other arguments.

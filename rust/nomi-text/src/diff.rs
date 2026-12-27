@@ -52,7 +52,7 @@ impl Style {
 }
 
 /// `text` in the color `code` starts, or as it is when either is empty.
-fn paint(code: &str, text: &[u8]) -> Vec<u8> {
+pub fn paint(code: &str, text: &[u8]) -> Vec<u8> {
     if code.is_empty() || text.is_empty() {
         return text.to_vec();
     }

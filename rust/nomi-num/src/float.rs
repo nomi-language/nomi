@@ -13,30 +13,57 @@ pub const NAN: f64 = f64::from_bits(0x7ff8_0000_0000_0001);
 ///
 /// The digits are the shortest that read back as the same Float.
 pub fn format_float(x: f64) -> String {
+    let (mantissa, exponent) = match digits(x) {
+        Ok(digits) => digits,
+        Err(name) => return name.into(),
+    };
+    let (text, power) = if (-4..21).contains(&exponent) {
+        (positional(&mantissa, exponent), String::new())
+    } else {
+        (mantissa, format!("e{exponent}"))
+    };
+    let point = if text.contains('.') { "" } else { ".0" };
+    format!("{text}{point}{power}")
+}
+
+/// Go's `strconv.FormatFloat(x, 'g', -1, 64)`, which JSON's numbers are
+/// written with: an exponent of at least two digits below 1e-4 and from 1e6
+/// up, and no decimal point in a whole number.
+pub fn format_general(x: f64) -> String {
+    match digits(x) {
+        Ok((mantissa, exponent)) if (-4..6).contains(&exponent) => positional(&mantissa, exponent),
+        Ok((mantissa, exponent)) => format!("{mantissa}e{exponent:+03}"),
+        Err(name) => name.into(),
+    }
+}
+
+/// [`shortest`]'s digits, as `-d.ddd`, and its exponent, or the name of a
+/// Float that has none.
+fn digits(x: f64) -> Result<(String, i32), &'static str> {
     if x.is_nan() {
-        return "NaN".into();
+        return Err("NaN");
     }
     if x.is_infinite() {
-        return if x > 0.0 { "+Inf" } else { "-Inf" }.into();
+        return Err(if x > 0.0 { "+Inf" } else { "-Inf" });
     }
     let text = shortest(x);
     let (mantissa, exponent) = text.split_once('e').unwrap_or((&text, "0"));
-    let magnitude = x.abs();
-    if magnitude != 0.0 && !(1e-4..1e21).contains(&magnitude) {
-        let point = if mantissa.contains('.') { "" } else { ".0" };
-        return format!("{mantissa}{point}e{exponent}");
-    }
-    let sign = if x.is_sign_negative() { "-" } else { "" };
+    Ok((mantissa.into(), exponent.parse().unwrap_or(0)))
+}
+
+/// `-d.ddd` times a power of ten, written out.
+fn positional(mantissa: &str, exponent: i32) -> String {
+    let sign = if mantissa.starts_with('-') { "-" } else { "" };
     let digits = mantissa.trim_start_matches('-').replace('.', "");
     // How many digits stand before the point.
-    let whole = exponent.parse::<i32>().unwrap_or(0) + 1;
+    let whole = exponent + 1;
     let zeros = |n: i32| "0".repeat(n.max(0) as usize);
     if whole <= 0 {
         return format!("{sign}0.{}{digits}", zeros(-whole));
     }
     match digits.split_at_checked(whole as usize) {
         Some((before, after)) if !after.is_empty() => format!("{sign}{before}.{after}"),
-        _ => format!("{sign}{digits}{}.0", zeros(whole - digits.len() as i32)),
+        _ => format!("{sign}{digits}{}", zeros(whole - digits.len() as i32)),
     }
 }
 
