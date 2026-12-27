@@ -8,6 +8,8 @@ use nomi_num::{Decimal, Int};
 
 use crate::desc::{Layout, RecordKind, TypeDesc, VariantDesc, VariantShape};
 use crate::list::List;
+use crate::map::Map;
+use crate::vector::Vector;
 use crate::Shared;
 
 /// A Nomi value.
@@ -23,8 +25,14 @@ pub enum Value {
     String(Str),
     Bytes(Bytes),
     List(List),
+    Vector(Vector),
+    Map(Map),
+    /// A std Set and a std Range are records too ([`crate::Prelude`]).
     Record(Shared<Record>),
     Function(Shared<Function>),
+    /// A host's value of the type named here, which a program holds and
+    /// cannot look into.
+    Handle(Str),
 }
 
 /// Text, which is UTF-8.
@@ -88,10 +96,20 @@ impl Deref for Bytes {
 }
 
 /// A function value. Only the engine that made one can call it.
-#[derive(Debug)]
+#[derive(Default)]
 pub struct Function {
     /// The engine's own name for the body.
     pub body: u32,
+    /// How many arguments a call gives it.
+    pub arity: usize,
+    /// The body takes the function value itself after its arguments. The
+    /// value cannot hold itself, so the call gives it.
+    pub recursive: bool,
+    /// What the body takes last.
+    pub captures: Vec<Value>,
+    /// The app fields its body reads, when it keeps the ones in force where
+    /// it was made.
+    pub app: Option<Shared<Record>>,
 }
 
 /// A struct, anonymous record, tuple, variant, distinct or box.
@@ -219,11 +237,24 @@ impl Value {
         }
     }
 
+    pub fn as_map(&self) -> Option<&Map> {
+        match self {
+            Value::Map(m) => Some(m),
+            _ => None,
+        }
+    }
+
     pub fn as_record(&self) -> Option<&Shared<Record>> {
         match self {
             Value::Record(r) => Some(r),
             _ => None,
         }
+    }
+
+    /// The struct of the declared type `name`, a qualified name.
+    pub fn as_struct(&self, name: &str) -> Option<&Shared<Record>> {
+        self.as_record()
+            .filter(|r| r.desc.kind == RecordKind::Struct && *r.desc.name == *name)
     }
 
     /// The record of an enum's variant.
@@ -258,7 +289,10 @@ impl Value {
             Value::String(_) => "String",
             Value::Bytes(_) => "Bytes",
             Value::List(_) => "List",
+            Value::Vector(_) => "Vector",
+            Value::Map(_) => "Map",
             Value::Function(_) => "function",
+            Value::Handle(_) => "handle",
             Value::Record(r) => match r.desc.kind {
                 RecordKind::Struct => "struct",
                 RecordKind::Anon => "anonymous record",
@@ -274,7 +308,10 @@ impl Value {
     pub(crate) fn owns_more(&self) -> bool {
         match self {
             Value::List(xs) => xs.is_last_holder(),
+            Value::Vector(xs) => xs.is_last_holder(),
+            Value::Map(m) => m.is_last_holder(),
             Value::Record(r) => Shared::strong_count(r) == 1 && !r.fields.is_empty(),
+            Value::Function(f) => Shared::strong_count(f) == 1 && f.holds_values(),
             _ => false,
         }
     }
@@ -290,6 +327,7 @@ impl fmt::Debug for Value {
             Value::Float(x) => write!(f, "{x}"),
             Value::String(s) => write!(f, "{s:?}"),
             Value::Record(r) => write!(f, "<{} {}>", self.kind(), r.desc.name.deref()),
+            Value::Handle(name) => write!(f, "<handle {}>", name.deref()),
             _ => write!(f, "<{}>", self.kind()),
         }
     }
@@ -307,12 +345,39 @@ pub(crate) fn release(mut pending: Vec<Value>) {
                     pending.push(Value::List(tail));
                 }
             }
+            Value::Vector(xs) => pending.extend(xs.into_last_items().unwrap_or_default()),
+            Value::Map(m) => pending.extend(m.into_last_parts().unwrap_or_default()),
             Value::Record(r) => {
                 if let Some(mut r) = Shared::into_inner(r) {
                     pending.append(&mut r.fields);
                 }
             }
+            Value::Function(f) => {
+                if let Some(mut f) = Shared::into_inner(f) {
+                    pending.append(&mut f.take_values());
+                }
+            }
             _ => {}
+        }
+    }
+}
+
+impl Function {
+    fn holds_values(&self) -> bool {
+        self.app.is_some() || !self.captures.is_empty()
+    }
+
+    fn take_values(&mut self) -> Vec<Value> {
+        let mut values = std::mem::take(&mut self.captures);
+        values.extend(self.app.take().map(Value::Record));
+        values
+    }
+}
+
+impl Drop for Function {
+    fn drop(&mut self) {
+        if self.holds_values() {
+            release(self.take_values());
         }
     }
 }
@@ -359,6 +424,13 @@ mod tests {
             value = Record::new(desc.clone(), vec![value])
                 .expect("one field fits")
                 .into();
+        }
+        drop(value);
+        let mut value = Value::Unit;
+        for _ in 0..1_000_000 {
+            let mut wrap = Function::default();
+            wrap.captures.push(value);
+            value = Value::Function(Shared::new(wrap));
         }
         drop(value);
     }

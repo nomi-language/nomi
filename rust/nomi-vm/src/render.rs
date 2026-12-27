@@ -9,8 +9,9 @@ use nomi_rt::{
     Value, BYTES,
 };
 
-use crate::native::{Answer, Cx, Native};
+use crate::native::{Answer, Cx, Native, Next};
 use crate::program::{impl_of, Program};
+use crate::scope::Callee;
 
 /// The impls a rendering names for the values nested in its operand.
 pub(crate) struct Parts {
@@ -114,14 +115,10 @@ struct ByImpl {
 }
 
 impl Native for ByImpl {
-    fn resume(
-        &mut self,
-        _cx: &mut Cx<'_>,
-        answer: Option<Value>,
-    ) -> Result<Step<Value, FuncId>, Halt> {
+    fn resume(&mut self, _: &mut Cx<'_>, answer: Option<Value>) -> Result<Next, Halt> {
         Ok(match answer {
             Some(answer) => Step::Done(Value::String(text(answer)?)),
-            None => Step::Call(self.body, vec![self.value.clone()]),
+            None => Step::Call(self.body.into(), vec![self.value.clone()]),
         })
     }
 }
@@ -134,11 +131,7 @@ struct ByShape {
 }
 
 impl Native for ByShape {
-    fn resume(
-        &mut self,
-        cx: &mut Cx<'_>,
-        answer: Option<Value>,
-    ) -> Result<Step<Value, FuncId>, Halt> {
+    fn resume(&mut self, cx: &mut Cx<'_>, answer: Option<Value>) -> Result<Next, Halt> {
         let answer = answer.map(text).transpose()?;
         let hooks = Hooks {
             program: cx.program,
@@ -161,13 +154,13 @@ struct Hooks<'a> {
 impl RenderHooks for Hooks<'_> {
     /// The static type of the position, where it has one.
     type At = Option<ValTypeId>;
-    type Body = FuncId;
+    type Body = Callee;
 
     fn part(&self, at: &Self::At, part: Part<'_>) -> Self::At {
         part_type(self.program, (*at)?, part)
     }
 
-    fn body(&self, value: &Value, at: &Self::At) -> Result<Option<FuncId>, Halt> {
+    fn body(&self, value: &Value, at: &Self::At) -> Result<Option<Callee>, Halt> {
         let record = value.as_record().filter(|r| {
             let kind = r.desc().kind;
             !matches!(kind, RecordKind::Tuple | RecordKind::Anon)
@@ -200,7 +193,7 @@ impl RenderHooks for Hooks<'_> {
         };
         // An impl that renders its own value does so by its shape.
         let body = self.program.resolve(sym)?;
-        Ok((body != self.caller).then_some(body))
+        Ok((body != self.caller).then(|| body.into()))
     }
 }
 
@@ -213,6 +206,8 @@ fn part_type(program: &Program, ty: ValTypeId, part: Part<'_>) -> Option<ValType
     };
     match (part, ty.kind) {
         (Part::Elem, ValKind::List | ValKind::Vector | ValKind::Set) => ty.elems.first().copied(),
+        (Part::Key, ValKind::Map) => ty.elems.first().copied(),
+        (Part::Value, ValKind::Map) => ty.elems.get(1).copied(),
         (Part::Slot(i), ValKind::Tuple) => ty.elems.get(i).copied(),
         (Part::Field(name), ValKind::Struct) => field(&ty.layout.as_ref()?.fields, name),
         (Part::Field(name), ValKind::Record) => {

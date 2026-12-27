@@ -67,7 +67,26 @@ pub(crate) fn project(program: &Program, proj: &Proj, temps: Temps<'_>) -> Resul
         }
         ProjKind::EnumField => enum_field(subject, name).ok_or_else(|| no_field(name, subject)),
         ProjKind::Payload => payload(program, proj, subject),
-        ProjKind::VectorElem | ProjKind::VectorSlice => Err(refuse()),
+        ProjKind::VectorElem => {
+            let xs = temps.vector(proj.subj)?;
+            let index = match index {
+                Ok(from) => Some(from),
+                Err(_) => usize::try_from(proj.idx.unsigned_abs())
+                    .ok()
+                    .and_then(|n| xs.len().checked_sub(n)),
+            };
+            let elem = index.and_then(|i| xs.get(i));
+            elem.cloned().ok_or_else(beyond)
+        }
+        ProjKind::VectorSlice => {
+            let xs = temps.vector(proj.subj)?;
+            let drop = usize::try_from(proj.drop).ok();
+            let end = drop.and_then(|drop| xs.len().checked_sub(drop));
+            match (index, end) {
+                (Ok(from), Some(to)) if from <= to => Ok(Value::Vector(xs.slice(from, to))),
+                _ => Err(beyond()),
+            }
+        }
     }
 }
 
@@ -156,18 +175,14 @@ pub(crate) fn matches(
                 false => Err(refuse()),
             }
         }
-        MatchKind::ListLen | MatchKind::ListMin => {
-            let len = subject.as_list().ok_or_else(refuse)?.len() as i64;
-            Ok(match m.kind {
-                MatchKind::ListLen => len == m.idx,
-                _ => len >= m.idx,
-            })
-        }
+        MatchKind::ListLen => Ok(temps.list(m.subj)?.len() as i64 == m.idx),
+        MatchKind::ListMin => Ok(temps.list(m.subj)?.len() as i64 >= m.idx),
+        MatchKind::VectorLen => Ok(temps.vector(m.subj)?.len() as i64 == m.idx),
+        MatchKind::VectorMin => Ok(temps.vector(m.subj)?.len() as i64 >= m.idx),
         MatchKind::StrPrefix => match (subject.as_str(), temps.get(m.arg)?.as_str()) {
             (Some(text), Some(prefix)) => Ok(text.starts_with(&**prefix)),
             _ => Err(refuse()),
         },
-        MatchKind::VectorLen | MatchKind::VectorMin => Err(refuse()),
     }
 }
 

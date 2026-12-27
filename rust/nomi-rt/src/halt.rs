@@ -112,6 +112,24 @@ impl Fault {
     }
 }
 
+impl Fault {
+    /// The fault of a call deferred at `line` that failed with this one
+    /// (`DeferredCleanupError` in rt/startup.go).
+    pub fn of_cleanup(&self, line: i32) -> Fault {
+        Fault::at(line, format!("deferred cleanup failed: {self}"))
+    }
+
+    /// This fault, then that of a cleanup which ran after it. Its text is
+    /// settled.
+    pub fn and_cleanup(&self, cleanup: &Fault) -> Fault {
+        Fault {
+            message: format!("{self}; cleanup error: {cleanup}"),
+            line: 0,
+            placement: Placement::Placed,
+        }
+    }
+}
+
 impl fmt::Display for Fault {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         if self.line > 0 {
@@ -172,6 +190,22 @@ mod tests {
         in_stdlib.pass(2, true, true);
         in_stdlib.pass(7, false, false);
         assert_eq!(in_stdlib.to_string(), "line 7: todo reached at a.nomi:2");
+    }
+
+    #[test]
+    fn a_cleanups_fault_names_its_defer() {
+        let mut cleanup = Fault::at(9, "closed twice").of_cleanup(4);
+        assert_eq!(
+            cleanup.to_string(),
+            "line 4: deferred cleanup failed: line 9: closed twice"
+        );
+        cleanup.pass(12, false, false);
+        let mut both = Fault::at(3, "x").and_cleanup(&cleanup);
+        both.pass(20, false, false);
+        assert_eq!(
+            both.to_string(),
+            "line 3: x; cleanup error: line 4: deferred cleanup failed: line 9: closed twice"
+        );
     }
 
     #[test]

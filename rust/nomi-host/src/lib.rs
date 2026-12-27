@@ -14,8 +14,8 @@
 //! `width` and `normalize`, whose tables are generated. `value` reads
 //! arguments and makes answers.
 //!
-//! Hashes are keyed by [`hash_key`], one key for the whole process. Whatever
-//! else hashes a value in this process must use it too.
+//! Hashes are keyed by [`nomi_rt::hash_key`], the one key of the process, so
+//! `String.hash` answers what a Map hashes that String to.
 
 mod bytes;
 mod hash;
@@ -31,7 +31,6 @@ use nomi_num::{float, math, Decimal, Fault, Int};
 use nomi_rt::{Bytes, Halt, Value};
 use nomi_text::{codepoint, grapheme, literal};
 
-pub use hash::hash_key;
 use value::{Arg, Outcome};
 
 /// A host function: its arguments in, its result or a fault out.

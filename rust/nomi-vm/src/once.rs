@@ -1,10 +1,10 @@
 //! Module-level bindings, which are computed when first read
 //! (internal/vm/once.go).
 
-use nomi_image::FuncId;
 use nomi_rt::{Fault, Halt, Step, Value};
 
-use crate::native::{Cx, Native};
+use crate::native::{Cx, Native, Next};
+use crate::scope::{Callee, Scope, Within};
 
 /// The state of one binding.
 #[derive(Clone, Debug, Default)]
@@ -23,11 +23,7 @@ pub(crate) struct Read {
 }
 
 impl Native for Read {
-    fn resume(
-        &mut self,
-        cx: &mut Cx<'_>,
-        answer: Option<Value>,
-    ) -> Result<Step<Value, FuncId>, Halt> {
+    fn resume(&mut self, cx: &mut Cx<'_>, answer: Option<Value>) -> Result<Next, Halt> {
         let Some((sym, initializer)) = cx.program.initializer(self.binding) else {
             return Err(Halt::malformed("a binding nothing initializes"));
         };
@@ -45,20 +41,28 @@ impl Native for Read {
             }
             Binding::Unread => {
                 *state = Binding::Running;
-                Ok(Step::Call(initializer, Vec::new()))
+                // Its value is every reader's, so it has the app fields the
+                // boot answered, whatever a test replaced at this read.
+                let scope = Scope::new(cx.app.clone()).unkept();
+                let callee = Callee {
+                    func: initializer,
+                    within: Within::Scope(scope),
+                };
+                Ok(Step::Call(callee, Vec::new()))
             }
         }
     }
 
     /// A failed initializer leaves no value, so the next read runs it again.
-    fn unwind(&mut self, cx: &mut Cx<'_>) {
+    fn fail(&mut self, cx: &mut Cx<'_>, fault: Fault) -> Result<Next, Halt> {
         cx.bindings[self.binding] = Binding::Unread;
+        Err(Halt::Fault(fault))
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use nomi_image::ArithOp;
+    use nomi_image::{ArithOp, FuncId};
 
     use super::*;
     use crate::machine::{Machine, Stop};

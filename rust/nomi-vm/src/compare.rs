@@ -1,14 +1,14 @@
 //! Comparison (`compareInstr` in internal/vm/assert.go) and the program's
-//! own `Equatable` impls (internal/vm/keys.go).
+//! own `Equatable` and `Hashable` impls (internal/vm/keys.go).
 
 use std::cmp::Ordering;
 
 use nomi_image::{Compare, CompareOp, FuncId, ValShape};
-use nomi_rt::{order, rank, EqualHooks, Equality, Halt, List, Record, RecordKind, Step, Value};
+use nomi_rt::{order, rank, Equality, Halt, KeyHooks, Record, RecordKind, Step, Value, RANGE, SET};
 
 use crate::frame::Temps;
-use crate::native::{Answer, Cx, Native};
-use crate::program::{impl_of, Program};
+use crate::native::{Answer, Cx, Native, Next};
+use crate::program::{impl_of, Impls, Program};
 
 pub(crate) fn run(cx: &mut Cx<'_>, c: &Compare, temps: Temps<'_>) -> Result<Answer, Halt> {
     let a = temps.get(c.lhs)?;
@@ -24,10 +24,10 @@ pub(crate) fn run(cx: &mut Cx<'_>, c: &Compare, temps: Temps<'_>) -> Result<Answ
         )));
     }
     match (c.op, c.shape) {
-        (CompareOp::Eq | CompareOp::Ne, _) => cx.start(Comparing {
-            walk: Equality::new(a.clone(), b.clone()),
-            negated: c.op == CompareOp::Ne,
-        }),
+        (CompareOp::Eq | CompareOp::Ne, _) => {
+            let negated = c.op == CompareOp::Ne;
+            cx.start(Comparing::new(a.clone(), b.clone(), negated))
+        }
         (_, ValShape::Int | ValShape::Float | ValShape::Bool) => {
             Ok(Answer::Value(Value::Bool(holds(c.op, order(a, b)))))
         }
@@ -40,7 +40,16 @@ fn fits(shape: ValShape, value: &Value) -> bool {
     match shape {
         ValShape::Iface => true,
         ValShape::Container => {
-            matches!(value, Value::List(_) | Value::Byte(_) | Value::Bytes(_))
+            let std = |name| value.as_struct(name).is_some();
+            matches!(
+                value,
+                Value::List(_)
+                    | Value::Vector(_)
+                    | Value::Map(_)
+                    | Value::Byte(_)
+                    | Value::Bytes(_)
+            ) || std(SET)
+                || std(RANGE)
         }
         ValShape::Decimal => matches!(value, Value::Decimal(_)),
         ValShape::Int => matches!(value, Value::Int(_)),
@@ -71,81 +80,41 @@ fn holds(op: CompareOp, order: Option<Ordering>) -> bool {
     }
 }
 
-impl EqualHooks for Program {
+impl KeyHooks for Program {
     type Body = FuncId;
 
     fn equal_body(&self, record: &Record) -> Result<Option<FuncId>, Halt> {
-        let sym = impl_of(&self.equates, record);
-        sym.map(|sym| self.resolve(sym)).transpose()
+        body(self, &self.equates, record)
+    }
+
+    fn hash_body(&self, record: &Record) -> Result<Option<FuncId>, Halt> {
+        body(self, &self.hashes, record)
     }
 }
 
-/// What an `Equatable` impl answered.
-fn verdict(answer: Option<Value>) -> Result<Option<bool>, Halt> {
-    let bool = |value: Value| {
-        let wrong = || Halt::malformed(format!("an Equatable impl answered {value:?}"));
-        value.as_bool().ok_or_else(wrong)
-    };
-    answer.map(bool).transpose()
+fn body(program: &Program, impls: &Impls, record: &Record) -> Result<Option<FuncId>, Halt> {
+    let sym = impl_of(impls, record);
+    sym.map(|sym| program.resolve(sym)).transpose()
 }
 
 /// `==` and `!=`.
-struct Comparing {
+pub(crate) struct Comparing {
     walk: Equality,
     negated: bool,
 }
 
+impl Comparing {
+    pub(crate) fn new(a: Value, b: Value, negated: bool) -> Comparing {
+        let walk = Equality::new(a, b);
+        Comparing { walk, negated }
+    }
+}
+
 impl Native for Comparing {
-    fn resume(
-        &mut self,
-        cx: &mut Cx<'_>,
-        answer: Option<Value>,
-    ) -> Result<Step<Value, FuncId>, Halt> {
-        Ok(match self.walk.step(cx.program, verdict(answer)?)? {
+    fn resume(&mut self, cx: &mut Cx<'_>, answer: Option<Value>) -> Result<Next, Halt> {
+        Ok(match self.walk.step(cx.program, answer)? {
             Step::Done(equal) => Step::Done(Value::Bool(equal != self.negated)),
-            Step::Call(func, args) => Step::Call(func, args),
+            Step::Call(func, args) => Step::Call(func.into(), args),
         })
-    }
-}
-
-/// `List.contains?`: whether an element equals `sought`.
-pub(crate) struct Contains {
-    /// The elements after the one being compared.
-    rest: List,
-    sought: Value,
-    walk: Option<Equality>,
-}
-
-impl Contains {
-    pub(crate) fn new(list: List, sought: Value) -> Contains {
-        Contains {
-            rest: list,
-            sought,
-            walk: None,
-        }
-    }
-}
-
-impl Native for Contains {
-    fn resume(
-        &mut self,
-        cx: &mut Cx<'_>,
-        answer: Option<Value>,
-    ) -> Result<Step<Value, FuncId>, Halt> {
-        let mut answer = verdict(answer)?;
-        loop {
-            if let Some(walk) = &mut self.walk {
-                match walk.step(cx.program, answer.take())? {
-                    Step::Done(true) => return Ok(Step::Done(Value::Bool(true))),
-                    Step::Done(false) => self.walk = None,
-                    Step::Call(func, args) => return Ok(Step::Call(func, args)),
-                }
-            }
-            let (Some(next), Some(rest)) = (self.rest.first(), self.rest.rest()) else {
-                return Ok(Step::Done(Value::Bool(false)));
-            };
-            self.walk = Some(Equality::new(next.clone(), self.sought.clone()));
-            self.rest = rest.clone();
-        }
     }
 }

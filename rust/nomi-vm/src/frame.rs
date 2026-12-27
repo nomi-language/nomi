@@ -1,15 +1,20 @@
 //! The frame stack. Everything a call in progress holds is here, so a stack
 //! may be put aside between any two steps and taken up again.
 
-use nomi_image::{FuncId, Temp};
-use nomi_rt::{Halt, List, Value};
+use nomi_image::{FuncId, Pos, Temp};
+use nomi_rt::{Fault, Halt, List, Value, Vector};
 
+use crate::intrinsics::Intrinsic;
 use crate::link::Code;
 use crate::native::Native;
+use crate::scope::{Callee, Scope};
 
 #[derive(Default)]
 pub(crate) struct Stack {
     frames: Vec<Frame>,
+    /// What each Nomi frame holds beside its cells, the innermost frame's
+    /// last.
+    contexts: Vec<Context>,
     /// Every Nomi frame's cells, the innermost frame's last.
     cells: Vec<Option<Value>>,
 }
@@ -33,10 +38,48 @@ pub(crate) struct Activation {
     /// standard library left no frame for. A fault that never leaves the
     /// library is placed there.
     pub(crate) entry_line: Option<i32>,
+    /// The call is over but for what it deferred. Its context says how it
+    /// ends.
+    pub(crate) leaving: bool,
     /// Where its cells start.
     base: usize,
     /// How many it has.
     temps: usize,
+}
+
+/// What one Nomi call holds beside its temporaries.
+pub(crate) struct Context {
+    pub(crate) scope: Scope,
+    /// What to call before it ends, the first to call last.
+    pub(crate) deferred: Vec<Deferred>,
+    /// The line of the deferred call that ran last.
+    pub(crate) cleaning: i32,
+    /// How a call that is leaving ends.
+    pub(crate) end: End,
+}
+
+/// How a call ends.
+pub(crate) enum End {
+    Return(Value),
+    Fault(Fault),
+    /// Another call takes its place.
+    Tail(Callee, Vec<Value>),
+}
+
+/// A call whose operands are read.
+pub(crate) enum Ready {
+    Nomi(Callee, Vec<Value>),
+    /// One the engine answers itself.
+    Native(Intrinsic, Pos, Vec<Value>),
+}
+
+/// A call a `defer` registered (internal/vm/defer.go).
+pub(crate) struct Deferred {
+    pub(crate) id: i64,
+    pub(crate) line: i32,
+    /// It runs only when the function ends in an error.
+    pub(crate) on_error: bool,
+    pub(crate) call: Ready,
 }
 
 impl Stack {
@@ -53,6 +96,11 @@ impl Stack {
         })
     }
 
+    /// What that call holds.
+    pub(crate) fn context(&mut self) -> Option<&mut Context> {
+        self.contexts.last_mut()
+    }
+
     #[cfg(test)]
     pub(crate) fn len(&self) -> usize {
         self.frames.len()
@@ -66,6 +114,7 @@ impl Stack {
         args: Vec<Value>,
         depth: u32,
         entry_line: Option<i32>,
+        scope: Scope,
     ) -> Result<(), Halt> {
         if args.len() != code.params.len() {
             let (given, taken) = (args.len(), code.params.len());
@@ -79,11 +128,18 @@ impl Stack {
             index: 0,
             depth,
             entry_line,
+            leaving: false,
             base: self.cells.len(),
-            temps: code.temps,
+            temps: code.temps.len(),
         };
-        self.cells.resize(at.base + at.temps, None);
+        self.cells.extend_from_slice(&code.temps);
         self.frames.push(Frame::Nomi(at));
+        self.contexts.push(Context {
+            scope,
+            deferred: Vec::new(),
+            cleaning: 0,
+            end: End::Return(Value::Unit),
+        });
         for (&param, arg) in code.params.iter().zip(args) {
             self.write(&at, param, arg)?;
         }
@@ -99,6 +155,7 @@ impl Stack {
         let frame = self.frames.pop()?;
         if let Frame::Nomi(at) = &frame {
             self.cells.truncate(at.base);
+            self.contexts.pop();
         }
         Some(frame)
     }
@@ -141,6 +198,13 @@ impl<'a> Temps<'a> {
         let value = self.get(temp)?;
         let wrong = || Halt::malformed(format!("{value:?} where a List belongs"));
         value.as_list().ok_or_else(wrong)
+    }
+
+    pub(crate) fn vector(self, temp: Temp) -> Result<&'a Vector, Halt> {
+        match self.get(temp)? {
+            Value::Vector(xs) => Ok(xs),
+            value => Err(Halt::malformed(format!("{value:?} where a Vector belongs"))),
+        }
     }
 
     pub(crate) fn bool(self, temp: Temp) -> Result<bool, Halt> {

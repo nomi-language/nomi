@@ -7,26 +7,7 @@
 use nomi_num::float;
 
 use crate::desc::{RecordKind, VariantShape};
-use crate::{Halt, List, Record, Step, Value};
-
-/// The program's own `Equatable` impls.
-pub trait EqualHooks {
-    /// A function the engine can call.
-    type Body;
-
-    /// The impl that compares values of `record`'s type, when the program
-    /// wrote one. A box is asked about by its own name.
-    fn equal_body(&self, record: &Record) -> Result<Option<Self::Body>, Halt>;
-}
-
-/// The impls of a program that wrote none.
-impl EqualHooks for () {
-    type Body = std::convert::Infallible;
-
-    fn equal_body(&self, _: &Record) -> Result<Option<Self::Body>, Halt> {
-        Ok(None)
-    }
-}
+use crate::{Elements, Halt, KeyHooks, Map, Record, Step, Value};
 
 /// One comparison in progress.
 pub struct Equality {
@@ -36,8 +17,20 @@ pub struct Equality {
 
 enum Pending {
     Values(Value, Value),
-    /// The rest of two lists of one length.
-    Lists(List, List),
+    /// The rest of two sequences of one length.
+    Elements(Elements, Elements),
+    /// The entries of the first map from this position on, each of which the
+    /// second must have.
+    Entries(Map, Map, usize),
+    /// The entry of the first map at `at` and that of the second at `other`,
+    /// whose keys are being compared. Where they are not equal, another key
+    /// of the second map can be.
+    Entry {
+        a: Map,
+        b: Map,
+        at: usize,
+        other: usize,
+    },
     /// The pairs before this one being equal, the values are not.
     Unequal,
 }
@@ -51,18 +44,36 @@ impl Equality {
 
     /// Goes on until the answer is known or an impl must run. `answer` is
     /// what the impl the last step asked for answered.
-    pub fn step<H: EqualHooks>(
+    pub fn step<H: KeyHooks>(
         &mut self,
         hooks: &H,
-        answer: Option<bool>,
+        answer: Option<Value>,
     ) -> Result<Step<bool, H::Body>, Halt> {
-        if answer == Some(false) {
-            return Ok(Step::Done(false));
+        match answer {
+            Some(Value::Bool(false)) if !self.next_key() => return Ok(Step::Done(false)),
+            None | Some(Value::Bool(_)) => {}
+            Some(other) => {
+                let what = format!("an Equatable impl answered {other:?}");
+                return Err(Halt::malformed(what));
+            }
         }
         while let Some(next) = self.pending.pop() {
             let equal = match next {
                 Pending::Unequal => false,
-                Pending::Lists(a, b) => self.lists(&a, &b),
+                Pending::Elements(a, b) => self.elements(a, b),
+                Pending::Entries(a, b, at) => match a.hash_at(at) {
+                    Some(hash) => {
+                        let other = b.last_of(hash);
+                        self.keys(a, b, at, other)
+                    }
+                    None => true,
+                },
+                Pending::Entry { a, b, at, other } => {
+                    let values = a.entry(at).zip(b.entry(other));
+                    let values = values.map(|((_, v), (_, w))| (v.clone(), w.clone()));
+                    self.pending.push(Pending::Entries(a, b, at + 1));
+                    values.is_some_and(|(v, w)| self.push(&v, &w))
+                }
                 Pending::Values(a, b) if a.is_boxed() || b.is_boxed() => {
                     // Two boxes are equal when they held one static type and
                     // their values are. A box and a value that is none held
@@ -83,7 +94,7 @@ impl Equality {
                     self.values(a, b)?
                 }
             };
-            if !equal {
+            if !equal && !self.next_key() {
                 return Ok(Step::Done(false));
             }
         }
@@ -93,6 +104,34 @@ impl Equality {
     fn push(&mut self, a: &Value, b: &Value) -> bool {
         self.pending.push(Pending::Values(a.clone(), b.clone()));
         true
+    }
+
+    /// Compares the key of `a` at `at` with that of `b` at `other`.
+    fn keys(&mut self, a: Map, b: Map, at: usize, other: Option<usize>) -> bool {
+        let keys = other.and_then(|other| {
+            let (sought, held) = (a.entry(at)?.0, b.entry(other)?.0);
+            Some((other, held.clone(), sought.clone()))
+        });
+        let Some((other, held, sought)) = keys else {
+            return false;
+        };
+        self.pending.push(Pending::Entry { a, b, at, other });
+        self.push(&held, &sought)
+    }
+
+    /// After two unequal values, goes back to the last pair of keys that
+    /// they were compared for and on to the next key it could be. Answers
+    /// whether there was one.
+    fn next_key(&mut self) -> bool {
+        while let Some(next) = self.pending.pop() {
+            if let Pending::Entry { a, b, at, other } = next {
+                let before = b.before(other);
+                if self.keys(a, b, at, before) {
+                    return true;
+                }
+            }
+        }
+        false
     }
 
     /// Whether two values can be equal, leaving their parts pending.
@@ -106,16 +145,25 @@ impl Equality {
             (Value::Decimal(a), Value::Decimal(b)) => a.equals(b)?,
             (Value::String(a), Value::String(b)) => a == b,
             (Value::Bytes(a), Value::Bytes(b)) => a == b,
-            (Value::List(a), Value::List(b)) => a.len() == b.len() && self.lists(a, b),
+            (Value::List(_), Value::List(_)) | (Value::Vector(_), Value::Vector(_)) => {
+                match (Elements::of(a), Elements::of(b)) {
+                    (Some(a), Some(b)) => a.len() == b.len() && self.elements(a, b),
+                    _ => false,
+                }
+            }
+            (Value::Map(a), Value::Map(b)) => {
+                self.pending.push(Pending::Entries(a.clone(), b.clone(), 0));
+                a.len() == b.len()
+            }
             (Value::Record(a), Value::Record(b)) => self.records(a, b),
             _ => false,
         })
     }
 
-    fn lists(&mut self, a: &List, b: &List) -> bool {
-        if let (Some(x), Some(y), Some(a), Some(b)) = (a.first(), b.first(), a.rest(), b.rest()) {
-            self.pending.push(Pending::Lists(a.clone(), b.clone()));
-            self.push(x, y);
+    fn elements(&mut self, mut a: Elements, mut b: Elements) -> bool {
+        if let (Some(x), Some(y)) = (a.next(), b.next()) {
+            self.pending.push(Pending::Elements(a, b));
+            self.push(&x, &y);
         }
         true
     }
@@ -184,7 +232,7 @@ impl Equality {
 
 /// The impl that decides a pair: the one for the first value's type, when
 /// both are of it.
-fn body<H: EqualHooks>(hooks: &H, a: &Value, b: &Value) -> Result<Option<H::Body>, Halt> {
+fn body<H: KeyHooks>(hooks: &H, a: &Value, b: &Value) -> Result<Option<H::Body>, Halt> {
     match a.as_record() {
         Some(record) if one_type(a, b) => hooks.equal_body(record),
         _ => Ok(None),
@@ -203,7 +251,7 @@ fn one_type(a: &Value, b: &Value) -> bool {
 }
 
 /// The value an `embeds` variant carries, or the value itself.
-fn embedded(value: &Value) -> &Value {
+pub(crate) fn embedded(value: &Value) -> &Value {
     let payload = |record: &Record| {
         let shape = record.variant_desc()?.shape;
         (shape == VariantShape::Embedded).then_some(())
@@ -226,7 +274,7 @@ fn family(kind: RecordKind) -> RecordKind {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Layout, Prelude, Shared, Str, TypeDesc, VariantDesc};
+    use crate::{Find, Layout, List, Prelude, Shared, Str, TypeDesc, VariantDesc};
 
     fn int(n: i64) -> Value {
         Value::Int(n.into())
@@ -276,7 +324,7 @@ mod tests {
 
     #[test]
     fn a_function_equals_nothing() {
-        let f = Value::Function(Shared::new(crate::Function { body: 1 }));
+        let f = Value::Function(Shared::new(crate::Function::default()));
         assert!(!equal(&f, &f));
         let held = structure("a.P", &[("f", f)]);
         assert!(!equal(&held, &held));
@@ -312,10 +360,60 @@ mod tests {
     }
 
     #[test]
+    fn maps_compare_by_entry_and_not_by_order() {
+        let key = nomi_text::hash::HashKey::from_seed(1, 2);
+        let map = |entries: &[(i64, i64)]| {
+            let put = |map, &(k, v): &(i64, i64)| {
+                let mut find = Find::new(key, map, int(k));
+                match find.step(&(), None) {
+                    Ok(Step::Done(found)) => find.put(found, int(v)),
+                    other => panic!("no hook was given, and got {other:?}"),
+                }
+            };
+            Value::Map(entries.iter().fold(Map::default(), put))
+        };
+        let a = map(&[(1, 10), (2, 20)]);
+        assert!(equal(&a, &map(&[(2, 20), (1, 10)])));
+        assert!(!equal(&a, &map(&[(2, 20), (1, 11)])));
+        assert!(!equal(&a, &map(&[(2, 20), (3, 10)])));
+        assert!(!equal(&a, &map(&[(1, 10)])));
+        assert!(equal(&map(&[]), &map(&[])));
+        let vector = |items: &[i64]| {
+            let items: Vec<Value> = items.iter().map(|&n| int(n)).collect();
+            Value::Vector(items.into())
+        };
+        assert!(equal(&vector(&[1, 2]), &vector(&[1, 2])));
+        assert!(!equal(&vector(&[1, 2]), &vector(&[1, 3])));
+        assert!(!equal(&vector(&[]), &Value::List(List::EMPTY)));
+    }
+
+    /// Two keys of one hash, in either order, find each other. A map is
+    /// itself a key here, so the search for one key runs inside another's.
+    #[test]
+    fn keys_of_one_hash_are_each_tried() {
+        let map = |entries: Vec<(Value, i64)>| {
+            let mut map = Map::default();
+            for (k, v) in entries {
+                map.put(None, 7, k, int(v));
+            }
+            Value::Map(map)
+        };
+        let inner = |a, b| map(vec![(int(a), 0), (int(b), 0)]);
+        let a = map(vec![(inner(1, 2), 1), (inner(1, 3), 2), (inner(4, 1), 3)]);
+        let b = map(vec![(inner(1, 4), 3), (inner(3, 1), 2), (inner(2, 1), 1)]);
+        assert!(equal(&a, &b));
+        let c = map(vec![(inner(1, 4), 3), (inner(3, 1), 1), (inner(2, 1), 2)]);
+        assert!(!equal(&a, &c));
+    }
+
+    #[test]
     fn an_impl_is_asked_and_its_answer_goes_on() {
         struct Own;
-        impl EqualHooks for Own {
+        impl KeyHooks for Own {
             type Body = &'static str;
+            fn hash_body(&self, _: &Record) -> Result<Option<&'static str>, Halt> {
+                Ok(None)
+            }
             fn equal_body(&self, record: &Record) -> Result<Option<&'static str>, Halt> {
                 Ok((*record.desc().name == *"m.Id").then_some("equal"))
             }
@@ -332,9 +430,12 @@ mod tests {
             other => panic!("want a call, got {other:?}"),
         };
         assert!(equal(&args[0], &id(1)) && equal(&args[1], &id(1)));
-        assert!(matches!(walk.step(&Own, Some(true)), Ok(Step::Call(_, _))));
         assert!(matches!(
-            walk.step(&Own, Some(false)),
+            walk.step(&Own, Some(Value::Bool(true))),
+            Ok(Step::Call(_, _))
+        ));
+        assert!(matches!(
+            walk.step(&Own, Some(Value::Bool(false))),
             Ok(Step::Done(false))
         ));
     }

@@ -4,9 +4,7 @@
 use std::cmp::Ordering;
 
 use nomi_num::{Decimal, Int, RoundingMode};
-use nomi_rt::{
-    Bytes, Halt, List, Prelude, Record, Shared, Str, TypeDesc, Value, VariantDesc, ORDERING,
-};
+use nomi_rt::{Bytes, Halt, List, Prelude, Record, Shared, Str, TypeDesc, Value};
 
 use crate::normalize::Form;
 
@@ -108,14 +106,7 @@ answer! {
     &str, s => Value::string(s);
     Bytes, b => Value::Bytes(b);
     char, c => shapes(|s| record(&s.codepoint, vec![i64::from(u32::from(c)).answer()]));
-    Ordering, order => shapes(|s| {
-        let tag = match order {
-            Ordering::Less => 0,
-            Ordering::Equal => 1,
-            Ordering::Greater => 2,
-        };
-        Record::variant(s.ordering.clone(), tag, vec![]).map_or(Value::Unit, Value::from)
-    });
+    Ordering, order => shapes(|s| s.prelude.ordering(order));
 }
 
 impl<T: Answer> Answer for Option<T> {
@@ -174,19 +165,15 @@ impl<T: Answer, E: Into<Halt>> Outcome for Result<T, E> {
 /// What the records a host function answers are.
 struct Shapes {
     prelude: Prelude,
-    ordering: Shared<TypeDesc>,
     codepoint: Shared<TypeDesc>,
     pair: Shared<TypeDesc>,
 }
 
 impl Default for Shapes {
     fn default() -> Shapes {
-        let orders = ["Less", "Equal", "Greater"].map(|name| VariantDesc::bare(name.into()));
-        let ordering = TypeDesc::enumeration(ORDERING.into(), Str::default(), orders.into());
         let codepoint = TypeDesc::distinct(CODEPOINT.into(), Str::default(), false);
         Shapes {
             prelude: Prelude::default(),
-            ordering: Shared::new(ordering),
             codepoint: Shared::new(codepoint),
             pair: Shared::new(TypeDesc::tuple(2)),
         }
@@ -208,7 +195,7 @@ fn record(desc: &Shared<TypeDesc>, fields: Vec<Value>) -> Value {
 
 #[cfg(test)]
 mod tests {
-    use nomi_rt::OPTION;
+    use nomi_rt::{OPTION, ORDERING};
 
     use super::*;
 

@@ -6,26 +6,29 @@
 //! resumes the operation with the function's answer. So an impl that renders
 //! a value whose impl renders another nests in the machine's own data.
 
-use nomi_image::FuncId;
-use nomi_rt::{Halt, Step, Value};
+use nomi_rt::{Fault, Halt, Record, Shared, Step, Str, Value};
 
+use crate::frame::Deferred;
 use crate::once::Binding;
 use crate::output::Output;
 use crate::program::Program;
+use crate::scope::Callee;
+
+/// What an operation comes to: its answer, or a function to run first.
+pub(crate) type Next = Step<Value, Callee>;
 
 /// A resumable operation.
 pub(crate) trait Native {
     /// Goes on until the operation has its answer or a function must run.
     /// `answer` is `None` the first time, then what each function it asked
     /// for answered.
-    fn resume(
-        &mut self,
-        cx: &mut Cx<'_>,
-        answer: Option<Value>,
-    ) -> Result<Step<Value, FuncId>, Halt>;
+    fn resume(&mut self, cx: &mut Cx<'_>, answer: Option<Value>) -> Result<Next, Halt>;
 
-    /// The function it waits for failed, and the fault passes through.
-    fn unwind(&mut self, _cx: &mut Cx<'_>) {}
+    /// Goes on after the function it waits for failed, which most operations
+    /// do by failing with it.
+    fn fail(&mut self, _cx: &mut Cx<'_>, fault: Fault) -> Result<Next, Halt> {
+        Err(Halt::Fault(fault))
+    }
 }
 
 /// What native code reaches of a run: everything but the frame stack.
@@ -33,13 +36,29 @@ pub(crate) struct Cx<'p> {
     pub(crate) program: &'p Program,
     pub(crate) bindings: Vec<Binding>,
     pub(crate) output: Output,
+    /// The application struct the boot answered.
+    pub(crate) app: Option<Shared<Record>>,
+    /// What the boot deferred, which runs when the program is over, the last
+    /// first.
+    pub(crate) boot_cleanup: Vec<Deferred>,
+    /// The embedded files the run has named, each by its handle.
+    pub(crate) embedded: Vec<EmbeddedFile>,
+}
+
+/// One file of an `embed`, as the program was compiled with it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct EmbeddedFile {
+    pub(crate) path: Str,
+    pub(crate) size: i64,
+    /// Its SHA-256.
+    pub(crate) sum: Str,
 }
 
 /// What native work came to.
 pub(crate) enum Answer {
     Value(Value),
     /// The operation waits for this function's answer.
-    Wait(Box<dyn Native>, FuncId, Vec<Value>),
+    Wait(Box<dyn Native>, Callee, Vec<Value>),
 }
 
 impl Cx<'_> {
@@ -51,11 +70,21 @@ impl Cx<'_> {
             Step::Call(func, args) => Answer::Wait(Box::new(op), func, args),
         })
     }
+
+    /// The handle of an embedded file: its place among those the run has
+    /// named (rt/embedded.go).
+    pub(crate) fn embed(&mut self, file: EmbeddedFile) -> usize {
+        let known = self.embedded.iter().position(|f| *f == file);
+        known.unwrap_or_else(|| {
+            self.embedded.push(file);
+            self.embedded.len() - 1
+        })
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use nomi_image::{Temp, ValShape};
+    use nomi_image::{FuncId, Temp, ValShape};
 
     use super::*;
     use crate::machine::{Machine, Stop};
