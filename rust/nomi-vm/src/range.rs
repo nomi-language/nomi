@@ -137,3 +137,121 @@ impl Native for Count {
         Ok(Step::Done(prelude.option(count.map(Value::Int))))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use nomi_image::{ArithOp, SymbolId, Temp};
+
+    use super::*;
+    use crate::testing::{Body, Build};
+
+    /// A program with a function that orders two Ints.
+    fn comparing() -> (Build, SymbolId) {
+        let mut b = Build::new();
+        let compare = b.symbol("compare");
+        b.func(compare, 2, false, |f| {
+            let order = f.order(Temp(1), Temp(2));
+            f.ret(order);
+        });
+        (b, compare)
+    }
+
+    /// `2..5`, `2..=5` and `2..`.
+    fn ranges(f: &mut Body<'_>) -> [Temp; 3] {
+        let (two, five) = (f.int(2), f.int(5));
+        [
+            f.range(two, five, false),
+            f.range(two, five, true),
+            f.range(two, Temp::NONE, false),
+        ]
+    }
+
+    #[test]
+    fn a_range_holds_what_its_ends_say() {
+        let (b, compare) = comparing();
+        let out = b.printed(|f| {
+            let compare = f.function(compare, false, &[]);
+            for range in ranges(f) {
+                let held = [1, 2, 4, 5, 6].map(|n| {
+                    let n = f.int(n);
+                    f.intrinsic("Range.contains?", &[range, n, compare])
+                });
+                let held = f.list(&held);
+                f.show(held);
+                for name in ["start", "stop", "inclusive?", "bounded?"] {
+                    let part = f.intrinsic(&format!("Range.{name}"), &[range]);
+                    f.show(part);
+                }
+            }
+        });
+        let want = [
+            "[False, True, True, False, False]",
+            "2",
+            "Some(5)",
+            "False",
+            "True",
+            "[False, True, True, True, False]",
+            "2",
+            "Some(5)",
+            "True",
+            "True",
+            "[False, True, True, True, True]",
+            "2",
+            "None",
+            "False",
+            "False",
+        ];
+        assert_eq!(out.lines().collect::<Vec<_>>(), want);
+    }
+
+    #[test]
+    fn a_range_counts_the_steps_between_its_ends() {
+        let (mut b, compare) = comparing();
+        let [between, unknown] = ["between", "unknown"].map(|n| b.symbol(n));
+        b.func(between, 2, false, |f| {
+            let steps = f.arith(ArithOp::Sub, Temp(2), Temp(1));
+            let one = f.list(&[steps]);
+            let some = f.intrinsic("List.first", &[one]);
+            f.ret(some);
+        });
+        b.func(unknown, 2, false, |f| {
+            let none = f.list(&[]);
+            let none = f.intrinsic("List.first", &[none]);
+            f.ret(none);
+        });
+        let out = b.printed(|f| {
+            let compare = f.function(compare, false, &[]);
+            let distances = [between, unknown].map(|sym| f.function(sym, false, &[]));
+            let (five, two) = (f.int(5), f.int(2));
+            let [half_open, inclusive, endless] = ranges(f);
+            let backward = f.range(five, two, true);
+            for range in [half_open, inclusive, endless, backward] {
+                let counts = distances
+                    .map(|steps| f.intrinsic("Range.known_count", &[range, compare, steps]));
+                let counts = f.list(&counts);
+                f.show(counts);
+            }
+        });
+        let want = [
+            "[Some(3), None]",
+            "[Some(4), None]",
+            "[None, None]",
+            "[Some(0), Some(0)]",
+        ];
+        assert_eq!(out.lines().collect::<Vec<_>>(), want);
+    }
+
+    #[test]
+    fn a_float_range_holds_no_nan() {
+        let range = |stop: Option<f64>, inclusive| Range {
+            start: Value::Float(1.0),
+            stop: stop.map(Value::Float),
+            inclusive,
+        };
+        assert_eq!(range(Some(2.0), true).holds_float(2.0), Some(true));
+        assert_eq!(range(Some(2.0), false).holds_float(2.0), Some(false));
+        assert_eq!(range(None, false).holds_float(f64::INFINITY), Some(true));
+        assert_eq!(range(None, false).holds_float(f64::NAN), Some(false));
+        assert_eq!(range(Some(f64::NAN), true).holds_float(1.5), Some(false));
+    }
+}

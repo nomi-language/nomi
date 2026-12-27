@@ -16,18 +16,34 @@
 //! each instruction what does not change between runs of it: the function a
 //! call reaches, a constant's value, the descriptor of the record it builds.
 //!
+//! # Functions as values, and app fields
+//!
+//! A function value (`function.rs`) is a function, the values it captured, and
+//! the app fields it keeps when it keeps them. App fields (`scope.rs`) are the
+//! fields of the struct the program's boot answered. A call has its caller's,
+//! or the ones the function value it calls kept.
+//!
+//! # Deferred calls
+//!
+//! A `defer` adds a call to the frame's own list. A call that returns, fails
+//! or is replaced by another stays on the stack until what it deferred has
+//! run, each as a frame above it. What a boot deferred runs when the program
+//! is over (`run.rs`).
+//!
 //! # Native operations
 //!
-//! Rendering and comparing can reach a program's own `Display`, `Debug` or
-//! `Equatable` impl, and reading a module-level binding can run its
+//! Rendering, comparing and finding a Map's key can reach a program's own
+//! `Display`, `Debug`, `Equatable` or `Hashable` impl, `Map.map_values` calls
+//! the function it is given, and reading a module-level binding can run its
 //! initializer. Such an operation is a frame too (`native.rs`): it asks for a
-//! call, the same loop runs it, and the operation goes on with the answer.
-//! Everything a run holds between two steps is in the machine's data.
+//! call, the same loop runs it, and the operation goes on with the answer, or
+//! with the fault when it can. Everything a run holds between two steps is in
+//! the machine's data.
 //!
 //! # How a run ends early
 //!
 //! A program's fault unwinds the frames, and each one it leaves may place it
-//! at a line ([`nomi_rt::Fault`]). An instruction, construction, intrinsic or
+//! at a line ([`nomi_rt::Fault`]) and runs what it deferred. An instruction, construction, intrinsic or
 //! host function that is not implemented stops the run with
 //! [`Outcome::Unsupported`] when it is reached, and never before. An image the
 //! compiler does not make stops it with [`Outcome::MachineError`].

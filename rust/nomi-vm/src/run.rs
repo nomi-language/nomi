@@ -1,9 +1,6 @@
 //! A program's start and its end (internal/vm/main.go, boot.go and exit.go).
 
-use std::collections::hash_map::RandomState;
-use std::hash::BuildHasher;
-
-use nomi_rt::{Find, Halt, HashKey, List, Map, Record, RecordKind, Step, Value, RESULT};
+use nomi_rt::{hash_key, Find, Halt, List, Map, Record, RecordKind, Step, Value, RESULT};
 
 use crate::machine::{Machine, Stop};
 use crate::output::Output;
@@ -52,19 +49,6 @@ pub fn run(program: &Program, steps: u64) -> Run {
     }
 }
 
-/// The key a run hashes with: the one `NOMI_HASH_SEED` fixes, or else one
-/// drawn at random, so that nobody outside the process can choose keys that
-/// collide (rt/hashkey.go).
-pub(crate) fn hash_key() -> HashKey {
-    match std::env::var_os("NOMI_HASH_SEED") {
-        Some(seed) => HashKey::from_text(seed.as_encoded_bytes()),
-        None => {
-            let drawn = RandomState::new();
-            HashKey::from_seed(drawn.hash_one(0), drawn.hash_one(1))
-        }
-    }
-}
-
 /// How a program ended.
 struct Ending {
     status: i32,
@@ -84,7 +68,7 @@ fn program_run(program: &Program, machine: &mut Machine<'_>) -> Result<Ending, S
         stop => Err(stop),
     };
     if let Some((boot, failure)) = program.boot().map_err(Stop::Halt)? {
-        let startup = startup(machine).map_err(Stop::Halt)?;
+        let startup = startup(program).map_err(Stop::Halt)?;
         let result = match machine.call(boot, vec![startup]) {
             Ok(result) => result,
             Err(stop) => return faulted("boot() failed: ", stop),
@@ -120,11 +104,11 @@ fn program_run(program: &Program, machine: &mut Machine<'_>) -> Result<Ending, S
 
 /// What the boot is given: the process's environment, no arguments, and the
 /// scope the program's tasks run on.
-fn startup(machine: &Machine<'_>) -> Result<Value, Halt> {
+fn startup(program: &Program) -> Result<Value, Halt> {
     let mut env = Map::default();
     for (name, value) in std::env::vars_os() {
         let [name, value] = [name, value].map(|text| Value::string(&*text.to_string_lossy()));
-        let mut find = Find::new(machine.cx.hash_key, env, name);
+        let mut find = Find::new(*hash_key(), env, name);
         // No impl takes part in a String key.
         env = match find.step(&(), None)? {
             Step::Done(found) => find.put(found, value),
@@ -133,7 +117,7 @@ fn startup(machine: &Machine<'_>) -> Result<Value, Halt> {
     }
     let scope = Value::Handle("concurrency.ConcurrentScope".into());
     let args = Value::List(List::EMPTY);
-    Ok(machine.cx.program.prelude.startup(env, args, scope))
+    Ok(program.prelude.startup(env, args, scope))
 }
 
 /// Reports the `Err` that the boot or `main` returned.
@@ -242,7 +226,6 @@ mod tests {
         });
         b.boot(boot);
         b.func(main, 0, false, body);
-        b.main(main);
         b.program()
     }
 
@@ -316,7 +299,6 @@ mod tests {
             }
             f.unit();
         });
-        b.main(main);
         // The deferred call has the field that was in force at the `defer`.
         assert_eq!(outcome(&b.program()).1, "replaced\napp\nreplaced\napp\n");
     }
@@ -332,7 +314,6 @@ mod tests {
         });
         b.boot(boot);
         b.func(main, 0, false, |f| f.unit());
-        b.main(main);
         let report = "boot() failed: line 4: unreachable: no\n".to_owned();
         assert_eq!(
             outcome(&b.program()),
@@ -349,7 +330,6 @@ mod tests {
             let same = f.equal(ValShape::String, name, name);
             f.ret(same);
         });
-        b.main(main);
         match outcome(&b.program()).0 {
             Outcome::MachineError(what) => assert!(what.contains("name is not published")),
             other => panic!("{other:?}"),

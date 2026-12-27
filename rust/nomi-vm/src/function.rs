@@ -55,3 +55,80 @@ pub(crate) fn ask(function: &Value, args: Vec<Value>) -> Result<Next, Halt> {
     let (callee, args) = call(function, args)?;
     Ok(Step::Call(callee, args))
 }
+
+#[cfg(test)]
+mod tests {
+    use nomi_image::{ArithOp, Temp, ValShape};
+
+    use super::*;
+    use crate::machine::{Machine, Stop};
+    use crate::testing::Build;
+
+    #[test]
+    fn a_closure_is_given_its_captures_after_its_arguments() {
+        let mut b = Build::new();
+        let body = b.symbol("body");
+        b.func(body, 3, false, |f| {
+            let text = f.concat(&[Temp(1), Temp(2), Temp(3)]);
+            f.ret(text);
+        });
+        let out = b.printed(|f| {
+            let [x, y, z] = ["x", "y", "z"].map(|t| f.text(t));
+            let closure = f.function(body, false, &[y, z]);
+            for arg in [x, z] {
+                let text = f.indirect(closure, &[arg]);
+                f.show(text);
+            }
+        });
+        assert_eq!(out, "xyz\nzyz\n");
+    }
+
+    #[test]
+    fn a_recursive_closure_is_given_itself() {
+        let mut b = Build::new();
+        let sum = b.symbol("sum");
+        // sum(n), which captures itself and what to add to the answer.
+        b.func(sum, 3, false, |f| {
+            let (n, itself, base) = (Temp(1), Temp(2), Temp(3));
+            let zero = f.int(0);
+            let done = f.equal(ValShape::Int, n, zero);
+            let more = f.branch(done);
+            f.ret(base);
+            f.otherwise(more);
+            let one = f.int(1);
+            let less = f.arith(ArithOp::Sub, n, one);
+            let rest = f.indirect(itself, &[less]);
+            let total = f.arith(ArithOp::Add, rest, n);
+            f.ret(total);
+        });
+        let out = b.printed(|f| {
+            let (base, n) = (f.int(100), f.int(4));
+            let sum = f.function(sum, true, &[base]);
+            let total = f.indirect(sum, &[n]);
+            f.show(total);
+        });
+        assert_eq!(out, "110\n");
+    }
+
+    #[test]
+    fn a_call_gives_a_function_value_the_arguments_it_takes() {
+        let mut b = Build::new();
+        let [body, start] = ["body", "start"].map(|n| b.symbol(n));
+        b.func(body, 2, false, |f| f.ret(Temp(1)));
+        let start = b.func(start, 0, false, |f| {
+            let one = f.int(1);
+            let closure = f.function(body, false, &[one]);
+            let answer = f.indirect(closure, &[one, one]);
+            f.ret(answer);
+        });
+        let program = b.program();
+        match Machine::new(&program, 100).call(start, Vec::new()) {
+            Err(Stop::Halt(Halt::Malformed(what))) => {
+                assert!(what.contains("2 arguments for a function value of 1"));
+            }
+            other => panic!("{other:?}"),
+        }
+        assert!(value(&program, start, true, Vec::new(), None).is_err());
+        assert!(call(&Value::Unit, Vec::new()).is_err());
+    }
+}

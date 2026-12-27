@@ -1,7 +1,9 @@
 //! Small programs for tests, built as the graph the compiler would make.
 
 use nomi_image::*;
+use nomi_rt::Halt;
 
+use crate::machine::{Machine, Stop};
 use crate::program::Program;
 
 /// A program of one module, whose functions are declared before any body
@@ -132,6 +134,16 @@ impl Build {
         id
     }
 
+    /// Gives a temporary of `func` the type Unit.
+    pub(crate) fn unit_typed(&mut self, func: FuncId, temp: Temp) {
+        let types = &self.image.val_types;
+        let unit = types.iter().position(|t| t.kind == ValKind::Unit).unwrap();
+        let func = &mut self.image.funcs[func.0 as usize];
+        let mut of = func.types.to_vec();
+        of[temp.0 as usize] = Some(ValTypeId(unit as u32));
+        func.types = of.into();
+    }
+
     /// Declares the module-level binding `sym`, which `initializer`
     /// computes.
     pub(crate) fn once(&mut self, sym: SymbolId, initializer: FuncId) {
@@ -172,13 +184,25 @@ impl Build {
         self.module.boot_decl.boot = Some(func);
     }
 
-    /// Declares `func`, whose name is "main", as the program's start.
-    pub(crate) fn main(&mut self, func: SymbolId) {
-        assert_eq!(
-            &*self.image.strings[self.image[func].name.0 as usize],
-            b"main"
-        );
-        self.image.has_main = true;
+    /// Runs what `body` writes, and answers what it printed. A failure's
+    /// text is the last line.
+    pub(crate) fn printed(mut self, body: impl FnOnce(&mut Body<'_>)) -> String {
+        let start = self.symbol("start");
+        let start = self.func(start, 0, false, |f| {
+            body(f);
+            f.unit();
+        });
+        let program = self.program();
+        let mut machine = Machine::new(&program, 100_000);
+        let end = machine.call(start, Vec::new());
+        assert_eq!(machine.stack.len(), 0, "frames are left");
+        let mut out = machine.cx.output.stdout;
+        match end {
+            Ok(_) => {}
+            Err(Stop::Halt(Halt::Fault(fault))) => out.push_str(&fault.to_string()),
+            Err(stop) => panic!("{stop:?} after {out}"),
+        }
+        out
     }
 
     pub(crate) fn program(mut self) -> Program {
@@ -226,6 +250,12 @@ impl Body<'_> {
             stdlib: self.stdlib,
             ..Pos::default()
         }
+    }
+
+    /// A temporary that nothing writes.
+    pub(crate) fn temp(&mut self) -> Temp {
+        self.next += 1;
+        Temp(self.next)
     }
 
     fn emit(&mut self, instr: impl FnOnce(Pos, Temp) -> Instr) -> Temp {
@@ -442,6 +472,14 @@ impl Body<'_> {
         self.make(kind, None, &[], ops)
     }
 
+    pub(crate) fn range(&mut self, start: Temp, stop: Temp, inclusive: bool) -> Temp {
+        let range = self.collection(MakeKind::Range, &[start, stop]);
+        if let Some(Instr::Make(make)) = self.blocks[self.at].0.last_mut() {
+            make.incl = inclusive;
+        }
+        range
+    }
+
     /// The `Ok` of a value, by way of the `Some` of it.
     pub(crate) fn ok(&mut self, value: Temp) -> Temp {
         let one = self.list(&[value]);
@@ -458,7 +496,7 @@ impl Body<'_> {
         self.proj(ProjKind::Elem, subj, "", idx)
     }
 
-    fn proj(&mut self, kind: ProjKind, subj: Temp, name: &str, idx: i64) -> Temp {
+    pub(crate) fn proj(&mut self, kind: ProjKind, subj: Temp, name: &str, idx: i64) -> Temp {
         let text = self.build.str(name);
         self.emit(|pos, dst| {
             Instr::Proj(Proj {
@@ -497,6 +535,18 @@ impl Body<'_> {
                 impls: impls.into(),
             })
         })
+    }
+
+    /// Prints a value's Display.
+    pub(crate) fn show(&mut self, value: Temp) {
+        let text = self.display(value, &[]);
+        self.intrinsic("io.print", &[text]);
+    }
+
+    /// How two Ints stand, as an Ordering.
+    pub(crate) fn order(&mut self, a: Temp, b: Temp) -> Temp {
+        let ends = [a, b].map(|n| self.intrinsic("int.Int.to_decimal", &[n]));
+        self.intrinsic("decimal.Decimal.compare", &ends)
     }
 
     pub(crate) fn concat(&mut self, parts: &[Temp]) -> Temp {

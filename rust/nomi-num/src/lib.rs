@@ -6,14 +6,14 @@
 //! functions of `rt/stdlib.go` and `rt/fixedwidth.go`; [`Decimal`] is
 //! `rt/decimal.go` and `rt/decimalstd.go`; [`float`] is `rt/text.go`'s
 //! `FormatFloat` and the Float rules of `rt/arith.go`, `rt/convert.go` and
-//! `rt/stdlib.go`. `tests/cases.rs` checks them against results the Go
-//! functions wrote.
+//! `rt/stdlib.go`; [`math`] is the part of Go's `math` package that Float's
+//! functions call. `tests/cases.rs` checks them against results the Go
+//! functions wrote, and [`math`] is checked by `nomi-host`'s.
 //!
 //! An operation that Go ends with a trap returns `Err` with a [`Fault`]
 //! holding the trap's text.
 //!
-//! Float's transcendental functions (`Float.pow`, `Float.exp`, the
-//! logarithms, `Float.hypot`, the angles) are not here.
+//! The angles' functions are not here.
 
 mod decimal;
 mod decimalstd;
@@ -21,6 +21,7 @@ mod fault;
 mod fixedwidth;
 pub mod float;
 mod int;
+pub mod math;
 mod rounding;
 
 pub use decimal::{Decimal, QUO_DIGITS};

@@ -4,11 +4,12 @@
 //! Two values that are equal hash alike. A NaN hashes as every NaN does and
 //! `-0.0` as `0.0`.
 
-use nomi_num::{BigInt, Decimal, Int};
+use nomi_num::{BigInt, Int};
 use nomi_text::hash::{self, HashKey};
 
 use crate::desc::{short_type_name, RecordKind, VariantShape};
 use crate::equal::embedded;
+use crate::hash::hash_decimal;
 use crate::{Elements, Equality, Halt, Map, Record, Step, Value};
 
 /// The program's own `Equatable` and `Hashable` impls.
@@ -160,7 +161,7 @@ impl Hashing {
             Value::Int(n) => self.int(n),
             Value::Float(x) => hash::float(*x),
             Value::Byte(b) => u64::from(*b),
-            Value::Decimal(d) => self.decimal(d),
+            Value::Decimal(d) => hash_decimal(&self.key, d),
             Value::String(s) => self.text(s),
             Value::Bytes(octets) => self.key.string(octets),
             Value::List(xs) => {
@@ -195,13 +196,6 @@ impl Hashing {
         let seed = if negative { !BIG_SEED } else { BIG_SEED };
         z.iter_u64_digits()
             .fold(seed, |h, word| self.key.mix(h, word))
-    }
-
-    /// Two Decimals of one value and different scales hash alike.
-    fn decimal(&self, d: &Decimal) -> u64 {
-        let d = d.normalize();
-        let mantissa = self.text(&d.mantissa().to_string());
-        self.key.mix(mantissa, u64::from(d.scale() as u32))
     }
 
     /// An enum's name and a variant's.
@@ -356,6 +350,8 @@ impl Find {
 
 #[cfg(test)]
 mod tests {
+    use nomi_num::Decimal;
+
     use super::*;
     use crate::{Layout, List, Prelude, Shared, Str, TypeDesc, VariantDesc};
 

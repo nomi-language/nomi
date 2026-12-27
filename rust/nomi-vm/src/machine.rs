@@ -9,7 +9,6 @@ use crate::native::{Answer, Cx, Next};
 use crate::once::{Binding, Read};
 use crate::output::Output;
 use crate::program::Program;
-use crate::run::hash_key;
 use crate::scope::{Callee, Scope, Within};
 use crate::{arith, compare, function, parts, render};
 
@@ -55,7 +54,6 @@ impl<'p> Machine<'p> {
                 program,
                 bindings: vec![Binding::Unread; program.bindings()],
                 output: Output::default(),
-                hash_key: hash_key(),
                 app: None,
                 boot_cleanup: Vec::new(),
                 embedded: Vec::new(),
@@ -558,7 +556,7 @@ fn ready(program: &Program, call: &Call, target: &Target, temps: Temps<'_>) -> R
             let (callee, args) = function::call(temps.get(call.func)?, args)?;
             Ready::Nomi(callee, args)
         }
-        Target::Native(native) => Ready::Native(*native, call.pos, args),
+        Target::Native(native) => Ready::Native(native.clone(), call.pos, args),
     })
 }
 
@@ -800,6 +798,122 @@ mod tests {
         assert_eq!(
             answer(&b.program(), start),
             Err(Stop::Halt(Halt::malformed(what)))
+        );
+    }
+
+    /// A program with `say(text)`, which prints, and `fail(text)`, which
+    /// prints and fails at line 3.
+    fn cleanups() -> (Build, [nomi_image::SymbolId; 2]) {
+        let mut b = Build::new();
+        let [say, fail] = ["say", "fail"].map(|n| b.symbol(n));
+        for (sym, fails) in [(say, false), (fail, true)] {
+            b.func(sym, 1, false, |f| {
+                f.line = 3;
+                f.intrinsic("io.print", &[Temp(1)]);
+                if fails {
+                    f.unreachable("cleanup");
+                }
+                f.unit();
+            });
+        }
+        (b, [say, fail])
+    }
+
+    #[test]
+    fn deferred_calls_run_last_first_after_the_body() {
+        let (b, [say, _]) = cleanups();
+        let out = b.printed(|f| {
+            let texts = ["a", "b", "c", "body"].map(|t| f.text(t));
+            f.defer(1, false, say, &[texts[0]]);
+            f.defer(2, false, say, &[texts[1]]);
+            // This one's scope ends before the body does.
+            f.defer(3, false, say, &[texts[2]]);
+            f.run_defer(3);
+            f.call(say, &[texts[3]]);
+        });
+        assert_eq!(out, "c\nbody\nb\na\n");
+    }
+
+    #[test]
+    fn a_deferred_call_runs_before_a_call_in_tail_position() {
+        let (mut b, [say, _]) = cleanups();
+        let outer = b.symbol("outer");
+        b.func(outer, 0, false, |f| {
+            let texts = ["deferred", "last"].map(|t| f.text(t));
+            f.defer(1, false, say, &[texts[0]]);
+            f.tail(say, &[texts[1]]);
+        });
+        let out = b.printed(|f| {
+            f.call(outer, &[]);
+        });
+        assert_eq!(out, "deferred\nlast\n");
+    }
+
+    #[test]
+    fn a_call_deferred_on_error_runs_on_an_error() {
+        let (mut b, [say, _]) = cleanups();
+        let names = ["none", "some", "trap"];
+        let syms = names.map(|n| b.symbol(n));
+        for (name, sym) in names.into_iter().zip(syms) {
+            b.func(sym, 0, false, |f| {
+                let text = f.text(name);
+                f.defer(1, true, say, &[text]);
+                f.line = 8;
+                if name == "trap" {
+                    f.unreachable("body");
+                }
+                let items: &[Temp] = if name == "some" { &[text] } else { &[] };
+                let items = f.list(items);
+                let answer = f.intrinsic("List.first", &[items]);
+                f.ret(answer);
+            });
+        }
+        let out = b.printed(|f| {
+            for sym in syms {
+                f.call(sym, &[]);
+            }
+        });
+        assert_eq!(out, "none\ntrap\nline 8: unreachable: body");
+    }
+
+    #[test]
+    fn the_rest_of_the_deferred_calls_run_after_one_fails() {
+        let failing = |early: bool, trap: bool| {
+            let (b, [say, fail]) = cleanups();
+            b.printed(|f| {
+                let texts = ["a", "b"].map(|t| f.text(t));
+                f.line = 6;
+                f.defer(1, false, say, &[texts[0]]);
+                f.line = 7;
+                f.defer(2, false, fail, &[texts[1]]);
+                f.line = 8;
+                if early {
+                    f.run_defer(2);
+                }
+                if trap {
+                    f.unreachable("body");
+                }
+            })
+        };
+        let cleanup = "line 7: deferred cleanup failed: line 3: unreachable: cleanup";
+        assert_eq!(failing(false, false), format!("b\na\n{cleanup}"));
+        assert_eq!(failing(true, false), format!("b\na\n{cleanup}"));
+        let both = format!("b\na\nline 8: unreachable: body; cleanup error: {cleanup}");
+        assert_eq!(failing(false, true), both);
+    }
+
+    #[test]
+    fn a_temporary_of_type_unit_needs_no_write() {
+        let mut b = Build::new();
+        let start = b.symbol("start");
+        let start = b.func(start, 0, false, |f| {
+            let never_written = f.temp();
+            f.ret(never_written);
+        });
+        b.unit_typed(start, Temp(1));
+        assert_eq!(
+            answer(&b.program(), start),
+            Ok(format!("{:?}", Value::Unit))
         );
     }
 }

@@ -1,11 +1,13 @@
 //! The calls the engine answers itself, by the callee's printed name (`hosts`
 //! in internal/vm/vm.go).
 
+use std::rc::Rc;
+
 use nomi_image::Pos;
 use nomi_num::Int;
 use nomi_rt::{
-    members, tuple, Elements, Fault, Halt, Hashing, List, Map, Prelude, Record, Step, Value,
-    Vector, OPTION, RESULT,
+    hash_key, members, tuple, Elements, Fault, Halt, Hashing, List, Map, Prelude, Record, Step,
+    Value, Vector, OPTION, RESULT,
 };
 
 use crate::collections::{
@@ -17,10 +19,10 @@ use crate::parts::whole_payload;
 use crate::range::{Count, Holds, Range};
 
 /// Answers a call at `Pos` with these operands.
-pub(crate) type Intrinsic = fn(&mut Cx<'_>, Pos, Vec<Value>) -> Result<Answer, Halt>;
+pub(crate) type Intrinsic = Rc<dyn Fn(&mut Cx<'_>, Pos, Vec<Value>) -> Result<Answer, Halt>>;
 
 pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
-    Ok(match name {
+    let own: fn(&mut Cx<'_>, Pos, Vec<Value>) -> Result<Answer, Halt> = match name {
         "io.print" | "io.inspect" => |cx, _, args| {
             let text = one_text(&args)?;
             cx.output.stdout.push_str(text);
@@ -311,7 +313,7 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
             })
         },
         "vm.hash_value" => |cx, _, args| match <[Value; 1]>::try_from(args) {
-            Ok([value]) => cx.start(HashValue(Hashing::new(cx.hash_key, value))),
+            Ok([value]) => cx.start(HashValue(Hashing::new(*hash_key(), value))),
             Err(args) => Err(refused(&args)),
         },
         "phrase/format.variant_name" => |_, _, args| match &args[..] {
@@ -328,8 +330,14 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
             _ => Err(refused(&args)),
         },
         _ if LATER.contains(&name) => return Err(Halt::unsupported(format!("intrinsic {name}"))),
-        _ => return Err(Halt::unsupported(format!("host {name}"))),
-    })
+        _ => {
+            return match nomi_host::find(name) {
+                Some(host) => Ok(Rc::new(move |_, _, args| host(&args).map(Answer::Value))),
+                None => Err(Halt::unsupported(format!("host {name}"))),
+            }
+        }
+    };
+    Ok(Rc::new(own))
 }
 
 /// The intrinsics still to write. Any other name is a host's.
@@ -523,7 +531,150 @@ fn dbg_text(line: i32, source: &str, rendered: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use nomi_image::{MakeKind, ProjKind, Temp, ValShape};
+
     use super::*;
+    use crate::testing::Build;
+
+    #[test]
+    fn a_vectors_operations_stay_inside_it() {
+        let out = Build::new().printed(|f| {
+            let ns = [10, 20, 30].map(|n| f.int(n));
+            let xs = f.collection(MakeKind::Vector, &ns);
+            let empty = f.collection(MakeKind::Vector, &[]);
+            let [below, zero, two, nine] = [-1, 0, 2, 9].map(|n| f.int(n));
+            let mut each = |name: &str, args: &[Temp]| {
+                let answer = f.intrinsic(name, args);
+                f.show(answer);
+            };
+            for at in [below, zero, nine] {
+                each("Vector.get", &[xs, at]);
+                each("Vector.set", &[xs, at, two]);
+            }
+            for (start, stop) in [(below, two), (two, nine), (two, zero), (nine, nine)] {
+                each("Vector.slice", &[xs, start, stop]);
+            }
+            each("Vector.push", &[empty, two]);
+            each("Vector.concat", &[xs, xs]);
+            each("Vector.length", &[xs]);
+            each("Vector.next_item", &[xs]);
+            each("Vector.next_item", &[empty]);
+            for at in [0, -1] {
+                let elem = f.proj(ProjKind::VectorElem, xs, "", at);
+                f.show(elem);
+            }
+        });
+        let want = [
+            "None",
+            "None",
+            "Some(10)",
+            "Some(Vector[2, 20, 30])",
+            "None",
+            "None",
+            "Vector[10, 20]",
+            "Vector[30]",
+            "Vector[]",
+            "Vector[]",
+            "Vector[2]",
+            "Vector[10, 20, 30, 10, 20, 30]",
+            "3",
+            "Some((10, Vector[20, 30]))",
+            "None",
+            "10",
+            "30",
+        ];
+        assert_eq!(out.lines().collect::<Vec<_>>(), want);
+    }
+
+    #[test]
+    fn lists_lose_an_element_and_compare_in_order() {
+        let mut b = Build::new();
+        let compare = b.symbol("compare");
+        b.func(compare, 2, false, |f| {
+            let order = f.order(Temp(1), Temp(2));
+            f.ret(order);
+        });
+        let out = b.printed(|f| {
+            let [one, two, three] = [1, 2, 3].map(|n| f.int(n));
+            let xs = f.list(&[one, two, three]);
+            for at in [-1, 1, 2, 3] {
+                let at = f.int(at);
+                let rest = f.intrinsic("List.remove_at", &[xs, at]);
+                f.show(rest);
+            }
+            let compare = f.function(compare, false, &[]);
+            let prefix = f.list(&[one, two]);
+            let greater = f.list(&[one, three]);
+            for (a, b) in [(prefix, xs), (greater, xs), (xs, xs), (xs, prefix)] {
+                let order = f.intrinsic("List.compare", &[a, b, compare]);
+                f.show(order);
+            }
+        });
+        let want = [
+            "None",
+            "Some([1, 3])",
+            "Some([1, 2])",
+            "None",
+            "Less",
+            "Greater",
+            "Equal",
+            "Greater",
+        ];
+        assert_eq!(out.lines().collect::<Vec<_>>(), want);
+    }
+
+    #[test]
+    fn a_rule_that_fails_is_false_and_an_error_is_mapped() {
+        let mut b = Build::new();
+        let [rule, note] = ["rule", "note"].map(|n| b.symbol(n));
+        b.func(rule, 1, false, |f| {
+            let fails = f.branch(Temp(1));
+            f.ret(Temp(1));
+            f.otherwise(fails);
+            let never = f.unreachable("no rule");
+            f.ret(never);
+        });
+        b.func(note, 1, false, |f| {
+            let bang = f.text("!");
+            let text = f.concat(&[Temp(1), bang]);
+            f.ret(text);
+        });
+        let out = b.printed(|f| {
+            let rule = f.function(rule, false, &[]);
+            let note = f.function(note, false, &[]);
+            let (one, two) = (f.int(1), f.int(2));
+            for other in [one, two] {
+                let value = f.equal(ValShape::Int, one, other);
+                let answer = f.intrinsic("vm.when_rule", &[rule, value]);
+                f.show(answer);
+            }
+            let text = f.text("bad");
+            let ok = f.ok(text);
+            let none = f.list(&[]);
+            let none = f.intrinsic("List.first", &[none]);
+            let err = f.intrinsic("Option.to_result", &[none, text]);
+            for result in [ok, err] {
+                let mapped = f.intrinsic("Result.map_err", &[result, note]);
+                f.show(mapped);
+            }
+        });
+        assert_eq!(out, "True\nFalse\nOk(bad)\nErr(bad!)\n");
+    }
+
+    #[test]
+    fn a_matchs_groups_take_the_shape_of_the_captures() {
+        let prelude = Prelude::default();
+        let groups = [Some(Value::string("a")), None].map(|g| prelude.option(g));
+        let groups = List::onto(groups, List::EMPTY);
+        let shaped = |shape| captures(&groups, shape).map(|v| format!("{v:?}"));
+        assert_eq!(shaped("U"), Ok(format!("{:?}", Value::Unit)));
+        assert_eq!(shaped("S"), Ok(format!("{:?}", Value::string("a"))));
+        let parts = captures(&groups, "TSM").unwrap();
+        assert_eq!(parts.as_record().map(|r| r.fields().len()), Some(2));
+        assert!(matches!(shaped("TSS"), Err(Halt::Malformed(_))));
+        assert!(matches!(shaped("TSMM"), Err(Halt::Malformed(_))));
+        assert!(matches!(shaped("Ra:S,b:M"), Err(Halt::Unsupported(_))));
+    }
 
     #[test]
     fn dbg_has_three_layouts() {

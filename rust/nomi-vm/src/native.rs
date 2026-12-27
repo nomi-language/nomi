@@ -6,7 +6,7 @@
 //! resumes the operation with the function's answer. So an impl that renders
 //! a value whose impl renders another nests in the machine's own data.
 
-use nomi_rt::{Fault, Halt, HashKey, Record, Shared, Step, Str, Value};
+use nomi_rt::{Fault, Halt, Record, Shared, Step, Str, Value};
 
 use crate::frame::Deferred;
 use crate::once::Binding;
@@ -36,7 +36,6 @@ pub(crate) struct Cx<'p> {
     pub(crate) program: &'p Program,
     pub(crate) bindings: Vec<Binding>,
     pub(crate) output: Output,
-    pub(crate) hash_key: HashKey,
     /// The application struct the boot answered.
     pub(crate) app: Option<Shared<Record>>,
     /// What the boot deferred, which runs when the program is over, the last

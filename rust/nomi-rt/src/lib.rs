@@ -35,6 +35,7 @@ mod desc;
 mod elements;
 mod equal;
 mod halt;
+mod hash;
 mod keys;
 mod list;
 mod map;
@@ -48,6 +49,7 @@ pub use desc::{short_type_name, Layout, RecordKind, TypeDesc, VariantDesc, Varia
 pub use elements::Elements;
 pub use equal::Equality;
 pub use halt::{Fault, Halt, Step};
+pub use hash::{hash_decimal, hash_key};
 pub use keys::{Find, Found, Hashing, KeyHooks};
 pub use list::List;
 pub use map::Map;

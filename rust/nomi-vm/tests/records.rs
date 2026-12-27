@@ -30,7 +30,7 @@ fn records() {
         println!("skipped: NOMI_IMAGES names no tree of recorded images");
         return;
     };
-    // The seed the Go engine recorded them with.
+    // The records come from a Go test binary, which fixes this seed.
     if std::env::var_os("NOMI_HASH_SEED").is_none() {
         std::env::set_var("NOMI_HASH_SEED", "nomi-test");
     }

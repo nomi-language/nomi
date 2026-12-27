@@ -285,6 +285,9 @@ the variable it checks nothing and says so.
 NOMI_IMAGES=<that dir> cargo test --manifest-path rust/Cargo.toml -p nomi-vm --test records -- --nocapture
 ```
 
+The records come from a Go test binary, whose hash seed is fixed, so the test
+sets `NOMI_HASH_SEED` to the same seed when it is unset.
+
 A record passes, is unsupported (the run met something the engine does not
 implement), or is wrong. The test prints the three counts for each
 population, the unsupported reasons by how many records stop at each, and the
@@ -333,6 +336,34 @@ NOMI_TEXT_TABLES=<checkout>/rust/nomi-text/src/tables.rs go test ./rt -run '^Tes
 NOMI_TEXT_EXPORT=<file> go test ./rt -run '^TestTextExport$' -count=1 -v
 NOMI_TEXT_CASES=<that file> cargo test --manifest-path rust/Cargo.toml -p nomi-text -- --nocapture
 ```
+
+### Host functions
+
+The crate `nomi-host` answers the host functions of std's `strings`, `int`,
+`float`, `decimal`, `code_points` and `bytes`. `TestHostExport`
+(`internal/stdlibadapters/hostexport_test.go`) calls each through the adapter
+the Go engine calls, over edge cases and arguments from a fixed seed, and
+writes one case a line. It takes the functions from the binding table, and
+logs each one it leaves out with the reason: a type no case can hold, or a
+read of locale data. `rust/nomi-host/tests/cases.rs` requires every answer and
+every fault's text to agree, and prints how many cases it checked. It fails on
+a function the crate does not have. Without its variable each of these tests
+checks nothing and says so.
+
+The crate's Unicode tables (`rust/nomi-host/src/tables.rs`) are written by
+`TestHostTables` from Go's `unicode` package, uniseg and
+`golang.org/x/text/unicode/norm`. Write them again after a new Go toolchain or
+a new version of either. Every path is absolute:
+
+```sh
+NOMI_HOST_TABLES=<checkout>/rust/nomi-host/src/tables.rs go test ./rt -run '^TestHostTables$' -count=1
+NOMI_HOST_EXPORT=<file> go test ./internal/stdlibadapters -run '^TestHostExport$' -count=1 -v
+NOMI_HOST_CASES=<that file> cargo test --manifest-path rust/Cargo.toml -p nomi-host -- --nocapture
+```
+
+Write the cases on an arm64 machine. Go's `math` package rounds some results
+differently on amd64, and `rust/nomi-num/src/math.rs` gives the arm64 results
+on every machine.
 
 ## Golden files
 

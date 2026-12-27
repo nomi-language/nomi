@@ -4,7 +4,7 @@
 
 use std::cmp::Ordering;
 
-use nomi_rt::{rank, Elements, Find, Found, Halt, Hashing, Map, Prelude, Step, Value};
+use nomi_rt::{hash_key, rank, Elements, Find, Found, Halt, Hashing, Map, Prelude, Step, Value};
 
 use crate::compare::Comparing;
 use crate::function::ask;
@@ -15,7 +15,7 @@ pub(crate) fn seek<F>(cx: &mut Cx<'_>, map: Map, key: Value, then: F) -> Result<
 where
     F: FnOnce(&Prelude, Find, Found) -> Value + 'static,
 {
-    let find = Find::new(cx.hash_key, map, key);
+    let find = Find::new(*hash_key(), map, key);
     cx.start(Seek(Some((find, then))))
 }
 
@@ -105,7 +105,7 @@ impl Native for Puts {
                     }
                 },
             };
-            let find = Find::new(cx.hash_key, std::mem::take(&mut self.into), key);
+            let find = Find::new(*hash_key(), std::mem::take(&mut self.into), key);
             self.find = Some((find, value));
         }
     }
@@ -157,7 +157,7 @@ impl Native for Sift {
                 break;
             };
             let (other, member) = (self.other.clone(), member.clone());
-            self.find = Some(Find::new(cx.hash_key, other, member));
+            self.find = Some(Find::new(*hash_key(), other, member));
         }
         let wanted = match self.question {
             Question::Subset => return Ok(Step::Done(Value::Bool(true))),
@@ -283,4 +283,220 @@ impl Native for Lexical {
 /// What a comparator answered.
 pub(crate) fn ordering(answer: &Value) -> Result<Ordering, Halt> {
     rank(answer).ok_or_else(|| Halt::malformed(format!("a comparator answered {answer:?}")))
+}
+
+#[cfg(test)]
+mod tests {
+    use nomi_image::{ArithOp, MakeKind, SymbolId, Temp, ValShape};
+
+    use crate::testing::{Body, Build};
+
+    /// A type `m.Tag` whose tags are equal by name, by its own impls, and a
+    /// function that makes one. Each impl prints what it is asked.
+    fn tags() -> (Build, SymbolId) {
+        let mut b = Build::new();
+        let [tag, equal, hash, make] = ["m.Tag", "equal?", "hash", "make"].map(|n| b.symbol(n));
+        b.func(equal, 2, false, |f| {
+            let [a, b] = [1, 2].map(|t| f.field(Temp(t), "name"));
+            let asked = f.text("equal ");
+            let asked = f.concat(&[asked, a, b]);
+            f.intrinsic("io.print", &[asked]);
+            let same = f.equal(ValShape::String, a, b);
+            f.ret(same);
+        });
+        // Every tag has one hash, so that equality tells them apart.
+        b.func(hash, 1, false, |f| {
+            let name = f.field(Temp(1), "name");
+            let asked = f.text("hash ");
+            let asked = f.concat(&[asked, name]);
+            f.intrinsic("io.print", &[asked]);
+            let seven = f.int(7);
+            f.ret(seven);
+        });
+        b.func(make, 2, false, |f| {
+            let made = f.structure(tag, &["name", "note"], &[Temp(1), Temp(2)]);
+            f.ret(made);
+        });
+        b.equates(tag, equal);
+        b.hashes(tag, hash);
+        (b, make)
+    }
+
+    fn ints<const N: usize>(f: &mut Body<'_>, ns: [i64; N]) -> [Temp; N] {
+        ns.map(|n| f.int(n))
+    }
+
+    fn lines(out: &str) -> Vec<&str> {
+        out.lines().collect()
+    }
+
+    #[test]
+    fn a_map_asks_its_keys_own_impls() {
+        let (b, make) = tags();
+        let out = b.printed(|f| {
+            let [a, b, again, c] =
+                [("a", "1"), ("b", "2"), ("a", "3"), ("c", "4")].map(|(name, note)| {
+                    let args = [name, note].map(|t| f.text(t));
+                    f.call(make, &args)
+                });
+            let [one, two, three] = ints(f, [1, 2, 3]);
+            let map = f.collection(MakeKind::Map, &[a, one, b, two]);
+            f.show(map);
+            let map = f.intrinsic("Map.put", &[map, again, three]);
+            f.show(map);
+            for key in [b, c] {
+                let found = f.intrinsic("Map.get", &[map, key]);
+                f.show(found);
+            }
+        });
+        let shown: Vec<&str> = lines(&out)
+            .into_iter()
+            .filter(|l| !l.starts_with("hash ") && !l.starts_with("equal "))
+            .collect();
+        // The later key takes the earlier one's place.
+        assert_eq!(
+            shown,
+            [
+                "{Tag{name: a, note: 1} => 1, Tag{name: b, note: 2} => 2}",
+                "{Tag{name: a, note: 3} => 3, Tag{name: b, note: 2} => 2}",
+                "Some(2)",
+                "None",
+            ]
+        );
+        // Each key is hashed once, and the entries keep their hashes.
+        let hashed: Vec<&str> = lines(&out)
+            .into_iter()
+            .filter(|l| l.starts_with("hash "))
+            .collect();
+        assert_eq!(hashed, ["hash a", "hash b", "hash a", "hash b", "hash c"]);
+        assert!(out.contains("equal ab\n") || out.contains("equal ba\n"));
+    }
+
+    #[test]
+    fn a_collection_hashes_and_compares_by_its_elements_own_impls() {
+        let (b, make) = tags();
+        let out = b.printed(|f| {
+            let [name, one, two] = ["a", "1", "2"].map(|t| f.text(t));
+            let [x, y] = [one, two].map(|note| f.call(make, &[name, note]));
+            let [xs, ys] = [x, y].map(|tag| f.collection(MakeKind::Vector, &[tag]));
+            let set = f.collection(MakeKind::Set, &[xs]);
+            let held = f.intrinsic("Set.contains?", &[set, ys]);
+            f.show(held);
+            let held = f.intrinsic("Vector.contains?", &[xs, y]);
+            f.show(held);
+        });
+        let want = ["hash a", "hash a", "equal aa", "True", "equal aa", "True"];
+        assert_eq!(lines(&out), want);
+    }
+
+    #[test]
+    fn a_fault_in_an_impl_leaves_through_the_map() {
+        let mut b = Build::new();
+        let [tag, hash] = ["m.Tag", "hash"].map(|n| b.symbol(n));
+        b.func(hash, 1, false, |f| {
+            f.line = 5;
+            let never = f.unreachable("no hash");
+            f.ret(never);
+        });
+        b.hashes(tag, hash);
+        let out = b.printed(|f| {
+            let name = f.text("a");
+            let key = f.structure(tag, &["name"], &[name]);
+            f.collection(MakeKind::Map, &[key, key]);
+        });
+        assert_eq!(out, "line 5: unreachable: no hash");
+    }
+
+    #[test]
+    fn maps_keep_the_order_keys_were_first_put_in() {
+        let mut b = Build::new();
+        let [halve, double] = ["halve", "double"].map(|n| b.symbol(n));
+        for (sym, op) in [(halve, ArithOp::Div), (double, ArithOp::Mul)] {
+            b.func(sym, 1, false, |f| {
+                let two = f.int(2);
+                let answer = f.arith(op, Temp(1), two);
+                f.ret(answer);
+            });
+        }
+        let out = b.printed(|f| {
+            let [one, two, three, four] = ints(f, [1, 2, 3, 4]);
+            let map = f.collection(MakeKind::Map, &[three, one, two, two, three, four]);
+            f.show(map);
+            let other = f.collection(MakeKind::Map, &[four, four, two, one]);
+            let merged = f.intrinsic("Map.merge", &[map, other]);
+            f.show(merged);
+            for name in ["Map.size", "Map.keys", "Map.values", "Map.map_next"] {
+                let answer = f.intrinsic(name, &[merged]);
+                f.show(answer);
+            }
+            let without = f.intrinsic("Map.remove", &[merged, three]);
+            f.show(without);
+            let halve = f.function(halve, false, &[]);
+            let halved = f.intrinsic("Map.map_keys", &[merged, halve]);
+            f.show(halved);
+            let double = f.function(double, false, &[]);
+            let doubled = f.intrinsic("Map.map_values", &[merged, double]);
+            f.show(doubled);
+        });
+        let want = [
+            "{3 => 4, 2 => 2}",
+            "{3 => 4, 2 => 1, 4 => 4}",
+            "3",
+            "[3, 2, 4]",
+            "[4, 1, 4]",
+            "Some(((3, 4), {2 => 1, 4 => 4}))",
+            "{2 => 1, 4 => 4}",
+            "{1 => 1, 2 => 4}",
+            "{3 => 8, 2 => 2, 4 => 8}",
+        ];
+        assert_eq!(lines(&out), want);
+    }
+
+    #[test]
+    fn sets_combine_in_the_firsts_order() {
+        let out = Build::new().printed(|f| {
+            let ns = ints(f, [3, 1, 2, 5]);
+            let a = f.collection(MakeKind::Set, &[ns[0], ns[1], ns[2], ns[1]]);
+            let b = f.collection(MakeKind::Set, &[ns[3], ns[2], ns[0]]);
+            for name in ["union", "intersection", "difference", "subset_of?"] {
+                let answer = f.intrinsic(&format!("Set.{name}"), &[a, b]);
+                f.show(answer);
+            }
+            let both = f.intrinsic("Set.intersection", &[a, b]);
+            let within = f.intrinsic("Set.subset_of?", &[both, b]);
+            f.show(within);
+            let less = f.intrinsic("Set.remove", &[a, ns[1]]);
+            f.show(less);
+            let more = f.intrinsic("Set.insert", &[less, ns[1]]);
+            let size = f.intrinsic("Set.size", &[more]);
+            f.show(size);
+            // Two sets are equal whatever order they were made in.
+            let same = f.equal(ValShape::Container, a, more);
+            f.show(same);
+        });
+        let want = [
+            "Set[3, 1, 2, 5]",
+            "Set[3, 2]",
+            "Set[1]",
+            "False",
+            "True",
+            "Set[3, 2]",
+            "3",
+            "True",
+        ];
+        assert_eq!(lines(&out), want);
+    }
+
+    #[test]
+    fn a_string_has_one_hash_however_it_is_asked_for() {
+        let out = Build::new().printed(|f| {
+            let text = f.text("a");
+            for name in ["vm.hash_value", "strings.String.hash"] {
+                let hash = f.intrinsic(name, &[text]);
+                f.show(hash);
+            }
+        });
+        let want = (nomi_rt::hash_key().string(b"a") as i64).to_string();
+        assert_eq!(lines(&out), [&want, &want]);
+    }
 }
