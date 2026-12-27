@@ -6,7 +6,9 @@ package vm_test
 // TestIRImage_Export runs the harness TestIRImage_DecodedProgramsMatchTheCommittedRecords
 // runs, with vmLink replaced by a round trip that also writes the encoded
 // image out. The machine runs the decoded image, so every case exported is one
-// this VM printed the record from, over the same bytes. The README it writes
+// this VM printed the record from, over the same bytes. The same run counts
+// the crossings into Go it makes (vmWatch, vm.Crossings), so a manifest says
+// what the record calls beside what its code could. The README it writes
 // (exportReadme) describes the layout; run it with
 //
 //	NOMI_EXPORT_IMAGES=<an empty directory> go test ./internal/vm -run '^TestIRImage_Export$' -count=1 -timeout 30m
@@ -68,6 +70,20 @@ type exportManifest struct {
 	Normalize    exportMask     `json:"normalize"`
 	Hosts        []string       `json:"hosts"`
 	Intrinsics   []string       `json:"intrinsics"`
+	// CalledHosts and CalledIntrinsics are what the run that printed the
+	// record called, a subset of Hosts and Intrinsics, or nil with the
+	// reason in WhyNotCounted when another run may call something else.
+	CalledHosts      []exportCall `json:"called_hosts"`
+	CalledIntrinsics []exportCall `json:"called_intrinsics"`
+	WhyNotCounted    string       `json:"why_not_counted,omitempty"`
+
+	crossings vm.Crossings
+}
+
+// exportCall is one host function or intrinsic a run called, and how often.
+type exportCall struct {
+	Name  string `json:"name"`
+	Calls int64  `json:"calls"`
 }
 
 // exportImage is one image a record's run opens, in the order it runs them.
@@ -109,7 +125,12 @@ type exportEntry struct {
 	Pruned     bool   `json:"pruned"`
 	Hosts      int    `json:"hosts"`
 	Intrinsics int    `json:"intrinsics"`
-	Reason     string `json:"reason,omitempty"`
+	// Counted says the manifest lists what the run called, and CalledHosts
+	// and CalledIntrinsics count those names.
+	Counted          bool   `json:"counted"`
+	CalledHosts      int    `json:"called_hosts"`
+	CalledIntrinsics int    `json:"called_intrinsics"`
+	Reason           string `json:"reason,omitempty"`
 }
 
 type exportCount struct {
@@ -128,11 +149,18 @@ type exportIndex struct {
 	Totals        map[string]map[string]*exportCount `json:"totals"`
 	Exported      int                                `json:"exported"`
 	Refused       int                                `json:"refused"`
-	NoHosts       int                                `json:"exported_calling_no_host"`
-	Hosts         []exportNeed                       `json:"hosts"`
-	Intrinsics    []exportNeed                       `json:"intrinsics"`
-	AllLocales    []string                           `json:"all_locales"`
-	Records       []exportEntry                      `json:"records"`
+	// NotCounted counts the records whose manifests list no calls, NoHosts
+	// those whose code reaches no host function, and CalledNoHosts those
+	// whose run called none, NoHosts' among them.
+	NotCounted       int           `json:"exported_not_counted"`
+	NoHosts          int           `json:"exported_reaching_no_host"`
+	CalledNoHosts    int           `json:"exported_calling_no_host"`
+	Hosts            []exportNeed  `json:"hosts"`
+	Intrinsics       []exportNeed  `json:"intrinsics"`
+	CalledHosts      []exportNeed  `json:"called_hosts"`
+	CalledIntrinsics []exportNeed  `json:"called_intrinsics"`
+	AllLocales       []string      `json:"all_locales"`
+	Records          []exportEntry `json:"records"`
 }
 
 // exporter writes the records one harness run reaches. The harness runs one
@@ -181,19 +209,21 @@ func TestIRImage_Export(t *testing.T) {
 	}
 	t.Setenv("NOMI_RUNNER_CACHE_ROOT", t.TempDir())
 	savedLink := vmLink
-	defer func() { vmLink, vmEmbedded = savedLink, nil }()
+	defer func() { vmLink, vmEmbedded, vmWatch = savedLink, nil, nil }()
+	defer vm.NoFastPaths()()
 	x := &exporter{t: t, out: out, root: root, intrinsics: vm.Intrinsics(), dirs: map[string]string{},
 		index: exportIndex{FormatVersion: ir.FormatVersion, Totals: map[string]map[string]*exportCount{},
 			AllLocales: cldrfull.Full().Locales()}}
 	vmLink = x.link
+	vmWatch = func(m *vm.Machine) *vm.Machine { return x.cur.crossings.Watch(m) }
 
-	for _, population := range []string{"corpus", "tour"} {
-		recorded, err := expectation.Load(population)
-		if err != nil {
-			t.Fatal(err)
-		}
+	for _, population := range []string{"corpus", "irbuild", "tour"} {
+		recorded := x.records(population)
 		ids, _, _, _ := candidateIDs(recorded)
-		resolve := vmPathResolver(t, population)
+		resolve := irbuildPath(root)
+		if population != "irbuild" {
+			resolve = vmPathResolver(t, population)
+		}
 		run := func(ids []string, prune bool) (*expectation.Set, map[string]string) {
 			x.start(population, "program", prune)
 			got, refused := vmSubsetOf(t, population, ids, x.resolver(resolve))
@@ -211,33 +241,71 @@ func TestIRImage_Export(t *testing.T) {
 			case exported || c.Cases > 0:
 				continue
 			case why[c.ID] != "":
-				x.refuse(c.ID, why[c.ID])
+				x.refuse(c, why[c.ID])
 			case c.Exit != 0:
 				_, stderr := expectation.SplitTranscript(c.Transcript)
 				first, _, _ := strings.Cut(stderr, "\n")
-				x.refuse(c.ID, fmt.Sprintf("not run: the record exits %d with a failure the command prints, not the machine: %s", c.Exit, first))
+				x.refuse(c, fmt.Sprintf("not run: the record exits %d with a failure the command prints, not the machine: %s", c.Exit, first))
 			default:
-				x.refuse(c.ID, "not run: the record is an empty transcript")
+				x.refuse(c, "not run: the record is an empty transcript")
 			}
 		}
 	}
-	for _, population := range []string{"corpus", "failure", "tour", "stdlib"} {
-		set, err := expectation.Load(population)
-		if err != nil {
-			t.Fatal(err)
-		}
+	for _, population := range []string{"corpus", "failure", "irbuild", "tour", "stdlib"} {
+		set := x.records(population)
 		ids, recorded := reportShapedIDs(set)
+		resolve := irbuildPath(root)
+		if population != "irbuild" {
+			resolve = vmReportPathResolver(t, population)
+		}
 		x.start(population, "report", false)
-		got, refused := vmReportSubsetOf(t, population, ids, recorded, x.resolver(vmReportPathResolver(t, population)))
+		got, refused := vmReportSubsetOf(t, population, ids, recorded, x.resolver(resolve))
 		done, why := x.matching(set, got, refused)
 		x.write(set, done, nil)
 		for _, id := range slices.Sorted(maps.Keys(why)) {
-			x.refuse(id, why[id])
+			x.refuse(recorded[id], why[id])
 		}
 	}
 	x.finish()
-	t.Logf("exported %d records and refused %d, %d exported call no host function: %s",
-		x.index.Exported, x.index.Refused, x.index.NoHosts, out)
+	t.Logf("exported %d records and refused %d; %d exported call no host function, and %d start tasks, so their calls are not counted: %s",
+		x.index.Exported, x.index.Refused, x.index.CalledNoHosts, x.index.NotCounted, out)
+}
+
+// records is population's committed records as the harness compares them. An
+// irbuild record spells its program's directory `<dir>` and counts no cases
+// (internal/irbuild's golden_test.go), so each is put as the other
+// populations put theirs: the directory by its path under `<root>`, and a
+// report's cases counted. That is the entry's directory, so a program with
+// files above it differs from its run and is refused.
+func (x *exporter) records(population string) *expectation.Set {
+	set, err := expectation.Load(population)
+	if err != nil {
+		x.t.Fatal(err)
+	}
+	if population != "irbuild" {
+		return set
+	}
+	for i, c := range set.Cases {
+		text := c.Transcript
+		if c.Source == "" {
+			entry, _, _ := strings.Cut(c.ID, "@")
+			text = expectation.ExpandMarker(text, "<dir>", "<root>/"+path.Dir(entry), '/')
+		}
+		set.Cases[i] = expectation.NewCase(c.ID, c.Exit, reportCases(text), text)
+		set.Cases[i].Source = c.Source
+	}
+	return set
+}
+
+// irbuildPath answers an irbuild record's program when it is a file of the
+// repository, which the record's id names before its `@`.
+func irbuildPath(root string) func(string) (string, bool) {
+	return func(id string) (string, bool) {
+		entry, _, _ := strings.Cut(id, "@")
+		file := filepath.Join(root, filepath.FromSlash(entry))
+		_, err := os.Stat(file)
+		return file, err == nil
+	}
 }
 
 func (x *exporter) start(population, kind string, prune bool) {
@@ -454,6 +522,7 @@ func (x *exporter) write(recorded, done *expectation.Set, whyNot map[string]stri
 			m.WhyNotPruned = "a pruned module holds no test case (ir.Module.Pruned)"
 		}
 		m.Hosts, m.Intrinsics = distinct(m.Hosts), distinct(m.Intrinsics)
+		calledHosts, calledIntrinsics := x.called(m)
 		x.put(c.ID, "expected.txt", []byte(rec.Transcript))
 		x.putJSON(filepath.Join(x.dir(c.ID), "manifest.json"), m)
 		dir, _ := pathUnder(x.out, x.dir(c.ID))
@@ -464,16 +533,65 @@ func (x *exporter) write(recorded, done *expectation.Set, whyNot map[string]stri
 		}
 		x.index.Hosts = need(x.index.Hosts, m.Hosts)
 		x.index.Intrinsics = need(x.index.Intrinsics, m.Intrinsics)
+		if m.WhyNotCounted != "" {
+			x.index.NotCounted++
+		}
+		if len(m.Hosts) == 0 || m.WhyNotCounted == "" && len(calledHosts) == 0 {
+			x.index.CalledNoHosts++
+		}
+		x.index.CalledHosts = need(x.index.CalledHosts, calledHosts)
+		x.index.CalledIntrinsics = need(x.index.CalledIntrinsics, calledIntrinsics)
 		x.index.Records = append(x.index.Records, exportEntry{ID: c.ID, Population: x.population, Kind: x.kind,
-			Exported: true, Dir: dir, Pruned: m.Pruned, Hosts: len(m.Hosts), Intrinsics: len(m.Intrinsics)})
+			Exported: true, Dir: dir, Pruned: m.Pruned, Hosts: len(m.Hosts), Intrinsics: len(m.Intrinsics),
+			Counted: m.WhyNotCounted == "", CalledHosts: len(calledHosts), CalledIntrinsics: len(calledIntrinsics)})
 	}
 }
 
+// taskStarts are the crossings that start a task: the intrinsics that land
+// on spawnHost and startServingHost (internal/vm/taskscopes.go). What a
+// program with two tasks calls, and how often, depends on how they
+// interleave: a queue that is full in one run is not in the next.
+var taskStarts = []string{"ConcurrentScope.start_serving?", "Task.spawn", "Task.spawn_with_timeout", "vm.task_start"}
+
+// called writes what m's run called into m, sorted by name, and answers the
+// names, or writes why another run may call something else and answers none.
+// The reach walk covers every run, so a name it did not list fails the
+// export.
+func (x *exporter) called(m *exportManifest) (hosts, intrinsics []string) {
+	m.CalledHosts, m.CalledIntrinsics = []exportCall{}, []exportCall{}
+	calls := m.crossings.Calls()
+	for _, name := range slices.Sorted(maps.Keys(calls)) {
+		reached := m.Hosts
+		if x.intrinsics[name] {
+			reached = m.Intrinsics
+			intrinsics = append(intrinsics, name)
+			m.CalledIntrinsics = append(m.CalledIntrinsics, exportCall{Name: name, Calls: calls[name]})
+		} else {
+			hosts = append(hosts, name)
+			m.CalledHosts = append(m.CalledHosts, exportCall{Name: name, Calls: calls[name]})
+		}
+		if !slices.Contains(reached, name) {
+			x.t.Errorf("%s %s: the run called %s, which the reach walk did not list", m.Population, m.ID, name)
+		}
+	}
+	for _, name := range taskStarts {
+		if calls[name] > 0 {
+			m.CalledHosts, m.CalledIntrinsics = nil, nil
+			m.WhyNotCounted = "the run started a task (" + name + "), so its calls depend on how tasks interleave"
+			return nil, nil
+		}
+	}
+	return hosts, intrinsics
+}
+
 // refuse lists a record that exports nothing.
-func (x *exporter) refuse(id, reason string) {
+func (x *exporter) refuse(c expectation.Case, reason string) {
+	if c.Source != "" {
+		reason = "not run: the record stores its program as an archive, which only internal/irbuild's tests unpack"
+	}
 	x.count().Refused++
 	x.index.Refused++
-	x.index.Records = append(x.index.Records, exportEntry{ID: id, Population: x.population, Kind: x.kind,
+	x.index.Records = append(x.index.Records, exportEntry{ID: c.ID, Population: x.population, Kind: x.kind,
 		Reason: expectation.Normalize(reason, x.root)})
 }
 
@@ -549,7 +667,7 @@ func (x *exporter) putJSON(file string, v any) {
 
 // finish writes index.json and the README.
 func (x *exporter) finish() {
-	for _, counts := range [][]exportNeed{x.index.Hosts, x.index.Intrinsics} {
+	for _, counts := range [][]exportNeed{x.index.Hosts, x.index.Intrinsics, x.index.CalledHosts, x.index.CalledIntrinsics} {
 		sort.Slice(counts, func(i, j int) bool {
 			if counts[i].Records != counts[j].Records {
 				return counts[i].Records > counts[j].Records
@@ -577,13 +695,15 @@ const exportReadme = `# Nomi IR images with the output each must print
 Written by TestIRImage_Export (internal/vm/irexport_test.go) from the committed records
 (testdata/expectations). The Go VM printed each expected.txt from the image beside it.
 
-- index.json: every record, exported or refused with the reason, the totals, and how many exported records call each host function and intrinsic.
+- index.json: every record, exported or refused with the reason, the totals, and for each host function and intrinsic how many exported records' code reaches it (hosts, intrinsics) and how many records' runs call it (called_hosts, called_intrinsics). exported_calling_no_host is the records whose run calls no host function; exported_not_counted the records with no called lists.
 - <population>/<programs|reports>/<id>/: one record. In a directory name, "/" in the id is "__" and ":" is "_".
   - image.bin: an encoded image, format version %d, followed by its embedded files if it has any. internal/ir/encode.go, decode.go and FormatVersion define the format.
   - image-2.bin and on: the block's other test files, for a tour report with several.
-  - expected.txt: the transcript, byte for byte.
+  - expected.txt: the transcript, byte for byte. In an irbuild record, "<dir>" is written out as the program's directory under "<root>".
   - files/: the data files of a tour block.
   - manifest.json: what a runner needs that the image does not hold.
+
+The irbuild population is the records whose program is a file of the repository. Those that store their program as an archive are refused. The reference population is not here: its records hold each documentation example's outcome, not what it prints.
 
 ## manifest.json
 
@@ -599,6 +719,7 @@ Written by TestIRImage_Export (internal/vm/irexport_test.go) from the committed 
 - display: null, or a screen that runs for ticks ticks with nothing held and then closes (stdcanvas.TourScreen).
 - normalize: root is the text that stands for the repository's directory. The images and label already use it, so output needs masking only when a runner adds a path of its own.
 - hosts, intrinsics: the host functions, and the crossings the Go VM answers itself, that code reachable from the run calls. The walk over-approximates.
+- called_hosts, called_intrinsics: those the run that printed expected.txt called, each with how many times. The run took no fast path, so a call the VM answers in registers or in place is counted too. Both are null when the run started a task, and why_not_counted says so: another run may interleave its tasks differently.
 
 ## Producing a transcript
 

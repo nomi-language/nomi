@@ -341,6 +341,11 @@ var vmLink = func(_ *irbuild.Program, entry *ir.Module, mods []*ir.Module) (*ir.
 // since the renamed paths are not on disk.
 var vmEmbedded rt.EmbeddedSource
 
+// vmWatch, when set, is handed each machine a harness run opens, before it
+// runs anything, and answers the machine to run. irexport_test.go counts a
+// run's crossings with it.
+var vmWatch func(*vm.Machine) *vm.Machine
+
 // vmSubsetOf runs every candidate and returns the engine's Set plus a
 // per-record refusal report.
 //
