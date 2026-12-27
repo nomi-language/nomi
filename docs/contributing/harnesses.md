@@ -365,6 +365,27 @@ Write the cases on an arm64 machine. Go's `math` package rounds some results
 differently on amd64, and `rust/nomi-num/src/math.rs` gives the arm64 results
 on every machine.
 
+### Test reports
+
+The crate `nomi-report` prints what `nomi test` prints: a line for each test,
+the block under a failed one, and the `test result:` line. It takes each
+value as text already rendered, and holds no Nomi value. `TestReportExport`
+(`rt/reportexport_test.go`) hands the Go reporter hand-picked runs and runs
+from a fixed seed, and writes each run with what the reporter printed, with
+color off and on. `rust/nomi-report/tests/differential.rs` requires the same
+bytes, and prints how many cases it checked. A change to the text report, or
+to the rules in `rt/assertion.go` and `rt/assertable.go`, is made in the crate
+too. Without its variable each of these tests checks nothing and says so. Both
+paths are absolute:
+
+```sh
+NOMI_REPORT_EXPORT=<file> go test ./rt -run '^TestReportExport$' -count=1 -v
+NOMI_REPORT_CASES=<that file> cargo test --manifest-path rust/Cargo.toml -p nomi-report -- --nocapture
+```
+
+The crate does not write the JSON report, and does not highlight source in a
+colored report.
+
 ## Golden files
 
 `testdata/expectations/*.expect` hold the

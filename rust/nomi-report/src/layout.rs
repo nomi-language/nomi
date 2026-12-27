@@ -1,0 +1,232 @@
+//! The block under a failed test (the failure half of rt/testreport.go).
+
+use std::collections::HashMap;
+
+use nomi_text::codepoint;
+use nomi_text::diff::{paint, Style};
+
+use crate::failure::{AssertionFailure, EarlyReturnFailure, Failure, Stage};
+
+/// A line of `out` made of `parts`.
+pub(crate) fn line(out: &mut Vec<u8>, parts: &[&dyn AsRef<[u8]>]) {
+    for part in parts {
+        out.extend_from_slice(part.as_ref());
+    }
+    out.push(b'\n');
+}
+
+pub(crate) fn style(color: bool) -> Style {
+    if color {
+        Style::COLOR
+    } else {
+        Style::PLAIN
+    }
+}
+
+/// The text of a block, which is UTF-8 since every part of a failure is.
+fn text(out: Vec<u8>) -> String {
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// The report of an assertion failure as `nomi test` and `nomi run` show it.
+pub fn write_assertion_failure(out: &mut Vec<u8>, failure: &AssertionFailure, color: bool) {
+    let block = Block {
+        indent: "  ",
+        style: style(color),
+    };
+    block.write_report(out, failure);
+}
+
+/// The same report as a value: without color, indent or a final newline. It
+/// is what `AssertionFailure.format` answers.
+pub fn format_assertion_failure(failure: &AssertionFailure) -> String {
+    let mut out = Vec::new();
+    let block = Block {
+        indent: "",
+        style: Style::PLAIN,
+    };
+    block.write_report(&mut out, failure);
+    text(out).trim_end_matches('\n').to_string()
+}
+
+/// An early return as text, without color, indent or a final newline.
+pub fn format_early_return_failure(failure: &EarlyReturnFailure) -> String {
+    let mut out = Vec::new();
+    line(&mut out, &[&failure.to_string()]);
+    if !failure.expr.is_empty() {
+        write_source(&mut out, "  ", &failure.expr);
+    }
+    line(&mut out, &[&"  returned:"]);
+    out.extend_from_slice(b"    ");
+    out.extend_from_slice(failure.value.as_bytes());
+    text(out)
+}
+
+/// The block under a FAIL line.
+pub(crate) fn write_failure_body(out: &mut Vec<u8>, failure: &Failure, color: bool) {
+    match failure {
+        Failure::Assertion(failure) => write_assertion_failure(out, failure, color),
+        Failure::EarlyReturn(failure) => write_early_return(out, failure, &style(color)),
+        Failure::Fault(text) => line(out, &[&"  ", &text.replace('\n', "\n  ")]),
+    }
+}
+
+fn write_early_return(out: &mut Vec<u8>, failure: &EarlyReturnFailure, style: &Style) {
+    let label = |text: &str| paint(style.label, text.as_bytes());
+    line(out, &[&"  ", &label(&failure.to_string())]);
+    if !failure.expr.is_empty() {
+        write_source(out, "    ", &failure.expr);
+    }
+    line(out, &[&"    ", &label("returned:")]);
+    line(out, &[&"      ", &failure.value]);
+}
+
+/// Source, each of its lines at `indent`. A blank line is written empty.
+fn write_source(out: &mut Vec<u8>, indent: &str, source: &str) {
+    for source in source.split('\n') {
+        if source.chars().all(codepoint::is_white_space) {
+            line(out, &[]);
+        } else {
+            line(out, &[&indent, &source]);
+        }
+    }
+}
+
+/// How an assertion's report is laid out.
+struct Block<'a> {
+    indent: &'a str,
+    style: Style,
+}
+
+impl Block<'_> {
+    fn label(&self, text: &str) -> Vec<u8> {
+        paint(self.style.label, text.as_bytes())
+    }
+
+    /// A line `depth` levels into the block.
+    fn heading(&self, out: &mut Vec<u8>, depth: usize, text: &str) {
+        line(out, &[&self.at(depth), &self.label(text)]);
+    }
+
+    fn at(&self, depth: usize) -> String {
+        format!("{}{}", self.indent, "  ".repeat(depth))
+    }
+
+    fn write_report(&self, out: &mut Vec<u8>, failure: &AssertionFailure) {
+        if failure.subtests.is_empty() {
+            return self.write_block(out, failure, &self.label(&failure.to_string()));
+        }
+        // Each failed row's own report, its header naming the row, then the
+        // count.
+        for sub in &failure.subtests {
+            let header = [
+                self.label("subtest "),
+                sub.row.as_bytes().to_vec(),
+                self.label(&format!(": {}", sub.failure)),
+            ];
+            self.write_block(out, &sub.failure, &header.concat());
+        }
+        self.heading(out, 0, &failure.reason);
+    }
+
+    /// One assertion's failure under `header`, which is colored already.
+    fn write_block(&self, out: &mut Vec<u8>, failure: &AssertionFailure, header: &[u8]) {
+        line(out, &[&self.indent, &header]);
+        if names_keyword(&failure.expr, &failure.keyword) {
+            write_source(out, &self.at(1), &failure.expr);
+        } else {
+            let echo = format!("{} {}", failure.keyword, failure.expr);
+            write_source(out, &self.at(1), &echo);
+        }
+        if let Some(binding) = &failure.binding {
+            self.heading(out, 1, "defined as:");
+            write_source(out, &self.at(2), &binding.expr);
+            if !binding.pipeline.is_empty() {
+                // These stages are shown whole, and an operand's are not: the
+                // expression above them is whole too.
+                self.heading(out, 1, "pipeline values:");
+                for stage in &binding.pipeline {
+                    self.write_value(out, &stage.expr, &stage.value);
+                }
+            }
+        }
+        self.write_values(out, failure);
+        if let Some(diff) = &failure.diff {
+            diff.view().write(out, &self.at(1), &self.style);
+        }
+        if !failure.details.is_empty() {
+            self.heading(out, 1, "details:");
+            for detail in &failure.details {
+                line(out, &[&self.at(2), &detail.label]);
+                line(out, &[&self.at(3), &self.label("="), &" ", &detail.value]);
+            }
+        }
+        if !failure.actual.is_empty() && failure.diff.is_none() {
+            line(
+                out,
+                &[&self.at(1), &self.label("actual:"), &" ", &failure.actual],
+            );
+        }
+    }
+
+    /// The operands' rows, then every pipeline's, whatever order the two were
+    /// recorded in.
+    fn write_values(&self, out: &mut Vec<u8>, failure: &AssertionFailure) {
+        let (piped, direct): (Vec<_>, Vec<_>) = failure
+            .values
+            .iter()
+            .filter(|row| !failure.hides(row))
+            .partition(|row| !row.pipeline.is_empty());
+        if !direct.is_empty() {
+            self.heading(out, 1, "values:");
+        }
+        for row in direct {
+            self.write_value(out, &row.expr, &row.value);
+        }
+        if !piped.is_empty() {
+            self.heading(out, 1, "pipeline values:");
+        }
+        for row in piped {
+            let shown = compact_stages(&row.pipeline);
+            for stage in &row.pipeline {
+                let expr = shown.get(&*stage.expr).copied().unwrap_or(&stage.expr);
+                self.write_value(out, expr, &stage.value);
+            }
+        }
+    }
+
+    /// Source, and `= <value>` under it.
+    fn write_value(&self, out: &mut Vec<u8>, expr: &str, value: &str) {
+        write_source(out, &self.at(2), expr);
+        line(out, &[&self.at(3), &self.label("="), &" ", &value]);
+    }
+}
+
+/// How each stage of a pipeline is shown, by its source: only its own
+/// `|> ` line when it continues the stage before it.
+fn compact_stages(stages: &[Stage]) -> HashMap<&str, &str> {
+    let mut shown = HashMap::with_capacity(stages.len());
+    let mut previous = "";
+    for stage in stages {
+        let own = stage
+            .expr
+            .strip_prefix(previous)
+            .and_then(|rest| rest.strip_prefix('\n'))
+            .filter(|rest| !previous.is_empty() && rest.starts_with("|> "));
+        shown.insert(stage.expr.as_str(), own.unwrap_or(&stage.expr));
+        previous = &stage.expr;
+    }
+    shown
+}
+
+/// Whether the source names the keyword itself: it opens with it, or pipes
+/// into it on a line of its own.
+fn names_keyword(expr: &str, keyword: &str) -> bool {
+    let trim = |s| str::trim_matches(s, codepoint::is_white_space as fn(char) -> bool);
+    let expr = trim(expr);
+    let opens = expr
+        .strip_prefix(keyword)
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with(' '));
+    let piped = |line| trim(line).strip_prefix("|> ") == Some(keyword);
+    keyword.is_empty() || opens || expr.split('\n').any(piped)
+}
