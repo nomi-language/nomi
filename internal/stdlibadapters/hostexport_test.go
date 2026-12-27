@@ -34,11 +34,10 @@ import (
 )
 
 // hostPrefixes is what the functions the Rust engine answers are named
-// after: a module of std, or a type of its calendar. The functions of
-// DateTime are left out, since each reads the time zones' rules.
+// after: a module of std, or a type of its calendar.
 var hostPrefixes = []string{
 	"strings", "int", "float", "decimal", "code_points", "bytes", "duration", "angle", "json", "random", "currency",
-	"calendar", "Date", "Time", "NaiveDateTime", "OffsetDateTime", "url/host",
+	"calendar", "Date", "Time", "NaiveDateTime", "OffsetDateTime", "DateTime", "url/host",
 	"iter", "averageable", "testing", "String", "base64", "hex", "path/host", "html/host", "http/host", "csv/host", "xml/host", "toml/host", "hash", "checksum",
 }
 
@@ -59,9 +58,11 @@ var hostLeftOut = map[string]string{
 // the Rust engine's to answer the same (rust/nomi-host/tests/cases.rs). It
 // runs only when NOMI_HOST_EXPORT names the file to write, an absolute path.
 // Each call goes through the adapter the VM calls. It logs each function it
-// leaves out, with the reason: it reads locale data or the time zones' rules,
-// it acts outside the machine, or it takes or answers a value the cases
-// cannot hold.
+// leaves out, with the reason: it reads locale data, it acts outside the
+// machine, or it takes or answers a value the cases cannot hold.
+//
+// The cases of the functions that read a time zone's rules are zoneCases's,
+// and so is where their rules come from.
 //
 // A line is one JSON object: the function's name, its arguments, and either
 // what it answers or the text of its fault.
@@ -94,6 +95,9 @@ func TestHostExport(t *testing.T) {
 	x.enc.SetEscapeHTML(false)
 	rb = newRecordBuilder()
 
+	zones := loadZones(t)
+	x.zoned = zoneCases(x, zones)
+
 	locale := stdlibbindings.LocaleParts()
 	counts := map[string]int{}
 	functions := map[string]int{}
@@ -105,9 +109,6 @@ func TestHostExport(t *testing.T) {
 		kinds, reason := hostKinds(reflect.TypeOf(b.Fn))
 		if _, reads := locale[b.Name]; reads {
 			reason = "it reads locale data"
-		}
-		if strings.HasPrefix(b.Name, "calendar.zoned_") && b.Name != "calendar.zoned_add_nanos" {
-			reason = "it reads the time zones' rules"
 		}
 		if !b.Pure {
 			reason = "it has an effect"
@@ -138,6 +139,7 @@ func TestHostExport(t *testing.T) {
 		t.Logf("%s: %d cases of %d functions", prefix, counts[prefix], functions[prefix])
 		total += counts[prefix]
 	}
+	t.Logf("left out %d cases of a zone only this machine's database has", zones.leftOut)
 	t.Logf("%d cases; check them with NOMI_HOST_CASES=%s cargo test --manifest-path rust/Cargo.toml -p nomi-host", total, path)
 }
 
@@ -272,6 +274,7 @@ type hostExport struct {
 	table map[string]hostadapt.Func
 	rnd   *rand.Rand
 	enc   *json.Encoder
+	zoned map[string][][]any // zoneCases
 }
 
 type hostLine struct {
@@ -431,8 +434,9 @@ func hostKind(k reflect.Type) bool {
 // --- arguments -----------------------------------------------------------
 
 // hostArgs is the argument lists a function is called with: those of
-// hostCases, and then its own when it has some here, and a sample of each
-// parameter's values otherwise.
+// zoneCases when it has some there. Otherwise they are those of hostCases,
+// and then its own when it has some here, and a sample of each parameter's
+// values when it has none.
 func (x *hostExport) hostArgs(name string, kinds []reflect.Type) func(func([]any) bool) {
 	const calls = 400
 	own := map[string]func() []any{
@@ -594,6 +598,14 @@ func (x *hostExport) hostArgs(name string, kinds []reflect.Type) func(func([]any
 	return func(yield func([]any) bool) {
 		if len(kinds) == 0 {
 			yield(nil)
+			return
+		}
+		if cases := x.zoned[name]; cases != nil {
+			for _, args := range cases {
+				if !yield(args) {
+					return
+				}
+			}
 			return
 		}
 		for _, args := range hostCases[name] {

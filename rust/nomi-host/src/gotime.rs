@@ -2,8 +2,7 @@
 //! `toml` read, with Go's error text (time/format.go).
 
 use nomi_num::Int;
-
-use crate::calendar::{Date, Naive, Time};
+use nomi_zones::civil::{Date, Naive, Time, SECOND};
 
 /// What HTTP writes a date as, and the two older forms it reads.
 pub(crate) const HTTP: &str = "Mon, 02 Jan 2006 15:04:05 GMT";
@@ -165,7 +164,7 @@ pub(crate) fn read(layout: &str, text: &str) -> Result<Read, String> {
     let (Ok(date), Ok(time)) = (date, time) else {
         return Err(out_of_range("day"));
     };
-    let naive = Naive { date, time }.plus_seconds(parts.ahead * 3600);
+    let naive = Naive { date, time }.plus_nanos(&(parts.ahead * 3600 * SECOND).into());
     let offset = parts.offset;
     Ok(Read { naive, offset })
 }

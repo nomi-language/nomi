@@ -6,11 +6,13 @@
 //! * [`DateTime`], [`parse`], [`in_zone`], [`from_instant_in`] and
 //!   [`with_zone`] are the host functions of `calendar.zoned_*` and
 //!   `DateTime`.
-//! * [`civil`] is the dates, times and offsets they compute with.
+//! * [`civil`] is the dates, times and offsets they compute with, and the
+//!   ones of `nomi-host`'s calendar functions.
 //!
-//! Plain data goes in and out: the crate holds no Nomi value. Go looks for a
-//! zone in the machine's own database before the one it embeds, and this
-//! crate has only the embedded one, so its answers are the same everywhere.
+//! Plain data goes in and out: the crate holds no Nomi value, and `nomi-host`
+//! makes Nomi's of what it answers. Go looks for a zone in the machine's own
+//! database before the one it embeds, and this crate has only the embedded
+//! one, so its answers are the same everywhere.
 
 pub mod civil;
 mod moment;

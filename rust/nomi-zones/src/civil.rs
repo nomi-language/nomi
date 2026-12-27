@@ -10,7 +10,7 @@ use std::fmt;
 use nomi_num::Int;
 use nomi_text::quote::quote;
 
-pub(crate) const SECOND: i64 = 1_000_000_000;
+pub const SECOND: i64 = 1_000_000_000;
 pub(crate) const MINUTE: i64 = 60 * SECOND;
 pub(crate) const HOUR: i64 = 60 * MINUTE;
 pub(crate) const DAY: i64 = 24 * HOUR;
@@ -19,7 +19,7 @@ pub(crate) const DAY: i64 = 24 * HOUR;
 const CYCLE: i64 = 400;
 const CYCLE_DAYS: i64 = 146_097;
 /// The months of a year.
-pub(crate) const MONTHS: i64 = 12;
+const MONTHS: i64 = 12;
 /// The days from March 1 of year 0 to 1970.
 const EPOCH_DAYS: i64 = 719_468;
 /// The furthest a clock is from UTC, in seconds.
@@ -89,7 +89,7 @@ impl Date {
     }
 
     /// The days from 1970 to this date.
-    fn days(&self) -> Int {
+    pub fn days(&self) -> Int {
         // A year that begins in March has its leap day last.
         let year = &self.year - &Int::from(i64::from(self.month <= 2));
         let (cycle, year) = floor_div(&year, CYCLE);
@@ -115,11 +115,11 @@ impl Date {
     }
 
     /// The day of the week, from 0 for Sunday. 1970 began on a Thursday.
-    pub(crate) fn day_of_week(&self) -> i64 {
+    pub fn day_of_week(&self) -> i64 {
         floor_div(&(&self.days() + &Int::from(4i64)), 7).1
     }
 
-    pub(crate) fn day_of_year(&self) -> i64 {
+    pub fn day_of_year(&self) -> i64 {
         let first = Date {
             month: 1,
             day: 1,
@@ -134,13 +134,21 @@ impl Date {
     }
 
     /// `months` later, on the month's last day when it has no day this late.
-    pub(crate) fn plus_months(&self, months: &Int) -> Date {
+    pub fn plus_months(&self, months: &Int) -> Date {
         let year = &self.year * &MONTHS.into();
         let month = &year + &(self.month - 1).into();
         let (year, month) = floor_div(&(&month + months), MONTHS);
         let month = month + 1;
         let day = self.day.min(days_in_month(&year, month));
         Date { year, month, day }
+    }
+
+    pub fn plus_years(&self, years: &Int) -> Date {
+        self.plus_months(&(years * &MONTHS.into()))
+    }
+
+    pub fn plus_days(&self, days: &Int) -> Date {
+        Date::from_days(&(&self.days() + days))
     }
 }
 
@@ -171,6 +179,11 @@ impl Time {
             nanosecond: nanos % SECOND,
         }
     }
+
+    /// The time of day `nanos` later, past midnight as often as that takes.
+    pub fn plus_nanos(&self, nanos: &Int) -> Time {
+        Time::of_day(floor_div(&(&self.nanos().into() + nanos), DAY).1)
+    }
 }
 
 impl Naive {
@@ -187,6 +200,10 @@ impl Naive {
         }
     }
 
+    pub fn plus_nanos(&self, nanos: &Int) -> Naive {
+        Naive::from_nanos(&(&self.nanos() + nanos))
+    }
+
     /// The moment a clock `seconds` from UTC reads this.
     pub fn at(&self, seconds: i64) -> Offset {
         Offset {
@@ -197,7 +214,7 @@ impl Naive {
 }
 
 impl Offset {
-    fn new(instant: Int, seconds: i64) -> Result<Offset, Invalid> {
+    pub fn new(instant: Int, seconds: i64) -> Result<Offset, Invalid> {
         if seconds.unsigned_abs() > MAX_OFFSET as u64 {
             let reason = format!("offset out of range (±18h): {seconds}s");
             return Err(Invalid::value(reason));
@@ -356,7 +373,21 @@ pub(crate) fn quoted(what: &str, s: &str) -> Invalid {
     Invalid::format(format!("{what} {}", quote(s.as_bytes())))
 }
 
-fn read_naive(s: &str) -> Result<Naive, Invalid> {
+pub fn read_date(s: &str) -> Result<Date, Invalid> {
+    let (year, month, day) = split_date(s).map_err(|why| match why {
+        NoDate::Shape => quoted("expected YYYY-MM-DD, got", s),
+        NoDate::NotNumeric => quoted("non-numeric component in", s),
+    })?;
+    Date::new(year, month, day)
+}
+
+pub fn read_time(s: &str) -> Result<Time, Invalid> {
+    let [hour, minute, second, nano] =
+        split_time(s).ok_or_else(|| quoted("expected HH:MM:SS[.fff…], got", s))?;
+    Time::new(hour, minute, second, nano)
+}
+
+pub fn read_naive(s: &str) -> Result<Naive, Invalid> {
     let Some((date, time)) = s.split_once(['T', ' ']) else {
         return Err(quoted("expected YYYY-MM-DDTHH:MM:SS[.fff], got", s));
     };
@@ -371,7 +402,7 @@ fn read_naive(s: &str) -> Result<Naive, Invalid> {
     Ok(Naive { date, time })
 }
 
-pub(crate) fn read_offset(s: &str) -> Result<Offset, Invalid> {
+pub fn read_offset(s: &str) -> Result<Offset, Invalid> {
     if let Some(naive) = s.strip_suffix('Z') {
         return Ok(read_naive(naive)?.at(0));
     }
@@ -400,4 +431,36 @@ fn split_offset(s: &str) -> Option<i64> {
     } else {
         seconds
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_day_number_and_its_date_are_each_others_inverse() {
+        let big = Int::parse("100000000000000000000").unwrap();
+        for base in [Int::ZERO, Int::from(-800_000i64), big.clone(), -&big] {
+            for n in 0..1500i64 {
+                let days = &base + &Int::from(n * 97);
+                let date = Date::from_days(&days);
+                assert_eq!(date.days(), days, "{date}");
+                assert!(Date::new(date.year, date.month, date.day).is_ok());
+            }
+        }
+        assert_eq!(Date::from_days(&Int::ZERO).to_string(), "1970-01-01");
+    }
+
+    #[test]
+    fn a_text_reads_back() {
+        for text in [
+            "2024-02-29T23:59:59.5+05:30",
+            "0000-01-01T00:00:00-18:00",
+            "-000001-12-31T00:00:00.000000001+00:00",
+            "+123456789012345678901-06-15T12:00:00-00:30",
+        ] {
+            let offset = read_offset(text);
+            assert_eq!(offset.ok().map(|o| o.to_string()).as_deref(), Some(text));
+        }
+    }
 }

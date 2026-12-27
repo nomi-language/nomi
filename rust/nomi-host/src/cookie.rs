@@ -3,8 +3,8 @@
 
 use nomi_num::Int;
 use nomi_text::quote;
+use nomi_zones::civil::Naive;
 
-use crate::calendar::Naive;
 use crate::gotime;
 use crate::http::{is_token, trim, write_date};
 use crate::value::Tried;

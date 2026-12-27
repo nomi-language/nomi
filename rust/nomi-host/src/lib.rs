@@ -10,18 +10,18 @@
 //! the Go function its name is bound to answers
 //! (internal/stdlibbindings/bindings.go), which `tests/cases.rs` checks
 //! against answers the Go functions wrote. A function `find` does not have is
-//! one the engine does not run yet: those that read locale data or the time
-//! zones' rules, those on a value only a host holds, those with an effect,
-//! and those `hostLeftOut` names there.
+//! one the engine does not run yet: those that read locale data, those on a
+//! value only a host holds, those with an effect, and those `hostLeftOut`
+//! names there.
 //!
-//! Many of them are in `nomi-num` and `nomi-text`. The rest are here, in a
-//! file for each module or kind of text: `http` has `cookie` and `sniff`,
-//! which says what kind of file octets are, beside it, `calendar` has its
-//! `pattern`s, and `gotime` reads a moment for `http` and `toml` as Go's
-//! `time.Parse` does. The digests of `digest` are RustCrypto's. The Unicode
-//! algorithms are `casing`, `segment`, `width` and `normalize`, and `tables`
-//! and `text_tables` are generated. `value` reads arguments and makes
-//! answers.
+//! Many of them are in `nomi-num`, `nomi-text` and `nomi-zones`. The rest are
+//! here, in a file for each module or kind of text: `http` has `cookie` and
+//! `sniff`, which says what kind of file octets are, beside it, `calendar`
+//! has its `pattern`s, and `gotime` reads a moment for `http` and `toml` as
+//! Go's `time.Parse` does. The digests of `digest` are RustCrypto's. The
+//! Unicode algorithms are `casing`, `segment`, `width` and `normalize`, and
+//! `tables` and `text_tables` are generated. `value` reads arguments and
+//! makes answers.
 //!
 //! Hashes are keyed by [`nomi_rt::hash_key`], the one key of the process, so
 //! `String.hash` answers what a Map hashes that String to.
@@ -59,8 +59,10 @@ mod xml;
 use nomi_num::{float, math, trig, Decimal, Fault, Int};
 use nomi_rt::{Bytes, Halt, Value};
 use nomi_text::{codepoint, grapheme, literal};
+use nomi_zones::civil::{Date, Naive, Offset, Time};
+use nomi_zones::DateTime;
 
-use calendar::{Date, Naive, Offset, Time};
+use calendar::{zoned_move, zoned_part};
 use value::{Arg, Outcome};
 
 /// A host function: its arguments in, its result or a fault out.
@@ -338,6 +340,15 @@ pub fn find(name: &str) -> Option<HostFn> {
         "OffsetDateTime.minute" => |a| one(a, |o: Offset| o.wall().time.minute),
         "OffsetDateTime.second" => |a| one(a, |o: Offset| o.wall().time.second),
         "OffsetDateTime.nanosecond" => |a| one(a, |o: Offset| o.wall().time.nanosecond),
+        "DateTime.to_string" => |a| one(a, |d: DateTime| d.to_string()),
+        "DateTime.to_offset" => |a| one(a, |d: DateTime| d.to_offset()),
+        "DateTime.year" => |a| one(a, |d| zoned_part(d, |wall| wall.date.year)),
+        "DateTime.month" => |a| one(a, |d| zoned_part(d, |wall| wall.date.month)),
+        "DateTime.day" => |a| one(a, |d| zoned_part(d, |wall| wall.date.day)),
+        "DateTime.hour" => |a| one(a, |d| zoned_part(d, |wall| wall.time.hour)),
+        "DateTime.minute" => |a| one(a, |d| zoned_part(d, |wall| wall.time.minute)),
+        "DateTime.second" => |a| one(a, |d| zoned_part(d, |wall| wall.time.second)),
+        "DateTime.nanosecond" => |a| one(a, |d| zoned_part(d, |wall| wall.time.nanosecond)),
         "calendar.date_new_raw" => |a| three(a, calendar::new_date),
         "calendar.date_parse_raw" => |a| one(a, calendar::parse_date),
         "calendar.date_parse_pattern" => |a| two(a, pattern::read_date),
@@ -362,6 +373,26 @@ pub fn find(name: &str) -> Option<HostFn> {
         "calendar.offset_add_months" => |a| two(a, calendar::offset_add_months),
         "calendar.offset_add_nanos" => |a| two(a, calendar::offset_add_nanos),
         "calendar.zoned_add_nanos" => |a| two(a, calendar::zoned_add_nanos),
+        "calendar.zoned_add_years" => |a| two(a, |d, n| zoned_move(d, n, DateTime::add_years)),
+        "calendar.zoned_add_months" => |a| two(a, |d, n| zoned_move(d, n, DateTime::add_months)),
+        "calendar.zoned_add_days" => |a| two(a, |d, n| zoned_move(d, n, DateTime::add_days)),
+        "calendar.zoned_add_hours" => |a| two(a, |d, n| zoned_move(d, n, DateTime::add_hours)),
+        "calendar.zoned_add_minutes" => |a| two(a, |d, n| zoned_move(d, n, DateTime::add_minutes)),
+        "calendar.zoned_add_seconds" => |a| two(a, |d, n| zoned_move(d, n, DateTime::add_seconds)),
+        "calendar.zoned_add_milliseconds" => {
+            |a| two(a, |d, n| zoned_move(d, n, DateTime::add_milliseconds))
+        }
+        "calendar.zoned_add_microseconds" => {
+            |a| two(a, |d, n| zoned_move(d, n, DateTime::add_microseconds))
+        }
+        "calendar.zoned_add_nanoseconds" => {
+            |a| two(a, |d, n| zoned_move(d, n, DateTime::add_nanoseconds))
+        }
+        "calendar.zoned_offset_nanos" => |a| one(a, |d: DateTime| d.offset_nanos()),
+        "calendar.zoned_in_zone_raw" => |a| three(a, calendar::zoned_in_zone),
+        "calendar.zoned_from_instant_in_raw" => |a| two(a, calendar::zoned_from_instant),
+        "calendar.zoned_with_zone_raw" => |a| two(a, calendar::zoned_with_zone),
+        "calendar.zoned_parse_raw" => |a| one(a, calendar::zoned_parse),
         "calendar.civil_format_pattern" => |a| three(a, pattern::write),
         "calendar.pattern_check" => |a| two(a, pattern::check_pattern),
         "calendar.fields_check" => |a| two(a, pattern::check_skeleton),
