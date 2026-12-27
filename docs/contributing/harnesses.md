@@ -339,15 +339,14 @@ NOMI_TEXT_CASES=<that file> cargo test --manifest-path rust/Cargo.toml -p nomi-t
 
 ### Host functions
 
-The crate `nomi-host` answers the pure host functions of std's `strings`,
-`int`, `float`, `decimal`, `code_points`, `bytes`, `duration`, `angle`,
-`calendar`, `json`, `random`, `currency` and `url/host`. `TestHostExport`
+The crate `nomi-host` answers std's pure host functions. `TestHostExport`
 (`internal/stdlibadapters/hostexport_test.go`) calls each through the adapter
 the Go engine calls, over edge cases and arguments from a fixed seed, and
 writes one case a line. It takes the functions from the binding table by the
-names in `hostPrefixes`, and logs each one it leaves out with the reason: a
-type no case can hold, a read of locale data or of the time zones' rules, or
-an effect. `rust/nomi-host/tests/cases.rs` requires every answer and every
+names in `hostPrefixes`, which is the list of modules the crate covers, and
+logs each one it leaves out with the reason: a type no case can hold, a read
+of locale data or of the time zones' rules, an effect, or what `hostLeftOut`
+says the crate waits for. `rust/nomi-host/tests/cases.rs` requires every answer and every
 fault's text to agree, and prints how many cases it checked. It fails on a
 function the crate does not have. A Go String can hold bytes that are not
 UTF-8, as the path of the URL `/%ff` does, and a String of the Rust engine
@@ -355,13 +354,18 @@ cannot. Where the Go function answers one, the test requires the crate's to
 refuse the call as unsupported, and it prints how many cases that is. Without
 its variable each of these tests checks nothing and says so.
 
-The crate's Unicode tables (`rust/nomi-host/src/tables.rs`) are written by
-`TestHostTables` from Go's `unicode` package, uniseg and
-`golang.org/x/text/unicode/norm`. Write them again after a new Go toolchain or
-a new version of either. Every path is absolute:
+The crate's tables are generated from Go. `TestHostTables` writes
+`rust/nomi-host/src/tables.rs`, with the tables of segments, widths and normal
+forms, from the `unicode` package, uniseg and
+`golang.org/x/text/unicode/norm`. `TestHostTextTables` writes
+`rust/nomi-host/src/text_tables.rs`, with the case mappings, the letters and
+digits, and the names HTML and XML have, from `unicode`, `html`,
+`encoding/xml` and `internal/stdstrings`. Write both again after a new Go
+toolchain or a new version of one of those modules. Every path is absolute:
 
 ```sh
 NOMI_HOST_TABLES=<checkout>/rust/nomi-host/src/tables.rs go test ./rt -run '^TestHostTables$' -count=1
+NOMI_HOST_TEXT_TABLES=<checkout>/rust/nomi-host/src/text_tables.rs go test ./internal/stdlibadapters -run '^TestHostTextTables$' -count=1
 NOMI_HOST_EXPORT=<file> go test ./internal/stdlibadapters -run '^TestHostExport$' -count=1 -v
 NOMI_HOST_CASES=<that file> cargo test --manifest-path rust/Cargo.toml -p nomi-host -- --nocapture
 ```

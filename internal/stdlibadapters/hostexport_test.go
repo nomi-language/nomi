@@ -3,22 +3,33 @@ package stdlibadapters
 import (
 	"bufio"
 	"context"
+	"crypto/tls"
+	"encoding/base64"
 	"encoding/json"
+	"encoding/xml"
 	"fmt"
+	"go/build"
 	"maps"
 	"math"
 	"math/big"
 	"math/rand"
+	"net/http"
 	"os"
+	"path/filepath"
 	"reflect"
+	"regexp"
+	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
 	"github.com/nomi-language/nomi/hostadapt"
 	"github.com/nomi-language/nomi/internal/stdlibbindings"
+	"github.com/nomi-language/nomi/internal/stdstrings"
 	"github.com/nomi-language/nomi/rt"
 )
 
@@ -28,6 +39,20 @@ import (
 var hostPrefixes = []string{
 	"strings", "int", "float", "decimal", "code_points", "bytes", "duration", "angle", "json", "random", "currency",
 	"calendar", "Date", "Time", "NaiveDateTime", "OffsetDateTime", "url/host",
+	"iter", "averageable", "testing", "String", "base64", "hex", "path/host", "html/host", "http/host", "csv/host", "xml/host", "toml/host", "hash", "checksum",
+}
+
+// hostLeftOut is the functions of hostPrefixes that the Rust engine does not
+// have yet though the cases could hold them, with what each waits for.
+var hostLeftOut = map[string]string{
+	"hash.shake128":              "no crate the Rust engine uses has SHA-3",
+	"hash.shake256":              "no crate the Rust engine uses has SHA-3",
+	"checksum.crc32c_update":     "no crate the Rust engine uses has CRC-32C",
+	"checksum.crc64_iso_update":  "no crate the Rust engine uses has CRC-64",
+	"checksum.crc64_ecma_update": "no crate the Rust engine uses has CRC-64",
+	"checksum.fnv1a_32_update":   "no crate the Rust engine uses has FNV-1a",
+	"checksum.fnv1a_64_update":   "no crate the Rust engine uses has FNV-1a",
+	"http/host.parse_multipart":  "it is Go's mime/multipart reader, which the Rust engine has no port of",
 }
 
 // TestHostExport writes what the host functions of hostPrefixes answer, for
@@ -87,6 +112,9 @@ func TestHostExport(t *testing.T) {
 		if !b.Pure {
 			reason = "it has an effect"
 		}
+		if waits := hostLeftOut[b.Name]; waits != "" {
+			reason = waits
+		}
 		if reason != "" {
 			t.Logf("left out %s: %s", b.Name, reason)
 			continue
@@ -111,6 +139,132 @@ func TestHostExport(t *testing.T) {
 		total += counts[prefix]
 	}
 	t.Logf("%d cases; check them with NOMI_HOST_CASES=%s cargo test --manifest-path rust/Cargo.toml -p nomi-host", total, path)
+}
+
+// TestHostTextTables writes the case mappings, the letters and digits, and
+// the names of HTML and XML that the Rust engine's host functions read
+// (rust/nomi-host/src/text_tables.rs) to the file NOMI_HOST_TEXT_TABLES
+// names, an absolute path. Each row is what internal/stdstrings, Go's unicode
+// and encoding/xml packages or rt answers for one code point, or one name of
+// Go's html package, whose names are read from its source.
+func TestHostTextTables(t *testing.T) {
+	path := os.Getenv("NOMI_HOST_TEXT_TABLES")
+	if path == "" {
+		t.Skip("writes the Rust host functions' case mappings, letters and names; set NOMI_HOST_TEXT_TABLES to the file to write")
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, `//! Case mappings, the letters and digits, and the names HTML and XML have,
+//! written by TestHostTextTables
+//! (internal/stdlibadapters/hostexport_test.go). Do not edit:
+//! docs/contributing/harnesses.md ("The Rust engine") says how to write them
+//! again.
+//!
+//! The mappings are internal/stdstrings' and Go's unicode package's, of
+//! Unicode %s, and the names those of Go's html and encoding/xml packages:
+//! %s.
+//!
+//! Each table is sorted, and a range holds its last code point.
+`, unicode.Version, runtime.Version())
+	quoted := func(s string) string {
+		var b strings.Builder
+		for _, r := range s {
+			switch {
+			case r == '"' || r == '\\':
+				b.WriteString("\\" + string(r))
+			case r >= ' ' && r < 0x7f:
+				b.WriteRune(r)
+			default:
+				fmt.Fprintf(&b, "\\u{%x}", r)
+			}
+		}
+		return `"` + b.String() + `"`
+	}
+	table := func(name, typ, doc string, cells []string) {
+		fmt.Fprintf(&b, "\n/// %s\npub(crate) static %s: &[%s] = &[", doc, name, typ)
+		width := 100
+		for _, cell := range cells {
+			if width += len(cell) + 2; width > 100 {
+				b.WriteString("\n   ")
+				width = 5 + len(cell)
+			}
+			b.WriteString(" " + cell + ",")
+		}
+		b.WriteString("\n];\n")
+	}
+	mapped := func(name, doc string, full func(string) string, simple func(rune) rune) {
+		var cells []string
+		for r := rune(0); r <= unicode.MaxRune; r++ {
+			if to := full(string(r)); utf8.ValidRune(r) && to != string(simple(r)) {
+				cells = append(cells, fmt.Sprintf("('\\u{%x}', %s)", r, quoted(to)))
+			}
+		}
+		table(name, "(char, &str)", doc, cells)
+	}
+	lower := func(s string) string { return stdstrings.LowerIn(s, "") }
+	upper := func(s string) string { return stdstrings.UpperIn(s, "") }
+	title := func(s string) string { return stdstrings.Capitalize(s, "") }
+	mapped("FULL_LOWER", "The lower cases that are not `LOWERCASE`'s.", lower, unicode.ToLower)
+	mapped("FULL_UPPER", "The upper cases that are not `UPPERCASE`'s.", upper, unicode.ToUpper)
+	mapped("FULL_TITLE", "The title cases that are not `UPPERCASE`'s.", title, unicode.ToUpper)
+	mapped("FULL_FOLD", "The case foldings that are not `LOWERCASE`'s.", stdstrings.FoldCase, unicode.ToLower)
+
+	where := func(name, doc string, in func(rune) bool) {
+		var cells []string
+		for r := rune(0); r <= unicode.MaxRune; r++ {
+			first := r
+			for r <= unicode.MaxRune && in(r) {
+				r++
+			}
+			if r > first {
+				cells = append(cells, fmt.Sprintf("(%#x, %#x, ())", first, r-1))
+			}
+		}
+		table(name, "(u32, u32, ())", doc, cells)
+	}
+	ranges := func(name, doc string, tables ...*unicode.RangeTable) {
+		where(name, doc, func(r rune) bool { return unicode.In(r, tables...) })
+	}
+	ranges("SOFT_DOTTED", "The letters whose dot an accent takes the place of.", unicode.Soft_Dotted)
+	ranges("OTHER_CASED", "What has a case and is no letter of that case.", unicode.Other_Lowercase, unicode.Other_Uppercase)
+	ranges("LETTERS", "The letters of every script.", unicode.Letter)
+	ranges("DIGITS", "The decimal digits of every script.", unicode.Nd)
+	ranges("CASE_IGNORABLE", "The marks, format characters and modifiers that a word's case looks past.",
+		unicode.Mn, unicode.Me, unicode.Cf, unicode.Lm, unicode.Sk)
+
+	named := func(name string) bool {
+		tok, err := xml.NewDecoder(strings.NewReader("<" + name + "/>")).RawToken()
+		start, ok := tok.(xml.StartElement)
+		return err == nil && ok && start.Name.Local == name
+	}
+	where("XML_NAME_START", "What begins a name of Go's encoding/xml.", func(r rune) bool { return named(string(r)) })
+	where("XML_NAME", "What such a name has after its start.", func(r rune) bool { return named("a" + string(r)) })
+
+	var names []string
+	for _, name := range hostEntityNames(t) {
+		names = append(names, fmt.Sprintf("(%s, %s)", quoted(name), quoted(rt.HTMLUnescape("&"+name))))
+	}
+	table("ENTITIES", "(&str, &str)", "HTML's named references, each with its semicolon when it needs one.", names)
+	if err := os.WriteFile(path, []byte(b.String()), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// hostEntityNames is the names of Go's html package, sorted, and the two its
+// table leaves out, which rt.HTMLUnescape reads.
+func hostEntityNames(t *testing.T) []string {
+	source, err := os.ReadFile(filepath.Join(build.Default.GOROOT, "src/html/entity.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := []string{"nGt;", "nLt;"}
+	for _, match := range regexp.MustCompile(`(?m)^\t\t"(\w+;?)": `).FindAllStringSubmatch(string(source), -1) {
+		names = append(names, match[1])
+	}
+	slices.Sort(names)
+	if len(names) != 2231 {
+		t.Fatalf("Go's html package has %d names, where HTML has 2231", len(names))
+	}
+	return names
 }
 
 type hostExport struct {
@@ -240,7 +394,7 @@ var (
 	hostOffset     = reflect.TypeFor[rt.OffsetDateTime]()
 	hostZoned      = reflect.TypeFor[rt.DateTime]()
 	hostJson       = reflect.TypeFor[rt.Json]()
-	hostFields     = reflect.TypeFor[[]int64]()
+	hostAny        = reflect.TypeFor[rt.Value]()
 )
 
 // hostKind reports whether a value of type k is made only of the scalars, the
@@ -249,7 +403,7 @@ var (
 func hostKind(k reflect.Type) bool {
 	switch k {
 	case hostInt, hostSmallInt, hostFloat, hostString, hostByte, hostBytes, hostDecimal, hostCodepoint,
-		hostRounding, hostNormalForm, hostBool, hostDate, hostTime, hostNaive, hostOffset, hostZoned, hostJson, hostFields,
+		hostRounding, hostNormalForm, hostBool, hostDate, hostTime, hostNaive, hostOffset, hostZoned, hostJson, hostAny,
 		reflect.TypeFor[rt.Ordering](), reflect.TypeFor[rt.JsonDecodeError](),
 		reflect.TypeFor[rt.CalendarDateResult](), reflect.TypeFor[rt.CalendarTimeResult](),
 		reflect.TypeFor[rt.CalendarNaiveResult](), reflect.TypeFor[rt.CalendarOffsetResult](),
@@ -258,6 +412,8 @@ func hostKind(k reflect.Type) bool {
 	}
 	name, _, _ := strings.Cut(k.Name(), "[")
 	switch {
+	case k.Kind() == reflect.Slice:
+		return hostKind(k.Elem())
 	case k.Kind() == reflect.Pointer && strings.HasPrefix(k.Elem().Name(), "List["):
 		head, _ := k.Elem().FieldByName("Head")
 		return hostKind(head.Type)
@@ -340,13 +496,93 @@ func (x *hostExport) hostArgs(name string, kinds []reflect.Type) func(func([]any
 		"url/host.request_uri_parts":      func() []any { return []any{x.parts()} },
 		"url/host.hostname_parts":         func() []any { return []any{x.parts()} },
 		"url/host.port_parts":             func() []any { return []any{x.parts()} },
+
+		"String.capitalize":    func() []any { return []any{x.cased()} },
+		"String.capitalize_in": func() []any { return []any{x.cased(), loc(x.pick(hostLocales).(string))} },
+		"String.lowercase_in":  func() []any { return []any{x.cased(), loc(x.pick(hostLocales).(string))} },
+		"String.uppercase_in":  func() []any { return []any{x.cased(), loc(x.pick(hostLocales).(string))} },
+		"String.snake_case":    func() []any { return []any{x.from(hostWordPieces, 8)} },
+		"String.kebab_case":    func() []any { return []any{x.from(hostWordPieces, 8)} },
+		"String.pascal_case":   func() []any { return []any{x.from(hostWordPieces, 8)} },
+		"String.camel_case":    func() []any { return []any{x.from(hostWordPieces, 8)} },
+
+		"base64.decode":           func() []any { return []any{x.encoded("base64.standard")} },
+		"base64.decode_bytes":     func() []any { return []any{rt.Bytes(x.encoded("base64.standard"))} },
+		"base64.decode_url":       func() []any { return []any{x.encoded("base64.url_safe")} },
+		"base64.decode_url_bytes": func() []any { return []any{rt.Bytes(x.encoded("base64.url_safe"))} },
+		"hex.decode":              func() []any { return []any{x.encoded("hex.encode")} },
+		"hex.decode_bytes":        func() []any { return []any{rt.Bytes(x.encoded("hex.encode"))} },
+
+		"path/host.clean": func() []any { return []any{x.from(hostPathPieces, 9)} },
+		"path/host.base":  func() []any { return []any{x.from(hostPathPieces, 9)} },
+		"path/host.dir":   func() []any { return []any{x.from(hostPathPieces, 9)} },
+		"path/host.join":  func() []any { return []any{x.texts(hostPathPieces, 5, 3)} },
+
+		"html/host.filter_url":          func() []any { return []any{x.link()} },
+		"html/host.escape_url_path":     func() []any { return []any{x.from(hostURLPieces, 8)} },
+		"html/host.unescape_references": func() []any { return []any{x.from(hostHTMLPieces, 8)} },
+		"html/host.named_reference":     func() []any { return []any{x.from(hostHTMLPieces, 2)} },
+
+		"http/host.canonical_key":       func() []any { return []any{x.headerName()} },
+		"http/host.headers_wire":        func() []any { return []any{x.headers(5), x.texts(hostHeaderPieces, 3, 2)} },
+		"http/host.basic_auth":          func() []any { return []any{x.basicAuth()} },
+		"http/host.add_cookie":          func() []any { return []any{x.from(hostCookiePieces, 2), x.cookie()} },
+		"http/host.cookie_text":         func() []any { return []any{x.cookie()} },
+		"http/host.cookie_valid":        func() []any { return []any{x.cookie()} },
+		"http/host.parse_cookie":        func() []any { return []any{x.from(hostCookiePieces, 10)} },
+		"http/host.parse_set_cookie":    func() []any { return []any{x.setCookie()} },
+		"http/host.cross_origin_check":  x.crossOrigin,
+		"http/host.cipher_suite_name":   func() []any { return []any{int64(x.rnd.Intn(1 << 17))} },
+		"http/host.split_host_port":     func() []any { return []any{x.from(hostAddressPieces, 6)} },
+		"http/host.join_host_port":      func() []any { return []any{x.from(hostAddressPieces, 4), x.from(hostAddressPieces, 1)} },
+		"http/host.ws_valid_key?":       func() []any { return []any{x.encoded("base64.standard")} },
+		"http/host.ws_deflate_response": func() []any { return []any{x.texts(hostExtensionPieces, 3, 8)} },
+		"http/host.encode_multipart":    func() []any { return []any{x.formParts()} },
+		"http/host.file_content_disposition": func() []any {
+			return []any{x.from(hostHeaderPieces, 4), x.from(hostHeaderPieces, 4)}
+		},
+		"http/host.detect_content_type": func() []any { return []any{x.body()} },
+		"http/host.check_pattern":       func() []any { return []any{x.from(hostPatternPieces, 9)} },
+		"http/host.answer_redirect":     x.redirect,
+		"http/host.format_time":         func() []any { return []any{x.instant()} },
+		"http/host.parse_time":          func() []any { return []any{x.httpDate(hostDateLayouts)} },
+		"http/host.parse_http_version":  func() []any { return []any{x.mangled("HTTP/" + fmt.Sprintf("%d.%d", x.rnd.Intn(11), x.rnd.Intn(11)))} },
+
+		"csv/host.decode": func() []any { return x.csv() },
+		"csv/host.encode": func() []any {
+			return []any{x.texts(hostCSVPieces, 5, 4), x.csvDelimiter(), x.rnd.Intn(2) == 0}
+		},
+		"xml/host.decode":           func() []any { return []any{x.xml(), x.rnd.Intn(2) == 0} },
+		"xml/host.escape_text":      func() []any { return []any{x.from(hostXMLText, 8)} },
+		"xml/host.escape_attribute": func() []any { return []any{x.from(hostXMLText, 8)} },
+		"xml/host.name?":            func() []any { return []any{x.from(hostXMLNames, 3)} },
+
+		"toml/host.check":  func() []any { statics, _ := x.tomlLiteral(); return []any{statics} },
+		"toml/host.build":  func() []any { statics, slots := x.tomlLiteral(); return []any{statics, slots} },
+		"toml/host.decode": func() []any { return []any{x.toml()} },
+		"toml/host.quote":  func() []any { return []any{x.from(hostTOMLText, 6)} },
+
+		"hash.digest_by":       func() []any { return []any{x.algorithm(), x.longBlob()} },
+		"hash.hmac_by":         func() []any { return []any{x.algorithm(), x.longBlob(), x.longBlob()} },
+		"hash.hkdf_extract_by": func() []any { return []any{x.algorithm(), x.longBlob(), x.longBlob()} },
+		"hash.hkdf_expand_by": func() []any {
+			return []any{x.algorithm(), x.longBlob(), x.blob(), x.pick(hostKeyLengths)}
+		},
+		"hash.hkdf_by": func() []any {
+			return []any{x.algorithm(), x.longBlob(), x.blob(), x.blob(), x.pick(hostKeyLengths)}
+		},
+		"hash.pbkdf2_sha256": func() []any {
+			return []any{x.longBlob(), x.blob(), int64(1 + x.rnd.Intn(8)), int64(1 + x.rnd.Intn(100))}
+		},
+		"checksum.crc32_update":   func() []any { return []any{x.int(), x.longBlob()} },
+		"checksum.adler32_update": func() []any { return []any{x.int(), x.longBlob()} },
 	}
 	// What a function with its own algorithm here and there needs beyond a
 	// sample: every code point, and more Floats.
 	perCodepoint := strings.HasPrefix(name, "code_points.") || slices.Contains([]string{
 		"strings.String.uppercase", "strings.String.lowercase", "strings.String.word_segments",
 		"strings.String.sentences", "strings.String.display_width", "strings.String.wrap",
-		"strings.String.normalize",
+		"strings.String.normalize", "String.capitalize", "String.fold_case", "String.lowercase_in", "String.uppercase_in",
 	}, name)
 	n := calls
 	switch {
@@ -361,6 +597,22 @@ func (x *hostExport) hostArgs(name string, kinds []reflect.Type) func(func([]any
 			return
 		}
 		for _, args := range hostCases[name] {
+			if !yield(args) {
+				return
+			}
+		}
+		var made [][]any
+		switch {
+		case strings.HasPrefix(name, "html/host."):
+			made = hostEntityCases(x.t, name)
+		case name == "csv/host.decode":
+			made = hostCSVEdges()
+		case name == "xml/host.decode":
+			made = hostXMLEdges()
+		case slices.Contains([]string{"toml/host.check", "toml/host.build", "toml/host.decode"}, name):
+			made = hostTOMLEdges(name)
+		}
+		for _, args := range made {
 			if !yield(args) {
 				return
 			}
@@ -482,6 +734,8 @@ func (x *hostExport) of(kind reflect.Type, before []any) any {
 		return rb.Struct("calendar.DateTime", "instant_nanos", x.instant(), "zone", "America/New_York")
 	case hostJson:
 		return x.json(4)
+	case hostAny:
+		return x.of([]reflect.Type{hostInt, hostString, hostBool}[x.rnd.Intn(3)], nil)
 	}
 	head, _ := kind.Elem().FieldByName("Head")
 	items := make([]any, x.rnd.Intn(8))
@@ -763,6 +1017,30 @@ func (x *hostExport) everyCodepoint(name string, yield func([]any) bool) {
 		if strings.HasPrefix(name, "code_points.") {
 			for _, r := range block {
 				if !yield([]any{hCodepoint(int64(r))}) {
+					return false
+				}
+			}
+			return true
+		}
+		if name == "String.capitalize" {
+			for _, r := range block {
+				if !yield([]any{string(r) + "\u0307" + string(r)}) {
+					return false
+				}
+			}
+			return true
+		}
+		if strings.HasSuffix(name, "case_in") {
+			// Each as a mark, a dotted letter and a part of a word beside a
+			// sigma would be told by.
+			var b strings.Builder
+			for _, r := range block {
+				for _, around := range []string{"a_Σ ", "aΣ_a ", "I_\u0307 ", "i_\u0307 ", "_\u0301 ", "_\u0323\u0307 "} {
+					b.WriteString(strings.ReplaceAll(around, "_", string(r)))
+				}
+			}
+			for _, locale := range []string{"en", "tr", "lt"} {
+				if !yield([]any{b.String(), loc(locale)}) {
 					return false
 				}
 			}
@@ -1204,6 +1482,614 @@ func (x *hostExport) segments() any {
 	return rtList(items...)
 }
 
+func (x *hostExport) texts(pieces []string, count, most int) any {
+	items := make([]any, x.rnd.Intn(count))
+	for i := range items {
+		items[i] = x.from(pieces, most)
+	}
+	return rtList(items...)
+}
+
+// Case and words.
+
+var hostLocales = []any{"en", "tr", "az", "lt", "TR", "lt-LT", "tr-TR", "az-Latn-AZ", "", "und", "-", "el"}
+
+var hostCasePieces = strings.Split("I i J j Į į Ì Í Ĩ Ȋ İ ı K Ḯ Ĳ ß ŉ ǆ ǅ Ǆ ﬁ ᾳ ᾼ ა Ა Σ Σ σ ς a A ' . : ᶻ ʰ \u00ad \u0307 \u0307 \u0301 \u0323 \u0300 \u0344 \u0f73 \u0345 1 - 漢 é Straße", " ")
+
+func (x *hostExport) cased() string {
+	return x.from(append([]string{" ", "\n"}, hostCasePieces...), 8)
+}
+
+var hostWordPieces = []string{"user", "Id", "HTTP", "Server", "v2", "Api", "_", "-", " ", "\n", "__", "É", "é", "ǅ", "ß", "Σ", "1", "٣", ".", "'s", "I", "i", "a", "A", "\u0301", "漢"}
+
+// Encodings.
+
+// encoded is what the encoder answers for some blob, half of the time with a
+// character or two changed, and with line ends in it.
+func (x *hostExport) encoded(encoder string) string {
+	args := []any{x.blob()}
+	if encoder != "hex.encode" {
+		args = append(args, x.rnd.Intn(2) == 0)
+	}
+	text := x.told(encoder, args...).(string)
+	if x.rnd.Intn(4) == 0 {
+		text = x.mangled(text).(string)
+	}
+	for range max(0, x.rnd.Intn(6)-2) {
+		at := x.rnd.Intn(len(text) + 1)
+		for !utf8.RuneStart((text + "a")[at]) {
+			at--
+		}
+		text = text[:at] + []string{"\n", "\r\n", "=", "A", "\n"}[x.rnd.Intn(5)] + text[at:]
+	}
+	if x.rnd.Intn(4) == 0 {
+		text = strings.ToUpper(text)
+	}
+	return text
+}
+
+// Paths and pages.
+
+var hostPathPieces = []string{"a", "b", "c.txt", "..", "..", ".", "/", "/", "/", "//", "...", "é", " ", "\\"}
+
+func (x *hostExport) link() string {
+	schemes := []string{"http", "https", "HTTPS", "mailto", "tel", "javascript", "data", "java\nscript", " http", "htt\u212a", "a/b", "?", "#a", "", "é", "ſms"}
+	return x.pick([]any{x.from(hostURLPieces, 4), schemes[x.rnd.Intn(len(schemes))] + ":" + x.from(hostURLPieces, 3)}).(string)
+}
+
+var hostHTMLPieces = []string{
+	"&", "#", ";", "x", "X", "&#", "&#x", "&amp", "&amp;", "&lt", "&AMP;", "&copy", "&notin;", "&notit;", "&not", "&nLt;", "&nGt;", "&nGt", "&NotEqualTilde;", "&fjlig;", "&bogus;", "&#x;", "&#X;", "&#;",
+	"38", "128", "159", "0", "55296", "1114112", "4294967361", "2147483713", "x41", "x80", "xD800", "x110000", "x100000041", "a", "é", " ", "=", "amp", "nLt", "lt", "frac12", "<b title=\"'>",
+}
+
+// hostEntityCases is each of HTML's names, alone and with a letter after it.
+func hostEntityCases(t *testing.T, function string) [][]any {
+	var texts []string
+	for _, name := range hostEntityNames(t) {
+		bare := strings.TrimSuffix(name, ";")
+		switch function {
+		case "html/host.named_reference":
+			texts = append(texts, bare)
+		case "html/host.unescape_references":
+			texts = append(texts, "&"+name+"&"+bare+"&"+bare+"x;&"+bare+"=")
+		}
+	}
+	return hostTextCases(texts...)
+}
+
+// HTTP.
+
+var hostHeaderPieces = []string{
+	"Content-Type", "content-length", "X-", "x", "-", "ETag", "accept", "a b", " ", "é", "\u212a", ":", "\n", "\r", "\t", "\"", "\\", "_", "1", "~", "Sec-Fetch-Site", "origin", "HOST", "",
+}
+
+func (x *hostExport) headerName() string { return x.from(hostHeaderPieces, 3) }
+
+// headers is names and values one after another, sometimes with a name left
+// over.
+func (x *hostExport) headers(most int) any {
+	var items []any
+	for range x.rnd.Intn(most + 1) {
+		items = append(items, x.headerName(), x.from(hostHeaderPieces, 4))
+	}
+	if x.rnd.Intn(8) == 0 {
+		items = append(items, "A")
+	}
+	return rtList(items...)
+}
+
+func (x *hostExport) basicAuth() string {
+	user := x.from([]string{"user", ":", "é", "", "p", "\x00", "\xff"}, 5)
+	return x.pick([]any{"Basic ", "Basic ", "basic ", "BASIC ", "Bearer ", "Basic", "Ba\u017fic "}).(string) +
+		x.pick([]any{base64.StdEncoding, base64.StdEncoding, base64.RawStdEncoding, base64.URLEncoding}).(*base64.Encoding).EncodeToString([]byte(user))
+}
+
+var hostCookiePieces = []string{"a", "b=1", "=", ";", "; ", ";", " ", "\t", "\"", "\"x\"", "é", ",", "\\", "\n", "SID", "c=\"d e\"", "=\"", "(", "\x7f"}
+
+var hostDomains = []any{
+	"", "", "", "example.com", ".example.com", "example.com.", ".", "..a", "a..b", "-a.com", "a-.com", "a.-b", "a-", "127.0.0.1", "1.2.3", "1.2.3.4.", "01.2.3.4", "::1", "é.com", "a_b", "1", "1a",
+	strings.Repeat("a", 63) + ".b", strings.Repeat("a", 64) + ".b", "b." + strings.Repeat("a", 63), "b." + strings.Repeat("a", 64), strings.Repeat("abc.", 63) + "abc", strings.Repeat("abc.", 63) + "abcd",
+}
+
+// cookie is a cookie's parts, most of them such as a cookie has.
+func (x *hostExport) cookie() any {
+	flag := func() any { return x.pick([]any{"true", "false", "false", "", "TRUE", "tru"}) }
+	expires := x.pick([]any{"", "", "-62135596800000000000", "-11644473600000000000", "-11644473600000000001", "+5", "x", "1_0",
+		"99999999999999999999999999999999999", "-99999999999999999999999999999999999", hostNumber(x.instant())})
+	items := []any{
+		x.pick([]any{"a", "SID", "a", "", "a b", "é", "a\nb\rc", "__Host-x"}), x.from(append([]string{"v", "v"}, hostCookiePieces...), 4), flag(),
+		x.pick([]any{"", "/", "/a b", "/é;x", "/\n", "/\""}), x.pick(hostDomains), expires, "", x.pick([]any{"", "", "0", "-1", "5", "-7", "007", "x", "99999999999999999999", "-99999999999999999999"}),
+		flag(), flag(), x.pick([]any{"", "default", "lax", "strict", "none", "Lax", "x"}), flag(), "raw", "Unparsed",
+	}
+	if x.rnd.Intn(8) == 0 {
+		items = items[:x.rnd.Intn(len(items))]
+	}
+	return rtList(items...)
+}
+
+func (x *hostExport) setCookie() string {
+	if x.rnd.Intn(4) == 0 {
+		return x.from(hostCookiePieces, 8)
+	}
+	var b strings.Builder
+	b.WriteString(x.pick([]any{"a=b", "a=\"b c\"", " SID =31d4d96e", "a=", "a", "=b", "", "a=\"b", "a=b\"c", "a (=b", "a==", "a=\t"}).(string))
+	for range x.rnd.Intn(6) {
+		b.WriteString(x.pick([]any{";", "; ", "; ", ";;", " ;\t"}).(string))
+		name := x.pick([]any{"Path", "domain", "MAX-AGE", "Max-Age", "Expires", "expires", "Secure", "HttpOnly", "SameSite", "samesite", "Partitioned", "Other", "é", "Path ", "", "\u212a"}).(string)
+		b.WriteString(name)
+		value := x.pick([]any{"/", "example.com", "1", "0", "-1", "+3", "007", "00", "9223372036854775807", "9223372036854775808", "lax", "STRICT", "None", "x", "", "a b", "\"q\"", "é"}).(string)
+		if strings.EqualFold(name, "expires") {
+			value = x.httpDate(hostCookieLayouts)
+		}
+		if x.rnd.Intn(6) > 0 {
+			b.WriteString("=" + value)
+		}
+	}
+	return b.String()
+}
+
+// The zones Go's cookie dates take, and some it does not.
+var (
+	hostZones         = []string{"GMT", "UTC", "GMT", "EST", "GMT+3", "GMT-11", "GMT+24", "GMT+", "+03", "+3", "-24", "-", "CEST", "WITA", "ABCD", "ABCDT", "ABCDE", "ABCDEF", "ChST", "MeST", "gmt", "AB", "", "Z"}
+	hostCookieLayouts = []string{time.RFC1123, "Mon, 02-Jan-2006 15:04:05 MST", "Mon, 02-Jan-06 15:04:05 MST", time.RFC1123Z}
+	hostDateLayouts   = []string{http.TimeFormat, http.TimeFormat, time.RFC850, time.ANSIC, "Mon Jan 2 15:04:05 2006", time.RFC1123, "monday, 02-JAN-06 15:04:05 MST", "Mon,  02 Jan 2006 15:04:05.999999999 GMT", time.RFC3339}
+)
+
+// httpDate is a date by one of the layouts, with another zone at times and
+// often a character or two changed.
+func (x *hostExport) httpDate(layouts []string) string {
+	at := time.Unix(x.rnd.Int63n(1<<33)-(1<<31), int64(x.rnd.Intn(3)*1234567)).UTC()
+	text := at.Format(strings.ReplaceAll(layouts[x.rnd.Intn(len(layouts))], "MST", "\x01"))
+	text = strings.ReplaceAll(text, "\x01", hostZones[x.rnd.Intn(len(hostZones))])
+	switch x.rnd.Intn(6) {
+	case 0:
+		text = x.mangled(text).(string)
+	case 1:
+		text = strings.Replace(text, ":", x.pick([]any{":6", ":99:", "::", " :"}).(string), 1)
+	case 2:
+		text = regexp.MustCompile(`\d\d`).ReplaceAllStringFunc(text, func(s string) string {
+			return x.pick([]any{s, s, s, "31", "29", "00", "60", "24", "7"}).(string)
+		})
+	case 3:
+		text += x.pick([]any{" ", "x", "\"é\\", ".5", ",25"}).(string)
+	}
+	return text
+}
+
+func (x *hostExport) crossOrigin() []any {
+	origins := []any{"", "https://a.com", "http://a.com", "https://b.com", "https://a.com:80", "null", "a.com", "https://a.com/", "https://%zz", "https://a.com?x", "https://a.com#", "//a.com"}
+	headers := []any{"Origin", x.pick(origins)}
+	if x.rnd.Intn(2) == 0 {
+		headers = append(headers, x.pick([]any{"Sec-Fetch-Site", "sec-fetch-site"}), x.pick([]any{"", "same-origin", "none", "cross-site", "same-site", "None"}))
+	}
+	if x.rnd.Intn(4) == 0 {
+		headers = append(headers, "origin", x.pick(origins))
+	}
+	return []any{
+		x.pick([]any{"POST", "POST", "PUT", "GET", "HEAD", "OPTIONS", "get", ""}), x.pick([]any{"a.com", "b.com", "", "A.com", "a.com:80"}), rtList(headers...), rtList(x.pick(origins), x.pick(origins)),
+	}
+}
+
+var hostAddressPieces = []string{"a.com", "[", "]", ":", ":", "80", "::1", "é", "%en0", "[::1]", "http"}
+
+var hostExtensionPieces = []string{
+	"permessage-deflate", "permessage-deflate", "PerMessage-Deflate", "x-other", ",", ";", ";", "; server_no_context_takeover", "; client_no_context_ta\u212aeover", "; server_max_window_bits=", "; client_max_window_bits", "=", "15", "8", "\"10\"", "07", " ", "\"\"",
+}
+
+// formParts is a form's parts, now and then with one of a kind it has not.
+func (x *hostExport) formParts() any {
+	var items []any
+	text := func() any { return rt.Bytes(x.from(hostHeaderPieces, 3)) }
+	for range x.rnd.Intn(4) {
+		switch x.rnd.Intn(16) {
+		case 0:
+			items = append(items, rt.Bytes(x.pick([]any{"", "w", " \n?\xff "}).(string)))
+		case 1, 2, 3, 4, 5:
+			items = append(items, rt.Bytes("v"), text(), x.blob())
+		case 6, 7, 8, 9, 10:
+			items = append(items, rt.Bytes("f"), text(), text(), text(), x.blob())
+		default:
+			n := x.rnd.Intn(4)
+			items = append(items, rt.Bytes("r"), rt.Bytes(strconv.Itoa(n)))
+			for range n {
+				items = append(items, text(), text())
+			}
+			items = append(items, x.blob())
+		}
+	}
+	return rtList(items...)
+}
+
+var hostBodyPieces = []string{
+	"<!DOCTYPE HTML", "<html", "<Head", "<script", "<iframe", "<h1", "<div", "<font", "<table", "<a", "<style", "<title", "<b", "<body", "<br", "<p", "<!--", "<?xml", ">", " ", "\n", "\f", "\v",
+	"%PDF-", "%!PS-Adobe-", "\xFE\xFF", "\xFF\xFE", "\xEF\xBB\xBF", "\x00\x00\x01\x00", "\x00\x00\x02\x00", "BM", "GIF87a", "GIF89a", "RIFF", "WEBPVP", "\x89PNG\r\n\x1A\n", "\xFF\xD8\xFF", "FORM", "AIFF", "ID3",
+	"OggS\x00", "MThd\x00\x00\x00\x06", "AVI ", "WAVE", "\x1A\x45\xDF\xA3", strings.Repeat("\x00", 34), strings.Repeat("a", 34), "LP", "\x00\x01\x00\x00", "OTTO", "ttcf", "wOFF", "wOF2", "\x1F\x8B\x08", "PK\x03\x04",
+	"Rar!\x1A\x07\x00", "Rar!\x1A\x07\x01\x00", "\x00asm", "1234", "1234", "text", "\x00", "\x1b", "\x1c", "\x00\x00\x00\x0c", "\x00\x00\x00\x10", "\x00\x00\x00\x18", "ftyp", "mp42", "isom", "mp4", "\x00\x00\x00\x08",
+}
+
+func (x *hostExport) body() any {
+	body := x.from(hostBodyPieces, 6)
+	switch x.rnd.Intn(8) {
+	case 0:
+		body = strings.Repeat(" ", 500+x.rnd.Intn(14)) + body
+	case 1:
+		body = []string{"\x00\x00\x00\x0c", "\x00\x00\x00\x10", "\x00\x00\x00\x14", "\x00\x00\x00\x08"}[x.rnd.Intn(4)] + "ftyp" + []string{"mp42", "isom"}[x.rnd.Intn(2)] + []string{"mp42", "0000"}[x.rnd.Intn(2)] + body + "    "
+	}
+	return rt.Bytes(body)
+}
+
+var hostPatternPieces = []string{"GET ", "POST\t ", "CONNECT ", "G T ", "é ", " ", "/", "/", "/", "/", "a", "example.com", "{id}", "{id}", "{ID}", "{x...}", "{$}", "{}", "{...}", "{1}", "{é٣}", "{a b}", "{", "}", "..", ".", "%2F", "é"}
+
+func (x *hostExport) redirect() []any {
+	return []any{
+		x.pick([]any{"GET", "HEAD", "POST", "get"}), x.url(), x.headers(1),
+		x.pick([]any{x.url(), x.from(hostPathPieces, 6), x.from([]string{"a", "/", "?", "..", "b=1", "é", "\"", "<", "'", "&", "/"}, 7)}),
+		x.pick([]any{int64(301), int64(302), int64(303), int64(307), int64(308), int64(999), int64(0), int64(-1), hBig("18446744073709551616")}),
+	}
+}
+
+func hostNumber(v any) string { return rt.FormatIntValue(v) }
+
+// CSV.
+
+var hostCSVPieces = []string{"a", "b", ",", ",", ",", "\"", "\"", "\"\"", "\n", "\n", "\r\n", "\r", " ", "\t", "é", ";", "#", "\\.", "\u00a0", "漢", "", "1"}
+
+// csvDelimiter is a delimiter: most often a comma, and sometimes one Go
+// refuses.
+func (x *hostExport) csvDelimiter() any {
+	return hCodepoint(int64([]rune(";\té漢a \"\n\r\x00\ufffd" + strings.Repeat(",", 20))[x.rnd.Intn(31)]))
+}
+
+func (x *hostExport) csv() []any {
+	var text string
+	if x.rnd.Intn(3) == 0 {
+		text = x.from(append([]string{"\xff", "\xe6\xbc"}, hostCSVPieces...), 14)
+	} else {
+		var b strings.Builder
+		width := 1 + x.rnd.Intn(3)
+		for range x.rnd.Intn(5) {
+			for i := range width + max(0, x.rnd.Intn(20)-18) {
+				if i > 0 {
+					b.WriteString(",")
+				}
+				b.WriteString([]string{"a", "é", "", "\"q\"", "\"a\"\"b\"", "\"x\ny\"", "\"a,\r\n\r\nb\"", " a", " \"a\"", "a b", "\"a\" ", "\"a", "a\"b"}[min(12, x.rnd.Intn(28)*2/4)])
+			}
+			b.WriteString([]string{"\n", "\n", "\r\n", "\n\n", "\n#c,\"\n"}[x.rnd.Intn(5)])
+		}
+		text = b.String()
+	}
+	if x.rnd.Intn(10) == 0 {
+		text = "\ufeff" + text
+	}
+	comment := hVariant("option.Option", "None", nil)
+	if x.rnd.Intn(3) == 0 {
+		comment = hVariant("option.Option", "Some", hCodepoint(int64([]rune("####é,\x00\"")[x.rnd.Intn(8)])))
+	}
+	fields := x.pick([]any{int64(-1), int64(-1), int64(0), int64(0), int64(0), int64(1), int64(2), int64(3), x.pick(hostInts)})
+	return []any{rt.Bytes(text), x.csvDelimiter(), comment, x.rnd.Intn(3) == 0, x.rnd.Intn(3) == 0, fields}
+}
+
+func hostCSVEdges() [][]any {
+	none := hVariant("option.Option", "None", nil)
+	var calls [][]any
+	for _, text := range []string{
+		"", "\n", "\r", "\r\n", "\r\r\n", "a", "a\r", "a\r\r", "a\n", "a\r\n", "a\rb\n", "\"", "\"\"", "\"\"\"", "\"a", "\"a\n", "\"a\r\n", "\"a\n\n", "\"a\n\r", "\"a\nb", "\"a\n\"b", "x\n\"a\nb\"c\"\n", "\"a\"\r", "\"a\"\r\n", "\"a\"b", "\"a\"b\"", "é\"",
+		"a,b\nc", "a\nb,c", ",", ",\n,", "a,", "\"a\",", "\ufeffa", "\ufeff\ufeffa", "\ufeff", "\xff", "a,é\xff", "a\n\"é\nb\xffc\"", "  a, b", "  ", "  \n", " \n a", "\u2003a", "#a\nb",
+		strings.Repeat("a", 5000) + "\"", "\"" + strings.Repeat("é,\n", 3000) + "\"x", strings.Repeat("a,b\n", 3000) + "c", strings.Repeat(" ", 4100) + "a,\"b\"\"" + strings.Repeat("c", 5000),
+	} {
+		for _, trim := range []bool{false, true} {
+			for _, lazy := range []bool{false, true} {
+				calls = append(calls, []any{rt.Bytes(text), hCodepoint(','), none, trim, lazy, int64(0)}, []any{rt.Bytes(text), hCodepoint(','), hVariant("option.Option", "Some", hCodepoint('#')), trim, lazy, int64(-1)})
+			}
+		}
+	}
+	return calls
+}
+
+// XML.
+
+var hostXMLText = []string{"&", "<", ">", "\"", "'", "\r", "\n", "\t", "a", "é", "\x00", "\x0b", "\ufffd", "\ufffe", "\uffff", "\U0001f600", "\x7f", "]]>"}
+
+var hostXMLNames = []string{"a", "Z", "_", "-", ".", "1", ":", "é", "\u00b7", "\u00d7", "\u0300", "\u037e", "\u203f", "\u2040", "\u3001", "\ufdd0", "\ufffd", "\U00010000", "\U000f0000", " ", "漢"}
+
+var hostXMLPieces = []string{
+	"<", ">", "/", "</", "/>", "<!", "<!--", "-->", "--", "<![CDATA[", "]]>", "]]", "<?", "?>", "<?xml ", "xml", "<!DOCTYPE ", "DOCTYPE", "a", "b", "é", "1", ":", "=", "\"", "'", " ", "\n", "\r\n", "\r", "\t", "&", ";", "&amp;", "&lt;", "&#65;", "&#x", "&#", "\x00", "\xff",
+	"xmlns", "xmlns:", "version=\"1.0\"", "encoding=\"latin1\"", "×",
+}
+
+// xml is a document of elements that mostly close, with a mistake now and
+// then.
+func (x *hostExport) xml() any {
+	if x.rnd.Intn(5) == 0 {
+		return rt.Bytes(x.from(hostXMLPieces, 12))
+	}
+	some := func(from ...string) string { return from[x.rnd.Intn(len(from))] }
+	var b strings.Builder
+	b.WriteString(some("", "", "", "\ufeff"))
+	if x.rnd.Intn(12) == 0 {
+		b.WriteString(some("\n", " ", "x"))
+	}
+	b.WriteString(some("", "", "<?xml version=\"1.0\"?>", "<?xml version='1.0' encoding=\"UTF-8\" ?>", "\n"))
+	if x.rnd.Intn(12) == 0 {
+		b.WriteString(some("<?xml version=\"1.1\"?>", "<?xml encoding=\"latin1\"?>", "<?XML version=\"1.0\"?>", "<?xml?>", "<?xml version=1.0?>", "<?xml version= version='2'?>", "<!ELEMENT a>", "<!DOCTYPE\xff>"))
+	}
+	b.WriteString(some("", "", "", "\n", "", "<!-- c -->", "<!DOCTYPE a>", "<!DOCTYPE a [ <!ELEMENT a (b)> <!-- \" --> ]>\n", "<!DOCTYPE a \">\">", "<?pi x?>"))
+	var element func(depth int)
+	names := []string{"a", "a", "b", "p:a", "q:b", "é", "p:a:b", ":a", "a:", "xml:a", "1a", "a×"}
+	name := func() string { return names[min(len(names)-1, x.rnd.Intn(6)+max(0, x.rnd.Intn(60)-53))] }
+	element = func(depth int) {
+		tag := name()
+		b.WriteString("<" + tag)
+		if depth == 0 && x.rnd.Intn(8) > 0 {
+			b.WriteString(" xmlns:p=\"urn:p\" xmlns:q='urn:q'")
+		}
+		for range x.rnd.Intn(4) {
+			b.WriteString(some(" ", " ", " ", "\n", "\r\n ", ""))
+			attribute := some("x", "y", "p:x", "p:y", "q:x", "xmlns", "xmlns:p", "xmlns:r", "r:x", "xml:lang", "é", "z")
+			if x.rnd.Intn(30) == 0 {
+				attribute = some("xmlns:xmlns", "xmlns:xml", "a:b:c", "1", "", "xmlns:")
+			}
+			b.WriteString(attribute + some("=", "=", "=", " = ", "=\n"))
+			value := some("v", "", "urn:p", "urn:q", "a&amp;b", "&#10;", "é", "\r\n", "a>b", "]]>", "'")
+			if x.rnd.Intn(20) == 0 {
+				value = some("http://www.w3.org/XML/1998/namespace", "http://www.w3.org/2000/xmlns/", "<", "&bad;", "&#0;", "\x01", "\xff", "\"", "&", "&#x110000;", "&#xD800;")
+			}
+			b.WriteString("\"" + value + "\"")
+		}
+		if x.rnd.Intn(4) == 0 {
+			b.WriteString(some("/>", " />", "/ >"))
+			return
+		}
+		b.WriteString(">")
+		for range x.rnd.Intn(4) {
+			switch x.rnd.Intn(5) {
+			case 0, 1:
+				if depth < 5 {
+					element(depth + 1)
+				}
+			case 2:
+				b.WriteString(some("text", "é\n", "a&lt;b", "&#x41;&#66;", "\r\n\r", "&quot;&apos;", "]]&gt;", "\n\n  x", " "))
+			case 3:
+				b.WriteString(some("<!-- c -->", "<!---->", "<![CDATA[<&]]]]>", "<![CDATA[]]>", "<![CDATA[a\r\nb]]>", "<?t d?>", "<?t?>"))
+			default:
+				if x.rnd.Intn(8) == 0 {
+					b.WriteString(some("]]>", "<!--a--b-->", "<!--\xff-->", "<!-a>", "<![CDATX", "&x", "&bad;", "&#xg;", "&;", "\x0b", "\ufffe", "\xff", "<?xml version=\"1.0\"?>", "<!DOCTYPE a>", "</ a>", "<!--->", "< a>", "&#99999999999999999999;", "<?é×?>", "<?t\xff?>"))
+				}
+			}
+		}
+		if x.rnd.Intn(30) == 0 {
+			tag = name()
+		}
+		if x.rnd.Intn(60) > 0 {
+			b.WriteString("</" + tag + some(">", ">", ">", " >", "\n>"))
+		}
+	}
+	element(0)
+	b.WriteString(some("", "", "", "\n", "<!-- end -->", "x", "<b/>", "<?t d?>", "<!DOCTYPE a>", "</a>", "\n\n<"))
+	text := b.String()
+	if x.rnd.Intn(10) == 0 {
+		text = text[:x.rnd.Intn(len(text)+1)]
+	}
+	return rt.Bytes(text)
+}
+
+func hostXMLEdges() [][]any {
+	var calls [][]any
+	for _, text := range []string{
+		"", " ", "\ufeff", "\ufeff<a/>", "<a/>", "<a></a>", "<a>", "<a", "<", "</a>", "<a></b>", "<a>\n</a", "<a>\n<b>\n", "x", "<a/>x", "<a/><b/>", "<a/>\n<!-- c -->\n", "<a b>", "<a b=c/>", "<a b='1' b='2'/>", "<a b=\"<\"/>", "<a b='x\"y'/>", "<a\n\n=/>", "<a \n b\n>", "<a b=\n>",
+		"<!>", "<!>>", "<!x>", "<!x y>", "<!DOCTYPE a [<!ENTITY b \"<>\">]>\n<a>&b;</a>", "<!DOCTYPE a [<b><!--c--><!-d>]><a/>", "<!DOCTYPE a", "<!DOCTYPE a \"", "<!DOCTYPE <!->><a/>", "<!DOCTYPE <!-->--> ><a/>", "<a/><!DOCTYPE a>", "<!-", "<!--", "<!-- -", "<!--->-->", "<!--a---->", "<![", "<![CDATA[a]]>", "<a><![CDATA[a", "<a><![CDATA[]]]></a>",
+		"<?", "<??>", "<?a", "<?a ?", "<? a?>", "<?xml", "<?xml version=\"1.0\"?><a/>", " <?xml version=\"1.0\"?><a/>", "<?xml version=\"\"?><a/>", "<?xml version=\"1.0?><a/>", "<?xml encoding='Utf-8'?><a/>", "<?xml encoding='\"é\xff'?><a/>", "<?xml version='2.0' encoding='x'?>",
+		"<a>&", "<a>&#", "<a>&#x", "<a>&a", "<a>&#1", "<a>&#65</a>", "<a>&#x41</a>", "<a>&lt</a>", "<a>&é;</a>", "<a>&\xff;</a>", "<a>]]&gt;]]</a>", "<a>]]]></a>", "<a>]&#93;></a>", "<a>\r\n\r\r\n</a>", "<a>\r&#10;\n</a>", "<a>\x00</a>", "<a>\xff\x00</a>", "<a>\x00\xff</a>", "<a>é\xe9</a>",
+		"<a xmlns=''/>", "<a xmlns='u'><b xmlns=''/></a>", "<a xmlns:p=''/>", "<p:a/>", "<a p:b='1'/>", "<p:a xmlns:p='u'></p:a>", "<a xmlns:p='u' xmlns:q='u' p:x='1' q:x='2'/>", "<a xmlns='u' x='1' xmlns:p='u' p:x='2'/>", "<xmlns:a/>", "<xmlns/>", "<a xml:b='1'/>", "<xml:a/>",
+		"<a xmlns='u' xmlns='v'/>", "<a xmlns:p='u' xmlns:p='v'/>", "<a xmlns:xml='http://www.w3.org/XML/1998/namespace'/>", "<a xmlns:p='http://www.w3.org/2000/xmlns/'/>", "<a xmlns='http://www.w3.org/2000/xmlns/'/>", "<\xffa/>", "<a\xff/>", "<aé·/>", "<·/>", "<a::b/>", "<a >\n</a\n>", "<a></a b>",
+		"<a>" + strings.Repeat("é", 5000) + "\x01</a>", strings.Repeat("<a>\n", 1000), strings.Repeat("<a>", 1000) + strings.Repeat("</a>", 1000) + "</b>", "<a " + strings.Repeat(" ", 5000) + "é='1'  =",
+	} {
+		calls = append(calls, []any{rt.Bytes(text), false}, []any{rt.Bytes(text), true})
+	}
+	return calls
+}
+
+// TOML.
+
+var hostTOMLText = []string{"a", "é", "\"", "\\", "\b", "\t", "\n", "\f", "\r", "\x00", "\x1f", "\x7f", "\u0080", "\U0001f600", "'", "#"}
+
+var hostTOMLPieces = []string{
+	"a", "b", "c", "\"a\"", "'b'", "\"\"", "=", " = ", " = ", ".", ",", ", ", "[", "]", "[[", "]]", "{", "}", "\n", "\n", "\r\n", "\r", " ", "\t", "#", "# x\n", "\"", "'", "\"\"\"", "'''", "\\", "\\u00e9", "\\x4", "\\ ",
+	"1", "0", "-", "+", "_", ".5", "e", "inf", "nan", "true", "false", "0x", "0b1", "2026-01-02", "T", "Z", "07:32", ":", "é", "ª", "٣", "\x00", "\x7f", "${",
+}
+
+// tomlScalars are values, and the ones past the blank text are wrong.
+var hostTOMLScalars = []string{
+	"1", "-17", "+0", "0", "1_000", "0xDEAD_beef", "0o755", "0b1101", "9223372036854775807", "-9223372036854775808", "1.0", "-0.0", "3.14_15", "1e6", "1E+06", "6.626e-34", "1e6_0", "inf", "+inf", "-inf", "nan", "-nan", "+nan", "1e22", "123456789.0", "1e-400", "true", "false",
+	"2026-01-02", "2026-01-02 ", "07:32", "07:32:01.500", "23:59:59.1234567891", "2026-01-02T07:32:01", "2026-01-02 07:32", "2026-01-02t07:32:01.25z", "2026-01-02T07:32Z", "2026-01-02T07:32:01+05:30", "2026-01-02T07:32:01-00:00", "2026-01-02T07:32:01.010-18:00", "0000-01-01", "2024-02-29",
+	"\"\"", "''", "\"é\\u00e9\\U0001F600\\x41\\t\\\\\\\"\\e\"", "'C:\\a\"b'", "\"\"\"\"\"\"", "\"\"\"\na\"b\"\"c\"\"\"\"\"", "\"\"\"a \\\n   \r\n b\\\\ \\\"\"\"\"", "''''''", "'''\r\na''b\n'c'''''", "\"\"\"\\  \n\\\n\"\"\"",
+	"",
+	"01", "+01", "00", "0-1", "0:1", "1__0", "_1", "1_", "0x", "0xg", "0x_1", "0xA_", "+0x1", "-0b1", "0b2", "0b12", "0o8", "0X1", "9223372036854775808", "-9223372036854775809", "0xFFFFFFFFFFFFFFFF", "1.", ".5", "1.e5", "1._5", "1_.5", "01.5", "1.5.6", "1e", "1e5-3", "1e999", "-1e999", "1e+", "+", "-", "+a", "--1", "+.5", "+inn", "-nam", "-i", "infa", "inan", "iatrue", "in", "nil", "i", "n", "True", "trues", "é", "ª", "×", "٣", "null", "a",
+	"2026-13-01", "2026-02-29", "2026-1-2", "7:32", "07:3", "24:00", "07:60:00", "07:32:60", "2026-01-02T7:32:01", "2026-01-02T07:32:01+24:00", "2026-01-02T07:32:01+25:00", "2026-01-02T07:32:01+18:01", "2026-01-02T07:32:01-18:01", "2026-01-02T07:32:01+05:60", "2026-01-02T07:32:01+0530", "2026-01-02T", "2026-01-02 a", "10000-01-01", "2026-01-02T07:32:01.", "1-", "1:",
+	"\"", "'", "\"a\n\"", "'a\n'", "\"a\r\n\"", "\"\"\"a", "'''a", "'''a''", "\"\"\"\"\"\"\"\"\"", "''''''''''", "\"\\q\"", "\"\\", "\"\\u12\"", "\"\\uD800\"", "\"\\U00110000\"", "\"\\UFFFFFFFF\"", "\"\\xg0\"", "\"\\ \"", "\"\"\"\\ a\"\"\"", "\"\"\"\\é\"\"\"", "\"\"\"\\", "\"a\x01\"", "'\x7f'", "\"\"\"\r\"\"\"", "\"a\"b", "\"a\"\"b\"", "a.b", "=",
+}
+
+// tomlValue is a value, with a mistake now and then.
+func (x *hostExport) tomlValue(depth int) string {
+	some := func(from ...string) string { return from[x.rnd.Intn(len(from))] }
+	kind := x.rnd.Intn(10)
+	if depth > 3 {
+		kind = 9
+	}
+	var b strings.Builder
+	switch kind {
+	case 0, 1:
+		b.WriteString("[")
+		for i := range x.rnd.Intn(4) {
+			if i > 0 {
+				b.WriteString(some(",", ", ", " , ", ",\n", ", # c\n"))
+			}
+			b.WriteString(some("", "", " ", "\n", "# c\r\n\t"))
+			b.WriteString(x.tomlValue(depth + 1))
+		}
+		b.WriteString(some("", "", " ", ",", "\n", ",\n", "# c\n"))
+		if x.rnd.Intn(40) == 0 {
+			b.WriteString(some(",,", "a", "}", "é", "\x00", "=", ";"))
+		}
+		b.WriteString(some("]", "]", "]", "]", "]", "]", "]", "]", "]", "]", "]", "]", ""))
+	case 2, 3:
+		b.WriteString("{")
+		for i := range x.rnd.Intn(4) {
+			if i > 0 {
+				b.WriteString(some(",", ", ", ",\n", "\n,", ", # c\n"))
+			}
+			b.WriteString(some("", "", " ", "\n", "# c\n"))
+			b.WriteString(x.tomlKey() + some("=", " = ", " ="))
+			b.WriteString(x.tomlValue(depth + 1))
+		}
+		b.WriteString(some("", "", " ", ", ", "\n", ",\n"))
+		if x.rnd.Intn(40) == 0 {
+			b.WriteString(some(",,", "a", "]", "é", ".a=1", "=1", ";"))
+		}
+		b.WriteString(some("}", "}", "}", "}", "}", "}", "}", "}", "}", "}", "}", "}", ""))
+	default:
+		right := slices.Index(hostTOMLScalars, "")
+		if x.rnd.Intn(12) == 0 {
+			return hostTOMLScalars[x.rnd.Intn(len(hostTOMLScalars))]
+		}
+		return hostTOMLScalars[x.rnd.Intn(right)]
+	}
+	return b.String()
+}
+
+func (x *hostExport) tomlKey() string {
+	parts := make([]string, 1+max(0, x.rnd.Intn(5)-2))
+	for i := range parts {
+		parts[i] = []string{"a", "b", "c", "d", "e", "f", "a", "b", "c", "-1", "2_", "\"a\"", "'b'", "\"\"", "'a.b'", "\"\\u00e9\\n\\\"\\u0001\"", "\"é\"", "'\\'"}[x.rnd.Intn(18)]
+	}
+	if x.rnd.Intn(60) == 0 {
+		parts[0] = []string{"", "é", "\"a", "\"a\"b", "a b", "\"\\q\"", "$", "\"\"\"a\"\"\"", "'\n'", "a\n"}[x.rnd.Intn(10)]
+	}
+	return strings.Join(parts, []string{".", ".", ".", " . ", "\t."}[x.rnd.Intn(5)])
+}
+
+func (x *hostExport) toml() string {
+	if x.rnd.Intn(6) == 0 {
+		return x.from(hostTOMLPieces, 12)
+	}
+	some := func(from ...string) string { return from[x.rnd.Intn(len(from))] }
+	var b strings.Builder
+	if x.rnd.Intn(12) == 0 {
+		b.WriteString("\ufeff")
+	}
+	for range x.rnd.Intn(8) {
+		b.WriteString(some("", "", "", "\n", "  ", "# é\n", "#\t\r\n"))
+		switch x.rnd.Intn(5) {
+		case 0:
+			b.WriteString(some("[", "[", "[ ") + x.tomlKey() + some("]", "]", " ]"))
+		case 1:
+			b.WriteString("[[" + x.tomlKey() + some("]]", "]]", " ]]"))
+		default:
+			b.WriteString(x.tomlKey() + some("=", " = ", " =\t") + x.tomlValue(0))
+		}
+		if x.rnd.Intn(50) == 0 {
+			b.WriteString(some("x", "]", "\r", "\x00", "#\x01", "= 1", ",", "é", "\"", "# \r"))
+		}
+		b.WriteString(some("\n", "\n", "\n", "\r\n", " # c\n", " \n\n"))
+	}
+	text := b.String()
+	if x.rnd.Intn(15) == 0 {
+		runes := []rune(text)
+		text = string(runes[:x.rnd.Intn(len(runes)+1)])
+	}
+	return text
+}
+
+// tomlLiteral is a document cut into a literal's statics, mostly where a key or
+// a value was, and something for each slot.
+func (x *hostExport) tomlLiteral() (statics, slots any) {
+	text := x.toml()
+	var cuts, values []any
+	for len(cuts) < 4 && x.rnd.Intn(4) > 0 {
+		at := strings.IndexAny(text, "=[,\n{")
+		if x.rnd.Intn(4) == 0 {
+			at = x.rnd.Intn(len(text)+1) - 1
+			for at >= 0 && at+1 < len(text) && !utf8.RuneStart(text[at+1]) {
+				at--
+			}
+		}
+		before, after := text[:at+1], text[at+1:]
+		if x.rnd.Intn(4) > 0 {
+			after = strings.TrimLeft(after, "0123456789abcdef \"'-_")
+		}
+		if x.rnd.Intn(3) == 0 {
+			after = " " + after
+		}
+		cuts, text = append(cuts, before), after
+	}
+	cuts = append(cuts, text)
+	for range max(0, len(cuts)-1-max(0, x.rnd.Intn(8)-6)) {
+		values = append(values, []string{"1", "\"a\"", "a", "\"", "\"a\\\"b\"", "\"a\"b\"", "\"a\nb\"", "\"a\\", "é", "\"é\"", ""}[x.rnd.Intn(11)])
+	}
+	return rtList(cuts...), rtList(values...)
+}
+
+func hostTOMLEdges(name string) [][]any {
+	texts := []string{
+		"", "\ufeff", "\ufeff\ufeff", "\ufeffa = = 1", "\ufeffa = 1\na = 2", "\x00", "a\x00", "\ufeffabcde\x00", "abcdef\x00", "a = 1", "a", "a =", "a = ", "a = \n", "=", "= 1", ".a = 1", "a. = 1", "a..b = 1", "a = 1 b = 2", "a = 1 # c", "a = 1 #", "#", "# é", "#\x01", "\r", "\r\n", "a\r=1", "é = 1", "a\n= 1", "a.\nb = 1", "\"a\" . 'b' = 1",
+		"[", "[]", "[ ]", "[a", "[a]", "[a]b", "[a] # c", "[a.]", "[.a]", "[a..b]", "[a b]", "[\"a\".'b']", "[\"a]", "[a\n]", "[[", "[[]]", "[[a", "[[a]", "[[a] ]", "[[a]]", "[[a]]]", "[ [a]]", "[é]",
+		"[a]\n[a]", "[a.b]\n[a]\n[a.b]", "[a.b]\n[a]\nb = 1", "a.b = 1\n[a]", "a.b = 1\n[a.b]", "a.b = 1\n[a.c]", "a = 1\n[a]", "a = 1\n[a.b]", "a = 1\na.b = 2", "a.b = 1\na = 2", "a.b = 1\na.c = 2", "[a]\n[[a]]", "[[a]]\n[a]", "[[a]]\n[a.b]\n[[a]]\n[a.b]", "[[a.b]]\n[a]\nc = 1", "a = []\n[[a]]", "a = [{b = 1}]\n[[a]]", "a = [{b = 1}]\n[a.c]", "[[a]]\n[[a.b]]\n[[a.b]]\nc = 1",
+		"a = {}\n[a]", "a = {}\na.b = 1", "a = {b = 1}\n[a.c]", "a = {b = 1, b = 2}", "a = {b.c = 1, b.d = 2}", "a = {b.c = 1, b = 2}", "a = {b = 1, b.c = 2}", "a = {b = {c = 1}, b.d = 2}", "a = [1]\na = {b = 1}", "a = [1]\na = [2]", "a = {b = [1], b = [2]}", "a = [{b = [1]}, {b = [2]}]", "a = [{b.c = 1}, {b.c = 2}]", "a = [{b = {c = 1}}, {b = {c = 2}}]", "a = [[{b = 1}], [{b = 1}]]", "a = [{b = 1, b = 2}]", "a = {b = [{c = 1}, {c = 2, d.e = 3}]}\n",
+		"\"\" = 1", "\"\" = [1]\n\"\" = [2]", "\"\" = {a = 1}", "\"\" = {a = 1}\n\"\".b = 1", "[\"\"]\na = [1]\n\"\" = [1]", "[a]\n\"\" = [1]\n[a]", "[a]\n\"\" = [1]\n\"\" = 2", "'a.b' = 1\na.b = 2", "b = 1\na = 2\nc.z = 1\nc.y = 2", "a = {\n}", "a = {b = 1,}", "a = {,}", "a = {b = 1,,}", "a = {b = 1,\n}", "a = {b}", "a = {b = 1 c = 2}", "a = {b = 1", "a = {", "a = [", "a = [1", "a = [1,", "a = [,]", "a = [1,,2]", "a = [1 2]", "a = [1]]", "a = [}", "a = {]", "a = [# c", "a = [1 # c\n]", "a = {# c\n}",
+		"o = 2026-01-01T00:00:00+20:00\np = 2026-01-01T00:00:00-20:00", "a.\"é b\" = [2026-01-01T00:00:00+20:00]", "[[a]]\nb = 2026-01-01T00:00:00-23:59",
+		"a = " + strings.Repeat("[", 2000) + strings.Repeat("]", 2000), "a = " + strings.Repeat("[", 2000), "a = " + strings.Repeat("{a = ", 200) + "1" + strings.Repeat("}", 200), "a = " + strings.Repeat("[{a = ", 200) + "1" + strings.Repeat("}]", 200), strings.Repeat("a.", 200) + "a = 1\n" + strings.Repeat("a.", 100) + "b = 2", "a = \"" + strings.Repeat("é", 5000) + "\n",
+	}
+	for _, value := range hostTOMLScalars {
+		texts = append(texts, "a = "+value, "\"é\" = "+value+"\n", "a = ["+value+"]", "a = {b = "+value+" }")
+	}
+	var calls [][]any
+	for _, text := range texts {
+		if name == "toml/host.decode" {
+			calls = append(calls, []any{text})
+			continue
+		}
+		calls = append(calls, []any{rtList(text)}, []any{rtList(text, "")}, []any{rtList("\"é\" = ", "\n"+text)}, []any{rtList(text+"\nz = ", "\n")})
+	}
+	if name == "toml/host.decode" {
+		return calls
+	}
+	for _, parts := range [][]any{
+		{}, {"", ""}, {"", " = 1"}, {"a = \"", "\""}, {"a = '", "'"}, {"a = \"\"\"\n", "\"\"\""}, {"a = '''", "'''"}, {"# ", ""}, {"a", " = 1"}, {"a = 1", ""}, {"a = ", "1"}, {"a = ", "\r\nb = 1"}, {"[", "]"}, {"[a.", "]"}, {"[[", "]]"}, {"[a]", ""}, {"a.", ".b = ", ""}, {"a = [", ", ", "]"}, {"a = {", " = ", "}"}, {"a = ", " = "}, {"a = = ", " x"}, {"a = [1 ", "]"},
+		{"", "", ""}, {"a = ", "\na = ", ""}, {"a = ", "\n", " = 1\n", " = 1"}, {"a = 1 ", ""}, {"a = = 1\nb = 2", ""}, {"a = 1\na = 2\nb = 2  ", ""}, {"é = \"é\" ", " = 1"}, {"a = \"\\\"", "\""}, {"a = \"\"\"\"\"", "\"\"\"\"\"", ""}, {"'a", "' = 1"}, {"a = [ # c\n", "\n# d\n]\n", " = 1"}, {"a = {} ", ""}, {"a = {b = 1, ", " = 1}"}, {"a = ", "}"}, {"a = 2026", "-01-02"},
+	} {
+		calls = append(calls, []any{rtList(parts...)})
+	}
+	if name == "toml/host.build" {
+		for i := range calls {
+			calls[i] = append(calls[i], rtList("\"a\"", "b", "1"))
+		}
+	}
+	return calls
+}
+
+// Digests.
+
+// algorithm is the number of a hash algorithm the Rust engine has: SHA-2,
+// SHA-1 and MD5. It refuses the rest, SHA-3 and BLAKE2.
+func (x *hostExport) algorithm() any { return int64(x.rnd.Intn(7)) }
+
+// longBlob is octets, as often as not of a length beside a block's end.
+func (x *hostExport) longBlob() any {
+	if x.rnd.Intn(3) == 0 {
+		return x.blob()
+	}
+	lengths := []int{0, 1, 3, 4, 20, 31, 32, 55, 56, 63, 64, 65, 111, 112, 119, 127, 128, 129, 200, 256}
+	n := lengths[x.rnd.Intn(len(lengths))]
+	if x.rnd.Intn(40) == 0 {
+		n = 5000 + x.rnd.Intn(7000)
+	}
+	b := make([]byte, n)
+	x.rnd.Read(b)
+	return rt.Bytes(b)
+}
+
+var hostKeyLengths = []any{int64(1), int64(16), int64(20), int64(32), int64(33), int64(64), int64(65), int64(100), int64(255*16 + 1), int64(255 * 20), int64(255*64 + 1), int64(1 << 40), hBig("18446744073709551616")}
+
 // hostCases is the calls of a function whose arguments chance seldom makes.
 var hostCases = map[string][][]any{
 	"duration.render_nanos": hostEach(hostInts),
@@ -1232,15 +2118,95 @@ var hostCases = map[string][][]any{
 	"url/host.parse_parts": append(hostEach(hostURLs, false), hostEach(hostURLs, true)...),
 	"url/host.query_error": hostTextCases("", "a", "a=b", "a=b&c", "a;b", "a=%zz", "a=%zz&b;c", "&&", "=", "a=b=c", "%", "+=+"),
 	"url/host.query_pairs": hostTextCases("", "a", "a=b", "a=b&c", "a;b", "a=%zz", "a=%zz&b;c", "&&", "=", "a=b=c", "%", "+=+", "a=%ff"),
+	"String.capitalize":    hostTextCases("", "istanbul", "ǆemal", "ßa", "ﬁn", "ΣΑΣ", "ΣΑΣ.", "e\u0301A", "\r\nA", "\u0301A"),
+	"hash.pbkdf2_sha256": {
+		{hBytes("password"), hBytes("salt"), int64(1), int64(0)}, {hBytes("password"), hBytes("salt"), int64(1), hBig("18446744073709551616")},
+		{hBytes("password"), hBytes("salt"), int64(1), int64(math.MaxInt64)}, {hBytes("password"), hBytes("salt"), int64(4096), int64(32)},
+	},
+	"testing.last_or":   {{rtList(), int64(1)}, {rtList("a", int64(2)), int64(1)}},
+	"path/host.clean":   hostTextCases("", ".", "..", "/", "//", "/..", "/../..", "../..", "a/..", "a/../..", "/a/../..", "a/b/", "a//b", "./a", "a/.", "a/./b/..", "...", "..a", "a..", ".a/..", "../a", "/.", "a/b/../../../c"),
+	"path/host.base":    hostTextCases("", ".", "..", "/", "//", "a/..", "/..", "a/", "a//", "/a", "a/b/.", "a/b/..", "../.."),
+	"path/host.dir":     hostTextCases("", ".", "..", "/", "//", "a", "/a", "a/", "a//", "a/b", "/a/b/", "../..", "a/../b", "//a//b"),
+	"path/host.join":    {{rtList()}, {rtList("")}, {rtList("", "")}, {rtList("", "a")}, {rtList("a", "")}, {rtList("/", "a")}, {rtList("a", "/b")}, {rtList("a", "..", "b")}, {rtList("", "/")}, {rtList("a", "..")}, {rtList("..", "a")}},
+	"base64.decode":     hostTextCases(hostBase64...),
+	"base64.decode_url": hostTextCases(hostBase64...),
+	"hex.decode":        hostTextCases("", "0", "00", "0g", "g0", "0é", "é", "ABcd", "abc", "abg", "a\n", "00 11", "00\x7f", "000", "g", "\"0", "'0", "\\0"),
+	"html/host.filter_url": hostTextCases(
+		"", ":", "a", "http:", "HTTP://a", "javascript:alert(1)", "a/b:c", "?a:b", "#a:b", "tel:1", "mailto:a", "data:x", "java\tscript:x", " http:a", "http :a", "//a:80", "a:b", "\x00http:a",
+	),
+	"http/host.canonical_key":      hostTextCases("", "content-type", "ETAG", "x-é", "a b", "www-authenticate", "-a", "a--b", "x_y-z", "te", "TE", "dnt"),
+	"http/host.status_text":        hostStatuses(),
+	"http/host.cipher_suites":      {{false}, {true}},
+	"http/host.cipher_suite_name":  append(hostEach(hostInts), hostSuites()...),
+	"http/host.parse_http_version": hostTextCases("", "HTTP/1.1", "HTTP/1.0", "HTTP/2.0", "HTTP/2", "http/1.1", "HTTP/1.1 ", "HTTP/+.1", "HTTP/a.1", "HTTP/1.10", "HTTP/1,1", "HTTP/é1"),
+	"http/host.basic_auth":         hostTextCases("", "Basic", "Basic ", "Basic QQ==", "Basic Og==", "Basic YTpi", "Basic YTpiOmM=", "Basic YTpiOmM", "Basic YTpi\n", "Basic /zo6", "basic YTpi", "Basic  YTpi", "Basié"),
+	"http/host.split_host_port":    hostTextCases("", ":", "a", "a:", ":80", "a:80", "[::1]:80", "[::1]", "::1", "[", "[]", "[]:", "[a]b:80", "[a]:b:80", "[[a]:80", "a]:80", "[a]]:80", "a[:80", "[a:80", "a:b]", "[a]:[80", "[a]:80]"),
+	"http/host.ws_accept_key":      hostTextCases("", "dGhlIHNhbXBsZSBub25jZQ=="),
+	"http/host.ws_valid_key?":      hostTextCases("", "dGhlIHNhbXBsZSBub25jZQ==", "dGhlIHNhbXBsZSBub25jZQ", "dGhlIHNhbXBsZSBub25jZQ=", "dGhlIHNhbXBsZSBub25jZQ==\n", "AAAA"),
+	"http/host.ws_deflate_response": {
+		{rtList()}, {rtList("permessage-deflate")}, {rtList("permessage-deflate; client_max_window_bits")}, {rtList("permessage-deflate; server_max_window_bits=10", "permessage-deflate")}, {rtList("a, permessage-deflate")},
+		{rtList("permessage-deflate;")}, {rtList("permessage-deflate, ;")}, {rtList("permessage-deflate; server_max_window_bits=015")}, {rtList("permessage-deflate; client_max_window_bits=7")},
+		{rtList("permessage-deflate; client_max_window_bits; client_max_window_bits")}, {rtList("permessage-deflate; x")}, {rtList("permessage-deflate; server_no_context_takeover=1")},
+	},
+	"http/host.check_pattern": hostTextCases(
+		"", "/", " /", "GET /", "GET  /a", "GET", "GET ", "a", "/{", "/{}", "/{a}b", "/a{b}", "/{a}/{a}", "/{a...}/", "/{$}/", "/{$}", "/{a...}", "{a}/", "a{b}/", "GET a{b}/", "GET /a/../b", "/a/../b", "GET //", "//", "CONNECT /..", "G(T /", "\t/",
+		"GET a.com", "/{a-b}", "/{_}", "/{1a}", "/{a1}", "/{...}", "/a/", "GET /a/", "GET /a/./", "/{\"}", "GET /é/{é}/{é}",
+	),
+	"http/host.format_time": append(hostEach(hostInts), []any{hBig("4611686018427387904000000001")}, []any{hBig("-4611686018427387904000000001")}, []any{hBig("4611686018427387904000000000")}, []any{hBig("-4611686018427387904000000000")},
+		[]any{hBig("-62135596800000000000")}, []any{hBig("-62135596800000000001")}, []any{hBig("-62167219200000000001")}, []any{hBig("253402300800000000000")}),
+	"http/host.parse_time": hostTextCases(
+		"", "Sun, 06 Nov 1994 08:49:37 GMT", "Sunday, 06-Nov-94 08:49:37 GMT", "Sun Nov  6 08:49:37 1994", "Sun, 06 Nov 1994 08:49:37 UTC", "Sun, 6 Nov 1994 08:49:37 GMT", "sun, 06 nov 1994 08:49:37 GMT", "Mon, 30 Feb 2023 00:00:00 GMT",
+		"Sun Feb 29 00:00:00 2023", "Sun Nov 6 08:49:60 1994", "Sun Nov 6 08:49:37.5 1994", "Sun Nov 6 08:49:37.1234567891 1994", "Sun Nov 6 8:49:37 1994", "Sun Nov 6 08:9:37 1994", "Sun Nov 6 08:49:37 1994 x", "Sun Nov 6 08:49:37 199", "Sun Nov 6 08:49:37 1a94",
+		"Sunday, 06-Nov-69 08:49:37 GMT", "Sunday, 06-Nov-68 08:49:37 GMT", "Sunday, 06-Nov-94 08:49:37 GMT+3", "Sunday, 06-Nov-94 24:49:37 GMT", "é", "\"\\\x7f", "Sun", "Sun ", "Sun N", "Mon Jan 1 00:00:00 0001", "Mon Jan 32 00:00:00 2001", "Mon Jan 0 00:00:00 2001",
+	),
+	"http/host.parse_cookie": hostTextCases(
+		"", " ", ";", "a=b", "a=b; c=d", "a=b;", "a", "a=\"b\"", "a=\"", "a=\"\"", "a =b", "a= b", " a=b ", "a=b;;c=d", "é=1", "a=é", "a=b,c", strings.Repeat("a=b;", 2999)+"a=b", strings.Repeat("a=b;", 3000)+"a=b",
+	),
+	"http/host.parse_set_cookie": hostTextCases(
+		"", " ", ";", ";a=b", "a=b;", "a=b; Path=/; Domain=x; Max-Age=1; Secure; HttpOnly; SameSite=Lax; Partitioned", "a=b; Expires=Mon, 01 Jan 0001 00:00:00 GMT", "a=b; expires=Sun, 06 Nov 1994 08:49:37 GMT; expires=x", "a=b; expires=x; expires=Sun, 06-Nov-1994 08:49:37 GMT",
+		"a=b; Path=\"/\"", "a=b; max-age=", "a=b; samesite", "a=b; é=1", "a=b; x=é", "a=b; Expires=Sun, 06 Nov 1994 08:49:37 EST", "a=b; Expires=Fri, 31 Dec 1600 23:59:59 GMT",
+	),
+	"http/host.encode_multipart": {{rtList()}, {rtList(rt.Bytes("r"), rt.Bytes("x"), rt.Bytes("d"))}},
+	"csv/host.encode": {
+		{rtList(), hCodepoint(','), false}, {rtList(""), hCodepoint(','), false}, {rtList(""), hCodepoint(','), true}, {rtList(""), hCodepoint('"'), true}, {rtList("", ""), hCodepoint(','), true}, {rtList("\\."), hCodepoint(','), false},
+		{rtList("a\r\nb\rc\nd"), hCodepoint(','), true}, {rtList("a\r\nb\rc\nd"), hCodepoint(','), false}, {rtList("a", "b"), hCodepoint('é'), false}, {rtList("aé", "\u3000"), hCodepoint('é'), false}, {rtList("a"), hCodepoint(0), false},
+	},
+	"xml/host.name?":                hostTextCases("", "a", "a:b", "1", "-a", "a-1.b", "é", "\ufffd", "a\ufffd", "a b", "xml"),
+	"html/host.escape":              hostTextCases("", "&<>\"'\x00", "<a href=\"x\" title='y'>&amp;</a>", "\ufffd`="),
+	"html/host.named_reference":     hostTextCases("", "amp", "amp;", "AMP", "ampx", "nLt", "nGt", "x", "#38", "é", "a b", "notit", "NotEqualTilde"),
+	"html/host.unescape_references": hostTextCases("", "&", "&&", "&;", "&#", "&#1", "&#1;", "&#12", "&#x", "&#x1", "&#x1;", "&#xg", "&#x;", "&#X;", "&#;", "&#a", "&a", "&a;", "&notit;", "&notin;", "&ampamp;", "&amp;amp;", "&#x100000041;", "&#-1;", "&#é", "&é;", "&#1é"),
 	"currency.currency_code_of": hostTextCases(
 		"USD", "usd", "XTS:3", ":", "", "A:B:C", "é:2",
 	),
+}
+
+var hostBase64 = []string{
+	"", "=", "==", "===", "A", "A=", "A==", "A===", "AA", "AA=", "AA==", "AA===", "AAA", "AAA=", "AAA==", "AAAA", "AAAA=", "AAAAA", "AB==", "ABC=", "AA==AA==", "AA=A", "AA=\n=", "AA\n==", "AA==\n", "AA\r\n", "\n", "AA=\n", "A\nA=\n",
+	"AA=\nA", "AAA=\nA", "A\n", "A\nA", "+/+/", "-_-_", "AA AA", "é", "AAA*", "\nAA=x=",
 }
 
 var hostURLs = []any{
 	"", "/", "//", "///", "////a", "*", "#", "?", "?#", "http://", "http:", "http:/", "http:///", "http:////a", "http:a", "http://a", "http://a?", "http://a?#", "http://a#f%20g", "//a/b", "a:b", "./a:b", "a/b:c", "1:b", "http://a:b:c",
 	"ftp://a:1:2", "mailto:a@b?c", "http://[::1]:80/", "http://[::1%2580]", "http://a/%2f/b", "http://a/(b)", "http://a/b c", "http://a\n", "\x7f", "http://a/%", "http://%", "http://a%zz", "http://u:p@h/", "http://u%3Ap@h", "cache_object:foo", "http://a/..//b",
 	"http://www.example.com/a/b?q=1&r=2#top",
+}
+
+// hostStatuses is each status there could be, and some there could not.
+func hostStatuses() [][]any {
+	calls := hostEach(hostInts)
+	for code := range int64(600) {
+		calls = append(calls, []any{code})
+	}
+	return calls
+}
+
+// hostSuites is the number of each cipher suite Go names.
+func hostSuites() [][]any {
+	var calls [][]any
+	for _, suite := range append(tls.CipherSuites(), tls.InsecureCipherSuites()...) {
+		calls = append(calls, []any{int64(suite.ID)})
+	}
+	return calls
 }
 
 // hostEach is a call with each of xs, and with rest after it.

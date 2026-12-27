@@ -3,7 +3,7 @@
 
 use nomi_num::{Int, MAX_SHIFT};
 use nomi_rt::{Fault, Halt};
-use nomi_text::codepoint::{is_lower, is_title, is_upper};
+use nomi_text::codepoint::{self, is_lower, is_title, is_upper};
 use nomi_text::grapheme::{graphemes, Index};
 
 use crate::tables;
@@ -43,12 +43,20 @@ pub(crate) fn all_cased(s: &str, in_case: fn(char) -> bool) -> bool {
 /// `String.uppercase`: each code point's one-to-one uppercase, as Go's
 /// `unicode.ToUpper` has it. `ß` has none and stays.
 pub(crate) fn uppercase(s: &str) -> String {
-    s.chars().map(|c| recase(tables::UPPERCASE, c)).collect()
+    s.chars().map(to_upper).collect()
 }
 
 /// `String.lowercase`, by the same rule.
 pub(crate) fn lowercase(s: &str) -> String {
-    s.chars().map(|c| recase(tables::LOWERCASE, c)).collect()
+    s.chars().map(to_lower).collect()
+}
+
+pub(crate) fn to_upper(c: char) -> char {
+    recase(tables::UPPERCASE, c)
+}
+
+pub(crate) fn to_lower(c: char) -> char {
+    recase(tables::LOWERCASE, c)
 }
 
 fn recase(table: &[(u32, u32, (u32, i32))], c: char) -> char {
@@ -95,6 +103,23 @@ pub(crate) fn clusters(s: &str) -> Vec<&str> {
         text
     };
     graphemes(s.as_bytes()).map(cut).collect()
+}
+
+/// The String of these octets, which a Go one could hold though they are not
+/// UTF-8.
+pub(crate) fn utf8(octets: Vec<u8>) -> Result<String, Halt> {
+    String::from_utf8(octets).map_err(|_| Halt::unsupported("a String that is not UTF-8"))
+}
+
+/// The code point of a line that one of its octets is in, both from 1. An
+/// octet that is no UTF-8 is one, and octet 0 is before the line.
+pub(crate) fn column(text: &[u8], line: usize, octet: usize) -> usize {
+    let Some(before) = octet.checked_sub(1) else {
+        return 0;
+    };
+    let line = text.split(|&b| b == b'\n').nth(line.saturating_sub(1));
+    let line = line.unwrap_or_default();
+    codepoint::codepoints(&line[..line.len().min(before)]).count() + 1
 }
 
 /// A count that is a `NonNegativeInt`, which the type checker holds it to.
