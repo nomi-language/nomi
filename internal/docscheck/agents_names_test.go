@@ -49,7 +49,7 @@ func TestAgentsNamesWhatExists(t *testing.T) {
 		t.Fatalf("found %d test functions; the scan is not reading the repository", len(declared))
 	}
 	_, all := trackedFilesMatching(t)
-	_, code := trackedFilesMatching(t, "*.go", "*.sh", "*.mjs", "*.js", "*.yml", "Makefile")
+	_, code := trackedFilesMatching(t, "*.go", "*.rs", "*.sh", "*.mjs", "*.js", "*.yml", "Makefile")
 	var corpus strings.Builder
 	for _, rel := range code {
 		data, err := os.ReadFile(filepath.Join(root, rel))
