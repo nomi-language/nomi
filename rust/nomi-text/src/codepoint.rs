@@ -49,6 +49,8 @@ classifiers! {
     is_mark: MARK;
     /// `Codepoint.number?`: general category N.
     is_number: NUMBER;
+    /// General category Nd (Go's `unicode.IsDigit`).
+    is_decimal_digit: DECIMAL_DIGIT;
     /// `Codepoint.punctuation?`: general category P.
     is_punctuation: PUNCTUATION;
     /// `Codepoint.symbol?`: general category S.

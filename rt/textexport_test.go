@@ -26,9 +26,26 @@ import (
 // surrogate's bytes or a lone byte that JSON cannot carry, and a 64-bit
 // number as 16 hexadecimal digits.
 func TestTextExport(t *testing.T) {
-	path := os.Getenv("NOMI_TEXT_EXPORT")
+	exportCases(t, "NOMI_TEXT_EXPORT", "the text functions' answers", func(x *textExporter) {
+		x.codepointBlocks()
+		x.scalars()
+		x.escapes()
+		x.propertySequences()
+		x.texts()
+		x.unquotes()
+		x.diffs()
+		x.hashes()
+		t.Logf("the literal of %d texts panics here", x.panics)
+	})
+}
+
+// exportCases runs write over an exporter to the file the variable env
+// names, and logs how many cases of each kind it wrote. It skips the test
+// when env is unset.
+func exportCases(t *testing.T, env, what string, write func(x *textExporter)) {
+	path := os.Getenv(env)
 	if path == "" {
-		t.Skip("writes the text functions' answers for the Rust engine; set NOMI_TEXT_EXPORT to the file to write")
+		t.Skipf("writes %s for the Rust engine; set %s to the file to write", what, env)
 	}
 	f, err := os.Create(path)
 	if err != nil {
@@ -38,15 +55,7 @@ func TestTextExport(t *testing.T) {
 	w := bufio.NewWriter(f)
 	x := &textExporter{t: t, enc: json.NewEncoder(w), rnd: rand.New(rand.NewSource(20261227)), counts: map[string]int{}}
 
-	x.codepointBlocks()
-	x.scalars()
-	x.escapes()
-	x.propertySequences()
-	x.texts()
-	x.unquotes()
-	x.diffs()
-	x.hashes()
-
+	write(x)
 	if err := w.Flush(); err != nil {
 		t.Fatal(err)
 	}
@@ -55,7 +64,7 @@ func TestTextExport(t *testing.T) {
 		t.Logf("%s: %d", kind, x.counts[kind])
 		total += x.counts[kind]
 	}
-	t.Logf("%d cases, of them %d texts whose literal panics here", total, x.panics)
+	t.Logf("%d cases", total)
 }
 
 type textExporter struct {
@@ -90,6 +99,7 @@ func (x *textExporter) codepointBlocks() {
 		CodepointIsLetter, CodepointIsWhitespace, CodepointIsUpper, CodepointIsLower,
 		CodepointIsTitle, CodepointIsMark, CodepointIsNumber, CodepointIsPunctuation,
 		CodepointIsSymbol, CodepointIsSeparator, CodepointIsControl,
+		func(c Codepoint) bool { return unicode.IsDigit(rune(c)) },
 	}
 	probes := []func(s string) string{
 		func(s string) string { return "a" + s },
