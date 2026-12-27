@@ -9,12 +9,13 @@
 //!
 //! # Collections
 //!
-//! A [`List`] is cons cells. A [`Vector`] is a window onto a shared `Vec`,
-//! and a [`Map`] a window onto a shared `Vec` of entries in the order their
-//! keys were first put, with an index by hash. A Map's window leaves out only
-//! entries at the start, so a program that takes a Map's first entry off
-//! again and again copies nothing. A change to a Vector or a Map copies what
-//! it shares, unless nothing else holds it.
+//! A [`List`] is cons cells. A [`Vector`] is a window onto a tree of shared
+//! nodes of up to 32 parts, and a change copies the few nodes above its
+//! element. A [`Map`] is a window onto a shared `Vec` of entries in the order
+//! their keys were first put, with an index by hash. Its window leaves out
+//! only entries at the start, so a program that takes a Map's first entry off
+//! again and again copies nothing. A change to a Map copies all of it, unless
+//! nothing else holds it.
 //!
 //! # Sequences
 //!
