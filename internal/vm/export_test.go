@@ -1,6 +1,20 @@
 package vm
 
-import "github.com/nomi-language/nomi/internal/ir"
+import (
+	"io"
+
+	"github.com/nomi-language/nomi/internal/ir"
+)
+
+// Intrinsics is the name of every crossing a machine answers itself, rather
+// than through a host adapter.
+func Intrinsics() map[string]bool {
+	out := map[string]bool{}
+	for name := range NewProgram(nil, nil, io.Discard).hosts {
+		out[name] = true
+	}
+	return out
+}
 
 // EntryCounts is how many times m, or any view of it, has entered each
 // function it compiled with a counter (WithEntryCounts): every body the

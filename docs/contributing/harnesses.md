@@ -28,6 +28,14 @@ corpus by default and every input under the variable
   the failure fixtures, the tour and std run on its own:
   `TestReach_EveryEnteredFunctionIsReached`
   (`internal/vm/reachsound_test.go`).
+- A decoded image encodes back to its bytes and runs to the committed
+  records, whole and pruned: the `TestIRImage_...` tests
+  (`internal/vm/irimage_test.go`). `TestIRImage_Export`
+  (`internal/vm/irexport_test.go`) writes the same runs out as a conformance
+  suite for another engine that reads the format: each recorded program's
+  image, the output it must print and a manifest. It runs only when
+  `NOMI_EXPORT_IMAGES` names an empty directory outside the repository, by
+  an absolute path, and the README it writes there describes the layout.
 - Every feature in every context, a std module's own tests among them, is
   rejected as expected or runs: `TestFeatureContextMatrix`,
   `NOMI_MATRIX=full`, `NOMI_MATRIX_ONLY` (`vmhost/feature_matrix_test.go`).
