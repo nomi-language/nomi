@@ -189,9 +189,14 @@ impl<'a> Numbers<'a> {
         }
         if !digits.fraction.is_empty() {
             out.push_str(self.symbols.decimal);
-            out.extend(digits.fraction.bytes().map(|b| self.digit(b)));
+            out += &self.localized(&digits.fraction);
         }
         self.between(digits.negative, &out, pattern, currency)
+    }
+
+    /// Writes ASCII digits in the locale's.
+    pub fn localized(&self, digits: &str) -> String {
+        digits.bytes().map(|b| self.digit(b)).collect()
     }
 
     fn digit(&self, ascii: u8) -> char {

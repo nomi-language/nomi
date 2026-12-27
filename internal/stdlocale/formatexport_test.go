@@ -32,6 +32,7 @@ func (x *localeExport) formatPrograms() {
 	few := []string{"de", "en-GB", "fr-CA", "ar-EG", "hi"}
 	x.program("full", cldrfull.Bundle(nil, cldrdata.AllParts, nil))
 	x.program("source", cldrfull.Select(cldrdata.Selection{Locales: few, Parts: cldrdata.AllParts, Source: "de"}))
+	x.program("skeletons", cldrfull.Bundle(few, cldrdata.AllParts&^cldrdata.PartSkeletons, skeletons))
 	x.program("web source", cldrfull.Select(cldrdata.Selection{Locales: few, Embedded: []string{"hi"}, Parts: cldrdata.AllParts, Source: "hi"}))
 }
 
@@ -57,8 +58,9 @@ func (x *localeExport) formats() {
 		s.monies(false)
 		s.lists(false)
 		s.lengths(false)
+		s.dates(false)
 	}
-	for _, data := range []string{"full", "source", "web source", "formats", "browser", "empty"} {
+	for _, data := range []string{"full", "source", "web source", "skeletons", "formats", "browser", "empty"} {
 		for _, locale := range broadLocales {
 			if data != "full" && x.rnd.Intn(4) > 0 {
 				continue
@@ -69,6 +71,7 @@ func (x *localeExport) formats() {
 			s.monies(true)
 			s.lists(true)
 			s.lengths(true)
+			s.dates(true)
 		}
 	}
 }
@@ -389,5 +392,146 @@ func (s site) lengths(broad bool) {
 			width = int64(s.rnd.Intn(5))
 		}
 		s.write("duration.duration_format_raw", stdformat.HostFormatDuration(s.fr, s.locale, n, width), s.locale, n, width)
+	}
+}
+
+// A moment is a year and std's fields_of a value.
+type moment struct {
+	year   rt.Int
+	fields []int64
+}
+
+// The parts a value has, as the last of its fields says.
+const (
+	aDate  = 1
+	aTime  = 2
+	aPlace = 4
+)
+
+// randomMoment is a value with the parts has names, half of them where a
+// name, a clock or an era changes.
+func (x *localeExport) randomMoment(has int64) moment {
+	year := pick(x, []string{"2026", "2026", "1999", "2024", "26", "7", "1", "0", "-43", "12345", "-123456789012345678901"})
+	m := moment{bigInt(year), []int64{1, 1, 0, 0, 0, 0, 0, has}}
+	if has&aDate != 0 {
+		m.fields[0], m.fields[1] = 1+x.rnd.Int63n(12), 1+x.rnd.Int63n(28)
+	} else {
+		m.year = rt.SmallInt(1970)
+	}
+	if has&aTime != 0 {
+		m.fields[2], m.fields[3] = pick(x, []int64{0, 1, 9, 11, 12, 13, 21, 23}), pick(x, []int64{0, 5, 30, 59})
+		m.fields[4], m.fields[5] = pick(x, []int64{0, 7, 59}), pick(x, []int64{0, 123456789, 5000000})
+	}
+	if has&aPlace != 0 {
+		m.fields[6] = pick(x, []int64{0, 7200, -12600, 20700, -36000, 3600, 45})
+	}
+	return m
+}
+
+// skeletons are the ones programs write, and forms each field has.
+var skeletons = strings.Fields("yMMMd MMMMd MMMMEEEEd yMd yMMdd LLLL LLL GyMMMd y M d E EEEE EEEEE yM yMMM yMMMM MMM MMMd MMMEd yMMMEd yMMMMEEEEd yy Gy GGGGy GGGGGyMd dMMMMMy " +
+	"jm hm Hm Hms hms j h H jj jjmm ms m s SSS HmsSSS jmsSSSSSSSSS yMMMdjm yMMMdjmm MMMdjm MMMMEEEEdjm EEEEjm yMMMMdjms Ejm yMdHm yMMMMEEEEdHms GyMMMdjm")
+
+// randomSkeleton names some fields, each at any width, in any order.
+func (x *localeExport) randomSkeleton() string {
+	forms := []string{"GGGGG", "yyyy", pick(x, []string{"MMMMM", "LLLLL"}), "dd", "EEEEE", pick(x, []string{"jj", "hh", "HH"}), "mm", "ss", "SSSSSSSSS"}
+	x.rnd.Shuffle(len(forms), func(i, j int) { forms[i], forms[j] = forms[j], forms[i] })
+	var b strings.Builder
+	for _, f := range forms[:1+x.rnd.Intn(5)] {
+		b.WriteString(f[:1+x.rnd.Intn(len(f))])
+	}
+	return b.String()
+}
+
+var dateTexts = []string{"", " ", "10/20/26", "10/20/2026", "20/10/2026", "20.10.26", "20.10.2026", "2026-10-20", "26-10-20", "2/30/2026", "30.2.2026", "13/13/13", "1/1/1", "1/1/001", "Oct 20, 2026", "oct 20 2026", "Oct. 20, 2026", "October 20, 2026",
+	"Tuesday, October 20, 2026", "20 October 2026", "20 oct. 2026", "20. Oktober 2026", "2026年10月20日", "0/1/2026", "1/0/2026", "10/20/2026 x", "10 / 20 / 2026", "١٠/٢٠/٢٠٢٦", "\u200e10/20/2026", "10/20/123456789012345678901234567890", "10//2026", "10/20"}
+
+var timeTexts = []string{"", "9:05 AM", "9:05 am", "9:05 a.m.", "9:05AM", "9:05\u202fPM", "12:00 AM", "12:30 PM", "13:00 PM", "9:05", "21:30", "21.30", "21h30", "24:00", "25:00", "12:60", "12:30:61", "12:30:15", "9:5", "009:05", "21:30 h", "21:30:05 UTC", "下午9:30", "९:०५", "9 05 PM"}
+
+func calendarRead(kind int64, reason, value string) any {
+	if kind == 0 {
+		return []any{[]byte(value)}
+	}
+	return []any{kind, []byte(reason)}
+}
+
+func (s site) dates(broad bool) {
+	x := s.localeExport
+	readDate := func(text, spec string) {
+		lenient := s.rnd.Intn(2) == 0
+		r := stdformat.HostParseDateStyle(s.fr, text, s.locale, spec, lenient)
+		want := calendarRead(r.Kind, r.Reason, fmt.Sprintf("%s-%d-%d", r.Value.Year, r.Value.Month, r.Value.Day))
+		s.write("calendar.date_parse_style", want, text, s.locale, spec, lenient)
+	}
+	readTime := func(text, spec string) {
+		lenient := s.rnd.Intn(2) == 0
+		r := stdformat.HostParseTimeStyle(s.fr, text, s.locale, spec, lenient)
+		want := calendarRead(r.Kind, r.Reason, fmt.Sprintf("%d:%d:%d.%d", r.Value.Hour, r.Value.Minute, r.Value.Second, r.Value.Nanosecond))
+		s.write("calendar.time_parse_style", want, text, s.locale, spec, lenient)
+	}
+	// What a reader may write for a text.
+	retyped := func(text string) string {
+		switch s.rnd.Intn(6) {
+		case 0:
+			return strings.ToUpper(text)
+		case 1:
+			return strings.ToLower(text)
+		case 2:
+			return strings.ReplaceAll(text, ".", "")
+		case 3:
+			return strings.ReplaceAll(strings.ReplaceAll(text, ",", ""), " ", "  ")
+		}
+		return s.garbled(text)
+	}
+	style := func(m moment, spec string) string {
+		text := stdformat.HostFormatCivilStyle(s.fr, s.locale, m.year, m.fields, spec)
+		s.write("calendar.civil_format_style", text, s.locale, m.year, m.fields, spec)
+		return text
+	}
+	styles := []string{"full", "long", "medium", "short"}
+	rounds := 1
+	if broad {
+		rounds = 6
+	}
+	for range rounds {
+		for _, name := range styles {
+			spec := name + "/-"
+			text := style(x.randomMoment(aDate), spec)
+			readDate(text, spec)
+			readDate(retyped(text), spec)
+			readDate(text, pick(x, styles)+"/-")
+
+			spec = "-/" + name
+			text = style(x.randomMoment(aTime), spec)
+			readTime(text, spec)
+			readTime(retyped(text), spec)
+			style(x.randomMoment(aDate|aTime|aPlace), pick(x, append(styles, "-"))+"/"+name)
+			if broad {
+				style(x.randomMoment(aDate|aTime), pick(x, styles)+"/"+name)
+			}
+		}
+	}
+	named := skeletons
+	if !broad {
+		named = []string{pick(x, skeletons), pick(x, skeletons), pick(x, skeletons), x.randomSkeleton()}
+	} else {
+		for range 20 {
+			named = append(named, x.randomSkeleton())
+		}
+	}
+	for _, skeleton := range named {
+		m := x.randomMoment(pick(x, []int64{aDate | aTime, aDate | aTime | aPlace}))
+		s.write("calendar.civil_format_fields", stdformat.HostFormatCivilFields(s.fr, s.locale, m.year, m.fields, skeleton), s.locale, m.year, m.fields, skeleton)
+	}
+	if !broad || s.data != "full" {
+		return
+	}
+	for _, text := range dateTexts {
+		readDate(text, pick(x, styles)+"/-")
+		readDate(text, "short/-")
+	}
+	for _, text := range timeTexts {
+		readTime(text, "-/"+pick(x, styles))
+		readTime(text, "-/short")
 	}
 }

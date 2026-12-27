@@ -19,9 +19,11 @@
 //! of equals when there are more than 12. Here equals always keep their
 //! order.
 
+mod calendar;
 mod collator;
 mod currency;
 mod data;
+mod dateparse;
 mod likely;
 mod list;
 mod locale;
@@ -32,12 +34,15 @@ mod pattern;
 mod plural;
 mod read;
 mod scan;
+mod skeleton;
 #[rustfmt::skip]
 mod tables;
 mod tag;
 
+pub use calendar::{civil_format_fields, civil_format_style, Civil};
 pub use currency::{currency_check, currency_digits_of};
 pub use data::Data;
+pub use dateparse::{date_parse_style, time_parse_style};
 pub use list::{duration_format_raw, join_list_raw, relative_format_raw};
 pub use locale::{
     locale_available, locale_fallbacks, locale_from_posix_raw, locale_language, locale_load_raw,

@@ -11,7 +11,9 @@ use crate::list::fill;
 use crate::number::{Digits, Numbers};
 use crate::pattern::{Part, Pattern};
 use crate::plural::Count;
-use crate::read::{decimal_text, items, join, without_marks, Item, NumberParseError, Parsed};
+use crate::read::{
+    decimal_text, go_trim, items, join, without_marks, Item, NumberParseError, Parsed,
+};
 
 /// The places of `CurrencyDisplay`'s variants after the first, which writes
 /// the symbol.
@@ -132,11 +134,6 @@ impl<'a> Currency<'a> {
     }
 }
 
-/// Go's `strings.TrimSpace`.
-fn go_trim(text: &str) -> &str {
-    text.trim_matches(is_white_space)
-}
-
 /// The items before a text's number, those from its first sign to its last
 /// digit, and those after it. A text with no digit has none.
 fn around<'a, 'b>(
@@ -197,7 +194,7 @@ fn named(data: &Data, locale: &str, numbers: &Numbers, amount: &Digits, code: &s
         0,
     );
     let count = Count::of(data, locale, &count);
-    let or = |text, otherwise| if text == "" { otherwise } else { text };
+    let or = |text, otherwise| if str::is_empty(text) { otherwise } else { text };
     let name = count.form(&numbers.records, &format!("currency-names\t{code}"));
     let pattern = or(count.form(&numbers.records, "currency-unit"), "{0} {1}");
     fill(pattern, &number, or(name, code))

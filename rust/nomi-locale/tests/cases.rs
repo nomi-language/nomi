@@ -80,12 +80,35 @@ type Outcome = Result<(), String>;
 type Check = fn(&Case) -> Outcome;
 
 const CHECKS: &[(&str, Check)] = &[
+    ("calendar.civil_format_fields", |c| {
+        let got = civil_format_fields(c.data(), &c.text(0), &c.civil(), &c.text(3));
+        c.same(got, text)
+    }),
+    ("calendar.civil_format_style", |c| {
+        let got = civil_format_style(c.data(), &c.text(0), &c.civil(), &c.text(3));
+        c.same(got, text)
+    }),
+    ("calendar.date_parse_style", |c| {
+        let [from, locale, spec] = [0, 1, 2].map(|i| c.text(i));
+        let got = date_parse_style(c.data(), &from, &locale, &spec, c.flag(3));
+        let got = got.map(|date| format!("{}-{}-{}", date.year, date.month, date.day));
+        c.same(got.map_err(|why| (why.kind, why.reason)), moment)
+    }),
     ("calendar.relative_format_raw", |c| {
         let (unit, numeric) = (c.args[2].int(), c.flag(3));
         c.same(
             relative_format_raw(c.data(), &c.text(0), &c.number(1), unit, numeric),
             text,
         )
+    }),
+    ("calendar.time_parse_style", |c| {
+        let [from, locale, spec] = [0, 1, 2].map(|i| c.text(i));
+        let got = time_parse_style(c.data(), &from, &locale, &spec, c.flag(3));
+        let got = got.map(|time| {
+            let (hour, minute, second) = (time.hour, time.minute, time.second);
+            format!("{hour}:{minute}:{second}.{}", time.nanosecond)
+        });
+        c.same(got.map_err(|why| (why.kind, why.reason)), moment)
     }),
     ("currency.currency_check", |c| {
         c.same(
@@ -245,6 +268,11 @@ impl Case<'_> {
         text(&self.args[i])
     }
 
+    /// The value a function that writes one takes after its locale.
+    fn civil(&self) -> Civil {
+        Civil::of(&self.number(1), &ints(&self.args[2])).expect("a value std has")
+    }
+
     fn number(&self, i: usize) -> Int {
         number(&self.args[i])
     }
@@ -269,7 +297,9 @@ impl Case<'_> {
 fn shown(arg: &Json) -> String {
     match arg {
         // A Float's bits. Base64 that is as long has padding.
-        Json::String(bits) if bits.len() == 16 && bits.bytes().all(|b| b.is_ascii_hexdigit()) => bits.clone(),
+        Json::String(bits) if bits.len() == 16 && bits.bytes().all(|b| b.is_ascii_hexdigit()) => {
+            bits.clone()
+        }
         Json::String(_) => format!("{:?}", text(arg)),
         Json::List(_) => format!("{:?}", texts(arg)),
         _ => format!("{arg:?}"),
@@ -322,6 +352,15 @@ fn read<T>(v: &Json, value: impl Fn(&Json) -> T) -> Result<T, NumberParseError> 
         },
         tag => panic!("no error has the tag {tag}"),
     })
+}
+
+/// What a function that reads a date or a time answers.
+fn moment(v: &Json) -> Result<String, (i64, String)> {
+    match v.list() {
+        [value] => Ok(text(value)),
+        [kind, reason] => Err((kind.int(), text(reason))),
+        _ => panic!("not an answer: {v:?}"),
+    }
 }
 
 fn attempt(v: &Json) -> LocaleAttempt {

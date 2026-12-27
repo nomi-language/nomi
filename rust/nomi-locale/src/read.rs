@@ -10,7 +10,7 @@
 //! direction.
 
 use nomi_num::Int;
-use nomi_text::codepoint::is_separator;
+use nomi_text::codepoint::{is_separator, is_white_space};
 use nomi_text::grapheme;
 
 use crate::data::Data;
@@ -64,8 +64,13 @@ pub(crate) fn join(items: &[Item]) -> String {
     items.iter().map(|item| item.text).collect()
 }
 
+/// Go's `strings.TrimSpace`.
+pub(crate) fn go_trim(text: &str) -> &str {
+    text.trim_matches(is_white_space)
+}
+
 /// Whether a grapheme is one space.
-fn is_space(text: &str) -> bool {
+pub(crate) fn is_space(text: &str) -> bool {
     let mut chars = text.chars();
     let (Some(c), None) = (chars.next(), chars.next()) else {
         return false;
@@ -74,7 +79,7 @@ fn is_space(text: &str) -> bool {
 }
 
 /// Whether a grapheme is a mark that only sets the direction of the text.
-fn is_mark(text: &str) -> bool {
+pub(crate) fn is_mark(text: &str) -> bool {
     matches!(text, "\u{200e}" | "\u{200f}" | "\u{61c}")
 }
 
@@ -84,7 +89,7 @@ pub(crate) fn without_marks(text: &str) -> String {
     join(&items)
 }
 
-fn alike(a: &str, b: &str) -> bool {
+pub(crate) fn alike(a: &str, b: &str) -> bool {
     a == b || (is_space(a) && is_space(b))
 }
 
@@ -108,7 +113,7 @@ fn ends(items: &[Item], symbol: &str) -> Option<usize> {
     (length == 0 || starts(&items[start..], symbol) == length).then_some(start)
 }
 
-fn trim<'a, 'b>(mut items: &'b [Item<'a>]) -> &'b [Item<'a>] {
+pub(crate) fn trim<'a, 'b>(mut items: &'b [Item<'a>]) -> &'b [Item<'a>] {
     while let [first, rest @ ..] = items {
         if !is_space(first.text) {
             break;
