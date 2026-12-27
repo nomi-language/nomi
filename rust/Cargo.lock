@@ -152,6 +152,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "nomi-syntax"
+version = "0.0.0"
+dependencies = [
+ "nomi-text",
+]
+
+[[package]]
 name = "nomi-text"
 version = "0.0.0"
 

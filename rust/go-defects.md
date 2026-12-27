@@ -76,3 +76,12 @@ Add an entry whenever a port copies behavior that looks like a defect.
   subtests failed" and none of the inner rows.
 - A test that fails an assertion, and whose boot cleanup also traps, prints
   only the assertion. (In the Go runner; check the Rust runner when fixing.)
+
+## Syntax (`nomi-syntax`)
+
+- **A character that is not ASCII, outside a string and a comment,** is one
+  illegal token per byte, each shown as the Latin-1 character of that byte:
+  `é` is `Ã` and `©`. It should be one token showing the character.
+- **The end of a multi-line string inside `${...}`** is recorded at the last
+  byte of its closing delimiter, where every other token's end is one past
+  it.
