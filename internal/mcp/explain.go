@@ -26,6 +26,12 @@ var explanations = map[string]string{
 		"`Map` or `Set` and reading it back is allowed, since its answers do not depend on the seed, unless its key's type has a " +
 		"hand-written `impl Hashable` whose `hash` reads a hash. So is the hash of an `Int`, a " +
 		"`Float`, a `Byte` or `Unit`, which is the value's own bits.",
+	"key-needs-hashable": "A `Map` key or `Set` element is, or holds, a value of a type with a hand-written `impl Equatable` and no " +
+		"hand-written `impl Hashable`. A Map finds a key by its hash and then by `==`, so two keys `equal?` calls equal must hash alike, and " +
+		"only the type's author knows what `equal?` compares. A derived `Hashable` reads every field, so it does not count. Write " +
+		"`impl Hashable` for the type the message names, whose `hash` reads only what `equal?` compares: where `equal?` is `a.id == b.id`, " +
+		"`hash` is `Hashable.hash(k.id)`. Or remove the `impl Equatable` when comparing every field is what you want. The type still compares " +
+		"with `==` and may be a Map's value or a List's element. Args are the key's type and the type that needs the impl.",
 	"literal-zero-divisor": "An `Int`, `Decimal` or `Duration` `/`, or a named division (`Int.divide`, `Int.remainder`, " +
 		"`Decimal.remainder`), divides by a value that is always zero: a literal zero (`x / 0`, `Int.remainder(x, -0)`, `d / 0d`), or a binding " +
 		"or expression whose value the compiler knows is 0 (`zero = 0` then `7 / zero`). Divide by the value you meant. " +

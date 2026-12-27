@@ -12104,7 +12104,8 @@ func (c *checker) interfaceSelfUnmet(concrete Type, iface *InterfaceType) bool {
 		// which the demand below does not carry to a function, rules it
 		// out. A declared type's fields are not searched: the demand
 		// reaches that type and reports its missing impl by name.
-		if c.holdsNoEqualityOutsideDeclaredTypes(concrete) {
+		// Hashable needs a hash that agrees with that equality besides.
+		if c.meetsByNoImpl(concrete, iface.Name) {
 			return true
 		}
 	}
@@ -21188,8 +21189,9 @@ func (c *checker) recordDemandAt(resolved Type, ifaceName string, rec Recording)
 // demandWithoutEquality reports whether the demand rec makes that t
 // implement Equatable or Hashable is an error recordConformanceRecording
 // reports at the demand: t is or holds a function, an Iter or a handle
-// outside the fields of a declared type (noEqualityPartWith), so no impl
-// meets it. The manifest judges a demand by the type's name, which finds
+// outside the fields of a declared type (noEqualityPartWith), or, for
+// Hashable, a type with its own Equatable and no Hashable, so no impl
+// meets it (meetsByNoImpl). The manifest judges a demand by the type's name, which finds
 // std's `impl Equatable for List<T>` for a List<(Int) -> Int>, and keeps
 // none for a function: `[inc] in [[inc]]` meets List's `T: Equatable` at
 // no List<(Int) -> Int>. A declared type's fields are not searched: the
@@ -21197,10 +21199,10 @@ func (c *checker) recordDemandAt(resolved Type, ifaceName string, rec Recording)
 // help. `==` reports its own operand (noEqualityMessage), and a call
 // reports a bound of its callee itself (boundsCheckedByCall).
 func (c *checker) demandWithoutEquality(t Type, ifaceName string, rec Recording) bool {
-	if ifaceName != "Equatable" && ifaceName != "Hashable" || rec.Kind == RecordingKindEqualityOperator || c.boundsCheckedByCall {
+	if rec.Kind == RecordingKindEqualityOperator || c.boundsCheckedByCall {
 		return false
 	}
-	return c.holdsNoEqualityOutsideDeclaredTypes(t)
+	return c.meetsByNoImpl(t, ifaceName)
 }
 
 // recordImplReceiverBoundConformances records, for each bound of the impl of

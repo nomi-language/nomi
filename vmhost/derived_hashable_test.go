@@ -36,12 +36,10 @@ func TestDerivedImpls_ATypeQualifiedCallOverAFunctionIsRefused(t *testing.T) {
 // `T.hash` called and named as a value, a bound, a value held as Hashable
 // and one held as another interface (ways, which counts the distinct
 // answers). Equal values hash alike, so a Set and a Map key them once:
-// the values hold a part with a written Equatable (Name, case-insensitive,
-// which hashes by its type alone), a NaN Float and both zeros, a Decimal
+// the values hold a part with a written Equatable and Hashable (Name,
+// case-insensitive), a NaN Float and both zeros, a Decimal
 // at two scales, an enum's variants and payloads, a distinct, a marker
-// and a generic type. A type with a written Equatable and a derived
-// Hashable (Loose) hashes all its values alike, so its hash agrees with
-// its equality. Unequal values of the rest do not all collide.
+// and a generic type. Unequal values do not all collide.
 func TestDerivedHashable_IsTheKeyHash(t *testing.T) {
 	got := runSourceOutput(t, `import std::io
 
@@ -52,6 +50,12 @@ end
 impl Equatable for Name
     fn equal?(a: Name, b: Name) -> Bool
         String.lowercase(a.text) == String.lowercase(b.text)
+    end
+end
+
+impl Hashable for Name
+    fn hash(n: Name) -> Int
+        Hashable.hash(String.lowercase(n.text))
     end
 end
 
@@ -91,18 +95,6 @@ type Done end
 
 derive Equatable for Done
 derive Hashable for Done
-
-struct Loose
-    n: Int
-end
-
-impl Equatable for Loose
-    fn equal?(a: Loose, b: Loose) -> Bool
-        Int.remainder(a.n, 10) == Int.remainder(b.n, 10)
-    end
-end
-
-derive Hashable for Loose
 
 interface Labeled
     fn label(value: self) -> String
@@ -144,7 +136,6 @@ fn main()
     io.print("${Iter.map(tags, fn t -> Hashable.hash(t)) |> Iter.to_set() |> Set.size()}")
     io.print("${Hashable.hash(Alias(Name{text: "a"})) == Alias.hash(Alias(Name{text: "A"}))} ${digest(Cell{item: Name{text: "a"}, n: 1}) == Hashable.hash(Cell{item: Name{text: "A"}, n: 1})} ${Cell.hash(Cell{item: 1, n: 1}) == Cell.hash(Cell{item: 2, n: 1})}")
     io.print("${Hashable.hash(Done) == Done.hash(Done)} ${Set.size(Set[Done, Done])}")
-    io.print("${Hashable.hash(Loose{n: 1}) == Hashable.hash(Loose{n: 11})} ${Hashable.hash(Loose{n: 1}) == Hashable.hash(Loose{n: 2})} ${Set.size(Set[Loose{n: 1}, Loose{n: 11}, Loose{n: 2}])}")
 end
 `)
 	want := `1 1 True 1 1
@@ -155,7 +146,6 @@ end
 4
 True True False
 True 1
-True True 2
 `
 	if got != want {
 		t.Fatalf("output:\n%s\nwant:\n%s", got, want)

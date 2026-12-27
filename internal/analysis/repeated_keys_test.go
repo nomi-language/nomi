@@ -23,6 +23,12 @@ impl Equatable for Level
     end
 end
 
+impl Hashable for Level
+    fn hash(_l: Level) -> Int
+        0
+    end
+end
+
 type Kvs Map<String, Int> end
 
 `

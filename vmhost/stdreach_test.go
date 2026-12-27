@@ -119,7 +119,9 @@ fn main()
   io.print([Tag{name: "x", note: "1"}] == [Tag{name: "x", note: "2"}])
 end
 `, "True\nTrue\nTrue\n"},
-		{"a hand-written Equatable with no Hashable keys by equal", `import std::io
+		// An interface value may hold a type that could be no key itself, so
+		// all its values hash alike and `equal?` tells them apart.
+		{"a hand-written Equatable with no Hashable, held as an interface value, keys by equal", `import std::io
 
 struct Loose
   name: String
@@ -132,10 +134,24 @@ impl Equatable for Loose
   end
 end
 
+interface Named
+  fn name(x: self) -> String
+end
+
+impl Named for Loose
+  fn name(x: Loose) -> String
+    x.name
+  end
+end
+
+fn named(name: String, note: String) -> Named
+  Loose{name:, note:}
+end
+
 fn main()
-  s = Set[Loose{name: "x", note: "1"}, Loose{name: "x", note: "2"}, Loose{name: "y", note: "3"}]
+  s = Set[named("x", "1"), named("x", "2"), named("y", "3")]
   io.print(Set.size(s))
-  io.print(Map.get({Loose{name: "y", note: "a"} => 7}, Loose{name: "y", note: "b"}))
+  io.print(Map.get({named("y", "a") => 7}, named("y", "b")))
 end
 `, "2\nSome(7)\n"},
 	}

@@ -2087,7 +2087,8 @@
 // Hashable` bound by its equality (spec §5 *Equality bounds*). The checker
 // decides it in `structuralEqualityConformance`
 // (internal/analysis/structural_bounds.go) over `noEqualityPartWith`, the
-// one definition of what `==` accepts, wherever a bound is checked
+// one definition of what `==` accepts and, over Hashable's rulings, of what
+// hashes (`unhashedPart`), wherever a bound is checked
 // (`typeImplementsInterface`, `typeSatisfiesInterfaceForImplMatch`), and
 // records no demand for the pair. An existential position (`h: Hashable`)
 // still takes only an implementor (`partMeetsInterfaceValue`). A derive's

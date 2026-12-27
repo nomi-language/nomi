@@ -1,6 +1,7 @@
 package analysis_test
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -148,11 +149,11 @@ func TestWrittenImplRoute_EveryRouteAsksTheWhereClause(t *testing.T) {
 	}
 }
 
-// A key is found by `==` and its hash (spec §5 *Hashing and keys*), so its
-// demand asks no impl of the key's type: a type with a written Equatable
-// and no Hashable hashes every value alike, and keys a Map though it holds
-// a function, as `==` compares it.
-func TestWrittenImplRoute_AKeyAsksNoImplOfItsType(t *testing.T) {
+// A key is found by its hash and then by `==` (spec §5 *Hashing and keys*),
+// so a type with a written Equatable is a key only with a written Hashable
+// beside it, though `==` compares it: without the Hashable, the Map and the
+// Set are each one error and the comparison none.
+func TestWrittenImplRoute_AWrittenEquatableIsAKeyOnlyWithAHashable(t *testing.T) {
 	src := strings.Replace(writtenImplRouteDecls, `impl Hashable for Measure<P> where P: Unit2
     fn hash(m: Measure<P>) -> Int
         m.amount
@@ -171,7 +172,13 @@ end
 	if !strings.Contains(src, "struct Op") {
 		t.Fatal("the declarations no longer hold the written Hashable this test replaces")
 	}
-	if errs := equalityBoundErrors(src); len(errs) != 0 {
-		t.Fatalf("want no error, got %q", errs)
+	const why = "it has its own `Equatable` and no `Hashable`, so equal %s could not be found by hash" +
+		" | write `impl Hashable for Measure<P>` whose `hash` reads only what `equal?` compares"
+	want := []string{
+		"`Measure<Op>` cannot be a Map key: " + fmt.Sprintf(why, "keys"),
+		"`Measure<Op>` cannot be a Set element: " + fmt.Sprintf(why, "elements"),
+	}
+	if errs := equalityBoundErrors(src); !slices.Equal(errs, want) {
+		t.Fatalf("got %q\nwant %q", errs, want)
 	}
 }

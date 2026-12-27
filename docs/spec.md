@@ -4730,7 +4730,8 @@ compares through it instead, whatever its fields and type arguments hold: it ask
 them only what the impl's `where` clause says. A derived `Equatable`, and
 std's `List`, `Map`, `Set` and `Vector`, compare every part, so `[f] == [f]`,
 `Some(f) == Some(f)` and a `derive Equatable` over a function field stay
-errors. `Hashable` follows the same rule.
+errors. `Hashable` follows the same rule, and asks a hash that agrees with
+the equality besides (*Hashing and keys*).
 
 #### Equality bounds
 
@@ -4766,9 +4767,9 @@ end
 
 So `p in [q]`, `List.contains?`, `Iter.contains?`, `List.starts_with?` and
 the other std functions bounded by `Equatable` take `Point` with no
-`derive Equatable`. A `where T: Hashable` bound follows the same rule
-(*Hashing and keys*). `Comparable` does not: ordering needs a declared
-impl (*Ordering requires a declared `Comparable`*).
+`derive Equatable`. A `where T: Hashable` bound follows the same rule, save
+for a type with its own `Equatable` and no `Hashable` (*Hashing and keys*).
+`Comparable` does not: ordering needs a declared impl (*Ordering requires a declared `Comparable`*).
 
 #### Custom equality via `impl Equatable`
 
@@ -4780,22 +4781,50 @@ that type through its impl, so `[a] == [b]`, `Some(a) == Some(b)` and
 
 #### Hashing and keys
 
-A `Map` finds its keys and a `Set` its elements by `==`. So any value with
-equality may be a key, at any depth: a tuple, a list, a struct, a distinct
-value. A value with no equality may not: building a `Set` or `Map` over one
-is an error at the expression that builds it
+A `Map` finds its keys and a `Set` its elements by hash and then by `==`. So
+any value with equality may be a key, at any depth: a tuple, a list, a
+struct, a distinct value, except one whose type writes its own `Equatable`
+and no `Hashable` (below). A value with no equality may not: building a `Set`
+or `Map` over one is an error at the expression that builds it
 (`` `Iter<Int>` cannot be a Set element: an Iter has no equality or hashing; collect it into a list with `Iter.to_list` first ``).
 
 Keys match by `==`, so a NaN key is found again, and `-0.0` and `0.0` are
 one key. A key of a type with a hand-written `impl Equatable` matches
-through it at any depth. The bucket comes from the type's hand-written
-`impl Hashable` when it has one; a type whose `Equatable` is hand-written and
-whose `Hashable` is not hashes by its type alone, so all its keys share a
-bucket. Every other value hashes structurally, by its shape and each part's
-hash, as a derived `Hashable` does (§12 *Derive*). An anonymous record
-hashes alike whatever order its fields are written in, and Map equality and
-hashing ignore order. An `impl Hashable` must give equal values equal
-hashes.
+through it at any depth, and hashes through its hand-written `impl Hashable`,
+as a type with a hand-written `Hashable` alone does. Every other value hashes
+structurally, by its shape and each part's hash, as a derived `Hashable` does
+(§12 *Derive*). An anonymous record hashes alike whatever order its fields
+are written in, and Map equality and hashing ignore order. An `impl Hashable`
+must give equal values equal hashes.
+
+A type with a hand-written `impl Equatable` and no hand-written `impl
+Hashable` is not `Hashable`, and may not be a key or an element: two of its
+values that `equal?` calls equal may differ in shape, so nothing says what
+they hash to. Neither may a value that holds one. It is an error at the
+expression that builds the collection:
+
+```nomi
+struct K
+    id: Int
+    note: String
+end
+
+impl Equatable for K
+    fn equal?(a: K, b: K) -> Bool
+        a.id == b.id
+    end
+end
+```
+
+For `Set[K{id: 1, note: "a"}]` the error is
+`` `K` cannot be a Set element: it has its own `Equatable` and no `Hashable`, so equal elements could not be found by hash ``,
+with the help
+``write `impl Hashable for K` whose `hash` reads only what `equal?` compares``:
+here, `Hashable.hash(k.id)`. A derived `Hashable` reads every field, so it
+does not count. The type still compares with `==`, and may be a Map's value
+or a List's element. A key held as a value of another interface is accepted
+whatever type it holds (§12 *Interface values*); the values of such a type
+then all hash alike, so looking one up compares it with each of the others.
 
 `Hashable.hash` promises only that: equal values hash equal, and a value
 hashes the same each time within one run. Which Int it gives for a value
@@ -4821,12 +4850,12 @@ only. Neither is the hash of an
 Int, a Float, a Byte or `Unit`, which no seed keys: `Hashable.hash(n)` of
 an Int is `n`, for an Int past 64 bits too.
 
-A key or element needs equality, not an impl: `{p => 1}`, `Set[p]`,
-`Iter.to_set` and `Iter.group_by` take a struct `P` with no `Equatable` or
-`Hashable` of its own, as `p == p` does. A `where T: Hashable` bound accepts
-what a key accepts: a type with an `impl Hashable` hashes through it, and any
-other type with equality meets the bound and hashes in the body as its keys
-do, so `Hashable.hash(a) == Hashable.hash(b)` whenever `a == b`. A derive
+A key or element whose type writes no `Equatable` needs no impl: `{p => 1}`,
+`Set[p]`, `Iter.to_set` and `Iter.group_by` take a struct `P` with no
+`Equatable` or `Hashable` of its own, as `p == p` does. A `where T: Hashable`
+bound accepts what a key accepts: a type with an `impl Hashable` hashes
+through it, and any other type that may be a key meets the bound and hashes
+in the body as its keys do, so `Hashable.hash(a) == Hashable.hash(b)` whenever `a == b`. A derive
 asks the same of each field: `derive Hashable for W` over a field of type
 `P`, `List<P>` or `(Int, P)` is accepted, and over a `P` that holds a
 function is ``no impl of `Hashable` for `P` (required via `derive Hashable
@@ -9181,7 +9210,8 @@ Taught in [Interfaces and Dispatch](/interfaces-and-dispatch/#interface-bounded-
 `where T: Iface` requires every type argument for `T` to implement `Iface`.
 For `Equatable` and `Hashable` that means having equality: a declared type
 with no impl of its own meets either bound when `==` accepts it (§5
-*Equality bounds*). Several
+*Equality bounds*), and `Hashable` when it holds no type that writes its own
+`Equatable` and no `Hashable` (§5 *Hashing and keys*). Several
 bounds join with `and`: `where T: Showable and Tagged`. There is no `or`: a
 `T` bounded by one interface or another could call neither's functions, so
 `where T: Priced or Costed` is ``` `where` bounds combine with `and`: a type parameter bounded by one interface or another could call neither's functions; declare an interface both implement, or bound on one ```
@@ -10025,10 +10055,11 @@ Variants ``.
 write an impl with no function. A derived Equatable compares by shape, as
 `==` compares a type with no impl (§5 *Equality*), each part through its own
 impl. A derived Hashable hashes by shape, as a `Map` key of the type hashes
-(§5 *Hashing and keys*), each part through its own impl, so it agrees with
-the type's equality: beside a hand-written `impl Equatable`, it hashes every
-value of the type alike. Debug and Display render the type by its shape, the
-literal that builds it, each part through its own impl. `derive Debug` on a type that is neither opaque nor a host type is
+(§5 *Hashing and keys*), each part through its own impl. Beside a
+hand-written `impl Equatable` the shape need not agree with the type's
+equality, so the derive does not make the type `Hashable`. Debug and Display
+render the type by its shape, the literal that builds it, each part through
+its own impl. `derive Debug` on a type that is neither opaque nor a host type is
 redundant, since the type renders so with no derive, and it is accepted.
 `derive Display` is what gives a type Display. Each is an impl all the same: a
 hand-written impl of the interface beside it is the conflict above, and `T:

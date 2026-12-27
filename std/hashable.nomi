@@ -26,8 +26,9 @@ import int.Int
 ///
 /// `derive Hashable` writes no function: a value hashes by its shape, as a
 /// `Map` key of its type does, each part through its own impl. Which Int it
-/// gives is not specified. Equal values hash alike: a type with a written
-/// `Equatable` and a derived `Hashable` hashes all its values alike.
+/// gives is not specified. A type that writes its own `Equatable` is
+/// `Hashable`, and so a `Map` key or a `Set` element, only with a written
+/// `Hashable` beside it, whose `hash` reads only what `equal?` compares.
 pub interface Hashable
     fn hash(value: self) -> Int
 end

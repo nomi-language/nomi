@@ -70,6 +70,7 @@ import
     display.Display
     equatable.Equatable
     hash.equal_in_constant_time?
+    hashable.Hashable
     int.{Int, Int64, PositiveInt}
     iter.Iter
     lists.List
@@ -242,6 +243,13 @@ impl Equatable for Key
     //
     fn equal?(a: Key, b: Key) -> Bool
         a.algorithm == b.algorithm and equal_in_constant_time?(a.data, b.data)
+    end
+end
+
+impl Hashable for Key
+    /// The hash of the bytes, so two keys `equal?` calls equal hash alike.
+    fn hash(key: Key) -> Int
+        Hashable.hash(key.data)
     end
 end
 
