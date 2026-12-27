@@ -157,7 +157,9 @@ func TestRegexExport(t *testing.T) {
 	x.unicodeClasses()
 	x.caseOrbits()
 	x.references()
-	x.generated()
+	for _, shape := range regexShapes {
+		x.generated(shape)
+	}
 	if err := w.Flush(); err != nil {
 		t.Fatal(err)
 	}
@@ -283,19 +285,13 @@ func (x *regexExporter) replace(re *stdregex.Regex, pattern, text, template stri
 	})
 }
 
-// suffixOf writes HostSuffixOf's answer, or the text it panics with. A regex
-// that panicked once panics again with a nil pointer's text, which is no
-// answer to hold anything to, so only the first is written.
+// suffixOf writes HostSuffixOf's answer, or the text it panics with: a
+// pattern's, the first time a regex is asked, and a nil pointer's after that.
 func (x *regexExporter) suffixOf(re *stdregex.Regex, pattern, text string) {
 	c := regexCase{"text": []byte(text)}
 	defer func() {
-		p := recover()
-		switch p := p.(type) {
-		case nil:
-		case string:
-			c["error"] = []byte(p)
-		default:
-			return
+		if p := recover(); p != nil {
+			c["error"] = []byte(fmt.Sprint(p))
 		}
 		x.write("suffix_of", pattern, c)
 	}()
@@ -312,7 +308,7 @@ var regexTemplates = []string{
 // regexTexts are matched against every hand-picked pattern and every one of
 // the repository.
 var regexTexts = []string{
-	"", "a", "abc", "aabbaab xyz", "ab12 cd_34\nline two\n", "\n\na\n", "héé ſKk \u212a日本語\ufffd😀 end",
+	"", "a", "abc", "aabbaab xyz", "ab12 cd_34\nline two\n", "\n\na\n", "héé ſKk\u212ak \u212a日本語\ufffd😀 end",
 	"2024-05-17 ann@example.com +1 (555) 010-9999", "x*y+z?.|[q]{2,3}\\d^$",
 }
 
@@ -364,6 +360,11 @@ func (x *regexExporter) handPicked() {
 		`(?=a)`, `(?!a)`, `(?>a)`, `(?#a)`, `(?|a)`, `(?&a)`, `(?1)`, `(?R)`, `(?x)a`, `(?x:a)`, `(?i`, `(?i-`, `(?-)`, `(?-:a)`, `(?--i)`, `(?i-)`, `(?i--s)`, `(?i-s-m)`, `(?-i-)`, `(?a)`, `(?u)`, `(?日)`, `(?i日)`, `(? i)`, `(?:a`, `(?imsUx)`, `(?is-:a)`, `(?^i)`,
 	} {
 		x.all(pattern, regexTexts[2], regexTexts[4])
+	}
+	// The only `\B` in these texts is between the octets of a character, where
+	// Go never looks.
+	for _, pattern := range []string{`b\x{212a}b|\B`, `(b日)b|\B`, `\B|b(.)b`, `\B`, `(\B)*?b$`} {
+		x.all(pattern, "b\u212ab", "b日b", "bé", "éb")
 	}
 }
 
@@ -537,31 +538,72 @@ func (x *regexExporter) references() {
 	}
 }
 
-// generated writes patterns made at random over a small alphabet, where
-// matches are many and close together, and those patterns again with one
-// character changed, most of which do not compile.
-func (x *regexExporter) generated() {
-	runes := []string{"a", "b", "a", "b", "c", "A", "é", "\n", " ", "_", "1", "k", "\u212a", "日", "\ufffd", "😀"}
+// regexShape is what patterns made at random are made of, and what the texts
+// they are matched against are.
+type regexShape struct {
+	patterns int
+	// atoms are the pieces of a pattern, and repeated those a repetition
+	// follows without a group. The more often one is listed, the more often
+	// it is drawn.
+	atoms, repeated []string
+	// letters are the pieces of a text, and lengths the most of them in each
+	// text a pattern is given.
+	letters []string
+	lengths []int
+	// changed asks for each pattern again with one character changed. Most
+	// of those do not compile.
+	changed bool
+}
+
+// regexShapes are a small alphabet, where matches are many and close
+// together; assertions among characters of several octets, which hold between
+// the octets of one if an engine reads them alone; and words in long texts,
+// where an engine looks for a literal first.
+var regexShapes = []regexShape{
+	{
+		patterns: 6000,
+		atoms: []string{
+			"a", "b", "c", "a", "b", "ab", "ba", "A", "k", "é", "日", `\x{e9}`, `\n`, ` `, `1`, ".", "[ab]", "[^a]", "[a-c]", `[^\n]`, `[b\d]`, `[^\W_]`, "[[:alpha:]]", `[é-日]`,
+			`\w`, `\W`, `\d`, `\s`, `\S`, `\pL`, `\PL`, `\p{Lu}`, "^", "$", `\b`, `\B`, `\A`, `\z`, `\Qa.\E`, "",
+		},
+		repeated: []string{"a", "b", "[ab]", ".", `\w`, "é"},
+		letters:  []string{"a", "b", "c", "a", "b", "a", "b", "c", "a", "b", "A", "é", "\n", " ", "_", "1", "k", "\u212a", "日", "\ufffd", "😀"},
+		lengths:  []int{4, 12, 40},
+		changed:  true,
+	},
+	{
+		patterns: 3000,
+		atoms:    []string{`\B`, `\B`, `\b`, "日", "é", "b", ".", `\w`, `\W`, `[é-日]`, "", "$", "^", `(?m:^)`, `(?m:$)`, `\z`, "a", "[^b]", `\n`},
+		repeated: []string{".", "日", `\W`, `\B`},
+		letters:  []string{"日", "é", "b", "a", "b", "😀", "\n", " ", "\u212a"},
+		lengths:  []int{8, 8},
+	},
+	{
+		patterns: 1000,
+		atoms: []string{
+			"foo", "bar", "foobar", "日本", "Foo", "fo", "oo", "x", "é", "foo", "bar", "foobar", `\w`, `[a-z]`, `\s`, ".", `[^x]`, `\pL`, `[fo日]`, `\W`, `\b`, `\B`, `(?m:^)`, "^", "$",
+			`\w+foo`, `[a-z ]*bar`, `.*?日本`, `\S+x`, `(?i:foo)`, `.{1,40}`,
+		},
+		repeated: []string{`\w`, `[a-z]`, `\s`, ".", `[^x]`, `\pL`, "x"},
+		letters:  []string{"foo", "bar", "foobar", "日本", "Foo", "fo", "oo", "x", "é", "日", "ſ", "\u212a", " ", " ", "\n", "o", "f", "r", "K", "😀"},
+		lengths:  []int{30, 300, 2000},
+	},
+}
+
+// generated writes the patterns of a shape.
+func (x *regexExporter) generated(shape regexShape) {
+	pick := func(from ...string) string { return from[x.rnd.Intn(len(from))] }
 	text := func(most int) string {
 		var b strings.Builder
 		for range x.rnd.Intn(most + 1) {
-			n := len(runes)
-			if x.rnd.Intn(3) > 0 {
-				n = 5
-			}
-			b.WriteString(runes[x.rnd.Intn(n)])
+			b.WriteString(pick(shape.letters...))
 		}
 		return b.String()
 	}
-	pick := func(from ...string) string { return from[x.rnd.Intn(len(from))] }
 	var piece func(depth int) string
-	atom := func() string {
-		return pick("a", "b", "c", "a", "b", "ab", "ba", "A", "k", "é", "日", `\x{e9}`, `\n`, ` `, `1`, ".", "[ab]", "[^a]", "[a-c]", `[^\n]`, `[b\d]`, `[^\W_]`, "[[:alpha:]]", `[é-日]`,
-			`\w`, `\W`, `\d`, `\s`, `\S`, `\pL`, `\PL`, `\p{Lu}`, "^", "$", `\b`, `\B`, `\A`, `\z`, `\Qa.\E`, "")
-	}
 	piece = func(depth int) string {
 		if depth == 0 {
-			return atom()
+			return pick(shape.atoms...)
 		}
 		switch x.rnd.Intn(9) {
 		case 0, 1:
@@ -577,15 +619,21 @@ func (x *regexExporter) generated() {
 		case 7:
 			return "(" + piece(depth-1) + "|" + pick("", piece(depth-1)) + "|" + piece(depth-1) + ")"
 		}
-		return pick("a", "b", "[ab]", ".", `\w`, "é") + pick("*", "+", "?", "{2}", "{1,2}", "{0,2}", "{2,}") + pick("", "?")
+		return pick(shape.repeated...) + pick("*", "+", "?", "{2}", "{1,2}", "{0,2}", "{2,}") + pick("", "?")
 	}
 	changes := []string{"", "(", ")", "[", "]", "{", "}", "*", "+", "?", "|", "\\", "^", "$", "-", ":", "<", ">", "1", ",", "P", "i", "p", "x", "Q", "é"}
-	for range 6000 {
+	for range shape.patterns {
 		pattern := pick("", "", "", "", "(?i)", "(?m)", "(?s)", "(?U)") + piece(1+x.rnd.Intn(5))
-		x.all(pattern, text(4), text(12), text(40))
-		letters := []rune(pattern)
-		at := x.rnd.Intn(len(letters) + 1)
-		changed := string(letters[:at]) + pick(changes...) + string(letters[min(at+x.rnd.Intn(2), len(letters)):])
-		x.all(changed, text(12))
+		var texts []string
+		for _, most := range shape.lengths {
+			texts = append(texts, text(most))
+		}
+		x.all(pattern, texts...)
+		if shape.changed {
+			letters := []rune(pattern)
+			at := x.rnd.Intn(len(letters) + 1)
+			changed := string(letters[:at]) + pick(changes...) + string(letters[min(at+x.rnd.Intn(2), len(letters)):])
+			x.all(changed, text(12))
+		}
 	}
 }

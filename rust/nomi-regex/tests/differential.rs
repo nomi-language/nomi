@@ -1,4 +1,5 @@
-//! Every function of the crate answers what the Go one does.
+//! Every function of the crate answers what the Go one does, but for the
+//! differences [`KNOWN`] lists.
 //!
 //! `NOMI_REGEX_CASES` names a file `TestRegexExport`
 //! (internal/stdstrings/regexexport_test.go) wrote: one JSON object to a
@@ -23,8 +24,19 @@ fn every_exported_case_agrees() {
     };
     let file = std::fs::read_to_string(&path)
         .unwrap_or_else(|e| panic!("{}: {e}", path.to_string_lossy()));
+    // A test's thread has 2 MiB of stack, and a pattern nested as deep as Go
+    // allows takes up to 16 in a build that is not optimized.
+    let checks = std::thread::Builder::new().stack_size(64 << 20);
+    let done = checks.spawn(move || check_all(&file)).expect("a thread");
+    if let Err(failure) = done.join() {
+        std::panic::resume_unwind(failure);
+    }
+}
+
+fn check_all(file: &str) {
     let mut counts: BTreeMap<String, (usize, usize)> = BTreeMap::new();
     let mut failures = Vec::new();
+    let mut known = vec![0; KNOWN.len()];
     // The cases of one pattern follow its compile.
     let mut compiled = (String::new(), Regex::compile(""));
     for (n, line) in file.lines().enumerate() {
@@ -40,6 +52,10 @@ fn every_exported_case_agrees() {
         let count = counts.entry(op.to_string()).or_default();
         count.0 += 1;
         if let Err(why) = check(op, &case, &compiled.1) {
+            if let Some(at) = KNOWN.iter().position(|one| one.is(op, &why)) {
+                known[at] += 1;
+                continue;
+            }
             count.1 += 1;
             failures.push(format!(
                 "line {}, {op} of {:.200?}: {why}",
@@ -53,6 +69,10 @@ fn every_exported_case_agrees() {
     }
     let total: usize = counts.values().map(|count| count.0).sum();
     println!("{total} cases checked, {} differ", failures.len());
+    for (one, count) in KNOWN.iter().zip(known) {
+        println!("known difference, {count} cases: {}, {}", one.op, one.class);
+        assert!(count > 0, "no case differs so now: take it off the list");
+    }
     for op in OPS {
         assert!(counts.contains_key(*op), "the file has no {op} case");
     }
@@ -63,6 +83,34 @@ fn every_exported_case_agrees() {
         failures[..failures.len().min(20)].join("\n")
     );
 }
+
+/// A difference from Go that is left as it is.
+struct Known {
+    op: &'static str,
+    /// The calls that differ, and why.
+    class: &'static str,
+    /// How the crate's answer begins, and Go's whole one, as [`same`] shows
+    /// them.
+    ours: &'static str,
+    go: &'static str,
+}
+
+impl Known {
+    fn is(&self, op: &str, why: &str) -> bool {
+        op == self.op
+            && why.starts_with(self.ours)
+            && why.ends_with(&format!(", and Go {}", self.go))
+    }
+}
+
+const KNOWN: &[Known] = &[Known {
+    op: "suffix_of",
+    class: "asked again of a regex whose first answer was that Go cannot compile \
+            its pattern with the end of the text after it: Go then reads a nil \
+            pointer, and the crate gives the first answer again",
+    ours: "Err(\"regexp: Compile(",
+    go: "Err(\"runtime error: invalid memory address or nil pointer dereference\")",
+}];
 
 /// What the Go test writes cases of.
 const OPS: &[&str] = &[

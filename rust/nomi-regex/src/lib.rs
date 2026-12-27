@@ -14,11 +14,13 @@
 //! `tables.rs` is generated, and `tests/differential.rs` holds the crate to
 //! the answers Go gave (docs/contributing/harnesses.md, "Regex").
 //!
-//! The crate's program holds a state for every byte range of a class and for
-//! every copy a counted repetition asks for, where Go's holds one instruction
-//! a class. A pattern such as `\pL{1000}` takes some megabytes here and
-//! kilobytes in Go, and one that uses much of the size Go allows can take
-//! gigabytes. No limit is set on it, since Go compiles the pattern.
+//! What a pattern costs to compile is the crate's own. Its program holds
+//! states for the octets of a class, and again for every copy a counted
+//! repetition asks for, where Go's holds one instruction for a class.
+//! `\pL{1000}` takes 140 MB and a sixth of a second here, and 130 kB and a
+//! ten-thousandth of a second in Go. Ten of them in a row take 1.3 GB. No limit is set,
+//! since Go compiles those patterns. One nested as deep as Go allows takes up
+//! to 1 MiB of stack in an optimized build, and 16 in another.
 
 mod class;
 mod emit;
@@ -74,7 +76,7 @@ impl Regex {
 
     /// `Regex.contained_in?`.
     pub fn contained_in(&self, text: &str) -> bool {
-        self.engine.program.is_match(text)
+        self.engine.find_at(text, 0).is_some()
     }
 
     /// `Regex.prefix_of?`: whether the leftmost match begins the text.
@@ -96,7 +98,7 @@ impl Regex {
             }
         });
         match suffix {
-            Ok(engine) => Ok(engine.program.is_match(text)),
+            Ok(engine) => Ok(engine.find_at(text, 0).is_some()),
             Err(why) => Err(why.clone()),
         }
     }
@@ -255,6 +257,10 @@ impl Engine {
 
     /// The leftmost match that starts at `at` or after it. What is before
     /// `at` counts for an anchor and a word boundary.
+    ///
+    /// Whether there is a match is asked here too. The crate's `is_match`
+    /// misses one when a `\B` holds between the octets of a character inside
+    /// it: ``(?-u:b\x{212a}b|\B)`` on `b\u{212a}b`.
     fn find_at(&self, text: &str, at: usize) -> Option<Span> {
         let found = self.program.find_at(text, at)?;
         Some((found.start(), found.end()))
@@ -339,5 +345,90 @@ fn quoted(text: &str) -> String {
         format!("`{text}`")
     } else {
         quote::quote(text.as_bytes())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn regex(pattern: &str) -> Regex {
+        Regex::compile(pattern).unwrap_or_else(|why| panic!("{why}"))
+    }
+
+    fn error(pattern: &str) -> String {
+        match Regex::compile(pattern) {
+            Ok(_) => panic!("{pattern:.100} compiles"),
+            Err(why) => why,
+        }
+    }
+
+    #[test]
+    fn a_regex_is_shared_between_threads() {
+        fn shared<T: Send + Sync>() {}
+        shared::<Regex>();
+    }
+
+    #[test]
+    fn errors_read_as_go_writes_them() {
+        for (pattern, want) in [
+            ("a(b", "missing closing ): `a(b`"),
+            ("[a", "missing closing ]: `[a`"),
+            ("a**", "invalid nested repetition operator: `**`"),
+            ("a{1001}", "invalid repeat count: `{1001}`"),
+            (r"\p{Foo}x", r"invalid character class range: `\p{Foo}`"),
+            (r"(a)\1", r"invalid escape sequence: `\1`"),
+            ("a(?=b)", "invalid or unsupported Perl syntax: `(?=`"),
+        ] {
+            assert_eq!(error(pattern), format!("error parsing regexp: {want}"));
+        }
+        let deep = format!("{}{}", "(".repeat(1000), ")".repeat(1000));
+        assert!(error(&deep).starts_with("error parsing regexp: expression nests too deeply: `(("));
+        let large = "x{1000}".repeat(3400);
+        assert!(error(&large).starts_with("error parsing regexp: expression too large: `x{1000}"));
+    }
+
+    #[test]
+    fn classes_and_case_are_by_gos_tables() {
+        assert_eq!(regex(r"(?i)k+").find_in("kK\u{212a}"), Some("kK\u{212a}"));
+        assert_eq!(regex(r"(?i)\w+").find_in("s\u{17f}"), Some("s\u{17f}"));
+        assert_eq!(regex(r"\w+").find_in("é1\u{663}"), Some("1"));
+        assert!(regex(r"\p{ g-REEK_}").contained_in("ω"));
+        assert!(!regex(r"\x{D800}").contained_in("\u{fffd}"));
+    }
+
+    #[test]
+    fn matches_step_as_gos_do() {
+        assert_eq!(regex("a*").find_all_in("baab"), ["", "aa", ""]);
+        assert_eq!(regex("a*").split_in("baab"), ["b", "b"]);
+        assert_eq!(regex("a*").replace_in("baab", "-"), "-b-b-");
+        assert_eq!(regex("").split_in(""), [""]);
+        assert_eq!(regex("").split_in("日本"), ["日", "本"]);
+    }
+
+    #[test]
+    fn a_boundary_inside_a_character_hides_no_match() {
+        let re = regex(r"b\x{212a}b|\B");
+        assert!(re.contained_in("b\u{212a}b"));
+        assert_eq!(re.find_in("b\u{212a}b"), Some("b\u{212a}b"));
+    }
+
+    #[test]
+    fn groups_keep_gos_numbers() {
+        let re = regex("(a){0}(?P<x>b)|(?P<x>c)");
+        assert_eq!(re.group_names(), ["", "x", "x"]);
+        assert_eq!(re.capture_groups("b"), Some(vec![None, Some("b"), None]));
+        assert_eq!(re.capture_groups("d"), None);
+        assert_eq!(re.replace_in("bcd", "<$1$2$$${x}y$x1$>"), "<b$by$><$cy$>d");
+    }
+
+    #[test]
+    fn an_end_is_asked_of_every_match() {
+        assert_eq!(regex("a|ab").suffix_of("ab"), Ok(true));
+        assert_eq!(regex("a").suffix_of("ab"), Ok(false));
+        let why = regex(r"\Qab").suffix_of("ab");
+        let want =
+            r"regexp: Compile(`(?:\Qab)\z`): error parsing regexp: missing closing ): `(?:\Qab)\z`";
+        assert_eq!(why, Err(want.to_string()));
     }
 }

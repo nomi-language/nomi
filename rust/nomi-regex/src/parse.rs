@@ -578,9 +578,10 @@ impl<'p> Parser<'p> {
             match (std::mem::replace(&mut first, leading), i - start) {
                 (_, 0) => {}
                 (Some(prefix), 2..) => {
-                    for j in start..i {
-                        subs[j] = self.remove_leading_piece(subs[j], j != start);
-                        self.check_limits(subs[j])?;
+                    // The prefix is the first one's piece.
+                    for (nth, sub) in subs[start..i].iter_mut().enumerate() {
+                        *sub = self.remove_leading_piece(*sub, nth > 0);
+                        self.check_limits(*sub)?;
                     }
                     out.push(self.factored(prefix, &subs[start..i])?);
                 }
