@@ -7,7 +7,7 @@ use nomi_num::Int;
 use nomi_text::quote::quote;
 
 use crate::civil::{
-    floor_div, quoted, read_offset, Invalid, Naive, Offset, DAY, HOUR, MINUTE, MONTHS, SECOND,
+    floor_div, quoted, read_offset, Date, Invalid, Naive, Offset, DAY, HOUR, MINUTE, SECOND,
 };
 use crate::zone::Zone;
 
@@ -147,26 +147,27 @@ impl<'a> DateTime<'a> {
             })
     }
 
-    fn plus_months(&self, months: &Int) -> Result<DateTime<'a>, String> {
+    /// Moves the date the clock reads, and keeps the time of day.
+    fn on_date(&self, shift: impl Fn(&Date) -> Date) -> Result<DateTime<'a>, String> {
         self.shifted(|wall| Naive {
-            date: wall.date.plus_months(months),
+            date: shift(&wall.date),
             ..wall
         })
     }
 
     fn plus(&self, n: &Int, unit: i64) -> Result<DateTime<'a>, String> {
         let nanos = n * &unit.into();
-        self.shifted(|wall| Naive::from_nanos(&(&wall.nanos() + &nanos)))
+        self.shifted(|wall| wall.plus_nanos(&nanos))
     }
 
     /// `calendar.zoned_add_years`.
     pub fn add_years(&self, n: &Int) -> Result<DateTime<'a>, String> {
-        self.plus_months(&(n * &MONTHS.into()))
+        self.on_date(|date| date.plus_years(n))
     }
 
     /// `calendar.zoned_add_months`.
     pub fn add_months(&self, n: &Int) -> Result<DateTime<'a>, String> {
-        self.plus_months(n)
+        self.on_date(|date| date.plus_months(n))
     }
 
     /// `calendar.zoned_add_days`.

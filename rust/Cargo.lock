@@ -129,6 +129,7 @@ dependencies = [
  "nomi-num",
  "nomi-rt",
  "nomi-text",
+ "nomi-zones",
  "pbkdf2",
  "sha1",
  "sha2",
