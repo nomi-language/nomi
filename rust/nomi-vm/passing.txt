@@ -29,6 +29,10 @@ corpus/04-scalars-and-text/random_test.nomi
 corpus/04-scalars-and-text/ranges_test.nomi
 corpus/04-scalars-and-text/words_and_lines_test.nomi
 corpus/05-calendar-and-time/dates_test.nomi
+corpus/05-calendar-and-time/datetime_test.nomi
+corpus/05-calendar-and-time/datetime_zone_changes_test.nomi
+corpus/05-calendar-and-time/dst_fall_back_test.nomi
+corpus/05-calendar-and-time/dst_spring_forward_test.nomi
 corpus/05-calendar-and-time/durations_test.nomi
 corpus/05-calendar-and-time/instant_test.nomi
 corpus/05-calendar-and-time/naive_datetime_test.nomi
@@ -382,8 +386,13 @@ irbuild/internal/irbuild/testdata/bare_import/main.nomi@99c06a8ce8040b74
 irbuild/internal/irbuild/testdata/binding_else.nomi@cf74d4fc70a86cc1
 irbuild/internal/irbuild/testdata/block_local_types.nomi@b62e0354fd5bb68b
 irbuild/internal/irbuild/testdata/branch_untyped_literal.nomi@10196373e497bffa
+irbuild/internal/irbuild/testdata/calendar_civil_rungs.nomi@eeee755a29e6b83c
 irbuild/internal/irbuild/testdata/calendar_date_time.nomi@235c12ebc1c929b1
+irbuild/internal/irbuild/testdata/calendar_datetime.nomi@074fb149557a10ee
+irbuild/internal/irbuild/testdata/calendar_default_arity.nomi@53f8fc5bffd446c2
+irbuild/internal/irbuild/testdata/calendar_fold.nomi@785d6be63a40620e
 irbuild/internal/irbuild/testdata/calendar_naive_new.nomi@217196713d91fac2
+irbuild/internal/irbuild/testdata/calendar_offset_datetime.nomi@e1f7f49ff9f41977
 irbuild/internal/irbuild/testdata/case_adhoc.nomi@424349c53af7be78
 irbuild/internal/irbuild/testdata/case_distinct.nomi@2ecfa2362d43e832
 irbuild/internal/irbuild/testdata/case_embeds.nomi@7bf8afacc4a7f448
@@ -799,6 +808,11 @@ tour/concurrency.md:L407
 tour/databases.md:L130
 tour/databases.md:L163
 tour/dates-and-times.md:L109
+tour/dates-and-times.md:L151
+tour/dates-and-times.md:L175
+tour/dates-and-times.md:L197
+tour/dates-and-times.md:L233
+tour/dates-and-times.md:L37
 tour/dates-and-times.md:L66
 tour/defer.md:L12
 tour/examples/affine-cipher.md:L12
