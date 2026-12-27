@@ -5,14 +5,17 @@ use std::rc::Rc;
 
 use nomi_image::Pos;
 use nomi_num::Int;
+use nomi_report::format_assertion_failure;
 use nomi_rt::{
     hash_key, members, tuple, Body, Elements, Fault, Halt, Hashing, List, Map, Prelude, Record,
-    SeqKind, Step, Value, Vector, OPTION, RESULT,
+    SeqKind, Step, Value, Vector, OPTION, RESULT, SCOPE,
 };
 
+use crate::capture::{run_captured, run_replayed};
 use crate::collections::{
     entries, seek, Contains, HashValue, Lexical, MapValues, Puts, Question, Sift,
 };
+use crate::failure;
 use crate::function::ask;
 use crate::iter::sequence;
 use crate::native::{Answer, Cx, Native, Next};
@@ -25,33 +28,58 @@ pub(crate) type Intrinsic = Rc<dyn Fn(&mut Cx<'_>, Pos, Vec<Value>) -> Result<An
 pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
     let own: fn(&mut Cx<'_>, Pos, Vec<Value>) -> Result<Answer, Halt> = match name {
         "io.print" | "io.inspect" => |cx, _, args| {
-            let text = one_text(&args)?;
-            cx.output.stdout.push_str(text);
-            cx.output.stdout.push('\n');
+            cx.print(one_text(&args)?);
+            cx.print("\n");
             unit()
         },
         "io.write" => |cx, _, args| {
-            cx.output.stdout.push_str(one_text(&args)?);
+            cx.print(one_text(&args)?);
             unit()
         },
         "io.eprint" => |cx, _, args| {
-            let text = one_text(&args)?;
-            cx.output.stderr.push_str(text);
-            cx.output.stderr.push('\n');
+            cx.eprint(one_text(&args)?);
+            cx.eprint("\n");
             unit()
         },
         "io.ewrite" => |cx, _, args| {
-            cx.output.stderr.push_str(one_text(&args)?);
+            cx.eprint(one_text(&args)?);
             unit()
         },
         "dbg" => |cx, pos, args| match &args[..] {
             [Value::String(source), Value::String(rendered)] => {
-                let text = dbg_text(pos.line, source, rendered);
-                cx.output.stdout.push_str(&text);
+                cx.note(&dbg_text(pos.line, source, rendered));
                 unit()
             }
             _ => Err(refused(&args)),
         },
+        "io.read_line" => |cx, _, _| {
+            let line = cx.read_line()?.map(Value::string);
+            let prelude = &cx.program.prelude;
+            Ok(Answer::Value(prelude.ok(prelude.option(line))))
+        },
+        "io.run_captured" => |cx, _, args| match <[Value; 3]>::try_from(args) {
+            Ok([Value::String(input), run, finish]) => run_captured(cx, &input, run, finish),
+            Ok(args) => Err(refused(&args)),
+            Err(args) => Err(refused(&args)),
+        },
+        "io.run_replayed" => |cx, _, args| match <[Value; 3]>::try_from(args) {
+            Ok([Value::String(script), run, finish]) => run_replayed(cx, &script, run, finish),
+            Ok(args) => Err(refused(&args)),
+            Err(args) => Err(refused(&args)),
+        },
+        "assertions.AssertionFailure.format" => |_, _, args| match &args[..] {
+            [value] => {
+                let text = format_assertion_failure(&failure::read(value)?);
+                Ok(Answer::Value(Value::string(text)))
+            }
+            _ => Err(refused(&args)),
+        },
+        // The `Startup` a test gives its boot.
+        "startup.read" => |_, _, args| match <[Value; 1]>::try_from(args) {
+            Ok([startup]) => Ok(Answer::Value(startup)),
+            Err(args) => Err(refused(&args)),
+        },
+        "startup.program_scope" => |_, _, _| Ok(Answer::Value(Value::Handle(SCOPE.into()))),
         "vm.bang_failed" => |_, _, args| match &args[..] {
             [Value::String(source), Value::String(text)] => {
                 let source = shown(source);
@@ -373,8 +401,6 @@ const LATER: &[&str] = &[
     "http/host.run_on",
     "io.Reader.from_chunks",
     "io.Reader.from_text_chunks",
-    "io.run_captured",
-    "io.run_replayed",
     "process/host.run_on",
     "vm.task_start",
 ];

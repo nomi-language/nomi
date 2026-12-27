@@ -108,6 +108,9 @@ pub(crate) struct Callee {
 /// What a call runs.
 pub(crate) enum Runs {
     Func(FuncId),
+    /// A test's body, or a row's of a `subtests` statement: a failed
+    /// assertion in it goes to what started it, in `Cx::verdict`.
+    Test(FuncId),
     /// A function that walks a value and gives each element to its `yield`.
     Walk(FuncId, WalkId),
     /// The `yield` of a walk, which takes an element.

@@ -106,9 +106,15 @@ impl Build {
             next: params,
             blocks: vec![(Vec::new(), None)],
             at: 0,
+            defs: Vec::new(),
         };
         body(&mut writer);
         let (pos, next) = (writer.pos(), Temp(writer.next));
+        let mut defs = vec![None; next.0 as usize + 1];
+        for (temp, block, index) in std::mem::take(&mut writer.defs) {
+            let before: usize = writer.blocks[..block].iter().map(|b| b.0.len()).sum();
+            defs[temp.0 as usize] = Some(InstrId((before + index) as u32));
+        }
         let blocks: Vec<Block> = std::mem::take(&mut writer.blocks)
             .into_iter()
             .map(|(instrs, term)| Block {
@@ -137,7 +143,7 @@ impl Build {
             params: params.into(),
             types: vec![None; next.0 as usize + 1].into(),
             blocks: blocks.into(),
-            defs: List::NIL,
+            defs: defs.into(),
             vars: List::NIL,
             pipes: List::NIL,
         });
@@ -188,6 +194,34 @@ impl Build {
     /// Declares `func` as the `Hashable` impl of `ty`.
     pub(crate) fn hashes(&mut self, ty: SymbolId, func: SymbolId) {
         push(&mut self.module.hashes, DisplayImpl { ty, func });
+    }
+
+    /// Declares `func` as the hand-written `Debug` impl of `ty`.
+    pub(crate) fn debugs(&mut self, ty: SymbolId, func: SymbolId) {
+        push(&mut self.module.row_debugs, DisplayImpl { ty, func });
+    }
+
+    /// Declares a test of the function `sym`. `boot` is its group's, and the
+    /// function that answers what the boot is given.
+    pub(crate) fn test(&mut self, name: &str, sym: SymbolId, boot: Option<[SymbolId; 2]>) {
+        let funcs = &self.image.funcs;
+        let func = funcs.iter().position(|f| f.sym == Some(sym)).unwrap();
+        let group = TestGroup {
+            boot: boot.map(|[boot, _]| boot),
+            startup: boot.map(|[_, startup]| startup),
+            virtual_clock: false,
+            boot_line: 2,
+            boot_text: self.str("start()"),
+        };
+        let test = TestCase {
+            name: self.str(name),
+            func: FuncId(func as u32),
+            group,
+        };
+        push(&mut self.module.tests, test);
+        if let Some([boot, _]) = boot {
+            push(&mut self.module.test_boots, boot);
+        }
     }
 
     /// Declares `func` as the program's boot.
@@ -253,6 +287,8 @@ pub(crate) struct Body<'a> {
     blocks: Vec<(Vec<Instr>, Option<Term>)>,
     /// The block being written.
     at: usize,
+    /// Where each temporary is written: a block, and a place in it.
+    defs: Vec<(Temp, usize, usize)>,
 }
 
 impl Body<'_> {
@@ -274,6 +310,7 @@ impl Body<'_> {
         self.next += 1;
         let dst = Temp(self.next);
         let instr = instr(self.pos(), dst);
+        self.defs.push((dst, self.at, self.blocks[self.at].0.len()));
         self.blocks[self.at].0.push(instr);
         dst
     }
@@ -557,10 +594,116 @@ impl Body<'_> {
         range
     }
 
+    /// A row of the next assertion's report.
+    pub(crate) fn observe(&mut self, val: Temp, text: &str) {
+        let end = self.line;
+        self.record(RecordKind::Operand, val, text, end, ["", ""]);
+    }
+
+    /// The row of a `\"\"\"` literal that ends on the line `end`, with the
+    /// assertion's text around it.
+    pub(crate) fn observe_block(&mut self, val: Temp, text: &str, end: i32, around: [&str; 2]) {
+        self.record(RecordKind::Operand, val, text, end, around);
+    }
+
+    /// A stage of the next `check`'s pipe.
+    pub(crate) fn stage(&mut self, val: Temp, text: &str) {
+        let end = self.line;
+        self.record(RecordKind::Stage, val, text, end, ["", ""]);
+    }
+
+    fn record(&mut self, kind: RecordKind, val: Temp, text: &str, end: i32, around: [&str; 2]) {
+        let text = self.build.str(text);
+        let [before, after] = around.map(|part| self.build.str(part));
+        self.emit(|pos, _| {
+            Instr::Record(Record {
+                pos: Pos {
+                    end_line: end,
+                    ..pos
+                },
+                val,
+                kind,
+                text,
+                suppress: true,
+                before,
+                after,
+            })
+        });
+    }
+
+    /// Judges a subject. [`Body::adjust`] says more of the assertion.
+    pub(crate) fn assert(&mut self, kw: AssertKeyword, subj: Temp, text: &str) -> Temp {
+        let text = self.build.str(text);
+        self.emit(|pos, dst| {
+            Instr::Assert(Assert {
+                pos,
+                dst,
+                subj,
+                kw,
+                text,
+                mismatch: false,
+                answer: Temp::NONE,
+                binding: None,
+            })
+        })
+    }
+
+    /// Changes the assertion written last.
+    pub(crate) fn adjust(&mut self, change: impl FnOnce(&mut Assert)) {
+        match self.blocks[self.at].0.last_mut() {
+            Some(Instr::Assert(assert)) => change(assert),
+            other => panic!("{other:?} is no assertion"),
+        }
+    }
+
+    /// Where the name `name` was defined, for [`Body::adjust`].
+    pub(crate) fn binding(&mut self, name: &str, expr: &str, val: Temp) -> AssertBinding {
+        AssertBinding {
+            name: self.build.str(name),
+            expr: self.build.str(expr),
+            val,
+            stages: List::NIL,
+        }
+    }
+
+    /// Runs the function `row` on each element of a sequence, under what
+    /// `name` answers for it.
+    pub(crate) fn subtests(&mut self, rows: Temp, row: Temp, name: Option<Temp>) {
+        let text = self.build.str("rows");
+        let name_text = self.build.str("name(row)");
+        self.emit(|pos, _| {
+            Instr::Subtests(Subtests {
+                pos,
+                rows,
+                row,
+                text,
+                name: name.unwrap_or(Temp::NONE),
+                name_line: pos.line as u32,
+                name_text,
+            })
+        });
+    }
+
+    /// Returns a None or an Err, and goes on after a Some or an Ok.
+    pub(crate) fn attempt(&mut self, src: Temp, text: &str) {
+        let text = self.build.str(text);
+        self.emit(|pos, _| Instr::Try(Try { pos, src, text }));
+    }
+
+    /// The Some of the value there is.
+    pub(crate) fn option(&mut self, value: Option<Temp>) -> Temp {
+        let one = self.list(value.as_slice());
+        self.intrinsic("List.first", &[one])
+    }
+
+    pub(crate) fn err(&mut self, value: Temp) -> Temp {
+        let none = self.option(None);
+        self.intrinsic("Option.to_result", &[none, value])
+    }
+
     /// The `Ok` of a value, by way of the `Some` of it.
     pub(crate) fn ok(&mut self, value: Temp) -> Temp {
-        let one = self.list(&[value]);
-        let some = self.intrinsic("List.first", &[one]);
+        let some = self.option(Some(value));
         self.intrinsic("Option.to_result", &[some, value])
     }
 

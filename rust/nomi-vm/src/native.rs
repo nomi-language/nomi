@@ -12,11 +12,14 @@
 
 use nomi_rt::{Fault, Halt, Record, Shared, Step, Str, Value};
 
+use crate::assertion::Verdict;
+use crate::capture::Capture;
 use crate::frame::{Deferred, Paused, WalkId};
 use crate::once::Binding;
 use crate::output::Output;
 use crate::program::Program;
 use crate::scope::Callee;
+use crate::subtests::RowCount;
 
 /// What an operation comes to: its answer, or a function to run first.
 pub(crate) type Next = Step<Value, Callee>;
@@ -51,6 +54,14 @@ pub(crate) struct Cx<'p> {
     pub(crate) program: &'p Program,
     pub(crate) bindings: Vec<Binding>,
     pub(crate) output: Output,
+    /// Where what is printed goes instead, the innermost last.
+    pub(crate) captures: Vec<Capture>,
+    /// How many captures have been opened.
+    pub(crate) opened: u64,
+    /// Why a test's body ends early, on its way to what started the body.
+    pub(crate) verdict: Option<Verdict>,
+    /// The `subtests` rows the test in progress has run.
+    pub(crate) rows: RowCount,
     /// The application struct the boot answered.
     pub(crate) app: Option<Shared<Record>>,
     /// What the boot deferred, which runs when the program is over, the last
