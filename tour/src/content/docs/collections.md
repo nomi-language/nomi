@@ -220,8 +220,8 @@ replace a few entries, use a spread, shown [below](#spreads).
   `` `Iter<Int>` cannot be a Map key: an Iter has no equality or hashing ``.
 - Map keys in a literal are expressions: `{key => 1}` reads the binding
   `key`. A string key is quoted.
-- A key of a type with its own `impl Equatable` matches through it. Write a
-  matching `impl Hashable` too, or all its keys share one bucket.
+- A key of a type with its own `impl Equatable` matches through it. The
+  type needs an `impl Hashable` too, or it can't be a key.
 
 Spec: [Hashing and keys](/spec/type-relations/#hashing-and-keys),
 [Literal forms](/spec/literals/#literal-forms).

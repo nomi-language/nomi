@@ -1042,6 +1042,12 @@ func TestSubtype_ARuleOverIntsReachesNoEquatableOfTheProgram(t *testing.T) {
 		"    end\n" +
 		"end\n" +
 		"\n" +
+		"impl Hashable for Score\n" +
+		"    fn hash(s: Score) -> Int\n" +
+		"        s.points\n" +
+		"    end\n" +
+		"end\n" +
+		"\n" +
 		"subtype Small Int\n" +
 		"    when fn n -> n < 10\n" +
 		"end\n" +

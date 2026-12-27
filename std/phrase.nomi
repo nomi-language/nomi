@@ -152,6 +152,7 @@ import
     display.Display
     equatable.Equatable
     float.Float
+    hashable.Hashable
     int.{Int, Int64}
     iter.Iter
     lists.List
@@ -285,6 +286,12 @@ impl Equatable for Noun
     end
 end
 
+impl Hashable for Noun
+    fn hash(noun: Noun) -> Int
+        Hashable.hash(noun.name)
+    end
+end
+
 impl Debug for Noun
     /// The noun's qualified name, `shop.book`.
     fn inspect(noun: Noun) -> String
@@ -353,6 +360,26 @@ impl Equatable for Argument
 
             _ ->
                 False
+        end
+    end
+end
+
+impl Hashable for Argument
+    fn hash(argument: Argument) -> Int
+        case argument
+            .Integer(x)                   -> Hashable.hash(x)
+            .Floating(x)                  -> Hashable.hash(x)
+            .Exact(x)                     -> Hashable.hash(x)
+            .Text(x)                      -> Hashable.hash(x)
+            .Variant(x)                   -> Hashable.hash(x)
+            .Localized{shown:, name:, ..} -> Hashable.hash((shown, name))
+            .Named(x)                     -> Hashable.hash(x)
+            .Items(x)                     -> Hashable.hash(x)
+            .Day(x)                       -> Hashable.hash(x)
+            .Clock(x)                     -> Hashable.hash(x)
+            .Moment{key:, ..}             -> Hashable.hash(key)
+            .Amount(x)                    -> Hashable.hash(x)
+            .Nested(x)                    -> Hashable.hash(x)
         end
     end
 end

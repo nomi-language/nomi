@@ -611,9 +611,18 @@
 // arguments still searched. A bound decided at an impl's receiver
 // (typeSatisfiesInterfaceForImplMatch) and one decided at a call
 // (typeImplementsInterface) both ask it, so `[inc] in [[inc]]` meets
-// List's `T: Equatable` at no List<(Int) -> Int>. A demand of Equatable
-// or Hashable that such a type cannot meet is reported where it is
-// recorded (demandWithoutEquality), since the manifest judges a demand by
+// List's `T: Equatable` at no List<(Int) -> Int>.
+//
+// Hashable asks a hash that agrees with that equality besides. A type whose
+// Equatable has a body and which has no Hashable, or a derived one, has none
+// (ownHashing), so neither it nor a value that holds it is Hashable
+// (unhashedPart, the same walk over Hashable's rulings). A Set element and a
+// Map key ask the same two walks where a literal, call or pipe builds the
+// collection (rejectKeyWithoutEquality, KeyNeedsHashableCode), so what may
+// be a key and what meets a `T: Hashable` bound are one answer.
+//
+// A demand of Equatable or Hashable that such a type cannot meet is
+// reported where it is recorded (demandWithoutEquality), since the manifest judges a demand by
 // the type's name; a declared type with no impl that holds one is left to
 // the manifest, which names it. A value held as an interface or as a
 // conjunction of interfaces meets either bound by the value it holds

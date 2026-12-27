@@ -19,7 +19,10 @@ import (
 //   - hashing: a hand-written `hash` decides; a type whose `equal` is
 //     hand-written and whose Hashable is not hashes by its type name alone,
 //     so two values its `equal` calls equal always share a bucket and the
-//     `equal` decides between them; otherwise structural.
+//     `equal` decides between them; otherwise structural. The checker lets
+//     no such type be a key itself (internal/analysis package doc,
+//     unhashedPart). One is reached inside an interface value, and in a
+//     generic body that keys by a type parameter it does not bound.
 //
 // rt's kernels take no error, so a fault inside a body unwinds to the
 // operation that asked as a keyFailure and is returned from there as the

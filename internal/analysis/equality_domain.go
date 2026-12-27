@@ -113,12 +113,19 @@ const (
 	// noOwnEquality: the type has no impl; `==` compares every type
 	// argument and field.
 	noOwnEquality ownEquality = iota
-	// equalityByShape: an impl that answers by the type's shape
-	// (ImplAsksParts), which compares the type arguments.
+	// equalityByShape: a derive that writes no function, or an impl no
+	// single block answers for, which compares the type arguments.
 	equalityByShape
+	// equalityByHost: an impl whose functions are all `host fn`s, std's
+	// own, which compares the type arguments.
+	equalityByHost
 	// equalityByBody: an impl whose function has a body, which decides
 	// whatever the type's parts hold.
 	equalityByBody
+	// equalityWithoutHash: an Equatable that is equalityByBody beside no
+	// hand-written Hashable (ownHashing). No hash of the type agrees with
+	// what its `equal?` compares, so a key of it cannot be found by hash.
+	equalityWithoutHash
 )
 
 // ownEqualityOf is what an impl answers by: b is the type's impl block,
@@ -127,10 +134,35 @@ func ownEqualityOf(has bool, b *ast.ImplBlock) ownEquality {
 	switch {
 	case !has:
 		return noOwnEquality
-	case ImplAsksParts(b):
+	case !ImplAsksParts(b):
+		return equalityByBody
+	case b == nil || derivesByShape(b):
 		return equalityByShape
 	}
-	return equalityByBody
+	return equalityByHost
+}
+
+// ownHashing is what a key of t hashes by, where own says what t's own
+// impl of an interface answers by: t's Hashable, unless t compares by the
+// body of its Equatable and has no Hashable, or a derived one. Then nothing
+// says which keys that body calls equal hash alike (equalityWithoutHash).
+func ownHashing(t Type, own func(t Type, iface string) ownEquality) ownEquality {
+	hash := own(t, "Hashable")
+	if (hash == noOwnEquality || hash == equalityByShape) && own(t, "Equatable") == equalityByBody {
+		return equalityWithoutHash
+	}
+	return hash
+}
+
+// unhashedPart answers the first part of t that is equalityWithoutHash,
+// which keeps t from being Hashable and so from being a Map key or a Set
+// element. A bound of Hashable (structuralEqualityConformance) and the
+// check of a key (rejectKeyWithoutEquality) both ask it, after
+// noEqualityPartWith over Equatable has found no part without equality.
+func unhashedPart(t Type, own func(t Type, iface string) ownEquality) (Type, bool) {
+	hashing := func(t Type) ownEquality { return ownHashing(t, own) }
+	part, ok := noEqualityPartWith(t, hashing, map[Type]bool{})
+	return part, ok && hashing(part) == equalityWithoutHash
 }
 
 // ownEquality is what t's own impl of iface, Equatable or Hashable,
@@ -157,6 +189,8 @@ func (c *checker) ownEquatable(t Type) ownEquality {
 // own says what a declared type's own `impl Equatable` answers by. It is
 // the one definition of what `==` accepts, which the checker's operators
 // and the free conformance checks of bounds share (structural_bounds.go).
+// Over ownHashing it is the one definition of what hashes too: a type own
+// answers equalityWithoutHash for is such a part itself (unhashedPart).
 func noEqualityPartWith(t Type, own func(Type) ownEquality, seen map[Type]bool) (Type, bool) {
 	t = resolveTypeVar(t)
 	if t == nil || seen[t] {
@@ -186,9 +220,11 @@ func noEqualityPartWith(t Type, own func(Type) ownEquality, seen map[Type]bool) 
 	// body, the type arguments past one that answers by shape.
 	declared := func(t Type, args []Type) (part Type, none, decided bool) {
 		switch own(t) {
+		case equalityWithoutHash:
+			return t, true, true
 		case equalityByBody:
 			return nil, false, true
-		case equalityByShape:
+		case equalityByShape, equalityByHost:
 			part, none = among(args)
 			return part, none, true
 		}
@@ -274,6 +310,26 @@ func (c *checker) holdsNoEqualityOutsideDeclaredTypes(t Type) bool {
 	return none
 }
 
+// meetsByNoImpl reports whether no impl the program has makes t implement
+// ifaceName, Equatable or Hashable, which the impl tables alone would not
+// say: t holds a value with no equality where no declared type answers for
+// it (holdsNoEqualityOutsideDeclaredTypes), or, for Hashable, is or holds a
+// type with its own Equatable and no Hashable (unhashedPart). It is false
+// for any other interface.
+func (c *checker) meetsByNoImpl(t Type, ifaceName string) bool {
+	if ifaceName != "Equatable" && ifaceName != "Hashable" {
+		return false
+	}
+	if c.holdsNoEqualityOutsideDeclaredTypes(t) {
+		return true
+	}
+	if ifaceName != "Hashable" {
+		return false
+	}
+	_, unhashed := unhashedPart(t, c.ownEquality)
+	return unhashed
+}
+
 // noEqualityWhat names the kind of value part is, for a diagnostic.
 func noEqualityWhat(part Type) string {
 	switch {
@@ -313,11 +369,13 @@ func isStdIterType(t Type) bool {
 }
 
 // A Set element and a Map key are found by equality and hashing, so a value
-// with no equality cannot be one (spec §5 *Equality and Ordering Semantics*). rejectKeyWithoutEquality reports
-// the first Set or Map a literal, call or pipe builds whose element or key
-// has no equality. Other nodes only pass such a value along, so reporting at
-// the node that built it, once per collection type per body, is enough.
-// Where every key has equality, the node demands Equatable and Hashable at
+// with no equality cannot be one, nor can one whose type writes an Equatable
+// and no Hashable (unhashedPart; spec §5 *Hashing and keys*).
+// rejectKeyWithoutEquality reports the first Set or Map a literal, call or
+// pipe builds whose element or key is or holds such a value. Other nodes
+// only pass it along, so reporting at the node that built it, once per
+// collection type per body, is enough.
+// Where every key can be one, the node demands Equatable and Hashable at
 // each as `==` demands Equatable at its operand (RecordingKindEqualityOperator),
 // which asks no impl of a key's type and the where bounds of a written impl
 // the machine compares or hashes it through.
@@ -329,8 +387,15 @@ type keyWithoutEqualityReport struct {
 	coll string
 }
 
+// KeyNeedsHashableCode tags the error for a Set or Map whose element or key
+// is or holds a value of a type with a hand-written Equatable and no
+// hand-written Hashable. Its arguments are the element's or key's type and
+// the type that needs the Hashable.
+const KeyNeedsHashableCode = "key-needs-hashable"
+
 // rejectKeyWithoutEquality reports ty, the type node answers, when node
-// builds a Set or Map whose element or key has no equality, and answers ty.
+// builds a Set or Map whose element or key has no equality or no hash that
+// agrees with it, and answers ty.
 func (c *checker) rejectKeyWithoutEquality(node ast.Node, ty Type) Type {
 	switch n := node.(type) {
 	case *ast.MapLit, *ast.Call:
@@ -366,16 +431,28 @@ func (c *checker) rejectKeyWithoutEquality(node ast.Node, ty Type) Type {
 	}
 	c.keyWithoutEqualityReported[report] = len(c.errors)
 	line, col := nodeLineCol(node)
-	c.addError(line, col, c.keyWithoutEqualityMessage(coll, key, part))
+	e := TypeError{Line: line, Col: col, Message: c.keyWithoutEqualityMessage(coll, key, part)}
+	if c.withoutHash(part) {
+		e = e.WithHint(c.writeHashableHelp(part)).coded(KeyNeedsHashableCode, key.String(), part.String())
+	}
+	c.report(e)
 	return ty
 }
 
 // keyWithoutEqualityMessage is the diagnostic for a Set or Map coll whose
-// element or key, key, holds part, a value with no equality.
+// element or key, key, holds part, a value with no equality or with no
+// Hashable beside its own Equatable.
 func (c *checker) keyWithoutEqualityMessage(coll, key, part Type) string {
-	role := "a Map key"
+	role, found := "a Map key", "keys"
 	if isStdSetType(coll) {
-		role = "a Set element"
+		role, found = "a Set element", "elements"
+	}
+	if c.withoutHash(part) {
+		why := "it has"
+		if part != key {
+			why = fmt.Sprintf("it holds `%s`, which has", part)
+		}
+		return fmt.Sprintf("`%s` cannot be %s: %s %s, so equal %s could not be found by hash", key, role, why, c.lacksHashable(part), found)
 	}
 	what := noEqualityWhat(part)
 	fix := ""
@@ -389,12 +466,54 @@ func (c *checker) keyWithoutEqualityMessage(coll, key, part Type) string {
 	return msg
 }
 
+// withoutHash reports whether t, a part keyWithoutEquality answered, is one
+// for its hashing (equalityWithoutHash) and not for its equality.
+func (c *checker) withoutHash(t Type) bool {
+	return ownHashing(t, c.ownEquality) == equalityWithoutHash
+}
+
+// lacksHashable says, after "has", what impls t has, a type that is
+// withoutHash.
+func (c *checker) lacksHashable(t Type) string {
+	if c.ownEquality(t, "Hashable") == equalityByShape {
+		return "its own `Equatable` and only a derived `Hashable`"
+	}
+	return "its own `Equatable` and no `Hashable`"
+}
+
+// writeHashableHelp is the help for t, a type that is withoutHash: the
+// Hashable to write beside its Equatable, for the receiver that impl names
+// (`Measure<P>`), or who can write it where this package cannot.
+func (c *checker) writeHashableHelp(t Type) string {
+	name := t.String()
+	if b := c.fa.implBlockFor(t, "Equatable", OriginUnresolved, nil); b != nil {
+		name = typeExprHoverString(b.Receiver)
+	}
+	origin, _ := nominalOrigin(t)
+	_, pkg := c.fa.declaredElsewhere(origin)
+	if !programDeclares(t) {
+		pkg = "std"
+	}
+	if here, owner := implWriters(pkg, "std"); !here {
+		return foreignTypeHelp(owner, "Hashable", name, origin, c.implementersOf("Hashable"))
+	}
+	help := fmt.Sprintf("write `impl Hashable for %s` whose `hash` reads only what `equal?` compares", name)
+	if c.ownEquality(t, "Hashable") == equalityByShape {
+		help += ", in place of the derive"
+	}
+	return help
+}
+
 // keyWithoutEquality answers the first Set or Map within t whose element or
-// key has no equality: the collection, its element or key, and the part of
-// that with no equality.
+// key has no equality, or no hash that agrees with it: the collection, its
+// element or key, and the part of that which has none.
 func (c *checker) keyWithoutEquality(t Type) (coll, key, part Type, ok bool) {
 	eachKeyIn(t, func(p, k Type) bool {
-		if without, bad := c.noEqualityPart(k, map[Type]bool{}); bad {
+		without, bad := c.noEqualityPart(k, map[Type]bool{})
+		if !bad {
+			without, bad = unhashedPart(k, c.ownEquality)
+		}
+		if bad {
 			coll, key, part, ok = p, resolveTypeVar(k), without, true
 		}
 		return !ok
@@ -413,12 +532,20 @@ func keysIn(t Type) []Type {
 }
 
 // eachKeyIn calls each with every Set or Map coll within t and its element
-// or key k, until each answers false.
+// or key k, until each answers false. A subtype or distinct type over a Set
+// or Map (the NonEmptyMap `Map.put` answers) is the collection it wraps.
 func eachKeyIn(t Type, each func(coll, k Type) bool) {
 	more := true
 	walkType(t, func(p Type) bool {
 		if !more {
 			return false
+		}
+		for i := 0; i < maxSubtypeChain; i++ {
+			dt, ok := p.(*DistinctType)
+			if !ok || dt.Inner == nil {
+				break
+			}
+			p = resolveTypeVar(DistinctInner(dt))
 		}
 		var k Type
 		switch ty := p.(type) {

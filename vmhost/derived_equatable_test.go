@@ -29,6 +29,12 @@ impl Equatable for Name
     end
 end
 
+impl Hashable for Name
+    fn hash(n: Name) -> Int
+        Hashable.hash(String.lowercase(n.text))
+    end
+end
+
 enum Tag
     Plain
     Named(Name)

@@ -56,19 +56,18 @@ func equalityBoundErrors(src string) []string {
 // bounded by it, List's and Vector's Contains among them.
 func TestEqualityBoundAcceptsATypeWithEquality(t *testing.T) {
 	for name, body := range map[string]string{
-		"a user generic":         "same?(Point{x: 1, y: 2}, Point{x: 1, y: 2})",
-		"a list's in":            "Point{x: 1, y: 2} in [Point{x: 1, y: 2}]",
-		"a vector's in":          "Point{x: 1, y: 2} in Vector[Point{x: 1, y: 2}]",
-		"List.contains?":         "List.contains?([Point{x: 1, y: 2}], Point{x: 1, y: 2})",
-		"Iter.contains?":         "Iter.contains?([Point{x: 1, y: 2}], Point{x: 1, y: 2})",
-		"List.starts_with?":      "List.starts_with?([Point{x: 1, y: 2}], [Point{x: 1, y: 2}])",
-		"a custom Equatable":     "same?(Tag{name: \"a\"}, Tag{name: \"A\"})",
-		"a Hashable bound":       "key(Point{x: 1, y: 2}) == 0",
-		"Hashable, custom equal": "key(Tag{name: \"a\"}) == 0",
-		"a tuple of one":         "key((1, Point{x: 1, y: 2})) == 0",
-		"a container of one":     "key([Point{x: 1, y: 2}]) == 0",
-		"an Option of one":       "same?(Some(Point{x: 1, y: 2}), None)",
-		"an enum with no impls":  "same?(Ordering.Less, Ordering.Less)",
+		"a user generic":        "same?(Point{x: 1, y: 2}, Point{x: 1, y: 2})",
+		"a list's in":           "Point{x: 1, y: 2} in [Point{x: 1, y: 2}]",
+		"a vector's in":         "Point{x: 1, y: 2} in Vector[Point{x: 1, y: 2}]",
+		"List.contains?":        "List.contains?([Point{x: 1, y: 2}], Point{x: 1, y: 2})",
+		"Iter.contains?":        "Iter.contains?([Point{x: 1, y: 2}], Point{x: 1, y: 2})",
+		"List.starts_with?":     "List.starts_with?([Point{x: 1, y: 2}], [Point{x: 1, y: 2}])",
+		"a custom Equatable":    "same?(Tag{name: \"a\"}, Tag{name: \"A\"})",
+		"a Hashable bound":      "key(Point{x: 1, y: 2}) == 0",
+		"a tuple of one":        "key((1, Point{x: 1, y: 2})) == 0",
+		"a container of one":    "key([Point{x: 1, y: 2}]) == 0",
+		"an Option of one":      "same?(Some(Point{x: 1, y: 2}), None)",
+		"an enum with no impls": "same?(Ordering.Less, Ordering.Less)",
 	} {
 		src := equalityBoundDecls + "fn f?() -> Bool\n    " + body + "\nend\n"
 		if got := equalityBoundErrors(src); len(got) != 0 {

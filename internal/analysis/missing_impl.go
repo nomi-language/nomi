@@ -611,6 +611,15 @@ func (c *checker) boundHelp(concrete Type, bound *InterfaceType) string {
 			return fmt.Sprintf("`%s` holds `%s`, and %s has no equality", name, part, noEqualityWhat(part))
 		}
 	}
+	if bound.Name == "Hashable" {
+		if part, unhashed := unhashedPart(concrete, c.ownEquality); unhashed {
+			why := fmt.Sprintf("`%s` has", name)
+			if part != resolveTypeVar(concrete) {
+				why = fmt.Sprintf("`%s` holds `%s`, which has", name, part)
+			}
+			return fmt.Sprintf("%s %s; %s", why, c.lacksHashable(part), c.writeHashableHelp(part))
+		}
+	}
 	if help, ok := c.structuralBoundHelp(concrete, bound); ok {
 		return help
 	}
@@ -1063,10 +1072,10 @@ const (
 //     value and what the position takes, as an `Html` template's slot says
 //     what its context shows.
 //
-// A type that holds a function, an Iter or a handle is the bound's own
-// error under Equatable and Hashable, whose help names what it holds.
+// A type no impl makes Equatable or Hashable (meetsByNoImpl) is the bound's
+// own error, whose help names what it holds.
 func (c *checker) boundsMissOf(concrete Type, bound *InterfaceType) boundsMiss {
-	if (bound.Name == "Equatable" || bound.Name == "Hashable") && c.holdsNoEqualityOutsideDeclaredTypes(concrete) {
+	if c.meetsByNoImpl(concrete, bound.Name) {
 		return missNotByBounds
 	}
 	return c.implBoundsMiss(concrete, bound, bound)
@@ -1153,7 +1162,7 @@ func (c *checker) unmetDemandMiss(t Type, bound, taken *InterfaceType) boundsMis
 		}
 		return missByAnotherBound
 	}
-	if (bound.Name == "Equatable" || bound.Name == "Hashable") && c.holdsNoEqualityOutsideDeclaredTypes(resolved) {
+	if c.meetsByNoImpl(resolved, bound.Name) {
 		if own {
 			return missAtOwnParts
 		}

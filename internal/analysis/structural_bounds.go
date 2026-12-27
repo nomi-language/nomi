@@ -145,13 +145,19 @@ func structuralConformance(t Type, iface *InterfaceType, part func(Type, *Interf
 // impls say: `List<(Int) -> Int>` is no more Equatable than `[inc] ==
 // [inc]` compiles, since std's `impl Equatable for List<T>` answers by its
 // shape (ImplAsksParts).
+//
+// Hashable asks one thing more: a type that writes its Equatable and no
+// Hashable has no hash that agrees with it, so neither it nor a value that
+// holds it meets the bound (unhashedPart). A derived Hashable is no such
+// hash, since it reads the type's shape and not what `equal?` compares.
 
 // structuralEqualityConformance answers whether t meets iface, std's
 // Equatable or Hashable, by its structural equality. decided is true and
 // implements false when t holds a part with no equality, at any depth
 // (noEqualityPartWith, where a declared type's own impl of Equatable
 // exempts its fields, and its type arguments too when the impl has a
-// body, as for `==`). decided is true when t is a declared struct, enum or
+// body, as for `==`), or, for Hashable, a part whose own Equatable has a
+// body and no Hashable beside it (unhashedPart). decided is true when t is a declared struct, enum or
 // distinct type with no impl of iface of its own (own, by declared type
 // and interface name). arg decides each type argument, so a type
 // parameter meets the bound only through its own bounds. Every other type
@@ -164,6 +170,11 @@ func structuralEqualityConformance(t Type, iface *InterfaceType, own func(t Type
 	ownEquatable := func(t Type) ownEquality { return own(t, "Equatable") }
 	if _, none := noEqualityPartWith(resolved, ownEquatable, map[Type]bool{}); none {
 		return false, true
+	}
+	if isStdInterfaceNamed(iface, "Hashable") {
+		if _, unhashed := unhashedPart(resolved, own); unhashed {
+			return false, true
+		}
 	}
 	var name string
 	var args []Type
