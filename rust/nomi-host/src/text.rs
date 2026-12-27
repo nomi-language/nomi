@@ -82,15 +82,19 @@ pub(crate) fn slice<'a>(s: &'a str, start: &Int, end: &Int) -> &'a str {
 
 /// `String.reverse`: the clusters in the opposite order.
 pub(crate) fn reverse(s: &str) -> String {
-    let mut end = s.len();
-    let mut out = String::with_capacity(end);
-    let clusters: Vec<&[u8]> = graphemes(s.as_bytes()).collect();
-    for cluster in clusters.into_iter().rev() {
-        let start = end - cluster.len();
-        out.push_str(&s[start..end]);
-        end = start;
-    }
-    out
+    clusters(s).into_iter().rev().collect()
+}
+
+/// The clusters of `s` in order.
+pub(crate) fn clusters(s: &str) -> Vec<&str> {
+    let mut start = 0;
+    let cut = |cluster: &[u8]| {
+        let end = start + cluster.len();
+        let text = &s[start..end];
+        start = end;
+        text
+    };
+    graphemes(s.as_bytes()).map(cut).collect()
 }
 
 /// A count that is a `NonNegativeInt`, which the type checker holds it to.

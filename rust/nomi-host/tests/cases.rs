@@ -5,6 +5,10 @@
 //! or the text of its fault. This test reads the file NOMI_HOST_CASES names
 //! and requires every case to agree. Without the variable it checks nothing
 //! and says so. `hostText` in the Go test says how a value is written.
+//!
+//! A Go String may hold what is not UTF-8 and one here may not, so where the
+//! Go function answers such a String the one here has to answer that it does
+//! not support it.
 
 use std::collections::BTreeMap;
 use std::fs::File;
@@ -12,10 +16,16 @@ use std::io::{BufRead, BufReader};
 
 use nomi_host::find;
 use nomi_num::{Decimal, Int};
-use nomi_rt::{Bytes, Halt, List, Record, RecordKind, Shared, Str, TypeDesc, Value, VariantDesc};
+use nomi_rt::{
+    hash_key, Bytes, Find, Halt, Layout, List, Map, Record, RecordKind, Shared, Step, Str,
+    TypeDesc, Value, VariantDesc,
+};
 
 /// The seed a Go test binary's hashes are of.
 const SEED: &str = nomi_text::hash::TEST_SEED;
+
+/// A String that is not UTF-8, as `hostText` writes it.
+const NOT_TEXT: &str = "s?";
 
 #[test]
 fn every_exported_case_agrees() {
@@ -28,7 +38,7 @@ fn every_exported_case_agrees() {
     let file = BufReader::new(File::open(&path).expect("the cases file"));
     let mut counts: BTreeMap<String, usize> = BTreeMap::new();
     let mut functions: BTreeMap<String, usize> = BTreeMap::new();
-    let mut failures = 0;
+    let (mut failures, mut refused) = (0, 0);
     for (number, line) in file.lines().enumerate() {
         let line = line.expect("a line of text");
         let case = Case::read(&line).unwrap_or_else(|| panic!("line {}: {line}", number + 1));
@@ -36,6 +46,10 @@ fn every_exported_case_agrees() {
         let args = args.unwrap_or_else(|| panic!("line {}: the arguments of {line}", number + 1));
         let host = find(&case.name).unwrap_or_else(|| panic!("no host function {}", case.name));
         let got = match host(&args) {
+            Err(Halt::Unsupported(_)) if case.want.iter().any(|w| w.contains(NOT_TEXT)) => {
+                refused += 1;
+                case.want.clone()
+            }
             Ok(value) => Ok(text(&value)),
             Err(Halt::Fault(fault)) => Err(fault.to_string()),
             Err(other) => Err(format!("{other:?}")),
@@ -68,6 +82,7 @@ fn every_exported_case_agrees() {
         total - failures,
         functions.len()
     );
+    println!("{refused} of them are of a String that is not UTF-8, which is refused");
     for (prefix, count) in &counts {
         println!("  {prefix}: {count}");
     }
@@ -112,6 +127,14 @@ fn string(rest: &mut &str) -> Option<String> {
             '"' => break,
             '\\' => match chars.next()? {
                 c @ ('"' | '\\') => out.push(c),
+                'n' => out.push('\n'),
+                'r' => out.push('\r'),
+                't' => out.push('\t'),
+                'u' => {
+                    let digits = chars.as_str().get(..4)?;
+                    out.push(char::from_u32(u32::from_str_radix(digits, 16).ok()?)?);
+                    chars.nth(3);
+                }
                 _ => return None,
             },
             c => out.push(c),
@@ -145,15 +168,38 @@ impl<'a> Reader<'a> {
         if kind == '[' {
             return Some(Value::List(List::onto(self.items(']')?, List::EMPTY)));
         }
+        if kind == '{' {
+            let entry = |reader: &mut Self| {
+                let key = reader.next()?;
+                reader.0 = reader.0.strip_prefix(':')?;
+                Some((key, reader.next()?))
+            };
+            return map(self.until_end('}', entry)?);
+        }
         if kind == 'r' {
             let name = self.until(&['(']);
             self.0 = self.0.strip_prefix('(')?;
-            return record(name, self.items(')')?);
+            let named = |reader: &mut Self| {
+                let end = reader
+                    .0
+                    .find(|c: char| c != '_' && !c.is_ascii_alphabetic());
+                let (name, rest) = reader.0.split_at(end?);
+                let field = rest.strip_prefix('=').map(|rest| (name, rest));
+                if let Some((_, rest)) = field {
+                    reader.0 = rest;
+                }
+                Some((field.map(|(name, _)| name.into()), reader.next()?))
+            };
+            let read: Vec<(Option<Str>, Value)> = self.until_end(')', named)?;
+            let (names, values): (Vec<_>, _) = read.into_iter().unzip();
+            let names: Option<Vec<Str>> = names.into_iter().collect();
+            return record(name, names.map(|fields| Layout { fields }), values);
         }
-        let word = self.until(&[',', ']', ')']);
+        let word = self.until(&[',', ':', ']', ')', '}']);
         Some(match kind {
             'i' => Value::Int(Int::parse(word)?),
             'f' => Value::Float(f64::from_bits(u64::from_str_radix(word, 16).ok()?)),
+            't' => Value::Bool(word.parse().ok()?),
             'y' => Value::Byte(word.parse().ok()?),
             'd' => {
                 let (mantissa, scale) = word.split_once('@')?;
@@ -167,6 +213,11 @@ impl<'a> Reader<'a> {
     }
 
     fn items(&mut self, end: char) -> Option<Vec<Value>> {
+        self.until_end(end, Self::next)
+    }
+
+    /// Reads each of what `end` closes.
+    fn until_end<T>(&mut self, end: char, item: impl Fn(&mut Self) -> Option<T>) -> Option<Vec<T>> {
         let mut items = Vec::new();
         loop {
             if let Some(rest) = self.0.strip_prefix(end) {
@@ -174,22 +225,40 @@ impl<'a> Reader<'a> {
                 return Some(items);
             }
             self.0 = self.0.strip_prefix(',').unwrap_or(self.0);
-            items.push(self.next()?);
+            items.push(item(self)?);
         }
     }
 }
 
-/// A Codepoint, or a variant that holds nothing.
-fn record(name: &str, fields: Vec<Value>) -> Option<Value> {
-    let none = Str::default;
-    if fields.is_empty() {
-        let (name, variant) = name.rsplit_once('.')?;
-        let variants = vec![VariantDesc::bare(variant.into())];
-        let desc = TypeDesc::enumeration(name.into(), none(), variants);
+/// A variant, a struct when its fields have names, or a distinct.
+fn record(name: &str, names: Option<Layout>, fields: Vec<Value>) -> Option<Value> {
+    let none = Str::default();
+    if let Some((name, variant)) = name.split_once('#') {
+        let variant = match fields[..] {
+            [] => VariantDesc::bare(variant.into()),
+            _ => VariantDesc::positional(variant.into(), false),
+        };
+        let desc = TypeDesc::enumeration(name.into(), none, vec![variant]);
         return Record::variant(Shared::new(desc), 0, fields).map(Value::from);
     }
-    let desc = TypeDesc::distinct(name.into(), none(), false);
+    let desc = match names {
+        Some(layout) => TypeDesc::structure(name.into(), none, layout),
+        None => TypeDesc::distinct(name.into(), none, false),
+    };
     Record::new(Shared::new(desc), fields).map(Value::from)
+}
+
+/// A Map whose keys are Strings, which no impl takes part in.
+fn map(entries: Vec<(Value, Value)>) -> Option<Value> {
+    let mut map = Map::default();
+    for (key, value) in entries {
+        let mut find = Find::new(*hash_key(), map, key);
+        match find.step(&(), None).ok()? {
+            Step::Done(found) => map = find.put(found, value),
+            Step::Call(never, _) => match never {},
+        }
+    }
+    Some(Value::Map(map))
 }
 
 fn octets(word: &str) -> Option<Vec<u8>> {
@@ -212,13 +281,23 @@ fn text(value: &Value) -> String {
             let items: Vec<String> = items.iter().map(text).collect();
             format!("[{}]", items.join(","))
         }
+        Value::Map(map) => {
+            let entry = |(k, v): (&Value, &Value)| format!("{}:{}", text(k), text(v));
+            let entries: Vec<String> = map.iter().map(entry).collect();
+            format!("{{{}}}", entries.join(","))
+        }
         Value::Record(record) => {
             let mut name = record.desc().name.to_string();
             if record.desc().kind == RecordKind::Enum {
-                name.push('.');
+                name.push('#');
                 name.push_str(record.variant_desc().map_or("", |v| &v.name));
             }
-            let fields: Vec<String> = record.fields().iter().map(text).collect();
+            let mut fields: Vec<String> = record.fields().iter().map(text).collect();
+            if record.desc().kind == RecordKind::Struct {
+                for (field, name) in fields.iter_mut().zip(&record.desc().layout.fields) {
+                    *field = format!("{}={field}", &**name);
+                }
+            }
             format!("r{name}({})", fields.join(","))
         }
         other => format!("{other:?}"),
