@@ -9,3 +9,15 @@ version = "0.0.0"
 [[package]]
 name = "nomi-num"
 version = "0.0.0"
+
+[[package]]
+name = "nomi-rt"
+version = "0.0.0"
+
+[[package]]
+name = "nomi-text"
+version = "0.0.0"
+
+[[package]]
+name = "nomi-vm"
+version = "0.0.0"

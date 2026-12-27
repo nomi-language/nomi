@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["nomi-image", "nomi-num"]
+members = ["nomi-image", "nomi-num", "nomi-text", "nomi-rt", "nomi-vm"]
 
 [workspace.package]
 edition = "2021"
