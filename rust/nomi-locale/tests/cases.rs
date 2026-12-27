@@ -1,7 +1,7 @@
 //! Every function answers what the Go host function of its name does.
 //!
 //! `NOMI_LOCALE_CASES` names a file `TestLocaleExport`
-//! (internal/stdlocale/localeexport_test.go) wrote: one JSON object to a line,
+//! (internal/stdlocale) wrote: one JSON object to a line,
 //! a call's arguments and the Go function's answer. Without the variable the
 //! test checks nothing and says so.
 
@@ -210,6 +210,22 @@ const CHECKS: &[(&str, Check)] = &[
     }),
     ("locale.locale_script", |c| {
         c.same(locale_script(&c.text(0)).into_iter().collect(), texts)
+    }),
+    ("collation.collator_compare_raw", |c| {
+        let [spec, a, b] = [0, 1, 2].map(|i| c.text(i));
+        c.same(collator_compare_raw(c.data(), &spec, &a, &b), Json::int)
+    }),
+    ("collation.collator_inspect_raw", |c| {
+        c.same(collator_inspect_raw(&c.text(0)), text)
+    }),
+    ("collation.collator_new_raw", |c| {
+        let (strength, case_first) = (c.args[1].int(), c.args[3].int());
+        let got = collator_new_raw(&c.text(0), strength, c.flag(2), case_first, c.flag(4));
+        c.same(got, text)
+    }),
+    ("collation.collator_sort_key_raw", |c| {
+        let got = collator_sort_key_raw(c.data(), &c.text(0), &c.text(1));
+        c.same(got, Json::bytes)
     }),
     ("money/format.money_format_raw", |c| {
         let (digits, iso, display) = (c.number(3), c.flag(4), c.args[5].int());

@@ -33,6 +33,7 @@ func (x *localeExport) formatPrograms() {
 	x.program("full", cldrfull.Bundle(nil, cldrdata.AllParts, nil))
 	x.program("source", cldrfull.Select(cldrdata.Selection{Locales: few, Parts: cldrdata.AllParts, Source: "de"}))
 	x.program("skeletons", cldrfull.Bundle(few, cldrdata.AllParts&^cldrdata.PartSkeletons, skeletons))
+	x.program("east", cldrfull.Bundle([]string{"zh", "zh-Hant", "ja", "ko"}, cldrdata.AllParts, nil))
 	x.program("web source", cldrfull.Select(cldrdata.Selection{Locales: few, Embedded: []string{"hi"}, Parts: cldrdata.AllParts, Source: "hi"}))
 }
 
@@ -59,6 +60,7 @@ func (x *localeExport) formats() {
 		s.lists(false)
 		s.lengths(false)
 		s.dates(false)
+		s.order(false)
 	}
 	for _, data := range []string{"full", "source", "web source", "skeletons", "formats", "browser", "empty"} {
 		for _, locale := range broadLocales {
@@ -72,8 +74,10 @@ func (x *localeExport) formats() {
 			s.lists(true)
 			s.lengths(true)
 			s.dates(true)
+			s.order(true)
 		}
 	}
+	x.orders()
 }
 
 // answer is what f answers, or the text of the fault it ends in.
@@ -533,5 +537,99 @@ func (s site) dates(broad bool) {
 	for _, text := range timeTexts {
 		readTime(text, "-/"+pick(x, styles))
 		readTime(text, "-/short")
+	}
+}
+
+// orderedPieces are the pieces of the texts the collators compare: letters
+// that a locale moves or contracts, with marks and without, each case, the
+// scripts, Han ideographs of each block, digits, what is ignored, and code
+// points with no weight of their own.
+var orderedPieces = strings.Fields("a A b B c C ch Ch CH cs ccs d dz dž đ ð e E é É ê è f ff g gy h i I ı İ j k l ll Ll L·l lj m n N ng nj ny o O ö Ö œ ø q r rr s S sz ß ẞ t th u U ü v w x y Y z Z ž Ž å Å aa Aa AA æ Æ ä Ä ą č ć ç ñ Ñ š ş ș ő ű þ ə ʻ oʻ " +
+	"а А б в г ґ е ё Ё ж и й і ї о ө у ў ы я α ά Α β ω ა ბ ա և א ב בּ ا آ أ إ ة ي ی ى ک ك ھ ہ ه پ چ گ क ख क्ष त्र ज्ञ क़ ड़ ং ৎ க் க ක ก ข เก แข โค ກ ເກ က ကျ က္ ខ្ ཀ ሀ 가 각 힣 ᄀ ᅡ ᆨ 가 が か ガ カ ｶ ゝ カー ー ㌀ ㎏ " +
+	"一 丁 中 文 阿 啊 重 庆 𠀀 㐀 﨎 豈 龦 鿿 𪜀 ㄅ ㄆ ꀀ 𐐀 Ꭰꭰᏸ ̀ ́ ̈ ̧ ̨ ̣ ̛ ་ ྲ ཱི ྀ ः ् 0 1 2 9 10 010 00 100 ٣ ٣٤ १० ² ½ Ⅷ " +
+	"- _ , . ; : ! ? ' \" ( ) [ ] / & # % + < = > | ~ $ € £ ¤ © ™ … — \u00ad \u200d \u2060 \u0378 \U000e0001 \ue000 \ufffd \uffff \ufffe 😀 👩‍💻")
+
+// ordered is a text of a few pieces, half the time one near another text.
+func (x *localeExport) ordered(near string) string {
+	pieces := append([]string{" ", "\t", "\u00a0", ""}, orderedPieces...)
+	switch x.rnd.Intn(6) {
+	case 0:
+		return strings.ToUpper(near)
+	case 1:
+		return near + pick(x, pieces)
+	case 2:
+		rs := []rune(near)
+		at := x.rnd.Intn(len(rs) + 1)
+		return string(rs[:at]) + pick(x, pieces) + string(rs[at:])
+	}
+	var b strings.Builder
+	for range 1 + x.rnd.Intn(5) {
+		b.WriteString(pick(x, pieces))
+	}
+	return b.String()
+}
+
+// order writes the cases of a locale's collators.
+func (s site) order(broad bool) {
+	collator := func(strength int64, numeric bool, caseFirst int64, ignorePunctuation bool) string {
+		spec := stdformat.HostCollatorNew(s.locale, strength, numeric, caseFirst, ignorePunctuation)
+		s.localeExport.write("collation.collator_new_raw", "", spec, s.locale, strength, numeric, caseFirst, ignorePunctuation)
+		return spec
+	}
+	texts := func(spec, a, b string) {
+		s.write("collation.collator_compare_raw", stdformat.HostCollatorCompare(s.fr, spec, a, b), spec, a, b)
+		s.write("collation.collator_sort_key_raw", stdformat.HostCollatorSortKey(s.fr, spec, a), spec, a)
+	}
+	// A locale's own words are the names of its months.
+	month := func() string {
+		m := s.randomMoment(aDate)
+		return stdformat.HostFormatCivilFields(s.fr, s.locale, m.year, m.fields, "LLLL")
+	}
+	spec, rounds := collator(3, false, 1, false), 3
+	if broad {
+		rounds = 40
+	}
+	for range rounds {
+		a := s.ordered("")
+		texts(spec, a, s.ordered(a))
+		texts(spec, month(), month())
+	}
+	if !broad {
+		return
+	}
+	for range 25 {
+		spec := collator(1+s.rnd.Int63n(5), s.rnd.Intn(2) == 0, 1+s.rnd.Int63n(4), s.rnd.Intn(2) == 0)
+		s.localeExport.write("collation.collator_inspect_raw", "", stdformat.HostCollatorInspect(spec), spec)
+		for range 3 {
+			a := s.ordered("")
+			texts(spec, a, s.ordered(a))
+		}
+	}
+}
+
+// orders writes the cases of the collations a tag names, and of the texts
+// that take the longest ways through a collator.
+func (x *localeExport) orders() {
+	for _, tag := range strings.Fields("zh zh-Hant zh-HK ja ko yue zh-u-co-stroke zh-u-co-zhuyin zh-u-co-unihan zh-u-co-gb2312 zh-u-co-pinyin zh-Hant-u-co-pinyin ja-u-co-unihan ko-u-co-search ko-u-co-searchjl " +
+		"de-u-co-phonebk de-u-co-search de-AT-u-co-phonebk es-u-co-trad sv-u-co-trad fi-u-co-trad si-u-co-dict sv-u-co-eor en-u-co-emoji en-u-co-xxxx en-u-co-default en-u-co-standard de-u-co " +
+		"en-u-ks-level1 en-u-ks-level2 en-u-ks-level3 en-u-ks-level4 en-u-ks-identic en-u-ks-x en-u-kn en-u-kn-true en-u-kn-false en-u-kn-yes da-u-kf-lower da-u-kf-upper da-u-kf-false en-u-kf-upper " +
+		"th-u-ka-noignore en-u-ka-shifted fr-CA-u-ks-level2-kn-ka-shifted de-u-co-phonebk-kf-upper-kn da mt fr-CA hr sr hi ar he el") {
+		for _, data := range []string{"full", "east"} {
+			x.at(data, tag).order(true)
+		}
+	}
+	long := []string{"", "a" + strings.Repeat("\u0300", 40), "a" + strings.Repeat("\u0301\u0323", 20) + "b", strings.Repeat("\u0308", 31), strings.Repeat("\u0301", 30) + "é", "é" + strings.Repeat("\u0327", 29) + "\u0344x",
+		strings.Repeat("7", 300), strings.Repeat("0", 300) + "7", "x" + strings.Repeat("12", 254) + "y", "\u0fb2\u0f71\u0f80", "\u0fb2\u0334\u0f71\u0f80", "a\u0327\u030a", "a\u0301\u030a", "a\u0323\u030a\u0301", "c\u0327h", "c\u200dh", "\uac00\u0300\u11a8"}
+	for _, tag := range []string{"en", "en-u-kn", "da", "sk", "vi-u-ks-identic", "fr-CA"} {
+		s := x.at("full", tag)
+		spec := stdformat.HostCollatorNew(tag, 3, false, 1, false)
+		for _, a := range long {
+			s.write("collation.collator_sort_key_raw", stdformat.HostCollatorSortKey(s.fr, spec, a), spec, a)
+			b := pick(x, long)
+			s.write("collation.collator_compare_raw", stdformat.HostCollatorCompare(s.fr, spec, a, b), spec, a, b)
+		}
+	}
+	for _, spec := range []string{"", "en", "en;1", "en;x;true;y;true", "en;9;True;9;1"} {
+		x.write("collation.collator_inspect_raw", "", stdformat.HostCollatorInspect(spec), spec)
 	}
 }

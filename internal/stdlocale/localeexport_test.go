@@ -135,6 +135,8 @@ func encoded(v any) any {
 			return [][]byte{}
 		}
 		return [][]byte{[]byte(*v)}
+	case rt.Bytes:
+		return []byte(v)
 	case rt.Int:
 		return []byte(v.String())
 	case float64:

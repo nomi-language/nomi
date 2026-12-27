@@ -1,8 +1,10 @@
-//! Nomi locales: what std's locale functions answer about a tag, and what
-//! std's currency functions answer about a code.
+//! Nomi locales: what std's locale functions answer about a tag, what its
+//! currency functions answer about a code, and how a locale writes, reads and
+//! orders values: numbers, money, plural categories, lists, dates, lengths of
+//! time and text.
 //!
-//! Each function of `locale` and `currency` here is the host function of its
-//! name, over plain data: a tag is a `&str`. Tags follow
+//! Each public function is the host function of its name, over plain data: a
+//! tag is a `&str`. An `Err` that is a `String` is a fault's text. Tags follow
 //! golang.org/x/text/language, which the Go functions call
 //! (internal/stdlocale). [`scan`] and [`tag`] port its parser and its
 //! canonical form, [`likely`] its likely subtags and [`matcher`] its language
@@ -10,8 +12,11 @@
 //! for an unusual tag depends on both. `tables` is generated from its source.
 //!
 //! What depends on the program comes from the CLDR bundle its image carries
-//! ([`Data`]): the locales it lists, the parent locales and the currencies.
-//! No table here repeats them.
+//! ([`Data`]): the locales it lists, the parent locales, the currencies, and
+//! each locale's records. No table here repeats them. A record is the first
+//! one found along a locale's fallback chain (`data::Records`). `pattern` and
+//! `skeleton` read the patterns that records hold, and `collation` the tables
+//! that `collator` orders text by.
 //!
 //! The answers differ from the Go functions' in one case. x/text sorts the
 //! attributes of a `-u-` extension by their first three letters, and
@@ -20,6 +25,7 @@
 //! order.
 
 mod calendar;
+mod collation;
 mod collator;
 mod currency;
 mod data;
@@ -29,6 +35,7 @@ mod list;
 mod locale;
 mod matcher;
 mod money;
+mod nfd;
 mod number;
 mod pattern;
 mod plural;
@@ -40,6 +47,9 @@ mod tables;
 mod tag;
 
 pub use calendar::{civil_format_fields, civil_format_style, Civil};
+pub use collator::{
+    collator_compare_raw, collator_inspect_raw, collator_new_raw, collator_sort_key_raw,
+};
 pub use currency::{currency_check, currency_digits_of};
 pub use data::Data;
 pub use dateparse::{date_parse_style, time_parse_style};
