@@ -7,6 +7,7 @@ use std::cmp::Ordering;
 use nomi_rt::{hash_key, rank, Elements, Find, Found, Halt, Hashing, Map, Prelude, Step, Value};
 
 use crate::compare::Comparing;
+use crate::control::Outcome;
 use crate::function::ask;
 use crate::native::{Answer, Cx, Native, Next};
 
@@ -41,7 +42,8 @@ impl<F: FnOnce(&Prelude, Find, Found) -> Value> Native for Seek<F> {
 pub(crate) struct Puts {
     into: Map,
     entries: std::vec::IntoIter<(Value, Value)>,
-    /// Answers the key to put for each entry's own, where there is one.
+    /// Answers the key to put for each entry's own, where there is one. Its
+    /// `continue` leaves the entry out and its `break` those after it.
     renamed: Option<Value>,
     /// The value of the entry whose key that function was asked for.
     asked: Option<Value>,
@@ -89,7 +91,16 @@ impl Native for Puts {
                 }
             }
             let (key, value) = match (self.asked.take(), answer.take()) {
-                (Some(value), Some(key)) => (key, value),
+                (Some(value), Some(answer)) => {
+                    let Outcome { value: key, stop } = Outcome::of(answer);
+                    if stop {
+                        self.entries = Vec::new().into_iter();
+                    }
+                    match key {
+                        Some(key) => (key, value),
+                        None => continue,
+                    }
+                }
                 _ => match (self.entries.next(), &self.renamed) {
                     (Some((key, value)), Some(function)) => {
                         self.asked = Some(value);
@@ -171,10 +182,15 @@ impl Native for Sift {
     }
 }
 
-/// `Map.map_values`: the function's answer for each value.
+/// `Map.map_values`: the function's answer for each value. Its `continue`
+/// leaves the entry out and its `break` those after it.
 pub(crate) struct MapValues {
     map: Map,
     function: Value,
+    /// How many entries it has asked about.
+    asked: usize,
+    /// The positions of the entries it answered for, and the answers.
+    kept: Vec<usize>,
     values: Vec<Value>,
 }
 
@@ -183,6 +199,8 @@ impl MapValues {
         MapValues {
             map,
             function,
+            asked: 0,
+            kept: Vec::new(),
             values: Vec::new(),
         }
     }
@@ -190,14 +208,27 @@ impl MapValues {
 
 impl Native for MapValues {
     fn resume(&mut self, _: &mut Cx<'_>, answer: Option<Value>) -> Result<Next, Halt> {
-        self.values.extend(answer);
-        match self.map.entry(self.values.len()) {
-            Some((_, value)) => ask(&self.function, vec![value.clone()]),
-            None => {
-                let values = std::mem::take(&mut self.values);
-                Ok(Step::Done(Value::Map(self.map.with_values(values))))
+        let mut next = self.asked;
+        if let Some(Outcome { value, stop }) = answer.map(Outcome::of) {
+            if let Some(value) = value {
+                self.kept.push(self.asked);
+                self.values.push(value);
             }
+            next = match stop {
+                true => self.map.len(),
+                false => self.asked + 1,
+            };
         }
+        self.asked = next;
+        if let Some((_, value)) = self.map.entry(next) {
+            return ask(&self.function, vec![value.clone()]);
+        }
+        let values = std::mem::take(&mut self.values);
+        if values.len() < self.map.len() {
+            let mut kept = self.kept.iter().peekable();
+            self.map = self.map.filter(|at| kept.next_if(|&&k| k == at).is_some());
+        }
+        Ok(Step::Done(Value::Map(self.map.with_values(values))))
     }
 }
 

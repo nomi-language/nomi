@@ -5,10 +5,14 @@
 //! on the frame stack, runs the function above it in the same loop, and
 //! resumes the operation with the function's answer. So an impl that renders
 //! a value whose impl renders another nests in the machine's own data.
+//!
+//! An operation that drives a walk asks for it as it asks for a function. The
+//! walk answers when it is over, and until then gives the operation each
+//! element with its own frames ([`Native::element`]).
 
 use nomi_rt::{Fault, Halt, Record, Shared, Step, Str, Value};
 
-use crate::frame::Deferred;
+use crate::frame::{Deferred, Paused, WalkId};
 use crate::once::Binding;
 use crate::output::Output;
 use crate::program::Program;
@@ -29,6 +33,17 @@ pub(crate) trait Native {
     fn fail(&mut self, _cx: &mut Cx<'_>, fault: Fault) -> Result<Next, Halt> {
         Err(Halt::Fault(fault))
     }
+
+    /// Takes an element from the walk it waits for. The walk goes on when the
+    /// operation asks for it with True, and ends when it asks with False.
+    fn element(&mut self, _: &mut Cx<'_>, _: Paused, _: Value) -> Result<Next, Halt> {
+        Err(Halt::malformed("an element that nothing walks for"))
+    }
+
+    /// Gives up the walks it holds, when it is never to go on.
+    fn paused(&mut self) -> Vec<Paused> {
+        Vec::new()
+    }
 }
 
 /// What native code reaches of a run: everything but the frame stack.
@@ -43,6 +58,8 @@ pub(crate) struct Cx<'p> {
     pub(crate) boot_cleanup: Vec<Deferred>,
     /// The embedded files the run has named, each by its handle.
     pub(crate) embedded: Vec<EmbeddedFile>,
+    /// How many walks have started.
+    pub(crate) walks: WalkId,
 }
 
 /// One file of an `embed`, as the program was compiled with it.

@@ -9,6 +9,7 @@ use nomi_num::{Decimal, Int};
 use crate::desc::{Layout, RecordKind, TypeDesc, VariantDesc, VariantShape};
 use crate::list::List;
 use crate::map::Map;
+use crate::seq::Seq;
 use crate::vector::Vector;
 use crate::Shared;
 
@@ -30,6 +31,11 @@ pub enum Value {
     /// A std Set and a std Range are records too ([`crate::Prelude`]).
     Record(Shared<Record>),
     Function(Shared<Function>),
+    /// An `Iter<T>` whose elements are made when something asks for them.
+    Seq(Shared<Seq>),
+    /// What a callback that ended early answered. Only the iteration that
+    /// calls one reads it.
+    Signal(Signal),
     /// A host's value of the type named here, which a program holds and
     /// cannot look into.
     Handle(Str),
@@ -95,11 +101,36 @@ impl Deref for Bytes {
     }
 }
 
+/// How a callback of an iteration ended early.
+#[derive(Clone)]
+pub enum Signal {
+    /// `continue`: it has no answer for this element.
+    Skip,
+    /// `break`: no answer, and no element after this one.
+    Stop,
+    /// `break v`: this answer, and no element after this one.
+    StopWith(Shared<Value>),
+}
+
+/// What a function value runs, by the engine's own names.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Body {
+    Func(u32),
+    /// It is the `yield` of one walk: it gives its argument to whatever
+    /// drives the walk.
+    Yield(u64),
+}
+
+impl Default for Body {
+    fn default() -> Body {
+        Body::Func(0)
+    }
+}
+
 /// A function value. Only the engine that made one can call it.
 #[derive(Default)]
 pub struct Function {
-    /// The engine's own name for the body.
-    pub body: u32,
+    pub body: Body,
     /// How many arguments a call gives it.
     pub arity: usize,
     /// The body takes the function value itself after its arguments. The
@@ -292,6 +323,8 @@ impl Value {
             Value::Vector(_) => "Vector",
             Value::Map(_) => "Map",
             Value::Function(_) => "function",
+            Value::Seq(_) => "sequence",
+            Value::Signal(_) => "control signal",
             Value::Handle(_) => "handle",
             Value::Record(r) => match r.desc.kind {
                 RecordKind::Struct => "struct",
@@ -312,6 +345,7 @@ impl Value {
             Value::Map(m) => m.is_last_holder(),
             Value::Record(r) => Shared::strong_count(r) == 1 && !r.fields.is_empty(),
             Value::Function(f) => Shared::strong_count(f) == 1 && f.holds_values(),
+            Value::Seq(s) => Shared::strong_count(s) == 1,
             _ => false,
         }
     }
@@ -355,6 +389,11 @@ pub(crate) fn release(mut pending: Vec<Value>) {
             Value::Function(f) => {
                 if let Some(mut f) = Shared::into_inner(f) {
                     pending.append(&mut f.take_values());
+                }
+            }
+            Value::Seq(s) => {
+                if let Some(mut s) = Shared::into_inner(s) {
+                    pending.append(&mut s.operands);
                 }
             }
             _ => {}

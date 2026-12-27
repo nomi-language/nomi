@@ -67,6 +67,8 @@ pub(crate) enum Link {
     AppField(Str),
     /// Replaces it.
     Replace(Str),
+    /// Saves the app fields, or goes back to the ones saved.
+    Saved,
     Embedded(EmbeddedFile),
     /// The run stops here.
     Stop(Halt),
@@ -122,7 +124,7 @@ fn link(
         Instr::Defer(defer) => Link::Defer(target(program, &defer.call)?),
         Instr::Store(store) => match store.kind {
             StoreKind::AppField => Link::Replace(app_field(program, store.sym)),
-            StoreKind::Scope => return Err(Halt::unsupported("store Scope")),
+            StoreKind::Scope => Link::Saved,
         },
         Instr::Render(render) => rendering(program, func, render)?,
         Instr::Ref(r) => reference(program, func, r)?,
@@ -139,13 +141,13 @@ fn link(
         | Instr::Slot(_)
         | Instr::Copy(_)
         | Instr::Try(_)
+        | Instr::Iter(_)
+        | Instr::CtlRead(_)
         | Instr::Todo(_)
         | Instr::Unreachable(_) => Link::Plain,
-        Instr::Assert(_)
-        | Instr::Record(_)
-        | Instr::Iter(_)
-        | Instr::Subtests(_)
-        | Instr::CtlRead(_) => return Err(Halt::unsupported(format!("instr {}", instr.kind()))),
+        Instr::Assert(_) | Instr::Record(_) | Instr::Subtests(_) => {
+            return Err(Halt::unsupported(format!("instr {}", instr.kind())));
+        }
     })
 }
 
@@ -248,8 +250,7 @@ fn reference(program: &Program, func: &Func, r: &Ref) -> Result<Link, Halt> {
             })
         }
         RefKind::AppField => Ok(Link::AppField(app_field(program, r.sym))),
-        RefKind::TypeWitness | RefKind::Scope => {
-            Err(Halt::unsupported(format!("ref {:?}", r.kind)))
-        }
+        RefKind::Scope => Ok(Link::Saved),
+        RefKind::TypeWitness => Err(Halt::unsupported(format!("ref {:?}", r.kind))),
     }
 }

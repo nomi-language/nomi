@@ -34,8 +34,50 @@ impl Range {
         self.stop.is_some() && self.inclusive
     }
 
+    /// The Ints from `start` on.
+    pub(crate) fn from(start: Value) -> Range {
+        Range {
+            start,
+            stop: None,
+            inclusive: false,
+        }
+    }
+
+    /// How many elements a range over Codepoint has, which are the scalar
+    /// values between its ends (rt/codepointrange.go).
+    pub(crate) fn codepoints(&self) -> Option<Int> {
+        let (start, stop) = (codepoint(&self.start)?, codepoint(self.stop.as_ref()?)?);
+        if start > stop {
+            return Some(Int::ZERO);
+        }
+        let surrogates = match start < 0xD800 && stop >= 0xE000 {
+            true => 0x800,
+            false => 0,
+        };
+        Some(self.with_stop((stop - start - surrogates).into()))
+    }
+
+    /// How many elements a range over Int has.
+    pub(crate) fn ints(&self) -> Option<Int> {
+        let (Value::Int(start), Some(Value::Int(stop))) = (&self.start, &self.stop) else {
+            return None;
+        };
+        if start > stop {
+            return Some(Int::ZERO);
+        }
+        Some(self.with_stop(stop - start))
+    }
+
+    /// The count of a range whose ends are `distance` steps apart.
+    fn with_stop(&self, distance: Int) -> Int {
+        match self.inclusive {
+            true => &distance + &Int::ONE,
+            false => distance,
+        }
+    }
+
     /// Whether a value that stands so to the end is inside.
-    fn before_stop(&self, order: Ordering) -> bool {
+    pub(crate) fn before_stop(&self, order: Ordering) -> bool {
         order.is_lt() || self.inclusive && order.is_eq()
     }
 
@@ -57,8 +99,16 @@ impl Range {
     }
 }
 
+/// The scalar value of a Codepoint.
+pub(crate) fn codepoint(value: &Value) -> Option<i64> {
+    match value.as_record()?.fields() {
+        [Value::Int(code)] => code.as_i64(),
+        _ => None,
+    }
+}
+
 /// What an Option holds, or `None` for a value that is no Option.
-fn option(value: &Value) -> Option<Option<Value>> {
+pub(crate) fn option(value: &Value) -> Option<Option<Value>> {
     let record = value.as_variant()?;
     match record.variant_of(OPTION)? {
         "Some" => Some(Some(whole_payload(record)?)),
@@ -126,8 +176,7 @@ impl Native for Count {
             }
             Some(answer) => match option(&answer) {
                 Some(None) => None,
-                Some(Some(Value::Int(n))) if self.range.inclusive => Some(&n + &Int::ONE),
-                Some(Some(Value::Int(n))) => Some(n),
+                Some(Some(Value::Int(n))) => Some(self.range.with_stop(n)),
                 _ => {
                     let what = format!("a range's distance answered {answer:?}");
                     return Err(Halt::malformed(what));
@@ -135,6 +184,225 @@ impl Native for Count {
             },
         };
         Ok(Step::Done(prelude.option(count.map(Value::Int))))
+    }
+}
+
+/// What a walk along a range comes to.
+pub(crate) enum Along {
+    /// This function answers these arguments first.
+    Ask(Value, Vec<Value>),
+    Element(Value),
+    /// The last element there is.
+    Last(Value),
+    Over,
+}
+
+/// The walk from a range's start to its end by its element's `next`.
+pub(crate) struct Walk {
+    /// What is left of the range.
+    range: Range,
+    compare: Value,
+    next: Value,
+    /// The element is inside the range.
+    inside: bool,
+}
+
+impl Walk {
+    pub(crate) fn new(range: Range, compare: Value, next: Value) -> Walk {
+        Walk {
+            range,
+            compare,
+            next,
+            inside: false,
+        }
+    }
+
+    /// Goes on to the next element. `answer` is what the function it asked
+    /// for answered. The element after is asked for before the element is
+    /// given.
+    pub(crate) fn step(&mut self, answer: Option<Value>) -> Result<Along, Halt> {
+        let current = self.range.start.clone();
+        let next = |walk: &Walk| Ok(Along::Ask(walk.next.clone(), vec![current.clone()]));
+        let Some(answer) = answer else {
+            self.inside = self.range.stop.is_none();
+            return match &self.range.stop {
+                Some(stop) => {
+                    let ends = vec![current, stop.clone()];
+                    Ok(Along::Ask(self.compare.clone(), ends))
+                }
+                None => next(self),
+            };
+        };
+        if !self.inside {
+            self.inside = self.range.before_stop(ordering(&answer)?);
+            return match self.inside {
+                true => next(self),
+                false => Ok(Along::Over),
+            };
+        }
+        Ok(match successor(&answer)? {
+            Some(after) => {
+                self.range.start = after;
+                Along::Element(current)
+            }
+            None => Along::Last(current),
+        })
+    }
+}
+
+/// What a function that goes from an element to the next answered, which is
+/// `None` after the last there can be.
+fn successor(answer: &Value) -> Result<Option<Value>, Halt> {
+    let wrong = || Halt::malformed(format!("a range's successor answered {answer:?}"));
+    option(answer).ok_or_else(wrong)
+}
+
+/// The walk of `Range.step_by`, which goes the way its first step goes.
+pub(crate) struct Steps {
+    range: Range,
+    by: Value,
+    compare: Value,
+    step: Value,
+    /// It goes down. `None` before the first step has said.
+    down: Option<bool>,
+    /// The element after the current one, or its absence, once the step has
+    /// answered.
+    after: Option<Option<Value>>,
+    asked: Asked,
+}
+
+/// What [`Steps`] waits for.
+#[derive(Clone, Copy)]
+enum Asked {
+    Nothing,
+    /// How the first step moves.
+    Way,
+    /// How the element stands to the end.
+    End,
+    Step,
+    /// Whether the step moves.
+    Moves,
+}
+
+impl Steps {
+    pub(crate) fn new(range: Range, by: Value, compare: Value, step: Value) -> Steps {
+        Steps {
+            range,
+            by,
+            compare,
+            step,
+            down: None,
+            after: None,
+            asked: Asked::Nothing,
+        }
+    }
+
+    fn compare(&mut self, asked: Asked, other: Value, first: bool) -> Along {
+        self.asked = asked;
+        let current = self.range.start.clone();
+        let ends = match first {
+            true => vec![current, other],
+            false => vec![other, current],
+        };
+        Along::Ask(self.compare.clone(), ends)
+    }
+
+    fn take_step(&mut self) -> Along {
+        self.asked = Asked::Step;
+        let current = self.range.start.clone();
+        Along::Ask(self.step.clone(), vec![current, self.by.clone()])
+    }
+
+    /// Goes on to the next element, as [`Walk::step`] does.
+    pub(crate) fn step(&mut self, answer: Option<Value>) -> Result<Along, Halt> {
+        let Some(answer) = answer else {
+            return Ok(match self.down {
+                None => self.take_step(),
+                Some(_) => self.end(),
+            });
+        };
+        Ok(match self.asked {
+            Asked::Nothing => return Err(Halt::malformed("an answer no step waits for")),
+            Asked::Step => {
+                let after = successor(&answer)?;
+                self.after = Some(after.clone());
+                match (after, self.down) {
+                    (Some(after), None) => self.compare(Asked::Way, after, false),
+                    (None, None) => {
+                        self.down = Some(false);
+                        self.end()
+                    }
+                    (_, Some(_)) => self.stepped(),
+                }
+            }
+            Asked::Way => {
+                self.down = Some(ordering(&answer)?.is_lt());
+                self.end()
+            }
+            Asked::End => {
+                let order = ordering(&answer)?;
+                let order = match self.down {
+                    Some(true) => order.reverse(),
+                    _ => order,
+                };
+                match self.range.before_stop(order) {
+                    true => self.stepped(),
+                    false => Along::Over,
+                }
+            }
+            Asked::Moves if ordering(&answer)?.is_eq() => Along::Over,
+            Asked::Moves => match self.after.take().flatten() {
+                Some(after) => Along::Element(std::mem::replace(&mut self.range.start, after)),
+                None => Along::Over,
+            },
+        })
+    }
+
+    /// Asks how the element stands to the end, where there is one.
+    fn end(&mut self) -> Along {
+        match self.range.stop.clone() {
+            Some(stop) => self.compare(Asked::End, stop, true),
+            None => self.stepped(),
+        }
+    }
+
+    /// Takes the step from an element that is inside the range, once.
+    fn stepped(&mut self) -> Along {
+        match self.after.clone() {
+            None => self.take_step(),
+            Some(None) => Along::Last(self.range.start.clone()),
+            Some(Some(after)) => self.compare(Asked::Moves, after, false),
+        }
+    }
+}
+
+/// Whether one step from `start` moves, so that steps without an end never
+/// end.
+pub(crate) struct Moves {
+    pub(crate) start: Value,
+    pub(crate) by: Value,
+    pub(crate) compare: Value,
+    pub(crate) step: Value,
+    /// The step has answered.
+    pub(crate) stepped: bool,
+}
+
+impl Native for Moves {
+    fn resume(&mut self, _: &mut Cx<'_>, answer: Option<Value>) -> Result<Next, Halt> {
+        let Some(answer) = answer else {
+            return ask(&self.step, vec![self.start.clone(), self.by.clone()]);
+        };
+        let moves = match self.stepped {
+            true => !ordering(&answer)?.is_eq(),
+            false => match successor(&answer)? {
+                Some(after) => {
+                    self.stepped = true;
+                    return ask(&self.compare, vec![after, self.start.clone()]);
+                }
+                None => false,
+            },
+        };
+        Ok(Step::Done(Value::Bool(moves)))
     }
 }
 

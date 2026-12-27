@@ -6,7 +6,9 @@
 //! was made, and a test can replace one for the rest of a function.
 
 use nomi_image::FuncId;
-use nomi_rt::{Halt, Record, Shared, Value};
+use nomi_rt::{Fault, Halt, Record, Shared, Value};
+
+use crate::frame::{Paused, WalkId};
 
 /// What a call has of the app fields.
 #[derive(Clone)]
@@ -56,6 +58,25 @@ impl Scope {
         Ok(())
     }
 
+    /// The app fields as a value, which [`Scope::restore`] takes.
+    pub(crate) fn save(&self) -> Value {
+        self.app.clone().map_or(Value::Unit, Value::Record)
+    }
+
+    /// Goes back to the app fields that were saved.
+    pub(crate) fn restore(&mut self, saved: &Value) -> Result<(), Halt> {
+        self.app = match saved {
+            Value::Unit => None,
+            Value::Record(app) => Some(app.clone()),
+            other => {
+                return Err(Halt::malformed(format!(
+                    "{other:?} where app fields belong"
+                )))
+            }
+        };
+        Ok(())
+    }
+
     /// The scope of a call made from this one.
     pub(crate) fn of_call(&self, within: Within) -> Scope {
         match within {
@@ -70,7 +91,6 @@ impl Scope {
 }
 
 /// Which app fields a call has.
-#[derive(Clone)]
 pub(crate) enum Within {
     /// Its caller's.
     Caller,
@@ -79,18 +99,36 @@ pub(crate) enum Within {
     Scope(Scope),
 }
 
-/// A function to call.
-#[derive(Clone)]
+/// Something to call.
 pub(crate) struct Callee {
-    pub(crate) func: FuncId,
+    pub(crate) runs: Runs,
     pub(crate) within: Within,
+}
+
+/// What a call runs.
+pub(crate) enum Runs {
+    Func(FuncId),
+    /// A function that walks a value and gives each element to its `yield`.
+    Walk(FuncId, WalkId),
+    /// The `yield` of a walk, which takes an element.
+    Yield(WalkId),
+    /// A walk that gave an element, which takes whether to give another.
+    Paused(Paused),
+    /// A walk that gave an element, which this fault ends.
+    Failed(Paused, Fault),
+}
+
+impl From<Runs> for Callee {
+    fn from(runs: Runs) -> Callee {
+        Callee {
+            runs,
+            within: Within::Caller,
+        }
+    }
 }
 
 impl From<FuncId> for Callee {
     fn from(func: FuncId) -> Callee {
-        Callee {
-            func,
-            within: Within::Caller,
-        }
+        Runs::Func(func).into()
     }
 }

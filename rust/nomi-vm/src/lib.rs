@@ -2,7 +2,7 @@
 //! (`internal/vm` in the Go tree).
 //!
 //! [`Program::load`] decodes an image and builds the tables a run reads: type
-//! descriptors, the function each symbol names, the impls by type. [`run`]
+//! descriptors, the function each symbol names, the impls by type. [`run()`]
 //! runs its `main` to an [`Outcome`] and the text it printed.
 //!
 //! # Running
@@ -40,13 +40,32 @@
 //! with the fault when it can. Everything a run holds between two steps is in
 //! the machine's data.
 //!
+//! # Iteration
+//!
+//! A source or a stage of `instr Iter` answers a sequence
+//! ([`nomi_rt::Seq`]), which only says what to walk. `iter.rs` holds the table
+//! of the operations and the one of the domains. A terminal is one native
+//! operation. It asks what the sequence knows of itself (`known.rs`), then
+//! pulls elements through the stages (`pipeline.rs`) one at a time and gives
+//! each to what makes its answer (`terminal.rs`, `sort.rs`). A callback says
+//! that it ended early with a control signal (`control.rs`).
+//!
+//! A user type's `each_while?` pushes its elements into a `yield`, so it
+//! cannot be pulled as it is. Its frames are a segment of the stack of their
+//! own (`frame.rs`). A call of `yield` takes the segment off the stack and
+//! hands it to the terminal with the element, and asking for the next one
+//! puts it back. Any number of walks can wait so, which is how a zip holds
+//! both of its sides. A walk that nothing wants more of is told so and runs
+//! to its end, and a fault leaves through each walk that waits, so what they
+//! deferred runs.
+//!
 //! # How a run ends early
 //!
 //! A program's fault unwinds the frames, and each one it leaves may place it
-//! at a line ([`nomi_rt::Fault`]) and runs what it deferred. An instruction, construction, intrinsic or
-//! host function that is not implemented stops the run with
-//! [`Outcome::Unsupported`] when it is reached, and never before. An image the
-//! compiler does not make stops it with [`Outcome::MachineError`].
+//! at a line ([`nomi_rt::Fault`]) and runs what it deferred. An instruction,
+//! construction, intrinsic or host function that is not implemented stops the
+//! run with [`Outcome::Unsupported`] when it is reached, and never before. An
+//! image the compiler does not make stops it with [`Outcome::MachineError`].
 //!
 //! # Holding it to the Go engine
 //!
@@ -57,10 +76,13 @@
 mod arith;
 mod collections;
 mod compare;
+mod control;
 mod frame;
 mod function;
 mod intrinsics;
+mod iter;
 mod json;
+mod known;
 mod link;
 mod machine;
 mod make;
@@ -68,13 +90,16 @@ mod native;
 mod once;
 mod output;
 mod parts;
+mod pipeline;
 mod program;
 mod range;
 mod record;
 mod render;
 mod run;
 mod scope;
+mod sort;
 mod tail;
+mod terminal;
 #[cfg(test)]
 mod testing;
 mod types;
