@@ -289,6 +289,8 @@ NOMI_NUM_CASES=/tmp/numcases.jsonl cargo test --manifest-path rust/Cargo.toml -p
 A new operation needs a case in the Go test and an arm in `cases.rs`, which
 fails on an operation it does not know.
 
+### Text
+
 The crate `nomi-text` holds the text operations of `rt`: grapheme clusters,
 codepoints, string literals, the string diff and the string hash. Its Unicode
 tables (`rust/nomi-text/src/tables.rs`) are written by `TestTextTables` from
