@@ -1,0 +1,187 @@
+//! Work the engine does itself that may need Nomi code to run.
+//!
+//! Native code never calls the interpreter. An operation that needs a
+//! program's function answers [`Step::Call`]; the machine puts the operation
+//! on the frame stack, runs the function above it in the same loop, and
+//! resumes the operation with the function's answer. So an impl that renders
+//! a value whose impl renders another nests in the machine's own data.
+
+use nomi_image::FuncId;
+use nomi_rt::{Halt, Step, Value};
+
+use crate::once::Binding;
+use crate::output::Output;
+use crate::program::Program;
+
+/// A resumable operation.
+pub(crate) trait Native {
+    /// Goes on until the operation has its answer or a function must run.
+    /// `answer` is `None` the first time, then what each function it asked
+    /// for answered.
+    fn resume(
+        &mut self,
+        cx: &mut Cx<'_>,
+        answer: Option<Value>,
+    ) -> Result<Step<Value, FuncId>, Halt>;
+
+    /// The function it waits for failed, and the fault passes through.
+    fn unwind(&mut self, _cx: &mut Cx<'_>) {}
+}
+
+/// What native code reaches of a run: everything but the frame stack.
+pub(crate) struct Cx<'p> {
+    pub(crate) program: &'p Program,
+    pub(crate) bindings: Vec<Binding>,
+    pub(crate) output: Output,
+}
+
+/// What native work came to.
+pub(crate) enum Answer {
+    Value(Value),
+    /// The operation waits for this function's answer.
+    Wait(Box<dyn Native>, FuncId, Vec<Value>),
+}
+
+impl Cx<'_> {
+    /// Starts an operation. One that needs no function never reaches the
+    /// frame stack.
+    pub(crate) fn start(&mut self, mut op: impl Native + 'static) -> Result<Answer, Halt> {
+        Ok(match op.resume(self, None)? {
+            Step::Done(value) => Answer::Value(value),
+            Step::Call(func, args) => Answer::Wait(Box::new(op), func, args),
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use nomi_image::{Temp, ValShape};
+
+    use super::*;
+    use crate::machine::{Machine, Stop};
+    use crate::testing::Build;
+
+    /// A `Tree` holds a list of `Tree`s. Its Display is its name and what
+    /// `shown` answers for that list, which renders each tree by the Display
+    /// again. A tree named "x" fails when `fails` is set. `start` renders a
+    /// tree that stands `depth` deep, with `width` of the next in each.
+    fn trees(depth: usize, width: usize, fails: bool) -> (Program, FuncId) {
+        let mut b = Build::new();
+        let [tree, to_string, shown, start] =
+            ["m.Tree", "to_string", "shown", "start"].map(|n| b.symbol(n));
+        b.func(to_string, 1, false, |f| {
+            let name = f.field(Temp(1), "name");
+            let leaf = f.text(if fails { "x" } else { "none" });
+            let found = f.equal(ValShape::String, name, leaf);
+            let more = f.branch(found);
+            f.line = 6;
+            let never = f.unreachable("a leaf");
+            f.ret(never);
+            f.otherwise(more);
+            let kids = f.field(Temp(1), "kids");
+            let kids = f.call(shown, &[kids]);
+            let text = f.concat(&[name, kids]);
+            f.ret(text);
+        });
+        b.func(shown, 1, false, |f| {
+            let text = f.display(Temp(1), &[("m.Tree", to_string)]);
+            f.ret(text);
+        });
+        let start = b.func(start, 0, false, |f| {
+            let mut kids = f.list(&[]);
+            for level in 0..=depth {
+                let name = f.text(if level == 0 { "x" } else { "t" });
+                let root = f.structure(tree, &["name", "kids"], &[name, kids]);
+                kids = f.list(&vec![root; if level == depth { 1 } else { width }]);
+            }
+            let text = f.call(shown, &[kids]);
+            f.ret(text);
+        });
+        (b.program(), start)
+    }
+
+    #[test]
+    fn an_impl_runs_inside_the_rendering_its_own_rendering_started() {
+        let (program, start) = trees(2, 2, false);
+        let answer = Machine::new(&program, 10_000).call(start, Vec::new());
+        assert_eq!(
+            answer.unwrap().as_str().map(|s| &**s),
+            Some("[t[t[x[], x[]], t[x[], x[]]]]")
+        );
+    }
+
+    #[test]
+    fn renderings_nest_in_the_machines_data() {
+        let depth = 5_000;
+        let (program, start) = trees(depth, 1, false);
+        let mut machine = Machine::new(&program, 1_000_000);
+        let answer = machine.call(start, Vec::new()).unwrap();
+        let want = "[t".repeat(depth) + "[x[]" + &"]".repeat(depth + 1);
+        assert!(answer.as_str().is_some_and(|s| **s == *want));
+        assert_eq!(machine.stack.len(), 0);
+    }
+
+    #[test]
+    fn an_impl_that_renders_its_own_value_does_so_by_shape() {
+        let mut b = Build::new();
+        let [tag, to_string, start] = ["m.Tag", "to_string", "start"].map(|n| b.symbol(n));
+        b.func(to_string, 1, false, |f| {
+            let text = f.display(Temp(1), &[("m.Tag", to_string)]);
+            f.ret(text);
+        });
+        let start = b.func(start, 0, false, |f| {
+            let name = f.text("a");
+            let value = f.structure(tag, &["name"], &[name]);
+            let text = f.display(value, &[("m.Tag", to_string)]);
+            f.ret(text);
+        });
+        let program = b.program();
+        let answer = Machine::new(&program, 100).call(start, Vec::new());
+        assert_eq!(answer.unwrap().as_str().map(|s| &**s), Some("Tag{name: a}"));
+    }
+
+    #[test]
+    fn a_fault_in_an_impl_leaves_through_the_rendering() {
+        let (program, start) = trees(3, 2, true);
+        let mut machine = Machine::new(&program, 10_000);
+        match machine.call(start, Vec::new()) {
+            Err(Stop::Halt(Halt::Fault(fault))) => {
+                assert_eq!(fault.to_string(), "line 6: unreachable: a leaf");
+            }
+            other => panic!("{other:?}"),
+        }
+        assert_eq!(machine.stack.len(), 0);
+    }
+
+    #[test]
+    fn an_equatable_impl_answers_for_the_elements_of_a_list() {
+        let mut b = Build::new();
+        let [tag, equal, start] = ["m.Tag", "equal?", "start"].map(|n| b.symbol(n));
+        // Two tags are equal by name. The impl says what it was asked.
+        b.func(equal, 2, false, |f| {
+            let (a, b) = (f.field(Temp(1), "name"), f.field(Temp(2), "name"));
+            let asked = f.concat(&[a, b]);
+            f.intrinsic("io.print", &[asked]);
+            let same = f.equal(ValShape::String, a, b);
+            f.ret(same);
+        });
+        b.equates(tag, equal);
+        let start = b.func(start, 0, false, |f| {
+            let texts = ["a", "b", "1", "2"].map(|t| f.text(t));
+            let [a1, a2, b1, b2] = [(0, 2), (0, 3), (1, 2), (1, 3)].map(|(name, note)| {
+                f.structure(tag, &["name", "note"], &[texts[name], texts[note]])
+            });
+            let (xs, ys) = (f.list(&[a1, b1, a1]), f.list(&[a2, b2, b2]));
+            let lists = f.equal(ValShape::Container, xs, ys);
+            let found = f.intrinsic("List.contains?", &[xs, b2]);
+            let (lists, found) = (f.display(lists, &[]), f.display(found, &[]));
+            let text = f.concat(&[lists, found]);
+            f.ret(text);
+        });
+        let program = b.program();
+        let mut machine = Machine::new(&program, 1000);
+        let answer = machine.call(start, Vec::new()).unwrap();
+        assert_eq!(answer.as_str().map(|s| &**s), Some("FalseTrue"));
+        assert_eq!(machine.cx.output.stdout, "aa\nbb\nab\nab\nbb\n");
+    }
+}

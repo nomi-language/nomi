@@ -1,0 +1,280 @@
+//! A loaded program: the image, and what every run of it reads and none
+//! changes.
+
+use std::collections::HashMap;
+use std::sync::OnceLock;
+
+use nomi_image::{
+    DisplayImpl, Func, FuncId, Image, List, Module, ModuleId, StrId, SymbolId, ValKind, ValType,
+    ValTypeId,
+};
+use nomi_rt::{Halt, Prelude, Record, RecordKind, Shared, Str, TypeDesc, Value};
+
+use crate::link::Code;
+use crate::types::Types;
+
+/// Which function a type's impl of one interface is, by the type's run-time
+/// name or by the key of one instance of it.
+pub(crate) type Impls = HashMap<Str, SymbolId>;
+
+/// What a symbol names, or `None` when two modules declare it.
+type Declared<T> = HashMap<SymbolId, Option<T>>;
+
+pub struct Program {
+    pub(crate) image: Image,
+    strings: Vec<Str>,
+    types: Types,
+    /// The entry module's functions, which a symbol names before any other.
+    own: HashMap<SymbolId, FuncId>,
+    others: Declared<FuncId>,
+    /// The module-level bindings that something initializes, by their place
+    /// in `initializers`.
+    once: Declared<usize>,
+    initializers: Vec<(SymbolId, FuncId)>,
+    dispatch: HashMap<SymbolId, Impls>,
+    /// Each type's Display.
+    pub(crate) displays: Impls,
+    /// The hand-written `impl Equatable`s.
+    pub(crate) equates: Impls,
+    /// Each function's code, linked when it first runs.
+    code: Vec<OnceLock<Result<Code, Halt>>>,
+    pub(crate) prelude: Prelude,
+}
+
+impl Program {
+    /// Reads an image and links it. Nothing is said here about what the
+    /// engine does not run yet: a run says so where it meets it.
+    pub fn load(bytes: &[u8]) -> Result<Program, Halt> {
+        let image = nomi_image::decode(bytes).map_err(|e| Halt::malformed(e.to_string()))?;
+        Program::new(image)
+    }
+
+    pub(crate) fn new(image: Image) -> Result<Program, Halt> {
+        // A string that is not UTF-8 is a file name, which only a `todo`
+        // prints.
+        let strings: Vec<Str> = image
+            .strings
+            .iter()
+            .map(|s| String::from_utf8_lossy(s).into_owned().into())
+            .collect();
+        let mut program = Program {
+            types: Types::new(&image, &strings)?,
+            code: image.funcs.iter().map(|_| OnceLock::new()).collect(),
+            image,
+            strings,
+            own: HashMap::new(),
+            others: HashMap::new(),
+            once: HashMap::new(),
+            initializers: Vec::new(),
+            dispatch: HashMap::new(),
+            displays: HashMap::new(),
+            equates: HashMap::new(),
+            prelude: Prelude::default(),
+        };
+        let modules = std::mem::take(&mut program.image.modules);
+        let entry = program.image.entry.map(|ModuleId(i)| i as usize);
+        if let Some(module) = entry.and_then(|i| modules.get(i)) {
+            for (sym, func) in program.functions(module) {
+                program.own.insert(sym, func);
+            }
+            program.index(module);
+        }
+        for (i, module) in modules.iter().enumerate() {
+            if Some(i) != entry {
+                for (sym, func) in program.functions(module) {
+                    declare(&mut program.others, sym, func);
+                }
+                program.index(module);
+            }
+        }
+        program.image.modules = modules;
+        Ok(program)
+    }
+
+    fn functions(&self, module: &Module) -> Vec<(SymbolId, FuncId)> {
+        let named = |&func: &FuncId| Some((self.image[func].sym?, func));
+        module.funcs.iter().filter_map(named).collect()
+    }
+
+    /// Indexes a module's bindings and impls. A later module's impl of a
+    /// type replaces an earlier one's.
+    fn index(&mut self, module: &Module) {
+        for cell in module.cells.iter() {
+            if let Some(initializer) = cell.initializer {
+                declare(&mut self.once, cell.sym, self.initializers.len());
+                self.initializers.push((cell.sym, initializer));
+            }
+        }
+        for imp in module.impls.iter() {
+            let ty = self.symbol(imp.ty).clone();
+            let by_type = self.dispatch.entry(imp.method).or_default();
+            by_type.insert(ty, imp.func);
+        }
+        let displays = self.by_type(&module.displays);
+        self.displays.extend(displays);
+        let equates = self.by_type(&module.equates);
+        self.equates.extend(equates);
+    }
+
+    fn by_type(&self, impls: &List<DisplayImpl>) -> Vec<(Str, SymbolId)> {
+        let named = |i: &DisplayImpl| (self.symbol(i.ty).clone(), i.func);
+        impls.iter().map(named).collect()
+    }
+
+    pub(crate) fn str(&self, id: StrId) -> &Str {
+        &self.strings[id.0 as usize]
+    }
+
+    /// A symbol's printed name.
+    pub(crate) fn symbol(&self, id: SymbolId) -> &Str {
+        self.str(self.image[id].name)
+    }
+
+    pub(crate) fn func_name(&self, id: FuncId) -> &Str {
+        self.str(self.image[id].name)
+    }
+
+    /// The function a symbol names.
+    pub(crate) fn resolve(&self, sym: SymbolId) -> Result<FuncId, Halt> {
+        let own = self.own.get(&sym).copied().map(Some);
+        find(own.or_else(|| self.others.get(&sym).copied()), || {
+            self.symbol(sym)
+        })
+    }
+
+    /// The binding a symbol names, by its place among the initializers.
+    pub(crate) fn binding(&self, sym: SymbolId) -> Result<usize, Halt> {
+        find(self.once.get(&sym).copied(), || self.symbol(sym))
+    }
+
+    /// How many module-level bindings a run keeps the state of.
+    pub(crate) fn bindings(&self) -> usize {
+        self.initializers.len()
+    }
+
+    /// A binding's symbol and the function that computes it.
+    pub(crate) fn initializer(&self, binding: usize) -> Option<(SymbolId, FuncId)> {
+        self.initializers.get(binding).copied()
+    }
+
+    fn entry(&self) -> Option<&Module> {
+        self.image.entry.map(|id| &self.image[id])
+    }
+
+    /// The entry module's `main`.
+    pub(crate) fn main(&self) -> Result<FuncId, Halt> {
+        let funcs = self.entry().into_iter().flat_map(|m| m.funcs.iter());
+        let mut mains = funcs.filter(|&&func| **self.func_name(func) == *"main");
+        match (mains.next(), mains.next()) {
+            (Some(&main), None) => Ok(main),
+            (None, _) => Err(Halt::malformed("the program has no main")),
+            _ => Err(Halt::malformed("the program has two mains")),
+        }
+    }
+
+    /// Whether the program has a boot to run before `main`.
+    pub(crate) fn boots(&self) -> bool {
+        self.image.modules.iter().any(|m| m.boot.is_some())
+    }
+
+    /// Whether an `Err` that `main` returns holds the status to exit with.
+    pub(crate) fn exits(&self) -> bool {
+        self.entry().is_some_and(|m| m.main_exit)
+    }
+
+    /// Renders what any other `Err` of `main` holds.
+    pub(crate) fn main_failure(&self) -> Option<FuncId> {
+        self.resolve(self.entry()?.main_failure?).ok()
+    }
+
+    pub(crate) fn code(&self, func: FuncId) -> Result<&Code, Halt> {
+        let code = &self.code[func.0 as usize];
+        let linked = code.get_or_init(|| Code::link(self, func));
+        linked.as_ref().map_err(Halt::clone)
+    }
+
+    /// The body a dispatched call of the interface function `method` runs
+    /// for a receiver, or `None` when the program holds no impl for it.
+    pub(crate) fn dispatch(
+        &self,
+        method: SymbolId,
+        receiver: &Value,
+    ) -> Result<Option<FuncId>, Halt> {
+        let Some(impls) = self.dispatch.get(&method) else {
+            return Ok(None);
+        };
+        let sym = match receiver.as_record() {
+            Some(record) => impl_of(impls, record),
+            None => impls.get(run_time_name(receiver)).copied(),
+        };
+        sym.map(|sym| self.resolve(sym)).transpose()
+    }
+
+    pub(crate) fn desc(&self, ty: ValTypeId) -> Option<&Shared<TypeDesc>> {
+        self.types.desc(ty)
+    }
+
+    /// Which instance of its generic type `ty` is, or "".
+    pub(crate) fn instance(&self, ty: ValTypeId) -> &Str {
+        self.types.instance(ty)
+    }
+
+    /// What a temporary holds, as far as the compiler knows.
+    pub(crate) fn temp_type(&self, func: &Func, temp: nomi_image::Temp) -> Option<ValTypeId> {
+        func.types.get(temp.0 as usize).copied().flatten()
+    }
+
+    /// Whether a position of type `ty` holds a value of any type that fits
+    /// it.
+    pub(crate) fn is_erased(&self, ty: ValTypeId) -> bool {
+        matches!(self.image[ty].kind, ValKind::Iface | ValKind::Any)
+    }
+
+    /// The name of a value type's declaration.
+    pub(crate) fn type_name(&self, ty: &ValType) -> Option<&Str> {
+        ty.sym.map(|sym| self.symbol(sym))
+    }
+}
+
+fn declare<T>(map: &mut Declared<T>, sym: SymbolId, what: T) {
+    map.entry(sym)
+        .and_modify(|d| *d = None)
+        .or_insert(Some(what));
+}
+
+fn find<'a, T>(found: Option<Option<T>>, name: impl Fn() -> &'a Str) -> Result<T, Halt> {
+    match found {
+        Some(Some(found)) => Ok(found),
+        Some(None) => Err(Halt::malformed(format!(
+            "two modules declare {}",
+            &**name()
+        ))),
+        None => Err(Halt::malformed(format!("no module holds {}", &**name()))),
+    }
+}
+
+/// The impl for a record's type: its instance's own, else the declaration's.
+pub(crate) fn impl_of(impls: &Impls, record: &Record) -> Option<SymbolId> {
+    let desc = record.desc();
+    let instance = match &*desc.inst {
+        "" => None,
+        inst => impls.get(inst),
+    };
+    instance.or_else(|| impls.get(&*desc.name)).copied()
+}
+
+/// The declared type a value names for itself, or "" when only its enum or
+/// its static type does (`runtimeTypeName` in internal/vm/values.go).
+pub(crate) fn run_time_name(value: &Value) -> &str {
+    match value {
+        Value::Int(_) => "Int",
+        Value::Float(_) => "Float",
+        Value::Bool(_) => "Bool",
+        Value::String(_) => "String",
+        Value::Record(r) => match r.desc().kind {
+            RecordKind::Struct | RecordKind::Distinct => &r.desc().name,
+            _ => "",
+        },
+        _ => "",
+    }
+}

@@ -1,0 +1,422 @@
+//! Small programs for tests, built as the graph the compiler would make.
+
+use nomi_image::*;
+
+use crate::program::Program;
+
+/// A program of one module, whose functions are declared before any body
+/// names them.
+pub(crate) struct Build {
+    image: Image,
+    module: Module,
+}
+
+impl Build {
+    pub(crate) fn new() -> Build {
+        Build {
+            image: Image {
+                strings: vec![Box::default()],
+                symbols: Vec::new(),
+                tables: 0,
+                val_types: ValType::shared(),
+                types: Vec::new(),
+                funcs: Vec::new(),
+                modules: Vec::new(),
+                entry: Some(ModuleId(0)),
+                host_keys: Vec::new(),
+                has_main: true,
+                root: StrId(0),
+                exports: Vec::new(),
+                host_fns: Vec::new(),
+                locales: StrId(0),
+                files: Vec::new(),
+            },
+            module: Module {
+                name: StrId(0),
+                funcs: List::NIL,
+                cells: List::NIL,
+                tests: List::NIL,
+                boot: None,
+                main_failure: None,
+                main_exit: false,
+                boot_decl: BootDecl {
+                    boot: None,
+                    render: None,
+                    exit: false,
+                },
+                test_boots: List::NIL,
+                impls: List::NIL,
+                unretained_impls: List::NIL,
+                displays: List::NIL,
+                row_debugs: List::NIL,
+                equates: List::NIL,
+                hashes: List::NIL,
+            },
+        }
+    }
+
+    fn str(&mut self, text: &str) -> StrId {
+        let strings = &mut self.image.strings;
+        let at = strings.iter().position(|s| **s == *text.as_bytes());
+        StrId(at.unwrap_or_else(|| {
+            strings.push(text.as_bytes().into());
+            strings.len() - 1
+        }) as u32)
+    }
+
+    pub(crate) fn symbol(&mut self, name: &str) -> SymbolId {
+        let name = self.str(name);
+        let symbols = &mut self.image.symbols;
+        symbols.push(Symbol {
+            name,
+            link: StrId(0),
+            imp: None,
+        });
+        SymbolId(symbols.len() as u32 - 1)
+    }
+
+    /// Defines the function `sym` names. Its parameters are the first
+    /// temporaries, and it stands in the standard library when `stdlib` is
+    /// set.
+    pub(crate) fn func(
+        &mut self,
+        sym: SymbolId,
+        params: u32,
+        stdlib: bool,
+        body: impl FnOnce(&mut Body<'_>),
+    ) -> FuncId {
+        let mut writer = Body {
+            build: self,
+            stdlib,
+            line: 1,
+            next: params,
+            blocks: vec![(Vec::new(), None)],
+            at: 0,
+        };
+        body(&mut writer);
+        let (pos, next) = (writer.pos(), Temp(writer.next));
+        let blocks: Vec<Block> = std::mem::take(&mut writer.blocks)
+            .into_iter()
+            .map(|(instrs, term)| Block {
+                pos,
+                label: StrId(0),
+                fault: None,
+                instrs: instrs.into(),
+                term,
+                stmts: List::NIL,
+            })
+            .collect();
+        let params: Vec<Param> = (1..=params)
+            .map(|temp| Param {
+                sym,
+                temp: Temp(temp),
+                shape: ValShape::Unknown,
+            })
+            .collect();
+        let name = self.image[sym].name;
+        self.image.funcs.push(Func {
+            pos,
+            label: name,
+            name,
+            sym: Some(sym),
+            next,
+            params: params.into(),
+            types: vec![None; next.0 as usize + 1].into(),
+            blocks: blocks.into(),
+            defs: List::NIL,
+            vars: List::NIL,
+            pipes: List::NIL,
+        });
+        let id = FuncId(self.image.funcs.len() as u32 - 1);
+        push(&mut self.module.funcs, id);
+        id
+    }
+
+    /// Declares the module-level binding `sym`, which `initializer`
+    /// computes.
+    pub(crate) fn once(&mut self, sym: SymbolId, initializer: FuncId) {
+        let name = self.image[sym].name;
+        self.image.types.push(Type {
+            owner: None,
+            name,
+            form: TypeForm::Concrete,
+            val: None,
+            embeds: List::NIL,
+            conforms: List::NIL,
+        });
+        let ty = TypeId(self.image.types.len() as u32 - 1);
+        let initializer = Some(initializer);
+        push(
+            &mut self.module.cells,
+            Cell {
+                sym,
+                ty,
+                initializer,
+            },
+        );
+    }
+
+    /// Declares `func` as the `Equatable` impl of `ty`.
+    pub(crate) fn equates(&mut self, ty: SymbolId, func: SymbolId) {
+        push(&mut self.module.equates, DisplayImpl { ty, func });
+    }
+
+    pub(crate) fn program(mut self) -> Program {
+        self.image.modules.push(self.module);
+        Program::new(self.image).unwrap()
+    }
+}
+
+fn push<T: Clone>(list: &mut List<T>, item: T) {
+    let mut items = list.to_vec();
+    items.push(item);
+    *list = items.into();
+}
+
+/// Writes one function's blocks, in order from the entry.
+pub(crate) struct Body<'a> {
+    build: &'a mut Build,
+    stdlib: bool,
+    /// The line of what is written next.
+    pub(crate) line: i32,
+    next: u32,
+    blocks: Vec<(Vec<Instr>, Option<Term>)>,
+    /// The block being written.
+    at: usize,
+}
+
+impl Body<'_> {
+    fn pos(&self) -> Pos {
+        Pos {
+            line: self.line,
+            stdlib: self.stdlib,
+            ..Pos::default()
+        }
+    }
+
+    fn emit(&mut self, instr: impl FnOnce(Pos, Temp) -> Instr) -> Temp {
+        self.next += 1;
+        let dst = Temp(self.next);
+        let instr = instr(self.pos(), dst);
+        self.blocks[self.at].0.push(instr);
+        dst
+    }
+
+    fn end(&mut self, term: Term) {
+        self.blocks[self.at].1 = Some(term);
+    }
+
+    fn constant(&mut self, kind: ConstKind, num: i64, text: StrId) -> Temp {
+        self.emit(|pos, dst| {
+            Instr::Const(Const {
+                pos,
+                dst,
+                kind,
+                num,
+                flt: 0.0,
+                text,
+                typ: None,
+                big: StrId(0),
+                sum: None,
+            })
+        })
+    }
+
+    pub(crate) fn int(&mut self, num: i64) -> Temp {
+        self.constant(ConstKind::Int, num, StrId(0))
+    }
+
+    pub(crate) fn text(&mut self, text: &str) -> Temp {
+        let text = self.build.str(text);
+        self.constant(ConstKind::String, 0, text)
+    }
+
+    pub(crate) fn arith(&mut self, op: ArithOp, lhs: Temp, rhs: Temp) -> Temp {
+        self.emit(|pos, dst| {
+            Instr::Arith(Arith {
+                pos,
+                dst,
+                lhs,
+                rhs,
+                op,
+                dom: Domain::Int,
+                over: Some(Overflow::Exact),
+            })
+        })
+    }
+
+    pub(crate) fn equal(&mut self, shape: ValShape, lhs: Temp, rhs: Temp) -> Temp {
+        self.emit(|pos, dst| {
+            Instr::Compare(Compare {
+                pos,
+                dst,
+                op: CompareOp::Eq,
+                shape,
+                lhs,
+                rhs,
+                rank: false,
+            })
+        })
+    }
+
+    fn calls(&mut self, callee: SymbolId, args: &[Temp], tail: bool, crosses: bool) -> Temp {
+        self.emit(|pos, dst| {
+            Instr::Call(Call {
+                pos,
+                dst,
+                form: CalleeForm::Direct,
+                callee: Some(callee),
+                func: Temp::NONE,
+                key_at: -1,
+                args: args.to_vec().into(),
+                tail,
+                crosses,
+            })
+        })
+    }
+
+    pub(crate) fn call(&mut self, callee: SymbolId, args: &[Temp]) -> Temp {
+        self.calls(callee, args, false, false)
+    }
+
+    /// Calls a function the engine answers itself.
+    pub(crate) fn intrinsic(&mut self, name: &str, args: &[Temp]) -> Temp {
+        let callee = self.build.symbol(name);
+        self.calls(callee, args, false, true)
+    }
+
+    /// Returns a call's answer, made in tail position.
+    pub(crate) fn tail(&mut self, callee: SymbolId, args: &[Temp]) {
+        let answer = self.calls(callee, args, true, false);
+        self.ret(answer);
+    }
+
+    pub(crate) fn once(&mut self, sym: SymbolId) -> Temp {
+        self.emit(|pos, dst| {
+            Instr::Ref(Ref {
+                pos,
+                dst,
+                kind: RefKind::Once,
+                sym,
+                keeps: false,
+            })
+        })
+    }
+
+    fn make(
+        &mut self,
+        kind: MakeKind,
+        typ: Option<SymbolId>,
+        names: &[&str],
+        ops: &[Temp],
+    ) -> Temp {
+        let names: Vec<StrId> = names.iter().map(|n| self.build.str(n)).collect();
+        self.emit(|pos, dst| {
+            Instr::Make(Make {
+                pos,
+                dst,
+                kind,
+                typ,
+                text: StrId(0),
+                names: names.into(),
+                ops: ops.to_vec().into(),
+                tail: Temp::NONE,
+                incl: false,
+                embeds: None,
+            })
+        })
+    }
+
+    pub(crate) fn structure(&mut self, ty: SymbolId, names: &[&str], ops: &[Temp]) -> Temp {
+        self.make(MakeKind::Struct, Some(ty), names, ops)
+    }
+
+    pub(crate) fn list(&mut self, ops: &[Temp]) -> Temp {
+        self.make(MakeKind::List, None, &[], ops)
+    }
+
+    pub(crate) fn field(&mut self, subj: Temp, name: &str) -> Temp {
+        let text = self.build.str(name);
+        self.emit(|pos, dst| {
+            Instr::Proj(Proj {
+                pos,
+                dst,
+                subj,
+                kind: ProjKind::Field,
+                sym: None,
+                text,
+                idx: 0,
+                shape: ValShape::Unknown,
+                field: StrId(0),
+                embeds: None,
+                drop: 0,
+            })
+        })
+    }
+
+    /// The Display of a value, where `impls` are its parts' own.
+    pub(crate) fn display(&mut self, src: Temp, impls: &[(&str, SymbolId)]) -> Temp {
+        let impls: Vec<PartImpl> = impls
+            .iter()
+            .map(|&(ty, func)| PartImpl {
+                ty: self.build.str(ty),
+                inst: StrId(0),
+                func,
+            })
+            .collect();
+        self.emit(|pos, dst| {
+            Instr::Render(Render {
+                pos,
+                dst,
+                src,
+                kind: RenderKind::Display,
+                erased: false,
+                impls: impls.into(),
+            })
+        })
+    }
+
+    pub(crate) fn concat(&mut self, parts: &[Temp]) -> Temp {
+        self.emit(|pos, dst| {
+            Instr::Concat(Concat {
+                pos,
+                dst,
+                parts: parts.to_vec().into(),
+            })
+        })
+    }
+
+    /// Fails with `reason`.
+    pub(crate) fn unreachable(&mut self, reason: &str) -> Temp {
+        let reason = self.build.str(reason);
+        self.emit(|pos, dst| Instr::Unreachable(Unreachable { pos, dst, reason }))
+    }
+
+    pub(crate) fn ret(&mut self, val: Temp) {
+        self.end(Term::Return(Return {
+            pos: self.pos(),
+            val,
+            has_val: true,
+            ctl: Ctl::None,
+        }));
+    }
+
+    /// Ends the block on a Bool. What follows is written where it is true,
+    /// up to `otherwise`.
+    pub(crate) fn branch(&mut self, cond: Temp) -> BlockId {
+        let first = self.blocks.len() as u32;
+        self.end(Term::Branch(Branch {
+            pos: self.pos(),
+            cond,
+            if_true: BlockId(first),
+            if_false: BlockId(first + 1),
+        }));
+        self.blocks.extend([(Vec::new(), None), (Vec::new(), None)]);
+        self.at = first as usize;
+        BlockId(first + 1)
+    }
+
+    pub(crate) fn otherwise(&mut self, block: BlockId) {
+        self.at = block.0 as usize;
+    }
+}
