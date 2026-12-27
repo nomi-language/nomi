@@ -1,11 +1,12 @@
 //! Function values (`functionValue` in internal/vm/vm.go).
 
 use nomi_image::FuncId;
-use nomi_rt::{Function, Halt, Shared, Step, Value};
+use nomi_rt::{Body, Function, Halt, Shared, Step, Value};
 
+use crate::frame::WalkId;
 use crate::native::Next;
 use crate::program::Program;
-use crate::scope::{Callee, Scope, Within};
+use crate::scope::{Callee, Runs, Scope, Within};
 
 /// The function `body` as a value. `recursive` says it captures itself
 /// before `captures`, and `keeps` that it keeps the app fields of `scope`.
@@ -23,12 +24,24 @@ pub(crate) fn value(
         return Err(Halt::malformed(what));
     };
     Ok(Value::Function(Shared::new(Function {
-        body: body.0,
+        body: Body::Func(body.0),
         arity,
         recursive,
         captures,
         app: keeps.and_then(Scope::kept),
     })))
+}
+
+/// The `yield` of a walk, which hands its argument to whatever drives the
+/// walk and answers whether to go on.
+pub(crate) fn yields(walk: WalkId) -> Value {
+    Value::Function(Shared::new(Function {
+        body: Body::Yield(walk),
+        arity: 1,
+        recursive: false,
+        captures: Vec::new(),
+        app: None,
+    }))
 }
 
 /// The call of a function value.
@@ -46,8 +59,11 @@ pub(crate) fn call(function: &Value, mut args: Vec<Value>) -> Result<(Callee, Ve
     }
     args.extend(f.captures.iter().cloned());
     let within = f.app.clone().map_or(Within::Caller, Within::Kept);
-    let func = FuncId(f.body);
-    Ok((Callee { func, within }, args))
+    let runs = match f.body {
+        Body::Func(func) => Runs::Func(FuncId(func)),
+        Body::Yield(walk) => Runs::Yield(walk),
+    };
+    Ok((Callee { runs, within }, args))
 }
 
 /// [`call`], for a native operation that waits for the answer.

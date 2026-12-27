@@ -10,9 +10,16 @@
 //! # Collections
 //!
 //! A [`List`] is cons cells. A [`Vector`] is a window onto a shared `Vec`,
-//! and a [`Map`] a shared `Vec` of entries in the order their keys were first
-//! put, with an index by hash. A change to a Vector or a Map copies what it
-//! shares, unless nothing else holds it.
+//! and a [`Map`] a window onto a shared `Vec` of entries in the order their
+//! keys were first put, with an index by hash. A Map's window leaves out only
+//! entries at the start, so a program that takes a Map's first entry off
+//! again and again copies nothing. A change to a Vector or a Map copies what
+//! it shares, unless nothing else holds it.
+//!
+//! # Sequences
+//!
+//! An `Iter<T>` that has not run is a [`Seq`]: which source or stage it is and
+//! the operands it was made from. The engine makes its elements.
 //!
 //! # Work that a program's own code takes part in
 //!
@@ -42,6 +49,7 @@ mod map;
 mod order;
 mod prelude;
 mod render;
+mod seq;
 mod value;
 mod vector;
 
@@ -53,11 +61,13 @@ pub use hash::{hash_decimal, hash_key};
 pub use keys::{Find, Found, Hashing, KeyHooks};
 pub use list::List;
 pub use map::Map;
+pub use nomi_text::grapheme::graphemes;
 pub use nomi_text::hash::HashKey;
 pub use order::{order, rank};
 pub use prelude::{members, tuple, Prelude, OPTION, ORDERING, RANGE, RESULT, SET, STARTUP};
 pub use render::{Leaves, Part, RenderHooks, Rendering, BYTES};
-pub use value::{Bytes, Function, Record, Str, Value};
+pub use seq::{Seq, SeqKind};
+pub use value::{Body, Bytes, Function, Record, Signal, Str, Value};
 pub use vector::Vector;
 
 /// How values share what they hold. A build with one thread can make this

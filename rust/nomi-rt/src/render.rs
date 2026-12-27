@@ -42,6 +42,8 @@ pub enum Part<'a> {
     },
     /// A distinct's inner value.
     Inner,
+    /// The value a sequence is a view of.
+    Source,
 }
 
 /// The program's own `Display` or `Debug` impls.
@@ -183,6 +185,15 @@ impl<At: Clone> Rendering<At> {
             Value::Byte(b) => write!(self.out, "{b}"),
             Value::Bytes(octets) => write!(self.out, "{}", bytes_text(octets)),
             Value::Function(_) => write!(self.out, "<function>"),
+            Value::Signal(_) => write!(self.out, "<control>"),
+            Value::Seq(seq) => match seq.source() {
+                Some(source) => {
+                    let at = hooks.part(at, Part::Source);
+                    self.pending.push(Pending::Value(source.clone(), at));
+                    Ok(())
+                }
+                None => write!(self.out, "<iter>"),
+            },
             Value::Handle(name) => write!(self.out, "{}", short_type_name(name)),
             Value::Decimal(d) => match self.leaves {
                 Leaves::Display => write!(self.out, "{d}"),
