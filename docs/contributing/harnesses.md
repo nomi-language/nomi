@@ -464,6 +464,37 @@ NOMI_LOCALE_EXPORT=<file> go test ./internal/stdlocale -run '^TestLocaleExport$'
 NOMI_LOCALE_CASES=<that file> cargo test --release --manifest-path rust/Cargo.toml -p nomi-locale -- --nocapture
 ```
 
+### Regex
+
+The crate `nomi-regex` compiles and matches std's regular expressions. It
+parses a pattern as Go's `regexp/syntax` does, hands what it read to the
+`regex` crate, and steps from match to match as Go does. `TestRegexExport`
+(`internal/stdstrings/regexexport_test.go`) writes what the functions behind
+`Regex` and `String.captures` answer: for each form of the syntax and each
+kind of error, for every pattern written in the repository's Nomi sources and
+documents, at each limit on a pattern's size and depth, for every Unicode
+class and pair of cases, and for patterns made at random from a fixed seed.
+`rust/nomi-regex/tests/differential.rs` requires every answer and every
+error's text to agree, but for the differences its `KNOWN` lists, and prints how
+many cases of each function it checked. It fails when a listed difference no
+longer occurs. A difference goes on the list only when closing it would mean
+matching without the `regex` crate, or copying a crash. Without its variable
+each of these tests checks nothing and says so. A text that is not UTF-8 has no
+case, since no String of the Rust engine holds one.
+
+The classes and the case orbits (`rust/nomi-regex/src/tables.rs`) are written
+by `TestRegexTables` from Go's `unicode` package. Write them again after a new
+Go toolchain, and compare Go's `regexp/syntax/parse.go` with the parser in
+`rust/nomi-regex/src/parse.rs`. Every path is absolute:
+
+```sh
+NOMI_REGEX_TABLES=<checkout>/rust/nomi-regex/src/tables.rs go test ./internal/stdstrings -run '^TestRegexTables$' -count=1
+NOMI_REGEX_EXPORT=<file> go test ./internal/stdstrings -run '^TestRegexExport$' -count=1 -v
+NOMI_REGEX_CASES=<that file> cargo test --release --manifest-path rust/Cargo.toml -p nomi-regex -- --nocapture
+```
+
+Each of the last two takes a minute or so.
+
 ## Golden files
 
 `testdata/expectations/*.expect` hold the

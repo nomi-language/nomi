@@ -38,6 +38,16 @@ Add an entry whenever a port copies behavior that looks like a defect.
   normalizing never raises a negative scale to 0.
 - **`String.to_float`** answers None for long exponents.
 
+## Regular expressions (`nomi-regex`)
+
+- `String.ends_with?` with a regex that leaves a `\Q` open (`\Qab`), or that is
+  already as large or as deep as Go allows, panics. It compiles `(?:pattern)\z`,
+  and that does not compile. The answer should be whether a match ends the text.
+  Go panics with a nil pointer's text when asked again, and the Rust crate
+  gives the first text each time.
+- An unknown class name, as in `\p{Foo}` or `[[:foo:]]`, is reported as an
+  `invalid character class range`.
+
 ## JSON, TOML, XML, HTML (`nomi-host`)
 
 - `Json.decode("1 ]")` and `"1 }"` answer `Ok(1)`; `"1 ,"` is an error.
