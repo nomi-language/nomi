@@ -351,14 +351,24 @@ the Go engine calls, over edge cases and arguments from a fixed seed, and
 writes one case a line. It takes the functions from the binding table by the
 names in `hostPrefixes`, which is the list of modules the crate covers, and
 logs each one it leaves out with the reason: a type no case can hold, a read
-of locale data or of the time zones' rules, an effect, or what `hostLeftOut`
-says the crate waits for. `rust/nomi-host/tests/cases.rs` requires every answer and every
-fault's text to agree, and prints how many cases it checked. It fails on a
-function the crate does not have. A Go String can hold bytes that are not
-UTF-8, as the path of the URL `/%ff` does, and a String of the Rust engine
-cannot. Where the Go function answers one, the test requires the crate's to
-refuse the call as unsupported, and it prints how many cases that is. Without
-its variable each of these tests checks nothing and says so.
+of locale data, an effect, or what `hostLeftOut` says the crate waits for.
+`rust/nomi-host/tests/cases.rs` requires every answer and every fault's text
+to agree, and prints how many cases it checked. It fails on a function the
+crate does not have. A Go String can hold bytes that are not UTF-8, as the
+path of the URL `/%ff` does, and a String of the Rust engine cannot. Where the
+Go function answers one, the test requires the crate's to refuse the call as
+unsupported, and it prints how many cases that is. Without its variable each
+of these tests checks nothing and says so.
+
+The functions that read a time zone's rules are called at the changes of
+zones, around readings a zone skips or shows twice, and with malformed names
+and texts (`zoneCases`, `internal/stdlibadapters/zoneexport_test.go`). Go
+looks for a zone in the machine's database before the one it embeds, and the
+crate has only the embedded one, so the export sets `ZONEINFO` to the
+toolchain's copy, which Go reads first. It leaves out the names only the
+machine's database has, and logs how many cases that is. On macOS these are
+the names in another case, such as `america/new_york`, since file names there
+ignore case.
 
 The crate's tables are generated from Go. `TestHostTables` writes
 `rust/nomi-host/src/tables.rs`, with the tables of segments, widths and normal
@@ -403,29 +413,23 @@ colored report.
 
 ### Time zones
 
-The crate `nomi-zones` answers the host functions that read a time zone's
-rules: `calendar.zoned_*` and the functions of `DateTime`. Its database
+The crate `nomi-zones` holds the time zones' rules, and the dates and times
+that `nomi-host` answers std's calendar functions with. Its database
 (`rust/nomi-zones/src/zones.bin`) is the one Go's `time/tzdata` embeds, which
 `TestZoneTables` (`internal/stdlibadapters/zoneexport_test.go`) writes from the
 toolchain's copy of it. Write it again after a new Go toolchain.
-`TestZoneExport` calls each function through the adapter the Go engine calls,
-at the changes of every zone, around readings a zone skips or shows twice, and
-with malformed names and texts. `rust/nomi-zones/tests/cases.rs` requires
-every answer and every fault's text to agree, and prints how many cases it
-checked. Without its variable each of these tests checks nothing and says so.
-Every path is absolute:
+The cases of "Host functions" above hold the functions of `DateTime` to Go's.
+`TestZoneExport` writes what no host function answers: every name of the
+database, and a zone's abbreviation, offset and daylight saving flag on both
+sides of each of its changes. `rust/nomi-zones/tests/cases.rs` requires every
+answer to agree, and prints how many cases it checked. Without its variable
+each of these tests checks nothing and says so. Every path is absolute:
 
 ```sh
 NOMI_ZONE_TABLES=<checkout>/rust/nomi-zones/src/zones.bin go test ./internal/stdlibadapters -run '^TestZoneTables$' -count=1
 NOMI_ZONE_EXPORT=<file> go test ./internal/stdlibadapters -run '^TestZoneExport$' -count=1 -v
 NOMI_ZONE_CASES=<that file> cargo test --manifest-path rust/Cargo.toml -p nomi-zones -- --nocapture
 ```
-
-Go looks for a zone in the machine's database before the one it embeds, and
-the crate has only the embedded one. The export makes Go read the toolchain's
-copy first. It leaves out the names only the machine's database has, and logs
-how many cases that is. On macOS these are the names in another case, such as
-`america/new_york`, since file names there ignore case.
 
 ### Locales
 

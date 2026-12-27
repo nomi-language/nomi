@@ -7,8 +7,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use nomi_num::Int;
 use nomi_rt::{Bytes, Fault, Halt};
 use nomi_text::{codepoint, quote};
+use nomi_zones::civil::Naive;
 
-use crate::calendar::Naive;
 use crate::digest::{sha1, sha256};
 use crate::encoding::{base64_encode, base64_padded, hex_encode};
 use crate::url::Url;
