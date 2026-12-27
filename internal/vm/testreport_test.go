@@ -39,12 +39,12 @@ package vm_test
 // records named in the committed `vm-corpus-reports.txt`, since a corpus test
 // file whose producer declines one case cannot compare. The failure records
 // carry their transcripts verbatim, so a wrong failure message shows as text.
-// `stdlib` is not run here: a stdlib record's id is a module, not a path this
-// unit lowers, and internal/expectation's TestExpectation_Stdlib compares
-// every stdlib case.
+// internal/expectation's TestExpectation_Stdlib compares every stdlib case, so
+// only the export runs that population here.
 //
 // irimage_test.go drives this harness with each file's linked set
-// round-tripped through the image format.
+// round-tripped through the image format, and irexport_test.go writes each
+// image out.
 
 import (
 	"bytes"
@@ -56,6 +56,7 @@ import (
 	"regexp"
 	"sort"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/expectation"
@@ -69,9 +70,8 @@ import (
 // vmReportRoots are the populations whose record ids are paths, with the
 // directory they are relative to.
 //
-// `stdlib` is absent because a stdlib record's id is a MODULE NAME and its
-// cases are lowered by `irbuild.GenerateStdlibTestIR` rather than through
-// `irbuild.Analyze`. internal/expectation's TestExpectation_Stdlib compares them.
+// `stdlib` is absent because a stdlib record's id is a MODULE NAME
+// (vmReportPathResolver).
 var vmReportRoots = map[string]string{
 	"corpus":  "tests",
 	"failure": "internal/irbuild/testdata",
@@ -177,7 +177,7 @@ func vmReportMachine(path string, out io.Writer) (*vm.Machine, *ir.Module, strin
 	// outside rt (calendar parsing, regex) is answered through its generated
 	// adapter, and a machine opened without the linked modules reports its
 	// own limit instead of the case.
-	mod, mods, err := vmLink(mod, res.IRModules())
+	mod, mods, err := vmLink(prog, mod, res.IRModules())
 	if err != nil {
 		return nil, nil, "the link hook refused it: " + err.Error()
 	}
@@ -263,15 +263,28 @@ func vmTourReportRun(path string, flag int) (transcript string, exit, cases int,
 }
 
 // vmLowerTests lowers path and answers the module its entry file produced,
-// whose cases `nomi test <path>` runs, or the reason there is none.
+// whose cases `nomi test <path>` runs, or the reason there is none. A std
+// module's source is lowered with its attached tests
+// (irbuild.GenerateStdlibTestIR), and its module is named by the path
+// positions name that source by.
 func vmLowerTests(path string) (*irbuild.Program, *irbuild.Result, *ir.Module, string) {
-	prog, err := irbuild.Analyze(path)
-	if err != nil {
-		return nil, nil, nil, "the front end refuses this program, so the record is a diagnostic"
-	}
-	res, _, err := irbuild.GenerateIR(prog)
-	if err != nil {
-		return nil, nil, nil, "Generate refuses this program"
+	var prog *irbuild.Program
+	var res *irbuild.Result
+	if key, _, inStd, _ := frontend.StdlibFile(path); inStd {
+		var err error
+		prog, res, err = irbuild.GenerateStdlibTestIR(strings.TrimPrefix(key, "std/"), irbuild.DeclineHooks{})
+		if err != nil {
+			return nil, nil, nil, "Generate refuses this program"
+		}
+		path = prog.Entry().Path
+	} else {
+		var err error
+		if prog, err = irbuild.Analyze(path); err != nil {
+			return nil, nil, nil, "the front end refuses this program, so the record is a diagnostic"
+		}
+		if res, _, err = irbuild.GenerateIR(prog); err != nil {
+			return nil, nil, nil, "Generate refuses this program"
+		}
 	}
 	for _, m := range res.IR {
 		// BY THE DECLARING PATH, which is what `ir.NewModule` is handed and
@@ -287,10 +300,15 @@ func vmLowerTests(path string) (*irbuild.Program, *irbuild.Result, *ir.Module, s
 }
 
 // vmTestMachine is the machine path's cases run on, over mods with mod as
-// the entry, writing to out: with the program's locales, and as a tour
-// block runs (asTourBlock).
+// the entry, writing to out: with the program's locales, the embedded files'
+// source the harness sets (vmEmbedded), and as a tour block runs
+// (asTourBlock). A whole program runs on it too (vmOpenProgram).
 func vmTestMachine(prog *irbuild.Program, path string, mod *ir.Module, mods []*ir.Module, out io.Writer) *vm.Machine {
-	return asTourBlock(vm.NewProgram(mod, mods, out).WithLocaleData(programLocales(prog)), path)
+	m := vm.NewProgram(mod, mods, out).WithLocaleData(programLocales(prog))
+	if vmEmbedded != nil {
+		m = m.WithEmbeddedSource(vmEmbedded)
+	}
+	return asTourBlock(m, path)
 }
 
 // reportCases is the number of cases a report's `test result:` line counts,
@@ -360,6 +378,11 @@ func vmReportPathResolver(t *testing.T, population string) func(string) (string,
 	root, err := expectation.Root()
 	if err != nil {
 		t.Fatalf("resolving the worktree root: %v", err)
+	}
+	if population == "stdlib" {
+		return func(id string) (string, bool) {
+			return filepath.Join(root, "std", filepath.FromSlash(id)+".nomi"), true
+		}
 	}
 	rel, known := vmReportRoots[population]
 	if !known {

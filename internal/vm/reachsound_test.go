@@ -154,17 +154,7 @@ func (s *soundness) program(label, path string) (*vm.Machine, map[*ir.Func]bool)
 		return nil, nil
 	}
 	m = m.WithEntryCounts()
-	var main *ir.Func
-	for _, f := range mod.Funcs() {
-		if f.Name() == "main" && len(f.Params()) == 0 {
-			main = f
-		}
-	}
-	roots := vm.MainRoots(mod, main)
-	var boots []*ir.Symbol
-	if boot := mod.Boot(); boot != nil {
-		boots = append(boots, boot)
-	}
+	roots, boots := mainRoots(mod)
 	reached, blocked := m.Reached(roots, boots)
 	if len(blocked) > 0 {
 		s.blocked++

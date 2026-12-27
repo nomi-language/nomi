@@ -22,6 +22,10 @@ package vm_test
 //     compare with the records, over the required comparable sets. The
 //     stdlib's attached tests: each module whose undecoded run is stable
 //     across two runs must run identically decoded.
+//
+// TestIRImage_Export (irexport_test.go) runs the same harness and writes
+// each image it ran, with the record it must print, to a directory: the
+// conformance suite of an engine that reads the format.
 
 import (
 	"bytes"
@@ -50,20 +54,9 @@ func imageRoundTrip(entry *ir.Module, mods []*ir.Module, lint int) (*ir.Module, 
 			idx = i
 		}
 	}
-	data, err := ir.EncodeImage(ir.Image{Modules: mods, Entry: idx})
+	im, _, err := roundTripImage(ir.Image{Modules: mods, Entry: idx})
 	if err != nil {
 		return nil, nil, err
-	}
-	im, err := ir.DecodeImage(data)
-	if err != nil {
-		return nil, nil, err
-	}
-	again, err := ir.EncodeImage(im)
-	if err != nil {
-		return nil, nil, err
-	}
-	if !bytes.Equal(data, again) {
-		return nil, nil, errorString("the decoded image encodes to different bytes")
 	}
 	for i := 0; i < lint && i < len(im.Modules); i++ {
 		if err := ir.LintModule(im.Modules[i]); err != nil {
@@ -71,6 +64,46 @@ func imageRoundTrip(entry *ir.Module, mods []*ir.Module, lint int) (*ir.Module, 
 		}
 	}
 	return im.EntryModule(), im.Modules, nil
+}
+
+// roundTripImage encodes im with opts, decodes it, checks the decoded image
+// encodes to the same bytes, and answers the decoded image and the bytes.
+func roundTripImage(im ir.Image, opts ...ir.EncodeOption) (ir.Image, []byte, error) {
+	data, err := ir.EncodeImage(im, opts...)
+	if err != nil {
+		return ir.Image{}, nil, err
+	}
+	decoded, err := ir.DecodeImage(data)
+	if err != nil {
+		return ir.Image{}, nil, err
+	}
+	again, err := ir.EncodeImage(decoded)
+	if err != nil {
+		return ir.Image{}, nil, err
+	}
+	if !bytes.Equal(data, again) {
+		return ir.Image{}, nil, errorString("the decoded image encodes to different bytes")
+	}
+	return decoded, data, nil
+}
+
+// entryMain is entry's `fn main`, or nil.
+func entryMain(entry *ir.Module) *ir.Func {
+	for _, f := range entry.Funcs() {
+		if f.Name() == "main" && len(f.Params()) == 0 {
+			return f
+		}
+	}
+	return nil
+}
+
+// mainRoots is what a walk over a run of entry's main starts from: main and
+// its failure renderer (vm.MainRoots), and the boot.
+func mainRoots(entry *ir.Module) (roots []*ir.Func, boots []*ir.Symbol) {
+	if boot := entry.Boot(); boot != nil {
+		boots = append(boots, boot)
+	}
+	return vm.MainRoots(entry, entryMain(entry)), boots
 }
 
 type errorString string
@@ -253,17 +286,8 @@ func stdlibTestUnit(path string) (string, *ir.Module, *irbuild.Result) {
 	if !ok {
 		return "", nil, nil
 	}
-	module := strings.TrimPrefix(key, "std/")
-	prog, res, err := irbuild.GenerateStdlibTestIR(module, irbuild.DeclineHooks{})
-	if err != nil {
-		return module, nil, nil
-	}
-	for _, m := range res.IR {
-		if m.Name() == prog.Entry().Path {
-			return module, m, res
-		}
-	}
-	return module, nil, nil
+	_, res, entry, _ := vmLowerTests(path)
+	return strings.TrimPrefix(key, "std/"), entry, res
 }
 
 // TestIRImage_DecodedProgramsMatchTheCommittedRecords runs the whole-program
@@ -280,7 +304,7 @@ func TestIRImage_DecodedProgramsMatchTheCommittedRecords(t *testing.T) {
 	saved := vmLink
 	defer func() { vmLink = saved }()
 	var linkErrs []string
-	vmLink = func(entry *ir.Module, mods []*ir.Module) (*ir.Module, []*ir.Module, error) {
+	vmLink = func(_ *irbuild.Program, entry *ir.Module, mods []*ir.Module) (*ir.Module, []*ir.Module, error) {
 		// The program's own units come first in its linked set: lint them
 		// through the entry. The stdlib is linted once, by
 		// TestIRImage_TheStdlibRoundTrips.
@@ -342,18 +366,9 @@ func TestIRImage_PrunedProgramsMatchTheCommittedRecords(t *testing.T) {
 	defer func() { vmLink = saved }()
 	var linkErrs []string
 	before, after := 0, 0
-	vmLink = func(entry *ir.Module, mods []*ir.Module) (*ir.Module, []*ir.Module, error) {
-		var main *ir.Func
-		for _, f := range entry.Funcs() {
-			if f.Name() == "main" && len(f.Params()) == 0 {
-				main = f
-			}
-		}
-		var boots []*ir.Symbol
-		if boot := entry.Boot(); boot != nil {
-			boots = append(boots, boot)
-		}
-		pEntry, pMods := vm.PruneImage(entry, mods, vm.MainRoots(entry, main), boots)
+	vmLink = func(_ *irbuild.Program, entry *ir.Module, mods []*ir.Module) (*ir.Module, []*ir.Module, error) {
+		roots, boots := mainRoots(entry)
+		pEntry, pMods := vm.PruneImage(entry, mods, roots, boots)
 		for _, m := range mods {
 			before += len(m.Funcs())
 		}

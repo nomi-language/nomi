@@ -290,12 +290,11 @@ func vmOpenProgram(path string, out, errOut io.Writer) (*vm.Machine, *ir.Module,
 	// callee may sit in the module next door (two modules-and-imports.md
 	// blocks). Running the entry's module alone would report them as a
 	// retention boundary when nothing is missing but the link.
-	mod, mods, err := vmLink(mod, res.IRModules())
+	mod, mods, err := vmLink(prog, mod, res.IRModules())
 	if err != nil {
 		return nil, nil, "the link hook refused it: " + err.Error()
 	}
-	machine := vm.NewProgram(mod, mods, out).WithLocaleData(programLocales(prog)).WithErrorOutput(errOut)
-	return asTourBlock(machine, path), mod, ""
+	return vmTestMachine(prog, path, mod, mods, out).WithErrorOutput(errOut), mod, ""
 }
 
 // asTourBlock is m as a staged tour block at path runs, as the tour's
@@ -311,25 +310,36 @@ func asTourBlock(m *vm.Machine, path string) *vm.Machine {
 }
 
 // programLocales is the CLDR data prog runs with, as vmhost gives it: the
-// locales its nomi.toml lists under [i18n] (`locales` and `partial_locales`), or every locale.
+// locales programLocaleNames lists, or every locale.
 func programLocales(prog *irbuild.Program) *cldrdata.Data {
-	var locales []string
-	source := ""
-	if prog.Root != "" {
-		if m, err := analysis.LoadManifest(prog.Root); err == nil && m != nil {
-			locales, source = m.CarriedLocales(), m.Source()
-		}
-	}
-	return cldrfull.ForProgram(locales, source)
+	return cldrfull.ForProgram(programLocaleNames(prog))
 }
 
-// vmLink is the module set a harness run hands the machine, given the entry
-// module and the lowering's linked set. It is the identity; irimage_test.go
-// replaces it with an encode and decode round trip, so the same harness shows
-// a decoded image runs to the committed records.
-var vmLink = func(entry *ir.Module, mods []*ir.Module) (*ir.Module, []*ir.Module, error) {
+// programLocaleNames is the locales prog's nomi.toml lists under [i18n]
+// (`locales` and `partial_locales`), nil for every locale, and its source
+// locale, "" for a program with no nomi.toml.
+func programLocaleNames(prog *irbuild.Program) (locales []string, source string) {
+	if prog.Root != "" {
+		if m, err := analysis.LoadManifest(prog.Root); err == nil && m != nil {
+			return m.CarriedLocales(), m.Source()
+		}
+	}
+	return nil, ""
+}
+
+// vmLink is the module set a harness run hands the machine, given the
+// program, its entry module and the lowering's linked set. It is the
+// identity; irimage_test.go replaces it with an encode and decode round trip,
+// so the same harness shows a decoded image runs to the committed records,
+// and irexport_test.go with one that also writes the image out.
+var vmLink = func(_ *irbuild.Program, entry *ir.Module, mods []*ir.Module) (*ir.Module, []*ir.Module, error) {
 	return entry, mods, nil
 }
+
+// vmEmbedded is where a harness run's machine reads its embedded files, or
+// nil for the disk. A vmLink that renames the image's source files sets it,
+// since the renamed paths are not on disk.
+var vmEmbedded rt.EmbeddedSource
 
 // vmSubsetOf runs every candidate and returns the engine's Set plus a
 // per-record refusal report.
@@ -549,13 +559,14 @@ func stageTourBlock(t *testing.T, dir, code string) string {
 // whose paths it records under the entry's (tourTestFiles).
 func storeTourBlock(t *testing.T, entry, root string, data tourData, testFiles []string) {
 	t.Helper()
+	data.root = root
 	for _, name := range testFiles {
 		path := filepath.Join(root, filepath.FromSlash(name))
 		if _, err := os.Stat(path); err != nil {
 			t.Fatalf("staging a tour block's test file %s: %v", name, err)
 		}
 		data.tests = append(data.tests, path)
-		tourDataFiles.Store(path, tourData{dir: data.dir, files: data.files})
+		tourDataFiles.Store(path, tourData{root: root, dir: data.dir, files: data.files})
 	}
 	tourDataFiles.Store(entry, data)
 }
@@ -568,8 +579,10 @@ var tourDataFiles sync.Map // string -> tourData
 // block's root, and its project's directory from there: "" unless the
 // block holds sibling projects (virtualproject.Project.Dir). Under the
 // entry's path, tests is the staged path of each other file of the block
-// that declares tests, in block order.
+// that declares tests, in block order. root is the directory the block's
+// files are staged under.
 type tourData struct {
+	root  string
 	dir   string
 	files map[string]string
 	tests []string
