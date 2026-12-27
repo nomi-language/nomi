@@ -6,14 +6,15 @@ use std::rc::Rc;
 use nomi_image::Pos;
 use nomi_num::Int;
 use nomi_rt::{
-    hash_key, members, tuple, Elements, Fault, Halt, Hashing, List, Map, Prelude, Record, Step,
-    Value, Vector, OPTION, RESULT,
+    hash_key, members, tuple, Body, Elements, Fault, Halt, Hashing, List, Map, Prelude, Record,
+    SeqKind, Step, Value, Vector, OPTION, RESULT,
 };
 
 use crate::collections::{
     entries, seek, Contains, HashValue, Lexical, MapValues, Puts, Question, Sift,
 };
 use crate::function::ask;
+use crate::iter::sequence;
 use crate::native::{Answer, Cx, Native, Next};
 use crate::parts::whole_payload;
 use crate::range::{Count, Holds, Range};
@@ -180,7 +181,7 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
             let map = one_map(&args)?;
             let next = map.entry(0).map(|(key, value)| {
                 let entry = tuple(vec![key.clone(), value.clone()]);
-                tuple(vec![entry, Value::Map(map.filter(|at| at != 0))])
+                tuple(vec![entry, Value::Map(map.rest())])
             });
             Ok(Answer::Value(cx.program.prelude.option(next)))
         },
@@ -287,6 +288,18 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
             }),
             _ => Err(refused(&args)),
         },
+        "Range.step_by" => |_, _, args| match args.len() {
+            4 => Ok(Answer::Value(sequence(SeqKind::StepBy, false, args))),
+            _ => Err(refused(&args)),
+        },
+        // Whether a function is the `yield` of a walk that is under way.
+        "vm.yield_guarded?" => |_, _, args| match &args[..] {
+            [Value::Function(f)] => {
+                let guarded = matches!(f.body, Body::Yield(_));
+                Ok(Answer::Value(Value::Bool(guarded)))
+            }
+            _ => Err(refused(&args)),
+        },
         "Result.map_err" => |cx, _, args| {
             let [result, function] = two(args)?;
             let record = result.as_variant();
@@ -343,7 +356,6 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
 /// The intrinsics still to write. Any other name is a host's.
 const LATER: &[&str] = &[
     "ConcurrentScope.start_serving?",
-    "Range.step_by",
     "Slot.run",
     "Task.await",
     "Task.cancel",
@@ -365,18 +377,17 @@ const LATER: &[&str] = &[
     "io.run_replayed",
     "process/host.run_on",
     "vm.task_start",
-    "vm.yield_guarded?",
 ];
 
 /// Asks a function for its answer to one argument.
-struct Apply {
-    function: Value,
-    argument: Value,
+pub(crate) struct Apply {
+    pub(crate) function: Value,
+    pub(crate) argument: Value,
     /// What the answer makes.
-    then: fn(&Prelude, Value) -> Value,
+    pub(crate) then: fn(&Prelude, Value) -> Value,
     /// The answer when the function fails. Without one, its failure is this
     /// operation's.
-    failed: Option<Value>,
+    pub(crate) failed: Option<Value>,
 }
 
 impl Native for Apply {

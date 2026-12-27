@@ -1,5 +1,11 @@
-//! The frame stack. Everything a call in progress holds is here, so a stack
-//! may be put aside between any two steps and taken up again.
+//! The frame stack. Everything a call in progress holds is here, so a part of
+//! it may be put aside between any two steps and taken up again.
+//!
+//! That is how a walk stops at each element. A user type's `each_while?`
+//! pushes its elements into a function, and the iteration that drives it
+//! takes them one at a time. So the walk's frames are a [`Segment`] of their
+//! own on top of the driving operation's, and a call of its `yield` takes the
+//! segment off, whole, and hands it to that operation with the element.
 
 use nomi_image::{FuncId, Pos, Temp};
 use nomi_rt::{Fault, Halt, List, Value, Vector};
@@ -9,14 +15,40 @@ use crate::link::Code;
 use crate::native::Native;
 use crate::scope::{Callee, Scope};
 
+/// Tells the walks of one run apart.
+pub(crate) type WalkId = u64;
+
 #[derive(Default)]
 pub(crate) struct Stack {
+    /// The innermost segment, whose last frame is the one that runs.
+    top: Segment,
+    /// The segments below it, the outermost first.
+    below: Vec<Segment>,
+}
+
+/// The frames of one walk, or those outside every walk.
+#[derive(Default)]
+struct Segment {
+    /// The walk, or `None` for the outermost segment.
+    walk: Option<WalkId>,
+    /// Nothing wants the walk's next element, so its `yield` answers False.
+    stopped: bool,
+    /// A fault that is not the walk's own is leaving through the frames that
+    /// wait for its `yield`.
+    crossed: bool,
     frames: Vec<Frame>,
     /// What each Nomi frame holds beside its cells, the innermost frame's
     /// last.
     contexts: Vec<Context>,
     /// Every Nomi frame's cells, the innermost frame's last.
     cells: Vec<Option<Value>>,
+}
+
+/// A walk that gave an element and waits to hear whether to go on, with the
+/// walks in progress above it.
+pub(crate) struct Paused {
+    walk: Segment,
+    above: Vec<Segment>,
 }
 
 pub(crate) enum Frame {
@@ -85,12 +117,18 @@ pub(crate) struct Deferred {
 impl Stack {
     /// The innermost frame.
     pub(crate) fn top(&mut self) -> Option<&mut Frame> {
-        self.frames.last_mut()
+        self.top.frames.last_mut()
+    }
+
+    /// The segments, the innermost first.
+    fn segments(&self) -> impl Iterator<Item = &Segment> {
+        std::iter::once(&self.top).chain(self.below.iter().rev())
     }
 
     /// The innermost Nomi call, which a native operation above it serves.
     pub(crate) fn activation(&self) -> Option<&Activation> {
-        self.frames.iter().rev().find_map(|frame| match frame {
+        let mut frames = self.segments().flat_map(|s| s.frames.iter().rev());
+        frames.find_map(|frame| match frame {
             Frame::Nomi(at) => Some(at),
             Frame::Native(_) => None,
         })
@@ -98,12 +136,64 @@ impl Stack {
 
     /// What that call holds.
     pub(crate) fn context(&mut self) -> Option<&mut Context> {
-        self.contexts.last_mut()
+        let below = self.below.iter_mut().rev();
+        let mut segments = std::iter::once(&mut self.top).chain(below);
+        segments.find_map(|s| s.contexts.last_mut())
     }
 
     #[cfg(test)]
     pub(crate) fn len(&self) -> usize {
-        self.frames.len()
+        self.segments().map(|s| s.frames.len()).sum()
+    }
+
+    /// Starts a walk: the next frames are its own.
+    pub(crate) fn walk(&mut self, walk: WalkId) {
+        let mut segment = Segment::default();
+        segment.walk = Some(walk);
+        self.below.push(std::mem::replace(&mut self.top, segment));
+    }
+
+    /// Takes a walk in progress off the stack, or answers `None` when it is
+    /// stopped.
+    pub(crate) fn pause(&mut self, walk: WalkId) -> Result<Option<Paused>, Halt> {
+        let Some(above) = self.segments().position(|s| s.walk == Some(walk)) else {
+            return Err(Halt::unsupported("a yield outside its walk"));
+        };
+        let mut above = self.below.split_off(self.below.len() - above);
+        let walk = (!above.is_empty()).then(|| above.remove(0));
+        if walk.as_ref().unwrap_or(&self.top).stopped {
+            self.below.extend(walk);
+            self.below.append(&mut above);
+            return Ok(None);
+        }
+        // The outermost segment is no walk's, so one is below this one.
+        let below = self.below.pop().unwrap_or_default();
+        let top = std::mem::replace(&mut self.top, below);
+        Ok(Some(match walk {
+            None => Paused { walk: top, above },
+            Some(walk) => {
+                above.push(top);
+                Paused { walk, above }
+            }
+        }))
+    }
+
+    /// Puts a walk back on the stack, to go on.
+    pub(crate) fn resume(&mut self, paused: Paused) {
+        let Paused { walk, above } = paused;
+        for segment in std::iter::once(walk).chain(above) {
+            self.below.push(std::mem::replace(&mut self.top, segment));
+        }
+    }
+
+    /// Whether the fault that is leaving is crossing the innermost frame.
+    pub(crate) fn crossed(&self) -> bool {
+        self.top.crossed
+    }
+
+    /// The fault that crosses the innermost segment is its own from here on.
+    pub(crate) fn uncross(&mut self) {
+        self.top.crossed = false;
     }
 
     /// Starts a call, with its arguments in its parameters' cells.
@@ -129,12 +219,12 @@ impl Stack {
             depth,
             entry_line,
             leaving: false,
-            base: self.cells.len(),
+            base: self.top.cells.len(),
             temps: code.temps.len(),
         };
-        self.cells.extend_from_slice(&code.temps);
-        self.frames.push(Frame::Nomi(at));
-        self.contexts.push(Context {
+        self.top.cells.extend_from_slice(&code.temps);
+        self.top.frames.push(Frame::Nomi(at));
+        self.top.contexts.push(Context {
             scope,
             deferred: Vec::new(),
             cleaning: 0,
@@ -148,20 +238,29 @@ impl Stack {
 
     /// Puts a native operation above the call it serves.
     pub(crate) fn wait(&mut self, op: Box<dyn Native>) {
-        self.frames.push(Frame::Native(op));
+        self.top.frames.push(Frame::Native(op));
     }
 
-    pub(crate) fn pop(&mut self) -> Option<Frame> {
-        let frame = self.frames.pop()?;
-        if let Frame::Nomi(at) = &frame {
-            self.cells.truncate(at.base);
-            self.contexts.pop();
+    /// Takes the innermost frame away for another call to stand in its place.
+    pub(crate) fn vacate(&mut self) {
+        if let Some(Frame::Nomi(at)) = self.top.frames.pop() {
+            self.top.cells.truncate(at.base);
+            self.top.contexts.pop();
         }
-        Some(frame)
+    }
+
+    /// Ends the innermost frame, and with the last of a walk's the walk.
+    pub(crate) fn pop(&mut self) {
+        self.vacate();
+        if self.top.frames.is_empty() {
+            if let Some(below) = self.below.pop() {
+                self.top = below;
+            }
+        }
     }
 
     pub(crate) fn temps(&self, at: &Activation) -> Temps<'_> {
-        Temps(&self.cells[at.base..at.base + at.temps])
+        Temps(&self.top.cells[at.base..at.base + at.temps])
     }
 
     /// Writes a temporary of `at`. `Temp::NONE` is an answer nothing reads.
@@ -169,7 +268,7 @@ impl Stack {
         if temp == Temp::NONE {
             return Ok(());
         }
-        let cells = &mut self.cells[at.base..at.base + at.temps];
+        let cells = &mut self.top.cells[at.base..at.base + at.temps];
         match cells.get_mut(temp.0 as usize) {
             Some(cell) => {
                 *cell = Some(value);
@@ -177,6 +276,47 @@ impl Stack {
             }
             None => Err(Halt::malformed(format!("no temporary t{}", temp.0))),
         }
+    }
+}
+
+impl Paused {
+    /// This walk, which is not to give another element.
+    pub(crate) fn stopped(mut self) -> Paused {
+        self.walk.stopped = true;
+        self
+    }
+
+    /// This walk, for a fault that is not its own to leave through.
+    pub(crate) fn crossed(mut self) -> Paused {
+        self.above.last_mut().unwrap_or(&mut self.walk).crossed = true;
+        self
+    }
+}
+
+/// Frees the walks that operations in this segment have paused, and those
+/// paused inside them, one at a time. Left to itself Rust would free each
+/// inside the call that frees the one that holds it.
+impl Drop for Segment {
+    fn drop(&mut self) {
+        let mut pending = self.paused();
+        while let Some(mut paused) = pending.pop() {
+            pending.append(&mut paused.walk.paused());
+            for segment in &mut paused.above {
+                pending.append(&mut segment.paused());
+            }
+        }
+    }
+}
+
+impl Segment {
+    fn paused(&mut self) -> Vec<Paused> {
+        let mut paused = Vec::new();
+        for frame in &mut self.frames {
+            if let Frame::Native(op) = frame {
+                paused.append(&mut op.paused());
+            }
+        }
+        paused
     }
 }
 

@@ -1,16 +1,16 @@
 //! The machine: one loop over the innermost frame.
 
-use nomi_image::{Call, Ctl, FuncId, Instr, Pos, Temp, Term, Todo};
+use nomi_image::{Call, FuncId, Instr, Pos, Temp, Term, Todo};
 use nomi_rt::{Fault, Halt, Step, Value, OPTION, RESULT};
 
-use crate::frame::{Activation, Deferred, End, Frame, Ready, Stack, Temps};
+use crate::frame::{Activation, Deferred, End, Frame, Paused, Ready, Stack, Temps};
 use crate::link::{Link, Target};
 use crate::native::{Answer, Cx, Next};
 use crate::once::{Binding, Read};
 use crate::output::Output;
 use crate::program::Program;
-use crate::scope::{Callee, Scope, Within};
-use crate::{arith, compare, function, parts, render};
+use crate::scope::{Callee, Runs, Scope, Within};
+use crate::{arith, compare, control, function, iter, parts, render};
 
 /// How many Nomi calls may be in progress (`MaxCallDepth` in rt/trap.go).
 pub(crate) const MAX_DEPTH: u32 = 100_000;
@@ -43,6 +43,23 @@ enum Flow {
     End(End),
 }
 
+/// What the frame on top of the stack is given.
+enum Given {
+    /// The answer of what it waits for.
+    Answer(Value),
+    /// An element of the walk it waits for.
+    Element(Paused, Value),
+}
+
+/// Who took it.
+enum Taken {
+    /// An operation, which came to this.
+    Native(Next),
+    Nomi,
+    /// No frame waits. The outermost call has its answer.
+    Outside(Value),
+}
+
 /// What a step comes to: the outermost call's answer once it has one, or why
 /// the innermost call cannot go on.
 type Progress = Result<Option<Value>, Halt>;
@@ -57,6 +74,7 @@ impl<'p> Machine<'p> {
                 app: None,
                 boot_cleanup: Vec::new(),
                 embedded: Vec::new(),
+                walks: 0,
             },
             stack: Stack::default(),
             steps_left: steps,
@@ -87,7 +105,7 @@ impl<'p> Machine<'p> {
     /// Starts a call. Answers its value when the engine has it at once.
     fn begin(&mut self, call: Ready) -> Progress {
         match call {
-            Ready::Nomi(callee, args) => self.enter(callee, args).map(|()| None),
+            Ready::Nomi(callee, args) => self.go_on(Step::Call(callee, args)),
             Ready::Native(native, pos, args) => {
                 let answer = native(&mut self.cx, pos, args)?;
                 self.accept(answer)
@@ -102,35 +120,63 @@ impl<'p> Machine<'p> {
             Answer::Value(value) => Ok(Some(value)),
             Answer::Wait(op, callee, args) => {
                 self.stack.wait(op);
-                self.enter(callee, args).map(|()| None)
+                self.go_on(Step::Call(callee, args))
             }
         }
     }
 
-    /// Starts a call from the innermost Nomi call in progress.
-    fn enter(&mut self, callee: Callee, args: Vec<Value>) -> Result<(), Halt> {
+    /// Starts a call from the innermost Nomi call in progress. A call that no
+    /// frame starts for answers what the top of the stack is given.
+    fn enter(&mut self, callee: Callee, mut args: Vec<Value>) -> Result<Option<Given>, Halt> {
+        let (func, walk) = match callee.runs {
+            Runs::Func(func) => (func, None),
+            Runs::Walk(func, walk) => (func, Some(walk)),
+            Runs::Yield(walk) => {
+                let item = args.pop().unwrap_or_default();
+                return Ok(Some(match self.stack.pause(walk)? {
+                    Some(paused) => Given::Element(paused, item),
+                    None => Given::Answer(Value::Bool(false)),
+                }));
+            }
+            Runs::Paused(paused) => {
+                let more = args.pop().unwrap_or_default();
+                self.stack.resume(match more {
+                    Value::Bool(true) => paused,
+                    _ => paused.stopped(),
+                });
+                return Ok(Some(Given::Answer(more)));
+            }
+            Runs::Failed(paused, fault) => {
+                self.stack.resume(paused.crossed());
+                return Err(Halt::Fault(fault));
+            }
+        };
         let depth = self.stack.activation().map_or(0, |at| at.depth);
         if depth >= MAX_DEPTH {
             let text = format!("stack overflow: more than {MAX_DEPTH} nested calls");
             return Err(Halt::Fault(Fault::new(text)));
         }
-        self.activate(callee, args, depth + 1, None)
+        if let Some(walk) = walk {
+            self.stack.walk(walk);
+        }
+        self.activate(func, callee.within, args, depth + 1, None)?;
+        Ok(None)
     }
 
     fn activate(
         &mut self,
-        callee: Callee,
+        func: FuncId,
+        within: Within,
         args: Vec<Value>,
         depth: u32,
         entry_line: Option<i32>,
     ) -> Result<(), Halt> {
-        let code = self.cx.program.code(callee.func)?;
-        let mut scope = self.scope().of_call(callee.within);
+        let code = self.cx.program.code(func)?;
+        let mut scope = self.scope().of_call(within);
         if code.boot {
             scope = scope.unkept();
         }
-        self.stack
-            .enter(callee.func, code, args, depth, entry_line, scope)
+        self.stack.enter(func, code, args, depth, entry_line, scope)
     }
 
     /// The scope a call made now is made from.
@@ -163,7 +209,9 @@ impl<'p> Machine<'p> {
                     top.index = 0;
                 }
             }
-            Flow::Call(callee, args) => self.enter(callee, args)?,
+            Flow::Call(callee, args) => {
+                self.go_on(Step::Call(callee, args))?;
+            }
             Flow::Cleanup(deferred) => {
                 if let Some(value) = self.clean(deferred)? {
                     self.advance(&at, Some(value))?;
@@ -190,32 +238,49 @@ impl<'p> Machine<'p> {
         Ok(())
     }
 
-    /// Gives a returned value to the frame that waits for it.
-    fn deliver(&mut self, value: Value) -> Progress {
-        let next = match self.stack.top() {
-            None => return Ok(Some(value)),
-            Some(Frame::Nomi(at)) => {
-                let at = *at;
-                return self.advance(&at, Some(value)).map(|()| None);
-            }
-            Some(Frame::Native(op)) => op.resume(&mut self.cx, Some(value))?,
-        };
-        self.go_on(next)
+    /// Ends the frame on top of the stack with its answer.
+    fn answered(&mut self, value: Value) -> Progress {
+        self.go_on(Step::Done(value))
     }
 
-    /// Goes on with what the operation on top of the stack came to.
+    /// Goes on with what the frame on top of the stack came to, until a
+    /// function runs.
     fn go_on(&mut self, mut next: Next) -> Progress {
         loop {
-            let value = match next {
-                Step::Call(callee, args) => return self.enter(callee, args).map(|()| None),
-                Step::Done(value) => value,
+            let given = match next {
+                Step::Call(callee, args) => match self.enter(callee, args)? {
+                    Some(given) => given,
+                    None => return Ok(None),
+                },
+                Step::Done(value) => {
+                    self.stack.pop();
+                    Given::Answer(value)
+                }
             };
-            self.stack.pop();
-            next = match self.stack.top() {
-                Some(Frame::Native(op)) => op.resume(&mut self.cx, Some(value))?,
-                _ => return self.deliver(value),
+            next = match self.give(given)? {
+                Taken::Native(next) => next,
+                Taken::Nomi => return Ok(None),
+                Taken::Outside(value) => return Ok(Some(value)),
             };
         }
+    }
+
+    fn give(&mut self, given: Given) -> Result<Taken, Halt> {
+        Ok(match (self.stack.top(), given) {
+            (Some(Frame::Native(op)), Given::Answer(value)) => {
+                Taken::Native(op.resume(&mut self.cx, Some(value))?)
+            }
+            (Some(Frame::Native(op)), Given::Element(walk, item)) => {
+                Taken::Native(op.element(&mut self.cx, walk, item)?)
+            }
+            (Some(Frame::Nomi(at)), Given::Answer(value)) => {
+                let at = *at;
+                self.advance(&at, Some(value))?;
+                Taken::Nomi
+            }
+            (None, Given::Answer(value)) => Taken::Outside(value),
+            (_, Given::Element(..)) => return Err(Halt::malformed("a walk that nothing drives")),
+        })
     }
 
     /// Ends the innermost call, after what it deferred (`finish` and
@@ -253,10 +318,7 @@ impl<'p> Machine<'p> {
             return Ok(None);
         }
         match std::mem::replace(&mut context.end, End::Return(Value::Unit)) {
-            End::Return(value) => {
-                self.stack.pop();
-                self.deliver(value)
-            }
+            End::Return(value) => self.answered(value),
             End::Fault(fault) => {
                 self.stack.pop();
                 Err(Halt::Fault(fault))
@@ -275,8 +337,11 @@ impl<'p> Machine<'p> {
 
     /// Runs a call in the place of the frame that makes it.
     fn replace(&mut self, at: &Activation, callee: Callee, args: Vec<Value>) -> Result<(), Halt> {
+        let Runs::Func(func) = callee.runs else {
+            return Err(Halt::malformed("a tail call of no function"));
+        };
         let image = &self.cx.program.image;
-        let entry_line = if !image[callee.func].pos.stdlib {
+        let entry_line = if !image[func].pos.stdlib {
             None
         } else if image[at.func].pos.stdlib {
             at.entry_line
@@ -288,9 +353,8 @@ impl<'p> Machine<'p> {
             }
         };
         let within = Within::Scope(self.scope().of_call(callee.within));
-        self.stack.pop();
-        let func = callee.func;
-        self.activate(Callee { func, within }, args, at.depth, entry_line)
+        self.stack.vacate();
+        self.activate(func, within, args, at.depth, entry_line)
     }
 
     /// Takes a halt out through the calls in progress, up to one that goes
@@ -320,6 +384,7 @@ impl<'p> Machine<'p> {
                     Ok(next) => return Ok(self.go_on(next)),
                     Err(Halt::Fault(passed)) => {
                         self.stack.pop();
+                        self.stack.uncross();
                         fault = passed;
                         continue;
                     }
@@ -330,7 +395,9 @@ impl<'p> Machine<'p> {
                 self.cleanup_failed(fault);
                 return Ok(Ok(None));
             }
-            fault = self.pass(&at, fault)?;
+            if !self.stack.crossed() {
+                fault = self.pass(&at, fault)?;
+            }
             if self.stack.context().is_some_and(|c| !c.deferred.is_empty()) {
                 return Ok(self.end(&at, End::Fault(fault)));
             }
@@ -338,8 +405,12 @@ impl<'p> Machine<'p> {
         }
     }
 
-    /// Adds the fault of a deferred call to how its caller ends.
+    /// Adds the fault of a deferred call to how its caller ends. A fault that
+    /// only crosses the caller keeps its text.
     fn cleanup_failed(&mut self, fault: Fault) {
+        if self.stack.crossed() {
+            return;
+        }
         if let Some(context) = self.stack.context() {
             let cleanup = fault.of_cleanup(context.cleaning);
             let end = std::mem::replace(&mut context.end, End::Return(Value::Unit));
@@ -419,7 +490,9 @@ impl<'p> Machine<'p> {
             }
             (Instr::Call(call), Link::Call { target, tail }) => {
                 return match ready(program, call, target, temps)? {
-                    Ready::Nomi(callee, args) if *tail => Ok(Flow::End(End::Tail(callee, args))),
+                    Ready::Nomi(callee, args) if *tail && matches!(callee.runs, Runs::Func(_)) => {
+                        Ok(Flow::End(End::Tail(callee, args)))
+                    }
                     Ready::Nomi(callee, args) => Ok(Flow::Call(callee, args)),
                     Ready::Native(native, pos, args) => {
                         native(&mut self.cx, pos, args).map(Flow::Answer)
@@ -469,6 +542,14 @@ impl<'p> Machine<'p> {
                 }
                 return Ok(Flow::Next);
             }
+            (Instr::Store(store), Link::Saved) => {
+                let saved = temps.get(store.src)?.clone();
+                if let Some(context) = self.stack.context() {
+                    context.scope.restore(&saved)?;
+                }
+                return Ok(Flow::Next);
+            }
+            (_, Link::Saved) => self.scope().save(),
             (_, Link::Embedded(file)) => {
                 let handle = self.cx.embed(file.clone());
                 Value::Int((handle as i64).into())
@@ -480,6 +561,10 @@ impl<'p> Machine<'p> {
             (Instr::Compare(c), _) => {
                 return compare::run(&mut self.cx, c, temps).map(Flow::Answer);
             }
+            (Instr::Iter(n), _) => {
+                return iter::run(&mut self.cx, n, temps, at.func).map(Flow::Answer);
+            }
+            (Instr::CtlRead(read), _) => control::read(temps.get(read.src)?, read.part)?,
             (Instr::Copy(copy), _) => temps.get(copy.src)?.clone(),
             (Instr::Bind(bind), _) => temps.get(bind.src)?.clone(),
             (Instr::Slot(_), _) => return Ok(Flow::Next),
@@ -531,13 +616,13 @@ impl<'p> Machine<'p> {
                 true => branch.if_true,
                 false => branch.if_false,
             })),
-            Some(Term::Return(ret)) if ret.ctl != Ctl::None => {
-                Err(Halt::unsupported(format!("return {:?}", ret.ctl)))
+            Some(Term::Return(ret)) => {
+                let value = match ret.has_val {
+                    true => temps.get(ret.val)?.clone(),
+                    false => Value::Unit,
+                };
+                Ok(Flow::End(End::Return(control::answer(ret.ctl, value)?)))
             }
-            Some(Term::Return(ret)) if ret.has_val => {
-                Ok(Flow::End(End::Return(temps.get(ret.val)?.clone())))
-            }
-            Some(Term::Return(_)) => Ok(Flow::End(End::Return(Value::Unit))),
             None => Err(Halt::malformed("a block with no end")),
         }
     }
@@ -646,7 +731,7 @@ fn position(instr: &Instr) -> Pos {
 
 #[cfg(test)]
 mod tests {
-    use nomi_image::{ArithOp, ValShape};
+    use nomi_image::{ArithOp, IterDomain, IterOp, ProjKind, ValShape};
 
     use super::*;
     use crate::testing::Build;
@@ -914,6 +999,61 @@ mod tests {
         assert_eq!(
             answer(&b.program(), start),
             Ok(format!("{:?}", Value::Unit))
+        );
+    }
+
+    /// A user's walk and a count from 0, zipped, mapped and filtered, a
+    /// million elements of each.
+    #[test]
+    fn a_long_iteration_stands_on_a_fixed_number_of_frames() {
+        const ELEMENTS: i64 = 1_000_000;
+        let mut b = Build::new();
+        let [source, each, go, same, start] =
+            ["m.Source", "each", "go", "same", "start"].map(|n| b.symbol(n));
+        b.func(go, 2, false, |f| {
+            let on = f.indirect(Temp(2), &[Temp(1)]);
+            let stopped = f.branch(on);
+            let one = f.int(1);
+            let next = f.arith(ArithOp::Add, Temp(1), one);
+            f.tail(go, &[next, Temp(2)]);
+            f.otherwise(stopped);
+            f.ret(on);
+        });
+        b.func(each, 2, false, |f| {
+            let zero = f.int(0);
+            f.tail(go, &[zero, Temp(2)]);
+        });
+        b.func(same, 1, false, |f| {
+            let [a, b] = [0, 1].map(|at| f.proj(ProjKind::Slot, Temp(1), "", at));
+            let same = f.equal(ValShape::Int, a, b);
+            f.ret(same);
+        });
+        let start = b.func(start, 0, false, |f| {
+            let source = f.structure(source, &[], &[]);
+            let [each, same] = [each, same].map(|s| f.function(s, false, &[]));
+            let left = f.iter(IterOp::View, IterDomain::UserImpl, &[source, each]);
+            let (zero, many) = (f.int(0), f.int(ELEMENTS));
+            let right = f.iter(IterOp::From, IterDomain::Nothing, &[zero]);
+            let zip = f.iter(IterOp::Zip, IterDomain::Seq, &[left, right]);
+            let some = f.iter(IterOp::Take, IterDomain::Seq, &[zip, many]);
+            let kept = f.iter(IterOp::Filter, IterDomain::Seq, &[some, same]);
+            let count = f.iter(IterOp::Count, IterDomain::Seq, &[kept]);
+            f.ret(count);
+        });
+        let program = b.program();
+        let mut machine = Machine::new(&program, u64::MAX);
+        let mut progress = machine.begin(Ready::Nomi(start.into(), Vec::new()));
+        let answer = loop {
+            match progress.unwrap() {
+                Some(answer) => break answer,
+                None => progress = machine.step(),
+            }
+            // `start`, the operation, and one call of the walk or `same`.
+            assert!(machine.stack.len() <= 3);
+        };
+        assert_eq!(
+            format!("{answer:?}"),
+            format!("{:?}", Value::Int(ELEMENTS.into()))
         );
     }
 }

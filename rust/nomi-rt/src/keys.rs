@@ -180,7 +180,11 @@ impl Hashing {
                 self.pending.push(Pending::Entries(m.clone(), 0));
                 0
             }
-            Value::Record(_) | Value::Function(_) | Value::Handle(_) => 0,
+            Value::Record(_)
+            | Value::Function(_)
+            | Value::Seq(_)
+            | Value::Signal(_)
+            | Value::Handle(_) => 0,
         };
         self.done.push(h);
     }

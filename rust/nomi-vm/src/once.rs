@@ -4,7 +4,7 @@
 use nomi_rt::{Fault, Halt, Step, Value};
 
 use crate::native::{Cx, Native, Next};
-use crate::scope::{Callee, Scope, Within};
+use crate::scope::{Callee, Runs, Scope, Within};
 
 /// The state of one binding.
 #[derive(Clone, Debug, Default)]
@@ -45,7 +45,7 @@ impl Native for Read {
                 // boot answered, whatever a test replaced at this read.
                 let scope = Scope::new(cx.app.clone()).unkept();
                 let callee = Callee {
-                    func: initializer,
+                    runs: Runs::Func(initializer),
                     within: Within::Scope(scope),
                 };
                 Ok(Step::Call(callee, Vec::new()))
