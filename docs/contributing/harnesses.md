@@ -403,7 +403,7 @@ The crate `nomi-zones` answers the host functions that read a time zone's
 rules: `calendar.zoned_*` and the functions of `DateTime`. Its database
 (`rust/nomi-zones/src/zones.bin`) is the one Go's `time/tzdata` embeds, which
 `TestZoneTables` (`internal/stdlibadapters/zoneexport_test.go`) writes from the
-toolchain's `lib/time/zoneinfo.zip`. Write it again after a new Go toolchain.
+toolchain's copy of it. Write it again after a new Go toolchain.
 `TestZoneExport` calls each function through the adapter the Go engine calls,
 at the changes of every zone, around readings a zone skips or shows twice, and
 with malformed names and texts. `rust/nomi-zones/tests/cases.rs` requires
