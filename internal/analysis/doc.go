@@ -616,7 +616,11 @@
 // Hashable asks a hash that agrees with that equality besides. A type whose
 // Equatable has a body and which has no Hashable, or a derived one, has none
 // (ownHashing), so neither it nor a value that holds it is Hashable
-// (unhashedPart, the same walk over Hashable's rulings). A Set element and a
+// (unhashedPart, the same walk over Hashable's rulings). A derived Hashable
+// of such a type is an error at the derive (checkDerivedParts,
+// writesEquality, DeriveHashableCode). A REPL session still holds one where
+// a later input writes the Equatable, since the derive's input is checked
+// already, so the uses of the type rule on it too. A Set element and a
 // Map key ask the same two walks where a literal, call or pipe builds the
 // collection (rejectKeyWithoutEquality, KeyNeedsHashableCode), so what may
 // be a key and what meets a `T: Hashable` bound are one answer.

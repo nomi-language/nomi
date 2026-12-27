@@ -4797,8 +4797,8 @@ structurally, by its shape and each part's hash, as a derived `Hashable` does
 are written in, and Map equality and hashing ignore order. An `impl Hashable`
 must give equal values equal hashes.
 
-A type with a hand-written `impl Equatable` and no hand-written `impl
-Hashable` is not `Hashable`, and may not be a key or an element: two of its
+A type with a hand-written `impl Equatable` and no `impl Hashable`
+is not `Hashable`, and may not be a key or an element: two of its
 values that `equal?` calls equal may differ in shape, so nothing says what
 they hash to. Neither may a value that holds one. It is an error at the
 expression that builds the collection:
@@ -4820,8 +4820,9 @@ For `Set[K{id: 1, note: "a"}]` the error is
 `` `K` cannot be a Set element: it has its own `Equatable` and no `Hashable`, so equal elements could not be found by hash ``,
 with the help
 ``write `impl Hashable for K` whose `hash` reads only what `equal?` compares``:
-here, `Hashable.hash(k.id)`. A derived `Hashable` reads every field, so it
-does not count. The type still compares with `==`, and may be a Map's value
+here, `Hashable.hash(k.id)`. A derived `Hashable` reads every field, so
+`derive Hashable for K` beside this `impl Equatable` is an error (§12
+*Derive*). The type still compares with `==`, and may be a Map's value
 or a List's element. A key held as a value of another interface is accepted
 whatever type it holds (§12 *Interface values*); the values of such a type
 then all hash alike, so looking one up compares it with each of the others.
@@ -9987,7 +9988,13 @@ Variants ``.
   `json.ToJson`), is the error `` `derive Equatable for P` conflicts with a
   hand-written `impl Equatable for P` block — a derived impl is
   synthesized whole, so it cannot coexist with a manual impl; drop one ``,
-  reported at the hand-written impl.
+  reported at the hand-written impl. `derive Hashable` beside a hand-written
+  `impl Equatable` for the type, in any file and at any type arguments, is an
+  error too, since the shape a derived `Hashable` reads need not agree with
+  what `equal?` compares: `` `K` has its own `Equatable`, so it cannot derive
+  `Hashable` ``, reported at the derive, with the help to write `impl
+  Hashable for K` whose `hash` reads only what `equal?` compares. `derive
+  Equatable` beside a hand-written `impl Hashable` is accepted.
 - **Options.** Only the per-declaration `with` options. There is no per-field
   exclude or rename, and no user-defined derive.
 - **Visibility.** A derived impl's functions have the interface's visibility,
@@ -10055,9 +10062,7 @@ Variants ``.
 write an impl with no function. A derived Equatable compares by shape, as
 `==` compares a type with no impl (§5 *Equality*), each part through its own
 impl. A derived Hashable hashes by shape, as a `Map` key of the type hashes
-(§5 *Hashing and keys*), each part through its own impl. Beside a
-hand-written `impl Equatable` the shape need not agree with the type's
-equality, so the derive does not make the type `Hashable`. Debug and Display
+(§5 *Hashing and keys*), each part through its own impl. Debug and Display
 render the type by its shape, the literal that builds it, each part through
 its own impl. `derive Debug` on a type that is neither opaque nor a host type is
 redundant, since the type renders so with no derive, and it is accepted.

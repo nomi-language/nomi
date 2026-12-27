@@ -28,10 +28,15 @@ var explanations = map[string]string{
 		"`Float`, a `Byte` or `Unit`, which is the value's own bits.",
 	"key-needs-hashable": "A `Map` key or `Set` element is, or holds, a value of a type with a hand-written `impl Equatable` and no " +
 		"hand-written `impl Hashable`. A Map finds a key by its hash and then by `==`, so two keys `equal?` calls equal must hash alike, and " +
-		"only the type's author knows what `equal?` compares. A derived `Hashable` reads every field, so it does not count. Write " +
+		"only the type's author knows what `equal?` compares. A derived `Hashable` reads every field, so it cannot stand in for one. Write " +
 		"`impl Hashable` for the type the message names, whose `hash` reads only what `equal?` compares: where `equal?` is `a.id == b.id`, " +
 		"`hash` is `Hashable.hash(k.id)`. Or remove the `impl Equatable` when comparing every field is what you want. The type still compares " +
 		"with `==` and may be a Map's value or a List's element. Args are the key's type and the type that needs the impl.",
+	"derive-hashable-own-equatable": "A `derive Hashable` names a type that has a hand-written `impl Equatable`, in this file or another. A " +
+		"derived `Hashable` reads the type's whole shape, so two values `equal?` calls equal could hash apart, and a `Map` would not find one by " +
+		"the other. Replace the derive with an `impl Hashable` whose `hash` reads only what `equal?` compares: where `equal?` is " +
+		"`a.id == b.id`, `hash` is `Hashable.hash(k.id)`. Or replace the `impl Equatable` with `derive Equatable` when comparing every field is " +
+		"what you want. `derive Equatable` beside a hand-written `impl Hashable` is accepted. The arg is the type's name.",
 	"literal-zero-divisor": "An `Int`, `Decimal` or `Duration` `/`, or a named division (`Int.divide`, `Int.remainder`, " +
 		"`Decimal.remainder`), divides by a value that is always zero: a literal zero (`x / 0`, `Int.remainder(x, -0)`, `d / 0d`), or a binding " +
 		"or expression whose value the compiler knows is 0 (`zero = 0` then `7 / zero`). Divide by the value you meant. " +
