@@ -440,6 +440,70 @@ mod tests {
         );
     }
 
+    /// What the Go engine hashes the same values to with this seed.
+    #[test]
+    fn a_value_of_every_kind_hashes_as_the_go_engine_hashes_it() {
+        let structure = |name: &str, fields: Vec<(&str, Value)>| {
+            let (names, values): (Vec<&str>, Vec<Value>) = fields.into_iter().unzip();
+            let layout = Layout {
+                fields: names.into_iter().map(Str::from).collect(),
+            };
+            record(
+                TypeDesc::structure(name.into(), Str::default(), layout),
+                values,
+            )
+        };
+        let variants = vec![
+            VariantDesc::bare("Dot".into()),
+            VariantDesc::positional("At".into(), true),
+        ];
+        let shape = Shared::new(TypeDesc::enumeration(
+            "h.Shape".into(),
+            Str::default(),
+            variants,
+        ));
+        let shape =
+            |tag, payload| Value::from(Record::variant(shape.clone(), tag, payload).unwrap());
+        let list = |xs: Vec<Value>| Value::List(List::onto(xs, List::EMPTY));
+        let [a, b] = ["a", "b"].map(Value::string);
+        let yes = Value::Bool(true);
+        let prelude = Prelude::default();
+
+        let pair = record(TypeDesc::tuple(2), vec![int(1), a.clone()]);
+        let at = shape(1, vec![pair.clone()]);
+        let point = structure("h.Point", vec![("x", int(1)), ("y", a.clone())]);
+        let members = map(&[(int(1), yes.clone()), (int(2), yes.clone())]);
+        let decimal = Decimal::parse_lexeme("1.50").unwrap();
+        let k = structure(
+            "h.K",
+            vec![
+                ("list", list(vec![int(1), int(2)])),
+                ("vector", Value::Vector(vec![int(1), int(2)].into())),
+                ("map", Value::Map(map(&[(int(1), a.clone()), (int(2), b)]))),
+                ("set", prelude.set(members)),
+                ("pair", pair),
+                ("point", point.clone()),
+                ("shapes", list(vec![shape(0, vec![]), at.clone()])),
+                (
+                    "big",
+                    Value::Int(Int::parse("18446744073709551617").unwrap()),
+                ),
+                (
+                    "some",
+                    list(vec![prelude.option(Some(int(1))), prelude.option(None)]),
+                ),
+                ("decimal", Value::Decimal(Shared::new(decimal))),
+                ("flag", yes),
+                ("float", Value::Float(-0.0)),
+            ],
+        );
+        let hashes = [point, at, k].map(|value| hash_of(value) as i64);
+        assert_eq!(
+            hashes,
+            [-737749155920545286, -73223138630565130, 1108701168360814894]
+        );
+    }
+
     #[test]
     fn equal_numbers_hash_alike() {
         let nan = |bits| hash_of(Value::Float(f64::from_bits(bits)));
