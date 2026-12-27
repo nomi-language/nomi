@@ -301,12 +301,15 @@ func vmLowerTests(path string) (*irbuild.Program, *irbuild.Result, *ir.Module, s
 
 // vmTestMachine is the machine path's cases run on, over mods with mod as
 // the entry, writing to out: with the program's locales, the embedded files'
-// source the harness sets (vmEmbedded), and as a tour block runs
-// (asTourBlock). A whole program runs on it too (vmOpenProgram).
+// source the harness sets (vmEmbedded), handed to vmWatch, and as a tour
+// block runs (asTourBlock). A whole program runs on it too (vmOpenProgram).
 func vmTestMachine(prog *irbuild.Program, path string, mod *ir.Module, mods []*ir.Module, out io.Writer) *vm.Machine {
 	m := vm.NewProgram(mod, mods, out).WithLocaleData(programLocales(prog))
 	if vmEmbedded != nil {
 		m = m.WithEmbeddedSource(vmEmbedded)
+	}
+	if vmWatch != nil {
+		m = vmWatch(m)
 	}
 	return asTourBlock(m, path)
 }
