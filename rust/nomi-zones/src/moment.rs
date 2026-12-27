@@ -23,8 +23,9 @@ pub struct DateTime<'a> {
     pub zone: &'a str,
 }
 
-/// How a reading that the zone's clock skips, or shows twice, names a moment.
-/// The numbers are what `zoned_in_zone_raw` takes.
+// How a reading that the zone's clock skips, or shows twice, names a moment,
+// as the numbers `zoned_in_zone_raw` takes. Any other is `Compatible`: the
+// later moment in a gap, and the earlier of two.
 const EARLIER: u8 = 2;
 const LATER: u8 = 3;
 const REJECT: u8 = 4;

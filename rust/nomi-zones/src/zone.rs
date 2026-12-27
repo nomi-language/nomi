@@ -80,8 +80,8 @@ const KIND: usize = 6;
 
 impl Zone {
     /// The zone of this name, which is of the letters' case the database has.
-    /// The empty name and `Local` are the machine's zone to Go and no zone
-    /// to Nomi (`LoadZone`, internal/stdcalendar/calendar.go).
+    /// Go reads the empty name as UTC and `Local` as the machine's zone. To
+    /// Nomi neither is a zone (`LoadZone`, internal/stdcalendar/calendar.go).
     pub fn load(name: &str) -> Option<Zone> {
         if name == "UTC" {
             // Go has this one apart from the database.
