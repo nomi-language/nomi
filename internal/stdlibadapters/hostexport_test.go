@@ -22,11 +22,21 @@ import (
 	"github.com/nomi-language/nomi/rt"
 )
 
-// TestHostExport writes what the host functions of std's strings, int,
-// float, decimal, code_points and bytes answer, for the Rust engine's to
-// answer the same (rust/nomi-host/tests/cases.rs). It runs only when
-// NOMI_HOST_EXPORT names the file to write, an absolute path. Each call goes
-// through the adapter the VM calls.
+// hostPrefixes is what the functions the Rust engine answers are named
+// after: a module of std, or a type of its calendar. The functions of
+// DateTime are left out, since each reads the time zones' rules.
+var hostPrefixes = []string{
+	"strings", "int", "float", "decimal", "code_points", "bytes", "duration", "angle", "json", "random", "currency",
+	"calendar", "Date", "Time", "NaiveDateTime", "OffsetDateTime", "url/host",
+}
+
+// TestHostExport writes what the host functions of hostPrefixes answer, for
+// the Rust engine's to answer the same (rust/nomi-host/tests/cases.rs). It
+// runs only when NOMI_HOST_EXPORT names the file to write, an absolute path.
+// Each call goes through the adapter the VM calls. It logs each function it
+// leaves out, with the reason: it reads locale data or the time zones' rules,
+// it acts outside the machine, or it takes or answers a value the cases
+// cannot hold.
 //
 // A line is one JSON object: the function's name, its arguments, and either
 // what it answers or the text of its fault.
@@ -64,12 +74,18 @@ func TestHostExport(t *testing.T) {
 	functions := map[string]int{}
 	for _, b := range slices.Concat(stdlibbindings.RtFuncs(), stdlibbindings.Funcs()) {
 		prefix, _, _ := strings.Cut(b.Name, ".")
-		if !slices.Contains([]string{"strings", "int", "float", "decimal", "code_points", "bytes"}, prefix) {
+		if !slices.Contains(hostPrefixes, prefix) {
 			continue
 		}
 		kinds, reason := hostKinds(reflect.TypeOf(b.Fn))
 		if _, reads := locale[b.Name]; reads {
 			reason = "it reads locale data"
+		}
+		if strings.HasPrefix(b.Name, "calendar.zoned_") && b.Name != "calendar.zoned_add_nanos" {
+			reason = "it reads the time zones' rules"
+		}
+		if !b.Pure {
+			reason = "it has an effect"
 		}
 		if reason != "" {
 			t.Logf("left out %s: %s", b.Name, reason)
@@ -135,8 +151,9 @@ func (x *hostExport) write(name string, args []any) {
 // hostText is a value's text: a letter for its type, then an Int in base 10,
 // a Float as the hexadecimal digits of its bits, a Decimal as mantissa@scale,
 // a Byte in base 10, and a String or a Bytes as its octets in hexadecimal. A
-// record is its type's name and its variant's, and what it holds. A list is
-// in brackets.
+// record is its type's name, its variant's after a "#", and what it holds, a
+// struct's fields with their names. A list is in brackets and a Map in braces. A
+// String that is not UTF-8, which the Rust engine has none of, is "s?".
 func hostText(t *testing.T, v rt.Value) string {
 	joined := func(items []string) string { return strings.Join(items, ",") }
 	switch v := v.(type) {
@@ -151,6 +168,9 @@ func hostText(t *testing.T, v rt.Value) string {
 	case rt.Decimal:
 		return fmt.Sprintf("d%s@%d", v.MantissaOrZero(), v.Scale)
 	case string:
+		if !utf8.ValidString(v) {
+			return "s?"
+		}
 		return fmt.Sprintf("s%x", v)
 	case rt.Bytes:
 		return fmt.Sprintf("b%x", string(v))
@@ -160,14 +180,24 @@ func hostText(t *testing.T, v rt.Value) string {
 			items = append(items, hostText(t, cell.Head))
 		}
 		return "[" + joined(items) + "]"
+	case rt.Map[any, any]:
+		var items []string
+		for _, e := range rt.MapEntries(v) {
+			items = append(items, hostText(t, e.Key)+":"+hostText(t, e.Val))
+		}
+		return "{" + joined(items) + "}"
 	case *rt.Record:
 		name := v.Desc.Name
 		if v.Desc.Kind == rt.KindEnum {
-			name += "." + v.Variant().Name
+			name += "#" + v.Variant().Name
 		}
 		var items []string
-		for i := range v.Layout().Fields {
-			items = append(items, hostText(t, v.Field(i)))
+		for i, f := range v.Layout().Fields {
+			item := hostText(t, v.Field(i))
+			if v.Desc.Kind == rt.KindStruct {
+				item = f.Name + "=" + item
+			}
+			items = append(items, item)
 		}
 		return "r" + name + "(" + joined(items) + ")"
 	}
@@ -203,14 +233,27 @@ var (
 	hostCodepoint  = reflect.TypeFor[rt.Codepoint]()
 	hostRounding   = reflect.TypeFor[rt.RoundingMode]()
 	hostNormalForm = reflect.TypeFor[rt.NormalForm]()
+	hostBool       = reflect.TypeFor[bool]()
+	hostDate       = reflect.TypeFor[rt.Date]()
+	hostTime       = reflect.TypeFor[rt.Time]()
+	hostNaive      = reflect.TypeFor[rt.NaiveDateTime]()
+	hostOffset     = reflect.TypeFor[rt.OffsetDateTime]()
+	hostZoned      = reflect.TypeFor[rt.DateTime]()
+	hostJson       = reflect.TypeFor[rt.Json]()
+	hostFields     = reflect.TypeFor[[]int64]()
 )
 
 // hostKind reports whether a value of type k is made only of the scalars, the
-// lists, the tuples, the Options and the Results the cases can hold.
+// lists, the tuples, the Options, the Results and the types of std the cases
+// can hold.
 func hostKind(k reflect.Type) bool {
 	switch k {
 	case hostInt, hostSmallInt, hostFloat, hostString, hostByte, hostBytes, hostDecimal, hostCodepoint,
-		hostRounding, hostNormalForm, reflect.TypeFor[bool](), reflect.TypeFor[rt.Ordering]():
+		hostRounding, hostNormalForm, hostBool, hostDate, hostTime, hostNaive, hostOffset, hostZoned, hostJson, hostFields,
+		reflect.TypeFor[rt.Ordering](), reflect.TypeFor[rt.JsonDecodeError](),
+		reflect.TypeFor[rt.CalendarDateResult](), reflect.TypeFor[rt.CalendarTimeResult](),
+		reflect.TypeFor[rt.CalendarNaiveResult](), reflect.TypeFor[rt.CalendarOffsetResult](),
+		reflect.TypeFor[rt.CalendarZonedResult]():
 		return true
 	}
 	name, _, _ := strings.Cut(k.Name(), "[")
@@ -231,8 +274,9 @@ func hostKind(k reflect.Type) bool {
 
 // --- arguments -----------------------------------------------------------
 
-// hostArgs is the argument lists a function is called with: its own when it
-// has some here, and a sample of each parameter's values otherwise.
+// hostArgs is the argument lists a function is called with: those of
+// hostCases, and then its own when it has some here, and a sample of each
+// parameter's values otherwise.
 func (x *hostExport) hostArgs(name string, kinds []reflect.Type) func(func([]any) bool) {
 	const calls = 400
 	own := map[string]func() []any{
@@ -256,6 +300,46 @@ func (x *hostExport) hostArgs(name string, kinds []reflect.Type) func(func([]any
 		"strings.String.to_int":       func() []any { return []any{x.number()} },
 		"strings.String.to_float":     func() []any { return []any{x.number()} },
 		"strings.String.to_decimal":   func() []any { return []any{x.number()} },
+
+		"duration.render_nanos": func() []any { return []any{x.span()} },
+
+		"json.Json.decode": func() []any { return []any{x.jsonText()} },
+		"json.Json.encode": func() []any { return []any{x.json(4)} },
+
+		"random.between_state": x.drawn,
+
+		"calendar.date_new_raw":              func() []any { return []any{x.year(), x.near(1, 12), x.near(1, 31)} },
+		"calendar.naive_new_exact_raw":       x.moment,
+		"calendar.date_parse_raw":            func() []any { return []any{x.mangled(x.told("Date.to_string", x.date()))} },
+		"calendar.time_parse_raw":            func() []any { return []any{x.mangled(x.told("Time.to_string", x.time()))} },
+		"calendar.naive_parse_raw":           func() []any { return []any{x.mangled(x.told("NaiveDateTime.to_string", x.naive()))} },
+		"calendar.offset_parse_raw":          func() []any { return []any{x.mangled(x.told("OffsetDateTime.to_string", x.offset()))} },
+		"calendar.time_add_nanos":            func() []any { return []any{x.time(), x.span()} },
+		"calendar.naive_add_nanos":           func() []any { return []any{x.naive(), x.span()} },
+		"calendar.offset_add_nanos":          func() []any { return []any{x.offset(), x.span()} },
+		"calendar.offset_with_offset_raw":    func() []any { return []any{x.naive(), x.zoneOffset()} },
+		"calendar.offset_from_instant_nanos": func() []any { return []any{x.instant(), x.zoneOffset()} },
+		"calendar.pattern_check":             func() []any { return x.anyPattern() },
+		"calendar.fields_check":              func() []any { return x.anyPattern() },
+		"calendar.civil_format_pattern":      func() []any { return x.written(x.pattern(2)) },
+		"calendar.date_parse_pattern":        func() []any { return x.toRead(0) },
+		"calendar.time_parse_pattern":        func() []any { return x.toRead(1) },
+		"calendar.naive_parse_pattern":       func() []any { return x.toRead(2) },
+
+		"url/host.unescape_query":         func() []any { return []any{x.from(hostURLPieces, 8)} },
+		"url/host.unescape_path_segment":  func() []any { return []any{x.from(hostURLPieces, 8)} },
+		"url/host.parse_parts":            func() []any { return []any{x.url(), x.rnd.Intn(3) == 0} },
+		"url/host.query_pairs":            func() []any { return []any{x.from(hostURLPieces, 12)} },
+		"url/host.query_error":            func() []any { return []any{x.from(hostURLPieces, 12)} },
+		"url/host.resolve_parts":          func() []any { return []any{x.parts(), x.parts()} },
+		"url/host.join_path_parts":        func() []any { return []any{x.parts(), x.segments()} },
+		"url/host.format_parts":           func() []any { return []any{x.parts()} },
+		"url/host.redacted_parts":         func() []any { return []any{x.parts()} },
+		"url/host.escaped_path_parts":     func() []any { return []any{x.parts()} },
+		"url/host.escaped_fragment_parts": func() []any { return []any{x.parts()} },
+		"url/host.request_uri_parts":      func() []any { return []any{x.parts()} },
+		"url/host.hostname_parts":         func() []any { return []any{x.parts()} },
+		"url/host.port_parts":             func() []any { return []any{x.parts()} },
 	}
 	// What a function with its own algorithm here and there needs beyond a
 	// sample: every code point, and more Floats.
@@ -266,15 +350,20 @@ func (x *hostExport) hostArgs(name string, kinds []reflect.Type) func(func([]any
 	}, name)
 	n := calls
 	switch {
-	case strings.HasPrefix(name, "float.Float.") && len(kinds) > 0:
+	case (strings.HasPrefix(name, "float.Float.") || strings.HasPrefix(name, "angle.")) && len(kinds) > 0:
 		n = 12000
-	case perCodepoint || len(kinds) > 1:
+	case perCodepoint || len(kinds) > 1 || own[name] != nil:
 		n = 3000
 	}
 	return func(yield func([]any) bool) {
 		if len(kinds) == 0 {
 			yield(nil)
 			return
+		}
+		for _, args := range hostCases[name] {
+			if !yield(args) {
+				return
+			}
 		}
 		if own[name] == nil {
 			for _, args := range x.edges(kinds) {
@@ -357,7 +446,9 @@ func (x *hostExport) of(kind reflect.Type, before []any) any {
 		return x.float()
 	case hostString:
 		if len(before) > 0 {
-			return x.around(before[0].(string))
+			if s, ok := before[0].(string); ok {
+				return x.around(s)
+			}
 		}
 		return x.text()
 	case hostByte:
@@ -375,6 +466,22 @@ func (x *hostExport) of(kind reflect.Type, before []any) any {
 		return x.rounding()
 	case hostNormalForm:
 		return hVariant("strings.NormalForm", []string{"NFC", "NFD", "NFKC", "NFKD"}[x.rnd.Intn(4)], nil)
+	}
+	switch kind {
+	case hostBool:
+		return x.rnd.Intn(2) == 0
+	case hostDate:
+		return x.date()
+	case hostTime:
+		return x.time()
+	case hostNaive:
+		return x.naive()
+	case hostOffset:
+		return x.offset()
+	case hostZoned:
+		return rb.Struct("calendar.DateTime", "instant_nanos", x.instant(), "zone", "America/New_York")
+	case hostJson:
+		return x.json(4)
 	}
 	head, _ := kind.Elem().FieldByName("Head")
 	items := make([]any, x.rnd.Intn(8))
@@ -492,6 +599,7 @@ var hostFloats = func() []any {
 		0, 1, 0.5, 1.5, 2, 2.5, 3, 10, 100, 1000, 0.1, 1e-4, 1e-5, 1e15 + 0.5, 1e21, 1e22, 1e100, 1e308, 1 << 52, 1 << 53, 1<<53 + 2, 1 << 62, 1 << 63, 1 << 64,
 		math.MaxFloat64, math.SmallestNonzeroFloat64, 0x1p-1022, 0x1p-1023, 0x1p-28, 0x1p-29, 0x1p-1074, math.MaxFloat32, 1e39, 1e-46,
 		math.Pi, math.E, math.Sqrt2, math.Sqrt2 / 2, math.Ln2, 709.782712893384, 709.7827128933841, 744.7, 744.8, 745, 745.1332191019411, 745.2, 1000, 1e300,
+		math.Pi / 4, math.Pi / 2, 3 * math.Pi / 4, 2 * math.Pi, 0.66, 2.414213562373095, 0.7, 1 << 29, 1e10, 1e19,
 		math.Inf(1),
 	} {
 		out = append(out, f, -f)
@@ -749,4 +857,424 @@ func (x *hostExport) partOf(data rt.Bytes) any {
 	}
 	start := x.rnd.Intn(len(data) + 1)
 	return data[start : start+min(x.rnd.Intn(4), len(data)-start)]
+}
+
+// told is what the host function name answers for args.
+func (x *hostExport) told(name string, args ...any) any {
+	v, err := x.table[name](rt.NewFrame(context.Background()), args)
+	if err != nil {
+		x.t.Fatal(err)
+	}
+	return v
+}
+
+// from is up to most of pieces, one after another.
+func (x *hostExport) from(pieces []string, most int) string {
+	var b strings.Builder
+	for range x.rnd.Intn(most + 1) {
+		b.WriteString(pieces[x.rnd.Intn(len(pieces))])
+	}
+	return b.String()
+}
+
+// mangled is a text, half of the time with a character or two of it changed.
+func (x *hostExport) mangled(text any) any {
+	runes := []rune(text.(string))
+	for range max(0, x.rnd.Intn(5)-2) {
+		at := x.rnd.Intn(len(runes) + 1)
+		others := []rune("0123456789012345678901234567899+-+-::..TtZz ,\"'{}[]\\eé٣")
+		one := others[x.rnd.Intn(len(others))]
+		switch {
+		case at == len(runes) || x.rnd.Intn(3) == 0:
+			runes = slices.Insert(runes, at, one)
+		case x.rnd.Intn(2) == 0:
+			runes = slices.Delete(runes, at, at+1)
+		default:
+			runes[at] = one
+		}
+	}
+	return string(runes)
+}
+
+// drawn is a generator's state and the range it draws from.
+func (x *hostExport) drawn() []any {
+	from := x.int()
+	switch x.rnd.Intn(4) {
+	case 0:
+		return []any{x.int(), int64(math.MinInt64), int64(math.MaxInt64)}
+	case 1:
+		from = int64(x.rnd.Intn(200) - 100)
+		return []any{x.int(), from, from.(int64) + int64(x.rnd.Intn(100))}
+	}
+	return []any{x.int(), from, x.int()}
+}
+
+// The calendar.
+
+// year is a year of the common era, one beside a rule of the calendar, or one
+// far from both.
+func (x *hostExport) year() any {
+	switch x.rnd.Intn(4) {
+	case 0:
+		return x.pick([]any{int64(0), int64(-1), int64(1), int64(-4), int64(-100), int64(-400), int64(4), int64(100), int64(400), int64(999), int64(1900),
+			int64(2000), int64(2024), int64(2023), int64(2100), int64(9999), int64(10000), int64(-9999), int64(-10000), int64(292277026596)})
+	case 1:
+		return x.int()
+	}
+	return int64(1600 + x.rnd.Intn(600))
+}
+
+// near is a number from least to most, and now and then one outside them.
+func (x *hostExport) near(least, most int) any {
+	switch x.rnd.Intn(20) {
+	case 0:
+		return x.int()
+	case 1:
+		return int64(least - 1)
+	case 2:
+		return int64(most + 1)
+	case 3:
+		return int64(most)
+	}
+	return int64(least + x.rnd.Intn(most-least+1))
+}
+
+func (x *hostExport) moment() []any {
+	return []any{x.year(), x.near(1, 12), x.near(1, 31), x.near(0, 23), x.near(0, 59), x.near(0, 59), x.near(0, 999_999_999)}
+}
+
+func (x *hostExport) date() any {
+	year := x.year()
+	month := 1 + x.rnd.Intn(12)
+	if x.rnd.Intn(4) == 0 {
+		month = 2
+	}
+	days := []int64{31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}[month-1]
+	leap := x.told("calendar.date_new_raw", year, int64(2), int64(29)).(*rt.Record)
+	if month == 2 && leap.Field(leap.Layout().FieldIndex("reason")) == "" {
+		days = 29
+	}
+	day := 1 + x.rnd.Int63n(days)
+	if x.rnd.Intn(4) == 0 {
+		day = days
+	}
+	return rb.Struct("calendar.Date", "year", year, "month", int64(month), "day", day)
+}
+
+// clock is an hour, a minute, a second and a nanosecond.
+func (x *hostExport) clock() []any {
+	if x.rnd.Intn(6) == 0 {
+		return []any{int64(23), int64(59), int64(59), int64(999_999_999)}
+	}
+	fraction := x.pick([]any{int64(0), int64(0), int64(5), int64(500_000_000), int64(120_000), x.rnd.Int63n(1_000_000_000)})
+	return []any{x.rnd.Int63n(24), x.rnd.Int63n(60), x.rnd.Int63n(60), fraction}
+}
+
+func (x *hostExport) time() any {
+	c := x.clock()
+	return rb.Struct("calendar.Time", "hour", c[0], "minute", c[1], "second", c[2], "nanosecond", c[3])
+}
+
+func (x *hostExport) naive() any {
+	c := x.clock()
+	d := x.date().(*rt.Record)
+	of := func(name string) any { return d.Field(d.Layout().FieldIndex(name)) }
+	return rb.Struct("calendar.NaiveDateTime", "year", of("year"), "month", of("month"), "day", of("day"),
+		"hour", c[0], "minute", c[1], "second", c[2], "nanosecond", c[3])
+}
+
+func (x *hostExport) offset() any {
+	seconds := x.pick([]any{int64(0), int64(3600), int64(-18000), int64(20700), int64(64800), int64(-64800), int64(-1), x.rnd.Int63n(129601) - 64800})
+	return rb.Struct("calendar.OffsetDateTime", "instant_nanos", x.instant(), "offset_seconds", seconds)
+}
+
+// instant is the nanoseconds from the epoch to a moment.
+func (x *hostExport) instant() any {
+	if x.rnd.Intn(3) == 0 {
+		return x.int()
+	}
+	return x.rnd.Int63n(8_000_000_000_000_000_000) - 4_000_000_000_000_000_000
+}
+
+// zoneOffset is the nanoseconds of an offset from UTC, now and then too many
+// or no whole second.
+func (x *hostExport) zoneOffset() any {
+	if x.rnd.Intn(8) == 0 {
+		return x.pick([]any{x.int(), int64(1), int64(64_801_000_000_000), int64(-64_801_000_000_000), int64(64_800_000_000_001)})
+	}
+	return (x.rnd.Int63n(129601) - 64800) * 1_000_000_000
+}
+
+// span is the nanoseconds of a duration: some of each unit.
+func (x *hostExport) span() any {
+	if x.rnd.Intn(3) == 0 {
+		return x.int()
+	}
+	var n int64
+	for _, unit := range []int64{3_600_000_000_000, 60_000_000_000, 1_000_000_000, 1_000_000, 1_000, 1} {
+		if x.rnd.Intn(2) == 0 {
+			n += unit * x.rnd.Int63n(1000)
+		}
+	}
+	return n * int64(1-2*x.rnd.Intn(2))
+}
+
+var hostLiterals = []string{"-", "/", ":", ".", " ", "'T'", "''", "'o''clock'", "年", "é", ""}
+
+// anyPattern is a kind of pattern, and a text that may be one.
+func (x *hostExport) anyPattern() []any {
+	kind := x.rnd.Intn(3)
+	switch x.rnd.Intn(3) {
+	case 0:
+		return []any{int64(kind), x.pattern(kind)}
+	case 1:
+		words := []string{"y", "yy", "yyyy", "M", "MMM", "MMMM", "d", "E", "EEEE", "EEEEEEE", "j", "jj", "J", "m", "s", "S", "SSS", "a", "z", "G", "H", "h", "Q", "D", "w", "Zz"}
+		return []any{int64(kind), x.from(words, 5)}
+	}
+	letters := strings.Split("GyYuUrQqMLlwWdDFgEecabBhHKkjJCmsSAzZOvVXxnTt'' -:.é", "")
+	return []any{int64(kind), x.from(letters, 6)}
+}
+
+// pattern is a fixed pattern of a kind (0 a date's, 1 a time's, 2 both).
+func (x *hostExport) pattern(kind int) string {
+	date := [][]string{{"yyyy", "y", "yy", "yyy", "yyyyyy", "yyyyyyyyy"}, {"MM", "M"}, {"dd", "d"}, {"D", "DD", "DDD"}}
+	time := [][]string{{"HH", "H"}, {"mm", "m"}, {"ss", "s"}, {"S", "SSS", "SSSSSS", "SSSSSSSSS"}}
+	fields := slices.Concat(date, time)
+	switch kind {
+	case 0:
+		fields = date
+	case 1:
+		fields = time
+	}
+	for {
+		var b strings.Builder
+		whole := x.rnd.Intn(4) > 0
+		if x.rnd.Intn(4) == 0 {
+			fields = slices.Clone(fields)
+			x.rnd.Shuffle(len(fields), func(i, j int) { fields[i], fields[j] = fields[j], fields[i] })
+		}
+		for _, field := range fields {
+			if field[0] == "D" && x.rnd.Intn(8) > 0 || !whole && x.rnd.Intn(3) == 0 {
+				continue
+			}
+			if x.rnd.Intn(8) > 0 {
+				b.WriteString(field[0])
+			} else {
+				b.WriteString(field[x.rnd.Intn(len(field))])
+			}
+			b.WriteString(hostLiterals[x.rnd.Intn(len(hostLiterals))])
+		}
+		if p := b.String(); x.told("calendar.pattern_check", int64(kind), p) == "" {
+			return p
+		}
+	}
+}
+
+// written is the arguments that write a moment by a pattern.
+func (x *hostExport) written(pattern string) []any {
+	d, c := x.date().(*rt.Record), x.clock()
+	of := func(name string) any { return d.Field(d.Layout().FieldIndex(name)) }
+	fields := rtList(of("month"), of("day"), c[0], c[1], c[2], c[3], int64(0), int64(3))
+	return []any{of("year"), fields, pattern}
+}
+
+// toRead is a text a pattern of a kind may read, and the pattern.
+func (x *hostExport) toRead(kind int) []any {
+	pattern := x.pattern(kind)
+	return []any{x.mangled(x.told("calendar.civil_format_pattern", x.written(pattern)...)), pattern}
+}
+
+// JSON.
+
+func (x *hostExport) json(depth int) any {
+	kind := x.rnd.Intn(8)
+	if depth == 0 {
+		kind = x.rnd.Intn(6)
+	}
+	of := func(variant string, payload any) any { return hVariant("json.Json", variant, payload) }
+	switch kind {
+	case 0:
+		return of("Null", nil)
+	case 1:
+		return of("Bool", x.rnd.Intn(2) == 0)
+	case 2:
+		return of("Int", x.int())
+	case 3:
+		return of("Float", x.float())
+	case 4, 5:
+		return of("String", x.text())
+	case 6:
+		items := make([]any, x.rnd.Intn(4))
+		for i := range items {
+			items[i] = x.json(depth - 1)
+		}
+		return of("Arr", rtList(items...))
+	}
+	entries := make([]rt.MapEntry[any, any], x.rnd.Intn(4))
+	for i := range entries {
+		entries[i] = rt.MapEntry[any, any]{Key: x.text(), Val: x.json(depth - 1)}
+	}
+	return of("Obj", rt.MapOf(rt.Hash, rt.Equal, entries))
+}
+
+var hostJsonPieces = []string{
+	"{", "}", "[", "]", ",", ":", " ", "\n", "\t", "\r", "\"a\"", "\"b\"", "\"a\":", "null", "true", "false", "nul", "tru", "0", "-0", "1", "-", "1.5", "01", "1e5", "1E+400",
+	"1.", ".5", "1e", "-1e-7", "123456789012345678901234567890", "\"", "\\", "\"\\u00e9\"", "\"\\ud800\"", "\"\\ud83d\\ude00\"", "\"\\x\"", "\"\x01\"", "é", "\u2028", "\ufeff", "'",
+}
+
+// jsonText is JSON, or nearly.
+func (x *hostExport) jsonText() any {
+	pad := strings.Repeat(" ", x.rnd.Intn(2)*x.rnd.Intn(140))
+	if x.rnd.Intn(3) == 0 {
+		return pad + x.from(hostJsonPieces, 9)
+	}
+	for {
+		got := x.told("json.Json.encode", x.json(3))
+		if text, ok := got.(string); ok {
+			return x.mangled(pad + strings.ReplaceAll(text, ",", []string{",", ", ", "\n,\t"}[x.rnd.Intn(3)]))
+		}
+	}
+}
+
+// URLs.
+
+var hostURLPieces = []string{
+	"a", "b", "c", "1", "/", "/", ".", "..", "&", "=", ";", "+", "%20", "%2F", "%41", "%zz", "%4", "%", "%C3%A9", "%ff", "%00", "é", " ", "漢", "?", "#", ":", "@", "~", "*", "!", "$",
+	"'", "(", ",", "[", "]", "\"", "<", "|", "\\", "{", "^", "a=b", "a=b&",
+}
+
+// url is a URL, or nearly.
+func (x *hostExport) url() string {
+	some := func(from ...string) string { return from[x.rnd.Intn(len(from))] }
+	if x.rnd.Intn(5) == 0 {
+		return x.from(hostURLPieces, 10)
+	}
+	var b strings.Builder
+	b.WriteString(some("http:", "https:", "HTTP:", "ftp:", "mailto:", "a+b-c.1:", "1a:", ":", "", "", "", "é:", "urn:"))
+	if x.rnd.Intn(4) > 0 {
+		b.WriteString("//")
+		b.WriteString(some("", "", "", "u@", "u:p@", ":@", "u:@", "a%20b:p%40@", "a b@", "u:p:q@", "@", "%zz@", "a@b@", "é@"))
+		b.WriteString(some("host", "Example.com", "a.b.c", "", "127.0.0.1", "[::1]", "[fe80::1%25en0]", "[fe80::1%25e%20n]", "[fe80::1%en0]", "[::1", "::1", "a:b", "[1.2.3.4]",
+			"[::ffff:1.2.3.4]", "[1:2:3:4:5:6:7:8]", "[1:2:3:4:5:6:7::]", "[1:2:3:4:5:6:7:8:9]", "[12345::]", "[::1::]", "[1:]", "[g::]", "[]", "[::1%25]", "a%20b", "a%C3%A9", "é", "a b", "a<b",
+			"[::1.2.3.256]", "[::1.2.3]", "[1:2:3:4:5:6:7:1.2.3.4]", "x[::1]", "[v1.x]", "%41", "a\"b", "[::01.2.3.4]", "[::1.2..4]", "[::1.2.3.4.5]", "[:1]", "[::1%25%41]"))
+		b.WriteString(some("", "", "", ":80", ":", ":x", ":8a", ":80:90", ":%38"))
+	}
+	for range x.rnd.Intn(4) {
+		b.WriteString(some("/", "/", "/", ""))
+		b.WriteString(some("a", "b", ".", "..", "", "%2F", "%2f", "a b", "é", "%C3%A9", "a:b", "*", "(x)", "[x]", "a;b", "%zz", "%ff", "%25", "a@b", "\""))
+	}
+	if x.rnd.Intn(3) == 0 {
+		b.WriteString("?" + x.from(hostURLPieces, 4))
+	}
+	if x.rnd.Intn(3) == 0 {
+		b.WriteString("#" + x.from(hostURLPieces, 3))
+	}
+	return b.String()
+}
+
+// parts is the parts of a URL, mostly of one that parses.
+func (x *hostExport) parts() any {
+	if x.rnd.Intn(5) > 0 {
+		for {
+			got := x.told("url/host.parse_parts", x.url(), false).(*rt.Record)
+			if got.Variant().Name == "Ok" && !strings.Contains(hostText(x.t, got), "s?") {
+				return rb.Restyle(got.Field(0))
+			}
+		}
+	}
+	count := 14
+	if x.rnd.Intn(20) == 0 {
+		count = x.rnd.Intn(17)
+	}
+	items := make([]any, count)
+	for i := range items {
+		items[i] = ""
+		if x.rnd.Intn(2) == 0 {
+			items[i] = x.from(hostURLPieces, 3)
+		}
+	}
+	return rtList(items...)
+}
+
+func (x *hostExport) segments() any {
+	items := make([]any, x.rnd.Intn(4))
+	for i := range items {
+		items[i] = x.from(hostURLPieces, 3)
+	}
+	return rtList(items...)
+}
+
+// hostCases is the calls of a function whose arguments chance seldom makes.
+var hostCases = map[string][][]any{
+	"duration.render_nanos": hostEach(hostInts),
+	"json.Json.decode": append(hostTextCases(
+		"", " ", "null", "nulL", "nul", "1 2", "1 ]", "1 }", "1 ,", "[1,]", "{\"a\":1,}", "{\"a\":1,\"a\":2}", "{\"a\" 1}", "{1:2}", "[1 2]", "[", "[1", "[1,", "{", "{\"a\"", "{\"a\":", "{\"a\":1", "\"a", "\"a\\",
+		"-", "-0", "-0.0", "0.1", "00", "1.", "1e400", "-1e400", "1e-400", "9223372036854775808", "1.0", "1e2", "\"\\ud800\"", "\"\\udc00\\ud800\"", "\"\\ud83d\\ude00\"", "\"\\u12\"", "\"\\q\"", "\"\t\"", "\"\x7f\"",
+		"\ufeff1", "é", "[é]", "[1,\n  x]", "[\r\n1,\r\n?]", "// a", "NaN", "True", "'a'", "\v1",
+	), append(hostJsonDepths(), hostJsonEdges()...)...),
+	"calendar.date_parse_raw": hostTextCases(
+		"2024-02-29", "2023-02-29", "1900-02-29", "2000-02-29", "2100-02-29", "0000-01-01", "0000-02-29", "-0001-12-31", "-0004-02-29", "+12024-01-01", "12024-01-01", "-0000-01-01", "+2024-01-01", "24-01-01", "2024-1-1",
+		"2024-13-01", "2024-00-01", "2024-01-00", "2024-01-32", "2024-04-31", "2024-01-01T", " 2024-01-01", "2024/01/01", "20240101", "", "-", "+", "99999999999999999999-12-31", "2024-+1-01", "2024-01--1", "٢٠٢٤-01-01", "2024-01-01é",
+	),
+	"calendar.time_parse_raw": hostTextCases(
+		"00:00:00", "23:59:59", "23:59:60", "24:00:00", "12:30", "12:30:", "12:60:00", "12:30:45.", "12:30:45.1", "12:30:45.123456789", "12:30:45.1234567891", "12:30:45.+1", "12:30:45.-5", "12:30:45,5", "1:02:03", "+1:02:03", "-1:00:00",
+		"12:30:45Z", "12", "", ":", "::", "12:30:45.000000000", "12:30:45.0000000000", " 12:30:45",
+	),
+	"calendar.naive_parse_raw": hostTextCases(
+		"2024-02-29T12:30:45", "2024-02-29 12:30:45", "2024-02-29t12:30:45", "2024-02-29T", "2024-02-29", "T12:30:45", "2024-02-30T12:30:45", "2024-02-29T24:00:00", "2016-12-31T23:59:60", "-0001-12-31T23:59:59.999999999",
+		"2024-02-29T12:30:45Z", "2024-02-29T12:30:45+01:00", "2024-02-29T12:30", "2024-02-29  12:30:45", "",
+	),
+	"calendar.offset_parse_raw": hostTextCases(
+		"2024-02-29T12:30:45Z", "2024-02-29T12:30:45z", "2024-02-29T12:30:45+00:00", "2024-02-29T12:30:45-00:00", "2024-02-29T12:30:45+18:00", "2024-02-29T12:30:45+18:01", "2024-02-29T12:30:45-18:00", "2024-02-29T12:30:45+5:45",
+		"2024-02-29T12:30:45+0545", "2024-02-29T12:30:45+05", "2024-02-29T12:30:45+05:60", "2024-02-29T12:30:45+05:45:30", "2024-02-29T12:30:45++1:+1", "2024-02-29T12:30:45", "2024-02-29T12:30:45+", "2024-02-29Z", "Z", "",
+		"-0001-01-01T00:00:00+18:00", "9999-12-31T23:59:59.999999999-18:00", "2016-12-31T23:59:60Z", "2024-02-29T12:30:45+01:00[Europe/Paris]",
+	),
+	"url/host.parse_parts": append(hostEach(hostURLs, false), hostEach(hostURLs, true)...),
+	"url/host.query_error": hostTextCases("", "a", "a=b", "a=b&c", "a;b", "a=%zz", "a=%zz&b;c", "&&", "=", "a=b=c", "%", "+=+"),
+	"url/host.query_pairs": hostTextCases("", "a", "a=b", "a=b&c", "a;b", "a=%zz", "a=%zz&b;c", "&&", "=", "a=b=c", "%", "+=+", "a=%ff"),
+	"currency.currency_code_of": hostTextCases(
+		"USD", "usd", "XTS:3", ":", "", "A:B:C", "é:2",
+	),
+}
+
+var hostURLs = []any{
+	"", "/", "//", "///", "////a", "*", "#", "?", "?#", "http://", "http:", "http:/", "http:///", "http:////a", "http:a", "http://a", "http://a?", "http://a?#", "http://a#f%20g", "//a/b", "a:b", "./a:b", "a/b:c", "1:b", "http://a:b:c",
+	"ftp://a:1:2", "mailto:a@b?c", "http://[::1]:80/", "http://[::1%2580]", "http://a/%2f/b", "http://a/(b)", "http://a/b c", "http://a\n", "\x7f", "http://a/%", "http://%", "http://a%zz", "http://u:p@h/", "http://u%3Ap@h", "cache_object:foo", "http://a/..//b",
+	"http://www.example.com/a/b?q=1&r=2#top",
+}
+
+// hostEach is a call with each of xs, and with rest after it.
+func hostEach(xs []any, rest ...any) [][]any {
+	var out [][]any
+	for _, x := range xs {
+		out = append(out, append([]any{x}, rest...))
+	}
+	return out
+}
+
+func hostTextCases(texts ...string) [][]any {
+	var out [][]any
+	for _, s := range texts {
+		out = append(out, []any{s})
+	}
+	return out
+}
+
+// hostJsonDepths is JSON nested deeply, closed and not, and one past what is
+// read.
+func hostJsonDepths() [][]any {
+	open, objects := strings.Repeat("[", 10001), strings.Repeat("{\"a\":", 10001)
+	return hostTextCases(open[:300]+strings.Repeat("]", 300), open[:300], open[:300]+"}", open[:9999], open[:10000], open, objects,
+		strings.Repeat("{\"a\":", 200)+"1"+strings.Repeat("}", 200))
+}
+
+// hostJsonEdges is a mistake at each place near where the decoder's buffer
+// ends.
+func hostJsonEdges() [][]any {
+	var texts []string
+	for n := range 140 {
+		pad := strings.Repeat("a", n)
+		texts = append(texts, "[\""+pad+"\" x]", "[\""+pad+"\n\"]", strings.Repeat(" ", n)+"é", "[\""+pad, "[\""+pad+"\\u00", "[\""+pad+"\",tru", "[\""+pad+"\",1", strings.Repeat("\n", n)+"]")
+	}
+	return hostTextCases(texts...)
 }
