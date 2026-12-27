@@ -397,6 +397,32 @@ NOMI_REPORT_CASES=<that file> cargo test --manifest-path rust/Cargo.toml -p nomi
 The crate does not write the JSON report, and does not highlight source in a
 colored report.
 
+### Time zones
+
+The crate `nomi-zones` answers the host functions that read a time zone's
+rules: `calendar.zoned_*` and the functions of `DateTime`. Its database
+(`rust/nomi-zones/src/zones.bin`) is the one Go's `time/tzdata` embeds, which
+`TestZoneTables` (`internal/stdlibadapters/zoneexport_test.go`) writes from the
+toolchain's copy of it. Write it again after a new Go toolchain.
+`TestZoneExport` calls each function through the adapter the Go engine calls,
+at the changes of every zone, around readings a zone skips or shows twice, and
+with malformed names and texts. `rust/nomi-zones/tests/cases.rs` requires
+every answer and every fault's text to agree, and prints how many cases it
+checked. Without its variable each of these tests checks nothing and says so.
+Every path is absolute:
+
+```sh
+NOMI_ZONE_TABLES=<checkout>/rust/nomi-zones/src/zones.bin go test ./internal/stdlibadapters -run '^TestZoneTables$' -count=1
+NOMI_ZONE_EXPORT=<file> go test ./internal/stdlibadapters -run '^TestZoneExport$' -count=1 -v
+NOMI_ZONE_CASES=<that file> cargo test --manifest-path rust/Cargo.toml -p nomi-zones -- --nocapture
+```
+
+Go looks for a zone in the machine's database before the one it embeds, and
+the crate has only the embedded one. The export makes Go read the toolchain's
+copy first. It leaves out the names only the machine's database has, and logs
+how many cases that is. On macOS these are the names in another case, such as
+`america/new_york`, since file names there ignore case.
+
 ## Golden files
 
 `testdata/expectations/*.expect` hold the
