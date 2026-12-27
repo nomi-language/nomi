@@ -245,6 +245,22 @@ Windows runs only a `.exe`, and a test that cannot hold on Windows skips there
 with its reason. A file URI goes through `internal/fileuri`, never
 `"file://" + path`.
 
+## The Rust engine: numbers
+
+`rust/nomi-num` gives Int, Decimal and Float the arithmetic and text `rt`
+gives them. `TestNumExport` (`rt/numexport_test.go`) writes `rt`'s answers,
+one case a line from a fixed seed. `rust/nomi-num/tests/cases.rs` requires
+each to agree and prints how many did. Without its variable each test is
+skipped. After changing a number rule in `rt` or in the crate, run both:
+
+```sh
+NOMI_NUM_EXPORT=/tmp/numcases.jsonl go test ./rt -run '^TestNumExport$' -count=1
+NOMI_NUM_CASES=/tmp/numcases.jsonl cargo test --manifest-path rust/Cargo.toml -p nomi-num --test cases -- --nocapture
+```
+
+A new operation needs a case in the Go test and an arm in `cases.rs`, which
+fails on an operation it does not know.
+
 ## Golden files
 
 `testdata/expectations/*.expect` hold the
