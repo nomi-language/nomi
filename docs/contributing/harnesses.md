@@ -273,7 +273,6 @@ NOMI_IMAGES=<that dir> cargo test --manifest-path rust/Cargo.toml -p nomi-image 
 nomi-image-dump -- <image>` prints an image's modules and how many of each
 instruction and terminator it holds.
 
-
 ### The interpreter
 
 `rust/nomi-vm` runs an image's functions over the values of `rust/nomi-rt`.
