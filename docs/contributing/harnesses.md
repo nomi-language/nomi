@@ -273,7 +273,32 @@ NOMI_IMAGES=<that dir> cargo test --manifest-path rust/Cargo.toml -p nomi-image 
 nomi-image-dump -- <image>` prints an image's modules and how many of each
 instruction and terminator it holds.
 
-||||||| 267c3d466
+### The interpreter
+
+`rust/nomi-vm` runs an image's functions over the values of `rust/nomi-rt`.
+Its test `rust/nomi-vm/tests/records.rs` runs every program record in the
+tree that `NOMI_IMAGES` names, the one `TestIRImage_Export` wrote, and
+compares the transcript and the exit status with the Go engine's. Without
+the variable it checks nothing and says so.
+
+```sh
+NOMI_IMAGES=<that dir> cargo test --manifest-path rust/Cargo.toml -p nomi-vm --test records -- --nocapture
+```
+
+A record passes, is unsupported (the run met something the engine does not
+implement), or is wrong. The test prints the three counts for each
+population, the unsupported reasons by how many records stop at each, and the
+first differing line of each wrong record.
+
+`rust/nomi-vm/passing.txt` lists the records that pass. The test fails when
+one of them does not, and when any record is wrong. It prints the records that
+pass and are not listed. After a change that makes more pass, run it again
+with `NOMI_PASSING_UPDATE=1`, which rewrites the list, and commit the list.
+
+`cargo run --manifest-path rust/Cargo.toml -p nomi-vm --bin nomi-engine --
+<record directory>` runs one record. It prints the transcript and exits with
+the program's status. For a program the engine does not run it prints the
+reason to stderr and exits 3.
 
 ### Numbers
 

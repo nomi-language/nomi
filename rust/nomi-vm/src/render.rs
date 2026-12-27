@@ -1,0 +1,246 @@
+//! Rendering, and the program's own `Display` and `Debug` impls
+//! (internal/vm/dbg.go and dispatch.go).
+
+use std::collections::HashMap;
+
+use nomi_image::{Field, FuncId, Render, RenderKind, SymbolId, ValKind, ValTypeId};
+use nomi_rt::{
+    short_type_name, Halt, Leaves, Part, RecordKind, RenderHooks, Rendering, Shared, Step, Str,
+    Value, BYTES,
+};
+
+use crate::native::{Answer, Cx, Native};
+use crate::program::{impl_of, Program};
+
+/// The impls a rendering names for the values nested in its operand.
+pub(crate) struct Parts {
+    leaves: Leaves,
+    /// The operand is a `Display` interface value, whose own type selects
+    /// its impl.
+    erased: bool,
+    /// The operand's static type.
+    at: Option<ValTypeId>,
+    /// By type, then by instance of it, or "".
+    impls: HashMap<Str, HashMap<Str, SymbolId>>,
+}
+
+impl Parts {
+    pub(crate) fn new(program: &Program, render: &Render, at: Option<ValTypeId>) -> Parts {
+        let mut impls: HashMap<Str, HashMap<Str, SymbolId>> = HashMap::new();
+        // An interface value's own type is not known here, and neither is any
+        // of its parts'.
+        let named = render.impls.iter().filter(|_| !render.erased);
+        for part in named {
+            let by_instance = impls.entry(program.str(part.ty).clone()).or_default();
+            by_instance.insert(program.str(part.inst).clone(), part.func);
+        }
+        Parts {
+            leaves: match render.kind {
+                RenderKind::Debug => Leaves::Debug,
+                RenderKind::Display | RenderKind::Row => Leaves::Display,
+            },
+            erased: render.erased,
+            at: at.filter(|_| !render.erased),
+            impls,
+        }
+    }
+
+    /// The impl for an instance of a type. A value that names no instance
+    /// takes the type's one impl, when it has exactly one.
+    fn find(&self, name: &str, instance: &str) -> Option<SymbolId> {
+        let by_instance = self.impls.get(name)?;
+        let only = || match by_instance.len() {
+            1 => by_instance.values().next(),
+            _ => None,
+        };
+        by_instance.get(instance).or_else(only).copied()
+    }
+}
+
+/// Renders `value` in the function `caller`.
+pub(crate) fn run(
+    cx: &mut Cx<'_>,
+    parts: &Shared<Parts>,
+    value: &Value,
+    caller: FuncId,
+) -> Result<Answer, Halt> {
+    if parts.erased {
+        if let Some(body) = erased_body(cx.program, value)? {
+            let value = value.unboxed().clone();
+            return cx.start(ByImpl { body, value });
+        }
+    }
+    cx.start(ByShape {
+        walk: Rendering::new(parts.leaves, value.clone(), parts.at),
+        parts: parts.clone(),
+        caller,
+    })
+}
+
+/// The Display of an interface value's own type, or `None` when it renders
+/// by its shape. A box is asked about by the static type it was held at
+/// first: an `embeds` enum's value renders through the enum's impl.
+fn erased_body(program: &Program, value: &Value) -> Result<Option<FuncId>, Halt> {
+    let missing = || Halt::malformed(format!("no Display of {value:?}"));
+    let displays = &program.displays;
+    let boxed = value.as_record().filter(|_| value.is_boxed());
+    let sym = match boxed.and_then(|r| displays.get(&*r.desc().name)) {
+        Some(&sym) => Some(sym),
+        None => match value.unboxed() {
+            Value::Record(r) => match r.desc().kind {
+                RecordKind::Boxed => return Err(missing()),
+                RecordKind::Tuple | RecordKind::Anon => None,
+                _ => impl_of(displays, r),
+            },
+            Value::Bytes(_) => Some(*displays.get(BYTES).ok_or_else(missing)?),
+            Value::Unit | Value::Function(_) => return Err(missing()),
+            _ => None,
+        },
+    };
+    sym.map(|sym| program.resolve(sym)).transpose()
+}
+
+fn text(answer: Value) -> Result<Str, Halt> {
+    match answer {
+        Value::String(text) => Ok(text),
+        other => Err(Halt::malformed(format!("an impl rendered {other:?}"))),
+    }
+}
+
+/// The value's own impl renders it.
+struct ByImpl {
+    body: FuncId,
+    value: Value,
+}
+
+impl Native for ByImpl {
+    fn resume(
+        &mut self,
+        _cx: &mut Cx<'_>,
+        answer: Option<Value>,
+    ) -> Result<Step<Value, FuncId>, Halt> {
+        Ok(match answer {
+            Some(answer) => Step::Done(Value::String(text(answer)?)),
+            None => Step::Call(self.body, vec![self.value.clone()]),
+        })
+    }
+}
+
+/// The value renders by its shape, and each part that has an impl by that.
+struct ByShape {
+    walk: Rendering<Option<ValTypeId>>,
+    parts: Shared<Parts>,
+    caller: FuncId,
+}
+
+impl Native for ByShape {
+    fn resume(
+        &mut self,
+        cx: &mut Cx<'_>,
+        answer: Option<Value>,
+    ) -> Result<Step<Value, FuncId>, Halt> {
+        let answer = answer.map(text).transpose()?;
+        let hooks = Hooks {
+            program: cx.program,
+            parts: &self.parts,
+            caller: self.caller,
+        };
+        Ok(match self.walk.step(&hooks, answer.as_deref())? {
+            Step::Done(text) => Step::Done(Value::String(text)),
+            Step::Call(func, args) => Step::Call(func, args),
+        })
+    }
+}
+
+struct Hooks<'a> {
+    program: &'a Program,
+    parts: &'a Parts,
+    caller: FuncId,
+}
+
+impl RenderHooks for Hooks<'_> {
+    /// The static type of the position, where it has one.
+    type At = Option<ValTypeId>;
+    type Body = FuncId;
+
+    fn part(&self, at: &Self::At, part: Part<'_>) -> Self::At {
+        part_type(self.program, (*at)?, part)
+    }
+
+    fn body(&self, value: &Value, at: &Self::At) -> Result<Option<FuncId>, Halt> {
+        let record = value.as_record().filter(|r| {
+            let kind = r.desc().kind;
+            !matches!(kind, RecordKind::Tuple | RecordKind::Anon)
+        });
+        let (name, instance) = match (record, value) {
+            (Some(r), _) => (&*r.desc().name, &*r.desc().inst),
+            (None, Value::Bytes(_)) => (BYTES, ""),
+            _ => return Ok(None),
+        };
+        // The position's declared type comes first: a value of an `embeds`
+        // enum is the embedded value, and only the position says so.
+        let of_position = || {
+            let id = (*at)?;
+            let ty = &self.program.image[id];
+            let declared = matches!(ty.kind, ValKind::Struct | ValKind::Enum | ValKind::Distinct);
+            let name = self.program.type_name(ty).filter(|_| declared)?;
+            self.parts.find(name, self.program.instance(id))
+        };
+        let held = || {
+            let displays = &self.program.displays;
+            match (self.parts.leaves, record) {
+                (Leaves::Debug, _) => None,
+                (Leaves::Display, Some(r)) => impl_of(displays, r),
+                (Leaves::Display, None) => displays.get(name).copied(),
+            }
+        };
+        let of_value = || self.parts.find(name, instance);
+        let Some(sym) = of_position().or_else(of_value).or_else(held) else {
+            return Ok(None);
+        };
+        // An impl that renders its own value does so by its shape.
+        let body = self.program.resolve(sym)?;
+        Ok((body != self.caller).then_some(body))
+    }
+}
+
+/// The static type of a part of a value of type `ty` (`staticPart`).
+fn part_type(program: &Program, ty: ValTypeId, part: Part<'_>) -> Option<ValTypeId> {
+    let ty = &program.image[ty];
+    let field = |fields: &[Field], name: &str| {
+        let named = fields.iter().find(|f| **program.str(f.name) == *name);
+        named.map(|f| f.ty)
+    };
+    match (part, ty.kind) {
+        (Part::Elem, ValKind::List | ValKind::Vector | ValKind::Set) => ty.elems.first().copied(),
+        (Part::Slot(i), ValKind::Tuple) => ty.elems.get(i).copied(),
+        (Part::Field(name), ValKind::Struct) => field(&ty.layout.as_ref()?.fields, name),
+        (Part::Field(name), ValKind::Record) => {
+            let at = ty.names.iter().position(|&n| **program.str(n) == *name)?;
+            ty.elems.get(at).copied()
+        }
+        (
+            Part::Payload {
+                variant,
+                field: name,
+            },
+            ValKind::Enum,
+        ) => {
+            let short = short_type_name(variant);
+            let variants = &ty.layout.as_ref()?.variants;
+            let mut named = variants
+                .iter()
+                .filter(|v| short_type_name(program.str(v.name)) == short);
+            match name {
+                Some(name) => field(&named.next()?.fields, name),
+                None => named
+                    .find(|v| v.fields.len() == 1)?
+                    .fields
+                    .first()
+                    .map(|f| f.ty),
+            }
+        }
+        (Part::Inner, ValKind::Distinct) => ty.elems.first().copied(),
+        _ => None,
+    }
+}
