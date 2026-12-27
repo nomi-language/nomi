@@ -19,6 +19,13 @@ import (
 // error that Bare has no Unit2. A derived body's own calls at the parts
 // make the same demands, and leave them to the derive (derivedBodyCall), so
 // each cause is one error at the part.
+//
+// A derived Hashable reads the type's shape, which need not agree with a
+// hand-written `equal?`, so a type may not have both.
+
+// DeriveHashableCode tags the error for a `derive Hashable` of a type with a
+// hand-written Equatable. Its argument is the type's name.
+const DeriveHashableCode = "derive-hashable-own-equatable"
 
 // checkDerivedParts demands the interface a derive's block n implements, a
 // std interface derive writes, at each part of the type n is for
@@ -27,7 +34,9 @@ import (
 // clause. Each demand names the derive and the part
 // (RecordingKindDeriveSynth, DeriveCtx) and is made where the part is
 // written, or at the derive for a type another file declares (a REPL
-// input's). Any other block demands nothing here.
+// input's). A derived Hashable of a type that writes its own Equatable is
+// an error at the derive instead (writesEquality). Any other block demands
+// nothing here.
 func (c *checker) checkDerivedParts(n *ast.ImplBlock) {
 	ifaceTE := derivedInterface(n)
 	if ifaceTE == nil || !derivesStdInterface(c.fa, ifaceTE) {
@@ -45,6 +54,11 @@ func (c *checker) checkDerivedParts(n *ast.ImplBlock) {
 	recvName := TypeExprBaseName(n.Receiver)
 	line, col := typeExprPos(n.Interface, n.Line, n.Col)
 	derivePos := c.recPos(line, col)
+	if it.Name == "Hashable" && c.writesEquality(recvTy) {
+		c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf("`%s` has its own `Equatable`, so it cannot derive `Hashable`", recvName)}.
+			WithHint(c.writeHashableHelp(recvTy)).coded(DeriveHashableCode, recvName))
+		return
+	}
 	foreign := sym.SourceFile != "" && sym.SourceFile != c.fa.FilePath
 	prevImpl, prevTP := c.implBlock, c.fnTypeParams
 	c.implBlock, c.fnTypeParams = n, blockTP

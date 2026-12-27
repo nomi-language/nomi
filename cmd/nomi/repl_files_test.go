@@ -231,6 +231,21 @@ func TestReplVM_ADeriveAfterAWrittenHashableReachesEarlierHashes(t *testing.T) {
 			"\"True True True True True True\"\n\"True True True True True True\"\n")
 }
 
+// An input that writes an Equatable for a type an earlier input derived a
+// Hashable for is accepted, since the derive's input is checked already.
+// The type is then no key, and the error says it has only a derived
+// Hashable. A derive after the written Equatable is the error at the
+// derive.
+func TestReplVM_AWrittenEquatableBesideADerivedHashable(t *testing.T) {
+	decl := "struct R\n  x: Int\nend\n"
+	equal := "impl Equatable for R\n  fn equal?(a: R, b: R) -> Bool\n    a.x == b.x\n  end\nend\n"
+	const help = "\n  help: write `impl Hashable for R` whose `hash` reads only what `equal?` compares, in place of the derive"
+	replExpect(t, decl+"derive Hashable for R\n"+equal+"Set[R{x: 1}]\n", "",
+		"`R` cannot be a Set element: it has its own `Equatable` and only a derived `Hashable`, so equal elements could not be found by hash"+help)
+	replExpect(t, decl+equal+"derive Hashable for R\n", "",
+		"`R` has its own `Equatable`, so it cannot derive `Hashable`"+help)
+}
+
 // An undefined name's hint offers every name the session has in scope, not
 // only the ones the input's file imports: a value, a function, a once and a
 // type of earlier inputs.

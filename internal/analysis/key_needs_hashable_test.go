@@ -9,7 +9,7 @@ import (
 )
 
 // keyNeedsHashableDecls declares K, whose Equatable is written and which
-// has no Hashable; L, whose Hashable is derived; Pair<P>, a generic K; W
+// has no Hashable; Pair<P>, a generic K; W
 // and D, which hold a K with no Equatable and with a derived one; Both,
 // which writes both impls; Derived, which derives both; and OnlyHash, which
 // writes its Hashable alone. It ends inside `fn main`, with one value of
@@ -24,18 +24,6 @@ impl Equatable for K
         a.id == b.id
     end
 end
-
-struct L
-    id: Int
-end
-
-impl Equatable for L
-    fn equal?(a: L, b: L) -> Bool
-        a.id == b.id
-    end
-end
-
-derive Hashable for L
 
 struct Pair<P>
     id: Int
@@ -117,12 +105,11 @@ end
 
 fn main()
     k = K{id: 1, note: "a"}
-    l = L{id: 1}
     both = Both{k:}
     derived = Derived{id: 1}
     only = OnlyHash{id: 1}
     named: Named = k
-    _ = (k, l, both, derived, only, named)
+    _ = (k, both, derived, only, named)
 `
 
 // A type whose Equatable is written and whose Hashable is not is no Map key
@@ -131,7 +118,6 @@ fn main()
 func TestKeyNeedsHashable_IsRejectedWhereTheCollectionIsBuilt(t *testing.T) {
 	const (
 		none     = "its own `Equatable` and no `Hashable`, so equal "
-		derived  = "its own `Equatable` and only a derived `Hashable`, so equal "
 		keys     = "keys could not be found by hash"
 		elements = "elements could not be found by hash"
 		writeK   = "write `impl Hashable for K` whose `hash` reads only what `equal?` compares"
@@ -154,8 +140,6 @@ func TestKeyNeedsHashable_IsRejectedWhereTheCollectionIsBuilt(t *testing.T) {
 		{"Set[[k]]", element("List<K>") + "it holds `K`, which has " + none + elements, writeK},
 		{"Set[W{k:}]", element("W") + "it holds `K`, which has " + none + elements, writeK},
 		{"Set[D{k:}]", element("D") + "it holds `K`, which has " + none + elements, writeK},
-		{"Set[l]", element("L") + "it has " + derived + elements,
-			"write `impl Hashable for L` whose `hash` reads only what `equal?` compares, in place of the derive"},
 		{"Set[Pair{id: 1, extra: 2}]", element("Pair<Int>") + "it has " + none + elements,
 			"write `impl Hashable for Pair<P>` whose `hash` reads only what `equal?` compares"},
 	} {
@@ -177,17 +161,13 @@ func TestKeyNeedsHashable_IsRejectedWhereTheCollectionIsBuilt(t *testing.T) {
 func TestKeyNeedsHashable_TheTypeIsNotHashable(t *testing.T) {
 	const help = "`K` has its own `Equatable` and no `Hashable`; write `impl Hashable for K` whose `hash` reads only what `equal?` compares"
 	const holds = "holds `K`, which has its own `Equatable` and no `Hashable`; write `impl Hashable for K` whose `hash` reads only what `equal?` compares"
-	const derived = "`L` has its own `Equatable` and only a derived `Hashable`; write `impl Hashable for L` whose `hash` reads only what `equal?` compares, in place of the derive"
 	for expr, want := range map[string]string{
 		"Hashable.hash(k)":      "K does not implement Hashable (required by `Hashable.hash`) | " + help,
 		"Hashable.hash((k, 1))": "(K, Int) does not implement Hashable (required by `Hashable.hash`) | `(K, Int)` " + holds,
 		"Hashable.hash(W{k:})":  "W does not implement Hashable (required by `Hashable.hash`) | `W` " + holds,
-		"L.hash(l)":             "L does not implement Hashable (required by `L.hash`) | " + derived,
 		"key(k)":                "K does not implement Hashable (required by `where T: Hashable`) | " + help,
 		"key([k])":              "List<K> does not implement Hashable (required by `where T: Hashable`) | `List<K>` " + holds,
-		"key(l)":                "L does not implement Hashable (required by `where T: Hashable`) | " + derived,
 		"held(k)":               "argument 1: expected Hashable, got K | " + help,
-		"held(l)":               "no impl of `Hashable` for `L` (required by parameter `h` of `held`) | " + derived,
 	} {
 		t.Run(expr, func(t *testing.T) {
 			got := equalityBoundErrors(keyNeedsHashableDecls + "    _ = " + expr + "\nend\n")

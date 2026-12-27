@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/nomi-language/nomi/rt"
 
@@ -173,6 +174,17 @@ func (c *checker) ownEquality(t Type, iface string) ownEquality {
 		return noOwnEquality
 	}
 	return ownEqualityOf(true, c.fa.implBlockFor(t, iface, OriginUnresolved, nil))
+}
+
+// writesEquality reports whether the program writes an Equatable for t's
+// declaration whose function has a body (equalityByBody). It is asked of
+// the declaration, for a derive of t: t's arguments may be the derive's own
+// type parameters, which select no one block (implBlockFor), and any block
+// for the type counts, an `impl Equatable for Pair<Int>` included.
+func (c *checker) writesEquality(t Type) bool {
+	return slices.ContainsFunc(c.fa.implBlocksOf(t, "Equatable", OriginUnresolved), func(info *ImplTypeArgs) bool {
+		return ownEqualityOf(true, info.Block) == equalityByBody
+	})
 }
 
 // noEqualityPart answers the first part of t with no equality.

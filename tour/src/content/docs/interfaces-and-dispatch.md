@@ -721,7 +721,7 @@ dbg line 11: Coin.variants() = [Penny, Nickel, Dime, Quarter]
 - A distinct type's derive goes through the value it wraps: with `derive
   Equatable for Id`, `Id(5) == Id(5)` compares the two 5s.
 - A derive beside a hand-written impl of the same interface is an error.
-  Drop one.
+  So is `derive Hashable` beside a hand-written `Equatable`.
 - `with` options are per declaration. There is no per-field rename or
   exclude, and no derive you write yourself.
 - `derive Variants` on an enum with a variant that carries data is an error
