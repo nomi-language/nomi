@@ -273,8 +273,6 @@ NOMI_IMAGES=<that dir> cargo test --manifest-path rust/Cargo.toml -p nomi-image 
 nomi-image-dump -- <image>` prints an image's modules and how many of each
 instruction and terminator it holds.
 
-||||||| 267c3d466
-
 ### Numbers
 
 `rust/nomi-num` gives Int, Decimal and Float the arithmetic and text `rt`
