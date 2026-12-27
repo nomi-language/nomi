@@ -7,28 +7,28 @@ use crate::assertion::{self, Verdict};
 use crate::frame::{Activation, Deferred, End, Frame, Paused, Ready, Stack, Temps};
 use crate::link::{Link, Target};
 use crate::native::{Answer, Cx, Next};
-use crate::once::{Binding, Read};
-use crate::output::Output;
+use crate::once::Read;
 use crate::program::Program;
 use crate::scope::{Callee, Runs, Scope, Within};
-use crate::subtests::{self, RowCount};
-use crate::{arith, compare, control, function, iter, parts, render};
+use crate::task::Run;
+use crate::world::World;
+use crate::{arith, compare, control, function, iter, parts, render, subtests};
 
 /// How many Nomi calls may be in progress (`MaxCallDepth` in rt/trap.go).
 pub(crate) const MAX_DEPTH: u32 = 100_000;
 
-/// Why a call did not answer.
-#[derive(Debug, PartialEq, Eq)]
-pub(crate) enum Stop {
-    Halt(Halt),
-    /// It took more steps than it was allowed.
-    OverBudget,
+/// Why a run gave its worker back.
+pub(crate) enum Stopped {
+    Finished(Value),
+    Faulted(Halt),
+    /// It took all the steps it was given and has more to do.
+    Quota,
 }
 
-/// One run of a program.
-pub(crate) struct Machine<'p> {
-    pub(crate) cx: Cx<'p>,
-    pub(crate) stack: Stack,
+/// One worker's turn with a run.
+struct Machine<'a> {
+    cx: Cx<'a>,
+    stack: &'a mut Stack,
     steps_left: u64,
 }
 
@@ -66,44 +66,42 @@ enum Taken {
 /// the innermost call cannot go on.
 type Progress = Result<Option<Value>, Halt>;
 
-impl<'p> Machine<'p> {
-    pub(crate) fn new(program: &'p Program, steps: u64) -> Machine<'p> {
-        Machine {
+impl Run {
+    /// Goes on for at most `quota` steps. Answers why it stopped, and how
+    /// many it took.
+    pub(crate) fn slice(&mut self, world: &World<'_>, quota: u64) -> (Stopped, u64) {
+        let mut machine = Machine {
             cx: Cx {
-                program,
-                bindings: vec![Binding::Unread; program.bindings()],
-                output: Output::default(),
-                captures: Vec::new(),
-                opened: 0,
-                verdict: None,
-                rows: RowCount::default(),
-                app: None,
-                boot_cleanup: Vec::new(),
-                embedded: Vec::new(),
-                walks: 0,
+                program: world.program,
+                world,
+                own: &mut self.own,
             },
-            stack: Stack::default(),
-            steps_left: steps,
-        }
+            stack: &mut self.stack,
+            steps_left: quota,
+        };
+        let stopped = machine.go(self.first.take());
+        (stopped, quota - machine.steps_left)
     }
+}
 
-    /// Runs a function to its answer.
-    pub(crate) fn call(&mut self, func: FuncId, args: Vec<Value>) -> Result<Value, Stop> {
-        self.finish(Ready::Nomi(func.into(), args))
-    }
-
-    /// Runs a call to its answer.
-    pub(crate) fn finish(&mut self, call: Ready) -> Result<Value, Stop> {
-        let mut progress = self.begin(call);
+impl<'a> Machine<'a> {
+    fn go(&mut self, first: Option<Ready>) -> Stopped {
+        let mut progress = match first {
+            Some(call) => self.begin(call),
+            None => Ok(None),
+        };
         loop {
             match progress {
-                Ok(Some(answer)) => return Ok(answer),
-                Ok(None) if self.steps_left == 0 => return Err(Stop::OverBudget),
+                Ok(Some(answer)) => return Stopped::Finished(answer),
+                Ok(None) if self.steps_left == 0 => return Stopped::Quota,
                 Ok(None) => {
                     self.steps_left -= 1;
                     progress = self.step();
                 }
-                Err(halt) => progress = self.fail(halt).map_err(Stop::Halt)?,
+                Err(halt) => match self.fail(halt) {
+                    Ok(next) => progress = next,
+                    Err(halt) => return Stopped::Faulted(halt),
+                },
             }
         }
     }
@@ -193,7 +191,7 @@ impl<'p> Machine<'p> {
     fn scope(&mut self) -> Scope {
         match self.stack.context() {
             Some(context) => context.scope.clone(),
-            None => Scope::new(self.cx.app.clone()),
+            None => Scope::new(self.cx.world.app()),
         }
     }
 
@@ -239,7 +237,7 @@ impl<'p> Machine<'p> {
         if at.leaving {
             return Ok(());
         }
-        if let Some(verdict) = self.cx.verdict.take() {
+        if let Some(verdict) = self.cx.own.verdict.take() {
             return self.close(
                 at,
                 match at.test {
@@ -334,7 +332,8 @@ impl<'p> Machine<'p> {
             context.deferred.retain(|d| keeps_errors || !d.on_error);
             let boot = self.cx.program.code(at.func).is_ok_and(|code| code.boot);
             if boot && !matches!(end, End::Fault(_)) {
-                self.cx.boot_cleanup.append(&mut context.deferred);
+                let mut cleanup = self.cx.world.boot_cleanup();
+                cleanup.append(&mut context.deferred);
             }
         }
         context.end = end;
@@ -361,7 +360,7 @@ impl<'p> Machine<'p> {
             }
             End::Tail(callee, args) => self.replace(at, callee, args).map(|()| None),
             End::Verdict(verdict) => {
-                self.cx.verdict = Some(verdict);
+                self.cx.own.verdict = Some(verdict);
                 self.answered(Value::Unit)
             }
         }
@@ -408,11 +407,11 @@ impl<'p> Machine<'p> {
                     let name = &**self.cx.program.func_name(at.func);
                     format!("{name}, block {}, instruction {}: ", at.block, at.index)
                 });
-                self.stack = Stack::default();
+                *self.stack = Stack::default();
                 return Err(Halt::Malformed(place.unwrap_or_default() + &what));
             }
             unsupported => {
-                self.stack = Stack::default();
+                *self.stack = Stack::default();
                 return Err(unsupported);
             }
         };
@@ -468,7 +467,7 @@ impl<'p> Machine<'p> {
     fn pass(&mut self, at: &Activation, mut fault: Fault) -> Result<Fault, Halt> {
         let blocks = &self.cx.program.image[at.func].blocks;
         if blocks.get(at.block).is_some_and(|b| b.fault.is_some()) {
-            self.stack = Stack::default();
+            *self.stack = Stack::default();
             return Err(Halt::unsupported("fault edge"));
         }
         let instr = self.instr(at);
@@ -487,7 +486,7 @@ impl<'p> Machine<'p> {
         Ok(fault)
     }
 
-    fn instr(&self, at: &Activation) -> Option<&'p Instr> {
+    fn instr(&self, at: &Activation) -> Option<&'a Instr> {
         let block = self.cx.program.image[at.func].blocks.get(at.block)?;
         block.instrs.get(at.index)
     }
@@ -595,7 +594,7 @@ impl<'p> Machine<'p> {
             }
             (_, Link::Saved) => self.scope().save(),
             (_, Link::Embedded(file)) => {
-                let handle = self.cx.embed(file.clone());
+                let handle = self.cx.world.embed(file.clone());
                 Value::Int((handle as i64).into())
             }
             (Instr::Render(render), Link::Render(parts)) => {
@@ -796,15 +795,30 @@ mod tests {
     use nomi_image::{ArithOp, IterDomain, IterOp, ProjKind, ValShape};
 
     use super::*;
+    use crate::schedule::{MainLine, Stop};
+    use crate::task::Own;
     use crate::testing::Build;
 
     const STEPS: u64 = 20_000_000;
 
     fn answer(program: &Program, func: FuncId) -> Result<String, Stop> {
-        let mut machine = Machine::new(program, STEPS);
-        let answer = machine.call(func, Vec::new());
-        assert_eq!(machine.stack.len(), 0, "frames are left");
+        let answer = MainLine::new(program, STEPS).call(func, Vec::new());
         answer.map(|value| format!("{value:?}"))
+    }
+
+    /// Runs `func` a step at a time. Answers its value, and how many frames
+    /// the stack held at most.
+    fn stepped(program: &Program, func: FuncId) -> (String, usize) {
+        let world = World::new(program);
+        let mut run = Run::new(Own::default(), Ready::Nomi(func.into(), Vec::new()));
+        let mut deepest = 0;
+        loop {
+            match run.slice(&world, 1).0 {
+                Stopped::Finished(value) => return (format!("{value:?}"), deepest),
+                Stopped::Quota => deepest = deepest.max(run.stack.len()),
+                Stopped::Faulted(halt) => panic!("{halt:?}"),
+            }
+        }
     }
 
     fn fault(program: &Program, func: FuncId) -> String {
@@ -856,15 +870,7 @@ mod tests {
     #[test]
     fn a_tail_call_replaces_its_frame() {
         let (program, start) = counting(true, 2_000_000);
-        let mut machine = Machine::new(&program, STEPS);
-        machine.enter(start.into(), Vec::new()).unwrap();
-        let (mut deepest, mut answer) = (0, None);
-        while answer.is_none() {
-            answer = machine.step().unwrap();
-            deepest = deepest.max(machine.stack.len());
-        }
-        assert_eq!(deepest, 2);
-        assert_eq!(format!("{answer:?}"), "Some(2000000)");
+        assert_eq!(stepped(&program, start), ("2000000".to_owned(), 2));
     }
 
     #[test]
@@ -882,11 +888,8 @@ mod tests {
     #[test]
     fn a_run_stops_at_its_budget() {
         let (program, start) = counting(true, 1000);
-        let mut machine = Machine::new(&program, 100);
-        assert_eq!(
-            machine.call(start, Vec::new()).err(),
-            Some(Stop::OverBudget)
-        );
+        let ended = MainLine::new(&program, 100).call(start, Vec::new());
+        assert_eq!(ended.err(), Some(Stop::OverBudget));
     }
 
     /// The program calls `outer` in the library at line 5, in tail position
@@ -1103,19 +1106,7 @@ mod tests {
             f.ret(count);
         });
         let program = b.program();
-        let mut machine = Machine::new(&program, u64::MAX);
-        let mut progress = machine.begin(Ready::Nomi(start.into(), Vec::new()));
-        let answer = loop {
-            match progress.unwrap() {
-                Some(answer) => break answer,
-                None => progress = machine.step(),
-            }
-            // `start`, the operation, and one call of the walk or `same`.
-            assert!(machine.stack.len() <= 3);
-        };
-        assert_eq!(
-            format!("{answer:?}"),
-            format!("{:?}", Value::Int(ELEMENTS.into()))
-        );
+        // `start`, the operation, and one call of the walk or `same`.
+        assert_eq!(stepped(&program, start), (ELEMENTS.to_string(), 3));
     }
 }

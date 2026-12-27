@@ -1,14 +1,14 @@
 //! The calls the engine answers itself, by the callee's printed name (`hosts`
 //! in internal/vm/vm.go).
 
-use std::rc::Rc;
+use std::sync::Arc;
 
 use nomi_image::Pos;
 use nomi_num::Int;
 use nomi_report::format_assertion_failure;
 use nomi_rt::{
     hash_key, members, tuple, Body, Elements, Fault, Halt, Hashing, List, Map, Prelude, Record,
-    SeqKind, Step, Value, Vector, OPTION, RESULT, SCOPE,
+    SeqKind, Step, Value, Vector, OPTION, RESULT,
 };
 
 use crate::capture::{run_captured, run_replayed};
@@ -23,7 +23,8 @@ use crate::parts::whole_payload;
 use crate::range::{Count, Holds, Range};
 
 /// Answers a call at `Pos` with these operands.
-pub(crate) type Intrinsic = Rc<dyn Fn(&mut Cx<'_>, Pos, Vec<Value>) -> Result<Answer, Halt>>;
+pub(crate) type Intrinsic =
+    Arc<dyn Fn(&mut Cx<'_>, Pos, Vec<Value>) -> Result<Answer, Halt> + Send + Sync>;
 
 pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
     let own: fn(&mut Cx<'_>, Pos, Vec<Value>) -> Result<Answer, Halt> = match name {
@@ -79,7 +80,7 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
             Ok([startup]) => Ok(Answer::Value(startup)),
             Err(args) => Err(refused(&args)),
         },
-        "startup.program_scope" => |_, _, _| Ok(Answer::Value(Value::Handle(SCOPE.into()))),
+        "startup.program_scope" => |cx, _, _| Ok(Answer::Value(cx.world.scope.clone())),
         "vm.bang_failed" => |_, _, args| match &args[..] {
             [Value::String(source), Value::String(text)] => {
                 let source = shown(source);
@@ -373,12 +374,12 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
         _ if LATER.contains(&name) => return Err(Halt::unsupported(format!("intrinsic {name}"))),
         _ => {
             return match nomi_host::find(name) {
-                Some(host) => Ok(Rc::new(move |_, _, args| host(&args).map(Answer::Value))),
+                Some(host) => Ok(Arc::new(move |_, _, args| host(&args).map(Answer::Value))),
                 None => Err(Halt::unsupported(format!("host {name}"))),
             }
         }
     };
-    Ok(Rc::new(own))
+    Ok(Arc::new(own))
 }
 
 /// The intrinsics still to write. Any other name is a host's.

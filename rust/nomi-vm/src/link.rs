@@ -16,10 +16,10 @@ use nomi_rt::{Halt, List, Record, Shared, Str, TypeDesc, Value};
 use crate::function;
 use crate::intrinsics::{self, Intrinsic};
 use crate::make::Plan;
-use crate::native::EmbeddedFile;
 use crate::program::Program;
 use crate::render::Parts;
 use crate::tail::Transfers;
+use crate::world::EmbeddedFile;
 
 /// One function's linked code.
 pub(crate) struct Code {

@@ -121,18 +121,21 @@ mod range;
 mod record;
 mod render;
 mod run;
+mod schedule;
 mod scope;
 mod sort;
 mod subtests;
 mod suite;
 mod tail;
+mod task;
 mod terminal;
 #[cfg(test)]
 mod testing;
 mod types;
+mod world;
 
 pub use output::Output;
 pub use program::Program;
 pub use record::Record;
-pub use run::{run, Outcome, Run};
+pub use run::{run, Outcome, Ran};
 pub use suite::{run_tests, Unit};

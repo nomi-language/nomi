@@ -3,8 +3,8 @@
 use nomi_image::*;
 use nomi_rt::Halt;
 
-use crate::machine::{Machine, Stop};
 use crate::program::Program;
+use crate::schedule::{MainLine, Stop};
 
 /// A program of one module, whose functions are declared before any body
 /// names them.
@@ -239,10 +239,9 @@ impl Build {
             f.unit();
         });
         let program = self.program();
-        let mut machine = Machine::new(&program, 100_000);
-        let end = machine.call(start, Vec::new());
-        assert_eq!(machine.stack.len(), 0, "frames are left");
-        let mut out = machine.cx.output.stdout;
+        let mut line = MainLine::new(&program, 100_000);
+        let end = line.call(start, Vec::new());
+        let mut out = std::mem::take(&mut line.world.output().stdout);
         match end {
             Ok(_) => {}
             Err(Stop::Halt(Halt::Fault(fault))) => out.push_str(&fault.to_string()),

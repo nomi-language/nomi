@@ -3,18 +3,28 @@
 //!
 //! Each test case collects what it prints, and so does each `io.capture` and
 //! `io.replay` call in progress. A write goes to the innermost.
+//!
+//! A task writes to the captures of what started it. One may outlive them, and
+//! then its writes go past each that is closed.
 
-use nomi_rt::{Fault, Halt, Step, Value};
+use std::sync::{Mutex, MutexGuard};
+
+use nomi_rt::{Fault, Halt, Shared, Step, Value};
 
 use crate::function::ask;
 use crate::native::{Answer, Cx, Native, Next};
+use crate::world::locked;
 
 /// What an input line of a transcript starts with, after its indentation.
 const INPUT: &str = "> ";
 const INDENT: &str = "    ";
 
+/// The captures a run writes to, the innermost last.
+#[derive(Clone, Default)]
+pub(crate) struct Captures(Vec<Shared<Mutex<Capture>>>);
+
 pub(crate) struct Capture {
-    id: u64,
+    open: bool,
     input: Input,
     out: String,
     errors: String,
@@ -26,12 +36,21 @@ pub(crate) struct Capture {
 /// What `io.read_line` reads.
 enum Input {
     /// It is a test case's, which gives no input of its own.
-    Case,
+    Case(Rows),
     /// The rest of a text.
     Text(String),
     /// The lines of a replay's script still to read, the next one last, each
     /// with its indentation.
     Script(Vec<(String, String)>),
+}
+
+/// How many rows of `subtests` tables a test case has run to their end. The
+/// rows of a table inside another's row are part of that row.
+#[derive(Default)]
+struct Rows {
+    /// How many tables are in progress.
+    tables: usize,
+    ran: usize,
 }
 
 /// What a capture held when it closed.
@@ -40,6 +59,7 @@ pub(crate) struct Captured {
     errors: String,
     transcript: String,
     unread: usize,
+    pub(crate) rows: usize,
 }
 
 impl Capture {
@@ -63,75 +83,113 @@ impl Capture {
     }
 }
 
-impl Cx<'_> {
-    fn open(&mut self, input: Input) -> u64 {
-        self.opened += 1;
-        self.captures.push(Capture {
-            id: self.opened,
+impl Captures {
+    fn open(&mut self, input: Input) -> Shared<Mutex<Capture>> {
+        let capture = Shared::new(Mutex::new(Capture {
+            open: true,
             input,
             out: String::new(),
             errors: String::new(),
             transcript: String::new(),
             line: String::new(),
-        });
-        self.opened
+        }));
+        self.0.push(capture.clone());
+        capture
     }
 
     /// Collects what a test case prints, until it is closed.
-    pub(crate) fn open_case(&mut self) -> u64 {
-        self.open(Input::Case)
+    pub(crate) fn open_case(&mut self) -> Shared<Mutex<Capture>> {
+        self.open(Input::Case(Rows::default()))
     }
 
-    pub(crate) fn close(&mut self, id: u64) -> Result<Captured, Halt> {
-        let at = self.captures.iter().position(|c| c.id == id);
-        let at = at.ok_or_else(|| Halt::malformed("the end of no capture"))?;
-        let mut capture = self.captures.remove(at);
-        capture.transcript.push_str(&escaped(&capture.line));
-        Ok(Captured {
-            out: capture.out,
-            errors: capture.errors,
-            transcript: capture.transcript,
-            unread: match capture.input {
-                Input::Script(lines) => lines.len(),
-                Input::Case | Input::Text(_) => 0,
-            },
-        })
+    pub(crate) fn close(&mut self, capture: &Mutex<Capture>) -> Captured {
+        self.0.retain(|c| !std::ptr::eq(&**c, capture));
+        let mut capture = locked(capture);
+        capture.open = false;
+        let line = escaped(&std::mem::take(&mut capture.line));
+        capture.transcript.push_str(&line);
+        let (unread, rows) = match &capture.input {
+            Input::Script(lines) => (lines.len(), 0),
+            Input::Text(_) => (0, 0),
+            Input::Case(rows) => (0, rows.ran),
+        };
+        Captured {
+            out: std::mem::take(&mut capture.out),
+            errors: std::mem::take(&mut capture.errors),
+            transcript: std::mem::take(&mut capture.transcript),
+            unread,
+            rows,
+        }
     }
 
+    /// The innermost open capture that `wanted` takes.
+    fn innermost(&self, wanted: impl Fn(&Input) -> bool) -> Option<MutexGuard<'_, Capture>> {
+        let mut captures = self.0.iter().rev().map(|c| locked(c));
+        captures.find(|c| c.open && wanted(&c.input))
+    }
+
+    /// Goes to the row count of the test case in progress, when there is one.
+    fn rows<T>(&self, then: impl FnOnce(&mut Rows) -> T) -> Option<T> {
+        let mut case = self.innermost(|input| matches!(input, Input::Case(_)))?;
+        match &mut case.input {
+            Input::Case(rows) => Some(then(rows)),
+            _ => None,
+        }
+    }
+
+    /// Starts a table of `subtests`. Answers whether its rows count.
+    pub(crate) fn open_table(&self) -> bool {
+        let outermost = self.rows(|rows| {
+            rows.tables += 1;
+            rows.tables == 1
+        });
+        outermost.unwrap_or(false)
+    }
+
+    /// Ends one that ran `ran` rows which count.
+    pub(crate) fn close_table(&self, ran: usize) {
+        self.rows(|rows| {
+            rows.tables = rows.tables.saturating_sub(1);
+            rows.ran += ran;
+        });
+    }
+}
+
+impl Cx<'_> {
     /// Writes to standard output.
     pub(crate) fn print(&mut self, text: &str) {
-        match self.captures.last_mut() {
-            Some(capture) => capture.write(text),
-            None => self.output.stdout.push_str(text),
+        match self.own.captures.innermost(|_| true) {
+            Some(mut capture) => capture.write(text),
+            None => self.world.output().stdout.push_str(text),
         }
     }
 
     /// Writes to standard error. A test case shows it with its output.
     pub(crate) fn eprint(&mut self, text: &str) {
-        match self.captures.last_mut() {
-            Some(capture) if matches!(capture.input, Input::Case) => capture.write(text),
-            Some(capture) => capture.errors.push_str(text),
-            None => self.output.stderr.push_str(text),
+        match self.own.captures.innermost(|_| true) {
+            Some(mut capture) if matches!(capture.input, Input::Case(_)) => capture.write(text),
+            Some(mut capture) => capture.errors.push_str(text),
+            None => self.world.output().stderr.push_str(text),
         }
     }
 
     /// Writes what `dbg` says, which no `io.capture` takes.
     pub(crate) fn note(&mut self, text: &str) {
-        let mut captures = self.captures.iter_mut().rev();
-        match captures.find(|c| matches!(c.input, Input::Case)) {
-            Some(case) => case.write(text),
-            None => self.output.stdout.push_str(text),
+        let captures = &self.own.captures;
+        match captures.innermost(|input| matches!(input, Input::Case(_))) {
+            Some(mut case) => case.write(text),
+            None => self.world.output().stdout.push_str(text),
         }
     }
 
     /// The next line of the innermost capture's input, or `None` at its end.
     /// Outside every capture there is no input to answer with.
     pub(crate) fn read_line(&mut self) -> Result<Option<String>, Halt> {
-        let mut captures = self.captures.iter_mut().rev();
-        let capture = captures.find(|c| !matches!(c.input, Input::Case));
-        let capture = capture.ok_or_else(|| Halt::unsupported("host io.read_line"))?;
+        let captures = &self.own.captures;
+        let capture = captures.innermost(|input| !matches!(input, Input::Case(_)));
+        let mut capture = capture.ok_or_else(|| Halt::unsupported("host io.read_line"))?;
         let next = match &mut capture.input {
-            Input::Case => None,
+            Input::Case(_) => None,
             Input::Script(lines) => lines.pop(),
             Input::Text(rest) if rest.is_empty() => None,
             Input::Text(rest) => {
@@ -217,8 +275,8 @@ struct Capturing {
 
 enum Phase {
     Opening(Input),
-    /// In the capture of this name.
-    Running(u64),
+    /// In this capture.
+    Running(Shared<Mutex<Capture>>),
     Finishing,
 }
 
@@ -257,11 +315,11 @@ impl Native for Capturing {
         let answer = answer.unwrap_or_default();
         match std::mem::replace(&mut self.phase, Phase::Finishing) {
             Phase::Opening(input) => {
-                self.phase = Phase::Running(cx.open(input));
+                self.phase = Phase::Running(cx.own.captures.open(input));
                 ask(&self.run, Vec::new())
             }
-            Phase::Running(id) => {
-                let captured = cx.close(id)?;
+            Phase::Running(capture) => {
+                let captured = cx.own.captures.close(&capture);
                 let out = Value::string(captured.out);
                 let args = match self.script.take() {
                     None => {
@@ -283,8 +341,8 @@ impl Native for Capturing {
 
     /// What `run` printed before it failed goes with the capture.
     fn fail(&mut self, cx: &mut Cx<'_>, fault: Fault) -> Result<Next, Halt> {
-        if let Phase::Running(id) = self.phase {
-            cx.close(id)?;
+        if let Phase::Running(capture) = &self.phase {
+            cx.own.captures.close(capture);
         }
         Err(Halt::Fault(fault))
     }

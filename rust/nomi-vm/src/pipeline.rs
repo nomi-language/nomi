@@ -619,12 +619,12 @@ impl Pipeline {
                     let more = vec![Value::Bool(true)];
                     return Ok(Turn::Call(at, Runs::Paused(paused).into(), more));
                 }
-                cx.walks += 1;
-                let yields = function::yields(cx.walks);
+                let id = cx.world.walk();
+                let yields = function::yields(id);
                 let args = vec![source.clone(), yields];
                 let (mut callee, args) = function::call(each_while, args)?;
                 callee.runs = match callee.runs {
-                    Runs::Func(func) => Runs::Walk(func, cx.walks),
+                    Runs::Func(func) => Runs::Walk(func, id),
                     _ => return Err(wrong("walked by no function")),
                 };
                 return Ok(Turn::Call(at, callee, args));

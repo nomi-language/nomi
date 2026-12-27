@@ -7,14 +7,14 @@ use nomi_rt::{
 };
 
 use crate::failure;
-use crate::machine::{Machine, Stop};
 use crate::output::Output;
 use crate::parts::whole_payload;
 use crate::program::{Failure, Program};
+use crate::schedule::{MainLine, Stop};
 
 /// One finished run.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Run {
+pub struct Ran {
     pub outcome: Outcome,
     /// What it printed until then.
     pub output: Output,
@@ -35,19 +35,17 @@ pub enum Outcome {
 
 /// Runs a program for at most `steps` instructions: its boot, its `main`, and
 /// then what the boot deferred.
-pub fn run(program: &Program, steps: u64) -> Run {
-    let mut machine = Machine::new(program, steps);
-    let outcome = match run_main(program, &mut machine) {
+pub fn run(program: &Program, steps: u64) -> Ran {
+    let mut line = MainLine::new(program, steps);
+    let outcome = match run_main(program, &mut line) {
         Ok(ending) => {
-            machine.cx.output.stderr.push_str(&ending.report);
+            line.world.output().stderr.push_str(&ending.report);
             Outcome::Exited(ending.status)
         }
         Err(stop) => ended(stop),
     };
-    Run {
-        outcome,
-        output: machine.cx.output,
-    }
+    let output = std::mem::take(&mut *line.world.output());
+    Ran { outcome, output }
 }
 
 /// The outcome of a run that did not get to its end.
@@ -82,9 +80,9 @@ impl Ending {
 
 /// Runs a program's boot, its `main` and what the boot deferred. A program
 /// that stopped where the engine cannot go on runs none of that.
-pub(crate) fn run_main(program: &Program, machine: &mut Machine<'_>) -> Result<Ending, Stop> {
-    let mut ending = main_run(program, machine)?;
-    if let Some(failures) = clean_up(machine)? {
+pub(crate) fn run_main(program: &Program, line: &mut MainLine<'_>) -> Result<Ending, Stop> {
+    let mut ending = main_run(program, line)?;
+    if let Some(failures) = clean_up(line)? {
         match &mut ending {
             ending if ending.own => {}
             Ending { status: 0, .. } => ending = Ending::failed(failures),
@@ -100,23 +98,23 @@ pub(crate) fn run_main(program: &Program, machine: &mut Machine<'_>) -> Result<E
     Ok(ending)
 }
 
-fn main_run(program: &Program, machine: &mut Machine<'_>) -> Result<Ending, Stop> {
+fn main_run(program: &Program, line: &mut MainLine<'_>) -> Result<Ending, Stop> {
     let faulted = |place: &str, stop| match stop {
         Stop::Halt(Halt::Fault(fault)) => Ok(Ending::failed(format!("{place}{fault}"))),
         stop => Err(stop),
     };
     if let Some((func, failure)) = program.boot().map_err(Stop::Halt)? {
-        let startup = startup(program).map_err(Stop::Halt)?;
-        match boot(machine, func, startup) {
+        let startup = startup(line).map_err(Stop::Halt)?;
+        match boot(line, func, startup) {
             Ok(Ok(())) => {}
             Ok(Err(result)) => {
-                return failed(program, machine, error(&result)?, &failure);
+                return failed(program, line, error(&result)?, &failure);
             }
             Err(stop) => return faulted("boot() failed: ", stop),
         }
     }
     let main = program.main().map_err(Stop::Halt)?;
-    let result = match machine.call(main, Vec::new()) {
+    let result = match line.call(main, Vec::new()) {
         Ok(result) => result,
         Err(stop) => return faulted("", stop),
     };
@@ -140,17 +138,17 @@ fn main_run(program: &Program, machine: &mut Machine<'_>) -> Result<Ending, Stop
             own: true,
         });
     }
-    failed(program, machine, payload, &program.main_failure())
+    failed(program, line, payload, &program.main_failure())
 }
 
 /// Runs the boot `func`, and publishes the app fields of the application
 /// struct its `Ok` holds. Answers the `Err` when it is one.
 pub(crate) fn boot(
-    machine: &mut Machine<'_>,
+    line: &mut MainLine<'_>,
     func: FuncId,
     startup: Value,
 ) -> Result<Result<(), Value>, Stop> {
-    let result = machine.call(func, vec![startup])?;
+    let result = line.call(func, vec![startup])?;
     let malformed = || Stop::Halt(Halt::malformed(format!("a boot answered {result:?}")));
     let record = result.as_variant();
     let record = record.filter(|r| r.variant_of(RESULT).is_some());
@@ -163,13 +161,13 @@ pub(crate) fn boot(
         let kind = app.desc().kind;
         matches!(kind, RecordKind::Struct | RecordKind::Anon)
     });
-    machine.cx.app = Some(app.ok_or_else(malformed)?.clone());
+    line.world.publish(Some(app.ok_or_else(malformed)?.clone()));
     Ok(Ok(()))
 }
 
 /// What the boot is given: the process's environment, no arguments, and the
 /// scope the program's tasks run on.
-fn startup(program: &Program) -> Result<Value, Halt> {
+fn startup(line: &MainLine<'_>) -> Result<Value, Halt> {
     let mut env = Map::default();
     for (name, value) in std::env::vars_os() {
         let [name, value] = [name, value].map(|text| Value::string(&*text.to_string_lossy()));
@@ -180,7 +178,9 @@ fn startup(program: &Program) -> Result<Value, Halt> {
             Step::Call(never, _) => match never {},
         };
     }
-    Ok(program.prelude.startup(env, Value::List(List::EMPTY)))
+    let args = Value::List(List::EMPTY);
+    let scope = line.world.scope.clone();
+    Ok(line.world.program.prelude.startup(env, args, scope))
 }
 
 /// What an `Err` holds.
@@ -192,7 +192,7 @@ fn error(result: &Value) -> Result<Value, Stop> {
 /// Reports what the `Err` holds that the boot or `main` returned.
 fn failed(
     program: &Program,
-    machine: &mut Machine<'_>,
+    line: &mut MainLine<'_>,
     payload: Value,
     failure: &Failure,
 ) -> Result<Ending, Stop> {
@@ -219,7 +219,7 @@ fn failed(
         };
         return Ok(Ending::failed(format!("error: {}", &*text)));
     };
-    match machine.call(render, vec![payload]) {
+    match line.call(render, vec![payload]) {
         Ok(Value::String(text)) => Ok(Ending::failed(format!("error: {}", &*text))),
         Ok(other) => Err(malformed(&format!("a failure rendered {other:?}"))),
         Err(Stop::Halt(Halt::Fault(fault))) => Ok(Ending::failed(fault.to_string())),
@@ -229,10 +229,13 @@ fn failed(
 
 /// Runs what the last boot deferred, the last first, and answers how it
 /// failed (`RunBootCleanup` in rt/startup.go).
-pub(crate) fn clean_up(machine: &mut Machine<'_>) -> Result<Option<String>, Stop> {
+pub(crate) fn clean_up(line: &mut MainLine<'_>) -> Result<Option<String>, Stop> {
     let mut failures = Vec::new();
-    while let Some(deferred) = machine.cx.boot_cleanup.pop() {
-        match machine.finish(deferred.call) {
+    loop {
+        let Some(deferred) = line.world.boot_cleanup().pop() else {
+            break;
+        };
+        match line.finish(deferred.call) {
             Ok(_) => {}
             Err(Stop::Halt(Halt::Fault(fault))) => {
                 failures.push(fault.of_cleanup(deferred.line).to_string());

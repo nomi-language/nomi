@@ -5,10 +5,10 @@
 use std::path::{Path, PathBuf};
 
 use crate::json::Json;
-use crate::machine::Stop;
 use crate::output::Output;
 use crate::program::Program;
-use crate::run::{ended, run, Run};
+use crate::run::{ended, run, Ran};
+use crate::schedule::Stop;
 use crate::suite::{run_tests, Unit};
 
 pub struct Record {
@@ -81,7 +81,7 @@ impl Record {
 
     /// Runs it from the start, each image for at most `steps` instructions.
     /// The process's environment becomes the one the record was made in.
-    pub fn run(&self, steps: u64) -> Result<Run, String> {
+    pub fn run(&self, steps: u64) -> Result<Ran, String> {
         std::env::remove_var(ENV);
         for (name, value) in &self.env {
             std::env::set_var(name, value);
@@ -95,7 +95,7 @@ impl Record {
                     main: *main,
                 }),
                 Err(halt) => {
-                    return Ok(Run {
+                    return Ok(Ran {
                         outcome: ended(Stop::Halt(halt)),
                         output: Output::default(),
                     })

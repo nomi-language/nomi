@@ -1,19 +1,20 @@
 //! Module-level bindings, which are computed when first read
 //! (internal/vm/once.go).
 
+use std::sync::{Mutex, OnceLock};
+
 use nomi_rt::{Fault, Halt, Step, Value};
 
 use crate::native::{Cx, Native, Next};
 use crate::scope::{Callee, Runs, Scope, Within};
+use crate::world::locked;
 
-/// The state of one binding.
-#[derive(Clone, Debug, Default)]
-pub(crate) enum Binding {
-    #[default]
-    Unread,
-    /// Its initializer is running.
-    Running,
-    Value(Value),
+/// One binding.
+#[derive(Default)]
+pub(crate) struct Cell {
+    value: OnceLock<Value>,
+    /// Some run computes it.
+    forced: Mutex<bool>,
 }
 
 /// Reads a binding.
@@ -24,39 +25,50 @@ pub(crate) struct Read {
 
 impl Native for Read {
     fn resume(&mut self, cx: &mut Cx<'_>, answer: Option<Value>) -> Result<Next, Halt> {
+        let cell = &cx.world.bindings[self.binding];
+        if let Some(value) = answer {
+            // Nothing else computes it, so this is its first value.
+            let value = cell.value.get_or_init(|| value).clone();
+            self.end(cx);
+            return Ok(Step::Done(value));
+        }
+        if let Some(value) = cell.value.get() {
+            return Ok(Step::Done(value.clone()));
+        }
         let Some((sym, initializer)) = cx.program.initializer(self.binding) else {
             return Err(Halt::malformed("a binding nothing initializes"));
         };
-        let state = &mut cx.bindings[self.binding];
-        if let Some(value) = answer {
-            *state = Binding::Value(value.clone());
-            return Ok(Step::Done(value));
+        if cx.own.forcing.contains(&self.binding) {
+            let name = &**cx.program.symbol(sym);
+            let text = format!("cyclic 'once' binding: '{name}' depends on itself");
+            return Err(Halt::Fault(Fault::new(text)));
         }
-        match state {
-            Binding::Value(value) => Ok(Step::Done(value.clone())),
-            Binding::Running => {
-                let name = &**cx.program.symbol(sym);
-                let text = format!("cyclic 'once' binding: '{name}' depends on itself");
-                Err(Halt::Fault(Fault::new(text)))
-            }
-            Binding::Unread => {
-                *state = Binding::Running;
-                // Its value is every reader's, so it has the app fields the
-                // boot answered, whatever a test replaced at this read.
-                let scope = Scope::new(cx.app.clone()).unkept();
-                let callee = Callee {
-                    runs: Runs::Func(initializer),
-                    within: Within::Scope(scope),
-                };
-                Ok(Step::Call(callee, Vec::new()))
-            }
+        if std::mem::replace(&mut *locked(&cell.forced), true) {
+            return Err(Halt::unsupported("a binding another task computes"));
         }
+        cx.own.forcing.push(self.binding);
+        // Its value is every reader's, so it has the app fields the boot
+        // answered, whatever a test replaced at this read.
+        let scope = Scope::new(cx.world.app()).unkept();
+        let callee = Callee {
+            runs: Runs::Func(initializer),
+            within: Within::Scope(scope),
+        };
+        Ok(Step::Call(callee, Vec::new()))
     }
 
     /// A failed initializer leaves no value, so the next read runs it again.
     fn fail(&mut self, cx: &mut Cx<'_>, fault: Fault) -> Result<Next, Halt> {
-        cx.bindings[self.binding] = Binding::Unread;
+        self.end(cx);
         Err(Halt::Fault(fault))
+    }
+}
+
+impl Read {
+    /// The initializer is over, with a value or without.
+    fn end(&self, cx: &mut Cx<'_>) {
+        cx.own.forcing.pop();
+        *locked(&cx.world.bindings[self.binding].forced) = false;
     }
 }
 
@@ -65,19 +77,20 @@ mod tests {
     use nomi_image::{ArithOp, FuncId};
 
     use super::*;
-    use crate::machine::{Machine, Stop};
     use crate::program::Program;
+    use crate::schedule::{MainLine, Stop};
     use crate::testing::Build;
 
     /// Calls `func` twice in one run.
     fn twice(program: &Program, func: FuncId) -> (String, [String; 2]) {
-        let mut machine = Machine::new(program, 1000);
-        let answers = [(); 2].map(|()| match machine.call(func, Vec::new()) {
+        let mut main = MainLine::new(program, 1000);
+        let answers = [(); 2].map(|()| match main.call(func, Vec::new()) {
             Ok(value) => format!("{value:?}"),
             Err(Stop::Halt(Halt::Fault(fault))) => fault.to_string(),
             Err(other) => panic!("{other:?}"),
         });
-        (machine.cx.output.stdout, answers)
+        let stdout = std::mem::take(&mut main.world.output().stdout);
+        (stdout, answers)
     }
 
     #[test]
