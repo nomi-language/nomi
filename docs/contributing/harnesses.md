@@ -245,6 +245,30 @@ Windows runs only a `.exe`, and a test that cannot hold on Windows skips there
 with its reason. A file URI goes through `internal/fileuri`, never
 `"file://" + path`.
 
+## The Rust engine
+
+`rust/` is the Cargo workspace of an engine built beside the Go one. Its
+crate `nomi-image` holds the data model of an image and a decoder and an
+encoder for it, written from `internal/ir/encode.go` and
+`internal/ir/decode.go`. A change to what those write, with its new
+`FormatVersion`, is made in the crate too. The crate's own tests build an
+image that holds every record, and check that truncated and corrupt bytes
+are errors.
+
+Its round-trip test (`rust/nomi-image/tests/roundtrip.rs`) decodes every
+image `TestIRImage_Export` wrote and requires the encoder to give back the
+same bytes. `NOMI_IMAGES` names the directory; without it the test checks
+nothing and says so. Both paths are absolute:
+
+```sh
+NOMI_EXPORT_IMAGES=<empty dir> go test ./internal/vm -run '^TestIRImage_Export$' -count=1
+NOMI_IMAGES=<that dir> cargo test --manifest-path rust/Cargo.toml -p nomi-image -- --nocapture
+```
+
+`cargo run --manifest-path rust/Cargo.toml -p nomi-image --bin
+nomi-image-dump -- <image>` prints an image's modules and how many of each
+instruction and terminator it holds.
+
 ## Golden files
 
 `testdata/expectations/*.expect` hold the
