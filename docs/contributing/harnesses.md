@@ -269,6 +269,22 @@ NOMI_IMAGES=<that dir> cargo test --manifest-path rust/Cargo.toml -p nomi-image 
 nomi-image-dump -- <image>` prints an image's modules and how many of each
 instruction and terminator it holds.
 
+The crate `nomi-text` holds the text operations of `rt`: grapheme clusters,
+codepoints, string literals, the string diff and the string hash. Its Unicode
+tables (`rust/nomi-text/src/tables.rs`) are written by `TestTextTables` from
+Go's `unicode` package and uniseg. Write them again after a new Go toolchain
+or a new uniseg. Its differential test
+(`rust/nomi-text/tests/differential.rs`) requires the answers `TestTextExport`
+recorded from the Go functions, and prints how many cases it checked. A change
+to one of those functions is made in the crate too. Without its variable each
+of these tests checks nothing and says so. Every path is absolute:
+
+```sh
+NOMI_TEXT_TABLES=<checkout>/rust/nomi-text/src/tables.rs go test ./rt -run '^TestTextTables$' -count=1
+NOMI_TEXT_EXPORT=<file> go test ./rt -run '^TestTextExport$' -count=1 -v
+NOMI_TEXT_CASES=<that file> cargo test --manifest-path rust/Cargo.toml -p nomi-text -- --nocapture
+```
+
 ## Golden files
 
 `testdata/expectations/*.expect` hold the
