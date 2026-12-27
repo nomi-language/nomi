@@ -52,6 +52,7 @@ use crate::grapheme::Prop;
 		{"TITLE", "General category Lt.", unicode.IsTitle},
 		{"MARK", "General category M.", unicode.IsMark},
 		{"NUMBER", "General category N.", unicode.IsNumber},
+		{"DECIMAL_DIGIT", "General category Nd.", unicode.IsDigit},
 		{"PUNCTUATION", "General category P.", unicode.IsPunct},
 		{"SYMBOL", "General category S.", unicode.IsSymbol},
 		{"SYMBOL_OTHER", "General category So.", func(r rune) bool { return unicode.Is(unicode.So, r) }},
