@@ -20,6 +20,14 @@ pub(crate) type Impls = HashMap<Str, SymbolId>;
 /// What a symbol names, or `None` when two modules declare it.
 type Declared<T> = HashMap<SymbolId, Option<T>>;
 
+/// How the `Err` a program ends with is reported.
+pub(crate) struct Failure {
+    /// Renders what it holds.
+    pub(crate) render: Option<SymbolId>,
+    /// It holds the status to exit with.
+    pub(crate) exits: bool,
+}
+
 pub struct Program {
     pub(crate) image: Image,
     strings: Vec<Str>,
@@ -36,6 +44,11 @@ pub struct Program {
     pub(crate) displays: Impls,
     /// The hand-written `impl Equatable`s.
     pub(crate) equates: Impls,
+    /// The hand-written `impl Hashable`s.
+    pub(crate) hashes: Impls,
+    /// The program's boot, which runs before `main`.
+    boot: Option<SymbolId>,
+    boots: Vec<FuncId>,
     /// Each function's code, linked when it first runs.
     code: Vec<OnceLock<Result<Code, Halt>>>,
     pub(crate) prelude: Prelude,
@@ -69,6 +82,9 @@ impl Program {
             dispatch: HashMap::new(),
             displays: HashMap::new(),
             equates: HashMap::new(),
+            hashes: HashMap::new(),
+            boot: None,
+            boots: Vec::new(),
             prelude: Prelude::default(),
         };
         let modules = std::mem::take(&mut program.image.modules);
@@ -87,6 +103,10 @@ impl Program {
                 program.index(module);
             }
         }
+        let boots = modules
+            .iter()
+            .flat_map(|m| m.boot.iter().chain(&m.test_boots));
+        program.boots = boots.filter_map(|&sym| program.resolve(sym).ok()).collect();
         program.image.modules = modules;
         Ok(program)
     }
@@ -114,6 +134,9 @@ impl Program {
         self.displays.extend(displays);
         let equates = self.by_type(&module.equates);
         self.equates.extend(equates);
+        let hashes = self.by_type(&module.hashes);
+        self.hashes.extend(hashes);
+        self.boot = self.boot.or(module.boot);
     }
 
     fn by_type(&self, impls: &List<DisplayImpl>) -> Vec<(Str, SymbolId)> {
@@ -172,19 +195,32 @@ impl Program {
         }
     }
 
-    /// Whether the program has a boot to run before `main`.
-    pub(crate) fn boots(&self) -> bool {
-        self.image.modules.iter().any(|m| m.boot.is_some())
+    /// The boot to run before `main`, and how its `Err` is reported.
+    pub(crate) fn boot(&self) -> Result<Option<(FuncId, Failure)>, Halt> {
+        let Some(boot) = self.boot else {
+            return Ok(None);
+        };
+        let mut declared = self.image.modules.iter().map(|m| &m.boot_decl);
+        let declared = declared.find(|d| d.boot == Some(boot));
+        let failure = Failure {
+            render: declared.and_then(|d| d.render),
+            exits: declared.is_some_and(|d| d.exit),
+        };
+        Ok(Some((self.resolve(boot)?, failure)))
     }
 
-    /// Whether an `Err` that `main` returns holds the status to exit with.
-    pub(crate) fn exits(&self) -> bool {
-        self.entry().is_some_and(|m| m.main_exit)
+    /// Whether a function is a boot, the program's or a test group's.
+    pub(crate) fn is_boot(&self, func: FuncId) -> bool {
+        self.boots.contains(&func)
     }
 
-    /// Renders what any other `Err` of `main` holds.
-    pub(crate) fn main_failure(&self) -> Option<FuncId> {
-        self.resolve(self.entry()?.main_failure?).ok()
+    /// How an `Err` that `main` returns is reported.
+    pub(crate) fn main_failure(&self) -> Failure {
+        let entry = self.entry();
+        Failure {
+            render: entry.and_then(|m| m.main_failure),
+            exits: entry.is_some_and(|m| m.main_exit),
+        }
     }
 
     pub(crate) fn code(&self, func: FuncId) -> Result<&Code, Halt> {

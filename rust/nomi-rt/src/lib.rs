@@ -4,13 +4,22 @@
 //! A [`Value`] is immutable. What it shares sits behind [`Shared`], the one
 //! place that says how. A struct, anonymous record, tuple, enum variant,
 //! distinct and boxed existential are all a [`Record`]: its fields in order,
-//! and a [`TypeDesc`] that says what they are.
+//! and a [`TypeDesc`] that says what they are. So are std's Set, which holds a
+//! Map of its members, and its Range.
+//!
+//! # Collections
+//!
+//! A [`List`] is cons cells. A [`Vector`] is a window onto a shared `Vec`,
+//! and a [`Map`] a shared `Vec` of entries in the order their keys were first
+//! put, with an index by hash. A change to a Vector or a Map copies what it
+//! shares, unless nothing else holds it.
 //!
 //! # Work that a program's own code takes part in
 //!
-//! A type can have its own `Equatable`, `Display` or `Debug` impl, so
-//! comparing or rendering a value can need Nomi code to run. This crate never
-//! runs it. [`Equality`] and [`Rendering`] are resumable: each keeps what is
+//! A type can have its own `Equatable`, `Hashable`, `Display` or `Debug`
+//! impl, so comparing, hashing or rendering a value, or finding a key in a
+//! Map, can need Nomi code to run. This crate never runs it. [`Equality`],
+//! [`Hashing`], [`Find`] and [`Rendering`] are resumable: each keeps what is
 //! left to do in its own data and answers a [`Step`], either its result or a
 //! call for the engine to make, after which the engine steps it again with
 //! the call's answer. Nothing waits on the Rust stack, so a value may nest as
@@ -23,24 +32,31 @@
 //! on a value it is given.
 
 mod desc;
+mod elements;
 mod equal;
 mod halt;
+mod keys;
 mod list;
-mod literal;
+mod map;
 mod order;
 mod prelude;
 mod render;
 mod value;
+mod vector;
 
 pub use desc::{short_type_name, Layout, RecordKind, TypeDesc, VariantDesc, VariantShape};
-pub use equal::{EqualHooks, Equality};
+pub use elements::Elements;
+pub use equal::Equality;
 pub use halt::{Fault, Halt, Step};
+pub use keys::{Find, Found, Hashing, KeyHooks};
 pub use list::List;
-pub use literal::string_literal;
+pub use map::Map;
+pub use nomi_text::hash::HashKey;
 pub use order::{order, rank};
-pub use prelude::{Prelude, OPTION, ORDERING, RESULT};
+pub use prelude::{members, tuple, Prelude, OPTION, ORDERING, RANGE, RESULT, SET, STARTUP};
 pub use render::{Leaves, Part, RenderHooks, Rendering, BYTES};
 pub use value::{Bytes, Function, Record, Str, Value};
+pub use vector::Vector;
 
 /// How values share what they hold. A build with one thread can make this
 /// `Rc` without touching anything else.

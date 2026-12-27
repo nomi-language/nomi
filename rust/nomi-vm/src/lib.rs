@@ -39,8 +39,10 @@
 //! one of them.
 
 mod arith;
+mod collections;
 mod compare;
 mod frame;
+mod function;
 mod intrinsics;
 mod json;
 mod link;
@@ -51,9 +53,11 @@ mod once;
 mod output;
 mod parts;
 mod program;
+mod range;
 mod record;
 mod render;
 mod run;
+mod scope;
 mod tail;
 #[cfg(test)]
 mod testing;

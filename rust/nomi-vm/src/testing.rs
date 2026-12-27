@@ -161,9 +161,43 @@ impl Build {
         push(&mut self.module.equates, DisplayImpl { ty, func });
     }
 
+    /// Declares `func` as the `Hashable` impl of `ty`.
+    pub(crate) fn hashes(&mut self, ty: SymbolId, func: SymbolId) {
+        push(&mut self.module.hashes, DisplayImpl { ty, func });
+    }
+
+    /// Declares `func` as the program's boot.
+    pub(crate) fn boot(&mut self, func: SymbolId) {
+        self.module.boot = Some(func);
+        self.module.boot_decl.boot = Some(func);
+    }
+
+    /// Declares `func`, whose name is "main", as the program's start.
+    pub(crate) fn main(&mut self, func: SymbolId) {
+        assert_eq!(
+            &*self.image.strings[self.image[func].name.0 as usize],
+            b"main"
+        );
+        self.image.has_main = true;
+    }
+
     pub(crate) fn program(mut self) -> Program {
         self.image.modules.push(self.module);
         Program::new(self.image).unwrap()
+    }
+}
+
+fn direct(pos: Pos, dst: Temp, callee: SymbolId, args: &[Temp]) -> Call {
+    Call {
+        pos,
+        dst,
+        form: CalleeForm::Direct,
+        callee: Some(callee),
+        func: Temp::NONE,
+        key_at: -1,
+        args: args.to_vec().into(),
+        tail: false,
+        crosses: false,
     }
 }
 
@@ -262,17 +296,92 @@ impl Body<'_> {
     fn calls(&mut self, callee: SymbolId, args: &[Temp], tail: bool, crosses: bool) -> Temp {
         self.emit(|pos, dst| {
             Instr::Call(Call {
-                pos,
-                dst,
-                form: CalleeForm::Direct,
-                callee: Some(callee),
-                func: Temp::NONE,
-                key_at: -1,
-                args: args.to_vec().into(),
                 tail,
                 crosses,
+                ..direct(pos, dst, callee, args)
             })
         })
+    }
+
+    /// Calls a function value.
+    pub(crate) fn indirect(&mut self, func: Temp, args: &[Temp]) -> Temp {
+        self.emit(|pos, dst| {
+            Instr::Call(Call {
+                form: CalleeForm::Indirect,
+                callee: None,
+                func,
+                ..direct(pos, dst, SymbolId(0), args)
+            })
+        })
+    }
+
+    /// Registers a call that runs when the function ends.
+    pub(crate) fn defer(&mut self, id: i64, on_error: bool, callee: SymbolId, args: &[Temp]) {
+        self.emit(|pos, _| {
+            Instr::Defer(Defer {
+                pos,
+                id,
+                on_error,
+                call: direct(pos, Temp::NONE, callee, args),
+            })
+        });
+    }
+
+    /// Ends the scope of the last `defer`.
+    pub(crate) fn run_defer(&mut self, id: i64) {
+        self.emit(|pos, _| Instr::RunDefer(RunDefer { pos, id }));
+    }
+
+    /// The function `sym` as a value, with its last parameters given. The
+    /// first of those is the value itself when `recursive` is set.
+    pub(crate) fn function(&mut self, sym: SymbolId, recursive: bool, captures: &[Temp]) -> Temp {
+        let funcs = &self.build.image.funcs;
+        let body = funcs.iter().position(|f| f.sym == Some(sym)).unwrap();
+        self.emit(|pos, dst| {
+            Instr::FuncValue(FuncValue {
+                pos,
+                dst,
+                body: FuncId(body as u32),
+                self_capture: recursive,
+                keeps: false,
+                captures: captures.to_vec().into(),
+            })
+        })
+    }
+
+    fn reference(&mut self, kind: RefKind, sym: SymbolId, keeps: bool) -> Temp {
+        self.emit(|pos, dst| {
+            Instr::Ref(Ref {
+                pos,
+                dst,
+                kind,
+                sym,
+                keeps,
+            })
+        })
+    }
+
+    /// The function `sym` as a value that keeps the app fields.
+    pub(crate) fn keeping(&mut self, sym: SymbolId) -> Temp {
+        self.reference(RefKind::Func, sym, true)
+    }
+
+    pub(crate) fn app_field(&mut self, name: &str) -> Temp {
+        let sym = self.build.symbol(name);
+        self.reference(RefKind::AppField, sym, false)
+    }
+
+    /// Replaces an app field for the rest of the function.
+    pub(crate) fn replace(&mut self, name: &str, src: Temp) {
+        let sym = self.build.symbol(name);
+        self.emit(|pos, _| {
+            Instr::Store(Store {
+                pos,
+                kind: StoreKind::AppField,
+                sym,
+                src,
+            })
+        });
     }
 
     pub(crate) fn call(&mut self, callee: SymbolId, args: &[Temp]) -> Temp {
@@ -292,15 +401,7 @@ impl Body<'_> {
     }
 
     pub(crate) fn once(&mut self, sym: SymbolId) -> Temp {
-        self.emit(|pos, dst| {
-            Instr::Ref(Ref {
-                pos,
-                dst,
-                kind: RefKind::Once,
-                sym,
-                keeps: false,
-            })
-        })
+        self.reference(RefKind::Once, sym, false)
     }
 
     fn make(
@@ -335,17 +436,39 @@ impl Body<'_> {
         self.make(MakeKind::List, None, &[], ops)
     }
 
+    /// A Vector, Set or Range of the operands, or a Map of them as a key and
+    /// its value in turn.
+    pub(crate) fn collection(&mut self, kind: MakeKind, ops: &[Temp]) -> Temp {
+        self.make(kind, None, &[], ops)
+    }
+
+    /// The `Ok` of a value, by way of the `Some` of it.
+    pub(crate) fn ok(&mut self, value: Temp) -> Temp {
+        let one = self.list(&[value]);
+        let some = self.intrinsic("List.first", &[one]);
+        self.intrinsic("Option.to_result", &[some, value])
+    }
+
     pub(crate) fn field(&mut self, subj: Temp, name: &str) -> Temp {
+        self.proj(ProjKind::Field, subj, name, 0)
+    }
+
+    /// The element of a List at `idx`.
+    pub(crate) fn elem(&mut self, subj: Temp, idx: i64) -> Temp {
+        self.proj(ProjKind::Elem, subj, "", idx)
+    }
+
+    fn proj(&mut self, kind: ProjKind, subj: Temp, name: &str, idx: i64) -> Temp {
         let text = self.build.str(name);
         self.emit(|pos, dst| {
             Instr::Proj(Proj {
                 pos,
                 dst,
                 subj,
-                kind: ProjKind::Field,
+                kind,
                 sym: None,
                 text,
-                idx: 0,
+                idx,
                 shape: ValShape::Unknown,
                 field: StrId(0),
                 embeds: None,
@@ -397,6 +520,16 @@ impl Body<'_> {
             pos: self.pos(),
             val,
             has_val: true,
+            ctl: Ctl::None,
+        }));
+    }
+
+    /// Returns no value.
+    pub(crate) fn unit(&mut self) {
+        self.end(Term::Return(Return {
+            pos: self.pos(),
+            val: Temp::NONE,
+            has_val: false,
             ctl: Ctl::None,
         }));
     }

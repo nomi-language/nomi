@@ -8,9 +8,10 @@
 use std::fmt::Write as _;
 
 use nomi_num::float;
+use nomi_text::literal::string_literal;
 
 use crate::desc::{short_type_name, RecordKind, VariantDesc, VariantShape};
-use crate::{string_literal, Halt, List, Record, Step, Str, Value};
+use crate::{members, Elements, Halt, Map, Record, Step, Str, Value};
 
 /// The name a Bytes value's impls are recorded under.
 pub const BYTES: &str = "bytes.Bytes";
@@ -24,8 +25,12 @@ pub enum Leaves {
 /// How a rendering descends from a value to one of its parts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Part<'a> {
-    /// A List's element.
+    /// An element of a List or a Vector, or a member of a Set.
     Elem,
+    /// A Map's key.
+    Key,
+    /// A Map's value.
+    Value,
     /// A tuple's slot.
     Slot(usize),
     /// A struct's or an anonymous record's field.
@@ -84,8 +89,14 @@ enum Pending<At> {
     /// A field's name and the `: ` after it.
     Label(Str),
     Value(Value, At),
-    /// The rest of a list after an element: `, ` before each and `]` last.
-    Rest(List, At),
+    /// The rest of a sequence after an element: `, ` before each and `]`
+    /// last.
+    Rest(Elements, At),
+    /// The entries of a Map from this position on, with the positions of its
+    /// keys and its values, and `}` last.
+    Entries(Map, usize, At, At),
+    /// The keys of a Map from this position on, and `]` last.
+    Members(Map, usize, At),
 }
 
 impl<At: Clone> Rendering<At> {
@@ -112,13 +123,38 @@ impl<At: Clone> Rendering<At> {
                     self.out.push_str(&name);
                     self.out.push_str(": ");
                 }
-                Pending::Rest(rest, at) => match (rest.first(), rest.rest()) {
-                    (Some(first), Some(rest)) => {
+                Pending::Rest(mut rest, at) => match rest.next() {
+                    Some(next) => {
                         self.out.push_str(", ");
-                        self.pending.push(Pending::Rest(rest.clone(), at.clone()));
-                        self.pending.push(Pending::Value(first.clone(), at));
+                        self.pending.push(Pending::Rest(rest, at.clone()));
+                        self.pending.push(Pending::Value(next, at));
                     }
-                    _ => self.out.push(']'),
+                    None => self.out.push(']'),
+                },
+                Pending::Entries(map, i, key_at, value_at) => match map.entry(i) {
+                    Some((key, value)) => {
+                        if i > 0 {
+                            self.out.push_str(", ");
+                        }
+                        let (key, value) = (key.clone(), value.clone());
+                        let rest = Pending::Entries(map, i + 1, key_at.clone(), value_at.clone());
+                        self.pending.push(rest);
+                        self.pending.push(Pending::Value(value, value_at));
+                        self.pending.push(Pending::Text(" => "));
+                        self.pending.push(Pending::Value(key, key_at));
+                    }
+                    None => self.out.push('}'),
+                },
+                Pending::Members(map, i, at) => match map.entry(i) {
+                    Some((member, _)) => {
+                        if i > 0 {
+                            self.out.push_str(", ");
+                        }
+                        let member = member.clone();
+                        self.pending.push(Pending::Members(map, i + 1, at.clone()));
+                        self.pending.push(Pending::Value(member, at));
+                    }
+                    None => self.out.push(']'),
                 },
                 Pending::Value(value, at) => {
                     let mut body = hooks.body(&value, &at)?;
@@ -128,7 +164,7 @@ impl<At: Clone> Rendering<At> {
                     if let Some(body) = body {
                         return Ok(Step::Call(body, vec![value.unboxed().clone()]));
                     }
-                    self.shape(hooks, value.unboxed(), &at)?;
+                    self.shape(hooks, value.unboxed(), &at);
                 }
             }
         }
@@ -136,12 +172,7 @@ impl<At: Clone> Rendering<At> {
     }
 
     /// Writes a value by its shape, leaving its parts pending.
-    fn shape<H: RenderHooks<At = At>>(
-        &mut self,
-        hooks: &H,
-        value: &Value,
-        at: &At,
-    ) -> Result<(), Halt> {
+    fn shape<H: RenderHooks<At = At>>(&mut self, hooks: &H, value: &Value, at: &At) {
         // Writing to a String does not fail.
         let _ = match value {
             Value::Unit => write!(self.out, "Unit"),
@@ -152,41 +183,55 @@ impl<At: Clone> Rendering<At> {
             Value::Byte(b) => write!(self.out, "{b}"),
             Value::Bytes(octets) => write!(self.out, "{}", bytes_text(octets)),
             Value::Function(_) => write!(self.out, "<function>"),
+            Value::Handle(name) => write!(self.out, "{}", short_type_name(name)),
             Value::Decimal(d) => match self.leaves {
                 Leaves::Display => write!(self.out, "{d}"),
                 Leaves::Debug => write!(self.out, "{}", d.inspect()),
             },
             Value::String(s) => match self.leaves {
                 Leaves::Display => write!(self.out, "{}", &**s),
-                Leaves::Debug => write!(self.out, "{}", string_literal(s)?),
+                Leaves::Debug => write!(self.out, "{}", string_literal(s.as_bytes())),
             },
             Value::List(xs) => {
                 self.out.push('[');
-                match (xs.first(), xs.rest()) {
-                    (Some(first), Some(rest)) => {
-                        let at = hooks.part(at, Part::Elem);
-                        self.pending.push(Pending::Rest(rest.clone(), at.clone()));
-                        self.pending.push(Pending::Value(first.clone(), at));
-                    }
-                    _ => self.out.push(']'),
-                }
+                self.elements(Elements::List(xs.clone()), hooks.part(at, Part::Elem));
                 Ok(())
             }
-            Value::Record(r) => return self.record(hooks, r, at),
+            Value::Vector(xs) => {
+                self.out.push_str("Vector[");
+                self.elements(Elements::Vector(xs.clone()), hooks.part(at, Part::Elem));
+                Ok(())
+            }
+            Value::Map(m) => {
+                self.out.push('{');
+                let (key, value) = (hooks.part(at, Part::Key), hooks.part(at, Part::Value));
+                self.pending
+                    .push(Pending::Entries(m.clone(), 0, key, value));
+                Ok(())
+            }
+            Value::Record(r) => {
+                self.record(hooks, r, at);
+                Ok(())
+            }
         };
-        Ok(())
     }
 
-    fn record<H: RenderHooks<At = At>>(
-        &mut self,
-        hooks: &H,
-        r: &Record,
-        at: &At,
-    ) -> Result<(), Halt> {
+    /// The elements of a sequence and the `]` after them.
+    fn elements(&mut self, mut elements: Elements, at: At) {
+        match elements.next() {
+            Some(first) => {
+                self.pending.push(Pending::Rest(elements, at.clone()));
+                self.pending.push(Pending::Value(first, at));
+            }
+            None => self.out.push(']'),
+        }
+    }
+
+    fn record<H: RenderHooks<At = At>>(&mut self, hooks: &H, r: &Record, at: &At) {
         let desc = r.desc();
         if let Some(v) = r.variant_desc() {
             self.variant(hooks, r, v, at);
-            return Ok(());
+            return;
         }
         match desc.kind {
             RecordKind::Tuple => self.slots(hooks, r, at),
@@ -196,14 +241,18 @@ impl<At: Clone> Rendering<At> {
                     self.call(hooks, inner, desc.spread, hooks.part(at, Part::Inner));
                 }
             }
-            // A Set is its members, which a Map holds.
-            _ if *desc.name == *"sets.Set" => return Err(Halt::unsupported("render Set")),
-            _ => {
-                self.out.push_str(&desc.short);
-                self.named(r, |name| hooks.part(at, Part::Field(name)));
-            }
+            _ => match members(r) {
+                Some(items) => {
+                    self.out.push_str("Set[");
+                    let at = hooks.part(at, Part::Elem);
+                    self.pending.push(Pending::Members(items.clone(), 0, at));
+                }
+                None => {
+                    self.out.push_str(&desc.short);
+                    self.named(r, |name| hooks.part(at, Part::Field(name)));
+                }
+            },
         }
-        Ok(())
     }
 
     fn variant<H: RenderHooks<At = At>>(
@@ -284,7 +333,7 @@ fn bytes_text(octets: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Layout, Prelude, Shared, TypeDesc};
+    use crate::{Layout, List, Prelude, Shared, TypeDesc};
 
     fn int(n: i64) -> Value {
         Value::Int(n.into())
@@ -320,6 +369,15 @@ mod tests {
         let point = TypeDesc::structure("m.Point".into(), Str::default(), fields(&["y", "x"]));
         let anon = TypeDesc::anonymous(vec!["a".into(), "b".into()]);
         let distinct = |spread| TypeDesc::distinct("m.Coord".into(), Str::default(), spread);
+        let entries = |keys: &[&str]| {
+            let mut map = Map::default();
+            for (hash, &key) in (0..).zip(keys) {
+                map.put(None, hash, Value::string(key), int(1));
+            }
+            map
+        };
+        let map = |keys: &[&str]| Value::Map(entries(keys));
+        let set = |keys: &[&str]| Prelude::default().set(entries(keys));
         let cases = [
             (Value::Unit, "Unit", "Unit"),
             (Value::Bool(true), "True", "True"),
@@ -328,7 +386,32 @@ mod tests {
             (Value::Bytes(b"ab"[..].into()), "<<97, 98>>", "<<97, 98>>"),
             (Value::Bytes(b""[..].into()), "<<>>", "<<>>"),
             (Value::string("hi"), "hi", "\"hi\""),
+            (Value::string("a\n${é}"), "a\n${é}", "\"a\\n\\${é}\""),
             (price, "1.50", "1.50d"),
+            (map(&[]), "{}", "{}"),
+            (
+                map(&["b", "a"]),
+                "{b => 1, a => 1}",
+                "{\"b\" => 1, \"a\" => 1}",
+            ),
+            (set(&[]), "Set[]", "Set[]"),
+            (set(&["b", "a"]), "Set[b, a]", "Set[\"b\", \"a\"]"),
+            (Value::Vector(vec![].into()), "Vector[]", "Vector[]"),
+            (
+                Value::Vector(vec![int(1), Value::string("a")].into()),
+                "Vector[1, a]",
+                "Vector[1, \"a\"]",
+            ),
+            (
+                Prelude::default().range(int(1), Some(int(3)), true),
+                "Range{start: 1, stop: Some(3), inclusive: True}",
+                "Range{start: 1, stop: Some(3), inclusive: True}",
+            ),
+            (
+                Value::Handle("concurrency.ConcurrentScope".into()),
+                "ConcurrentScope",
+                "ConcurrentScope",
+            ),
             (list([]), "[]", "[]"),
             (list([int(1), int(2), int(3)]), "[1, 2, 3]", "[1, 2, 3]"),
             (pair(), "(3, a)", "(3, \"a\")"),

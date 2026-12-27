@@ -2,11 +2,19 @@
 //! in internal/vm/vm.go).
 
 use nomi_image::Pos;
-use nomi_rt::{Fault, Halt, Value, OPTION, RESULT};
+use nomi_num::Int;
+use nomi_rt::{
+    members, tuple, Elements, Fault, Halt, Hashing, List, Map, Prelude, Record, Step, Value,
+    Vector, OPTION, RESULT,
+};
 
-use crate::compare::Contains;
-use crate::native::{Answer, Cx};
+use crate::collections::{
+    entries, seek, Contains, HashValue, Lexical, MapValues, Puts, Question, Sift,
+};
+use crate::function::ask;
+use crate::native::{Answer, Cx, Native, Next};
 use crate::parts::whole_payload;
+use crate::range::{Count, Holds, Range};
 
 /// Answers a call at `Pos` with these operands.
 pub(crate) type Intrinsic = fn(&mut Cx<'_>, Pos, Vec<Value>) -> Result<Answer, Halt>;
@@ -84,9 +92,240 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
             [Value::List(a), Value::List(b)] => Ok(Answer::Value(Value::List(a.concat(b)))),
             _ => Err(refused(&args)),
         },
-        "List.contains?" => |cx, _, args| match two(args)? {
-            [Value::List(xs), sought] => cx.start(Contains::new(xs, sought)),
-            other => Err(refused(&other)),
+        "List.remove_at" => |cx, _, args| match &args[..] {
+            [Value::List(xs), Value::Int(at)] => {
+                let at = position(at).filter(|&at| at < xs.len());
+                let rest = at.and_then(|at| Some((at, xs.skip(at + 1)?)));
+                let without = rest.map(|(at, rest)| {
+                    let kept: Vec<Value> = xs.iter().take(at).cloned().collect();
+                    Value::List(List::onto(kept, rest.clone()))
+                });
+                Ok(Answer::Value(cx.program.prelude.option(without)))
+            }
+            _ => Err(refused(&args)),
+        },
+        "List.contains?" | "Vector.contains?" => |cx, _, args| {
+            let [items, sought] = two(args)?;
+            let items = Elements::of(&items).ok_or_else(|| refused(&[items]))?;
+            cx.start(Contains::new(items, sought))
+        },
+        "List.compare" | "Vector.compare" => |cx, _, args| match &args[..] {
+            [a, b, comparator] => match (Elements::of(a), Elements::of(b)) {
+                (Some(a), Some(b)) => cx.start(Lexical::new(a, b, comparator.clone())),
+                _ => Err(refused(&args)),
+            },
+            _ => Err(refused(&args)),
+        },
+        "Vector.length" => |_, _, args| match &args[..] {
+            [Value::Vector(xs)] => size(xs.len()),
+            _ => Err(refused(&args)),
+        },
+        "Vector.get" => |cx, _, args| match &args[..] {
+            [Value::Vector(xs), Value::Int(at)] => {
+                let item = position(at).and_then(|at| xs.get(at)).cloned();
+                Ok(Answer::Value(cx.program.prelude.option(item)))
+            }
+            _ => Err(refused(&args)),
+        },
+        "Vector.set" => |cx, _, args| match <[Value; 3]>::try_from(args) {
+            Ok([Value::Vector(xs), Value::Int(at), item]) => {
+                let changed = position(&at).and_then(|at| xs.with(at, item));
+                let changed = changed.map(Value::Vector);
+                Ok(Answer::Value(cx.program.prelude.option(changed)))
+            }
+            Ok(args) => Err(refused(&args)),
+            Err(args) => Err(refused(&args)),
+        },
+        "Vector.push" => |_, _, args| match two(args)? {
+            [Value::Vector(xs), item] => Ok(Answer::Value(Value::Vector(xs.push(item)))),
+            args => Err(refused(&args)),
+        },
+        "Vector.concat" => |_, _, args| match two(args)? {
+            [Value::Vector(a), Value::Vector(b)] => Ok(Answer::Value(Value::Vector(a.concat(&b)))),
+            args => Err(refused(&args)),
+        },
+        "Vector.slice" => |_, _, args| match &args[..] {
+            [Value::Vector(xs), Value::Int(start), Value::Int(stop)] => {
+                let [start, stop] = [start, stop].map(|n| n.saturated().max(0) as usize);
+                let part: Vector = match start < stop {
+                    true => xs.slice(start, stop),
+                    false => Vector::default(),
+                };
+                Ok(Answer::Value(Value::Vector(part)))
+            }
+            _ => Err(refused(&args)),
+        },
+        "Vector.next_item" => |cx, _, args| match &args[..] {
+            [Value::Vector(xs)] => {
+                let next = xs.get(0).map(|first| {
+                    let rest = xs.slice(1, xs.len());
+                    tuple(vec![first.clone(), Value::Vector(rest)])
+                });
+                Ok(Answer::Value(cx.program.prelude.option(next)))
+            }
+            _ => Err(refused(&args)),
+        },
+        "Map.size" => |_, _, args| size(one_map(&args)?.len()),
+        "Map.keys" => |_, _, args| {
+            let keys = one_map(&args)?.iter().map(|(key, _)| key.clone());
+            Ok(Answer::Value(Value::List(List::onto(keys, List::EMPTY))))
+        },
+        "Map.values" => |_, _, args| {
+            let values = one_map(&args)?.iter().map(|(_, value)| value.clone());
+            Ok(Answer::Value(Value::List(List::onto(values, List::EMPTY))))
+        },
+        "Map.map_next" => |cx, _, args| {
+            let map = one_map(&args)?;
+            let next = map.entry(0).map(|(key, value)| {
+                let entry = tuple(vec![key.clone(), value.clone()]);
+                tuple(vec![entry, Value::Map(map.filter(|at| at != 0))])
+            });
+            Ok(Answer::Value(cx.program.prelude.option(next)))
+        },
+        "Map.get" => |cx, _, args| {
+            let (map, key) = map_and(args)?;
+            seek(cx, map, key, |prelude, find, found| {
+                prelude.option(find.value(found).cloned())
+            })
+        },
+        "Map.contains?" => |cx, _, args| {
+            let (map, key) = map_and(args)?;
+            seek(cx, map, key, |_, _, found| {
+                Value::Bool(found.position().is_some())
+            })
+        },
+        "Map.put" => |cx, _, args| match <[Value; 3]>::try_from(args) {
+            Ok([Value::Map(map), key, value]) => seek(cx, map, key, |_, find, found| {
+                Value::Map(find.put(found, value))
+            }),
+            Ok(args) => Err(refused(&args)),
+            Err(args) => Err(refused(&args)),
+        },
+        "Map.remove" => |cx, _, args| {
+            let (map, key) = map_and(args)?;
+            seek(cx, map, key, |_, find, found| {
+                Value::Map(find.remove(found))
+            })
+        },
+        "Map.merge" => |cx, _, args| match two(args)? {
+            [Value::Map(a), Value::Map(b)] => cx.start(Puts::new(a, entries(&b), false)),
+            args => Err(refused(&args)),
+        },
+        "Map.map_values" => |cx, _, args| {
+            let (map, function) = map_and(args)?;
+            cx.start(MapValues::new(map, function))
+        },
+        "Map.map_keys" => |cx, _, args| {
+            let (map, function) = map_and(args)?;
+            cx.start(Puts::renamed(&map, function))
+        },
+        "Set.size" => |_, _, args| match &args[..] {
+            [set] => size(items(set)?.len()),
+            _ => Err(refused(&args)),
+        },
+        "Set.contains?" => |cx, _, args| {
+            let [set, member] = two(args)?;
+            seek(cx, items(&set)?, member, |_, _, found| {
+                Value::Bool(found.position().is_some())
+            })
+        },
+        "Set.insert" => |cx, _, args| {
+            let [set, member] = two(args)?;
+            seek(cx, items(&set)?, member, |prelude, find, found| {
+                prelude.set(find.put(found, Value::Bool(true)))
+            })
+        },
+        "Set.remove" => |cx, _, args| {
+            let [set, member] = two(args)?;
+            seek(cx, items(&set)?, member, |prelude, find, found| {
+                prelude.set(find.remove(found))
+            })
+        },
+        "Set.union" => |cx, _, args| {
+            let [a, b] = two(args)?;
+            cx.start(Puts::new(items(&a)?, entries(&items(&b)?), true))
+        },
+        "Set.intersection" => |cx, _, args| sift(cx, args, Question::Intersection),
+        "Set.difference" => |cx, _, args| sift(cx, args, Question::Difference),
+        "Set.subset_of?" => |cx, _, args| sift(cx, args, Question::Subset),
+        "Range.start" => |_, _, args| Ok(Answer::Value(one_range(&args)?.start)),
+        "Range.stop" => |cx, _, args| {
+            let stop = one_range(&args)?.stop;
+            Ok(Answer::Value(cx.program.prelude.option(stop)))
+        },
+        "Range.bounded?" => {
+            |_, _, args| Ok(Answer::Value(Value::Bool(one_range(&args)?.stop.is_some())))
+        }
+        "Range.inclusive?" => {
+            |_, _, args| Ok(Answer::Value(Value::Bool(one_range(&args)?.holds_stop())))
+        }
+        "Range.containsFloat" => |_, _, args| match &args[..] {
+            [range, Value::Float(n)] => {
+                let holds = Range::of(range)?.holds_float(*n);
+                let holds = holds.ok_or_else(|| refused(&args))?;
+                Ok(Answer::Value(Value::Bool(holds)))
+            }
+            _ => Err(refused(&args)),
+        },
+        "Range.contains?" => |cx, _, args| match &args[..] {
+            [range, sought, comparator] => cx.start(Holds {
+                range: Range::of(range)?,
+                sought: sought.clone(),
+                comparator: comparator.clone(),
+                started: false,
+            }),
+            _ => Err(refused(&args)),
+        },
+        "Range.known_count" => |cx, _, args| match &args[..] {
+            [range, comparator, distance] => cx.start(Count {
+                range: Range::of(range)?,
+                comparator: comparator.clone(),
+                distance: distance.clone(),
+                compared: false,
+            }),
+            _ => Err(refused(&args)),
+        },
+        "Result.map_err" => |cx, _, args| {
+            let [result, function] = two(args)?;
+            let record = result.as_variant();
+            let read = |r: &Record| Some((r.variant_of(RESULT)? == "Ok", whole_payload(r)?));
+            match record.and_then(|r| read(r)) {
+                Some((true, value)) => Ok(Answer::Value(cx.program.prelude.ok(value))),
+                Some((false, error)) => cx.start(Apply {
+                    function,
+                    argument: error,
+                    then: Prelude::err,
+                    failed: None,
+                }),
+                None => Err(refused(&[result])),
+            }
+        },
+        // A subtype's rule that fails says the value does not hold it.
+        "vm.when_rule" => |cx, _, args| {
+            let [function, argument] = two(args)?;
+            cx.start(Apply {
+                function,
+                argument,
+                then: |_, holds| holds,
+                failed: Some(Value::Bool(false)),
+            })
+        },
+        "vm.hash_value" => |cx, _, args| match <[Value; 1]>::try_from(args) {
+            Ok([value]) => cx.start(HashValue(Hashing::new(cx.hash_key, value))),
+            Err(args) => Err(refused(&args)),
+        },
+        "phrase/format.variant_name" => |_, _, args| match &args[..] {
+            [Value::Record(r)] => {
+                let variant = r.variant_desc().ok_or_else(|| refused(&args))?;
+                Ok(Answer::Value(Value::String(variant.name.clone())))
+            }
+            _ => Err(refused(&args)),
+        },
+        "strings.capture_shape" => |_, _, args| match &args[..] {
+            [Value::List(groups), Value::String(shape), _] => {
+                captures(groups, shape).map(Answer::Value)
+            }
+            _ => Err(refused(&args)),
         },
         _ if LATER.contains(&name) => return Err(Halt::unsupported(format!("intrinsic {name}"))),
         _ => return Err(Halt::unsupported(format!("host {name}"))),
@@ -96,36 +335,7 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
 /// The intrinsics still to write. Any other name is a host's.
 const LATER: &[&str] = &[
     "ConcurrentScope.start_serving?",
-    "List.compare",
-    "List.remove_at",
-    "Map.contains?",
-    "Map.get",
-    "Map.keys",
-    "Map.map_keys",
-    "Map.map_next",
-    "Map.map_values",
-    "Map.merge",
-    "Map.put",
-    "Map.remove",
-    "Map.size",
-    "Map.values",
-    "Range.bounded?",
-    "Range.containsFloat",
-    "Range.contains?",
-    "Range.inclusive?",
-    "Range.known_count",
-    "Range.start",
     "Range.step_by",
-    "Range.stop",
-    "Result.map_err",
-    "Set.contains?",
-    "Set.difference",
-    "Set.insert",
-    "Set.intersection",
-    "Set.remove",
-    "Set.size",
-    "Set.subset_of?",
-    "Set.union",
     "Slot.run",
     "Task.await",
     "Task.cancel",
@@ -133,15 +343,6 @@ const LATER: &[&str] = &[
     "Task.outcome",
     "Task.spawn",
     "Task.spawn_with_timeout",
-    "Vector.compare",
-    "Vector.concat",
-    "Vector.contains?",
-    "Vector.get",
-    "Vector.length",
-    "Vector.next_item",
-    "Vector.push",
-    "Vector.set",
-    "Vector.slice",
     "concurrent",
     "concurrent.end",
     "concurrent.scope",
@@ -154,14 +355,101 @@ const LATER: &[&str] = &[
     "io.Reader.from_text_chunks",
     "io.run_captured",
     "io.run_replayed",
-    "phrase/format.variant_name",
     "process/host.run_on",
-    "strings.capture_shape",
-    "vm.hash_value",
     "vm.task_start",
-    "vm.when_rule",
     "vm.yield_guarded?",
 ];
+
+/// Asks a function for its answer to one argument.
+struct Apply {
+    function: Value,
+    argument: Value,
+    /// What the answer makes.
+    then: fn(&Prelude, Value) -> Value,
+    /// The answer when the function fails. Without one, its failure is this
+    /// operation's.
+    failed: Option<Value>,
+}
+
+impl Native for Apply {
+    fn resume(&mut self, cx: &mut Cx<'_>, answer: Option<Value>) -> Result<Next, Halt> {
+        match answer {
+            None => ask(&self.function, vec![self.argument.clone()]),
+            Some(answer) => Ok(Step::Done((self.then)(&cx.program.prelude, answer))),
+        }
+    }
+
+    fn fail(&mut self, _: &mut Cx<'_>, fault: Fault) -> Result<Next, Halt> {
+        self.failed.take().map(Step::Done).ok_or(Halt::Fault(fault))
+    }
+}
+
+/// The groups of a match as the type of its regex's captures, which `shape`
+/// says (internal/vm/captureshape.go).
+fn captures(groups: &List, shape: &str) -> Result<Value, Halt> {
+    let wrong = || Halt::malformed(format!("capture shape {shape} of {} groups", groups.len()));
+    let part = |(i, part): (usize, u8)| {
+        let group = groups.skip(i).and_then(List::first).ok_or_else(wrong)?;
+        if part == b'M' {
+            return Ok(group.clone());
+        }
+        let text = group.as_variant().and_then(|r| r.payload());
+        text.cloned().ok_or_else(wrong)
+    };
+    let parts = shape.bytes().skip(1).enumerate();
+    match shape.as_bytes() {
+        b"L" => Ok(Value::List(groups.clone())),
+        b"U" => Ok(Value::Unit),
+        [one @ (b'S' | b'M')] => part((0, *one)),
+        [b'T', ..] => Ok(tuple(parts.map(part).collect::<Result<_, _>>()?)),
+        // The regex says which group each name is.
+        [b'R', ..] => Err(Halt::unsupported("captures by name")),
+        _ => Err(wrong()),
+    }
+}
+
+/// An index that a collection in memory can have.
+fn position(index: &Int) -> Option<usize> {
+    usize::try_from(index.as_i64()?).ok()
+}
+
+fn size(len: usize) -> Result<Answer, Halt> {
+    Ok(Answer::Value(Value::Int((len as i64).into())))
+}
+
+fn one_map(args: &[Value]) -> Result<&Map, Halt> {
+    match args {
+        [Value::Map(map)] => Ok(map),
+        _ => Err(refused(args)),
+    }
+}
+
+fn map_and(args: Vec<Value>) -> Result<(Map, Value), Halt> {
+    match two(args)? {
+        [Value::Map(map), other] => Ok((map, other)),
+        args => Err(refused(&args)),
+    }
+}
+
+/// A Set's members.
+fn items(set: &Value) -> Result<Map, Halt> {
+    let items = set.as_record().and_then(|r| members(r));
+    items
+        .cloned()
+        .ok_or_else(|| refused(std::slice::from_ref(set)))
+}
+
+fn sift(cx: &mut Cx<'_>, args: Vec<Value>, question: Question) -> Result<Answer, Halt> {
+    let [a, b] = two(args)?;
+    cx.start(Sift::new(items(&a)?, items(&b)?, question))
+}
+
+fn one_range(args: &[Value]) -> Result<Range, Halt> {
+    match args {
+        [range] => Range::of(range),
+        _ => Err(refused(args)),
+    }
+}
 
 fn unit() -> Result<Answer, Halt> {
     Ok(Answer::Value(Value::Unit))

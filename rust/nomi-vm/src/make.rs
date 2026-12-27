@@ -2,12 +2,14 @@
 
 use nomi_image::{Func, Make, MakeKind, SymbolId, Temp};
 use nomi_rt::{
-    short_type_name, Halt, Layout, List, Record, RecordKind, Shared, Str, TypeDesc, Value,
+    short_type_name, Halt, Layout, List, Map, Record, RecordKind, Shared, Str, TypeDesc, Value,
     VariantDesc, VariantShape,
 };
 
+use crate::collections::Puts;
 use crate::frame::Temps;
 use crate::link::marker;
+use crate::native::{Answer, Cx};
 use crate::program::Program;
 
 /// How one construction builds its value. It is decided once, from the
@@ -25,6 +27,13 @@ pub(crate) enum Plan {
     /// value.
     Itself(Temp),
     List,
+    Vector,
+    /// The operands are a key and its value, in turn.
+    Map,
+    Set,
+    /// From the first operand up to the second. A range with no first starts
+    /// at 0, and one with no second does not end.
+    Range(Option<Temp>, Option<Temp>),
     /// A copy of the first operand with these fields replaced.
     Update(Vec<(Str, Temp)>),
 }
@@ -89,32 +98,65 @@ impl Plan {
                 let changes = make.ops.iter().skip(1).copied();
                 Ok(Plan::Update(build.names.into_iter().zip(changes).collect()))
             }
-            MakeKind::Set | MakeKind::Vector | MakeKind::Map | MakeKind::Range => {
-                Err(Halt::unsupported(format!("make {:?}", make.kind)))
+            MakeKind::Vector => Ok(Plan::Vector),
+            MakeKind::Set => Ok(Plan::Set),
+            MakeKind::Map if make.ops.len().is_multiple_of(2) => Ok(Plan::Map),
+            MakeKind::Map => Err(build.malformed()),
+            MakeKind::Range => {
+                let given = |temp: Temp| (temp != Temp::NONE).then_some(temp);
+                match make.ops[..] {
+                    [start, stop] => Ok(Plan::Range(given(start), given(stop))),
+                    _ => Err(build.malformed()),
+                }
             }
         }
     }
 
     /// Runs the construction.
-    pub(crate) fn run(&self, make: &Make, temps: Temps<'_>) -> Result<Value, Halt> {
-        match self {
-            Plan::Value(value) => Ok(value.clone()),
-            Plan::Itself(operand) => temps.get(*operand).cloned(),
+    pub(crate) fn run(
+        &self,
+        cx: &mut Cx<'_>,
+        make: &Make,
+        temps: Temps<'_>,
+    ) -> Result<Answer, Halt> {
+        let value = match self {
+            Plan::Value(value) => value.clone(),
+            Plan::Itself(operand) => temps.get(*operand)?.clone(),
             Plan::Record { desc, tag, fields } => {
                 let fields = temps.all(fields)?;
                 let made = match desc.kind {
                     RecordKind::Enum => Record::variant(desc.clone(), *tag, fields),
                     _ => Record::new(desc.clone(), fields),
                 };
-                made.map(Value::from)
-                    .ok_or_else(|| Halt::malformed("a record of too many or too few fields"))
+                let wrong = || Halt::malformed("a record of too many or too few fields");
+                made.map(Value::from).ok_or_else(wrong)?
             }
             Plan::List => {
                 let tail = match make.tail {
                     Temp::NONE => List::EMPTY,
                     tail => temps.list(tail)?.clone(),
                 };
-                Ok(Value::List(List::onto(temps.all(&make.ops)?, tail)))
+                Value::List(List::onto(temps.all(&make.ops)?, tail))
+            }
+            Plan::Vector => Value::Vector(temps.all(&make.ops)?.into()),
+            Plan::Map => {
+                let entry = |pair: &[Temp]| match pair {
+                    [key, value] => Ok((temps.get(*key)?.clone(), temps.get(*value)?.clone())),
+                    _ => Err(Halt::malformed("a Map key with no value")),
+                };
+                let entries = make.ops.chunks(2).map(entry);
+                let entries = entries.collect::<Result<_, Halt>>()?;
+                return cx.start(Puts::new(Map::default(), entries, false));
+            }
+            Plan::Set => {
+                let members = temps.all(&make.ops)?.into_iter();
+                let members = members.map(|member| (member, Value::Bool(true)));
+                return cx.start(Puts::new(Map::default(), members.collect(), true));
+            }
+            Plan::Range(start, stop) => {
+                let read = |temp: Option<Temp>| temp.map(|t| temps.get(t).cloned()).transpose();
+                let start = read(*start)?.unwrap_or(Value::Int(0i64.into()));
+                cx.program.prelude.range(start, read(*stop)?, make.incl)
             }
             Plan::Update(changes) => {
                 let base = make.ops.first().copied().unwrap_or_default();
@@ -132,9 +174,10 @@ impl Plan {
                     .iter()
                     .map(change)
                     .collect::<Result<Vec<_>, Halt>>()?;
-                Ok(record.with(changes).into())
+                record.with(changes).into()
             }
-        }
+        };
+        Ok(Answer::Value(value))
     }
 }
 

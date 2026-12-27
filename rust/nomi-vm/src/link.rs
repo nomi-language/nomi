@@ -7,25 +7,42 @@
 //! program that never does runs to its end.
 
 use nomi_image::{
-    BlockId, Call, CalleeForm, Const, ConstKind, Func, FuncId, Instr, ProjKind, Ref, RefKind,
-    Render, RenderKind, Temp,
+    BlockId, Call, CalleeForm, Const, ConstKind, Func, FuncId, Instr, Ref, RefKind, Render,
+    RenderKind, StoreKind, SymbolId, Temp, ValKind,
 };
 use nomi_num::{Decimal, Int};
-use nomi_rt::{Function, Halt, List, Record, Shared, TypeDesc, Value};
+use nomi_rt::{Halt, List, Record, Shared, Str, TypeDesc, Value};
 
+use crate::function;
 use crate::intrinsics::{self, Intrinsic};
 use crate::make::Plan;
+use crate::native::EmbeddedFile;
 use crate::program::Program;
 use crate::render::Parts;
 use crate::tail::Transfers;
 
 /// One function's linked code.
 pub(crate) struct Code {
-    /// How many cells a frame holds: one for each temporary, by its number.
-    pub(crate) temps: usize,
+    /// What a frame's cells start as, one for each temporary by its number.
+    /// The temporaries of a type with one value hold it, since the compiler
+    /// writes no such value.
+    pub(crate) temps: Vec<Option<Value>>,
     pub(crate) params: Vec<Temp>,
     /// For each block, what linking settled for each of its instructions.
     pub(crate) blocks: Vec<Vec<Link>>,
+    /// It is a boot, whose deferred calls run when the program is over.
+    pub(crate) boot: bool,
+}
+
+/// What a call reaches.
+pub(crate) enum Target {
+    Direct(FuncId),
+    /// The function its receiver selects.
+    Dispatched,
+    /// The function value it names.
+    Indirect,
+    /// The engine itself.
+    Native(Intrinsic),
 }
 
 pub(crate) enum Link {
@@ -33,22 +50,24 @@ pub(crate) enum Link {
     Plain,
     Value(Value),
     Make(Plan),
-    /// A direct call, which replaces the frame when `tail` is set.
-    Direct {
-        func: FuncId,
+    /// A call, which replaces the frame when `tail` is set.
+    Call {
+        target: Target,
         tail: bool,
     },
-    /// A call whose receiver selects its function.
-    Dispatched {
-        tail: bool,
-    },
-    /// A call the engine answers itself.
-    Native(Intrinsic),
+    Defer(Target),
     Render(Shared<Parts>),
     /// A module-level binding, by its place among the program's.
     Binding(usize),
     /// The parameter a name reads.
     Local(Temp),
+    /// A function as a value that keeps the app fields in force.
+    Keeping(FuncId),
+    /// Reads the app field of this name.
+    AppField(Str),
+    /// Replaces it.
+    Replace(Str),
+    Embedded(EmbeddedFile),
     /// The run stops here.
     Stop(Halt),
 }
@@ -65,10 +84,25 @@ impl Code {
             block.instrs.iter().enumerate().map(instr).collect()
         };
         Ok(Code {
-            temps: func.types.len(),
+            temps: func
+                .types
+                .iter()
+                .map(|&ty| only_value(program, ty))
+                .collect(),
             params: func.params.iter().map(|p| p.temp).collect(),
             blocks: func.blocks.iter().enumerate().map(block).collect(),
+            boot: program.is_boot(id),
         })
+    }
+}
+
+/// The value of a type that has one (`boxNone` in internal/vm/values.go).
+fn only_value(program: &Program, ty: Option<nomi_image::ValTypeId>) -> Option<Value> {
+    let ty = &program.image[ty?];
+    match ty.kind {
+        ValKind::Unit => Some(Value::Unit),
+        ValKind::Distinct if ty.elems.is_empty() => marker(program, ty.sym?).ok(),
+        _ => None,
     }
 }
 
@@ -79,49 +113,45 @@ fn link(
     tail: impl Fn(&Call) -> bool,
 ) -> Result<Link, Halt> {
     Ok(match instr {
-        Instr::Const(c) => Link::Value(constant(program, c)?),
+        Instr::Const(c) => constant(program, c)?,
         Instr::Make(make) => Link::Make(Plan::new(program, func, make)?),
-        Instr::Call(call) => callee(program, call, tail(call))?,
+        Instr::Call(call) => Link::Call {
+            target: target(program, call)?,
+            tail: tail(call),
+        },
+        Instr::Defer(defer) => Link::Defer(target(program, &defer.call)?),
+        Instr::Store(store) => match store.kind {
+            StoreKind::AppField => Link::Replace(app_field(program, store.sym)),
+            StoreKind::Scope => return Err(Halt::unsupported("store Scope")),
+        },
         Instr::Render(render) => rendering(program, func, render)?,
         Instr::Ref(r) => reference(program, func, r)?,
-        Instr::Proj(proj) => match proj.kind {
-            ProjKind::VectorElem | ProjKind::VectorSlice => {
-                return Err(Halt::unsupported(format!("proj {:?}", proj.kind)));
-            }
-            _ => Link::Plain,
-        },
-        Instr::Match(m) => match m.kind {
-            nomi_image::MatchKind::VectorLen | nomi_image::MatchKind::VectorMin => {
-                return Err(Halt::unsupported(format!("match {:?}", m.kind)));
-            }
-            _ => Link::Plain,
-        },
         Instr::Arith(_)
         | Instr::Concat(_)
         | Instr::Compare(_)
         | Instr::Bind(_)
+        | Instr::FuncValue(_)
+        | Instr::Match(_)
         | Instr::NoMatch(_)
         | Instr::Not(_)
+        | Instr::Proj(_)
+        | Instr::RunDefer(_)
         | Instr::Slot(_)
         | Instr::Copy(_)
         | Instr::Try(_)
         | Instr::Todo(_)
         | Instr::Unreachable(_) => Link::Plain,
-        Instr::Defer(_)
-        | Instr::RunDefer(_)
-        | Instr::FuncValue(_)
-        | Instr::Assert(_)
+        Instr::Assert(_)
         | Instr::Record(_)
         | Instr::Iter(_)
-        | Instr::Store(_)
         | Instr::Subtests(_)
         | Instr::CtlRead(_) => return Err(Halt::unsupported(format!("instr {}", instr.kind()))),
     })
 }
 
-fn constant(program: &Program, c: &Const) -> Result<Value, Halt> {
+fn constant(program: &Program, c: &Const) -> Result<Link, Halt> {
     let text = program.str(c.text);
-    Ok(match c.kind {
+    Ok(Link::Value(match c.kind {
         ConstKind::Unit => Value::Unit,
         ConstKind::Bool => Value::Bool(c.num != 0),
         ConstKind::Int => match &**program.str(c.big) {
@@ -146,8 +176,17 @@ fn constant(program: &Program, c: &Const) -> Result<Value, Halt> {
             Some(sym) => marker(program, sym)?,
             None => return Err(Halt::malformed("a marker of no type")),
         },
-        ConstKind::Embedded => return Err(Halt::unsupported("const Embedded")),
-    })
+        ConstKind::Embedded => {
+            return Ok(Link::Embedded(EmbeddedFile {
+                path: text.clone(),
+                size: c.num,
+                sum: c
+                    .sum
+                    .map(|sum| program.str(sum).clone())
+                    .unwrap_or_default(),
+            }));
+        }
+    }))
 }
 
 /// The one value of a distinct type with no inner type.
@@ -159,22 +198,26 @@ pub(crate) fn marker(program: &Program, sym: nomi_image::SymbolId) -> Result<Val
         .ok_or_else(|| Halt::malformed("a marker with fields"))
 }
 
-fn callee(program: &Program, call: &Call, tail: bool) -> Result<Link, Halt> {
+fn target(program: &Program, call: &Call) -> Result<Target, Halt> {
     let sym = match (call.form, call.callee) {
-        (CalleeForm::Indirect, _) => return Err(Halt::unsupported("call Indirect")),
+        (CalleeForm::Indirect, _) => return Ok(Target::Indirect),
         (_, None) => return Err(Halt::malformed("a call of nothing")),
         (_, Some(sym)) => sym,
     };
     if call.crosses {
-        return intrinsics::find(program.symbol(sym)).map(Link::Native);
+        return intrinsics::find(program.symbol(sym)).map(Target::Native);
     }
     match call.form {
-        CalleeForm::Direct => {
-            let func = program.resolve(sym)?;
-            Ok(Link::Direct { func, tail })
-        }
-        _ => Ok(Link::Dispatched { tail }),
+        CalleeForm::Direct => program.resolve(sym).map(Target::Direct),
+        _ => Ok(Target::Dispatched),
     }
+}
+
+/// The name of the app field a symbol stands for.
+fn app_field(program: &Program, sym: SymbolId) -> Str {
+    let name = program.symbol(sym);
+    name.strip_prefix('$')
+        .map_or_else(|| name.clone(), Str::from)
 }
 
 fn rendering(program: &Program, func: &Func, render: &Render) -> Result<Link, Halt> {
@@ -190,9 +233,11 @@ fn rendering(program: &Program, func: &Func, render: &Render) -> Result<Link, Ha
 fn reference(program: &Program, func: &Func, r: &Ref) -> Result<Link, Halt> {
     match r.kind {
         RefKind::Func => {
-            let body = program.resolve(r.sym)?.0;
-            let value = Value::Function(Shared::new(Function { body }));
-            Ok(Link::Value(value))
+            let body = program.resolve(r.sym)?;
+            if r.keeps {
+                return Ok(Link::Keeping(body));
+            }
+            function::value(program, body, false, Vec::new(), None).map(Link::Value)
         }
         RefKind::Once => program.binding(r.sym).map(Link::Binding),
         RefKind::Local => {
@@ -202,7 +247,8 @@ fn reference(program: &Program, func: &Func, r: &Ref) -> Result<Link, Halt> {
                 Halt::malformed(format!("{} is no parameter", &**name))
             })
         }
-        RefKind::AppField | RefKind::TypeWitness | RefKind::Scope => {
+        RefKind::AppField => Ok(Link::AppField(app_field(program, r.sym))),
+        RefKind::TypeWitness | RefKind::Scope => {
             Err(Halt::unsupported(format!("ref {:?}", r.kind)))
         }
     }

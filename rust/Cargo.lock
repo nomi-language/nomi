@@ -26,6 +26,7 @@ name = "nomi-rt"
 version = "0.0.0"
 dependencies = [
  "nomi-num",
+ "nomi-text",
 ]
 
 [[package]]
