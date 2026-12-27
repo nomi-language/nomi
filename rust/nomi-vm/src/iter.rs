@@ -188,7 +188,9 @@ pub(crate) fn drive(cx: &mut Cx<'_>, seq: &Value, terminal: Terminal) -> Result<
 fn name(program: &Program, op: IterOp, named_by: Option<FuncId>) -> String {
     let sym = named_by.and_then(|func| program.image[func].sym);
     if let Some(imp) = sym.and_then(|sym| program.image[sym].imp.as_ref()) {
-        return format!("{}.{}", &**program.str(imp.ty), &**program.str(imp.func));
+        // Source code names a generic type without its arguments.
+        let ty = program.str(imp.ty).split('<').next().unwrap_or_default();
+        return format!("{ty}.{}", &**program.str(imp.func));
     }
     match op {
         IterOp::Join => "String.join".to_owned(),
@@ -287,7 +289,7 @@ impl Drive {
         match terminal.over(cx, end)? {
             Made::Value(value) => Ok(Step::Done(value)),
             Made::Sort(sorting) => {
-                self.phase = Phase::Sorting(sorting);
+                self.phase = Phase::Sorting(*sorting);
                 self.resume(cx, None)
             }
         }

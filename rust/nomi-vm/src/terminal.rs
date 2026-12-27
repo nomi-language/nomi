@@ -24,7 +24,7 @@ pub(crate) enum Took {
 pub(crate) enum Made {
     Value(Value),
     /// The answer is these elements, in order.
-    Sort(Sorting),
+    Sort(Box<Sorting>),
 }
 
 pub(crate) enum Terminal {
@@ -305,7 +305,7 @@ impl Terminal {
                 Into::Vector => Value::Vector(items.into()),
                 Into::Reversed => Value::List(List::onto(items.into_iter().rev(), List::EMPTY)),
                 Into::Joined(separator) => joined(&items, &separator)?,
-                Into::Sorted(order) => return Ok(Made::Sort(Sorting::new(items, order))),
+                Into::Sorted(order) => return Ok(Made::Sort(Box::new(Sorting::new(items, order)))),
             },
             Terminal::Count(n) => Value::Int(n.into()),
             Terminal::Empty | Terminal::EachWhile(_) => Value::Bool(end == Some(true)),

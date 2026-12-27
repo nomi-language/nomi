@@ -3,7 +3,8 @@
 //!
 //! [`Program::load`] decodes an image and builds the tables a run reads: type
 //! descriptors, the function each symbol names, the impls by type. [`run()`]
-//! runs its `main` to an [`Outcome`] and the text it printed.
+//! runs its `main` to an [`Outcome`] and the text it printed. [`run_tests`]
+//! runs the tests of one or more images to the report `nomi test` prints.
 //!
 //! # Running
 //!
@@ -59,6 +60,27 @@
 //! to its end, and a fault leaves through each walk that waits, so what they
 //! deferred runs.
 //!
+//! # Tests
+//!
+//! `suite.rs` runs each test on a machine of its own: its group's boot, its
+//! body with the app that the boot answered, then what the boot deferred. It
+//! gives what came of them to `nomi-report`, which owns the report's text.
+//! When one test meets something the engine does not implement, the whole run
+//! is unsupported and there is no report.
+//!
+//! An assertion (`assertion.rs`) takes the rows that the instructions before
+//! it recorded, and reads the function's graph for what a String's diff
+//! needs. One that fails leaves a `Verdict` for the machine, which closes the
+//! frame that asserted. In a test body the verdict is how the test ended. In
+//! any other function it is an `Err` that the function returns
+//! (`failure.rs`). A `try` that ends a test body leaves a verdict too. A
+//! table of `subtests` (`subtests.rs`) is a terminal of the iteration over
+//! its rows, and collects the verdict of each.
+//!
+//! What a program prints goes to the innermost capture (`capture.rs`): a
+//! test's, or one that `io.run_captured` or `io.replay` opened, which also
+//! holds the input the program reads.
+//!
 //! # How a run ends early
 //!
 //! A program's fault unwinds the frames, and each one it leaves may place it
@@ -69,9 +91,9 @@
 //!
 //! # Holding it to the Go engine
 //!
-//! `tests/records.rs` runs recorded programs and compares what they print
-//! (docs/contributing/harnesses.md, "The interpreter"). `nomi-engine` runs
-//! one of them.
+//! `tests/records.rs` runs recorded programs and test reports and compares
+//! what they print (docs/contributing/harnesses.md, "The interpreter").
+//! `nomi-engine` runs one of them.
 
 mod arith;
 mod assertion;

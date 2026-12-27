@@ -319,6 +319,30 @@ mod tests {
     }
 
     #[test]
+    fn a_failed_assertion_in_main_is_reported_without_the_cleanup() {
+        let program = booted(true, |f| {
+            f.line = 9;
+            let no = f.bool(false);
+            f.assert(nomi_image::AssertKeyword::Assert, no, "no");
+        });
+        let report = "  line 9: assertion failed\n    assert no\n".to_owned();
+        assert_eq!(
+            outcome(&program),
+            (Outcome::Exited(1), "second\nfirst\n".into(), report)
+        );
+    }
+
+    #[test]
+    fn an_err_that_nothing_renders_reads_as_a_row() {
+        let program = booted(false, |f| {
+            let text = f.text("no");
+            let err = f.err(text);
+            f.ret(err);
+        });
+        assert_eq!(outcome(&program).2, "error: \"no\"\n");
+    }
+
+    #[test]
     fn a_replaced_app_field_is_seen_by_what_the_function_calls() {
         let mut b = Build::new();
         let [app, boot, show, main, other] =

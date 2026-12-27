@@ -1,4 +1,5 @@
-//! Runs every recorded program and test report, and holds the engine to the ones it passes.
+//! Runs every recorded program and test report, and holds the engine to the
+//! ones it passes.
 //!
 //! `NOMI_IMAGES` names the tree `TestIRImage_Export` wrote. `passing.txt`
 //! lists the records that pass, and `NOMI_PASSING_UPDATE=1` rewrites it.

@@ -352,11 +352,11 @@ impl<'p> Graph<'p> {
     /// What observed the operand `temp`.
     fn operand(&self, temp: Temp) -> Option<&'p Record> {
         let instrs = self.func.blocks.iter().flat_map(|b| b.instrs.iter());
-        let records = instrs.filter_map(|instr| match instr {
+        let mut last_first = instrs.rev();
+        last_first.find_map(|instr| match instr {
             Instr::Record(r) if r.kind == RecordKind::Operand && r.val == temp => Some(r),
             _ => None,
-        });
-        records.last()
+        })
     }
 
     /// The line diff of a failed `assert a == b` of two Strings, and what

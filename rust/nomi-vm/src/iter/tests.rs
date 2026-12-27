@@ -709,7 +709,7 @@ fn a_run_with_no_end_is_refused_by_the_name_it_was_called_by() {
     let refused = |op, stdlib: bool| {
         let mut b = Build::new();
         b.symbol("m.Upto");
-        let method = b.method("List", "Iter", "gather");
+        let method = b.method("List<Int>", "Iter", "gather");
         b.func(method, 1, stdlib, |f| {
             let items = f.iter(op, IterDomain::Seq, &[Temp(1)]);
             f.ret(items);

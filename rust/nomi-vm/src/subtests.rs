@@ -67,7 +67,7 @@ enum Doing {
     /// The row runs.
     Row,
     /// A failed row's label renders.
-    Showing(Rows, AssertionFailure),
+    Showing(Rows, Box<AssertionFailure>),
 }
 
 pub(crate) fn run(
@@ -139,7 +139,7 @@ impl Table {
                     self.ran += 1;
                     Ok(Took::More)
                 }
-                Some(Verdict::Assertion(failure)) => self.failed(cx, *failure),
+                Some(Verdict::Assertion(failure)) => self.failed(cx, failure),
                 early => {
                     self.early = early;
                     Ok(Took::Enough)
@@ -156,13 +156,13 @@ impl Table {
             let expr = cx.program.str(self.statement.name_text);
             let line = self.statement.name_line.into();
             let failure = subtest_name_trap_failure(line, expr, &fault.to_string());
-            return self.failed(cx, failure);
+            return self.failed(cx, Box::new(failure));
         }
         self.close(cx);
         Err(Halt::Fault(fault))
     }
 
-    fn failed(&mut self, cx: &mut Cx<'_>, failure: AssertionFailure) -> Result<Took, Halt> {
+    fn failed(&mut self, cx: &mut Cx<'_>, failure: Box<AssertionFailure>) -> Result<Took, Halt> {
         let rows = Rows::new(self.caller, vec![std::mem::take(&mut self.label)]);
         self.show(cx, rows, failure, None)
     }
@@ -171,13 +171,13 @@ impl Table {
         &mut self,
         cx: &mut Cx<'_>,
         mut rows: Rows,
-        failure: AssertionFailure,
+        failure: Box<AssertionFailure>,
         answer: Option<Value>,
     ) -> Result<Took, Halt> {
         match rows.step(cx, answer)? {
             Step::Done(texts) => {
                 self.doing = Doing::Row;
-                let row = texts.concat();
+                let (row, failure) = (texts.concat(), *failure);
                 self.failed.push(SubtestFailure { row, failure });
                 self.ran += 1;
                 Ok(Took::More)

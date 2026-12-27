@@ -289,3 +289,118 @@ impl Native for Capturing {
         Err(Halt::Fault(fault))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing::{Body, Build};
+    use nomi_image::{SymbolId, Temp};
+
+    /// `chat()`: prints to each stream, reads two lines and leaves a line
+    /// unended. `join` answers what it is given, a part a line.
+    fn chat(b: &mut Build) -> [SymbolId; 3] {
+        let [chat, joined, replayed] = ["chat", "joined", "replayed"].map(|n| b.symbol(n));
+        b.func(chat, 0, false, |f| {
+            let texts = ["name?", "seen", "> quoted", "    > shown\n", "end"];
+            let [ask, seen, quoted, shown, end] = texts.map(|t| f.text(t));
+            f.intrinsic("io.write", &[ask]);
+            f.intrinsic("io.eprint", &[seen]);
+            for _ in 0..2 {
+                let line = f.intrinsic("io.read_line", &[]);
+                f.show(line);
+            }
+            f.intrinsic("io.print", &[quoted]);
+            f.intrinsic("io.write", &[shown]);
+            f.intrinsic("dbg", &[seen, ask]);
+            f.intrinsic("io.write", &[end]);
+            f.ret(end);
+        });
+        for (sym, parts) in [(joined, 4), (replayed, 5)] {
+            b.func(sym, parts, false, |f| {
+                let bar = f.text("|");
+                let mut all = Vec::new();
+                for part in 1..=parts {
+                    let text = f.display(Temp(part), &[]);
+                    all.extend([text, bar]);
+                }
+                let text = f.concat(&all);
+                f.ret(text);
+            });
+        }
+        [chat, joined, replayed]
+    }
+
+    fn captured(name: &str, input: &str) -> String {
+        let mut b = Build::new();
+        let [chat, joined, replayed] = chat(&mut b);
+        b.printed(|f: &mut Body<'_>| {
+            let input = f.text(input);
+            let run = f.function(chat, false, &[]);
+            let finish = if name == "io.run_captured" {
+                joined
+            } else {
+                replayed
+            };
+            let finish = f.function(finish, false, &[]);
+            let text = f.intrinsic(name, &[input, run, finish]);
+            f.show(text);
+        })
+    }
+
+    #[test]
+    fn a_capture_holds_what_was_printed_and_a_transcript_with_the_input() {
+        let transcript = "name?\n    > Ada\nOk(Some(Ada))\nOk(None)\n> quoted\n    \\> shown\nend";
+        assert_eq!(
+            captured("io.run_captured", "Ada\r\n"),
+            // `dbg` is not captured.
+            format!(
+                "dbg line 1: seen = name?\nend|name?Ok(Some(Ada))\nOk(None)\n> quoted\n    \
+                 > shown\nend|seen\n|{transcript}|\n"
+            )
+        );
+    }
+
+    #[test]
+    fn a_replay_reads_the_input_lines_of_its_script() {
+        let out = captured("io.run_replayed", "name?  \n  > Ada\n\t>\n    > more\n");
+        let transcript =
+            "name?\n  > Ada\nOk(Some(Ada))\n\t>\nOk(Some())\n> quoted\n    \\> shown\nend\n";
+        // The script as it is compared, and one line that was not read.
+        assert!(out.contains(&format!("|{transcript}|")), "{out}");
+        assert!(
+            out.ends_with("|name?\n  > Ada\n\t>\n    > more\n|1|\n"),
+            "{out}"
+        );
+    }
+
+    #[test]
+    fn a_line_is_escaped_when_it_would_read_as_input() {
+        for (line, want) in [
+            ("> a", "> a"),
+            ("  > a", "  \\> a"),
+            ("  >", "  \\>"),
+            ("  >a", "  >a"),
+            ("  \\> a", "  \\\\> a"),
+        ] {
+            assert_eq!(escaped(line), want);
+        }
+    }
+
+    #[test]
+    fn a_trap_closes_the_capture_it_leaves() {
+        let mut b = Build::new();
+        let run = b.symbol("run");
+        b.func(run, 0, false, |f| {
+            let text = f.text("inside");
+            f.intrinsic("io.print", &[text]);
+            f.unreachable("no");
+            f.unit();
+        });
+        let out = b.printed(|f| {
+            let text = f.text("");
+            let run = f.function(run, false, &[]);
+            f.intrinsic("io.run_captured", &[text, run, run]);
+        });
+        assert_eq!(out, "line 1: unreachable: no");
+    }
+}
