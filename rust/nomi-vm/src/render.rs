@@ -4,9 +4,10 @@
 use std::collections::HashMap;
 
 use nomi_image::{Field, FuncId, Render, RenderKind, SymbolId, ValKind, ValTypeId};
+use nomi_report::function_row_text;
 use nomi_rt::{
-    short_type_name, Halt, Leaves, Part, RecordKind, RenderHooks, Rendering, Shared, Step, Str,
-    Value, BYTES,
+    short_type_name, Body, Function, Halt, Leaves, Part, RecordKind, RenderHooks, Rendering,
+    Shared, Step, Str, Value, BYTES,
 };
 
 use crate::native::{Answer, Cx, Native, Next};
@@ -46,6 +47,17 @@ impl Parts {
         }
     }
 
+    /// What a row of a failed test's report renders by: the program's own
+    /// `Debug` impls.
+    pub(crate) fn rows() -> Parts {
+        Parts {
+            leaves: Leaves::Row,
+            erased: false,
+            at: None,
+            impls: HashMap::new(),
+        }
+    }
+
     /// The impl for an instance of a type. A value that names no instance
     /// takes the type's one impl, when it has exactly one.
     fn find(&self, name: &str, instance: &str) -> Option<SymbolId> {
@@ -76,6 +88,56 @@ pub(crate) fn run(
         parts: parts.clone(),
         caller,
     })
+}
+
+/// Renders `value` in the function `caller` as a row of a failed test's
+/// report.
+pub(crate) fn row(cx: &mut Cx<'_>, value: &Value, caller: FuncId) -> Result<Answer, Halt> {
+    run(cx, &cx.program.rows, value, caller)
+}
+
+/// Values that render as rows, one after another.
+pub(crate) struct Rows {
+    caller: FuncId,
+    left: std::vec::IntoIter<Value>,
+    now: Option<ByShape>,
+    texts: Vec<String>,
+}
+
+impl Rows {
+    pub(crate) fn new(caller: FuncId, values: Vec<Value>) -> Rows {
+        Rows {
+            caller,
+            texts: Vec::with_capacity(values.len()),
+            left: values.into_iter(),
+            now: None,
+        }
+    }
+
+    /// Goes on until every value has its text or an impl must run. `answer`
+    /// is what the impl the last step asked for answered.
+    pub(crate) fn step(
+        &mut self,
+        cx: &mut Cx<'_>,
+        mut answer: Option<Value>,
+    ) -> Result<Step<Vec<String>, Callee>, Halt> {
+        loop {
+            if let Some(now) = &mut self.now {
+                match now.resume(cx, answer.take())? {
+                    Step::Call(callee, args) => return Ok(Step::Call(callee, args)),
+                    Step::Done(done) => self.texts.push(text(done)?.to_string()),
+                }
+            }
+            let Some(value) = self.left.next() else {
+                return Ok(Step::Done(std::mem::take(&mut self.texts)));
+            };
+            self.now = Some(ByShape {
+                walk: Rendering::new(Leaves::Row, value, None),
+                parts: cx.program.rows.clone(),
+                caller: self.caller,
+            });
+        }
+    }
 }
 
 /// The Display of an interface value's own type, or `None` when it renders
@@ -168,6 +230,7 @@ impl RenderHooks for Hooks<'_> {
         let (name, instance) = match (record, value) {
             (Some(r), _) => (&*r.desc().name, &*r.desc().inst),
             (None, Value::Bytes(_)) => (BYTES, ""),
+            (None, Value::Handle(name)) if self.parts.leaves == Leaves::Row => (&**name, ""),
             _ => return Ok(None),
         };
         // The position's declared type comes first: a value of an `embeds`
@@ -180,11 +243,14 @@ impl RenderHooks for Hooks<'_> {
             self.parts.find(name, self.program.instance(id))
         };
         let held = || {
-            let displays = &self.program.displays;
-            match (self.parts.leaves, record) {
-                (Leaves::Debug, _) => None,
-                (Leaves::Display, Some(r)) => impl_of(displays, r),
-                (Leaves::Display, None) => displays.get(name).copied(),
+            let impls = match self.parts.leaves {
+                Leaves::Debug => return None,
+                Leaves::Display => &self.program.displays,
+                Leaves::Row => &self.program.row_debugs,
+            };
+            match record {
+                Some(r) => impl_of(impls, r),
+                None => impls.get(name).copied(),
             }
         };
         let of_value = || self.parts.find(name, instance);
@@ -194,6 +260,29 @@ impl RenderHooks for Hooks<'_> {
         // An impl that renders its own value does so by its shape.
         let body = self.program.resolve(sym)?;
         Ok((body != self.caller).then(|| body.into()))
+    }
+
+    /// A row names the function (`OpaqueText` in internal/vm/vm.go).
+    fn function(&self, f: &Function) -> String {
+        if self.parts.leaves != Leaves::Row {
+            return "<function>".to_owned();
+        }
+        let lambda = || function_row_text("<lambda>");
+        let Body::Func(func) = f.body else {
+            return lambda();
+        };
+        let (program, func) = (self.program, FuncId(func));
+        if let Some(sym) = program.image[func].sym {
+            let name = match &program.image[sym].imp {
+                Some(imp) => program.str(imp.func),
+                None => program.symbol(sym),
+            };
+            return function_row_text(name.rsplit('.').next().unwrap_or(name));
+        }
+        match &**program.func_name(func) {
+            "lambda" => lambda(),
+            name => format!("<builtin: {name}>"),
+        }
     }
 }
 

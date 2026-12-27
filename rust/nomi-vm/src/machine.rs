@@ -3,6 +3,7 @@
 use nomi_image::{Call, FuncId, Instr, Pos, Temp, Term, Todo};
 use nomi_rt::{Fault, Halt, Step, Value, OPTION, RESULT};
 
+use crate::assertion::{self, Verdict};
 use crate::frame::{Activation, Deferred, End, Frame, Paused, Ready, Stack, Temps};
 use crate::link::{Link, Target};
 use crate::native::{Answer, Cx, Next};
@@ -10,6 +11,7 @@ use crate::once::{Binding, Read};
 use crate::output::Output;
 use crate::program::Program;
 use crate::scope::{Callee, Runs, Scope, Within};
+use crate::subtests::{self, RowCount};
 use crate::{arith, compare, control, function, iter, parts, render};
 
 /// How many Nomi calls may be in progress (`MaxCallDepth` in rt/trap.go).
@@ -71,6 +73,10 @@ impl<'p> Machine<'p> {
                 program,
                 bindings: vec![Binding::Unread; program.bindings()],
                 output: Output::default(),
+                captures: Vec::new(),
+                opened: 0,
+                verdict: None,
+                rows: RowCount::default(),
                 app: None,
                 boot_cleanup: Vec::new(),
                 embedded: Vec::new(),
@@ -128,8 +134,9 @@ impl<'p> Machine<'p> {
     /// Starts a call from the innermost Nomi call in progress. A call that no
     /// frame starts for answers what the top of the stack is given.
     fn enter(&mut self, callee: Callee, mut args: Vec<Value>) -> Result<Option<Given>, Halt> {
+        let test = matches!(callee.runs, Runs::Test(_));
         let (func, walk) = match callee.runs {
-            Runs::Func(func) => (func, None),
+            Runs::Func(func) | Runs::Test(func) => (func, None),
             Runs::Walk(func, walk) => (func, Some(walk)),
             Runs::Yield(walk) => {
                 let item = args.pop().unwrap_or_default();
@@ -160,6 +167,9 @@ impl<'p> Machine<'p> {
             self.stack.walk(walk);
         }
         self.activate(func, callee.within, args, depth + 1, None)?;
+        if let Some(Frame::Nomi(at)) = self.stack.top() {
+            at.test = test;
+        }
         Ok(None)
     }
 
@@ -222,15 +232,35 @@ impl<'p> Machine<'p> {
         Ok(None)
     }
 
-    /// Writes the current instruction's answer and goes to the next one. A
-    /// call that is leaving stays where it is.
+    /// Writes the current instruction's answer and goes to the next one, or
+    /// ends the call when the answer came with a verdict. A call that is
+    /// leaving stays where it is.
     fn advance(&mut self, at: &Activation, answer: Option<Value>) -> Result<(), Halt> {
         if at.leaving {
             return Ok(());
         }
+        if let Some(verdict) = self.cx.verdict.take() {
+            return self.close(
+                at,
+                match at.test {
+                    true => End::Verdict(verdict),
+                    // A function's failed assertion is what it returns.
+                    false => End::Return(verdict.returned(&self.cx.program.prelude)),
+                },
+            );
+        }
         if let Some(value) = answer {
-            let dst = self.instr(at).map_or(Temp::NONE, destination);
-            self.stack.write(at, dst, value)?;
+            match (self.instr(at), self.stack.context()) {
+                (Some(Instr::Record(record)), Some(context)) => {
+                    let func = &self.cx.program.image[at.func];
+                    let trace = &mut context.trace;
+                    assertion::observe(self.cx.program, func, record, &value, trace)?;
+                }
+                (instr, _) => {
+                    let dst = instr.map_or(Temp::NONE, destination);
+                    self.stack.write(at, dst, value)?;
+                }
+            }
         }
         if let Some(Frame::Nomi(top)) = self.stack.top() {
             top.index += 1;
@@ -286,13 +316,19 @@ impl<'p> Machine<'p> {
     /// Ends the innermost call, after what it deferred (`finish` and
     /// `transfer` in internal/vm/exec.go).
     fn end(&mut self, at: &Activation, end: End) -> Progress {
+        self.close(at, end)?;
+        self.leave(at)
+    }
+
+    /// Settles how the innermost call ends. What it deferred is still to run.
+    fn close(&mut self, at: &Activation, end: End) -> Result<(), Halt> {
         let Some(context) = self.stack.context() else {
             return Err(Halt::malformed("the end of no call"));
         };
         if !context.deferred.is_empty() {
             let keeps_errors = match &end {
                 End::Return(value) => failed(value) == Some(true),
-                End::Fault(_) => true,
+                End::Fault(_) | End::Verdict(_) => true,
                 End::Tail(..) => false,
             };
             context.deferred.retain(|d| keeps_errors || !d.on_error);
@@ -305,7 +341,7 @@ impl<'p> Machine<'p> {
         if let Some(Frame::Nomi(top)) = self.stack.top() {
             top.leaving = true;
         }
-        self.leave(at)
+        Ok(())
     }
 
     /// Runs the next call that a call that is leaving deferred, or ends it.
@@ -324,6 +360,10 @@ impl<'p> Machine<'p> {
                 Err(Halt::Fault(fault))
             }
             End::Tail(callee, args) => self.replace(at, callee, args).map(|()| None),
+            End::Verdict(verdict) => {
+                self.cx.verdict = Some(verdict);
+                self.answered(Value::Unit)
+            }
         }
     }
 
@@ -414,10 +454,12 @@ impl<'p> Machine<'p> {
         if let Some(context) = self.stack.context() {
             let cleanup = fault.of_cleanup(context.cleaning);
             let end = std::mem::replace(&mut context.end, End::Return(Value::Unit));
-            context.end = End::Fault(match end {
-                End::Fault(first) => first.and_cleanup(&cleanup),
-                End::Return(_) | End::Tail(..) => cleanup,
-            });
+            context.end = match end {
+                End::Fault(first) => End::Fault(first.and_cleanup(&cleanup)),
+                End::Return(_) | End::Tail(..) => End::Fault(cleanup),
+                // The report is the test's own failure.
+                End::Verdict(verdict) => End::Verdict(verdict),
+            };
         }
     }
 
@@ -490,7 +532,9 @@ impl<'p> Machine<'p> {
             }
             (Instr::Call(call), Link::Call { target, tail }) => {
                 return match ready(program, call, target, temps)? {
-                    Ready::Nomi(callee, args) if *tail && matches!(callee.runs, Runs::Func(_)) => {
+                    Ready::Nomi(callee, args)
+                        if *tail && !at.test && matches!(callee.runs, Runs::Func(_)) =>
+                    {
                         Ok(Flow::End(End::Tail(callee, args)))
                     }
                     Ready::Nomi(callee, args) => Ok(Flow::Call(callee, args)),
@@ -587,10 +631,28 @@ impl<'p> Machine<'p> {
             (Instr::Try(t), _) => {
                 let value = temps.get(t.src)?;
                 return match failed(value) {
+                    Some(true) if at.test => {
+                        let verdict = Verdict::of_try(program, t, value)?;
+                        Ok(Flow::End(End::Verdict(verdict)))
+                    }
                     Some(true) => Ok(Flow::End(End::Return(value.clone()))),
                     Some(false) => Ok(Flow::Next),
                     None => Err(Halt::malformed(format!("try of {value:?}"))),
                 };
+            }
+            (Instr::Record(record), _) => {
+                let value = temps.get(record.val)?;
+                return render::row(&mut self.cx, value, at.func).map(Flow::Answer);
+            }
+            (Instr::Assert(assert), _) => {
+                let trace = self.stack.context().map(|c| std::mem::take(&mut c.trace));
+                let trace = trace.unwrap_or_default();
+                let temps = self.stack.temps(at);
+                let judging = assertion::Judging::new(assert, temps, at.func, trace)?;
+                return self.cx.start(judging).map(Flow::Answer);
+            }
+            (Instr::Subtests(n), _) => {
+                return subtests::run(&mut self.cx, n, temps, at.func).map(Flow::Answer);
             }
             (Instr::NoMatch(_), _) => {
                 return Err(Halt::Fault(Fault::new("no matching case branch")));

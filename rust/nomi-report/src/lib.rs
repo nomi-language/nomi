@@ -27,5 +27,8 @@ pub use failure::{
     AssertableDetails, AssertionFailure, Binding, Detail, Diff, EarlyReturnFailure, Failure,
     Keyword, Observed, Site, Stage, SubtestFailure,
 };
+pub use nomi_text::diff::replay_header;
+pub use nomi_text::literal::unquote_string_literal;
+
 pub use layout::{format_assertion_failure, format_early_return_failure, write_assertion_failure};
 pub use report::{case_label, ok_line, report_run, Case, CaseCount, LoadFailure, Reporter};

@@ -162,7 +162,16 @@ dependencies = [
  "nomi-host",
  "nomi-image",
  "nomi-num",
+ "nomi-report",
  "nomi-rt",
+]
+
+[[package]]
+name = "nomi-zones"
+version = "0.0.0"
+dependencies = [
+ "nomi-num",
+ "nomi-text",
 ]
 
 [[package]]
