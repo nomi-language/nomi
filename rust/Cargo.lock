@@ -124,6 +124,10 @@ name = "nomi-image"
 version = "0.0.0"
 
 [[package]]
+name = "nomi-locale"
+version = "0.0.0"
+
+[[package]]
 name = "nomi-num"
 version = "0.0.0"
 dependencies = [

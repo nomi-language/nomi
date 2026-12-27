@@ -423,6 +423,32 @@ copy first. It leaves out the names only the machine's database has, and logs
 how many cases that is. On macOS these are the names in another case, such as
 `america/new_york`, since file names there ignore case.
 
+### Locales
+
+The crate `nomi-locale` answers the host functions of `std::locale`, and those
+of `std::currency` that read ISO 4217. It is a port of the parts of
+`golang.org/x/text/language` that `internal/stdlocale` calls, and its tables
+(`rust/nomi-locale/src/tables.rs`) are written by `TestLocaleTables`
+(`internal/stdlocale/localetables_test.go`) from the source of the version
+`go.mod` requires. Write them again after a new version of
+`golang.org/x/text`. The locales a program lists, the parent locales and the
+currencies are in no table: the crate reads them from the CLDR bundle of the
+program's image, so a change to the bundle's format (`internal/cldrdata`) is
+made in `rust/nomi-locale/src/data.rs` too.
+
+`TestLocaleExport` (`internal/stdlocale/localeexport_test.go`) writes what the
+Go host functions answer for every subtag, CLDR's locales, hand-picked tags and
+tags from a fixed seed. `rust/nomi-locale/tests/cases.rs` requires every answer
+to agree, and prints how many cases of each function it checked. A change to
+`internal/stdlocale` is made in the crate too. Without its variable each of
+these tests checks nothing and says so. Every path is absolute:
+
+```sh
+NOMI_LOCALE_TABLES=<checkout>/rust/nomi-locale/src/tables.rs go test ./internal/stdlocale -run '^TestLocaleTables$' -count=1
+NOMI_LOCALE_EXPORT=<file> go test ./internal/stdlocale -run '^TestLocaleExport$' -count=1 -v
+NOMI_LOCALE_CASES=<that file> cargo test --release --manifest-path rust/Cargo.toml -p nomi-locale -- --nocapture
+```
+
 ## Golden files
 
 `testdata/expectations/*.expect` hold the
