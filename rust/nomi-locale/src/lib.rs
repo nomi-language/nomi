@@ -19,11 +19,18 @@
 //! of equals when there are more than 12. Here equals always keep their
 //! order.
 
+mod collator;
 mod currency;
 mod data;
 mod likely;
+mod list;
 mod locale;
 mod matcher;
+mod money;
+mod number;
+mod pattern;
+mod plural;
+mod read;
 mod scan;
 #[rustfmt::skip]
 mod tables;
@@ -31,8 +38,20 @@ mod tag;
 
 pub use currency::{currency_check, currency_digits_of};
 pub use data::Data;
+pub use list::{duration_format_raw, join_list_raw, relative_format_raw};
 pub use locale::{
     locale_available, locale_fallbacks, locale_from_posix_raw, locale_language, locale_load_raw,
     locale_loaded_raw, locale_negotiate, locale_parse_raw, locale_region, locale_script,
     LocaleAttempt,
+};
+pub use money::{money_format_raw, money_parse_raw};
+pub use number::{
+    decimal_format, decimal_format_percent, float_format, float_format_percent, int_format,
+};
+pub use plural::{
+    plural_cardinal_tag, plural_cardinal_tags, plural_ordinal_tag, plural_ordinal_tags,
+};
+pub use read::{
+    decimal_parse_in, decimal_parse_percent_in, float_parse_in, float_parse_percent_in,
+    int_parse_in, NumberParseError,
 };

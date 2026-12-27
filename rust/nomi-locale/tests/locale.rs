@@ -70,7 +70,7 @@ fn the_bundle_gives_what_the_program_carries() {
     let bundle = "nomi-cldr\t7\ncldr\t48.2\navailable\ten,pl\nremote\tpl\n\
         parent\tes-MX\tes-419\nnonlikely-script-parent\tund\n\
         currencies\tEUR,JPY\ncurrency-digits\t0\tJPY\n\
-        collation-root\t15\navailable\tnone\n\nlocale\tund\nmonths\tx\n";
+        collation-root\t15\navailable\tnone\n\nlocale\tund\ngmt\ta\tb\tc\n";
     let data = Data::decode(bundle.as_bytes()).unwrap();
     assert_eq!(locale_available(&data), ["en", "pl"]);
     assert_eq!(locale_loaded_raw(&data), ["en"]);

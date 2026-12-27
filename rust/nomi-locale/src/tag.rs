@@ -386,7 +386,7 @@ impl Tag {
     }
 
     /// The first part of a key's type in the `-u-` extension, or "".
-    fn type_for_key(&self, key: &str) -> Result<&str, TagError> {
+    pub fn type_for_key(&self, key: &str) -> Result<&str, TagError> {
         let (_, start, end) = self.find_key(key)?;
         let kind = self.slice(start, end)?;
         Ok(kind.split('-').next().unwrap_or(""))

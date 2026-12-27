@@ -21,15 +21,17 @@ import (
 	"github.com/nomi-language/nomi/rt"
 )
 
-// TestLocaleExport writes what the host functions of std/locale, and the
-// functions of std/currency that read ISO 4217, answer to the file
-// NOMI_LOCALE_EXPORT names, an absolute path, for the Rust engine's locale
-// crate to answer the same (rust/nomi-locale/tests/cases.rs). Without the
-// variable it is skipped.
+// TestLocaleExport writes what the host functions of std/locale, and those
+// that read the program's locale data (stdlibbindings.LocaleParts), answer to
+// the file NOMI_LOCALE_EXPORT names, an absolute path, for the Rust engine's
+// locale crate to answer the same (rust/nomi-locale/tests/cases.rs). Without
+// the variable it is skipped.
 //
 // A line is one JSON object: the function's name, its arguments and its
 // answer. A text is its bytes in base64, since a case may hold a control
-// character, and an Option is a list of none or one. A function that reads
+// character, an Int is its text, a Float its bits in hexadecimal, and an
+// Option is a list of none or one. A function that can fail answers a list
+// of one, its value, or a longer one that says why. A function that reads
 // the program's CLDR data names it: a line with a "bundle" gives that data
 // first, as an image carries it. The generated cases are drawn from a fixed
 // seed, so two runs write one file.
@@ -57,12 +59,18 @@ func TestLocaleExport(t *testing.T) {
 	x.fallbacks()
 	x.negotiations()
 	x.currencies()
+	x.formatPrograms()
+	x.formats()
 	if err := w.Flush(); err != nil {
 		t.Fatal(err)
 	}
 
+	parts := stdlibbindings.LocaleParts()
 	for _, b := range stdlibbindings.Funcs() {
-		if strings.HasPrefix(b.Name, "locale.") && x.counts[b.Name] == 0 {
+		_, reads := parts[b.Name]
+		// The Rust engine has no messages yet, which std/phrase formats.
+		reads = reads && !strings.HasPrefix(b.Name, "phrase/")
+		if (reads || strings.HasPrefix(b.Name, "locale.")) && x.counts[b.Name] == 0 {
 			t.Errorf("%s has no case", b.Name)
 		}
 	}
@@ -127,6 +135,10 @@ func encoded(v any) any {
 			return [][]byte{}
 		}
 		return [][]byte{[]byte(*v)}
+	case rt.Int:
+		return []byte(v.String())
+	case float64:
+		return fmt.Sprintf("%016x", math.Float64bits(v))
 	case stdlocale.LocaleAttempt:
 		return []any{[]byte(v.Value), v.Kind, []byte(v.Detail)}
 	}
@@ -246,19 +258,24 @@ func (x *localeExport) programs() {
 		{"browser", cldrdata.WithBuild(cldrfull.WebBundle(listed, []string{"en"}, parts|cldrdata.PartNumbers, nil), "b1")},
 		{"empty", nil},
 	} {
-		d := cldrdata.Empty()
-		if p.bundle != nil {
-			var err error
-			if d, err = cldrdata.Decode(p.bundle); err != nil {
-				x.t.Fatal(err)
-			}
-		}
-		x.data[p.name] = d
-		x.line(map[string]any{"data": p.name, "bundle": append([]byte{}, p.bundle...)})
+		x.program(p.name, p.bundle)
 		fr := x.frame(p.name)
 		x.write("locale.locale_available", p.name, stdlocale.HostAvailable(fr))
 		x.write("locale.locale_loaded_raw", p.name, stdlocale.HostLoaded(fr))
 	}
+}
+
+// program writes the data of the program named name.
+func (x *localeExport) program(name string, bundle []byte) {
+	d := cldrdata.Empty()
+	if bundle != nil {
+		var err error
+		if d, err = cldrdata.Decode(bundle); err != nil {
+			x.t.Fatal(err)
+		}
+	}
+	x.data[name] = d
+	x.line(map[string]any{"data": name, "bundle": append([]byte{}, bundle...)})
 }
 
 func (x *localeExport) frame(data string) *rt.Frame {

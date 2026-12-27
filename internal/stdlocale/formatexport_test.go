@@ -1,0 +1,393 @@
+package stdlocale_test
+
+import (
+	"errors"
+	"fmt"
+	"math"
+	"math/big"
+	"strings"
+
+	"github.com/nomi-language/nomi/internal/cldrdata"
+	"github.com/nomi-language/nomi/internal/cldrfull"
+	"github.com/nomi-language/nomi/internal/stdformat"
+	"github.com/nomi-language/nomi/internal/stdplural"
+	"github.com/nomi-language/nomi/rt"
+)
+
+// The part of TestLocaleExport for the functions that write and read numbers,
+// money, lists, dates and lengths of time, pick plural categories and compare
+// text. Every locale of the full data has each function's short cases, and
+// broadLocales, in several programs, have the long ones.
+
+// broadLocales are locales whose rules differ: digits, separators, grouping,
+// signs, plural categories, currency patterns, eras and calendars. The last
+// are tags no program lists.
+var broadLocales = strings.Fields("en en-IN en-AU de de-CH de-AT fr fr-CH fr-CA es es-MX pt pt-PT pl ru lt lv sl cs mt ar ar-EG he fa ur ckb hi bn mr ne my " +
+	"sv fi et bg hu nl it cy ga gv dsb ja zh zh-Hant ko th vi id sw af eu ka " +
+	"und en-u-nu-deva ar-EG-u-nu-latn hi-u-nu-native th-u-nu-thai fa-u-nu-latn de-u-nu-xxxx zh-u-nu-hanidec sr-Latn-ME ff-Adlm gsw-LI xx tlh")
+
+// formatPrograms writes the data of the programs the format cases run in.
+func (x *localeExport) formatPrograms() {
+	cldrfull.Resolver = stdformat.ResolveSkeleton
+	few := []string{"de", "en-GB", "fr-CA", "ar-EG", "hi"}
+	x.program("full", cldrfull.Bundle(nil, cldrdata.AllParts, nil))
+	x.program("source", cldrfull.Select(cldrdata.Selection{Locales: few, Parts: cldrdata.AllParts, Source: "de"}))
+	x.program("web source", cldrfull.Select(cldrdata.Selection{Locales: few, Embedded: []string{"hi"}, Parts: cldrdata.AllParts, Source: "hi"}))
+}
+
+// A site is one locale in one program's data.
+type site struct {
+	*localeExport
+	data, locale string
+	fr           *rt.Frame
+}
+
+func (x *localeExport) at(data, locale string) site { return site{x, data, locale, x.frame(data)} }
+
+// write writes a case of a function that takes the locale's data.
+func (s site) write(name string, want any, args ...any) {
+	s.localeExport.write(name, s.data, want, args...)
+}
+
+func (x *localeExport) formats() {
+	for _, locale := range x.data["full"].Locales() {
+		s := x.at("full", locale)
+		s.numbers(false)
+		s.plurals(false)
+		s.monies(false)
+		s.lists(false)
+		s.lengths(false)
+	}
+	for _, data := range []string{"full", "source", "web source", "formats", "browser", "empty"} {
+		for _, locale := range broadLocales {
+			if data != "full" && x.rnd.Intn(4) > 0 {
+				continue
+			}
+			s := x.at(data, locale)
+			s.numbers(true)
+			s.plurals(true)
+			s.monies(true)
+			s.lists(true)
+			s.lengths(true)
+		}
+	}
+}
+
+// answer is what f answers, or the text of the fault it ends in.
+func answer(f func() string) (out any) {
+	defer func() {
+		if r := recover(); r != nil {
+			var fault *rt.Error
+			if err, ok := r.(error); !ok || !errors.As(err, &fault) {
+				panic(r)
+			}
+			out = []string{"", fault.Msg}
+		}
+	}()
+	return []string{f()}
+}
+
+// numberRead is the answer of a function that reads a number: its value, or
+// the error's fields.
+func numberRead[T any](r rt.Result[T, rt.NumberParseError]) any {
+	if r.Tag == rt.TagOk {
+		return []any{encoded(r.Ok)}
+	}
+	e := r.Err
+	return []any{int64(e.Tag), e.At, []byte(e.Text), e.Max, []byte(e.Expected), []byte(e.Found)}
+}
+
+func bigInt(text string) rt.Int {
+	n, ok := rt.ParseIntValue(text)
+	if !ok {
+		panic("not an Int: " + text)
+	}
+	return rt.IntOf(n)
+}
+
+// randomInt is an Int of up to 40 digits, most often a short one.
+func (x *localeExport) randomInt() rt.Int {
+	n := new(big.Int).Rand(x.rnd, new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(1+x.rnd.Intn(1+x.rnd.Intn(40)))), nil))
+	if x.rnd.Intn(2) == 0 {
+		n.Neg(n)
+	}
+	return bigInt(n.String())
+}
+
+// randomFloat is a Float of any size, one with few digits, or one whose
+// digits end in the 5 that rounding turns on.
+func (x *localeExport) randomFloat() float64 {
+	switch x.rnd.Intn(4) {
+	case 0:
+		if f := math.Float64frombits(x.rnd.Uint64()); math.Abs(f) < 1e30 {
+			return f
+		}
+		return x.rnd.NormFloat64() * 1e22
+	case 1:
+		return x.rnd.NormFloat64() * math.Pow10(x.rnd.Intn(12)-4)
+	}
+	return float64(x.rnd.Intn(4_000_000)-2_000_000) / pick(x, []float64{1, 8, 10, 16, 100, 1000, 200, 2000})
+}
+
+// randomDecimal is a Decimal's text.
+func (x *localeExport) randomDecimal() string {
+	text := x.randomInt().String()
+	if scale := x.rnd.Intn(8); scale > 0 {
+		text += "." + fmt.Sprintf("%0*d", scale, x.rnd.Intn(int(math.Pow10(scale))))
+	}
+	return text
+}
+
+// garbled is text with a character or two changed for one a number has.
+func (x *localeExport) garbled(text string) string {
+	rs := []rune(text)
+	for range 1 + x.rnd.Intn(2) {
+		c := pick(x, []rune(" -+()%.,'’\u00a0\u202f٫٬\u200e\u200f\u061c−0123٣४€$x∞\t\u0301"))
+		at := x.rnd.Intn(len(rs) + 1)
+		switch {
+		case at == len(rs) || x.rnd.Intn(2) == 0:
+			rs = append(rs[:at], append([]rune{c}, rs[at:]...)...)
+		case x.rnd.Intn(2) == 0:
+			rs[at] = c
+		default:
+			rs = append(rs[:at], rs[at+1:]...)
+		}
+	}
+	return string(rs)
+}
+
+// numberTexts are texts read in each broad locale beside the ones the
+// functions write.
+var numberTexts = []string{
+	"", " ", "\u200e", "-", "+", ".", ",", "%", "()", "(", "(1)", "( 1 )", "((1))", "1", "-1", "+1", "1-", "--1", "- 1", "−1", "\u200e-1", "\u200f1", "1 2", "1x", "x1", "0", "00", "-0", "007",
+	"1234", "1,234", "1.234", "1 234", "1’234", "12,34", "1,23,456", "1,234,567", "1.234.567", "1,,234", ",123", "123,", "1,234.5", "1.234,5", "1.5", "1,5", ".5", ",5", "5.", "5,", "1.2.3", "1,2,3", "1.5,000",
+	"NaN", "-NaN", "∞", "-∞", "∞1", "1∞", "Infinity", "1e5", "12%", "%12", "12 %", "% 12", "-12%", "-%12", "12-%", "%", "(12%)", "12%%", "0.5%", "12.5%", "100\u00a0%", "٪12", "12٪",
+	"١٢٣", "१२३", "1२3", "٣٫٥", "١٬٢٣٤", "一二三", "é", "1\u0301", "e\u0301", "👩‍💻", "1👩‍💻", "a\r\nb", "1\r\n",
+	strings.Repeat("9", 60), "0." + strings.Repeat("0", 330) + "1", strings.Repeat("9", 310), "1" + strings.Repeat("0", 308),
+}
+
+func (s site) numbers(broad bool) {
+	small := rt.SmallInt
+	ints := []rt.Int{small(0), small(-1234), small(1234567)}
+	floats := []float64{1234.5, -0.125}
+	percents := []float64{0.125, -12}
+	decimals := []string{"-12345.60"}
+	if broad {
+		ints = append(ints, small(1), small(-7), small(12), small(123), small(9999), small(12345), small(-99999), small(100000), small(math.MinInt64), bigInt("123456789012345678901234567890"))
+		floats = append(floats, 0, math.Copysign(0, -1), 0.5, 1.5, 2.5, -2.5, 0.05, 0.25, 0.35, 999.9995, 9.5, 99.95, 1e-7, 123456789.987654321, 1e21, 5e-324, math.MaxFloat64, math.NaN(), math.Inf(1), math.Inf(-1), -0.0004, 1191657247416228.25)
+		percents = append(percents, 0, 0.005, 0.015, 0.0005, 1, 12.34567, 1e20, math.NaN(), math.Inf(-1), -1e-9)
+		decimals = append(decimals, "0", "0.00", "-0.5", "1234.5", "1234567.891", "0.000000000000000000001", "99999999999999999999999.99")
+		for range 6 {
+			ints = append(ints, s.randomInt())
+			floats = append(floats, s.randomFloat(), s.randomFloat())
+			percents = append(percents, s.randomFloat())
+			decimals = append(decimals, s.randomDecimal())
+		}
+	}
+	// The texts written are read back, whole and garbled.
+	written := map[string]bool{}
+	keep := func(out any) any {
+		if texts := out.([]string); len(texts) == 1 && (broad || len(written) < 3 || strings.Contains(texts[0], "%")) {
+			written[texts[0]] = true
+			s.numberReads(texts[0])
+			if broad {
+				s.numberReads(s.garbled(texts[0]))
+			}
+		}
+		return out
+	}
+	for i, n := range ints {
+		grouping := !broad || i%4 > 0
+		least := small(0)
+		if broad {
+			least = pick(s.localeExport, []rt.Int{small(0), small(1), small(3), small(6), small(12), small(-4)})
+		}
+		want := answer(func() string { return stdformat.HostFormatInt(s.fr, s.locale, n, grouping, least) })
+		s.write("int.int_format", keep(want), s.locale, n, grouping, least)
+	}
+	bounds := [][2]rt.Int{{small(0), small(2)}, {small(0), small(0)}, {small(2), small(2)}, {small(0), small(3)}, {small(1), small(1)}, {small(3), small(8)}, {small(0), small(20)}, {small(5), small(5)}, {small(0), small(1)}}
+	for i, f := range floats {
+		for j, b := range bounds {
+			if !broad && j > 0 || broad && j > 1 && s.rnd.Intn(3) > 0 {
+				continue
+			}
+			grouping := !broad || (i+j)%4 > 0
+			want := answer(func() string { return stdformat.HostFormatFloat(s.fr, s.locale, f, b[0], b[1], grouping) })
+			s.write("float.float_format", keep(want), s.locale, f, b[0], b[1], grouping)
+		}
+	}
+	for i, f := range percents {
+		most := bounds[i%len(bounds)][1]
+		want := answer(func() string { return stdformat.HostFormatFloatPercent(s.fr, s.locale, f, most) })
+		s.write("float.float_format_percent", keep(want), s.locale, f, most)
+	}
+	for i, d := range decimals {
+		b, grouping := bounds[i%len(bounds)], i%4 < 3
+		want := answer(func() string { return stdformat.HostFormatDecimal(s.fr, s.locale, d, b[0], b[1], grouping) })
+		s.write("decimal.decimal_format", keep(want), s.locale, d, b[0], b[1], grouping)
+		want = answer(func() string { return stdformat.HostFormatDecimalPercent(s.fr, s.locale, d, b[0], b[1]) })
+		s.write("decimal.decimal_format_percent", keep(want), s.locale, d, b[0], b[1])
+	}
+	if !broad {
+		return
+	}
+	for range 12 {
+		s.numberReads(pick(s.localeExport, numberTexts))
+	}
+	if s.data != "full" {
+		return
+	}
+	for _, text := range numberTexts {
+		s.numberReads(text)
+	}
+	if s.locale != "en" {
+		return
+	}
+	// The digits a function refuses.
+	huge := bigInt("1" + strings.Repeat("0", 30))
+	negative := bigInt("-1" + strings.Repeat("0", 30))
+	for _, least := range []rt.Int{huge, negative} {
+		want := answer(func() string { return stdformat.HostFormatInt(s.fr, s.locale, small(1), true, least) })
+		s.write("int.int_format", want, s.locale, small(1), true, least)
+	}
+	for _, b := range [][2]rt.Int{{small(2), small(1)}, {small(-1), small(2)}, {negative, huge}, {huge, small(2)}, {small(0), small(-1)}} {
+		s.write("float.float_format", answer(func() string { return stdformat.HostFormatFloat(s.fr, s.locale, 1, b[0], b[1], true) }), s.locale, 1.0, b[0], b[1], true)
+		s.write("decimal.decimal_format", answer(func() string { return stdformat.HostFormatDecimal(s.fr, s.locale, "1", b[0], b[1], true) }), s.locale, "1", b[0], b[1], true)
+		s.write("decimal.decimal_format_percent", answer(func() string { return stdformat.HostFormatDecimalPercent(s.fr, s.locale, "1", b[0], b[1]) }), s.locale, "1", b[0], b[1])
+	}
+	s.write("float.float_format_percent", answer(func() string { return stdformat.HostFormatFloatPercent(s.fr, s.locale, 1, small(-1)) }), s.locale, 1.0, small(-1))
+}
+
+// numberReads reads a text by one or two of the functions that read numbers.
+func (s site) numberReads(text string) {
+	lenient := s.rnd.Intn(2) == 0
+	reads := []func(){
+		func() {
+			s.write("int.int_parse_in", numberRead(stdformat.HostParseInt(s.fr, text, s.locale, lenient)), text, s.locale, lenient)
+		},
+		func() {
+			s.write("float.float_parse_in", numberRead(stdformat.HostParseFloat(s.fr, text, s.locale, lenient)), text, s.locale, lenient)
+		},
+		func() {
+			s.write("decimal.decimal_parse_in", numberRead(stdformat.HostParseDecimal(s.fr, text, s.locale, lenient)), text, s.locale, lenient)
+		},
+		func() {
+			s.write("float.float_parse_percent_in", numberRead(stdformat.HostParseFloatPercent(s.fr, text, s.locale, lenient)), text, s.locale, lenient)
+		},
+		func() {
+			s.write("decimal.decimal_parse_percent_in", numberRead(stdformat.HostParseDecimalPercent(s.fr, text, s.locale, lenient)), text, s.locale, lenient)
+		},
+	}
+	if strings.ContainsAny(text, "%٪") {
+		pick(s.localeExport, reads[3:])()
+	}
+	pick(s.localeExport, reads[:3])()
+}
+
+func (s site) plurals(broad bool) {
+	s.write("plural.plural_cardinal_tags", stdplural.HostCardinalTags(s.fr, s.locale), s.locale)
+	s.write("plural.plural_ordinal_tags", stdplural.HostOrdinalTags(s.fr, s.locale), s.locale)
+	cardinals := strings.Fields("0 1 2 3 5 11 21 1.0 0.5 1000000")
+	ordinals := strings.Fields("1 2 3 4 11 21")
+	if broad {
+		cardinals = append(cardinals, strings.Fields("-1 4 6 7 8 9 10 12 13 14 19 20 22 25 40 60 80 100 101 102 103 111 121 1000 1000000.0 1.1 1.2 1.5 1.10 2.0 2.4 0.0 0.1 0.21 10.0 10.1 3.4 "+
+			"123456789012345678901234567890 123456789012345678901234567891 100000000000000000000000000 0.00000000000000000000001 x")...)
+		for range 10 {
+			cardinals = append(cardinals, s.randomDecimal())
+		}
+		ordinals = append(ordinals, strings.Fields("0 5 6 7 8 9 10 12 13 14 22 23 40 80 93 100 101 111 800 1000 -3 123456789012345678901234567893")...)
+	}
+	for _, text := range cardinals {
+		s.write("plural.plural_cardinal_tag", stdplural.HostCardinalTag(s.fr, s.locale, text), s.locale, text)
+	}
+	for _, text := range ordinals {
+		n := bigInt(text)
+		s.write("plural.plural_ordinal_tag", stdplural.HostOrdinalTag(s.fr, s.locale, n), s.locale, n)
+	}
+}
+
+func (s site) monies(broad bool) {
+	type currency struct {
+		code   string
+		digits int64
+		iso    bool
+	}
+	currencies := []currency{{"EUR", 2, true}, {"USD", 2, true}, {"JPY", 0, true}, {"BTC", 8, false}}
+	amounts := []string{"1234.5", "-1"}
+	if broad {
+		currencies = append(currencies, currency{"GBP", 2, true}, currency{"BHD", 3, true}, currency{"INR", 2, true}, currency{"CHF", 2, true}, currency{"PLN", 2, true},
+			currency{"PTS", 0, false}, currency{"ZZZ", 2, true}, currency{"EUR", 2, false})
+		amounts = append(amounts, "0", "1", "-0.00", "1.00", "2", "5", "-1234567.891", s.randomDecimal(), s.randomDecimal())
+	}
+	read := func(text string, c currency) {
+		lenient, digits := s.rnd.Intn(2) == 0, rt.SmallInt(c.digits)
+		want := numberRead(stdformat.HostParseMoney(s.fr, text, s.locale, c.code, digits, c.iso, lenient))
+		s.write("money/format.money_parse_raw", want, text, s.locale, c.code, digits, c.iso, lenient)
+	}
+	for i, c := range currencies {
+		for j, amount := range amounts {
+			if !broad && (i+j)%2 == 0 || broad && s.rnd.Intn(3) > 0 {
+				continue
+			}
+			display, accounting, digits := int64(s.rnd.Intn(4)), s.rnd.Intn(2) == 0, rt.SmallInt(c.digits)
+			text := stdformat.HostFormatMoney(s.fr, s.locale, amount, c.code, digits, c.iso, display, accounting)
+			s.write("money/format.money_format_raw", text, s.locale, amount, c.code, digits, c.iso, display, accounting)
+			read(text, c)
+			if broad {
+				read(s.garbled(text), c)
+				read(text, pick(s.localeExport, currencies))
+			}
+		}
+	}
+	if broad {
+		for _, text := range []string{"", "€", "1", "€1", "1€", "1 €", "€ 1", "EUR 1", "1 EUR", "1EUR", "EUR1", "-€1", "€-1", "(€1)", "$1", "1 zł", "1 euros", "\u200e€1", "\u200e€\u200e1", "1.234", "1.23456", "1 € 2", "€1€", "NaN", "∞", "€∞", "e1", " 1 € ", "USD"} {
+			read(text, currencies[0])
+		}
+	}
+}
+
+func (s site) lists(broad bool) {
+	items := []string{"a", "{0}", "", "{1} é", "z"}
+	for style := int64(1); style <= 3; style++ {
+		for width := int64(1); width <= 3; width++ {
+			for n := range 6 {
+				if !broad && n != 2+int(style+width)%3 || n > len(items) {
+					continue
+				}
+				s.write("strings.join_list_raw", stdformat.HostJoinList(s.fr, s.locale, items[:n], style, width), s.locale, items[:n], style, width)
+			}
+		}
+	}
+	if broad {
+		s.write("strings.join_list_raw", stdformat.HostJoinList(s.fr, s.locale, items[:3], 0, 9), s.locale, items[:3], 0, 9)
+	}
+}
+
+// lengths writes the cases of times from now and of durations.
+func (s site) lengths(broad bool) {
+	small := rt.SmallInt
+	for unit := int64(0); unit < 8; unit++ {
+		counts := []rt.Int{small(int64(s.rnd.Intn(7) - 3))}
+		if broad {
+			counts = append(counts, small(-2), small(-1), small(0), small(1), small(2), small(5), small(-21), small(12345), s.randomInt())
+		}
+		for i, n := range counts {
+			numeric := s.rnd.Intn(2) == 0
+			if broad && i > 0 && i < 6 {
+				numeric = i%2 == int(unit)%2
+			}
+			s.write("calendar.relative_format_raw", stdformat.HostFormatRelative(s.fr, s.locale, n, unit, numeric), s.locale, n, unit, numeric)
+		}
+	}
+	nanos := []string{"5400000000000", "-1001001001"}
+	if broad {
+		nanos = append(nanos, "0", "1", "-1", "999", "1000", "60000000000", "3600000000000", "86399999999999", "7384005006007", "-7384005006007", "2000002", "123456789012345678901234567890", "11111111111111111111111")
+	}
+	for i, text := range nanos {
+		n, width := bigInt(text), int64(1+i%3)
+		if broad {
+			width = int64(s.rnd.Intn(5))
+		}
+		s.write("duration.duration_format_raw", stdformat.HostFormatDuration(s.fr, s.locale, n, width), s.locale, n, width)
+	}
+}

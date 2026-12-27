@@ -6,3 +6,6 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+nomi-num = { path = "../nomi-num" }
+nomi-text = { path = "../nomi-text" }
+nomi-zones = { path = "../nomi-zones" }
