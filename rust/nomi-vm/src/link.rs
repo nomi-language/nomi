@@ -144,10 +144,10 @@ fn link(
         | Instr::Iter(_)
         | Instr::CtlRead(_)
         | Instr::Todo(_)
+        | Instr::Assert(_)
+        | Instr::Record(_)
+        | Instr::Subtests(_)
         | Instr::Unreachable(_) => Link::Plain,
-        Instr::Assert(_) | Instr::Record(_) | Instr::Subtests(_) => {
-            return Err(Halt::unsupported(format!("instr {}", instr.kind())));
-        }
     })
 }
 

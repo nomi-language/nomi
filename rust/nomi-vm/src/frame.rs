@@ -10,6 +10,7 @@
 use nomi_image::{FuncId, Pos, Temp};
 use nomi_rt::{Fault, Halt, List, Value, Vector};
 
+use crate::assertion::{Trace, Verdict};
 use crate::intrinsics::Intrinsic;
 use crate::link::Code;
 use crate::native::Native;
@@ -73,6 +74,8 @@ pub(crate) struct Activation {
     /// The call is over but for what it deferred. Its context says how it
     /// ends.
     pub(crate) leaving: bool,
+    /// It is a test's body, or a row's of a `subtests` statement.
+    pub(crate) test: bool,
     /// Where its cells start.
     base: usize,
     /// How many it has.
@@ -88,6 +91,8 @@ pub(crate) struct Context {
     pub(crate) cleaning: i32,
     /// How a call that is leaving ends.
     pub(crate) end: End,
+    /// What was observed for the next assertion's report.
+    pub(crate) trace: Trace,
 }
 
 /// How a call ends.
@@ -96,6 +101,8 @@ pub(crate) enum End {
     Fault(Fault),
     /// Another call takes its place.
     Tail(Callee, Vec<Value>),
+    /// A test's body does not get to its end.
+    Verdict(Verdict),
 }
 
 /// A call whose operands are read.
@@ -219,6 +226,7 @@ impl Stack {
             depth,
             entry_line,
             leaving: false,
+            test: false,
             base: self.top.cells.len(),
             temps: code.temps.len(),
         };
@@ -229,6 +237,7 @@ impl Stack {
             deferred: Vec::new(),
             cleaning: 0,
             end: End::Return(Value::Unit),
+            trace: Trace::default(),
         });
         for (&param, arg) in code.params.iter().zip(args) {
             self.write(&at, param, arg)?;

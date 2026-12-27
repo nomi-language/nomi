@@ -74,9 +74,12 @@
 //! one of them.
 
 mod arith;
+mod assertion;
+mod capture;
 mod collections;
 mod compare;
 mod control;
+mod failure;
 mod frame;
 mod function;
 mod intrinsics;
@@ -98,6 +101,8 @@ mod render;
 mod run;
 mod scope;
 mod sort;
+mod subtests;
+mod suite;
 mod tail;
 mod terminal;
 #[cfg(test)]
@@ -108,3 +113,4 @@ pub use output::Output;
 pub use program::Program;
 pub use record::Record;
 pub use run::{run, Outcome, Run};
+pub use suite::{run_tests, Unit};

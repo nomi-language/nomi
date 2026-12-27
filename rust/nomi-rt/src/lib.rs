@@ -64,7 +64,9 @@ pub use map::Map;
 pub use nomi_text::grapheme::graphemes;
 pub use nomi_text::hash::HashKey;
 pub use order::{order, rank};
-pub use prelude::{members, tuple, Prelude, OPTION, ORDERING, RANGE, RESULT, SET, STARTUP};
+pub use prelude::{
+    members, tuple, Prelude, Reported, OPTION, ORDERING, RANGE, RESULT, SCOPE, SET, STARTUP,
+};
 pub use render::{Leaves, Part, RenderHooks, Rendering, BYTES};
 pub use seq::{Seq, SeqKind};
 pub use value::{Body, Bytes, Function, Record, Signal, Str, Value};

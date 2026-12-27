@@ -1,13 +1,14 @@
 //! What each terminal makes of the elements a run gives it (rt/seqterm.go).
 
 use nomi_image::IterOp;
-use nomi_rt::{hash_key, Find, Halt, List, Map, Prelude, RecordKind, Step, Value};
+use nomi_rt::{hash_key, Fault, Find, Halt, List, Map, RecordKind, Step, Value};
 
 use crate::control::Outcome;
 use crate::function;
 use crate::native::Cx;
 use crate::scope::Callee;
 use crate::sort::{Order, Sorting};
+use crate::subtests::Table;
 
 /// What a terminal comes to with one element.
 pub(crate) enum Took {
@@ -63,6 +64,8 @@ pub(crate) enum Terminal {
         outs: Vec<Value>,
     },
     Keyed(Keyed),
+    /// A `subtests` statement's rows.
+    Table(Box<Table>),
 }
 
 /// What [`Terminal::Collect`] makes of the elements.
@@ -226,14 +229,17 @@ impl Terminal {
                 function, state, ..
             } => return call(function, vec![state.clone(), item]),
             Terminal::Keyed(keyed) => return keyed.item(cx, item),
+            Terminal::Table(table) => return table.item(cx, item),
         }
         Ok(Took::More)
     }
 
     /// Goes on with what the function it asked for answered.
     pub(crate) fn answer(&mut self, cx: &mut Cx<'_>, answer: Value) -> Result<Took, Halt> {
-        if let Terminal::Keyed(keyed) = self {
-            return keyed.answer(cx, answer);
+        match self {
+            Terminal::Keyed(keyed) => return keyed.answer(cx, answer),
+            Terminal::Table(table) => return table.answer(cx, answer),
+            _ => {}
         }
         let outcome = Outcome::of(answer);
         let mut enough = outcome.stop;
@@ -280,9 +286,19 @@ impl Terminal {
         })
     }
 
+    /// Goes on after a fault, which a terminal that does not take it answers
+    /// with.
+    pub(crate) fn fail(&mut self, cx: &mut Cx<'_>, fault: Fault) -> Result<Took, Halt> {
+        match self {
+            Terminal::Table(table) => table.fail(cx, fault),
+            _ => Err(Halt::Fault(fault)),
+        }
+    }
+
     /// Its answer. `end` is how the run ended, or `None` when the terminal
     /// had enough.
-    pub(crate) fn over(self, prelude: &Prelude, end: Option<bool>) -> Result<Made, Halt> {
+    pub(crate) fn over(self, cx: &mut Cx<'_>, end: Option<bool>) -> Result<Made, Halt> {
+        let prelude = &cx.program.prelude;
         Ok(Made::Value(match self {
             Terminal::Collect(items, into) => match into {
                 Into::List => list(items),
@@ -315,6 +331,10 @@ impl Terminal {
             }
             Terminal::Reduce { state, .. } => state,
             Terminal::MapReduce { state, outs, .. } => nomi_rt::tuple(vec![state, list(outs)]),
+            Terminal::Table(table) => {
+                table.over(cx);
+                Value::Unit
+            }
             Terminal::Keyed(keyed) => match keyed.makes {
                 Makes::Set => prelude.set(keyed.into),
                 Makes::Map => Value::Map(keyed.into),

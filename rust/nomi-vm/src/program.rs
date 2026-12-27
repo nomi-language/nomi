@@ -5,12 +5,13 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 
 use nomi_image::{
-    DisplayImpl, Func, FuncId, Image, List, Module, ModuleId, StrId, SymbolId, ValKind, ValType,
-    ValTypeId,
+    DisplayImpl, Func, FuncId, Image, List, Module, ModuleId, StrId, SymbolId, TestCase, ValKind,
+    ValType, ValTypeId,
 };
 use nomi_rt::{Halt, Prelude, Record, RecordKind, Shared, Str, TypeDesc, Value};
 
 use crate::link::Code;
+use crate::render::Parts;
 use crate::types::Types;
 
 /// Which function a type's impl of one interface is, by the type's run-time
@@ -42,6 +43,10 @@ pub struct Program {
     dispatch: HashMap<SymbolId, Impls>,
     /// Each type's Display.
     pub(crate) displays: Impls,
+    /// The hand-written `impl Debug`s, for a row of a failed test's report.
+    pub(crate) row_debugs: Impls,
+    /// How such a row renders.
+    pub(crate) rows: Shared<Parts>,
     /// The hand-written `impl Equatable`s.
     pub(crate) equates: Impls,
     /// The hand-written `impl Hashable`s.
@@ -81,6 +86,8 @@ impl Program {
             initializers: Vec::new(),
             dispatch: HashMap::new(),
             displays: HashMap::new(),
+            row_debugs: HashMap::new(),
+            rows: Shared::new(Parts::rows()),
             equates: HashMap::new(),
             hashes: HashMap::new(),
             boot: None,
@@ -132,6 +139,8 @@ impl Program {
         }
         let displays = self.by_type(&module.displays);
         self.displays.extend(displays);
+        let row_debugs = self.by_type(&module.row_debugs);
+        self.row_debugs.extend(row_debugs);
         let equates = self.by_type(&module.equates);
         self.equates.extend(equates);
         let hashes = self.by_type(&module.hashes);
@@ -182,6 +191,11 @@ impl Program {
 
     fn entry(&self) -> Option<&Module> {
         self.image.entry.map(|id| &self.image[id])
+    }
+
+    /// The entry module's tests.
+    pub(crate) fn tests(&self) -> &[TestCase] {
+        self.entry().map_or(&[], |m| &m.tests)
     }
 
     /// The entry module's `main`.
