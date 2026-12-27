@@ -189,7 +189,7 @@ impl Known {
     fn ask_count(&mut self, seq: &Seq) -> Result<(), Halt> {
         let first = seq.operands.first().cloned().unwrap_or_default();
         let int = |n: usize| Value::Int((n as i64).into());
-        self.answer = match (seq.kind, &seq.operands[1..]) {
+        self.answer = match (seq.kind, seq.operands.get(1..).unwrap_or_default()) {
             (SeqKind::Elements | SeqKind::Entries | SeqKind::Members, _) => {
                 crate::iter::length(&first).map(int)
             }

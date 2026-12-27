@@ -241,12 +241,17 @@ impl Stack {
         self.top.frames.push(Frame::Native(op));
     }
 
-    /// Ends the innermost frame, and with the last of a walk's the walk.
-    pub(crate) fn pop(&mut self) {
+    /// Takes the innermost frame away for another call to stand in its place.
+    pub(crate) fn vacate(&mut self) {
         if let Some(Frame::Nomi(at)) = self.top.frames.pop() {
             self.top.cells.truncate(at.base);
             self.top.contexts.pop();
         }
+    }
+
+    /// Ends the innermost frame, and with the last of a walk's the walk.
+    pub(crate) fn pop(&mut self) {
+        self.vacate();
         if self.top.frames.is_empty() {
             if let Some(below) = self.below.pop() {
                 self.top = below;

@@ -353,7 +353,7 @@ impl<'p> Machine<'p> {
             }
         };
         let within = Within::Scope(self.scope().of_call(callee.within));
-        self.stack.pop();
+        self.stack.vacate();
         self.activate(func, within, args, at.depth, entry_line)
     }
 
