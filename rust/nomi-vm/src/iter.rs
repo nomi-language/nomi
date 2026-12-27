@@ -347,3 +347,6 @@ impl Native for Drive {
         self.run.paused()
     }
 }
+
+#[cfg(test)]
+mod tests;

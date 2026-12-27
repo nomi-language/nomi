@@ -304,6 +304,25 @@ mod tests {
     }
 
     #[test]
+    fn a_replaced_app_field_lasts_until_the_saved_ones_are_restored() {
+        let program = booted(false, |f| {
+            let show = |f: &mut Body<'_>| {
+                let name = f.app_field("$name");
+                f.intrinsic("io.print", &[name]);
+            };
+            let saved = f.saved();
+            let name = f.text("replaced");
+            f.replace("$name", name);
+            show(f);
+            f.restore(saved);
+            show(f);
+            f.unit();
+        });
+        let out = outcome(&program).1;
+        assert_eq!(out, "replaced\napp\nsecond\nfirst\n");
+    }
+
+    #[test]
     fn a_boot_that_fails_ends_the_program_before_main() {
         let mut b = Build::new();
         let [boot, main] = ["boot", "main"].map(|n| b.symbol(n));

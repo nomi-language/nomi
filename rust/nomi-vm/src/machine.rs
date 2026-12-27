@@ -731,7 +731,7 @@ fn position(instr: &Instr) -> Pos {
 
 #[cfg(test)]
 mod tests {
-    use nomi_image::{ArithOp, ValShape};
+    use nomi_image::{ArithOp, IterDomain, IterOp, ProjKind, ValShape};
 
     use super::*;
     use crate::testing::Build;
@@ -999,6 +999,61 @@ mod tests {
         assert_eq!(
             answer(&b.program(), start),
             Ok(format!("{:?}", Value::Unit))
+        );
+    }
+
+    /// A user's walk and a count from 0, zipped, mapped and filtered, a
+    /// million elements of each.
+    #[test]
+    fn a_long_iteration_stands_on_a_fixed_number_of_frames() {
+        const ELEMENTS: i64 = 1_000_000;
+        let mut b = Build::new();
+        let [source, each, go, same, start] =
+            ["m.Source", "each", "go", "same", "start"].map(|n| b.symbol(n));
+        b.func(go, 2, false, |f| {
+            let on = f.indirect(Temp(2), &[Temp(1)]);
+            let stopped = f.branch(on);
+            let one = f.int(1);
+            let next = f.arith(ArithOp::Add, Temp(1), one);
+            f.tail(go, &[next, Temp(2)]);
+            f.otherwise(stopped);
+            f.ret(on);
+        });
+        b.func(each, 2, false, |f| {
+            let zero = f.int(0);
+            f.tail(go, &[zero, Temp(2)]);
+        });
+        b.func(same, 1, false, |f| {
+            let [a, b] = [0, 1].map(|at| f.proj(ProjKind::Slot, Temp(1), "", at));
+            let same = f.equal(ValShape::Int, a, b);
+            f.ret(same);
+        });
+        let start = b.func(start, 0, false, |f| {
+            let source = f.structure(source, &[], &[]);
+            let [each, same] = [each, same].map(|s| f.function(s, false, &[]));
+            let left = f.iter(IterOp::View, IterDomain::UserImpl, &[source, each]);
+            let (zero, many) = (f.int(0), f.int(ELEMENTS));
+            let right = f.iter(IterOp::From, IterDomain::Nothing, &[zero]);
+            let zip = f.iter(IterOp::Zip, IterDomain::Seq, &[left, right]);
+            let some = f.iter(IterOp::Take, IterDomain::Seq, &[zip, many]);
+            let kept = f.iter(IterOp::Filter, IterDomain::Seq, &[some, same]);
+            let count = f.iter(IterOp::Count, IterDomain::Seq, &[kept]);
+            f.ret(count);
+        });
+        let program = b.program();
+        let mut machine = Machine::new(&program, u64::MAX);
+        let mut progress = machine.begin(Ready::Nomi(start.into(), Vec::new()));
+        let answer = loop {
+            match progress.unwrap() {
+                Some(answer) => break answer,
+                None => progress = machine.step(),
+            }
+            // `start`, the operation, and one call of the walk or `same`.
+            assert!(machine.stack.len() <= 3);
+        };
+        assert_eq!(
+            format!("{answer:?}"),
+            format!("{:?}", Value::Int(ELEMENTS.into()))
         );
     }
 }

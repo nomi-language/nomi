@@ -77,6 +77,18 @@ impl Build {
         SymbolId(symbols.len() as u32 - 1)
     }
 
+    /// A function of the impl of `interface` for `ty`.
+    pub(crate) fn method(&mut self, ty: &str, interface: &str, name: &str) -> SymbolId {
+        let imp = ImplFunc {
+            ty: self.str(ty),
+            interface: self.str(interface),
+            func: self.str(name),
+        };
+        let sym = self.symbol(name);
+        self.image.symbols[sym.0 as usize].imp = Some(imp);
+        sym
+    }
+
     /// Defines the function `sym` names. Its parameters are the first
     /// temporaries, and it stands in the standard library when `stdlib` is
     /// set.
@@ -309,12 +321,24 @@ impl Body<'_> {
         })
     }
 
+    pub(crate) fn bool(&mut self, value: bool) -> Temp {
+        self.constant(ConstKind::Bool, value.into(), StrId(0))
+    }
+
     pub(crate) fn equal(&mut self, shape: ValShape, lhs: Temp, rhs: Temp) -> Temp {
+        self.compare(CompareOp::Eq, shape, lhs, rhs)
+    }
+
+    pub(crate) fn less(&mut self, lhs: Temp, rhs: Temp) -> Temp {
+        self.compare(CompareOp::Lt, ValShape::Int, lhs, rhs)
+    }
+
+    fn compare(&mut self, op: CompareOp, shape: ValShape, lhs: Temp, rhs: Temp) -> Temp {
         self.emit(|pos, dst| {
             Instr::Compare(Compare {
                 pos,
                 dst,
-                op: CompareOp::Eq,
+                op,
                 shape,
                 lhs,
                 rhs,
@@ -391,6 +415,11 @@ impl Body<'_> {
         })
     }
 
+    /// The function `sym` as a value, which a later one may define.
+    pub(crate) fn named(&mut self, sym: SymbolId) -> Temp {
+        self.reference(RefKind::Func, sym, false)
+    }
+
     /// The function `sym` as a value that keeps the app fields.
     pub(crate) fn keeping(&mut self, sym: SymbolId) -> Temp {
         self.reference(RefKind::Func, sym, true)
@@ -401,17 +430,65 @@ impl Body<'_> {
         self.reference(RefKind::AppField, sym, false)
     }
 
+    /// The app fields in force, for [`Body::restore`].
+    pub(crate) fn saved(&mut self) -> Temp {
+        self.reference(RefKind::Scope, SymbolId(0), false)
+    }
+
+    pub(crate) fn restore(&mut self, src: Temp) {
+        self.store(StoreKind::Scope, SymbolId(0), src);
+    }
+
     /// Replaces an app field for the rest of the function.
     pub(crate) fn replace(&mut self, name: &str, src: Temp) {
         let sym = self.build.symbol(name);
+        self.store(StoreKind::AppField, sym, src);
+    }
+
+    fn store(&mut self, kind: StoreKind, sym: SymbolId, src: Temp) {
         self.emit(|pos, _| {
             Instr::Store(Store {
                 pos,
-                kind: StoreKind::AppField,
+                kind,
                 sym,
                 src,
             })
         });
+    }
+
+    pub(crate) fn iter(&mut self, op: IterOp, over: IterDomain, args: &[Temp]) -> Temp {
+        self.iteration(op, over, false, args)
+    }
+
+    /// An operation over a sequence whose function can answer with a
+    /// control signal.
+    pub(crate) fn signaled(&mut self, op: IterOp, args: &[Temp]) -> Temp {
+        self.iteration(op, IterDomain::Seq, true, args)
+    }
+
+    fn iteration(&mut self, op: IterOp, over: IterDomain, sig: bool, args: &[Temp]) -> Temp {
+        self.emit(|pos, dst| {
+            Instr::Iter(Iter {
+                pos,
+                dst,
+                op,
+                over,
+                sig,
+                args: args.to_vec().into(),
+            })
+        })
+    }
+
+    /// One part of a callback's answer.
+    pub(crate) fn part(&mut self, src: Temp, part: CtlPart) -> Temp {
+        self.emit(|pos, dst| {
+            Instr::CtlRead(CtlRead {
+                pos,
+                dst,
+                src,
+                part,
+            })
+        })
     }
 
     pub(crate) fn call(&mut self, callee: SymbolId, args: &[Temp]) -> Temp {
@@ -566,22 +643,23 @@ impl Body<'_> {
     }
 
     pub(crate) fn ret(&mut self, val: Temp) {
+        self.answer(Ctl::None, Some(val));
+    }
+
+    /// Returns a callback's answer: an element, or that there is none, or
+    /// no more.
+    pub(crate) fn answer(&mut self, ctl: Ctl, val: Option<Temp>) {
         self.end(Term::Return(Return {
             pos: self.pos(),
-            val,
-            has_val: true,
-            ctl: Ctl::None,
+            val: val.unwrap_or(Temp::NONE),
+            has_val: val.is_some(),
+            ctl,
         }));
     }
 
     /// Returns no value.
     pub(crate) fn unit(&mut self) {
-        self.end(Term::Return(Return {
-            pos: self.pos(),
-            val: Temp::NONE,
-            has_val: false,
-            ctl: Ctl::None,
-        }));
+        self.answer(Ctl::None, None);
     }
 
     /// Ends the block on a Bool. What follows is written where it is true,
