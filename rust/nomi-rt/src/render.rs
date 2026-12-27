@@ -1,8 +1,8 @@
 //! Rendering: `rt.shapeText`, the structural Display and Debug, as a
 //! resumable walk.
 //!
-//! A value reads as the literal that builds it. The two renderings are one
-//! walk with different leaves: a String raw or quoted, a Decimal `1.50` or
+//! A value reads as the literal that builds it. The renderings are one walk
+//! with different leaves: a String raw or quoted, a Decimal `1.50` or
 //! `1.50d`.
 
 use std::fmt::Write as _;
@@ -11,7 +11,7 @@ use nomi_num::float;
 use nomi_text::literal::string_literal;
 
 use crate::desc::{short_type_name, RecordKind, VariantDesc, VariantShape};
-use crate::{members, Elements, Halt, Map, Record, Step, Str, Value};
+use crate::{members, Elements, Function, Halt, Map, Record, Step, Str, Value};
 
 /// The name a Bytes value's impls are recorded under.
 pub const BYTES: &str = "bytes.Bytes";
@@ -20,6 +20,9 @@ pub const BYTES: &str = "bytes.Bytes";
 pub enum Leaves {
     Display,
     Debug,
+    /// A row of a failed test's report (`RowText` in rt/render.go): Debug's
+    /// leaves, with a struct's fields in the order of their names.
+    Row,
 }
 
 /// How a rendering descends from a value to one of its parts.
@@ -64,6 +67,11 @@ pub trait RenderHooks {
     /// The impl that renders `value` at `at`, or `None` when it renders by
     /// its shape. A box is asked about first, then what it holds.
     fn body(&self, value: &Value, at: &Self::At) -> Result<Option<Self::Body>, Halt>;
+
+    /// How a function reads.
+    fn function(&self, _: &Function) -> String {
+        "<function>".to_owned()
+    }
 }
 
 /// The impls of a program that wrote none.
@@ -184,7 +192,7 @@ impl<At: Clone> Rendering<At> {
             Value::Float(x) => write!(self.out, "{}", float::format_float(*x)),
             Value::Byte(b) => write!(self.out, "{b}"),
             Value::Bytes(octets) => write!(self.out, "{}", bytes_text(octets)),
-            Value::Function(_) => write!(self.out, "<function>"),
+            Value::Function(f) => write!(self.out, "{}", hooks.function(f)),
             Value::Signal(_) => write!(self.out, "<control>"),
             Value::Seq(seq) => match seq.source() {
                 Some(source) => {
@@ -197,11 +205,13 @@ impl<At: Clone> Rendering<At> {
             Value::Handle(name) => write!(self.out, "{}", short_type_name(name)),
             Value::Decimal(d) => match self.leaves {
                 Leaves::Display => write!(self.out, "{d}"),
-                Leaves::Debug => write!(self.out, "{}", d.inspect()),
+                Leaves::Debug | Leaves::Row => write!(self.out, "{}", d.inspect()),
             },
             Value::String(s) => match self.leaves {
                 Leaves::Display => write!(self.out, "{}", &**s),
-                Leaves::Debug => write!(self.out, "{}", string_literal(s.as_bytes())),
+                Leaves::Debug | Leaves::Row => {
+                    write!(self.out, "{}", string_literal(s.as_bytes()))
+                }
             },
             Value::List(xs) => {
                 self.out.push('[');
@@ -286,6 +296,12 @@ impl<At: Clone> Rendering<At> {
                 self.out.push_str(short_type_name(&v.name));
                 self.named(r, |name| part(Some(name)));
             }
+            // The variant that holds a struct of its own name reads as the
+            // struct.
+            (_, Some(payload)) if self.leaves == Leaves::Row && names(payload, &v.name) => {
+                self.pending
+                    .push(Pending::Value(payload.clone(), part(None)));
+            }
             (_, Some(payload)) => {
                 self.out.push_str(&v.name);
                 self.call(hooks, payload, v.spread, part(None));
@@ -324,8 +340,11 @@ impl<At: Clone> Rendering<At> {
     fn named(&mut self, r: &Record, at: impl Fn(&str) -> At) {
         self.out.push('{');
         self.pending.push(Pending::Text("}"));
-        let names = &r.layout().fields;
-        for (i, (name, field)) in names.iter().zip(r.fields()).enumerate().rev() {
+        let mut fields: Vec<(&Str, &Value)> = r.layout().fields.iter().zip(r.fields()).collect();
+        if self.leaves == Leaves::Row {
+            fields.sort_by_key(|(name, _)| *name);
+        }
+        for (i, (name, field)) in fields.into_iter().enumerate().rev() {
             self.pending.push(Pending::Value(field.clone(), at(name)));
             self.pending.push(Pending::Label(name.clone()));
             if i > 0 {
@@ -333,6 +352,12 @@ impl<At: Clone> Rendering<At> {
             }
         }
     }
+}
+
+/// Whether a value is a struct of the declared name of `variant`.
+fn names(value: &Value, variant: &str) -> bool {
+    let desc = value.as_record().map(|r| r.desc());
+    desc.is_some_and(|d| d.kind == RecordKind::Struct && *d.short == *short_type_name(variant))
 }
 
 /// `<<97, 98>>`
@@ -462,6 +487,27 @@ mod tests {
             assert_eq!(text(Leaves::Display, &value), display);
             assert_eq!(text(Leaves::Debug, &value), debug);
         }
+    }
+
+    #[test]
+    fn a_row_quotes_and_sorts_fields_by_name() {
+        let names = fields(&["b", "a"]);
+        let point = TypeDesc::structure("m.Point".into(), Str::default(), names.clone());
+        let point = record(point, vec![Value::string("x"), int(1)]);
+        assert_eq!(text(Leaves::Debug, &point), "Point{b: \"x\", a: 1}");
+        assert_eq!(text(Leaves::Row, &point), "Point{a: 1, b: \"x\"}");
+        let variants = vec![
+            VariantDesc::fields("m.Rect".into(), names),
+            VariantDesc::positional("Point".into(), false),
+        ];
+        let shape = TypeDesc::enumeration("m.Shape".into(), Str::default(), variants);
+        let shape = Shared::new(shape);
+        let variant = |tag, fields| Record::variant(shape.clone(), tag, fields).unwrap().into();
+        let rect: Value = variant(0, vec![int(2), int(1)]);
+        assert_eq!(text(Leaves::Row, &rect), "Rect{a: 1, b: 2}");
+        let held: Value = variant(1, vec![point]);
+        assert_eq!(text(Leaves::Row, &held), "Point{a: 1, b: \"x\"}");
+        assert_eq!(text(Leaves::Row, &variant(1, vec![int(1)])), "Point(1)");
     }
 
     #[test]

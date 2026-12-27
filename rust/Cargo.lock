@@ -158,6 +158,7 @@ dependencies = [
  "nomi-host",
  "nomi-image",
  "nomi-num",
+ "nomi-report",
  "nomi-rt",
 ]
 

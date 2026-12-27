@@ -1,4 +1,5 @@
-//! Runs every recorded program and holds the engine to the ones it passes.
+//! Runs every recorded program and test report, and holds the engine to the
+//! ones it passes.
 //!
 //! `NOMI_IMAGES` names the tree `TestIRImage_Export` wrote. `passing.txt`
 //! lists the records that pass, and `NOMI_PASSING_UPDATE=1` rewrites it.
@@ -8,8 +9,8 @@ use std::path::{Path, PathBuf};
 
 use nomi_vm::{Outcome, Record};
 
-/// More steps than any recorded program takes.
-const STEPS: u64 = 50_000_000;
+/// More steps than any record takes.
+const STEPS: u64 = 500_000_000;
 
 enum Verdict {
     Pass,
@@ -34,15 +35,16 @@ fn records() {
     if std::env::var_os("NOMI_HASH_SEED").is_none() {
         std::env::set_var("NOMI_HASH_SEED", "nomi-test");
     }
-    let records = programs(&root);
-    assert!(!records.is_empty(), "no program under {}", root.display());
+    let records = records_under(&root);
+    assert!(!records.is_empty(), "no record under {}", root.display());
 
-    let mut counts: BTreeMap<&str, Counts> = BTreeMap::new();
+    let mut counts: BTreeMap<(&str, &str), Counts> = BTreeMap::new();
     let mut reasons: BTreeMap<String, usize> = BTreeMap::new();
     let mut passing = BTreeSet::new();
     let mut wrong = Vec::new();
     for record in &records {
-        let counts = counts.entry(&record.population).or_default();
+        let counts = counts.entry((&record.kind, &record.population));
+        let counts = counts.or_default();
         match judge(record) {
             Verdict::Pass => {
                 counts.pass += 1;
@@ -59,10 +61,10 @@ fn records() {
         }
     }
 
-    for (population, c) in &counts {
+    for ((kind, population), c) in &counts {
         let (pass, unsupported) = (c.pass, c.unsupported);
         println!(
-            "{population}: {pass} pass, {unsupported} unsupported, {} wrong",
+            "{kind} {population}: {pass} pass, {unsupported} unsupported, {} wrong",
             c.wrong
         );
     }
@@ -93,16 +95,13 @@ fn records() {
     assert!(lost.is_empty(), "listed and not passing: {lost:#?}");
 }
 
-/// Every program record under `root`, by id.
-fn programs(root: &Path) -> Vec<Record> {
+/// Every record under `root`, by id.
+fn records_under(root: &Path) -> Vec<Record> {
     let mut records = Vec::new();
     let mut pending = vec![root.to_owned()];
     while let Some(dir) = pending.pop() {
         if dir.join("manifest.json").exists() {
-            let record = Record::read(&dir).unwrap();
-            if record.kind == "program" {
-                records.push(record);
-            }
+            records.push(Record::read(&dir).unwrap());
             continue;
         }
         for entry in std::fs::read_dir(&dir).unwrap() {
