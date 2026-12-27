@@ -273,6 +273,10 @@ NOMI_IMAGES=<that dir> cargo test --manifest-path rust/Cargo.toml -p nomi-image 
 nomi-image-dump -- <image>` prints an image's modules and how many of each
 instruction and terminator it holds.
 
+Where the Go engine or a Go library is wrong, the Rust code copies it so the
+outputs still match. `rust/go-defects.md` lists each such place with the right
+behavior; a port that copies a defect adds an entry.
+
 ### The interpreter
 
 `rust/nomi-vm` runs an image's functions over the values of `rust/nomi-rt`.
