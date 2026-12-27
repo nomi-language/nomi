@@ -162,6 +162,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "nomi-zones"
+version = "0.0.0"
+dependencies = [
+ "nomi-num",
+ "nomi-text",
+]
+
+[[package]]
 name = "num-bigint"
 version = "0.4.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
