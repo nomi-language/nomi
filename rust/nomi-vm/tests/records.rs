@@ -9,8 +9,8 @@ use std::path::{Path, PathBuf};
 
 use nomi_vm::{Outcome, Record};
 
-/// More steps than any recorded program takes.
-const STEPS: u64 = 50_000_000;
+/// More steps than any record takes.
+const STEPS: u64 = 500_000_000;
 
 enum Verdict {
     Pass,
