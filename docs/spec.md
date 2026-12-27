@@ -4805,7 +4805,7 @@ expression that builds the collection:
 
 ```nomi
 struct K
-    id: Int
+    id:   Int
     note: String
 end
 
