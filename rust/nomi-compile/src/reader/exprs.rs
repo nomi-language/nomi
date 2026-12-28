@@ -441,11 +441,11 @@ impl<'a> Reader<'_, 'a> {
                 StringPart::Expr(x) => &*x.expr,
             };
             let found = self.p.elaboration.slots.get(&self.key(slot)).cloned();
-            let Some((decl, call)) = found.and_then(|x| Some((x.decl?, x))) else {
+            let Some((decl, writes)) = found.and_then(|x| Some((x.by.decl?, x))) else {
                 return gap("a slot of an `Html` literal the checker did not record");
             };
-            if self.decl_text(decl) == "slot_optional_attribute" {
-                return gap("an attribute that an `Html` literal may leave out");
+            if let Some(attribute) = &writes.attribute {
+                pending.truncate(attribute.starts);
             }
             if !pending.is_empty() {
                 let text = std::mem::take(&mut pending);
@@ -457,9 +457,14 @@ impl<'a> Reader<'_, 'a> {
                 col: (start.col - 2).max(1),
                 ..start
             };
-            let callee = self.callee(decl, &call)?;
+            let callee = self.callee(decl, &writes.by)?;
             let ty = self.answers(&callee).unwrap_or(ty);
-            let args = vec![self.expr(slot)?];
+            let name = writes
+                .attribute
+                .map(|x| ExprKind::Text(x.name.as_ref().into()));
+            let name = name.map(|x| bare(pos, string, x));
+            let mut args = Vec::from_iter(name);
+            args.push(self.expr(slot)?);
             items.push(bare(pos, ty, called(callee, args)));
         }
         if !pending.is_empty() {

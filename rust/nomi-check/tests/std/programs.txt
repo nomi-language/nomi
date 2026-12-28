@@ -5,7 +5,6 @@ go/cmd__nomi__repl_vm_test.go_155 - main.nomi:6:1: binding 'inc' is never read
 go/internal__analysis__app_fields_recursion_test.go_93 - main.nomi:23:1: this test has no boot, but code it runs reads `App.n` (main.nomi:20)
 go/internal__analysis__bracket_literals_test.go_165 - main.nomi:3:12: unknown type "Some"
 go/internal__analysis__bracket_literals_test.go_165 + main.nomi:3:12: enum pattern requires an enum type, got Vector<Int>
-go/internal__analysis__builder_test.go_1544 + main.nomi:4:5: undefined variable 'thing'
 go/internal__analysis__builder_test.go_481 - main.nomi:1:11: orphan impl: `Debug` (declared in package "std") for `Int` (declared in package "std") cannot be implemented in package "." (function `inspect`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 go/internal__analysis__builder_test.go_497 - main.nomi:1:11: orphan impl: `Debug` (declared in package "std") for `Int` (declared in package "std") cannot be implemented in package "." (function `inspect`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 go/internal__analysis__checker_boundary_return_test.go_174 - main.nomi:5:13: return type mismatch: boundary returns Int, got String
@@ -72,7 +71,6 @@ go/internal__analysis__json_derive_gaps_test.go_61 - main.nomi:3:3: no impl of `
 go/internal__analysis__json_derive_gaps_test.go_61 - main.nomi:2:3: no impl of `FromJson` for `Map<Key, Int>` (required via `derive FromJson for W`, field `m`)
 go/internal__analysis__json_derive_gaps_test.go_61 - main.nomi:3:3: no impl of `FromJson` for `Map<Key, List<Key>>` (required via `derive FromJson for W`, field `n`)
 go/internal__analysis__mismatch_position_test.go_54 + main.nomi:3:29: unknown type "Both"
-go/internal__analysis__missing_import_test.go_174 + main.nomi:4:5: undefined variable 'nosuchname'
 go/internal__analysis__named_arg_constructor_test.go_52 + main.nomi:2:3: binding 'x' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`x: T = …`) or a type argument (`f<T>(…)`)
 go/internal__analysis__named_arg_function_value_test.go_82 - main.nomi:3:10: the type of 'g' is not determined: nothing fixes the type the pattern binds it to — annotate the matched value (`v: T = …`) or give a call a type argument (`f<T>(…)`)
 go/internal__analysis__named_arg_function_value_test.go_82 + main.nomi:3:18: no parameter named 'port'
@@ -111,7 +109,6 @@ go/internal__analysis__variant_field_access_test.go_31 - main.nomi:2:12: (T) -> 
 go/internal__analysis__variant_field_access_test.go_31 + main.nomi:2:7: cannot infer type parameter T of generic constructor 'Some' used as a value: nothing here gives it a function type; annotate the binding its results flow into (`xs: List<Option<Int>> = Iter.map(ns, Some) |> Iter.to_list()`) or the function (`f: (Int) -> Option<Int> = Some`)
 go/internal__frontend__interface_position_test.go_157 + main.nomi:24:25: argument 2: expected Display, got Measure<Bare>
 go/internal__irbuild__fieldaccess_test.go_38 - main.nomi:8:5: 'W' has no field 'r'
-go/internal__irbuild__inheriteddefaultsource_test.go_56 + main.nomi:7:9: undefined type or variant 'App'
 go/internal__irbuild__structlitchecked_test.go_66 + main.nomi:3:5: {a: Int} has no field 'b'
 go/internal__irbuild__typealias_test.go_21 order
 go/internal__irbuild__typealias_test.go_22 order

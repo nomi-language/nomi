@@ -4,9 +4,9 @@
 //! what the import names.
 
 use crate::arena::{FileId, ScopeId};
-use crate::diagnostic::{Edit, Fix};
+use crate::diagnostic::{Edit, Fix, Missing};
 use crate::program::{Program, Target};
-use crate::source::Sources;
+use crate::source::{Reached, Sources};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Unreached {
@@ -21,7 +21,18 @@ pub enum Unreached {
         rest: Box<str>,
         is_file: bool,
     },
-    /// `import` binds the first name, and has no `leaf` below it.
+    /// It names a directory, where a file is needed or a `value`.
+    Directory { path: Box<str>, value: bool },
+    /// It names `dir`, or what is below it, which is another package's root.
+    OtherPackage {
+        path: Box<str>,
+        /// Absent when the path is that directory's.
+        dir: Option<Box<str>>,
+    },
+    /// The directory it names a file of is none.
+    NoDirectory { path: Box<str>, dir: Box<str> },
+    /// `import` is what binds the first name, with the directories after it,
+    /// and has no `leaf` below it.
     NoFile {
         path: Box<str>,
         import: Box<str>,
@@ -54,6 +65,20 @@ impl Unreached {
                      `{bound}`"
                 )
             }
+            Unreached::Directory { path, value } => {
+                let what = if *value { "value" } else { "file" };
+                format!("`{path}` is a directory, not a {what}")
+            }
+            Unreached::OtherPackage { path, dir: None } => {
+                format!("`{path}` is another package's directory: it holds a nomi.toml")
+            }
+            Unreached::OtherPackage {
+                path,
+                dir: Some(dir),
+            } => format!("`{path}` is in another package's directory: {dir}/ holds a nomi.toml"),
+            Unreached::NoDirectory { path, dir } => {
+                format!("`{path}` names no file: there is no directory {dir}/")
+            }
             Unreached::NoFile {
                 path,
                 import,
@@ -82,6 +107,45 @@ impl Unreached {
     }
 }
 
+/// Why `path` reaches no file, where `import`, of a file or of a directory,
+/// binds its first name and the rest is `below`.
+fn below_import(
+    sources: &Sources,
+    from: FileId,
+    path: &str,
+    (import, is_file): (&str, bool),
+    below: &str,
+) -> Unreached {
+    let whole = format!("{import}::{below}");
+    let all: Vec<&str> = whole.split("::").collect();
+    let path = path.into();
+    if let Some(dir) = sources.passes(from, &all) {
+        let dir = Some(dir.into());
+        return Unreached::OtherPackage { path, dir };
+    }
+    let std = match sources.reach(from, &all) {
+        Reached::Directory(_) => return Unreached::Directory { path, value: false },
+        Reached::Nothing(Missing::Package) => {
+            return Unreached::OtherPackage { path, dir: None };
+        }
+        found => found == Reached::Nothing(Missing::Std),
+    };
+    let (parent, leaf) = whole.rsplit_once("::").unwrap_or((import, below));
+    let within = below.contains("::");
+    // Go lists no directory of std's.
+    let is_there = || !std && sources.is_directory(from, &all[..all.len() - 1]);
+    if within && !is_there() {
+        let dir = parent.replace("::", "/").into();
+        return Unreached::NoDirectory { path, dir };
+    }
+    Unreached::NoFile {
+        path,
+        import: parent.into(),
+        leaf: leaf.into(),
+        below_file: is_file && !within,
+    }
+}
+
 impl Program {
     /// Why the `path` written where `scope` is seen reaches no file, or none
     /// when its import has an error of its own.
@@ -97,19 +161,16 @@ impl Program {
         let found = name.and_then(|x| self.lookup(scope, x));
         match found.map(|x| x.target) {
             Some(Target::Unresolved) => return None,
-            Some(Target::Module(of)) => {
+            Some(at @ (Target::Module(_) | Target::Directory(_))) => {
                 let own = imports.iter().find(|x| Some(x.bound) == name);
-                let import = match own {
-                    Some(x) => x.spelled.clone(),
-                    None => sources[of].module.replace('/', "::").into(),
+                let import = match (own, at) {
+                    (Some(x), _) => x.spelled.to_string(),
+                    (None, Target::Directory(spelled)) => self.text(spelled).to_string(),
+                    (None, Target::Module(of)) => sources[of].module.replace('/', "::"),
+                    _ => return None,
                 };
-                let leaf = below.rsplit("::").next().unwrap_or(below);
-                return Some(Unreached::NoFile {
-                    path: path.into(),
-                    import,
-                    leaf: leaf.into(),
-                    below_file: !below.contains("::"),
-                });
+                let is_file = matches!(at, Target::Module(_));
+                return Some(below_import(sources, file, path, (&import, is_file), below));
             }
             _ => {}
         }

@@ -13,6 +13,7 @@ use crate::names::Name;
 use crate::program::{DeclKind, ImplOrigin, Meaning, Means, Shape, Target};
 use crate::suggest::did_you_mean;
 use crate::types::{FuncType, TypeKind};
+use crate::unreached::Unreached;
 
 use super::names::Found;
 use super::pattern::FieldType;
@@ -227,6 +228,11 @@ impl<'a> Checker<'_, 'a> {
                 self.used(pos, Means::Module(file), None);
                 Reference::default()
             }
+            Some(Found::Directory) => {
+                self.directory(pos, name, true);
+                Reference::default()
+            }
+            Some(Found::Unresolved) => Reference::default(),
             None => {
                 if let Some(decl) = self.sibling(name) {
                     return self.declaration(pos, decl, callee);
@@ -645,12 +651,17 @@ impl<'a> Checker<'_, 'a> {
         }
         let pos = node.head.pos;
         match &node.kind {
-            NodeKind::Ident(x) => {
-                if let Some(Found::Module(file)) = self.find(&x.name) {
+            NodeKind::Ident(x) => match self.find(&x.name) {
+                Some(Found::Module(file)) => {
                     self.used(pos, Means::Module(file), None);
                     return Owner::Module(file);
                 }
-            }
+                Some(Found::Directory) => {
+                    self.directory(pos, &x.name, false);
+                    return Owner::Value(None);
+                }
+                _ => {}
+            },
             NodeKind::TypeIdent(x) => {
                 let name = self.intern(&x.name);
                 if let Some(param) = self.body.env.param(name) {
@@ -710,6 +721,14 @@ impl<'a> Checker<'_, 'a> {
             Some(Found::Module(file)) => Some(file),
             _ => None,
         }
+    }
+
+    /// Reports `name`, a directory's, where only a value or a file has a
+    /// meaning.
+    fn directory(&mut self, pos: Pos, name: &str, value: bool) {
+        let path = name.into();
+        let what = Unreached::Directory { path, value };
+        self.problem(pos, Problem::Unreached(what));
     }
 
     /// Reports a path that names no file.

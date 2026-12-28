@@ -877,12 +877,20 @@ fn built_in(program: &Program, decl: DeclId) -> bool {
     types.into_iter().any(|x| program.known.is(decl, x))
 }
 
-/// Which files a module was looked for among.
+/// Which files a module was looked for among, or what is there in its place.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Missing {
     Std,
     /// The program's own, in the directory the path names.
     Program,
+    /// The same, for a path that starts with the package's own name.
+    Own,
+    /// Those of the package that the path's first name is.
+    Dependency,
+    /// The path is a package's name, and the package has no file of it.
+    Root,
+    /// The path names a directory that is another package's root.
+    Package,
 }
 
 /// `a, b and c`
@@ -1700,12 +1708,27 @@ impl Problem {
                     let file = path.strip_prefix("std::").unwrap_or(path).replace("::", "/");
                     format!("no module `{path}`: the standard library has no {file}.nomi")
                 }
-                Missing::Program => {
-                    let (dir, leaf) = match path.rsplit_once("::") {
+                Missing::Program | Missing::Own => {
+                    let below = match path.split_once("::") {
+                        Some((_, below)) if *missing == Missing::Own => below,
+                        _ => path,
+                    };
+                    let (dir, leaf) = match below.rsplit_once("::") {
                         Some((dir, leaf)) => (dir.replace("::", "/") + "/", leaf),
-                        None => ("this file's directory".to_string(), &**path),
+                        None => ("this file's directory".to_string(), below),
                     };
                     format!("no module `{path}`: no file {leaf}.nomi in {dir}")
+                }
+                Missing::Dependency => {
+                    let (package, file) = path.split_once("::").unwrap_or((path, path));
+                    let file = file.replace("::", "/");
+                    format!("no module `{path}`: package `{package}` has no file {file}.nomi")
+                }
+                Missing::Root => {
+                    format!("`{path}` is a package, not a file; an import names a file in it")
+                }
+                Missing::Package => {
+                    format!("`{path}` is another package's directory: it holds a nomi.toml")
                 }
             },
             Problem::NoExportedName { module, name } => {
