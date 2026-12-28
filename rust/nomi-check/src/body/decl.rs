@@ -20,18 +20,19 @@ use crate::rules::onces::Cyclic;
 use crate::rules::resources::Closer;
 use crate::types::{FuncType, TypeKind};
 
-use super::syntax::{path_text, starts_at};
+use super::syntax::path_text;
 use super::{Body, Boundary, Checker, Frame, Ty};
+use crate::source::Extent;
 
-/// Where what a block ends with starts, when it is on one line.
-fn ends_with(block: &Block) -> Option<Pos> {
+/// What a block ends with, when it is on one line.
+fn ends_with(block: &Block) -> Option<Extent> {
     let last = block.stmts.last()?;
     let last = match &last.kind {
         NodeKind::ExprStmt(x) => &x.expr,
         _ => last,
     };
-    let at = starts_at(last);
-    (at.line == last.head.span.end.line).then_some(at)
+    let at = Extent::from(last);
+    (at.start.line == at.end.line).then_some(at)
 }
 
 /// What a `where` asks of some type parameters.
@@ -271,7 +272,7 @@ impl<'a> Checker<'_, 'a> {
         self.with_bounds(&ty.wheres.clone(), |c| {
             c.in_named(decl, env, |c| {
                 let at = c.program().decls[decl].pos;
-                let at = ends_with(&body.kind).unwrap_or(at);
+                let at = ends_with(&body.kind).unwrap_or(at.into());
                 c.signature_and_body(decl, params, &ty, |c| c.returning_block(body), at);
             });
         });
@@ -285,14 +286,14 @@ impl<'a> Checker<'_, 'a> {
         params: &'a [Param],
         ty: &FuncType,
         body: impl FnOnce(&mut Self) -> Ty,
-        pos: Pos,
+        at: Extent,
     ) {
         self.params(decl, params, &ty.params);
         self.body.boundary = Boundary::Function(decl);
         self.body.ret = Some(ty.ret).filter(|&x| *self.kind(x) != TypeKind::Unknown);
         if let (Some(have), Some(want)) = (body(self), self.body.ret) {
             if !self.assignable(want, have) && !self.fits(want, have) {
-                self.mismatch("return type mismatch", pos, want, have);
+                self.mismatch("return type mismatch", at, want, have);
             }
         }
     }
@@ -407,9 +408,9 @@ impl<'a> Checker<'_, 'a> {
                 };
                 let at = match &body.kind {
                     NodeKind::Block(x) => ends_with(x),
-                    _ => Some(starts_at(body)),
+                    _ => Some(Extent::from(body)),
                 };
-                let at = at.unwrap_or(c.program().decls[decl].pos);
+                let at = at.unwrap_or(c.program().decls[decl].pos.into());
                 c.signature_and_body(decl, params, &ty, check, at);
             });
         });
@@ -813,7 +814,7 @@ impl<'a> Checker<'_, 'a> {
             let want = c.program().types.func(&[over], bool);
             if let Some(have) = c.expr_as(rule, want) {
                 if !c.attempt(Mode::Assign, want, have) {
-                    c.mismatch("type mismatch", starts_at(rule), want, have);
+                    c.mismatch("type mismatch", rule, want, have);
                 }
             }
         });

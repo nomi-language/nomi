@@ -107,7 +107,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     fn unproven(&mut self, node: &Node, what: Unproven) {
-        self.problem_over(node, Problem::Unproven(what));
+        self.problem(node, Problem::Unproven(what));
     }
 
     /// Reports a literal that is none because of `part`, unless what is
@@ -117,7 +117,7 @@ impl<'a> Checker<'_, 'a> {
         let places = [part.head.pos, starts_at(part)];
         let mut told = self.program().diagnostics.iter().rev();
         if !told.any(|x| x.file == file && places.contains(&x.pos)) {
-            self.problem(starts_at(at), Problem::Unproven(what));
+            self.problem(at, Problem::Unproven(what));
         }
     }
 
@@ -156,7 +156,7 @@ impl<'a> Checker<'_, 'a> {
                     holds,
                     value,
                 };
-                self.problem(starts_at(node), Problem::Unproven(what));
+                self.problem(node, Problem::Unproven(what));
             }
             return;
         }
@@ -262,7 +262,7 @@ impl<'a> Checker<'_, 'a> {
                 return true;
             }
             if is_literal(node) || of_parts(node) {
-                self.mismatch(Misfit::At("type mismatch"), starts_at(node), whole, have);
+                self.mismatch(Misfit::At("type mismatch"), node, whole, have);
             } else {
                 let need = self.resolved(param);
                 let what = Unproven::LiteralOf {

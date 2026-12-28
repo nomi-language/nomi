@@ -183,6 +183,11 @@ pub mod unproven;
 pub mod unreached;
 pub mod variance;
 
+use std::collections::HashMap;
+
+use nomi_syntax::lexer;
+use nomi_syntax::token::{Pos, TokenKind};
+
 use diagnostic::{Diagnostic, Problem};
 use mispattern::Mispattern;
 
@@ -244,6 +249,7 @@ pub fn check_bodies_of(
             .extend(twice.iter().filter(|x| x.file == of.file).cloned());
     }
     program.diagnostics = found.in_order(sources.entry);
+    whole_tokens(sources, &mut program.diagnostics);
     // A derive that nothing can write leaves out what others use, and a name
     // of the language's that means another type makes what follows wrong
     // wherever it is used.
@@ -255,6 +261,30 @@ pub fn check_bodies_of(
         }
     }
     program
+}
+
+/// Gives each problem that names only a point the token that starts there:
+/// most are said at a name or a keyword.
+fn whole_tokens(sources: &source::Sources, problems: &mut [Diagnostic]) {
+    let mut ends: HashMap<arena::FileId, HashMap<Pos, Pos>> = HashMap::new();
+    for x in problems.iter_mut().filter(|x| !x.end.is_known()) {
+        let ends = ends.entry(x.file).or_insert_with(|| {
+            let tokens = lexer::lex(sources[x.file].text.as_bytes()).into_iter();
+            let tokens = tokens.filter(|x| {
+                let blank = matches!(
+                    x.kind,
+                    TokenKind::Newline
+                        | TokenKind::Eof
+                        | TokenKind::BlankLine
+                        | TokenKind::Comment
+                        | TokenKind::DocComment
+                );
+                !blank && !x.text.is_empty()
+            });
+            tokens.map(|x| (x.pos, x.finish())).collect()
+        });
+        x.end = ends.get(&x.pos).copied().unwrap_or_default();
+    }
 }
 
 /// What is wrong with a program, by when it is said.

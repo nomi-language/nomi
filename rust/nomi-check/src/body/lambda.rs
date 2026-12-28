@@ -294,7 +294,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// A lambda where a function of type `want` is asked for.
     pub(super) fn lambda_as(&mut self, head: &Head, x: &'a Lambda, want: &FuncType) -> Ty {
-        let (id, pos) = (head.id, head.pos);
+        let id = head.id;
         self.in_scope(None, |c| {
             let mut open = Vec::new();
             let mut params = Vec::new();
@@ -306,7 +306,7 @@ impl<'a> Checker<'_, 'a> {
                 if !no_state {
                     let ty = c.program().types.intern(TypeKind::Func(want.clone()));
                     let count = want.params.len();
-                    c.problem(pos, Problem::TakesNothing { ty, count });
+                    c.problem(head, Problem::TakesNothing { ty, count });
                 }
                 // `Iter.loop(fn -> …)` has no state.
                 for &param in &want.params {

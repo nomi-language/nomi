@@ -20,6 +20,7 @@ use super::select::site_of;
 use super::solve::Opening;
 use super::syntax::{argument, starts_at};
 use super::{Checker, Ty};
+use crate::source::Extent;
 
 /// What comes of a call that builds a value.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -57,7 +58,7 @@ impl<'a> Checker<'_, 'a> {
                     NodeKind::FieldAccess(_) => full,
                     _ => label,
                 };
-                return self.refuse_call(starts_at(func), args, Refusal::NoData { label });
+                return self.refuse_call(func, args, Refusal::NoData { label });
             }
             label = full;
             of = match variant.embedded {
@@ -185,7 +186,12 @@ impl<'a> Checker<'_, 'a> {
         Over { subtype, types }
     }
 
-    fn refuse_call(&mut self, at: Pos, args: &[Arg<'a>], refusal: Refusal) -> Building {
+    fn refuse_call(
+        &mut self,
+        at: impl Into<Extent>,
+        args: &[Arg<'a>],
+        refusal: Refusal,
+    ) -> Building {
         self.arguments(args);
         self.problem(at, Problem::Refused(refusal));
         Building::Refused
@@ -258,7 +264,7 @@ impl<'a> Checker<'_, 'a> {
         let Some(mut fields) = self.fields_of(param) else {
             return false;
         };
-        let at = starts_at(node);
+        let at = node;
         let mut shown: Box<str> = constructor.into();
         let whole = self.base(param);
         if let Some((decl, _)) = self.named(whole) {
@@ -288,7 +294,7 @@ impl<'a> Checker<'_, 'a> {
             }
         }
         let given: Vec<Name> = given.iter().map(|x| x.0).collect();
-        self.missing_fields(at, &fields, &given, &shown);
+        self.missing_fields(starts_at(at), &fields, &given, &shown);
         true
     }
 

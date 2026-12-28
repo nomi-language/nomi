@@ -24,6 +24,7 @@ use crate::diagnostic::Problem;
 use crate::elaborate::Fill;
 use crate::known::Item;
 use crate::program::{DeclKind, LocalKind, Meaning, Means, Shape};
+use crate::source::Extent;
 use crate::types::TypeKind;
 
 use super::{bare, At, Rules, Site};
@@ -261,7 +262,7 @@ impl<'a> Rules<'_, 'a> {
 impl<'a> Walk<'_, '_, 'a> {
     /// Reports each function whose every path comes back to it, and a cycle
     /// once, at its first function.
-    fn cycles(&mut self, order: &[usize], found: &mut Vec<(Pos, Endless)>) {
+    fn cycles(&mut self, order: &[usize], found: &mut Vec<(Extent, Endless)>) {
         let mut reported = Vec::new();
         for &i in order.iter().filter(|&&i| self.funcs[i].reported) {
             let back = Fact {
@@ -305,7 +306,7 @@ impl<'a> Walk<'_, '_, 'a> {
                     Endless::Cycle(names.collect())
                 }
             };
-            found.push((of.pos, what));
+            found.push((of.pos.into(), what));
         }
     }
 
@@ -439,7 +440,7 @@ impl<'a> Walk<'_, '_, 'a> {
 
     /// What renders, compares or hashes the arguments of a function that is
     /// what does so for its type.
-    fn own_values(&self, i: usize) -> Vec<(Pos, Endless)> {
+    fn own_values(&self, i: usize) -> Vec<(Extent, Endless)> {
         let program = self.rules.program();
         let interface = self.interface(i).and_then(|x| program.known.item(x));
         let of = &self.funcs[i];
@@ -496,12 +497,13 @@ impl<'a> Walk<'_, '_, 'a> {
                 ty: ty.into(),
                 function: of.name.into(),
             };
-            found.push((pos, what));
+            let (start, end) = (pos, at.head.map_or(Pos::default(), |x| x.span.end));
+            found.push((Extent { start, end }, what));
         });
         found
     }
 
-    fn renders(&self, i: usize) -> Vec<(Pos, Endless)> {
+    fn renders(&self, i: usize) -> Vec<(Extent, Endless)> {
         let of = &self.funcs[i];
         let display = of.name == "to_string";
         let interface = if display { "Display" } else { "Debug" };
@@ -512,7 +514,9 @@ impl<'a> Walk<'_, '_, 'a> {
             let mut add = |pos, what: String, itself: bool| {
                 let through = (!itself).then(|| through.as_str().into());
                 let what = what.into();
-                found.push((pos, Endless::Render { what, through }));
+                let end = at.head.map_or(Pos::default(), |x| x.span.end);
+                let start = pos;
+                found.push((Extent { start, end }, Endless::Render { what, through }));
             };
             if let Some(x) = cast::<StringInterp>(at.shape).filter(|_| display) {
                 for part in &x.parts {

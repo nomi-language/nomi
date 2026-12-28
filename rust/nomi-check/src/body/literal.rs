@@ -19,7 +19,7 @@ use crate::types::TypeKind;
 
 use super::names::Found;
 use super::ranges::Leaves;
-use super::syntax::{holds_number, holds_unnamed, is_arithmetic, is_number, starts_at, Unnamed};
+use super::syntax::{holds_number, holds_unnamed, is_arithmetic, is_number, Unnamed};
 use super::{Checker, Old, Ty};
 
 /// What is said of a part of a literal, and of what is spread in it, that is
@@ -522,7 +522,7 @@ impl<'a> Checker<'_, 'a> {
             if let Some(have) = have {
                 if !self.unify(Mode::Assign, item, have) {
                     let part = "element";
-                    self.mismatch(Misfit::Entry { owner, part }, starts_at(node), item, have);
+                    self.mismatch(Misfit::Entry { owner, part }, node, item, have);
                 }
             }
         }
@@ -665,7 +665,7 @@ impl<'a> Checker<'_, 'a> {
         }
         let joined = self.embeds_join(have, ty);
         if joined == have && !self.assignable(have, ty) {
-            self.mismatch(what, starts_at(node), have, ty);
+            self.mismatch(what, node, have, ty);
         }
         joined
     }
@@ -786,7 +786,7 @@ impl<'a> Checker<'_, 'a> {
         if let Some(joined) = self.subtype_join(have, ty) {
             return joined;
         }
-        self.mismatch(what, starts_at(node), have, ty);
+        self.mismatch(what, node, have, ty);
         have
     }
 

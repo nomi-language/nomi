@@ -24,6 +24,7 @@ use super::flow::{is_statement, Above};
 use super::pattern::{last_name, Binds};
 use super::syntax::starts_at;
 use super::{Boundary, Checker, Exit, Ty};
+use crate::source::Extent;
 
 /// The expression in any parentheses.
 pub(super) fn ungrouped(node: &Node) -> &Node {
@@ -244,17 +245,17 @@ impl<'a> Checker<'_, 'a> {
                     c.block(block, payload)
                 });
                 let at = match block.kind.stmts.last() {
-                    None => block.head.pos,
+                    None => block.head.pos.into(),
                     Some(last) => match &last.kind {
-                        NodeKind::ExprStmt(x) => starts_at(&x.expr),
-                        _ => last.head.pos,
+                        NodeKind::ExprStmt(x) => Extent::from(&*x.expr),
+                        _ => last.head.pos.into(),
                     },
                 };
                 self.stands_in(at, &x.pattern, payload, given);
             }
             for arm in &otherwise.kind.arms {
                 let given = self.arm(&arm.kind, Some(&x.value), ty, payload, &mut above);
-                self.stands_in(starts_at(&arm.kind.body), &x.pattern, payload, given);
+                self.stands_in(&*arm.kind.body, &x.pattern, payload, given);
             }
         }
         let before = self.program().diagnostics.len();
@@ -271,7 +272,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// Checks what a path through the `else` of a binding of `pattern` gives,
     /// which stands in for its `payload`.
-    fn stands_in(&mut self, pos: Pos, pattern: &'a Node, payload: Ty, given: Ty) {
+    fn stands_in(&mut self, at: impl Into<Extent>, pattern: &'a Node, payload: Ty, given: Ty) {
         let Some(given) = given.filter(|&x| !self.is_never(x)) else {
             return;
         };
@@ -284,10 +285,10 @@ impl<'a> Checker<'_, 'a> {
             (Some(want), Some(head)) => {
                 if !self.unify(Mode::Assign, want, given) {
                     let variant = self.intern(last_name(head));
-                    self.mismatch(Misfit::Fallback(variant), pos, want, given);
+                    self.mismatch(Misfit::Fallback(variant), at, want, given);
                 }
             }
-            _ => self.problem(pos, Problem::NoFallback),
+            _ => self.problem(at, Problem::NoFallback),
         }
     }
 
@@ -422,7 +423,7 @@ impl<'a> Checker<'_, 'a> {
                     // the call around it has yet to solve.
                     let filled = self.opened(want, &mut Vec::new());
                     if !self.fits(filled, have) {
-                        self.mismatch("return type mismatch", starts_at(value), want, have);
+                        self.mismatch("return type mismatch", value, want, have);
                     }
                 }
                 ty
@@ -485,8 +486,7 @@ impl<'a> Checker<'_, 'a> {
         };
         let nothing = self.is_unit(ty) || self.is_never(ty) || self.is_refused(ty);
         if !nothing && !self.open(ty) {
-            let at = starts_at(node);
-            self.problem(at, Problem::LoopWithoutState { ends, ty });
+            self.problem(node, Problem::LoopWithoutState { ends, ty });
             return false;
         }
         true

@@ -281,6 +281,7 @@ impl<'a> Checker<'_, 'a> {
             true => node.head.span.start,
             false => super::syntax::starts_at(node),
         };
-        self.declared.report(file, start, 0, problem);
+        self.declared
+            .report_to(file, start, node.head.span.end, problem);
     }
 }

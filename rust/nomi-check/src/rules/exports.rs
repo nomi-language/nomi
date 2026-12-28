@@ -5,7 +5,6 @@
 //! known type that crosses as JSON.
 
 use nomi_syntax::ast::{FuncDef, NodeKind, TypeParam};
-use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, TypeId};
 use crate::declare::Declaring;
@@ -14,7 +13,7 @@ use crate::infer::Infer;
 use crate::known::Item;
 use crate::names::Name;
 use crate::program::{Meaning, Program};
-use crate::source::Sources;
+use crate::source::{Extent, Sources};
 use crate::types::TypeKind;
 
 /// What a host cannot call.
@@ -127,21 +126,24 @@ pub(crate) fn export(declared: &mut Declaring<'_>, file: FileId, decl: DeclId, x
             ),
             false => format!("parameter {} of exported function `{function}`", i + 1),
         };
-        let written = param.type_annotation.as_ref().map(|x| x.head.pos);
-        let at = written.unwrap_or(param.pos);
+        let written = param
+            .type_annotation
+            .as_ref()
+            .map(|x| Extent::from(&x.head));
+        let at = written.unwrap_or(param.pos.into());
         crosses(declared, (file, at), ty, Item::FromJson, &part);
     }
     if !declared.program.is_item(ty.ret, Item::Unit) {
         let part = format!("the result of exported function `{function}`");
-        let written = x.return_type_expr.as_ref().map(|x| x.head.pos);
-        let at = written.unwrap_or(declared.program.decls[decl].pos);
+        let written = x.return_type_expr.as_ref().map(|x| Extent::from(&x.head));
+        let at = written.unwrap_or(declared.program.decls[decl].pos.into());
         crosses(declared, (file, at), ty.ret, Item::ToJson, &part);
     }
 }
 
 fn crosses(
     declared: &mut Declaring<'_>,
-    (file, at): (FileId, Pos),
+    (file, at): (FileId, Extent),
     ty: TypeId,
     how: Item,
     part: &str,
@@ -166,7 +168,7 @@ fn crosses(
     } else {
         return;
     };
-    declared.report(file, at, 0, Problem::Uncallable(what));
+    declared.report_to(file, at.start, at.end, Problem::Uncallable(what));
 }
 
 /// Whether `ty` has no type parameter and no interface in it.

@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use nomi_syntax::ast::{Node, NodeKind};
+use nomi_syntax::ast::{Head, Node, NodeKind};
 use nomi_syntax::diagnostic::Failure;
 use nomi_syntax::lexer::lex;
 use nomi_syntax::parser::parse_file;
@@ -177,6 +177,39 @@ impl std::ops::Index<FileId> for Sources {
     type Output = Source;
     fn index(&self, id: FileId) -> &Source {
         &self.files[id]
+    }
+}
+
+/// What a problem is said of: all of a node, or the token that starts at a
+/// place, whose end is found when the problems are put in order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Extent {
+    pub start: Pos,
+    pub end: Pos,
+}
+
+impl From<Pos> for Extent {
+    fn from(start: Pos) -> Extent {
+        let end = Pos::default();
+        Extent { start, end }
+    }
+}
+
+impl From<&Head> for Extent {
+    fn from(head: &Head) -> Extent {
+        Extent {
+            start: head.pos,
+            end: head.span.end,
+        }
+    }
+}
+
+impl From<&Node> for Extent {
+    fn from(node: &Node) -> Extent {
+        Extent {
+            start: starts_at(node),
+            end: node.head.span.end,
+        }
     }
 }
 

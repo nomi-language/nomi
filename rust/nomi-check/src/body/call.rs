@@ -32,6 +32,7 @@ use super::syntax::{
     tail_needs_type, takes_nothing, takes_params, Unnamed,
 };
 use super::{Checker, Ty};
+use crate::source::Extent;
 
 /// What is known of the parameters of what is called, beside their types.
 #[derive(Clone, Copy)]
@@ -214,7 +215,7 @@ impl<'a> Checker<'_, 'a> {
         let Some(ty) = self.type_at(func).map(|x| self.resolved(x)) else {
             return;
         };
-        let at = starts_at(func);
+        let at = func;
         let names_type = match self.meaning_at(site_of(func)) {
             Some(Means::Decl(decl)) => self.is_type(decl),
             _ => false,
@@ -509,7 +510,7 @@ impl<'a> Checker<'_, 'a> {
         let mut passes = self.unit();
         match args {
             [arg] if arg.name().is_some() => {
-                self.problem(starts_at(arg.node), Problem::CheckNamed);
+                self.problem(arg.node, Problem::CheckNamed);
             }
             [arg] => {
                 let ty = arg.checked.unwrap_or_else(|| self.expr(arg.node));
@@ -595,7 +596,7 @@ impl<'a> Checker<'_, 'a> {
         }
         let args = &own[..];
         self.prefer_operator(&mut callee, args.len());
-        let Some(said) = self.type_args(pos, &callee, type_args) else {
+        let Some(said) = self.type_args((at, pos), &callee, type_args) else {
             self.arguments(args);
             return Applied::default();
         };
@@ -634,7 +635,7 @@ impl<'a> Checker<'_, 'a> {
         }
         let want = want.filter(|_| !self.is_of_same(&callee, args));
         let slots = self.place(&callee, args);
-        self.count(&callee, args, &slots);
+        self.count(at, &callee, args, &slots);
         let mut opening = self.opening(&callee.params);
         let params = callee.ty.params.iter();
         let params: Vec<TypeId> = params.map(|&x| self.open_type(&opening, x)).collect();
@@ -762,7 +763,7 @@ impl<'a> Checker<'_, 'a> {
     ) {
         let want = self.asked(opening, param);
         let node = argument(arg.node);
-        let at = starts_at(node);
+        let at = node;
         if let Some(what) = self.builds(callee, i) {
             if let Misfit::Record { constructor } = &what {
                 if self.take_record(opening, callee, node, param, have, constructor) {
@@ -801,7 +802,7 @@ impl<'a> Checker<'_, 'a> {
                 have,
                 lacks,
             };
-            return self.problem(starts_at(func), problem);
+            return self.problem(func, problem);
         }
         let what = if lacks {
             Misfit::Lacks(label.into())
@@ -1024,7 +1025,7 @@ impl<'a> Checker<'_, 'a> {
     /// they are wrong, which is reported.
     fn type_args(
         &mut self,
-        pos: Pos,
+        (at, pos): (NodeId, Pos),
         callee: &Callee<'a>,
         written: &'a [TypeExpr],
     ) -> Option<Vec<(ParamId, TypeId)>> {
@@ -1043,7 +1044,8 @@ impl<'a> Checker<'_, 'a> {
                 or_one,
                 got,
             };
-            self.problem(callee.func.map_or(pos, starts_at), problem);
+            let whole = callee.func.map_or(pos.into(), |x| self.whole_call(at, x));
+            self.problem(whole, problem);
         }
         let env = self.body.env.clone();
         let mut said = Vec::new();
@@ -1081,7 +1083,13 @@ impl<'a> Checker<'_, 'a> {
     /// Reports a call with too few or too many arguments.
     /// Holds a call to the number of its parameters, and to one argument for
     /// each.
-    fn count(&mut self, callee: &Callee<'a>, args: &[Arg<'a>], slots: &[Option<usize>]) {
+    fn count(
+        &mut self,
+        at: NodeId,
+        callee: &Callee<'a>,
+        args: &[Arg<'a>],
+        slots: &[Option<usize>],
+    ) {
         let Some(func) = callee.func else {
             return;
         };
@@ -1104,7 +1112,15 @@ impl<'a> Checker<'_, 'a> {
         // named and the count left out.
         let told = piped && matches!(callee.written, Written::As(_));
         if got > most || few && !told {
-            let at = args.get(most).map_or(func, |x| x.node);
+            // The arguments that are too many, or else the call.
+            let more = args.get(most).zip(args.last());
+            let place = match more {
+                Some((first, last)) => Extent {
+                    start: starts_at(first.node),
+                    end: last.node.head.span.end,
+                },
+                None => self.whole_call(at, func),
+            };
             let missing = missing.as_ref().filter(|_| few);
             let problem = Problem::ArgumentCount {
                 least,
@@ -1114,7 +1130,7 @@ impl<'a> Checker<'_, 'a> {
                 piped,
                 code,
             };
-            self.problem(starts_at(at), problem);
+            self.problem(place, problem);
         }
         let mut filled = vec![false; most];
         let positional = args.iter().zip(slots).filter(|(x, _)| x.name().is_none());
@@ -1133,7 +1149,17 @@ impl<'a> Checker<'_, 'a> {
             }
         }
         if let Some(missing) = missing.filter(|_| piped || got >= least && got <= most) {
-            self.problem(starts_at(func), Problem::MissingArgument(missing));
+            let whole = self.whole_call(at, func);
+            self.problem(whole, Problem::MissingArgument(missing));
+        }
+    }
+
+    /// The call `at` of `func`, without what a pipe passes it.
+    fn whole_call(&self, at: NodeId, func: &Node) -> Extent {
+        let head = self.syntax_of(at).map(|x| x.0);
+        Extent {
+            start: starts_at(func),
+            end: head.map_or(Pos::default(), |x| x.span.end),
         }
     }
 

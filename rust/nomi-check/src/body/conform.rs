@@ -21,6 +21,7 @@ use crate::scope::head_name;
 use crate::types::TypeKind;
 
 use super::Checker;
+use crate::source::Extent;
 
 /// The impl that is checked.
 struct Conforming<'c> {
@@ -100,18 +101,30 @@ impl<'a> Checker<'_, 'a> {
                     c.conforming_function(&of, decl, item, params);
                 }
             }
+            // `impl Interface for Type`
+            let to = x.receiver.as_deref().map(|x| x.head.span.end);
+            let header = Extent {
+                start: node.head.pos,
+                end: to.unwrap_or_default(),
+            };
             if !c.program().is_subtype(head.receiver) {
                 for member in members {
                     let name = c.program().decls[member].name;
                     if !supplied.contains(&name) {
-                        c.not_supplied(&of, node.head.pos, member);
+                        c.not_supplied(&of, header, member);
                     }
                 }
             }
         });
     }
 
-    fn nonconforming(&mut self, of: &Conforming<'_>, at: Pos, decl: DeclId, how: Nonconformity) {
+    fn nonconforming(
+        &mut self,
+        of: &Conforming<'_>,
+        at: impl Into<Extent>,
+        decl: DeclId,
+        how: Nonconformity,
+    ) {
         let what = Nonconforming {
             interface: of.interface,
             ty: of.written.clone(),
@@ -346,7 +359,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// Reports the interface's function `decl`, which the impl leaves out,
     /// unless its default answers.
-    fn not_supplied(&mut self, of: &Conforming<'_>, pos: Pos, decl: DeclId) {
+    fn not_supplied(&mut self, of: &Conforming<'_>, at: Extent, decl: DeclId) {
         let Meaning::Member(member) = self.program().meaning(decl).clone() else {
             return;
         };
@@ -368,7 +381,7 @@ impl<'a> Checker<'_, 'a> {
             )
         };
         if let Some(how) = how {
-            self.nonconforming(of, pos, decl, how);
+            self.nonconforming(of, at, decl, how);
         }
     }
 }

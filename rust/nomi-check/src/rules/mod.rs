@@ -61,6 +61,7 @@ use crate::diagnostic::{Fix, Problem};
 use crate::elaborate::{Call, Fill};
 use crate::known::Item;
 use crate::program::{Means, Program};
+use crate::source::Extent;
 
 /// One file, for the rules that read it.
 pub(crate) struct Rules<'r, 'a> {
@@ -314,8 +315,10 @@ impl<'a> Rules<'_, 'a> {
         self.declared.program
     }
 
-    fn report(&mut self, pos: Pos, problem: Problem) {
-        self.declared.report(self.file, pos, 0, problem);
+    fn report(&mut self, at: impl Into<Extent>, problem: Problem) {
+        let at = at.into();
+        self.declared
+            .report_to(self.file, at.start, at.end, problem);
     }
 
     fn report_fix(&mut self, pos: Pos, problem: Problem, fix: Option<Fix>) {

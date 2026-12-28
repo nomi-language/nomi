@@ -53,7 +53,6 @@ struct Site {
     pos: Pos,
     /// Where the function or the value it is of starts.
     start: Pos,
-    end: Pos,
     /// The function or the operator, as written.
     by: Box<str>,
     /// Whether it is an `in`.
@@ -104,7 +103,7 @@ impl<'a> Checker<'_, 'a> {
                     let site = part.and_then(|part| Some((part, self.site(at)?)));
                     if let Some((part, site)) = site {
                         let (op, ty) = (site.by, x.receiver);
-                        self.lack(site.pos, site.end, Lack::Compared { op, ty, part });
+                        self.lack(site.pos, Lack::Compared { op, ty, part });
                     }
                 }
                 _ => {}
@@ -130,7 +129,7 @@ impl<'a> Checker<'_, 'a> {
             return false;
         };
         let op = orders.then_some(site.by);
-        self.asks_implementor(at, (ty, interface, function), (site.pos, site.end), op)
+        self.asks_implementor(at, (ty, interface, function), site.pos, op)
     }
 
     /// Reports `ty` when it does not implement `interface`, which the use at
@@ -156,7 +155,7 @@ impl<'a> Checker<'_, 'a> {
         let orders = item == Some(Item::Comparable);
         let shows = matches!(asks(site.by.clone()), Asks::Interpolation);
         let of = Use { node: at, shows };
-        let found = self.unsaid(found, (Some(of), site.pos, site.end), None, orders);
+        let found = self.unsaid(found, (Some(of), site.pos), None, orders);
         let asks = match site.tests {
             true => Asks::Membership,
             false => asks(site.by),
@@ -164,7 +163,7 @@ impl<'a> Checker<'_, 'a> {
         for of in found {
             let whole = of.ty == ty;
             if whole && site.tests {
-                self.lack(site.pos, site.end, Lack::Collection { ty, interface });
+                self.lack(site.pos, Lack::Collection { ty, interface });
                 continue;
             }
             let lack = match &asks {
@@ -180,7 +179,7 @@ impl<'a> Checker<'_, 'a> {
                 }
                 asks => self.lack_of(of, asks, whole),
             };
-            self.lack(site.pos, site.end, lack);
+            self.lack(site.pos, lack);
         }
     }
 
@@ -189,7 +188,7 @@ impl<'a> Checker<'_, 'a> {
     fn unsaid(
         &mut self,
         found: Vec<Lacking>,
-        (at, pos, end): (Option<Use>, Pos, Pos),
+        (at, pos): (Option<Use>, Pos),
         field: Option<&Subject>,
         orders: bool,
     ) -> Vec<Lacking> {
@@ -210,7 +209,7 @@ impl<'a> Checker<'_, 'a> {
             let problems = &self.program().diagnostics;
             let mut before = problems.iter().filter(|x| x.file == file && x.pos == pos);
             if !before.any(|x| matches!(&x.problem, Problem::Lack(x) if *x == lack)) {
-                self.lack(pos, end, lack);
+                self.lack(pos, lack);
             }
         }
         out
@@ -350,7 +349,7 @@ impl<'a> Checker<'_, 'a> {
             node: at,
             shows: false,
         };
-        let found = self.unsaid(found, (Some(of), site.pos, site.end), None, false);
+        let found = self.unsaid(found, (Some(of), site.pos), None, false);
         if found.is_empty() && !is_empty {
             return false;
         }
@@ -361,7 +360,7 @@ impl<'a> Checker<'_, 'a> {
         if of_parts && !found.is_empty() {
             for of in found {
                 let lack = self.lack_of(of, &Asks::Bound, false);
-                self.lack(site.start, site.end, lack);
+                self.lack(site.start, lack);
             }
             return false;
         }
@@ -378,7 +377,7 @@ impl<'a> Checker<'_, 'a> {
             bound,
             asked,
         });
-        self.lack(site.start, site.end, lack);
+        self.lack(site.start, lack);
         false
     }
 
@@ -580,8 +579,7 @@ impl<'a> Checker<'_, 'a> {
                     ty: self.name_of(decl),
                     part: part.name.clone().into(),
                 };
-                let end = Pos::default();
-                let found = self.unsaid(found, (None, pos, end), Some(&field), false);
+                let found = self.unsaid(found, (None, pos), Some(&field), false);
                 let asks = Asks::Derive {
                     interface: self.program().decls[interface].name,
                     ty: self.program().decls[decl].name,
@@ -589,7 +587,7 @@ impl<'a> Checker<'_, 'a> {
                 };
                 for of in found {
                     let lack = self.lack_of(of, &asks, of.ty == part.ty);
-                    self.lack(pos, Pos::default(), lack);
+                    self.lack(pos, lack);
                 }
             }
         }
@@ -683,7 +681,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// Reports `lack`, or keeps it for the end when it is of an impl, which
     /// is reported once.
-    pub(super) fn lack(&mut self, pos: Pos, end: Pos, lack: Lack) {
+    pub(super) fn lack(&mut self, pos: Pos, lack: Lack) {
         let file = self.file();
         let kept = match &lack {
             &Lack::Impl { ty, interface, .. } => self.is_unwritten(Lacking { ty, interface }),
@@ -692,7 +690,7 @@ impl<'a> Checker<'_, 'a> {
         let found = Diagnostic {
             file,
             pos,
-            end,
+            end: Pos::default(),
             problem: Problem::Lack(lack),
             fix: None,
         };
@@ -744,7 +742,6 @@ impl<'a> Checker<'_, 'a> {
         let mut site = Site {
             pos: head.pos,
             start: head.pos,
-            end: head.span.end,
             by: "".into(),
             tests: false,
         };

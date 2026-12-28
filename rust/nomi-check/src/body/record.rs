@@ -141,7 +141,7 @@ impl<'a> Checker<'_, 'a> {
         let Some(fields) = self.open_fields(decl) else {
             self.values_of(&x.fields);
             let (ty, base) = (self.resolved(whole), self.resolved(base));
-            self.problem(node.head.pos, Problem::NotAStruct { ty, base });
+            self.problem(node, Problem::NotAStruct { ty, base });
             return Some(whole);
         };
         let params = self.program().type_decl(decl).map(|x| x.params.clone());

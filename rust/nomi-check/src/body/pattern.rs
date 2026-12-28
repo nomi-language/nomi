@@ -23,6 +23,7 @@ use super::literal::kind_name;
 use super::names::Found;
 use super::syntax::{names_among, names_in, pattern_text, starts_at, Bound};
 use super::{Checker, Ty};
+use crate::source::Extent;
 
 /// The name after any module or type.
 pub(super) fn last_name(head: &TypeExpr) -> &str {
@@ -464,8 +465,8 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// Reports a pattern that a value of `ty` is not matched by.
-    fn mispattern(&mut self, pos: Pos, what: Mispattern) {
-        self.problem(pos, Problem::Pattern(what));
+    fn mispattern(&mut self, at: impl Into<Extent>, what: Mispattern) {
+        self.problem(at, Problem::Pattern(what));
     }
 
     fn needs(&mut self, pos: Pos, what: impl Into<Box<str>>, ty: TypeId) {
@@ -900,7 +901,7 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::IdentPattern(x) => SetElement::Name(x.name.clone()),
             _ => SetElement::Other,
         };
-        self.misshapen(starts_at(node), Misshapen::SetElement(what));
+        self.misshapen(node, Misshapen::SetElement(what));
         false
     }
 
@@ -1042,7 +1043,7 @@ impl<'a> Checker<'_, 'a> {
         if all_known && !x.rest && !left.is_empty() {
             let head = head.map_or("struct".into(), spelled);
             let (head, fields) = (head.into(), left);
-            self.mispattern(node.head.pos, Mispattern::LeavesOut { head, fields });
+            self.mispattern(node, Mispattern::LeavesOut { head, fields });
         }
     }
 

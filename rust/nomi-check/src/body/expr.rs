@@ -22,6 +22,7 @@ use super::names::Found;
 use super::pattern::Binds;
 use super::syntax::{argument, is_literal, names_in, path_text, pattern_text, starts_at};
 use super::{Boundary, Checker, Ty};
+use crate::source::Extent;
 
 impl<'a> Checker<'_, 'a> {
     /// Checks `node` where nothing says what type it is to have.
@@ -426,14 +427,14 @@ impl<'a> Checker<'_, 'a> {
         have: TypeId,
     ) {
         if !self.fits(want, have) {
-            self.mismatch(what, starts_at(node), want, have);
+            self.mismatch(what, node, want, have);
         }
     }
 
     pub(super) fn mismatch(
         &mut self,
         what: impl Into<Misfit>,
-        pos: nomi_syntax::token::Pos,
+        at: impl Into<Extent>,
         want: TypeId,
         have: TypeId,
     ) {
@@ -443,7 +444,7 @@ impl<'a> Checker<'_, 'a> {
             return;
         }
         let what = what.into();
-        self.problem(pos, Problem::Mismatch { what, want, have });
+        self.problem(at, Problem::Mismatch { what, want, have });
     }
 
     /// `with App.field = value`
@@ -480,25 +481,25 @@ impl<'a> Checker<'_, 'a> {
         self.declared.sources[file].written(node).into()
     }
 
-    pub(super) fn problem(&mut self, pos: nomi_syntax::token::Pos, problem: Problem) {
-        let file = self.file();
-        self.declared.report(file, pos, 0, problem);
+    pub(super) fn problem(&mut self, at: impl Into<Extent>, problem: Problem) {
+        let (file, at) = (self.file(), at.into());
+        self.declared.report_to(file, at.start, at.end, problem);
     }
 
-    pub(super) fn misshapen(&mut self, pos: Pos, what: Misshapen) {
-        self.problem(pos, Problem::Misshapen(what));
+    pub(super) fn misshapen(&mut self, at: impl Into<Extent>, what: Misshapen) {
+        self.problem(at, Problem::Misshapen(what));
     }
 
     /// [`Checker::misshapen`], with what puts it right: `text` in the place
     /// of what is from `start` to `end`.
     pub(super) fn misshapen_fix(
         &mut self,
-        pos: Pos,
+        at: impl Into<Extent>,
         what: Misshapen,
         title: String,
         (start, end, text): (Pos, Pos, String),
     ) {
-        self.misshapen(pos, what);
+        self.misshapen(at, what);
         let fix = Fix::new(title, vec![Edit::new(start, end, text)]);
         if let Some(last) = self.program().diagnostics.last_mut() {
             last.fix = Some(fix);
@@ -511,12 +512,6 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::Ident(x) => Some(x.name.clone()),
             _ => None,
         }
-    }
-
-    /// Reports what is wrong with all of `node`.
-    pub(super) fn problem_over(&mut self, node: &Node, problem: Problem) {
-        let (file, end) = (self.file(), node.head.span.end);
-        self.declared.report_to(file, starts_at(node), end, problem);
     }
 
     pub(super) fn subtests(&mut self, node: &Node, x: &'a nomi_syntax::ast::Subtests) -> Ty {
@@ -592,7 +587,7 @@ impl<'a> Checker<'_, 'a> {
                         if !c.attempt(Mode::Same, text, ty) {
                             let ty = c.resolved(ty);
                             let what = Mistested::RowName { ty, group };
-                            c.problem(starts_at(name), Problem::Mistested(what));
+                            c.problem(name, Problem::Mistested(what));
                         }
                     }
                     if let Some(text) = text {

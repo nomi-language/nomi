@@ -16,7 +16,6 @@ use crate::misshapen::Misshapen;
 use crate::program::Meaning;
 use crate::types::TypeKind;
 
-use super::syntax::starts_at;
 use super::{Checker, Ty};
 
 impl<'a> Checker<'_, 'a> {
@@ -120,7 +119,7 @@ impl<'a> Checker<'_, 'a> {
         if let Some(have) = self.expr_as(arg, inner) {
             if !self.unify(Mode::Assign, inner, have) {
                 let have = self.resolved(have);
-                self.misshapen(starts_at(arg), Misshapen::SelfTakes { inner, have });
+                self.misshapen(arg, Misshapen::SelfTakes { inner, have });
             }
         }
         let call = Call {

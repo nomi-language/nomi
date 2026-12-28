@@ -257,7 +257,7 @@ impl<'a> Checker<'_, 'a> {
         &mut self,
         at: NodeId,
         (ty, interface, member): (TypeId, DeclId, DeclId),
-        (pos, end): (Pos, Pos),
+        pos: Pos,
         op: Option<Box<str>>,
     ) -> bool {
         let program = &*self.declared.program;
@@ -312,7 +312,7 @@ impl<'a> Checker<'_, 'a> {
             by,
             help: help.into(),
         };
-        self.lack(start, end, Lack::Unknowable(Box::new(lack)));
+        self.lack(start, Lack::Unknowable(Box::new(lack)));
         true
     }
 

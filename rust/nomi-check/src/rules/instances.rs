@@ -11,12 +11,12 @@ use std::collections::{HashMap, HashSet};
 
 use nomi_syntax::ast::{Block, FuncDef, NodeKind, StructField, Syntax, TypeExpr, VariantKind};
 use nomi_syntax::shape::{cast, walk, Field};
-use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, ParamId, TypeId};
 use crate::declare::Part;
 use crate::diagnostic::Problem;
 use crate::program::{Meaning, Program, Shape};
+use crate::source::Extent;
 use crate::types::TypeKind;
 
 use super::{At, Rules, Site};
@@ -85,7 +85,7 @@ struct Lead {
     /// What `to` is given. None where it is `from` alone.
     arg: Option<TypeId>,
     /// Where, for what the file itself writes.
-    at: Option<Pos>,
+    at: Option<Extent>,
     part: Option<Box<str>>,
 }
 
@@ -161,7 +161,7 @@ impl<'a> Rules<'_, 'a> {
                 for &(param, arg) in &call.instance {
                     if held && params.contains(&param) {
                         let to = (to, param);
-                        let at = Some(site.call.func.head.pos);
+                        let at = Some(site.call.func.head.pos.into());
                         self.lead((decl, own), to, arg, (at, None), leads);
                     }
                 }
@@ -176,7 +176,7 @@ impl<'a> Rules<'_, 'a> {
         (decl, own): (DeclId, &[ParamId]),
         to: (DeclId, ParamId),
         arg: TypeId,
-        (at, part): (Option<Pos>, Option<&str>),
+        (at, part): (Option<Extent>, Option<&str>),
         leads: &mut Vec<Lead>,
     ) {
         let types = &self.program().types;
@@ -229,7 +229,7 @@ impl<'a> Rules<'_, 'a> {
             return;
         }
         for (name, written) in self.written_parts(decl) {
-            let at = (file == self.file).then_some(written.head.pos);
+            let at = (file == self.file).then(|| (&written.head).into());
             let ty = program.elaboration.types.get(&(file, written.head.id));
             let Some(&ty) = ty else {
                 continue;
@@ -305,12 +305,12 @@ fn add_parts<'a>(of: &str, written: &'a TypeExpr, out: &mut Vec<Written<'a>>) {
 type Step = (DeclId, ParamId);
 
 /// The leads that grow and come back, the first at each place.
-fn growths(leads: &[Lead]) -> Vec<(Pos, Growth)> {
+fn growths(leads: &[Lead]) -> Vec<(Extent, Growth)> {
     let mut next: HashMap<Step, Vec<Step>> = HashMap::new();
     for lead in leads {
         next.entry(lead.from).or_default().push(lead.to);
     }
-    let mut found: Vec<(Pos, Growth)> = Vec::new();
+    let mut found: Vec<(Extent, Growth)> = Vec::new();
     for lead in leads {
         let (Some(arg), Some(pos)) = (lead.arg, lead.at) else {
             continue;

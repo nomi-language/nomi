@@ -21,6 +21,7 @@ use crate::types::{each_part, TypeKind};
 use super::answers::Mark;
 use super::syntax::{argument, starts_at};
 use super::Checker;
+use crate::source::Extent;
 
 /// The types a function takes and gives, as it is declared.
 struct Signature {
@@ -168,7 +169,7 @@ impl<'a> Checker<'_, 'a> {
         }
         reported.extend(bad.iter().map(|x| x.1));
         let name = |c: &Self, x: ParamId| c.declared.program.types.params[x].name;
-        let (pos, problem) = match carrier.map(|(node, i)| (node, i, empty(node))) {
+        let (at, problem) = match carrier.map(|(node, i)| (node, i, empty(node))) {
             Some((node, i, Some(literal))) => {
                 let ty = self.body.values.get(node.head.id).copied();
                 let ty = self.resolved(ty.unwrap_or(signature.params[i]));
@@ -181,22 +182,22 @@ impl<'a> Checker<'_, 'a> {
                 fill.retain(|x| self.mentions(of, x.0));
                 let fill = fill.into_iter().map(|x| name(self, x.0)).collect();
                 let problem = Problem::UndecidedItems { literal, ty, fill };
-                (node.head.span.start, problem)
+                (Extent::from(node), problem)
             }
             carrier => {
-                let pos = carrier.map_or(site.start, |x| starts_at(x.0));
+                let at = carrier.map_or(site.start.into(), |x| Extent::from(x.0));
                 let problem = Problem::UndecidedArguments {
                     of: self.written(&site.call.func),
                     open: bad.iter().map(|x| name(self, x.0)).collect(),
                     all: params.iter().map(|&x| name(self, x)).collect(),
                 };
-                (pos, problem)
+                (at, problem)
             }
         };
         self.late.push(Diagnostic {
             file: self.file(),
-            pos,
-            end: Pos::default(),
+            pos: at.start,
+            end: at.end,
             problem,
             fix: None,
         });

@@ -8,6 +8,10 @@
 //! before one the crate alone does, and `order` for a program whose errors
 //! are Go's in another order.
 //!
+//! `details.txt` counts what differs in the errors that agree: where one
+//! ends, its code, its arguments, its hints, the fix it offers and the other
+//! places it names, by the kind of error.
+//!
 //! `program_elaboration.txt` counts the records that differ from Go's in the
 //! programs both sides accept: by population, by table, by whether Go has it
 //! alone, the crate has it alone or both have it and differ, and by the form
@@ -15,7 +19,8 @@
 //!
 //! The lists are held exactly. `NOMI_CHECK_WRITE=1` writes them again, and
 //! `NOMI_CHECK_SHOW_PROGRAMS=<file>` writes every difference there, those of
-//! the unported kinds too.
+//! the unported kinds too. `NOMI_CHECK_SHOW_DETAILS=<file>` writes both sides
+//! of every detail that differs.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -26,9 +31,12 @@ use std::thread;
 use std::time::Instant;
 
 use nomi_check::arena::FileId;
+use nomi_check::diagnostic::Diagnostic;
+use nomi_check::program::Program;
 use nomi_check::source::{Locale, Locales, Package, Sources};
 
 use crate::elaboration::{all_keys, compared, Compared, Keys};
+use crate::json::Json;
 use crate::lines;
 use crate::rows::Writer;
 
@@ -115,6 +123,65 @@ struct Error {
     /// The place and the message.
     text: String,
     kind: String,
+    details: Details,
+}
+
+/// What an error says beside its message, by the name of the row's field.
+type Details = BTreeMap<&'static str, String>;
+
+/// What a row of Go's says beside the message.
+fn details_of(row: &Json) -> Details {
+    let texts = |name: &str| {
+        let items = row.items(name).iter();
+        items.map(Json::own_text).collect::<Vec<_>>().join("\n")
+    };
+    let mut out = Details::new();
+    let end = |x: &Json| format!("{}:{}", x.text("end_line"), x.text("end_col"));
+    out.insert("end", end(row));
+    out.insert("code", row.text("code").to_string());
+    out.insert("args", texts("args"));
+    out.insert("hints", texts("hints"));
+    let related = row.items("related").iter().map(|x| {
+        let (line, col) = (x.text("line"), x.text("col"));
+        format!("{}:{line}:{col} {}", x.text("file"), x.text("message"))
+    });
+    out.insert("related", related.collect::<Vec<_>>().join("\n"));
+    if let Some(fix) = row.get("fix") {
+        let mut text = fix.text("title").to_string();
+        for x in fix.items("edits") {
+            let (line, col) = (x.text("line"), x.text("col"));
+            text.push_str(&format!("\n{line}:{col}-{} {}", end(x), x.text("text")));
+        }
+        if fix.text("rename") == "true" {
+            text.push_str("\nrename");
+        }
+        out.insert("fix", text);
+    }
+    out.retain(|_, x| !x.is_empty());
+    out
+}
+
+/// What the crate says beside the message.
+fn details_in(program: &Program, x: &Diagnostic) -> Details {
+    let mut out = Details::new();
+    out.insert("end", format!("{}:{}", x.end.line, x.end.col));
+    out.insert("code", x.problem.code().to_string());
+    out.insert("args", x.problem.args(program).join("\n"));
+    out.insert("hints", x.problem.hints(program).join("\n"));
+    if let Some(fix) = &x.fix {
+        let mut text = fix.title.clone();
+        for x in &fix.edits {
+            let (start, end) = (x.start, x.end);
+            let place = format!("{}:{}-{}:{}", start.line, start.col, end.line, end.col);
+            text.push_str(&format!("\n{place} {}", x.text));
+        }
+        if fix.rename {
+            text.push_str("\nrename");
+        }
+        out.insert("fix", text);
+    }
+    out.retain(|_, x| !x.is_empty());
+    out
 }
 
 /// Whether an error is one a checker finds. The export also holds what the
@@ -261,6 +328,7 @@ fn check((std, std_keys): (&Sources, &Keys), dir: &Path) -> Checked {
                 part("col")
             ),
             kind: kind(&part("code"), &message),
+            details: details_of(&Json::read(row)),
         });
     }
     // Std's bodies are checked once, by a test of their own. So what one of
@@ -276,6 +344,7 @@ fn check((std, std_keys): (&Sources, &Keys), dir: &Path) -> Checked {
         got.push(Error {
             text: format!("{file}:{}:{}: {message}", x.pos.line, x.pos.col),
             kind: kind(x.problem.code(), &message),
+            details: details_in(&program, x),
         });
     }
     let mut records = Compared::default();
@@ -337,6 +406,65 @@ impl Found {
     }
 }
 
+/// What differs in the errors that agree: each with its program, its kind,
+/// the detail and both sides.
+struct Differs<'f> {
+    name: &'f str,
+    error: &'f Error,
+    field: &'static str,
+    want: &'f str,
+    have: &'f str,
+}
+
+impl Differs<'_> {
+    fn how(&self) -> &'static str {
+        match (self.want, self.have) {
+            (_, "") => "missing",
+            ("", _) => "alone",
+            _ => "differs",
+        }
+    }
+}
+
+impl Found {
+    fn details(&self) -> Vec<Differs<'_>> {
+        let mut out = Vec::new();
+        for (name, (want, got)) in &self.programs {
+            let mut left: Vec<&Error> = got.iter().collect();
+            for error in want {
+                let Some(at) = left.iter().position(|x| x.text == error.text) else {
+                    continue;
+                };
+                let mine = left.remove(at);
+                let fields: BTreeSet<_> = error.details.keys().chain(mine.details.keys()).collect();
+                for &field in fields {
+                    let side = |x: &'_ Error| x.details.contains_key(field);
+                    let want = if side(error) {
+                        &*error.details[field]
+                    } else {
+                        ""
+                    };
+                    let have = if side(mine) {
+                        &*mine.details[field]
+                    } else {
+                        ""
+                    };
+                    if want != have {
+                        out.push(Differs {
+                            name,
+                            error,
+                            field,
+                            want,
+                            have,
+                        });
+                    }
+                }
+            }
+        }
+        out
+    }
+}
+
 const POPULATIONS: [&str; 5] = ["embedded", "files", "go", "spec", "tour"];
 
 /// The errors of every program are Go's, and so are the records of each that
@@ -388,6 +516,26 @@ fn programs_agree_with_go() {
         "tests/std/programs.txt",
         differences.iter().map(String::as_str),
     );
+    let details = found.details();
+    let mut counts: BTreeMap<String, usize> = BTreeMap::new();
+    for x in &details {
+        let line = format!("{} {} [{}]", x.field, x.how(), x.error.kind);
+        *counts.entry(line.replace('\n', "\\n")).or_default() += 1;
+    }
+    let counts: Vec<String> = counts.iter().map(|x| format!("{} {}", x.0, x.1)).collect();
+    if let Some(path) = std::env::var_os("NOMI_CHECK_SHOW_DETAILS") {
+        let shown = details.iter().map(|x| {
+            let (error, want, have) = (&x.error.text, x.want, x.have);
+            let field = x.field;
+            format!(
+                "{field} {} {}\n  {error}\n  Go   {want}\n  Rust {have}\n",
+                x.how(),
+                x.name
+            )
+        });
+        fs::write(path, shown.collect::<String>()).expect("the details are written");
+    }
+    held("tests/std/details.txt", counts.iter().map(String::as_str));
     let mut all = Compared::default();
     let mut lines = Vec::new();
     for (population, records) in found.records {

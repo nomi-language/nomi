@@ -27,6 +27,7 @@ use super::syntax::{
     argument, holds_number, is_collection_name, is_number, is_number_literal, needs_type, starts_at,
 };
 use super::{Checker, Ty};
+use crate::source::Extent;
 
 /// Each operator with the interface it is a function of and what it does.
 /// `Remainder` is an operator by its interface's name alone.
@@ -141,12 +142,12 @@ impl<'a> Checker<'_, 'a> {
         self.note(node.head.id, Step::Operator(through));
     }
 
-    pub(super) fn must_be_bool(&mut self, what: Misfit, pos: Pos, have: TypeId) {
+    pub(super) fn must_be_bool(&mut self, what: Misfit, at: impl Into<Extent>, have: TypeId) {
         let Some(bool) = self.std(Item::Bool, &[]) else {
             return;
         };
         if !self.attempt(Mode::Same, bool, have) {
-            self.mismatch(what, pos, bool, have);
+            self.mismatch(what, at, bool, have);
         }
     }
 
@@ -180,7 +181,7 @@ impl<'a> Checker<'_, 'a> {
                 for (side, ty) in [(&x.left, left), (&x.right, right)] {
                     if let Some(ty) = ty {
                         let op = if x.op.0 == "and" { "and" } else { "or" };
-                        self.must_be_bool(Misfit::Operands(op), starts_at(side), ty);
+                        self.must_be_bool(Misfit::Operands(op), &**side, ty);
                     }
                 }
                 self.std(Item::Bool, &[])
@@ -541,7 +542,7 @@ impl<'a> Checker<'_, 'a> {
             ty,
             asks,
         };
-        self.lack(pos, Pos::default(), lack);
+        self.lack(pos, lack);
     }
 
     /// Whether the two operands, for which there is no impl, are held to be of
@@ -583,7 +584,7 @@ impl<'a> Checker<'_, 'a> {
                         interface: self.interface_name(of.interface),
                     },
                 };
-                self.mismatch(what, starts_at(node), want, right);
+                self.mismatch(what, node, want, right);
             }
             return;
         }
@@ -611,7 +612,7 @@ impl<'a> Checker<'_, 'a> {
             want,
             operand: self.unchecked(node, have, want, shifts),
         };
-        self.problem(starts_at(node), problem);
+        self.problem(node, problem);
     }
 
     fn written_op(&self, interface: Item) -> &'static str {
@@ -925,7 +926,7 @@ impl<'a> Checker<'_, 'a> {
             }
             NodeKind::DotVariant(x) => {
                 let name = self.intern(&x.name);
-                self.problem(starts_at(stage), Problem::VariantStage { name });
+                self.problem(stage, Problem::VariantStage { name });
                 None
             }
             _ => {
@@ -939,7 +940,7 @@ impl<'a> Checker<'_, 'a> {
                         None
                     }
                 };
-                self.problem(starts_at(stage), Problem::NotAStage { name });
+                self.problem(stage, Problem::NotAStage { name });
                 None
             }
         }
@@ -1001,10 +1002,10 @@ impl<'a> Checker<'_, 'a> {
         };
         let (pos, what) = (inner.head.pos, Misshapen::LambdaStage { params });
         if stage.head.id != inner.head.id {
-            return self.misshapen(pos, what);
+            return self.misshapen(inner, what);
         }
         let title = "Write `then` before the lambda".to_string();
-        self.misshapen_fix(pos, what, title, (pos, pos, "then ".to_string()));
+        self.misshapen_fix(inner, what, title, (pos, pos, "then ".to_string()));
     }
 
     fn takes_one(&mut self, lambda: &Syntax<Lambda>, keyword: &'static str) {
@@ -1032,9 +1033,9 @@ impl<'a> Checker<'_, 'a> {
             let ret = self.returned_by(ty).filter(|&x| self.is_value(x));
             if let (Some(ty), true) = (ret, self.program().diagnostics.len() == before) {
                 let last = lambda.kind.body.kind.stmts.last();
-                let at = last.map_or(lambda.head.pos, |x| match &x.kind {
-                    NodeKind::ExprStmt(x) => starts_at(&x.expr),
-                    _ => lambda.head.pos,
+                let at = last.map_or(lambda.head.pos.into(), |x| match &x.kind {
+                    NodeKind::ExprStmt(x) => Extent::from(&*x.expr),
+                    _ => lambda.head.pos.into(),
                 });
                 self.misshapen(at, Misshapen::TapReturns { name: None, ty });
             }
@@ -1053,7 +1054,7 @@ impl<'a> Checker<'_, 'a> {
         let (Some(given), Some(ty)) = (given, ty) else {
             return;
         };
-        let (at, name) = (starts_at(node), self.written(node));
+        let (at, name) = (node, self.written(node));
         let ty = self.resolved(ty);
         let Some(of) = self.func_of(Some(ty)) else {
             return self.misshapen(at, Misshapen::TapsNoFunction { name, ty });

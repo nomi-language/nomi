@@ -12,6 +12,7 @@ use crate::arena::{DeclId, TypeId};
 use crate::diagnostic::Problem;
 use crate::known::Item;
 use crate::program::{DeclKind, Meaning, Means, Program, Shape};
+use crate::source::Extent;
 use crate::types::TypeKind;
 
 use super::{At, Rules, Site};
@@ -90,7 +91,7 @@ pub(super) struct Boot {
     /// The struct it gives, which is the program's application.
     pub app: Option<DeclId>,
     /// What is wrong with its signature.
-    wrong: Option<(Pos, Misstart)>,
+    wrong: Option<(Extent, Misstart)>,
 }
 
 impl<'a> Rules<'_, 'a> {
@@ -99,7 +100,7 @@ impl<'a> Rules<'_, 'a> {
         let main = function_of(tree, "main");
         if let Some((node, boot)) = function_of(tree, "boot") {
             let found = match (main, self.boot(node, boot)) {
-                (None, _) => Some((node.head.pos, Misstart::BootElsewhere)),
+                (None, _) => Some((node.head.pos.into(), Misstart::BootElsewhere)),
                 (Some(_), boot) => boot.and_then(|x| x.wrong),
             };
             if let Some((pos, what)) = found {
@@ -115,7 +116,7 @@ impl<'a> Rules<'_, 'a> {
             let returns = self.returns(node.head.id);
             let fits = returns.is_none_or(|x| unit(self.of_result(x).unwrap_or(x)));
             if let Some(ty) = main.return_type_expr.as_deref().filter(|_| !fits) {
-                self.report(ty.head.pos, Problem::Misstart(Misstart::MainReturns));
+                self.report(&ty.head, Problem::Misstart(Misstart::MainReturns));
             }
         }
         self.test_only();
@@ -185,7 +186,7 @@ impl<'a> Rules<'_, 'a> {
             _ => false,
         };
         if !takes || !x.type_params.is_empty() {
-            boot.wrong = Some((pos, Misstart::BootTakes));
+            boot.wrong = Some((pos.into(), Misstart::BootTakes));
             return Some(boot);
         }
         // One that gives the struct bare still says what the program reads.
@@ -193,7 +194,10 @@ impl<'a> Rules<'_, 'a> {
         let named = app.and_then(|x| program.types.as_named(x));
         boot.app = named.filter(|x| x.1.is_empty()).map(|x| x.0);
         if app.is_none() || self.of_result(of.ret).is_none() {
-            let at = x.return_type_expr.as_ref().map_or(pos, |x| x.head.pos);
+            let at = x
+                .return_type_expr
+                .as_ref()
+                .map_or(pos.into(), |x| (&x.head).into());
             boot.wrong = Some((at, Misstart::BootReturns));
         }
         Some(boot)
