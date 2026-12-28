@@ -28,7 +28,10 @@ use nomi_image::{
     Todo, Try, ValKind,
 };
 use nomi_num::{Decimal, Int};
-use nomi_rt::{Halt, List, Record, RecordKind, Shared, Str, TypeDesc, Value, Values};
+use nomi_rt::{
+    short_type_name, Halt, Handle, List, Opaque, Record, RecordKind, Shared, Str, TypeDesc, Value,
+    Values,
+};
 
 use crate::again::{self, Move};
 use crate::arith::Quick;
@@ -788,6 +791,35 @@ fn rendering(program: &Program, func: &Func, render: &Render) -> Result<Link, Ha
     }
 }
 
+/// A `Type<T>`: which type it names (rt/typewitness.go).
+struct Witness {
+    name: Str,
+    text: String,
+}
+
+impl Witness {
+    fn of(name: &Str) -> Witness {
+        Witness {
+            name: name.clone(),
+            text: format!("Type<{}>", short_type_name(name)),
+        }
+    }
+}
+
+impl Opaque for Witness {
+    fn type_name(&self) -> &str {
+        "Type"
+    }
+
+    fn text(&self) -> &str {
+        &self.text
+    }
+
+    fn key(&self) -> Option<Value> {
+        Some(Value::String(self.name.clone()))
+    }
+}
+
 fn reference(program: &Program, func: &Func, r: &Ref) -> Result<Link, Halt> {
     match r.kind {
         RefKind::Func => {
@@ -809,6 +841,9 @@ fn reference(program: &Program, func: &Func, r: &Ref) -> Result<Link, Halt> {
         }
         RefKind::AppField => Ok(Link::AppField(app_field(program, r.sym))),
         RefKind::Scope => Ok(Link::Save),
-        RefKind::TypeWitness => Err(Halt::unsupported(format!("ref {:?}", r.kind))),
+        RefKind::TypeWitness => {
+            let witness = Handle::new(Shared::new(Witness::of(program.symbol(r.sym))));
+            Ok(Link::Value(Value::Handle(witness)))
+        }
     }
 }

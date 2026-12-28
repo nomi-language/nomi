@@ -26,13 +26,20 @@ sha1 = "0.11"
 sha2 = "0.11"
 sha3 = "0.11"
 
-# What a Unix system answers that the standard library has no call for.
+# What a Unix system answers that the standard library has no call for. `nix`
+# has what comes from the C library and no system call: the names of users, the
+# addresses of the network interfaces and Linux's locks on a part of a file.
 [target.'cfg(unix)'.dependencies]
-rustix = { version = "1.1", default-features = false, features = ["std", "fs", "net", "system"] }
+nix = { version = "0.32", default-features = false, features = ["fs", "net", "user"] }
+rustix = { version = "1.1", default-features = false, features = ["std", "event", "fs", "process", "system", "termios"] }
 
-# TLS, whose cipher is `ring`: a module in a browser has none.
+# What runs a program's WebAssembly modules, TLS, whose cipher is `ring`, and a
+# socket whose options are set before it is bound or after: a module in
+# WebAssembly has none of them.
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
+nomi-wasm = { path = "../nomi-wasm" }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+socket2 = { version = "0.6", features = ["all"] }
 
 # What this machine trusts. macOS answers whether it trusts a certificate, which
 # Go asks it too. Elsewhere it is a list of roots.

@@ -6,7 +6,7 @@
 
 use nomi_image::*;
 
-use super::{Builder, Def, Val};
+use super::{Builder, Val};
 use crate::body::{self, Arg, Callee, Expr, ExprKind};
 use crate::input::{gap, FnDecl, Home, Point, Result, Str, Ty, Type};
 use crate::names;
@@ -81,6 +81,7 @@ const ARITH: &[(&str, ArithOp)] = &[
     ("bitwise_and", ArithOp::And),
     ("bitwise_or", ArithOp::Or),
     ("bitwise_xor", ArithOp::Xor),
+    ("bitwise_not", ArithOp::Not),
     ("shift_left", ArithOp::Shl),
     ("shift_right", ArithOp::Shr),
 ];
@@ -158,7 +159,8 @@ impl Builder<'_> {
     }
 
     pub(super) fn route(&self, decl: &FnDecl) -> Option<Route> {
-        if !names::shared(&self.tables.file(decl.file).module) {
+        let module = &self.tables.file(decl.file).module;
+        if !names::shared(module) && &**module != "std/dynamic" {
             return None;
         }
         let owner = self.owner(decl);
@@ -189,9 +191,8 @@ impl Builder<'_> {
             ("List", "Add", "add") => return Some(Route::Host("List.concat".into())),
             ("Iter", _, _) => return super::iter::known(name).then_some(Route::Iter),
             (_, "Equatable", "equal?") if collection => return Some(Route::Equal),
-            ("Set", "Iter", "each_while?" | "known_count") | ("Bytes", _, "each_while?") => {
-                return Some(Route::Iter)
-            }
+            (_, "Iter", "each_while?" | "known_count") if collection => return Some(Route::Iter),
+            ("Bytes", _, "each_while?") => return Some(Route::Iter),
             ("String", "", "graphemes") => return Some(Route::Graphemes),
             ("String", "", "join") => return Some(Route::Join),
             ("Range", _, "from" | "naturals") => return Some(Route::From),
@@ -228,27 +229,14 @@ impl Builder<'_> {
         (shared && self.owner(decl) == "Range").then_some(Route::Within)
     }
 
-    /// The written arguments of `c`, by parameter, each settled when one is
-    /// evaluated after it.
+    /// The written arguments of `c`, by parameter.
     pub(super) fn raw_arguments(&mut self, c: &body::Call) -> Result<Vec<Option<Val>>> {
-        self.raw_held(c, true)
-    }
-
-    /// `holds`: an assertion reads the last one once the call is made.
-    pub(super) fn raw_held(&mut self, c: &body::Call, holds: bool) -> Result<Vec<Option<Val>>> {
         let mut out = vec![None; c.args.len()];
         for &i in &c.order {
             let Some(Arg::Value(value)) = c.args.get(i) else {
                 return gap("an argument with no parameter");
             };
-            let mut v = self.lower(value)?;
-            let last = i == super::call::last_given(c);
-            if last && self.watching() && holds {
-                v = self.held(value.pos, v);
-            } else if self.watching() && last || !last && !c.by_name {
-                v = self.settled(value.pos, v);
-            }
-            out[i] = Some(v);
+            out[i] = Some(self.lower(value)?);
         }
         Ok(out)
     }
@@ -334,7 +322,6 @@ impl Builder<'_> {
                 Ok(self.make(
                     at,
                     result,
-                    false,
                     MakeKind::Range,
                     vec![from, Temp::NONE],
                     |_, _| {},
@@ -360,7 +347,7 @@ impl Builder<'_> {
                 let next = self.plain(self.tables.func(of.func).result);
                 let ty = self.tables.ty(Type::Func([elem, step].into(), next));
                 let sym = self.callee(of);
-                args.push(self.reference_to(at, sym, ty));
+                args.push(self.reference_to(at, RefKind::Func, sym, ty));
                 Ok(self.host_call(at, "Range.step_by", args, result, c.tail))
             }
             (Route::Within, _) => {
@@ -388,11 +375,7 @@ impl Builder<'_> {
         };
         let of = self.variant_of(decl, name)?;
         let t = self.variant_test(at, v, &of)?;
-        Ok(Val {
-            t,
-            ty: self.bool(),
-            steady: false,
-        })
+        Ok(Val { t, ty: self.bool() })
     }
 
     /// What a collection holds.
@@ -423,7 +406,7 @@ impl Builder<'_> {
             return Ok(made);
         }
         let sym = self.callee(of);
-        Ok(self.reference_to(at, sym, fn_ty))
+        Ok(self.reference_to(at, RefKind::Func, sym, fn_ty))
     }
 
     /// A function that orders two tuples.
@@ -432,7 +415,6 @@ impl Builder<'_> {
         let mut param = |name: &str| Val {
             t: self.param(name, ty).1,
             ty,
-            steady: true,
         };
         let (a, b) = (param("a"), param("b"));
         let made = self.tuple_order(at, a, b)?;
@@ -482,13 +464,12 @@ impl Builder<'_> {
         for (i, &part) in parts.iter().enumerate() {
             let (a, b) = (self.item(at, l, i, part), self.item(at, r, i, part));
             let c = self.order(at, a, b)?;
-            let dst = *dst.get_or_insert_with(|| self.temp(c.ty, Def::Held));
+            let dst = *dst.get_or_insert_with(|| self.temp(c.ty));
             if i + 1 == parts.len() {
                 self.copy_to(at, dst, c.t);
                 self.jump(at, done);
                 self.enter(done);
-                let (t, ty, steady) = (dst, c.ty, true);
-                return Ok(Val { t, ty, steady });
+                return Ok(Val { t: dst, ty: c.ty });
             }
             let decided = self.block(at, "tuple compare decided");
             let not_less = self.block(at, "tuple compare not less");
@@ -543,6 +524,7 @@ impl Builder<'_> {
             || !f.bare
             || !given.is_empty() && decl.home != Home::Module
             || c.order.len() != c.args.len()
+            || matches!(self.route(&decl), Some(route) if !matches!(route, Route::Host(_)))
         {
             return Ok(None);
         }
@@ -561,8 +543,7 @@ impl Builder<'_> {
         };
         let of_type = decl.home != Home::Module;
         let t = self.forward(e.pos, (&name, label, of_type), &params, result, ty)?;
-        let steady = true;
-        Ok(Some(Val { t, ty, steady }))
+        Ok(Some(Val { t, ty }))
     }
 
     /// A function that only calls the host's `name`.
@@ -588,7 +569,7 @@ impl Builder<'_> {
         let v = self.host(at, name, args, result);
         self.give_back(at, Some(v.t), Ctl::None);
         let func = self.close();
-        let body = self.pool.func(Func {
+        let body = self.built(Func {
             label,
             name: label,
             ..func

@@ -117,6 +117,29 @@ fn a_queue_of_no_size_hands_each_value_to_a_take() {
 }
 
 #[test]
+fn the_tasks_that_run_and_have_run_are_counted() {
+    let mut b = Build::new();
+    let waits = function(&mut b, "waits", |f, [queue]| {
+        let value = f.intrinsic(TAKE, &[queue]);
+        f.ret(value);
+    });
+    let program = block(b, |f, scope| {
+        let queue = queue(f, 0);
+        let tasks = [(); 3].map(|()| spawn(f, scope, waits, &[queue]));
+        let counts = f.intrinsic("system/host.runtime", &[]);
+        f.show(counts);
+        put(f, queue, 1);
+        put(f, queue, 2);
+        f.intrinsic("Task.await", &tasks[..1]);
+        f.intrinsic("Task.await", &tasks[1..2]);
+        let counts = f.intrinsic("system/host.runtime", &[]);
+        f.show(counts);
+        f.intrinsic(CLOSE, &[queue]);
+    });
+    assert_eq!(printed(&program), "(3, 3, 0, 0)\n(1, 3, 0, 0)\nafter\n");
+}
+
+#[test]
 fn a_put_waits_for_room_and_the_values_keep_their_order() {
     let mut b = Build::new();
     let producer = function(&mut b, "producer", |f, [queue]| {

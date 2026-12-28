@@ -118,6 +118,8 @@ pub struct Source<'a> {
     pub phrases: Rows<'a>,
     /// The text of an assertion around an operand too long to show in it.
     pub arounds: Rows<'a>,
+    /// The cases of a test's body, in the order a run reports them.
+    pub cases: Rows<'a>,
     /// The impls, as the checker keeps them.
     pub impls: Vec<Json<'a>>,
     /// The rows of the declared types, by `origin::Name`.
@@ -174,6 +176,9 @@ impl<'a> Source<'a> {
                     }
                     ("texts", _) if row.has("phrase") => {
                         out.phrases.insert(key(&row), taken(row, "phrase"));
+                    }
+                    ("texts", _) if row.has("cases") => {
+                        out.cases.insert(key(&row), taken(row, "cases"));
                     }
                     ("texts", _) if row.has("before") => {
                         let at = key(&row);

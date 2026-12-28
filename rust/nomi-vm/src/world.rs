@@ -31,6 +31,9 @@ pub struct Host {
     /// What takes the bytes it writes. Without one the run keeps it all and
     /// answers it at its end ([`Ran::output`](crate::Ran::output)).
     pub output: Option<Sink>,
+    /// Whether its standard input, output and error are this process's, any of
+    /// which may be a terminal.
+    pub standard: bool,
     /// Whether SIGINT and SIGTERM shut the program down once it has booted.
     /// Only the one program that a process is for can have them.
     pub stops_on_signals: bool,
@@ -45,6 +48,7 @@ impl Default for Host {
             display: None,
             args: Vec::new(),
             output: None,
+            standard: false,
             stops_on_signals: false,
         }
     }
@@ -53,6 +57,7 @@ impl Default for Host {
 pub(crate) struct World {
     /// Itself, for what outlives the calls that borrow it.
     this: OnceLock<Weak<World>>,
+    pub(crate) standard: bool,
     pub(crate) stops_on_signals: bool,
     pub(crate) stopping: Mutex<Stopping>,
     pub(crate) program: Shared<Program>,
@@ -84,6 +89,7 @@ pub(crate) struct World {
     embedded: Mutex<Vec<EmbeddedFile>>,
     /// How many walks have started.
     walks: AtomicU64,
+    pub(crate) tasks: Tasks,
     /// The scope the program's tasks run on, until it is over.
     scope: Mutex<Shared<ConcurrentScope>>,
     scheduler: Mutex<Scheduler>,
@@ -95,6 +101,31 @@ pub(crate) struct World {
     /// that takes long. It takes the next run itself when it can, since most
     /// often the task that woke another waits soon after.
     calls: AtomicBool,
+}
+
+/// How many tasks the program started, and how many of them ended.
+#[derive(Default)]
+pub(crate) struct Tasks {
+    started: AtomicU64,
+    ended: AtomicU64,
+}
+
+impl Tasks {
+    pub(crate) fn start(&self) {
+        self.started.fetch_add(1, Ordering::Relaxed);
+    }
+
+    pub(crate) fn end(&self) {
+        self.ended.fetch_add(1, Ordering::Relaxed);
+    }
+
+    /// How many go on, and how many started.
+    pub(crate) fn counts(&self) -> (u64, u64) {
+        // A task that ends in between has started.
+        let ended = self.ended.load(Ordering::Relaxed);
+        let started = self.started.load(Ordering::Relaxed);
+        (started.saturating_sub(ended), started)
+    }
 }
 
 /// The answer of a call of the main line, and what the next takes up.
@@ -160,6 +191,7 @@ impl World {
     pub(crate) fn new(program: Shared<Program>, steps: u64, pace: Pace, host: Host) -> World {
         World {
             this: OnceLock::new(),
+            standard: host.standard,
             stops_on_signals: host.stops_on_signals,
             stopping: Mutex::default(),
             bindings: (0..program.bindings()).map(|_| Cell::default()).collect(),
@@ -176,6 +208,7 @@ impl World {
             boot_cleanup: Mutex::default(),
             embedded: Mutex::default(),
             walks: AtomicU64::new(0),
+            tasks: Tasks::default(),
             scope: Mutex::new(Shared::new(ConcurrentScope::program())),
             scheduler: Mutex::new(Scheduler::new(pace, steps)),
             work: Condvar::new(),
@@ -196,6 +229,7 @@ impl World {
             display: self.display.clone(),
             args: self.args.clone(),
             output: Some(output),
+            standard: self.standard,
             stops_on_signals: self.stops_on_signals,
         };
         World {

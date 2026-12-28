@@ -332,17 +332,58 @@ with the run's status. For a record the engine does not run it prints the
 reason to stderr and exits 3.
 
 The crates have no `unsafe` code. What the standard library has no call for
-comes from others: `signal-hook` hears signals, `rustix` reads the
-machine's name and a file system's size and sizes a socket's buffers, and
-`getrandom` has the system's random bytes. The first two are built on Unix
-systems alone. `rustls`, with `ring`'s ciphers, speaks TLS. What a machine
+comes from others. `signal-hook` hears signals. `rustix` reads the machine's
+name and a file system's size, sets a file's times, locks a file, sends a
+program a signal, and has a terminal's size and mode. `nix` has
+the names of users and the network interfaces. These three are built on Unix
+systems alone. `socket2` makes a socket and has its options. `getrandom` has
+the system's random bytes. `rustls`, with `ring`'s ciphers, speaks TLS. What a machine
 trusts comes from `security-framework` on macOS and `rustls-native-certs`
-elsewhere. Only `getrandom` is built for WebAssembly. After a change to any of
+elsewhere. `wasmtime`, which compiles with Cranelift, runs the modules of
+`std::wasm`. Only `getrandom` is built for WebAssembly. After a change to any of
 them, build the engine for a WASI host too:
 
 ```sh
 cargo build --manifest-path rust/Cargo.toml --target wasm32-wasip1 -p nomi-vm
 ```
+
+### What it does not run
+
+Each of these is unsupported when a program reaches it:
+
+- `std::wasm` where the engine is itself WebAssembly.
+- `system.memory`. Rust's allocator does not say what it holds.
+- HTTP/2 where nothing else is allowed, and unencrypted HTTP/2.
+- A lock on a part of a file on macOS, and a directory of the disk that
+  `fs.within` keeps a program in.
+- The DNS lookups of `std::net` but those of a host's addresses and a
+  service's port, a listener or a socket that a service manager opened, and
+  Multipath TCP.
+- On a system that is no Unix: files, the programs it starts, the mode and the
+  size of a terminal, and the facts about the machine and its user.
+- Text that is not UTF-8 in a path, a variable or a header, and a host outside
+  ASCII in a request.
+- What "TLS" below lists.
+
+`rust/nomi-wasm` runs the modules of `std::wasm`. It reads a module as wazero,
+the Go engine's runtime, does, and refuses a bad one in wazero's words. A few
+answers still differ from Go's:
+
+- Where only a check of a function's body, a constant expression or a segment
+  finds the mistake, the text is `wasmtime`'s.
+- A module that needs more than WebAssembly 2.0 is refused. wazero accepts a
+  few of those, and a segment of a table that lies outside it.
+- A recursion of millions of small calls that overflows wazero's stack can
+  end well here, since its frames are smaller.
+- The size of an instance without a memory is 0. The Go engine crashes.
+
+`cargo test --manifest-path rust/Cargo.toml -p nomi-wasm` holds the reading,
+the traps and the calls that wait for an import. The modules it runs are in
+`rust/nomi-wasm/testdata`, each beside its text.
+
+A terminal is asked about only under `nomi-engine run`, whose standard streams
+are the process's own, so no record has one. The rest of `std::terminal` is
+held by the unit test of `terminal.rs`.
 
 ### From the command
 
@@ -405,7 +446,7 @@ The file needs neither `nomi` nor `nomi-engine` where it runs. The image, with
 the files the program embeds, is read into memory at the start.
 
 `nomi build` refuses `--web`, `--no-vm`, a `--target` other than the machine's
-own, and a program that uses `std::compiler` or `std::wasm`. `nomi build-vm` is
+own, and a program that uses `std::compiler`. `nomi build-vm` is
 refused whole. An executable started with `NOMI_PROFILE` stops with status 3.
 
 On macOS the linker signs the engine's binary ad hoc, as Go's does `nomi-vm`.
@@ -527,7 +568,7 @@ the arm64 results on every machine.
 
 `rust/nomi-crypto/tests/certificates.rs` holds the reading and checking of
 certificates to Go's `crypto/x509`, whose answers
-`tests/certificates/generate.go` writes. The unit tests of
+`rust/nomi-crypto/tests/certificates/generate.go` writes. The unit tests of
 `rust/nomi-host/src/tls` run both ends of a handshake over a pipe, and the
 recorded programs of std::http and std::tls run on the engine like the others.
 
@@ -850,36 +891,49 @@ it asks of a checker, are in its crate doc. The tree `TestCheckExport` writes
 answers for the checker, and also holds each function the Go builder made, as
 text.
 
-`rust/nomi-build/tests/compare.rs` builds each program of the export from its
-entry, and every function and dispatch row that reaches in turn. It compares
-each function with Go's by linkage name, instruction by instruction, with the
-positions, statement marks and variables a debugger reads. It prints how many
-functions and programs agree, and how many dispatch rows. A function the crate
-makes and the image does not hold is not counted. Functions of the image that
-no other function or row names are counted apart: most come with std, which Go
-builds once for every program.
+`records_run_the_same` (`rust/nomi-build/tests/go/runs.rs`) is the check that a
+program is right. It takes each record of `TestIRImage_Export`
+(`internal/vm`), makes the images of the record's program from the checker's
+export, runs them on the Rust engine, and requires the record's transcript and
+exit status. `rust/nomi-build/tests/runs.txt` lists the records that pass, and
+the test fails when another does or one of them does not.
+
+`functions_match_go` (`rust/nomi-build/tests/go/compare.rs`) says where a
+difference is. It builds each program of the export from its entry, and every
+function and dispatch row that reaches in turn. It compares each function with
+Go's by linkage name, instruction by instruction, with the positions, statement
+marks and variables a debugger reads. The two builders copy values in different
+places, so `copies.rs` first reads each use of a copy as a use of what was
+copied, in both texts. A copy to another type, or to a temporary that is
+written in more than one place, stays. The test prints how many functions and
+programs agree, and how many dispatch rows. A function the crate makes and the
+image does not hold is not counted. Functions of the image that no other
+function or row names are counted apart: most come with std, which Go builds
+once for every program.
 
 `rust/nomi-build/tests/not_yet.txt` lists each program that does not agree
 whole, with the number of its functions that do, and each program with a
 missing row. The test fails when a program's count is another, for better or
-worse. The fix is a run with `NOMI_BUILD_UPDATE=1`, which writes the list
-again. These help to find a difference:
+worse. The fix for either list is a run with `NOMI_BUILD_UPDATE=1`, which
+writes both again. These help to find a difference:
 
 - `NOMI_BUILD_SHOW=<dir>` writes both texts of each function that differs
   (`differ.txt`), why the others were not built (`gaps.txt`), and what no call
-  reached (`lost.txt`).
-- `NOMI_BUILD_ONLY=<text>` builds the programs whose directory in the export
-  has that text in its name, and does not read the list.
+  reached (`lost.txt`). `runs.txt` there has what each record did that did not
+  pass.
+- `NOMI_BUILD_ONLY=<text>` takes the programs and records whose directory in the
+  export has that text in its name, and does not read the lists.
 
-The parts of an image that are not functions or their dispatch rows are not
-compared: display rows, layouts, cells and the tables a load checks.
+The parts of an image that are not functions or their dispatch rows are held by
+the runs alone: display rows, layouts, cells and the tables a load checks.
 
-A change to `internal/irbuild` is made in the crate too. Without its variable
-the test checks nothing. Both paths are absolute:
+A change to `internal/irbuild` is made in the crate too. Without its variables
+a test checks nothing. All paths are absolute:
 
 ```sh
 NOMI_CHECK_EXPORT=<empty dir> go test ./vmhost -run '^TestCheckExport$' -count=1 -timeout 30m
-NOMI_CHECK_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-build --test compare -- --nocapture
+NOMI_EXPORT_IMAGES=<another empty dir> go test ./internal/vm -run '^TestIRImage_Export$' -count=1 -timeout 30m
+NOMI_CHECK_CASES=<the first dir> NOMI_IMAGES=<the second> cargo test --release --manifest-path rust/Cargo.toml -p nomi-build --test go -- --nocapture
 ```
 
 ## Golden files

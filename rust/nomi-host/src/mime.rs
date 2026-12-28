@@ -304,23 +304,13 @@ fn trim_start(rest: &[u8]) -> &[u8] {
     &rest[text.len() - text.trim_start().len()..]
 }
 
-/// What a body in quoted-printable stands for.
-pub(crate) struct Decoded {
-    pub(crate) octets: Vec<u8>,
-    /// The mistake it ends at, and how much of the body was read by then.
-    pub(crate) failed: Option<(String, usize)>,
-}
-
-/// Decodes a body, which may be cut short.
-pub(crate) fn from_quoted_printable(body: &[u8], whole_body: bool) -> Decoded {
+/// What a body in quoted-printable, which may be cut short, stands for, and
+/// the mistake it ends at.
+pub(crate) fn from_quoted_printable(body: &[u8], whole_body: bool) -> (Vec<u8>, Option<String>) {
     /// The longest line Go reads.
     const LONGEST: usize = 4096;
     let mut out = Vec::with_capacity(body.len());
     let mut rest = body;
-    let wrong = |octets, rest: &[u8], why: String| Decoded {
-        octets,
-        failed: Some((why, body.len() - rest.len())),
-    };
     while !rest.is_empty() {
         let end = rest.iter().take(LONGEST).position(|&b| b == b'\n');
         let (whole, after) = rest.split_at(end.map_or(rest.len().min(LONGEST), |end| end + 1));
@@ -360,26 +350,22 @@ pub(crate) fn from_quoted_printable(body: &[u8], whole_body: bool) -> Decoded {
                     }
                     (None, _) if matches!(high, b'\r' | b'\n') => {
                         let why = format!("quotedprintable: invalid hex byte 0x{high:02x}");
-                        return wrong(out, rest, why);
+                        return (out, Some(why));
                     }
                     _ => b'=',
                 },
                 (b'=', [b]) if !matches!(b, b'\r' | b'\n') => b'=',
-                (b'=', _) => return wrong(out, rest, "unexpected EOF".to_owned()),
+                (b'=', _) => return (out, Some("unexpected EOF".to_owned())),
                 (b'\t' | b'\r' | b'\n' | b' '..=b'~' | 0x80.., _) => *b,
                 (b, _) => {
                     let why = format!("quotedprintable: invalid unescaped byte 0x{b:02x} in body");
-                    return wrong(out, rest, why);
+                    return (out, Some(why));
                 }
             });
         }
         if let Some(why) = failed {
-            return wrong(out, rest, why);
+            return (out, Some(why));
         }
     }
-    let failed = None;
-    Decoded {
-        octets: out,
-        failed,
-    }
+    (out, None)
 }

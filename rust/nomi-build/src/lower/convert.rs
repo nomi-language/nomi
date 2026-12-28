@@ -4,7 +4,7 @@
 use nomi_image::*;
 
 use super::pattern::VariantOf;
-use super::{Builder, Def, Val};
+use super::{Builder, Val};
 use crate::body::Expr;
 use crate::input::{gap, Payload, Point, Result, Shape, Ty, Type, TypeId};
 use crate::names;
@@ -12,14 +12,6 @@ use crate::text::val_type;
 use crate::valtype::{prelude, short};
 
 impl Builder<'_> {
-    /// `v`, which nothing answers, as a value of `ty`.
-    pub(super) fn never_as(&mut self, at: Point, v: Val, ty: Ty) -> Val {
-        Val {
-            steady: false,
-            ..self.copy(at, Val { ty, ..v })
-        }
-    }
-
     /// The value `e` left, as a `ty`.
     pub(super) fn convert(&mut self, e: &Expr, v: Val, ty: Ty) -> Result<Val> {
         let v = self.converted(e.pos, v, ty)?;
@@ -37,8 +29,7 @@ impl Builder<'_> {
             return Ok(Val { ty, ..v });
         }
         let out = self.other(at, v, ty)?;
-        let steady = out.t != v.t || v.steady;
-        Ok(Val { ty, steady, ..out })
+        Ok(Val { ty, ..out })
     }
 
     /// Whether the types differ only in what a host type is of, which no value
@@ -50,11 +41,10 @@ impl Builder<'_> {
     fn other(&mut self, at: Point, v: Val, ty: Ty) -> Result<Val> {
         let (have, want) = (self.tables.kind(v.ty), self.tables.kind(ty));
         if matches!(&*have, Type::Never) {
-            return Ok(self.never_as(at, v, ty));
+            return Ok(self.relabel(at, v, ty));
         }
         if matches!(&*want, Type::Unit) {
             return Ok(Val {
-                steady: false,
                 ..self.unit_const(at)
             });
         }
@@ -67,9 +57,8 @@ impl Builder<'_> {
             }
             return Ok(match self.boxed(v.ty, ty)? {
                 Some(name) => {
-                    let steady = matches!(self.def(v.t), Def::None | Def::Held | Def::Pure);
                     let typ = self.pool.plain("box", &name);
-                    self.make(at, ty, steady, MakeKind::Existential, vec![v.t], |_, m| {
+                    self.make(at, ty, MakeKind::Existential, vec![v.t], |_, m| {
                         m.typ = Some(typ);
                     })
                 }
@@ -98,18 +87,15 @@ impl Builder<'_> {
 
     /// `v`, which is a `ty` as it is, noted as one.
     pub(super) fn relabel(&mut self, at: Point, v: Val, ty: Ty) -> Val {
-        let t = self.temp(ty, Def::Other);
+        let t = self.temp(ty);
         self.copy_to(at, t, v.t);
-        Val {
-            t,
-            ty,
-            steady: true,
-        }
+        Val { t, ty }
     }
 
     /// The name a value of `have` is held with as one of the interface
     /// `want`, when it does not say itself whose functions it answers by.
-    fn boxed(&mut self, have: Ty, want: Ty) -> Result<Option<String>> {
+    pub(super) fn boxed(&mut self, have: Ty, want: Ty) -> Result<Option<String>> {
+        self.held_as(have, want);
         if let Type::Both(all) = &*self.tables.kind(want) {
             for &one in all.iter() {
                 if let Some(name) = self.boxed(have, one)? {
@@ -124,7 +110,7 @@ impl Builder<'_> {
         let interface = self.tables.decl(*interface);
         let shown = matches!(&*interface.module, "std/display" | "std/debug");
         let here = &self.tables.file(self.file).module;
-        if here.starts_with("std/") && (shown || names::shared(here)) {
+        if shown && here.starts_with("std/") {
             return Ok(None);
         }
         let kind = self.tables.kind(have);
@@ -142,13 +128,13 @@ impl Builder<'_> {
                 match &decl.shape {
                     Shape::Enum(_) if prelude(&decl) => true,
                     Shape::Enum(variants) => embeds(variants),
-                    Shape::Host | Shape::Wrapper(_) if std && &*interface.name == "Display" => {
+                    Shape::Host | Shape::Wrapper { .. } if std && &*interface.name == "Display" => {
                         match self.checker.shown("Display", &[], "to_string", have) {
                             Ok(Some(of)) => self.tables.func(of.func).host,
                             _ => true,
                         }
                     }
-                    Shape::Host | Shape::Wrapper(_) => std,
+                    Shape::Host | Shape::Wrapper { .. } => std,
                     _ => false,
                 }
             }
@@ -302,7 +288,6 @@ impl Builder<'_> {
         let x = Val {
             t: self.param("_", have).1,
             ty: have,
-            steady: true,
         };
         let recursive = match (&*self.tables.kind(have), &*self.tables.kind(want)) {
             (Type::Named(a, _), Type::Named(b, _)) if a == b => {
@@ -328,7 +313,7 @@ impl Builder<'_> {
     pub(super) fn made_function(&mut self, name: &str) -> FuncId {
         let func = self.close();
         let name = self.pool.str(name);
-        self.pool.func(Func {
+        self.built(Func {
             name,
             label: name,
             ..func
@@ -353,8 +338,7 @@ impl Builder<'_> {
         let mut params = Vec::new();
         for &ty in given.iter() {
             let t = self.param("_", ty).1;
-            let steady = true;
-            params.push(Val { t, ty, steady });
+            params.push(Val { t, ty });
         }
         let inner = self.param("_", v.ty).1;
         let mut args = Vec::new();
@@ -379,7 +363,7 @@ impl Builder<'_> {
                     let part = self.item(at, v, i, a);
                     ops.push(self.converted(at, part, b)?.t);
                 }
-                Ok(self.make(at, ty, false, MakeKind::Tuple, ops, |_, _| {}))
+                Ok(self.make(at, ty, MakeKind::Tuple, ops, |_, _| {}))
             }
             (Type::Record(a), Type::Record(b)) if a.len() == b.len() => {
                 let mut ops = Vec::new();
@@ -388,7 +372,7 @@ impl Builder<'_> {
                     ops.push(self.converted(at, part, *b)?.t);
                 }
                 let names = b.iter().map(|f| self.pool.str(&f.0)).collect::<Vec<_>>();
-                Ok(self.make(at, ty, false, MakeKind::Record, ops, |_, m| {
+                Ok(self.make(at, ty, MakeKind::Record, ops, |_, m| {
                     m.names = List::from(names);
                 }))
             }
@@ -409,12 +393,13 @@ impl Builder<'_> {
             (Type::Named(a, _), Type::Named(b, _)) if a == b => {
                 let decl = self.tables.decl(*a);
                 match &decl.shape {
-                    Shape::Wrapper(Some(inner)) => {
+                    Shape::Wrapper {
+                        inner: Some(inner), ..
+                    } => {
                         let (from, to) = (self.part(v.ty, *inner), self.part(ty, *inner));
                         let part = self.inner(at, v, from);
                         let made = self.converted(at, part, to)?;
-                        let steady = false;
-                        Ok(self.wrap(at, ty, *a, Val { steady, ..made }))
+                        Ok(self.wrap(at, ty, *a, made))
                     }
                     Shape::Enum(_) => {
                         let f = self.adapter(at, v.ty, ty)?;
@@ -430,7 +415,7 @@ impl Builder<'_> {
                         }
                         let names = fields.iter().map(|f| self.pool.str(&f.name));
                         let names = names.collect::<Vec<_>>();
-                        Ok(self.make(at, ty, false, MakeKind::Struct, ops, |b, m| {
+                        Ok(self.make(at, ty, MakeKind::Struct, ops, |b, m| {
                             m.typ = Some(b.type_sym(*a));
                             m.names = List::from(names);
                         }))
@@ -522,7 +507,7 @@ impl Builder<'_> {
         let names = fields.iter().map(|f| self.pool.str(&f.name));
         let names = names.collect::<Vec<_>>();
         let ops = args.iter().map(|a| a.t).collect();
-        Ok(self.make(at, want, true, MakeKind::Variant, ops, |b, m| {
+        Ok(self.make(at, want, MakeKind::Variant, ops, |b, m| {
             m.typ = Some(b.type_sym(id));
             m.text = b.pool.str(of.name());
             m.names = List::from(names);
@@ -548,10 +533,6 @@ impl Builder<'_> {
     }
 
     fn embed(&mut self, at: Point, v: Val, ty: Ty, of: super::pattern::VariantOf) -> Result<Val> {
-        let v = match self.def(v.t) {
-            Def::None | Def::Held | Def::Pure => v,
-            _ => self.copy(at, v),
-        };
         Ok(self.embed_make(at, ty, &of, v))
     }
 }

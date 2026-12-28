@@ -96,9 +96,13 @@ pub struct TypeDecl {
 pub enum Shape {
     Struct(Vec<Field>),
     Enum(Vec<Variant>),
-    /// `type Name = Inner`: a type of its own around a value of another. A
+    /// `type Name Inner`: a type of its own around a value of another. A
     /// marker has no inner type.
-    Wrapper(Option<Ty>),
+    Wrapper {
+        inner: Option<Ty>,
+        /// It is written as the parts of one tuple, `type Pair(Int, String)`.
+        spread: bool,
+    },
     /// `subtype Name = Base`: a value of `Base` that meets a rule.
     Subtype(Ty),
     /// A value of the host's.
@@ -142,11 +146,16 @@ pub struct FnDecl {
     pub result: Ty,
     /// Its own type parameters, not those of what holds it.
     pub type_params: Vec<Str>,
+    /// Those of them it reads a value of from JSON or from texts: a subtype
+    /// given for one is read with its rule.
+    pub reads: Vec<Str>,
     pub home: Home,
     /// The host answers it; the program has no body to lower.
     pub host: bool,
     /// The one that runs first. What it defers waits for the program's end.
     pub boot: bool,
+    /// A host calls it by name, with each argument and the answer as JSON.
+    pub export: bool,
     /// Where the type it answers is written, or its name.
     pub answers: Point,
 }
@@ -247,6 +256,11 @@ macro_rules! table {
             let mut list = self.$list.borrow_mut();
             list.push(Rc::new(entry));
             $id(list.len() as u32 - 1)
+        }
+
+        /// Every entry there is now.
+        pub fn $list(&self) -> Vec<Rc<$entry>> {
+            self.$list.borrow().clone()
         }
 
         pub fn $get(&self, id: $id) -> Rc<$entry> {
@@ -409,8 +423,39 @@ pub enum Reached {
     Fn(Instance),
     /// The value holds an interface, so its own type says which when it runs.
     Dispatched,
-    /// The type has no impl: the language does it by the type's parts.
+    /// The type has no impl: the language does it by the type's parts. Or the
+    /// value holds an interface, and the machine itself shows or compares
+    /// what it holds.
     Structural,
+}
+
+/// What a program holds whether or not anything calls it.
+#[derive(Debug, Default)]
+pub struct Declared {
+    pub onces: Vec<OnceId>,
+    /// The functions with no type parameter around them, and what the
+    /// program's impls have of their own interfaces' functions.
+    pub functions: Vec<Instance>,
+}
+
+/// One case a run of the tests reports.
+#[derive(Clone, Debug)]
+pub struct TestHead {
+    /// With its groups' names.
+    pub name: Str,
+    pub virtual_clock: bool,
+    pub boot: Option<TestBoot>,
+}
+
+/// The `boot` a group starts for each of its tests.
+#[derive(Clone, Debug)]
+pub struct TestBoot {
+    pub func: FnId,
+    /// What it is given, by its place among the program's startups.
+    pub startup: u32,
+    pub line: u32,
+    /// As the group writes it.
+    pub text: Str,
 }
 
 /// What answers for a program. The builder asks nothing else about it.
@@ -419,6 +464,14 @@ pub trait Checker {
 
     /// The module of the file the program starts in.
     fn entry(&self) -> &str;
+
+    fn declared(&self) -> Result<Declared>;
+
+    /// The tests of the file the program starts in.
+    fn tests(&self) -> Result<Vec<TestHead>>;
+
+    /// How many values the groups of the tests give a `boot`.
+    fn startups(&self) -> u32;
 
     /// The checked tree of `code`, with every step the text leaves out
     /// written in it. Its types may name the type parameters around it. The
@@ -436,20 +489,15 @@ pub trait Checker {
     /// where the interface's own parameters stand for `args`.
     fn reached(&self, method: FnId, args: &[(Str, Ty)], ty: Ty) -> Result<Reached>;
 
-    /// The functions made with the instance `ty` of a generic type, whether
-    /// or not a call names them: those of its own body and of each impl of an
-    /// interface with no parameters, but for one with parameters of its own.
-    fn made_with(&self, ty: Ty) -> Result<Vec<Instance>>;
-
-    /// The functions of the impl that holds `of`, which are made with it.
-    fn beside(&self, of: &Instance) -> Result<Vec<Instance>>;
-
     /// The interface's function that one of this name in the impl is for.
     fn implements(&self, id: ImplId, name: &str) -> Result<Option<FnId>>;
 
-    /// The types of the program with an impl of `interface`, but for an impl
-    /// with parameters of its own.
-    fn implementors(&self, interface: TypeId) -> Result<Vec<Ty>>;
+    /// The function `name` of `module`, one of std's that no code calls: the
+    /// language itself does.
+    fn std_function(&self, module: &str, name: &str) -> Result<FnId>;
+
+    /// The functions of `interface`.
+    fn methods(&self, interface: TypeId) -> Result<Vec<FnId>>;
 
     /// The same for an interface the language itself calls, where no call is
     /// written: `Display` where a value is shown, `Comparable` in a sort.

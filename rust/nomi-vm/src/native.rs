@@ -11,6 +11,7 @@
 //! element with its own frames ([`Native::element`]).
 
 use std::sync::Mutex;
+use std::time::Duration;
 
 use nomi_host::{
     Context, Display, Embedded, FakeProcesses, FileSystem, Got, Locales, PhraseTables, Standard,
@@ -125,10 +126,28 @@ impl Context for Cx<'_> {
         self.program.phrases()
     }
 
-    /// The engine keeps what a program writes, and its input may be anything
-    /// that can be read.
+    fn is_canceled(&self) -> bool {
+        self.own.token.is_canceled()
+    }
+
+    fn away(&mut self, work: &mut dyn FnMut()) {
+        self.world.away(work)
+    }
+
+    fn tasks(&self) -> (u64, u64) {
+        self.world.tasks.counts()
+    }
+
     fn terminal(&self, stream: i64) -> Option<bool> {
-        (stream == 0 && !self.own.captures.any()).then_some(false)
+        if self.own.captures.any() {
+            return None;
+        }
+        match self.world.standard {
+            true => Some(nomi_host::is_terminal(stream)),
+            // The engine keeps what the program writes, and its input may be
+            // anything that can be read.
+            false => (stream == 0).then_some(false),
+        }
     }
 
     fn write(&mut self, to: Standard, octets: &[u8]) {
@@ -140,6 +159,15 @@ impl Context for Cx<'_> {
 
     fn read_line(&mut self) -> Result<Got, Halt> {
         self.input_line()
+    }
+
+    fn input_is_ready(&mut self, within: Duration) -> bool {
+        // A test's input, and what is read ahead, are there. The wait leaves
+        // the input to other tasks.
+        !self.world.standard
+            || self.own.captures.any()
+            || self.world.input().has_some()
+            || nomi_host::input_is_ready(within)
     }
 
     fn read_chunk(&mut self, max: usize) -> Result<Got, Halt> {

@@ -80,7 +80,9 @@ The populations:
   ''std/_fixtures'', modules only a Go test's binary can have, are left out.
 - ''files'': each tracked ''.nomi'' file outside ''std/'', as the entry of a program.
 - ''embedded'': the programs the corpus holds as text inside a file.
-- ''tour'', ''spec'': the site's and the spec's code blocks.
+- ''tour'', ''spec'': the site's and the spec's code blocks. A tour block's data
+  files, packages and ''nomi.toml'' are under its ''src/'' too, where its
+  embedded files are read.
 - ''go'': the programs Go tests hold as strings. A string is one when it has no
   ''fmt'' hole, declares something, and parses or has a second line. The tests
   of the parser, the lexer and the formatter are left out. About 1,650 are not
@@ -247,7 +249,10 @@ its setup. The row of a ''must'' has ''must'' in place of ''text'': what a failu
 shows of its operand. A literal in triple quotes that an assertion compares has
 ''before'' and ''after'': the assertion's text around it, since the report leaves the
 literal out. The literal a phrase expands to has ''phrase'': the table it is lowered
-to, with the types of the phrase's parameters.
+to, with the types of the phrase's parameters. The body of a test has ''cases'':
+the name a report gives it, its group's clock when that is ''Virtual'', and the
+key, the line and the text of the ''boot'' its group calls. There is one for each row
+of the group's table.
 
 ## effects.jsonl
 

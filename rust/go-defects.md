@@ -27,6 +27,9 @@ Add an entry whenever a port copies behavior that looks like a defect.
   has no value for it. Go panics when it has fewer values than names, and
   gives the names each other's values when it does not. The Rust engine leaves
   out the names that have none. The part should match no wildcard.
+- **A cookie with a great `Max-Age` may be over at once.** `cookiejar` counts
+  its age in nanoseconds of 64 bits, which wrap around past 292 years. Such a
+  cookie should be kept.
 - **An error of a redirect names the first address.** When a redirect leads to
   a URL the client cannot use, or to a server it cannot reach, `InvalidUrl` and
   `Connect` name the URL the program asked for, beside the reason the other one
@@ -35,6 +38,16 @@ Add an entry whenever a port copies behavior that looks like a defect.
 - **A form's part in quoted-printable** with a line of over 4096 bytes is
   refused with `bufio: buffer full`. A part without a name should be skipped,
   and when its quoted-printable is bad Go goes on reading from the middle of it.
+- **What comes after a part that does not decode depends on how the form
+  arrives.** `next_part` reads what is left of a part in `quoted-printable`
+  through its decoder, which gives up at the first mistake. The rest of what
+  had arrived by then is lost with it, and the next boundary is looked for
+  after that. The part should be read to its end undecoded.
+- **`Multipart` written to a `Writer` that fails goes on.** `writeParts`
+  drops each error, so a write that fails between two that do not is an `Ok`
+  with a piece missing. When the headers of a file fail, it writes to a part
+  that is `nil`, and the program panics. (`nomi-host` answers the first
+  error.)
 
 ## Text (`nomi-text`, `nomi-host`)
 
@@ -181,6 +194,22 @@ Add an entry whenever a port copies behavior that looks like a defect.
   multiply to its modulus. It should be refused where it is read. Go then signs
   with it, and the Rust crate reports a decryption error.
 
+## WebAssembly (`nomi-wasm`, `nomi-host`)
+
+- **A fault in an import that the module's start function calls is lost.** The
+  program goes on with an `Err` that says the module cannot be instantiated,
+  `an import failed (recovered by wazero)`. The fault should go on through
+  `wasm.instantiate`, as it does through `Instance.call`.
+- **A memory of 4 GiB says its size is 0** and refuses every read and write,
+  since wazero has the size in 32 bits.
+- **A module that ends in an empty custom section is refused**, with `failed to
+  read custom section name[x]: EOF`. The section is valid.
+- **Some of wazero's texts are wrong.** A module with a memory of its own
+  beside an imported one is refused with `at most one table allowed in module`,
+  and 4294967295 pages are called `3 Ti`. The text of a start function that
+  fails can name the export of another function, since wazero counts the
+  module's imports twice there.
+
 ## Test reports (`nomi-report`, `nomi-vm`)
 
 - `assert holds?(even?, 3)` prints a useless row, `even? = <func: even?>`.
@@ -311,4 +340,14 @@ Add an entry whenever a port copies behavior that looks like a defect.
   is printed twice. `qualCallLowered` lowers the arguments, and
   `stdGenericFileCall` lowers them again and uses the second values. A call of
   the imported name, `capture(input(), run)`, evaluates them once, as any call
-  should. (`nomi-build` copies it.)
+  should. (`nomi-build` evaluates them once.)
+- **A report shows an argument written as a percent, or with a minus sign,
+  only when it is the last.** `assert eased(25%, at)` leaves out `25% = 0.25`,
+  and `assert Drift.eased(at, 25%)` has it. The machine takes one for a literal
+  by the instruction that made it, and the Go builder copies the last argument
+  of some calls. Both should be shown, or neither. (`nomi-build` copies it, in
+  `record_arguments`.)
+- **A report leaves out the arguments of some std calls.** When an assertion
+  calls a function of std and leaves out a default before an argument it gives,
+  the report shows none of the arguments. The same call of a program's own
+  function shows them all, as both should. (`nomi-build` copies it, in `call`.)

@@ -72,9 +72,10 @@
 //! reaches the run through `nomi_host::Context`, which `Cx` implements
 //! (`native.rs`): the program's locale data, decoded once from its image
 //! (`program.rs`), the clock and the file system (`world.rs`) and the standard
-//! streams (`capture.rs`). A host function that waits, for a function of the
-//! program that makes or takes the bytes of a stream or for some time, is a
-//! native operation around the host's (`asking.rs`).
+//! streams (`capture.rs`). A host function that waits, for some time or for a
+//! function of the program, such as an import of a WebAssembly module, is a
+//! native operation around the host's (`asking.rs`). One that may run without
+//! end does so through `Context::away`, so the program can end meanwhile.
 //!
 //! `std::fs::host.run_on` runs a function with another file system in the
 //! place of the program's (`within.rs`). What is in place is the run's own,

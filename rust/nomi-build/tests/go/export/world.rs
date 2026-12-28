@@ -11,6 +11,7 @@ use nomi_build::input::*;
 use super::json::Json;
 use super::source::{split_file, Source, Std};
 use super::tree::{self, SiteOf};
+use super::Program;
 
 /// A node, and the module it is in.
 #[derive(Clone, Copy)]
@@ -28,6 +29,10 @@ pub struct TestCase<'a> {
     /// The table of the group, and the row this one is of.
     pub row: Option<(&'a Json<'a>, &'a Json<'a>)>,
     pub context: Option<&'a Json<'a>>,
+    /// Its place among the cases of its body, and that of what its group
+    /// gives the `boot` among the startups.
+    pub nth: usize,
+    pub startup: Option<u32>,
 }
 
 #[derive(Default)]
@@ -52,6 +57,8 @@ pub struct World<'a> {
     pub user: &'a Source<'a>,
     std: &'static Std,
     entry: String,
+    /// What the names of the program's files start with in an image.
+    prefix: &'static str,
     tests: Vec<TestCase<'a>>,
     startups: Vec<TestCase<'a>>,
     sites: Vec<SiteOf<'a>>,
@@ -59,7 +66,8 @@ pub struct World<'a> {
 }
 
 impl<'a> World<'a> {
-    pub fn new(user: &'a Source<'a>, std: &'static Std, entry: &str) -> Result<World<'a>> {
+    pub fn new(program: &Program<'a>, std: &'static Std) -> Result<World<'a>> {
+        let (user, entry) = (program.source, &*program.entry);
         let (tests, startups) = cases(user, entry);
         let entry = user.files.get(entry).map_or("", |f| &f.origin).to_string();
         let mut world = World {
@@ -67,6 +75,7 @@ impl<'a> World<'a> {
             user,
             std,
             entry,
+            prefix: program.prefix,
             tests,
             startups,
             sites: Vec::new(),
@@ -78,20 +87,10 @@ impl<'a> World<'a> {
     }
 
     /// The program's own functions, in the order they are written.
-    pub fn functions(&self) -> Vec<FnId> {
+    fn functions(&self) -> Vec<FnId> {
         let mut out: Vec<FnId> = self.state.borrow().fn_nodes.keys().copied().collect();
         out.sort();
         out
-    }
-
-    /// How many tests the program has.
-    pub fn tests(&self) -> u32 {
-        self.tests.len() as u32
-    }
-
-    /// How many values its groups give a `boot`.
-    pub fn startups(&self) -> u32 {
-        self.startups.len() as u32
     }
 
     /// The source `key` is in.
@@ -118,7 +117,10 @@ impl<'a> World<'a> {
         let found = source.files.get(name);
         let (module, std) = found.map_or((name, false), |f| (&*f.origin, f.std));
         let id = self.tables.add_file(File {
-            name: name.into(),
+            name: match std {
+                true => name.into(),
+                false => format!("{}{name}", self.prefix).into(),
+            },
             module: module.into(),
             std,
         });
@@ -216,9 +218,11 @@ impl<'a> World<'a> {
                 params: Vec::new(),
                 result: self.tables.ty(Type::Open),
                 type_params: Vec::new(),
+                reads: Vec::new(),
                 home: home.clone(),
                 host: at.node.node() == "ExternFunc" || at.node.flag("Extern"),
                 boot: home == Home::Module && at.node.text("Name") == "boot",
+                export: at.node.flag("Export"),
                 answers: match at.node.get("ReturnTypeExpr") {
                     Json::Null => at.source.place(at.node).pos,
                     written => at.source.place(written).pos,
@@ -355,6 +359,20 @@ impl<'a> World<'a> {
             return Ok(());
         }
         let At { source, node } = self.fn_node(id)?;
+        let mut home = decl.home.clone();
+        match &decl.home {
+            Home::Impl(owner) => {
+                self.read_impl(*owner)?;
+            }
+            Home::Interface(_) => {
+                let (file, _) = split_file(node.text("at"));
+                let owner = decl.path.split('.').next().unwrap_or("");
+                let origin = source.files.get(file).map_or("", |f| &f.origin);
+                home = Home::Interface(self.type_id(&format!("{origin}::{owner}"))?);
+            }
+            _ => {}
+        }
+        let own = self.own(&home);
         let mut params = Vec::new();
         for p in node.list("Params") {
             let written = p.get("TypeAnnotation");
@@ -371,7 +389,9 @@ impl<'a> World<'a> {
                     };
                     match def.map(|d| d.text("type")) {
                         Some(text) if !text.is_empty() => self.ty(source, text)?,
-                        _ if taken.is_some() => self.ty(source, taken.map_or("", |t| t.str()))?,
+                        _ if taken.is_some() => {
+                            self.ty_in(source, taken.map_or("", |t| t.str()), own.as_deref())?
+                        }
                         _ => match source.types.get(p.get("Default").text("at")) {
                             Some(text) => self.ty(source, text)?,
                             None => return gap("a parameter whose type is its default's"),
@@ -392,23 +412,15 @@ impl<'a> World<'a> {
         };
         let own = node.list("TypeParams").iter();
         let type_params: Vec<Str> = own.map(|p| p.text("Name").into()).collect();
-        let mut home = decl.home.clone();
-        match &decl.home {
-            Home::Impl(owner) => {
-                self.read_impl(*owner)?;
-            }
-            Home::Interface(_) => {
-                let (file, _) = split_file(node.text("at"));
-                let owner = decl.path.split('.').next().unwrap_or("");
-                let origin = source.files.get(file).map_or("", |f| &f.origin);
-                home = Home::Interface(self.type_id(&format!("{origin}::{owner}"))?);
-            }
-            _ => {}
-        }
+        let read = |b: &Json| matches!(last_name(b), "FromJson" | "ParseFields");
+        let bounds = node.list("WhereClauses").iter();
+        let reads = bounds.filter(|w| w.list("Bounds").iter().any(read));
+        let reads = reads.map(|w| w.text("Name").into()).collect();
         let made = FnDecl {
             params,
             result,
             type_params,
+            reads,
             home,
             ..(*decl).clone()
         };
@@ -540,6 +552,36 @@ impl<'a> World<'a> {
     }
 
     // --- types -------------------------------------------------------------
+
+    /// How the export writes the interface a function of `home` is a default
+    /// of, and `self` there.
+    pub fn own(&self, home: &Home) -> Option<String> {
+        let Home::Interface(id) = home else {
+            return None;
+        };
+        let interface = self.tables.decl(*id);
+        let args = match interface.params.is_empty() {
+            true => String::new(),
+            false => format!("<'{}>", interface.params.join(", '")),
+        };
+        let (module, name) = (&interface.module, &interface.name);
+        Some(format!("dyn {module}::{name}{args}"))
+    }
+
+    /// The type of `text`, in which `own` stands for `self`.
+    pub fn ty_in(&self, source: &'a Source<'a>, text: &str, own: Option<&str>) -> Result<Ty> {
+        let Some(own) = own.filter(|own| text.contains(own)) else {
+            return self.ty(source, text);
+        };
+        let ends = |rest: &str| !rest.starts_with(|c: char| c.is_alphanumeric());
+        let mut parts = text.split(own);
+        let mut out = parts.next().unwrap_or("").to_string();
+        for part in parts {
+            out.push_str(if ends(part) { "'self" } else { own });
+            out.push_str(part);
+        }
+        self.ty(source, &out)
+    }
 
     /// The type of `text` as the export writes it.
     pub fn ty(&self, source: &'a Source<'a>, text: &str) -> Result<Ty> {
@@ -677,7 +719,10 @@ impl<'a> World<'a> {
             let inner = self.ty(source, def.text("Inner"))?;
             return Ok(match def.flag("Subtype") {
                 true => Shape::Subtype(inner),
-                false => Shape::Wrapper(Some(inner)),
+                false => Shape::Wrapper {
+                    inner: Some(inner),
+                    spread: def.flag("WrittenAsParts"),
+                },
             });
         }
         if def.has("Fields") {
@@ -693,7 +738,10 @@ impl<'a> World<'a> {
         Ok(match node.map(|n| n.node()) {
             Some("StructDef") => Shape::Struct(Vec::new()),
             Some("ExternType") => Shape::Host,
-            _ => Shape::Wrapper(None),
+            _ => Shape::Wrapper {
+                inner: None,
+                spread: false,
+            },
         })
     }
 
@@ -735,7 +783,9 @@ impl<'a> World<'a> {
             }
             let mut args = Vec::new();
             let imp = self.read_impl(id)?;
-            let same = |(&a, &b): (&Ty, &Ty), args: &mut Vec<(Str, Ty)>| self.unify(a, b, args);
+            let same = |(&a, &b): (&Ty, &Ty), args: &mut Vec<(Str, Ty)>| {
+                self.unify(self.tables.plain(a), self.tables.plain(b), args)
+            };
             if !self.unify(imp.receiver, ty, &mut args)
                 || !imp.args.iter().zip(of).all(|x| same(x, &mut args))
             {
@@ -776,53 +826,21 @@ impl<'a> World<'a> {
 
     /// What the program's impls have of their interfaces' own functions,
     /// where no type parameter is open.
-    pub fn passed_down(&self) -> Result<Vec<Instance>> {
-        let mut out = Vec::new();
-        let nodes = self.state.borrow().impl_nodes.clone();
-        for (id, at) in nodes {
-            let imp = self.read_impl(id)?;
-            if imp.type_params.is_empty() && !at.source.is_std() {
-                self.inherits(id, at, imp.receiver, &[], &mut out)?;
-            }
-        }
-        Ok(out)
-    }
-
-    /// The functions of std's interfaces that an impl has none of
-    /// written, where no type parameter is open.
-    pub fn left_to_std(&self) -> Result<Vec<(ImplId, FnId)>> {
+    fn passed_down(&self) -> Result<Vec<Instance>> {
         let mut out = Vec::new();
         let nodes = self.state.borrow().impl_nodes.clone();
         for (id, at) in nodes {
             let block = at.node.text("at");
             let row = at.source.impls.iter().find(|i| i.text("Block") == block);
-            let of_std = row.is_some_and(|r| r.text("Origin").starts_with("std"));
-            if !of_std || !self.read_impl(id)?.type_params.is_empty() {
+            let of_std = row.is_none_or(|r| r.text("Origin").starts_with("std"));
+            let imp = self.read_impl(id)?;
+            if of_std || !imp.type_params.is_empty() || at.source.is_std() {
                 continue;
             }
-            let left = self.unwritten(at)?.into_iter();
-            let left = left.filter(|(f, has)| *has || &*self.tables.func(*f).name == "hash");
-            out.extend(left.map(|(func, _)| (id, func)));
+            let left = self.unwritten(at)?.into_iter().filter(|(_, has)| *has);
+            out.extend(left.map(|(func, _)| self.inherited(func, id, imp.receiver, &[])));
         }
         Ok(out)
-    }
-
-    /// Adds what the impl `id` has of its interface's own functions for `ty`.
-    fn inherits(
-        &self,
-        id: ImplId,
-        at: At<'a>,
-        ty: Ty,
-        args: &[(Str, Ty)],
-        out: &mut Vec<Instance>,
-    ) -> Result<()> {
-        let block = at.node.text("at");
-        let row = at.source.impls.iter().find(|i| i.text("Block") == block);
-        if row.is_some_and(|r| !r.text("Origin").starts_with("std")) {
-            let left = self.unwritten(at)?.into_iter().filter(|(_, has)| *has);
-            out.extend(left.map(|(func, _)| self.inherited(func, id, ty, args)));
-        }
-        Ok(())
     }
 
     /// The functions of its interface that an impl has none of written, but
@@ -846,37 +864,9 @@ impl<'a> World<'a> {
         Ok(out)
     }
 
-    /// Adds every function of the impl `id` at `args`, for a `ty`, but for
-    /// one with type parameters of its own.
-    fn block_functions(
-        &self,
-        id: ImplId,
-        at: At<'a>,
-        ty: Ty,
-        args: &[(Str, Ty)],
-        out: &mut Vec<Instance>,
-    ) -> Result<()> {
-        let around = &self.read_impl(id)?.type_params;
-        for item in at.node.list("Items") {
-            if item.node() != "FuncDef" {
-                continue;
-            }
-            let func = self.function(item.text("at"))?;
-            let own = &self.tables.func(func).type_params;
-            if own.iter().all(|p| around.contains(p)) {
-                out.push(Instance {
-                    func,
-                    args: args.to_vec(),
-                    via: None,
-                });
-            }
-        }
-        self.inherits(id, at, ty, args, out)
-    }
-
     /// Loads the modules a program of std's holds whole: those it imports
     /// that are lowered with a program.
-    pub fn link_std(&self) -> Result<()> {
+    fn link_std(&self) -> Result<()> {
         match self.entry.starts_with("std/") {
             true => self.load(|name| !nomi_build::names::shared(name)),
             false => Ok(()),
@@ -885,7 +875,7 @@ impl<'a> World<'a> {
 
     /// Loads every module of std's the program imports, whose impls a call
     /// through an interface reaches.
-    pub fn link(&self) -> Result<()> {
+    fn link(&self) -> Result<()> {
         self.load(|_| true)
     }
 
@@ -998,20 +988,26 @@ impl<'a> World<'a> {
             let (file, _) = split_file(n.text("at"));
             n.text("Name") == short && source.files.get(file).is_some_and(|f| f.origin == origin)
         });
-        match node {
+        // One a body declares is found by where its name is.
+        let inside = || {
+            let index = source.types_declared.get(&*name)?;
+            let (file, at) = split_file(source.declared[*index].text("at"));
+            let start: usize = at.split('-').next()?.parse().ok()?;
+            let of_file = source
+                .tree
+                .iter()
+                .filter(|n| split_file(n.text("at")).0 == file);
+            of_file
+                .into_iter()
+                .find_map(|n| type_inside(source, n, short, start))
+        };
+        match node.or_else(inside) {
             Some(node) => Ok(At { source, node }),
             None => gap("a type with no tree"),
         }
     }
 
-    /// The parameters of `func` with a default.
-    pub fn defaults(&self, func: FnId) -> Vec<usize> {
-        let params = &self.tables.func(func).params;
-        let all = params.iter().enumerate();
-        all.filter(|(_, p)| p.default).map(|(i, _)| i).collect()
-    }
-
-    pub fn onces(&self) -> Vec<OnceId> {
+    fn onces(&self) -> Vec<OnceId> {
         let mut out: Vec<OnceId> = self.state.borrow().once_nodes.keys().copied().collect();
         out.sort();
         out
@@ -1025,6 +1021,70 @@ impl Checker for World<'_> {
 
     fn entry(&self) -> &str {
         &self.entry
+    }
+
+    fn declared(&self) -> Result<Declared> {
+        let _ = self.link_std();
+        let onces = self.onces();
+        let mut functions = Vec::new();
+        for func in self.functions() {
+            if self.read_function(func).is_err() {
+                continue;
+            }
+            let decl = self.tables.func(func);
+            let holder = match decl.home {
+                Home::Impl(id) => self.read_impl(id).map_or(1, |i| i.type_params.len()),
+                Home::Interface(_) => 1,
+                _ => 0,
+            };
+            if holder + decl.type_params.len() == 0 {
+                functions.push(Instance {
+                    func,
+                    args: Vec::new(),
+                    via: None,
+                });
+            }
+        }
+        functions.extend(self.passed_down().unwrap_or_default());
+        let _ = self.link();
+        Ok(Declared { onces, functions })
+    }
+
+    fn std_function(&self, module: &str, name: &str) -> Result<FnId> {
+        let source = self.source_of_file(&format!("{module}.nomi"))?;
+        let mut all = source.tree.iter();
+        match all.find(|n| n.node() == "FuncDef" && n.text("Name") == name) {
+            Some(node) => self.function(node.text("at")),
+            None => gap(format!("no function {module}.{name}")),
+        }
+    }
+
+    fn tests(&self) -> Result<Vec<TestHead>> {
+        let head = |case: &TestCase| {
+            let found = case.source.cases.get(case.body.text("at"));
+            let Some(row) = found.and_then(|all| all.items().get(case.nth)) else {
+                return gap("a test the export does not name");
+            };
+            let boot = match (row.text("boot"), case.startup) {
+                ("", _) | (_, None) => None,
+                (key, Some(startup)) => Some(TestBoot {
+                    func: self.function(key)?,
+                    startup,
+                    line: u32::try_from(row.int("boot_line")).unwrap_or(0),
+                    text: row.text("boot_text").into(),
+                }),
+            };
+            Ok(TestHead {
+                name: row.text("name").into(),
+                virtual_clock: row.text("clock") == "Virtual",
+                boot,
+            })
+        };
+        self.tests.iter().map(head).collect()
+    }
+
+    fn startups(&self) -> u32 {
+        self.startups.len() as u32
     }
 
     fn body(&self, code: &Code) -> Result<Rc<Body>> {
@@ -1096,10 +1156,13 @@ impl Checker for World<'_> {
         let Home::Interface(id) = decl.home else {
             return gap("a function of no interface");
         };
-        if matches!(&*self.tables.kind(ty), Type::Dyn(..) | Type::Both(_)) {
-            return Ok(Reached::Dispatched);
-        }
         let interface = self.tables.decl(id);
+        if matches!(&*self.tables.kind(ty), Type::Dyn(..) | Type::Both(_)) {
+            return Ok(match &*interface.name {
+                "Debug" | "Display" | "Equatable" => Reached::Structural,
+                _ => Reached::Dispatched,
+            });
+        }
         if &*interface.name == "Iter" && matches!(&*self.tables.kind(ty), Type::Seq(_)) {
             return Ok(Reached::Structural);
         }
@@ -1119,56 +1182,29 @@ impl Checker for World<'_> {
             }
         }
         match &*interface.name {
+            // One the interface has for every type.
+            "Comparable" if self.fn_node(method)?.node.has("Body") => {
+                let mut args = args.to_vec();
+                args.retain(|(n, _)| &**n != "self");
+                args.push(("self".into(), ty));
+                Ok(Reached::Fn(Instance {
+                    func: method,
+                    args,
+                    via: None,
+                }))
+            }
             "Debug" | "Equatable" | "Hashable" | "Comparable" | "Display" => {
+                Ok(Reached::Structural)
+            }
+            "ToJson" | "FromJson" | "ParseFields"
+                if matches!(&*self.tables.kind(ty), Type::Record(_)) =>
+            {
                 Ok(Reached::Structural)
             }
             // Its functions are the language's, for each struct.
             "Struct" => Ok(Reached::Structural),
             name => gap(format!("no impl of {name} found")),
         }
-    }
-
-    fn made_with(&self, ty: Ty) -> Result<Vec<Instance>> {
-        let mut out = Vec::new();
-        let mut open = Vec::new();
-        self.open_params(ty, &mut open);
-        let Type::Named(decl, of) = &*self.tables.kind(ty) else {
-            return Ok(out);
-        };
-        let shared = nomi_build::names::shared;
-        let of_std = shared(&self.tables.decl(*decl).module);
-        if of.is_empty() || !open.is_empty() {
-            return Ok(out);
-        }
-        let nodes = self.state.borrow().impl_nodes.clone();
-        for (id, at) in nodes {
-            let imp = self.read_impl(id)?;
-            let mut args = Vec::new();
-            let fits = !imp.type_params.is_empty()
-                && imp.args.is_empty()
-                && (!of_std || !shared(&self.tables.file(imp.file).module))
-                && self.unify(imp.receiver, ty, &mut args);
-            if fits {
-                self.block_functions(id, at, ty, &args, &mut out)?;
-            }
-        }
-        Ok(out)
-    }
-
-    fn beside(&self, of: &Instance) -> Result<Vec<Instance>> {
-        let mut out = Vec::new();
-        let (id, args) = match (of.via, &self.tables.func(of.func).home) {
-            (None, Home::Impl(id)) => (*id, &of.args),
-            _ => return Ok(out),
-        };
-        let imp = self.read_impl(id)?;
-        if imp.interface.is_some() && !imp.type_params.is_empty() {
-            let ty = self.tables.substitute(imp.receiver, args);
-            if let Some(at) = self.impl_node(id) {
-                self.block_functions(id, at, ty, args, &mut out)?;
-            }
-        }
-        Ok(out)
     }
 
     fn implements(&self, id: ImplId, name: &str) -> Result<Option<FnId>> {
@@ -1179,24 +1215,11 @@ impl Checker for World<'_> {
         self.interface_function(at, name).map(Some)
     }
 
-    fn implementors(&self, interface: TypeId) -> Result<Vec<Ty>> {
-        let wanted = self.tables.decl(interface);
-        let nodes = self.state.borrow().impl_nodes.clone();
-        let mut out = Vec::new();
-        for (id, at) in nodes {
-            let block = at.node.text("at");
-            let row = at.source.impls.iter().find(|i| i.text("Block") == block);
-            let of = |r: &&Json| {
-                r.text("Interface") == &*wanted.name && r.text("Origin") == &*wanted.module
-            };
-            if row.filter(of).is_some() {
-                let imp = self.read_impl(id)?;
-                if imp.type_params.is_empty() {
-                    out.push(imp.receiver);
-                }
-            }
-        }
-        Ok(out)
+    fn methods(&self, interface: TypeId) -> Result<Vec<FnId>> {
+        let decl = self.tables.decl(interface);
+        let names = self.method_names(&decl.module, &decl.name);
+        let one = |name| self.method_of(&decl.module, &decl.name, name);
+        names.into_iter().map(one).collect()
     }
 
     fn shown(&self, interface: &str, of: &[Ty], method: &str, ty: Ty) -> Result<Option<Instance>> {
@@ -1235,6 +1258,8 @@ fn cases<'a>(source: &'a Source<'a>, entry: &str) -> (Vec<TestCase<'a>>, Vec<Tes
                 setups: Vec::new(),
                 row: None,
                 context: None,
+                nth: 0,
+                startup: None,
             });
         }
     };
@@ -1255,11 +1280,18 @@ fn cases<'a>(source: &'a Source<'a>, entry: &str) -> (Vec<TestCase<'a>>, Vec<Tes
                     setups: Vec::new(),
                     row: None,
                     context: None,
+                    nth: 0,
+                    startup: None,
                 };
                 in_group(node, &group, &mut out, &mut startups);
             }
             _ => {}
         }
+    }
+    let mut had: HashMap<&str, usize> = HashMap::new();
+    for case in &mut out {
+        let nth = had.entry(case.body.text("at")).or_default();
+        case.nth = std::mem::replace(nth, *nth + 1);
     }
     out.retain(|c| !c.body.list("Stmts").is_empty());
     (out, startups)
@@ -1297,11 +1329,12 @@ fn in_group<'a>(
             .collect(),
     };
     for row in values {
-        let inner = TestCase {
+        let mut inner = TestCase {
             row,
             ..inner.clone()
         };
         if let Some(given) = node.get("Boot").list("Args").first() {
+            inner.startup = Some(startups.len() as u32);
             startups.push(TestCase {
                 body: given,
                 ..inner.clone()
@@ -1328,6 +1361,27 @@ pub fn last_name<'b>(node: &'b Json) -> &'b str {
         "QualifiedType" => last_name(node.get("Member")),
         _ => node.text("Name"),
     }
+}
+
+/// The declaration in `node` of a type called `name` at `start`.
+fn type_inside<'b>(
+    source: &Source,
+    node: &'b Json<'b>,
+    name: &str,
+    start: usize,
+) -> Option<&'b Json<'b>> {
+    if matches!(node.node(), "StructDef" | "EnumDef") && node.text("Name") == name {
+        let place = source.place(node);
+        let (from, to) = (place.offset?, node.text("at"));
+        let end = split_file(to).1.split(['-', ':']).nth(1);
+        let end: usize = end.and_then(|e| e.parse().ok()).unwrap_or(usize::MAX);
+        if (from..=end).contains(&start) {
+            return Some(node);
+        }
+    }
+    let fields = node.fields().iter().map(|(_, part)| part);
+    let mut parts = fields.chain(node.items());
+    parts.find_map(|part| type_inside(source, part, name, start))
 }
 
 /// A written type as its declaration's path shows it.
@@ -1428,7 +1482,8 @@ impl<'t> TypeText<'_, '_, 't> {
             self.word(&['(']);
             return self.func();
         }
-        if self.eat("fn") {
+        if self.text[self.at..].starts_with("fn(") {
+            self.eat("fn");
             return self.func();
         }
         if self.eat("{") {

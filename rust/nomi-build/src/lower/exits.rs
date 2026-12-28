@@ -77,7 +77,7 @@ pub fn operands(e: &Expr) -> Vec<&Expr> {
         ExprKind::Call(c) => {
             let mut out: Vec<&Expr> = Vec::new();
             if let Callee::Value(f) = &c.callee {
-                if !matches!(f.0.kind, ExprKind::Local(_)) {
+                if !matches!(f.0.kind, ExprKind::Local(_) | ExprKind::Instance(..)) {
                     out.push(&f.0);
                 }
             }
@@ -93,7 +93,7 @@ pub fn operands(e: &Expr) -> Vec<&Expr> {
                 fields.iter().map(|(_, e)| e).collect()
             }
             Make::Bare(..) => Vec::new(),
-            Make::Variant(_, _, args) | Make::Wrapper(_, args) => args.iter().collect(),
+            Make::Variant(_, _, args) | Make::Wrapper(args) => args.iter().collect(),
         },
         ExprKind::Update(u) => {
             let mut out = vec![&u.base];
@@ -116,7 +116,7 @@ pub fn operands(e: &Expr) -> Vec<&Expr> {
             }
             out
         }
-        ExprKind::Map(entries, spreads) => {
+        ExprKind::Map(entries, spreads, _) => {
             let mut out = Vec::new();
             for i in 0..=entries.len() {
                 out.extend(spreads.iter().filter(|(at, _)| *at == i).map(|(_, e)| e));
@@ -259,6 +259,7 @@ pub fn leaving_operand(e: &Expr) -> Option<(Vec<&Expr>, &Expr)> {
         let silent = matches!(
             operand.kind,
             ExprKind::Local(_)
+                | ExprKind::Instance(..)
                 | ExprKind::Once(_)
                 | ExprKind::Func(_)
                 | ExprKind::Forward(_)
@@ -271,6 +272,7 @@ pub fn leaving_operand(e: &Expr) -> Option<(Vec<&Expr>, &Expr)> {
                 | ExprKind::Bool(_)
                 | ExprKind::Unit
                 | ExprKind::Marker(_)
+                | ExprKind::Witness(_)
         );
         if !silent {
             before.push(operand);
