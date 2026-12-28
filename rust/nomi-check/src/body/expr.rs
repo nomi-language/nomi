@@ -29,7 +29,9 @@ use crate::source::Extent;
 impl<'a> Checker<'_, 'a> {
     /// Checks `node` where nothing says what type it is to have.
     pub(super) fn expr(&mut self, node: &'a Node) -> Ty {
+        self.depth += 1;
         let ty = self.expr_kind(node);
+        self.depth -= 1;
         let ty = self.ranged(node, ty);
         self.record(node, ty);
         ty
@@ -40,7 +42,9 @@ impl<'a> Checker<'_, 'a> {
     pub(super) fn expr_as(&mut self, node: &'a Node, want: TypeId) -> Ty {
         let want = self.resolved(want);
         let outer = self.body.expected.replace(want);
+        self.depth += 1;
         let ty = self.expr_kind_as(node, want);
+        self.depth -= 1;
         self.body.expected = outer;
         self.placed(node, ty, want)
     }

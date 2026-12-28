@@ -76,6 +76,7 @@ use crate::known::Item;
 use crate::names::{is_discard, Name};
 use crate::program::{DeclKind, Means, Program, Use};
 use crate::range::{Family, Range};
+use crate::rules::onces::Cyclic;
 use crate::rules::tasks::spawns_unit;
 use crate::rules::Site;
 use crate::types::TypeKind;
@@ -114,6 +115,7 @@ pub(crate) fn run(declared: &mut Declaring<'_>, files: &[FileId]) -> Vec<usize> 
         ruled: HashMap::new(),
         functions: HashMap::new(),
         probing: false,
+        depth: 0,
         late: Vec::new(),
         loose: Vec::new(),
         untold: Vec::new(),
@@ -142,8 +144,8 @@ struct Checker<'c, 'a> {
     locals: HashMap<(FileId, Pos), LocalId>,
     /// The `once`s being typed, each for the one before it.
     working: Vec<DeclId>,
-    /// The names that the type of a `once` depends on itself by.
-    loops: HashMap<DeclId, Vec<Name>>,
+    /// The `once`s whose type is not found, with why.
+    loops: HashMap<DeclId, Cyclic>,
     /// The `once`s without an annotation that were typed.
     typed: HashSet<DeclId>,
     /// Where each type has each of its functions from.
@@ -157,6 +159,9 @@ struct Checker<'c, 'a> {
     functions: HashMap<LocalId, call::Written<'a>>,
     /// Whether a literal is being checked to see what it is by itself.
     probing: bool,
+    /// How many expressions are being checked, each a part of the one before
+    /// it or of a `once` that one reads.
+    depth: u32,
     /// The errors that are found once every body of a file is checked.
     late: Vec<Diagnostic>,
     /// The unwraps of no known type, which are errors in a file without any

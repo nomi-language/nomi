@@ -5,6 +5,7 @@ use nomi_syntax::ast::{
     TypeKind as Written, VariantKind,
 };
 
+use nomi_syntax::parser::MAX_DEPTH;
 use nomi_syntax::shape::{cast, walk};
 
 use crate::arena::{DeclId, ParamId, TypeId};
@@ -35,6 +36,13 @@ impl<'a> Declaring<'a> {
     pub(super) fn demand(&mut self, decl: DeclId) {
         let kind = self.program.decls[decl].kind;
         if !matches!(kind, DeclKind::Alias | DeclKind::Distinct) {
+            return;
+        }
+        if self.depth > MAX_DEPTH && self.asked.insert(Demand::Over(decl)) {
+            self.cyclic.insert(decl);
+            let of = &self.program.decls[decl];
+            let (file, pos, name) = (of.file, of.pos, of.name);
+            self.report(file, pos, 0, Problem::LongChain { name });
             return;
         }
         if !self.start(Demand::Over(decl)) {

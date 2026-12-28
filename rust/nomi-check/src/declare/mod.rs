@@ -47,6 +47,7 @@ pub(crate) fn run<'a>(sources: &'a Sources, program: &'a mut Program) -> Declari
         wheres: HashMap::new(),
         asked: HashSet::new(),
         working: Vec::new(),
+        depth: 0,
         cyclic: HashSet::new(),
         headers: HashMap::new(),
         aliases: Vec::new(),
@@ -116,6 +117,9 @@ pub(crate) struct Declaring<'a> {
     /// What is being worked out, each for the one before it. Asking for one
     /// of these again is a cycle.
     working: Vec<Demand>,
+    /// How many annotations are being resolved, each a part of the one before
+    /// it or of what that one names.
+    depth: u32,
     /// The aliases on a cycle, which stand for nothing.
     cyclic: HashSet<DeclId>,
     /// What is wrong with the types in an impl block's header, by the block,

@@ -2,6 +2,7 @@
 
 use super::unfit::Place;
 use nomi_syntax::ast::{AttachedTest, Block, Node, NodeKind, Param, StructField, Syntax};
+use nomi_syntax::parser::MAX_DEPTH;
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, ParamId, TypeId};
@@ -475,10 +476,9 @@ impl<'a> Checker<'_, 'a> {
     fn once(&mut self, decl: DeclId, value: &'a Node, annotated: bool) {
         if !annotated {
             self.once_type(decl);
-            if let Some(through) = self.loops.get(&decl).cloned() {
-                let name = self.name_of(decl);
+            if let Some(why) = self.loops.get(&decl).cloned() {
                 let pos = self.program().decls[decl].pos;
-                self.problem(pos, Problem::Cyclic(Cyclic::Type { name, through }));
+                self.problem(pos, Problem::Cyclic(why));
             }
             return;
         }
@@ -513,8 +513,17 @@ impl<'a> Checker<'_, 'a> {
                 .collect();
             for (i, &once) in self.working[at..].iter().enumerate() {
                 let through = ring[i..].iter().chain(&ring[..=i]).cloned().collect();
-                self.loops.entry(once).or_insert(through);
+                let name = self.name_of(once);
+                let why = Cyclic::Type { name, through };
+                self.loops.entry(once).or_insert(why);
             }
+            return None;
+        }
+        if self.depth > MAX_DEPTH {
+            let name = self.name_of(decl);
+            self.loops.entry(decl).or_insert(Cyclic::Deep { name });
+        }
+        if let Some(Cyclic::Deep { .. }) = self.loops.get(&decl) {
             return None;
         }
         if !self.typed.insert(decl) {

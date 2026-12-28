@@ -9,10 +9,10 @@ use std::sync::Arc;
 
 use nomi_locale::Data;
 use nomi_phrase::Catalog;
-use nomi_syntax::ast::{Head, Node, NodeKind, Spread};
-use nomi_syntax::diagnostic::Failure;
+use nomi_syntax::ast::{Head, Node, NodeKind, Span, Spread};
+use nomi_syntax::diagnostic::{Failure, ParseError};
 use nomi_syntax::lexer::lex;
-use nomi_syntax::parser::parse_file;
+use nomi_syntax::parser::{parse_file, parse_resilient, Recovered};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{Arena, FileId};
@@ -27,10 +27,22 @@ pub struct Source {
     /// [`Sources::describe`] gives the one its messages say.
     pub package: Box<str>,
     pub text: Box<str>,
+    /// What the parser read, without what it passed over at an error.
     pub tree: Vec<Node>,
+    /// What the parser refuses.
+    pub errors: Vec<ParseError>,
+    /// The declarations that the parser passed over a part of.
+    pub damaged: Vec<Span>,
 }
 
 impl Source {
+    /// Whether `pos` is in a declaration that is only partly read. A problem
+    /// there says what the parser missed, and nothing of the text.
+    pub(crate) fn is_damaged(&self, pos: Pos) -> bool {
+        let mut damaged = self.damaged.iter();
+        damaged.any(|x| x.start <= pos && pos <= x.end)
+    }
+
     /// The text that the expression `node` was read from, on one line.
     pub(crate) fn written(&self, node: &Node) -> String {
         let text = self.between(starts_at(node), node.head.span.end);
@@ -174,17 +186,36 @@ pub struct Sources {
 }
 
 impl Sources {
-    /// Parses `text` and adds it as `module` of `package`.
+    /// Parses `text` and adds it as `module` of `package`, or answers its
+    /// first error.
     pub fn add(&mut self, package: &str, module: &str, text: &str) -> Result<FileId, Failure> {
-        let tree = parse_file(&lex(text.as_bytes()))?.nodes;
+        let read = Recovered {
+            nodes: parse_file(&lex(text.as_bytes()))?.nodes,
+            errors: Vec::new(),
+            damaged: Vec::new(),
+        };
+        Ok(self.put(package, module, text, read))
+    }
+
+    /// [`Sources::add`] for a text that may have syntax errors, as one that is
+    /// being typed. The file has them in `Source::errors`, and what the parser
+    /// read beside them is checked.
+    pub fn add_broken(&mut self, package: &str, module: &str, text: &str) -> FileId {
+        let read = parse_resilient(&lex(text.as_bytes()));
+        self.put(package, module, text, read)
+    }
+
+    fn put(&mut self, package: &str, module: &str, text: &str, read: Recovered) -> FileId {
         let id = self.files.push(Arc::new(Source {
             module: module.into(),
             package: package.into(),
             text: text.into(),
-            tree,
+            tree: read.nodes,
+            errors: read.errors,
+            damaged: read.damaged,
         }));
         self.modules.insert(module.into(), id);
-        Ok(id)
+        id
     }
 
     /// Says what the package that [`Sources::add`] was given as `package` is.

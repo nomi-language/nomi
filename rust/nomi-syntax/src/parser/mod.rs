@@ -49,6 +49,16 @@ use crate::token::{Pos, Token};
 /// in a debug one.
 pub const MAX_NESTING: u32 = 256;
 
+/// How deep a declaration's tree is before the parser gives up. What reads or
+/// walks a tree calls itself as deep. A row of operators, `a + b + c`, is one
+/// level of nesting, and its tree is a level deeper for each of them. So is
+/// that of a row of `else if`. Go's parser has no such limit.
+pub const MAX_DEPTH: u32 = 1000;
+
+/// How many levels of [`MAX_DEPTH`] a body counts for. A function in a body
+/// is no level of nesting, and takes the most stack to check.
+const BODY_DEPTH: u32 = 2;
+
 /// How many errors [`parse_all`] reports.
 pub const MAX_PARSE_ERRORS: usize = 50;
 
@@ -170,9 +180,13 @@ struct Parser<'t> {
     recovered: Vec<ParseError>,
     damaged: Vec<Span>,
     nesting: u32,
-    /// Whether this declaration nests too deep. Every deeper parse then
-    /// fails at once, so that backtracking does not try it again.
-    too_deep: bool,
+    /// How many levels of the tree are around what is read next.
+    depth: u32,
+    /// How deep the tree of what was read at this level is.
+    height: u32,
+    /// What is said of this declaration once it is too deep. Every deeper
+    /// parse then fails at once, so that backtracking does not try it again.
+    too_deep: Option<String>,
     /// Whether `errors` may be out of order.
     soft_errors: bool,
     soft: HashSet<(Pos, String)>,
@@ -216,7 +230,9 @@ impl<'t> Parser<'t> {
             recovered: Vec::new(),
             damaged: Vec::new(),
             nesting: 0,
-            too_deep: false,
+            depth: 0,
+            height: 0,
+            too_deep: None,
             soft_errors: false,
             soft: HashSet::new(),
             block_depth: 0,
@@ -240,7 +256,7 @@ impl<'t> Parser<'t> {
             let doc = self.doc_comments();
             let start = self.pos;
             let recoveries = self.recoveries;
-            self.too_deep = false;
+            self.too_deep = None;
             let mut stmt = match self.statement() {
                 Ok(stmt) => stmt,
                 Err(e) if strict => return Err(e),
@@ -471,16 +487,45 @@ impl<'t> Parser<'t> {
 
     /// Runs `parse` one level deeper, or fails past [`MAX_NESTING`].
     fn nested<X>(&mut self, parse: impl FnOnce(&mut Self) -> Parsed<X>) -> Parsed<X> {
-        if self.too_deep || self.nesting == MAX_NESTING {
-            self.too_deep = true;
-            return fail(
-                self.peek().pos,
-                format!("nesting deeper than {MAX_NESTING} levels; move the inner part into a binding or a function"),
-            );
+        if self.too_deep.is_some() || self.nesting == MAX_NESTING {
+            return self.give_up(format!("nesting deeper than {MAX_NESTING} levels; move the inner part into a binding or a function"));
         }
         self.nesting += 1;
-        let parsed = parse(self);
+        let parsed = self.deeper(1, parse);
         self.nesting -= 1;
         parsed
+    }
+
+    /// Runs `parse`, whose tree is `levels` deeper, or fails past
+    /// [`MAX_DEPTH`].
+    fn deeper<X>(&mut self, levels: u32, parse: impl FnOnce(&mut Self) -> Parsed<X>) -> Parsed<X> {
+        self.fits(self.depth + levels)?;
+        self.depth += levels;
+        let beside = std::mem::take(&mut self.height);
+        let parsed = parse(self);
+        self.height = beside.max(self.height + levels);
+        self.depth -= levels;
+        parsed
+    }
+
+    /// Counts the node that the operator here puts around what was read at
+    /// this level, or fails past [`MAX_DEPTH`].
+    fn around(&mut self) -> Parsed<()> {
+        self.height += 1;
+        self.fits(self.depth + self.height)
+    }
+
+    fn fits(&mut self, depth: u32) -> Parsed<()> {
+        if self.too_deep.is_none() && depth <= MAX_DEPTH {
+            return Ok(());
+        }
+        self.give_up(format!(
+            "code deeper than {MAX_DEPTH} levels; move a part of it into a binding or a function"
+        ))
+    }
+
+    fn give_up<X>(&mut self, why: String) -> Parsed<X> {
+        let why = self.too_deep.get_or_insert(why).clone();
+        fail(self.peek().pos, why)
     }
 }

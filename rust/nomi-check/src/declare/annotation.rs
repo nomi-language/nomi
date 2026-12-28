@@ -83,7 +83,9 @@ impl Head<'_> {
 impl Declaring<'_> {
     /// The type `ty` names. Absent after an error, which is reported.
     pub(crate) fn resolve(&mut self, env: &Env, ty: &TypeExpr, bare: Bare) -> Option<TypeId> {
+        self.depth += 1;
         let found = self.type_of(env, ty, bare);
+        self.depth -= 1;
         if let Some(found) = found {
             self.names_type(env.file, ty, found);
         }

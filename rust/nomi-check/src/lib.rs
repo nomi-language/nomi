@@ -300,6 +300,8 @@ pub fn check_bodies_of(
             program.diagnostics.retain(alone);
         }
     }
+    let whole = |x: &Diagnostic| x.catalog.is_some() || !sources[x.file].is_damaged(x.pos);
+    program.diagnostics.retain(whole);
     program
 }
 
