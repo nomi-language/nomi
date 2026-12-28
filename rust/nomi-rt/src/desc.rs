@@ -1,6 +1,11 @@
 //! What a record's fields are: `rt.TypeDesc` without its storage layout.
 
+use std::sync::OnceLock;
+
 use crate::{Shared, Str};
+
+/// The most slots a tuple has whose descriptor is shared.
+const SHARED_TUPLES: usize = 8;
 
 /// Which family of composite a record is. It decides equality and every
 /// rendering.
@@ -139,10 +144,21 @@ impl TypeDesc {
         TypeDesc::new(RecordKind::Anon, none.clone(), none, Layout { fields })
     }
 
-    pub fn tuple(arity: usize) -> TypeDesc {
-        let none = Str::default();
-        let fields = vec![none.clone(); arity];
-        TypeDesc::new(RecordKind::Tuple, none.clone(), none, Layout { fields })
+    /// A tuple's descriptor says no more than how many slots it has, so all
+    /// the tuples of a size up to [`SHARED_TUPLES`] have one.
+    pub fn tuple(arity: usize) -> Shared<TypeDesc> {
+        static SHARED: [OnceLock<Shared<TypeDesc>>; SHARED_TUPLES + 1] =
+            [const { OnceLock::new() }; SHARED_TUPLES + 1];
+        let new = || {
+            let none = Str::default();
+            let fields = vec![none.clone(); arity];
+            let layout = Layout { fields };
+            Shared::new(TypeDesc::new(RecordKind::Tuple, none.clone(), none, layout))
+        };
+        match SHARED.get(arity) {
+            Some(desc) => desc.get_or_init(new).clone(),
+            None => new(),
+        }
     }
 
     pub fn enumeration(name: Str, inst: Str, variants: Vec<VariantDesc>) -> TypeDesc {
@@ -233,5 +249,13 @@ mod tests {
     fn an_anonymous_records_fields_are_sorted() {
         let desc = TypeDesc::anonymous(vec!["y".into(), "x".into()]);
         assert_eq!(desc.layout.fields, [Str::from("x"), Str::from("y")]);
+    }
+    #[test]
+    fn the_tuples_of_a_size_have_one_descriptor() {
+        for arity in 0..=SHARED_TUPLES + 1 {
+            let [one, other] = [0; 2].map(|_| TypeDesc::tuple(arity));
+            assert_eq!(one.layout.fields.len(), arity);
+            assert_eq!(Shared::ptr_eq(&one, &other), arity <= SHARED_TUPLES);
+        }
     }
 }

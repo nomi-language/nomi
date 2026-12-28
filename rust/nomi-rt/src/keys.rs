@@ -392,8 +392,8 @@ mod tests {
         entries.fold(Map::default(), |map, (k, v)| put(&map, k, v))
     }
 
-    fn record(desc: TypeDesc, fields: Vec<Value>) -> Value {
-        Record::new(Shared::new(desc), fields).unwrap().into()
+    fn record(desc: impl Into<Shared<TypeDesc>>, fields: Vec<Value>) -> Value {
+        Record::new(desc.into(), fields).unwrap().into()
     }
 
     /// The folds, written out.

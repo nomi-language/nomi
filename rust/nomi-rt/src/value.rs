@@ -491,7 +491,7 @@ mod tests {
     fn a_field_is_taken_only_from_a_record_with_one_holder() {
         let mut p = Shared::new(
             Record::new(
-                Shared::new(TypeDesc::tuple(2)),
+                TypeDesc::tuple(2),
                 [1i64, 2].map(|n| Value::Int(n.into())).to_vec(),
             )
             .unwrap(),
