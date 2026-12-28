@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use nomi_syntax::ast::{NodeId, VariantKind, Visibility};
 use nomi_syntax::token::Pos;
 
-use crate::arena::{Arena, DeclId, FileId, Id, ImplId, ParamId, ScopeId, TypeId};
+use crate::arena::{Arena, DeclId, FileId, Id, ImplId, LocalId, ParamId, ScopeId, TypeId};
 use crate::diagnostic::Diagnostic;
 use crate::known::Known;
 use crate::names::{Name, Names};
@@ -44,10 +44,67 @@ pub struct Program {
 
     /// How each generic type's parameters vary.
     pub variances: HashMap<DeclId, Vec<Variance>>,
-    /// What takes its type from a value, for the stage that types values.
+    /// What takes its type from a value, which the body stage works out.
     pub untyped: Vec<Untyped>,
 
+    /// What each name in the text stands for, by where it is written. The
+    /// declaration stage fills in the annotations', the body stage the rest.
+    pub uses: HashMap<(FileId, Pos), Use>,
+
+    // The body stage.
+    /// The type of each expression.
+    pub values: HashMap<(FileId, NodeId), TypeId>,
+    pub locals: Arena<LocalId, Local>,
+
     pub diagnostics: Vec<Diagnostic>,
+}
+
+/// What a name written in the text stands for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Use {
+    pub means: Means,
+    /// The type at this place, when it is not the one what it stands for has
+    /// everywhere: a field's of a generic struct.
+    pub ty: Option<TypeId>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Means {
+    Decl(DeclId),
+    Module(FileId),
+    /// A segment of a path that names no file, `std` in `std::list`.
+    Directory(Name),
+    Param(ParamId),
+    Local(LocalId),
+    /// A field of a struct, a variant or a record.
+    Field {
+        file: FileId,
+        name: Name,
+        pos: Pos,
+    },
+    /// `_` in a pattern.
+    Wildcard,
+    /// `old` in an update.
+    Old,
+}
+
+/// A name a body defines.
+#[derive(Clone, Copy, Debug)]
+pub struct Local {
+    pub file: FileId,
+    pub name: Name,
+    pub pos: Pos,
+    pub kind: LocalKind,
+    /// Absent when its value was refused.
+    pub ty: Option<TypeId>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LocalKind {
+    /// A parameter of a function or a lambda.
+    Param,
+    /// A binding, or a name in a pattern.
+    Binding,
 }
 
 /// A place whose type is that of the value written there: a parameter or a
@@ -164,6 +221,8 @@ impl Target {
 
 /// A file's own scope and what it imports.
 pub struct FileScope {
+    /// The module's key, `std/iter`.
+    pub module: Box<str>,
     pub scope: ScopeId,
     /// The imports that bind a module's name.
     pub modules: Vec<ModuleImport>,

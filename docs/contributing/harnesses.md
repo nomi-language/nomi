@@ -684,28 +684,38 @@ NOMI_FORMAT_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.tom
 
 ### The checker
 
-The crate `nomi-check` holds the stages of the checker that run before any
-function body: names, imports, and declarations with their types. Its design
-is in its crate doc. `rust/nomi-check/tests/std` compares it with the tree
-`TestCheckExport` writes (`vmhost/checkexport_test.go`), whose `README.md`
-describes each file.
+The crate `nomi-check` holds the checker's stages for names, imports,
+declarations and bodies. Its design is in its crate doc.
+`rust/nomi-check/tests/std` compares it with the tree `TestCheckExport` writes
+(`vmhost/checkexport_test.go`), whose `README.md` describes each file.
 
 `std_agrees_with_go` requires every name, type, function, `once` and impl row
-of std's modules and of the prelude to be the same. The rows that still differ
-are listed in `rust/nomi-check/tests/std/differences.txt`. The test fails when
-a listed row starts to agree and when another stops. Both fixes are a run with
-`NOMI_CHECK_WRITE=1`, which writes the list again. `NOMI_CHECK_SHOW=<file>`
+of std's modules and of the prelude to be the same. `NOMI_CHECK_SHOW=<file>`
 writes the differing rows of both sides to that file. The `program` and
 `ImportedPaths` rows are not compared.
 
-`programs_have_no_error_go_does_not_report` checks every other program of the
-export. It requires each error the crate reports to be one Go reports, with
-the same text and position. It does not look for the errors that are missing,
-since most come from bodies. It skips a program that Go's parser refuses, and
-one whose files find each other through a package.
+`std_bodies_agree_with_go` does the same for what is inside std's bodies: each
+name a body defines, what each use of a name stands for, and the type of each
+expression. The rows that differ are listed in
+`rust/nomi-check/tests/std/bodies.txt`, most of them in impls that the Go
+checker writes as syntax and the crate does not. `NOMI_CHECK_SHOW_BODIES=<file>`
+writes the differing rows.
 
-A change to scopes, imports, derives, impls or the types of declarations is
-made in the crate too. Without the variable these two tests check nothing and
+`programs_have_gos_errors` checks every other program of the export and
+requires Go's errors with the same text and position, in the same order. The
+kinds of error the crate never reports are listed in
+`rust/nomi-check/tests/std/unported.txt`, and are left out. Each other error
+that one side alone reports is listed in `rust/nomi-check/tests/std/programs.txt`.
+The test skips a program that Go's parser refuses, and one whose files find
+each other through a package. `NOMI_CHECK_SHOW_PROGRAMS=<file>` writes every
+difference, those of the unported kinds too.
+
+The three lists are held exactly: a test fails when a listed row starts to
+agree and when another stops. Both fixes are a run with `NOMI_CHECK_WRITE=1`,
+which writes the lists again.
+
+A change to scopes, imports, derives, impls, or the types of declarations and
+expressions is made in the crate too. Without the variable these tests check nothing and
 say so. Both paths are absolute:
 
 ```sh

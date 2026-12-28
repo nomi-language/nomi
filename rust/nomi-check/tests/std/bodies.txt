@@ -1,0 +1,423 @@
+1 + def std/actors.nomi:26141-26142
+1 + def std/http.nomi:113436-113437
+1 + def std/http.nomi:132599-132600
+1 + def std/http.nomi:134246-134247
+1 + ref std/actors.nomi:26150-26151
+1 + ref std/actors.nomi:26162-26163
+1 + ref std/http.nomi:113436-113437
+1 + ref std/http.nomi:113440-113444
+1 + ref std/http.nomi:132585-132586
+1 + ref std/http.nomi:132599-132600
+1 + ref std/http.nomi:133999-134000
+1 + ref std/http.nomi:134246-134247
+1 + ref std/http.nomi:134279-134280
+1 + ref std/http.nomi:184343-184352
+1 + ref std/http.nomi:185880-185889
+1 + ref std/http.nomi:186364-186373
+1 + ref std/http.nomi:188007-188015
+1 + ref std/http.nomi:193160-193169
+1 + ref std/http.nomi:202270-202279
+1 + ref std/jobs/testing.nomi:24596-24604
+1 + ref std/jobs/testing.nomi:38124-38132
+1 + ref std/money.nomi:20910-20917
+1 + ref std/money.nomi:21089-21095
+1 + ref std/secret.nomi:2693-2698
+1 + ref std/sessions.nomi:4804-4809
+1 + ref std/sql/testing.nomi:20519-20529
+1 + ref std/sql/testing.nomi:24293-24301
+1 + ref std/sql/testing.nomi:24610-24616
+1 + ref std/sql/testing.nomi:29258-29268
+1 + ref std/terminal.nomi:2977-2988
+1 + ref std/testing.nomi:1639-1644
+1 + ref std/testing.nomi:1672-1677
+6 def std/actors.nomi impls the checker writes
+5 def std/actors/host.nomi impls the checker writes
+4 def std/bits.nomi impls the checker writes
+18 def std/bool.nomi impls the checker writes
+2 def std/bytes.nomi impls the checker writes
+2 def std/bytes/cursor.nomi impls the checker writes
+59 def std/calendar.nomi impls the checker writes
+9 def std/code_points.nomi impls the checker writes
+1 def std/comparable.nomi impls the checker writes
+4 def std/compress.nomi impls the checker writes
+4 def std/concurrency.nomi impls the checker writes
+4 def std/csv.nomi impls the checker writes
+2 def std/csv/host.nomi impls the checker writes
+16 def std/decimal.nomi impls the checker writes
+17 def std/duration.nomi impls the checker writes
+2 def std/embed.nomi impls the checker writes
+12 def std/float.nomi impls the checker writes
+4 def std/fs.nomi impls the checker writes
+2 def std/fs/host.nomi impls the checker writes
+2 def std/hash.nomi impls the checker writes
+23 def std/http.nomi impls the checker writes
+22 def std/http/host.nomi impls the checker writes
+7 def std/instant.nomi impls the checker writes
+20 def std/int.nomi impls the checker writes
+6 def std/io.nomi impls the checker writes
+3 def std/iter.nomi impls the checker writes
+4 def std/jobs.nomi impls the checker writes
+2 def std/jobs/testing.nomi impls the checker writes
+4 def std/json.nomi impls the checker writes
+5 def std/lists.nomi impls the checker writes
+2 def std/log.nomi impls the checker writes
+4 def std/mail.nomi impls the checker writes
+4 def std/mail/testing.nomi impls the checker writes
+6 def std/maps.nomi impls the checker writes
+4 def std/net.nomi impls the checker writes
+3 def std/option.nomi impls the checker writes
+28 def std/passwords/host.nomi impls the checker writes
+2 def std/phrase.nomi impls the checker writes
+5 def std/pitch.nomi impls the checker writes
+3 def std/presence.nomi impls the checker writes
+6 def std/process.nomi impls the checker writes
+4 def std/process/host.nomi impls the checker writes
+9 def std/random.nomi impls the checker writes
+19 def std/ranges.nomi impls the checker writes
+8 def std/results.nomi impls the checker writes
+2 def std/sessions.nomi impls the checker writes
+5 def std/sets.nomi impls the checker writes
+2 def std/sql.nomi impls the checker writes
+2 def std/sql/testing.nomi impls the checker writes
+2 def std/startup.nomi impls the checker writes
+2 def std/storage/testing.nomi impls the checker writes
+6 def std/streams.nomi impls the checker writes
+3 def std/streams/host.nomi impls the checker writes
+4 def std/strings.nomi impls the checker writes
+4 def std/tasks.nomi impls the checker writes
+2 def std/terminal.nomi impls the checker writes
+4 def std/tls.nomi impls the checker writes
+2 def std/unit.nomi impls the checker writes
+5 def std/vectors.nomi impls the checker writes
+7 def std/wasm.nomi impls the checker writes
+6 def std/wasm/host.nomi impls the checker writes
+2 def std/websocket.nomi impls the checker writes
+2 def std/xml/host.nomi impls the checker writes
+1 expr std/actors.nomi impls the checker writes
+1 expr std/actors.nomi:22645-22659:FieldAccess
+1 expr std/actors.nomi:36921-36931:FieldAccess
+2 expr std/actors/host.nomi impls the checker writes
+16 expr std/bits.nomi impls the checker writes
+26 expr std/bool.nomi impls the checker writes
+1 expr std/bytes.nomi impls the checker writes
+1 expr std/bytes/cursor.nomi impls the checker writes
+243 expr std/calendar.nomi impls the checker writes
+26 expr std/code_points.nomi impls the checker writes
+48 expr std/comparable.nomi SubtypeLiterals
+7 expr std/comparable.nomi impls the checker writes
+17 expr std/compress.nomi impls the checker writes
+2 expr std/concurrency.nomi impls the checker writes
+16 expr std/csv.nomi impls the checker writes
+1 expr std/csv/host.nomi impls the checker writes
+48 expr std/decimal.nomi SubtypeLiterals
+72 expr std/decimal.nomi impls the checker writes
+1 expr std/decimal.nomi:18056-18063:FieldAccess
+65 expr std/duration.nomi impls the checker writes
+1 expr std/dynamic.nomi:6255:Block/0/0/0:FieldAccess
+1 expr std/embed.nomi impls the checker writes
+1 expr std/embed.nomi:16300-16307:FieldAccess
+1 expr std/embed.nomi:9435-9527:Binary
+88 expr std/float.nomi SubtypeLiterals
+56 expr std/float.nomi impls the checker writes
+3 expr std/fs.nomi Memberships
+2 expr std/fs.nomi impls the checker writes
+1 expr std/fs.nomi:25285-25288:TypeIdent
+1 expr std/fs.nomi:25306-25308:TypeIdent
+1 expr std/fs.nomi:30390-30392:TypeIdent
+1 expr std/fs.nomi:30401-30404:TypeIdent
+1 expr std/fs.nomi:48091-48093:TypeIdent
+1 expr std/fs.nomi:48101-48104:TypeIdent
+1 expr std/fs/host.nomi impls the checker writes
+1 expr std/fs/testing.nomi:44135-44139:TypeIdent
+1 expr std/fs/testing.nomi:44226-44230:TypeIdent
+1 expr std/fs/testing.nomi:44543-44547:TypeIdent
+1 expr std/fs/testing.nomi:46712-46714:TypeIdent
+1 expr std/fs/testing.nomi:53403-53405:TypeIdent
+1 expr std/fs/testing.nomi:53412-53414:TypeIdent
+1 expr std/fs/testing.nomi:53421-53423:TypeIdent
+1 expr std/fs/testing.nomi:53430-53432:TypeIdent
+1 expr std/fs/testing.nomi:53440-53442:TypeIdent
+1 expr std/hash.nomi impls the checker writes
+146 expr std/html.nomi expansion
+8 expr std/http.nomi SubtypeLiterals
+15 expr std/http.nomi TargetLiterals
+35 expr std/http.nomi expansion
+10 expr std/http.nomi impls the checker writes
+1 expr std/http.nomi:119000-119008:FieldAccess
+11 expr std/http/host.nomi impls the checker writes
+1 expr std/http/testing.nomi:12308-12321:Call
+10 expr std/instant.nomi impls the checker writes
+88 expr std/int.nomi impls the checker writes
+3 expr std/io.nomi impls the checker writes
+1 expr std/io.nomi:51695-51699:TypeIdent
+1 expr std/io.nomi:51748-51752:TypeIdent
+1 expr std/iter.nomi impls the checker writes
+1 expr std/iter.nomi:25337:Block/0/0/2:FieldAccess
+1 expr std/iter.nomi:25978-25986:FieldAccess
+2 expr std/jobs.nomi impls the checker writes
+1 expr std/jobs.nomi:30209-30224:FieldAccess
+1 expr std/jobs.nomi:39455-39471:FieldAccess
+1 expr std/jobs/testing.nomi impls the checker writes
+16 expr std/json.nomi impls the checker writes
+1 expr std/json.nomi:23180-23182:TypeIdent
+1 expr std/json.nomi:23268-23271:TypeIdent
+1 expr std/json.nomi:24010-24012:TypeIdent
+1 expr std/json.nomi:24267-24270:TypeIdent
+164 expr std/lists.nomi SubtypeLiterals
+16 expr std/lists.nomi impls the checker writes
+1 expr std/lists.nomi:5708-5712:TypeIdent
+8 expr std/localize.nomi SubtypeLiterals
+1 expr std/log.nomi impls the checker writes
+4 expr std/mail.nomi expansion
+2 expr std/mail.nomi impls the checker writes
+1 expr std/mail.nomi:37795-37809:FieldAccess
+1 expr std/mail.nomi:39242-39253:FieldAccess
+4 expr std/mail/testing.nomi expansion
+2 expr std/mail/testing.nomi impls the checker writes
+1 expr std/mail/testing.nomi:14574-14588:FieldAccess
+48 expr std/maps.nomi SubtypeLiterals
+16 expr std/maps.nomi impls the checker writes
+8 expr std/net.nomi SubtypeLiterals
+2 expr std/net.nomi impls the checker writes
+1 expr std/option.nomi:7313-7324:FieldAccess
+112 expr std/passwords/host.nomi impls the checker writes
+1 expr std/phrase.nomi impls the checker writes
+8 expr std/picture.nomi SubtypeLiterals
+9 expr std/pitch.nomi impls the checker writes
+1 expr std/pitch.nomi:11902-11917:FieldAccess
+17 expr std/process.nomi impls the checker writes
+2 expr std/process/host.nomi impls the checker writes
+92 expr std/random.nomi SubtypeLiterals
+19 expr std/random.nomi impls the checker writes
+1 expr std/random.nomi:17579-17594:FieldAccess
+28 expr std/ranges.nomi SubtypeLiterals
+51 expr std/ranges.nomi impls the checker writes
+1 expr std/regex.nomi:6621-6632:FieldAccess
+1 expr std/regex.nomi:7719-7730:FieldAccess
+1 expr std/results.nomi impls the checker writes
+1 expr std/sessions.nomi impls the checker writes
+1 expr std/sessions.nomi:13910-13914:TypeIdent
+1 expr std/sessions.nomi:14406-14410:TypeIdent
+1 expr std/sessions.nomi:14617-14621:TypeIdent
+1 expr std/sessions.nomi:14750-14754:TypeIdent
+88 expr std/sets.nomi SubtypeLiterals
+16 expr std/sets.nomi impls the checker writes
+1 expr std/sql.nomi impls the checker writes
+1 expr std/sql.nomi:4597-4606:FieldAccess
+1 expr std/sql.nomi:4705-4721:FieldAccess
+1 expr std/sql.nomi:4947-4950:TypeIdent
+1 expr std/sql/testing.nomi impls the checker writes
+1 expr std/sql/testing.nomi:1969-1978:FieldAccess
+1 expr std/sql/testing.nomi:34407-34416:FieldAccess
+1 expr std/sql/testing.nomi:35228-35237:FieldAccess
+1 expr std/sql/testing.nomi:35282-35298:FieldAccess
+1 expr std/sql/testing.nomi:35833-35842:FieldAccess
+1 expr std/sql/testing.nomi:35888-35904:FieldAccess
+1 expr std/sql/testing.nomi:36421-36430:FieldAccess
+1 expr std/sql/testing.nomi:36473-36489:FieldAccess
+1 expr std/sql/testing.nomi:36538-36547:FieldAccess
+1 expr std/sql/testing.nomi:36599-36615:FieldAccess
+1 expr std/sql/testing.nomi:39222-39231:FieldAccess
+1 expr std/sql/testing.nomi:39281-39291:FieldAccess
+1 expr std/sql/testing.nomi:40102-40111:FieldAccess
+1 expr std/sql/testing.nomi:40161-40177:FieldAccess
+1 expr std/sql/testing.nomi:40182-40189:Ident
+1 expr std/sql/testing.nomi:40199:Block/0/0/0:FieldAccess
+1 expr std/sql/testing.nomi:4372-4381:FieldAccess
+1 expr std/startup.nomi impls the checker writes
+8 expr std/storage.nomi SubtypeLiterals
+1 expr std/storage/testing.nomi impls the checker writes
+1 expr std/storage/testing.nomi:7497-7524:Lambda
+1 expr std/storage/testing.nomi:7497:Block/0/0:Call
+2 expr std/streams.nomi impls the checker writes
+1 expr std/streams.nomi:3437-3454:Call
+1 expr std/streams/host.nomi impls the checker writes
+16 expr std/strings.nomi impls the checker writes
+1 expr std/strings.nomi:20416-20509:Binary
+1 expr std/strings.nomi:23329-23341:FieldAccess
+1 expr std/strings.nomi:25998-26002:TypeIdent
+1 expr std/strings.nomi:26367-26371:TypeIdent
+1 expr std/strings.nomi:26378-26382:TypeIdent
+1 expr std/tasks.nomi impls the checker writes
+1 expr std/terminal.nomi impls the checker writes
+1 expr std/terminal.nomi:11760-11767:Call
+2 expr std/tls.nomi impls the checker writes
+1 expr std/tls.nomi:20376:Block/0/0/0/1/0:FieldAccess
+1 expr std/unit.nomi impls the checker writes
+1 expr std/url.nomi:27092-27096:TypeIdent
+8 expr std/uuid.nomi SubtypeLiterals
+152 expr std/vectors.nomi SubtypeLiterals
+16 expr std/vectors.nomi impls the checker writes
+1 expr std/vectors.nomi:5363-5367:TypeIdent
+1 expr std/vectors.nomi:6283-6287:TypeIdent
+3 expr std/wasm.nomi impls the checker writes
+3 expr std/wasm/host.nomi impls the checker writes
+1 expr std/websocket.nomi impls the checker writes
+1 expr std/xml/host.nomi impls the checker writes
+6 ref std/actors.nomi impls the checker writes
+3 ref std/actors/host.nomi impls the checker writes
+18 ref std/bits.nomi impls the checker writes
+40 ref std/bool.nomi impls the checker writes
+3 ref std/bytes.nomi impls the checker writes
+2 ref std/bytes/cursor.nomi impls the checker writes
+313 ref std/calendar.nomi impls the checker writes
+1 ref std/canvas.nomi:19398-19403
+1 ref std/canvas.nomi:19628-19632
+1 ref std/canvas.nomi:19789-19801
+1 ref std/canvas.nomi:19832-19845
+1 ref std/canvas.nomi:19886-19893
+1 ref std/canvas.nomi:19935-19950
+1 ref std/canvas.nomi:21070-21074
+1 ref std/canvas.nomi:21213-21225
+1 ref std/canvas.nomi:21241-21254
+1 ref std/canvas.nomi:21272-21279
+1 ref std/canvas.nomi:21313-21328
+29 ref std/code_points.nomi impls the checker writes
+36 ref std/comparable.nomi SubtypeLiterals
+7 ref std/comparable.nomi impls the checker writes
+18 ref std/compress.nomi impls the checker writes
+2 ref std/concurrency.nomi impls the checker writes
+18 ref std/csv.nomi impls the checker writes
+2 ref std/csv/host.nomi impls the checker writes
+36 ref std/decimal.nomi SubtypeLiterals
+85 ref std/decimal.nomi impls the checker writes
+72 ref std/duration.nomi impls the checker writes
+2 ref std/embed.nomi impls the checker writes
+66 ref std/float.nomi SubtypeLiterals
+59 ref std/float.nomi impls the checker writes
+4 ref std/fs.nomi impls the checker writes
+2 ref std/fs/host.nomi impls the checker writes
+2 ref std/hash.nomi impls the checker writes
+6 ref std/http.nomi SubtypeLiterals
+23 ref std/http.nomi impls the checker writes
+1 ref std/http.nomi:113210-113214
+1 ref std/http.nomi:115030-115032
+1 ref std/http.nomi:115144-115146
+1 ref std/http.nomi:116122-116126
+1 ref std/http.nomi:116341-116345
+1 ref std/http.nomi:120342-120344
+1 ref std/http.nomi:120493-120495
+1 ref std/http.nomi:16970-16974
+1 ref std/http.nomi:17857-17869
+1 ref std/http.nomi:17957-17969
+1 ref std/http.nomi:17979-17983
+1 ref std/http.nomi:18142-18154
+1 ref std/http.nomi:18236-18248
+1 ref std/http.nomi:18273-18277
+1 ref std/http.nomi:202287-202287
+1 ref std/http.nomi:202299-202299
+1 ref std/http.nomi:202311-202311
+1 ref std/http.nomi:202382-202382
+1 ref std/http.nomi:202394-202394
+1 ref std/http.nomi:202405-202405
+1 ref std/http.nomi:202539-202539
+1 ref std/http.nomi:202713-202713
+1 ref std/http.nomi:30038-30042
+1 ref std/http.nomi:30361-30373
+1 ref std/http.nomi:30444-30448
+1 ref std/http.nomi:31868-31880
+1 ref std/http.nomi:34616-34621
+1 ref std/http.nomi:34631-34636
+1 ref std/http.nomi:34708-34713
+1 ref std/http.nomi:34723-34728
+1 ref std/http.nomi:56941-56941
+1 ref std/http.nomi:61384-61384
+1 ref std/http.nomi:88530-88535
+1 ref std/http.nomi:91435-91447
+22 ref std/http/host.nomi impls the checker writes
+13 ref std/instant.nomi impls the checker writes
+101 ref std/int.nomi impls the checker writes
+6 ref std/io.nomi impls the checker writes
+3 ref std/iter.nomi impls the checker writes
+6 ref std/jobs.nomi impls the checker writes
+2 ref std/jobs/testing.nomi impls the checker writes
+18 ref std/json.nomi impls the checker writes
+1 ref std/json.nomi:16316-16321
+1 ref std/json.nomi:16331-16336
+1 ref std/json.nomi:16405-16410
+1 ref std/json.nomi:16420-16425
+1 ref std/json.nomi:16468-16473
+123 ref std/lists.nomi SubtypeLiterals
+21 ref std/lists.nomi impls the checker writes
+6 ref std/localize.nomi SubtypeLiterals
+3 ref std/log.nomi impls the checker writes
+1 ref std/log.nomi:2470-2474
+1 ref std/log.nomi:2971-2975
+1 ref std/log.nomi:3619-3623
+1 ref std/log.nomi:6877-6881
+4 ref std/mail.nomi impls the checker writes
+1 ref std/mail.nomi:29418-29418
+4 ref std/mail/testing.nomi impls the checker writes
+1 ref std/mail/testing.nomi:25355-25355
+36 ref std/maps.nomi SubtypeLiterals
+24 ref std/maps.nomi impls the checker writes
+6 ref std/net.nomi SubtypeLiterals
+4 ref std/net.nomi impls the checker writes
+3 ref std/option.nomi impls the checker writes
+1 ref std/parse.nomi:3075-3077
+1 ref std/parse.nomi:3132-3134
+119 ref std/passwords/host.nomi impls the checker writes
+3 ref std/phrase.nomi impls the checker writes
+1 ref std/phrase/format.nomi:974-984
+6 ref std/picture.nomi SubtypeLiterals
+10 ref std/pitch.nomi impls the checker writes
+3 ref std/presence.nomi impls the checker writes
+1 ref std/presence.nomi:1486-1491
+1 ref std/presence.nomi:1511-1514
+19 ref std/process.nomi impls the checker writes
+4 ref std/process/host.nomi impls the checker writes
+69 ref std/random.nomi SubtypeLiterals
+26 ref std/random.nomi impls the checker writes
+21 ref std/ranges.nomi SubtypeLiterals
+72 ref std/ranges.nomi impls the checker writes
+7 ref std/results.nomi impls the checker writes
+1 ref std/secret.nomi:4272-4280
+1 ref std/secret.nomi:4352-4360
+4 ref std/sessions.nomi impls the checker writes
+1 ref std/sessions.nomi:13903-13908
+66 ref std/sets.nomi SubtypeLiterals
+21 ref std/sets.nomi impls the checker writes
+1 ref std/sound.nomi:14154-14159
+1 ref std/sound.nomi:14194-14200
+1 ref std/sound.nomi:14235-14241
+1 ref std/sound.nomi:14307-14313
+1 ref std/sound.nomi:14339-14344
+1 ref std/sound.nomi:14490-14496
+1 ref std/sound.nomi:23632-23638
+1 ref std/sound.nomi:23715-23720
+1 ref std/sound.nomi:23736-23742
+1 ref std/sound.nomi:23758-23764
+1 ref std/sound.nomi:23787-23792
+1 ref std/sound.nomi:23853-23859
+1 ref std/sound.nomi:23949-23954
+1 ref std/sound.nomi:23973-23979
+1 ref std/sound.nomi:23999-24004
+2 ref std/sql.nomi impls the checker writes
+2 ref std/sql/testing.nomi impls the checker writes
+1 ref std/startup.nomi impls the checker writes
+6 ref std/storage.nomi SubtypeLiterals
+1 ref std/storage.nomi:2716-2721
+2 ref std/storage/testing.nomi impls the checker writes
+4 ref std/streams.nomi impls the checker writes
+1 ref std/streams.nomi:3429-3435
+2 ref std/streams/host.nomi impls the checker writes
+18 ref std/strings.nomi impls the checker writes
+7 ref std/tasks.nomi impls the checker writes
+2 ref std/terminal.nomi impls the checker writes
+4 ref std/tls.nomi impls the checker writes
+1 ref std/toml.nomi:5496-5500
+1 ref std/toml.nomi:5510-5514
+1 ref std/toml.nomi:5578-5582
+1 ref std/toml.nomi:5591-5595
+1 ref std/toml.nomi:5631-5634
+1 ref std/toml.nomi:5718-5721
+1 ref std/toml.nomi:5782-5786
+1 ref std/toml.nomi:5953-5957
+1 ref std/unit.nomi impls the checker writes
+6 ref std/uuid.nomi SubtypeLiterals
+114 ref std/vectors.nomi SubtypeLiterals
+21 ref std/vectors.nomi impls the checker writes
+11 ref std/wasm.nomi impls the checker writes
+6 ref std/wasm/host.nomi impls the checker writes
+2 ref std/websocket.nomi impls the checker writes
+2 ref std/xml/host.nomi impls the checker writes

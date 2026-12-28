@@ -1,0 +1,150 @@
+//! What is said of a pattern that no value it is matched against can fit.
+
+use crate::arena::TypeId;
+use crate::misfit::with_article;
+use crate::names::Name;
+use crate::program::Program;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Mispattern {
+    /// `what` takes a value of another shape than `ty`.
+    Needs {
+        what: Box<str>,
+        ty: TypeId,
+    },
+    TupleCount {
+        have: usize,
+        want: usize,
+    },
+    NoVariant {
+        name: Name,
+        owner: Name,
+    },
+    /// `Dot(x)`, for a variant that holds nothing.
+    NoData {
+        name: Name,
+    },
+    /// A variant that holds something, matched by its name alone.
+    NeedsPayload {
+        name: Name,
+        fields: Vec<Name>,
+    },
+    /// A variant written without its enum, which nothing imports.
+    BareVariant {
+        name: Name,
+        owner: Name,
+    },
+    /// It names another type than the value's.
+    NamesOther {
+        named: Box<str>,
+        ty: TypeId,
+    },
+    NamesOtherStruct {
+        named: Box<str>,
+        ty: TypeId,
+    },
+    NamesRecord {
+        named: Box<str>,
+        ty: TypeId,
+    },
+    NoField {
+        name: Name,
+        owner: Box<str>,
+    },
+    /// Fields it leaves out without a `..`.
+    LeavesOut {
+        head: Box<str>,
+        fields: Vec<Name>,
+    },
+    /// A type taken apart where its declaration does not let it be.
+    Opaque {
+        whole: Name,
+        home: Box<str>,
+    },
+}
+
+/// How many fields a message names.
+const MOST_NAMED: usize = 5;
+
+impl Mispattern {
+    pub(crate) fn code(&self) -> &'static str {
+        match self {
+            Mispattern::NeedsPayload { .. } => "variant-pattern-needs-payload",
+            Mispattern::LeavesOut { .. } => "partial-struct-pattern",
+            _ => "",
+        }
+    }
+
+    pub(crate) fn message(&self, program: &Program) -> String {
+        let text = |name: &Name| program.text(*name);
+        let shown = |ty: &TypeId| program.display(*ty);
+        match self {
+            Mispattern::Needs { what, ty } => format!("{what}, got {}", shown(ty)),
+            Mispattern::TupleCount { have, want } => {
+                format!("tuple pattern has {have} elements but expected {want}")
+            }
+            Mispattern::NoVariant { name, owner } => {
+                format!("variant {} not found in enum {}", text(name), text(owner))
+            }
+            Mispattern::NoData { name } => {
+                let name = text(name);
+                format!("variant {name} carries no data; use the bare pattern {name}")
+            }
+            Mispattern::NeedsPayload { name, fields } => {
+                let name = text(name);
+                let such_as = match &fields[..] {
+                    [] => format!("{name}(_) or {name}(name)"),
+                    [first, rest @ ..] => {
+                        let more = if rest.is_empty() { "" } else { ", .." };
+                        format!("{name}{{..}} or {name}{{{}:{more}}}", text(first))
+                    }
+                };
+                format!(
+                    "variant {name} carries data; pattern needs an explicit payload (e.g. {such_as})"
+                )
+            }
+            Mispattern::BareVariant { name, owner } => {
+                let (name, owner) = (text(name), text(owner));
+                format!("bare variant '{name}' in pattern position; use '.{name}' (or '{owner}.{name}')")
+            }
+            Mispattern::NamesOther { named, ty } => {
+                format!(
+                    "pattern names {named}, but the value is {}",
+                    with_article(&shown(ty))
+                )
+            }
+            Mispattern::NamesOtherStruct { named, ty } => {
+                format!(
+                    "struct pattern names {named}, but the value is a {}",
+                    shown(ty)
+                )
+            }
+            Mispattern::NamesRecord { named, ty } => format!(
+                "struct pattern names {named}, but the value is the anonymous struct {}",
+                shown(ty)
+            ),
+            Mispattern::NoField { name, owner } => {
+                format!("field {} not found in type {owner}", text(name))
+            }
+            Mispattern::LeavesOut { head, fields } => {
+                let s = if fields.len() > 1 { "s" } else { "" };
+                let quoted = fields.iter().map(|x| format!("'{}'", text(x)));
+                let quoted: Vec<String> = quoted.take(MOST_NAMED).collect();
+                let list = match &quoted[..] {
+                    all if fields.len() > MOST_NAMED => {
+                        format!("{} and {} more", all.join(", "), fields.len() - MOST_NAMED)
+                    }
+                    [rest @ .., last] if !rest.is_empty() => {
+                        format!("{} and {last}", rest.join(", "))
+                    }
+                    all => all.concat(),
+                };
+                format!("this {head} pattern leaves out the field{s} {list}")
+            }
+            Mispattern::Opaque { whole, home } => format!(
+                "cannot destructure opaque type '{}' outside `{home}`",
+                text(whole)
+            ),
+        }
+    }
+}

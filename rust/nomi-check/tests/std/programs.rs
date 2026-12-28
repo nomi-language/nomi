@@ -1,8 +1,16 @@
 //! Holds what the checker reports over every program of the export.
 //!
-//! Go reports far more than the stages here find, so this requires one
-//! direction: an error the crate reports is one Go reports, with the same
-//! text at the same place.
+//! A kind of error is one rule of Go's: its code, or its text with the
+//! names, the types and the numbers left out. `unported.txt` lists the kinds
+//! the crate never reports, and those are left out of the comparison. For
+//! every other kind a program's errors are Go's, in Go's order, but for the
+//! ones `programs.txt` lists: `-` before an error Go alone reports, `+`
+//! before one the crate alone does, and `order` for a program whose errors
+//! are Go's in another order.
+//!
+//! Both lists are held exactly. `NOMI_CHECK_WRITE=1` writes them again, and
+//! `NOMI_CHECK_SHOW_PROGRAMS=<file>` writes every difference there, those of
+//! the unported kinds too.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -10,31 +18,11 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::thread;
+use std::time::Instant;
 
 use nomi_check::source::Sources;
 
-use crate::std_sources;
-
-/// The errors Go words another way, by program.
-const DIFFERENT: &[(&str, &str)] = &[
-    // Go says that the parameter needs a name, since `None` is a variant too.
-    (
-        "go/internal__analysis__checker_test.go_6031",
-        "main.nomi:1:6: unknown type \"None\"",
-    ),
-    // Two files whose defaults name each other. Go reports the one it
-    // reaches last from the entry, and this test adds the files by name.
-    (
-        "go/internal__analysis__default_type_args_endless_test.go_55",
-        "other.nomi:3:18: `Other`'s default for `U` names `Box`, whose default names `Other` \
-         again, which would never end; write the argument where `Box` is used",
-    ),
-    // Go is silent about a bound that names an alias it has refused.
-    (
-        "go/internal__analysis__mismatch_position_test.go_54",
-        "main.nomi:3:29: unknown type \"Both\"",
-    ),
-];
+use crate::{lines, std_sources};
 
 /// The string or the number `name` holds in a row of JSON.
 fn field(row: &str, name: &str) -> String {
@@ -53,6 +41,11 @@ fn field(row: &str, name: &str) -> String {
             '\\' => out.push(match chars.next() {
                 Some('n') => '\n',
                 Some('t') => '\t',
+                Some('u') => {
+                    let code: String = chars.by_ref().take(4).collect();
+                    let code = u32::from_str_radix(&code, 16).ok();
+                    code.and_then(char::from_u32).unwrap_or('\u{fffd}')
+                }
                 Some(c) => c,
                 None => break,
             }),
@@ -62,13 +55,67 @@ fn field(row: &str, name: &str) -> String {
     out
 }
 
+/// The rule an error is of. A quoted part and a word that is no plain one
+/// are what the rule was broken by.
+fn kind(code: &str, message: &str) -> String {
+    if !code.is_empty() {
+        return code.to_string();
+    }
+    let mut text = String::new();
+    let mut chars = message.chars().peekable();
+    let mut before = ' ';
+    while let Some(c) = chars.next() {
+        let quote = matches!(c, '`' | '"') || c == '\'' && !before.is_alphanumeric();
+        before = c;
+        if !quote {
+            text.push(c);
+            continue;
+        }
+        for c in chars.by_ref() {
+            before = c;
+            if c == '`' && text.is_empty() || c == before && matches!(c, '`' | '"' | '\'') {
+                break;
+            }
+        }
+        text.push('_');
+    }
+    let mut words: Vec<String> = Vec::new();
+    for (i, word) in text.split_whitespace().enumerate() {
+        let end = word.trim_end_matches([',', ':', ';', '.']);
+        let is_name = |c: char| c.is_ascii_uppercase() || "<>/(){}_.[]→".contains(c);
+        let plain = i == 0 && !end.contains(['<', '(', '/', '.']) && end != "_"
+            || end == "`"
+            || !end.contains(is_name);
+        let number = end.chars().any(|c| c.is_ascii_digit());
+        let word = match plain && !number {
+            true => word.to_string(),
+            false => format!("*{}", &word[end.len()..]),
+        };
+        let again = words
+            .last()
+            .is_some_and(|x| x.starts_with('*') && word.starts_with('*'));
+        if again {
+            words.pop();
+        }
+        words.push(word);
+    }
+    words.join(" ")
+}
+
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
+struct Error {
+    /// The place and the message.
+    text: String,
+    kind: String,
+}
+
 /// What a program came to.
 enum Checked {
     /// Its files import each other in a way only the loader can follow, or
     /// Go's parser refuses it.
     Skipped,
-    /// The errors, and how many of them Go reports.
-    Errors(usize, Vec<String>),
+    /// Go's errors and the crate's.
+    Errors(Vec<Error>, Vec<Error>),
 }
 
 fn check(std: &Sources, dir: &Path) -> Checked {
@@ -92,28 +139,91 @@ fn check(std: &Sources, dir: &Path) -> Checked {
     if files.is_empty() {
         return Checked::Skipped;
     }
-    let expected = read("diagnostics.jsonl");
-    let expected = expected.lines().map(|x| {
-        let [file, line, col, message] = ["file", "line", "col", "message"].map(|n| field(x, n));
-        format!("{file}:{line}:{col}: {message}")
-    });
-    let expected: BTreeSet<String> = expected.collect();
-    let program = nomi_check::check(&sources);
-    let got = program.diagnostics.iter().map(|x| {
+    let mut want = Vec::new();
+    for row in read("diagnostics.jsonl").lines() {
+        if field(row, "phase") != "check" || field(row, "severity") != "error" {
+            continue;
+        }
+        let part = |name: &str| field(row, name);
+        let message = part("message");
+        want.push(Error {
+            text: format!(
+                "{}:{}:{}: {message}",
+                part("file"),
+                part("line"),
+                part("col")
+            ),
+            kind: kind(&part("code"), &message),
+        });
+    }
+    let program = nomi_check::check_bodies_of(&sources, |x| files.contains_key(&x));
+    let mut got = Vec::new();
+    for x in &program.diagnostics {
         let file = files.get(&x.file).map_or("std", String::as_str);
         let message = x.problem.message(&program);
-        format!("{file}:{}:{}: {message}", x.pos.line, x.pos.col)
-    });
-    let got: BTreeSet<String> = got.collect();
-    let other = got.difference(&expected).cloned().collect::<Vec<_>>();
-    if other.iter().any(|x| x.contains(": no module `")) {
-        return Checked::Skipped;
+        if message.starts_with("no module `") {
+            return Checked::Skipped;
+        }
+        got.push(Error {
+            text: format!("{file}:{}:{}: {message}", x.pos.line, x.pos.col),
+            kind: kind(x.problem.code(), &message),
+        });
     }
-    Checked::Errors(got.len(), other)
+    Checked::Errors(want, got)
+}
+
+/// What every program came to.
+#[derive(Default)]
+struct Found {
+    skipped: usize,
+    programs: BTreeMap<String, (Vec<Error>, Vec<Error>)>,
+}
+
+impl Found {
+    /// The kinds of Go's errors that the crate reports none of.
+    fn unported(&self) -> BTreeSet<&str> {
+        let mut want: BTreeSet<&str> = BTreeSet::new();
+        let mut got: BTreeSet<&str> = BTreeSet::new();
+        for (theirs, ours) in self.programs.values() {
+            want.extend(theirs.iter().map(|x| x.kind.as_str()));
+            got.extend(ours.iter().map(|x| x.kind.as_str()));
+        }
+        want.difference(&got).copied().collect()
+    }
+
+    /// Each program's errors that are not the same on both sides.
+    fn differences(&self, unported: &BTreeSet<&str>) -> Vec<String> {
+        let mut out = Vec::new();
+        for (name, (want, got)) in &self.programs {
+            let want = want.iter().filter(|x| !unported.contains(x.kind.as_str()));
+            let want: Vec<&Error> = want.collect();
+            let mut left: Vec<&Error> = got.iter().collect();
+            let mut same = true;
+            for x in &want {
+                match left.iter().position(|y| y.text == x.text) {
+                    Some(at) => {
+                        left.remove(at);
+                    }
+                    None => {
+                        same = false;
+                        out.push(format!("{name} - {}", x.text));
+                    }
+                }
+            }
+            for x in &left {
+                out.push(format!("{name} + {}", x.text));
+            }
+            let mut pairs = want.iter().zip(got);
+            if same && left.is_empty() && pairs.any(|(a, b)| a.text != b.text) {
+                out.push(format!("{name} order"));
+            }
+        }
+        out.iter().map(|x| x.replace('\n', "\\n")).collect()
+    }
 }
 
 #[test]
-fn programs_have_no_error_go_does_not_report() {
+fn programs_have_gos_errors() {
     let Some(cases) = std::env::var_os("NOMI_CHECK_CASES").map(PathBuf::from) else {
         println!("skipped: NOMI_CHECK_CASES names no directory of cases");
         return;
@@ -127,28 +237,93 @@ fn programs_have_no_error_go_does_not_report() {
         }
     }
     let std = std_sources();
+    let started = Instant::now();
     let next = AtomicUsize::new(0);
-    let done = Mutex::new((0, 0, 0, BTreeSet::new()));
+    let found = Mutex::new(Found::default());
     thread::scope(|scope| {
         for _ in 0..thread::available_parallelism().map_or(1, usize::from) {
             scope.spawn(|| {
                 while let Some(name) = names.get(next.fetch_add(1, Ordering::Relaxed)) {
                     let checked = check(&std, &cases.join(name));
-                    let mut done = done.lock().expect("no check has failed");
+                    let mut found = found.lock().expect("no check has failed");
                     match checked {
-                        Checked::Skipped => done.0 += 1,
-                        Checked::Errors(all, other) => {
-                            done.1 += 1;
-                            done.2 += all;
-                            done.3.extend(other.into_iter().map(|x| (name.clone(), x)));
+                        Checked::Skipped => found.skipped += 1,
+                        Checked::Errors(want, got) => {
+                            found.programs.insert(name.clone(), (want, got));
                         }
                     }
                 }
             });
         }
     });
-    let (skipped, checked, errors, other) = done.into_inner().expect("every check is done");
-    println!("{checked} programs checked with {errors} errors, {skipped} skipped");
-    let listed = DIFFERENT.iter().map(|x| (x.0.to_string(), x.1.to_string()));
-    assert_eq!(other, listed.collect(), "errors Go does not report");
+    let found = found.into_inner().expect("every check is done");
+    let unported = found.unported();
+    let differences = found.differences(&unported);
+    report(&found, &unported, &differences, started);
+    held("tests/std/unported.txt", unported.iter().copied());
+    held(
+        "tests/std/programs.txt",
+        differences.iter().map(String::as_str),
+    );
+}
+
+fn report(found: &Found, unported: &BTreeSet<&str>, differences: &[String], started: Instant) {
+    let all = found.programs.values().map(|x| x.0.len()).sum::<usize>();
+    let mut out: BTreeMap<&str, usize> = BTreeMap::new();
+    for x in found.programs.values().flat_map(|x| &x.0) {
+        if unported.contains(x.kind.as_str()) {
+            *out.entry(&x.kind).or_default() += 1;
+        }
+    }
+    let left_out = out.values().sum::<usize>();
+    let count = |sign: &str| {
+        let signs = differences.iter().map(|x| x.split(' ').nth(1));
+        signs.filter(|x| *x == Some(sign)).count()
+    };
+    println!(
+        "{} programs checked in {:?}, {} skipped",
+        found.programs.len(),
+        started.elapsed(),
+        found.skipped
+    );
+    println!(
+        "{all} errors in Go, {left_out} of the {} unported kinds, {} missed, {} of the crate's \
+         own, {} programs in another order",
+        unported.len(),
+        count("-"),
+        count("+"),
+        count("order")
+    );
+    let Some(path) = std::env::var_os("NOMI_CHECK_SHOW_PROGRAMS") else {
+        return;
+    };
+    let mut text = differences.join("\n");
+    text.push('\n');
+    for (name, (want, _)) in &found.programs {
+        for x in want {
+            if unported.contains(x.kind.as_str()) {
+                let message = x.text.replace('\n', "\\n");
+                text.push_str(&format!("{name} ? [{}] {message}\n", x.kind));
+            }
+        }
+    }
+    fs::write(path, text).expect("the differences are written");
+}
+
+/// Requires the lines of a checked-in list to be `now`.
+fn held<'n>(path: &str, now: impl Iterator<Item = &'n str>) {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
+    let now: Vec<&str> = now.collect();
+    if std::env::var_os("NOMI_CHECK_WRITE").is_some() {
+        fs::write(&path, now.join("\n") + "\n").expect("the list is written");
+    }
+    let listed = fs::read_to_string(&path).unwrap_or_default();
+    let (listed, now) = (lines(&listed), now.into_iter().collect::<BTreeSet<_>>());
+    let gone: Vec<&&str> = listed.difference(&now).take(20).collect();
+    let new: Vec<&&str> = now.difference(&listed).take(20).collect();
+    assert!(
+        gone.is_empty() && new.is_empty(),
+        "{}: listed and not found so: {gone:#?}\nfound and not listed: {new:#?}",
+        path.display()
+    );
 }

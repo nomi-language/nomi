@@ -7,7 +7,7 @@ use crate::arena::{DeclId, FileId, ParamId, ScopeId, TypeId};
 use crate::diagnostic::Problem;
 use crate::known::Item;
 use crate::names::Name;
-use crate::program::{DeclKind, Shape};
+use crate::program::{DeclKind, Means, Shape, Target};
 use crate::types::{FuncType, TypeKind};
 
 use super::{Declaring, Demand};
@@ -20,6 +20,8 @@ pub struct Env {
     /// The parameters by name, with an inner declaration's after an outer's.
     /// An interface has one named `self`.
     pub params: Vec<(Name, ParamId)>,
+    /// The interface this is inside, which `self` stands for.
+    pub interface: Option<DeclId>,
 }
 
 impl Env {
@@ -60,6 +62,8 @@ struct Head<'t> {
     name: String,
     args: Option<&'t [TypeExpr]>,
     pos: Pos,
+    /// Where the name after a module's is.
+    member: Option<Pos>,
 }
 
 impl Head<'_> {
@@ -73,7 +77,7 @@ impl Head<'_> {
 
 impl Declaring<'_> {
     /// The type `ty` names. Absent after an error, which is reported.
-    pub(super) fn resolve(&mut self, env: &Env, ty: &TypeExpr, bare: Bare) -> Option<TypeId> {
+    pub(crate) fn resolve(&mut self, env: &Env, ty: &TypeExpr, bare: Bare) -> Option<TypeId> {
         let pos = ty.head.pos;
         match &ty.kind {
             Written::SimpleType(x) => self.resolve_named(
@@ -83,6 +87,7 @@ impl Declaring<'_> {
                     name: x.name.to_string(),
                     args: None,
                     pos,
+                    member: None,
                 },
                 bare,
             ),
@@ -93,6 +98,7 @@ impl Declaring<'_> {
                     name: x.name.to_string(),
                     args: Some(&x.params),
                     pos,
+                    member: None,
                 },
                 bare,
             ),
@@ -114,7 +120,15 @@ impl Declaring<'_> {
                     },
                     args,
                     pos,
+                    member: Some(x.member.head.pos),
                 };
+                if dotted {
+                    if let Some(decl) = self.type_named(env, None, &head.name) {
+                        self.used(env.file, ty.head.pos, Means::Decl(decl));
+                    }
+                } else {
+                    self.note_module(env, ty.head.pos, &x.module);
+                }
                 self.resolve_named(env, &head, bare)
             }
             Written::FuncType(x) => {
@@ -128,7 +142,12 @@ impl Declaring<'_> {
             Written::SelfType(_) => {
                 let name = self.program.names.intern("self");
                 match env.param(name) {
-                    Some(param) => Some(self.program.types.param(param)),
+                    Some(param) => {
+                        if let Some(interface) = env.interface {
+                            self.used(env.file, pos, Means::Decl(interface));
+                        }
+                        Some(self.program.types.param(param))
+                    }
                     None => {
                         self.report(env.file, pos, 0, Problem::SelfOutsideInterface);
                         None
@@ -164,7 +183,7 @@ impl Declaring<'_> {
 
     /// The type `name` stands for. A file's own declaration comes before the
     /// language's types, and those before what it imports.
-    pub(super) fn type_named(&self, env: &Env, module: Option<&str>, name: &str) -> Option<DeclId> {
+    pub(crate) fn type_named(&self, env: &Env, module: Option<&str>, name: &str) -> Option<DeclId> {
         let found = self.program.find_type(env.scope, module, name);
         let found = found.filter(|&x| self.program.decls[x].kind.is_type());
         if module.is_some() || found.is_some_and(|x| self.program.decls[x].file == env.file) {
@@ -188,6 +207,7 @@ impl Declaring<'_> {
                 self.arity(env.file, head, 0, 0, got);
                 return None;
             }
+            self.used(env.file, head.pos, Means::Param(param));
             return Some(self.program.types.param(param));
         }
         if head.module.is_none() && head.name == "Partial" {
@@ -202,7 +222,23 @@ impl Declaring<'_> {
             self.report(env.file, head.pos, width, problem);
             return None;
         };
+        self.used(env.file, head.member.unwrap_or(head.pos), Means::Decl(decl));
         self.instance(env.file, head, decl, args, bare)
+    }
+
+    /// Notes the module before a `.` in an annotation, which each name of its
+    /// path stands for.
+    pub(crate) fn note_module(&mut self, env: &Env, pos: Pos, path: &str) {
+        let name = self.program.names.intern(path);
+        let found = self.program.lookup(env.scope, name).map(|x| x.target);
+        let Some(Target::Module(file)) = found else {
+            return;
+        };
+        let mut at = pos;
+        for segment in path.split("::") {
+            self.used(env.file, at, Means::Module(file));
+            at = at.right(segment.len() + 2);
+        }
     }
 
     fn partial(&mut self, file: FileId, head: &Head<'_>, args: &[TypeId]) -> Option<TypeId> {
@@ -223,13 +259,13 @@ impl Declaring<'_> {
         Some(self.program.types.intern(TypeKind::Partial(inner)))
     }
 
-    /// `decl` with `args`, or with its defaults for those left out.
     /// Whether an alias on a cycle is being worked out.
     fn on_cycle(&self) -> bool {
         let last = self.working.last();
         last.is_some_and(|x| matches!(x, Demand::Over(decl) if self.cyclic.contains(decl)))
     }
 
+    /// `decl` with `args`, or with its defaults for those left out.
     fn instance(
         &mut self,
         file: FileId,
@@ -327,7 +363,7 @@ impl Declaring<'_> {
     }
 
     /// `A and B`, of interfaces or of subtypes of one type.
-    pub(super) fn join(&mut self, env: &Env, members: &[TypeExpr], bare: Bare) -> Option<TypeId> {
+    pub(crate) fn join(&mut self, env: &Env, members: &[TypeExpr], bare: Bare) -> Option<TypeId> {
         let mut interfaces = Vec::new();
         let mut subtypes: Vec<(TypeId, TypeId)> = Vec::new();
         for member in members {
@@ -368,7 +404,7 @@ impl Declaring<'_> {
     }
 
     /// A function's type with `wheres` and `defaults`.
-    pub(super) fn function_type(&mut self, f: FuncType) -> TypeId {
+    pub(crate) fn function_type(&mut self, f: FuncType) -> TypeId {
         self.program.types.intern(TypeKind::Func(f))
     }
 }

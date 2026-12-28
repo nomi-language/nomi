@@ -67,22 +67,53 @@ impl Program {
     /// `ty` as a message shows it: `Option<T>`.
     pub fn display(&self, ty: TypeId) -> String {
         let mut out = String::new();
-        self.write_display(ty, &mut out);
+        self.write_display(ty, &[], &mut out);
         out
     }
 
-    fn write_display(&self, ty: TypeId, out: &mut String) {
+    /// Two types as one message shows them. Where both read the same, each
+    /// name that is of two declarations has its module before it.
+    pub fn display_both(&self, a: TypeId, b: TypeId) -> (String, String) {
+        let shown = (self.display(a), self.display(b));
+        if a == b || shown.0 != shown.1 {
+            return shown;
+        }
+        let mut decls: Vec<DeclId> = Vec::new();
+        for ty in [a, b] {
+            self.types.walk(ty, &mut |kind| {
+                if let TypeKind::Named(decl, _) = kind {
+                    decls.push(*decl);
+                }
+            });
+        }
+        let same_name = |x: DeclId, y: DeclId| x != y && self.decls[x].name == self.decls[y].name;
+        let twice = |x: &DeclId| decls.iter().any(|&y| same_name(*x, y));
+        let twice: Vec<DeclId> = decls.iter().copied().filter(twice).collect();
+        let shown = |ty| {
+            let mut out = String::new();
+            self.write_display(ty, &twice, &mut out);
+            out
+        };
+        (shown(a), shown(b))
+    }
+
+    /// Writes `ty`, with the module of each of `qualified` before its name.
+    fn write_display(&self, ty: TypeId, qualified: &[DeclId], out: &mut String) {
         let list = |items: &[TypeId], separator: &str, out: &mut String| {
             for (i, &item) in items.iter().enumerate() {
                 if i > 0 {
                     out.push_str(separator);
                 }
-                self.write_display(item, out);
+                self.write_display(item, qualified, out);
             }
         };
         match self.types.kind(ty) {
             TypeKind::Unknown => out.push('_'),
             TypeKind::Named(decl, args) => {
+                if qualified.contains(decl) {
+                    out.push_str(&self.files[self.decls[*decl].file].module);
+                    out.push('.');
+                }
                 out.push_str(self.text(self.decls[*decl].name));
                 let shown = self.shown_args(*decl, args);
                 if !shown.is_empty() {
@@ -103,7 +134,7 @@ impl Program {
                         out.push_str(", ");
                     }
                     let _ = write!(out, "{}: ", self.text(*name));
-                    self.write_display(*ty, out);
+                    self.write_display(*ty, qualified, out);
                 }
                 out.push('}');
             }
@@ -111,13 +142,13 @@ impl Program {
                 out.push('(');
                 list(&f.params, ", ", out);
                 out.push_str(") -> ");
-                self.write_display(f.ret, out);
+                self.write_display(f.ret, qualified, out);
             }
             TypeKind::Param(param) => out.push_str(self.text(self.types.params[*param].name)),
             TypeKind::Var(_) => out.push('_'),
             TypeKind::Partial(inner) => {
                 out.push_str("Partial<");
-                self.write_display(*inner, out);
+                self.write_display(*inner, qualified, out);
                 out.push('>');
             }
             TypeKind::Conjunction(items) | TypeKind::Intersection(items) => {

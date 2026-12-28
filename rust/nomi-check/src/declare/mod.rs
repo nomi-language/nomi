@@ -10,7 +10,7 @@
 //! What takes its type from a value, such as an unannotated parameter with a
 //! default, is left as [`crate::program::Untyped`].
 
-mod annotation;
+pub(crate) mod annotation;
 mod impls;
 mod signature;
 mod types;
@@ -26,23 +26,26 @@ use nomi_syntax::token::Pos;
 use crate::arena::{DeclId, FileId, ParamId, TypeId};
 use crate::diagnostic::{Diagnostic, Problem};
 use crate::print::spelled;
-use crate::program::{Meaning, Program, Shape, TypeDecl};
+use crate::program::{DeclKind, Meaning, Means, Program, Shape, TypeDecl, Use};
 use crate::source::Sources;
 use crate::types::{Param, TypeKind};
 
 use annotation::{Bare, Env};
 
-/// Works out what every declaration of every file says.
-pub fn run(sources: &Sources, program: &mut Program) {
+/// Works out what every declaration of every file says. The body stage goes on
+/// from what this returns, since a body writes annotations too.
+pub(crate) fn run<'a>(sources: &'a Sources, program: &'a mut Program) -> Declaring<'a> {
     let mut stage = Declaring {
         sources,
         program,
         parts: HashMap::new(),
+        by_node: HashMap::new(),
         params: HashMap::new(),
         wheres: HashMap::new(),
         asked: HashSet::new(),
         working: Vec::new(),
         cyclic: HashSet::new(),
+        headers: HashMap::new(),
     };
     stage.index();
     let types = stage.types();
@@ -57,6 +60,7 @@ pub fn run(sources: &Sources, program: &mut Program) {
     stage.impls();
     stage.functions();
     stage.impl_args();
+    stage
 }
 
 /// What a `where` asks: a type parameter and the interfaces it implements.
@@ -64,7 +68,7 @@ type Wheres = Vec<(ParamId, Box<[TypeId]>)>;
 
 /// A declaration's syntax.
 #[derive(Clone, Copy)]
-enum Part<'a> {
+pub(crate) enum Part<'a> {
     Node(&'a Node),
     Variant(&'a Syntax<EnumVariant>),
     Method(&'a Syntax<InterfaceMethod>),
@@ -79,10 +83,12 @@ enum Demand {
     Default(DeclId, usize),
 }
 
-struct Declaring<'a> {
-    sources: &'a Sources,
-    program: &'a mut Program,
-    parts: HashMap<DeclId, Part<'a>>,
+pub(crate) struct Declaring<'a> {
+    pub(crate) sources: &'a Sources,
+    pub(crate) program: &'a mut Program,
+    pub(crate) parts: HashMap<DeclId, Part<'a>>,
+    /// The declaration each node is.
+    pub(crate) by_node: HashMap<(FileId, NodeId), DeclId>,
     /// Each type's parameters.
     params: HashMap<DeclId, Vec<ParamId>>,
     /// What each type's `where` asks of its parameters.
@@ -94,6 +100,9 @@ struct Declaring<'a> {
     working: Vec<Demand>,
     /// The aliases on a cycle, which stand for nothing.
     cyclic: HashSet<DeclId>,
+    /// What is wrong with the types in an impl block's header, by the block,
+    /// which is reported before the errors of its functions' bodies.
+    pub(crate) headers: HashMap<(FileId, NodeId), Vec<Diagnostic>>,
 }
 
 /// The type parameters and the `where` of a type's declaration, and what an
@@ -105,12 +114,16 @@ struct Generics<'a> {
 }
 
 impl<'a> Declaring<'a> {
-    fn report(&mut self, file: FileId, pos: Pos, width: usize, problem: Problem) {
+    pub(crate) fn report(&mut self, file: FileId, pos: Pos, width: usize, problem: Problem) {
         let end = if width == 0 {
             Pos::default()
         } else {
             pos.right(width)
         };
+        self.report_to(file, pos, end, problem);
+    }
+
+    pub(crate) fn report_to(&mut self, file: FileId, pos: Pos, end: Pos, problem: Problem) {
         self.program.diagnostics.push(Diagnostic {
             file,
             pos,
@@ -119,38 +132,41 @@ impl<'a> Declaring<'a> {
         });
     }
 
+    /// Notes what the name at `pos` stands for.
+    pub(crate) fn used(&mut self, file: FileId, pos: Pos, means: Means) {
+        if pos.is_known() {
+            let used = Use { means, ty: None };
+            self.program.uses.insert((file, pos), used);
+        }
+    }
+
     /// Finds each declaration's syntax.
     fn index(&mut self) {
         let decls = self.program.decls.iter();
-        let by_node: HashMap<(FileId, NodeId), DeclId> = decls
+        self.by_node = decls
             .filter_map(|(id, x)| Some(((x.file, x.node?), id)))
             .collect();
         let with_blocks: HashSet<FileId> = self.program.blocks.keys().map(|x| x.0).collect();
         let sources = self.sources;
         for file in sources.ids() {
             let tree = &sources[file].tree;
-            self.index_nodes(file, &by_node, tree);
+            self.index_nodes(file, tree);
             if !with_blocks.contains(&file) {
                 continue;
             }
             walk(tree.view(), &mut |head, shape| {
                 let block = head.filter(|x| self.program.blocks.contains_key(&(file, x.id)));
                 if let Some(block) = block.and_then(|_| cast::<Block>(shape)) {
-                    self.index_nodes(file, &by_node, &block.stmts);
+                    self.index_nodes(file, &block.stmts);
                 }
                 true
             });
         }
     }
 
-    fn index_nodes(
-        &mut self,
-        file: FileId,
-        by_node: &HashMap<(FileId, NodeId), DeclId>,
-        nodes: &'a [Node],
-    ) {
+    fn index_nodes(&mut self, file: FileId, nodes: &'a [Node]) {
         let mut put = |id: NodeId, part: Part<'a>| {
-            if let Some(&decl) = by_node.get(&(file, id)) {
+            if let Some(&decl) = self.by_node.get(&(file, id)) {
                 self.parts.insert(decl, part);
             }
         };
@@ -211,36 +227,42 @@ impl<'a> Declaring<'a> {
         })
     }
 
-    fn own_params(&self, decl: DeclId) -> &[ParamId] {
+    pub(crate) fn own_params(&self, decl: DeclId) -> &[ParamId] {
         self.params.get(&decl).map_or(&[], Vec::as_slice)
     }
 
     /// The names a type's own declaration sees.
-    fn env(&self, decl: DeclId) -> Env {
+    pub(crate) fn env(&self, decl: DeclId) -> Env {
         let mut env = self.outer_env(decl);
         self.add_params(&mut env, self.own_params(decl));
         env
     }
 
     /// The names around a declaration, without its own parameters.
-    fn outer_env(&self, decl: DeclId) -> Env {
+    pub(crate) fn outer_env(&self, decl: DeclId) -> Env {
         let of = &self.program.decls[decl];
         Env {
             file: of.file,
             scope: of.scope,
             params: Vec::new(),
+            interface: match of.kind {
+                DeclKind::Interface => Some(decl),
+                DeclKind::Member => of.parent,
+                _ => None,
+            },
         }
     }
 
-    fn file_env(&self, file: FileId) -> Env {
+    pub(crate) fn file_env(&self, file: FileId) -> Env {
         Env {
             file,
             scope: self.program.files[file].scope,
             params: Vec::new(),
+            interface: None,
         }
     }
 
-    fn add_params(&self, env: &mut Env, params: &[ParamId]) {
+    pub(crate) fn add_params(&self, env: &mut Env, params: &[ParamId]) {
         let params = params.iter();
         env.params
             .extend(params.map(|&x| (self.program.types.params[x].name, x)));
@@ -255,6 +277,7 @@ impl<'a> Declaring<'a> {
             bounds: Vec::new(),
             written: Vec::new(),
             default: None,
+            twin_of: None,
         })
     }
 
@@ -421,6 +444,9 @@ impl<'a> Declaring<'a> {
                 self.report(env.file, clause.pos, 0, problem);
                 continue;
             };
+            if &*clause.name != "self" {
+                self.used(env.file, clause.pos, Means::Param(param));
+            }
             let mut bounds = Vec::new();
             for bound in &clause.bounds {
                 let Some(ty) = self.resolve(env, bound, Bare::Filled) else {
@@ -457,7 +483,7 @@ impl<'a> Declaring<'a> {
         }
     }
 
-    fn unknown(&mut self) -> TypeId {
+    pub(crate) fn unknown(&mut self) -> TypeId {
         self.program.types.unknown()
     }
 

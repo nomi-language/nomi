@@ -159,6 +159,58 @@ impl Infer {
         vars
     }
 
+    /// The type parameters among `vars` that a call has left unsolved, as
+    /// holes, which what uses the call's result may still solve.
+    pub(crate) fn leave_open(&mut self, program: &Program, vars: &[TypeId]) {
+        for &var in vars {
+            if let TypeKind::Var(id) = program.types.kind(var) {
+                let var = &mut self.vars[id.index()];
+                var.argument = var.argument && var.solved.is_some();
+            }
+        }
+    }
+
+    /// `ty` with every variable replaced: a solved one by what it stands for,
+    /// and one nothing solved by `Int`, or by `Unit` where an `Int` does not
+    /// do what is asked of it.
+    pub(crate) fn closed(&mut self, program: &mut Program, ty: TypeId) -> TypeId {
+        loop {
+            let resolved = self.resolved(program, ty);
+            let mut first = None;
+            program.types.walk(resolved, &mut |kind| {
+                if let TypeKind::Var(var) = kind {
+                    first = first.or(Some(*var));
+                }
+            });
+            let Some(var) = first else {
+                return resolved;
+            };
+            let known = |program: &mut Program, item| match program.known.get(item) {
+                Some(decl) => program.types.named(decl, &[]),
+                None => program.types.unknown(),
+            };
+            let int = known(program, Item::Int);
+            let bounds = self.vars[var.index()].bounds.clone();
+            let fits = bounds.into_iter().all(|bound| {
+                let of = program.as_interface(bound);
+                of.is_none_or(|x| self.implements(program, int, x.0, &mut Vec::new()))
+            });
+            let closed = if fits {
+                int
+            } else {
+                known(program, Item::Unit)
+            };
+            self.solve(var, closed);
+        }
+    }
+
+    /// Makes the variable `var` stand for `ty`, whatever it stood for.
+    pub(crate) fn settle(&mut self, program: &Program, var: TypeId, ty: TypeId) {
+        if let TypeKind::Var(id) = *program.types.kind(var) {
+            self.solve(id, ty);
+        }
+    }
+
     pub fn snapshot(&self) -> Snapshot {
         Snapshot(self.log.len())
     }
@@ -178,7 +230,7 @@ impl Infer {
     }
 
     /// What a hole stands for, and any other type itself.
-    fn head(&self, program: &Program, mut ty: TypeId) -> TypeId {
+    pub(crate) fn head(&self, program: &Program, mut ty: TypeId) -> TypeId {
         while let TypeKind::Var(var) = program.types.kind(ty) {
             let var = &self.vars[var.index()];
             match var.solved {
@@ -239,7 +291,7 @@ impl Infer {
     }
 
     /// Runs `trial`, and undoes what it solved when it fails.
-    fn attempt(&mut self, trial: impl FnOnce(&mut Self) -> Unified) -> Unified {
+    pub(crate) fn attempt(&mut self, trial: impl FnOnce(&mut Self) -> Unified) -> Unified {
         let before = self.snapshot();
         let result = trial(self);
         if result.is_err() {
@@ -390,31 +442,43 @@ impl Infer {
                 self.solve(var, joined);
                 return Ok(());
             }
+            // The later one may be the type that holds the earlier one's.
+            if matches!(mode, Mode::Assign | Mode::AssignPart) {
+                let wider = self.attempt(|infer| infer.unify(program, mode, have, solved));
+                if wider.is_ok() {
+                    self.solve(var, have);
+                    return Ok(());
+                }
+            }
         }
         result
     }
 
-    /// The nearest type the values of two subtypes both are.
+    /// The nearest type the values of two types with subtypes in them both
+    /// are.
     fn shared_ancestor(
         &mut self,
         program: &mut Program,
         mode: Mode,
-        a: TypeId,
-        b: TypeId,
+        solved: TypeId,
+        have: TypeId,
     ) -> Option<TypeId> {
-        let (a, b) = (self.resolved(program, a), self.resolved(program, b));
-        if program.types.has_vars(a) || program.types.has_vars(b) {
+        let (solved, have) = (self.resolved(program, solved), self.resolved(program, have));
+        let joined = program.join_subtypes(solved, have)?;
+        if program.types.has_vars(joined) {
             return None;
         }
-        if !program.is_subtype(a) && !program.is_subtype(b) {
-            return None;
+        let before = self.snapshot();
+        let fits = if mode == Mode::AssignExact {
+            joined == have && self.unify(program, Mode::Assign, joined, solved).is_ok()
+        } else {
+            self.unify(program, mode, joined, solved).is_ok()
+                && self.unify(program, mode, joined, have).is_ok()
+        };
+        if !fits {
+            self.rollback(before);
         }
-        let mut of_a = vec![a];
-        of_a.extend(program.ancestors(a));
-        let mut of_b = vec![b];
-        of_b.extend(program.ancestors(b));
-        let joined = of_a.into_iter().find(|x| of_b.contains(x))?;
-        (mode != Mode::AssignExact || joined == b).then_some(joined)
+        fits.then_some(joined)
     }
 
     /// Whether the subtype on one side makes the two agree. None when neither
@@ -623,6 +687,10 @@ impl Infer {
             }
             _ => {}
         }
+        if let Some(parts) = program.needs_of_parts(have, decl) {
+            let all = self.parts_do(program, parts, &mut Vec::new());
+            return if all { Ok(()) } else { lacks };
+        }
         if let TypeKind::Param(param) = program.types.kind(have) {
             for bound in program.types.params[*param].bounds.clone() {
                 let Some((of, held)) = program.as_interface(bound) else {
@@ -657,7 +725,12 @@ impl Infer {
 
     /// The impls of `interface` that are for `have`, each with new variables
     /// for its type parameters.
-    fn answers(&mut self, program: &mut Program, interface: DeclId, have: TypeId) -> Vec<Answer> {
+    pub(crate) fn answers(
+        &mut self,
+        program: &mut Program,
+        interface: DeclId,
+        have: TypeId,
+    ) -> Vec<Answer> {
         let Some((decl, _)) = program.types.as_named(have) else {
             return Vec::new();
         };
@@ -720,8 +793,18 @@ impl Infer {
         })
     }
 
+    fn parts_do(&mut self, program: &mut Program, parts: Needs, trying: &mut Vec<TypeId>) -> bool {
+        let Needs::Each(parts) = parts else {
+            return false;
+        };
+        parts.into_iter().all(|(part, need)| {
+            let part = self.resolved(program, part);
+            self.implements(program, part, need, trying)
+        })
+    }
+
     /// Whether `ty` implements `interface` with some arguments.
-    fn implements(
+    pub(crate) fn implements(
         &mut self,
         program: &mut Program,
         ty: TypeId,
@@ -749,6 +832,9 @@ impl Infer {
         if let Some(&parent) = program.parents(ty).first() {
             return !program.makes_self(interface)
                 && self.implements(program, parent, interface, trying);
+        }
+        if let Some(parts) = program.needs_of_parts(ty, interface) {
+            return self.parts_do(program, parts, trying);
         }
         let Some((decl, _)) = program.types.as_named(ty) else {
             return false;
@@ -781,13 +867,54 @@ impl Infer {
 }
 
 /// An impl that is for the type asked about.
-struct Answer {
-    receiver: TypeId,
-    have: TypeId,
-    args: Vec<Option<TypeId>>,
+pub(crate) struct Answer {
+    pub(crate) receiver: TypeId,
+    pub(crate) have: TypeId,
+    pub(crate) args: Vec<Option<TypeId>>,
+}
+
+/// What a type without a name needs to implement an interface.
+enum Needs {
+    /// That each of these types implements the interface beside it.
+    Each(Vec<(TypeId, DeclId)>),
+    /// It never does.
+    Never,
 }
 
 impl Program {
+    /// What `ty` needs to implement `interface`, when it has no name and so
+    /// no impl of its own.
+    fn needs_of_parts(&mut self, ty: TypeId, interface: DeclId) -> Option<Needs> {
+        let (parts, record) = match self.types.kind(ty) {
+            TypeKind::Func(_) => return Some(Needs::Never),
+            TypeKind::Tuple(parts) => (parts.to_vec(), false),
+            TypeKind::Record(fields) => (fields.iter().map(|x| x.1).collect(), true),
+            _ => return None,
+        };
+        let needs = match self.known.item(interface) {
+            Some(Item::Equatable | Item::Hashable | Item::Display) => vec![interface],
+            Some(Item::Comparable) if !record => vec![interface],
+            Some(Item::ToJson | Item::FromJson) if record => vec![interface],
+            Some(Item::ParseFields) if record => {
+                let needs = [Item::Parse, Item::Display].into_iter();
+                needs.filter_map(|x| self.known.get(x)).collect()
+            }
+            _ => return Some(Needs::Never),
+        };
+        let mut out = Vec::new();
+        for part in parts {
+            for &need in &needs {
+                // A subtype is read as its base and then held to its rule.
+                let part = match self.known.is(need, Item::Parse) {
+                    true => self.subtype_base(part),
+                    false => part,
+                };
+                out.push((part, need));
+            }
+        }
+        Some(Needs::Each(out))
+    }
+
     /// The interface `ty` is, and its arguments.
     pub fn as_interface(&self, ty: TypeId) -> Option<(DeclId, Vec<TypeId>)> {
         let (decl, args) = self.types.as_named(ty)?;
@@ -797,7 +924,7 @@ impl Program {
 
     /// Whether `value` is the type of `True` or `False` and `whole` is
     /// `Bool`.
-    fn is_bool_value(&self, value: TypeId, whole: TypeId) -> bool {
+    pub(crate) fn is_bool_value(&self, value: TypeId, whole: TypeId) -> bool {
         let is = |ty, item| {
             let decl = self.types.as_named(ty).map(|x| x.0);
             decl.is_some_and(|x| self.known.is(x, item))
@@ -822,7 +949,7 @@ impl Program {
     }
 
     /// Whether `ty` is a struct or a record.
-    fn has_fields(&self, ty: TypeId) -> bool {
+    pub(crate) fn has_fields(&self, ty: TypeId) -> bool {
         match self.types.kind(ty) {
             TypeKind::Record(_) => true,
             TypeKind::Named(decl, _) => self
@@ -833,7 +960,7 @@ impl Program {
     }
 
     /// What a `type` is over, with its arguments in it.
-    fn inner_of(&mut self, ty: TypeId) -> Option<TypeId> {
+    pub(crate) fn inner_of(&mut self, ty: TypeId) -> Option<TypeId> {
         let (decl, args) = self.types.as_named(ty)?;
         let args = args.to_vec();
         let of = self.type_decl(decl)?;
