@@ -1,0 +1,654 @@
+//! The body stage: what each name in a body stands for, and the type of
+//! every expression.
+//!
+//! A body is a function's, a test's, a default's, a rule's or a `once`'s
+//! value. Each is checked by itself, with a [`Body`] of its own: the names in
+//! scope, the variables of its [`Infer`], and what it found. One walk does
+//! all of it, in the order of the text, since a name after `.` is resolved by
+//! the type before it and a lambda's parameter is typed by the call it is
+//! given to. When the walk ends every variable has its type, and the body's
+//! answers go into the program's tables.
+//!
+//! [`Checker::expr`] works out an expression's type, and
+//! [`Checker::expr_as`] does with a type its place asks for. An expectation
+//! decides how a literal is read and fills in what an expression alone does
+//! not say. It is not a promise: whoever asks compares the answer.
+//!
+//! A type of `None` is an expression with an error, or one that has no value.
+//! Nothing more is reported about it.
+
+mod answers;
+mod block;
+mod call;
+mod construct;
+mod decl;
+mod elements;
+mod expr;
+mod flow;
+mod html;
+mod lambda;
+mod literal;
+mod member;
+mod names;
+mod narrow;
+mod operator;
+mod order;
+mod pattern;
+mod peers;
+mod ranges;
+mod record;
+mod regex;
+mod select;
+mod solve;
+mod syntax;
+mod unwrap;
+
+use std::collections::{HashMap, HashSet};
+
+use nomi_syntax::ast::{Node, NodeId};
+use nomi_syntax::token::Pos;
+
+use crate::arena::{DeclId, FileId, LocalId, ParamId, ScopeId, TypeId};
+use crate::declare::annotation::Env;
+use crate::declare::Declaring;
+use crate::diagnostic::{Diagnostic, Problem, Undecided};
+use crate::exit::{BadExit, Closed};
+use crate::infer::{Infer, Mode};
+use crate::known::Item;
+use crate::names::Name;
+use crate::program::{DeclKind, Means, Program, Use};
+use crate::range::{Family, Range};
+use crate::types::TypeKind;
+
+use self::answers::Answers;
+
+/// The type of an expression, or none after an error.
+type Ty = Option<TypeId>;
+
+/// Checks every body of `files`.
+pub(crate) fn run(declared: &mut Declaring<'_>, files: &[FileId]) {
+    let mut checker = Checker {
+        body: Body::new(Env {
+            file: match declared.sources.ids().next() {
+                Some(file) => file,
+                None => return,
+            },
+            scope: match declared.program.scopes.ids().next() {
+                Some(scope) => scope,
+                None => return,
+            },
+            params: Vec::new(),
+            interface: None,
+        }),
+        declared,
+        twins: HashMap::new(),
+        locals: HashMap::new(),
+        working: Vec::new(),
+        typed: HashSet::new(),
+        provided: HashMap::new(),
+        rules: HashMap::new(),
+        ruled: HashMap::new(),
+        functions: HashMap::new(),
+        probing: false,
+        late: Vec::new(),
+    };
+    checker.index_provided();
+    checker.index_ruled();
+    checker.untyped();
+    checker.files(files);
+    // A tag is looked up before anything is checked.
+    let found = &mut declared.program.diagnostics;
+    found.sort_by_key(|x| !matches!(x.problem, Problem::NoLiteralTag { .. }));
+}
+
+struct Checker<'c, 'a> {
+    declared: &'c mut Declaring<'a>,
+    body: Body<'a>,
+    /// For each type parameter one that stands for it in the types a call
+    /// passes down before it has solved it. It belongs to no function, so no
+    /// body takes it for its own.
+    twins: HashMap<ParamId, ParamId>,
+    /// The locals made so far. A body checked twice, as an unannotated
+    /// default is, has one set.
+    locals: HashMap<(FileId, Pos), LocalId>,
+    /// The `once`s being typed, each for the one before it.
+    working: Vec<DeclId>,
+    /// The `once`s without an annotation that were typed.
+    typed: HashSet<DeclId>,
+    /// Where each type has each of its functions from.
+    provided: HashMap<(DeclId, Name), Vec<member::Provided>>,
+    /// The range the rule of each subtype of `Int` says, and whether that
+    /// is all it says.
+    rules: HashMap<DeclId, (Range, bool)>,
+    /// The subtypes that each function is the rule of.
+    ruled: HashMap<DeclId, Vec<DeclId>>,
+    /// The locals bound to a function by name, or to a lambda.
+    functions: HashMap<LocalId, call::Written<'a>>,
+    /// Whether a literal is being checked to see what it is by itself.
+    probing: bool,
+    /// The errors that are found once every body of a file is checked.
+    late: Vec<Diagnostic>,
+}
+
+/// One entry of what a body has in scope.
+#[derive(Clone, Copy)]
+enum Frame {
+    Local(Name, LocalId),
+    /// What a block declares or imports.
+    Block(ScopeId),
+}
+
+/// What leaves a body by `return`, or by a `break` with a value.
+struct Exit {
+    ty: Ty,
+    pos: Pos,
+    is_break: bool,
+}
+
+/// What a `return`, a `try` and an assertion leave.
+#[derive(Clone, PartialEq, Eq)]
+enum Boundary {
+    Function,
+    Lambda,
+    Test,
+    /// A place that nothing leaves.
+    Closed(Closed),
+    /// A type's rule, which nothing is said of.
+    Rule,
+}
+
+/// A `try` in a lambda, whose value must be what the `try` leaves with.
+struct Unwind {
+    pos: Pos,
+    from: Item,
+    error: Ty,
+}
+
+/// The names a pattern binds, whose types the rest of the body may decide.
+struct Bound {
+    locals: Vec<LocalId>,
+    /// Whether the pattern stands before `=`.
+    destructures: bool,
+}
+
+/// What a test, a pattern or a value proves of a local, for the rest of the
+/// scope around it.
+struct Narrowed {
+    local: LocalId,
+    ty: Ty,
+    proof: Option<ranges::Proof>,
+}
+
+/// What is known while one body is checked.
+struct Body<'a> {
+    infer: Infer,
+    env: Env,
+    frames: Vec<Frame>,
+    /// The type of each expression.
+    values: Answers<NodeId, TypeId>,
+    uses: Answers<Pos, Use>,
+    /// What each number was found to be.
+    ranges: HashMap<NodeId, (Family, Range)>,
+    /// The callbacks of `Iter`'s functions.
+    callbacks: HashMap<NodeId, elements::Callback<'a>>,
+    /// What the lambdas in a literal's items take, as far as the other items
+    /// say.
+    peers: HashMap<NodeId, Vec<Ty>>,
+    /// The patterns whose head is a subtype's name.
+    tested: HashMap<NodeId, pattern::Tested>,
+    defined: Vec<LocalId>,
+    bound: Vec<Bound>,
+    /// What the function returns, when that is known.
+    ret: Ty,
+    boundary: Boundary,
+    /// The error each `try` leaves with, collected for a lambda, whose
+    /// result they are part of.
+    unwinds: Option<Vec<Unwind>>,
+    exits: Option<Vec<Exit>>,
+    /// What a `break` in the callback of an `Iter` function gives.
+    break_ty: Ty,
+    /// The type the place of the expression being checked asks for, which
+    /// `.Variant` reads.
+    expected: Ty,
+    /// The value `old` stands for.
+    old: Ty,
+    /// The changes that a call of `Struct.update` writes, whose values may
+    /// read `old`.
+    patch: Option<NodeId>,
+    narrowed: Vec<Narrowed>,
+    /// Whether the pattern being checked is one of an `or`'s, whose names
+    /// are the same as the others'.
+    in_or: bool,
+    /// The interface whose default body this is, with its `self`.
+    interface: Option<(DeclId, ParamId)>,
+    /// The function whose body this is.
+    function: Option<DeclId>,
+    /// The parameters of the `then` and `tap` stages before the one that is
+    /// being checked, each with its stage and its line.
+    stage_params: Vec<(Name, &'static str, u32)>,
+    /// `if`s without an `else` that are being checked, each with whether its
+    /// value is dropped.
+    elseless: Vec<(NodeId, bool)>,
+    /// The `if` that is a whole statement.
+    statement_if: Option<NodeId>,
+    /// The callback of an `Iter.loop` without a state.
+    stateless: Option<NodeId>,
+}
+
+impl Body<'_> {
+    fn new(env: Env) -> Self {
+        Body {
+            infer: Infer::default(),
+            env,
+            frames: Vec::new(),
+            values: Answers::default(),
+            uses: Answers::default(),
+            ranges: HashMap::new(),
+            callbacks: HashMap::new(),
+            peers: HashMap::new(),
+            tested: HashMap::new(),
+            defined: Vec::new(),
+            bound: Vec::new(),
+            ret: None,
+            boundary: Boundary::Rule,
+            unwinds: None,
+            exits: None,
+            break_ty: None,
+            expected: None,
+            old: None,
+            patch: None,
+            narrowed: Vec::new(),
+            in_or: false,
+            interface: None,
+            function: None,
+            stage_params: Vec::new(),
+            elseless: Vec::new(),
+            statement_if: None,
+            stateless: None,
+        }
+    }
+}
+
+impl<'a> Body<'a> {
+    /// Takes over what `other` has found and has in scope, which a function
+    /// written in a block shares with the body around it.
+    fn take(&mut self, other: &mut Body<'a>) {
+        self.infer = std::mem::take(&mut other.infer);
+        self.frames = std::mem::take(&mut other.frames);
+        self.values = std::mem::take(&mut other.values);
+        self.uses = std::mem::take(&mut other.uses);
+        self.ranges = std::mem::take(&mut other.ranges);
+        self.callbacks = std::mem::take(&mut other.callbacks);
+        self.tested = std::mem::take(&mut other.tested);
+        self.defined = std::mem::take(&mut other.defined);
+        self.bound = std::mem::take(&mut other.bound);
+        self.narrowed = std::mem::take(&mut other.narrowed);
+    }
+}
+
+impl<'a> Checker<'_, 'a> {
+    fn program(&mut self) -> &mut Program {
+        self.declared.program
+    }
+
+    fn file(&self) -> FileId {
+        self.body.env.file
+    }
+
+    /// Checks a body of its own with `check`, and puts what it found into the
+    /// program's tables.
+    fn in_body<T>(&mut self, env: Env, check: impl FnOnce(&mut Self) -> T) -> T {
+        let outer = std::mem::replace(&mut self.body, Body::new(env));
+        let result = check(self);
+        self.finish();
+        self.body = outer;
+        result
+    }
+
+    /// `ty` with every variable replaced, one nothing solved by `Int`, or by
+    /// `Unit` where `Int` does not do what is asked of it.
+    fn closed(&mut self, ty: TypeId) -> TypeId {
+        let infer = &mut self.body.infer;
+        infer.closed(self.declared.program, ty)
+    }
+
+    fn finish(&mut self) {
+        let file = self.file();
+        for bound in std::mem::take(&mut self.body.bound) {
+            for local in bound.locals {
+                self.undecided(local, bound.destructures);
+            }
+        }
+        for (node, ty) in std::mem::take(&mut self.body.values).into_found() {
+            let ty = self.closed(ty);
+            self.program().values.insert((file, node), ty);
+        }
+        for (pos, mut used) in std::mem::take(&mut self.body.uses).into_found() {
+            used.ty = used.ty.map(|ty| self.closed(ty));
+            self.program().uses.insert((file, pos), used);
+        }
+        for local in std::mem::take(&mut self.body.defined) {
+            if let Some(ty) = self.program().locals[local].ty {
+                let ty = self.closed(ty);
+                self.program().locals[local].ty = Some(ty);
+            }
+        }
+    }
+
+    /// Reports a name a pattern bound whose type nothing in the body decided.
+    fn undecided(&mut self, local: LocalId, destructures: bool) {
+        let of = &self.program().locals[local];
+        let (name, pos) = (of.name, of.pos);
+        let Some(ty) = of.ty.filter(|_| !names::is_discard(self.text(name))) else {
+            return;
+        };
+        let ty = self.resolved(ty);
+        let how = match (matches!(self.kind(ty), TypeKind::Var(_)), destructures) {
+            (true, _) => Undecided::Alone,
+            (false, true) if self.wholly_open(ty) => Undecided::Destructured,
+            _ => return,
+        };
+        let found = Diagnostic {
+            file: self.file(),
+            pos,
+            end: Pos::default(),
+            problem: Problem::Undecided { name, how },
+        };
+        if !self
+            .late
+            .iter()
+            .any(|x| (x.file, x.pos) == (found.file, pos))
+        {
+            self.late.push(found);
+        }
+    }
+
+    /// Whether nothing of `ty` is known but the type at its head.
+    fn wholly_open(&mut self, ty: TypeId) -> bool {
+        let ty = self.resolved(ty);
+        let is_var = |x: &TypeId| matches!(self.kind(*x), TypeKind::Var(_));
+        match self.kind(ty) {
+            TypeKind::Var(_) => true,
+            TypeKind::Tuple(items) => !items.is_empty() && items.iter().all(is_var),
+            TypeKind::Named(_, args) => !args.is_empty() && args.iter().all(is_var),
+            _ => false,
+        }
+    }
+
+    /// [`Checker::pattern`], whose names are reported when the body ends
+    /// without a type for them.
+    fn binding_pattern(&mut self, pattern: &'a Node, ty: Ty, destructures: bool) {
+        let before = self.body.defined.len();
+        self.pattern(pattern, ty);
+        let mut locals: Vec<LocalId> = Vec::new();
+        for &local in &self.body.defined[before..] {
+            if !locals.contains(&local) {
+                locals.push(local);
+            }
+        }
+        self.body.bound.push(Bound {
+            locals,
+            destructures,
+        });
+    }
+
+    /// Reports `what` where nothing leaves, and says whether it did.
+    fn cannot_leave(&mut self, pos: Pos, what: &'static str) -> bool {
+        let Boundary::Closed(place) = self.body.boundary.clone() else {
+            return false;
+        };
+        if place == Closed::Row && matches!(what, "assert" | "refute" | "subtests") {
+            return false;
+        }
+        self.problem(pos, Problem::BadExit(BadExit::From { what, place }));
+        true
+    }
+
+    /// Reports an assertion whose failure has nowhere to go.
+    fn asserts(&mut self, pos: Pos, what: &'static str) {
+        if self.cannot_leave(pos, what) {
+            return;
+        }
+        let bad = match self.body.boundary {
+            Boundary::Lambda => BadExit::AssertsInLambda { what },
+            Boundary::Function => {
+                let ty = match self.body.ret {
+                    Some(ret) => self.resolved(ret),
+                    None => self.unit(),
+                };
+                match self.args_of(ty, Item::Result) {
+                    Some(&[_, error]) => {
+                        let failure = self.std(Item::AssertionFailure, &[]);
+                        if failure.is_none_or(|x| self.unify(Mode::Same, error, x)) {
+                            return;
+                        }
+                        let ty = self.resolved(error);
+                        BadExit::AssertsWith { what, ty }
+                    }
+                    _ => BadExit::Asserts { what, ty },
+                }
+            }
+            _ => return,
+        };
+        self.problem(pos, Problem::BadExit(bad));
+    }
+
+    fn record(&mut self, node: &Node, ty: Ty) {
+        self.found(node.head.id, ty);
+    }
+
+    fn found(&mut self, node: NodeId, ty: Ty) {
+        if let Some(ty) = ty {
+            self.body.values.set(node, ty);
+        }
+    }
+
+    fn used(&mut self, pos: Pos, means: Means, ty: Ty) {
+        if pos.is_known() {
+            self.body.uses.set(pos, Use { means, ty });
+        }
+    }
+
+    /// The type `node` was found to have.
+    fn type_at(&self, node: &Node) -> Ty {
+        self.body.values.get(node.head.id).copied()
+    }
+
+    /// What the name at `pos` was found to stand for in this body.
+    fn meaning_at(&self, pos: Pos) -> Option<Means> {
+        self.body.uses.get(pos).map(|x| x.means)
+    }
+
+    // Types.
+
+    fn kind(&self, ty: TypeId) -> &TypeKind {
+        self.declared.program.types.kind(ty)
+    }
+
+    fn resolved(&mut self, ty: TypeId) -> TypeId {
+        self.body.infer.resolved(self.declared.program, ty)
+    }
+
+    fn hole(&mut self) -> TypeId {
+        self.body.infer.hole(self.declared.program)
+    }
+
+    fn known(&self, item: Item) -> Option<DeclId> {
+        self.declared.program.known.get(item)
+    }
+
+    /// The type std's `item` is, with `args`.
+    fn std(&mut self, item: Item, args: &[TypeId]) -> Ty {
+        let decl = self.known(item)?;
+        Some(self.program().types.named(decl, args))
+    }
+
+    fn unit(&mut self) -> TypeId {
+        self.declared.unit()
+    }
+
+    fn never(&mut self) -> Ty {
+        self.std(Item::Infallible, &[])
+    }
+
+    fn is(&self, ty: Ty, item: Item) -> bool {
+        ty.is_some_and(|ty| self.args_of(ty, item).is_some())
+    }
+
+    /// The arguments of `ty` when it is std's `item`.
+    fn args_of(&self, ty: TypeId, item: Item) -> Option<&[TypeId]> {
+        let ty = self.body.infer.head(self.declared.program, ty);
+        let (decl, args) = self.declared.program.types.as_named(ty)?;
+        self.declared.program.known.is(decl, item).then_some(args)
+    }
+
+    fn is_unit(&self, ty: TypeId) -> bool {
+        let ty = self.body.infer.head(self.declared.program, ty);
+        match self.kind(ty) {
+            TypeKind::Tuple(items) => items.is_empty(),
+            _ => self.is(Some(ty), Item::Unit),
+        }
+    }
+
+    fn is_never(&self, ty: TypeId) -> bool {
+        self.is(Some(ty), Item::Infallible)
+    }
+
+    fn nothing_left(&self, ty: Ty) -> bool {
+        ty.is_some_and(|ty| self.is_never(ty))
+    }
+
+    /// `ty` past its variables, as its base when it is a subtype.
+    fn base(&mut self, ty: TypeId) -> TypeId {
+        let ty = self.resolved(ty);
+        self.program().subtype_base(ty)
+    }
+
+    /// Whether `ty` holds a type parameter that is not one of this body's
+    /// function: one a call around it has yet to solve.
+    fn foreign(&mut self, ty: TypeId) -> bool {
+        let ty = self.resolved(ty);
+        let own = &self.body.env.params;
+        let mut found = false;
+        self.declared.program.types.walk(ty, &mut |kind| {
+            if let TypeKind::Param(param) = kind {
+                found |= !own.iter().any(|x| x.1 == *param);
+            }
+        });
+        found
+    }
+
+    /// Whether `ty` holds a type parameter of any function.
+    fn has_params(&mut self, ty: TypeId) -> bool {
+        let ty = self.resolved(ty);
+        self.program().types.has_params(ty)
+    }
+
+    /// Whether `ty` holds something that is not worked out yet.
+    fn open(&mut self, ty: TypeId) -> bool {
+        let ty = self.resolved(ty);
+        self.program().types.has_vars(ty)
+    }
+
+    /// Whether an expectation says too little to check against by itself.
+    fn unsolved(&mut self, ty: Ty) -> bool {
+        ty.is_none_or(|ty| self.foreign(ty) || self.open(ty))
+    }
+
+    fn unify(&mut self, mode: Mode, want: TypeId, have: TypeId) -> bool {
+        let infer = &mut self.body.infer;
+        infer.unify(self.declared.program, mode, want, have).is_ok()
+    }
+
+    /// [`Checker::unify`], which leaves nothing solved when it fails.
+    fn attempt(&mut self, mode: Mode, want: TypeId, have: TypeId) -> bool {
+        let before = self.body.infer.snapshot();
+        let fits = self.unify(mode, want, have);
+        if !fits {
+            self.body.infer.rollback(before);
+        }
+        fits
+    }
+
+    /// Whether the two would unify. It solves nothing.
+    fn would(&mut self, mode: Mode, want: TypeId, have: TypeId) -> bool {
+        let before = self.body.infer.snapshot();
+        let fits = self.unify(mode, want, have);
+        self.body.infer.rollback(before);
+        fits
+    }
+
+    /// Whether `have` is a value for `want` without solving anything.
+    fn assignable(&mut self, want: TypeId, have: TypeId) -> bool {
+        let (want, have) = (self.resolved(want), self.resolved(have));
+        if want == have {
+            return true;
+        }
+        let interface = |program: &Program, kind: &TypeKind| match kind {
+            TypeKind::Named(decl, _) => program.decls[*decl].kind == DeclKind::Interface,
+            _ => matches!(kind, TypeKind::Conjunction(_)),
+        };
+        let same = !self.any_part(want, interface)
+            || self.without_subtypes(want) == self.without_subtypes(have);
+        let func = |_: &Program, kind: &TypeKind| matches!(kind, TypeKind::Func(_));
+        same && !self.any_part(want, func)
+            && !self.open(want)
+            && !self.open(have)
+            && self.would(Mode::Assign, want, have)
+    }
+
+    /// The type a value of `ty` has with each subtype in it as its base.
+    fn without_subtypes(&mut self, ty: TypeId) -> TypeId {
+        let ty = self.resolved(ty);
+        let mut named = Vec::new();
+        self.declared.program.types.walk(ty, &mut |kind| {
+            if let TypeKind::Named(..) | TypeKind::Intersection(_) = kind {
+                named.push(kind.clone());
+            }
+        });
+        let mut ty = ty;
+        for kind in named {
+            let part = self.program().types.intern(kind);
+            if self.program().is_subtype(part) {
+                let base = self.program().subtype_base(part);
+                let mut swap = |_: &mut _, x| (x == part).then_some(base);
+                ty = self.program().types.map(ty, &mut swap);
+            }
+        }
+        ty
+    }
+
+    /// Whether `ty` holds a type `test` accepts.
+    fn any_part(&mut self, ty: TypeId, test: impl Fn(&Program, &TypeKind) -> bool) -> bool {
+        let ty = self.resolved(ty);
+        let program = &*self.declared.program;
+        let mut found = false;
+        program
+            .types
+            .walk(ty, &mut |kind| found |= test(program, kind));
+        found
+    }
+
+    /// The type both branches of an `if` have, when one's values are also
+    /// the other's.
+    fn embeds_join(&mut self, have: TypeId, next: TypeId) -> TypeId {
+        if self.assignable(have, next) || !self.assignable(next, have) {
+            have
+        } else {
+            next
+        }
+    }
+
+    /// The type the values of two types with subtypes in them share.
+    fn subtype_join(&mut self, have: TypeId, next: TypeId) -> Ty {
+        let (have, next) = (self.resolved(have), self.resolved(next));
+        let joined = self.program().join_subtypes(have, next)?;
+        let fits =
+            self.attempt(Mode::Assign, joined, have) && self.attempt(Mode::Assign, joined, next);
+        fits.then_some(joined)
+    }
+
+    fn intern(&mut self, text: &str) -> Name {
+        self.program().names.intern(text)
+    }
+}

@@ -1,0 +1,1327 @@
+//! Calls, and everything written as one.
+//!
+//! A function, an interface's function, a variant and a type's constructor
+//! are each a [`Callee`]: type parameters, parameters and a result. A pipe's
+//! value is the first argument. So one rule places the arguments and one
+//! solves the type parameters, whatever is called and however.
+
+use nomi_syntax::ast::{Call, Node, NodeKind, Param, TypeExpr};
+use nomi_syntax::token::Pos;
+
+use crate::arena::{DeclId, LocalId, ParamId, TypeId};
+use crate::declare::annotation::Bare;
+use crate::diagnostic::{MissingArgument, Problem};
+use crate::infer::Mode;
+use crate::known::Item;
+use crate::misfit::Misfit;
+use crate::names::Name;
+use crate::print::spelled;
+use crate::program::{Meaning, Means, Shape};
+use crate::types::{FuncType, TypeKind};
+
+use super::block::ungrouped;
+use super::construct::Building;
+use super::member::Owner;
+use super::select::site_of;
+use super::solve::Opening;
+use super::syntax::{
+    argument, holds_number, holds_unnamed, is_collection_name, is_lambda, needs_type, starts_at,
+    tail_needs_type, takes_nothing, takes_params, Unnamed,
+};
+use super::{Checker, Ty};
+
+/// What is known of the parameters of what is called, beside their types.
+#[derive(Clone, Copy)]
+pub(super) enum Written<'a> {
+    /// As its declaration writes them, or the lambda a local is bound to.
+    As(&'a [Param]),
+    /// None: it is a value that some function made or was given.
+    Value,
+    /// None: it is another name of a declared function, whose defaults it
+    /// keeps.
+    Copy,
+    /// The checker's own, or a constructor's.
+    Untold,
+}
+
+pub(super) struct Callee<'a> {
+    /// What a call solves.
+    pub params: Vec<ParamId>,
+    pub ty: FuncType,
+    pub names: Vec<Option<Name>>,
+    pub written: Written<'a>,
+    pub decl: Option<DeclId>,
+    /// The interface of an interface's function, with the type that
+    /// qualifies the call when one does.
+    pub interface: Option<(DeclId, Option<TypeId>)>,
+    /// The type a `.Variant` is of.
+    pub whole: Ty,
+    /// Whether it makes a value: a variant or a type.
+    pub builds: bool,
+    /// Where the call names it.
+    pub site: Option<Pos>,
+    /// What is written before the arguments. None for `in`.
+    pub func: Option<&'a Node>,
+}
+
+/// An argument, or the value a pipe passes.
+#[derive(Clone, Copy)]
+pub(super) struct Arg<'a> {
+    pub node: &'a Node,
+    /// Its type, when it was checked to choose what is called.
+    pub checked: Option<Ty>,
+    /// Whether a pipe passes it, so that it is the first parameter's.
+    pub piped: bool,
+}
+
+impl<'a> Arg<'a> {
+    pub(super) fn name(&self) -> Option<&'a str> {
+        match &self.node.kind {
+            NodeKind::NamedArg(x) if !self.piped => Some(&x.name),
+            _ => None,
+        }
+    }
+}
+
+/// What a call calls, or else what it names that cannot be called and has yet
+/// to be reported.
+pub(super) type Called<'a> = Result<Callee<'a>, Option<&'a Node>>;
+
+impl<'a> Checker<'_, 'a> {
+    pub(super) fn call(&mut self, node: &'a Node, x: &'a Call, want: Ty) -> Ty {
+        let callee = self.callee(&x.func, x.args.len());
+        let args = x.args.iter();
+        let args: Vec<Arg<'a>> = args
+            .map(|node| Arg {
+                node,
+                checked: None,
+                piped: false,
+            })
+            .collect();
+        self.apply(node.head.pos, &x.type_args, callee, &args, want)
+    }
+
+    /// What `func` calls with `count` arguments.
+    pub(super) fn callee(&mut self, func: &'a Node, count: usize) -> Called<'a> {
+        let before = self.program().diagnostics.len();
+        if let Some(mut callee) = self.callee_at(func, count) {
+            if callee.decl.is_none() {
+                callee.written = self.written_value(func);
+                if let Written::As(params) = callee.written {
+                    callee.names = self.names_of(params);
+                }
+            }
+            callee.site = Some(site_of(func));
+            callee.func = Some(func);
+            return Ok(callee);
+        }
+        let reported = self.program().diagnostics.len() > before;
+        Err((!reported).then_some(func))
+    }
+
+    /// What is known of the parameters of `func`, which names no function.
+    fn written_value(&mut self, func: &'a Node) -> Written<'a> {
+        match &func.kind {
+            NodeKind::GroupedExpr(_) if is_lambda(func) => Written::Untold,
+            NodeKind::Ident(_) => {
+                let local = self.local_read(func);
+                let written = local.and_then(|x| self.functions.get(&x));
+                written.copied().unwrap_or(Written::Value)
+            }
+            _ => Written::Value,
+        }
+    }
+
+    /// Notes the function that a local is bound to.
+    pub(super) fn bind_function(&mut self, local: LocalId, value: &'a Node) {
+        let written = match &value.kind {
+            NodeKind::Lambda(x) => Written::As(&x.params),
+            _ => {
+                let value = ungrouped(value);
+                let read = self.local_read(value);
+                let copied = match self.meaning_at(site_of(value)) {
+                    Some(Means::Decl(decl)) => self.written_params(decl).is_some(),
+                    _ => read.is_some_and(|x| self.functions.contains_key(&x)),
+                };
+                if !copied {
+                    return;
+                }
+                Written::Copy
+            }
+        };
+        self.functions.insert(local, written);
+    }
+
+    fn names_of(&mut self, params: &[Param]) -> Vec<Option<Name>> {
+        let names = params.iter().map(|x| {
+            let named = x.destructure.is_none() && !x.type_only;
+            named.then(|| self.program().names.intern(&x.name))
+        });
+        names.collect()
+    }
+
+    /// Reports a call of `func`, which is known and is no function.
+    fn not_callable(&mut self, func: &'a Node) {
+        let Some(ty) = self.type_at(func).map(|x| self.resolved(x)) else {
+            return;
+        };
+        let at = starts_at(func);
+        let names_type = match self.meaning_at(site_of(func)) {
+            Some(Means::Decl(decl)) => self.is_type(decl),
+            _ => false,
+        };
+        if names_type {
+            if self.is_refused(ty) {
+                return;
+            }
+            let name = self.written(func);
+            let interface = self.program().as_interface(ty).is_some();
+            return self.problem(at, Problem::TypeNotCallable { name, interface });
+        }
+        if !matches!(self.kind(ty), TypeKind::Unknown | TypeKind::Var(_)) {
+            self.problem(at, Problem::NotCallable { ty });
+        }
+    }
+
+    /// What `func` calls, and the type of the name that says so.
+    fn callee_at(&mut self, func: &'a Node, count: usize) -> Option<Callee<'a>> {
+        if let NodeKind::DotVariant(x) = &func.kind {
+            let ty = self.dot_variant(func.head.pos, &x.name);
+            self.record(func, ty);
+            let whole = self.body.expected.map(|x| self.base(x))?;
+            let variant = self.variant_named(whole, &x.name)?;
+            let mut callee = self.callee_of(variant, None)?;
+            callee.whole = Some(whole);
+            return Some(callee);
+        }
+        let named = matches!(
+            func.kind,
+            NodeKind::Ident(_) | NodeKind::TypeIdent(_) | NodeKind::FieldAccess(_)
+        );
+        if !named {
+            let ty = self.expr(func)?;
+            return self.callee_value(ty, count);
+        }
+        let found = self.reference(func, true);
+        self.record(func, found.ty);
+        match found.decl {
+            Some(decl) => {
+                let mut callee = self.callee_of(decl, found.owner);
+                if let (Some(x), Some(ty)) = (&mut callee, found.ty) {
+                    if let (Some(Owner::Param(_)), TypeKind::Func(f)) =
+                        (found.owner, self.kind(ty).clone())
+                    {
+                        x.ty = f;
+                    }
+                }
+                if callee.is_none() {
+                    return self.callee_value(found.ty?, count);
+                }
+                callee
+            }
+            None => self.callee_value(found.ty?, count),
+        }
+    }
+
+    /// A value that is called.
+    fn callee_value(&mut self, ty: TypeId, count: usize) -> Option<Callee<'a>> {
+        let mut ty = self.resolved(ty);
+        if let Some(inner) = self.inner_of(ty) {
+            ty = self.resolved(inner);
+        }
+        if let TypeKind::Var(_) = self.kind(ty) {
+            let params: Vec<TypeId> = (0..count).map(|_| self.hole()).collect();
+            let ret = self.hole();
+            let f = self.program().types.func(&params, ret);
+            self.unify(Mode::Same, ty, f);
+            ty = f;
+        }
+        let TypeKind::Func(f) = self.kind(ty).clone() else {
+            return None;
+        };
+        Some(Callee {
+            params: Vec::new(),
+            names: vec![None; f.params.len()],
+            written: Written::Value,
+            ty: f,
+            decl: None,
+            interface: None,
+            whole: None,
+            builds: false,
+            site: None,
+            func: None,
+        })
+    }
+
+    pub(super) fn callee_of(&mut self, decl: DeclId, owner: Option<Owner>) -> Option<Callee<'a>> {
+        let params = self.type_params_of(decl, owner);
+        let mut interface = None;
+        let mut builds = false;
+        let ty = match self.program().meaning(decl).clone() {
+            Meaning::Function(x) => {
+                if let Some(member) = self.shared_member(decl, owner) {
+                    return self.callee_of(member, owner);
+                }
+                x.ty
+            }
+            Meaning::Member(x) => {
+                let of = self.program().decls[decl].parent?;
+                let qualifier = match owner {
+                    Some(Owner::Type(ty)) if ty != of => {
+                        let params = self.program().type_decl(ty)?.params.len();
+                        let args: Vec<TypeId> = (0..params).map(|_| self.hole()).collect();
+                        Some(self.program().types.named(ty, &args))
+                    }
+                    _ => None,
+                };
+                interface = Some((of, qualifier));
+                self.member_signature(of, &x)?
+            }
+            Meaning::Variant(x) => {
+                builds = true;
+                let args = self.program().types.params_of(&params);
+                let whole = self.program().decls[decl].parent?;
+                let whole = self.program().types.named(whole, &args);
+                let payload = self.payload_of(decl, whole).or(x.data);
+                self.program().types.func(payload.as_slice(), whole)
+            }
+            Meaning::Type(x) => {
+                if let Shape::Alias { target } = x.shape {
+                    let (decl, _) = self.named(target)?;
+                    return self.callee_of(decl, owner);
+                }
+                builds = true;
+                let args = self.program().types.params_of(&params);
+                let whole = self.program().types.named(decl, &args);
+                let base = self.program().subtype_base(whole);
+                let over = match x.shape {
+                    Shape::Distinct { inner, .. } => inner?,
+                    Shape::Subtype { .. } => base,
+                    Shape::Struct { .. } => whole,
+                    _ => return None,
+                };
+                self.program().types.func(&[over], whole)
+            }
+            Meaning::Once(_) => {
+                let ty = self.once_type(decl)?;
+                return self.callee_value(ty, 0);
+            }
+            Meaning::Unknown => return None,
+        };
+        let f = self.program().types.as_func(ty)?.clone();
+        let written = self.written_params(decl);
+        let names = match written {
+            Some(written) => self.names_of(written),
+            None => vec![None; f.params.len()],
+        };
+        Some(Callee {
+            params,
+            ty: f,
+            names,
+            written: written.map_or(Written::Untold, Written::As),
+            decl: Some(decl),
+            interface,
+            whole: None,
+            builds,
+            site: None,
+            func: None,
+        })
+    }
+
+    /// Which parameter each argument is for. The last positional argument is
+    /// for a last parameter that takes a function, when it can be one.
+    pub(super) fn place(&mut self, callee: &Callee<'a>, args: &[Arg<'a>]) -> Vec<Option<usize>> {
+        let params = callee.ty.params.len();
+        let mut out = vec![None; args.len()];
+        let mut claimed = vec![false; params];
+        for (i, arg) in args.iter().enumerate() {
+            let Some(name) = arg.name() else {
+                continue;
+            };
+            let name = self.program().names.find(name);
+            let slot = callee.names.iter().position(|x| x.is_some() && *x == name);
+            if let Some(slot) = slot {
+                out[i] = Some(slot);
+                claimed[slot] = true;
+            }
+        }
+        let (mut next, mut last, mut after_name) = (0, None, false);
+        for (i, arg) in args.iter().enumerate() {
+            if arg.name().is_some() {
+                after_name = true;
+                continue;
+            }
+            while after_name && next < params && claimed[next] {
+                next += 1;
+            }
+            out[i] = Some(next);
+            next += 1;
+            if !arg.piped {
+                last = Some(i);
+            }
+        }
+        let (Some(last), Some(end)) = (last, params.checked_sub(1)) else {
+            return out;
+        };
+        if claimed[end] || out[last] == Some(end) {
+            return out;
+        }
+        if is_lambda(args[last].node) || self.may_be_last(callee, args[last].node, out[last]) {
+            out[last] = Some(end);
+        }
+        out
+    }
+
+    /// Whether a name that is no lambda is for the last parameter.
+    fn may_be_last(&mut self, callee: &Callee<'a>, arg: &'a Node, slot: Option<usize>) -> bool {
+        let params = &callee.ty.params;
+        let is_func = |c: &Self, ty: TypeId| matches!(c.kind(ty), TypeKind::Func(_));
+        let (Some(&at), Some(&end)) = (slot.and_then(|x| params.get(x)), params.last()) else {
+            return false;
+        };
+        is_func(self, end) && !is_func(self, at) && self.names_function(arg)
+    }
+
+    /// Whether `decl` is std's `testing.check`.
+    fn is_check(&self, decl: DeclId) -> bool {
+        let of = &self.declared.program.decls[decl];
+        let module = &self.declared.sources[of.file].module;
+        **module == *"std/testing" && self.text(of.name) == "check"
+    }
+
+    /// `testing.check(subject)`, which takes what an `assert` does.
+    fn checks(&mut self, pos: Pos, args: &[Arg<'a>]) -> Ty {
+        let failure = self.std(Item::AssertionFailure, &[])?;
+        let mut passes = self.unit();
+        match args {
+            [arg] if arg.name().is_some() => {
+                self.problem(starts_at(arg.node), Problem::CheckNamed);
+            }
+            [arg] => {
+                let ty = arg.checked.unwrap_or_else(|| self.expr(arg.node));
+                passes = self.assertable(pos, "testing.check", ty).unwrap_or(passes);
+            }
+            _ => {
+                let piped = args.first().is_some_and(|x| x.piped);
+                let at = args.get(1).map_or(pos, |x| starts_at(x.node));
+                self.problem(
+                    at,
+                    Problem::CheckCount {
+                        got: args.len(),
+                        piped,
+                    },
+                );
+            }
+        }
+        self.std(Item::Result, &[passes, failure])
+    }
+
+    pub(super) fn apply(
+        &mut self,
+        pos: Pos,
+        type_args: &'a [TypeExpr],
+        callee: Called<'a>,
+        args: &[Arg<'a>],
+        want: Ty,
+    ) -> Ty {
+        let mut callee = match callee {
+            Ok(callee) => callee,
+            Err(func) => {
+                self.arguments(args);
+                if let Some(func) = func {
+                    self.not_callable(func);
+                }
+                return None;
+            }
+        };
+        if callee.builds {
+            match self.may_build(&mut callee, args) {
+                Building::Can => {}
+                Building::Refused => {
+                    let opening = self.opening(&callee.params);
+                    let ret = self.open_type(&opening, callee.ty.ret);
+                    self.whole(&opening, &callee, ret);
+                    return Some(self.close(&opening, ret));
+                }
+                Building::Unknown => return None,
+            }
+        }
+        if callee.decl.is_some_and(|x| self.is_check(x)) && type_args.is_empty() {
+            return self.checks(pos, args);
+        }
+        let mut own = args.to_vec();
+        if let [head, rest @ ..] = &mut own[..] {
+            if head.piped && head.checked.is_none() && !callee.builds {
+                head.checked = Some(self.pipe_head(&callee, head.node, rest, want));
+            }
+        }
+        let args = &own[..];
+        self.prefer_operator(&mut callee, args.len());
+        let selected = self.select(pos, &mut callee, args, want);
+        if !selected {
+            self.arguments(args);
+            return None;
+        }
+        if let (Some(item), [left, right]) = (self.operator_of(&callee), args) {
+            if left.name().is_none() && right.name().is_none() && type_args.is_empty() {
+                return self.operator_call(item, pos, callee.func, left, right, want);
+            }
+        }
+        let called = callee.decl.and_then(|x| self.std_function(x));
+        let updates = matches!(called, Some((Item::Struct, "update")));
+        if let Some((Item::Iter, name)) = called {
+            let nodes: Vec<&'a Node> = args.iter().map(|x| argument(x.node)).collect();
+            self.note_callbacks(name.to_string().as_str(), &nodes);
+        }
+        let patch = self.body.patch;
+        if updates {
+            let literals = args.iter().map(|x| argument(x.node));
+            let mut patches = literals.filter(|x| match &x.kind {
+                NodeKind::StructLit(x) => x.type_name.is_none() && x.spread.is_none(),
+                _ => false,
+            });
+            self.body.patch = patches.next().map(|x| x.head.id);
+        }
+        let want = want.filter(|_| !self.is_of_same(&callee, args));
+        let slots = self.place(&callee, args);
+        self.count(&callee, args, &slots);
+        let mut opening = self.opening(&callee.params);
+        let params = callee.ty.params.iter();
+        let params: Vec<TypeId> = params.map(|&x| self.open_type(&opening, x)).collect();
+        let ret = self.open_type(&opening, callee.ty.ret);
+        self.type_args(&opening, &callee, type_args);
+        self.whole(&opening, &callee, ret);
+
+        let seed = self.seed(&opening, &callee, args, ret, want);
+        if callee.builds {
+            self.fill(&opening.vars.clone(), &seed.given);
+        } else {
+            self.fill_exact(&opening, ret, &seed.given);
+        }
+        self.note_returned(&mut opening, args, &slots, &params);
+        let order = self.order(&callee, args, &slots);
+        for i in order {
+            let arg = args[i];
+            let Some(&param) = slots[i].and_then(|x| params.get(x)) else {
+                let told = !matches!(callee.written, Written::Untold);
+                if let Some(name) = arg.name().filter(|_| told) {
+                    let name = self.intern(name);
+                    self.problem(arg.node.head.pos, Problem::NoParameter { name });
+                }
+                if arg.checked.is_none() {
+                    self.expr(argument(arg.node));
+                }
+                continue;
+            };
+            let have = match arg.checked {
+                Some(ty) if arg.piped => ty,
+                Some(ty) => {
+                    let asked = self.asked_by(&opening, param, arg.node);
+                    self.placed(argument(arg.node), ty, asked)
+                }
+                None => {
+                    if seed.any() {
+                        for part in self.seeded(arg.node, param, want) {
+                            self.fill_in(&opening, part, &seed.given);
+                        }
+                    }
+                    let asked = self.asked_by(&opening, param, arg.node);
+                    let node = if callee.params.is_empty() {
+                        argument(arg.node)
+                    } else {
+                        arg.node
+                    };
+                    self.expr_as(node, asked)
+                }
+            };
+            let Some(mut have) = have else {
+                continue;
+            };
+            if !seed.proof.is_empty() && !arg.piped {
+                have = self.proven_by_seed(&opening, arg.node, param, have, &seed.proof);
+            }
+            if !self.meet(&mut opening, param, have, arg.node) {
+                self.refuse(&mut opening, &callee, i, &arg, param, have);
+            }
+            self.learn(&opening, &callee);
+        }
+        self.body.patch = patch;
+        self.settle(&mut opening, &callee, ret, want);
+        let ret = self.close(&opening, ret);
+        self.if_known(ret)
+    }
+
+    /// Reports the argument `i`, which is a `have` where the call takes a
+    /// `param`.
+    fn refuse(
+        &mut self,
+        opening: &mut Opening,
+        callee: &Callee<'a>,
+        i: usize,
+        arg: &Arg<'a>,
+        param: TypeId,
+        have: TypeId,
+    ) {
+        let want = self.asked(opening, param);
+        let node = argument(arg.node);
+        let at = starts_at(node);
+        if let Some(what) = self.builds(callee, i) {
+            if let Misfit::Record { constructor } = &what {
+                if self.take_record(opening, callee, node, param, have, constructor) {
+                    return;
+                }
+            }
+            return self.mismatch(what, at, want, have);
+        }
+        if let Some(problem) = self.lost_result(want, have) {
+            return self.problem(at, problem);
+        }
+        let interface = self.program().as_interface(param).map(|x| x.0);
+        let interface = interface.filter(|_| !callee.params.is_empty());
+        let lacks = interface.is_some_and(|x| {
+            let have = self.base(have);
+            let is = self.program().as_interface(have);
+            is.is_none_or(|y| y.0 != x) && self.impls_for(x, have).is_empty()
+        });
+        let label = match (arg.name(), callee.func) {
+            (Some(name), _) => Misfit::NamedArgument(self.intern(name)),
+            (None, Some(_)) => Misfit::Argument(i + 1),
+            (None, None) if i == 0 => Misfit::Membership("the collection `in` looks in"),
+            (None, None) => Misfit::Membership("the value `in` looks for"),
+        };
+        if let (true, Some(func)) = (arg.piped, callee.func) {
+            let (want, have) = (self.resolved(want), self.resolved(have));
+            let stage = match &func.kind {
+                NodeKind::Ident(_) | NodeKind::TypeIdent(_) | NodeKind::FieldAccess(_) => {
+                    format!("`{}`", self.written(func)).into()
+                }
+                _ => "this stage".into(),
+            };
+            let problem = Problem::PipePasses {
+                stage,
+                want,
+                have,
+                lacks,
+            };
+            return self.problem(starts_at(func), problem);
+        }
+        let what = if lacks {
+            Misfit::Lacks(label.into())
+        } else {
+            label
+        };
+        self.mismatch(what, at, want, have);
+    }
+
+    /// What is said of the argument `i` of a call that makes a value of a
+    /// type or of a variant over one.
+    fn builds(&mut self, callee: &Callee<'a>, i: usize) -> Option<Misfit> {
+        let decl = callee.decl.filter(|_| callee.builds)?;
+        let mut of = decl;
+        let mut constructor = match callee.func.map(|x| &x.kind) {
+            Some(NodeKind::TypeIdent(_) | NodeKind::FieldAccess(_)) => {
+                callee.func.map(|x| self.written(x))
+            }
+            _ => None,
+        };
+        if let Meaning::Variant(_) = self.program().meaning(decl) {
+            let variant = self.variant(decl)?;
+            let owner = self.program().decls[decl].parent?;
+            let (owner, name) = (self.name_of(owner), self.name_of(decl));
+            constructor = Some(format!("{}.{}", self.text(owner), self.text(name)).into());
+            if !variant.fields.is_empty() {
+                return Some(Misfit::Record {
+                    constructor: constructor?,
+                });
+            }
+            of = self.named(variant.embedded?)?.0;
+        }
+        let whole = self.name_of(of);
+        let constructor = constructor.unwrap_or_else(|| self.text(whole).into());
+        match self.program().type_decl(of).map(|x| &x.shape) {
+            Some(Shape::Struct { .. }) => Some(Misfit::Record { constructor }),
+            Some(Shape::Distinct { .. } | Shape::Subtype { .. }) => {
+                Some(match callee.ty.params.len() {
+                    1 => Misfit::Wrapped { constructor, whole },
+                    _ => Misfit::Element {
+                        at: i + 1,
+                        owner: whole,
+                    },
+                })
+            }
+            _ => None,
+        }
+    }
+
+    /// The error of a function that returns something, given where what is
+    /// returned is dropped.
+    fn lost_result(&mut self, want: TypeId, have: TypeId) -> Option<Problem> {
+        let (want, have) = (self.func_of(Some(want))?, self.func_of(Some(have))?);
+        if !self.is_unit(want.ret) || self.is_unit(have.ret) {
+            return None;
+        }
+        let params = |c: &mut Self, a: &FuncType, b: &FuncType| {
+            let mut pairs = a.params.iter().zip(&b.params);
+            a.params.len() == b.params.len() && pairs.all(|(&a, &b)| c.would(Mode::Assign, b, a))
+        };
+        if !params(self, &want, &have) {
+            return None;
+        }
+        let ty = self.resolved(have.ret);
+        let fails = self.any_part(ty, |program, kind| match kind {
+            TypeKind::Named(decl, _) => program.known.is(*decl, Item::Result),
+            _ => false,
+        });
+        Some(Problem::LostResult { ty, fails })
+    }
+
+    /// Whether an interface's function is called for a value whose type is
+    /// that interface: `Iter.to_list(numbers)` for an `Iter<Int>`. The value
+    /// then says what the interface's parameters are, and the call's place
+    /// nothing.
+    fn is_of_same(&mut self, callee: &Callee<'a>, args: &[Arg<'a>]) -> bool {
+        let (Some((interface, _)), Some(first)) = (callee.interface, args.first()) else {
+            return false;
+        };
+        let of = self.program().type_decl(interface);
+        if of.is_none_or(|x| x.params.is_empty()) {
+            return false;
+        }
+        let ty = match (first.checked, &first.node.kind) {
+            (Some(ty), _) => ty,
+            (None, NodeKind::ListLit(_) | NodeKind::MapLit(_) | NodeKind::TupleLit(_)) => None,
+            (None, _) => self.peek(first.node, None),
+        };
+        let Some(ty) = ty.map(|x| self.resolved(x)) else {
+            return false;
+        };
+        let is = |c: &mut Self, ty| {
+            c.program()
+                .as_interface(ty)
+                .is_some_and(|x| x.0 == interface)
+        };
+        if let TypeKind::Param(param) = *self.kind(ty) {
+            let bounds = self.program().types.params[param].bounds.clone();
+            return bounds.into_iter().any(|x| is(self, x));
+        }
+        is(self, ty)
+    }
+
+    /// The type of the value a pipe passes, which is checked before the call
+    /// is: for what the call's place makes of its parameter when it cannot
+    /// say by itself, or else for the parameter as it is declared.
+    fn pipe_head(&mut self, callee: &Callee<'a>, node: &'a Node, rest: &[Arg<'a>], want: Ty) -> Ty {
+        let Some(&declared) = callee.ty.params.first() else {
+            return self.expr(node);
+        };
+        let opening = self.opening(&callee.params);
+        let param = self.open_type(&opening, declared);
+        if let Some(want) = want.filter(|&x| needs_type(node) && self.concrete(Some(x))) {
+            let ret = self.open_type(&opening, callee.ty.ret);
+            let mut exact = Vec::new();
+            self.exact_parts(ret, false, &mut exact);
+            let wanted = !self.seeded(node, param, Some(want)).is_empty()
+                || exact.iter().any(|&x| self.any_var(param, &[x]));
+            if let Some(given) = self.trial(&opening, want, ret).filter(|_| wanted) {
+                let before = self.body.infer.snapshot();
+                self.fill_in(&opening, param, &given);
+                let asked = self.resolved(param);
+                let known = !self.any_var(asked, &opening.vars);
+                self.body.infer.rollback(before);
+                if known {
+                    return self.expr_as(node, asked);
+                }
+            }
+        }
+        let asked = self.asked(&opening, param);
+        let asked = self.piped_literal(callee, node, rest).unwrap_or(asked);
+        self.expr_as(node, asked)
+    }
+
+    fn note_returned(
+        &mut self,
+        opening: &mut Opening,
+        args: &[Arg<'a>],
+        slots: &[Option<usize>],
+        params: &[TypeId],
+    ) {
+        for (arg, slot) in args.iter().zip(slots) {
+            let param = slot.and_then(|x| params.get(x)).copied();
+            let Some(f) = self.func_of(param).filter(|_| is_lambda(arg.node)) else {
+                continue;
+            };
+            for i in 0..opening.vars.len() {
+                opening.returned[i] |= self.any_var(f.ret, &[opening.vars[i]]);
+            }
+        }
+    }
+
+    /// The type of an argument that is always what its place in the call and
+    /// the call's own place ask for together.
+    fn proven_by_seed(
+        &mut self,
+        opening: &Opening,
+        node: &'a Node,
+        param: TypeId,
+        have: TypeId,
+        given: &[Ty],
+    ) -> TypeId {
+        let before = self.body.infer.snapshot();
+        let open = self.resolved(param);
+        self.fill_in(opening, param, given);
+        let asked = self.resolved(param);
+        self.body.infer.rollback(before);
+        if asked == open || self.open(asked) {
+            return have;
+        }
+        let node = argument(node);
+        let proven = self.proven(node, Some(have), asked);
+        self.record(node, proven);
+        proven.unwrap_or(have)
+    }
+
+    /// `f<Int>(x)`
+    fn type_args(&mut self, opening: &Opening, callee: &Callee<'a>, type_args: &'a [TypeExpr]) {
+        let env = self.body.env.clone();
+        // An interface's own come first in a call of its function, or the
+        // type that answers does where no value says it.
+        let own = match callee.interface {
+            Some((interface, None)) => {
+                let shape = self.program().type_decl(interface).map(|x| &x.shape);
+                let answers = match shape {
+                    Some(&Shape::Interface { self_param, .. }) => self_param,
+                    _ => return,
+                };
+                let whole = self.program().types.param(answers);
+                let mut params = callee.ty.params.iter();
+                match params.any(|&x| self.any_part_is(x, whole)) {
+                    true => 0,
+                    false => {
+                        let at = opening.params.iter().position(|&x| x == answers);
+                        at.unwrap_or(0)
+                    }
+                }
+            }
+            _ if callee.builds => 0,
+            _ => opening.vars.len().saturating_sub(type_args.len()),
+        };
+        for (i, written) in type_args.iter().enumerate() {
+            let ty = self.declared.resolve(&env, written, Bare::Filled);
+            if let (Some(ty), Some(&var)) = (ty, opening.vars.get(own + i)) {
+                self.unify(Mode::Same, var, ty);
+            }
+        }
+        if !callee.builds || type_args.is_empty() {
+            return;
+        }
+        for (i, &param) in opening.params.iter().enumerate().skip(type_args.len()) {
+            if let Some(default) = self.program().types.params[param].default {
+                self.unify(Mode::Same, opening.vars[i], default);
+            }
+        }
+    }
+
+    /// The parameters a `.Variant`'s enum already says.
+    fn whole(&mut self, opening: &Opening, callee: &Callee<'a>, ret: TypeId) {
+        let Some(whole) = callee.whole else {
+            return;
+        };
+        let (Some((_, args)), Some((_, vars))) = (self.named(whole), self.named(ret)) else {
+            return;
+        };
+        for (arg, var) in args.into_iter().zip(vars) {
+            if opening.vars.contains(&var) && !self.foreign(arg) {
+                self.unify(Mode::Same, var, arg);
+            }
+        }
+    }
+
+    /// Reports a call with too few or too many arguments.
+    /// Holds a call to the number of its parameters, and to one argument for
+    /// each.
+    fn count(&mut self, callee: &Callee<'a>, args: &[Arg<'a>], slots: &[Option<usize>]) {
+        let Some(func) = callee.func else {
+            return;
+        };
+        let (most, got) = (callee.ty.params.len(), args.len());
+        let piped = args.first().is_some_and(|x| x.piped);
+        let mut least = most - (callee.ty.defaults as usize).min(most);
+        let no_state = self.is_loop(callee) && matches!(args, [x] if takes_nothing(x.node));
+        if no_state {
+            least = least.min(1);
+            self.body.stateless = args.first().map(|x| argument(x.node).head.id);
+        }
+        let mut code = got > most || !piped;
+        if matches!(callee.written, Written::Value) {
+            code &= got > most || got < least;
+            least = most;
+        }
+        let missing = self.first_missing(callee, args, slots, no_state);
+        let few = got < least;
+        // Of a pipe's call whose parameters have names, the missing one is
+        // named and the count left out.
+        let told = piped && matches!(callee.written, Written::As(_));
+        if got > most || few && !told {
+            let at = args.get(most).map_or(func, |x| x.node);
+            let missing = missing.as_ref().filter(|_| few);
+            let problem = Problem::ArgumentCount {
+                least,
+                most,
+                got,
+                missing: missing.map(|x| x.label()),
+                piped,
+                code,
+            };
+            self.problem(starts_at(at), problem);
+        }
+        let mut filled = vec![false; most];
+        let positional = args.iter().zip(slots).filter(|(x, _)| x.name().is_none());
+        for slot in positional.filter_map(|(_, slot)| *slot) {
+            if let Some(filled) = filled.get_mut(slot) {
+                *filled = true;
+            }
+        }
+        for (arg, slot) in args.iter().zip(slots) {
+            let (Some(name), Some(slot)) = (arg.name(), *slot) else {
+                continue;
+            };
+            if std::mem::replace(&mut filled[slot], true) {
+                let name = self.intern(name);
+                self.problem(arg.node.head.pos, Problem::FilledTwice { name });
+            }
+        }
+        if let Some(missing) = missing.filter(|_| piped || got >= least && got <= most) {
+            self.problem(starts_at(func), Problem::MissingArgument(missing));
+        }
+    }
+
+    /// The first parameter without a default that no argument is for.
+    fn first_missing(
+        &mut self,
+        callee: &Callee<'a>,
+        args: &[Arg<'a>],
+        slots: &[Option<usize>],
+        no_state: bool,
+    ) -> Option<MissingArgument> {
+        let Written::As(params) = callee.written else {
+            return None;
+        };
+        if params.len() != callee.ty.params.len() {
+            return None;
+        }
+        let is_for = |slot: usize| slots.iter().position(|x| *x == Some(slot));
+        let missing = |(i, x): &(usize, &Param)| {
+            is_for(*i).is_none() && x.default.is_none() && !(no_state && *i == 0)
+        };
+        let (at, param) = params.iter().enumerate().find(missing)?;
+        let text = self.param_text(param);
+        let named = param.destructure.is_none() && !param.type_only;
+        let mut before = params[..at].iter().enumerate();
+        let skipped = before.find(|(i, x)| {
+            let arg = is_for(*i).and_then(|x| args.get(x));
+            x.default.is_some() && arg.is_some_and(|x| x.name().is_none())
+        });
+        Some(MissingArgument {
+            at: (!named).then_some(at + 1),
+            text,
+            skipped: skipped.filter(|_| named).map(|x| x.1.name.clone()),
+        })
+    }
+
+    /// A parameter as it is written, without its type when it has a name.
+    pub(super) fn param_text(&mut self, param: &'a Param) -> Box<str> {
+        let written = param.type_annotation.as_deref().map(spelled);
+        match (&param.destructure, written) {
+            (Some(pattern), Some(ty)) => format!("{}: {ty}", self.written(pattern)).into(),
+            (Some(pattern), None) => self.written(pattern),
+            (None, Some(ty)) if param.type_only => ty.into(),
+            _ => param.name.clone(),
+        }
+    }
+
+    /// Whether `Iter.loop` is called, which takes its callback alone when
+    /// the loop has no state.
+    fn is_loop(&mut self, callee: &Callee<'a>) -> bool {
+        let Some(decl) = callee.decl else {
+            return false;
+        };
+        let name = self.name_of(decl);
+        let file = self.known(Item::Iter).map(|x| self.program().decls[x].file);
+        Some(self.program().decls[decl].file) == file && self.text(name) == "loop"
+    }
+
+    /// Solves the parameters of the interface whose function is called, once
+    /// the type it is called for is known.
+    fn learn(&mut self, opening: &Opening, callee: &Callee<'a>) {
+        let Some((interface, _)) = callee.interface else {
+            return;
+        };
+        let Some(of) = self.program().type_decl(interface).cloned() else {
+            return;
+        };
+        let Shape::Interface { self_param, .. } = of.shape else {
+            return;
+        };
+        let place = |x: ParamId| opening.params.iter().position(|&y| y == x);
+        let Some(receiver) = place(self_param).map(|x| opening.vars[x]) else {
+            return;
+        };
+        if of.params.is_empty() || !self.is_solved(receiver) {
+            return;
+        }
+        let args = of.params.iter().filter_map(|&x| place(x));
+        let args: Vec<TypeId> = args.map(|x| opening.vars[x]).collect();
+        let whole = self.program().types.named(interface, &args);
+        self.attempt(Mode::Assign, whole, receiver);
+    }
+
+    /// Solves what the arguments left open, by the call's qualifier, its
+    /// bounds and what its place asks for.
+    fn settle(&mut self, opening: &mut Opening, callee: &Callee<'a>, ret: TypeId, want: Ty) {
+        if let Some((interface, Some(qualifier))) = callee.interface {
+            let shape = self.program().type_decl(interface).map(|x| x.shape.clone());
+            if let Some(Shape::Interface { self_param, .. }) = shape {
+                let at = opening.params.iter().position(|&x| x == self_param);
+                if let Some(at) = at.filter(|&x| !self.is_solved(opening.vars[x])) {
+                    let var = opening.vars[at];
+                    self.unify(Mode::Same, var, qualifier);
+                    self.learn(opening, callee);
+                }
+            }
+        }
+        self.solve_bounds(opening, &callee.ty.wheres);
+        let Some(want) = want.filter(|&x| !self.foreign(x)) else {
+            return;
+        };
+        self.widen(opening, ret, want);
+        let vars = opening.vars.clone();
+        if self.any_var(ret, &vars) {
+            let ret = self.resolved(ret);
+            if let Some(given) = self.trial(opening, want, ret) {
+                let known = given.into_iter();
+                let known: Vec<Ty> = known
+                    .map(|x| x.filter(|&x| !self.has_params(x) || !self.foreign(x)))
+                    .collect();
+                self.fill(&vars, &known);
+                self.learn(opening, callee);
+            }
+        }
+    }
+
+    /// Makes a parameter the wider type its place asks for, when each
+    /// argument is one too.
+    fn widen(&mut self, opening: &mut Opening, ret: TypeId, want: TypeId) {
+        if !self.concrete(Some(want)) {
+            return;
+        }
+        let before = self.body.infer.snapshot();
+        let fresh = self.opening(&opening.params.clone());
+        let mut at = 0;
+        let pairs: Vec<(TypeId, TypeId)> = opening
+            .vars
+            .iter()
+            .map(|&x| {
+                at += 1;
+                (x, fresh.vars[at - 1])
+            })
+            .collect();
+        let again = self.reopened(ret, &pairs);
+        let Some(target) = self.trial(&fresh, want, again) else {
+            return;
+        };
+        let mut wider = false;
+        for (&(var, new), target) in pairs.iter().zip(target) {
+            if !self.is_solved(var) {
+                continue;
+            }
+            let have = self.resolved(var);
+            let mut ty = have;
+            if let Some(target) = target {
+                if !self.concrete(Some(have)) || !self.assignable(target, have) {
+                    self.body.infer.rollback(before);
+                    return;
+                }
+                wider |= target != have;
+                ty = target;
+            }
+            self.unify(Mode::Same, new, ty);
+        }
+        if !wider {
+            self.body.infer.rollback(before);
+            return;
+        }
+        for (declared, have) in opening.met.clone() {
+            let declared = self.reopened(declared, &pairs);
+            if self.open(declared) || !self.assignable(declared, have) {
+                self.body.infer.rollback(before);
+                return;
+            }
+        }
+        for (var, new) in pairs {
+            if self.is_solved(new) {
+                let ty = self.resolved(new);
+                self.body.infer.settle(self.declared.program, var, ty);
+            }
+        }
+    }
+
+    /// `ty`, whose variables are not looked through, with each first of a
+    /// pair as its second.
+    fn reopened(&mut self, ty: TypeId, pairs: &[(TypeId, TypeId)]) -> TypeId {
+        self.program().types.map(ty, &mut |_, part| {
+            let found = pairs.iter().find(|x| x.0 == part);
+            found.map(|x| x.1)
+        })
+    }
+
+    // What a call's place says of its type parameters.
+
+    /// What each type parameter would be if the result were what the call's
+    /// place asks for. It helps the arguments that say too little by
+    /// themselves.
+    fn seed(
+        &mut self,
+        opening: &Opening,
+        callee: &Callee<'a>,
+        args: &[Arg<'a>],
+        ret: TypeId,
+        want: Ty,
+    ) -> Seed {
+        let mut seed = Seed {
+            given: vec![None; opening.vars.len()],
+            proof: Vec::new(),
+        };
+        let Some(want) = want else {
+            return seed;
+        };
+        let resolved = self.resolved(ret);
+        if callee.params.is_empty() || !self.open(resolved) {
+            return seed;
+        }
+        let unit = self.is_unit(want);
+        let nodes = args.iter().filter(|x| x.checked.is_none());
+        let nodes: Vec<&'a Node> = nodes.map(|x| x.node).collect();
+        let need = nodes.iter().any(|x| needs_type(x));
+        let only_lambdas = unit && nodes.iter().all(|x| !needs_type(x) || is_lambda(x));
+        let need = need && !only_lambdas;
+        // `{reply: n, new_state: n}` is read as the struct that is asked for
+        // even where the call around has yet to solve what is in it.
+        let mut asked = want;
+        let record = |x: &&Node| holds_unnamed(argument(x), Unnamed::Struct);
+        let partly = !self.open(want) && self.foreign(want) && self.holds_struct_type(want);
+        if partly && nodes.iter().any(record) {
+            asked = self.opened(want, &mut Vec::new());
+        }
+        if asked != want || self.concrete(Some(want)) {
+            let takes = callee.builds
+                || need
+                || nodes.iter().any(|x| self.literal_takes(x, want))
+                || !unit && nodes.iter().any(|x| self.takes_type(x))
+                || self.holds_interface(want);
+            if takes || self.holds_subtype(want) {
+                if let Some(given) = self.trial(opening, asked, ret) {
+                    if takes {
+                        seed.given.clone_from(&given);
+                    }
+                    seed.proof = given;
+                }
+            }
+        } else if need {
+            if let Some(given) = self.trial(opening, want, ret) {
+                for (i, ty) in given.into_iter().enumerate() {
+                    seed.given[i] = ty.filter(|&x| !self.open(x) && !self.foreign(x));
+                }
+            }
+        }
+        seed
+    }
+
+    /// Whether a literal in `node` is to be read as something `want` holds.
+    fn literal_takes(&mut self, node: &'a Node, want: TypeId) -> bool {
+        let node = argument(node);
+        if holds_number(node) && self.holds_number_type(want) {
+            return true;
+        }
+        self.holds_subtype(want) && self.holds_literal(node)
+    }
+
+    fn holds_struct_type(&mut self, ty: TypeId) -> bool {
+        self.any_part(ty, |program, kind| match kind {
+            TypeKind::Record(_) => true,
+            TypeKind::Named(decl, _) => program
+                .type_decl(*decl)
+                .is_some_and(|x| matches!(x.shape, Shape::Struct { .. })),
+            _ => false,
+        })
+    }
+
+    fn holds_subtype(&mut self, ty: TypeId) -> bool {
+        self.without_subtypes(ty) != self.resolved(ty)
+    }
+
+    /// Whether an argument of `ty` is an interface, whose value is any that
+    /// implements it.
+    fn holds_interface(&mut self, ty: TypeId) -> bool {
+        let ty = self.resolved(ty);
+        let args = match self.kind(ty) {
+            TypeKind::Named(_, args) => args.to_vec(),
+            TypeKind::Tuple(args) => args.to_vec(),
+            _ => return false,
+        };
+        args.into_iter().any(|x| {
+            let of = self.program().as_interface(x).map(|x| x.0);
+            of.is_some_and(|x| !self.program().known.is(x, Item::Iter)) || self.holds_interface(x)
+        })
+    }
+
+    /// Whether an argument that has a type by itself is still read by what
+    /// its place asks for.
+    fn takes_type(&mut self, node: &'a Node) -> bool {
+        match &node.kind {
+            NodeKind::NamedArg(x) => self.takes_type(&x.value),
+            NodeKind::GroupedExpr(x) => self.takes_type(&x.expr),
+            NodeKind::Ident(_) | NodeKind::FieldAccess(_) => self.names_declared_function(node),
+            NodeKind::ListLit(x) => {
+                x.type_name.as_deref().is_none_or(is_collection_name)
+                    && (x.items.len() > 1 || x.items.iter().any(|x| self.takes_type(x)))
+            }
+            NodeKind::MapLit(x) => {
+                x.type_name.is_none() && x.spreads.is_empty() && x.entries.len() > 1
+            }
+            NodeKind::TupleLit(x) => x.items.iter().any(|x| self.takes_type(x)),
+            _ => false,
+        }
+    }
+
+    fn names_declared_function(&mut self, node: &'a Node) -> bool {
+        if let NodeKind::Ident(x) = &node.kind {
+            if let Some(super::names::Found::Local(_)) = self.find(&x.name) {
+                return false;
+            }
+        }
+        self.names_function(node)
+    }
+
+    /// The parts of `param` whose type parameters are to be what the call's
+    /// place says before `node` is checked. A lambda that writes no types is
+    /// told its parameters, and what it returns only when its last expression
+    /// cannot say.
+    fn seeded(&mut self, node: &'a Node, param: TypeId, want: Ty) -> Vec<TypeId> {
+        let node = ungrouped(argument(node));
+        if want.is_some_and(|x| self.literal_takes(node, x)) {
+            return vec![param];
+        }
+        let bare = matches!(self.kind(param), TypeKind::Var(_));
+        let all = match &node.kind {
+            NodeKind::Lambda(x) => {
+                let (takes, tail) = (takes_params(x), tail_needs_type(&x.body.kind));
+                let TypeKind::Func(f) = self.kind(param).clone() else {
+                    return if takes || tail {
+                        vec![param]
+                    } else {
+                        Vec::new()
+                    };
+                };
+                let mut parts = if takes { f.params.to_vec() } else { Vec::new() };
+                parts.extend(tail.then_some(f.ret));
+                return parts;
+            }
+            NodeKind::ListLit(x)
+                if x.type_name.is_none()
+                    && !x.items.is_empty()
+                    && !bare
+                    && !x.items.iter().any(needs_type) =>
+            {
+                false
+            }
+            NodeKind::MapLit(x)
+                if x.type_name.is_none() && !x.entries.is_empty() && !bare && !needs_type(node) =>
+            {
+                false
+            }
+            NodeKind::If(_) | NodeKind::Case(_) => bare || needs_type(node),
+            _ => needs_type(node) || self.takes_type(node),
+        };
+        if all {
+            vec![param]
+        } else {
+            Vec::new()
+        }
+    }
+
+    /// Solves the open parameters in `param` by the seed.
+    fn fill_in(&mut self, opening: &Opening, param: TypeId, given: &[Ty]) {
+        let ty = self.resolved(param);
+        for (i, &var) in opening.vars.iter().enumerate() {
+            if self.any_var(ty, &[var]) {
+                self.fill(&[var], &given[i..=i]);
+            }
+        }
+    }
+
+    /// Solves by the seed the parameters that the result holds where no
+    /// other type will do: those a type does not vary with.
+    fn fill_exact(&mut self, opening: &Opening, ret: TypeId, given: &[Ty]) {
+        if given.iter().all(Option::is_none) {
+            return;
+        }
+        let mut exact = Vec::new();
+        self.exact_parts(ret, false, &mut exact);
+        for (i, var) in opening.vars.iter().enumerate() {
+            if exact.contains(var) {
+                self.fill(&[*var], &given[i..=i]);
+            }
+        }
+    }
+
+    fn exact_parts(&mut self, ty: TypeId, exact: bool, out: &mut Vec<TypeId>) {
+        let ty = self.resolved(ty);
+        match self.kind(ty).clone() {
+            TypeKind::Var(_) if exact => out.push(ty),
+            TypeKind::Named(decl, args) => {
+                let iter = self.program().known.is(decl, Item::Iter);
+                let interface = self.program().as_interface(ty).is_some();
+                for (i, &arg) in args.iter().enumerate() {
+                    let varies = self.program().variance(decl, i);
+                    let fixed = if interface {
+                        !iter
+                    } else {
+                        varies.out && varies.into
+                    };
+                    self.exact_parts(arg, exact || fixed, out);
+                }
+            }
+            TypeKind::Tuple(items) => {
+                for &item in &items {
+                    self.exact_parts(item, exact, out);
+                }
+            }
+            TypeKind::Record(fields) => {
+                for field in &fields {
+                    self.exact_parts(field.1, exact, out);
+                }
+            }
+            TypeKind::Func(f) => {
+                for &param in &f.params {
+                    self.exact_parts(param, exact, out);
+                }
+                self.exact_parts(f.ret, exact, out);
+            }
+            TypeKind::Partial(inner) => self.exact_parts(inner, true, out),
+            _ => {}
+        }
+    }
+}
+
+/// What a call's place says each type parameter is, where it says it.
+pub(super) struct Seed {
+    given: Vec<Ty>,
+    /// The same, where it is only what an argument is proven to be.
+    proof: Vec<Ty>,
+}
+
+impl Seed {
+    fn any(&self) -> bool {
+        self.given.iter().any(Option::is_some)
+    }
+}

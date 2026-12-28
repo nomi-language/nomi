@@ -1,0 +1,329 @@
+//! Calls that build a value: `Point({x: 1})`, `Meters(2)`, `Shape.Circle(r)`.
+//!
+//! A constructor is called as any function is ([`super::call`]). What is here
+//! is only its own: how its arguments may be written, and who may call it.
+
+use nomi_syntax::ast::{Node, NodeKind, StructLit, VariantKind};
+use nomi_syntax::token::Pos;
+
+use crate::arena::{DeclId, TypeId};
+use crate::diagnostic::Problem;
+use crate::misfit::Misfit;
+use crate::names::Name;
+use crate::program::Shape;
+use crate::refusal::{Over, Refusal};
+use crate::types::TypeKind;
+
+use super::call::{Arg, Callee};
+use super::pattern::FieldType;
+use super::select::site_of;
+use super::solve::Opening;
+use super::syntax::{argument, starts_at};
+use super::{Checker, Ty};
+
+/// What comes of a call that builds a value.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Building {
+    Can,
+    /// It is an error, which has been reported.
+    Refused,
+    /// What it would hold was refused, so nothing can be said of the call.
+    Unknown,
+}
+
+impl<'a> Checker<'_, 'a> {
+    /// Whether `callee` can build what it names from `args`, which are checked
+    /// when it cannot. A type over a tuple is made to take its elements.
+    pub(super) fn may_build(&mut self, callee: &mut Callee<'a>, args: &[Arg<'a>]) -> Building {
+        let (Some(decl), Some(func)) = (callee.decl, callee.func) else {
+            return Building::Can;
+        };
+        let site = site_of(func);
+        let piped = args.first().is_some_and(|x| x.piped);
+        let variant = self.variant(decl);
+        let mut label: Box<str> = self.text(self.name_of(decl)).into();
+        let mut of = Some(decl);
+        if let Some(variant) = &variant {
+            let owner = self.program().decls[decl].parent;
+            let owner = owner.map_or("", |x| self.text(self.name_of(x)));
+            let full: Box<str> = format!("{owner}.{label}").into();
+            if variant.data.is_none() && variant.fields.is_empty() {
+                if variant.kind != VariantKind::Bare {
+                    self.arguments(args);
+                    return Building::Unknown;
+                }
+                let label = match &func.kind {
+                    NodeKind::DotVariant(_) => format!(".{label}").into(),
+                    NodeKind::FieldAccess(_) => full,
+                    _ => label,
+                };
+                return self.refuse_call(starts_at(func), args, Refusal::NoData { label });
+            }
+            label = full;
+            of = match variant.embedded {
+                Some(embedded) => self.named(embedded).map(|x| x.0),
+                None => None,
+            };
+        } else if matches!(func.kind, NodeKind::FieldAccess(_)) {
+            label = self.written(func);
+        }
+        let shape = of.and_then(|x| self.program().type_decl(x));
+        let shape = shape.map(|x| x.shape.clone());
+        let fields = variant.as_ref().is_some_and(|x| !x.fields.is_empty());
+        let record = fields || matches!(shape, Some(Shape::Struct { .. }));
+        let over = matches!(shape, Some(Shape::Distinct { .. } | Shape::Subtype { .. }));
+        let named = args.iter().any(|x| x.name().is_some());
+        if let (None, Some(whole)) = (&variant, of) {
+            let at = match (&shape, &func.kind) {
+                (Some(Shape::Struct { .. }), NodeKind::FieldAccess(_)) => starts_at(func),
+                _ => site,
+            };
+            if self.refuse_opaque(at, whole) {
+                self.arguments(args);
+                return Building::Refused;
+            }
+        }
+        if callee.ty.params.is_empty() {
+            let variant = variant.is_some();
+            return self.refuse_call(site, args, Refusal::OneValue { label, variant });
+        }
+        // Go looks at a struct-shaped variant's count first.
+        if named && !(record && variant.is_some()) {
+            for arg in args {
+                if let (Some(name), pos) = (arg.name(), arg.node.head.pos) {
+                    let name = self.intern(name);
+                    self.problem(pos, Problem::NoParameter { name });
+                }
+            }
+            for arg in args {
+                self.expr(argument(arg.node));
+            }
+            return Building::Refused;
+        }
+        if piped && args.len() > 1 && (record || over) {
+            let more = args.len() - 1;
+            return self.refuse_call(site, args, Refusal::Piped { label, more });
+        }
+        if record && (named || args.len() != 1) {
+            let refusal = match of.filter(|_| variant.is_none()) {
+                Some(of) => {
+                    let (whole, got) = (self.name_of(of), args.len());
+                    let at = args.get(1).map_or(func.head.pos, |x| starts_at(x.node));
+                    return self.refuse_call(at, args, Refusal::TakesRecord { whole, got });
+                }
+                None => Refusal::NoPositionalForm { label },
+            };
+            return self.refuse_call(site, args, refusal);
+        }
+        let Some(of) = of.filter(|_| over) else {
+            self.take_elements(callee, args.len());
+            return Building::Can;
+        };
+        let held = self.under_type(callee.ty.params[0]);
+        let over = self.over(of);
+        if let TypeKind::Tuple(items) = self.kind(held).clone() {
+            if items.len() >= 2 && args.len() != 1 {
+                if args.len() == items.len() {
+                    callee.names = vec![None; items.len()];
+                    callee.ty.params = items;
+                    return Building::Can;
+                }
+                let refusal = Refusal::Elements {
+                    whole: self.name_of(of),
+                    over,
+                    want: items.len(),
+                    got: args.len(),
+                };
+                let at = args.get(items.len()).map(|x| starts_at(x.node));
+                return self.refuse_call(at.unwrap_or(func.head.pos), args, refusal);
+            }
+        }
+        if args.len() != 1 {
+            let whole = variant.map(|_| self.name_of(of));
+            let got = args.len();
+            let refusal = Refusal::TakesOne {
+                label,
+                whole,
+                over,
+                got,
+            };
+            return self.refuse_call(site, args, refusal);
+        }
+        Building::Can
+    }
+
+    /// `Point(1, 2)`, for a variant that holds a tuple.
+    fn take_elements(&mut self, callee: &mut Callee<'a>, count: usize) {
+        let [only] = callee.ty.params[..] else {
+            return;
+        };
+        let only = self.base(only);
+        if let TypeKind::Tuple(items) = self.kind(only).clone() {
+            if items.len() >= 2 && count == items.len() {
+                callee.names = vec![None; items.len()];
+                callee.ty.params = items;
+            }
+        }
+    }
+
+    /// What `ty` is written as, past each type over another.
+    fn under_type(&mut self, ty: TypeId) -> TypeId {
+        let mut ty = self.base(ty);
+        while let Some(inner) = self.inner_of(ty) {
+            ty = self.base(inner);
+        }
+        ty
+    }
+
+    fn over(&mut self, decl: DeclId) -> Over {
+        let shape = self.program().type_decl(decl).map(|x| x.shape.clone());
+        let (subtype, types) = match shape {
+            Some(Shape::Subtype { parents, .. }) => (true, parents),
+            Some(Shape::Distinct { inner, .. }) => (false, inner.into_iter().collect()),
+            _ => (false, Vec::new()),
+        };
+        Over { subtype, types }
+    }
+
+    fn refuse_call(&mut self, at: Pos, args: &[Arg<'a>], refusal: Refusal) -> Building {
+        self.arguments(args);
+        self.problem(at, Problem::Refused(refusal));
+        Building::Refused
+    }
+
+    /// Checks the arguments of a call that takes none of them. As in Go,
+    /// one with a name is not looked at.
+    pub(super) fn arguments(&mut self, args: &[Arg<'a>]) {
+        for arg in args {
+            if arg.checked.is_none() && arg.name().is_none() {
+                self.expr(arg.node);
+            }
+        }
+    }
+
+    /// Reports a value of `whole` built where its declaration does not let
+    /// one be.
+    pub(super) fn refuse_opaque(&mut self, at: Pos, whole: DeclId) -> bool {
+        let Some((whole, home)) = self.opaque_outside(whole) else {
+            return false;
+        };
+        self.problem(at, Problem::Refused(Refusal::Opaque { whole, home }));
+        true
+    }
+
+    /// The name of `whole` and of its file, when it is an opaque type of
+    /// another file.
+    pub(super) fn opaque_outside(&mut self, whole: DeclId) -> Option<(Name, Box<str>)> {
+        let decl = &self.program().decls[whole];
+        let (opaque, home, name) = (decl.opaque, decl.file, decl.name);
+        if !opaque || home == self.file() {
+            return None;
+        }
+        let module = &self.declared.sources[home].module;
+        let home = module.rsplit('/').next().unwrap_or_default();
+        Some((name, format!("{home}.nomi").into()))
+    }
+
+    /// Reports `variant` built where its enum, or the type it embeds, does
+    /// not let one be.
+    pub(super) fn refuse_opaque_variant(&mut self, at: Pos, variant: DeclId) -> bool {
+        let owner = self.program().decls[variant].parent;
+        if owner.is_some_and(|x| self.refuse_opaque(at, x)) {
+            return true;
+        }
+        let embedded = self.variant(variant).and_then(|x| x.embedded);
+        let embedded = embedded.and_then(|x| self.named(x));
+        embedded.is_some_and(|x| self.refuse_opaque(at, x.0))
+    }
+
+    /// Holds the record `have`, given at `node`, to the fields of `param`: a
+    /// struct, or the record a variant is made of.
+    pub(super) fn take_record(
+        &mut self,
+        opening: &mut Opening,
+        callee: &Callee<'a>,
+        node: &'a Node,
+        param: TypeId,
+        have: TypeId,
+        constructor: &str,
+    ) -> bool {
+        let have = self.resolved(have);
+        let TypeKind::Record(given) = self.kind(have).clone() else {
+            return false;
+        };
+        let Some(mut fields) = self.fields_of(param) else {
+            return false;
+        };
+        let at = starts_at(node);
+        let mut shown: Box<str> = constructor.into();
+        let whole = self.base(param);
+        if let Some((decl, _)) = self.named(whole) {
+            let whole = self.name_of(decl);
+            let rule = self.program().type_decl(decl).and_then(|x| x.shape.rule());
+            if rule.is_some() {
+                let label = shown;
+                self.problem(at, Problem::Refused(Refusal::RuledRecord { label, whole }));
+                return true;
+            }
+            shown = self.text(whole).into();
+        } else if let Some(variant) = callee.decl.and_then(|x| self.variant(x)) {
+            for field in &mut fields {
+                let declared = variant.fields.iter().find(|x| x.name == field.name);
+                field.has_default = declared.is_some_and(|x| x.has_default);
+            }
+        }
+        for &(name, ty) in given.iter() {
+            let owner = shown.clone();
+            let Some(field) = fields.iter().find(|x| x.name == name).copied() else {
+                self.problem(at, Problem::NoLiteralField { owner, name });
+                continue;
+            };
+            if !self.meet(opening, field.ty, ty, node) {
+                let want = self.asked(opening, field.ty);
+                self.mismatch(Misfit::Field { name, owner }, at, want, ty);
+            }
+        }
+        let given: Vec<Name> = given.iter().map(|x| x.0).collect();
+        self.missing_fields(at, &fields, &given, &shown);
+        true
+    }
+
+    /// Reports each field with no default that is not `given`.
+    pub(super) fn missing_fields(
+        &mut self,
+        at: Pos,
+        fields: &[FieldType],
+        given: &[Name],
+        owner: &str,
+    ) {
+        for field in fields {
+            if !given.contains(&field.name) && !field.has_default {
+                let (name, owner) = (field.name, owner.into());
+                self.problem(at, Problem::MissingField { name, owner });
+            }
+        }
+    }
+
+    /// The names of the fields a literal writes.
+    pub(super) fn written_fields(&mut self, x: &StructLit) -> Vec<Name> {
+        x.fields.iter().map(|x| self.intern(&x.name)).collect()
+    }
+
+    /// Whether `ty` is a type that was refused, of which nothing can be said.
+    pub(super) fn is_refused(&mut self, ty: TypeId) -> bool {
+        let ty = self.base(ty);
+        match *self.kind(ty) {
+            TypeKind::Unknown => true,
+            TypeKind::Named(decl, _) => {
+                let of = self.program().type_decl(decl);
+                of.is_none_or(|x| matches!(x.shape, Shape::Unknown))
+            }
+            _ => false,
+        }
+    }
+
+    /// `ty`, unless it is of a declaration that was refused.
+    pub(super) fn if_known(&self, ty: TypeId) -> Ty {
+        (*self.kind(ty) != TypeKind::Unknown).then_some(ty)
+    }
+}

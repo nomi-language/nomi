@@ -68,6 +68,69 @@ impl Program {
         out
     }
 
+    /// The type whose values those of `a` and `b` both are, when they differ
+    /// only in subtypes and in what is not known yet.
+    pub(crate) fn join_subtypes(&mut self, a: TypeId, b: TypeId) -> Option<TypeId> {
+        if a == b {
+            return Some(a);
+        }
+        let open = |program: &Program, ty| matches!(program.types.kind(ty), TypeKind::Var(_));
+        match (open(self, a), open(self, b)) {
+            (true, true) => return Some(a),
+            (true, false) => return (!self.types.has_vars(b)).then_some(b),
+            (false, true) => return (!self.types.has_vars(a)).then_some(a),
+            (false, false) => {}
+        }
+        if self.is_subtype(a) || self.is_subtype(b) {
+            let mut of_a = vec![a];
+            of_a.extend(self.ancestors(a));
+            let mut of_b = vec![b];
+            of_b.extend(self.ancestors(b));
+            return of_a.into_iter().find_map(|x| {
+                let shared = |y: &TypeId| match x == *y {
+                    true => Some(x),
+                    false if self.is_subtype(x) || self.is_subtype(*y) => None,
+                    false => self.join_subtypes(x, *y),
+                };
+                of_b.iter().find_map(shared)
+            });
+        }
+        let all = |program: &mut Program, xs: &[TypeId], ys: &[TypeId]| {
+            let pairs = xs.iter().zip(ys);
+            let joined: Option<Box<[TypeId]>> =
+                pairs.map(|(&x, &y)| program.join_subtypes(x, y)).collect();
+            joined.filter(|_| xs.len() == ys.len())
+        };
+        let joined = match (self.types.kind(a).clone(), self.types.kind(b).clone()) {
+            (TypeKind::Named(x, xs), TypeKind::Named(y, ys)) if x == y => {
+                let rule = self.type_decl(x).and_then(|x| x.shape.rule());
+                if rule.is_some() {
+                    return None;
+                }
+                TypeKind::Named(x, all(self, &xs, &ys)?)
+            }
+            (TypeKind::Tuple(xs), TypeKind::Tuple(ys)) => TypeKind::Tuple(all(self, &xs, &ys)?),
+            (TypeKind::Record(xs), TypeKind::Record(ys)) if xs.len() == ys.len() => {
+                let mut fields = Vec::new();
+                for ((name, x), (other, y)) in xs.iter().zip(&ys) {
+                    if name != other {
+                        return None;
+                    }
+                    fields.push((*name, self.join_subtypes(*x, *y)?));
+                }
+                TypeKind::Record(fields.into())
+            }
+            (TypeKind::Func(x), TypeKind::Func(y))
+                if x.params == y.params && x.defaults == y.defaults =>
+            {
+                let ret = self.join_subtypes(x.ret, y.ret)?;
+                TypeKind::Func(crate::types::FuncType { ret, ..x })
+            }
+            _ => return None,
+        };
+        Some(self.types.intern(joined))
+    }
+
     /// Whether every value of the subtype `have` is a `want`.
     pub fn subtype_widens(&mut self, have: TypeId, want: TypeId) -> bool {
         self.widens(have, want, &mut Vec::new())
