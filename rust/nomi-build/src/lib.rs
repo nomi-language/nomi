@@ -20,8 +20,8 @@
 //!   default, a `once`, a test. `reached` gives the function an interface's
 //!   method is for one type. `shown` gives the same where the language makes
 //!   the call: a hole of a string, a sort. `site` gives the checks of subtype
-//!   literals. `made_with`, `beside`, `implements` and `implementors` say
-//!   which functions come with an impl.
+//!   literals. `implements` and `implementors` say which functions come with
+//!   an impl.
 //!
 //! The tree ([`body`]) keeps the shape of the text, since a debugger and a
 //! failed assertion show it. What the text leaves out is written in it: the

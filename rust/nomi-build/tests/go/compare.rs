@@ -244,7 +244,7 @@ impl Export {
                 continue;
             }
             let made = builder.function(&item).map(|f| match kept {
-                true => text::functions(&builder.pool.image, f, &name),
+                true => named_as_exported(text::functions(&builder.pool.image, f, &name)),
                 false => Vec::new(),
             });
             for next in builder.take_reached() {
@@ -287,6 +287,15 @@ impl Export {
         out.rowless = rows.into_iter().collect();
         lost(wanted, "not reached", out);
     }
+}
+
+/// The texts of functions, with the names files have in the export: an image
+/// that runs has the repository's place before them.
+fn named_as_exported(mut made: Vec<(String, String)>) -> Vec<(String, String)> {
+    for (_, text) in &mut made {
+        *text = text.replacen(" in <root>/", " in ", 1);
+    }
+    made
 }
 
 /// The most functions the export leaves out that are lowered for one program.

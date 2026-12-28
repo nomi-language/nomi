@@ -160,6 +160,8 @@ pub struct Builder<'c> {
     /// The functions the ones lowered so far call, each once.
     reached: Vec<Item>,
     known: HashMap<Item, SymbolId>,
+    /// The symbols of those with a linkage name.
+    linked: HashSet<SymbolId>,
     /// Declared types met whose functions are still to reach.
     pub(crate) instances: Vec<Ty>,
     /// Each type of which a value stands where one of an interface does, and
@@ -193,6 +195,7 @@ impl<'c> Builder<'c> {
             vals: HashMap::new(),
             reached: Vec::new(),
             known: HashMap::new(),
+            linked: HashSet::new(),
             instances: Vec::new(),
             held: HashSet::new(),
             holds: Vec::new(),

@@ -8,20 +8,27 @@ use crate::body::{self, *};
 use crate::input::{gap, FnDecl, FnId, Home, Point, Reached, Result, Str, Ty, Type, TypeDecl};
 use crate::names;
 
-/// The types whose host functions are known by the type alone.
-/// The functions of String the host knows without their module.
-const CASES: &[&str] = &[
-    "camel_case",
-    "capitalize",
-    "capitalize_in",
-    "fold_case",
-    "kebab_case",
-    "lowercase_in",
-    "pascal_case",
-    "snake_case",
-    "uppercase_in",
+/// The functions of the other types the host knows without their module.
+const BARE_FUNCTIONS: &[(&str, &[&str])] = &[
+    (
+        "String",
+        &[
+            "camel_case",
+            "capitalize",
+            "capitalize_in",
+            "fold_case",
+            "kebab_case",
+            "lowercase_in",
+            "pascal_case",
+            "snake_case",
+            "uppercase_in",
+        ],
+    ),
+    ("Slot", &["run"]),
+    ("ConcurrentScope", &["start_serving?"]),
 ];
 
+/// The types whose host functions are known by the type alone.
 const BARE: &[&str] = &[
     "Option",
     "Result",
@@ -166,8 +173,9 @@ impl Builder<'_> {
             _ => return format!("{module}.{}", decl.name),
         };
         let bare = BARE.contains(&owner.as_str())
-            || owner == "String" && CASES.contains(&&*decl.name)
-            || owner == "Slot" && &*decl.name == "run";
+            || BARE_FUNCTIONS
+                .iter()
+                .any(|(of, names)| *of == owner && names.contains(&&*decl.name));
         match bare {
             true => format!("{owner}.{}", decl.name),
             false => format!("{module}.{owner}.{}", decl.name),
@@ -552,7 +560,8 @@ impl Builder<'_> {
     }
 
     /// The table of the machine's own a row belongs in as well, for a value
-    /// inside another.
+    /// inside another. What stands in for a type's own function asks the
+    /// machine, so only one that shows a value has such a row.
     pub fn rendered(&self, item: &Item) -> Option<usize> {
         let func = match item {
             Item::Function(of) | Item::Held(of) => self.tables.func(of.func),
@@ -564,7 +573,8 @@ impl Builder<'_> {
             _ => return None,
         };
         let is = |(of, name): &(&str, &str)| **of == *interface && **name == *func.name;
-        super::item::ANSWERED.iter().position(is)
+        let table = super::item::ANSWERED.iter().position(is);
+        table.filter(|&n| n == 0 || !matches!(item, Item::Held(_)))
     }
 
     /// Reaches what each impl of an interface has for its function, whose own

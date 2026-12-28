@@ -482,14 +482,6 @@ pub trait Checker {
     /// where the interface's own parameters stand for `args`.
     fn reached(&self, method: FnId, args: &[(Str, Ty)], ty: Ty) -> Result<Reached>;
 
-    /// The functions made with the instance `ty` of a generic type, whether
-    /// or not a call names them: those of its own body and of each impl of an
-    /// interface with no parameters, but for one with parameters of its own.
-    fn made_with(&self, ty: Ty) -> Result<Vec<Instance>>;
-
-    /// The functions of the impl that holds `of`, which are made with it.
-    fn beside(&self, of: &Instance) -> Result<Vec<Instance>>;
-
     /// The interface's function that one of this name in the impl is for.
     fn implements(&self, id: ImplId, name: &str) -> Result<Option<FnId>>;
 

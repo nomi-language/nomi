@@ -10,7 +10,8 @@
 //!
 //! `NOMI_BUILD_SHOW` names a directory for what each of the others did, with
 //! what the builder left out of its image. `NOMI_BUILD_ONLY` keeps the
-//! records whose id holds it, and leaves the images that were made there.
+//! records whose id holds it, and leaves the images that were made there, each with its
+//! text.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write;
@@ -171,6 +172,10 @@ fn remake(
             Some(dir) => export.read(&export.dir.join(dir), |p| {
                 let world = World::new(p, export.std).map_err(|Gap(why)| why)?;
                 let made = program::image(&world).map_err(|Gap(why)| why)?;
+                if !only.is_empty() {
+                    let text = nomi_build::text::image(&made.image);
+                    std::fs::write(to.join(format!("{file}.txt")), text).map_err(|e| e.to_string())?;
+                }
                 Ok::<_, String>((written(export, &made, &own)?, made.gaps))
             })?,
             None => None,

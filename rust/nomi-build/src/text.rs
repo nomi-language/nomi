@@ -164,8 +164,28 @@ pub fn functions(image: &Image, func: FuncId, name: &str) -> Vec<(String, String
     out
 }
 
-/// `sym`'s linkage name, or its own when it has none.
-/// `dispatch method=@"main.Named.name" type="main.P" func=@"…"`
+/// Every function of `image`, in the module that holds it, with the module's
+/// rows.
+pub fn image(image: &Image) -> String {
+    let mut out = String::new();
+    for module in &image.modules {
+        let _ = writeln!(out, "module {}", quote(&text(image, module.name)));
+        for row in &module.impls {
+            let _ = writeln!(out, "  {}", dispatch(image, row));
+        }
+        let mut funcs = module.funcs.to_vec();
+        funcs.extend(module.cells.iter().filter_map(|c| c.initializer));
+        funcs.extend(module.tests.iter().map(|t| t.func));
+        for func in funcs {
+            let name = quote(&text(image, image[func].name));
+            functions(image, func, &name)
+                .iter()
+                .for_each(|(_, text)| out.push_str(text));
+        }
+    }
+    out
+}
+
 /// The rows of a type an interface's function is found by: the one a call
 /// asks, and the one of the machine's own table `answers` it is in as well.
 pub fn rows(image: &Image, row: &Impl, answers: Option<usize>) -> Vec<String> {
@@ -184,6 +204,7 @@ pub fn rows(image: &Image, row: &Impl, answers: Option<usize>) -> Vec<String> {
 /// numbers them.
 const TABLES: [&str; 4] = ["display", "row_debug", "equates", "hashes"];
 
+/// `dispatch method=@"main.Named.name" type="main.P" func=@"…"`
 fn dispatch(image: &Image, row: &Impl) -> String {
     format!(
         "dispatch method={} type={} func={}",
@@ -193,6 +214,7 @@ fn dispatch(image: &Image, row: &Impl) -> String {
     )
 }
 
+/// `sym`'s linkage name, or its own when it has none.
 fn symbol(image: &Image, sym: Option<SymbolId>) -> String {
     let Some(sym) = sym else {
         return "_".into();
