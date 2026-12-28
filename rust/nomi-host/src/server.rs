@@ -1291,6 +1291,34 @@ mod tests {
         assert_eq!(bodies[2], "/b");
     }
 
+    /// As Go's `http.body` and `http.NoBody`: a body that was read to its end
+    /// is closed like any other, and one that never was has nothing to close.
+    #[test]
+    fn a_body_is_closed_once_its_request_is_answered() {
+        let mut caller = Caller::default();
+        let (server, at) = serves(&mut caller, 0);
+        let mut client = TcpStream::connect(at).unwrap();
+        let end = shown(&Tried::<_, &str>(Ok("")).answer());
+        for (request, body, then) in [
+            ("GET / HTTP/1.1\r\nHost: x\r\n\r\n", "", &*end),
+            (
+                "POST / HTTP/1.1\r\nHost: x\r\nContent-Length: 2\r\n\r\nhi",
+                "hi",
+                "Err(Closed())",
+            ),
+        ] {
+            client.write_all(request.as_bytes()).unwrap();
+            let request = next(&mut caller, &server);
+            let reader = [caller.call("http/host.in_body", std::slice::from_ref(&request))];
+            let read =
+                |caller: &mut Caller| shown(&caller.call("io.Reader.read_all_text", &reader));
+            let all = shown(&Tried::<_, &str>(Ok(body)).answer());
+            assert_eq!([read(&mut caller), read(&mut caller)], [all, end.clone()]);
+            respond(&mut caller, &request, "");
+            assert_eq!([read(&mut caller), read(&mut caller)], [then, then]);
+        }
+    }
+
     #[test]
     fn a_client_that_leaves_stops_the_call_for_its_request() {
         let mut caller = Caller::default();

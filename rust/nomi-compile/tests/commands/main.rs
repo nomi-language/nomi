@@ -1,0 +1,216 @@
+//! `nomi-rs` against the Go `nomi`: each command line of `invocations.txt`, run
+//! by both, must print the same to standard output and standard error, exit
+//! with the same status and leave the same files behind.
+//!
+//! `NOMI_GO` names a built Go `nomi`, and without it the test checks nothing.
+//! `NOMI_ENGINE_BIN` names the engine's binary, which both attach a program
+//! to. `NOMI_BUILD_ONLY` keeps the lines that hold it and prints both sides of
+//! each that differs.
+//!
+//! `differ.txt` lists the lines that do not agree, each with the reason. The
+//! test fails when a line that is not there differs, and when one that is
+//! there agrees.
+//!
+//! A line of `invocations.txt` is a command's words. They run in a directory
+//! with the files of [`programs::FILES`], new for each line. `in <dir>:` before
+//! them runs them in that directory of it, and `repository:` at the root of
+//! this repository, where a command must write nothing. `NAME=value` sets a
+//! variable, `< text` is the standard input, `&&` comes before another command
+//! that runs whatever the one before it did, and `$ file` in the place of a
+//! command runs an executable that one of them wrote.
+
+mod programs;
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write as _;
+use std::io::Write as _;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Mutex;
+
+/// One side of the comparison.
+struct Side {
+    nomi: PathBuf,
+    /// What only this side is told.
+    env: &'static [(&'static str, &'static str)],
+}
+
+/// The Go command runs every test, as `nomi-rs` does, and attaches a program
+/// to the same engine.
+const GO: &[(&str, &str)] = &[("NOMI_ARTIFACT_CACHE", "off")];
+
+#[test]
+fn commands_do_the_same() -> Result<(), String> {
+    let Some(go) = std::env::var_os("NOMI_GO") else {
+        return Ok(());
+    };
+    let sides = [
+        Side {
+            nomi: go.into(),
+            env: GO,
+        },
+        Side {
+            nomi: env!("CARGO_BIN_EXE_nomi-rs").into(),
+            env: &[],
+        },
+    ];
+    let only = std::env::var("NOMI_BUILD_ONLY").unwrap_or_default();
+    let tests = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/commands");
+    let lines = lines(&tests.join("invocations.txt"))?;
+    let lines: Vec<&String> = lines.iter().filter(|x| x.contains(&only)).collect();
+    let next = AtomicUsize::new(0);
+    let differing = Mutex::new(BTreeMap::new());
+    let work = || loop {
+        let i = next.fetch_add(1, Ordering::Relaxed);
+        let Some(line) = lines.get(i) else { return };
+        let did = sides.each_ref().map(|side| run(side, line, i));
+        if did[0] != did[1] {
+            let mut all = differing.lock().unwrap_or_else(|x| x.into_inner());
+            all.insert(line.to_string(), did);
+        }
+    };
+    std::thread::scope(|s| {
+        for _ in 0..4 {
+            s.spawn(work);
+        }
+    });
+    let differing = differing.into_inner().unwrap_or_else(|x| x.into_inner());
+    println!("{} of {} agree", lines.len() - differing.len(), lines.len());
+    let show = |line: &str| {
+        let [go, rust] = &differing[line];
+        println!("==== {line}\n---- Go\n{go}\n---- Rust\n{rust}");
+    };
+    if !only.is_empty() {
+        differing.keys().for_each(|x| show(x));
+        return Ok(());
+    }
+    let listed = self::lines(&tests.join("differ.txt"))?;
+    let mut known = BTreeSet::new();
+    let mut wrong = String::new();
+    for entry in &listed {
+        let (line, why) = entry.split_once(" :: ").unwrap_or((entry, ""));
+        known.insert(line);
+        if why.is_empty() {
+            let _ = writeln!(wrong, "no reason: {line}");
+        }
+        if !differing.contains_key(line) {
+            let _ = writeln!(wrong, "listed, and agrees or is not run: {line}");
+        }
+    }
+    for line in differing.keys().filter(|x| !known.contains(&***x)) {
+        show(line);
+        let _ = writeln!(wrong, "differs: {line}");
+    }
+    match wrong.is_empty() {
+        true => Ok(()),
+        false => Err(format!("differ.txt is not what comes out now:\n{wrong}")),
+    }
+}
+
+fn lines(path: &Path) -> Result<Vec<String>, String> {
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let lines = text.lines().map(str::trim);
+    let lines = lines.filter(|x| !x.is_empty() && !x.starts_with('#'));
+    Ok(lines.map(String::from).collect())
+}
+
+/// What `side` does with the words of `line`, the `i`th: all it prints, its
+/// statuses, and the files it leaves.
+fn run(side: &Side, line: &str, i: usize) -> String {
+    match said(side, line, i) {
+        Ok(said) => said,
+        Err(why) => format!("the test could not run it: {why}"),
+    }
+}
+
+fn said(side: &Side, line: &str, i: usize) -> std::io::Result<String> {
+    let root = std::env::temp_dir().canonicalize()?;
+    // Both sides have the same directory, since what they print names it.
+    let made = root.join(format!("nomi-commands-{}-{i}", std::process::id()));
+    let (dir, words) = match line.split_once(": ") {
+        Some(("repository", words)) => (
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../..")
+                .canonicalize()?,
+            words,
+        ),
+        Some((within, words)) if within.starts_with("in ") => {
+            (made.join(within[3..].trim()), words)
+        }
+        _ => (made.clone(), line),
+    };
+    for (path, text) in programs::FILES {
+        let path = made.join(path);
+        std::fs::create_dir_all(path.parent().unwrap_or(&made))?;
+        std::fs::write(path, text)?;
+    }
+    let mut out = String::new();
+    for command in words.split(" && ") {
+        let (command, input) = command.split_once(" < ").unwrap_or((command, ""));
+        let mut words = command.split_whitespace().peekable();
+        let mut env: Vec<(&str, &str)> = side.env.to_vec();
+        while let Some(set) = words.peek().and_then(|x| x.split_once('=')) {
+            if !set.0.chars().all(|c| c.is_ascii_uppercase() || c == '_') {
+                break;
+            }
+            env.push(set);
+            words.next();
+        }
+        let words: Vec<&str> = words.collect();
+        let program = match words[..] {
+            ["$", file, ..] => dir.join(file),
+            _ => side.nomi.clone(),
+        };
+        if words.first() == Some(&"build") {
+            env.push(("NOMI_ENGINE", "rust"));
+        }
+        let args = if words.first() == Some(&"$") { 2 } else { 0 };
+        let mut child = Command::new(program)
+            .args(&words[args..])
+            .current_dir(&dir)
+            .envs(env)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()?;
+        // A command that reads no input may be over before this.
+        if let Some(mut to) = child.stdin.take() {
+            let _ = to.write_all(input.replace("\\n", "\n").as_bytes());
+        }
+        let ended = child.wait_with_output()?;
+        let _ = writeln!(
+            out,
+            "{}\n(stderr)\n{}\n(status {:?})",
+            String::from_utf8_lossy(&ended.stdout),
+            String::from_utf8_lossy(&ended.stderr),
+            ended.status.code()
+        );
+    }
+    left(&made, &made, &mut out)?;
+    std::fs::remove_dir_all(&made)?;
+    Ok(out)
+}
+
+/// Writes the name of each file below `dir` that was not there or has changed,
+/// and its text when it has any.
+fn left(made: &Path, dir: &Path, out: &mut String) -> std::io::Result<()> {
+    let mut entries = std::fs::read_dir(dir)?.collect::<std::io::Result<Vec<_>>>()?;
+    entries.sort_by_key(|x| x.file_name());
+    for entry in entries {
+        let path = entry.path();
+        if entry.file_type()?.is_dir() {
+            left(made, &path, out)?;
+            continue;
+        }
+        let name = path.strip_prefix(made).unwrap_or(&path).display();
+        let held = std::fs::read(&path)?;
+        let mut had = programs::FILES.iter();
+        if had.any(|x| made.join(x.0) == path && x.1.as_bytes() == held) {
+            continue;
+        }
+        let text = String::from_utf8(held).unwrap_or_else(|_| "(not text)".into());
+        let _ = writeln!(out, "(left {name})\n{text}");
+    }
+    Ok(())
+}

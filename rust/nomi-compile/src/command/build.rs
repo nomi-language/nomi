@@ -1,0 +1,368 @@
+//! `nomi build`: writes a program as an executable, which is the engine's with
+//! the program's image after it (cmd/nomi/build.go).
+
+use std::fs::File;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+
+use nomi_check::arena::FileId;
+use nomi_syntax::ast::{Dbg, Ident, Todo};
+use nomi_syntax::shape::{cast, walk, Field};
+use nomi_text::quote::quote;
+use nomi_vm::attached_trailer;
+
+use super::files::{self, shown};
+use super::program::{self, Checked};
+use super::{is_flag, refused, say, unknown_flag, Ended, Standard, Words};
+
+pub const USAGE: &str = "usage: nomi build [file|dir] [-o <out>] [--target <os>/<arch> | --web [--static <dir>] | --no-vm] [--allow-unsupported <class>]
+
+With no file or directory, it builds the package the current directory is
+in: the one entry point its nomi.toml lists.";
+
+/// What `--allow-unsupported` names. The machine that runs the build lacks
+/// none of them.
+const CLASSES: [&str; 5] = ["files", "processes", "network", "connect", "listen"];
+
+/// Names the binary of the engine.
+const ENGINE: &str = "NOMI_ENGINE_BIN";
+
+struct Options {
+    path: String,
+    out: Option<String>,
+    /// Whether only the image is written, which is what a check of the
+    /// compiler reads. The Go command has no such flag.
+    is_image: bool,
+}
+
+fn options(args: &[String]) -> Result<Options, String> {
+    let (mut path, mut out, mut target) = (None, None, None);
+    let (mut web, mut no_vm, mut is_static, mut is_image) = (false, false, false, false);
+    let mut all_calls = false;
+    let mut words = Words::of(args);
+    while let Some(word) = words.next() {
+        let needs = || format!("nomi build: {word} needs a value\n{USAGE}");
+        match word {
+            // Nothing is ever fetched here.
+            "--offline" => continue,
+            "--all-calls" => all_calls = true,
+            "--web" => web = true,
+            "--no-vm" => no_vm = true,
+            "--image" => is_image = true,
+            "--target" => target = Some(target_of(words.next().ok_or_else(needs)?)?),
+            _ => {
+                if let Some(to) = words.value(word, "-o") {
+                    out = Some(to.ok_or_else(needs)?.to_string());
+                } else if let Some(class) = words.value(word, "--allow-unsupported") {
+                    let class = class.ok_or_else(needs)?;
+                    if !CLASSES.contains(&class) {
+                        let (all, class) = (CLASSES.join(", "), quote(class.as_bytes()));
+                        return Err(format!("nomi build: --allow-unsupported takes an effect class ({all}); got {class}"));
+                    }
+                } else if let Some(dir) = words.value(word, "--static") {
+                    if dir.ok_or_else(needs)?.is_empty() {
+                        return Err(format!("nomi build: --static takes a folder\n{USAGE}"));
+                    }
+                    is_static = true;
+                } else if is_flag(word) {
+                    return Err(unknown_flag("nomi build", word, USAGE));
+                } else if path.is_some() {
+                    let word = quote(word.as_bytes());
+                    return Err(format!("nomi build: unexpected argument {word}\n{USAGE}"));
+                } else {
+                    path = Some(word.to_string());
+                }
+            }
+        }
+    }
+    let host = host();
+    let wrong = match (no_vm, web, is_static, &target) {
+        (true, true, ..) | (true, _, true, _) => {
+            format!("nomi build: --no-vm and --web are different outputs; pick one\n{USAGE}")
+        }
+        (true, .., Some(_)) => format!("nomi build --no-vm: a compiled program runs on every target's nomi-vm, so it takes no --target\n{USAGE}"),
+        (true, ..) => refused("nomi build", "--no-vm"),
+        (_, false, true, _) => format!("nomi build: --static needs --web\n{USAGE}"),
+        (_, true, _, Some(x)) if x != "js/wasm" => {
+            format!("nomi build: --web builds for js/wasm, so it cannot take --target {x}")
+        }
+        (_, true, ..) => refused("nomi build", "--web"),
+        (.., Some(x)) if *x != host => refused("nomi build", &format!("--target {x}")),
+        _ if all_calls => refused("nomi build", "--all-calls"),
+        _ => {
+            return Ok(Options {
+                path: path.unwrap_or_else(files::here),
+                out,
+                is_image,
+            })
+        }
+    };
+    Err(wrong)
+}
+
+fn target_of(text: &str) -> Result<String, String> {
+    let named = text.split_once('/');
+    match named.filter(|(os, arch)| !os.is_empty() && !arch.is_empty()) {
+        Some(_) => Ok(text.to_string()),
+        None => {
+            let text = quote(text.as_bytes());
+            Err(format!(
+                "nomi build: --target takes <os>/<arch>, such as linux/amd64; got {text}"
+            ))
+        }
+    }
+}
+
+/// This machine, in Go's names.
+fn host() -> String {
+    let os = match std::env::consts::OS {
+        "macos" => "darwin",
+        os => os,
+    };
+    let arch = match std::env::consts::ARCH {
+        "x86_64" => "amd64",
+        "aarch64" => "arm64",
+        "x86" => "386",
+        arch => arch,
+    };
+    format!("{os}/{arch}")
+}
+
+pub fn build(args: &[String]) -> Ended {
+    let Options {
+        path,
+        out,
+        is_image,
+    } = options(args)?;
+    let out = PathBuf::from(out.unwrap_or_else(|| match is_image {
+        true => format!("{}.image", name_of(&path)),
+        false => format!("{}{}", name_of(&path), std::env::consts::EXE_SUFFIX),
+    }));
+    let entry = files::program("build", USAGE, &path)?;
+    if out.is_dir() {
+        let out = out.display();
+        return Err(format!("nomi build: {out} is a directory, so the program cannot be written there; name the file to write with -o"));
+    }
+    let failed = |why: program::Unmade| {
+        say(Standard::Error, why.text());
+        Ok(why.status())
+    };
+    let loaded = match program::read(&entry) {
+        Ok(loaded) => loaded,
+        Err(why) => return failed(why),
+    };
+    // An executable names no directory of the machine it was built on.
+    let root = loaded.root.clone();
+    let name = |path: &Path| match path.strip_prefix(&root) {
+        Ok(below) => below.display().to_string(),
+        Err(_) => {
+            let name = path.file_name().unwrap_or_default();
+            name.to_string_lossy().into_owned()
+        }
+    };
+    let checked = match program::checked(loaded, &name) {
+        Ok(checked) => checked,
+        Err(why) => return failed(why),
+    };
+    let main = checked.loaded.require_main("build");
+    main.and_then(|()| no_leftovers(&checked))
+        .map_err(|why| format!("nomi build: {why}"))?;
+    let image = match checked.image() {
+        Ok(image) => image,
+        Err(why) => return failed(why),
+    };
+    let of_compiler = |x: &[u8]| x.starts_with(b"compiler/host.");
+    if !is_image && image.image.strings.iter().any(|x| of_compiler(x)) {
+        return Err(refused("nomi build", "a program that uses std::compiler"));
+    }
+    let image = image.bytes().map_err(|why| format!("nomi build: {why}"))?;
+    let engine = match is_image {
+        true => Vec::new(),
+        false => {
+            let engine = engine().map_err(|why| format!("nomi build: {why}"))?;
+            let read = std::fs::read(&engine);
+            read.map_err(|e| format!("nomi build: {}", files::refusal("open", &engine, &e)))?
+        }
+    };
+    let trailer = match is_image {
+        true => Vec::new(),
+        false => attached_trailer(engine.len() as u64, image.len() as u64),
+    };
+    let wrote = write_whole(&out, &[&engine, &image, &trailer], !is_image);
+    wrote.map_err(|e| format!("nomi build: {}", files::refusal("open", &out, &e)))?;
+    Ok(0)
+}
+
+/// What a program's executable is called: as its file without `.nomi`, or as
+/// its package's directory.
+fn name_of(path: &str) -> String {
+    let whole = files::whole(Path::new(path));
+    let name = whole.file_name().unwrap_or_default().to_string_lossy();
+    match whole.is_dir() {
+        true => name.into_owned(),
+        false => name.strip_suffix(".nomi").unwrap_or(&name).to_string(),
+    }
+}
+
+/// Writes `parts` as the file `out`, through one beside it, so that a build
+/// that fails leaves nothing and an older file is replaced whole.
+fn write_whole(out: &Path, parts: &[&[u8]], runs: bool) -> std::io::Result<()> {
+    let out = files::whole(out);
+    let name = out.file_name().unwrap_or_default().to_string_lossy();
+    let beside = out.with_file_name(format!(".{name}.{}.tmp", std::process::id()));
+    let write = || {
+        let mut file = File::create(&beside)?;
+        parts.iter().try_for_each(|x| file.write_all(x))?;
+        #[cfg(unix)]
+        if runs {
+            use std::os::unix::fs::PermissionsExt;
+            file.set_permissions(std::fs::Permissions::from_mode(0o755))?;
+        }
+        drop(file);
+        std::fs::rename(&beside, &out)
+    };
+    let _ = runs;
+    write().inspect_err(|_| {
+        let _ = std::fs::remove_file(&beside);
+    })
+}
+
+/// The engine's binary: the one that [`ENGINE`] names, else the one beside
+/// this executable, else the one on PATH (internal/rustengine).
+fn engine() -> Result<PathBuf, String> {
+    let name = format!("nomi-engine{}", std::env::consts::EXE_SUFFIX);
+    if let Some(named) = std::env::var_os(ENGINE).filter(|x| !x.is_empty()) {
+        let named = PathBuf::from(named);
+        return on_path(&named).ok_or_else(|| {
+            let why = match named.components().count() {
+                1 => "executable file not found in $PATH",
+                _ if named.exists() => "permission denied",
+                _ => "no such file or directory",
+            };
+            format!("{ENGINE}={}: {why}", named.display())
+        });
+    }
+    let own = std::env::current_exe().ok();
+    let beside = own.map(|x| x.with_file_name(&name)).filter(|x| runs(x));
+    beside
+        .or_else(|| on_path(Path::new(&name)))
+        .ok_or_else(|| format!("no {name} beside nomi-rs or on PATH; {ENGINE} can name it"))
+}
+
+/// The executable that a shell runs for `name`.
+fn on_path(name: &Path) -> Option<PathBuf> {
+    if name.components().count() != 1 {
+        return Some(name.to_path_buf()).filter(|x| runs(x));
+    }
+    let path = std::env::var_os("PATH")?;
+    let mut all = std::env::split_paths(&path).map(|x| x.join(name));
+    all.find(|x| runs(x))
+}
+
+fn runs(path: &Path) -> bool {
+    #[cfg(unix)]
+    let may = |x: std::fs::Metadata| {
+        use std::os::unix::fs::PermissionsExt;
+        x.is_file() && x.permissions().mode() & 0o111 != 0
+    };
+    #[cfg(not(unix))]
+    let may = |x: std::fs::Metadata| x.is_file();
+    path.metadata().is_ok_and(may)
+}
+
+/// How much of what a `dbg` shows the refusal has.
+const SHOWN: usize = 40;
+
+/// The error of a program with a `todo` or a `dbg` in any of its files. An
+/// executable is a release, and neither is for one.
+fn no_leftovers(checked: &Checked) -> Result<(), String> {
+    let (sources, program) = (&checked.loaded.sources, &checked.program);
+    let (mut todos, mut dbgs, mut out) = (0, 0, String::new());
+    let mut files: Vec<(&FileId, &PathBuf)> = checked.loaded.paths.iter().collect();
+    files.sort_by_key(|x| (Some(*x.0) != sources.entry, x.1));
+    for (&file, path) in files {
+        let mut found = Vec::new();
+        for node in &sources[file].tree {
+            walk(node.view(), &mut |head, shape| {
+                let pos = head.map(|x| x.pos).unwrap_or_default();
+                if let Some(x) = cast::<Todo>(shape) {
+                    let reason = x.reason.as_deref().map(|x| &*x.kind.value);
+                    let reason = reason.filter(|x| !x.is_empty());
+                    found.push((
+                        pos,
+                        true,
+                        match reason {
+                            Some(reason) => format!("todo {}", quote(reason.as_bytes())),
+                            None => "todo".to_string(),
+                        },
+                    ));
+                } else if let Some(x) = cast::<Dbg>(shape) {
+                    let shown = x
+                        .expr
+                        .as_deref()
+                        .map(|x| one_line(&nomi_format::render_node(x)));
+                    found.push((
+                        pos,
+                        false,
+                        match shown {
+                            Some(shown) if !shown.is_empty() => format!("dbg {shown}"),
+                            _ => "|> dbg".to_string(),
+                        },
+                    ));
+                } else if cast::<Ident>(shape).is_some_and(|x| &*x.name == "todo")
+                    && !program.uses.contains_key(&(file, pos))
+                {
+                    found.push((pos, true, "todo".to_string()));
+                }
+                true
+            });
+        }
+        found.sort_by_key(|x| (x.0.line, x.0.col));
+        for (pos, is_todo, text) in found {
+            match is_todo {
+                true => todos += 1,
+                false => dbgs += 1,
+            }
+            out += &format!("\n  {}:{}:{} {text}", shown(path), pos.line, pos.col);
+        }
+    }
+    if out.is_empty() {
+        return Ok(());
+    }
+    let count = |n: usize, noun: &str| match n {
+        0 => None,
+        1 => Some(format!("1 {noun}")),
+        n => Some(format!("{n} {noun}s")),
+    };
+    let counts: Vec<String> = [count(todos, "todo"), count(dbgs, "dbg")]
+        .into_iter()
+        .flatten()
+        .collect();
+    let verb = if todos + dbgs == 1 {
+        "remains"
+    } else {
+        "remain"
+    };
+    Err(format!("{} {verb}:{out}", counts.join(" and ")))
+}
+
+/// `text`, an expression as the formatter writes it, on one line and cut to
+/// [`SHOWN`] characters.
+fn one_line(text: &str) -> String {
+    let mut out = String::new();
+    for line in text.lines() {
+        let line = line.split_whitespace().collect::<Vec<_>>().join(" ");
+        if line.starts_with([')', ']', '}']) {
+            if out.ends_with(',') {
+                out.pop();
+            }
+        } else if !line.is_empty() && !out.is_empty() && !out.ends_with(['(', '[', '{']) {
+            out.push(' ');
+        }
+        out += &line;
+    }
+    match out.char_indices().nth(SHOWN) {
+        Some((at, _)) => format!("{}...", &out[..at]),
+        None => out,
+    }
+}

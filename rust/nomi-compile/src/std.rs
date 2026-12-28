@@ -17,6 +17,7 @@ pub fn sources() -> Result<Sources, Failure> {
     for (module, text) in MODULES {
         sources.add("std", module, text)?;
     }
+    sources.set_locale_data(locale_data());
     Ok(sources)
 }
 

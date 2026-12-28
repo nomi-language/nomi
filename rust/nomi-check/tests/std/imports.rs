@@ -6,7 +6,7 @@ use std::sync::Arc;
 use nomi_check::diagnostic::Missing;
 use nomi_check::source::{Entry, EntryKind, Folder, Package, Reached, Sources, Stamp};
 
-use crate::std_sources;
+use crate::{std_sources, Row, Table};
 
 /// The program's directory: `plugins/billing` is another package's root.
 struct Tree;
@@ -67,9 +67,18 @@ fn shop(app: &str) -> Sources {
     sources.describe("", own);
     sources.describe("sqlite", named("sqlite"));
     sources.describe("money", named("money"));
-    let names = [("sqlite", "sqlite"), ("cash", "money")];
-    let names = names.map(|(x, y)| (x.into(), y.into()));
-    sources.name_packages("", names.into_iter().collect());
+    let row = |package: &str, name: &str, to: &str, is_file| Row {
+        package: package.into(),
+        name: name.into(),
+        to: to.into(),
+        is_file,
+    };
+    sources.read_imports(Arc::new(Table(vec![
+        row("", "shop", "", true),
+        row("", "sqlite", "sqlite", true),
+        row("", "cash", "money", false),
+        row("sqlite", "money", "money", false),
+    ])));
     sources
 }
 

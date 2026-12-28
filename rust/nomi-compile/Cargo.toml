@@ -16,5 +16,8 @@ nomi-locale = { path = "../nomi-locale" }
 nomi-num = { path = "../nomi-num" }
 nomi-phrase = { path = "../nomi-phrase" }
 nomi-project = { path = "../nomi-project" }
+nomi-regex = { path = "../nomi-regex" }
+nomi-report = { path = "../nomi-report" }
 nomi-syntax = { path = "../nomi-syntax" }
+nomi-text = { path = "../nomi-text" }
 nomi-vm = { path = "../nomi-vm" }

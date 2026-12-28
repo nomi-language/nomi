@@ -1293,8 +1293,18 @@ mod tests {
             let line = cx.must("io.Reader.read_line", &[reader]);
             assert_eq!(shown(&line), shown(&Some("hi").answer()));
         }
-        let remote = cx.call("http/host.conn_remote", &[there]);
+        let remote = cx.call("http/host.conn_remote", std::slice::from_ref(&there));
         assert_eq!(shown(&remote), shown(&address));
+        // The end of what the other sent stays, until this end is closed.
+        let reader = [cx.call("http/host.conn_reader", std::slice::from_ref(&there))];
+        cx.call("http/host.conn_close", &[here]);
+        for _ in 0..2 {
+            let line = cx.must("io.Reader.read_line", &reader);
+            assert_eq!(shown(&line), shown(&None::<&str>.answer()));
+        }
+        cx.call("http/host.conn_close", &[there]);
+        let closed = shown(&cx.call("io.Reader.read_line", &reader));
+        assert_eq!(closed, "Err(Closed())");
         cx.call("http/host.net_listener_close", one);
         assert!(shown(&cx.call("http/host.net_accept", one)).contains("Closed"));
     }

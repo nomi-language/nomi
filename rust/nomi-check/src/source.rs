@@ -114,6 +114,17 @@ pub struct Stamp {
     pub sum: Box<str>,
 }
 
+/// How the path of an import is read, which the program's loader decides.
+pub trait Imports: Send + Sync {
+    /// The package that `path`, of an import in a file of `package`, names,
+    /// and how many of its first names are not of the path below that
+    /// package's root: none when the package's name alone is a file's there.
+    /// None for a path that names no package and stays in its own.
+    ///
+    /// Paths of std, and those in its files, are not asked for.
+    fn target(&self, package: &str, path: &[&str]) -> Option<(&str, usize)>;
+}
+
 /// What the caller knows of a package.
 #[derive(Clone, Default)]
 pub struct Package {
@@ -173,8 +184,8 @@ pub struct Sources {
     files: Arena<FileId, Arc<Source>>,
     modules: HashMap<Box<str>, FileId>,
     packages: HashMap<Box<str>, Package>,
-    /// What the files of a package call the others, by the package.
-    names: HashMap<Box<str>, HashMap<Box<str>, Box<str>>>,
+    /// Absent for a program of one package that never says its own name.
+    imports: Option<Arc<dyn Imports>>,
     /// The translations of a file for a locale.
     catalogs: HashMap<(FileId, Box<str>), Arc<Translations>>,
     /// The packages in the program's own directory, beside its own.
@@ -223,12 +234,9 @@ impl Sources {
         self.packages.insert(package.into(), of);
     }
 
-    /// Says what the files of `package` import others by: the names that its
-    /// manifest gives them, each with what [`Sources::add`] was given for the
-    /// package it names. The files of one that nothing is said of call each
-    /// package what `add` was given for it.
-    pub fn name_packages(&mut self, package: &str, names: HashMap<Box<str>, Box<str>>) {
-        self.names.insert(package.into(), names);
+    /// Says how the program's imports are read.
+    pub fn read_imports(&mut self, imports: Arc<dyn Imports>) {
+        self.imports = Some(imports);
     }
 
     /// Adds `text`, the catalog of `file` for `locale`.
@@ -314,49 +322,41 @@ impl Sources {
     /// the file of that name at its root, or else the root.
     pub fn reach(&self, from: FileId, path: &[&str]) -> Reached {
         let own = &*self[from].package;
-        let (package, below) = self.led(from, path);
-        let lacks = match package {
+        let led = self.led(from, path);
+        if led.below.is_empty() {
+            return Reached::Directory(Missing::Root);
+        }
+        let lacks = match led.package {
             "std" => Missing::Std,
-            _ if below.len() == path.len() => Missing::Program,
-            _ if package == own => Missing::Own,
-            _ => Missing::Dependency,
+            package if package != own => Missing::Dependency,
+            _ if led.below.len() < path.len() => Missing::Own,
+            _ => Missing::Program,
         };
-        if !below.is_empty() {
-            return self.below(package, below, lacks);
-        }
-        if package != own {
-            let named = self.module(package, path);
-            return named.map_or(Reached::Directory(Missing::Root), Reached::File);
-        }
-        match self.below(own, path, Missing::Program) {
-            Reached::Nothing(lacks @ Missing::Program) => Reached::Directory(lacks),
+        match self.below(led.package, led.below, lacks) {
+            // The own package's name, and no file.
+            Reached::Nothing(Missing::Program) if led.is_named => Reached::Directory(lacks),
             found => found,
         }
     }
 
-    /// The package that `path`, of an import in `from`, leads into, and the
-    /// path below its root. A first name that the package of `from` gives a
-    /// package leads to that one, and any other path stays in its own.
-    fn led<'p>(&self, from: FileId, path: &'p [&'p str]) -> (&str, &'p [&'p str]) {
+    /// Where `path`, of an import in `from`, leads. The files of std name no
+    /// package but std.
+    fn led<'p>(&'p self, from: FileId, path: &'p [&'p str]) -> Led<'p> {
         let own = &*self[from].package;
-        let first = path.split_first();
-        let led = first.and_then(|(name, below)| Some((self.named(own, name)?, below)));
-        led.unwrap_or((own, path))
-    }
-
-    /// The package that the files of `package` call `name`. Those of std call
-    /// none but std.
-    fn named(&self, package: &str, name: &str) -> Option<&str> {
-        if name == "std" || package == "std" {
-            return (name == "std").then_some("std");
-        }
-        let own = self.packages.get_key_value(package);
-        if let Some((own, _)) = own.filter(|x| &*x.1.name == name) {
-            return Some(own);
-        }
-        match self.names.get(package) {
-            Some(names) => names.get(name).map(|x| &**x),
-            None => self.packages.get_key_value(name).map(|x| &**x.0),
+        let of_std = path.first() == Some(&"std");
+        let target = match &self.imports {
+            _ if of_std => Some(("std", 1)),
+            Some(imports) if own != "std" => imports.target(own, path),
+            _ => None,
+        };
+        let (package, names) = target.unwrap_or((own, 0));
+        Led {
+            package,
+            below: path.get(names..).unwrap_or_default(),
+            inside: path
+                .get(usize::from(target.is_some())..)
+                .unwrap_or_default(),
+            is_named: target.is_some(),
         }
     }
 
@@ -404,7 +404,8 @@ impl Sources {
     /// What the directory that `path` names in an import in `from` holds that
     /// an import can name. Nothing when it is none.
     pub(crate) fn listing(&self, from: FileId, path: &[&str]) -> Listing {
-        let (package, below) = self.led(from, path);
+        let led = self.led(from, path);
+        let (package, below) = (led.package, led.inside);
         let folder = self.packages.get(package).and_then(|x| x.files.as_ref());
         let mut out = Listing::default();
         if let Some(folder) = folder {
@@ -443,26 +444,38 @@ impl Sources {
     }
 
     /// What follows the name of a package in `path`, of an import in `from`.
-    pub(crate) fn below_root<'p>(&self, from: FileId, path: &'p [&'p str]) -> &'p [&'p str] {
-        self.led(from, path).1
+    pub(crate) fn below_root<'p>(&'p self, from: FileId, path: &'p [&'p str]) -> &'p [&'p str] {
+        self.led(from, path).inside
     }
 
     /// Whether `path`, of an import in `from`, is a directory's, beside a
     /// file of its name or not.
     pub(crate) fn is_directory(&self, from: FileId, path: &[&str]) -> bool {
-        let (package, below) = self.led(from, path);
-        self.directory(package, below) == Some(Directory::Own)
+        let led = self.led(from, path);
+        self.directory(led.package, led.inside) == Some(Directory::Own)
     }
 
     /// The directory above what `path` names in an import in `from` that is
     /// another package's root, from the root of the package the path leads
     /// into.
     pub(crate) fn passes(&self, from: FileId, path: &[&str]) -> Option<String> {
-        let (package, below) = self.led(from, path);
-        let mut above = (1..below.len()).map(|n| &below[..n]);
-        let found = above.find(|x| self.directory(package, x) == Some(Directory::Package));
+        let led = self.led(from, path);
+        let mut above = (1..led.inside.len()).map(|n| &led.inside[..n]);
+        let found = above.find(|x| self.directory(led.package, x) == Some(Directory::Package));
         found.map(|x| x.join("/"))
     }
+}
+
+/// Where the path of an import leads.
+struct Led<'p> {
+    package: &'p str,
+    /// The path of the file below the package's root.
+    below: &'p [&'p str],
+    /// The path of the directory below it, which is the root itself for a
+    /// package's name alone.
+    inside: &'p [&'p str],
+    /// Whether its first name is a package's.
+    is_named: bool,
 }
 
 /// The names in a directory that an import can name, in order.
