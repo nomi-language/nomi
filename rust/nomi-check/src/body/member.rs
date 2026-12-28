@@ -557,7 +557,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// `ty`, which speaks of the parameters of `variant`'s enum, with a hole
     /// for each.
-    fn instance(&mut self, variant: DeclId, ty: TypeId) -> TypeId {
+    pub(super) fn instance(&mut self, variant: DeclId, ty: TypeId) -> TypeId {
         let owner = self.program().decls[variant].parent;
         let of = owner.and_then(|x| self.program().type_decl(x));
         let params = of.map(|x| x.params.clone()).unwrap_or_default();
@@ -771,7 +771,7 @@ impl<'a> Checker<'_, 'a> {
         let pos = field.head.pos;
         let text = &*field.kind.name;
         let mut found = match owner {
-            Owner::Module(file) => match self.in_module(file, text) {
+            Owner::Module(home) => match self.in_module(home, text) {
                 Some(Target::Decl(decl)) => self.declaration(pos, decl, callee),
                 Some(Target::Module(file)) => {
                     self.used(pos, Means::Module(file), None);
@@ -783,14 +783,15 @@ impl<'a> Checker<'_, 'a> {
                         NodeKind::Ident(x) => x.name.clone(),
                         _ => self.written(object),
                     };
-                    self.problem(pos, Problem::NoFileMember { file, name });
+                    let help = self.no_file_member_help(home, text);
+                    self.problem_helped(pos, Problem::NoFileMember { file, name }, help, None);
                     Reference::default()
                 }
             },
             Owner::Type(decl) => self.type_member((at, pos), object, decl, text, callee),
             Owner::Param(param) => self.param_member(pos, param, text),
             Owner::Value(ty) => Reference {
-                ty: ty.and_then(|ty| self.value_member((at, pos), ty, text)),
+                ty: ty.and_then(|ty| self.value_member((at, pos), object, ty, text)),
                 ..Reference::default()
             },
         };
@@ -863,14 +864,15 @@ impl<'a> Checker<'_, 'a> {
             };
             self.problem(pos, problem);
         } else {
-            self.problem(pos, Problem::NoTypeMember { owner, name });
+            let (help, fix) = self.no_member_help(pos, decl, &owner, text);
+            self.problem_helped(pos, Problem::NoTypeMember { owner, name }, help, fix);
         }
         Reference::default()
     }
 
     /// The interfaces that give the type `decl` a function `name`, in the
     /// order of their names.
-    fn providers(&mut self, decl: DeclId, name: Name) -> Vec<DeclId> {
+    pub(super) fn providers(&mut self, decl: DeclId, name: Name) -> Vec<DeclId> {
         let provided = self.provided.get(&(decl, name));
         let provided = provided.map_or(&[][..], Vec::as_slice);
         let mut out: Vec<DeclId> = Vec::new();
@@ -1025,7 +1027,13 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// A field of a value.
-    fn value_member(&mut self, (at, pos): (NodeId, Pos), ty: TypeId, text: &str) -> Ty {
+    fn value_member(
+        &mut self,
+        (at, pos): (NodeId, Pos),
+        object: &'a Node,
+        ty: TypeId,
+        text: &str,
+    ) -> Ty {
         let name = self.intern(text);
         let base = self.base(ty);
         let mut shape = base;
@@ -1082,15 +1090,17 @@ impl<'a> Checker<'_, 'a> {
                 TypeKind::Record(_) => true,
                 _ => matches!(self.shape_of(ty), Some(Shape::Struct { .. })),
             };
-            let help = match self.shape_of(ty) {
-                Some(Shape::Struct { .. }) => {
-                    let fields = self.fields_of(shape).unwrap_or_default();
-                    let program = &*self.declared.program;
-                    did_you_mean(text, fields.iter().map(|x| program.text(x.name)))
+            let (help, fix) = match *self.kind(ty) {
+                TypeKind::Param(param) => (vec![self.param_field_help(param, object, text)], None),
+                _ => {
+                    let fields = match code {
+                        true => self.fields_of(shape).unwrap_or_default(),
+                        false => Vec::new(),
+                    };
+                    self.no_field_help((at, pos), object, ty, text, &fields)
                 }
-                _ => None,
             };
-            self.problem_helped(pos, Problem::NoField { ty, name, code }, help, None);
+            self.problem_helped(pos, Problem::NoField { ty, name, code }, help, fix);
         }
         None
     }

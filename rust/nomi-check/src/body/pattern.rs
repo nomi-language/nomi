@@ -17,6 +17,7 @@ use crate::misshapen::{Misshapen, SetElement};
 use crate::names::Name;
 use crate::print::spelled;
 use crate::program::{DeclKind, LocalKind, Meaning, Means, Shape, Target, Variant};
+use crate::suggest::did_you_mean;
 use crate::types::TypeKind;
 
 use super::flow::Above;
@@ -546,7 +547,9 @@ impl<'a> Checker<'_, 'a> {
     fn no_variant(&mut self, pos: Pos, head: &'a TypeExpr, whole: TypeId) {
         if let Some((decl, _)) = self.named(whole) {
             let (name, owner) = (self.intern(last_name(head)), self.name_of(decl));
-            self.mispattern(pos, Mispattern::NoVariant { name, owner });
+            let help = self.closest_variant(decl, last_name(head));
+            let what = Problem::Pattern(Mispattern::NoVariant { name, owner });
+            self.problem_helped(pos, what, help, None);
         }
     }
 
@@ -1023,7 +1026,10 @@ impl<'a> Checker<'_, 'a> {
             if known && field.is_none() {
                 all_known = false;
                 let owner = owner.clone();
-                self.mispattern(node.head.pos, Mispattern::NoField { name, owner });
+                let names = fields.iter().map(|x| self.text(x.name));
+                let help = did_you_mean(&part.name, names);
+                let what = Problem::Pattern(Mispattern::NoField { name, owner });
+                self.problem_helped(node.head.pos, what, help, None);
             }
             let ty = field.map(|x| x.ty);
             match &part.pattern {

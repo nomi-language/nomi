@@ -28,6 +28,7 @@ use crate::program::{
 use crate::related::Beside;
 use crate::rules::decls;
 use crate::source::{Extent, Sources};
+use crate::suggest::did_you_mean;
 
 /// The interfaces `derive` can write an impl of, and the function it writes
 /// for those that need one a caller can name.
@@ -1219,7 +1220,18 @@ impl<'a> Scoping<'a> {
                         module: module.into(),
                         name: written.into(),
                     };
-                    self.report(file, node.head.pos, written.len(), problem);
+                    let help = match owners {
+                        [] => {
+                            did_you_mean(written, self.program.exported(self.sources, file, home))
+                        }
+                        _ => None,
+                    };
+                    let at = Extent {
+                        start: node.head.pos,
+                        end: node.head.pos.right(written.len()),
+                    };
+                    let found = Diagnostic::new(file, at, problem).helped(help, None);
+                    self.program.diagnostics.push(found);
                 }
             }
             let target = found.unwrap_or(Target::Unresolved);

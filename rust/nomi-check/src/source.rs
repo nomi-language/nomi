@@ -31,8 +31,13 @@ pub struct Source {
 impl Source {
     /// The text that the expression `node` was read from, on one line.
     pub(crate) fn written(&self, node: &Node) -> String {
+        let text = self.between(starts_at(node), node.head.span.end);
+        text.split_whitespace().collect::<Vec<_>>().join(" ")
+    }
+
+    /// The text from `start` to `end`.
+    pub(crate) fn between(&self, start: Pos, end: Pos) -> String {
         let mut out = String::new();
-        let (start, end) = (starts_at(node), node.head.span.end);
         let lines = self.text.split_inclusive('\n').enumerate();
         for (i, line) in lines.skip(start.line.max(1) as usize - 1) {
             let at = i as u32 + 1;
@@ -49,7 +54,7 @@ impl Source {
             };
             out.push_str(line.get(from..to).unwrap_or_default());
         }
-        out.split_whitespace().collect::<Vec<_>>().join(" ")
+        out
     }
 
     /// The module's last segment, which names the module in its own file.

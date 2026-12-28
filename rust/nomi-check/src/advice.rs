@@ -152,7 +152,7 @@ impl Problem {
             Problem::Unworded(x) => return x.hints(),
             Problem::Unembedded(x) => return x.hints(),
             Problem::Astray(x) => return x.hints(),
-            Problem::Lack(x) => return x.hints(),
+            Problem::Lack(x) => return x.hints(program),
             Problem::Uncallable(x) => return x.hints(program),
             Problem::Unused(x) => return of_unused(x),
             Problem::Pattern(x) => return of_pattern(program, x),

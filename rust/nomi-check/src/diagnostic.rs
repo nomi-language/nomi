@@ -87,7 +87,11 @@ impl Diagnostic {
         }
     }
 
-    pub(crate) fn helped(mut self, help: Option<String>, fix: Option<Fix>) -> Diagnostic {
+    pub(crate) fn helped(
+        mut self,
+        help: impl IntoIterator<Item = String>,
+        fix: Option<Fix>,
+    ) -> Diagnostic {
         self.help.extend(help);
         self.fix = fix.or(self.fix);
         self

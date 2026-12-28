@@ -20,7 +20,7 @@ use crate::diagnostic::{Diagnostic, Problem};
 use crate::elaborate::{Call, Step};
 use crate::infer::Mode;
 use crate::known::Item;
-use crate::lack::{Asks, Lack};
+use crate::lack::{Asks, Lack, Within};
 use crate::made::Tried;
 use crate::program::{ImplOrigin, Shape, Untyped};
 use crate::related::{Beside, Related};
@@ -35,10 +35,17 @@ use super::syntax::starts_at;
 use super::Checker;
 
 /// A type asked for an interface it does not implement.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy)]
 pub(super) struct Lacking {
     ty: TypeId,
     interface: DeclId,
+    within: Option<Within>,
+}
+
+impl Lacking {
+    fn is(&self, other: &Lacking) -> bool {
+        (self.ty, self.interface) == (other.ty, other.interface)
+    }
 }
 
 /// What has been asked on the way to a type that lacks an impl.
@@ -46,6 +53,9 @@ struct Search {
     /// Whether a type parameter's bound asks, whose function may call any
     /// function of the interface.
     bounds: bool,
+    /// What asks for the interface that is being looked for, when it is not
+    /// the one that the use names.
+    within: Option<Within>,
     trying: Vec<Lacking>,
     found: Vec<Lacking>,
 }
@@ -263,6 +273,7 @@ impl<'a> Checker<'_, 'a> {
                 interface: of.interface,
                 ty,
                 asks: asks.clone(),
+                within: of.within.filter(|_| !self.cannot_have(ty, item)),
             },
         }
     }
@@ -397,6 +408,7 @@ impl<'a> Checker<'_, 'a> {
     fn lacking(&mut self, ty: TypeId, interface: DeclId, bounds: bool) -> Vec<Lacking> {
         let mut search = Search {
             bounds,
+            within: None,
             trying: Vec::new(),
             found: Vec::new(),
         };
@@ -410,9 +422,14 @@ impl<'a> Checker<'_, 'a> {
     /// or one it is made of.
     fn lacks(&mut self, ty: TypeId, interface: DeclId, of: &mut Search) {
         let ty = self.resolved(ty);
-        let this = Lacking { ty, interface };
+        let this = Lacking {
+            ty,
+            interface,
+            within: of.within,
+        };
         let item = self.program().known.item(interface);
-        if of.trying.contains(&this) || of.found.contains(&this) || item == Some(Item::Debug) {
+        let seen = of.trying.iter().chain(&of.found).any(|x| x.is(&this));
+        if seen || item == Some(Item::Debug) {
             return;
         }
         of.trying.push(this);
@@ -488,8 +505,16 @@ impl<'a> Checker<'_, 'a> {
         for (param, &var) in params.unwrap_or_default().into_iter().zip(&only.vars) {
             let part = self.resolved(var);
             for bound in self.program().types.params[param].bounds.clone() {
-                let bound = self.program().as_interface(bound);
-                asked.extend(bound.map(|x| (part, x.0, true)));
+                let Some((need, _)) = self.program().as_interface(bound) else {
+                    continue;
+                };
+                let within = Within {
+                    by: only.by,
+                    param: self.program().types.params[param].name,
+                    bound,
+                };
+                let within = (need != interface).then_some(within);
+                asked.push((part, need, true, within));
             }
         }
         self.body.infer.rollback(before);
@@ -503,22 +528,23 @@ impl<'a> Checker<'_, 'a> {
             Some(Item::Equatable | Item::Hashable | Item::Comparable | Item::Display)
         );
         if by_parts && shared && !phantom {
-            asked.extend(args.into_iter().map(|x| (x, interface, of.bounds)));
+            asked.extend(args.into_iter().map(|x| (x, interface, of.bounds, None)));
         }
         // Only std's own `where` reads a subtype at its base.
         let std = {
             let file = self.program().impls[only.by].file;
             self.program().files[file].module.starts_with("std/")
         };
-        let outer = of.bounds;
-        for (part, need, bounds) in asked {
+        let outer = (of.bounds, of.within);
+        for (part, need, bounds, within) in asked {
             let made = |c: &mut Self| c.program().maker_of(need).is_some();
             if !std && self.program().is_subtype(part) && made(self) {
                 return of.found.push(this);
             }
             of.bounds = bounds;
+            of.within = within.or(outer.1);
             self.lacks(part, need, of);
-            of.bounds = outer;
+            (of.bounds, of.within) = outer;
         }
     }
 
@@ -672,7 +698,16 @@ impl<'a> Checker<'_, 'a> {
     pub(super) fn lack(&mut self, pos: impl Into<Extent>, lack: Lack) {
         let file = self.file();
         let kept = match &lack {
-            &Lack::Impl { ty, interface, .. } => self.is_unwritten(Lacking { ty, interface }),
+            &Lack::Impl {
+                ty,
+                interface,
+                within,
+                ..
+            } => self.is_unwritten(Lacking {
+                ty,
+                interface,
+                within,
+            }),
             _ => false,
         };
         let help = self.remedy(&lack);

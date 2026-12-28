@@ -17,6 +17,7 @@
 //! A type of `None` is an expression with an error, or one that has no value.
 //! Nothing more is reported about it.
 
+mod absent;
 mod answers;
 mod block;
 mod call;
@@ -31,6 +32,7 @@ mod elements;
 mod expr;
 mod flow;
 mod guarantee;
+mod hole;
 mod html;
 mod lambda;
 pub(crate) mod literal;
@@ -53,6 +55,7 @@ mod solve;
 pub(crate) mod syntax;
 mod this;
 mod undetermined;
+mod unfit;
 mod unwrap;
 
 use std::collections::{HashMap, HashSet};

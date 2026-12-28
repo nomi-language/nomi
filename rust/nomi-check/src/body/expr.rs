@@ -66,6 +66,7 @@ impl<'a> Checker<'_, 'a> {
         let pos = node.head.pos;
         match &node.kind {
             NodeKind::IntLit(_) => self.std(Item::Int, &[]),
+            NodeKind::Ident(x) if *x.name == *"_" => self.hole_in(node, None),
             NodeKind::FloatLit(_) => self.std(Item::Float, &[]),
             NodeKind::DecimalLit(_) | NodeKind::PercentLit(_) => self.std(Item::Decimal, &[]),
             NodeKind::CodepointLit(_) => self.std(Item::Codepoint, &[]),
@@ -283,6 +284,7 @@ impl<'a> Checker<'_, 'a> {
         }
         match &node.kind {
             NodeKind::DotVariant(x) => self.dot_variant(node.head.pos, &x.name),
+            NodeKind::Ident(x) if *x.name == *"_" => self.hole_in(node, Some(want)),
             NodeKind::Ident(_) | NodeKind::TypeIdent(_) | NodeKind::FieldAccess(_) => {
                 self.reference_as(node, want)
             }
@@ -406,7 +408,7 @@ impl<'a> Checker<'_, 'a> {
         let base = self.base(want);
         if let Some(have) = self.expr_as(node, base) {
             if !self.fits(base, have) {
-                self.mismatch("type mismatch", node.head.pos, want, have);
+                self.mismatch("type mismatch", (node.head.pos, node), want, have);
             }
         }
         Some(self.resolved(want))
@@ -429,22 +431,6 @@ impl<'a> Checker<'_, 'a> {
         if !self.fits(want, have) {
             self.mismatch(what, node, want, have);
         }
-    }
-
-    pub(super) fn mismatch(
-        &mut self,
-        what: impl Into<Misfit>,
-        at: impl Into<Extent>,
-        want: TypeId,
-        have: TypeId,
-    ) {
-        let want = self.resolved(want);
-        let have = self.resolved(have);
-        if self.is_refused(want) || self.is_refused(have) {
-            return;
-        }
-        let what = what.into();
-        self.problem(at, Problem::Mismatch { what, want, have });
     }
 
     /// `with App.field = value`
@@ -491,7 +477,7 @@ impl<'a> Checker<'_, 'a> {
         &mut self,
         at: impl Into<Extent>,
         problem: Problem,
-        help: Option<String>,
+        help: impl IntoIterator<Item = String>,
         fix: Option<Fix>,
     ) {
         let found = Diagnostic::new(self.file(), at, problem).helped(help, fix);

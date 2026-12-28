@@ -43,7 +43,7 @@ pub(super) struct Use {
 }
 
 /// What writes the bounds of a type parameter.
-struct Bounder {
+pub(super) struct Bounder {
     name: String,
     /// Its text up to the `where`.
     head: String,
@@ -367,7 +367,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// What bounds `param` in this body.
-    fn bounder(&self, param: ParamId) -> Bounder {
+    pub(super) fn bounder(&self, param: ParamId) -> Bounder {
         let program = &*self.declared.program;
         let bounded = |x: &ParamId| *x != param && !program.types.params[*x].bounds.is_empty();
         let mut others: Vec<ParamId> = self.body.env.params.iter().map(|x| x.1).collect();
@@ -500,7 +500,7 @@ impl<'a> Checker<'_, 'a> {
         format!("{}: {}", program.text(of.name), bounds.join(" and "))
     }
 
-    fn with_bound(&self, of: &Bounder, param: ParamId, asks: &str) -> String {
+    pub(super) fn with_bound(&self, of: &Bounder, param: ParamId, asks: &str) -> String {
         let name = self.declared.program.types.params[param].name;
         if of.head.is_empty() {
             let name = self.declared.program.text(name);

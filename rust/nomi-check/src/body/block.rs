@@ -296,7 +296,7 @@ impl<'a> Checker<'_, 'a> {
             (Some(want), Some(head)) => {
                 if !self.unify(Mode::Assign, want, given) {
                     let variant = self.intern(last_name(head));
-                    self.mismatch(Misfit::Fallback(variant), at, want, given);
+                    self.mismatch(Misfit::Fallback(variant), at.into(), want, given);
                 }
             }
             _ => self.problem(at.into().start, Problem::NoFallback),

@@ -1,6 +1,6 @@
 //! What is said of a type that does not implement what is asked of it.
 
-use crate::arena::{DeclId, TypeId};
+use crate::arena::{DeclId, ImplId, TypeId};
 use crate::known::Item;
 use crate::misfit::article;
 use crate::names::Name;
@@ -30,6 +30,16 @@ pub enum Asks {
     },
 }
 
+/// The impl of another interface whose bound asks for the one that is
+/// lacking.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Within {
+    pub by: ImplId,
+    /// Its type parameter, and what that is to be.
+    pub param: Name,
+    pub bound: TypeId,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Lack {
     /// No impl of `interface` for `ty`, a declared type or one whose parts
@@ -38,6 +48,7 @@ pub enum Lack {
         interface: DeclId,
         ty: TypeId,
         asks: Asks,
+        within: Option<Within>,
     },
     /// The type that `param` is, with what a bound asks of it.
     Bound {
@@ -116,8 +127,22 @@ impl Lack {
         }
     }
 
-    pub(crate) fn hints(&self) -> Vec<String> {
+    pub(crate) fn hints(&self, program: &Program) -> Vec<String> {
         match self {
+            Lack::Impl {
+                within: Some(x), ..
+            } => {
+                let of = &program.impls[x.by];
+                let receiver = program.head(x.by).map(|x| program.display(x.receiver));
+                let interface = of.interface.map(|x| program.text(program.decls[x].name));
+                vec![format!(
+                    "`{}`'s `{}` impl requires `{}: {}`",
+                    receiver.unwrap_or_default(),
+                    interface.unwrap_or_default(),
+                    program.text(x.param),
+                    program.display(x.bound)
+                )]
+            }
             Lack::Unguaranteed(x) => vec![x.help.to_string()],
             Lack::Unknowable(x) => vec![x.help.to_string()],
             _ => Vec::new(),
@@ -135,6 +160,7 @@ impl Lack {
                 interface,
                 ty,
                 asks,
+                ..
             } => {
                 let kind = match program.types.kind(*ty) {
                     TypeKind::Record(_) => "anonymous struct",

@@ -148,7 +148,7 @@ impl<'a> Checker<'_, 'a> {
             return;
         };
         if !self.attempt(Mode::Same, bool, have) {
-            self.mismatch(what, at, bool, have);
+            self.mismatch(what, at.into(), bool, have);
         }
     }
 
@@ -539,6 +539,7 @@ impl<'a> Checker<'_, 'a> {
         }
         let asks = Asks::Operator { verb, op };
         let lack = Lack::Impl {
+            within: None,
             interface,
             ty,
             asks,
@@ -585,7 +586,7 @@ impl<'a> Checker<'_, 'a> {
                         interface: self.interface_name(of.interface),
                     },
                 };
-                self.mismatch(what, starts_at(node), want, right);
+                self.mismatch(what, (starts_at(node), node), want, right);
             }
             return;
         }

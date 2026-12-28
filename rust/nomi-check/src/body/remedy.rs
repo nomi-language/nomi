@@ -2,10 +2,14 @@
 //! that gives it one, and who may write it.
 
 use crate::arena::{DeclId, TypeId};
+use crate::infer::Mode;
 use crate::known::Item;
 use crate::lack::{Asks, Lack};
+use crate::misfit::article;
+use crate::names::Name;
 use crate::program::{Member, Program, Shape};
 use crate::types::{FuncType, TypeKind};
+use crate::unproven::Ruled;
 
 use super::operator::is_operator;
 use super::Checker;
@@ -51,44 +55,166 @@ const INSTEAD: [(Item, Item, &str); 4] = [
     ),
 ];
 
+/// The interfaces that a tuple has through its elements, which an anonymous
+/// struct has too.
+const BY_PARTS: [Item; 4] = [
+    Item::Equatable,
+    Item::Hashable,
+    Item::Comparable,
+    Item::Display,
+];
+
+const NO_JSON_TUPLE: &str =
+    "a tuple implements neither `ToJson` nor `FromJson`, since JSON has no \
+                             tuple; use an anonymous struct, `{a: Int, b: String}`, or a list";
+
+const JSON_KEYS: &str = "std implements `ToJson` and `FromJson` for `Map<String, V>` alone, since \
+                         a JSON object's keys are strings; key the map by String";
+
 impl Checker<'_, '_> {
     /// What to do about `lack`, where that is an impl to write.
     pub(super) fn remedy(&mut self, lack: &Lack) -> Option<String> {
-        let (ty, interface, bound) = match lack {
+        match lack {
             Lack::Impl {
                 ty,
                 interface,
                 asks,
-            } => {
-                let known = self.program().known.item(*interface);
-                let equality = matches!(known, Some(Item::Equatable | Item::Hashable));
-                // A part without equality is what the hint is of.
-                if equality || matches!(asks, Asks::Membership) {
-                    return None;
-                }
-                (*ty, *interface, None)
-            }
-            Lack::Bound { ty, asked, .. } => {
-                let (interface, args) = self.program().as_interface(*asked)?;
-                let args = args.to_vec();
-                (*ty, interface, Some(args))
-            }
+                ..
+            } => self.impl_help(*ty, *interface, asks),
+            Lack::Bound { ty, asked, .. } => self.bound_help(*ty, *asked, false),
             Lack::Receiver { ty, interface, .. } | Lack::Collection { ty, interface } => {
-                (*ty, *interface, Some(Vec::new()))
+                let asked = self.program().types.named(*interface, &[]);
+                self.bound_help(*ty, asked, false)
             }
-            _ => return None,
+            Lack::Function { asks, .. } => self.by_hand(Item::Display, asks.as_ref()?),
+            Lack::Order { asks, .. } => self.by_hand(Item::Comparable, asks.as_ref()?),
+            Lack::MakesBase { ty, .. } => Some(self.make_base(*ty)),
+            _ => None,
+        }
+    }
+
+    /// What to write in place of a derive that a part keeps from being one.
+    fn by_hand(&self, interface: Item, asks: &Asks) -> Option<String> {
+        let Asks::Derive { ty, .. } = asks else {
+            return None;
         };
-        let file = self.file();
-        let of = match lack {
-            Lack::Bound { asked, .. } => self.program().display_bound(ty, *asked),
-            _ => self.program().display_lacking(ty, interface),
-        };
+        let interface = self.text(self.name_of(self.known(interface)?));
+        let ty = self.text(*ty);
+        Some(format!(
+            "write an `impl {interface} for {ty}` that leaves the field out"
+        ))
+    }
+
+    /// How a value of a subtype is made by an interface of its base.
+    fn make_base(&mut self, ty: TypeId) -> String {
+        let base = self.program().subtype_base(ty);
+        let base = self.program().display(base);
+        let make = format!("make {} {base}", article(&base));
+        let of = Ruled::new(&*self.declared.program, ty);
+        match self.kind(ty) {
+            TypeKind::Intersection(_) => {
+                format!(
+                    "{make} and test it with a pattern for each of {}",
+                    of.over()
+                )
+            }
+            _ => format!(
+                "{make} and check it with `{}.option_from(...)`, which is `Some` {}",
+                of.name,
+                of.some_when()
+            ),
+        }
+    }
+
+    /// Whether no impl can give `ty` the interface `known`, one of equality.
+    pub(super) fn cannot_have(&mut self, ty: TypeId, known: Option<Item>) -> bool {
+        match known {
+            Some(Item::Equatable) => self.program().without_equality(ty, false).is_some(),
+            Some(Item::Hashable) => self.program().without_hash(ty, false).is_some(),
+            _ => false,
+        }
+    }
+
+    /// What to do about a `ty` that a use, and not a bound, asks for
+    /// `interface`.
+    fn impl_help(&mut self, ty: TypeId, interface: DeclId, asks: &Asks) -> Option<String> {
         let known = self.program().known.item(interface);
+        let derives = matches!(asks, Asks::Derive { .. });
+        if derives && matches!(known, Some(Item::ToJson | Item::FromJson)) {
+            match self.kind(ty) {
+                TypeKind::Tuple(_) => return Some(NO_JSON_TUPLE.into()),
+                _ if self.is(Some(ty), Item::Map) => return Some(JSON_KEYS.into()),
+                _ => {}
+            }
+        }
+        if self.cannot_have(ty, known) {
+            let asked = self.program().types.named(interface, &[]);
+            let help = self.bound_help(ty, asked, false)?;
+            let write = self.by_hand(known?, asks);
+            return Some(match write {
+                Some(write) => format!("{help}; {write}"),
+                None => help,
+            });
+        }
+        let of = self.program().display_lacking(ty, interface);
+        let equality = matches!(known, Some(Item::Equatable | Item::Hashable));
+        if !equality {
+            return self.block_help(ty, interface, of, None);
+        }
+        let program = &mut *self.declared.program;
+        let decl = program.types.as_named(ty)?.0;
+        if program.in_a_body(decl) {
+            return self.block_help(ty, interface, of, None);
+        }
+        let holds = match program.without_equality(ty, true).filter(|_| derives) {
+            Some(part) => {
+                let what = program.unequal(part).0;
+                format!("`{}`, {what}", program.display(part))
+            }
+            None => "a function, an Iter or a handle to running state".into(),
+        };
+        let (shown, name) = of;
+        Some(format!(
+            "`{shown}` holds {holds}, which has no equality; write an `impl {name} for {shown}` \
+             block that leaves it out"
+        ))
+    }
+
+    /// What to do about a `ty` that is not the interface `asked`. `value` is
+    /// whether it is to be a value of the interface, which holds only what
+    /// has an impl of its own.
+    pub(super) fn bound_help(&mut self, ty: TypeId, asked: TypeId, value: bool) -> Option<String> {
+        let ty = self.resolved(ty);
+        let (interface, args) = self.program().as_interface(asked)?;
+        let known = self.program().known.item(interface);
+        let base = self.base(ty);
+        if self.program().lacks_impl(ty, interface) && self.implements(base, interface) {
+            return Some(self.make_base(ty));
+        }
+        if known == Some(Item::FromJson) {
+            if let Some(help) = self.read_as_base(ty, asked) {
+                return Some(help);
+            }
+        }
+        if base != ty {
+            if let Some(help) = self.instead(base, known) {
+                return Some(help.into());
+            }
+        }
+        let mut of = self.program().display_bound(ty, asked);
+        let name = self.program().display(ty);
+        if value {
+            of.0.clone_from(&name);
+        }
+        let is_func = matches!(self.kind(ty), TypeKind::Func(_));
+        if is_func && known == Some(Item::Display) {
+            return Some("a function value has no `Display`".into());
+        }
         let compares = matches!(
             known,
             Some(Item::Equatable | Item::Hashable | Item::Comparable)
         );
-        if compares && bound.is_some() {
+        if compares {
             if let Some(part) = self.program().without_equality(ty, true) {
                 let program = &*self.declared.program;
                 let what = program.unequal(part).0;
@@ -102,30 +228,284 @@ impl Checker<'_, '_> {
                 });
             }
         }
+        if known == Some(Item::Hashable) {
+            if let Some(part) = self.program().without_hash(ty, true) {
+                return Some(self.write_hash(ty, part, &of.0));
+            }
+        }
+        if let Some(help) = self.shape_help(ty, asked, value) {
+            return Some(help);
+        }
+        if let Some(part) = self.part_lacking(ty, asked) {
+            let shown = self.program().display(part);
+            let help = self.bound_help(part, asked, value).unwrap_or_default();
+            let interface = self.text(self.name_of(interface));
+            return Some(format!(
+                "`{name}` is {interface} when `{shown}` is, and `{shown}` is not: {help}"
+            ));
+        }
+        self.block_help(ty, interface, of, Some(args))
+    }
+
+    /// The call that does what an impl of the std interface `known` for `ty`
+    /// would.
+    fn instead(&self, ty: TypeId, known: Option<Item>) -> Option<&'static str> {
         let program = &*self.declared.program;
-        let (shown, name) = (&of.0, &of.1);
-        let decl = program.types.as_named(ty).map(|x| x.0)?;
+        let of = program.known.item(program.types.as_named(ty)?.0);
+        let mut instead = INSTEAD.iter();
+        let found = instead.find(|x| known == Some(x.0) && of == Some(x.1));
+        found.map(|x| x.2)
+    }
+
+    /// How to read a `ty` that holds a subtype, which an impl for each of its
+    /// types would read as its base.
+    fn read_as_base(&mut self, ty: TypeId, asked: TypeId) -> Option<String> {
+        let mut subtype = None;
+        let erased = self.erased(ty, &mut subtype);
+        let subtype = subtype?;
+        if !self.meets(erased, asked) {
+            return None;
+        }
+        let check = match self.kind(subtype) {
+            TypeKind::Intersection(_) => {
+                let of = Ruled::new(&*self.declared.program, subtype);
+                format!("a pattern for each of {}", of.over())
+            }
+            _ => format!(
+                "`{}.option_from(...)`",
+                self.program().display_decl(subtype)
+            ),
+        };
+        let program = &*self.declared.program;
+        let interface = program.display(asked);
+        Some(format!(
+            "{} is read through an impl of {interface} that one generic type's instances share, \
+             which would read {} as its base; read {} and check the value with {check}",
+            program.display(ty),
+            program.display(subtype),
+            program.display(erased)
+        ))
+    }
+
+    /// `ty` with the base of each subtype in its place, and the first of
+    /// them.
+    fn erased(&mut self, ty: TypeId, first: &mut Option<TypeId>) -> TypeId {
+        let ty = self.resolved(ty);
+        if self.program().is_subtype(ty) {
+            first.get_or_insert(ty);
+            let base = self.base(ty);
+            return self.erased(base, first);
+        }
+        let kind = match self.kind(ty).clone() {
+            TypeKind::Named(decl, args) => {
+                let args = args.iter().map(|&x| self.erased(x, first)).collect();
+                TypeKind::Named(decl, args)
+            }
+            TypeKind::Tuple(items) => {
+                TypeKind::Tuple(items.iter().map(|&x| self.erased(x, first)).collect())
+            }
+            TypeKind::Record(fields) => {
+                let fields = fields.iter().map(|x| (x.0, self.erased(x.1, first)));
+                TypeKind::Record(fields.collect())
+            }
+            _ => return ty,
+        };
+        self.program().types.intern(kind)
+    }
+
+    /// The `Hashable` to write for `part`, which `ty` is or holds and which
+    /// writes an `Equatable` of its own.
+    fn write_hash(&mut self, ty: TypeId, part: TypeId, shown: &str) -> String {
+        let (equatable, hashable) = (self.known(Item::Equatable), self.known(Item::Hashable));
+        let program = &*self.declared.program;
+        let held = program.display(part);
+        let who = match part == ty {
+            true => format!("`{shown}` has"),
+            false => format!("`{shown}` holds `{held}`, which has"),
+        };
+        let decl = program.types.as_named(part).map(|x| x.0);
+        let of = |interface: Option<DeclId>| {
+            let ids = program.answers.get(&(decl?, interface?))?;
+            ids.first().copied()
+        };
+        let derived = of(hashable).is_some();
+        let has = match derived {
+            true => "its own `Equatable` and only a derived `Hashable`",
+            false => "its own `Equatable` and no `Hashable`",
+        };
+        let receiver = of(equatable).and_then(|x| program.head(x));
+        let name = receiver.map_or(held, |x| program.display(x.receiver));
         let sources = self.declared.sources;
-        let owner = |x: DeclId| &*sources[program.decls[x].file].package;
+        let package = |x: DeclId| &*sources[program.decls[x].file].package;
+        let owner = decl.map_or("std", package);
+        if owner != &*sources[self.file()].package {
+            let help = hashable.map(|x| program.others_only(&name, x, (owner, "std"), true));
+            return format!("{who} {has}; {}", help.unwrap_or_default());
+        }
+        let place = if derived {
+            ", in place of the derive"
+        } else {
+            ""
+        };
+        format!(
+            "{who} {has}; write `impl Hashable for {name}` whose `hash` reads only what `equal?` \
+             compares{place}"
+        )
+    }
+
+    /// What is said of a tuple, an anonymous struct or a function, which no
+    /// impl can be written for.
+    fn shape_help(&mut self, ty: TypeId, asked: TypeId, value: bool) -> Option<String> {
+        let interface = self.program().as_interface(asked)?.0;
+        let known = self.program().known.item(interface);
+        let name = self.program().display(ty);
+        let interface: Box<str> = self.text(self.name_of(interface)).into();
+        let (parts, kind, part, has) = match self.kind(ty).clone() {
+            TypeKind::Tuple(items) => (
+                items.to_vec(),
+                "a tuple",
+                "element",
+                "Equatable, Hashable, Comparable and Display",
+            ),
+            TypeKind::Record(_) if known == Some(Item::Comparable) => return None,
+            TypeKind::Record(fields) => {
+                if known == Some(Item::ParseFields) {
+                    if let Some(help) = self.unread_field(&name, &fields) {
+                        return Some(help);
+                    }
+                }
+                (
+                    fields.iter().map(|x| x.1).collect(),
+                    "an anonymous struct",
+                    "field",
+                    "Struct, and Equatable, Hashable, Display, ToJson and FromJson",
+                )
+            }
+            TypeKind::Func(_) => {
+                return Some(format!(
+                    "a function value implements no interface but Debug; pass a value of a type \
+                     that implements `{interface}`"
+                ))
+            }
+            _ => return None,
+        };
+        let json = part == "field" && matches!(known, Some(Item::ToJson | Item::FromJson));
+        if !json && !known.is_some_and(|x| BY_PARTS.contains(&x)) {
+            return Some(format!(
+                "no impl can be written for {kind}, which implements only {has}, each when every \
+                 {part} does; declare a struct of your own that implements `{interface}`"
+            ));
+        }
+        for of in parts {
+            let meets = match value {
+                true => self.would(Mode::Assign, asked, of),
+                false => self.meets(of, asked),
+            };
+            if !meets {
+                let shown = self.program().display(of);
+                let help = self.bound_help(of, asked, value).unwrap_or_default();
+                let when = match known {
+                    Some(Item::Display) => format!("each part is, and `{shown}` is not"),
+                    _ => format!("each {part} is, and `{shown}` is not"),
+                };
+                return Some(format!("`{name}` is {interface} when {when}: {help}"));
+            }
+        }
+        None
+    }
+
+    /// The first of `fields`, those of the record `name`, that no text can
+    /// say.
+    fn unread_field(&mut self, name: &str, fields: &[(Name, TypeId)]) -> Option<String> {
+        let needs = [Item::Parse, Item::Display];
+        for &(field, ty) in fields {
+            for need in needs {
+                let interface = self.known(need)?;
+                if !self.implements(ty, interface) {
+                    let program = &*self.declared.program;
+                    return Some(format!(
+                        "`{name}` is read from text and written as text field by field, so each \
+                         field's type implements `Parse` and `Display`, and `{}`, the type of \
+                         `{}`, does not implement `{}`",
+                        program.display(ty),
+                        program.text(field),
+                        program.text(program.decls[interface].name)
+                    ));
+                }
+            }
+        }
+        None
+    }
+
+    /// The type argument that keeps `ty` from being `asked` as its impl asks
+    /// the same interface of it.
+    fn part_lacking(&mut self, ty: TypeId, asked: TypeId) -> Option<TypeId> {
+        let interface = self.program().as_interface(asked)?.0;
+        self.named(ty)?;
+        let infer = &mut self.body.infer;
+        let found = infer.candidates(self.declared.program, interface, ty);
+        let [only] = &found[..] else {
+            return None;
+        };
+        let before = self.body.infer.snapshot();
+        self.unify(Mode::Same, only.receiver, ty);
+        let params = self.program().head(only.by).map(|x| x.params.clone());
+        let mut asks = Vec::new();
+        for (param, &var) in params.unwrap_or_default().into_iter().zip(&only.vars) {
+            let part = self.resolved(var);
+            for bound in self.program().types.params[param].bounds.clone() {
+                let of = self.program().as_interface(bound).map(|x| x.0);
+                let name = self.program().types.params[param].name;
+                if of == Some(interface) {
+                    asks.push((name, part));
+                }
+            }
+        }
+        self.body.infer.rollback(before);
+        asks.sort_by_key(|x| self.text(x.0).to_string());
+        let mut asks = asks.into_iter();
+        asks.find(|x| !self.meets(x.1, asked)).map(|x| x.1)
+    }
+
+    /// The derive or the impl block that gives `ty` its `interface`, or who
+    /// may write that. `shown` is how the two are written, and `bound` the
+    /// arguments a bound says for the interface.
+    fn block_help(
+        &mut self,
+        ty: TypeId,
+        interface: DeclId,
+        shown: (String, String),
+        bound: Option<Vec<TypeId>>,
+    ) -> Option<String> {
+        let file = self.file();
+        let known = self.program().known.item(interface);
+        let program = &*self.declared.program;
+        let (shown, name) = (&shown.0, &shown.1);
+        let decl = program.types.as_named(ty).map(|x| x.0);
+        let sources = self.declared.sources;
+        let package = |x: DeclId| &*sources[program.decls[x].file].package;
+        let owner = decl.map_or("std", package);
         let here = &*sources[file].package;
-        if owner(decl) != here && owner(interface) != here {
-            let of = program.known.item(decl);
-            let mut instead = INSTEAD.iter();
-            let instead = instead.find(|x| known == Some(x.0) && of == Some(x.1));
-            return Some(match instead {
-                Some(x) => x.2.to_string(),
+        // As in Go, a list's and a map's missing operator is offered as an
+        // impl that only std may write.
+        let of = decl.and_then(|x| program.known.item(x));
+        let builtin = bound.is_none() && matches!(of, Some(Item::List | Item::Map));
+        if owner != here && package(interface) != here && !builtin {
+            return Some(match self.instead(ty, known) {
+                Some(help) => help.to_string(),
                 None => {
                     // A file's name before the type's is for two of one name.
                     let ty = match shown.rsplit_once('.') {
                         Some((_, name)) if bound.is_none() && !shown.contains('<') => name,
                         _ => shown,
                     };
-                    let owners = (owner(decl), owner(interface));
+                    let owners = (owner, package(interface));
                     program.others_only(ty, interface, owners, bound.is_some())
                 }
             });
         }
-        if program.in_a_body(decl) {
+        let in_a_body = decl.is_some_and(|x| program.in_a_body(x));
+        if in_a_body && !(bound.is_some() && program.in_a_body(interface)) {
             return Some(format!(
                 "`{shown}` is declared inside a body, where it can have no impl or derive; \
                  declare it at module level to give it an impl of `{name}`"
@@ -153,8 +533,8 @@ impl Checker<'_, '_> {
                 "{write} with `fn {member}(lhs: {shown}, rhs: Rhs) -> Out`"
             ));
         }
-        let derived = known.filter(|x| DERIVED.contains(x) && owner(decl) == here);
-        let derived = derived.map(|_| {
+        let derived = known.filter(|x| DERIVED.contains(x) && owner == here);
+        let derived = derived.and(decl).map(|decl| {
             let of = program.decls[decl].file;
             let at = match of == file {
                 true => String::new(),

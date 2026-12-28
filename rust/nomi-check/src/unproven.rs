@@ -57,24 +57,20 @@ pub enum Unproven {
 }
 
 /// A type with a rule, as a message says it.
-struct Ruled<'a> {
+pub(crate) struct Ruled<'a> {
     program: &'a Program,
     ty: TypeId,
-    name: String,
+    pub name: String,
     shape: Option<&'a Shape>,
 }
 
 impl<'a> Ruled<'a> {
-    fn new(program: &'a Program, ty: TypeId) -> Ruled<'a> {
+    pub(crate) fn new(program: &'a Program, ty: TypeId) -> Ruled<'a> {
         let decl = program.types.as_named(ty).map(|x| x.0);
-        let name = match decl {
-            Some(decl) => program.text(program.decls[decl].name).to_string(),
-            None => program.display(ty),
-        };
         Ruled {
             program,
             ty,
-            name,
+            name: program.display_decl(ty),
             shape: decl.and_then(|x| program.type_decl(x)).map(|x| &x.shape),
         }
     }
@@ -93,7 +89,7 @@ impl<'a> Ruled<'a> {
     }
 
     /// What the type is over.
-    fn over(&self) -> String {
+    pub(crate) fn over(&self) -> String {
         let types = match self.shape {
             Some(Shape::Subtype { parents, .. }) => parents.clone(),
             Some(Shape::Distinct { inner, .. }) => inner.iter().copied().collect(),
@@ -104,7 +100,7 @@ impl<'a> Ruled<'a> {
     }
 
     /// When a subtype's `option_from` answers a value.
-    fn some_when(&self) -> String {
+    pub(crate) fn some_when(&self) -> String {
         match self.rule() {
             Some(rule) => format!("when it satisfies `{rule}` and `None` when not"),
             None => format!("when it is each of {}, and `None` when not", self.over()),

@@ -1,5 +1,6 @@
 //! Struct literals and updates.
 
+use super::unfit::Place;
 use nomi_syntax::ast::TypeKind as Written;
 use nomi_syntax::ast::{Node, NodeKind, StructFieldVal, StructLit, TypeExpr, VariantKind};
 
@@ -292,7 +293,7 @@ impl<'a> Checker<'_, 'a> {
                     let (what, at) = match owner {
                         LiteralOwner::Type(_) => {
                             let owner = shown.clone();
-                            (Misfit::Field { name, owner }, Extent::from(&*written.value))
+                            (Misfit::Field { name, owner }, Place::from(&*written.value))
                         }
                         LiteralOwner::Variant(..) => {
                             (Misfit::VariantField(name), written.pos.into())

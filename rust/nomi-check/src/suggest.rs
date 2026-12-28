@@ -10,9 +10,10 @@ use std::collections::HashSet;
 
 use nomi_syntax::ast::Visibility;
 
-use crate::arena::ScopeId;
+use crate::arena::{FileId, ScopeId};
 use crate::diagnostic::article_for;
 use crate::program::{DeclKind, Meaning, Program, Shape, Target};
+use crate::source::Sources;
 
 /// How many modules a hint lists for a name that several export.
 const MOST_IMPORTS: usize = 3;
@@ -75,7 +76,65 @@ fn distance(a: &str, b: &str) -> usize {
     old[b.len()]
 }
 
+/// The names that other languages give a function, with Nomi's for it.
+const ALIASES: &[(&str, &[&str])] = &[
+    ("len", &["length", "count"]),
+    ("size", &["length", "count"]),
+    ("length", &["length", "count"]),
+    ("count", &["count", "length"]),
+    ("push", &["append"]),
+    ("add", &["append", "insert"]),
+    ("str", &["to_string"]),
+    ("tostring", &["to_string"]),
+    ("to_s", &["to_string"]),
+    ("string", &["to_string"]),
+    ("includes", &["contains?"]),
+    ("has", &["contains?"]),
+    ("for_each", &["each"]),
+    ("foreach", &["each"]),
+    ("upper", &["uppercase"]),
+    ("lower", &["lowercase"]),
+    ("to_upper", &["uppercase"]),
+    ("to_lower", &["lowercase"]),
+    ("to_upper_case", &["uppercase"]),
+    ("to_lower_case", &["lowercase"]),
+    ("strip", &["trim"]),
+    ("head", &["first"]),
+    ("collect", &["to_list"]),
+    ("iter", &["to_list"]),
+];
+
+/// The names that a function another language calls `name` may have: that
+/// one, the same in snake case, as one that answers a Bool, and Nomi's own.
+pub(crate) fn spellings(name: &str) -> Vec<String> {
+    let mut snake = String::new();
+    for (i, x) in name.chars().enumerate() {
+        if x.is_uppercase() && i > 0 {
+            snake.push('_');
+        }
+        snake.extend(x.to_lowercase());
+    }
+    let mut out = vec![name.to_string()];
+    if snake != name {
+        out.push(snake.clone());
+    }
+    if !snake.ends_with('?') {
+        out.push(format!("{}?", snake.strip_prefix("is_").unwrap_or(&snake)));
+    }
+    let own = ALIASES.iter().find(|x| x.0 == snake);
+    out.extend(own.iter().flat_map(|x| x.1).map(|x| x.to_string()));
+    out
+}
+
 impl Program {
+    /// The names of `home` that `file` may use, for one that it does not
+    /// have.
+    pub(crate) fn exported(&self, sources: &Sources, file: FileId, home: FileId) -> Vec<&str> {
+        let names = self.module_scope(home).names.iter();
+        let seen = names.filter(|x| self.sees(sources, file, x.1.visibility, home));
+        seen.map(|x| self.text(*x.0)).collect()
+    }
+
     /// The names that `scope` sees of what `is` answers for. A module is
     /// None.
     pub(crate) fn names_seen(
