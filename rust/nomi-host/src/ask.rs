@@ -5,6 +5,7 @@
 //! and says what for, and whoever called the host function goes on with
 //! [`Ask::answer`] when that is there.
 
+use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use std::time::Duration;
 
 use nomi_rt::{Halt, Value};
@@ -61,6 +62,54 @@ pub(crate) fn begin(cx: &mut dyn Context, mut op: impl Operation + 'static) -> R
             wants,
         }),
     })
+}
+
+/// An operation that looks for its answer again and again.
+struct Watch<F>(F);
+
+impl<F> Operation for Watch<F>
+where
+    F: FnMut(&mut dyn Context) -> Result<Option<Value>, Halt> + Send,
+{
+    fn go(&mut self, cx: &mut dyn Context, _: Option<&Value>) -> Result<Turn<Value>, Halt> {
+        Ok(match self.0(cx)? {
+            Some(value) => Turn::Done(value),
+            None => Turn::Wait(later()),
+        })
+    }
+}
+
+/// Starts an operation that is over when `look` answers something.
+pub(crate) fn watch(
+    cx: &mut dyn Context,
+    look: impl FnMut(&mut dyn Context) -> Result<Option<Value>, Halt> + Send + 'static,
+) -> Result<Reply, Halt> {
+    begin(cx, Watch(look))
+}
+
+/// Work that waits for the operating system where nothing else can: a thread
+/// of its own does it.
+pub(crate) struct Away<T>(Receiver<T>);
+
+impl<T: Send + 'static> Away<T> {
+    pub(crate) fn start(work: impl FnOnce() -> T + Send + 'static) -> Result<Away<T>, Halt> {
+        let (send, came) = channel();
+        let thread = std::thread::Builder::new().spawn(move || {
+            // Nobody waits for the work of a task that is stopped.
+            let _ = send.send(work());
+        });
+        let failed = |error| Halt::unsupported(format!("no thread to wait on: {error}"));
+        thread.map(|_| Away(came)).map_err(failed)
+    }
+
+    /// What it came to, or `None` when it goes on.
+    pub(crate) fn came(&self) -> Result<Option<T>, Halt> {
+        match self.0.try_recv() {
+            Ok(value) => Ok(Some(value)),
+            Err(TryRecvError::Empty) => Ok(None),
+            Err(TryRecvError::Disconnected) => Err(Halt::malformed("a thread that is gone")),
+        }
+    }
 }
 
 impl Ask {

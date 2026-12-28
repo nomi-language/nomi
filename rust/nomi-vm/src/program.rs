@@ -6,8 +6,8 @@ use std::sync::{Arc, OnceLock};
 
 use nomi_host::{Locales, PhraseTables};
 use nomi_image::{
-    DisplayImpl, Func, FuncId, Image, List, Module, ModuleId, StrId, SymbolId, TestCase, ValKind,
-    ValType, ValTypeId,
+    DisplayImpl, Func, FuncId, Image, Instr, List, Module, ModuleId, StrId, SymbolId, TestCase,
+    ValKind, ValType, ValTypeId,
 };
 use nomi_rt::{Bytes, Halt, Prelude, Record, RecordKind, Shared, Str, TypeDesc, Value};
 
@@ -294,6 +294,12 @@ impl Program {
         let code = &self.code[func.0 as usize];
         let linked = code.get_or_init(|| Code::link(self, func));
         linked.as_ref().map_err(Halt::clone)
+    }
+
+    /// The instruction `index` of a block.
+    pub(crate) fn instr(&self, func: FuncId, block: u32, index: u32) -> Option<&Instr> {
+        let block = self.image[func].blocks.get(block as usize)?;
+        block.instrs.get(index as usize)
     }
 
     /// The body a dispatched call of the interface function `method` runs

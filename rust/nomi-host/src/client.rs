@@ -1,0 +1,1151 @@
+//! `http/host`'s client: the connections it keeps, the redirects it follows,
+//! and what a program reads of a response (internal/stdhttp/client.go, and
+//! Go's net/http/client.go and transport.go).
+//!
+//! It speaks HTTP/1.1 to one server at a time, over TCP or a Unix socket.
+//! A body that the server compressed because Go's client asks for that is
+//! decompressed as it is read. HTTPS, HTTP/2 and a proxy are unsupported, and
+//! each is told of when a request needs it. A connection that has waited too long for
+//! its next request closes when the client is next used.
+
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
+
+use nomi_num::Int;
+use nomi_rt::{Bytes, Halt, Opaque, Shared, Value};
+
+use crate::ask::{begin, later, Away, Operation, Turn, Wants};
+use crate::connection::{answer, Line, Wire};
+use crate::encoding::base64_encode;
+use crate::flight::{Arriving, Flight, Lost, Rest, Shape};
+use crate::http::{canonical_key, is_token};
+use crate::http1::{
+    asks_for_gzip, chunk, flat, rarely_has_body, request_head, text, unsendable, with_agent,
+    Encoding, Outgoing, UNKNOWN_SCHEME,
+};
+use crate::io_error::{Did, IoError};
+use crate::reply::{drop_header, has_word, value};
+use crate::sockets::{dial, Refusal};
+use crate::streams::{locked, Chunks, Reader, Stage};
+use crate::url::Url;
+use crate::value::{Answer, Tried};
+use crate::{argument, Acting, Context, Reply};
+
+/// How long Go waits for a connection.
+const DIALS: i64 = 30_000_000_000;
+
+/// The most that the head of a response takes unless the program says.
+const HEAD: i64 = 10 << 20;
+
+/// How much of a redirect's body is waited for, so that its connection can
+/// carry the next request.
+const PASSED: usize = 2 << 10;
+
+/// The most that is dropped of a body nobody reads, for the same reason.
+const DROPPED: u64 = 256 << 10;
+
+/// How much Go holds back of a request whose body it has. One that turns out
+/// wrong within that never reaches the server.
+const HELD: usize = 4096;
+
+/// The name of a response's body in its errors.
+const RESPONSE: &str = "<response>";
+
+/// The name and the fields of an `http.Error`.
+type Parts = Vec<String>;
+
+fn parts<const N: usize>(parts: [&str; N]) -> Parts {
+    parts.map(str::to_owned).to_vec()
+}
+
+fn too_late() -> Parts {
+    parts(["Timeout", "request"])
+}
+
+/// What a program asks of its client. A time is `None` for none.
+struct Options {
+    timeout: Option<Duration>,
+    /// The most it follows, or `None` to answer a redirect itself.
+    redirects: Option<i64>,
+    /// Whether the environment may name a proxy, and whether one is given.
+    proxy: (bool, bool),
+    unix_socket: String,
+    keeps_alive: bool,
+    asks_for_gzip: bool,
+    idle: usize,
+    idle_per_host: usize,
+    limits_connections: bool,
+    idle_time: Option<Duration>,
+    head_time: Option<Duration>,
+    asks_within: Duration,
+    head: usize,
+    speaks_http1: bool,
+}
+
+/// A connection between two requests.
+struct Idle {
+    address: String,
+    line: Shared<Line>,
+    since: Instant,
+}
+
+/// `http/host`'s `Client`.
+struct Client {
+    options: Options,
+    idle: Mutex<Vec<Idle>>,
+}
+
+impl Opaque for Client {
+    fn type_name(&self) -> &str {
+        "http/host.Client"
+    }
+}
+
+impl Client {
+    /// The connection to `address` that was used last, if any still stands.
+    fn take(&self, address: &str) -> Option<Shared<Line>> {
+        let mut idle = locked(&self.idle);
+        if let Some(time) = self.options.idle_time {
+            idle.retain(|idle| idle.since.elapsed() < time);
+        }
+        while let Some(at) = idle.iter().rposition(|idle| idle.address == address) {
+            let line = idle.remove(at).line;
+            // Nothing comes on one that stands.
+            let read = line.read(&mut [0; 1]);
+            if read.is_err_and(|error| error.kind() == std::io::ErrorKind::WouldBlock) {
+                return Some(line);
+            }
+        }
+        None
+    }
+
+    fn keep(&self, address: &str, line: Shared<Line>) {
+        let mut idle = locked(&self.idle);
+        let here = idle.iter().filter(|idle| idle.address == address).count();
+        if !self.options.keeps_alive || here >= self.options.idle_per_host {
+            return;
+        }
+        idle.push(Idle {
+            address: address.to_owned(),
+            line,
+            since: Instant::now(),
+        });
+        if self.options.idle > 0 && idle.len() > self.options.idle {
+            idle.remove(0);
+        }
+    }
+
+    /// Why this engine does not send a request to `url`.
+    fn check(&self, url: &Url) -> Result<(), Halt> {
+        let unsupported = |what: &str| Err(Halt::unsupported(what));
+        if url.scheme == b"https" {
+            return unsupported("an HTTPS request, which needs TLS");
+        }
+        if !self.options.speaks_http1 {
+            return unsupported("a client of HTTP/2 alone");
+        }
+        if self.options.limits_connections {
+            return unsupported("a limit on the connections to a host");
+        }
+        let (by_environment, given) = self.options.proxy;
+        let is_named = || {
+            let names = ["HTTP_PROXY", "http_proxy"];
+            let mut values = names.iter().filter_map(std::env::var_os);
+            values.any(|value| !value.is_empty())
+        };
+        // Go sends what is for this machine there itself.
+        let is_here = || {
+            let host = String::from_utf8_lossy(url.host_and_port().0).into_owned();
+            let ip = host.parse::<std::net::IpAddr>();
+            host == "localhost" || ip.is_ok_and(|ip| ip.is_loopback())
+        };
+        if self.options.unix_socket.is_empty()
+            && (given || by_environment && !is_here() && is_named())
+        {
+            return unsupported("a request through a proxy");
+        }
+        Ok(())
+    }
+}
+
+/// The body of a request.
+#[derive(Clone)]
+enum Content {
+    Nothing,
+    Octets(Bytes),
+    Stream(Shared<Reader>),
+}
+
+/// One request, of those a program's request comes to.
+#[derive(Clone)]
+struct Hop {
+    method: String,
+    url: Url,
+    host: String,
+    headers: Vec<String>,
+    trailers: Vec<String>,
+    content: Content,
+    length: i64,
+    closes: bool,
+}
+
+/// The first header of the name, or nothing.
+fn first<'a>(headers: &'a [String], name: &str) -> &'a str {
+    value(headers, name).unwrap_or_default()
+}
+
+impl Hop {
+    /// How long its body is said to be.
+    fn length(&self) -> i64 {
+        match &self.content {
+            Content::Nothing => 0,
+            Content::Octets(octets) if octets.is_empty() => 0,
+            _ if self.length == 0 => -1,
+            _ => self.length,
+        }
+    }
+
+    /// Whether it does no more when it is sent twice.
+    fn is_replayable(&self) -> bool {
+        let is_safe = matches!(&*self.method, "GET" | "HEAD" | "OPTIONS" | "TRACE");
+        let mut names = self
+            .headers
+            .iter()
+            .step_by(2)
+            .map(|name| canonical_key(name));
+        let has_key = names.any(|n| n == "Idempotency-Key" || n == "X-Idempotency-Key");
+        !matches!(self.content, Content::Stream(_)) && (is_safe || has_key)
+    }
+
+    /// Where it goes.
+    fn address(&self) -> Result<String, Halt> {
+        let (host, port) = self.url.host_and_port();
+        let (host, port) = (text(host)?, text(port)?);
+        let host = match host.contains(':') {
+            true => format!("[{host}]"),
+            false => host,
+        };
+        let port = if port.is_empty() {
+            "80".to_owned()
+        } else {
+            port
+        };
+        Ok(format!("{host}:{port}"))
+    }
+
+    /// Why it is not sent, if it is not. `own` is where the program sent its
+    /// request.
+    fn is_wrong(&self, own: &Url) -> Result<Option<Parts>, Halt> {
+        let (headers, trailers) = (borrowed(&self.headers), borrowed(&self.trailers));
+        let why = unsendable(&self.url, &self.outgoing(&headers, &trailers));
+        why.map(|why| match why.starts_with(UNKNOWN_SCHEME) {
+            true => Ok(parts(["InvalidUrl", &text(&own.format())?, &why])),
+            false => Ok(parts(["Protocol", &why])),
+        })
+        .transpose()
+    }
+
+    fn outgoing<'a>(&'a self, headers: &'a [&'a str], trailers: &'a [&'a str]) -> Outgoing<'a> {
+        Outgoing {
+            method: &self.method,
+            headers,
+            trailers,
+            length: self.length,
+            encoding: Encoding::None,
+            closes: self.closes,
+        }
+    }
+
+    /// The method that a redirect of `status` goes on with, and whether it
+    /// leaves the body behind. `own` is the body the program gave.
+    fn follow(&self, status: i64, own: &Content) -> Option<(String, bool)> {
+        let is_stream = matches!(own, Content::Stream(_));
+        match status {
+            301..=303 => {
+                let same = matches!(&*self.method, "GET" | "HEAD");
+                let method = if same { &*self.method } else { "GET" };
+                Some((method.to_owned(), true))
+            }
+            // What was read of a stream cannot be read again.
+            307 | 308 if !is_stream => Some((self.method.clone(), false)),
+            _ => None,
+        }
+    }
+}
+
+fn borrowed(texts: &[String]) -> Vec<&str> {
+    texts.iter().map(String::as_str).collect()
+}
+
+/// Whether the headers that say who asks may go to `there` too.
+fn shares(here: &Url, there: &Url) -> bool {
+    let name = |url: &Url| String::from_utf8_lossy(url.host_and_port().0).to_ascii_lowercase();
+    let (here, there) = (name(here), name(there));
+    let is_under = || {
+        let rest = there.strip_suffix(&here);
+        !there.contains([':', '%']) && rest.is_some_and(|rest| rest.ends_with('.'))
+    };
+    here == there || is_under()
+}
+
+/// `send`: a request, those its redirects ask for, and the response at the
+/// end of them.
+struct Send {
+    client: Shared<Client>,
+    /// The program's request, and the one on its way.
+    own: Hop,
+    hop: Hop,
+    /// How many were sent before it.
+    before: i64,
+    /// Whether a redirect took the body away, and those headers that say who
+    /// asks.
+    drops: bool,
+    strips: bool,
+    /// Whether the body is answered as it comes.
+    streams: bool,
+    most: i64,
+    until: Option<Instant>,
+    stage: At,
+}
+
+/// Where it stands.
+enum At {
+    Starts,
+    Dials(Away<Result<Wire, Refusal>>),
+    /// The first chunk of the body is to come, which says whether there is one.
+    Looks(Shared<Line>, bool, Chunks),
+    Flies(Flight, bool),
+    /// The body of a redirect to this is read.
+    Passes(Box<Exchange>, Box<Hop>, usize),
+    Reads(Box<Exchange>, Vec<u8>),
+    Over,
+}
+
+/// Go on, wait, or answer.
+enum Go {
+    On(At),
+    Wait(At, Wants),
+    Done(Result<Shared<Exchange>, Parts>),
+}
+
+impl Send {
+    /// Sends the head over `line`, and starts on the body, of which `begun` is
+    /// the start.
+    fn fly(
+        &self,
+        line: Shared<Line>,
+        is_old: bool,
+        body: Option<(Chunks, Option<Vec<u8>>)>,
+    ) -> Result<Go, Halt> {
+        let (hop, options) = (&self.hop, &self.client.options);
+        let mut headers = hop.headers.clone();
+        if let Some((name, password)) = &hop.url.user {
+            if first(&headers, "Authorization").is_empty() {
+                let password = password.as_deref().unwrap_or_default();
+                let who = base64_encode(&[name, password].join(&b':'), true);
+                drop_header(&mut headers, "Authorization");
+                headers.extend(["Authorization".to_owned(), format!("Basic {who}")]);
+            }
+        }
+        let (headers, trailers) = (borrowed(&headers), borrowed(&hop.trailers));
+        let mut out = hop.outgoing(&headers, &trailers);
+        out.length = hop.length();
+        let mut extra = String::new();
+        if options.asks_for_gzip && asks_for_gzip(&out) {
+            extra.push_str("Accept-Encoding: gzip\r\n");
+        }
+        let connection = first(&hop.headers, "Connection");
+        let closes = hop.closes || has_word(connection, "close");
+        let upgrades = has_word(connection, "upgrade");
+        if !options.keeps_alive && !closes && !upgrades {
+            extra.push_str("Connection: close\r\n");
+        }
+        let has_body = match (&hop.content, &body) {
+            (_, Some((_, begun))) => begun.is_some(),
+            (Content::Octets(octets), None) => !octets.is_empty(),
+            _ => false,
+        };
+        let first_goes_ahead = out.frame(has_body);
+        let host = match &*hop.host {
+            "" => text(&hop.url.host)?,
+            host => host.to_owned(),
+        };
+        let failed = |why: String| Ok(Go::Done(Err(parts(["Protocol", &why]))));
+        let mut head = match request_head(&hop.url, &host, &out, false, &extra)? {
+            Ok(head) => head.into_bytes(),
+            Err(why) => return failed(why),
+        };
+        let rest = match (&hop.content, body) {
+            _ if !has_body => Rest::Nothing,
+            (Content::Octets(octets), None) => {
+                match out.whole(octets, usize::from(first_goes_ahead)) {
+                    Ok(octets) => Rest::Octets(octets),
+                    // Go sends a long one as far as it goes.
+                    Err(why) => match head.len() + octets.len() > HELD {
+                        false => return failed(why),
+                        true => {
+                            let from = Chunks::of(Reader::held("", octets));
+                            Rest::Stream(from, Shape::Exactly(out.length, 0))
+                        }
+                    },
+                }
+            }
+            (_, Some((from, begun))) => {
+                let begun = begun.unwrap_or_default();
+                let shape = match out.is_chunked() {
+                    true => {
+                        let (ahead, more) =
+                            begun.split_at(begun.len().min(usize::from(first_goes_ahead)));
+                        head.extend([chunk(ahead), chunk(more)].concat());
+                        Shape::Chunks(out.last())
+                    }
+                    false => Shape::Exactly(out.length, 0),
+                };
+                Rest::Stream(from, shape)
+            }
+            _ => Rest::Nothing,
+        };
+        let asks = has_body && has_word(first(&hop.headers, "Expect"), "100-continue");
+        let waits = asks.then(|| Instant::now() + options.asks_within);
+        let most = options.head;
+        let flight = Flight::new(line, head, rest, waits, most, hop.closes);
+        Ok(Go::On(At::Flies(flight, is_old)))
+    }
+
+    /// Starts over a connection that is open.
+    fn over(&self, line: Shared<Line>, is_old: bool) -> Result<Go, Halt> {
+        let Content::Stream(from) = &self.hop.content else {
+            return self.fly(line, is_old, None);
+        };
+        let from = Chunks::of(from.clone());
+        // Go looks whether there is a body where there is rarely one.
+        if rarely_has_body(&self.hop.method) && self.hop.length() < 0 {
+            return Ok(Go::On(At::Looks(line, is_old, from)));
+        }
+        self.fly(line, is_old, Some((from, Some(Vec::new()))))
+    }
+
+    fn failed(&self, refusal: Refusal) -> Result<Parts, Halt> {
+        Ok(match &refusal.parts[..] {
+            [kind, ..] if kind == "Timeout" => too_late(),
+            [kind, name, why, ..] if kind == "Dns" => parts(["Dns", name, why]),
+            _ => parts(["Connect", &text(&self.own.url.host)?, &refusal.text]),
+        })
+    }
+
+    /// What comes after the head of a response.
+    fn arrived(
+        &mut self,
+        flight: Flight,
+        response: crate::http1::Response,
+        address: String,
+    ) -> Result<Go, Halt> {
+        let (status, head) = (response.status, &response.head);
+        let mut headers = flat(&head.headers)?;
+        let is_zipped = {
+            let (sent, trailers) = (borrowed(&self.hop.headers), borrowed(&self.hop.trailers));
+            let asked = self.client.options.asks_for_gzip
+                && asks_for_gzip(&self.hop.outgoing(&sent, &trailers));
+            let encoding = first(&headers, "Content-Encoding");
+            asked && head.length != 0 && encoding.eq_ignore_ascii_case("gzip")
+        };
+        if is_zipped {
+            drop_header(&mut headers, "Content-Encoding");
+            drop_header(&mut headers, "Content-Length");
+        }
+        let exchange = Exchange {
+            status,
+            version: head.version,
+            length: if is_zipped { -1 } else { head.length },
+            is_zipped,
+            chunked: head.chunked,
+            closes: head.closes,
+            url: text(&self.hop.url.format())?,
+            read: OnceLock::new(),
+            client: self.client.clone(),
+            address,
+            arriving: Mutex::new(Some(flight.arrive(&response, is_zipped))),
+            trailers: Mutex::default(),
+            headers,
+        };
+        // One with no body is done with its connection.
+        let is_over = locked(&exchange.arriving)
+            .as_ref()
+            .is_some_and(Arriving::is_over);
+        if is_over {
+            exchange.end();
+        }
+        let location = first(&exchange.headers, "Location").to_owned();
+        let next = match self.hop.follow(status, &self.own.content) {
+            Some((method, drops)) if !location.is_empty() => {
+                self.drops |= drops;
+                match self.next(method, &location)? {
+                    Ok(next) => Some(next),
+                    Err(why) => {
+                        exchange.end();
+                        return Ok(Go::Done(Err(why)));
+                    }
+                }
+            }
+            _ => None,
+        };
+        let Some(next) = next.filter(|_| self.client.options.redirects.is_some()) else {
+            return Ok(match self.streams {
+                true => Go::Done(Ok(Shared::new(exchange))),
+                false => Go::On(At::Reads(Box::new(exchange), Vec::new())),
+            });
+        };
+        let left = if exchange.length > PASSED as i64 {
+            0
+        } else {
+            PASSED
+        };
+        Ok(Go::On(At::Passes(Box::new(exchange), Box::new(next), left)))
+    }
+
+    /// The request that a redirect to `location` asks for.
+    fn next(&mut self, method: String, location: &str) -> Result<Result<Hop, Parts>, Halt> {
+        let (own, last) = (&self.own, &self.hop);
+        let to = match Url::parse(location.as_bytes(), false) {
+            Ok(to) => to,
+            Err(why) => {
+                let at = nomi_text::quote::quote(location.as_bytes());
+                let why = format!("failed to parse Location header {at}: parse {at}: {why}");
+                return Ok(Err(parts(["Protocol", &why])));
+            }
+        };
+        let url = last.url.resolve(&to);
+        let has_own_host = !last.host.is_empty() && last.host.as_bytes() != last.url.host;
+        let host = match has_own_host && to.scheme.is_empty() {
+            true => last.host.clone(),
+            false => String::new(),
+        };
+        self.strips |= own.url.host != url.host && !shares(&own.url, &url);
+        let mut headers = own.headers.clone();
+        let who = [
+            "Authorization",
+            "Www-Authenticate",
+            "Cookie",
+            "Cookie2",
+            "Proxy-Authorization",
+            "Proxy-Authenticate",
+        ];
+        let what = [
+            "Content-Encoding",
+            "Content-Language",
+            "Content-Location",
+            "Content-Type",
+        ];
+        let who = who.iter().filter(|_| self.strips);
+        for name in who.chain(what.iter().filter(|_| self.drops)) {
+            drop_header(&mut headers, name);
+        }
+        let is_less = last.url.scheme == b"https" && url.scheme == b"http";
+        if !is_less && first(&headers, "Referer").is_empty() {
+            let mut from = last.url.clone();
+            from.user = None;
+            drop_header(&mut headers, "Referer");
+            headers.extend(["Referer".to_owned(), text(&from.format())?]);
+        }
+        Ok(Ok(Hop {
+            method,
+            url,
+            host,
+            headers,
+            trailers: Vec::new(),
+            content: match self.drops {
+                true => Content::Nothing,
+                false => own.content.clone(),
+            },
+            length: if self.drops { 0 } else { own.length },
+            closes: false,
+        }))
+    }
+
+    fn step(&mut self, cx: &mut dyn Context, at: At, answer: Option<&Value>) -> Result<Go, Halt> {
+        Ok(match at {
+            At::Starts => {
+                if let Some(why) = self.hop.is_wrong(&self.own.url)? {
+                    return Ok(Go::Done(Err(why)));
+                }
+                self.client.check(&self.hop.url)?;
+                let address = self.hop.address()?;
+                if let Some(line) = self.client.take(&address) {
+                    return self.over(line, true);
+                }
+                let (network, address) = match &*self.client.options.unix_socket {
+                    "" => ("tcp", address),
+                    path => ("unix", path.to_owned()),
+                };
+                let away = Away::start(move || dial(network, &address, DIALS))?;
+                Go::On(At::Dials(away))
+            }
+            At::Dials(away) => match away.came()? {
+                None => Go::Wait(At::Dials(away), later()),
+                Some(Ok(wire)) => self.over(Line::new(wire, None), false)?,
+                Some(Err(refusal)) => Go::Done(Err(self.failed(refusal)?)),
+            },
+            At::Looks(line, is_old, mut from) => match from.next(cx, 1 << 16, answer)? {
+                Turn::Wait(wants) => Go::Wait(At::Looks(line, is_old, from), wants),
+                Turn::Done(Ok(begun)) => self.fly(line, is_old, Some((from, begun)))?,
+                Turn::Done(Err(_)) => {
+                    return Err(Halt::unsupported("a request whose body is not read"))
+                }
+            },
+            At::Flies(mut flight, is_old) => {
+                let wants = flight.send(cx, answer)?;
+                match flight.head(&self.hop.method) {
+                    Ok(Some(response)) => {
+                        let address = self.hop.address()?;
+                        return self.arrived(flight, response, address);
+                    }
+                    Err(Lost::Early(_)) if is_old && self.hop.is_replayable() => {
+                        return Ok(Go::On(At::Starts));
+                    }
+                    Err(Lost::Early(why) | Lost::Failed(why)) => {
+                        return Ok(Go::Done(Err(parts(["Protocol", &why]))));
+                    }
+                    Ok(None) => {}
+                }
+                let time = self.client.options.head_time;
+                let since = flight.sent_at.map(|at| at.elapsed());
+                if time.zip(since).is_some_and(|(time, since)| since >= time) {
+                    return Ok(Go::Done(Err(too_late())));
+                }
+                Go::Wait(At::Flies(flight, is_old), wants.unwrap_or_else(later))
+            }
+            At::Passes(exchange, next, left) => {
+                let more = match left {
+                    0 => Turn::Done(Ok(Vec::new())),
+                    _ => exchange.more(cx, answer)?,
+                };
+                match more {
+                    Turn::Wait(wants) => Go::Wait(At::Passes(exchange, next, left), wants),
+                    Turn::Done(Ok(octets)) if !octets.is_empty() && octets.len() < left => {
+                        let left = left - octets.len();
+                        Go::On(At::Passes(exchange, next, left))
+                    }
+                    Turn::Done(_) => {
+                        exchange.end();
+                        self.before += 1;
+                        let most = self.client.options.redirects.unwrap_or_default();
+                        if self.before > most {
+                            let sent = self.before.to_string();
+                            return Ok(Go::Done(Err(parts(["TooManyRedirects", &sent]))));
+                        }
+                        self.hop = *next;
+                        Go::On(At::Starts)
+                    }
+                }
+            }
+            At::Reads(exchange, mut read) => match exchange.more(cx, answer)? {
+                Turn::Wait(wants) => Go::Wait(At::Reads(exchange, read), wants),
+                Turn::Done(Err(error)) => {
+                    let arriving = locked(&exchange.arriving);
+                    let why = arriving.as_ref().map(|arriving| arriving.says(&error));
+                    Go::Done(Err(parts(["Protocol", &why.unwrap_or_default()])))
+                }
+                Turn::Done(Ok(octets)) if octets.is_empty() => {
+                    exchange.end();
+                    // It is read this once.
+                    let _ = exchange.read.set(Bytes::from(&read[..]));
+                    Go::Done(Ok(Shared::new(*exchange)))
+                }
+                Turn::Done(Ok(octets)) => {
+                    read.extend(octets);
+                    let most = usize::try_from(self.most).unwrap_or(usize::MAX);
+                    if read.len() > most {
+                        let why = parts(["BodyTooLarge", &self.most.to_string()]);
+                        return Ok(Go::Done(Err(why)));
+                    }
+                    Go::On(At::Reads(exchange, read))
+                }
+            },
+            At::Over => return Err(Halt::malformed("a request that is over")),
+        })
+    }
+}
+
+impl Operation for Send {
+    fn go(
+        &mut self,
+        cx: &mut dyn Context,
+        mut answer: Option<&Value>,
+    ) -> Result<Turn<Value>, Halt> {
+        loop {
+            if self.until.is_some_and(|until| Instant::now() >= until) {
+                self.stage = At::Over;
+                return Ok(Turn::Done(Tried::<(), _>(Err(too_late())).answer()));
+            }
+            let at = std::mem::replace(&mut self.stage, At::Over);
+            match self.step(cx, at, answer.take())? {
+                Go::On(at) => self.stage = at,
+                Go::Wait(at, wants) => {
+                    self.stage = at;
+                    return Ok(Turn::Wait(wants));
+                }
+                Go::Done(done) => return Ok(Turn::Done(Tried(done).answer())),
+            }
+        }
+    }
+}
+
+/// `http/host`'s `Exchange`: a response, and its body as it comes or as it
+/// was read.
+struct Exchange {
+    status: i64,
+    version: (i64, i64),
+    headers: Vec<String>,
+    /// How long its body is, or -1 when that is not known.
+    length: i64,
+    /// Whether its body came compressed, which its headers do not say.
+    is_zipped: bool,
+    chunked: bool,
+    closes: bool,
+    /// Where the last request went.
+    url: String,
+    read: OnceLock<Bytes>,
+    client: Shared<Client>,
+    address: String,
+    /// `None` when its body is over.
+    arriving: Mutex<Option<Arriving>>,
+    trailers: Mutex<Vec<String>>,
+}
+
+impl Opaque for Exchange {
+    fn type_name(&self) -> &str {
+        "http/host.Exchange"
+    }
+}
+
+impl Exchange {
+    /// The next octets of its body, or none at the end.
+    fn more(
+        &self,
+        cx: &mut dyn Context,
+        answer: Option<&Value>,
+    ) -> Result<Turn<std::io::Result<Vec<u8>>>, Halt> {
+        match &mut *locked(&self.arriving) {
+            None => Ok(Turn::Done(Ok(Vec::new()))),
+            Some(arriving) => arriving.next(cx, answer),
+        }
+    }
+
+    /// Ends its body, and keeps the connection when it can carry another
+    /// request.
+    fn end(&self) {
+        let Some(mut arriving) = locked(&self.arriving).take() else {
+            return;
+        };
+        if self.length <= DROPPED as i64 {
+            arriving.body.drain(&mut { DROPPED });
+        }
+        // Trailers that are no text are dropped.
+        *locked(&self.trailers) = arriving.body.trailers().unwrap_or_default();
+        if let Some(line) = arriving.home() {
+            self.client.keep(&self.address, line);
+        }
+    }
+}
+
+/// The body of a response as the program reads it.
+struct Reads(Shared<Exchange>);
+
+impl Stage for Reads {
+    fn next(
+        &mut self,
+        cx: &mut dyn Context,
+        answer: Option<&Value>,
+    ) -> Result<Turn<Did<Option<Vec<u8>>>>, Halt> {
+        Ok(match self.0.more(cx, answer)? {
+            Turn::Wait(wants) => Turn::Wait(wants),
+            Turn::Done(Ok(octets)) if octets.is_empty() => {
+                self.0.end();
+                Turn::Done(Ok(None))
+            }
+            Turn::Done(Ok(octets)) => Turn::Done(Ok(Some(octets))),
+            Turn::Done(Err(error)) => Turn::Done(Err(IoError::of("read", RESPONSE, &error))),
+        })
+    }
+}
+
+/// A program that closes the reader is done with the response.
+impl Drop for Reads {
+    fn drop(&mut self) {
+        self.0.end();
+    }
+}
+
+fn new_client(a: &[Value]) -> Result<Reply, Halt> {
+    let int = |at| Ok::<_, Halt>(argument::<&Int>(a, at)?.saturated());
+    let time = |at| Ok::<_, Halt>(Some(int(at)?).filter(|&n| n > 0).map(nanoseconds));
+    let count = |at| Ok::<_, Halt>(usize::try_from(int(at)?).unwrap_or(0));
+    let protocols: Vec<bool> = argument(a, 18)?;
+    let has_protocols: bool = argument(a, 19)?;
+    let head = match int(14)? {
+        0 => HEAD,
+        head => head,
+    };
+    let options = Options {
+        timeout: time(0)?,
+        redirects: Some(int(1)?).filter(|&n| n >= 0),
+        proxy: (int(2)? == 0, int(2)? == 2),
+        unix_socket: argument::<&str>(a, 4)?.to_owned(),
+        keeps_alive: argument(a, 6)?,
+        asks_for_gzip: argument(a, 7)?,
+        idle: count(8)?,
+        idle_per_host: match int(9)? {
+            0 => 2,
+            _ => count(9)?,
+        },
+        limits_connections: int(10)? > 0,
+        idle_time: time(11)?,
+        head_time: time(12)?,
+        asks_within: nanoseconds(int(13)?),
+        head: usize::try_from(head).unwrap_or(0),
+        speaks_http1: !has_protocols || protocols.first() == Some(&true),
+    };
+    answer(Shared::new(Client {
+        options,
+        idle: Mutex::default(),
+    }))
+}
+
+fn nanoseconds(time: i64) -> Duration {
+    Duration::from_nanos(time.max(0).unsigned_abs())
+}
+
+/// The one client of a program that makes none, with std's own options.
+fn default_client() -> Shared<Client> {
+    static CLIENT: OnceLock<Shared<Client>> = OnceLock::new();
+    let options = || Options {
+        timeout: Some(Duration::from_secs(30)),
+        redirects: Some(10),
+        proxy: (true, false),
+        unix_socket: String::new(),
+        keeps_alive: true,
+        asks_for_gzip: true,
+        idle: 100,
+        idle_per_host: 2,
+        limits_connections: false,
+        idle_time: Some(Duration::from_secs(90)),
+        head_time: None,
+        asks_within: Duration::from_secs(1),
+        head: HEAD as usize,
+        speaks_http1: true,
+    };
+    let made = CLIENT.get_or_init(|| {
+        Shared::new(Client {
+            options: options(),
+            idle: Mutex::default(),
+        })
+    });
+    made.clone()
+}
+
+fn send(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
+    let int = |at| Ok::<_, Halt>(argument::<&Int>(a, at)?.saturated());
+    let client: Shared<Client> = argument(a, 0)?;
+    let (method, target): (&str, &str) = (argument(a, 1)?, argument(a, 2)?);
+    let refused = |why| answer(Tried::<(), _>(Err(why)));
+    if argument::<Option<&Value>>(a, 13)?.is_some() {
+        return Err(Halt::unsupported("the trace of a request"));
+    }
+    let method = if method.is_empty() { "GET" } else { method };
+    if !is_token(method) {
+        let method = nomi_text::quote::quote(method.as_bytes());
+        let why = format!("net/http: invalid method {method}");
+        return refused(parts(["InvalidRequest", &why]));
+    }
+    let mut url = match Url::parse(target.as_bytes(), false) {
+        Ok(url) => url,
+        Err(why) => return refused(parts(["InvalidUrl", target, &why])),
+    };
+    if url.host.ends_with(b":") {
+        url.host.pop();
+    }
+    let kind = int(4)?;
+    let input: Option<Shared<Reader>> = argument(a, 6)?;
+    let data: &[u8] = argument(a, 5)?;
+    let given = int(7)?;
+    let (content, length) = match (kind, input) {
+        (1, _) => (Content::Octets(Bytes::from(data)), data.len() as i64),
+        (2, Some(from)) => (Content::Stream(from), -1),
+        _ => (Content::Nothing, 0),
+    };
+    let owned = |texts: Vec<&str>| texts.into_iter().map(str::to_owned).collect();
+    let own = Hop {
+        method: method.to_owned(),
+        url,
+        host: argument::<&str>(a, 8)?.to_owned(),
+        headers: owned(with_agent(argument(a, 3)?)),
+        trailers: owned(argument(a, 10)?),
+        content,
+        length: if given >= 0 { given } else { length },
+        closes: argument(a, 9)?,
+    };
+    let most = match int(12)? {
+        ..=-1 => i64::MAX,
+        most => most,
+    };
+    let until = client.options.timeout;
+    let until = until.and_then(|time| Instant::now().checked_add(time));
+    begin(
+        cx,
+        Send {
+            client,
+            hop: own.clone(),
+            own,
+            before: 0,
+            drops: false,
+            strips: false,
+            streams: argument(a, 11)?,
+            most,
+            until,
+            stage: At::Starts,
+        },
+    )
+}
+
+fn exchange(a: &[Value]) -> Result<Shared<Exchange>, Halt> {
+    argument(a, 0)
+}
+
+pub(crate) fn acting(name: &str) -> Option<Acting> {
+    Some(match name {
+        "http/host.new_client" => |_, a| new_client(a),
+        "http/host.default_client" => |_, _| answer(default_client()),
+        "http/host.close_idle" => |_, a| {
+            let client: Shared<Client> = argument(a, 0)?;
+            locked(&client.idle).clear();
+            answer(())
+        },
+        "http/host.send" => send,
+        "http/host.status" => |_, a| answer(exchange(a)?.status),
+        "http/host.protocol" => |_, a| {
+            let (major, minor) = exchange(a)?.version;
+            answer(vec![major, minor])
+        },
+        "http/host.headers" => |_, a| answer(exchange(a)?.headers.clone()),
+        "http/host.trailers" => |_, a| answer(locked(&exchange(a)?.trailers).clone()),
+        "http/host.body_bytes" => |_, a| {
+            let read = exchange(a)?.read.get().cloned();
+            answer(read.unwrap_or_else(|| Bytes::from(&[][..])))
+        },
+        "http/host.body_reader" => |_, a| {
+            let exchange = exchange(a)?;
+            answer(match exchange.read.get() {
+                Some(read) => Reader::held(RESPONSE, read),
+                None => Reader::through(RESPONSE, Reads(exchange)),
+            })
+        },
+        "http/host.close_body" => |_, a| {
+            exchange(a)?.end();
+            answer(())
+        },
+        "http/host.content_length" => |_, a| answer(exchange(a)?.length),
+        "http/host.transfer_encoding" => |_, a| {
+            let chunked = exchange(a)?.chunked;
+            answer(chunked.then_some("chunked").into_iter().collect::<Vec<_>>())
+        },
+        "http/host.closes?" => |_, a| answer(exchange(a)?.closes),
+        "http/host.uncompressed?" => |_, a| answer(exchange(a)?.is_zipped),
+        "http/host.final_url" => |_, a| answer(&*exchange(a)?.url),
+        "http/host.exchange_tls" => |_, a| {
+            exchange(a)?;
+            answer(None::<()>)
+        },
+        _ => return None,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
+    use std::thread::JoinHandle;
+
+    use super::*;
+    use crate::testing::{shown, Caller};
+
+    /// A server of one connection that gives each request the next of these
+    /// answers and then closes, and the heads it was sent.
+    fn serves<T: AsRef<[u8]>>(answers: &[T]) -> (String, JoinHandle<Vec<String>>) {
+        let answers: Vec<Vec<u8>> = answers.iter().map(|a| a.as_ref().to_vec()).collect();
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let at = listener.local_addr().unwrap().to_string();
+        let heads = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let answers = answers.iter().map(|answer| {
+                let mut head = Vec::new();
+                while !head.ends_with(b"\r\n\r\n") {
+                    let mut octet = [0];
+                    stream.read_exact(&mut octet).unwrap();
+                    head.extend(octet);
+                }
+                stream.write_all(answer).unwrap();
+                String::from_utf8(head).unwrap()
+            });
+            answers.collect()
+        });
+        (at, heads)
+    }
+
+    fn get(caller: &mut Caller, url: &str, most: i64) -> Value {
+        ask(caller, url, most, false)
+    }
+
+    fn ask(caller: &mut Caller, url: &str, most: i64, streams: bool) -> Value {
+        let client = caller.call("http/host.default_client", &[]);
+        let nothing = Vec::<&str>::new;
+        let args = [
+            client,
+            "".answer(),
+            url.answer(),
+            nothing().answer(),
+            0_i64.answer(),
+            Bytes::from(&[][..]).answer(),
+            None::<()>.answer(),
+            (-1_i64).answer(),
+            "".answer(),
+            false.answer(),
+            nothing().answer(),
+            streams.answer(),
+            most.answer(),
+            None::<()>.answer(),
+        ];
+        caller.call("http/host.send", &args)
+    }
+
+    #[test]
+    fn a_redirect_is_followed_over_the_same_connection() {
+        let (at, heads) = serves(&[
+            "HTTP/1.1 302 Found\r\nLocation: /b\r\nContent-Length: 3\r\n\r\nold",
+            "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nhi\r\n0\r\nX-T: 1\r\n\r\n",
+        ]);
+        let mut caller = Caller::default();
+        let exchange = get(&mut caller, &format!("http://{at}/a"), -1);
+        let args = &[exchange_of(&exchange)];
+        let mut says = |name: &str| shown(&caller.call(name, args));
+        assert_eq!(says("http/host.status"), "200");
+        assert_eq!(says("http/host.body_bytes"), "[104, 105]");
+        assert_eq!(says("http/host.trailers"), "[\"X-T\", \"1\"]");
+        assert!(says("http/host.final_url").contains("/b"));
+        let heads = heads.join().unwrap();
+        assert!(heads[0].starts_with("GET /a HTTP/1.1\r\n"), "{heads:?}");
+        assert!(heads[1].contains(&format!("Referer: http://{at}/a\r\n")));
+    }
+
+    fn exchange_of(sent: &Value) -> Value {
+        match crate::io_error::answered(sent) {
+            Ok(Ok(exchange)) => exchange.clone(),
+            _ => panic!("{}", shown(sent)),
+        }
+    }
+
+    #[test]
+    fn a_response_that_breaks_a_rule_is_an_error() {
+        let mut caller = Caller::default();
+        let (at, _) = serves(&["HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhello"]);
+        let sent = shown(&get(&mut caller, &format!("http://{at}/"), 4));
+        assert_eq!(sent, "Err([\"BodyTooLarge\", \"4\"])");
+        let (at, _) = serves(&["HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhe"]);
+        let sent = shown(&get(&mut caller, &format!("http://{at}/"), -1));
+        assert_eq!(sent, "Err([\"Protocol\", \"unexpected EOF\"])");
+        let sent = shown(&get(&mut caller, "ftp://x/", -1));
+        assert!(sent.contains("unsupported protocol scheme"), "{sent}");
+    }
+
+    /// A response of these octets, said to be gzip.
+    fn zipped(body: &[u8]) -> Vec<u8> {
+        let length = body.len();
+        let head = "HTTP/1.1 200 OK\r\nContent-Encoding: GZIP\r\nX-A: 1\r\nContent-Length:";
+        [format!("{head} {length}\r\n\r\n").as_bytes(), body].concat()
+    }
+
+    fn gzip(text: &[u8]) -> Vec<u8> {
+        use nomi_crypto::compress::{encode, Encoding, Format};
+        let encoding = Encoding {
+            format: Format::Gzip,
+            level: -1,
+            name: "",
+            comment: "",
+            modified: 0,
+            os: 255,
+            dictionary: None,
+        };
+        encode(&encoding, text)
+    }
+
+    #[test]
+    fn a_gzip_body_is_decompressed_whole_or_as_it_is_read() {
+        let mut caller = Caller::default();
+        let text = b"some text, and some text".repeat(5000);
+        let long = shown(&Bytes::from(&text[..]).answer());
+        for streams in [false, true] {
+            let (at, heads) = serves(&[zipped(&gzip(&text)), zipped(&gzip(b"b"))]);
+            let url = format!("http://{at}/");
+            for want in [long.as_str(), "[98]"] {
+                let args = &[exchange_of(&ask(&mut caller, &url, -1, streams))];
+                let mut says = |name: &str| caller.call(name, args);
+                assert_eq!(shown(&says("http/host.headers")), "[\"X-A\", \"1\"]");
+                assert_eq!(shown(&says("http/host.content_length")), "-1");
+                assert_eq!(shown(&says("http/host.uncompressed?")), "true");
+                let reader = says("http/host.body_reader");
+                let read = caller.must("io.Reader.read_all", &[reader]);
+                assert!(shown(&read) == want);
+            }
+            // Both came over the one connection.
+            let heads = heads.join().unwrap();
+            assert!(heads[1].contains("Accept-Encoding: gzip\r\n"), "{heads:?}");
+        }
+    }
+
+    #[test]
+    fn a_gzip_body_that_is_not_one_is_an_error() {
+        let mut caller = Caller::default();
+        let whole = gzip(b"some text");
+        let mut wrong = whole.clone();
+        let sum = wrong.len() - 5;
+        wrong[sum] ^= 1;
+        for (body, says) in [
+            (&b"text that is no gzip"[..], "gzip: invalid header"),
+            (&wrong, "gzip: invalid checksum"),
+            (&whole[..whole.len() - 1], "unexpected EOF"),
+        ] {
+            let (at, _) = serves(&[zipped(body)]);
+            let sent = shown(&get(&mut caller, &format!("http://{at}/"), -1));
+            assert_eq!(sent, format!("Err([\"Protocol\", {says:?}])"));
+        }
+        // As a stream it has the names of `io.Error`.
+        for (body, says) in [
+            (
+                &b"text that is no gzip"[..],
+                "Err(Other(\"read\", \"<response>\", \"unknown\"))",
+            ),
+            (&whole[..5], "Err(Truncated(\"<response>\"))"),
+        ] {
+            let (at, _) = serves(&[zipped(body)]);
+            let sent = ask(&mut caller, &format!("http://{at}/"), -1, true);
+            let reader = caller.call("http/host.body_reader", &[exchange_of(&sent)]);
+            for _ in 0..2 {
+                let read = caller.call("io.Reader.read_all", std::slice::from_ref(&reader));
+                assert_eq!(shown(&read), says);
+            }
+        }
+        // What it decompresses to is what is counted.
+        let (at, _) = serves(&[zipped(&gzip(&[7; 100_000]))]);
+        let sent = shown(&get(&mut caller, &format!("http://{at}/"), 99_999));
+        assert_eq!(sent, "Err([\"BodyTooLarge\", \"99999\"])");
+    }
+
+    #[test]
+    fn only_a_host_under_the_first_is_told_who_asks() {
+        let url = |text: &str| Url::parse(text.as_bytes(), false).ok().unwrap();
+        let says = |here, there| shares(&url(here), &url(there));
+        assert!(says("http://a.b/", "http://x.a.b:80/"));
+        assert!(says("http://a.b:1/", "http://A.b:2/"));
+        assert!(!says("http://a.b/", "http://xa.b/"));
+        assert!(!says("http://x.a.b/", "http://a.b/"));
+    }
+}

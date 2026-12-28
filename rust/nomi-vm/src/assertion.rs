@@ -113,9 +113,12 @@ pub(crate) struct Judging {
 }
 
 impl Judging {
+    /// `written` is the image's instruction and `assert` the linked one,
+    /// whose temporaries are operands.
     pub(crate) fn new(
+        written: &Assert,
         assert: &Assert,
-        temps: Temps<'_>,
+        temps: &Temps<'_>,
         caller: FuncId,
         trace: Trace,
     ) -> Result<Judging, Halt> {
@@ -133,7 +136,7 @@ impl Judging {
             }
         }
         let mut judging = Judging {
-            assert: assert.clone(),
+            assert: written.clone(),
             caller,
             value: value.clone(),
             subject,

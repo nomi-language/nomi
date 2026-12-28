@@ -2,7 +2,9 @@
 //! (`projValue` in internal/vm/records.go and `match` in vm.go).
 
 use nomi_image::{Match, MatchKind, Proj, ProjKind, ValTypeId, VariantForm};
-use nomi_rt::{short_type_name, Equality, Halt, Record, RecordKind, Step, Value, VariantShape};
+use nomi_rt::{
+    equal_scalars, short_type_name, Equality, Halt, Record, RecordKind, Step, Value, VariantShape,
+};
 
 use crate::frame::Temps;
 use crate::make::no_field;
@@ -12,8 +14,27 @@ fn wrong(what: impl std::fmt::Debug, value: &Value) -> Halt {
     Halt::malformed(format!("{what:?} of {value:?}"))
 }
 
+/// A part of a value.
+enum Part {
+    /// The field of the record that the subject is.
+    Field(usize),
+    Made(Value),
+}
+
 /// Reads the part of the subject that `proj` names.
-pub(crate) fn project(program: &Program, proj: &Proj, temps: Temps<'_>) -> Result<Value, Halt> {
+#[inline]
+pub(crate) fn project(
+    program: &Program,
+    proj: &Proj,
+    temps: &mut Temps<'_>,
+) -> Result<Value, Halt> {
+    match part(program, proj, temps)? {
+        Part::Field(at) => temps.field(proj.subj, at),
+        Part::Made(value) => Ok(value),
+    }
+}
+
+fn part(program: &Program, proj: &Proj, temps: &Temps<'_>) -> Result<Part, Halt> {
     let subject = temps.get(proj.subj)?;
     let refuse = || wrong(proj.kind, subject);
     let beyond = || Halt::malformed(format!("{:?} past the end of {subject:?}", proj.kind));
@@ -23,20 +44,20 @@ pub(crate) fn project(program: &Program, proj: &Proj, temps: Temps<'_>) -> Resul
         let record = subject.as_record();
         record.filter(|r| kinds.contains(&r.desc().kind))
     };
-    match proj.kind {
+    let made = match proj.kind {
         ProjKind::Field | ProjKind::RecordField => {
             let record = record_of(&[RecordKind::Struct, RecordKind::Anon]).ok_or_else(refuse)?;
-            let field = record.field_named(name);
-            field.cloned().ok_or_else(|| no_field(name, subject))
+            let at = record.layout().index_of(name).map(Part::Field);
+            return at.ok_or_else(|| no_field(name, subject));
         }
         ProjKind::Slot => {
             let record = record_of(&[RecordKind::Tuple]).ok_or_else(refuse)?;
-            let slot = index.ok().and_then(|i| record.fields().get(i));
-            slot.cloned().ok_or_else(beyond)
+            let slot = index.ok().filter(|&i| i < record.fields().len());
+            return slot.map(Part::Field).ok_or_else(beyond);
         }
         ProjKind::Inner => {
-            let record = record_of(&[RecordKind::Distinct]).ok_or_else(refuse)?;
-            record.fields().first().cloned().ok_or_else(refuse)
+            record_of(&[RecordKind::Distinct]).ok_or_else(refuse)?;
+            return Ok(Part::Field(0));
         }
         ProjKind::Elem => {
             let xs = subject.as_list().ok_or_else(refuse)?;
@@ -66,7 +87,7 @@ pub(crate) fn project(program: &Program, proj: &Proj, temps: Temps<'_>) -> Resul
             rest.map(Value::string).ok_or_else(beyond)
         }
         ProjKind::EnumField => enum_field(subject, name).ok_or_else(|| no_field(name, subject)),
-        ProjKind::Payload => payload(program, proj, subject),
+        ProjKind::Payload => return payload(program, proj, subject),
         ProjKind::VectorElem => {
             let xs = temps.vector(proj.subj)?;
             let index = match index {
@@ -87,7 +108,8 @@ pub(crate) fn project(program: &Program, proj: &Proj, temps: Temps<'_>) -> Resul
                 _ => Err(beyond()),
             }
         }
-    }
+    };
+    made.map(Part::Made)
 }
 
 /// A field every variant of an enum has, off a value whose variant is not
@@ -106,23 +128,24 @@ fn is_struct(record: &Record) -> bool {
     record.desc().kind == RecordKind::Struct
 }
 
-fn payload(program: &Program, proj: &Proj, subject: &Value) -> Result<Value, Halt> {
+fn payload(program: &Program, proj: &Proj, subject: &Value) -> Result<Part, Halt> {
     let refuse = || wrong(proj.kind, subject);
     let Some(record) = subject.as_variant() else {
         // A value widened into an `embeds` variant is its own payload.
         let embedded = proj.embeds.map(|sym| program.symbol(sym));
         return match embedded {
-            Some(name) if *run_time_name(subject) == **name => Ok(subject.clone()),
+            Some(name) if *run_time_name(subject) == **name => Ok(Part::Made(subject.clone())),
             _ => Err(refuse()),
         };
     };
-    let shape = record.variant_desc().map(|v| v.shape);
     match &**program.str(proj.field) {
         "" if proj.idx != 0 => Err(refuse()),
-        "" => whole_payload(record).ok_or_else(refuse),
-        field if shape == Some(VariantShape::Fields) => {
-            let value = record.field_named(field);
-            value.cloned().ok_or_else(|| no_field(field, subject))
+        // The payload of a positional variant is its one field.
+        "" if record.payload().is_some() => Ok(Part::Field(0)),
+        "" => whole_payload(record).map(Part::Made).ok_or_else(refuse),
+        field if record.variant_desc().map(|v| v.shape) == Some(VariantShape::Fields) => {
+            let at = record.layout().index_of(field).map(Part::Field);
+            at.ok_or_else(|| no_field(field, subject))
         }
         _ => Err(refuse()),
     }
@@ -143,14 +166,18 @@ pub(crate) fn matches(
     program: &Program,
     m: &Match,
     at: Option<ValTypeId>,
-    temps: Temps<'_>,
+    temps: &Temps<'_>,
 ) -> Result<bool, Halt> {
     let subject = temps.get(m.subj)?;
     let refuse = || wrong(m.kind, subject);
     match m.kind {
         MatchKind::Lit => {
             // A literal is a scalar, so no impl takes part.
-            let mut walk = Equality::new(subject.clone(), temps.get(m.arg)?.clone());
+            let literal = temps.get(m.arg)?;
+            if let Some(equal) = equal_scalars(subject, literal) {
+                return Ok(equal);
+            }
+            let mut walk = Equality::new(subject.clone(), literal.clone());
             match walk.step(&(), None)? {
                 Step::Done(equal) => Ok(equal),
                 Step::Call(never, _) => match never {},

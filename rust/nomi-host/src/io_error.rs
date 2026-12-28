@@ -65,6 +65,11 @@ pub(crate) enum IoError {
         path: Str,
         reason: &'static str,
     },
+    /// What it holds is not what it is to hold.
+    Corrupt {
+        path: Str,
+        reason: Str,
+    },
     /// Where the first octet that is not UTF-8 stands.
     InvalidText {
         path: Str,
@@ -111,6 +116,8 @@ impl IoError {
             return IoError::Bare(Bare::TooManyOpen);
         }
         match error.kind() {
+            // What `connection.rs` answers of one that the program closed.
+            ErrorKind::NotConnected if error.raw_os_error().is_none() => CLOSED,
             ErrorKind::IsADirectory => at(At::IsADirectory),
             ErrorKind::NotADirectory => at(At::NotADirectory),
             ErrorKind::DirectoryNotEmpty => at(At::DirectoryNotEmpty),
@@ -123,6 +130,11 @@ impl IoError {
             ErrorKind::AlreadyExists => at(At::AlreadyExists),
             ErrorKind::PermissionDenied => at(At::PermissionDenied),
             ErrorKind::UnexpectedEof => at(At::Truncated),
+            // What `http1.rs` answers of one, whose text says why.
+            ErrorKind::InvalidData => IoError::Corrupt {
+                path: path.into(),
+                reason: error.to_string().into(),
+            },
             _ => IoError::other(operation, path, &code_name(error)),
         }
     }
@@ -146,6 +158,9 @@ impl IoError {
             IoError::Bare(kind) => ERROR.make(&format!("{kind:?}"), Vec::new()),
             IoError::InvalidPath { path, reason } => {
                 ERROR.make("InvalidPath", vec![Value::String(path), reason.answer()])
+            }
+            IoError::Corrupt { path, reason } => {
+                ERROR.make("Corrupt", vec![Value::String(path), Value::String(reason)])
             }
             IoError::InvalidText { path, offset } => {
                 ERROR.make("InvalidText", vec![Value::String(path), offset.answer()])

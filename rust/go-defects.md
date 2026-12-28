@@ -8,6 +8,34 @@ records the expected output; then delete the entry.
 
 Add an entry whenever a port copies behavior that looks like a defect.
 
+## HTTP (`nomi-host`)
+
+- **A file's content crosses as a String.** `http/host.answer_content` answers a
+  flat list of Strings with the body among them, so a file that is not UTF-8,
+  such as a picture, is a String that no Nomi program should hold. The Go
+  engine carries the octets anyway. The Rust engine has no such String and
+  refuses it as unsupported. It should answer the body as `Bytes`, which
+  changes the signature in `std/http/host.nomi`.
+- **An error names a file of the compiler.** `Router.new` says of two patterns
+  that conflict where each was registered: a path and a line of
+  `internal/stdhttp` on the machine that built `nomi`. The Rust engine leaves
+  that out, and is not to have it.
+- **Which conflict `Router.new` names can change from run to run**, when a
+  pattern of wildcards alone conflicts with several (`net/http` goes through a
+  Go map). The Rust engine names the first registered.
+- **A CONNECT with an empty part in its path** (`//a`) matches a wildcard that
+  has no value for it. Go panics when it has fewer values than names, and
+  gives the names each other's values when it does not. The Rust engine leaves
+  out the names that have none. The part should match no wildcard.
+- **An error of a redirect names the first address.** When a redirect leads to
+  a URL the client cannot use, or to a server it cannot reach, `InvalidUrl` and
+  `Connect` name the URL the program asked for, beside the reason the other one
+  failed. They should name the one that failed. `errorParts` in
+  `internal/stdhttp/client.go` reads the program's request.
+- **A form's part in quoted-printable** with a line of over 4096 bytes is
+  refused with `bufio: buffer full`. A part without a name should be skipped,
+  and when its quoted-printable is bad Go goes on reading from the middle of it.
+
 ## Text (`nomi-text`, `nomi-host`)
 
 - **Line breaking.** `String.wrap` can break between an emoji with a skin tone
@@ -136,6 +164,22 @@ Add an entry whenever a port copies behavior that looks like a defect.
   The Rust crate gives U+FFFD for the part left.
 - A `\` before a character that is not ASCII is reported with the character's
   first byte: `"\é"` gives `\Ã`.
+
+## Cryptography and compression (`nomi-crypto`)
+
+- **A short preset dictionary at levels 7 to 9** can corrupt what
+  `std::compress` writes as zlib or raw deflate. When the data does not
+  compress, Go's `compress/flate` (1.27) puts the dictionary's bytes into the
+  stream as well. Random data of 300 bytes after a dictionary of 10 decodes to
+  310 bytes; a dictionary of 3000 bytes did no harm. A zlib reader reports a bad
+  checksum, and a raw deflate reader answers the wrong data. The Rust crate does
+  not copy it.
+- **A stored bcrypt hash** is read loosely: what follows its 60th byte is
+  ignored, a version below 2 is taken (`$1a$`), and a line break inside the salt
+  is skipped. Each should be refused as not a bcrypt hash.
+- **An RSA key of three or more primes** is accepted without checking that they
+  multiply to its modulus. It should be refused where it is read. Go then signs
+  with it, and the Rust crate reports a decryption error.
 
 ## Test reports (`nomi-report`, `nomi-vm`)
 

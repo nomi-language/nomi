@@ -363,7 +363,9 @@ writes one case a line. It takes the functions from the binding table by the
 names in `hostPrefixes`, which is the list of modules the crate covers, and
 logs each one it leaves out with the reason: a type no case can hold, an
 effect, or what `hostLeftOut` says. The recorded programs of "The interpreter"
-hold those with an effect. No recorded program starts one of the operating
+hold those with an effect. The functions of "Cryptography and compression"
+below are called with its cases, short ones, that have one answer. No recorded
+program starts one of the operating
 system's or asks for a directory of the user's, so the unit tests of
 `processes.rs` and `system.rs` hold those functions. An argument no text can hold, such as a Regex, is
 written as the call that makes it, and an answer that is one as what a
@@ -654,6 +656,34 @@ say so. Both paths are absolute:
 ```sh
 NOMI_CHECK_EXPORT=<empty dir> go test ./vmhost -run '^TestCheckExport$' -count=1 -timeout 30m
 NOMI_CHECK_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-check --test std -- --nocapture
+```
+
+### Cryptography and compression
+
+The crate `nomi-crypto` holds the host functions of `std::signatures`,
+`std::cipher`, `std::key_exchange`, `std::passwords` and `std::compress`.
+`TestCryptoExport`
+(`internal/stdlibadapters/cryptoexport_test.go`) writes what each answers for
+every scheme, curve, key form and format: well-formed operands, the refusals,
+and keys, PEM texts, signatures, sealed data and streams with one change
+made at random from a fixed seed. `rust/nomi-crypto/tests/cases.rs` requires
+every answer and every error's text to agree, and prints how many cases of each
+function it checked. Compressed bytes are the compressor's own, so for `encode`
+it requires Go's header and checksum, and that both engines' streams decode to
+the data.
+
+A key, a signature, a ciphertext or a stored hash that is made at random has no
+answer to compare. The export makes them with Go, and the Rust functions must
+read them. The other way, the Rust test writes its own to the file
+`NOMI_CRYPTO_ANSWERS` names, with streams written and flushed in pieces, and
+`TestCryptoAnswers` requires Go's functions to read each. The crate's docs list
+which functions are exact and which are held only so. Without its variable each
+of these tests checks nothing and says so. Every path is absolute:
+
+```sh
+NOMI_CRYPTO_EXPORT=<file> go test ./internal/stdlibadapters -run '^TestCryptoExport$' -count=1 -v
+NOMI_CRYPTO_CASES=<that file> NOMI_CRYPTO_ANSWERS=<another file> cargo test --release --manifest-path rust/Cargo.toml -p nomi-crypto -- --nocapture
+NOMI_CRYPTO_ANSWERS=<that other file> go test ./internal/stdlibadapters -run '^TestCryptoAnswers$' -count=1 -v
 ```
 
 ## Golden files

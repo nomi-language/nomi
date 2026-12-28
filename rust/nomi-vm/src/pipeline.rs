@@ -507,7 +507,7 @@ impl Pipeline {
     fn settle(&mut self) -> Result<Settled, Halt> {
         if let Some(Closing { walk, pulled }) = self.closing.pop_front() {
             let (runs, args) = match &self.failing {
-                Some(halt) if !pulled => (Runs::Failed(walk, halt.clone()), Vec::new()),
+                Some(halt) if !pulled => (Runs::Failed(Box::new((walk, halt.clone()))), Vec::new()),
                 _ => (Runs::Paused(walk), vec![Value::Bool(false)]),
             };
             return Ok(Settled::Out(Out::Call(runs.into(), args)));
@@ -533,7 +533,7 @@ impl Pipeline {
             turn = match turn {
                 Turn::Ask(at) => self.asked(cx, at)?,
                 Turn::Item(at, item) => match self.node(at)?.to {
-                    Some(place) => self.item(place, item)?,
+                    Some(place) => self.item(cx, place, item)?,
                     None => return Ok(Out::Item(item)),
                 },
                 Turn::Call(at, callee, args) => {
@@ -621,8 +621,8 @@ impl Pipeline {
                     _ => code + 1,
                 };
                 let record = next.as_record().ok_or_else(|| wrong("of no Codepoint"))?;
-                let after = record.with([(0, Value::Int(after.into()))]).into();
-                Some(std::mem::replace(next, after))
+                let after = record.clone().with([(0, Value::Int(after.into()))]);
+                Some(std::mem::replace(next, Value::Record(after)))
             }
             Stage::Range(walk) => {
                 let along = walk.step(None)?;
@@ -643,13 +643,11 @@ impl Pipeline {
                 }
                 let id = cx.world.walk();
                 let yields = function::yields(id);
-                let args = vec![source.clone(), yields];
-                let (mut callee, args) = function::call(each_while, args)?;
-                callee.runs = match callee.runs {
-                    Runs::Func(func) => Runs::Walk(func, id),
-                    _ => return Err(wrong("walked by no function")),
+                let Value::Function(each_while) = each_while else {
+                    return Err(wrong("walked by no function"));
                 };
-                return Ok(Turn::Call(at, callee, args));
+                let runs = Runs::Walk(each_while.clone(), id);
+                return Ok(Turn::Call(at, runs.into(), vec![source.clone(), yields]));
             }
             Stage::Repeat(value) => Some(value.clone()),
             Stage::Iterate { state, step } => return call(at, step, vec![state.clone()]),
@@ -683,15 +681,15 @@ impl Pipeline {
     }
 
     /// Gives a stage an element of one of its inputs.
-    fn item(&mut self, (at, which): Place, item: Value) -> Result<Turn, Halt> {
+    fn item(&mut self, cx: &mut Cx<'_>, (at, which): Place, item: Value) -> Result<Turn, Halt> {
         let node = self.node(at)?;
         Ok(match &mut node.stage {
-            Stage::Map(function) => call(at, function, vec![item])?,
+            Stage::Map(function) => call(at, function, cx.args([item]))?,
             Stage::Filter { function, held }
             | Stage::TakeWhile { function, held }
             | Stage::ChunkBy { function, held, .. } => {
                 *held = item.clone();
-                call(at, function, vec![item])?
+                call(at, function, cx.args([item]))?
             }
             Stage::DropWhile {
                 function,
@@ -702,11 +700,11 @@ impl Pipeline {
                     return Ok(Turn::Item(at, item));
                 }
                 *held = item.clone();
-                call(at, function, vec![item])?
+                call(at, function, cx.args([item]))?
             }
             Stage::FlatMap { .. } if which == 1 => Turn::Item(at, item),
-            Stage::FlatMap { function, .. } => call(at, function, vec![item])?,
-            Stage::Scan { function, state } => call(at, function, vec![state.clone(), item])?,
+            Stage::FlatMap { function, .. } => call(at, function, cx.args([item]))?,
+            Stage::Scan { function, state } => call(at, function, cx.args([state.clone(), item]))?,
             Stage::Take(left) => {
                 *left -= 1;
                 node.finished = *left == 0;
@@ -885,6 +883,5 @@ enum Settled {
 }
 
 fn call(at: usize, function: &Value, args: Vec<Value>) -> Result<Turn, Halt> {
-    let (callee, args) = function::call(function, args)?;
-    Ok(Turn::Call(at, callee, args))
+    Ok(Turn::Call(at, function::runs(function)?.into(), args))
 }

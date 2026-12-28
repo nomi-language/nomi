@@ -26,16 +26,18 @@ pub(crate) enum Plan {
     /// The operand itself: a value widened into an `embeds` variant is the
     /// value.
     Itself(Temp),
-    List,
-    Vector,
-    /// The operands are a key and its value, in turn.
-    Map,
-    Set,
-    /// From the first operand up to the second. A range with no first starts
-    /// at 0, and one with no second does not end.
-    Range(Option<Temp>, Option<Temp>),
-    /// A copy of the first operand with these fields replaced.
-    Update(Vec<(Str, Temp)>),
+    /// These elements, and before the end the List that follows them.
+    List(Vec<Temp>, Option<Temp>),
+    Vector(Vec<Temp>),
+    /// Each key and its value, in turn.
+    Map(Vec<Temp>),
+    Set(Vec<Temp>),
+    /// From the first up to the second, that one included when the third is
+    /// set. A range with no first starts at 0, and one with no second does
+    /// not end.
+    Range(Option<Temp>, Option<Temp>, bool),
+    /// A copy of a record with these fields replaced.
+    Update(Temp, Vec<(Str, Temp)>),
 }
 
 impl Plan {
@@ -47,6 +49,7 @@ impl Plan {
             dst: program.temp_type(func, make.dst),
             names,
         };
+        let given = |temp: Temp| (temp != Temp::NONE).then_some(temp);
         match make.kind {
             MakeKind::Struct => {
                 let name = build.type_name()?;
@@ -90,38 +93,53 @@ impl Plan {
                 Some(embedded) => build.embedded(embedded),
                 None => build.variant(),
             },
-            MakeKind::List => Ok(Plan::List),
+            MakeKind::List => Ok(Plan::List(make.ops.to_vec(), given(make.tail))),
             MakeKind::Update => {
                 if make.ops.len() != build.names.len() + 1 || repeats(&build.names) {
                     return Err(build.malformed());
                 }
                 let changes = make.ops.iter().skip(1).copied();
-                Ok(Plan::Update(build.names.into_iter().zip(changes).collect()))
+                let changes = build.names.into_iter().zip(changes).collect();
+                Ok(Plan::Update(make.ops[0], changes))
             }
-            MakeKind::Vector => Ok(Plan::Vector),
-            MakeKind::Set => Ok(Plan::Set),
-            MakeKind::Map if make.ops.len().is_multiple_of(2) => Ok(Plan::Map),
+            MakeKind::Vector => Ok(Plan::Vector(make.ops.to_vec())),
+            MakeKind::Set => Ok(Plan::Set(make.ops.to_vec())),
+            MakeKind::Map if make.ops.len().is_multiple_of(2) => Ok(Plan::Map(make.ops.to_vec())),
             MakeKind::Map => Err(build.malformed()),
-            MakeKind::Range => {
-                let given = |temp: Temp| (temp != Temp::NONE).then_some(temp);
-                match make.ops[..] {
-                    [start, stop] => Ok(Plan::Range(given(start), given(stop))),
-                    _ => Err(build.malformed()),
-                }
+            MakeKind::Range => match make.ops[..] {
+                [start, stop] => Ok(Plan::Range(given(start), given(stop), make.incl)),
+                _ => Err(build.malformed()),
+            },
+        }
+    }
+
+    /// Gives `see` each operand, in the order that [`Plan::run`] reads them.
+    pub(crate) fn operands(&mut self, see: &mut impl FnMut(&mut Temp)) {
+        match self {
+            Plan::Value(_) => {}
+            Plan::Itself(operand) => see(operand),
+            Plan::Record {
+                desc: _,
+                tag: _,
+                fields,
+            } => fields.iter_mut().for_each(see),
+            Plan::List(items, tail) => items.iter_mut().chain(tail).for_each(see),
+            Plan::Vector(items) | Plan::Map(items) | Plan::Set(items) => {
+                items.iter_mut().for_each(see);
+            }
+            Plan::Range(start, stop, _) => start.iter_mut().chain(stop).for_each(see),
+            Plan::Update(base, changes) => {
+                changes.iter_mut().for_each(|(_, change)| see(change));
+                see(base);
             }
         }
     }
 
     /// Runs the construction.
-    pub(crate) fn run(
-        &self,
-        cx: &mut Cx<'_>,
-        make: &Make,
-        temps: Temps<'_>,
-    ) -> Result<Answer, Halt> {
+    pub(crate) fn run(&self, cx: &mut Cx<'_>, temps: &mut Temps<'_>) -> Result<Answer, Halt> {
         let value = match self {
             Plan::Value(value) => value.clone(),
-            Plan::Itself(operand) => temps.get(*operand)?.clone(),
+            Plan::Itself(operand) => temps.take(*operand)?,
             Plan::Record { desc, tag, fields } => {
                 let fields = temps.all(fields)?;
                 let made = match desc.kind {
@@ -131,54 +149,61 @@ impl Plan {
                 let wrong = || Halt::malformed("a record of too many or too few fields");
                 made.map(Value::from).ok_or_else(wrong)?
             }
-            Plan::List => {
-                let tail = match make.tail {
-                    Temp::NONE => List::EMPTY,
-                    tail => temps.list(tail)?.clone(),
+            Plan::List(items, tail) => {
+                let items = temps.all(items)?;
+                let tail = match tail {
+                    None => List::EMPTY,
+                    Some(tail) => match temps.take(*tail)? {
+                        Value::List(tail) => tail,
+                        other => return Err(wrong_kind(&other, "List")),
+                    },
                 };
-                Value::List(List::onto(temps.all(&make.ops)?, tail))
+                Value::List(List::onto(items, tail))
             }
-            Plan::Vector => Value::Vector(temps.all(&make.ops)?.into()),
-            Plan::Map => {
-                let entry = |pair: &[Temp]| match pair {
-                    [key, value] => Ok((temps.get(*key)?.clone(), temps.get(*value)?.clone())),
-                    _ => Err(Halt::malformed("a Map key with no value")),
-                };
-                let entries = make.ops.chunks(2).map(entry);
-                let entries = entries.collect::<Result<_, Halt>>()?;
-                return cx.start(Puts::new(Map::default(), entries, false));
+            Plan::Vector(items) => Value::Vector(temps.all(items)?.into()),
+            Plan::Map(items) => {
+                let mut items = temps.all(items)?.into_iter();
+                let pairs = std::iter::from_fn(|| Some((items.next()?, items.next()?)));
+                return cx.start(Puts::new(Map::default(), pairs.collect(), false));
             }
-            Plan::Set => {
-                let members = temps.all(&make.ops)?.into_iter();
+            Plan::Set(items) => {
+                let members = temps.all(items)?.into_iter();
                 let members = members.map(|member| (member, Value::Bool(true)));
                 return cx.start(Puts::new(Map::default(), members.collect(), true));
             }
-            Plan::Range(start, stop) => {
-                let read = |temp: Option<Temp>| temp.map(|t| temps.get(t).cloned()).transpose();
+            Plan::Range(start, stop, inclusive) => {
+                let mut read = |temp: Option<Temp>| temp.map(|t| temps.take(t)).transpose();
                 let start = read(*start)?.unwrap_or(Value::Int(0i64.into()));
-                cx.program.prelude.range(start, read(*stop)?, make.incl)
+                cx.program.prelude.range(start, read(*stop)?, *inclusive)
             }
-            Plan::Update(changes) => {
-                let base = make.ops.first().copied().unwrap_or_default();
-                let base = temps.get(base)?;
-                let record = match base.as_record() {
-                    Some(r) if matches!(r.desc().kind, RecordKind::Struct | RecordKind::Anon) => r,
-                    _ => return Err(Halt::malformed(format!("an update of {base:?}"))),
+            Plan::Update(base, changes) => {
+                let given = changes.iter().map(|(_, change)| temps.take(*change));
+                let given = given.collect::<Result<Vec<_>, Halt>>()?;
+                let record = match temps.take(*base)? {
+                    Value::Record(r)
+                        if matches!(r.desc().kind, RecordKind::Struct | RecordKind::Anon) =>
+                    {
+                        r
+                    }
+                    other => return Err(Halt::malformed(format!("an update of {other:?}"))),
                 };
-                let change = |(name, temp): &(Str, Temp)| {
+                let change = |((name, _), value): (&(Str, Temp), Value)| {
                     let index = record.layout().index_of(name);
-                    let index = index.ok_or_else(|| no_field(name, base))?;
-                    Ok((index, temps.get(*temp)?.clone()))
+                    let missing = || no_field(name, &Value::Record(record.clone()));
+                    Ok((index.ok_or_else(missing)?, value))
                 };
-                let changes = changes
-                    .iter()
-                    .map(change)
-                    .collect::<Result<Vec<_>, Halt>>()?;
-                record.with(changes).into()
+                let changes = changes.iter().zip(given).map(change);
+                let changes = changes.collect::<Result<Vec<_>, Halt>>()?;
+                Value::Record(record.with(changes))
             }
         };
         Ok(Answer::Value(value))
     }
+}
+
+/// `value` where one of another kind belongs.
+pub(crate) fn wrong_kind(value: &Value, wanted: &str) -> Halt {
+    Halt::malformed(format!("{value:?} where a {wanted} belongs"))
 }
 
 pub(crate) fn no_field(name: &str, value: &Value) -> Halt {

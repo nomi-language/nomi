@@ -11,14 +11,15 @@
 //! element with its own frames ([`Native::element`]).
 
 use nomi_host::{
-    Context, Embedded, FakeProcesses, FileSystem, Got, Locales, PhraseTables, Standard,
+    Context, Display, Embedded, FakeProcesses, FileSystem, Got, Locales, PhraseTables, Standard,
 };
-use nomi_rt::{Halt, Shared, Step, Value};
+use nomi_rt::{Halt, Handle, Shared, Step, Value};
 
 use crate::frame::Paused;
 use crate::program::Program;
 use crate::scope::{Callee, Runs};
 use crate::task::{Own, Request, Task};
+use crate::within::Stops;
 use crate::world::World;
 
 /// What an operation comes to: its answer, or a function to run first.
@@ -55,6 +56,8 @@ pub(crate) struct Cx<'a> {
     pub(crate) world: &'a World<'a>,
     pub(crate) task: &'a Shared<Task>,
     pub(crate) own: &'a mut Own,
+    /// An empty list, whose memory the next call's arguments take.
+    pub(crate) spare: Vec<Value>,
 }
 
 /// What a host function reaches of a run.
@@ -74,6 +77,16 @@ impl Context for Cx<'_> {
 
     fn processes(&self) -> Option<Shared<FakeProcesses>> {
         self.own.replaced.processes.clone()
+    }
+
+    fn stop(&mut self, call: &Handle) {
+        if let Some(Stops(token)) = call.get().as_deref() {
+            token.cancel(self.world);
+        }
+    }
+
+    fn display(&self) -> Option<Shared<Display>> {
+        self.world.display.clone()
     }
 
     fn embedded(&self, handle: usize) -> Option<Embedded> {
@@ -129,6 +142,14 @@ impl Request {
 }
 
 impl Cx<'_> {
+    /// The arguments of a call, in memory that earlier ones had.
+    #[inline]
+    pub(crate) fn args<const N: usize>(&mut self, args: [Value; N]) -> Vec<Value> {
+        let mut list = std::mem::take(&mut self.spare);
+        list.extend(args);
+        list
+    }
+
     /// Starts an operation. One that needs no function never reaches the
     /// frame stack.
     pub(crate) fn start(&mut self, mut op: impl Native + 'static) -> Result<Answer, Halt> {

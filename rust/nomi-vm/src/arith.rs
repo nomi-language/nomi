@@ -9,7 +9,7 @@ use nomi_rt::{Halt, Shared, Value};
 
 use crate::frame::Temps;
 
-pub(crate) fn run(arith: &Arith, temps: Temps<'_>) -> Result<Value, Halt> {
+pub(crate) fn run(arith: &Arith, temps: &Temps<'_>) -> Result<Value, Halt> {
     let a = temps.get(arith.lhs)?;
     let b = match arith.rhs {
         Temp::NONE => None,
