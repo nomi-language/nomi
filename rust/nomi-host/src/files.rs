@@ -13,6 +13,9 @@ mod beneath;
 #[cfg(unix)]
 mod disk;
 mod memory;
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+mod ofd;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;

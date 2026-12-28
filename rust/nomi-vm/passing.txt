@@ -14,6 +14,7 @@ corpus/02-testing/assertion_pipe_test.nomi
 corpus/02-testing/assertion_rendering_test.nomi
 corpus/02-testing/assertion_unwrap_test.nomi
 corpus/02-testing/attached_tests_test.nomi
+corpus/02-testing/fs_disk_test.nomi
 corpus/02-testing/fs_sandbox_test.nomi
 corpus/02-testing/group_subtests_test.nomi
 corpus/02-testing/io_capture_test.nomi
@@ -755,6 +756,7 @@ stdlib/dynamic
 stdlib/embed
 stdlib/float
 stdlib/fs
+stdlib/fs/testing
 stdlib/hash
 stdlib/hex
 stdlib/html

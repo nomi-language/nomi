@@ -331,13 +331,14 @@ core or as many as `--workers <n>` says. It prints the transcript and exits
 with the run's status. For a record the engine does not run it prints the
 reason to stderr and exits 3.
 
-The crates have no `unsafe` code. What the standard library has no call for
-comes from others. `signal-hook` hears signals. `rustix` reads the machine's
-name and a file system's size, sets a file's times, locks a file, sends a
-program a signal, and has a terminal's size and mode. `nix` has
-the names of users and the network interfaces. These three are built on Unix
-systems alone. `socket2` makes a socket and has its options. `getrandom` has
-the system's random bytes. `rustls`, with `ring`'s ciphers, speaks TLS. What a machine
+The crates have one line of `unsafe` code, the call that locks a part of a file
+on macOS (`rust/nomi-host/src/files/ofd.rs`), which no crate has. What else the
+standard library has no call for comes from others. `signal-hook` hears signals.
+`rustix` reads the machine's name and a file system's size, sets a file's times,
+sends a program a signal, and has a terminal's size and mode. `nix` has the names
+of users and the network interfaces, and locks a part of a file on Linux. These
+three are built on Unix systems alone. `socket2` makes a socket and has its
+options. `getrandom` has the system's random bytes. `rustls`, with `ring`'s ciphers, speaks TLS. What a machine
 trusts comes from `security-framework` on macOS and `rustls-native-certs`
 elsewhere. `wasmtime`, which compiles with Cranelift, runs the modules of
 `std::wasm`. Only `getrandom` is built for WebAssembly. After a change to any of
@@ -354,7 +355,6 @@ Each of these is unsupported when a program reaches it:
 - `std::wasm` where the engine is itself WebAssembly.
 - `system.memory`. Rust's allocator does not say what it holds.
 - HTTP/2 where nothing else is allowed, and unencrypted HTTP/2.
-- A lock on a part of a file on macOS.
 - The DNS lookups of `std::net` but those of a host's addresses and a
   service's port, a listener or a socket that a service manager opened, and
   Multipath TCP.
@@ -591,18 +591,18 @@ NOMI_FS_CASES=<that file> cargo test --manifest-path rust/Cargo.toml -p nomi-hos
 ```
 
 `TestFsExport` (`internal/stdlibadapters/fsexport_test.go`) writes scripts of
-about 170 file operations each, with what each operation answered. A third run
+about 250 file operations each, with what each operation answered. A third run
 on the disk, a third on a sandbox of `std::fs::testing`, and a third on a
 directory of the disk that `fs.within` confines them to, with paths and links
 that lead out of it. The unit tests of `rust/nomi-host/src/files/beneath.rs`
 and `disk.rs` hold what no script can, such as a link that takes a name's place
-while a path is looked up. The Rust
+while a path is looked up, or a lock that another thread lets go of. The Rust
 test runs them in order, each script in a directory or a sandbox of its own,
 and stops a script at its first difference. A script ends with all that its
 file system holds. Between them they call every function of `fs/host` and
-`io.File` but `disk_usage`, and see every kind of `io.Error`. The Go test's
-doc comment says how a script is written and what is left out of it because it
-differs from run to run.
+`io.File` but `disk_usage`, lock one file through several handles, and see every
+kind of `io.Error`. The Go test's doc comment says how a script is written and
+what is left out of it because it differs from run to run.
 
 Write the cases on an arm64 machine. Go's `math` package rounds some results
 differently on amd64, and `math.rs` and `trig.rs` in `rust/nomi-num/src` give
