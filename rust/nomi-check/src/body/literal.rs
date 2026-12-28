@@ -1,0 +1,849 @@
+//! Numbers, tuples, lists, vectors, sets, maps and typed literals.
+
+use nomi_syntax::ast::{ListLit, MapLit, Node, NodeKind, Spread, StringPart, TaggedString};
+use nomi_syntax::ast::{TypeExpr, TypeKind as Written};
+use nomi_syntax::token::Pos;
+
+use crate::arena::TypeId;
+use crate::infer::Mode;
+use crate::known::Item;
+use crate::program::{DeclKind, Meaning, Means, Shape};
+use crate::types::TypeKind;
+
+use super::names::Found;
+use super::syntax::{holds_number, holds_unnamed, is_arithmetic, is_number, Unnamed};
+use super::{Checker, Ty};
+
+/// The type a number literal has where nothing asks for another, or none for
+/// whole numbers alone: `1 + 2.5` is a `Float`.
+pub(super) fn literal_form(node: &Node) -> Option<Item> {
+    fn rank(node: &Node) -> u8 {
+        match &node.kind {
+            NodeKind::FloatLit(_) => 1,
+            NodeKind::PercentLit(_) => 2,
+            NodeKind::DecimalLit(_) => 3,
+            NodeKind::GroupedExpr(x) => rank(&x.expr),
+            NodeKind::Unary(x) => rank(&x.right),
+            NodeKind::Binary(x) if is_arithmetic(x.op.0) => rank(&x.left).max(rank(&x.right)),
+            _ => 0,
+        }
+    }
+    match rank(node) {
+        0 => None,
+        1 => Some(Item::Float),
+        _ => Some(Item::Decimal),
+    }
+}
+
+/// Whether the number literals in `node` can each be an `item`.
+pub(super) fn literals_take(node: &Node, item: Item) -> bool {
+    match &node.kind {
+        NodeKind::IntLit(_) => true,
+        NodeKind::FloatLit(_) => matches!(item, Item::Float | Item::Decimal),
+        NodeKind::PercentLit(_) => matches!(item, Item::Float | Item::Decimal),
+        NodeKind::DecimalLit(_) => item == Item::Decimal,
+        NodeKind::GroupedExpr(x) => literals_take(&x.expr, item),
+        NodeKind::Unary(x) => literals_take(&x.right, item),
+        NodeKind::Binary(x) => literals_take(&x.left, item) && literals_take(&x.right, item),
+        _ => false,
+    }
+}
+
+const SEQUENCES: [Item; 3] = [Item::List, Item::Vector, Item::Set];
+
+/// What a literal builds: the type under its head, and the type of the whole.
+struct Target {
+    whole: TypeId,
+    under: TypeId,
+}
+
+impl<'a> Checker<'_, 'a> {
+    // Numbers.
+
+    /// The number type `ty` is, when it is one a literal takes from its
+    /// place.
+    pub(super) fn number_item(&self, ty: TypeId) -> Option<Item> {
+        [Item::Byte, Item::Float, Item::Decimal]
+            .into_iter()
+            .find(|&x| self.is(Some(ty), x))
+    }
+
+    /// Whether `node` is a number literal that is read as a `ty`.
+    pub(super) fn takes_number(&self, node: &Node, ty: TypeId) -> bool {
+        let literal = |x: &Node| {
+            matches!(
+                x.kind,
+                NodeKind::IntLit(_)
+                    | NodeKind::FloatLit(_)
+                    | NodeKind::DecimalLit(_)
+                    | NodeKind::PercentLit(_)
+            )
+        };
+        let is = match &node.kind {
+            NodeKind::Unary(x) => x.op.0 == "-" && literal(&x.right),
+            _ => literal(node),
+        };
+        is && self
+            .number_item(ty)
+            .is_some_and(|item| literals_take(node, item))
+    }
+
+    pub(super) fn number_as(&mut self, node: &'a Node, ty: TypeId) -> Ty {
+        if let NodeKind::Unary(x) = &node.kind {
+            self.record(&x.right, Some(ty));
+        }
+        Some(ty)
+    }
+
+    /// The number type arithmetic on literals alone has where a `want` is
+    /// asked for.
+    pub(super) fn arithmetic_as(&self, node: &Node, want: Ty) -> Ty {
+        let want = want.filter(|_| is_number(node))?;
+        let item = self.number_item(want)?;
+        literals_take(node, item).then_some(want)
+    }
+
+    // Tuples.
+
+    pub(super) fn tuple(&mut self, items: &'a [Node], want: Ty) -> Ty {
+        let asked = want.and_then(|want| {
+            let want = self.base(want);
+            match self.kind(want) {
+                TypeKind::Tuple(asked) if asked.len() == items.len() => Some(asked.to_vec()),
+                _ => None,
+            }
+        });
+        let mut found = Vec::new();
+        let mut whole = true;
+        for (i, item) in items.iter().enumerate() {
+            let ty = self.expr_wanting(item, asked.as_ref().map(|x| x[i]));
+            whole &= ty.is_some();
+            found.extend(ty);
+        }
+        whole.then(|| self.program().types.tuple(&found))
+    }
+
+    // What a literal builds.
+
+    /// The target of a literal under `head`: a variant, or a `type` over
+    /// what is written.
+    fn target(&mut self, head: &'a TypeExpr, want: Ty) -> Option<Target> {
+        let subject = match &head.kind {
+            Written::DotVariantType(_) => self.body.expected.map(|x| self.base(x)),
+            Written::QualifiedType(x) => match self.find(&x.module) {
+                Some(Found::Decl(decl)) => Some(self.program().types.named(decl, &[])),
+                _ => None,
+            },
+            _ => None,
+        };
+        if let Some(variant) = self.pattern_variant(head, subject) {
+            let owner = self.program().decls[variant].parent?;
+            let whole = self.fresh(owner, want)?;
+            let under = self.payload_of(variant, whole)?;
+            return Some(Target { whole, under });
+        }
+        let decl = self.head_decl(head)?;
+        let whole = self.fresh(decl, want)?;
+        let under = self.under(whole)?;
+        Some(Target { whole, under })
+    }
+
+    /// A type of `decl`: `want` when that is one and says all of it, and
+    /// otherwise one with holes for what the literal says.
+    pub(super) fn fresh(&mut self, decl: crate::arena::DeclId, want: Ty) -> Ty {
+        if let Some(want) = want.filter(|&x| !self.unsolved(Some(x))) {
+            let base = self.base(want);
+            for want in [want, base] {
+                if self.named(want).is_some_and(|x| x.0 == decl) {
+                    return Some(want);
+                }
+            }
+        }
+        let count = self.program().type_decl(decl)?.params.len();
+        let args: Vec<TypeId> = (0..count).map(|_| self.hole()).collect();
+        Some(self.program().types.named(decl, &args))
+    }
+
+    /// What a value of `ty` is written as: what its `type` is over, past any
+    /// subtype.
+    fn under(&mut self, ty: TypeId) -> Ty {
+        let base = self.base(ty);
+        match self.inner_of(base) {
+            Some(inner) => Some(self.base(inner)),
+            None => Some(base),
+        }
+    }
+
+    /// The target of a literal without a head: a `type` or a subtype over
+    /// what it is.
+    pub(super) fn wanted_target(&mut self, want: Ty) -> (Ty, Ty) {
+        let Some(want) = want else {
+            return (None, None);
+        };
+        let want = self.resolved(want);
+        let base = self.base(want);
+        if let Some((decl, _)) = self.named(base) {
+            let of = &self.declared.program.decls[decl];
+            if of.kind == DeclKind::Distinct && (!of.opaque || of.file == self.file()) {
+                let under = self.under(base);
+                return (Some(want), under);
+            }
+        }
+        if base != want {
+            return (Some(want), Some(base));
+        }
+        (None, Some(want))
+    }
+
+    /// A literal of `ty`, written where `whole` over `under` is built.
+    pub(super) fn built(&mut self, whole: TypeId, under: TypeId, ty: TypeId) -> TypeId {
+        if self.open(under) {
+            self.attempt(Mode::Assign, under, ty);
+            return self.resolved(whole);
+        }
+        if self.foreign(under) {
+            let mut open = Vec::new();
+            let filled = self.opened(under, &mut open);
+            if !self.attempt(Mode::Same, filled, ty) {
+                return ty;
+            }
+            let (from, to): (Vec<_>, Vec<_>) = open.into_iter().unzip();
+            let whole = self.program().types.substitute(whole, &from, &to);
+            return self.resolved(whole);
+        }
+        whole
+    }
+
+    /// Whether `head` is std's own name for a list, a vector, a set or a
+    /// map.
+    fn std_head(&mut self, head: &TypeExpr) -> Option<Item> {
+        if !super::syntax::is_collection_name(head) {
+            return None;
+        }
+        let decl = self.head_decl(head)?;
+        let all = [Item::List, Item::Vector, Item::Set, Item::Map];
+        all.into_iter().find(|&x| self.known(x) == Some(decl))
+    }
+
+    fn sequence_of(&self, ty: TypeId) -> Option<Item> {
+        SEQUENCES
+            .into_iter()
+            .find(|&x| self.args_of(ty, x).is_some())
+    }
+
+    // Lists, vectors and sets.
+
+    pub(super) fn list(&mut self, _node: &'a Node, x: &'a ListLit, want: Ty) -> Ty {
+        let std_head = x.type_name.as_deref().and_then(|head| self.std_head(head));
+        if let (Some(head), None) = (x.type_name.as_deref(), std_head) {
+            let Some(target) = self.target(head, want) else {
+                self.sequence(x, Item::List, None);
+                return None;
+            };
+            let Some(kind) = self.sequence_of(target.under) else {
+                self.sequence(x, Item::List, None);
+                return None;
+            };
+            return self.sequence_into(x, kind, &target);
+        }
+        let (whole, under) = self.wanted_target(want);
+        let mut kind = under.and_then(|x| self.sequence_of(x));
+        if let Some(head) = std_head {
+            let same = kind == Some(head);
+            if !same {
+                return self.sequence(x, head, want);
+            }
+            kind = Some(head);
+        }
+        if let (Some(whole), Some(under), Some(kind)) = (whole, under, kind) {
+            let ty = self.sequence(x, kind, Some(under))?;
+            return Some(self.built(whole, under, ty));
+        }
+        let kind = match kind {
+            Some(kind) => kind,
+            None if !x.spreads.is_empty() && !self.is_iter(want) => self.spread_kind(x),
+            None => Item::List,
+        };
+        self.sequence(x, kind, want)
+    }
+
+    fn is_iter(&self, ty: Ty) -> bool {
+        self.is(ty, Item::Iter)
+    }
+
+    /// A literal that spreads others is the kind the first is.
+    fn spread_kind(&mut self, x: &'a ListLit) -> Item {
+        for spread in &x.spreads {
+            let ty = self.peek(&spread.head);
+            let Some(ty) = ty else {
+                continue;
+            };
+            let ty = self.base(ty);
+            if let Some(kind) = self.sequence_of(ty) {
+                return kind;
+            }
+        }
+        Item::List
+    }
+
+    /// The type of `node`, which is checked again with what its place asks
+    /// for.
+    pub(super) fn peek(&mut self, node: &'a Node) -> Ty {
+        let problems = self.program().diagnostics.len();
+        let before = self.body.infer.snapshot();
+        let values = self.body.values.len();
+        let uses = self.body.uses.len();
+        let ty = self.expr(node);
+        let ty = ty.map(|ty| self.resolved(ty));
+        self.body.infer.rollback(before);
+        self.body.values.truncate(values);
+        self.body.uses.truncate(uses);
+        self.program().diagnostics.truncate(problems);
+        ty
+    }
+
+    /// The items of a literal under a head, each for the head's element.
+    fn sequence_into(&mut self, x: &'a ListLit, kind: Item, target: &Target) -> Ty {
+        if !x.spreads.is_empty() {
+            let ty = self.sequence(x, kind, Some(target.under))?;
+            self.attempt(Mode::Assign, target.under, ty);
+            return Some(self.resolved(target.whole));
+        }
+        let args = self.args_of(target.under, kind).map(<[TypeId]>::to_vec);
+        let item = args.and_then(|x| x.first().copied())?;
+        for node in &x.items {
+            let have = self.expr_as(node, item);
+            if let Some(have) = have {
+                if !self.unify(Mode::Assign, item, have) {
+                    self.mismatch("list element type mismatch", node.head.pos, item, have);
+                }
+            }
+        }
+        Some(self.resolved(target.whole))
+    }
+
+    fn sequence(&mut self, x: &'a ListLit, kind: Item, want: Ty) -> Ty {
+        let args = want.and_then(|ty| {
+            let ty = self.resolved(ty);
+            let args = self.args_of(ty, kind).or_else(|| self.args_of(ty, Item::Iter));
+            args.map(<[TypeId]>::to_vec)
+        });
+        let item = args.and_then(|x| x.first().copied());
+        let item = if x.spreads.is_empty() {
+            match item {
+                Some(item) => self.items_as(&x.items, item, "list element type mismatch"),
+                None => self.items(&x.items, "list element type mismatch"),
+            }
+        } else if let Some(item) = item.filter(|&x| !self.unsolved(Some(x))) {
+            self.spread_as(x, kind, item)
+        } else {
+            self.spread(x, kind, item)
+        }?;
+        self.std(kind, &[item])
+    }
+
+    /// The one type of `items`, each asked to be an `item`.
+    fn items_as(&mut self, items: &'a [Node], item: TypeId, what: &'static str) -> Ty {
+        if self.unsolved(Some(item)) {
+            let typed = !self.open(item) && !items.is_empty() && self.says_something(item);
+            if !typed {
+                return self.items(items, what);
+            }
+            let mut joined = None;
+            for node in items {
+                if let Some(ty) = self.expr_as(node, item) {
+                    joined = Some(self.join_item(joined, ty, node, what));
+                }
+            }
+            return joined;
+        }
+        for node in items {
+            if let Some(ty) = self.expr_as(node, item) {
+                self.must_fit(what, node, item, ty);
+            }
+        }
+        Some(item)
+    }
+
+    /// Whether an item type that is not known whole still says how to read a
+    /// lambda, a number or a subtype.
+    fn says_something(&mut self, item: TypeId) -> bool {
+        self.holds_number_type(item)
+            || self.without_subtypes(item) != self.resolved(item)
+            || self.any_part(item, |_, kind| matches!(kind, TypeKind::Func(_)))
+    }
+
+    /// The one type of `items`, or a hole when there is none.
+    fn items(&mut self, items: &'a [Node], what: &'static str) -> Ty {
+        let mut joined: Ty = None;
+        for node in items {
+            let ty = self.next_item(node, joined);
+            if let Some(ty) = ty {
+                joined = Some(self.join_item(joined, ty, node, what));
+            }
+        }
+        if items.is_empty() {
+            return Some(self.hole());
+        }
+        joined
+    }
+
+    /// An item after others of type `have`, which reads a literal that says
+    /// less by itself.
+    fn next_item(&mut self, node: &'a Node, have: Ty) -> Ty {
+        let Some(have) = have else {
+            return self.expr(node);
+        };
+        let is = |kind: DeclKind| {
+            move |program: &crate::program::Program, x: &TypeKind| match x {
+                TypeKind::Named(decl, _) => program.decls[*decl].kind == kind,
+                _ => false,
+            }
+        };
+        let of_seq = |program: &crate::program::Program, x: &TypeKind| match x {
+            TypeKind::Named(decl, _) => {
+                program.known.is(*decl, Item::Vector)
+                    || program.known.is(*decl, Item::Set)
+                    || program.decls[*decl].kind == DeclKind::Distinct
+            }
+            _ => false,
+        };
+        let asks = self.any_part(have, is(DeclKind::Enum))
+            || holds_unnamed(node, Unnamed::Struct) && self.any_part(have, is(DeclKind::Struct))
+            || holds_number(node) && self.holds_number_type(have)
+            || holds_unnamed(node, Unnamed::Collection) && self.any_part(have, of_seq);
+        if asks {
+            let have = self.without_subtypes(have);
+            return self.expr_as(node, have);
+        }
+        self.expr(node)
+    }
+
+    fn join_item(&mut self, have: Ty, ty: TypeId, node: &'a Node, what: &'static str) -> TypeId {
+        let Some(have) = have else {
+            return ty;
+        };
+        let (have, ty) = (self.resolved(have), self.resolved(ty));
+        if have == ty {
+            return have;
+        }
+        if (self.open(have) || self.open(ty)) && self.attempt(Mode::Same, have, ty) {
+            return self.resolved(have);
+        }
+        if let Some(joined) = self.subtype_join(have, ty) {
+            return joined;
+        }
+        if self.is_never(have) {
+            return ty;
+        }
+        if self.is_never(ty) {
+            return have;
+        }
+        let joined = self.embeds_join(have, ty);
+        if joined == have && !self.assignable(have, ty) {
+            self.mismatch(what, node.head.pos, have, ty);
+        }
+        joined
+    }
+
+    // Spreads.
+
+    /// `[..base, item]` where the element is known: the items first, then
+    /// what is spread.
+    fn spread_as(&mut self, x: &'a ListLit, kind: Item, item: TypeId) -> Ty {
+        for node in &x.items {
+            if let Some(ty) = self.expr_as(node, item) {
+                self.must_fit("list element type mismatch", node, item, ty);
+            }
+        }
+        let want = self.std(kind, &[item])?;
+        for spread in &x.spreads {
+            let Some(ty) = self.expr_as(&spread.head, want) else {
+                continue;
+            };
+            let Some(given) = self.spread_item(ty) else {
+                self.not_spreadable(spread, ty);
+                return None;
+            };
+            if !self.attempt(Mode::Assign, item, given) {
+                self.mismatch("list spread type mismatch", spread.pos, item, given);
+            }
+        }
+        Some(item)
+    }
+
+    /// What a value that is spread gives.
+    fn spread_item(&mut self, ty: TypeId) -> Ty {
+        if let Some(under) = self.under(ty) {
+            if self.sequence_of(under).is_some() {
+                return self.element_of(under);
+            }
+        }
+        self.element_of(ty)
+    }
+
+    fn not_spreadable(&mut self, spread: &'a Spread, ty: TypeId) {
+        let ty = self.resolved(ty);
+        self.problem(spread.pos, crate::diagnostic::Problem::NotSpreadable { ty });
+    }
+
+    /// `[..base, item]` where nothing says what the element is: what is
+    /// spread first, then the items.
+    fn spread(&mut self, x: &'a ListLit, kind: Item, item: Ty) -> Ty {
+        let _ = item;
+        let mut joined: Ty = None;
+        for spread in &x.spreads {
+            let ty = match joined.filter(|&x| !self.open(x)) {
+                Some(item) => {
+                    let want = self.std(kind, &[item])?;
+                    self.expr_as(&spread.head, want)
+                }
+                None => self.expr(&spread.head),
+            };
+            let given = ty.and_then(|ty| self.spread_item(ty));
+            let Some(given) = given else {
+                if let Some(ty) = ty {
+                    self.not_spreadable(spread, ty);
+                }
+                for node in &x.items {
+                    self.expr(node);
+                }
+                return None;
+            };
+            joined = match joined {
+                None => Some(given),
+                Some(have) if self.attempt(Mode::Same, have, given) => Some(have),
+                Some(have) => match self.subtype_join(have, given) {
+                    Some(joined) => Some(joined),
+                    None => {
+                        self.mismatch("list spread type mismatch", spread.pos, have, given);
+                        Some(have)
+                    }
+                },
+            };
+        }
+        let mut item = joined?;
+        for node in &x.items {
+            item = self.entry(item, node, "list element type mismatch");
+        }
+        Some(self.resolved(item))
+    }
+
+    /// A value beside others of `have`, which it may widen.
+    fn entry(&mut self, have: TypeId, node: &'a Node, what: &'static str) -> TypeId {
+        let want = self.without_subtypes(have);
+        let ty = match self.kind(want) {
+            TypeKind::Var(_) => self.expr(node),
+            _ => self.expr_as(node, want),
+        };
+        let Some(ty) = ty else {
+            return have;
+        };
+        if self.open(have) && self.attempt(Mode::Same, have, ty) || self.fits(have, ty) {
+            return have;
+        }
+        if let Some(joined) = self.subtype_join(have, ty) {
+            return joined;
+        }
+        self.mismatch(what, node.head.pos, have, ty);
+        have
+    }
+
+    // Maps.
+
+    pub(super) fn map(&mut self, _node: &'a Node, x: &'a MapLit, want: Ty) -> Ty {
+        let std_head = x.type_name.as_deref().and_then(|head| self.std_head(head));
+        if let (Some(head), None) = (x.type_name.as_deref(), std_head) {
+            let target = self.target(head, want);
+            let Some(target) = target.filter(|x| self.is(Some(x.under), Item::Map)) else {
+                self.map_of(x, None);
+                return None;
+            };
+            let ty = self.map_of(x, Some(target.under))?;
+            self.attempt(Mode::Assign, target.under, ty);
+            return Some(self.resolved(target.whole));
+        }
+        let (whole, under) = self.wanted_target(want);
+        if let (Some(whole), Some(under)) = (whole, under) {
+            if self.is(Some(under), Item::Map) {
+                let ty = self.map_of(x, Some(under))?;
+                return Some(self.built(whole, under, ty));
+            }
+        }
+        self.map_of(x, want)
+    }
+
+    fn map_of(&mut self, x: &'a MapLit, want: Ty) -> Ty {
+        let args = want.and_then(|ty| {
+            let ty = self.resolved(ty);
+            self.args_of(ty, Item::Map).map(<[TypeId]>::to_vec)
+        });
+        let asked = match args.as_deref() {
+            Some(&[key, value]) => Some((key, value)),
+            _ => None,
+        };
+        if !x.spreads.is_empty() {
+            return self.map_update(x, asked);
+        }
+        if let Some((key, value)) = asked {
+            if !self.unsolved(Some(key)) && !self.unsolved(Some(value)) {
+                for entry in &x.entries {
+                    if let Some(ty) = self.expr_as(&entry.key, key) {
+                        self.must_fit("map key type mismatch", &entry.key, key, ty);
+                    }
+                    if let Some(ty) = self.expr_as(&entry.value, value) {
+                        self.must_fit("map value type mismatch", &entry.value, value, ty);
+                    }
+                }
+                return self.std(Item::Map, &[key, value]);
+            }
+        }
+        let asked = asked.filter(|&(key, value)| {
+            !self.open(key)
+                && !self.open(value)
+                && (self.says_something(key) || self.says_something(value))
+        });
+        let mut keys: Ty = None;
+        let mut values: Ty = None;
+        for entry in &x.entries {
+            let key = match asked {
+                Some((key, _)) => self.expr_as(&entry.key, key),
+                None => self.next_item(&entry.key, keys),
+            };
+            let value = match asked {
+                Some((_, value)) => self.expr_as(&entry.value, value),
+                None => self.next_item(&entry.value, values),
+            };
+            if let Some(ty) = key {
+                keys = Some(self.join_item(keys, ty, &entry.key, "map key type mismatch"));
+            }
+            if let Some(ty) = value {
+                values = Some(self.join_item(values, ty, &entry.value, "map value type mismatch"));
+            }
+        }
+        if x.entries.is_empty() {
+            (keys, values) = (Some(self.hole()), Some(self.hole()));
+        }
+        self.std(Item::Map, &[keys?, values?])
+    }
+
+    /// `{..base, key => value}`, whose values may read `old`.
+    fn map_update(&mut self, x: &'a MapLit, asked: Option<(TypeId, TypeId)>) -> Ty {
+        let asked = asked.filter(|x| !self.unsolved(Some(x.0)) && !self.unsolved(Some(x.1)));
+        let mut have = asked;
+        for spread in &x.spreads {
+            let want = match have {
+                Some((key, value)) if !self.open(key) && !self.open(value) => {
+                    self.std(Item::Map, &[key, value])
+                }
+                _ => None,
+            };
+            let ty = self.expr_wanting(&spread.head, want);
+            let under = ty.and_then(|ty| self.under(ty));
+            let args = under.and_then(|ty| self.args_of(ty, Item::Map).map(<[TypeId]>::to_vec));
+            let Some(&[key, value]) = args.as_deref() else {
+                if let Some(ty) = ty {
+                    self.not_spreadable(spread, ty);
+                }
+                for entry in &x.entries {
+                    self.expr(&entry.key);
+                    self.expr(&entry.value);
+                }
+                return None;
+            };
+            have = match have {
+                None => Some((key, value)),
+                Some((k, v)) => {
+                    let fits = self.fits(k, key) && self.fits(v, value);
+                    let joined = if fits {
+                        Some((k, v))
+                    } else {
+                        let key = self.subtype_join(k, key);
+                        let value = self.subtype_join(v, value);
+                        key.zip(value)
+                    };
+                    if joined.is_none() {
+                        self.mismatch("map spread type mismatch", spread.pos, v, value);
+                    }
+                    joined.or(Some((k, v)))
+                }
+            };
+        }
+        let (mut key, mut value) = have?;
+        for entry in &x.entries {
+            key = match asked {
+                Some((key, _)) => self.entry_as(key, &entry.key),
+                None => self.entry(key, &entry.key, "map spread key type mismatch"),
+            };
+            let old = self.body.old.replace(value);
+            value = match asked {
+                Some((_, value)) => self.entry_as(value, &entry.value),
+                None => self.entry(value, &entry.value, "map spread value type mismatch"),
+            };
+            self.body.old = old;
+        }
+        let (key, value) = (self.resolved(key), self.resolved(value));
+        self.std(Item::Map, &[key, value])
+    }
+
+    fn entry_as(&mut self, want: TypeId, node: &'a Node) -> TypeId {
+        if let Some(ty) = self.expr_as(node, want) {
+            self.must_fit("map spread value type mismatch", node, want, ty);
+        }
+        want
+    }
+
+    // Typed literals.
+
+    /// A string literal where a type that reads literals is asked for: it is
+    /// checked as that type's own.
+    pub(super) fn text_as(&mut self, node: &'a Node, want: TypeId) -> Ty {
+        let parts = match &node.kind {
+            NodeKind::StringLit(_) => &[][..],
+            NodeKind::StringInterp(x) => &x.parts,
+            _ => return None,
+        };
+        if self.foreign(want) || self.is(Some(want), Item::String) {
+            return None;
+        }
+        self.named(want)?;
+        let of = self.known(Item::CheckedLiteral)?;
+        if self.impls_for(of, want).is_empty() {
+            return None;
+        }
+        self.slots(parts);
+        Some(want)
+    }
+
+    fn slots(&mut self, parts: &'a [StringPart]) {
+        for part in parts {
+            if let StringPart::Expr(x) = part {
+                self.expr(&x.expr);
+            }
+        }
+    }
+
+    /// `Tag"…"`
+    pub(super) fn tagged(&mut self, node: &'a Node, x: &'a TaggedString, want: Ty) -> Ty {
+        self.slots(&x.parts);
+        let start = node.head.pos.col.saturating_sub(x.tag.chars().count() as u32);
+        let at = Pos::new(node.head.pos.line, start.max(1));
+        let Some(Found::Decl(tag)) = self.find(&x.tag) else {
+            if !matches!(self.find(&x.tag), Some(Found::Module(_))) {
+                let name = self.intern(&x.tag);
+                self.problem(at, crate::diagnostic::Problem::UndefinedName { name });
+            }
+            return None;
+        };
+        self.used(at, Means::Decl(tag), None);
+        let mut whole = self.fresh(tag, None)?;
+        if let Some(Shape::Alias { target }) = self.shape_of(whole) {
+            whole = target;
+        }
+        let fixed = !x.parts.iter().any(|x| matches!(x, StringPart::Expr(_)));
+        for (item, checked) in [(Item::Literal, false), (Item::CheckedLiteral, true)] {
+            let Some(interface) = self.known(item) else {
+                continue;
+            };
+            let found = self.impls_for(interface, whole);
+            let Some([_, result]) = found.first().map(Vec::as_slice) else {
+                continue;
+            };
+            let mut ty = (*result)?;
+            if checked {
+                return Some(self.checked_literal(x, ty, want));
+            }
+            if let Some(typed) = self.regex_literal(x, ty) {
+                ty = typed;
+            }
+            if fixed && self.is(Some(ty), Item::Result) {
+                return self.args_of(ty, Item::Result)?.first().copied();
+            }
+            return Some(ty);
+        }
+        self.problem(
+            at,
+            crate::diagnostic::Problem::NoLiteralHandler {
+                name: self.declared.program.decls[tag].name,
+            },
+        );
+        None
+    }
+
+    /// The arguments of a checked literal's type that its place says.
+    fn checked_literal(&mut self, x: &'a TaggedString, ty: TypeId, want: Ty) -> TypeId {
+        let Some((decl, args)) = self.named(ty) else {
+            return ty;
+        };
+        if args.is_empty() {
+            return ty;
+        }
+        if let Some(want) = want.filter(|&x| !self.has_params(x)) {
+            if self.named(want).is_some_and(|x| x.0 == decl) {
+                self.unify(Mode::Same, want, ty);
+            }
+        }
+        if self.known(Item::Route) == Some(decl) && self.open(args[0]) {
+            let params = self.route_params(x);
+            self.unify(Mode::Same, args[0], params);
+        }
+        self.resolved(ty)
+    }
+
+    /// What a route's path takes: a record of the parameters it names, or
+    /// `Unit`.
+    fn route_params(&mut self, x: &'a TaggedString) -> TypeId {
+        let mut fields = Vec::new();
+        let string = self.std(Item::String, &[]);
+        for part in &x.parts {
+            let StringPart::Text(text) = part else {
+                continue;
+            };
+            let mut rest = &*text.value;
+            while let Some(open) = rest.find('{') {
+                rest = &rest[open + 1..];
+                let Some(end) = rest.find('}') else {
+                    break;
+                };
+                let name = rest[..end].trim_end_matches("..").trim_start_matches("..");
+                if let Some(string) = string {
+                    fields.push((self.intern(name), string));
+                }
+                rest = &rest[end + 1..];
+            }
+        }
+        if fields.is_empty() {
+            return self.unit();
+        }
+        self.program().types.intern(TypeKind::Record(fields.into()))
+    }
+
+    /// The arguments of each impl of `interface` for `ty`.
+    pub(super) fn impls_for(
+        &mut self,
+        interface: crate::arena::DeclId,
+        ty: TypeId,
+    ) -> Vec<Vec<Ty>> {
+        let ty = self.resolved(ty);
+        let infer = &mut self.body.infer;
+        let found = infer.answers(self.declared.program, interface, ty);
+        let mut out = Vec::new();
+        for answer in found {
+            let before = self.body.infer.snapshot();
+            self.unify(Mode::Same, answer.receiver, ty);
+            let args = answer.args.iter();
+            let args = args.map(|x| x.map(|x| self.resolved(x))).collect();
+            self.body.infer.rollback(before);
+            out.push(args);
+        }
+        out
+    }
+
+    /// Whether `ty` is a declaration's function.
+    pub(super) fn is_function(&mut self, decl: crate::arena::DeclId) -> bool {
+        matches!(
+            self.program().meaning(decl),
+            Meaning::Function(_) | Meaning::Member(_)
+        )
+    }
+}
