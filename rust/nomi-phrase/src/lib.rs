@@ -40,5 +40,6 @@ mod table;
 pub use catalog::Catalog;
 pub use declared::{Declared, Phrase, Use};
 pub use format::{format_raw, noun_raw};
+pub use language::language_name;
 pub use load::{load_raw, Tables};
 pub use table::{Kind, Param};

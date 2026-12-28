@@ -45,6 +45,7 @@ mod pattern;
 mod plural;
 mod read;
 mod scan;
+mod select;
 mod skeleton;
 #[rustfmt::skip]
 mod tables;

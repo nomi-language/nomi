@@ -12,7 +12,10 @@ use crate::plural::Rules;
 pub(crate) const DEFAULT_CURRENCY_DIGITS: i64 = 2;
 
 /// The locale every lookup ends at.
-const ROOT: &str = "und";
+pub(crate) const ROOT: &str = "und";
+
+/// The version of the format.
+pub(crate) const VERSION: &str = "7";
 
 /// A decoded CLDR bundle. The bundle is the one an image carries, which
 /// internal/cldrdata writes and whose package doc gives the format.
@@ -23,9 +26,11 @@ pub struct Data {
     pub(crate) parents: BTreeMap<String, String>,
     pub(crate) plural_parents: BTreeMap<String, String>,
     pub(crate) collation_parents: BTreeMap<String, String>,
-    /// Whether a language in a script that is not its likely one has root as
-    /// its parent.
-    pub(crate) nonlikely_script_parent: bool,
+    /// The parent of a language in a script that is not its likely one, which
+    /// is root, or "" when it has none of its own.
+    pub(crate) nonlikely_script_parent: String,
+    /// The fields of each record of plural rules.
+    pub(crate) plural_sets: Vec<Vec<String>>,
     pub(crate) cardinal: HashMap<String, Arc<Rules>>,
     pub(crate) ordinal: HashMap<String, Arc<Rules>>,
     /// The ten digits of each numbering system, from zero.
@@ -86,7 +91,6 @@ impl Data {
 
     /// Adds what a bundle holds to the data.
     pub fn read(&mut self, bundle: &[u8]) -> Result<(), String> {
-        const VERSION: &str = "7";
         let (header, mut rest) = cut(bundle, b'\n');
         if header != format!("nomi-cldr\t{VERSION}").as_bytes() {
             return Err(format!("not a version {VERSION} CLDR blob"));
@@ -157,9 +161,11 @@ impl Data {
                 parents.insert(tag.to_string(), parent.to_string());
             }
             ["nonlikely-script-parent", parent] => {
-                self.nonlikely_script_parent = !parent.is_empty();
+                self.nonlikely_script_parent = parent.to_string();
             }
             [kind @ ("cardinal" | "ordinal"), tags, ref rules @ ..] => {
+                let set = fields.iter().map(|x| x.to_string());
+                self.plural_sets.push(set.collect());
                 let rules = Arc::new(Rules::parse(rules)?);
                 let sets = match kind {
                     "cardinal" => &mut self.cardinal,
@@ -286,6 +292,24 @@ impl<'a> Records<'a> {
     pub fn tailoring(&self, kind: &str) -> Option<&'a [u8]> {
         let mut found = self.sections.iter().filter_map(|s| s.tailorings.get(kind));
         found.next().map(Vec::as_slice)
+    }
+
+    /// The nearest record of each key, in no order.
+    pub fn each(&self) -> impl Iterator<Item = (&'a str, &'a str)> {
+        let mut out = HashMap::new();
+        for (key, value) in self.sections.iter().flat_map(|s| &s.records) {
+            out.entry(key.as_str()).or_insert(value.as_str());
+        }
+        out.into_iter()
+    }
+
+    /// The nearest collation table of each type.
+    pub fn tailorings(&self) -> BTreeMap<&'a str, &'a [u8]> {
+        let mut out = BTreeMap::new();
+        for (kind, table) in self.sections.iter().flat_map(|s| &s.tailorings) {
+            out.entry(kind.as_str()).or_insert(table.as_slice());
+        }
+        out
     }
 
     /// The nearest record of each key of a kind, by the rest of the key.

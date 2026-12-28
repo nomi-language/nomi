@@ -996,10 +996,14 @@ version = "0.0.0"
 dependencies = [
  "nomi-build",
  "nomi-check",
+ "nomi-crypto",
  "nomi-format",
+ "nomi-host",
  "nomi-image",
  "nomi-locale",
  "nomi-num",
+ "nomi-phrase",
+ "nomi-project",
  "nomi-syntax",
  "nomi-vm",
 ]
