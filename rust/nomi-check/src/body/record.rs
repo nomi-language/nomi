@@ -9,7 +9,9 @@ use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
 use crate::names::Name;
+use crate::print::spelled;
 use crate::program::{Means, Shape};
+use crate::refusal::Refusal;
 use crate::types::TypeKind;
 
 use super::pattern::FieldType;
@@ -54,6 +56,9 @@ impl<'a> Checker<'_, 'a> {
         let subject = self.head_subject(head);
         if let Some(variant) = self.pattern_variant(head, subject) {
             self.head_used(head, Some(variant));
+            if let Written::SimpleType(_) = &head.kind {
+                self.needs_enum(head.head.pos, variant, true);
+            }
             return self.variant_lit(node, x, variant, want);
         }
         self.head_used(head, None);
@@ -62,8 +67,10 @@ impl<'a> Checker<'_, 'a> {
             self.values_of(&x.fields);
             return None;
         };
-        let whole = self.program().types.named(decl, &[]);
-        let base = self.base(whole);
+        if self.refuse_opaque(node.head.pos, decl) {
+            self.values_of(&x.fields);
+            return None;
+        }
         if self.known(Item::Map) == Some(decl) && empty {
             let args = [self.hole(), self.hole()];
             return self.std(Item::Map, &args);
@@ -219,11 +226,16 @@ impl<'a> Checker<'_, 'a> {
             }
         }
         let given = self.written_fields(x);
-        self.missing_fields(node.head.pos, fields, &given, &shown);
+        let at = match x.type_name.as_deref().map(|x| &x.kind) {
+            Some(Written::QualifiedType(x)) => x.member.head.pos,
+            _ => node.head.pos,
+        };
+        self.missing_fields(at, fields, &given, &shown);
     }
 
     /// `Shape.Circle{…}`
     fn variant_lit(&mut self, node: &'a Node, x: &'a StructLit, variant: DeclId, want: Ty) -> Ty {
+        let head = x.type_name.as_deref()?;
         let owner = self.program().decls[variant].parent?;
         let of = self.variant(variant)?;
         let params = self.program().type_decl(owner)?.params.clone();
@@ -251,6 +263,11 @@ impl<'a> Checker<'_, 'a> {
             match payload.and_then(|ty| self.fields_of(ty)) {
                 Some(held) => fields = held,
                 None => {
+                    if payload.is_none() {
+                        let label = spelled(head).into();
+                        let refusal = Refusal::NoBraces { label };
+                        self.problem(node.head.pos, Problem::Refused(refusal));
+                    }
                     self.values_of(&x.fields);
                     return Some(self.close(&opening, result));
                 }

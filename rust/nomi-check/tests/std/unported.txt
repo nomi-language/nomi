@@ -112,7 +112,6 @@ an expression cannot be written at file level: a file holds declarations, and co
 an impl's interface cannot take the subtype * as an argument: * is an * at run time, so the impl is *
 an update with nothing after * changes nothing; leave this field or key out
 bare same-owner call * is ambiguous: type * impl * and *, which each declare * — qualify by interface, *
-bare variant * in pattern position; use *
 bare-name dispatch is not supported: * is an interface function *; qualify the call as * or *
 binary + operands must use a left-hand type that implements *, got *
 binding * type is not locally determined: it has unsolved type * — add an annotation * or a type argument *
@@ -203,7 +202,6 @@ no impl of * for * via membership test *
 no impl of * for * via ordering operator *
 no impl of * for * via ordering operator *; anonymous struct types cannot implement *
 no impl of * for *; function types cannot implement *
-no matching * impl for * and *
 no value is both * and * is an *, and * does not implement *
 nomi: no host table answers * declaration: - * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
 nomi: no host table answers * declaration: - answer * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
@@ -311,7 +309,5 @@ unused-import
 useless-return
 useless-with
 variant * is declared twice in enum *
-variant * must be qualified through its enum; * is a variant of * and *, so use * or *
-variant * must be qualified through its enum; * is a variant of both * and *, so use * or *
 vector element type mismatch: expected *, got *
 {a: * has no field *

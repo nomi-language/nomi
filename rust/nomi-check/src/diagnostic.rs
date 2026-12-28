@@ -414,8 +414,8 @@ pub enum Problem {
     NoOperator {
         interface: Name,
         ty: TypeId,
-        /// The operator, and what it does.
-        op: &'static str,
+        /// The operator or the function that is called, and what it does.
+        op: Box<str>,
         verb: &'static str,
     },
     /// A divisor or a shift's count that has not been checked.

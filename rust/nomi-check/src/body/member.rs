@@ -166,7 +166,10 @@ impl<'a> Checker<'_, 'a> {
                     ..Reference::default()
                 }
             }
-            Some(Found::Decl(decl)) => self.declaration(pos, decl, callee),
+            Some(Found::Decl(decl)) => {
+                self.needs_enum(pos, decl, false);
+                self.declaration(pos, decl, callee)
+            }
             Some(Found::Module(file)) => {
                 self.used(pos, Means::Module(file), None);
                 Reference::default()
@@ -203,6 +206,26 @@ impl<'a> Checker<'_, 'a> {
             return self.problem(pos, problem);
         }
         self.problem(pos, Problem::UndefinedName { name, upper });
+    }
+
+    /// Reports a variant of this file that is written alone.
+    pub(super) fn needs_enum(&mut self, pos: Pos, decl: DeclId, fields: bool) {
+        if !self.is_bare(decl) {
+            return;
+        }
+        let name = self.name_of(decl);
+        let name = self.text(name).to_string();
+        if let Some(problem) = self.unqualified(&name, fields) {
+            self.problem(pos, problem);
+        }
+    }
+
+    /// Whether `decl` is a variant of this file, whose name alone does not
+    /// say so.
+    pub(super) fn is_bare(&mut self, decl: DeclId) -> bool {
+        let of = &self.declared.program.decls[decl];
+        let anywhere = ["Some", "None", "Ok", "Err"].contains(&self.text(of.name));
+        of.kind == DeclKind::Variant && of.file == self.file() && !anywhere
     }
 
     /// What is said of a variant that is written without its enum.
@@ -252,7 +275,7 @@ impl<'a> Checker<'_, 'a> {
         let ty = match self.program().meaning(decl).clone() {
             Meaning::Function(x) => Some(x.ty),
             Meaning::Once(_) => self.once_type(decl),
-            Meaning::Variant(x) if callee || x.data.is_some() || !x.fields.is_empty() => Some(x.ty),
+            Meaning::Variant(x) if callee || self.holds(&x) => Some(x.ty),
             Meaning::Variant(x) => Some(self.instance(decl, x.ty)),
             Meaning::Member(x) => {
                 let interface = self.program().decls[decl].parent;
@@ -286,6 +309,11 @@ impl<'a> Checker<'_, 'a> {
 
     /// `ty`, which speaks of the parameters of `variant`'s enum, with a hole
     /// for each.
+    fn holds(&mut self, of: &crate::program::Variant) -> bool {
+        let nothing = of.embedded.is_some_and(|x| self.holds_nothing(x));
+        of.data.is_some() && !nothing || !of.fields.is_empty()
+    }
+
     fn instance(&mut self, variant: DeclId, ty: TypeId) -> TypeId {
         let owner = self.program().decls[variant].parent;
         let of = owner.and_then(|x| self.program().type_decl(x));
@@ -645,7 +673,7 @@ impl<'a> Checker<'_, 'a> {
             self.used_field(pos, field);
             return Some(field.ty);
         }
-        if !matches!(self.kind(shape), TypeKind::Var(_)) {
+        if !matches!(self.kind(shape), TypeKind::Var(_)) && !self.is_refused(base) {
             let ty = self.resolved(base);
             let code = match self.kind(ty) {
                 TypeKind::Record(_) => true,

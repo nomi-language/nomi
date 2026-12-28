@@ -280,7 +280,7 @@ impl<'a> Checker<'_, 'a> {
                     // the call around it has yet to solve.
                     let filled = self.opened(want, &mut Vec::new());
                     if !self.fits(filled, have) {
-                        self.mismatch("return type mismatch", value.head.pos, want, have);
+                        self.mismatch("return type mismatch", starts_at(value), want, have);
                     }
                 }
                 ty

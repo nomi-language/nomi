@@ -367,7 +367,7 @@ impl<'a> Checker<'_, 'a> {
             return;
         }
         let brought = match self.find(&x.name) {
-            Some(Found::Decl(decl)) => self.variant(decl).is_some(),
+            Some(Found::Decl(decl)) => self.variant(decl).is_some() && !self.is_bare(decl),
             _ => false,
         };
         if let (false, Some(owner)) = (brought, self.program().decls[variant].parent) {
@@ -532,7 +532,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// Whether `ty` has one value or none.
-    fn holds_nothing(&mut self, ty: TypeId) -> bool {
+    pub(super) fn holds_nothing(&mut self, ty: TypeId) -> bool {
         let items = [Item::Unit, Item::True, Item::False, Item::Infallible];
         items.into_iter().any(|x| self.is(Some(ty), x))
             || matches!(self.shape_of(ty), Some(Shape::Distinct { inner: None, .. }))

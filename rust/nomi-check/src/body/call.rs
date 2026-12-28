@@ -483,7 +483,7 @@ impl<'a> Checker<'_, 'a> {
         let params = callee.ty.params.iter();
         let params: Vec<TypeId> = params.map(|&x| self.open_type(&opening, x)).collect();
         let ret = self.open_type(&opening, callee.ty.ret);
-        self.type_args(&opening, type_args);
+        self.type_args(&opening, &callee, type_args);
         self.whole(&opening, &callee, ret);
 
         let seed = self.seed(&opening, &callee, args, ret, want);
@@ -558,7 +558,7 @@ impl<'a> Checker<'_, 'a> {
     ) {
         let want = self.asked(opening, param);
         let node = argument(arg.node);
-        let at = node.head.pos;
+        let at = starts_at(node);
         if let Some(what) = self.builds(callee, i) {
             if let Misfit::Record { constructor } = &what {
                 if self.take_record(opening, callee, node, param, have, constructor) {
@@ -771,9 +771,13 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// `f<Int>(x)`
-    fn type_args(&mut self, opening: &Opening, type_args: &'a [TypeExpr]) {
+    fn type_args(&mut self, opening: &Opening, callee: &Callee<'a>, type_args: &'a [TypeExpr]) {
         let env = self.body.env.clone();
-        let own = opening.vars.len().saturating_sub(type_args.len());
+        // An interface's own come first in a call of its function.
+        let own = match callee.interface {
+            Some((_, None)) => 0,
+            _ => opening.vars.len().saturating_sub(type_args.len()),
+        };
         for (i, written) in type_args.iter().enumerate() {
             let ty = self.declared.resolve(&env, written, Bare::Filled);
             if let (Some(ty), Some(&var)) = (ty, opening.vars.get(own + i)) {

@@ -209,10 +209,17 @@ impl<'a> Checker<'_, 'a> {
         };
         if let Some(pattern) = &param.destructure {
             if ty.is_none() {
+                let before = self.program().diagnostics.len();
                 ty = self.declared.pattern_type(&env, pattern);
+                if param.default.is_some() {
+                    self.program().diagnostics.truncate(before);
+                }
             }
-            if let (Some(default), Some(ty)) = (&param.default, ty) {
-                self.expr_as(default, ty);
+            if let Some(default) = &param.default {
+                ty = match ty {
+                    Some(ty) => self.expr_as(default, ty).and(Some(ty)),
+                    None => self.expr(default),
+                };
             }
             self.pattern(pattern, ty);
             return ty;

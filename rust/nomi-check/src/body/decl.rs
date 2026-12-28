@@ -582,7 +582,7 @@ impl<'a> Checker<'_, 'a> {
             let want = c.program().types.func(&[over], bool);
             if let Some(have) = c.expr_as(rule, want) {
                 if !c.attempt(Mode::Assign, want, have) {
-                    c.mismatch("type mismatch", rule.head.pos, want, have);
+                    c.mismatch("type mismatch", starts_at(rule), want, have);
                 }
             }
         });

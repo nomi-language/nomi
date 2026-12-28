@@ -17,6 +17,11 @@ pub(super) enum Found {
     Module(FileId),
 }
 
+/// Whether a name says that nothing reads it: `_` or `_total`.
+fn is_discard(name: &str) -> bool {
+    name.starts_with('_') && !name.starts_with("__")
+}
+
 impl Checker<'_, '_> {
     /// What `name` stands for here: a local first, then what a block
     /// declares or imports, then the file.
@@ -70,7 +75,7 @@ impl Checker<'_, '_> {
     /// Defines `name` for what follows in its scope. `_` defines nothing and
     /// still has a type.
     pub(super) fn define(&mut self, name: &str, pos: Pos, kind: LocalKind, ty: Ty) -> LocalId {
-        let discard = name.starts_with('_');
+        let discard = is_discard(name);
         let name = self.intern(name);
         let file = self.file();
         let local = Local {

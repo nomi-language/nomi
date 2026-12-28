@@ -465,7 +465,8 @@ impl<'a> Checker<'_, 'a> {
         let variant = self.pattern_variant(head, Some(subject))?;
         let embedded = self.variant(variant)?.embedded?;
         let base = self.base(embedded);
-        matches!(self.shape_of(base), Some(Shape::Struct { .. })).then_some(embedded)
+        let shape = self.shape_of(base);
+        matches!(shape, Some(Shape::Struct { .. } | Shape::Distinct { .. })).then_some(embedded)
     }
 }
 

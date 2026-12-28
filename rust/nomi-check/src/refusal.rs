@@ -9,6 +9,8 @@ use crate::program::Program;
 pub enum Refusal {
     /// `.None(1)`, where the variant holds nothing.
     NoData { label: Box<str> },
+    /// `.None{}`, where the variant holds nothing.
+    NoBraces { label: Box<str> },
     /// A call of a type, or of a variant over one, that has one value.
     OneValue { label: Box<str>, variant: bool },
     /// A variant with fields that is not given one record.
@@ -72,6 +74,9 @@ impl Refusal {
         match self {
             Refusal::NoData { label } => {
                 format!("variant {label} carries no data; write {label} without parentheses")
+            }
+            Refusal::NoBraces { label } => {
+                format!("variant {label} carries no data; write {label} without braces")
             }
             Refusal::OneValue { label, variant } => {
                 let what = if *variant { "variant" } else { "type" };

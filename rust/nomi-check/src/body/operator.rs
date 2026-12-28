@@ -106,7 +106,7 @@ impl<'a> Checker<'_, 'a> {
                         let problem = Problem::NoOperator {
                             interface,
                             ty: operand,
-                            op: "~~~",
+                            op: "~~~".into(),
                             verb: "bitwise not",
                         };
                         self.problem(pos, problem);
@@ -377,15 +377,17 @@ impl<'a> Checker<'_, 'a> {
                 }
                 return Some(left);
             }
-            if found.len() > 1 {
+            let by_name = of.call.is_some() && !matches!(self.kind(left), TypeKind::Param(_));
+            if found.len() > 1 || by_name && found.is_empty() {
                 let interface = self.name_of(interface);
+                let op = if op.is_empty() { "and" } else { op };
                 let problem = Problem::NoOperatorFits {
                     interface,
                     op,
                     left,
                     right,
                 };
-                self.problem(of.pos, problem);
+                self.problem(of.call.map_or(of.pos, starts_at), problem);
                 return Some(left);
             }
             fit = found;
@@ -416,13 +418,17 @@ impl<'a> Checker<'_, 'a> {
                 let interface = self.name_of(interface);
                 let written = OPERATORS.iter().find(|x| x.1 == of.interface);
                 let &(op, _, verb) = written?;
+                let written: Box<str> = match of.call {
+                    Some(call) => self.written(call),
+                    None => op.into(),
+                };
                 let problem = Problem::NoOperator {
                     interface,
                     ty: left,
-                    op,
+                    op: written,
                     verb,
                 };
-                self.problem(of.pos, problem);
+                self.problem(of.call.map_or(of.pos, starts_at), problem);
                 Some(left)
             }
         }

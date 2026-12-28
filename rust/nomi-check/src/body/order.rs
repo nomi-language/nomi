@@ -312,7 +312,19 @@ impl<'a> Checker<'_, 'a> {
         };
         let name = self.intern(&x.field.kind.name);
         let owner = match &x.object.kind {
-            NodeKind::TypeIdent(owner) => self.find(&owner.name)?,
+            NodeKind::TypeIdent(owner) => {
+                let owner = self.intern(&owner.name);
+                if let Some(param) = self.body.env.param(owner) {
+                    let bounds = self.program().types.params[param].bounds.clone();
+                    let mut members = bounds.into_iter().filter_map(|x| {
+                        let (interface, _) = self.named(x)?;
+                        self.program().members.get(&(interface, name)).copied()
+                    });
+                    return members.next().map(Found::Decl);
+                }
+                let owner = self.text(owner).to_string();
+                self.find(&owner)?
+            }
             NodeKind::Ident(owner) => self.find(&owner.name)?,
             _ => return None,
         };
