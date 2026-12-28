@@ -9,6 +9,12 @@ use std::io::{self, Read, Seek, SeekFrom};
 const MAGIC: [u8; 8] = *b"NOMIEXE\x01";
 const TRAILER: u64 = 24;
 
+/// What closes an executable of `engine` bytes with an image of `image` bytes
+/// after them.
+pub fn attached_trailer(engine: u64, image: u64) -> Vec<u8> {
+    [engine.to_le_bytes(), image.to_le_bytes(), MAGIC].concat()
+}
+
 /// The image attached to an executable, or `None` when it has none.
 pub fn attached_image(exe: &mut (impl Read + Seek)) -> Result<Option<Vec<u8>>, String> {
     find(exe).map_err(|e| format!("the program attached to this executable: {e}"))
@@ -46,8 +52,8 @@ mod tests {
     use super::*;
 
     fn executable(engine: &[u8], image: &[u8], start: u64) -> Vec<u8> {
-        let numbers = [start, image.len() as u64].map(u64::to_le_bytes).concat();
-        [engine, image, &numbers, &MAGIC].concat()
+        let trailer = attached_trailer(start, image.len() as u64);
+        [engine, image, &trailer].concat()
     }
 
     fn attached(exe: &[u8]) -> Result<Option<Vec<u8>>, String> {

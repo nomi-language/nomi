@@ -23,14 +23,13 @@
 
 use std::ffi::OsString;
 use std::fs::File;
-use std::io::{ErrorKind, Write};
 use std::path::Path;
 use std::process::ExitCode;
 use std::sync::Arc;
 
 use nomi_vm::{
-    attached_image, debug_over, run_listed_tests, run_on, Clock, Host, Outcome, Pace, Program, Ran,
-    Record, Standard, Wires,
+    attached_image, debug_over, run_listed_tests, run_on, write_standard, Clock, Host, Outcome,
+    Pace, Program, Ran, Record, Standard, Wires,
 };
 
 const USAGE: &str = "usage: nomi-engine run <image> [args]\n       nomi-engine debug <image> [args]\n       nomi-engine test <directory>\n       nomi-engine [--workers <n>] <record directory>";
@@ -113,7 +112,7 @@ fn host(args: &[OsString]) -> Host {
     Host {
         input: Box::new(std::io::stdin()),
         args: args.iter().map(|a| a.to_string_lossy().into()).collect(),
-        output: Some(Box::new(write)),
+        output: Some(Box::new(write_standard)),
         ..Host::default()
     }
 }
@@ -144,38 +143,21 @@ fn debug(_: &[u8], _: &[OsString]) -> Result<Outcome, String> {
 /// Writes what the tests' run printed. Without a report there is only what
 /// something outside every test printed.
 fn tested(ran: Ran) -> Outcome {
-    write(Standard::Output, &ran.output.stdout);
-    write(Standard::Error, &ran.output.stderr);
+    write_standard(Standard::Output, &ran.output.stdout);
+    write_standard(Standard::Error, &ran.output.stderr);
     ran.outcome
 }
 
 fn record(dir: &Path, pace: Pace) -> Result<Outcome, String> {
     let Ran { outcome, output } = Record::read(dir)?.run(u64::MAX, pace)?;
     if let Outcome::Exited(_) = outcome {
-        write(Standard::Output, &output.transcript());
+        write_standard(Standard::Output, &output.transcript());
     }
     Ok(outcome)
 }
 
-/// The status a shell gives a process that wrote to a pipe nothing reads.
-const BROKEN_PIPE: i32 = 128 + 13;
-
-/// Writes to one of the process's streams, for a reader to see at once. A
-/// pipe that nothing reads ends the process, as SIGPIPE ends one that Go
-/// wrote. A program is not told of another error.
-fn write(on: Standard, octets: &[u8]) {
-    let to: &mut dyn Write = match on {
-        Standard::Output => &mut std::io::stdout(),
-        Standard::Error => &mut std::io::stderr(),
-    };
-    let wrote = to.write_all(octets).and_then(|()| to.flush());
-    if wrote.is_err_and(|e| e.kind() == ErrorKind::BrokenPipe) {
-        std::process::exit(BROKEN_PIPE);
-    }
-}
-
 fn refuse(message: &str, status: u8) -> ExitCode {
     let line = format!("nomi-engine: {message}\n");
-    write(Standard::Error, line.as_bytes());
+    write_standard(Standard::Error, line.as_bytes());
     ExitCode::from(status)
 }

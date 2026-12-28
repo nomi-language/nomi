@@ -337,7 +337,7 @@ mod types;
 mod within;
 mod world;
 
-pub use attached::attached_image;
+pub use attached::{attached_image, attached_trailer};
 pub use capture::{CaptureView, ReplayView};
 pub use debug::{
     debug_over, Arrival, Breakpoint, Captured, Child, DebugSession, DebugThread, Debugged,
@@ -348,10 +348,10 @@ pub use drive::Pumped;
 pub use json::Json;
 pub use manifest::run_listed_tests;
 pub use nomi_host::Standard;
-pub use output::{Output, Sink};
+pub use output::{write_standard, Output, Sink};
 pub use program::Program;
 pub use record::Record;
 pub use run::{run, run_on, Outcome, Ran, Session};
 pub use schedule::{Clock, Pace};
-pub use suite::{run_tests, TestFile, Tested, Unit};
+pub use suite::{run_tests, run_unit, Cases, TestFile, Tested, Unit};
 pub use world::Host;
