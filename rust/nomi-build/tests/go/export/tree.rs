@@ -1275,7 +1275,7 @@ impl<'w, 'a> Reader<'w, 'a> {
         };
         let shape = self.tables().decl(*decl).shape.clone();
         match &shape {
-            Shape::Wrapper(_) => Ok(ExprKind::Make(Box::new(Make::Wrapper(*decl, values)))),
+            Shape::Wrapper { .. } => Ok(ExprKind::Make(Box::new(Make::Wrapper(*decl, values)))),
             // It is a value of the base.
             Shape::Subtype(_) => match (values.len(), &*self.kind(ty)) {
                 (1, _) => Ok(ExprKind::Group(Box::new(values.remove(0)))),
@@ -1716,7 +1716,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             Type::Named(decl, _) => match &t.decl(*decl).shape {
                 Shape::Enum(_) => FieldRead::Enum(*decl, field),
                 Shape::Struct(_) => FieldRead::Struct(*decl, field),
-                Shape::Wrapper(Some(_)) if &*field == "value" => FieldRead::Inner,
+                Shape::Wrapper { inner: Some(_), .. } if &*field == "value" => FieldRead::Inner,
                 _ => return gap("a field of a type that has none"),
             },
             Type::Range(_) => FieldRead::Range(field),
@@ -1799,7 +1799,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                     _ => return gap("a literal of a variant with no fields"),
                 }
             }
-            Shape::Wrapper(Some(inner)) => Make::Wrapper(decl, inside(inner, fields)?),
+            Shape::Wrapper { inner: Some(inner), .. } => Make::Wrapper(decl, inside(inner, fields)?),
             _ => return gap("a struct literal of no struct"),
         })))
     }
@@ -2497,7 +2497,7 @@ impl<'w, 'a> Reader<'w, 'a> {
         if let Type::Named(decl, _) = &*self.kind(ty) {
             let shape = self.tables().decl(*decl).shape.clone();
             let own = match &shape {
-                Shape::Wrapper(Some(inner)) => (None, *inner),
+                Shape::Wrapper { inner: Some(inner), .. } => (None, *inner),
                 Shape::Enum(variants) => {
                     let name = self.variant_name(node.get("TypeName"))?;
                     let found = variants.iter().find(|v| v.name == name);
@@ -2514,7 +2514,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             // A variant's value is what the type it embeds holds.
             let inner = match (&own.0, &*self.kind(inner)) {
                 (Some(_), Type::Named(decl, _)) => match self.tables().decl(*decl).shape {
-                    Shape::Wrapper(Some(part)) => self.held(inner, part),
+                    Shape::Wrapper { inner: Some(part), .. } => self.held(inner, part),
                     _ => inner,
                 },
                 _ => inner,
@@ -2729,7 +2729,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             _ => return gap("a variant pattern over no enum"),
         };
         if decl.0 != u32::MAX {
-            if let Shape::Wrapper(_) = self.tables().decl(decl).shape {
+            if let Shape::Wrapper { .. } = self.tables().decl(decl).shape {
                 return match inside {
                     Some(inner) => Ok(PatternKind::Wrapper(decl, Box::new(inner))),
                     None => Ok(PatternKind::Any),

@@ -206,7 +206,7 @@ impl Builder<'_> {
             return None;
         };
         match self.tables.decl(*decl).shape {
-            Shape::Wrapper(Some(inner)) => Some((*decl, self.part(ty, inner))),
+            Shape::Wrapper { inner: Some(inner), .. } => Some((*decl, self.part(ty, inner))),
             _ => None,
         }
     }
@@ -1121,18 +1121,16 @@ impl Builder<'_> {
                     let l = self.item(at, lhs, i, part);
                     let r = self.item(at, rhs, i, part);
                     let eq = match acc {
-                        None => self.equal(at, body::CompareOp::Eq, l, r)?,
-                        Some(acc) => {
-                            self.both(at, acc, |b| b.equal(at, body::CompareOp::Eq, l, r))?
-                        }
+                        None => self.equal_parts(at, l, r)?,
+                        Some(acc) => self.both(at, acc, |b| b.equal_parts(at, l, r))?,
                     };
                     acc = Some(eq);
                 }
                 return acc.map_or_else(|| gap("an empty tuple"), Ok);
             }
             Type::Named(decl, _) => match &self.tables.decl(*decl).shape {
-                Shape::Wrapper(None) => return Ok(self.bool_const(at, op == body::CompareOp::Eq)),
-                Shape::Wrapper(Some(_)) => {
+                Shape::Wrapper { inner: None, .. } => return Ok(self.bool_const(at, op == body::CompareOp::Eq)),
+                Shape::Wrapper { inner: Some(_), .. } => {
                     let Some((_, inner)) = self.inner_type(lhs.ty) else {
                         return gap("a type that wraps none");
                     };
@@ -1151,6 +1149,19 @@ impl Builder<'_> {
             },
         };
         Ok(self.compare(at, op, shape, lhs.t, rhs.t, false))
+    }
+
+    /// Whether two parts are equal: as an impl of the program's says, or as
+    /// the language does.
+    fn equal_parts(&mut self, at: Point, lhs: Val, rhs: Val) -> Result<Val> {
+        if let Ok(Some(of)) = self.checker.shown("Equatable", &[], "equal?", lhs.ty) {
+            if !self.std_file(self.tables.func(of.func).file) {
+                let (sym, ty) = (self.callee(of), self.bool());
+                let out = super::call::Out::direct(sym, false);
+                return Ok(self.emit_call(at, out, vec![lhs.t, rhs.t], ty));
+            }
+        }
+        self.equal(at, body::CompareOp::Eq, lhs, rhs)
     }
 
     // --- everything --------------------------------------------------------
@@ -1687,7 +1698,7 @@ impl Builder<'_> {
                         }
                         of
                     }
-                    Shape::Wrapper(inner) => inner.iter().copied().collect(),
+                    Shape::Wrapper { inner, .. } => inner.iter().copied().collect(),
                     _ => Vec::new(),
                 };
                 of.into_iter()

@@ -143,13 +143,13 @@ impl Builder<'_> {
                 match &decl.shape {
                     Shape::Enum(_) if prelude(&decl) => true,
                     Shape::Enum(variants) => embeds(variants),
-                    Shape::Host | Shape::Wrapper(_) if std && &*interface.name == "Display" => {
+                    Shape::Host | Shape::Wrapper { .. } if std && &*interface.name == "Display" => {
                         match self.checker.shown("Display", &[], "to_string", have) {
                             Ok(Some(of)) => self.tables.func(of.func).host,
                             _ => true,
                         }
                     }
-                    Shape::Host | Shape::Wrapper(_) => std,
+                    Shape::Host | Shape::Wrapper { .. } => std,
                     _ => false,
                 }
             }
@@ -410,7 +410,7 @@ impl Builder<'_> {
             (Type::Named(a, _), Type::Named(b, _)) if a == b => {
                 let decl = self.tables.decl(*a);
                 match &decl.shape {
-                    Shape::Wrapper(Some(inner)) => {
+                    Shape::Wrapper { inner: Some(inner), .. } => {
                         let (from, to) = (self.part(v.ty, *inner), self.part(ty, *inner));
                         let part = self.inner(at, v, from);
                         let made = self.converted(at, part, to)?;

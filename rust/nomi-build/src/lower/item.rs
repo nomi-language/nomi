@@ -14,7 +14,7 @@ use crate::input::{
 };
 use crate::names::{self, keys};
 use crate::text::val_type;
-use crate::valtype::spelled;
+use crate::valtype::{short, spelled};
 
 /// The interfaces the machine calls a function of by itself, for a value
 /// inside the one it shows, compares or hashes.
@@ -189,6 +189,9 @@ impl Builder<'_> {
     /// Reaches what a declared type has of the interfaces the machine calls
     /// by itself, for a value inside another.
     fn answered(&mut self, ty: Ty) {
+        if self.hidden(ty) {
+            return;
+        }
         for (interface, method) in ANSWERED {
             let found = self.checker.shown(interface, &[], method, ty);
             if let Ok(Some(of)) = found {
@@ -200,6 +203,21 @@ impl Builder<'_> {
         }
     }
 
+    /// Whether `ty` is one of std's that a type of the program has the name
+    /// of. The machine finds what answers for a type by that short name, so
+    /// it is left to the program's.
+    fn hidden(&self, ty: Ty) -> bool {
+        let Type::Named(id, _) = *self.tables.kind(ty) else {
+            return false;
+        };
+        let own = self.tables.decl(id);
+        let of_std = |module: &str| module.starts_with("std/");
+        of_std(&own.module)
+            && self.tables.decls().iter().any(|d| {
+                d.path == own.path && !of_std(&d.module) && short(&d.module) == short(&own.module)
+            })
+    }
+
     /// Notes that the function being lowered has a value of `ty` where one
     /// of `interface` is.
     pub(super) fn held_as(&mut self, ty: Ty, interface: Ty) {
@@ -207,6 +225,43 @@ impl Builder<'_> {
             self.holds.push((ty, interface));
             let file = self.file;
             self.held_in.insert((ty, interface), file);
+        }
+    }
+
+    /// Notes that a call asks for what the interface's generic function is
+    /// at these types, or for the default of a parameter, by the type of a
+    /// value it is given.
+    pub(super) fn ask(&mut self, interface: TypeId, target: &Instance, slot: Option<usize>) {
+        let asked = (interface, target.clone(), slot);
+        if self.asked.contains(&asked) {
+            return;
+        }
+        for (ty, held) in self.held.clone() {
+            self.answer_for(&asked, ty, held);
+        }
+        self.asked.push(asked);
+    }
+
+    /// Reaches what `asked` is for a `ty` held as `interface`.
+    fn answer_for(&mut self, asked: &(TypeId, Instance, Option<usize>), ty: Ty, interface: Ty) {
+        let (id, target, slot) = asked;
+        let of = matches!(&*self.tables.kind(interface), Type::Dyn(held, _) if held == id);
+        if !of || self.dynamic(ty) {
+            return;
+        }
+        match slot {
+            None => {
+                if let Ok(Reached::Fn(found)) = self.checker.reached(target.func, &target.args, ty)
+                {
+                    self.callee(found);
+                }
+            }
+            Some(slot) => {
+                let mut of = target.clone();
+                let holder = of.args.iter_mut().filter(|(n, _)| &**n == "self");
+                holder.for_each(|x| x.1 = ty);
+                self.symbol(Item::Default(of, *slot));
+            }
         }
     }
 
@@ -237,6 +292,9 @@ impl Builder<'_> {
             }
             _ => return,
         };
+        for asked in self.asked.clone() {
+            self.answer_for(&asked, ty, interface);
+        }
         let decl = self.tables.decl(id);
         let shown = matches!(&*decl.module, "std/display" | "std/debug");
         let mut of = vec![("self".into(), ty)];
@@ -733,12 +791,14 @@ impl Builder<'_> {
     }
 
     /// Fills the parameters of a call that are left out. The ones that are
-    /// written are worked out already.
+    /// written are worked out already. `by` is the one whose value chooses
+    /// the function, and its defaults.
     pub(super) fn fill(
         &mut self,
         at: Point,
         c: &body::Call,
         target: &Instance,
+        by: Option<usize>,
         types: &[Ty],
         vals: &mut [Option<Val>],
     ) -> Result<()> {
@@ -759,7 +819,7 @@ impl Builder<'_> {
             let generic = !target.args.is_empty() && matches!(b.tables.func(f).home, Home::Impl(_));
             file == b.file && !b.outside(file) || generic && program(b, file) && program(b, b.file)
         };
-        let inline = |b: &Self, from| from != target.func || here(b, from);
+        let inline = |b: &Self, from| by.is_none() && (from != target.func || here(b, from));
         let first = c.args.iter().position(left).unwrap_or(0);
         if matches!(&c.args[first], Arg::Default(from) if !inline(self, *from)) {
             // One after a value the call leaves out is held as well: a
@@ -797,9 +857,15 @@ impl Builder<'_> {
                     self.value_of(&Code::Default(*from, slot), &args, vals, ty)?
                 }
                 false => {
-                    let sym = self.symbol(Item::Default(target.clone(), slot));
+                    let out = match by {
+                        Some(by) => self.dispatched(target, Some(slot), by, false)?,
+                        None => {
+                            let sym = self.symbol(Item::Default(target.clone(), slot));
+                            Out::direct(sym, false)
+                        }
+                    };
                     let before = vals[..slot].iter().flatten().map(|v| v.t).collect();
-                    let v = self.emit_call(at, super::call::Out::direct(sym, false), before, ty);
+                    let v = self.emit_call(at, out, before, ty);
                     self.copy(at, v)
                 }
             };

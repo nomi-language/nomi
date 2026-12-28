@@ -230,7 +230,7 @@ impl Export {
             followed += usize::from(again);
             let name = builder.name(&item);
             if let Ok(Some(row)) = builder.dispatch_row(&item) {
-                let answers = builder.rendered(&item);
+                let answers = builder.answers(&item, &row);
                 for text in text::rows(&builder.pool.image, &row, answers) {
                     rows.remove(&text);
                 }

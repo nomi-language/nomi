@@ -679,7 +679,10 @@ impl<'a> World<'a> {
             let inner = self.ty(source, def.text("Inner"))?;
             return Ok(match def.flag("Subtype") {
                 true => Shape::Subtype(inner),
-                false => Shape::Wrapper(Some(inner)),
+                false => Shape::Wrapper {
+                    inner: Some(inner),
+                    spread: def.flag("WrittenAsParts"),
+                },
             });
         }
         if def.has("Fields") {
@@ -695,7 +698,10 @@ impl<'a> World<'a> {
         Ok(match node.map(|n| n.node()) {
             Some("StructDef") => Shape::Struct(Vec::new()),
             Some("ExternType") => Shape::Host,
-            _ => Shape::Wrapper(None),
+            _ => Shape::Wrapper {
+                inner: None,
+                spread: false,
+            },
         })
     }
 
@@ -1113,10 +1119,13 @@ impl Checker for World<'_> {
         let Home::Interface(id) = decl.home else {
             return gap("a function of no interface");
         };
-        if matches!(&*self.tables.kind(ty), Type::Dyn(..) | Type::Both(_)) {
-            return Ok(Reached::Dispatched);
-        }
         let interface = self.tables.decl(id);
+        if matches!(&*self.tables.kind(ty), Type::Dyn(..) | Type::Both(_)) {
+            return Ok(match &*interface.name {
+                "Debug" | "Display" | "Equatable" => Reached::Structural,
+                _ => Reached::Dispatched,
+            });
+        }
         if &*interface.name == "Iter" && matches!(&*self.tables.kind(ty), Type::Seq(_)) {
             return Ok(Reached::Structural);
         }
@@ -1158,26 +1167,6 @@ impl Checker for World<'_> {
         let names = self.method_names(&decl.module, &decl.name);
         let one = |name| self.method_of(&decl.module, &decl.name, name);
         names.into_iter().map(one).collect()
-    }
-
-    fn implementors(&self, interface: TypeId) -> Result<Vec<Ty>> {
-        let wanted = self.tables.decl(interface);
-        let nodes = self.state.borrow().impl_nodes.clone();
-        let mut out = Vec::new();
-        for (id, at) in nodes {
-            let block = at.node.text("at");
-            let row = at.source.impls.iter().find(|i| i.text("Block") == block);
-            let of = |r: &&Json| {
-                r.text("Interface") == &*wanted.name && r.text("Origin") == &*wanted.module
-            };
-            if row.filter(of).is_some() {
-                let imp = self.read_impl(id)?;
-                if imp.type_params.is_empty() {
-                    out.push(imp.receiver);
-                }
-            }
-        }
-        Ok(out)
     }
 
     fn shown(&self, interface: &str, of: &[Ty], method: &str, ty: Ty) -> Result<Option<Instance>> {

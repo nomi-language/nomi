@@ -64,6 +64,9 @@ impl Builder<'_> {
             return id;
         }
         let kind = self.tables.kind(ty);
+        if matches!(&*kind, Type::Bytes | Type::Byte) {
+            self.instances.push(ty);
+        }
         let composite = |b: &mut Self, kind: ValKind, parts: &[Ty]| {
             let parts = parts.iter().map(|&t| b.val(t)).collect();
             b.pool.val_type(kind, None, parts, Vec::new(), None).0
@@ -126,10 +129,11 @@ impl Builder<'_> {
         };
         let mut parts: Vec<ValTypeId> = own.iter().map(|&t| self.val(t)).collect();
         let at = |b: &Self, t: Ty| b.tables.plain(b.tables.substitute(t, &inside));
+        let spread = matches!(decl.shape, Shape::Wrapper { spread: true, .. });
         let kind = match &decl.shape {
             Shape::Struct(_) => ValKind::Struct,
             Shape::Enum(_) => ValKind::Enum,
-            Shape::Wrapper(inner) => {
+            Shape::Wrapper { inner, .. } => {
                 if let Some(inner) = inner {
                     let inner = at(self, *inner);
                     parts.insert(0, self.val(inner));
@@ -139,6 +143,7 @@ impl Builder<'_> {
             _ => ValKind::Handle,
         };
         let (made, new) = self.pool.val_type(kind, sym, parts, Vec::new(), None);
+        self.pool.image.val_types[made.0 as usize].spread = spread;
         self.vals.insert(ty, made);
         self.instances.push(ty);
         if !new {
@@ -221,7 +226,7 @@ impl Builder<'_> {
                     }
                     Shape::Struct(_) => ValShape::Struct,
                     Shape::Enum(_) => ValShape::Variant,
-                    Shape::Wrapper(_) => ValShape::Distinct,
+                    Shape::Wrapper { .. } => ValShape::Distinct,
                     _ => ValShape::Unknown,
                 }
             }

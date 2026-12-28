@@ -32,10 +32,6 @@ pub fn image(checker: &dyn Checker) -> Result<Made> {
     let mut at = 0;
     while let Some(item) = work.get(at).cloned() {
         at += 1;
-        if at > 6000 {
-            for i in &work[at..] { eprintln!("ENDLESS {} {}", entry, b.name(i)); }
-            return crate::input::gap("a program with no end of functions");
-        }
         match b.has_body(&item).then(|| b.function(&item)) {
             Some(Ok(func)) => {
                 let module = modules.of(&b.home(&item));
@@ -140,7 +136,7 @@ struct Unit {
     boot_decl: Option<BootDecl>,
     test_boots: Vec<SymbolId>,
     impls: Vec<Impl>,
-    /// What the machine calls by itself ([`Builder::rendered`]): the text of
+    /// What the machine calls by itself ([`Builder::answers`]): the text of
     /// a value, its text in a report, whether two are equal, and the hash.
     answers: [Vec<DisplayImpl>; 4],
 }
@@ -218,14 +214,11 @@ impl Modules {
         let Some(row) = b.dispatch_row(item)? else {
             return Ok(());
         };
+        let answers = b.answers(item, &row);
         let unit = self.of(&b.home(item));
-        let entry = DisplayImpl {
-            ty: row.ty,
-            func: row.func,
-        };
         unit.impls.push(row);
-        if let Some(n) = b.rendered(item) {
-            unit.answers[n].push(entry);
+        if let Some((n, row)) = answers {
+            unit.answers[n].push(row);
         }
         Ok(())
     }

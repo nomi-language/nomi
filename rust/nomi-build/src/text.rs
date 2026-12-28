@@ -173,6 +173,17 @@ pub fn image(image: &Image) -> String {
         for row in &module.impls {
             let _ = writeln!(out, "  {}", dispatch(image, row));
         }
+        let own = [
+            &module.displays,
+            &module.row_debugs,
+            &module.equates,
+            &module.hashes,
+        ];
+        for (table, rows) in TABLES.iter().zip(own) {
+            for row in rows.iter() {
+                let _ = writeln!(out, "  {}", answer(image, table, row.ty, row.func));
+            }
+        }
         let mut funcs = module.funcs.to_vec();
         funcs.extend(module.cells.iter().filter_map(|c| c.initializer));
         funcs.extend(module.tests.iter().map(|t| t.func));
@@ -188,19 +199,23 @@ pub fn image(image: &Image) -> String {
 
 /// The rows of a type an interface's function is found by: the one a call
 /// asks, and the one of the machine's own table `answers` it is in as well.
-pub fn rows(image: &Image, row: &Impl, answers: Option<usize>) -> Vec<String> {
+pub fn rows(image: &Image, row: &Impl, answers: Option<(usize, DisplayImpl)>) -> Vec<String> {
     let mut out = vec![dispatch(image, row)];
-    if let Some(table) = answers.and_then(|n| TABLES.get(n)) {
-        out.push(format!(
-            "{table} type={} func={}",
-            quote(&sym_text(image, Some(row.ty))),
-            symbol(image, Some(row.func)),
-        ));
+    if let Some((table, row)) = answers.and_then(|(n, row)| Some((TABLES.get(n)?, row))) {
+        out.push(answer(image, table, row.ty, row.func));
     }
     out
 }
 
-/// The machine's own tables, in the order [`crate::Builder::rendered`]
+fn answer(image: &Image, table: &str, ty: SymbolId, func: SymbolId) -> String {
+    format!(
+        "{table} type={} func={}",
+        quote(&sym_text(image, Some(ty))),
+        symbol(image, Some(func)),
+    )
+}
+
+/// The machine's own tables, in the order [`crate::Builder::answers`]
 /// numbers them.
 const TABLES: [&str; 4] = ["display", "row_debug", "equates", "hashes"];
 

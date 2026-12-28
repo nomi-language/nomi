@@ -96,9 +96,13 @@ pub struct TypeDecl {
 pub enum Shape {
     Struct(Vec<Field>),
     Enum(Vec<Variant>),
-    /// `type Name = Inner`: a type of its own around a value of another. A
+    /// `type Name Inner`: a type of its own around a value of another. A
     /// marker has no inner type.
-    Wrapper(Option<Ty>),
+    Wrapper {
+        inner: Option<Ty>,
+        /// It is written as the parts of one tuple, `type Pair(Int, String)`.
+        spread: bool,
+    },
     /// `subtype Name = Base`: a value of `Base` that meets a rule.
     Subtype(Ty),
     /// A value of the host's.
@@ -414,7 +418,9 @@ pub enum Reached {
     Fn(Instance),
     /// The value holds an interface, so its own type says which when it runs.
     Dispatched,
-    /// The type has no impl: the language does it by the type's parts.
+    /// The type has no impl: the language does it by the type's parts. Or the
+    /// value holds an interface, and the machine itself shows or compares
+    /// what it holds.
     Structural,
 }
 
@@ -487,10 +493,6 @@ pub trait Checker {
 
     /// The functions of `interface`.
     fn methods(&self, interface: TypeId) -> Result<Vec<FnId>>;
-
-    /// The types of the program with an impl of `interface`, but for an impl
-    /// with parameters of its own.
-    fn implementors(&self, interface: TypeId) -> Result<Vec<Ty>>;
 
     /// The same for an interface the language itself calls, where no call is
     /// written: `Display` where a value is shown, `Comparable` in a sort.

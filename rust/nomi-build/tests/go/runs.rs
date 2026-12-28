@@ -255,9 +255,13 @@ fn first_difference(want: &[u8], got: &[u8]) -> String {
     let [want, got] = [want, got].map(String::from_utf8_lossy);
     let mut got = got.split('\n');
     for (i, want) in want.split('\n').enumerate() {
-        let got = got.next();
-        if got != Some(want) {
-            return format!("line {}: got {got:?}, want {want:?}", i + 1);
+        let at = got.next();
+        if at != Some(want) {
+            let more: Vec<&str> = got.take(12).collect();
+            let at = format!("line {}: got {at:?}, want {want:?}", i + 1);
+            return format!("{at}
+{}", more.join("
+"));
         }
     }
     format!("more than was wanted: {:?}", got.next())

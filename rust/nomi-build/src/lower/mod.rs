@@ -19,7 +19,7 @@ use std::rc::Rc;
 use nomi_image::*;
 
 use crate::body::{Body, LocalId, Seen};
-use crate::input::{gap, Checker, FileId, Point, Result, Str, Tables, Ty, Type};
+use crate::input::{gap, Checker, FileId, Point, Result, Str, Tables, Ty, Type, TypeId};
 use crate::pool::Pool;
 use crate::valtype::shown_type;
 
@@ -170,6 +170,9 @@ pub struct Builder<'c> {
     held: HashSet<(Ty, Ty)>,
     holds: Vec<(Ty, Ty)>,
     held_in: HashMap<(Ty, Ty), FileId>,
+    /// The generic functions of interfaces that calls ask for by the type of
+    /// a value, each at its types, and the defaults, by the parameter.
+    asked: Vec<(TypeId, Instance, Option<usize>)>,
     sites: HashMap<Item, Site>,
     /// The module of the program that first asked for each function, and the
     /// one of what is being lowered: a function of std's is made for it.
@@ -200,6 +203,7 @@ impl<'c> Builder<'c> {
             held: HashSet::new(),
             holds: Vec::new(),
             held_in: HashMap::new(),
+            asked: Vec::new(),
             sites: HashMap::new(),
             askers: HashMap::new(),
             asker: "".into(),

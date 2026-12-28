@@ -81,6 +81,7 @@ const ARITH: &[(&str, ArithOp)] = &[
     ("bitwise_and", ArithOp::And),
     ("bitwise_or", ArithOp::Or),
     ("bitwise_xor", ArithOp::Xor),
+    ("bitwise_not", ArithOp::Not),
     ("shift_left", ArithOp::Shl),
     ("shift_right", ArithOp::Shr),
 ];
@@ -189,9 +190,8 @@ impl Builder<'_> {
             ("List", "Add", "add") => return Some(Route::Host("List.concat".into())),
             ("Iter", _, _) => return super::iter::known(name).then_some(Route::Iter),
             (_, "Equatable", "equal?") if collection => return Some(Route::Equal),
-            ("Set", "Iter", "each_while?" | "known_count") | ("Bytes", _, "each_while?") => {
-                return Some(Route::Iter)
-            }
+            (_, "Iter", "each_while?" | "known_count") if collection => return Some(Route::Iter),
+            ("Bytes", _, "each_while?") => return Some(Route::Iter),
             ("String", "", "graphemes") => return Some(Route::Graphemes),
             ("String", "", "join") => return Some(Route::Join),
             ("Range", _, "from" | "naturals") => return Some(Route::From),
@@ -543,6 +543,7 @@ impl Builder<'_> {
             || !f.bare
             || !given.is_empty() && decl.home != Home::Module
             || c.order.len() != c.args.len()
+            || matches!(self.route(&decl), Some(route) if !matches!(route, Route::Host(_)))
         {
             return Ok(None);
         }
