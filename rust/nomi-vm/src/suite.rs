@@ -92,7 +92,7 @@ pub fn run_tests(
         let line = MainLine::new(Shared::new(world));
         let drive = Drive::start(
             line.world.clone(),
-            run_unit(line, pace.clock, limit, unit.main, None),
+            run_unit(line, pace.clock, limit, unit.main, None, false),
         );
         drive.finish(pace.workers);
         match drive.take().unwrap_or_else(|| Err(Stop::unended())) {
@@ -136,6 +136,7 @@ async fn run_unit(
     limit: Option<Duration>,
     main: bool,
     only: Option<Vec<String>>,
+    shown: bool,
 ) -> Result<Cases, Stop> {
     if main {
         let ending = run_main(&mut line).await?;
@@ -158,7 +159,7 @@ async fn run_unit(
         {
             continue;
         }
-        let (case, blocked) = run_case(&mut line, clock, limit, test).await?;
+        let (case, blocked) = run_case(&mut line, clock, limit, shown, test).await?;
         ran.blocked = ran.blocked.or(blocked);
         ran.cases.push(case);
     }
@@ -166,33 +167,37 @@ async fn run_unit(
 }
 
 /// Runs the tests of one image that `only` names, or all, and writes their
-/// report as output of the program.
+/// report as output of the program. What a test prints is there as it is
+/// printed, and the report does not repeat it. `label` is the file that the
+/// report names before each test, or "".
 pub(crate) async fn run_to_report(
     line: MainLine,
     clock: Clock,
     main: bool,
     only: Option<Vec<String>>,
+    label: String,
 ) -> Outcome {
     let world = line.world.clone();
-    let ran = match run_unit(line, clock, None, main, only).await {
+    let ran = match run_unit(line, clock, None, main, only, true).await {
         Ok(ran) => ran,
         Err(stop) => return ended(stop),
     };
     let mut report = Vec::new();
     let mut reporter = Reporter::new(&mut report, false);
-    reporter.cases("", &ran.cases);
+    reporter.cases(&label, &ran.cases);
     let status = reporter.summary();
     world.write(Standard::Output, &report);
     Outcome::Exited(status.into())
 }
 
 /// Runs one test for at most `limit`, and answers what blocked it, when
-/// something did. What it prints goes to its case, and it has the app fields
-/// of its own boot alone.
+/// something did. What it prints goes to its case, or to the program's output
+/// when it is `shown`. It has the app fields of its own boot alone.
 async fn run_case(
     line: &mut MainLine,
     clock: Clock,
     limit: Option<Duration>,
+    shown: bool,
     test: &TestCase,
 ) -> Result<(Case, Option<String>), Stop> {
     let clock = match test.group.virtual_clock {
@@ -205,7 +210,7 @@ async fn run_case(
         line.world.start_in_2000();
     }
     line.world.publish(None);
-    let capture = line.own.captures.open_case();
+    let capture = line.own.captures.open_case(shown);
     let captures = line.own.captures.clone();
     let mut blocked = None;
     let mut ended = run_whole(line, test).await;
@@ -228,7 +233,7 @@ async fn run_case(
     let case = Case {
         name: line.world.program.str(test.name).to_string(),
         failure,
-        output: printed.out,
+        output: if shown { Vec::new() } else { printed.out },
         rows: printed.rows,
         blocked: blocked.as_ref().map(|what| format!("unsupported: {what}")),
     };

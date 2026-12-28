@@ -10,7 +10,6 @@ import (
 	godap "github.com/google/go-dap"
 
 	"github.com/nomi-language/nomi/internal/vm"
-	"github.com/nomi-language/nomi/rt"
 	"github.com/nomi-language/nomi/std"
 )
 
@@ -26,7 +25,7 @@ type varRef struct {
 	captured int
 	// lines, when set, are a text's lines, as children (captured.go).
 	lines []string
-	value rt.Inspected
+	value value
 }
 
 // unpagedLimit is how many children a variables request that asks for no
@@ -131,11 +130,11 @@ func (sess *session) dispatch(msg godap.Message) {
 			"What it already did outside the program, such as output, is not undone.\n")
 		s.send(&godap.RestartFrameResponse{Response: response(&r.Request)})
 	case *godap.StepBackRequest:
-		sess.travel(&r.Request, r.Arguments.ThreadId, sess.d.StepBack, func() {
+		sess.travel(&r.Request, r.Arguments.ThreadId, debugger.StepBack, func() {
 			s.send(&godap.StepBackResponse{Response: response(&r.Request)})
 		})
 	case *godap.ReverseContinueRequest:
-		sess.travel(&r.Request, r.Arguments.ThreadId, sess.d.ReverseContinue, func() {
+		sess.travel(&r.Request, r.Arguments.ThreadId, debugger.ReverseContinue, func() {
 			s.send(&godap.ReverseContinueResponse{Response: response(&r.Request)})
 		})
 	case *godap.PauseRequest:
@@ -170,14 +169,14 @@ func (sess *session) dispatch(msg godap.Message) {
 // travel answers a stepBack or reverseContinue request: go, which replays
 // the program from its start to the stop it finds (vm.Debugger.StepBack,
 // ReverseContinue), then respond. The stop is reported after the response.
-func (sess *session) travel(req *godap.Request, thread int, goBack func(int) error, respond func()) {
+func (sess *session) travel(req *godap.Request, thread int, goBack func(debugger, int) error, respond func()) {
 	if sess.d == nil {
 		sess.s.fail(req, "the program runs without debugging")
 		return
 	}
 	sess.restartMu.Lock()
 	defer sess.restartMu.Unlock()
-	if err := goBack(thread); err != nil {
+	if err := goBack(sess.d, thread); err != nil {
 		text := err.Error()
 		if errors.Is(err, vm.ErrNoHistory) {
 			text = "No more history: this is the first statement the program ran."
@@ -223,16 +222,16 @@ func (sess *session) setBreakpoints(r *godap.SetBreakpointsRequest) {
 	}
 	file := std.PositionPath(clientPath(a.Source.Path))
 	out := make([]godap.Breakpoint, len(reqs))
-	var specs []vm.BreakpointSpec
+	var specs []breakpointSpec
 	var plain []int
 	for i, b := range reqs {
 		out[i] = godap.Breakpoint{Line: b.Line, Source: &a.Source}
-		spec := vm.BreakpointSpec{Line: b.Line}
+		spec := breakpointSpec{Line: b.Line}
 		if b.Condition != "" || b.HitCondition != "" || b.LogMessage != "" {
-			var check *vm.Scope
+			var check names
 			if sess.d != nil {
-				if scope, landed := sess.d.LineScope(file, b.Line); landed {
-					check = &scope
+				if at, landed := sess.d.LineNames(file, b.Line); landed {
+					check = at
 				}
 			}
 			hit, err := sess.breakpointHit(check, b)
@@ -253,7 +252,7 @@ func (sess *session) setBreakpoints(r *godap.SetBreakpointsRequest) {
 		}
 	}
 	if sess.d != nil {
-		got := sess.d.SetBreakpointSpecs(file, specs)
+		got := sess.d.SetBreakpoints(file, specs)
 		for j, i := range plain {
 			sess.nextBP++
 			out[i].Id = sess.nextBP
@@ -365,7 +364,7 @@ func (sess *session) scopes(r *godap.ScopesRequest) {
 		sess.s.fail(&r.Request, "no frame %d; the program resumed", frameID)
 		return
 	}
-	var pipeline []vm.Variable
+	var pipeline []local
 	var captured []vm.Captured
 	if kind == frameNomi && sess.d != nil {
 		pipeline, _ = sess.d.Pipeline(frameID)
@@ -396,7 +395,7 @@ func (sess *session) scopes(r *godap.ScopesRequest) {
 
 // indexed reports whether a value's children are elements named by index,
 // which a client pages: a List's, a Vector's or a Set's.
-func indexed(v rt.Inspected) bool {
+func indexed(v value) bool {
 	switch v.Type() {
 	case "List", "Vector", "Set":
 		return true
@@ -406,7 +405,7 @@ func indexed(v rt.Inspected) bool {
 
 // variable is one entry of the variables tree, with a reference to its
 // children when it has any.
-func (sess *session) variable(name, typ string, v rt.Inspected) godap.Variable {
+func (sess *session) variable(name, typ string, v value) godap.Variable {
 	out := godap.Variable{Name: name, Value: v.Text(), Type: typ}
 	if n := v.NumChildren(); n > 0 {
 		sess.refs = append(sess.refs, varRef{value: v})
@@ -434,7 +433,7 @@ func (sess *session) variables(r *godap.VariablesRequest) {
 		sess.capturedVariables(r, ref)
 		return
 	}
-	var vars []vm.Variable
+	var vars []local
 	if ref.locals || ref.pipeline {
 		var err error
 		if ref.locals {

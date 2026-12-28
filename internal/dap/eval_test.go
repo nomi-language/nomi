@@ -166,6 +166,29 @@ func TestSession_ConditionsHitCountsAndLogpoints(t *testing.T) {
 	h.check("conditions")
 }
 
+// What both engines answer: a condition that is a name or a field, with a hit
+// count, a log message of names and fields, and the watches, hovers and copies
+// of them.
+func TestSession_NamesAndFieldsAtABreakpoint(t *testing.T) {
+	h := newHarness(t)
+	h.start(false, runConfig("reads.nomi"))
+	h.breakWith("reads.nomi",
+		map[string]any{"line": 12, "condition": "step.even", "logMessage": "{i}: {step.name} {{as}} {step}"},
+		map[string]any{"line": 13, "condition": "even", "hitCondition": "== 2"},
+	)
+	h.configure()
+	thread := h.stopped()
+	top := h.stack(thread)[0]
+	h.eval(top, "hover", "i")
+	h.eval(top, "watch", "step.name")
+	h.children(h.eval(top, "repl", "step"))
+	h.eval(top, "clipboard", "step")
+	h.do("continue", thread)
+	h.wait("terminated")
+	h.disconnect()
+	h.check("reads")
+}
+
 // children requests the variables of an evaluation's result, when it has
 // any.
 func (h *harness) children(body map[string]any) {

@@ -1,6 +1,6 @@
 // Package rustengine runs a program on the Rust engine (rust/nomi-vm's
-// nomi-engine), in the place of internal/vm, for `nomi run` and `nomi test`
-// under NOMI_ENGINE=rust. `nomi build` appends a program to the engine's binary
+// nomi-engine), in the place of internal/vm, for `nomi run`, `nomi test` and
+// `nomi dap` under NOMI_ENGINE=rust. `nomi build` appends a program to the engine's binary
 // as it does to nomi-vm, and the engine finds it there
 // (rust/nomi-vm/src/attached.rs).
 //
@@ -15,4 +15,17 @@
 // and a manifest that says what the images do not (Image). internal/vm's TestIRImage_Export writes a record's manifest with
 // the same parts, and the engine reads both with one reader
 // (rust/nomi-vm/src/manifest.rs).
+//
+// # Debugging
+//
+// [Engine.Debug] starts `nomi-engine debug` on an image in a child process and
+// answers a [Debugging]. The program has the child's three standard streams.
+// Requests and events go over two pipes, the engine's descriptors 3 and 4, one
+// JSON object a line (rust/nomi-vm's crate documentation, "The debugger's
+// protocol"). [Debugging.Ask] may be called from any goroutine, and one
+// goroutine takes the events in order ([Debugging.Next]). `wrote` says how many
+// bytes the program has written to which stream, so its output keeps its place
+// among the stops. Killing the process ends the program. A process gets
+// descriptors beside its standard streams on Unix systems only, and Debug is
+// refused elsewhere. internal/dap is the caller.
 package rustengine

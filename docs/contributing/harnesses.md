@@ -387,9 +387,11 @@ held by the unit test of `terminal.rs`.
 
 ### Debugging
 
-`rust/nomi-vm/src/debug.rs` runs a program under a debugger, through a Rust
-API (`Debugger` and `DebugSession`). `nomi dap` does not use it. It debugs on
-the VM whatever `NOMI_ENGINE` says.
+`rust/nomi-vm/src/debug.rs` runs a program under a debugger. `nomi-engine debug
+<image> [args]` gives it to another process, which sends requests to descriptor
+3 and reads events from descriptor 4. The crate documentation of `nomi-vm` has
+the protocol ("The debugger's protocol"). `nomi dap` uses it under
+`NOMI_ENGINE=rust` (`internal/dap/onengine.go`).
 
 `TestDebug_Export` (`internal/vm/debugexport_test.go`) runs a list of scripts
 on the VM. A script is a program and what a user does to it: sets breakpoints,
@@ -405,12 +407,23 @@ NOMI_EXPORT_DEBUG=<empty dir> go test ./internal/vm -run '^TestDebug_Export$' -c
 NOMI_DEBUG_SCRIPTS=<that dir> cargo test --manifest-path rust/Cargo.toml -p nomi-vm --test debugging -- --nocapture
 ```
 
-`NOMI_DEBUG_SEEN=<dir>` has the Rust test write what it saw there too.
+`NOMI_DEBUG_SEEN=<dir>` has the Rust test write what it saw there too. The test
+drives each script through `nomi-engine debug`.
+
+`TestTheRustEngineHoldsTheSameConversations` runs the debug adapter's own tests
+on the engine. Each is a conversation with an editor, held to the transcript the
+VM is held to. `onlyOnTheVM` (`internal/dap/engine_test.go`) lists the ones that
+differ, with the reason, and fails when one of them passes. Without
+`NOMI_ENGINE_BIN` the test is skipped:
+
+```sh
+NOMI_ENGINE_BIN=<checkout>/rust/target/release/nomi-engine go test ./internal/dap -run '^TestTheRustEngineHoldsTheSameConversations$' -count=1 -v
+```
 
 ### From the command
 
-`NOMI_ENGINE=rust` has `nomi run` and `nomi test` run on the engine, and `nomi
-build` write an executable with the engine in it. Without the variable nothing
+`NOMI_ENGINE=rust` has `nomi run` and `nomi test` run on the engine, `nomi dap`
+debug on it, and `nomi build` write an executable with the engine in it. Without the variable nothing
 changes. `nomi run` checks and lowers the program as it does
 without it, writes the image to a file and runs `nomi-engine run <image>
 [args]` with its own standard streams, environment and working directory
@@ -427,6 +440,12 @@ The binary is the one `NOMI_ENGINE_BIN` names, else the `nomi-engine` beside
 cargo build --release --manifest-path rust/Cargo.toml -p nomi-vm --bin nomi-engine
 NOMI_ENGINE=rust NOMI_ENGINE_BIN=rust/target/release/nomi-engine nomi run <file>
 ```
+
+`nomi dap` reads the variable when an editor starts it, so it is set in the
+editor's environment and not in a launch configuration. On the engine a watch,
+a condition or a log message reads a variable or a field of one, and any other
+expression is refused. So are a test launch with `"format": "json"`, and
+debugging on a system that is not Unix.
 
 `nomi run` refuses what the engine has no part in, in one line that names it:
 `--watch`, `--web` and the flags of a page, `--profile`, and a compiled
