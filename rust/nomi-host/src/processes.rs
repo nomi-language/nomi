@@ -970,6 +970,21 @@ mod tests {
         assert!(holds(&captured, b"no\n"));
     }
 
+    #[test]
+    fn what_a_program_wrote_ends_and_stays_at_its_end() {
+        let mut caller = Caller::default();
+        let start = shell("printf 'one\\ntwo'", 0, b"", 3);
+        let child = caller.must("process/host.start", &start);
+        let stdout = [caller.call("process/host.child_stdout", from_ref(&child))];
+        for all in ["one\ntwo", "", ""] {
+            let read = caller.must("io.Reader.read_all", &stdout);
+            assert!(holds(&read, all.as_bytes()), "{read:?}");
+        }
+        caller.must("process/host.wait", &[child]);
+        let line = caller.must("io.Reader.read_line", &stdout);
+        assert_eq!(shown(&line), shown(&None::<&str>.answer()));
+    }
+
     /// A read of a program's output leaves the caller to write its input.
     #[test]
     fn a_read_that_waits_holds_up_no_write() {
