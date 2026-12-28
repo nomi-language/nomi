@@ -63,7 +63,7 @@ impl<'t> Parser<'t> {
             }
             self.block_depth += 1;
             let start = self.pos;
-            let stmt = self.statement();
+            let stmt = self.deeper(BODY_DEPTH, |p| p.statement());
             self.block_depth -= 1;
             self.body_statement(start, stmt, leading, &mut stmts)?;
         }

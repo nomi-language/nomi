@@ -134,8 +134,12 @@ impl Reads {
             let target = of.interface.map(Target::Decl);
             out.targets.entry(of.file).or_default().extend(target);
         }
+        let locals = program.locals.iter();
+        let defined: HashSet<(FileId, Pos)> = locals.map(|x| (x.1.file, x.1.pos)).collect();
         for (at, used) in &program.uses {
             let target = match used.means {
+                // A later alternative of a pattern binds the first one's name.
+                Means::Local(_) if defined.contains(at) => continue,
                 Means::Local(local) => {
                     out.locals.insert(local);
                     continue;

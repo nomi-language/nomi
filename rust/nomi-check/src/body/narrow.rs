@@ -5,7 +5,7 @@
 //! into the local's type and range by [`Checker::narrow`], for as long as the
 //! scope around it lasts.
 
-use nomi_syntax::ast::{If, Node, NodeKind};
+use nomi_syntax::ast::{If, Node, NodeKind, Span};
 
 use crate::arena::{LocalId, TypeId};
 use crate::program::{LocalKind, Meaning};
@@ -133,7 +133,7 @@ impl<'a> Checker<'_, 'a> {
         first: Vec<Fact>,
         proves: impl FnOnce(&mut Self) -> Vec<Fact>,
     ) -> Vec<Fact> {
-        let next = self.in_scope(None, |c| {
+        let next = self.in_scope(Span::default(), None, |c| {
             c.narrow(&first);
             let mut facts = proves(c);
             for fact in &mut facts {

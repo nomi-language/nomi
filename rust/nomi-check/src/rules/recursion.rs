@@ -15,6 +15,7 @@ use nomi_syntax::ast::{
     Binary, Binding, Dbg, FieldAccess, FuncDef, InterfaceMethod, Node, NodeId, NodeKind, Param,
     StringInterp, StringPart,
 };
+use nomi_syntax::parser::MAX_DEPTH;
 use nomi_syntax::shape::{cast, walk, Field};
 use nomi_syntax::token::Pos;
 
@@ -201,7 +202,14 @@ struct Walk<'w, 'r, 'a> {
     values: HashMap<Pos, &'a Node>,
     calls: HashMap<NodeId, bool>,
     exits: HashMap<NodeId, bool>,
+    /// How many nodes are being followed, each a part of the one before it or
+    /// of a function that one calls.
+    depth: u32,
 }
+
+/// How many nodes are followed into each other. What is deeper is taken to
+/// call nothing.
+const MOST_FOLLOWED: u32 = 4 * MAX_DEPTH;
 
 /// How many bindings a parameter is followed through.
 const MOST_BINDINGS: usize = 16;
@@ -228,6 +236,7 @@ impl<'a> Rules<'_, 'a> {
             values,
             calls: HashMap::new(),
             exits: HashMap::new(),
+            depth: 0,
         };
         let mut found = Vec::new();
         for i in 0..funcs.len() {
@@ -668,6 +677,22 @@ impl<'a> Walk<'_, '_, 'a> {
             }
             return;
         }
+        if self.depth == MOST_FOLLOWED {
+            return;
+        }
+        self.depth += 1;
+        self.must_inside(i, node, tail, clean, facts);
+        self.depth -= 1;
+    }
+
+    fn must_inside(
+        &mut self,
+        i: usize,
+        node: &'a Node,
+        tail: bool,
+        clean: bool,
+        facts: &mut Facts,
+    ) {
         match &node.kind {
             NodeKind::ExprStmt(x) => self.must(i, &x.expr, tail, clean, facts),
             NodeKind::GroupedExpr(x) => self.must(i, &x.expr, tail, clean, facts),

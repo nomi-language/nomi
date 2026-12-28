@@ -35,13 +35,21 @@ use super::rows::{symbol_kind, Writer};
 
 /// What a row says, by its place.
 #[derive(Clone, Debug, PartialEq, Eq)]
-struct Row {
+pub struct Row {
     /// The kind, the name and the place of what a name stands for, or the
     /// kind and the name of what one defines.
-    means: String,
+    pub means: String,
     /// The same with the place as a line and a column.
     loose: String,
     ty: Option<String>,
+}
+
+impl Row {
+    /// What Go's symbol `means` names: its kind, its name and its place.
+    pub fn named(means: String, ty: Option<String>) -> Row {
+        let loose = means.clone();
+        Row { means, loose, ty }
+    }
 }
 
 type Rows = BTreeMap<String, Row>;
@@ -195,7 +203,7 @@ pub fn keys(writer: &Writer<'_>, file: FileId) -> HashMap<NodeId, String> {
 
 impl Writer<'_> {
     /// The line and the column of a row's place, `?:12:5`.
-    fn line_of(&self, file: FileId, at: &str) -> Option<String> {
+    pub fn line_of(&self, file: FileId, at: &str) -> Option<String> {
         let start = at.split_once(".nomi:")?.1.split('-').next()?;
         let start: usize = start.parse().ok()?;
         let lines = self.lines(file);
@@ -223,7 +231,7 @@ impl Writer<'_> {
     }
 
     /// The type of each of a file's interfaces, of its own parameters.
-    fn interfaces(&self, file: FileId) -> Vec<String> {
+    pub fn interfaces(&self, file: FileId) -> Vec<String> {
         let mut out = Vec::new();
         for (id, _) in self.program.decls.iter().filter(|x| x.1.file == file) {
             let of = self.program.type_decl(id);
@@ -246,7 +254,7 @@ impl Writer<'_> {
     }
 
     /// What a name stands for.
-    fn means(&self, means: Means, ty: Option<TypeId>) -> Row {
+    pub fn means(&self, means: Means, ty: Option<TypeId>) -> Row {
         let program = self.program;
         match means {
             Means::Decl(decl) => {
@@ -432,7 +440,7 @@ fn local_kind(kind: LocalKind) -> &'static str {
 /// Whether `have` says what Go's `want` does. `at` is the row's own place,
 /// `own` is that place as a line and a column, and `aliases` are the names
 /// the file's imports give modules. `selves` are the file's interfaces.
-fn agrees(
+pub fn agrees(
     file: &str,
     aliases: &[String],
     selves: &[String],
@@ -482,7 +490,7 @@ const MADE_LINES: i64 = 1 << 30;
 /// out though its text has it: a name of the prelude in an annotation or a
 /// pattern, a parameter of a host function in a type's body, and the type
 /// parameters of a subtype and what bounds them (rust/go-defects.md).
-fn go_omits(writer: &Writer<'_>, file: FileId, at: &str, have: &Row) -> bool {
+pub fn go_omits(writer: &Writer<'_>, file: FileId, at: &str, have: &Row) -> bool {
     let program = writer.program;
     let line: &str = &writer.sources[file].text;
     let start = at.split_once(".nomi:").and_then(|x| x.1.split('-').next());

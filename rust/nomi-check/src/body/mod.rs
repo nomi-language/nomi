@@ -62,7 +62,7 @@ mod unwrap;
 
 use std::collections::{HashMap, HashSet};
 
-use nomi_syntax::ast::{Node, NodeId, NodeKind};
+use nomi_syntax::ast::{Head, Node, NodeId, NodeKind, Span};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, LocalId, ParamId, ScopeId, TypeId};
@@ -74,8 +74,9 @@ use crate::exit::{BadExit, Closed};
 use crate::infer::{Infer, Mismatch, Mode, Snapshot};
 use crate::known::Item;
 use crate::names::{is_discard, Name};
-use crate::program::{DeclKind, Means, Program, Use};
+use crate::program::{self, DeclKind, FrameStart, Label, Means, Program, Use};
 use crate::range::{Family, Range};
+use crate::rules::onces::Cyclic;
 use crate::rules::tasks::spawns_unit;
 use crate::rules::Site;
 use crate::types::TypeKind;
@@ -114,6 +115,7 @@ pub(crate) fn run(declared: &mut Declaring<'_>, files: &[FileId]) -> Vec<usize> 
         ruled: HashMap::new(),
         functions: HashMap::new(),
         probing: false,
+        depth: 0,
         late: Vec::new(),
         loose: Vec::new(),
         untold: Vec::new(),
@@ -142,8 +144,8 @@ struct Checker<'c, 'a> {
     locals: HashMap<(FileId, Pos), LocalId>,
     /// The `once`s being typed, each for the one before it.
     working: Vec<DeclId>,
-    /// The names that the type of a `once` depends on itself by.
-    loops: HashMap<DeclId, Vec<Name>>,
+    /// The `once`s whose type is not found, with why.
+    loops: HashMap<DeclId, Cyclic>,
     /// The `once`s without an annotation that were typed.
     typed: HashSet<DeclId>,
     /// Where each type has each of its functions from.
@@ -157,6 +159,9 @@ struct Checker<'c, 'a> {
     functions: HashMap<LocalId, call::Written<'a>>,
     /// Whether a literal is being checked to see what it is by itself.
     probing: bool,
+    /// How many expressions are being checked, each a part of the one before
+    /// it or of a `once` that one reads.
+    depth: u32,
     /// The errors that are found once every body of a file is checked.
     late: Vec<Diagnostic>,
     /// The unwraps of no known type, which are errors in a file without any
@@ -174,6 +179,12 @@ enum Frame {
     Local(Name, LocalId),
     /// What a block declares or imports.
     Block(ScopeId),
+}
+
+/// The text from the token of `head` to `end`.
+fn upto(head: &Head, end: Pos) -> Span {
+    let start = head.pos;
+    Span { start, end }
 }
 
 /// What leaves a body by `return`, or by a `break` with a value.
@@ -227,6 +238,8 @@ struct Marks {
     values: Mark,
     uses: Mark,
     steps: Mark,
+    parts: Mark,
+    labels: Mark,
 }
 
 /// A point that a trial goes back to.
@@ -271,6 +284,11 @@ struct Body<'a> {
     infer: Infer,
     env: Env,
     frames: Vec<Frame>,
+    /// How many scopes are around what is being checked.
+    depth: u32,
+    /// The scopes that ended, by where they start.
+    parts: Answers<FrameStart, program::Frame>,
+    labels: Answers<Pos, Label>,
     /// The type of each expression.
     values: Answers<NodeId, TypeId>,
     uses: Answers<Pos, Use>,
@@ -346,6 +364,9 @@ impl Body<'_> {
             infer: Infer::default(),
             env,
             frames: Vec::new(),
+            depth: 0,
+            parts: Answers::default(),
+            labels: Answers::default(),
             values: Answers::default(),
             uses: Answers::default(),
             steps: Answers::default(),
@@ -389,6 +410,9 @@ impl<'a> Body<'a> {
     fn take(&mut self, other: &mut Body<'a>) {
         self.infer = std::mem::take(&mut other.infer);
         self.frames = std::mem::take(&mut other.frames);
+        self.depth = other.depth;
+        self.parts = std::mem::take(&mut other.parts);
+        self.labels = std::mem::take(&mut other.labels);
         self.values = std::mem::take(&mut other.values);
         self.uses = std::mem::take(&mut other.uses);
         self.steps = std::mem::take(&mut other.steps);
@@ -446,6 +470,16 @@ impl<'a> Checker<'_, 'a> {
         for (pos, mut used) in std::mem::take(&mut self.body.uses).into_found() {
             used.ty = used.ty.map(|ty| self.closed(ty));
             self.program().uses.insert((file, pos), used);
+        }
+        for (start, frame) in std::mem::take(&mut self.body.parts).into_found() {
+            let frames = self.program().frames.entry(file).or_default();
+            frames.insert(start, frame);
+        }
+        for (pos, mut label) in std::mem::take(&mut self.body.labels).into_found() {
+            if let Label::Field(used) = &mut label {
+                used.ty = used.ty.map(|ty| self.closed(ty));
+            }
+            self.program().labels.insert((file, pos), label);
         }
         for ((node, _), mut step) in std::mem::take(&mut self.body.steps).into_found() {
             step.types(&mut |ty| self.closed(ty));
@@ -607,6 +641,8 @@ impl<'a> Checker<'_, 'a> {
             values: self.body.values.mark(),
             uses: self.body.uses.mark(),
             steps: self.body.steps.mark(),
+            parts: self.body.parts.mark(),
+            labels: self.body.labels.mark(),
         }
     }
 
@@ -625,6 +661,8 @@ impl<'a> Checker<'_, 'a> {
         self.body.values.back_to(point.marks.values);
         self.body.uses.back_to(point.marks.uses);
         self.body.steps.back_to(point.marks.steps);
+        self.body.parts.back_to(point.marks.parts);
+        self.body.labels.back_to(point.marks.labels);
         self.program().diagnostics.truncate(point.problems);
     }
 

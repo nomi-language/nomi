@@ -118,7 +118,7 @@ impl<'t> Parser<'t> {
         let word = self.next();
         let next = self.peek();
         if next.kind == T::If && next.pos.line == word.pos.line {
-            return Ok(Some(self.else_if(true)?.up()));
+            return Ok(Some(self.deeper(1, |p| p.else_if(true))?.up()));
         }
         if !self.at_line_end() {
             return fail(next.pos, "`else` ends its line in an `if` written over several lines, with its branch below; an inline `if c then a else b` stands on one line");
@@ -142,7 +142,7 @@ impl<'t> Parser<'t> {
             let value = self.inline_branch()?;
             return Ok(Some(self.inline_block(word.pos, value).up()));
         }
-        let node = self.else_if(false)?;
+        let node = self.deeper(1, |p| p.else_if(false))?;
         if !node.kind.inline {
             return fail(next.pos, "an inline `if`'s `else if` is inline too, with its value after `then` on the same line");
         }

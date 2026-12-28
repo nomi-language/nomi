@@ -1,6 +1,6 @@
 //! Lambdas, and what leaves a body: `return`, `break` and `try`.
 
-use nomi_syntax::ast::{Block, Head, Lambda, Node, NodeId, NodeKind, Param, Syntax};
+use nomi_syntax::ast::{Block, Head, Lambda, Node, NodeKind, Param, Syntax};
 
 use crate::arena::{ParamId, TypeId};
 use crate::declare::annotation::Bare;
@@ -13,7 +13,7 @@ use crate::program::LocalKind;
 use crate::types::{FuncType, TypeKind};
 
 use super::block::{ends_in_dbg, tail, value_of};
-use super::{Boundary, Checker, Exit, Ty, Unwind};
+use super::{upto, Boundary, Checker, Exit, Ty, Unwind};
 
 /// Whether `node` is a struct literal, or an `if` or a `case` of them.
 fn holds_struct(node: &Node) -> bool {
@@ -176,8 +176,9 @@ impl<'a> Checker<'_, 'a> {
     /// A lambda whose place says nothing of its type. `alone` says that the
     /// place asks for no other type either, so a parameter with none is an
     /// error.
-    pub(super) fn lambda(&mut self, id: NodeId, x: &'a Lambda, alone: bool) -> Ty {
-        self.in_scope(None, |c| {
+    pub(super) fn lambda(&mut self, head: &Head, x: &'a Lambda, alone: bool) -> Ty {
+        let id = head.id;
+        self.in_scope(upto(head, x.end), None, |c| {
             let mut params = Vec::new();
             let mut unknown = false;
             for (i, param) in x.params.iter().enumerate() {
@@ -296,7 +297,7 @@ impl<'a> Checker<'_, 'a> {
     /// A lambda where a function of type `want` is asked for.
     pub(super) fn lambda_as(&mut self, head: &Head, x: &'a Lambda, want: &FuncType) -> Ty {
         let id = head.id;
-        self.in_scope(None, |c| {
+        self.in_scope(upto(head, x.end), None, |c| {
             let mut open = Vec::new();
             let mut params = Vec::new();
             let is_state = |x: &TypeId| matches!(c.kind(*x), TypeKind::Param(_));
