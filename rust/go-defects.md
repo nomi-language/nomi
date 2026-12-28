@@ -162,6 +162,30 @@ Add an entry whenever a port copies behavior that looks like a defect.
   one: the field `"fn": Int` answers that `fn` is a keyword. It should say
   that a field's name is not a string.
 
+## The formatter (`nomi-format`)
+
+- **Parentheses around a name before an `else`.** `(y) = x |> g() else ... end`
+  over several lines is written as `y =`, the pipeline below it, and an `else`
+  on its own line, which does not parse. The parentheses should stay, or the
+  `else` should end the pipeline's line.
+- **A comment after the `..` of a list in an assertion's left side.** In
+  `assert Vector[.., a] // c` with a comment on the line after `..`, that comment
+  moves below the assertion's first line, and the `==` after it starts a line,
+  which does not parse.
+- **The comments at the end of a group's `boot case`** are written twice, in the
+  `case` and after its `end`, and each format adds one more of each.
+- **Imports in the body of a type's or an `impl`'s function** are not gathered
+  into a block or sorted, and neither are those under a `once`. Those in a
+  top-level function are.
+- **A second format changes some texts again.** An arm or an argument whose
+  value the author broke over lines counts as one on several lines, even when it
+  is then written on one. So a `case` gets each arm's value below its pattern,
+  and the next format puts them beside it. The choice should be made from what
+  is written.
+- **Nested `if`s take time that doubles with each level:** 20 of them, one in
+  the `then` of the next, take over a second, and 40 do not end. The Rust crate
+  lays a document out once for each indentation and is not slow.
+
 ## The checker
 
 - Two calls of `Startup.new`, or of an entry's boot, outside test code are
