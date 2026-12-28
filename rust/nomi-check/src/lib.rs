@@ -133,10 +133,20 @@ pub mod variance;
 
 /// Runs every stage over `sources`.
 pub fn check(sources: &source::Sources) -> program::Program {
+    check_bodies_of(sources, |_| true)
+}
+
+/// [`check`], with the bodies of only the files `wanted` names. What they
+/// need of another file's values is worked out all the same.
+pub fn check_bodies_of(
+    sources: &source::Sources,
+    wanted: impl Fn(arena::FileId) -> bool,
+) -> program::Program {
     let mut program = program::Program::default();
     scope::run(sources, &mut program);
     let mut declared = declare::run(sources, &mut program);
     variance::run(sources, declared.program);
-    body::run(&mut declared);
+    let files: Vec<arena::FileId> = sources.ids().filter(|&x| wanted(x)).collect();
+    body::run(&mut declared, &files);
     program
 }

@@ -16,9 +16,9 @@ use super::{Boundary, Checker, Ty};
 type Wheres<'w> = &'w [(ParamId, Box<[TypeId]>)];
 
 impl<'a> Checker<'_, 'a> {
-    pub(super) fn files(&mut self) {
+    pub(super) fn files(&mut self, files: &[FileId]) {
         let sources = self.declared.sources;
-        for file in sources.ids() {
+        for &file in files {
             for node in &sources[file].tree {
                 self.item(file, node);
             }

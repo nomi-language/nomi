@@ -61,8 +61,8 @@ use self::answers::Answers;
 /// The type of an expression, or none after an error.
 type Ty = Option<TypeId>;
 
-/// Checks every body of every file.
-pub(crate) fn run(declared: &mut Declaring<'_>) {
+/// Checks every body of `files`.
+pub(crate) fn run(declared: &mut Declaring<'_>, files: &[FileId]) {
     let mut checker = Checker {
         body: Body::new(Env {
             file: match declared.sources.ids().next() {
@@ -89,7 +89,7 @@ pub(crate) fn run(declared: &mut Declaring<'_>) {
     checker.index_provided();
     checker.index_ruled();
     checker.untyped();
-    checker.files();
+    checker.files(files);
 }
 
 struct Checker<'c, 'a> {
