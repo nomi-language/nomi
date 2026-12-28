@@ -1,5 +1,6 @@
-//! std::io's `Writer`: the standard streams, memory, a file, and a function
-//! of the program (rt/streams.go, rt/pushwriter.go).
+//! std::io's `Writer`: the standard streams, memory, a file, a function of the
+//! program, and another writer through a compressor (rt/streams.go,
+//! rt/pushwriter.go, internal/stdcompress/stream.go).
 //!
 //! A write takes the writer's [`Sunk`] while it goes on and puts it back at
 //! its end, as a read does a reader's buffer. One whose bytes the program
@@ -7,6 +8,7 @@
 
 use std::sync::Mutex;
 
+use nomi_crypto::compress::Encoder;
 use nomi_rt::{Bytes, Halt, Opaque, Shared, Value};
 
 use crate::ask::{begin, later, Operation, Turn, Wants};
@@ -76,10 +78,69 @@ enum To {
         write: Value,
         close: Value,
     },
+    Encoded(Encoded),
+}
+
+/// `compress`'s: a writer whose bytes go into another one compressed.
+struct Encoded {
+    encoder: Box<Encoder>,
+    into: Shared<Writer>,
+    /// The write below that is on its way.
+    below: Option<Box<Writing>>,
+    /// Why the writer below took no more. Nothing is compressed after it.
+    broken: Option<IoError>,
+}
+
+impl Encoded {
+    /// Compresses `octets` and what `then` adds, and writes that below. A flush
+    /// goes on to the writer below, and a close does not.
+    fn send(
+        &mut self,
+        cx: &mut dyn Context,
+        octets: &[u8],
+        then: Then,
+    ) -> Result<Turn<Did<()>>, Halt> {
+        if let Some(error) = &self.broken {
+            return Ok(Turn::Done(Err(error.clone())));
+        }
+        let (compressed, then) = match then {
+            Then::Nothing => (self.encoder.write(octets), Then::Nothing),
+            Then::Flush => (self.encoder.flush(), Then::Flush),
+            Then::Close => (self.encoder.close(), Then::Nothing),
+        };
+        if compressed.is_empty() && then == Then::Nothing {
+            return Ok(Turn::Done(Ok(())));
+        }
+        match Writing::start(self.into.clone(), compressed, then)? {
+            Ok(writing) => {
+                self.below = Some(Box::new(writing));
+                self.go(cx, None)
+            }
+            Err(error) => Ok(self.wrote(Err(error))),
+        }
+    }
+
+    /// Goes on with the write below.
+    fn go(&mut self, cx: &mut dyn Context, answer: Option<&Value>) -> Result<Turn<Did<()>>, Halt> {
+        let Some(below) = &mut self.below else {
+            return Ok(Turn::Done(Ok(())));
+        };
+        Ok(match below.step(cx, answer)? {
+            Turn::Wait(wants) => Turn::Wait(wants),
+            Turn::Done(did) => self.wrote(did),
+        })
+    }
+
+    fn wrote(&mut self, did: Did<()>) -> Turn<Did<()>> {
+        self.below = None;
+        self.broken = did.clone().err();
+        Turn::Done(did)
+    }
 }
 
 /// What still waits when nothing holds the writer any more, or the program is
-/// over, is sent on. A function of the program is not called for it.
+/// over, is sent on. A function of the program is not called for it, and
+/// nothing is compressed.
 impl Drop for Sunk {
     fn drop(&mut self) {
         if let (To::Sink(sink), Some(waiting), None) = (&mut self.to, &self.waiting, &self.failed) {
@@ -122,6 +183,17 @@ impl Writer {
     pub(crate) fn from_fn(write: &Value, close: &Value, unbuffered: bool) -> Shared<Writer> {
         let (write, close) = (write.clone(), close.clone());
         Writer::of(To::Program { write, close }, !unbuffered)
+    }
+
+    /// `compress`'s, into another writer.
+    pub(crate) fn encoded(encoder: Encoder, into: Shared<Writer>) -> Shared<Writer> {
+        let encoded = Encoded {
+            encoder: Box::new(encoder),
+            into,
+            below: None,
+            broken: None,
+        };
+        Writer::of(To::Encoded(encoded), true)
     }
 
     /// `Writer.discard`: ends a write the program gave up.
@@ -190,6 +262,8 @@ pub(crate) struct Writing {
     /// Whether there is nothing more to send on of what comes unbuffered.
     sent: bool,
     then: Then,
+    /// Whether it has got to a flush of what it writes to.
+    flushing: bool,
     /// What a close that has got to its last step answers, unless that fails.
     closing: Option<Did<()>>,
 }
@@ -197,6 +271,9 @@ pub(crate) struct Writing {
 impl Drop for Writing {
     fn drop(&mut self) {
         if let (Writer::Own(state), Some(mut sunk)) = (&*self.writer, self.open.take()) {
+            if let To::Encoded(encoded) = &mut sunk.to {
+                encoded.below = None;
+            }
             *locked(state) = match self.closing {
                 Some(_) => State::Closed(sunk.collected()),
                 None => State::Open(sunk),
@@ -232,10 +309,12 @@ impl Writing {
         Ok(Ok(Writing {
             writer,
             open,
+            // A flush or a close with no bytes makes no write of its own.
+            sent: octets.is_empty() && then != Then::Nothing,
             octets,
             at: 0,
-            sent: then != Then::Nothing,
             then,
+            flushing: false,
             closing: None,
         }))
     }
@@ -259,22 +338,29 @@ impl Writing {
                     Some(taken) => taken,
                     None => return Ok(Turn::Wait(later())),
                 },
+                To::Encoded(encoded) => match encoded.go(cx, Some(answer))? {
+                    Turn::Done(taken) => taken,
+                    waits => return Ok(waits),
+                },
                 _ => answered(answer)?.map(drop),
             };
             if let Some(ending) = &self.closing {
                 return Ok(Turn::Done(ending.clone().and(taken)));
+            }
+            if self.flushing {
+                return Ok(Turn::Done(taken));
             }
             match taken {
                 Ok(()) => match &mut sunk.waiting {
                     Some(waiting) => waiting.clear(),
                     None => self.sent = true,
                 },
-                Err(error) => return Ok(self.fail(error)),
+                Err(error) => return self.fail(cx, error),
             }
         }
         loop {
             if let Some(error) = sunk.failed.clone() {
-                return Ok(self.fail(error));
+                return self.fail(cx, error);
             }
             let chunk = match &mut sunk.waiting {
                 None if self.sent => break,
@@ -308,48 +394,59 @@ impl Writing {
                     let args = vec![Value::Bytes(Bytes::from(chunk))];
                     return Ok(Turn::Wait(Wants::Call(write.clone(), args)));
                 }
+                To::Encoded(encoded) => match encoded.send(cx, chunk, Then::Nothing)? {
+                    Turn::Done(taken) => taken,
+                    waits => return Ok(waits),
+                },
             };
             if let Err(error) = taken {
-                return Ok(self.fail(error));
+                return self.fail(cx, error);
             }
             match &mut sunk.waiting {
                 Some(waiting) => waiting.clear(),
                 None => self.sent = true,
             }
         }
-        if self.then != Then::Close {
-            return Ok(Turn::Done(Ok(())));
+        match (self.then, &mut sunk.to) {
+            (Then::Close, _) => self.close(cx, Ok(())),
+            (Then::Flush, To::Encoded(encoded)) => {
+                self.flushing = true;
+                encoded.send(cx, &[], Then::Flush)
+            }
+            _ => Ok(Turn::Done(Ok(()))),
         }
-        Ok(self.close(Ok(())))
     }
 
     /// Ends the write with an error of a chunk.
-    fn fail(&mut self, error: IoError) -> Turn<Did<()>> {
+    fn fail(&mut self, cx: &mut dyn Context, error: IoError) -> Result<Turn<Did<()>>, Halt> {
         if let Some(sunk) = &mut self.open {
             if sunk.waiting.is_some() {
                 sunk.failed = Some(error.clone());
             }
         }
         match self.then {
-            Then::Close => self.close(Err(error)),
-            _ => Turn::Done(Err(error)),
+            Then::Close => self.close(cx, Err(error)),
+            _ => Ok(Turn::Done(Err(error))),
         }
     }
 
     /// Closes what it writes to, for an answer of `flushed` unless that fails.
-    fn close(&mut self, flushed: Did<()>) -> Turn<Did<()>> {
+    fn close(&mut self, cx: &mut dyn Context, flushed: Did<()>) -> Result<Turn<Did<()>>, Halt> {
         self.closing = Some(flushed.clone());
-        match self.open.as_mut().map(|sunk| &mut sunk.to) {
-            None | Some(To::Memory(_)) => Turn::Done(flushed),
-            Some(To::Program { close, .. }) => Turn::Wait(Wants::Call(close.clone(), Vec::new())),
-            Some(To::Sink(sink)) => match flushed {
-                Ok(()) => Turn::Done(sink.commit()),
-                Err(error) => {
-                    sink.abort();
-                    Turn::Done(Err(error))
-                }
-            },
-        }
+        let to = self.open.as_mut().map(|sunk| &mut sunk.to);
+        Ok(match (to, flushed) {
+            (None | Some(To::Memory(_)), flushed) => Turn::Done(flushed),
+            (Some(To::Program { close, .. }), _) => {
+                Turn::Wait(Wants::Call(close.clone(), Vec::new()))
+            }
+            (Some(To::Sink(sink)), Ok(())) => Turn::Done(sink.commit()),
+            (Some(To::Sink(sink)), Err(error)) => {
+                sink.abort();
+                Turn::Done(Err(error))
+            }
+            (Some(To::Encoded(encoded)), Ok(())) => encoded.send(cx, &[], Then::Close)?,
+            (Some(To::Encoded(_)), Err(error)) => Turn::Done(Err(error)),
+        })
     }
 }
 

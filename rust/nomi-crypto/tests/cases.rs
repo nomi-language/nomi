@@ -21,7 +21,7 @@ use nomi_crypto::compress::{self, Decoder, Encoder, Encoding, Failure, Format, S
 use nomi_crypto::key_exchange::{self, Curve};
 use nomi_crypto::rand_core::{TryCryptoRng, TryRng};
 use nomi_crypto::signatures::{self, Encryption, KeyKind, Scheme};
-use nomi_crypto::{cipher, multipart, passwords};
+use nomi_crypto::{cipher, passwords};
 use nomi_num::Int;
 use sha2::{Digest, Sha256};
 
@@ -283,15 +283,6 @@ impl Case {
                 .map(|(out, end)| vec![out.shown(), end.shown()]),
             ),
             "compress/host.reader" => self.reader(),
-
-            "http/host.parse_multipart" => {
-                match multipart::parse_multipart(&self.text(0), &self.bytes(1)) {
-                    Err(refusal) => refused(Err::<i64, _>(refusal)),
-                    Ok(items) => std::iter::once("ok".to_owned())
-                        .chain(items.iter().map(Shown::shown))
-                        .collect(),
-                }
-            }
             name => panic!("no function {name}"),
         }
     }

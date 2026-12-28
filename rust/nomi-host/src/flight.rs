@@ -8,6 +8,7 @@
 use std::io::{Error, ErrorKind};
 use std::time::Instant;
 
+use nomi_crypto::compress::{self, Failure, Format, Step};
 use nomi_rt::{Halt, Shared, Value};
 
 use crate::ask::{later, Turn, Wants};
@@ -224,14 +225,18 @@ impl Flight {
         }
     }
 
-    /// The response's body, and what is left of the request.
-    pub(crate) fn arrive(mut self, response: &Response) -> Arriving {
+    /// The response's body, which is compressed when it is `zipped`, and what
+    /// is left of the request.
+    pub(crate) fn arrive(mut self, response: &Response, zipped: bool) -> Arriving {
         let inbox = std::mem::take(&mut self.inbox);
         let framing = Decoder::new(response.head.body, ANY);
         self.closes |= response.head.closes || response.status < 200;
         Arriving {
             body: Body::new(&self.line, inbox, framing, None),
             flight: self,
+            zipped: zipped.then(|| compress::Decoder::new(Format::Gzip, None)),
+            starts: true,
+            lost: None,
         }
     }
 }
@@ -240,11 +245,70 @@ impl Flight {
 pub(crate) struct Arriving {
     flight: Flight,
     pub(crate) body: Body,
+    /// What decompresses it.
+    zipped: Option<compress::Decoder>,
+    /// Whether none of it has come yet.
+    starts: bool,
+    /// How it failed, for what decompresses it to say each time.
+    lost: Option<Error>,
+}
+
+/// The same error.
+fn again(error: &Error) -> Error {
+    match error.raw_os_error() {
+        Some(code) => Error::from_raw_os_error(code),
+        None => Error::new(error.kind(), error.to_string()),
+    }
 }
 
 impl Arriving {
     /// Its next octets, or none at the end.
     pub(crate) fn next(
+        &mut self,
+        cx: &mut dyn Context,
+        mut answer: Option<&Value>,
+    ) -> Result<Turn<std::io::Result<Vec<u8>>>, Halt> {
+        loop {
+            let Some(zipped) = &mut self.zipped else {
+                return self.came(cx, answer);
+            };
+            let done = match zipped.step() {
+                Step::Need => match self.came(cx, answer.take())? {
+                    Turn::Wait(wants) => return Ok(Turn::Wait(wants)),
+                    // Go takes nothing at all for a whole body.
+                    Turn::Done(Ok(octets)) if octets.is_empty() && self.starts => Ok(octets),
+                    Turn::Done(came) => {
+                        self.starts = false;
+                        let Some(zipped) = &mut self.zipped else {
+                            continue;
+                        };
+                        match came {
+                            Ok(octets) if octets.is_empty() => zipped.end(),
+                            Ok(octets) => zipped.feed(&octets),
+                            Err(error) => {
+                                self.lost = Some(error);
+                                zipped.source_failed();
+                            }
+                        }
+                        continue;
+                    }
+                },
+                Step::Piece(octets) if octets.is_empty() => continue,
+                Step::Piece(octets) => Ok(octets),
+                Step::End => Ok(Vec::new()),
+                Step::Failed(Failure::Truncated) => Err(ErrorKind::UnexpectedEof.into()),
+                Step::Failed(_) => Err(Error::other(zipped.says().unwrap_or_default())),
+                Step::SourceFailed => Err(match &self.lost {
+                    Some(error) => again(error),
+                    None => ErrorKind::UnexpectedEof.into(),
+                }),
+            };
+            return Ok(Turn::Done(done));
+        }
+    }
+
+    /// The next octets that the server sent of it, or none at the end.
+    fn came(
         &mut self,
         cx: &mut dyn Context,
         answer: Option<&Value>,

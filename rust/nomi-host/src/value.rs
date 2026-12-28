@@ -66,6 +66,13 @@ impl<'a> Arg<'a> for i64 {
     }
 }
 
+/// A subtype whose rule keeps it in 32 bits.
+impl<'a> Arg<'a> for u32 {
+    fn read(value: &'a Value) -> Option<u32> {
+        i64::read(value)?.try_into().ok()
+    }
+}
+
 /// A field of a struct named `name`.
 pub(crate) fn field<'a, T: Arg<'a>>(value: &'a Value, name: &str, field: &str) -> Option<T> {
     T::read(value.as_struct(name)?.field_named(field)?)
@@ -198,6 +205,7 @@ tuple!(A 0, B 1);
 tuple!(A 0, B 1, C 2);
 tuple!(A 0, B 1, C 2, D 3);
 tuple!(A 0, B 1, C 2, D 3, E 4);
+tuple!(A 0, B 1, C 2, D 3, E 4, F 5, G 6);
 tuple!(A 0, B 1, C 2, D 3, E 4, F 5, G 6, H 7);
 
 /// A handle of this.

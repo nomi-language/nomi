@@ -5,8 +5,9 @@
 //! One operation reads at a time and one writes, and the others wait for their
 //! turn. A ping is answered by whichever is reading.
 //!
-//! With permessage-deflate agreed, each message is still sent as it is, which
-//! RFC 7692 leaves to its sender. A compressed one that comes is unsupported.
+//! With permessage-deflate agreed (RFC 7692), a message is sent compressed when
+//! that is shorter, and each is compressed by itself, since neither end keeps
+//! its window from one to the next (internal/websocket/deflate.go).
 
 use std::io::{Error, ErrorKind};
 use std::sync::atomic::{AtomicI64, Ordering};
@@ -14,6 +15,7 @@ use std::sync::{Mutex, Weak};
 use std::thread;
 use std::time::Duration;
 
+use nomi_crypto::compress::{decode, Encoder, Encoding, Failure, Format};
 use nomi_num::Int;
 use nomi_rt::{Bytes, Halt, Opaque, Shared, Value};
 
@@ -34,6 +36,12 @@ const PONG: u8 = 10;
 
 /// The first octet of a frame that a message ends with, beside its kind.
 const FINAL: u8 = 0x80;
+
+/// The bit there of a compressed message's first frame.
+const COMPRESSED: u8 = 0x40;
+
+/// What ends the compressed octets of a message, and is not sent.
+const FLUSHED: [u8; 4] = [0, 0, 0xff, 0xff];
 
 const NORMAL: i64 = 1000;
 const GOING_AWAY: i64 = 1001;
@@ -115,7 +123,7 @@ fn read_frame(octets: &[u8], rules: Rules, held: Option<usize>) -> Read {
         return Read::More;
     };
     let (last, kind) = (first & FINAL != 0, first & 0x0f);
-    let compressed = first & 0x40 != 0;
+    let compressed = first & COMPRESSED != 0;
     if first & 0x30 != 0 || compressed && !rules.deflate {
         return bad("reserved bits set with no extension agreed");
     }
@@ -182,7 +190,43 @@ fn payload(octets: &[u8], head: &Head) -> Option<(Vec<u8>, usize)> {
     })
 }
 
+/// A message's octets as they are sent compressed, when that is shorter.
+fn deflated(payload: &[u8]) -> Option<Vec<u8>> {
+    let mut encoder = Encoder::new(&Encoding {
+        format: Format::Deflate,
+        level: -1,
+        name: "",
+        comment: "",
+        modified: 0,
+        os: 0,
+        dictionary: None,
+    });
+    let mut packed = encoder.write(payload);
+    packed.extend(encoder.flush());
+    let packed = packed.strip_suffix(&FLUSHED)?;
+    (packed.len() < payload.len()).then(|| packed.to_vec())
+}
+
+/// A compressed message's octets, of which there are at most `max`, or any
+/// number when that is 0. Otherwise the code and the reason to end with.
+fn inflated(payload: &[u8], max: i64) -> Result<Vec<u8>, (i64, String)> {
+    // An empty last block ends what has no end of its own.
+    let whole = [payload, &FLUSHED, &[1, 0, 0, 0xff, 0xff]].concat();
+    let most = if max > 0 { max } else { i64::MAX };
+    decode(Format::Deflate, &whole, most, None).map_err(|failure| match failure {
+        Failure::TooLarge => (
+            TOO_BIG,
+            format!("a message over {max} bytes once decompressed"),
+        ),
+        _ => (
+            INVALID,
+            "a compressed message that does not decompress".to_owned(),
+        ),
+    })
+}
+
 /// One frame with its last bit set, masked with `mask` when there is one.
+/// `kind` has [`COMPRESSED`] too when that is what the payload is.
 fn write_frame(kind: u8, payload: &[u8], mask: Option<[u8; 4]>) -> Vec<u8> {
     let mut out = vec![FINAL | kind];
     let bit = if mask.is_some() { 0x80 } else { 0 };
@@ -440,6 +484,14 @@ impl Drop for Reads {
     }
 }
 
+/// The start of a message.
+struct Message {
+    /// Of its first frame.
+    kind: u8,
+    compressed: bool,
+    octets: Vec<u8>,
+}
+
 /// `ws_receive` in progress.
 struct Receiving {
     socket: Shared<Socket>,
@@ -447,8 +499,7 @@ struct Receiving {
     /// A frame that is sent before it goes on, and how the connection then
     /// ends when it does.
     sending: Option<(Sending, Option<Ended>)>,
-    /// The start of a message, and the kind of its first frame.
-    message: Option<(u8, Vec<u8>)>,
+    message: Option<Message>,
     /// Whether the wait for a frame has yet to start.
     waits: bool,
 }
@@ -507,20 +558,34 @@ impl Receiving {
             }
             _ => {}
         }
-        if frame.compressed {
-            return Err(Halt::unsupported("a compressed WebSocket message"));
-        }
-        let start = || (frame.kind, vec![frame.kind]);
-        let (kind, octets) = self.message.get_or_insert_with(start);
-        octets.extend(frame.payload);
+        let mut message = self.message.take().unwrap_or(Message {
+            kind: frame.kind,
+            compressed: frame.compressed,
+            octets: Vec::new(),
+        });
+        message.octets.extend(frame.payload);
         if !frame.last {
+            self.message = Some(message);
             return Ok(None);
         }
-        if *kind == TEXT && std::str::from_utf8(&octets[1..]).is_err() {
+        let octets = match message.compressed {
+            true => inflated(&message.octets, self.socket.rules.max),
+            false => Ok(message.octets),
+        };
+        let octets = match octets {
+            Ok(octets) => octets,
+            Err((code, why)) => {
+                self.fail(code, &why)?;
+                return Ok(None);
+            }
+        };
+        if message.kind == TEXT && std::str::from_utf8(&octets).is_err() {
             self.fail(INVALID, "a text message that is not UTF-8")?;
             return Ok(None);
         }
-        Ok(Some(Bytes::from(&octets[..])))
+        Ok(Some(Bytes::from(
+            &[&[message.kind], &octets[..]].concat()[..],
+        )))
     }
 }
 
@@ -557,7 +622,7 @@ impl Operation for Receiving {
             }
             let read = {
                 let came = &mut locked(&self.socket.state).came;
-                let held = self.message.as_ref().map(|(_, octets)| octets.len() - 1);
+                let held = self.message.as_ref().map(|message| message.octets.len());
                 let read = read_frame(came, self.socket.rules, held);
                 if let Read::Frame(_, used) = read {
                     came.drain(..used);
@@ -734,7 +799,12 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
                 return invalid("a text message must be UTF-8".into());
             }
             let kind = if is_text { TEXT } else { BINARY };
-            let sending = socket(a)?.sending(kind, data, 0)?;
+            let socket = socket(a)?;
+            let packed = socket.rules.deflate.then(|| deflated(data)).flatten();
+            let sending = match &packed {
+                Some(packed) => socket.sending(kind | COMPRESSED, packed, 0)?,
+                None => socket.sending(kind, data, 0)?,
+            };
             begin(cx, Giving(sending))
         },
         "http/host.ws_ping" => |cx, a| {
@@ -803,14 +873,18 @@ mod tests {
 
     /// Two open ends in memory. The client takes messages of 4 bytes at most.
     fn sockets(cx: &mut Caller) -> [Value; 2] {
+        ends(cx, 4, false)
+    }
+
+    fn ends(cx: &mut Caller, most: i64, deflate: bool) -> [Value; 2] {
         let ends = cx.call("http/host.ws_pipe", &[]);
         let ends: Vec<&Value> = crate::value::Arg::read(&ends).expect("a list");
-        [(0, true, 4i64), (1, false, 0)].map(|(at, client, max)| {
+        [(0, true, most), (1, false, 0)].map(|(at, client, max)| {
             let none = 0i64.answer();
             let args = [
                 ends[at].clone(),
                 client.answer(),
-                false.answer(),
+                deflate.answer(),
                 max.answer(),
                 none.clone(),
                 none,
@@ -845,6 +919,38 @@ mod tests {
             &[client, false.answer(), data(b"late")],
         );
         assert!(shown(&late).contains("the connection is closed"));
+    }
+
+    #[test]
+    fn a_compressed_message_crosses_both_ways() {
+        let mut cx = Caller::default();
+        let [client, server] = ends(&mut cx, 0, true);
+        let long = b"again and ".repeat(9000);
+        for (from, to) in [(&client, &server), (&server, &client)] {
+            // The last three are not shorter compressed.
+            for data in [&long[..], &[0; 40], b"abc", b"", &[1, 2, 3, 4, 5, 6, 7, 8]] {
+                let sent = Bytes::from(data).answer();
+                let args = [from.clone(), false.answer(), sent];
+                let sending = cx.begin("http/host.ws_send", &args);
+                let got = receive(&mut cx, to);
+                assert_eq!(shown(&cx.finish(sending)), "Ok(<Unit>)");
+                let want = Bytes::from(&[&[BINARY], data].concat()[..]).answer();
+                assert!(got == format!("Ok(Some({}))", shown(&want)), "{got:.200}");
+            }
+        }
+        assert!(deflated(&long).is_some_and(|packed| packed.len() < 1000));
+        assert_eq!(deflated(b"abc"), None);
+    }
+
+    /// The example of RFC 7692, section 7.2.3.1.
+    #[test]
+    fn a_compressed_message_is_read_as_the_rfc_has_it() {
+        let hello = [0xf2, 0x48, 0xcd, 0xc9, 0xc9, 0x07, 0x00];
+        assert_eq!(inflated(&hello, 5).as_deref(), Ok(&b"Hello"[..]));
+        let too_big = inflated(&hello, 4).unwrap_err();
+        assert_eq!(too_big.0, TOO_BIG);
+        assert_eq!(too_big.1, "a message over 4 bytes once decompressed");
+        assert_eq!(inflated(&[0xff], 0).unwrap_err().0, INVALID);
     }
 
     #[test]

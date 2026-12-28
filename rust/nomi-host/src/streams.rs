@@ -456,6 +456,11 @@ impl Chunks {
         }
         Ok(turn)
     }
+
+    /// Ends a read that nobody goes on with.
+    pub(crate) fn give_up(&mut self) {
+        self.reading = None;
+    }
 }
 
 /// What a read of a program's answers.
