@@ -165,6 +165,21 @@
 //! not list or a Nomi file it does not have, is not reported: it is found by
 //! reading the package's directory, and is of no file of the program.
 //!
+//! # A file with syntax errors
+//!
+//! [`source::Sources::add_broken`] takes a text that the parser refuses, with
+//! what the parser recovers of it. The file's errors are in `Source::errors`,
+//! and every stage reads the rest as it reads any file. `Source::damaged` has
+//! the declarations that lost a part. A problem in one of those says what the
+//! parser passed over, so [`check`] drops it, after every stage has run.
+//!
+//! A stage calls itself for what is inside an expression, so the parser bounds
+//! how deep a tree is (`nomi_syntax::parser::MAX_DEPTH`). A stage that goes
+//! from a declaration to the one it names, as the type of a `once` leads to
+//! another's, counts those levels too and reports a chain that is too long.
+//! Checking takes up to 8 MB of stack in a release build. `tests/std/broken.rs`
+//! holds that.
+//!
 //! # A language server
 //!
 //! Each stage's answer for a file depends on that file and on the earlier
