@@ -588,6 +588,29 @@ NOMI_SYNTAX_EXPORT=<empty dir> go test ./internal/parser -run '^TestSyntaxExport
 NOMI_SYNTAX_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-syntax --test differential -- --nocapture
 ```
 
+### Formatter
+
+The crate `nomi-format` is `nomi fmt` over the tree of `nomi-syntax`.
+`TestFormatExport` (`internal/format/format_export_test.go`) writes what the
+Go formatter answers for each input: the formatted text, or the error of a text
+that does not parse. The inputs are every tracked `.nomi` file, the code blocks
+of the spec and the tour's pages, the string literals in the formatter's tests,
+and each file again after each of five disturbances: without its indentation,
+with more blank lines, on as few lines as it parses on, with line breaks
+between tokens, and with comments between tokens. Where a second format in Go
+changes the text again, that text is written too.
+
+`rust/nomi-format/tests/differential.rs` requires the same bytes from the first
+and the second format. It prints how many inputs of each kind it compared, and
+the first line that differs for each of the first forty that do. Without its
+variable each of these tests checks nothing and says so. A change to the
+formatter is made in the crate too. Both paths are absolute:
+
+```sh
+NOMI_FORMAT_EXPORT=<empty dir> go test ./internal/format -run '^TestFormatExport$' -count=1 -v
+NOMI_FORMAT_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-format --test differential -- --nocapture
+```
+
 ## Golden files
 
 `testdata/expectations/*.expect` hold the
