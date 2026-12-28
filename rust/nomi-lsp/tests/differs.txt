@@ -1,5 +1,385 @@
+broken/benchmarks/awfy/bounce.nomi/2-grown diagnostics: Go's range is empty
+broken/benchmarks/awfy/bounce.nomi/4-grown diagnostics: Go's range is empty
+broken/benchmarks/awfy/bounce.nomi/5-grown diagnostics: Go's range is empty
+broken/cmd/nomi/testdata/types/shop/api/orders.nomi/1-line links: Go has what it makes for a declaration, on a line the file does not have
+broken/cmd/nomi/testdata/types/shop/api/orders.nomi/1-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/cmd/nomi/testdata/types/shop/api/orders.nomi/2-line links: Go has what it makes for a declaration, on a line the file does not have
+broken/cmd/nomi/testdata/types/shop/api/orders.nomi/2-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/cmd/nomi/testdata/types/shop/api/orders.nomi/3-grown links: Go has what it makes for a declaration, on a line the file does not have
+broken/cmd/nomi/testdata/types/shop/api/orders.nomi/3-grown symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/cmd/nomi/testdata/types/shop/api/orders.nomi/3-line links: Go has what it makes for a declaration, on a line the file does not have
+broken/cmd/nomi/testdata/types/shop/api/orders.nomi/3-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/cmd/nomi/testdata/types/shop/api/orders.nomi/4-grown links: Go has what it makes for a declaration, on a line the file does not have
+broken/cmd/nomi/testdata/types/shop/api/orders.nomi/4-grown symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/cmd/nomi/testdata/types/shop/api/orders.nomi/4-line links: Go has what it makes for a declaration, on a line the file does not have
+broken/cmd/nomi/testdata/types/shop/api/orders.nomi/4-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/cmd/nomi/testdata/types/shop/api/orders.nomi/5-grown diagnostics: Go's range is empty
+broken/cmd/nomi/testdata/types/shop/api/orders.nomi/5-grown links: Go has what it makes for a declaration, on a line the file does not have
+broken/cmd/nomi/testdata/types/shop/api/orders.nomi/5-grown symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/cmd/nomi/testdata/types/shop/api/orders.nomi/5-line links: Go has what it makes for a declaration, on a line the file does not have
+broken/cmd/nomi/testdata/types/shop/api/orders.nomi/5-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/cmd/nomi/testdata/types/shop/api/orders.nomi/6-grown links: Go has what it makes for a declaration, on a line the file does not have
+broken/cmd/nomi/testdata/types/shop/api/orders.nomi/6-grown symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/cmd/nomi/testdata/types/shop/api/orders.nomi/6-line links: Go has what it makes for a declaration, on a line the file does not have
+broken/cmd/nomi/testdata/types/shop/api/orders.nomi/6-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/internal/dap/testdata/tuples.nomi/3-grown diagnostics: Go's range is empty
+broken/internal/dap/testdata/tuples.nomi/4-grown diagnostics: Go's range is empty
+broken/internal/dap/testdata/tuples.nomi/5-grown diagnostics: another answer
+broken/internal/irbuild/testdata/check_project.nomi/1-grown diagnostics: Go's range is empty
+broken/internal/irbuild/testdata/derivejson/models.nomi/1-line links: Go has what it makes for a declaration, on a line the file does not have
+broken/internal/irbuild/testdata/derivejson/models.nomi/1-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/internal/irbuild/testdata/derivejson/models.nomi/2-line links: Go has what it makes for a declaration, on a line the file does not have
+broken/internal/irbuild/testdata/derivejson/models.nomi/2-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/internal/irbuild/testdata/derivejson/models.nomi/3-line links: Go has what it makes for a declaration, on a line the file does not have
+broken/internal/irbuild/testdata/derivejson/models.nomi/3-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/internal/irbuild/testdata/derivejson/models.nomi/4-line links: Go has what it makes for a declaration, on a line the file does not have
+broken/internal/irbuild/testdata/derivejson/models.nomi/4-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/internal/irbuild/testdata/derivejson/models.nomi/6-grown links: Go has what it makes for a declaration, on a line the file does not have
+broken/internal/irbuild/testdata/derivejson/models.nomi/6-grown symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/internal/irbuild/testdata/derivejson/models.nomi/6-line links: Go has what it makes for a declaration, on a line the file does not have
+broken/internal/irbuild/testdata/derivejson/models.nomi/6-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/internal/irbuild/testdata/foreignstd/checks.nomi/3-grown diagnostics: Go's range is empty
+broken/internal/irbuild/testdata/int_sub_past_64.nomi/4-grown diagnostics: another answer
+broken/internal/irbuild/testdata/maps.nomi/1-grown diagnostics: another answer
+broken/internal/irbuild/testdata/maps.nomi/2-grown diagnostics: another answer
+broken/internal/irbuild/testdata/maps.nomi/3-grown diagnostics: Go's range is empty
+broken/internal/irbuild/testdata/pipes.nomi/3-grown diagnostics: another answer
+broken/internal/irbuild/testdata/sibimpl_cycle/decls.nomi/5-grown diagnostics: Go's range is empty
+broken/internal/irbuild/testdata/siblingcompare_alias/main.nomi/1-grown diagnostics: Go's range is empty
+broken/internal/irbuild/testdata/siblingcompare_alias/main.nomi/3-grown diagnostics: Go's range is empty
+broken/internal/irbuild/testdata/siblingcompare_alias/main.nomi/4-grown diagnostics: Go's range is empty
+broken/internal/irbuild/testdata/siblingcompare_alias/main.nomi/5-grown diagnostics: Go's range is empty
+broken/internal/irbuild/testdata/stdenum_json.nomi/5-grown diagnostics: Go's range is empty
+broken/lib/sql/postgres/types_test.nomi/1-grown diagnostics: Go's range is empty
+broken/lib/sql/postgres/types_test.nomi/2-grown diagnostics: Go's range is empty
+broken/lib/sql/postgres/types_test.nomi/3-line diagnostics: Go lowers the program and runs its typed literals too
+broken/std/averageable.nomi/1-grown diagnostics: Go's range is empty
+broken/std/averageable.nomi/3-grown diagnostics: Go's range is empty
+broken/std/averageable.nomi/4-grown diagnostics: Go's range is empty
+broken/std/averageable.nomi/5-grown diagnostics: Go's range is empty
+broken/std/hashable.nomi/1-grown diagnostics: Go's range is empty
+broken/std/hashable.nomi/2-grown diagnostics: Go's range is empty
+broken/std/hashable.nomi/3-grown diagnostics: Go's range is empty
+broken/std/hashable.nomi/4-grown diagnostics: Go's range is empty
+broken/std/hashable.nomi/5-grown diagnostics: Go's range is empty
+broken/std/phrase/format.nomi/2-line diagnostics: Go's range is empty
+broken/std/phrase/format.nomi/3-grown diagnostics: Go's range is empty
+broken/std/phrase/format.nomi/4-grown diagnostics: Go's range is empty
+broken/std/phrase/format.nomi/5-grown diagnostics: Go's range is empty
+broken/std/terminal.nomi/1-grown diagnostics: Go's range is empty
+broken/std/terminal.nomi/1-grown symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/std/terminal.nomi/1-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/std/terminal.nomi/2-grown diagnostics: Go's range is empty
+broken/std/terminal.nomi/2-grown symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/std/terminal.nomi/2-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/std/terminal.nomi/3-grown diagnostics: Go's range is empty
+broken/std/terminal.nomi/3-grown symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/std/terminal.nomi/3-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/std/terminal.nomi/4-grown diagnostics: Go's range is empty
+broken/std/terminal.nomi/4-grown symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/std/terminal.nomi/4-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/std/terminal.nomi/5-grown diagnostics: Go's range is empty
+broken/std/terminal.nomi/5-grown symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/std/terminal.nomi/5-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/std/terminal.nomi/6-grown symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/std/terminal.nomi/6-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/tests/01-foundations/once_bindings/test_helpers.nomi/1-grown diagnostics: Go's range is empty
+broken/tests/01-foundations/once_bindings/test_helpers.nomi/3-grown diagnostics: Go's range is empty
+broken/tests/04-scalars-and-text/bitwise_test.nomi/5-grown diagnostics: Go's range is empty
+broken/tests/08-pattern-matching/or_patterns_test.nomi/1-grown diagnostics: Go's range is empty
+broken/tests/08-pattern-matching/or_patterns_test.nomi/1-line diagnostics: Go's range is empty
+broken/tests/08-pattern-matching/or_patterns_test.nomi/2-line diagnostics: Go's range is empty
+broken/tests/08-pattern-matching/or_patterns_test.nomi/3-grown diagnostics: Go's range is empty
+broken/tests/10-generics-and-type-wrappers/opaque_types/counter.nomi/1-grown diagnostics: Go's range is empty
+broken/tests/10-generics-and-type-wrappers/opaque_types/counter.nomi/2-grown diagnostics: Go's range is empty
+broken/tests/10-generics-and-type-wrappers/opaque_types/counter.nomi/3-grown diagnostics: Go's range is empty
+broken/tests/10-generics-and-type-wrappers/opaque_types/counter.nomi/4-grown diagnostics: Go's range is empty
+broken/tests/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi/1-grown diagnostics: Go's range is empty
+broken/tests/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi/3-grown diagnostics: Go's range is empty
+broken/tests/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi/4-grown diagnostics: Go's range is empty
+broken/tests/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi/5-grown diagnostics: Go's range is empty
+broken/tests/12-derives-and-standard-interfaces/equality_bounds_test.nomi/1-grown symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/tests/12-derives-and-standard-interfaces/equality_bounds_test.nomi/1-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/tests/12-derives-and-standard-interfaces/equality_bounds_test.nomi/2-grown symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/tests/12-derives-and-standard-interfaces/equality_bounds_test.nomi/2-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/tests/12-derives-and-standard-interfaces/equality_bounds_test.nomi/3-grown symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/tests/12-derives-and-standard-interfaces/equality_bounds_test.nomi/3-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/tests/12-derives-and-standard-interfaces/equality_bounds_test.nomi/4-grown symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/tests/12-derives-and-standard-interfaces/equality_bounds_test.nomi/4-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/tests/12-derives-and-standard-interfaces/equality_bounds_test.nomi/5-grown symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/tests/12-derives-and-standard-interfaces/equality_bounds_test.nomi/5-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/tests/12-derives-and-standard-interfaces/equality_bounds_test.nomi/6-grown symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/tests/12-derives-and-standard-interfaces/equality_bounds_test.nomi/6-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/tests/13-iterators-and-pipes/reader_iter_test.nomi/2-grown diagnostics: Go's range is empty
+broken/tests/15-app-and-defer/effects/clocks.nomi/5-grown diagnostics: another answer
+broken/tests/19-locales/app_locale/app_locale_test.nomi/2-grown diagnostics: Go's range is empty
+broken/tests/19-locales/app_locale/app_locale_test.nomi/4-grown diagnostics: Go's range is empty
+broken/tests/exercism/all-your-base/all_your_base.nomi/1-grown diagnostics: Go's range is empty
+broken/tests/exercism/all-your-base/all_your_base.nomi/2-grown diagnostics: Go's range is empty
+broken/tests/exercism/all-your-base/all_your_base.nomi/3-grown diagnostics: Go's range is empty
+broken/tests/exercism/connect/connect.nomi/1-grown diagnostics: Go's range is empty
+broken/tests/exercism/connect/connect.nomi/2-grown diagnostics: Go's range is empty
+broken/tests/exercism/connect/connect.nomi/4-grown diagnostics: Go's range is empty
+broken/tests/exercism/grains/grains.nomi/2-grown diagnostics: Go's range is empty
+broken/tests/exercism/markdown/markdown.nomi/1-grown diagnostics: Go's range is empty
+broken/tests/exercism/markdown/markdown.nomi/2-grown diagnostics: Go's range is empty
+broken/tests/exercism/markdown/markdown.nomi/4-line diagnostics: Go's range is empty
+broken/tests/exercism/markdown/markdown.nomi/5-grown diagnostics: Go's range is empty
+broken/tests/exercism/prime-factors/prime_factors_test.nomi/1-grown diagnostics: Go's range is empty
+broken/tests/exercism/prime-factors/prime_factors_test.nomi/3-grown diagnostics: Go's range is empty
+broken/tests/exercism/prime-factors/prime_factors_test.nomi/5-grown diagnostics: Go's range is empty
+broken/tests/exercism/robot-simulator/robot_simulator_test.nomi/1-grown diagnostics: Go's range is empty
+broken/tests/exercism/robot-simulator/robot_simulator_test.nomi/3-grown diagnostics: Go's range is empty
+broken/tests/exercism/robot-simulator/robot_simulator_test.nomi/4-grown diagnostics: Go's range is empty
+broken/tests/exercism/robot-simulator/robot_simulator_test.nomi/5-grown diagnostics: Go's range is empty
+broken/tests/exercism/strain/strain_test.nomi/3-grown diagnostics: Go's range is empty
+broken/tour/app-fields.md/L13/1-grown diagnostics: Go's range is empty
+broken/tour/app-fields.md/L13/3-grown diagnostics: Go's range is empty
+broken/tour/background-work.md/L77/3-grown diagnostics: Go's range is empty
+broken/tour/bindings-and-expressions.md/L538/1-grown diagnostics: Go's range is empty
+broken/tour/bindings-and-expressions.md/L538/4-grown diagnostics: Go's range is empty
+broken/tour/cheat-sheet.md/L605/1-line diagnostics: Go lowers the program and runs its typed literals too
+broken/tour/cheat-sheet.md/L605/2-grown diagnostics: Go's range is empty
+broken/tour/cheat-sheet.md/L605/3-grown diagnostics: Go's range is empty
+broken/tour/collections.md/L420/4-grown diagnostics: Go's range is empty
+broken/tour/collections.md/L420/5-grown diagnostics: Go's range is empty
+broken/tour/dates-and-times.md/L233/2-line diagnostics: Go lowers the program and runs its typed literals too
+broken/tour/dates-and-times.md/L233/3-grown diagnostics: Go's range is empty
+broken/tour/dates-and-times.md/L233/3-line diagnostics: Go's range is empty
+broken/tour/from-ruby.md/L81/3-grown diagnostics: Go's range is empty
+broken/tour/from-ruby.md/L81/5-grown diagnostics: Go's range is empty
+broken/tour/functions-and-lambdas.md/L90/2-grown diagnostics: Go's range is empty
+broken/tour/functions-and-lambdas.md/L90/5-grown diagnostics: Go's range is empty
+broken/tour/generics.md/L69/2-grown diagnostics: Go's range is empty
+broken/tour/generics.md/L69/4-grown diagnostics: Go's range is empty
+broken/tour/http.md/L547/1-grown links: Go has what it makes for a declaration, on a line the file does not have
+broken/tour/http.md/L547/1-grown symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/tour/http.md/L547/1-line links: Go has what it makes for a declaration, on a line the file does not have
+broken/tour/http.md/L547/1-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/tour/http.md/L547/2-grown diagnostics: Go's range is empty
+broken/tour/http.md/L547/2-grown links: Go has what it makes for a declaration, on a line the file does not have
+broken/tour/http.md/L547/2-grown symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/tour/http.md/L547/2-line links: Go has what it makes for a declaration, on a line the file does not have
+broken/tour/http.md/L547/2-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/tour/http.md/L547/3-grown links: Go has what it makes for a declaration, on a line the file does not have
+broken/tour/http.md/L547/3-grown symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/tour/http.md/L547/3-line links: Go has what it makes for a declaration, on a line the file does not have
+broken/tour/http.md/L547/3-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/tour/http.md/L547/4-grown links: Go has what it makes for a declaration, on a line the file does not have
+broken/tour/http.md/L547/4-grown symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/tour/http.md/L547/4-line links: Go has what it makes for a declaration, on a line the file does not have
+broken/tour/http.md/L547/4-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/tour/http.md/L547/5-grown diagnostics: Go's range is empty
+broken/tour/http.md/L547/5-grown links: Go has what it makes for a declaration, on a line the file does not have
+broken/tour/http.md/L547/5-grown symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/tour/http.md/L547/5-line links: Go has what it makes for a declaration, on a line the file does not have
+broken/tour/http.md/L547/5-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/tour/http.md/L547/6-grown links: Go has what it makes for a declaration, on a line the file does not have
+broken/tour/http.md/L547/6-grown symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/tour/http.md/L547/6-line links: Go has what it makes for a declaration, on a line the file does not have
+broken/tour/http.md/L547/6-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/tour/index.md/L307/1-grown diagnostics: Go's range is empty
+broken/tour/interfaces-and-dispatch.md/L692/1-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/tour/interfaces-and-dispatch.md/L692/2-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/tour/interfaces-and-dispatch.md/L692/4-grown diagnostics: Go's range is empty
+broken/tour/interfaces-and-dispatch.md/L692/4-grown symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/tour/interfaces-and-dispatch.md/L692/4-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/tour/interfaces-and-dispatch.md/L692/5-grown symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/tour/interfaces-and-dispatch.md/L692/5-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/tour/interfaces-and-dispatch.md/L692/6-grown symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/tour/interfaces-and-dispatch.md/L692/6-line symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/tour/interfaces-and-dispatch.md/L73/1-grown diagnostics: another answer
+broken/tour/interfaces-and-dispatch.md/L73/2-grown diagnostics: Go's range is empty
+broken/tour/interfaces-and-dispatch.md/L73/2-line diagnostics: Go's range is empty
+broken/tour/interfaces-and-dispatch.md/L73/3-grown diagnostics: Go's range is empty
+broken/tour/interfaces-and-dispatch.md/L73/3-line diagnostics: Go's range is empty
+broken/tour/interfaces-and-dispatch.md/L73/4-grown diagnostics: Go's range is empty
+broken/tour/interfaces-and-dispatch.md/L73/5-grown diagnostics: Go's range is empty
+broken/tour/jobs.md/L20/1-grown diagnostics: Go's range is empty
+broken/tour/jobs.md/L20/2-grown diagnostics: Go's range is empty
+broken/tour/jobs.md/L20/4-grown diagnostics: Go's range is empty
+broken/tour/locales-and-formatting.md/L191/5-grown diagnostics: Go's range is empty
+broken/tour/modules-and-imports.md/L748/4-grown diagnostics: Go's range is empty
+broken/tour/money.md/L352/3-grown diagnostics: Go's range is empty
+broken/tour/pattern-matching.md/L436/1-grown diagnostics: Go's range is empty
+broken/tour/pattern-matching.md/L436/4-grown diagnostics: Go's range is empty
+broken/tour/pattern-matching.md/L436/5-grown diagnostics: Go's range is empty
+broken/tour/pictures-animation-and-sound.md/L370/4-line diagnostics: Go lowers the program and runs its typed literals too
+broken/tour/pipes.md/L283/3-grown diagnostics: Go's range is empty
+broken/tour/scalars-and-strings.md/L118/3-grown diagnostics: Go's range is empty
+broken/tour/scalars-and-strings.md/L118/3-line diagnostics: Go's range is empty
+broken/tour/structs-enums-distinct.md/L65/1-grown diagnostics: another answer
+broken/tour/testing.md/L163/3-grown diagnostics: Go's range is empty
+broken/tour/testing.md/L163/4-grown diagnostics: Go's range is empty
+broken/tour/translating-text.md/L79/3-grown diagnostics: Go's range is empty
+broken/tour/translating-text.md/L79/5-grown diagnostics: another answer
+broken/tour/validated-types-and-subtypes.md/L130/2-grown diagnostics: Go's range is empty
+broken/tour/validated-types-and-subtypes.md/L130/4-grown diagnostics: Go's range is empty
+broken/tour/validated-types-and-subtypes.md/L130/6-grown diagnostics: another answer
+broken/tour/validated-types-and-subtypes.md/L130/6-line diagnostics: another answer
+edits/00-before symbols "billing/price1.nomi": Go has what it makes for a declaration, on a line the file does not have
+edits/01-body-edit-leaf/after symbols "billing/price1.nomi": Go has what it makes for a declaration, on a line the file does not have
+edits/01-body-edit-leaf/undone symbols "billing/price1.nomi": Go has what it makes for a declaration, on a line the file does not have
+edits/02-body-edit-hub/after symbols "billing/price1.nomi": Go has what it makes for a declaration, on a line the file does not have
+edits/02-body-edit-hub/undone symbols "billing/price1.nomi": Go has what it makes for a declaration, on a line the file does not have
+edits/03-body-edit-adding-a-call-leaf/after symbols "billing/price1.nomi": Go has what it makes for a declaration, on a line the file does not have
+edits/03-body-edit-adding-a-call-leaf/undone symbols "billing/price1.nomi": Go has what it makes for a declaration, on a line the file does not have
+edits/04-body-edit-asking-for-a-new-instance-leaf/after symbols "billing/price1.nomi": Go has what it makes for a declaration, on a line the file does not have
+edits/04-body-edit-asking-for-a-new-instance-leaf/undone symbols "billing/price1.nomi": Go has what it makes for a declaration, on a line the file does not have
+edits/05-signature-edit-leaf/after symbols "billing/price1.nomi": Go has what it makes for a declaration, on a line the file does not have
+edits/05-signature-edit-leaf/undone symbols "billing/price1.nomi": Go has what it makes for a declaration, on a line the file does not have
+edits/06-signature-edit-hub/after symbols "billing/price1.nomi": Go has what it makes for a declaration, on a line the file does not have
+edits/06-signature-edit-hub/undone symbols "billing/price1.nomi": Go has what it makes for a declaration, on a line the file does not have
+edits/07-impl-added-leaf/after symbols "billing/price1.nomi": Go has what it makes for a declaration, on a line the file does not have
+edits/07-impl-added-leaf/undone symbols "billing/price1.nomi": Go has what it makes for a declaration, on a line the file does not have
+edits/08-body-edit-entry/after symbols "billing/price1.nomi": Go has what it makes for a declaration, on a line the file does not have
+edits/08-body-edit-entry/undone symbols "billing/price1.nomi": Go has what it makes for a declaration, on a line the file does not have
+edits/09-typo-leaf/after symbols "billing/price1.nomi": Go has what it makes for a declaration, on a line the file does not have
+edits/09-typo-leaf/undone symbols "billing/price1.nomi": Go has what it makes for a declaration, on a line the file does not have
+edits/10-typo-entry/after symbols "billing/price1.nomi": Go has what it makes for a declaration, on a line the file does not have
+edits/10-typo-entry/undone symbols "billing/price1.nomi": Go has what it makes for a declaration, on a line the file does not have
+files/benchmarks/awfy/cd.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/benchmarks/awfy/deltablue.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/benchmarks/awfy/havlak.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/benchmarks/awfy/richards.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/cmd/nomi/testdata/types/shop/api/orders.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/cmd/nomi/testdata/types/shop/api/orders.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/cmd/nomi/testdata/types/shop/models.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/cmd/nomi/testdata/types/shop/models.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/cmd/nomi/testdata/types/shop/requests.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/cmd/nomi/testdata/types/shop/requests.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/cmd/nomi/testdata/types/shop/views/hidden.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/cmd/nomi/testdata/types/shop/views/hidden.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/cmd/nomi/testdata/wasm/modules_test.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/cmd/nomi/testdata/wasm/trap.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/internal/irbuild/testdata/debug_containers.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/internal/irbuild/testdata/derive_interface_only/shapes.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/internal/irbuild/testdata/derive_interface_only/shapes.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/internal/irbuild/testdata/derivejson/main.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/internal/irbuild/testdata/derivejson/main.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/internal/irbuild/testdata/derivejson/models.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/internal/irbuild/testdata/derivejson/models.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/internal/irbuild/testdata/enum_tuple.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/internal/irbuild/testdata/fromjson_expected_self.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/internal/irbuild/testdata/fromjson_expected_self.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/internal/irbuild/testdata/generic_receiver_debug.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/internal/irbuild/testdata/impl_derive.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/internal/irbuild/testdata/json_crossfile/notes.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/internal/irbuild/testdata/json_crossfile/notes.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/internal/irbuild/testdata/json_user_elements.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/internal/irbuild/testdata/json_user_elements.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/internal/irbuild/testdata/prelude_hash.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/internal/irbuild/testdata/range_user_elements/main.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/internal/irbuild/testdata/range_user_elements/units.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/internal/irbuild/testdata/siblingcompare_alias/widget.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/internal/irbuild/testdata/std_type_impls/lib.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/internal/irbuild/testdata/struct_spread.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/internal/irbuild/testdata/struct_spread_deep.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/internal/irbuild/testdata/subtype_literal.nomi diagnostics: another answer
+files/lib/image/image.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/lib/image/image.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/lib/image/image_test.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/lib/jobs/examples/notify/app.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/lib/jobs/examples/notify/app.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/lib/markdown/conformance_test.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/lib/markdown/conformance_test.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/lib/markdown/internal/block.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/lib/markdown/internal/text.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/lib/markdown/markdown.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/lib/markdown/markdown_test.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/lib/play/play.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/lib/sql/examples/shop/schema.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/lib/sql/examples/shop/shop.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/lib/sql/migrate/migrate.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/lib/sql/migrate/migrate_test.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/lib/sql/postgres/config.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/lib/sql/postgres/describe.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/lib/sql/postgres/jobs.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/lib/sql/postgres/messages.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/lib/sql/postgres/postgres.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/lib/sql/postgres/types.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/lib/sql/sqlite/internal/engine.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/lib/sql/sqlite/internal/engine.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/lib/sql/sqlite/internal/engine_test.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/lib/sql/sqlite/jobs.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/lib/sql/sqlite/jobs.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/lib/sql/sqlkit/codegen.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/lib/sql/sqlkit/databases.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/lib/sql/sqlkit/described.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/lib/sql/sqlkit/inputs.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/lib/sql/sqlkit/queryfile.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/lib/sql/sqlkit/sqlkit.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/lib/sql/sqlkit/sqltext.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/lib/sql/sqlkit/types.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/lib/storage/s3/s3.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/actors.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/bits.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/bool.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/bytes/cursor.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/calendar.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/canvas.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/cipher.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/code_points.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/collation.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/comparable.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/compress.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/csv.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/currency.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/decimal.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/duration.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/dynamic.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/fs.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/fs/testing.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/hash.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/html.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/http.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/std/http.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/instant.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/io.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/jobs.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/jobs/testing.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
 files/std/json.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/jwt.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/key_exchange.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/literals.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/locale.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/localize.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/log.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/log/testing.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/mail.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/std/mail.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/mail/testing.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/std/mail/testing.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/money.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/net.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
 files/std/option.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/phrase.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/picture.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/pitch.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/plural.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/presence.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/process.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/process/testing.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/random.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/results.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/signals.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/signatures.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/sound.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/sql.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/sql/testing.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/storage.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/storage/testing.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/strings.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/system.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/terminal.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/tls.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/toml.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/udp.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/url.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/uuid.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/wasm.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/websocket.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/std/xml.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
 files/tests/04-scalars-and-text/interpolate_composite_test.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
 files/tests/07-structs-and-enums/distinct_equatable_impl/distinct_equatable_impl_test.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
 files/tests/07-structs-and-enums/enum_equatable_impl/enum_equatable_impl_test.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
@@ -9,10 +389,67 @@ files/tests/07-structs-and-enums/recursive_structs_test.nomi symbols: Go has wha
 files/tests/07-structs-and-enums/struct_call_form_record_test.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
 files/tests/07-structs-and-enums/struct_spread/struct_spread_test.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
 files/tests/07-structs-and-enums/vector_trees_test.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/10-generics-and-type-wrappers/generic_distinct_test.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/11-interfaces-and-impls/comparable_defaults_test.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/11-interfaces-and-impls/existential_equality/protocols.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/11-interfaces-and-impls/impl_blocks_test.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/11-interfaces-and-impls/interface_conjunctions_test.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/11-interfaces-and-impls/interface_defaults/interface_defaults_test.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/11-interfaces-and-impls/module_qualified_impl_dispatch/users.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/tests/11-interfaces-and-impls/module_qualified_impl_dispatch/users.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/11-interfaces-and-impls/type_argument_inference/priority.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/12-derives-and-standard-interfaces/collections_test.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/tests/12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/12-derives-and-standard-interfaces/cross_file_derives/money.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/tests/12-derives-and-standard-interfaces/cross_file_derives/money.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/12-derives-and-standard-interfaces/derives_test.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/12-derives-and-standard-interfaces/equality_bounds_test.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/12-derives-and-standard-interfaces/generic_debug/generic_debug_test.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/12-derives-and-standard-interfaces/generic_debug/main.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/12-derives-and-standard-interfaces/ordering/ordering_test.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/12-derives-and-standard-interfaces/subtype_fields_test.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/12-derives-and-standard-interfaces/unit_hashable_test.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/12-derives-and-standard-interfaces/variants/coins.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/12-derives-and-standard-interfaces/variants/variants_test.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
 files/tests/13-iterators-and-pipes/min_max_test.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/14-modules-and-packaging/derives_for_tests/todos.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/tests/14-modules-and-packaging/derives_for_tests/todos.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/tests/14-modules-and-packaging/embedded_files/web/site.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/tests/14-modules-and-packaging/file_import_display/shapes.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/15-app-and-defer/file_store_pattern_test.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/16-concurrency/jobs/app.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/tests/16-concurrency/jobs/app.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/17-typed-literals/html_templates_test.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/tests/18-json-and-dynamic/json_anon_struct_test.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/tests/18-json-and-dynamic/json_anon_struct_test.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/18-json-and-dynamic/json_derive_defaults_test.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/tests/18-json-and-dynamic/json_derive_defaults_test.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/18-json-and-dynamic/json_derive_test.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/tests/18-json-and-dynamic/json_derive_test.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/18-json-and-dynamic/json_enum_derive_test.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/tests/18-json-and-dynamic/json_enum_derive_test.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
 files/tests/19-locales/phrase_functions_test.nomi links: Go has what it makes for a declaration, on a line the file does not have
 files/tests/19-locales/shop/cart.nomi links: Go has what it makes for a declaration, on a line the file does not have
 files/tests/19-locales/shop/order.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/tests/20-data-access/jwt_test.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/tests/20-data-access/jwt_test.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/20-data-access/sessions_test.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/tests/20-data-access/sessions_test.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/exercism/allergies/allergies.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/exercism/kindergarten-garden/kindergarten_garden.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/exercism/nucleotide-count/nucleotide_count.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/exercism/poker/poker.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/exercism/resistor-color/resistor_color.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/exercism/rest-api/rest_api.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/tests/exercism/rest-api/rest_api.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/exercism/secret-handshake/secret_handshake.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tests/exercism/space-age/space_age.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
+files/tree-sitter-nomi/test/highlight/embed.nomi links: Go has what it makes for a declaration, on a line the file does not have
+files/tree-sitter-nomi/test/highlight/keyword_declarations.nomi links: Go has what it makes for a declaration, on a line the file does not have
 snippets/completion/TestClassifyCompletion/29 diagnostics: Go's range is empty
 snippets/completion/TestLiteralBodyAt/02 diagnostics: Go's range is empty
 snippets/completion/TestLiteralBodyAt/08 diagnostics: Go's range is empty
