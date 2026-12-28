@@ -3,6 +3,7 @@
 //! use them in the same way.
 
 use nomi_image::{SymbolId, Temp};
+use nomi_rt::Shared;
 
 use crate::concurrency::tests::{failed, milliseconds, outcome, printed, say, sleep};
 use crate::program::Program;
@@ -31,7 +32,7 @@ fn function<const N: usize>(
 }
 
 /// A program whose `main` runs a `concurrent` block.
-fn block(mut b: Build, body: impl FnOnce(&mut Body<'_>, Temp)) -> Program {
+fn block(mut b: Build, body: impl FnOnce(&mut Body<'_>, Temp)) -> Shared<Program> {
     function(&mut b, "main", |f, []| {
         let scope = f.block(1);
         body(f, scope);
@@ -162,7 +163,7 @@ fn a_reader_that_leaves_its_block_ends_the_producer() {
 /// `Task.map` over calls that take so many milliseconds each, two at a time:
 /// a reader starts the calls, and the walk reads their answers. A time below 0
 /// is of a call that then fails.
-fn mapped(times: &[i64], ordered: bool) -> Program {
+fn mapped(times: &[i64], ordered: bool) -> Shared<Program> {
     let mut b = Build::new();
     let clean = function(&mut b, "clean", |f, []| {
         say(f, "stopped");

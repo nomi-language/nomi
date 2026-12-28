@@ -63,8 +63,8 @@ mod tests {
     use nomi_image::{ArithOp, Temp, ValShape};
 
     use super::*;
-    use crate::schedule::{MainLine, Stop};
-    use crate::testing::Build;
+    use crate::schedule::Stop;
+    use crate::testing::{Build, Calls};
 
     #[test]
     fn a_closure_is_given_its_captures_after_its_arguments() {
@@ -124,7 +124,7 @@ mod tests {
             f.ret(answer);
         });
         let program = b.program();
-        match MainLine::new(&program, 100).call(start, Vec::new()) {
+        match Calls::new(&program, 100).call(start, Vec::new()) {
             Err(Stop::Halt(Halt::Malformed(what))) => {
                 assert!(what.contains("2 arguments for a function value of 1"));
             }

@@ -1,0 +1,108 @@
+package rustengine
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"os/signal"
+	"path/filepath"
+	"runtime"
+	"syscall"
+)
+
+const (
+	// ChosenEnv names the engine that runs programs: "rust", or unset for
+	// internal/vm.
+	ChosenEnv = "NOMI_ENGINE"
+	// BinaryEnv names the engine's binary.
+	BinaryEnv = "NOMI_ENGINE_BIN"
+)
+
+// Engine is the Rust engine's binary.
+type Engine struct{ bin string }
+
+// Chosen is the engine NOMI_ENGINE names, or nil when it is unset or empty.
+func Chosen() (*Engine, error) {
+	switch name := os.Getenv(ChosenEnv); name {
+	case "":
+		return nil, nil
+	case "rust":
+		return find()
+	default:
+		return nil, fmt.Errorf("%s=%s names no engine; use %[1]s=rust, or leave it unset", ChosenEnv, name)
+	}
+}
+
+// find is the binary NOMI_ENGINE_BIN names, else the nomi-engine beside this
+// executable, else the one on PATH.
+func find() (*Engine, error) {
+	if named := os.Getenv(BinaryEnv); named != "" {
+		if _, err := exec.LookPath(named); err != nil {
+			return nil, fmt.Errorf("%s=%s: %w", BinaryEnv, named, errors.Unwrap(err))
+		}
+		return &Engine{named}, nil
+	}
+	name := "nomi-engine"
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
+	if self, err := os.Executable(); err == nil {
+		if beside, err := exec.LookPath(filepath.Join(filepath.Dir(self), name)); err == nil {
+			return &Engine{beside}, nil
+		}
+	}
+	if onPath, err := exec.LookPath(name); err == nil {
+		return &Engine{onPath}, nil
+	}
+	return nil, fmt.Errorf("%s=rust: no %s beside nomi or on PATH; %s can name it", ChosenEnv, name, BinaryEnv)
+}
+
+// Run runs the program of image with args, and answers its exit status.
+func (e *Engine) Run(image []byte, args []string) (int, error) {
+	dir, err := os.MkdirTemp("", "nomi-engine-*")
+	if err != nil {
+		return 0, err
+	}
+	defer os.RemoveAll(dir)
+	file := filepath.Join(dir, "image.bin")
+	if err := os.WriteFile(file, image, 0o600); err != nil {
+		return 0, err
+	}
+	return e.start(append([]string{"run", file}, args...)...)
+}
+
+// start runs the engine over this process's standard streams and answers its
+// exit status, 128 and the signal's number when a signal ended it. SIGINT and
+// SIGTERM go to the engine, so that this process outlives it.
+func (e *Engine) start(args ...string) (int, error) {
+	cmd := exec.Command(e.bin, args...)
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+	signals := make(chan os.Signal, 2)
+	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(signals)
+	if err := cmd.Start(); err != nil {
+		return 0, err
+	}
+	ended := make(chan struct{})
+	defer close(ended)
+	go func() {
+		for {
+			select {
+			case s := <-signals:
+				_ = cmd.Process.Signal(s)
+			case <-ended:
+				return
+			}
+		}
+	}()
+	err := cmd.Wait()
+	var exit *exec.ExitError
+	if err != nil && !errors.As(err, &exit) {
+		return 0, err
+	}
+	if status, ok := cmd.ProcessState.Sys().(syscall.WaitStatus); ok && status.Signaled() {
+		return 128 + int(status.Signal()), nil
+	}
+	return cmd.ProcessState.ExitCode(), nil
+}

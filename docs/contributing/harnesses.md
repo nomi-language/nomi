@@ -291,9 +291,21 @@ NOMI_IMAGES=<that dir> cargo test --manifest-path rust/Cargo.toml -p nomi-vm --t
 ```
 
 The records run by a virtual clock, which passes only when every task waits,
-so a recorded sleep takes no time. Tasks take turns in the order they started
-and were woken. The Go engine gives them no order, so a record must not depend
-on one.
+so a recorded sleep takes no time. One task runs at a time, and tasks take
+turns in the order they started and were woken. The Go engine gives them no
+order, so a record must not depend on one. Two variables look for one that
+does, or for a race in the engine:
+
+- `NOMI_RECORDS_CLOCK=real` runs them by the machine's clock, with a worker
+  thread for each core, as `nomi-engine` does.
+- `NOMI_RECORDS_SHUFFLE=<seed>` picks the next task at random and cuts its turn
+  to at most 50 steps. By the virtual clock the same seed gives the same run.
+
+Both drive a program with the same loop, `Drive::pump` in
+`rust/nomi-vm/src/drive.rs`. It runs what can run and never sleeps, and its
+caller rests until there is more. `Session` gives that loop to a caller that
+may not block, such as a page: `src/drive/tests.rs` takes a program through it
+with a few steps at a time and a clock the test moves.
 
 An image holds no locale data when its program is in every locale. The test
 then reads the full data in `internal/cldrfull`. `TestIRImage_Export` puts
@@ -314,9 +326,47 @@ pass and are not listed. After a change that makes more pass, run it again
 with `NOMI_PASSING_UPDATE=1`, which rewrites the list, and commit the list.
 
 `cargo run --manifest-path rust/Cargo.toml -p nomi-vm --bin nomi-engine --
-<record directory>` runs one record of either kind. It prints the transcript
-and exits with the run's status. For a record the engine does not run it
-prints the reason to stderr and exits 3.
+<record directory>` runs one record of either kind, with a worker for each
+core or as many as `--workers <n>` says. It prints the transcript and exits
+with the run's status. For a record the engine does not run it prints the
+reason to stderr and exits 3.
+
+### From the command
+
+`NOMI_ENGINE=rust` has `nomi run` and `nomi test` run on the engine. Without the
+variable nothing changes. `nomi run` checks and lowers the program as it does
+without it, writes the image to a temporary directory and starts
+`nomi-engine run <image> [args]` with its own standard streams, environment and
+working directory (`internal/rustengine`). It exits with the engine's status.
+The engine writes what the program prints as it prints it. Where it meets
+something it does not implement, it stops with `nomi-engine: unsupported: ...`
+on stderr and status 3.
+
+The binary is the one `NOMI_ENGINE_BIN` names, else the `nomi-engine` beside
+`nomi`, else the one on `PATH`:
+
+```sh
+cargo build --release --manifest-path rust/Cargo.toml -p nomi-vm --bin nomi-engine
+NOMI_ENGINE=rust NOMI_ENGINE_BIN=rust/target/release/nomi-engine nomi run <file>
+```
+
+`nomi run` refuses what the engine has no part in, in one line that names it:
+`--watch`, `--web` and the flags of a page, `--profile`, and a compiled
+program (`.nomic`). A program that draws is refused too. The engine prints no
+colors, and a signal ends it without what the program deferred.
+
+`nomi test` writes one image for each test file, with a manifest that names
+the file and its working directory, and starts `nomi-engine test <directory>`,
+which prints the report. It runs every case, as `--all` does, and reads and
+writes no stored pass. It refuses `--line`, `--run`, `--reaching`,
+`--changed`, `--watch` and `--format json`, and a run with a file that does
+not load or a case that would be `BLOCKED`. A case that runs past `--timeout`
+stops the engine as something it does not implement does, and then there is no
+report.
+
+`TestRustEngine_` (`cmd/nomi/engine_test.go`) holds what the command hands the
+engine to what the program does in process, with the test binary standing in
+for the engine.
 
 ### Numbers
 

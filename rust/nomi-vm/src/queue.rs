@@ -68,7 +68,7 @@ impl Queue {
 
     /// Puts a value when that need not wait, and answers whether the queue
     /// was open. `None` when it is full.
-    fn try_put(&self, world: &World<'_>, value: &Value) -> Option<bool> {
+    fn try_put(&self, world: &World, value: &Value) -> Option<bool> {
         let mut line = locked(&self.line);
         if line.closed {
             return Some(false);
@@ -77,7 +77,7 @@ impl Queue {
     }
 
     /// Gives a value to a take that waits, or keeps it when there is room.
-    fn place(&self, world: &World<'_>, line: &mut Line, value: &Value) -> bool {
+    fn place(&self, world: &World, line: &mut Line, value: &Value) -> bool {
         while let Some(id) = line.takes.pop_front() {
             if world.answer(id, self.taken(Some(value.clone()))) {
                 return true;
@@ -92,7 +92,7 @@ impl Queue {
 
     /// Puts a value at once, past the queue's size when it is full. A closed
     /// queue drops it, unless whoever still empties the queue is to have it.
-    pub(crate) fn push(&self, world: &World<'_>, value: Value, when_closed: bool) {
+    pub(crate) fn push(&self, world: &World, value: Value, when_closed: bool) {
         let mut line = locked(&self.line);
         if (when_closed || !line.closed) && !self.place(world, &mut line, &value) {
             line.values.push_back(value);
@@ -101,7 +101,7 @@ impl Queue {
 
     /// The next value, or that there is none and will be none. `None` when a
     /// take must wait.
-    fn next(&self, world: &World<'_>, line: &mut Line) -> Option<Option<Value>> {
+    fn next(&self, world: &World, line: &mut Line) -> Option<Option<Value>> {
         let mut first = line.values.pop_front();
         while line.values.len() < self.size || first.is_none() {
             let Some((id, value)) = line.puts.pop_front() else {
@@ -131,7 +131,7 @@ impl Queue {
     }
 
     /// Takes no more values. Those it holds are still to be taken.
-    pub(crate) fn close(&self, world: &World<'_>) {
+    pub(crate) fn close(&self, world: &World) {
         let mut line = locked(&self.line);
         line.closed = true;
         for id in std::mem::take(&mut line.takes) {
@@ -152,7 +152,7 @@ impl Queue {
 
 /// A take, which waits for a value.
 impl Source for Queue {
-    fn list(&self, world: &World<'_>, id: WaitId) {
+    fn list(&self, world: &World, id: WaitId) {
         let mut line = locked(&self.line);
         match self.next(world, &mut line) {
             None => line.takes.push_back(id),
@@ -182,16 +182,15 @@ struct Putting {
 }
 
 impl Source for Putting {
-    fn list(&self, world: &World<'_>, id: WaitId) {
+    fn list(&self, world: &World, id: WaitId) {
         let mut line = locked(&self.queue.line);
         if line.closed {
             world.answer(id, Value::Bool(false));
-        } else if line.takes.is_empty() && line.values.len() >= self.queue.size {
+        } else if self.queue.place(world, &mut line, &self.value) {
+            // A cancel that comes just now comes after the put.
+            world.answer(id, Value::Bool(true));
+        } else {
             line.puts.push_back((id, self.value.clone()));
-        } else if world.answer(id, Value::Bool(true))
-            && !self.queue.place(world, &mut line, &self.value)
-        {
-            line.values.push_back(self.value.clone());
         }
     }
 
