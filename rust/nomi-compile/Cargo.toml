@@ -1,0 +1,16 @@
+[package]
+name = "nomi-compile"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+nomi-build = { path = "../nomi-build" }
+nomi-check = { path = "../nomi-check" }
+nomi-format = { path = "../nomi-format" }
+nomi-image = { path = "../nomi-image" }
+nomi-locale = { path = "../nomi-locale" }
+nomi-num = { path = "../nomi-num" }
+nomi-syntax = { path = "../nomi-syntax" }
+nomi-vm = { path = "../nomi-vm" }

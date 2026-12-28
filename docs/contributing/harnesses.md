@@ -984,7 +984,9 @@ program is right. It takes each record of `TestIRImage_Export`
 (`internal/vm`), makes the images of the record's program from the checker's
 export, runs them on the Rust engine, and requires the record's transcript and
 exit status. `rust/nomi-build/tests/runs.txt` lists the records that pass, and
-the test fails when another does or one of them does not.
+the test fails when another does or one of them does not. What finds a record's
+program, makes its images and runs it is `rust/nomi-build/tests/go/records.rs`,
+which "Source to image" uses as well.
 
 `functions_match_go` (`rust/nomi-build/tests/go/compare.rs`) says where a
 difference is. It builds each program of the export from its entry, and every
@@ -1026,6 +1028,42 @@ NOMI_CHECK_EXPORT=<empty dir> go test ./vmhost -run '^TestCheckExport$' -count=1
 NOMI_EXPORT_IMAGES=<another empty dir> go test ./internal/vm -run '^TestIRImage_Export$' -count=1 -timeout 30m
 NOMI_CHECK_CASES=<the first dir> NOMI_IMAGES=<the second> cargo test --release --manifest-path rust/Cargo.toml -p nomi-build --test go -- --nocapture
 ```
+
+### Source to image
+
+The crate `nomi-compile` makes an image from a program's sources with no Go: it
+parses them (`nomi-syntax`), checks them (`nomi-check`) and lowers them
+(`nomi-build`). Its crate doc says how. The crate holds the sources of `std/`,
+which its `build.rs` lists, and the locale data, so a change to `std/` is a
+change to the crate.
+
+It answers the builder from the checker's tables and the syntax, and decides
+nothing. What neither says is a named gap, and the function that needs it is
+left out of the image.
+
+The binary `nomi-rs` is for these checks, and is not a user's command. It
+prints what is left out, and exits with 2 when there is no image:
+
+```sh
+cargo run --release --manifest-path rust/Cargo.toml -p nomi-compile -- run <file.nomi> [args]
+cargo run --release --manifest-path rust/Cargo.toml -p nomi-compile -- build <file.nomi> <image>
+```
+
+`records_run_the_same` (`rust/nomi-compile/tests/records/main.rs`) compiles the
+program of each record of `TestIRImage_Export` from its sources, runs it on the
+Rust engine, and requires the record's transcript and exit status. The sources
+are those `TestCheckExport` names. `rust/nomi-compile/tests/runs.txt` lists the
+records that pass, and `not_yet.txt` the others, each with its reason. The test
+fails when either is another, and prints how many records have each reason.
+With the two exports of "The builder", and the same variables:
+
+```sh
+NOMI_CHECK_CASES=<the first dir> NOMI_IMAGES=<the second> cargo test --release --manifest-path rust/Cargo.toml -p nomi-compile --test records -- --nocapture
+```
+
+`nomi-rs` reads the program's own package, and no dependency of its `nomi.toml`
+and no other package of its workspace. It has no SHA-256 for embedded files. It
+carries the data of every locale in place of those a program lists.
 
 ## Golden files
 
