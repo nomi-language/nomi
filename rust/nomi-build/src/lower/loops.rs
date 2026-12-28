@@ -75,6 +75,7 @@ impl super::Builder<'_> {
         let held = match &callback.kind {
             _ if written.is_some() => None,
             ExprKind::Func(_) | ExprKind::Forward(_) => None,
+            ExprKind::Outer(_, f) if matches!(f.kind, ExprKind::Func(_)) => None,
             _ => Some(self.lower(callback)?),
         };
         let seed = match from {

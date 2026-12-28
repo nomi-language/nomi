@@ -73,10 +73,8 @@ pub fn default<'a>(world: &World<'a>, at: At<'a>, decl: &FnDecl, slot: usize) ->
 pub fn once<'a>(world: &World<'a>, at: At<'a>) -> Result<Body> {
     let mut r = Reader::new(world, at);
     for seen in &mut r.scopes {
+        seen.alone = seen.name.is_none();
         seen.name = seen.name.map(|_| MADE_POINT);
-    }
-    if let Some(first) = r.scopes.first_mut() {
-        first.alone = at.node.get("Value").node() == "Block";
     }
     let block = match at.node.get("Body") {
         Json::Null => match at.node.get("Value") {
@@ -99,10 +97,14 @@ pub fn test<'a>(world: &World<'a>, case: &TestCase<'a>) -> Result<Body> {
     let mut before = Vec::new();
     before.extend(r.row(case)?);
     for &setup in &case.setups {
+        let shown = r.scopes.len();
         // Its own names are seen where the tests are.
         match setup.node() {
             "Block" => setup.fields().iter().for_each(|(_, part)| r.scopes_in(part, true)),
             _ => r.scopes_in(setup, false),
+        }
+        for seen in r.scopes.iter_mut().skip(shown) {
+            seen.alone = seen.name.is_none();
         }
         let block = match setup.node() {
             "Block" => r.block(setup)?,
@@ -1275,6 +1277,13 @@ impl<'w, 'a> Reader<'w, 'a> {
         let Type::Record(has) = &*self.kind(value.ty) else {
             return Ok(ExprKind::Group(Box::new(value)));
         };
+        let left = all.iter().filter(|f| has.iter().all(|(n, _)| n != *f));
+        let left = left.cloned().collect();
+        // One written there has its fields as written.
+        let value = match value.kind {
+            ExprKind::Record(fields) => return Ok(ExprKind::Make(Box::new(make(fields, left)))),
+            _ => value,
+        };
         let pos = value.pos;
         let bare = |ty: Ty, kind: ExprKind| Expr {
             pos,
@@ -1299,8 +1308,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             (name.clone(), bare(*ty, ExprKind::Field(whole, read)))
         };
         let fields = has.iter().map(read).collect();
-        let left = all.iter().filter(|f| has.iter().all(|(n, _)| n != *f));
-        let made = Box::new(make(fields, left.cloned().collect()));
+        let made = Box::new(make(fields, left));
         Ok(ExprKind::Held(id, Box::new(value), made))
     }
 
@@ -1435,7 +1443,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                 by_name: false,
                 of_module: false,
                 member: false,
-                of_type: false,
+                through: Through::Name,
                 unread: false,
             })))
         })
@@ -2115,7 +2123,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             by_name: false,
             of_module: false,
             member: false,
-            of_type: false,
+            through: Through::Name,
             unread: false,
         })))
     }
@@ -2244,7 +2252,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                 by_name: false,
                 of_module: false,
                 member: false,
-                of_type: false,
+                through: Through::Name,
                 unread: record.flag("Unawaited"),
             })));
         }
@@ -2321,7 +2329,11 @@ impl<'w, 'a> Reader<'w, 'a> {
             never: record.flag("NeverReturns"),
             by_name: node.list("Args").iter().any(|a| a.node() == "NamedArg"),
             member: false,
-            of_type: record.get("Callee").get("Qualifier").text("Kind") == "QualType",
+            through: match record.get("Callee").get("Qualifier").text("Kind") {
+                "QualType" => Through::Type,
+                "QualInterface" => Through::Interface,
+                _ => Through::Name,
+            },
             of_module: func.node() == "FieldAccess" && func.get("Object").node() == "Ident",
             unread: record.flag("Unawaited"),
         })))

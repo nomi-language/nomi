@@ -217,7 +217,10 @@ impl Builder<'_> {
 
     pub(super) fn call(&mut self, e: &Expr, c: &body::Call) -> Result<Val> {
         let piped = |a: &Arg| matches!(a, Arg::Value(e) if matches!(e.kind, ExprKind::Piped(..)));
-        let shows = self.watching() && !c.args.iter().any(piped);
+        // One that leaves a default out before what it gives shows its value.
+        let left = c.args.iter().position(|a| matches!(a, Arg::Default(_)));
+        let gap = left.is_some_and(|n| n < last_given(c));
+        let shows = self.watching() && !gap && !c.args.iter().any(piped);
         // One of the program's records its arguments before it is made.
         let before = match &c.callee {
             Callee::Value(_) => true,
@@ -291,10 +294,17 @@ impl Builder<'_> {
             .collect();
         let result = self.instance_type(decl.result, &target);
         let route = self.route(&decl);
+        // A walk of the program's own values, which the machine makes.
+        if let (Home::Impl(id), "each_while?", true) = (&decl.home, &*decl.name, c.through == Through::Interface) {
+            let interface = self.tables.implementation(*id).interface.clone();
+            if interface.as_deref() == Some("Iter") && !names::shared(&self.tables.file(decl.file).module) {
+                return self.iterate(e, c, &decl.name, &types, result);
+            }
+        }
         // What an interface's function reaches is called as any other is, and
         // the same one written with its type's name, `Range.contains?`, is
         // the host's.
-        let route = match (c.of_type, &decl.home, &*decl.name) {
+        let route = match (c.through == Through::Type, &decl.home, &*decl.name) {
             // Of a value the machine compares by itself.
             (true, Home::Impl(_), "equal?")
                 if names::shared(&self.tables.file(decl.file).module)
@@ -717,7 +727,12 @@ impl Builder<'_> {
             return Ok(None);
         }
         let route = self.route(decl);
-        if using == OperatorUse::Value && matches!(&route, Some(Route::Host(name)) if &**name == "List.concat") {
+        let joins = match &route {
+            Some(Route::Concat) => true,
+            Some(Route::Host(name)) => &**name == "List.concat",
+            _ => false,
+        };
+        if using == OperatorUse::Value && joins {
             return self.join(e.pos, l, r).map(Some);
         }
         let op = match using {

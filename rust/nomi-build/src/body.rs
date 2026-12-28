@@ -451,10 +451,20 @@ pub struct Call {
     pub of_module: bool,
     /// It is what `x in xs` calls, whose report shows the value first.
     pub member: bool,
-    /// The function is written with its type's name, `List.map`.
-    pub of_type: bool,
+    pub through: Through,
     /// Nothing reads the task it starts.
     pub unread: bool,
+}
+
+/// What a call names its function by.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Through {
+    /// Its type, `List.map`.
+    Type,
+    /// Its interface, `Iter.map`.
+    Interface,
+    /// Its own name, or that and its module's.
+    Name,
 }
 
 #[derive(Clone, Debug)]
