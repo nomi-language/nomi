@@ -35,7 +35,7 @@ func TestLoweringPerFileMatchesTheSource(t *testing.T) {
 		t.Helper()
 		path := filepath.Join(dir, filepath.FromSlash(key)+".nomi")
 		uri := pathToURI(path)
-		s.docs.Open(uri, text)
+		openText(s, uri, text)
 		a, latest := s.loweringAnalysis(uri, text)
 		if !latest {
 			t.Fatalf("%s: the opened text is not the document's latest", step)
@@ -79,14 +79,14 @@ func TestLoweringPerFileMatchesTheSource(t *testing.T) {
 	was := vmhost.AnalyzedRelowersForTest()
 	for n := 0; n < 3; n++ {
 		_, text := gen.Edit(projectgen.ImplLeaf, n)
-		s.docs.Open(pathToURI(leaf), text)
+		openText(s, pathToURI(leaf), text)
 		writeFile(t, leaf, text)
 		check(gen.Entry, gen.Files[gen.Entry], fmt.Sprintf("the entry after %s %d", projectgen.ImplLeaf, n))
 	}
 	if vmhost.AnalyzedRelowersForTest()-was < 2 {
 		t.Errorf("the entry was lowered whole after an impl added to a leaf (%d of 3 file by file)", vmhost.AnalyzedRelowersForTest()-was)
 	}
-	s.docs.Open(pathToURI(leaf), gen.Files[gen.Leaf()])
+	openText(s, pathToURI(leaf), gen.Files[gen.Leaf()])
 	writeFile(t, leaf, gen.Files[gen.Leaf()])
 	check(gen.Entry, gen.Files[gen.Entry], "the entry after the leaf back")
 

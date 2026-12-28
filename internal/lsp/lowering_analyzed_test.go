@@ -111,7 +111,7 @@ func TestLoweringFromAnalysisMatchesTheSource(t *testing.T) {
 		}
 		for _, name := range names {
 			text := variants[name]
-			s.docs.Open(uri, text)
+			openText(s, uri, text)
 			a, latest := s.loweringAnalysis(uri, text)
 			if !latest {
 				t.Fatalf("%s %s: the opened text is not the document's latest", path, name)
@@ -229,7 +229,7 @@ func TestLoweringRun_ProgramOfSeveralFilesLowersTheAnalysis(t *testing.T) {
 	})
 	s := NewServer()
 	uri := pathToURI(filepath.Join(dir, "main.nomi"))
-	s.docs.Open(uri, src)
+	openText(s, uri, src)
 	snap := s.docs.Snapshot(uri)
 	if snap.Analysis == nil || len(snap.Analysis.TypeErrors) > 0 || len(snap.Errors) > 0 {
 		t.Fatalf("the document does not analyze cleanly: %+v %+v", snap.Errors, snap.Analysis)

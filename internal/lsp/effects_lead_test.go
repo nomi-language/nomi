@@ -64,7 +64,7 @@ func TestEffectLead_MarksTheProjectsCalls(t *testing.T) {
 	if err := os.WriteFile(manifestPath, []byte(fixed), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if diags := loweringDiagnostics(path, main, nil); len(diags) != 0 {
+	if diags := lowerText(path, main); len(diags) != 0 {
 		t.Errorf("with the fix applied, the lowering reports %s", renderDiagnostics(diags))
 	}
 }

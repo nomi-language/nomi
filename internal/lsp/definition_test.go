@@ -3,7 +3,6 @@ package lsp
 import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/fileuri"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"os"
 	"path/filepath"
@@ -17,7 +16,7 @@ func TestFindDefinition_ReferenceResolvesToSymbol(t *testing.T) {
 	input := `fn double(x: Int) -> Int
     x + x
 end`
-	tokens := lexer.Lex(input)
+	tokens := lexText(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	file := buildFile(nodes)
 
@@ -49,7 +48,7 @@ end
 	uri := "file:///attached_assert_definition.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	params := &protocol.DefinitionParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
@@ -57,7 +56,7 @@ end
 			Position:     protocol.Position{Line: 0, Character: 13},
 		},
 	}
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -85,7 +84,7 @@ end
 	uri := "file:///attached_impl_assert_definition.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	params := &protocol.DefinitionParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
@@ -93,7 +92,7 @@ end
 			Position:     pos,
 		},
 	}
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -131,7 +130,7 @@ end
 	uri := "file:///attached_bare_operator_impl_definition.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	loc := mustDefinitionLocation(t, s, uri, pos)
 	if loc.Range.Start.Line != 16 || loc.Range.Start.Character != 5 {
@@ -147,7 +146,7 @@ func mustDefinitionLocation(t *testing.T, s *Server, uri string, pos protocol.Po
 			Position:     pos,
 		},
 	}
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -189,7 +188,7 @@ end
 `
 	uri := "file:///qualified_variant_definition.nomi"
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	cases := []struct {
 		what      string
@@ -212,7 +211,7 @@ end
 		if tc.hoverWant == "" {
 			continue
 		}
-		h, err := s.textDocumentHover(nil, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+		h, err := ask(s, s.textDocumentHover, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: uri}, Position: tc.at,
 		}})
 		if err != nil || h == nil {
@@ -252,7 +251,7 @@ func TestFindDefinition_DefinitionResolvesToItself(t *testing.T) {
 	input := `fn add(x: Int, y: Int) -> Int
     x + y
 end`
-	tokens := lexer.Lex(input)
+	tokens := lexText(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	file := buildFile(nodes)
 
@@ -283,7 +282,7 @@ func TestFindDefinition_EmbedsVariantNameResolvesToEmbeddedType(t *testing.T) {
 pub enum Bool
   embeds True
 end`
-	tokens := lexer.Lex(input)
+	tokens := lexText(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	file := buildFile(nodes)
 
@@ -312,7 +311,7 @@ func TestFindDefinition_StdlibSelectiveImportResolvesToRealDefinition(t *testing
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	// `Result` inside the braces sits at column 21 (1-based) in the import line.
 	// Place the cursor at line 0 char 20 (zero-based) — anywhere inside `Result`.
@@ -323,7 +322,7 @@ func TestFindDefinition_StdlibSelectiveImportResolvesToRealDefinition(t *testing
 		},
 	}
 
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -357,7 +356,7 @@ func TestFindDefinition_StdlibDrillThroughVariantResolvesToRealDefinition(t *tes
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	// `Some` is at column 28 (1-based) in the import line.
 	// Place the cursor at line 0 char 27 (zero-based) — inside `Some`.
@@ -368,7 +367,7 @@ func TestFindDefinition_StdlibDrillThroughVariantResolvesToRealDefinition(t *tes
 		},
 	}
 
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -398,7 +397,7 @@ func TestFindDefinition_StdlibImportSegmentResolvesToStdlibFile(t *testing.T) {
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	doc := s.docs.Get(uri)
 	if doc == nil {
@@ -415,7 +414,7 @@ func TestFindDefinition_StdlibImportSegmentResolvesToStdlibFile(t *testing.T) {
 		},
 	}
 
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -466,7 +465,7 @@ end
 `
 	uri := "file:///test.nomi"
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	// `speak` in `Dog.speak(rex)` on line 19 (1-based): two leading spaces,
 	// `io.inspect(Dog.` puts `speak` at col 18 (1-based) → char 17 (0-based);
@@ -478,7 +477,7 @@ end
 		},
 	}
 
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -522,7 +521,7 @@ end
 `
 	uri := "file:///test.nomi"
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	// `get` in the first `get(p)` on line 11 (1-based): four leading
 	// spaces, `get` starts at col 5 (1-based) → char 4 (0-based).
@@ -534,7 +533,7 @@ end
 		},
 	}
 
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -565,7 +564,7 @@ derive Equatable for Point
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	// `Equatable` on the `derive Equatable for Point` line lives at
 	// 1-based line 8. LSP zero-based: line 7, char 10 is inside `Equatable`.
@@ -576,7 +575,7 @@ derive Equatable for Point
 		},
 	}
 
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -617,7 +616,7 @@ derive json.ToJson for User
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	// `ToJson` on the derive line: 1-based line 11, zero-based line 10;
 	// character 13 is inside `ToJson` after `derive json.`.
@@ -627,7 +626,7 @@ derive json.ToJson for User
 			Position:     protocol.Position{Line: 10, Character: 13},
 		},
 	}
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -660,7 +659,7 @@ end
 `
 	uri := "file:///test.nomi"
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	// `Speech` in `impl Speech for Dog` is on 1-based line 9, col 6.
 	params := &protocol.DefinitionParams{
@@ -670,7 +669,7 @@ end
 		},
 	}
 
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -714,7 +713,7 @@ end
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	// `Display` on the impl header lives at 1-based line 10, col 6.
 	params := &protocol.DefinitionParams{
@@ -724,7 +723,7 @@ end
 		},
 	}
 
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -753,7 +752,7 @@ func TestFindDefinition_SelfMarkerDrillThroughStdlib(t *testing.T) {
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	// `self` sits at 1-based cols 28–31; LSP 0-based char anywhere
 	// in [27, 30] hits it.
@@ -764,7 +763,7 @@ func TestFindDefinition_SelfMarkerDrillThroughStdlib(t *testing.T) {
 		},
 	}
 
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -800,7 +799,7 @@ func TestFindDefinition_InterfaceQualifiedCallResolvesToConcreteImpl(t *testing.
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	// `to_string` in `Display.to_string(42)` sits on line 4 (1-based),
 	// cols 20–28; LSP 0-based line 3, char anywhere in [19, 27]. Use 22.
@@ -811,7 +810,7 @@ func TestFindDefinition_InterfaceQualifiedCallResolvesToConcreteImpl(t *testing.
 		},
 	}
 
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -842,7 +841,7 @@ func TestFindDefinition_InterfaceQualifiedCall_ExternImpl_ResolvesToConcreteImpl
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	// `to_string` in `Display.to_string(3.14)` — line 4 (1-based), cols
 	// 20–28; LSP 0-based line 3, char 22.
@@ -852,7 +851,7 @@ func TestFindDefinition_InterfaceQualifiedCall_ExternImpl_ResolvesToConcreteImpl
 			Position:     protocol.Position{Line: 3, Character: 22},
 		},
 	}
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -884,7 +883,7 @@ func TestFindDefinition_InterfaceQualifiedCall_DerivedImpl_FallsBackToInterface(
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	params := &protocol.DefinitionParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
@@ -892,7 +891,7 @@ func TestFindDefinition_InterfaceQualifiedCall_DerivedImpl_FallsBackToInterface(
 			Position:     protocol.Position{Line: 3, Character: 22},
 		},
 	}
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -927,7 +926,7 @@ func TestFindDefinition_InterfaceQualifiedCallResolvesToUserImpl(t *testing.T) {
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	// `to_string` in `Display.to_string(greeter)` — LSP 0-based line 14,
 	// char 22 (within the `to_string` token).
@@ -937,7 +936,7 @@ func TestFindDefinition_InterfaceQualifiedCallResolvesToUserImpl(t *testing.T) {
 			Position:     protocol.Position{Line: 14, Character: 22},
 		},
 	}
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -972,7 +971,7 @@ func TestFindDefinition_InterfaceQualifiedCallGenericFallsBackToInterface(t *tes
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	// `show` in `Showable.show(value)` — LSP 0-based line 12, char 13
 	// (within the `show` token).
@@ -982,7 +981,7 @@ func TestFindDefinition_InterfaceQualifiedCallGenericFallsBackToInterface(t *tes
 			Position:     protocol.Position{Line: 12, Character: 13},
 		},
 	}
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -1017,7 +1016,7 @@ end
 `
 	uri := "file:///test.nomi"
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	// `head` in `List.first(...)` on line 5 (1-based): `  first = lists.` puts
 	// `head` at chars 16-20 (0-based). Click mid-token.
@@ -1028,7 +1027,7 @@ end
 		},
 	}
 
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -1063,7 +1062,7 @@ end
 `
 	uri := "file:///test.nomi"
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	params := &protocol.DefinitionParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
@@ -1072,7 +1071,7 @@ end
 			Position: protocol.Position{Line: 9, Character: 7},
 		},
 	}
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -1109,7 +1108,7 @@ func TestFindDefinition_OnStdlibImplMethodResolvesToInterfaceMethod(t *testing.T
 	}
 	uri := fileuri.FromPath(absRange)
 	s := NewServer()
-	s.docs.Open(uri, src)
+	openText(s, uri, src)
 
 	params := &protocol.DefinitionParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
@@ -1117,7 +1116,7 @@ func TestFindDefinition_OnStdlibImplMethodResolvesToInterfaceMethod(t *testing.T
 			Position:     protocol.Position{Line: line, Character: char},
 		},
 	}
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}

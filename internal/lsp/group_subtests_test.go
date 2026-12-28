@@ -37,7 +37,7 @@ func TestGroupSubtests_HoverAndDefinition(t *testing.T) {
 	}
 	uri := pathToURI(path)
 	s := NewServer()
-	s.docs.Open(uri, src)
+	openText(s, uri, src)
 	doc := s.docs.Get(uri)
 	if doc == nil {
 		t.Fatal("doc not found after Open")

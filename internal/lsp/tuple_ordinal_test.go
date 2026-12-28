@@ -22,7 +22,7 @@ func TestTupleOrdinal_QuickFixWritesTheOrdinal(t *testing.T) {
 	if got != want {
 		t.Fatalf("got\n%s\nwant\n%s", got, want)
 	}
-	s.docs.Open(parseFixURI, got)
+	openText(s, parseFixURI, got)
 	snap := s.docs.Snapshot(parseFixURI)
 	if diags := buildPublishedDiagnostics(parseFixURI, snap.Content, snap.Nodes, snap.Analysis, snap.Errors, snap.Analysis.TypeErrors); len(diags) != 0 {
 		t.Errorf("fixed program has diagnostics: %v", diags)

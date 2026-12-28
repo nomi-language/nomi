@@ -13,7 +13,6 @@ package lsp
 import (
 	"fmt"
 	"github.com/nomi-language/nomi/internal/analysis"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"os"
 	"regexp"
@@ -44,7 +43,7 @@ func checkSignatureFile(t *testing.T, path string) {
 		t.Fatalf("read %s: %v", path, err)
 	}
 
-	tokens := lexer.Lex(string(src))
+	tokens := lexText(string(src))
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes, _ = analysis.LowerDerives(nodes)
 	lib := loadStd()

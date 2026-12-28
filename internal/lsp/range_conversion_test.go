@@ -45,7 +45,7 @@ func TestDiagnosticsAndCodeActions_ConvertThroughALineIndex(t *testing.T) {
 		t.Fatalf("published %d diagnostics, want at least 300", len(diags))
 	}
 	noScans(t, "code actions over 300 diagnostics", func() {
-		if _, err := s.textDocumentCodeAction(nil, &protocol.CodeActionParams{
+		if _, err := ask(s, s.textDocumentCodeAction, &protocol.CodeActionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 			Context:      protocol.CodeActionContext{Diagnostics: diags},
 		}); err != nil {
@@ -61,7 +61,7 @@ func TestRenameAndWorkspaceSymbol_ConvertThroughALineIndex(t *testing.T) {
 	src := generatedFile(300)
 	s, uri := openProject(t, map[string]string{"main.nomi": src}, "main.nomi")
 	noScans(t, "rename", func() {
-		edit, err := s.textDocumentRename(nil, &protocol.RenameParams{
+		edit, err := ask(s, s.textDocumentRename, &protocol.RenameParams{
 			TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 				TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 				Position:     offsetPosition(src, strings.Index(src, "User")),
@@ -76,7 +76,7 @@ func TestRenameAndWorkspaceSymbol_ConvertThroughALineIndex(t *testing.T) {
 		}
 	})
 	noScans(t, "workspace symbols", func() {
-		syms, err := s.workspaceSymbol(nil, &protocol.WorkspaceSymbolParams{Query: "f"})
+		syms, err := ask(s, s.workspaceSymbol, &protocol.WorkspaceSymbolParams{Query: "f"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -122,7 +122,7 @@ func TestPublish_OneWalkAndTheCachedTokens(t *testing.T) {
 	inlay := &InlayHintParams{}
 	inlay.TextDocument.URI = uri
 	inlay.Range.End.Line = uint32(strings.Count(src, "\n") + 1)
-	if _, err := s.textDocumentInlayHint(nil, inlay); err != nil {
+	if _, err := ask(s, s.textDocumentInlayHint, inlay); err != nil {
 		t.Fatal(err)
 	}
 	if s.pipeTokens.lexes != 1 {
@@ -156,7 +156,7 @@ func BenchmarkManyRanges(b *testing.B) {
 	b.Run("rename", func(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {
-			if _, err := s.textDocumentRename(nil, params); err != nil {
+			if _, err := ask(s, s.textDocumentRename, params); err != nil {
 				b.Fatal(err)
 			}
 		}

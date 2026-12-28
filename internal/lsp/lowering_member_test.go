@@ -341,7 +341,7 @@ func TestLoweringFromTheKeptProgramMatchesTheSource(t *testing.T) {
 			}
 			sort.Strings(rels)
 			for _, rel := range rels {
-				s.docs.Open(pathToURI(filepath.Join(dir, rel)), files[rel])
+				openText(s, pathToURI(filepath.Join(dir, rel)), files[rel])
 			}
 			for _, rel := range rels {
 				path := filepath.Join(dir, rel)

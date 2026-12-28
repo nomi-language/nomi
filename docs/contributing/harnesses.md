@@ -331,13 +331,14 @@ core or as many as `--workers <n>` says. It prints the transcript and exits
 with the run's status. For a record the engine does not run it prints the
 reason to stderr and exits 3.
 
-The crates have no `unsafe` code. What the standard library has no call for
-comes from others. `signal-hook` hears signals. `rustix` reads the machine's
-name and a file system's size, sets a file's times, locks a file, sends a
-program a signal, and has a terminal's size and mode. `nix` has
-the names of users and the network interfaces. These three are built on Unix
-systems alone. `socket2` makes a socket and has its options. `getrandom` has
-the system's random bytes. `rustls`, with `ring`'s ciphers, speaks TLS. What a machine
+The crates have one line of `unsafe` code, the call that locks a part of a file
+on macOS (`rust/nomi-host/src/files/ofd.rs`), which no crate has. What else the
+standard library has no call for comes from others. `signal-hook` hears signals.
+`rustix` reads the machine's name and a file system's size, sets a file's times,
+sends a program a signal, and has a terminal's size and mode. `nix` has the names
+of users and the network interfaces, and locks a part of a file on Linux. These
+three are built on Unix systems alone. `socket2` makes a socket and has its
+options. `getrandom` has the system's random bytes. `rustls`, with `ring`'s ciphers, speaks TLS. What a machine
 trusts comes from `security-framework` on macOS and `rustls-native-certs`
 elsewhere. `wasmtime`, which compiles with Cranelift, runs the modules of
 `std::wasm`. Only `getrandom` is built for WebAssembly. After a change to any of
@@ -354,8 +355,6 @@ Each of these is unsupported when a program reaches it:
 - `std::wasm` where the engine is itself WebAssembly.
 - `system.memory`. Rust's allocator does not say what it holds.
 - HTTP/2 where nothing else is allowed, and unencrypted HTTP/2.
-- A lock on a part of a file on macOS, and a directory of the disk that
-  `fs.within` keeps a program in.
 - The DNS lookups of `std::net` but those of a host's addresses and a
   service's port, a listener or a socket that a service manager opened, and
   Multipath TCP.
@@ -592,14 +591,18 @@ NOMI_FS_CASES=<that file> cargo test --manifest-path rust/Cargo.toml -p nomi-hos
 ```
 
 `TestFsExport` (`internal/stdlibadapters/fsexport_test.go`) writes scripts of
-about 170 file operations each, half of them on the disk and half on a
-sandbox of `std::fs::testing`, with what each operation answered. The Rust
+about 250 file operations each, with what each operation answered. A third run
+on the disk, a third on a sandbox of `std::fs::testing`, and a third on a
+directory of the disk that `fs.within` confines them to, with paths and links
+that lead out of it. The unit tests of `rust/nomi-host/src/files/beneath.rs`
+and `disk.rs` hold what no script can, such as a link that takes a name's place
+while a path is looked up, or a lock that another thread lets go of. The Rust
 test runs them in order, each script in a directory or a sandbox of its own,
 and stops a script at its first difference. A script ends with all that its
 file system holds. Between them they call every function of `fs/host` and
-`io.File` but `disk_usage`, and see every kind of `io.Error`. The Go test's
-doc comment says how a script is written and what is left out of it because it
-differs from run to run.
+`io.File` but `disk_usage`, lock one file through several handles, and see every
+kind of `io.Error`. The Go test's doc comment says how a script is written and
+what is left out of it because it differs from run to run.
 
 Write the cases on an arm64 machine. Go's `math` package rounds some results
 differently on amd64, and `math.rs` and `trig.rs` in `rust/nomi-num/src` give
@@ -909,6 +912,40 @@ say so. Both paths are absolute:
 ```sh
 NOMI_CHECK_EXPORT=<empty dir> go test ./vmhost -run '^TestCheckExport$' -count=1 -timeout 30m
 NOMI_CHECK_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-check --test std -- --nocapture
+```
+
+### The language server
+
+No crate answers an editor yet. `TestLSPExport` (`internal/lsp/lspexport_test.go`)
+writes what the Go language server answers, so that one can be compared with it
+answer by answer. The `README.md` it writes describes every file and field, and
+`index.json` counts each program's rows.
+
+The programs are every tracked `.nomi` file and the project each is in, the
+states in which the tests of `internal/lsp` and `internal/completion` ask a
+question, texts cut off and typed again at fixed places, and one generated
+project before, after and without each kind of edit. The questions go to the
+handlers once a program is checked and lowered. Two runs over one source tree
+write the same bytes.
+
+A test of `internal/lsp` asks a handler through `ask`, opens a text through
+`openText` or an `rpcClient`, and lexes one through `lexText`. A test of
+`internal/completion` takes the cursor mark out of its source with `splitMark`.
+The export runs those tests with `NOMI_LSP_QUESTIONS` naming a directory, where
+each of these then writes its question down. A new test that uses them is in
+the export with nothing more to do. `exportSkip` names the tests it leaves out.
+
+A whole export is 565 MB. It takes two hours of processor time, 20 to 30
+minutes on 12 cores, most of it hovers in the largest std modules.
+
+`NOMI_LSP_EXPORT_ONLY` keeps the programs whose id matches a regular
+expression. `quick` keeps the snippets, five directories of `tests/` and three
+std modules, for a change's own check: 1,917 programs in about 90 seconds. The
+path is absolute:
+
+```sh
+NOMI_LSP_EXPORT=<empty dir> go test ./internal/lsp -run '^TestLSPExport$' -count=1 -v -timeout 60m
+NOMI_LSP_EXPORT=<empty dir> NOMI_LSP_EXPORT_ONLY=quick go test ./internal/lsp -run '^TestLSPExport$' -count=1 -v
 ```
 
 ### Cryptography and compression

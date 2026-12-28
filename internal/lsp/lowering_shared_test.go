@@ -44,7 +44,7 @@ func sharedLoweringDoc(t *testing.T, s *Server, rel string) (path, uri, text str
 	}
 	text = string(data) + loweringProbe + loweringCaptureProbe
 	uri = pathToURI(path)
-	s.docs.Open(uri, text)
+	openText(s, uri, text)
 	a, _ = s.loweringAnalysis(uri, text)
 	if a == nil {
 		t.Fatalf("%s has no analysis to lower", rel)

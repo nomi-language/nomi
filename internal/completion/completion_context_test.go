@@ -1,15 +1,13 @@
 package completion
 
 import (
-	"strings"
 	"testing"
 )
 
 // classifyAt classifies the position marked in src.
 func classifyAt(t *testing.T, src string) completionContext {
 	t.Helper()
-	off := strings.Index(src, cursorMark)
-	content := src[:off] + src[off+len(cursorMark):]
+	content, off := splitMark(t, src)
 	return classifyCompletion(content, off)
 }
 

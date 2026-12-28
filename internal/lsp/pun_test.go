@@ -14,7 +14,7 @@ func TestPun_DefinitionOffersBothDeclarations(t *testing.T) {
 	src := punSrc
 	uri := "file:///puns.nomi"
 	server := NewServer()
-	server.docs.Open(uri, src)
+	openText(server, uri, src)
 	for _, c := range []struct {
 		what  string
 		at    protocol.Position

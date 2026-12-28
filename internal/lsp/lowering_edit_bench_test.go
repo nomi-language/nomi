@@ -118,7 +118,7 @@ func BenchmarkLoweringEdit(b *testing.B) {
 				s := NewServer()
 				uri := func(key string) string { return pathToURI(filepath.Join(dir, key+".nomi")) }
 				for key, text := range texts {
-					s.docs.Open(uri(key), text)
+					openText(s, uri(key), text)
 				}
 				path := filepath.Join(dir, key+".nomi")
 				alt := []string{edited, texts[key]}

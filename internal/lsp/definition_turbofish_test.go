@@ -1,7 +1,6 @@
 package lsp
 
 import (
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"testing"
 )
@@ -22,7 +21,7 @@ fn main() -> Unit
   it = Item{id: 1}
   y = id<Item>(it)
 end`
-	tokens := lexer.Lex(input)
+	tokens := lexText(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	file := buildFile(nodes)
 

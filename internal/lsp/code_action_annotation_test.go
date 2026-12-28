@@ -45,7 +45,7 @@ end
 // checks.
 func TestAnnotationHelpDiagnostic_ShowsTheAnnotationAndFixesIt(t *testing.T) {
 	s := NewServer()
-	s.docs.Open(annotationURI, annotationSrc)
+	openText(s, annotationURI, annotationSrc)
 	snap := s.docs.Snapshot(annotationURI)
 	if snap == nil || snap.Analysis == nil {
 		t.Fatal("no analysis")
@@ -60,7 +60,7 @@ func TestAnnotationHelpDiagnostic_ShowsTheAnnotationAndFixesIt(t *testing.T) {
 		}
 		t.Fatalf("diagnostics:\n%s\nwant:\n%s", strings.Join(got, "\n---\n"), want)
 	}
-	res, err := s.textDocumentCodeAction(nil, &protocol.CodeActionParams{
+	res, err := ask(s, s.textDocumentCodeAction, &protocol.CodeActionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(annotationURI)},
 		Context: protocol.CodeActionContext{
 			Diagnostics: diags,
@@ -84,7 +84,7 @@ func TestAnnotationHelpDiagnostic_ShowsTheAnnotationAndFixesIt(t *testing.T) {
 	if !strings.Contains(got, "  mine: List<(String, Handler)> = [(\"b\", page)]\n") {
 		t.Fatalf("the fix wrote:\n%s", got)
 	}
-	s.docs.Open(annotationURI, got)
+	openText(s, annotationURI, got)
 	if errs := s.docs.Snapshot(annotationURI).Analysis.TypeErrors; len(errs) != 0 {
 		t.Fatalf("the fixed program has an error: %v", errs[0])
 	}

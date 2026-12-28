@@ -14,7 +14,7 @@ func TestDollarWarning_WarningAndQuickFix(t *testing.T) {
 	s := NewServer()
 	src := "pub fn greet(name: String) -> String\n    \"Hello, $name\" + name\nend\n"
 	want := "pub fn greet(name: String) -> String\n    \"Hello, ${name}\" + name\nend\n"
-	s.docs.Open(parseFixURI, src)
+	openText(s, parseFixURI, src)
 	snap := s.docs.Snapshot(parseFixURI)
 	if snap == nil || snap.Analysis == nil {
 		t.Fatal("no analysis")
@@ -41,7 +41,7 @@ func TestDollarWarning_WarningAndQuickFix(t *testing.T) {
 	if d.Range.Start.Line != 1 || d.Range.Start.Character != 12 || d.Range.End.Character != 17 {
 		t.Errorf("range %+v, want line 1, characters 12 to 17", d.Range)
 	}
-	res, err := s.textDocumentCodeAction(nil, &protocol.CodeActionParams{
+	res, err := ask(s, s.textDocumentCodeAction, &protocol.CodeActionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(parseFixURI)},
 		Context: protocol.CodeActionContext{
 			Diagnostics: diags,
@@ -65,7 +65,7 @@ func TestDollarWarning_WarningAndQuickFix(t *testing.T) {
 	if got != want {
 		t.Fatalf("fixed:\n%s\nwant:\n%s", got, want)
 	}
-	s.docs.Open(parseFixURI, got)
+	openText(s, parseFixURI, got)
 	snap = s.docs.Snapshot(parseFixURI)
 	if errs := snap.TypeErrors(); len(errs) > 0 {
 		t.Errorf("the fixed program does not check: %v", errs)

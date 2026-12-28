@@ -53,14 +53,14 @@ func TestOutlineRequests_ConvertThroughOneLineIndex(t *testing.T) {
 	inlay.Range.End.Line = uint32(strings.Count(src, "\n") + 1)
 	scans := nthLineScans.Load()
 	for range 5 {
-		syms, err := s.textDocumentDocumentSymbol(nil, &protocol.DocumentSymbolParams{TextDocument: doc})
+		syms, err := ask(s, s.textDocumentDocumentSymbol, &protocol.DocumentSymbolParams{TextDocument: doc})
 		if err != nil {
 			t.Fatal(err)
 		}
 		if n := len(syms.([]protocol.DocumentSymbol)); n != 301 {
 			t.Fatalf("%d symbols, want 301", n)
 		}
-		lenses, err := s.textDocumentCodeLens(nil, &protocol.CodeLensParams{TextDocument: doc})
+		lenses, err := ask(s, s.textDocumentCodeLens, &protocol.CodeLensParams{TextDocument: doc})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -68,10 +68,10 @@ func TestOutlineRequests_ConvertThroughOneLineIndex(t *testing.T) {
 		if len(lenses) != 600 {
 			t.Fatalf("%d lenses, want 600", len(lenses))
 		}
-		if _, err := s.textDocumentDocumentLink(nil, &protocol.DocumentLinkParams{TextDocument: doc}); err != nil {
+		if _, err := ask(s, s.textDocumentDocumentLink, &protocol.DocumentLinkParams{TextDocument: doc}); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := s.textDocumentInlayHint(nil, inlay); err != nil {
+		if _, err := ask(s, s.textDocumentInlayHint, inlay); err != nil {
 			t.Fatal(err)
 		}
 	}

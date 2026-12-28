@@ -35,7 +35,7 @@ func TestRedundantSpreadFix_WritesTheBareSpread(t *testing.T) {
 			if got != want {
 				t.Fatalf("got\n%s\nwant\n%s", got, want)
 			}
-			s.docs.Open(releaseURI, got)
+			openText(s, releaseURI, got)
 			if errs := s.docs.Snapshot(releaseURI).Analysis.TypeErrors; len(errs) > 0 {
 				t.Fatalf("the fixed program has errors: %v", errs)
 			}

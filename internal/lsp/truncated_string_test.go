@@ -31,7 +31,7 @@ func TestTruncatedStringIsADiagnostic(t *testing.T) {
 				}
 				return false
 			})
-			edits, err := s.textDocumentFormatting(nil, &protocol.DocumentFormattingParams{
+			edits, err := ask(s, s.textDocumentFormatting, &protocol.DocumentFormattingParams{
 				TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 			})
 			if err != nil || len(edits) != 0 {

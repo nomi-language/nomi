@@ -3,7 +3,6 @@ package lsp
 import (
 	"encoding/json"
 	"github.com/nomi-language/nomi/internal/analysis"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"path/filepath"
 	"slices"
@@ -15,7 +14,7 @@ import (
 
 func TestSemanticTokens_BasicFunction(t *testing.T) {
 	src := "fn double(n: Int) -> Int\n    n + n\nend"
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	fa := buildFile(nodes)
 
@@ -93,7 +92,7 @@ fn ready_label() -> String
   "[ready]"
 end
 `
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	fa := buildFile(nodes)
 	if sym := fa.References[analysis.Pos{Line: 10, Col: 12}]; sym == nil || sym.Name != "ready_label" {
@@ -186,7 +185,7 @@ end
 `
 	s := NewServer()
 	uri := pathToURI(filepath.Join(t.TempDir(), "main.nomi"))
-	doc := s.docs.Open(uri, src)
+	doc := openText(s, uri, src)
 	if doc.Analysis == nil || len(doc.Analysis.TypeErrors) > 0 {
 		t.Fatalf("the source does not check: %v", doc.Analysis.TypeErrors)
 	}
@@ -243,7 +242,7 @@ end
 fn move(p: Point) -> Point
     p
 end`
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	fa := buildFile(nodes)
 
@@ -318,7 +317,7 @@ func TestStructDestructure_PunningHasNoFieldCollision(t *testing.T) {
   {x:, y:} = point
 end
 `
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	fa := buildFile(nodes)
 

@@ -174,7 +174,7 @@ func TestManifestCompletion(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			items := s.manifestCompletion(uri, c.text, c.pos)
+			items := completeManifest(s, uri, c.text, c.pos)
 			var labels []string
 			found := false
 			for _, it := range items {
@@ -200,11 +200,11 @@ func TestManifestCompletion(t *testing.T) {
 	}
 	for _, pos := range []protocol.Position{at(text, 2, `"app`), at(text, 4, "[effec"), {Line: 10, Character: 0}, at(text, 11, `"textkit", `),
 		at(text, 14, "{ "), at(text, 15, `"../textkit"`)} {
-		if items := s.manifestCompletion(uri, text, pos); len(items) != 0 {
+		if items := completeManifest(s, uri, text, pos); len(items) != 0 {
 			t.Errorf("at %+v completion offers %d items; want none", pos, len(items))
 		}
 	}
-	if items := s.manifestCompletion(uri, typing, at(typing, 16, `"../other", e`)); len(items) != 0 {
+	if items := completeManifest(s, uri, typing, at(typing, 16, `"../other", e`)); len(items) != 0 {
 		t.Errorf("an entry no program loads files through is offered %d items; want none", len(items))
 	}
 }
@@ -442,7 +442,7 @@ func TestManifestDocument_MissingEntryFix(t *testing.T) {
 	// Completing the key in the entry writes what the fix wrote.
 	typing := strings.Replace(manifest, `{ dir = "../pricing" }`, `{ dir = "../pricing", eff }`, 1)
 	var offered []string
-	for _, it := range s.manifestCompletion(manifestURI, typing, manifestAt(t, typing, 14, ` }`)) {
+	for _, it := range completeManifest(s, manifestURI, typing, manifestAt(t, typing, 14, ` }`)) {
 		offered = append(offered, it.TextEdit.(protocol.TextEdit).NewText)
 	}
 	if !slices.Equal(offered, []string{written}) {

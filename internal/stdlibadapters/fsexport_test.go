@@ -29,8 +29,10 @@ const (
 // TestFsExport writes scripts of operations on a file system with what each
 // answered, for the Rust engine's to answer the same
 // (rust/nomi-host/tests/cases.rs). It runs only when NOMI_FS_EXPORT names the
-// file to write, an absolute path. Half of the scripts run on the disk, each
-// in a directory of its own, and half on a sandbox.
+// file to write, an absolute path. A third of the scripts run on the disk,
+// each in a directory of its own, a third on a sandbox, and a third on a
+// directory of the disk that `fs.within` confines them to, with paths and
+// links that lead out of it.
 //
 // A script starts with a line that says which: {"script":"disk"}. Its other
 // lines are those of TestHostExport, a call of a host function and its
@@ -70,8 +72,8 @@ func TestFsExport(t *testing.T) {
 	}
 
 	counts, kinds := map[string]int{}, map[string]int{}
-	for n := range 2 * fsScripts {
-		s := &fsScript{hostExport: x, disk: n < fsScripts, counts: counts, kinds: kinds}
+	for n := range 3 * fsScripts {
+		s := &fsScript{hostExport: x, disk: n/fsScripts != 1, confined: n/fsScripts == 2, counts: counts, kinds: kinds}
 		s.run(filepath.Join(base, fmt.Sprint(n)), n%fsScripts)
 	}
 	if err := out.Flush(); err != nil {
@@ -101,10 +103,14 @@ var fsLeftOut = map[string]string{
 // answered.
 type fsScript struct {
 	*hostExport
-	disk   bool
-	root   string
-	kept   []any
-	counts map[string]int
+	disk bool
+	// confined is whether the operations act through files, which is what is
+	// under the directory site of root. Otherwise files is the first kept.
+	confined bool
+	files    fsKept
+	root     string
+	kept     []any
+	counts   map[string]int
 	// kinds is how often each kind of io.Error was answered.
 	kinds map[string]int
 }
@@ -118,6 +124,9 @@ type fsKept int
 var fsNames = []string{"a", "a", "b", "b.txt", "d", "d", "d", "e", "l", "l", "é", "missing"}
 
 func (s *fsScript) path() any {
+	if s.confined && s.rnd.Intn(3) != 0 {
+		return s.confinedPath()
+	}
 	if s.rnd.Intn(3) == 0 {
 		return []any{"a", "b", "d/a", "d/b", "d"}[s.rnd.Intn(5)]
 	}
@@ -166,8 +175,36 @@ func (s *fsScript) path() any {
 	return p
 }
 
+// confinedPath is a path from the directory site, which may lead out of it.
+// None reaches past the script's own directory, were it to be followed.
+func (s *fsScript) confinedPath() string {
+	names := []string{"up", "file", "home", "in", "d", "d", "a", "l", "missing"}
+	var parts []string
+	for range 1 + s.rnd.Intn(3) {
+		parts = append(parts, names[s.rnd.Intn(len(names))])
+	}
+	if s.rnd.Intn(3) == 0 {
+		parts = slices.Insert(parts, s.rnd.Intn(len(parts)+1), "..")
+	}
+	p := strings.Join(parts, "/")
+	switch s.rnd.Intn(8) {
+	case 0:
+		p += "/"
+	case 1:
+		p = s.root + "/site/" + p
+	case 2:
+		p = s.root + "/" + []string{"secret", "site", "sites", "out/secret", "site/../secret"}[s.rnd.Intn(5)]
+	case 3:
+		p = []string{"..", "../secret", "../site/a", "./../out", "d/../../secret"}[s.rnd.Intn(5)]
+	}
+	return p
+}
+
 // target is what a link leads to.
 func (s *fsScript) target() any {
+	if s.confined && s.rnd.Intn(2) == 0 {
+		return []any{"..", "../secret", "../out", "d/../../out", "up", "file", "in", "d/", "a/", ".", "back", s.root + "/site/a", s.root + "/secret"}[s.rnd.Intn(13)]
+	}
 	if s.rnd.Intn(5) == 0 {
 		return s.root + "/d"
 	}
@@ -182,11 +219,12 @@ func (s *fsScript) data() any {
 	return blobs[s.rnd.Intn(len(blobs))]
 }
 
-// fsSome is one of the last values kept of T's type, or false.
+// fsSome is one of the last values kept of T's type, or false. The whole disk
+// is none of them for a script that is confined.
 func fsSome[T any](s *fsScript) (any, bool) {
 	var slots []any
 	for n, v := range s.kept {
-		if _, ok := v.(T); ok {
+		if _, ok := v.(T); ok && fsKept(n) >= s.files {
 			slots = append(slots, fsKept(n))
 		}
 	}
@@ -362,8 +400,18 @@ func (s *fsScript) run(dir string, number int) {
 			s.call("fs/host.sandbox_fail", files, name, op, s.pick(fsErrors()), int64(s.rnd.Intn(3)))
 		}
 	}
+	if s.confined {
+		s.confine(files)
+	}
 	for range fsScriptSize/2 + s.rnd.Intn(fsScriptSize) {
-		var on any = files
+		if s.confined && s.rnd.Intn(10) == 0 {
+			// Something outside of the confined program puts a link in the
+			// place of a name.
+			name := []string{"site/d", "site/l", "site/a"}[s.rnd.Intn(3)]
+			s.call("fs/host.remove_all", files, name)
+			s.call("fs/host.create_symlink", files, name, []any{"../out", "../secret", "in", "back"}[s.rnd.Intn(4)])
+		}
+		var on any = s.files
 		if some, ok := fsSome[rt.FileSystem](s); ok && s.rnd.Intn(4) == 0 {
 			on = some
 		}
@@ -373,11 +421,31 @@ func (s *fsScript) run(dir string, number int) {
 		s.call("fs/host.sandbox_open", files)
 		s.call("fs/host.sandbox_log", files)
 	}
-	s.temps(files)
+	s.temps(s.files)
+	s.locks(s.files)
 	if number == 0 {
-		s.faults(files)
+		s.faults(s.files)
 	}
 	s.end(files)
+}
+
+// confine makes the directory site, with links that lead out of it and links
+// that do not, and has the script act on what is under it.
+func (s *fsScript) confine(whole any) {
+	s.call("fs/host.create_dir", whole, "site/d", true)
+	s.call("fs/host.create_dir", whole, "site/back", true)
+	s.call("fs/host.create_dir", whole, "out", false)
+	for _, name := range []string{"secret", "out/secret", "site/a", "site/d/a"} {
+		s.call("fs/host.write", whole, name, rt.Bytes(name), int64(0))
+	}
+	links := [][2]string{{"up", ".."}, {"file", "../secret"}, {"home", s.root + "/site/a"}, {"in", "d/../a"}, {"d/l", "../l"}}
+	for _, link := range links {
+		s.call("fs/host.create_symlink", whole, "site/"+link[0], link[1])
+	}
+	s.call("fs/host.within", whole, "site")
+	s.files = fsKept(len(s.kept) - 1)
+	s.call("fs/host.current_dir", s.files)
+	s.call("fs/host.owner_name", s.files, int64(0), false)
 }
 
 // step is one operation, or a few that belong together.
@@ -461,10 +529,10 @@ func (s *fsScript) step(files any) {
 	case 31, 35:
 		s.call("fs/host.open_file", files, s.path(), int64(s.rnd.Intn(3)))
 	case 32:
-		if s.disk {
+		if s.disk && !s.confined {
 			break
 		}
-		if some, ok := fsSome[rt.FileSystem](s); ok && some != fsKept(0) && s.rnd.Intn(2) == 0 {
+		if some, ok := fsSome[rt.FileSystem](s); ok && some != s.files && s.rnd.Intn(2) == 0 {
 			s.call("fs/host.release", some)
 		} else {
 			s.call("fs/host.within", files, s.path())
@@ -543,27 +611,62 @@ func (s *fsScript) onHandle(most, place func() any) {
 		case 11:
 			s.call("io.File.close", f)
 		default:
-			if !s.disk {
-				s.call("fs/host.lock", f, int64(s.rnd.Intn(3)), place(), place(), hDur(int64(s.rnd.Intn(2)*1_000_000)))
-			}
+			s.lock(f, place)
 		}
 	}
 }
 
+// lock makes a handle's lock on some bytes another, or none, and may wait for
+// it.
+func (s *fsScript) lock(f any, place func() any) {
+	s.call("fs/host.lock", f, int64(s.rnd.Intn(3)), place(), place(), hDur(int64(s.rnd.Intn(2)*1_000_000)))
+}
+
+// locks is locks on one file by several handles, which are closed one by one.
+func (s *fsScript) locks(files any) {
+	s.call("fs/host.write", files, "locks", rt.Bytes("some bytes"), int64(0))
+	var handles []any
+	for _, access := range []int64{1, 1, 1, 0} {
+		opened := fsKept(len(s.kept))
+		s.call("fs/host.open_file", files, "locks", access)
+		if len(s.kept) > int(opened) {
+			handles = append(handles, opened)
+		}
+	}
+	place := func() any { return []any{int64(0), int64(1), int64(2), int64(5), int64(1 << 40)}[s.rnd.Intn(5)] }
+	for len(handles) > 0 {
+		for range 5 * len(handles) {
+			s.lock(s.pick(handles), place)
+		}
+		last := len(handles) - 1
+		s.call("io.File.close", handles[last])
+		handles = handles[:last]
+	}
+	s.call("fs/host.remove", files, "locks")
+}
+
 // temps makes the files with names of their own, uses them and removes them.
 func (s *fsScript) temps(files any) {
+	if s.disk {
+		// In a directory that takes no file the error has the name made up.
+		dir := s.root
+		if s.confined {
+			dir += "/site"
+		}
+		s.call("fs/host.set_mode", fsKept(0), dir, int64(0o755))
+	}
 	for _, directory := range []bool{true, false} {
+		made := fsKept(len(s.kept))
 		s.call("fs/host.make_temp", files, directory)
-		made := fsKept(len(s.kept) - 1)
-		if _, ok := s.kept[made].(string); !ok {
+		if len(s.kept) == int(made) {
 			continue
 		}
 		s.call("fs/host.metadata", files, made)
 		s.call("fs/host.remove_all", files, made)
 	}
+	made := fsKept(len(s.kept))
 	s.call("fs/host.make_temp_dir", files)
-	made := fsKept(len(s.kept) - 1)
-	if _, ok := s.kept[made].(string); ok {
+	if len(s.kept) > int(made) {
 		s.call("fs/host.list", files, made)
 		s.call("fs/host.metadata", files, made)
 		s.call("fs/host.remove", files, made)
