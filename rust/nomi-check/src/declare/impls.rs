@@ -8,9 +8,9 @@ use crate::diagnostic::Problem;
 use crate::infer::{Infer, Mode};
 use crate::known::Item;
 use crate::print::spelled;
-use crate::program::{DeclKind, Function, Impl, ImplHead, ImplOrigin, Meaning, Means, Shape};
+use crate::program::{DeclKind, Function, Impl, ImplHead, ImplOrigin, Meaning, Means};
 use crate::scope::head_name;
-use crate::types::{FuncType, TypeKind};
+use crate::types::FuncType;
 
 use super::annotation::{Bare, Env};
 use super::Declaring;
@@ -344,7 +344,7 @@ impl<'a> Declaring<'a> {
         let params = self.own_params(decl).to_vec();
         let args = self.program.types.params_of(&params);
         let receiver = self.program.types.named(decl, &args);
-        let Some(base) = self.made_of(decl, receiver) else {
+        let Some(base) = self.program.made_of(receiver) else {
             return;
         };
         let own = of.origin == ImplOrigin::OwnOptionFrom;
@@ -376,20 +376,6 @@ impl<'a> Declaring<'a> {
             }
         }
         self.set_head(id, head);
-    }
-
-    /// What a value of a type with a rule is made of: a subtype's base, what
-    /// a `type` is over, or a struct's fields.
-    pub(crate) fn made_of(&mut self, decl: DeclId, ty: TypeId) -> Option<TypeId> {
-        match self.program.type_decl(decl).map(|x| x.shape.clone())? {
-            Shape::Subtype { .. } => Some(self.program.subtype_base(ty)),
-            Shape::Distinct { inner, .. } => inner.map(|x| self.program.subtype_base(x)),
-            Shape::Struct { fields, .. } => {
-                let fields = fields.iter().map(|x| (x.name, x.ty)).collect();
-                Some(self.program.types.intern(TypeKind::Record(fields)))
-            }
-            _ => None,
-        }
     }
 
     /// Works out the interface's arguments for each impl that does not write

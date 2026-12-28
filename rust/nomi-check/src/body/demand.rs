@@ -621,7 +621,7 @@ impl<'a> Checker<'_, 'a> {
             }
             let open = self.program().types.params_of(&params);
             let whole = self.program().types.named(decl, &open);
-            let Some(over) = self.declared.made_of(decl, whole) else {
+            let Some(over) = self.program().made_of(whole) else {
                 continue;
             };
             let tries = tries.into_iter().map(|args| {

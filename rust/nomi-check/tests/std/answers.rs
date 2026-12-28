@@ -55,6 +55,29 @@ fn fields<T>(_t: T) -> Unit where T: ParseFields
     Unit
 end
 
+type Even<T> List<T>
+    when fn xs -> Int.remainder(List.length(xs), 2) == 0
+end
+
+subtype Small Int
+    when fn n -> n < 10
+end
+
+subtype Digit Small
+    when fn n -> n >= 0
+end
+
+struct Span
+    from: Int
+    to: Int
+    when fn x -> x.from <= x.to
+end
+
+fn ruled(a: Even<String>, b: Digit, c: Span, d: Int) -> Unit
+    _ = (a, b, c, d)
+    Unit
+end
+
 fn types(
     a: Box<Bool>,
     b: Box<Int>,
@@ -89,12 +112,17 @@ impl Case {
             program,
             types: Vec::new(),
         };
-        let Meaning::Function(of) = case.program.meaning(case.find("types")) else {
-            panic!("`types` is no function");
-        };
-        let of = case.program.types.as_func(of.ty).expect("its type");
-        case.types = of.params.to_vec();
+        case.types = case.params("types");
         case
+    }
+
+    /// The types of the parameters of the function `name`.
+    fn params(&self, name: &str) -> Vec<TypeId> {
+        let Meaning::Function(of) = self.program.meaning(self.find(name)) else {
+            panic!("`{name}` is no function");
+        };
+        let of = self.program.types.as_func(of.ty).expect("its type");
+        of.params.to_vec()
     }
 
     /// The one declaration of the program's own with this name.
@@ -201,6 +229,22 @@ fn the_arguments_of_an_interface_name_its_impls() {
     found.dedup();
     assert_eq!(
         found,
-        [("Comparable", false), ("Display", false), ("Turns", true)]
+        [
+            ("Comparable", false),
+            ("Display", false),
+            ("OptionFrom", true),
+            ("Turns", true)
+        ]
     );
+}
+
+#[test]
+fn a_rule_reads_what_its_type_is_made_of() {
+    let mut case = Case::new();
+    let mut found = Vec::new();
+    for ty in case.params("ruled") {
+        let over = case.program.made_of(ty);
+        found.push(over.map_or("-".to_string(), |x| case.program.display(x)));
+    }
+    assert_eq!(found, ["List<String>", "Int", "{from: Int, to: Int}", "-"]);
 }

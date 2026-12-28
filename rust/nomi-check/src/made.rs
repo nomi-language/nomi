@@ -168,9 +168,7 @@ pub(crate) fn run(declared: &mut Declaring<'_>) {
             }
             ImplOrigin::OwnOptionFrom | ImplOrigin::OptionFrom => {
                 let receiver = declared.program.head(id).map(|x| x.receiver);
-                let base = receiver
-                    .zip(of.receiver)
-                    .and_then(|(receiver, decl)| declared.made_of(decl, receiver));
+                let base = receiver.and_then(|x| declared.program.made_of(x));
                 let (Some(receiver), Some(base)) = (receiver, base) else {
                     continue;
                 };

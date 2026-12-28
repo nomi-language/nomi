@@ -407,7 +407,9 @@ impl Types for Rows {
 pub struct Ruled {
     pub ty: TypeId,
     /// The types whose rules they are, each after those it is over. A literal
-    /// of a form that is a type with rules, `'a'`, has kept that type's.
+    /// of a form that is a type with rules, `'a'`, has kept that type's. What
+    /// a rule reads the constant as is
+    /// [`Program::made_of`](crate::program::Program::made_of) its type.
     pub of: Vec<TypeId>,
 }
 

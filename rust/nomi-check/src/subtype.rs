@@ -114,6 +114,26 @@ impl Program {
         }
     }
 
+    /// What a value of `ty`, a type with a rule, is made of, which is what its
+    /// `option_from` takes and its rules read: a subtype's base, what a
+    /// `type` is over, or a struct's fields. None for any other type.
+    pub fn made_of(&mut self, ty: TypeId) -> Option<TypeId> {
+        let (decl, args) = self.types.as_named(ty)?;
+        let args = args.to_vec();
+        let of = self.type_decl(decl)?;
+        let params = of.params.clone();
+        let over = match of.shape.clone() {
+            Shape::Subtype { .. } => return Some(self.subtype_base(ty)),
+            Shape::Distinct { inner, .. } => inner.map(|x| self.subtype_base(x))?,
+            Shape::Struct { fields, .. } => {
+                let fields = fields.iter().map(|x| (x.name, x.ty)).collect();
+                self.types.intern(TypeKind::Record(fields))
+            }
+            _ => return None,
+        };
+        Some(self.types.substitute(over, &params, &args))
+    }
+
     /// Every type a subtype's values also are: its parents, theirs, and so
     /// on.
     pub fn ancestors(&mut self, ty: TypeId) -> Vec<TypeId> {
