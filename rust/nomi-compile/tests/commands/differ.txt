@@ -6,10 +6,11 @@ repository: test tests/01-foundations/if_else :: no std::compiler, which 4 tests
 repository: test tests/02-testing :: no std::compiler, which 4 tests call
 repository: test tests/16-concurrency :: no std::compiler, which 4 tests call
 
-# The lists of effects in nomi.toml are not read. Go works out what a program
-# reaches from its lowered form, in a walk of its own.
-run dist/effects :: the lists of effects are not read, so the program runs
-check dist/effects :: the lists of effects are not read, so the program passes
+# The lists of effects in nomi.toml are not read. Go holds a program to them
+# with a walk over its lowered form, whose port is a crate of its own,
+# nomi-effects, that the command is to call.
+run dist/effects :: nothing holds a program to its lists of effects before nomi-effects does, so it runs
+check dist/effects :: nothing holds a program to its lists of effects before nomi-effects does, so it passes
 
 # Go runs what each typed literal, subtype and checked literal stands for when
 # it loads a program. An image holds those functions, and no engine runs them.
