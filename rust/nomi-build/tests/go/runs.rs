@@ -174,7 +174,8 @@ fn remake(
                 let made = program::image(&world).map_err(|Gap(why)| why)?;
                 if !only.is_empty() {
                     let text = nomi_build::text::image(&made.image);
-                    std::fs::write(to.join(format!("{file}.txt")), text).map_err(|e| e.to_string())?;
+                    std::fs::write(to.join(format!("{file}.txt")), text)
+                        .map_err(|e| e.to_string())?;
                 }
                 Ok::<_, String>((written(export, &made, &own)?, made.gaps))
             })?,
@@ -259,9 +260,14 @@ fn first_difference(want: &[u8], got: &[u8]) -> String {
         if at != Some(want) {
             let more: Vec<&str> = got.take(12).collect();
             let at = format!("line {}: got {at:?}, want {want:?}", i + 1);
-            return format!("{at}
-{}", more.join("
-"));
+            return format!(
+                "{at}
+{}",
+                more.join(
+                    "
+"
+                )
+            );
         }
     }
     format!("more than was wanted: {:?}", got.next())

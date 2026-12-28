@@ -206,7 +206,10 @@ impl Builder<'_> {
 
     fn is_marker(&self, ty: Ty) -> bool {
         match &*self.tables.kind(ty) {
-            Type::Named(decl, _) => matches!(self.tables.decl(*decl).shape, Shape::Wrapper { inner: None, .. }),
+            Type::Named(decl, _) => matches!(
+                self.tables.decl(*decl).shape,
+                Shape::Wrapper { inner: None, .. }
+            ),
             _ => false,
         }
     }

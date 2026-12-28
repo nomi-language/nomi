@@ -206,7 +206,9 @@ impl Builder<'_> {
             return None;
         };
         match self.tables.decl(*decl).shape {
-            Shape::Wrapper { inner: Some(inner), .. } => Some((*decl, self.part(ty, inner))),
+            Shape::Wrapper {
+                inner: Some(inner), ..
+            } => Some((*decl, self.part(ty, inner))),
             _ => None,
         }
     }
@@ -1129,7 +1131,9 @@ impl Builder<'_> {
                 return acc.map_or_else(|| gap("an empty tuple"), Ok);
             }
             Type::Named(decl, _) => match &self.tables.decl(*decl).shape {
-                Shape::Wrapper { inner: None, .. } => return Ok(self.bool_const(at, op == body::CompareOp::Eq)),
+                Shape::Wrapper { inner: None, .. } => {
+                    return Ok(self.bool_const(at, op == body::CompareOp::Eq))
+                }
                 Shape::Wrapper { inner: Some(_), .. } => {
                     let Some((_, inner)) = self.inner_type(lhs.ty) else {
                         return gap("a type that wraps none");

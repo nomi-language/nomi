@@ -1,0 +1,1320 @@
+corpus/01-foundations/comment_positions_test.nomi report
+corpus/01-foundations/destructure_rebind_test.nomi report
+corpus/01-foundations/interpolation_escapes_test.nomi report
+corpus/01-foundations/literals_test.nomi report
+corpus/01-foundations/raw_strings_test.nomi report
+corpus/01-foundations/shadowing_test.nomi report
+corpus/01-foundations/standard_streams/streams.nomi
+corpus/01-foundations/triple_quoted_strings_test.nomi report
+corpus/01-foundations/writer_fn_test.nomi report
+corpus/02-testing/assert_refute_test.nomi report
+corpus/02-testing/assertable_test.nomi report
+corpus/02-testing/assertion_pattern_destructuring_test.nomi report
+corpus/02-testing/assertion_pipe_test.nomi report
+corpus/02-testing/assertion_rendering_test.nomi report
+corpus/02-testing/assertion_unwrap_test.nomi report
+corpus/02-testing/attached_tests_test.nomi report
+corpus/02-testing/fs_sandbox_test.nomi report
+corpus/02-testing/group_subtests_test.nomi report
+corpus/02-testing/io_capture_test.nomi report
+corpus/02-testing/process_fake_test.nomi report
+corpus/02-testing/setup_semantics_test.nomi report
+corpus/02-testing/setup_try_test.nomi report
+corpus/02-testing/subtests_test.nomi report
+corpus/03-tooling-and-diagnostics/formatting_test.nomi report
+corpus/04-scalars-and-text/bits_test.nomi report
+corpus/04-scalars-and-text/code_points_test.nomi report
+corpus/04-scalars-and-text/codepoint_literals_test.nomi report
+corpus/04-scalars-and-text/encodings_test.nomi report
+corpus/04-scalars-and-text/floats_test.nomi report
+corpus/04-scalars-and-text/interpolate_composite_test.nomi report
+corpus/04-scalars-and-text/interpolate_display_value_test.nomi report
+corpus/04-scalars-and-text/ints_test.nomi report
+corpus/04-scalars-and-text/path_test.nomi report
+corpus/04-scalars-and-text/random_test.nomi report
+corpus/04-scalars-and-text/ranges_test.nomi report
+corpus/04-scalars-and-text/strings_test.nomi report
+corpus/04-scalars-and-text/words_and_lines_test.nomi report
+corpus/05-calendar-and-time/dates_test.nomi report
+corpus/05-calendar-and-time/datetime_test.nomi report
+corpus/05-calendar-and-time/datetime_zone_changes_test.nomi report
+corpus/05-calendar-and-time/dst_fall_back_test.nomi report
+corpus/05-calendar-and-time/dst_spring_forward_test.nomi report
+corpus/05-calendar-and-time/durations_test.nomi report
+corpus/05-calendar-and-time/instant_test.nomi report
+corpus/05-calendar-and-time/naive_datetime_test.nomi report
+corpus/05-calendar-and-time/offset_datetime_test.nomi report
+corpus/05-calendar-and-time/times_test.nomi report
+corpus/06-collections/any_value_in_a_container_test.nomi report
+corpus/06-collections/contains_test.nomi report
+corpus/06-collections/lists_test.nomi report
+corpus/06-collections/maps_test.nomi report
+corpus/06-collections/named_literals_test.nomi report
+corpus/06-collections/nonempty_collections_test.nomi report
+corpus/06-collections/sets_test.nomi report
+corpus/06-collections/tuples_test.nomi report
+corpus/06-collections/vectors_test.nomi report
+corpus/07-structs-and-enums/distinct_equatable_impl/distinct_equatable_impl_test.nomi report
+corpus/07-structs-and-enums/embeds_positional_match_test.nomi report
+corpus/07-structs-and-enums/enum_equatable_impl/enum_equatable_impl_test.nomi report
+corpus/07-structs-and-enums/enums_test.nomi report
+corpus/07-structs-and-enums/recursive_structs_test.nomi report
+corpus/07-structs-and-enums/struct_call_form_record_test.nomi report
+corpus/07-structs-and-enums/vector_trees_test.nomi report
+corpus/08-pattern-matching/as_patterns_test.nomi report
+corpus/08-pattern-matching/binding_else_test.nomi report
+corpus/08-pattern-matching/case_over_any_value_test.nomi report
+corpus/08-pattern-matching/case_patterns_test.nomi report
+corpus/08-pattern-matching/compound_patterns_test.nomi report
+corpus/08-pattern-matching/distinct_sub_patterns_test.nomi report
+corpus/08-pattern-matching/map_binding_else_test.nomi report
+corpus/08-pattern-matching/map_patterns_test.nomi report
+corpus/08-pattern-matching/marker_patterns_test.nomi report
+corpus/08-pattern-matching/option_from/option_from_test.nomi report
+corpus/08-pattern-matching/option_result_test.nomi report
+corpus/08-pattern-matching/or_patterns_test.nomi report
+corpus/08-pattern-matching/qualified_distinct_patterns/qualified_distinct_patterns_test.nomi report
+corpus/08-pattern-matching/try_error_conversion_test.nomi report
+corpus/08-pattern-matching/try_test.nomi report
+corpus/08-pattern-matching/variant_literal_attach_test.nomi report
+corpus/08-pattern-matching/vector_set_patterns_test.nomi report
+corpus/09-functions-and-control-flow/closures_and_lambdas_test.nomi report
+corpus/09-functions-and-control-flow/field_access_and_predicates_test.nomi report
+corpus/09-functions-and-control-flow/nested_fn_try_test.nomi report
+corpus/09-functions-and-control-flow/tail_calls_test.nomi report
+corpus/09-functions-and-control-flow/type_only_parameters_test.nomi report
+corpus/10-generics-and-type-wrappers/args_first_inference_test.nomi report
+corpus/10-generics-and-type-wrappers/bound_type_params_test.nomi report
+corpus/10-generics-and-type-wrappers/bounds_test.nomi report
+corpus/10-generics-and-type-wrappers/covariant_conversion_test.nomi report
+corpus/10-generics-and-type-wrappers/embedded_variants_test.nomi report
+corpus/10-generics-and-type-wrappers/expansive_impl_member_test.nomi report
+corpus/10-generics-and-type-wrappers/generic_distinct_test.nomi report
+corpus/10-generics-and-type-wrappers/generic_inherent_impl_test.nomi report
+corpus/10-generics-and-type-wrappers/generic_subtypes_test.nomi report
+corpus/10-generics-and-type-wrappers/generics_test.nomi report
+corpus/10-generics-and-type-wrappers/lambda_struct_result_test.nomi report
+corpus/10-generics-and-type-wrappers/opaque_types/opaque_types_test.nomi report
+corpus/10-generics-and-type-wrappers/subtype_joins_test.nomi report
+corpus/10-generics-and-type-wrappers/subtype_modules/subtype_modules_test.nomi report
+corpus/10-generics-and-type-wrappers/turbofish_test.nomi report
+corpus/10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi report
+corpus/11-interfaces-and-impls/comparable_defaults_test.nomi report
+corpus/11-interfaces-and-impls/container_impls/container_impls_test.nomi report
+corpus/11-interfaces-and-impls/cross_file_impls/cross_file_impls_test.nomi report
+corpus/11-interfaces-and-impls/defaults_through_the_type/defaults_through_the_type_test.nomi report
+corpus/11-interfaces-and-impls/dispatched_generic_cross_file/dispatched_generic_cross_file_test.nomi report
+corpus/11-interfaces-and-impls/dispatched_generic_functions_test.nomi report
+corpus/11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi report
+corpus/11-interfaces-and-impls/interface_field_update_test.nomi report
+corpus/11-interfaces-and-impls/interface_results_in_tuples_test.nomi report
+corpus/11-interfaces-and-impls/module_qualified_impl_dispatch/module_qualified_impl_dispatch_test.nomi report
+corpus/11-interfaces-and-impls/same_named_stdlib_type/same_named_stdlib_type_test.nomi report
+corpus/11-interfaces-and-impls/stdlib_error_display/stdlib_error_display_test.nomi report
+corpus/11-interfaces-and-impls/type_argument_inference/type_argument_inference_test.nomi report
+corpus/12-derives-and-standard-interfaces/collections_test.nomi report
+corpus/12-derives-and-standard-interfaces/cross_file_debug/cross_file_debug_test.nomi report
+corpus/12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi report
+corpus/12-derives-and-standard-interfaces/derives_test.nomi report
+corpus/12-derives-and-standard-interfaces/display_debug_test.nomi report
+corpus/12-derives-and-standard-interfaces/equality_bounds_test.nomi report
+corpus/12-derives-and-standard-interfaces/generic_debug/main.nomi
+corpus/12-derives-and-standard-interfaces/host_values_as_display_test.nomi report
+corpus/12-derives-and-standard-interfaces/option_result_equatable_test.nomi report
+corpus/12-derives-and-standard-interfaces/set_debug_test.nomi report
+corpus/12-derives-and-standard-interfaces/subtype_fields_test.nomi report
+corpus/12-derives-and-standard-interfaces/unit_hashable_test.nomi report
+corpus/12-derives-and-standard-interfaces/value_equality_test.nomi report
+corpus/12-derives-and-standard-interfaces/variants/variants_test.nomi report
+corpus/13-iterators-and-pipes/collect_results_test.nomi report
+corpus/13-iterators-and-pipes/constrained_sort/constrained_sort_test.nomi report
+corpus/13-iterators-and-pipes/control_flow_test.nomi report
+corpus/13-iterators-and-pipes/infinite_test.nomi report
+corpus/13-iterators-and-pipes/iter_test.nomi report
+corpus/13-iterators-and-pipes/iterator_inference_test.nomi report
+corpus/13-iterators-and-pipes/iters_in_lists_test.nomi report
+corpus/13-iterators-and-pipes/loop_control_test.nomi report
+corpus/13-iterators-and-pipes/mean_test.nomi report
+corpus/13-iterators-and-pipes/min_max_test.nomi report
+corpus/13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi report
+corpus/13-iterators-and-pipes/pipe_lambda_test.nomi report
+corpus/13-iterators-and-pipes/reader_iter_test.nomi report
+corpus/13-iterators-and-pipes/scan_map_reduce_test.nomi report
+corpus/13-iterators-and-pipes/sort_keys_test.nomi report
+corpus/13-iterators-and-pipes/take_drop_test.nomi report
+corpus/13-iterators-and-pipes/tuples_of_display_test.nomi report
+corpus/14-modules-and-packaging/block_import_alias_test.nomi report
+corpus/14-modules-and-packaging/block_import_alias_types/block_import_alias_types_test.nomi report
+corpus/14-modules-and-packaging/block_imports_test.nomi report
+corpus/14-modules-and-packaging/cross_file_enum_cycle/cross_file_enum_cycle_test.nomi report
+corpus/14-modules-and-packaging/cross_file_modules/cross_file_modules_test.nomi report
+corpus/14-modules-and-packaging/derives_for_tests/todos_test.nomi report
+corpus/14-modules-and-packaging/directory_imports/directory_imports_test.nomi report
+corpus/14-modules-and-packaging/dotted_type_names/dotted_type_names_test.nomi report
+corpus/14-modules-and-packaging/embedded_files/embedded_files_test.nomi report
+corpus/14-modules-and-packaging/explicit_item_imports/explicit_item_imports_test.nomi report
+corpus/14-modules-and-packaging/file_import_display/main.nomi
+corpus/14-modules-and-packaging/imported_typealias/imported_typealias_test.nomi report
+corpus/14-modules-and-packaging/imports_and_modules_test.nomi report
+corpus/14-modules-and-packaging/module_qualified_literals/module_qualified_literals_test.nomi report
+corpus/14-modules-and-packaging/private_tested_in_its_file/shapes.nomi report
+corpus/14-modules-and-packaging/re_export_facade/re_export_facade_test.nomi report
+corpus/14-modules-and-packaging/reexport_order/reexport_order_test.nomi report
+corpus/14-modules-and-packaging/same_named_types/same_named_types_test.nomi report
+corpus/15-app-and-defer/app_field_permission/main.nomi
+corpus/15-app-and-defer/boot_called_in_test/background.nomi
+corpus/15-app-and-defer/boot_called_in_test/scope_test.nomi report
+corpus/15-app-and-defer/boot_called_in_test/server.nomi
+corpus/15-app-and-defer/config_pattern/config_pattern_test.nomi report
+corpus/15-app-and-defer/effects/main.nomi
+corpus/15-app-and-defer/exit_status/exit_test.nomi report
+corpus/15-app-and-defer/file_store_pattern_test.nomi report
+corpus/15-app-and-defer/import_vs_app/import_app.nomi
+corpus/15-app-and-defer/import_vs_app/import_vs_app_test.nomi report
+corpus/15-app-and-defer/logging/logging_test.nomi report
+corpus/15-app-and-defer/release_test.nomi report
+corpus/15-app-and-defer/with_overrides/app.nomi
+corpus/15-app-and-defer/with_overrides/with_overrides_test.nomi report
+corpus/16-concurrency/actor/block_test.nomi report
+corpus/16-concurrency/actor/call_test.nomi report
+corpus/16-concurrency/actor/counter.nomi
+corpus/16-concurrency/actor/counter_test.nomi report
+corpus/16-concurrency/actor/lifecycle_test.nomi report
+corpus/16-concurrency/actor/scope_test.nomi report
+corpus/16-concurrency/actor/send_after_test.nomi report
+corpus/16-concurrency/actor/ticker.nomi
+corpus/16-concurrency/actor/trap_test.nomi report
+corpus/16-concurrency/actor/undelivered_test.nomi report
+corpus/16-concurrency/actor/when_ready_test.nomi report
+corpus/16-concurrency/background/app.nomi
+corpus/16-concurrency/background/background_test.nomi report
+corpus/16-concurrency/background/flush_test.nomi report
+corpus/16-concurrency/background/shared.nomi
+corpus/16-concurrency/concurrent_runtime_test.nomi report
+corpus/16-concurrency/jobs/app.nomi
+corpus/16-concurrency/jobs/jobs_test.nomi report
+corpus/16-concurrency/jobs/schedules_test.nomi report
+corpus/16-concurrency/jobs/trapped_claim_test.nomi report
+corpus/16-concurrency/leaving_a_block_test.nomi report
+corpus/16-concurrency/self_holding_test.nomi report
+corpus/16-concurrency/streams/app.nomi
+corpus/16-concurrency/streams/streams_test.nomi report
+corpus/16-concurrency/task_helpers_test.nomi report
+corpus/16-concurrency/task_map_default_test.nomi report
+corpus/16-concurrency/task_map_test.nomi report
+corpus/16-concurrency/task_map_unordered_test.nomi report
+corpus/16-concurrency/task_scope/app.nomi
+corpus/16-concurrency/task_scope/task_scope_test.nomi report
+corpus/16-concurrency/unobserved_failure_test.nomi report
+corpus/17-typed-literals/fragments_test.nomi report
+corpus/17-typed-literals/toml_literal_test.nomi report
+corpus/17-typed-literals/url_slots_test.nomi report
+corpus/17-typed-literals/without_slots_test.nomi report
+corpus/18-json-and-dynamic/dynamic_decoder_test.nomi report
+corpus/18-json-and-dynamic/json_container_decode_test.nomi report
+corpus/18-json-and-dynamic/json_decode_error_text_test.nomi report
+corpus/18-json-and-dynamic/json_derive_defaults_test.nomi report
+corpus/18-json-and-dynamic/json_derive_test.nomi report
+corpus/18-json-and-dynamic/json_enum_derive_test.nomi report
+corpus/19-locales/app_locale/app_locale_test.nomi report
+corpus/19-locales/app_locale/main.nomi
+corpus/19-locales/collation_cjk/order_test.nomi report
+corpus/19-locales/collation_test.nomi report
+corpus/19-locales/date_format_test.nomi report
+corpus/19-locales/list_format_test.nomi report
+corpus/19-locales/listed_locales/main.nomi
+corpus/19-locales/listed_locales/main_test.nomi report
+corpus/19-locales/locale_test.nomi report
+corpus/19-locales/money_test.nomi report
+corpus/19-locales/number_format_test.nomi report
+corpus/19-locales/plural_test.nomi report
+corpus/19-locales/shop/cart_test.nomi report
+corpus/19-locales/shop/loaded_catalog_test.nomi report
+corpus/19-locales/shop/locale_load_test.nomi report
+corpus/19-locales/shop/order_test.nomi report
+corpus/20-data-access/csv_test.nomi report
+corpus/20-data-access/http_middleware_test.nomi report
+corpus/20-data-access/jwt_algorithms_test.nomi report
+corpus/20-data-access/jwt_test.nomi report
+corpus/20-data-access/passwords_test.nomi report
+corpus/20-data-access/sessions_test.nomi report
+corpus/20-data-access/signature_schemes_test.nomi report
+corpus/20-data-access/signatures_test.nomi report
+corpus/20-data-access/uuid_test.nomi report
+corpus/20-data-access/websocket_chat/chat.nomi
+corpus/20-data-access/websocket_chat/chat_test.nomi report
+corpus/20-data-access/websocket_compression_test.nomi report
+corpus/20-data-access/websocket_test.nomi report
+corpus/20-data-access/xml_test.nomi report
+corpus/exercism/acronym/acronym_test.nomi report
+corpus/exercism/affine-cipher/affine_cipher_test.nomi report
+corpus/exercism/all-your-base/all_your_base_test.nomi report
+corpus/exercism/allergies/allergies_test.nomi report
+corpus/exercism/alphametics/alphametics_test.nomi report
+corpus/exercism/anagram/anagram_test.nomi report
+corpus/exercism/armstrong-numbers/armstrong_numbers_test.nomi report
+corpus/exercism/atbash-cipher/atbash_cipher_test.nomi report
+corpus/exercism/baffling-birthdays/baffling_birthdays_test.nomi report
+corpus/exercism/bank-account/bank_account_test.nomi report
+corpus/exercism/binary-search-tree/binary_search_tree_test.nomi report
+corpus/exercism/binary-search/binary_search_test.nomi report
+corpus/exercism/bob/bob_test.nomi report
+corpus/exercism/book-store/book_store_test.nomi report
+corpus/exercism/bottle-song/bottle_song_test.nomi report
+corpus/exercism/bowling/bowling_test.nomi report
+corpus/exercism/camicia/camicia_test.nomi report
+corpus/exercism/change/change_test.nomi report
+corpus/exercism/circular-buffer/circular_buffer_test.nomi report
+corpus/exercism/clock/clock_test.nomi report
+corpus/exercism/collatz-conjecture/collatz_conjecture_test.nomi report
+corpus/exercism/connect/connect_test.nomi report
+corpus/exercism/crypto-square/crypto_square_test.nomi report
+corpus/exercism/darts/darts_test.nomi report
+corpus/exercism/diamond/diamond_test.nomi report
+corpus/exercism/difference-of-squares/difference_of_squares_test.nomi report
+corpus/exercism/dnd-character/dnd_character_test.nomi report
+corpus/exercism/dominoes/dominoes_test.nomi report
+corpus/exercism/dot-dsl/dot_dsl_test.nomi report
+corpus/exercism/eliuds-eggs/eliuds_eggs_test.nomi report
+corpus/exercism/error-handling/error_handling_test.nomi report
+corpus/exercism/etl/etl_test.nomi report
+corpus/exercism/flatten-array/flatten_array_test.nomi report
+corpus/exercism/flower-field/flower_field_test.nomi report
+corpus/exercism/food-chain/food_chain_test.nomi report
+corpus/exercism/forth/forth_test.nomi report
+corpus/exercism/game-of-life/game_of_life_test.nomi report
+corpus/exercism/gigasecond/gigasecond_test.nomi report
+corpus/exercism/go-counting/go_counting_test.nomi report
+corpus/exercism/grade-school/grade_school_test.nomi report
+corpus/exercism/grains/grains_test.nomi report
+corpus/exercism/grep/grep_test.nomi report
+corpus/exercism/hamming/hamming_test.nomi report
+corpus/exercism/hello-world/hello_world_test.nomi report
+corpus/exercism/high-scores/high_scores_test.nomi report
+corpus/exercism/house/house_test.nomi report
+corpus/exercism/intergalactic-transmission/intergalactic_transmission.nomi report
+corpus/exercism/intergalactic-transmission/intergalactic_transmission_test.nomi report
+corpus/exercism/isbn-verifier/isbn_verifier_test.nomi report
+corpus/exercism/isogram/isogram_test.nomi report
+corpus/exercism/killer-sudoku-helper/killer_sudoku_helper.nomi report
+corpus/exercism/killer-sudoku-helper/killer_sudoku_helper_test.nomi report
+corpus/exercism/kindergarten-garden/kindergarten_garden_test.nomi report
+corpus/exercism/knapsack/knapsack_test.nomi report
+corpus/exercism/largest-series-product/largest_series_product_test.nomi report
+corpus/exercism/leap/leap_test.nomi report
+corpus/exercism/ledger/ledger_test.nomi report
+corpus/exercism/lens-person/lens_person_test.nomi report
+corpus/exercism/line-up/line_up.nomi report
+corpus/exercism/line-up/line_up_test.nomi report
+corpus/exercism/list-ops/list_ops_test.nomi report
+corpus/exercism/luhn/luhn_test.nomi report
+corpus/exercism/markdown/markdown_test.nomi report
+corpus/exercism/matching-brackets/matching_brackets_test.nomi report
+corpus/exercism/matrix/matrix_test.nomi report
+corpus/exercism/meetup/meetup_test.nomi report
+corpus/exercism/micro-blog/micro_blog_test.nomi report
+corpus/exercism/nth-prime/nth_prime_test.nomi report
+corpus/exercism/nucleotide-count/nucleotide_count_test.nomi report
+corpus/exercism/ocr-numbers/ocr_numbers_test.nomi report
+corpus/exercism/paasio/paasio_test.nomi report
+corpus/exercism/palindrome-products/palindrome_products_test.nomi report
+corpus/exercism/pangram/pangram_test.nomi report
+corpus/exercism/parallel-letter-frequency/parallel_letter_frequency_test.nomi report
+corpus/exercism/pascals-triangle/pascals_triangle_test.nomi report
+corpus/exercism/perfect-numbers/perfect_numbers_test.nomi report
+corpus/exercism/phone-number/phone_number_test.nomi report
+corpus/exercism/piecing-it-together/piecing_it_together.nomi report
+corpus/exercism/piecing-it-together/piecing_it_together_test.nomi report
+corpus/exercism/pig-latin/pig_latin_test.nomi report
+corpus/exercism/poker/poker_test.nomi report
+corpus/exercism/pov/pov_test.nomi report
+corpus/exercism/prime-factors/prime_factors_test.nomi report
+corpus/exercism/prism/prism.nomi report
+corpus/exercism/prism/prism_test.nomi report
+corpus/exercism/protein-translation/protein_translation_test.nomi report
+corpus/exercism/proverb/proverb_test.nomi report
+corpus/exercism/pythagorean-triplet/pythagorean_triplet_test.nomi report
+corpus/exercism/queen-attack/queen_attack_test.nomi report
+corpus/exercism/rail-fence-cipher/rail_fence_cipher_test.nomi report
+corpus/exercism/raindrops/raindrops_test.nomi report
+corpus/exercism/rational-numbers/rational_numbers_test.nomi report
+corpus/exercism/react/react_test.nomi report
+corpus/exercism/rectangles/rectangles.nomi report
+corpus/exercism/rectangles/rectangles_test.nomi report
+corpus/exercism/resistor-color-duo/resistor_color_duo_test.nomi report
+corpus/exercism/resistor-color-tolerance/resistor_color_tolerance_test.nomi report
+corpus/exercism/resistor-color-trio/resistor_color_trio_test.nomi report
+corpus/exercism/resistor-color/resistor_color_test.nomi report
+corpus/exercism/rest-api/rest_api_test.nomi report
+corpus/exercism/reverse-string/reverse_string_test.nomi report
+corpus/exercism/rna-transcription/rna_transcription_test.nomi report
+corpus/exercism/robot-name/robot_name_test.nomi report
+corpus/exercism/robot-simulator/robot_simulator_test.nomi report
+corpus/exercism/roman-numerals/roman_numerals_test.nomi report
+corpus/exercism/rotational-cipher/rotational_cipher_test.nomi report
+corpus/exercism/run-length-encoding/run_length_encoding_test.nomi report
+corpus/exercism/saddle-points/saddle_points_test.nomi report
+corpus/exercism/satellite/satellite_test.nomi report
+corpus/exercism/save-the-cow/save_the_cow_test.nomi report
+corpus/exercism/say/say_test.nomi report
+corpus/exercism/scrabble-score/scrabble_score_test.nomi report
+corpus/exercism/secret-handshake/secret_handshake_test.nomi report
+corpus/exercism/series/series_test.nomi report
+corpus/exercism/sgf-parsing/sgf_parsing_test.nomi report
+corpus/exercism/sieve/sieve_test.nomi report
+corpus/exercism/simple-cipher/simple_cipher_test.nomi report
+corpus/exercism/simple-linked-list/simple_linked_list_test.nomi report
+corpus/exercism/space-age/space_age_test.nomi report
+corpus/exercism/spiral-matrix/spiral_matrix_test.nomi report
+corpus/exercism/split-second-stopwatch/split_second_stopwatch_test.nomi report
+corpus/exercism/square-root/square_root_test.nomi report
+corpus/exercism/state-of-tic-tac-toe/state_of_tic_tac_toe_test.nomi report
+corpus/exercism/strain/strain_test.nomi report
+corpus/exercism/sublist/sublist_test.nomi report
+corpus/exercism/sum-of-multiples/sum_of_multiples_test.nomi report
+corpus/exercism/swift-scheduling/swift_scheduling_test.nomi report
+corpus/exercism/tournament/tournament_test.nomi report
+corpus/exercism/transpose/transpose_test.nomi report
+corpus/exercism/tree-building/tree_building_test.nomi report
+corpus/exercism/triangle/triangle_test.nomi report
+corpus/exercism/twelve-days/twelve_days_test.nomi report
+corpus/exercism/two-bucket/two_bucket_test.nomi report
+corpus/exercism/two-fer/two_fer_test.nomi report
+corpus/exercism/variable-length-quantity/variable_length_quantity_test.nomi report
+corpus/exercism/word-count/word_count_test.nomi report
+corpus/exercism/word-search/word_search_test.nomi report
+corpus/exercism/wordy/wordy_test.nomi report
+corpus/exercism/yacht/yacht_test.nomi report
+corpus/exercism/zebra-puzzle/zebra_puzzle_test.nomi report
+corpus/exercism/zipper/zipper_test.nomi report
+failure/anon_struct.nomi report
+failure/anon_vs_nominal.nomi report
+failure/assert_boundary.nomi report
+failure/assert_shape.nomi report
+failure/assertable_subject_report.nomi report
+failure/check_shape_report.nomi report
+failure/dbg_surfaces.nomi report
+failure/debug_display_surfaces.nomi report
+failure/debug_embeds.nomi report
+failure/decimal.nomi report
+failure/erased_operand.nomi report
+failure/erased_operand_row.nomi report
+failure/func_operand_row.nomi report
+failure/generic_struct.nomi report
+failure/impl_call_operand_row.nomi report
+failure/infinite_iter_traps.nomi report
+failure/inspect_through_list.nomi report
+failure/iter_operand_report.nomi report
+failure/ordering.nomi report
+failure/pattern_assert.nomi report
+failure/pipe_assert_report.nomi report
+failure/pipe_stage_keyword_report.nomi report
+failure/pipe_stages.nomi report
+failure/sibimpl/report_test.nomi report
+failure/siblings/report_test.nomi report
+failure/std_enum_modes.nomi report
+failure/stdlib_trap_tests.nomi report
+failure/string_literal_report.nomi report
+failure/subtests_names_report.nomi report
+failure/subtests_report.nomi report
+failure/tests_attached.nomi report
+failure/tests_call_boundary.nomi report
+failure/tests_defined_as.nomi report
+failure/tests_fail.nomi report
+failure/tests_group_boot_failure.nomi report
+failure/tests_group_failure.nomi report
+failure/tests_inspect_vs_display.nomi report
+failure/tests_lambda_boundary.nomi report
+failure/tests_mixed.nomi report
+failure/tests_operands.nomi report
+failure/tests_refute.nomi report
+failure/tests_short_circuit.nomi report
+failure/tests_trap.nomi report
+failure/try_attached.nomi report
+failure/try_check_in_test.nomi report
+failure/try_in_test.nomi report
+failure/unit_value.nomi report
+failure/untyped_equality_report.nomi report
+failure/untyped_list_report.nomi report
+failure/virtual_clock_trap.nomi report
+irbuild/internal/irbuild/testdata/anon_recursive.nomi@98328af8628a69c5
+irbuild/internal/irbuild/testdata/anon_struct.nomi@6fc1093825b798f3 report
+irbuild/internal/irbuild/testdata/anon_vs_nominal.nomi@530fc7c3521ec9cd report
+irbuild/internal/irbuild/testdata/app_fields.nomi@282982261172de3a report
+irbuild/internal/irbuild/testdata/app_override_outlives_scope.nomi@db5124a38e8cb043
+irbuild/internal/irbuild/testdata/arg_slots.nomi@0d8ef8a17197bf26
+irbuild/internal/irbuild/testdata/arithmetic.nomi@0b5433a6c77e79af
+irbuild/internal/irbuild/testdata/assert_boundary.nomi@6df600ee3226f42f report
+irbuild/internal/irbuild/testdata/assert_shape.nomi@9f9764a9e88886d6 report
+irbuild/internal/irbuild/testdata/assertable_subject.nomi@f02d9daa80fd0d1f report
+irbuild/internal/irbuild/testdata/assertable_subject_report.nomi@b6ef4b7eed881e54 report
+irbuild/internal/irbuild/testdata/assertion_format.nomi@5eb0739b721b44f7 report
+irbuild/internal/irbuild/testdata/bare_import/main.nomi@99c06a8ce8040b74
+irbuild/internal/irbuild/testdata/binding_else.nomi@cf74d4fc70a86cc1
+irbuild/internal/irbuild/testdata/branch_untyped_literal.nomi@10196373e497bffa
+irbuild/internal/irbuild/testdata/calendar_civil_rungs.nomi@eeee755a29e6b83c
+irbuild/internal/irbuild/testdata/calendar_date_time.nomi@235c12ebc1c929b1
+irbuild/internal/irbuild/testdata/calendar_datetime.nomi@074fb149557a10ee
+irbuild/internal/irbuild/testdata/calendar_default_arity.nomi@53f8fc5bffd446c2
+irbuild/internal/irbuild/testdata/calendar_fold.nomi@785d6be63a40620e
+irbuild/internal/irbuild/testdata/calendar_naive_new.nomi@217196713d91fac2
+irbuild/internal/irbuild/testdata/calendar_offset_datetime.nomi@e1f7f49ff9f41977
+irbuild/internal/irbuild/testdata/case_adhoc.nomi@424349c53af7be78
+irbuild/internal/irbuild/testdata/case_distinct.nomi@2ecfa2362d43e832
+irbuild/internal/irbuild/testdata/case_embeds.nomi@7bf8afacc4a7f448
+irbuild/internal/irbuild/testdata/case_guards.nomi@edab8cde2680adb6
+irbuild/internal/irbuild/testdata/case_nested.nomi@42e7757f3db07878
+irbuild/internal/irbuild/testdata/case_once.nomi@8157cea660c49f47
+irbuild/internal/irbuild/testdata/case_order.nomi@a6cd9f22db6de867
+irbuild/internal/irbuild/testdata/case_ordering.nomi@8ff7857cde3d801f
+irbuild/internal/irbuild/testdata/case_zero_sized.nomi@efe6c6708c502d0e
+irbuild/internal/irbuild/testdata/check_shape.nomi@a2ba53ffd3a43e72 report
+irbuild/internal/irbuild/testdata/check_shape_report.nomi@f30fb09fe35ce158 report
+irbuild/internal/irbuild/testdata/closures.nomi@1fb12bc42ceb7423
+irbuild/internal/irbuild/testdata/codepoint.nomi@4c4c65eb16d210e2
+irbuild/internal/irbuild/testdata/concurrent_try.nomi@12da3d4195e01784 report
+irbuild/internal/irbuild/testdata/cotenant_existential/main.nomi@5dc407347bfd71bd
+irbuild/internal/irbuild/testdata/cycle_merge/main.nomi@3fa97cad2973c56e
+irbuild/internal/irbuild/testdata/dbg_shapes.nomi@c4be17f619880548
+irbuild/internal/irbuild/testdata/dbg_surfaces.nomi@95c34185002679d9 report
+irbuild/internal/irbuild/testdata/deadline_blocking_wait.nomi@753e2faeaed14a61
+irbuild/internal/irbuild/testdata/debug_containers.nomi@c3c20db63d73b027
+irbuild/internal/irbuild/testdata/debug_display_surfaces.nomi@e237709ec43bbf5d report
+irbuild/internal/irbuild/testdata/debug_embeds.nomi@7f6fc76b4a944fdd report
+irbuild/internal/irbuild/testdata/decimal.nomi@4fa2582a840195b2 report
+irbuild/internal/irbuild/testdata/decimal_keys.nomi@dd1666882c12afe0
+irbuild/internal/irbuild/testdata/decimal_render.nomi@aee254b6a3eb34cb
+irbuild/internal/irbuild/testdata/defaults.nomi@0731926d00c8b780
+irbuild/internal/irbuild/testdata/defer_scope.nomi@51eb8bf516da9a8b
+irbuild/internal/irbuild/testdata/derivejson/main.nomi@5780803e053afee1
+irbuild/internal/irbuild/testdata/dict_bounded_depth/bounded_depth_test.nomi@9383d80404ba10e4 report
+irbuild/internal/irbuild/testdata/dict_bounded_param.nomi@7b817bb945c2e273
+irbuild/internal/irbuild/testdata/dict_no_self_position.nomi@6fba692b9e31150e
+irbuild/internal/irbuild/testdata/dict_self_identity.nomi@2faa0be08ed0a3ae
+irbuild/internal/irbuild/testdata/dict_std_bound.nomi@7903f842d8e5967d
+irbuild/internal/irbuild/testdata/dict_two_bounds.nomi@59ca2ed970b067a8
+irbuild/internal/irbuild/testdata/dict_two_instantiations/two_instantiations_test.nomi@818a27a942292678 report
+irbuild/internal/irbuild/testdata/dictalias/dictalias.nomi@fcf214c280c02a3b
+irbuild/internal/irbuild/testdata/dictidentity/dictidentity.nomi@f62273d40c002473
+irbuild/internal/irbuild/testdata/distinct_impl_equality.nomi@99e5d470517f010a
+irbuild/internal/irbuild/testdata/distinct_tuple_and_container.nomi@bac775addfcbb103
+irbuild/internal/irbuild/testdata/dot_variant.nomi@c54e8183afed08bc
+irbuild/internal/irbuild/testdata/dotted_distinct.nomi@bc18b64f3daed702 report
+irbuild/internal/irbuild/testdata/dotted_distinct_shadow.nomi@429400db7be2a13f report
+irbuild/internal/irbuild/testdata/dotted_values.nomi@1f584791fac01326
+irbuild/internal/irbuild/testdata/enum_field_read.nomi@2f08353c638fefb5 report
+irbuild/internal/irbuild/testdata/enum_tuple.nomi@471b97f666fe5722
+irbuild/internal/irbuild/testdata/enums.nomi@4a246b5782398e56
+irbuild/internal/irbuild/testdata/erased_element.nomi@0f422d9456c5f387
+irbuild/internal/irbuild/testdata/erased_operand.nomi@093393e720dcd499 report
+irbuild/internal/irbuild/testdata/erased_operand_row.nomi@9c34ee29f9166d82 report
+irbuild/internal/irbuild/testdata/existential/main.nomi@40b58a890610ef01
+irbuild/internal/irbuild/testdata/expected_type_seed.nomi@20cd279363a9bac5
+irbuild/internal/irbuild/testdata/field_default_nested_fn.nomi@62c5dc988240487c
+irbuild/internal/irbuild/testdata/float_semantics.nomi@668e8df475edf1cf
+irbuild/internal/irbuild/testdata/foreign/main.nomi@b3268f04a172e92a
+irbuild/internal/irbuild/testdata/fragment.nomi@7275eab1e7582245
+irbuild/internal/irbuild/testdata/func_operand_row.nomi@3f7d994968ca23b3 report
+irbuild/internal/irbuild/testdata/function_ref.nomi@488155a66026e568
+irbuild/internal/irbuild/testdata/generic_bare.nomi@291c19893f91558b
+irbuild/internal/irbuild/testdata/generic_enum.nomi@4d3797e4f054c355
+irbuild/internal/irbuild/testdata/generic_loop_break.nomi@dc4ad6ce9881d103
+irbuild/internal/irbuild/testdata/generic_mono.nomi@668305bd0030e1e5 report
+irbuild/internal/irbuild/testdata/generic_receiver_debug.nomi@97f942f6593596a0
+irbuild/internal/irbuild/testdata/generic_struct.nomi@dffd5a1f4790dca6 report
+irbuild/internal/irbuild/testdata/generic_variant_bare/main.nomi@f68afb73e9eee3ef
+irbuild/internal/irbuild/testdata/graphemes.nomi@9d6460eca2746368
+irbuild/internal/irbuild/testdata/hello.nomi@8c114f484a75e637
+irbuild/internal/irbuild/testdata/i6_std_named_arg_order.nomi@74c9f2f87e3d7407
+irbuild/internal/irbuild/testdata/identity/identity.nomi@b2640610b487f5aa
+irbuild/internal/irbuild/testdata/iface_default_sibling.nomi@da7959f6b58a7f7f
+irbuild/internal/irbuild/testdata/iface_inst.nomi@9913acd126fdf307
+irbuild/internal/irbuild/testdata/impl_call_operand_row.nomi@5238c9ded38d1f46 report
+irbuild/internal/irbuild/testdata/impl_default.nomi@a767d3d139a16284
+irbuild/internal/irbuild/testdata/impl_derive.nomi@ffa2ce0e165b7213
+irbuild/internal/irbuild/testdata/impl_direct.nomi@849bc15ab2db1b44
+irbuild/internal/irbuild/testdata/impl_existential.nomi@326206d96f424a08
+irbuild/internal/irbuild/testdata/impl_field_existential.nomi@0b967db7b52f1714
+irbuild/internal/irbuild/testdata/inspect_through_list.nomi@9b7a34eb932f5e46 report
+irbuild/internal/irbuild/testdata/interface_defaults.nomi@12cfbc9ea2dca2a0 report
+irbuild/internal/irbuild/testdata/io_files.nomi@b780b15dd8552202 report
+irbuild/internal/irbuild/testdata/io_inspect_surfaces.nomi@fd866d3de8d0b19e
+irbuild/internal/irbuild/testdata/iter_adapter_ctrl.nomi@d52cb243b67249e9
+irbuild/internal/irbuild/testdata/iter_loop.nomi@55cf6789832a98d0
+irbuild/internal/irbuild/testdata/iter_operand_report.nomi@cf2d9e36eed9ee5f report
+irbuild/internal/irbuild/testdata/iter_pipeline.nomi@bd10707185241f3f
+irbuild/internal/irbuild/testdata/iter_reduce_ctrl.nomi@61b831f3c3c69819
+irbuild/internal/irbuild/testdata/iter_reduce_seed.nomi@ca0739e9f9eb5883
+irbuild/internal/irbuild/testdata/iter_sources.nomi@1d2f68ecd36fd67a
+irbuild/internal/irbuild/testdata/iter_terminals.nomi@00cd2eafadbcb8dd
+irbuild/internal/irbuild/testdata/iter_to_map.nomi@7adfc53010ed8934
+irbuild/internal/irbuild/testdata/iter_untyped_containers.nomi@ecf49bf86a5cf7de
+irbuild/internal/irbuild/testdata/iter_user_source.nomi@95bb3d76b1ee04c7
+irbuild/internal/irbuild/testdata/lambda_defaults.nomi@3bc5198d95b5f002
+irbuild/internal/irbuild/testdata/lambda_destructure.nomi@3db6402b2b6aeea2
+irbuild/internal/irbuild/testdata/lambda_inferred.nomi@efe9a56848baf4c2
+irbuild/internal/irbuild/testdata/lambda_return.nomi@dc4ed52505fa4dee
+irbuild/internal/irbuild/testdata/list_compare.nomi@7f7d4a43798b49db
+irbuild/internal/irbuild/testdata/list_embeds.nomi@a29c81b330f8f11c
+irbuild/internal/irbuild/testdata/list_equal_agreement.nomi@683fa2e659f4b12c
+irbuild/internal/irbuild/testdata/list_methods.nomi@9b0b1c9be56e1441
+irbuild/internal/irbuild/testdata/list_std_boundary.nomi@121c3e061430370e
+irbuild/internal/irbuild/testdata/listplus/main.nomi@5a52b0fb2af949ff
+irbuild/internal/irbuild/testdata/lists.nomi@a79632d12f1e66e8
+irbuild/internal/irbuild/testdata/literal_sibling/main.nomi@b43d57011dcc4301
+irbuild/internal/irbuild/testdata/literal_sibling_impl/main.nomi@e60f737c09033e69
+irbuild/internal/irbuild/testdata/map_pattern_key_class.nomi@7a20cfff89195153
+irbuild/internal/irbuild/testdata/map_patterns.nomi@7689cd6367bc540a
+irbuild/internal/irbuild/testdata/map_surface.nomi@613c8fb5a8e4e1be
+irbuild/internal/irbuild/testdata/map_user_hashable.nomi@e3a0068b95cfd686
+irbuild/internal/irbuild/testdata/maps.nomi@ff14a8b43de7da9a
+irbuild/internal/irbuild/testdata/multiself_concrete.nomi@b43156ede8d3ddac
+irbuild/internal/irbuild/testdata/named_args.nomi@83c2ec5f38b62c6e
+irbuild/internal/irbuild/testdata/named_equality.nomi@afe9e130bc58c135
+irbuild/internal/irbuild/testdata/named_type_arith.nomi@f6247814c19dd323 report
+irbuild/internal/irbuild/testdata/namespaced_types.nomi@15815550fe6d7b9e
+irbuild/internal/irbuild/testdata/nested_fn.nomi@1899f1e60e9811dd
+irbuild/internal/irbuild/testdata/normalize.nomi@638001bf8cc583db report
+irbuild/internal/irbuild/testdata/once_alias/main.nomi@e3f81a6fb7d92a5c
+irbuild/internal/irbuild/testdata/once_bindings.nomi@f8459aa2c9b8c332
+irbuild/internal/irbuild/testdata/once_sibling/main.nomi@7596540c02b8edc2
+irbuild/internal/irbuild/testdata/once_sibling_cycle/main.nomi@be455f7feef20af4
+irbuild/internal/irbuild/testdata/opaque_duration.nomi@27214c157e9ae81e
+irbuild/internal/irbuild/testdata/opaque_instant.nomi@ffd66fbdce7cd91e
+irbuild/internal/irbuild/testdata/ordering.nomi@968c7f3f03a4015f report
+irbuild/internal/irbuild/testdata/pattern_assert.nomi@77fc51901e2ead99 report
+irbuild/internal/irbuild/testdata/pattern_if.nomi@31892cf25eaa5c8f
+irbuild/internal/irbuild/testdata/pipe_assert_report.nomi@7213ed060adc9db3 report
+irbuild/internal/irbuild/testdata/pipe_keyword_stages.nomi@43b82a846c4bc1d8
+irbuild/internal/irbuild/testdata/pipe_stage_keyword_report.nomi@d7ba4f6a8a57ad01 report
+irbuild/internal/irbuild/testdata/pipe_stages.nomi@5388f25d125a2f70 report
+irbuild/internal/irbuild/testdata/pipes.nomi@b95152a7883b8936
+irbuild/internal/irbuild/testdata/predicate_field_names.nomi@edd16dd5daff620b
+irbuild/internal/irbuild/testdata/predicate_names.nomi@9288466f4191dbe7
+irbuild/internal/irbuild/testdata/prelude_fn.nomi@5c3b532b8fcdebbd report
+irbuild/internal/irbuild/testdata/prelude_hash.nomi@0fba824f05751eca
+irbuild/internal/irbuild/testdata/prelude_hof.nomi@4466490c358f7362 report
+irbuild/internal/irbuild/testdata/prelude_option.nomi@f0cac958020de5e7
+irbuild/internal/irbuild/testdata/prelude_result.nomi@090a06a324418690
+irbuild/internal/irbuild/testdata/prelude_unsolved.nomi@801199140d415490
+irbuild/internal/irbuild/testdata/ranges.nomi@1f5255a7bb2e4bc3
+irbuild/internal/irbuild/testdata/recursive.nomi@7babd798d091d29e
+irbuild/internal/irbuild/testdata/rem_min_no_trap.nomi@7b84e2e52c9bb6db
+irbuild/internal/irbuild/testdata/result_widening.nomi@13b978787b15a06c
+irbuild/internal/irbuild/testdata/samename/main.nomi@96428ed59da1337f
+irbuild/internal/irbuild/testdata/seed_function_value.nomi@45dfca1d8498c8cd
+irbuild/internal/irbuild/testdata/sets.nomi@b72a7e781052118a
+irbuild/internal/irbuild/testdata/sibeq/main.nomi@e38f82cef3340018
+irbuild/internal/irbuild/testdata/sibiface/main.nomi@65eb870b57492db5
+irbuild/internal/irbuild/testdata/sibiface_default/main.nomi@36f3cc318ebeea65
+irbuild/internal/irbuild/testdata/sibiface_rival/main.nomi@d50af81a31a94fca
+irbuild/internal/irbuild/testdata/sibimpl/main.nomi@a9f6b33586f018a0
+irbuild/internal/irbuild/testdata/sibimpl/report_test.nomi@0f276e73727da2ce report
+irbuild/internal/irbuild/testdata/sibimpl_cycle/main.nomi@40462c3de736a484
+irbuild/internal/irbuild/testdata/sibling_enum_case/app/main.nomi@3b28cd193977c592
+irbuild/internal/irbuild/testdata/sibling_field_defaults/main.nomi@5d7302785d66c2b9
+irbuild/internal/irbuild/testdata/sibling_generic_struct/main.nomi@8365691aed9ada14
+irbuild/internal/irbuild/testdata/siblingcompare_alias/main.nomi@47dfdcd17c9e3580
+irbuild/internal/irbuild/testdata/siblings/main.nomi@4a43f7602c3a70ea
+irbuild/internal/irbuild/testdata/siblings/report_test.nomi@119bb49af848cc8a report
+irbuild/internal/irbuild/testdata/siblings_cycle/main.nomi@4c1a6f9de045b8a7
+irbuild/internal/irbuild/testdata/sibsig/main.nomi@79bf944b0f7a21f1
+irbuild/internal/irbuild/testdata/sibsig_impl/main.nomi@97fed68381e97ef7
+irbuild/internal/irbuild/testdata/sibsig_orphan/main.nomi@62c3721a00b06a2c
+irbuild/internal/irbuild/testdata/sibsig_samename/main.nomi@e68e3d03b615f0b7
+irbuild/internal/irbuild/testdata/single_variant_binding.nomi@e9fd72e569f872ee
+irbuild/internal/irbuild/testdata/sortscope/main.nomi@8a328fe854f0ca53
+irbuild/internal/irbuild/testdata/sortscope_local.nomi@a9a9fba17d92fa7b
+irbuild/internal/irbuild/testdata/std_enum_modes.nomi@20c32c71b87a4789 report
+irbuild/internal/irbuild/testdata/std_host_type_boundary.nomi@9870a6a03ebe1900
+irbuild/internal/irbuild/testdata/std_iface_display.nomi@f43bb663e7fc96f3
+irbuild/internal/irbuild/testdata/std_iface_identity/main.nomi@b0737f5647510866
+irbuild/internal/irbuild/testdata/std_iface_shadow.nomi@1f6b7ba8d07fbfbd
+irbuild/internal/irbuild/testdata/std_option_boundary.nomi@65684f358f8e23e8
+irbuild/internal/irbuild/testdata/std_transitive.nomi@f7690b369a880dee
+irbuild/internal/irbuild/testdata/stdenum_json.nomi@90a5e13dd8189afb
+irbuild/internal/irbuild/testdata/stdkey_overloads.nomi@983beafc3c2a1679
+irbuild/internal/irbuild/testdata/stdlib_scalars.nomi@273a9f53cf66a732
+irbuild/internal/irbuild/testdata/stdstruct_defaults.nomi@24090b137e405b19
+irbuild/internal/irbuild/testdata/stdstruct_dynamic.nomi@ecf9ac4c058af750
+irbuild/internal/irbuild/testdata/struct_forms.nomi@d9bc4251435cd501
+irbuild/internal/irbuild/testdata/struct_spread.nomi@08dad9aa63e1ffeb
+irbuild/internal/irbuild/testdata/struct_spread_deep.nomi@fd3268545f1b9604
+irbuild/internal/irbuild/testdata/struct_update.nomi@d19c4c60d66e0751
+irbuild/internal/irbuild/testdata/structs.nomi@266f78e5dca76b29
+irbuild/internal/irbuild/testdata/tagger.nomi@5cba771d082a6f00
+irbuild/internal/irbuild/testdata/tail_callback_boundary.nomi@8f3b6f551dbd2cab
+irbuild/internal/irbuild/testdata/tail_calls.nomi@2364b071f2af2ea3
+irbuild/internal/irbuild/testdata/tail_impl_boundary.nomi@33ac2ba63ab32198
+irbuild/internal/irbuild/testdata/tail_lambda_boundary.nomi@d6da2778b38fa13a
+irbuild/internal/irbuild/testdata/task_outcome.nomi@7d20acb24f4af016
+irbuild/internal/irbuild/testdata/testing_check.nomi@1d5f98166ae32339 report
+irbuild/internal/irbuild/testdata/tests_attached.nomi@c46a1c8ce736533c report
+irbuild/internal/irbuild/testdata/tests_call_boundary.nomi@f53d7bea73f399c2 report
+irbuild/internal/irbuild/testdata/tests_defined_as.nomi@a41f5f2a8e3a40b0 report
+irbuild/internal/irbuild/testdata/tests_fail.nomi@670b00be6a7210e9 report
+irbuild/internal/irbuild/testdata/tests_group.nomi@77fca43f35af5679 report
+irbuild/internal/irbuild/testdata/tests_group_failure.nomi@d396d165c91c1515 report
+irbuild/internal/irbuild/testdata/tests_inspect_vs_display.nomi@ed5c2abeebc40faa report
+irbuild/internal/irbuild/testdata/tests_lambda_boundary.nomi@b95d63d1a414336c report
+irbuild/internal/irbuild/testdata/tests_mixed.nomi@8743b37d8168e195 report
+irbuild/internal/irbuild/testdata/tests_operands.nomi@17e7f9ca5a6350bb report
+irbuild/internal/irbuild/testdata/tests_pass.nomi@daa2bba4fbd431a6 report
+irbuild/internal/irbuild/testdata/tests_refute.nomi@71c334bc3cd1ad8c report
+irbuild/internal/irbuild/testdata/tests_short_circuit.nomi@5ed7d43148e8e4f7 report
+irbuild/internal/irbuild/testdata/tests_trap.nomi@886e4db8f5246617 report
+irbuild/internal/irbuild/testdata/tests_with_main.nomi@7973827306543f97 report
+irbuild/internal/irbuild/testdata/toml_use.nomi@dcf55e77ab8420ad
+irbuild/internal/irbuild/testdata/try_attached.nomi@01f21034da98c57f report
+irbuild/internal/irbuild/testdata/try_boundary.nomi@1f71906274d14e92
+irbuild/internal/irbuild/testdata/try_check_in_test.nomi@31a32d8f3ca9b162 report
+irbuild/internal/irbuild/testdata/try_in_test.nomi@022497120d822462 report
+irbuild/internal/irbuild/testdata/tuple_coerce_and_pattern.nomi@f8a6713dbcd93a67
+irbuild/internal/irbuild/testdata/tuples.nomi@260af82ee3c2bd86
+irbuild/internal/irbuild/testdata/type_alias.nomi@1e4343fd2754fc58
+irbuild/internal/irbuild/testdata/typed_attach.nomi@4971e04e296223c8
+irbuild/internal/irbuild/testdata/typed_literal.nomi@f3af4b1b2ed52d81
+irbuild/internal/irbuild/testdata/unit_value.nomi@2a5ebbd46515aa56 report
+irbuild/internal/irbuild/testdata/untyped_equality.nomi@6dd8ecd57254374e
+irbuild/internal/irbuild/testdata/untyped_equality_report.nomi@f45fe9e4bc5f7785 report
+irbuild/internal/irbuild/testdata/untyped_list_calls.nomi@7eaa4a688cfc784e
+irbuild/internal/irbuild/testdata/untyped_list_report.nomi@9bde918b692182e6 report
+irbuild/internal/irbuild/testdata/variant_name_collision.nomi@6c264673f8d8fc68
+irbuild/internal/irbuild/testdata/variantdefault/entry.nomi@9eff8399e88640fd
+irbuild/internal/irbuild/testdata/vectors.nomi@8572cb69f2955cfd
+irbuild/internal/irbuild/testdata/virtual_clock.nomi@86b3a7139f607d84 report
+irbuild/internal/irbuild/testdata/virtual_clock_trap.nomi@677d9da74885c715 report
+irbuild/tests/03-tooling-and-diagnostics/formatting_test.nomi@6d6114bee6589f04 report
+irbuild/tests/05-calendar-and-time/dates_test.nomi@782d98b6428bbdd1 report
+irbuild/tests/05-calendar-and-time/naive_datetime_test.nomi@fc4803c0c66ef901 report
+irbuild/tests/10-generics-and-type-wrappers/bound_type_params_test.nomi@5d6d24bb5674f5ef report
+irbuild/tests/10-generics-and-type-wrappers/generics_test.nomi@769b92d6a88ad5d3 report
+irbuild/tests/11-interfaces-and-impls/type_argument_inference/type_argument_inference_test.nomi@e7d5cc0c76bb345a report
+irbuild/tests/15-app-and-defer/effects/main.nomi@adc3825eb1c71db9
+irbuild/tests/17-typed-literals/toml_literal_test.nomi@dbe517f95089a54f report
+stdlib/assertions report
+stdlib/averageable report
+stdlib/base64 report
+stdlib/bits report
+stdlib/bool report
+stdlib/bytes/cursor report
+stdlib/calendar report
+stdlib/canvas report
+stdlib/checksum report
+stdlib/code_points report
+stdlib/collation report
+stdlib/compress report
+stdlib/concurrency report
+stdlib/contains report
+stdlib/csv report
+stdlib/currency report
+stdlib/decimal report
+stdlib/duration report
+stdlib/embed report
+stdlib/float report
+stdlib/fs report
+stdlib/hash report
+stdlib/hex report
+stdlib/instant report
+stdlib/int report
+stdlib/io report
+stdlib/jobs report
+stdlib/jobs/testing report
+stdlib/key_exchange report
+stdlib/lists report
+stdlib/literals report
+stdlib/literals/testing report
+stdlib/locale report
+stdlib/localize report
+stdlib/log report
+stdlib/log/testing report
+stdlib/maps report
+stdlib/matcher report
+stdlib/money report
+stdlib/net report
+stdlib/passwords report
+stdlib/path report
+stdlib/phrase/format report
+stdlib/picture report
+stdlib/process report
+stdlib/process/testing report
+stdlib/productable report
+stdlib/random report
+stdlib/ranges report
+stdlib/regex report
+stdlib/results report
+stdlib/reverse report
+stdlib/sessions report
+stdlib/sets report
+stdlib/signatures report
+stdlib/sound report
+stdlib/sql report
+stdlib/startup report
+stdlib/storage/testing report
+stdlib/streams report
+stdlib/summable report
+stdlib/tasks report
+stdlib/terminal report
+stdlib/testing report
+stdlib/timer report
+stdlib/tls report
+stdlib/unit report
+stdlib/url report
+stdlib/uuid report
+stdlib/variants report
+stdlib/vectors report
+stdlib/websocket report
+stdlib/xml report
+tour/app-fields.md:L13
+tour/app-fields.md:L133
+tour/app-fields.md:L223
+tour/app-fields.md:L310
+tour/app-fields.md:L367 report
+tour/app-fields.md:L409 report
+tour/app-fields.md:L515 report
+tour/app-fields.md:L82
+tour/background-work.md:L191
+tour/background-work.md:L21
+tour/background-work.md:L282
+tour/background-work.md:L359 report
+tour/background-work.md:L77
+tour/bindings-and-expressions.md:L116 report
+tour/bindings-and-expressions.md:L12
+tour/bindings-and-expressions.md:L136 report
+tour/bindings-and-expressions.md:L158
+tour/bindings-and-expressions.md:L185
+tour/bindings-and-expressions.md:L200
+tour/bindings-and-expressions.md:L241
+tour/bindings-and-expressions.md:L258
+tour/bindings-and-expressions.md:L31
+tour/bindings-and-expressions.md:L313
+tour/bindings-and-expressions.md:L371
+tour/bindings-and-expressions.md:L413
+tour/bindings-and-expressions.md:L464
+tour/bindings-and-expressions.md:L64
+tour/bindings-and-expressions.md:L90
+tour/book/a-controller.md:L120 report
+tour/book/a-controller.md:L16118 report
+tour/book/a-different-game-each-time.md:L17069 report
+tour/book/a-different-game-each-time.md:L40
+tour/book/a-different-game-each-time.md:L91 report
+tour/book/a-file-of-settings.md:L10085 report
+tour/book/a-file-of-settings.md:L12260
+tour/book/a-file-of-settings.md:L12296 report
+tour/book/a-file-of-settings.md:L12367 report
+tour/book/a-file-of-settings.md:L15 report
+tour/book/a-file-of-settings.md:L4017
+tour/book/a-file-of-settings.md:L4064
+tour/book/a-function-with-no-name.md:L14 report
+tour/book/a-function-with-no-name.md:L3712
+tour/book/a-function-with-no-name.md:L3753 report
+tour/book/a-list-of-crabs.md:L20 report
+tour/book/a-list-of-crabs.md:L2125
+tour/book/a-list-of-crabs.md:L2759 report
+tour/book/a-pointer-and-a-finger.md:L126 report
+tour/book/a-pointer-and-a-finger.md:L15686 report
+tour/book/a-small-game.md:L14 report
+tour/book/a-small-game.md:L1676
+tour/book/a-small-game.md:L2901 report
+tour/book/a-small-game.md:L3004 report
+tour/book/a-table.md:L17 report
+tour/book/a-table.md:L6630
+tour/book/a-table.md:L6661
+tour/book/a-table.md:L6699
+tour/book/a-table.md:L6733 report
+tour/book/a-table.md:L6800 report
+tour/book/a-table.md:L6873 report
+tour/book/a-thing-with-parts.md:L1495 report
+tour/book/a-thing-with-parts.md:L27 report
+tour/book/a-thing-with-parts.md:L746
+tour/book/and-or-not.md:L1224
+tour/book/boiling-it-down.md:L15 report
+tour/book/boiling-it-down.md:L5261
+tour/book/boiling-it-down.md:L5304
+tour/book/boiling-it-down.md:L5343 report
+tour/book/boiling-it-down.md:L5395 report
+tour/book/change-the-game.md:L1172 report
+tour/book/change-the-game.md:L1682 report
+tour/book/change-the-game.md:L35 report
+tour/book/change-the-game.md:L512 report
+tour/book/change-the-game.md:L585 report
+tour/book/checking-your-work.md:L101 report
+tour/book/checking-your-work.md:L18 report
+tour/book/checking-your-work.md:L201
+tour/book/checking-your-work.md:L252 report
+tour/book/checking-your-work.md:L318 report
+tour/book/choosing-tests.md:L12407 report
+tour/book/choosing-tests.md:L12459 report
+tour/book/choosing-tests.md:L12512 report
+tour/book/choosing-tests.md:L17 report
+tour/book/decisions.md:L903
+tour/book/finding-the-bug.md:L2390 report
+tour/book/finding-the-bug.md:L2539 report
+tour/book/finding-the-bug.md:L34 report
+tour/book/finding-the-bug.md:L4484 report
+tour/book/it-worked-or-why-not.md:L16 report
+tour/book/it-worked-or-why-not.md:L9247
+tour/book/it-worked-or-why-not.md:L9290 report
+tour/book/it-worked-or-why-not.md:L9369 report
+tour/book/it-worked-or-why-not.md:L9474 report
+tour/book/keeping-some.md:L17 report
+tour/book/keeping-some.md:L3183
+tour/book/keeping-some.md:L3219 report
+tour/book/keeping-some.md:L3280 report
+tour/book/lists-from-numbers.md:L17 report
+tour/book/making-it-feel-alive.md:L17729
+tour/book/making-it-feel-alive.md:L17761 report
+tour/book/making-it-feel-alive.md:L17834 report
+tour/book/making-it-feel-alive.md:L23 report
+tour/book/maybe-nothing.md:L25 report
+tour/book/maybe-nothing.md:L5309
+tour/book/maybe-nothing.md:L5349 report
+tour/book/maybe-nothing.md:L5407 report
+tour/book/money.md:L12974 report
+tour/book/money.md:L13028 report
+tour/book/money.md:L13082 report
+tour/book/money.md:L18 report
+tour/book/money.md:L2302
+tour/book/more-than-one-file.md:L1262 report
+tour/book/more-than-one-file.md:L1528
+tour/book/more-than-one-file.md:L18 report
+tour/book/more-than-one-file.md:L2190 report
+tour/book/more-than-one-file.md:L301 report
+tour/book/more-than-one-file.md:L662 report
+tour/book/more-than-one-file.md:L970 report
+tour/book/one-of-several-kinds.md:L16 report
+tour/book/one-of-several-kinds.md:L4275
+tour/book/one-of-several-kinds.md:L4327 report
+tour/book/one-shot-or-none.md:L17 report
+tour/book/one-shot-or-none.md:L7530
+tour/book/one-shot-or-none.md:L7559 report
+tour/book/one-shot-or-none.md:L7605 report
+tour/book/one-shot-or-none.md:L7680 report
+tour/book/remembering.md:L1081
+tour/book/remembering.md:L16 report
+tour/book/remembering.md:L2343 report
+tour/book/round-and-round.md:L655
+tour/book/text-is-data-too.md:L18 report
+tour/book/text-is-data-too.md:L6109
+tour/book/text-is-data-too.md:L6165
+tour/book/text-is-data-too.md:L6203
+tour/book/text-is-data-too.md:L6235 report
+tour/book/text-is-data-too.md:L6280 report
+tour/book/text-is-data-too.md:L6337 report
+tour/book/the-finished-game.md:L33 report
+tour/book/time-is-a-number.md:L585
+tour/book/types-that-rule-things-out.md:L10713
+tour/book/types-that-rule-things-out.md:L10742 report
+tour/book/types-that-rule-things-out.md:L10799 report
+tour/book/types-that-rule-things-out.md:L17 report
+tour/book/types-that-rule-things-out.md:L8617
+tour/book/wave-after-wave.md:L11087
+tour/book/wave-after-wave.md:L11128 report
+tour/book/wave-after-wave.md:L11197 report
+tour/book/wave-after-wave.md:L11271 report
+tour/book/wave-after-wave.md:L16 report
+tour/book/what-it-sounds-like.md:L17397 report
+tour/book/what-it-sounds-like.md:L181
+tour/book/what-it-sounds-like.md:L234 report
+tour/book/what-you-own.md:L13382
+tour/book/what-you-own.md:L13430 report
+tour/book/what-you-own.md:L13510 report
+tour/book/what-you-own.md:L19 report
+tour/cheat-sheet.md:L138 report
+tour/cheat-sheet.md:L226 report
+tour/cheat-sheet.md:L430 report
+tour/cheat-sheet.md:L472
+tour/cheat-sheet.md:L48 report
+tour/cheat-sheet.md:L536 report
+tour/cheat-sheet.md:L605 report
+tour/collections.md:L137
+tour/collections.md:L188
+tour/collections.md:L233
+tour/collections.md:L301
+tour/collections.md:L386
+tour/collections.md:L39
+tour/collections.md:L400
+tour/collections.md:L420
+tour/collections.md:L436
+tour/collections.md:L97
+tour/concurrency.md:L118
+tour/concurrency.md:L208
+tour/concurrency.md:L27
+tour/concurrency.md:L298
+tour/concurrency.md:L356
+tour/concurrency.md:L407
+tour/concurrency.md:L511
+tour/databases.md:L130
+tour/databases.md:L163
+tour/dates-and-times.md:L109
+tour/dates-and-times.md:L151
+tour/dates-and-times.md:L175
+tour/dates-and-times.md:L197
+tour/dates-and-times.md:L233
+tour/dates-and-times.md:L276
+tour/dates-and-times.md:L37
+tour/dates-and-times.md:L66
+tour/defer.md:L12
+tour/examples/acronym.md:L12 report
+tour/examples/affine-cipher.md:L12 report
+tour/examples/all-your-base.md:L12 report
+tour/examples/allergies.md:L12 report
+tour/examples/alphametics.md:L12 report
+tour/examples/anagram.md:L12 report
+tour/examples/armstrong-numbers.md:L12 report
+tour/examples/atbash-cipher.md:L12 report
+tour/examples/baffling-birthdays.md:L12 report
+tour/examples/bank-account.md:L12 report
+tour/examples/binary-search-tree.md:L12 report
+tour/examples/binary-search.md:L12 report
+tour/examples/bob.md:L12 report
+tour/examples/book-store.md:L12 report
+tour/examples/bottle-song.md:L12 report
+tour/examples/bowling.md:L12 report
+tour/examples/camicia.md:L12 report
+tour/examples/change.md:L12 report
+tour/examples/circular-buffer.md:L12 report
+tour/examples/clock.md:L12 report
+tour/examples/collatz-conjecture.md:L12 report
+tour/examples/connect.md:L12 report
+tour/examples/crypto-square.md:L12 report
+tour/examples/darts.md:L12 report
+tour/examples/diamond.md:L12 report
+tour/examples/difference-of-squares.md:L12 report
+tour/examples/dnd-character.md:L12 report
+tour/examples/dominoes.md:L12 report
+tour/examples/dot-dsl.md:L12 report
+tour/examples/eliuds-eggs.md:L12 report
+tour/examples/error-handling.md:L12 report
+tour/examples/etl.md:L12 report
+tour/examples/flatten-array.md:L12 report
+tour/examples/flower-field.md:L12 report
+tour/examples/food-chain.md:L12 report
+tour/examples/forth.md:L12 report
+tour/examples/game-of-life.md:L12 report
+tour/examples/gigasecond.md:L12 report
+tour/examples/go-counting.md:L12 report
+tour/examples/grade-school.md:L12 report
+tour/examples/grains.md:L12 report
+tour/examples/grep.md:L12 report
+tour/examples/hamming.md:L12 report
+tour/examples/hello-world.md:L12 report
+tour/examples/high-scores.md:L12 report
+tour/examples/house.md:L12 report
+tour/examples/intergalactic-transmission.md:L12 report
+tour/examples/isbn-verifier.md:L12 report
+tour/examples/isogram.md:L12 report
+tour/examples/killer-sudoku-helper.md:L12 report
+tour/examples/kindergarten-garden.md:L12 report
+tour/examples/knapsack.md:L12 report
+tour/examples/largest-series-product.md:L12 report
+tour/examples/leap.md:L12 report
+tour/examples/ledger.md:L12 report
+tour/examples/lens-person.md:L12 report
+tour/examples/line-up.md:L12 report
+tour/examples/list-ops.md:L12 report
+tour/examples/luhn.md:L12 report
+tour/examples/markdown.md:L12 report
+tour/examples/matching-brackets.md:L12 report
+tour/examples/matrix.md:L12 report
+tour/examples/meetup.md:L12 report
+tour/examples/micro-blog.md:L12 report
+tour/examples/nth-prime.md:L12 report
+tour/examples/nucleotide-count.md:L12 report
+tour/examples/ocr-numbers.md:L12 report
+tour/examples/paasio.md:L12 report
+tour/examples/palindrome-products.md:L12 report
+tour/examples/pangram.md:L12 report
+tour/examples/parallel-letter-frequency.md:L12 report
+tour/examples/pascals-triangle.md:L12 report
+tour/examples/perfect-numbers.md:L12 report
+tour/examples/phone-number.md:L12 report
+tour/examples/piecing-it-together.md:L12 report
+tour/examples/pig-latin.md:L12 report
+tour/examples/poker.md:L12 report
+tour/examples/pov.md:L12 report
+tour/examples/prime-factors.md:L12 report
+tour/examples/prism.md:L12 report
+tour/examples/protein-translation.md:L12 report
+tour/examples/proverb.md:L12 report
+tour/examples/pythagorean-triplet.md:L12 report
+tour/examples/queen-attack.md:L12 report
+tour/examples/rail-fence-cipher.md:L12 report
+tour/examples/raindrops.md:L12 report
+tour/examples/rational-numbers.md:L12 report
+tour/examples/react.md:L12 report
+tour/examples/rectangles.md:L12 report
+tour/examples/resistor-color-duo.md:L12 report
+tour/examples/resistor-color-tolerance.md:L12 report
+tour/examples/resistor-color-trio.md:L12 report
+tour/examples/resistor-color.md:L12 report
+tour/examples/rest-api.md:L12 report
+tour/examples/reverse-string.md:L12 report
+tour/examples/rna-transcription.md:L12 report
+tour/examples/robot-name.md:L12 report
+tour/examples/robot-simulator.md:L12 report
+tour/examples/roman-numerals.md:L12 report
+tour/examples/rotational-cipher.md:L12 report
+tour/examples/run-length-encoding.md:L12 report
+tour/examples/saddle-points.md:L12 report
+tour/examples/satellite.md:L12 report
+tour/examples/save-the-cow.md:L12 report
+tour/examples/say.md:L12 report
+tour/examples/scrabble-score.md:L12 report
+tour/examples/secret-handshake.md:L12 report
+tour/examples/series.md:L12 report
+tour/examples/sgf-parsing.md:L12 report
+tour/examples/sieve.md:L12 report
+tour/examples/simple-cipher.md:L12 report
+tour/examples/simple-linked-list.md:L12 report
+tour/examples/space-age.md:L12 report
+tour/examples/spiral-matrix.md:L12 report
+tour/examples/split-second-stopwatch.md:L12 report
+tour/examples/square-root.md:L12 report
+tour/examples/state-of-tic-tac-toe.md:L12 report
+tour/examples/strain.md:L12 report
+tour/examples/sublist.md:L12 report
+tour/examples/sum-of-multiples.md:L12 report
+tour/examples/swift-scheduling.md:L12 report
+tour/examples/tournament.md:L12 report
+tour/examples/transpose.md:L12 report
+tour/examples/tree-building.md:L12 report
+tour/examples/triangle.md:L12 report
+tour/examples/twelve-days.md:L12 report
+tour/examples/two-bucket.md:L12 report
+tour/examples/two-fer.md:L12 report
+tour/examples/variable-length-quantity.md:L12 report
+tour/examples/word-count.md:L12 report
+tour/examples/word-search.md:L12 report
+tour/examples/wordy.md:L12 report
+tour/examples/yacht.md:L12 report
+tour/examples/zebra-puzzle.md:L12 report
+tour/examples/zipper.md:L12 report
+tour/files.md:L106
+tour/files.md:L159
+tour/files.md:L17
+tour/files.md:L230
+tour/files.md:L278
+tour/files.md:L326
+tour/files.md:L371
+tour/files.md:L407
+tour/files.md:L446 report
+tour/files.md:L53
+tour/from-elixir.md:L109 report
+tour/from-elixir.md:L68
+tour/from-go.md:L118 report
+tour/from-go.md:L69
+tour/from-kotlin.md:L78 report
+tour/from-python.md:L66 report
+tour/from-ruby.md:L81 report
+tour/from-rust.md:L124 report
+tour/from-rust.md:L72
+tour/from-swift.md:L84 report
+tour/from-typescript.md:L75 report
+tour/frontends.md:L147
+tour/frontends.md:L37
+tour/functions-and-lambdas.md:L12
+tour/functions-and-lambdas.md:L123
+tour/functions-and-lambdas.md:L179
+tour/functions-and-lambdas.md:L218
+tour/functions-and-lambdas.md:L284
+tour/functions-and-lambdas.md:L350
+tour/functions-and-lambdas.md:L45
+tour/generating-code.md:L52
+tour/generics.md:L17
+tour/generics.md:L38
+tour/generics.md:L69
+tour/http.md:L146
+tour/http.md:L15
+tour/http.md:L343 report
+tour/http.md:L410
+tour/http.md:L495
+tour/http.md:L547
+tour/http.md:L767 report
+tour/http.md:L842 report
+tour/index.md:L114
+tour/index.md:L166
+tour/index.md:L216 report
+tour/index.md:L307
+tour/index.md:L361
+tour/input-and-output.md:L121
+tour/input-and-output.md:L197
+tour/input-and-output.md:L20
+tour/input-and-output.md:L56
+tour/input-and-output.md:L88
+tour/interfaces-and-dispatch.md:L19
+tour/interfaces-and-dispatch.md:L195
+tour/interfaces-and-dispatch.md:L277
+tour/interfaces-and-dispatch.md:L345
+tour/interfaces-and-dispatch.md:L405
+tour/interfaces-and-dispatch.md:L437
+tour/interfaces-and-dispatch.md:L508
+tour/interfaces-and-dispatch.md:L597
+tour/interfaces-and-dispatch.md:L628
+tour/interfaces-and-dispatch.md:L661
+tour/interfaces-and-dispatch.md:L692
+tour/interfaces-and-dispatch.md:L73
+tour/iteration-and-loops.md:L100
+tour/iteration-and-loops.md:L125
+tour/iteration-and-loops.md:L205
+tour/iteration-and-loops.md:L22
+tour/iteration-and-loops.md:L263
+tour/iteration-and-loops.md:L292
+tour/iteration-and-loops.md:L340
+tour/jobs.md:L128 report
+tour/json-and-dynamic.md:L151
+tour/json-and-dynamic.md:L17
+tour/json-and-dynamic.md:L97
+tour/learn/booleans.md:L15
+tour/learn/booleans.md:L44 report
+tour/learn/case.md:L10
+tour/learn/case.md:L51
+tour/learn/case.md:L83 report
+tour/learn/decisions.md:L31
+tour/learn/decisions.md:L58 report
+tour/learn/decisions.md:L9
+tour/learn/filter.md:L41 report
+tour/learn/filter.md:L9
+tour/learn/functions.md:L35
+tour/learn/functions.md:L56 report
+tour/learn/functions.md:L9
+tour/learn/lists.md:L39 report
+tour/learn/lists.md:L9
+tour/learn/names.md:L17
+tour/learn/names.md:L44 report
+tour/learn/option.md:L44 report
+tour/learn/option.md:L9
+tour/learn/pipes.md:L14
+tour/learn/pipes.md:L49 report
+tour/learn/programs.md:L10
+tour/learn/programs.md:L37
+tour/learn/programs.md:L57 report
+tour/learn/project.md:L10
+tour/learn/project.md:L57 report
+tour/learn/repeating.md:L12
+tour/learn/repeating.md:L50 report
+tour/learn/structs.md:L35 report
+tour/learn/structs.md:L9
+tour/learn/testing.md:L10 report
+tour/learn/testing.md:L57 report
+tour/learn/text.md:L42 report
+tour/learn/text.md:L9
+tour/learn/types.md:L18
+tour/learn/types.md:L61
+tour/learn/types.md:L79 report
+tour/learn/values.md:L15
+tour/learn/values.md:L60 report
+tour/locales-and-formatting.md:L101
+tour/locales-and-formatting.md:L145
+tour/locales-and-formatting.md:L191
+tour/locales-and-formatting.md:L228
+tour/locales-and-formatting.md:L268
+tour/locales-and-formatting.md:L312
+tour/locales-and-formatting.md:L349
+tour/locales-and-formatting.md:L35
+tour/locales-and-formatting.md:L387
+tour/locales-and-formatting.md:L422
+tour/locales-and-formatting.md:L486
+tour/locales-and-formatting.md:L525
+tour/locales-and-formatting.md:L550
+tour/modules-and-imports.md:L126
+tour/modules-and-imports.md:L174
+tour/modules-and-imports.md:L20
+tour/modules-and-imports.md:L245
+tour/modules-and-imports.md:L360
+tour/modules-and-imports.md:L563
+tour/modules-and-imports.md:L588
+tour/money.md:L138
+tour/money.md:L17
+tour/money.md:L182
+tour/money.md:L215
+tour/money.md:L284
+tour/money.md:L324
+tour/money.md:L352
+tour/money.md:L73
+tour/pattern-matching.md:L110
+tour/pattern-matching.md:L18
+tour/pattern-matching.md:L201
+tour/pattern-matching.md:L266
+tour/pattern-matching.md:L307
+tour/pattern-matching.md:L346
+tour/pattern-matching.md:L375
+tour/pattern-matching.md:L403
+tour/pattern-matching.md:L476
+tour/pattern-matching.md:L544
+tour/pattern-matching.md:L69
+tour/pictures-animation-and-sound.md:L443 report
+tour/pipes.md:L105
+tour/pipes.md:L13
+tour/pipes.md:L156
+tour/pipes.md:L187
+tour/pipes.md:L241
+tour/pipes.md:L267 report
+tour/pipes.md:L283
+tour/pipes.md:L58
+tour/pipes.md:L79
+tour/runtime-failures.md:L85
+tour/scalars-and-strings.md:L118
+tour/scalars-and-strings.md:L161
+tour/scalars-and-strings.md:L17
+tour/scalars-and-strings.md:L189
+tour/scalars-and-strings.md:L232
+tour/scalars-and-strings.md:L261
+tour/scalars-and-strings.md:L340
+tour/scalars-and-strings.md:L375
+tour/scalars-and-strings.md:L434
+tour/scalars-and-strings.md:L491
+tour/scalars-and-strings.md:L529
+tour/scalars-and-strings.md:L555
+tour/scalars-and-strings.md:L621
+tour/scalars-and-strings.md:L97
+tour/shared-state.md:L191
+tour/shared-state.md:L24
+tour/shared-state.md:L293
+tour/shared-state.md:L424
+tour/shared-state.md:L472
+tour/shared-state.md:L89 report
+tour/structs-enums-distinct.md:L111
+tour/structs-enums-distinct.md:L134
+tour/structs-enums-distinct.md:L165
+tour/structs-enums-distinct.md:L191
+tour/structs-enums-distinct.md:L23
+tour/structs-enums-distinct.md:L231
+tour/structs-enums-distinct.md:L261
+tour/structs-enums-distinct.md:L302
+tour/structs-enums-distinct.md:L379
+tour/structs-enums-distinct.md:L415
+tour/structs-enums-distinct.md:L450
+tour/structs-enums-distinct.md:L516
+tour/structs-enums-distinct.md:L555
+tour/structs-enums-distinct.md:L622
+tour/structs-enums-distinct.md:L65
+tour/testing.md:L100 report
+tour/testing.md:L140 report
+tour/testing.md:L163 report
+tour/testing.md:L182 report
+tour/testing.md:L204 report
+tour/testing.md:L24 report
+tour/testing.md:L257 report
+tour/testing.md:L322 report
+tour/testing.md:L358 report
+tour/testing.md:L396 report
+tour/testing.md:L40 report
+tour/testing.md:L453 report
+tour/testing.md:L516 report
+tour/testing.md:L563 report
+tour/testing.md:L69 report
+tour/testing.md:L84 report
+tour/typed-literals.md:L107
+tour/typed-literals.md:L161
+tour/typed-literals.md:L24
+tour/validated-types-and-subtypes.md:L185
+tour/validated-types-and-subtypes.md:L221
+tour/validated-types-and-subtypes.md:L23
+tour/validated-types-and-subtypes.md:L253
+tour/validated-types-and-subtypes.md:L290
+tour/validated-types-and-subtypes.md:L326
+tour/validated-types-and-subtypes.md:L343
+tour/validated-types-and-subtypes.md:L391
+tour/validated-types-and-subtypes.md:L433
+tour/validated-types-and-subtypes.md:L86

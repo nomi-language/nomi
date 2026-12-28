@@ -410,7 +410,9 @@ impl Builder<'_> {
             (Type::Named(a, _), Type::Named(b, _)) if a == b => {
                 let decl = self.tables.decl(*a);
                 match &decl.shape {
-                    Shape::Wrapper { inner: Some(inner), .. } => {
+                    Shape::Wrapper {
+                        inner: Some(inner), ..
+                    } => {
                         let (from, to) = (self.part(v.ty, *inner), self.part(ty, *inner));
                         let part = self.inner(at, v, from);
                         let made = self.converted(at, part, to)?;
