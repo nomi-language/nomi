@@ -69,6 +69,14 @@ static NO_COMMENTS: Comments = Comments {
 };
 
 impl Head {
+    pub fn new(id: NodeId, pos: Pos) -> Head {
+        Head {
+            id,
+            pos,
+            ..Head::default()
+        }
+    }
+
     pub fn comments(&self) -> &Comments {
         self.comments.as_deref().unwrap_or(&NO_COMMENTS)
     }

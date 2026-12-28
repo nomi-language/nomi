@@ -120,7 +120,7 @@ impl<'t> Parser<'t> {
                 let got = match name.kind {
                     T::Eof => "end of input".to_string(),
                     T::Newline | T::BlankLine => "end of line".to_string(),
-                    _ => quote(&name.text),
+                    _ => quote(name.text.as_bytes()),
                 };
                 return fail(word.pos, format!("expected a binding name after `as` in a pattern, got {got}; `P as name` binds the whole matched value to name"));
             }

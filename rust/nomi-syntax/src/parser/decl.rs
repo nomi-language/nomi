@@ -692,7 +692,7 @@ impl<'t> Parser<'t> {
 
     pub(super) fn starts_keyword_decl(&self) -> bool {
         let t = self.peek();
-        if t.kind != T::Ident || concurrent_head(self.tokens, self.pos).is_some_and(|h| h.block) {
+        if t.kind != T::Ident || concurrent_head(self.tokens, self.pos).is_some() {
             return false;
         }
         match self.peek_at(1).kind {
@@ -741,7 +741,7 @@ impl<'t> Parser<'t> {
         }
         decl.return_type_expr = self.return_type()?;
         let t = self.peek();
-        if literal::is_string_start(t.kind) {
+        if literal::is_any_string(t.kind) {
             let at_tag = Pos::new(t.pos.line, t.pos.col.saturating_sub(t.tag().len() as u32));
             let Some((body, body_col)) = self.raw_body() else {
                 return fail(at_tag, format!("the body of a `{keyword}` declaration is a raw string: write it between backticks"));
@@ -819,7 +819,7 @@ impl<'t> Parser<'t> {
             return fail(at_tag, format!("an `embed` body is a list of file patterns and takes no tag: remove `{}`", t.tag()));
         }
         let body = self.raw_body();
-        if body.is_none() && literal::is_string_start(t.kind) {
+        if body.is_none() && literal::is_any_string(t.kind) {
             return fail(at_tag, "the patterns of an `embed` are a raw string: write them between backticks");
         }
         let (Some((body, body_col)), true) = (body, self.at_line_break()) else {

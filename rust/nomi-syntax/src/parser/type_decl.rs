@@ -401,7 +401,7 @@ impl<'t> Parser<'t> {
             if next.kind == T::Eq {
                 return fail(next.pos, "a type has no `=`: write `type X T end`");
             }
-            if self.at_struct_open(0) {
+            if next.kind == T::LBrace {
                 return fail(next.pos, format!("a type over an anonymous struct is a struct: write `struct {name}` with one field per line and `end`"));
             }
         }

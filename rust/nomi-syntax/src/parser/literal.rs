@@ -29,6 +29,11 @@ fn is_plain_string(kind: T) -> bool {
     )
 }
 
+/// Whether a string of any kind starts with a `kind`.
+pub(super) fn is_any_string(kind: T) -> bool {
+    is_string_start(kind) || is_tagged_string(kind)
+}
+
 fn is_tagged_string(kind: T) -> bool {
     matches!(
         kind,
@@ -87,7 +92,7 @@ fn read_float(text: &str) -> Option<f64> {
 
 /// Names the enum of `.Name` in `value`, when nothing has.
 pub(super) fn set_enum(value: &mut Node, name: &str) {
-    let mut set = |resolved: &mut Text| {
+    let set = |resolved: &mut Text| {
         if resolved.is_empty() {
             *resolved = name.into();
         }
@@ -343,7 +348,7 @@ impl<'t> Parser<'t> {
 
     /// The node for the literal `t`, with `sign` in front, written at `pos`.
     pub(super) fn literal(&mut self, t: &Token, sign: &str, pos: Pos) -> Parsed<Node> {
-        let invalid = |what: &str| fail(t.pos, format!("invalid {what} {}", quote(&t.text)));
+        let invalid = |what: &str| fail(t.pos, format!("invalid {what} {}", quote(t.text.as_bytes())));
         let lexeme: Text = format!("{sign}{}", t.text).into();
         let kind: NodeKind = match t.kind {
             T::Int => match read_int(&t.text) {

@@ -1,7 +1,7 @@
 //! Statements: what stands on a line of its own, at the top of a file or in
 //! a body.
 
-use super::attached::{attach_tests, last_line};
+use super::attached::attach_tests;
 use super::comments::ListComments;
 use super::*;
 use crate::keyword::is_visibility_modifier;
@@ -557,10 +557,5 @@ impl<'t> Parser<'t> {
                 message::shown(next)
             ),
         )
-    }
-
-    /// Whether `t` ends on the line the next token is on.
-    pub(super) fn on_line_of(&self, t: &Token) -> bool {
-        last_line(t) == self.peek().pos.line
     }
 }

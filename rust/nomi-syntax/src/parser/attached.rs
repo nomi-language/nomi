@@ -5,7 +5,7 @@ use crate::keyword::is_visibility_modifier;
 
 /// The errors for `//!` lines that do not start their line, which the lexer
 /// yields as comments.
-fn stray_prompts(tokens: &[Token]) -> impl Iterator<Item = ParseError> + use<'_> {
+fn stray_prompts<'a>(tokens: &'a [Token<'a>]) -> impl Iterator<Item = ParseError> + use<'a> {
     tokens
         .iter()
         .filter(|t| t.kind == T::Comment && t.text.starts_with("//!"))

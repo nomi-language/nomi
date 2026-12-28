@@ -176,9 +176,6 @@ struct Parser<'t> {
     soft: HashSet<(Pos, String)>,
     /// How many bodies the parser is inside.
     block_depth: u32,
-    /// The token each enclosing statement's or stage's `if` or `case` starts
-    /// at.
-    heads: Vec<usize>,
     /// One past the token of the innermost expression statement being read,
     /// or 0.
     stmt_expr: usize,
@@ -221,7 +218,6 @@ impl<'t> Parser<'t> {
             soft_errors: false,
             soft: HashSet::new(),
             block_depth: 0,
-            heads: Vec::new(),
             stmt_expr: 0,
             next_id: 0,
         }
@@ -372,11 +368,7 @@ impl<'t> Parser<'t> {
     /// A node of the kind `kind` alone, for a place that holds only those.
     fn one<K>(&mut self, kind: K, pos: Pos) -> Syntax<K> {
         Syntax {
-            head: Head {
-                id: self.next_id(),
-                pos,
-                ..Head::default()
-            },
+            head: Head::new(self.next_id(), pos),
             kind,
         }
     }

@@ -363,11 +363,6 @@ impl ListComments {
         }
         pending
     }
-
-    /// Whether comments wait for the next item.
-    pub(super) fn is_pending(&self) -> bool {
-        !self.pending.is_empty()
-    }
 }
 
 /// Makes the comments a node has as a list's one item those inside
