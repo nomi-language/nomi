@@ -507,7 +507,7 @@ impl Pipeline {
     fn settle(&mut self) -> Result<Settled, Halt> {
         if let Some(Closing { walk, pulled }) = self.closing.pop_front() {
             let (runs, args) = match &self.failing {
-                Some(halt) if !pulled => (Runs::Failed(walk, halt.clone()), Vec::new()),
+                Some(halt) if !pulled => (Runs::Failed(Box::new((walk, halt.clone()))), Vec::new()),
                 _ => (Runs::Paused(walk), vec![Value::Bool(false)]),
             };
             return Ok(Settled::Out(Out::Call(runs.into(), args)));
@@ -643,13 +643,11 @@ impl Pipeline {
                 }
                 let id = cx.world.walk();
                 let yields = function::yields(id);
-                let args = vec![source.clone(), yields];
-                let (mut callee, args) = function::call(each_while, args)?;
-                callee.runs = match callee.runs {
-                    Runs::Func(func) => Runs::Walk(func, id),
-                    _ => return Err(wrong("walked by no function")),
+                let Value::Function(each_while) = each_while else {
+                    return Err(wrong("walked by no function"));
                 };
-                return Ok(Turn::Call(at, callee, args));
+                let runs = Runs::Walk(each_while.clone(), id);
+                return Ok(Turn::Call(at, runs.into(), vec![source.clone(), yields]));
             }
             Stage::Repeat(value) => Some(value.clone()),
             Stage::Iterate { state, step } => return call(at, step, vec![state.clone()]),
@@ -885,6 +883,5 @@ enum Settled {
 }
 
 fn call(at: usize, function: &Value, args: Vec<Value>) -> Result<Turn, Halt> {
-    let (callee, args) = function::call(function, args)?;
-    Ok(Turn::Call(at, callee, args))
+    Ok(Turn::Call(at, function::runs(function)?.into(), args))
 }

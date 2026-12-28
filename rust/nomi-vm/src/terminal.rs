@@ -402,8 +402,7 @@ impl Keyed {
 }
 
 fn call(function: &Value, args: Vec<Value>) -> Result<Took, Halt> {
-    let (callee, args) = function::call(function, args)?;
-    Ok(Took::Call(callee, args))
+    Ok(Took::Call(function::runs(function)?.into(), args))
 }
 
 fn joined(items: &[Value], separator: &Value) -> Result<Value, Halt> {

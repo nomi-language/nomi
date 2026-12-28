@@ -10,7 +10,7 @@ use crate::frame::Temps;
 use crate::native::{Answer, Cx, Native, Next};
 use crate::program::{impl_of, Impls, Program};
 
-pub(crate) fn run(cx: &mut Cx<'_>, c: &Compare, temps: Temps<'_>) -> Result<Answer, Halt> {
+pub(crate) fn run(cx: &mut Cx<'_>, c: &Compare, temps: &Temps<'_>) -> Result<Answer, Halt> {
     let a = temps.get(c.lhs)?;
     if c.rank {
         let rank = rank(a).ok_or_else(|| Halt::malformed(format!("{a:?} is no Ordering")))?;

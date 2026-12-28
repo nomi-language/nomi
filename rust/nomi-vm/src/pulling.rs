@@ -10,7 +10,7 @@ use nomi_host::{Pull, Reply};
 use nomi_rt::{Halt, Handle, Opaque, Shared, Step, Value};
 
 use crate::frame::Paused;
-use crate::function::call;
+use crate::function;
 use crate::native::{Cx, Native, Next};
 use crate::pipeline::{Out, Pipeline};
 use crate::world::locked;
@@ -63,8 +63,8 @@ impl Pulling {
             Some(chunks) if read.closes() => locked(&chunks.0).stop(cx),
             Some(chunks) => locked(&chunks.0).ask(cx),
             None => {
-                let (callee, args) = call(read.source(), Vec::new())?;
-                Ok(Out::Call(callee, args))
+                let callee = function::runs(read.source())?.into();
+                Ok(Out::Call(callee, Vec::new()))
             }
         }
     }

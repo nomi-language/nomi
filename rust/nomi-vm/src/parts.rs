@@ -13,7 +13,7 @@ fn wrong(what: impl std::fmt::Debug, value: &Value) -> Halt {
 }
 
 /// Reads the part of the subject that `proj` names.
-pub(crate) fn project(program: &Program, proj: &Proj, temps: Temps<'_>) -> Result<Value, Halt> {
+pub(crate) fn project(program: &Program, proj: &Proj, temps: &Temps<'_>) -> Result<Value, Halt> {
     let subject = temps.get(proj.subj)?;
     let refuse = || wrong(proj.kind, subject);
     let beyond = || Halt::malformed(format!("{:?} past the end of {subject:?}", proj.kind));
@@ -143,7 +143,7 @@ pub(crate) fn matches(
     program: &Program,
     m: &Match,
     at: Option<ValTypeId>,
-    temps: Temps<'_>,
+    temps: &Temps<'_>,
 ) -> Result<bool, Halt> {
     let subject = temps.get(m.subj)?;
     let refuse = || wrong(m.kind, subject);

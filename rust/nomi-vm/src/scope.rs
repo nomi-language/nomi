@@ -6,7 +6,7 @@
 //! was made, and a test can replace one for the rest of a function.
 
 use nomi_image::FuncId;
-use nomi_rt::{Halt, Record, Shared, Value};
+use nomi_rt::{Body, Function, Halt, Record, Shared, Value};
 
 use crate::frame::{Paused, WalkId};
 use crate::task::Request;
@@ -40,6 +40,11 @@ impl Scope {
             keeps: false,
             ..self
         }
+    }
+
+    /// This scope, shielded from the cancel of its task or not.
+    pub(crate) fn shielded_when(self, shielded: bool) -> Scope {
+        Scope { shielded, ..self }
     }
 
     /// The app fields a function value made here keeps.
@@ -87,28 +92,28 @@ impl Scope {
         Ok(())
     }
 
-    /// The scope of a call made from this one.
-    pub(crate) fn of_call(&self, within: Within) -> Scope {
-        match within {
-            Within::Caller => self.clone(),
-            Within::Kept(app) => Scope {
-                app: Some(app),
-                ..self.clone()
-            },
+    /// The scope of a call made from this one, of a function that kept these
+    /// app fields.
+    pub(crate) fn of_call(self, within: Within, kept: Option<Shared<Record>>) -> Scope {
+        let mut scope = match within {
+            Within::Caller => self,
             Within::Scope(scope) => Scope {
                 shielded: scope.shielded || self.shielded,
                 ..scope
             },
+        };
+        if kept.is_some() {
+            scope.app = kept;
         }
+        scope
     }
 }
 
-/// Which app fields a call has.
+/// Which app fields a call has, unless it is of a function value that kept
+/// others.
 pub(crate) enum Within {
     /// Its caller's.
     Caller,
-    /// The ones a function value kept.
-    Kept(Shared<Record>),
     Scope(Scope),
 }
 
@@ -128,19 +133,33 @@ pub(crate) struct Callee {
 /// What a call runs.
 pub(crate) enum Runs {
     Func(FuncId),
-    /// A test's body, or a row's of a `subtests` statement: a failed
-    /// assertion in it goes to what started it, in `Cx::verdict`.
+    /// A function value. The call gives it what it captured.
+    Value(Shared<Function>),
+    /// A test's body: a failed assertion in it goes to what started it, in
+    /// `Cx::verdict`.
     Test(FuncId),
+    /// The body of a row of a `subtests` statement, for which the same holds.
+    Row(Shared<Function>),
     /// A function that walks a value and gives each element to its `yield`.
-    Walk(FuncId, WalkId),
-    /// The `yield` of a walk, which takes an element.
-    Yield(WalkId),
+    Walk(Shared<Function>, WalkId),
     /// A walk that gave an element, which takes whether to give another.
     Paused(Paused),
     /// A walk that gave an element, which this ends.
-    Failed(Paused, Halt),
+    Failed(Box<(Paused, Halt)>),
     /// No function: the machine itself answers.
     Ask(Box<Request>),
+}
+
+impl Runs {
+    /// Whether it is a function of the program's, which can take its
+    /// caller's place.
+    pub(crate) fn is_function(&self) -> bool {
+        match self {
+            Runs::Func(_) => true,
+            Runs::Value(f) => matches!(f.body, Body::Func(_)),
+            _ => false,
+        }
+    }
 }
 
 impl From<Runs> for Callee {

@@ -123,7 +123,7 @@ pub(crate) fn sequence(kind: SeqKind, signals: bool, operands: Vec<Value>) -> Va
 pub(crate) fn run(
     cx: &mut Cx<'_>,
     n: &Iter,
-    temps: Temps<'_>,
+    temps: &mut Temps<'_>,
     caller: FuncId,
 ) -> Result<Answer, Halt> {
     let operands = temps.all(&n.args)?;
