@@ -102,7 +102,11 @@ impl Builder<'_> {
     /// Records the arguments of `c`, a call that answers a `result`.
     pub(super) fn record_arguments(&mut self, c: &body::Call, result: Ty) {
         let literals = self.is(result, &Type::Bool);
-        for &i in &c.order {
+        let mut order = c.order.clone();
+        if c.member {
+            order.reverse();
+        }
+        for i in order {
             let Some(Arg::Value(e)) = c.args.get(i) else {
                 continue;
             };

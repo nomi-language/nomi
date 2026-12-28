@@ -51,6 +51,7 @@ pub fn operands(e: &Expr) -> Vec<&Expr> {
         | ExprKind::Is(e, _)
         | ExprKind::Field(e, _)
         | ExprKind::Piped(e, ..)
+        | ExprKind::In(e, _)
         | ExprKind::Try(e, ..)
         | ExprKind::Must(e, _)
         | ExprKind::Dbg(e, _)

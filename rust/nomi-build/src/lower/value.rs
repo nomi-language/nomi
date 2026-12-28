@@ -1304,6 +1304,18 @@ impl Builder<'_> {
                 ))
             }
             ExprKind::Range(..) => gap("a range with an open end"),
+            ExprKind::In(value, call) => {
+                let v = self.lower(value)?;
+                let v = self.settled(value.pos, v);
+                let outer = self.frame().looked.replace(Val { steady: false, ..v });
+                let found = self.lower(call);
+                self.frame().looked = outer;
+                found
+            }
+            ExprKind::Looked => match self.frame_ref().looked {
+                Some(v) => Ok(v),
+                None => gap("a value of no `in`"),
+            },
             ExprKind::Piped(value, text, stage) => {
                 let v = match &value.kind {
                     ExprKind::Pipe(inner, text, start) => self.stage(inner, text, *start)?,

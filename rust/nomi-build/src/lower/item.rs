@@ -438,7 +438,10 @@ impl Builder<'_> {
         let program = |b: &Self, file| !b.tables.file(file).module.starts_with("std/");
         let here = |b: &Self, f| {
             let file = b.tables.func(f).file;
-            file == b.file && !b.outside(file) || program(b, file) && program(b, b.file)
+            // Another file of the program has a function for each default,
+            // but for a generic type's own functions, which are made here.
+            let generic = !target.args.is_empty() && matches!(b.tables.func(f).home, Home::Impl(_));
+            file == b.file && !b.outside(file) || generic && program(b, file) && program(b, b.file)
         };
         let inline = |b: &Self, from| from != target.func || here(b, from);
         let first = c.args.iter().position(left).unwrap_or(0);

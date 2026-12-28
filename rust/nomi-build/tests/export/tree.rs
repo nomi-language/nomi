@@ -184,6 +184,10 @@ pub fn value<'a>(world: &World<'a>, at: At<'a>) -> Result<Body> {
         seen.name = seen.name.map(|_| MADE_POINT);
     }
     let block = r.alone(at.node)?;
+    // No function is around what it holds.
+    for seen in &mut r.scopes {
+        seen.alone = true;
+    }
     Ok(r.done(at, Vec::new(), block))
 }
 
@@ -678,7 +682,10 @@ impl<'w, 'a> Reader<'w, 'a> {
         // `todo` with no reason is a name.
         if let Some(todo) = self.record("TodoPlaceholders", node) {
             return match self.source.node(todo.str()) {
-                Some(todo) => self.expr(todo),
+                Some(todo) => {
+                    let made = self.expr(todo)?;
+                    Ok(Expr { pos: self.source.place(node).pos, ..made })
+                }
                 None => gap("a `todo` with no tree"),
             };
         }
@@ -1577,13 +1584,29 @@ impl<'w, 'a> Reader<'w, 'a> {
             };
             return match self.source.node(call.str()) {
                 Some(call) => {
-                    let mut made = self.call(call, call, ty, None)?;
-                    if let ExprKind::Call(call) = &mut made {
-                        // The value is written before what it is looked for in.
-                        call.order.reverse();
-                        call.member = true;
-                    }
-                    Ok(made)
+                    let mut kind = self.call(call, call, ty, None)?;
+                    let ExprKind::Call(made) = &mut kind else {
+                        return gap("an `in` that is no call");
+                    };
+                    made.member = true;
+                    let Some(Arg::Value(value)) = made.args.get_mut(1) else {
+                        return gap("an `in` of no value");
+                    };
+                    let looked = Expr {
+                        steps: std::mem::take(&mut value.steps),
+                        kind: ExprKind::Looked,
+                        ..value.clone()
+                    };
+                    let value = std::mem::replace(value, looked);
+                    let call = Expr {
+                        pos: self.source.place(call).pos,
+                        span: None,
+                        ty,
+                        steps: Vec::new(),
+                        shown: None,
+                        kind,
+                    };
+                    Ok(ExprKind::In(Box::new(value), Box::new(call)))
                 }
                 None => gap("an `in` whose call has no tree"),
             };

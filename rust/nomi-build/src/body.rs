@@ -241,6 +241,10 @@ pub enum ExprKind {
     /// index with it.
     Map(Vec<(Expr, Expr)>, Vec<(usize, Expr)>),
     Range(Option<Box<Expr>>, Option<Box<Expr>>, bool),
+    /// `x in xs`: the value, and the call, which reads it as
+    /// [`ExprKind::Looked`].
+    In(Box<Expr>, Box<Expr>),
+    Looked,
     /// The value a pipe passes to the stage that starts at the point, and
     /// its text.
     Piped(Box<Expr>, Str, Point),
@@ -429,7 +433,7 @@ pub struct Call {
     pub by_name: bool,
     /// The function is written with its module, `io.capture`.
     pub of_module: bool,
-    /// It is `x in xs`.
+    /// It is what `x in xs` calls, whose report shows the value first.
     pub member: bool,
     /// The function is written with its type's name, `List.map`.
     pub of_type: bool,

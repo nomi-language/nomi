@@ -483,11 +483,7 @@ impl Builder<'_> {
             let (Some(Arg::Value(value)), Some(&ty)) = (c.args.get(i), types.get(i)) else {
                 return gap("an argument with no parameter");
             };
-            let v = self.want(value, ty)?;
-            out[i] = Some(match c.member {
-                true => self.settled(value.pos, v),
-                false => v,
-            });
+            out[i] = Some(self.want(value, ty)?);
         }
         Ok(out)
     }

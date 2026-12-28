@@ -19,7 +19,7 @@
 use std::fmt::Write;
 
 use crate::input::{FnDecl, Home, Impl, ImplId, Shape, Str, Tables, Ty, Type, TypeDecl};
-use crate::valtype::{short, spelled};
+use crate::valtype::{named_in, short, spelled};
 
 /// The std modules written in Nomi alone, which are a part of each program
 /// that reaches them.
@@ -219,7 +219,7 @@ pub fn names(t: &Tables, func: &FnDecl, args: &[(Str, Ty)], via: Option<ImplId>)
                     let whole = spelled(t, plain, true);
                     whole.split('<').next().unwrap_or("").to_string()
                 }
-                _ => spelled(t, plain, true),
+                _ => named_in(t, plain, &t.file(imp.file).module),
             };
             let (name, interface) = match &imp.interface {
                 Some(i) => (format!("{i}.{} for {shown}", func.name), i.to_string()),
@@ -238,7 +238,7 @@ pub fn names(t: &Tables, func: &FnDecl, args: &[(Str, Ty)], via: Option<ImplId>)
             // An impl of the program has the function as its own.
             let beside = via.map(|id| t.implementation(id));
             let beside = beside.filter(|_| !module.starts_with("std/"));
-            let link = beside.map(|imp| {
+            let link = beside.as_ref().map(|imp| {
                 let module = &t.file(imp.file).module;
                 let mut at = keys(t, &me);
                 if imp.apart {
@@ -246,9 +246,10 @@ pub fn names(t: &Tables, func: &FnDecl, args: &[(Str, Ty)], via: Option<ImplId>)
                 }
                 after(format!("{module}.{}[{at}].{}", imp.path, func.name), &own)
             });
+            let place = beside.as_ref().map_or(func.file, |imp| imp.file);
             let shown = me
                 .first()
-                .map_or(String::new(), |&t_| spelled(t, t.plain(t_), true));
+                .map_or(String::new(), |&t_| named_in(t, t.plain(t_), &t.file(place).module));
             let mut all = me;
             all.extend(&own);
             Names {
@@ -258,7 +259,7 @@ pub fn names(t: &Tables, func: &FnDecl, args: &[(Str, Ty)], via: Option<ImplId>)
             }
         }
         _ => {
-            let shown: Vec<_> = own.iter().map(|&o| spelled(t, t.plain(o), true)).collect();
+            let shown: Vec<_> = own.iter().map(|&o| named_in(t, t.plain(o), module)).collect();
             Names {
                 link: after(path, &own),
                 name: match shared && !own.is_empty() {
@@ -288,7 +289,7 @@ pub fn default(t: &Tables, func: &FnDecl, args: &[(Str, Ty)], slot: usize) -> St
         }
     }
     let shown = args.iter().filter(|(name, _)| &**name != "self");
-    let shown: Vec<_> = shown.map(|&(_, ty)| spelled(t, t.plain(ty), true)).collect();
+    let shown: Vec<_> = shown.map(|&(_, ty)| named_in(t, t.plain(ty), module)).collect();
     if !shown.is_empty() {
         let _ = write!(out, "<{}>", shown.join(", "));
     }

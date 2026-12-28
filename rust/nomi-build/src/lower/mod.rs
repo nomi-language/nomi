@@ -142,6 +142,8 @@ struct Frame {
     /// The functions that make what a call of a lambda leaves out, by the
     /// temporary that holds the lambda.
     supplied: HashMap<Temp, Vec<Option<Temp>>>,
+    /// The value of the `in` that is being lowered.
+    looked: Option<Val>,
     /// Where the setup being lowered answers.
     answer: Option<tests::Answer>,
 }
@@ -450,6 +452,7 @@ impl<'c> Builder<'c> {
             spine: tests::Spine::default(),
             staged: HashMap::new(),
             supplied: HashMap::new(),
+            looked: None,
             answer: None,
         });
         self.block(at, "entry");

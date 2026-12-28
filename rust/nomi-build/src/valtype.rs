@@ -264,6 +264,15 @@ pub fn spelled(t: &Tables, ty: Ty, args: bool) -> String {
     spell(t, ty, &|decl| args || kept(decl))
 }
 
+/// The type as a trace shows it in what `module` declares: the arguments of a
+/// generic type another module declares are left out, but for the language's.
+pub fn named_in(t: &Tables, ty: Ty, module: &str) -> String {
+    let kept = |d: &TypeDecl| {
+        !names::phantom(d) && (prelude(d) || names::shared(&d.module) || &*d.module == module)
+    };
+    spell(t, ty, &kept)
+}
+
 /// `args`: whether a declared type's arguments are written.
 fn spell(t: &Tables, ty: Ty, args: &dyn Fn(&TypeDecl) -> bool) -> String {
     let list = |items: &[Ty]| -> String {
