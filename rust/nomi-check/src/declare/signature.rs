@@ -159,7 +159,7 @@ impl Declaring<'_> {
     }
 
     /// The type a parameter's pattern names at its head.
-    fn pattern_type(&mut self, env: &Env, pattern: &Node) -> Option<TypeId> {
+    pub(crate) fn pattern_type(&mut self, env: &Env, pattern: &Node) -> Option<TypeId> {
         let pattern = without_as(pattern);
         let pos = pattern.head.pos;
         let shape = pattern_shape(pattern);

@@ -26,10 +26,13 @@ mod lambda;
 mod literal;
 mod member;
 mod names;
+mod narrow;
 mod operator;
 mod pattern;
 mod record;
 mod select;
+mod solve;
+mod syntax;
 mod unwrap;
 
 use std::collections::HashMap;

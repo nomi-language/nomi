@@ -11,13 +11,6 @@ use crate::types::TypeKind;
 
 use super::{Boundary, Checker, Exit, Ty};
 
-/// What a block's last expression is asked for.
-#[derive(Clone, Copy)]
-pub(super) enum Want {
-    Nothing,
-    Type(super::TypeId),
-}
-
 /// The expression in any parentheses.
 pub(super) fn ungrouped(node: &Node) -> &Node {
     match &node.kind {
@@ -141,10 +134,7 @@ impl<'a> Checker<'_, 'a> {
             }
             None => self.expr(&x.value),
         };
-        let id = self.define(&x.name, node.head.pos, LocalKind::Binding, ty);
-        if let (None, Some(_)) = (declared, ty) {
-            self.bind_range(id, &x.value);
-        }
+        self.define(&x.name, node.head.pos, LocalKind::Binding, ty);
         Some(self.unit())
     }
 

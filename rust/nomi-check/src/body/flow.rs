@@ -1,0 +1,454 @@
+//! `if` and `case`.
+
+use nomi_syntax::ast::{Case, CaseBranch, If, Node, NodeId, NodeKind};
+
+use crate::arena::{LocalId, TypeId};
+use crate::infer::Mode;
+use crate::known::Item;
+use crate::program::{DeclKind, Means, Shape};
+use crate::types::TypeKind;
+
+use super::block::{ends_in_dbg, tail, ungrouped, value_of};
+use super::syntax::{holds_number, holds_unnamed, Unnamed};
+use super::{Checker, Ty};
+
+/// Whether an `if` and the `else if`s after it end without an `else`.
+fn lacks_else(x: &If) -> bool {
+    match x.otherwise.as_deref().map(|x| &x.kind) {
+        None => true,
+        Some(NodeKind::If(next)) => lacks_else(next),
+        Some(_) => false,
+    }
+}
+
+fn links(node: &Node) -> Vec<NodeId> {
+    let mut out = Vec::new();
+    let mut at = Some(node);
+    while let Some(node) = at {
+        let NodeKind::If(x) = &node.kind else {
+            break;
+        };
+        out.push(node.head.id);
+        at = x.otherwise.as_deref();
+    }
+    out
+}
+
+impl<'a> Checker<'_, 'a> {
+    /// Whether `node` always ends in a `return`, a `break` or a `continue`.
+    pub(super) fn leaves(&self, node: &Node) -> bool {
+        match &node.kind {
+            NodeKind::ExprStmt(x) => self.leaves(&x.expr),
+            NodeKind::Return(_) | NodeKind::Break(_) | NodeKind::Continue(_) => true,
+            NodeKind::ConcurrentBlock(x) => x.body.kind.stmts.iter().any(|x| self.leaves(x)),
+            NodeKind::Block(x) => x.stmts.iter().any(|x| self.leaves(x)),
+            NodeKind::If(x) => {
+                let then = x.then.kind.stmts.iter().any(|x| self.leaves(x));
+                let otherwise = x.otherwise.as_deref().is_some_and(|x| self.leaves(x));
+                then && otherwise || x.cond.as_deref().is_some_and(|x| self.leaves(x))
+            }
+            NodeKind::Case(x) => {
+                !x.branches.is_empty() && x.branches.iter().all(|x| self.leaves(&x.kind.body))
+                    || x.value.as_deref().is_some_and(|x| self.leaves(x))
+            }
+            NodeKind::Binding(x) => self.leaves(&x.value),
+            NodeKind::PatternBinding(x) => self.leaves(&x.value),
+            NodeKind::GroupedExpr(x) => self.leaves(&x.expr),
+            NodeKind::Call(x) => self.leaves(&x.func) || x.args.iter().any(|x| self.leaves(x)),
+            NodeKind::NamedArg(x) => self.leaves(&x.value),
+            NodeKind::Unary(x) => self.leaves(&x.right),
+            NodeKind::TryOp(x) => x.expr.as_deref().is_some_and(|x| self.leaves(x)),
+            NodeKind::Unwrap(x) => self.leaves(&x.expr),
+            NodeKind::Binary(x) => {
+                self.leaves(&x.left)
+                    || !matches!(x.op.0, "and" | "or" | "|>") && self.leaves(&x.right)
+                    || x.op.0 == "|>" && matches!(x.right.kind, NodeKind::Case(_) | NodeKind::If(_))
+                        && self.leaves(&x.right)
+            }
+            _ => false,
+        }
+    }
+
+    pub(super) fn if_else(&mut self, node: &'a Node, x: &'a If, want: Ty) -> Ty {
+        let Some(cond) = &x.cond else {
+            return Some(self.unit());
+        };
+        let ty = self.expr(cond);
+        self.if_branches(node, x, Some(cond), ty, want)
+    }
+
+    /// The branches of an `if` whose condition is a value of `subject`.
+    pub(super) fn if_branches(
+        &mut self,
+        node: &'a Node,
+        x: &'a If,
+        cond: Option<&'a Node>,
+        subject: Ty,
+        want: Ty,
+    ) -> Ty {
+        let id = node.head.id;
+        if self.body.elseless.contains(&id) || !lacks_else(x) {
+            return self.two_branches(node, x, cond, subject, want);
+        }
+        let chain = links(node);
+        let depth = self.body.elseless.len();
+        self.body.elseless.extend(chain);
+        let optional = want.is_some_and(|x| self.is(Some(x), Item::Option));
+        let dropped = self.body.statement_if == Some(id) || want.is_some_and(|x| self.is_unit(x));
+        let unit = self.unit();
+        let asked = if optional { want } else { Some(unit) };
+        let ty = self.two_branches(node, x, cond, subject, asked);
+        self.body.elseless.truncate(depth);
+        let ty = ty?;
+        if self.is_unit(ty) || self.is_never(ty) {
+            return Some(unit);
+        }
+        (!dropped && self.is(Some(ty), Item::Option)).then_some(ty)
+    }
+
+    fn then_branch(
+        &mut self,
+        node: &'a Node,
+        x: &'a If,
+        cond: Option<&'a Node>,
+        subject: Ty,
+        want: Ty,
+    ) -> Ty {
+        let ty = self.in_scope(None, |c| {
+            if let Some(pattern) = &x.cond_pattern {
+                if let Some(cond) = cond {
+                    c.narrow_by_pattern(cond, subject, pattern, true);
+                }
+                c.pattern(pattern, subject);
+            } else if let Some(cond) = cond {
+                c.narrow_by(cond, true);
+            }
+            c.block(&x.then, want)
+        });
+        if self.body.elseless.contains(&node.head.id)
+            && tail(&x.then.kind).is_some_and(is_statement)
+        {
+            return Some(self.unit());
+        }
+        ty
+    }
+
+    fn two_branches(
+        &mut self,
+        node: &'a Node,
+        x: &'a If,
+        cond: Option<&'a Node>,
+        subject: Ty,
+        want: Ty,
+    ) -> Ty {
+        let then = self.then_branch(node, x, cond, subject, want);
+        let Some(otherwise) = &x.otherwise else {
+            return then;
+        };
+        let asked = if self.nothing_left(then) {
+            want
+        } else {
+            self.after_arms(want, then, otherwise)
+        };
+        let other = self.in_scope(None, |c| {
+            if let Some(cond) = cond {
+                match &x.cond_pattern {
+                    Some(pattern) => c.narrow_by_pattern(cond, subject, pattern, false),
+                    None => c.narrow_by(cond, false),
+                }
+            }
+            match &otherwise.kind {
+                NodeKind::Block(_) => c.block_node(otherwise, asked),
+                NodeKind::If(next) => c.if_else(otherwise, next, asked),
+                _ => c.expr_wanting(otherwise, asked),
+            }
+        });
+        if self.nothing_left(then) {
+            return other;
+        }
+        if self.nothing_left(other) {
+            return then;
+        }
+        let (Some(have), Some(next)) = (then, other) else {
+            return then;
+        };
+        self.join(want, have, next, value_of(otherwise), "if/else branch type mismatch")
+    }
+
+    /// A block reached without a node of its own being typed.
+    fn block_node(&mut self, node: &'a Node, want: Ty) -> Ty {
+        let NodeKind::Block(block) = &node.kind else {
+            return None;
+        };
+        self.in_scope(Some(node.head.id), |c| c.statements(block, want))
+    }
+
+    pub(super) fn expr_wanting(&mut self, node: &'a Node, want: Ty) -> Ty {
+        match want {
+            Some(want) => self.expr_as(node, want),
+            None => self.expr(node),
+        }
+    }
+
+    /// The one type of two branches.
+    fn join(
+        &mut self,
+        want: Ty,
+        have: TypeId,
+        next: TypeId,
+        at: &'a Node,
+        what: &'static str,
+    ) -> Ty {
+        if self.unify(Mode::Same, have, next) {
+            return Some(self.branch_join(have, next));
+        }
+        if let Some(joined) = self.branches_join(want, have, next) {
+            return Some(joined);
+        }
+        self.mismatch(what, at.head.pos, have, next);
+        Some(have)
+    }
+
+    fn branch_join(&mut self, have: TypeId, next: TypeId) -> TypeId {
+        let of = |c: &mut Self, ty| {
+            let ty = c.resolved(ty);
+            c.program().as_interface(ty).is_some()
+        };
+        if of(self, next) && !of(self, have) {
+            return next;
+        }
+        self.embeds_join(have, next)
+    }
+
+    fn branches_join(&mut self, want: Ty, have: TypeId, next: TypeId) -> Ty {
+        if want.is_none_or(|x| self.open(x)) {
+            if let Some(joined) = self.subtype_join(have, next) {
+                return Some(joined);
+            }
+        }
+        if let Some(want) = want {
+            let fits =
+                self.attempt(Mode::Assign, want, have) && self.attempt(Mode::Assign, want, next);
+            if fits && !self.foreign(want) {
+                return Some(want);
+            }
+        }
+        self.subtype_join(have, next)
+    }
+
+    /// What a later branch is asked for: what the earlier ones are, where
+    /// its own place says less.
+    pub(super) fn after_arms(&mut self, want: Ty, have: Ty, body: &'a Node) -> Ty {
+        let Some(have) = have.filter(|&x| !self.is_never(x)) else {
+            return want;
+        };
+        let value = value_of(body);
+        let says_nothing = want.is_none_or(|x| {
+            let x = self.resolved(x);
+            matches!(self.kind(x), TypeKind::Var(_) | TypeKind::Param(_))
+        });
+        if says_nothing && self.holds_number_type(have) && holds_number(value) {
+            return Some(self.without_subtypes(have));
+        }
+        let open =
+            want.is_some_and(|x| self.foreign(x) && !self.open(x)) && !self.open(have);
+        if want.is_some() && !open {
+            return want;
+        }
+        let of_enum = self.any_part(have, |program, kind| match kind {
+            TypeKind::Named(decl, _) => program.decls[*decl].kind == DeclKind::Enum,
+            _ => false,
+        });
+        let of_struct = self.any_part(have, |program, kind| match kind {
+            TypeKind::Named(decl, _) => program.decls[*decl].kind == DeclKind::Struct,
+            _ => false,
+        });
+        let of_seq = self.any_part(have, |program, kind| match kind {
+            TypeKind::Named(decl, _) => {
+                program.known.is(*decl, Item::Vector)
+                    || program.known.is(*decl, Item::Set)
+                    || program.decls[*decl].kind == DeclKind::Distinct
+            }
+            _ => false,
+        });
+        if !of_enum
+            && !(of_struct && holds_unnamed(value, Unnamed::Struct))
+            && !(of_seq && holds_unnamed(value, Unnamed::Collection))
+        {
+            return want;
+        }
+        let have = self.without_subtypes(have);
+        let Some(asked) = want else {
+            return Some(have);
+        };
+        let mut open = Vec::new();
+        let filled = self.opened(asked, &mut open);
+        if self.attempt(Mode::Assign, filled, have) {
+            return Some(self.resolved(filled));
+        }
+        want
+    }
+
+    pub(super) fn case(&mut self, x: &'a Case, want: Ty) -> Ty {
+        let subject = match &x.value {
+            Some(value) => self.expr(value),
+            None => None,
+        };
+        self.arms(x, x.value.as_deref(), subject, want)
+    }
+
+    pub(super) fn arms(
+        &mut self,
+        x: &'a Case,
+        value: Option<&'a Node>,
+        subject: Ty,
+        want: Ty,
+    ) -> Ty {
+        let mut result: Ty = None;
+        let mut widened = false;
+        let mut arms = Vec::new();
+        let narrowed = self.body.narrowed.len();
+        for branch in &x.branches {
+            let asked = self.after_arms(want, result, &branch.kind.body);
+            let ty = self.in_scope(None, |c| {
+                if let Some(value) = value {
+                    c.narrow_by_pattern(value, subject, &branch.kind.pattern, true);
+                } else {
+                    c.condition(&branch.kind.pattern);
+                    c.narrow_by(&branch.kind.pattern, true);
+                }
+                c.arm_body(&branch.kind, subject, value.is_some(), asked)
+            });
+            if branch.kind.guard.is_none() {
+                match value {
+                    Some(value) => {
+                        self.narrow_by_pattern(value, subject, &branch.kind.pattern, false)
+                    }
+                    None => self.narrow_by(&branch.kind.pattern, false),
+                }
+            }
+            let Some(next) = ty else {
+                continue;
+            };
+            arms.push((&*branch.kind.body, next));
+            let Some(have) = result.filter(|&x| !self.is_never(x)) else {
+                result = Some(next);
+                continue;
+            };
+            if self.is_never(next) {
+                continue;
+            }
+            let param = |c: &mut Self, ty| {
+                let ty = c.resolved(ty);
+                matches!(c.kind(ty), TypeKind::Param(_))
+            };
+            if param(self, have) {
+                result = Some(next);
+                continue;
+            }
+            if param(self, next) {
+                continue;
+            }
+            if self.unify(Mode::Same, have, next) {
+                result = Some(self.branch_join(have, next));
+            } else if let Some(joined) = self.branches_join(want, have, next) {
+                result = Some(joined);
+                widened = true;
+            } else {
+                let at = value_of(&branch.kind.body).head.pos;
+                self.mismatch("case branch type mismatch", at, have, next);
+            }
+        }
+        self.body.narrowed.truncate(narrowed);
+        if let (true, Some(joined)) = (widened, result) {
+            result = Some(self.narrow_literals(joined, &arms));
+        }
+        if x.branches.is_empty() {
+            return self.never();
+        }
+        result
+    }
+
+    /// An arm of a binding's `else`.
+    pub(super) fn arm(&mut self, arm: &'a CaseBranch, subject: Ty, want: Ty) -> Ty {
+        self.in_scope(None, |c| c.arm_body(arm, subject, true, want))
+    }
+
+    fn arm_body(&mut self, arm: &'a CaseBranch, subject: Ty, matches: bool, want: Ty) -> Ty {
+        if matches {
+            self.pattern(&arm.pattern, subject);
+        }
+        if let Some(guard) = &arm.guard {
+            self.condition(guard);
+            self.narrow_by(guard, true);
+        }
+        self.expr_wanting(&arm.body, want)
+    }
+
+    fn condition(&mut self, node: &'a Node) {
+        if matches!(node.kind, NodeKind::WildcardPattern(_)) {
+            return;
+        }
+        match self.std(Item::Bool, &[]) {
+            Some(bool) => self.expr_as(node, bool),
+            None => self.expr(node),
+        };
+    }
+
+    // What a test proves of a local.
+
+    /// The local `node` reads, when it is only that.
+    pub(super) fn local_read(&self, node: &Node) -> Option<LocalId> {
+        let node = ungrouped(node);
+        let NodeKind::Ident(_) = &node.kind else {
+            return None;
+        };
+        match self.meaning_at(node.head.pos)? {
+            Means::Local(id) => Some(id),
+            _ => None,
+        }
+    }
+
+    /// Notes what matching `pattern` proves of the value matched: the
+    /// embedded type of an enum's variant.
+    fn narrow_by_pattern(&mut self, value: &'a Node, subject: Ty, pattern: &'a Node, holds: bool) {
+        let (Some(local), Some(subject)) = (self.local_read(value), subject) else {
+            return;
+        };
+        if holds {
+            let base = self.base(subject);
+            if let Some(ty) = self.narrowed_to(pattern, base) {
+                self.body.narrowed.push((local, ty));
+                return;
+            }
+        }
+        self.narrow_subtype(local, subject, pattern, holds);
+    }
+
+    fn narrowed_to(&mut self, pattern: &'a Node, subject: TypeId) -> Ty {
+        let head = match &pattern.kind {
+            NodeKind::EnumPattern(x) => &x.variant,
+            NodeKind::AsPattern(x) => return self.narrowed_to(&x.pattern, subject),
+            NodeKind::StructPattern(x) => x.type_name.as_deref()?,
+            _ => return None,
+        };
+        let Some(Shape::Enum { .. }) = self.shape_of(subject) else {
+            return None;
+        };
+        let variant = self.pattern_variant(head, Some(subject))?;
+        let embedded = self.variant(variant)?.embedded?;
+        let base = self.base(embedded);
+        matches!(self.shape_of(base), Some(Shape::Struct { .. })).then_some(embedded)
+    }
+}
+
+/// Whether an expression at the end of a block is there for its effect.
+pub(super) fn is_statement(node: &Node) -> bool {
+    match &node.kind {
+        NodeKind::Dbg(_) | NodeKind::Assertion(_) | NodeKind::With(_) => true,
+        NodeKind::Binary(x) if x.op.0 == "|>" => {
+            ends_in_dbg(node) || matches!(ungrouped(&x.right).kind, NodeKind::Assertion(_))
+        }
+        _ => false,
+    }
+}

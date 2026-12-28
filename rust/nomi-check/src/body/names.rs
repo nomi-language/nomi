@@ -1,11 +1,11 @@
 //! The names a body sees, and what it defines.
 
-use nomi_syntax::ast::Node;
+use nomi_syntax::ast::NodeId;
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, LocalId, TypeId};
 use crate::names::Name;
-use crate::program::{Local, LocalKind, Means, Target};
+use crate::program::{Local, LocalKind, Target};
 
 use super::{Checker, Frame, Ty};
 
@@ -44,18 +44,9 @@ impl Checker<'_, '_> {
 
     /// Runs `check` in a scope of its own, inside `block`'s when it is one
     /// that declares or imports something.
-    pub(super) fn scoped<T>(
-        &mut self,
-        block: Option<&Node>,
-        check: impl FnOnce(&mut Self) -> T,
-    ) -> T {
-        let id = block.map(|x| x.head.id);
-        self.in_scope(id, check)
-    }
-
     pub(super) fn in_scope<T>(
         &mut self,
-        block: Option<nomi_syntax::ast::NodeId>,
+        block: Option<NodeId>,
         check: impl FnOnce(&mut Self) -> T,
     ) -> T {
         let depth = self.body.frames.len();
