@@ -182,6 +182,15 @@
 //!
 //! # A language server
 //!
+//! `nomi-query` answers what an editor asks about a place, from the tables of
+//! a finished `Program`. Two of them are for it alone. `Program::frames` has
+//! each part of the text that sees names of its own: a declaration, a block, an
+//! arm, a lambda. A frame is noted where the body stage leaves it, with its
+//! extent and its names in the order they were bound. `Program::labels` has
+//! what a label names where the text writes no value (`Point{x:, y:}`), since
+//! `Program::uses` has the value there. It also has the parameter that each
+//! argument's label names.
+//!
 //! Each stage's answer for a file depends on that file and on the earlier
 //! stages' answers for the files it reaches, which is what a cache per stage
 //! would be keyed by. [`check_bodies_of`] checks the bodies of some files
@@ -307,11 +316,13 @@ pub fn check_bodies_of(
     whole_tokens(sources, &mut program.diagnostics);
     // A derive that nothing can write leaves out what others use, and a name
     // of the language's that means another type makes what follows wrong
-    // wherever it is used.
+    // wherever it is used. A file with syntax errors says it all, since only an
+    // editor asks for one.
+    let is_whole = sources.ids().all(|x| sources[x].errors.is_empty());
     let derive = |x: &Diagnostic| matches!(x.problem, Problem::Underivable(_));
     let reserved = |x: &Diagnostic| matches!(x.problem, Problem::ReservedName { .. });
     for alone in [derive, reserved] {
-        if program.diagnostics.iter().any(alone) {
+        if is_whole && program.diagnostics.iter().any(alone) {
             program.diagnostics.retain(alone);
         }
     }

@@ -1,7 +1,7 @@
 //! A type as a file writes it.
 
 use nomi_check::arena::{DeclId, FileId, TypeId};
-use nomi_check::program::Program;
+use nomi_check::program::{Program, Target};
 use nomi_check::source::Sources;
 use nomi_check::types::TypeKind;
 
@@ -61,8 +61,10 @@ fn name_of(program: &Program, sources: &Sources, file: FileId, decl: DeclId) -> 
     if !program.sees(sources, file, of.visibility, of.file) {
         return None;
     }
-    let modules = program.files[file].modules.iter();
-    let mut modules: Vec<&str> = modules.map(|x| program.text(x.bound)).collect();
+    // `fs::testing` is a name of the scope too, of a file below an import.
+    let names = program.module_scope(file).names.iter();
+    let modules = names.filter(|x| matches!(x.1.target, Target::Module(_)));
+    let mut modules: Vec<&str> = modules.map(|x| program.text(*x.0)).collect();
     modules.sort_unstable();
     let has = |module: &&str| program.find_type(scope, Some(module), name) == Some(decl);
     let module = modules.into_iter().find(has)?;

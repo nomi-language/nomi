@@ -210,6 +210,8 @@ impl Declaring<'_> {
                         self.report(env.file, at, 0, problem);
                         return None;
                     }
+                    let (file, pos) = (env.file, at);
+                    self.used_as(file, pos, Means::Field { file, name, pos }, Some(ty));
                     fields.push((name, ty));
                 }
                 Some(self.program.types.intern(TypeKind::Record(fields.into())))
@@ -220,7 +222,9 @@ impl Declaring<'_> {
     }
 
     fn resolve_all(&mut self, env: &Env, types: &[TypeExpr], bare: Bare) -> Option<Vec<TypeId>> {
-        types.iter().map(|x| self.resolve(env, x, bare)).collect()
+        let all = types.iter().map(|x| self.resolve(env, x, bare));
+        // Each is read, whatever is wrong with the one before it.
+        all.collect::<Vec<_>>().into_iter().collect()
     }
 
     /// Whether each of `types` names a type. Reports every one that does not.
@@ -244,10 +248,15 @@ impl Declaring<'_> {
     }
 
     fn resolve_named(&mut self, env: &Env, head: &Head<'_>, bare: Bare) -> Option<TypeId> {
-        let args = match head.args {
-            Some(args) => Some(self.resolve_all(env, args, bare)?),
-            None => None,
-        };
+        let args = head.args.map(|x| self.resolve_all(env, x, bare));
+        if let Some(None) = args {
+            // The name is right all the same.
+            if let Some(decl) = self.type_named(env, head.module, &head.name) {
+                self.used(env.file, head.member.unwrap_or(head.pos), Means::Decl(decl));
+            }
+            return None;
+        }
+        let args = args.flatten();
         let name = self.program.names.intern(&head.name);
         let param = env.param(name).filter(|_| head.module.is_none());
         if let (Some(param), got) = (param, args.as_ref().map_or(0, Vec::len)) {

@@ -17,9 +17,7 @@ use crate::mispattern::Mispattern;
 use crate::misshapen::{Misshapen, SetElement};
 use crate::names::Name;
 use crate::print::spelled;
-use crate::program::{
-    DeclKind, Label, LocalKind, Meaning, Means, Shape, Target, Use, Variant,
-};
+use crate::program::{DeclKind, Label, LocalKind, Meaning, Means, Shape, Target, Use, Variant};
 use crate::suggest::did_you_mean;
 use crate::types::TypeKind;
 
@@ -624,6 +622,10 @@ impl<'a> Checker<'_, 'a> {
                     super::Frame::Local(of, first) if *of == name => Some(*first),
                     _ => None,
                 });
+                if let Some(first) = first {
+                    let pos = self.declared.program.locals[id].pos;
+                    self.used(pos, Means::Local(first), None);
+                }
                 let locals = &self.declared.program.locals;
                 let types = first.map(|x| (locals[x].ty, locals[id].ty));
                 match types {

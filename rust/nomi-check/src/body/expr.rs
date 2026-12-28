@@ -567,9 +567,16 @@ impl<'a> Checker<'_, 'a> {
             let at = name.head.span.start;
             within.start = Pos::new(at.line, at.col.saturating_sub(1));
         }
-        self.rows(within, row, x.pattern.as_deref(), x.name.as_deref(), false, |c| {
-            c.closed_to(Closed::Row, |c| c.block(&x.body, None));
-        });
+        self.rows(
+            within,
+            row,
+            x.pattern.as_deref(),
+            x.name.as_deref(),
+            false,
+            |c| {
+                c.closed_to(Closed::Row, |c| c.block(&x.body, None));
+            },
+        );
         Some(self.unit())
     }
 

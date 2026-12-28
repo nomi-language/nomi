@@ -17,7 +17,10 @@ pub struct Around<'a> {
 /// The name that `pos` is in, and where it starts. A place after a name's
 /// last byte is not in it.
 pub fn name_at(source: &Source, pos: Pos) -> Option<(Pos, &str)> {
-    let line = source.text.split('\n').nth(pos.line.checked_sub(1)? as usize)?;
+    let line = source
+        .text
+        .split('\n')
+        .nth(pos.line.checked_sub(1)? as usize)?;
     let at = pos.col.checked_sub(1)? as usize;
     let bytes = line.as_bytes();
     let in_name = |b: &u8| b.is_ascii_alphanumeric() || *b == b'_';
@@ -73,14 +76,17 @@ fn holding<'a>(nodes: &[Around<'a>], pos: Pos) -> Option<Around<'a>> {
 }
 
 /// Where the text of a node starts. A node's own place may be further in, as
-/// that of `a + b` is at its operator.
+/// that of `a + b` is at its operator, and the tests above a declaration are
+/// before its extent.
 fn starts(node: Around<'_>) -> Option<Pos> {
-    if node.head.span.is_known() {
-        return Some(node.head.span.start);
-    }
-    let own = Some(node.head.pos).filter(|x| x.is_known());
     let mut held = Vec::new();
     node.shape.fields(&mut |_, view| below(view, &mut held));
+    let extent = node.head.span;
+    if extent.is_known() {
+        let pos = held.iter().map(|x| x.head.pos).filter(|x| x.is_known());
+        return pos.chain([extent.start]).min();
+    }
+    let own = Some(node.head.pos).filter(|x| x.is_known());
     held.into_iter().filter_map(starts).chain(own).min()
 }
 

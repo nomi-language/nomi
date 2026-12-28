@@ -3,14 +3,17 @@
 //!
 //! Go's rows are in each program's `editor.jsonl`. An `at` row is a token of
 //! a sample: the names that the scopes inside the file's own have there, what
-//! the name there stands for, and how the file writes the type of a local. A
+//! the name there stands for, and how the file writes the type of a local. Go
+//! puts the names of a lambda's body in the lambda's own scope and the crate in
+//! the body's, so the names that are defined later in the text are left out. A
 //! `pun` row is what a punned label stands for beside the value. An `error`
 //! row is what the language server says of a file with syntax errors, beside
 //! those.
 //!
 //! What a name stands for is compared as `bodies.rs` compares it.
 //! `editor.txt` lists the rows that differ, `-` for what Go says and `+` for
-//! what the crates do. `NOMI_CHECK_WRITE=1` writes it again.
+//! what the crates do. Those that have a cause that is known are
+//! counted by it. `NOMI_CHECK_WRITE=1` writes the list again.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -18,12 +21,12 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use nomi_check::arena::FileId;
-use nomi_check::program::{Label, Means, Program};
+use nomi_check::program::{Label, Means, Program, Target};
 use nomi_check::source::Sources;
-use nomi_query::{frames_at, label_at, meaning_at, spell_type};
+use nomi_query::{frames_at, label_at, meaning_at, name_at, nodes_at, spell_type, Around};
 use nomi_syntax::token::Pos;
 
-use crate::bodies::{agrees, Row};
+use crate::bodies::{agrees, go_omits, Row};
 use crate::json::Json;
 use crate::programs::{all, each, held, load};
 use crate::rows::Writer;
@@ -34,6 +37,7 @@ use crate::rows::Writer;
 struct Found {
     counts: BTreeMap<&'static str, (usize, usize)>,
     differ: Vec<String>,
+    causes: BTreeMap<&'static str, usize>,
     refused: usize,
 }
 
@@ -59,6 +63,9 @@ impl Found {
         }
         let lines = other.differ.iter().map(|x| format!("{program} {x}"));
         self.differ.extend(lines);
+        for (cause, n) in other.causes {
+            *self.causes.entry(cause).or_default() += n;
+        }
         self.refused += other.refused;
     }
 }
@@ -80,8 +87,70 @@ impl Of<'_, '_> {
         agrees(&self.name, aliases, selves, own.as_deref(), want, have)
     }
 
-    /// The names of the frames around `pos`, those defined after it among
-    /// them, each with where it is defined.
+    /// Why the crate has no meaning at `pos`, where Go has `want`.
+    fn unnamed(&self, pos: Pos, want: &Row) -> Option<&'static str> {
+        let (program, source) = (self.writer.program, &self.writer.sources[self.file]);
+        let Some((_, name)) = name_at(source, pos) else {
+            return Some("means - at no name");
+        };
+        let imported = program.files[self.file].imported.iter();
+        let mut lost = imported.filter(|x| x.target == Target::Unresolved);
+        let in_import = nodes_at(source, pos)
+            .iter()
+            .any(|x| x.shape.name().starts_with("Import"));
+        let is_lost = lost.any(|x| in_import || program.text(x.name) == name);
+        if is_lost {
+            return Some("means - for an import that leads nowhere");
+        }
+        let path = nodes_at(source, pos);
+        let first = path.first().map_or("", |x| x.shape.name());
+        let ends = [
+            "Def",
+            "Decl",
+            "Block",
+            "Conformance",
+            "Alias",
+            "Binding",
+            "Func",
+            "Type",
+        ];
+        if !in_import && !ends.iter().any(|x| first.ends_with(x)) {
+            return Some("means - in a statement at file level");
+        }
+        let last = path.iter().rev().find(|x| x.shape.name().ends_with("Def"));
+        let in_rule = last.is_some_and(|x| x.shape.name() == "TypeDef");
+        if in_rule && want.means.starts_with("SymbolParam") {
+            return Some("means - in the rule of a type that is refused");
+        }
+        self.is_self(pos, want)
+            .then_some("means - for the `self` of an import")
+    }
+
+    /// Whether Go's symbol `want` at `pos` is the `self` of an import, which
+    /// it gives the file that writes it.
+    fn is_self(&self, pos: Pos, want: &Row) -> bool {
+        let source = &self.writer.sources[self.file];
+        let mut path = nodes_at(source, pos).into_iter();
+        want.means.starts_with("SymbolModule self ")
+            && path.any(|x| x.shape.name().starts_with("Import"))
+    }
+
+    /// Why the field of a record is not Go's. A record's type does not say
+    /// where its fields are written, so the crate has each label stand for
+    /// itself, and Go has it stand for the field of one of the types it was
+    /// compared with.
+    fn of_record(&self, at: &str, want: &Row, have: &Row) -> Option<&'static str> {
+        let field = |x: &Row| {
+            let mut parts = x.means.split(' ');
+            let kind = parts.next().filter(|x| *x == "SymbolField")?;
+            Some((kind.to_string(), parts.next()?.to_string()))
+        };
+        let is_field = field(want).is_some() && field(want) == field(have);
+        let of_record = is_field && !self.agrees(at, want, have);
+        of_record.then_some("means - and + for a label of a record")
+    }
+
+    /// The names of the frames around `pos`, each with where it is defined.
     fn frames(&self, pos: Pos) -> BTreeSet<String> {
         let program = self.writer.program;
         let mut out = BTreeMap::new();
@@ -103,10 +172,44 @@ impl Of<'_, '_> {
             }
         }
         let place = |pos| self.writer.offset(self.file, pos).unwrap_or(0);
-        let out = out.into_iter();
+        let out = out.into_iter().filter(|x| x.1 < pos);
         out.map(|(name, pos)| format!("{}@{}", program.text(name), place(pos)))
             .collect()
     }
+}
+
+/// Why the crate sees the names `new` at a place in `path` and Go, which has
+/// `all` in its scopes there, does not.
+fn unseen(path: &[Around<'_>], new: &str, all: &[&str]) -> Option<&'static str> {
+    let path: Vec<&str> = path.iter().map(|x| x.shape.name()).collect();
+    let new: Vec<&str> = new
+        .split(' ')
+        .map(|x| x.split('@').next().unwrap_or(x))
+        .collect();
+    let in_all = |name: &&str| {
+        let mut all = all.iter();
+        all.any(|x| x.rsplit_once('@').is_some_and(|x| x.0 == *name))
+    };
+    let declaration = path.iter().rev().find(|x| x.ends_with("Def"));
+    if path.contains(&"AttachedTest") {
+        Some("names + in a test above a declaration")
+    } else if new.iter().all(|x| x.starts_with(char::is_uppercase)) {
+        Some("names + for the parameters of a type")
+    } else if matches!(declaration, Some(&("TypeDef" | "StructDef"))) {
+        Some("names + in a type's rule")
+    } else if new.iter().all(in_all) {
+        Some("names + for a name that its scope binds again later")
+    } else {
+        None
+    }
+}
+
+/// Why Go sees more names than the crate where `before` ends, in `path`. A
+/// lambda's scope has the names of its body too, and goes on to its `end`.
+fn ended(path: &[Around<'_>], before: &str) -> Option<&'static str> {
+    let is_lambda = path.iter().any(|x| x.shape.name() == "Lambda");
+    let is_end = is_lambda && before.ends_with("end");
+    is_end.then_some("names - after the `end` of a lambda")
 }
 
 /// What Go's symbol in the field `name` of a row names.
@@ -141,7 +244,10 @@ fn compared(
             selves: writer.interfaces(file),
         }
     };
-    let files: BTreeMap<String, Of> = files.keys().map(|&x| (writer.file_name(x), of(x))).collect();
+    let files: BTreeMap<String, Of> = files
+        .keys()
+        .map(|&x| (writer.file_name(x), of(x)))
+        .collect();
     let mut found = Found::default();
     let mut errors = Vec::new();
     for line in rows.lines() {
@@ -177,22 +283,59 @@ fn compared(
                 }
                 None => None,
             };
+            if let Some(cause) = have.as_ref().and_then(|x| of.of_record(at, &want, x)) {
+                *found.causes.entry(cause).or_default() += 1;
+                continue;
+            }
             let agree = have.as_ref().is_some_and(|x| of.agrees(at, &want, x));
             let have = have.map_or(String::new(), |x| x.means);
             found.compare("pun", at, agree, &want.means, &have);
             continue;
         }
         let names = row.items("names").iter();
-        let names = names.map(|x| x.own_text().to_string());
+        let all: Vec<&str> = names.map(|x| x.own_text()).collect();
+        let names = all.iter().map(|x| x.to_string());
+        let is_later = |x: &String| {
+            let at = x.rsplit_once('@').and_then(|x| x.1.parse::<usize>().ok());
+            at.is_some_and(|x| x >= offset)
+        };
+        let names = names.filter(|x| !is_later(x));
         let (want, have) = (names.collect::<BTreeSet<_>>(), of.frames(pos));
         let text = |x: &BTreeSet<String>, y: &BTreeSet<String>| {
             x.difference(y).cloned().collect::<Vec<_>>().join(" ")
         };
         let (gone, new) = (text(&want, &have), text(&have, &want));
-        found.compare("names", at, want == have, &gone, &new);
+        let path = nodes_at(&sources[of.file], pos);
+        let cause = match (gone.is_empty(), new.is_empty()) {
+            (true, false) => unseen(&path, &new, &all),
+            (false, true) => ended(&path, &sources[of.file].text[..offset]),
+            _ => None,
+        };
+        match cause {
+            Some(cause) => *found.causes.entry(cause).or_default() += 1,
+            None => found.compare("names", at, want == have, &gone, &new),
+        }
         let named = meaning_at(program, sources, of.file, pos);
         let have = named.map(|x| writer.means(x.means, x.ty));
-        match (symbol(&row, "means", None), have) {
+        let want = symbol(&row, "means", None);
+        let missing = match (&want, &have) {
+            (Some(want), None) => of.unnamed(pos, want),
+            (Some(want), Some(_)) if of.is_self(pos, want) => {
+                Some("means - for the `self` of an import")
+            }
+            (Some(want), Some(have)) => of.of_record(at, want, have),
+            (None, Some(_)) if !row.text("shows").is_empty() => Some("means + for a hint of Go's"),
+            (None, Some(have)) => {
+                let is_omitted = go_omits(&writer, of.file, &format!("ref {at}"), have);
+                is_omitted.then_some("means + for a name that Go omits")
+            }
+            _ => None,
+        };
+        if let Some(cause) = missing {
+            *found.causes.entry(cause).or_default() += 1;
+            continue;
+        }
+        match (want, have) {
             (Some(want), Some(have)) => {
                 let agree = of.agrees(at, &want, &have);
                 found.compare("means", at, agree, &want.means, &have.means);
@@ -271,8 +414,7 @@ fn places_agree_with_go() {
         println!("{what}: {agree} of {total} agree");
     }
     println!("{} files with syntax errors", found.refused);
-    held(
-        "tests/std/editor.txt",
-        found.differ.iter().map(String::as_str),
-    );
+    let causes = found.causes.iter().map(|(cause, n)| format!("{n} {cause}"));
+    let list: Vec<String> = causes.chain(found.differ).collect();
+    held("tests/std/editor.txt", list.iter().map(String::as_str));
 }

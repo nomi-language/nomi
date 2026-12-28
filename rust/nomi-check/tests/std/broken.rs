@@ -11,10 +11,10 @@ use nomi_check::source::Sources;
 use crate::std_sources;
 
 /// The stack of a program's first thread. A debug build's frames are larger.
-const STACK: usize = if cfg!(debug_assertions) { 64 } else { 8 } << 20;
+pub const STACK: usize = if cfg!(debug_assertions) { 64 } else { 8 } << 20;
 
 /// Checks `text` as a file that may have errors, beside std.
-fn checked(text: &str) -> (Sources, Program, FileId) {
+pub fn checked(text: &str) -> (Sources, Program, FileId) {
     let mut sources = std_sources();
     let file = sources.add_broken("", "main", text);
     sources.entry = Some(file);

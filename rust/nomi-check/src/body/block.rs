@@ -1,8 +1,7 @@
 //! Blocks and statements.
 
 use nomi_syntax::ast::{
-    Span,
-    Assertion, Binding, Block, Node, NodeId, NodeKind, PatternBinding, Syntax, TestDecl,
+    Assertion, Binding, Block, Node, NodeId, NodeKind, PatternBinding, Span, Syntax, TestDecl,
 };
 use nomi_syntax::token::Pos;
 
@@ -79,7 +78,9 @@ impl<'a> Checker<'_, 'a> {
     /// statement's.
     pub(super) fn block(&mut self, block: &'a Syntax<Block>, want: Ty) -> Ty {
         let within = upto(&block.head, block.kind.end);
-        self.in_scope(within, Some(block.head.id), |c| c.statements(&block.kind, want))
+        self.in_scope(within, Some(block.head.id), |c| {
+            c.statements(&block.kind, want)
+        })
     }
 
     /// A function's body, whose last expression is what it returns.
@@ -563,9 +564,14 @@ impl<'a> Checker<'_, 'a> {
                     let (rows_at, of) = (rows.head.id, &rows.kind);
                     let rows = c.expr(&of.rows);
                     let rows = rows.and_then(|x| c.row_of(rows_at, Some(&of.rows), x));
-                    c.rows(within, rows, of.pattern.as_deref(), of.name.as_deref(), true, |c| {
-                        c.group(x)
-                    });
+                    c.rows(
+                        within,
+                        rows,
+                        of.pattern.as_deref(),
+                        of.name.as_deref(),
+                        true,
+                        |c| c.group(x),
+                    );
                 }
                 None => c.group(x),
             }

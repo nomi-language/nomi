@@ -490,7 +490,7 @@ const MADE_LINES: i64 = 1 << 30;
 /// out though its text has it: a name of the prelude in an annotation or a
 /// pattern, a parameter of a host function in a type's body, and the type
 /// parameters of a subtype and what bounds them (rust/go-defects.md).
-fn go_omits(writer: &Writer<'_>, file: FileId, at: &str, have: &Row) -> bool {
+pub fn go_omits(writer: &Writer<'_>, file: FileId, at: &str, have: &Row) -> bool {
     let program = writer.program;
     let line: &str = &writer.sources[file].text;
     let start = at.split_once(".nomi:").and_then(|x| x.1.split('-').next());

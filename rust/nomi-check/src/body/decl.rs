@@ -2,7 +2,7 @@
 
 use super::unfit::Place;
 use nomi_syntax::ast::{
-    AttachedTest, Block, Head, Node, NodeKind, Param, Span, StructField, Syntax,
+    AttachedTest, Block, Head, ImplBlock, Node, NodeKind, Param, Span, StructField, Syntax,
 };
 use nomi_syntax::parser::MAX_DEPTH;
 use nomi_syntax::token::Pos;
@@ -17,7 +17,9 @@ use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
 use crate::names::Name;
-use crate::program::{self, Field, FrameStart, ImplOrigin, LocalKind, Meaning, Member, Shape, Untyped};
+use crate::program::{
+    self, Field, FrameStart, ImplOrigin, LocalKind, Meaning, Member, Shape, Untyped,
+};
 use crate::rules;
 use crate::rules::decls::Misdeclared;
 use crate::rules::onces::Cyclic;
@@ -90,6 +92,7 @@ impl<'a> Checker<'_, 'a> {
     /// Checks the bodies in one declaration.
     pub(super) fn item(&mut self, file: FileId, node: &'a Node) {
         let decl = self.declared.by_node.get(&(file, node.head.id)).copied();
+        self.type_sees_params(file, &node.head, decl);
         match &node.kind {
             NodeKind::FuncDef(x) => {
                 if let (Some(decl), Some(body)) = (decl, &x.body) {
@@ -144,9 +147,6 @@ impl<'a> Checker<'_, 'a> {
             }
             NodeKind::TypeAlias(x) => self.attached(file, node, &x.attached_tests),
             NodeKind::InterfaceDef(x) => {
-                let of = decl.and_then(|x| self.program().type_decl(x));
-                let params = of.map_or(Vec::new(), |x| x.params.clone());
-                self.sees_params(file, &node.head, x.end, &params);
                 for method in &x.methods {
                     let id = (file, method.head.id);
                     if let Some(decl) = self.declared.by_node.get(&id).copied() {
@@ -165,6 +165,7 @@ impl<'a> Checker<'_, 'a> {
                 let named = header.iter().all(|x| Some(x.pos) >= receiver);
                 self.may_implement(file, node, x);
                 self.program().diagnostics.extend(header);
+                self.impl_sees_params(file, &node.head, x);
                 self.items(file, &x.items);
                 if named {
                     coherence::overlaps(self.declared, file, node);
@@ -182,6 +183,9 @@ impl<'a> Checker<'_, 'a> {
             }
             NodeKind::KeywordDecl(x) => {
                 rules::keywords::worded(self.declared, file, node, x);
+                if let Some(decl) = decl.filter(|_| x.has_params) {
+                    self.host_function(decl, &x.params);
+                }
             }
             NodeKind::EmbedDecl(x) => {
                 rules::embeds::embeds(self.declared, file, node, x);
@@ -286,6 +290,29 @@ impl<'a> Checker<'_, 'a> {
         self.in_scope(within, None, check);
         outer.take(&mut self.body);
         self.body = outer;
+    }
+
+    /// Notes that the declaration of a type sees its type parameters, and an
+    /// interface's its `self`.
+    fn type_sees_params(&mut self, file: FileId, node: &Head, decl: Option<DeclId>) {
+        let Some(of) = decl.and_then(|x| self.program().type_decl(x)) else {
+            return;
+        };
+        let mut params = of.params.clone();
+        if let Shape::Interface { self_param, .. } = of.shape {
+            params.push(self_param);
+        }
+        self.sees_params(file, node, node.span.end, &params);
+    }
+
+    /// Notes that an impl's block sees its type parameters.
+    fn impl_sees_params(&mut self, file: FileId, node: &Head, x: &ImplBlock) {
+        let items = x.items.iter().map(|x| (file, x.head.id));
+        let decl = items.filter_map(|x| self.declared.by_node.get(&x)).next();
+        let holder = decl.and_then(|&x| self.declared.program.decls[x].holder);
+        let head = holder.and_then(|x| self.declared.program.head(x));
+        let params = head.map_or(Vec::new(), |x| x.params.clone());
+        self.sees_params(file, node, x.end, &params);
     }
 
     /// Notes that the declaration `node`, which goes on to `end`, sees the

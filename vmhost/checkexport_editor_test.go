@@ -7,6 +7,7 @@ package vmhost
 import (
 	"maps"
 	"os"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -50,7 +51,10 @@ func (k *exKeys) editor(f *exFile) []string {
 			r.text(name)
 		}
 		r.WriteByte(']')
-		if sym := f.fa.SymbolAt(pos); sym != nil && !exEditorKinds[sym.Kind] {
+		if sym := f.fa.SymbolAt(pos); sym != nil && exEditorKinds[sym.Kind] {
+			kind, _ := k.schema.constant(reflect.ValueOf(sym.Kind))
+			r.put("shows", kind)
+		} else if sym != nil {
 			r.name("means")
 			r.symbol(sym)
 			if sym.Kind == analysis.SymbolBinding || sym.Kind == analysis.SymbolParam {

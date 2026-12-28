@@ -24,7 +24,7 @@ pub struct Named {
 /// What the name at `pos` stands for. A name that both uses and defines
 /// something, as an import's does, stands for what it uses.
 pub fn meaning_at(program: &Program, sources: &Sources, file: FileId, pos: Pos) -> Option<Named> {
-    let (pos, _) = name_at(&sources[file], pos)?;
+    let (pos, name) = name_at(&sources[file], pos)?;
     if let Some(&Use { means, ty }) = program.uses.get(&(file, pos)) {
         let defines = definition(program, means) == Some((file, pos));
         return Some(Named {
@@ -34,7 +34,7 @@ pub fn meaning_at(program: &Program, sources: &Sources, file: FileId, pos: Pos) 
             defines,
         });
     }
-    let (means, defines) = match defined_at(program, file, pos) {
+    let (means, defines) = match defined_at(program, file, pos, name) {
         Some(means) => (means, true),
         None => {
             let mut imported = program.files[file].imported.iter();
@@ -57,11 +57,13 @@ pub fn label_at(program: &Program, sources: &Sources, file: FileId, pos: Pos) ->
     program.labels.get(&(file, pos)).copied()
 }
 
-/// What the name that starts at `pos` defines.
-pub fn defined_at(program: &Program, file: FileId, pos: Pos) -> Option<Means> {
+/// What the name `name`, which starts at `pos`, defines there. A name that the
+/// checker makes stands at the text it is made for, which is another.
+pub fn defined_at(program: &Program, file: FileId, pos: Pos, name: &str) -> Option<Means> {
+    let name = program.names.find(name)?;
     let place = (file, pos);
     let mut decls = program.decls.iter().filter(|x| x.1.node.is_some());
-    if let Some((id, _)) = decls.find(|(_, x)| (x.file, x.pos) == place) {
+    if let Some((id, _)) = decls.find(|(_, x)| (x.file, x.pos, x.name) == (file, pos, name)) {
         return Some(Means::Decl(id));
     }
     // A body that is checked twice defines its names twice, and the last are
@@ -71,7 +73,7 @@ pub fn defined_at(program: &Program, file: FileId, pos: Pos) -> Option<Means> {
         return Some(Means::Local(id));
     }
     let mut params = program.types.params.iter();
-    let is_param = params.find(|(_, x)| (x.file, x.pos) == place && x.twin_of.is_none());
+    let is_param = params.find(|(_, x)| (x.file, x.pos, x.name) == (file, pos, name));
     if let Some((id, _)) = is_param {
         return Some(Means::Param(id));
     }
@@ -84,8 +86,7 @@ pub fn defined_at(program: &Program, file: FileId, pos: Pos) -> Option<Means> {
         },
         _ => &[],
     });
-    let field = fields.into_iter().find(|x| x.pos == pos)?;
-    let name = field.name;
+    fields.into_iter().find(|x| x.pos == pos)?;
     Some(Means::Field { file, name, pos })
 }
 

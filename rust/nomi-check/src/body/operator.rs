@@ -1,8 +1,6 @@
 //! Operators, and the pipe.
 
-use nomi_syntax::ast::{
-    self, Binary, Head, If, Lambda, Node, NodeKind, Span, Syntax, Tap, Unary,
-};
+use nomi_syntax::ast::{self, Binary, Head, If, Lambda, Node, NodeKind, Span, Syntax, Tap, Unary};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, ImplId, TypeId};
