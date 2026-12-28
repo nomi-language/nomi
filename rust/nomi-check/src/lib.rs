@@ -93,13 +93,15 @@
 //! stage formats a message and nothing recognizes an error by its text. The
 //! texts are Go's. Most have no code there, and none here.
 //!
-//! Three families of message have an enum of their own in it: a value whose
+//! Four families of message have an enum of their own in it: a value whose
 //! type its place does not take ([`misfit`]), a call or a literal that cannot
-//! build what it names ([`refusal`]), and a pattern no value fits
-//! ([`mispattern`]).
+//! build what it names ([`refusal`]), a pattern no value fits
+//! ([`mispattern`]), and a `return`, a `try` or an assertion with nothing to
+//! leave ([`exit`]).
 //!
 //! Errors are in the order they are found, and that is Go's order: a body is
-//! walked as Go walks it.
+//! walked as Go walks it. A name a pattern binds whose type nothing decides is
+//! reported at the end of its file, as it is there.
 //!
 //! # What later stages add
 //!
@@ -127,6 +129,7 @@ pub mod arena;
 pub mod body;
 pub mod declare;
 pub mod diagnostic;
+pub mod exit;
 pub mod infer;
 pub mod known;
 pub mod misfit;

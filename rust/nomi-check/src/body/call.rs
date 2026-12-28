@@ -849,6 +849,7 @@ impl<'a> Checker<'_, 'a> {
         let no_state = self.is_loop(callee) && matches!(args, [x] if takes_nothing(x.node));
         if no_state {
             least = least.min(1);
+            self.body.stateless = args.first().map(|x| argument(x.node).head.id);
         }
         let mut code = got > most || !piped;
         if matches!(callee.written, Written::Value) {
@@ -913,13 +914,7 @@ impl<'a> Checker<'_, 'a> {
             is_for(*i).is_none() && x.default.is_none() && !(no_state && *i == 0)
         };
         let (at, param) = params.iter().enumerate().find(missing)?;
-        let written = param.type_annotation.as_deref().map(spelled);
-        let text = match (&param.destructure, written) {
-            (Some(pattern), Some(ty)) => format!("{}: {ty}", self.written(pattern)).into(),
-            (Some(pattern), None) => self.written(pattern),
-            (None, Some(ty)) if param.type_only => ty.into(),
-            _ => param.name.clone(),
-        };
+        let text = self.param_text(param);
         let named = param.destructure.is_none() && !param.type_only;
         let mut before = params[..at].iter().enumerate();
         let skipped = before.find(|(i, x)| {
@@ -931,6 +926,17 @@ impl<'a> Checker<'_, 'a> {
             text,
             skipped: skipped.filter(|_| named).map(|x| x.1.name.clone()),
         })
+    }
+
+    /// A parameter as it is written, without its type when it has a name.
+    pub(super) fn param_text(&mut self, param: &'a Param) -> Box<str> {
+        let written = param.type_annotation.as_deref().map(spelled);
+        match (&param.destructure, written) {
+            (Some(pattern), Some(ty)) => format!("{}: {ty}", self.written(pattern)).into(),
+            (Some(pattern), None) => self.written(pattern),
+            (None, Some(ty)) if param.type_only => ty.into(),
+            _ => param.name.clone(),
+        }
     }
 
     /// Whether `Iter.loop` is called, which takes its callback alone when

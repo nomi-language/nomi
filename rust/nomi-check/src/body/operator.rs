@@ -1,6 +1,6 @@
 //! Operators, and the pipe.
 
-use nomi_syntax::ast::{Binary, Call, If, Lambda, Node, NodeId, NodeKind, Tap, Unary};
+use nomi_syntax::ast::{Binary, Call, Head, If, Lambda, Node, NodeKind, Tap, Unary};
 use nomi_syntax::token::Pos;
 
 use crate::arena::TypeId;
@@ -738,12 +738,12 @@ impl<'a> Checker<'_, 'a> {
                 ty
             }
             NodeKind::Then(x) => {
-                let result = self.stage_lambda(x.lambda.head.id, &x.lambda.kind, ty, want);
+                let result = self.stage_lambda(&x.lambda.head, &x.lambda.kind, ty, want);
                 self.found(x.lambda.head.id, result);
                 self.returned_by(result)
             }
             NodeKind::Lambda(x) => {
-                let result = self.stage_lambda(inner.head.id, x, ty, want);
+                let result = self.stage_lambda(&inner.head, x, ty, want);
                 self.record(inner, result);
                 self.returned_by(result)
             }
@@ -761,12 +761,15 @@ impl<'a> Checker<'_, 'a> {
                 None
             }
             _ => {
-                self.expr(stage);
                 let name = match &inner.kind {
                     NodeKind::Ident(_) | NodeKind::TypeIdent(_) | NodeKind::FieldAccess(_) => {
+                        self.reference(inner, false);
                         Some(self.written(inner))
                     }
-                    _ => None,
+                    _ => {
+                        self.expr(stage);
+                        None
+                    }
                 };
                 self.problem(starts_at(stage), Problem::NotAStage { name });
                 None
@@ -795,9 +798,9 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
-    fn stage_lambda(&mut self, id: NodeId, x: &'a Lambda, given: Ty, want: Ty) -> Ty {
+    fn stage_lambda(&mut self, head: &Head, x: &'a Lambda, given: Ty, want: Ty) -> Ty {
         let of = self.stage_type(given, want);
-        self.lambda_as(id, x, &of)
+        self.lambda_as(head, x, &of)
     }
 
     /// `|> tap f`, which passes its value on.
@@ -808,7 +811,7 @@ impl<'a> Checker<'_, 'a> {
             let of = self.program().types.intern(TypeKind::Func(of));
             self.expr_as(name, of);
         } else if let Some(lambda) = &x.lambda {
-            let ty = self.lambda_as(lambda.head.id, &lambda.kind, &of);
+            let ty = self.lambda_as(&lambda.head, &lambda.kind, &of);
             self.found(lambda.head.id, ty);
         }
     }

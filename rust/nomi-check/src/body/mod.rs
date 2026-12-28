@@ -51,7 +51,8 @@ use nomi_syntax::token::Pos;
 use crate::arena::{DeclId, FileId, LocalId, ParamId, ScopeId, TypeId};
 use crate::declare::annotation::Env;
 use crate::declare::Declaring;
-use crate::diagnostic::Problem;
+use crate::diagnostic::{Diagnostic, Problem, Undecided};
+use crate::exit::{BadExit, Closed};
 use crate::infer::{Infer, Mode};
 use crate::known::Item;
 use crate::names::Name;
@@ -89,6 +90,7 @@ pub(crate) fn run(declared: &mut Declaring<'_>, files: &[FileId]) {
         ruled: HashMap::new(),
         functions: HashMap::new(),
         probing: false,
+        late: Vec::new(),
     };
     checker.index_provided();
     checker.index_ruled();
@@ -124,6 +126,8 @@ struct Checker<'c, 'a> {
     functions: HashMap<LocalId, call::Written<'a>>,
     /// Whether a literal is being checked to see what it is by itself.
     probing: bool,
+    /// The errors that are found once every body of a file is checked.
+    late: Vec<Diagnostic>,
 }
 
 /// One entry of what a body has in scope.
@@ -141,14 +145,30 @@ struct Exit {
     is_break: bool,
 }
 
-/// What a `return` and a `try` leave.
-#[derive(Clone, Copy, PartialEq, Eq)]
+/// What a `return`, a `try` and an assertion leave.
+#[derive(Clone, PartialEq, Eq)]
 enum Boundary {
     Function,
     Lambda,
     Test,
-    /// A default, a rule or a `once`'s value, which nothing leaves.
-    Value,
+    /// A place that nothing leaves.
+    Closed(Closed),
+    /// A type's rule, which nothing is said of.
+    Rule,
+}
+
+/// A `try` in a lambda, whose value must be what the `try` leaves with.
+struct Unwind {
+    pos: Pos,
+    from: Item,
+    error: Ty,
+}
+
+/// The names a pattern binds, whose types the rest of the body may decide.
+struct Bound {
+    locals: Vec<LocalId>,
+    /// Whether the pattern stands before `=`.
+    destructures: bool,
 }
 
 /// What a test, a pattern or a value proves of a local, for the rest of the
@@ -177,12 +197,13 @@ struct Body<'a> {
     /// The patterns whose head is a subtype's name.
     tested: HashMap<NodeId, pattern::Tested>,
     defined: Vec<LocalId>,
+    bound: Vec<Bound>,
     /// What the function returns, when that is known.
     ret: Ty,
     boundary: Boundary,
     /// The error each `try` leaves with, collected for a lambda, whose
     /// result they are part of.
-    unwinds: Option<Vec<TypeId>>,
+    unwinds: Option<Vec<Unwind>>,
     exits: Option<Vec<Exit>>,
     /// What a `break` in the callback of an `Iter` function gives.
     break_ty: Ty,
@@ -210,6 +231,8 @@ struct Body<'a> {
     elseless: Vec<(NodeId, bool)>,
     /// The `if` that is a whole statement.
     statement_if: Option<NodeId>,
+    /// The callback of an `Iter.loop` without a state.
+    stateless: Option<NodeId>,
 }
 
 impl Body<'_> {
@@ -225,8 +248,9 @@ impl Body<'_> {
             peers: HashMap::new(),
             tested: HashMap::new(),
             defined: Vec::new(),
+            bound: Vec::new(),
             ret: None,
-            boundary: Boundary::Value,
+            boundary: Boundary::Rule,
             unwinds: None,
             exits: None,
             break_ty: None,
@@ -240,6 +264,7 @@ impl Body<'_> {
             stage_params: Vec::new(),
             elseless: Vec::new(),
             statement_if: None,
+            stateless: None,
         }
     }
 }
@@ -256,6 +281,7 @@ impl<'a> Body<'a> {
         self.callbacks = std::mem::take(&mut other.callbacks);
         self.tested = std::mem::take(&mut other.tested);
         self.defined = std::mem::take(&mut other.defined);
+        self.bound = std::mem::take(&mut other.bound);
         self.narrowed = std::mem::take(&mut other.narrowed);
     }
 }
@@ -288,6 +314,11 @@ impl<'a> Checker<'_, 'a> {
 
     fn finish(&mut self) {
         let file = self.file();
+        for bound in std::mem::take(&mut self.body.bound) {
+            for local in bound.locals {
+                self.undecided(local, bound.destructures);
+            }
+        }
         for (node, ty) in std::mem::take(&mut self.body.values).into_found() {
             let ty = self.closed(ty);
             self.program().values.insert((file, node), ty);
@@ -302,6 +333,104 @@ impl<'a> Checker<'_, 'a> {
                 self.program().locals[local].ty = Some(ty);
             }
         }
+    }
+
+    /// Reports a name a pattern bound whose type nothing in the body decided.
+    fn undecided(&mut self, local: LocalId, destructures: bool) {
+        let of = &self.program().locals[local];
+        let (name, pos) = (of.name, of.pos);
+        let Some(ty) = of.ty.filter(|_| !names::is_discard(self.text(name))) else {
+            return;
+        };
+        let ty = self.resolved(ty);
+        let how = match (matches!(self.kind(ty), TypeKind::Var(_)), destructures) {
+            (true, _) => Undecided::Alone,
+            (false, true) if self.wholly_open(ty) => Undecided::Destructured,
+            _ => return,
+        };
+        let found = Diagnostic {
+            file: self.file(),
+            pos,
+            end: Pos::default(),
+            problem: Problem::Undecided { name, how },
+        };
+        if !self
+            .late
+            .iter()
+            .any(|x| (x.file, x.pos) == (found.file, pos))
+        {
+            self.late.push(found);
+        }
+    }
+
+    /// Whether nothing of `ty` is known but the type at its head.
+    fn wholly_open(&mut self, ty: TypeId) -> bool {
+        let ty = self.resolved(ty);
+        let is_var = |x: &TypeId| matches!(self.kind(*x), TypeKind::Var(_));
+        match self.kind(ty) {
+            TypeKind::Var(_) => true,
+            TypeKind::Tuple(items) => !items.is_empty() && items.iter().all(is_var),
+            TypeKind::Named(_, args) => !args.is_empty() && args.iter().all(is_var),
+            _ => false,
+        }
+    }
+
+    /// [`Checker::pattern`], whose names are reported when the body ends
+    /// without a type for them.
+    fn binding_pattern(&mut self, pattern: &'a Node, ty: Ty, destructures: bool) {
+        let before = self.body.defined.len();
+        self.pattern(pattern, ty);
+        let mut locals: Vec<LocalId> = Vec::new();
+        for &local in &self.body.defined[before..] {
+            if !locals.contains(&local) {
+                locals.push(local);
+            }
+        }
+        self.body.bound.push(Bound {
+            locals,
+            destructures,
+        });
+    }
+
+    /// Reports `what` where nothing leaves, and says whether it did.
+    fn cannot_leave(&mut self, pos: Pos, what: &'static str) -> bool {
+        let Boundary::Closed(place) = self.body.boundary.clone() else {
+            return false;
+        };
+        if place == Closed::Row && matches!(what, "assert" | "refute" | "subtests") {
+            return false;
+        }
+        self.problem(pos, Problem::BadExit(BadExit::From { what, place }));
+        true
+    }
+
+    /// Reports an assertion whose failure has nowhere to go.
+    fn asserts(&mut self, pos: Pos, what: &'static str) {
+        if self.cannot_leave(pos, what) {
+            return;
+        }
+        let bad = match self.body.boundary {
+            Boundary::Lambda => BadExit::AssertsInLambda { what },
+            Boundary::Function => {
+                let ty = match self.body.ret {
+                    Some(ret) => self.resolved(ret),
+                    None => self.unit(),
+                };
+                match self.args_of(ty, Item::Result) {
+                    Some(&[_, error]) => {
+                        let failure = self.std(Item::AssertionFailure, &[]);
+                        if failure.is_none_or(|x| self.unify(Mode::Same, error, x)) {
+                            return;
+                        }
+                        let ty = self.resolved(error);
+                        BadExit::AssertsWith { what, ty }
+                    }
+                    _ => BadExit::Asserts { what, ty },
+                }
+            }
+            _ => return,
+        };
+        self.problem(pos, Problem::BadExit(bad));
     }
 
     fn record(&mut self, node: &Node, ty: Ty) {

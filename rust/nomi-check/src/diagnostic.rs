@@ -9,6 +9,7 @@ use std::fmt::Write as _;
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, TypeId};
+use crate::exit::BadExit;
 use crate::known::Item;
 use crate::misfit::{article, with_article, Misfit};
 use crate::mispattern::Mispattern;
@@ -24,6 +25,25 @@ pub struct Diagnostic {
     /// One past the last byte, or unknown when only the start is.
     pub end: Pos,
     pub problem: Problem,
+}
+
+/// How a name's type was left open.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Undecided {
+    /// `xs = []`
+    Value,
+    /// By a pattern, whose name is of no known type at all.
+    Alone,
+    /// By a pattern before `=`, whose name is of a type with open arguments.
+    Destructured,
+}
+
+/// Where a pattern must match every value.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Matched {
+    Param,
+    Row,
+    Context,
 }
 
 #[derive(Clone, Debug)]
@@ -384,6 +404,42 @@ pub enum Problem {
         what: &'static str,
         ty: TypeId,
     },
+    BadExit(BadExit),
+    /// A name bound to a value whose type nothing decides.
+    Undecided {
+        name: Name,
+        how: Undecided,
+    },
+    /// `x = todo`
+    NamesNothing {
+        name: Name,
+        /// `todo` or `unreachable`.
+        what: &'static str,
+    },
+    /// A generic function as a value whose type nothing decides.
+    Uninstantiated {
+        name: Box<str>,
+        params: Vec<Name>,
+    },
+    /// A lambda without parameters where a function that takes some goes.
+    TakesNothing {
+        ty: TypeId,
+        count: usize,
+    },
+    /// A pattern that a value may not match, where every value must.
+    Refutable {
+        place: Matched,
+    },
+    /// An `else` with a value, for a pattern no one value can stand in for.
+    NoFallback,
+    /// `subtests 5, x -> …`
+    RowsOfNothing {
+        ty: TypeId,
+    },
+    RowsUndecided {
+        ty: TypeId,
+    },
+    NestedRows,
     /// A `try` over a `from` in a function that returns no `from`.
     TryCannotLeave {
         from: Item,
@@ -557,6 +613,7 @@ impl Problem {
             Problem::UndefinedName { upper: true, .. } => "undefined-type-or-variant",
             Problem::UndefinedName { .. } => "undefined-variable",
             Problem::NoTypeMember { .. } => "no-type-member",
+            Problem::Uninstantiated { .. } => "uninstantiated-function-value",
             Problem::Refused(refusal) => refusal.code(),
             Problem::Pattern(x) => x.code(),
             Problem::MissingField { .. } => "missing-field",
@@ -928,6 +985,88 @@ impl Problem {
                 "`{what}` requires a Result or Option, got {}",
                 program.display(*ty)
             ),
+            Problem::BadExit(x) => x.message(program),
+            Problem::Undecided { name, how } => {
+                let name = text(name);
+                match how {
+                    Undecided::Value => format!(
+                        "binding '{name}' type is not locally determined: it has unsolved type \
+                         parameter(s) — add an annotation (`{name}: T = …`) or a type argument \
+                         (`f<T>(…)`)"
+                    ),
+                    Undecided::Destructured => format!(
+                        "binding '{name}' type is not locally determined: it has unsolved type \
+                         parameter(s) — give the call a type argument (`f<T>(…)`) or annotate \
+                         the matched value (`v: T = …`)"
+                    ),
+                    Undecided::Alone => format!(
+                        "the type of '{name}' is not determined: nothing fixes the type the \
+                         pattern binds it to — annotate the matched value (`v: T = …`) or give a \
+                         call a type argument (`f<T>(…)`)"
+                    ),
+                }
+            }
+            Problem::NamesNothing { name, what } => {
+                let name = text(name);
+                let value = match *what {
+                    "unreachable" => "unreachable \"...\"",
+                    what => what,
+                };
+                format!(
+                    "cannot infer a type for '{name}' from `{what}`: annotate the binding \
+                     (`{name}: T = {value}`)"
+                )
+            }
+            Problem::Uninstantiated { name, params } => {
+                let params: Vec<String> = params.iter().map(text).collect();
+                let (params, last) = (params.join(", "), name.rsplit('.').next());
+                let builds = last.is_some_and(|x| x.starts_with(|x: char| x.is_ascii_uppercase()));
+                let start = format!("cannot infer type parameter {params} of generic");
+                match builds {
+                    true => format!(
+                        "{start} constructor '{name}' used as a value: nothing here gives it a \
+                         function type; annotate the binding its results flow into (`xs: \
+                         List<Option<Int>> = Iter.map(ns, Some) |> Iter.to_list()`) or the \
+                         function (`f: (Int) -> Option<Int> = Some`)"
+                    ),
+                    false => format!(
+                        "{start} function '{name}' used as a value: nothing here gives it a \
+                         function type; annotate one (`f: (Int) -> Int = {name}`) or pass it \
+                         where a function type is expected"
+                    ),
+                }
+            }
+            Problem::TakesNothing { ty, count } => format!(
+                "this lambda takes no parameters, but a {} takes {count} parameter{}",
+                program.display(*ty),
+                if *count == 1 { "" } else { "s" }
+            ),
+            Problem::Refutable { place } => match place {
+                Matched::Param => "refutable pattern in parameter; bind the parameter and use a \
+                                   `case` in the body"
+                    .to_string(),
+                Matched::Row => "a `subtests` pattern must match every row; bind it with a name \
+                                 or an irrefutable pattern and match it in the body"
+                    .to_string(),
+                Matched::Context => "a test's pattern must match every setup value; bind it with a \
+                                     name or an irrefutable pattern and match it in the body"
+                    .to_string(),
+            },
+            Problem::NoFallback => "this pattern has no single payload a fallback could stand in \
+                                    for; every path through `else` must return, break or continue"
+                .to_string(),
+            Problem::RowsOfNothing { ty } => format!(
+                "`subtests` runs its body once per element of what it is given, which must be \
+                 something `Iter` accepts, such as a List, a Range or an Iter; got {}",
+                program.display(*ty)
+            ),
+            Problem::RowsUndecided { ty } => format!(
+                "the type of the rows of `subtests` is not determined: {}",
+                program.display(*ty)
+            ),
+            Problem::NestedRows => "`subtests` cannot be written inside another `subtests` body: \
+                                    each row of the outer statement is one case"
+                .to_string(),
             Problem::TryCannotLeave { from, ty } => {
                 let (from, other) = match from {
                     Item::Option => ("an Option", Item::Result),

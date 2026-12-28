@@ -1,10 +1,12 @@
 //! Expressions: which rule checks each kind.
 
 use nomi_syntax::ast::{Node, NodeKind, StringPart};
+use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, TypeId};
 use crate::declare::annotation::Bare;
-use crate::diagnostic::Problem;
+use crate::diagnostic::{Matched, Problem};
+use crate::exit::Closed;
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
@@ -12,7 +14,7 @@ use crate::program::{LocalKind, Shape};
 use crate::types::TypeKind;
 
 use super::syntax::{argument, is_literal, starts_at};
-use super::{Checker, Ty};
+use super::{Boundary, Checker, Ty};
 
 impl<'a> Checker<'_, 'a> {
     /// Checks `node` where nothing says what type it is to have.
@@ -67,7 +69,8 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::TupleLit(x) => self.tuple(&x.items, None),
             NodeKind::StructLit(x) => self.struct_lit(node, x, None),
             NodeKind::Ident(_) | NodeKind::TypeIdent(_) | NodeKind::FieldAccess(_) => {
-                self.reference(node, false).ty
+                let found = self.reference(node, false);
+                self.instantiated(node, found)
             }
             NodeKind::DotVariant(x) => self.dot_variant(pos, &x.name),
             NodeKind::SelfExpr(_) => None,
@@ -108,7 +111,7 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::Lambda(x) => self.lambda(node.head.id, x, true),
             NodeKind::Return(x) => self.returned(pos, x.value.as_deref()),
             NodeKind::Break(x) => self.broken(pos, x.value.as_deref()),
-            NodeKind::Continue(_) => self.never(),
+            NodeKind::Continue(x) => self.continued(pos, x.value.as_deref()),
             NodeKind::TryOp(x) => {
                 let ty = self.expr(x.expr.as_deref()?);
                 self.tried(node, ty)
@@ -126,12 +129,13 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::PatternBinding(x) => self.pattern_binding(x),
             NodeKind::PatternDestructure(x) => {
                 let ty = self.expr(&x.value);
-                self.pattern(&x.pattern, ty);
+                self.binding_pattern(&x.pattern, ty, true);
+                self.asserts(pos, "assert");
                 Some(self.unit())
             }
             NodeKind::ExprStmt(x) => self.expr(&x.expr),
             NodeKind::Assertion(x) => self.assertion(pos, x),
-            NodeKind::Subtests(x) => self.subtests(x),
+            NodeKind::Subtests(x) => self.subtests(pos, x),
             NodeKind::BindingElse(_) | NodeKind::ErrorNode(_) => None,
 
             NodeKind::WildcardPattern(_)
@@ -243,7 +247,7 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::If(x) => self.if_else(node, x, Some(want)),
             NodeKind::Dbg(x) => self.expr_as(x.expr.as_deref()?, want),
             NodeKind::Lambda(x) => match self.kind(want).clone() {
-                TypeKind::Func(f) => self.lambda_as(node.head.id, x, &f),
+                TypeKind::Func(f) => self.lambda_as(&node.head, x, &f),
                 kind => {
                     let alone = matches!(kind, TypeKind::Var(_) | TypeKind::Param(_));
                     self.lambda(node.head.id, x, alone)
@@ -447,35 +451,64 @@ impl<'a> Checker<'_, 'a> {
         self.declared.report_to(file, starts_at(node), end, problem);
     }
 
-    /// The bindings a pattern of a table row makes, with the block they are
-    /// seen in.
-    pub(super) fn subtests(&mut self, x: &'a nomi_syntax::ast::Subtests) -> Ty {
+    pub(super) fn subtests(&mut self, pos: Pos, x: &'a nomi_syntax::ast::Subtests) -> Ty {
         let rows = x.rows.as_deref().and_then(|x| self.expr(x));
-        self.rows(rows, x.pattern.as_deref(), x.name.as_deref(), |c| {
-            c.block(&x.body, None);
+        let row = rows.and_then(|ty| self.row_of(x.rows.as_deref(), ty));
+        match self.body.boundary {
+            Boundary::Closed(Closed::Row) => self.problem(pos, Problem::NestedRows),
+            _ => self.asserts(pos, "subtests"),
+        }
+        self.rows(row, x.pattern.as_deref(), x.name.as_deref(), |c| {
+            c.closed_to(Closed::Row, |c| c.block(&x.body, None));
         });
         Some(self.unit())
     }
 
+    /// The type of a row of a table whose rows are of `ty`.
+    pub(super) fn row_of(&mut self, rows: Option<&'a Node>, ty: TypeId) -> Ty {
+        let row = self.element_of(ty);
+        let pos = rows.map_or(Pos::default(), starts_at);
+        let ty = self.resolved(ty);
+        let problem = match row {
+            None if self.is_refused(ty) => return None,
+            None => Problem::RowsOfNothing { ty },
+            Some(row) if self.open(row) => Problem::RowsUndecided { ty },
+            Some(_) => return row,
+        };
+        self.problem(pos, problem);
+        None
+    }
+
+    /// Runs `check` over a place that nothing leaves.
+    pub(super) fn closed_to<T>(&mut self, place: Closed, check: impl FnOnce(&mut Self) -> T) -> T {
+        let boundary = std::mem::replace(&mut self.body.boundary, Boundary::Closed(place));
+        let unwinds = self.body.unwinds.take();
+        let result = check(self);
+        self.body.unwinds = unwinds;
+        self.body.boundary = boundary;
+        result
+    }
+
+    /// The bindings a pattern of a table row makes, with the block they are
+    /// seen in.
     pub(super) fn rows(
         &mut self,
-        rows: Ty,
+        row: Ty,
         pattern: Option<&'a Node>,
         name: Option<&'a Node>,
         body: impl FnOnce(&mut Self),
     ) {
-        let row = rows.and_then(|ty| self.element_of(ty));
         self.in_scope(None, |c| {
             if let Some(pattern) = pattern {
                 match &pattern.kind {
                     NodeKind::Ident(x) => {
                         c.define(&x.name, pattern.head.pos, LocalKind::Binding, row);
                     }
-                    _ => c.pattern(pattern, row),
+                    _ => c.must_match(pattern, row, Matched::Row),
                 }
             }
             if let Some(name) = name {
-                c.expr(name);
+                c.closed_to(Closed::RowName, |c| c.expr(name));
             }
             body(c);
         });

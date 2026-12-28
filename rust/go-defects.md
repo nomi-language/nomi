@@ -263,6 +263,9 @@ Add an entry whenever a port copies behavior that looks like a defect.
   `lists`, `sessions` and `http/testing`: the stand-in that `unifiesAsResult`
   makes for a type parameter is never taken out again. (`nomi-check` keeps the
   right type.)
+- **A literal that a parameter's pattern holds,** as in `fn (a, "x") -> a`, is
+  reported at column 0 of its line, since `patternColOf` has no case for it. It
+  should be reported where the literal is. (`nomi-check` copies it.)
 - **Some names have no entry for the editor:** a prelude name in an
   annotation, a type parameter of a `subtype`, and a parameter of a `host fn`
   in a type. So hover and rename miss them. (`nomi-check` has them.)

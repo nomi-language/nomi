@@ -1,10 +1,11 @@
 //! Lambdas, and what leaves a body: `return`, `break` and `try`.
 
-use nomi_syntax::ast::{Block, Lambda, Node, NodeId, NodeKind, Param, Syntax};
+use nomi_syntax::ast::{Block, Head, Lambda, Node, NodeId, NodeKind, Param, Syntax};
 
 use crate::arena::{ParamId, TypeId};
 use crate::declare::annotation::Bare;
-use crate::diagnostic::Problem;
+use crate::diagnostic::{Matched, Problem};
+use crate::exit::{BadExit, Closed};
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
@@ -12,7 +13,7 @@ use crate::program::LocalKind;
 use crate::types::{FuncType, TypeKind};
 
 use super::block::{ends_in_dbg, tail, value_of};
-use super::{Boundary, Checker, Exit, Ty};
+use super::{Boundary, Checker, Exit, Ty, Unwind};
 
 /// Whether `node` is a struct literal, or an `if` or a `case` of them.
 fn holds_struct(node: &Node) -> bool {
@@ -102,8 +103,34 @@ impl<'a> Checker<'_, 'a> {
         result
     }
 
-    /// Makes the error a lambda's result holds the one its `try`s leave with.
-    fn unwound(&mut self, ty: Ty, errors: Vec<TypeId>) {
+    /// Makes the error a lambda's result holds the one its `try`s leave with,
+    /// and reports a `try` that the result has no place for.
+    fn unwound(&mut self, ty: Ty, unwinds: Vec<Unwind>) {
+        let Some((first, whole)) = unwinds.first().zip(ty) else {
+            return;
+        };
+        let whole = self.resolved(whole);
+        if self.is_never(whole) || matches!(self.kind(whole), TypeKind::Var(_) | TypeKind::Param(_))
+        {
+            return;
+        }
+        let into = self.held(whole).map(|x| x.0);
+        let bad = match into {
+            Some(into) => unwinds.iter().find(|x| x.from != into),
+            None => Some(first),
+        };
+        if let Some(bad) = bad {
+            let from = match bad.from {
+                Item::Option => "an Option",
+                _ => "a Result",
+            };
+            let either = into.is_some();
+            let ty = whole;
+            let problem = BadExit::OutOfLambda { from, ty, either };
+            self.problem(bad.pos, Problem::BadExit(problem));
+            return;
+        }
+        let errors: Vec<TypeId> = unwinds.iter().filter_map(|x| x.error).collect();
         let args = ty.and_then(|ty| self.args_of(ty, Item::Result));
         let (Some(&[_, error]), Some((&first, rest))) = (args, errors.split_first()) else {
             return;
@@ -216,12 +243,13 @@ impl<'a> Checker<'_, 'a> {
                 }
             }
             if let Some(default) = &param.default {
-                ty = match ty {
-                    Some(ty) => self.expr_as(default, ty).and(Some(ty)),
-                    None => self.expr(default),
-                };
+                let place = Closed::Param(self.param_label(param));
+                ty = self.closed_to(place, |c| match ty {
+                    Some(ty) => c.expr_as(default, ty).and(Some(ty)),
+                    None => c.expr(default),
+                });
             }
-            self.pattern(pattern, ty);
+            self.must_match(pattern, ty, Matched::Param);
             return ty;
         }
         if let Some(default) = &param.default {
@@ -229,10 +257,11 @@ impl<'a> Checker<'_, 'a> {
                 let ty = self.resolved(ty);
                 matches!(self.kind(ty), TypeKind::Param(_)) && self.foreign(ty)
             });
+            let place = Closed::Param(self.param_label(param));
             if written.is_none() && of_param {
-                ty = self.expr(default).or(ty);
+                ty = self.closed_to(place, |c| c.expr(default)).or(ty);
             } else if let Some(ty) = ty {
-                self.expr_as(default, ty);
+                self.closed_to(place, |c| c.expr_as(default, ty));
             }
         }
         self.define(&param.name, param.pos, LocalKind::Param, ty);
@@ -263,15 +292,24 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// A lambda where a function of type `want` is asked for.
-    pub(super) fn lambda_as(&mut self, id: NodeId, x: &'a Lambda, want: &FuncType) -> Ty {
+    pub(super) fn lambda_as(&mut self, head: &Head, x: &'a Lambda, want: &FuncType) -> Ty {
+        let (id, pos) = (head.id, head.pos);
         self.in_scope(None, |c| {
             let mut open = Vec::new();
             let mut params = Vec::new();
             if x.params.is_empty() && !want.params.is_empty() {
+                let is_state = |x: &TypeId| matches!(c.kind(*x), TypeKind::Param(_));
+                let no_state = c.body.stateless == Some(id)
+                    && matches!(&*want.params, [state] if is_state(state) && *state == want.ret);
+                if !no_state {
+                    let ty = c.program().types.intern(TypeKind::Func(want.clone()));
+                    let count = want.params.len();
+                    c.problem(pos, Problem::TakesNothing { ty, count });
+                }
                 // `Iter.loop(fn -> …)` has no state.
                 for &param in &want.params {
                     let param = c.resolved(param);
-                    if let &TypeKind::Param(id) = c.kind(param) {
+                    if let (true, &TypeKind::Param(id)) = (no_state, c.kind(param)) {
                         let unit = c.unit();
                         open.push((id, unit));
                     }

@@ -6,10 +6,11 @@ use nomi_syntax::token::Pos;
 use crate::arena::{DeclId, FileId, ParamId, TypeId};
 use crate::declare::annotation::Env;
 use crate::declare::Part;
+use crate::diagnostic::Matched;
+use crate::exit::Closed;
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
-use crate::print::spelled;
 use crate::program::{Field, LocalKind, Meaning, Member, Shape};
 use crate::types::{FuncType, TypeKind};
 
@@ -37,6 +38,8 @@ impl<'a> Checker<'_, 'a> {
             for node in &sources[file].tree {
                 self.item(file, node);
             }
+            let late = std::mem::take(&mut self.late);
+            self.program().diagnostics.extend(late);
         }
     }
 
@@ -257,31 +260,40 @@ impl<'a> Checker<'_, 'a> {
         for (i, param) in params.iter().enumerate() {
             if let Some(pattern) = &param.destructure {
                 let ty = known(self, i);
-                self.pattern(pattern, ty);
+                self.must_match(pattern, ty, Matched::Param);
             }
         }
         for (i, param) in params.iter().enumerate() {
             if let (Some(default), Some(ty)) = (&param.default, known(self, i)) {
-                let label = match &param.destructure {
-                    None if !param.type_only => format!("parameter '{}'", param.name),
-                    _ => {
-                        let written = param.type_annotation.as_deref().map(spelled);
-                        format!("parameter `{}`", written.unwrap_or_default())
-                    }
-                };
-                self.default_value(default, ty, param.pos, Misfit::Default(label.into()));
+                let label = self.param_label(param);
+                let place = Closed::Param(label.clone());
+                self.default_value(default, ty, param.pos, place, Misfit::Default(label));
             }
         }
     }
 
-    fn default_value(&mut self, default: &'a Node, ty: TypeId, pos: Pos, what: Misfit) {
-        let boundary = std::mem::replace(&mut self.body.boundary, Boundary::Value);
-        if let Some(have) = self.expr_as(default, ty) {
+    fn default_value(
+        &mut self,
+        default: &'a Node,
+        ty: TypeId,
+        pos: Pos,
+        place: Closed,
+        what: Misfit,
+    ) {
+        if let Some(have) = self.closed_to(place, |c| c.expr_as(default, ty)) {
             if !self.fits(ty, have) {
                 self.mismatch(what, pos, ty, have);
             }
         }
-        self.body.boundary = boundary;
+    }
+
+    /// A parameter as a message names it.
+    pub(super) fn param_label(&mut self, param: &'a Param) -> Box<str> {
+        let text = self.param_text(param);
+        match param.destructure.is_none() && !param.type_only {
+            true => format!("parameter '{text}'").into(),
+            false => format!("parameter `{text}`").into(),
+        }
     }
 
     fn host_function(&mut self, decl: DeclId, params: &'a [Param]) {
@@ -381,8 +393,9 @@ impl<'a> Checker<'_, 'a> {
             return;
         };
         let env = self.once_env(decl);
+        let place = Closed::Once(self.name_of(decl));
         self.in_body(env, |c| {
-            if let Some(have) = c.expr_as(value, ty) {
+            if let Some(have) = c.closed_to(place, |c| c.expr_as(value, ty)) {
                 c.must_fit("type mismatch", value, ty, have);
             }
         });
@@ -415,7 +428,9 @@ impl<'a> Checker<'_, 'a> {
         self.working.push(decl);
         let env = self.once_env(decl);
         let ty = self.in_body(env, |c| {
-            let ty = c.expr(&x.value);
+            let place = Closed::Once(c.name_of(decl));
+            let ty = c.closed_to(place, |c| c.expr(&x.value));
+            c.decided(node.head.pos, &x.name, ty);
             let ty = ty.map(|ty| c.once_range_type(&x.value, ty));
             ty.map(|ty| c.closed(ty))
         });
@@ -551,8 +566,12 @@ impl<'a> Checker<'_, 'a> {
             for (written, field) in fields.iter().zip(of) {
                 if let Some(default) = &written.kind.default {
                     let (name, owner) = (field.name, shown.clone());
+                    let place = Closed::Field {
+                        name,
+                        owner: owner.clone(),
+                    };
                     let what = Misfit::Field { name, owner };
-                    c.default_value(default, field.ty, default.head.pos, what);
+                    c.default_value(default, field.ty, default.head.pos, place, what);
                 }
             }
         });

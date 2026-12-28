@@ -147,7 +147,7 @@ impl<'a> Checker<'_, 'a> {
     ) -> Ty {
         let ty = self.in_scope(None, |c| {
             if let Some(pattern) = &x.cond_pattern {
-                c.pattern(pattern, subject);
+                c.binding_pattern(pattern, subject, false);
                 if let Some(cond) = cond {
                     c.narrow_embedded(cond, subject, pattern);
                 }
@@ -412,7 +412,7 @@ impl<'a> Checker<'_, 'a> {
         };
         self.in_scope(None, |c| {
             match value {
-                Some(_) => c.pattern(&arm.pattern, subject),
+                Some(_) => c.binding_pattern(&arm.pattern, subject, false),
                 None => c.in_scope(None, |c| {
                     c.narrow(above);
                     c.condition(&arm.pattern);

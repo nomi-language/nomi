@@ -797,7 +797,7 @@ impl<'a> Checker<'_, 'a> {
                     let ty = self.resolved(ty);
                     let param = matches!(self.kind(ty), TypeKind::Param(_));
                     match self.unsolved(Some(ty)) || param && self.foreign(ty) {
-                        true => Asked::Nothing,
+                        true => Asked::Open,
                         false => Asked::Type(ty),
                     }
                 }
@@ -825,6 +825,47 @@ impl<'a> Checker<'_, 'a> {
 
     /// Checks a name where a `want` is asked for: a generic function becomes
     /// the instance that is one.
+    /// The type of `node` as a value, which `found` says. Reports a generic
+    /// function, which has none by itself.
+    pub(super) fn instantiated(&mut self, node: &'a Node, found: Reference) -> Ty {
+        let (ty, decl) = (found.ty?, found.decl);
+        let Some(decl) = decl.filter(|_| matches!(self.kind(ty), TypeKind::Func(_))) else {
+            return Some(ty);
+        };
+        let of = self.type_params_of(decl, found.owner);
+        let mut open: Vec<ParamId> = Vec::new();
+        let own: Vec<ParamId> = self.body.env.params.iter().map(|x| x.1).collect();
+        self.declared.program.types.walk(ty, &mut |kind| {
+            if let &TypeKind::Param(x) = kind {
+                if of.contains(&x) && !own.contains(&x) && !open.contains(&x) {
+                    open.push(x);
+                }
+            }
+        });
+        if open.is_empty() {
+            return Some(ty);
+        }
+        let member = self.program().decls[decl].kind;
+        let of_owner = match &node.kind {
+            NodeKind::FieldAccess(x) => match (&x.object.kind, member) {
+                (_, DeclKind::Function) => None,
+                (NodeKind::TypeIdent(owner), _) => Some(owner.name.clone()),
+                (NodeKind::FieldAccess(_), _) => Some(self.written(&x.object)),
+                _ => None,
+            },
+            _ => None,
+        };
+        let last = self.text(self.name_of(decl));
+        let name = match of_owner {
+            Some(owner) => format!("{owner}.{last}").into(),
+            None => last.into(),
+        };
+        let params = open.iter().map(|&x| self.program().types.params[x].name);
+        let params = params.collect();
+        self.problem(node.head.pos, Problem::Uninstantiated { name, params });
+        None
+    }
+
     pub(super) fn reference_as(&mut self, node: &'a Node, want: TypeId) -> Ty {
         let found = self.reference(node, false);
         let ty = found.ty?;

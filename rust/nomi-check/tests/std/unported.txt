@@ -2,22 +2,10 @@
 * binds the same value twice; use one name
 * body must contain an assert or refute, or end each row with a *
 * can only be used inside an iter-callback *. a lambda passed to *
-* can return *, but the enclosing function returns *
-* cannot be resolved here: nothing at this position determines its enum
-* cannot be used in a * body: a row is not a function, and each row runs to its end
-* cannot be used in a * body: a row is not a function, so there is nothing to return the * or * to
-* cannot be used in a * body: every row runs, in order
 * cannot be used in a *: a setup builds the value each test binds
-* cannot be used in the default of field * of *: a default has no function to return from
-* cannot be used in the default of parameter *: a default has no function to return from
-* cannot be used in the initializer of *: a * has no function to return from
-* cannot be used in the name of a * row: the name is evaluated on its own, before the row runs
-* cannot be written inside another * body: each row of the outer statement is one case
 * cannot compare *: an * has no equality; collect it into a list with * to compare its elements
 * cannot compare *: it holds *, and a function value has no equality
 * cannot compare *: it holds *, and an * has no equality; collect it into a list with * to compare its elements
-* cannot propagate a * out of a lambda whose result is *: the lambda must produce a * or an *
-* cannot propagate an * out of a lambda whose result is *: the lambda must produce a * or an *
 * conflicts with a hand-written * block — a derived impl is synthesized whole, so it cannot coexist with a manual impl; drop one
 * does not implement * by *
 * does not implement *, which * self: *
@@ -31,7 +19,6 @@
 * implements * more than once, so each impl writes its type arguments in its header
 * in a * calls an entry's boot, the * of a file that defines *, such as * is not one
 * in an * step has no next state to go on to: the step's answer is the next state
-* inside a lambda becomes the lambda's return value instead of failing the test, and the caller discards it — move it out of the lambda, or have the lambda return what you want to assert about
 * is * signature does not determine it
 * is a *, and * does not require * of *
 * is a built-in marker and cannot be implemented; every distinct type satisfies * for the type it wraps — remove this *
@@ -63,12 +50,10 @@
 * needs * by *, and nothing names the type its * stands for
 * needs * on this function
 * needs field * to have a written type
-* on an * cannot propagate out of a lambda whose result is *: the lambda must produce an *
 * only appears in an interface's default function
 * passes its input on unchanged, so its lambda must return *; got *
 * reads an application field only when an entry boot returns *, and no * in this project does; check the entry file that boots it
 * requires an expression unless it is used as a pipe stage
-* runs its body once per element of what it is given, which must be something * accepts, such as a *, a * or an *; got *
 * shadows the default * that * gives *, and * does not overload, so a call * would name both; *
 * shadows the default * that * gives *, and * does not overload, so a call * would name both; to override the default, write * in * instead
 * takes a function, but * is an *
@@ -86,7 +71,6 @@ a * declaration must appear at module top-level, not inside a body
 a * declaration must be at the top level
 a * lambda takes one parameter, the piped value; this one takes *
 a * name must not be empty; name the group for what its tests share, such as *
-a * pattern must match every row; bind it with a name or an irrefutable pattern and match it in the body
 a binding cannot be written at file level: a file binds a value only with *
 a destructuring binding cannot be written at file level: a file binds a value only with *
 a list spread with no elements is its base value; write *
@@ -114,7 +98,6 @@ an update with nothing after * changes nothing; leave this field or key out
 bare same-owner call * is ambiguous: type * impl * and *, which each declare * — qualify by interface, *
 bare-name dispatch is not supported: * is an interface function *; qualify the call as * or *
 binary + operands must use a left-hand type that implements *, got *
-binding * type is not locally determined: it has unsolved type * — add an annotation * or a type argument *
 binding name * must be *
 boot-result
 can't tell this field's type from *
@@ -122,7 +105,6 @@ can't tell this field's type from *: it depends on a type that comes from this d
 can't tell this parameter's type from *
 cannot access field * of opaque type * outside * — use an exported accessor
 cannot declare * as opaque — zero-sized distinct types have no representation to hide
-cannot infer a type for * from *: annotate the binding *
 cannot unify * with *
 clock needs the * type in scope — add * to your imports
 concurrent-needs-scope
@@ -253,7 +235,6 @@ range endpoints must have the same type, got * and *
 recursive-protocol
 recursive-render
 redundant-prelude-import
-refutable pattern in parameter; bind the parameter and use a * in the body
 set pattern * must be the last element
 set spread * requires a set, got *
 slot expression of type * does not implement * by tag *
@@ -280,15 +261,10 @@ the pattern * takes no payload; write * or *
 the rest of a vector pattern is a name or nothing: * or *
 the type argument * of * is not determined: annotate the value passed in, or give the call its type arguments, as in *
 the type argument self of * is not determined: annotate the value passed in, or give the call its type arguments, as in *
-the type of * is not determined: nothing fixes the type the pattern binds it to — annotate the matched value * or give a call a type argument *
-the type of the rows of * is not determined: *
 this * does nothing: every branch returns and nothing follows it
-this lambda takes no parameters, but a * takes * parameter
-this lambda takes no parameters, but a * takes * parameters
 this pattern always matches a value of type *, so the * has nothing to test; bind it on its own line with *
 this pattern always matches; remove the else
 this pattern can fail to match a value of type *; add * to handle a value it does not match, or match it with * or *
-this pattern has no single payload a fallback could stand in for; every path through * must return, break or continue
 this program has no boot, but code it runs reads *
 this statement cannot be written at file level: a file holds declarations, and code runs inside a function
 this test has no boot, but code it runs reads *
@@ -299,7 +275,6 @@ type parameter * is not used in the signature of *, so no call can determine it
 type parameter * must be *
 uncommitted-resource
 unconditional-recursion
-uninstantiated-function-value
 unknown declaration keyword *
 unmet-bound
 unreachable-code

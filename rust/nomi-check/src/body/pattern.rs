@@ -8,7 +8,7 @@ use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, TypeId};
 use crate::declare::annotation::Bare;
-use crate::diagnostic::Problem;
+use crate::diagnostic::{Matched, Problem};
 use crate::known::Item;
 use crate::misfit::Misfit;
 use crate::mispattern::Mispattern;
@@ -295,6 +295,86 @@ impl<'a> Checker<'_, 'a> {
                 }
             }
             _ => {}
+        }
+    }
+
+    /// [`Checker::pattern`] where every value must match. That some does not
+    /// is reported before what else is wrong with the pattern.
+    pub(super) fn must_match(&mut self, pattern: &'a Node, ty: Ty, place: Matched) {
+        let before = self.program().diagnostics.len();
+        self.pattern(pattern, ty);
+        let others = self.program().diagnostics.split_off(before);
+        let mut found = Vec::new();
+        self.refutable(pattern, ty, &mut found);
+        for pos in found {
+            self.problem(pos, Problem::Refutable { place });
+        }
+        self.program().diagnostics.extend(others);
+    }
+
+    /// Finds the parts of `pattern`, checked before, that a value of `ty` may
+    /// not match. It says nothing of the alternatives of an `or`: whether
+    /// they cover every value is the question a `case` asks too.
+    pub(super) fn refutable(&mut self, pattern: &'a Node, ty: Ty, found: &mut Vec<Pos>) {
+        let pos = pattern.head.pos;
+        match &pattern.kind {
+            NodeKind::WildcardPattern(_) | NodeKind::IdentPattern(_) | NodeKind::OrPattern(_) => {}
+            NodeKind::AsPattern(x) => self.refutable(&x.pattern, ty, found),
+            NodeKind::EnumPattern(x) => {
+                let payload = x.payload.as_deref();
+                if let Some(of) = self.body.tested.get(&pattern.head.id).copied() {
+                    match payload {
+                        _ if of.tests => found.push(pos),
+                        Some(payload) => self.refutable(payload, ty, found),
+                        None => {}
+                    }
+                    return;
+                }
+                let Some(ty) = ty.map(|x| self.base(x)) else {
+                    return;
+                };
+                let inner = match self.shape_of(ty) {
+                    Some(Shape::Distinct { inner, .. }) => inner.map(|x| self.for_type(x, ty)),
+                    Some(Shape::Enum { variants }) => match *variants {
+                        [only] => self.payload_of(only, ty),
+                        _ => return found.push(pos),
+                    },
+                    _ => return,
+                };
+                if let Some(payload) = payload {
+                    self.refutable(payload, inner, found);
+                }
+            }
+            NodeKind::TuplePattern(x) => {
+                let ty = ty.map(|x| self.base(x));
+                let items = ty.and_then(|x| match self.kind(x) {
+                    TypeKind::Tuple(items) => Some(items.clone()),
+                    _ => None,
+                });
+                let items = items.unwrap_or_default();
+                if items.len() == x.patterns.len() {
+                    for (part, &ty) in x.patterns.iter().zip(&*items) {
+                        self.refutable(part, Some(ty), found);
+                    }
+                }
+            }
+            NodeKind::StructPattern(x) => {
+                let of = self.body.tested.get(&pattern.head.id);
+                if of.is_some_and(|x| x.tests) {
+                    return found.push(pos);
+                }
+                let fields = ty.and_then(|x| self.fields_of(x)).unwrap_or_default();
+                for part in &x.fields {
+                    if let Some(inner) = &part.pattern {
+                        let name = self.intern(&part.name);
+                        let ty = fields.iter().find(|x| x.name == name).map(|x| x.ty);
+                        self.refutable(inner, ty, found);
+                    }
+                }
+            }
+            NodeKind::ListPattern(_) | NodeKind::MapPattern(_) => found.push(pos),
+            // Go has no column for a literal.
+            _ => found.push(Pos { col: 0, ..pos }),
         }
     }
 

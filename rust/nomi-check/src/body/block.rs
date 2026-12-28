@@ -6,13 +6,14 @@ use nomi_syntax::ast::{
 use nomi_syntax::token::Pos;
 
 use crate::declare::annotation::Bare;
-use crate::diagnostic::Problem;
+use crate::diagnostic::{Matched, Problem, Undecided};
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::program::{LocalKind, Shape};
 use crate::types::TypeKind;
 
 use super::flow::is_statement;
+use super::names::is_discard;
 use super::syntax::starts_at;
 use super::{Boundary, Checker, Exit, Ty};
 
@@ -157,7 +158,20 @@ impl<'a> Checker<'_, 'a> {
                 }
                 Some(declared)
             }
-            None => self.expr(&x.value),
+            None => {
+                let ty = self.expr(&x.value);
+                if let Some(what) = self
+                    .gives_nothing(&x.value)
+                    .filter(|_| !is_discard(&x.name))
+                {
+                    let name = self.intern(&x.name);
+                    self.problem(node.head.pos, Problem::NamesNothing { name, what });
+                    self.define(&x.name, node.head.pos, LocalKind::Binding, None);
+                    return Some(self.unit());
+                }
+                self.decided(node.head.pos, &x.name, ty);
+                ty
+            }
         };
         let local = self.define(&x.name, node.head.pos, LocalKind::Binding, ty);
         self.bind_function(local, &x.value);
@@ -167,27 +181,63 @@ impl<'a> Checker<'_, 'a> {
         Some(self.unit())
     }
 
+    /// Reports a name bound to a value of `ty` of which nothing is known.
+    pub(super) fn decided(&mut self, pos: Pos, name: &str, ty: Ty) {
+        if ty.is_some_and(|x| self.wholly_open(x)) && !is_discard(name) {
+            let (name, how) = (self.intern(name), Undecided::Value);
+            self.problem(pos, Problem::Undecided { name, how });
+        }
+    }
+
+    /// Which of `todo` and `unreachable` a value is.
+    fn gives_nothing(&self, node: &Node) -> Option<&'static str> {
+        match &ungrouped(node).kind {
+            NodeKind::Todo(_) => Some("todo"),
+            NodeKind::Ident(x) if *x.name == *"todo" && self.find("todo").is_none() => Some("todo"),
+            NodeKind::Unreachable(_) => Some("unreachable"),
+            NodeKind::Binary(x) if x.op.0 == "|>" => self.gives_nothing(&x.right),
+            _ => None,
+        }
+    }
+
     pub(super) fn pattern_binding(&mut self, x: &'a PatternBinding) -> Ty {
         let ty = self.expr(&x.value);
         if let Some(otherwise) = &x.otherwise {
-            let payload = ty.and_then(|ty| self.fallback(&x.pattern, ty));
             let mut above = Vec::new();
             self.in_scope(None, |c| {
                 c.pattern(&x.pattern, ty);
                 above = c.pattern_facts(&x.value, &x.pattern, false);
             });
+            let payload = ty.and_then(|ty| self.fallback(&x.pattern, ty));
             if let Some(block) = &otherwise.kind.block {
-                self.in_scope(None, |c| {
+                let given = self.in_scope(None, |c| {
                     c.narrow(&above);
-                    c.block(block, payload);
+                    c.block(block, payload)
                 });
+                let at = match block.kind.stmts.last() {
+                    None => block.head.pos,
+                    Some(last) => match &last.kind {
+                        NodeKind::ExprStmt(x) => starts_at(&x.expr),
+                        _ => last.head.pos,
+                    },
+                };
+                self.stands_in(at, payload, given);
             }
             for arm in &otherwise.kind.arms {
-                self.arm(&arm.kind, Some(&x.value), ty, payload, &mut above);
+                let given = self.arm(&arm.kind, Some(&x.value), ty, payload, &mut above);
+                self.stands_in(starts_at(&arm.kind.body), payload, given);
             }
         }
-        self.pattern(&x.pattern, ty);
+        self.binding_pattern(&x.pattern, ty, true);
         Some(self.unit())
+    }
+
+    /// Reports what a path through the `else` of a pattern binding gives when
+    /// there is no `payload` for it to stand in for.
+    fn stands_in(&mut self, pos: Pos, payload: Ty, given: Ty) {
+        if payload.is_none() && given.is_some_and(|x| !self.is_never(x)) {
+            self.problem(pos, Problem::NoFallback);
+        }
     }
 
     pub(super) fn defer(&mut self, pos: Pos, call: &'a Node) -> Ty {
@@ -231,7 +281,9 @@ impl<'a> Checker<'_, 'a> {
     /// What an assertion written at `pos` about a value of `ty` gives.
     pub(super) fn asserted(&mut self, pos: Pos, x: &Assertion, ty: Ty) -> Ty {
         let what = if x.refute { "`refute`" } else { "`assert`" };
-        self.assertable(pos, what, ty)
+        let gives = self.assertable(pos, what, ty);
+        self.asserts(pos, what.trim_matches('`'));
+        gives
     }
 
     /// What an assertion about a value of `ty` gives.
@@ -265,6 +317,12 @@ impl<'a> Checker<'_, 'a> {
     }
 
     pub(super) fn returned(&mut self, pos: Pos, value: Option<&'a Node>) -> Ty {
+        if self.cannot_leave(pos, "return") {
+            if let Some(value) = value {
+                self.expr(value);
+            }
+            return self.never();
+        }
         let ty = match value {
             Some(value) => {
                 let ty = match self.body.ret {
@@ -293,7 +351,21 @@ impl<'a> Checker<'_, 'a> {
         self.never()
     }
 
+    pub(super) fn continued(&mut self, pos: Pos, value: Option<&'a Node>) -> Ty {
+        self.cannot_leave(pos, "continue");
+        if let Some(value) = value {
+            self.expr(value);
+        }
+        self.never()
+    }
+
     pub(super) fn broken(&mut self, pos: Pos, value: Option<&'a Node>) -> Ty {
+        if self.cannot_leave(pos, "break") {
+            if let Some(value) = value {
+                self.expr(value);
+            }
+            return self.never();
+        }
         if let Some(value) = value {
             let ty = self.expr(value);
             if let (Some(want), Some(have)) = (self.body.break_ty, ty) {
@@ -326,34 +398,16 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::StructPattern(x) => {
                 let head = x.type_name.as_deref()?;
                 let variant = self.pattern_variant(head, Some(ty))?;
-                let all = x.fields.iter().filter_map(|x| x.pattern.as_deref());
-                let mut all = all;
-                if !all.all(|x| self.always_matches(x)) {
-                    return None;
-                }
-                (variant, None)
+                (variant, Some(pattern))
             }
             _ => return None,
         };
-        if payload.is_some_and(|x| !self.always_matches(x)) {
-            return None;
+        let held = self.payload_of(variant, ty)?;
+        let mut found = Vec::new();
+        if let Some(payload) = payload {
+            self.refutable(payload, Some(held), &mut found);
         }
-        self.payload_of(variant, ty)
-    }
-
-    /// Whether every value matches `pattern`, as far as its shape says.
-    fn always_matches(&self, pattern: &Node) -> bool {
-        match &pattern.kind {
-            NodeKind::WildcardPattern(_) | NodeKind::IdentPattern(_) => true,
-            NodeKind::AsPattern(x) => self.always_matches(&x.pattern),
-            NodeKind::TuplePattern(x) => x.patterns.iter().all(|x| self.always_matches(x)),
-            NodeKind::StructPattern(x) => {
-                let fields = x.fields.iter();
-                let mut fields = fields.filter_map(|x| x.pattern.as_deref());
-                fields.all(|x| self.always_matches(x))
-            }
-            _ => false,
-        }
+        found.is_empty().then_some(held)
     }
 
     // Tests.
@@ -364,7 +418,7 @@ impl<'a> Checker<'_, 'a> {
         self.in_scope(None, |c| {
             if !x.group {
                 if let Some(pattern) = &x.context_pattern {
-                    c.pattern(pattern, Some(context));
+                    c.must_match(pattern, Some(context), Matched::Context);
                 }
                 if let Some(body) = &x.body {
                     c.block(body, None);
@@ -373,7 +427,9 @@ impl<'a> Checker<'_, 'a> {
             }
             match &x.subtests {
                 Some(rows) => {
-                    let (rows, of) = (c.expr(&rows.kind.rows), &rows.kind);
+                    let of = &rows.kind;
+                    let rows = c.expr(&of.rows);
+                    let rows = rows.and_then(|x| c.row_of(Some(&of.rows), x));
                     c.rows(rows, of.pattern.as_deref(), of.name.as_deref(), |c| {
                         c.group(x)
                     });

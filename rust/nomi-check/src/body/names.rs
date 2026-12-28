@@ -18,7 +18,7 @@ pub(super) enum Found {
 }
 
 /// Whether a name says that nothing reads it: `_` or `_total`.
-fn is_discard(name: &str) -> bool {
+pub(super) fn is_discard(name: &str) -> bool {
     name.starts_with('_') && !name.starts_with("__")
 }
 
