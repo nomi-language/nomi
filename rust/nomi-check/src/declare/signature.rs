@@ -7,6 +7,7 @@ use nomi_syntax::ast::{
 
 use crate::arena::{DeclId, ParamId, TypeId};
 use crate::diagnostic::Problem;
+use crate::known::Item;
 use crate::program::{Function, Meaning, Untyped};
 use crate::types::FuncType;
 
@@ -17,9 +18,17 @@ use super::{Declaring, Part};
 struct WrittenFunction<'a> {
     type_params: &'a [TypeParam],
     params: &'a [WrittenParam],
-    ret: Option<&'a TypeExpr>,
+    ret: Returned<'a>,
     wheres: &'a [WhereConstraint],
     context: String,
+}
+
+/// What a function returns.
+enum Returned<'a> {
+    /// The type written, or `Unit` with none.
+    Written(Option<&'a TypeExpr>),
+    /// What the keyword that declares it makes.
+    Made(Item),
 }
 
 fn written(node: &Node) -> Option<WrittenFunction<'_>> {
@@ -27,16 +36,23 @@ fn written(node: &Node) -> Option<WrittenFunction<'_>> {
         NodeKind::FuncDef(x) => Some(WrittenFunction {
             type_params: &x.type_params,
             params: &x.params,
-            ret: x.return_type_expr.as_deref(),
+            ret: Returned::Written(x.return_type_expr.as_deref()),
             wheres: &x.where_clauses,
             context: format!("function '{}'", x.name),
         }),
         NodeKind::ExternFunc(x) => Some(WrittenFunction {
             type_params: &x.type_params,
             params: &x.params,
-            ret: x.return_type_expr.as_deref(),
+            ret: Returned::Written(x.return_type_expr.as_deref()),
             wheres: &x.where_clauses,
             context: format!("host function '{}'", x.name),
+        }),
+        NodeKind::KeywordDecl(x) if &*x.keyword == "phrase" => Some(WrittenFunction {
+            type_params: &[],
+            params: &x.params,
+            ret: Returned::Made(Item::Phrase),
+            wheres: &[],
+            context: String::new(),
         }),
         _ => None,
     }
@@ -78,14 +94,19 @@ impl Declaring<'_> {
         let Some(&Part::Node(node)) = self.parts.get(&decl) else {
             return;
         };
-        if let NodeKind::OnceBinding(x) = &node.kind {
-            let ty = match &x.type_annotation {
+        let once = match &node.kind {
+            NodeKind::OnceBinding(x) => Some(match &x.type_annotation {
                 Some(ty) => self.resolve(env, ty, Bare::Filled),
                 None => {
                     self.program.untyped.push(Untyped { decl, slot: 0 });
                     None
                 }
-            };
+            }),
+            NodeKind::EmbedDecl(_) => Some(self.made(Item::Files)),
+            NodeKind::KeywordDecl(x) if &*x.keyword == "noun" => Some(self.made(Item::Noun)),
+            _ => None,
+        };
+        if let Some(ty) = once {
             let ty = ty.unwrap_or_else(|| self.unknown());
             self.program.set_meaning(decl, Meaning::Once(ty));
             return;
@@ -97,8 +118,9 @@ impl Declaring<'_> {
         let own = self.function_params(&mut env, x.type_params);
         let params = self.param_types(&env, decl, x.params);
         let ret = match x.ret {
-            Some(ret) => self.resolve(&env, ret, Bare::Filled),
-            None => Some(self.unit()),
+            Returned::Written(Some(ret)) => self.resolve(&env, ret, Bare::Filled),
+            Returned::Written(None) => Some(self.unit()),
+            Returned::Made(item) => self.made(item),
         };
         let ret = ret.unwrap_or_else(|| self.unknown());
         let wheres = self.where_bounds(&env, x.wheres, &x.context);
@@ -112,6 +134,12 @@ impl Declaring<'_> {
         params.extend(own);
         let meaning = Meaning::Function(Function { params, ty });
         self.program.set_meaning(decl, meaning);
+    }
+
+    /// The type of std that a declaration's keyword makes a value of.
+    fn made(&mut self, item: Item) -> Option<TypeId> {
+        let decl = self.program.known.get(item)?;
+        Some(self.program.types.named(decl, &[]))
     }
 
     /// Makes a function's own type parameters and adds them to `env`.

@@ -173,6 +173,13 @@ impl<'a> Checker<'_, 'a> {
                 if let Some(decl) = self.sibling(name) {
                     return self.declaration(pos, decl, callee);
                 }
+                if name == "todo" {
+                    let ty = self.never();
+                    return Reference {
+                        ty,
+                        ..Reference::default()
+                    };
+                }
                 let name = self.intern(name);
                 self.problem(pos, Problem::UndefinedName { name });
                 Reference::default()
@@ -602,6 +609,7 @@ impl<'a> Checker<'_, 'a> {
             Part::Node(node) => match &node.kind {
                 NodeKind::FuncDef(x) => Some(&x.params),
                 NodeKind::ExternFunc(x) => Some(&x.params),
+                NodeKind::KeywordDecl(x) => Some(&x.params),
                 _ => None,
             },
             Part::Method(x) => Some(&x.kind.params),

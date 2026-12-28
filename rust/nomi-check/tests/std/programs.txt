@@ -52,8 +52,6 @@ embedded/tests__08-pattern-matching__variant_resolution__variant_resolution_test
 embedded/tests__08-pattern-matching__variant_resolution__variant_resolution_test.nomi_1 + main.nomi:13:13: no enum is expected here for '.Red'
 embedded/tests__09-functions-and-control-flow__constructor_values_test.nomi_1 + main.nomi:6:21: type 'Int' is not a value
 embedded/tests__09-functions-and-control-flow__constructor_values_test.nomi_1 + main.nomi:7:7: type 'Point' is not a value
-embedded/tests__09-functions-and-control-flow__todo_test.nomi_1 + main.nomi:11:18: undefined name 'todo'
-embedded/tests__09-functions-and-control-flow__todo_test.nomi_3 + main.nomi:2:7: undefined name 'todo'
 embedded/tests__10-generics-and-type-wrappers__default_type_arguments__default_type_arguments_test.nomi_1 + main.nomi:12:15: argument type mismatch: expected Tagged<Int>, got Tagged<Int, Int>
 embedded/tests__10-generics-and-type-wrappers__type_parameter_fields__type_parameter_fields_test.nomi_1 + main.nomi:2:5: T has no field 'name'
 embedded/tests__11-interfaces-and-impls__missing_impls__same_named_std_type_test.nomi_1 - main.nomi:7:16: type mismatch: expected Display, got Name
@@ -76,8 +74,6 @@ files/benchmarks__probes__costs.nomi + benchmarks/probes/costs.nomi:108:9: list 
 files/benchmarks__probes__costs.nomi + benchmarks/probes/costs.nomi:112:9: list element type mismatch: expected (String, (Int) -> Int), got (String, (_) -> NonNegativeInt)
 files/benchmarks__probes__costs.nomi + benchmarks/probes/costs.nomi:187:9: list element type mismatch: expected (String, (Int) -> Int), got (String, (_) -> PositiveInt)
 files/benchmarks__probes__costs.nomi + benchmarks/probes/costs.nomi:188:9: list element type mismatch: expected (String, (Int) -> Int), got (String, (_) -> PositiveInt)
-files/cmd__nomi__testdata__wasm__modules_test.nomi + cmd/nomi/testdata/wasm/modules_test.nomi:13:39: undefined name 'modules'
-files/cmd__nomi__testdata__wasm__trap.nomi + cmd/nomi/testdata/wasm/trap.nomi:10:48: undefined name 'modules'
 files/internal__dap__testdata__tuples.nomi + internal/dap/testdata/tuples.nomi:10:74: (Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int) has no field 'twentieth'
 files/internal__irbuild__testdata__dotted_distinct_shadow.nomi + internal/irbuild/testdata/dotted_distinct_shadow.nomi:46:25: argument type mismatch: expected Int, got Day
 files/internal__irbuild__testdata__dotted_distinct_shadow.nomi + internal/irbuild/testdata/dotted_distinct_shadow.nomi:46:30: equality type mismatch: expected Day.Hours, got Int
@@ -91,7 +87,6 @@ files/internal__irbuild__testdata__enum_field_read.nomi + internal/irbuild/testd
 files/internal__irbuild__testdata__enum_field_read.nomi + internal/irbuild/testdata/enum_field_read.nomi:65:20: Shape has no field 'radius'
 files/internal__irbuild__testdata__enum_field_read.nomi + internal/irbuild/testdata/enum_field_read.nomi:65:37: Shape has no field 'radius'
 files/internal__irbuild__testdata__enum_field_read.nomi + internal/irbuild/testdata/enum_field_read.nomi:79:20: Shape has no field 'radius'
-files/internal__irbuild__testdata__nested_fn.nomi + internal/irbuild/testdata/nested_fn.nomi:63:13: undefined name 'offset'
 files/internal__irbuild__testdata__stdenum_json.nomi + internal/irbuild/testdata/stdenum_json.nomi:99:24: no member 'DecodeError'
 files/internal__irbuild__testdata__struct_spread_deep.nomi + internal/irbuild/testdata/struct_spread_deep.nomi:79:36: argument type mismatch: expected Partial<Outer>, got {}
 files/internal__irbuild__testdata__struct_spread_deep.nomi + internal/irbuild/testdata/struct_spread_deep.nomi:86:37: argument type mismatch: expected Partial<Outer>, got {inner: Inner}
@@ -102,28 +97,9 @@ files/internal__irbuild__testdata__struct_update.nomi + internal/irbuild/testdat
 files/internal__irbuild__testdata__struct_update.nomi + internal/irbuild/testdata/struct_update.nomi:77:40: argument type mismatch: expected Partial<Person>, got {address: Address}
 files/internal__irbuild__testdata__struct_update.nomi + internal/irbuild/testdata/struct_update.nomi:93:29: argument type mismatch: expected Partial<Wrapper>, got {label: String}
 files/internal__irbuild__testdata__struct_update.nomi + internal/irbuild/testdata/struct_update.nomi:101:36: argument type mismatch: expected Partial<Person>, got {name: String, age: Int}
-files/lib__image__image.nomi + lib/image/image.nomi:39:57: undefined name 'engine_wasm'
-files/lib__image__image_test.nomi + lib/image/image_test.nomi:159:33: undefined name 'recorded'
-files/lib__image__image_test.nomi + lib/image/image_test.nomi:161:33: no member 'engine_wasm'
-files/lib__image__image_test.nomi + lib/image/image.nomi:39:57: undefined name 'engine_wasm'
-files/lib__sql__sqlite__jobs.nomi + lib/sql/sqlite/jobs.nomi:110:33: undefined name 'schema'
 files/lib__storage__s3__s3_test.nomi + lib/storage/s3/s3_test.nomi:242:83: equality type mismatch: expected List<Unit>, got List<Method>
 files/lib__storage__s3__s3_test.nomi + lib/storage/s3/s3_test.nomi:397:52: return type mismatch: expected Ran<Result<Unit, Error>>, got Unit
 files/lib__storage__s3__s3_test.nomi + lib/storage/s3/s3_test.nomi:756:16: Unit has no field 'value'
-files/tests__01-foundations__block_scoping__block_scoping_test.nomi + tests/01-foundations/block_scoping/block_scoping_test.nomi:16:13: undefined name 'scale_factor'
-files/tests__01-foundations__block_scoping__block_scoping_test.nomi + tests/01-foundations/block_scoping/block_scoping_test.nomi:74:13: undefined name 'base'
-files/tests__02-testing__group_subtests_test.nomi + tests/02-testing/group_subtests_test.nomi:29:48: undefined name 'store'
-files/tests__02-testing__group_subtests_test.nomi + tests/02-testing/group_subtests_test.nomi:32:36: undefined name 'store'
-files/tests__02-testing__group_subtests_test.nomi + tests/02-testing/group_subtests_test.nomi:36:39: undefined name 'store'
-files/tests__02-testing__group_subtests_test.nomi + tests/02-testing/group_subtests_test.nomi:43:15: undefined name 'n'
-files/tests__02-testing__group_subtests_test.nomi + tests/02-testing/group_subtests_test.nomi:46:28: undefined name 'n'
-files/tests__02-testing__group_subtests_test.nomi + tests/02-testing/group_subtests_test.nomi:54:34: undefined name 'word'
-files/tests__02-testing__group_subtests_test.nomi + tests/02-testing/group_subtests_test.nomi:54:43: undefined name 'length'
-files/tests__02-testing__group_subtests_test.nomi + tests/02-testing/group_subtests_test.nomi:55:20: undefined name 'n'
-files/tests__02-testing__group_subtests_test.nomi + tests/02-testing/group_subtests_test.nomi:64:24: undefined name 'n'
-files/tests__02-testing__group_subtests_test.nomi + tests/02-testing/group_subtests_test.nomi:64:37: undefined name 'doubled'
-files/tests__02-testing__group_subtests_test.nomi + tests/02-testing/group_subtests_test.nomi:75:42: undefined name 'minutes'
-files/tests__02-testing__group_subtests_test.nomi + tests/02-testing/group_subtests_test.nomi:76:20: undefined name 'minutes'
 files/tests__04-scalars-and-text__byte_literals_test.nomi + tests/04-scalars-and-text/byte_literals_test.nomi:49:20: equality type mismatch: expected Option<Byte>, got Option<Int>
 files/tests__04-scalars-and-text__int_exact_test.nomi + tests/04-scalars-and-text/int_exact_test.nomi:62:37: argument type mismatch: expected Partial<Account>, got {balance: Int}
 files/tests__06-collections__literal_evaluation_order_test.nomi + tests/06-collections/literal_evaluation_order_test.nomi:119:57: return type mismatch: expected Int, got Unit
@@ -188,20 +164,6 @@ files/tests__14-modules-and-packaging__dotted_type_names__dotted_type_names_test
 files/tests__14-modules-and-packaging__dotted_type_names__dotted_type_names_test.nomi + tests/14-modules-and-packaging/dotted_type_names/dotted_type_names_test.nomi:64:32: undefined name 'Signal'
 files/tests__14-modules-and-packaging__dotted_type_names__dotted_type_names_test.nomi + tests/14-modules-and-packaging/dotted_type_names/dotted_type_names_test.nomi:71:14: undefined name 'Probe'
 files/tests__14-modules-and-packaging__dotted_type_names__dotted_type_names_test.nomi + tests/14-modules-and-packaging/dotted_type_names/dotted_type_names_test.nomi:95:26: undefined name 'Probe'
-files/tests__14-modules-and-packaging__embedded_files__embedded_files_test.nomi + tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi:19:24: undefined name 'data'
-files/tests__14-modules-and-packaging__embedded_files__embedded_files_test.nomi + tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi:21:29: no member 'assets'
-files/tests__14-modules-and-packaging__embedded_files__embedded_files_test.nomi + tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi:31:28: undefined name 'data'
-files/tests__14-modules-and-packaging__embedded_files__embedded_files_test.nomi + tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi:32:23: undefined name 'data'
-files/tests__14-modules-and-packaging__embedded_files__embedded_files_test.nomi + tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi:38:28: undefined name 'data'
-files/tests__14-modules-and-packaging__embedded_files__embedded_files_test.nomi + tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi:39:28: no member 'assets'
-files/tests__14-modules-and-packaging__embedded_files__embedded_files_test.nomi + tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi:43:28: no member 'assets'
-files/tests__14-modules-and-packaging__embedded_files__embedded_files_test.nomi + tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi:49:25: no member 'assets'
-files/tests__14-modules-and-packaging__embedded_files__embedded_files_test.nomi + tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi:68:32: undefined name 'data'
-files/tests__14-modules-and-packaging__embedded_files__embedded_files_test.nomi + tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi:131:57: no member 'assets'
-files/tests__14-modules-and-packaging__embedded_files__embedded_files_test.nomi + tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi:148:29: no member 'assets'
-files/tests__14-modules-and-packaging__embedded_files__embedded_files_test.nomi + tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi:160:58: no member 'assets'
-files/tests__14-modules-and-packaging__embedded_files__embedded_files_test.nomi + tests/14-modules-and-packaging/embedded_files/web/site.nomi:16:46: undefined name 'assets'
-files/tests__14-modules-and-packaging__embedded_files__web__site.nomi + tests/14-modules-and-packaging/embedded_files/web/site.nomi:16:46: undefined name 'assets'
 files/tests__15-app-and-defer__config_pattern__app.nomi + tests/15-app-and-defer/config_pattern/prod.nomi:7:24: argument type mismatch: expected Partial<ConfigApp>, got {deployment: String, database_url: String, max_connections: Int}
 files/tests__15-app-and-defer__config_pattern__app.nomi + tests/15-app-and-defer/config_pattern/test.nomi:5:24: argument type mismatch: expected Partial<ConfigApp>, got {deployment: String, database_url: String, max_connections: Int}
 files/tests__15-app-and-defer__config_pattern__config_pattern_test.nomi + tests/15-app-and-defer/config_pattern/prod.nomi:7:24: argument type mismatch: expected Partial<ConfigApp>, got {deployment: String, database_url: String, max_connections: Int}
@@ -211,145 +173,14 @@ files/tests__15-app-and-defer__config_pattern__prod.nomi + tests/15-app-and-defe
 files/tests__15-app-and-defer__config_pattern__test.nomi + tests/15-app-and-defer/config_pattern/test.nomi:5:24: argument type mismatch: expected Partial<ConfigApp>, got {deployment: String, database_url: String, max_connections: Int}
 files/tests__15-app-and-defer__config_pattern__test.nomi + tests/15-app-and-defer/config_pattern/prod.nomi:7:24: argument type mismatch: expected Partial<ConfigApp>, got {deployment: String, database_url: String, max_connections: Int}
 files/tests__18-json-and-dynamic__json_decode_error_text_test.nomi + tests/18-json-and-dynamic/json_decode_error_text_test.nomi:32:24: no member 'DecodeError'
-files/tests__19-locales__phrase_functions_test.nomi + tests/19-locales/phrase_functions_test.nomi:34:12: undefined name 'paid'
-files/tests__19-locales__phrase_functions_test.nomi + tests/19-locales/phrase_functions_test.nomi:39:12: undefined name 'paid'
-files/tests__19-locales__phrase_functions_test.nomi + tests/19-locales/phrase_functions_test.nomi:45:12: undefined name 'arrives'
-files/tests__19-locales__phrase_functions_test.nomi + tests/19-locales/phrase_functions_test.nomi:48:12: undefined name 'arrives'
-files/tests__19-locales__phrase_functions_test.nomi + tests/19-locales/phrase_functions_test.nomi:51:12: undefined name 'plain'
-files/tests__19-locales__phrase_functions_test.nomi + tests/19-locales/phrase_functions_test.nomi:52:12: undefined name 'weekday_and_day'
-files/tests__19-locales__phrase_functions_test.nomi + tests/19-locales/phrase_functions_test.nomi:53:12: undefined name 'weekday_and_day'
-files/tests__19-locales__shop__cart_test.nomi + tests/19-locales/shop/cart_test.nomi:9:17: no member 'cart_items'
-files/tests__19-locales__shop__cart_test.nomi + tests/19-locales/shop/cart_test.nomi:10:17: no member 'cart_items'
-files/tests__19-locales__shop__cart_test.nomi + tests/19-locales/shop/cart_test.nomi:11:17: no member 'cart_items'
-files/tests__19-locales__shop__cart_test.nomi + tests/19-locales/shop/cart_test.nomi:12:17: no member 'cart_items'
-files/tests__19-locales__shop__cart_test.nomi + tests/19-locales/shop/cart_test.nomi:13:17: no member 'cart_items'
-files/tests__19-locales__shop__cart_test.nomi + tests/19-locales/shop/cart_test.nomi:14:17: no member 'cart_items'
-files/tests__19-locales__shop__cart_test.nomi + tests/19-locales/shop/cart_test.nomi:15:17: no member 'cart_items'
-files/tests__19-locales__shop__cart_test.nomi + tests/19-locales/shop/cart_test.nomi:19:17: no member 'cart_items'
-files/tests__19-locales__shop__cart_test.nomi + tests/19-locales/shop/cart_test.nomi:20:17: no member 'cart_items'
-files/tests__19-locales__shop__cart_test.nomi + tests/19-locales/shop/cart_test.nomi:21:17: no member 'cart_items'
-files/tests__19-locales__shop__cart_test.nomi + tests/19-locales/shop/cart_test.nomi:25:17: no member 'order_status'
-files/tests__19-locales__shop__cart_test.nomi + tests/19-locales/shop/cart_test.nomi:28:17: no member 'order_status'
-files/tests__19-locales__shop__cart_test.nomi + tests/19-locales/shop/cart_test.nomi:31:17: no member 'order_status'
-files/tests__19-locales__shop__cart_test.nomi + tests/19-locales/shop/cart_test.nomi:36:17: no member 'cart_items'
-files/tests__19-locales__shop__cart_test.nomi + tests/19-locales/shop/cart_test.nomi:42:17: no member 'order_status'
-files/tests__19-locales__shop__cart_test.nomi + tests/19-locales/shop/cart_test.nomi:46:17: no member 'cart_items'
-files/tests__19-locales__shop__cart_test.nomi + tests/19-locales/shop/cart_test.nomi:50:17: no member 'cart_items'
-files/tests__19-locales__shop__cart_test.nomi + tests/19-locales/shop/cart_test.nomi:57:17: no member 'watching'
-files/tests__19-locales__shop__cart_test.nomi + tests/19-locales/shop/cart_test.nomi:62:18: no member 'cart_items'
-files/tests__19-locales__shop__cart_test.nomi + tests/19-locales/shop/cart_test.nomi:64:17: no member 'cart_summary'
-files/tests__19-locales__shop__cart_test.nomi + tests/19-locales/shop/cart_test.nomi:67:17: no member 'cart_summary'
-files/tests__19-locales__shop__cart_test.nomi + tests/19-locales/shop/cart_test.nomi:75:17: no member 'watching'
-files/tests__19-locales__shop__cart_test.nomi + tests/19-locales/shop/cart_test.nomi:80:17: no member 'cart_items'
-files/tests__19-locales__shop__cart_test.nomi + tests/19-locales/shop/cart_test.nomi:82:17: no member 'cart_items'
-files/tests__19-locales__shop__cart_test.nomi + tests/19-locales/shop/cart_test.nomi:87:17: no member 'cart_items'
-files/tests__19-locales__shop__cart_test.nomi + tests/19-locales/shop/cart_test.nomi:87:39: no member 'cart_items'
-files/tests__19-locales__shop__cart_test.nomi + tests/19-locales/shop/cart_test.nomi:88:17: no member 'cart_items'
-files/tests__19-locales__shop__cart_test.nomi + tests/19-locales/shop/cart_test.nomi:88:39: no member 'cart_items'
-files/tests__19-locales__shop__cart_test.nomi + tests/19-locales/shop/cart_test.nomi:89:31: no member 'cart_items'
-files/tests__19-locales__shop__loaded_catalog_test.nomi + tests/19-locales/shop/loaded_catalog_test.nomi:41:17: no member 'cart_items'
-files/tests__19-locales__shop__loaded_catalog_test.nomi + tests/19-locales/shop/loaded_catalog_test.nomi:43:17: no member 'cart_items'
-files/tests__19-locales__shop__loaded_catalog_test.nomi + tests/19-locales/shop/loaded_catalog_test.nomi:45:17: no member 'cart_items'
-files/tests__19-locales__shop__loaded_catalog_test.nomi + tests/19-locales/shop/loaded_catalog_test.nomi:49:17: no member 'cart_items'
-files/tests__19-locales__shop__loaded_catalog_test.nomi + tests/19-locales/shop/loaded_catalog_test.nomi:52:17: no member 'watching'
-files/tests__19-locales__shop__loaded_catalog_test.nomi + tests/19-locales/shop/loaded_catalog_test.nomi:56:17: no member 'cart_summary'
-files/tests__19-locales__shop__loaded_catalog_test.nomi + tests/19-locales/shop/loaded_catalog_test.nomi:56:42: no member 'cart_items'
-files/tests__19-locales__shop__loaded_catalog_test.nomi + tests/19-locales/shop/loaded_catalog_test.nomi:69:17: no member 'cart_items'
-files/tests__19-locales__shop__loaded_catalog_test.nomi + tests/19-locales/shop/loaded_catalog_test.nomi:70:17: no member 'cart_items'
-files/tests__19-locales__shop__loaded_catalog_test.nomi + tests/19-locales/shop/loaded_catalog_test.nomi:88:17: no member 'cart_items'
-files/tests__19-locales__shop__loaded_catalog_test.nomi + tests/19-locales/shop/loaded_catalog_test.nomi:223:18: no member 'has_shipped'
-files/tests__19-locales__shop__loaded_catalog_test.nomi + tests/19-locales/shop/loaded_catalog_test.nomi:223:36: no member 'book'
-files/tests__19-locales__shop__loaded_catalog_test.nomi + tests/19-locales/shop/loaded_catalog_test.nomi:226:18: no member 'sold_out'
-files/tests__19-locales__shop__loaded_catalog_test.nomi + tests/19-locales/shop/loaded_catalog_test.nomi:226:33: no member 'book'
-files/tests__19-locales__shop__locale_load_test.nomi + tests/19-locales/shop/locale_load_test.nomi:13:17: no member 'cart_items'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:12:18: no member 'has_shipped'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:12:36: no member 'book'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:13:18: no member 'has_shipped'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:13:36: no member 'book'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:14:18: no member 'has_shipped'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:14:36: no member 'laptop'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:16:18: no member 'has_shipped'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:16:36: no member 'phone_case'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:22:18: no member 'has_shipped'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:22:36: no member 'book'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:24:18: no member 'has_shipped'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:24:36: no member 'phone_case'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:28:18: no member 'has_shipped'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:28:36: no member 'laptop'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:34:18: no member 'sold_out'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:34:33: no member 'book'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:35:18: no member 'sold_out'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:35:33: no member 'book'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:36:18: no member 'sold_out'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:36:33: no member 'laptop'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:37:18: no member 'sold_out'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:37:33: no member 'phone_case'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:42:18: no member 'in_cart'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:42:35: no member 'book'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:43:18: no member 'in_cart'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:43:35: no member 'book'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:44:18: no member 'in_cart'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:44:35: no member 'book'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:45:18: no member 'in_cart'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:45:35: no member 'book'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:46:18: no member 'in_cart'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:46:35: no member 'book'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:47:18: no member 'in_cart'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:47:36: no member 'laptop'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:55:18: no member 'watching'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:57:18: no member 'watching'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:60:18: no member 'watching'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:61:18: no member 'watching'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:63:18: no member 'watching'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:69:18: no member 'order_total'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:70:18: no member 'order_total'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:71:18: no member 'order_total'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:72:18: no member 'order_total'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:73:18: no member 'order_total'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:77:18: no member 'order_total'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:78:18: no member 'order_total'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:84:18: no member 'order_total'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:92:18: no member 'ships_on'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:93:18: no member 'ships_on'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:94:18: no member 'ships_on'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:95:18: no member 'ships_on'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:97:18: no member 'ships_on'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:100:18: no member 'ships_on'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:101:18: no member 'ships_on'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:102:18: no member 'ships_on'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:106:18: no member 'ships_on'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:111:36: no member 'book'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:112:36: no member 'laptop'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:114:36: no member 'book'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:118:18: no member 'book'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:118:32: no member 'book'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:119:18: no member 'book'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:119:32: no member 'laptop'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:120:32: no member 'book'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:121:18: no member 'has_shipped'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:121:36: no member 'book'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:121:51: no member 'has_shipped'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:121:69: no member 'book'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:122:18: no member 'has_shipped'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:122:36: no member 'book'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:122:51: no member 'has_shipped'
-files/tests__19-locales__shop__order_test.nomi + tests/19-locales/shop/order_test.nomi:122:69: no member 'laptop'
 files/tests__20-data-access__storage_test.nomi + tests/20-data-access/storage_test.nomi:237:69: equality type mismatch: expected List<Unit>, got List<String>
 files/tests__20-data-access__storage_test.nomi + tests/20-data-access/storage_test.nomi:238:70: equality type mismatch: expected List<Unit>, got List<Int>
 files/tests__20-data-access__storage_test.nomi + tests/20-data-access/storage_test.nomi:241:72: equality type mismatch: expected List<Unit>, got List<String>
-files/tree-sitter-nomi__test__highlight__group_subtests.nomi + tree-sitter-nomi/test/highlight/group_subtests.nomi:6:15: undefined name 'store'
-files/tree-sitter-nomi__test__highlight__group_subtests.nomi + tree-sitter-nomi/test/highlight/group_subtests.nomi:9:25: undefined name 'store'
 go/cmd__nomi-wasm__blocks_test.go_22 + main.nomi:2:5: undefined name 'missing'
 go/cmd__nomi__artifact_cache_sources_test.go_167 - main.nomi:2:5: return type mismatch: expected Int, got String
 go/cmd__nomi__artifact_cache_sources_test.go_167 + main.nomi:1:22: return type mismatch: expected Int, got String
 go/cmd__nomi__artifact_cache_test.go_754 order
 go/cmd__nomi__build_cmd_test.go_231 + main.nomi:4:12: undefined name 'undefined_name'
-go/cmd__nomi__build_embed_test.go_13 + main.nomi:9:24: undefined name 'site'
-go/cmd__nomi__build_embed_test.go_13 + main.nomi:10:33: undefined name 'site'
-go/cmd__nomi__build_embed_test.go_13 + main.nomi:11:28: undefined name 'site'
-go/cmd__nomi__build_embed_test.go_13 + main.nomi:12:33: undefined name 'site'
-go/cmd__nomi__build_web_locales_test.go_25 + main.nomi:16:19: no member 'items'
-go/cmd__nomi__build_web_locales_test.go_25 + main.nomi:20:19: no member 'items'
 go/cmd__nomi__check_collection_hints_test.go_15 + main.nomi:5:22: no member 'size'
 go/cmd__nomi__check_collection_hints_test.go_15 + main.nomi:6:28: operand type mismatch: expected Set<Int>, got Int
 go/cmd__nomi__check_labels_test.go_14 - main.nomi:2:5: return type mismatch: expected Int, got String
@@ -364,12 +195,6 @@ go/cmd__nomi__effects_cmd_test.go_632 + main.nomi:2:9: undefined name 'undefined
 go/cmd__nomi__effects_test.go_211 - main.nomi:6:14: unknown type "Point"
 go/cmd__nomi__effects_test.go_216 - main.nomi:2:13: unknown type "Job"
 go/cmd__nomi__effects_test.go_216 - main.nomi:6:14: unknown type "Point"
-go/cmd__nomi__embed_lazy_test.go_24 + main.nomi:9:33: undefined name 'site'
-go/cmd__nomi__embed_lazy_test.go_84 + main.nomi:9:33: undefined name 'site'
-go/cmd__nomi__embed_lazy_test.go_84 + main.nomi:11:33: undefined name 'site'
-go/cmd__nomi__embed_missing_test.go_13 + main.nomi:9:27: undefined name 'web'
-go/cmd__nomi__embed_missing_test.go_13 + main.nomi:10:28: undefined name 'web'
-go/cmd__nomi__group_subtests_cli_test.go_13 + main.nomi:14:44: undefined name 'store'
 go/cmd__nomi__main_test.go_1827 + main.nomi:6:3: undefined name 'Missing'
 go/cmd__nomi__main_test.go_445 - main.nomi:2:5: return type mismatch: expected Int, got String
 go/cmd__nomi__main_test.go_445 + main.nomi:1:19: return type mismatch: expected Int, got String
@@ -382,13 +207,6 @@ go/cmd__nomi__repl_files_test.go_241 order
 go/cmd__nomi__repl_files_test.go_32 + main.nomi:11:5: undefined name 'missing_name'
 go/cmd__nomi__repl_phrases_test.go_104 order
 go/cmd__nomi__repl_phrases_test.go_105 - main.nomi:3:9: unknown type "P"
-go/cmd__nomi__repl_phrases_test.go_33 - main.nomi:6:8: 'shoe_count' is already defined in this scope as a function
-go/cmd__nomi__repl_phrases_test.go_33 - main.nomi:9:6: 'shoe' is already defined in this scope as a once binding
-go/cmd__nomi__repl_phrases_test.go_33 - main.nomi:12:4: 'shoe_count' is already defined in this scope as a function
-go/cmd__nomi__repl_phrases_test.go_33 + main.nomi:4:27: expected 0 to 0 arguments, got 2
-go/cmd__nomi__repl_phrases_test.go_33 + main.nomi:4:28: undefined name 'shoe'
-go/cmd__nomi__repl_phrases_test.go_33 + main.nomi:4:27: argument type mismatch: expected Phrase, got Int
-go/cmd__nomi__repl_phrases_test.go_50 - main.nomi:3:8: 'shoe_count' is already defined in this scope as a function
 go/cmd__nomi__repl_vm_test.go_129 - main.nomi:5:3: return type mismatch: expected Int, got String
 go/cmd__nomi__repl_vm_test.go_129 + main.nomi:4:14: return type mismatch: expected Int, got String
 go/cmd__nomi__repl_vm_test.go_137 + main.nomi:3:7: undefined name 'x'
@@ -414,17 +232,12 @@ go/cmd__nomi__startup_cli_test.go_87 + main.nomi:9:18: undefined name 'TEXT'
 go/cmd__nomi__terminal_pty_test.go_159 + main.nomi:8:47: undefined name 'KEEP'
 go/cmd__nomi__test_format_cli_test.go_347 + main.nomi:2:12: undefined name 'undefined_name'
 go/cmd__nomi__test_format_cli_test.go_456 + main.nomi:2:10: undefined name 'undefined_name'
-go/cmd__nomi__test_run_cli_test.go_15 + main.nomi:32:44: undefined name 'store'
-go/cmd__nomi__test_run_cli_test.go_15 + main.nomi:35:30: undefined name 'store'
 go/cmd__nomi__test_run_cli_test.go_170 + main.nomi:2:12: equality type mismatch: expected Int, got String
-go/cmd__nomi__todo_cmd_test.go_36 + main.nomi:6:5: undefined name 'todo'
 go/cmd__nomi__tool_cmd_test.go_198 - main.nomi:3:5: return type mismatch: expected Int, got String
 go/cmd__nomi__tool_cmd_test.go_198 + main.nomi:2:19: return type mismatch: expected Int, got String
 go/cmd__nomi__workspace_cli_test.go_136 - main.nomi:2:3: return type mismatch: expected Int, got String
 go/cmd__nomi__workspace_cli_test.go_136 + main.nomi:1:19: return type mismatch: expected Int, got String
 go/internal__analysis__annotation_help_test.go_134 + main.nomi:3:6: undefined name 'page'
-go/internal__analysis__annotation_help_test.go_146 + main.nomi:5:5: undefined name 'todo'
-go/internal__analysis__annotation_help_test.go_146 + main.nomi:9:5: undefined name 'todo'
 go/internal__analysis__app_root_test.go_131 + main.nomi:9:7: `try` error type mismatch: expected String, got Int
 go/internal__analysis__app_root_test.go_155 - main.nomi:2:8: unknown type "MyApp"
 go/internal__analysis__app_root_test.go_156 - main.nomi:2:8: unknown type "MyApp"
@@ -435,7 +248,6 @@ go/internal__analysis__app_root_test.go_66 + main.nomi:4:16: undefined name 'MyA
 go/internal__analysis__app_root_test.go_67 + main.nomi:4:16: undefined name 'boot'
 go/internal__analysis__app_root_test.go_68 + main.nomi:1:12: undefined name 'boot'
 go/internal__analysis__app_root_test.go_69 + main.nomi:3:14: undefined name 'boot'
-go/internal__analysis__app_root_test.go_69 + main.nomi:3:38: undefined name 'arg'
 go/internal__analysis__app_root_test.go_69 + main.nomi:5:20: undefined name 'MyApp'
 go/internal__analysis__app_root_test.go_78 + main.nomi:5:12: undefined name 'boot'
 go/internal__analysis__args_first_inference_test.go_108 - main.nomi:2:14: type mismatch: expected Int, got String
@@ -797,7 +609,6 @@ go/internal__analysis__declaration_shape_order_test.go_169 + main.nomi:2:9: unde
 go/internal__analysis__declaration_shape_order_test.go_169 + main.nomi:3:9: undefined name 'Greets'
 go/internal__analysis__default_type_args_endless_test.go_55 - boxes.nomi:3:16: `Box`'s default for `T` names `Other`, whose default names `Box` again, which would never end; write the argument where `Other` is used
 go/internal__analysis__default_type_args_endless_test.go_55 + other.nomi:3:18: `Other`'s default for `U` names `Box`, whose default names `Other` again, which would never end; write the argument where `Box` is used
-go/internal__analysis__default_type_args_test.go_86 + main.nomi:7:5: undefined name 'todo'
 go/internal__analysis__default_type_test.go_184 + main.nomi:17:40: undefined name 'page'
 go/internal__analysis__default_type_test.go_92 + main.nomi:10:15: no enum is expected here for '.Temporary'
 go/internal__analysis__default_type_test.go_92 + main.nomi:10:15: no enum is expected here for '.Temporary'
@@ -953,7 +764,6 @@ go/internal__analysis__dropped_result_test.go_324 + main.nomi:4:19: argument typ
 go/internal__analysis__earlier_arms_expected_test.go_18 + main.nomi:3:14: undefined name 'Format'
 go/internal__analysis__earlier_arms_expected_test.go_18 + main.nomi:4:14: no enum is expected here for '.Square'
 go/internal__analysis__earlier_arms_expected_test.go_18 + main.nomi:5:14: no enum is expected here for '.Landscape'
-go/internal__analysis__earlier_arms_expected_test.go_27 + main.nomi:3:14: undefined name 'todo'
 go/internal__analysis__earlier_arms_expected_test.go_27 + main.nomi:4:14: undefined name 'Format'
 go/internal__analysis__earlier_arms_expected_test.go_27 + main.nomi:5:14: no enum is expected here for '.Landscape'
 go/internal__analysis__earlier_arms_expected_test.go_36 + main.nomi:2:24: undefined name 'Format'
@@ -971,8 +781,6 @@ go/internal__analysis__embed_downcast_test.go_173 + main.nomi:6:7: `try` require
 go/internal__analysis__embed_downcast_test.go_175 order
 go/internal__analysis__embed_downcast_test.go_177 order
 go/internal__analysis__embed_downcast_test.go_179 + main.nomi:7:8: undefined name 'wants?'
-go/internal__analysis__embed_paths_interface_test.go_16 + main.nomi:7:31: no member 'assets'
-go/internal__analysis__embed_paths_interface_test.go_16 + main.nomi:8:41: no member 'assets'
 go/internal__analysis__embedded_tuple_elements_test.go_68 + main.nomi:9:13: expected 1 to 1 arguments, got 3
 go/internal__analysis__embedded_tuple_elements_test.go_68 + main.nomi:9:14: argument type mismatch: expected (Int, Int), got Int
 go/internal__analysis__empty_collection_hint_test.go_40 + main.nomi:5:12: no member 'empty'
@@ -1443,7 +1251,6 @@ go/internal__analysis__missing_impl_home_test.go_151 + main.nomi:3:19: undefined
 go/internal__analysis__missing_impl_home_test.go_21 - main.nomi:6:5: unknown type "Label"
 go/internal__analysis__missing_impl_identity_test.go_491 order
 go/internal__analysis__missing_import_test.go_174 + main.nomi:4:5: undefined name 'nosuchname'
-go/internal__analysis__name_routing_test.go_13 + main.nomi:23:35: undefined name 'todo'
 go/internal__analysis__name_routing_test.go_13 + main.nomi:28:5: undefined name 'io'
 go/internal__analysis__named_arg_constructor_test.go_102 + main.nomi:2:3: undefined name 'Two'
 go/internal__analysis__named_arg_constructor_test.go_105 + main.nomi:2:3: undefined name 'Shape'
@@ -1571,9 +1378,7 @@ go/internal__analysis__or_pattern_test.go_50 - main.nomi:60:5: return type misma
 go/internal__analysis__or_pattern_test.go_50 + main.nomi:59:38: return type mismatch: expected List<Int>, got List<Unit>
 go/internal__analysis__owner_type_params_test.go_137 + main.nomi:11:6: `Seq` expects 1 type argument, got 0
 go/internal__analysis__owner_type_params_test.go_137 + main.nomi:17:18: `Pair` expects 2 type arguments, got 0
-go/internal__analysis__owner_type_params_test.go_20 + main.nomi:14:20: undefined name 'todo'
 go/internal__analysis__owner_type_params_test.go_20 + main.nomi:17:7: no member 'to_string'
-go/internal__analysis__owner_type_params_test.go_20 + main.nomi:17:17: undefined name 'todo'
 go/internal__analysis__param_destructure_test.go_250 + main.nomi:2:16: return type mismatch: expected Int, got Unit
 go/internal__analysis__param_destructure_test.go_91 + main.nomi:6:12: argument type mismatch: expected Dur, got String
 go/internal__analysis__param_name_message_test.go_12 + main.nomi:11:33: default value: expected {id: Int}, got String
@@ -1598,7 +1403,6 @@ go/internal__analysis__percent_literal_test.go_87 + main.nomi:2:10: operand type
 go/internal__analysis__percent_literal_test.go_87 + main.nomi:1:20: return type mismatch: expected Int, got Decimal
 go/internal__analysis__percent_literal_test.go_91 + main.nomi:2:5: no impl of `Multiply` for `Byte`
 go/internal__analysis__percent_literal_test.go_93 + main.nomi:3:5: pattern type mismatch: expected Int, got Decimal
-go/internal__analysis__phrases_incremental_test.go_23 + main.nomi:7:33: no member 'cart_items'
 go/internal__analysis__pipe_head_param_test.go_39 + main.nomi:2:5: undefined name 'show'
 go/internal__analysis__pipe_head_param_test.go_39 + main.nomi:2:11: undefined name 'number'
 go/internal__analysis__pipe_head_param_test.go_39 + main.nomi:2:19: undefined name 'word'
@@ -1628,7 +1432,6 @@ go/internal__analysis__pipe_tap_name_test.go_37 + main.nomi:2:14: undefined name
 go/internal__analysis__pipe_tap_name_test.go_42 + main.nomi:2:14: undefined name 'same'
 go/internal__analysis__pipe_tap_name_test.go_47 + main.nomi:2:14: undefined name 'pair'
 go/internal__analysis__pipe_tap_name_test.go_52 + main.nomi:2:14: undefined name 'says'
-go/internal__analysis__pipe_tap_stage_test.go_17 + main.nomi:3:20: undefined name 'todo'
 go/internal__analysis__pipe_tap_stage_test.go_74 + main.nomi:6:25: undefined name 'n'
 go/internal__analysis__pipe_then_stage_test.go_25 + main.nomi:5:43: undefined name 'xs'
 go/internal__analysis__pipe_then_stage_test.go_52 + main.nomi:4:32: undefined name 'nope'
@@ -1863,9 +1666,6 @@ go/internal__analysis__setup_return_test.go_67 + main.nomi:5:7: return type mism
 go/internal__analysis__shadowing_test.go_136 + main.nomi:8:15: argument type mismatch: expected String, got Int
 go/internal__analysis__shadowing_test.go_49 + main.nomi:4:3: undefined name 'x'
 go/internal__analysis__skipped_default_test.go_76 + main.nomi:17:23: argument type mismatch: expected Direction, got (T) -> Int
-go/internal__analysis__solved_records_test.go_94 + main.nomi:2:27: undefined name 'todo'
-go/internal__analysis__solved_records_test.go_94 + main.nomi:2:37: undefined name 'todo'
-go/internal__analysis__stored_embed_test.go_23 + main.nomi:8:33: no member 'static'
 go/internal__analysis__stored_facts_test.go_363 + main.nomi:6:17: type 'Changes' is not a value
 go/internal__analysis__stored_facts_test.go_451 + main.nomi:9:8: no member 'println'
 go/internal__analysis__stored_facts_test.go_451 + main.nomi:10:8: no member 'println'
@@ -2008,9 +1808,7 @@ go/internal__analysis__target_typed_struct_test.go_92 + main.nomi:8:8: undefined
 go/internal__analysis__task_lifetime_capture_test.go_102 + main.nomi:4:17: undefined name 'Task'
 go/internal__analysis__task_lifetime_capture_test.go_102 + main.nomi:5:17: undefined name 'Task'
 go/internal__analysis__task_lifetime_capture_test.go_102 + main.nomi:8:21: undefined name 'Task'
-go/internal__analysis__task_lifetime_capture_test.go_102 + main.nomi:8:34: undefined name 't'
 go/internal__analysis__task_lifetime_capture_test.go_118 + main.nomi:5:17: undefined name 'Task'
-go/internal__analysis__task_lifetime_capture_test.go_118 + main.nomi:5:28: undefined name 'scope'
 go/internal__analysis__task_lifetime_capture_test.go_130 + main.nomi:4:27: undefined name 'Task'
 go/internal__analysis__task_lifetime_capture_test.go_139 + main.nomi:4:27: undefined name 'Task'
 go/internal__analysis__task_lifetime_capture_test.go_149 + main.nomi:3:69: undefined name 'Task'
@@ -2094,7 +1892,6 @@ go/internal__analysis__task_lifetime_test.go_143 + main.nomi:3:9: undefined name
 go/internal__analysis__task_lifetime_test.go_143 + main.nomi:4:9: undefined name 'Task'
 go/internal__analysis__task_lifetime_test.go_181 + main.nomi:3:9: undefined name 'Task'
 go/internal__analysis__task_lifetime_test.go_181 + main.nomi:5:9: undefined name 'Task'
-go/internal__analysis__task_lifetime_test.go_181 + main.nomi:7:3: undefined name 'todo'
 go/internal__analysis__task_lifetime_test.go_23 + main.nomi:3:9: undefined name 'Task'
 go/internal__analysis__task_lifetime_test.go_51 + main.nomi:3:9: undefined name 'Task'
 go/internal__analysis__task_lifetime_test.go_51 + main.nomi:5:7: undefined name 'Task'
@@ -2142,28 +1939,8 @@ go/internal__analysis__task_lifetime_variant_test.go_75 + main.nomi:3:13: undefi
 go/internal__analysis__task_lifetime_variant_test.go_86 + main.nomi:4:17: undefined name 'Task'
 go/internal__analysis__task_lifetime_variant_test.go_86 + main.nomi:6:13: undefined name 'Task'
 go/internal__analysis__task_lifetime_variant_test.go_97 + main.nomi:3:18: undefined name 'Task'
-go/internal__analysis__todo_test.go_108 + main.nomi:3:14: undefined name 'todo'
-go/internal__analysis__todo_test.go_135 + main.nomi:2:5: undefined name 'todo'
-go/internal__analysis__todo_test.go_135 + main.nomi:6:13: undefined name 'todo'
-go/internal__analysis__todo_test.go_135 + main.nomi:5:23: return type mismatch: expected (Int) -> Int, got (Int) -> Unit
-go/internal__analysis__todo_test.go_147 + main.nomi:6:15: undefined name 'todo'
-go/internal__analysis__todo_test.go_18 + main.nomi:17:23: undefined name 'todo'
-go/internal__analysis__todo_test.go_18 + main.nomi:23:5: undefined name 'todo'
-go/internal__analysis__todo_test.go_18 + main.nomi:44:14: undefined name 'todo'
-go/internal__analysis__todo_test.go_18 + main.nomi:45:9: undefined name 'todo'
-go/internal__analysis__todo_test.go_18 + main.nomi:46:36: undefined name 'todo'
-go/internal__analysis__todo_test.go_18 + main.nomi:47:34: undefined name 'todo'
-go/internal__analysis__todo_test.go_18 + main.nomi:47:26: type mismatch: expected (Int) -> String, got (Int) -> Unit
-go/internal__analysis__todo_test.go_18 + main.nomi:48:19: undefined name 'todo'
 go/internal__analysis__todo_test.go_18 + main.nomi:48:19: right side of `|>` must be a call
-go/internal__analysis__todo_test.go_18 + main.nomi:51:9: undefined name 'todo'
-go/internal__analysis__todo_test.go_18 + main.nomi:53:11: undefined name 'todo'
-go/internal__analysis__todo_test.go_18 + main.nomi:53:20: operand type mismatch: expected Int, got Unit
-go/internal__analysis__todo_test.go_188 + main.nomi:8:17: undefined name 'todo'
-go/internal__analysis__todo_test.go_87 + main.nomi:2:9: undefined name 'todo'
-go/internal__analysis__todo_test.go_88 + main.nomi:2:14: undefined name 'todo'
 go/internal__analysis__todo_test.go_88 + main.nomi:2:14: right side of `|>` must be a call
-go/internal__analysis__todo_test.go_99 + main.nomi:2:9: undefined name 'todo'
 go/internal__analysis__try_conversion_hint_test.go_15 + main.nomi:2:11: undefined name 'bad'
 go/internal__analysis__try_conversion_hint_test.go_17 + main.nomi:7:11: undefined name 'bad'
 go/internal__analysis__try_conversion_hint_test.go_19 + main.nomi:7:11: undefined name 'bad'
@@ -2184,8 +1961,6 @@ go/internal__analysis__type_argument_variance_test.go_142 - main.nomi:67:3: retu
 go/internal__analysis__type_argument_variance_test.go_142 + main.nomi:66:57: return type mismatch: expected Cell<Display>, got Cell<T>
 go/internal__analysis__type_cycle_test.go_45 + main.nomi:5:20: comparison type mismatch: expected P<T>, got Int
 go/internal__analysis__type_cycle_test.go_58 - main.nomi:5:6: type 'B' is defined in terms of itself (B → W.b → B)
-go/internal__analysis__type_cycle_test.go_97 + main.nomi:87:57: undefined name 'todo'
-go/internal__analysis__type_cycle_test.go_97 + main.nomi:87:49: field type mismatch: expected (Int) -> Holds, got (Int) -> Unit
 go/internal__analysis__type_diagnostic_test.go_177 - main.nomi:2:5: return type mismatch: expected Float, got Decimal
 go/internal__analysis__type_diagnostic_test.go_177 + main.nomi:1:16: return type mismatch: expected Float, got Decimal
 go/internal__analysis__type_diagnostic_test.go_179 + main.nomi:6:7: argument type mismatch: expected Float, got Decimal
@@ -2253,7 +2028,6 @@ go/internal__analysis__unreachable_arms_test.go_15 + main.nomi:20:13: type misma
 go/internal__analysis__unsolved_render_test.go_16 + main.nomi:10:25: field type mismatch: expected String, got Option<_>
 go/internal__analysis__unsolved_render_test.go_18 - main.nomi:6:3: return type mismatch: expected Int, got Option<_>
 go/internal__analysis__unsolved_render_test.go_18 + main.nomi:5:16: return type mismatch: expected Int, got Option<_>
-go/internal__analysis__unused_bindings_test.go_280 + main.nomi:18:16: undefined name 'todo'
 go/internal__analysis__unused_parameters_test.go_81 + main.nomi:2:35: return type mismatch: expected Int, got self
 go/internal__analysis__unwrapped_one_short_test.go_27 + main.nomi:2:15: undefined name 'read'
 go/internal__analysis__useless_return_test.go_130 - main.nomi:5:5: return type mismatch: expected Int, got Option<Int>
@@ -2273,9 +2047,7 @@ go/internal__analysis__useless_with_test.go_151 + main.nomi:4:14: undefined name
 go/internal__analysis__useless_with_test.go_151 + main.nomi:7:16: undefined name 'port'
 go/internal__analysis__useless_with_test.go_160 + main.nomi:3:14: undefined name 'boot'
 go/internal__analysis__useless_with_test.go_160 + main.nomi:5:18: undefined name 'App'
-go/internal__analysis__useless_with_test.go_160 + main.nomi:5:29: undefined name 'n'
 go/internal__analysis__useless_with_test.go_160 + main.nomi:8:20: undefined name 'port'
-go/internal__analysis__useless_with_test.go_160 + main.nomi:8:30: undefined name 'n'
 go/internal__analysis__useless_with_test.go_32 + main.nomi:2:10: undefined name 'App'
 go/internal__analysis__useless_with_test.go_35 + main.nomi:3:14: undefined name 'App'
 go/internal__analysis__useless_with_test.go_35 + main.nomi:5:5: undefined name 'port'
@@ -2375,8 +2147,6 @@ go/internal__analysis__zero_sized_payload_test.go_16 + main.nomi:20:23: type mis
 go/internal__frontend__embed_test.go_18_2 + main.nomi:4:9: undefined name 'Files'
 go/internal__frontend__embed_test.go_18_2 + main.nomi:4:21: undefined name 'site'
 go/internal__frontend__interface_position_test.go_157 + main.nomi:24:25: argument type mismatch: expected Display, got Measure<Bare>
-go/internal__frontend__phrase_localize_identity_test.go_15 + main.nomi:20:28: undefined name 'greet'
-go/internal__frontend__phrase_localize_identity_test.go_44 + main.nomi:19:28: undefined name 'greet'
 go/internal__frontend__render_test.go_19 + main.nomi:3:16: undefined name 'name'
 go/internal__frontend__render_test.go_19 + main.nomi:4:17: undefined name 'cuont'
 go/internal__frontend__std_import_help_test.go_29 + main.nomi:2:5: undefined name 'io'
@@ -2509,7 +2279,6 @@ go/internal__irbuild__defaulttypeargs_test.go_87 + main.nomi:38:5: undefined nam
 go/internal__irbuild__distincttuple_test.go_44 + main.nomi:4:29: expected 1 to 1 arguments, got 3
 go/internal__irbuild__distincttuple_test.go_44 + main.nomi:4:30: argument type mismatch: expected (Int, Int), got Int
 go/internal__irbuild__dotvariant_generic_test.go_83 + main.nomi:40:47: field type mismatch: expected T, got Int
-go/internal__irbuild__emptyliteralsolvedlater_test.go_13 + main.nomi:10:14: undefined name 'todo'
 go/internal__irbuild__errordecls_test.go_13 - main.nomi:2:5: return type mismatch: expected Int, got String
 go/internal__irbuild__errordecls_test.go_13 + main.nomi:1:19: return type mismatch: expected Int, got String
 go/internal__irbuild__fieldaccess_test.go_35 - main.nomi:4:5: 'M' has no field 'n'
@@ -2695,7 +2464,6 @@ go/internal__irbuild__irbacklogcalls_test.go_18 + main.nomi:24:19: undefined nam
 go/internal__irbuild__irbacklogcalls_test.go_18 + main.nomi:25:19: undefined name 'Probe'
 go/internal__irbuild__irbacklogtypes_test.go_21 + main.nomi:135:25: argument type mismatch: expected Conf, got {retries: Int, host: String}
 go/internal__irbuild__irdecimal_test.go_52 + main.nomi:12:28: expected 4 to 4 arguments, got 2
-go/internal__irbuild__irdecline_test.go_17 + main.nomi:17:25: undefined name 'todo'
 go/internal__irbuild__irderivedwins_test.go_72 - main.nomi:10:9: unknown type "SPair"
 go/internal__irbuild__irderivedwins_test.go_72 - main.nomi:10:18: unknown type "Loose"
 go/internal__irbuild__irderivedwins_test.go_72 - main.nomi:11:18: unknown type "Loose"
@@ -2743,16 +2511,13 @@ go/internal__irbuild__irdivergedarms_test.go_570 + main.nomi:95:27: return type 
 go/internal__irbuild__irdivergedarms_test.go_570 + main.nomi:99:28: return type mismatch: expected Int, got Unit
 go/internal__irbuild__irdivergedarms_test.go_570 + main.nomi:119:26: return type mismatch: expected Int, got Unit
 go/internal__irbuild__irdivergedarms_test.go_570 + main.nomi:123:30: return type mismatch: expected Int, got Unit
-go/internal__irbuild__irdivergedarms_test.go_782 + main.nomi:16:41: undefined name 'c'
 go/internal__irbuild__irdivergedarms_test.go_782 + main.nomi:16:48: return type mismatch: expected Unit, got String
 go/internal__irbuild__irdivergedarms_test.go_782 + main.nomi:16:67: return type mismatch: expected Unit, got String
-go/internal__irbuild__irdivergedarms_test.go_782 + main.nomi:20:28: undefined name 'name'
+go/internal__irbuild__irdivergedarms_test.go_782 + main.nomi:20:25: equality type mismatch: expected Unit, got String
 go/internal__irbuild__irdivergedarms_test.go_892 + main.nomi:16:28: return type mismatch: expected Int, got Unit
 go/internal__irbuild__irdivergedarms_test.go_892 + main.nomi:20:33: return type mismatch: expected Int, got Unit
 go/internal__irbuild__irdivergedarms_test.go_892 + main.nomi:27:33: return type mismatch: expected Int, got Unit
 go/internal__irbuild__irdivergedarms_test.go_963 + main.nomi:15:22: return type mismatch: expected Int, got Unit
-go/internal__irbuild__irelsebinding_test.go_179 + main.nomi:14:9: undefined name 'todo'
-go/internal__irbuild__irelsebinding_test.go_277 + main.nomi:11:9: undefined name 'todo'
 go/internal__irbuild__irembedctor_test.go_48 + main.nomi:17:23: argument type mismatch: expected {width: Float, height: Float}, got {height: Float}
 go/internal__irbuild__irembedctor_test.go_48 + main.nomi:19:25: argument type mismatch: expected {width: Float, height: Float}, got {height: Float}
 go/internal__irbuild__irembedsiter_test.go_14 + main.nomi:41:34: self has no field 'it'
@@ -2773,17 +2538,11 @@ go/internal__irbuild__irloopendlessblock_test.go_99 + main.nomi:3:16: undefined 
 go/internal__irbuild__irloopendlessblock_test.go_99 + main.nomi:3:26: undefined name 'pick'
 go/internal__irbuild__irmappattern_test.go_150 + main.nomi:20:5: Shape has no field 'height'
 go/internal__irbuild__irmappattern_test.go_150 + main.nomi:25:14: Shape has no field 'height'
-go/internal__irbuild__irnestedfndestructure_test.go_13 + main.nomi:11:25: undefined name 'k'
 go/internal__irbuild__irnestedfndestructure_test.go_61 + main.nomi:16:32: undefined name 'n'
-go/internal__irbuild__irnestedfnposition_test.go_151 + main.nomi:6:11: undefined name 'base'
 go/internal__irbuild__irnestedstruct_test.go_39 + main.nomi:34:26: argument type mismatch: expected Partial<Person>, got {address: Address, age: Int}
 go/internal__irbuild__irnestedstruct_test.go_9 + main.nomi:18:26: argument type mismatch: expected Partial<Person>, got {}
 go/internal__irbuild__irnestedstruct_test.go_90 + main.nomi:42:74: undefined name 'old'
 go/internal__irbuild__irnestedstruct_test.go_90 + main.nomi:42:24: argument type mismatch: expected Partial<Person>, got {visits: Int}
-go/internal__irbuild__irreturntrap_test.go_12 + main.nomi:7:16: undefined name 'todo'
-go/internal__irbuild__irreturntrap_test.go_12 + main.nomi:14:20: undefined name 'todo'
-go/internal__irbuild__irreturntrap_test.go_12 + main.nomi:24:20: undefined name 'todo'
-go/internal__irbuild__irreturntrap_test.go_12 + main.nomi:36:23: undefined name 'todo'
 go/internal__irbuild__irstruct_identity_test.go_460 - main.nomi:2:3: unknown type "Point"
 go/internal__irbuild__irstruct_identity_test.go_461 - main.nomi:2:3: unknown type "Point"
 go/internal__irbuild__irstruct_identity_test.go_465 - main.nomi:2:3: unknown type "Leg"
@@ -2819,19 +2578,11 @@ go/internal__irbuild__irtaskscope_test.go_167 + main.nomi:17:25: undefined name 
 go/internal__irbuild__irtaskscope_test.go_167 + main.nomi:18:7: undefined name 'Task'
 go/internal__irbuild__irtaskscope_test.go_167 + main.nomi:19:7: undefined name 'Task'
 go/internal__irbuild__irtestbodycontrol_test.go_536 + main.nomi:5:46: return type mismatch: expected Result<Int, AssertionFailure>, got Bool
-go/internal__irbuild__irtestbodyshapes_test.go_178 + main.nomi:3:12: undefined name 'n'
-go/internal__irbuild__irtestbodyshapes_test.go_178 + main.nomi:3:26: undefined name 'n'
-go/internal__irbuild__irtestbodyshapes_test.go_178 + main.nomi:23:12: undefined name 'limit'
-go/internal__irbuild__irtestbodyshapes_test.go_178 + main.nomi:23:30: undefined name 'limit'
-go/internal__irbuild__irtestbodyshapes_test.go_224 + main.nomi:12:19: undefined name 'step'
 go/internal__irbuild__lambda_test.go_12 + main.nomi:3:19: return type mismatch: expected Int, got String
-go/internal__irbuild__lambdaresultslot_test.go_14 + main.nomi:21:18: undefined name 'todo'
-go/internal__irbuild__lambdaresultslot_test.go_14 + main.nomi:27:14: undefined name 'todo'
 go/internal__irbuild__literaloperand_test.go_14 + main.nomi:41:45: operand type mismatch: expected Vector<(String, (Int) -> Page)>, got Vector<(String, (Int) -> Reply)>
 go/internal__irbuild__literalsibling_test.go_27 order
 go/internal__irbuild__literalsibling_test.go_31 order
 go/internal__irbuild__literalsibling_test.go_47 + main.nomi:3:7: undefined name 'Pick'
-go/internal__irbuild__localqualifier_family_test.go_205 + main.nomi:44:16: () -> Int has no field 'run'
 go/internal__irbuild__localqualifier_family_test.go_409 + main.nomi:9:12: no member 'print'
 go/internal__irbuild__localqualifier_family_test.go_420 + main.nomi:13:11: no member 'print'
 go/internal__irbuild__loopshapes_test.go_13 + main.nomi:39:28: tuple parameter needs a type annotation
@@ -2841,7 +2592,6 @@ go/internal__irbuild__namedarg_test.go_152 + main.nomi:15:32: argument type mism
 go/internal__irbuild__namedcallback_test.go_236 + main.nomi:13:61: no member 'ShapeError'
 go/internal__irbuild__namedcallback_test.go_236 + main.nomi:14:18: case branch type mismatch: expected Result<User, Unit>, got Result<User, String>
 go/internal__irbuild__namedcallback_test.go_236 + main.nomi:11:47: return type mismatch: expected Result<User, String>, got Result<User, Unit>
-go/internal__irbuild__nestedgenericfn_test.go_19 + main.nomi:17:16: undefined name 'k'
 go/internal__irbuild__onceappfield_test.go_25 - main.nomi:2:6: unknown type "App"
 go/internal__irbuild__onceappfield_test.go_33 + main.nomi:1:21: undefined name 'App'
 go/internal__irbuild__onceappfield_test.go_33 + main.nomi:4:3: undefined name 'io'
@@ -2885,7 +2635,6 @@ go/internal__irbuild__operimpl_test.go_255 + main.nomi:4:11: undefined name 'sco
 go/internal__irbuild__operimpl_test.go_260 - main.nomi:1:17: unknown type "Score"
 go/internal__irbuild__operimpl_test.go_260 + main.nomi:4:5: undefined name 'Score'
 go/internal__irbuild__operimpl_test.go_260 + main.nomi:4:11: undefined name 'score_value'
-go/internal__irbuild__privateonce_test.go_12 + eng.nomi:8:16: undefined name 'data'
 go/internal__irbuild__sortdirection_test.go_40 + main.nomi:11:31: argument type mismatch: expected Direction, got Direction
 go/internal__irbuild__sortdirection_test.go_43 + main.nomi:6:31: argument type mismatch: expected Direction, got Int
 go/internal__irbuild__sortdirection_test.go_46 + main.nomi:6:31: argument type mismatch: expected Direction, got Ordering
@@ -2939,10 +2688,6 @@ go/internal__irbuild__structupdatevalue_test.go_13 + main.nomi:24:44: argument t
 go/internal__irbuild__structupdatevalue_test.go_13 + main.nomi:26:52: argument type mismatch: expected Partial<User>, got {age: Int, name: String}
 go/internal__irbuild__structupdatevalue_test.go_13 + main.nomi:28:34: argument type mismatch: expected Partial<User>, got {tags: List<String>}
 go/internal__irbuild__structupdatevalue_test.go_13 + main.nomi:30:33: argument type mismatch: expected Partial<User>, got {tags: List<String>}
-go/internal__irbuild__todoarmjoin_test.go_15 + main.nomi:6:14: undefined name 'todo'
-go/internal__irbuild__todoarmjoin_test.go_15 + main.nomi:10:14: undefined name 'todo'
-go/internal__irbuild__todoarmjoin_test.go_15 + main.nomi:15:9: undefined name 'todo'
-go/internal__irbuild__todoarmjoin_test.go_15 + main.nomi:18:15: undefined name 'todo'
 go/internal__irbuild__tqsurvivors_test.go_55 + main.nomi:2:6: no impl of `Subtract` for `List<Int>`
 go/internal__irbuild__tqsurvivors_test.go_61 + main.nomi:2:6: no impl of `Multiply` for `List<Int>`
 go/internal__irbuild__try_test.go_103 + main.nomi:6:7: `try` cannot propagate out of a function returning Result<Int, String>
@@ -3014,31 +2759,16 @@ go/internal__irbuild__typeparamnamedstruct_test.go_9 + main.nomi:23:37: argument
 go/internal__irbuild__vectors_test.go_18 + main.nomi:8:7: Vector<_> is not a struct
 go/internal__irbuild__vectors_test.go_18 + main.nomi:9:17: Vector<_> has no field 'n'
 go/internal__lsp__code_action_annotation_test.go_12 + main.nomi:27:21: operand type mismatch: expected List<(String, (Int) -> Page)>, got List<(String, (Int) -> Reply)>
-go/internal__lsp__code_action_fill_test.go_101 + main.nomi:20:9: undefined name 'todo'
-go/internal__lsp__code_action_fill_test.go_108 + main.nomi:16:9: undefined name 'todo'
-go/internal__lsp__code_action_fill_test.go_108 + main.nomi:20:9: undefined name 'todo'
-go/internal__lsp__code_action_fill_test.go_126 + main.nomi:3:9: undefined name 'todo'
+go/internal__lsp__code_action_fill_test.go_126 order
 go/internal__lsp__code_action_fill_test.go_150 - main.nomi:1:20: unknown type "T"
-go/internal__lsp__code_action_fill_test.go_150 + main.nomi:3:9: undefined name 'todo'
-go/internal__lsp__code_action_fill_test.go_150 + main.nomi:7:9: undefined name 'todo'
-go/internal__lsp__code_action_fill_test.go_163 + main.nomi:3:9: undefined name 'todo'
-go/internal__lsp__code_action_fill_test.go_167 + main.nomi:2:9: undefined name 'todo'
+go/internal__lsp__code_action_fill_test.go_163 order
 go/internal__lsp__code_action_fill_test.go_211 - main.nomi:2:9: unknown type "Request"
-go/internal__lsp__code_action_fill_test.go_222 + main.nomi:2:29: undefined name 'todo'
-go/internal__lsp__code_action_fill_test.go_265 + main.nomi:14:33: undefined name 'todo'
 go/internal__lsp__code_action_fill_test.go_293 order
-go/internal__lsp__code_action_fill_test.go_294 + main.nomi:7:9: undefined name 'todo'
+go/internal__lsp__code_action_fill_test.go_294 order
 go/internal__lsp__code_action_fill_test.go_298 - main.nomi:2:9: unknown type "Point"
 go/internal__lsp__code_action_fill_test.go_299 - main.nomi:2:9: unknown type "Point"
-go/internal__lsp__code_action_fill_test.go_299 + main.nomi:4:12: undefined name 'todo'
-go/internal__lsp__code_action_fill_test.go_299 + main.nomi:5:12: undefined name 'todo'
-go/internal__lsp__code_action_fill_test.go_304 + main.nomi:4:24: undefined name 'todo'
 go/internal__lsp__code_action_fill_test.go_331 + main.nomi:9:5: missing field 'z'
 go/internal__lsp__code_action_fill_test.go_339 order
-go/internal__lsp__code_action_generate_test.go_16 + main.nomi:3:5: undefined name 'todo'
-go/internal__lsp__code_action_generate_test.go_26 + main.nomi:3:5: undefined name 'todo'
-go/internal__lsp__code_action_infinite_test.go_53 + main.nomi:4:18: undefined name 'todo'
-go/internal__lsp__code_action_infinite_test.go_58 + main.nomi:2:58: undefined name 'todo'
 go/internal__lsp__code_action_parse_fix_test.go_101 + main.nomi:6:15: Resp has no field 'body?'
 go/internal__lsp__code_action_parse_fix_test.go_96 + main.nomi:3:10: undefined name 'found?'
 go/internal__lsp__code_action_pipe_stage_test.go_48 + main.nomi:8:10: right side of `|>` must be a call
@@ -3048,7 +2778,6 @@ go/internal__lsp__code_action_pipe_test.go_100 + main.nomi:2:10: undefined name 
 go/internal__lsp__code_action_pipe_test.go_105 + main.nomi:3:14: undefined name 'parse'
 go/internal__lsp__code_action_pipe_test.go_95 + main.nomi:2:13: undefined name 'parse'
 go/internal__lsp__code_action_pipe_to_string_test.go_59 + main.nomi:15:9: argument type mismatch: expected String, got Fahrenheit
-go/internal__lsp__code_action_plural_test.go_109 + main.nomi:7:33: no member 'items'
 go/internal__lsp__code_action_test.go_313 + main.nomi:4:3: undefined name 'io'
 go/internal__lsp__code_action_test.go_333 + main.nomi:6:3: undefined name 'io'
 go/internal__lsp__code_action_test.go_349 + main.nomi:6:3: undefined name 'io'
@@ -3080,11 +2809,6 @@ go/internal__lsp__diagnostics_test.go_392 - main.nomi:2:5: return type mismatch:
 go/internal__lsp__diagnostics_test.go_392 + main.nomi:1:16: return type mismatch: expected Int, got String
 go/internal__lsp__document_highlight_test.go_44 - main.nomi:16:5: return type mismatch: expected Unit, got (String, Int)
 go/internal__lsp__document_highlight_test.go_44 + main.nomi:12:10: return type mismatch: expected Unit, got (String, Int)
-go/internal__lsp__effect_dbg_test.go_18 + main.nomi:20:9: undefined name 'todo'
-go/internal__lsp__effect_dbg_test.go_66 + main.nomi:20:9: undefined name 'todo'
-go/internal__lsp__embed_test.go_15 + main.nomi:7:21: undefined name 'site'
-go/internal__lsp__embed_test.go_152 + main.nomi:6:25: undefined name 'site'
-go/internal__lsp__embed_test.go_18 + main.nomi:7:21: undefined name 'site'
 go/internal__lsp__fix_all_imports_test.go_164 + main.nomi:7:5: undefined name 'io'
 go/internal__lsp__fix_all_imports_test.go_190 - main.nomi:3:3: return type mismatch: expected Unit, got PositiveInt
 go/internal__lsp__fix_all_imports_test.go_190 + main.nomi:2:3: undefined name 'io'
@@ -3094,9 +2818,6 @@ go/internal__lsp__fix_all_imports_test.go_195 + main.nomi:3:10: return type mism
 go/internal__lsp__fix_all_imports_test.go_207 + main.nomi:4:3: undefined name 'io'
 go/internal__lsp__fix_all_imports_test.go_240 + main.nomi:6:16: undefined name 'Duration'
 go/internal__lsp__fix_all_imports_test.go_280 + main.nomi:7:3: undefined name 'io'
-go/internal__lsp__group_subtests_test.go_15 + main.nomi:3:11: undefined name 'workers'
-go/internal__lsp__group_subtests_test.go_15 + main.nomi:6:25: undefined name 'workers'
-go/internal__lsp__group_subtests_test.go_15 + main.nomi:7:14: undefined name 'store'
 go/internal__lsp__hover_test.go_194 - main.nomi:2:5: return type mismatch: expected Unit, got Int
 go/internal__lsp__hover_test.go_194 + main.nomi:1:17: return type mismatch: expected Unit, got Int
 go/internal__lsp__hover_test.go_3187 - main.nomi:9:3: return type mismatch: expected Unit, got Box<String>
@@ -3150,16 +2871,7 @@ go/internal__lsp__lowering_multifile_test.go_65 + main.nomi:4:8: no member 'base
 go/internal__lsp__manifest_stopped_test.go_26 + main.nomi:2:5: undefined name 'undefined_here'
 go/internal__lsp__map_spread_test.go_12 + main.nomi:4:3: undefined name 'MARK'
 go/internal__lsp__missing_impl_notes_test.go_36 + main.nomi:5:20: no impl of `Subtract` for `String`
-go/internal__lsp__nouns_test.go_38 + main.nomi:7:34: no member 'has_shipped'
-go/internal__lsp__nouns_test.go_38 + main.nomi:7:52: no member 'book'
 go/internal__lsp__organize_imports_test.go_119 + main.nomi:11:15: no member 'length'
-go/internal__lsp__phrase_hover_test.go_52 + main.nomi:7:34: no member 'coin_count'
-go/internal__lsp__phrase_hover_test.go_52 + main.nomi:7:51: no member 'quarter'
-go/internal__lsp__phrases_catalog_test.go_209 - main.nomi:1:29: unknown type "Status"
-go/internal__lsp__phrases_catalog_test.go_53 + main.nomi:7:33: no member 'cart_items'
-go/internal__lsp__phrases_catalog_test.go_53 + main.nomi:8:33: no member 'order_status'
-go/internal__lsp__phrases_catalog_test.go_53 + main.nomi:8:46: no enum is expected here for '.Shipped'
-go/internal__lsp__phrases_test.go_16 + main.nomi:7:33: no member 'greeting'
 go/internal__lsp__pipe_hints_test.go_210 + main.nomi:4:8: undefined name 'no_such_function'
 go/internal__lsp__pipe_hints_test.go_459 + main.nomi:32:5: undefined name 'io'
 go/internal__lsp__pipe_hints_test.go_505 + main.nomi:13:5: undefined name 'io'
@@ -3167,7 +2879,6 @@ go/internal__lsp__pipe_hints_test.go_93 - main.nomi:14:4: return type mismatch: 
 go/internal__lsp__pipe_hints_test.go_93 + main.nomi:14:10: return type mismatch: expected Unit, got NonNegativeInt
 go/internal__lsp__positional_struct_lit_test.go_10 - main.nomi:2:5: unknown type "Student"
 go/internal__lsp__positional_struct_lit_test.go_11 - main.nomi:2:5: unknown type "Student"
-go/internal__lsp__range_conversion_test.go_95 + main.nomi:3:9: undefined name 'todo'
 go/internal__lsp__recover_test.go_151 - main.nomi:3:5: return type mismatch: expected Int, got String
 go/internal__lsp__recover_test.go_151 + main.nomi:2:19: return type mismatch: expected Int, got String
 go/internal__lsp__references_test.go_131 - main.nomi:5:5: return type mismatch: expected Unit, got String
@@ -3181,8 +2892,6 @@ go/internal__lsp__shebang_test.go_17 + main.nomi:9:21: argument type mismatch: e
 go/internal__lsp__struct_spread_hover_test.go_19 + main.nomi:8:3: undefined name 'MARK'
 go/internal__lsp__subtype_test.go_107 + main.nomi:2:20: comparison type mismatch: expected Pos, got Int
 go/internal__lsp__subtype_test.go_53 + main.nomi:2:20: comparison type mismatch: expected Positive, got Float
-go/internal__lsp__todo_diagnostics_test.go_66 + main.nomi:7:20: undefined name 'todo'
-go/internal__lsp__todo_diagnostics_test.go_83 + main.nomi:6:5: undefined name 'todo'
 go/internal__lsp__typed_literal_test.go_220 + main.nomi:2:7: undefined name 'Nope'
 go/internal__lsp__typing_test.go_951 order
 go/internal__lsp__workspace_test.go_160 - main.nomi:4:5: return type mismatch: expected Unit, got Int
@@ -3198,12 +2907,10 @@ go/internal__lsp__written_for_test.go_47 + main.nomi:5:9: undefined name 'Even'
 go/internal__lsp__written_for_test.go_47 + main.nomi:6:9: undefined name 'Even'
 go/internal__lsp__written_for_test.go_47 + main.nomi:6:27: undefined name 'Even'
 go/internal__lsp__written_for_test.go_47 + main.nomi:7:9: undefined name 'Point'
-go/internal__semtokens__semtokens_test.go_241 + main.nomi:4:9: undefined name 'base'
 go/internal__stdcompiler__checkproject_test.go_59 + api.nomi:2:3: undefined name 'undefined_name'
 go/internal__stdcompilerrun__run_test.go_74 + main.nomi:2:7: undefined name 'missing'
 go/internal__stdcompilerrun__run_test.go_78 + main.nomi:5:30: unchecked operand: expected NonZeroInt, got Int
 go/internal__stdcompilerrun__run_test.go_84 + main.nomi:6:30: unchecked operand: expected NonZeroInt, got Int
-go/internal__stdhttp__server_test.go_10 + main.nomi:36:13: undefined name 'todo'
 go/internal__stdprocess__process_test.go_92 - main.nomi:3:33: unknown type "Command"
 go/internal__stdprocess__process_test.go_92 - main.nomi:6:33: unknown type "Command"
 go/internal__stdprocess__process_test.go_92 - main.nomi:9:27: unknown type "Command"
@@ -3296,8 +3003,6 @@ go/vmhost__capture_test.go_90_2 + main.nomi:4:9: undefined name 'Task'
 go/vmhost__capture_test.go_90_2 + main.nomi:6:5: undefined name 'io'
 go/vmhost__capture_test.go_90_2 + main.nomi:7:5: undefined name 'io'
 go/vmhost__case_narrowing_test.go_90 + main.nomi:46:29: expected 4 to 4 arguments, got 2
-go/vmhost__catalog_load_test.go_20 + main.nomi:46:19: no member 'items'
-go/vmhost__catalog_load_test.go_20 + main.nomi:47:19: no member 'status'
 go/vmhost__checked_literals_test.go_14 + main.nomi:2:23: undefined name 'n'
 go/vmhost__checked_literals_test.go_14 + main.nomi:2:9: undefined name 'Shout'
 go/vmhost__checked_literals_test.go_14 + main.nomi:3:23: undefined name 'n'
@@ -3454,7 +3159,6 @@ go/vmhost__display_test.go_594 + main.nomi:3:9: undefined name 'canvas'
 go/vmhost__distinct_collection_spread_test.go_11 + main.nomi:22:16: type mismatch: expected Few, got Ids
 go/vmhost__distinct_self_test.go_444_2 order
 go/vmhost__distinct_self_test.go_448_2 order
-go/vmhost__effect_marks_test.go_289 + main.nomi:20:9: undefined name 'todo'
 go/vmhost__effects_bound_std_test.go_25 + main.nomi:3:9: undefined name 'READ'
 go/vmhost__effects_bound_std_test.go_46 + main.nomi:3:9: undefined name 'READ'
 go/vmhost__effects_bound_std_test.go_69 + main.nomi:3:9: undefined name 'READ'
@@ -3648,7 +3352,6 @@ go/vmhost__handle_element_test.go_48 + main.nomi:8:5: undefined name 'io'
 go/vmhost__infinite_iter_agreement_test.go_194 + main.nomi:9:9: undefined name 'EXPR'
 go/vmhost__internal_std_test.go_54 + main.nomi:2:16: no member 'genders'
 go/vmhost__internal_std_test.go_56 + main.nomi:2:16: no member 'cases'
-go/vmhost__leftovers_build_test.go_31 + main.nomi:11:9: undefined name 'todo'
 go/vmhost__literal_parts_test.go_79 + main.nomi:73:14: type mismatch: expected Duo, got (UserId, Small)
 go/vmhost__literal_position_expected_test.go_109 + main.nomi:2:33: undefined name 'Route'
 go/vmhost__literal_position_expected_test.go_109 + main.nomi:3:22: undefined name 'takes'
@@ -3678,7 +3381,6 @@ go/vmhost__literals_test.go_221 + main.nomi:2:5: undefined name 'io'
 go/vmhost__literals_test.go_221 + main.nomi:2:14: undefined name 'Word'
 go/vmhost__literals_test.go_230 + main.nomi:3:5: undefined name 'io'
 go/vmhost__literals_test.go_230 + main.nomi:3:14: undefined name 'Word'
-go/vmhost__lowering_gaps_inventory_test.go_285 + main.nomi:4:16: undefined name 'helper'
 go/vmhost__lowering_gen_test.go_939 - main.nomi:34:1: unknown type "Box"
 go/vmhost__lowering_reproducers_test.go_1193 + main.nomi:13:53: argument type mismatch: expected Partial<P>, got {x: Int}
 go/vmhost__lowering_reproducers_test.go_1193 + main.nomi:15:33: self has no field 'x'
@@ -3689,7 +3391,6 @@ go/vmhost__mail_smtp_test.go_249 + main.nomi:38:52: undefined name 'STARTTLS_POR
 go/vmhost__mail_smtp_test.go_249 + main.nomi:41:49: undefined name 'LOGIN_PORT'
 go/vmhost__mail_smtp_test.go_249 + main.nomi:44:52: undefined name 'IMPLICIT_PORT'
 go/vmhost__mail_smtp_test.go_249 + main.nomi:47:47: undefined name 'OFF_PORT'
-go/vmhost__marked_test.go_168 + app/main.nomi:10:3: undefined name 'todo'
 go/vmhost__marked_tests_later_test.go_113 + main.nomi:2:14: equality type mismatch: expected Int, got String
 go/vmhost__missing_impl_home_test.go_18 - main.nomi:6:9: unknown type "Label"
 go/vmhost__missing_impl_home_test.go_215 - main.nomi:2:9: unknown type "Label"
@@ -3900,8 +3601,6 @@ go/vmhost__sibling_diagnostics_test.go_35 - main.nomi:2:3: return type mismatch:
 go/vmhost__sibling_diagnostics_test.go_35 + main.nomi:1:26: return type mismatch: expected String, got Int
 go/vmhost__sibling_diagnostics_test.go_45 + main.nomi:3:22: undefined name 'Nowhere'
 go/vmhost__std_call_widened_param_test.go_19 + main.nomi:46:36: argument type mismatch: expected Iter<Circle>, got List<Shape>
-go/vmhost__std_display_hint_test.go_16 + main.nomi:6:17: undefined name 'hello'
-go/vmhost__std_display_hint_test.go_18 + main.nomi:6:17: undefined name 'book'
 go/vmhost__std_own_functions_test.go_120 + main.nomi:2:13: undefined name 'Coin'
 go/vmhost__std_own_functions_test.go_120 + main.nomi:2:25: undefined name 'Coin'
 go/vmhost__std_own_functions_test.go_121 + main.nomi:2:28: undefined name 'Coin'
@@ -3927,7 +3626,6 @@ go/vmhost__std_sibling_short_test.go_28 + main.nomi:2:5: undefined name 'make1'
 go/vmhost__std_sibling_short_test.go_29 + main.nomi:2:12: undefined name 'make2'
 go/vmhost__std_sibling_short_test.go_31 + main.nomi:2:5: undefined name 'add3'
 go/vmhost__std_sibling_short_test.go_32 + main.nomi:2:5: undefined name 'make1'
-go/vmhost__std_type_identity_test.go_11 + main.nomi:20:28: undefined name 'greet'
 go/vmhost__stdlib_reference_test.go_68 + main.nomi:3:17: undefined name 'Time'
 go/vmhost__stdlib_reference_test.go_68 + main.nomi:4:15: undefined name 'Time'
 go/vmhost__stdlib_reference_test.go_68 + main.nomi:5:10: undefined name 'Duration'
@@ -4084,24 +3782,8 @@ go/vmhost__synctest_test.go_270 + main.nomi:9:7: undefined name 'Task'
 go/vmhost__synctest_test.go_270 + main.nomi:9:18: undefined name 'Config'
 go/vmhost__synctest_test.go_270 + main.nomi:10:25: undefined name 'Config'
 go/vmhost__synctest_test.go_270 + main.nomi:11:3: undefined name 'io'
-go/vmhost__todo_test.go_169 + main.nomi:9:29: undefined name 'todo'
 go/vmhost__todo_test.go_169 + main.nomi:9:29: right side of `|>` must be a call
-go/vmhost__todo_test.go_258 + main.nomi:4:19: undefined name 'todo'
-go/vmhost__todo_test.go_258 + main.nomi:5:21: undefined name 'todo'
-go/vmhost__todo_test.go_258 + main.nomi:6:23: undefined name 'todo'
-go/vmhost__todo_test.go_258 + main.nomi:7:27: undefined name 'todo'
-go/vmhost__todo_test.go_258 + main.nomi:8:27: undefined name 'todo'
-go/vmhost__todo_test.go_258 + main.nomi:10:16: undefined name 'todo'
-go/vmhost__todo_test.go_286 + main.nomi:23:17: undefined name 'todo'
-go/vmhost__todo_test.go_61 + main.nomi:3:5: undefined name 'todo'
-go/vmhost__todo_test.go_74 + main.nomi:15:23: undefined name 'todo'
-go/vmhost__todo_test.go_74 + main.nomi:41:15: undefined name 'todo'
-go/vmhost__todo_test.go_74 + main.nomi:49:14: undefined name 'todo'
 go/vmhost__todo_test.go_74 + main.nomi:49:14: right side of `|>` must be a call
-go/vmhost__todo_test.go_74 + main.nomi:62:37: undefined name 'todo'
-go/vmhost__todo_test.go_74 + main.nomi:63:29: argument type mismatch: expected Int, got Unit
-go/vmhost__todo_test.go_74 + main.nomi:64:51: undefined name 'todo'
-go/vmhost__todo_test.go_74 + main.nomi:66:28: undefined name 'todo'
 go/vmhost__tour_bundle_test.go_1120 + main.nomi:3:5: undefined name 'to'
 go/vmhost__tour_doctest_test.go_407_2 + main.nomi:2:9: undefined name 'nope'
 go/vmhost__tour_lesson_test.go_492 + main.nomi:2:29: undefined name 'picture'
@@ -4144,8 +3826,6 @@ go/vmhost__validated_embed_test.go_169 + main.nomi:7:9: undefined name 'show'
 go/vmhost__validated_over_validated_test.go_202 + main.nomi:103:21: argument type mismatch: expected Admin, got UserId
 go/vmhost__validated_over_validated_test.go_202 + main.nomi:103:39: argument type mismatch: expected Admin, got UserId
 go/vmhost__validated_over_validated_test.go_202 + main.nomi:105:31: argument type mismatch: expected Admin, got UserId
-go/vmhost__value_cycle_test.go_9 + main.nomi:46:71: undefined name 'todo'
-go/vmhost__value_cycle_test.go_9 + main.nomi:46:63: field type mismatch: expected (Int) -> Node, got (Int) -> Unit
 go/vmhost__valueless_interface_call_test.go_313 + main.nomi:22:29: argument type mismatch: expected P, got U
 go/vmhost__valueless_interface_call_test.go_313 + main.nomi:32:31: argument type mismatch: expected Money, got String
 go/vmhost__valueless_interface_call_test.go_313 + main.nomi:33:14: argument type mismatch: expected Money, got Int
@@ -4153,32 +3833,11 @@ go/vmhost__written_impl_bound_test.go_100 + main.nomi:6:19: undefined name 'Unit
 go/vmhost__written_impl_bound_test.go_112 + main.nomi:9:29: undefined name 'Unit2'
 go/vmhost__written_impl_bound_test.go_154 + main.nomi:8:24: undefined name 'Unit2'
 go/vmhost__written_impl_bound_test.go_48 + main.nomi:8:24: undefined name 'Unit2'
-go/vmrunner__files_test.go_159 + main.nomi:9:26: undefined name 'site'
-go/vmrunner__files_test.go_159 + main.nomi:12:33: undefined name 'site'
-go/vmrunner__files_test.go_21 + main.nomi:9:33: undefined name 'site'
-go/vmrunner__files_test.go_21 + main.nomi:10:33: undefined name 'site'
 spec/spec_L1696 + main.nomi:9:26: argument type mismatch: expected Partial<Point>, got {y: Int}
 spec/spec_L1769 + main.nomi:16:35: undefined name 'old'
 spec/spec_L1769 + main.nomi:16:26: argument type mismatch: expected Partial<Account>, got {}
 tour/tour__a-controller.md_L120 + pose.nomi:192:76: equality type mismatch: expected (Float, Float), got (Int, Int)
 tour/tour__a-different-game-each-time.md_L91 + pose.nomi:192:76: equality type mismatch: expected (Float, Float), got (Int, Int)
 tour/tour__a-pointer-and-a-finger.md_L126 + pose.nomi:192:76: equality type mismatch: expected (Float, Float), got (Int, Int)
-tour/tour__building-and-shipping.md_L42 + main.nomi:9:26: undefined name 'site'
-tour/tour__building-and-shipping.md_L42 + main.nomi:10:35: undefined name 'site'
-tour/tour__testing.md_L516 + main.nomi:17:48: undefined name 'store'
-tour/tour__testing.md_L516 + main.nomi:20:39: undefined name 'store'
 tour/tour__the-finished-game.md_L33 + pose.nomi:192:76: equality type mismatch: expected (Float, Float), got (Int, Int)
-tour/tour__translating-text.md_L240 + main.nomi:8:14: no member 'cart_count'
-tour/tour__translating-text.md_L240 + main.nomi:9:14: no member 'order_status'
-tour/tour__translating-text.md_L240 + main.nomi:9:27: no enum is expected here for '.Shipped'
-tour/tour__translating-text.md_L240 + main.nomi:10:14: no member 'watching'
-tour/tour__translating-text.md_L240 + main.nomi:11:14: no member 'watching'
-tour/tour__translating-text.md_L240 + main.nomi:12:14: no member 'greeting'
-tour/tour__translating-text.md_L240 + main.nomi:12:36: no member 'cart_count'
-tour/tour__translating-text.md_L393 + main.nomi:10:15: no member 'order_total'
-tour/tour__translating-text.md_L393 + main.nomi:11:15: no member 'ships_on'
-tour/tour__translating-text.md_L469 + main.nomi:7:21: no member 'book'
-tour/tour__translating-text.md_L469 + main.nomi:7:32: no member 'laptop'
-tour/tour__translating-text.md_L469 + main.nomi:8:24: no member 'has_shipped'
-tour/tour__translating-text.md_L79 + main.nomi:8:22: no member 'cart_count'
 tour/tour__what-it-sounds-like.md_L234 + pose.nomi:192:76: equality type mismatch: expected (Float, Float), got (Int, Int)

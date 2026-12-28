@@ -335,34 +335,42 @@ impl<'a> Checker<'_, 'a> {
                 }
                 return;
             }
-            if let Some(subtests) = &x.subtests {
-                c.group_subtests(&subtests.kind);
-            }
-            if let Some(clock) = &x.clock {
-                match c.std(Item::Clock, &[]) {
-                    Some(ty) => c.expr_as(clock, ty),
-                    None => c.expr(clock),
-                };
-            }
-            if let Some(boot) = &x.boot {
-                c.test_boot(boot);
-            }
-            let mut context = c.unit();
-            if let Some(setup) = &x.setup {
-                let exits = c.body.exits.replace(Vec::new());
-                let ty = c.expr(setup);
-                let left = std::mem::replace(&mut c.body.exits, exits).unwrap_or_default();
-                if let Some(ty) = c.result_of(ty, left) {
-                    context = ty;
+            match &x.subtests {
+                Some(rows) => {
+                    let (rows, of) = (c.expr(&rows.kind.rows), &rows.kind);
+                    c.rows(rows, of.pattern.as_deref(), of.name.as_deref(), |c| c.group(x));
                 }
-            }
-            for stmt in x.body.iter().flat_map(|x| &x.kind.stmts) {
-                if let NodeKind::TestDecl(child) = &stmt.kind {
-                    c.test(child, context);
-                }
+                None => c.group(x),
             }
         });
         self.body.boundary = boundary;
+    }
+
+    /// What a group gives its tests, and the tests.
+    fn group(&mut self, x: &'a TestDecl) {
+        if let Some(clock) = &x.clock {
+            match self.std(Item::Clock, &[]) {
+                Some(ty) => self.expr_as(clock, ty),
+                None => self.expr(clock),
+            };
+        }
+        if let Some(boot) = &x.boot {
+            self.test_boot(boot);
+        }
+        let mut context = self.unit();
+        if let Some(setup) = &x.setup {
+            let exits = self.body.exits.replace(Vec::new());
+            let ty = self.expr(setup);
+            let left = std::mem::replace(&mut self.body.exits, exits).unwrap_or_default();
+            if let Some(ty) = self.result_of(ty, left) {
+                context = ty;
+            }
+        }
+        for stmt in x.body.iter().flat_map(|x| &x.kind.stmts) {
+            if let NodeKind::TestDecl(child) = &stmt.kind {
+                self.test(child, context);
+            }
+        }
     }
 
     /// `boot` of a group: a value of the program's app, or a function that

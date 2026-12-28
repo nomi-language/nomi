@@ -222,6 +222,22 @@ impl Body<'_> {
     }
 }
 
+impl<'a> Body<'a> {
+    /// Takes over what `other` has found and has in scope, which a function
+    /// written in a block shares with the body around it.
+    fn take(&mut self, other: &mut Body<'a>) {
+        self.infer = std::mem::take(&mut other.infer);
+        self.frames = std::mem::take(&mut other.frames);
+        self.values = std::mem::take(&mut other.values);
+        self.uses = std::mem::take(&mut other.uses);
+        self.ranges = std::mem::take(&mut other.ranges);
+        self.callbacks = std::mem::take(&mut other.callbacks);
+        self.tested = std::mem::take(&mut other.tested);
+        self.defined = std::mem::take(&mut other.defined);
+        self.narrowed = std::mem::take(&mut other.narrowed);
+    }
+}
+
 impl<'a> Checker<'_, 'a> {
     fn program(&mut self) -> &mut Program {
         self.declared.program

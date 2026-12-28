@@ -10,7 +10,7 @@ use crate::known::Item;
 use crate::program::{Field, LocalKind, Meaning, Member, Shape};
 use crate::types::{FuncType, TypeKind};
 
-use super::{Boundary, Checker, Ty};
+use super::{Body, Boundary, Checker, Frame, Ty};
 
 /// What a `where` asks of some type parameters.
 type Wheres<'w> = &'w [(ParamId, Box<[TypeId]>)];
@@ -33,7 +33,7 @@ impl<'a> Checker<'_, 'a> {
                 if let (Some(decl), Some(body)) = (decl, &x.body) {
                     self.function(decl, &x.params, body);
                 }
-                self.attached(file, &x.attached_tests);
+                self.attached_to(file, decl, &x.attached_tests);
             }
             NodeKind::ExternFunc(x) => {
                 if let Some(decl) = decl {
@@ -117,8 +117,21 @@ impl<'a> Checker<'_, 'a> {
 
     /// The tests written above a declaration.
     fn attached(&mut self, file: FileId, tests: &'a [Syntax<AttachedTest>]) {
+        self.attached_to(file, None, tests);
+    }
+
+    /// The tests written above `decl`, which see what is declared beside it.
+    fn attached_to(
+        &mut self,
+        file: FileId,
+        decl: Option<DeclId>,
+        tests: &'a [Syntax<AttachedTest>],
+    ) {
         for test in tests {
-            let env = self.declared.file_env(file);
+            let mut env = self.declared.file_env(file);
+            if let Some(decl) = decl {
+                env.scope = self.program().decls[decl].scope;
+            }
             self.in_body(env, |c| {
                 c.body.boundary = Boundary::Test;
                 c.block(&test.kind.body, None);
@@ -149,6 +162,31 @@ impl<'a> Checker<'_, 'a> {
         result
     }
 
+    /// Checks the function `decl` with `check`: one written in a block as a
+    /// part of the body around it, whose locals it reads, and any other as a
+    /// body of its own.
+    fn in_named(&mut self, decl: DeclId, mut env: Env, check: impl FnOnce(&mut Self)) {
+        let scope = self.program().decls[decl].scope;
+        let mut frames = self.body.frames.iter();
+        if !frames.any(|x| matches!(*x, Frame::Block(id) if id == scope)) {
+            self.in_body(env, |c| {
+                c.body.function = Some(decl);
+                check(c);
+            });
+            return;
+        }
+        let mut params = self.body.env.params.clone();
+        params.append(&mut env.params);
+        let mut body = Body::new(Env { params, ..env });
+        body.function = self.body.function;
+        body.interface = self.body.interface;
+        body.take(&mut self.body);
+        let mut outer = std::mem::replace(&mut self.body, body);
+        check(self);
+        outer.take(&mut self.body);
+        self.body = outer;
+    }
+
     fn function(&mut self, decl: DeclId, params: &'a [Param], body: &'a Syntax<Block>) {
         let Meaning::Function(of) = self.program().meaning(decl).clone() else {
             return;
@@ -158,8 +196,7 @@ impl<'a> Checker<'_, 'a> {
         };
         let env = self.function_env(decl, &of.params);
         self.with_bounds(&ty.wheres.clone(), |c| {
-            c.in_body(env, |c| {
-                c.body.function = Some(decl);
+            c.in_named(decl, env, |c| {
                 c.signature_and_body(params, &ty, |c| c.returning_block(body), body.head.pos);
             });
         });

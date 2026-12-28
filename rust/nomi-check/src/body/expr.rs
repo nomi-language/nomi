@@ -331,7 +331,9 @@ impl<'a> Checker<'_, 'a> {
     /// seen in.
     pub(super) fn subtests(&mut self, x: &'a nomi_syntax::ast::Subtests) -> Ty {
         let rows = x.rows.as_deref().and_then(|x| self.expr(x));
-        self.rows(rows, x.pattern.as_deref(), x.name.as_deref(), Some(&x.body));
+        self.rows(rows, x.pattern.as_deref(), x.name.as_deref(), |c| {
+            c.block(&x.body, None);
+        });
         Some(self.unit())
     }
 
@@ -340,7 +342,7 @@ impl<'a> Checker<'_, 'a> {
         rows: Ty,
         pattern: Option<&'a Node>,
         name: Option<&'a Node>,
-        body: Option<&'a nomi_syntax::ast::Syntax<nomi_syntax::ast::Block>>,
+        body: impl FnOnce(&mut Self),
     ) {
         let row = rows.and_then(|ty| self.element_of(ty));
         self.in_scope(None, |c| {
@@ -355,15 +357,8 @@ impl<'a> Checker<'_, 'a> {
             if let Some(name) = name {
                 c.expr(name);
             }
-            if let Some(body) = body {
-                c.block(body, None);
-            }
+            body(c);
         });
-    }
-
-    pub(super) fn group_subtests(&mut self, x: &'a nomi_syntax::ast::GroupSubtests) {
-        let rows = self.expr(&x.rows);
-        self.rows(rows, x.pattern.as_deref(), x.name.as_deref(), None);
     }
 
     /// What going over a value gives.

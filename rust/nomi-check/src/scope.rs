@@ -174,6 +174,7 @@ struct Scoping<'a> {
 /// A declaration as its syntax gives it.
 struct Written<'a> {
     head: &'a Head,
+    pos: Pos,
     name: &'a str,
     kind: DeclKind,
     visibility: Visibility,
@@ -225,6 +226,7 @@ impl<'a> Scoping<'a> {
     pub(crate) fn declare(&mut self, file: FileId, scope: ScopeId, node: &'a Node) {
         let written = |name: &'a str, kind, visibility, opaque| Written {
             head: &node.head,
+            pos: node.head.pos,
             name,
             kind,
             visibility,
@@ -248,6 +250,20 @@ impl<'a> Scoping<'a> {
                     scope,
                     written(&x.name, DeclKind::Once, x.visibility, false),
                 );
+            }
+            NodeKind::EmbedDecl(x) => {
+                let head = written(&x.name, DeclKind::Once, x.visibility, false);
+                let pos = x.name_pos;
+                self.bind(file, scope, Written { pos, ..head });
+            }
+            NodeKind::KeywordDecl(x) => {
+                let kind = match &*x.keyword {
+                    "phrase" => DeclKind::Function,
+                    _ => DeclKind::Once,
+                };
+                let head = written(&x.name, kind, x.visibility, false);
+                let pos = x.name_pos;
+                self.bind(file, scope, Written { pos, ..head });
             }
             NodeKind::StructDef(x) => {
                 let kind = DeclKind::Struct;
@@ -281,6 +297,7 @@ impl<'a> Scoping<'a> {
                         scope,
                         Written {
                             head: &variant.head,
+                            pos: variant.head.pos,
                             name: &variant.kind.name,
                             kind: DeclKind::Variant,
                             visibility: x.visibility,
@@ -309,6 +326,7 @@ impl<'a> Scoping<'a> {
                         scope,
                         Written {
                             head: &method.head,
+                            pos: method.head.pos,
                             name: &method.kind.name,
                             kind: DeclKind::Member,
                             visibility: x.visibility,
@@ -368,7 +386,7 @@ impl<'a> Scoping<'a> {
             file,
             scope,
             name,
-            pos: written.head.pos,
+            pos: written.pos,
             kind: written.kind,
             visibility: written.visibility,
             opaque: written.opaque,
@@ -517,6 +535,7 @@ impl<'a> Scoping<'a> {
                 scope,
                 Written {
                     head: &item.head,
+                    pos: item.head.pos,
                     name,
                     kind,
                     visibility,

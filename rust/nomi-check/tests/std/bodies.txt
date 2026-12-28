@@ -286,6 +286,14 @@
 66 ref std/float.nomi SubtypeLiterals
 59 ref std/float.nomi impls the checker writes
 4 ref std/fs.nomi impls the checker writes
+1 ref std/fs.nomi:69036-69037
+1 ref std/fs.nomi:69809-69810
+1 ref std/fs.nomi:69862-69863
+1 ref std/fs.nomi:70766-70767
+1 ref std/fs.nomi:70810-70811
+1 ref std/fs.nomi:85588-85589
+1 ref std/fs.nomi:85637-85638
+1 ref std/fs.nomi:86531-86532
 2 ref std/fs/host.nomi impls the checker writes
 2 ref std/hash.nomi impls the checker writes
 6 ref std/http.nomi SubtypeLiterals
