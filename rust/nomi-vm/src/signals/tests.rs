@@ -100,6 +100,17 @@ fn named(name: &str) -> Shared<Program> {
             say(f, "ready");
             sleep(f, 300);
         }),
+        "fails when stopped" => {
+            let task = |f: &mut Body<'_>| {
+                sleep(f, 600);
+                f.unit();
+            };
+            program(cleaned, task, |f, _| {
+                say(f, "ready");
+                sleep(f, 300);
+                f.unreachable("lost");
+            })
+        }
         // The task that subscribed ends before `main` does.
         "takes two" => {
             let takes = |f: &mut Body<'_>| {
@@ -245,6 +256,14 @@ fn a_cleanup_that_fails_is_reported_and_the_status_is_the_signals() {
 fn a_program_that_no_signal_stops_ends_as_it_does() {
     let child = Child::start("returns");
     assert_eq!(child.exits(), ("cleaned\n".to_owned(), Some(0)));
+}
+
+/// The drain waits for a task longer than `main` goes on.
+#[test]
+fn what_main_fails_with_during_the_drain_is_not_reported() {
+    let child = Child::start("fails when stopped");
+    child.send("-TERM");
+    assert_eq!(child.exits(), ("cleaned\n".to_owned(), Some(143)));
 }
 
 /// Once nothing wants a signal it ends the process again, which is not an exit.
