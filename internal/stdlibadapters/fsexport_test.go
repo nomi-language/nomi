@@ -423,6 +423,7 @@ func (s *fsScript) run(dir string, number int) {
 	}
 	s.temps(s.files)
 	s.locks(s.files)
+	s.grown(s.files)
 	if number == 0 {
 		s.faults(s.files)
 	}
@@ -643,6 +644,44 @@ func (s *fsScript) locks(files any) {
 		handles = handles[:last]
 	}
 	s.call("fs/host.remove", files, "locks")
+}
+
+// grown is reads of a file that others add to once the reader has met its end.
+// A disk's file has more to read then. A sandbox's reader has what the file
+// held when it was opened.
+func (s *fsScript) grown(files any) {
+	add := func(text string) { s.call("fs/host.write", files, "grown", rt.Bytes(text), int64(2)) }
+	add("first\nsecond\nthird")
+	r := fsKept(len(s.kept))
+	s.call("fs/host.open", files, "grown")
+	copied := fsKept(len(s.kept))
+	s.call("fs/host.create", files, "copied", int64(0))
+	if len(s.kept) != int(copied)+1 {
+		s.t.Fatal("a script did not open the file that grows and the one it is copied to")
+	}
+	s.call("io.Reader.read_all", r)
+	s.call("io.Reader.read_line", r)
+	add("more\npart")
+	s.call("io.Reader.read_all_text", r)
+	// The end of a line that has no line feed yet is the end of the line.
+	add("one\ntw")
+	for _, text := range []string{"o\n", "", ""} {
+		s.call("io.Reader.read_line", r)
+		s.call("io.Reader.read_line", r)
+		add(text)
+	}
+	add("a few")
+	for range 3 {
+		s.call("io.read_up_to", r, int64(3))
+	}
+	add("copied")
+	s.call("io.Reader.copy_to", r, copied)
+	s.call("io.Reader.copy_to", r, copied)
+	s.call("io.Reader.close", r)
+	s.call("io.Writer.close", copied)
+	s.call("fs/host.read", files, "copied")
+	s.call("fs/host.remove", files, "copied")
+	s.call("fs/host.remove", files, "grown")
 }
 
 // temps makes the files with names of their own, uses them and removes them.

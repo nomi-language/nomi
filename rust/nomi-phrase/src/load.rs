@@ -6,14 +6,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use nomi_locale::{listed, locale_fallbacks, Data};
 
 use crate::catalog::{Catalog, Entry};
-use crate::check::{check, join, Checked, Checker, Language, NOMINATIVE};
-use crate::language::language_name;
+use crate::check::{Language, NOMINATIVE};
+use crate::entry::{self, agreement, Disagreement, Origin, ReadNoun, GENDER};
 use crate::message::Message;
-use crate::table::{declared, NounForms, NounTable, PhraseTable, Signature, Translations};
-
-/// The key of a noun's entry that gives its gender. The others but `source`
-/// name a case.
-const GENDER: &str = "gender";
+use crate::problem::{join, Problem};
+use crate::table::{declared, NounForms, NounTable, PhraseTable, Translations};
 
 /// The phrases and nouns a program carries, by qualified name.
 #[derive(Default)]
@@ -79,12 +76,12 @@ impl Rejections {
 /// the declaration's current text. The nouns and the phrases accepted then
 /// have to agree with the program's in that locale.
 pub fn load_raw(data: &Data, tables: &Tables, text: &str, locale: &str) -> Vec<String> {
-    let catalog = Catalog::read(text);
+    let catalog = Catalog::of_program(text);
     let mut rejected = Rejections::default();
     for problem in &catalog.problems {
         // It is of the entry it is in or after.
         let mut entries = catalog.entries.iter().rev();
-        let of = entries.find(|entry| entry.start <= problem.at);
+        let of = entries.find(|entry| entry.span.start <= problem.span.start);
         let key = of.map_or("", |entry| &entry.name);
         rejected.add(key, problem.message.clone());
     }
@@ -137,110 +134,48 @@ pub fn load_raw(data: &Data, tables: &Tables, text: &str, locale: &str) -> Vec<S
     out
 }
 
-/// Checks a phrase's entry, and answers its text.
-fn phrase(entry: &Entry, table: &PhraseTable, language: &Language) -> Checked<String> {
-    if let Some((key, _)) = entry.fields.first() {
-        return Err(format!(
-            "`{key}` is not a key of a phrase's entry; an entry holds `source` and `text`"
-        ));
-    }
-    let name = &table.signature.name;
-    let Some(text) = &entry.text else {
-        return Err(format!("`{name}` has no `text`"));
-    };
-    let current = table.texts.get(&table.source).map_or("", String::as_str);
-    source(entry, name, current, &table.source)?;
-    message(text, &table.signature, language)
+/// Refuses an entry for the first thing wrong with it.
+fn right(problems: Vec<Problem>) -> Result<(), String> {
+    let first = problems.into_iter().next();
+    first.map_or(Ok(()), |problem| Err(problem.message))
 }
 
-/// Checks a noun's entry, and answers its gender and forms.
-fn noun(entry: &Entry, table: &NounTable, language: &Language) -> Checked<NounForms> {
-    let name = declared(&table.name);
-    if entry.text.is_some() {
-        return Err(format!(
-            "`{name}` is a noun, whose entry gives a form per case and no `text`"
-        ));
-    }
-    let of_source = table.nouns.get(&table.source);
-    let current = of_source.and_then(|noun| noun.forms.get(NOMINATIVE));
-    source(entry, name, current.map_or("", |text| text), &table.source)?;
-    let mut fields = entry.fields.iter();
-    let gender = fields.find(|(key, _)| key == GENDER);
-    let gender = gender.map(|(_, gender)| gender.as_str());
-    let of = &language.name;
-    match gender {
-        None if !language.genders().is_empty() => {
-            return Err(format!("`{name}` has no `gender`"));
-        }
-        Some(_) if language.genders().is_empty() => {
-            return Err(format!(
-                "{of} nouns have no grammatical gender, so `{name}` takes no `gender`"
-            ));
-        }
-        Some(gender) if !language.has_gender(gender) => {
-            return Err(format!("`{gender}` is not a gender in {of}"));
-        }
-        _ => {}
-    }
-    let signature = Signature::of_noun(name);
-    let mut forms = BTreeMap::new();
-    for (case, text) in entry.fields.iter().filter(|(key, _)| key != GENDER) {
-        if !language.has_case(case) {
-            return Err(format!(
-                "`{case}` is not a case in {of}, nor a key of a noun's entry"
-            ));
-        }
-        forms.insert(case.clone(), message(text, &signature, language)?);
-    }
-    if !forms.contains_key(NOMINATIVE) {
-        return Err(format!("`{name}` has no `nominative` form"));
-    }
-    Ok(NounForms {
-        gender: gender.unwrap_or_default().to_string(),
-        forms,
-    })
-}
-
-/// Checks a text, and answers it as it is kept.
-fn message(text: &str, signature: &Signature, language: &Language) -> Checked<String> {
-    let message = Message::read(text)?;
-    check(&message, signature, language)?;
+/// A text as it is kept.
+fn kept(text: &str) -> Result<String, String> {
+    let message = Message::read(text).map_err(|problem| problem.message)?;
     Ok(message.to_string())
 }
 
-/// Checks that an entry records the declaration's current text, which is in
-/// `locale`, as its source.
-fn source(entry: &Entry, name: &str, current: &str, locale: &str) -> Checked {
-    let language = language_name(locale);
-    let Some(source) = &entry.source else {
-        return Err(format!(
-            "`{name}` does not record the {language} text it was translated from"
-        ));
+/// Checks a phrase's entry, and answers its text.
+fn phrase(entry: &Entry, table: &PhraseTable, language: &Language) -> Result<String, String> {
+    let of = Origin {
+        name: &table.signature.name,
+        text: table.texts.get(&table.source).map_or("", String::as_str),
+        locale: &table.source,
     };
-    if Message::same(source, current) {
-        return Ok(());
-    }
-    // A text of one line follows the word that names it, and a longer one is
-    // under it.
-    let shown = |text: &str| match text.trim() {
-        text if text.contains('\n') => {
-            const INDENT: &str = "\n        ";
-            format!("{INDENT}{}", text.replace('\n', INDENT))
-        }
-        text => format!(" {text}"),
-    };
-    let (was, now) = (shown(source), shown(current));
-    Err(format!(
-        "`{name}` was translated from an older {language} text\n  was:{was}\n  now:{now}"
-    ))
+    right(entry::phrase(entry, &of, &table.signature, language, false))?;
+    kept(entry.text.as_ref().map_or("", |x| &x.text))
 }
 
-/// A noun of the program as a text in the catalog's locale reads it.
-struct ReadNoun<'a> {
-    name: &'a str,
-    forms: NounForms,
-    /// Whether the catalog gives it.
-    loaded: bool,
+/// Checks a noun's entry, and answers its gender and forms.
+fn noun(entry: &Entry, table: &NounTable, language: &Language) -> Result<NounForms, String> {
+    let of_source = table.nouns.get(&table.source);
+    let current = of_source.and_then(|noun| noun.forms.get(NOMINATIVE));
+    let of = Origin {
+        name: declared(&table.name),
+        text: current.map_or("", String::as_str),
+        locale: &table.source,
+    };
+    right(entry::noun(entry, &of, language, false))?;
+    let mut out = NounForms::default();
+    for (key, value) in &entry.fields {
+        if key == GENDER {
+            out.gender.clone_from(&value.text);
+        } else {
+            out.forms.insert(key.clone(), kept(&value.text)?);
+        }
+    }
+    Ok(out)
 }
 
 /// Holds the accepted entries to the rest of the program: a noun has every
@@ -264,31 +199,46 @@ fn agree(
             let loaded = accepted.nouns.get(name);
             let mut nearest = chain.iter().take_while(|tag| **tag != table.source);
             let forms = loaded.or_else(|| nearest.find_map(|tag| table.nouns.get(tag)))?;
-            Some(ReadNoun {
+            let read = ReadNoun {
                 name,
-                forms: forms.clone(),
-                loaded: loaded.is_some(),
-            })
+                gender: &forms.gender,
+                forms: forms.forms.keys().map(String::as_str).collect(),
+            };
+            Some((read, loaded.is_some()))
         });
-        let nouns: Vec<ReadNoun> = nouns.collect();
-        let mut disagreeing = Vec::new();
+        let (nouns, given): (Vec<ReadNoun>, Vec<bool>) = nouns.unzip();
+        let mut out = Vec::new();
         for (name, table) in &tables.phrases {
             let loaded = accepted.phrases.get(name);
             let text = loaded.or_else(|| table.texts.get(&accepted.locale));
             let Some(Ok(message)) = text.map(|text| Message::read(text)) else {
                 continue;
             };
+            // The text's own entry when the catalog gives it. What is wrong
+            // between two of the program's own texts names no entry.
             let phrase = loaded.map(|_| name.as_str());
-            disagreeing.extend(disagreements(
-                &message,
-                phrase,
-                &table.signature,
-                language,
-                &nouns,
-            ));
+            for found in agreement(&message, &table.signature, language, &nouns) {
+                match found {
+                    Disagreement::Form(noun, problem) => {
+                        let noun = Some(nouns[noun].name).filter(|_| given[noun]);
+                        let entry = noun.or(phrase);
+                        out.extend(entry.map(|x| (x.to_string(), problem.message)));
+                    }
+                    Disagreement::Arm(gender, problem) => {
+                        let of_gender = nouns.iter().zip(&given);
+                        let of_gender = of_gender.filter(|x| *x.1 && x.0.gender == gender);
+                        let entries: Vec<&str> = match phrase {
+                            Some(phrase) => vec![phrase],
+                            None => of_gender.map(|x| x.0.name).collect(),
+                        };
+                        let why = |x: &str| (x.to_string(), problem.message.clone());
+                        out.extend(entries.into_iter().map(why));
+                    }
+                }
+            }
         }
         let before = rejected.all.len();
-        for (entry, why) in disagreeing {
+        for (entry, why) in out {
             let phrase = accepted.phrases.remove(&entry).is_some();
             if phrase || accepted.nouns.remove(&entry).is_some() {
                 rejected.add(&entry, why);
@@ -298,67 +248,4 @@ fn agree(
             return;
         }
     }
-}
-
-/// Where a phrase's text and the nouns disagree: the loaded entry to take out,
-/// and why. `phrase` is the text's own entry when the catalog gives it. What
-/// is wrong between two of the program's own texts names no entry.
-fn disagreements(
-    message: &Message,
-    phrase: Option<&str>,
-    signature: &Signature,
-    language: &Language,
-    nouns: &[ReadNoun],
-) -> Vec<(String, String)> {
-    let mut out = Vec::new();
-    let text = &signature.name;
-    let functions = message.expressions().filter_map(|e| e.function.as_ref());
-    let uses = functions.filter(|function| function.name == "nomi:noun");
-    let cases = uses.map(|function| function.literal("case").unwrap_or(NOMINATIVE));
-    let cases: Vec<&str> = cases.filter(|case| language.has_case(case)).collect();
-    for noun in nouns {
-        let Some(entry) = Some(noun.name).filter(|_| noun.loaded).or(phrase) else {
-            continue;
-        };
-        for case in &cases {
-            if !noun.forms.forms.contains_key(*case) {
-                let name = declared(noun.name);
-                let why = format!("`{name}` has no `{case}` form, which `{text}` asks for");
-                out.push((entry.to_string(), why));
-            }
-        }
-    }
-    let Ok(mut checker) = Checker::of(message, signature, language) else {
-        return out;
-    };
-    for (i, selector) in message.selectors.iter().enumerate() {
-        if !checker
-            .variable(selector)
-            .is_ok_and(|binding| binding.selects_gender())
-        {
-            continue;
-        }
-        for gender in language.genders() {
-            let has =
-                |key: Option<&Option<String>>| key.is_some_and(|k| k.as_ref() == Some(gender));
-            if message.variants.iter().any(|v| has(v.keys.get(i))) {
-                continue;
-            }
-            let of_gender = || nouns.iter().filter(|noun| noun.forms.gender == *gender);
-            let Some(first) = of_gender().next() else {
-                continue;
-            };
-            let why = format!(
-                "`{text}` has no `{gender}` arm; the noun `{}` is {gender} in {}",
-                first.name, language.name
-            );
-            let loaded = of_gender().filter(|noun| noun.loaded);
-            let entries: Vec<&str> = match phrase {
-                Some(phrase) => vec![phrase],
-                None => loaded.map(|noun| noun.name).collect(),
-            };
-            out.extend(entries.into_iter().map(|e| (e.to_string(), why.clone())));
-        }
-    }
-    out
 }

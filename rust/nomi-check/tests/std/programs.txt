@@ -3,17 +3,11 @@ embedded/tests__11-interfaces-and-impls__multiple_instantiations_test.nomi_1 + m
 go/cmd__nomi__repl_vm_test.go_137 - main.nomi:6:1: binding 'x' is never read
 go/cmd__nomi__repl_vm_test.go_155 - main.nomi:6:1: binding 'inc' is never read
 go/internal__analysis__app_fields_recursion_test.go_93 - main.nomi:23:1: this test has no boot, but code it runs reads `App.n` (main.nomi:20)
+go/internal__analysis__attached_generic_variant_test.go_76 + main.nomi:5:18: list element type mismatch: expected Int, got String
 go/internal__analysis__bracket_literals_test.go_165 - main.nomi:3:12: unknown type "Some"
 go/internal__analysis__bracket_literals_test.go_165 + main.nomi:3:12: enum pattern requires an enum type, got Vector<Int>
-go/internal__analysis__builder_test.go_481 - main.nomi:1:11: orphan impl: `Debug` (declared in package "std") for `Int` (declared in package "std") cannot be implemented in package "." (function `inspect`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
-go/internal__analysis__builder_test.go_497 - main.nomi:1:11: orphan impl: `Debug` (declared in package "std") for `Int` (declared in package "std") cannot be implemented in package "." (function `inspect`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 go/internal__analysis__checker_boundary_return_test.go_174 - main.nomi:5:13: return type mismatch: boundary returns Int, got String
 go/internal__analysis__checker_boundary_return_test.go_174 + main.nomi:6:20: return type mismatch: boundary returns Int, got String
-go/internal__analysis__checker_stdlib_test.go_968 + main.nomi:3:21: argument 1: Range<String> does not implement Iter
-go/internal__analysis__checker_test.go_2450 + main.nomi:3:12: Pair wraps (Int, String), so Pair(...) takes a (Int, String); got Int
-go/internal__analysis__checker_test.go_2472 + main.nomi:3:12: Pair wraps (Int, String), so Pair(...) takes a (Int, String); got (Int, Int)
-go/internal__analysis__checker_test.go_348 - main.nomi:2:11: orphan impl: `Debug` (declared in package "std") for `True` (declared in package "std") cannot be implemented in package "." (function `inspect`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
-go/internal__analysis__checker_test.go_348 - main.nomi:3:11: orphan impl: `Debug` (declared in package "std") for `False` (declared in package "std") cannot be implemented in package "." (function `inspect`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 go/internal__analysis__checker_test.go_348 + main.nomi:6:10: `True` is a type, not a value
 go/internal__analysis__checker_test.go_348 + main.nomi:6:18: `True` is a type, not a value
 go/internal__analysis__checker_test.go_348 + main.nomi:7:15: `True` is a type, not a value
@@ -22,41 +16,46 @@ go/internal__analysis__checker_test.go_450 - main.nomi:2:14: type mismatch: expe
 go/internal__analysis__checker_test.go_450 + main.nomi:2:14: type mismatch: expected Int, got (_) -> Unit
 go/internal__analysis__checker_try_boundary_test.go_299 - main.nomi:10:9: `try` on an Option cannot propagate out of a lambda whose result is Result<Int, ?1>: the lambda must produce an Option
 go/internal__analysis__checker_try_boundary_test.go_299 + main.nomi:10:9: `try` on an Option cannot propagate out of a lambda whose result is Result<Int, _>: the lambda must produce an Option
-go/internal__analysis__checker_typed_literal_test.go_102 order
 go/internal__analysis__conjunction_test.go_85 order
-go/internal__analysis__default_type_args_endless_test.go_55 - boxes.nomi:3:16: `Box`'s default for `T` names `Other`, whose default names `Box` again, which would never end; write the argument where `Other` is used
-go/internal__analysis__default_type_args_endless_test.go_55 + other.nomi:3:18: `Other`'s default for `U` names `Box`, whose default names `Other` again, which would never end; write the argument where `Box` is used
-go/internal__analysis__deferred_bodies_test.go_24 order
-go/internal__analysis__derive_hashable_test.go_52 - shape.nomi:5:8: `K` has its own `Equatable`, so it cannot derive `Hashable`
-go/internal__analysis__derive_hashable_test.go_52 + shape.nomi:5:1: `K` has its own `Equatable`, so it cannot derive `Hashable`
-go/internal__analysis__derive_universal_debug_test.go_102 - main.nomi:1:15: orphan impl: `Debug` (declared in package "std") for `True` (declared in package "std") cannot be implemented in package "." (function `inspect`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
-go/internal__analysis__derive_universal_debug_test.go_134 - main.nomi:2:15: orphan impl: `Debug` (declared in package "std") for `True` (declared in package "std") cannot be implemented in package "." (function `inspect`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
+go/internal__analysis__derive_identity_test.go_108 + main.nomi:9:8: `User.to_json` is already `ToJson`'s `to_json` for `User`, and Nomi does not overload, so a call `User.to_json(...)` would name both; give this function another name
 go/internal__analysis__diagnostic_shape_test.go_191 - main.nomi:5:13: case branch type mismatch: expected (?) -> Unit, got (Int) -> Int
 go/internal__analysis__diagnostic_shape_test.go_191 - main.nomi:3:5: argument 1: expected (Int) -> Int, got (?) -> Unit
-go/internal__analysis__directory_imports_parity_test.go_50 order
 go/internal__analysis__discard_value_test.go_43 - main.nomi:2:5: return type mismatch: expected (Int) -> Map<String, Int>, got Map<String, _>
-go/internal__analysis__discard_value_test.go_78 + main.nomi:2:18: `_` is a discard name, not a value
 go/internal__analysis__expected_type_seed_test.go_265 + main.nomi:2:28: argument 1: expected Int, got String
 go/internal__analysis__expected_type_seed_test.go_292 - main.nomi:2:34: argument 1: expected (Int) -> Int, got (Int) -> String
 go/internal__analysis__expected_type_seed_test.go_292 + main.nomi:2:34: argument 1: expected (Int) -> Int, got (_) -> String
 go/internal__analysis__field_default_test.go_360 - main.nomi:2:20: field 'items' of Box: expected List<T>, got List<Int>
 go/internal__analysis__field_default_test.go_360 + main.nomi:2:21: list element type mismatch: expected T, got Int
-go/internal__analysis__generic_distinct_test.go_27 + main.nomi:4:10: Tagged wraps (String, String), so Tagged(...) takes a (String, String); got (String, Int)
+go/internal__analysis__file_paths_test.go_105 + main.nomi:21:8: unknown type "db::schema.Post"
+go/internal__analysis__file_paths_test.go_105 + main.nomi:27:8: unknown type "admin::users.UserDetail"
+go/internal__analysis__file_paths_test.go_148 order
+go/internal__analysis__file_paths_test.go_424 - main.nomi:2:10: imported module 'jobs' is unused — remove the import
 go/internal__analysis__generic_func_ref_test.go_117 - main.nomi:5:24: type mismatch: expected (Int) -> String, got (Int) -> Int
 go/internal__analysis__generic_func_ref_test.go_117 + main.nomi:5:24: type mismatch: expected (Int) -> String, got (_) -> _
 go/internal__analysis__generic_func_ref_test.go_79 - main.nomi:8:7: cannot infer type parameter T of generic function 'make' used as a value: nothing here gives it a function type; annotate one (`f: (Int) -> Int = make`) or pass it where a function type is expected
 go/internal__analysis__generic_func_ref_test.go_79 + main.nomi:8:3: return type mismatch: expected Unit, got List<_>
 go/internal__analysis__impl_block_test.go_478 - main.nomi:5:12: `self` is a type only in an interface's signatures
+go/internal__analysis__impl_coherence_identity_test.go_104 - main.nomi:17:1: duplicate impl: `From<E>` is implemented for `Failure` twice in this module; a type implements an interface once at each set of type arguments
+go/internal__analysis__impl_coherence_identity_test.go_104 + main.nomi:17:1: duplicate impl: `From` is implemented for `Failure` twice in this module; a type implements an interface once at each set of type arguments
+go/internal__analysis__impl_coherence_identity_test.go_104 + main.nomi:24:9: `From.from` for `Failure` has impls at `_` and `_`; the argument's type does not choose one: annotate it
+go/internal__analysis__impl_coherence_identity_test.go_166 - main.nomi:23:1: duplicate impl: `From<E>` is implemented for `Failure` twice in this module; a type implements an interface once at each set of type arguments
+go/internal__analysis__impl_coherence_identity_test.go_166 + main.nomi:23:1: duplicate impl: `From` is implemented for `Failure` twice in this module; a type implements an interface once at each set of type arguments
+go/internal__analysis__impl_coherence_identity_test.go_24 - main.nomi:17:1: duplicate impl: `From<E>` is implemented for `Failure` twice in this module; a type implements an interface once at each set of type arguments
+go/internal__analysis__impl_coherence_identity_test.go_24 + main.nomi:17:1: duplicate impl: `From` is implemented for `Failure` twice in this module; a type implements an interface once at each set of type arguments
+go/internal__analysis__impl_coherence_identity_test.go_24 + main.nomi:24:9: `From.from` for `Failure` has impls at `_` and `_`; the argument's type does not choose one: annotate it
+go/internal__analysis__impl_coherence_identity_test.go_24 + main.nomi:25:9: `From.from` for `Failure` has impls at `_` and `_`; the argument's type does not choose one: annotate it
+go/internal__analysis__impl_coherence_identity_test.go_51 - main.nomi:17:1: duplicate impl: `From<E>` is implemented for `Failure` twice in this module; a type implements an interface once at each set of type arguments
+go/internal__analysis__impl_coherence_identity_test.go_51 + main.nomi:17:1: duplicate impl: `From` is implemented for `Failure` twice in this module; a type implements an interface once at each set of type arguments
+go/internal__analysis__impl_coherence_identity_test.go_51 + main.nomi:24:9: `From.from` for `Failure` has impls at `_` and `_`; the argument's type does not choose one: annotate it
 go/internal__analysis__impl_receiver_instance_test.go_31 - main.nomi:19:14: argument 1: expected Opt, got Option<Int>
 go/internal__analysis__impl_receiver_instance_test.go_31 + main.nomi:19:19: argument 1: expected String, got Int
+go/internal__analysis__impl_selection_test.go_659 - main.nomi:18:1: duplicate impl: `From<E>` is implemented for `Failure` twice in this module; a type implements an interface once at each set of type arguments
+go/internal__analysis__impl_selection_test.go_659 + main.nomi:18:1: duplicate impl: `From` is implemented for `Failure` twice in this module; a type implements an interface once at each set of type arguments
+go/internal__analysis__impl_selection_test.go_659 + main.nomi:25:9: `From.from` for `Failure` has impls at `_` and `_`; the argument's type does not choose one: annotate it
 go/internal__analysis__import_suggest_test.go_90 - main.nomi:3:3: return type mismatch: expected Unit, got Map<Int, _>
 go/internal__analysis__incremental_test.go_667 - main.nomi:3:9: `Contains.contains?` for `String` has impls at `T` and `String`; the argument's type does not choose one: annotate it
 go/internal__analysis__incremental_test.go_667 + main.nomi:3:9: `Contains.contains?` for `String` has impls at `String` and `_`; the argument's type does not choose one: annotate it
 go/internal__analysis__incremental_test.go_676 - main.nomi:2:1: overlapping impls: `Add<Rhs, Decimal>` for `Decimal` is generic in its type arguments, so it covers `Add<Decimal, Decimal>`, which `Decimal` also implements
-go/internal__analysis__inherent_identity_e2e_test.go_134 - shapes.nomi:4:10: duplicate type-owned function: `Date.new` is defined 2 times — a type may define each function at most once
-go/internal__analysis__inherent_identity_e2e_test.go_134 + main.nomi:4:10: duplicate type-owned function: `Date.new` is defined 2 times — a type may define each function at most once
-go/internal__analysis__instantiation_cycle_test.go_305 order
-go/internal__analysis__instantiation_cycle_test.go_342 order
 go/internal__analysis__interface_fuzz_test.go_553 + solve.nomi:8:13: argument 1: expected Box<String>, got Box<Int>
 go/internal__analysis__is_test.go_59 - main.nomi:2:21: 'or' operands must be Bool, got Option<?1>
 go/internal__analysis__is_test.go_59 + main.nomi:2:21: 'or' operands must be Bool, got Option<_>
@@ -77,56 +76,57 @@ go/internal__analysis__named_arg_function_value_test.go_82 + main.nomi:3:18: no 
 go/internal__analysis__named_arg_function_value_test.go_82 + main.nomi:3:27: no parameter named 'host'
 go/internal__analysis__nonlitctor_test.go_323 - main.nomi:11:5: return type mismatch: expected Box<Int>, got Box<String>
 go/internal__analysis__nonlitctor_test.go_323 + main.nomi:11:9: field 'v' of Box: expected Int, got String
-go/internal__analysis__number_literal_test.go_88 - main.nomi:3:5: `256` does not fit in a Byte (0 to 255)
-go/internal__analysis__number_literal_test.go_89 - main.nomi:3:5: `-2` does not fit in a Byte (0 to 255)
 go/internal__analysis__occurs_typevar_test.go_11 - main.nomi:2:24: argument 1: expected (S) -> S, got (Int, (Int, Int), ?) -> (PositiveInt, Int)
 go/internal__analysis__occurs_typevar_test.go_11 + main.nomi:2:55: destructuring parameter needs a type annotation
 go/internal__analysis__occurs_typevar_test.go_11 + main.nomi:2:0: refutable pattern in parameter; bind the parameter and use a `case` in the body
 go/internal__analysis__occurs_typevar_test.go_11 + main.nomi:2:24: argument 1: expected (S) -> S, got (Int, _) -> (PositiveInt, Int)
 go/internal__analysis__optionfrom_test.go_76 - main.nomi:2:8: impl function 'option_from': return type Unit does not match interface 'OptionFrom' return type Option<self>
-go/internal__analysis__owner_type_params_test.go_20 + main.nomi:17:7: type parameter 'T' has no interface bound, so 'T.to_string' has nothing to dispatch through; add a `where T: SomeInterface` bound whose interface declares 'to_string'
-go/internal__analysis__program_order_test.go_28 - report.nomi:7:41: argument 1: String does not implement Iter
-go/internal__analysis__program_order_test.go_28 - shapes.nomi:16:43: argument 1: String does not implement Iter
-go/internal__analysis__program_order_test.go_28 + report.nomi:7:28: argument 1: String does not implement Iter
-go/internal__analysis__program_order_test.go_28 + shapes.nomi:16:35: argument 1: String does not implement Iter
+go/internal__analysis__orphan_type_args_test.go_296 - main.nomi:3:1: overlapping impls: `Add<Rhs, Out>` for `Decimal` is generic in its type arguments, so it covers `Add<Decimal, Decimal>`, which `Decimal` also implements
+go/internal__analysis__program_order_test.go_28 order
 go/internal__analysis__qualified_interface_test.go_179 - main.nomi:22:19: argument 1: expected calendar.DateParts, got Q
 go/internal__analysis__qualified_interface_test.go_179 + main.nomi:22:19: argument 1: expected DateParts, got Q
-go/internal__analysis__stored_facts_test.go_363 - main.nomi:6:9: `changes.Changes` is a type, not a value
-go/internal__analysis__stored_facts_test.go_363 + main.nomi:6:17: `Changes` is a type, not a value
-go/internal__analysis__stored_facts_test.go_407 order
 go/internal__analysis__subtype_base_forms_test.go_200 - main.nomi:2:5: map pattern with type prefix Kvs requires a map-distinct scrutinee, got %!s(<nil>)
 go/internal__analysis__subtype_generic_test.go_128 + main.nomi:2:6: a list spread with no elements is its base value; write `xs`
 go/internal__analysis__subtype_named_lit_test.go_162 + main.nomi:2:13: list element type mismatch: expected Int, got String
 go/internal__analysis__synth_diag_position_test.go_168 - main.nomi:11:6: impl function 'to_string': return type Unit does not match interface 'Display' return type String
-go/internal__analysis__task_lifetime_positions_test.go_35 order
+go/internal__analysis__synth_diag_position_test.go_215 - main.nomi:3:6: impl block: 'Equatable' is not an interface
 go/internal__analysis__type_arg_count_test.go_116 - main.nomi:2:9: unknown type "Two"
 go/internal__analysis__type_name_value_test.go_251 + main.nomi:4:3: binding 'xs' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`xs: T = …`) or a type argument (`f<T>(…)`)
-go/internal__analysis__typealias_test.go_27 - main.nomi:6:1: `P` is a type, and `impl P` takes an interface: write these functions in the body of `P`'s declaration, before its `end`
-go/internal__analysis__typealias_test.go_27 + main.nomi:6:1: orphan impl: `impl P` in file "<project entry>" names `P`, which another file declares — `impl Name` gives an interface its own functions in the file that declares it, and a type's functions are written in its declaration
-go/internal__analysis__unsolved_render_test.go_16 - main.nomi:10:21: field 'name' of Contact: expected String, got Option<_>
-go/internal__analysis__unsolved_render_test.go_16 + main.nomi:10:25: field 'name' of Contact: expected String, got Option<_>
+go/internal__analysis__typealias_across_files_test.go_43 order
 go/internal__analysis__variant_field_access_test.go_31 - main.nomi:2:12: (T) -> Option<T> has no field 'foo'
 go/internal__analysis__variant_field_access_test.go_31 + main.nomi:2:7: cannot infer type parameter T of generic constructor 'Some' used as a value: nothing here gives it a function type; annotate the binding its results flow into (`xs: List<Option<Int>> = Iter.map(ns, Some) |> Iter.to_list()`) or the function (`f: (Int) -> Option<Int> = Some`)
-go/internal__frontend__interface_position_test.go_157 + main.nomi:24:25: argument 2: expected Display, got Measure<Bare>
-go/internal__irbuild__fieldaccess_test.go_38 - main.nomi:8:5: 'W' has no field 'r'
-go/internal__irbuild__structlitchecked_test.go_66 + main.nomi:3:5: {a: Int} has no field 'b'
-go/internal__irbuild__typealias_test.go_21 order
-go/internal__irbuild__typealias_test.go_22 order
-go/internal__irbuild__typecycle_test.go_20 order
+go/internal__irbuild__defaulttypeargs_test.go_149 - main.nomi:38:19: .Empty cannot be resolved here: nothing at this position determines its enum
+go/internal__irbuild__defaulttypeargs_test.go_149 + main.nomi:38:19: .Empty requires a determinable enum type at this position; annotate the binding or qualify the variant
+go/internal__irbuild__defaulttypeargs_test.go_152 - main.nomi:42:19: .Empty cannot be resolved here: nothing at this position determines its enum
+go/internal__irbuild__defaulttypeargs_test.go_152 + main.nomi:42:19: .Empty requires a determinable enum type at this position; annotate the binding or qualify the variant
+go/internal__irbuild__defaulttypeargs_test.go_21 - main.nomi:35:29: `Handle` expects 1 type argument, got 0
+go/internal__irbuild__defaulttypeargs_test.go_21 - main.nomi:39:18: `Handle` expects 1 type argument, got 0
+go/internal__irbuild__defaulttypeargs_test.go_21 - main.nomi:44:30: `Box` expects 1 type argument, got 0
+go/internal__irbuild__defaulttypeargs_test.go_21 - main.nomi:48:30: `Slot` expects 1 type argument, got 0
+go/internal__irbuild__defaulttypeargs_test.go_21 - main.nomi:52:29: `Tag` expects 1 type argument, got 0
+go/internal__irbuild__defaulttypeargs_test.go_21 - main.nomi:56:38: `Pair` expects 2 type arguments, got 1
+go/internal__irbuild__defaulttypeargs_test.go_21 - main.nomi:49:5: .Full requires a determinable enum type at this position; annotate the binding or qualify the variant
+go/internal__irbuild__ifacedefault_test.go_179 + main.nomi:32:16: the type arguments T and U of `Iter.map` are not determined: annotate the value passed in, or give the call its type arguments, as in `Iter.map<T, U>(…)`
+go/internal__irbuild__siblinginstanceargs_test.go_47 + main.nomi:13:5: the type argument T of `Iter.map` is not determined: annotate the value passed in, or give the call its type arguments, as in `Iter.map<T, U>(…)`
+go/internal__irbuild__stdifaceshadow_test.go_312 + main.nomi:12:8: duplicate type-owned function: `User.show` is defined 2 times — a type may define each function at most once
+go/internal__irbuild__stdifaceshadow_test.go_499 + main.nomi:11:8: duplicate type-owned function: `User.show` is defined 2 times — a type may define each function at most once
 go/internal__lsp__positional_struct_lit_test.go_10 - main.nomi:1:10: parameter 'p' is never read
 go/internal__lsp__positional_struct_lit_test.go_10 - main.nomi:2:13: undefined variable 'p'
 go/internal__lsp__positional_struct_lit_test.go_10 - main.nomi:2:22: undefined variable 'p'
-go/internal__lsp__typing_test.go_951 order
+go/internal__lsp__same_position_lookup_test.go_62 + main.nomi:11:6: duplicate type-owned function: `User.show` is defined 2 times — a type may define each function at most once
 go/vmhost__default_self_use_test.go_174 + main.nomi:3:18: type parameter self cannot use `+` without an Add bound
 go/vmhost__display_test.go_592 - main.nomi:2:26: Unit does not implement Add<Unit, Unit> (required by `where N: Add<N, N>`)
 go/vmhost__display_test.go_592 - main.nomi:2:26: Unit does not implement Summable (required by `where N: Summable`)
 go/vmhost__display_test.go_592 + main.nomi:2:38: the type argument T of `Iter.sum_by` is not determined: annotate the value passed in, or give the call its type arguments, as in `Iter.sum_by<T, N>(…)`
 go/vmhost__embeds_distinct_test.go_43 - main.nomi:42:64: cannot infer type parameter self of generic function 'Debug.inspect' used as a value: nothing here gives it a function type; annotate one (`f: (Int) -> Int = Debug.inspect`) or pass it where a function type is expected
 go/vmhost__embeds_distinct_test.go_43 + main.nomi:42:59: the type argument T of `Iter.map` is not determined: annotate the value passed in, or give the call its type arguments, as in `Iter.map<T, U>(…)`
-go/vmhost__export_test.go_182 - main.nomi:3:11: exported function `guess` is already exported by other.nomi: a host calls exported functions by name, so each name is exported once
-go/vmhost__export_test.go_182 + other.nomi:5:11: exported function `guess` is already exported by main.nomi: a host calls exported functions by name, so each name is exported once
-go/vmhost__internal_std_test.go_52 - main.nomi:4:18: type 'Currency' has no member 'iso'
+go/vmhost__iter_callback_identity_test.go_107 + main.nomi:5:52: argument 1: expected NonEmptyList<T>, got List<Int>
+go/vmhost__iter_callback_identity_test.go_83 + main.nomi:5:37: cannot infer type for parameter x
+go/vmhost__iter_callback_identity_test.go_83 + main.nomi:5:56: 'break' can only be used inside an iter-callback (e.g. a lambda passed to Iter.map/Iter.filter/Iter.loop/etc.)
+go/vmhost__iter_callback_identity_test.go_95 + main.nomi:5:37: cannot infer type for parameter d
 go/vmhost__open_literal_test.go_46 - main.nomi:20:24: type mismatch: expected Some1<String>, got List<String>
 go/vmhost__programstd_test.go_82 - main.nomi:4:58: tag 'Sql' is not in scope — a typed literal `Sql"..."` requires `Sql` to be a type with an `impl Literal for Sql` block
+go/vmhost__qualifier_identity_test.go_119 + main.nomi:9:32: a bare `..` has no value to update here
+go/vmhost__qualifier_identity_test.go_146 + main.nomi:8:35: a bare `..` has no value to update here
 go/vmhost__subtype_checks_test.go_591 - main.nomi:9:9: unknown type "Named"
 go/vmhost__subtype_checks_test.go_624 - main.nomi:1:9: unknown type "Named"

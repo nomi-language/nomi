@@ -156,7 +156,7 @@ impl<'a> Checker<'_, 'a> {
                     holds,
                     value,
                 };
-                self.problem(node, Problem::Unproven(what));
+                self.problem(starts_at(node), Problem::Unproven(what));
             }
             return;
         }

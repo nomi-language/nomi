@@ -9,17 +9,19 @@ use crate::diagnostic::{Diagnostic, Problem};
 use crate::elaborate::{self, Display, Place, Step, Tagged};
 use crate::infer::Mode;
 use crate::known::Item;
+use crate::lack::Lack;
 use crate::misfit::Misfit;
 use crate::misshapen::{Headed, Misshapen};
 use crate::names::Name;
 use crate::print::spelled;
 use crate::program::{DeclKind, Means, Shape};
 use crate::rational::Rational;
+use crate::source::Extent;
 use crate::types::TypeKind;
 
 use super::names::Found;
 use super::ranges::Leaves;
-use super::syntax::{holds_number, holds_unnamed, is_arithmetic, is_number, Unnamed};
+use super::syntax::{holds_number, holds_unnamed, is_arithmetic, is_number, starts_at, Unnamed};
 use super::{Checker, Old, Ty};
 
 /// What is said of a part of a literal, and of what is spread in it, that is
@@ -167,7 +169,7 @@ impl<'a> Checker<'_, 'a> {
             let zero = value == Rational::from(0);
             if signed && zero {
                 self.problem(node.head.pos, Problem::SignedByte);
-            } else if signed || value > Rational::from(255) {
+            } else if signed || value < Rational::from(0) || value > Rational::from(255) {
                 let written = self.written(node);
                 self.problem(node.head.pos, Problem::ByteRange { written });
             }
@@ -401,14 +403,14 @@ impl<'a> Checker<'_, 'a> {
             let given = self.type_at(&spread.head).map(|x| self.base(x));
             let kind = self.sequence_of(ty);
             if let (true, Some(kind)) = (given == Some(ty), kind) {
-                self.spread_alone(spread.pos, &spread.head, lone_spread(kind));
+                self.spread_alone(spread, &spread.head, lone_spread(kind));
             }
         }
         ty
     }
 
     /// Reports the one spread of a literal that changes nothing in it.
-    pub(super) fn spread_alone(&mut self, pos: Pos, head: &Node, what: &'static str) {
+    pub(super) fn spread_alone(&mut self, at: impl Into<Extent>, head: &Node, what: &'static str) {
         let what = match head.kind {
             NodeKind::CurrentValue(_) => Misshapen::ChangesNothing,
             _ => Misshapen::SpreadAlone {
@@ -416,7 +418,7 @@ impl<'a> Checker<'_, 'a> {
                 base: self.ident(head),
             },
         };
-        self.misshapen(pos, what);
+        self.misshapen(at, what);
     }
 
     /// Reports a list or a map with the type's name in front.
@@ -593,7 +595,10 @@ impl<'a> Checker<'_, 'a> {
             let ty = self.next_item(node, joined);
             // Its first `.Variant` says it for all of them.
             let bare = |x: &Diagnostic| matches!(x.problem, Problem::VariantWithoutEnum { .. });
-            let found_now = self.program().diagnostics.split_off(before);
+            let mut found_now = self.program().diagnostics.split_off(before);
+            if joined.is_none() && found.is_empty() && !unresolved {
+                self.first_says(node, &mut found_now);
+            }
             let now = found_now.iter().any(bare);
             let kept = found_now.into_iter().filter(|x| !unresolved || !bare(x));
             self.program().diagnostics.extend(kept);
@@ -690,7 +695,7 @@ impl<'a> Checker<'_, 'a> {
                 return None;
             };
             if !self.attempt(Mode::Assign, item, given) {
-                self.mismatch(part_misfits(kind).1, spread.pos, item, given);
+                self.mismatch(part_misfits(kind).1, spread, item, given);
             }
         }
         Some(item)
@@ -715,7 +720,7 @@ impl<'a> Checker<'_, 'a> {
         let ty = self.resolved(ty);
         let into = kind_name(kind);
         let bare = matches!(spread.head.kind, NodeKind::CurrentValue(_));
-        self.problem(spread.pos, Problem::NotSpreadable { into, ty, bare });
+        self.problem(spread, Problem::NotSpreadable { into, ty, bare });
     }
 
     /// `[..base, item]` where nothing says what the element is: what is
@@ -746,7 +751,7 @@ impl<'a> Checker<'_, 'a> {
                 Some(have) => match self.subtype_join(have, given) {
                     Some(joined) => Some(joined),
                     None => {
-                        self.mismatch(part_misfits(kind).1, spread.pos, have, given);
+                        self.mismatch(part_misfits(kind).1, spread, have, given);
                         Some(have)
                     }
                 },
@@ -919,12 +924,11 @@ impl<'a> Checker<'_, 'a> {
                     self.not_spreadable(spread, Item::Map, ty);
                 }
                 let unknown = self.program().types.unknown();
-                let old = self.body.old.replace(Old::of(unknown, false));
                 for entry in &x.entries {
-                    self.expr(&entry.key);
-                    self.expr(&entry.value);
+                    let old = || Old::of(unknown, false, &entry.value);
+                    self.updating(old(), |c| c.expr(&entry.key));
+                    self.updating(old(), |c| c.expr(&entry.value));
                 }
-                self.body.old = old;
                 return None;
             };
             let base = ty.map(|ty| self.base(ty));
@@ -949,14 +953,14 @@ impl<'a> Checker<'_, 'a> {
                         key.zip(value)
                     };
                     if joined.is_none() {
-                        self.mismatch("map spread type mismatch", spread.pos, v, value);
+                        self.mismatch("map spread type mismatch", spread, v, value);
                     }
                     joined.or(Some((k, v)))
                 }
             };
         }
         if let ([], [spread]) = (&x.entries[..], &x.spreads[..]) {
-            self.spread_alone(spread.pos, &spread.head, NO_ENTRIES);
+            self.spread_alone(spread, &spread.head, NO_ENTRIES);
         }
         let (mut key, mut value) = have?;
         let mut keys = vec![(None, self.resolved(key))];
@@ -966,15 +970,15 @@ impl<'a> Checker<'_, 'a> {
                 Some((key, _)) => self.entry_as(key, &entry.key),
                 None => self.entry(key, &entry.key, "map spread key type mismatch", &mut keys),
             };
-            let old = self.body.old.replace(Old::of(value, true));
-            value = match asked {
-                Some((_, value)) => self.entry_as(value, &entry.value),
+            self.updates_with(&entry.value);
+            let old = Old::of(value, true, &entry.value);
+            value = self.updating(old, |c| match asked {
+                Some((_, value)) => c.entry_as(value, &entry.value),
                 None => {
                     let what = "map spread value type mismatch";
-                    self.entry(value, &entry.value, what, &mut values)
+                    c.entry(value, &entry.value, what, &mut values)
                 }
-            };
-            self.body.old = old;
+            });
         }
         if keys.len() > 1 || values.len() > 1 {
             key = self.narrow_literals(key, &keys);
@@ -1054,7 +1058,24 @@ impl<'a> Checker<'_, 'a> {
         for part in parts {
             if let (StringPart::Expr(x), Some(slot)) = (part, slot) {
                 self.note(x.expr.head.id, Step::Place(Place::of(slot)));
+                self.slot_takes(&x.expr, slot, tag);
             }
+        }
+    }
+
+    /// Reports the `value` of a slot that the literals of `tag` do not take.
+    fn slot_takes(&mut self, value: &'a Node, slot: TypeId, tag: DeclId) {
+        let Some(ty) = self.type_at(value).filter(|&x| !self.is_refused(x)) else {
+            return;
+        };
+        let ty = self.resolved(ty);
+        let takes = match self.program().as_interface(slot).map(|x| x.0) {
+            Some(interface) => self.implements_itself(ty, interface),
+            None => self.unify(Mode::Same, slot, ty),
+        };
+        if !takes {
+            let tag = self.name_of(tag);
+            self.lack(starts_at(value), Lack::Slot { ty, slot, tag });
         }
     }
 
@@ -1079,7 +1100,11 @@ impl<'a> Checker<'_, 'a> {
         self.slots(&x.parts);
         let at = tag_at(node, x);
         let Some(Found::Decl(tag)) = self.find(&x.tag) else {
-            if !matches!(self.find(&x.tag), Some(Found::Module(_))) {
+            let found = self.find(&x.tag);
+            if matches!(found, Some(Found::Unresolved)) {
+                let tag = self.intern(&x.tag);
+                self.problem(at, crate::diagnostic::Problem::TagIsBinding { tag });
+            } else if !matches!(found, Some(Found::Module(_))) {
                 let tag = self.intern(&x.tag);
                 let shape = match (x.raw, x.triple) {
                     (true, _) => format!("``{}`...` ``", x.tag),

@@ -3,6 +3,7 @@
 //! A constructor is called as any function is ([`super::call`]). What is here
 //! is only its own: how its arguments may be written, and who may call it.
 
+use super::unfit::Place;
 use nomi_syntax::ast::{Node, NodeKind, StructLit, VariantKind};
 use nomi_syntax::token::Pos;
 
@@ -113,7 +114,9 @@ impl<'a> Checker<'_, 'a> {
             let refusal = match of.filter(|_| variant.is_none()) {
                 Some(of) => {
                     let (whole, got) = (self.name_of(of), args.len());
-                    let at = args.get(1).map_or(func.head.pos, |x| starts_at(x.node));
+                    let at = args
+                        .get(1)
+                        .map_or(func.head.pos.into(), |x| Extent::from(x.node));
                     return self.refuse_call(at, args, Refusal::TakesRecord { whole, got });
                 }
                 None => Refusal::NoPositionalForm { label },
@@ -180,7 +183,7 @@ impl<'a> Checker<'_, 'a> {
         ty
     }
 
-    fn over(&mut self, decl: DeclId) -> Over {
+    pub(super) fn over(&mut self, decl: DeclId) -> Over {
         let shape = self.program().type_decl(decl).map(|x| x.shape.clone());
         let (subtype, types) = match shape {
             Some(Shape::Subtype { parents, .. }) => (true, parents),
@@ -298,22 +301,25 @@ impl<'a> Checker<'_, 'a> {
             }
         }
         let given: Vec<Name> = given.iter().map(|x| x.0).collect();
-        self.missing_fields(starts_at(at), &fields, &given, &shown);
+        self.missing_fields(at, &fields, &given, &shown);
         true
     }
 
     /// Reports each field with no default that is not `given`.
     pub(super) fn missing_fields(
         &mut self,
-        at: Pos,
+        at: impl Into<Place<'a>>,
         fields: &[FieldType],
         given: &[Name],
         owner: &str,
     ) {
+        let at: Place<'a> = at.into();
+        let mut help = at.node.and_then(|x| self.only_some_fields(x, owner));
         for field in fields {
             if !given.contains(&field.name) && !field.has_default {
                 let (name, owner) = (field.name, owner.into());
-                self.problem(at, Problem::MissingField { name, owner });
+                let problem = Problem::MissingField { name, owner };
+                self.problem_helped(at.at, problem, help.take(), None);
             }
         }
     }

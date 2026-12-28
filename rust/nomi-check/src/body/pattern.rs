@@ -2,13 +2,14 @@
 
 use nomi_syntax::ast::TypeKind as Written;
 use nomi_syntax::ast::{
-    AsPattern, EnumPattern, ListPattern, Node, NodeKind, StructPattern, TypeExpr, VariantKind,
+    AsPattern, EnumPattern, ListPattern, Node, NodeKind, StructPattern, StructPatternField,
+    TypeExpr, VariantKind,
 };
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, TypeId};
 use crate::declare::annotation::Bare;
-use crate::diagnostic::{Matched, Problem};
+use crate::diagnostic::{Edit, Fix, Matched, Problem};
 use crate::elaborate::{Pattern, Step};
 use crate::known::Item;
 use crate::misfit::Misfit;
@@ -17,22 +18,35 @@ use crate::misshapen::{Misshapen, SetElement};
 use crate::names::Name;
 use crate::print::spelled;
 use crate::program::{DeclKind, LocalKind, Meaning, Means, Shape, Target, Variant};
+use crate::suggest::did_you_mean;
 use crate::types::TypeKind;
 
+use super::flow::Above;
+use super::instead::{compare_with, Compared};
 use super::literal::kind_name;
 use super::names::Found;
 use super::syntax::{names_among, names_in, pattern_text, starts_at, Bound};
 use super::{Checker, Ty};
-use crate::source::Extent;
+use crate::source::{before, Extent};
 
 /// The name after any module or type.
-pub(super) fn last_name(head: &TypeExpr) -> &str {
+pub(crate) fn last_name(head: &TypeExpr) -> &str {
     match &head.kind {
         Written::SimpleType(x) => &x.name,
         Written::GenericType(x) => &x.name,
         Written::QualifiedType(x) => last_name(&x.member),
         Written::DotVariantType(x) => &x.name,
         _ => "",
+    }
+}
+
+/// Where a field of a struct pattern ends.
+fn field_end(field: &StructPatternField) -> Pos {
+    match &field.pattern {
+        Some(pattern) => pattern.head.span.end,
+        // `name:`, whose colon follows it.
+        None if field.name_pos == field.binding_pos => field.name_pos.right(field.name.len() + 1),
+        None => field.binding_pos.right(field.binding.len()),
     }
 }
 
@@ -49,13 +63,13 @@ fn written_head(pattern: &Node) -> Option<&TypeExpr> {
 
 /// What binds the names of a pattern.
 #[derive(Clone, Copy)]
-pub(super) enum Binds {
+pub(super) enum Binds<'a> {
     /// An `if` or an arm, where it may fail to match.
-    Tests,
+    Tests(Compared<'a>),
     /// A statement, for what follows.
     Destructures,
     /// A statement with an `else`.
-    Either,
+    Either(Compared<'a>),
     /// An `is`, which has no use for a name.
     Always,
 }
@@ -178,7 +192,8 @@ impl<'a> Checker<'_, 'a> {
                     Some(Target::Decl(decl)) => self.used(pos, Means::Decl(decl), None),
                     Some(Target::Module(file)) => {
                         let env = self.body.env.clone();
-                        self.declared.note_module(&env, pos, &x.module);
+                        self.declared
+                            .note_module(&env, pos, (&x.module, last_name(head)));
                         if variant.is_none() {
                             let member = self.intern(last_name(&x.member));
                             let scope = self.program().module_scope(file);
@@ -305,6 +320,7 @@ impl<'a> Checker<'_, 'a> {
             | NodeKind::DecimalLit(_)
             | NodeKind::PercentLit(_) => {
                 if let Some(ty) = whole.filter(|&x| self.takes_number(pattern, x)) {
+                    self.number_as(pattern, ty);
                     let own = super::literal::literal_form(pattern);
                     if self.number_item(ty) != own {
                         self.record(pattern, Some(ty));
@@ -364,7 +380,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// Reports the names in `pattern`, which may fail to match, that read as
     /// a comparison with a `once`.
-    pub(super) fn shadows_once(&mut self, pattern: &'a Node) {
+    pub(super) fn shadows_once(&mut self, pattern: &'a Node, with: Compared<'a>) {
         for of in names_among(pattern, true).into_iter().filter(|x| x.alone) {
             let Some(Found::Decl(decl)) = self.find(of.name) else {
                 continue;
@@ -372,7 +388,8 @@ impl<'a> Checker<'_, 'a> {
             if self.program().decls[decl].kind == DeclKind::Once {
                 let name = self.intern(of.name);
                 let what = Mispattern::ShadowsOnce { name };
-                self.problem(of.pos, Problem::Pattern(what));
+                let help = compare_with(pattern, &of, with);
+                self.problem_helped(of.pos, Problem::Pattern(what), [help], None);
             }
         }
     }
@@ -545,7 +562,9 @@ impl<'a> Checker<'_, 'a> {
     fn no_variant(&mut self, pos: Pos, head: &'a TypeExpr, whole: TypeId) {
         if let Some((decl, _)) = self.named(whole) {
             let (name, owner) = (self.intern(last_name(head)), self.name_of(decl));
-            self.mispattern(pos, Mispattern::NoVariant { name, owner });
+            let help = self.closest_variant(decl, last_name(head));
+            let what = Problem::Pattern(Mispattern::NoVariant { name, owner });
+            self.problem_helped(pos, what, help, None);
         }
     }
 
@@ -564,15 +583,16 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::EnumPattern(_) => Item::Unit,
             _ => Item::String,
         };
-        if let (Item::Int, Some(byte)) = (item, whole.filter(|&x| self.is(Some(x), Item::Byte))) {
-            self.number_as(pattern, byte);
-            return;
-        }
         let own = self.std(item, &[]);
         if let (Some(own), Some(whole)) = (own, whole) {
             if !self.unify(crate::infer::Mode::Same, whole, own) {
                 let literal = self.written(pattern);
-                self.mismatch(Misfit::Pattern { literal }, pattern.head.pos, whole, own);
+                self.mismatch(
+                    Misfit::Pattern { literal },
+                    (pattern.head.pos, pattern),
+                    whole,
+                    own,
+                );
             }
         }
     }
@@ -626,7 +646,7 @@ impl<'a> Checker<'_, 'a> {
         }
         if ty.is_some() && self.program().diagnostics.len() == problems {
             let cover = self.cover(node, ty);
-            self.reached_by(node, &cover, ty, &Vec::new());
+            self.reached_by(node, &cover, ty, &Above::default());
         }
     }
 
@@ -1022,7 +1042,10 @@ impl<'a> Checker<'_, 'a> {
             if known && field.is_none() {
                 all_known = false;
                 let owner = owner.clone();
-                self.mispattern(node.head.pos, Mispattern::NoField { name, owner });
+                let names = fields.iter().map(|x| self.text(x.name));
+                let help = did_you_mean(&part.name, names);
+                let what = Problem::Pattern(Mispattern::NoField { name, owner });
+                self.problem_helped(node.head.pos, what, help, None);
             }
             let ty = field.map(|x| x.ty);
             match &part.pattern {
@@ -1043,7 +1066,14 @@ impl<'a> Checker<'_, 'a> {
         if all_known && !x.rest && !left.is_empty() {
             let head = head.map_or("struct".into(), spelled);
             let (head, fields) = (head.into(), left);
-            self.mispattern(node, Mispattern::LeavesOut { head, fields });
+            let what = Mispattern::LeavesOut { head, fields };
+            let (at, text) = match x.fields.last() {
+                None => (before(node.head.span.end, 1), ".."),
+                Some(last) => (field_end(last), ", .."),
+            };
+            let edit = Edit::new(at, at, text.to_string());
+            let fix = Fix::new("End the pattern with `..`".to_string(), vec![edit]);
+            self.problem_helped(node, Problem::Pattern(what), None, Some(fix));
         }
     }
 

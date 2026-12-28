@@ -9,6 +9,7 @@ use std::fmt::Write as _;
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, TypeId};
+use crate::aside::Aside;
 use crate::coherence::Incoherence;
 use crate::conformance::Nonconforming;
 use crate::coverage::Coverage;
@@ -21,7 +22,9 @@ use crate::mispattern::Mispattern;
 use crate::misshapen::Misshapen;
 use crate::names::Name;
 use crate::program::{DeclKind, Program, Shape};
+use crate::range::Family;
 use crate::refusal::Refusal;
+use crate::related::{Beside, Related};
 use crate::rules::apps::Unbooted;
 use crate::rules::decls::Misdeclared;
 use crate::rules::derives::Underivable;
@@ -51,6 +54,9 @@ use crate::unreached::Unreached;
 #[derive(Clone, Debug)]
 pub struct Diagnostic {
     pub file: FileId,
+    /// The locale whose catalog of `file` the place is in, when it is not in
+    /// the file.
+    pub catalog: Option<Box<str>>,
     pub pos: Pos,
     /// One past the last byte, or unknown when only the start is.
     pub end: Pos,
@@ -60,6 +66,8 @@ pub struct Diagnostic {
     pub help: Vec<String>,
     /// An edit that makes it right.
     pub fix: Option<Fix>,
+    /// The other places it names.
+    pub related: Vec<Related>,
 }
 
 impl Diagnostic {
@@ -75,17 +83,46 @@ impl Diagnostic {
         });
         Diagnostic {
             file,
+            catalog: None,
             pos: at.start,
             end: at.end,
             problem,
             help: Vec::new(),
             fix,
+            related: Vec::new(),
         }
     }
 
-    pub(crate) fn helped(mut self, help: Option<String>, fix: Option<Fix>) -> Diagnostic {
+    /// Says that the place is in the file's catalog for `locale`.
+    pub(crate) fn in_catalog(mut self, locale: &str) -> Diagnostic {
+        self.catalog = Some(locale.into());
+        self
+    }
+
+    pub(crate) fn helped(
+        mut self,
+        help: impl IntoIterator<Item = String>,
+        fix: Option<Fix>,
+    ) -> Diagnostic {
         self.help.extend(help);
         self.fix = fix.or(self.fix);
+        self
+    }
+
+    /// Names another place, which is `at` in `file`.
+    pub(crate) fn beside(
+        mut self,
+        file: FileId,
+        at: impl Into<Extent>,
+        what: Beside,
+    ) -> Diagnostic {
+        let Extent { start: pos, end } = at.into();
+        self.related.push(Related {
+            file,
+            pos,
+            end,
+            what,
+        });
         self
     }
 
@@ -95,6 +132,17 @@ impl Diagnostic {
         out.extend(self.help.iter().cloned());
         out
     }
+}
+
+/// How much a diagnostic matters.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Severity {
+    /// The program is refused.
+    Error,
+    /// The program likely does not do what it is meant to.
+    Warning,
+    /// There is a shorter way to write it, which an editor shows.
+    Hint,
 }
 
 /// A change of the text that a tool offers for a problem.
@@ -631,6 +679,10 @@ pub enum Problem {
         /// Whether it is a bare `..`, the value being updated.
         bare: bool,
     },
+    /// `Tag"…"`, where an import did not find `Tag`.
+    TagIsBinding {
+        tag: Name,
+    },
     /// `Tag"…"`, where nothing is called `Tag`.
     NoLiteralTag {
         tag: Name,
@@ -644,6 +696,8 @@ pub enum Problem {
         ty: TypeId,
     },
     BadExit(BadExit),
+    /// No error: something to say of a program that is right.
+    Aside(Box<Aside>),
     /// A name bound to a value whose type nothing decides.
     Undecided {
         name: Name,
@@ -659,6 +713,10 @@ pub enum Problem {
     },
     /// The same, where an empty literal is what would.
     UndecidedItems {
+        /// The function whose argument it is, and its parameters that nothing
+        /// says.
+        of: Box<str>,
+        open: Vec<Name>,
         literal: &'static str,
         /// The literal's type, with the type parameters in it.
         ty: TypeId,
@@ -669,6 +727,8 @@ pub enum Problem {
         op: &'static str,
     },
     NameCase {
+        /// Whether it is a type parameter's that a function writes.
+        of_function: bool,
         /// `parameter name`
         what: &'static str,
         name: Box<str>,
@@ -862,6 +922,62 @@ impl Operand {
     }
 }
 
+impl Operand {
+    pub(crate) fn help(
+        &self,
+        program: &Program,
+        op: &str,
+        shifts: bool,
+        want: TypeId,
+    ) -> Option<String> {
+        let verb = if shifts { "shifts by" } else { "divides by" };
+        let name = program.display(want);
+        let item = program.types.as_named(want);
+        let item = item.and_then(|x| program.known.item(x.0));
+        // A duration's bounds are no constant that a test could name.
+        let mut families = Family::ALL.into_iter().filter(|&x| x != Family::Duration);
+        let test = families.find_map(|x| {
+            let zero = x.zero();
+            let of = [
+                (x.non_zero(), "=="),
+                (x.non_negative(), "<"),
+                (x.positive(), "<="),
+            ];
+            let of = of.into_iter().find(|x| Some(x.0) == item)?;
+            Some((of.1, zero))
+        });
+        let zero = test.map_or("0", |x| x.1);
+        let test = test.map(|x| x.0);
+        let test = |x: &str| test.map(|test| format!("{x} {test} {zero}"));
+        Some(match self {
+            Operand::Literal(_) | Operand::Known(..) => return None,
+            Operand::Zero(_) => format!("`{op}` {verb} a {name}"),
+            Operand::ZeroLiteral(x) => format!(
+                "`{op}` {verb} a {name}, and {x} is zero; a divisor computed while the program \
+                 runs is checked first (`if d == {zero} then ...`) or taken as a {name}"
+            ),
+            Operand::Named(x, _) => {
+                let x = program.text(*x);
+                match test(x) {
+                    Some(test) => {
+                        format!("check it first (`if {test} then ...`) or take a {name}")
+                    }
+                    None => {
+                        format!("check it with `{name}.option_from({x})` or take a {name}")
+                    }
+                }
+            }
+            Operand::Written(..) => match test("d") {
+                Some(test) => format!(
+                    "bind it and check it first (`d = ...`, then `if {test} then ...`), or check \
+                     it with `{name}.option_from(...)`"
+                ),
+                None => format!("check it with `{name}.option_from(...)`, an `Option<{name}>`"),
+            },
+        })
+    }
+}
+
 /// Whether `decl` is a type that values are written as literals of.
 fn built_in(program: &Program, decl: DeclId) -> bool {
     let types = [
@@ -928,6 +1044,7 @@ impl Problem {
             Problem::HashOfOwnEquality { .. } => "derive-hashable-own-equatable",
             Problem::Useless(x) => x.code(),
             Problem::Unseen(x) => x.code(),
+            Problem::Aside(x) => x.code(),
             Problem::Unused(x) => x.code(),
             Problem::Astray(x) => x.code(),
             Problem::Unclosed(x) => x.code(),
@@ -956,6 +1073,13 @@ impl Problem {
             Problem::UncheckedOperand { .. } => "unchecked-operand",
             Problem::NoField { code: true, .. } => "no-field",
             _ => "",
+        }
+    }
+
+    pub fn severity(&self) -> Severity {
+        match self {
+            Problem::Aside(x) => x.severity(),
+            _ => Severity::Error,
         }
     }
 
@@ -1399,6 +1523,13 @@ impl Problem {
                 };
                 format!("{into} spread `..` requires {needs}, got {ty}")
             }
+            Problem::TagIsBinding { tag } => {
+                let tag = text(tag);
+                format!(
+                    "'{tag}' is a binding, not a typed-literal tag — a tag must be a type with \
+                     an `impl Literal for {tag}` block"
+                )
+            }
             Problem::NoLiteralTag { tag, shape } => {
                 let tag = text(tag);
                 format!(
@@ -1418,6 +1549,7 @@ impl Problem {
                 program.display(*ty)
             ),
             Problem::BadExit(x) => x.message(program),
+            Problem::Aside(x) => x.message(program),
             Problem::Undecided { name, how } => {
                 let name = text(name);
                 match how {
@@ -1451,7 +1583,9 @@ impl Problem {
                     all.join(", ")
                 )
             }
-            Problem::UndecidedItems { literal, ty, fill } => format!(
+            Problem::UndecidedItems {
+                literal, ty, fill, ..
+            } => format!(
                 "the element type of `{literal}` is not determined: annotate it, as in \
                  `xs: {} = {literal}` with {} filled in, or pass a typed value",
                 program.display(*ty),
@@ -1461,7 +1595,9 @@ impl Problem {
                 "the type this `{op}` unwraps to is not determined: annotate the value it \
                  unwraps (`v: T = …`) or give a call a type argument (`f<T>(…)`)"
             ),
-            Problem::NameCase { what, name, case } => {
+            Problem::NameCase {
+                what, name, case, ..
+            } => {
                 let case = match case {
                     Case::Snake => "must be snake_case",
                     Case::Pascal => "must be PascalCase",

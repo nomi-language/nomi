@@ -1,19 +1,13 @@
+* has no * parameter, so this call does not say which implementor of * runs
+* here is the parameter on line *, not the file views::admin
 * implements * at * and *, and the call's arguments do not choose one for this bound: annotate them
+* is a file, not a value
 * is already defined in this scope as a binding
 * needs * by *, and nothing names the type its * stands for
-Int does not implement * by * — only structs, named or anonymous, satisfy *
-Pair wraps *, got *
 binary + operands must use a left-hand type that implements *, got *
 can't tell this field's type from *: it depends on a type that comes from this default
-cannot unify * with *
-en: * is a *, which does not implement *
-en: * is not a parameter of *
-en: * is not a plural category in *
-en: this * is not closed
-no impl of * for * by parameter * of *
 overlapping impls: * for * is generic in its type arguments, so it covers * and *, which * also implements
 set spread * requires a set, got *
-slot expression of type * does not implement * by tag *
 this value is a *, and * does not require * of its implementors
+this value is an *, and * does not require * of its implementors
 vector element type mismatch: expected *, got *
-{a: * has no field *

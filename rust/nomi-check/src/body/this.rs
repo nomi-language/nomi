@@ -54,7 +54,7 @@ impl<'a> Checker<'_, 'a> {
                     .function
                     .and_then(|x| self.program().decls[x].holder);
                 let owner = holder.and_then(|x| self.program().impls[x].receiver);
-                let owner = owner.map(|x| self.name_of(x));
+                let owner = owner.or(self.body.ruled).map(|x| self.name_of(x));
                 let owner = owner.map(|x| self.text(x).into());
                 Misshapen::SelfOutsideDefault { owner }
             }

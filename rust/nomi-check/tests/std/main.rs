@@ -73,11 +73,26 @@ fn add_modules(sources: &mut Sources, dir: &Path, module: &str) {
     }
 }
 
+/// What the Go compiler knows of every locale (internal/cldrfull).
+fn locale_data() -> &'static nomi_locale::Data {
+    static DATA: LazyLock<nomi_locale::Data> = LazyLock::new(|| {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../internal/cldrfull");
+        let mut data = nomi_locale::Data::default();
+        for name in ["root.cldr", "locales.cldr"] {
+            let bundle = fs::read(dir.join(name)).expect("a bundle");
+            data.read(&bundle).expect("a bundle Go wrote");
+        }
+        data
+    });
+    &DATA
+}
+
 /// The standard library's files, parsed once for every test.
 fn std_sources() -> Sources {
     static STD: LazyLock<Sources> = LazyLock::new(|| {
         let mut sources = Sources::default();
         add_modules(&mut sources, &std_dir(), "std");
+        sources.set_locale_data(locale_data());
         sources
     });
     STD.clone()

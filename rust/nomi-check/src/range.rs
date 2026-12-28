@@ -66,6 +66,15 @@ impl Family {
         }
     }
 
+    /// Its zero as a literal.
+    pub fn zero(self) -> &'static str {
+        match self {
+            Family::Int | Family::Duration => "0",
+            Family::Float => "0.0",
+            Family::Decimal => "0d",
+        }
+    }
+
     /// Whether there is nothing between one value and the next.
     fn is_whole(self) -> bool {
         matches!(self, Family::Int | Family::Duration)

@@ -9,6 +9,7 @@ use nomi_syntax::shape::{cast, walk, Field};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, TypeId};
+use crate::diagnostic::Diagnostic;
 use crate::diagnostic::Problem;
 use crate::known::Item;
 use crate::program::{DeclKind, Meaning, Means, Program, Shape};
@@ -104,7 +105,10 @@ impl<'a> Rules<'_, 'a> {
                 (Some(_), boot) => boot.and_then(|x| x.wrong),
             };
             if let Some((pos, what)) = found {
-                self.report(pos, Problem::Misstart(what));
+                let help = (what == Misstart::BootReturns).then(|| self.boot_returns(node));
+                let found = Diagnostic::new(self.file, pos, Problem::Misstart(what));
+                let found = found.helped(help, None);
+                self.declared.program.diagnostics.push(found);
             }
         }
         if let Some((node, main)) = main {
@@ -120,6 +124,18 @@ impl<'a> Rules<'_, 'a> {
             }
         }
         self.test_only();
+    }
+
+    /// How the `boot` at `node` says what it returns.
+    fn boot_returns(&self, node: &Node) -> String {
+        let app = self.returns(node.head.id);
+        let app = app.map(|x| self.of_result(x).unwrap_or(x));
+        let app = app.filter(|&x| self.is_app(x));
+        let app = app.map_or("App".into(), |x| self.program().display(x));
+        format!(
+            "declare `-> Result<{app}, String>`, or another error type, and wrap the value boot \
+             returns in `Ok(...)`"
+        )
     }
 
     fn returns(&self, node: NodeId) -> Option<TypeId> {
