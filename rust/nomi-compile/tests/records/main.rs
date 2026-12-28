@@ -8,13 +8,13 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock};
 
 use nomi_build::input::Gap;
 use nomi_check::arena::FileId;
 use nomi_check::source::Sources;
 use nomi_compile::{compile, load, Refused};
-use nomi_project::{Manifest, Settings};
+use nomi_project::{Manifest, Origin, Package, Project, Settings};
 use nomi_syntax::token::Pos;
 
 use json::parse;
@@ -95,11 +95,11 @@ fn reason(came: &Came) -> Option<String> {
 fn made(dir: &Path, own: &[u8]) -> Result<Made, String> {
     let (sources, names, manifest) = program(dir)?;
     let mut made = compile(&sources, &names, ROOT).map_err(|why| match why {
-        Refused::Checker(lines) => format!("the checker refuses it: {}", lines.join("\n")),
+        Refused::Checker(errors) => format!("the checker refuses it: {}", errors.lines),
         Refused::Builder(Gap(why)) => why,
     })?;
     if manifest.as_ref().is_some_and(|x| x.locales.is_some()) {
-        let carried = nomi_compile::std::locales_of(manifest.as_ref());
+        let carried = nomi_compile::std::locales_of(manifest.as_deref());
         let own = nomi_image::decode(own).map_err(|e| e.to_string())?;
         if own.strings.get(own.locales.0 as usize).map(|x| &x[..]) != Some(&carried[..]) {
             return Err("the image carries other locale data than Go's".into());
@@ -111,7 +111,7 @@ fn made(dir: &Path, own: &[u8]) -> Result<Made, String> {
 
 /// The files of an exported program, what an image calls each of its own, and
 /// the manifest of its own package.
-type Exported = (Sources, BTreeMap<FileId, String>, Option<Manifest>);
+type Exported = (Sources, BTreeMap<FileId, String>, Option<Arc<Manifest>>);
 
 fn program(dir: &Path) -> Result<Exported, String> {
     let manifest = read(&dir.join("manifest.json"))?;
@@ -153,11 +153,33 @@ fn program(dir: &Path) -> Result<Exported, String> {
     for name in names.values_mut() {
         name.insert_str(0, prefix);
     }
-    let mut own = None;
-    for (package, (root, files)) in &packages {
-        let manifest = Manifest::load(root, &SETTINGS).map_err(|x| x.to_string())?;
-        load::describe(&mut sources, package, root, manifest.as_ref(), files);
-        own = own.or(manifest.filter(|_| package.is_empty()));
+    // The export says nothing of how one package's files name another, which
+    // is by its key in every record.
+    let keys = packages.keys().filter(|x| !x.is_empty());
+    let keys: BTreeMap<_, _> = keys.map(|x| (x.to_string(), x.to_string())).collect();
+    let (mut project, mut read) = (Vec::new(), Vec::new());
+    for (package, (root, files)) in packages {
+        let manifest = Manifest::load(&root, &SETTINGS).map_err(|x| x.to_string())?;
+        let mut names = keys.clone();
+        names.extend(manifest.iter().map(|x| (x.name.clone(), package.into())));
+        project.push(Package {
+            key: package.into(),
+            root,
+            manifest: manifest.map(Arc::new),
+            names,
+            origin: Origin::Own,
+            is_direct: false,
+            via: String::new(),
+        });
+        read.push(files);
     }
+    let own = project.iter().find(|x| x.key.is_empty());
+    let own = own.and_then(|x| x.manifest.clone());
+    let project = Project {
+        packages: project,
+        missing: Vec::new(),
+        workspace: None,
+    };
+    load::describe(&mut sources, project, &read);
     Ok((sources, names, own))
 }
