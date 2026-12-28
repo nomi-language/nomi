@@ -13,7 +13,7 @@
 //! where the crate has what `T` is in the call, so a type parameter in one
 //! stands for any type in the other.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -37,6 +37,28 @@ type OnlyIn = BTreeMap<String, String>;
 
 /// What each entry says, by its table and its node.
 type Lines = BTreeMap<(&'static str, String), String>;
+
+/// What the crate records of some files.
+#[derive(Default)]
+struct Recorded {
+    lines: Lines,
+    /// The entries that say what others do, which Go leaves out in places:
+    /// * the place of a value that asks for the type the value has;
+    /// * how a spread is walked, which its type says;
+    /// * the type arguments of a call that builds a value, which are its
+    ///   type's;
+    /// * the struct that a literal builds, which is its type;
+    /// * the type before the parts of a literal of a collection, `Set` in
+    ///   `Set[1]`.
+    implied: HashSet<(&'static str, String)>,
+    calls: OnlyIn,
+    /// The keys of the nodes that a file has as it is written, and where a
+    /// declaration starts, for `Sites`.
+    written: HashSet<String>,
+    starts: HashSet<String>,
+    /// The type before the parts of a pattern, which is the pattern's.
+    heads: BTreeMap<String, String>,
+}
 
 pub type Keys = HashMap<FileId, HashMap<NodeId, String>>;
 
@@ -248,7 +270,8 @@ fn expected(path: &Path) -> Lines {
         let value = row.get("value").expect("a value");
         let mut at = row.text("at");
         if *table == "Sites" {
-            at = at.rsplit_once('-').map_or(at, |x| x.0);
+            let node = at.rfind(".nomi:").unwrap_or(0);
+            at = at[node..].find('-').map_or(at, |x| &at[..node + x]);
         }
         // A string that its place reads as a literal of a type has the tag
         // that it is without.
@@ -297,6 +320,8 @@ struct Syntax {
     /// The literal that each name with an owner or a module is the head of,
     /// and the names' keys inside the literal's.
     built: HashMap<(FileId, NodeId), (NodeId, &'static str)>,
+    /// What a literal of a collection has before its parts.
+    lists: HashSet<(FileId, NodeId)>,
     /// The function that each `tap f` names.
     taps: HashMap<(FileId, NodeId), NodeId>,
 }
@@ -364,6 +389,13 @@ fn syntax(writer: &Writer<'_>) -> Syntax {
                     .or_else(|| cast::<ast::MapPattern>(shape)?.type_name.as_deref());
                 if let (Some(head), Some(named)) = (head, named) {
                     out.heads.insert((file, head.id), named.head.id);
+                }
+                let list = cast::<ast::ListLit>(shape).and_then(|x| x.type_name.as_deref());
+                if let Some(x) = list {
+                    out.lists.insert((file, x.head.id));
+                    if let ast::TypeKind::QualifiedType(x) = &x.kind {
+                        out.lists.insert((file, x.member.head.id));
+                    }
                 }
                 let built = cast::<ast::StructLit>(shape).and_then(|x| x.type_name.as_deref());
                 if let (Some(head), Some(ast::TypeKind::QualifiedType(x))) =
@@ -842,19 +874,82 @@ impl Records<'_, '_> {
         }
     }
 
-    /// The entries of some files, with the call that each argument is the only
-    /// one of.
-    fn lines(&self, files: impl IntoIterator<Item = FileId>) -> (Lines, OnlyIn) {
-        let (mut out, mut calls) = (Lines::new(), OnlyIn::new());
+    fn recorded(&self, files: impl IntoIterator<Item = FileId>) -> Recorded {
+        let mut out = Recorded::default();
         for file in files {
-            out.append(&mut self.lines_of(file));
+            out.lines.append(&mut self.lines_of(file));
             for (at, &call) in self.syntax.calls.iter().filter(|x| x.0 .0 == file) {
                 if let (Some(arg), Some(call)) = (self.key(file, at.1), self.key(file, call)) {
-                    calls.insert(arg.to_string(), call.to_string());
+                    out.calls.insert(arg.to_string(), call.to_string());
                 }
             }
+            self.written(&mut out, file);
+            self.implied(&mut out, file);
         }
-        (out, calls)
+        out
+    }
+
+    fn written(&self, out: &mut Recorded, file: FileId) {
+        let keys = self.keys.iter().find_map(|x| x.get(&file));
+        out.written
+            .extend(keys.into_iter().flat_map(|x| x.values().cloned()));
+        for (at, &(whole, path)) in self.syntax.built.iter().filter(|x| x.0 .0 == file) {
+            out.written.insert(self.inside(at.0, whole, path));
+        }
+        let name = self.writer.file_name(file);
+        for node in &self.writer.sources[file].tree {
+            if let Some(start) = self.writer.offset(file, node.head.span.start) {
+                out.starts.insert(format!("{name}:{start}"));
+            }
+        }
+        let program = self.writer.program;
+        let patterns = program.elaboration.patterns.iter();
+        for (at, x) in patterns.filter(|x| x.0 .0 == file) {
+            let head = self.syntax.heads.get(at).and_then(|&x| self.key(file, x));
+            let Some(head) = head else { continue };
+            let ty = match (x.variant, x.subtype) {
+                (Some(variant), _) => program.text(program.decls[variant].name).to_string(),
+                (None, Some((subtype, _))) => self.ty(subtype),
+                (None, None) => self.ty(x.ty),
+            };
+            out.heads.insert(head.to_string(), ty);
+        }
+    }
+
+    fn implied(&self, out: &mut Recorded, file: FileId) {
+        let program = self.writer.program;
+        let of = &program.elaboration;
+        let key = |at: &(FileId, NodeId)| self.key(at.0, at.1).map(str::to_string);
+        for (at, x) in of.places.iter().filter(|x| x.0 .0 == file) {
+            if program.values.get(at) == Some(&x.ty) {
+                out.implied.extend(key(at).map(|x| ("ExpectedTypes", x)));
+            }
+        }
+        for (at, _) in of.spreads.iter().filter(|x| x.0 .0 == file) {
+            out.implied.extend(key(at).map(|x| ("IterViews", x)));
+        }
+        for (at, x) in of.targets.iter().filter(|x| x.0 .0 == file) {
+            if program.values.get(at) == Some(x) {
+                out.implied.extend(key(at).map(|x| ("TargetStructs", x)));
+            }
+        }
+        for &at in self.syntax.lists.iter().filter(|x| x.0 == file) {
+            out.implied.extend(key(&at).map(|x| ("TypeExprTypes", x)));
+        }
+        for (at, x) in of.calls.iter().filter(|x| x.0 .0 == file) {
+            let builds = x.decl.is_none_or(|x| {
+                let of = program.decls[x].kind;
+                matches!(
+                    of,
+                    DeclKind::Struct | DeclKind::Distinct | DeclKind::Variant
+                )
+            });
+            let site = self.syntax.sites.get(at).filter(|_| builds);
+            if let Some(start) = site.and_then(|x| self.writer.offset(file, *x)) {
+                let at = format!("{}:{start}", self.writer.file_name(file));
+                out.implied.insert(("Sites", at));
+            }
+        }
     }
 
     fn lines_of(&self, file: FileId) -> Lines {
@@ -964,6 +1059,8 @@ pub struct Compared {
     /// For each table, how many entries agree, how many Go has, and how many
     /// the crate alone has.
     agree: BTreeMap<&'static str, (usize, usize, usize)>,
+    /// For each table, how many of Go's are about trees that it writes itself.
+    made: BTreeMap<&'static str, usize>,
     differ: BTreeMap<String, usize>,
     kinds: BTreeMap<String, usize>,
     shown: Vec<String>,
@@ -1029,16 +1126,22 @@ fn says_more(line: &str) -> bool {
 }
 
 impl Compared {
-    fn add(&mut self, want: &mut Lines, (have, calls): &(Lines, OnlyIn)) {
-        on_the_call(want, have, calls);
+    fn add(&mut self, want: &mut Lines, of: &Recorded) {
+        let have = &of.lines;
+        on_the_call(want, have, &of.calls);
         // Go has no type for a head that builds a value, `Set` in `Set[1]`.
         let no_type = |key: &(&str, String), line: &str| key.0 == "TypeExprTypes" && line == "null";
-        let compared = |x: &(&(&str, String), &String)| !no_type(x.0, x.1) && !is_made(&x.0 .1);
-        for (key, want) in want.iter().filter(compared) {
+        for (key, want) in want.iter().filter(|x| !no_type(x.0, x.1)) {
+            if !have.contains_key(key) && of.is_made(key) {
+                *self.made.entry(key.0).or_default() += 1;
+                continue;
+            }
             let counts = self.agree.entry(key.0).or_default();
             counts.1 += 1;
             let have = have.get(key);
+            let head = of.heads.get(&key.1);
             let agrees = match key.0 {
+                "TypeExprTypes" if have.is_none() => head.is_some_and(|x| is_named(want, x)),
                 "Sites" => have.is_some_and(|x| same_site(want, x)),
                 "ExpectedTypes" | "Calls" => have.is_some_and(|x| agrees(want, x)),
                 "Coercions" | "Conversions" => have.is_some_and(|x| is_held(want, x)),
@@ -1053,7 +1156,7 @@ impl Compared {
             self.differs(key, how, format!("  Go   {want}\n  Rust {have}"));
         }
         for (key, have) in have.iter().filter(|x| !want.contains_key(x.0)) {
-            if key.0 == "Sites" && !says_more(have) {
+            if key.0 == "Sites" && !says_more(have) || of.implied.contains(key) {
                 continue;
             }
             self.agree.entry(key.0).or_default().2 += 1;
@@ -1080,6 +1183,9 @@ impl Compared {
             let counts = self.agree.entry(table).or_default();
             *counts = (counts.0 + agree, counts.1 + total, counts.2 + more);
         }
+        for (table, n) in other.made {
+            *self.made.entry(table).or_default() += n;
+        }
         for (kind, n) in other.kinds {
             *self.kinds.entry(kind).or_default() += n;
         }
@@ -1092,7 +1198,11 @@ impl Compared {
 
     pub fn report(&self) {
         for (table, (agree, total, more)) in &self.agree {
-            println!("{table}: {agree} of {total} agree, {more} of the crate's own");
+            let made = self.made.get(table).unwrap_or(&0);
+            println!(
+                "{table}: {agree} of {total} agree, {more} of the crate's own, {made} of trees Go \
+                 writes"
+            );
         }
         if let Some(path) = std::env::var_os("NOMI_CHECK_SHOW_ELABORATION") {
             fs::write(path, self.shown.join("\n")).expect("the differences are written");
@@ -1100,14 +1210,25 @@ impl Compared {
     }
 }
 
-/// Whether an entry is about a tree that Go writes itself: the functions of a
-/// `derive` and the others the checker makes, what a `phrase`, a `noun` and an
-/// `embed` give, and an `Html` literal's calls. The crate writes none, and
-/// records what each is made from (`nomi_check::made`).
-fn is_made(at: &str) -> bool {
-    let node = at.split_once(".nomi:").map_or(at, |x| x.1);
-    let made = ["~", ".expansion", ":FuncDef/", ":OnceBinding/"];
-    made.iter().any(|x| node.contains(x))
+impl Recorded {
+    /// Whether an entry is about a tree that Go writes itself: the functions
+    /// of a `derive` and the others the checker makes, what a `phrase`, a
+    /// `noun` and an `embed` give, and an `Html` literal's calls. It is of a
+    /// node that no file has. The crate writes none of them, and records what
+    /// each is made from (`nomi_check::made`).
+    fn is_made(&self, (table, at): &(&str, String)) -> bool {
+        match *table {
+            "Sites" => self.starts.contains(at) || at.contains('~'),
+            _ => !self.written.contains(at) && !at.contains(".SubtypeRuleChecks"),
+        }
+    }
+}
+
+/// Whether `ty` is the type `name`, of any type arguments.
+fn is_named(ty: &str, name: &str) -> bool {
+    let whole = |x: &str| x.split('<').next().unwrap_or_default().to_string();
+    let (ty, name) = (whole(ty), whole(name));
+    ty == name || ty.rsplit("::").next() == Some(&*name)
 }
 
 /// The form of the node an entry is about: `Call`, or `name` for the place of
@@ -1140,7 +1261,10 @@ pub fn compared(
         writer: &writer,
     };
     let mut out = Compared::default();
-    out.add(&mut expected(rows), &records.lines(files.keys().copied()));
+    out.add(
+        &mut expected(rows),
+        &records.recorded(files.keys().copied()),
+    );
     out
 }
 
@@ -1166,7 +1290,7 @@ fn std_elaboration_agrees_with_go() {
     for file in sources.ids() {
         let dir = sources[file].module.replace('/', "__");
         let mut want = expected(&cases.join("std").join(dir).join("elaboration.jsonl"));
-        found.add(&mut want, &records.lines([file]));
+        found.add(&mut want, &records.recorded([file]));
     }
     found.report();
     let now: Vec<String> = found
