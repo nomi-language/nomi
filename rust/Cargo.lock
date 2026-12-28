@@ -483,6 +483,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "nomi-build"
+version = "0.0.0"
+dependencies = [
+ "nomi-image",
+]
+
+[[package]]
 name = "nomi-check"
 version = "0.0.0"
 dependencies = [

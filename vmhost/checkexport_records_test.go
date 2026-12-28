@@ -26,6 +26,7 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/format"
 )
 
 // exFile is one source file the rows name.
@@ -1122,6 +1123,207 @@ func (k *exKeys) tree(f *exFile) []string {
 	return out
 }
 
+// texts is how `nomi fmt` writes each node whose text the builder puts in a
+// function: the operand of a `dbg`, a `try`, a `must`, the stages of a pipe,
+// what an assertion shows of its subject, a binding's value (which an
+// assertion on the name shows), a table of subtests and a typed literal. What a
+// `must` shows of its operand is a row of its own, under `must`, and so are
+// the text around a literal an assertion's report leaves out, under `before`
+// and `after`, and the table a phrase's literal is lowered to, under `phrase`.
+func (k *exKeys) texts(f *exFile) []string {
+	var out []string
+	type field struct {
+		n    ast.Node
+		name string
+	}
+	done := map[field]bool{}
+	put := func(n ast.Node, name string, text func() string) {
+		if ast.IsNilNode(n) || done[field{n, name}] {
+			return
+		}
+		done[field{n, name}] = true
+		key, ok := k.node(n)
+		if !ok {
+			return
+		}
+		r := k.row(f, "texts")
+		r.Reset()
+		r.put0("at", key)
+		r.put(name, text())
+		r.WriteByte('}')
+		out = append(out, r.String())
+	}
+	write := func(n ast.Node) { put(n, "text", func() string { return format.RenderNode(n) }) }
+	// The report of an assertion leaves out a `"""` literal in it, and shows
+	// the text before and after.
+	around := func(root, lit ast.Node, hole func(*ast.Ident) ast.Node) {
+		triple := false
+		switch t := lit.(type) {
+		case *ast.StringLit:
+			triple = t.Triple
+		case *ast.StringInterp:
+			triple = t.Triple
+		}
+		key, ok := k.node(lit)
+		if !triple || !ok || done[field{lit, "around"}] {
+			return
+		}
+		done[field{lit, "around"}] = true
+		const mark = "\x00left out\x00"
+		before, after, _ := strings.Cut(format.RenderNode(hole(&ast.Ident{Name: mark})), mark)
+		r := k.row(f, "texts")
+		r.Reset()
+		r.put0("at", key)
+		r.put("before", before)
+		r.put("after", after)
+		r.WriteByte('}')
+		out = append(out, r.String())
+	}
+	arounds := func(root ast.Node) {
+		switch r := root.(type) {
+		case *ast.Binary:
+			around(r, r.Left, func(hole *ast.Ident) ast.Node { c := *r; c.Left = hole; return &c })
+			around(r, r.Right, func(hole *ast.Ident) ast.Node { c := *r; c.Right = hole; return &c })
+		case *ast.Call:
+			for i, a := range r.Args {
+				named, _ := a.(*ast.NamedArg)
+				lit := a
+				if named != nil {
+					lit = named.Value
+				}
+				around(r, lit, func(hole *ast.Ident) ast.Node {
+					c := *r
+					c.Args = append([]ast.Node(nil), r.Args...)
+					c.Args[i] = hole
+					if named != nil {
+						arg := *named
+						arg.Value = hole
+						c.Args[i] = &arg
+					}
+					return &c
+				})
+			}
+		}
+	}
+	// What a test's blocks end in is shown when it is a failure.
+	ends := func(body ast.Node) {
+		if ast.IsNilNode(body) {
+			return
+		}
+		ast.Inspect(body, func(n ast.Node) bool {
+			switch n := n.(type) {
+			case *ast.Block:
+				if len(n.Stmts) > 0 {
+					if last, ok := n.Stmts[len(n.Stmts)-1].(*ast.ExprStmt); ok {
+						write(last.Expr)
+					}
+				}
+			case *ast.Return:
+				write(n.Value)
+			}
+			return true
+		})
+	}
+	// An assertion shows the values of its subject's operands.
+	var shown func(n ast.Node)
+	shown = func(n ast.Node) {
+		write(n)
+		if b, ok := n.(*ast.Binary); ok {
+			shown(b.Left)
+			shown(b.Right)
+			return
+		}
+		for _, o := range ast.EvaluatedOperands(n) {
+			shown(o)
+		}
+	}
+	visit := func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.FuncDef:
+			ast.Inspect(n, func(in ast.Node) bool {
+				if lit, ok := in.(*ast.StringLit); ok {
+					if table, ok := analysis.PhraseTableText(f.fa, n, lit); ok {
+						put(lit, "phrase", func() string { return table })
+					}
+				}
+				return true
+			})
+		case *ast.Dbg:
+			write(n.Expr)
+		case *ast.TryOp:
+			write(n)
+		case *ast.Unwrap:
+			put(n, "must", func() string { return analysis.UnwrapSource(n.Expr) })
+		case *ast.TaggedString:
+			write(n)
+		case *ast.Binding:
+			if !analysis.IsSynthesizedLine(n.Line) {
+				write(n.Value)
+			}
+		case *ast.PatternDestructure:
+			write(n)
+		case *ast.Subtests:
+			write(n.Rows)
+			write(n.Name)
+		case *ast.TestDecl:
+			write(n.Boot)
+			write(n.Setup)
+			ends(n.Setup)
+			ends(n.Body)
+		case *ast.Assertion:
+			shown(n.Expr)
+			arounds(n.Expr)
+		case *ast.Call:
+			// `testing.check`
+			if fa, ok := n.Func.(*ast.FieldAccess); ok && fa.Field != nil && fa.Field.Name == "check" && len(n.Args) == 1 {
+				shown(n.Args[0])
+				arounds(n.Args[0])
+			}
+		case *ast.Binary:
+			if n.Op == "|>" {
+				write(n.Left)
+				right := n.Right
+				for {
+					grouped, ok := right.(*ast.GroupedExpr)
+					if !ok {
+						break
+					}
+					right = grouped.Expr
+				}
+				write(right)
+				switch right := right.(type) {
+				case *ast.TryOp:
+					write(n)
+				case *ast.Unwrap:
+					put(right, "must", func() string {
+						plain := *n
+						plain.Right = right.Expr
+						return analysis.UnwrapSource(&plain)
+					})
+				}
+			}
+		}
+		return true
+	}
+	for _, n := range f.nodes {
+		ast.Inspect(n, visit)
+		for _, t := range ast.AttachedTestsOf(n) {
+			ends(t.Body)
+		}
+		if block, ok := n.(*ast.ImplBlock); ok {
+			for _, item := range block.Items {
+				for _, t := range ast.AttachedTestsOf(item) {
+					ends(t.Body)
+				}
+			}
+		}
+	}
+	for _, n := range f.extras {
+		ast.Inspect(n, visit)
+	}
+	return out
+}
+
 // exNoTree are the fields the tree leaves out: comments and doc text, and
 // what a declaration's keyword or derive kept for the checker alone.
 var exNoTree = map[string]bool{
@@ -1139,6 +1341,9 @@ func (r *exRow) treeNode(n ast.Node) {
 	}
 	r.put0("node", n.NodeType())
 	r.put("at", key)
+	if span, ok := writtenSpan(r.f, n); ok && !strings.HasPrefix(key, r.f.name+":"+span+":") {
+		r.put("text", span)
+	}
 	r.k.schema.noteNode(reflect.TypeOf(n).Elem())
 	v := reflect.ValueOf(n).Elem()
 	// placed says the key gives n's Line and Col, or no text holds them.
