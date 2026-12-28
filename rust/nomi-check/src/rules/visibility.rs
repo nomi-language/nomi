@@ -13,9 +13,10 @@ use nomi_syntax::shape::{cast, walk, Field};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, TypeId};
-use crate::diagnostic::Problem;
+use crate::diagnostic::{Diagnostic, Edit, Fix, Problem};
 use crate::names::Name;
 use crate::program::{DeclKind, Meaning, Means, Program, Shape};
+use crate::source::Extent;
 use crate::source::Sources;
 use crate::types::{each_part, TypeKind};
 
@@ -59,7 +60,7 @@ pub(crate) fn word(level: Visibility) -> &'static str {
 }
 
 /// More for a level that more files see.
-fn rank(level: Visibility) -> u8 {
+pub(super) fn rank(level: Visibility) -> u8 {
     match level {
         Visibility::Private => 0,
         Visibility::Internal => 1,
@@ -329,7 +330,26 @@ impl<'a> Rules<'_, 'a> {
             owner_level: owner.visibility,
             declared: format!("{opaque}{kind}").into(),
         };
-        self.report(of.pos, Problem::Unseen(Box::new(unseen)));
+        let pos = of.pos;
+        let private = owner.visibility == Visibility::Private;
+        let start = item.head.span.start;
+        let fix = (start.line == pos.line).then(|| {
+            let name = program.text(of.name);
+            let (title, text) = match private {
+                true => (
+                    format!("Write `private {keyword} {name}`"),
+                    format!("private {keyword} "),
+                ),
+                false => ("Drop `pub`".to_string(), format!("{keyword} ")),
+            };
+            Fix::new(title, vec![Edit::new(start, pos, text)])
+        });
+        let at = Extent::of_name(pos, program.text(of.name));
+        let found = Diagnostic::new(self.file, at, Problem::Unseen(Box::new(unseen)));
+        self.declared
+            .program
+            .diagnostics
+            .push(found.helped(None, fix));
     }
 
     fn params(&mut self, decl: DeclId, params: &'a [Param], shown: Shown<'_>) {
@@ -440,7 +460,7 @@ impl<'a> Rules<'_, 'a> {
 }
 
 /// The name of the file, or of its package.
-fn home_of(sources: &Sources, file: FileId, private: bool) -> Box<str> {
+pub(crate) fn home_of(sources: &Sources, file: FileId, private: bool) -> Box<str> {
     let of = &sources[file];
     match private {
         true => of.module.rsplit('/').next().unwrap_or_default().into(),

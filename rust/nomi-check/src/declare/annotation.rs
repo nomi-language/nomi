@@ -4,6 +4,7 @@ use nomi_syntax::ast::{TypeExpr, TypeKind as Written};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, ParamId, ScopeId, TypeId};
+use crate::body::pattern::last_name;
 use crate::diagnostic::{Case, Diagnostic, Problem};
 use crate::elaborate::Step;
 use crate::known::Item;
@@ -151,7 +152,7 @@ impl Declaring<'_> {
                         self.used(env.file, ty.head.pos, Means::Decl(decl));
                     }
                 } else {
-                    self.note_module(env, ty.head.pos, &x.module);
+                    self.note_module(env, ty.head.pos, (&x.module, last_name(ty)));
                 }
                 self.resolve_named(env, &head, bare)
             }
@@ -188,6 +189,7 @@ impl Declaring<'_> {
                             what: "anon struct field name",
                             name: field.kind.name.clone(),
                             case: Case::Snake,
+                            of_function: false,
                         };
                         self.report(env.file, at, 0, problem);
                         return None;
@@ -265,7 +267,12 @@ impl Declaring<'_> {
         }
         let Some(decl) = self.type_named(env, head.module, &head.name) else {
             let name = head.whole();
-            let width = if head.module.is_some() { 0 } else { name.len() };
+            // Go ends a type in a file at its first name, unless it has
+            // arguments.
+            let width = match name.contains('.') && head.args.is_none() {
+                true => 0,
+                false => name.len(),
+            };
             let help = match head.module {
                 None => self.program.type_help(env.scope, &head.name),
                 Some(_) => None,
@@ -304,11 +311,11 @@ impl Declaring<'_> {
 
     /// Notes the module before a `.` in an annotation, which each name of its
     /// path stands for.
-    pub(crate) fn note_module(&mut self, env: &Env, pos: Pos, path: &str) {
+    pub(crate) fn note_module(&mut self, env: &Env, pos: Pos, (path, member): (&str, &str)) {
         let name = self.program.names.intern(path);
         let found = self.program.lookup(env.scope, name).map(|x| x.target);
         let Some(Target::Module(file)) = found else {
-            self.unreached(env, pos, path);
+            self.unreached(env, pos, (path, member));
             return;
         };
         let mut at = pos;
@@ -319,9 +326,10 @@ impl Declaring<'_> {
     }
 
     /// Reports the `path` written at `pos`, which names no file, once.
-    pub(crate) fn unreached(&mut self, env: &Env, pos: Pos, path: &str) {
+    pub(crate) fn unreached(&mut self, env: &Env, pos: Pos, (path, member): (&str, &str)) {
         let seen = (env.file, env.scope);
-        let Some(what) = self.program.unreached(self.sources, seen, path) else {
+        let of = self.program.unreached(self.sources, seen, (path, member));
+        let Some((what, help)) = of else {
             return;
         };
         let mut told = self.program.diagnostics.iter();
@@ -332,10 +340,9 @@ impl Declaring<'_> {
         }
         let end = pos.right(path.len());
         let fix = what.fix(pos, end);
-        self.report_to(env.file, pos, end, Problem::Unreached(what));
-        if let Some(last) = self.program.diagnostics.last_mut() {
-            last.fix = fix;
-        }
+        let at = Extent { start: pos, end };
+        let found = Diagnostic::new(env.file, at, Problem::Unreached(what));
+        self.program.diagnostics.push(found.helped(help, fix));
     }
 
     fn partial(&mut self, file: FileId, head: &Head<'_>, args: &[TypeId]) -> Option<TypeId> {

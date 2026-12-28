@@ -66,7 +66,9 @@ impl<'a> Checker<'_, 'a> {
         let pos = node.head.pos;
         let Some((from, args)) = self.held(ty) else {
             let ty = self.resolved(ty);
-            self.problem(pos, Problem::NothingToUnwrap { what: "try", ty });
+            let help = self.already(node, ty);
+            let problem = Problem::NothingToUnwrap { what: "try", ty };
+            self.problem_helped(pos, problem, help, None);
             return None;
         };
         let value = args.first().copied()?;

@@ -25,16 +25,18 @@ use nomi_syntax::ast::{EnumPattern, ListPattern, Node, NodeId, NodeKind, StructP
 
 use crate::arena::{DeclId, TypeId};
 use crate::coverage::Coverage;
-use crate::diagnostic::Problem;
+use crate::diagnostic::{Diagnostic, Problem};
 use crate::known::Item;
 use crate::names::Name;
 use crate::program::Shape;
 use crate::range::Family;
 use crate::types::TypeKind;
 
+use super::flow::Above;
 use super::pattern::Binds;
 use super::ranges::literal_range;
 use super::{Checker, Ty};
+use crate::related::Beside;
 use crate::source::Extent;
 
 /// A pattern as the matrix reads it, over a value of a known type.
@@ -801,15 +803,24 @@ impl<'a> Checker<'_, 'a> {
         pattern: &'a Node,
         cover: &Cover<'a>,
         ty: Ty,
-        above: &Covers<'a>,
+        above: &Above<'a>,
     ) -> bool {
         let each = cover.has_or().then(HashMap::new);
         let mut reached = Some(Reached(each));
-        let rows = above.iter().map(|x| vec![Cow::Borrowed(x)]).collect();
+        let rows = above.covers.iter();
+        let rows = rows.map(|x| vec![Cow::Borrowed(x)]).collect();
         let asked = vec![Cow::Borrowed(cover)];
         if self.escapes(&[ty], rows, asked, &mut reached).is_none() {
             let dead = Problem::Coverage(Coverage::DeadArm);
-            self.problem(pattern, dead);
+            let mut found = Diagnostic::new(self.file(), pattern, dead);
+            let alone = above.covers.iter().position(|x| {
+                let (rows, asked) = (vec![vec![Cow::Borrowed(x)]], vec![Cow::Borrowed(cover)]);
+                self.escapes(&[ty], rows, asked, &mut None).is_none()
+            });
+            if let Some(&first) = alone.and_then(|x| above.patterns.get(x)) {
+                found = found.beside(self.file(), first, Beside::MatchesAll);
+            }
+            self.program().diagnostics.push(found);
             return false;
         }
         let each = reached.and_then(|x| x.0).unwrap_or_default();
@@ -819,12 +830,12 @@ impl<'a> Checker<'_, 'a> {
 
     /// Checks `pattern` against a value of `ty`, and says whether it matches
     /// every one. None when that has no answer to act on.
-    pub(super) fn verdict(&mut self, pattern: &'a Node, ty: Ty, binds: Binds) -> Option<bool> {
+    pub(super) fn verdict(&mut self, pattern: &'a Node, ty: Ty, binds: Binds<'a>) -> Option<bool> {
         let before = self.program().diagnostics.len();
-        if matches!(binds, Binds::Tests | Binds::Either) {
-            self.shadows_once(pattern);
+        if let Binds::Tests(with) | Binds::Either(with) = binds {
+            self.shadows_once(pattern, with);
         }
-        let destructures = matches!(binds, Binds::Destructures | Binds::Either);
+        let destructures = matches!(binds, Binds::Destructures | Binds::Either(_));
         self.binding_pattern(pattern, ty, destructures);
         let judged = self.is_judged(before, ty);
         judged.then(|| self.always(pattern, ty))

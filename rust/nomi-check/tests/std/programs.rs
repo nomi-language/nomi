@@ -1,5 +1,8 @@
 //! Holds what the checker reports over every program of the export.
 //!
+//! A program that both sides accept has its warnings and hints compared in
+//! the same way, as errors of the kind that their code names.
+//!
 //! A kind of error is one rule of Go's: its code, or its text with the
 //! names, the types and the numbers left out. `unported.txt` lists the kinds
 //! the crate never reports, and those are left out of the comparison. For
@@ -9,8 +12,8 @@
 //! are Go's in another order.
 //!
 //! `details.txt` counts what differs in the errors that agree: where one
-//! ends, its code, its arguments, its hints, the fix it offers and the other
-//! places it names, by the kind of error.
+//! ends, its code, its arguments, its hints, the fix it offers, the other
+//! places it names and what `nomi check` prints of it, by the kind of error.
 //!
 //! `program_elaboration.txt` counts the records that differ from Go's in the
 //! programs both sides accept: by population, by table, by whether Go has it
@@ -22,7 +25,7 @@
 //!
 //! The lists are held exactly. `NOMI_CHECK_WRITE=1` writes them again, and
 //! `NOMI_CHECK_SHOW_PROGRAMS=<file>` writes every difference there, those of
-//! the unported kinds too. `NOMI_CHECK_SHOW_DETAILS=<file>` writes both sides
+//! the unported kinds and both orders of a program in another too. `NOMI_CHECK_SHOW_DETAILS=<file>` writes both sides
 //! of every detail that differs.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -34,8 +37,9 @@ use std::thread;
 use std::time::Instant;
 
 use nomi_check::arena::FileId;
-use nomi_check::diagnostic::Diagnostic;
+use nomi_check::diagnostic::{Diagnostic, Severity};
 use nomi_check::program::Program;
+use nomi_check::render::rendered;
 use nomi_check::source::{Locale, Locales, Package, Sources};
 
 use crate::elaboration::{all_keys, compared, Compared, Keys};
@@ -143,11 +147,14 @@ fn details_of(row: &Json) -> Details {
     let end = |x: &Json| format!("{}:{}", x.text("end_line"), x.text("end_col"));
     out.insert("end", end(row));
     out.insert("code", row.text("code").to_string());
+    out.insert("severity", row.text("severity").to_string());
     out.insert("args", texts("args"));
+    out.insert("shown", row.text("shown").to_string());
     out.insert("hints", texts("hints"));
     let related = row.items("related").iter().map(|x| {
         let (line, col) = (x.text("line"), x.text("col"));
-        format!("{}:{line}:{col} {}", x.text("file"), x.text("message"))
+        let place = format!("{}:{line}:{col}-{}", x.text("file"), end(x));
+        format!("{place} {}", x.text("message"))
     });
     out.insert("related", related.collect::<Vec<_>>().join("\n"));
     if let Some(fix) = row.get("fix") {
@@ -166,11 +173,34 @@ fn details_of(row: &Json) -> Details {
 }
 
 /// What the crate says beside the message.
-fn details_in(program: &Program, x: &Diagnostic) -> Details {
+fn details_in(
+    sources: &Sources,
+    program: &Program,
+    files: &BTreeMap<FileId, String>,
+    x: &Diagnostic,
+) -> Details {
     let mut out = Details::new();
+    let related = x.related.iter().map(|x| {
+        let (start, end) = (x.pos, x.end);
+        let file = files.get(&x.file).map_or("std", String::as_str);
+        let place = format!(
+            "{file}:{}:{}-{}:{}",
+            start.line, start.col, end.line, end.col
+        );
+        format!("{place} {}", x.what.message(program))
+    });
+    out.insert("related", related.collect::<Vec<_>>().join("\n"));
     out.insert("end", format!("{}:{}", x.end.line, x.end.col));
     out.insert("code", x.problem.code().to_string());
+    let severity = match x.problem.severity() {
+        Severity::Error => "error",
+        Severity::Warning => "warning",
+        Severity::Hint => "hint",
+    };
+    out.insert("severity", severity.to_string());
     out.insert("args", x.problem.args(program).join("\n"));
+    let path = |x| files.get(&x).cloned().unwrap_or_else(|| "std".into());
+    out.insert("shown", rendered(sources, program, x, &path));
     out.insert("hints", x.hints(program).join("\n"));
     if let Some(fix) = &x.fix {
         let mut text = fix.title.clone();
@@ -204,18 +234,23 @@ fn package(manifest: &str, dir: &Path) -> Package {
         let found = lines.find(|x| x.0.trim() == key);
         found.map_or("", |x| x.1.trim())
     };
+    let source = match value("source_locale").trim_matches('"') {
+        "" => "en",
+        tag => tag,
+    };
+    let data = crate::locale_data();
     let tags = |key: &str, partial: bool| -> Vec<Locale> {
         let tags = value(key).split('"').skip(1).step_by(2);
-        let tags = tags.filter(|x| *x != "en");
+        let tags = tags.filter(|x| *x != source);
         tags.map(|tag| Locale {
             tag: tag.into(),
             partial,
-            above: tag
-                .split_once('-')
-                .map(|x| x.0.into())
+            above: nomi_locale::locale_fallbacks(data, tag)
                 .into_iter()
+                .filter(|x| x != tag)
+                .map(String::into)
                 .collect(),
-            gendered: !matches!(tag, "tr" | "fi" | "hu" | "ja"),
+            gendered: !nomi_locale::grammar(data, tag).genders.is_empty(),
         })
         .collect()
     };
@@ -224,6 +259,8 @@ fn package(manifest: &str, dir: &Path) -> Package {
     Package {
         name: value("name").trim_matches('"').into(),
         locales: Locales {
+            source: source.into(),
+            language: nomi_phrase::language_name(source).into(),
             listed,
             ..Locales::default()
         },
@@ -328,15 +365,22 @@ fn check((std, std_keys): (&Sources, &Keys), dir: &Path) -> Checked {
             catalogs(&mut sources, &files, &package.locales, dir);
         }
         sources.describe(name, package);
+        if roots.get("").is_some_and(|x| dir.starts_with(x)) {
+            sources.hold(name);
+        }
     }
     let mut want = Vec::new();
     // Records are exported for a program with no error of any kind.
     let mut accepted = true;
+    // Warnings are exported for a program that runs.
+    let mut runs = true;
     for row in read("diagnostics.jsonl").lines() {
-        if field(row, "phase") != "check" || field(row, "severity") != "error" {
+        let is_error = field(row, "severity") == "error";
+        runs &= !is_error;
+        if is_error && field(row, "phase") != "check" {
             continue;
         }
-        accepted = false;
+        accepted &= !is_error;
         let part = |name: &str| field(row, name);
         let message = part("message");
         if !of_the_checker(&part("file"), &message) {
@@ -357,21 +401,28 @@ fn check((std, std_keys): (&Sources, &Keys), dir: &Path) -> Checked {
     // them reaches of the program's is not seen here.
     let program = nomi_check::check_bodies_of(&sources, |x| files.contains_key(&x));
     let mut got = Vec::new();
-    for x in &program.diagnostics {
-        let file = files.get(&x.file).map_or("std", String::as_str);
+    let runs = runs && program.diagnostics.is_empty();
+    let warnings = program.warnings.iter().filter(|_| runs);
+    for x in program.diagnostics.iter().chain(warnings) {
+        let file = match &x.catalog {
+            Some(locale) => sources.catalog_path(x.file, locale),
+            None => files.get(&x.file).map_or("std".into(), String::clone),
+        };
         let message = x.problem.message(&program);
-        if message.starts_with("no module `") {
+        let text = format!("{file}:{}:{}: {message}", x.pos.line, x.pos.col);
+        // Go found the file through a package.
+        if message.starts_with("no module `") && !want.iter().any(|x| x.text == text) {
             return Checked::Skipped;
         }
         got.push(Error {
-            text: format!("{file}:{}:{}: {message}", x.pos.line, x.pos.col),
+            text,
             kind: kind(x.problem.code(), &message),
-            details: details_in(&program, x),
+            details: details_in(&sources, &program, &files, x),
         });
     }
     let mut records = Compared::default();
     let mut given = (0, Vec::new());
-    if accepted && got.is_empty() {
+    if accepted && program.diagnostics.is_empty() {
         given = given::compared(&program, &files, &read("given.jsonl"));
         let rows = dir.join("elaboration.jsonl");
         records = compared(&sources, &program, (&files, std_keys), &rows);
@@ -480,6 +531,14 @@ impl Found {
                     } else {
                         ""
                     };
+                    // What is printed of an error differs with its parts.
+                    let printed = |x: &Error| {
+                        let hints = x.details.get("hints").cloned();
+                        (hints, x.details.get("related").cloned())
+                    };
+                    if field == "shown" && printed(error) != printed(mine) {
+                        continue;
+                    }
                     if want != have {
                         out.push(Differs {
                             name,
@@ -619,7 +678,13 @@ fn report(found: &Found, unported: &BTreeSet<&str>, differences: &[String], star
     };
     let mut text = differences.join("\n");
     text.push('\n');
-    for (name, (want, _)) in &found.programs {
+    for (name, (want, got)) in &found.programs {
+        if differences.contains(&format!("{name} order")) {
+            for (side, errors) in [("Go", want), ("Rust", got)] {
+                let said: Vec<&str> = errors.iter().map(|x| &*x.text).collect();
+                text.push_str(&format!("{name} {side}\n    {}\n", said.join("\n    ")));
+            }
+        }
         for x in want {
             if unported.contains(x.kind.as_str()) {
                 let message = x.text.replace('\n', "\\n");

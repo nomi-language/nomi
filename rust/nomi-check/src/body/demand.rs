@@ -11,32 +11,43 @@
 //! A type that lacks an impl is reported once for the program, where it is
 //! first asked for.
 
-use nomi_syntax::ast::{self, Head, NodeId};
+use nomi_syntax::ast::{self, Head, Node, NodeId, NodeKind};
 use nomi_syntax::shape::{cast, walk, Field, Shape as Syntax};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, ParamId, TypeId};
-use crate::diagnostic::{Diagnostic, Problem};
+use crate::diagnostic::{Diagnostic, Edit, Fix, Problem};
 use crate::elaborate::{Call, Step};
 use crate::infer::Mode;
 use crate::known::Item;
-use crate::lack::{Asks, Lack};
+use crate::lack::{Asks, Lack, Within};
 use crate::made::Tried;
-use crate::program::{ImplOrigin, Shape, Untyped};
+use crate::program::{Impl, ImplOrigin, Shape, Untyped};
+use crate::related::{Beside, Related};
 use crate::rules::decls::Misdeclared;
+use crate::scope::known_name;
+use crate::source::Extent;
 use crate::types::TypeKind;
 use crate::unchosen::Why;
 use crate::unguaranteed::Subject;
 
 use super::guarantee::Use;
+use super::pattern::last_name;
 use super::syntax::starts_at;
 use super::Checker;
 
 /// A type asked for an interface it does not implement.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy)]
 pub(super) struct Lacking {
     ty: TypeId,
     interface: DeclId,
+    within: Option<Within>,
+}
+
+impl Lacking {
+    fn is(&self, other: &Lacking) -> bool {
+        (self.ty, self.interface) == (other.ty, other.interface)
+    }
 }
 
 /// What has been asked on the way to a type that lacks an impl.
@@ -44,6 +55,9 @@ struct Search {
     /// Whether a type parameter's bound asks, whose function may call any
     /// function of the interface.
     bounds: bool,
+    /// What asks for the interface that is being looked for, when it is not
+    /// the one that the use names.
+    within: Option<Within>,
     trying: Vec<Lacking>,
     found: Vec<Lacking>,
 }
@@ -51,8 +65,8 @@ struct Search {
 /// Where a use of an interface is written, and how.
 struct Site {
     pos: Pos,
-    /// Where the function or the value it is of starts.
-    start: Pos,
+    /// The function a call calls, or where the value it is of starts.
+    start: Extent,
     /// The function or the operator, as written.
     by: Box<str>,
     /// Whether it is an `in`.
@@ -104,6 +118,10 @@ impl<'a> Checker<'_, 'a> {
                     if let Some((part, site)) = site {
                         let (op, ty) = (site.by, x.receiver);
                         self.lack(site.pos, Lack::Compared { op, ty, part });
+                        let fix = self.listed_fix(at);
+                        if let Some(last) = self.program().diagnostics.last_mut() {
+                            last.fix = fix;
+                        }
                     }
                 }
                 _ => {}
@@ -142,7 +160,19 @@ impl<'a> Checker<'_, 'a> {
         asks: impl Fn(Box<str>) -> Asks,
     ) {
         let item = self.program().known.item(interface);
-        if matches!(item, Some(Item::Struct | Item::DistinctInterface)) {
+        if item == Some(Item::DistinctInterface) {
+            return;
+        }
+        if item == Some(Item::Struct) {
+            let abstracts = matches!(self.kind(ty), TypeKind::Param(_))
+                || self.program().interfaces_of(ty).is_some();
+            let found = self.lacking(ty, interface, false);
+            if let Some(site) = self.site(at).filter(|_| !abstracts && !found.is_empty()) {
+                // As in Go, at the start of the line.
+                let pos = Pos { col: 1, ..site.pos };
+                let by = site.by;
+                self.lack(pos, Lack::NoStruct { ty, by });
+            }
             return;
         }
         let found = self.lacking(ty, interface, false);
@@ -261,8 +291,49 @@ impl<'a> Checker<'_, 'a> {
                 interface: of.interface,
                 ty,
                 asks: asks.clone(),
+                within: of.within.filter(|_| !self.cannot_have(ty, item)),
             },
         }
+    }
+
+    /// Whether `ty` has an impl of `interface`, which a part of it may keep
+    /// from being one for it.
+    pub(super) fn implements_itself(&mut self, ty: TypeId, interface: DeclId) -> bool {
+        let found = self.lacking(ty, interface, false);
+        !found.iter().any(|x| (x.ty, x.interface) == (ty, interface))
+    }
+
+    /// Reports the parts of `ty` that keep an impl it has from giving it
+    /// `interface`, when nothing else does.
+    pub(super) fn lacks_parts(
+        &mut self,
+        at: &Node,
+        ty: TypeId,
+        interface: DeclId,
+        asks: Asks,
+    ) -> bool {
+        let found = self.lacking(ty, interface, false);
+        if found.is_empty() || found.iter().any(|x| x.interface == interface) {
+            return false;
+        }
+        let pos = starts_at(at);
+        for of in self.unsaid(found, (None, pos), None, false) {
+            let lack = self.lack_of(of, &asks, false);
+            self.lack(pos, lack);
+        }
+        true
+    }
+
+    /// Where the derive `of` writes the interface `item`.
+    fn derived_at(&self, of: &Impl, item: Item) -> Option<Pos> {
+        let tree = &self.declared.sources[of.file].tree;
+        let node = tree.iter().find(|x| x.head.id == of.node)?;
+        let NodeKind::ImplConformance(x) = &node.kind else {
+            return None;
+        };
+        let mut named = x.interfaces.iter();
+        let written = named.find(|x| last_name(x) == known_name(item))?;
+        Some(written.head.pos)
     }
 
     /// Whether each type parameter of `call` is of a type with what its
@@ -282,13 +353,12 @@ impl<'a> Checker<'_, 'a> {
                 true => self.program().types.params[param].bounds.len(),
                 false => 0,
             };
-            for bound in self
-                .program()
-                .bounds_on(call.decl, param)
-                .split_off(of_self)
-            {
+            // Its own bounds come before those of the function's `where`.
+            let own = self.program().types.params[param].bounds.len();
+            let bounds = self.program().bounds_on(call.decl, param);
+            for (i, bound) in bounds.into_iter().enumerate().skip(of_self) {
                 let asked = self.program().types.substitute(bound, &params, &types);
-                met &= self.bound(at, param, ty, (bound, asked));
+                met &= self.bound((at, i < own), param, ty, (bound, asked));
             }
         }
         met
@@ -307,10 +377,11 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// Whether `ty`, which `param` is, is what `bound` asks for, which is
-    /// `asked` about this use. Reports it when it is not.
+    /// `asked` about this use. Reports it when it is not. `own` is whether it
+    /// is a bound of `param` wherever that is, as an impl's parameter has.
     fn bound(
         &mut self,
-        at: NodeId,
+        (at, own): (NodeId, bool),
         param: ParamId,
         ty: TypeId,
         (bound, asked): (TypeId, TypeId),
@@ -341,7 +412,7 @@ impl<'a> Checker<'_, 'a> {
         if of_parts && !found.is_empty() {
             for of in found {
                 let lack = self.lack_of(of, &Asks::Bound, false);
-                self.lack(site.start, lack);
+                self.lack(site.start.start, lack);
             }
             return false;
         }
@@ -358,7 +429,12 @@ impl<'a> Checker<'_, 'a> {
             bound,
             asked,
         });
-        self.lack(site.start, lack);
+        // As in Go, the whole of the function's name is marked for the one
+        // and its first word for the other.
+        match own {
+            true => self.lack(site.start, lack),
+            false => self.lack(site.start.start, lack),
+        }
         false
     }
 
@@ -379,7 +455,7 @@ impl<'a> Checker<'_, 'a> {
             return false;
         };
         let used = self.text(self.name_of(interface)).into();
-        self.unchosen(site.start, used, ty, impls, Why::OfBound);
+        self.unchosen(site.start.start, used, ty, impls, Why::OfBound);
         true
     }
 
@@ -390,6 +466,7 @@ impl<'a> Checker<'_, 'a> {
     fn lacking(&mut self, ty: TypeId, interface: DeclId, bounds: bool) -> Vec<Lacking> {
         let mut search = Search {
             bounds,
+            within: None,
             trying: Vec::new(),
             found: Vec::new(),
         };
@@ -403,9 +480,14 @@ impl<'a> Checker<'_, 'a> {
     /// or one it is made of.
     fn lacks(&mut self, ty: TypeId, interface: DeclId, of: &mut Search) {
         let ty = self.resolved(ty);
-        let this = Lacking { ty, interface };
+        let this = Lacking {
+            ty,
+            interface,
+            within: of.within,
+        };
         let item = self.program().known.item(interface);
-        if of.trying.contains(&this) || of.found.contains(&this) || item == Some(Item::Debug) {
+        let seen = of.trying.iter().chain(&of.found).any(|x| x.is(&this));
+        if seen || item == Some(Item::Debug) {
             return;
         }
         of.trying.push(this);
@@ -481,8 +563,16 @@ impl<'a> Checker<'_, 'a> {
         for (param, &var) in params.unwrap_or_default().into_iter().zip(&only.vars) {
             let part = self.resolved(var);
             for bound in self.program().types.params[param].bounds.clone() {
-                let bound = self.program().as_interface(bound);
-                asked.extend(bound.map(|x| (part, x.0, true)));
+                let Some((need, _)) = self.program().as_interface(bound) else {
+                    continue;
+                };
+                let within = Within {
+                    by: only.by,
+                    param: self.program().types.params[param].name,
+                    bound,
+                };
+                let within = (need != interface).then_some(within);
+                asked.push((part, need, true, within));
             }
         }
         self.body.infer.rollback(before);
@@ -496,22 +586,23 @@ impl<'a> Checker<'_, 'a> {
             Some(Item::Equatable | Item::Hashable | Item::Comparable | Item::Display)
         );
         if by_parts && shared && !phantom {
-            asked.extend(args.into_iter().map(|x| (x, interface, of.bounds)));
+            asked.extend(args.into_iter().map(|x| (x, interface, of.bounds, None)));
         }
         // Only std's own `where` reads a subtype at its base.
         let std = {
             let file = self.program().impls[only.by].file;
             self.program().files[file].module.starts_with("std/")
         };
-        let outer = of.bounds;
-        for (part, need, bounds) in asked {
+        let outer = (of.bounds, of.within);
+        for (part, need, bounds, within) in asked {
             let made = |c: &mut Self| c.program().maker_of(need).is_some();
             if !std && self.program().is_subtype(part) && made(self) {
                 return of.found.push(this);
             }
             of.bounds = bounds;
+            of.within = within.or(outer.1);
             self.lacks(part, need, of);
-            of.bounds = outer;
+            (of.bounds, of.within) = outer;
         }
     }
 
@@ -535,8 +626,10 @@ impl<'a> Checker<'_, 'a> {
             self.body.env.file = of.file;
             let hashes = self.program().known.is(interface, Item::Hashable);
             if hashes && self.program().says_equality(decl) {
-                let (ty, pos) = (self.name_of(decl), of.pos);
-                self.problem(pos, Problem::HashOfOwnEquality { ty });
+                let ty = self.name_of(decl);
+                let pos = self.derived_at(&of, Item::Hashable).unwrap_or(of.pos);
+                let help = self.own_hash(receiver);
+                self.problem_helped(pos, Problem::HashOfOwnEquality { ty }, Some(help), None);
                 continue;
             }
             let head = self.program().head(id).map(|x| x.params.clone());
@@ -662,10 +755,19 @@ impl<'a> Checker<'_, 'a> {
 
     /// Reports `lack`, or keeps it for the end when it is of an impl, which
     /// is reported once.
-    pub(super) fn lack(&mut self, pos: Pos, lack: Lack) {
+    pub(super) fn lack(&mut self, pos: impl Into<Extent>, lack: Lack) {
         let file = self.file();
         let kept = match &lack {
-            &Lack::Impl { ty, interface, .. } => self.is_unwritten(Lacking { ty, interface }),
+            &Lack::Impl {
+                ty,
+                interface,
+                within,
+                ..
+            } => self.is_unwritten(Lacking {
+                ty,
+                interface,
+                within,
+            }),
             _ => false,
         };
         let help = self.remedy(&lack);
@@ -690,8 +792,41 @@ impl<'a> Checker<'_, 'a> {
         };
         let place = |x: &Diagnostic| (x.file, x.pos.line, x.pos.col);
         found.sort_by(|a, b| key(a).cmp(&key(b)).then_with(|| place(a).cmp(&place(b))));
-        found.dedup_by(|b, a| key(a) == key(b));
+        found.dedup_by(|b, a| {
+            let again = key(a) == key(b);
+            if let (true, Problem::Lack(Lack::Impl { asks, .. })) = (again, &b.problem) {
+                let end = Pos::default();
+                a.related.push(Related {
+                    file: b.file,
+                    pos: b.pos,
+                    end,
+                    what: Beside::AlsoRequired(asks.clone()),
+                });
+            }
+            again
+        });
         self.program().diagnostics.extend(found);
+    }
+
+    /// The edit that makes a list of each `Iter` that the comparison `at` has
+    /// beside a list or another `Iter`.
+    fn listed_fix(&mut self, at: NodeId) -> Option<Fix> {
+        let (_, shape) = self.syntax_of(at)?;
+        let x = cast::<ast::Binary>(shape)?;
+        let mut edits = Vec::new();
+        for node in [&*x.left, &*x.right] {
+            let key = (self.file(), node.head.id);
+            let ty = self.program().values.get(&key).copied();
+            if self.is(ty, Item::Iter) {
+                let (start, end) = (starts_at(node), node.head.span.end);
+                edits.push(Edit::new(start, start, "Iter.to_list(".to_string()));
+                edits.push(Edit::new(end, end, ")".to_string()));
+            } else if !self.is(ty, Item::List) {
+                return None;
+            }
+        }
+        let title = "Collect the Iter with `Iter.to_list`".to_string();
+        (!edits.is_empty()).then(|| Fix::new(title, edits))
     }
 
     /// The node `at` of this file.
@@ -709,7 +844,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// Where the node `at` of this file starts.
     pub(super) fn starts_of(&mut self, at: NodeId) -> Option<Pos> {
-        self.site(at).map(|x| x.start)
+        self.site(at).map(|x| x.start.start)
     }
 
     /// The use of an interface that the node `at` of this file is.
@@ -717,22 +852,22 @@ impl<'a> Checker<'_, 'a> {
         let (head, shape) = self.syntax_of(at)?;
         let mut site = Site {
             pos: head.pos,
-            start: head.pos,
+            start: head.pos.into(),
             by: "".into(),
             tests: false,
         };
         if let Some(x) = cast::<ast::Call>(shape) {
-            site.start = starts_at(&x.func);
+            site.start = Extent::from(&*x.func);
             site.by = self.written(&x.func);
         } else if let Some(x) = cast::<ast::Binary>(shape) {
-            site.start = starts_at(&x.left);
+            site.start = starts_at(&x.left).into();
             site.by = x.op.0.into();
             if x.op.0 == "in" {
                 site.pos = x.right.head.pos;
                 site.tests = true;
             }
         } else if let Some(x) = cast::<ast::FieldAccess>(shape) {
-            site.start = starts_at(&x.object);
+            site.start = starts_at(&x.object).into();
         }
         Some(site)
     }

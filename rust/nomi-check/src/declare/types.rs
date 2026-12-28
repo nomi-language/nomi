@@ -8,6 +8,7 @@ use nomi_syntax::ast::{
 use nomi_syntax::shape::{cast, walk};
 
 use crate::arena::{DeclId, ParamId, TypeId};
+use crate::diagnostic::Diagnostic;
 use crate::diagnostic::Problem;
 use crate::known::Item;
 use crate::program::{DeclKind, Field, Meaning, Member, Shape, TypeDecl, Untyped, Variant};
@@ -375,7 +376,15 @@ impl<'a> Declaring<'a> {
                     function: name,
                     host,
                 };
-                self.report(env.file, clause.pos, 0, problem);
+                let bounds = clause.bounds.iter().map(crate::print::spelled);
+                let bounds = bounds.collect::<Vec<_>>().join(" and ");
+                let help = format!(
+                    "every implementor writes a required function, so the bound has nothing to \
+                     restrict; drop it, or give `fn {}` a default body that uses {bounds}",
+                    x.name
+                );
+                let found = Diagnostic::new(env.file, clause.pos, problem);
+                self.program.diagnostics.push(found.helped([help], None));
             }
             Some(_) => {
                 for (_, bounds) in self.where_bounds(&env, &on_self, &context) {

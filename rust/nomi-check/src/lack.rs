@@ -1,6 +1,6 @@
 //! What is said of a type that does not implement what is asked of it.
 
-use crate::arena::{DeclId, TypeId};
+use crate::arena::{DeclId, ImplId, TypeId};
 use crate::known::Item;
 use crate::misfit::article;
 use crate::names::Name;
@@ -23,11 +23,26 @@ pub enum Asks {
     },
     /// `in`
     Membership,
+    /// The parameter `param` of what `by` calls.
+    Argument {
+        param: Box<str>,
+        by: Box<str>,
+    },
     Derive {
         interface: Name,
         ty: Name,
         part: Box<str>,
     },
+}
+
+/// The impl of another interface whose bound asks for the one that is
+/// lacking.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Within {
+    pub by: ImplId,
+    /// Its type parameter, and what that is to be.
+    pub param: Name,
+    pub bound: TypeId,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -38,6 +53,7 @@ pub enum Lack {
         interface: DeclId,
         ty: TypeId,
         asks: Asks,
+        within: Option<Within>,
     },
     /// The type that `param` is, with what a bound asks of it.
     Bound {
@@ -52,6 +68,16 @@ pub enum Lack {
         ty: TypeId,
         interface: DeclId,
         by: Box<str>,
+    },
+    /// The type of no struct that a function of `Struct`, written as `by`, is
+    /// called for.
+    NoStruct { ty: TypeId, by: Box<str> },
+    /// What a slot of the literal `tag` holds.
+    Slot {
+        ty: TypeId,
+        /// The interface or the type that the tag's slots take.
+        slot: TypeId,
+        tag: Name,
     },
     /// What an `in` looks in.
     Collection { ty: TypeId, interface: DeclId },
@@ -82,18 +108,24 @@ pub enum Lack {
 
 impl Asks {
     fn clause(&self, program: &Program) -> String {
+        format!("required {}", self.how(program))
+    }
+
+    /// How it asks, after "required".
+    pub(crate) fn how(&self, program: &Program) -> String {
         match self {
-            Asks::Call(by) => format!("required by the call `{by}`"),
-            Asks::Bound => "required by a `where` bound".to_string(),
-            Asks::Interpolation => "required to interpolate it".to_string(),
-            Asks::Operator { verb, op } => format!("required via {verb} operator `{op}`"),
-            Asks::Membership => "required via membership test `in`".to_string(),
+            Asks::Call(by) => format!("by the call `{by}`"),
+            Asks::Bound => "by a `where` bound".to_string(),
+            Asks::Interpolation => "to interpolate it".to_string(),
+            Asks::Operator { verb, op } => format!("via {verb} operator `{op}`"),
+            Asks::Argument { param, by } => format!("by parameter `{param}` of `{by}`"),
+            Asks::Membership => "via membership test `in`".to_string(),
             Asks::Derive {
                 interface,
                 ty,
                 part,
             } => format!(
-                "required via `derive {} for {}`, field `{part}`",
+                "via `derive {} for {}`, field `{part}`",
                 program.text(*interface),
                 program.text(*ty)
             ),
@@ -111,8 +143,22 @@ impl Lack {
         }
     }
 
-    pub(crate) fn hints(&self) -> Vec<String> {
+    pub(crate) fn hints(&self, program: &Program) -> Vec<String> {
         match self {
+            Lack::Impl {
+                within: Some(x), ..
+            } => {
+                let of = &program.impls[x.by];
+                let receiver = program.head(x.by).map(|x| program.display(x.receiver));
+                let interface = of.interface.map(|x| program.text(program.decls[x].name));
+                vec![format!(
+                    "`{}`'s `{}` impl requires `{}: {}`",
+                    receiver.unwrap_or_default(),
+                    interface.unwrap_or_default(),
+                    program.text(x.param),
+                    program.display(x.bound)
+                )]
+            }
             Lack::Unguaranteed(x) => vec![x.help.to_string()],
             Lack::Unknowable(x) => vec![x.help.to_string()],
             _ => Vec::new(),
@@ -130,6 +176,7 @@ impl Lack {
                 interface,
                 ty,
                 asks,
+                ..
             } => {
                 let kind = match program.types.kind(*ty) {
                     TypeKind::Record(_) => "anonymous struct",
@@ -164,6 +211,23 @@ impl Lack {
                 program.display(*ty),
                 name(interface)
             ),
+            Lack::NoStruct { ty, by } => format!(
+                "{} does not implement Struct (required by {by} — only structs, named or \
+                 anonymous, satisfy Struct)",
+                program.display(*ty)
+            ),
+            Lack::Slot { ty, slot, tag } => {
+                let does_not = match program.as_interface(*slot) {
+                    Some(_) => "implement",
+                    None => "match required type",
+                };
+                let (slot, ty) = program.display_both(*slot, *ty);
+                format!(
+                    "slot expression of type '{ty}' does not {does_not} '{slot}' (required by \
+                     tag '{}')",
+                    program.text(*tag)
+                )
+            }
             Lack::Collection { ty, interface } => format!(
                 "the collection `in` looks in: {} does not implement {}",
                 program.display(*ty),

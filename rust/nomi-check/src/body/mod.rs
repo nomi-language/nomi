@@ -17,7 +17,9 @@
 //! A type of `None` is an expression with an error, or one that has no value.
 //! Nothing more is reported about it.
 
+mod absent;
 mod answers;
+mod aside;
 mod block;
 mod call;
 mod conform;
@@ -31,7 +33,9 @@ mod elements;
 mod expr;
 mod flow;
 mod guarantee;
+mod hole;
 mod html;
+mod instead;
 mod lambda;
 pub(crate) mod literal;
 mod member;
@@ -40,7 +44,7 @@ mod narrow;
 mod operator;
 mod order;
 mod passing;
-mod pattern;
+pub(crate) mod pattern;
 mod peers;
 pub(crate) mod ranges;
 mod reach;
@@ -53,6 +57,7 @@ mod solve;
 pub(crate) mod syntax;
 mod this;
 mod undetermined;
+mod unfit;
 mod unwrap;
 
 use std::collections::{HashMap, HashSet};
@@ -66,7 +71,7 @@ use crate::declare::Declaring;
 use crate::diagnostic::{Diagnostic, Problem, Undecided};
 use crate::elaborate::{Ruled, Step, StepKind, Types, Within};
 use crate::exit::{BadExit, Closed};
-use crate::infer::{Infer, Mode, Snapshot};
+use crate::infer::{Infer, Mismatch, Mode, Snapshot};
 use crate::known::Item;
 use crate::names::{is_discard, Name};
 use crate::program::{DeclKind, Means, Program, Use};
@@ -76,6 +81,7 @@ use crate::rules::Site;
 use crate::types::TypeKind;
 
 use self::answers::{Answers, Mark};
+use self::aside::{Patch, ReadPath};
 
 /// The type of an expression, or none after an error.
 type Ty = Option<TypeId>;
@@ -232,16 +238,31 @@ struct Point {
 }
 
 /// The value a field or a key of an update holds.
-#[derive(Clone, Copy)]
 struct Old {
     ty: TypeId,
     /// Whether it may hold none, as a key a map may lack.
     missing: bool,
+    /// The new value.
+    at: NodeId,
+    /// What reads the old one, when the update is of a value that a path
+    /// reads.
+    path: Option<ReadPath>,
 }
 
 impl Old {
-    fn of(ty: TypeId, missing: bool) -> Old {
-        Old { ty, missing }
+    fn of(ty: TypeId, missing: bool, value: &Node) -> Old {
+        Old {
+            ty,
+            missing,
+            at: value.head.id,
+            path: None,
+        }
+    }
+
+    /// The same for the field `name` of what `whole` reads.
+    fn read(mut self, whole: Option<&ReadPath>, name: Name) -> Old {
+        self.path = whole.map(|x| x.field(name));
+        self
     }
 }
 
@@ -288,7 +309,9 @@ struct Body<'a> {
     old: Option<Old>,
     /// The changes that a call of `Struct.update` writes, whose values may
     /// read `old`.
-    patch: Option<NodeId>,
+    patch: Option<Patch>,
+    /// The braces without a `..` that an update gives a field or a key.
+    whole_new: HashSet<NodeId>,
     narrowed: Vec<Narrowed>,
     /// Whether the pattern being checked is one of an `or`'s, whose names
     /// are the same as the others'.
@@ -301,6 +324,8 @@ struct Body<'a> {
     member: Option<DeclId>,
     /// The `derive` whose parts are being checked, as written.
     derive: Option<String>,
+    /// The type whose rule this is.
+    ruled: Option<DeclId>,
     /// The parameters of the `then` and `tap` stages before the one that is
     /// being checked, each with its stage and its line.
     stage_params: Vec<(Name, &'static str, u32)>,
@@ -341,12 +366,14 @@ impl Body<'_> {
             expected: None,
             old: None,
             patch: None,
+            whole_new: HashSet::new(),
             narrowed: Vec::new(),
             in_or: false,
             interface: None,
             function: None,
             member: None,
             derive: None,
+            ruled: None,
             stage_params: Vec::new(),
             elseless: Vec::new(),
             statement_if: None,
@@ -755,6 +782,18 @@ impl<'a> Checker<'_, 'a> {
             self.body.infer.rollback(before);
         }
         fits
+    }
+
+    /// The first parts of two types that keep them from unifying.
+    fn apart(&mut self, want: TypeId, have: TypeId) -> Option<(TypeId, TypeId)> {
+        let before = self.body.infer.snapshot();
+        let infer = &mut self.body.infer;
+        let found = infer.unify(self.declared.program, Mode::Same, want, have);
+        self.body.infer.rollback(before);
+        match found {
+            Err(Mismatch::Different { want, have }) => Some((want, have)),
+            _ => None,
+        }
     }
 
     /// Whether the two would unify. It solves nothing.

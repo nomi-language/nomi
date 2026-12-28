@@ -1,47 +1,17 @@
 //! What a name that nothing has was most likely meant to be: the hints that
 //! say `import …` and "did you mean".
-//!
-//! A name is close enough when its edit distance, with two letters swapped as
-//! one edit, is at most a third of the length of what was written, and at
-//! least 1. One that differs in case only is the closest. Two that are as
-//! close are no suggestion.
 
-use std::collections::HashSet;
+use nomi_syntax::ast::{ImportStmt, Visibility};
+use nomi_text::suggest::closest;
 
-use nomi_syntax::ast::Visibility;
-
-use crate::arena::ScopeId;
-use crate::diagnostic::article_for;
+use crate::arena::{FileId, ScopeId};
+use crate::diagnostic::{article_for, Missing};
 use crate::program::{DeclKind, Meaning, Program, Shape, Target};
+use crate::scope::name_of;
+use crate::source::{Listing, Sources};
 
 /// How many modules a hint lists for a name that several export.
 const MOST_IMPORTS: usize = 3;
-
-/// The one of `among` that `name` is close to.
-pub(crate) fn closest<'n>(name: &str, among: impl IntoIterator<Item = &'n str>) -> Option<&'n str> {
-    let limit = (name.chars().count() / 3).max(1);
-    let lower = name.to_lowercase();
-    let mut best = None;
-    let mut tied = false;
-    let mut seen = HashSet::new();
-    for x in among {
-        if x == name || x.is_empty() || !is_suggestable(x) || !seen.insert(x) {
-            continue;
-        }
-        let folded = distance(&lower, &x.to_lowercase());
-        let far = if folded == 0 { 0 } else { distance(name, x) };
-        if far > limit {
-            continue;
-        }
-        let rank = (far, folded);
-        match best {
-            Some((least, _)) if rank > least => {}
-            Some((least, _)) if rank == least => tied = true,
-            _ => (best, tied) = (Some((rank, x)), false),
-        }
-    }
-    best.filter(|_| !tied).map(|x| x.1)
-}
 
 /// "did you mean 'x'?"
 pub(crate) fn did_you_mean<'n>(
@@ -51,31 +21,65 @@ pub(crate) fn did_you_mean<'n>(
     closest(name, among).map(|x| format!("did you mean '{x}'?"))
 }
 
-/// Whether a program could have meant `name`, which the checker did not make.
-fn is_suggestable(name: &str) -> bool {
-    let plain = |x: char| matches!(x, '_' | '.' | ':' | '?') || x.is_alphanumeric();
-    !name.starts_with('_') && name.chars().all(plain)
-}
+/// The names that other languages give a function, with Nomi's for it.
+const ALIASES: &[(&str, &[&str])] = &[
+    ("len", &["length", "count"]),
+    ("size", &["length", "count"]),
+    ("length", &["length", "count"]),
+    ("count", &["count", "length"]),
+    ("push", &["append"]),
+    ("add", &["append", "insert"]),
+    ("str", &["to_string"]),
+    ("tostring", &["to_string"]),
+    ("to_s", &["to_string"]),
+    ("string", &["to_string"]),
+    ("includes", &["contains?"]),
+    ("has", &["contains?"]),
+    ("for_each", &["each"]),
+    ("foreach", &["each"]),
+    ("upper", &["uppercase"]),
+    ("lower", &["lowercase"]),
+    ("to_upper", &["uppercase"]),
+    ("to_lower", &["lowercase"]),
+    ("to_upper_case", &["uppercase"]),
+    ("to_lower_case", &["lowercase"]),
+    ("strip", &["trim"]),
+    ("head", &["first"]),
+    ("collect", &["to_list"]),
+    ("iter", &["to_list"]),
+];
 
-fn distance(a: &str, b: &str) -> usize {
-    let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
-    let mut older = vec![0; b.len() + 1];
-    let mut old: Vec<usize> = (0..=b.len()).collect();
-    for i in 1..=a.len() {
-        let mut row = vec![i; b.len() + 1];
-        for j in 1..=b.len() {
-            let cost = usize::from(a[i - 1] != b[j - 1]);
-            row[j] = (old[j] + 1).min(row[j - 1] + 1).min(old[j - 1] + cost);
-            if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
-                row[j] = row[j].min(older[j - 2] + 1);
-            }
+/// The names that a function another language calls `name` may have: that
+/// one, the same in snake case, as one that answers a Bool, and Nomi's own.
+pub(crate) fn spellings(name: &str) -> Vec<String> {
+    let mut snake = String::new();
+    for (i, x) in name.chars().enumerate() {
+        if x.is_uppercase() && i > 0 {
+            snake.push('_');
         }
-        (older, old) = (old, row);
+        snake.extend(x.to_lowercase());
     }
-    old[b.len()]
+    let mut out = vec![name.to_string()];
+    if snake != name {
+        out.push(snake.clone());
+    }
+    if !snake.ends_with('?') {
+        out.push(format!("{}?", snake.strip_prefix("is_").unwrap_or(&snake)));
+    }
+    let own = ALIASES.iter().find(|x| x.0 == snake);
+    out.extend(own.iter().flat_map(|x| x.1).map(|x| x.to_string()));
+    out
 }
 
 impl Program {
+    /// The names of `home` that `file` may use, for one that it does not
+    /// have.
+    pub(crate) fn exported(&self, sources: &Sources, file: FileId, home: FileId) -> Vec<&str> {
+        let names = self.module_scope(home).names.iter();
+        let seen = names.filter(|x| self.sees(sources, file, x.1.visibility, home));
+        seen.map(|x| self.text(*x.0)).collect()
+    }
+
     /// The names that `scope` sees of what `is` answers for. A module is
     /// None.
     pub(crate) fn names_seen(
@@ -121,6 +125,13 @@ impl Program {
         }
         out.sort_unstable();
         out
+    }
+
+    /// The one module of std that has a public type `name`.
+    pub(crate) fn home_in_std(&self, name: &str) -> Option<String> {
+        let mut modules = self.std_modules(|x, kind| x == name && kind.is_type());
+        let home = modules.pop()?;
+        modules.is_empty().then_some(home)
     }
 
     /// How to import the type `name` from std, when a few modules have one.
@@ -182,6 +193,93 @@ impl Program {
                 ),
             })
         })
+    }
+
+    /// What the directory that `path` names in an import in `from` holds that
+    /// an import can name. Std's modules are all listed below it, `jobs` and
+    /// `jobs::testing`.
+    pub(crate) fn listing(&self, sources: &Sources, from: FileId, path: &[&str]) -> Listing {
+        let Some((&"std", below)) = path.split_first() else {
+            return sources.listing(from, path);
+        };
+        let below: String = below.iter().map(|x| format!("{x}::")).collect();
+        let files = self.std_modules(|_, _| true).into_iter();
+        let files = files.filter_map(|x| Some(x.strip_prefix(&below)?.into()));
+        Listing {
+            files: files.collect(),
+            directories: Vec::new(),
+        }
+    }
+
+    /// What to write for `import`, whose `path` names no file for want of
+    /// what is `missing`.
+    pub(crate) fn module_help(
+        &self,
+        sources: &Sources,
+        from: FileId,
+        import: &ImportStmt,
+        path: &[&str],
+        missing: Missing,
+    ) -> Option<String> {
+        let (leaf, parent) = path.split_last()?;
+        let spelled = path.join("::");
+        // The file a hint names is one that a program imports.
+        let example = |path: &[&str]| {
+            let files = sources.listing(from, path).files;
+            files.into_iter().find(|x| !x.ends_with("_test"))
+        };
+        match missing {
+            Missing::Std => {
+                let modules = self.listing(sources, from, &["std"]).files;
+                let path = parent.get(1..)?.iter().map(|x| format!("{x}::"));
+                let meant = path.collect::<String>() + leaf;
+                closest(&meant, modules.iter().map(|x| &**x))
+                    .map(|x| format!("did you mean 'std::{x}'?"))
+            }
+            Missing::Root => {
+                if let [first, ..] = &import.names[..] {
+                    let first = name_of(first);
+                    let file = [path, &[first]].concat();
+                    if sources.import(from, &file).is_some() {
+                        let alias = match &import.aliases[..] {
+                            [Some(alias)] if !import.braced => {
+                                format!(" as {}", name_of(alias))
+                            }
+                            _ => String::new(),
+                        };
+                        return Some(format!("did you mean `import {spelled}::{first}{alias}`?"));
+                    }
+                }
+                let file = match path {
+                    ["std"] => "io".into(),
+                    _ => example(path).unwrap_or_else(|| "file".into()),
+                };
+                Some(format!("import a file in it, such as `{spelled}::{file}`"))
+            }
+            Missing::Package => Some(format!(
+                "a package is reached by its own name: run `nomi add ./{}` and import it by that \
+                 name",
+                sources.below_root(from, path).join("/")
+            )),
+            Missing::Program | Missing::Own | Missing::Dependency => {
+                if sources.is_directory(from, path) {
+                    return Some(match example(path) {
+                        Some(file) => format!(
+                            "`{spelled}` is a directory; import a file in it, such as \
+                             `{spelled}::{file}`"
+                        ),
+                        None => {
+                            format!("`{spelled}` is a directory, and an import names a .nomi file")
+                        }
+                    });
+                }
+                let mut files = sources.listing(from, parent).files;
+                files.retain(|x| !x.ends_with("_test"));
+                let near = closest(leaf, files.iter().map(|x| &**x))?;
+                let near = [parent, &[near]].concat().join("::");
+                Some(format!("did you mean '{near}'?"))
+            }
+        }
     }
 
     /// How to import the module of std that `name` is.

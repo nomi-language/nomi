@@ -985,9 +985,11 @@ dependencies = [
 name = "nomi-check"
 version = "0.0.0"
 dependencies = [
+ "nomi-locale",
  "nomi-num",
  "nomi-phrase",
  "nomi-syntax",
+ "nomi-text",
 ]
 
 [[package]]

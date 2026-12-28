@@ -1,7 +1,8 @@
 //! Expressions: which rule checks each kind.
 
-use nomi_syntax::ast::{Node, NodeId, NodeKind, StringPart};
-use nomi_syntax::token::{DollarRef, Pos};
+use super::aside::Quoted;
+use nomi_syntax::ast::{Is, Node, NodeId, NodeKind, StringPart};
+use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, TypeId};
 use crate::coverage::Coverage;
@@ -13,14 +14,15 @@ use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
 use crate::misshapen::Misshapen;
+use crate::print::spelled;
 use crate::program::{LocalKind, Shape};
 use crate::rules::repeats::Miswritten;
 use crate::rules::tests::Mistested;
 use crate::types::TypeKind;
 
-use super::names::Found;
+use super::instead::Compared;
 use super::pattern::Binds;
-use super::syntax::{argument, is_literal, names_in, path_text, pattern_text, starts_at};
+use super::syntax::{argument, is_literal, names_in, path_text, pattern_text};
 use super::{Boundary, Checker, Ty};
 use crate::source::Extent;
 
@@ -66,23 +68,29 @@ impl<'a> Checker<'_, 'a> {
         let pos = node.head.pos;
         match &node.kind {
             NodeKind::IntLit(_) => self.std(Item::Int, &[]),
+            NodeKind::Ident(x) if *x.name == *"_" => self.hole_in(node, None),
             NodeKind::FloatLit(_) => self.std(Item::Float, &[]),
             NodeKind::DecimalLit(_) | NodeKind::PercentLit(_) => self.std(Item::Decimal, &[]),
             NodeKind::CodepointLit(_) => self.std(Item::Codepoint, &[]),
             NodeKind::StringLit(x) => {
-                self.in_text(&x.dollars);
+                let source = &x.source;
+                let dollars: Vec<_> = x.dollars.iter().collect();
+                self.in_text(Quoted { source, pos }, &dollars);
                 self.std(Item::String, &[])
             }
             NodeKind::StringInterp(x) => {
+                let mut dollars = Vec::new();
                 for part in &x.parts {
                     match part {
-                        StringPart::Text(x) => self.in_text(&x.dollars),
+                        StringPart::Text(x) => dollars.extend(&x.dollars),
                         StringPart::Expr(x) => {
                             let ty = self.expr(&x.expr);
                             self.interpolated(&x.expr, ty);
                         }
                     }
                 }
+                let source = &x.source;
+                self.in_text(Quoted { source, pos }, &dollars);
                 self.std(Item::String, &[])
             }
             NodeKind::TaggedString(x) => self.tagged(node, x, None),
@@ -101,14 +109,22 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::GroupedExpr(x) => self.expr(&x.expr),
             NodeKind::Is(x) => {
                 let ty = self.expr(&x.value);
-                self.in_scope(None, |c| c.is_match(pos, &x.pattern, ty));
+                self.in_scope(None, |c| c.is_match(pos, x, ty));
                 self.std(Item::Bool, &[])
             }
             NodeKind::Ascription(x) => {
                 let ty = self.annotated(&x.ty)?;
+                self.same_type(node, &x.value, &x.ty, ty);
                 let have = self.expr_as(&x.value, ty);
                 if let Some(have) = have {
+                    let before = self.program().diagnostics.len();
                     self.must_fit("type mismatch", &x.value, ty, have);
+                    if self.program().diagnostics.len() > before {
+                        let help = self.conversion(&x.value, ty, have);
+                        if let Some(last) = self.program().diagnostics.last_mut() {
+                            last.help.splice(0..0, help);
+                        }
+                    }
                 }
                 Some(ty)
             }
@@ -151,7 +167,8 @@ impl<'a> Checker<'_, 'a> {
                 if self.body.old.is_none() {
                     self.problem(pos, Problem::NothingToUpdate);
                 }
-                self.body.old.and_then(|x| self.if_known(x.ty))
+                let old = self.body.old.as_ref().map(|x| x.ty);
+                old.and_then(|x| self.if_known(x))
             }
             NodeKind::NamedArg(x) => self.expr(&x.value),
 
@@ -159,7 +176,11 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::PatternBinding(x) => self.pattern_binding(node, x),
             NodeKind::PatternDestructure(x) => {
                 let ty = self.expr(&x.value);
-                self.shadows_once(&x.pattern);
+                let with = Compared {
+                    value: Some(&x.value),
+                    guarded: false,
+                };
+                self.shadows_once(&x.pattern, with);
                 self.binding_pattern(&x.pattern, ty, true);
                 self.note_assertion(node.head.id, ty);
                 self.asserts(pos, "assert");
@@ -206,26 +227,47 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
+    /// The call that converts `value`, a `have`, to the `want` it is written
+    /// `as`.
+    fn conversion(&mut self, value: &Node, want: TypeId, have: TypeId) -> Option<String> {
+        let by = [
+            (Item::Int, Item::Float, "Int.to_float"),
+            (Item::Float, Item::Int, "Float.to_int"),
+            (Item::String, Item::Int, "String.to_int"),
+            (Item::String, Item::Float, "String.to_float"),
+            (Item::Int, Item::String, "Int.to_string"),
+            (Item::Float, Item::String, "Float.to_string"),
+            (Item::Decimal, Item::Float, "Decimal.to_float"),
+            (Item::Decimal, Item::Int, "Decimal.to_int"),
+            (Item::Byte, Item::Int, "Byte.to_int"),
+            (Item::Codepoint, Item::Int, "Codepoint.to_int"),
+            (Item::Bool, Item::String, "Display.to_string"),
+            (Item::Decimal, Item::String, "Decimal.to_string"),
+            (Item::Codepoint, Item::String, "Codepoint.to_string"),
+        ];
+        let mut by = by.into_iter();
+        let by = by.find(|x| self.is(Some(have), x.0) && self.is(Some(want), x.1))?;
+        Some(format!(
+            "`as` doesn't convert a value; write `{}({})`",
+            by.2,
+            self.written(value)
+        ))
+    }
+
     /// Checks the pattern of `value is pattern`, a value of `ty`.
-    fn is_match(&mut self, pos: Pos, pattern: &'a Node, ty: Ty) {
+    fn is_match(&mut self, pos: Pos, x: &'a Is, ty: Ty) {
+        let pattern = &*x.pattern;
         let names = names_in(pattern);
         for of in &names {
             let name = self.intern(of.name);
-            self.problem(of.pos, Problem::Coverage(Coverage::IsBinds { name }));
+            let problem = Problem::Coverage(Coverage::IsBinds { name });
+            let help = self.instead_of_is(&x.value, pattern, of);
+            self.problem_helped(of.pos, problem, help, None);
         }
         let always = self.verdict(pattern, ty, Binds::Always);
         if let (Some(true), true, Some(ty)) = (always, names.is_empty(), ty) {
             let (pattern, ty) = (pattern_text(pattern).into(), self.resolved(ty));
             self.problem(pos, Problem::Coverage(Coverage::AlwaysIs { pattern, ty }));
-        }
-    }
-
-    /// Notes the locals that the text of a string names after a `$`.
-    fn in_text(&mut self, dollars: &[DollarRef]) {
-        for of in dollars {
-            if let Some(Found::Local(local)) = self.find(&of.name) {
-                self.program().in_text.insert(local);
-            }
         }
     }
 
@@ -283,6 +325,7 @@ impl<'a> Checker<'_, 'a> {
         }
         match &node.kind {
             NodeKind::DotVariant(x) => self.dot_variant(node.head.pos, &x.name),
+            NodeKind::Ident(x) if *x.name == *"_" => self.hole_in(node, Some(want)),
             NodeKind::Ident(_) | NodeKind::TypeIdent(_) | NodeKind::FieldAccess(_) => {
                 self.reference_as(node, want)
             }
@@ -406,7 +449,7 @@ impl<'a> Checker<'_, 'a> {
         let base = self.base(want);
         if let Some(have) = self.expr_as(node, base) {
             if !self.fits(base, have) {
-                self.mismatch("type mismatch", node.head.pos, want, have);
+                self.mismatch("type mismatch", (node.head.pos, node), want, have);
             }
         }
         Some(self.resolved(want))
@@ -431,22 +474,6 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
-    pub(super) fn mismatch(
-        &mut self,
-        what: impl Into<Misfit>,
-        at: impl Into<Extent>,
-        want: TypeId,
-        have: TypeId,
-    ) {
-        let want = self.resolved(want);
-        let have = self.resolved(have);
-        if self.is_refused(want) || self.is_refused(have) {
-            return;
-        }
-        let what = what.into();
-        self.problem(at, Problem::Mismatch { what, want, have });
-    }
-
     /// `with App.field = value`
     fn with(&mut self, node: &'a Node, x: &'a nomi_syntax::ast::With) {
         let target = &x.target.kind;
@@ -459,7 +486,7 @@ impl<'a> Checker<'_, 'a> {
         }
         let ty = {
             let at = x.target.head.id;
-            self.field_access(at, &target.object, &target.field, false)
+            self.field_access((at, None), &target.object, &target.field, false)
         };
         let ty = ty.ty;
         let have = self.expr_wanting(&x.value, ty);
@@ -491,7 +518,7 @@ impl<'a> Checker<'_, 'a> {
         &mut self,
         at: impl Into<Extent>,
         problem: Problem,
-        help: Option<String>,
+        help: impl IntoIterator<Item = String>,
         fix: Option<Fix>,
     ) {
         let found = Diagnostic::new(self.file(), at, problem).helped(help, fix);
@@ -539,11 +566,11 @@ impl<'a> Checker<'_, 'a> {
         Some(self.unit())
     }
 
-    /// The type of a row of the table of the `subtests` at `at`, a value of
+    /// The type of a row of the table of the `subtests` at `of`, a value of
     /// `ty`.
-    pub(super) fn row_of(&mut self, at: NodeId, rows: Option<&'a Node>, ty: TypeId) -> Ty {
+    pub(super) fn row_of(&mut self, of: NodeId, rows: Option<&'a Node>, ty: TypeId) -> Ty {
         let row = self.element_of(ty);
-        let pos = rows.map_or(Pos::default(), starts_at);
+        let at = rows.map_or(Pos::default().into(), Extent::from);
         let ty = self.resolved(ty);
         let problem = match row {
             None if self.is_refused(ty) => return None,
@@ -551,11 +578,11 @@ impl<'a> Checker<'_, 'a> {
             Some(row) if self.open(row) => Problem::RowsUndecided { ty },
             Some(row) => {
                 let walk = None;
-                self.note(at, Step::Rows(Rows { ty, row, walk }));
+                self.note(of, Step::Rows(Rows { ty, row, walk }));
                 return Some(row);
             }
         };
-        self.problem(pos, problem);
+        self.problem(at, problem);
         None
     }
 
@@ -669,9 +696,24 @@ impl<'a> Checker<'_, 'a> {
         self.declared.resolve(&env, written, Bare::Allowed)
     }
 
-    /// Reports the head of a literal, which names no type.
+    /// Reports the head of a literal, which names no type. One that an import
+    /// did not find has the import's error.
     pub(super) fn unresolved(&mut self, head: &nomi_syntax::ast::TypeExpr) {
-        self.annotated_bare(head);
+        if !self.is_headed_by_nothing(head) {
+            self.annotated_bare(head);
+        }
+    }
+
+    /// Whether the head of a literal is a name that an import did not find, or
+    /// is in a file below one. A type `a.Point` in a file `a` that no import
+    /// found is reported all the same, as an annotation is.
+    pub(super) fn is_headed_by_nothing(&self, head: &nomi_syntax::ast::TypeExpr) -> bool {
+        let head = spelled(head);
+        let whole = head.split('<').next().unwrap_or(&head);
+        match whole.split_once("::") {
+            Some((first, _)) => self.imported_nothing(first),
+            None => self.imported_nothing(whole),
+        }
     }
 
     /// The declaration a literal's head names.

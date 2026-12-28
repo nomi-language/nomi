@@ -23,7 +23,7 @@ impl Variance {
         out: true,
         into: false,
     };
-    const BOTH: Variance = Variance {
+    pub(crate) const BOTH: Variance = Variance {
         out: true,
         into: true,
     };

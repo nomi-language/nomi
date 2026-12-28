@@ -185,6 +185,8 @@ Add an entry whenever a port copies behavior that looks like a defect.
   The Rust crate gives U+FFFD for the part left.
 - A `\` before a character that is not ASCII is reported with the character's
   first byte: `"\é"` gives `\Ã`.
+- A key that is no ordinal category is `not a ordinal category in English`. It
+  should be `not an ordinal category`.
 
 ## Cryptography and compression (`nomi-crypto`)
 
@@ -389,7 +391,35 @@ No crate copies these yet. `TestLSPExport` writes them as the Go server answers.
   `Byte` or a subtype.
 - **An operator that a `Map` or a `List` lacks** gets the hint to write an
   `impl Subtract<Rhs, Out> for Map`, which a program may not write, since std
-  declares both. It should say that only std can. (`nomi-check` says so.)
+  declares both. It should say that only std can. (`nomi-check` copies it.)
+- **A `_` given to a function without type parameters** is not told the type it
+  stands for, as one given to a generic function is. Both should be.
+  (`nomi-check` copies it.)
+- **"A type parameter is a type's name" is said of a function's parameters
+  only.** A type's own, as in `type Box<Int>`, have the same mistake and should
+  have the hint. (`nomi-check` copies it.)
+- **`cannot unify String with Int`** is the error of a `type` over a tuple
+  whose value has another part, where a `type` over anything else says what it
+  wraps. It should say so for a tuple. (`nomi-check` copies it.)
+- **The `Debug` the checker writes for a program's own `host type Int`** is
+  reported as an orphan, since the orphan rule looks a host type up by its
+  name. Nothing should be said. (`nomi-check` copies it.)
+- **`Struct.update(5, 5)` is reported at column 1** of its line. It should be
+  reported at the argument. (`nomi-check` copies it.)
+- **An unknown type in a file, `config.Config`, is underlined at `config`
+  only,** and at the whole name when it has type arguments. All of it should be.
+  (`nomi-check` copies it.)
+- **What is inside a literal is not checked when an import did not find its
+  type.** After a failed `import shapes.Box`, `Box{n: "a" + 1}` has no error but
+  the import's. (`nomi-check` copies it.)
+- **An argument that is no `Iter`** is reported at the `.` or the `(` inside
+  it, when it is a field or a call, and not where it starts. (`nomi-check`
+  copies it.)
+- **A type parameter that nothing has decided is shown as `?1`,** as in
+  `Result<Int, ?1>`. (`nomi-check` shows `_`.)
+- **A field that `derive ToJson` cannot write is said again at the type's
+  name** when it is a tuple or a map with keys that are no text. The field's
+  error is enough. (`nomi-check` says it once.)
 - **A path below a directory of std is said to have no directory.** After
   `import std`, `std::html::nosuch.x()` is refused with "there is no directory
   std/html/", which std has. Go lists no directory of std's when it writes
