@@ -50,6 +50,7 @@ pub(crate) fn run<'a>(sources: &'a Sources, program: &'a mut Program) -> Declari
         headers: HashMap::new(),
     };
     stage.index();
+    stage.rules();
     let types = stage.types();
     stage.type_params(&types);
     for &decl in &types {
@@ -155,6 +156,22 @@ impl<'a> Declaring<'a> {
         if pos.is_known() {
             let used = Use { means, ty: None };
             self.program.uses.insert((file, pos), used);
+        }
+    }
+
+    /// Notes the rule of each type that has one, as it is written.
+    fn rules(&mut self) {
+        for id in self.program.decls.ids().collect::<Vec<_>>() {
+            let rule = match self.node(id).map(|x| &x.kind) {
+                Some(NodeKind::StructDef(x)) => x.rule.as_deref(),
+                Some(NodeKind::TypeDef(x)) => x.rule.as_deref(),
+                _ => None,
+            };
+            if let Some(rule) = rule {
+                let file = self.program.decls[id].file;
+                let rule = self.sources[file].written(rule).into();
+                self.program.rules.insert(id, rule);
+            }
         }
     }
 

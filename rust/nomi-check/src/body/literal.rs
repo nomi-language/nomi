@@ -10,6 +10,7 @@ use crate::elaborate::{self, Display, Place, Step, Tagged};
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
+use crate::misshapen::Misshapen;
 use crate::names::Name;
 use crate::print::spelled;
 use crate::program::{DeclKind, Means, Shape};
@@ -19,7 +20,7 @@ use crate::types::TypeKind;
 use super::names::Found;
 use super::ranges::Leaves;
 use super::syntax::{holds_number, holds_unnamed, is_arithmetic, is_number, starts_at, Unnamed};
-use super::{Checker, Ty};
+use super::{Checker, Old, Ty};
 
 /// What is said of a part of a literal, and of what is spread in it, that is
 /// not of its element type.
@@ -81,6 +82,19 @@ pub(super) fn literals_take(node: &Node, item: Item) -> bool {
         NodeKind::Unary(x) => literals_take(&x.right, item),
         NodeKind::Binary(x) => literals_take(&x.left, item) && literals_take(&x.right, item),
         _ => false,
+    }
+}
+
+/// What a map that spreads one other and holds nothing else is called.
+pub(super) const NO_ENTRIES: &str = "a map spread with no entries";
+
+/// What a list, a vector or a set is called that spreads one other and holds
+/// nothing else.
+fn lone_spread(kind: Item) -> &'static str {
+    match kind {
+        Item::Vector => "a vector spread with no elements",
+        Item::Set => "a set spread with no elements",
+        _ => "a list spread with no elements",
     }
 }
 
@@ -332,6 +346,45 @@ impl<'a> Checker<'_, 'a> {
     // Lists, vectors and sets.
 
     pub(super) fn list(&mut self, node: &'a Node, x: &'a ListLit, want: Ty) -> Ty {
+        let ty = self.list_as(node, x, want);
+        if let (Some(ty), [], [spread]) = (ty, &x.items[..], &x.spreads[..]) {
+            let ty = self.base(ty);
+            let given = self.type_at(&spread.head).map(|x| self.base(x));
+            let kind = self.sequence_of(ty);
+            if let (true, Some(kind)) = (given == Some(ty), kind) {
+                self.spread_alone(spread.pos, &spread.head, lone_spread(kind));
+            }
+        }
+        ty
+    }
+
+    /// Reports the one spread of a literal that changes nothing in it.
+    pub(super) fn spread_alone(&mut self, pos: Pos, head: &Node, what: &'static str) {
+        let what = match head.kind {
+            NodeKind::CurrentValue(_) => Misshapen::ChangesNothing,
+            _ => Misshapen::SpreadAlone {
+                what,
+                base: self.ident(head),
+            },
+        };
+        self.misshapen(pos, what);
+    }
+
+    /// Reports a list or a map with the type's name in front.
+    pub(super) fn named_literal(&mut self, node: &'a Node, head: &TypeExpr, kind: &'static str) {
+        let pos = head.head.pos;
+        let name: Box<str> = spelled(head).into();
+        let end = pos.right(name.len());
+        let written = self.written(node);
+        let bare = written.strip_prefix(&*name).map(Box::from);
+        let title = format!("Remove `{name}`");
+        let one_line = node.head.span.end.line == pos.line;
+        let bare = bare.filter(|_| one_line);
+        let what = Misshapen::NamedLiteral { kind, name, bare };
+        self.misshapen_fix(pos, what, title, (pos, end, String::new()));
+    }
+
+    fn list_as(&mut self, node: &'a Node, x: &'a ListLit, want: Ty) -> Ty {
         let std_head = x.type_name.as_deref().and_then(|head| self.std_head(head));
         if let (Some(head), None) = (x.type_name.as_deref(), std_head) {
             let Some(target) = self.target(node, head, want) else {
@@ -344,6 +397,9 @@ impl<'a> Checker<'_, 'a> {
             };
             let owner = self.intern(super::pattern::last_name(head));
             return self.sequence_into(x, kind, &target, owner);
+        }
+        if let (Some(Item::List), Some(head)) = (std_head, x.type_name.as_deref()) {
+            self.named_literal(node, head, "list");
         }
         let (whole, under) = self.wanted_target(want);
         let mut kind = under.and_then(|x| self.sequence_of(x));
@@ -699,6 +755,9 @@ impl<'a> Checker<'_, 'a> {
             self.attempt(Mode::Assign, target.under, ty);
             return Some(self.resolved(target.whole));
         }
+        if let (Some(_), Some(head)) = (std_head, x.type_name.as_deref()) {
+            self.named_literal(node, head, "map");
+        }
         let (whole, under) = self.wanted_target(want);
         if let (Some(whole), Some(under)) = (whole, under) {
             if self.is(Some(under), Item::Map) {
@@ -806,7 +865,7 @@ impl<'a> Checker<'_, 'a> {
                     self.not_spreadable(spread, Item::Map, ty);
                 }
                 let unknown = self.program().types.unknown();
-                let old = self.body.old.replace(unknown);
+                let old = self.body.old.replace(Old::of(unknown, false));
                 for entry in &x.entries {
                     self.expr(&entry.key);
                     self.expr(&entry.value);
@@ -842,6 +901,9 @@ impl<'a> Checker<'_, 'a> {
                 }
             };
         }
+        if let ([], [spread]) = (&x.entries[..], &x.spreads[..]) {
+            self.spread_alone(spread.pos, &spread.head, NO_ENTRIES);
+        }
         let (mut key, mut value) = have?;
         let mut keys = vec![(None, self.resolved(key))];
         let mut values = vec![(None, self.resolved(value))];
@@ -850,7 +912,7 @@ impl<'a> Checker<'_, 'a> {
                 Some((key, _)) => self.entry_as(key, &entry.key),
                 None => self.entry(key, &entry.key, "map spread key type mismatch", &mut keys),
             };
-            let old = self.body.old.replace(value);
+            let old = self.body.old.replace(Old::of(value, true));
             value = match asked {
                 Some((_, value)) => self.entry_as(value, &entry.value),
                 None => {

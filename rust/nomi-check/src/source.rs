@@ -7,10 +7,11 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use nomi_syntax::ast::Node;
+use nomi_syntax::ast::{Node, NodeKind};
 use nomi_syntax::diagnostic::Failure;
 use nomi_syntax::lexer::lex;
 use nomi_syntax::parser::parse_file;
+use nomi_syntax::token::Pos;
 
 use crate::arena::{Arena, FileId};
 
@@ -27,6 +28,29 @@ pub struct Source {
 }
 
 impl Source {
+    /// The text that the expression `node` was read from, on one line.
+    pub(crate) fn written(&self, node: &Node) -> String {
+        let mut out = String::new();
+        let (start, end) = (starts_at(node), node.head.span.end);
+        let lines = self.text.split_inclusive('\n').enumerate();
+        for (i, line) in lines.skip(start.line.max(1) as usize - 1) {
+            let at = i as u32 + 1;
+            if at > end.line {
+                break;
+            }
+            let from = match at == start.line {
+                true => (start.col as usize).saturating_sub(1),
+                false => 0,
+            };
+            let to = match at == end.line {
+                true => (end.col as usize).saturating_sub(1),
+                false => line.len(),
+            };
+            out.push_str(line.get(from..to).unwrap_or_default());
+        }
+        out.split_whitespace().collect::<Vec<_>>().join(" ")
+    }
+
     /// The module's last segment, which names the module in its own file.
     pub fn short_name(&self) -> &str {
         self.module.rsplit('/').next().unwrap_or_default()
@@ -148,5 +172,19 @@ impl std::ops::Index<FileId> for Sources {
     type Output = Source;
     fn index(&self, id: FileId) -> &Source {
         &self.files[id]
+    }
+}
+
+/// Where an expression's text starts. A node's own place may be further in,
+/// as a binary expression's is at its operator.
+pub(crate) fn starts_at(node: &Node) -> Pos {
+    match &node.kind {
+        NodeKind::Call(x) => starts_at(&x.func),
+        NodeKind::Unwrap(x) => starts_at(&x.expr),
+        NodeKind::Binary(x) => starts_at(&x.left),
+        NodeKind::Is(x) => starts_at(&x.value),
+        NodeKind::Ascription(x) => starts_at(&x.value),
+        NodeKind::FieldAccess(x) => starts_at(&x.object),
+        _ => node.head.pos,
     }
 }

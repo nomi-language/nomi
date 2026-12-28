@@ -6,12 +6,13 @@ use nomi_syntax::token::{DollarRef, Pos};
 use crate::arena::{DeclId, TypeId};
 use crate::coverage::Coverage;
 use crate::declare::annotation::Bare;
-use crate::diagnostic::{Matched, Problem};
+use crate::diagnostic::{Edit, Fix, Matched, Problem};
 use crate::elaborate::{Display, Place, Rows, Step};
 use crate::exit::Closed;
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
+use crate::misshapen::Misshapen;
 use crate::program::{LocalKind, Shape};
 use crate::rules::repeats::Miswritten;
 use crate::rules::tests::Mistested;
@@ -113,7 +114,11 @@ impl<'a> Checker<'_, 'a> {
             }
             NodeKind::Defer(x) => self.defer(pos, &x.call),
             NodeKind::Dbg(x) => {
-                let ty = self.expr(x.expr.as_deref()?);
+                let Some(shown) = x.expr.as_deref() else {
+                    self.misshapen(pos, Misshapen::DbgOfNothing);
+                    return None;
+                };
+                let ty = self.expr(shown);
                 self.shows(node, ty);
                 ty
             }
@@ -122,7 +127,7 @@ impl<'a> Checker<'_, 'a> {
                 self.payload(node, ty)
             }
             NodeKind::Todo(_) | NodeKind::Unreachable(_) => self.never(),
-            NodeKind::ConcurrentBlock(x) => self.concurrent(x.scope.as_deref(), &x.body),
+            NodeKind::ConcurrentBlock(x) => self.concurrent(pos, x.scope.as_deref(), &x.body),
             NodeKind::Call(x) => self.call(node, x, None),
             NodeKind::FilePath(_) => None,
             NodeKind::RangeLit(x) => self.range(x, None),
@@ -139,7 +144,7 @@ impl<'a> Checker<'_, 'a> {
                 if self.body.old.is_none() {
                     self.problem(pos, Problem::NothingToUpdate);
                 }
-                self.body.old.and_then(|x| self.if_known(x))
+                self.body.old.and_then(|x| self.if_known(x.ty))
             }
             NodeKind::NamedArg(x) => self.expr(&x.value),
 
@@ -463,34 +468,40 @@ impl<'a> Checker<'_, 'a> {
             _ => {}
         }
         let file = self.file();
-        let text = &self.declared.sources[file].text;
-        let mut out = String::new();
-        let (start, end) = (starts_at(node), node.head.span.end);
-        let lines = text.split_inclusive('\n').enumerate();
-        for (i, line) in lines.skip(start.line.max(1) as usize - 1) {
-            let at = i as u32 + 1;
-            if at > end.line {
-                break;
-            }
-            let from = if at == start.line {
-                start.col as usize - 1
-            } else {
-                0
-            };
-            let to = if at == end.line {
-                end.col as usize - 1
-            } else {
-                line.len()
-            };
-            out.push_str(line.get(from..to).unwrap_or_default());
-        }
-        let words: Vec<&str> = out.split_whitespace().collect();
-        words.join(" ").into()
+        self.declared.sources[file].written(node).into()
     }
 
     pub(super) fn problem(&mut self, pos: nomi_syntax::token::Pos, problem: Problem) {
         let file = self.file();
         self.declared.report(file, pos, 0, problem);
+    }
+
+    pub(super) fn misshapen(&mut self, pos: Pos, what: Misshapen) {
+        self.problem(pos, Problem::Misshapen(what));
+    }
+
+    /// [`Checker::misshapen`], with what puts it right: `text` in the place
+    /// of what is from `start` to `end`.
+    pub(super) fn misshapen_fix(
+        &mut self,
+        pos: Pos,
+        what: Misshapen,
+        title: String,
+        (start, end, text): (Pos, Pos, String),
+    ) {
+        self.misshapen(pos, what);
+        let fix = Fix::new(title, vec![Edit::new(start, end, text)]);
+        if let Some(last) = self.program().diagnostics.last_mut() {
+            last.fix = Some(fix);
+        }
+    }
+
+    /// The name of `node`, when it is one.
+    pub(super) fn ident(&self, node: &Node) -> Option<Box<str>> {
+        match &node.kind {
+            NodeKind::Ident(x) => Some(x.name.clone()),
+            _ => None,
+        }
     }
 
     /// Reports what is wrong with all of `node`.

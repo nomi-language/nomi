@@ -45,6 +45,7 @@ mod ranges;
 mod reach;
 mod record;
 mod regex;
+mod ruled;
 mod select;
 mod solve;
 pub(crate) mod syntax;
@@ -219,6 +220,20 @@ struct Point {
     problems: usize,
 }
 
+/// The value a field or a key of an update holds.
+#[derive(Clone, Copy)]
+struct Old {
+    ty: TypeId,
+    /// Whether it may hold none, as a key a map may lack.
+    missing: bool,
+}
+
+impl Old {
+    fn of(ty: TypeId, missing: bool) -> Old {
+        Old { ty, missing }
+    }
+}
+
 /// What is known while one body is checked.
 struct Body<'a> {
     infer: Infer,
@@ -259,7 +274,7 @@ struct Body<'a> {
     /// `.Variant` reads.
     expected: Ty,
     /// The value `old` stands for.
-    old: Ty,
+    old: Option<Old>,
     /// The changes that a call of `Struct.update` writes, whose values may
     /// read `old`.
     patch: Option<NodeId>,
@@ -575,7 +590,11 @@ impl<'a> Checker<'_, 'a> {
     fn record(&mut self, node: &'a Node, ty: Ty) {
         self.found(node.head.id, ty);
         let inside = matches!(node.kind, NodeKind::GroupedExpr(_) | NodeKind::ExprStmt(_));
-        if let Some(ty) = ty.filter(|_| !inside && self.is_constant(node)) {
+        let ty = ty.filter(|_| !inside);
+        if let Some(ty) = ty {
+            self.hold_to_rule(node, ty);
+        }
+        if let Some(ty) = ty.filter(|_| self.is_constant(node)) {
             let of = match node.kind {
                 NodeKind::CodepointLit(_) => {
                     let own = self.std(Item::Codepoint, &[]);

@@ -8,8 +8,9 @@ use nomi_syntax::ast::{
 use crate::arena::{DeclId, FileId, ParamId, TypeId};
 use crate::diagnostic::{Case, Problem};
 use crate::known::Item;
+use crate::misshapen::Misshapen;
 use crate::names::is_pascal_case;
-use crate::program::{Function, Meaning, Untyped};
+use crate::program::{DeclKind, Function, Meaning, Untyped};
 use crate::types::{FuncType, TypeKind};
 
 use super::annotation::{Bare, Env};
@@ -255,6 +256,24 @@ impl Declaring<'_> {
         params
     }
 
+    /// Reports a parameter written as a variant alone, `fn f(None)`.
+    fn variant_param(&mut self, env: &Env, param: &WrittenParam, ty: &TypeExpr) -> bool {
+        let Written::SimpleType(x) = &ty.kind else {
+            return false;
+        };
+        let name = self.program.names.find(&x.name).filter(|_| param.type_only);
+        let found = name.and_then(|name| self.program.lookup(env.scope, name));
+        let found = found.and_then(|x| x.target.decl());
+        let is = found.is_some_and(|x| self.program.decls[x].kind == DeclKind::Variant);
+        if is {
+            let what = Misshapen::ParamIsVariant {
+                name: x.name.clone(),
+            };
+            self.report(env.file, ty.head.pos, 0, Problem::Misshapen(what));
+        }
+        is
+    }
+
     pub(super) fn param_types(
         &mut self,
         env: &Env,
@@ -269,7 +288,10 @@ impl Declaring<'_> {
                     None => self.pattern_type(env, pattern),
                 }
             } else if let Some(ty) = &param.type_annotation {
-                self.resolve(env, ty, Bare::Filled)
+                match self.variant_param(env, param, ty) {
+                    true => None,
+                    false => self.resolve(env, ty, Bare::Filled),
+                }
             } else if param.default.is_some() {
                 self.program.untyped.push(Untyped { decl, slot });
                 None

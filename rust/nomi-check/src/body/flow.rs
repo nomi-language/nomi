@@ -80,6 +80,9 @@ impl<'a> Checker<'_, 'a> {
         subject: Ty,
         want: Ty,
     ) -> Ty {
+        if let (Some(cond), None, Some(ty)) = (cond, &x.cond_pattern, subject) {
+            self.must_be_bool(Misfit::Condition, starts_at(cond), ty);
+        }
         let id = node.head.id;
         if self.elseless_link(id).is_some() || !lacks_else(x) {
             return self.two_branches(node, x, cond, subject, want);

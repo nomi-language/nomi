@@ -1,14 +1,15 @@
 //! Struct literals and updates.
 
 use nomi_syntax::ast::TypeKind as Written;
-use nomi_syntax::ast::{Node, NodeKind, StructFieldVal, StructLit, TypeExpr};
+use nomi_syntax::ast::{Node, NodeKind, StructFieldVal, StructLit, TypeExpr, VariantKind};
 
 use crate::arena::{DeclId, TypeId};
-use crate::diagnostic::Problem;
+use crate::diagnostic::{Diagnostic, Edit, Fix, Problem};
 use crate::elaborate::Step;
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
+use crate::misshapen::{Misshapen, Positional};
 use crate::names::Name;
 use crate::print::spelled;
 use crate::program::{Means, Shape};
@@ -16,7 +17,8 @@ use crate::refusal::Refusal;
 use crate::types::TypeKind;
 
 use super::pattern::FieldType;
-use super::{Checker, Ty};
+use super::syntax::starts_at;
+use super::{Checker, Old, Ty};
 
 /// Whether a field is written as its name alone: `Point{x}`.
 fn is_punned(field: &StructFieldVal) -> bool {
@@ -47,9 +49,25 @@ impl<'a> Checker<'_, 'a> {
     }
 
     pub(super) fn struct_lit(&mut self, node: &'a Node, x: &'a StructLit, want: Ty) -> Ty {
+        let before = self.program().diagnostics.len();
+        let ty = self.struct_lit_as(node, x, want);
+        if !x.positional.is_empty() {
+            let since = &self.program().diagnostics[before..];
+            let told = |x: &Diagnostic| {
+                matches!(x.problem, Problem::Misshapen(Misshapen::Positional { .. }))
+                    && x.pos == node.head.pos
+            };
+            if !since.iter().any(told) {
+                self.unnamed_values(node, x, None);
+            }
+        }
+        ty
+    }
+
+    fn struct_lit_as(&mut self, node: &'a Node, x: &'a StructLit, want: Ty) -> Ty {
         let Some(head) = x.type_name.as_deref() else {
             if let Some(base) = &x.spread {
-                return self.update(x, base);
+                return self.update(node, x, base);
             }
             return self.unnamed_struct(node, x, want);
         };
@@ -73,6 +91,7 @@ impl<'a> Checker<'_, 'a> {
             return None;
         }
         if self.known(Item::Map) == Some(decl) && empty {
+            self.named_literal(node, head, "map");
             let args = [self.hole(), self.hole()];
             return self.std(Item::Map, &args);
         }
@@ -161,6 +180,50 @@ impl<'a> Checker<'_, 'a> {
         Some(self.declared_fields(decl, &fields, whole))
     }
 
+    /// Reports the values of `x` that no field is named for, where the
+    /// literal's `fields` are known.
+    fn unnamed_values(&mut self, node: &'a Node, x: &'a StructLit, fields: Option<&[FieldType]>) {
+        let name: Box<str> = x
+            .type_name
+            .as_deref()
+            .map_or("".into(), |x| spelled(x).into());
+        let (given, unnamed) = (x.fields.len() + x.positional.len(), x.positional.len());
+        let mut fix = None;
+        let fields = fields.map(|fields| {
+            let shown = |x: &FieldType| (Box::from(self.text(x.name)), x.has_default);
+            let names: Vec<(Box<str>, bool)> = fields.iter().map(shown).collect();
+            let rest = names.get(unnamed..);
+            let one_line =
+                |x: &StructFieldVal| starts_at(&x.value).line == x.value.head.span.end.line;
+            let fits = x.fields.is_empty()
+                && rest.is_some_and(|x| x.iter().all(|x| x.1))
+                && x.positional.iter().all(one_line);
+            let fit = fits.then(|| {
+                let edits =
+                    x.positional.iter().zip(&names).map(|(value, (name, _))| {
+                        Edit::new(value.pos, value.pos, format!("{name}: "))
+                    });
+                fix = Some(Fix::new("Name the fields".to_string(), edits.collect()));
+                x.positional
+                    .iter()
+                    .map(|x| self.written(&x.value))
+                    .collect()
+            });
+            Positional {
+                fields: names,
+                fit,
+                given,
+                unnamed,
+            }
+        });
+        self.misshapen(node.head.pos, Misshapen::Positional { name, fields });
+        if let Some(last) = self.program().diagnostics.last_mut() {
+            last.fix = fix;
+        }
+        self.values_of(&x.fields);
+        self.values_of(&x.positional);
+    }
+
     /// Checks the fields of a literal, whose types speak of `opening`'s
     /// parameters.
     fn fields_lit(
@@ -178,6 +241,9 @@ impl<'a> Checker<'_, 'a> {
                 format!("{}.{}", self.text(owner), self.text(name)).into()
             }
         };
+        if !x.positional.is_empty() {
+            return self.unnamed_values(node, x, Some(fields));
+        }
         let params = opening.params.clone();
         for written in &x.fields {
             let name = self.intern(&written.name);
@@ -269,15 +335,23 @@ impl<'a> Checker<'_, 'a> {
         }
         if of.fields.is_empty() {
             let payload = self.payload_of(variant, whole);
-            match payload.and_then(|ty| self.fields_of(ty)) {
+            let held = payload.filter(|_| of.kind == VariantKind::Embedded);
+            match held.and_then(|ty| self.fields_of(ty)) {
                 Some(held) => fields = held,
                 None => {
+                    self.values_of(&x.fields);
+                    let empty = x.fields.is_empty() && x.positional.is_empty();
+                    if empty && payload.is_some_and(|x| self.map_under(x).is_some()) {
+                        return Some(self.close(&opening, result));
+                    }
+                    let label = spelled(head).into();
                     if payload.is_none() {
-                        let label = spelled(head).into();
                         let refusal = Refusal::NoBraces { label };
                         self.problem(node.head.pos, Problem::Refused(refusal));
+                    } else {
+                        let what = Misshapen::BracesOnPayload { label };
+                        self.misshapen(node.head.pos, what);
                     }
-                    self.values_of(&x.fields);
                     return Some(self.close(&opening, result));
                 }
             }
@@ -354,7 +428,7 @@ impl<'a> Checker<'_, 'a> {
             };
             let old = self.body.old;
             if reads_old {
-                self.body.old = Some(field.ty);
+                self.body.old = Some(Old::of(field.ty, false));
             }
             let have = self.expr_as(&written.value, field.ty);
             self.body.old = old;
@@ -368,6 +442,7 @@ impl<'a> Checker<'_, 'a> {
                 fields.push((name, have));
             }
         }
+        self.refuse_update(node, of);
         if fields.len() < x.fields.len() {
             return None;
         }
@@ -396,7 +471,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// `{..base, x: 1}`, which is what its base is. A value may read `old`.
-    fn update(&mut self, x: &'a StructLit, base: &'a Node) -> Ty {
+    fn update(&mut self, node: &'a Node, x: &'a StructLit, base: &'a Node) -> Ty {
         let ty = self.expr(base);
         let whole = ty.map(|ty| self.base(ty));
         let fields = whole.and_then(|whole| {
@@ -408,11 +483,14 @@ impl<'a> Checker<'_, 'a> {
         });
         let Some(fields) = fields else {
             let unknown = self.program().types.unknown();
-            let old = self.body.old.replace(unknown);
+            let old = self.body.old.replace(Old::of(unknown, false));
             self.values_of(&x.fields);
             self.body.old = old;
             let ty = whole.filter(|&x| !self.is_refused(x))?;
             if self.is(Some(ty), Item::Map) {
+                if x.fields.is_empty() {
+                    self.spread_alone(x.spread_pos, base, super::literal::NO_ENTRIES);
+                }
                 return Some(ty);
             }
             self.problem(
@@ -425,6 +503,13 @@ impl<'a> Checker<'_, 'a> {
             );
             return None;
         };
+        if x.fields.is_empty() {
+            self.spread_alone(x.spread_pos, base, "a struct spread with no fields");
+        } else if let Some(whole) = whole {
+            self.refuse_update(node, whole);
+        }
+        let bare = matches!(base.kind, NodeKind::CurrentValue(_));
+        let missing = bare && self.body.old.is_some_and(|x| x.missing);
         let shown = whole.map_or_else(|| "".into(), |x| self.shown(x));
         for written in &x.fields {
             let name = self.intern(&written.name);
@@ -434,7 +519,7 @@ impl<'a> Checker<'_, 'a> {
                 self.problem(written.pos, Problem::NoLiteralField { owner, name });
                 continue;
             };
-            let old = self.body.old.replace(field.ty);
+            let old = self.body.old.replace(Old::of(field.ty, missing));
             let have = self.expr_as(&written.value, field.ty);
             self.body.old = old;
             if let Some(have) = have {
@@ -444,6 +529,17 @@ impl<'a> Checker<'_, 'a> {
             }
             if !is_punned(written) {
                 self.used_field(written.pos, field);
+            }
+        }
+        if missing {
+            let given = self.written_fields(x);
+            let lacking = fields.iter();
+            let lacking = lacking.filter(|x| !x.has_default && !given.contains(&x.name));
+            let fields: Vec<Box<str>> = lacking.map(|x| self.text(x.name).into()).collect();
+            if !fields.is_empty() {
+                let owner = shown;
+                let what = Misshapen::NothingToStartFrom { owner, fields };
+                self.misshapen(x.spread_pos, what);
             }
         }
         whole

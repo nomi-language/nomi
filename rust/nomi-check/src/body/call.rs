@@ -667,7 +667,8 @@ impl<'a> Checker<'_, 'a> {
             if !seed.proof.is_empty() && !arg.piped {
                 have = self.proven_by_seed(&opening, arg.node, param, have, &seed.proof);
             }
-            if !self.meet(&mut opening, param, have, arg.node) {
+            let fits = self.meet(&mut opening, param, have, arg.node);
+            if !self.call_form(&callee, &arg, ret, (param, have, fits)) && !fits {
                 self.refuse(&mut opening, &callee, i, &arg, param, have);
             }
             self.learn(&opening, &callee);

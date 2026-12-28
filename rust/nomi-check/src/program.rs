@@ -41,6 +41,8 @@ pub struct Program {
     pub types: Types,
     /// What each declaration declares, by its [`DeclId`].
     pub meanings: Vec<Meaning>,
+    /// The rule of each type that has one, as it is written.
+    pub rules: HashMap<DeclId, Box<str>>,
     /// What each impl answers for, by its [`ImplId`].
     pub heads: Vec<Option<ImplHead>>,
 

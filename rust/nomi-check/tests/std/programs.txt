@@ -34,7 +34,6 @@ go/internal__analysis__checker_test.go_4910 - main.nomi:5:9: variant 'Obj' must 
 go/internal__analysis__checker_test.go_4922 - main.nomi:5:9: variant 'Arr' must be qualified through its enum; use 'E.Arr'
 go/internal__analysis__checker_test.go_5912 - main.nomi:6:12: .Post requires a determinable enum type at this position; annotate the binding or qualify the variant
 go/internal__analysis__checker_test.go_5912 + main.nomi:6:12: .Post resolves only to enum variants, but the expected type at this position is _
-go/internal__analysis__checker_test.go_6031 + main.nomi:1:6: unknown type "None"
 go/internal__analysis__checker_try_boundary_test.go_299 - main.nomi:10:9: `try` on an Option cannot propagate out of a lambda whose result is Result<Int, ?1>: the lambda must produce an Option
 go/internal__analysis__checker_try_boundary_test.go_299 + main.nomi:10:9: `try` on an Option cannot propagate out of a lambda whose result is Result<Int, _>: the lambda must produce an Option
 go/internal__analysis__checker_typed_literal_test.go_102 order
@@ -123,6 +122,7 @@ go/internal__analysis__stored_facts_test.go_363 - main.nomi:6:9: `changes.Change
 go/internal__analysis__stored_facts_test.go_363 + main.nomi:6:17: `Changes` is a type, not a value
 go/internal__analysis__stored_facts_test.go_407 order
 go/internal__analysis__subtype_base_forms_test.go_200 - main.nomi:2:5: map pattern with type prefix Kvs requires a map-distinct scrutinee, got %!s(<nil>)
+go/internal__analysis__subtype_generic_test.go_128 + main.nomi:2:6: a list spread with no elements is its base value; write `xs`
 go/internal__analysis__subtype_named_lit_test.go_162 + main.nomi:2:13: list element type mismatch: expected Int, got String
 go/internal__analysis__synth_diag_position_test.go_168 - main.nomi:11:6: impl function 'to_string': return type Unit does not match interface 'Display' return type String
 go/internal__analysis__task_lifetime_positions_test.go_35 order

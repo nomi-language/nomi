@@ -1,6 +1,6 @@
 //! Operators, and the pipe.
 
-use nomi_syntax::ast::{self, Binary, Head, If, Lambda, Node, NodeKind, Tap, Unary};
+use nomi_syntax::ast::{self, Binary, Head, If, Lambda, Node, NodeKind, Syntax, Tap, Unary};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, ImplId, TypeId};
@@ -10,6 +10,7 @@ use crate::infer::Mode;
 use crate::known::Item;
 use crate::lack::{Asks, Lack};
 use crate::misfit::Misfit;
+use crate::misshapen::Misshapen;
 use crate::names::Name;
 use crate::program::Means;
 use crate::range::Family;
@@ -139,7 +140,7 @@ impl<'a> Checker<'_, 'a> {
         self.note(node.head.id, Step::Operator(through));
     }
 
-    fn must_be_bool(&mut self, what: Misfit, pos: Pos, have: TypeId) {
+    pub(super) fn must_be_bool(&mut self, what: Misfit, pos: Pos, have: TypeId) {
         let Some(bool) = self.std(Item::Bool, &[]) else {
             return;
         };
@@ -842,12 +843,14 @@ impl<'a> Checker<'_, 'a> {
                 ty
             }
             NodeKind::Then(x) => {
+                self.takes_one(&x.lambda, "then");
                 let result = self.stage_lambda(&x.lambda.head, &x.lambda.kind, ty, want);
                 self.found(x.lambda.head.id, result);
                 self.runs_stage(inner);
                 self.returned_by(result)
             }
             NodeKind::Lambda(x) => {
+                self.lambda_stage(stage, inner, x);
                 let result = self.stage_lambda(&inner.head, x, ty, want);
                 self.record(inner, result);
                 self.returned_by(result)
@@ -929,16 +932,83 @@ impl<'a> Checker<'_, 'a> {
         self.lambda_as(head, x, &of)
     }
 
+    /// Reports a lambda that is a stage by itself.
+    fn lambda_stage(&mut self, stage: &Node, inner: &Node, x: &Lambda) {
+        let named = |x: &ast::Param| x.destructure.is_none() && !x.name.is_empty();
+        let params = match x.params.iter().all(named) {
+            true => x.params.iter().map(|x| x.name.clone()).collect(),
+            false => vec!["v".into()],
+        };
+        let (pos, what) = (inner.head.pos, Misshapen::LambdaStage { params });
+        if stage.head.id != inner.head.id {
+            return self.misshapen(pos, what);
+        }
+        let title = "Write `then` before the lambda".to_string();
+        self.misshapen_fix(pos, what, title, (pos, pos, "then ".to_string()));
+    }
+
+    fn takes_one(&mut self, lambda: &Syntax<Lambda>, keyword: &'static str) {
+        let takes = lambda.kind.params.len();
+        if takes != 1 {
+            self.misshapen(lambda.head.pos, Misshapen::StageTakesOne { keyword, takes });
+        }
+    }
+
     /// `|> tap f`, which passes its value on.
     fn tap(&mut self, x: &'a Tap, given: Ty) {
         let unit = self.unit();
         let of = self.stage_type(given, Some(unit));
+        let before = self.program().diagnostics.len();
         if let Some(name) = &x.name {
             let of = self.program().types.intern(TypeKind::Func(of));
-            self.expr_as(name, of);
+            let ty = self.expr_as(name, of);
+            if self.program().diagnostics.len() == before {
+                self.tapped(name, given, ty);
+            }
         } else if let Some(lambda) = &x.lambda {
+            self.takes_one(lambda, "tap");
             let ty = self.lambda_as(&lambda.head, &lambda.kind, &of);
             self.found(lambda.head.id, ty);
+            let ret = self.returned_by(ty).filter(|&x| self.is_value(x));
+            if let (Some(ty), true) = (ret, self.program().diagnostics.len() == before) {
+                let last = lambda.kind.body.kind.stmts.last();
+                let at = last.map_or(lambda.head.pos, |x| match &x.kind {
+                    NodeKind::ExprStmt(x) => starts_at(&x.expr),
+                    _ => lambda.head.pos,
+                });
+                self.misshapen(at, Misshapen::TapReturns { name: None, ty });
+            }
+        }
+    }
+
+    /// Whether a function that returns `ty` gives a value to use.
+    fn is_value(&mut self, ty: TypeId) -> bool {
+        let ty = self.resolved(ty);
+        !self.is_unit(ty) && !self.is_never(ty) && !self.open(ty)
+    }
+
+    /// Reports the function `name` of a `tap` that is none, or that takes or
+    /// returns what no `tap`'s does.
+    fn tapped(&mut self, node: &'a Node, given: Ty, ty: Ty) {
+        let (Some(given), Some(ty)) = (given, ty) else {
+            return;
+        };
+        let (at, name) = (starts_at(node), self.written(node));
+        let ty = self.resolved(ty);
+        let Some(of) = self.func_of(Some(ty)) else {
+            return self.misshapen(at, Misshapen::TapsNoFunction { name, ty });
+        };
+        let &[want] = &of.params[..] else {
+            let takes = of.params.len();
+            return self.misshapen(at, Misshapen::TapsFunctionOf { name, takes });
+        };
+        if !self.fits(want, given) {
+            let have = self.resolved(given);
+            return self.misshapen(at, Misshapen::TapTakes { name, want, have });
+        }
+        if self.is_value(of.ret) {
+            let (name, ty) = (Some(name), self.resolved(of.ret));
+            self.misshapen(at, Misshapen::TapReturns { name, ty });
         }
     }
 

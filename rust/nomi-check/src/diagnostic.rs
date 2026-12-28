@@ -18,6 +18,7 @@ use crate::known::Item;
 use crate::lack::Lack;
 use crate::misfit::{article, with_article, Misfit};
 use crate::mispattern::Mispattern;
+use crate::misshapen::Misshapen;
 use crate::names::Name;
 use crate::program::{DeclKind, Program, Shape};
 use crate::refusal::Refusal;
@@ -37,6 +38,7 @@ use crate::rules::tests::Mistested;
 use crate::rules::unused::Unused;
 use crate::rules::visibility::Unseen;
 use crate::types::TypeKind;
+use crate::unproven::Unproven;
 
 #[derive(Clone, Debug)]
 pub struct Diagnostic {
@@ -357,6 +359,8 @@ pub enum Problem {
     Astray(Astray),
     Unclosed(Unclosed),
     Mistested(Mistested),
+    Misshapen(Misshapen),
+    Unproven(Unproven),
     Unworded(Box<Unworded>),
     Misdeclared(Box<Misdeclared>),
     /// `derive` of an interface that the file does not name.
@@ -790,6 +794,8 @@ impl Problem {
             Problem::Astray(x) => x.code(),
             Problem::Unclosed(x) => x.code(),
             Problem::Mistested(x) => x.code(),
+            Problem::Misshapen(x) => x.code(),
+            Problem::Unproven(x) => x.code(),
             Problem::Unworded(x) => x.code(),
             Problem::Misstart(x) => x.code(),
             Problem::Incoherent(x) => x.code(),
@@ -832,6 +838,8 @@ impl Problem {
         match self {
             Problem::Misdeclared(x) => x.hints(program),
             Problem::Mistested(x) => x.hints(),
+            Problem::Misshapen(x) => x.hints(),
+            Problem::Unproven(x) => x.hints(program),
             Problem::Unworded(x) => x.hints(),
             Problem::Astray(x) => x.hints(),
             _ => Vec::new(),
@@ -975,6 +983,8 @@ impl Problem {
             Problem::Astray(x) => x.message(program),
             Problem::Unclosed(x) => x.message(),
             Problem::Mistested(x) => x.message(program),
+            Problem::Misshapen(x) => x.message(program),
+            Problem::Unproven(x) => x.message(program),
             Problem::Unworded(x) => x.message(),
             Problem::Misdeclared(x) => x.message(program),
             Problem::DerivedOutOfScope { written, import } => {

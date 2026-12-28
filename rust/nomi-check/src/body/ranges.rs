@@ -681,10 +681,15 @@ impl<'a> Checker<'_, 'a> {
         let Some(ty) = ty else {
             return false;
         };
-        self.chain(ty).into_iter().any(|part| {
-            let item = self.named(part).map(|x| self.program().known.item(x.0));
-            NON_EMPTY.iter().any(|x| item == Some(Some(x.1)))
-        })
+        let mut chain = self.chain(ty).into_iter();
+        chain.any(|part| self.is_std_non_empty(part))
+    }
+
+    /// Whether `ty` is a subtype of std whose one rule is that a value holds
+    /// something.
+    pub(super) fn is_std_non_empty(&mut self, ty: TypeId) -> bool {
+        let item = self.named(ty).map(|x| self.program().known.item(x.0));
+        NON_EMPTY.iter().any(|x| item == Some(Some(x.1)))
     }
 
     pub(super) fn may_be_empty(&mut self, ty: Ty) -> bool {
@@ -756,8 +761,7 @@ impl<'a> Checker<'_, 'a> {
         {
             return None;
         }
-        let item = self.named(want).map(|x| self.program().known.item(x.0));
-        if NON_EMPTY.iter().any(|x| item == Some(Some(x.1))) {
+        if self.is_std_non_empty(want) {
             let base = self.base(have);
             let proven = self.non_empty(base)?;
             let same = self.named(proven)?.0 == self.named(want)?.0;

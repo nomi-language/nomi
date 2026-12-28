@@ -10,7 +10,7 @@ use nomi_syntax::ast::{Call, Node, NodeKind};
 
 use crate::arena::{ParamId, TypeId};
 use crate::infer::Mode;
-use crate::program::{Meaning, Shape};
+use crate::program::Meaning;
 use crate::types::{FuncType, TypeKind};
 
 use super::block::ungrouped;
@@ -395,72 +395,6 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::Call(x) => x.args.iter().any(|x| self.holds_literal(x)),
             _ if is_literal(argument(node)) => true,
             _ => false,
-        }
-    }
-
-    /// Whether the text of `node` says its whole value: literals, and what
-    /// is built of them.
-    pub(super) fn is_constant(&mut self, node: &'a Node) -> bool {
-        if is_literal(node) {
-            return true;
-        }
-        let node = ungrouped(node);
-        match &node.kind {
-            NodeKind::Call(x) => {
-                self.names_builder(&x.func) && x.args.iter().all(|x| self.is_constant(x))
-            }
-            NodeKind::ListLit(x) => {
-                x.spreads.is_empty() && x.items.iter().all(|x| self.is_constant(x))
-            }
-            NodeKind::TupleLit(x) => x.items.iter().all(|x| self.is_constant(x)),
-            NodeKind::RangeLit(x) => {
-                let mut ends = [&x.start, &x.end].into_iter().flatten();
-                ends.all(|x| self.is_constant(x))
-            }
-            NodeKind::MapLit(x) => {
-                x.spreads.is_empty()
-                    && x.entries
-                        .iter()
-                        .all(|x| self.is_constant(&x.key) && self.is_constant(&x.value))
-            }
-            NodeKind::StructLit(x) => {
-                x.spread.is_none()
-                    && x.positional.is_empty()
-                    && x.fields.iter().all(|x| self.is_constant(&x.value))
-            }
-            NodeKind::DotVariant(_) => true,
-            NodeKind::TypeIdent(_) | NodeKind::FieldAccess(_) => self.names_variant(node),
-            _ => false,
-        }
-    }
-
-    fn names_variant(&mut self, node: &'a Node) -> bool {
-        self.built_by(node).is_some_and(|x| x.0)
-    }
-
-    fn names_builder(&mut self, node: &'a Node) -> bool {
-        matches!(node.kind, NodeKind::DotVariant(_)) || self.built_by(node).is_some()
-    }
-
-    /// Whether `node` names a variant or the constructor of a type over
-    /// another, and
-    /// which.
-    pub(super) fn built_by(&mut self, node: &'a Node) -> Option<(bool, crate::arena::DeclId)> {
-        let found = match &node.kind {
-            NodeKind::TypeIdent(x) => self.find(&x.name),
-            _ => self.named_value(node),
-        };
-        let Found::Decl(decl) = found? else {
-            return None;
-        };
-        match self.program().meaning(decl) {
-            Meaning::Variant(_) => Some((true, decl)),
-            Meaning::Type(x)
-                if matches!(x.shape, Shape::Distinct { .. } | Shape::Subtype { .. }) =>
-            {
-                Some((false, decl))
-            }
-            _ => None,
         }
     }
 }

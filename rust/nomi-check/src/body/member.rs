@@ -8,6 +8,7 @@ use crate::diagnostic::{Asked, Problem};
 use crate::elaborate::{AppRead, Call, Fill, Step, Types};
 use crate::infer::Mode;
 use crate::known::Item;
+use crate::misshapen::Misshapen;
 use crate::names::Name;
 use crate::program::{DeclKind, ImplOrigin, Meaning, Means, Shape, Target};
 use crate::types::{FuncType, TypeKind};
@@ -181,7 +182,15 @@ impl<'a> Checker<'_, 'a> {
     fn name(&mut self, pos: Pos, name: &str, callee: bool) -> Reference {
         let found = self.find(name);
         if name == "old" && self.body.old.is_some() && !matches!(found, Some(Found::Local(_))) {
-            let ty = self.body.old.and_then(|x| self.if_known(x));
+            let old = self.body.old;
+            let ty = old.and_then(|x| self.if_known(x.ty));
+            if let (Some(ty), true) = (ty, old.is_some_and(|x| x.missing)) {
+                let under = self.base(ty);
+                if self.sequence_of(under).is_none() && !self.is(Some(under), Item::Map) {
+                    let ty = self.resolved(ty);
+                    self.misshapen(pos, Misshapen::NoOld { ty });
+                }
+            }
             self.used(pos, Means::Old, ty);
             return Reference {
                 ty,

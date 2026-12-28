@@ -12,6 +12,7 @@ use crate::elaborate::{Assertion as Asserted, Step};
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
+use crate::misshapen::Misshapen;
 use crate::names::is_discard;
 use crate::program::{LocalKind, Means, Shape};
 use crate::rules::tasks::call_of;
@@ -307,9 +308,16 @@ impl<'a> Checker<'_, 'a> {
     /// `concurrent scope … end`, whose name is the scope tasks start in.
     pub(super) fn concurrent(
         &mut self,
+        pos: Pos,
         scope: Option<&'a Syntax<nomi_syntax::ast::Ident>>,
         body: &'a Syntax<Block>,
     ) -> Ty {
+        if scope.is_none() {
+            let at = pos.right("concurrent".len());
+            let title = "Name the block's scope `scope`".to_string();
+            let edit = (at, at, " scope".to_string());
+            self.misshapen_fix(pos, Misshapen::ScopeNotNamed, title, edit);
+        }
         self.in_scope(None, |c| {
             if let Some(name) = scope {
                 let ty = c.std(Item::ConcurrentScope, &[]);

@@ -1,4 +1,3 @@
-* binds the same value twice; use one name
 * expects * type argument, got *
 * expects * type arguments, got *
 * for * has impls at * and *, and none takes *
@@ -8,7 +7,6 @@
 * is * signature does not determine it
 * is a *, and * does not require * of *
 * is a typealias for *; call *
-* is a variant with a payload, not a struct, so a struct literal cannot build it
 * is already defined in this scope as a binding
 * is ambiguous: bounds * all declare * — qualify by the interface instead *
 * is an *, and * does not require * of its implementors: values of different types have no order
@@ -16,17 +14,13 @@
 * is not a *: a * holds every whole number up to * and only some past it, and not this one
 * is not a *: an exponent is not allowed in a *
 * is not imported
-* matches every value, as * does; write *
-* may be empty, and a * holds something: none of its spreads holds something, and it writes no element
 * names no file: std::io has no * below it
 * names no file: std::jobs has no * below it
 * needs * by *, and nothing names the type its * stands for
 * needs * on this function
 * needs field * to have a written type
 * only appears in an interface's default function
-* passes its input on unchanged, so its lambda must return *; got *
 * requires an expression unless it is used as a pipe stage
-* takes a function, but * is an *
 * takes apart a value of type *, got *
 * takes no type arguments: write *
 * wraps *, so * takes a *; got *
@@ -34,17 +28,8 @@
 Id wraps *, not a map; type-prefixed map literal requires *
 Int does not implement * by * — only structs, named or anonymous, satisfy *
 Pair wraps *, got *
-Short is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and * is not
-a * lambda takes one parameter, the piped value; this one takes *
-a list spread with no elements is its base value; write *
-a missing key leaves * no * to update, and field * has no default
 a stateless * has state *, so its callback cannot end in *
 a stateless * returns *, so * cannot give it *
-a struct literal names its fields; write each value as * in *
-a struct spread with no fields is its base value; write *
-an element of a set pattern is a constant the set contains, not a place to bind: * names no value; * matches the other elements
-an element of a set pattern is a constant the set contains, not a place to bind: * would bind a name; * binds the other elements, and a guard tests a value in scope *
-an update with nothing after * changes nothing; leave this field or key out
 bare same-owner call * is ambiguous: type * impl * and *, which each declare * — qualify by interface, *
 bare-name dispatch is not supported: * is an interface function *; qualify the call as * or *
 binary + operands must use a left-hand type that implements *, got *
@@ -53,7 +38,6 @@ can't tell this field's type from *: it depends on a type that comes from this d
 can't tell this parameter's type from *
 cannot access field * of opaque type * outside * — use an exported accessor
 cannot unify * with *
-concurrent-needs-scope
 cyclic * binding: * depends on itself: it calls *, which calls *, which reads *
 cyclic * binding: * depends on itself: it calls *, which calls *, which reads *, which reads *
 cyclic * binding: * depends on itself: it calls *, which reads *
@@ -69,28 +53,22 @@ en: this * is not closed
 expected * type *, got *
 exported function * cannot be generic: a host calls it with * values of one known type
 exported function * is already exported by *: a host calls exported functions by name, so each name is exported once
-if condition must be *, got *
 interface-value-self
 key * is given twice in this map literal; the later entry would replace the earlier
-lambda-pipe-stage
 literal-of-open-type
-named-collection-literal
 neither operand of * names its enum; qualify one variant with the enum's name * for *
 no impl of * for * by parameter * of *
 once * has no type annotation and its value depends on its own type * a * — annotate it *
 once * has no type annotation and its value depends on its own type * b * — annotate it *
 overlapping impls: * for * is generic in its type arguments, so it covers * and *, which * also implements
-parameter * needs a name
 parameter * of exported function * cannot cross as * does not implement *
 parameter * of exported function * has type *, which is not concrete: a host passes * values of one known type
 path-at-use
 range endpoints must have the same type, got * and *
-set pattern * must be the last element
 set spread * requires a set, got *
 slot expression of type * does not implement * by tag *
 the * pattern * matches no file
 the collection * looks in: * does not implement *
-the rest of a vector pattern is a name or nothing: * or *
 this value holds values of *, and * does not require * of *
 this value is a *, and * does not require * of its implementors
 vector element type mismatch: expected *, got *

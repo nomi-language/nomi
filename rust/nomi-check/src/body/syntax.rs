@@ -11,22 +11,9 @@ use nomi_syntax::token::Pos;
 
 use crate::names::is_discard;
 use crate::print::spelled;
+pub(crate) use crate::source::starts_at;
 
 use super::block::{tail, ungrouped};
-
-/// Where an expression's text starts. A node's own place may be further in,
-/// as a binary expression's is at its operator.
-pub(crate) fn starts_at(node: &Node) -> Pos {
-    match &node.kind {
-        NodeKind::Call(x) => starts_at(&x.func),
-        NodeKind::Unwrap(x) => starts_at(&x.expr),
-        NodeKind::Binary(x) => starts_at(&x.left),
-        NodeKind::Is(x) => starts_at(&x.value),
-        NodeKind::Ascription(x) => starts_at(&x.value),
-        NodeKind::FieldAccess(x) => starts_at(&x.object),
-        _ => node.head.pos,
-    }
-}
 
 /// The expressions right below `node` that are evaluated whenever it is. A
 /// branch, a lambda's body and the right side of an `and` are not.

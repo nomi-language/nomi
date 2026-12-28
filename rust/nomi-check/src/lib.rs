@@ -102,7 +102,9 @@
 //!
 //! A family of messages has an enum of its own in it: a value whose type its
 //! place does not take ([`misfit`]), a call or a literal that cannot build
-//! what it names ([`refusal`]), a pattern no value fits ([`mispattern`]), a
+//! what it names ([`refusal`]), a pattern no value fits ([`mispattern`]), an expression or a pattern written as it may
+//! not be ([`misshapen`]), a value that nothing shows to keep its type's rule
+//! ([`unproven`]), a
 //! `return`, a `try` or an assertion with nothing to leave ([`exit`]), a type
 //! that lacks an impl ([`lack`]), patterns that leave out a value
 //! ([`coverage`]), an impl that is not what its interface asks for
@@ -160,6 +162,7 @@ pub mod known;
 pub mod lack;
 pub mod misfit;
 pub mod mispattern;
+pub mod misshapen;
 pub mod names;
 mod parts;
 pub mod print;
@@ -173,6 +176,7 @@ pub mod source;
 pub mod subtype;
 mod template;
 pub mod types;
+pub mod unproven;
 pub mod variance;
 
 use diagnostic::{Diagnostic, Problem};

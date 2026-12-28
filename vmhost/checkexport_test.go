@@ -12,14 +12,18 @@ package vmhost
 //
 //	NOMI_CHECK_EXPORT=<an empty directory> go test ./vmhost -run '^TestCheckExport$' -count=1 -v -timeout 30m
 //
+// NOMI_CHECK_EXPORT_ONLY, a regular expression, keeps the programs whose id it
+// matches.
+//
 // Nothing outside this package's tests knows of it. The front end answers its
 // diagnostics in the order it prints them, beside the project it checked, and
 // everything else is read from the analyses and the images by reflection
 // (checkexport_records_test.go, checkexport_image_test.go).
 //
 // The programs are the groups TestElaborationGate checks (corpusSeeds'
-// embedded programs, tourSeeds, specSeeds, goTestStrings) and every tracked
-// .nomi file, which is checked where it is.
+// embedded programs, tourSeeds, specSeeds, goTestStrings), the ones
+// testdata/checkexport_programs.txt holds, and every tracked .nomi file, which
+// is checked where it is.
 
 import (
 	"bytes"
@@ -213,6 +217,26 @@ func (x *checkExporter) inputs() []exInput {
 			id = fmt.Sprintf("%s#%d", id, max(k, 1)+1)
 		}
 		out = append(out, exInput{id: id, population: "go", src: src})
+	}
+	out = append(out, x.ownPrograms()...)
+	only, err := regexp.Compile(os.Getenv("NOMI_CHECK_EXPORT_ONLY"))
+	if err != nil {
+		x.t.Fatalf("NOMI_CHECK_EXPORT_ONLY: %v", err)
+	}
+	return slices.DeleteFunc(out, func(in exInput) bool { return !only.MatchString(in.id) })
+}
+
+// ownPrograms are the programs of testdata/checkexport_programs.txt.
+func (x *checkExporter) ownPrograms() []exInput {
+	const name = "vmhost/testdata/checkexport_programs.txt"
+	text, err := os.ReadFile(filepath.Join(x.root, name))
+	if err != nil {
+		x.t.Fatal(err)
+	}
+	var out []exInput
+	for _, section := range strings.Split(string(text), "\n=== ")[1:] {
+		title, src, _ := strings.Cut(section, "\n")
+		out = append(out, exInput{id: name + "#" + strings.ReplaceAll(title, " ", "_"), population: "go", src: src})
 	}
 	return out
 }

@@ -2,7 +2,7 @@
 
 use nomi_syntax::ast::TypeKind as Written;
 use nomi_syntax::ast::{
-    EnumPattern, ListPattern, Node, NodeKind, StructPattern, TypeExpr, VariantKind,
+    AsPattern, EnumPattern, ListPattern, Node, NodeKind, StructPattern, TypeExpr, VariantKind,
 };
 use nomi_syntax::token::Pos;
 
@@ -13,6 +13,7 @@ use crate::elaborate::{Pattern, Step};
 use crate::known::Item;
 use crate::misfit::Misfit;
 use crate::mispattern::Mispattern;
+use crate::misshapen::{Misshapen, SetElement};
 use crate::names::Name;
 use crate::print::spelled;
 use crate::program::{DeclKind, LocalKind, Meaning, Means, Shape, Target, Variant};
@@ -289,6 +290,7 @@ impl<'a> Checker<'_, 'a> {
                 self.define(&x.name, pos, LocalKind::Binding, value);
             }
             NodeKind::AsPattern(x) => {
+                self.named_twice(x);
                 self.pattern(&x.pattern, value);
                 let local = self.define(&x.name, x.name_pos, LocalKind::Binding, value);
                 if !self.body.in_or {
@@ -856,6 +858,42 @@ impl<'a> Checker<'_, 'a> {
         under.map(|ty| self.base(ty))
     }
 
+    /// Reports `P as name` where `P` alone would name the value.
+    fn named_twice(&mut self, x: &AsPattern) {
+        let name = x.name.clone();
+        let (first, both_as) = match &x.pattern.kind {
+            NodeKind::IdentPattern(first) => (first.name.clone(), false),
+            NodeKind::AsPattern(first) => (first.name.clone(), true),
+            NodeKind::WildcardPattern(_) => {
+                return self.misshapen(x.name_pos, Misshapen::WildcardAs { name });
+            }
+            _ => return,
+        };
+        let what = Misshapen::TwoNames {
+            first,
+            name,
+            both_as,
+        };
+        self.misshapen(x.name_pos, what);
+    }
+
+    /// Reports an element of a set's pattern that is no value written out.
+    fn set_element(&mut self, node: &Node) -> bool {
+        let what = match &node.kind {
+            NodeKind::IntLit(_)
+            | NodeKind::FloatLit(_)
+            | NodeKind::DecimalLit(_)
+            | NodeKind::PercentLit(_)
+            | NodeKind::StringLit(_)
+            | NodeKind::CodepointLit(_) => return true,
+            NodeKind::WildcardPattern(_) => SetElement::Wildcard,
+            NodeKind::IdentPattern(x) => SetElement::Name(x.name.clone()),
+            _ => SetElement::Other,
+        };
+        self.misshapen(starts_at(node), Misshapen::SetElement(what));
+        false
+    }
+
     fn list_pattern(&mut self, node: &Node, x: &'a ListPattern, value: Ty, whole: Ty) {
         let head = x.type_name.as_deref();
         let mut shape = self.under_head(node, head, value, whole, "list");
@@ -874,10 +912,26 @@ impl<'a> Checker<'_, 'a> {
                 shape = None;
             }
         }
+        let kind = shape.and_then(|x| self.sequence_of(x));
+        if let (Some(kind @ (Item::Vector | Item::Set)), Some(rest)) = (kind, &x.tail_spread) {
+            let named = matches!(
+                rest.kind,
+                NodeKind::IdentPattern(_) | NodeKind::WildcardPattern(_)
+            );
+            if !named {
+                let kind = kind_name(kind);
+                self.misshapen(x.spread_pos, Misshapen::RestPattern { kind });
+            }
+        }
+        if is_set && !x.tails.is_empty() {
+            self.misshapen(x.spread_pos, Misshapen::SetRestFirst);
+        }
         for head in &x.heads {
             match item.filter(|_| is_set) {
                 Some(item) => {
-                    self.expr_as(head, item);
+                    if self.set_element(head) {
+                        self.expr_as(head, item);
+                    }
                 }
                 None => self.pattern(head, item),
             }
