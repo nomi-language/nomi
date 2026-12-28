@@ -108,8 +108,13 @@ pub(crate) fn read_block(rest: &mut &[u8], room: Room) -> Result<Block, BadBlock
         let name = parts.next().unwrap_or_default();
         let value = parts.next().ok_or_else(malformed)?;
         let name = std::str::from_utf8(name).map_err(|_| malformed())?;
-        if !is_token(&name.replace(' ', "-")) || value.iter().any(|&b| !in_value(b)) {
+        if !is_token(&name.replace(' ', "-")) {
             return Err(malformed());
+        }
+        if value.iter().any(|&b| !in_value(b)) {
+            // Go names it by the name it goes by.
+            let line = [canonical_key(name).as_bytes(), b":", value].concat();
+            return Err(BadBlock::line(" line", &line));
         }
         if block.len() as i64 >= room.headers {
             return Err(BadBlock::TooLarge);

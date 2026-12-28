@@ -104,7 +104,123 @@ func (x *hostExport) httpCases() map[string][][]any {
 	} {
 		call("http/host.parse_multipart", "multipart/form-data; boundary=b", rt.Bytes(body))
 	}
+	x.messageCases(call)
 	return cases
+}
+
+// messageCases calls the functions that read and write HTTP messages.
+func (x *hostExport) messageCases(call func(name string, args ...any)) {
+	reader := func(message string) hostMade { return x.made("io.Reader.from_bytes", rt.Bytes(message)) }
+	read := func(name, message string, args ...any) {
+		all := func() []any { return append([]any{reader(message)}, args...) }
+		call(name, all()...)
+		if x.told(name, hostValues(all())...).(*rt.Record).Variant().Name == "Ok" {
+			call("http/host.wire_parts", x.made(name, all()...))
+		}
+	}
+	for range 15000 {
+		read("http/host.wire_read_request", x.message(hostRequestLines))
+		read("http/host.wire_read_response", x.message(hostStatusLines), x.pick([]any{"GET", "GET", "POST", "HEAD", "CONNECT"}))
+	}
+	for _, body := range []string{
+		"5;" + strings.Repeat("x", 4089) + "\r\nhello\r\n0\r\n\r\n", "5;" + strings.Repeat("x", 4095) + "\r\nhello\r\n0\r\n\r\n",
+		strings.Repeat("1;"+strings.Repeat("x", 100)+"\r\na\r\n", 190) + "0\r\n\r\n",
+		strings.Repeat("1;"+strings.Repeat("x", 80)+"\r\na\r\n", 190) + "0\r\n\r\n",
+		"0\r\nA: " + strings.Repeat("x", 4086) + "\r\n\r\n", "0\r\nA: " + strings.Repeat("x", 4090) + "\r\n\r\n",
+		"fffffffffffffffff\r\n", "ffffffffffffffff\r\nab", "0000000000000005\r\nhello\r\n0\r\n\r\n", "00000000000000005\r\nhello",
+	} {
+		read("http/host.wire_read_request", "POST / HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n"+body)
+	}
+	writer := x.made("io.memory_writer")
+	for range 15000 {
+		method := x.pick([]any{"GET", "GET", "POST", "PUT", "DELETE", "HEAD", "CONNECT", "", "a b"})
+		headers, trailers := x.headerPairs(4), x.headerPairs(2)
+		if x.rnd.Intn(2) == 0 {
+			trailers = nil
+		}
+		body := x.pick([]any{"", "", "a", "hello", strings.Repeat("x", 300)}).(string)
+		length := x.pick([]any{int64(-1), int64(-1), int64(len(body)), int64(0), int64(3)}).(int64)
+		encoding := x.pick([]any{rtList(), rtList(), rtList(), rtList("chunked"), rtList("chunked"), rtList("identity"), rtList("gzip"), rtList("gzip", "chunked")})
+		closes := x.rnd.Intn(4) == 0
+		op := int64(2 + x.rnd.Intn(4))
+		if op > 3 && (!fits(length, body, encoding) || unsendable(headers) > 1) {
+			// What a client says of the first depends on which end of the
+			// connection finds out first, and of the second on the order of
+			// a map.
+			op -= 2
+		}
+		call("http/host.wire_request", op, writer, method,
+			x.pick([]any{"http://a.com/b?c=d", "http://a.com", "https://a.com:81/é", "/x", "http://u:p@[::1%25en0]:80/", "ftp://a.com/", "http://a.com?q", "mailto:x", "*", "%zz", "http://a.com//b", "http:x"}),
+			rtList(headers...), x.pick([]any{"", "", "", "b.com", "b.com:80", "a b"}), length, encoding, closes, rtList(trailers...), rt.Bytes(body))
+		call("http/host.wire_response", int64(1+x.rnd.Intn(2)), writer,
+			x.pick([]any{int64(200), int64(200), int64(200), int64(204), int64(304), int64(100), int64(404), int64(599), int64(7)}), int64(1), x.pick([]any{int64(1), int64(1), int64(1), int64(0)}),
+			rtList(headers...), length, encoding, closes, rtList(trailers...), rt.Bytes(body), method)
+	}
+}
+
+// unsendable is how many of the headers no message may have.
+func unsendable(headers []any) int {
+	count := 0
+	for at := 0; at < len(headers); at += 2 {
+		if headers[at] == "a b" || headers[at+1] == "a\r\nb: c" {
+			count++
+		}
+	}
+	return count
+}
+
+// fits is whether a body is as long as a message says.
+func fits(length int64, body string, encoding any) bool {
+	return length <= 0 || length == int64(len(body)) || strings.HasPrefix((&hostExport{}).textOf(encoding), (&hostExport{}).textOf("chunked"))
+}
+
+var (
+	hostRequestLines = []string{
+		"GET / HTTP/1.1", "GET / HTTP/1.1", "GET / HTTP/1.1", "POST /a?b=c HTTP/1.1", "POST /a?b=c HTTP/1.1", "POST / HTTP/1.0", "GET http://b.com/x HTTP/1.1",
+		"CONNECT a.com:80 HTTP/1.1", "CONNECT /x HTTP/1.1", "OPTIONS * HTTP/1.1", "PRI * HTTP/2.0", "GET / HTTP/0.0", "GET / HTTP/0.9", "GET / HTTP/3.7",
+		"GET /", "GET", "", "G@T / HTTP/1.1", " / HTTP/1.1", "GET  HTTP/1.1", "GET x HTTP/1.1", "GET / HTTP/1.12", "GET / http/1.1", "GET /%zz HTTP/1.1", "GET / x HTTP/1.1",
+	}
+	hostStatusLines = []string{
+		"HTTP/1.1 200 OK", "HTTP/1.1 200 OK", "HTTP/1.1 200 OK", "HTTP/1.0 200 OK", "HTTP/1.1 204 No Content", "HTTP/1.1 304", "HTTP/1.1 404 ", "HTTP/1.1   201 x",
+		"HTTP/1.1 100 Continue", "HTTP/1.1", "HTTP/1.1 20", "HTTP/1.1 2000 x", "HTTP/1.1 abc", "HTTP/1.1 -12 x", "HTTP/1.1 +12 x", "HTTP/9.9 200", "x 200 OK", "", "HTTP/0.9 200 OK",
+	}
+	hostMessageHeaders = []string{
+		"Host: a.com", "host: b.com", "Content-Length: 5", "Content-Length: 5", "content-length:  5 ", "Content-Length: 3", "Content-Length:", "Content-Length: x", "Content-Length: -1", "Content-Length: 99999999999999999999",
+		"Transfer-Encoding: chunked", "Transfer-Encoding: chunked", "Transfer-Encoding: Chunked", "Transfer-Encoding: gzip", "Trailer: X-T, x-u", "Trailer: Content-Length", "Connection: close", "Connection: keep-alive", "Connection: Upgrade, Close",
+		"Pragma: no-cache", "Cache-Control: x", "X-A: 1", "X-a:  2 ", "X-B: é", "X-C", "X D: 1", "X-E: a\x01", ": x", "X-F: a\r\n b",
+	}
+	hostMessageBodies = []string{
+		"", "", "hello", "hello", "hel", "hello and more", "5\r\nhello\r\n0\r\n\r\n", "5\r\nhello\r\n0\r\n\r\n", "2\r\nhe\r\n3 ;x=y\r\nllo\r\n0\r\nX-T: 1\r\nx-v: 2\r\n\r\nmore",
+		"5\r\nhello\r\n0\r\n", "5\r\nhello\r\n", "5\r\nhel", "5\nhello\r\n0\r\n\r\n", "5\r\nhelloo\r\n", "\r\n", "g\r\n", "5\r\r\nhello", "0\r\nX-T\r\n\r\n", "0\r\nX-T: 1\r\n", "0\r\n\n\r\n\r\n", "A\r\nhellohello\r\n000\r\n\r\n",
+	}
+)
+
+// message is an HTTP message, or nearly.
+func (x *hostExport) message(first []string) string {
+	end := "\r\n"
+	if x.rnd.Intn(12) == 0 {
+		end = "\n"
+	}
+	message := first[x.rnd.Intn(len(first))] + end
+	for range x.rnd.Intn(4) {
+		message += hostMessageHeaders[x.rnd.Intn(len(hostMessageHeaders))] + end
+	}
+	message += end + hostMessageBodies[x.rnd.Intn(len(hostMessageBodies))]
+	if x.rnd.Intn(12) == 0 {
+		message = message[:x.rnd.Intn(len(message)+1)]
+	}
+	return message
+}
+
+// headerPairs is up to so many names and values, one after another.
+func (x *hostExport) headerPairs(most int) []any {
+	var pairs []any
+	for range x.rnd.Intn(most) {
+		pairs = append(pairs,
+			x.pick([]any{"X-A", "x-a", "x-b", "Content-Type", "Connection", "User-Agent", "Host", "Content-Length", "Transfer-Encoding", "Trailer", "Accept-Encoding", "Range", "a b"}),
+			x.pick([]any{"1", " 2 ", "", "close", "x, Close", "a\r\nb: c", "é"}))
+	}
+	return pairs
 }
 
 // hostMultipart is, as textOf writes it, the start of the type of an answer of

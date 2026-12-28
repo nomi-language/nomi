@@ -64,6 +64,7 @@ mod gotime;
 mod hash;
 mod html;
 mod http;
+mod http1;
 mod incoming;
 mod io_error;
 mod json;
@@ -94,6 +95,7 @@ mod url;
 mod value;
 mod websocket;
 mod width;
+mod wire;
 mod writers;
 mod xml;
 
@@ -241,6 +243,7 @@ fn acting(name: &str) -> Option<Acting> {
         connection::acting,
         sockets::acting,
         websocket::acting,
+        wire::acting,
     ];
     groups.into_iter().find_map(|acting| acting(name))
 }

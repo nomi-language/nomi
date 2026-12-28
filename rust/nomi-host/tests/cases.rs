@@ -515,6 +515,7 @@ fn observer(type_name: &str) -> &'static str {
         "bytes.Builder" => "bytes.Builder.to_bytes",
         "hash.Hasher" => "hash.Hasher.finish",
         "dynamic.Dynamic" => "dynamic.Dynamic.inspect",
+        "http/host.Handle" => "http/host.wire_body",
         _ => "",
     }
 }

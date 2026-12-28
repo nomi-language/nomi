@@ -129,7 +129,7 @@ fn cut(s: &[u8], at: u8) -> (&[u8], Option<&[u8]>) {
 #[derive(Clone, Default)]
 pub(crate) struct Url {
     pub(crate) scheme: Vec<u8>,
-    opaque: Vec<u8>,
+    pub(crate) opaque: Vec<u8>,
     /// The name, and the password when there is one.
     user: Option<(Vec<u8>, Option<Vec<u8>>)>,
     pub(crate) host: Vec<u8>,
