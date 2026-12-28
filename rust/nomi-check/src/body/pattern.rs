@@ -17,7 +17,9 @@ use crate::mispattern::Mispattern;
 use crate::misshapen::{Misshapen, SetElement};
 use crate::names::Name;
 use crate::print::spelled;
-use crate::program::{DeclKind, LocalKind, Meaning, Means, Shape, Target, Variant};
+use crate::program::{
+    DeclKind, Label, LocalKind, Meaning, Means, Shape, Target, Use, Variant,
+};
 use crate::suggest::did_you_mean;
 use crate::types::TypeKind;
 
@@ -1056,8 +1058,8 @@ impl<'a> Checker<'_, 'a> {
                 None => {}
             }
             let punned = part.binding == part.name && part.name_pos == part.binding_pos;
-            if let (Some(field), false) = (field, punned) {
-                self.used_field(part.name_pos, field);
+            if let Some(field) = field {
+                self.field_label(part.name_pos, field, punned);
             }
         }
         let is_named = |c: &mut Self, name: Name| x.fields.iter().any(|x| *x.name == *c.text(name));
@@ -1185,9 +1187,15 @@ impl<'a> Checker<'_, 'a> {
         self.named(base).is_some_and(|x| x.0 == of)
     }
 
-    /// Notes the field a name stands for. A record's has no declaration, so
-    /// it is at the name itself.
+    /// Notes the field a name stands for.
     pub(super) fn used_field(&mut self, pos: Pos, field: FieldType) {
+        self.field_label(pos, field, false);
+    }
+
+    /// Notes the field that the label at `pos` stands for: beside a value's
+    /// name when it is `punned`. A record's has no declaration, so it is at
+    /// the label itself.
+    pub(super) fn field_label(&mut self, pos: Pos, field: FieldType, punned: bool) {
         let means = match field.means {
             Means::Field {
                 file,
@@ -1196,7 +1204,11 @@ impl<'a> Checker<'_, 'a> {
             } if !of.is_known() => Means::Field { file, name, pos },
             means => means,
         };
-        self.used(pos, means, Some(field.ty));
+        let ty = Some(field.ty);
+        match punned {
+            true => self.body.labels.set(pos, Label::Field(Use { means, ty })),
+            false => self.used(pos, means, ty),
+        }
     }
 
     pub(super) fn annotated(&mut self, written: &TypeExpr) -> Ty {

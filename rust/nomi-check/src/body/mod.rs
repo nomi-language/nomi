@@ -62,7 +62,7 @@ mod unwrap;
 
 use std::collections::{HashMap, HashSet};
 
-use nomi_syntax::ast::{Node, NodeId, NodeKind};
+use nomi_syntax::ast::{Head, Node, NodeId, NodeKind, Span};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, LocalId, ParamId, ScopeId, TypeId};
@@ -74,7 +74,7 @@ use crate::exit::{BadExit, Closed};
 use crate::infer::{Infer, Mismatch, Mode, Snapshot};
 use crate::known::Item;
 use crate::names::{is_discard, Name};
-use crate::program::{DeclKind, Means, Program, Use};
+use crate::program::{self, DeclKind, FrameStart, Label, Means, Program, Use};
 use crate::range::{Family, Range};
 use crate::rules::onces::Cyclic;
 use crate::rules::tasks::spawns_unit;
@@ -181,6 +181,12 @@ enum Frame {
     Block(ScopeId),
 }
 
+/// The text from the token of `head` to `end`.
+fn upto(head: &Head, end: Pos) -> Span {
+    let start = head.pos;
+    Span { start, end }
+}
+
 /// What leaves a body by `return`, or by a `break` with a value.
 struct Exit {
     ty: Ty,
@@ -232,6 +238,8 @@ struct Marks {
     values: Mark,
     uses: Mark,
     steps: Mark,
+    parts: Mark,
+    labels: Mark,
 }
 
 /// A point that a trial goes back to.
@@ -276,6 +284,11 @@ struct Body<'a> {
     infer: Infer,
     env: Env,
     frames: Vec<Frame>,
+    /// How many scopes are around what is being checked.
+    depth: u32,
+    /// The scopes that ended, by where they start.
+    parts: Answers<FrameStart, program::Frame>,
+    labels: Answers<Pos, Label>,
     /// The type of each expression.
     values: Answers<NodeId, TypeId>,
     uses: Answers<Pos, Use>,
@@ -351,6 +364,9 @@ impl Body<'_> {
             infer: Infer::default(),
             env,
             frames: Vec::new(),
+            depth: 0,
+            parts: Answers::default(),
+            labels: Answers::default(),
             values: Answers::default(),
             uses: Answers::default(),
             steps: Answers::default(),
@@ -394,6 +410,9 @@ impl<'a> Body<'a> {
     fn take(&mut self, other: &mut Body<'a>) {
         self.infer = std::mem::take(&mut other.infer);
         self.frames = std::mem::take(&mut other.frames);
+        self.depth = other.depth;
+        self.parts = std::mem::take(&mut other.parts);
+        self.labels = std::mem::take(&mut other.labels);
         self.values = std::mem::take(&mut other.values);
         self.uses = std::mem::take(&mut other.uses);
         self.steps = std::mem::take(&mut other.steps);
@@ -451,6 +470,16 @@ impl<'a> Checker<'_, 'a> {
         for (pos, mut used) in std::mem::take(&mut self.body.uses).into_found() {
             used.ty = used.ty.map(|ty| self.closed(ty));
             self.program().uses.insert((file, pos), used);
+        }
+        for (start, frame) in std::mem::take(&mut self.body.parts).into_found() {
+            let frames = self.program().frames.entry(file).or_default();
+            frames.insert(start, frame);
+        }
+        for (pos, mut label) in std::mem::take(&mut self.body.labels).into_found() {
+            if let Label::Field(used) = &mut label {
+                used.ty = used.ty.map(|ty| self.closed(ty));
+            }
+            self.program().labels.insert((file, pos), label);
         }
         for ((node, _), mut step) in std::mem::take(&mut self.body.steps).into_found() {
             step.types(&mut |ty| self.closed(ty));
@@ -612,6 +641,8 @@ impl<'a> Checker<'_, 'a> {
             values: self.body.values.mark(),
             uses: self.body.uses.mark(),
             steps: self.body.steps.mark(),
+            parts: self.body.parts.mark(),
+            labels: self.body.labels.mark(),
         }
     }
 
@@ -630,6 +661,8 @@ impl<'a> Checker<'_, 'a> {
         self.body.values.back_to(point.marks.values);
         self.body.uses.back_to(point.marks.uses);
         self.body.steps.back_to(point.marks.steps);
+        self.body.parts.back_to(point.marks.parts);
+        self.body.labels.back_to(point.marks.labels);
         self.program().diagnostics.truncate(point.problems);
     }
 

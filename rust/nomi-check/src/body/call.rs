@@ -21,7 +21,7 @@ use crate::lack::Asks;
 use crate::misfit::Misfit;
 use crate::names::Name;
 use crate::print::spelled;
-use crate::program::{Meaning, Means, Shape};
+use crate::program::{Label, Meaning, Means, Shape};
 use crate::rules::iteration::Signals;
 use crate::suggest::did_you_mean;
 use crate::types::{FuncType, TypeKind};
@@ -499,6 +499,19 @@ impl<'a> Checker<'_, 'a> {
         out
     }
 
+    /// Notes the parameter that the label of each argument with one names.
+    fn labels(&mut self, callee: &Callee<'a>, args: &[Arg<'a>], slots: &[Option<usize>]) {
+        for (arg, slot) in args.iter().zip(slots) {
+            let (Some(name), &Some(slot)) = (arg.name(), slot) else {
+                continue;
+            };
+            let name = self.intern(name);
+            let (of, ty) = (callee.decl, callee.ty.params[slot]);
+            let label = Label::Parameter { of, name, ty };
+            self.body.labels.set(arg.node.head.pos, label);
+        }
+    }
+
     /// Whether a name that is no lambda is for the last parameter.
     fn may_be_last(&mut self, callee: &Callee<'a>, arg: &'a Node, slot: Option<usize>) -> bool {
         let params = &callee.ty.params;
@@ -653,6 +666,7 @@ impl<'a> Checker<'_, 'a> {
         }
         let want = want.filter(|_| !self.is_of_same(&callee, args));
         let slots = self.place(&callee, args);
+        self.labels(&callee, args, &slots);
         self.count(at, &callee, args, &slots);
         let mut opening = self.opening(&callee.params);
         let params = callee.ty.params.iter();

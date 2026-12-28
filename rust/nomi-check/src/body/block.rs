@@ -1,6 +1,7 @@
 //! Blocks and statements.
 
 use nomi_syntax::ast::{
+    Span,
     Assertion, Binding, Block, Node, NodeId, NodeKind, PatternBinding, Syntax, TestDecl,
 };
 use nomi_syntax::token::Pos;
@@ -24,7 +25,7 @@ use super::flow::{is_statement, Above};
 use super::instead::Compared;
 use super::pattern::{last_name, Binds};
 use super::syntax::starts_at;
-use super::{Boundary, Checker, Exit, Ty};
+use super::{upto, Boundary, Checker, Exit, Ty};
 use crate::source::Extent;
 
 /// What gives the value that `left` passes to the next stage: the stage
@@ -77,7 +78,8 @@ impl<'a> Checker<'_, 'a> {
     /// Checks a block in a scope of its own. Its type is its last
     /// statement's.
     pub(super) fn block(&mut self, block: &'a Syntax<Block>, want: Ty) -> Ty {
-        self.in_scope(Some(block.head.id), |c| c.statements(&block.kind, want))
+        let within = upto(&block.head, block.kind.end);
+        self.in_scope(within, Some(block.head.id), |c| c.statements(&block.kind, want))
     }
 
     /// A function's body, whose last expression is what it returns.
@@ -85,7 +87,8 @@ impl<'a> Checker<'_, 'a> {
         let want = self.body.ret;
         let no_value = want.is_some_and(|x| self.is_unit(x));
         if no_value && tail(&block.kind).is_some_and(ends_in_dbg) {
-            return self.in_scope(Some(block.head.id), |c| {
+            let within = upto(&block.head, block.kind.end);
+            return self.in_scope(within, Some(block.head.id), |c| {
                 let last = block.kind.stmts.len() - 1;
                 c.leading(&block.kind.stmts[..last]);
                 if let Some(tail) = tail(&block.kind) {
@@ -236,7 +239,7 @@ impl<'a> Checker<'_, 'a> {
                 value: Some(&x.value),
                 guarded: false,
             };
-            self.in_scope(None, |c| {
+            self.in_scope(Span::default(), None, |c| {
                 always = c.verdict(&x.pattern, ty, Binds::Either(with));
                 above.facts = c.pattern_facts(&x.value, &x.pattern, false);
             });
@@ -259,7 +262,7 @@ impl<'a> Checker<'_, 'a> {
             let payload = ty.and_then(|ty| self.fallback(&x.pattern, ty));
             self.note(node.head.id, Step::Fallback(payload));
             if let Some(block) = &otherwise.kind.block {
-                let given = self.in_scope(None, |c| {
+                let given = self.in_scope(Span::default(), None, |c| {
                     c.narrow(&above.facts);
                     c.block(block, payload)
                 });
@@ -273,7 +276,7 @@ impl<'a> Checker<'_, 'a> {
                 self.stands_in(at, &x.pattern, payload, given);
             }
             for arm in &otherwise.kind.arms {
-                let given = self.arm(&arm.kind, Some(&x.value), ty, payload, &mut above);
+                let given = self.arm(arm, Some(&x.value), ty, payload, &mut above);
                 self.stands_in(&*arm.kind.body, &x.pattern, payload, given);
             }
         }
@@ -361,7 +364,8 @@ impl<'a> Checker<'_, 'a> {
             let edit = (at, at, " scope".to_string());
             self.misshapen_fix(pos, Misshapen::ScopeNotNamed, title, edit);
         }
-        self.in_scope(None, |c| {
+        let within = upto(&body.head, body.kind.end);
+        self.in_scope(within, None, |c| {
             if let Some(name) = scope {
                 let ty = c.std(Item::ConcurrentScope, &[]);
                 c.define(&name.kind.name, name.head.pos, LocalKind::Binding, ty);
@@ -542,7 +546,9 @@ impl<'a> Checker<'_, 'a> {
             false => Boundary::Test(at),
         };
         let boundary = std::mem::replace(&mut self.body.boundary, own);
-        self.in_scope(None, |c| {
+        let body = x.body.as_ref();
+        let within = body.map_or(Span::default(), |x| upto(&x.head, x.kind.end));
+        self.in_scope(within, None, |c| {
             if !x.group {
                 if let Some(pattern) = &x.context_pattern {
                     c.must_match(pattern, Some(context), Matched::Context);
@@ -557,7 +563,7 @@ impl<'a> Checker<'_, 'a> {
                     let (rows_at, of) = (rows.head.id, &rows.kind);
                     let rows = c.expr(&of.rows);
                     let rows = rows.and_then(|x| c.row_of(rows_at, Some(&of.rows), x));
-                    c.rows(rows, of.pattern.as_deref(), of.name.as_deref(), true, |c| {
+                    c.rows(within, rows, of.pattern.as_deref(), of.name.as_deref(), true, |c| {
                         c.group(x)
                     });
                 }

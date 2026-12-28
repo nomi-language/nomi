@@ -8,6 +8,7 @@
 mod answers;
 mod bodies;
 mod broken;
+mod editor;
 mod elaboration;
 mod errors;
 mod given;
