@@ -137,6 +137,14 @@ Add an entry whenever a port copies behavior that looks like a defect.
   when `..` is taken out of the path's text, which is another one when a
   symlink comes before the `..`.
 
+- Two errors of a path that leads out of a `Dir` on the disk are `Other` with
+  the code `unknown`, where the doc comment of `Dir` says `InvalidPath`:
+  `create_dir(path, parents: True)` of a symlink that leads out, and the close
+  of a `ReplaceAtomically` write to `..`. Nothing outside is changed.
+- A `ReplaceAtomically` writer that is closed after its `Dir` answers `Closed`,
+  loses what was written and leaves its temporary file. The doc comment says a
+  `Writer` outlives its `Dir`. Not copied: in Rust it does.
+
 ## Dates, times and zones (`nomi-host`, `nomi-zones`)
 
 - Parsing accepts signs inside a field: `2024-+1-01` and `+1:02:03` parse.
