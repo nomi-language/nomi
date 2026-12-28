@@ -1,166 +1,19 @@
-* binds the same value twice; use one name
-* body must contain an assert or refute, or end each row with a *
-* cannot be used in a *: a setup builds the value each test binds
-* expects * type argument, got *
-* expects * type arguments, got *
-* for * has impls at * and *, and none takes *
-* for * has impls at * and *; only the result's type tells them apart, and nothing here expects one: annotate the result
-* for * has impls at * and *; the argument's type does not choose one: annotate it
-* has no text
 * implements * at * and *, and the call's arguments do not choose one for this bound: annotate them
-* is * signature does not determine it
-* is a *, and * does not require * of *
-* is a built-in marker and cannot be implemented; every distinct type satisfies * for the type it wraps — remove this *
-* is a typealias for *; call *
-* is a typealias for *; write *
-* is a typealias for *; write these functions in the body of *
-* is a variant with a payload, not a struct, so a struct literal cannot build it
 * is already defined in this scope as a binding
-* is ambiguous: bounds * all declare * — qualify by the interface instead *
-* is an *, and * does not require * of its implementors: values of different types have no order
-* is an enum, and an enum cannot be embedded in another enum
-* is an interface type placeholder, not an expression qualifier; use a bare same-owner call or qualify with the concrete type
-* is generated for *; name this function otherwise
-* is not a *: a * holds every whole number up to * and only some past it, and not this one
-* is not a *: an exponent is not allowed in a *
-* is not imported
-* matches every value, as * does; write *
-* may be empty, and a * holds something: none of its spreads holds something, and it writes no element
-* names no file: std::io has no * below it
-* names no file: std::jobs has no * below it
-* names the enum *, and an enum cannot be embedded in another enum
 * needs * by *, and nothing names the type its * stands for
-* needs * on this function
-* needs field * to have a written type
-* only appears in an interface's default function
-* passes its input on unchanged, so its lambda must return *; got *
-* reads an application field only when an entry boot returns *, and no * in this project does; check the entry file that boots it
-* requires an expression unless it is used as a pipe stage
-* takes a function, but * is an *
-* takes apart a value of type *, got *
-* takes no type arguments: write *
-* wraps *, so * takes a *; got *
-*: field * holds values of *, and * does not require * of its implementors
-Id wraps *, not a map; type-prefixed map literal requires *
 Int does not implement * by * — only structs, named or anonymous, satisfy *
 Pair wraps *, got *
-Short is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and * is not
-a * lambda takes one parameter, the piped value; this one takes *
-a * name must not be empty; name the group for what its tests share, such as *
-a list spread with no elements is its base value; write *
-a missing key leaves * no * to update, and field * has no default
-a stateless * has state *, so its callback cannot end in *
-a stateless * returns *, so * cannot give it *
-a struct literal names its fields; write each value as * in *
-a struct spread with no fields is its base value; write *
-a subtype cannot be opaque: * type *
-a subtype is declared at the top of a file: move * out of the body
-a subtype of one parent with no rule of its own has the same values as * adds no *
-a subtype with no rule has the same values as * adds no *, and nothing it narrows has one
-a subtype with no rule has the same values as * and * adds no *, and nothing it narrows has one
-a test name must not be empty; name the test for what it checks, such as * a *
-a type over a subtype is declared at the top of a file: move * out of the body, so that it has *
-a validated struct takes no type parameters: *
-an * pattern after * is empty
-an element of a set pattern is a constant the set contains, not a place to bind: * names no value; * matches the other elements
-an element of a set pattern is a constant the set contains, not a place to bind: * would bind a name; * binds the other elements, and a guard tests a value in scope *
-an impl's interface cannot take the subtype * as an argument: * is an * at run time, so the impl is *
-an update with nothing after * changes nothing; leave this field or key out
-bare same-owner call * is ambiguous: type * impl * and *, which each declare * — qualify by interface, *
-bare-name dispatch is not supported: * is an interface function *; qualify the call as * or *
 binary + operands must use a left-hand type that implements *, got *
-can't tell this field's type from *
 can't tell this field's type from *: it depends on a type that comes from this default
-can't tell this parameter's type from *
-cannot access field * of opaque type * outside * — use an exported accessor
-cannot declare * as opaque — zero-sized distinct types have no representation to hide
 cannot unify * with *
-clock needs the * type in scope — add * to your imports
-concurrent-needs-scope
-cyclic * binding: * depends on itself: it calls *, which calls *, which reads *
-cyclic * binding: * depends on itself: it calls *, which calls *, which reads *, which reads *
-cyclic * binding: * depends on itself: it calls *, which reads *
-cyclic * binding: * depends on itself: it reads *
-cyclic * binding: * depends on itself: it reads *, which calls *, which calls *, which reads *
-cyclic * binding: * depends on itself: it reads *, which reads *
-defer-on-error-cannot-fail
-derive-hashable-own-equatable
-discarded-resource
-duplicate-test-name
 en: * is a *, which does not implement *
 en: * is not a parameter of *
 en: * is not a plural category in *
 en: this * is not closed
-escapes-block
-expected * type *, got *
-exported function * cannot be generic: a host calls it with * values of one known type
-exported function * is already exported by *: a host calls exported functions by name, so each name is exported once
-if condition must be *, got *
-interface-value-self
-key * is given twice in this map literal; the later entry would replace the earlier
-lambda-pipe-stage
-literal-of-open-type
-main has a * but is not declared in *; add * to *, or move * to an entry file or to a tool under *
-manifest
-missing-translation
-named-collection-literal
-neither operand of * names its enum; qualify one variant with the enum's name * for *
 no impl of * for * by parameter * of *
-no value is both * and * is an *, and * does not implement *
-nomi: no host table answers * declaration: - * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declaration: - answer * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declaration: - apply * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declaration: - escape * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declaration: - greet * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declaration: - head * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declaration: - lookup * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declaration: - make * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declaration: - pad * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declaration: - print * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declaration: - shout * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declaration: - value * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declarations: - * - * - * - * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declarations: - * - * - * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declarations: - * - note * - * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declarations: - * - stamp * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declarations: - add * - apply * - lookup * - mirror * - note * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declarations: - add * - lookup * - mirror * - note * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declarations: - apply * - give * - id * - * - pair * - * - step * - wrap * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declarations: - repeat * - * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-once * has no type annotation and its value depends on its own type * a * — annotate it *
-once * has no type annotation and its value depends on its own type * b * — annotate it *
 overlapping impls: * for * is generic in its type arguments, so it covers * and *, which * also implements
-parameter * needs a name
-parameter * of exported function * cannot cross as * does not implement *
-parameter * of exported function * has type *, which is not concrete: a host passes * values of one known type
-path-at-use
-range endpoints must have the same type, got * and *
-redundant-prelude-import
-set pattern * must be the last element
 set spread * requires a set, got *
 slot expression of type * does not implement * by tag *
-task-not-settled
-the * pattern * ends with *
-the * pattern * has an empty name between two *
-the * pattern * holds *
-the * pattern * is not a valid pattern: a * has no * to close its class
-the * pattern * is not a valid pattern: a * in a class does not join two characters into a range
-the * pattern * is not a valid pattern: the class * is empty
-the * pattern * matches no file
-the * pattern * names *
-the * pattern * starts with *
-the collection * looks in: * does not implement *
-the name of a * row must be a *, got *
-the rest of a vector pattern is a name or nothing: * or *
-this program has no boot, but code it runs reads *
-this test has no boot, but code it runs reads *
-this value holds values of *, and * does not require * of *
 this value is a *, and * does not require * of its implementors
-type * implements both * and *; a typed literal has one handler
-uncommitted-resource
-unknown declaration keyword *
-unreleased-resource
-unused-binding
-unused-import
 vector element type mismatch: expected *, got *
 {a: * has no field *

@@ -20,6 +20,7 @@ use super::select::site_of;
 use super::solve::Opening;
 use super::syntax::{argument, starts_at};
 use super::{Checker, Ty};
+use crate::source::Extent;
 
 /// What comes of a call that builds a value.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -57,7 +58,7 @@ impl<'a> Checker<'_, 'a> {
                     NodeKind::FieldAccess(_) => full,
                     _ => label,
                 };
-                return self.refuse_call(starts_at(func), args, Refusal::NoData { label });
+                return self.refuse_call(func, args, Refusal::NoData { label });
             }
             label = full;
             of = match variant.embedded {
@@ -92,7 +93,11 @@ impl<'a> Checker<'_, 'a> {
             for arg in args {
                 if let (Some(name), pos) = (arg.name(), arg.node.head.pos) {
                     let name = self.intern(name);
-                    self.problem(pos, Problem::NoParameter { name });
+                    let help = variant.is_some().then(|| {
+                        "a variant's payload is positional and has no name; pass it by position"
+                            .to_string()
+                    });
+                    self.problem_helped(pos, Problem::NoParameter { name }, help, None);
                 }
             }
             for arg in args {
@@ -185,7 +190,12 @@ impl<'a> Checker<'_, 'a> {
         Over { subtype, types }
     }
 
-    fn refuse_call(&mut self, at: Pos, args: &[Arg<'a>], refusal: Refusal) -> Building {
+    fn refuse_call(
+        &mut self,
+        at: impl Into<Extent>,
+        args: &[Arg<'a>],
+        refusal: Refusal,
+    ) -> Building {
         self.arguments(args);
         self.problem(at, Problem::Refused(refusal));
         Building::Refused
@@ -204,10 +214,14 @@ impl<'a> Checker<'_, 'a> {
     /// Reports a value of `whole` built where its declaration does not let
     /// one be.
     pub(super) fn refuse_opaque(&mut self, at: Pos, whole: DeclId) -> bool {
+        self.refuse_opaque_by(at, whole, None)
+    }
+
+    pub(super) fn refuse_opaque_by(&mut self, at: Pos, whole: DeclId, by: Option<Name>) -> bool {
         let Some((whole, home)) = self.opaque_outside(whole) else {
             return false;
         };
-        self.problem(at, Problem::Refused(Refusal::Opaque { whole, home }));
+        self.problem(at, Problem::Refused(Refusal::Opaque { whole, home, by }));
         true
     }
 
@@ -254,7 +268,7 @@ impl<'a> Checker<'_, 'a> {
         let Some(mut fields) = self.fields_of(param) else {
             return false;
         };
-        let at = starts_at(node);
+        let at = node;
         let mut shown: Box<str> = constructor.into();
         let whole = self.base(param);
         if let Some((decl, _)) = self.named(whole) {
@@ -284,7 +298,7 @@ impl<'a> Checker<'_, 'a> {
             }
         }
         let given: Vec<Name> = given.iter().map(|x| x.0).collect();
-        self.missing_fields(at, &fields, &given, &shown);
+        self.missing_fields(starts_at(at), &fields, &given, &shown);
         true
     }
 

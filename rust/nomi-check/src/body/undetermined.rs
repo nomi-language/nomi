@@ -21,6 +21,7 @@ use crate::types::{each_part, TypeKind};
 use super::answers::Mark;
 use super::syntax::{argument, starts_at};
 use super::Checker;
+use crate::source::Extent;
 
 /// The types a function takes and gives, as it is declared.
 struct Signature {
@@ -80,12 +81,8 @@ impl<'a> Checker<'_, 'a> {
             }
             reported.push(ty);
             if let Some((head, _)) = self.syntax_of(node) {
-                let found = Diagnostic {
-                    file: self.file(),
-                    pos: head.span.start,
-                    end: Pos::default(),
-                    problem: Problem::UndecidedPayload { op },
-                };
+                let problem = Problem::UndecidedPayload { op };
+                let found = Diagnostic::new(self.file(), head.span.start, problem);
                 self.loose.push(found);
             }
         }
@@ -167,7 +164,7 @@ impl<'a> Checker<'_, 'a> {
         }
         reported.extend(bad.iter().map(|x| x.1));
         let name = |c: &Self, x: ParamId| c.declared.program.types.params[x].name;
-        let (pos, problem) = match carrier.map(|(node, i)| (node, i, empty(node))) {
+        let (at, problem) = match carrier.map(|(node, i)| (node, i, empty(node))) {
             Some((node, i, Some(literal))) => {
                 let ty = self.body.values.get(node.head.id).copied();
                 let ty = self.resolved(ty.unwrap_or(signature.params[i]));
@@ -180,24 +177,20 @@ impl<'a> Checker<'_, 'a> {
                 fill.retain(|x| self.mentions(of, x.0));
                 let fill = fill.into_iter().map(|x| name(self, x.0)).collect();
                 let problem = Problem::UndecidedItems { literal, ty, fill };
-                (node.head.span.start, problem)
+                (Extent::from(node), problem)
             }
             carrier => {
-                let pos = carrier.map_or(site.start, |x| starts_at(x.0));
+                let at = carrier.map_or(site.start.into(), |x| Extent::from(x.0));
                 let problem = Problem::UndecidedArguments {
                     of: self.written(&site.call.func),
                     open: bad.iter().map(|x| name(self, x.0)).collect(),
                     all: params.iter().map(|&x| name(self, x)).collect(),
                 };
-                (pos, problem)
+                (at, problem)
             }
         };
-        self.late.push(Diagnostic {
-            file: self.file(),
-            pos,
-            end: Pos::default(),
-            problem,
-        });
+        let found = Diagnostic::new(self.file(), at, problem);
+        self.late.push(found);
     }
 
     fn signature(&mut self, call: &Call) -> Option<Signature> {
@@ -240,25 +233,28 @@ impl<'a> Checker<'_, 'a> {
     /// Whether a bound of `param` declares a function that takes no value of
     /// what implements it.
     fn bounds_make(&mut self, call: &Call, param: ParamId) -> bool {
-        self.bounds_on(call, param).into_iter().any(|bound| {
-            let program = &mut *self.declared.program;
-            let Some((interface, _)) = program.as_interface(bound) else {
-                return false;
-            };
-            let of = program.type_decl(interface).map(|x| x.shape.clone());
-            let Some(Shape::Interface {
-                self_param,
-                members,
-            }) = of
-            else {
-                return false;
-            };
-            let own = program.types.param(self_param);
-            members.iter().any(|&x| match program.meaning(x) {
-                Meaning::Member(x) => !x.params.contains(&own),
-                _ => false,
+        self.program()
+            .bounds_on(call.decl, param)
+            .into_iter()
+            .any(|bound| {
+                let program = &mut *self.declared.program;
+                let Some((interface, _)) = program.as_interface(bound) else {
+                    return false;
+                };
+                let of = program.type_decl(interface).map(|x| x.shape.clone());
+                let Some(Shape::Interface {
+                    self_param,
+                    members,
+                }) = of
+                else {
+                    return false;
+                };
+                let own = program.types.param(self_param);
+                members.iter().any(|&x| match program.meaning(x) {
+                    Meaning::Member(x) => !x.params.contains(&own),
+                    _ => false,
+                })
             })
-        })
     }
 
     fn places(&self, ty: TypeId, param: ParamId, depth: u32, within: bool, out: &mut Places) {

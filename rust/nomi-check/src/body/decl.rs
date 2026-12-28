@@ -7,43 +7,52 @@ use crate::arena::{DeclId, FileId, ParamId, TypeId};
 use crate::coherence;
 use crate::declare::annotation::Env;
 use crate::declare::Part;
-use crate::diagnostic::Matched;
+use crate::diagnostic::{Matched, Problem};
 use crate::exit::Closed;
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
-use crate::program::{Field, LocalKind, Meaning, Member, Shape};
+use crate::names::Name;
+use crate::program::{Field, ImplOrigin, LocalKind, Meaning, Member, Shape, Untyped};
 use crate::rules;
+use crate::rules::decls::Misdeclared;
+use crate::rules::onces::Cyclic;
+use crate::rules::resources::Closer;
 use crate::types::{FuncType, TypeKind};
 
-use super::syntax::starts_at;
+use super::syntax::path_text;
 use super::{Body, Boundary, Checker, Frame, Ty};
+use crate::source::Extent;
 
-/// Where what a block ends with starts, when it is on one line.
-fn ends_with(block: &Block) -> Option<Pos> {
+/// What a block ends with, when it is on one line.
+fn ends_with(block: &Block) -> Option<Extent> {
     let last = block.stmts.last()?;
     let last = match &last.kind {
         NodeKind::ExprStmt(x) => &x.expr,
         _ => last,
     };
-    let at = starts_at(last);
-    (at.line == last.head.span.end.line).then_some(at)
+    let at = Extent::from(last);
+    (at.start.line == at.end.line).then_some(at)
 }
 
 /// What a `where` asks of some type parameters.
 type Wheres<'w> = &'w [(ParamId, Box<[TypeId]>)];
 
 impl<'a> Checker<'_, 'a> {
-    pub(super) fn files(&mut self, files: &[FileId]) {
+    pub(super) fn files(&mut self, files: &[FileId]) -> Vec<usize> {
         let sources = self.declared.sources;
+        let mut ends = Vec::new();
         for &file in files {
             rules::text(self.declared, file);
+            self.declared_types(file);
             for node in &sources[file].tree {
                 self.item(file, node);
             }
             rules::statements(self.declared, file);
+            rules::resources(self.declared, file);
             rules::starts(self.declared, file);
             rules::repeats(self.declared, file);
+            rules::tests(self.declared, file);
             rules::visibility(self.declared, file);
             self.conventions(file);
             rules::instances(self.declared, file);
@@ -54,9 +63,12 @@ impl<'a> Checker<'_, 'a> {
                 found.append(&mut loose);
             }
             found.extend(late);
+            rules::literals(self.declared, file);
             self.value_names(file);
             rules::iterations(self.declared, file);
+            ends.push(self.program().diagnostics.len());
         }
+        ends
     }
 
     /// Checks the bodies in one declaration.
@@ -67,11 +79,15 @@ impl<'a> Checker<'_, 'a> {
                 if let (Some(decl), Some(body)) = (decl, &x.body) {
                     self.function(decl, &x.params, body);
                 }
+                if let (Some(decl), true) = (decl, x.export) {
+                    rules::exports::export(self.declared, file, decl, x);
+                }
                 self.attached_to(file, node, decl, &x.attached_tests);
             }
             NodeKind::ExternFunc(x) => {
                 if let Some(decl) = decl {
                     self.host_function(decl, &x.params);
+                    rules::exports::host(self.declared, decl, x);
                 }
                 self.attached(file, node, &x.attached_tests);
             }
@@ -83,6 +99,7 @@ impl<'a> Checker<'_, 'a> {
             }
             NodeKind::StructDef(x) => {
                 if let Some(decl) = decl {
+                    self.takes_made_name(file, node, &x.items);
                     self.field_defaults(decl, decl, &x.fields);
                     self.rule(decl, x.rule.as_deref());
                 }
@@ -101,6 +118,8 @@ impl<'a> Checker<'_, 'a> {
                 self.items(file, &x.items);
             }
             NodeKind::TypeDef(x) => {
+                self.narrows(file, node, x);
+                self.takes_made_name(file, node, &x.items);
                 if let Some(decl) = decl {
                     self.rule(decl, x.rule.as_deref());
                 }
@@ -128,6 +147,7 @@ impl<'a> Checker<'_, 'a> {
                 // What the receiver lacks comes after the interface.
                 let receiver = x.receiver.as_ref().map(|x| x.head.pos);
                 let named = header.iter().all(|x| Some(x.pos) >= receiver);
+                self.may_implement(file, node, x);
                 self.program().diagnostics.extend(header);
                 self.items(file, &x.items);
                 if named {
@@ -143,6 +163,12 @@ impl<'a> Checker<'_, 'a> {
                     let unit = c.unit();
                     c.test(node.head.id, x, unit);
                 });
+            }
+            NodeKind::KeywordDecl(x) => {
+                rules::keywords::worded(self.declared, file, node, x);
+            }
+            NodeKind::EmbedDecl(x) => {
+                rules::embeds::embeds(self.declared, file, node, x);
             }
             _ => self.loose_statement(file, node),
         }
@@ -189,6 +215,7 @@ impl<'a> Checker<'_, 'a> {
     fn function_env(&self, decl: DeclId, params: &[ParamId]) -> Env {
         let mut env = self.declared.outer_env(decl);
         self.declared.add_params(&mut env, params);
+        env.function = Some(decl);
         env
     }
 
@@ -223,9 +250,14 @@ impl<'a> Checker<'_, 'a> {
         }
         let mut params = self.body.env.params.clone();
         params.append(&mut env.params);
-        let mut body = Body::new(Env { params, ..env });
+        let mut body = Body::new(Env {
+            params,
+            function: self.body.env.function,
+            ..env
+        });
         body.function = self.body.function;
         body.interface = self.body.interface;
+        body.member = self.body.member;
         body.take(&mut self.body);
         let mut outer = std::mem::replace(&mut self.body, body);
         self.in_scope(None, check);
@@ -244,7 +276,7 @@ impl<'a> Checker<'_, 'a> {
         self.with_bounds(&ty.wheres.clone(), |c| {
             c.in_named(decl, env, |c| {
                 let at = c.program().decls[decl].pos;
-                let at = ends_with(&body.kind).unwrap_or(at);
+                let at = ends_with(&body.kind).unwrap_or(at.into());
                 c.signature_and_body(decl, params, &ty, |c| c.returning_block(body), at);
             });
         });
@@ -258,20 +290,20 @@ impl<'a> Checker<'_, 'a> {
         params: &'a [Param],
         ty: &FuncType,
         body: impl FnOnce(&mut Self) -> Ty,
-        pos: Pos,
+        at: Extent,
     ) {
-        self.params(params, &ty.params);
+        self.params(decl, params, &ty.params);
         self.body.boundary = Boundary::Function(decl);
         self.body.ret = Some(ty.ret).filter(|&x| *self.kind(x) != TypeKind::Unknown);
         if let (Some(have), Some(want)) = (body(self), self.body.ret) {
             if !self.assignable(want, have) && !self.fits(want, have) {
-                self.mismatch("return type mismatch", pos, want, have);
+                self.mismatch("return type mismatch", at, want, have);
             }
         }
     }
 
     /// Defines a function's parameters and checks their defaults.
-    fn params(&mut self, params: &'a [Param], types: &[TypeId]) {
+    fn params(&mut self, decl: DeclId, params: &'a [Param], types: &[TypeId]) {
         let known = |c: &Self, i: usize| {
             let ty = types.get(i).copied();
             ty.filter(|&x| *c.kind(x) != TypeKind::Unknown)
@@ -290,6 +322,11 @@ impl<'a> Checker<'_, 'a> {
             }
         }
         for (i, param) in params.iter().enumerate() {
+            if let Some(default) = &param.default {
+                if self.untold((decl, i), ("parameter", &param.name, param.pos), default) {
+                    continue;
+                }
+            }
             if let (Some(default), Some(ty)) = (&param.default, known(self, i)) {
                 let label = self.param_label(param);
                 let place = Closed::Param(label.clone());
@@ -298,7 +335,7 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
-    fn default_value(
+    pub(super) fn default_value(
         &mut self,
         default: &'a Node,
         ty: TypeId,
@@ -330,7 +367,7 @@ impl<'a> Checker<'_, 'a> {
             return;
         };
         let env = self.function_env(decl, &[of.unnamed, of.params].concat());
-        self.in_body(env, |c| c.params(params, &ty.params));
+        self.in_body(env, |c| c.params(decl, params, &ty.params));
     }
 
     /// The body an interface gives one of its functions.
@@ -361,22 +398,23 @@ impl<'a> Checker<'_, 'a> {
             wheres: Box::default(),
         };
         let Some(body) = body else {
-            self.in_body(env, |c| c.params(params, &ty.params));
+            self.in_body(env, |c| c.params(decl, params, &ty.params));
             return;
         };
         let on_self = self.self_bounds(interface, self_param, &member);
         self.with_bounds(&on_self, |c| {
             c.in_body(env, |c| {
                 c.body.interface = Some((interface, self_param));
+                c.body.member = Some(decl);
                 let check = |c: &mut Self| match &body.kind {
                     NodeKind::Block(_) => c.returning_node(body),
                     _ => c.expr(body),
                 };
                 let at = match &body.kind {
                     NodeKind::Block(x) => ends_with(x),
-                    _ => Some(starts_at(body)),
+                    _ => Some(Extent::from(body)),
                 };
-                let at = at.unwrap_or(c.program().decls[decl].pos);
+                let at = at.unwrap_or(c.program().decls[decl].pos.into());
                 c.signature_and_body(decl, params, &ty, check, at);
             });
         });
@@ -413,6 +451,11 @@ impl<'a> Checker<'_, 'a> {
     fn once(&mut self, decl: DeclId, value: &'a Node, annotated: bool) {
         if !annotated {
             self.once_type(decl);
+            if let Some(through) = self.loops.get(&decl).cloned() {
+                let name = self.name_of(decl);
+                let pos = self.program().decls[decl].pos;
+                self.problem(pos, Problem::Cyclic(Cyclic::Type { name, through }));
+            }
             return;
         }
         let &Meaning::Once(ty) = self.program().meaning(decl) else {
@@ -439,7 +482,18 @@ impl<'a> Checker<'_, 'a> {
         if *self.kind(ty) != TypeKind::Unknown {
             return Some(ty);
         }
-        if self.working.contains(&decl) || !self.typed.insert(decl) {
+        if let Some(at) = self.working.iter().position(|x| *x == decl) {
+            let ring: Vec<Name> = self.working[at..]
+                .iter()
+                .map(|x| self.name_of(*x))
+                .collect();
+            for (i, &once) in self.working[at..].iter().enumerate() {
+                let through = ring[i..].iter().chain(&ring[..=i]).cloned().collect();
+                self.loops.entry(once).or_insert(through);
+            }
+            return None;
+        }
+        if !self.typed.insert(decl) {
             return None;
         }
         let Some(&Part::Node(node)) = self.declared.parts.get(&decl) else {
@@ -469,25 +523,144 @@ impl<'a> Checker<'_, 'a> {
 
     /// Types what the declaration stage left to a value: `once`s, and
     /// parameters and fields with a default alone.
+    ///
+    /// A default may read what takes its type from another, so those that
+    /// have none are tried again while one is found.
     pub(super) fn untyped(&mut self) {
-        for left in self.program().untyped.clone() {
-            if let Meaning::Once(_) = self.program().meaning(left.decl) {
-                self.once_type(left.decl);
-                continue;
-            }
-            let Some(default) = self.default_of(left.decl, left.slot) else {
-                continue;
-            };
-            let env = self.declared.outer_env(left.decl);
-            let ty = self.in_body(env, |c| {
-                c.params_before(left.decl, left.slot);
-                let ty = c.expr(default);
-                ty.map(|ty| c.closed(ty))
-            });
-            if let Some(ty) = ty {
-                self.fill_default(left.decl, left.slot, ty);
+        let mut left = self.program().untyped.clone();
+        loop {
+            let count = left.len();
+            left.retain(|&x| !self.type_default(x));
+            if left.is_empty() || left.len() == count {
+                break;
             }
         }
+        self.untold = left;
+    }
+
+    /// Gives the place `of` the type of its value. False when the value
+    /// alone has none.
+    fn type_default(&mut self, of: Untyped) -> bool {
+        if let Meaning::Once(_) = self.program().meaning(of.decl) {
+            self.once_type(of.decl);
+            return true;
+        }
+        let Some(default) = self.default_of(of.decl, of.slot) else {
+            return true;
+        };
+        let env = self.declared.outer_env(of.decl);
+        let before = self.program().diagnostics.len();
+        let ty = self.in_body(env, |c| {
+            c.params_before(of.decl, of.slot);
+            let ty = c.expr(default).map(|x| c.resolved(x));
+            ty.filter(|&x| !c.open(x))
+        });
+        // The declaration's own check says what is wrong with the value.
+        self.program().diagnostics.truncate(before);
+        if let Some(ty) = ty {
+            self.fill_default(of.decl, of.slot, ty);
+        }
+        ty.is_some()
+    }
+
+    /// Reports the place at `slot` of `decl`, a `what` at `pos`, when its
+    /// `default` alone does not tell its type.
+    fn untold(
+        &mut self,
+        (decl, slot): (DeclId, usize),
+        (what, name, pos): (&'static str, &str, Pos),
+        default: &'a Node,
+    ) -> bool {
+        if !self.untold.contains(&Untyped { decl, slot }) {
+            return false;
+        }
+        let before = self.program().diagnostics.len();
+        let ty = self.expr(default);
+        let told = self.program().diagnostics.len() > before;
+        self.program().diagnostics.truncate(before);
+        let depends = ty.is_none() && !told;
+        let ty = ty.map(|x| self.resolved(x));
+        let text = self.written(default);
+        let name = name.into();
+        let what = Misdeclared::Untold {
+            what,
+            name,
+            text,
+            ty,
+            depends,
+        };
+        self.problem(pos, Problem::Misdeclared(what.into()));
+        true
+    }
+
+    /// Works out what releases and commits the values of each type.
+    pub(super) fn closings(&mut self) {
+        let mut found: Vec<(DeclId, bool, Closer)> = Vec::new();
+        for id in self.program().impls.ids().collect::<Vec<_>>() {
+            let program = self.program();
+            let of = &program.impls[id];
+            let (Some(ty), Some(interface)) = (of.receiver, of.interface) else {
+                continue;
+            };
+            let commits = program.known.is(interface, Item::Commit);
+            let closes = commits || program.known.is(interface, Item::Release);
+            if closes && of.origin == ImplOrigin::Block {
+                for own in of.items.clone() {
+                    found.push((ty, commits, self.closer(ty, own)));
+                }
+            }
+        }
+        for (ty, commits, closer) in found {
+            let closing = self.program().closing.entry(ty).or_default();
+            match commits {
+                true => closing.commit = Some(closer),
+                false => closing.release = Some(closer),
+            }
+        }
+    }
+
+    /// `own`, a function that gives back values of `ty`, with the call its
+    /// body is.
+    fn closer(&mut self, ty: DeclId, own: DeclId) -> Closer {
+        let program = self.program();
+        let itself = (program.decls[ty].name, program.decls[own].name);
+        let itself = [itself.0, itself.1].map(|x| program.text(x).to_string());
+        let mut closer = Closer {
+            own,
+            calls: None,
+            text: itself.join(".").into(),
+            bare: false,
+        };
+        let Some(&Part::Node(node)) = self.declared.parts.get(&own) else {
+            return closer;
+        };
+        let NodeKind::FuncDef(of) = &node.kind else {
+            return closer;
+        };
+        let stmts = of.body.as_ref().map(|x| &x.kind.stmts[..]);
+        let Some([stmt]) = stmts else {
+            return closer;
+        };
+        let call = match &stmt.kind {
+            NodeKind::ExprStmt(x) => &x.expr,
+            _ => stmt,
+        };
+        let NodeKind::Call(call) = &call.kind else {
+            return closer;
+        };
+        if let Some(text) = path_text(&call.func) {
+            closer.bare = matches!(call.func.kind, NodeKind::Ident(_));
+            closer.text = text.into();
+        }
+        let env = self.declared.outer_env(own);
+        closer.calls = self.in_body(env, |c| {
+            let before = c.point();
+            let callee = c.callee(&call.func, call.args.len());
+            let decl = callee.ok().and_then(|x| x.decl);
+            c.back_to(before);
+            decl
+        });
+        closer
     }
 
     /// Defines the parameters before the one at `slot`, which its default may
@@ -510,19 +683,29 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
-    fn default_of(&self, decl: DeclId, slot: usize) -> Option<&'a Node> {
+    pub(super) fn default_of(&self, decl: DeclId, slot: usize) -> Option<&'a Node> {
         if let Some(params) = self.written_params(decl) {
             return params.get(slot)?.default.as_deref();
         }
-        let field = match self.declared.parts.get(&decl)? {
+        self.written_field(decl, slot)?.kind.default.as_deref()
+    }
+
+    /// The field at `slot` of a struct or of a variant, as written.
+    fn written_field(&self, decl: DeclId, slot: usize) -> Option<&'a Syntax<StructField>> {
+        match self.declared.parts.get(&decl)? {
             Part::Node(node) => match &node.kind {
-                NodeKind::StructDef(x) => x.fields.get(slot)?,
-                _ => return None,
+                NodeKind::StructDef(x) => x.fields.get(slot),
+                _ => None,
             },
-            Part::Variant(x) => x.kind.fields.get(slot)?,
-            Part::Method(_) => return None,
-        };
-        field.kind.default.as_deref()
+            Part::Variant(x) => x.kind.fields.get(slot),
+            Part::Method(_) => None,
+        }
+    }
+
+    /// The name and the place of a field.
+    pub(super) fn field_at(&self, of: Untyped) -> Option<(&'a str, Pos)> {
+        let field = self.written_field(of.decl, of.slot)?;
+        Some((&field.kind.name, field.head.pos))
     }
 
     /// Gives a parameter or a field of `decl` its default's type.
@@ -589,8 +772,12 @@ impl<'a> Checker<'_, 'a> {
         let shown: Box<str> = shown.into();
         let env = self.declared.env(owner);
         self.in_body(env, |c| {
-            for (written, field) in fields.iter().zip(of) {
+            for (slot, (written, field)) in fields.iter().zip(of).enumerate() {
                 if let Some(default) = &written.kind.default {
+                    let place = ("field", &*written.kind.name, written.head.pos);
+                    if c.untold((decl, slot), place, default) {
+                        continue;
+                    }
                     let (name, owner) = (field.name, shown.clone());
                     let place = Closed::Field {
                         name,
@@ -631,21 +818,9 @@ impl<'a> Checker<'_, 'a> {
             let want = c.program().types.func(&[over], bool);
             if let Some(have) = c.expr_as(rule, want) {
                 if !c.attempt(Mode::Assign, want, have) {
-                    c.mismatch("type mismatch", starts_at(rule), want, have);
+                    c.mismatch("type mismatch", rule, want, have);
                 }
             }
         });
-    }
-
-    /// What the type around this body is over, which a `self(x)` pattern
-    /// takes apart.
-    pub(super) fn self_inner(&mut self) -> Ty {
-        let function = self.body.function?;
-        let holder = self.program().decls[function].holder?;
-        let receiver = self.program().impls[holder].receiver?;
-        let params = self.program().type_decl(receiver)?.params.clone();
-        let args = self.program().types.params_of(&params);
-        let whole = self.program().types.named(receiver, &args);
-        self.inner_of(whole)
     }
 }

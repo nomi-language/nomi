@@ -25,13 +25,15 @@ mod construct;
 mod convention;
 mod cover;
 mod decl;
+mod declared;
 mod demand;
 mod elements;
 mod expr;
 mod flow;
+mod guarantee;
 mod html;
 mod lambda;
-mod literal;
+pub(crate) mod literal;
 mod member;
 mod names;
 mod narrow;
@@ -40,13 +42,16 @@ mod order;
 mod passing;
 mod pattern;
 mod peers;
-mod ranges;
+pub(crate) mod ranges;
 mod reach;
 mod record;
 mod regex;
+mod remedy;
+mod ruled;
 mod select;
 mod solve;
 pub(crate) mod syntax;
+mod this;
 mod undetermined;
 mod unwrap;
 
@@ -63,9 +68,11 @@ use crate::elaborate::{Ruled, Step, StepKind, Types, Within};
 use crate::exit::{BadExit, Closed};
 use crate::infer::{Infer, Mode, Snapshot};
 use crate::known::Item;
-use crate::names::Name;
+use crate::names::{is_discard, Name};
 use crate::program::{DeclKind, Means, Program, Use};
 use crate::range::{Family, Range};
+use crate::rules::tasks::spawns_unit;
+use crate::rules::Site;
 use crate::types::TypeKind;
 
 use self::answers::{Answers, Mark};
@@ -73,25 +80,28 @@ use self::answers::{Answers, Mark};
 /// The type of an expression, or none after an error.
 type Ty = Option<TypeId>;
 
-/// Checks every body of `files`.
-pub(crate) fn run(declared: &mut Declaring<'_>, files: &[FileId]) {
+/// Checks every body of `files`, and gives how many errors there were after
+/// each of them.
+pub(crate) fn run(declared: &mut Declaring<'_>, files: &[FileId]) -> Vec<usize> {
     let mut checker = Checker {
         body: Body::new(Env {
             file: match declared.sources.ids().next() {
                 Some(file) => file,
-                None => return,
+                None => return Vec::new(),
             },
             scope: match declared.program.scopes.ids().next() {
                 Some(scope) => scope,
-                None => return,
+                None => return Vec::new(),
             },
             params: Vec::new(),
             interface: None,
+            function: None,
         }),
         declared,
         twins: HashMap::new(),
         locals: HashMap::new(),
         working: Vec::new(),
+        loops: HashMap::new(),
         typed: HashSet::new(),
         provided: HashMap::new(),
         rules: HashMap::new(),
@@ -100,17 +110,18 @@ pub(crate) fn run(declared: &mut Declaring<'_>, files: &[FileId]) {
         probing: false,
         late: Vec::new(),
         loose: Vec::new(),
+        untold: Vec::new(),
         unmet: Vec::new(),
     };
     checker.index_provided();
     checker.index_ruled();
     checker.untyped();
-    checker.files(files);
+    checker.closings();
+    let ends = checker.files(files);
     checker.derived_parts(files);
+    checker.tried_rules(files);
     checker.missing();
-    // A tag is looked up before anything is checked.
-    let found = &mut declared.program.diagnostics;
-    found.sort_by_key(|x| !matches!(x.problem, Problem::NoLiteralTag { .. }));
+    ends
 }
 
 struct Checker<'c, 'a> {
@@ -125,6 +136,8 @@ struct Checker<'c, 'a> {
     locals: HashMap<(FileId, Pos), LocalId>,
     /// The `once`s being typed, each for the one before it.
     working: Vec<DeclId>,
+    /// The names that the type of a `once` depends on itself by.
+    loops: HashMap<DeclId, Vec<Name>>,
     /// The `once`s without an annotation that were typed.
     typed: HashSet<DeclId>,
     /// Where each type has each of its functions from.
@@ -143,6 +156,8 @@ struct Checker<'c, 'a> {
     /// The unwraps of no known type, which are errors in a file without any
     /// other.
     loose: Vec<Diagnostic>,
+    /// The places whose type their default does not tell.
+    untold: Vec<crate::program::Untyped>,
     /// The types that lack an impl, each time one is asked for.
     unmet: Vec<Diagnostic>,
 }
@@ -216,6 +231,20 @@ struct Point {
     problems: usize,
 }
 
+/// The value a field or a key of an update holds.
+#[derive(Clone, Copy)]
+struct Old {
+    ty: TypeId,
+    /// Whether it may hold none, as a key a map may lack.
+    missing: bool,
+}
+
+impl Old {
+    fn of(ty: TypeId, missing: bool) -> Old {
+        Old { ty, missing }
+    }
+}
+
 /// What is known while one body is checked.
 struct Body<'a> {
     infer: Infer,
@@ -240,6 +269,8 @@ struct Body<'a> {
     /// The patterns whose head is a subtype's name.
     tested: HashMap<NodeId, pattern::Tested>,
     defined: Vec<LocalId>,
+    /// The calls whose value a `_` takes.
+    discarded: Vec<Site<'a>>,
     bound: Vec<Bound>,
     /// What the function returns, when that is known.
     ret: Ty,
@@ -254,7 +285,7 @@ struct Body<'a> {
     /// `.Variant` reads.
     expected: Ty,
     /// The value `old` stands for.
-    old: Ty,
+    old: Option<Old>,
     /// The changes that a call of `Struct.update` writes, whose values may
     /// read `old`.
     patch: Option<NodeId>,
@@ -266,6 +297,10 @@ struct Body<'a> {
     interface: Option<(DeclId, ParamId)>,
     /// The function whose body this is.
     function: Option<DeclId>,
+    /// The interface's function whose default body this is.
+    member: Option<DeclId>,
+    /// The `derive` whose parts are being checked, as written.
+    derive: Option<String>,
     /// The parameters of the `then` and `tap` stages before the one that is
     /// being checked, each with its stage and its line.
     stage_params: Vec<(Name, &'static str, u32)>,
@@ -274,6 +309,8 @@ struct Body<'a> {
     elseless: Vec<(NodeId, bool)>,
     /// The `if` that is a whole statement.
     statement_if: Option<NodeId>,
+    /// Whether `break_ty` is of an `Iter.loop` without a state.
+    no_state: bool,
     /// The callback of an `Iter.loop` without a state.
     stateless: Option<NodeId>,
 }
@@ -294,6 +331,7 @@ impl Body<'_> {
             peers: HashMap::new(),
             tested: HashMap::new(),
             defined: Vec::new(),
+            discarded: Vec::new(),
             bound: Vec::new(),
             ret: None,
             boundary: Boundary::Rule,
@@ -307,9 +345,12 @@ impl Body<'_> {
             in_or: false,
             interface: None,
             function: None,
+            member: None,
+            derive: None,
             stage_params: Vec::new(),
             elseless: Vec::new(),
             statement_if: None,
+            no_state: false,
             stateless: None,
         }
     }
@@ -330,6 +371,7 @@ impl<'a> Body<'a> {
         self.callbacks = std::mem::take(&mut other.callbacks);
         self.tested = std::mem::take(&mut other.tested);
         self.defined = std::mem::take(&mut other.defined);
+        self.discarded = std::mem::take(&mut other.discarded);
         self.bound = std::mem::take(&mut other.bound);
         self.narrowed = std::mem::take(&mut other.narrowed);
     }
@@ -387,6 +429,13 @@ impl<'a> Checker<'_, 'a> {
                 self.program().elaboration.note((file, node), step);
             }
         }
+        for site in std::mem::take(&mut self.body.discarded) {
+            let program = self.program();
+            let unawaited = spawns_unit(program, file, site);
+            if let Some(call) = program.elaboration.calls.get_mut(&(file, site.head.id)) {
+                call.unawaited = unawaited;
+            }
+        }
         for local in std::mem::take(&mut self.body.defined) {
             if let Some(ty) = self.program().locals[local].ty {
                 let ty = self.closed(ty);
@@ -416,7 +465,7 @@ impl<'a> Checker<'_, 'a> {
     fn undecided(&mut self, local: LocalId, destructures: bool) {
         let of = &self.program().locals[local];
         let (name, pos) = (of.name, of.pos);
-        let Some(ty) = of.ty.filter(|_| !names::is_discard(self.text(name))) else {
+        let Some(ty) = of.ty.filter(|_| !is_discard(self.text(name))) else {
             return;
         };
         let ty = self.resolved(ty);
@@ -425,12 +474,7 @@ impl<'a> Checker<'_, 'a> {
             (false, true) if self.wholly_open(ty) => Undecided::Destructured,
             _ => return,
         };
-        let found = Diagnostic {
-            file: self.file(),
-            pos,
-            end: Pos::default(),
-            problem: Problem::Undecided { name, how },
-        };
+        let found = Diagnostic::new(self.file(), pos, Problem::Undecided { name, how });
         if !self
             .late
             .iter()
@@ -560,7 +604,11 @@ impl<'a> Checker<'_, 'a> {
     fn record(&mut self, node: &'a Node, ty: Ty) {
         self.found(node.head.id, ty);
         let inside = matches!(node.kind, NodeKind::GroupedExpr(_) | NodeKind::ExprStmt(_));
-        if let Some(ty) = ty.filter(|_| !inside && self.is_constant(node)) {
+        let ty = ty.filter(|_| !inside);
+        if let Some(ty) = ty {
+            self.hold_to_rule(node, ty);
+        }
+        if let Some(ty) = ty.filter(|_| self.is_constant(node)) {
             let of = match node.kind {
                 NodeKind::CodepointLit(_) => {
                     let own = self.std(Item::Codepoint, &[]);

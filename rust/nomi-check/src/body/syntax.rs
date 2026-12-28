@@ -9,24 +9,11 @@ use nomi_syntax::ast::{StringPart, TypeKind as Written};
 use nomi_syntax::shape::{cast, walk, Field};
 use nomi_syntax::token::Pos;
 
+use crate::names::is_discard;
 use crate::print::spelled;
+pub(crate) use crate::source::starts_at;
 
 use super::block::{tail, ungrouped};
-use super::names::is_discard;
-
-/// Where an expression's text starts. A node's own place may be further in,
-/// as a binary expression's is at its operator.
-pub(crate) fn starts_at(node: &Node) -> Pos {
-    match &node.kind {
-        NodeKind::Call(x) => starts_at(&x.func),
-        NodeKind::Unwrap(x) => starts_at(&x.expr),
-        NodeKind::Binary(x) => starts_at(&x.left),
-        NodeKind::Is(x) => starts_at(&x.value),
-        NodeKind::Ascription(x) => starts_at(&x.value),
-        NodeKind::FieldAccess(x) => starts_at(&x.object),
-        _ => node.head.pos,
-    }
-}
 
 /// The expressions right below `node` that are evaluated whenever it is. A
 /// branch, a lambda's body and the right side of an `and` are not.
@@ -110,7 +97,7 @@ pub(super) fn patterns_in(node: &Node) -> Vec<&Node> {
 }
 
 /// A name that a pattern binds.
-pub(super) struct Bound<'a> {
+pub(crate) struct Bound<'a> {
     pub name: &'a str,
     pub pos: Pos,
     /// Whether it stands where a value to compare with could, as a field's
@@ -125,7 +112,7 @@ pub(super) fn names_in(pattern: &Node) -> Vec<Bound<'_>> {
 }
 
 /// [`names_in`], and with `every` those of all alternatives.
-pub(super) fn names_among(pattern: &Node, every: bool) -> Vec<Bound<'_>> {
+pub(crate) fn names_among(pattern: &Node, every: bool) -> Vec<Bound<'_>> {
     let mut out = Vec::new();
     add_names(pattern, every, &mut out);
     out.retain(|x| !is_discard(x.name));
@@ -167,6 +154,19 @@ fn add_names<'a>(pattern: &'a Node, every: bool, out: &mut Vec<Bound<'a>>) {
             pos: x.name_pos,
             alone: false,
         });
+    }
+}
+
+/// `a.b.C` as text.
+pub(super) fn path_text(node: &Node) -> Option<String> {
+    match &node.kind {
+        NodeKind::Ident(x) => Some(x.name.to_string()),
+        NodeKind::TypeIdent(x) => Some(x.name.to_string()),
+        NodeKind::FieldAccess(x) => {
+            let before = path_text(&x.object)?;
+            Some(format!("{before}.{}", x.field.kind.name))
+        }
+        _ => None,
     }
 }
 

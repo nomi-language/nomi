@@ -5,9 +5,9 @@
 
 /// A catalog's entries in the order written, and what is wrong with it.
 #[derive(Debug, Default)]
-pub(crate) struct Catalog {
-    pub entries: Vec<Entry>,
-    pub problems: Vec<Problem>,
+pub struct Catalog {
+    pub(crate) entries: Vec<Entry>,
+    pub(crate) problems: Vec<Problem>,
 }
 
 /// The table of one phrase or noun.
@@ -48,6 +48,15 @@ impl Catalog {
             }
         }
         reader.out
+    }
+
+    pub(crate) fn entry(&self, name: &str) -> Option<&Entry> {
+        self.entries.iter().find(|x| x.name == name)
+    }
+
+    /// Whether it has an entry for the phrase or the noun `name`.
+    pub fn has(&self, name: &str) -> bool {
+        self.entry(name).is_some()
     }
 }
 

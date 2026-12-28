@@ -220,6 +220,8 @@ impl<'a> Checker<'_, 'a> {
                 !self.program().is_subtype(x) || ty == x || self.program().subtype_widens(ty, x)
             });
             if proven {
+                let file = self.file();
+                self.program().proves.insert((file, decl));
                 facts = self.merged(facts, vec![Fact::is(local, is)]);
             }
         }

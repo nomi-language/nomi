@@ -1,273 +1,85 @@
-embedded Calls missing impls the checker writes 7
-embedded ExpectedTypes missing impls the checker writes 19
-embedded IrrefutablePatterns missing impls the checker writes 7
-embedded PatternTypes missing impls the checker writes 7
-embedded PatternVariants missing impls the checker writes 3
-embedded Sites differs name 1
-embedded Sites missing impls the checker writes 5
-embedded TypeExprTypes alone SimpleType 5
-embedded TypeExprTypes missing impls the checker writes 13
 files Calls differs Binary 1
 files Calls differs Call 2
-files Calls missing impls the checker writes 921
-files Calls missing of Html 106
-files Calls missing of a noun or an embed 19
-files Calls missing of a phrase 92
-files Calls missing tries of a rule 11
 files Coercions alone Call 1
 files Coercions alone ListLit 1
 files Coercions alone StructLit 6
 files Conversions missing Call 6
 files Conversions missing Lambda 2
-files ExpectedTypes alone Binary 60
-files ExpectedTypes alone Call 29
-files ExpectedTypes alone CodepointLit 4
-files ExpectedTypes alone CurrentValue 45
-files ExpectedTypes alone FieldAccess 8
-files ExpectedTypes alone FloatLit 3
-files ExpectedTypes alone Ident 74
-files ExpectedTypes alone IntLit 54
-files ExpectedTypes alone ListLit 7
-files ExpectedTypes alone MapLit 3
-files ExpectedTypes alone StringInterp 2
-files ExpectedTypes alone StringLit 26
-files ExpectedTypes alone StructLit 24
-files ExpectedTypes alone TaggedString 2
-files ExpectedTypes alone TryOp 2
-files ExpectedTypes alone TupleLit 11
-files ExpectedTypes alone TypeIdent 2
+files ExpectedTypes alone Binary 6
+files ExpectedTypes alone Call 5
+files ExpectedTypes alone Ident 4
+files ExpectedTypes alone StructLit 2
 files ExpectedTypes alone Unwrap 1
-files ExpectedTypes differs Call 9
-files ExpectedTypes differs Ident 2
+files ExpectedTypes differs Binary 2
+files ExpectedTypes differs Call 5
+files ExpectedTypes differs Ident 4
 files ExpectedTypes differs IntLit 14
-files ExpectedTypes differs ListLit 3
-files ExpectedTypes missing Block 1
-files ExpectedTypes missing Ident 2
-files ExpectedTypes missing StringLit 1
-files ExpectedTypes missing TypeIdent 1
-files ExpectedTypes missing impls the checker writes 3370
-files ExpectedTypes missing of Html 219
-files ExpectedTypes missing of a noun or an embed 59
-files ExpectedTypes missing of a phrase 258
-files ExpectedTypes missing tries of a rule 11
-files HoleDisplays missing impls the checker writes 5
-files IrrefutablePatterns missing impls the checker writes 1451
-files IterViews alone CurrentValue 37
-files IterViews alone Ident 108
-files IterViews alone ListLit 37
-files IterViews missing ListLit 1
+files ExpectedTypes differs ListLit 5
 files Operators differs Binary 1
-files PatternTypes differs TuplePattern 1
-files PatternTypes missing impls the checker writes 1451
-files PatternVariants missing impls the checker writes 743
-files Sites alone name 33
-files Sites differs name 30
-files Sites missing impls the checker writes 245
-files Sites missing name 27
-files Sites missing tests/10-generics-and-type 10
-files Sites missing tests/11-interfaces-and 5
-files Sites missing tests/12-derives-and-standard 4
-files Sites missing tests/14-modules-and 2
-files Sites missing tests/16 4
-files Sites missing tests/18-json-and 4
-files Sites missing tests/20-data 2
-files Sites missing tests/exercism/rational 2
-files Sites missing tests/exercism/rest 2
-files Sites missing tree-sitter 2
-files SubtypeLiterals alone Call 2
-files SubtypeLiterals alone IntLit 4
-files SubtypeLiterals alone StructLit 1
-files TargetStructs alone StructLit 7
+files Sites alone name 1
+files Sites differs name 20
+files SubtypeLiterals alone IntLit 1
+files TargetStructs alone StructLit 2
 files TargetStructs missing StructLit 2
-files TupleItems missing impls the checker writes 4
-files TypeExprTypes alone QualifiedType 3
-files TypeExprTypes alone SimpleType 539
-files TypeExprTypes missing GenericType 28
-files TypeExprTypes missing QualifiedType 14
-files TypeExprTypes missing SimpleType 410
-files TypeExprTypes missing impls the checker writes 2373
-files TypeExprTypes missing of a noun or an embed 38
-files TypeExprTypes missing of a phrase 78
 go Calls alone Call 3
-go Calls differs Call 11
-go Calls missing Call 12
-go Calls missing impls the checker writes 2619
-go Calls missing of Html 8
-go Calls missing of a noun or an embed 57
-go Calls missing of a phrase 70
-go Calls missing tries of a rule 200
+go Calls differs Call 2
 go Coercions alone Call 1
 go Coercions alone Ident 3
 go Coercions alone TaggedString 3
 go Coercions differs Ident 1
 go Coercions differs StructLit 2
-go Coercions missing of a phrase 1
 go Conversions alone Call 7
 go Conversions alone Case 1
-go Conversions alone Ident 17
-go Conversions alone ListLit 1
+go Conversions alone Ident 16
+go Conversions alone ListLit 2
 go Conversions alone StructLit 8
 go Conversions missing Call 5
-go ExpectedTypes alone Binary 5
-go ExpectedTypes alone Call 26
-go ExpectedTypes alone CurrentValue 3
-go ExpectedTypes alone FloatLit 7
-go ExpectedTypes alone GroupedExpr 1
-go ExpectedTypes alone Ident 27
-go ExpectedTypes alone If 1
-go ExpectedTypes alone IntLit 55
-go ExpectedTypes alone ListLit 4
-go ExpectedTypes alone MapLit 1
-go ExpectedTypes alone StringInterp 1
-go ExpectedTypes alone StringLit 18
-go ExpectedTypes alone StructLit 50
-go ExpectedTypes alone TryOp 1
-go ExpectedTypes alone TupleLit 1
-go ExpectedTypes alone Unary 3
-go ExpectedTypes differs Call 4
-go ExpectedTypes differs Ident 2
-go ExpectedTypes differs IntLit 31
+go ExpectedTypes alone Binary 2
+go ExpectedTypes alone Call 6
+go ExpectedTypes alone CurrentValue 2
+go ExpectedTypes alone Ident 10
+go ExpectedTypes alone StructLit 2
+go ExpectedTypes alone Unary 2
+go ExpectedTypes differs Call 5
+go ExpectedTypes differs FieldAccess 13
+go ExpectedTypes differs Ident 11
+go ExpectedTypes differs IntLit 24
 go ExpectedTypes differs Lambda 1
-go ExpectedTypes differs ListLit 6
+go ExpectedTypes differs ListLit 3
 go ExpectedTypes differs PercentLit 1
-go ExpectedTypes differs TupleLit 1
 go ExpectedTypes differs Unary 1
-go ExpectedTypes missing Binary 6
-go ExpectedTypes missing Block 13
-go ExpectedTypes missing Call 5
-go ExpectedTypes missing Case 5
-go ExpectedTypes missing DecimalLit 2
+go ExpectedTypes missing Binary 1
+go ExpectedTypes missing Call 4
 go ExpectedTypes missing FieldAccess 4
-go ExpectedTypes missing GroupedExpr 7
-go ExpectedTypes missing Ident 35
-go ExpectedTypes missing If 8
-go ExpectedTypes missing IntLit 2
+go ExpectedTypes missing GroupedExpr 1
+go ExpectedTypes missing Ident 11
 go ExpectedTypes missing ListLit 16
 go ExpectedTypes missing MapLit 2
 go ExpectedTypes missing NamedArg 3
-go ExpectedTypes missing StringLit 6
-go ExpectedTypes missing Todo 1
-go ExpectedTypes missing Unreachable 2
-go ExpectedTypes missing impls the checker writes 10820
-go ExpectedTypes missing of Html 16
-go ExpectedTypes missing of a noun or an embed 226
-go ExpectedTypes missing of a phrase 202
-go ExpectedTypes missing tries of a rule 200
 go HoleDisplays differs ListLit 2
-go HoleDisplays missing Ident 3
-go HoleDisplays missing impls the checker writes 9
+go InferredTypeParamBounds alone FuncDef 2
 go IrrefutablePatterns alone StructPattern 1
 go IrrefutablePatterns differs ListPattern 1
-go IrrefutablePatterns missing DecimalLit 2
-go IrrefutablePatterns missing WildcardPattern 2
-go IrrefutablePatterns missing impls the checker writes 3752
-go IterViews alone Call 10
-go IterViews alone CurrentValue 1
-go IterViews alone FieldAccess 1
-go IterViews alone Ident 24
-go IterViews alone ListLit 7
-go IterViews missing Ident 8
 go Operators alone Binary 1
-go Operators differs Binary 16
+go Operators differs Binary 2
 go Operators differs Dbg 2
-go Operators missing Binary 9
-go PatternTypes differs TuplePattern 7
-go PatternTypes missing DecimalLit 2
-go PatternTypes missing WildcardPattern 2
-go PatternTypes missing impls the checker writes 3752
-go PatternVariants missing impls the checker writes 1381
-go Sites alone name 116
-go Sites differs name 34
-go Sites missing impls the checker writes 2306
-go Sites missing name 175
-go SubtypeLiterals alone Call 28
-go SubtypeLiterals alone IntLit 1
-go SubtypeLiterals alone ListLit 12
-go SubtypeLiterals alone MapLit 2
-go SubtypeLiterals alone StructLit 2
-go SubtypeLiterals differs IntLit 1
+go Sites alone name 1
+go Sites differs name 14
 go SubtypeLiterals differs ListLit 1
-go SubtypeLiterals missing Call 2
-go SubtypeLiterals missing IntLit 4
-go SubtypeLiterals missing ListLit 1
-go SubtypeLiterals missing TupleLit 1
-go TargetStructs alone StructLit 40
+go SubtypeLiterals missing Call 1
+go TargetStructs alone StructLit 5
 go TargetStructs missing StructLit 4
-go TypeExprTypes alone QualifiedType 2
-go TypeExprTypes alone SelfType 14
-go TypeExprTypes alone SimpleType 648
-go TypeExprTypes missing GenericType 50
-go TypeExprTypes missing QualifiedType 6
-go TypeExprTypes missing SimpleType 669
-go TypeExprTypes missing impls the checker writes 12225
-go TypeExprTypes missing of a noun or an embed 114
-go TypeExprTypes missing of a phrase 64
-spec Calls missing Call 1
-spec Calls missing impls the checker writes 47
-spec Calls missing of Html 15
-spec Calls missing tries of a rule 5
+go TypeExprTypes alone SimpleType 2
+go TypeExprTypes missing QualifiedType 1
+go TypeExprTypes missing SimpleType 1
 spec Coercions alone StructLit 1
 spec Conversions missing Call 1
 spec Conversions missing Lambda 1
-spec ExpectedTypes alone CurrentValue 2
-spec ExpectedTypes alone IntLit 4
-spec ExpectedTypes alone StructLit 3
-spec ExpectedTypes missing Binary 1
-spec ExpectedTypes missing Block 1
-spec ExpectedTypes missing impls the checker writes 194
-spec ExpectedTypes missing of Html 31
-spec ExpectedTypes missing tries of a rule 5
-spec IrrefutablePatterns missing impls the checker writes 68
-spec IterViews alone Ident 4
-spec Operators missing Binary 1
-spec PatternTypes missing impls the checker writes 68
-spec PatternVariants missing impls the checker writes 24
-spec Sites alone name 2
 spec Sites differs name 1
-spec Sites missing impls the checker writes 43
-spec Sites missing name 5
-spec SubtypeLiterals alone IntLit 1
-spec TargetStructs alone StructLit 2
-spec TypeExprTypes alone SelfType 2
-spec TypeExprTypes alone SimpleType 1
-spec TypeExprTypes missing QualifiedType 1
-spec TypeExprTypes missing SimpleType 17
-spec TypeExprTypes missing impls the checker writes 192
-tour Calls missing impls the checker writes 101
-tour Calls missing of Html 20
-tour Calls missing of a noun or an embed 3
-tour Calls missing of a phrase 18
-tour ExpectedTypes alone Binary 28
-tour ExpectedTypes alone Call 4
-tour ExpectedTypes alone CodepointLit 4
-tour ExpectedTypes alone CurrentValue 7
-tour ExpectedTypes alone Ident 14
-tour ExpectedTypes alone IntLit 1
-tour ExpectedTypes alone ListLit 1
-tour ExpectedTypes alone StringLit 3
-tour ExpectedTypes alone StructLit 8
-tour ExpectedTypes alone TryOp 1
-tour ExpectedTypes alone TupleLit 1
-tour ExpectedTypes differs IntLit 6
+tour ExpectedTypes alone Binary 3
+tour ExpectedTypes alone Call 2
+tour ExpectedTypes differs Call 1
+tour ExpectedTypes differs Ident 1
+tour ExpectedTypes differs IntLit 16
 tour ExpectedTypes differs ListLit 1
-tour ExpectedTypes missing impls the checker writes 485
-tour ExpectedTypes missing of Html 40
-tour ExpectedTypes missing of a noun or an embed 10
-tour ExpectedTypes missing of a phrase 51
-tour IrrefutablePatterns missing impls the checker writes 197
-tour IterViews alone CurrentValue 7
-tour IterViews alone Ident 13
-tour IterViews alone ListLit 1
-tour PatternTypes missing impls the checker writes 197
-tour PatternVariants missing impls the checker writes 115
-tour Sites alone name 6
-tour Sites differs name 6
-tour Sites missing impls the checker writes 87
-tour Sites missing name 1
-tour TypeExprTypes alone SimpleType 133
-tour TypeExprTypes missing GenericType 6
-tour TypeExprTypes missing QualifiedType 15
-tour TypeExprTypes missing SimpleType 447
-tour TypeExprTypes missing impls the checker writes 328
-tour TypeExprTypes missing of a noun or an embed 6
-tour TypeExprTypes missing of a phrase 16
+tour Sites differs name 5

@@ -311,6 +311,35 @@ Add an entry whenever a port copies behavior that looks like a defect.
   module of std declares a type of that name: `impl Debug for Money` without
   the import. The error that `Money` is unknown should stand alone.
   (`nomi-check` copies it.)
+- **The place of a `try`'s operand is recorded as `Result<T, Int>`,** whatever
+  the error's type is and where the operand is an `Option`. It should be what
+  the `try` takes there. (`nomi-check` records that.)
+- **An argument's place keeps the type its parameter had** before a later
+  argument widened the call, and the conversion that the wider type needs has
+  no record. Both should follow from the call as it ends. (`nomi-check`
+  records them.)
+- **A site has no type argument that only a call's result decides,** as in
+  `Json.decode_as` and `Buffer.new`, so its reader works it out from the
+  call's type. (`nomi-check` records it.)
+- **A type's function that several impls of one interface have,** as
+  `String.contains?`, is always the first impl's when it is used as a value.
+  The type asked for should choose.
+- **`Id(n)`, for a `type` without a rule over a subtype,** refuses a number
+  whose range proves the subtype's rule, where the subtype's own call form
+  takes it. The two should agree.
+- **`dbg x` of a type parameter has no `InferredTypeParamBounds`,** though it
+  asks for `Debug`. (`nomi-check` records it.)
+- **The slot of an Html literal in a doc comment's test** is recorded one
+  column early. (`nomi-check` has its own column.)
+- **`checkAppRoots` leaves out some roots.** It passes over the tests attached
+  to a function in a type's body, a function given to a named argument, and
+  one that a pipe leads to, `x |> f` or `x |> tap f`. An app field read only
+  there has no error.
+- **A repeated key of a map literal is not reported** when the map's keys are a
+  `Byte` or a subtype.
+- **An operator that a `Map` or a `List` lacks** gets the hint to write an
+  `impl Subtract<Rhs, Out> for Map`, which a program may not write, since std
+  declares both. It should say that only std can. (`nomi-check` says so.)
 
 ## Tasks (`nomi-vm`)
 

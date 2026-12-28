@@ -1,24 +1,28 @@
 //! Expressions: which rule checks each kind.
 
 use nomi_syntax::ast::{Node, NodeId, NodeKind, StringPart};
-use nomi_syntax::token::Pos;
+use nomi_syntax::token::{DollarRef, Pos};
 
 use crate::arena::{DeclId, TypeId};
 use crate::coverage::Coverage;
 use crate::declare::annotation::Bare;
-use crate::diagnostic::{Matched, Problem};
+use crate::diagnostic::{Diagnostic, Edit, Fix, Matched, Problem};
 use crate::elaborate::{Display, Place, Rows, Step};
 use crate::exit::Closed;
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
+use crate::misshapen::Misshapen;
 use crate::program::{LocalKind, Shape};
 use crate::rules::repeats::Miswritten;
+use crate::rules::tests::Mistested;
 use crate::types::TypeKind;
 
+use super::names::Found;
 use super::pattern::Binds;
-use super::syntax::{argument, is_literal, names_in, pattern_text, starts_at};
+use super::syntax::{argument, is_literal, names_in, path_text, pattern_text, starts_at};
 use super::{Boundary, Checker, Ty};
+use crate::source::Extent;
 
 impl<'a> Checker<'_, 'a> {
     /// Checks `node` where nothing says what type it is to have.
@@ -52,6 +56,12 @@ impl<'a> Checker<'_, 'a> {
         ty
     }
 
+    /// Notes that a `want` is what the place of `node` asks for, once a call
+    /// has solved it.
+    pub(super) fn asks(&mut self, node: &Node, want: TypeId) {
+        self.note(node.head.id, Step::Place(Place::of(want)));
+    }
+
     fn expr_kind(&mut self, node: &'a Node) -> Ty {
         let pos = node.head.pos;
         match &node.kind {
@@ -59,12 +69,18 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::FloatLit(_) => self.std(Item::Float, &[]),
             NodeKind::DecimalLit(_) | NodeKind::PercentLit(_) => self.std(Item::Decimal, &[]),
             NodeKind::CodepointLit(_) => self.std(Item::Codepoint, &[]),
-            NodeKind::StringLit(_) => self.std(Item::String, &[]),
+            NodeKind::StringLit(x) => {
+                self.in_text(&x.dollars);
+                self.std(Item::String, &[])
+            }
             NodeKind::StringInterp(x) => {
                 for part in &x.parts {
-                    if let StringPart::Expr(x) = part {
-                        let ty = self.expr(&x.expr);
-                        self.interpolated(&x.expr, ty);
+                    match part {
+                        StringPart::Text(x) => self.in_text(&x.dollars),
+                        StringPart::Expr(x) => {
+                            let ty = self.expr(&x.expr);
+                            self.interpolated(&x.expr, ty);
+                        }
                     }
                 }
                 self.std(Item::String, &[])
@@ -79,7 +95,7 @@ impl<'a> Checker<'_, 'a> {
                 self.instantiated(node, found)
             }
             NodeKind::DotVariant(x) => self.dot_variant(pos, &x.name),
-            NodeKind::SelfExpr(_) => None,
+            NodeKind::SelfExpr(_) => self.self_value(pos),
             NodeKind::Unary(x) => self.unary(node, x, None),
             NodeKind::Binary(x) => self.binary(node, x, None),
             NodeKind::GroupedExpr(x) => self.expr(&x.expr),
@@ -103,9 +119,13 @@ impl<'a> Checker<'_, 'a> {
                 self.with(node, x);
                 Some(self.unit())
             }
-            NodeKind::Defer(x) => self.defer(pos, &x.call),
+            NodeKind::Defer(x) => self.defer(pos, x),
             NodeKind::Dbg(x) => {
-                let ty = self.expr(x.expr.as_deref()?);
+                let Some(shown) = x.expr.as_deref() else {
+                    self.misshapen(pos, Misshapen::DbgOfNothing);
+                    return None;
+                };
+                let ty = self.expr(shown);
                 self.shows(node, ty);
                 ty
             }
@@ -114,10 +134,10 @@ impl<'a> Checker<'_, 'a> {
                 self.payload(node, ty)
             }
             NodeKind::Todo(_) | NodeKind::Unreachable(_) => self.never(),
-            NodeKind::ConcurrentBlock(x) => self.concurrent(x.scope.as_deref(), &x.body),
+            NodeKind::ConcurrentBlock(x) => self.concurrent(pos, x.scope.as_deref(), &x.body),
             NodeKind::Call(x) => self.call(node, x, None),
             NodeKind::FilePath(_) => None,
-            NodeKind::RangeLit(x) => self.range(x, None),
+            NodeKind::RangeLit(x) => self.range(pos, x, None),
             NodeKind::Lambda(x) => self.lambda(node.head.id, x, true),
             NodeKind::Return(x) => self.returned(pos, x.value.as_deref()),
             NodeKind::Break(x) => self.broken(pos, x.value.as_deref()),
@@ -131,7 +151,7 @@ impl<'a> Checker<'_, 'a> {
                 if self.body.old.is_none() {
                     self.problem(pos, Problem::NothingToUpdate);
                 }
-                self.body.old.and_then(|x| self.if_known(x))
+                self.body.old.and_then(|x| self.if_known(x.ty))
             }
             NodeKind::NamedArg(x) => self.expr(&x.value),
 
@@ -200,6 +220,15 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
+    /// Notes the locals that the text of a string names after a `$`.
+    fn in_text(&mut self, dollars: &[DollarRef]) {
+        for of in dollars {
+            if let Some(Found::Local(local)) = self.find(&of.name) {
+                self.program().in_text.insert(local);
+            }
+        }
+    }
+
     /// Notes that an interpolation shows `node`, a value of `ty`.
     pub(super) fn interpolated(&mut self, node: &Node, ty: Ty) {
         if let Some(ty) = ty {
@@ -215,7 +244,7 @@ impl<'a> Checker<'_, 'a> {
         let env = self.body.env.clone();
         let (module, name) = match &node.kind {
             NodeKind::TypeIdent(x) => (None, &x.name),
-            NodeKind::FieldAccess(x) => (Some(self.path_text(&x.object)?), &x.field.kind.name),
+            NodeKind::FieldAccess(x) => (Some(path_text(&x.object)?), &x.field.kind.name),
             _ => return None,
         };
         let text = self.intern(name);
@@ -236,19 +265,6 @@ impl<'a> Checker<'_, 'a> {
         self.std(Item::Type, &[ty])
     }
 
-    /// `a.b.C` as text.
-    fn path_text(&self, node: &Node) -> Option<String> {
-        match &node.kind {
-            NodeKind::Ident(x) => Some(x.name.to_string()),
-            NodeKind::TypeIdent(x) => Some(x.name.to_string()),
-            NodeKind::FieldAccess(x) => {
-                let before = self.path_text(&x.object)?;
-                Some(format!("{before}.{}", x.field.kind.name))
-            }
-            _ => None,
-        }
-    }
-
     fn expr_kind_as(&mut self, node: &'a Node, want: TypeId) -> Ty {
         if let Some(ty) = self
             .text_as(node, want)
@@ -257,7 +273,7 @@ impl<'a> Checker<'_, 'a> {
             return Some(ty);
         }
         if let NodeKind::RangeLit(x) = &node.kind {
-            return self.range(x, Some(want));
+            return self.range(node.head.pos, x, Some(want));
         }
         if self.program().is_subtype(want) && self.is_literal_of(node, want) {
             return self.literal_as(node, want);
@@ -282,7 +298,10 @@ impl<'a> Checker<'_, 'a> {
             }
             NodeKind::If(x) => self.if_else(node, x, Some(want)),
             NodeKind::Dbg(x) => {
-                let ty = self.expr_as(x.expr.as_deref()?, want);
+                let Some(shown) = x.expr.as_deref() else {
+                    return self.expr(node);
+                };
+                let ty = self.expr_as(shown, want);
                 self.shows(node, ty);
                 ty
             }
@@ -408,14 +427,14 @@ impl<'a> Checker<'_, 'a> {
         have: TypeId,
     ) {
         if !self.fits(want, have) {
-            self.mismatch(what, starts_at(node), want, have);
+            self.mismatch(what, node, want, have);
         }
     }
 
     pub(super) fn mismatch(
         &mut self,
         what: impl Into<Misfit>,
-        pos: nomi_syntax::token::Pos,
+        at: impl Into<Extent>,
         want: TypeId,
         have: TypeId,
     ) {
@@ -425,7 +444,7 @@ impl<'a> Checker<'_, 'a> {
             return;
         }
         let what = what.into();
-        self.problem(pos, Problem::Mismatch { what, want, have });
+        self.problem(at, Problem::Mismatch { what, want, have });
     }
 
     /// `with App.field = value`
@@ -459,40 +478,49 @@ impl<'a> Checker<'_, 'a> {
             _ => {}
         }
         let file = self.file();
-        let text = &self.declared.sources[file].text;
-        let mut out = String::new();
-        let (start, end) = (starts_at(node), node.head.span.end);
-        let lines = text.split_inclusive('\n').enumerate();
-        for (i, line) in lines.skip(start.line.max(1) as usize - 1) {
-            let at = i as u32 + 1;
-            if at > end.line {
-                break;
-            }
-            let from = if at == start.line {
-                start.col as usize - 1
-            } else {
-                0
-            };
-            let to = if at == end.line {
-                end.col as usize - 1
-            } else {
-                line.len()
-            };
-            out.push_str(line.get(from..to).unwrap_or_default());
+        self.declared.sources[file].written(node).into()
+    }
+
+    pub(super) fn problem(&mut self, at: impl Into<Extent>, problem: Problem) {
+        let (file, at) = (self.file(), at.into());
+        self.declared.report_to(file, at.start, at.end, problem);
+    }
+
+    /// [`Checker::problem`], with what only this place says to do about it.
+    pub(super) fn problem_helped(
+        &mut self,
+        at: impl Into<Extent>,
+        problem: Problem,
+        help: Option<String>,
+        fix: Option<Fix>,
+    ) {
+        let found = Diagnostic::new(self.file(), at, problem).helped(help, fix);
+        self.program().diagnostics.push(found);
+    }
+
+    pub(super) fn misshapen(&mut self, at: impl Into<Extent>, what: Misshapen) {
+        self.problem(at, Problem::Misshapen(what));
+    }
+
+    /// [`Checker::misshapen`], with what puts it right: `text` in the place
+    /// of what is from `start` to `end`.
+    pub(super) fn misshapen_fix(
+        &mut self,
+        at: impl Into<Extent>,
+        what: Misshapen,
+        title: String,
+        (start, end, text): (Pos, Pos, String),
+    ) {
+        let fix = Fix::new(title, vec![Edit::new(start, end, text)]);
+        self.problem_helped(at, Problem::Misshapen(what), None, Some(fix));
+    }
+
+    /// The name of `node`, when it is one.
+    pub(super) fn ident(&self, node: &Node) -> Option<Box<str>> {
+        match &node.kind {
+            NodeKind::Ident(x) => Some(x.name.clone()),
+            _ => None,
         }
-        let words: Vec<&str> = out.split_whitespace().collect();
-        words.join(" ").into()
-    }
-
-    pub(super) fn problem(&mut self, pos: nomi_syntax::token::Pos, problem: Problem) {
-        let file = self.file();
-        self.declared.report(file, pos, 0, problem);
-    }
-
-    /// Reports what is wrong with all of `node`.
-    pub(super) fn problem_over(&mut self, node: &Node, problem: Problem) {
-        let (file, end) = (self.file(), node.head.span.end);
-        self.declared.report_to(file, starts_at(node), end, problem);
     }
 
     pub(super) fn subtests(&mut self, node: &Node, x: &'a nomi_syntax::ast::Subtests) -> Ty {
@@ -502,9 +530,10 @@ impl<'a> Checker<'_, 'a> {
         self.note_assertion(at, rows);
         match self.body.boundary {
             Boundary::Closed(Closed::Row) => self.problem(pos, Problem::NestedRows),
+            Boundary::Setup(_) => self.problem(pos, Problem::Mistested(Mistested::InSetup)),
             _ => self.asserts(pos, "subtests"),
         }
-        self.rows(row, x.pattern.as_deref(), x.name.as_deref(), |c| {
+        self.rows(row, x.pattern.as_deref(), x.name.as_deref(), false, |c| {
             c.closed_to(Closed::Row, |c| c.block(&x.body, None));
         });
         Some(self.unit())
@@ -547,6 +576,7 @@ impl<'a> Checker<'_, 'a> {
         row: Ty,
         pattern: Option<&'a Node>,
         name: Option<&'a Node>,
+        group: bool,
         body: impl FnOnce(&mut Self),
     ) {
         self.in_scope(None, |c| {
@@ -561,7 +591,14 @@ impl<'a> Checker<'_, 'a> {
             if let Some(name) = name {
                 c.closed_to(Closed::RowName, |c| {
                     let text = c.std(Item::String, &[]);
-                    c.expr(name);
+                    let ty = c.expr(name);
+                    if let (Some(text), Some(ty)) = (text, ty) {
+                        if !c.attempt(Mode::Same, text, ty) {
+                            let ty = c.resolved(ty);
+                            let what = Mistested::RowName { ty, group };
+                            c.problem(name, Problem::Mistested(what));
+                        }
+                    }
                     if let Some(text) = text {
                         c.note(name.head.id, Step::Place(Place::of(text)));
                     }
@@ -585,11 +622,11 @@ impl<'a> Checker<'_, 'a> {
             .then(|| self.resolved(hole))
     }
 
-    pub(super) fn range(&mut self, x: &'a nomi_syntax::ast::RangeLit, want: Ty) -> Ty {
+    pub(super) fn range(&mut self, pos: Pos, x: &'a nomi_syntax::ast::RangeLit, want: Ty) -> Ty {
         if want.is_some_and(|x| self.program().is_subtype(x)) {
             if let (Some(whole), Some(under)) = self.wanted_target(want) {
                 if self.is(Some(under), Item::Range) {
-                    let ty = self.range(x, Some(under))?;
+                    let ty = self.range(pos, x, Some(under))?;
                     return Some(self.built(whole, under, ty));
                 }
             }
@@ -609,7 +646,12 @@ impl<'a> Checker<'_, 'a> {
         let mut item = start.or(end);
         if let (Some(start), Some(end)) = (start, end) {
             if !self.unify(Mode::Same, start, end) {
-                item = self.subtype_join(start, end).or(item);
+                let joined = self.subtype_join(start, end);
+                if joined.is_none() && !self.is_refused(start) && !self.is_refused(end) {
+                    let (start, end) = (self.resolved(start), self.resolved(end));
+                    self.problem(pos, Problem::UnlikeEndpoints { start, end });
+                }
+                item = joined.or(item);
             }
         }
         let mut item = match item {
@@ -623,7 +665,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     fn annotated_bare(&mut self, written: &nomi_syntax::ast::TypeExpr) -> Ty {
-        let env = self.body.env.clone();
+        let env = self.type_env();
         self.declared.resolve(&env, written, Bare::Allowed)
     }
 

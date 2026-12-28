@@ -175,6 +175,11 @@ impl Program {
             )
     }
 
+    /// Whether `decl` has a function of its own that says what is equal.
+    pub(crate) fn says_equality(&self, decl: DeclId) -> bool {
+        self.own(decl, Item::Equatable) == Own::Body
+    }
+
     fn own(&self, decl: DeclId, item: Item) -> Own {
         let interface = self.known.get(item);
         let ids = interface.and_then(|x| self.answers.get(&(decl, x)));

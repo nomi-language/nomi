@@ -12,25 +12,29 @@ use crate::diagnostic::Problem;
 use crate::elaborate::{Reach, Through};
 use crate::infer::Mode;
 use crate::known::Item;
+use crate::names::Name;
 use crate::program::{Meaning, Shape};
 use crate::types::{FuncType, TypeKind};
+use crate::unchosen::{Unchosen, Why};
 
 use super::call::{Arg, Callee};
 use super::member::Owner;
 use super::names::Found;
 use super::operator::is_operator;
-use super::syntax::argument;
+use super::syntax::{argument, starts_at};
 use super::{Checker, Ty};
 
 impl<'a> Checker<'_, 'a> {
     /// Makes `callee` the function of the one impl the arguments fit. False
     /// when none does, or more than one does and nothing says which.
+    /// `called_for` is the type that a type argument says the function is
+    /// called for.
     pub(super) fn select(
         &mut self,
         pos: Pos,
         callee: &mut Callee<'a>,
         args: &[Arg<'a>],
-        want: Ty,
+        (called_for, want): (Ty, Ty),
     ) -> bool {
         let Some((interface, qualifier)) = callee.interface else {
             return true;
@@ -61,7 +65,9 @@ impl<'a> Checker<'_, 'a> {
             }
             None => None,
         };
-        receiver = receiver.or(qualifier.and_then(|x| known(self, Some(x))));
+        receiver = called_for
+            .or(receiver)
+            .or(qualifier.and_then(|x| known(self, Some(x))));
         let Some(receiver) = receiver.filter(|&x| !self.has_params(x)) else {
             return true;
         };
@@ -80,10 +86,35 @@ impl<'a> Checker<'_, 'a> {
         }
         let want = want.filter(|&x| !self.foreign(x));
         let all: Vec<FuncType> = candidates.iter().map(|x| x.1.clone()).collect();
-        let Some(chosen) = self.choose(&all, &types, want) else {
-            let name = self.name_of(member);
-            self.problem(pos, Problem::NoImplFits { name, receiver });
-            return false;
+        let chosen = match self.choose(&all, &types, want) {
+            Ok(chosen) => chosen,
+            Err(fits) => {
+                let used = match callee.func {
+                    Some(_) => {
+                        let name = self.name_of(member);
+                        self.function_name(interface, name)
+                    }
+                    None => "`in`".into(),
+                };
+                let unlike = |x: &usize| all[*x].params != all[fits[0]].params;
+                let why = match &fits[..] {
+                    [] => {
+                        let others = types.iter().enumerate().filter(|x| Some(x.0) != at);
+                        let others = others.filter_map(|x| *x.1);
+                        Why::NoneTakes(others.map(|x| self.resolved(x)).collect())
+                    }
+                    more if more.iter().any(unlike) => Why::ByArgument,
+                    _ => Why::ByResult,
+                };
+                let of = |x: &(ImplId, FuncType, Vec<TypeId>)| (x.0, x.2.clone());
+                let shown = match &fits[..] {
+                    [] => candidates.iter().map(of).collect(),
+                    fits => fits.iter().map(|&x| of(&candidates[x])).collect(),
+                };
+                let pos = callee.func.map_or(pos, starts_at);
+                self.unchosen(pos, used, receiver, shown, why);
+                return false;
+            }
         };
         callee.params = match self.program().meaning(member).clone() {
             Meaning::Member(x) => x.type_params,
@@ -161,9 +192,42 @@ impl<'a> Checker<'_, 'a> {
         out
     }
 
+    /// `interface.function`, as a message names it.
+    pub(super) fn function_name(&self, interface: DeclId, function: Name) -> Box<str> {
+        let interface = self.text(self.name_of(interface));
+        format!("`{interface}.{}`", self.text(function)).into()
+    }
+
+    /// Reports a use of `receiver` that no one of its impls answers.
+    pub(super) fn unchosen(
+        &mut self,
+        pos: Pos,
+        used: Box<str>,
+        receiver: TypeId,
+        impls: Vec<(ImplId, Vec<TypeId>)>,
+        why: Why,
+    ) {
+        let at = impls.into_iter().map(|(by, args)| {
+            let written = self.program().head(by).map(|x| x.args.clone());
+            let written = written.unwrap_or_default().into_iter();
+            let written = written.chain(std::iter::repeat(None));
+            let args = args.into_iter().zip(written);
+            args.map(|(ty, written)| written.filter(|_| self.open(ty)).unwrap_or(ty))
+                .collect()
+        });
+        let at = at.collect();
+        let what = Unchosen {
+            used,
+            receiver,
+            at,
+            why,
+        };
+        self.problem(pos, Problem::Unchosen(what));
+    }
+
     /// The one of `all` that the arguments fit best, or else the one whose
-    /// result is a `want`.
-    fn choose(&mut self, all: &[FuncType], types: &[Ty], want: Ty) -> Option<usize> {
+    /// result is a `want`. Otherwise those that the arguments fit.
+    fn choose(&mut self, all: &[FuncType], types: &[Ty], want: Ty) -> Result<usize, Vec<usize>> {
         let mut fits: Vec<usize> = Vec::new();
         for (i, x) in all.iter().enumerate() {
             let mut pairs = x.params.iter().zip(types);
@@ -171,8 +235,8 @@ impl<'a> Checker<'_, 'a> {
                 fits.push(i);
             }
         }
-        if fits.len() < 2 {
-            return fits.first().copied();
+        if let [only] = fits[..] {
+            return Ok(only);
         }
         let narrower = |c: &mut Self, a: usize, b: usize| {
             let params = all[a].params.iter().zip(&all[b].params);
@@ -184,13 +248,16 @@ impl<'a> Checker<'_, 'a> {
             others.all(|&j| narrower(self, i, j) && !narrower(self, j, i))
         });
         if let (Some(best), None) = (best.next(), best.next()) {
-            return Some(best);
+            return Ok(best);
         }
-        let want = want.filter(|&x| !self.open(x))?;
-        let mut by_result = fits
-            .into_iter()
-            .filter(|&i| self.could_be(want, all[i].ret));
-        by_result.next().filter(|_| by_result.next().is_none())
+        let Some(want) = want.filter(|&x| !self.open(x)) else {
+            return Err(fits);
+        };
+        let by_result = |x: &&usize| self.could_be(want, all[**x].ret);
+        match fits.iter().filter(by_result).collect::<Vec<_>>()[..] {
+            [&only] => Ok(only),
+            _ => Err(fits),
+        }
     }
 
     /// Whether a `have` is a `want` for some type parameters.

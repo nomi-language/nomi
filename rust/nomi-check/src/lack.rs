@@ -6,6 +6,7 @@ use crate::misfit::article;
 use crate::names::Name;
 use crate::program::Program;
 use crate::types::TypeKind;
+use crate::unguaranteed::{Unguaranteed, Unknowable};
 
 /// What asks for an interface.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -29,7 +30,7 @@ pub enum Asks {
     },
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Lack {
     /// No impl of `interface` for `ty`, a declared type or one whose parts
     /// have none.
@@ -52,6 +53,8 @@ pub enum Lack {
         interface: DeclId,
         by: Box<str>,
     },
+    /// What an `in` looks in.
+    Collection { ty: TypeId, interface: DeclId },
     /// A function where `Display` is asked for.
     Function { ty: TypeId, asks: Option<Asks> },
     /// A record or a function where `Comparable` is asked for.
@@ -65,6 +68,10 @@ pub enum Lack {
         maker: Name,
         by: Box<str>,
     },
+    /// A value whose type says only what it implements, which is not this.
+    Unguaranteed(Box<Unguaranteed>),
+    /// A function that needs the type an interface's value holds.
+    Unknowable(Box<Unknowable>),
     /// Two values that `op` cannot compare, as `part` has no equality.
     Compared {
         op: Box<str>,
@@ -99,7 +106,16 @@ impl Lack {
         match self {
             Lack::Bound { .. } => "unmet-bound",
             Lack::MakesBase { .. } => "inherited-impl-makes-base",
+            Lack::Unknowable(_) => "interface-value-self",
             _ => "",
+        }
+    }
+
+    pub(crate) fn hints(&self) -> Vec<String> {
+        match self {
+            Lack::Unguaranteed(x) => vec![x.help.to_string()],
+            Lack::Unknowable(x) => vec![x.help.to_string()],
+            _ => Vec::new(),
         }
     }
 
@@ -148,6 +164,11 @@ impl Lack {
                 program.display(*ty),
                 name(interface)
             ),
+            Lack::Collection { ty, interface } => format!(
+                "the collection `in` looks in: {} does not implement {}",
+                program.display(*ty),
+                name(interface)
+            ),
             Lack::Function { ty, asks } => format!(
                 "no impl of `Display` for `{}`; a function value has no `Display`{}",
                 program.display(*ty),
@@ -181,16 +202,10 @@ impl Lack {
                     article(&base)
                 )
             }
+            Lack::Unguaranteed(x) => x.message(program),
+            Lack::Unknowable(x) => x.message(program),
             Lack::Compared { op, ty, part } => {
-                let is_iter = program
-                    .types
-                    .as_named(*part)
-                    .is_some_and(|x| program.known.is(x.0, Item::Iter));
-                let what = match program.types.kind(*part) {
-                    TypeKind::Func(_) => "a function value",
-                    _ if is_iter => "an Iter",
-                    _ => "a handle to running state",
-                };
+                let (what, is_iter) = program.unequal(*part);
                 let holds = match part == ty {
                     true => String::new(),
                     false => format!("it holds `{}`, and ", program.display(*part)),
@@ -204,6 +219,17 @@ impl Lack {
                     program.display(*ty)
                 )
             }
+        }
+    }
+}
+
+impl Program {
+    /// What `part`, which has no equality, is, and whether that is an Iter.
+    pub(crate) fn unequal(&self, part: TypeId) -> (&'static str, bool) {
+        match self.types.kind(part) {
+            TypeKind::Func(_) => ("a function value", false),
+            TypeKind::Named(x, _) if self.known.is(*x, Item::Iter) => ("an Iter", true),
+            _ => ("a handle to running state", false),
         }
     }
 }

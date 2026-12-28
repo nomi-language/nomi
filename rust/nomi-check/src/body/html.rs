@@ -179,7 +179,7 @@ impl<'a> Checker<'_, 'a> {
                 if open || self.has(inner, Item::Display) {
                     if self.is(Some(inner), Item::Option) {
                         let ty = found;
-                        self.problem(starts_at(slot), Problem::NestedOptionSlot { ty });
+                        self.problem(slot, Problem::NestedOptionSlot { ty });
                     }
                     name.push_str("_option");
                 }

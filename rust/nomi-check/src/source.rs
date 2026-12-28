@@ -7,10 +7,12 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use nomi_syntax::ast::Node;
+use nomi_phrase::Catalog;
+use nomi_syntax::ast::{Head, Node, NodeKind};
 use nomi_syntax::diagnostic::Failure;
 use nomi_syntax::lexer::lex;
 use nomi_syntax::parser::parse_file;
+use nomi_syntax::token::Pos;
 
 use crate::arena::{Arena, FileId};
 
@@ -19,16 +21,123 @@ pub struct Source {
     /// The module's key, `std/jobs/testing`: its path from the package's
     /// root with the package's name before it.
     pub module: Box<str>,
-    /// The package the module belongs to. The program's own has no name here.
+    /// The package the module belongs to. The program's own has no name here:
+    /// [`Sources::describe`] gives the one its messages say.
     pub package: Box<str>,
     pub text: Box<str>,
     pub tree: Vec<Node>,
 }
 
 impl Source {
+    /// The text that the expression `node` was read from, on one line.
+    pub(crate) fn written(&self, node: &Node) -> String {
+        let mut out = String::new();
+        let (start, end) = (starts_at(node), node.head.span.end);
+        let lines = self.text.split_inclusive('\n').enumerate();
+        for (i, line) in lines.skip(start.line.max(1) as usize - 1) {
+            let at = i as u32 + 1;
+            if at > end.line {
+                break;
+            }
+            let from = match at == start.line {
+                true => (start.col as usize).saturating_sub(1),
+                false => 0,
+            };
+            let to = match at == end.line {
+                true => (end.col as usize).saturating_sub(1),
+                false => line.len(),
+            };
+            out.push_str(line.get(from..to).unwrap_or_default());
+        }
+        out.split_whitespace().collect::<Vec<_>>().join(" ")
+    }
+
     /// The module's last segment, which names the module in its own file.
     pub fn short_name(&self) -> &str {
         self.module.rsplit('/').next().unwrap_or_default()
+    }
+
+    /// The file's own name, `testing.nomi`.
+    pub fn file_name(&self) -> String {
+        format!("{}.nomi", self.short_name())
+    }
+}
+
+/// The files of a package, which an `embed` names. A path is from the
+/// package's root, with `/` between its names, and the root is `.`.
+pub trait Folder: Send + Sync {
+    /// What the directory `path` holds, by name. None when `path` is none, or
+    /// cannot be read.
+    fn entries(&self, path: &str) -> Option<Vec<Entry>>;
+    /// What the contents of the file `path` are, or why they cannot be read.
+    fn stamp(&self, path: &str) -> Result<Stamp, String>;
+    /// Where a program that runs reads the file `path` from.
+    fn source(&self, path: &str) -> String;
+}
+
+pub struct Entry {
+    pub name: Box<str>,
+    pub kind: EntryKind,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EntryKind {
+    File,
+    Directory,
+    /// A symbolic link, whatever it leads to.
+    Link,
+    Other,
+}
+
+pub struct Stamp {
+    pub size: u64,
+    /// The SHA-256 of the contents, in hex.
+    pub sum: Box<str>,
+}
+
+/// What the caller knows of a package.
+#[derive(Clone, Default)]
+pub struct Package {
+    /// The name a message gives the package.
+    pub name: Box<str>,
+    /// What its manifest says.
+    pub locales: Locales,
+    /// Absent when it has none, as a text that is on no disk.
+    pub files: Option<Arc<dyn Folder>>,
+}
+
+/// The locales a package's phrases and nouns are read in.
+#[derive(Clone)]
+pub struct Locales {
+    /// The one its declarations are written in.
+    pub source: Box<str>,
+    /// The English name of that one's language.
+    pub language: Box<str>,
+    /// The others, which each have a catalog for each file.
+    pub listed: Vec<Locale>,
+    /// Where the catalogs are, from the package's root.
+    pub dir: Box<str>,
+}
+
+#[derive(Clone)]
+pub struct Locale {
+    pub tag: Box<str>,
+    /// Whether a phrase may be left without a translation.
+    pub partial: bool,
+    /// The locales whose texts it shows where it has none, the nearest first.
+    pub above: Vec<Box<str>>,
+    /// Whether the language's nouns have a gender.
+    pub gendered: bool,
+}
+
+impl Default for Locales {
+    fn default() -> Self {
+        Locales {
+            source: "en".into(),
+            language: "English".into(),
+            listed: Vec::new(),
+            dir: "locales".into(),
+        }
     }
 }
 
@@ -38,6 +147,9 @@ impl Source {
 pub struct Sources {
     files: Arena<FileId, Arc<Source>>,
     modules: HashMap<Box<str>, FileId>,
+    packages: HashMap<Box<str>, Package>,
+    /// The translations of a file for a locale.
+    catalogs: HashMap<(FileId, Box<str>), Arc<Catalog>>,
     /// The file a run starts at.
     pub entry: Option<FileId>,
 }
@@ -54,6 +166,26 @@ impl Sources {
         }));
         self.modules.insert(module.into(), id);
         Ok(id)
+    }
+
+    /// Says what the package that [`Sources::add`] was given as `package` is.
+    pub fn describe(&mut self, package: &str, of: Package) {
+        self.packages.insert(package.into(), of);
+    }
+
+    /// Adds `text`, the catalog of `file` for `locale`.
+    pub fn add_catalog(&mut self, file: FileId, locale: &str, text: &str) {
+        let catalog = Arc::new(Catalog::read(text));
+        self.catalogs.insert((file, locale.into()), catalog);
+    }
+
+    /// What is known of the package `file` is in.
+    pub fn package(&self, file: FileId) -> Option<&Package> {
+        self.packages.get(&self[file].package)
+    }
+
+    pub(crate) fn catalog(&self, file: FileId, locale: &str) -> Option<&Catalog> {
+        self.catalogs.get(&(file, locale.into())).map(|x| &**x)
     }
 
     pub fn ids(&self) -> impl Iterator<Item = FileId> {
@@ -79,5 +211,52 @@ impl std::ops::Index<FileId> for Sources {
     type Output = Source;
     fn index(&self, id: FileId) -> &Source {
         &self.files[id]
+    }
+}
+
+/// What a problem is said of: all of a node, or the token that starts at a
+/// place, whose end is found when the problems are put in order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Extent {
+    pub start: Pos,
+    pub end: Pos,
+}
+
+impl From<Pos> for Extent {
+    fn from(start: Pos) -> Extent {
+        let end = Pos::default();
+        Extent { start, end }
+    }
+}
+
+impl From<&Head> for Extent {
+    fn from(head: &Head) -> Extent {
+        Extent {
+            start: head.pos,
+            end: head.span.end,
+        }
+    }
+}
+
+impl From<&Node> for Extent {
+    fn from(node: &Node) -> Extent {
+        Extent {
+            start: starts_at(node),
+            end: node.head.span.end,
+        }
+    }
+}
+
+/// Where an expression's text starts. A node's own place may be further in,
+/// as a binary expression's is at its operator.
+pub(crate) fn starts_at(node: &Node) -> Pos {
+    match &node.kind {
+        NodeKind::Call(x) => starts_at(&x.func),
+        NodeKind::Unwrap(x) => starts_at(&x.expr),
+        NodeKind::Binary(x) => starts_at(&x.left),
+        NodeKind::Is(x) => starts_at(&x.value),
+        NodeKind::Ascription(x) => starts_at(&x.value),
+        NodeKind::FieldAccess(x) => starts_at(&x.object),
+        _ => node.head.pos,
     }
 }

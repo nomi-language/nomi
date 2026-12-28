@@ -12,15 +12,19 @@ use crate::elaborate::{Assertion as Asserted, Step};
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
+use crate::misshapen::Misshapen;
+use crate::names::is_discard;
 use crate::program::{LocalKind, Means, Shape};
+use crate::rules::tasks::call_of;
+use crate::rules::tests::Mistested;
 use crate::rules::{entry, At};
 use crate::types::TypeKind;
 
 use super::flow::{is_statement, Above};
-use super::names::is_discard;
 use super::pattern::{last_name, Binds};
 use super::syntax::starts_at;
 use super::{Boundary, Checker, Exit, Ty};
+use crate::source::Extent;
 
 /// The expression in any parentheses.
 pub(super) fn ungrouped(node: &Node) -> &Node {
@@ -156,6 +160,9 @@ impl<'a> Checker<'_, 'a> {
             }
             None => None,
         };
+        if *x.name == *"_" {
+            self.body.discarded.extend(call_of(&x.value));
+        }
         let ty = match declared {
             Some(declared) => {
                 if let Some(ty) = self.expr_as(&x.value, declared) {
@@ -238,17 +245,17 @@ impl<'a> Checker<'_, 'a> {
                     c.block(block, payload)
                 });
                 let at = match block.kind.stmts.last() {
-                    None => block.head.pos,
+                    None => block.head.pos.into(),
                     Some(last) => match &last.kind {
-                        NodeKind::ExprStmt(x) => starts_at(&x.expr),
-                        _ => last.head.pos,
+                        NodeKind::ExprStmt(x) => Extent::from(&*x.expr),
+                        _ => last.head.pos.into(),
                     },
                 };
                 self.stands_in(at, &x.pattern, payload, given);
             }
             for arm in &otherwise.kind.arms {
                 let given = self.arm(&arm.kind, Some(&x.value), ty, payload, &mut above);
-                self.stands_in(starts_at(&arm.kind.body), &x.pattern, payload, given);
+                self.stands_in(&*arm.kind.body, &x.pattern, payload, given);
             }
         }
         let before = self.program().diagnostics.len();
@@ -265,7 +272,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// Checks what a path through the `else` of a binding of `pattern` gives,
     /// which stands in for its `payload`.
-    fn stands_in(&mut self, pos: Pos, pattern: &'a Node, payload: Ty, given: Ty) {
+    fn stands_in(&mut self, at: impl Into<Extent>, pattern: &'a Node, payload: Ty, given: Ty) {
         let Some(given) = given.filter(|&x| !self.is_never(x)) else {
             return;
         };
@@ -278,14 +285,18 @@ impl<'a> Checker<'_, 'a> {
             (Some(want), Some(head)) => {
                 if !self.unify(Mode::Assign, want, given) {
                     let variant = self.intern(last_name(head));
-                    self.mismatch(Misfit::Fallback(variant), pos, want, given);
+                    self.mismatch(Misfit::Fallback(variant), at, want, given);
                 }
             }
-            _ => self.problem(pos, Problem::NoFallback),
+            _ => self.problem(at, Problem::NoFallback),
         }
     }
 
-    pub(super) fn defer(&mut self, pos: Pos, call: &'a Node) -> Ty {
+    pub(super) fn defer(&mut self, pos: Pos, x: &'a nomi_syntax::ast::Defer) -> Ty {
+        let call = &*x.call;
+        if x.on_error {
+            self.fails(pos);
+        }
         if !matches!(call.kind, NodeKind::Call(_)) {
             self.problem(pos, Problem::DeferWithoutCall);
         }
@@ -299,12 +310,36 @@ impl<'a> Checker<'_, 'a> {
         Some(self.unit())
     }
 
+    /// Reports a `defer on error` at `pos` in a function that cannot fail.
+    fn fails(&mut self, pos: Pos) {
+        let within = matches!(self.body.boundary, Boundary::Function(_));
+        if !within || self.body.unwinds.is_some() {
+            return;
+        }
+        let (Some(function), Some(ty)) = (self.body.function, self.body.ret) else {
+            return;
+        };
+        let ty = self.resolved(ty);
+        let is_param = matches!(self.kind(ty), TypeKind::Param(_));
+        if !is_param && !self.is_refused(ty) && self.held(ty).is_none() {
+            let function = self.name_of(function);
+            self.problem(pos, Problem::DeferCannotFail { function, ty });
+        }
+    }
+
     /// `concurrent scope … end`, whose name is the scope tasks start in.
     pub(super) fn concurrent(
         &mut self,
+        pos: Pos,
         scope: Option<&'a Syntax<nomi_syntax::ast::Ident>>,
         body: &'a Syntax<Block>,
     ) -> Ty {
+        if scope.is_none() {
+            let at = pos.right("concurrent".len());
+            let title = "Name the block's scope `scope`".to_string();
+            let edit = (at, at, " scope".to_string());
+            self.misshapen_fix(pos, Misshapen::ScopeNotNamed, title, edit);
+        }
         self.in_scope(None, |c| {
             if let Some(name) = scope {
                 let ty = c.std(Item::ConcurrentScope, &[]);
@@ -388,7 +423,7 @@ impl<'a> Checker<'_, 'a> {
                     // the call around it has yet to solve.
                     let filled = self.opened(want, &mut Vec::new());
                     if !self.fits(filled, have) {
-                        self.mismatch("return type mismatch", starts_at(value), want, have);
+                        self.mismatch("return type mismatch", value, want, have);
                     }
                 }
                 ty
@@ -422,7 +457,9 @@ impl<'a> Checker<'_, 'a> {
         }
         if let Some(value) = value {
             let ty = self.expr(value);
-            if let (Some(want), Some(have)) = (self.body.break_ty, ty) {
+            if self.body.no_state && self.body.break_ty.is_some() {
+                self.without_state(value, ty, false);
+            } else if let (Some(want), Some(have)) = (self.body.break_ty, ty) {
                 // What the callback returns may be of a type parameter that
                 // nothing has solved, which any value will do for.
                 if self.foreign(want) || self.unify(Mode::Assign, want, have) {
@@ -439,6 +476,20 @@ impl<'a> Checker<'_, 'a> {
             }
         }
         self.never()
+    }
+
+    /// Reports a value of `ty` at `node`, which an `Iter.loop` without a
+    /// state would end with, or go on with.
+    pub(super) fn without_state(&mut self, node: &'a Node, ty: Ty, ends: bool) -> bool {
+        let Some(ty) = ty.map(|x| self.resolved(x)) else {
+            return true;
+        };
+        let nothing = self.is_unit(ty) || self.is_never(ty) || self.is_refused(ty);
+        if !nothing && !self.open(ty) {
+            self.problem(node, Problem::LoopWithoutState { ends, ty });
+            return false;
+        }
+        true
     }
 
     /// The type a value taking the place of `pattern`'s payload has.
@@ -485,7 +536,7 @@ impl<'a> Checker<'_, 'a> {
                     let (rows_at, of) = (rows.head.id, &rows.kind);
                     let rows = c.expr(&of.rows);
                     let rows = rows.and_then(|x| c.row_of(rows_at, Some(&of.rows), x));
-                    c.rows(rows, of.pattern.as_deref(), of.name.as_deref(), |c| {
+                    c.rows(rows, of.pattern.as_deref(), of.name.as_deref(), true, |c| {
                         c.group(x)
                     });
                 }
@@ -498,10 +549,7 @@ impl<'a> Checker<'_, 'a> {
     /// What a group gives its tests, and the tests.
     fn group(&mut self, x: &'a TestDecl) {
         if let Some(clock) = &x.clock {
-            match self.std(Item::Clock, &[]) {
-                Some(ty) => self.expr_as(clock, ty),
-                None => self.expr(clock),
-            };
+            self.clock(clock, x.clock_pos);
         }
         if let Some(boot) = &x.boot {
             self.test_boot(boot, x.boot_pos);
@@ -518,6 +566,25 @@ impl<'a> Checker<'_, 'a> {
         for stmt in x.body.iter().flat_map(|x| &x.kind.stmts) {
             if let NodeKind::TestDecl(child) = &stmt.kind {
                 self.test(stmt.head.id, child, context);
+            }
+        }
+    }
+
+    /// `clock` of a group, which is one that the file names.
+    fn clock(&mut self, clock: &'a Node, pos: Pos) {
+        let scope = self.body.env.scope;
+        let program = self.program();
+        let seen = program
+            .find_type(scope, None, "Clock")
+            .or_else(|| program.find_type(scope, Some("testing"), "Clock"));
+        let Some(ty) = seen.and(self.std(Item::Clock, &[])) else {
+            return self.problem(pos, Problem::Mistested(Mistested::NoClock));
+        };
+        if let Some(have) = self.expr_as(clock, ty) {
+            if !self.attempt(Mode::Same, ty, have) {
+                let ty = self.resolved(have);
+                let at = Pos::new(clock.head.pos.line, pos.col);
+                self.problem(at, Problem::Mistested(Mistested::NotAClock { ty }));
             }
         }
     }

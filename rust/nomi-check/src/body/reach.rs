@@ -6,24 +6,13 @@
 
 use nomi_syntax::ast::NodeId;
 
-use crate::arena::{ImplId, TypeId};
+use crate::arena::{ImplId, ParamId, TypeId};
 use crate::elaborate::{self, Display, Fill, Form, Reach, Step, Through};
-use crate::infer::Mode;
 use crate::known::Item;
-use crate::program::{DeclKind, ImplOrigin, Shape};
+use crate::program::Meaning;
 use crate::types::TypeKind;
 
 use super::Checker;
-
-/// Which of two impls of one interface for one type stands: a written one
-/// before a derived one, and either before the `Debug` every opaque type has.
-fn precedence(origin: ImplOrigin) -> u8 {
-    match origin {
-        ImplOrigin::Derive => 1,
-        ImplOrigin::NameOnlyDebug => 2,
-        _ => 0,
-    }
-}
 
 impl Checker<'_, '_> {
     /// Makes the decisions of `step`, about the node `at`, that waited for
@@ -51,7 +40,11 @@ impl Checker<'_, '_> {
             Step::Rows(x) => x.walk = self.walk_of(x.row, x.ty),
             Step::Spread(x) => {
                 let file = self.file();
-                let source = self.program().values.get(&(file, at)).copied();
+                let mut source = self.program().values.get(&(file, at)).copied();
+                if x.own {
+                    let whole = source.map(|x| self.base(x));
+                    source = whole.and_then(|x| self.inner_of(x));
+                }
                 x.walk = source.and_then(|source| self.walk_of(x.item, source));
             }
             Step::Ruled(x) => {
@@ -90,82 +83,36 @@ impl Checker<'_, '_> {
         }
     }
 
-    /// What answers `of`, where `of.reach` is an impl that the use chose.
-    pub(super) fn reached(&mut self, of: &Through) -> Option<Reach> {
-        let receiver = self.base(of.receiver);
-        let named = match self.kind(receiver) {
-            TypeKind::Named(decl, _) => Some(*decl),
-            _ => None,
+    /// Notes that the function around this body shows a value of `param`.
+    fn inspects(&mut self, param: ParamId) {
+        let Some(function) = self.body.function else {
+            return;
         };
-        let is_interface =
-            |c: &Self, decl| c.declared.program.decls[decl].kind == DeclKind::Interface;
-        let declared = named.filter(|&x| !is_interface(self, x));
-        if declared.is_some() && self.program().types.has_params(receiver) {
-            return Some(Reach::Instance);
-        }
-        let block = match of.reach {
-            Some(Reach::Impl(block)) => Some(block),
-            _ => self.block_for(of, receiver),
+        let program = self.program();
+        let block = program.decls[function].holder;
+        let of_impl = block.and_then(|x| program.head(x));
+        let of_impl = of_impl.is_some_and(|x| x.params.contains(&param));
+        let own = match program.meaning(function) {
+            Meaning::Function(x) => x.params.contains(&param) && !of_impl,
+            _ => false,
         };
-        let item = self.program().known.item(of.interface);
-        if let Some(block) = block {
-            let by_shape = self.program().derives_by_shape(block);
-            return Some(match by_shape {
-                true => Reach::Structure,
-                false => Reach::Impl(block),
-            });
-        }
-        let by_shape = (item != Some(Item::BitwiseNot)).then_some(Reach::Structure);
-        match self.kind(receiver) {
-            TypeKind::Param(_) => return Some(Reach::Instance),
-            TypeKind::Conjunction(_) => return Some(Reach::Held),
-            TypeKind::Named(decl, _) if is_interface(self, *decl) => return Some(Reach::Held),
-            TypeKind::Named(..) => {}
-            TypeKind::Tuple(_) | TypeKind::Record(_) | TypeKind::Func(_) => return by_shape,
-            _ => return None,
-        }
-        if [Item::List, Item::Map]
-            .into_iter()
-            .any(|x| self.is(Some(receiver), x))
-        {
-            return by_shape;
-        }
-        let answers = &self.declared.program.answers;
-        if answers.contains_key(&(declared?, of.interface)) {
-            return None;
-        }
-        let is_struct = matches!(self.shape_of(receiver), Some(Shape::Struct { .. }));
-        match item {
-            Some(Item::Equatable | Item::Hashable | Item::Debug) => by_shape,
-            Some(Item::Struct) if is_struct => by_shape,
-            _ => None,
+        let shown = program.inspected.entry(function);
+        if own {
+            let shown = shown.or_default();
+            if !shown.contains(&param) {
+                shown.push(param);
+            }
         }
     }
 
-    /// The one impl of `of`'s interface for `receiver`, or among several the
-    /// one with its arguments.
-    pub(super) fn block_for(&mut self, of: &Through, receiver: TypeId) -> Option<ImplId> {
-        let infer = &mut self.body.infer;
-        let mut found = infer.candidates(self.declared.program, of.interface, receiver);
-        let impls = &self.declared.program.impls;
-        let rank = |id: ImplId| precedence(impls[id].origin);
-        let best = found.iter().map(|x| rank(x.by)).min()?;
-        found.retain(|x| rank(x.by) == best);
-        if let [only] = &found[..] {
-            return Some(only.by);
+    /// What answers `of`, where `of.reach` is an impl that the use chose.
+    pub(super) fn reached(&mut self, of: &Through) -> Option<Reach> {
+        let receiver = self.base(of.receiver);
+        let shows = self.program().known.is(of.interface, Item::Debug);
+        if let (&TypeKind::Param(param), true) = (self.kind(receiver), shows) {
+            self.inspects(param);
         }
-        found.retain(|x| {
-            let mut pairs = x.args.iter().zip(&of.args);
-            let before = self.body.infer.snapshot();
-            let same = self.unify(Mode::Same, x.receiver, receiver)
-                && pairs.all(|(have, &want)| have.is_none_or(|x| self.unify(Mode::Same, want, x)));
-            self.body.infer.rollback(before);
-            same
-        });
-        match &found[..] {
-            [only] => Some(only.by),
-            _ => None,
-        }
+        self.body.infer.reached(self.declared.program, of)
     }
 
     /// How a value of `ty` is shown.

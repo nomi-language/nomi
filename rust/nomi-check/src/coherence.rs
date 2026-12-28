@@ -404,6 +404,10 @@ impl<'a> Coherence<'_, 'a> {
     }
 
     fn package(&self, file: FileId) -> Box<str> {
+        let described = self.sources().package(file).map(|x| x.name.clone());
+        if let Some(name) = described.filter(|x| !x.is_empty()) {
+            return name;
+        }
         match &*self.sources()[file].package {
             "" => ".".into(),
             package => package.into(),

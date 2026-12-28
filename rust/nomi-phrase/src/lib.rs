@@ -13,6 +13,9 @@
 //!   one, and answers the right ones encoded, for [`format_raw`] to read, and
 //!   the reason each other one is refused.
 //!
+//! The compiler asks the rest. [`Catalog`] reads the translations of a file,
+//! and [`Declared`] makes the table that a program carries for a declaration.
+//!
 //! `message` reads and prints a message, `check` holds one to its phrase and
 //! its locale, `format` writes one, `catalog` reads the TOML of a catalog, and
 //! `load` checks its entries. Numbers, dates, amounts and plural categories
@@ -25,6 +28,7 @@
 
 mod catalog;
 mod check;
+mod declared;
 mod format;
 mod json;
 mod language;
@@ -33,5 +37,8 @@ mod message;
 mod names;
 mod table;
 
+pub use catalog::Catalog;
+pub use declared::{Declared, Phrase, Use};
 pub use format::{format_raw, noun_raw};
 pub use load::{load_raw, Tables};
+pub use table::{Kind, Param};

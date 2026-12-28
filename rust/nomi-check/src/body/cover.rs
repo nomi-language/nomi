@@ -22,7 +22,6 @@ use std::collections::HashMap;
 
 use nomi_syntax::ast::TypeKind as Written;
 use nomi_syntax::ast::{EnumPattern, ListPattern, Node, NodeId, NodeKind, StructPattern, TypeExpr};
-use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, TypeId};
 use crate::coverage::Coverage;
@@ -36,6 +35,7 @@ use crate::types::TypeKind;
 use super::pattern::Binds;
 use super::ranges::literal_range;
 use super::{Checker, Ty};
+use crate::source::Extent;
 
 /// A pattern as the matrix reads it, over a value of a known type.
 #[derive(Clone, Debug)]
@@ -261,7 +261,7 @@ impl<'a> Checker<'_, 'a> {
             return Cover::Misfit;
         };
         if let Written::SelfType(_) = &x.variant.kind {
-            let inner = self.inner_of(ty).or_else(|| self.self_inner());
+            let inner = self.self_inner();
             return Cover::Built(0, vec![under(self, inner)]);
         }
         if self.is_unit(ty) {
@@ -745,7 +745,13 @@ impl<'a> Checker<'_, 'a> {
 
     /// Reports the values of `ty` that none of `covers` is for. `place` is
     /// what asks for one.
-    pub(super) fn covered(&mut self, pos: Pos, place: &'static str, covers: &Covers<'a>, ty: Ty) {
+    pub(super) fn covered(
+        &mut self,
+        at: impl Into<Extent>,
+        place: &'static str,
+        covers: &Covers<'a>,
+        ty: Ty,
+    ) {
         let Some(ty) = ty.map(|x| self.resolved(x)) else {
             return;
         };
@@ -784,7 +790,7 @@ impl<'a> Checker<'_, 'a> {
             let values = vec![value];
             Coverage::Missing { place, of, values }
         };
-        self.problem(pos, Problem::Coverage(what));
+        self.problem(at, Problem::Coverage(what));
     }
 
     /// Reports `pattern`, whose cover is `cover`, when the ones `above` leave
@@ -803,7 +809,7 @@ impl<'a> Checker<'_, 'a> {
         let asked = vec![Cow::Borrowed(cover)];
         if self.escapes(&[ty], rows, asked, &mut reached).is_none() {
             let dead = Problem::Coverage(Coverage::DeadArm);
-            self.problem_over(pattern, dead);
+            self.problem(pattern, dead);
             return false;
         }
         let each = reached.and_then(|x| x.0).unwrap_or_default();
@@ -827,7 +833,7 @@ impl<'a> Checker<'_, 'a> {
     fn dead_alternatives(&mut self, node: &'a Node, reached: &HashMap<NodeId, bool>) {
         if reached.get(&node.head.id) == Some(&false) {
             let dead = Problem::Coverage(Coverage::DeadAlternative);
-            return self.problem_over(node, dead);
+            return self.problem(node, dead);
         }
         for part in super::syntax::patterns_in(node) {
             self.dead_alternatives(part, reached);

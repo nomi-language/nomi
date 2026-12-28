@@ -257,7 +257,7 @@ impl Types for Pattern {
 #[derive(Clone, Debug)]
 pub struct Call {
     /// What is called: a function, an interface's, a variant or a type. None
-    /// for a value.
+    /// for a value, and for `self(x)`, which is through `Distinct`.
     pub decl: Option<DeclId>,
     /// The function that the value called is another name of.
     pub copies: Option<DeclId>,
@@ -272,6 +272,9 @@ pub struct Call {
     /// Whether it is a loop that nothing ends, so that nothing after it
     /// runs.
     pub never_returns: bool,
+    /// Whether it starts a task that nobody need await: one whose body
+    /// returns `Unit`, bound to `_`.
+    pub unawaited: bool,
 }
 
 /// What fills a parameter.
@@ -404,7 +407,9 @@ impl Types for Rows {
 pub struct Ruled {
     pub ty: TypeId,
     /// The types whose rules they are, each after those it is over. A literal
-    /// of a form that is a type with rules, `'a'`, has kept that type's.
+    /// of a form that is a type with rules, `'a'`, has kept that type's. What
+    /// a rule reads the constant as is
+    /// [`Program::made_of`](crate::program::Program::made_of) its type.
     pub of: Vec<TypeId>,
 }
 

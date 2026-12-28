@@ -18,18 +18,35 @@ use crate::known::Item;
 use crate::lack::Lack;
 use crate::misfit::{article, with_article, Misfit};
 use crate::mispattern::Mispattern;
+use crate::misshapen::Misshapen;
 use crate::names::Name;
 use crate::program::{DeclKind, Program, Shape};
 use crate::refusal::Refusal;
+use crate::rules::apps::Unbooted;
+use crate::rules::decls::Misdeclared;
+use crate::rules::derives::Underivable;
+use crate::rules::embeds::Unembedded;
 use crate::rules::entry::Misstart;
 use crate::rules::exits::Useless;
+use crate::rules::exports::Uncallable;
 use crate::rules::instances::Growth;
 use crate::rules::iteration::Misplaced;
+use crate::rules::keys::Repeated;
+use crate::rules::keywords::Unworded;
+use crate::rules::onces::Cyclic;
 use crate::rules::recursion::Endless;
 use crate::rules::repeats::Miswritten;
+use crate::rules::resources::Unclosed;
 use crate::rules::returns::Idle;
+use crate::rules::tasks::Astray;
+use crate::rules::tests::Mistested;
+use crate::rules::unused::Unused;
 use crate::rules::visibility::Unseen;
+use crate::source::Extent;
 use crate::types::TypeKind;
+use crate::unchosen::Unchosen;
+use crate::unproven::Unproven;
+use crate::unreached::Unreached;
 
 #[derive(Clone, Debug)]
 pub struct Diagnostic {
@@ -38,6 +55,80 @@ pub struct Diagnostic {
     /// One past the last byte, or unknown when only the start is.
     pub end: Pos,
     pub problem: Problem,
+    /// What to do about it that only the place says, a line each: the names
+    /// near one that nothing has. [`Diagnostic::hints`] has the rest too.
+    pub help: Vec<String>,
+    /// An edit that makes it right.
+    pub fix: Option<Fix>,
+}
+
+impl Diagnostic {
+    pub(crate) fn new(file: FileId, at: impl Into<Extent>, problem: Problem) -> Diagnostic {
+        let at = at.into();
+        let fix = problem.renamed().map(|(old, new)| {
+            let mut fix = Fix::new(
+                format!("Rename to `{new}`"),
+                vec![Edit::new(at.start, at.start.right(old.len()), new)],
+            );
+            fix.rename = true;
+            fix
+        });
+        Diagnostic {
+            file,
+            pos: at.start,
+            end: at.end,
+            problem,
+            help: Vec::new(),
+            fix,
+        }
+    }
+
+    pub(crate) fn helped(mut self, help: Option<String>, fix: Option<Fix>) -> Diagnostic {
+        self.help.extend(help);
+        self.fix = fix.or(self.fix);
+        self
+    }
+
+    /// What to do about it, a line each.
+    pub fn hints(&self, program: &Program) -> Vec<String> {
+        let mut out = self.problem.hints(program);
+        out.extend(self.help.iter().cloned());
+        out
+    }
+}
+
+/// A change of the text that a tool offers for a problem.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Fix {
+    pub title: String,
+    pub edits: Vec<Edit>,
+    /// Whether the one edit is of a name that is written elsewhere too.
+    pub rename: bool,
+}
+
+/// The text between two places replaced.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Edit {
+    pub start: Pos,
+    pub end: Pos,
+    pub text: String,
+}
+
+impl Fix {
+    pub(crate) fn new(title: String, edits: Vec<Edit>) -> Fix {
+        let rename = false;
+        Fix {
+            title,
+            edits,
+            rename,
+        }
+    }
+}
+
+impl Edit {
+    pub(crate) fn new(start: Pos, end: Pos, text: String) -> Edit {
+        Edit { start, end, text }
+    }
 }
 
 /// How a name must be written.
@@ -66,6 +157,14 @@ pub enum Matched {
     Param,
     Row,
     Context,
+}
+
+/// What is written before a name that more than one interface declares.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Qualifier {
+    Type,
+    Param,
+    Nothing,
 }
 
 #[derive(Clone, Debug)]
@@ -133,6 +232,28 @@ pub enum Problem {
         most: usize,
         got: usize,
     },
+    /// The type arguments of a call.
+    CallTypeArgCount {
+        least: usize,
+        most: usize,
+        /// Whether one is enough: the type that an interface's function is
+        /// called for.
+        or_one: bool,
+        got: usize,
+    },
+    /// An impl whose type is written without its type parameters.
+    BareReceiver {
+        name: Box<str>,
+        params: Vec<Name>,
+        interface: Option<Box<str>>,
+    },
+    /// A type parameter of a function's impl, in a body that no call says it
+    /// for.
+    UnsaidParam {
+        name: Name,
+        owner: Name,
+        function: Name,
+    },
     AliasNeedsArgs {
         name: Name,
         params: Vec<Name>,
@@ -160,6 +281,8 @@ pub enum Problem {
     /// A lambda's, which nothing around it says the type of.
     UntypedParam {
         name: Name,
+        /// Whether it is in an item of a list, whose other items could say.
+        in_item: bool,
     },
     WhereNamesUnknown {
         context: Box<str>,
@@ -216,6 +339,7 @@ pub enum Problem {
     /// Types defined over one another, from this one round to it.
     TypeCycle {
         path: Vec<Name>,
+        subtype: bool,
     },
     /// A value of `have` where only a `want` will do.
     Mismatch {
@@ -261,8 +385,9 @@ pub enum Problem {
     /// A function that `owner` has from more than one interface.
     AmbiguousMember {
         owner: Box<str>,
-        interfaces: Vec<Name>,
+        interfaces: Vec<DeclId>,
         name: Name,
+        by: Qualifier,
     },
     /// `T.name`, where no bound of `T` declares it.
     NoBoundMember {
@@ -296,14 +421,41 @@ pub enum Problem {
     Pattern(Mispattern),
     Coverage(Coverage),
     Lack(Lack),
+    /// A path at a use that names no file.
+    Unreached(Unreached),
+    /// A constant that a map or a set has twice.
+    Repeated(Repeated),
+    /// A use that none of a type's impls answers, or several do.
+    Unchosen(Unchosen),
+    /// An exported function that a host cannot call.
+    Uncallable(Uncallable),
     Useless(Useless),
     Unseen(Box<Unseen>),
     Misstart(Misstart),
+    Unbooted(Unbooted),
+    /// A `once` that depends on itself.
+    Cyclic(Cyclic),
+    /// `Settings.port`, of a struct that no `boot` gives.
+    NoApp {
+        app: Box<str>,
+        field: Name,
+    },
     /// A group's `boot` that is no call of an entry's.
     GroupBoot {
         called: Option<Box<str>>,
     },
     Miswritten(Miswritten),
+    Unused(Unused),
+    Astray(Astray),
+    Unclosed(Unclosed),
+    Mistested(Mistested),
+    Misshapen(Misshapen),
+    Unproven(Unproven),
+    Unworded(Box<Unworded>),
+    Unembedded(Box<Unembedded>),
+    /// A derive that nothing can write.
+    Underivable(Box<Underivable>),
+    Misdeclared(Box<Misdeclared>),
     /// `derive` of an interface that the file does not name.
     DerivedOutOfScope {
         written: Box<str>,
@@ -385,6 +537,10 @@ pub enum Problem {
         piped: bool,
     },
     CheckNamed,
+    /// `check<Int>(5)`.
+    CheckTypeArgs {
+        name: Box<str>,
+    },
     /// `|> .North`
     VariantStage {
         name: Name,
@@ -399,6 +555,38 @@ pub enum Problem {
         written: Box<str>,
     },
     SignedByte,
+    /// `1e3` for a `Decimal`.
+    DecimalExponent {
+        written: Box<str>,
+    },
+    /// A whole number that no `Float` is.
+    InexactFloat {
+        written: Box<str>,
+    },
+    /// `'a'..=122`
+    UnlikeEndpoints {
+        start: TypeId,
+        end: TypeId,
+    },
+    /// `defer on error` in `function`, whose result has no failure.
+    DeferCannotFail {
+        function: Name,
+        ty: TypeId,
+    },
+    /// `.A == .B`
+    NeitherNamesEnum {
+        op: &'static str,
+        name: Name,
+    },
+    /// What a stateless `Iter.loop` cannot carry.
+    LoopWithoutState {
+        ends: bool,
+        ty: TypeId,
+    },
+    /// `derive Hashable` for a type that says itself what is equal.
+    HashOfOwnEquality {
+        ty: Name,
+    },
     NotAssertable {
         what: &'static str,
         ty: TypeId,
@@ -515,6 +703,8 @@ pub enum Problem {
     /// A statement outside any function.
     LooseStatement {
         what: &'static str,
+        /// The name that a binding gives its value.
+        name: Option<Box<str>>,
     },
     LooseWith,
     /// `x = todo`
@@ -591,10 +781,6 @@ pub enum Problem {
     /// A pipe stage that is no call, with the name it is.
     NotAStage {
         name: Option<Box<str>>,
-    },
-    NoImplFits {
-        name: Name,
-        receiver: TypeId,
     },
     /// What is wrong with the markup of an `Html` literal.
     BadTemplate {
@@ -729,8 +915,19 @@ impl Problem {
             Problem::Pattern(x) => x.code(),
             Problem::Coverage(x) => x.code(),
             Problem::Lack(x) => x.code(),
+            Problem::Unreached(x) => x.code(),
+            Problem::DeferCannotFail { .. } => "defer-on-error-cannot-fail",
+            Problem::HashOfOwnEquality { .. } => "derive-hashable-own-equatable",
             Problem::Useless(x) => x.code(),
             Problem::Unseen(x) => x.code(),
+            Problem::Unused(x) => x.code(),
+            Problem::Astray(x) => x.code(),
+            Problem::Unclosed(x) => x.code(),
+            Problem::Mistested(x) => x.code(),
+            Problem::Misshapen(x) => x.code(),
+            Problem::Unproven(x) => x.code(),
+            Problem::Unworded(x) => x.code(),
+            Problem::Underivable(x) => x.code(),
             Problem::Misstart(x) => x.code(),
             Problem::Incoherent(x) => x.code(),
             Problem::Grows(_) => "polymorphic-recursion",
@@ -751,13 +948,6 @@ impl Problem {
             Problem::UncheckedOperand { .. } => "unchecked-operand",
             Problem::NoField { code: true, .. } => "no-field",
             _ => "",
-        }
-    }
-
-    pub fn args(&self) -> Vec<&str> {
-        match self {
-            Problem::UnknownType { name } | Problem::TypeArgCount { name, .. } => vec![name],
-            _ => Vec::new(),
         }
     }
 
@@ -808,19 +998,33 @@ impl Problem {
                 owner,
                 interfaces,
                 name,
+                by,
             } => {
-                let quoted = interfaces.iter().map(|x| format!("'{}'", text(x)));
-                let quoted: Vec<String> = quoted.collect();
-                let shown = match &quoted[..] {
+                let shown = |x: &DeclId| program.display_beside(*x, interfaces);
+                let shown: Vec<String> = interfaces.iter().map(shown).collect();
+                let quoted: Vec<String> = shown.iter().map(|x| format!("'{x}'")).collect();
+                let all = match &quoted[..] {
                     [all @ .., last] if !all.is_empty() => format!("{} and {last}", all.join(", ")),
                     _ => quoted.concat(),
                 };
-                let (name, first) = (text(name), interfaces.first().map_or(String::new(), text));
-                format!(
-                    "type '{owner}' impl {shown}, which each declare '{name}' — type-qualified \
-                     '{owner}.{name}(...)' is ambiguous; qualify by interface, e.g. \
-                     '{first}.{name}(...)'"
-                )
+                let (name, first) = (text(name), shown.first().cloned().unwrap_or_default());
+                match by {
+                    Qualifier::Type => format!(
+                        "type '{owner}' impl {all}, which each declare '{name}' — type-qualified \
+                         '{owner}.{name}(...)' is ambiguous; qualify by interface, e.g. \
+                         '{first}.{name}(...)'"
+                    ),
+                    Qualifier::Nothing => format!(
+                        "bare same-owner call '{name}(...)' is ambiguous: type '{owner}' impl \
+                         {all}, which each declare '{name}' — qualify by interface, e.g. \
+                         '{first}.{name}(...)'"
+                    ),
+                    Qualifier::Param => format!(
+                        "'{owner}.{name}' is ambiguous: bounds {} all declare '{name}' — qualify \
+                         by the interface instead (e.g. `{first}.{name}(...)`)",
+                        shown.join(", ")
+                    ),
+                }
             }
             Problem::NoBoundMember {
                 param,
@@ -877,9 +1081,20 @@ impl Problem {
             Problem::Pattern(x) => x.message(program),
             Problem::Coverage(x) => x.message(program),
             Problem::Lack(x) => x.message(program),
+            Problem::Uncallable(x) => x.message(program),
+            Problem::Repeated(x) => x.message(),
+            Problem::Unreached(x) => x.message(),
+            Problem::Unchosen(x) => x.message(program),
             Problem::Useless(x) => x.message(),
             Problem::Unseen(x) => x.message(program),
             Problem::Misstart(x) => x.message().into(),
+            Problem::Unbooted(x) => x.message(program),
+            Problem::Cyclic(x) => x.message(program),
+            Problem::NoApp { app, field } => format!(
+                "`{app}.{}` reads an application field only when an entry boot returns `{app}`, \
+                 and no `fn boot` in this project does; check the entry file that boots it",
+                text(field)
+            ),
             Problem::GroupBoot { called: None } => "`boot` in a `group` calls an entry's boot, \
                                                     such as `boot server.boot(Startup.new())`"
                 .into(),
@@ -888,6 +1103,16 @@ impl Problem {
                  `fn main`, such as `boot server.boot(Startup.new())`; `{x}` is not one"
             ),
             Problem::Miswritten(x) => x.message(),
+            Problem::Unused(x) => x.message(program),
+            Problem::Astray(x) => x.message(program),
+            Problem::Unclosed(x) => x.message(),
+            Problem::Mistested(x) => x.message(program),
+            Problem::Misshapen(x) => x.message(program),
+            Problem::Unproven(x) => x.message(program),
+            Problem::Unworded(x) => x.message(),
+            Problem::Unembedded(x) => x.message(),
+            Problem::Underivable(x) => x.message(),
+            Problem::Misdeclared(x) => x.message(program),
             Problem::DerivedOutOfScope { written, import } => {
                 format!("`{written}` is not in scope — import `{import}`")
             }
@@ -1017,6 +1242,9 @@ impl Problem {
                 let tail = if *piped { " (counting the piped value)" } else { "" };
                 format!("testing.check expects 1 argument, got {got}{tail}")
             }
+            Problem::CheckTypeArgs { name } => {
+                format!("`{name}` takes no type arguments: write `{name}(subject)`")
+            }
             Problem::CheckNamed => "testing.check expects a positional argument".to_string(),
             Problem::VariantStage { name } => format!(
                 "a pipe stage is a call: write the variant through its enum, as in `Enum.{}()`",
@@ -1030,6 +1258,42 @@ impl Problem {
                 )
             }
             Problem::NothingToUpdate => "a bare `..` has no value to update here".to_string(),
+            Problem::DecimalExponent { written } => {
+                format!("`{written}` is not a Decimal: an exponent is not allowed in a Decimal")
+            }
+            Problem::InexactFloat { written } => format!(
+                "`{written}` is not a Float: a Float holds every whole number up to 2^53 and \
+                 only some past it, and not this one"
+            ),
+            Problem::UnlikeEndpoints { start, end } => {
+                let (start, end) = program.display_both(*start, *end);
+                format!("range endpoints must have the same type, got {start} and {end}")
+            }
+            Problem::DeferCannotFail { function, ty } => format!(
+                "`defer on error` runs only when `{}` fails, and it returns {}, which carries \
+                 no failure; write `defer`",
+                text(function),
+                program.display(*ty)
+            ),
+            Problem::NeitherNamesEnum { op, name } => {
+                let name = text(name);
+                format!(
+                    "neither operand of `{op}` names its enum; qualify one variant with the \
+                     enum's name (write `E.{name}` for `.{name}`)"
+                )
+            }
+            Problem::LoopWithoutState { ends: true, ty } => format!(
+                "a stateless `Iter.loop` has state Unit, so its callback cannot end in {}",
+                program.display(*ty)
+            ),
+            Problem::LoopWithoutState { ends: false, ty } => format!(
+                "a stateless `Iter.loop` returns Unit, so `break` cannot give it {}",
+                program.display(*ty)
+            ),
+            Problem::HashOfOwnEquality { ty } => format!(
+                "`{}` has its own `Equatable`, so it cannot derive `Hashable`",
+                text(ty)
+            ),
             Problem::ByteRange { written } => {
                 format!("`{written}` does not fit in a Byte (0 to 255)")
             }
@@ -1234,7 +1498,7 @@ impl Problem {
                      statement"
                 )
             }
-            Problem::LooseStatement { what } => {
+            Problem::LooseStatement { what, .. } => {
                 let rule = match what.ends_with("binding") {
                     true => "a file binds a value only with `once`",
                     false => "a file holds declarations, and code runs inside a function",
@@ -1390,11 +1654,6 @@ impl Problem {
                          `case`, `then`)"
                     .to_string(),
             },
-            Problem::NoImplFits { name, receiver } => format!(
-                "no impl of {} for {} takes these arguments",
-                text(name),
-                program.display(*receiver)
-            ),
             Problem::BadTemplate { message } => message.to_string(),
             Problem::NestedOptionSlot { ty } => {
                 format!("this slot does not show an `{}`", program.display(*ty))
@@ -1496,6 +1755,34 @@ impl Problem {
                     format!("`{name}` expects {required} to {most} type arguments, got {got}")
                 }
             }
+            Problem::CallTypeArgCount {
+                least,
+                most,
+                or_one,
+                got,
+            } => {
+                let want = match (or_one, least == most) {
+                    (true, _) => format!("1 or {most}"),
+                    (_, true) => most.to_string(),
+                    _ => format!("{least} to {most}"),
+                };
+                format!("expected {want} type argument(s), got {got}")
+            }
+            Problem::BareReceiver { name, params, .. } => {
+                let most = params.len();
+                let unit = if most == 1 { "argument" } else { "arguments" };
+                format!("`{name}` expects {most} type {unit}, got 0")
+            }
+            Problem::UnsaidParam {
+                name,
+                owner,
+                function,
+            } => format!(
+                "`{}` is `{}`'s type parameter, and `{}`'s signature does not determine it",
+                text(name),
+                text(owner),
+                text(function)
+            ),
             Problem::AliasNeedsArgs { name, params } => {
                 let names: Vec<&str> = params.iter().map(|&p| program.text(p)).collect();
                 let s = if params.len() == 1 { "" } else { "s" };
@@ -1541,7 +1828,7 @@ impl Problem {
             Problem::ParamNeedsType { name } => {
                 format!("parameter '{}' needs a type annotation", text(name))
             }
-            Problem::UntypedParam { name } => {
+            Problem::UntypedParam { name, .. } => {
                 format!("cannot infer type for parameter {}", text(name))
             }
             Problem::WhereNamesUnknown { context, name } => format!(
@@ -1623,7 +1910,7 @@ impl Problem {
             Problem::AliasCycle { path } => {
                 self.cycle(program, "typealias", "refers to itself", path)
             }
-            Problem::TypeCycle { path } => {
+            Problem::TypeCycle { path, .. } => {
                 self.cycle(program, "type", "is defined in terms of itself", path)
             }
         }

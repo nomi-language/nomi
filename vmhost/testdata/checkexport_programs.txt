@@ -1,0 +1,404 @@
+Programs that TestCheckExport checks beside the ones the repository holds:
+errors whose Go tests put their source together, which no file has whole.
+Each starts at a line `=== name`.
+
+=== call form of a subtype given what the program computes
+subtype Port Int
+  when fn v -> v >= 1 and v <= 65535
+end
+
+fn port(n: Int) -> Port
+  Port(n)
+end
+
+fn piped(n: Int) -> Port
+  n |> Port()
+end
+
+fn already(p: Port) -> Port
+  Port(p)
+end
+
+fn proven(n: Int) -> Port
+  if n >= 1 and n <= 65535 then
+    Port(n)
+  else
+    Port(80)
+  end
+end
+
+fn text() -> Port
+  Port("80")
+end
+
+=== call form of a type with a rule given what the program computes
+type Email String
+  when fn v -> String.contains?(v, "@")
+end
+
+fn email(s: String) -> Email
+  Email(s)
+end
+
+fn piped(s: String) -> Email
+  s |> Email()
+end
+
+fn already(e: Email) -> Email
+  Email(e)
+end
+
+fn literal() -> Email
+  Email("a@b.c")
+end
+
+fn number() -> Email
+  Email(5)
+end
+
+=== call form of a type over a subtype
+type Id PositiveInt end
+
+fn made(n: Int) -> Id
+  Id(n)
+end
+
+fn kept(n: PositiveInt) -> Id
+  Id(n)
+end
+
+fn written() -> Id
+  Id(5)
+end
+
+=== list literals of a subtype
+subtype Short<T> List<T>
+  when fn v -> List.length(v) < 3
+end
+
+fn listed(n: Int) -> Short<Int>
+  [n, 1]
+end
+
+fn deeper(n: Int) -> Short<List<Int>>
+  [[1], [2, n]]
+end
+
+fn called(n: Int) -> Short<Int>
+  Short([n])
+end
+
+fn named(n: Int) -> Short<Int>
+  Short[1, n]
+end
+
+fn spread(xs: List<Int>) -> Short<Int>
+  [..xs, 1]
+end
+
+fn written() -> Short<Int>
+  [1, 2]
+end
+
+=== list literals of a type with a rule
+type Few List<Int>
+  when fn v -> List.length(v) < 3
+end
+
+fn called(n: Int) -> Few
+  Few([n])
+end
+
+fn named(n: Int) -> Few
+  Few[n]
+end
+
+fn written() -> Few
+  Few[1, 2]
+end
+
+=== literals that hold something
+fn listed(n: Int) -> NonEmptyList<Int>
+  [n]
+end
+
+fn spread(xs: List<Int>, ys: NonEmptyList<Int>) -> NonEmptyList<Int>
+  [..xs, ..ys]
+end
+
+fn empty(xs: List<Int>, ys: List<Int>) -> NonEmptyList<Int>
+  [..xs, ..ys]
+end
+
+type Names NonEmptyList<String> end
+
+fn names(xs: List<String>) -> Names
+  Names[..xs]
+end
+
+fn map(m: Map<String, Int>) -> NonEmptyMap<String, Int>
+  {..m}
+end
+
+=== tuple and range literals of a subtype
+subtype Asc (Int, Int)
+  when fn v -> v.first <= v.second
+end
+subtype Wide Range<Int>
+  when fn v -> Range.contains?(v, 0)
+end
+
+fn pair(n: Int) -> Asc
+  (1, n)
+end
+
+fn called(n: Int) -> Asc
+  Asc((n, 2))
+end
+
+fn parts(n: Int) -> Asc
+  Asc(n, 2)
+end
+
+fn wide(n: Int) -> Wide
+  0..n
+end
+
+=== literals of a validated struct
+struct Span
+  low: Int
+  high: Int
+  note: String = ""
+  when fn v -> v.low <= v.high
+end
+
+fn made(n: Int) -> Span
+  Span{low: n, high: 3, note: ""}
+end
+
+fn short() -> Span
+  Span{low: 1, high: 3}
+end
+
+fn written() -> Span
+  Span{low: 1, high: 3, note: "x"}
+end
+
+fn patched(s: Span) -> Span
+  {..s, low: 9}
+end
+
+fn kept(s: Span) -> Span
+  Struct.update(s, {low: 9})
+end
+
+=== struct literals of a subtype
+struct Point
+  x: Int
+  y: Int
+end
+
+subtype Right Point
+  when fn v -> v.x > 0
+end
+
+fn made(n: Int) -> Right
+  Point{x: n, y: 1}
+end
+
+fn called(n: Int) -> Right
+  Right(Point{x: 1, y: n})
+end
+
+fn written() -> Right
+  Point{x: 1, y: 2}
+end
+
+=== what a type parameter is not known to have
+interface Named
+  fn name(it: self) -> String
+end
+
+fn less?<T>(a: T, b: T) -> Bool
+  a < b
+end
+
+fn plus<T>(a: T, b: T) -> T
+  a + b
+end
+
+fn text<T>(a: T) -> String
+  "${a} is here"
+end
+
+fn shown<T>(a: T) -> String
+  where T: Named
+  Display.to_string(a)
+end
+
+fn sorted<T>(items: List<T>) -> List<T>
+  where T: Named
+  List.sort(items)
+end
+
+fn keyed<T>(item: T) -> Map<T, Int>
+  where T: Named
+  {item => 1}
+end
+
+fn main() -> Unit
+  dbg less?(1, 2)
+end
+
+=== what an interface value is not known to have
+import std::io
+
+interface Named
+  fn name(it: self) -> String
+end
+
+struct Dog
+  title: String
+end
+
+impl Named for Dog
+  fn name(it: Dog) -> String
+    it.title
+  end
+end
+
+fn text(a: Named) -> String
+  "${a} is here"
+end
+
+fn less?(a: Named, b: Named) -> Bool
+  a < b
+end
+
+fn shown(a: Named) -> String
+  Display.to_string(a)
+end
+
+fn sum(a: Add<Int, Int>, b: Int) -> Int
+  a + b
+end
+
+fn main() -> Unit
+  io.print(text(Dog{title: "Rex"}))
+end
+
+=== keys that a map and a set repeat
+type Id Int end
+
+subtype Port Int
+  when fn v -> v >= 1 and v <= 65535
+end
+
+fn main() -> Unit
+  dbg {"a" => 1, "b" => 2, "a" => 3}
+  dbg Set[1, 2, 1]
+  dbg {Id(1) => "x", Id(1) => "y"}
+  ports: Set<Port> = Set[80, 80]
+  dbg ports
+  dbg {(1, "a") => 1, (1, "a") => 2}
+end
+
+=== brackets under a name that takes no list
+type UserId Int end
+
+struct Point
+  x: Int
+end
+
+fn main() -> Unit
+  dbg UserId[1]
+  dbg Point[1]
+end
+
+=== a literal beside a value of a subtype
+subtype Port Int
+  when fn v -> v >= 1 and v <= 65535
+end
+
+fn second<T>(_a: T, b: T) -> T
+  b
+end
+
+fn main() -> Unit
+  dbg Option.with_default(Port.option_from(22), 0)
+  dbg second(Port(80), 0)
+  dbg [Port(80), 0]
+end
+
+=== a type over a subtype given a proven number
+subtype Positive Int
+  when fn v -> v >= 1
+end
+
+type Id Positive end
+
+fn id(n: Int) -> Id
+  if n >= 1 then
+    Id(n)
+  else
+    Id(1)
+  end
+end
+
+fn main() -> Unit
+  dbg id(3)
+end
+
+=== an impl chosen by the type arguments
+fn main() -> Unit
+  dbg Add.add<Float>(1, 2)
+  dbg Add.add<Int>(1, 2)
+  dbg Add.add(1.5, 2)
+end
+
+=== a named argument to an option_from
+type Pair(Int, Int)
+  when fn (a, b) -> a < b
+end
+
+subtype Port Int
+  when fn v -> v >= 1 and v <= 65535
+end
+
+fn main() -> Unit
+  dbg Port.option_from(value: 80)
+  dbg Pair.option_from((1, 2))
+end
+
+=== the end of a block that may fail
+import std::io
+
+fn close(n: Int) -> Result<Unit, String>
+  if n > 0 then Ok(Unit) else Err("no")
+end
+
+fn work(n: Int) -> Result<Int, String>
+  defer on error io.print("failed")
+  try close(n)
+  Ok(n)
+end
+
+fn never(n: Int) -> Int
+  defer on error io.print("failed")
+  n
+end
+
+fn main() -> Unit
+  dbg work(1)
+  dbg never(1)
+end
+
+=== a type's function that several impls have, as a value
+import std::io
+
+fn main() -> Unit
+  within: (String, String) -> Bool = String.contains?
+  holds: (String, Codepoint) -> Bool = String.contains?
+  io.inspect(within("abc", "b"))
+  io.inspect(holds("abc", 'b'))
+end

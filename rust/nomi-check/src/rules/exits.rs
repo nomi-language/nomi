@@ -23,7 +23,7 @@ impl Exits {
     const RETURN: Exits = Exits(1);
     const BREAK: Exits = Exits(2);
     const CONTINUE: Exits = Exits(4);
-    const NEVER: Exits = Exits(8);
+    pub(crate) const NEVER: Exits = Exits(8);
     const TRAP: Exits = Exits(16);
 
     pub fn any(self) -> bool {
@@ -62,6 +62,11 @@ pub(crate) fn leaves(node: &Node, traps: bool, never: &dyn Fn(NodeId) -> bool) -
     let operands = operands(node).into_iter();
     let mut found = operands.map(|x| leaves(x, false, never));
     found.find(|x| x.any()).unwrap_or(Exits::NONE)
+}
+
+/// Whether a block always leaves.
+pub(crate) fn block_leaves(block: &Block, never: &dyn Fn(NodeId) -> bool) -> bool {
+    block.stmts.iter().any(|x| leaves(x, true, never).any())
 }
 
 /// [`leaves`], for what itself is a way out and not only holds one.

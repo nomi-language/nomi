@@ -36,8 +36,13 @@ pub enum Refusal {
     TakesRecord { whole: Name, got: usize },
     /// A record, for a struct with a rule.
     RuledRecord { label: Box<str>, whole: Name },
-    /// A type whose values only its own file makes.
-    Opaque { whole: Name, home: Box<str> },
+    /// A type whose values only its own file makes. `by` is the function of
+    /// the type that would make one, when that is how.
+    Opaque {
+        whole: Name,
+        home: Box<str>,
+        by: Option<Name>,
+    },
 }
 
 /// What a type is over, as its declaration says it.
@@ -66,7 +71,7 @@ impl Over {
 impl Refusal {
     pub(crate) fn code(&self) -> &'static str {
         match self {
-            Refusal::NoData { .. } => "variant-carries-no-data",
+            Refusal::NoData { .. } | Refusal::NoBraces { .. } => "variant-carries-no-data",
             Refusal::Opaque { .. } => "opaque-construction",
             Refusal::Elements { .. } | Refusal::TakesRecord { .. } => "argument-count",
             _ => "",
@@ -132,7 +137,18 @@ impl Refusal {
                  when the program runs may not satisfy its rule",
                 text(whole)
             ),
-            Refusal::Opaque { whole, home } => format!(
+            Refusal::Opaque {
+                whole,
+                home,
+                by: Some(by),
+            } => {
+                let (whole, by) = (text(whole), text(by));
+                format!(
+                    "`{whole}.{by}` constructs the opaque type '{whole}', whose construction is \
+                     private to `{home}` — use an exported constructor function"
+                )
+            }
+            Refusal::Opaque { whole, home, .. } => format!(
                 "constructor of opaque type '{}' is private to `{home}` — use an exported \
                  constructor function",
                 text(whole)

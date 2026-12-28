@@ -263,12 +263,16 @@ impl<'a> Checker<'_, 'a> {
 
     /// Reports a statement written where a file has declarations.
     pub(super) fn loose_statement(&mut self, file: FileId, node: &Node) {
+        let mut name = None;
         let what = match &node.kind {
             NodeKind::With(_) => {
                 let problem = Problem::LooseWith;
                 return self.declared.report(file, node.head.pos, 0, problem);
             }
-            NodeKind::Binding(_) => "a binding",
+            NodeKind::Binding(x) => {
+                name = Some(x.name.clone()).filter(|x| **x != *"_");
+                "a binding"
+            }
             NodeKind::PatternDestructure(_) | NodeKind::PatternBinding(_) => {
                 "a destructuring binding"
             }
@@ -276,11 +280,12 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::Assertion(_) | NodeKind::Defer(_) | NodeKind::Return(_) => "this statement",
             _ => return,
         };
-        let problem = Problem::LooseStatement { what };
+        let problem = Problem::LooseStatement { what, name };
         let start = match node.head.span.is_known() {
             true => node.head.span.start,
             false => super::syntax::starts_at(node),
         };
-        self.declared.report(file, start, 0, problem);
+        self.declared
+            .report_to(file, start, node.head.span.end, problem);
     }
 }

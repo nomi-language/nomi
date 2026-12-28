@@ -4,19 +4,21 @@ use nomi_syntax::ast::{FilePath, Ident, Node, NodeId, NodeKind, Syntax};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, ParamId, TypeId};
-use crate::declare::Part;
-use crate::diagnostic::{Asked, Problem};
+use crate::diagnostic::{Asked, Edit, Fix, Problem, Qualifier};
 use crate::elaborate::{AppRead, Call, Fill, Step, Types};
 use crate::infer::Mode;
 use crate::known::Item;
+use crate::misshapen::Misshapen;
 use crate::names::Name;
 use crate::program::{DeclKind, ImplOrigin, Meaning, Means, Shape, Target};
+use crate::suggest::did_you_mean;
 use crate::types::{FuncType, TypeKind};
 
 use super::names::Found;
 use super::pattern::FieldType;
 use super::solve::Opening;
-use super::{Checker, Ty};
+use super::syntax::{names_in, starts_at};
+use super::{Checker, Frame, Ty};
 
 /// What a name written as an expression turned out to be.
 #[derive(Clone, Copy, Default)]
@@ -164,6 +166,10 @@ impl<'a> Checker<'_, 'a> {
                 let name = self.intern(&x.name);
                 if let Some(param) = self.body.env.param(name) {
                     self.used(pos, Means::Param(param), None);
+                    if let Some(problem) = self.declared.unsaid(&self.body.env, param) {
+                        self.problem(pos, problem);
+                        return Reference::default();
+                    }
                     return Reference {
                         ty: Some(self.program().types.param(param)),
                         ..Reference::default()
@@ -181,7 +187,15 @@ impl<'a> Checker<'_, 'a> {
     fn name(&mut self, pos: Pos, name: &str, callee: bool) -> Reference {
         let found = self.find(name);
         if name == "old" && self.body.old.is_some() && !matches!(found, Some(Found::Local(_))) {
-            let ty = self.body.old.and_then(|x| self.if_known(x));
+            let old = self.body.old;
+            let ty = old.and_then(|x| self.if_known(x.ty));
+            if let (Some(ty), true) = (ty, old.is_some_and(|x| x.missing)) {
+                let under = self.base(ty);
+                if self.sequence_of(under).is_none() && !self.is(Some(under), Item::Map) {
+                    let ty = self.resolved(ty);
+                    self.misshapen(pos, Misshapen::NoOld { ty });
+                }
+            }
             self.used(pos, Means::Old, ty);
             return Reference {
                 ty,
@@ -197,6 +211,15 @@ impl<'a> Checker<'_, 'a> {
                 }
             }
             Some(Found::Decl(decl)) => {
+                if let Some(interface) = self.interface_of(decl).filter(|_| callee) {
+                    if let Some(own) = self.sibling(name) {
+                        return self.declaration(pos, own, callee);
+                    }
+                    if !self.ambiguous_sibling(pos, name) {
+                        self.bare_dispatch(pos, name, interface);
+                    }
+                    return Reference::default();
+                }
                 self.needs_enum(pos, decl, false);
                 self.declaration(pos, decl, callee)
             }
@@ -207,6 +230,9 @@ impl<'a> Checker<'_, 'a> {
             None => {
                 if let Some(decl) = self.sibling(name) {
                     return self.declaration(pos, decl, callee);
+                }
+                if callee && self.ambiguous_sibling(pos, name) {
+                    return Reference::default();
                 }
                 if name == "todo" {
                     let ty = self.never();
@@ -221,10 +247,25 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
+    /// Whether a statement among the declarations of the file binds `text`,
+    /// which is the error to report.
+    fn bound_by_file(&self, text: &str) -> bool {
+        let tree = self.declared.sources[self.file()].tree.iter();
+        tree.into_iter().any(|x| match &x.kind {
+            NodeKind::Binding(x) => &*x.name == text,
+            NodeKind::PatternDestructure(x) => names_in(&x.pattern).iter().any(|x| x.name == text),
+            NodeKind::PatternBinding(x) => names_in(&x.pattern).iter().any(|x| x.name == text),
+            _ => false,
+        })
+    }
+
     /// Reports a name that nothing has.
     pub(super) fn undefined(&mut self, pos: Pos, text: &str) {
         if text == "_" {
             return self.problem(pos, Problem::DiscardRead);
+        }
+        if self.bound_by_file(text) {
+            return;
         }
         let upper = text.starts_with(char::is_uppercase);
         let name = self.intern(text);
@@ -235,7 +276,108 @@ impl<'a> Checker<'_, 'a> {
         if let Some(problem) = self.unqualified(text, false).filter(|_| upper) {
             return self.problem(pos, problem);
         }
-        self.problem(pos, Problem::UndefinedName { name, upper });
+        let (help, fix) = match upper {
+            true => (self.name_help(text), None),
+            false => self.value_help(pos, text),
+        };
+        self.problem_helped(pos, Problem::UndefinedName { name, upper }, help, fix);
+    }
+
+    /// What the type or the variant `text`, which nothing is called, was
+    /// meant to be.
+    pub(super) fn name_help(&self, text: &str) -> Option<String> {
+        let scope = self.body.env.scope;
+        let program = &*self.declared.program;
+        let named = |x: Option<DeclKind>| x.is_some_and(|x| x.is_type() || x == DeclKind::Variant);
+        let import = program.type_import(text);
+        import.or_else(|| did_you_mean(text, program.names_seen(scope, named)))
+    }
+
+    /// The same for a value, with what writes it so.
+    fn value_help(&mut self, pos: Pos, text: &str) -> (Option<String>, Option<Fix>) {
+        let end = pos.right(text.len());
+        let instead = |new: &str| {
+            let edit = Edit::new(pos, end, new.to_string());
+            Some(Fix::new(format!("Write `{new}`"), vec![edit]))
+        };
+        match text {
+            "true" | "false" => {
+                let new = if text == "true" { "True" } else { "False" };
+                let help = format!("the Bool literal is '{new}'");
+                return (Some(help), instead(new));
+            }
+            "nil" | "null" | "NULL" | "undefined" | "none" | "Nothing" => {
+                let help = "Nomi has no null: a value that may be absent is an `Option<T>`, \
+                            `None` or `Some(value)`";
+                return (Some(help.into()), instead("None"));
+            }
+            "old" => {
+                let help = "`old` is the value a field already holds only in that field's new \
+                            value inside an update, as in `{..user, visits: old + 1}`";
+                return (Some(help.into()), None);
+            }
+            _ => {}
+        }
+        let program = &*self.declared.program;
+        if let Some(import) = program.module_import(text) {
+            return (Some(import), None);
+        }
+        let named = |x: Option<DeclKind>| {
+            use DeclKind::{Function, HostFunction, Once, Variant};
+            x.is_none_or(|x| matches!(x, Function | HostFunction | Once | Variant))
+        };
+        let mut names = program.names_seen(self.body.env.scope, named);
+        names.extend(self.body.frames.iter().filter_map(|x| match x {
+            Frame::Local(name, _) => Some(program.text(*name)),
+            Frame::Block(_) => None,
+        }));
+        if let Some(base) = text.strip_suffix('?').filter(|x| names.contains(x)) {
+            let (help, fix) = tried(base, pos, end);
+            return (Some(help), Some(fix));
+        }
+        if let Some(help) = did_you_mean(text, names) {
+            return (Some(help), None);
+        }
+        self.dispatch_help(pos, text)
+    }
+
+    /// The interfaces in scope that have the function `text`, which a call
+    /// names before it.
+    fn dispatch_help(&self, pos: Pos, text: &str) -> (Option<String>, Option<Fix>) {
+        let program = &*self.declared.program;
+        let interface = |x: Option<DeclKind>| x == Some(DeclKind::Interface);
+        let mut owners = program.names_seen(self.body.env.scope, interface);
+        owners.retain(|x| {
+            let decl = program.find_type(self.body.env.scope, None, x);
+            let Some(Shape::Interface { members, .. }) =
+                decl.and_then(|x| program.type_decl(x)).map(|x| &x.shape)
+            else {
+                return false;
+            };
+            let mut names = members.iter().map(|&x| program.text(program.decls[x].name));
+            names.any(|x| x == text)
+        });
+        owners.sort_unstable();
+        owners.dedup();
+        let calls: Vec<String> = owners
+            .iter()
+            .map(|x| format!("`{x}.{text}(...)`"))
+            .collect();
+        if calls.is_empty() {
+            return (None, None);
+        }
+        let help = format!(
+            "Nomi calls an interface's function through the interface or a type: {}",
+            calls.join(" or ")
+        );
+        let fix = match owners[..] {
+            [one] => {
+                let edit = Edit::new(pos, pos, format!("{one}."));
+                Some(Fix::new(format!("Call `{one}.{text}`"), vec![edit]))
+            }
+            _ => None,
+        };
+        (Some(help), fix)
     }
 
     /// Reports a variant of this file that is written alone.
@@ -287,7 +429,8 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// The function `name` that the type or the interface around this body
-    /// has, which a body beside it calls without its type's name.
+    /// has, which a body beside it calls without its type's name: one that
+    /// the file writes for the type before one that the type has elsewhere.
     fn sibling(&mut self, name: &str) -> Option<DeclId> {
         let name = self.program().names.find(name)?;
         if let Some((interface, _)) = self.body.interface {
@@ -296,7 +439,75 @@ impl<'a> Checker<'_, 'a> {
         let function = self.body.function?;
         let holder = self.program().decls[function].holder?;
         let receiver = self.program().impls[holder].receiver?;
-        self.type_function(receiver, name)
+        if self.providers(receiver, name).len() > 1 {
+            return None;
+        }
+        let file = self.file();
+        let program = self.program();
+        let mut beside = program.impls.iter().map(|x| x.1);
+        let written = beside.find_map(|x| {
+            let here = x.file == file && x.receiver == Some(receiver);
+            let mut items = x.items.iter().copied().filter(|_| here);
+            items.find(|&x| program.decls[x].name == name)
+        });
+        drop(beside);
+        match written {
+            Some(own) => Some(own),
+            None => self.type_function(receiver, name),
+        }
+    }
+
+    /// Reports a call of `name` in an impl whose type has it from two
+    /// interfaces.
+    fn ambiguous_sibling(&mut self, pos: Pos, name: &str) -> bool {
+        let holder = self
+            .body
+            .function
+            .and_then(|x| self.program().decls[x].holder);
+        let receiver = holder.and_then(|x| self.program().impls[x].receiver);
+        let name = self.intern(name);
+        let Some(receiver) = receiver else {
+            return false;
+        };
+        let interfaces = self.providers(receiver, name);
+        if interfaces.len() < 2 {
+            return false;
+        }
+        let owner = self.name_of(receiver);
+        let problem = Problem::AmbiguousMember {
+            owner: self.text(owner).into(),
+            interfaces,
+            name,
+            by: Qualifier::Nothing,
+        };
+        self.problem(pos, problem);
+        true
+    }
+
+    /// The interface that the function `decl` is written for in this file, or
+    /// is a default of. One that is imported is called by its name.
+    fn interface_of(&self, decl: DeclId) -> Option<DeclId> {
+        let program = &*self.declared.program;
+        let of = &program.decls[decl];
+        let scope = program.module_scope(self.file());
+        let own = scope.names.get(&of.name).filter(|x| !x.imported);
+        own.filter(|x| x.target == Target::Decl(decl))?;
+        match of.kind {
+            DeclKind::Member => of.parent,
+            _ => {
+                let holder = &program.impls[of.holder?];
+                holder
+                    .interface
+                    .filter(|_| holder.origin == ImplOrigin::Block)
+            }
+        }
+    }
+
+    /// Reports `speak(dog)`, for a function of `interface` that the file has
+    /// in an impl.
+    fn bare_dispatch(&mut self, pos: Pos, name: &str, interface: DeclId) {
+        let (name, interface) = (self.intern(name), self.name_of(interface));
+        self.misshapen(pos, Misshapen::BareDispatch { interface, name });
     }
 
     /// `decl` as a value, or as what is called.
@@ -305,6 +516,7 @@ impl<'a> Checker<'_, 'a> {
         let ty = match self.program().meaning(decl).clone() {
             Meaning::Function(x) => Some(x.ty),
             Meaning::Once(_) => self.once_type(decl),
+            Meaning::Variant(_) if self.refuse_opaque_variant(pos, decl) => None,
             Meaning::Variant(x) if callee || self.holds(&x) => Some(x.ty),
             Meaning::Variant(x) => Some(self.instance(decl, x.ty)),
             Meaning::Member(x) => {
@@ -337,13 +549,14 @@ impl<'a> Checker<'_, 'a> {
             .member_type(interface, member, receiver, &args)
     }
 
-    /// `ty`, which speaks of the parameters of `variant`'s enum, with a hole
-    /// for each.
+    /// Whether a value of the variant `of` holds anything.
     fn holds(&mut self, of: &crate::program::Variant) -> bool {
         let nothing = of.embedded.is_some_and(|x| self.holds_nothing(x));
         of.data.is_some() && !nothing || !of.fields.is_empty()
     }
 
+    /// `ty`, which speaks of the parameters of `variant`'s enum, with a hole
+    /// for each.
     fn instance(&mut self, variant: DeclId, ty: TypeId) -> TypeId {
         let owner = self.program().decls[variant].parent;
         let of = owner.and_then(|x| self.program().type_decl(x));
@@ -377,6 +590,9 @@ impl<'a> Checker<'_, 'a> {
             Shape::Distinct {
                 inner: Some(inner), ..
             } => {
+                if self.refuse_opaque(pos, decl) {
+                    return None;
+                }
                 let inner = self.program().types.substitute(inner, &of.params, &holes);
                 Some(self.program().types.func(&[inner], whole))
             }
@@ -466,6 +682,7 @@ impl<'a> Checker<'_, 'a> {
                     }
                     return Owner::Module(file);
                 }
+                self.unreached(x);
             }
             _ => {}
         }
@@ -489,10 +706,17 @@ impl<'a> Checker<'_, 'a> {
 
     /// The file a path written in an expression names.
     fn path_file(&self, x: &FilePath) -> Option<FileId> {
-        let path: Vec<&str> = x.segments.iter().map(|x| &*x.name).collect();
-        match self.find(&path.join("::")) {
+        match self.find(&spelled_path(x)) {
             Some(Found::Module(file)) => Some(file),
-            _ => self.declared.sources.import(self.file(), &path),
+            _ => None,
+        }
+    }
+
+    /// Reports a path that names no file.
+    pub(super) fn unreached(&mut self, x: &FilePath) {
+        if let Some(first) = x.segments.first() {
+            let env = self.type_env();
+            self.declared.unreached(&env, first.pos, &spelled_path(x));
         }
     }
 
@@ -539,6 +763,10 @@ impl<'a> Checker<'_, 'a> {
         field: &'a Syntax<Ident>,
         callee: bool,
     ) -> Reference {
+        if let NodeKind::SelfExpr(_) = &object.kind {
+            self.misshapen(object.head.pos, Misshapen::SelfAsQualifier);
+            return Reference::default();
+        }
         let owner = self.owner(object);
         let pos = field.head.pos;
         let text = &*field.kind.name;
@@ -580,13 +808,24 @@ impl<'a> Checker<'_, 'a> {
     ) -> Reference {
         let name = self.intern(text);
         let member = self.program().members.get(&(decl, name)).copied();
+        if self.through_alias(pos, object, decl, (name, member)) {
+            return Reference::default();
+        }
         // A type `Day.Hours` stands behind a function of `Day` called so.
         let member = match member.filter(|&x| !self.is_type(x)) {
             Some(member) => Some(member),
             None => self.type_function(decl, name).or(member),
         };
-        let member = member.or_else(|| self.debug_member(name));
-        if let Some(member) = member {
+        let providers = self.providers(decl, name);
+        let debug = self.debug_member(name).filter(|_| providers.len() < 2);
+        let member = member.filter(|&x| providers.len() < 2 || self.is_own(x));
+        if let Some(member) = member.or(debug) {
+            let origin = self.program().decls[member].holder;
+            let origin = origin.map(|x| self.program().impls[x].origin);
+            let provided = [ImplOrigin::OwnOptionFrom, ImplOrigin::OptionFrom].map(Some);
+            if provided.contains(&origin) && self.refuse_opaque_by(pos, decl, Some(name)) {
+                return Reference::default();
+            }
             let mut found = self.declaration(pos, member, callee);
             if !callee {
                 found.ty = self.for_receiver(member, decl).or(found.ty);
@@ -597,6 +836,11 @@ impl<'a> Checker<'_, 'a> {
         let whole = self.program().types.named(decl, &[]);
         let fields = self.fields_of(whole).unwrap_or_default();
         if let Some(&field) = fields.iter().find(|x| x.name == name) {
+            if !self.program().apps.contains(&decl) {
+                let app = self.written(object);
+                self.problem(pos, Problem::NoApp { app, field: name });
+                return Reference::default();
+            }
             self.used_field(pos, field);
             let step = AppRead {
                 app: decl,
@@ -610,27 +854,99 @@ impl<'a> Checker<'_, 'a> {
             };
         }
         let owner = self.written(object);
-        let provided = self.provided.get(&(decl, name)).cloned();
-        let provided = provided.unwrap_or_default();
-        let mut interfaces: Vec<Name> = Vec::new();
-        for of in provided.iter().filter_map(|x| x.interface) {
-            let of = self.name_of(of);
-            if !interfaces.contains(&of) {
-                interfaces.push(of);
-            }
-        }
-        if interfaces.len() > 1 {
-            interfaces.sort_by_key(|&x| self.text(x).to_string());
+        if providers.len() > 1 {
             let problem = Problem::AmbiguousMember {
                 owner,
-                interfaces,
+                interfaces: providers,
                 name,
+                by: Qualifier::Type,
             };
             self.problem(pos, problem);
         } else {
             self.problem(pos, Problem::NoTypeMember { owner, name });
         }
         Reference::default()
+    }
+
+    /// The interfaces that give the type `decl` a function `name`, in the
+    /// order of their names.
+    fn providers(&mut self, decl: DeclId, name: Name) -> Vec<DeclId> {
+        let provided = self.provided.get(&(decl, name));
+        let provided = provided.map_or(&[][..], Vec::as_slice);
+        let mut out: Vec<DeclId> = Vec::new();
+        for of in provided.iter().filter_map(|x| x.interface) {
+            if !out.contains(&of) {
+                out.push(of);
+            }
+        }
+        if !out.is_empty() && self.debug_member(name).is_some() {
+            let debug = self.known(Item::Debug).filter(|x| !out.contains(x));
+            out.extend(debug);
+        }
+        let program = &*self.declared.program;
+        let shown = |x: &DeclId| {
+            let of = &program.decls[*x];
+            let file = &program.files[of.file].module;
+            (program.text(of.name).to_string(), file.to_string())
+        };
+        out.sort_by_cached_key(shown);
+        out
+    }
+
+    /// Whether `decl` is a type's own, and no interface's.
+    fn is_own(&mut self, decl: DeclId) -> bool {
+        let of = &self.program().decls[decl];
+        let (kind, holder) = (of.kind, of.holder);
+        let holder = holder.and_then(|x| self.program().impls[x].interface);
+        kind != DeclKind::Member && holder.is_none()
+    }
+
+    /// Reports `P.get`, for an alias `P` of `decl`, whose variants alone are
+    /// reached through it.
+    fn through_alias(
+        &mut self,
+        pos: Pos,
+        object: &'a Node,
+        decl: DeclId,
+        (name, member): (Name, Option<DeclId>),
+    ) -> bool {
+        let variant = member.is_some_and(|x| self.program().decls[x].kind == DeclKind::Variant);
+        let alias = match &object.kind {
+            NodeKind::TypeIdent(x) => match self.find(&x.name) {
+                Some(Found::Decl(alias)) => Some(alias),
+                _ => None,
+            },
+            NodeKind::FieldAccess(x) => match self.module_owner(&x.object) {
+                Owner::Module(file) => match self.in_module(file, &x.field.kind.name) {
+                    Some(Target::Decl(alias)) => Some(alias),
+                    _ => None,
+                },
+                _ => None,
+            },
+            _ => None,
+        };
+        let of = alias.and_then(|x| self.program().type_decl(x));
+        let Some(&Shape::Alias { target }) = of.map(|x| &x.shape) else {
+            return false;
+        };
+        if variant || self.program().interfaces_of(target).is_some() {
+            return false;
+        }
+        let written = self.written(object);
+        let owner = self.name_of(decl);
+        let owner = self.text(owner);
+        let owner = match written.rsplit_once('.') {
+            Some((file, _)) => format!("{file}.{owner}"),
+            None => owner.to_string(),
+        };
+        let what = Misshapen::ThroughAlias {
+            written,
+            target,
+            owner: owner.into(),
+            name,
+        };
+        self.misshapen(pos, what);
+        true
     }
 
     /// The function `name` of `Debug`, which every type has.
@@ -660,6 +976,24 @@ impl<'a> Checker<'_, 'a> {
         let name = self.intern(text);
         let bounds = self.program().types.params[param].bounds.clone();
         let mut names = Vec::new();
+        let mut declare: Vec<DeclId> = Vec::new();
+        for bound in &bounds {
+            let interface = self.program().as_interface(*bound).map(|x| x.0);
+            let has = |x: &DeclId| self.declared.program.members.contains_key(&(*x, name));
+            declare.extend(interface.filter(|x| has(x) && !declare.contains(x)));
+        }
+        if declare.len() > 1 {
+            let name_of = self.program().types.params[param].name;
+            let owner = self.text(name_of).into();
+            let problem = Problem::AmbiguousMember {
+                owner,
+                interfaces: declare,
+                name,
+                by: Qualifier::Param,
+            };
+            self.problem(pos, problem);
+            return Reference::default();
+        }
         for bound in bounds {
             let Some((interface, args)) = self.program().as_interface(bound) else {
                 continue;
@@ -698,6 +1032,22 @@ impl<'a> Checker<'_, 'a> {
         if let Some(inner) = self.inner_of(base) {
             shape = self.base(inner);
         }
+        if let Some((decl, _)) = self.named(base) {
+            let is_struct = matches!(self.shape_of(base), Some(Shape::Struct { .. }));
+            let is_item =
+                matches!(self.kind(shape), TypeKind::Tuple(_)) && ORDINALS.contains(&text);
+            if let Some((whole, home)) = self.opaque_outside(decl).filter(|_| is_struct || is_item)
+            {
+                let what = Misshapen::OpaqueField {
+                    name,
+                    item: is_item,
+                    whole,
+                    home,
+                };
+                self.misshapen(pos, what);
+                return None;
+            }
+        }
         if let TypeKind::Tuple(items) = self.kind(shape).clone() {
             let index = ORDINALS
                 .iter()
@@ -732,7 +1082,15 @@ impl<'a> Checker<'_, 'a> {
                 TypeKind::Record(_) => true,
                 _ => matches!(self.shape_of(ty), Some(Shape::Struct { .. })),
             };
-            self.problem(pos, Problem::NoField { ty, name, code });
+            let help = match self.shape_of(ty) {
+                Some(Shape::Struct { .. }) => {
+                    let fields = self.fields_of(shape).unwrap_or_default();
+                    let program = &*self.declared.program;
+                    did_you_mean(text, fields.iter().map(|x| program.text(x.name)))
+                }
+                _ => None,
+            };
+            self.problem_helped(pos, Problem::NoField { ty, name, code }, help, None);
         }
         None
     }
@@ -801,24 +1159,33 @@ impl<'a> Checker<'_, 'a> {
 
     // `.Variant`.
 
+    /// Reports `.Name` in a place that asks for `want`, which is no enum.
+    pub(super) fn no_enum(&mut self, pos: Pos, name: Name, want: Ty) {
+        let place = match want {
+            None => Asked::Nothing,
+            Some(ty) => {
+                let ty = self.resolved(ty);
+                let param = matches!(self.kind(ty), TypeKind::Param(_));
+                match (
+                    self.is_refused(ty),
+                    self.unsolved(Some(ty)) || param && self.foreign(ty),
+                ) {
+                    (true, _) => Asked::Nothing,
+                    (_, true) => Asked::Open,
+                    _ => Asked::Type(ty),
+                }
+            }
+        };
+        self.problem(pos, Problem::VariantWithoutEnum { name, place });
+    }
+
     /// `.Name`, whose enum is what its place asks for.
     pub(super) fn dot_variant(&mut self, pos: Pos, text: &str) -> Ty {
         let name = self.intern(text);
         let whole = self.body.expected.map(|x| self.base(x));
         let whole = whole.filter(|&x| matches!(self.shape_of(x), Some(Shape::Enum { .. })));
         let Some(whole) = whole else {
-            let place = match self.body.expected {
-                None => Asked::Nothing,
-                Some(ty) => {
-                    let ty = self.resolved(ty);
-                    let param = matches!(self.kind(ty), TypeKind::Param(_));
-                    match self.unsolved(Some(ty)) || param && self.foreign(ty) {
-                        true => Asked::Open,
-                        false => Asked::Type(ty),
-                    }
-                }
-            };
-            self.problem(pos, Problem::VariantWithoutEnum { name, place });
+            self.no_enum(pos, name, self.body.expected);
             return None;
         };
         let Some(variant) = self.variant_named(whole, text) else {
@@ -839,8 +1206,6 @@ impl<'a> Checker<'_, 'a> {
 
     // A function as a value.
 
-    /// Checks a name where a `want` is asked for: a generic function becomes
-    /// the instance that is one.
     /// The type of `node` as a value, which `found` says. Reports a generic
     /// function, which has none by itself.
     pub(super) fn instantiated(&mut self, node: &'a Node, found: Reference) -> Ty {
@@ -883,6 +1248,8 @@ impl<'a> Checker<'_, 'a> {
         None
     }
 
+    /// Checks a name where a `want` is asked for: a generic function becomes
+    /// the instance that is one.
     pub(super) fn reference_as(&mut self, node: &'a Node, want: TypeId) -> Ty {
         let found = self.reference(node, false);
         let ty = found.ty?;
@@ -918,13 +1285,25 @@ impl<'a> Checker<'_, 'a> {
         self.past_makers(&mut opening, interface, &wheres);
         self.solve_bounds(&opening, &wheres);
         self.refers(node, found, Some((Some(&opening), asked.params.len())));
-        Some(self.close(&opening, ty))
+        let ty = self.close(&opening, ty);
+        if let (true, TypeKind::Func(x)) = (self.is_check(decl), self.kind(ty).clone()) {
+            let subject = x.params.first().copied();
+            self.assertable(starts_at(node), "testing.check", subject);
+        }
+        Some(ty)
     }
 
     /// Notes the function that `node` names as a value. Its place gives it
     /// what `opening` solved, and calls it with a number of arguments.
     fn refers(&mut self, node: &Node, found: Reference, place: Option<(Option<&Opening>, usize)>) {
-        let callee = found.decl.and_then(|x| self.callee_of(x, found.owner));
+        // As a value, a function that a type has from several impls of one
+        // interface is the first one's (rust/go-defects.md).
+        let shared = |c: &mut Self, x| c.shared_member(x, found.owner).is_some();
+        let owner = match found.decl {
+            Some(decl) if shared(self, decl) => None,
+            _ => found.owner,
+        };
+        let callee = found.decl.and_then(|x| self.callee_of(x, owner));
         let Some(callee) = callee.filter(|x| x.decl.is_some()) else {
             return;
         };
@@ -964,6 +1343,7 @@ impl<'a> Checker<'_, 'a> {
             through,
             slots: slots.collect(),
             never_returns: false,
+            unawaited: false,
         };
         self.note(node.head.id, Step::Reference(call));
     }
@@ -984,18 +1364,23 @@ impl<'a> Checker<'_, 'a> {
         params.is_some_and(|x| x[from.min(x.len())..].iter().all(|x| x.default.is_some()))
     }
 
-    /// The parameters of a function as written.
+    /// The parameters of a function as written. A function that no text
+    /// writes has the interface's.
     pub(super) fn written_params(&self, decl: DeclId) -> Option<&'a [nomi_syntax::ast::Param]> {
-        match self.declared.parts.get(&decl)? {
-            Part::Node(node) => match &node.kind {
-                NodeKind::FuncDef(x) => Some(&x.params),
-                NodeKind::ExternFunc(x) => Some(&x.params),
-                NodeKind::KeywordDecl(x) => Some(&x.params),
-                _ => None,
-            },
-            Part::Method(x) => Some(&x.kind.params),
-            Part::Variant(_) => None,
-        }
+        let written = self.declared.written_params(decl);
+        written.or_else(|| self.declared.written_params(self.answered_by(decl)?))
+    }
+
+    /// The interface's function that `decl` answers, one that an impl has and
+    /// no text writes. A type's own `option_from` is as `OptionFrom`'s.
+    fn answered_by(&self, decl: DeclId) -> Option<DeclId> {
+        let program = &*self.declared.program;
+        let holder = program.decls[decl].holder?;
+        program.made.get(&holder)?;
+        let own = || program.known.get(Item::OptionFrom);
+        let interface = program.impls[holder].interface.or_else(own)?;
+        let name = program.decls[decl].name;
+        program.members.get(&(interface, name)).copied()
     }
 
     /// The type parameters a use of `decl` works out.
@@ -1026,4 +1411,24 @@ impl<'a> Checker<'_, 'a> {
             _ => Vec::new(),
         }
     }
+}
+
+fn spelled_path(x: &FilePath) -> String {
+    let path: Vec<&str> = x.segments.iter().map(|x| &*x.name).collect();
+    path.join("::")
+}
+
+/// What to write for a read that a `?` was written after, which starts at
+/// `start` and ends with the `?` at `end`: a `try` of it.
+pub(super) fn tried(read: &str, start: Pos, end: Pos) -> (String, Fix) {
+    let help = format!("to pass up `{read}`'s failure, write `try {read}`");
+    let mark = Pos {
+        col: end.col - 1,
+        ..end
+    };
+    let edits = vec![
+        Edit::new(start, start, "try ".into()),
+        Edit::new(mark, end, String::new()),
+    ];
+    (help, Fix::new(format!("Write `try {read}`"), edits))
 }

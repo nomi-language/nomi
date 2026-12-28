@@ -10,6 +10,7 @@ use crate::elaborate::{self, Display, Place, Step, Tagged};
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
+use crate::misshapen::{Headed, Misshapen};
 use crate::names::Name;
 use crate::print::spelled;
 use crate::program::{DeclKind, Means, Shape};
@@ -18,8 +19,8 @@ use crate::types::TypeKind;
 
 use super::names::Found;
 use super::ranges::Leaves;
-use super::syntax::{holds_number, holds_unnamed, is_arithmetic, is_number, starts_at, Unnamed};
-use super::{Checker, Ty};
+use super::syntax::{holds_number, holds_unnamed, is_arithmetic, is_number, Unnamed};
+use super::{Checker, Old, Ty};
 
 /// What is said of a part of a literal, and of what is spread in it, that is
 /// not of its element type.
@@ -51,7 +52,7 @@ pub(super) fn kind_name(kind: Item) -> &'static str {
 
 /// The type a number literal has where nothing asks for another, or none for
 /// whole numbers alone: `1 + 2.5` is a `Float`.
-pub(super) fn literal_form(node: &Node) -> Option<Item> {
+pub(crate) fn literal_form(node: &Node) -> Option<Item> {
     fn rank(node: &Node) -> u8 {
         match &node.kind {
             NodeKind::FloatLit(_) => 1,
@@ -81,6 +82,19 @@ pub(super) fn literals_take(node: &Node, item: Item) -> bool {
         NodeKind::Unary(x) => literals_take(&x.right, item),
         NodeKind::Binary(x) => literals_take(&x.left, item) && literals_take(&x.right, item),
         _ => false,
+    }
+}
+
+/// What a map that spreads one other and holds nothing else is called.
+pub(super) const NO_ENTRIES: &str = "a map spread with no entries";
+
+/// What a list, a vector or a set is called that spreads one other and holds
+/// nothing else.
+fn lone_spread(kind: Item) -> &'static str {
+    match kind {
+        Item::Vector => "a vector spread with no elements",
+        Item::Set => "a set spread with no elements",
+        _ => "a list spread with no elements",
     }
 }
 
@@ -158,6 +172,22 @@ impl<'a> Checker<'_, 'a> {
                 self.problem(node.head.pos, Problem::ByteRange { written });
             }
         }
+        let written = || self.declared.sources[self.file()].written(literal).into();
+        let misfit = match &literal.kind {
+            NodeKind::IntLit(x) if self.is(Some(ty), Item::Float) => {
+                let exact = Rational::from(x.value.clone());
+                let nearest = Rational::from_f64(exact.to_f64());
+                (nearest != Some(exact)).then(|| Problem::InexactFloat { written: written() })
+            }
+            NodeKind::FloatLit(x) if self.is(Some(ty), Item::Decimal) => {
+                let exponent = x.lexeme.contains(['e', 'E']);
+                exponent.then(|| Problem::DecimalExponent { written: written() })
+            }
+            _ => None,
+        };
+        if let Some(misfit) = misfit {
+            self.problem(literal.head.pos, misfit);
+        }
         Some(ty)
     }
 
@@ -209,25 +239,58 @@ impl<'a> Checker<'_, 'a> {
         if let Some(variant) = self.pattern_variant(head, subject) {
             let owner = self.program().decls[variant].parent?;
             self.pattern_head(head, Some(variant));
+            if self.refuse_opaque_variant(node.head.pos, variant) {
+                return None;
+            }
+            if let Written::SimpleType(_) = &head.kind {
+                self.needs_enum(head.head.pos, variant, false);
+            }
             let whole = self.fresh(owner, want)?;
             let under = self.payload_of(variant, whole)?;
             return Some(Target { whole, under });
         }
         let Some(decl) = self.head_decl(head) else {
-            self.no_head(node.head.pos, head);
+            self.no_head(node.head.pos, head, want);
             return None;
         };
         self.pattern_head(head, None);
+        if self.refuse_opaque(node.head.pos, decl) {
+            return None;
+        }
         let whole = self.fresh(decl, want)?;
         let under = self.under(whole)?;
         Some(Target { whole, under })
     }
 
+    /// Reports the head of a literal whose type is no list, or no map.
+    fn head_of_other(&mut self, pos: Pos, head: &'a TypeExpr, map: bool) {
+        let subject = self.head_subject(head);
+        let of = match self.pattern_variant(head, subject) {
+            Some(_) => Headed::Variant,
+            None => match self
+                .head_decl(head)
+                .and_then(|x| self.program().type_decl(x))
+            {
+                Some(x) => match &x.shape {
+                    Shape::Distinct { inner: Some(x), .. } => Headed::Over(*x),
+                    Shape::Subtype { parents, .. } => Headed::Subtype(parents.clone()),
+                    _ => Headed::Other,
+                },
+                None => return,
+            },
+        };
+        let name = spelled(head).into();
+        self.misshapen(pos, Misshapen::HeadOfOther { name, map, of });
+    }
+
     /// Reports the head of a literal that no type is called.
-    fn no_head(&mut self, pos: Pos, head: &'a TypeExpr) {
+    pub(super) fn no_head(&mut self, pos: Pos, head: &'a TypeExpr, want: Ty) {
         let name: Box<str> = spelled(head).into();
         let problem = match &head.kind {
-            Written::DotVariantType(_) => return,
+            Written::DotVariantType(x) => {
+                let name = self.intern(&x.name);
+                return self.no_enum(pos, name, want);
+            }
             Written::SimpleType(_) => self.unqualified(&name, false),
             _ => None,
         };
@@ -332,6 +395,45 @@ impl<'a> Checker<'_, 'a> {
     // Lists, vectors and sets.
 
     pub(super) fn list(&mut self, node: &'a Node, x: &'a ListLit, want: Ty) -> Ty {
+        let ty = self.list_as(node, x, want);
+        if let (Some(ty), [], [spread]) = (ty, &x.items[..], &x.spreads[..]) {
+            let ty = self.base(ty);
+            let given = self.type_at(&spread.head).map(|x| self.base(x));
+            let kind = self.sequence_of(ty);
+            if let (true, Some(kind)) = (given == Some(ty), kind) {
+                self.spread_alone(spread.pos, &spread.head, lone_spread(kind));
+            }
+        }
+        ty
+    }
+
+    /// Reports the one spread of a literal that changes nothing in it.
+    pub(super) fn spread_alone(&mut self, pos: Pos, head: &Node, what: &'static str) {
+        let what = match head.kind {
+            NodeKind::CurrentValue(_) => Misshapen::ChangesNothing,
+            _ => Misshapen::SpreadAlone {
+                what,
+                base: self.ident(head),
+            },
+        };
+        self.misshapen(pos, what);
+    }
+
+    /// Reports a list or a map with the type's name in front.
+    pub(super) fn named_literal(&mut self, node: &'a Node, head: &TypeExpr, kind: &'static str) {
+        let pos = head.head.pos;
+        let name: Box<str> = spelled(head).into();
+        let end = pos.right(name.len());
+        let written = self.written(node);
+        let bare = written.strip_prefix(&*name).map(Box::from);
+        let title = format!("Remove `{name}`");
+        let one_line = node.head.span.end.line == pos.line;
+        let bare = bare.filter(|_| one_line);
+        let what = Misshapen::NamedLiteral { kind, name, bare };
+        self.misshapen_fix(pos, what, title, (pos, end, String::new()));
+    }
+
+    fn list_as(&mut self, node: &'a Node, x: &'a ListLit, want: Ty) -> Ty {
         let std_head = x.type_name.as_deref().and_then(|head| self.std_head(head));
         if let (Some(head), None) = (x.type_name.as_deref(), std_head) {
             let Some(target) = self.target(node, head, want) else {
@@ -339,11 +441,15 @@ impl<'a> Checker<'_, 'a> {
                 return None;
             };
             let Some(kind) = self.sequence_of(target.under) else {
+                self.head_of_other(node.head.pos, head, false);
                 self.sequence(x, Item::List, None);
                 return None;
             };
             let owner = self.intern(super::pattern::last_name(head));
             return self.sequence_into(x, kind, &target, owner);
+        }
+        if let (Some(Item::List), Some(head)) = (std_head, x.type_name.as_deref()) {
+            self.named_literal(node, head, "list");
         }
         let (whole, under) = self.wanted_target(want);
         let mut kind = under.and_then(|x| self.sequence_of(x));
@@ -416,7 +522,7 @@ impl<'a> Checker<'_, 'a> {
             if let Some(have) = have {
                 if !self.unify(Mode::Assign, item, have) {
                     let part = "element";
-                    self.mismatch(Misfit::Entry { owner, part }, starts_at(node), item, have);
+                    self.mismatch(Misfit::Entry { owner, part }, node, item, have);
                 }
             }
         }
@@ -559,7 +665,7 @@ impl<'a> Checker<'_, 'a> {
         }
         let joined = self.embeds_join(have, ty);
         if joined == have && !self.assignable(have, ty) {
-            self.mismatch(what, starts_at(node), have, ty);
+            self.mismatch(what, node, have, ty);
         }
         joined
     }
@@ -680,7 +786,7 @@ impl<'a> Checker<'_, 'a> {
         if let Some(joined) = self.subtype_join(have, ty) {
             return joined;
         }
-        self.mismatch(what, starts_at(node), have, ty);
+        self.mismatch(what, node, have, ty);
         have
     }
 
@@ -689,15 +795,22 @@ impl<'a> Checker<'_, 'a> {
     pub(super) fn map(&mut self, node: &'a Node, x: &'a MapLit, want: Ty) -> Ty {
         let std_head = x.type_name.as_deref().and_then(|head| self.std_head(head));
         if let (Some(head), None) = (x.type_name.as_deref(), std_head) {
-            let target = self.target(node, head, want);
-            let Some(target) = target.filter(|x| self.is(Some(x.under), Item::Map)) else {
+            let Some(target) = self.target(node, head, want) else {
                 self.map_of(x, None, None);
                 return None;
             };
+            if !self.is(Some(target.under), Item::Map) {
+                self.head_of_other(node.head.pos, head, true);
+                self.map_of(x, None, None);
+                return None;
+            }
             let owner = Some(self.intern(super::pattern::last_name(head)));
             let ty = self.map_of(x, Some(target.under), owner)?;
             self.attempt(Mode::Assign, target.under, ty);
             return Some(self.resolved(target.whole));
+        }
+        if let (Some(_), Some(head)) = (std_head, x.type_name.as_deref()) {
+            self.named_literal(node, head, "map");
         }
         let (whole, under) = self.wanted_target(want);
         if let (Some(whole), Some(under)) = (whole, under) {
@@ -806,7 +919,7 @@ impl<'a> Checker<'_, 'a> {
                     self.not_spreadable(spread, Item::Map, ty);
                 }
                 let unknown = self.program().types.unknown();
-                let old = self.body.old.replace(unknown);
+                let old = self.body.old.replace(Old::of(unknown, false));
                 for entry in &x.entries {
                     self.expr(&entry.key);
                     self.expr(&entry.value);
@@ -842,6 +955,9 @@ impl<'a> Checker<'_, 'a> {
                 }
             };
         }
+        if let ([], [spread]) = (&x.entries[..], &x.spreads[..]) {
+            self.spread_alone(spread.pos, &spread.head, NO_ENTRIES);
+        }
         let (mut key, mut value) = have?;
         let mut keys = vec![(None, self.resolved(key))];
         let mut values = vec![(None, self.resolved(value))];
@@ -850,7 +966,7 @@ impl<'a> Checker<'_, 'a> {
                 Some((key, _)) => self.entry_as(key, &entry.key),
                 None => self.entry(key, &entry.key, "map spread key type mismatch", &mut keys),
             };
-            let old = self.body.old.replace(value);
+            let old = self.body.old.replace(Old::of(value, true));
             value = match asked {
                 Some((_, value)) => self.entry_as(value, &entry.value),
                 None => {
@@ -971,7 +1087,9 @@ impl<'a> Checker<'_, 'a> {
                     _ => format!("`{}\"...\"`", x.tag),
                 };
                 let shape = shape.into();
-                self.problem(at, crate::diagnostic::Problem::NoLiteralTag { tag, shape });
+                let help = self.declared.program.type_import(&x.tag);
+                let problem = crate::diagnostic::Problem::NoLiteralTag { tag, shape };
+                self.problem_helped(at, problem, help, None);
             }
             return None;
         };

@@ -1,6 +1,6 @@
 //! Operators, and the pipe.
 
-use nomi_syntax::ast::{self, Binary, Head, If, Lambda, Node, NodeKind, Tap, Unary};
+use nomi_syntax::ast::{self, Binary, Head, If, Lambda, Node, NodeKind, Syntax, Tap, Unary};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, ImplId, TypeId};
@@ -10,11 +10,13 @@ use crate::infer::Mode;
 use crate::known::Item;
 use crate::lack::{Asks, Lack};
 use crate::misfit::Misfit;
+use crate::misshapen::Misshapen;
 use crate::names::Name;
-use crate::program::Means;
+use crate::program::{Means, Shape};
 use crate::range::Family;
 use crate::rational::Rational;
 use crate::types::{FuncType, TypeKind};
+use crate::unchosen::Why;
 
 use super::block::ungrouped;
 use super::call::{in_order, Applied, Arg, Callee};
@@ -22,9 +24,10 @@ use super::literal::{literal_form, literals_take};
 use super::member::Owner;
 use super::ranges::literal_range;
 use super::syntax::{
-    holds_number, is_collection_name, is_number, is_number_literal, needs_type, starts_at,
+    argument, holds_number, is_collection_name, is_number, is_number_literal, needs_type, starts_at,
 };
 use super::{Checker, Ty};
+use crate::source::Extent;
 
 /// Each operator with the interface it is a function of and what it does.
 /// `Remainder` is an operator by its interface's name alone.
@@ -139,12 +142,12 @@ impl<'a> Checker<'_, 'a> {
         self.note(node.head.id, Step::Operator(through));
     }
 
-    fn must_be_bool(&mut self, what: Misfit, pos: Pos, have: TypeId) {
+    pub(super) fn must_be_bool(&mut self, what: Misfit, at: impl Into<Extent>, have: TypeId) {
         let Some(bool) = self.std(Item::Bool, &[]) else {
             return;
         };
         if !self.attempt(Mode::Same, bool, have) {
-            self.mismatch(what, pos, bool, have);
+            self.mismatch(what, at, bool, have);
         }
     }
 
@@ -154,7 +157,7 @@ impl<'a> Checker<'_, 'a> {
             "|>" => self.pipe(&x.left, &x.right, want),
             "in" => self.contains(node, x),
             "==" | "!=" | "<" | ">" | "<=" | ">=" => {
-                let (left, right) = self.compared(x);
+                let (left, right) = self.compared(node.head.pos, x);
                 if let (Some(left), Some(right)) = (left, right) {
                     self.compares(node, x.op.0, left, right);
                     let (left, right) = (self.without_subtypes(left), self.without_subtypes(right));
@@ -178,7 +181,7 @@ impl<'a> Checker<'_, 'a> {
                 for (side, ty) in [(&x.left, left), (&x.right, right)] {
                     if let Some(ty) = ty {
                         let op = if x.op.0 == "and" { "and" } else { "or" };
-                        self.must_be_bool(Misfit::Operands(op), starts_at(side), ty);
+                        self.must_be_bool(Misfit::Operands(op), &**side, ty);
                     }
                 }
                 self.std(Item::Bool, &[])
@@ -228,12 +231,13 @@ impl<'a> Checker<'_, 'a> {
         pos: Pos,
         callee: &Callee<'a>,
         args: [&Arg<'a>; 2],
-        want: Ty,
+        (called_for, want): (Ty, Ty),
     ) -> Applied {
         let [left, right] = args;
-        let have = match left.checked {
-            Some(ty) => ty,
-            None => self.expr(left.node),
+        let have = match (left.checked, called_for) {
+            (Some(ty), _) => ty,
+            (None, Some(ty)) => self.expr_as(left.node, ty),
+            _ => self.expr(left.node),
         };
         let asked = have
             .filter(|_| is_number(right.node))
@@ -257,6 +261,7 @@ impl<'a> Checker<'_, 'a> {
             through: Some(through),
             slots: in_order(&args.map(|x| *x)),
             never_returns: false,
+            unawaited: false,
         });
         Applied { ty, call }
     }
@@ -470,6 +475,21 @@ impl<'a> Checker<'_, 'a> {
                 fit = fits;
             }
         }
+        if let (Some(function), [(operand, ..), _, ..]) =
+            (self.operator_function(interface), &fit[..])
+        {
+            let mut types = fit.iter().flat_map(|x| [x.0, x.1]).chain([right]);
+            if !types.any(|x| self.open(x)) {
+                let why = match fit.iter().all(|x| x.0 == *operand) {
+                    true => Why::ByResult,
+                    false => Why::ByArgument,
+                };
+                let at = fit.iter().map(|x| (x.2, vec![x.0, x.1])).collect();
+                let used = self.function_name(interface, function);
+                self.unchosen(of.call.map_or(of.pos, starts_at), used, left, at, why);
+                return (None, None);
+            }
+        }
         match fit.first() {
             Some(&(operand, out, by)) => {
                 self.right_operand(of, operand, right);
@@ -489,6 +509,14 @@ impl<'a> Checker<'_, 'a> {
                 self.no_operator(pos, interface, left, (written, verb));
                 (Some(left), None)
             }
+        }
+    }
+
+    /// The one function of an operator's `interface`.
+    fn operator_function(&self, interface: DeclId) -> Option<Name> {
+        match &self.declared.program.type_decl(interface)?.shape {
+            Shape::Interface { members, .. } => Some(self.name_of(*members.first()?)),
+            _ => None,
         }
     }
 
@@ -514,7 +542,7 @@ impl<'a> Checker<'_, 'a> {
             ty,
             asks,
         };
-        self.lack(pos, Pos::default(), lack);
+        self.lack(pos, lack);
     }
 
     /// Whether the two operands, for which there is no impl, are held to be of
@@ -556,7 +584,7 @@ impl<'a> Checker<'_, 'a> {
                         interface: self.interface_name(of.interface),
                     },
                 };
-                self.mismatch(what, starts_at(node), want, right);
+                self.mismatch(what, node, want, right);
             }
             return;
         }
@@ -584,7 +612,7 @@ impl<'a> Checker<'_, 'a> {
             want,
             operand: self.unchecked(node, have, want, shifts),
         };
-        self.problem(starts_at(node), problem);
+        self.problem(node, problem);
     }
 
     fn written_op(&self, interface: Item) -> &'static str {
@@ -661,14 +689,23 @@ impl<'a> Checker<'_, 'a> {
             c.program().as_interface(ty).is_some() || matches!(c.kind(ty), TypeKind::Conjunction(_))
         };
         let (from, into) = (self.base(left), self.base(right));
-        let wider = held(self, into) && !held(self, from) || self.program().embeds(into, from);
+        let wider = held(self, into) && !held(self, from)
+            || self.is_wider(into, from) && !self.is_wider(from, into);
         let receiver = if wider { right } else { left };
         self.uses_operator(node, interface, receiver, &[], None);
     }
 
-    fn compared(&mut self, x: &'a Binary) -> (Ty, Ty) {
+    /// Whether a `narrow` goes where a `wide` is asked for, and not because it
+    /// is a subtype, whose values are the same.
+    fn is_wider(&mut self, wide: TypeId, narrow: TypeId) -> bool {
+        let (wide, narrow) = (self.without_subtypes(wide), self.without_subtypes(narrow));
+        self.would(Mode::Assign, wide, narrow)
+    }
+
+    fn compared(&mut self, pos: Pos, x: &'a Binary) -> (Ty, Ty) {
         let outer = self.body.expected.take();
         let types = match (needs_type(&x.left), needs_type(&x.right)) {
+            (true, true) if self.neither_names_enum(pos, x) => (None, None),
             (true, false) => {
                 let right = self.expr(&x.right);
                 (self.against(&x.left, right), right)
@@ -681,6 +718,32 @@ impl<'a> Checker<'_, 'a> {
         };
         self.body.expected = outer;
         types
+    }
+
+    /// Reports a comparison of two sides that each take their enum from the
+    /// other, one of them a `.Variant`.
+    fn neither_names_enum(&mut self, pos: Pos, x: &'a Binary) -> bool {
+        let named = |node: &'a Node| match &ungrouped(node).kind {
+            NodeKind::DotVariant(x) => Some(&*x.name),
+            NodeKind::Call(x) => match &x.func.kind {
+                NodeKind::DotVariant(x) => Some(&*x.name),
+                _ => None,
+            },
+            _ => None,
+        };
+        let (Some(name), Some(_)) = (named(&x.left), named(&x.right)) else {
+            return false;
+        };
+        let (op, name) = (x.op.0, self.intern(name));
+        self.problem(pos, Problem::NeitherNamesEnum { op, name });
+        for node in [&x.left, &x.right] {
+            if let NodeKind::Call(x) = &ungrouped(node).kind {
+                for arg in &x.args {
+                    self.expr(argument(arg));
+                }
+            }
+        }
+        true
     }
 
     fn compared_numbers(&mut self, x: &'a Binary) -> (Ty, Ty) {
@@ -841,12 +904,14 @@ impl<'a> Checker<'_, 'a> {
                 ty
             }
             NodeKind::Then(x) => {
+                self.takes_one(&x.lambda, "then");
                 let result = self.stage_lambda(&x.lambda.head, &x.lambda.kind, ty, want);
                 self.found(x.lambda.head.id, result);
                 self.runs_stage(inner);
                 self.returned_by(result)
             }
             NodeKind::Lambda(x) => {
+                self.lambda_stage(stage, inner, x);
                 let result = self.stage_lambda(&inner.head, x, ty, want);
                 self.record(inner, result);
                 self.returned_by(result)
@@ -861,7 +926,7 @@ impl<'a> Checker<'_, 'a> {
             }
             NodeKind::DotVariant(x) => {
                 let name = self.intern(&x.name);
-                self.problem(starts_at(stage), Problem::VariantStage { name });
+                self.problem(stage, Problem::VariantStage { name });
                 None
             }
             _ => {
@@ -875,7 +940,7 @@ impl<'a> Checker<'_, 'a> {
                         None
                     }
                 };
-                self.problem(starts_at(stage), Problem::NotAStage { name });
+                self.problem(stage, Problem::NotAStage { name });
                 None
             }
         }
@@ -890,6 +955,7 @@ impl<'a> Checker<'_, 'a> {
             through: None,
             slots: vec![Fill::Piped],
             never_returns: false,
+            unawaited: false,
         };
         self.note(stage.head.id, Step::Call(call));
     }
@@ -927,16 +993,83 @@ impl<'a> Checker<'_, 'a> {
         self.lambda_as(head, x, &of)
     }
 
+    /// Reports a lambda that is a stage by itself.
+    fn lambda_stage(&mut self, stage: &Node, inner: &Node, x: &Lambda) {
+        let named = |x: &ast::Param| x.destructure.is_none() && !x.name.is_empty();
+        let params = match x.params.iter().all(named) {
+            true => x.params.iter().map(|x| x.name.clone()).collect(),
+            false => vec!["v".into()],
+        };
+        let (pos, what) = (inner.head.pos, Misshapen::LambdaStage { params });
+        if stage.head.id != inner.head.id {
+            return self.misshapen(inner, what);
+        }
+        let title = "Write `then` before the lambda".to_string();
+        self.misshapen_fix(inner, what, title, (pos, pos, "then ".to_string()));
+    }
+
+    fn takes_one(&mut self, lambda: &Syntax<Lambda>, keyword: &'static str) {
+        let takes = lambda.kind.params.len();
+        if takes != 1 {
+            self.misshapen(lambda.head.pos, Misshapen::StageTakesOne { keyword, takes });
+        }
+    }
+
     /// `|> tap f`, which passes its value on.
     fn tap(&mut self, x: &'a Tap, given: Ty) {
         let unit = self.unit();
         let of = self.stage_type(given, Some(unit));
+        let before = self.program().diagnostics.len();
         if let Some(name) = &x.name {
             let of = self.program().types.intern(TypeKind::Func(of));
-            self.expr_as(name, of);
+            let ty = self.expr_as(name, of);
+            if self.program().diagnostics.len() == before {
+                self.tapped(name, given, ty);
+            }
         } else if let Some(lambda) = &x.lambda {
+            self.takes_one(lambda, "tap");
             let ty = self.lambda_as(&lambda.head, &lambda.kind, &of);
             self.found(lambda.head.id, ty);
+            let ret = self.returned_by(ty).filter(|&x| self.is_value(x));
+            if let (Some(ty), true) = (ret, self.program().diagnostics.len() == before) {
+                let last = lambda.kind.body.kind.stmts.last();
+                let at = last.map_or(lambda.head.pos.into(), |x| match &x.kind {
+                    NodeKind::ExprStmt(x) => Extent::from(&*x.expr),
+                    _ => lambda.head.pos.into(),
+                });
+                self.misshapen(at, Misshapen::TapReturns { name: None, ty });
+            }
+        }
+    }
+
+    /// Whether a function that returns `ty` gives a value to use.
+    fn is_value(&mut self, ty: TypeId) -> bool {
+        let ty = self.resolved(ty);
+        !self.is_unit(ty) && !self.is_never(ty) && !self.open(ty)
+    }
+
+    /// Reports the function `name` of a `tap` that is none, or that takes or
+    /// returns what no `tap`'s does.
+    fn tapped(&mut self, node: &'a Node, given: Ty, ty: Ty) {
+        let (Some(given), Some(ty)) = (given, ty) else {
+            return;
+        };
+        let (at, name) = (node, self.written(node));
+        let ty = self.resolved(ty);
+        let Some(of) = self.func_of(Some(ty)) else {
+            return self.misshapen(at, Misshapen::TapsNoFunction { name, ty });
+        };
+        let &[want] = &of.params[..] else {
+            let takes = of.params.len();
+            return self.misshapen(at, Misshapen::TapsFunctionOf { name, takes });
+        };
+        if !self.fits(want, given) {
+            let have = self.resolved(given);
+            return self.misshapen(at, Misshapen::TapTakes { name, want, have });
+        }
+        if self.is_value(of.ret) {
+            let (name, ty) = (Some(name), self.resolved(of.ret));
+            self.misshapen(at, Misshapen::TapReturns { name, ty });
         }
     }
 

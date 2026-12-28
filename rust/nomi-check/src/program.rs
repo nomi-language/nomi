@@ -1,7 +1,7 @@
 //! What the checker knows of a program: one table for each kind of thing,
 //! filled a stage at a time.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use nomi_syntax::ast::{NodeId, VariantKind, Visibility};
 use nomi_syntax::token::Pos;
@@ -10,7 +10,9 @@ use crate::arena::{Arena, DeclId, FileId, Id, ImplId, LocalId, ParamId, ScopeId,
 use crate::diagnostic::Diagnostic;
 use crate::elaborate::Elaboration;
 use crate::known::{Item, Known};
+use crate::made::{Given, Made, Tried};
 use crate::names::{Name, Names};
+use crate::rules::resources::Closing;
 use crate::source::Sources;
 use crate::types::Types;
 use crate::variance::Variance;
@@ -40,8 +42,24 @@ pub struct Program {
     pub types: Types,
     /// What each declaration declares, by its [`DeclId`].
     pub meanings: Vec<Meaning>,
+    /// The rule of each type that has one, as it is written.
+    pub rules: HashMap<DeclId, Box<str>>,
     /// What each impl answers for, by its [`ImplId`].
     pub heads: Vec<Option<ImplHead>>,
+
+    /// What the functions do that no text writes, by their impl.
+    pub made: HashMap<ImplId, Made>,
+    /// What each `phrase`, `noun`, `embed` and `host fn` of a program stands
+    /// for.
+    pub given: HashMap<DeclId, Given>,
+    /// The type arguments that the rule of each generic type is tried at
+    /// where it is declared, so that what lowers it can find an effect in
+    /// a rule that nothing uses. The interfaces of the parameters' bounds
+    /// come first, and then a type of std that has them.
+    pub tried: HashMap<DeclId, Vec<Tried>>,
+    /// The type parameters of each function whose values its body shows by
+    /// `Debug`, which every type has and no bound asks.
+    pub inspected: HashMap<DeclId, Vec<ParamId>>,
 
     /// How each generic type's parameters vary.
     pub variances: HashMap<DeclId, Vec<Variance>>,
@@ -57,6 +75,20 @@ pub struct Program {
     pub values: HashMap<(FileId, NodeId), TypeId>,
     pub locals: Arena<LocalId, Local>,
     pub elaboration: Elaboration,
+    /// The locals that a string writes as `$name`, which is text.
+    pub(crate) in_text: HashSet<LocalId>,
+    /// The locals that an `if name = value` hides, where `==` is meant.
+    pub(crate) hidden: HashSet<LocalId>,
+    /// The subtypes that a call of the function that is their rule proves a
+    /// value of, by the file of the call.
+    pub(crate) proves: HashSet<(FileId, DeclId)>,
+    /// The structs that the `boot` of an entry gives, whose fields code reads
+    /// by the type's name.
+    pub apps: HashSet<DeclId>,
+    /// The types whose values a body gives back, with what does it.
+    pub closing: HashMap<DeclId, Closing>,
+    /// Each type that something asks an interface of.
+    pub(crate) demanded: HashSet<(DeclId, DeclId)>,
 
     pub diagnostics: Vec<Diagnostic>,
 }

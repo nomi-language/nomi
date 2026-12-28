@@ -68,6 +68,7 @@ own directory is left out.
       declarations.jsonl     what each file declares
       bodies.jsonl           what each name means and each expression's type
       elaboration.jsonl      what the checker records for the builder
+      given.jsonl            what each ''phrase'', ''noun'', ''embed'' and ''host fn'' stands for
       tree.jsonl             the checked syntax tree
       texts.jsonl            the text of each node a function shows
       effects.jsonl          the calls with an effect

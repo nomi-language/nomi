@@ -12,10 +12,10 @@ use nomi_syntax::ast::{Binding, Break, Continue, FuncDef, Node, NodeKind, TypeEx
 use nomi_syntax::shape::{cast, walk, Field};
 use nomi_syntax::token::Pos;
 
-use crate::body::syntax::starts_at;
 use crate::diagnostic::Problem;
 use crate::known::Item;
 use crate::program::{DeclKind, Means};
+use crate::source::Extent;
 
 use super::{bare, At, Rules, Site};
 
@@ -105,8 +105,8 @@ impl<'a> Rules<'_, 'a> {
         let mut found = Vec::new();
         for site in sites {
             if let Some((name, source)) = self.never_finishes(site, &values) {
-                let pos = starts_at(&site.call.func);
-                found.push((pos, Problem::EndlessIterator { name, source }));
+                let of = Extent::from(&*site.call.func);
+                found.push((of, Problem::EndlessIterator { name, source }));
             }
         }
         for (pos, problem) in found {

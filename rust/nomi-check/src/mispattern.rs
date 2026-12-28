@@ -1,6 +1,7 @@
 //! What is said of a pattern that no value it is matched against can fit.
 
 use crate::arena::TypeId;
+use crate::diagnostic::joined;
 use crate::misfit::{article, with_article};
 use crate::names::Name;
 use crate::program::Program;
@@ -186,10 +187,7 @@ impl Mispattern {
                     all if fields.len() > MOST_NAMED => {
                         format!("{} and {} more", all.join(", "), fields.len() - MOST_NAMED)
                     }
-                    [rest @ .., last] if !rest.is_empty() => {
-                        format!("{} and {last}", rest.join(", "))
-                    }
-                    all => all.concat(),
+                    all => joined(all),
                 };
                 format!("this {head} pattern leaves out the field{s} {list}")
             }

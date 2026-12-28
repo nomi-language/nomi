@@ -21,6 +21,7 @@ use crate::scope::head_name;
 use crate::types::TypeKind;
 
 use super::Checker;
+use crate::source::Extent;
 
 /// The impl that is checked.
 struct Conforming<'c> {
@@ -40,13 +41,10 @@ struct Conforming<'c> {
 
 impl<'a> Checker<'_, 'a> {
     pub(super) fn conforms(&mut self, env: Env, node: &'a Node, x: &'a ImplBlock) {
-        let program = self.program();
-        let of = (env.file, node.head.id);
-        let mut ids = program.impls.ids();
-        let id = ids.find(|&x| (program.impls[x].file, program.impls[x].node) == of);
-        let Some(id) = id else {
+        let Some(id) = self.impl_at(env.file, node.head.id) else {
             return;
         };
+        let program = self.program();
         let Some(interface) = program.impls[id].interface else {
             return;
         };
@@ -103,18 +101,30 @@ impl<'a> Checker<'_, 'a> {
                     c.conforming_function(&of, decl, item, params);
                 }
             }
+            // `impl Interface for Type`
+            let to = x.receiver.as_deref().map(|x| x.head.span.end);
+            let header = Extent {
+                start: node.head.pos,
+                end: to.unwrap_or_default(),
+            };
             if !c.program().is_subtype(head.receiver) {
                 for member in members {
                     let name = c.program().decls[member].name;
                     if !supplied.contains(&name) {
-                        c.not_supplied(&of, node.head.pos, member);
+                        c.not_supplied(&of, header, member);
                     }
                 }
             }
         });
     }
 
-    fn nonconforming(&mut self, of: &Conforming<'_>, at: Pos, decl: DeclId, how: Nonconformity) {
+    fn nonconforming(
+        &mut self,
+        of: &Conforming<'_>,
+        at: impl Into<Extent>,
+        decl: DeclId,
+        how: Nonconformity,
+    ) {
         let what = Nonconforming {
             interface: of.interface,
             ty: of.written.clone(),
@@ -122,6 +132,39 @@ impl<'a> Checker<'_, 'a> {
             how,
         };
         self.problem(at, Problem::Nonconforming(Box::new(what)));
+    }
+
+    /// The same, with the function that the interface asks for.
+    fn unlike_asked(
+        &mut self,
+        of: &Conforming<'_>,
+        (pos, decl): (Pos, DeclId),
+        member: &Member,
+        how: Nonconformity,
+    ) {
+        let declared = &mut *self.declared;
+        let shown = declared.member_type(of.interface, member, of.head.receiver, &of.shown);
+        let program = &*self.declared.program;
+        let mut help = None;
+        if let Some(has) = shown.and_then(|x| program.types.as_func(x)) {
+            let args: Vec<String> = of.shown.iter().map(|&x| program.display(x)).collect();
+            let args = match args.is_empty() || !of.head.written {
+                true => String::new(),
+                false => format!("<{}>", args.join(", ")),
+            };
+            help = Some(format!(
+                "interface '{}{args}' requires `{}`",
+                program.text(program.decls[of.interface].name),
+                program.signature(decl, member, has)
+            ));
+        }
+        let what = Nonconforming {
+            interface: of.interface,
+            ty: of.written.clone(),
+            function: program.decls[decl].name,
+            how,
+        };
+        self.problem_helped(pos, Problem::Nonconforming(Box::new(what)), help, None);
     }
 
     fn conforming_function(
@@ -150,7 +193,8 @@ impl<'a> Checker<'_, 'a> {
         };
         if has.params.len() != member.params.len() {
             let (have, want) = (has.params.len(), member.params.len());
-            return self.nonconforming(of, pos, decl, Nonconformity::Count { have, want });
+            let how = Nonconformity::Count { have, want };
+            return self.unlike_asked(of, (pos, decl), &member, how);
         }
         let is_self = |c: &mut Self, x: TypeId| matches!(c.program().types.kind(x), TypeKind::Param(x) if *x == of.self_param);
         let mut receiver = of.head.receiver;
@@ -185,17 +229,18 @@ impl<'a> Checker<'_, 'a> {
                 if !self.matches(want, have, &vars, &own) {
                     let want = shown.params[i];
                     let how = Nonconformity::Param { at, have, want };
-                    self.nonconforming(of, pos, decl, how);
+                    self.unlike_asked(of, (pos, decl), &member, how);
                 }
             } else if !self.attempt(Mode::Strict, of.head.receiver, have) {
                 let want = of.head.receiver;
                 let how = Nonconformity::SelfParam { at, have, want };
-                self.nonconforming(of, pos, decl, how);
+                self.unlike_asked(of, (pos, decl), &member, how);
             }
         }
         if !self.matches(asked.ret, has.ret, &vars, &own) {
             let (have, want) = (has.ret, shown.ret);
-            self.nonconforming(of, pos, decl, Nonconformity::Return { have, want });
+            let how = Nonconformity::Return { have, want };
+            self.unlike_asked(of, (pos, decl), &member, how);
         }
         let stands = member.type_params.iter().zip(&vars);
         let stands = stands.filter_map(|(&x, &var)| Some((x, self.stands_for(var, &own)?)));
@@ -349,7 +394,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// Reports the interface's function `decl`, which the impl leaves out,
     /// unless its default answers.
-    fn not_supplied(&mut self, of: &Conforming<'_>, pos: Pos, decl: DeclId) {
+    fn not_supplied(&mut self, of: &Conforming<'_>, at: Extent, decl: DeclId) {
         let Meaning::Member(member) = self.program().meaning(decl).clone() else {
             return;
         };
@@ -371,7 +416,7 @@ impl<'a> Checker<'_, 'a> {
             )
         };
         if let Some(how) = how {
-            self.nonconforming(of, pos, decl, how);
+            self.nonconforming(of, at, decl, how);
         }
     }
 }

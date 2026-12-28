@@ -19,7 +19,8 @@ pub mod values;
 use std::collections::{HashMap, HashSet};
 
 use nomi_syntax::ast::{
-    Block, EnumVariant, InterfaceMethod, Node, NodeId, NodeKind, Syntax, TypeParam, WhereConstraint,
+    Block, EnumVariant, InterfaceMethod, Node, NodeId, NodeKind, Param as AstParam, Syntax,
+    TypeParam, WhereConstraint,
 };
 use nomi_syntax::shape::{cast, walk, Field};
 use nomi_syntax::token::Pos;
@@ -28,7 +29,7 @@ use crate::arena::{DeclId, FileId, ParamId, TypeId};
 use crate::diagnostic::{Diagnostic, Problem};
 use crate::print::spelled;
 use crate::program::{DeclKind, Meaning, Means, Program, Shape, TypeDecl, Use};
-use crate::source::Sources;
+use crate::source::{Extent, Sources};
 use crate::types::{Param, TypeKind};
 
 use annotation::{Bare, Env};
@@ -49,6 +50,7 @@ pub(crate) fn run<'a>(sources: &'a Sources, program: &'a mut Program) -> Declari
         headers: HashMap::new(),
     };
     stage.index();
+    stage.rules();
     let types = stage.types();
     stage.type_params(&types);
     for &decl in &types {
@@ -116,6 +118,20 @@ struct Generics<'a> {
 }
 
 impl<'a> Declaring<'a> {
+    /// The parameters that the function `decl` writes.
+    pub(crate) fn written_params(&self, decl: DeclId) -> Option<&'a [AstParam]> {
+        match self.parts.get(&decl)? {
+            Part::Node(node) => match &node.kind {
+                NodeKind::FuncDef(x) => Some(&x.params),
+                NodeKind::ExternFunc(x) => Some(&x.params),
+                NodeKind::KeywordDecl(x) => Some(&x.params),
+                _ => None,
+            },
+            Part::Method(x) => Some(&x.kind.params),
+            Part::Variant(_) => None,
+        }
+    }
+
     pub(crate) fn report(&mut self, file: FileId, pos: Pos, width: usize, problem: Problem) {
         let end = if width == 0 {
             Pos::default()
@@ -126,12 +142,8 @@ impl<'a> Declaring<'a> {
     }
 
     pub(crate) fn report_to(&mut self, file: FileId, pos: Pos, end: Pos, problem: Problem) {
-        self.program.diagnostics.push(Diagnostic {
-            file,
-            pos,
-            end,
-            problem,
-        });
+        let found = Diagnostic::new(file, Extent { start: pos, end }, problem);
+        self.program.diagnostics.push(found);
     }
 
     /// Notes what the name at `pos` stands for.
@@ -139,6 +151,22 @@ impl<'a> Declaring<'a> {
         if pos.is_known() {
             let used = Use { means, ty: None };
             self.program.uses.insert((file, pos), used);
+        }
+    }
+
+    /// Notes the rule of each type that has one, as it is written.
+    fn rules(&mut self) {
+        for id in self.program.decls.ids().collect::<Vec<_>>() {
+            let rule = match self.node(id).map(|x| &x.kind) {
+                Some(NodeKind::StructDef(x)) => x.rule.as_deref(),
+                Some(NodeKind::TypeDef(x)) => x.rule.as_deref(),
+                _ => None,
+            };
+            if let Some(rule) = rule {
+                let file = self.program.decls[id].file;
+                let rule = self.sources[file].written(rule).into();
+                self.program.rules.insert(id, rule);
+            }
         }
     }
 
@@ -252,6 +280,7 @@ impl<'a> Declaring<'a> {
                 DeclKind::Member => of.parent,
                 _ => None,
             },
+            function: None,
         }
     }
 
@@ -261,6 +290,7 @@ impl<'a> Declaring<'a> {
             scope: self.program.files[file].scope,
             params: Vec::new(),
             interface: None,
+            function: None,
         }
     }
 

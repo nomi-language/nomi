@@ -4,11 +4,12 @@ use nomi_syntax::ast::{TypeExpr, TypeKind as Written};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, ParamId, ScopeId, TypeId};
-use crate::diagnostic::{Case, Problem};
+use crate::diagnostic::{Case, Diagnostic, Problem};
 use crate::elaborate::Step;
 use crate::known::Item;
 use crate::names::{is_snake_case, Name};
-use crate::program::{DeclKind, Means, Shape, Target};
+use crate::program::{DeclKind, Meaning, Means, Shape, Target};
+use crate::source::Extent;
 use crate::types::{FuncType, TypeKind};
 
 use super::{Declaring, Demand};
@@ -23,6 +24,8 @@ pub struct Env {
     pub params: Vec<(Name, ParamId)>,
     /// The interface this is inside, which `self` stands for.
     pub interface: Option<DeclId>,
+    /// The function whose body this is.
+    pub function: Option<DeclId>,
 }
 
 impl Env {
@@ -216,6 +219,12 @@ impl Declaring<'_> {
         types.iter().map(|x| self.resolve(env, x, bare)).collect()
     }
 
+    /// Whether each of `types` names a type. Reports every one that does not.
+    pub(super) fn all_name_types(&mut self, env: &Env, types: &[TypeExpr], bare: Bare) -> bool {
+        let named = |x| self.resolve(env, x, bare).is_some();
+        types.iter().map(named).filter(|x| !x).count() == 0
+    }
+
     /// The type `name` stands for. A file's own declaration comes before the
     /// language's types, and those before what it imports.
     pub(crate) fn type_named(&self, env: &Env, module: Option<&str>, name: &str) -> Option<DeclId> {
@@ -243,6 +252,10 @@ impl Declaring<'_> {
                 return None;
             }
             self.used(env.file, head.pos, Means::Param(param));
+            if let Some(problem) = self.unsaid(env, param) {
+                self.report(env.file, head.pos, head.name.len(), problem);
+                return None;
+            }
             return Some(self.program.types.param(param));
         }
         if head.module.is_none() && head.name == "Partial" {
@@ -253,12 +266,40 @@ impl Declaring<'_> {
         let Some(decl) = self.type_named(env, head.module, &head.name) else {
             let name = head.whole();
             let width = if head.module.is_some() { 0 } else { name.len() };
+            let help = match head.module {
+                None => self.program.type_help(env.scope, &head.name),
+                Some(_) => None,
+            };
+            let mut at = Extent::from(head.pos);
+            if width > 0 {
+                at.end = head.pos.right(width);
+            }
             let problem = Problem::UnknownType { name: name.into() };
-            self.report(env.file, head.pos, width, problem);
+            let found = Diagnostic::new(env.file, at, problem).helped(help, None);
+            self.program.diagnostics.push(found);
             return None;
         };
         self.used(env.file, head.member.unwrap_or(head.pos), Means::Decl(decl));
         self.instance(env.file, head, decl, args, bare)
+    }
+
+    /// What is wrong with `param` in a body: it is a parameter of a type whose
+    /// function this is, and the function's signature does not name it. A call
+    /// through an interface says the whole type it is for, and so every
+    /// parameter of an impl.
+    pub(crate) fn unsaid(&self, env: &Env, param: ParamId) -> Option<Problem> {
+        let function = env.function?;
+        let Meaning::Function(of) = self.program.meaning(function) else {
+            return None;
+        };
+        let decl = &self.program.decls[function];
+        let holder = &self.program.impls[decl.holder?];
+        let unsaid = holder.interface.is_none() && of.unnamed.contains(&param);
+        unsaid.then_some(Problem::UnsaidParam {
+            name: self.program.types.params[param].name,
+            owner: self.program.decls[holder.receiver?].name,
+            function: decl.name,
+        })
     }
 
     /// Notes the module before a `.` in an annotation, which each name of its
@@ -267,12 +308,33 @@ impl Declaring<'_> {
         let name = self.program.names.intern(path);
         let found = self.program.lookup(env.scope, name).map(|x| x.target);
         let Some(Target::Module(file)) = found else {
+            self.unreached(env, pos, path);
             return;
         };
         let mut at = pos;
         for segment in path.split("::") {
             self.used(env.file, at, Means::Module(file));
             at = at.right(segment.len() + 2);
+        }
+    }
+
+    /// Reports the `path` written at `pos`, which names no file, once.
+    pub(crate) fn unreached(&mut self, env: &Env, pos: Pos, path: &str) {
+        let seen = (env.file, env.scope);
+        let Some(what) = self.program.unreached(self.sources, seen, path) else {
+            return;
+        };
+        let mut told = self.program.diagnostics.iter();
+        if told.any(|x| {
+            x.file == env.file && x.pos == pos && matches!(x.problem, Problem::Unreached(_))
+        }) {
+            return;
+        }
+        let end = pos.right(path.len());
+        let fix = what.fix(pos, end);
+        self.report_to(env.file, pos, end, Problem::Unreached(what));
+        if let Some(last) = self.program.diagnostics.last_mut() {
+            last.fix = fix;
         }
     }
 

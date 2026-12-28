@@ -187,7 +187,8 @@ impl<'a> Checker<'_, 'a> {
                 let says_none = param.type_annotation.is_none() && param.default.is_none();
                 if ty.is_none() && says_none && param.destructure.is_none() && alone {
                     let name = c.intern(&param.name);
-                    c.problem(param.pos, Problem::UntypedParam { name });
+                    let in_item = c.body.peers.contains_key(&id);
+                    c.problem(param.pos, Problem::UntypedParam { name, in_item });
                     unknown = true;
                 }
                 params.push(ty.unwrap_or_else(|| c.hole()));
@@ -220,7 +221,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// Defines a lambda's parameter, whose place gives it `want`.
     fn lambda_param(&mut self, param: &'a Param, want: Ty) -> Ty {
-        let env = self.body.env.clone();
+        let env = self.type_env();
         let written = param.type_annotation.as_deref();
         let mut ty = match written {
             Some(written) => {
@@ -261,7 +262,8 @@ impl<'a> Checker<'_, 'a> {
             if written.is_none() && of_param {
                 ty = self.closed_to(place, |c| c.expr(default)).or(ty);
             } else if let Some(ty) = ty {
-                self.closed_to(place, |c| c.expr_as(default, ty));
+                let label = self.param_label(param);
+                self.default_value(default, ty, param.pos, place, Misfit::Default(label));
             }
         }
         self.define(&param.name, param.pos, LocalKind::Param, ty);
@@ -293,18 +295,19 @@ impl<'a> Checker<'_, 'a> {
 
     /// A lambda where a function of type `want` is asked for.
     pub(super) fn lambda_as(&mut self, head: &Head, x: &'a Lambda, want: &FuncType) -> Ty {
-        let (id, pos) = (head.id, head.pos);
+        let id = head.id;
         self.in_scope(None, |c| {
             let mut open = Vec::new();
             let mut params = Vec::new();
+            let is_state = |x: &TypeId| matches!(c.kind(*x), TypeKind::Param(_));
+            let no_state = c.body.stateless == Some(id)
+                && x.params.is_empty()
+                && matches!(&*want.params, [state] if is_state(state) && *state == want.ret);
             if x.params.is_empty() && !want.params.is_empty() {
-                let is_state = |x: &TypeId| matches!(c.kind(*x), TypeKind::Param(_));
-                let no_state = c.body.stateless == Some(id)
-                    && matches!(&*want.params, [state] if is_state(state) && *state == want.ret);
                 if !no_state {
                     let ty = c.program().types.intern(TypeKind::Func(want.clone()));
                     let count = want.params.len();
-                    c.problem(pos, Problem::TakesNothing { ty, count });
+                    c.problem(head, Problem::TakesNothing { ty, count });
                 }
                 // `Iter.loop(fn -> …)` has no state.
                 for &param in &want.params {
@@ -343,9 +346,20 @@ impl<'a> Checker<'_, 'a> {
             let break_ty = c.body.break_ty.replace(ret);
             let tail = c.tail_want(Some(ret), &x.body.kind);
             let problems = c.program().diagnostics.len();
+            let outer = std::mem::replace(&mut c.body.no_state, no_state);
             let ty = c.lambda_body(&x.body, Some(ret), tail);
             c.body.break_ty = break_ty;
-            let ty = c.result_or_unit(ty, problems)?;
+            c.body.no_state = outer;
+            let mut ty = c.result_or_unit(ty, problems)?;
+            if let (true, Some(last)) = (no_state, x.body.kind.stmts.last()) {
+                let last = match &last.kind {
+                    NodeKind::ExprStmt(x) => &x.expr,
+                    _ => last,
+                };
+                if !c.without_state(last, Some(ty), true) {
+                    ty = c.unit();
+                }
+            }
             c.close_result(ret, ty);
             Some(c.lambda_type(x, &params, ty))
         })

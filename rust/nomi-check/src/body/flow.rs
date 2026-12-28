@@ -15,11 +15,13 @@ use crate::types::TypeKind;
 
 use super::block::{ends_in_dbg, tail, ungrouped, value_of};
 use super::cover::Covers;
+use super::names::Found;
 use super::narrow::Fact;
 use super::pattern::Binds;
 use super::ranges::Leaves;
 use super::syntax::{holds_number, holds_unnamed, starts_at, Unnamed};
 use super::{Checker, Narrowed, Ty};
+use crate::source::Extent;
 
 /// What is known where none of the arms before one was taken. An arm with a
 /// guard says nothing: the guard may be what failed.
@@ -79,6 +81,9 @@ impl<'a> Checker<'_, 'a> {
         subject: Ty,
         want: Ty,
     ) -> Ty {
+        if let (Some(cond), None, Some(ty)) = (cond, &x.cond_pattern, subject) {
+            self.must_be_bool(Misfit::Condition, cond, ty);
+        }
         let id = node.head.id;
         if self.elseless_link(id).is_some() || !lacks_else(x) {
             return self.two_branches(node, x, cond, subject, want);
@@ -139,7 +144,17 @@ impl<'a> Checker<'_, 'a> {
             optional,
             dropped,
         };
-        self.problem_over(at, problem);
+        self.problem(at, problem);
+    }
+
+    /// Notes the local that `if name = value` hides.
+    fn note_hidden(&mut self, pattern: &Node) {
+        let NodeKind::IdentPattern(x) = &pattern.kind else {
+            return;
+        };
+        if let Some(Found::Local(local)) = self.find(&x.name) {
+            self.program().hidden.insert(local);
+        }
     }
 
     fn then_branch(
@@ -152,11 +167,12 @@ impl<'a> Checker<'_, 'a> {
     ) -> Ty {
         let ty = self.in_scope(None, |c| {
             if let Some(pattern) = &x.cond_pattern {
+                c.note_hidden(pattern);
                 if let (Some(true), Some(ty)) = (c.verdict(pattern, subject, Binds::Tests), subject)
                 {
                     let ty = c.resolved(ty);
                     let what = Coverage::NothingToTest { ty };
-                    c.problem(starts_at(pattern), Problem::Coverage(what));
+                    c.problem(&**pattern, Problem::Coverage(what));
                 }
                 if let Some(cond) = cond {
                     c.narrow_embedded(cond, subject, pattern);
@@ -221,7 +237,7 @@ impl<'a> Checker<'_, 'a> {
             self.elseless(x, None, dropped);
             return None;
         }
-        let at = starts_at(value_of(otherwise));
+        let at = value_of(otherwise);
         self.mismatch(Misfit::Branches, at, have, next);
         Some(have)
     }
@@ -357,7 +373,15 @@ impl<'a> Checker<'_, 'a> {
         if has_value {
             let covers = whole.map(|x| self.cover(&x.kind.pattern, subject));
             let covers = covers.collect();
-            return self.covered(node.head.pos, "case", &covers, subject);
+            // `case value`
+            let head = Extent {
+                start: node.head.pos,
+                end: x
+                    .value
+                    .as_deref()
+                    .map_or(node.head.pos, |x| x.head.span.end),
+            };
+            return self.covered(head, "case", &covers, subject);
         }
         let mut whole = whole.map(|x| &x.kind.pattern.kind);
         if !whole.any(|x| matches!(x, NodeKind::WildcardPattern(_))) {

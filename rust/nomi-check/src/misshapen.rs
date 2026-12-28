@@ -1,0 +1,492 @@
+//! What an expression or a pattern may not be written as.
+
+use crate::arena::TypeId;
+use crate::diagnostic::joined;
+use crate::misfit::with_article;
+use crate::program::Program;
+
+/// What the name before a bracket or brace literal is.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Headed {
+    Variant,
+    /// A `type` over this.
+    Over(TypeId),
+    /// A subtype of these.
+    Subtype(Vec<TypeId>),
+    /// Any other type.
+    Other,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Misshapen {
+    /// `x |> fn v -> …`, with the names before the arrow.
+    LambdaStage {
+        params: Vec<Box<str>>,
+    },
+    /// A lambda after `then` or `tap` that takes `takes` values.
+    StageTakesOne {
+        keyword: &'static str,
+        takes: usize,
+    },
+    /// `tap count`, where that is no function.
+    TapsNoFunction {
+        name: Box<str>,
+        ty: TypeId,
+    },
+    TapTakes {
+        name: Box<str>,
+        want: TypeId,
+        have: TypeId,
+    },
+    TapsFunctionOf {
+        name: Box<str>,
+        takes: usize,
+    },
+    /// A lambda, or a function called `name`, that `tap` runs for a value.
+    TapReturns {
+        name: Option<Box<str>>,
+        ty: TypeId,
+    },
+    /// `Id[1]` or `Id{"a" => 1}`, for a name whose type is no `what`.
+    HeadOfOther {
+        name: Box<str>,
+        map: bool,
+        of: Headed,
+    },
+    /// `self(...)` in no default body, but one of the type `owner`.
+    SelfOutsideDefault {
+        owner: Option<Box<str>>,
+    },
+    SelfNeedsBound {
+        function: Box<str>,
+    },
+    SelfTakesOne {
+        inner: TypeId,
+        got: usize,
+    },
+    SelfTakes {
+        inner: TypeId,
+        have: TypeId,
+    },
+    /// `self(p)` for a value of another type.
+    SelfTakesApart {
+        ty: TypeId,
+    },
+    /// `self.get(x)`, outside an interface's signatures.
+    SelfAsQualifier,
+    /// A field of an opaque type of another file, or an item of its tuple.
+    OpaqueField {
+        name: crate::names::Name,
+        item: bool,
+        whole: crate::names::Name,
+        home: Box<str>,
+    },
+    /// `P.get`, for an alias `P`, with what it is another name of.
+    ThroughAlias {
+        written: Box<str>,
+        target: TypeId,
+        owner: Box<str>,
+        name: crate::names::Name,
+    },
+    /// `speak(dog)`, for a function of `interface`.
+    BareDispatch {
+        interface: crate::names::Name,
+        name: crate::names::Name,
+    },
+    /// `dbg` alone, where nothing is piped to it.
+    DbgOfNothing,
+    ScopeNotNamed,
+    /// `{..}`
+    ChangesNothing,
+    /// `{..base}` or `[..base]`, with the name of the base when it has one.
+    SpreadAlone {
+        what: &'static str,
+        base: Option<Box<str>>,
+    },
+    /// An update of what a key may not hold, whose `fields` it does not give.
+    NothingToStartFrom {
+        owner: Box<str>,
+        fields: Vec<Box<str>>,
+    },
+    /// `old` for a key the map may not have.
+    NoOld {
+        ty: TypeId,
+    },
+    /// `List[1]`, with the literal without its name when it is on one line.
+    NamedLiteral {
+        kind: &'static str,
+        name: Box<str>,
+        bare: Option<Box<str>>,
+    },
+    /// `Point{1, 2}`, of a struct with `fields`.
+    Positional {
+        name: Box<str>,
+        fields: Option<Positional>,
+    },
+    /// A struct literal of a variant that has a payload.
+    BracesOnPayload {
+        label: Box<str>,
+    },
+    RestPattern {
+        kind: &'static str,
+    },
+    SetRestFirst,
+    SetElement(SetElement),
+    /// `n as whole`
+    TwoNames {
+        first: Box<str>,
+        name: Box<str>,
+        both_as: bool,
+    },
+    WildcardAs {
+        name: Box<str>,
+    },
+    /// `fn f(None)`
+    ParamIsVariant {
+        name: Box<str>,
+    },
+}
+
+/// The values of a struct literal that are written without names.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Positional {
+    /// The struct's fields, and whether each has a default.
+    pub fields: Vec<(Box<str>, bool)>,
+    /// The values as written, where there is one for each field that needs it
+    /// and none is named.
+    pub fit: Option<Vec<Box<str>>>,
+    pub given: usize,
+    pub unnamed: usize,
+}
+
+/// What stands for an element of a set's pattern.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SetElement {
+    Wildcard,
+    Name(Box<str>),
+    Other,
+}
+
+fn plural(count: usize) -> &'static str {
+    if count == 1 {
+        ""
+    } else {
+        "s"
+    }
+}
+
+impl Positional {
+    /// The literal with a name before each value.
+    fn named(&self, name: &str) -> Option<String> {
+        let parts = self.fit.as_ref()?.iter().zip(&self.fields);
+        let parts: Vec<String> = parts
+            .map(|(value, x)| format!("{}: {value}", x.0))
+            .collect();
+        Some(format!("{name}{{{}}}", parts.join(", ")))
+    }
+}
+
+impl Misshapen {
+    pub(crate) fn code(&self) -> &'static str {
+        match self {
+            Misshapen::LambdaStage { .. } => "lambda-pipe-stage",
+            Misshapen::ScopeNotNamed => "concurrent-needs-scope",
+            Misshapen::NamedLiteral { .. } => "named-collection-literal",
+            _ => "",
+        }
+    }
+
+    pub(crate) fn message(&self, program: &Program) -> String {
+        let shown = |ty: &TypeId| program.display(*ty);
+        match self {
+            Misshapen::LambdaStage { params } => {
+                let params = match params.is_empty() {
+                    true => String::new(),
+                    false => format!("{} ", params.join(", ")),
+                };
+                format!("a lambda is not a pipe stage: write `then fn {params}-> ...`")
+            }
+            Misshapen::StageTakesOne { keyword, takes } => format!(
+                "a `{keyword}` lambda takes one parameter, the piped value; this one takes {takes}"
+            ),
+            Misshapen::TapsNoFunction { name, ty } => format!(
+                "`tap` takes a function, but `{name}` is {}",
+                with_article(&shown(ty))
+            ),
+            Misshapen::TapTakes { name, want, have } => {
+                let (want, have) = program.display_both(*want, *have);
+                let (want, have) = (with_article(&want), with_article(&have));
+                format!("`{name}` takes {want}, but the pipe passes {have}")
+            }
+            Misshapen::TapsFunctionOf { name, takes } => format!(
+                "a `tap` function takes one parameter, the piped value; `{name}` takes {takes}"
+            ),
+            Misshapen::TapReturns { name: None, ty } => format!(
+                "`tap` passes its input on unchanged, so its lambda must return Unit; got {}",
+                shown(ty)
+            ),
+            Misshapen::TapReturns {
+                name: Some(name),
+                ty,
+            } => format!(
+                "`tap` passes its input on unchanged, so its function must return Unit; \
+                 `{name}` returns {}",
+                shown(ty)
+            ),
+            Misshapen::HeadOfOther { name, map, of } => {
+                let (kind, over) = match map {
+                    true => ("map", "Map<K, V>"),
+                    false => ("list", "List<T>"),
+                };
+                match (of, map) {
+                    (Headed::Variant, _) => format!(
+                        "variant {name} does not take a {kind} payload; type-prefixed {kind} \
+                         literal requires a variant whose payload is `{over}`"
+                    ),
+                    (Headed::Over(inner), _) => format!(
+                        "{name} wraps {}, not a {kind}; type-prefixed {kind} literal requires \
+                         `type {name} {over}`",
+                        shown(inner)
+                    ),
+                    (Headed::Subtype(parents), _) => {
+                        let parents: Vec<String> = parents.iter().map(shown).collect();
+                        let (kinds, form) = match map {
+                            true => ("map", "{...}"),
+                            false => ("list, vector or set", "[...]"),
+                        };
+                        format!(
+                            "{name} is a subtype of {}, which is no {kinds}; `{name}{form}` \
+                             requires a subtype of one",
+                            parents.join(" and ")
+                        )
+                    }
+                    (Headed::Other, true) => format!(
+                        "{name} is not a map-distinct type; type-prefixed map literal requires \
+                         `type {name} {over}`"
+                    ),
+                    (Headed::Other, false) => format!(
+                        "{name} is not a type over a list, vector or set; `{name}[...]` requires \
+                         `type {name} List<T>`, `Vector<T>` or `Set<T>`"
+                    ),
+                }
+            }
+            Misshapen::SelfOutsideDefault { .. } => {
+                "`self(...)` only appears in an interface's default function".into()
+            }
+            Misshapen::SelfNeedsBound { .. } => {
+                "`self(...)` needs `where self: Distinct<T>` on this function".into()
+            }
+            Misshapen::SelfTakesOne { inner, got } => {
+                let inner = shown(inner);
+                format!(
+                    "`self` wraps {inner}, so self(...) takes one argument, {}; got {got}",
+                    with_article(&inner)
+                )
+            }
+            Misshapen::SelfTakes { inner, have } => {
+                let (inner, have) = program.display_both(*inner, *have);
+                format!(
+                    "`self` wraps {inner}, so self(...) takes {}; got {have}",
+                    with_article(&inner)
+                )
+            }
+            Misshapen::SelfTakesApart { ty } => format!(
+                "`self(...)` takes apart a value of type `self`, got {}",
+                shown(ty)
+            ),
+            Misshapen::SelfAsQualifier => {
+                "`self` is an interface type placeholder, not an expression qualifier; use a bare \
+                 same-owner call or qualify with the concrete type"
+                    .into()
+            }
+            Misshapen::OpaqueField {
+                name,
+                item,
+                whole,
+                home,
+            } => {
+                let what = match item {
+                    true => "read item",
+                    false => "access field",
+                };
+                format!(
+                    "cannot {what} '{}' of opaque type '{}' outside `{home}` — use an exported \
+                     accessor",
+                    program.text(*name),
+                    program.text(*whole)
+                )
+            }
+            Misshapen::ThroughAlias {
+                written,
+                target,
+                owner,
+                name,
+            } => format!(
+                "`{written}` is a typealias for `{}`; call `{owner}.{}`",
+                shown(target),
+                program.text(*name)
+            ),
+            Misshapen::BareDispatch { interface, name } => {
+                let (interface, name) = (program.text(*interface), program.text(*name));
+                format!(
+                    "bare-name dispatch is not supported: \"{name}\" is an interface function (of \
+                     {interface}); qualify the call as {interface}.{name}(...) or Type.{name}(...)"
+                )
+            }
+            Misshapen::DbgOfNothing => {
+                "`dbg` requires an expression unless it is used as a pipe stage".into()
+            }
+            Misshapen::ScopeNotNamed => {
+                "a concurrent block names its scope: `concurrent scope`".into()
+            }
+            Misshapen::ChangesNothing => "an update with nothing after `..` changes nothing; \
+                                          leave this field or key out"
+                .into(),
+            Misshapen::SpreadAlone { what, base } => {
+                let base = match base {
+                    Some(name) => format!("`{name}`"),
+                    None => "the value itself".into(),
+                };
+                format!("{what} is its base value; write {base}")
+            }
+            Misshapen::NothingToStartFrom { owner, fields } => {
+                let quoted: Vec<String> = fields.iter().map(|x| format!("'{x}'")).collect();
+                let what = match &quoted[..] {
+                    [_, _, ..] => format!("fields {} have no default", joined(&quoted)),
+                    _ => format!("field {} has no default", quoted.join("")),
+                };
+                format!("a missing key leaves `..` no {owner} to update, and {what}")
+            }
+            Misshapen::NoOld { ty } => {
+                format!("a missing key leaves `old` no {} to read", shown(ty))
+            }
+            Misshapen::NamedLiteral { kind, .. } => {
+                format!("a {kind} literal has no name in front")
+            }
+            Misshapen::Positional { name, fields: None } => format!(
+                "a struct literal names its fields; write each value as `field: value` in \
+                 `{name}{{...}}`"
+            ),
+            Misshapen::Positional {
+                name,
+                fields: Some(of),
+            } => {
+                if let Some(named) = of.named(name) {
+                    return format!("a struct literal names its fields; write `{named}`");
+                }
+                let (given, unnamed) = (of.given, of.unnamed);
+                let gives = match given == unnamed {
+                    true => format!("{given} value{} without names", plural(given)),
+                    false => format!("{given} value{}, {unnamed} without a name", plural(given)),
+                };
+                let count = of.fields.len();
+                format!(
+                    "a struct literal names its fields; `{name}` has {count} field{}, and this \
+                     literal gives {gives}",
+                    plural(count)
+                )
+            }
+            Misshapen::BracesOnPayload { label } => format!(
+                "`{label}` is a variant with a payload, not a struct, so a struct literal \
+                 cannot build it"
+            ),
+            Misshapen::RestPattern { kind } => {
+                format!("the rest of a {kind} pattern is a name or nothing: `..rest` or `..`")
+            }
+            Misshapen::SetRestFirst => "set pattern `..` must be the last element".into(),
+            Misshapen::SetElement(x) => {
+                let what = match x {
+                    SetElement::Wildcard => {
+                        "`_` names no value; `..` matches the other elements".to_string()
+                    }
+                    SetElement::Name(x) => format!(
+                        "`{x}` would bind a name; `..{x}` binds the other elements, and a guard \
+                         tests a value in scope (`when Set.contains?(s, {x})`)"
+                    ),
+                    SetElement::Other => "write a number, string or codepoint".to_string(),
+                };
+                format!(
+                    "an element of a set pattern is a constant the set contains, not a place to \
+                     bind: {what}"
+                )
+            }
+            Misshapen::TwoNames {
+                first,
+                name,
+                both_as,
+            } => {
+                let first = match both_as {
+                    true => format!("as {first}"),
+                    false => first.to_string(),
+                };
+                format!("`{first} as {name}` binds the same value twice; use one name")
+            }
+            Misshapen::WildcardAs { name } => {
+                format!("`_ as {name}` matches every value, as `{name}` does; write `{name}`")
+            }
+            Misshapen::ParamIsVariant { name } => format!("parameter '{name}' needs a name"),
+        }
+    }
+
+    pub(crate) fn hints(&self) -> Vec<String> {
+        let hint = match self {
+            Misshapen::SelfOutsideDefault { owner: Some(owner) } => {
+                format!("write the type's name: `{owner}(...)`")
+            }
+            Misshapen::SelfNeedsBound { function } => format!(
+                "with T the type every implementor wraps: `fn {function}(...) where self: \
+                 Distinct<T>`"
+            ),
+            Misshapen::LambdaStage { .. } => "`then` applies a lambda to the piped value; a \
+                                              named function, called as `|> f()`, is the other \
+                                              way to write the step"
+                .to_string(),
+            Misshapen::TapsNoFunction { .. } => {
+                "write `tap fn v -> ...` to run an expression on the piped value".to_string()
+            }
+            Misshapen::TapReturns { name: None, .. } => {
+                "use `then` to replace the value with the lambda's result".to_string()
+            }
+            Misshapen::TapReturns {
+                name: Some(name), ..
+            } => {
+                format!("use `|> {name}()` to replace the value with the function's result")
+            }
+            Misshapen::NothingToStartFrom { .. } => "when the key is missing the update builds a \
+                                                     whole value from the fields written and the \
+                                                     field defaults; write the other fields, or \
+                                                     give them defaults"
+                .to_string(),
+            Misshapen::NoOld { .. } => "the map may lack the key, and only a collection has a \
+                                        value to start from there, the empty one; to give a \
+                                        missing key a value, use `Map.update(m, key, default, \
+                                        f)`"
+            .to_string(),
+            Misshapen::NamedLiteral { name, bare, .. } => match bare {
+                Some(bare) => format!("write `{bare}`"),
+                None => format!("write the literal without `{name}`"),
+            },
+            Misshapen::Positional {
+                name,
+                fields: Some(of),
+            } if of.named(name).is_none() => {
+                let fields = of
+                    .fields
+                    .iter()
+                    .map(|(name, has_default)| match has_default {
+                        true => format!("`{name}` (with a default)"),
+                        false => format!("`{name}`"),
+                    });
+                let fields = crate::diagnostic::joined(&fields.collect::<Vec<_>>());
+                format!("its fields are {fields}; write each value as `field: value`")
+            }
+            Misshapen::BracesOnPayload { label } => format!("write `{label}(...)`"),
+            Misshapen::ParamIsVariant { name } => format!(
+                "`{name}` is a variant, not a type; take the value as `name: T`, with the type \
+                 it belongs to, and match it in the body"
+            ),
+            _ => return Vec::new(),
+        };
+        vec![hint]
+    }
+}

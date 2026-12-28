@@ -5,9 +5,11 @@
 //! requires the same rows. Without the variable it checks nothing and says
 //! so.
 
+mod answers;
 mod bodies;
 mod elaboration;
 mod errors;
+mod given;
 mod infer;
 mod json;
 mod programs;

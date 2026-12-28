@@ -25,20 +25,32 @@ use crate::program::{
     Binding, Decl, DeclKind, FileScope, Impl, ImplOrigin, ImportedName, Means, ModuleImport,
     Program, Target, Use,
 };
-use crate::source::Sources;
+use crate::rules::decls;
+use crate::source::{Extent, Sources};
 
 /// The interfaces `derive` can write an impl of, and the function it writes
 /// for those that need one a caller can name.
 const DERIVED: &[(Item, Option<&str>)] = &[
     (Item::Equatable, None),
     (Item::Hashable, None),
-    (Item::Display, None),
-    (Item::Debug, None),
     (Item::Comparable, Some("compare")),
+    (Item::Debug, None),
+    (Item::Display, None),
     (Item::ToJson, Some("to_json")),
     (Item::FromJson, Some("from_json")),
     (Item::Variants, Some("variants")),
 ];
+
+/// The interface that a `derive` calls `name`.
+pub(crate) fn derivable(name: &str) -> Option<Item> {
+    let mut all = DERIVED.iter().map(|x| x.0);
+    all.find(|&x| known_name(x) == name)
+}
+
+/// The names of the interfaces that a `derive` writes.
+pub(crate) fn derivables() -> impl Iterator<Item = &'static str> {
+    DERIVED.iter().map(|x| known_name(x.0))
+}
 
 const PRELUDE: &str = "std/prelude";
 
@@ -75,6 +87,9 @@ pub fn run(sources: &Sources, program: &mut Program) {
     }
     stage.reserved_names(prelude);
     stage.impls();
+    for file in sources.ids() {
+        decls::decls(sources, program, file);
+    }
 }
 
 /// An import, alone or in a block of them.
@@ -165,6 +180,10 @@ pub fn head_name(ty: &TypeExpr) -> Option<(Option<&str>, String)> {
     }
 }
 
+fn at(node: &Node) -> (NodeId, Pos) {
+    (node.head.id, node.head.pos)
+}
+
 struct Scoping<'a> {
     sources: &'a Sources,
     program: &'a mut Program,
@@ -185,17 +204,12 @@ struct Written<'a> {
 
 impl<'a> Scoping<'a> {
     fn report(&mut self, file: FileId, pos: Pos, width: usize, problem: Problem) {
-        let end = if width == 0 {
-            Pos::default()
-        } else {
-            pos.right(width)
-        };
-        self.program.diagnostics.push(Diagnostic {
-            file,
-            pos,
-            end,
-            problem,
-        });
+        let mut at = Extent::from(pos);
+        if width > 0 {
+            at.end = pos.right(width);
+        }
+        let found = Diagnostic::new(file, at, problem);
+        self.program.diagnostics.push(found);
     }
 
     // Declarations.
@@ -349,7 +363,7 @@ impl<'a> Scoping<'a> {
                 let Some(receiver) = x.receiver.as_deref() else {
                     return;
                 };
-                let id = self.add_impl(file, ImplOrigin::Block, &node.head, None, None);
+                let id = self.add_impl(file, ImplOrigin::Block, at(node), None, None);
                 self.items(file, scope, id, None, &x.items);
                 self.written.push((id, x.interface.as_deref(), receiver));
             }
@@ -487,15 +501,15 @@ impl<'a> Scoping<'a> {
         &mut self,
         file: FileId,
         origin: ImplOrigin,
-        head: &Head,
+        (node, pos): (NodeId, Pos),
         receiver: Option<DeclId>,
         interface: Option<DeclId>,
     ) -> ImplId {
         self.program.impls.push(Impl {
             file,
             origin,
-            node: head.id,
-            pos: head.pos,
+            node,
+            pos,
             receiver,
             interface,
             items: Vec::new(),
@@ -514,7 +528,7 @@ impl<'a> Scoping<'a> {
         if items.is_empty() {
             return;
         }
-        let id = self.add_impl(file, ImplOrigin::TypeBody, &node.head, Some(ty), None);
+        let id = self.add_impl(file, ImplOrigin::TypeBody, at(node), Some(ty), None);
         self.items(file, scope, id, Some(ty), items);
     }
 
@@ -588,7 +602,15 @@ impl<'a> Scoping<'a> {
         for (id, interface, receiver) in std::mem::take(&mut self.written) {
             let file = self.program.impls[id].file;
             let scope = self.program.files[file].scope;
-            self.program.impls[id].receiver = self.type_named(scope, receiver);
+            let resolved = self.type_named(scope, receiver);
+            let alias = resolved
+                .and_then(|x| decls::for_alias(self.sources, self.program, receiver, interface, x));
+            if let Some(what) = alias {
+                let problem = Problem::Misdeclared(Box::new(what));
+                self.report(file, receiver.head.pos, 0, problem);
+                continue;
+            }
+            self.program.impls[id].receiver = resolved;
             let Some(interface) = interface else {
                 let owner = self.program.impls[id].receiver;
                 for item in self.program.impls[id].items.clone() {
@@ -601,7 +623,13 @@ impl<'a> Scoping<'a> {
                 }
                 continue;
             };
-            self.program.impls[id].interface = self.interface_named(id, scope, interface);
+            let named = self.interface_named(id, scope, interface);
+            self.program.impls[id].interface = named;
+            let built_in = named.and_then(|x| decls::built_in(self.program, receiver, x));
+            if let Some(what) = built_in {
+                let problem = Problem::Misdeclared(Box::new(what));
+                self.report(file, self.program.impls[id].pos, 0, problem);
+            }
         }
         for file in self.sources.ids() {
             self.make_impls(file);
@@ -672,7 +700,7 @@ impl<'a> Scoping<'a> {
                 };
                 self.derived_in_scope(file, scope, item, interface);
                 let interface = self.program.known.get(item);
-                let id = self.add_impl(file, ImplOrigin::Derive, &node.head, receiver, interface);
+                let id = self.add_impl(file, ImplOrigin::Derive, at(node), receiver, interface);
                 if let Some(function) = function {
                     self.made(id, None, function, Visibility::Internal);
                 }
@@ -695,9 +723,22 @@ impl<'a> Scoping<'a> {
             if named_only && !shown.contains(&ty) {
                 shown.push(ty);
                 let origin = ImplOrigin::NameOnlyDebug;
-                let id = self.add_impl(file, origin, &node.head, Some(ty), debug);
+                let id = self.add_impl(file, origin, at(node), Some(ty), debug);
                 self.made(id, None, "inspect", Visibility::Internal);
             }
+        }
+        // A type in a body is one that no impl can name.
+        let within =
+            self.program.decls.iter().filter(|(_, x)| {
+                x.file == file && x.scope != scope && x.opaque && x.kind.is_type()
+            });
+        let within: Vec<(DeclId, NodeId, Pos)> = within
+            .filter_map(|(id, x)| Some((id, x.node?, x.pos)))
+            .collect();
+        for (ty, node, pos) in within {
+            let origin = ImplOrigin::NameOnlyDebug;
+            let id = self.add_impl(file, origin, (node, pos), Some(ty), debug);
+            self.made(id, None, "inspect", Visibility::Internal);
         }
         for (node, ty) in self.types_of(file) {
             let own = match &node.kind {
@@ -709,7 +750,7 @@ impl<'a> Scoping<'a> {
             };
             if own {
                 let origin = ImplOrigin::OwnOptionFrom;
-                let id = self.add_impl(file, origin, &node.head, Some(ty), None);
+                let id = self.add_impl(file, origin, at(node), Some(ty), None);
                 let visibility = self.program.decls[ty].visibility;
                 self.made(id, Some(ty), "option_from", visibility);
             } else {
@@ -746,7 +787,7 @@ impl<'a> Scoping<'a> {
     fn conversion(&mut self, file: FileId, node: &Node, ty: DeclId) {
         let interface = self.program.known.get(Item::OptionFrom);
         let origin = ImplOrigin::OptionFrom;
-        let id = self.add_impl(file, origin, &node.head, Some(ty), interface);
+        let id = self.add_impl(file, origin, at(node), Some(ty), interface);
         self.made(id, None, "option_from", Visibility::Internal);
     }
 
@@ -945,16 +986,14 @@ impl<'a> Scoping<'a> {
         let (Some(first), Some(last)) = (nodes.first(), nodes.last()) else {
             return;
         };
-        let end = last.head.pos.right(name_of(last).len());
-        self.program.diagnostics.push(Diagnostic {
-            file,
-            pos: first.head.pos,
-            end,
-            problem: Problem::NoSuchModule {
-                path: path.join("::").into(),
-                missing,
-            },
-        });
+        let at = Extent {
+            start: first.head.pos,
+            end: last.head.pos.right(name_of(last).len()),
+        };
+        let path = path.join("::").into();
+        let problem = Problem::NoSuchModule { path, missing };
+        let found = Diagnostic::new(file, at, problem);
+        self.program.diagnostics.push(found);
     }
 
     /// `import std::jobs`, which binds the module's own name or its alias.

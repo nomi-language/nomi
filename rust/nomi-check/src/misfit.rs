@@ -61,6 +61,8 @@ pub enum Misfit {
         /// Whether an `impl From` could convert it.
         converts: bool,
     },
+    /// An `if`'s.
+    Condition,
     /// A literal in a pattern.
     Pattern {
         literal: Box<str>,
@@ -104,7 +106,9 @@ pub(crate) fn with_article(name: &str) -> String {
 impl Misfit {
     pub(crate) fn code(&self) -> &'static str {
         match self {
-            Misfit::Argument(_) | Misfit::NamedArgument(_) => "argument-type-mismatch",
+            Misfit::Argument(_) | Misfit::NamedArgument(_) | Misfit::Membership(_) => {
+                "argument-type-mismatch"
+            }
             _ => "",
         }
     }
@@ -124,6 +128,7 @@ impl Misfit {
         let text = |name: &Name| program.text(*name);
         match self {
             Misfit::At(what) => expected(what),
+            Misfit::Condition => format!("if condition must be {want}, got {have}"),
             Misfit::Argument(_)
             | Misfit::NamedArgument(_)
             | Misfit::OfOperator(_)

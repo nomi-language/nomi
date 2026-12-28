@@ -12,7 +12,7 @@ type Texts = BTreeMap<String, String>;
 /// What a parameter holds, as far as writing it is concerned. The order is
 /// that of the numbers in a table.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub(crate) enum Kind {
+pub enum Kind {
     /// Any other type, which is written only by its `Localize`.
     #[default]
     Other,
@@ -51,14 +51,14 @@ impl Kind {
     ];
 
     /// Whether the functions that write dates and times take it.
-    pub fn is_calendar(self) -> bool {
+    pub(crate) fn is_calendar(self) -> bool {
         matches!(self, Kind::Date | Kind::Time | Kind::DateTime)
     }
 }
 
 /// A parameter of a phrase.
 #[derive(Clone, Debug, Default)]
-pub(crate) struct Param {
+pub struct Param {
     pub name: String,
     pub kind: Kind,
     /// Its type as a reader writes it (`Status`).
@@ -67,6 +67,32 @@ pub(crate) struct Param {
     pub variants: Vec<String>,
     /// Whether the type implements `Localize`.
     pub localize: bool,
+}
+
+impl Param {
+    /// Writes what is not empty.
+    fn write(&self, out: &mut String) {
+        out.push_str("{\"name\":");
+        write_text(out, &self.name);
+        if self.kind != Kind::Other {
+            out.push_str(&format!(",\"kind\":{}", self.kind as usize));
+        }
+        if !self.type_name.is_empty() {
+            out.push_str(",\"type\":");
+            write_text(out, &self.type_name);
+        }
+        for (i, variant) in self.variants.iter().enumerate() {
+            out.push_str(if i > 0 { "," } else { ",\"variants\":[" });
+            write_text(out, variant);
+        }
+        out.push_str(if self.variants.is_empty() { "" } else { "]" });
+        out.push_str(if self.localize {
+            ",\"localize\":true"
+        } else {
+            ""
+        });
+        out.push('}');
+    }
 }
 
 /// What a text is checked against: the name its declaration gives, without
@@ -139,6 +165,22 @@ impl PhraseTable {
             texts: json.field("texts")?.map(Json::text)?,
         })
     }
+
+    pub fn write(&self) -> String {
+        let mut out = String::from("{\"name\":");
+        write_text(&mut out, &self.name);
+        out.push_str(",\"params\":[");
+        for (i, param) in self.signature.params.iter().enumerate() {
+            out.push_str(if i > 0 { "," } else { "" });
+            param.write(&mut out);
+        }
+        out.push_str("],\"source\":");
+        write_text(&mut out, &self.source);
+        out.push_str(",\"texts\":");
+        write_map(&mut out, &self.texts, |out, x| write_text(out, x));
+        out.push('}');
+        out
+    }
 }
 
 /// A noun: its forms by locale and case, and its gender in each locale whose
@@ -172,6 +214,26 @@ impl NounTable {
             source: json.field("source")?.text()?,
             nouns: nouns.collect(),
         })
+    }
+
+    pub fn write(&self) -> String {
+        let text = |out: &mut String, text: &String| write_text(out, text);
+        let mut out = String::from("{\"name\":");
+        write_text(&mut out, &self.name);
+        out.push_str(",\"source\":");
+        write_text(&mut out, &self.source);
+        let genders = self.nouns.iter().map(|x| (x.0, &x.1.gender));
+        let genders: Vec<_> = genders.filter(|x| !x.1.is_empty()).collect();
+        if !genders.is_empty() {
+            out.push_str(",\"genders\":");
+            write_map(&mut out, genders, text);
+        }
+        out.push_str(",\"forms\":");
+        write_map(&mut out, &self.nouns, |out, x| {
+            write_map(out, &x.forms, text)
+        });
+        out.push('}');
+        out
     }
 }
 

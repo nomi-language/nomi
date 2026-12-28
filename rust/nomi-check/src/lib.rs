@@ -29,7 +29,9 @@
 //!    parameters, which needs every type's parts.
 //! 4. [`coherence`] holds the impls of the whole program to each other: which
 //!    ones a package may write, and that no two answer for the same type.
-//! 5. [`body`] checks what is inside functions, tests, defaults, rules and
+//! 5. [`made`] notes what each impl that no text writes does, and
+//!    [`rules::derives`] refuses a derive that nothing can write.
+//! 6. [`body`] checks what is inside functions, tests, defaults, rules and
 //!    `once` values: what each name stands for and the type of each
 //!    expression. Its answers are `Program::uses`, `Program::locals` and
 //!    `Program::values`, by place and by node. It also types the parameters,
@@ -38,7 +40,7 @@
 //!    type is `TypeKind::Unknown`, which unifies with anything. What it
 //!    decides on the way it notes as a [`elaborate::Step`]. An impl's
 //!    functions are held to its interface's here ([`conformance`]).
-//! 6. [`rules`] holds each file whose bodies are typed to the rules about
+//! 7. [`rules`] holds each file whose bodies are typed to the rules about
 //!    whole bodies. It reads the tables and decides no type or callee.
 //!
 //! [`check`] runs them. A stage covers every file before the next begins, so
@@ -87,7 +89,12 @@
 //! that caused it. A declaration the checker makes has no node, and its place
 //! is that text's. No syntax is written for it: what such a function does
 //! follows from its `ImplOrigin` and the type's meaning, and where Go writes
-//! out a body, this crate has no records of one.
+//! out a body, this crate has no records of one. `Program::made` has the rest
+//! that lowers it, by impl, and `Program::given` what a `phrase`, a `noun`, an
+//! `embed` and a `host fn` stand for ([`made`]).
+//!
+//! A call in a generic body names an interface and a type parameter.
+//! [`reach`] finds the function that runs for an instance of the body.
 //!
 //! `Program::answers` finds the impls of an interface for a type by both ids.
 //! Go keeps the same facts in twelve maps keyed by names. The test writes
@@ -102,12 +109,20 @@
 //!
 //! A family of messages has an enum of its own in it: a value whose type its
 //! place does not take ([`misfit`]), a call or a literal that cannot build
-//! what it names ([`refusal`]), a pattern no value fits ([`mispattern`]), a
-//! `return`, a `try` or an assertion with nothing to leave ([`exit`]), a type
-//! that lacks an impl ([`lack`]), patterns that leave out a value
-//! ([`coverage`]), an impl that is not what its interface asks for
-//! ([`conformance`]), impls that cannot stand together ([`coherence`]), and
-//! one for each module of [`rules`].
+//! what it names ([`refusal`]), a pattern no value fits ([`mispattern`]), an
+//! expression or a pattern written as it may not be ([`misshapen`]), a value
+//! that nothing shows to keep its type's rule ([`unproven`]), a `return`, a
+//! `try` or an assertion with nothing to leave ([`exit`]), a type that lacks
+//! an impl ([`lack`]), patterns that leave out a value ([`coverage`]), an impl
+//! that is not what its interface asks for ([`conformance`]), impls that
+//! cannot stand together ([`coherence`]), and one for each module of
+//! [`rules`].
+//!
+//! A diagnostic is a problem at a place, from its start to its end. One that
+//! is said at a point ends where the token there does. [`advice`] holds the
+//! arguments and the hints that follow from the problem alone. The help that
+//! its place decides, such as the name in scope a misspelled one is close to,
+//! and the fix, which is a list of edits, are the diagnostic's own.
 //!
 //! Errors are in the order they are found, and that is Go's order: a body is
 //! walked as Go walks it. A name a pattern binds whose type nothing decides is
@@ -131,9 +146,12 @@
 //! # What is left out
 //!
 //! The kinds of error the crate never reports are listed in
-//! `tests/std/unported.txt`. The large ones are names that nothing uses, the
-//! catalogs of phrases, resources and tasks that are never released, and the
-//! app fields a program reads without a `boot`.
+//! `tests/std/unported.txt`. The largest is what is wrong inside the text of a
+//! phrase, a noun or a catalog's entry. The crate makes no warnings: the
+//! caller reads the patterns of an `embed` that match no file in
+//! `made::Given::Embed`. The other places an error names, which Go calls
+//! related, are not said, and `tests/std/details.txt` counts the hints and
+//! fixes that are not.
 //!
 //! # A language server
 //!
@@ -146,6 +164,7 @@
 //! each file need ids that do not depend on the files before it. Nothing
 //! does this yet. Checking all of std takes about 130 ms.
 
+pub mod advice;
 pub mod arena;
 pub mod body;
 pub mod coherence;
@@ -158,24 +177,38 @@ pub mod exit;
 pub mod infer;
 pub mod known;
 pub mod lack;
+pub mod made;
 pub mod misfit;
 pub mod mispattern;
+pub mod misshapen;
 pub mod names;
 mod parts;
 pub mod print;
 pub mod program;
 pub mod range;
 pub mod rational;
+pub mod reach;
 pub mod refusal;
 pub mod rules;
 pub mod scope;
 pub mod source;
 pub mod subtype;
+mod suggest;
 mod template;
 pub mod types;
+pub mod unchosen;
+pub mod unguaranteed;
+pub mod unproven;
+pub mod unreached;
 pub mod variance;
 
+use std::collections::HashMap;
+
+use nomi_syntax::lexer;
+use nomi_syntax::token::{Pos, TokenKind};
+
 use diagnostic::{Diagnostic, Problem};
+use mispattern::Mispattern;
 
 /// Runs every stage over `sources`.
 pub fn check(sources: &source::Sources) -> program::Program {
@@ -190,16 +223,139 @@ pub fn check_bodies_of(
 ) -> program::Program {
     let mut program = program::Program::default();
     scope::run(sources, &mut program);
+    let scoped = program.diagnostics.len();
     let mut declared = declare::run(sources, &mut program);
     variance::run(sources, declared.program);
     coherence::run(&mut declared);
+    made::run(&mut declared);
+    rules::derives::derives(&mut declared);
     let files: Vec<arena::FileId> = sources.ids().filter(|&x| wanted(x)).collect();
-    body::run(&mut declared, &files);
-    // A name of the language's that means another type makes what follows
-    // wrong wherever it is used.
+    let bodies = declared.program.diagnostics.len();
+    rules::apps::apps(&mut declared);
+    let ends = body::run(&mut declared, &files);
+    let mut found = Found {
+        whole: declared.program.diagnostics.split_off(bodies),
+        types: Vec::new(),
+        scopes: Vec::new(),
+        files: Vec::new(),
+    };
+    found.types = declared.program.diagnostics.split_off(scoped);
+    found.scopes = std::mem::take(&mut declared.program.diagnostics);
+    let mut start = 0;
+    for (&file, end) in files.iter().zip(ends) {
+        let rest = found.whole.split_off(end - bodies - start);
+        found.files.push(OfFile {
+            file,
+            names: Vec::new(),
+            bodies: std::mem::replace(&mut found.whole, rest),
+            late: Vec::new(),
+        });
+        start = end - bodies;
+    }
+    rules::exports::names(&mut declared, sources);
+    let twice = std::mem::take(&mut declared.program.diagnostics);
+    rules::unused::unused(&mut declared, &mut found.files);
+    let mut walks = rules::apps::Walks::default();
+    let mut arcs = rules::onces::Arcs::default();
+    for of in &mut found.files {
+        rules::apps::roots(&mut declared, of.file, &mut walks);
+        rules::onces::cycles(&mut declared, of.file, &mut arcs, &mut walks);
+        if Some(of.file) == sources.entry {
+            rules::tasks::tasks(&mut declared, of.file);
+        }
+        of.late.append(&mut declared.program.diagnostics);
+        of.late
+            .extend(twice.iter().filter(|x| x.file == of.file).cloned());
+    }
+    program.diagnostics = found.in_order(sources.entry);
+    whole_tokens(sources, &mut program.diagnostics);
+    // A derive that nothing can write leaves out what others use, and a name
+    // of the language's that means another type makes what follows wrong
+    // wherever it is used.
+    let derive = |x: &Diagnostic| matches!(x.problem, Problem::Underivable(_));
     let reserved = |x: &Diagnostic| matches!(x.problem, Problem::ReservedName { .. });
-    if program.diagnostics.iter().any(reserved) {
-        program.diagnostics.retain(reserved);
+    for alone in [derive, reserved] {
+        if program.diagnostics.iter().any(alone) {
+            program.diagnostics.retain(alone);
+        }
     }
     program
+}
+
+/// Gives each problem that names only a point the token that starts there:
+/// most are said at a name or a keyword.
+fn whole_tokens(sources: &source::Sources, problems: &mut [Diagnostic]) {
+    let mut ends: HashMap<arena::FileId, HashMap<Pos, Pos>> = HashMap::new();
+    for x in problems.iter_mut().filter(|x| !x.end.is_known()) {
+        let ends = ends.entry(x.file).or_insert_with(|| {
+            let tokens = lexer::lex(sources[x.file].text.as_bytes()).into_iter();
+            let tokens = tokens.filter(|x| {
+                let blank = matches!(
+                    x.kind,
+                    TokenKind::Newline
+                        | TokenKind::Eof
+                        | TokenKind::BlankLine
+                        | TokenKind::Comment
+                        | TokenKind::DocComment
+                );
+                !blank && !x.text.is_empty()
+            });
+            tokens.map(|x| (x.pos, x.finish())).collect()
+        });
+        x.end = ends.get(&x.pos).copied().unwrap_or_default();
+    }
+}
+
+/// What is wrong with a program, by when it is said.
+struct Found {
+    /// What its names do wrong.
+    scopes: Vec<Diagnostic>,
+    /// What its declarations say.
+    types: Vec<Diagnostic>,
+    files: Vec<OfFile>,
+    /// What only all the bodies together show.
+    whole: Vec<Diagnostic>,
+}
+
+/// What is wrong with one file.
+pub(crate) struct OfFile {
+    pub(crate) file: arena::FileId,
+    /// What its text alone shows to be there for nothing.
+    pub(crate) names: Vec<Diagnostic>,
+    pub(crate) bodies: Vec<Diagnostic>,
+    /// What the bodies of other files show of it.
+    pub(crate) late: Vec<Diagnostic>,
+}
+
+impl Found {
+    /// The errors in the order they are said. The entry's come first, and
+    /// what its names do wrong comes before the types of the program.
+    fn in_order(self, entry: Option<arena::FileId>) -> Vec<Diagnostic> {
+        let mut out = self.scopes;
+        let mut types = self.types;
+        let (first, others): (Vec<_>, Vec<_>) =
+            self.files.into_iter().partition(|x| Some(x.file) == entry);
+        for mut of in first.into_iter().chain(others) {
+            let mut later = Vec::new();
+            let mut idle = Vec::new();
+            for x in std::mem::take(&mut of.bodies) {
+                match x.problem {
+                    // A tag and a pattern's names are looked at first.
+                    Problem::NoLiteralTag { .. }
+                    | Problem::Unreached(_)
+                    | Problem::Pattern(Mispattern::BoundTwice { .. }) => out.push(x),
+                    Problem::Idle(_) => idle.push(x),
+                    _ => later.push(x),
+                }
+            }
+            out.append(&mut of.names);
+            out.append(&mut idle);
+            out.append(&mut types);
+            out.append(&mut later);
+            out.append(&mut of.late);
+        }
+        out.append(&mut types);
+        out.extend(self.whole);
+        out
+    }
 }
