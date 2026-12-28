@@ -10,6 +10,7 @@
 //! walk answers when it is over, and until then gives the operation each
 //! element with its own frames ([`Native::element`]).
 
+use nomi_host::{Context, Locales};
 use nomi_rt::{Halt, Shared, Step, Value};
 
 use crate::frame::Paused;
@@ -52,6 +53,13 @@ pub(crate) struct Cx<'a> {
     pub(crate) world: &'a World<'a>,
     pub(crate) task: &'a Shared<Task>,
     pub(crate) own: &'a mut Own,
+}
+
+/// What a host function reaches of a run.
+impl Context for Cx<'_> {
+    fn locales(&self) -> Result<&Locales, Halt> {
+        self.program.locales()
+    }
 }
 
 /// What native work came to.

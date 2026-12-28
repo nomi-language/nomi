@@ -28,6 +28,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/nomi-language/nomi/hostadapt"
+	"github.com/nomi-language/nomi/internal/cldrdata"
 	"github.com/nomi-language/nomi/internal/stdlibbindings"
 	"github.com/nomi-language/nomi/internal/stdstrings"
 	"github.com/nomi-language/nomi/rt"
@@ -37,6 +38,7 @@ import (
 // after: a module of std, or a type of its calendar.
 var hostPrefixes = []string{
 	"strings", "int", "float", "decimal", "code_points", "bytes", "duration", "angle", "json", "random", "currency",
+	"locale", "plural", "collation", "money/format",
 	"calendar", "Date", "Time", "NaiveDateTime", "OffsetDateTime", "DateTime", "url/host",
 	"iter", "averageable", "testing", "String", "base64", "hex", "path/host", "html/host", "http/host", "csv/host", "xml/host", "toml/host", "hash", "checksum",
 }
@@ -58,13 +60,15 @@ var hostLeftOut = map[string]string{
 // the Rust engine's to answer the same (rust/nomi-host/tests/cases.rs). It
 // runs only when NOMI_HOST_EXPORT names the file to write, an absolute path.
 // Each call goes through the adapter the VM calls. It logs each function it
-// leaves out, with the reason: it reads locale data, it acts outside the
-// machine, or it takes or answers a value the cases cannot hold.
+// leaves out, with the reason: it acts outside the machine, or it takes or
+// answers a value the cases cannot hold.
 //
 // The cases of the functions that read a time zone's rules are zoneCases's,
-// and so is where their rules come from.
+// and so is where their rules come from. Those of the functions that a locale
+// is of are localeCases's.
 //
-// A line is one JSON object: the function's name, its arguments, and either
+// The first line is the locale data the functions read, as an image carries
+// it, in hexadecimal: {"locales":"…"}. Every other line is one JSON object: the function's name, its arguments, and either
 // what it answers or the text of its fault.
 //
 //	{"name":"int.Int.gcd","args":["i12","i8"],"want":"i4"}
@@ -96,9 +100,18 @@ func TestHostExport(t *testing.T) {
 	rb = newRecordBuilder()
 
 	zones := loadZones(t)
-	x.zoned = zoneCases(x, zones)
+	x.fixed = zoneCases(x, zones)
+	bundle := localeBundle()
+	data, err := cldrdata.Decode(bundle)
+	if err != nil {
+		t.Fatal(err)
+	}
+	x.ctx = cldrdata.WithStore(context.Background(), cldrdata.NewStore(data))
+	if err := x.enc.Encode(map[string]string{"locales": fmt.Sprintf("%x", bundle)}); err != nil {
+		t.Fatal(err)
+	}
+	maps.Copy(x.fixed, x.localeCases())
 
-	locale := stdlibbindings.LocaleParts()
 	counts := map[string]int{}
 	functions := map[string]int{}
 	for _, b := range slices.Concat(stdlibbindings.RtFuncs(), stdlibbindings.Funcs()) {
@@ -107,10 +120,7 @@ func TestHostExport(t *testing.T) {
 			continue
 		}
 		kinds, reason := hostKinds(reflect.TypeOf(b.Fn))
-		if _, reads := locale[b.Name]; reads {
-			reason = "it reads locale data"
-		}
-		if !b.Pure {
+		if !b.Pure && x.fixed[b.Name] == nil {
 			reason = "it has an effect"
 		}
 		if waits := hostLeftOut[b.Name]; waits != "" {
@@ -274,7 +284,12 @@ type hostExport struct {
 	table map[string]hostadapt.Func
 	rnd   *rand.Rand
 	enc   *json.Encoder
-	zoned map[string][][]any // zoneCases
+	// fixed is the cases of the functions that have no others: zoneCases's
+	// and localeCases's.
+	fixed map[string][][]any
+	// ctx holds the locale data the functions read, which the file's first
+	// line gives.
+	ctx context.Context
 }
 
 type hostLine struct {
@@ -290,7 +305,7 @@ func (x *hostExport) write(name string, args []any) {
 		line.Args = append(line.Args, hostText(x.t, a))
 	}
 	got := classify(func() (rt.Value, error) {
-		return x.table[name](rt.NewFrame(context.Background()), args)
+		return x.table[name](rt.NewFrame(x.ctx), args)
 	})
 	switch {
 	case got.err != nil || got.panic != "":
@@ -434,7 +449,7 @@ func hostKind(k reflect.Type) bool {
 // --- arguments -----------------------------------------------------------
 
 // hostArgs is the argument lists a function is called with: those of
-// zoneCases when it has some there. Otherwise they are those of hostCases,
+// x.fixed when it has some there. Otherwise they are those of hostCases,
 // and then its own when it has some here, and a sample of each parameter's
 // values when it has none.
 func (x *hostExport) hostArgs(name string, kinds []reflect.Type) func(func([]any) bool) {
@@ -600,7 +615,7 @@ func (x *hostExport) hostArgs(name string, kinds []reflect.Type) func(func([]any
 			yield(nil)
 			return
 		}
-		if cases := x.zoned[name]; cases != nil {
+		if cases := x.fixed[name]; cases != nil {
 			for _, args := range cases {
 				if !yield(args) {
 					return
@@ -1151,7 +1166,7 @@ func (x *hostExport) partOf(data rt.Bytes) any {
 
 // told is what the host function name answers for args.
 func (x *hostExport) told(name string, args ...any) any {
-	v, err := x.table[name](rt.NewFrame(context.Background()), args)
+	v, err := x.table[name](rt.NewFrame(x.ctx), args)
 	if err != nil {
 		x.t.Fatal(err)
 	}

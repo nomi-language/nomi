@@ -2,7 +2,7 @@
 //!
 //! `TestHostExport` (internal/stdlibadapters/hostexport_test.go) writes one
 //! JSON object a line: a function's name, its arguments, and what it answers
-//! or the text of its fault. This test reads the file NOMI_HOST_CASES names
+//! or the text of its fault. The first line is the locale data they read. This test reads the file NOMI_HOST_CASES names
 //! and requires every case to agree. Without the variable it checks nothing
 //! and says so. `hostText` in the Go test says how a value is written.
 //!
@@ -14,7 +14,7 @@ use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 
-use nomi_host::find;
+use nomi_host::{find, Context, Locales};
 use nomi_num::{Decimal, Int};
 use nomi_rt::{
     hash_key, Bytes, Find, Halt, Layout, List, Map, Record, RecordKind, Shared, Step, Str,
@@ -39,13 +39,19 @@ fn every_exported_case_agrees() {
     let mut counts: BTreeMap<String, usize> = BTreeMap::new();
     let mut functions: BTreeMap<String, usize> = BTreeMap::new();
     let (mut failures, mut refused) = (0, 0);
+    let mut program = Program::default();
     for (number, line) in file.lines().enumerate() {
         let line = line.expect("a line of text");
+        if let Some(bundle) = line.strip_prefix(r#"{"locales":""#) {
+            let bundle = octets(bundle.trim_end_matches("\"}")).expect("octets");
+            program.locales = Locales::decode(&bundle).expect("locale data");
+            continue;
+        }
         let case = Case::read(&line).unwrap_or_else(|| panic!("line {}: {line}", number + 1));
         let args: Option<Vec<Value>> = case.args.iter().map(|a| Reader::value(a)).collect();
         let args = args.unwrap_or_else(|| panic!("line {}: the arguments of {line}", number + 1));
         let host = find(&case.name).unwrap_or_else(|| panic!("no host function {}", case.name));
-        let got = match host(&args) {
+        let got = match host.call(&mut program, &args) {
             Err(Halt::Unsupported(_)) if case.want.iter().any(|w| w.contains(NOT_TEXT)) => {
                 refused += 1;
                 case.want.clone()
@@ -88,6 +94,19 @@ fn every_exported_case_agrees() {
     }
     assert!(total > 0, "the file holds no cases");
     assert_eq!(failures, 0, "of {total} cases, this many differ");
+}
+
+/// What the functions reach of a program: here its locale data alone, the
+/// data the Go functions read.
+#[derive(Default)]
+struct Program {
+    locales: Locales,
+}
+
+impl Context for Program {
+    fn locales(&self) -> Result<&Locales, Halt> {
+        Ok(&self.locales)
+    }
 }
 
 struct Case {

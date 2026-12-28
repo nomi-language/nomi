@@ -441,7 +441,9 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
         _ if LATER.contains(&name) => return Err(Halt::unsupported(format!("intrinsic {name}"))),
         _ => {
             return match nomi_host::find(name) {
-                Some(host) => Ok(Arc::new(move |_, _, args| host(&args).map(Answer::Value))),
+                Some(host) => Ok(Arc::new(move |cx, _, args| {
+                    host.call(cx, &args).map(Answer::Value)
+                })),
                 None => Err(Halt::unsupported(format!("host {name}"))),
             }
         }

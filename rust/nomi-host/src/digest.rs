@@ -8,7 +8,7 @@ use hmac::digest::core_api::BlockSizeUser;
 use hmac::digest::Digest;
 use hmac::{Mac, SimpleHmac};
 use nomi_num::Int;
-use nomi_rt::{Bytes, Fault, Halt};
+use nomi_rt::{Bytes, Halt};
 
 use crate::value::Tried;
 
@@ -129,7 +129,7 @@ pub(crate) fn pbkdf2_sha256(
     iterations: &Int,
     length: &Int,
 ) -> Result<Bytes, Halt> {
-    let fault = |why| Halt::Fault(Fault::new(format!("hash.pbkdf2_sha256: pbkdf2: {why}")));
+    let fault = |why| crate::fault(format!("hash.pbkdf2_sha256: pbkdf2: {why}"));
     if length.sign() <= 0 {
         return Err(fault("keyLength must be larger than 0"));
     }

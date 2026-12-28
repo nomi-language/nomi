@@ -126,6 +126,7 @@ dependencies = [
  "crc32fast",
  "hmac",
  "md-5",
+ "nomi-locale",
  "nomi-num",
  "nomi-rt",
  "nomi-text",

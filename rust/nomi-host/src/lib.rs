@@ -39,6 +39,7 @@ mod hash;
 mod html;
 mod http;
 mod json;
+mod locale;
 mod normalize;
 mod path;
 mod pattern;
@@ -62,15 +63,46 @@ use nomi_text::{codepoint, grapheme, literal};
 use nomi_zones::civil::{Date, Naive, Offset, Time};
 use nomi_zones::DateTime;
 
+pub use nomi_locale::Data as Locales;
+
 use calendar::{zoned_move, zoned_part};
 use value::{Arg, Outcome};
 
-/// A host function: its arguments in, its result or a fault out.
-pub type HostFn = fn(&[Value]) -> Result<Value, Halt>;
+/// A host function, by what it is given.
+#[derive(Clone, Copy)]
+pub enum HostFn {
+    /// Its arguments alone.
+    Pure(fn(&[Value]) -> Result<Value, Halt>),
+    /// The program's locale data too.
+    Localized(fn(&Locales, &[Value]) -> Result<Value, Halt>),
+}
+
+/// What a host function reaches of the program that calls it.
+pub trait Context {
+    /// The locale data the program carries.
+    fn locales(&self) -> Result<&Locales, Halt>;
+}
+
+impl HostFn {
+    pub fn call(self, cx: &mut dyn Context, args: &[Value]) -> Result<Value, Halt> {
+        match self {
+            HostFn::Pure(f) => f(args),
+            HostFn::Localized(f) => f(cx.locales()?, args),
+        }
+    }
+}
 
 /// The host function a call names, as std's image prints it.
 pub fn find(name: &str) -> Option<HostFn> {
-    let host: HostFn = match name {
+    let pure = pure(name).or_else(|| locale::pure(name));
+    let localized = || locale::localized(name).map(HostFn::Localized);
+    pure.map(HostFn::Pure).or_else(localized)
+}
+
+type Pure = fn(&[Value]) -> Result<Value, Halt>;
+
+fn pure(name: &str) -> Option<Pure> {
+    let host: Pure = match name {
         "strings.String.contained_in?" => |a| two(a, |needle: &str, s: &str| s.contains(needle)),
         "strings.String.prefix_of?" => |a| two(a, |prefix: &str, s: &str| s.starts_with(prefix)),
         "strings.String.suffix_of?" => |a| two(a, |suffix: &str, s: &str| s.ends_with(suffix)),
@@ -556,6 +588,7 @@ call! {
     four(a: A, b: B, c: C, d: D);
     five(a: A, b: B, c: C, d: D, e: E);
     six(a: A, b: B, c: C, d: D, e: E, f_: F);
+    seven(a: A, b: B, c: C, d: D, e: E, f_: F, g: G);
 }
 
 /// A function of `N` arguments of one type.
@@ -575,6 +608,11 @@ where
 /// The checker lets no program call a host function with other arguments.
 fn refused(args: &[Value]) -> Halt {
     Halt::malformed(format!("a host function called with {args:?}"))
+}
+
+/// A fault of the program's with this text.
+fn fault(text: impl Into<String>) -> Halt {
+    Halt::Fault(nomi_rt::Fault::new(text))
 }
 
 fn int_from_digits(digits: Vec<&Int>, base: &Int) -> Result<Option<Int>, Fault> {

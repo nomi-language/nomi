@@ -2,9 +2,10 @@
 //! Go's `encoding/csv` does (internal/stdcsv/csv.go).
 
 use nomi_num::Int;
-use nomi_rt::{Fault, Halt};
+use nomi_rt::Halt;
 use nomi_text::{codepoint, quote};
 
+use crate::fault;
 use crate::text::column;
 
 /// A decoded text: the records, the line each starts on, and why the reading
@@ -376,7 +377,7 @@ pub(crate) fn encode(fields: Vec<&str>, delimiter: char, crlf: bool) -> Result<S
     }
     if !can_separate(delimiter) {
         let why = "csv: csv: invalid field or comment delimiter";
-        return Err(Halt::Fault(Fault::new(why)));
+        return Err(fault(why));
     }
     let written = fields.into_iter().map(|field| {
         let special = [delimiter, '"', '\r', '\n'];

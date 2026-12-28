@@ -2,8 +2,9 @@
 //! rt/bytesbulk.go).
 
 use nomi_num::Int;
-use nomi_rt::{Bytes, Fault, Halt};
+use nomi_rt::{Bytes, Halt};
 
+use crate::fault;
 use crate::text::{length, MAX_BYTES};
 use crate::value::Tried;
 
@@ -20,9 +21,9 @@ pub(crate) fn shift_right(b: u8, count: &Int) -> Result<u8, Halt> {
 fn shift_count(count: &Int) -> Result<u32, Halt> {
     let n = count.saturated();
     if n < 0 {
-        return Err(Halt::Fault(Fault::new(format!(
+        return Err(fault(format!(
             "a Byte shift's count is a NonNegativeInt, got {n}"
-        ))));
+        )));
     }
     Ok(u32::try_from(n).unwrap_or(u32::MAX))
 }
@@ -285,9 +286,9 @@ pub(crate) fn xor_repeating(data: &[u8], key: &[u8]) -> Bytes {
 /// `Bytes.fill`: `count` copies of `b`.
 pub(crate) fn fill(count: &Int, b: u8) -> Result<Bytes, Halt> {
     let Some(n) = count.as_i64().filter(|&n| n <= MAX_BYTES) else {
-        return Err(Halt::Fault(Fault::new(format!(
+        return Err(fault(format!(
             "Bytes.fill: {count} bytes are more than memory holds"
-        ))));
+        )));
     };
     Ok(Bytes::from(&vec![b; length(n)?][..]))
 }

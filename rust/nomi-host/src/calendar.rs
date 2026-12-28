@@ -3,10 +3,11 @@
 //! its name is bound to does (internal/stdcalendar/boundary.go).
 
 use nomi_num::Int;
-use nomi_rt::{Fault, Halt, Value};
+use nomi_rt::{Halt, Value};
 use nomi_zones::civil::{self, Date, Invalid, Naive, Offset, Time, SECOND};
 use nomi_zones::DateTime;
 
+use crate::fault;
 use crate::value::{field, structure, Answer, Arg};
 
 /// What a function that can fail answers: one of `calendar.nomi`'s structs of
@@ -367,5 +368,5 @@ pub(crate) fn zoned_move<'a>(
     n: &Int,
     by: fn(&DateTime<'a>, &Int) -> Result<DateTime<'a>, String>,
 ) -> Result<DateTime<'a>, Halt> {
-    by(&moment, n).map_err(|why| Halt::Fault(Fault::new(why)))
+    by(&moment, n).map_err(|why| fault(why))
 }
