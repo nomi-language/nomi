@@ -179,6 +179,9 @@ struct Body<'a> {
     expected: Ty,
     /// The value `old` stands for.
     old: Ty,
+    /// The changes that a call of `Struct.update` writes, whose values may
+    /// read `old`.
+    patch: Option<NodeId>,
     narrowed: Vec<Narrowed>,
     /// Whether the pattern being checked is one of an `or`'s, whose names
     /// are the same as the others'.
@@ -212,6 +215,7 @@ impl Body<'_> {
             break_ty: None,
             expected: None,
             old: None,
+            patch: None,
             narrowed: Vec::new(),
             in_or: false,
             interface: None,

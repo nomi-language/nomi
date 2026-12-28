@@ -40,8 +40,11 @@ impl<'a> Checker<'_, 'a> {
         let late = |i: usize| {
             args[i].name().is_none() && last_named.is_some_and(|x| i < x) && is_lambda(args[i].node)
         };
+        let is_patch = |i: usize| self.body.patch == Some(argument(args[i].node).head.id);
+        let (patches, all): (Vec<usize>, Vec<usize>) = all.into_iter().partition(|&i| is_patch(i));
         let (late, mut order): (Vec<usize>, Vec<usize>) = all.into_iter().partition(|&i| late(i));
         order.extend(late);
+        order.extend(patches);
 
         let params = &callee.ty.params;
         let param = |i: usize| slots[i].and_then(|x| params.get(x)).copied();

@@ -326,9 +326,19 @@ impl<'a> Checker<'_, 'a> {
             }
         }
         let called = callee.decl.and_then(|x| self.std_function(x));
+        let updates = matches!(called, Some((Item::Struct, "update")));
         if let Some((Item::Iter, name)) = called {
             let nodes: Vec<&'a Node> = args.iter().map(|x| argument(x.node)).collect();
             self.note_callbacks(name.to_string().as_str(), &nodes);
+        }
+        let patch = self.body.patch;
+        if updates {
+            let literals = args.iter().map(|x| argument(x.node));
+            let mut patches = literals.filter(|x| match &x.kind {
+                NodeKind::StructLit(x) => x.type_name.is_none() && x.spread.is_none(),
+                _ => false,
+            });
+            self.body.patch = patches.next().map(|x| x.head.id);
         }
         let want = want.filter(|_| !self.is_of_same(&callee, args));
         let slots = self.place(&callee, args);
@@ -390,6 +400,7 @@ impl<'a> Checker<'_, 'a> {
             }
             self.learn(&opening, &callee);
         }
+        self.body.patch = patch;
         self.settle(&mut opening, &callee, ret, want);
         Some(self.close(&opening, ret))
     }

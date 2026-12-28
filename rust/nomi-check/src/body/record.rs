@@ -244,7 +244,10 @@ impl<'a> Checker<'_, 'a> {
         let base = want.map(|want| self.base(want));
         if let (Some(want), Some(base)) = (want, base) {
             if let &TypeKind::Partial(of) = self.kind(base) {
-                return self.patch(x, of);
+                let of = self.resolved(of);
+                if !x.fields.is_empty() && self.fields_of(of).is_some_and(|x| !x.is_empty()) {
+                    return self.patch(node, x, of);
+                }
             }
             if let Some((decl, _)) = self.named(base) {
                 if let Some(Shape::Struct { .. }) = self.shape_of(base) {
@@ -280,26 +283,56 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// The fields to change in a `Partial<of>`.
-    fn patch(&mut self, x: &'a StructLit, of: TypeId) -> Ty {
+    fn patch(&mut self, node: &'a Node, x: &'a StructLit, of: TypeId) -> Ty {
         let declared = self.fields_of(of).unwrap_or_default();
+        let reads_old = self.body.patch == Some(node.head.id);
         let mut fields = Vec::new();
-        for field in &x.fields {
-            let name = self.intern(&field.name);
-            let of_field = declared.iter().find(|x| x.name == name).copied();
-            let Some(ty) = self.expr_wanting(&field.value, of_field.map(|x| x.ty)) else {
+        for written in &x.fields {
+            let name = self.intern(&written.name);
+            let Some(field) = declared.iter().find(|x| x.name == name).copied() else {
+                self.expr(&written.value);
+                self.problem(written.pos, Problem::NoField { ty: of, name });
                 continue;
             };
-            fields.push((name, ty));
-            match of_field {
-                Some(of_field) if !is_punned(field) => self.used_field(field.pos, of_field),
-                Some(_) => {}
-                None => {
-                    let ty = self.resolved(of);
-                    self.problem(field.pos, Problem::NoField { ty, name });
-                }
+            let old = self.body.old;
+            if reads_old {
+                self.body.old = Some(field.ty);
+            }
+            let have = self.expr_as(&written.value, field.ty);
+            self.body.old = old;
+            if !is_punned(written) {
+                self.used_field(written.pos, field);
+            }
+            if let Some(have) = have {
+                self.must_fit("field type mismatch", &written.value, field.ty, have);
+                fields.push((name, have));
             }
         }
+        if fields.len() < x.fields.len() {
+            return None;
+        }
         Some(self.program().types.intern(TypeKind::Record(fields.into())))
+    }
+
+    /// Whether `have` says what to change in an `of`: a whole one, or a
+    /// record of some of its fields.
+    pub(super) fn changes(&mut self, of: TypeId, have: TypeId) -> bool {
+        if self.fits(of, have) {
+            return true;
+        }
+        let have = self.resolved(have);
+        let written = match self.kind(have).clone() {
+            TypeKind::Partial(inner) => return self.fits(of, inner),
+            TypeKind::Record(fields) => fields,
+            _ => return false,
+        };
+        let Some(declared) = self.fields_of(of) else {
+            return false;
+        };
+        written.iter().all(|&(name, have)| {
+            let field = declared.iter().find(|x| x.name == name);
+            field.is_some_and(|x| self.fits(x.ty, have))
+        })
     }
 
     /// `{..base, x: 1}`, which is what its base is. A value may read `old`.

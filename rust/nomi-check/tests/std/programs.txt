@@ -32,7 +32,6 @@ embedded/tests__07-structs-and-enums__field_default_types__field_default_types_t
 embedded/tests__07-structs-and-enums__field_default_types__field_default_types_test.nomi_4 + main.nomi:2:10: default value: expected T, got Int
 embedded/tests__07-structs-and-enums__nested_update__nested_update_test.nomi_1 + main.nomi:12:22: missing field 'street'
 embedded/tests__07-structs-and-enums__nested_update__nested_update_test.nomi_1 + main.nomi:13:34: missing field 'street'
-embedded/tests__07-structs-and-enums__nested_update__nested_update_test.nomi_1 + main.nomi:13:24: argument type mismatch: expected Partial<Person>, got {address: Address}
 embedded/tests__07-structs-and-enums__nested_update__nested_update_test.nomi_4 + main.nomi:11:24: spread requires a collection, got Option<Address>
 embedded/tests__07-structs-and-enums__nested_update__nested_update_test.nomi_5 + main.nomi:8:20: field type mismatch: expected List<String>, got Set<String>
 embedded/tests__07-structs-and-enums__nested_update__nested_update_test.nomi_5 + main.nomi:9:21: spread requires a collection, got Int
@@ -42,7 +41,6 @@ embedded/tests__07-structs-and-enums__struct_spread__struct_spread_test.nomi_6 +
 embedded/tests__07-structs-and-enums__struct_spread__struct_spread_test.nomi_7 + main.nomi:22:18: field type mismatch: expected Speaker, got {n: Int}
 embedded/tests__07-structs-and-enums__struct_spread__struct_spread_test.nomi_8 + main.nomi:12:36: missing field 'street'
 embedded/tests__07-structs-and-enums__structs__structs_test.nomi_1 + main.nomi:8:9: Point has no field 'z'
-embedded/tests__07-structs-and-enums__structs__structs_test.nomi_2 + main.nomi:2:24: argument type mismatch: expected Partial<Int>, got Int
 embedded/tests__07-structs-and-enums__structs__target_typed_test.nomi_1 + main.nomi:7:22: missing field 'street'
 embedded/tests__07-structs-and-enums__structs__target_typed_test.nomi_2 - main.nomi:7:55: Address has no field 'postcode'
 embedded/tests__07-structs-and-enums__structs__target_typed_test.nomi_2 + main.nomi:7:55: Unit has no field 'postcode'
@@ -88,41 +86,13 @@ files/internal__irbuild__testdata__enum_field_read.nomi + internal/irbuild/testd
 files/internal__irbuild__testdata__enum_field_read.nomi + internal/irbuild/testdata/enum_field_read.nomi:65:37: Shape has no field 'radius'
 files/internal__irbuild__testdata__enum_field_read.nomi + internal/irbuild/testdata/enum_field_read.nomi:79:20: Shape has no field 'radius'
 files/internal__irbuild__testdata__stdenum_json.nomi + internal/irbuild/testdata/stdenum_json.nomi:99:24: no member 'DecodeError'
-files/internal__irbuild__testdata__struct_spread_deep.nomi + internal/irbuild/testdata/struct_spread_deep.nomi:79:36: argument type mismatch: expected Partial<Outer>, got {}
-files/internal__irbuild__testdata__struct_spread_deep.nomi + internal/irbuild/testdata/struct_spread_deep.nomi:86:37: argument type mismatch: expected Partial<Outer>, got {inner: Inner}
-files/internal__irbuild__testdata__struct_spread_deep.nomi + internal/irbuild/testdata/struct_spread_deep.nomi:98:39: argument type mismatch: expected Partial<Outer>, got {inner: Inner}
-files/internal__irbuild__testdata__struct_spread_deep.nomi + internal/irbuild/testdata/struct_spread_deep.nomi:113:39: argument type mismatch: expected Partial<L1>, got {}
-files/internal__irbuild__testdata__struct_update.nomi + internal/irbuild/testdata/struct_update.nomi:69:39: argument type mismatch: expected Partial<Person>, got {name: String}
-files/internal__irbuild__testdata__struct_update.nomi + internal/irbuild/testdata/struct_update.nomi:73:37: argument type mismatch: expected Partial<Person>, got {}
-files/internal__irbuild__testdata__struct_update.nomi + internal/irbuild/testdata/struct_update.nomi:77:40: argument type mismatch: expected Partial<Person>, got {address: Address}
-files/internal__irbuild__testdata__struct_update.nomi + internal/irbuild/testdata/struct_update.nomi:93:29: argument type mismatch: expected Partial<Wrapper>, got {label: String}
-files/internal__irbuild__testdata__struct_update.nomi + internal/irbuild/testdata/struct_update.nomi:101:36: argument type mismatch: expected Partial<Person>, got {name: String, age: Int}
 files/lib__storage__s3__s3_test.nomi + lib/storage/s3/s3_test.nomi:242:83: equality type mismatch: expected List<Unit>, got List<Method>
 files/lib__storage__s3__s3_test.nomi + lib/storage/s3/s3_test.nomi:397:52: return type mismatch: expected Ran<Result<Unit, Error>>, got Unit
 files/lib__storage__s3__s3_test.nomi + lib/storage/s3/s3_test.nomi:756:16: Unit has no field 'value'
 files/tests__04-scalars-and-text__byte_literals_test.nomi + tests/04-scalars-and-text/byte_literals_test.nomi:49:20: equality type mismatch: expected Option<Byte>, got Option<Int>
-files/tests__04-scalars-and-text__int_exact_test.nomi + tests/04-scalars-and-text/int_exact_test.nomi:62:37: argument type mismatch: expected Partial<Account>, got {balance: Int}
 files/tests__06-collections__literal_evaluation_order_test.nomi + tests/06-collections/literal_evaluation_order_test.nomi:119:57: return type mismatch: expected Int, got Unit
 files/tests__06-collections__literal_evaluation_order_test.nomi + tests/06-collections/literal_evaluation_order_test.nomi:123:56: return type mismatch: expected Int, got Unit
-files/tests__07-structs-and-enums__nested_update__nested_update_test.nomi + tests/07-structs-and-enums/nested_update/nested_update_test.nomi:208:26: argument type mismatch: expected Partial<Person>, got {name: String, tags: List<String>}
-files/tests__07-structs-and-enums__nested_update__nested_update_test.nomi + tests/07-structs-and-enums/nested_update/nested_update_test.nomi:215:66: self has no field 'name'
-files/tests__07-structs-and-enums__nested_update__nested_update_test.nomi + tests/07-structs-and-enums/nested_update/nested_update_test.nomi:215:36: argument type mismatch: expected Partial<self>, got {name: String}
-files/tests__07-structs-and-enums__nested_update__nested_update_test.nomi + tests/07-structs-and-enums/nested_update/nested_update_test.nomi:223:33: argument type mismatch: expected Partial<Person>, got {}
-files/tests__07-structs-and-enums__nested_update__nested_update_test.nomi + tests/07-structs-and-enums/nested_update/nested_update_test.nomi:226:33: argument type mismatch: expected Partial<Person>, got {}
-files/tests__07-structs-and-enums__nested_update__nested_update_test.nomi + tests/07-structs-and-enums/nested_update/nested_update_test.nomi:231:58: argument type mismatch: expected Partial<Wrap>, got {}
 files/tests__07-structs-and-enums__struct_call_form_record_test.nomi + tests/07-structs-and-enums/struct_call_form_record_test.nomi:44:28: argument type mismatch: expected Config, got {retries: Int, host: String}
-files/tests__07-structs-and-enums__struct_spread__struct_spread_test.nomi + tests/07-structs-and-enums/struct_spread/struct_spread_test.nomi:256:32: argument type mismatch: expected Partial<Person>, got {}
-files/tests__07-structs-and-enums__struct_spread__struct_spread_test.nomi + tests/07-structs-and-enums/struct_spread/struct_spread_test.nomi:276:32: argument type mismatch: expected Partial<Person>, got {address: Address}
-files/tests__07-structs-and-enums__struct_spread__struct_spread_test.nomi + tests/07-structs-and-enums/struct_spread/struct_spread_test.nomi:292:39: argument type mismatch: expected Partial<Person>, got {}
-files/tests__07-structs-and-enums__struct_spread__struct_spread_test.nomi + tests/07-structs-and-enums/struct_spread/struct_spread_test.nomi:301:42: argument type mismatch: expected Partial<Person>, got {address: Address}
-files/tests__07-structs-and-enums__struct_spread__struct_spread_test.nomi + tests/07-structs-and-enums/struct_spread/struct_spread_test.nomi:315:30: argument type mismatch: expected Partial<Deep>, got {}
-files/tests__07-structs-and-enums__struct_spread__struct_spread_test.nomi + tests/07-structs-and-enums/struct_spread/struct_spread_test.nomi:334:41: argument type mismatch: expected Partial<Person>, got {name: String}
-files/tests__07-structs-and-enums__struct_spread__struct_spread_test.nomi + tests/07-structs-and-enums/struct_spread/struct_spread_test.nomi:350:37: argument type mismatch: expected Partial<Rec>, got {}
-files/tests__07-structs-and-enums__struct_spread__struct_spread_test.nomi + tests/07-structs-and-enums/struct_spread/struct_spread_test.nomi:351:37: argument type mismatch: expected Partial<Rec>, got {rec: {a: Int, b: Int}}
-files/tests__07-structs-and-enums__struct_spread__struct_spread_test.nomi + tests/07-structs-and-enums/struct_spread/struct_spread_test.nomi:365:43: argument type mismatch: expected Partial<Box<Address>>, got {}
-files/tests__07-structs-and-enums__structs__structs_test.nomi + tests/07-structs-and-enums/structs/structs_test.nomi:45:35: argument type mismatch: expected Partial<User>, got {name: String}
-files/tests__07-structs-and-enums__structs__structs_test.nomi + tests/07-structs-and-enums/structs/structs_test.nomi:57:35: argument type mismatch: expected Partial<Person>, got {}
-files/tests__07-structs-and-enums__structs__structs_test.nomi + tests/07-structs-and-enums/structs/structs_test.nomi:58:38: argument type mismatch: expected Partial<Person>, got {address: Address}
 files/tests__09-functions-and-control-flow__closures_and_lambdas_test.nomi + tests/09-functions-and-control-flow/closures_and_lambdas_test.nomi:118:9: list element type mismatch: expected (String, (_) -> Unit), got (String, (Int) -> Int)
 files/tests__09-functions-and-control-flow__closures_and_lambdas_test.nomi + tests/09-functions-and-control-flow/closures_and_lambdas_test.nomi:120:9: list element type mismatch: expected (String, (_) -> Unit), got (String, (Int) -> Int)
 files/tests__09-functions-and-control-flow__closures_and_lambdas_test.nomi + tests/09-functions-and-control-flow/closures_and_lambdas_test.nomi:127:49: map value type mismatch: expected (_) -> Unit, got (Int) -> Int
@@ -146,14 +116,6 @@ files/tests__10-generics-and-type-wrappers__subtype_base_forms_test.nomi + tests
 files/tests__10-generics-and-type-wrappers__subtype_base_forms_test.nomi + tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi:404:32: list element type mismatch: expected Round, got Shape
 files/tests__10-generics-and-type-wrappers__subtype_joins_test.nomi + tests/10-generics-and-type-wrappers/subtype_joins_test.nomi:31:31: if/else branch type mismatch: expected List<_>, got NonEmptyList<String>
 files/tests__10-generics-and-type-wrappers__subtype_joins_test.nomi + tests/10-generics-and-type-wrappers/subtype_joins_test.nomi:36:18: case branch type mismatch: expected List<_>, got NonEmptyList<String>
-files/tests__11-interfaces-and-impls__interface_field_update_test.nomi + tests/11-interfaces-and-impls/interface_field_update_test.nomi:61:41: argument type mismatch: expected Partial<Cfg>, got {clock: FakeClock}
-files/tests__11-interfaces-and-impls__interface_field_update_test.nomi + tests/11-interfaces-and-impls/interface_field_update_test.nomi:66:41: argument type mismatch: expected Partial<Cfg>, got {clock: RealClock}
-files/tests__11-interfaces-and-impls__interface_field_update_test.nomi + tests/11-interfaces-and-impls/interface_field_update_test.nomi:71:41: argument type mismatch: expected Partial<Cfg>, got {clock: FakeClock}
-files/tests__11-interfaces-and-impls__interface_field_update_test.nomi + tests/11-interfaces-and-impls/interface_field_update_test.nomi:77:41: argument type mismatch: expected Partial<Cfg>, got {clock: Clock}
-files/tests__11-interfaces-and-impls__interface_field_update_test.nomi + tests/11-interfaces-and-impls/interface_field_update_test.nomi:87:35: argument type mismatch: expected Partial<Outer>, got {}
-files/tests__11-interfaces-and-impls__interface_field_update_test.nomi + tests/11-interfaces-and-impls/interface_field_update_test.nomi:100:35: argument type mismatch: expected Partial<Outer>, got {}
-files/tests__11-interfaces-and-impls__interface_field_update_test.nomi + tests/11-interfaces-and-impls/interface_field_update_test.nomi:108:41: argument type mismatch: expected Partial<Cfg>, got {clock: RealClock}
-files/tests__11-interfaces-and-impls__structural_interfaces__structural_interfaces_test.nomi + tests/11-interfaces-and-impls/structural_interfaces/structural_interfaces_test.nomi:102:45: argument type mismatch: expected Partial<Dog>, got {name: String}
 files/tests__14-modules-and-packaging__dotted_type_names__dotted_type_names_test.nomi + tests/14-modules-and-packaging/dotted_type_names/dotted_type_names_test.nomi:32:9: undefined name 'Probe'
 files/tests__14-modules-and-packaging__dotted_type_names__dotted_type_names_test.nomi + tests/14-modules-and-packaging/dotted_type_names/dotted_type_names_test.nomi:37:9: undefined name 'Probe'
 files/tests__14-modules-and-packaging__dotted_type_names__dotted_type_names_test.nomi + tests/14-modules-and-packaging/dotted_type_names/dotted_type_names_test.nomi:47:9: undefined name 'Probe'
@@ -164,14 +126,6 @@ files/tests__14-modules-and-packaging__dotted_type_names__dotted_type_names_test
 files/tests__14-modules-and-packaging__dotted_type_names__dotted_type_names_test.nomi + tests/14-modules-and-packaging/dotted_type_names/dotted_type_names_test.nomi:64:32: undefined name 'Signal'
 files/tests__14-modules-and-packaging__dotted_type_names__dotted_type_names_test.nomi + tests/14-modules-and-packaging/dotted_type_names/dotted_type_names_test.nomi:71:14: undefined name 'Probe'
 files/tests__14-modules-and-packaging__dotted_type_names__dotted_type_names_test.nomi + tests/14-modules-and-packaging/dotted_type_names/dotted_type_names_test.nomi:95:26: undefined name 'Probe'
-files/tests__15-app-and-defer__config_pattern__app.nomi + tests/15-app-and-defer/config_pattern/prod.nomi:7:24: argument type mismatch: expected Partial<ConfigApp>, got {deployment: String, database_url: String, max_connections: Int}
-files/tests__15-app-and-defer__config_pattern__app.nomi + tests/15-app-and-defer/config_pattern/test.nomi:5:24: argument type mismatch: expected Partial<ConfigApp>, got {deployment: String, database_url: String, max_connections: Int}
-files/tests__15-app-and-defer__config_pattern__config_pattern_test.nomi + tests/15-app-and-defer/config_pattern/prod.nomi:7:24: argument type mismatch: expected Partial<ConfigApp>, got {deployment: String, database_url: String, max_connections: Int}
-files/tests__15-app-and-defer__config_pattern__config_pattern_test.nomi + tests/15-app-and-defer/config_pattern/test.nomi:5:24: argument type mismatch: expected Partial<ConfigApp>, got {deployment: String, database_url: String, max_connections: Int}
-files/tests__15-app-and-defer__config_pattern__prod.nomi + tests/15-app-and-defer/config_pattern/prod.nomi:7:24: argument type mismatch: expected Partial<ConfigApp>, got {deployment: String, database_url: String, max_connections: Int}
-files/tests__15-app-and-defer__config_pattern__prod.nomi + tests/15-app-and-defer/config_pattern/test.nomi:5:24: argument type mismatch: expected Partial<ConfigApp>, got {deployment: String, database_url: String, max_connections: Int}
-files/tests__15-app-and-defer__config_pattern__test.nomi + tests/15-app-and-defer/config_pattern/test.nomi:5:24: argument type mismatch: expected Partial<ConfigApp>, got {deployment: String, database_url: String, max_connections: Int}
-files/tests__15-app-and-defer__config_pattern__test.nomi + tests/15-app-and-defer/config_pattern/prod.nomi:7:24: argument type mismatch: expected Partial<ConfigApp>, got {deployment: String, database_url: String, max_connections: Int}
 files/tests__18-json-and-dynamic__json_decode_error_text_test.nomi + tests/18-json-and-dynamic/json_decode_error_text_test.nomi:32:24: no member 'DecodeError'
 files/tests__20-data-access__storage_test.nomi + tests/20-data-access/storage_test.nomi:237:69: equality type mismatch: expected List<Unit>, got List<String>
 files/tests__20-data-access__storage_test.nomi + tests/20-data-access/storage_test.nomi:238:70: equality type mismatch: expected List<Unit>, got List<Int>
@@ -307,7 +261,6 @@ go/internal__analysis__builder_test.go_519 - main.nomi:2:5: return type mismatch
 go/internal__analysis__builder_test.go_519 + main.nomi:1:28: return type mismatch: expected Int, got List<Int>
 go/internal__analysis__call_non_function_test.go_61 + main.nomi:25:29: return type mismatch: expected Int, got Unit
 go/internal__analysis__called_open_param_test.go_90 + main.nomi:8:11: argument type mismatch: expected Int, got String
-go/internal__analysis__callee_form_test.go_236 + main.nomi:6:22: argument type mismatch: expected Partial<P>, got {x: Int}
 go/internal__analysis__callee_std_test.go_162 + main.nomi:4:12: undefined name 'encode'
 go/internal__analysis__case_narrowing_test.go_246_2 + main.nomi:3:8: undefined name 'ne_list'
 go/internal__analysis__checked_type_literal_test.go_62 + main.nomi:2:10: undefined name 'count'
@@ -531,18 +484,14 @@ go/internal__analysis__checker_typed_literal_test.go_577 + main.nomi:3:33: undef
 go/internal__analysis__checker_typed_literal_test.go_616 + main.nomi:4:7: undefined name 'ShowTag'
 go/internal__analysis__checker_typed_literal_test.go_626 + main.nomi:4:7: undefined name 'ShowTag'
 go/internal__analysis__checker_typed_literal_test.go_89 + main.nomi:2:7: undefined name 'Nope'
-go/internal__analysis__checker_unification_gap_test.go_102 + main.nomi:7:30: argument type mismatch: expected Partial<User>, got {bogus: Int}
 go/internal__analysis__checker_unification_gap_test.go_124 + main.nomi:13:45: argument type mismatch: expected Control<Int>, got Int
 go/internal__analysis__checker_unification_gap_test.go_190 + main.nomi:2:24: argument type mismatch: expected (Int) -> Unit, got (String) -> Unit
-go/internal__analysis__checker_unification_gap_test.go_202 + main.nomi:10:24: argument type mismatch: expected Partial<User>, got {name: String}
-go/internal__analysis__checker_unification_gap_test.go_217 + main.nomi:10:24: argument type mismatch: expected Partial<User>, got {bogus: Int}
 go/internal__analysis__checker_unification_gap_test.go_22 + main.nomi:3:3: undefined name 'io'
 go/internal__analysis__checker_unification_gap_test.go_22 + main.nomi:6:11: undefined name 'empty'
 go/internal__analysis__checker_unification_gap_test.go_38 + main.nomi:5:12: argument type mismatch: expected Int, got String
 go/internal__analysis__checker_unification_gap_test.go_48 + main.nomi:5:14: argument type mismatch: expected Int, got String
 go/internal__analysis__checker_unification_gap_test.go_58 + main.nomi:4:18: argument type mismatch: expected Int, got String
 go/internal__analysis__checker_unification_gap_test.go_67 + main.nomi:4:20: argument type mismatch: expected Int, got String
-go/internal__analysis__checker_unification_gap_test.go_90 + main.nomi:7:30: argument type mismatch: expected Partial<User>, got {name: String}
 go/internal__analysis__codepoint_check_test.go_39 + main.nomi:2:7: equality type mismatch: expected String, got Codepoint
 go/internal__analysis__codepoint_check_test.go_47 - main.nomi:2:3: return type mismatch: expected Int, got Codepoint
 go/internal__analysis__codepoint_check_test.go_47 + main.nomi:1:14: return type mismatch: expected Int, got Codepoint
@@ -1256,8 +1205,6 @@ go/internal__analysis__named_arg_constructor_test.go_102 + main.nomi:2:3: undefi
 go/internal__analysis__named_arg_constructor_test.go_105 + main.nomi:2:3: undefined name 'Shape'
 go/internal__analysis__named_arg_constructor_test.go_108 + main.nomi:2:3: undefined name 'Point'
 go/internal__analysis__named_arg_constructor_test.go_127 + main.nomi:22:13: expected 1 to 1 arguments, got 2
-go/internal__analysis__named_arg_constructor_test.go_241 + main.nomi:26:40: argument type mismatch: expected Partial<Point>, got {x: Int}
-go/internal__analysis__named_arg_constructor_test.go_241 + main.nomi:27:37: argument type mismatch: expected Partial<Point>, got {x: Int}
 go/internal__analysis__named_arg_constructor_test.go_62 + main.nomi:2:3: undefined name 'Shape'
 go/internal__analysis__named_arg_constructor_test.go_65 + main.nomi:2:3: no enum is expected here for '.Sq'
 go/internal__analysis__named_arg_constructor_test.go_68 + main.nomi:2:3: undefined name 'Shape'
@@ -1350,8 +1297,6 @@ go/internal__analysis__opaque_conversion_test.go_263 + main.nomi:48:5: undefined
 go/internal__analysis__opaque_conversion_test.go_263 + main.nomi:52:5: undefined name 'gen'
 go/internal__analysis__opaque_project_test.go_170 - main.nomi:3:4: return type mismatch: expected Unit, got Int
 go/internal__analysis__opaque_project_test.go_170 + main.nomi:3:10: return type mismatch: expected Unit, got Int
-go/internal__analysis__opaque_struct_update_test.go_151 + main.nomi:2:20: argument type mismatch: expected Partial<T>, got Partial<T>
-go/internal__analysis__opaque_struct_update_test.go_29 + main.nomi:22:20: argument type mismatch: expected Partial<Counter>, got {value: Int}
 go/internal__analysis__open_literal_test.go_34 + main.nomi:2:5: undefined name 'Short'
 go/internal__analysis__open_literal_test.go_45 order
 go/internal__analysis__open_literal_test.go_88 + main.nomi:2:5: undefined name 'Short'
@@ -1382,10 +1327,7 @@ go/internal__analysis__owner_type_params_test.go_20 + main.nomi:17:7: no member 
 go/internal__analysis__param_destructure_test.go_250 + main.nomi:2:16: return type mismatch: expected Int, got Unit
 go/internal__analysis__param_destructure_test.go_91 + main.nomi:6:12: argument type mismatch: expected Dur, got String
 go/internal__analysis__param_name_message_test.go_12 + main.nomi:11:33: default value: expected {id: Int}, got String
-go/internal__analysis__partial_iface_field_test.go_120 + main.nomi:31:23: argument type mismatch: expected Partial<Outer>, got {}
-go/internal__analysis__partial_iface_field_test.go_16 + main.nomi:22:23: argument type mismatch: expected Partial<Cfg>, got {clock: FakeClock}
-go/internal__analysis__partial_iface_field_test.go_172 + main.nomi:32:23: argument type mismatch: expected Partial<Cfg>, got {clock: RealClock}
-go/internal__analysis__partial_iface_field_test.go_81 + main.nomi:27:23: argument type mismatch: expected Partial<Outer>, got {}
+go/internal__analysis__partial_iface_field_test.go_120 + main.nomi:31:43: field type mismatch: expected Clock, got NoClock
 go/internal__analysis__pattern_binding_else_test.go_236 + main.nomi:20:16: undefined name 'b'
 go/internal__analysis__pattern_binding_else_test.go_316 + main.nomi:5:9: `try` error type mismatch: expected String, got Error
 go/internal__analysis__pattern_binding_else_test.go_316 + main.nomi:5:9: argument type mismatch: expected String, got Option<String>
@@ -1457,7 +1399,6 @@ go/internal__analysis__qualified_visibility_test.go_94 + main.nomi:2:7: undefine
 go/internal__analysis__qualified_visibility_test.go_99 + main.nomi:2:7: undefined name 'other'
 go/internal__analysis__refused_literal_test.go_247 - main.nomi:2:10: unknown type "Reach"
 go/internal__analysis__refused_literal_test.go_247 - main.nomi:3:10: unknown type "Narrow"
-go/internal__analysis__repeated_fields_test.go_81 + main.nomi:18:26: argument type mismatch: expected Partial<Point>, got {y: Int}
 go/internal__analysis__resources_identity_test.go_104 + main.nomi:4:13: undefined name 'fs'
 go/internal__analysis__resources_identity_test.go_104 + main.nomi:4:35: no enum is expected here for '.ReplaceAtomically'
 go/internal__analysis__resources_identity_test.go_113 + main.nomi:6:13: undefined name 'fs'
@@ -1998,9 +1939,6 @@ go/internal__analysis__type_walk_fixes_test.go_45 - main.nomi:2:9: unknown type 
 go/internal__analysis__type_walk_fixes_test.go_45 + main.nomi:2:3: undefined name 'both?'
 go/internal__analysis__type_walk_fixes_test.go_55 - main.nomi:2:17: unknown type "Ints"
 go/internal__analysis__type_walk_fixes_test.go_55 + main.nomi:2:3: undefined name 'both?'
-go/internal__analysis__type_walk_fixes_test.go_74 + main.nomi:2:24: self has no field 'x'
-go/internal__analysis__type_walk_fixes_test.go_74 + main.nomi:2:23: argument type mismatch: expected Partial<self>, got {x: Int}
-go/internal__analysis__type_walk_fixes_test.go_83 + main.nomi:6:23: argument type mismatch: expected Partial<self>, got Partial<Size>
 go/internal__analysis__type_walk_fixes_test.go_98 + main.nomi:2:10: undefined name 'Color'
 go/internal__analysis__type_walk_fixes_test.go_98 + main.nomi:2:26: no enum is expected here for '.Green'
 go/internal__analysis__type_walk_fixes_test.go_99 + main.nomi:2:9: undefined name 'red'
@@ -2520,8 +2458,6 @@ go/internal__irbuild__irdivergedarms_test.go_892 + main.nomi:27:33: return type 
 go/internal__irbuild__irdivergedarms_test.go_963 + main.nomi:15:22: return type mismatch: expected Int, got Unit
 go/internal__irbuild__irembedctor_test.go_48 + main.nomi:17:23: argument type mismatch: expected {width: Float, height: Float}, got {height: Float}
 go/internal__irbuild__irembedctor_test.go_48 + main.nomi:19:25: argument type mismatch: expected {width: Float, height: Float}, got {height: Float}
-go/internal__irbuild__irembedsiter_test.go_14 + main.nomi:41:34: self has no field 'it'
-go/internal__irbuild__irembedsiter_test.go_14 + main.nomi:41:33: argument type mismatch: expected Partial<self>, got {it: List<Circle>}
 go/internal__irbuild__irformsource_test.go_5 + main.nomi:3:3: undefined name 'io'
 go/internal__irbuild__irfunc_test.go_103 + main.nomi:2:3: undefined name 'io'
 go/internal__irbuild__irleavingblock_test.go_24 + main.nomi:43:24: return type mismatch: expected Int, got Unit
@@ -2539,10 +2475,6 @@ go/internal__irbuild__irloopendlessblock_test.go_99 + main.nomi:3:26: undefined 
 go/internal__irbuild__irmappattern_test.go_150 + main.nomi:20:5: Shape has no field 'height'
 go/internal__irbuild__irmappattern_test.go_150 + main.nomi:25:14: Shape has no field 'height'
 go/internal__irbuild__irnestedfndestructure_test.go_61 + main.nomi:16:32: undefined name 'n'
-go/internal__irbuild__irnestedstruct_test.go_39 + main.nomi:34:26: argument type mismatch: expected Partial<Person>, got {address: Address, age: Int}
-go/internal__irbuild__irnestedstruct_test.go_9 + main.nomi:18:26: argument type mismatch: expected Partial<Person>, got {}
-go/internal__irbuild__irnestedstruct_test.go_90 + main.nomi:42:74: undefined name 'old'
-go/internal__irbuild__irnestedstruct_test.go_90 + main.nomi:42:24: argument type mismatch: expected Partial<Person>, got {visits: Int}
 go/internal__irbuild__irstruct_identity_test.go_460 - main.nomi:2:3: unknown type "Point"
 go/internal__irbuild__irstruct_identity_test.go_461 - main.nomi:2:3: unknown type "Point"
 go/internal__irbuild__irstruct_identity_test.go_465 - main.nomi:2:3: unknown type "Leg"
@@ -2586,9 +2518,6 @@ go/internal__irbuild__literalsibling_test.go_47 + main.nomi:3:7: undefined name 
 go/internal__irbuild__localqualifier_family_test.go_409 + main.nomi:9:12: no member 'print'
 go/internal__irbuild__localqualifier_family_test.go_420 + main.nomi:13:11: no member 'print'
 go/internal__irbuild__loopshapes_test.go_13 + main.nomi:39:28: tuple parameter needs a type annotation
-go/internal__irbuild__namedarg_test.go_152 + main.nomi:10:26: argument type mismatch: expected Partial<Point>, got Point
-go/internal__irbuild__namedarg_test.go_152 + main.nomi:13:26: argument type mismatch: expected Partial<Point>, got Point
-go/internal__irbuild__namedarg_test.go_152 + main.nomi:15:32: argument type mismatch: expected Partial<self>, got Point
 go/internal__irbuild__namedcallback_test.go_236 + main.nomi:13:61: no member 'ShapeError'
 go/internal__irbuild__namedcallback_test.go_236 + main.nomi:14:18: case branch type mismatch: expected Result<User, Unit>, got Result<User, String>
 go/internal__irbuild__namedcallback_test.go_236 + main.nomi:11:47: return type mismatch: expected Result<User, String>, got Result<User, Unit>
@@ -2670,7 +2599,6 @@ go/internal__irbuild__stdifaceshadow_test.go_399 + main.nomi:3:7: no member 'sho
 go/internal__irbuild__stdifaceshadow_test.go_399 + main.nomi:7:7: no member 'show'
 go/internal__irbuild__stdifaceshadow_test.go_399 + main.nomi:12:5: undefined name 'io'
 go/internal__irbuild__stdifaceshadow_test.go_399 + main.nomi:13:5: undefined name 'io'
-go/internal__irbuild__structdistinctfield_test.go_12 + main.nomi:24:33: argument type mismatch: expected Partial<H>, got {p: Pair}
 go/internal__irbuild__structlitchecked_test.go_30 + main.nomi:6:3: missing field 'n'
 go/internal__irbuild__structlitchecked_test.go_33 - main.nomi:6:11: P has no field 'm'
 go/internal__irbuild__structlitchecked_test.go_33 + main.nomi:6:11: Unit has no field 'm'
@@ -2682,12 +2610,6 @@ go/internal__irbuild__structlitchecked_test.go_45 + main.nomi:6:3: missing field
 go/internal__irbuild__structlitchecked_test.go_48 + main.nomi:6:3: missing field 'n'
 go/internal__irbuild__structlitchecked_test.go_51 + main.nomi:6:13: Unit has no field 'm'
 go/internal__irbuild__structlitchecked_test.go_63 + main.nomi:6:5: P has no field 'm'
-go/internal__irbuild__structupdatevalue_test.go_13 + main.nomi:22:33: argument type mismatch: expected Partial<User>, got {name: String}
-go/internal__irbuild__structupdatevalue_test.go_13 + main.nomi:23:38: argument type mismatch: expected Partial<User>, got {age: Int}
-go/internal__irbuild__structupdatevalue_test.go_13 + main.nomi:24:44: argument type mismatch: expected Partial<self>, got {age: Int}
-go/internal__irbuild__structupdatevalue_test.go_13 + main.nomi:26:52: argument type mismatch: expected Partial<User>, got {age: Int, name: String}
-go/internal__irbuild__structupdatevalue_test.go_13 + main.nomi:28:34: argument type mismatch: expected Partial<User>, got {tags: List<String>}
-go/internal__irbuild__structupdatevalue_test.go_13 + main.nomi:30:33: argument type mismatch: expected Partial<User>, got {tags: List<String>}
 go/internal__irbuild__tqsurvivors_test.go_55 + main.nomi:2:6: no impl of `Subtract` for `List<Int>`
 go/internal__irbuild__tqsurvivors_test.go_61 + main.nomi:2:6: no impl of `Multiply` for `List<Int>`
 go/internal__irbuild__try_test.go_103 + main.nomi:6:7: `try` cannot propagate out of a function returning Result<Int, String>
@@ -2755,7 +2677,6 @@ go/internal__irbuild__typecycle_test.go_68 + main.nomi:21:5: undefined name 'io'
 go/internal__irbuild__typecycle_test.go_68 + main.nomi:21:76: argument type mismatch: expected Unit, got Int
 go/internal__irbuild__typecycle_test.go_68 + main.nomi:22:5: undefined name 'io'
 go/internal__irbuild__typecycle_test.go_68 + main.nomi:22:17: undefined name 'ToJson'
-go/internal__irbuild__typeparamnamedstruct_test.go_9 + main.nomi:23:37: argument type mismatch: expected Partial<P>, got {x: Int}
 go/internal__irbuild__vectors_test.go_18 + main.nomi:8:7: Vector<_> is not a struct
 go/internal__irbuild__vectors_test.go_18 + main.nomi:9:17: Vector<_> has no field 'n'
 go/internal__lsp__code_action_annotation_test.go_12 + main.nomi:27:21: operand type mismatch: expected List<(String, (Int) -> Page)>, got List<(String, (Int) -> Reply)>
@@ -3382,11 +3303,6 @@ go/vmhost__literals_test.go_221 + main.nomi:2:14: undefined name 'Word'
 go/vmhost__literals_test.go_230 + main.nomi:3:5: undefined name 'io'
 go/vmhost__literals_test.go_230 + main.nomi:3:14: undefined name 'Word'
 go/vmhost__lowering_gen_test.go_939 - main.nomi:34:1: unknown type "Box"
-go/vmhost__lowering_reproducers_test.go_1193 + main.nomi:13:53: argument type mismatch: expected Partial<P>, got {x: Int}
-go/vmhost__lowering_reproducers_test.go_1193 + main.nomi:15:33: self has no field 'x'
-go/vmhost__lowering_reproducers_test.go_1193 + main.nomi:15:32: argument type mismatch: expected Partial<self>, got {x: Int}
-go/vmhost__lowering_reproducers_test.go_946 + main.nomi:20:34: self has no field 'it'
-go/vmhost__lowering_reproducers_test.go_946 + main.nomi:20:33: argument type mismatch: expected Partial<self>, got {it: List<Circle>}
 go/vmhost__mail_smtp_test.go_249 + main.nomi:38:52: undefined name 'STARTTLS_PORT'
 go/vmhost__mail_smtp_test.go_249 + main.nomi:41:49: undefined name 'LOGIN_PORT'
 go/vmhost__mail_smtp_test.go_249 + main.nomi:44:52: undefined name 'IMPLICIT_PORT'
@@ -3442,11 +3358,6 @@ go/vmhost__money_image_test.go_98 + main.nomi:5:13: undefined name 'io'
 go/vmhost__money_image_test.go_98 + main.nomi:5:22: undefined name 'Money'
 go/vmhost__money_image_test.go_98 + main.nomi:7:19: undefined name 'io'
 go/vmhost__name_routing_test.go_10 + main.nomi:32:44: argument type mismatch: expected Int, got (Int) -> Int
-go/vmhost__named_arg_constructor_test.go_11 + main.nomi:48:33: self has no field 'x'
-go/vmhost__named_arg_constructor_test.go_11 + main.nomi:48:32: argument type mismatch: expected Partial<self>, got {x: Int}
-go/vmhost__named_arg_constructor_test.go_11 + main.nomi:50:33: self has no field 'y'
-go/vmhost__named_arg_constructor_test.go_11 + main.nomi:50:32: argument type mismatch: expected Partial<self>, got {y: Int}
-go/vmhost__named_arg_constructor_test.go_11 + main.nomi:52:38: argument type mismatch: expected Partial<P>, got {y: Int}
 go/vmhost__named_under_call_form_test.go_224 - main.nomi:9:18: unknown type "Point"
 go/vmhost__named_under_call_form_test.go_224 + main.nomi:2:9: undefined name 'Over'
 go/vmhost__named_under_call_form_test.go_224 + main.nomi:2:14: undefined name 'S3'
@@ -3634,22 +3545,6 @@ go/vmhost__stdlib_reference_test.go_68 + main.nomi:6:13: undefined name 'Date'
 go/vmhost__stdlib_reference_test.go_68 + main.nomi:7:21: undefined name 'OffsetDateTime'
 go/vmhost__stdlib_reference_test.go_68 + main.nomi:7:48: undefined name 'NaiveDateTime'
 go/vmhost__stdlib_reference_test.go_68 + main.nomi:7:80: undefined name 'Duration'
-go/vmhost__struct_update_old_test.go_10 + main.nomi:21:40: undefined name 'old'
-go/vmhost__struct_update_old_test.go_10 + main.nomi:21:67: undefined name 'old'
-go/vmhost__struct_update_old_test.go_10 + main.nomi:21:31: argument type mismatch: expected Partial<Person>, got {name: String}
-go/vmhost__struct_update_old_test.go_10 + main.nomi:23:41: undefined name 'old'
-go/vmhost__struct_update_old_test.go_10 + main.nomi:23:32: argument type mismatch: expected Partial<self>, got {}
-go/vmhost__struct_update_old_test.go_10 + main.nomi:25:51: undefined name 'old'
-go/vmhost__struct_update_old_test.go_10 + main.nomi:25:73: undefined name 'old'
-go/vmhost__struct_update_old_test.go_10 + main.nomi:25:28: argument type mismatch: expected Partial<Person>, got {}
-go/vmhost__struct_update_old_test.go_10 + main.nomi:27:42: undefined name 'old'
-go/vmhost__struct_update_old_test.go_10 + main.nomi:27:94: undefined name 'old'
-go/vmhost__struct_update_old_test.go_10 + main.nomi:27:126: argument type mismatch: expected Unit, got String
-go/vmhost__struct_update_old_test.go_10 + main.nomi:27:26: argument type mismatch: expected Partial<Person>, got {greet: (String) -> Unit, name: Unit}
-go/vmhost__struct_update_old_test.go_10 + main.nomi:29:50: undefined name 'old'
-go/vmhost__struct_update_old_test.go_10 + main.nomi:29:62: undefined name 'old'
-go/vmhost__struct_update_old_test.go_10 + main.nomi:29:55: argument type mismatch: expected Partial<Address>, got {}
-go/vmhost__struct_update_old_test.go_10 + main.nomi:29:26: argument type mismatch: expected Partial<Person>, got {address: Address}
 go/vmhost__subtype_checks_test.go_1007 + main.nomi:2:10: undefined name 'noisy?'
 go/vmhost__subtype_checks_test.go_1008 + main.nomi:2:10: undefined name 'noisy?'
 go/vmhost__subtype_checks_test.go_1009 + main.nomi:4:18: undefined name 'noisy?'
@@ -3833,9 +3728,6 @@ go/vmhost__written_impl_bound_test.go_100 + main.nomi:6:19: undefined name 'Unit
 go/vmhost__written_impl_bound_test.go_112 + main.nomi:9:29: undefined name 'Unit2'
 go/vmhost__written_impl_bound_test.go_154 + main.nomi:8:24: undefined name 'Unit2'
 go/vmhost__written_impl_bound_test.go_48 + main.nomi:8:24: undefined name 'Unit2'
-spec/spec_L1696 + main.nomi:9:26: argument type mismatch: expected Partial<Point>, got {y: Int}
-spec/spec_L1769 + main.nomi:16:35: undefined name 'old'
-spec/spec_L1769 + main.nomi:16:26: argument type mismatch: expected Partial<Account>, got {}
 tour/tour__a-controller.md_L120 + pose.nomi:192:76: equality type mismatch: expected (Float, Float), got (Int, Int)
 tour/tour__a-different-game-each-time.md_L91 + pose.nomi:192:76: equality type mismatch: expected (Float, Float), got (Int, Int)
 tour/tour__a-pointer-and-a-finger.md_L126 + pose.nomi:192:76: equality type mismatch: expected (Float, Float), got (Int, Int)

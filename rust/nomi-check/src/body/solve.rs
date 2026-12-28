@@ -252,6 +252,10 @@ impl<'a> Checker<'_, 'a> {
         node: &'a Node,
     ) -> bool {
         let have = self.given(of, have);
+        let target = self.resolved(declared);
+        if let TypeKind::Partial(inner) = *self.kind(target) {
+            return self.open(inner) || self.changes(inner, have);
+        }
         let before: Vec<TypeId> = of.vars.iter().map(|&x| self.resolved(x)).collect();
         let fits = self.solves(of, declared, have);
         of.met.push((declared, have));
