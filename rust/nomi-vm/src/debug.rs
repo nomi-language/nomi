@@ -21,6 +21,9 @@
 //!
 //! A fault, a failed assertion and an `Err` that `main` returns stop where
 //! they arise, before anything unwinds. The run goes on by failing.
+//!
+//! To go back, the program runs again from its start up to an earlier
+//! statement, with the answers that the world gave it (`debug/travel.rs`).
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt;

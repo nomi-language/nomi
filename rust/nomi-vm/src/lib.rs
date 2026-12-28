@@ -164,6 +164,9 @@
 //! `Session` does, and answers a pump that came to a stop with where and why.
 //! While the program is stopped the session shows its threads, their stacks
 //! and the names of each frame ([`Inspected`]), until it is told how to go on.
+//! It can also start a call again, step into one call of a statement, show the
+//! values between a pipeline's stages and what a capture holds so far, and go
+//! back to an earlier statement.
 //! `debug.rs` says how a program stops. Its functions are linked with a step
 //! before each statement and before each last read, and without the passes
 //! that leave a value out. A program with no debugger is linked as if there
