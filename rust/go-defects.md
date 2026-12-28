@@ -83,6 +83,26 @@ Add an entry whenever a port copies behavior that looks like a defect.
   the digits are padded to the bound before they are cut. The Rust crate pads
   nothing it cuts and answers `1.5`. A huge lower bound is a fault there.
 
+## Phrases (`nomi-phrase`)
+
+- `useGrouping=always` groups only where `auto` does: 1234 in Spanish and
+  Polish stays `1234`. It should be `1.234` in Spanish.
+- A Go panic ends the process when `:number` or `:percent` writes a text that
+  is not all digits, and it falls in a group or the locale has digits of its
+  own: `+Inf`, and `NaN` as a percentage, in every locale; `NaN` in Egyptian
+  Arabic; a literal past the largest Float, `{1e400 :number}`. Elsewhere a NaN
+  is `NaN` and a negative infinity `-Inf`. A Float should be written as
+  `Float.format` writes it, and the check should refuse the literal. The Rust
+  crate has the same letters and does not panic: `+,Inf`.
+- A noun's count written with a sign (`count=|+5|`) passes the check, and has
+  the same panic. The Rust crate writes `+5`. The check should refuse it, as it
+  refuses `{|+5| :integer}`.
+- The reason for refusing `\u` in a catalog cuts the text after four bytes. For
+  `"\u12é4"` that is in the middle of a character, and the text is not UTF-8.
+  The Rust crate gives U+FFFD for the part left.
+- A `\` before a character that is not ASCII is reported with the character's
+  first byte: `"\é"` gives `\Ã`.
+
 ## Test reports (`nomi-report`, `nomi-vm`)
 
 - `assert holds?(even?, 3)` prints a useless row, `even? = <func: even?>`.
