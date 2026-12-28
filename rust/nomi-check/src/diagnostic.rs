@@ -126,6 +126,22 @@ impl Diagnostic {
         self
     }
 
+    /// Whether it is a warning that a run says too, and not only a check.
+    pub fn is_of_a_run(&self) -> bool {
+        matches!(&self.problem, Problem::Aside(x) if x.of_a_run())
+    }
+
+    /// The error that a build has for this warning, when it refuses what a
+    /// run only warns of.
+    pub fn of_a_build(&self) -> Option<Diagnostic> {
+        let Problem::Aside(x) = &self.problem else {
+            return None;
+        };
+        let problem = Problem::Unembedded(Box::new(x.of_a_build()?));
+        let (start, end) = (self.pos, self.end);
+        Some(Diagnostic::new(self.file, Extent { start, end }, problem))
+    }
+
     /// What to do about it, a line each.
     pub fn hints(&self, program: &Program) -> Vec<String> {
         let mut out = self.problem.hints(program);
