@@ -28,6 +28,9 @@ pub struct Host {
     pub display: Option<Shared<Display>>,
     /// The arguments its boot is given.
     pub args: Vec<String>,
+    /// What its boot is given of the environment beside the process's own,
+    /// which it stands before.
+    pub env: Vec<(String, String)>,
     /// What takes the bytes it writes. Without one the run keeps it all and
     /// answers it at its end ([`Ran::output`](crate::Ran::output)).
     pub output: Option<Sink>,
@@ -47,6 +50,7 @@ impl Default for Host {
             files: FileSystem::disk(None),
             display: None,
             args: Vec::new(),
+            env: Vec::new(),
             output: None,
             standard: false,
             stops_on_signals: false,
@@ -68,6 +72,8 @@ pub(crate) struct World {
     output: Mutex<Sink>,
     /// The arguments its boot is given.
     pub(crate) args: Vec<String>,
+    /// What it is given of the environment beside the process's own.
+    pub(crate) env: Vec<(String, String)>,
     /// What the calls of the main line came to, until that takes it.
     answers: Mutex<Vec<Answered>>,
     /// The program's standard input, which no task reads in the middle of
@@ -200,6 +206,7 @@ impl World {
             output: Mutex::new(host.output.unwrap_or_else(|| Box::new(|_, _| {}))),
             answers: Mutex::default(),
             args: host.args,
+            env: host.env,
             input: Mutex::new(Buffer::standard_input(host.input)),
             files: host.files,
             display: host.display,
@@ -228,6 +235,7 @@ impl World {
             files: self.files.clone(),
             display: self.display.clone(),
             args: self.args.clone(),
+            env: self.env.clone(),
             output: Some(output),
             standard: self.standard,
             stops_on_signals: self.stops_on_signals,

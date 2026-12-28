@@ -351,7 +351,7 @@ pub use nomi_host::Standard;
 pub use output::{write_standard, Output, Sink};
 pub use program::Program;
 pub use record::Record;
-pub use run::{run, run_on, Outcome, Ran, Session};
+pub use run::{run, run_for_another, run_on, Outcome, Ran, Session};
 pub use schedule::{Clock, Pace};
 pub use suite::{run_tests, run_unit, Cases, TestFile, Tested, Unit};
 pub use world::Host;

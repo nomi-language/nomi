@@ -18,6 +18,7 @@ nomi-phrase = { path = "../nomi-phrase" }
 nomi-project = { path = "../nomi-project" }
 nomi-regex = { path = "../nomi-regex" }
 nomi-report = { path = "../nomi-report" }
+nomi-rt = { path = "../nomi-rt" }
 nomi-syntax = { path = "../nomi-syntax" }
 nomi-text = { path = "../nomi-text" }
 nomi-vm = { path = "../nomi-vm" }

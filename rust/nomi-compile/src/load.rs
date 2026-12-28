@@ -72,35 +72,92 @@ pub fn program(std: &Sources, entry: &Path) -> Result<Loaded, Unread> {
 /// Reads the program that starts in the file `entry`, a path from the root of
 /// its file system, and adds it to `std`.
 pub fn starting_in(std: &Sources, entry: &Path, reading: &Reading) -> Result<Loaded, Unread> {
-    let of_project = |x: nomi_project::Problem| Unread::Disk(x.to_string());
     let root = files::root_of(entry, reading.bound);
     let project = Project::load(&root, &reading.settings).map_err(of_project)?;
+    let module = entry.with_extension("");
+    let module = module.strip_prefix(&root).unwrap_or(&module);
+    let module = module.iter().map(|x| x.to_string_lossy().into_owned());
+    let find = |project: &Project, target: &Target| project.file(target);
+    let start = (module.collect(), entry.to_path_buf());
+    reached(std, project, start, reading.text, &find)
+}
+
+/// A program with files that are not on the disk.
+pub struct Held<'h> {
+    /// The directory that its imports are found from.
+    pub root: &'h Path,
+    /// The module it starts in, which is one of `files`.
+    pub entry: &'h str,
+    /// The text of each module, which stands before a file on the disk.
+    pub files: &'h BTreeMap<String, String>,
+    /// What stands in the place of the manifest at `root`.
+    pub manifest: Option<Manifest>,
+}
+
+/// Reads such a program, and adds it to `std`.
+pub fn held(std: &Sources, of: Held) -> Result<Loaded, Unread> {
+    let settings = Settings::of_command(locale_data);
+    let mut project = Project::load(of.root, &settings).map_err(of_project)?;
+    let own = &mut project.packages[0];
+    if let Some(manifest) = of.manifest {
+        own.names.insert(manifest.name.clone(), String::new());
+        own.manifest = Some(Arc::new(manifest));
+    }
+    let root = own.root.clone();
+    let at = |module: &str| root.join(format!("{module}.nomi"));
+    let texts = of.files.iter().map(|(module, text)| (at(module), text));
+    let texts: BTreeMap<PathBuf, &String> = texts.collect();
+    let text = |path: &Path| match texts.get(path) {
+        Some(text) => Ok(text.to_string()),
+        None => fs::read_to_string(path),
+    };
+    let find = |project: &Project, target: &Target| {
+        let held = Some(at(&target.path.join("/")));
+        let held = held.filter(|x| target.package == 0 && texts.contains_key(x));
+        held.or_else(|| project.file(target))
+    };
+    let module = of.entry.split('/').map(String::from).collect();
+    reached(std, project, (module, at(of.entry)), &text, &find)
+}
+
+fn of_project(why: nomi_project::Problem) -> Unread {
+    Unread::Disk(why.to_string())
+}
+
+/// The files of `project` that the one `start` names leads to, each found with
+/// `find` and read with `text`, beside `std`.
+fn reached(
+    std: &Sources,
+    project: Project,
+    start: (Vec<String>, PathBuf),
+    text: &dyn Fn(&Path) -> io::Result<String>,
+    find: &dyn Fn(&Project, &Target) -> Option<PathBuf>,
+) -> Result<Loaded, Unread> {
+    let root = project.own().root.clone();
     let mut sources = std.clone();
     let mut paths = BTreeMap::new();
     let mut read = vec![Vec::new(); project.packages.len()];
     let mut seen = HashSet::new();
-    let module = entry.with_extension("");
-    let module = module.strip_prefix(&root).unwrap_or(&module);
-    let module = module.iter().map(|x| x.to_string_lossy().into_owned());
+    let (path, entry) = start;
     let start = Target {
         package: 0,
-        path: module.collect(),
+        path,
         is_named: false,
     };
-    let mut work = vec![(start, entry.to_path_buf())];
+    let mut work = vec![(start, entry)];
     while let Some((target, path)) = work.pop() {
         let module = project.key(&target);
         if !seen.insert(module.clone()) {
             continue;
         }
-        let text = (reading.text)(&path).map_err(|e| disk(&path, e))?;
+        let text = text(&path).map_err(|e| disk(&path, e))?;
         let key = &project.packages[target.package].key;
         let added = sources.add(key, &module, &text);
         let file = added.map_err(|why| Unread::Refused(path.clone(), why))?;
         sources.entry.get_or_insert(file);
         paths.insert(file, path);
         read[target.package].push(file);
-        work.extend(imported(&sources, file, &project, target.package));
+        work.extend(imported(&sources, file, &project, target.package, find));
     }
     let manifest = project.own().manifest.clone();
     describe(&mut sources, project, &read);
@@ -125,6 +182,7 @@ fn imported(
     file: FileId,
     project: &Project,
     from: usize,
+    find: &dyn Fn(&Project, &Target) -> Option<PathBuf>,
 ) -> Vec<(Target, PathBuf)> {
     let mut out = Vec::new();
     for node in &sources[file].tree {
@@ -138,16 +196,16 @@ fn imported(
                 _ => "",
             });
             let names: Vec<&str> = names.collect();
-            let find = |path: &[&str]| {
+            let named = |path: &[&str]| {
                 let target = project.target(from, path)?;
-                let file = project.file(&target)?;
+                let file = find(project, &target)?;
                 Some((target, file))
             };
             let least = (import.file_segments as usize).max(1);
-            out.extend((least..=names.len()).rev().find_map(|n| find(&names[..n])));
+            out.extend((least..=names.len()).rev().find_map(|n| named(&names[..n])));
             for used in &import.path_uses {
                 let below = [&names[..], &used.split("::").collect::<Vec<_>>()].concat();
-                out.extend(find(&below));
+                out.extend(named(&below));
             }
             true
         });
