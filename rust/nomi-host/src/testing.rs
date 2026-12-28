@@ -50,6 +50,10 @@ impl Context for Caller {
         &self.phrases
     }
 
+    fn tasks(&self) -> (u64, u64) {
+        (0, 0)
+    }
+
     fn terminal(&self, _: i64) -> Option<bool> {
         None
     }

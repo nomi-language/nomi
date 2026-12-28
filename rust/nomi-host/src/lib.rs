@@ -225,6 +225,9 @@ pub trait Context {
     /// The program's own phrases and nouns.
     fn phrases(&self) -> &PhraseTables;
 
+    /// How many tasks of the program go on, and how many it ever started.
+    fn tasks(&self) -> (u64, u64);
+
     /// Whether standard input (0), output (1) or error (2) is a terminal, or
     /// `None` when the running call has something in its place, or the engine
     /// is given no file for it.

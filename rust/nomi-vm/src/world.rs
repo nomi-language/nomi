@@ -81,6 +81,7 @@ pub(crate) struct World {
     embedded: Mutex<Vec<EmbeddedFile>>,
     /// How many walks have started.
     walks: AtomicU64,
+    pub(crate) tasks: Tasks,
     /// The scope the program's tasks run on, until it is over.
     scope: Mutex<Shared<ConcurrentScope>>,
     scheduler: Mutex<Scheduler>,
@@ -92,6 +93,31 @@ pub(crate) struct World {
     /// that takes long. It takes the next run itself when it can, since most
     /// often the task that woke another waits soon after.
     calls: AtomicBool,
+}
+
+/// How many tasks the program started, and how many of them ended.
+#[derive(Default)]
+pub(crate) struct Tasks {
+    started: AtomicU64,
+    ended: AtomicU64,
+}
+
+impl Tasks {
+    pub(crate) fn start(&self) {
+        self.started.fetch_add(1, Ordering::Relaxed);
+    }
+
+    pub(crate) fn end(&self) {
+        self.ended.fetch_add(1, Ordering::Relaxed);
+    }
+
+    /// How many go on, and how many started.
+    pub(crate) fn counts(&self) -> (u64, u64) {
+        // A task that ends in between has started.
+        let ended = self.ended.load(Ordering::Relaxed);
+        let started = self.started.load(Ordering::Relaxed);
+        (started.saturating_sub(ended), started)
+    }
 }
 
 /// The answer of a call of the main line, and what the next takes up.
@@ -172,6 +198,7 @@ impl World {
             boot_cleanup: Mutex::default(),
             embedded: Mutex::default(),
             walks: AtomicU64::new(0),
+            tasks: Tasks::default(),
             scope: Mutex::new(Shared::new(ConcurrentScope::program())),
             scheduler: Mutex::new(Scheduler::new(pace, steps)),
             work: Condvar::new(),

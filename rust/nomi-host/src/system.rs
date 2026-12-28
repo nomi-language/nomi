@@ -357,6 +357,14 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
             let terminal = cx.terminal(argument(a, 0)?) == Some(true);
             Ok(Reply::Value(terminal.answer()))
         },
+        // What a value holds goes with the last that names it, so there are no
+        // cycles of a collector and no pauses.
+        "system/host.runtime" => |cx, _| {
+            let (live, started) = cx.tasks();
+            let counts = [live, started, 0, 0].map(|n| Int::from(n as i64));
+            let [live, started, cycles, pauses] = counts;
+            Ok(Reply::Value((live, started, cycles, pauses).answer()))
+        },
         "terminal/host.size" => |cx, a| {
             if cx.terminal(argument(a, 0)?) == Some(true) {
                 return Err(Halt::unsupported("the size of a terminal"));

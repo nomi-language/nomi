@@ -103,6 +103,10 @@ impl Context for Cx<'_> {
         self.program.phrases()
     }
 
+    fn tasks(&self) -> (u64, u64) {
+        self.world.tasks.counts()
+    }
+
     /// The engine keeps what a program writes, and its input may be anything
     /// that can be read.
     fn terminal(&self, stream: i64) -> Option<bool> {
