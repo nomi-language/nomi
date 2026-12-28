@@ -546,6 +546,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "nomi-check"
+version = "0.0.0"
+dependencies = [
+ "nomi-syntax",
+]
+
+[[package]]
 name = "nomi-crypto"
 version = "0.0.0"
 dependencies = [
@@ -573,13 +580,6 @@ dependencies = [
  "scrypt",
  "sha2 0.11.3",
  "x25519-dalek",
-]
-
-[[package]]
-name = "nomi-check"
-version = "0.0.0"
-dependencies = [
- "nomi-syntax",
 ]
 
 [[package]]
