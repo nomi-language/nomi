@@ -276,6 +276,22 @@ impl<'a> Checker<'_, 'a> {
             return true;
         };
         let own_rule = self.program().is_ruled(whole);
+        if !own_rule && !subtype && fits && !arg.piped && !of_parts(node) {
+            // What a test proves of a number does not count here
+            // (rust/go-defects.md).
+            let own = self.peek(node, None);
+            if let Some(have) = own.filter(|&x| !self.fits(param, x)) {
+                let what = Unproven::Computed {
+                    label,
+                    call,
+                    whole,
+                    have: Some(have),
+                    value,
+                };
+                self.unproven(node, what);
+                return true;
+            }
+        }
         if of_parts(node) && fits {
             if subtype {
                 self.part_computed(node, bad, whole);

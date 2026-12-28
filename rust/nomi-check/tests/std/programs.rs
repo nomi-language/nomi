@@ -449,7 +449,8 @@ pub fn held<'n>(path: &str, now: impl Iterator<Item = &'n str>) {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
     let now: Vec<&str> = now.collect();
     if std::env::var_os("NOMI_CHECK_WRITE").is_some() {
-        fs::write(&path, now.join("\n") + "\n").expect("the list is written");
+        let text: String = now.iter().map(|x| format!("{x}\n")).collect();
+        fs::write(&path, text).expect("the list is written");
     }
     let listed = fs::read_to_string(&path).unwrap_or_default();
     let (listed, now) = (lines(&listed), now.into_iter().collect::<BTreeSet<_>>());

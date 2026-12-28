@@ -1251,6 +1251,18 @@ impl<'a> Checker<'_, 'a> {
         self.declared.written_params(decl)
     }
 
+    /// The interface's function that `decl` answers, one that an impl has and
+    /// no text writes. A type's own `option_from` is as `OptionFrom`'s.
+    pub(super) fn answered_by(&self, decl: DeclId) -> Option<DeclId> {
+        let program = &*self.declared.program;
+        let holder = program.decls[decl].holder?;
+        program.made.get(&holder)?;
+        let own = || program.known.get(Item::OptionFrom);
+        let interface = program.impls[holder].interface.or_else(own)?;
+        let name = program.decls[decl].name;
+        program.members.get(&(interface, name)).copied()
+    }
+
     /// The type parameters a use of `decl` works out.
     pub(super) fn type_params_of(&mut self, decl: DeclId, owner: Option<Owner>) -> Vec<ParamId> {
         let of = self.program().decls[decl].clone();
