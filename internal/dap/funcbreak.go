@@ -17,16 +17,16 @@ import (
 func (sess *session) setFunctionBreakpoints(r *godap.SetFunctionBreakpointsRequest) {
 	reqs := r.Arguments.Breakpoints
 	out := make([]godap.Breakpoint, len(reqs))
-	var specs []vm.FunctionBreakpointSpec
+	var specs []breakpointSpec
 	var set []int
 	for i, b := range reqs {
 		name := strings.TrimSpace(b.Name)
-		spec := vm.FunctionBreakpointSpec{Name: name}
+		spec := breakpointSpec{Name: name}
 		if b.Condition != "" || b.HitCondition != "" {
-			var check *vm.Scope
+			var check names
 			if sess.d != nil {
-				if scope, found := sess.d.FunctionScope(name); found {
-					check = &scope
+				if at, found := sess.d.FunctionNames(name); found {
+					check = at
 				}
 			}
 			hit, err := sess.breakpointHit(check, godap.SourceBreakpoint{Condition: b.Condition, HitCondition: b.HitCondition})

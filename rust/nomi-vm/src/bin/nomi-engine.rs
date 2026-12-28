@@ -11,6 +11,10 @@
 //! or test report, as its manifest says, and writes the transcript to stdout.
 //! It has a worker for each core, or as many as `--workers` says.
 //!
+//! `nomi-engine debug <image> [args]` runs a program's image, or its tests,
+//! for a debugger, which talks to it over file descriptors 3 and 4
+//! (`nomi_vm`'s documentation, "The debugger's protocol").
+//!
 //! An engine that `nomi build` attached a program to runs that program as `run`
 //! does, and every argument is the program's.
 //!
@@ -25,11 +29,11 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use nomi_vm::{
-    attached_image, run_listed_tests, run_on, Clock, Host, Outcome, Pace, Program, Ran, Record,
-    Standard,
+    attached_image, debug_over, run_listed_tests, run_on, Clock, Host, Outcome, Pace, Program, Ran,
+    Record, Standard, Wires,
 };
 
-const USAGE: &str = "usage: nomi-engine run <image> [args]\n       nomi-engine test <directory>\n       nomi-engine [--workers <n>] <record directory>";
+const USAGE: &str = "usage: nomi-engine run <image> [args]\n       nomi-engine debug <image> [args]\n       nomi-engine test <directory>\n       nomi-engine [--workers <n>] <record directory>";
 
 fn main() -> ExitCode {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
@@ -41,23 +45,19 @@ fn main() -> ExitCode {
         },
         Err(error) => Err(error),
     };
-    let what = match ran {
-        Ok(Outcome::Exited(status)) => return ExitCode::from(status as u8),
-        Ok(Outcome::Unsupported(what)) => return refuse(&format!("unsupported: {what}"), 3),
-        Ok(Outcome::MachineError(what)) => format!("machine error: {what}"),
-        Ok(Outcome::OverBudget) => "over budget".to_owned(),
-        Err(error) => error,
-    };
-    refuse(&what, 2)
+    match ran.map(|outcome| outcome.end()) {
+        Ok((status, None)) => ExitCode::from(status as u8),
+        Ok((status, Some(what))) => refuse(&what, status as u8),
+        Err(error) => refuse(&error, 2),
+    }
 }
 
 /// Runs what the arguments ask for, or answers `None` when that is nothing.
 fn command(args: &[OsString]) -> Option<Result<Outcome, String>> {
     Some(match args {
-        [mode, image, args @ ..] if mode == "run" => {
-            let path = Path::new(image);
-            let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()));
-            bytes.map(|bytes| run(bytes, args))
+        [mode, image, args @ ..] if mode == "run" => read(image).map(|image| run(image, args)),
+        [mode, image, args @ ..] if mode == "debug" => {
+            read(image).and_then(|image| debug(&image, args))
         }
         [mode, dir] if mode == "test" => run_listed_tests(Path::new(dir)).map(tested),
         [dir] => record(Path::new(dir), Clock::Real.into()),
@@ -71,6 +71,11 @@ fn command(args: &[OsString]) -> Option<Result<Outcome, String>> {
         }
         _ => return None,
     })
+}
+
+fn read(image: &OsString) -> Result<Vec<u8>, String> {
+    let path = Path::new(image);
+    std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 /// The program `nomi build` attached to this executable. An executable that
@@ -97,14 +102,43 @@ fn run(image: Vec<u8>, args: &[OsString]) -> Outcome {
     };
     drop(image);
     let host = Host {
+        standard: true,
+        stops_on_signals: true,
+        ..host(args)
+    };
+    run_on(&Arc::new(program), u64::MAX, Clock::Real, host).outcome
+}
+
+fn host(args: &[OsString]) -> Host {
+    Host {
         input: Box::new(std::io::stdin()),
         args: args.iter().map(|a| a.to_string_lossy().into()).collect(),
         output: Some(Box::new(write)),
-        standard: true,
-        stops_on_signals: true,
         ..Host::default()
+    }
+}
+
+/// Runs a program under the debugger at the other ends of descriptors 3 and 4.
+#[cfg(unix)]
+fn debug(image: &[u8], args: &[OsString]) -> Result<Outcome, String> {
+    let open = |at: &str, write: bool| {
+        let file = File::options().read(!write).write(write).open(at);
+        file.map_err(|e| format!("no debugger on {at}: {e}"))
     };
-    run_on(&Arc::new(program), u64::MAX, Clock::Real, host).outcome
+    let wires = Wires {
+        requests: Box::new(open("/dev/fd/3", false)?),
+        events: Box::new(open("/dev/fd/4", true)?),
+    };
+    match Program::load(image) {
+        Ok(program) => debug_over(program, host(args), wires),
+        Err(halt) => Ok(halt.into()),
+    }
+}
+
+/// A process is given no other descriptors here than its standard streams.
+#[cfg(not(unix))]
+fn debug(_: &[u8], _: &[OsString]) -> Result<Outcome, String> {
+    Err("a program is debugged on Unix systems only".to_owned())
 }
 
 /// Writes what the tests' run printed. Without a report there is only what

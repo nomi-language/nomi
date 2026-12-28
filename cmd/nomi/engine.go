@@ -1,7 +1,7 @@
 package main
 
-// `nomi run`, `nomi test` and `nomi build` on the Rust engine, under
-// NOMI_ENGINE=rust (internal/rustengine). What the engine cannot do that the
+// `nomi run`, `nomi test`, `nomi build` and `nomi dap` on the Rust engine,
+// under NOMI_ENGINE=rust (internal/rustengine). What the engine cannot do that the
 // Go VM does is refused with a line that names it.
 
 import (
@@ -31,7 +31,7 @@ func chosenEngine(cmd string) *rustengine.Engine {
 
 // notOnTheEngine is the refusal of what, which the Rust engine does not do.
 func notOnTheEngine(cmd, what string) error {
-	return fmt.Errorf("nomi %s: the Rust engine does not support %s; unset %s to use it", cmd, what, rustengine.ChosenEnv)
+	return fmt.Errorf("nomi %s: %w", cmd, rustengine.Unsupported(what))
 }
 
 // flagName is a flag as it is written, without its value.

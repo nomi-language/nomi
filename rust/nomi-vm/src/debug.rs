@@ -55,6 +55,7 @@ mod targets;
 #[cfg(test)]
 mod tests;
 mod travel;
+mod wire;
 
 pub use frames::{FrameId, Position, StackFrame, Variable};
 pub use inspect::{Child, Inspected};
@@ -63,6 +64,7 @@ pub(crate) use pipes::Tap;
 pub use session::{Captured, DebugSession, DebugThread, Debugged, Debuggee, Resume};
 pub use targets::{StepTarget, TargetId};
 pub(crate) use travel::recorded;
+pub use wire::{debug_over, Wires};
 
 use frames::{variables, Defined, Point};
 use marks::{base, shown_name};
@@ -158,6 +160,7 @@ pub struct Hit {
 /// What a breakpoint decides from.
 #[derive(Clone, Copy, Debug)]
 pub struct Arrival<'a> {
+    pub pos: &'a Position,
     /// The names that can be read there.
     pub names: &'a [Variable],
     /// Which run of the program this is. Going back runs it again, and a
@@ -743,6 +746,7 @@ impl Debug {
         stack: &Stack,
     ) -> Option<Stop> {
         let mut names = None;
+        let pos = Position::of(&self.program, point.pos);
         let mut stop = Stop::new(Reason::Breakpoint, String::new());
         let mut stops = |decides: &Option<Decides>| {
             let Some(decides) = decides else {
@@ -756,6 +760,7 @@ impl Debug {
                 _ => Vec::new(),
             });
             let hit = decides(&Arrival {
+                pos: &pos,
                 names,
                 run: self.travel.run(),
                 replays: self.travel.replays(),

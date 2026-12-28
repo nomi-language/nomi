@@ -1,7 +1,7 @@
 package dap
 
 // Conditional breakpoints, hit counts and logpoints. Each is a decision the
-// stopping thread makes when it reaches the breakpoint (vm.BreakpointSpec's
+// stopping thread makes when it reaches the breakpoint (breakpointSpec's
 // Hit), in this order, as VS Code's own debuggers make it:
 //
 //  1. The condition, a Bool expression evaluated in the frame. False passes
@@ -34,7 +34,7 @@ import (
 // breakpointHit is the decision a breakpoint with a condition, a hit count
 // or a log message makes at each pass. Its expressions are checked against
 // check, the variables where it lands, when it is known.
-func (sess *session) breakpointHit(check *vm.Scope, b godap.SourceBreakpoint) (func(*vm.Scope) vm.Hit, error) {
+func (sess *session) breakpointHit(check names, b godap.SourceBreakpoint) (func(arrival) vm.Hit, error) {
 	cond := strings.TrimSpace(b.Condition)
 	count, err := parseHitCondition(b.HitCondition)
 	if err != nil {
@@ -46,22 +46,22 @@ func (sess *session) breakpointHit(check *vm.Scope, b godap.SourceBreakpoint) (f
 			return nil, err
 		}
 	}
-	if scope := check; scope != nil {
+	if check != nil {
 		if cond != "" {
-			e, err := sess.compile(scope.Pos.File(), scope.Vars, cond)
+			typ, err := check.check(cond)
 			if err != nil {
-				return nil, fmt.Errorf("the condition does not compile: %s", evalError(err))
+				return nil, doesNotCompile("the condition", err)
 			}
-			if e.Type != "Bool" {
-				return nil, fmt.Errorf("the condition is %s %s, not a Bool", article(e.Type), e.Type)
+			if typ != "" && typ != "Bool" {
+				return nil, notABool(typ)
 			}
 		}
 		for _, p := range parts {
 			if p.expr == "" {
 				continue
 			}
-			if _, err := sess.compile(scope.Pos.File(), scope.Vars, p.expr); err != nil {
-				return nil, fmt.Errorf("{%s} in the log message does not compile: %s", p.expr, evalError(err))
+			if _, err := check.check(p.expr); err != nil {
+				return nil, doesNotCompile("{"+p.expr+"} in the log message", err)
 			}
 		}
 	}
@@ -69,25 +69,28 @@ func (sess *session) breakpointHit(check *vm.Scope, b godap.SourceBreakpoint) (f
 	hits := 0
 	var pass uint64
 	line := b.Line
-	return func(scope *vm.Scope) vm.Hit {
+	return func(at arrival) vm.Hit {
 		if cond != "" {
-			v, _, err := sess.evalIn(scope, cond, false)
+			v, err := at.eval(cond, asShown, false)
+			if err == nil && v.Value.Type() != "Bool" {
+				err = notABool(v.Value.Type())
+			}
 			if err != nil {
 				text := fmt.Sprintf("The breakpoint's condition `%s` could not be evaluated: %s", cond, evalError(err))
-				if !scope.Replaying {
+				if !at.Replaying {
 					sess.s.output("console", text+"\n")
 				}
 				return vm.Hit{Stop: true, Text: text}
 			}
-			if holds, isBool := v.(bool); !isBool || !holds {
+			if v.Text != rt.FormatBool(true) {
 				return vm.Hit{}
 			}
 		}
 		mu.Lock()
-		if scope.Pass != pass {
+		if at.Pass != pass {
 			// A step back runs the program again from its start, where
 			// the passes are counted again (vm's debugtravel.go).
-			pass, hits = scope.Pass, 0
+			pass, hits = at.Pass, 0
 		}
 		hits++
 		n := hits
@@ -96,14 +99,28 @@ func (sess *session) breakpointHit(check *vm.Scope, b godap.SourceBreakpoint) (f
 			return vm.Hit{}
 		}
 		if parts != nil {
-			if !scope.Replaying {
+			if !at.Replaying {
 				// Recorded history logged this pass when it ran.
-				sess.logpoint(scope, parts, line)
+				sess.logpoint(at, parts, line)
 			}
 			return vm.Hit{}
 		}
 		return vm.Hit{Stop: true}
 	}, nil
+}
+
+// doesNotCompile is the error of a breakpoint's expression. What the Rust
+// engine cannot evaluate may compile, and its error says all.
+func doesNotCompile(what string, err error) error {
+	var beyond *beyondEngine
+	if errors.As(err, &beyond) {
+		return err
+	}
+	return fmt.Errorf("%s does not compile: %s", what, evalError(err))
+}
+
+func notABool(typ string) error {
+	return fmt.Errorf("the condition is %s %s, not a Bool", article(typ), typ)
 }
 
 // parseHitCondition is a hit count's test of the pass number, nil for no
@@ -188,29 +205,25 @@ func parseLogMessage(msg string) ([]logPart, error) {
 	return parts, nil
 }
 
-// logpoint writes a logpoint's message, its expressions evaluated in scope,
-// to the debug console.
-func (sess *session) logpoint(scope *vm.Scope, parts []logPart, line int) {
+// logpoint writes a logpoint's message, its expressions evaluated where the
+// program is, to the debug console.
+func (sess *session) logpoint(at arrival, parts []logPart, line int) {
 	var b strings.Builder
 	for _, p := range parts {
 		if p.expr == "" {
 			b.WriteString(p.text)
 			continue
 		}
-		v, _, err := sess.evalIn(scope, p.expr, false)
+		// A String is its text, as a log line shows it.
+		v, err := at.eval(p.expr, asCharacters, false)
 		if err != nil {
 			b.WriteString("<" + evalError(err) + ">")
 			continue
 		}
-		if s, isString := v.(string); isString {
-			// A String is its text, as a log line shows it.
-			b.WriteString(s)
-			continue
-		}
-		b.WriteString(rt.Inspect(v).Text())
+		b.WriteString(v.Text)
 	}
 	b.WriteByte('\n')
-	src, _ := source(scope.Pos.File())
+	src, _ := source(at.Pos.File())
 	sess.s.send(&godap.OutputEvent{Event: event("output"), Body: godap.OutputEventBody{
 		Category: "console", Output: b.String(), Source: src, Line: line}})
 }

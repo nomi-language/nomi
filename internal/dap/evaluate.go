@@ -2,7 +2,10 @@ package dap
 
 // Evaluation: watches, hovers, the debug console, and the conditions,
 // hit counts and log messages of breakpoints, all evaluated in a stopped
-// frame through vmhost.Program.CompileExpr and vm.Scope.Run.
+// frame or at a breakpoint (scope). On this process's VM an expression is
+// compiled and run through vmhost.Program.CompileExpr and vm.Scope.Run
+// (onvm.go). The Rust engine reads variables and their fields, and refuses any
+// other expression (onengine.go).
 //
 // The rules, the same for every client:
 //
@@ -26,13 +29,10 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"sync"
-	"time"
 
 	godap "github.com/google/go-dap"
 
 	"github.com/nomi-language/nomi/internal/vm"
-	"github.com/nomi-language/nomi/rt"
 	"github.com/nomi-language/nomi/vmhost"
 )
 
@@ -40,107 +40,16 @@ import (
 // calls whose cost grows with an argument's value.
 const allowEffectsMarker = "// allow effects"
 
-// evalSteps and evalTime bound one evaluation.
-const (
-	evalSteps = 1_000_000
-	evalTime  = 2 * time.Second
-)
-
-func evalLimits() vmhost.EvalLimits {
-	return vmhost.EvalLimits{Steps: evalSteps, Deadline: time.Now().Add(evalTime)}
-}
-
-// compileCache holds compiled expressions by file, scope and text, so a
-// condition evaluated at every pass of a loop compiles once.
-type compileCache struct {
-	mu    sync.Mutex
-	exprs map[string]*compiled
-}
-
-type compiled struct {
-	once sync.Once
-	expr *vmhost.DebugExpr
-	err  error
-}
-
-// compile is expr compiled for a frame of file whose variables are vars.
-func (sess *session) compile(file string, vars []vm.ScopeVar, expr string) (*vmhost.DebugExpr, error) {
-	params := make([]vmhost.DebugParam, len(vars))
-	var key strings.Builder
-	key.WriteString(file + "\x00" + expr)
-	for i, v := range vars {
-		params[i] = vmhost.DebugParam{Name: v.Name, Type: v.Type}
-		key.WriteString("\x00" + v.Name + ":" + v.Type)
-	}
-	c := &sess.cache
-	c.mu.Lock()
-	if c.exprs == nil {
-		c.exprs = map[string]*compiled{}
-	}
-	entry, ok := c.exprs[key.String()]
-	if !ok {
-		entry = &compiled{}
-		c.exprs[key.String()] = entry
-	}
-	c.mu.Unlock()
-	entry.once.Do(func() { entry.expr, entry.err = sess.p.CompileExpr(file, params, expr) })
-	return entry.expr, entry.err
-}
-
-// evalIn evaluates expr in scope, answering its value and type.
-func (sess *session) evalIn(scope *vm.Scope, expr string, allowEffects bool) (any, string, error) {
-	if v, typ, ok := readPath(scope, expr); ok {
-		return v, typ, nil
-	}
-	e, err := sess.compile(scope.Pos.File(), scope.Vars, expr)
-	if err != nil {
-		return nil, "", err
-	}
-	v, err := e.Run(scope, evalLimits(), allowEffects)
-	if err != nil {
-		return nil, "", err
-	}
-	return v, e.Type, nil
-}
-
-// readPath reads a variable, or a path of field and tuple ordinal names on
-// one, from scope. It follows the variable tree's children by name
-// (rt.Inspect), which names a struct's fields and a tuple's items as the
-// program reads them.
-func readPath(scope *vm.Scope, expr string) (any, string, bool) {
+// pathOf splits a name, or a path of names from one, at its dots. False for
+// any other expression.
+func pathOf(expr string) ([]string, bool) {
 	parts := strings.Split(strings.TrimSpace(expr), ".")
 	for _, p := range parts {
 		if !isName(p) {
-			return nil, "", false
+			return nil, false
 		}
 	}
-	v, ok := scope.Var(parts[0])
-	if !ok {
-		return nil, "", false
-	}
-	if len(parts) == 1 {
-		return v.Value, v.Type, true
-	}
-	node := rt.Inspect(v.Value)
-	for _, p := range parts[1:] {
-		if node.Type() == "Map" {
-			// A Map's children are its entries, named by key (`true`
-			// for a Bool key), which no field read reaches.
-			return nil, "", false
-		}
-		found := false
-		for _, c := range node.Children(0, node.NumChildren()) {
-			if c.Name == p {
-				node, found = c.Value, true
-				break
-			}
-		}
-		if !found {
-			return nil, "", false
-		}
-	}
-	// A field's type is not recorded: the caller names it by its value.
-	return node.Value(), "", true
+	return parts, true
 }
 
 func isName(s string) bool {
@@ -230,22 +139,26 @@ func (sess *session) evaluate(r *godap.EvaluateRequest) {
 		sess.s.fail(&r.Request, "%v", err)
 		return
 	}
-	v, typ, err := sess.evalIn(scope, expr, allow)
+	as := asShown
+	if a.Context == "clipboard" {
+		as = asRow
+	}
+	v, err := scope.eval(expr, as, allow)
 	if err != nil {
 		sess.s.fail(&r.Request, "%s", evalError(err))
 		return
 	}
-	in := rt.Inspect(v)
+	typ := v.Type
 	if typ == "" {
-		typ = in.Type()
+		typ = v.Value.Type()
 	}
 	sess.mu.Lock()
-	out := sess.variable("", typ, in)
+	out := sess.variable("", typ, v.Value)
 	sess.mu.Unlock()
 	body := godap.EvaluateResponseBody{Result: out.Value, Type: typ, VariablesReference: out.VariablesReference,
 		NamedVariables: out.NamedVariables, IndexedVariables: out.IndexedVariables}
 	if a.Context == "clipboard" {
-		body.Result = rt.RowText(v)
+		body.Result = v.Text
 	}
 	sess.s.send(&godap.EvaluateResponse{Response: response(&r.Request), Body: body})
 }

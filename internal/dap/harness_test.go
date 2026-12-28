@@ -15,6 +15,8 @@ import (
 	"time"
 
 	godap "github.com/google/go-dap"
+
+	"github.com/nomi-language/nomi/internal/rustengine"
 )
 
 // A scripted session: the test plays the client, sending requests to a
@@ -75,6 +77,11 @@ func newHarness(t *testing.T) *harness {
 	serverR, clientW := io.Pipe()
 	srv := NewServer(serverR, serverW)
 	srv.Executable = "nomi"
+	engine, err := rustengine.Chosen()
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv.Engine = engine
 	h := &harness{t: t, srv: srv, w: clientW, incoming: make(chan map[string]any, 256), served: make(chan error, 1)}
 	go func() {
 		err := srv.Serve()
@@ -298,14 +305,41 @@ func (h *harness) check(name string) {
 		}
 		return
 	}
-	want, err := os.ReadFile(golden)
+	file, err := os.ReadFile(golden)
 	if err != nil {
 		h.t.Fatalf("%v (NOMI_REGENERATE_EXPECTATIONS=1 writes it); transcript:\n%s", err, got)
 	}
-	if got != string(want) {
-		h.t.Fatalf("the transcript differs from %s (NOMI_REGENERATE_EXPECTATIONS=1 rewrites it):\n%s",
-			golden, lineDiff(string(want), got))
+	want := string(file)
+	if h.srv.Engine != nil {
+		want, got = joinOutput(want), joinOutput(got)
 	}
+	if got != want {
+		h.t.Fatalf("the transcript differs from %s (NOMI_REGENERATE_EXPECTATIONS=1 rewrites it):\n%s",
+			golden, lineDiff(want, got))
+	}
+}
+
+// outputEvent is a transcript's line of what the program wrote to one stream.
+var outputEvent = regexp.MustCompile(`^(<- event output \{"category":"(?:stdout|stderr)","output":".*)"\}$`)
+
+// joinOutput joins the program's writes that follow each other on one stream.
+// The engines do not divide a test report into the same writes.
+func joinOutput(transcript string) string {
+	var out []string
+	for _, line := range strings.Split(transcript, "\n") {
+		this := outputEvent.FindStringSubmatch(line)
+		if this != nil && len(out) > 0 {
+			if last := outputEvent.FindStringSubmatch(out[len(out)-1]); last != nil {
+				stream := len(`<- event output {"category":"stdout","output":"`)
+				if last[1][:stream] == this[1][:stream] {
+					out[len(out)-1] = last[1] + this[1][stream:] + `"}`
+					continue
+				}
+			}
+		}
+		out = append(out, line)
+	}
+	return strings.Join(out, "\n")
 }
 
 // lineDiff shows the first line where two transcripts differ, with the

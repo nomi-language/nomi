@@ -26,6 +26,8 @@ pub(crate) struct Captures(Vec<Shared<Mutex<Capture>>>);
 
 pub(crate) struct Capture {
     open: bool,
+    /// The program's output has what is written here as well.
+    shown: bool,
     input: Input,
     out: Vec<u8>,
     errors: Vec<u8>,
@@ -176,6 +178,7 @@ impl Captures {
     fn open(&mut self, input: Input) -> Shared<Mutex<Capture>> {
         let capture = Shared::new(Mutex::new(Capture {
             open: true,
+            shown: false,
             input,
             out: Vec::new(),
             errors: Vec::new(),
@@ -186,9 +189,12 @@ impl Captures {
         capture
     }
 
-    /// Collects what a test case prints, until it is closed.
-    pub(crate) fn open_case(&mut self) -> Shared<Mutex<Capture>> {
-        self.open(Input::Case(Rows::default()))
+    /// Collects what a test case prints, until it is closed. The program's
+    /// output has it too, as it is printed, when it is `shown`.
+    pub(crate) fn open_case(&mut self, shown: bool) -> Shared<Mutex<Capture>> {
+        let capture = self.open(Input::Case(Rows::default()));
+        locked(&capture).shown = shown;
+        capture
     }
 
     pub(crate) fn close(&mut self, capture: &Mutex<Capture>) -> Captured {
@@ -267,10 +273,17 @@ impl Captures {
 }
 
 impl Cx<'_> {
+    fn capture(&self, capture: &mut Capture, octets: &[u8]) {
+        capture.write(octets);
+        if capture.shown {
+            self.world.write(Standard::Output, octets);
+        }
+    }
+
     /// Writes to standard output.
     pub(crate) fn print(&mut self, octets: &[u8]) {
         match self.own.captures.innermost(|_| true) {
-            Some(mut capture) => capture.write(octets),
+            Some(mut capture) => self.capture(&mut capture, octets),
             None => self.world.write(Standard::Output, octets),
         }
     }
@@ -278,7 +291,9 @@ impl Cx<'_> {
     /// Writes to standard error. A test case shows it with its output.
     pub(crate) fn eprint(&mut self, octets: &[u8]) {
         match self.own.captures.innermost(|_| true) {
-            Some(mut capture) if matches!(capture.input, Input::Case(_)) => capture.write(octets),
+            Some(mut capture) if matches!(capture.input, Input::Case(_)) => {
+                self.capture(&mut capture, octets);
+            }
             Some(mut capture) => capture.errors.extend_from_slice(octets),
             None => self.world.write(Standard::Error, octets),
         }
@@ -288,7 +303,7 @@ impl Cx<'_> {
     pub(crate) fn note(&mut self, text: &str) {
         let captures = &self.own.captures;
         match captures.innermost(|input| matches!(input, Input::Case(_))) {
-            Some(mut case) => case.write(text.as_bytes()),
+            Some(mut case) => self.capture(&mut case, text.as_bytes()),
             None => self.world.write(Standard::Output, text.as_bytes()),
         }
     }
