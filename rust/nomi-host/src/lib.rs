@@ -1,31 +1,39 @@
-//! The pure host functions of std: those a Nomi signature names and the
-//! engine answers, without the engine. They are of `strings`, the numbers,
-//! `bytes`, `base64`, `hex`, `hash`, `checksum`, `calendar`, `json` and the
-//! other modules `hostPrefixes` names
-//! (internal/stdlibadapters/hostexport_test.go).
+//! The host functions of std: those a Nomi signature names and an engine
+//! answers, without the engine.
 //!
 //! [`find`] is the one lookup, by a function's printed name. A [`HostFn`] is
-//! given its arguments and answers a value or a fault. It reaches no machine,
-//! runs no Nomi code and does no input or output. What each answers is what
-//! the Go function its name is bound to answers
-//! (internal/stdlibbindings/bindings.go), which `tests/cases.rs` checks
-//! against answers the Go functions wrote. A function `find` does not have is
-//! one the engine does not run yet: those that read locale data, those on a
-//! value only a host holds, those with an effect, and those `hostLeftOut`
-//! names there.
+//! given its arguments, and its kind says what else: nothing, the program's
+//! locale data, or the [`Context`], which is what an engine lets a host
+//! function reach of the run that calls it. That is the clock, the standard
+//! streams and the locale data. None runs Nomi code. A read of a stream whose
+//! bytes the program makes answers [`Reply::Pull`] instead, and goes on when
+//! the engine has the next chunk.
 //!
-//! Many of them are in `nomi-num`, `nomi-text` and `nomi-zones`. The rest are
-//! here, in a file for each module or kind of text: `http` has `cookie` and
-//! `sniff`, which says what kind of file octets are, beside it, `calendar`
-//! has its `pattern`s, and `gotime` reads a moment for `http` and `toml` as
-//! Go's `time.Parse` does. The digests of `digest` are RustCrypto's. The
-//! Unicode algorithms are `casing`, `segment`, `width` and `normalize`, and
-//! `tables` and `text_tables` are generated. `value` reads arguments and
-//! makes answers.
+//! What each answers is what the Go function its name is bound to answers
+//! (internal/stdlibbindings/bindings.go). `tests/cases.rs` checks that
+//! against answers the Go functions wrote (`hostPrefixes` in
+//! internal/stdlibadapters/hostexport_test.go names the modules), and the
+//! recorded programs of `nomi-vm` hold those with an effect. A function
+//! `find` does not have is one the engine does not run yet.
+//!
+//! Many of them are in `nomi-num`, `nomi-text`, `nomi-zones`, `nomi-locale`
+//! and `nomi-regex`. The rest are here, in a file for each module or kind of
+//! text: `http` has `cookie` and `sniff`, which says what kind of file octets
+//! are, beside it, `calendar` has its `pattern`s, and `gotime` reads a moment
+//! for `http` and `toml` as Go's `time.Parse` does. The digests of `digest`
+//! are RustCrypto's. The Unicode algorithms are `casing`, `segment` and
+//! `width`, and `tables` and `text_tables` are generated. `value` reads
+//! arguments and makes answers.
+//!
+//! A `Regex`, a `Dynamic`, a `Hasher`, a `bytes.Builder`, a `Reader` and a
+//! `Writer` are handles over a type of this crate
+//! ([`nomi_rt::Opaque`]). The first two are values: they compare and hash by
+//! their key.
 //!
 //! Hashes are keyed by [`nomi_rt::hash_key`], the one key of the process, so
 //! `String.hash` answers what a Map hashes that String to.
 
+mod builder;
 mod bytes;
 mod calendar;
 mod casing;
@@ -33,18 +41,21 @@ mod cookie;
 mod csv;
 mod digest;
 mod duration;
+mod dynamic;
 mod encoding;
 mod gotime;
 mod hash;
 mod html;
 mod http;
 mod json;
-mod normalize;
+mod locale;
 mod path;
 mod pattern;
 mod random;
+mod regex;
 mod segment;
 mod sniff;
+mod streams;
 #[rustfmt::skip]
 mod tables;
 mod text;
@@ -57,20 +68,92 @@ mod width;
 mod xml;
 
 use nomi_num::{float, math, trig, Decimal, Fault, Int};
-use nomi_rt::{Bytes, Halt, Value};
-use nomi_text::{codepoint, grapheme, literal};
+use nomi_rt::{Bytes, Halt, Opaque, Shared, Value};
+use nomi_text::ranges::{class, find_range};
+use nomi_text::{codepoint, grapheme, literal, normalize};
 use nomi_zones::civil::{Date, Naive, Offset, Time};
 use nomi_zones::DateTime;
 
+pub use nomi_locale::Data as Locales;
+pub use streams::{Buffer, Got, Pull, Reader, Standard};
+
+use builder::Builder;
 use calendar::{zoned_move, zoned_part};
+use digest::Hasher;
+use dynamic::Dynamic;
+use regex::Pattern;
+use streams::Writer;
 use value::{Arg, Outcome};
 
-/// A host function: its arguments in, its result or a fault out.
-pub type HostFn = fn(&[Value]) -> Result<Value, Halt>;
+/// A host function, by what it is given.
+#[derive(Clone, Copy)]
+pub enum HostFn {
+    /// Its arguments alone.
+    Pure(fn(&[Value]) -> Result<Value, Halt>),
+    /// The program's locale data too.
+    Localized(fn(&Locales, &[Value]) -> Result<Value, Halt>),
+    /// Everything the program that calls it reaches.
+    Acting(Acting),
+}
+
+pub(crate) type Acting = fn(&mut dyn Context, &[Value]) -> Result<Reply, Halt>;
+
+/// What a host function comes to.
+pub enum Reply {
+    Value(Value),
+    /// It goes on when the program has made the next chunk of a stream.
+    Pull(Pull),
+}
+
+/// What a host function reaches of the program that calls it.
+pub trait Context {
+    /// The locale data the program carries.
+    fn locales(&self) -> Result<&Locales, Halt>;
+
+    /// The time, in nanoseconds since the start of 1970 in UTC.
+    fn now(&self) -> i64;
+
+    fn write(&mut self, to: Standard, text: &str);
+
+    /// The next line of standard input, without what ends it.
+    fn read_line(&mut self) -> Result<Got, Halt>;
+
+    /// Up to `max` bytes of standard input.
+    fn read_chunk(&mut self, max: usize) -> Result<Got, Halt>;
+}
+
+impl HostFn {
+    pub fn call(self, cx: &mut dyn Context, args: &[Value]) -> Result<Reply, Halt> {
+        match self {
+            HostFn::Pure(f) => f(args).map(Reply::Value),
+            HostFn::Localized(f) => f(cx.locales()?, args).map(Reply::Value),
+            HostFn::Acting(f) => f(cx, args),
+        }
+    }
+}
 
 /// The host function a call names, as std's image prints it.
 pub fn find(name: &str) -> Option<HostFn> {
-    let host: HostFn = match name {
+    let pure = pure(name).or_else(|| locale::pure(name));
+    let localized = || locale::localized(name).map(HostFn::Localized);
+    let acting = || acting(name).map(HostFn::Acting);
+    pure.map(HostFn::Pure).or_else(localized).or_else(acting)
+}
+
+fn acting(name: &str) -> Option<Acting> {
+    if name == "instant.Instant.now" {
+        return Some(|cx, _| {
+            let now = value::distinct("instant.Instant", Value::Int(cx.now().into()));
+            Ok(Reply::Value(now))
+        });
+    }
+    streams::acting(name).or_else(|| random::acting(name))
+}
+
+type Pure = fn(&[Value]) -> Result<Value, Halt>;
+
+fn pure(name: &str) -> Option<Pure> {
+    let host: Pure = match name {
         "strings.String.contained_in?" => |a| two(a, |needle: &str, s: &str| s.contains(needle)),
         "strings.String.prefix_of?" => |a| two(a, |prefix: &str, s: &str| s.starts_with(prefix)),
         "strings.String.suffix_of?" => |a| two(a, |suffix: &str, s: &str| s.ends_with(suffix)),
@@ -400,6 +483,18 @@ pub fn find(name: &str) -> Option<HostFn> {
         "json.Json.decode" => |a| one(a, json::decode),
         "json.Json.encode" => |a| one(a, json::encode),
 
+        "io.standard_input" => |a| none(a, Reader::standard()),
+        "io.standard_output" => |a| none(a, Writer::standard(Standard::Output)),
+        "io.standard_error" => |a| none(a, Writer::standard(Standard::Error)),
+        "io.memory_writer" => |a| none(a, Writer::memory()),
+        "io.collected" => |a| one(a, |w: Shared<Writer>| w.collected()),
+        "io.Reader.from_bytes" => |a| one(a, |octets: &[u8]| Reader::held("<bytes>", octets)),
+        "io.Reader.from_text" => |a| one(a, |text: &str| Reader::held("<text>", text.as_bytes())),
+        "io.Reader.from_fn" => |a| one(a, |next: &Value| Reader::pulled("<fn>", next.clone())),
+        "io.Writer.flush" => |a| one(a, |w: Shared<Writer>| w.flush()),
+        "io.Writer.close" => |a| one(a, |w: Shared<Writer>| w.close()),
+        "io.Writer.discard" => |a| one(a, |w: Shared<Writer>| w.discard()),
+
         "random.between_state" => |a| three(a, random::between),
         "random.unit_float_state" => |a| one(a, random::unit_float),
 
@@ -516,6 +611,113 @@ pub fn find(name: &str) -> Option<HostFn> {
         "hash.equal_in_constant_time?" => |a| two(a, digest::equal_in_constant_time),
         "checksum.crc32_update" => |a| two(a, digest::crc32),
         "checksum.adler32_update" => |a| two(a, digest::adler32),
+        "checksum.crc32c_update" => |a| two(a, digest::crc32c),
+        "checksum.crc64_iso_update" => |a| two(a, digest::crc64::<{ digest::ISO }>),
+        "checksum.crc64_ecma_update" => |a| two(a, digest::crc64::<{ digest::ECMA }>),
+        "checksum.fnv1a_32_update" => |a| two(a, digest::fnv1a_32),
+        "checksum.fnv1a_64_update" => |a| two(a, digest::fnv1a_64),
+        "hash.shake128" => |a| {
+            two(a, |data: &[u8], n: &Int| {
+                digest::shake::<sha3::Shake128>("hash.shake128", data, n)
+            })
+        },
+        "hash.shake256" => |a| {
+            two(a, |data: &[u8], n: &Int| {
+                digest::shake::<sha3::Shake256>("hash.shake256", data, n)
+            })
+        },
+        "hash.hasher_new" => |a| one(a, digest::hasher),
+        "hash.hasher_new_hmac" => |a| two(a, digest::hmac_hasher),
+        "hash.Hasher.update" => |a| two(a, |h: Shared<Hasher>, chunk: &[u8]| h.update(chunk)),
+        "hash.Hasher.finish" => |a| one(a, |h: Shared<Hasher>| h.finish()),
+
+        "bytes.builder_new" => |a| one(a, builder::new),
+        "bytes.Builder.length" => |a| one(a, |b: Shared<Builder>| b.len()),
+        "bytes.Builder.to_bytes" => |a| one(a, |b: Shared<Builder>| b.to_bytes()),
+        "bytes.Builder.push" => |a| two(a, |b: Shared<Builder>, x: u8| b.push(&[x])),
+        "bytes.Builder.push_bytes" => |a| two(a, |b: Shared<Builder>, data: &[u8]| b.push(data)),
+        "bytes.Builder.push_string" => {
+            |a| two(a, |b: Shared<Builder>, text: &str| b.push(text.as_bytes()))
+        }
+        "bytes.Builder.push_int8" => {
+            |a| two(a, |b: Shared<Builder>, n: &Int| b.push_big(n.low64(), 1))
+        }
+        "bytes.Builder.push_int16_be" => {
+            |a| two(a, |b: Shared<Builder>, n: &Int| b.push_big(n.low64(), 2))
+        }
+        "bytes.Builder.push_int16_le" => {
+            |a| two(a, |b: Shared<Builder>, n: &Int| b.push_little(n.low64(), 2))
+        }
+        "bytes.Builder.push_int32_be" => {
+            |a| two(a, |b: Shared<Builder>, n: &Int| b.push_big(n.low64(), 4))
+        }
+        "bytes.Builder.push_int32_le" => {
+            |a| two(a, |b: Shared<Builder>, n: &Int| b.push_little(n.low64(), 4))
+        }
+        "bytes.Builder.push_int64_be" => {
+            |a| two(a, |b: Shared<Builder>, n: &Int| b.push_big(n.low64(), 8))
+        }
+        "bytes.Builder.push_int64_le" => {
+            |a| two(a, |b: Shared<Builder>, n: &Int| b.push_little(n.low64(), 8))
+        }
+        "bytes.Builder.push_float32_be" => |a| {
+            two(a, |b: Shared<Builder>, x: f64| {
+                b.push_big(float::to_bits_32(x) as u64, 4)
+            })
+        },
+        "bytes.Builder.push_float32_le" => |a| {
+            two(a, |b: Shared<Builder>, x: f64| {
+                b.push_little(float::to_bits_32(x) as u64, 4)
+            })
+        },
+        "bytes.Builder.push_float64_be" => {
+            |a| two(a, |b: Shared<Builder>, x: f64| b.push_big(x.to_bits(), 8))
+        }
+        "bytes.Builder.push_float64_le" => |a| {
+            two(a, |b: Shared<Builder>, x: f64| {
+                b.push_little(x.to_bits(), 8)
+            })
+        },
+        "bytes.Builder.push_uvarint" => |a| two(a, |b: Shared<Builder>, n: &Int| b.push_uvarint(n)),
+        "bytes.Builder.push_varint" => |a| two(a, |b: Shared<Builder>, n: &Int| b.push_varint(n)),
+
+        "Regex.compile" => |a| one(a, regex::compile),
+        "Regex.pattern" => |a| one(a, |re: Shared<Pattern>| re.0.pattern().to_owned()),
+        "Regex.contained_in?" => |a| two(a, |re: Shared<Pattern>, s: &str| re.0.contained_in(s)),
+        "Regex.prefix_of?" => |a| two(a, |re: Shared<Pattern>, s: &str| re.0.prefix_of(s)),
+        "Regex.suffix_of?" => |a| {
+            two(a, |re: Shared<Pattern>, s: &str| {
+                re.0.suffix_of(s).map_err(fault)
+            })
+        },
+        "Regex.find_in" => |a| two(a, |re: Shared<Pattern>, s| re.0.find_in(s)),
+        "Regex.find_all_in" => |a| two(a, |re: Shared<Pattern>, s| re.0.find_all_in(s)),
+        "Regex.split_in" => |a| two(a, |re: Shared<Pattern>, s| re.0.split_in(s)),
+        "Regex.replace_in" => |a| {
+            three(a, |re: Shared<Pattern>, s: &str, new: &str| {
+                re.0.replace_in(s, new)
+            })
+        },
+        "strings.capture_groups" => |a| two(a, |s, re: Shared<Pattern>| re.0.capture_groups(s)),
+        "strings.capture_groups_all" => {
+            |a| two(a, |s, re: Shared<Pattern>| re.0.capture_groups_all(s))
+        }
+        "strings.capture_shape" => |a| three(a, regex::shaped),
+
+        "json.Json.to_dynamic" => |a| one(a, dynamic::of),
+        "dynamic.Dynamic.field" => |a| two(a, |d: Shared<Dynamic>, name: &str| d.field(name)),
+        "dynamic.Dynamic.index" => |a| two(a, |d: Shared<Dynamic>, at: &Int| d.index(at)),
+        "dynamic.Dynamic.path" => |a| two(a, |d: Shared<Dynamic>, dotted: &str| d.path(dotted)),
+        "dynamic.Dynamic.as_string" => |a| one(a, |d: Shared<Dynamic>| d.as_string()),
+        "dynamic.Dynamic.as_int" => |a| one(a, |d: Shared<Dynamic>| d.as_int()),
+        "dynamic.Dynamic.as_float" => |a| one(a, |d: Shared<Dynamic>| d.as_float()),
+        "dynamic.Dynamic.as_bool" => |a| one(a, |d: Shared<Dynamic>| d.as_bool()),
+        "dynamic.Dynamic.as_list" => |a| one(a, |d: Shared<Dynamic>| d.as_list()),
+        "dynamic.Dynamic.as_dict" => |a| one(a, |d: Shared<Dynamic>| d.as_dict()),
+        "dynamic.Dynamic.null?" => |a| one(a, |d: Shared<Dynamic>| d.is_null()),
+        "dynamic.Dynamic.has?" => |a| two(a, |d: Shared<Dynamic>, name: &str| d.has(name)),
+        "dynamic.Dynamic.hash" => |a| one(a, dynamic::hash),
+        "dynamic.Dynamic.inspect" => |a| one(a, |d: Shared<Dynamic>| d.text().to_owned()),
         _ => return None,
     };
     Some(host)
@@ -556,6 +758,7 @@ call! {
     four(a: A, b: B, c: C, d: D);
     five(a: A, b: B, c: C, d: D, e: E);
     six(a: A, b: B, c: C, d: D, e: E, f_: F);
+    seven(a: A, b: B, c: C, d: D, e: E, f_: F, g: G);
 }
 
 /// A function of `N` arguments of one type.
@@ -572,9 +775,21 @@ where
     f(read.ok_or_else(|| refused(args))?).outcome()
 }
 
+/// The argument at `at`, for a function whose arguments are not all one
+/// closure's.
+fn argument<'a, A: Arg<'a>>(args: &'a [Value], at: usize) -> Result<A, Halt> {
+    let read = args.get(at).and_then(A::read);
+    read.ok_or_else(|| refused(args))
+}
+
 /// The checker lets no program call a host function with other arguments.
 fn refused(args: &[Value]) -> Halt {
     Halt::malformed(format!("a host function called with {args:?}"))
+}
+
+/// A fault of the program's with this text.
+fn fault(text: impl Into<String>) -> Halt {
+    Halt::Fault(nomi_rt::Fault::new(text))
 }
 
 fn int_from_digits(digits: Vec<&Int>, base: &Int) -> Result<Option<Int>, Fault> {
@@ -585,19 +800,4 @@ fn int_from_digits(digits: Vec<&Int>, base: &Int) -> Result<Option<Int>, Fault> 
 /// `testing.last_or`: the last item, or `fallback` when there is none.
 fn last_or(items: Vec<&Value>, fallback: &Value) -> Value {
     items.last().map_or(fallback, |last| last).clone()
-}
-
-/// The row of a table of ranges that holds `c`: its first code point and what
-/// the table says of it. A table is sorted, and a range holds its last code
-/// point.
-fn find_range<T: Copy>(table: &[(u32, u32, T)], c: char) -> Option<(u32, T)> {
-    let c = u32::from(c);
-    let at = table.partition_point(|&(_, last, _)| last < c);
-    let &(first, _, found) = table.get(at)?;
-    (first <= c).then_some((first, found))
-}
-
-/// What a table of ranges says of `c`.
-fn class<T: Copy>(table: &[(u32, u32, T)], c: char) -> Option<T> {
-    find_range(table, c).map(|(_, found)| found)
 }

@@ -1,4 +1,4 @@
-//! `String.normalize`: the four normalization forms of UAX #15, as
+//! The four normalization forms of UAX #15 (`String.normalize`), as
 //! golang.org/x/text/unicode/norm makes them (composition.go,
 //! normalize.go).
 //!
@@ -7,10 +7,10 @@
 
 use std::cmp::Ordering;
 
-use crate::tables;
+use crate::{ranges, tables};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Form {
+pub enum Form {
     Nfc,
     Nfd,
     Nfkc,
@@ -36,7 +36,8 @@ const V_COUNT: u32 = 21;
 const T_COUNT: u32 = 28;
 const SYLLABLES: u32 = 19 * V_COUNT * T_COUNT;
 
-pub(crate) fn normalize(s: &str, form: Form) -> String {
+/// `s` in a form.
+pub fn normalize(s: &str, form: Form) -> String {
     if s.is_ascii() {
         return s.to_owned();
     }
@@ -86,9 +87,16 @@ pub(crate) fn normalize(s: &str, form: Form) -> String {
     segment.out
 }
 
+/// The combining class of a code point that has no decomposition, 0 for a
+/// starter. It is x/text's number of the class, which orders as the classes
+/// do.
+pub fn class(c: char) -> u8 {
+    info(c).0
+}
+
 /// Where a code point's combining class puts it: `None` for a starter, and
 /// otherwise how it orders beside the class of the marks above a letter.
-pub(crate) fn beside_above(c: char) -> Option<Ordering> {
+pub fn beside_above(c: char) -> Option<Ordering> {
     let class = match decomposition(c, false) {
         // Tibetan's vowel signs of two marks are starters.
         Some(_) if matches!(c, '\u{f73}' | '\u{f75}' | '\u{f81}') => 0,
@@ -99,7 +107,7 @@ pub(crate) fn beside_above(c: char) -> Option<Ordering> {
 }
 
 fn info(c: char) -> Info {
-    crate::class(tables::INFO, c).unwrap_or_default()
+    ranges::class(tables::INFO, c).unwrap_or_default()
 }
 
 /// The non-starters `c`'s decomposition starts and ends with, and the

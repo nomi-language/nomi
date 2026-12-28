@@ -11,9 +11,10 @@ use crate::once::Read;
 use crate::program::Program;
 use crate::schedule::place;
 use crate::scope::{Callee, Runs, Scope, Within};
-use crate::task::{Due, Ended, Own, Request, Run, Task, TaskScope, Token, Wait, Who};
+use crate::served::ConcurrentScope;
+use crate::task::{Due, Own, Request, Run, Starts, Wait, Who};
 use crate::world::World;
-use crate::{arith, compare, control, function, iter, parts, render, subtests};
+use crate::{arith, compare, concurrency, control, function, iter, parts, render, subtests};
 
 /// How many Nomi calls may be in progress (`MaxCallDepth` in rt/trap.go).
 pub(crate) const MAX_DEPTH: u32 = 100_000;
@@ -172,7 +173,7 @@ impl<'a> Machine<'a> {
 
     /// Stops the task here if it was canceled (`SafePoint` in rt/frame.go).
     fn safe_point(&mut self) -> Result<(), Halt> {
-        match self.cx.task.token.is_canceled() && !self.shielded() {
+        match self.cx.own.token.is_canceled() && !self.shielded() {
             true => Err(Halt::Canceled),
             false => Ok(()),
         }
@@ -182,15 +183,15 @@ impl<'a> Machine<'a> {
         let answer = match request {
             Request::Open => {
                 let shielded = self.shielded();
-                let under = (!shielded).then_some(&self.cx.task.token);
-                Value::Handle(Handle::new(Shared::new(TaskScope::block(under))))
+                let under = (!shielded).then_some(&self.cx.own.token);
+                Value::Handle(Handle::new(Shared::new(ConcurrentScope::block(under))))
             }
-            Request::Spawn {
+            Request::Start {
                 scope,
                 body,
                 at,
-                discarded,
-            } => Value::Handle(Handle::new(self.spawn(scope, &body, at, discarded)?)),
+                kind,
+            } => self.start(&scope, body, at, kind)?,
             Request::Failing => {
                 let leaving = self.stack.activation().is_some_and(|at| at.leaving);
                 let end = self.stack.context().map(|c| &c.end);
@@ -203,7 +204,7 @@ impl<'a> Machine<'a> {
             }
             Request::Wait(mut wait, with_task) => {
                 if with_task && !self.shielded() {
-                    wait.stop = Some(self.cx.task.token.clone());
+                    wait.stop = Some(self.cx.own.token.clone());
                 }
                 if wait.stop.as_ref().is_some_and(|token| token.is_canceled()) {
                     return Err(Halt::Canceled);
@@ -215,46 +216,56 @@ impl<'a> Machine<'a> {
     }
 
     /// Queues a task that runs `body` on `scope`. It has the app fields, the
-    /// captures and the bindings being computed of this call. One whose scope
-    /// has ended is over at once (`TaskScopeSpawn` in rt/taskscope.go).
-    fn spawn(
+    /// captures and the bindings being computed of this call.
+    fn start(
         &mut self,
-        scope: Shared<TaskScope>,
-        body: &Value,
+        scope: &Shared<ConcurrentScope>,
+        body: Value,
         at: Pos,
-        discarded: bool,
-    ) -> Result<Shared<Task>, Halt> {
-        let (mut callee, args) = function::call(body, Vec::new())?;
-        let mut within = self.scope().of_call(callee.within);
+        kind: Starts,
+    ) -> Result<Value, Halt> {
+        let mut within = self.scope();
         within.shielded = false;
-        callee.within = Within::Scope(within);
         let world = self.cx.world;
+        let program = scope.on.draining().is_some();
         let background = match self.cx.task.who {
             Who::Spawned { background, .. } => background,
-            Who::Main(_) => false,
-        } || scope.draining().is_some();
+            Who::Main | Who::Test => false,
+        } || program;
         let who = Who::Spawned { at, background };
-        let id = world.number_task();
-        let task = Shared::new(Task::new(id, who, Token::under(&scope.token)));
-        if !scope.enroll() {
-            task.settle(world, Ended::Canceled);
-            return Ok(task);
-        }
-        if discarded {
-            scope.wait_for(task.clone());
-        }
+        let (reads, ended, discarded) = match kind {
+            Starts::Task { discarded } => (None, None, discarded),
+            Starts::Server { reads, ended } => (Some(reads), Some(ended), false),
+        };
+        let (task, member) = scope.admit(world, who, reads, discarded);
+        let answer = match ended {
+            Some(_) => Value::Bool(member.is_some()),
+            None => Value::Handle(Handle::new(task.clone())),
+        };
+        let Some(member) = member else {
+            return Ok(answer);
+        };
+        let call = match ended {
+            Some(ended) => concurrency::serve(body, ended, within, program),
+            None => {
+                let (mut callee, args) = function::call(&body, Vec::new())?;
+                callee.within = Within::Scope(within.of_call(callee.within));
+                Ready::Nomi(callee, args)
+            }
+        };
         world.queue(Box::new(Run {
-            task: task.clone(),
-            member_of: Some(scope),
-            stack: Stack::default(),
             own: Own {
+                token: task.token.clone(),
                 verdict: None,
                 captures: self.cx.own.captures.clone(),
                 forcing: self.cx.own.forcing.clone(),
             },
-            due: Due::Start(Ready::Nomi(callee, args)),
+            task,
+            member_of: Some(member),
+            stack: Stack::default(),
+            due: Due::Start(call),
         }));
-        Ok(task)
+        Ok(answer)
     }
 
     /// Starts a call from the innermost Nomi call in progress.
@@ -284,7 +295,9 @@ impl<'a> Machine<'a> {
             }
             Runs::Ask(request) => return self.ask(*request),
         };
-        self.safe_point()?;
+        if !callee.within.shielded() {
+            self.safe_point()?;
+        }
         let depth = self.stack.activation().map_or(0, |at| at.depth);
         if depth >= MAX_DEPTH {
             let text = format!("stack overflow: more than {MAX_DEPTH} nested calls");
@@ -521,7 +534,7 @@ impl<'a> Machine<'a> {
     /// Starts a deferred call. Once the task was canceled, that no longer
     /// stops it (`invokeDeferred` in internal/vm/defer.go).
     fn clean(&mut self, deferred: Deferred) -> Progress {
-        let canceled = self.cx.task.token.is_canceled();
+        let canceled = self.cx.own.token.is_canceled();
         if let Some(context) = self.stack.context() {
             context.cleaning = (deferred.pos, deferred.block);
             context.shielded = canceled;
@@ -969,6 +982,7 @@ mod tests {
 
     use super::*;
     use crate::schedule::{MainLine, Stop};
+    use crate::task::Task;
     use crate::testing::Build;
 
     const STEPS: u64 = 20_000_000;
@@ -983,7 +997,7 @@ mod tests {
     fn stepped(program: &Program, func: FuncId) -> (String, usize) {
         let world = World::new(program);
         let mut run = Run {
-            task: Shared::new(Task::new(0, Who::Main("main"), Shared::default())),
+            task: Shared::new(Task::new(0, Who::Main, Shared::default())),
             member_of: None,
             stack: Stack::default(),
             own: Own::default(),

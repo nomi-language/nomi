@@ -4,12 +4,17 @@
 //! time and text.
 //!
 //! Each public function is the host function of its name, over plain data: a
-//! tag is a `&str`. An `Err` that is a `String` is a fault's text. Tags follow
+//! tag is a `&str`. [`pieces`] is not one: it reads a date's pattern, for
+//! `nomi-host`'s fixed patterns too. An `Err` that is a `String` is a fault's text. Tags follow
 //! golang.org/x/text/language, which the Go functions call
 //! (internal/stdlocale). [`scan`] and [`tag`] port its parser and its
 //! canonical form, [`likely`] its likely subtags and [`matcher`] its language
 //! matching. They keep its order of steps and its numbering, since the answer
 //! for an unusual tag depends on both. `tables` is generated from its source.
+//!
+//! `nomi-phrase`, which writes messages, calls what is not a host function:
+//! [`number_format`], [`PluralRules`], [`grammar`], [`listed`],
+//! [`likely_language`] and [`likely_script`].
 //!
 //! What depends on the program comes from the CLDR bundle its image carries
 //! ([`Data`]): the locales it lists, the parent locales, the currencies, and
@@ -35,7 +40,6 @@ mod list;
 mod locale;
 mod matcher;
 mod money;
-mod nfd;
 mod number;
 mod pattern;
 mod plural;
@@ -55,18 +59,20 @@ pub use data::Data;
 pub use dateparse::{date_parse_style, time_parse_style};
 pub use list::{duration_format_raw, join_list_raw, relative_format_raw};
 pub use locale::{
-    locale_available, locale_fallbacks, locale_from_posix_raw, locale_language, locale_load_raw,
-    locale_loaded_raw, locale_negotiate, locale_parse_raw, locale_region, locale_script,
-    LocaleAttempt,
+    grammar, likely_language, likely_script, listed, locale_available, locale_fallbacks,
+    locale_from_posix_raw, locale_language, locale_load_raw, locale_loaded_raw, locale_negotiate,
+    locale_parse_raw, locale_region, locale_script, Grammar, LocaleAttempt,
 };
 pub use money::{money_format_raw, money_parse_raw};
 pub use number::{
     decimal_format, decimal_format_percent, float_format, float_format_percent, int_format,
+    number_format, Grouping, NumberStyle,
 };
 pub use plural::{
-    plural_cardinal_tag, plural_cardinal_tags, plural_ordinal_tag, plural_ordinal_tags,
+    plural_cardinal_tag, plural_cardinal_tags, plural_ordinal_tag, plural_ordinal_tags, PluralRules,
 };
 pub use read::{
     decimal_parse_in, decimal_parse_percent_in, float_parse_in, float_parse_percent_in,
     int_parse_in, NumberParseError,
 };
+pub use skeleton::{pieces, NoPattern, Part, Piece};

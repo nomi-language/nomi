@@ -2,21 +2,31 @@
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use nomi_host::Buffer;
 use nomi_rt::{Halt, Handle, Record, Shared, Str, Value};
 
 use crate::frame::{Deferred, WalkId};
 use crate::once::Cell;
 use crate::output::Output;
 use crate::program::Program;
+use crate::queue::Queue;
 use crate::schedule::{Clock, Scheduler};
-use crate::task::{Run, TaskScope, Wait, WaitId};
+use crate::served::ConcurrentScope;
+use crate::task::{Run, Source, Wait, WaitId};
 
 pub(crate) struct World<'p> {
     pub(crate) program: &'p Program,
     /// The module-level bindings, by their place among the program's.
     pub(crate) bindings: Vec<Cell>,
     output: Mutex<Output>,
+    /// The program's standard input, which no task reads in the middle of
+    /// another's read.
+    input: Mutex<Buffer>,
+    /// The date a virtual clock started at, or `None` for the machine's
+    /// clock.
+    date: Mutex<Option<i64>>,
     /// The application struct the boot answered.
     app: Mutex<Option<Shared<Record>>>,
     /// What the boot deferred, which runs when the program is over, the last
@@ -27,7 +37,7 @@ pub(crate) struct World<'p> {
     /// How many walks have started.
     walks: AtomicU64,
     /// The scope the program's tasks run on, until it is over.
-    scope: Mutex<Shared<TaskScope>>,
+    scope: Mutex<Shared<ConcurrentScope>>,
     pub(crate) scheduler: Mutex<Scheduler>,
 }
 
@@ -38,6 +48,18 @@ pub(crate) struct EmbeddedFile {
     pub(crate) size: i64,
     /// Its SHA-256.
     pub(crate) sum: Str,
+}
+
+/// The start of the year 2000 in UTC, in nanoseconds since 1970.
+const YEAR_2000: i64 = 946_684_800_000_000_000;
+
+/// The machine's wall clock, in nanoseconds since 1970.
+fn since_1970() -> i64 {
+    let whole = |time: Duration| i64::try_from(time.as_nanos()).unwrap_or(i64::MAX);
+    match SystemTime::now().duration_since(UNIX_EPOCH) {
+        Ok(since) => whole(since),
+        Err(before) => -whole(before.duration()),
+    }
 }
 
 /// Locks state that no holder of the lock leaves half changed, so what a
@@ -52,17 +74,23 @@ impl<'p> World<'p> {
             program,
             bindings: (0..program.bindings()).map(|_| Cell::default()).collect(),
             output: Mutex::default(),
+            input: Mutex::new(Buffer::standard_text("")),
+            date: Mutex::new(Some(since_1970())),
             app: Mutex::default(),
             boot_cleanup: Mutex::default(),
             embedded: Mutex::default(),
             walks: AtomicU64::new(0),
-            scope: Mutex::new(Shared::new(TaskScope::program())),
+            scope: Mutex::new(Shared::new(ConcurrentScope::program())),
             scheduler: Mutex::default(),
         }
     }
 
     pub(crate) fn output(&self) -> MutexGuard<'_, Output> {
         locked(&self.output)
+    }
+
+    pub(crate) fn input(&self) -> MutexGuard<'_, Buffer> {
+        locked(&self.input)
     }
 
     pub(crate) fn app(&self) -> Option<Shared<Record>> {
@@ -77,7 +105,7 @@ impl<'p> World<'p> {
         locked(&self.boot_cleanup)
     }
 
-    pub(crate) fn scope(&self) -> Shared<TaskScope> {
+    pub(crate) fn scope(&self) -> Shared<ConcurrentScope> {
         locked(&self.scope).clone()
     }
 
@@ -94,7 +122,7 @@ impl<'p> World<'p> {
         for binding in &self.bindings {
             binding.abandon();
         }
-        *locked(&self.scope) = Shared::new(TaskScope::program());
+        *locked(&self.scope) = Shared::new(ConcurrentScope::program());
     }
 
     /// Reports the failure of work that nothing waits for (`ReportFailure` in
@@ -105,13 +133,31 @@ impl<'p> World<'p> {
         self.output().stderr.push_str(&text);
     }
 
+    /// Starts a virtual clock at the date Go's starts at (testing/synctest),
+    /// for a test that asks for one.
+    pub(crate) fn start_in_2000(&self) {
+        *locked(&self.date) = Some(YEAR_2000);
+    }
+
     pub(crate) fn set_clock(&self, clock: Clock) {
+        *locked(&self.date) = match clock {
+            Clock::Real => None,
+            Clock::Virtual => Some(since_1970()),
+        };
         locked(&self.scheduler).set_clock(clock);
     }
 
     /// The program's time, in nanoseconds.
     pub(crate) fn now(&self) -> u64 {
         locked(&self.scheduler).now()
+    }
+
+    /// The wall clock, in nanoseconds since 1970.
+    pub(crate) fn wall_clock(&self) -> i64 {
+        match *locked(&self.date) {
+            Some(start) => start.saturating_add_unsigned(self.now()),
+            None => since_1970(),
+        }
     }
 
     pub(crate) fn number_task(&self) -> u64 {
@@ -125,30 +171,49 @@ impl<'p> World<'p> {
 
     /// Puts a run into what it waits for.
     pub(crate) fn park(&self, run: Box<Run>, wait: Wait) {
-        let event = wait.event.clone();
+        let on = wait.on.clone();
         let stop = wait.stop.clone();
         let id = locked(&self.scheduler).park(run, wait);
-        // One that has happened meanwhile wakes nothing by itself.
-        if !event.is_none_or(|event| event.list(id)) {
-            self.wake(id, Ok(Value::Bool(true)));
-        }
-        if !stop.is_none_or(|token| token.canceled.list(id)) {
+        // What has happened meanwhile wakes nothing by itself.
+        if stop.is_some_and(|token| !token.canceled.enlist(id)) {
             self.wake(id, Err(Halt::Canceled));
+        } else if let Some(on) = on {
+            on.list(self, id);
         }
     }
 
-    /// Ends a wait, unless something else has.
+    /// Ends a wait with the answer of what it waits for, which has taken it
+    /// off its list and may hold a lock of its own. False when something else
+    /// has ended the wait.
+    pub(crate) fn answer(&self, id: WaitId, value: Value) -> bool {
+        let ended = locked(&self.scheduler).unpark(id, Ok(value));
+        let Some((run, wait)) = ended else {
+            return false;
+        };
+        if let Some(token) = &wait.stop {
+            token.canceled.unlist(id);
+        }
+        self.queue(run);
+        true
+    }
+
+    /// Ends a wait for another reason, unless something else has.
     pub(crate) fn wake(&self, id: WaitId, with: Result<Value, Halt>) {
         let Some((run, wait)) = locked(&self.scheduler).unpark(id, with) else {
             return;
         };
-        if let Some(event) = &wait.event {
-            event.unlist(id);
+        if let Some(on) = &wait.on {
+            on.unlist(id);
         }
         if let Some(token) = &wait.stop {
             token.canceled.unlist(id);
         }
         self.queue(run);
+    }
+
+    /// Puts a value on a queue when a time has passed.
+    pub(crate) fn put_after(&self, delay: u64, queue: Shared<Queue>, value: Value) {
+        locked(&self.scheduler).put_after(delay, queue, value);
     }
 
     /// A name no other walk of the run has.

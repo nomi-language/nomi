@@ -1,6 +1,6 @@
 //! std's locale functions (internal/stdlocale).
 
-use crate::data::Data;
+use crate::data::{tag_list, Data, Records};
 use crate::matcher::Matcher;
 use crate::scan::TagError;
 use crate::tag::{lang_text, region_text, script_text, Tag};
@@ -185,7 +185,16 @@ pub(crate) enum Inheritance {
     Collation,
 }
 
-fn likely_script(tag: &str) -> Option<String> {
+/// The language a tag names, or the likely one of a tag that names none
+/// (`en` for `und`). `None` is for a text that is no tag.
+pub fn likely_language(tag: &str) -> Option<String> {
+    let (full, _) = Tag::parse(tag).ok()?.maximize();
+    Some(lang_text(full.lang))
+}
+
+/// The script a tag names, or its likely one. `None` is for a text that is no
+/// tag too.
+pub fn likely_script(tag: &str) -> Option<String> {
     let script = script_text(Tag::parse(tag).ok()?.likely_script());
     Some(script).filter(|s| s != "Zzzz")
 }
@@ -230,6 +239,28 @@ pub fn locale_available(data: &Data) -> Vec<String> {
         let locales = data.locales().filter(|tag| *tag != "und");
         locales.cloned().collect()
     })
+}
+
+/// The locales the program lists, and `None` when its data does not say.
+pub fn listed(data: &Data) -> Option<&[String]> {
+    data.available.as_deref()
+}
+
+/// What the nouns of a locale's language have, by CLDR's names. A language
+/// without genders or without cases has none.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Grammar {
+    pub genders: Vec<String>,
+    pub cases: Vec<String>,
+}
+
+/// The genders and the cases of a locale's nouns.
+pub fn grammar(data: &Data, locale: &str) -> Grammar {
+    let records = Records::of(data, locale);
+    Grammar {
+        genders: tag_list(records.get("genders")),
+        cases: tag_list(records.get("cases")),
+    }
 }
 
 /// `Locale.loaded` in a program that has loaded no locale file.

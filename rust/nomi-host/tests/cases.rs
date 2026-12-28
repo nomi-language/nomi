@@ -2,9 +2,10 @@
 //!
 //! `TestHostExport` (internal/stdlibadapters/hostexport_test.go) writes one
 //! JSON object a line: a function's name, its arguments, and what it answers
-//! or the text of its fault. This test reads the file NOMI_HOST_CASES names
-//! and requires every case to agree. Without the variable it checks nothing
-//! and says so. `hostText` in the Go test says how a value is written.
+//! or the text of its fault. The first line is the locale data they read.
+//! This test reads the file NOMI_HOST_CASES names and requires every case to
+//! agree. Without the variable it checks nothing and says so. `textOf` in the
+//! Go test says how a value is written.
 //!
 //! A Go String may hold what is not UTF-8 and one here may not, so where the
 //! Go function answers such a String the one here has to answer that it does
@@ -14,17 +15,17 @@ use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 
-use nomi_host::find;
+use nomi_host::{find, Context, Got, Locales, Reply, Standard};
 use nomi_num::{Decimal, Int};
 use nomi_rt::{
     hash_key, Bytes, Find, Halt, Layout, List, Map, Record, RecordKind, Shared, Step, Str,
-    TypeDesc, Value, VariantDesc,
+    TypeDesc, Value, VariantDesc, RESULT,
 };
 
 /// The seed a Go test binary's hashes are of.
 const SEED: &str = nomi_text::hash::TEST_SEED;
 
-/// A String that is not UTF-8, as `hostText` writes it.
+/// A String that is not UTF-8, as `textOf` writes it.
 const NOT_TEXT: &str = "s?";
 
 #[test]
@@ -39,18 +40,25 @@ fn every_exported_case_agrees() {
     let mut counts: BTreeMap<String, usize> = BTreeMap::new();
     let mut functions: BTreeMap<String, usize> = BTreeMap::new();
     let (mut failures, mut refused) = (0, 0);
+    let mut program = Program::default();
     for (number, line) in file.lines().enumerate() {
         let line = line.expect("a line of text");
+        if let Some(bundle) = line.strip_prefix(r#"{"locales":""#) {
+            let bundle = octets(bundle.trim_end_matches("\"}")).expect("octets");
+            program.locales = Locales::decode(&bundle).expect("locale data");
+            continue;
+        }
         let case = Case::read(&line).unwrap_or_else(|| panic!("line {}: {line}", number + 1));
         let args: Option<Vec<Value>> = case.args.iter().map(|a| Reader::value(a)).collect();
         let args = args.unwrap_or_else(|| panic!("line {}: the arguments of {line}", number + 1));
         let host = find(&case.name).unwrap_or_else(|| panic!("no host function {}", case.name));
-        let got = match host(&args) {
+        let got = match host.call(&mut program, &args) {
             Err(Halt::Unsupported(_)) if case.want.iter().any(|w| w.contains(NOT_TEXT)) => {
                 refused += 1;
                 case.want.clone()
             }
-            Ok(value) => Ok(text(&value)),
+            Ok(Reply::Value(value)) => Ok(text(&value)),
+            Ok(Reply::Pull(_)) => Err("a read that waits".to_owned()),
             Err(Halt::Fault(fault)) => Err(fault.to_string()),
             Err(other) => Err(format!("{other:?}")),
         };
@@ -88,6 +96,33 @@ fn every_exported_case_agrees() {
     }
     assert!(total > 0, "the file holds no cases");
     assert_eq!(failures, 0, "of {total} cases, this many differ");
+}
+
+/// What the functions reach of a program: its locale data, which is what the
+/// Go functions read, and no input.
+#[derive(Default)]
+struct Program {
+    locales: Locales,
+}
+
+impl Context for Program {
+    fn locales(&self) -> Result<&Locales, Halt> {
+        Ok(&self.locales)
+    }
+
+    fn now(&self) -> i64 {
+        0
+    }
+
+    fn write(&mut self, _: Standard, _: &str) {}
+
+    fn read_line(&mut self) -> Result<Got, Halt> {
+        Ok(Got::End)
+    }
+
+    fn read_chunk(&mut self, _: usize) -> Result<Got, Halt> {
+        Ok(Got::End)
+    }
 }
 
 struct Case {
@@ -195,6 +230,12 @@ impl<'a> Reader<'a> {
             let names: Option<Vec<Str>> = names.into_iter().collect();
             return record(name, names.map(|fields| Layout { fields }), values);
         }
+        if kind == 'c' {
+            let name = self.until(&['(']);
+            self.0 = self.0.strip_prefix('(')?;
+            let args = self.items(')')?;
+            return made(name, &args);
+        }
         let word = self.until(&[',', ':', ']', ')', '}']);
         Some(match kind {
             'i' => Value::Int(Int::parse(word)?),
@@ -227,6 +268,29 @@ impl<'a> Reader<'a> {
             self.0 = self.0.strip_prefix(',').unwrap_or(self.0);
             items.push(item(self)?);
         }
+    }
+}
+
+/// What a function answers, out of its `Ok`, for an argument no text can hold.
+fn made(name: &str, args: &[Value]) -> Option<Value> {
+    let Reply::Value(answer) = find(name)?.call(&mut Program::default(), args).ok()? else {
+        return None;
+    };
+    let ok = answer
+        .as_variant()
+        .filter(|r| r.variant_of(RESULT) == Some("Ok"));
+    Some(ok.and_then(|r| r.payload()).unwrap_or(&answer).clone())
+}
+
+/// The function whose answer a case compares in the place of a handle
+/// (`hostObservers` in the Go test).
+fn observer(type_name: &str) -> &'static str {
+    match type_name {
+        "regex.Regex" => "Regex.pattern",
+        "bytes.Builder" => "bytes.Builder.to_bytes",
+        "hash.Hasher" => "hash.Hasher.finish",
+        "dynamic.Dynamic" => "dynamic.Dynamic.inspect",
+        _ => "",
     }
 }
 
@@ -299,6 +363,11 @@ fn text(value: &Value) -> String {
                 }
             }
             format!("r{name}({})", fields.join(","))
+        }
+        Value::Handle(handle) => {
+            let name = handle.type_name();
+            let seen = made(observer(name), std::slice::from_ref(value));
+            format!("h{name}({})", seen.as_ref().map_or_else(String::new, text))
         }
         other => format!("{other:?}"),
     }

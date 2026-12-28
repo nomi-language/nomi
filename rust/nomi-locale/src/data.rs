@@ -75,11 +75,16 @@ impl Data {
     /// Reads a bundle. An image with no bundle has an empty one, which reads
     /// as empty data.
     pub fn decode(bundle: &[u8]) -> Result<Data, String> {
-        const VERSION: &str = "7";
         let mut data = Data::default();
-        if bundle.is_empty() {
-            return Ok(data);
+        if !bundle.is_empty() {
+            data.read(bundle)?;
         }
+        Ok(data)
+    }
+
+    /// Adds what a bundle holds to the data.
+    pub fn read(&mut self, bundle: &[u8]) -> Result<(), String> {
+        const VERSION: &str = "7";
         let (header, mut rest) = cut(bundle, b'\n');
         if header != format!("nomi-cldr\t{VERSION}").as_bytes() {
             return Err(format!("not a version {VERSION} CLDR blob"));
@@ -107,7 +112,7 @@ impl Data {
                 (table, rest) = (&rest[..size], &rest[size + 1..]);
             }
             if let Some((count, keys)) = shape(fields[0]) {
-                let section = locale.as_ref().and_then(|tag| data.sections.get_mut(tag));
+                let section = locale.as_ref().and_then(|tag| self.sections.get_mut(tag));
                 let Some(section) = section else {
                     return Err(bad(format!("{} outside a locale section", fields[0])));
                 };
@@ -119,10 +124,10 @@ impl Data {
                 if tag.is_empty() {
                     return Err(bad("locale takes one field".to_string()));
                 }
-                data.sections.entry(tag.to_string()).or_default();
+                self.sections.entry(tag.to_string()).or_default();
                 locale = Some(tag.to_string());
             } else {
-                data.record(&fields, table).map_err(bad)?;
+                self.record(&fields, table).map_err(bad)?;
                 released |= fields[0] == "cldr";
             }
             n += table.iter().filter(|&&b| b == b'\n').count();
@@ -130,7 +135,7 @@ impl Data {
         if !released {
             return Err("the data names no CLDR release".to_string());
         }
-        Ok(data)
+        Ok(())
     }
 
     /// Reads a record that is of no locale.
@@ -282,8 +287,8 @@ impl<'a> Records<'a> {
     }
 }
 
-/// The tags of a record, which are none when it is empty.
-fn tag_list(tags: &str) -> Vec<String> {
+/// The tags or the names of a record, which are none when it is empty.
+pub(crate) fn tag_list(tags: &str) -> Vec<String> {
     tags.split(',')
         .filter(|_| !tags.is_empty())
         .map(str::to_string)

@@ -50,6 +50,13 @@ Add an entry whenever a port copies behavior that looks like a defect.
 
 ## JSON, TOML, XML, HTML (`nomi-host`)
 
+- **An Int past 64 bits in a `Dynamic`.** `Dynamic.inspect` writes it
+  `<*big.Int>`, and an extractor of another type names its kind so. `as_float`
+  refuses it, where it widens a smaller Int. In Go such a Dynamic does not
+  equal itself, and two that are equal can hash apart; that part is not
+  copied.
+- `Dynamic.index` at the largest Int64 says `list with at least
+  -9223372036854775808 elements`.
 - `Json.decode("1 ]")` and `"1 }"` answer `Ok(1)`; `"1 ,"` is an error.
 - A JSON error for a misplaced multi-byte character names its last byte, and
   its text depends on where the character falls in a 64-byte buffer.
@@ -82,6 +89,26 @@ Add an entry whenever a port copies behavior that looks like a defect.
   ends the process with a Go panic, and a smaller one takes that much memory:
   the digits are padded to the bound before they are cut. The Rust crate pads
   nothing it cuts and answers `1.5`. A huge lower bound is a fault there.
+
+## Phrases (`nomi-phrase`)
+
+- `useGrouping=always` groups only where `auto` does: 1234 in Spanish and
+  Polish stays `1234`. It should be `1.234` in Spanish.
+- A Go panic ends the process when `:number` or `:percent` writes a text that
+  is not all digits, and it falls in a group or the locale has digits of its
+  own: `+Inf`, and `NaN` as a percentage, in every locale; `NaN` in Egyptian
+  Arabic; a literal past the largest Float, `{1e400 :number}`. Elsewhere a NaN
+  is `NaN` and a negative infinity `-Inf`. A Float should be written as
+  `Float.format` writes it, and the check should refuse the literal. The Rust
+  crate has the same letters and does not panic: `+,Inf`.
+- A noun's count written with a sign (`count=|+5|`) passes the check, and has
+  the same panic. The Rust crate writes `+5`. The check should refuse it, as it
+  refuses `{|+5| :integer}`.
+- The reason for refusing `\u` in a catalog cuts the text after four bytes. For
+  `"\u12é4"` that is in the middle of a character, and the text is not UTF-8.
+  The Rust crate gives U+FFFD for the part left.
+- A `\` before a character that is not ASCII is reported with the character's
+  first byte: `"\é"` gives `\Ã`.
 
 ## Test reports (`nomi-report`, `nomi-vm`)
 
@@ -124,3 +151,8 @@ Add an entry whenever a port copies behavior that looks like a defect.
   A task canceled there goes on when the value is there.
 - **Awaiting a canceled task in a test** fails with a text that says `main`
   awaited it.
+- **A call to an actor can go unanswered.** When the function that the actor
+  runs for the call awaits a canceled task, `Slot.run` answers `Canceled`, and
+  std's `kept_on_trap` takes that for a caller that left. The actor goes on, and
+  the caller waits for good. It should be refused. The mistake is in
+  `std/actors.nomi`, so both engines have it.

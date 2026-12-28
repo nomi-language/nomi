@@ -41,6 +41,8 @@ fn fits(shape: ValShape, value: &Value) -> bool {
         ValShape::Iface => true,
         ValShape::Container => {
             let std = |name| value.as_struct(name).is_some();
+            // A handle that is a value: a Regex, a Dynamic.
+            let keyed = matches!(value, Value::Handle(handle) if handle.key().is_some());
             matches!(
                 value,
                 Value::List(_)
@@ -48,7 +50,8 @@ fn fits(shape: ValShape, value: &Value) -> bool {
                     | Value::Map(_)
                     | Value::Byte(_)
                     | Value::Bytes(_)
-            ) || std(SET)
+            ) || keyed
+                || std(SET)
                 || std(RANGE)
         }
         ValShape::Decimal => matches!(value, Value::Decimal(_)),

@@ -1,7 +1,52 @@
-//! std's `random` for a generator a program holds: each function takes its
-//! state and answers a value and the next state (internal/stdrandom).
+//! std's `random`: the generator a program holds, whose functions take its
+//! state and answer a value and the next state, and the bytes the operating
+//! system makes (internal/stdrandom).
 
 use nomi_num::{BigInt, Int};
+use nomi_rt::Halt;
+
+use crate::value::{Outcome, Tried};
+use crate::{argument, bytes, Acting, Reply};
+
+/// The functions that ask the operating system.
+pub(crate) fn acting(name: &str) -> Option<Acting> {
+    Some(match name {
+        "random.os_state" => |_, _| {
+            let mut state = [0; 8];
+            let read = entropy(&mut state)?.map(|()| i64::from_le_bytes(state));
+            let failed = |error| format!("OS entropy unavailable: {error}");
+            Tried(read.map_err(failed)).outcome().map(Reply::Value)
+        },
+        "random.secure_bytes" => |_, a| {
+            let count = bytes::byte_count("random.secure_bytes", argument(a, 0)?)?;
+            let mut octets = vec![0; count];
+            let read = entropy(&mut octets)?;
+            // Go ends the process when it has none.
+            let failed = |error| Halt::unsupported(format!("no secure bytes: {error}"));
+            read.map_err(failed)?;
+            nomi_rt::Bytes::from(&octets[..])
+                .outcome()
+                .map(Reply::Value)
+        },
+        _ => return None,
+    })
+}
+
+/// Fills `octets` with the operating system's secure random bytes.
+#[cfg(unix)]
+fn entropy(octets: &mut [u8]) -> Result<std::io::Result<()>, Halt> {
+    use std::io::Read;
+    let source = std::fs::File::open("/dev/urandom");
+    Ok(source.and_then(|mut source| source.read_exact(octets)))
+}
+
+/// The standard library reads them on Unix alone. Windows has
+/// `BCryptGenRandom` and a WebAssembly host `random_get` or
+/// `crypto.getRandomValues`, each a foreign call.
+#[cfg(not(unix))]
+fn entropy(_: &mut [u8]) -> Result<std::io::Result<()>, Halt> {
+    Err(Halt::unsupported("random bytes on this operating system"))
+}
 
 /// The generator, splitmix64: 64 bits of state, and 64 random bits a step.
 struct SplitMix(u64);
