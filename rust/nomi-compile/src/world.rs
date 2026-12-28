@@ -98,6 +98,7 @@ impl<'a> World<'a> {
             startups: Vec::new(),
             sites: Vec::new(),
         };
+        world.own = world.own_files();
         for file in sources.ids() {
             let source = &sources[file];
             let std = &*source.package == "std";
@@ -109,9 +110,9 @@ impl<'a> World<'a> {
                 module: (&*source.module).into(),
                 std,
             });
-            world.index.nodes.push(nodes(&source.tree, std));
+            let whole = world.is_own(file);
+            world.index.nodes.push(nodes(&source.tree, !whole));
         }
-        world.own = world.own_files();
         world.find_defined();
         world.add_all();
         world.set_types();

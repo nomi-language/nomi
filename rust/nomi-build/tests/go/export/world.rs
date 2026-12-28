@@ -8,7 +8,7 @@ use std::rc::Rc;
 use nomi_build::body::{Body, Embedded, Site};
 use nomi_build::input::*;
 
-use super::json::Json;
+use crate::json::Json;
 use super::source::{split_file, Source, Std};
 use super::tree::{self, SiteOf};
 use super::Program;

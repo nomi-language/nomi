@@ -23,9 +23,9 @@ use nomi_build::lower::{Builder, Item};
 use nomi_build::text;
 
 use super::copies::group;
-use super::export::source::read;
 use super::export::world::World;
-use super::export::{each, Export, Program};
+use super::export::{Export, Program};
+use super::records::{each, hold, read};
 
 const POPULATIONS: [&str; 6] = ["std", "files", "embedded", "tour", "spec", "go"];
 
@@ -532,20 +532,5 @@ fn functions_match_go() -> Result<(), String> {
         }
     }
     let list = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/not_yet.txt");
-    if std::env::var_os("NOMI_BUILD_UPDATE").is_some() {
-        return std::fs::write(&list, now).map_err(|e| e.to_string());
-    }
-    let had = read(&list)?;
-    let had: HashSet<&str> = had.lines().collect();
-    let now: HashSet<&str> = now.lines().collect();
-    let mut changed: Vec<String> = had.difference(&now).map(|l| format!("- {l}")).collect();
-    changed.extend(now.difference(&had).map(|l| format!("+ {l}")));
-    changed.sort_by(|a, b| a[2..].cmp(&b[2..]));
-    match changed.is_empty() {
-        true => Ok(()),
-        false => Err(format!(
-            "tests/not_yet.txt is not what agrees now:\n{}",
-            changed.join("\n")
-        )),
-    }
+    hold(&list, now.lines().map(String::from).collect())
 }

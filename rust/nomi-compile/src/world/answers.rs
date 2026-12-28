@@ -36,7 +36,10 @@ impl<'a> World<'a> {
                 out.extend(&of.params);
             }
         }
-        out.extend(declare::own_params(p, decl));
+        // One of its own hides one of that name around it.
+        let own = declare::own_params(p, decl);
+        out.retain(|&x| own.iter().all(|&y| *self.param(p, x) != *self.param(p, y)));
+        out.extend(own);
         out
     }
 
