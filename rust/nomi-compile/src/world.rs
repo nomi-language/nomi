@@ -139,7 +139,7 @@ impl<'a> World<'a> {
                 let next = match import.target {
                     Target::Decl(decl) => program.decls[decl].file,
                     Target::Module(next) => next,
-                    Target::Unresolved => continue,
+                    Target::Directory(_) | Target::Unresolved => continue,
                 };
                 if seen.contains(&next) {
                     continue;

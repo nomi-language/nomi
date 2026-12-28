@@ -266,9 +266,10 @@ struct Both {
     given: (usize, Vec<String>),
 }
 
-/// The directory of the package that the module `module` is at `path` in.
-fn root_of(path: &Path, module: &str) -> PathBuf {
-    let up = module.split('/').count();
+/// The root of `package`, whose module `module` is at `path`. The name of
+/// one that is not the program's own starts its modules' names.
+fn root_of(path: &Path, package: &str, module: &str) -> PathBuf {
+    let up = module.split('/').count() - usize::from(!package.is_empty());
     path.ancestors().nth(up).unwrap_or(path).into()
 }
 
@@ -301,7 +302,7 @@ fn check((std, std_keys): (&Sources, &Keys), dir: &Path) -> Checked {
         let (package, module) = (field(file, "package"), field(file, "origin"));
         roots
             .entry(package.clone())
-            .or_insert_with(|| root_of(&path, &module));
+            .or_insert_with(|| root_of(&path, &package, &module));
         match sources.add(&package, &module, &text) {
             Ok(id) => {
                 sources.entry.get_or_insert(id);

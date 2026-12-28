@@ -10,6 +10,7 @@ mod bodies;
 mod elaboration;
 mod errors;
 mod given;
+mod imports;
 mod infer;
 mod json;
 mod programs;

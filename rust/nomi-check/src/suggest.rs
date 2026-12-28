@@ -90,7 +90,7 @@ impl Program {
             for (&name, binding) in &scope.names {
                 let kind = match binding.target {
                     Target::Decl(decl) => Some(self.decls[decl].kind),
-                    Target::Module(_) => None,
+                    Target::Module(_) | Target::Directory(_) => None,
                     Target::Unresolved => continue,
                 };
                 if is(kind) {
