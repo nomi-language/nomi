@@ -1,16 +1,21 @@
 //! The calls that start tasks, wait for them and end blocks (internal/vm/tasks.go
-//! and internal/vm/taskscopes.go).
+//! and internal/vm/taskscopes.go), and the program's clock.
 
 use std::sync::atomic::Ordering;
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock};
 
 use nomi_image::Pos;
-use nomi_rt::{Fault, Halt, Record, Shared, Step, Str, TypeDesc, Value, VariantDesc};
+use nomi_rt::{Fault, Halt, Handle, Record, Shared, Step, Str, TypeDesc, Value, VariantDesc};
 
+use crate::frame::Ready;
+use crate::function;
 use crate::native::{Answer, Cx, Native, Next};
-use crate::task::{Ended, Event, Request, Task, TaskScope, Wait, What};
+use crate::queue::queue;
+use crate::scope::{Scope, Within};
+use crate::served::ConcurrentScope;
+use crate::task::{Ended, Event, Request, Source, Starts, Task, Wait, What};
 
-fn refused(value: &Value, wanted: &str) -> Halt {
+pub(crate) fn refused(value: &Value, wanted: &str) -> Halt {
     Halt::malformed(format!("{value:?} where a {wanted} belongs"))
 }
 
@@ -22,7 +27,7 @@ fn task(value: &Value) -> Result<Shared<Task>, Halt> {
     task.ok_or_else(|| refused(value, "Task"))
 }
 
-fn scope(value: &Value) -> Result<Shared<TaskScope>, Halt> {
+fn scope(value: &Value) -> Result<Shared<ConcurrentScope>, Halt> {
     let scope = match value {
         Value::Handle(handle) => handle.get(),
         _ => None,
@@ -31,11 +36,23 @@ fn scope(value: &Value) -> Result<Shared<TaskScope>, Halt> {
 }
 
 /// The nanoseconds of a `Duration`, of which one below zero has none.
-fn duration(value: &Value) -> Result<u64, Halt> {
+pub(crate) fn duration(value: &Value) -> Result<u64, Halt> {
     match value.as_record().map(|r| r.fields()) {
         Some([Value::Int(n)]) => Ok(u64::try_from(n.saturated()).unwrap_or(0)),
         _ => Err(refused(value, "Duration")),
     }
+}
+
+/// `Monotonic.now`.
+pub(crate) fn now(cx: &mut Cx<'_>, _: Pos, _: Vec<Value>) -> Result<Answer, Halt> {
+    static MONOTONIC: LazyLock<Shared<TypeDesc>> = LazyLock::new(|| {
+        let name = "instant.Monotonic".into();
+        Shared::new(TypeDesc::distinct(name, Str::default(), false))
+    });
+    let now = i64::try_from(cx.world.now()).unwrap_or(i64::MAX);
+    let reading = Record::new(MONOTONIC.clone(), vec![Value::Int(now.into())]);
+    let malformed = || Halt::malformed("a reading of the clock");
+    Ok(Answer::Value(reading.ok_or_else(malformed)?.into()))
 }
 
 /// `timer.sleep`.
@@ -51,7 +68,7 @@ pub(crate) fn sleep(cx: &mut Cx<'_>, at: Pos, time: &Value) -> Result<Answer, Ha
 
 /// `ConcurrentScope.flush`: the tasks that run now have all ended.
 pub(crate) fn flush(cx: &mut Cx<'_>, at: Pos, of: &Value) -> Result<Answer, Halt> {
-    match scope(of)?.idle() {
+    match scope(of)?.spawned().idle() {
         None => Ok(Answer::Value(Value::Unit)),
         idle => cx.start(Waiting {
             event: idle,
@@ -67,7 +84,7 @@ pub(crate) fn flush(cx: &mut Cx<'_>, at: Pos, of: &Value) -> Result<Answer, Halt
 pub(crate) fn slept(cx: &mut Cx<'_>, at: Pos, time: &Value) -> Result<Answer, Halt> {
     let scope = cx.world.scope();
     cx.start(Waiting {
-        event: scope.draining().cloned(),
+        event: scope.on.draining().cloned(),
         until: Some(cx.world.now().saturating_add(duration(time)?)),
         what: What::Time,
         at,
@@ -114,7 +131,7 @@ impl Native for Waiting {
             return Ok(Step::Done(if happened { event } else { time }.clone()));
         }
         let wait = Wait {
-            event: self.event.clone(),
+            on: self.event.clone().map(|event| event as Shared<dyn Source>),
             until: self.until,
             stop: None,
             what: self.what,
@@ -173,7 +190,7 @@ impl Native for Reading {
 }
 
 /// An `Outcome` of std's `tasks`.
-fn outcome(ended: &Ended) -> Value {
+pub(crate) fn outcome(ended: &Ended) -> Value {
     static DESCS: LazyLock<[Shared<TypeDesc>; 2]> = LazyLock::new(|| {
         let carries = |name: &str| VariantDesc::positional(name.into(), false);
         let build = |name: &str, variants| {
@@ -207,8 +224,8 @@ fn outcome(ended: &Ended) -> Value {
 
 /// `concurrent.end`: the end of a block (`ScopeFinish` and `ScopeExit` in
 /// rt/concurrent.go). A block that nothing is failing first lets the tasks
-/// finish whose handles are discarded. Every block then cancels the tasks that
-/// still run and waits for them.
+/// finish whose handles are discarded, and closes its streams and actors.
+/// Every block then cancels the tasks that still run and waits for them.
 pub(crate) fn end_block(cx: &mut Cx<'_>, at: Pos, of: &Value) -> Result<Answer, Halt> {
     cx.start(Closing {
         scope: scope(of)?,
@@ -220,7 +237,7 @@ pub(crate) fn end_block(cx: &mut Cx<'_>, at: Pos, of: &Value) -> Result<Answer, 
 }
 
 struct Closing {
-    scope: Shared<TaskScope>,
+    scope: Shared<ConcurrentScope>,
     at: Pos,
     phase: Phase,
     /// The tasks that failed before the block canceled any.
@@ -240,7 +257,7 @@ enum Phase {
 
 impl Closing {
     fn finish(&mut self, cx: &mut Cx<'_>) -> Result<Next, Halt> {
-        while let Some(task) = self.scope.next_started() {
+        while let Some(task) = self.scope.on.next_to_finish(cx.world) {
             if let Some(next) = self.finished(task) {
                 return Ok(next);
             }
@@ -248,7 +265,7 @@ impl Closing {
                 return self.exit(cx);
             }
         }
-        self.failed = self.scope.failed();
+        self.failed = self.scope.on.failed();
         self.exit(cx)
     }
 
@@ -261,7 +278,7 @@ impl Closing {
                 Some(wait)
             }
             // The block was stopped with it.
-            Some(Ended::Canceled) if self.scope.token.is_canceled() => {
+            Some(Ended::Canceled) if self.scope.on.token.is_canceled() => {
                 self.halt = Some(Halt::Canceled);
                 None
             }
@@ -271,8 +288,8 @@ impl Closing {
 
     fn exit(&mut self, cx: &mut Cx<'_>) -> Result<Next, Halt> {
         self.phase = Phase::Exiting;
-        self.scope.token.cancel(cx.world);
-        if let Some(idle) = self.scope.idle() {
+        self.scope.on.token.cancel(cx.world);
+        if let Some(idle) = self.scope.on.live.idle() {
             return Ok(self.wait(idle, false));
         }
         if let Some(halt) = self.halt.take() {
@@ -292,7 +309,7 @@ impl Closing {
     /// Waits as the block does, which its own cancel ends when `stops` is set.
     fn wait(&self, event: Shared<Event>, stops: bool) -> Next {
         let mut wait = Wait::of(event, What::Block, self.at);
-        wait.stop = stops.then(|| self.scope.token.clone());
+        wait.stop = stops.then(|| self.scope.on.token.clone());
         wait.ask()
     }
 }
@@ -324,12 +341,104 @@ impl Native for Closing {
 
 /// Starts a task, which `Task.spawn` answers.
 pub(crate) fn spawn(at: Pos, on: &Value, body: &Value, discarded: bool) -> Result<Answer, Halt> {
-    Ok(Answer::Ask(Request::Spawn {
+    Ok(Answer::Ask(Request::Start {
         scope: scope(on)?,
         body: body.clone(),
         at,
-        discarded,
+        kind: Starts::Task { discarded },
     }))
+}
+
+/// `ConcurrentScope.start_serving?(scope, inbox, body, ended)`.
+pub(crate) fn start_serving(_: &mut Cx<'_>, at: Pos, args: Vec<Value>) -> Result<Answer, Halt> {
+    let wrong = |args: Vec<Value>| Halt::malformed(format!("start_serving? of {args:?}"));
+    let [on, reads, body, ended] = args.try_into().map_err(wrong)?;
+    Ok(Answer::Ask(Request::Start {
+        scope: scope(&on)?,
+        body,
+        at,
+        kind: Starts::Server {
+            reads: queue(&reads)?,
+            ended,
+        },
+    }))
+}
+
+/// `ConcurrentScope.of_actor(inbox)`.
+pub(crate) fn of_actor(cx: &mut Cx<'_>, _: Pos, args: Vec<Value>) -> Result<Answer, Halt> {
+    let [inbox] = &args[..] else {
+        return Err(Halt::malformed(format!("of_actor of {args:?}")));
+    };
+    let inbox = queue(inbox)?;
+    if !inbox.is_inbox() {
+        let text = "Actor.as_scope: a stream's queue names no actor";
+        return Err(Halt::Fault(Fault::new(text)));
+    }
+    let scope = ConcurrentScope::actor(cx.world, &inbox);
+    Ok(Answer::Value(Value::Handle(Handle::new(Shared::new(
+        scope,
+    )))))
+}
+
+/// The call that a task which serves a queue starts with: `body`, and `ended`
+/// after it. `within` is what both have of the app fields.
+pub(crate) fn serve(body: Value, ended: Value, within: Scope, program: bool) -> Ready {
+    let serving: crate::intrinsics::Intrinsic = Arc::new(move |cx, _, _| {
+        cx.start(Serving {
+            body: body.clone(),
+            ended: Some(ended.clone()),
+            within: within.clone(),
+            program,
+            halt: None,
+        })
+    });
+    Ready::Native(serving, Pos::default(), Vec::new())
+}
+
+struct Serving {
+    body: Value,
+    /// What runs when the body has ended, until it does.
+    ended: Option<Value>,
+    within: Scope,
+    /// It is on the program's scope, whose end closed the queue before it
+    /// canceled the task. So `ended` does not run then. In a block it runs
+    /// whole.
+    program: bool,
+    /// What ended the body.
+    halt: Option<Halt>,
+}
+
+impl Serving {
+    fn call(&self, function: &Value, shielded: bool) -> Result<Next, Halt> {
+        let (mut callee, args) = function::call(function, Vec::new())?;
+        let mut within = self.within.of_call(callee.within);
+        within.shielded = shielded;
+        callee.within = Within::Scope(within);
+        Ok(Step::Call(callee, args))
+    }
+}
+
+impl Native for Serving {
+    fn resume(&mut self, _: &mut Cx<'_>, answer: Option<Value>) -> Result<Next, Halt> {
+        if answer.is_none() {
+            return self.call(&self.body, false);
+        }
+        match (self.ended.take(), self.halt.take()) {
+            (Some(ended), _) => self.call(&ended, !self.program),
+            (None, Some(halt)) => Err(halt),
+            (None, None) => Ok(Step::Done(Value::Unit)),
+        }
+    }
+
+    fn fail(&mut self, _: &mut Cx<'_>, halt: Halt) -> Result<Next, Halt> {
+        match self.ended.take() {
+            Some(ended) if !(self.program && halt == Halt::Canceled) => {
+                self.halt = Some(halt);
+                self.call(&ended, !self.program)
+            }
+            _ => Err(halt),
+        }
+    }
 }
 
 /// `Task.cancel`, which waits for nothing.
@@ -339,4 +448,4 @@ pub(crate) fn cancel(cx: &mut Cx<'_>, of: &Value) -> Result<Answer, Halt> {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

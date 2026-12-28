@@ -112,6 +112,13 @@ pub(crate) enum Within {
     Scope(Scope),
 }
 
+impl Within {
+    /// Whether the cancel of the task does not stop the call.
+    pub(crate) fn shielded(&self) -> bool {
+        matches!(self, Within::Scope(scope) if scope.shielded)
+    }
+}
+
 /// Something to call.
 pub(crate) struct Callee {
     pub(crate) runs: Runs,

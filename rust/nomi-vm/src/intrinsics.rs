@@ -21,7 +21,9 @@ use crate::function::ask;
 use crate::iter::sequence;
 use crate::native::{Answer, Cx, Native, Next};
 use crate::parts::whole_payload;
+use crate::queue;
 use crate::range::{Count, Holds, Range};
+use crate::slot;
 use crate::task::Request;
 
 /// Answers a call at `Pos` with these operands.
@@ -138,6 +140,26 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
             [scope] => concurrency::flush(cx, pos, scope),
             _ => Err(refused(&args)),
         },
+        "ConcurrentScope.start_serving?" => concurrency::start_serving,
+        "concurrency.ConcurrentScope.of_actor" => concurrency::of_actor,
+        "instant.Monotonic.now" => concurrency::now,
+        "streams/host.Queue.new" => queue::new_queue,
+        "actors/host.Inbox.new" => queue::new_inbox,
+        "streams/host.Queue.put?" | "actors/host.Inbox.put?" => queue::put,
+        "streams/host.Queue.take" | "actors/host.Inbox.take" => queue::take,
+        "streams/host.Queue.close" | "actors/host.Inbox.close" => queue::close,
+        "streams/host.Queue.closer" | "actors/host.Inbox.closer" => queue::closer,
+        "streams/host.Queue.closed?" => queue::closed,
+        "actors/host.Inbox.put_now" => queue::put_now,
+        "actors/host.Inbox.put_after" => queue::put_after,
+        "actors/host.Inbox.hand_back" => queue::hand_back,
+        "actors/host.Slot.new" => slot::new,
+        "actors/host.Slot.answer?" => slot::answer,
+        "actors/host.Slot.refuse" => slot::refuse,
+        "actors/host.Slot.wait?" => slot::wait,
+        "actors/host.Slot.value" => slot::value,
+        "actors/host.Slot.withdraw?" => slot::withdraw,
+        "Slot.run" => slot::run,
         "tasks.report_failure" => |cx, _, args| match &args[..] {
             [Value::String(what), Value::Bool(panicked), Value::String(message)] => {
                 cx.world.report(what, *panicked, message);
@@ -451,8 +473,6 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
 
 /// The intrinsics still to write. Any other name is a host's.
 const LATER: &[&str] = &[
-    "ConcurrentScope.start_serving?",
-    "Slot.run",
     "fs/host.run_on",
     "http/host.answer_on",
     "http/host.recorded_on",

@@ -1,5 +1,4 @@
-//! Tasks, the scopes they belong to, and how one waits for another
-//! (rt/concurrent.go, rt/taskscope.go and rt/programscope.go).
+//! Tasks, and how one waits for another (rt/concurrent.go).
 //!
 //! A [`Task`] is what a program's handle is of: who it is, how it is stopped
 //! and how it ended. What runs is a [`Run`], which one place owns at a time:
@@ -16,13 +15,15 @@ use crate::assertion::Verdict;
 use crate::capture::Captures;
 use crate::frame::{Ready, Stack};
 use crate::native::Next;
+use crate::queue::Queue;
+use crate::served::{ConcurrentScope, Member};
 use crate::world::{locked, World};
 
 /// Work in progress. It holds nothing of the thread it ran on.
 pub(crate) struct Run {
     pub(crate) task: Shared<Task>,
-    /// The scope that started it, or `None` for a main line.
-    pub(crate) member_of: Option<Shared<TaskScope>>,
+    /// Its place in the scope that started it, or `None` for a main line.
+    pub(crate) member_of: Option<Member>,
     pub(crate) stack: Stack,
     pub(crate) own: Own,
     pub(crate) due: Due,
@@ -39,6 +40,9 @@ pub(crate) enum Due {
 /// What a run holds beside its frames, which native code reaches.
 #[derive(Default)]
 pub(crate) struct Own {
+    /// What stops it where it stands: its task's token, or one under it while
+    /// it runs a call to an actor.
+    pub(crate) token: Shared<Token>,
     /// Why a test's body ends early, on its way to what started the body.
     pub(crate) verdict: Option<Verdict>,
     pub(crate) captures: Captures,
@@ -61,8 +65,10 @@ pub(crate) struct Task {
 /// How a report of a deadlock names a task.
 #[derive(Clone, Copy)]
 pub(crate) enum Who {
-    /// The line of calls that starts and ends a program or a test.
-    Main(&'static str),
+    /// The line of calls that starts and ends a program.
+    Main,
+    /// That of a test.
+    Test,
     Spawned {
         at: Pos,
         /// It is on the program's scope, or in a block of one that is.
@@ -91,7 +97,7 @@ impl Task {
     }
 
     pub(crate) fn is_main(&self) -> bool {
-        matches!(self.who, Who::Main(_))
+        matches!(self.who, Who::Main | Who::Test)
     }
 
     pub(crate) fn outcome(&self) -> Option<&Ended> {
@@ -127,6 +133,21 @@ impl Opaque for Task {
 /// Names a run that waits.
 pub(crate) type WaitId = u64;
 
+/// What a run can wait for.
+pub(crate) trait Source: Send + Sync {
+    /// Lists a wait, to answer when there is something to answer it with, or
+    /// answers it now.
+    fn list(&self, world: &World<'_>, id: WaitId);
+
+    /// Forgets a wait that something else has ended.
+    fn unlist(&self, id: WaitId);
+
+    /// Whether something other than a task can end the wait.
+    fn ends_from_outside(&self) -> bool {
+        false
+    }
+}
+
 /// Something that happens once, which runs can wait for.
 #[derive(Default)]
 pub(crate) struct Event {
@@ -141,7 +162,7 @@ impl Event {
 
     pub(crate) fn happen(&self, world: &World<'_>) {
         for id in self.take() {
-            world.wake(id, Ok(Value::Bool(true)));
+            world.answer(id, Value::Bool(true));
         }
     }
 
@@ -153,7 +174,7 @@ impl Event {
     }
 
     /// Lists a wait to wake. False when it has happened already.
-    pub(crate) fn list(&self, id: WaitId) -> bool {
+    pub(crate) fn enlist(&self, id: WaitId) -> bool {
         let mut waiting = locked(&self.waiting);
         let to_come = !self.has_happened();
         if to_come {
@@ -161,8 +182,16 @@ impl Event {
         }
         to_come
     }
+}
 
-    pub(crate) fn unlist(&self, id: WaitId) {
+impl Source for Event {
+    fn list(&self, world: &World<'_>, id: WaitId) {
+        if !self.enlist(id) {
+            world.answer(id, Value::Bool(true));
+        }
+    }
+
+    fn unlist(&self, id: WaitId) {
         locked(&self.waiting).retain(|&waiting| waiting != id);
     }
 }
@@ -222,147 +251,17 @@ impl Drop for Token {
     }
 }
 
-/// What tasks are started on: a `concurrent` block, or the program. A block's
-/// handle and the scope its opening line names are both this.
-pub(crate) struct TaskScope {
-    pub(crate) token: Shared<Token>,
-    kind: Kind,
-    live: Mutex<Live>,
-}
-
-enum Kind {
-    Block(Mutex<Block>),
-    Program {
-        /// The program has begun to shut down.
-        draining: Shared<Event>,
-    },
-}
-
-/// What a block's end goes through.
-#[derive(Default)]
-struct Block {
-    /// The tasks whose handles are discarded, which the end waits for.
-    started: VecDeque<Shared<Task>>,
-    /// The tasks that failed, in the order they did.
-    failed: Vec<Shared<Task>>,
-}
-
-/// The tasks that have not ended.
-#[derive(Default)]
-struct Live {
-    count: usize,
-    /// Happens when the count is back at 0.
-    idle: Shared<Event>,
-}
-
-impl TaskScope {
-    /// The scope of a block, which ends with `under`.
-    pub(crate) fn block(under: Option<&Shared<Token>>) -> TaskScope {
-        TaskScope {
-            token: under.map_or_else(Shared::default, Token::under),
-            kind: Kind::Block(Mutex::default()),
-            live: Mutex::default(),
-        }
-    }
-
-    pub(crate) fn program() -> TaskScope {
-        TaskScope {
-            token: Shared::default(),
-            kind: Kind::Program {
-                draining: Shared::default(),
-            },
-            live: Mutex::default(),
-        }
-    }
-
-    /// Happens when the program begins to shut down. A block has none.
-    pub(crate) fn draining(&self) -> Option<&Shared<Event>> {
-        match &self.kind {
-            Kind::Program { draining } => Some(draining),
-            Kind::Block(_) => None,
-        }
-    }
-
-    /// Counts a task in. A block that has ended takes none.
-    pub(crate) fn enroll(&self) -> bool {
-        let mut live = locked(&self.live);
-        // The end of a block cancels it before it reads the count.
-        if matches!(self.kind, Kind::Block(_)) && self.token.is_canceled() {
-            return false;
-        }
-        if live.count == 0 {
-            live.idle = Shared::default();
-        }
-        live.count += 1;
-        true
-    }
-
-    /// Has the end of a block wait for a task.
-    pub(crate) fn wait_for(&self, task: Shared<Task>) {
-        if let Kind::Block(block) = &self.kind {
-            locked(block).started.push_back(task);
-        }
-    }
-
-    /// The next task the end of a block waits for.
-    pub(crate) fn next_started(&self) -> Option<Shared<Task>> {
-        match &self.kind {
-            Kind::Block(block) => locked(block).started.pop_front(),
-            Kind::Program { .. } => None,
-        }
-    }
-
-    pub(crate) fn failed(&self) -> Vec<Shared<Task>> {
-        match &self.kind {
-            Kind::Block(block) => std::mem::take(&mut locked(block).failed),
-            Kind::Program { .. } => Vec::new(),
-        }
-    }
-
-    /// What happens when no task of the scope runs, unless none does.
-    pub(crate) fn idle(&self) -> Option<Shared<Event>> {
-        let live = locked(&self.live);
-        (live.count > 0).then(|| live.idle.clone())
-    }
-
-    /// Ends a task of the scope.
-    pub(crate) fn end(&self, world: &World<'_>, task: &Shared<Task>, ended: Ended) {
-        if let Ended::Failed(text) = &ended {
-            match &self.kind {
-                Kind::Block(block) => locked(block).failed.push(task.clone()),
-                // Nothing may ever read it.
-                Kind::Program { .. } => world.report("background task", false, text),
-            }
-        }
-        task.settle(world, ended);
-        let mut live = locked(&self.live);
-        live.count = live.count.saturating_sub(1);
-        let idle = (live.count == 0).then(|| live.idle.clone());
-        drop(live);
-        if let Some(idle) = idle {
-            idle.happen(world);
-        }
-    }
-}
-
-impl Opaque for TaskScope {
-    fn type_name(&self) -> &str {
-        "concurrency.ConcurrentScope"
-    }
-}
-
 /// What only the machine can do for an operation, since it knows the call the
 /// operation serves.
 pub(crate) enum Request {
-    /// Opens a `concurrent` block. Answers its [`TaskScope`].
+    /// Opens a `concurrent` block. Answers its [`ConcurrentScope`].
     Open,
-    /// Starts a task. Answers its [`Task`].
-    Spawn {
-        scope: Shared<TaskScope>,
+    /// Starts a task.
+    Start {
+        scope: Shared<ConcurrentScope>,
         body: Value,
         at: Pos,
-        /// Nothing can wait for it, so the end of a block does.
-        discarded: bool,
+        kind: Starts,
     },
     /// Answers whether the call that this cleanup is of ends with a fault or
     /// because its task was canceled.
@@ -370,15 +269,29 @@ pub(crate) enum Request {
     /// Lets the task stop here, after so many turns of work that were not
     /// counted as steps.
     Rest(u64),
-    /// Waits, and answers whether an event ended that, not a time. The task
-    /// can be stopped there when the flag is set.
+    /// Waits, and answers what the source it waits for does, or False when a
+    /// time ended the wait. The task can be stopped there when the flag is
+    /// set.
     Wait(Wait, bool),
 }
 
+/// What is started.
+pub(crate) enum Starts {
+    /// A task, whose [`Task`] this answers.
+    Task {
+        /// Nothing can wait for it, so the end of a block does.
+        discarded: bool,
+    },
+    /// A task that reads a queue its scope closes, and calls `ended` when its
+    /// body has ended. This answers whether the scope started it.
+    Server { reads: Shared<Queue>, ended: Value },
+}
+
 /// What a run waits for.
+#[derive(Clone)]
 pub(crate) struct Wait {
     /// This ends it.
-    pub(crate) event: Option<Shared<Event>>,
+    pub(crate) on: Option<Shared<dyn Source>>,
     /// So does this time of the program's clock.
     pub(crate) until: Option<u64>,
     /// Its cancel ends the wait before it is over.
@@ -388,9 +301,16 @@ pub(crate) struct Wait {
 }
 
 impl Wait {
-    pub(crate) fn of(event: Shared<Event>, what: What, at: Pos) -> Wait {
+    /// Whether something other than a task can end it. A flush always counts as
+    /// such a wait.
+    pub(crate) fn ends_from_outside(&self) -> bool {
+        let on = self.on.as_ref();
+        matches!(self.what, What::Flush) || on.is_some_and(|on| on.ends_from_outside())
+    }
+
+    pub(crate) fn of(on: Shared<impl Source + 'static>, what: What, at: Pos) -> Wait {
         Wait {
-            event: Some(event),
+            on: Some(on),
             until: None,
             stop: None,
             what,
@@ -419,6 +339,11 @@ pub(crate) enum What {
     Block,
     Once,
     Flush,
+    StreamValue,
+    StreamRoom,
+    Reply,
+    Message,
+    InboxRoom,
     /// Only a time, so no report ever says it.
     Time,
 }
@@ -430,8 +355,19 @@ impl What {
             What::Block => "waits for the tasks of its concurrent block to end",
             What::Once => "waits for a once value another task is computing",
             What::Flush => "waits for a scope's tasks to finish",
+            What::StreamValue => "waits for a stream's next value",
+            What::StreamRoom => "waits for room in a stream's buffer",
+            What::Reply => "waits for an actor to answer a call",
+            What::Message => "waits for a message to its actor",
+            What::InboxRoom => "waits for room in an actor's inbox",
             What::Time => "waits for a time",
         }
+    }
+
+    /// Whether the report says where it waits. The Go engine has no place for
+    /// the others.
+    pub(crate) fn has_place(self) -> bool {
+        matches!(self, What::Task | What::Block | What::Once)
     }
 }
 
@@ -452,7 +388,8 @@ mod tests {
         shared::<World<'static>>();
         shared::<Program>();
         shared::<Task>();
-        shared::<TaskScope>();
+        shared::<ConcurrentScope>();
+        shared::<Queue>();
         shared::<Token>();
         shared::<Value>();
         shared::<nomi_rt::Handle>();
