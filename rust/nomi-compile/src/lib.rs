@@ -36,8 +36,10 @@ use nomi_build::body::Embedded;
 use nomi_build::input::Gap;
 use nomi_check::arena::FileId;
 use nomi_check::program::Program;
+use nomi_check::render::rendered;
 use nomi_check::source::Sources;
 use nomi_image::{Image, StrId};
+use nomi_syntax::token::Pos;
 
 use world::World;
 
@@ -50,10 +52,17 @@ pub struct Compiled {
     pub gaps: Vec<(String, Gap)>,
 }
 
+/// What is wrong with a program's text, in the two forms that `nomi` prints.
+pub struct Errors {
+    /// `file:line:column: message`, and the same for each help and note.
+    pub lines: String,
+    /// Each with its source line, and an empty line between two.
+    pub shown: String,
+}
+
 /// Why there is no image.
 pub enum Refused {
-    /// The checker's errors, each with where it is.
-    Checker(Vec<String>),
+    Checker(Errors),
     /// What no part of the program can do without.
     Builder(Gap),
 }
@@ -73,17 +82,34 @@ pub fn compile(
 /// The checker's tables of a program that has no error.
 pub fn check(sources: &Sources, names: &BTreeMap<FileId, String>) -> Result<Program, Refused> {
     let program = nomi_check::check(sources);
-    if !program.diagnostics.is_empty() {
-        let line = |x: &nomi_check::diagnostic::Diagnostic| {
-            let what = x.problem.message(&program);
-            let name = name_of(sources, names, x.file);
-            format!("{name}:{}:{}: {what}", x.pos.line, x.pos.col)
-        };
-        return Err(Refused::Checker(
-            program.diagnostics.iter().map(line).collect(),
-        ));
+    if program.diagnostics.is_empty() {
+        return Ok(program);
     }
-    Ok(program)
+    let name = |file: FileId| name_of(sources, names, file);
+    let (mut lines, mut shown) = (Vec::new(), Vec::new());
+    for x in &program.diagnostics {
+        shown.push(rendered(sources, &program, x, &name));
+        // The path that the rendering gives is a catalog's for an error in one.
+        let at = match &x.catalog {
+            None => name(x.file),
+            Some(locale) => {
+                let file = name(x.file);
+                let inside = format!("{}.nomi", sources[x.file].module);
+                let root = file.strip_suffix(&*inside).unwrap_or_default();
+                root.to_string() + &sources.catalog_path(x.file, locale)
+            }
+        };
+        let what = x.problem.message(&program);
+        lines.push(in_lines(&at, x.pos, &what, &x.hints(&program)));
+        for x in &x.related {
+            let (at, what) = (name(x.file), x.what.message(&program));
+            lines.push(format!("{at}:{}:{}: note: {what}", x.pos.line, x.pos.col));
+        }
+    }
+    Err(Refused::Checker(Errors {
+        lines: lines.join("\n"),
+        shown: shown.join("\n"),
+    }))
 }
 
 /// The image of the program that `program` has the checker's tables of.
@@ -101,6 +127,28 @@ pub fn lower(
         files: made.files,
         gaps: made.gaps,
     })
+}
+
+/// `what`, at `pos` of the file called `name`, and each of its hints, on lines
+/// that say where it is.
+fn in_lines(name: &str, pos: Pos, what: &str, hints: &[String]) -> String {
+    let at = format!("{name}:{}:{}", pos.line, pos.col);
+    let hints = hints.iter();
+    let hints = hints.map(|x| format!("\n{at}: help: {}", one_line(x)));
+    format!("{at}: {what}{}", hints.collect::<String>())
+}
+
+/// `hint` with its lines joined (`OneLineHint` in internal/frontend).
+fn one_line(hint: &str) -> String {
+    let mut out = String::new();
+    for line in hint.lines().map(str::trim).filter(|x| !x.is_empty()) {
+        if !out.is_empty() {
+            let opens = out.ends_with([':', '{']) || line == "}";
+            out.push_str(if opens { " " } else { "; " });
+        }
+        out.push_str(line);
+    }
+    out
 }
 
 fn name_of(sources: &Sources, names: &BTreeMap<FileId, String>, file: FileId) -> String {

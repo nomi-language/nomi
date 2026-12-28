@@ -139,8 +139,12 @@ fn imported(
 /// Says what each package of `project` is, whose files are the ones at its
 /// place in `files`, and how their imports are read, and adds their catalogs.
 pub fn describe(sources: &mut Sources, project: Project, files: &[Vec<FileId>]) {
+    let own = &project.own().root;
     for (package, files) in project.packages.iter().zip(files) {
         describe_package(sources, package, files);
+        if package.root.starts_with(own) {
+            sources.hold(&package.key);
+        }
     }
     sources.read_imports(Arc::new(Targets(project)));
 }

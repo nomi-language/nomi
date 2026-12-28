@@ -50,28 +50,9 @@ pub fn in_go(why: &io::Error) -> String {
     }
 }
 
-/// A syntax error in the file called `name`, as `name:line:col: message`, with
-/// its hints on lines of the same form.
+/// A syntax error in the file called `name`, on lines that say where it is.
 pub fn error_lines(name: &str, why: &ParseError) -> String {
-    let at = format!("{name}:{}:{}", why.pos.line, why.pos.col);
-    let hints = why
-        .hints
-        .iter()
-        .map(|x| format!("\n{at}: help: {}", one_line(x)));
-    format!("{at}: {}{}", why.message, hints.collect::<String>())
-}
-
-/// `hint` with its lines joined (`OneLineHint` in internal/frontend).
-fn one_line(hint: &str) -> String {
-    let mut out = String::new();
-    for line in hint.lines().map(str::trim).filter(|x| !x.is_empty()) {
-        if !out.is_empty() {
-            let opens = out.ends_with([':', '{']) || line == "}";
-            out.push_str(if opens { " " } else { "; " });
-        }
-        out.push_str(line);
-    }
-    out
+    crate::in_lines(name, why.pos, &why.message, &why.hints)
 }
 
 /// Whether `dir` is the root of a workspace.

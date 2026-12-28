@@ -13,15 +13,15 @@ use nomi_syntax::token::Pos;
 
 use super::files::{error_lines, shown};
 use crate::load::{self, Loaded, Unread};
-use crate::{check, lower, Compiled, Refused};
+use crate::{check, lower, Compiled, Errors, Refused};
 
 /// What the refusal of a program with exported functions and no `main` says.
 const EXPORTS: &str = "; its exported functions are called by a host, so build it for a page with `nomi build --web`, or as a WASI reactor with `nomi build --target wasip1/wasm`";
 
 /// Why a program has no image.
 pub enum Unmade {
-    /// Errors, each on lines of its own that start with where it is.
-    Errors(String),
+    /// What is wrong with its text.
+    Errors(Errors),
     /// Anything else that is wrong with it.
     Other(String),
     /// What the Rust compiler does not do.
@@ -29,9 +29,24 @@ pub enum Unmade {
 }
 
 impl Unmade {
-    pub fn text(&self) -> &str {
+    /// It on lines of their own, which a tool reads.
+    pub fn lines(&self) -> &str {
         match self {
-            Unmade::Errors(text) | Unmade::Other(text) | Unmade::Gap(text) => text,
+            Unmade::Errors(x) => &x.lines,
+            Unmade::Other(text) | Unmade::Gap(text) => text,
+        }
+    }
+
+    /// It as a command prints it. `NOMI_DIAGNOSTICS=short` asks for the lines
+    /// alone.
+    pub fn text(&self) -> &str {
+        let form = std::env::var("NOMI_DIAGNOSTICS").unwrap_or_default();
+        let is_short = ["short", "json"]
+            .iter()
+            .any(|x| form.eq_ignore_ascii_case(x));
+        match self {
+            Unmade::Errors(x) if !is_short => x.shown.trim_end_matches('\n'),
+            _ => self.lines(),
         }
     }
 
@@ -47,7 +62,7 @@ impl Unmade {
 impl From<Refused> for Unmade {
     fn from(why: Refused) -> Unmade {
         match why {
-            Refused::Checker(lines) => Unmade::Errors(lines.join("\n")),
+            Refused::Checker(errors) => Unmade::Errors(errors),
             Refused::Builder(Gap(why)) => Unmade::Gap(format!("unsupported: {why}")),
         }
     }
@@ -64,7 +79,10 @@ pub fn read(entry: &Path) -> Result<Loaded, Unmade> {
     load::program(std_sources()?, entry).map_err(|why| match why {
         Unread::Refused(path, why) => {
             let why = why.at(Pos::default());
-            Unmade::Errors(error_lines(&shown(&path), &why))
+            let lines = error_lines(&shown(&path), &why);
+            // Nothing renders a syntax error with its source line yet.
+            let shown = lines.clone();
+            Unmade::Errors(Errors { lines, shown })
         }
         Unread::Disk(why) => Unmade::Other(why),
     })

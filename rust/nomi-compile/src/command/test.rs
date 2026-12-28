@@ -410,7 +410,7 @@ impl Report {
     fn failed(&mut self, file: &Path, why: &Unmade) {
         let label = shown(file);
         let failure = match why {
-            Unmade::Errors(lines) => LoadFailure::Lines(lines),
+            Unmade::Errors(_) => LoadFailure::Lines(why.text()),
             other => LoadFailure::Text(other.text()),
         };
         let (text, _) = self.text(|x| x.fail(&label, failure));
@@ -422,7 +422,7 @@ impl Report {
             ("file", file.display().to_string().into()),
             ("name", label.into()),
             ("status", "failed".into()),
-            ("message", without_color(why.text().as_bytes()).into()),
+            ("message", without_color(why.lines().as_bytes()).into()),
             ("report", String::from_utf8_lossy(&text).into_owned().into()),
         ]);
     }
