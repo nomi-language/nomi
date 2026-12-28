@@ -365,19 +365,25 @@ pub(crate) fn encode_multipart(items: Vec<&[u8]>) -> Result<Vec<Bytes>, Halt> {
         said.extend_from_slice(item);
     }
     let boundary = &hex_encode(&sha256(&said))[..30];
-    let mut out: Vec<u8> = Vec::new();
+    let out = multipart_writes(boundary, &items)?.concat();
+    let kind = format!("multipart/form-data; boundary={boundary}");
+    Ok(vec![Bytes::from(kind.as_bytes()), Bytes::from(&out[..])])
+}
+
+/// The writes that a form of these parts comes to: one for the headers of
+/// each part, one for its data, and the last boundary's.
+pub(crate) fn multipart_writes(boundary: &str, items: &[&[u8]]) -> Result<Vec<Vec<u8>>, Halt> {
+    let mut out: Vec<Vec<u8>> = Vec::new();
     let mut write = |headers: &[(&[u8], &[u8])], data: &[u8]| {
-        if !out.is_empty() {
-            out.extend(b"\r\n");
-        }
-        out.extend(format!("--{boundary}\r\n").bytes());
+        let before = if out.is_empty() { "" } else { "\r\n" };
+        let mut head = format!("{before}--{boundary}\r\n").into_bytes();
         for (name, value) in headers {
-            out.extend([name, &b": "[..], value, b"\r\n"].concat());
+            head.extend([name, &b": "[..], value, b"\r\n"].concat());
         }
-        out.extend(b"\r\n");
-        out.extend(data);
+        head.extend(b"\r\n");
+        out.extend([head, data.to_vec()]);
     };
-    let mut rest = &items[..];
+    let mut rest = items;
     while let [kind, after @ ..] = rest {
         rest = match (*kind, after) {
             (b"v", [name, value, rest @ ..]) => {
@@ -413,9 +419,8 @@ pub(crate) fn encode_multipart(items: Vec<&[u8]>) -> Result<Vec<Bytes>, Halt> {
             }
         };
     }
-    out.extend(format!("\r\n--{boundary}--\r\n").bytes());
-    let kind = format!("multipart/form-data; boundary={boundary}");
-    Ok(vec![Bytes::from(kind.as_bytes()), Bytes::from(&out[..])])
+    out.push(format!("\r\n--{boundary}--\r\n").into_bytes());
+    Ok(out)
 }
 
 /// A part's headers in the order of their names, its data and the items after

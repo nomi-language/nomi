@@ -756,6 +756,7 @@ stdlib/fs
 stdlib/hash
 stdlib/hex
 stdlib/html
+stdlib/http
 stdlib/http/testing
 stdlib/instant
 stdlib/int
@@ -810,6 +811,7 @@ stdlib/testing
 stdlib/timer
 stdlib/tls
 stdlib/toml
+stdlib/udp
 stdlib/unit
 stdlib/url
 stdlib/uuid

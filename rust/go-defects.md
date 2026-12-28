@@ -27,6 +27,9 @@ Add an entry whenever a port copies behavior that looks like a defect.
   has no value for it. Go panics when it has fewer values than names, and
   gives the names each other's values when it does not. The Rust engine leaves
   out the names that have none. The part should match no wildcard.
+- **A cookie with a great `Max-Age` may be over at once.** `cookiejar` counts
+  its age in nanoseconds of 64 bits, which wrap around past 292 years. Such a
+  cookie should be kept.
 - **An error of a redirect names the first address.** When a redirect leads to
   a URL the client cannot use, or to a server it cannot reach, `InvalidUrl` and
   `Connect` name the URL the program asked for, beside the reason the other one
@@ -35,6 +38,16 @@ Add an entry whenever a port copies behavior that looks like a defect.
 - **A form's part in quoted-printable** with a line of over 4096 bytes is
   refused with `bufio: buffer full`. A part without a name should be skipped,
   and when its quoted-printable is bad Go goes on reading from the middle of it.
+- **What comes after a part that does not decode depends on how the form
+  arrives.** `next_part` reads what is left of a part in `quoted-printable`
+  through its decoder, which gives up at the first mistake. The rest of what
+  had arrived by then is lost with it, and the next boundary is looked for
+  after that. The part should be read to its end undecoded.
+- **`Multipart` written to a `Writer` that fails goes on.** `writeParts`
+  drops each error, so a write that fails between two that do not is an `Ok`
+  with a piece missing. When the headers of a file fail, it writes to a part
+  that is `nil`, and the program panics. (`nomi-host` answers the first
+  error.)
 
 ## Text (`nomi-text`, `nomi-host`)
 

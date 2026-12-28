@@ -332,10 +332,12 @@ with the run's status. For a record the engine does not run it prints the
 reason to stderr and exits 3.
 
 The crates have no `unsafe` code. What the standard library has no call for
-comes from others: `signal-hook` hears signals, `rustix` reads the
-machine's name and a file system's size and sizes a socket's buffers, and
-`getrandom` has the system's random bytes. The first two are built on Unix
-systems alone. `rustls`, with `ring`'s ciphers, speaks TLS. What a machine
+comes from others. `signal-hook` hears signals. `rustix` reads the machine's
+name and a file system's size, sets a file's times, locks a file, sends a
+program a signal, and has a terminal's size and mode. `nix` has
+the names of users and the network interfaces. These three are built on Unix
+systems alone. `socket2` makes a socket and has its options. `getrandom` has
+the system's random bytes. `rustls`, with `ring`'s ciphers, speaks TLS. What a machine
 trusts comes from `security-framework` on macOS and `rustls-native-certs`
 elsewhere. Only `getrandom` is built for WebAssembly. After a change to any of
 them, build the engine for a WASI host too:
@@ -343,6 +345,28 @@ them, build the engine for a WASI host too:
 ```sh
 cargo build --manifest-path rust/Cargo.toml --target wasm32-wasip1 -p nomi-vm
 ```
+
+### What it does not run
+
+Each of these is unsupported when a program reaches it:
+
+- `std::wasm`, which needs a runtime for WebAssembly.
+- `system.memory`. Rust's allocator does not say what it holds.
+- HTTP/2 where nothing else is allowed, and unencrypted HTTP/2.
+- A lock on a part of a file on macOS, and a directory of the disk that
+  `fs.within` keeps a program in.
+- The DNS lookups of `std::net` but those of a host's addresses and a
+  service's port, a listener or a socket that a service manager opened, and
+  Multipath TCP.
+- On a system that is no Unix: files, the programs it starts, the mode and the
+  size of a terminal, and the facts about the machine and its user.
+- Text that is not UTF-8 in a path, a variable or a header, and a host outside
+  ASCII in a request.
+- What "TLS" below lists.
+
+A terminal is asked about only under `nomi-engine run`, whose standard streams
+are the process's own, so no record has one. The rest of `std::terminal` is
+held by the unit test of `terminal.rs`.
 
 ### From the command
 
@@ -527,7 +551,7 @@ the arm64 results on every machine.
 
 `rust/nomi-crypto/tests/certificates.rs` holds the reading and checking of
 certificates to Go's `crypto/x509`, whose answers
-`tests/certificates/generate.go` writes. The unit tests of
+`rust/nomi-crypto/tests/certificates/generate.go` writes. The unit tests of
 `rust/nomi-host/src/tls` run both ends of a handshake over a pipe, and the
 recorded programs of std::http and std::tls run on the engine like the others.
 

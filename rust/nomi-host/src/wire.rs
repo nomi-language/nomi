@@ -15,7 +15,7 @@ use crate::io_error::{Did, IoError};
 use crate::streams::{Chunks, Reader, Stage, CHUNK};
 use crate::url::Url;
 use crate::value::{Answer, Tried};
-use crate::writers::{Then, Writer, Writing};
+use crate::writers::{Coder, Then, Writer, Writing};
 use crate::{argument, Acting, Context, Reply};
 
 /// `http/host`'s `Handle` of a message that was read whole.
@@ -140,10 +140,7 @@ impl Operation for Read {
                 Turn::Wait(wants) => return Ok(Turn::Wait(wants)),
                 Turn::Done(Ok(Some(octets))) => self.held.extend(octets),
                 Turn::Done(Ok(None)) => self.ended = true,
-                Turn::Done(Err(_)) => {
-                    let what = "the text of an error of a reader a message is read from";
-                    return Err(Halt::unsupported(what));
-                }
+                Turn::Done(Err(error)) => return Ok(failed(error.says()?)),
             }
             max = match self.step()? {
                 Ok(Some(more)) => more,
@@ -185,13 +182,9 @@ impl Operation for Write {
         Ok(match self.0.step(cx, answer)? {
             Turn::Wait(wants) => Turn::Wait(wants),
             Turn::Done(Ok(())) => Turn::Done(Tried::<_, ()>(Ok("")).answer()),
-            Turn::Done(Err(_)) => return Err(unwritten()),
+            Turn::Done(Err(error)) => Turn::Done(Tried::<(), _>(Err(error.says()?)).answer()),
         })
     }
-}
-
-fn unwritten() -> Halt {
-    Halt::unsupported("the text of an error of a writer a message is written to")
 }
 
 /// Writes the octets to the writer, or answers them as text. An error is
@@ -208,7 +201,7 @@ fn send(
     };
     match octets {
         Ok(writing) => begin(cx, Write(writing)),
-        Err(_) => Err(unwritten()),
+        Err(error) => answer(Tried::<(), _>(Err(error.says()?))),
     }
 }
 
@@ -376,6 +369,49 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
             };
             answer(Reader::through(CHUNKED, unchunked))
         },
+        "http/host.chunked_writer" => {
+            |_, a| answer(Writer::encoded(Coder::Chunked, argument(a, 0)?))
+        }
         _ => return None,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing::{shown, Caller};
+
+    #[test]
+    fn what_is_written_in_chunks_is_read_from_them() {
+        let mut cx = Caller::default();
+        let to = Writer::memory();
+        let writer = cx.call("http/host.chunked_writer", &[to.clone().answer()]);
+        let one = std::slice::from_ref(&writer);
+        cx.must("io.Writer.write_text", &[writer.clone(), "some ".answer()]);
+        cx.must("io.Writer.write_text", &[writer.clone(), "text".answer()]);
+        cx.must("io.Writer.flush", one);
+        cx.must("io.Writer.flush", one);
+        cx.must("io.Writer.write_text", &[writer.clone(), "s".answer()]);
+        cx.must("io.Writer.close", one);
+        let written = to.collected();
+        assert_eq!(&written[..], b"9\r\nsome text\r\n1\r\ns\r\n0\r\n");
+        // The end of the trailers is the program's to write.
+        let whole = [&written[..], b"\r\n"].concat();
+        let reader = Reader::held("", &whole).answer();
+        let reader = cx.call("http/host.chunked_reader", &[reader]);
+        let read = cx.must("io.Reader.read_all", &[reader]);
+        assert_eq!(
+            shown(&read),
+            shown(&Bytes::from(&b"some texts"[..]).answer())
+        );
+    }
+
+    #[test]
+    fn a_reader_that_fails_is_named_in_the_reason() {
+        let mut cx = Caller::default();
+        let reader = Reader::held("a", b"").answer();
+        cx.call("io.Reader.close", std::slice::from_ref(&reader));
+        let read = cx.call("http/host.wire_read_request", &[reader]);
+        assert_eq!(shown(&read), "Err(\"io.Error  \")");
+    }
 }

@@ -13,13 +13,14 @@ use std::net::{Shutdown, SocketAddr, TcpStream, UdpSocket};
 use std::os::unix::net::{UnixDatagram, UnixStream};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicI64, Ordering};
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use nomi_num::Int;
 use nomi_rt::{Halt, Opaque, Shared};
 
 use crate::io_error::{Did, IoError};
+use crate::pool::Seat;
 use crate::streams::{locked, Input, Reader};
 use crate::tls::{Facts, Secure};
 use crate::value::Answer;
@@ -315,6 +316,8 @@ pub(crate) struct Line {
     file: Option<PathBuf>,
     /// What its handshake came to, when TLS carries it.
     pub(crate) tls: Option<Facts>,
+    /// Its place among those a client may open.
+    pub(crate) seat: OnceLock<Seat>,
 }
 
 /// Which way a deadline is of.
@@ -343,6 +346,7 @@ impl Line {
             remote,
             file,
             tls,
+            seat: OnceLock::new(),
         })
     }
 

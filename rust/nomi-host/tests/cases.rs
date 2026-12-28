@@ -337,6 +337,10 @@ impl Context for Program {
         &self.phrases
     }
 
+    fn tasks(&self) -> (u64, u64) {
+        (0, 0)
+    }
+
     fn terminal(&self, _: i64) -> Option<bool> {
         None
     }
@@ -345,6 +349,10 @@ impl Context for Program {
 
     fn read_line(&mut self) -> Result<Got, Halt> {
         Ok(Got::End)
+    }
+
+    fn input_is_ready(&mut self, _: std::time::Duration) -> bool {
+        true
     }
 
     fn read_chunk(&mut self, _: usize) -> Result<Got, Halt> {
