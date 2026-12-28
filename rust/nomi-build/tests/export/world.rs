@@ -259,7 +259,7 @@ impl<'a> World<'a> {
         self.source(key)?;
         let found = self.state.borrow().fns.get(key).copied();
         let Some(id) = found else {
-            return gap("a function a body declares, called by name");
+            return gap(format!("no function known at {key}"));
         };
         self.read_function(id)?;
         Ok(id)

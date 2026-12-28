@@ -6,6 +6,7 @@ pub mod exits;
 mod flow;
 mod item;
 mod iter;
+mod loops;
 mod pattern;
 mod routes;
 mod value;
@@ -116,6 +117,8 @@ struct Frame {
     defers: i64,
     scopes: Vec<Scope>,
     signal: Signal,
+    /// The loop whose callback is being lowered.
+    loops: Option<loops::Loop>,
     /// The block a pattern that must match goes to when it does not.
     unmatched: Option<BlockId>,
     /// The names an `or` pattern binds, while an alternative is lowered.
@@ -400,6 +403,7 @@ impl<'c> Builder<'c> {
             defers: 0,
             scopes: Vec::new(),
             signal: Signal::None,
+            loops: None,
             unmatched: None,
             joins: None,
             prefix: HashMap::new(),

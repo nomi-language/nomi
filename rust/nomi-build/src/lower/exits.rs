@@ -55,6 +55,7 @@ pub fn operands(e: &Expr) -> Vec<&Expr> {
         | ExprKind::Must(e, _)
         | ExprKind::Dbg(e, _)
         | ExprKind::Tap(e, ..)
+        | ExprKind::Held(_, e, _)
         | ExprKind::Ascribe(e) => vec![e],
         ExprKind::Pipe(e, ..) => match e.kind {
             // A pipe into a call evaluates the call's arguments, and any

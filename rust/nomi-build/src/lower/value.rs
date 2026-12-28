@@ -1209,7 +1209,12 @@ impl Builder<'_> {
                 let v = self.want(value, ty)?;
                 Ok(Val { steady: false, ..v })
             }
-            ExprKind::Concurrent(..) => gap("a `concurrent` block"),
+            ExprKind::Concurrent(name, block) => self.concurrent(e, *name, block),
+            ExprKind::Held(name, value, inner) => {
+                let v = self.lower(value)?;
+                self.bind(value.pos, *name, v)?;
+                self.make_value(e, inner)
+            }
             ExprKind::Todo(reason) => {
                 let ty = self.plain(e.ty);
                 Ok(self.trap(at, ty, true, reason))
@@ -1298,7 +1303,20 @@ impl Builder<'_> {
                 self.dbg(e.pos, value.pos, v, text)
             }
             ExprKind::If(_) | ExprKind::Case(_) => self.region_value(e, ty),
+            ExprKind::Tuple(items) if self.alike(e.ty, ty) => self.tuple(e.pos, items, ty),
+            ExprKind::Record(fields) if self.alike(e.ty, ty) => self.record(e.pos, ty, fields),
             _ => self.lower(e),
+        }
+    }
+
+    /// Whether both are tuples of one length, or records of the same fields.
+    fn alike(&self, made: Ty, wanted: Ty) -> bool {
+        match (&*self.tables.kind(self.plain(made)), &*self.tables.kind(wanted)) {
+            (Type::Tuple(a), Type::Tuple(b)) => a.len() == b.len(),
+            (Type::Record(a), Type::Record(b)) => {
+                a.len() == b.len() && a.iter().zip(b.iter()).all(|(a, b)| a.0 == b.0)
+            }
+            _ => false,
         }
     }
 

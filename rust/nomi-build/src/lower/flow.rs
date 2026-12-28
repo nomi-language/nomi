@@ -158,7 +158,7 @@ impl Builder<'_> {
         self.frame().scopes.push(Scope::default());
     }
 
-    fn run_defers(&mut self, at: Point, ids: &[i64]) {
+    pub(super) fn run_defers(&mut self, at: Point, ids: &[i64]) {
         let pos = self.pos(at);
         for &id in ids.iter().rev() {
             self.emit(Instr::RunDefer(RunDefer { pos, id }));
@@ -166,28 +166,21 @@ impl Builder<'_> {
     }
 
     /// Runs what the block deferred and gives back its app fields.
-    fn close_scope(&mut self, at: Point) {
+    pub(super) fn close_scope(&mut self, at: Point) {
         let Some(scope) = self.frame().scopes.pop() else {
             return;
         };
         if !(scope.root && self.frame().unrun) {
             self.run_defers(at, &scope.defers);
         }
-        let pos = self.pos(at);
-        if let Some(src) = scope.saved {
-            let sym = self.pool.plain("scope", "$scope");
-            self.emit(Instr::Store(Store {
-                pos,
-                kind: StoreKind::Scope,
-                sym,
-                src,
-            }));
+        if let Some(saved) = scope.saved {
+            self.restore_scope(at, saved);
         }
     }
 
     /// Lowers what `inside` does and leaves the scopes as they were, for
     /// code that may leave before it closes its own.
-    fn scoped<T>(&mut self, inside: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
+    pub(super) fn scoped<T>(&mut self, inside: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
         let depth = self.frame().scopes.len();
         let out = inside(self)?;
         self.frame().scopes.truncate(depth);
@@ -195,10 +188,10 @@ impl Builder<'_> {
     }
 
     /// `node`, or what the blocks that always leave end in.
-    fn unwrapped<'a>(&mut self, mut node: Node<'a>) -> Result<Node<'a>> {
+    pub(super) fn unwrapped<'a>(&mut self, mut node: Node<'a>) -> Result<Node<'a>> {
         while let Some((scope, block)) = exits::leaving_block(node) {
-            if scope.is_some() {
-                return gap("a `concurrent` block that leaves the function");
+            if let Some(name) = scope {
+                self.open_concurrent(node.pos(), name)?;
             }
             let (lead, tail) = exits::split(block);
             self.open_scope();
@@ -218,7 +211,7 @@ impl Builder<'_> {
             return self.node(node, result).map(Some);
         };
         match &e.kind {
-            ExprKind::Return(v) => self.leave(e.pos, v.as_deref())?,
+            ExprKind::Return(_) => self.leave(e)?,
             ExprKind::Break(_) | ExprKind::Continue => self.signal(e)?,
             ExprKind::If(i) => self.tail_if(e, i, result)?,
             ExprKind::Case(_) => {
@@ -289,11 +282,7 @@ impl Builder<'_> {
                 });
                 b.leading(&exits::split(block).0)?;
                 match end {
-                    Node::Expr(Expr {
-                        pos,
-                        kind: ExprKind::Return(v),
-                        ..
-                    }) => b.leave(*pos, v.as_deref()),
+                    Node::Expr(end) => b.leave(end),
                     _ => Ok(()),
                 }
             })?;
@@ -302,7 +291,13 @@ impl Builder<'_> {
     }
 
     /// `return value`
-    pub(super) fn leave(&mut self, at: Point, value: Option<&Expr>) -> Result<()> {
+    pub(super) fn leave(&mut self, e: &Expr) -> Result<()> {
+        if let Some(around) = self.frame().loops {
+            return self.loop_leave(e, around);
+        }
+        let (at, ExprKind::Return(value)) = (e.pos, &e.kind) else {
+            return gap("a return that is none");
+        };
         let Some(value) = value else {
             self.give_back(at, None, Ctl::None);
             return Ok(());
@@ -317,7 +312,10 @@ impl Builder<'_> {
     }
 
     /// `break` or `continue` in a callback that tells its iteration.
-    fn signal(&mut self, e: &Expr) -> Result<()> {
+    pub(super) fn signal(&mut self, e: &Expr) -> Result<()> {
+        if let Some(around) = self.frame().loops {
+            return self.loop_leave(e, around);
+        }
         let signal = self.frame().signal;
         let stop = match &e.kind {
             ExprKind::Continue => false,
@@ -344,7 +342,7 @@ impl Builder<'_> {
     }
 
     /// A call that never answers, and a block after it that goes nowhere.
-    fn endless(&mut self, e: &Expr) -> Result<()> {
+    pub(super) fn endless(&mut self, e: &Expr) -> Result<()> {
         self.lower(e)?;
         self.stuck(e.pos);
         Ok(())
@@ -352,7 +350,7 @@ impl Builder<'_> {
 
     // --- regions -----------------------------------------------------------
 
-    fn region(&mut self, e: &Expr, sig: Sig) -> Result<()> {
+    pub(super) fn region(&mut self, e: &Expr, sig: Sig) -> Result<()> {
         match &e.kind {
             ExprKind::If(i) => self.if_region(e, i, sig),
             ExprKind::Case(c) => self.case_region(e, c, sig),
@@ -554,7 +552,7 @@ impl Builder<'_> {
             return self.endless(e);
         }
         match &e.kind {
-            ExprKind::Return(v) => return self.leave(at, v.as_deref()),
+            ExprKind::Return(_) => return self.leave(e),
             ExprKind::Break(_) | ExprKind::Continue => return self.signal(e),
             ExprKind::If(_) | ExprKind::Case(_) => {
                 self.region(e, sig)?;
@@ -611,25 +609,30 @@ impl Builder<'_> {
     /// An `if`, a `case` or a block used for its value, of a type the place
     /// it is in gives: its slot is declared first.
     pub(super) fn region_value(&mut self, e: &Expr, ty: Ty) -> Result<Val> {
+        if let ExprKind::Block(block) = &e.kind {
+            return self.block_slot(block, ty);
+        }
         let slot = self.slot(e.pos, ty);
-        self.into_result(slot, |b| match &e.kind {
-            ExprKind::Block(block) => b.block_into(block, ty),
-            _ => b.region(e, Sig::of(ty)),
-        })?;
-        self.still(
-            e,
-            Val {
-                t: slot,
-                ty,
-                steady: true,
-            },
-        )
+        self.into_result(slot, |b| b.region(e, Sig::of(ty)))?;
+        self.still(slot, ty)
     }
 
-    fn still(&mut self, _e: &Expr, v: Val) -> Result<Val> {
+    /// A block used for its value, whose slot is declared first.
+    pub(super) fn block_slot(&mut self, block: &Block, ty: Ty) -> Result<Val> {
+        let slot = self.slot(block.pos, ty);
+        self.into_result(slot, |b| b.block_into(block, ty))?;
+        self.still(slot, ty)
+    }
+
+    /// The value of a region's slot.
+    fn still(&mut self, t: Temp, ty: Ty) -> Result<Val> {
         let here = self.frame().at;
         match self.reachable(here) {
-            true => Ok(v),
+            true => Ok(Val {
+                t,
+                ty,
+                steady: true,
+            }),
             false => gap("an `if` or `case` whose every arm leaves, used for its value"),
         }
     }
@@ -643,14 +646,7 @@ impl Builder<'_> {
         let ty = self.plain(e.ty);
         let result = self.temp(ty, Def::Held);
         self.into_result(result, |b| b.region(e, Sig::of(ty)))?;
-        let v = self.still(
-            e,
-            Val {
-                t: result,
-                ty,
-                steady: true,
-            },
-        )?;
+        let v = self.still(result, ty)?;
         if statement {
             if let Some(&at) = self.frame().prefix.get(&from) {
                 index = at;
@@ -727,7 +723,7 @@ impl Builder<'_> {
         }
     }
 
-    fn drop_unit(&mut self, at: Point) {
+    pub(super) fn drop_unit(&mut self, at: Point) {
         let v = self.unit_const(at);
         self.copy(at, v);
     }
@@ -747,6 +743,13 @@ impl Builder<'_> {
 
     fn statement(&mut self, e: &Expr) -> Result<()> {
         let v = match &e.kind {
+            ExprKind::If(i)
+                if self.frame().loops.is_some()
+                    && i.otherwise.is_none()
+                    && self.is_guard_of(i) =>
+            {
+                return self.loop_guard(e, i)
+            }
             ExprKind::If(i) if self.is_guard(i) => return self.guard(e, i),
             ExprKind::If(_) | ExprKind::Case(_) => self.found_region(e, true)?,
             ExprKind::Block(block) => {
@@ -804,11 +807,7 @@ impl Builder<'_> {
             b.leading(&lead)?;
             b.mark(end.mark(), StmtKind::Statement);
             match end {
-                Node::Expr(Expr {
-                    pos,
-                    kind: ExprKind::Return(v),
-                    ..
-                }) => b.leave(*pos, v.as_deref()),
+                Node::Expr(end) if matches!(end.kind, ExprKind::Return(_)) => b.leave(end),
                 Node::Expr(end) => b.signal(end),
                 _ => gap("a guard that does not leave"),
             }
@@ -940,6 +939,13 @@ impl Builder<'_> {
 
     fn defer(&mut self, at: Point, call: &Expr, on_error: bool) -> Result<()> {
         self.lower(call)?;
+        self.register_defer(at, on_error)?;
+        self.drop_unit(at);
+        Ok(())
+    }
+
+    /// The call that was made last, as one the scope makes when it is left.
+    pub(super) fn register_defer(&mut self, at: Point, on_error: bool) -> Result<()> {
         let f = self.frame();
         f.defers += 1;
         let id = f.defers;
@@ -956,7 +962,6 @@ impl Builder<'_> {
         if let Some(scope) = self.frame().scopes.last_mut() {
             scope.defers.push(id);
         }
-        self.drop_unit(at);
         Ok(())
     }
 
@@ -968,23 +973,9 @@ impl Builder<'_> {
             .last()
             .is_some_and(|s| !s.root && s.saved.is_none());
         if save {
-            let handle = self.pool.plain("scope", "Scope");
-            let (val, _) =
-                self.pool
-                    .val_type(ValKind::Handle, Some(handle), Vec::new(), Vec::new(), None);
-            let unit = self.unit();
-            let dst = self.temp(unit, Def::Other);
-            self.frame().types[dst.0 as usize] = Some(val);
-            let sym = self.pool.plain("scope", "$scope");
-            self.emit(Instr::Ref(Ref {
-                pos,
-                dst,
-                kind: RefKind::Scope,
-                sym,
-                keeps: false,
-            }));
+            let saved = self.save_scope(at);
             if let Some(scope) = self.frame().scopes.last_mut() {
-                scope.saved = Some(dst);
+                scope.saved = Some(saved);
             }
         }
         let ty = self.plain(value.steps.last().map_or(value.ty, |s| match s {

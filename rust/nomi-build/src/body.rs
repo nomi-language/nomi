@@ -217,6 +217,8 @@ pub enum ExprKind {
     Ascribe(Box<Expr>),
     /// `concurrent scope -> …`
     Concurrent(LocalId, Block),
+    /// What is made reads the value by a name that holds it.
+    Held(LocalId, Box<Expr>, Box<Make>),
     Todo(Str),
     Unreachable(Str),
     Return(Option<Box<Expr>>),
@@ -380,7 +382,9 @@ pub struct Call {
 #[derive(Clone, Debug)]
 pub enum Arg {
     Value(Expr),
-    /// The parameter's default.
+    /// The call leaves the parameter out, and it stands for nothing: the
+    /// state of an `Iter.loop` that has none.
+    Nothing,
     /// The default of the function's parameter: the one called, or the
     /// interface's where an impl takes it from there.
     Default(FnId),

@@ -598,6 +598,12 @@ impl<'w, 'a> Reader<'w, 'a> {
             }
             "Ascription" => ExprKind::Ascribe(self.boxed(node.get("Value"))?),
             "CurrentValue" => ExprKind::Old,
+            "ConcurrentBlock" => {
+                let name = node.get("Scope");
+                let written = (!name.is_null()).then(|| self.source.place(name).pos);
+                let scope = self.bind(node, ".Scope", written, name.text("Name"))?;
+                ExprKind::Concurrent(scope, self.block(node.get("Body"))?)
+            }
             "Return" | "Break" => {
                 let value = match node.get("Value") {
                     Json::Null => None,
@@ -635,21 +641,62 @@ impl<'w, 'a> Reader<'w, 'a> {
     }
 
     /// The value of the declared type `ty` its name makes of `values`.
-    fn made(&self, ty: Ty, mut values: Vec<Expr>) -> Result<ExprKind> {
-        let t = self.tables();
-        let Type::Named(decl, _) = &*t.kind(ty) else {
+    fn made(&mut self, ty: Ty, mut values: Vec<Expr>) -> Result<ExprKind> {
+        let Type::Named(decl, _) = &*self.tables().kind(ty) else {
             return gap("a value made by the name of no type");
         };
-        match &t.decl(*decl).shape {
+        let shape = self.tables().decl(*decl).shape.clone();
+        match &shape {
             Shape::Wrapper(_) => Ok(ExprKind::Make(Box::new(Make::Wrapper(*decl, values)))),
             // It is a value of the base.
             Shape::Subtype(_) => match values.len() {
                 1 => Ok(ExprKind::Group(Box::new(values.remove(0)))),
                 _ => Ok(ExprKind::Tuple(values)),
             },
+            Shape::Struct(all) if values.len() == 1 => {
+                let all: Vec<Str> = all.iter().map(|f| f.name.clone()).collect();
+                let make = |fields, left| Make::Struct(*decl, fields, left);
+                self.of_record(values.remove(0), &all, make)
+            }
             _ if values.len() == 1 => Ok(ExprKind::Group(Box::new(values.remove(0)))),
             _ => gap("a struct made by its name"),
         }
+    }
+
+    /// The value `make` makes of the fields of the record `value`, which has
+    /// some of `all`: it is held, and read once for each.
+    fn of_record(
+        &mut self,
+        value: Expr,
+        all: &[Str],
+        make: impl FnOnce(Vec<(Str, Expr)>, Vec<Str>) -> Make,
+    ) -> Result<ExprKind> {
+        let Type::Record(has) = &*self.kind(value.ty) else {
+            return Ok(ExprKind::Group(Box::new(value)));
+        };
+        let pos = value.pos;
+        let bare = |ty: Ty, kind: ExprKind| Expr {
+            pos,
+            span: None,
+            ty,
+            steps: Vec::new(),
+            kind,
+        };
+        let id = LocalId(self.locals.len() as u32);
+        self.locals.push(Local {
+            name: format!("%record{}.{}", pos.line, pos.col).into(),
+            ty: value.ty,
+            pos: MADE_POINT,
+        });
+        let read = |(name, ty): &(Str, Ty)| {
+            let whole = Box::new(bare(value.ty, ExprKind::Local(id)));
+            let read = FieldRead::Record(name.clone());
+            (name.clone(), bare(*ty, ExprKind::Field(whole, read)))
+        };
+        let fields = has.iter().map(read).collect();
+        let left = all.iter().filter(|f| has.iter().all(|(n, _)| n != *f));
+        let made = Box::new(make(fields, left.cloned().collect()));
+        Ok(ExprKind::Held(id, Box::new(value), made))
     }
 
     fn literal(&mut self, node: &'a Json<'a>, ty: Ty) -> Result<ExprKind> {
@@ -1414,6 +1461,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                     Some(&(_, from)) => Arg::Default(from),
                     None => return gap("a default the checker did not record"),
                 },
+                "SlotNone" => Arg::Nothing,
                 other => return gap(format!("a parameter filled by {other}")),
             });
         }
@@ -1432,7 +1480,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             let made = std::mem::take(&mut args).into_iter();
             made.map(|a| match a {
                 Arg::Value(e) => Ok(e),
-                Arg::Default(_) => gap("a value made with a default"),
+                _ => gap("a value made with a default"),
             })
             .collect()
         };
@@ -1446,11 +1494,25 @@ impl<'w, 'a> Reader<'w, 'a> {
                 let Type::Named(decl, _) = &*self.kind(ty) else {
                     return gap("a variant of no enum");
                 };
-                let name = callee.get("Ref").text("name").into();
+                let name: Str = callee.get("Ref").text("name").into();
+                let fields = match &self.tables().decl(*decl).shape {
+                    Shape::Enum(all) => all.iter().find(|v| v.name == name).and_then(|v| {
+                        let Payload::Fields(all) = &v.payload else {
+                            return None;
+                        };
+                        Some(all.iter().map(|f| f.name.clone()).collect::<Vec<_>>())
+                    }),
+                    _ => None,
+                };
+                let mut values = values()?;
+                if let Some(all) = fields.filter(|_| values.len() == 1) {
+                    let make = |fields, left| Make::VariantFields(*decl, name, fields, left);
+                    return self.of_record(values.remove(0), &all, make);
+                }
                 return Ok(ExprKind::Make(Box::new(Make::Variant(
                     *decl,
                     name,
-                    values()?,
+                    values,
                 ))));
             }
             "CalleeConstructor" => {

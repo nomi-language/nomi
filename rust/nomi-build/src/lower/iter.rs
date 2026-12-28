@@ -79,7 +79,7 @@ impl Builder<'_> {
         result: Ty,
     ) -> Result<Val> {
         let Some(&(_, op, stops)) = OPS.iter().find(|o| o.0 == name) else {
-            return gap("`Iter.loop`");
+            return self.iter_loop(e, c, result);
         };
         if matches!(op, IterOp::Reduce | IterOp::Scan | IterOp::MapReduce) {
             return self.seeded(e, c, op, result);
