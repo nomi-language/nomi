@@ -29,7 +29,9 @@
 //!    parameters, which needs every type's parts.
 //! 4. [`coherence`] holds the impls of the whole program to each other: which
 //!    ones a package may write, and that no two answer for the same type.
-//! 5. [`body`] checks what is inside functions, tests, defaults, rules and
+//! 5. [`made`] notes what each impl that no text writes does, and
+//!    [`rules::derives`] refuses a derive that nothing can write.
+//! 6. [`body`] checks what is inside functions, tests, defaults, rules and
 //!    `once` values: what each name stands for and the type of each
 //!    expression. Its answers are `Program::uses`, `Program::locals` and
 //!    `Program::values`, by place and by node. It also types the parameters,
@@ -38,7 +40,7 @@
 //!    type is `TypeKind::Unknown`, which unifies with anything. What it
 //!    decides on the way it notes as a [`elaborate::Step`]. An impl's
 //!    functions are held to its interface's here ([`conformance`]).
-//! 6. [`rules`] holds each file whose bodies are typed to the rules about
+//! 7. [`rules`] holds each file whose bodies are typed to the rules about
 //!    whole bodies. It reads the tables and decides no type or callee.
 //!
 //! [`check`] runs them. A stage covers every file before the next begins, so
@@ -87,7 +89,12 @@
 //! that caused it. A declaration the checker makes has no node, and its place
 //! is that text's. No syntax is written for it: what such a function does
 //! follows from its `ImplOrigin` and the type's meaning, and where Go writes
-//! out a body, this crate has no records of one.
+//! out a body, this crate has no records of one. `Program::made` has the rest
+//! that lowers it, by impl, and `Program::given` what a `phrase`, a `noun`, an
+//! `embed` and a `host fn` stand for ([`made`]).
+//!
+//! A call in a generic body names an interface and a type parameter.
+//! [`reach`] finds the function that runs for an instance of the body.
 //!
 //! `Program::answers` finds the impls of an interface for a type by both ids.
 //! Go keeps the same facts in twelve maps keyed by names. The test writes
@@ -102,14 +109,20 @@
 //!
 //! A family of messages has an enum of its own in it: a value whose type its
 //! place does not take ([`misfit`]), a call or a literal that cannot build
-//! what it names ([`refusal`]), a pattern no value fits ([`mispattern`]), an expression or a pattern written as it may
-//! not be ([`misshapen`]), a value that nothing shows to keep its type's rule
-//! ([`unproven`]), a
-//! `return`, a `try` or an assertion with nothing to leave ([`exit`]), a type
-//! that lacks an impl ([`lack`]), patterns that leave out a value
-//! ([`coverage`]), an impl that is not what its interface asks for
-//! ([`conformance`]), impls that cannot stand together ([`coherence`]), and
-//! one for each module of [`rules`].
+//! what it names ([`refusal`]), a pattern no value fits ([`mispattern`]), an
+//! expression or a pattern written as it may not be ([`misshapen`]), a value
+//! that nothing shows to keep its type's rule ([`unproven`]), a `return`, a
+//! `try` or an assertion with nothing to leave ([`exit`]), a type that lacks
+//! an impl ([`lack`]), patterns that leave out a value ([`coverage`]), an impl
+//! that is not what its interface asks for ([`conformance`]), impls that
+//! cannot stand together ([`coherence`]), and one for each module of
+//! [`rules`].
+//!
+//! A diagnostic is a problem at a place, from its start to its end. One that
+//! is said at a point ends where the token there does. [`advice`] holds the
+//! arguments and the hints that follow from the problem alone. The help that
+//! its place decides, such as the name in scope a misspelled one is close to,
+//! and the fix, which is a list of edits, are the diagnostic's own.
 //!
 //! Errors are in the order they are found, and that is Go's order: a body is
 //! walked as Go walks it. A name a pattern binds whose type nothing decides is
@@ -133,9 +146,12 @@
 //! # What is left out
 //!
 //! The kinds of error the crate never reports are listed in
-//! `tests/std/unported.txt`. The large ones are names that nothing uses, the
-//! catalogs of phrases, resources and tasks that are never released, and the
-//! app fields a program reads without a `boot`.
+//! `tests/std/unported.txt`. The largest is what is wrong inside the text of a
+//! phrase, a noun or a catalog's entry. The crate makes no warnings: the
+//! caller reads the patterns of an `embed` that match no file in
+//! `made::Given::Embed`. The other places an error names, which Go calls
+//! related, are not said, and `tests/std/details.txt` counts the hints and
+//! fixes that are not.
 //!
 //! # A language server
 //!

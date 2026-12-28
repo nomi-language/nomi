@@ -1094,7 +1094,6 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
-    /// Reports a call with too few or too many arguments.
     /// Holds a call to the number of its parameters, and to one argument for
     /// each.
     fn count(

@@ -549,13 +549,14 @@ impl<'a> Checker<'_, 'a> {
             .member_type(interface, member, receiver, &args)
     }
 
-    /// `ty`, which speaks of the parameters of `variant`'s enum, with a hole
-    /// for each.
+    /// Whether a value of the variant `of` holds anything.
     fn holds(&mut self, of: &crate::program::Variant) -> bool {
         let nothing = of.embedded.is_some_and(|x| self.holds_nothing(x));
         of.data.is_some() && !nothing || !of.fields.is_empty()
     }
 
+    /// `ty`, which speaks of the parameters of `variant`'s enum, with a hole
+    /// for each.
     fn instance(&mut self, variant: DeclId, ty: TypeId) -> TypeId {
         let owner = self.program().decls[variant].parent;
         let of = owner.and_then(|x| self.program().type_decl(x));
@@ -1205,8 +1206,6 @@ impl<'a> Checker<'_, 'a> {
 
     // A function as a value.
 
-    /// Checks a name where a `want` is asked for: a generic function becomes
-    /// the instance that is one.
     /// The type of `node` as a value, which `found` says. Reports a generic
     /// function, which has none by itself.
     pub(super) fn instantiated(&mut self, node: &'a Node, found: Reference) -> Ty {
@@ -1249,6 +1248,8 @@ impl<'a> Checker<'_, 'a> {
         None
     }
 
+    /// Checks a name where a `want` is asked for: a generic function becomes
+    /// the instance that is one.
     pub(super) fn reference_as(&mut self, node: &'a Node, want: TypeId) -> Ty {
         let found = self.reference(node, false);
         let ty = found.ty?;
