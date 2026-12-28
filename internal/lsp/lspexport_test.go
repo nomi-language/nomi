@@ -21,7 +21,6 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -44,7 +43,7 @@ import (
 )
 
 // exportQuick matches the programs NOMI_LSP_EXPORT_ONLY=quick keeps.
-const exportQuick = `^files/(tests/(04|07|08|13|19)-|std/(option|list|json)\.nomi$)`
+const exportQuick = `^(files|projects)/(tests/(04|07|08|13|19)-|std/(option|lists|json)\.nomi$)`
 
 // lspExport is one run of TestLSPExport.
 type lspExport struct {
@@ -52,8 +51,10 @@ type lspExport struct {
 	// out is the directory written, root the repository's and std its std/.
 	out, root, std string
 	only           *regexp.Regexp
-	mu             sync.Mutex
-	index          exportIndex
+	// slots bounds the questions asked at once, over every program.
+	slots chan struct{}
+	mu    sync.Mutex
+	index exportIndex
 }
 
 // exportIndex is index.json.
@@ -85,11 +86,12 @@ type exportState struct {
 	// Files are the project's files, by path in it: every one of a project
 	// with no Base.
 	Files map[string]string `json:"files,omitempty"`
-	// Document is the document places with no file are in.
+	// Document is the document places with no file are in, "" for none.
 	Document string `json:"document"`
-	// Open is each open document's text, or null for one open with the text
-	// of its file.
-	Open map[string]*string `json:"open"`
+	// All says that every .nomi file under the project is open.
+	All bool `json:"all,omitempty"`
+	// Open is the text of each open document that is not its file's.
+	Open map[string]string `json:"open,omitempty"`
 	// Sha256 is the hash of Document's text.
 	Sha256   string `json:"sha256,omitempty"`
 	Snippets bool   `json:"snippets"`
@@ -106,9 +108,11 @@ type exportProgram struct {
 	strip *strings.Replacer
 	rows  map[string]*bytes.Buffer
 	count map[string]int
-	// shared numbers the values texts.jsonl and items.jsonl hold, by file.
-	shared map[string]map[string]int
-	lines  map[string]*lineIndex
+	// shared numbers the values of texts.jsonl, items.jsonl and
+	// signatures.jsonl, by file.
+	shared  map[string]map[string]int
+	linesMu sync.Mutex
+	lines   map[string]*lineIndex
 }
 
 // TestLSPExport writes the answers under the directory NOMI_LSP_EXPORT names.
@@ -141,23 +145,26 @@ func TestLSPExport(t *testing.T) {
 	// A program opened from a record answers as one checked whole; the
 	// harness for that is TestOpenFromRecordMatchesAFullCheck.
 	t.Setenv(artifactcache.RootEnv, "off")
-	x := &lspExport{t: t, out: out, root: root, std: filepath.Join(root, "std"), only: only,
+	x := &lspExport{t: t, out: out, root: root, std: filepath.Join(root, "std"), only: only, slots: make(chan struct{}, runtime.NumCPU()),
 		index: exportIndex{Sets: map[string]*exportTotal{}, All: &exportTotal{Rows: map[string]int{}}}}
-	x.run(x.files())
+	x.run(x.projects())
 	x.finish()
 }
 
-// exportJob asks one program, or several that share a server.
+// exportJob asks the programs one server is started for. size orders the
+// jobs, the largest first, so that none is left to run alone at the end.
 type exportJob struct {
-	id  string
-	ask func()
+	name string
+	size int
+	ask  func()
 }
 
-// run does the jobs whose id is kept, several at once.
+// run does jobs, several at once.
 func (x *lspExport) run(jobs []exportJob) {
+	sort.SliceStable(jobs, func(i, j int) bool { return jobs[i].size > jobs[j].size })
 	next := make(chan exportJob)
 	var wg sync.WaitGroup
-	for range max(1, runtime.NumCPU()*3/4) {
+	for range max(1, runtime.NumCPU()/3) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
@@ -165,7 +172,7 @@ func (x *lspExport) run(jobs []exportJob) {
 				func() {
 					defer func() {
 						if r := recover(); r != nil {
-							x.t.Errorf("%s: %v\n%s", job.id, r, debug.Stack())
+							x.t.Errorf("%s: %v\n%s", job.name, r, debug.Stack())
 						}
 					}()
 					job.ask()
@@ -174,9 +181,7 @@ func (x *lspExport) run(jobs []exportJob) {
 		}()
 	}
 	for _, job := range jobs {
-		if x.only.MatchString(job.id) {
-			next <- job
-		}
+		next <- job
 	}
 	close(next)
 	wg.Wait()
@@ -194,26 +199,64 @@ func (x *lspExport) tracked(patterns ...string) []string {
 	return strings.Split(strings.TrimRight(string(out), "\x00"), "\x00")
 }
 
-// files are the tracked .nomi files, each open alone in its project.
-func (x *lspExport) files() []exportJob {
+// projects are the tracked .nomi files (the set files) and the projects they
+// are in (the set projects), a job for each project. Every file of the
+// project is open, as an editor's session may have them: a question about
+// references then reads the files' analyses and builds none.
+func (x *lspExport) projects() []exportJob {
+	names := x.tracked("*.nomi")
+	asked := map[string][]string{}
+	for _, name := range names {
+		dir := analysis.ProjectRoot(filepath.Join(x.root, filepath.FromSlash(name)), x.root)
+		files := asked[dir]
+		if x.only.MatchString("files/" + name) {
+			files = append(files, name)
+		}
+		asked[dir] = files
+	}
+	inputs := x.tracked("*.toml")
 	var jobs []exportJob
-	for _, name := range x.tracked("*.nomi") {
-		id := "files/" + name
-		jobs = append(jobs, exportJob{id, func() {
-			path := filepath.Join(x.root, filepath.FromSlash(name))
-			text, err := os.ReadFile(path)
-			if err != nil {
-				x.t.Errorf("%s: %v", id, err)
-				return
+	for _, dir := range sortedNames(asked) {
+		base := x.base(dir)
+		whole := x.only.MatchString("projects/" + base)
+		if len(asked[dir]) == 0 && !whole {
+			continue
+		}
+		inside := func(names []string) (in []string, size int) {
+			for _, name := range names {
+				if doc, ok := strings.CutPrefix(name, base+"/"); ok {
+					in = append(in, doc)
+					if info, err := os.Stat(filepath.Join(x.root, name)); err == nil {
+						size += int(info.Size())
+					}
+				}
 			}
-			dir := analysis.ProjectRoot(path, x.root)
-			rel, _ := filepath.Rel(dir, path)
-			doc := filepath.ToSlash(rel)
-			sum := sha256.Sum256(text)
-			p := x.open(dir, exportState{ID: id, Base: x.base(dir), Document: doc, Open: map[string]*string{doc: nil},
-				Sha256: hex.EncodeToString(sum[:]), Snippets: true})
-			p.askFile(doc)
-			p.write()
+			return in, size
+		}
+		docs, _ := inside(names)
+		files, size := inside(asked[dir])
+		jobs = append(jobs, exportJob{name: "projects/" + base, size: size, ask: func() {
+			s := x.serve(dir, true)
+			defer s.stopBg()
+			for _, doc := range docs {
+				x.openFile(s, dir, doc, nil)
+			}
+			s.docs.IndexEditorFolder(context.Background())
+			state := exportState{Base: base, All: true, Snippets: true}
+			for _, doc := range files {
+				state.ID, state.Document = "files/"+base+"/"+doc, doc
+				p := x.program(s, dir, state)
+				p.lower(doc)
+				p.askFile(doc, 1)
+				p.write()
+			}
+			if whole {
+				state.ID, state.Document = "projects/"+base, ""
+				p := x.program(s, dir, state)
+				tomls, _ := inside(inputs)
+				p.askProject(docs, tomls)
+				p.write()
+			}
 		}})
 	}
 	return jobs
@@ -228,35 +271,32 @@ func (x *lspExport) base(dir string) string {
 	return filepath.ToSlash(rel)
 }
 
-// open starts a server on the project at dir with state's documents open,
-// checked and lowered, in the order of their names.
-func (x *lspExport) open(dir string, state exportState) *exportProgram {
+// serve starts a server on the project at dir.
+func (x *lspExport) serve(dir string, snippets bool) *Server {
 	s := NewServer()
-	s.snippetSupport, s.createFiles, s.relatedInformation = state.Snippets, true, true
+	s.snippetSupport, s.createFiles, s.relatedInformation = snippets, true, true
 	s.docs.SetEditorFolder(dir)
-	p := x.program(s, dir, state)
-	names := make([]string, 0, len(state.Open))
-	for name := range state.Open {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	var keys []string
-	for _, name := range names {
-		text := ""
-		if open := state.Open[name]; open != nil {
-			text = *open
-		} else if data, err := os.ReadFile(fileuri.ToPath(p.uri(name))); err != nil {
+	return s
+}
+
+// openFile opens the file name of the project at dir with text, or with the
+// file's own text when text is nil, and checks it.
+func (x *lspExport) openFile(s *Server, dir, name string, text *string) {
+	path := filepath.Join(dir, filepath.FromSlash(name))
+	if text == nil {
+		data, err := os.ReadFile(path)
+		if err != nil {
 			panic(err)
-		} else {
-			text = string(data)
 		}
-		s.docs.Open(p.uri(name), text)
-		s.docs.AnalyzeLatest(context.Background(), p.uri(name))
-		keys = append(keys, strings.TrimSuffix(name, ".nomi"))
+		disk := string(data)
+		text = &disk
 	}
-	s.docs.IndexEditorFolder(context.Background())
-	lowerOpen(s, storedProject{dir: dir}, keys)
-	return p
+	s.docs.Open(fileuri.FromPath(path), *text)
+}
+
+// lower lowers the open document name.
+func (p *exportProgram) lower(name string) {
+	lowerOpen(p.s, storedProject{dir: p.dir}, []string{strings.TrimSuffix(name, ".nomi")})
 }
 
 // program is the program asked in s, which has state.
@@ -366,6 +406,8 @@ func (p *exportProgram) file(uri string) string {
 // index is the text of the file at uri by lines, or nil for a folder and a
 // file that cannot be read.
 func (p *exportProgram) index(uri string) *lineIndex {
+	p.linesMu.Lock()
+	defer p.linesMu.Unlock()
 	li, seen := p.lines[uri]
 	if !seen {
 		if text, ok := p.s.contentForURI(protocol.DocumentUri(uri)); ok {
@@ -436,7 +478,9 @@ func (p *exportProgram) anyLocations(answer any) any {
 
 // write writes the program's files and its line of the index.
 func (p *exportProgram) write() {
-	p.s.stopBg()
+	if p.state.Document != "" {
+		p.state.Sha256 = fmt.Sprintf("%x", sha256.Sum256([]byte(p.index(p.uri(p.state.Document)).content)))
+	}
 	dir := filepath.Join(p.x.out, filepath.FromSlash(p.state.ID))
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		p.x.t.Error(err)

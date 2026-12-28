@@ -21,14 +21,18 @@ and the totals by set.
 A program is one state of one project. Its directory is its id, and holds:
 
 - ''program.json'': the project, and what the client had open.
-- ''texts.jsonl'': each different text its answers hold, ''{"n":0,"text":"..."}''.
-  An answer gives the number ''n''.
+- ''texts.jsonl'', ''items.jsonl'' and ''signatures.jsonl'': each different text,
+  completion item and signature list its answers hold, once, as
+  ''{"n":0,"text":"..."}''. An answer gives the number ''n''.
 - one file per kind of question, named below, with a row per question in the
   order they were asked. A kind with no row has no file.
 
 The set is the first part of the id:
 
-- ''files/<path>'': a tracked ''.nomi'' file, open alone in its project.
+- ''files/<path>'': the questions about one tracked ''.nomi'' file, in its
+  project.
+- ''projects/<directory>'': the questions about a whole project, and those about
+  its ''nomi.toml'' and its catalogs.
 
 ## program.json
 
@@ -36,9 +40,10 @@ The set is the first part of the id:
   repository itself. The project's files are there. ''""'' is a project that is
   not in the repository, whose every file is in ''files''.
 - ''files'': the text of each file on disk, by its path in the project.
-- ''document'': the document a place with no file is in.
-- ''open'': the documents open in the editor, each with its text, or ''null''
-  for the text of its file. They were opened in the order of their names.
+- ''document'': the document a place with no file is in, ''""'' for none.
+- ''all'': whether every ''.nomi'' file under the project is open, each with the
+  text of its file.
+- ''open'': the text of each open document that is not its file's.
 - ''sha256'': the hash of the document's text.
 - ''snippets'': whether the client accepts completion snippets.
 
@@ -65,13 +70,56 @@ Lists of locations are in order of file, line and column.
 left out when it is about the whole document. A request that failed has
 ''"error":"<message>"'' in place of the answer. ''null'' is the protocol's null.
 
-The positions asked are the start of every token of the lexer but line breaks
-and comments, a typed literal's at its tag. At an identifier (the tokens
-''IDENT'' and ''TYPE_IDENT'') every answer has a row. At another token a null
-answer has none.
+A question with more to it than a place has that beside ''at'': the table names
+it.
 
-| File | Question | Answer |
-|---|---|---|
-| ''hover'' | ''textDocument/hover'' | ''range'', and ''text'', a number |
-| ''definition'' | ''textDocument/definition'' | the locations; one is a list of one |
+The positions asked are the start of every token of the lexer but line breaks
+and comments, a typed literal's at its tag, and the start of every semantic
+token. At an identifier (the tokens ''IDENT'' and ''TYPE_IDENT'') every answer has a
+row. At another token a null answer has none, and only the questions marked *
+are asked. A question marked *decl* is asked where a name is declared, and at one
+identifier in 50. One marked *1/50* is asked at one identifier in 50, the first
+one included.
+
+| File | Question | Asked | Answer |
+|---|---|---|---|
+| ''hover'' | ''textDocument/hover'' | * | ''range'', and ''text'', a number |
+| ''definition'' | ''textDocument/definition'' | * | the locations; one is a list of one |
+| ''type_definition'' | ''textDocument/typeDefinition'' | each | the locations |
+| ''implementation'' | ''textDocument/implementation'' | each | the locations |
+| ''highlight'' | ''textDocument/documentHighlight'' | each | the ranges, ''='' after one that writes the name |
+| ''prepare_rename'' | ''textDocument/prepareRename'' | each | ''range'' and ''name'', the placeholder |
+| ''signature'' | ''textDocument/signatureHelp'' | after each identifier, ''('' and '','' | ''signatures'', a number; ''active'' and ''parameter'', from 0 |
+| ''references'' | ''textDocument/references'' | decl | the locations; ''declaration'' is the request's ''includeDeclaration'' |
+| ''rename'' | ''textDocument/rename'' to ''to'' | decl | the edits |
+| ''calls'' | ''textDocument/prepareCallHierarchy'' | decl | the items; no row where there is none |
+| ''incoming_calls'' | ''callHierarchy/incomingCalls'' of each item | decl | the callers, ''calls'' the ranges in the caller's file |
+| ''outgoing_calls'' | ''callHierarchy/outgoingCalls'' of each item | decl | the callees, ''calls'' the ranges in the item's file |
+| ''completion'' | ''textDocument/completion'', opened by the character ''trigger'' if it has one | after 1/50 | ''range'' of the first item's edit, ''items'', numbers in the order given, and ''incomplete'' |
+| ''resolve'' | ''completionItem/resolve'' of ''item'', one item in 25 of each completion | | the documentation, a number |
+| ''code_action'' | ''textDocument/codeAction'' over the range ''at'', of the kinds ''only'', with ''diagnostics'' | see below | the actions; ''edits'' is null for none |
+| ''inline_values'' | ''textDocument/inlineValue'' over ''range'', paused at ''at'' | 1/50 | pairs of a range and a name |
+| ''diagnostics'' | ''textDocument/publishDiagnostics'' | document | what the server publishes; ''related'' holds pairs of a place and a message |
+| ''tokens'' | ''textDocument/semanticTokens/full'' | document | a list for each token: its range, its type, and its modifiers |
+| ''hints'' | ''textDocument/inlayHint'' over ''range'' | document | the hints; ''left'' and ''right'' are its padding |
+| ''symbols'' | ''textDocument/documentSymbol'' | document | the symbols, ''at'' the name and ''range'' the whole |
+| ''lenses'' | ''textDocument/codeLens'' | document | the lenses; a line among the arguments is the server's own, from 1 |
+| ''links'' | ''textDocument/documentLink'' | document | pairs of a range and a file |
+| ''formatting'' | ''textDocument/formatting'' | document | the edits, null for a text that is formatted or does not parse |
+| ''workspace_symbols'' | ''workspace/symbol'' of ''query'' | project | the symbols |
+| ''file_rename'' | ''workspace/willRenameFiles'' of the pairs ''files'' | project | the edits |
+
+''kind'', ''severity'' and ''tags'' are the protocol's numbers. A field that is false
+or empty is left out.
+
+Edits are pairs of a place and the text put there, by file and in order. A
+file's name alone is a file that is created.
+
+Code actions are asked for each diagnostic, over its range and with it as the
+context, of the kind ''quickfix''; over the whole document with every diagnostic,
+of the kind ''source''; and at one identifier in 50, of the kind ''refactor''.
+
+In a project's rows every place names its file. Its ''diagnostics'' are those the
+server publishes in files that are not Nomi. ''hover'', ''definition'', ''references''
+and, after it, ''completion'' are asked at each word of its manifests and catalogs.
 `
