@@ -70,6 +70,7 @@ known_items! {
     Literal "std/literals" "Literal",
     CheckedLiteral "std/literals" "CheckedLiteral",
     Fragment "std/literals" "Fragment",
+    LiteralError "std/literals" "LiteralError",
     Html "std/html" "Html",
     ToHtml "std/html" "ToHtml",
     Regex "std/regex" "Regex",

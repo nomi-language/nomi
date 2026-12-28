@@ -130,9 +130,16 @@ impl Declaring<'_> {
             defaults: x.params.iter().filter(|x| x.default.is_some()).count() as u32,
             wheres: wheres.into(),
         });
-        let mut params = outer.to_vec();
+        let outer = outer.iter().copied();
+        let (mut params, unnamed): (Vec<ParamId>, _) =
+            outer.partition(|&x| self.program.types.mentions(ty, x));
         params.extend(own);
-        let meaning = Meaning::Function(Function { params, ty });
+        let of = Function {
+            params,
+            unnamed,
+            ty,
+        };
+        let meaning = Meaning::Function(of);
         self.program.set_meaning(decl, meaning);
     }
 

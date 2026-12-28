@@ -17,6 +17,7 @@ use nomi_syntax::ast::NodeId;
 
 use crate::arena::{DeclId, FileId, ImplId, ParamId, TypeId};
 use crate::known::Item;
+use crate::names::Name;
 use crate::program::Program;
 
 /// Records by the file and the node they are about.
@@ -69,6 +70,8 @@ steps! {
     /// Every use of an operator that an interface answers, by the operator,
     /// and of `dbg`, which shows what it is given by `Debug`.
     operators: Operator(Through),
+    /// Every function named as a value, by the name.
+    references: Reference(Call),
     /// Every expression whose place asks for a type.
     places: Place(Place),
     /// Every pattern.
@@ -77,12 +80,50 @@ steps! {
     shown: Shown(Display),
     /// How a `must` shows the error it fails with.
     failures: Failure(Display),
+    /// Every `try`.
+    tries: Try(Try),
+    /// Every assertion, `subtests` and call of `testing.check`.
+    assertions: Assertion(Assertion),
+    /// The rows of a table of tests, by its `subtests`.
+    rows: Rows(Rows),
+    /// Every value that the text says all of and whose type has a rule, or
+    /// is over one that has.
+    ruled: Ruled(Ruled),
+    /// Every literal with a tag, and every string that is read as one,
+    /// except an `Html`.
+    tagged: Tagged(Tagged),
+    /// What writes the value of each slot of an `Html` literal, by the value.
+    slots: Slot(Call),
+    /// Every value spread in a literal of a list, a vector or a set.
+    spreads: Spread(Spread),
+    /// Which item of a tuple a name such as `first` reads.
+    items: Item(usize),
+    /// Every read of a field of the running application, and the field that
+    /// each `with` replaces.
+    app_reads: AppRead(AppRead),
+    /// The struct that a literal without a name builds.
+    targets: Target(TypeId),
+    /// What the `else` of a binding gives in place of what the pattern
+    /// takes out. None where every path of it must leave.
+    fallbacks: Fallback(Option<TypeId>),
 }
 
 impl Types for TypeId {
     fn types(&mut self, change: &mut dyn FnMut(TypeId) -> TypeId) {
         *self = change(*self);
     }
+}
+
+impl Types for Option<TypeId> {
+    fn types(&mut self, change: &mut dyn FnMut(TypeId) -> TypeId) {
+        if let Some(ty) = self {
+            ty.types(change);
+        }
+    }
+}
+
+impl Types for usize {
+    fn types(&mut self, _: &mut dyn FnMut(TypeId) -> TypeId) {}
 }
 
 /// What a place asks of the expression in it.
@@ -255,6 +296,140 @@ impl Types for Through {
         for arg in &mut self.args {
             arg.types(change);
         }
+    }
+}
+
+/// The body that a `try` or an assertion leaves.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Within {
+    Function(DeclId),
+    Lambda,
+    /// A `test` or a `group`.
+    Test(NodeId),
+    /// A test written above this declaration.
+    Attached(NodeId),
+    /// The body of a `subtests`, once for each row.
+    Row,
+}
+
+/// A `try`.
+#[derive(Clone, Debug)]
+pub struct Try {
+    /// The type of the value it is over.
+    pub ty: TypeId,
+    /// The impl of `From` that makes its error the one that leaves, when
+    /// the two differ.
+    pub converts: Option<Through>,
+    pub within: Within,
+}
+
+impl Types for Try {
+    fn types(&mut self, change: &mut dyn FnMut(TypeId) -> TypeId) {
+        self.ty.types(change);
+        if let Some(converts) = &mut self.converts {
+            converts.types(change);
+        }
+    }
+}
+
+/// An assertion about a value.
+#[derive(Clone, Debug)]
+pub struct Assertion {
+    /// The value's type.
+    pub ty: TypeId,
+    pub within: Within,
+}
+
+impl Types for Assertion {
+    fn types(&mut self, change: &mut dyn FnMut(TypeId) -> TypeId) {
+        self.ty.types(change);
+    }
+}
+
+/// The rows of a table of tests.
+#[derive(Clone, Debug)]
+pub struct Rows {
+    /// The table's type.
+    pub ty: TypeId,
+    /// One row's.
+    pub row: TypeId,
+    pub walk: Option<Walk>,
+}
+
+impl Types for Rows {
+    fn types(&mut self, change: &mut dyn FnMut(TypeId) -> TypeId) {
+        self.ty.types(change);
+        self.row.types(change);
+    }
+}
+
+/// The rules a constant is held to when the program is compiled.
+#[derive(Clone, Debug)]
+pub struct Ruled {
+    pub ty: TypeId,
+    /// The types whose rules they are, each after those it is over. A literal
+    /// of a form that is a type with rules, `'a'`, has kept that type's.
+    pub of: Vec<TypeId>,
+}
+
+impl Types for Ruled {
+    fn types(&mut self, change: &mut dyn FnMut(TypeId) -> TypeId) {
+        self.ty.types(change);
+    }
+}
+
+/// A literal that a type's own functions read.
+#[derive(Clone, Debug)]
+pub struct Tagged {
+    /// The type its tag names, or the one its place asks for.
+    pub tag: DeclId,
+    /// The type's impl of `CheckedLiteral`, or else of `Literal`.
+    pub by: ImplId,
+    pub checked: bool,
+    /// What each slot takes.
+    pub slot: Option<TypeId>,
+    /// How the error it is refused with is shown, for one that is read when
+    /// the program is compiled.
+    pub failure: Option<Display>,
+}
+
+impl Types for Tagged {
+    fn types(&mut self, change: &mut dyn FnMut(TypeId) -> TypeId) {
+        self.slot.types(change);
+        if let Some(failure) = &mut self.failure {
+            failure.types(change);
+        }
+    }
+}
+
+/// A value whose items a literal takes.
+#[derive(Clone, Debug)]
+pub struct Spread {
+    /// What one item is.
+    pub item: TypeId,
+    /// Whether it is of the `type` that the literal builds, so that what it
+    /// is over is spread.
+    pub own: bool,
+    pub walk: Option<Walk>,
+}
+
+impl Types for Spread {
+    fn types(&mut self, change: &mut dyn FnMut(TypeId) -> TypeId) {
+        self.item.types(change);
+    }
+}
+
+/// A field of the running application.
+#[derive(Clone, Debug)]
+pub struct AppRead {
+    pub app: DeclId,
+    pub field: Name,
+    pub ty: TypeId,
+}
+
+impl Types for AppRead {
+    fn types(&mut self, change: &mut dyn FnMut(TypeId) -> TypeId) {
+        self.ty.types(change);
     }
 }
 

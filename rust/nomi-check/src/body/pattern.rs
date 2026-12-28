@@ -880,10 +880,8 @@ impl<'a> Checker<'_, 'a> {
             }
         }
         if let Some(rest) = x.tail_spread.as_deref() {
-            if !x.bare_rest {
+            if !x.bare_rest || matches!(rest.kind, NodeKind::WildcardPattern(_)) {
                 self.pattern(rest, shape);
-            } else if let NodeKind::WildcardPattern(_) = rest.kind {
-                self.wildcard(rest.head.pos, shape);
             }
         }
         for tail in &x.tails {

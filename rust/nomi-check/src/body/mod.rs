@@ -49,14 +49,14 @@ mod unwrap;
 use std::collections::{HashMap, HashSet};
 use std::mem::Discriminant;
 
-use nomi_syntax::ast::{Node, NodeId};
+use nomi_syntax::ast::{Node, NodeId, NodeKind};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, LocalId, ParamId, ScopeId, TypeId};
 use crate::declare::annotation::Env;
 use crate::declare::Declaring;
 use crate::diagnostic::{Diagnostic, Problem, Undecided};
-use crate::elaborate::{Step, Types};
+use crate::elaborate::{Ruled, Step, Types, Within};
 use crate::exit::{BadExit, Closed};
 use crate::infer::{Infer, Mode, Snapshot};
 use crate::known::Item;
@@ -153,9 +153,11 @@ struct Exit {
 /// What a `return`, a `try` and an assertion leave.
 #[derive(Clone, PartialEq, Eq)]
 enum Boundary {
-    Function,
+    Function(DeclId),
     Lambda,
-    Test,
+    Test(NodeId),
+    /// A test above the declaration at a node.
+    Attached(NodeId),
     /// A place that nothing leaves.
     Closed(Closed),
     /// A type's rule, which nothing is said of.
@@ -358,8 +360,9 @@ impl<'a> Checker<'_, 'a> {
         }
         for ((node, _), mut step) in std::mem::take(&mut self.body.steps).into_found() {
             step.types(&mut |ty| self.closed(ty));
-            self.decide(node, &mut step);
-            self.program().elaboration.note((file, node), step);
+            if self.decide(node, &mut step) {
+                self.program().elaboration.note((file, node), step);
+            }
         }
         for local in std::mem::take(&mut self.body.defined) {
             if let Some(ty) = self.program().locals[local].ty {
@@ -427,6 +430,19 @@ impl<'a> Checker<'_, 'a> {
         });
     }
 
+    /// The body that what is being checked leaves. None where nothing does,
+    /// which is an error.
+    fn within(&self) -> Option<Within> {
+        match self.body.boundary {
+            Boundary::Function(decl) => Some(Within::Function(decl)),
+            Boundary::Lambda => Some(Within::Lambda),
+            Boundary::Test(at) => Some(Within::Test(at)),
+            Boundary::Attached(at) => Some(Within::Attached(at)),
+            Boundary::Closed(Closed::Row) => Some(Within::Row),
+            Boundary::Closed(_) | Boundary::Rule => None,
+        }
+    }
+
     /// Reports `what` where nothing leaves, and says whether it did.
     fn cannot_leave(&mut self, pos: Pos, what: &'static str) -> bool {
         let Boundary::Closed(place) = self.body.boundary.clone() else {
@@ -446,7 +462,7 @@ impl<'a> Checker<'_, 'a> {
         }
         let bad = match self.body.boundary {
             Boundary::Lambda => BadExit::AssertsInLambda { what },
-            Boundary::Function => {
+            Boundary::Function(_) => {
                 let ty = match self.body.ret {
                     Some(ret) => self.resolved(ret),
                     None => self.unit(),
@@ -500,8 +516,19 @@ impl<'a> Checker<'_, 'a> {
         self.program().diagnostics.truncate(point.problems);
     }
 
-    fn record(&mut self, node: &Node, ty: Ty) {
+    fn record(&mut self, node: &'a Node, ty: Ty) {
         self.found(node.head.id, ty);
+        let inside = matches!(node.kind, NodeKind::GroupedExpr(_) | NodeKind::ExprStmt(_));
+        if let Some(ty) = ty.filter(|_| !inside && self.is_constant(node)) {
+            let of = match node.kind {
+                NodeKind::CodepointLit(_) => {
+                    let own = self.std(Item::Codepoint, &[]);
+                    own.map_or(Vec::new(), |x| self.program().rules_of(x))
+                }
+                _ => Vec::new(),
+            };
+            self.note(node.head.id, Step::Ruled(Ruled { ty, of }));
+        }
     }
 
     fn found(&mut self, node: NodeId, ty: Ty) {

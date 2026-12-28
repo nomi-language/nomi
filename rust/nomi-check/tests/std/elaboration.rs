@@ -17,13 +17,15 @@ use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use nomi_check::arena::{DeclId, FileId, ImplId, TypeId};
+use nomi_check::arena::{DeclId, FileId, ImplId, ParamId, TypeId};
 use nomi_check::elaborate::{
-    Call, Display, Enters, Fill, Form, Held, Pattern, Place, Reach, Table, Through, Walk, Walks,
+    Call, Display, Enters, Fill, Form, Held, Pattern, Place, Reach, Table, Tagged, Through, Walk,
+    Walks, Within,
 };
 use nomi_check::program::{DeclKind, Shape};
-use nomi_syntax::ast::{self, NodeId, NodeKind};
+use nomi_syntax::ast::{self, Node, NodeId, NodeKind};
 use nomi_syntax::shape::{cast, walk, Field};
+use nomi_syntax::token::Pos;
 
 use super::bodies::{keys, listed};
 use super::json::Json;
@@ -36,18 +38,29 @@ pub type Keys = HashMap<FileId, HashMap<NodeId, String>>;
 
 /// The tables that are compared.
 const TABLES: &[&str] = &[
+    "AppReads",
+    "BindingFallbacks",
     "Calls",
     "CallDefaults",
     "Coercions",
     "Conversions",
+    "DefaultedRefs",
     "ExpectedTypes",
+    "GroupRowTypes",
     "HoleDisplays",
     "IrrefutablePatterns",
     "IterViews",
     "Operators",
+    "OwnTypeSpreads",
     "PatternTypes",
     "PatternVariants",
+    "Sites",
+    "SubtestsRowTypes",
+    "SubtypeLiterals",
     "SubtypePatterns",
+    "TargetStructs",
+    "TupleItems",
+    "TypedLiterals",
     "UnwrapFailures",
 ];
 
@@ -105,7 +118,27 @@ fn go_line(table: &str, x: &Json) -> String {
             let slots = go_slots(x.items("Slots"));
             format!("{kind} {decl} ({form} {block} {receiver}) {slots}")
         }
-        "CallDefaults" => {
+        "AppReads" => {
+            let field = x.get("Field").expect("a field");
+            let (name, ty) = (field.text("Name"), field.text("Type"));
+            format!("{}.{name}: {ty}", x.text("App"))
+        }
+        "SubtypeLiterals" => {
+            let of = x.items("Steps").iter().map(|x| x.text("Type"));
+            format!(
+                "{} by {}",
+                x.text("Type"),
+                of.collect::<Vec<_>>().join(", ")
+            )
+        }
+        "TypedLiterals" => {
+            let failure = x.get("Failure").map_or(String::new(), go_display);
+            let tag = x.text("Tag").split('<').next().unwrap_or_default();
+            let parts = [x.text("Interface"), tag, x.text("Slot"), &failure];
+            parts.join(" ")
+        }
+        "Sites" => go_site(x),
+        "CallDefaults" | "DefaultedRefs" => {
             let slots = x.items("Slots").iter().zip(x.items("From"));
             let slots = slots.map(|(slot, of)| format!("{} {}", slot.own_text(), of.own_text()));
             slots.collect::<Vec<_>>().join(", ")
@@ -145,6 +178,39 @@ fn go_line(table: &str, x: &Json) -> String {
     }
 }
 
+/// What Go says at a name, a `try` or an assertion, but for what follows
+/// from the declaration that the name stands for.
+fn go_site(x: &Json) -> String {
+    let mut out = Vec::new();
+    if let Some(Json::Object(of)) = x.get("CallTypeArgs") {
+        let mut args: Vec<String> = of
+            .iter()
+            .map(|(name, ty)| format!("{name}={}", ty.own_text()))
+            .collect();
+        args.sort_unstable();
+        out.append(&mut args);
+    }
+    for name in ["DispatchImpl", "CallInterface"] {
+        if let Some(of) = x.get(name) {
+            out.push(format!("{name} {}", of.own_text()));
+        }
+    }
+    // A `must` says what it fails with in `UnwrapFailures`.
+    let tries = x.get("TryOp").filter(|x| x.get("Bang").is_none());
+    if let Some(x) = tries {
+        out.push(format!(
+            "try {} in {}",
+            x.text("InputTy"),
+            x.text("Boundary")
+        ));
+    }
+    if let Some(x) = x.get("Assertion") {
+        let parts = ["Keyword", "InputTy", "Boundary"].map(|name| x.text(name));
+        out.push(parts.join(" "));
+    }
+    out.join("; ")
+}
+
 fn expected(path: &Path) -> Lines {
     let mut out = Lines::new();
     let text = fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
@@ -160,7 +226,27 @@ fn expected(path: &Path) -> Lines {
             continue;
         }
         let value = row.get("value").expect("a value");
-        out.insert((table, row.text("at").to_string()), go_line(table, value));
+        let mut at = row.text("at");
+        if *table == "Sites" {
+            at = at.rsplit_once('-').map_or(at, |x| x.0);
+        }
+        // A string that its place reads as a literal of a type has the tag
+        // that it is without.
+        at = at.trim_end_matches(".TargetLiterals:TaggedString");
+        // The call that an `in` is.
+        at = at.trim_end_matches(".Memberships:Call");
+        let line = go_line(table, value);
+        let empty = line.trim().is_empty();
+        if !(empty && matches!(*table, "Sites" | "TypedLiterals")) {
+            out.insert((table, at.to_string()), line);
+        }
+    }
+    // The place of a literal that a rule is checked for is the rule's type.
+    for (key, line) in out.clone() {
+        let place = ("ExpectedTypes", key.1);
+        if let ("SubtypeLiterals", Some(ty)) = (key.0, out.get_mut(&place)) {
+            *ty = line.split(" by ").next().unwrap_or_default().to_string();
+        }
     }
     out
 }
@@ -169,24 +255,71 @@ fn expected(path: &Path) -> Lines {
 struct Records<'w, 'a> {
     writer: &'w Writer<'a>,
     keys: &'w Keys,
-    heads: &'w Heads,
+    syntax: &'w Syntax,
 }
 
-/// What a pattern has before its parts, by the pattern.
-type Heads = HashMap<(FileId, NodeId), NodeId>;
+/// What the comparison reads of a program's syntax.
+#[derive(Default)]
+struct Syntax {
+    /// What a pattern has before its parts, by the pattern.
+    heads: HashMap<(FileId, NodeId), NodeId>,
+    /// Where each name, `try` and assertion is, and what a call names.
+    sites: HashMap<(FileId, NodeId), Pos>,
+    /// The table of a `subtests`.
+    rows: HashMap<(FileId, NodeId), NodeId>,
+    /// The name of a test, or of what a test is written above.
+    tests: HashMap<(FileId, NodeId), String>,
+    /// The call that each argument is the only one of, by their keys.
+    calls: HashMap<(FileId, NodeId), NodeId>,
+}
 
-fn heads(writer: &Writer<'_>) -> Heads {
-    let mut out = Heads::new();
+fn site_of(node: &Node) -> Pos {
+    match &node.kind {
+        NodeKind::FieldAccess(x) => x.field.head.pos,
+        _ => node.head.pos,
+    }
+}
+
+fn syntax(writer: &Writer<'_>) -> Syntax {
+    let mut out = Syntax::default();
     for file in writer.sources.ids() {
         for node in &writer.sources[file].tree {
             walk(node.view(), &mut |head, shape| {
+                if let Some(head) = head {
+                    let mut site = head.pos;
+                    // Go writes the call that an `in` is after the operator.
+                    if cast::<ast::Binary>(shape).is_some_and(|x| x.op.0 == "in") {
+                        site.col += 1;
+                    }
+                    if let Some(x) = cast::<ast::Call>(shape) {
+                        site = site_of(&x.func);
+                        if let [only] = &x.args[..] {
+                            out.calls.insert((file, only.head.id), head.id);
+                        }
+                    }
+                    if let Some(x) = cast::<ast::FieldAccess>(shape) {
+                        site = x.field.head.pos;
+                    }
+                    if let Some(x) = cast::<ast::TaggedString>(shape) {
+                        site.col -= x.tag.len() as u32;
+                    }
+                    let rows = cast::<ast::Subtests>(shape).and_then(|x| x.rows.as_ref());
+                    let rows = rows.or_else(|| Some(&cast::<ast::GroupSubtests>(shape)?.rows));
+                    if let Some(rows) = rows {
+                        out.rows.insert((file, head.id), rows.head.id);
+                    }
+                    if let Some(x) = cast::<ast::TestDecl>(shape) {
+                        out.tests.insert((file, head.id), x.name.to_string());
+                    }
+                    out.sites.insert((file, head.id), site);
+                }
                 let named = cast::<ast::EnumPattern>(shape).map(|x| &*x.variant);
                 let named = named
                     .or_else(|| cast::<ast::StructPattern>(shape)?.type_name.as_deref())
                     .or_else(|| cast::<ast::ListPattern>(shape)?.type_name.as_deref())
                     .or_else(|| cast::<ast::MapPattern>(shape)?.type_name.as_deref());
                 if let (Some(head), Some(named)) = (head, named) {
-                    out.insert((file, head.id), named.head.id);
+                    out.heads.insert((file, head.id), named.head.id);
                 }
                 true
             });
@@ -413,11 +546,204 @@ impl Records<'_, '_> {
         });
         let program = self.writer.program;
         for (&at, x) in table.iter().filter(|x| x.0 .0 == file) {
-            let head = self.heads.get(&at).and_then(|&x| self.key(file, x));
+            let head = self.syntax.heads.get(&at);
+            let head = head.and_then(|&x| self.key(file, x));
             if let (Some(key), Some(variant)) = (head, x.variant) {
                 let name = program.text(program.decls[variant].name);
-                out.insert(("PatternVariants", key.to_string()), name.to_string());
+                // A name with an owner starts where its pattern does, and Go
+                // finds the pattern first.
+                let whole = self.key(file, at.1).unwrap_or_default();
+                let key = match key.ends_with(":QualifiedType") {
+                    true => format!("{whole}/0:QualifiedType"),
+                    false => key.to_string(),
+                };
+                out.insert(("PatternVariants", key), name.to_string());
             }
+        }
+    }
+
+    fn within(&self, file: FileId, x: Within) -> String {
+        let program = self.writer.program;
+        let test = |at| self.syntax.tests.get(&(file, at)).cloned();
+        match x {
+            Within::Function(decl) => format!("fn {}", program.text(program.decls[decl].name)),
+            Within::Lambda => "lambda".to_string(),
+            Within::Test(at) => format!("test \"{}\"", test(at).unwrap_or_default()),
+            Within::Attached(at) => {
+                let mut decls = program.decls.iter();
+                let of = decls.find(|x| x.1.file == file && x.1.node == Some(at));
+                let name = of.map_or("impl", |x| program.text(x.1.name));
+                format!("attached test for {name}")
+            }
+            Within::Row => "subtests row".to_string(),
+        }
+    }
+
+    /// What a call says of the name that it calls.
+    fn callee(&self, x: &Call) -> Option<String> {
+        let program = self.writer.program;
+        let mut out = Vec::new();
+        let args = x.instance.iter();
+        let args = args.map(|&(param, ty)| format!("{}={}", self.param(param), self.ty(ty)));
+        out.extend(args);
+        if let Some(through) = &x.through {
+            out.push(format!("self={}", self.ty(through.receiver)));
+        }
+        out.sort_unstable();
+        out.dedup();
+        if let (Some(through), Some(decl)) = (&x.through, x.decl) {
+            match through.reach {
+                Some(Reach::Impl(block)) if program.decls[decl].holder.is_none() => {
+                    out.push(format!(
+                        "DispatchImpl {}",
+                        self.decl(program.runs(block, decl))
+                    ));
+                }
+                Some(Reach::Held | Reach::Instance) => {
+                    let mut of = self.whole_name(through.interface);
+                    let args: Vec<String> = through.args.iter().map(|&x| self.ty(x)).collect();
+                    if !args.is_empty() {
+                        of = format!("{of}<{}>", args.join(", "));
+                    }
+                    out.push(format!("CallInterface dyn {of}"));
+                }
+                _ => {}
+            }
+        }
+        (!out.is_empty()).then(|| out.join("; "))
+    }
+
+    /// A declaration's name after its module's.
+    fn whole_name(&self, decl: DeclId) -> String {
+        let decl = &self.writer.program.decls[decl];
+        let name = self.writer.program.text(decl.name);
+        format!("{}::{name}", self.writer.sources[decl.file].module)
+    }
+
+    fn param(&self, param: ParamId) -> String {
+        let program = self.writer.program;
+        program.text(program.types.params[param].name).to_string()
+    }
+
+    fn sites(&self, out: &mut Lines, file: FileId) {
+        let of = &self.writer.program.elaboration;
+        let mut put = |at: &(FileId, NodeId), line: String| {
+            let pos = self.syntax.sites.get(at);
+            if let Some(start) = pos.and_then(|x| self.writer.offset(file, *x)) {
+                let at = format!("{}:{start}", self.writer.file_name(file));
+                out.insert(("Sites", at), line);
+            }
+        };
+        for (at, x) in of.calls.iter().filter(|x| x.0 .0 == file) {
+            let line = self.callee(x).map_or(String::new(), |x| format!("; {x}"));
+            put(at, format!("calls{line}"));
+        }
+        for (at, x) in of.references.iter().filter(|x| x.0 .0 == file) {
+            if let Some(line) = self.callee(x) {
+                put(at, line);
+            }
+        }
+        for (at, x) in of.tries.iter().filter(|x| x.0 .0 == file) {
+            let mut line = format!("try {} in {}", self.ty(x.ty), self.within(file, x.within));
+            if let Some(converts) = &x.converts {
+                let member = self.first_member(converts.interface);
+                if let (Some(Reach::Impl(block)), Some(member)) = (converts.reach, member) {
+                    let of = self.decl(self.writer.program.runs(block, member));
+                    line = format!("DispatchImpl {of}; {line}");
+                }
+            }
+            put(at, line);
+        }
+        for (at, x) in of.assertions.iter().filter(|x| x.0 .0 == file) {
+            let key = self.key(file, at.1).unwrap_or_default();
+            let keyword = match key.rsplit(':').next() {
+                Some("Call") => "check",
+                Some("Subtests") => "subtests",
+                _ if self.refutes(file, at.1) => "refute",
+                _ => "assert",
+            };
+            let (ty, within) = (self.ty(x.ty), self.within(file, x.within));
+            put(at, format!("{keyword} {ty} {within}"));
+        }
+        for (at, x) in of.tagged.iter().filter(|x| x.0 .0 == file) {
+            let key = self.key(file, at.1).unwrap_or_default();
+            if key.ends_with("TaggedString") {
+                let of = self.decl(self.builds(x));
+                put(at, format!("DispatchImpl {of}"));
+            }
+        }
+    }
+
+    /// The function that reads a literal.
+    fn builds(&self, x: &Tagged) -> DeclId {
+        let items = &self.writer.program.impls[x.by].items;
+        let program = self.writer.program;
+        let name = |x: &&DeclId| program.text(program.decls[**x].name) == "build";
+        *items.iter().find(name).unwrap_or(&items[0])
+    }
+
+    fn refutes(&self, file: FileId, at: NodeId) -> bool {
+        let pos = self.syntax.sites.get(&(file, at));
+        let start = pos.and_then(|x| self.writer.offset(file, *x));
+        start.is_some_and(|x| self.writer.sources[file].text[x..].starts_with("refute"))
+    }
+
+    /// The tables of what holds one type or one name.
+    fn plain(&self, out: &mut Lines, file: FileId) {
+        let program = self.writer.program;
+        let of = &program.elaboration;
+        self.table(out, "AppReads", file, &of.app_reads, |x| {
+            let (app, name) = (self.whole_name(x.app), program.text(x.field));
+            Some(format!("{app}.{name}: {}", self.ty(x.ty)))
+        });
+        self.table(out, "BindingFallbacks", file, &of.fallbacks, |x| {
+            Some(x.map_or("null".to_string(), |x| self.ty(x)))
+        });
+        self.table(out, "DefaultedRefs", file, &of.references, |x| {
+            self.defaults(x)
+        });
+        self.table(out, "TargetStructs", file, &of.targets, |x| {
+            Some(self.ty(*x))
+        });
+        self.table(out, "TupleItems", file, &of.items, |x| Some(x.to_string()));
+        self.table(out, "SubtypeLiterals", file, &of.ruled, |x| {
+            let steps: Vec<String> = x.of.iter().map(|&x| self.ty(x)).collect();
+            Some(format!("{} by {}", self.ty(x.ty), steps.join(", ")))
+        });
+        self.table(out, "OwnTypeSpreads", file, &of.spreads, |x| {
+            x.own.then(|| "true".to_string())
+        });
+        self.table(out, "IterViews", file, &of.spreads, |x| {
+            x.walk.as_ref().map(|x| self.walk(x))
+        });
+        self.table(out, "TypedLiterals", file, &of.tagged, |x| {
+            let interface = match x.checked {
+                true => "CheckedLiteral",
+                false => "Literal",
+            };
+            let slot = x.slot.map_or(String::new(), |x| self.ty(x));
+            let failure = x
+                .failure
+                .as_ref()
+                .map_or(String::new(), |x| self.display(x));
+            Some(format!(
+                "{interface} {} {slot} {failure}",
+                self.whole_name(x.tag)
+            ))
+        });
+        for (at, x) in of.rows.iter().filter(|x| x.0 .0 == file) {
+            let Some(key) = self.key(file, at.1).map(str::to_string) else {
+                continue;
+            };
+            let rows = self.syntax.rows.get(at).and_then(|&x| self.key(file, x));
+            if let (Some(rows), Some(walk)) = (rows, &x.walk) {
+                out.insert(("IterViews", rows.to_string()), self.walk(walk));
+            }
+            let table = match key.ends_with("GroupSubtests") {
+                true => "GroupRowTypes",
+                false => "SubtestsRowTypes",
+            };
+            out.insert((table, key), self.ty(x.row));
         }
     }
 
@@ -425,6 +751,8 @@ impl Records<'_, '_> {
     fn lines(&self, file: FileId) -> Lines {
         let of = &self.writer.program.elaboration;
         let mut out = Lines::new();
+        self.plain(&mut out, file);
+        self.sites(&mut out, file);
         self.table(&mut out, "Calls", file, &of.calls, |x| Some(self.call(x)));
         self.table(&mut out, "CallDefaults", file, &of.calls, |x| {
             self.defaults(x)
@@ -507,6 +835,36 @@ struct Compared {
     shown: Vec<String>,
 }
 
+/// What Go says at a site, as far as it says it there. The type arguments
+/// that its reader takes from the call's type are the crate's, and what a
+/// call reaches is in `Calls`.
+///
+/// Go leaves the impl of a function that is named and not called to the IR
+/// builder, which finds it from the type.
+fn same_site(want: &str, have: &str) -> bool {
+    let have: Vec<&str> = have.split("; ").collect();
+    let calls = have.contains(&"calls");
+    let mut want = want.split("; ").filter(|x| !(calls && is_reach(x)));
+    want.all(|x| {
+        let left = x.starts_with("CallInterface ") && have.iter().any(|x| is_reach(x));
+        left || have.iter().any(|y| is_instance(x, y))
+    })
+}
+
+fn is_reach(part: &str) -> bool {
+    part.starts_with("DispatchImpl ") || part.starts_with("CallInterface ")
+}
+
+/// Whether the crate says more at a site than what `Calls` has and that a
+/// function calls itself for its own type parameters, which Go says nothing
+/// of there.
+fn says_more(line: &str) -> bool {
+    let own = |x: &str| x.split_once("='").is_some_and(|x| x.0 == x.1);
+    let known = |x: &str| x == "calls" || x.starts_with("self=") || own(x);
+    let calls = line.starts_with("calls");
+    !line.split("; ").all(|x| known(x) || calls && is_reach(x))
+}
+
 impl Compared {
     fn add(&mut self, want: &Lines, have: &Lines) {
         for (key, want) in want {
@@ -514,6 +872,7 @@ impl Compared {
             counts.1 += 1;
             let have = have.get(key);
             let agrees = match key.0 {
+                "Sites" => have.is_some_and(|x| same_site(want, x)),
                 "ExpectedTypes" | "Calls" => have.is_some_and(|x| is_instance(want, x)),
                 "Coercions" | "Conversions" => have.is_some_and(|x| is_held(want, x)),
                 _ => have == Some(want),
@@ -528,6 +887,9 @@ impl Compared {
             );
         }
         for (key, have) in have.iter().filter(|x| !want.contains_key(x.0)) {
+            if key.0 == "Sites" && !says_more(have) {
+                continue;
+            }
             self.agree.entry(key.0).or_default().2 += 1;
             self.differs(key, format!("  Rust alone {have}"));
         }
@@ -567,7 +929,7 @@ fn std_elaboration_agrees_with_go() {
     let records = Records {
         writer: &writer,
         keys: &all,
-        heads: &heads(&writer),
+        syntax: &syntax(&writer),
     };
     let mut found = Compared::default();
     for file in sources.ids() {

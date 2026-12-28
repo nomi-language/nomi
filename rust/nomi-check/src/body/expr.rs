@@ -1,13 +1,13 @@
 //! Expressions: which rule checks each kind.
 
-use nomi_syntax::ast::{Node, NodeKind, StringPart};
+use nomi_syntax::ast::{Node, NodeId, NodeKind, StringPart};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, TypeId};
 use crate::coverage::Coverage;
 use crate::declare::annotation::Bare;
 use crate::diagnostic::{Matched, Problem};
-use crate::elaborate::{Display, Place, Step};
+use crate::elaborate::{Display, Place, Rows, Step};
 use crate::exit::Closed;
 use crate::infer::Mode;
 use crate::known::Item;
@@ -135,17 +135,18 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::NamedArg(x) => self.expr(&x.value),
 
             NodeKind::Binding(x) => self.binding(node, x),
-            NodeKind::PatternBinding(x) => self.pattern_binding(pos, x),
+            NodeKind::PatternBinding(x) => self.pattern_binding(node, x),
             NodeKind::PatternDestructure(x) => {
                 let ty = self.expr(&x.value);
                 self.shadows_once(&x.pattern);
                 self.binding_pattern(&x.pattern, ty, true);
+                self.note_assertion(node.head.id, ty);
                 self.asserts(pos, "assert");
                 Some(self.unit())
             }
             NodeKind::ExprStmt(x) => self.expr(&x.expr),
-            NodeKind::Assertion(x) => self.assertion(pos, x),
-            NodeKind::Subtests(x) => self.subtests(pos, x),
+            NodeKind::Assertion(x) => self.assertion(node, x),
+            NodeKind::Subtests(x) => self.subtests(node, x),
             NodeKind::BindingElse(_) | NodeKind::ErrorNode(_) => None,
 
             NodeKind::WildcardPattern(_)
@@ -433,7 +434,11 @@ impl<'a> Checker<'_, 'a> {
             self.expr(&x.value);
             return;
         }
-        let ty = self.field_access(&target.object, &target.field, false).ty;
+        let ty = {
+            let at = x.target.head.id;
+            self.field_access(at, &target.object, &target.field, false)
+        };
+        let ty = ty.ty;
         let have = self.expr_wanting(&x.value, ty);
         if let (Some(want), Some(have)) = (ty, have) {
             if !self.fits(want, have) {
@@ -486,9 +491,11 @@ impl<'a> Checker<'_, 'a> {
         self.declared.report_to(file, starts_at(node), end, problem);
     }
 
-    pub(super) fn subtests(&mut self, pos: Pos, x: &'a nomi_syntax::ast::Subtests) -> Ty {
+    pub(super) fn subtests(&mut self, node: &Node, x: &'a nomi_syntax::ast::Subtests) -> Ty {
+        let (at, pos) = (node.head.id, node.head.pos);
         let rows = x.rows.as_deref().and_then(|x| self.expr(x));
-        let row = rows.and_then(|ty| self.row_of(x.rows.as_deref(), ty));
+        let row = rows.and_then(|ty| self.row_of(at, x.rows.as_deref(), ty));
+        self.note_assertion(at, rows);
         match self.body.boundary {
             Boundary::Closed(Closed::Row) => self.problem(pos, Problem::NestedRows),
             _ => self.asserts(pos, "subtests"),
@@ -499,8 +506,9 @@ impl<'a> Checker<'_, 'a> {
         Some(self.unit())
     }
 
-    /// The type of a row of a table whose rows are of `ty`.
-    pub(super) fn row_of(&mut self, rows: Option<&'a Node>, ty: TypeId) -> Ty {
+    /// The type of a row of the table of the `subtests` at `at`, a value of
+    /// `ty`.
+    pub(super) fn row_of(&mut self, at: NodeId, rows: Option<&'a Node>, ty: TypeId) -> Ty {
         let row = self.element_of(ty);
         let pos = rows.map_or(Pos::default(), starts_at);
         let ty = self.resolved(ty);
@@ -508,7 +516,11 @@ impl<'a> Checker<'_, 'a> {
             None if self.is_refused(ty) => return None,
             None => Problem::RowsOfNothing { ty },
             Some(row) if self.open(row) => Problem::RowsUndecided { ty },
-            Some(_) => return row,
+            Some(row) => {
+                let walk = None;
+                self.note(at, Step::Rows(Rows { ty, row, walk }));
+                return Some(row);
+            }
         };
         self.problem(pos, problem);
         None

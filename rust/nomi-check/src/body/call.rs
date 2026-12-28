@@ -5,7 +5,7 @@
 //! value is the first argument. So one rule places the arguments and one
 //! solves the type parameters, whatever is called and however.
 
-use nomi_syntax::ast::{self, Node, NodeKind, Param, TypeExpr};
+use nomi_syntax::ast::{self, Node, NodeId, NodeKind, Param, TypeExpr};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, LocalId, ParamId, TypeId};
@@ -120,7 +120,13 @@ impl<'a> Checker<'_, 'a> {
                 piped: false,
             })
             .collect();
-        let found = self.apply(node.head.pos, &x.type_args, callee, &args, want);
+        let found = self.apply(
+            (node.head.id, node.head.pos),
+            &x.type_args,
+            callee,
+            &args,
+            want,
+        );
         self.called(node, found)
     }
 
@@ -490,7 +496,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// `testing.check(subject)`, which takes what an `assert` does.
-    fn checks(&mut self, pos: Pos, args: &[Arg<'a>]) -> Ty {
+    fn checks(&mut self, at: NodeId, pos: Pos, args: &[Arg<'a>]) -> Ty {
         let failure = self.std(Item::AssertionFailure, &[])?;
         let mut passes = self.unit();
         match args {
@@ -499,6 +505,7 @@ impl<'a> Checker<'_, 'a> {
             }
             [arg] => {
                 let ty = arg.checked.unwrap_or_else(|| self.expr(arg.node));
+                self.note_assertion(at, ty);
                 passes = self.assertable(pos, "testing.check", ty).unwrap_or(passes);
             }
             _ => {
@@ -518,7 +525,7 @@ impl<'a> Checker<'_, 'a> {
 
     pub(super) fn apply(
         &mut self,
-        pos: Pos,
+        (at, pos): (NodeId, Pos),
         type_args: &'a [TypeExpr],
         callee: Called<'a>,
         args: &[Arg<'a>],
@@ -548,7 +555,7 @@ impl<'a> Checker<'_, 'a> {
             }
         }
         if callee.decl.is_some_and(|x| self.is_check(x)) && type_args.is_empty() {
-            let ty = self.checks(pos, args);
+            let ty = self.checks(at, pos, args);
             let call = Call {
                 decl: callee.decl,
                 copies: None,
@@ -664,6 +671,14 @@ impl<'a> Checker<'_, 'a> {
         let mut through = callee.through.clone();
         if let Some(through) = &mut through {
             through.types(&mut |ty| self.open_type(&opening, ty));
+            // A default that calls a function of its own interface that takes
+            // no value of the type calls it for the same type.
+            if let Some((interface, this)) = self.body.interface {
+                if interface == through.interface && self.open(through.receiver) {
+                    let this = self.program().types.param(this);
+                    self.attempt(Mode::Same, through.receiver, this);
+                }
+            }
         }
         let instance = opening.params.iter().copied();
         let call = Call {

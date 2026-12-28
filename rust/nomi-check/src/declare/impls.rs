@@ -265,7 +265,11 @@ impl<'a> Declaring<'a> {
             };
             if let Some(ty) = self.member_type(interface, &member, head.receiver, &args) {
                 let params = head.params.clone();
-                let meaning = Meaning::Function(Function { params, ty });
+                let meaning = Meaning::Function(Function {
+                    params,
+                    unnamed: Vec::new(),
+                    ty,
+                });
                 self.program.set_meaning(item, meaning);
             }
         }
@@ -304,7 +308,11 @@ impl<'a> Declaring<'a> {
             });
             for item in of.items {
                 let params = params.clone();
-                let meaning = Meaning::Function(Function { params, ty });
+                let meaning = Meaning::Function(Function {
+                    params,
+                    unnamed: Vec::new(),
+                    ty,
+                });
                 self.program.set_meaning(item, meaning);
             }
         }

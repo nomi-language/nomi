@@ -126,7 +126,7 @@ impl<'a> Checker<'_, 'a> {
         literal
             && !matches!(self.kind(param), TypeKind::Param(_))
             && !self.params_of(param).is_empty()
-            && self.reads_literals(param)
+            && self.reads_literals(param).is_some()
     }
 
     /// Whether the argument `i` is a number that takes its type from the

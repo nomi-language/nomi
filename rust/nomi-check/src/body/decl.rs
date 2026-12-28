@@ -51,26 +51,26 @@ impl<'a> Checker<'_, 'a> {
                 if let (Some(decl), Some(body)) = (decl, &x.body) {
                     self.function(decl, &x.params, body);
                 }
-                self.attached_to(file, decl, &x.attached_tests);
+                self.attached_to(file, node, decl, &x.attached_tests);
             }
             NodeKind::ExternFunc(x) => {
                 if let Some(decl) = decl {
                     self.host_function(decl, &x.params);
                 }
-                self.attached(file, &x.attached_tests);
+                self.attached(file, node, &x.attached_tests);
             }
             NodeKind::OnceBinding(x) => {
                 if let Some(decl) = decl {
                     self.once(decl, &x.value, x.type_annotation.is_some());
                 }
-                self.attached(file, &x.attached_tests);
+                self.attached(file, node, &x.attached_tests);
             }
             NodeKind::StructDef(x) => {
                 if let Some(decl) = decl {
                     self.field_defaults(decl, decl, &x.fields);
                     self.rule(decl, x.rule.as_deref());
                 }
-                self.attached(file, &x.attached_tests);
+                self.attached(file, node, &x.attached_tests);
                 self.items(file, &x.items);
             }
             NodeKind::EnumDef(x) => {
@@ -81,21 +81,21 @@ impl<'a> Checker<'_, 'a> {
                         self.field_defaults(decl, variant_decl, &variant.kind.fields);
                     }
                 }
-                self.attached(file, &x.attached_tests);
+                self.attached(file, node, &x.attached_tests);
                 self.items(file, &x.items);
             }
             NodeKind::TypeDef(x) => {
                 if let Some(decl) = decl {
                     self.rule(decl, x.rule.as_deref());
                 }
-                self.attached(file, &x.attached_tests);
+                self.attached(file, node, &x.attached_tests);
                 self.items(file, &x.items);
             }
             NodeKind::ExternType(x) => {
-                self.attached(file, &x.attached_tests);
+                self.attached(file, node, &x.attached_tests);
                 self.items(file, &x.items);
             }
-            NodeKind::TypeAlias(x) => self.attached(file, &x.attached_tests),
+            NodeKind::TypeAlias(x) => self.attached(file, node, &x.attached_tests),
             NodeKind::InterfaceDef(x) => {
                 for method in &x.methods {
                     let id = (file, method.head.id);
@@ -103,21 +103,21 @@ impl<'a> Checker<'_, 'a> {
                         self.default_body(decl, &method.kind.params, method.kind.body.as_deref());
                     }
                 }
-                self.attached(file, &x.attached_tests);
+                self.attached(file, node, &x.attached_tests);
             }
             NodeKind::ImplBlock(x) => {
-                self.attached(file, &x.attached_tests);
+                self.attached(file, node, &x.attached_tests);
                 let header = self.declared.headers.remove(&(file, node.head.id));
                 let header = header.unwrap_or_default();
                 self.program().diagnostics.extend(header);
                 self.items(file, &x.items);
             }
-            NodeKind::ImplConformance(x) => self.attached(file, &x.attached_tests),
+            NodeKind::ImplConformance(x) => self.attached(file, node, &x.attached_tests),
             NodeKind::TestDecl(x) => {
                 let env = self.declared.file_env(file);
                 self.in_body(env, |c| {
                     let unit = c.unit();
-                    c.test(x, unit);
+                    c.test(node.head.id, x, unit);
                 });
             }
             _ => {}
@@ -137,14 +137,15 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// The tests written above a declaration.
-    fn attached(&mut self, file: FileId, tests: &'a [Syntax<AttachedTest>]) {
-        self.attached_to(file, None, tests);
+    fn attached(&mut self, file: FileId, node: &Node, tests: &'a [Syntax<AttachedTest>]) {
+        self.attached_to(file, node, None, tests);
     }
 
     /// The tests written above `decl`, which see what is declared beside it.
     fn attached_to(
         &mut self,
         file: FileId,
+        node: &Node,
         decl: Option<DeclId>,
         tests: &'a [Syntax<AttachedTest>],
     ) {
@@ -154,7 +155,7 @@ impl<'a> Checker<'_, 'a> {
                 env.scope = self.program().decls[decl].scope;
             }
             self.in_body(env, |c| {
-                c.body.boundary = Boundary::Test;
+                c.body.boundary = Boundary::Attached(node.head.id);
                 c.block(&test.kind.body, None);
             });
         }
@@ -215,12 +216,12 @@ impl<'a> Checker<'_, 'a> {
         let Some(ty) = self.program().types.as_func(of.ty).cloned() else {
             return;
         };
-        let env = self.function_env(decl, &of.params);
+        let env = self.function_env(decl, &[of.unnamed, of.params].concat());
         self.with_bounds(&ty.wheres.clone(), |c| {
             c.in_named(decl, env, |c| {
                 let at = c.program().decls[decl].pos;
                 let at = ends_with(&body.kind).unwrap_or(at);
-                c.signature_and_body(params, &ty, |c| c.returning_block(body), at);
+                c.signature_and_body(decl, params, &ty, |c| c.returning_block(body), at);
             });
         });
     }
@@ -229,13 +230,14 @@ impl<'a> Checker<'_, 'a> {
     /// is what the function returns.
     fn signature_and_body(
         &mut self,
+        decl: DeclId,
         params: &'a [Param],
         ty: &FuncType,
         body: impl FnOnce(&mut Self) -> Ty,
         pos: Pos,
     ) {
         self.params(params, &ty.params);
-        self.body.boundary = Boundary::Function;
+        self.body.boundary = Boundary::Function(decl);
         self.body.ret = Some(ty.ret).filter(|&x| *self.kind(x) != TypeKind::Unknown);
         if let (Some(have), Some(want)) = (body(self), self.body.ret) {
             if !self.assignable(want, have) && !self.fits(want, have) {
@@ -303,7 +305,7 @@ impl<'a> Checker<'_, 'a> {
         let Some(ty) = self.program().types.as_func(of.ty).cloned() else {
             return;
         };
-        let env = self.function_env(decl, &of.params);
+        let env = self.function_env(decl, &[of.unnamed, of.params].concat());
         self.in_body(env, |c| c.params(params, &ty.params));
     }
 
@@ -351,7 +353,7 @@ impl<'a> Checker<'_, 'a> {
                     _ => Some(starts_at(body)),
                 };
                 let at = at.unwrap_or(c.program().decls[decl].pos);
-                c.signature_and_body(params, &ty, check, at);
+                c.signature_and_body(decl, params, &ty, check, at);
             });
         });
     }

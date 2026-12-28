@@ -26,10 +26,11 @@ fn precedence(origin: ImplOrigin) -> u8 {
 }
 
 impl Checker<'_, '_> {
-    /// Makes the decisions of `step`, about the node `at`, that waited for the body's end.
-    pub(super) fn decide(&mut self, at: NodeId, step: &mut Step) {
+    /// Makes the decisions of `step`, about the node `at`, that waited for
+    /// the body's end, and says whether it has anything to say.
+    pub(super) fn decide(&mut self, at: NodeId, step: &mut Step) -> bool {
         match step {
-            Step::Call(x) => {
+            Step::Call(x) | Step::Reference(x) | Step::Slot(x) => {
                 // A function that an impl holds is the one that runs.
                 let held = x.decl.and_then(|x| self.program().decls[x].holder);
                 if let (Some(through), None) = (&mut x.through, held) {
@@ -39,8 +40,34 @@ impl Checker<'_, '_> {
             Step::Operator(x) => x.reach = self.reached(x),
             Step::Shown(x) | Step::Failure(x) => *x = self.display(x.ty),
             Step::Place(x) => x.enters = self.enters(at, x),
-            Step::Pattern(_) => {}
+            Step::Try(x) => {
+                if let Some(converts) = &mut x.converts {
+                    converts.reach = self.reached(converts);
+                }
+            }
+            Step::Rows(x) => x.walk = self.walk_of(x.row, x.ty),
+            Step::Spread(x) => {
+                let file = self.file();
+                let source = self.program().values.get(&(file, at)).copied();
+                x.walk = source.and_then(|source| self.walk_of(x.item, source));
+            }
+            Step::Ruled(x) => {
+                let kept = std::mem::take(&mut x.of);
+                x.of = self.program().rules_of(x.ty);
+                x.of.retain(|x| !kept.contains(x));
+                return !x.of.is_empty();
+            }
+            Step::Tagged(x) => {
+                x.failure = x.failure.take().map(|x| self.display(x.ty));
+            }
+            Step::Pattern(_)
+            | Step::Assertion(_)
+            | Step::Item(_)
+            | Step::AppRead(_)
+            | Step::Target(_)
+            | Step::Fallback(_) => {}
         }
+        true
     }
 
     /// What answers `of`, where `of.reach` is an impl that the use chose.

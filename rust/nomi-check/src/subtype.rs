@@ -68,6 +68,51 @@ impl Program {
         out
     }
 
+    /// The types whose rules a value of `ty` is held to when it is made of a
+    /// `ty` without them: each once, and after those it is over.
+    pub fn rules_of(&mut self, ty: TypeId) -> Vec<TypeId> {
+        let mut out = Vec::new();
+        self.add_rules(ty, &mut Vec::new(), &mut out);
+        out
+    }
+
+    fn add_rules(&mut self, ty: TypeId, seen: &mut Vec<TypeId>, out: &mut Vec<TypeId>) {
+        if seen.contains(&ty) {
+            return;
+        }
+        seen.push(ty);
+        let named = self
+            .types
+            .as_named(ty)
+            .map(|(decl, args)| (decl, args.to_vec()));
+        let of = named.and_then(|(decl, args)| Some((self.type_decl(decl)?.clone(), args)));
+        if let Some((of, args)) = &of {
+            if let Shape::Distinct {
+                inner: Some(inner), ..
+            } = of.shape
+            {
+                let inner = match args.len() == of.params.len() {
+                    true => self.types.substitute(inner, &of.params, args),
+                    false => inner,
+                };
+                self.add_rules(inner, seen, out);
+            }
+        }
+        for parent in self.parents(ty) {
+            self.add_rules(parent, seen, out);
+        }
+        if self.is_ruled(ty) {
+            out.push(ty);
+        }
+    }
+
+    /// Whether `ty`'s declaration has a rule of its own.
+    pub fn is_ruled(&self, ty: TypeId) -> bool {
+        let decl = self.types.as_named(ty).map(|x| x.0);
+        let of = decl.and_then(|x| self.type_decl(x));
+        of.is_some_and(|x| x.shape.rule().is_some())
+    }
+
     /// The type whose values those of `a` and `b` both are, when they differ
     /// only in subtypes and in what is not known yet.
     pub(crate) fn join_subtypes(&mut self, a: TypeId, b: TypeId) -> Option<TypeId> {

@@ -403,10 +403,6 @@ impl<'a> Checker<'_, 'a> {
         want: Ty,
     ) -> (Ty, Option<Through>) {
         let left = self.resolved(left);
-        if let TypeKind::Var(_) = self.kind(left) {
-            self.attempt(Mode::Same, left, right);
-            return (Some(left), None);
-        }
         let Some(interface) = self.known(of.interface) else {
             return (None, None);
         };
@@ -419,6 +415,10 @@ impl<'a> Checker<'_, 'a> {
             };
             Some(through)
         };
+        if let TypeKind::Var(_) = self.kind(left) {
+            self.attempt(Mode::Same, left, right);
+            return (Some(left), through([left, left], None));
+        }
         if let Some(args) = self.arguments_of(interface, left) {
             let &[operand, out] = &args[..] else {
                 return (Some(left), None);
@@ -754,7 +754,7 @@ impl<'a> Checker<'_, 'a> {
             checked: None,
             piped: false,
         });
-        let found = self.apply(pos, &[], callee.ok_or(None), &args, None);
+        let found = self.apply((node.head.id, pos), &[], callee.ok_or(None), &args, None);
         self.called(node, found);
         self.std(Item::Bool, &[])
     }
@@ -838,7 +838,7 @@ impl<'a> Checker<'_, 'a> {
             }
             NodeKind::Todo(_) | NodeKind::Unreachable(_) => self.expr(stage),
             NodeKind::Assertion(x) if x.expr.is_none() => {
-                self.asserted(inner.head.pos, x, ty);
+                self.asserted(inner, x, ty);
                 None
             }
             NodeKind::Ident(x) if *x.name == *"todo" && self.find("todo").is_none() => {
@@ -936,7 +936,13 @@ impl<'a> Checker<'_, 'a> {
             checked: None,
             piped: false,
         }));
-        let found = self.apply(stage.head.pos, &x.type_args, callee, &args, want);
+        let found = self.apply(
+            (stage.head.id, stage.head.pos),
+            &x.type_args,
+            callee,
+            &args,
+            want,
+        );
         self.called(stage, found)
     }
 }

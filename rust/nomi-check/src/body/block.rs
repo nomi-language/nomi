@@ -1,13 +1,14 @@
 //! Blocks and statements.
 
 use nomi_syntax::ast::{
-    Assertion, Binding, Block, Node, NodeKind, PatternBinding, Syntax, TestDecl,
+    Assertion, Binding, Block, Node, NodeId, NodeKind, PatternBinding, Syntax, TestDecl,
 };
 use nomi_syntax::token::Pos;
 
 use crate::coverage::Coverage;
 use crate::declare::annotation::Bare;
 use crate::diagnostic::{Matched, Problem, Undecided};
+use crate::elaborate::{Assertion as Asserted, Step};
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
@@ -203,7 +204,8 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
-    pub(super) fn pattern_binding(&mut self, pos: Pos, x: &'a PatternBinding) -> Ty {
+    pub(super) fn pattern_binding(&mut self, node: &Node, x: &'a PatternBinding) -> Ty {
+        let pos = node.head.pos;
         let ty = self.expr(&x.value);
         if let Some(otherwise) = &x.otherwise {
             let mut above = Above::default();
@@ -228,6 +230,7 @@ impl<'a> Checker<'_, 'a> {
                 above.covers.push(cover);
             }
             let payload = ty.and_then(|ty| self.fallback(&x.pattern, ty));
+            self.note(node.head.id, Step::Fallback(payload));
             if let Some(block) = &otherwise.kind.block {
                 let given = self.in_scope(None, |c| {
                     c.narrow(&above.facts);
@@ -314,13 +317,22 @@ impl<'a> Checker<'_, 'a> {
         })
     }
 
-    pub(super) fn assertion(&mut self, pos: Pos, x: &'a Assertion) -> Ty {
+    pub(super) fn assertion(&mut self, node: &Node, x: &'a Assertion) -> Ty {
         let ty = self.expr(x.expr.as_deref()?);
-        self.asserted(pos, x, ty)
+        self.asserted(node, x, ty)
     }
 
-    /// What an assertion written at `pos` about a value of `ty` gives.
-    pub(super) fn asserted(&mut self, pos: Pos, x: &Assertion, ty: Ty) -> Ty {
+    /// Notes that `at` asserts something of a value of `ty`.
+    pub(super) fn note_assertion(&mut self, at: NodeId, ty: Ty) {
+        if let (Some(ty), Some(within)) = (ty, self.within()) {
+            self.note(at, Step::Assertion(Asserted { ty, within }));
+        }
+    }
+
+    /// What the assertion `node` about a value of `ty` gives.
+    pub(super) fn asserted(&mut self, node: &Node, x: &Assertion, ty: Ty) -> Ty {
+        let pos = node.head.pos;
+        self.note_assertion(node.head.id, ty);
         let what = if x.refute { "`refute`" } else { "`assert`" };
         let gives = self.assertable(pos, what, ty);
         self.asserts(pos, what.trim_matches('`'));
@@ -451,8 +463,8 @@ impl<'a> Checker<'_, 'a> {
     // Tests.
 
     /// A test or a group. `context` is what the group's `setup` gives.
-    pub(super) fn test(&mut self, x: &'a TestDecl, context: super::TypeId) {
-        let boundary = std::mem::replace(&mut self.body.boundary, Boundary::Test);
+    pub(super) fn test(&mut self, at: NodeId, x: &'a TestDecl, context: super::TypeId) {
+        let boundary = std::mem::replace(&mut self.body.boundary, Boundary::Test(at));
         self.in_scope(None, |c| {
             if !x.group {
                 if let Some(pattern) = &x.context_pattern {
@@ -465,9 +477,9 @@ impl<'a> Checker<'_, 'a> {
             }
             match &x.subtests {
                 Some(rows) => {
-                    let of = &rows.kind;
+                    let (rows_at, of) = (rows.head.id, &rows.kind);
                     let rows = c.expr(&of.rows);
-                    let rows = rows.and_then(|x| c.row_of(Some(&of.rows), x));
+                    let rows = rows.and_then(|x| c.row_of(rows_at, Some(&of.rows), x));
                     c.rows(rows, of.pattern.as_deref(), of.name.as_deref(), |c| {
                         c.group(x)
                     });
@@ -500,7 +512,7 @@ impl<'a> Checker<'_, 'a> {
         }
         for stmt in x.body.iter().flat_map(|x| &x.kind.stmts) {
             if let NodeKind::TestDecl(child) = &stmt.kind {
-                self.test(child, context);
+                self.test(stmt.head.id, child, context);
             }
         }
     }

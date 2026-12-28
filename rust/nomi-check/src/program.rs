@@ -405,8 +405,11 @@ pub struct Member {
 
 #[derive(Clone, Debug)]
 pub struct Function {
-    /// What a call works out: its impl's type parameters, then its own.
+    /// What a call works out: its impl's type parameters that its type
+    /// names, then its own.
     pub params: Vec<ParamId>,
+    /// Its impl's other parameters, which its body still sees.
+    pub unnamed: Vec<ParamId>,
     pub ty: TypeId,
 }
 

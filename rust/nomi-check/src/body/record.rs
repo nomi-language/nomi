@@ -5,6 +5,7 @@ use nomi_syntax::ast::{Node, NodeKind, StructFieldVal, StructLit, TypeExpr};
 
 use crate::arena::{DeclId, TypeId};
 use crate::diagnostic::Problem;
+use crate::elaborate::Step;
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
@@ -302,7 +303,10 @@ impl<'a> Checker<'_, 'a> {
             if let Some((decl, _)) = self.named(base) {
                 if let Some(Shape::Struct { .. }) = self.shape_of(base) {
                     let whole = self.fresh(decl, Some(base))?;
-                    return self.whole_lit(node, x, whole, Some(want));
+                    let ty = self.whole_lit(node, x, whole, Some(want))?;
+                    let built = self.base(ty);
+                    self.note(node.head.id, Step::Target(built));
+                    return Some(ty);
                 }
             }
         }

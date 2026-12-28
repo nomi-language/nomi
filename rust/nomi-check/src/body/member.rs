@@ -1,11 +1,12 @@
 //! Names as expressions, and what follows a `.`.
 
-use nomi_syntax::ast::{FilePath, Ident, Node, NodeKind, Syntax};
+use nomi_syntax::ast::{FilePath, Ident, Node, NodeId, NodeKind, Syntax};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, ParamId, TypeId};
 use crate::declare::Part;
 use crate::diagnostic::{Asked, Problem};
+use crate::elaborate::{AppRead, Call, Fill, Step, Types};
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::names::Name;
@@ -14,6 +15,7 @@ use crate::types::{FuncType, TypeKind};
 
 use super::names::Found;
 use super::pattern::FieldType;
+use super::solve::Opening;
 use super::{Checker, Ty};
 
 /// What a name written as an expression turned out to be.
@@ -169,7 +171,9 @@ impl<'a> Checker<'_, 'a> {
                 }
                 self.name(pos, &x.name, callee)
             }
-            NodeKind::FieldAccess(x) => self.field_access(&x.object, &x.field, callee),
+            NodeKind::FieldAccess(x) => {
+                self.field_access(node.head.id, &x.object, &x.field, callee)
+            }
             _ => Reference::default(),
         }
     }
@@ -527,8 +531,10 @@ impl<'a> Checker<'_, 'a> {
         field.map(|x| x.ty)
     }
 
+    /// The name `field` after `object`, which `at` is.
     pub(super) fn field_access(
         &mut self,
+        at: NodeId,
         object: &'a Node,
         field: &'a Syntax<Ident>,
         callee: bool,
@@ -553,10 +559,10 @@ impl<'a> Checker<'_, 'a> {
                     Reference::default()
                 }
             },
-            Owner::Type(decl) => self.type_member(object, pos, decl, text, callee),
+            Owner::Type(decl) => self.type_member((at, pos), object, decl, text, callee),
             Owner::Param(param) => self.param_member(pos, param, text),
             Owner::Value(ty) => Reference {
-                ty: ty.and_then(|ty| self.value_member(pos, ty, text)),
+                ty: ty.and_then(|ty| self.value_member((at, pos), ty, text)),
                 ..Reference::default()
             },
         };
@@ -566,8 +572,8 @@ impl<'a> Checker<'_, 'a> {
 
     fn type_member(
         &mut self,
+        (at, pos): (NodeId, Pos),
         object: &'a Node,
-        pos: Pos,
         decl: DeclId,
         text: &str,
         callee: bool,
@@ -592,6 +598,12 @@ impl<'a> Checker<'_, 'a> {
         let fields = self.fields_of(whole).unwrap_or_default();
         if let Some(&field) = fields.iter().find(|x| x.name == name) {
             self.used_field(pos, field);
+            let step = AppRead {
+                app: decl,
+                field: field.name,
+                ty: field.ty,
+            };
+            self.note(at, Step::AppRead(step));
             return Reference {
                 ty: Some(field.ty),
                 ..Reference::default()
@@ -679,7 +691,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// A field of a value.
-    fn value_member(&mut self, pos: Pos, ty: TypeId, text: &str) -> Ty {
+    fn value_member(&mut self, (at, pos): (NodeId, Pos), ty: TypeId, text: &str) -> Ty {
         let name = self.intern(text);
         let base = self.base(ty);
         let mut shape = base;
@@ -687,8 +699,12 @@ impl<'a> Checker<'_, 'a> {
             shape = self.base(inner);
         }
         if let TypeKind::Tuple(items) = self.kind(shape).clone() {
-            let at = ORDINALS.iter().position(|&x| x == text);
-            if let Some(&item) = at.and_then(|at| items.get(at)) {
+            let index = ORDINALS
+                .iter()
+                .position(|&x| x == text)
+                .unwrap_or(items.len());
+            if let Some(&item) = items.get(index) {
+                self.note(at, Step::Item(index));
                 let file = self.file();
                 self.used(pos, Means::Field { file, name, pos }, Some(item));
                 return Some(item);
@@ -832,6 +848,7 @@ impl<'a> Checker<'_, 'a> {
         let Some(decl) = decl.filter(|_| matches!(self.kind(ty), TypeKind::Func(_))) else {
             return Some(ty);
         };
+        self.refers(node, found, None);
         let of = self.type_params_of(decl, found.owner);
         let mut open: Vec<ParamId> = Vec::new();
         let own: Vec<ParamId> = self.body.env.params.iter().map(|x| x.1).collect();
@@ -883,6 +900,7 @@ impl<'a> Checker<'_, 'a> {
         let wheres = have.wheres.clone();
         let ty = self.program().types.intern(TypeKind::Func(have));
         if params.is_empty() {
+            self.refers(node, found, Some((None, asked.params.len())));
             return Some(ty);
         }
         let mut open = Vec::new();
@@ -891,7 +909,54 @@ impl<'a> Checker<'_, 'a> {
         let ty = self.open_type(&opening, ty);
         self.attempt(Mode::Assign, want, ty);
         self.solve_bounds(&opening, &wheres);
+        self.refers(node, found, Some((Some(&opening), asked.params.len())));
         Some(self.close(&opening, ty))
+    }
+
+    /// Notes the function that `node` names as a value. Its place gives it
+    /// what `opening` solved, and calls it with a number of arguments.
+    fn refers(&mut self, node: &Node, found: Reference, place: Option<(Option<&Opening>, usize)>) {
+        let callee = found.decl.and_then(|x| self.callee_of(x, found.owner));
+        let Some(callee) = callee.filter(|x| x.decl.is_some()) else {
+            return;
+        };
+        let all = callee.ty.params.len();
+        let given = place.map_or(all, |x| x.1.min(all));
+        let written = callee.decl.and_then(|x| self.written_params(x));
+        let default = |x: usize| written.and_then(|w| w.get(x)?.default.as_ref()).is_some();
+        let given = match (given..all).all(default) {
+            true => given,
+            false => all,
+        };
+        let mut through = callee.through;
+        let mut instance: Vec<_> = callee
+            .params
+            .iter()
+            .map(|&x| (x, self.program().types.param(x)))
+            .collect();
+        if let Some(opening) = place.and_then(|x| x.0) {
+            for (_, ty) in &mut instance {
+                *ty = self.open_type(opening, *ty);
+            }
+            if let Some(through) = &mut through {
+                through.types(&mut |ty| self.open_type(opening, ty));
+                if let Some((_, Some(whole))) = callee.interface {
+                    self.attempt(Mode::Same, through.receiver, whole);
+                }
+            }
+        }
+        let slots = (0..all).map(|x| match x < given {
+            true => Fill::Argument(x),
+            false => Fill::Default(callee.decl),
+        });
+        let call = Call {
+            decl: callee.decl,
+            copies: None,
+            instance,
+            through,
+            slots: slots.collect(),
+        };
+        self.note(node.head.id, Step::Reference(call));
     }
 
     /// `have` without the parameters after `most`, when each has a default.

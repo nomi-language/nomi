@@ -111,6 +111,12 @@ impl Checker<'_, '_> {
         walk(item, Walks::Impl(by))
     }
 
+    /// How the items of a value of `source`, each an `item`, are gone over.
+    pub(super) fn walk_of(&mut self, item: TypeId, source: TypeId) -> Option<Walk> {
+        let into = self.std(Item::Iter, &[item])?;
+        self.walk(into, source)
+    }
+
     /// Whether a `have` changes to be a `want`, neither of which is an
     /// interface's: a part of it goes into an interface, into the enum that
     /// embeds it or into an `Iter`. Each part that goes into an interface is
