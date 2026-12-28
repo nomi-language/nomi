@@ -80,6 +80,7 @@ impl Run {
                 world,
                 task: &self.task,
                 own: &mut self.own,
+                spare: Vec::new(),
             },
             stack: &mut self.stack,
             steps_left: quota,
@@ -488,9 +489,10 @@ impl<'a> Machine<'a> {
     /// asks for, or ends it with its answer.
     fn follow(&mut self, next: Next) -> Result<Entered, Halt> {
         match next {
-            Step::Call(callee, args) => {
+            Step::Call(callee, mut args) => {
                 let base = self.stack.open();
-                self.stack.give(args);
+                self.stack.give(args.drain(..));
+                self.cx.spare = args;
                 self.enter(callee, base)
             }
             Step::Done(value) => {

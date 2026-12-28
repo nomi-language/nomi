@@ -533,7 +533,7 @@ impl Pipeline {
             turn = match turn {
                 Turn::Ask(at) => self.asked(cx, at)?,
                 Turn::Item(at, item) => match self.node(at)?.to {
-                    Some(place) => self.item(place, item)?,
+                    Some(place) => self.item(cx, place, item)?,
                     None => return Ok(Out::Item(item)),
                 },
                 Turn::Call(at, callee, args) => {
@@ -681,15 +681,15 @@ impl Pipeline {
     }
 
     /// Gives a stage an element of one of its inputs.
-    fn item(&mut self, (at, which): Place, item: Value) -> Result<Turn, Halt> {
+    fn item(&mut self, cx: &mut Cx<'_>, (at, which): Place, item: Value) -> Result<Turn, Halt> {
         let node = self.node(at)?;
         Ok(match &mut node.stage {
-            Stage::Map(function) => call(at, function, vec![item])?,
+            Stage::Map(function) => call(at, function, cx.args([item]))?,
             Stage::Filter { function, held }
             | Stage::TakeWhile { function, held }
             | Stage::ChunkBy { function, held, .. } => {
                 *held = item.clone();
-                call(at, function, vec![item])?
+                call(at, function, cx.args([item]))?
             }
             Stage::DropWhile {
                 function,
@@ -700,11 +700,11 @@ impl Pipeline {
                     return Ok(Turn::Item(at, item));
                 }
                 *held = item.clone();
-                call(at, function, vec![item])?
+                call(at, function, cx.args([item]))?
             }
             Stage::FlatMap { .. } if which == 1 => Turn::Item(at, item),
-            Stage::FlatMap { function, .. } => call(at, function, vec![item])?,
-            Stage::Scan { function, state } => call(at, function, vec![state.clone(), item])?,
+            Stage::FlatMap { function, .. } => call(at, function, cx.args([item]))?,
+            Stage::Scan { function, state } => call(at, function, cx.args([state.clone(), item]))?,
             Stage::Take(left) => {
                 *left -= 1;
                 node.finished = *left == 0;

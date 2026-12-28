@@ -53,6 +53,8 @@ pub(crate) struct Cx<'a> {
     pub(crate) world: &'a World<'a>,
     pub(crate) task: &'a Shared<Task>,
     pub(crate) own: &'a mut Own,
+    /// An empty list, whose memory the next call's arguments take.
+    pub(crate) spare: Vec<Value>,
 }
 
 /// What a host function reaches of a run.
@@ -98,6 +100,14 @@ impl Request {
 }
 
 impl Cx<'_> {
+    /// The arguments of a call, in memory that earlier ones had.
+    #[inline]
+    pub(crate) fn args<const N: usize>(&mut self, args: [Value; N]) -> Vec<Value> {
+        let mut list = std::mem::take(&mut self.spare);
+        list.extend(args);
+        list
+    }
+
     /// Starts an operation. One that needs no function never reaches the
     /// frame stack.
     pub(crate) fn start(&mut self, mut op: impl Native + 'static) -> Result<Answer, Halt> {

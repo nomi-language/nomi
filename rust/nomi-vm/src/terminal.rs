@@ -250,15 +250,15 @@ impl Terminal {
             Terminal::Get(left, _) => *left -= 1,
             Terminal::Each(function)
             | Terminal::EachWhile(function)
-            | Terminal::Test { function, .. } => return call(function, vec![item]),
+            | Terminal::Test { function, .. } => return call(function, cx.args([item])),
             Terminal::Find { function, held, .. } | Terminal::Partition { function, held, .. } => {
                 *held = item.clone();
-                return call(function, vec![item]);
+                return call(function, cx.args([item]));
             }
             Terminal::Reduce { function, state }
             | Terminal::MapReduce {
                 function, state, ..
-            } => return call(function, vec![state.give(), item]),
+            } => return call(function, cx.args([state.give(), item])),
             Terminal::Keyed(keyed) => return keyed.item(cx, item),
             Terminal::Table(table) => return table.item(cx, item),
         }
@@ -388,7 +388,7 @@ impl Keyed {
             Makes::Map => pair(&item)?,
             Makes::Groups { function, held, .. } => {
                 *held = item.clone();
-                return call(function, vec![item]);
+                return call(function, cx.args([item]));
             }
         };
         self.put(cx, key, value)
