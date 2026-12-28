@@ -205,8 +205,9 @@ struct Body<'a> {
     /// The parameters of the `then` and `tap` stages before the one that is
     /// being checked, each with its stage and its line.
     stage_params: Vec<(Name, &'static str, u32)>,
-    /// `if`s without an `else` that are being checked.
-    elseless: Vec<NodeId>,
+    /// `if`s without an `else` that are being checked, each with whether its
+    /// value is dropped.
+    elseless: Vec<(NodeId, bool)>,
     /// The `if` that is a whole statement.
     statement_if: Option<NodeId>,
 }

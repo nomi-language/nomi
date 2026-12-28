@@ -209,7 +209,7 @@ impl<'a> Checker<'_, 'a> {
         asked
     }
 
-    fn any_part_is(&mut self, ty: TypeId, part: TypeId) -> bool {
+    pub(super) fn any_part_is(&mut self, ty: TypeId, part: TypeId) -> bool {
         let mut found = false;
         self.program().types.map(ty, &mut |_, x| {
             found |= x == part;

@@ -773,9 +773,25 @@ impl<'a> Checker<'_, 'a> {
     /// `f<Int>(x)`
     fn type_args(&mut self, opening: &Opening, callee: &Callee<'a>, type_args: &'a [TypeExpr]) {
         let env = self.body.env.clone();
-        // An interface's own come first in a call of its function.
+        // An interface's own come first in a call of its function, or the
+        // type that answers does where no value says it.
         let own = match callee.interface {
-            Some((_, None)) => 0,
+            Some((interface, None)) => {
+                let shape = self.program().type_decl(interface).map(|x| &x.shape);
+                let answers = match shape {
+                    Some(&Shape::Interface { self_param, .. }) => self_param,
+                    _ => return,
+                };
+                let whole = self.program().types.param(answers);
+                let mut params = callee.ty.params.iter();
+                match params.any(|&x| self.any_part_is(x, whole)) {
+                    true => 0,
+                    false => {
+                        let at = opening.params.iter().position(|&x| x == answers);
+                        at.unwrap_or(0)
+                    }
+                }
+            }
             _ if callee.builds => 0,
             _ => opening.vars.len().saturating_sub(type_args.len()),
         };

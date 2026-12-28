@@ -75,14 +75,15 @@ impl<'a> Checker<'_, 'a> {
         want: Ty,
     ) -> Ty {
         let id = node.head.id;
-        if self.body.elseless.contains(&id) || !lacks_else(x) {
+        if self.elseless_link(id).is_some() || !lacks_else(x) {
             return self.two_branches(node, x, cond, subject, want);
         }
         let chain = links(node);
         let depth = self.body.elseless.len();
-        self.body.elseless.extend(chain);
         let optional = want.is_some_and(|x| self.is(Some(x), Item::Option));
         let dropped = self.body.statement_if == Some(id) || want.is_some_and(|x| self.is_unit(x));
+        let chain = chain.into_iter().map(|x| (x, dropped));
+        self.body.elseless.extend(chain);
         let unit = self.unit();
         let asked = if optional { want } else { Some(unit) };
         let ty = self.two_branches(node, x, cond, subject, asked);
@@ -91,12 +92,19 @@ impl<'a> Checker<'_, 'a> {
         if self.is_unit(ty) || self.is_never(ty) {
             return Some(unit);
         }
-        self.elseless(x, ty, dropped);
+        self.elseless(x, Some(ty), dropped);
         (!dropped && self.is(Some(ty), Item::Option)).then_some(ty)
     }
 
+    /// For one of the `if`s without an `else` that are being checked, whether
+    /// its value is dropped.
+    fn elseless_link(&self, id: NodeId) -> Option<bool> {
+        let mut links = self.body.elseless.iter();
+        links.find(|x| x.0 == id).map(|x| x.1)
+    }
+
     /// Reports the branch of an `if` without an `else` that has a value.
-    fn elseless(&mut self, x: &'a If, joined: TypeId, dropped: bool) {
+    fn elseless(&mut self, x: &'a If, joined: Ty, dropped: bool) {
         let mut link = Some(x);
         let mut found = None;
         while let (Some(x), None) = (link, found) {
@@ -108,7 +116,7 @@ impl<'a> Checker<'_, 'a> {
                 _ => None,
             };
         }
-        let first = tail(&x.then.kind).map(|x| (x, joined));
+        let first = tail(&x.then.kind).zip(joined);
         let Some((at, ty)) = found.or(first) else {
             return;
         };
@@ -148,7 +156,7 @@ impl<'a> Checker<'_, 'a> {
             c.narrow(&facts);
             c.block(&x.then, want)
         });
-        if self.body.elseless.contains(&node.head.id)
+        if self.elseless_link(node.head.id).is_some()
             && tail(&x.then.kind).is_some_and(is_statement)
         {
             return Some(self.unit());
@@ -199,7 +207,11 @@ impl<'a> Checker<'_, 'a> {
             let arms = [(literals, have), (Leaves::of(otherwise), next)];
             return Some(self.narrow_literals(joined, &arms));
         }
-        let at = value_of(otherwise).head.pos;
+        if let Some(dropped) = self.elseless_link(node.head.id) {
+            self.elseless(x, None, dropped);
+            return None;
+        }
+        let at = starts_at(value_of(otherwise));
         self.mismatch(Misfit::Branches, at, have, next);
         Some(have)
     }

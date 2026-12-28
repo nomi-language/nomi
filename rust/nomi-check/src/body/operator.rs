@@ -745,7 +745,10 @@ impl<'a> Checker<'_, 'a> {
                 self.returned_by(result)
             }
             NodeKind::Todo(_) | NodeKind::Unreachable(_) => self.expr(stage),
-            NodeKind::Assertion(x) if x.expr.is_none() => self.asserted(inner.head.pos, x, ty),
+            NodeKind::Assertion(x) if x.expr.is_none() => {
+                self.asserted(inner.head.pos, x, ty);
+                None
+            }
             NodeKind::Ident(x) if *x.name == *"todo" && self.find("todo").is_none() => {
                 self.expr(stage)
             }

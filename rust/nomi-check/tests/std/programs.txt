@@ -28,7 +28,6 @@ go/internal__analysis__checker_loop_state_test.go_91 + main.nomi:9:18: break val
 go/internal__analysis__checker_param_default_test.go_13 - main.nomi:2:10: default value for parameter 'a' is String, expected Int
 go/internal__analysis__checker_param_default_test.go_16 - main.nomi:2:27: default value for parameter 'c' is String, expected Int
 go/internal__analysis__checker_stdlib_test.go_968 + main.nomi:3:21: argument 1: Range<String> does not implement Iter
-go/internal__analysis__checker_test.go_178 + main.nomi:10:3: return type mismatch: expected Result<Bool, AssertionFailure>, got Bool
 go/internal__analysis__checker_test.go_2321 + main.nomi:2:3: map pattern requires a map type, got Int
 go/internal__analysis__checker_test.go_2450 + main.nomi:3:12: Pair wraps (Int, String), so Pair(...) takes a (Int, String); got Int
 go/internal__analysis__checker_test.go_2472 + main.nomi:3:12: Pair wraps (Int, String), so Pair(...) takes a (Int, String); got (Int, Int)
@@ -72,7 +71,6 @@ go/internal__analysis__dot_variant_generic_result_test.go_29 + main.nomi:3:16: .
 go/internal__analysis__dot_variant_generic_result_test.go_30 + main.nomi:3:14: .A requires a determinable enum type at this position; annotate the binding or qualify the variant
 go/internal__analysis__dot_variant_generic_result_test.go_31 + main.nomi:2:7: .A requires a determinable enum type at this position; annotate the binding or qualify the variant
 go/internal__analysis__dot_variant_generic_result_test.go_32 + main.nomi:2:7: .B requires a determinable enum type at this position; annotate the binding or qualify the variant
-go/internal__analysis__elseless_if_test.go_69 + main.nomi:2:34: if/else branch type mismatch: then is Option<String>, else is String
 go/internal__analysis__expected_type_seed_test.go_265 + main.nomi:2:28: argument 1: expected Int, got String
 go/internal__analysis__expected_type_seed_test.go_292 - main.nomi:2:34: argument 1: expected (Int) -> Int, got (Int) -> String
 go/internal__analysis__expected_type_seed_test.go_292 + main.nomi:2:34: argument 1: expected (Int) -> Int, got (_) -> String
@@ -89,7 +87,6 @@ go/internal__analysis__generic_func_ref_test.go_72 + main.nomi:6:3: return type 
 go/internal__analysis__generic_func_ref_test.go_79 + main.nomi:8:3: return type mismatch: expected Unit, got List<_>
 go/internal__analysis__generic_func_ref_test.go_88 + main.nomi:3:5: argument 1: expected self, got Int
 go/internal__analysis__generic_func_ref_test.go_88 + main.nomi:3:3: return type mismatch: expected Unit, got String
-go/internal__analysis__generic_interface_self_test.go_276 + main.nomi:24:5: return type mismatch: expected Result<Int, String>, got Result<_, Int>
 go/internal__analysis__host_type_identity_test.go_134 - main.nomi:9:8: argument 1: expected alpha.Handle, got beta.Handle
 go/internal__analysis__host_type_identity_test.go_134 + main.nomi:9:8: argument 1: expected Handle, got Handle
 go/internal__analysis__impl_block_test.go_478 - main.nomi:5:12: `self` is a type only in an interface's signatures
@@ -126,9 +123,6 @@ go/internal__analysis__occurs_typevar_test.go_11 + main.nomi:2:55: destructuring
 go/internal__analysis__occurs_typevar_test.go_11 + main.nomi:2:24: argument 1: expected (S) -> S, got (Int, _) -> (PositiveInt, Int)
 go/internal__analysis__opaque_project_test.go_429 - main.nomi:4:14: constructor of opaque type 'Status' is private to `status.nomi` — use an exported constructor function
 go/internal__analysis__opaque_project_test.go_453 - main.nomi:4:14: constructor of opaque type 'Status' is private to `status.nomi` — use an exported constructor function
-go/internal__analysis__open_literal_test.go_38 + main.nomi:2:23: undefined type Short
-go/internal__analysis__open_literal_test.go_39 + main.nomi:2:23: undefined type Few
-go/internal__analysis__or_pattern_test.go_156 + main.nomi:3:34: undefined variable 'r'
 go/internal__analysis__owner_type_params_test.go_137 + main.nomi:11:6: `Seq` expects 1 type argument, got 0
 go/internal__analysis__owner_type_params_test.go_137 + main.nomi:17:18: `Pair` expects 2 type arguments, got 0
 go/internal__analysis__owner_type_params_test.go_20 + main.nomi:17:7: type parameter 'T' has no interface bound, so 'T.to_string' has nothing to dispatch through; add a `where T: SomeInterface` bound whose interface declares 'to_string'
@@ -144,7 +138,6 @@ go/internal__analysis__stored_facts_test.go_363 - main.nomi:6:9: `changes.Change
 go/internal__analysis__stored_facts_test.go_363 + main.nomi:6:17: `Changes` is a type, not a value
 go/internal__analysis__subtype_base_forms_test.go_200 - main.nomi:2:5: map pattern with type prefix Kvs requires a map-distinct scrutinee, got %!s(<nil>)
 go/internal__analysis__subtype_named_lit_test.go_162 + main.nomi:2:13: list element type mismatch: expected Int, got String
-go/internal__analysis__subtype_rule_call_test.go_159 + main.nomi:2:10: type mismatch: expected (SmallEvenPositive) -> Bool, got (Int) -> Bool
 go/internal__analysis__task_lifetime_positions_test.go_35 order
 go/internal__analysis__testing_check_identity_test.go_76 - main.nomi:7:49: testing.check expects Bool, Result, Option, or Assertable, got Int
 go/internal__analysis__testing_check_identity_test.go_77 - main.nomi:4:28: testing.check expects Bool, Result, Option, or Assertable, got Int
@@ -193,12 +186,8 @@ go/vmhost__derive_written_impl_test.go_91 - main.nomi:6:39: unknown type "Unit2"
 go/vmhost__display_test.go_591 + main.nomi:3:28: .Space requires a determinable enum type at this position; annotate the binding or qualify the variant
 go/vmhost__distinct_self_test.go_393 - main.nomi:4:13: pattern "x" is a String, but the value is a Decimal
 go/vmhost__internal_std_test.go_52 - main.nomi:4:18: type 'Currency' has no member 'iso'
-go/vmhost__open_literal_test.go_32 + main.nomi:2:23: undefined type Short
-go/vmhost__open_literal_test.go_33 + main.nomi:2:23: undefined type Few
 go/vmhost__open_literal_test.go_46 - main.nomi:20:24: type mismatch: expected Some1<String>, got List<String>
 go/vmhost__programstd_test.go_82 - main.nomi:4:58: tag 'Sql' is not in scope — a typed literal `Sql"..."` requires `Sql` to be a type with an `impl Literal for Sql` block
-go/vmhost__subtype_checks_test.go_1074 + main.nomi:2:23: unknown type "Score"
-go/vmhost__subtype_checks_test.go_1114 + main.nomi:2:25: unknown type "Loud"
 go/vmhost__subtype_checks_test.go_591 - main.nomi:9:9: unknown type "Named"
 go/vmhost__subtype_checks_test.go_624 - main.nomi:1:9: unknown type "Named"
 go/vmhost__validated_embed_test.go_169 - main.nomi:4:15: .Span requires a determinable enum type at this position; annotate the binding or qualify the variant

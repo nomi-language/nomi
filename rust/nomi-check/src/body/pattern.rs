@@ -428,8 +428,13 @@ impl<'a> Checker<'_, 'a> {
                 });
                 let locals = &self.declared.program.locals;
                 let types = first.map(|x| (locals[x].ty, locals[id].ty));
-                if let Some((Some(first), Some(next))) = types {
-                    self.unify(crate::infer::Mode::Same, first, next);
+                match types {
+                    Some((Some(first), Some(next))) => {
+                        self.unify(crate::infer::Mode::Same, first, next);
+                    }
+                    Some(_) => {}
+                    // What the body around then finds is what is meant.
+                    None => self.body.frames.push(frame),
                 }
             }
         }

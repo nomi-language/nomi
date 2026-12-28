@@ -572,9 +572,9 @@ impl<'a> Checker<'_, 'a> {
             Shape::Distinct { inner, .. } => inner,
             Shape::Subtype { .. } => {
                 let parents = self.program().parents(whole);
-                let first = parents.first().copied();
-                first.filter(|&x| *self.kind(x) != TypeKind::Unknown)
+                parents.first().copied()
             }
+            Shape::Unknown => None,
             _ => Some(whole),
         };
         let env = self.declared.env(decl);
