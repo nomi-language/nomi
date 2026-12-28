@@ -1,0 +1,137 @@
+//! Nomi's checker: what each name means, what each type is, and what a
+//! program does wrong.
+//!
+//! The Go checker (`internal/analysis`) is the specification. This crate
+//! gives its answers and its messages, and holds them its own way. It has the
+//! stages that run before any function body: names and declarations.
+//!
+//! # A program
+//!
+//! [`source::Sources`] is the parsed files. It is made first and then only
+//! read. [`program::Program`] is what the checker knows of them: one table
+//! for each kind of thing. A stage reads the sources and the tables before
+//! its own, and fills its own.
+//!
+//! Everything has an id: a file, a scope, a declaration, an impl, a type and
+//! a type parameter ([`arena`]). A table refers to another by id and never
+//! holds a part of it. Syntax is named by a file and a node's id, since node
+//! ids start again in each file.
+//!
+//! # The stages
+//!
+//! 1. [`scope`] binds names. It makes a [`program::Decl`] for each
+//!    declaration, a [`program::Impl`] for each impl, and a scope for each
+//!    file and each block that declares or imports something. It resolves
+//!    imports. It reads no type but the name at its head.
+//! 2. [`declare`] works out what each declaration says: a
+//!    [`program::Meaning`] for each declaration and a [`program::ImplHead`]
+//!    for each impl.
+//! 3. [`variance`] works out how each generic type varies with its
+//!    parameters, which needs every type's parts.
+//!
+//! [`check`] runs them. A stage covers every file before the next begins, so
+//! files may import each other.
+//!
+//! # Declarations and what they mean
+//!
+//! A `Decl` is what the text alone says: a name, a kind, a place, a
+//! visibility. A `Meaning` is what that comes to in types. They are two
+//! tables because a type may name one whose meaning is not worked out yet.
+//! An enum's variants and an interface's functions are declarations of their
+//! own, so whatever a name can lead to has a `DeclId`.
+//!
+//! An alias, a `type`'s inside and a parameter's default are worked out when
+//! something first asks for them, and one that asks for itself is a cycle
+//! with an error. Everything else goes in the order of the text.
+//!
+//! # Types
+//!
+//! A type is interned in [`types::Types`]: one [`arena::TypeId`] is one type,
+//! and equal types have equal ids. A type never changes. A declared type is
+//! its declaration's id and its arguments. Its fields, variants or parents
+//! are the declaration's meaning, looked up and never copied into the type.
+//! That is why recursive types need no unfinished form.
+//!
+//! `Int`, `List` and `Bool` are declared types like any other. The rules that
+//! single out a declaration of std ask [`known::Known`] for it.
+//!
+//! A type parameter is an id too, and its name is only for messages: two
+//! functions that write `<T>` have two parameters. The functions in a type's
+//! body share the type's own.
+//!
+//! # Type variables
+//!
+//! An [`infer::Infer`] holds the variables of one body or one question, what
+//! each stands for, and a log of what was solved. A trial takes a snapshot
+//! and rolls back to it. Types stay immutable: `Infer::resolved` makes the
+//! type with the variables replaced. The module's doc tells its two kinds of
+//! variable apart.
+//!
+//! # Impls
+//!
+//! An impl is one record wherever it comes from: a block, the functions in a
+//! type's body, a `derive`, or a conversion the language gives a type with a
+//! rule. [`program::ImplOrigin`] says which, so a message can name the text
+//! that caused it. A declaration the checker makes has no node, and its place
+//! is that text's. No syntax is written for it.
+//!
+//! `Program::answers` finds the impls of an interface for a type by both ids.
+//! Go keeps the same facts in twelve maps keyed by names. The test writes
+//! those from the records to compare them.
+//!
+//! # Diagnostics
+//!
+//! A [`diagnostic::Problem`] holds what is wrong as values, in one enum. Its
+//! code, its arguments and its text are worked out from it in one place. No
+//! stage formats a message and nothing recognizes an error by its text. The
+//! texts are Go's. Most have no code there, and none here.
+//!
+//! # What later stages add
+//!
+//! - *Values without an annotation.* `Program::untyped` lists each parameter,
+//!   field and `once` whose type is that of its value. The stage for bodies
+//!   types the value and fills in the meaning. Until then the type there is
+//!   `TypeKind::Unknown`, which unifies with anything.
+//! - *Bodies.* A body is checked with the tables here read only and an
+//!   `Infer` of its own, starting from the `Decl`'s scope and the parameters
+//!   in its meaning. A block that declares or imports has its scope in
+//!   `Program::blocks`. Two bodies need nothing of each other.
+//! - *Elaboration.* A checked body is a tree of its own with every implicit
+//!   step written out: the impl a call reaches, a conversion, a filled-in
+//!   default. It refers to declarations, impls and types by id, so what
+//!   lowers it needs the tables and not this crate's rules.
+//! - *Patterns and whole-body rules* read that tree. Rules over the whole
+//!   program read a summary from each body.
+//!
+//! # A language server
+//!
+//! Each stage's answer for a file depends on that file and on the earlier
+//! stages' answers for the files it reaches, which is what a cache per stage
+//! would be keyed by. A clone of [`source::Sources`] shares the parsed files,
+//! so replacing one leaves the others parsed. The ids are only good for one
+//! `Program`: to keep a stage's tables over an edit, the declarations of
+//! each file need ids that do not depend on the files before it. Nothing
+//! does this yet. Checking all of std's declarations takes about 30 ms.
+
+pub mod arena;
+pub mod declare;
+pub mod diagnostic;
+pub mod infer;
+pub mod known;
+pub mod names;
+pub mod print;
+pub mod program;
+pub mod scope;
+pub mod source;
+pub mod subtype;
+pub mod types;
+pub mod variance;
+
+/// Runs every stage over `sources`.
+pub fn check(sources: &source::Sources) -> program::Program {
+    let mut program = program::Program::default();
+    scope::run(sources, &mut program);
+    declare::run(sources, &mut program);
+    variance::run(sources, &mut program);
+    program
+}
