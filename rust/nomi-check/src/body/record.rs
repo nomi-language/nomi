@@ -32,7 +32,7 @@ enum LiteralOwner {
 
 impl<'a> Checker<'_, 'a> {
     /// What a message calls a type whose fields are written: its name.
-    fn shown(&mut self, ty: TypeId) -> Box<str> {
+    pub(super) fn shown(&mut self, ty: TypeId) -> Box<str> {
         let ty = self.resolved(ty);
         match self.named(ty) {
             Some((decl, _)) => {
@@ -55,6 +55,7 @@ impl<'a> Checker<'_, 'a> {
             Written::DotVariantType(_) => self.body.expected.map(|x| self.base(x)),
             Written::QualifiedType(of) => match self.find(&of.module) {
                 Some(super::names::Found::Decl(decl)) => {
+                    let decl = self.unaliased(decl);
                     Some(self.program().types.named(decl, &[]))
                 }
                 _ => {

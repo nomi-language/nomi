@@ -204,17 +204,24 @@ impl<'a> Checker<'_, 'a> {
     /// Reports a value of `whole` built where its declaration does not let
     /// one be.
     pub(super) fn refuse_opaque(&mut self, at: Pos, whole: DeclId) -> bool {
+        let Some((whole, home)) = self.opaque_outside(whole) else {
+            return false;
+        };
+        self.problem(at, Problem::Refused(Refusal::Opaque { whole, home }));
+        true
+    }
+
+    /// The name of `whole` and of its file, when it is an opaque type of
+    /// another file.
+    pub(super) fn opaque_outside(&mut self, whole: DeclId) -> Option<(Name, Box<str>)> {
         let decl = &self.program().decls[whole];
         let (opaque, home, name) = (decl.opaque, decl.file, decl.name);
         if !opaque || home == self.file() {
-            return false;
+            return None;
         }
         let module = &self.declared.sources[home].module;
         let home = module.rsplit('/').next().unwrap_or_default();
-        let home = format!("{home}.nomi").into();
-        let whole = name;
-        self.problem(at, Problem::Refused(Refusal::Opaque { whole, home }));
-        true
+        Some((name, format!("{home}.nomi").into()))
     }
 
     /// Reports `variant` built where its enum, or the type it embeds, does

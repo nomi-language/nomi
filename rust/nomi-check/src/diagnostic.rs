@@ -11,6 +11,7 @@ use nomi_syntax::token::Pos;
 use crate::arena::{DeclId, FileId, TypeId};
 use crate::known::Item;
 use crate::misfit::{article, with_article, Misfit};
+use crate::mispattern::Mispattern;
 use crate::names::Name;
 use crate::program::{DeclKind, Program, Shape};
 use crate::refusal::Refusal;
@@ -253,6 +254,7 @@ pub enum Problem {
     },
     /// A call that cannot build what it names.
     Refused(Refusal),
+    Pattern(Mispattern),
     /// A field that some variants of an enum have.
     NotEveryVariant {
         name: Name,
@@ -496,6 +498,7 @@ impl Problem {
             Problem::UndefinedName { .. } => "undefined-variable",
             Problem::NoTypeMember { .. } => "no-type-member",
             Problem::Refused(refusal) => refusal.code(),
+            Problem::Pattern(x) => x.code(),
             Problem::MissingField { .. } => "missing-field",
             Problem::ArgumentCount { .. } => "argument-count",
             Problem::NotAStage { .. } => "bare-pipe-stage",
@@ -629,6 +632,7 @@ impl Problem {
             }
             Problem::NoParameter { name } => format!("no parameter named '{}'", text(name)),
             Problem::Refused(refusal) => refusal.message(program),
+            Problem::Pattern(x) => x.message(program),
             Problem::NotEveryVariant {
                 name,
                 owner,

@@ -142,7 +142,6 @@ can't tell this field's type from *: it depends on a type that comes from this d
 can't tell this parameter's type from *
 cannot access field * of opaque type * outside * — use an exported accessor
 cannot declare * as opaque — zero-sized distinct types have no representation to hide
-cannot destructure opaque type * outside *
 cannot infer a type for * from *: annotate the binding *
 cannot unify * with *
 clock needs the * type in scope — add * to your imports
@@ -172,7 +171,6 @@ en: * is not a plural category in *
 en: this * is not closed
 entry-point boot cannot be called or captured as an ordinary function; a * calls it on its * line, and a test may call it to check the * it returns
 enum * is defined in terms of itself *
-enum pattern requires an enum type, got *
 enum variant name * must be *
 enum-field-not-in-every-variant
 escapes-block
@@ -185,11 +183,6 @@ exposes-type
 field * is declared twice in struct *
 field * is declared twice in variant *
 field * is given twice in this struct literal
-field b not found in type *
-field m not found in type *
-field nmae not found in type *
-field y not found in type *
-field z not found in type *
 function * is declared twice in *
 function * is declared twice in interface *
 function name * must be *
@@ -214,14 +207,10 @@ interface-value-self
 internal-declaration
 key * is given twice in this map literal; the later entry would replace the earlier
 lambda-pipe-stage
-list pattern requires a list, vector or set, got *
-list pattern with type prefix * requires a list-distinct scrutinee, got *
 list spread * requires a list, got *
 literal-of-open-type
 main has a * but is not declared in *; add * to *, or move * to an entry file or to a tool under *
 manifest
-map pattern requires a map type, got *
-map pattern with type prefix * requires a map-distinct scrutinee, got *
 member-more-visible-than-type
 missing-impl-function
 missing-question-mark
@@ -283,10 +272,7 @@ parameter * needs a name
 parameter * of exported function * cannot cross as * does not implement *
 parameter * of exported function * has type *, which is not concrete: a host passes * values of one known type
 parameter name * must be *
-partial-struct-pattern
 path-at-use
-pattern names *, but the value is a *
-pattern names *, but the value is an *
 polymorphic-recursion
 private-declaration
 public once binding exposes private type *, which is declared inside a body
@@ -305,7 +291,6 @@ stray-question-mark
 struct * is defined in terms of itself *
 struct field name * must be *
 struct name * must be *
-struct pattern requires a struct type, got *
 task-not-settled
 the * pattern * ends with *
 the * pattern * has an empty name between two *
@@ -338,8 +323,6 @@ this statement cannot be written at file level: a file holds declarations, and c
 this test has no boot, but code it runs reads *
 this value holds values of *, and * does not require * of *
 this value is a *, and * does not require * of its implementors
-tuple pattern has * elements but expected *
-tuple pattern requires a tuple type, got *
 type * has no typed-literal handler — write * with *
 type * implements both * and *; a typed literal has one handler
 type parameter * is not used in the signature of *, so no call can determine it
@@ -356,13 +339,10 @@ unused-binding
 unused-import
 useless-return
 useless-with
-variant * carries no data; use the bare pattern *
 variant * is declared twice in enum *
 variant * must be qualified through its enum; * is a variant of * and *, so use * or *
 variant * must be qualified through its enum; * is a variant of both * and *, so use * or *
 variant * must be qualified through its enum; use *
-variant * not found in enum *
-variant-pattern-needs-payload
 vector element type mismatch: expected *, got *
 vector pattern * requires a type over a vector, got *
 vector spread * requires an * of the vector's elements, got *

@@ -120,6 +120,7 @@ pub mod diagnostic;
 pub mod infer;
 pub mod known;
 pub mod misfit;
+pub mod mispattern;
 pub mod names;
 pub mod print;
 pub mod program;

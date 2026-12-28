@@ -246,7 +246,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// Whether `head` is std's own name for a list, a vector, a set or a
     /// map.
-    fn std_head(&mut self, head: &'a TypeExpr) -> Option<Item> {
+    pub(super) fn std_head(&mut self, head: &'a TypeExpr) -> Option<Item> {
         if !super::syntax::is_collection_name(head) {
             return None;
         }
