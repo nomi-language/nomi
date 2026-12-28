@@ -43,7 +43,7 @@ fn is_only_a_type(ty: &TypeExpr, first: &Token) -> bool {
         }
 }
 
-fn param_of(name: &str, pos: Pos) -> Param {
+pub(super) fn param_of(name: &str, pos: Pos) -> Param {
     Param {
         name: name.into(),
         destructure: None,
@@ -179,6 +179,12 @@ impl<'t> Parser<'t> {
             }
             param.type_annotation = Some(Box::new(ty?));
         }
+        self.param_default(&mut param)?;
+        Ok(param)
+    }
+
+    /// Reads `= default`, when it is there.
+    pub(super) fn param_default(&mut self, param: &mut Param) -> Parsed<()> {
         if self.accept(T::Eq) {
             let mut default = self.expr(1)?;
             match param.type_annotation.as_deref().map(|ty| &ty.kind) {
@@ -188,7 +194,7 @@ impl<'t> Parser<'t> {
             }
             param.default = Some(Box::new(default));
         }
-        Ok(param)
+        Ok(())
     }
 
     /// The parameter `pattern` binds.
