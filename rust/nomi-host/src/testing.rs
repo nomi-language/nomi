@@ -10,7 +10,7 @@ use crate::{
 
 #[derive(Default)]
 pub(crate) struct Caller {
-    pub(crate) printed: String,
+    pub(crate) printed: Vec<u8>,
     pub(crate) display: Option<Shared<Display>>,
     phrases: PhraseTables,
     /// How many calls were stopped.
@@ -54,8 +54,8 @@ impl Context for Caller {
         None
     }
 
-    fn write(&mut self, _: Standard, text: &str) {
-        self.printed.push_str(text);
+    fn write(&mut self, _: Standard, octets: &[u8]) {
+        self.printed.extend_from_slice(octets);
     }
 
     fn read_line(&mut self) -> Result<Got, Halt> {

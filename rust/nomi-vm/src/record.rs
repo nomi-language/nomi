@@ -11,9 +11,9 @@ use nomi_rt::{Halt, Shared};
 use crate::json::Json;
 use crate::manifest::{Listed, Manifest};
 use crate::program::Program;
-use crate::run::{run_on, Ran};
+use crate::run::{run_on, Outcome, Ran};
 use crate::schedule::Pace;
-use crate::suite::run_tests;
+use crate::suite::{run_tests, TestFile, Tested};
 use crate::world::{since_1970, Host};
 
 pub struct Record {
@@ -105,9 +105,9 @@ impl Record {
     }
 
     /// The transcript it must print.
-    pub fn expected(&self) -> Result<String, String> {
+    pub fn expected(&self) -> Result<Vec<u8>, String> {
         let path = self.dir.join("expected.txt");
-        std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))
+        std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))
     }
 
     /// Runs it from the start, each image for at most `steps` instructions.
@@ -135,8 +135,9 @@ impl Record {
             unit.display = self.ticks.map(Display::idle);
             units.push(unit);
         }
-        match (&*self.kind, &units[..]) {
-            ("program", [unit]) => {
+        match (&*self.kind, units) {
+            ("program", units) if units.len() == 1 => {
+                let unit = &units[0];
                 let host = Host {
                     files: unit.files.clone(),
                     display: unit.display.clone(),
@@ -144,7 +145,15 @@ impl Record {
                 };
                 Ok(run_on(&unit.program, steps, pace, host))
             }
-            ("report", units) => Ok(run_tests(units, None, steps, pace)),
+            ("report", units) => {
+                let files: Vec<_> = units.into_iter().map(TestFile::Image).collect();
+                let Tested { mut ran, blocked } = run_tests(&files, None, steps, pace);
+                // Its report is not the one the Go engine wrote.
+                if let Some(what) = blocked {
+                    ran.outcome = Outcome::Unsupported(what);
+                }
+                Ok(ran)
+            }
             (kind, units) => Err(format!("{}: a {kind} of {} images", self.id, units.len())),
         }
     }

@@ -5,6 +5,7 @@ package main
 // does is refused with a line that names it.
 
 import (
+	"bytes"
 	"fmt"
 	"io"
 	"os"
@@ -95,9 +96,9 @@ func beyondTheEngine(parsed testArgs) string {
 }
 
 // testFilesOn runs every case of files on engine, each for at most limit when
-// it is not zero, and the engine prints the report. It reads and writes no
-// stored pass. The engine's report has no line for a file that does not load
-// or a case that cannot run, so one of either ends the command.
+// it is not zero, and the engine prints the report, with what this process's
+// says of a file that does not load. It reads and writes no stored pass. An
+// image holds no case that cannot run, so one ends the command.
 func testFilesOn(engine *rustengine.Engine, files []string, limit time.Duration, rep *vmhost.TestReport, stderr io.Writer) error {
 	tests, err := rustengine.NewTests()
 	if err != nil {
@@ -111,14 +112,19 @@ func testFilesOn(engine *rustengine.Engine, files []string, limit time.Duration,
 		if err == nil {
 			image, cases, err = p.TestImage()
 		}
-		if err != nil {
+		_, blocked := vmhost.IsBlocked(err)
+		switch {
+		case blocked:
 			vmhost.WriteFailLine(stderr, vmhost.DisplayPath(file), err)
 			return notOnTheEngine("test", "a run with a file whose tests cannot all run")
+		case err != nil:
+			var report bytes.Buffer
+			vmhost.NewTestReport(&report).FailFile(file, err)
+			err = tests.AddFailed(report.Bytes())
+		case cases > 0:
+			err = tests.Add(image, vmhost.DisplayPath(file), dir)
 		}
-		if cases == 0 {
-			continue
-		}
-		if err := tests.Add(image, vmhost.DisplayPath(file), dir); err != nil {
+		if err != nil {
 			return fmt.Errorf("nomi test: %w", err)
 		}
 	}

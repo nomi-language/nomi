@@ -218,7 +218,7 @@ pub trait Context {
     /// is given no file for it.
     fn terminal(&self, stream: i64) -> Option<bool>;
 
-    fn write(&mut self, to: Standard, text: &str);
+    fn write(&mut self, to: Standard, octets: &[u8]);
 
     /// The next line of standard input, without what ends it.
     fn read_line(&mut self) -> Result<Got, Halt>;

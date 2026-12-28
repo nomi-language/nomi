@@ -13,6 +13,11 @@ use crate::schedule::{Clock, MainLine, Stop};
 use crate::task::Own;
 use crate::world::{locked, Host, World};
 
+/// What a program printed, which is text.
+pub(crate) fn utf8(octets: Vec<u8>) -> String {
+    String::from_utf8(octets).unwrap()
+}
+
 /// A program of one module, whose functions are declared before any body
 /// names them.
 pub(crate) struct Build {
@@ -300,7 +305,7 @@ impl Calls {
 
     /// What was printed to standard output since the last time.
     pub(crate) fn printed(&self) -> String {
-        std::mem::take(&mut locked(&self.kept).stdout)
+        utf8(std::mem::take(&mut locked(&self.kept).stdout))
     }
 }
 

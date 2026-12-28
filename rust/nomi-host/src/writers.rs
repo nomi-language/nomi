@@ -326,9 +326,7 @@ impl Writing {
     ) -> Result<Turn<Did<()>>, Halt> {
         let Some(sunk) = &mut self.open else {
             if let Writer::Standard(stream) = *self.writer {
-                let text = std::str::from_utf8(&self.octets);
-                let refused = |_| Halt::unsupported("output that is not UTF-8");
-                cx.write(stream, text.map_err(refused)?);
+                cx.write(stream, &self.octets);
             }
             return Ok(Turn::Done(Ok(())));
         };

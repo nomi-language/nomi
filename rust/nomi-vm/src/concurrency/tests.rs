@@ -5,12 +5,16 @@ use nomi_rt::Shared;
 use crate::program::Program;
 use crate::run::{run, Outcome};
 use crate::schedule::Clock;
-use crate::testing::{Body, Build};
+use crate::testing::{utf8, Body, Build};
 
 /// What a program prints, and what it exits with and reports.
 pub(crate) fn outcome(program: &Shared<Program>) -> (String, Outcome, String) {
     let ran = run(program, 1_000_000, Clock::Virtual);
-    (ran.output.stdout, ran.outcome, ran.output.stderr)
+    (
+        utf8(ran.output.stdout),
+        ran.outcome,
+        utf8(ran.output.stderr),
+    )
 }
 
 /// A program that ends well after it printed this.
