@@ -2,9 +2,8 @@
 //! `std::fs`.
 //!
 //! What that has no call for is unsupported: a directory that a path cannot
-//! lead out of (`openat`), a lock on a range of a file (`F_OFD_SETLK`), the
-//! size of a file system (`fstatfs`) and the times of a file that may be
-//! neither read nor written (`utimensat`).
+//! lead out of (`openat`), a lock on a range of a file (`F_OFD_SETLK`) and the
+//! times of a file that may be neither read nor written (`utimensat`).
 
 use std::fs::{self, DirBuilder, FileTimes, Metadata, OpenOptions};
 use std::io::{Error, ErrorKind, Write};
@@ -36,6 +35,21 @@ const INVALID: i32 = 22;
 const NO_WAIT: i32 = 0o4000;
 #[cfg(not(target_os = "linux"))]
 const NO_WAIT: i32 = 4;
+
+/// The octets of a file's file system, those free, and those free to a user
+/// who is not root (internal/stdio/statfs_unix.go).
+fn usage(file: &File) -> rustix::io::Result<[u64; 3]> {
+    // The blocks of macOS's `fstatvfs` are numbers of 32 bits.
+    #[cfg(target_os = "linux")]
+    let is = rustix::fs::fstatvfs(file)?;
+    #[cfg(target_os = "linux")]
+    let size = is.f_frsize;
+    #[cfg(not(target_os = "linux"))]
+    let is = rustix::fs::fstatfs(file)?;
+    #[cfg(not(target_os = "linux"))]
+    let size = u64::from(is.f_bsize);
+    Ok([is.f_blocks, is.f_bfree, is.f_bavail].map(|blocks| blocks.wrapping_mul(size)))
+}
 
 pub(crate) struct Disk {
     /// The directory a relative path is under, or `None` for the process's
@@ -519,8 +533,8 @@ impl Backend for Disk {
     }
 
     fn disk_usage(&self, path: &str) -> Did<[u64; 3]> {
-        self.opened(path)?;
-        Err(Halt::unsupported("the size of a file system").into())
+        let usage = usage(&self.opened(path)?);
+        usage.map_err(|error| IoError::of("statfs", path, &Error::from(error)))
     }
 
     /// Reads the names that are in files. Linux has no others for Go either;
@@ -594,4 +608,27 @@ impl Backend for Disk {
 /// A path the operating system answered, as the text a program gets.
 fn said(path: Vec<u8>) -> Did<String> {
     String::from_utf8(path).map_err(|_| Halt::unsupported("a path that is not UTF-8").into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_file_system_has_the_size_that_df_prints() {
+        let disk = Disk { cwd: None };
+        let found = disk.disk_usage("/").ok();
+        let [total, free, available] = found.expect("a size");
+        assert!(
+            total >= free && free >= available,
+            "{total} {free} {available}"
+        );
+        let df = std::process::Command::new("df").args(["-Pk", "/"]).output();
+        let df = String::from_utf8(df.unwrap().stdout).unwrap();
+        let blocks = df
+            .lines()
+            .nth(1)
+            .and_then(|line| line.split_whitespace().nth(1));
+        assert_eq!(blocks, Some(&*(total / 1024).to_string()), "{df}");
+    }
 }

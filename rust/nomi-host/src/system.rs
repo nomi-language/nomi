@@ -2,9 +2,9 @@
 //! `signals/host`, and the zone it is set to (internal/stdsystem,
 //! internal/stdterminal, internal/stdcalendar).
 //!
-//! The standard library has no name of the machine, no user of the process,
-//! and no size or mode of a terminal, so what needs one is not here or is
-//! unsupported.
+//! The machine's name is that of a Unix system. Nothing here reads the user of
+//! the process, or the size or the mode of a terminal, so what needs one is
+//! not here or is unsupported.
 
 use std::io::ErrorKind;
 
@@ -106,6 +106,22 @@ fn fact(operation: &str, found: Place) -> Result<Value, Halt> {
     let found = found?;
     let unavailable = |why: String| vec!["Unavailable".into(), operation.to_owned(), why];
     Ok(Tried(found.map_err(unavailable)).answer())
+}
+
+/// The name the kernel has for the machine.
+#[cfg(unix)]
+fn hostname() -> Place {
+    let machine = rustix::system::uname();
+    let name = machine.nodename().to_str().map(str::to_owned);
+    name.map(Ok)
+        .map_err(|_| Halt::unsupported("a machine's name that is not UTF-8"))
+}
+
+#[cfg(not(unix))]
+fn hostname() -> Place {
+    Err(Halt::unsupported(
+        "system.hostname on this operating system",
+    ))
 }
 
 fn executable() -> Place {
@@ -278,6 +294,7 @@ pub(crate) fn pure(name: &str) -> Option<Pure> {
         "system/host.os" => |_| Ok(os().answer()),
         "system/host.arch" => |_| Ok(arch().answer()),
         "system/host.cpu_count" | "tasks.cpu_count" => |_| Ok(cpu_count().answer()),
+        "system/host.hostname" => |_| fact("system.hostname", hostname()),
         "system/host.executable" => |_| fact("system.executable", executable()),
         "system/host.home_dir" => |_| fact("system.home_dir", home(&variable)),
         "system/host.cache_dir" => |_| fact("system.cache_dir", place(&CACHE, os(), &variable)),
@@ -329,11 +346,22 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
+    use crate::value::Arg;
 
     #[test]
     fn a_process_has_a_number_on_every_machine() {
         let id = crate::testing::Caller::default().call("process/host.id", &[]);
         assert!(matches!(id, Value::Int(n) if n > Int::ZERO));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_machine_has_the_name_that_uname_prints() {
+        let name = crate::testing::Caller::default().must("system/host.hostname", &[]);
+        let uname = std::process::Command::new("uname").arg("-n").output();
+        let uname = String::from_utf8(uname.unwrap().stdout).unwrap();
+        assert_eq!(<&str>::read(&name), Some(uname.trim_end()));
     }
 
     fn links(at: &str) -> ReadLink {
