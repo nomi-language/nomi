@@ -375,9 +375,7 @@ impl Builder<'_> {
             return gap("a dispatched call of no interface");
         };
         let interface = self.tables.decl(id);
-        if slot.is_some() || !decl.type_params.is_empty() {
-            self.ask(id, target, slot);
-        }
+        self.ask(id, target, slot);
         let find = |p: &Str| target.args.iter().find(|(n, _)| n == p).map(|x| x.1);
         let of: Vec<Ty> = interface.params.iter().filter_map(find).collect();
         let own: Vec<Ty> = decl.type_params.iter().filter_map(find).collect();

@@ -228,9 +228,8 @@ impl Builder<'_> {
         }
     }
 
-    /// Notes that a call asks for what the interface's generic function is
-    /// at these types, or for the default of a parameter, by the type of a
-    /// value it is given.
+    /// Notes that a call asks for the interface's function at these types, or
+    /// for the default of a parameter, by the type of a value it is given.
     pub(super) fn ask(&mut self, interface: TypeId, target: &Instance, slot: Option<usize>) {
         let asked = (interface, target.clone(), slot);
         if self.asked.contains(&asked) {
@@ -249,27 +248,37 @@ impl Builder<'_> {
         if !of || self.dynamic(ty) {
             return;
         }
-        match slot {
-            None => {
-                if let Ok(Reached::Fn(found)) = self.checker.reached(target.func, &target.args, ty)
-                {
-                    self.callee(found);
-                }
+        let mut of = target.clone();
+        let holder = of.args.iter_mut().filter(|(n, _)| &**n == "self");
+        holder.for_each(|x| x.1 = ty);
+        if let Some(slot) = slot {
+            self.symbol(Item::Default(of, *slot));
+            return;
+        }
+        let generic = !self.tables.func(target.func).type_params.is_empty();
+        match self.checker.reached(target.func, &target.args, ty) {
+            Ok(Reached::Fn(found))
+                if generic || !self.std_file(self.tables.func(found.func).file) =>
+            {
+                self.callee(found);
             }
-            Some(slot) => {
-                let mut of = target.clone();
-                let holder = of.args.iter_mut().filter(|(n, _)| &**n == "self");
-                holder.for_each(|x| x.1 = ty);
-                self.symbol(Item::Default(of, *slot));
+            Ok(_) if !generic => {
+                self.held_function_of(of, ty, interface);
             }
+            _ => {}
         }
     }
 
-    /// Reaches the functions of `interface` for a `ty`: a call on the value
-    /// finds one by its type.
-    fn hold(&mut self, ty: Ty, interface: Ty) {
+    /// Reaches the function that stands in for what a type with none of its
+    /// own is held for, in the file that first held it.
+    fn held_function_of(&mut self, of: Instance, ty: Ty, interface: Ty) {
         let file = self.held_in.get(&(ty, interface)).copied();
-        self.file = file.unwrap_or(self.file);
+        self.held_symbol(of, file.unwrap_or(self.file));
+    }
+
+    /// Reaches the functions of `interface` that calls ask for, for a `ty`: a
+    /// call on the value finds one by its type.
+    fn hold(&mut self, ty: Ty, interface: Ty) {
         if self.dynamic(ty) {
             // Whatever is held as the first is held as the second.
             let through = self.held.iter().filter(|(_, to)| *to == ty);
@@ -295,30 +304,16 @@ impl Builder<'_> {
         for asked in self.asked.clone() {
             self.answer_for(&asked, ty, interface);
         }
-        let decl = self.tables.decl(id);
-        let shown = matches!(&*decl.module, "std/display" | "std/debug");
-        let mut of = vec![("self".into(), ty)];
-        of.extend(self.tables.args_of(id, &args));
-        for func in self.checker.methods(id).unwrap_or_default() {
-            if !self.tables.func(func).type_params.is_empty() {
-                continue;
-            }
-            match self.checker.reached(func, &of[1..], ty) {
-                Ok(Reached::Fn(found)) if !self.std_file(self.tables.func(found.func).file) => {
-                    self.callee(found);
-                }
-                // The machine shows a value by itself, but for one held by
-                // the name of its type.
-                Ok(_) if shown && !matches!(self.boxed(ty, interface), Ok(Some(_))) => {}
-                Ok(_) => {
-                    let of = Instance {
-                        func,
-                        args: of.clone(),
-                        via: None,
-                    };
-                    self.held_symbol(of, self.file);
-                }
-                Err(_) => {}
+        // The machine shows a value by itself, but for one held by the name
+        // of its type.
+        if &*self.tables.decl(id).module == "std/display"
+            && matches!(self.boxed(ty, interface), Ok(Some(_)))
+        {
+            let mut of = vec![("self".into(), ty)];
+            of.extend(self.tables.args_of(id, &args));
+            for func in self.checker.methods(id).unwrap_or_default() {
+                let (args, via) = (of.clone(), None);
+                self.held_function_of(Instance { func, args, via }, ty, interface);
             }
         }
     }
@@ -358,10 +353,6 @@ impl Builder<'_> {
             let defaults = decl.params.iter().enumerate().filter(|(_, p)| p.default);
             out.extend(defaults.map(|(slot, _)| Item::Default(of.clone(), slot)));
             out.push(Item::Function(of));
-        }
-        for (of, file) in own.left_out {
-            self.sites.insert(Item::Held(of.clone()), Site::Held(file));
-            out.push(Item::Held(of));
         }
         Ok(out)
     }

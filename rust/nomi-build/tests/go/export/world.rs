@@ -801,29 +801,6 @@ impl<'a> World<'a> {
         Ok(out)
     }
 
-    /// The functions of std's interfaces that an impl has none of
-    /// written, where no type parameter is open.
-    fn left_to_std(&self) -> Result<Vec<(Instance, FileId)>> {
-        let mut out = Vec::new();
-        let nodes = self.state.borrow().impl_nodes.clone();
-        for (id, at) in nodes {
-            let block = at.node.text("at");
-            let row = at.source.impls.iter().find(|i| i.text("Block") == block);
-            let of_std = row.is_some_and(|r| r.text("Origin").starts_with("std"));
-            let imp = self.read_impl(id)?;
-            if !of_std || !imp.type_params.is_empty() {
-                continue;
-            }
-            let left = self.unwritten(at)?.into_iter();
-            let left = left.filter(|(f, has)| *has || &*self.tables.func(*f).name == "hash");
-            out.extend(left.map(|(func, _)| {
-                let of = self.inherited(func, id, imp.receiver, &[]);
-                (Instance { via: None, ..of }, imp.file)
-            }));
-        }
-        Ok(out)
-    }
-
     /// The functions of its interface that an impl has none of written, but
     /// for one with type parameters, and whether the interface has a body for
     /// it.
@@ -1015,11 +992,7 @@ impl Checker for World<'_> {
         }
         functions.extend(self.passed_down().unwrap_or_default());
         let _ = self.link();
-        Ok(Declared {
-            onces,
-            functions,
-            left_out: self.left_to_std().unwrap_or_default(),
-        })
+        Ok(Declared { onces, functions })
     }
 
     fn tests(&self) -> Result<Vec<TestHead>> {

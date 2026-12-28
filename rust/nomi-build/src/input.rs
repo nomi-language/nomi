@@ -431,10 +431,6 @@ pub struct Declared {
     /// The functions with no type parameter around them, and what the
     /// program's impls have of their own interfaces' functions.
     pub functions: Vec<Instance>,
-    /// The functions of std's interfaces that an impl has none of written:
-    /// the interface's function, with the impl's type for `self`, and the
-    /// file of the impl.
-    pub left_out: Vec<(Instance, FileId)>,
 }
 
 /// One case a run of the tests reports.

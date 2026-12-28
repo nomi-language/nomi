@@ -155,8 +155,8 @@ pub struct Builder<'c> {
     held: HashSet<(Ty, Ty)>,
     holds: Vec<(Ty, Ty)>,
     held_in: HashMap<(Ty, Ty), FileId>,
-    /// The generic functions of interfaces that calls ask for by the type of
-    /// a value, each at its types, and the defaults, by the parameter.
+    /// The functions of interfaces that calls ask for by the type of a value,
+    /// each at its types, and the defaults, by the parameter.
     asked: Vec<(TypeId, Instance, Option<usize>)>,
     sites: HashMap<Item, Site>,
     /// The module of the program that first asked for each function, and the

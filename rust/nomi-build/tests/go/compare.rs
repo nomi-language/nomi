@@ -214,7 +214,8 @@ impl Export {
         let mut aside = VecDeque::new();
         let kinds = ["dispatch ", "display ", "row_debug ", "equates ", "hashes "];
         let rows = image.lines().filter_map(|l| l.strip_prefix("  "));
-        let rows = rows.filter(|l| kinds.iter().any(|k| l.starts_with(k)));
+        let called = called(image);
+        let rows = rows.filter(|l| kinds.iter().any(|k| l.starts_with(k)) && !spare(l, &called));
         let mut rows: HashSet<String> = rows.map(placed).collect();
         out.rows = rows.len();
         let (mut at, mut followed) = (0, 0);
@@ -314,20 +315,11 @@ fn idle(image: &str, lost: &HashMap<String, Vec<Expected>>) -> HashSet<String> {
         .filter(|n| n.starts_with("site/"))
         .cloned()
         .collect();
-    // Go makes a generic function of an interface's for each impl at every
-    // type std's own code calls it at, whether or not the program has that
-    // code. Such a row reaches nothing when no call names its method.
-    let called: HashSet<String> = image
-        .lines()
-        .filter(|l| l.contains("form=CalleeDispatched") && !lost.is_empty())
-        .flat_map(|l| named(l).into_iter().map(String::from).collect::<Vec<_>>())
-        .collect();
-    let spare = |line: &str| {
-        let row = line.strip_prefix("  dispatch method=");
-        let method = row.map(function_name);
-        method.is_some_and(|m| m.ends_with(">\"") && !called.contains(m))
-    };
-    for line in image.lines().filter(|l| !lost.is_empty() && !spare(l)) {
+    if lost.is_empty() {
+        return idle;
+    }
+    let called = called(image);
+    for line in image.lines().filter(|l| !spare(l.trim_start(), &called)) {
         let line = &placed(line);
         if let Some(rest) = line.strip_prefix("func ") {
             let name = outer(function_name(rest));
@@ -352,6 +344,21 @@ fn idle(image: &str, lost: &HashMap<String, Vec<Expected>>) -> HashSet<String> {
         }
     }
     idle
+}
+
+/// The names in the calls that find their function by a value's type.
+fn called(image: &str) -> HashSet<&str> {
+    let calls = image
+        .lines()
+        .filter(|l| l.contains("form=CalleeDispatched"));
+    calls.flat_map(named).collect()
+}
+
+/// Whether `row` finds a function for calls the image does not have. Go makes
+/// one of each function of an interface for each type held as it.
+fn spare(row: &str, called: &HashSet<&str>) -> bool {
+    let method = row.strip_prefix("dispatch method=").map(function_name);
+    method.is_some_and(|m| !called.contains(m))
 }
 
 /// The quoted names in a line, `@"main.main"/1` and `"main failure"`.
