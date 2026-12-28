@@ -89,6 +89,7 @@ impl Run {
                 task: &self.task,
                 own: &mut self.own,
                 spare: Vec::new(),
+                nodes: Vec::new(),
             },
             stack: &mut self.stack,
             steps_left: quota,

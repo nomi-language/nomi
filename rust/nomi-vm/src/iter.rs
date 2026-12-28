@@ -221,7 +221,7 @@ enum Phase {
     Taking,
     /// The terminal has enough, and the run is ending.
     Stopping,
-    Sorting(Sorting),
+    Sorting(Box<Sorting>),
 }
 
 impl Drive {
@@ -289,7 +289,7 @@ impl Drive {
         match terminal.over(cx, end)? {
             Made::Value(value) => Ok(Step::Done(value)),
             Made::Sort(sorting) => {
-                self.phase = Phase::Sorting(*sorting);
+                self.phase = Phase::Sorting(sorting);
                 self.resume(cx, None)
             }
         }
@@ -362,7 +362,7 @@ impl Native for Drive {
             Err(halt @ (Halt::Fault(_) | Halt::Canceled)) => halt,
             Err(halt) => return Err(halt),
         };
-        let out = self.run.fail(halt)?;
+        let out = self.run.fail(cx, halt)?;
         // The walks that end now answer the run.
         self.phase = Phase::Stopping;
         self.go(cx, out)

@@ -60,6 +60,9 @@ pub(crate) struct Pipeline {
 /// How many turns a run has before its task may stop, and another go on.
 const REST: u64 = 4_096;
 
+/// How many nodes the list may have room for that the next run takes over.
+const KEPT: usize = 16;
+
 struct Closing {
     walk: Paused,
     /// It is on the right of a zip, so a fault stops it as the end of the
@@ -70,7 +73,7 @@ struct Closing {
 /// The node that takes a node's elements, and which of its inputs that is.
 type Place = (usize, usize);
 
-struct Node {
+pub(crate) struct Node {
     /// `None` when its elements are the run's.
     to: Option<Place>,
     inputs: [Input; 2],
@@ -106,7 +109,7 @@ enum Stage {
         range: Range,
     },
     Range(Walk),
-    StepBy(Steps),
+    StepBy(Box<Steps>),
     User {
         source: Value,
         each_while: Value,
@@ -159,7 +162,7 @@ enum Stage {
         run: Vec<Value>,
         key: Value,
         /// The key of `held`, being compared with the run's.
-        comparing: Option<(Value, Equality)>,
+        comparing: Option<Box<(Value, Equality)>>,
     },
     FlatMap {
         function: Value,
@@ -267,7 +270,7 @@ fn opened(seq: &Seq) -> Result<(Stage, [Input; 2]), Halt> {
         (SeqKind::StepBy, [range, by, compare, step]) => {
             let [by, compare, step] = [by, compare, step].map(Value::clone);
             let steps = Steps::new(Range::of(range)?, by, compare, step);
-            (Stage::StepBy(steps), none())
+            (Stage::StepBy(Box::new(steps)), none())
         }
         (SeqKind::User, [source, each_while, ..]) => {
             let stage = Stage::User {
@@ -359,7 +362,10 @@ impl Pipeline {
     pub(crate) fn ask(&mut self, cx: &mut Cx<'_>) -> Result<Out, Halt> {
         let at = match std::mem::take(&mut self.root) {
             Input::Open(at) => at,
-            Input::Later(seq) => self.open(&seq, None)?,
+            Input::Later(seq) => {
+                self.nodes = std::mem::take(&mut cx.nodes);
+                self.open(&seq, None)?
+            }
             Input::None => return Ok(Out::End(true)),
         };
         self.root = Input::Open(at);
@@ -377,7 +383,7 @@ impl Pipeline {
                 self.go(cx, turn)
             }
             // A walk that was told to stop has ended.
-            None => match self.settle()? {
+            None => match self.settle(cx)? {
                 Settled::Out(out) => Ok(out),
                 Settled::Turn(turn) => self.go(cx, turn),
             },
@@ -404,7 +410,7 @@ impl Pipeline {
     pub(crate) fn stop(&mut self, cx: &mut Cx<'_>) -> Result<Out, Halt> {
         self.close_all();
         self.ended = Some((None, false));
-        match self.settle()? {
+        match self.settle(cx)? {
             Settled::Out(out) => Ok(out),
             Settled::Turn(turn) => self.go(cx, turn),
         }
@@ -412,13 +418,13 @@ impl Pipeline {
 
     /// Ends the run with a fault or a cancel, which leaves through every walk
     /// that waits.
-    pub(crate) fn fail(&mut self, halt: Halt) -> Result<Out, Halt> {
+    pub(crate) fn fail(&mut self, cx: &mut Cx<'_>, halt: Halt) -> Result<Out, Halt> {
         self.waiting = None;
         self.resting = None;
         self.ended = None;
         self.failing = Some(halt);
         self.close_all();
-        match self.settle()? {
+        match self.settle(cx)? {
             Settled::Out(out) => Ok(out),
             Settled::Turn(_) => Err(wrong("that goes on after a fault")),
         }
@@ -501,7 +507,7 @@ impl Pipeline {
     }
 
     /// Ends the next walk that is to end, or goes on when all have.
-    fn settle(&mut self) -> Result<Settled, Halt> {
+    fn settle(&mut self, cx: &mut Cx<'_>) -> Result<Settled, Halt> {
         if let Some(Closing { walk, pulled }) = self.closing.pop_front() {
             let (runs, args) = match &self.failing {
                 Some(halt) if !pulled => (Runs::Failed(Box::new((walk, halt.clone()))), Vec::new()),
@@ -514,7 +520,14 @@ impl Pipeline {
         }
         match self.ended.take() {
             Some((Some(place), done)) => self.input_ended(place, done).map(Settled::Turn),
-            Some((None, done)) => Ok(Settled::Out(Out::End(done))),
+            Some((None, done)) => {
+                let mut nodes = std::mem::take(&mut self.nodes);
+                if nodes.capacity() <= KEPT {
+                    nodes.clear();
+                    cx.nodes = nodes;
+                }
+                Ok(Settled::Out(Out::End(done)))
+            }
             None => Err(wrong("with nothing to end")),
         }
     }
@@ -544,7 +557,7 @@ impl Pipeline {
                         self.root = Input::None;
                     }
                     self.ended = Some((to, done));
-                    match self.settle()? {
+                    match self.settle(cx)? {
                         Settled::Out(out) => return Ok(out),
                         Settled::Turn(turn) => turn,
                     }
@@ -794,7 +807,7 @@ impl Pipeline {
                 ..
             } => {
                 let (new, mut walk, answer) = match comparing.take() {
-                    Some((new, walk)) => (new, walk, Some(answer)),
+                    Some(half) => (half.0, half.1, Some(answer)),
                     None if run.is_empty() => {
                         run.push(std::mem::take(held));
                         *key = answer;
@@ -809,7 +822,7 @@ impl Pipeline {
                 return Ok(match walk.step(cx.program, answer)? {
                     Step::Call(func, args) => {
                         *held = item;
-                        *comparing = Some((new, walk));
+                        *comparing = Some(Box::new((new, walk)));
                         Turn::Call(at, func.into(), args)
                     }
                     Step::Done(true) => {
