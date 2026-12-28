@@ -792,6 +792,7 @@ stdlib/reverse
 stdlib/secret
 stdlib/sessions
 stdlib/sets
+stdlib/signals
 stdlib/signatures
 stdlib/sound
 stdlib/sql

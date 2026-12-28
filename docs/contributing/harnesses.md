@@ -331,16 +331,26 @@ core or as many as `--workers <n>` says. It prints the transcript and exits
 with the run's status. For a record the engine does not run it prints the
 reason to stderr and exits 3.
 
+The crates have no `unsafe` code. What the standard library has no call for
+comes from three others: `signal-hook` hears signals, `rustix` reads the
+machine's name and a file system's size and sizes a socket's buffers, and
+`getrandom` has the system's random bytes. The first two are built on Unix
+systems alone. After a change to any of them, build the engine for a WASI host
+too:
+
+```sh
+cargo build --manifest-path rust/Cargo.toml --target wasm32-wasip1 -p nomi-vm
+```
+
 ### From the command
 
 `NOMI_ENGINE=rust` has `nomi run` and `nomi test` run on the engine. Without the
 variable nothing changes. `nomi run` checks and lowers the program as it does
-without it, writes the image to a file and runs `nomi-engine run <image> [args]` with
-its own standard streams, environment and working directory
+without it, writes the image to a file and runs `nomi-engine run <image>
+[args]` with its own standard streams, environment and working directory
 (`internal/rustengine`). On a Unix system the engine takes the place of the
 `nomi` process, so a Ctrl-C is one signal to the program. Elsewhere it is a
-child process, and `nomi` exits with its status.
-The engine writes what the program prints as it prints it. Where it meets
+child process, and `nomi` exits with its status. The engine writes what the program prints as it prints it. Where it meets
 something it does not implement, it stops with `nomi-engine: unsupported: ...`
 on stderr and status 3.
 
