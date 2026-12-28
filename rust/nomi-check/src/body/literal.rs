@@ -814,6 +814,16 @@ impl<'a> Checker<'_, 'a> {
                 self.body.old = old;
                 return None;
             };
+            let base = ty.map(|ty| self.base(ty));
+            if base.is_some_and(|x| self.inner_of(x).is_some()) {
+                let item = self
+                    .program()
+                    .types
+                    .intern(TypeKind::Tuple([key, value].into()));
+                let (own, walk) = (true, None);
+                let step = elaborate::Spread { item, own, walk };
+                self.note(spread.head.head.id, Step::Spread(step));
+            }
             have = match have {
                 None => Some((key, value)),
                 Some((k, v)) => {

@@ -65,7 +65,8 @@ macro_rules! steps {
 
 steps! {
     /// Every call, by the call; `x in xs` by the operator, and what a `then`
-    /// or a `tap` stage calls by the stage.
+    /// or a `tap` stage calls by the stage. What a `tap` names is in
+    /// `references`.
     calls: Call(Call),
     /// Every use of an operator that an interface answers, by the operator,
     /// and of `dbg`, which shows what it is given by `Debug`.
@@ -304,8 +305,9 @@ impl Types for Through {
 pub enum Within {
     Function(DeclId),
     Lambda,
-    /// A `test` or a `group`.
     Test(NodeId),
+    /// The `setup` of this `group`.
+    Setup(NodeId),
     /// A test written above this declaration.
     Attached(NodeId),
     /// The body of a `subtests`, once for each row.

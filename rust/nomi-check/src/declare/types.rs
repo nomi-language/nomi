@@ -1,8 +1,11 @@
 //! What each type declaration holds.
 
 use nomi_syntax::ast::{
-    EnumVariant, NodeKind, StructField, Syntax, TypeExpr, TypeKind as Written, VariantKind,
+    EnumVariant, NodeKind, SelfExpr, StructField, Syntax, TypeExpr, TypeKind as Written,
+    VariantKind,
 };
+
+use nomi_syntax::shape::{cast, walk};
 
 use crate::arena::{DeclId, ParamId, TypeId};
 use crate::diagnostic::Problem;
@@ -371,6 +374,7 @@ impl<'a> Declaring<'a> {
             param_names,
             ret,
             has_default: x.body.is_some(),
+            builds_self: x.body.as_ref().is_some_and(|x| builds_self(x)),
             defaults: x.params.iter().filter(|x| x.default.is_some()).count() as u32,
             open: x.open,
             host,
@@ -417,4 +421,15 @@ impl<'a> Declaring<'a> {
             None => self.program.types.tuple(&[]),
         }
     }
+}
+
+/// Whether an interface's body for a function makes a value of the type that
+/// implements it.
+fn builds_self(body: &impl nomi_syntax::shape::Field) -> bool {
+    let mut found = false;
+    walk(body.view(), &mut |_, shape| {
+        found |= cast::<SelfExpr>(shape).is_some();
+        !found
+    });
+    found
 }

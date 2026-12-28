@@ -156,6 +156,8 @@ enum Boundary {
     Function(DeclId),
     Lambda,
     Test(NodeId),
+    /// The `setup` of a group.
+    Setup(NodeId),
     /// A test above the declaration at a node.
     Attached(NodeId),
     /// A place that nothing leaves.
@@ -437,6 +439,7 @@ impl<'a> Checker<'_, 'a> {
             Boundary::Function(decl) => Some(Within::Function(decl)),
             Boundary::Lambda => Some(Within::Lambda),
             Boundary::Test(at) => Some(Within::Test(at)),
+            Boundary::Setup(at) => Some(Within::Setup(at)),
             Boundary::Attached(at) => Some(Within::Attached(at)),
             Boundary::Closed(Closed::Row) => Some(Within::Row),
             Boundary::Closed(_) | Boundary::Rule => None,
@@ -528,6 +531,10 @@ impl<'a> Checker<'_, 'a> {
                 _ => Vec::new(),
             };
             self.note(node.head.id, Step::Ruled(Ruled { ty, of }));
+            if matches!(node.kind, NodeKind::StructLit(_)) && self.program().is_subtype(ty) {
+                let built = self.base(ty);
+                self.note(node.head.id, Step::Target(built));
+            }
         }
     }
 

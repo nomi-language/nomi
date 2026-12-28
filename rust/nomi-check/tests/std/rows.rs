@@ -1,6 +1,8 @@
 //! The checker's tables as the rows Go exports.
 
-use std::collections::HashSet;
+use std::cell::RefCell;
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::rc::Rc;
 
 use nomi_check::arena::{DeclId, FileId, ImplId, ParamId, ScopeId, TypeId};
 use nomi_check::program::{
@@ -20,8 +22,10 @@ use crate::json::{list, text, Object};
 pub struct Writer<'a> {
     pub sources: &'a Sources,
     pub program: &'a Program,
-    /// Where each line of each file starts.
-    pub lines: Vec<(FileId, Vec<usize>)>,
+    /// Go's names for a program's own files. A module of std has its path.
+    pub names: BTreeMap<FileId, String>,
+    /// Where each line starts, for the files that were asked about.
+    lines: RefCell<HashMap<FileId, Rc<Vec<usize>>>>,
 }
 
 /// Go's name for a kind of symbol.
@@ -49,22 +53,28 @@ fn visibility(of: Visibility) -> &'static str {
 
 impl<'a> Writer<'a> {
     pub fn new(sources: &'a Sources, program: &'a Program) -> Self {
-        let starts = |file: FileId| {
-            let text = sources[file].text.as_bytes();
-            let ends = text.iter().enumerate().filter(|(_, &b)| b == b'\n');
-            let starts = std::iter::once(0).chain(ends.map(|(i, _)| i + 1));
-            (file, starts.collect())
-        };
         Writer {
             sources,
             program,
-            lines: sources.ids().map(starts).collect(),
+            names: BTreeMap::new(),
+            lines: RefCell::default(),
         }
+    }
+
+    /// Where each line of `file` starts.
+    pub fn lines(&self, file: FileId) -> Rc<Vec<usize>> {
+        let mut lines = self.lines.borrow_mut();
+        let of = lines.entry(file).or_insert_with(|| {
+            let text = self.sources[file].text.as_bytes();
+            let ends = text.iter().enumerate().filter(|(_, &b)| b == b'\n');
+            Rc::new(std::iter::once(0).chain(ends.map(|(i, _)| i + 1)).collect())
+        });
+        Rc::clone(of)
     }
 
     /// Where `pos` is in the file's text.
     pub fn offset(&self, file: FileId, pos: Pos) -> Option<usize> {
-        let lines = &self.lines.iter().find(|x| x.0 == file)?.1;
+        let lines = self.lines(file);
         let line = lines.get((pos.line as usize).checked_sub(1)?)?;
         Some(line + pos.col as usize - 1)
     }
@@ -131,7 +141,8 @@ impl<'a> Writer<'a> {
     }
 
     pub fn file_name(&self, file: FileId) -> String {
-        format!("{}.nomi", self.sources[file].module)
+        let own = self.names.get(&file).cloned();
+        own.unwrap_or_else(|| format!("{}.nomi", self.sources[file].module))
     }
 
     fn scope(&self, file: Option<FileId>, scope: ScopeId) -> Vec<String> {

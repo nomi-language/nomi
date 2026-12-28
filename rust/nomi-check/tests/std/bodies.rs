@@ -198,7 +198,7 @@ impl Writer<'_> {
     fn line_of(&self, file: FileId, at: &str) -> Option<String> {
         let start = at.split_once(".nomi:")?.1.split('-').next()?;
         let start: usize = start.parse().ok()?;
-        let lines = &self.lines.iter().find(|x| x.0 == file)?.1;
+        let lines = self.lines(file);
         let line = lines.partition_point(|&x| x <= start);
         Some(format!("?:{line}:{}", start - lines[line - 1] + 1))
     }

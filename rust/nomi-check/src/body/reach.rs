@@ -7,7 +7,7 @@
 use nomi_syntax::ast::NodeId;
 
 use crate::arena::{ImplId, TypeId};
-use crate::elaborate::{Display, Form, Reach, Step, Through};
+use crate::elaborate::{self, Display, Fill, Form, Reach, Step, Through};
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::program::{DeclKind, ImplOrigin, Shape};
@@ -35,6 +35,9 @@ impl Checker<'_, '_> {
                 let held = x.decl.and_then(|x| self.program().decls[x].holder);
                 if let (Some(through), None) = (&mut x.through, held) {
                     through.reach = self.reached(through);
+                    if let Some(Reach::Impl(block)) = through.reach {
+                        self.own_defaults(block, x);
+                    }
                 }
             }
             Step::Operator(x) => x.reach = self.reached(x),
@@ -68,6 +71,21 @@ impl Checker<'_, '_> {
             | Step::Fallback(_) => {}
         }
         true
+    }
+
+    /// Fills what a call leaves out with the defaults of the impl's function,
+    /// where it has them.
+    fn own_defaults(&mut self, block: ImplId, call: &mut elaborate::Call) {
+        let program = &self.declared.program;
+        let own = call.decl.map(|x| program.runs(block, x));
+        let Some((own, params)) = own.and_then(|x| Some((x, self.written_params(x)?))) else {
+            return;
+        };
+        for (slot, param) in call.slots.iter_mut().zip(params) {
+            if param.default.is_some() && matches!(slot, Fill::Default(_)) {
+                *slot = Fill::Default(Some(own));
+            }
+        }
     }
 
     /// What answers `of`, where `of.reach` is an impl that the use chose.

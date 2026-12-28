@@ -905,9 +905,17 @@ impl<'a> Checker<'_, 'a> {
         }
         let mut open = Vec::new();
         let want = self.opened(want, &mut open);
-        let opening = self.opening(&params);
+        let mut opening = self.opening(&params);
         let ty = self.open_type(&opening, ty);
         self.attempt(Mode::Assign, want, ty);
+        if let (TypeKind::Func(takes), TypeKind::Func(given)) =
+            (self.kind(ty).clone(), self.kind(want).clone())
+        {
+            let given = given.params.iter().map(|&x| self.resolved(x));
+            opening.met = takes.params.iter().copied().zip(given).collect();
+        }
+        let interface = self.program().decls[decl].parent;
+        self.past_makers(&mut opening, interface, &wheres);
         self.solve_bounds(&opening, &wheres);
         self.refers(node, found, Some((Some(&opening), asked.params.len())));
         Some(self.close(&opening, ty))

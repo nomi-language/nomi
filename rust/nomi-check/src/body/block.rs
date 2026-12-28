@@ -464,7 +464,11 @@ impl<'a> Checker<'_, 'a> {
 
     /// A test or a group. `context` is what the group's `setup` gives.
     pub(super) fn test(&mut self, at: NodeId, x: &'a TestDecl, context: super::TypeId) {
-        let boundary = std::mem::replace(&mut self.body.boundary, Boundary::Test(at));
+        let own = match x.group {
+            true => Boundary::Setup(at),
+            false => Boundary::Test(at),
+        };
+        let boundary = std::mem::replace(&mut self.body.boundary, own);
         self.in_scope(None, |c| {
             if !x.group {
                 if let Some(pattern) = &x.context_pattern {

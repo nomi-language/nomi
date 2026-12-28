@@ -7,17 +7,12 @@
 9 Calls std/decimal.nomi impls the checker writes
 8 Calls std/duration.nomi impls the checker writes
 7 Calls std/float.nomi impls the checker writes
-1 Calls std/fs.nomi Memberships
-1 Calls std/fs.nomi:105659-105669:Binary
 41 Calls std/html.nomi expansion
 10 Calls std/http.nomi expansion
-1 Calls std/http.nomi:133648-133662:Call
 1 Calls std/instant.nomi impls the checker writes
 11 Calls std/int.nomi impls the checker writes
 2 Calls std/json.nomi impls the checker writes
 2 Calls std/lists.nomi impls the checker writes
-1 Calls std/lists.nomi:13843-13858:Call
-1 Calls std/literals.nomi:5788-5802:Call
 1 Calls std/mail.nomi expansion
 1 Calls std/mail/testing.nomi expansion
 2 Calls std/maps.nomi impls the checker writes
@@ -26,328 +21,49 @@
 2 Calls std/process.nomi impls the checker writes
 2 Calls std/random.nomi impls the checker writes
 6 Calls std/ranges.nomi impls the checker writes
-1 Calls std/ranges.nomi:10021-10033:Call
-1 Calls std/ranges.nomi:11752-12105:Call
-1 Calls std/ranges.nomi:13478-13554:Call
-1 Calls std/ranges.nomi:6897-6931:Call
 2 Calls std/sets.nomi impls the checker writes
-1 Calls std/sets.nomi:2949:Block/0/0:Call
-1 Calls std/sets.nomi:3228:Block/0/0:Call
-1 Calls std/sets.nomi:3665:Block/0/0:Call
-1 Calls std/sets.nomi:4008-4033:Call
 2 Calls std/strings.nomi impls the checker writes
-1 Calls std/strings.nomi:43067-43092:Call
 2 Calls std/vectors.nomi impls the checker writes
-1 Calls std/vectors.nomi:9492-9507:Call
+1 Coercions std/storage/testing.nomi:7497:Block/0/0/1:Call
+1 Conversions std/storage/testing.nomi:7497-7524:Lambda
+1 Conversions std/storage/testing.nomi:7497:Block/0/0:Call
 1 ExpectedTypes std/actors.nomi impls the checker writes
-1 ExpectedTypes std/actors.nomi:9366-9368:IntLit
+1 ExpectedTypes std/actors.nomi:32178:Block/0/0:IntLit
 2 ExpectedTypes std/actors/host.nomi impls the checker writes
-1 ExpectedTypes std/angle.nomi:12315:Block/0/0/2:IntLit
-1 ExpectedTypes std/angle.nomi:12396-12397:IntLit
-1 ExpectedTypes std/assertions.nomi:4017-4018:IntLit
-1 ExpectedTypes std/averageable.nomi:2253-2255:IntLit
-1 ExpectedTypes std/averageable.nomi:2274-2276:IntLit
-1 ExpectedTypes std/averageable.nomi:6540-6541:IntLit
 1 ExpectedTypes std/base64.nomi:1620-1624:TypeIdent
 1 ExpectedTypes std/base64.nomi:3141-3145:TypeIdent
 9 ExpectedTypes std/bits.nomi impls the checker writes
-1 ExpectedTypes std/bits.nomi:1580-1591:TaggedString
-1 ExpectedTypes std/bits.nomi:2897-2898:IntLit
-1 ExpectedTypes std/bits.nomi:4646-4657:TaggedString
-1 ExpectedTypes std/bits.nomi:4821-4832:TaggedString
-1 ExpectedTypes std/bits.nomi:6184-6195:TaggedString
 15 ExpectedTypes std/bool.nomi impls the checker writes
 1 ExpectedTypes std/bytes.nomi impls the checker writes
-1 ExpectedTypes std/bytes.nomi:27192-27193:IntLit
-1 ExpectedTypes std/bytes.nomi:27266-27267:IntLit
-1 ExpectedTypes std/bytes.nomi:3234-3235:IntLit
-1 ExpectedTypes std/bytes.nomi:3295-3296:IntLit
-1 ExpectedTypes std/bytes.nomi:33369-33373:IntLit
-1 ExpectedTypes std/bytes.nomi:33468-33469:IntLit
-1 ExpectedTypes std/bytes.nomi:3578-3579:IntLit
-1 ExpectedTypes std/bytes.nomi:3640-3641:IntLit
-1 ExpectedTypes std/bytes.nomi:39118-39121:IntLit
-1 ExpectedTypes std/bytes.nomi:39261-39262:IntLit
 1 ExpectedTypes std/bytes/cursor.nomi impls the checker writes
-1 ExpectedTypes std/bytes/cursor.nomi:10162-10163:IntLit
-1 ExpectedTypes std/bytes/cursor.nomi:10524-10525:IntLit
-1 ExpectedTypes std/bytes/cursor.nomi:10889-10890:IntLit
-1 ExpectedTypes std/bytes/cursor.nomi:11228-11229:IntLit
-1 ExpectedTypes std/bytes/cursor.nomi:11553-11554:IntLit
-1 ExpectedTypes std/bytes/cursor.nomi:11907-11908:IntLit
-1 ExpectedTypes std/bytes/cursor.nomi:12264-12265:IntLit
 1 ExpectedTypes std/bytes/cursor.nomi:12645-12650:Ident
 1 ExpectedTypes std/bytes/cursor.nomi:12652-12673:StructLit
 1 ExpectedTypes std/bytes/cursor.nomi:13001-13006:Ident
 1 ExpectedTypes std/bytes/cursor.nomi:13008-13029:StructLit
-1 ExpectedTypes std/bytes/cursor.nomi:1974-1975:IntLit
-1 ExpectedTypes std/bytes/cursor.nomi:2120-2121:IntLit
-1 ExpectedTypes std/bytes/cursor.nomi:2525-2526:IntLit
-1 ExpectedTypes std/bytes/cursor.nomi:2977-2978:IntLit
-1 ExpectedTypes std/bytes/cursor.nomi:3654-3655:IntLit
-1 ExpectedTypes std/bytes/cursor.nomi:3731-3732:IntLit
-1 ExpectedTypes std/bytes/cursor.nomi:4199-4200:IntLit
-1 ExpectedTypes std/bytes/cursor.nomi:4408-4409:IntLit
-1 ExpectedTypes std/bytes/cursor.nomi:4525-4526:IntLit
 1 ExpectedTypes std/bytes/cursor.nomi:4689-4736:Call
 1 ExpectedTypes std/bytes/cursor.nomi:4738-4769:StructLit
 1 ExpectedTypes std/bytes/cursor.nomi:5425-5460:Call
 1 ExpectedTypes std/bytes/cursor.nomi:5462-5507:StructLit
 1 ExpectedTypes std/bytes/cursor.nomi:6070-6105:Call
 1 ExpectedTypes std/bytes/cursor.nomi:6107-6130:StructLit
-1 ExpectedTypes std/bytes/cursor.nomi:6596-6597:IntLit
-1 ExpectedTypes std/bytes/cursor.nomi:6901-6902:IntLit
-1 ExpectedTypes std/bytes/cursor.nomi:7263-7264:IntLit
-1 ExpectedTypes std/bytes/cursor.nomi:7586-7587:IntLit
-1 ExpectedTypes std/bytes/cursor.nomi:7892-7893:IntLit
-1 ExpectedTypes std/bytes/cursor.nomi:8201-8202:IntLit
-1 ExpectedTypes std/bytes/cursor.nomi:8524-8525:IntLit
-1 ExpectedTypes std/bytes/cursor.nomi:8850-8851:IntLit
-1 ExpectedTypes std/bytes/cursor.nomi:9168-9169:IntLit
-1 ExpectedTypes std/bytes/cursor.nomi:9489-9490:IntLit
-1 ExpectedTypes std/bytes/cursor.nomi:9824-9825:IntLit
 94 ExpectedTypes std/calendar.nomi impls the checker writes
-1 ExpectedTypes std/calendar.nomi:100430-100431:IntLit
-1 ExpectedTypes std/calendar.nomi:101944-101945:IntLit
-1 ExpectedTypes std/calendar.nomi:103197-103198:IntLit
-1 ExpectedTypes std/calendar.nomi:104334-104335:IntLit
-1 ExpectedTypes std/calendar.nomi:24850-24852:IntLit
-1 ExpectedTypes std/calendar.nomi:26673-26674:IntLit
-1 ExpectedTypes std/calendar.nomi:26681-26682:IntLit
-1 ExpectedTypes std/calendar.nomi:26736-26737:IntLit
-1 ExpectedTypes std/calendar.nomi:26744-26745:IntLit
-1 ExpectedTypes std/calendar.nomi:27406-27407:IntLit
-1 ExpectedTypes std/calendar.nomi:27451-27454:IntLit
-1 ExpectedTypes std/calendar.nomi:27484-27487:IntLit
-1 ExpectedTypes std/calendar.nomi:28268-28270:IntLit
-1 ExpectedTypes std/calendar.nomi:28301-28303:IntLit
-1 ExpectedTypes std/calendar.nomi:28377-28379:IntLit
-1 ExpectedTypes std/calendar.nomi:28401-28403:IntLit
 1 ExpectedTypes std/calendar.nomi:29130-29146:FieldAccess
-1 ExpectedTypes std/calendar.nomi:33607-33608:IntLit
-1 ExpectedTypes std/calendar.nomi:33610-33611:IntLit
-1 ExpectedTypes std/calendar.nomi:33613-33614:IntLit
-1 ExpectedTypes std/calendar.nomi:33616-33617:IntLit
-1 ExpectedTypes std/calendar.nomi:33619-33620:IntLit
-1 ExpectedTypes std/calendar.nomi:33622-33623:IntLit
-1 ExpectedTypes std/calendar.nomi:36206-36207:IntLit
 1 ExpectedTypes std/calendar.nomi:39783-39798:FieldAccess
-1 ExpectedTypes std/calendar.nomi:42497-42498:IntLit
-1 ExpectedTypes std/calendar.nomi:42500-42501:IntLit
-1 ExpectedTypes std/calendar.nomi:42545-42546:IntLit
-1 ExpectedTypes std/calendar.nomi:42548-42549:IntLit
-1 ExpectedTypes std/calendar.nomi:44170-44188:IntLit
-1 ExpectedTypes std/calendar.nomi:47809-47810:IntLit
-1 ExpectedTypes std/calendar.nomi:47812-47813:IntLit
-1 ExpectedTypes std/calendar.nomi:48720-48721:IntLit
-1 ExpectedTypes std/calendar.nomi:48747-48748:IntLit
-1 ExpectedTypes std/calendar.nomi:48774-48775:IntLit
-1 ExpectedTypes std/calendar.nomi:48801-48802:IntLit
-1 ExpectedTypes std/calendar.nomi:52901-52902:IntLit
-1 ExpectedTypes std/calendar.nomi:52928-52929:IntLit
-1 ExpectedTypes std/calendar.nomi:52955-52956:IntLit
-1 ExpectedTypes std/calendar.nomi:52982-52983:IntLit
-1 ExpectedTypes std/calendar.nomi:53009-53010:IntLit
-1 ExpectedTypes std/calendar.nomi:53036-53037:IntLit
-1 ExpectedTypes std/calendar.nomi:54866-54867:IntLit
-1 ExpectedTypes std/calendar.nomi:54874-54875:IntLit
-1 ExpectedTypes std/calendar.nomi:58729-58747:IntLit
-1 ExpectedTypes std/calendar.nomi:63793-63795:IntLit
-1 ExpectedTypes std/calendar.nomi:79457-79458:IntLit
-1 ExpectedTypes std/calendar.nomi:80567-80568:IntLit
-1 ExpectedTypes std/calendar.nomi:80614-80615:IntLit
-1 ExpectedTypes std/calendar.nomi:80661-80662:IntLit
-1 ExpectedTypes std/calendar.nomi:80708-80709:IntLit
-1 ExpectedTypes std/calendar.nomi:96982-96983:IntLit
-1 ExpectedTypes std/calendar.nomi:97020-97021:IntLit
-1 ExpectedTypes std/calendar.nomi:97058-97059:IntLit
-1 ExpectedTypes std/calendar.nomi:97096-97097:IntLit
-1 ExpectedTypes std/calendar.nomi:97134-97135:IntLit
-1 ExpectedTypes std/calendar.nomi:97172-97173:IntLit
-1 ExpectedTypes std/calendar.nomi:97210-97211:IntLit
-1 ExpectedTypes std/calendar.nomi:97248-97249:IntLit
-1 ExpectedTypes std/calendar.nomi:98140-98141:IntLit
-1 ExpectedTypes std/calendar.nomi:99356-99357:IntLit
-1 ExpectedTypes std/canvas.nomi:14407-14410:IntLit
-1 ExpectedTypes std/canvas.nomi:14420-14423:IntLit
-1 ExpectedTypes std/canvas.nomi:17798-17801:IntLit
-1 ExpectedTypes std/canvas.nomi:17811-17814:IntLit
-1 ExpectedTypes std/canvas.nomi:19040-19043:IntLit
-1 ExpectedTypes std/canvas.nomi:19053-19056:IntLit
-1 ExpectedTypes std/canvas.nomi:2622-2625:IntLit
-1 ExpectedTypes std/canvas.nomi:2635-2638:IntLit
-1 ExpectedTypes std/cipher.nomi:16007-16009:IntLit
-1 ExpectedTypes std/cipher.nomi:18741-18743:IntLit
-1 ExpectedTypes std/cipher.nomi:18776-18778:IntLit
-1 ExpectedTypes std/cipher.nomi:18811-18813:IntLit
-1 ExpectedTypes std/cipher.nomi:18846-18848:IntLit
-1 ExpectedTypes std/cipher.nomi:19282-19284:IntLit
-1 ExpectedTypes std/cipher.nomi:19317-19319:IntLit
-1 ExpectedTypes std/cipher.nomi:19352-19354:IntLit
-1 ExpectedTypes std/cipher.nomi:19387-19389:IntLit
-1 ExpectedTypes std/cipher.nomi:19422-19424:IntLit
-1 ExpectedTypes std/cipher.nomi:19840-19842:IntLit
-1 ExpectedTypes std/cipher.nomi:19875-19877:IntLit
-1 ExpectedTypes std/cipher.nomi:19910-19912:IntLit
-1 ExpectedTypes std/cipher.nomi:20447-20448:IntLit
-1 ExpectedTypes std/cipher.nomi:20481-20482:IntLit
-1 ExpectedTypes std/cipher.nomi:20515-20516:IntLit
-1 ExpectedTypes std/cipher.nomi:20549-20550:IntLit
-1 ExpectedTypes std/cipher.nomi:20583-20584:IntLit
-1 ExpectedTypes std/cipher.nomi:20617-20618:IntLit
-1 ExpectedTypes std/cipher.nomi:20651-20652:IntLit
-1 ExpectedTypes std/cipher.nomi:9442-9444:IntLit
 12 ExpectedTypes std/code_points.nomi impls the checker writes
-1 ExpectedTypes std/collation.nomi:5255-5256:IntLit
-1 ExpectedTypes std/collation.nomi:5296-5297:IntLit
-1 ExpectedTypes std/collation.nomi:5337-5338:IntLit
-1 ExpectedTypes std/collation.nomi:5378-5379:IntLit
-1 ExpectedTypes std/collation.nomi:5419-5420:IntLit
-1 ExpectedTypes std/collation.nomi:5529-5530:IntLit
-1 ExpectedTypes std/collation.nomi:5568-5569:IntLit
-1 ExpectedTypes std/collation.nomi:5607-5608:IntLit
-1 ExpectedTypes std/collation.nomi:5646-5647:IntLit
 4 ExpectedTypes std/comparable.nomi impls the checker writes
-1 ExpectedTypes std/comparable.nomi:4592-4594:IntLit
-1 ExpectedTypes std/comparable.nomi:4597-4598:IntLit
-1 ExpectedTypes std/comparable.nomi:4616-4618:IntLit
-1 ExpectedTypes std/comparable.nomi:5560-5636:Case
-1 ExpectedTypes std/comparable.nomi:5573-5574:Ident
-1 ExpectedTypes std/comparable.nomi:5576-5577:Ident
-1 ExpectedTypes std/comparable.nomi:5600-5601:Ident
-1 ExpectedTypes std/comparable.nomi:5623-5624:Ident
-1 ExpectedTypes std/comparable.nomi:5836-5918:Case
-1 ExpectedTypes std/comparable.nomi:5849-5850:Ident
-1 ExpectedTypes std/comparable.nomi:5852-5853:Ident
-1 ExpectedTypes std/comparable.nomi:5879-5880:Ident
-1 ExpectedTypes std/comparable.nomi:5905-5906:Ident
-1 ExpectedTypes std/comparable.nomi:6699-6950:If
-1 ExpectedTypes std/comparable.nomi:6710-6715:Ident
-1 ExpectedTypes std/comparable.nomi:6717-6720:Ident
-1 ExpectedTypes std/comparable.nomi:6748-6751:Ident
-1 ExpectedTypes std/comparable.nomi:6777-6938:Case
-1 ExpectedTypes std/comparable.nomi:6830-6886:If
-1 ExpectedTypes std/comparable.nomi:6841-6846:Ident
-1 ExpectedTypes std/comparable.nomi:6848-6852:Ident
-1 ExpectedTypes std/comparable.nomi:6866:Block/0/0:Ident
-1 ExpectedTypes std/comparable.nomi:6876:Block/0/0:Ident
-1 ExpectedTypes std/comparable.nomi:6917-6922:Ident
 9 ExpectedTypes std/compress.nomi impls the checker writes
-1 ExpectedTypes std/compress.nomi:10789-10792:IntLit
-1 ExpectedTypes std/compress.nomi:10998-11001:IntLit
-1 ExpectedTypes std/compress.nomi:11204-11207:IntLit
-1 ExpectedTypes std/compress.nomi:11343-11344:IntLit
-1 ExpectedTypes std/compress.nomi:13409-13412:IntLit
-1 ExpectedTypes std/compress.nomi:14167-14168:IntLit
-1 ExpectedTypes std/compress.nomi:16404-16407:IntLit
-1 ExpectedTypes std/compress.nomi:17616-17620:IntLit
-1 ExpectedTypes std/compress.nomi:17823-17830:IntLit
-1 ExpectedTypes std/compress.nomi:18353-18354:IntLit
-1 ExpectedTypes std/compress.nomi:18375-18376:IntLit
-1 ExpectedTypes std/compress.nomi:18397-18398:IntLit
-1 ExpectedTypes std/compress.nomi:18488-18489:IntLit
-1 ExpectedTypes std/compress.nomi:18512-18514:Unary
-1 ExpectedTypes std/compress.nomi:18537-18538:IntLit
-1 ExpectedTypes std/compress.nomi:18561-18562:IntLit
-1 ExpectedTypes std/compress.nomi:6786-6789:IntLit
-1 ExpectedTypes std/compress.nomi:6938-6947:IntLit
-1 ExpectedTypes std/compress.nomi:7216-7225:IntLit
-1 ExpectedTypes std/compress.nomi:7301-7310:IntLit
-1 ExpectedTypes std/compress.nomi:8394-8403:IntLit
-1 ExpectedTypes std/compress.nomi:8506-8512:IntLit
-1 ExpectedTypes std/compress.nomi:8750-8753:IntLit
-1 ExpectedTypes std/compress.nomi:8842-8845:IntLit
-1 ExpectedTypes std/compress.nomi:9067-9070:IntLit
-1 ExpectedTypes std/compress.nomi:9518-9522:IntLit
-1 ExpectedTypes std/compress.nomi:9639-9643:IntLit
 2 ExpectedTypes std/concurrency.nomi impls the checker writes
 9 ExpectedTypes std/csv.nomi impls the checker writes
 1 ExpectedTypes std/csv.nomi:10166-10173:Ident
 1 ExpectedTypes std/csv.nomi:10175-10180:Ident
-1 ExpectedTypes std/csv.nomi:13155-13159:CodepointLit
-1 ExpectedTypes std/csv.nomi:13377-13380:CodepointLit
 1 ExpectedTypes std/csv.nomi:15032-15158:Case
 1 ExpectedTypes std/csv.nomi:15103-15111:Call
-1 ExpectedTypes std/csv.nomi:2008-2012:CodepointLit
-1 ExpectedTypes std/csv.nomi:2838-2841:CodepointLit
-1 ExpectedTypes std/csv.nomi:2857-2860:CodepointLit
-1 ExpectedTypes std/csv.nomi:3226-3229:CodepointLit
 1 ExpectedTypes std/csv.nomi:6094-6226:Case
 1 ExpectedTypes std/csv.nomi:6148-6154:Ident
 1 ExpectedTypes std/csv.nomi:6182-6210:Call
 1 ExpectedTypes std/csv/host.nomi impls the checker writes
-1 ExpectedTypes std/currency.nomi:6302-6303:IntLit
 39 ExpectedTypes std/decimal.nomi impls the checker writes
-1 ExpectedTypes std/decimal.nomi:10232-10234:DecimalLit
-1 ExpectedTypes std/decimal.nomi:10282-10284:DecimalLit
-1 ExpectedTypes std/decimal.nomi:10332-10335:Unary
-1 ExpectedTypes std/decimal.nomi:10384-10387:Unary
-1 ExpectedTypes std/decimal.nomi:10449-10454:DecimalLit
-1 ExpectedTypes std/decimal.nomi:10507-10509:DecimalLit
-1 ExpectedTypes std/decimal.nomi:10535-10537:DecimalLit
-1 ExpectedTypes std/decimal.nomi:11937-11938:IntLit
-1 ExpectedTypes std/decimal.nomi:11940-11941:IntLit
-1 ExpectedTypes std/decimal.nomi:12024-12025:IntLit
-1 ExpectedTypes std/decimal.nomi:12027-12028:IntLit
-1 ExpectedTypes std/decimal.nomi:12095-12096:IntLit
-1 ExpectedTypes std/decimal.nomi:12098-12099:IntLit
-1 ExpectedTypes std/decimal.nomi:12155-12156:IntLit
-1 ExpectedTypes std/decimal.nomi:12158-12159:IntLit
-1 ExpectedTypes std/decimal.nomi:12218-12219:IntLit
-1 ExpectedTypes std/decimal.nomi:12221-12222:IntLit
-1 ExpectedTypes std/decimal.nomi:13717-13718:IntLit
-1 ExpectedTypes std/decimal.nomi:13788-13789:IntLit
-1 ExpectedTypes std/decimal.nomi:13852-13853:IntLit
-1 ExpectedTypes std/decimal.nomi:13921-13922:IntLit
-1 ExpectedTypes std/decimal.nomi:14065-14066:IntLit
-1 ExpectedTypes std/decimal.nomi:15358-15359:IntLit
-1 ExpectedTypes std/decimal.nomi:15362-15363:IntLit
-1 ExpectedTypes std/decimal.nomi:15435-15436:IntLit
-1 ExpectedTypes std/decimal.nomi:15439-15440:IntLit
-1 ExpectedTypes std/decimal.nomi:15536-15537:IntLit
-1 ExpectedTypes std/decimal.nomi:15540-15541:IntLit
-1 ExpectedTypes std/decimal.nomi:15623-15624:IntLit
-1 ExpectedTypes std/decimal.nomi:15710-15711:IntLit
-1 ExpectedTypes std/decimal.nomi:15865-15866:IntLit
-1 ExpectedTypes std/decimal.nomi:16839-16840:IntLit
-1 ExpectedTypes std/decimal.nomi:16843-16844:IntLit
-1 ExpectedTypes std/decimal.nomi:16927-16928:IntLit
-1 ExpectedTypes std/decimal.nomi:16931-16932:IntLit
-1 ExpectedTypes std/decimal.nomi:17012-17013:IntLit
-1 ExpectedTypes std/decimal.nomi:17016-17017:IntLit
-1 ExpectedTypes std/decimal.nomi:17176-17177:IntLit
-1 ExpectedTypes std/decimal.nomi:27183-27185:DecimalLit
-1 ExpectedTypes std/decimal.nomi:27593-27598:DecimalLit
-1 ExpectedTypes std/decimal.nomi:28665-28666:IntLit
-1 ExpectedTypes std/decimal.nomi:3625-3627:DecimalLit
-1 ExpectedTypes std/decimal.nomi:3702-3704:DecimalLit
-1 ExpectedTypes std/decimal.nomi:4261-4263:DecimalLit
-1 ExpectedTypes std/decimal.nomi:4324-4326:DecimalLit
-1 ExpectedTypes std/decimal.nomi:4417-4419:DecimalLit
-1 ExpectedTypes std/decimal.nomi:4478-4480:DecimalLit
-1 ExpectedTypes std/decimal.nomi:6317-6318:IntLit
-1 ExpectedTypes std/decimal.nomi:6381-6382:IntLit
-1 ExpectedTypes std/decimal.nomi:6428-6430:IntLit
-1 ExpectedTypes std/decimal.nomi:6488-6489:IntLit
-1 ExpectedTypes std/decimal.nomi:6533-6534:IntLit
-1 ExpectedTypes std/decimal.nomi:7133-7135:DecimalLit
-1 ExpectedTypes std/decimal.nomi:7202-7204:DecimalLit
-1 ExpectedTypes std/decimal.nomi:7283-7288:DecimalLit
-1 ExpectedTypes std/decimal.nomi:7352-7354:DecimalLit
-1 ExpectedTypes std/decimal.nomi:7722-7727:DecimalLit
-1 ExpectedTypes std/decimal.nomi:7816-7818:DecimalLit
-1 ExpectedTypes std/decimal.nomi:9504-9506:DecimalLit
-1 ExpectedTypes std/decimal.nomi:9553-9555:DecimalLit
-1 ExpectedTypes std/decimal.nomi:9601-9604:Unary
-1 ExpectedTypes std/decimal.nomi:9652-9655:Unary
-1 ExpectedTypes std/decimal.nomi:9704-9706:DecimalLit
 33 ExpectedTypes std/duration.nomi impls the checker writes
-1 ExpectedTypes std/duration.nomi:10840-10841:IntLit
-1 ExpectedTypes std/duration.nomi:11049-11050:IntLit
-1 ExpectedTypes std/duration.nomi:13205-13206:IntLit
-1 ExpectedTypes std/duration.nomi:15020-15025:TaggedString
-1 ExpectedTypes std/duration.nomi:15514-15518:TaggedString
-1 ExpectedTypes std/duration.nomi:16146-16151:TaggedString
 1 ExpectedTypes std/duration.nomi:20911-20916:Ident
 1 ExpectedTypes std/duration.nomi:20918-20922:Ident
 1 ExpectedTypes std/duration.nomi:22094-22095:IntLit
@@ -368,383 +84,58 @@
 1 ExpectedTypes std/duration.nomi:22316-22317:IntLit
 1 ExpectedTypes std/duration.nomi:22319-22320:IntLit
 1 ExpectedTypes std/duration.nomi:22322-22326:IntLit
-1 ExpectedTypes std/duration.nomi:22492-22493:IntLit
-1 ExpectedTypes std/duration.nomi:24835-24836:IntLit
-1 ExpectedTypes std/duration.nomi:8088-8089:IntLit
-1 ExpectedTypes std/duration.nomi:8130-8131:IntLit
-1 ExpectedTypes std/duration.nomi:8172-8173:IntLit
-1 ExpectedTypes std/duration.nomi:9119-9120:IntLit
-1 ExpectedTypes std/duration.nomi:9211-9212:IntLit
-1 ExpectedTypes std/duration.nomi:9343-9344:IntLit
-1 ExpectedTypes std/duration.nomi:9599-9600:IntLit
 1 ExpectedTypes std/embed.nomi impls the checker writes
 1 ExpectedTypes std/embed.nomi:11926-11980:Call
 30 ExpectedTypes std/float.nomi impls the checker writes
-1 ExpectedTypes std/float.nomi:10031-10034:FloatLit
-1 ExpectedTypes std/float.nomi:14287-14288:IntLit
-1 ExpectedTypes std/float.nomi:14291-14292:IntLit
-1 ExpectedTypes std/float.nomi:14349-14350:IntLit
-1 ExpectedTypes std/float.nomi:14353-14354:IntLit
-1 ExpectedTypes std/float.nomi:14412-14413:IntLit
-1 ExpectedTypes std/float.nomi:14416-14417:IntLit
-1 ExpectedTypes std/float.nomi:14497-14498:IntLit
-1 ExpectedTypes std/float.nomi:14501-14502:IntLit
-1 ExpectedTypes std/float.nomi:14582-14583:IntLit
-1 ExpectedTypes std/float.nomi:14586-14587:IntLit
-1 ExpectedTypes std/float.nomi:14724-14725:IntLit
-1 ExpectedTypes std/float.nomi:14728-14729:IntLit
-1 ExpectedTypes std/float.nomi:14979-14982:IntLit
-1 ExpectedTypes std/float.nomi:15573-15574:IntLit
-1 ExpectedTypes std/float.nomi:15719-15720:IntLit
-1 ExpectedTypes std/float.nomi:16468-16471:IntLit
-1 ExpectedTypes std/float.nomi:20364-20368:Unary
-1 ExpectedTypes std/float.nomi:20940-20943:FloatLit
-1 ExpectedTypes std/float.nomi:21401-21405:FloatLit
-1 ExpectedTypes std/float.nomi:21451-21454:FloatLit
-1 ExpectedTypes std/float.nomi:22173-22177:FloatLit
 1 ExpectedTypes std/float.nomi:6119-6140:FieldAccess
-1 ExpectedTypes std/float.nomi:9623-9628:FloatLit
-1 ExpectedTypes std/float.nomi:9724-9727:FloatLit
-1 ExpectedTypes std/float.nomi:9774-9778:FloatLit
-1 ExpectedTypes std/float.nomi:9869-9872:FloatLit
-1 ExpectedTypes std/float.nomi:9963-9968:FloatLit
 2 ExpectedTypes std/fs.nomi impls the checker writes
-1 ExpectedTypes std/fs.nomi:13830-13831:IntLit
-1 ExpectedTypes std/fs.nomi:14014-14019:IntLit
 1 ExpectedTypes std/fs.nomi:18079-18096:FieldAccess
-1 ExpectedTypes std/fs.nomi:19722-19723:IntLit
-1 ExpectedTypes std/fs.nomi:19760-19761:IntLit
-1 ExpectedTypes std/fs.nomi:19768-19769:IntLit
-1 ExpectedTypes std/fs.nomi:19849-19850:IntLit
-1 ExpectedTypes std/fs.nomi:19965-19966:IntLit
-1 ExpectedTypes std/fs.nomi:20030-20031:IntLit
-1 ExpectedTypes std/fs.nomi:20909-20910:IntLit
-1 ExpectedTypes std/fs.nomi:21277-21278:IntLit
-1 ExpectedTypes std/fs.nomi:22022-22023:IntLit
 1 ExpectedTypes std/fs.nomi:22291-22302:FieldAccess
-1 ExpectedTypes std/fs.nomi:25431-25432:IntLit
-1 ExpectedTypes std/fs.nomi:26392-26395:IntLit
-1 ExpectedTypes std/fs.nomi:26500-26503:IntLit
-1 ExpectedTypes std/fs.nomi:26558-26560:IntLit
-1 ExpectedTypes std/fs.nomi:26575-26578:IntLit
-1 ExpectedTypes std/fs.nomi:26808-26809:IntLit
-1 ExpectedTypes std/fs.nomi:27827-27829:IntLit
-1 ExpectedTypes std/fs.nomi:27897-27899:IntLit
-1 ExpectedTypes std/fs.nomi:27960-27962:IntLit
-1 ExpectedTypes std/fs.nomi:28058-28060:IntLit
-1 ExpectedTypes std/fs.nomi:28233-28234:IntLit
-1 ExpectedTypes std/fs.nomi:28326-28327:IntLit
-1 ExpectedTypes std/fs.nomi:28539-28540:IntLit
-1 ExpectedTypes std/fs.nomi:28571-28572:IntLit
-1 ExpectedTypes std/fs.nomi:28786-28787:IntLit
 1 ExpectedTypes std/fs.nomi:40475-40480:TypeIdent
-1 ExpectedTypes std/fs.nomi:57338:Block/0/0/2:IntLit
-1 ExpectedTypes std/fs.nomi:68268-68269:IntLit
-1 ExpectedTypes std/fs.nomi:68429-68434:IntLit
 1 ExpectedTypes std/fs.nomi:69947-69964:FieldAccess
-1 ExpectedTypes std/fs.nomi:70644-70645:IntLit
 1 ExpectedTypes std/fs.nomi:70897-70908:FieldAccess
-1 ExpectedTypes std/fs.nomi:71015-71016:IntLit
-1 ExpectedTypes std/fs.nomi:71053-71054:IntLit
-1 ExpectedTypes std/fs.nomi:71091-71092:IntLit
 1 ExpectedTypes std/fs.nomi:73245-73250:TypeIdent
-1 ExpectedTypes std/fs.nomi:83122-83123:IntLit
-1 ExpectedTypes std/fs.nomi:9557-9558:IntLit
 1 ExpectedTypes std/fs.nomi:95584-95588:Ident
 1 ExpectedTypes std/fs.nomi:95592-95625:Call
-1 ExpectedTypes std/fs.nomi:9598-9599:IntLit
-1 ExpectedTypes std/fs.nomi:9639-9640:IntLit
-1 ExpectedTypes std/fs.nomi:9680-9681:IntLit
 1 ExpectedTypes std/fs/host.nomi impls the checker writes
 1 ExpectedTypes std/fs/testing.nomi:37788-37796:Ident
 1 ExpectedTypes std/fs/testing.nomi:37798-37812:Call
 1 ExpectedTypes std/fs/testing.nomi:37969-37974:Ident
 1 ExpectedTypes std/fs/testing.nomi:37976-37990:Call
-1 ExpectedTypes std/fs/testing.nomi:43050-43051:IntLit
-1 ExpectedTypes std/fs/testing.nomi:43192-43193:IntLit
-1 ExpectedTypes std/fs/testing.nomi:43347-43348:IntLit
-1 ExpectedTypes std/fs/testing.nomi:44054-44055:IntLit
-1 ExpectedTypes std/fs/testing.nomi:44122-44123:IntLit
-1 ExpectedTypes std/fs/testing.nomi:44204-44205:IntLit
-1 ExpectedTypes std/fs/testing.nomi:44212-44214:IntLit
-1 ExpectedTypes std/fs/testing.nomi:44379-44380:IntLit
-1 ExpectedTypes std/fs/testing.nomi:44522-44523:IntLit
-1 ExpectedTypes std/fs/testing.nomi:44530-44531:IntLit
-1 ExpectedTypes std/fs/testing.nomi:44624-44625:IntLit
-1 ExpectedTypes std/fs/testing.nomi:44632-44633:IntLit
-1 ExpectedTypes std/fs/testing.nomi:44698-44699:IntLit
-1 ExpectedTypes std/fs/testing.nomi:45655-45656:IntLit
-1 ExpectedTypes std/fs/testing.nomi:49897-49899:IntLit
-1 ExpectedTypes std/fs/testing.nomi:50069-50071:IntLit
-1 ExpectedTypes std/fs/testing.nomi:50086-50088:IntLit
-1 ExpectedTypes std/fs/testing.nomi:50260-50261:IntLit
-1 ExpectedTypes std/fs/testing.nomi:50276-50278:IntLit
-1 ExpectedTypes std/fs/testing.nomi:50455-50459:IntLit
-1 ExpectedTypes std/fs/testing.nomi:50630-50634:IntLit
-1 ExpectedTypes std/fs/testing.nomi:50649-50650:IntLit
-1 ExpectedTypes std/fs/testing.nomi:8299-8300:IntLit
-1 ExpectedTypes std/fs/testing.nomi:8331-8332:IntLit
-1 ExpectedTypes std/fs/testing.nomi:8363-8364:IntLit
-1 ExpectedTypes std/fs/testing.nomi:8395-8396:IntLit
-1 ExpectedTypes std/fs/testing.nomi:8427-8428:IntLit
-1 ExpectedTypes std/fs/testing.nomi:8459-8460:IntLit
-1 ExpectedTypes std/fs/testing.nomi:8491-8492:IntLit
-1 ExpectedTypes std/fs/testing.nomi:8523-8524:IntLit
-1 ExpectedTypes std/fs/testing.nomi:8555-8556:IntLit
 1 ExpectedTypes std/hash.nomi impls the checker writes
-1 ExpectedTypes std/hash.nomi:18694-18696:IntLit
-1 ExpectedTypes std/hash.nomi:18830-18832:IntLit
-1 ExpectedTypes std/hash.nomi:18911-18913:IntLit
-1 ExpectedTypes std/hash.nomi:19223-19225:IntLit
-1 ExpectedTypes std/hash.nomi:20755-20756:IntLit
-1 ExpectedTypes std/hash.nomi:20758-20760:IntLit
-1 ExpectedTypes std/hash.nomi:21029-21035:IntLit
-1 ExpectedTypes std/hash.nomi:21037-21039:IntLit
-1 ExpectedTypes std/hash.nomi:22242-22244:IntLit
-1 ExpectedTypes std/hash.nomi:22426-22430:IntLit
-1 ExpectedTypes std/hash.nomi:22500-22504:IntLit
-1 ExpectedTypes std/hash.nomi:22902-22904:IntLit
-1 ExpectedTypes std/hash.nomi:23996-23998:IntLit
-1 ExpectedTypes std/hash.nomi:24753-24755:IntLit
-1 ExpectedTypes std/hash.nomi:24831-24833:IntLit
-1 ExpectedTypes std/hash.nomi:24896-24902:IntLit
-1 ExpectedTypes std/hash.nomi:25452-25454:IntLit
-1 ExpectedTypes std/hash.nomi:25530-25532:IntLit
-1 ExpectedTypes std/hash.nomi:26050-26052:IntLit
-1 ExpectedTypes std/hash.nomi:26253-26255:IntLit
-1 ExpectedTypes std/hash.nomi:4595-4596:IntLit
-1 ExpectedTypes std/hash.nomi:4623-4624:IntLit
-1 ExpectedTypes std/hash.nomi:4651-4652:IntLit
-1 ExpectedTypes std/hash.nomi:4679-4680:IntLit
-1 ExpectedTypes std/hash.nomi:4707-4708:IntLit
-1 ExpectedTypes std/hash.nomi:4735-4736:IntLit
-1 ExpectedTypes std/hash.nomi:4763-4764:IntLit
-1 ExpectedTypes std/hash.nomi:4791-4792:IntLit
-1 ExpectedTypes std/hash.nomi:4819-4820:IntLit
-1 ExpectedTypes std/hash.nomi:4847-4848:IntLit
-1 ExpectedTypes std/hash.nomi:4875-4877:IntLit
-1 ExpectedTypes std/hash.nomi:4904-4906:IntLit
-1 ExpectedTypes std/hash.nomi:4933-4935:IntLit
 83 ExpectedTypes std/html.nomi expansion
 20 ExpectedTypes std/http.nomi expansion
 10 ExpectedTypes std/http.nomi impls the checker writes
-1 ExpectedTypes std/http.nomi:150497-150502:IntLit
-1 ExpectedTypes std/http.nomi:169776-169779:IntLit
 1 ExpectedTypes std/http.nomi:185945-185949:Ident
 1 ExpectedTypes std/http.nomi:185951-185955:Ident
 1 ExpectedTypes std/http.nomi:187777-187782:TypeIdent
-1 ExpectedTypes std/http.nomi:196722-196723:IntLit
-1 ExpectedTypes std/http.nomi:201280-201281:IntLit
-1 ExpectedTypes std/http.nomi:20267-20268:IntLit
-1 ExpectedTypes std/http.nomi:20440-20441:IntLit
-1 ExpectedTypes std/http.nomi:215860-215861:IntLit
-1 ExpectedTypes std/http.nomi:27629-27630:IntLit
-1 ExpectedTypes std/http.nomi:27720-27721:IntLit
-1 ExpectedTypes std/http.nomi:27834-27835:IntLit
-1 ExpectedTypes std/http.nomi:27838-27841:IntLit
-1 ExpectedTypes std/http.nomi:30633-30637:IntLit
-1 ExpectedTypes std/http.nomi:30735-30738:IntLit
-1 ExpectedTypes std/http.nomi:33189-33190:IntLit
 1 ExpectedTypes std/http.nomi:39718-39722:Ident
 1 ExpectedTypes std/http.nomi:39724-39744:Call
 1 ExpectedTypes std/http.nomi:43268-43273:TypeIdent
 1 ExpectedTypes std/http.nomi:43830-43834:TypeIdent
 1 ExpectedTypes std/http.nomi:44072-44076:TypeIdent
-1 ExpectedTypes std/http.nomi:44762:Block/0/0/0/2:IntLit
 1 ExpectedTypes std/http.nomi:48969-48973:TypeIdent
-1 ExpectedTypes std/http.nomi:79877-79887:IntLit
-1 ExpectedTypes std/http.nomi:84068-84069:IntLit
 11 ExpectedTypes std/http/host.nomi impls the checker writes
 1 ExpectedTypes std/http/testing.nomi:12481-12540:Unreachable
-1 ExpectedTypes std/http/testing.nomi:6151-6154:IntLit
 4 ExpectedTypes std/instant.nomi impls the checker writes
 48 ExpectedTypes std/int.nomi impls the checker writes
-1 ExpectedTypes std/int.nomi:14577-14578:IntLit
-1 ExpectedTypes std/int.nomi:14622-14623:IntLit
-1 ExpectedTypes std/int.nomi:14692-14694:IntLit
-1 ExpectedTypes std/int.nomi:14737-14741:IntLit
-1 ExpectedTypes std/int.nomi:15241-15242:IntLit
-1 ExpectedTypes std/int.nomi:15278-15280:IntLit
-1 ExpectedTypes std/int.nomi:15316-15357:IntLit
-1 ExpectedTypes std/int.nomi:16169-16172:IntLit
-1 ExpectedTypes std/int.nomi:17130-17131:IntLit
-1 ExpectedTypes std/int.nomi:17168-17169:IntLit
-1 ExpectedTypes std/int.nomi:17205-17207:Unary
-1 ExpectedTypes std/int.nomi:17245-17247:Unary
-1 ExpectedTypes std/int.nomi:17285-17289:IntLit
-1 ExpectedTypes std/int.nomi:17991-17992:IntLit
-1 ExpectedTypes std/int.nomi:18032-18033:IntLit
-1 ExpectedTypes std/int.nomi:18073-18075:Unary
-1 ExpectedTypes std/int.nomi:18116-18118:Unary
-1 ExpectedTypes std/int.nomi:18190-18191:IntLit
-1 ExpectedTypes std/int.nomi:18210-18211:IntLit
-1 ExpectedTypes std/int.nomi:19672-19674:IntLit
-1 ExpectedTypes std/int.nomi:19711-19712:IntLit
-1 ExpectedTypes std/int.nomi:19747-19748:IntLit
-1 ExpectedTypes std/int.nomi:19781-19784:IntLit
-1 ExpectedTypes std/int.nomi:19858-19860:IntLit
-1 ExpectedTypes std/int.nomi:20224-20226:IntLit
-1 ExpectedTypes std/int.nomi:20257-20259:IntLit
-1 ExpectedTypes std/int.nomi:20290-20291:IntLit
-1 ExpectedTypes std/int.nomi:20322-20347:IntLit
-1 ExpectedTypes std/int.nomi:20434-20436:IntLit
-1 ExpectedTypes std/int.nomi:20459-20461:IntLit
-1 ExpectedTypes std/int.nomi:20904-20906:IntLit
-1 ExpectedTypes std/int.nomi:20920-20922:IntLit
-1 ExpectedTypes std/int.nomi:20939-20941:IntLit
-1 ExpectedTypes std/int.nomi:21686-21689:IntLit
-1 ExpectedTypes std/int.nomi:21733-21734:IntLit
-1 ExpectedTypes std/int.nomi:21772-21774:IntLit
-1 ExpectedTypes std/int.nomi:21776-21777:IntLit
-1 ExpectedTypes std/int.nomi:21824-21827:IntLit
-1 ExpectedTypes std/int.nomi:21829-21831:IntLit
-1 ExpectedTypes std/int.nomi:21874-21900:IntLit
-1 ExpectedTypes std/int.nomi:21902-21908:IntLit
-1 ExpectedTypes std/int.nomi:21958-21962:IntLit
-1 ExpectedTypes std/int.nomi:22054-22056:IntLit
-1 ExpectedTypes std/int.nomi:22475-22476:IntLit
-1 ExpectedTypes std/int.nomi:22575-22576:IntLit
-1 ExpectedTypes std/int.nomi:22843-22845:IntLit
-1 ExpectedTypes std/int.nomi:24049-24050:IntLit
-1 ExpectedTypes std/int.nomi:24108-24109:IntLit
-1 ExpectedTypes std/int.nomi:24156-24158:IntLit
 1 ExpectedTypes std/int.nomi:24298-24302:TypeIdent
-1 ExpectedTypes std/int.nomi:24341-24342:IntLit
-1 ExpectedTypes std/int.nomi:26029-26031:IntLit
-1 ExpectedTypes std/int.nomi:26977-26979:IntLit
-1 ExpectedTypes std/int.nomi:30159-30162:IntLit
-1 ExpectedTypes std/int.nomi:30213-30215:IntLit
-1 ExpectedTypes std/int.nomi:30231-30233:IntLit
-1 ExpectedTypes std/int.nomi:31127-31129:IntLit
-1 ExpectedTypes std/int.nomi:31146-31148:IntLit
-1 ExpectedTypes std/int.nomi:31948-31951:IntLit
-1 ExpectedTypes std/int.nomi:33730-33731:IntLit
-1 ExpectedTypes std/int.nomi:34137-34138:IntLit
-1 ExpectedTypes std/int.nomi:34539-34540:IntLit
-1 ExpectedTypes std/int.nomi:35052-35053:IntLit
-1 ExpectedTypes std/int.nomi:35055-35056:IntLit
-1 ExpectedTypes std/int.nomi:35602-35621:IntLit
-1 ExpectedTypes std/int.nomi:7394-7397:IntLit
-1 ExpectedTypes std/int.nomi:8066-8068:IntLit
 3 ExpectedTypes std/io.nomi impls the checker writes
-1 ExpectedTypes std/io.nomi:18796-18797:IntLit
-1 ExpectedTypes std/io.nomi:19017-19022:IntLit
-1 ExpectedTypes std/io.nomi:22252-22253:IntLit
-1 ExpectedTypes std/io.nomi:22451-22456:IntLit
-1 ExpectedTypes std/io.nomi:25752:Block/0/0/2/0:IntLit
-1 ExpectedTypes std/io.nomi:33368-33369:IntLit
-1 ExpectedTypes std/io.nomi:38775-38776:IntLit
-1 ExpectedTypes std/io.nomi:38800-38801:IntLit
-1 ExpectedTypes std/io.nomi:38825-38826:IntLit
-1 ExpectedTypes std/io.nomi:41674-41679:IntLit
 1 ExpectedTypes std/iter.nomi impls the checker writes
 1 ExpectedTypes std/iter.nomi:20869:Block/0/0:Unreachable
-1 ExpectedTypes std/iter.nomi:21963:Block/0/0/0/2:IntLit
-1 ExpectedTypes std/iter.nomi:31357:Block/0/0/2:IntLit
-1 ExpectedTypes std/iter.nomi:31471-31472:IntLit
-1 ExpectedTypes std/iter.nomi:33003-33004:IntLit
-1 ExpectedTypes std/iter.nomi:33581-33582:IntLit
-1 ExpectedTypes std/iter.nomi:34101:Block/0/0/0/2:IntLit
-1 ExpectedTypes std/iter.nomi:36444-36445:IntLit
-1 ExpectedTypes std/iter.nomi:36523-36524:IntLit
-1 ExpectedTypes std/iter.nomi:36591-36592:IntLit
-1 ExpectedTypes std/iter.nomi:36662-36663:IntLit
-1 ExpectedTypes std/iter.nomi:37198-37199:IntLit
-1 ExpectedTypes std/iter.nomi:38749-38750:IntLit
-1 ExpectedTypes std/iter.nomi:42649:Block/0/0/0/2:IntLit
-1 ExpectedTypes std/iter.nomi:42747:Block/0/0/0/2:IntLit
-1 ExpectedTypes std/iter.nomi:43302:Block/0/0/0/2:IntLit
-1 ExpectedTypes std/iter.nomi:44221:Block/0/0/0/0/2:IntLit
-1 ExpectedTypes std/iter.nomi:44331-44332:IntLit
-1 ExpectedTypes std/iter.nomi:44825-44826:IntLit
-1 ExpectedTypes std/iter.nomi:44891-44892:IntLit
-1 ExpectedTypes std/iter.nomi:44957-44958:IntLit
-1 ExpectedTypes std/iter.nomi:46403-46404:IntLit
-1 ExpectedTypes std/iter.nomi:46489-46490:IntLit
-1 ExpectedTypes std/iter.nomi:47198-47199:IntLit
-1 ExpectedTypes std/iter.nomi:47285-47286:IntLit
-1 ExpectedTypes std/iter.nomi:47389-47390:IntLit
-1 ExpectedTypes std/iter.nomi:47526-47527:IntLit
-1 ExpectedTypes std/iter.nomi:48204:Block/0/0/2:IntLit
-1 ExpectedTypes std/iter.nomi:51246-51247:IntLit
-1 ExpectedTypes std/iter.nomi:51477-51478:IntLit
-1 ExpectedTypes std/iter.nomi:51546-51547:IntLit
-1 ExpectedTypes std/iter.nomi:52374-52375:IntLit
-1 ExpectedTypes std/iter.nomi:52694-52695:IntLit
-1 ExpectedTypes std/iter.nomi:53698-53699:IntLit
-1 ExpectedTypes std/iter.nomi:54893-54894:IntLit
-1 ExpectedTypes std/iter.nomi:57081:Block/0/0/0/2:IntLit
-1 ExpectedTypes std/iter.nomi:57177-57178:IntLit
 1 ExpectedTypes std/iter.nomi:59912-60067:Case
 1 ExpectedTypes std/iter.nomi:59957-59999:If
 1 ExpectedTypes std/iter.nomi:59970:Block/0/0:Call
 1 ExpectedTypes std/iter.nomi:60703-60867:Case
 1 ExpectedTypes std/iter.nomi:60751-60796:If
 1 ExpectedTypes std/iter.nomi:60767:Block/0/0:Call
-1 ExpectedTypes std/iter.nomi:67757:Block/0/0/2:IntLit
-1 ExpectedTypes std/iter.nomi:67897:Block/0/0/0/1/1:IntLit
-1 ExpectedTypes std/iter.nomi:71706-71707:IntLit
-1 ExpectedTypes std/iter.nomi:72426-72427:IntLit
 2 ExpectedTypes std/jobs.nomi impls the checker writes
-1 ExpectedTypes std/jobs.nomi:12682-12686:TaggedString
-1 ExpectedTypes std/jobs.nomi:14743-14748:TaggedString
-1 ExpectedTypes std/jobs.nomi:21188:Block/0/0/2:IntLit
-1 ExpectedTypes std/jobs.nomi:28935-28936:IntLit
-1 ExpectedTypes std/jobs.nomi:33305-33308:IntLit
-1 ExpectedTypes std/jobs.nomi:33376-33378:IntLit
-1 ExpectedTypes std/jobs.nomi:33582-33583:IntLit
-1 ExpectedTypes std/jobs.nomi:33590-33591:IntLit
-1 ExpectedTypes std/jobs.nomi:36000-36001:IntLit
-1 ExpectedTypes std/jobs.nomi:48650-48653:IntLit
-1 ExpectedTypes std/jobs.nomi:50269-50273:TaggedString
-1 ExpectedTypes std/jobs.nomi:7570-7571:IntLit
-1 ExpectedTypes std/jobs.nomi:7920-7922:IntLit
 1 ExpectedTypes std/jobs/testing.nomi impls the checker writes
-1 ExpectedTypes std/jobs/testing.nomi:20003-20004:IntLit
-1 ExpectedTypes std/jobs/testing.nomi:21675-21676:IntLit
-1 ExpectedTypes std/jobs/testing.nomi:31620-31621:IntLit
 9 ExpectedTypes std/json.nomi impls the checker writes
 1 ExpectedTypes std/json.nomi:13586-13589:Ident
 1 ExpectedTypes std/json.nomi:13591-13596:Ident
-1 ExpectedTypes std/json.nomi:15475-15480:Ident
-1 ExpectedTypes std/json.nomi:17106-17110:TypeIdent
-1 ExpectedTypes std/json.nomi:3063-3065:IntLit
-1 ExpectedTypes std/json.nomi:5850-5858:StringLit
-1 ExpectedTypes std/json.nomi:5889-5894:StringLit
-1 ExpectedTypes std/json.nomi:5925-5932:StringLit
-1 ExpectedTypes std/json.nomi:5963-5969:StringLit
-1 ExpectedTypes std/json.nomi:6000-6007:StringLit
-1 ExpectedTypes std/json.nomi:6038-6046:StringLit
-1 ExpectedTypes std/json.nomi:6077-6083:StringLit
-1 ExpectedTypes std/key_exchange.nomi:10788-10790:IntLit
-1 ExpectedTypes std/key_exchange.nomi:11431-11432:IntLit
-1 ExpectedTypes std/key_exchange.nomi:11452-11453:IntLit
-1 ExpectedTypes std/key_exchange.nomi:11473-11474:IntLit
-1 ExpectedTypes std/key_exchange.nomi:11494-11495:IntLit
-1 ExpectedTypes std/key_exchange.nomi:4798-4800:IntLit
-1 ExpectedTypes std/key_exchange.nomi:4928-4930:IntLit
 9 ExpectedTypes std/lists.nomi impls the checker writes
-1 ExpectedTypes std/lists.nomi:15777-15778:IntLit
-1 ExpectedTypes std/lists.nomi:16214-16215:IntLit
-1 ExpectedTypes std/lists.nomi:25461-25462:IntLit
-1 ExpectedTypes std/lists.nomi:25509-25510:IntLit
-1 ExpectedTypes std/lists.nomi:25560-25561:IntLit
-1 ExpectedTypes std/lists.nomi:25612-25613:IntLit
-1 ExpectedTypes std/lists.nomi:25678-25679:IntLit
-1 ExpectedTypes std/lists.nomi:25838-25839:IntLit
-1 ExpectedTypes std/lists.nomi:25891-25892:IntLit
-1 ExpectedTypes std/lists.nomi:25947-25948:IntLit
-1 ExpectedTypes std/lists.nomi:26004-26005:IntLit
-1 ExpectedTypes std/lists.nomi:26075-26076:IntLit
-1 ExpectedTypes std/localize.nomi:1864-1865:IntLit
-1 ExpectedTypes std/localize.nomi:1988-1989:IntLit
-1 ExpectedTypes std/localize.nomi:1992-1993:IntLit
-1 ExpectedTypes std/localize.nomi:2214-2215:IntLit
 1 ExpectedTypes std/log.nomi impls the checker writes
-1 ExpectedTypes std/log.nomi:2157-2158:IntLit
-1 ExpectedTypes std/log.nomi:2181-2182:IntLit
-1 ExpectedTypes std/log.nomi:2205-2206:IntLit
-1 ExpectedTypes std/log.nomi:2229-2230:IntLit
 1 ExpectedTypes std/log.nomi:4900-4910:FieldAccess
 1 ExpectedTypes std/log.nomi:5534-5544:FieldAccess
 1 ExpectedTypes std/log/testing.nomi:1379-1390:FieldAccess
@@ -755,387 +146,73 @@
 1 ExpectedTypes std/mail.nomi:21488-21511:Call
 1 ExpectedTypes std/mail.nomi:21738-21745:Ident
 1 ExpectedTypes std/mail.nomi:21747-21757:Ident
-1 ExpectedTypes std/mail.nomi:25130-25131:IntLit
-1 ExpectedTypes std/mail.nomi:25486-25487:IntLit
-1 ExpectedTypes std/mail.nomi:31602-31604:IntLit
 1 ExpectedTypes std/mail.nomi:33796-33944:If
 1 ExpectedTypes std/mail.nomi:33884-33887:ListLit
 1 ExpectedTypes std/mail.nomi:33885-33886:Ident
 1 ExpectedTypes std/mail.nomi:33913-33932:Call
-1 ExpectedTypes std/mail.nomi:34926-34928:IntLit
-1 ExpectedTypes std/mail.nomi:35452-35454:IntLit
-1 ExpectedTypes std/mail.nomi:35482-35484:IntLit
 1 ExpectedTypes std/mail.nomi:39362-39478:If
 1 ExpectedTypes std/mail.nomi:39410-39414:Ident
 1 ExpectedTypes std/mail.nomi:39440-39466:Call
 2 ExpectedTypes std/mail/testing.nomi expansion
 2 ExpectedTypes std/mail/testing.nomi impls the checker writes
-1 ExpectedTypes std/mail/testing.nomi:14907:Block/0/0/2:IntLit
 1 ExpectedTypes std/mail/testing.nomi:16257-16258:Ident
 1 ExpectedTypes std/mail/testing.nomi:16260-16261:Ident
 9 ExpectedTypes std/maps.nomi impls the checker writes
-1 ExpectedTypes std/money.nomi:15666-15667:IntLit
-1 ExpectedTypes std/money.nomi:15768-15769:IntLit
-1 ExpectedTypes std/money.nomi:15848-15849:IntLit
-1 ExpectedTypes std/money.nomi:15935-15936:IntLit
-1 ExpectedTypes std/money.nomi:4543-4544:IntLit
-1 ExpectedTypes std/money.nomi:4587-4588:IntLit
-1 ExpectedTypes std/money.nomi:4631-4632:IntLit
-1 ExpectedTypes std/money.nomi:4675-4676:IntLit
 1 ExpectedTypes std/money.nomi:5458-5479:FieldAccess
 2 ExpectedTypes std/net.nomi impls the checker writes
 1 ExpectedTypes std/net.nomi:15162-15166:Ident
 1 ExpectedTypes std/net.nomi:15168-15172:Ident
-1 ExpectedTypes std/net.nomi:16194-16195:IntLit
-1 ExpectedTypes std/net.nomi:17864-17865:IntLit
 1 ExpectedTypes std/net.nomi:18203-18208:Ident
 1 ExpectedTypes std/net.nomi:18210-18227:Call
-1 ExpectedTypes std/option.nomi:10066-10067:IntLit
-1 ExpectedTypes std/option.nomi:8351-8352:IntLit
-1 ExpectedTypes std/option.nomi:9696-9697:IntLit
-1 ExpectedTypes std/option.nomi:9936:Block/0/0/0/0/2:IntLit
-1 ExpectedTypes std/passwords.nomi:13747-13749:IntLit
-1 ExpectedTypes std/passwords.nomi:13825-13827:IntLit
-1 ExpectedTypes std/passwords.nomi:18861-18863:IntLit
-1 ExpectedTypes std/passwords.nomi:20408-20413:IntLit
-1 ExpectedTypes std/passwords.nomi:20744-20745:IntLit
-1 ExpectedTypes std/passwords.nomi:22819-22824:IntLit
-1 ExpectedTypes std/passwords.nomi:22894-22899:IntLit
-1 ExpectedTypes std/passwords.nomi:22969-22974:IntLit
-1 ExpectedTypes std/passwords.nomi:25613-25614:IntLit
-1 ExpectedTypes std/passwords.nomi:3878-3885:IntLit
-1 ExpectedTypes std/passwords.nomi:3972-3974:IntLit
-1 ExpectedTypes std/passwords.nomi:4074-4076:IntLit
-1 ExpectedTypes std/passwords.nomi:7967-7969:IntLit
-1 ExpectedTypes std/passwords.nomi:8045-8047:IntLit
 63 ExpectedTypes std/passwords/host.nomi impls the checker writes
 1 ExpectedTypes std/path.nomi:10954-10963:Unary
 1 ExpectedTypes std/path.nomi:10965-10969:Ident
 1 ExpectedTypes std/path.nomi:11285-11290:Ident
 1 ExpectedTypes std/path.nomi:11292-11296:Ident
 1 ExpectedTypes std/phrase.nomi impls the checker writes
-1 ExpectedTypes std/phrase.nomi:21626-21627:IntLit
-1 ExpectedTypes std/phrase.nomi:21660-21661:IntLit
-1 ExpectedTypes std/phrase.nomi:21694-21695:IntLit
-1 ExpectedTypes std/phrase.nomi:21728-21729:IntLit
-1 ExpectedTypes std/phrase.nomi:21762-21763:IntLit
-1 ExpectedTypes std/phrase.nomi:21838:Block/0/0:IntLit
-1 ExpectedTypes std/phrase.nomi:21845:Block/0/0:IntLit
-1 ExpectedTypes std/phrase.nomi:21882-21883:IntLit
-1 ExpectedTypes std/phrase.nomi:21914-21915:IntLit
-1 ExpectedTypes std/phrase.nomi:21946-21947:IntLit
-1 ExpectedTypes std/phrase.nomi:21978-21979:IntLit
-1 ExpectedTypes std/phrase.nomi:22010-22012:IntLit
-1 ExpectedTypes std/phrase.nomi:22071-22073:IntLit
-1 ExpectedTypes std/phrase.nomi:22104-22105:IntLit
 1 ExpectedTypes std/picture.nomi:25532-25533:Ident
 1 ExpectedTypes std/picture.nomi:25535-25536:Ident
 1 ExpectedTypes std/picture.nomi:25538-25543:Ident
 3 ExpectedTypes std/pitch.nomi impls the checker writes
-1 ExpectedTypes std/pitch.nomi:4904-4905:IntLit
-1 ExpectedTypes std/pitch.nomi:5534-5536:IntLit
-1 ExpectedTypes std/pitch.nomi:6032-6034:IntLit
-1 ExpectedTypes std/pitch.nomi:8061:Block/0/0/2:IntLit
-1 ExpectedTypes std/pitch.nomi:8134-8135:IntLit
-1 ExpectedTypes std/pitch.nomi:8726-8728:IntLit
-1 ExpectedTypes std/pitch.nomi:8778-8780:IntLit
-1 ExpectedTypes std/plural.nomi:3697-3699:IntLit
 10 ExpectedTypes std/process.nomi impls the checker writes
-1 ExpectedTypes std/process.nomi:10425-10426:IntLit
-1 ExpectedTypes std/process.nomi:10428-10429:IntLit
-1 ExpectedTypes std/process.nomi:11721-11722:IntLit
-1 ExpectedTypes std/process.nomi:11724-11725:IntLit
-1 ExpectedTypes std/process.nomi:16173-16174:IntLit
-1 ExpectedTypes std/process.nomi:18548-18549:IntLit
-1 ExpectedTypes std/process.nomi:18669-18670:IntLit
-1 ExpectedTypes std/process.nomi:18725-18726:IntLit
-1 ExpectedTypes std/process.nomi:18781-18782:IntLit
-1 ExpectedTypes std/process.nomi:18839-18840:IntLit
-1 ExpectedTypes std/process.nomi:18898-18899:IntLit
-1 ExpectedTypes std/process.nomi:3757-3758:IntLit
-1 ExpectedTypes std/process.nomi:3838-3839:IntLit
-1 ExpectedTypes std/process.nomi:9634-9635:IntLit
-1 ExpectedTypes std/process.nomi:9637-9638:IntLit
-1 ExpectedTypes std/process.nomi:9787-9788:IntLit
-1 ExpectedTypes std/process.nomi:9835-9836:IntLit
 2 ExpectedTypes std/process/host.nomi impls the checker writes
-1 ExpectedTypes std/process/testing.nomi:1566-1567:IntLit
-1 ExpectedTypes std/process/testing.nomi:2442-2443:IntLit
 11 ExpectedTypes std/random.nomi impls the checker writes
-1 ExpectedTypes std/random.nomi:10564-10567:FloatLit
-1 ExpectedTypes std/random.nomi:10742-10745:FloatLit
-1 ExpectedTypes std/random.nomi:12850-12851:IntLit
-1 ExpectedTypes std/random.nomi:13013-13014:IntLit
-1 ExpectedTypes std/random.nomi:4975-4977:IntLit
-1 ExpectedTypes std/random.nomi:5058-5059:IntLit
-1 ExpectedTypes std/random.nomi:7318-7320:IntLit
 28 ExpectedTypes std/ranges.nomi impls the checker writes
-1 ExpectedTypes std/ranges.nomi:1602-1603:IntLit
-1 ExpectedTypes std/ranges.nomi:2644-2645:IntLit
-1 ExpectedTypes std/ranges.nomi:3226-3227:IntLit
 1 ExpectedTypes std/results.nomi impls the checker writes
 1 ExpectedTypes std/sessions.nomi impls the checker writes
 9 ExpectedTypes std/sets.nomi impls the checker writes
-1 ExpectedTypes std/sets.nomi:10658-10659:IntLit
-1 ExpectedTypes std/sets.nomi:10794:Block/0/0/2:IntLit
-1 ExpectedTypes std/sets.nomi:11730:Block/0/0/2:IntLit
-1 ExpectedTypes std/sets.nomi:12522-12523:IntLit
-1 ExpectedTypes std/sets.nomi:12580-12581:IntLit
-1 ExpectedTypes std/sets.nomi:12641-12642:IntLit
-1 ExpectedTypes std/sets.nomi:12693-12694:IntLit
-1 ExpectedTypes std/sets.nomi:12757-12758:IntLit
-1 ExpectedTypes std/sets.nomi:12927-12928:IntLit
-1 ExpectedTypes std/sets.nomi:12990-12991:IntLit
-1 ExpectedTypes std/sets.nomi:13056-13057:IntLit
-1 ExpectedTypes std/sets.nomi:13113-13114:IntLit
-1 ExpectedTypes std/sets.nomi:13182-13183:IntLit
-1 ExpectedTypes std/sets.nomi:8130-8131:IntLit
-1 ExpectedTypes std/sets.nomi:8530-8531:IntLit
-1 ExpectedTypes std/signals.nomi:6337-6338:IntLit
-1 ExpectedTypes std/signals.nomi:6372-6373:IntLit
-1 ExpectedTypes std/signals.nomi:6417-6418:IntLit
-1 ExpectedTypes std/signals.nomi:7024-7025:IntLit
-1 ExpectedTypes std/signatures.nomi:16460-16463:IntLit
-1 ExpectedTypes std/signatures.nomi:18480-18481:IntLit
-1 ExpectedTypes std/signatures.nomi:18508-18509:IntLit
-1 ExpectedTypes std/signatures.nomi:18536-18537:IntLit
-1 ExpectedTypes std/signatures.nomi:19001-19002:IntLit
-1 ExpectedTypes std/signatures.nomi:19030-19031:IntLit
-1 ExpectedTypes std/signatures.nomi:19059-19060:IntLit
-1 ExpectedTypes std/signatures.nomi:19088-19089:IntLit
-1 ExpectedTypes std/signatures.nomi:19117-19118:IntLit
-1 ExpectedTypes std/signatures.nomi:19146-19147:IntLit
-1 ExpectedTypes std/signatures.nomi:19175-19176:IntLit
-1 ExpectedTypes std/signatures.nomi:19204-19205:IntLit
-1 ExpectedTypes std/signatures.nomi:19233-19234:IntLit
-1 ExpectedTypes std/signatures.nomi:19262-19263:IntLit
-1 ExpectedTypes std/signatures.nomi:19291-19293:IntLit
-1 ExpectedTypes std/signatures.nomi:19321-19323:IntLit
-1 ExpectedTypes std/signatures.nomi:19351-19353:IntLit
-1 ExpectedTypes std/signatures.nomi:19513-19514:IntLit
-1 ExpectedTypes std/signatures.nomi:19537-19538:IntLit
-1 ExpectedTypes std/signatures.nomi:19561-19562:IntLit
-1 ExpectedTypes std/signatures.nomi:19585-19586:IntLit
-1 ExpectedTypes std/signatures.nomi:19609-19610:IntLit
 1 ExpectedTypes std/sql.nomi impls the checker writes
-1 ExpectedTypes std/sql.nomi:10168:Block/0/0/0:Ident
-1 ExpectedTypes std/sql.nomi:10770-10774:StringLit
-1 ExpectedTypes std/sql.nomi:10808-10810:IntLit
-1 ExpectedTypes std/sql.nomi:10841-10845:TypeIdent
-1 ExpectedTypes std/sql.nomi:11543-11547:StringLit
-1 ExpectedTypes std/sql.nomi:11579-11586:StringLit
-1 ExpectedTypes std/sql.nomi:12039-12043:StringLit
-1 ExpectedTypes std/sql.nomi:12077-12079:IntLit
-1 ExpectedTypes std/sql.nomi:12110-12114:TypeIdent
-1 ExpectedTypes std/sql.nomi:12676-12680:StringLit
-1 ExpectedTypes std/sql.nomi:12712-12719:StringLit
-1 ExpectedTypes std/sql.nomi:13920-13924:Ident
-1 ExpectedTypes std/sql.nomi:14063-14064:IntLit
-1 ExpectedTypes std/sql.nomi:14067-14068:IntLit
-1 ExpectedTypes std/sql.nomi:15109-15110:IntLit
-1 ExpectedTypes std/sql.nomi:15135-15141:Ident
-1 ExpectedTypes std/sql.nomi:15730-15731:IntLit
 1 ExpectedTypes std/sql.nomi:23507-23552:Binary
-1 ExpectedTypes std/sql.nomi:4650-4653:StringLit
-1 ExpectedTypes std/sql.nomi:4812-4817:StringLit
-1 ExpectedTypes std/sql.nomi:5046-5049:StringLit
-1 ExpectedTypes std/sql.nomi:6746-6747:IntLit
-1 ExpectedTypes std/sql.nomi:6764-6768:TypeIdent
-1 ExpectedTypes std/sql.nomi:7665:Block/0/0/0:Ident
-1 ExpectedTypes std/sql.nomi:8762:Block/0/0/1/0/0:FieldAccess
-1 ExpectedTypes std/sql.nomi:8762:Block/0/0/1/1/0:FieldAccess
-1 ExpectedTypes std/sql.nomi:9876:Block/0/0/0/2:IntLit
 1 ExpectedTypes std/sql/testing.nomi impls the checker writes
-1 ExpectedTypes std/sql/testing.nomi:2022-2025:StringLit
 1 ExpectedTypes std/sql/testing.nomi:20317-20327:ListLit
 1 ExpectedTypes std/sql/testing.nomi:20318-20326:TupleLit
 1 ExpectedTypes std/sql/testing.nomi:20319-20320:Ident
 1 ExpectedTypes std/sql/testing.nomi:20322-20325:Ident
 1 ExpectedTypes std/sql/testing.nomi:20353-20355:ListLit
-1 ExpectedTypes std/sql/testing.nomi:22517-22518:Ident
-1 ExpectedTypes std/sql/testing.nomi:22523-22524:Ident
-1 ExpectedTypes std/sql/testing.nomi:2276-2279:StringLit
-1 ExpectedTypes std/sql/testing.nomi:27149-27150:Ident
-1 ExpectedTypes std/sql/testing.nomi:27155-27157:Ident
-1 ExpectedTypes std/sql/testing.nomi:27258-27259:Ident
-1 ExpectedTypes std/sql/testing.nomi:27367-27369:Ident
-1 ExpectedTypes std/sql/testing.nomi:27488-27490:Ident
-1 ExpectedTypes std/sql/testing.nomi:28269-28271:Ident
-1 ExpectedTypes std/sql/testing.nomi:28276-28277:Ident
-1 ExpectedTypes std/sql/testing.nomi:28282-28283:Ident
-1 ExpectedTypes std/sql/testing.nomi:28424-28425:Ident
-1 ExpectedTypes std/sql/testing.nomi:28430-28439:Ident
-1 ExpectedTypes std/sql/testing.nomi:7417-7418:IntLit
 1 ExpectedTypes std/startup.nomi impls the checker writes
-1 ExpectedTypes std/storage.nomi:30791-30792:IntLit
-1 ExpectedTypes std/storage.nomi:31028-31029:IntLit
-1 ExpectedTypes std/storage.nomi:32410-32411:IntLit
-1 ExpectedTypes std/storage.nomi:9204-9209:Ident
 1 ExpectedTypes std/storage/testing.nomi impls the checker writes
 1 ExpectedTypes std/storage/testing.nomi:11169:Block/0/0:Call
-1 ExpectedTypes std/storage/testing.nomi:17460-17463:IntLit
-1 ExpectedTypes std/storage/testing.nomi:18675-18682:IntLit
-1 ExpectedTypes std/storage/testing.nomi:8719-8723:IntLit
 2 ExpectedTypes std/streams.nomi impls the checker writes
-1 ExpectedTypes std/streams.nomi:1562-1563:IntLit
-1 ExpectedTypes std/streams.nomi:3333-3334:IntLit
-1 ExpectedTypes std/streams.nomi:3472-3473:IntLit
-1 ExpectedTypes std/streams.nomi:6875-6876:IntLit
 1 ExpectedTypes std/streams/host.nomi impls the checker writes
 9 ExpectedTypes std/strings.nomi impls the checker writes
-1 ExpectedTypes std/strings.nomi:13372-13373:IntLit
-1 ExpectedTypes std/strings.nomi:13422-13423:IntLit
-1 ExpectedTypes std/strings.nomi:15420-15421:IntLit
-1 ExpectedTypes std/strings.nomi:15468-15469:IntLit
-1 ExpectedTypes std/strings.nomi:15513-15514:IntLit
-1 ExpectedTypes std/strings.nomi:15557-15558:IntLit
-1 ExpectedTypes std/strings.nomi:16002-16003:IntLit
-1 ExpectedTypes std/strings.nomi:16051-16052:IntLit
-1 ExpectedTypes std/strings.nomi:16096-16097:IntLit
-1 ExpectedTypes std/strings.nomi:16138-16139:IntLit
-1 ExpectedTypes std/strings.nomi:16857-16858:IntLit
-1 ExpectedTypes std/strings.nomi:16906-16907:IntLit
-1 ExpectedTypes std/strings.nomi:16960-16961:IntLit
-1 ExpectedTypes std/strings.nomi:17018-17019:IntLit
-1 ExpectedTypes std/strings.nomi:17076-17077:IntLit
-1 ExpectedTypes std/strings.nomi:17140-17141:IntLit
-1 ExpectedTypes std/strings.nomi:17192-17193:IntLit
-1 ExpectedTypes std/strings.nomi:17241-17242:IntLit
-1 ExpectedTypes std/strings.nomi:17348-17349:IntLit
-1 ExpectedTypes std/strings.nomi:17406-17407:IntLit
-1 ExpectedTypes std/strings.nomi:18104-18105:IntLit
-1 ExpectedTypes std/strings.nomi:18152-18153:IntLit
-1 ExpectedTypes std/strings.nomi:18211-18212:IntLit
-1 ExpectedTypes std/strings.nomi:18275-18276:IntLit
-1 ExpectedTypes std/strings.nomi:18338-18339:IntLit
-1 ExpectedTypes std/strings.nomi:18388-18389:IntLit
-1 ExpectedTypes std/strings.nomi:18440-18441:IntLit
-1 ExpectedTypes std/strings.nomi:18571-18572:IntLit
-1 ExpectedTypes std/strings.nomi:18599-18600:IntLit
-1 ExpectedTypes std/strings.nomi:21498-21499:IntLit
-1 ExpectedTypes std/strings.nomi:21534-21535:IntLit
-1 ExpectedTypes std/strings.nomi:21570-21571:IntLit
-1 ExpectedTypes std/strings.nomi:21675-21676:IntLit
-1 ExpectedTypes std/strings.nomi:21713-21714:IntLit
-1 ExpectedTypes std/strings.nomi:21751-21752:IntLit
-1 ExpectedTypes std/strings.nomi:30563-30565:IntLit
-1 ExpectedTypes std/strings.nomi:30651-30652:IntLit
-1 ExpectedTypes std/strings.nomi:30733-30734:IntLit
-1 ExpectedTypes std/strings.nomi:30824-30825:IntLit
-1 ExpectedTypes std/strings.nomi:30913-30915:IntLit
-1 ExpectedTypes std/strings.nomi:35055-35056:IntLit
 1 ExpectedTypes std/strings.nomi:40756-40786:Call
 1 ExpectedTypes std/strings.nomi:41276-41296:Call
-1 ExpectedTypes std/strings.nomi:43704-43709:StringLit
-1 ExpectedTypes std/strings.nomi:44048-44056:StringLit
-1 ExpectedTypes std/strings.nomi:44101-44112:StringLit
-1 ExpectedTypes std/strings.nomi:44377-44384:StringLit
-1 ExpectedTypes std/strings.nomi:44741-44748:StringLit
-1 ExpectedTypes std/strings.nomi:44750-44751:IntLit
-1 ExpectedTypes std/strings.nomi:45110-45117:StringLit
-1 ExpectedTypes std/strings.nomi:45119-45120:IntLit
-1 ExpectedTypes std/strings.nomi:45496-45503:StringLit
-1 ExpectedTypes std/strings.nomi:45749-45756:StringLit
-1 ExpectedTypes std/strings.nomi:46068-46081:StringLit
-1 ExpectedTypes std/strings.nomi:46371-46376:StringLit
-1 ExpectedTypes std/strings.nomi:46689-46693:StringLit
-1 ExpectedTypes std/strings.nomi:46992-46996:StringLit
-1 ExpectedTypes std/strings.nomi:46998-46999:IntLit
-1 ExpectedTypes std/strings.nomi:54608-54620:StringLit
-1 ExpectedTypes std/strings.nomi:54656-54657:IntLit
-1 ExpectedTypes std/strings.nomi:54708-54709:IntLit
-1 ExpectedTypes std/strings.nomi:54761-54762:IntLit
-1 ExpectedTypes std/strings.nomi:54811-54814:StringLit
-1 ExpectedTypes std/strings.nomi:54816-54817:IntLit
-1 ExpectedTypes std/strings.nomi:54881-54882:IntLit
-1 ExpectedTypes std/strings.nomi:54981-54993:StringLit
-1 ExpectedTypes std/strings.nomi:55034-55035:IntLit
-1 ExpectedTypes std/strings.nomi:55091-55092:IntLit
-1 ExpectedTypes std/strings.nomi:55149-55150:IntLit
-1 ExpectedTypes std/strings.nomi:55204-55207:StringLit
-1 ExpectedTypes std/strings.nomi:55209-55210:IntLit
-1 ExpectedTypes std/strings.nomi:55279-55280:IntLit
 1 ExpectedTypes std/tasks.nomi impls the checker writes
-1 ExpectedTypes std/tasks.nomi:19804-19805:IntLit
-1 ExpectedTypes std/tasks.nomi:7424-7425:IntLit
-1 ExpectedTypes std/tasks.nomi:7452-7453:IntLit
-1 ExpectedTypes std/tasks.nomi:7850-7851:IntLit
-1 ExpectedTypes std/tasks.nomi:8187-8188:IntLit
-1 ExpectedTypes std/tasks.nomi:9626-9627:IntLit
 1 ExpectedTypes std/terminal.nomi impls the checker writes
 2 ExpectedTypes std/tls.nomi impls the checker writes
-1 ExpectedTypes std/tls.nomi:26509-26511:IntLit
-1 ExpectedTypes std/tls.nomi:29063-29065:IntLit
-1 ExpectedTypes std/toml.nomi:20068-20072:Ident
-1 ExpectedTypes std/toml.nomi:20096-20100:Ident
-1 ExpectedTypes std/toml.nomi:20123-20127:Ident
-1 ExpectedTypes std/toml.nomi:20444-20448:Ident
-1 ExpectedTypes std/toml.nomi:20603-20605:Ident
-1 ExpectedTypes std/udp.nomi:16694-16700:IntLit
-1 ExpectedTypes std/udp.nomi:4501-4502:IntLit
-1 ExpectedTypes std/udp.nomi:4594-4600:IntLit
 1 ExpectedTypes std/udp.nomi:4739-4743:Ident
 1 ExpectedTypes std/udp.nomi:4745-4815:Binary
 1 ExpectedTypes std/unit.nomi impls the checker writes
-1 ExpectedTypes std/url.nomi:17291-17293:Ident
-1 ExpectedTypes std/url.nomi:17301-17304:Ident
-1 ExpectedTypes std/url.nomi:17308-17311:Ident
-1 ExpectedTypes std/url.nomi:17636-17640:Ident
-1 ExpectedTypes std/url.nomi:17654-17658:Ident
-1 ExpectedTypes std/url.nomi:17662-17666:Ident
-1 ExpectedTypes std/url.nomi:17904-17905:Ident
-1 ExpectedTypes std/url.nomi:17911-17912:Ident
-1 ExpectedTypes std/url.nomi:18038-18042:Ident
-1 ExpectedTypes std/url.nomi:18279-18284:Ident
-1 ExpectedTypes std/url.nomi:18515-18517:Ident
-1 ExpectedTypes std/uuid.nomi:3199-3201:IntLit
-1 ExpectedTypes std/uuid.nomi:9571-9573:IntLit
-1 ExpectedTypes std/uuid.nomi:9601-9603:IntLit
 9 ExpectedTypes std/vectors.nomi impls the checker writes
-1 ExpectedTypes std/vectors.nomi:11240-11241:IntLit
-1 ExpectedTypes std/vectors.nomi:11630-11631:IntLit
-1 ExpectedTypes std/vectors.nomi:14481-14482:IntLit
-1 ExpectedTypes std/vectors.nomi:19001:Block/0/0/2:IntLit
-1 ExpectedTypes std/vectors.nomi:20767-20768:IntLit
-1 ExpectedTypes std/vectors.nomi:20825-20826:IntLit
-1 ExpectedTypes std/vectors.nomi:20886-20887:IntLit
-1 ExpectedTypes std/vectors.nomi:20946-20947:IntLit
-1 ExpectedTypes std/vectors.nomi:21024-21025:IntLit
-1 ExpectedTypes std/vectors.nomi:21194-21195:IntLit
-1 ExpectedTypes std/vectors.nomi:21257-21258:IntLit
-1 ExpectedTypes std/vectors.nomi:21323-21324:IntLit
-1 ExpectedTypes std/vectors.nomi:21388-21389:IntLit
-1 ExpectedTypes std/vectors.nomi:21471-21472:IntLit
 3 ExpectedTypes std/wasm.nomi impls the checker writes
-1 ExpectedTypes std/wasm.nomi:27815-27816:IntLit
-1 ExpectedTypes std/wasm.nomi:27976-27987:IntLit
-1 ExpectedTypes std/wasm.nomi:29347-29358:IntLit
-1 ExpectedTypes std/wasm.nomi:31926-31937:IntLit
-1 ExpectedTypes std/wasm.nomi:32425-32426:IntLit
-1 ExpectedTypes std/wasm.nomi:32443-32444:IntLit
-1 ExpectedTypes std/wasm.nomi:32461-32462:IntLit
-1 ExpectedTypes std/wasm.nomi:32479-32480:IntLit
-1 ExpectedTypes std/wasm.nomi:33032-33033:IntLit
-1 ExpectedTypes std/wasm.nomi:33547-33548:IntLit
-1 ExpectedTypes std/wasm.nomi:33955-33956:IntLit
-1 ExpectedTypes std/wasm.nomi:34028-34029:IntLit
-1 ExpectedTypes std/wasm.nomi:34087-34088:IntLit
-1 ExpectedTypes std/wasm.nomi:34172-34173:IntLit
 3 ExpectedTypes std/wasm/host.nomi impls the checker writes
 1 ExpectedTypes std/websocket.nomi impls the checker writes
-1 ExpectedTypes std/websocket.nomi:11840-11849:IntLit
-1 ExpectedTypes std/websocket.nomi:17945-17949:IntLit
 1 ExpectedTypes std/websocket.nomi:21618-21621:Ident
 1 ExpectedTypes std/websocket.nomi:21623-21629:Ident
-1 ExpectedTypes std/websocket.nomi:5767-5776:IntLit
-1 ExpectedTypes std/websocket.nomi:6494-6503:IntLit
 1 ExpectedTypes std/xml.nomi:10435-10440:TypeIdent
 1 ExpectedTypes std/xml.nomi:10720-10725:TypeIdent
 1 ExpectedTypes std/xml.nomi:11714-11719:TypeIdent
 1 ExpectedTypes std/xml.nomi:12652-12657:TypeIdent
-1 ExpectedTypes std/xml.nomi:15285-15286:IntLit
-1 ExpectedTypes std/xml.nomi:15656-15657:IntLit
-1 ExpectedTypes std/xml.nomi:19677-19678:IntLit
 1 ExpectedTypes std/xml.nomi:23074-23928:Case
 1 ExpectedTypes std/xml.nomi:23123-23135:Break
 1 ExpectedTypes std/xml.nomi:23161:Block
@@ -1145,72 +222,140 @@
 1 ExpectedTypes std/xml.nomi:27389-27394:Ident
 1 ExpectedTypes std/xml.nomi:27396-27422:StringInterp
 1 ExpectedTypes std/xml/host.nomi impls the checker writes
-1 Operators std/dynamic.nomi:1062-1115:Binary
-1 Operators std/dynamic.nomi:1467-1542:Binary
-1 Operators std/dynamic.nomi:2028-2091:Binary
-1 Operators std/dynamic.nomi:2640-2719:Binary
-1 Operators std/dynamic.nomi:3181-3240:Binary
-1 Operators std/dynamic.nomi:3572-3629:Binary
-1 Operators std/dynamic.nomi:4735-4811:Binary
-1 Operators std/dynamic.nomi:4827-4915:Binary
-1 Operators std/dynamic.nomi:990-1050:Binary
-1 Operators std/float.nomi:29857-29914:Binary
-1 Operators std/http.nomi:30679-30791:Binary
-1 Operators std/http.nomi:32150-32225:Binary
-1 Operators std/json.nomi:1419-1463:Binary
-1 Operators std/json.nomi:1475-1525:Binary
-1 Operators std/json.nomi:1537-1587:Binary
-1 Operators std/json.nomi:16393-16433:Binary
-1 Operators std/json.nomi:18566-18609:Binary
-1 Operators std/json.nomi:18625-18664:Binary
-1 Operators std/json.nomi:23125-23186:Binary
-1 Operators std/json.nomi:23202-23285:Binary
-1 Operators std/json.nomi:2391-2509:Binary
-1 Operators std/json.nomi:2533-2654:Binary
-1 Operators std/json.nomi:26534-26579:Binary
-1 Operators std/json.nomi:26595-26666:Binary
-1 Operators std/json.nomi:27622-27664:Binary
-1 Operators std/json.nomi:28710-28763:Binary
-1 Operators std/json.nomi:29719-29761:Binary
-1 Operators std/json.nomi:30886-30975:Binary
-1 Operators std/json.nomi:30999-31127:Binary
-1 Operators std/json.nomi:31151-31191:Binary
-1 Operators std/json.nomi:31207-31253:Binary
-1 Operators std/json.nomi:3481-3525:Binary
-1 Operators std/json.nomi:3875-3930:Binary
-1 Operators std/json.nomi:4035-4058:Binary
-1 Operators std/json.nomi:5262-5329:Binary
-1 Operators std/jwt.nomi:3535-3646:Binary
-1 Operators std/jwt.nomi:4552-4673:Binary
-1 Operators std/jwt.nomi:5372-5521:Binary
-1 Operators std/option.nomi:2622:Block/0/0:Binary
-1 Operators std/passwords.nomi:25138-25228:Binary
-1 Operators std/presence.nomi:1677-1711:Binary
-1 Operators std/presence.nomi:2802:Block/0/0:Binary
-1 Operators std/presence.nomi:7600-7680:Binary
-1 Operators std/presence.nomi:7696-7770:Binary
-1 Operators std/presence.nomi:7794-7902:Binary
-1 Operators std/presence.nomi:8201-8267:Binary
-1 Operators std/random.nomi:2124-2187:Binary
-1 Operators std/random.nomi:2199-2262:Binary
-1 Operators std/random.nomi:2274-2315:Binary
-1 Operators std/random.nomi:2327-2378:Binary
-1 Operators std/ranges.nomi:6648-6687:Binary
-1 Operators std/ranges.nomi:6699-6746:Binary
-1 Operators std/ranges.nomi:6758-6810:Binary
-1 Operators std/ranges.nomi:7242-7280:Binary
-1 Operators std/ranges.nomi:7292-7353:Binary
-1 Operators std/ranges.nomi:7654-7700:Binary
-1 Operators std/ranges.nomi:7712-7759:Binary
-1 Operators std/results.nomi:2277:Block/0/0:Binary
-1 Operators std/sessions.nomi:3532-3618:Binary
-1 Operators std/signatures.nomi:6437-6525:Binary
-1 Operators std/signatures.nomi:7396-7459:Binary
-1 Operators std/signatures.nomi:8363-8475:Binary
-1 Operators std/tasks.nomi:12990-13048:Binary
-1 Operators std/tasks.nomi:13164-13185:Binary
-1 Operators std/toml.nomi:5564-5601:Binary
-1 Operators std/toml.nomi:5707-5741:Binary
-1 Operators std/toml.nomi:7921-8051:Binary
-1 Operators std/uuid.nomi:8612-8656:Binary
-1 Operators std/uuid.nomi:8672-8749:Binary
+3 IrrefutablePatterns std/bits.nomi impls the checker writes
+6 IrrefutablePatterns std/bool.nomi impls the checker writes
+53 IrrefutablePatterns std/calendar.nomi impls the checker writes
+5 IrrefutablePatterns std/code_points.nomi impls the checker writes
+3 IrrefutablePatterns std/compress.nomi impls the checker writes
+3 IrrefutablePatterns std/csv.nomi impls the checker writes
+15 IrrefutablePatterns std/decimal.nomi impls the checker writes
+14 IrrefutablePatterns std/duration.nomi impls the checker writes
+12 IrrefutablePatterns std/float.nomi impls the checker writes
+2 IrrefutablePatterns std/instant.nomi impls the checker writes
+18 IrrefutablePatterns std/int.nomi impls the checker writes
+3 IrrefutablePatterns std/json.nomi impls the checker writes
+3 IrrefutablePatterns std/lists.nomi impls the checker writes
+3 IrrefutablePatterns std/maps.nomi impls the checker writes
+21 IrrefutablePatterns std/passwords/host.nomi impls the checker writes
+2 IrrefutablePatterns std/pitch.nomi impls the checker writes
+3 IrrefutablePatterns std/process.nomi impls the checker writes
+3 IrrefutablePatterns std/random.nomi impls the checker writes
+9 IrrefutablePatterns std/ranges.nomi impls the checker writes
+3 IrrefutablePatterns std/sets.nomi impls the checker writes
+3 IrrefutablePatterns std/strings.nomi impls the checker writes
+3 IrrefutablePatterns std/vectors.nomi impls the checker writes
+1 IterViews std/canvas.nomi:21663-21673:Ident
+1 IterViews std/http.nomi:128326-128331:Ident
+1 IterViews std/http.nomi:129389-129394:Ident
+1 IterViews std/http.nomi:129509-129514:Ident
+1 IterViews std/http.nomi:19282-19287:Ident
+1 IterViews std/http.nomi:217880-217891:Ident
+1 IterViews std/http.nomi:217895-217900:Ident
+1 IterViews std/http.nomi:92652-92655:Ident
+1 IterViews std/iter.nomi:30790-30792:Ident
+1 IterViews std/iter.nomi:30846-30848:Ident
+1 IterViews std/iter.nomi:55938:Block/0/0/1:Ident
+1 IterViews std/iter.nomi:56327:Block/0/0/1:Ident
+1 IterViews std/iter.nomi:71907:Block/0/0/1:Ident
+1 IterViews std/iter.nomi:72739:Block/0/0/1:Ident
+1 IterViews std/lists.nomi:15254-15258:Ident
+1 IterViews std/lists.nomi:2278-2283:Ident
+1 IterViews std/lists.nomi:24567-24571:Ident
+1 IterViews std/mail.nomi:33796-33944:If
+1 IterViews std/mail.nomi:33884-33887:ListLit
+1 IterViews std/mail.nomi:33913-33932:Call
+1 IterViews std/option.nomi:9020:Block/0/0/1:Ident
+1 IterViews std/picture.nomi:27606-27611:Ident
+1 IterViews std/results.nomi:5674:Block/0/0/1:Ident
+1 IterViews std/results.nomi:6923-6926:Ident
+1 IterViews std/results.nomi:6973-6977:Ident
+1 IterViews std/tls.nomi:19661-19681:Call
+1 IterViews std/tls.nomi:19685-19707:Call
+3 PatternTypes std/bits.nomi impls the checker writes
+6 PatternTypes std/bool.nomi impls the checker writes
+53 PatternTypes std/calendar.nomi impls the checker writes
+5 PatternTypes std/code_points.nomi impls the checker writes
+3 PatternTypes std/compress.nomi impls the checker writes
+3 PatternTypes std/csv.nomi impls the checker writes
+15 PatternTypes std/decimal.nomi impls the checker writes
+14 PatternTypes std/duration.nomi impls the checker writes
+12 PatternTypes std/float.nomi impls the checker writes
+2 PatternTypes std/instant.nomi impls the checker writes
+18 PatternTypes std/int.nomi impls the checker writes
+3 PatternTypes std/json.nomi impls the checker writes
+3 PatternTypes std/lists.nomi impls the checker writes
+3 PatternTypes std/maps.nomi impls the checker writes
+21 PatternTypes std/passwords/host.nomi impls the checker writes
+2 PatternTypes std/pitch.nomi impls the checker writes
+3 PatternTypes std/process.nomi impls the checker writes
+3 PatternTypes std/random.nomi impls the checker writes
+9 PatternTypes std/ranges.nomi impls the checker writes
+3 PatternTypes std/sets.nomi impls the checker writes
+3 PatternTypes std/strings.nomi impls the checker writes
+3 PatternTypes std/vectors.nomi impls the checker writes
+1 PatternVariants std/bits.nomi impls the checker writes
+5 PatternVariants std/bool.nomi impls the checker writes
+33 PatternVariants std/calendar.nomi impls the checker writes
+1 PatternVariants std/code_points.nomi impls the checker writes
+1 PatternVariants std/compress.nomi impls the checker writes
+1 PatternVariants std/csv.nomi impls the checker writes
+5 PatternVariants std/decimal.nomi impls the checker writes
+4 PatternVariants std/duration.nomi impls the checker writes
+4 PatternVariants std/float.nomi impls the checker writes
+6 PatternVariants std/int.nomi impls the checker writes
+1 PatternVariants std/json.nomi impls the checker writes
+1 PatternVariants std/lists.nomi impls the checker writes
+1 PatternVariants std/maps.nomi impls the checker writes
+7 PatternVariants std/passwords/host.nomi impls the checker writes
+1 PatternVariants std/process.nomi impls the checker writes
+1 PatternVariants std/random.nomi impls the checker writes
+3 PatternVariants std/ranges.nomi impls the checker writes
+1 PatternVariants std/sets.nomi impls the checker writes
+1 PatternVariants std/strings.nomi impls the checker writes
+1 PatternVariants std/vectors.nomi impls the checker writes
+2 Sites std/bits.nomi impls the checker writes
+2 Sites std/bool.nomi impls the checker writes
+24 Sites std/calendar.nomi impls the checker writes
+2 Sites std/code_points.nomi impls the checker writes
+1 Sites std/compress.nomi impls the checker writes
+2 Sites std/csv.nomi impls the checker writes
+7 Sites std/decimal.nomi impls the checker writes
+6 Sites std/duration.nomi impls the checker writes
+1 Sites std/embed.nomi:9518
+5 Sites std/float.nomi impls the checker writes
+1 Sites std/html.nomi:3014
+1 Sites std/html.nomi:3265
+1 Sites std/http.nomi:113750
+1 Sites std/instant.nomi impls the checker writes
+9 Sites std/int.nomi impls the checker writes
+2 Sites std/json.nomi impls the checker writes
+1 Sites std/jwt.nomi:15561
+2 Sites std/lists.nomi impls the checker writes
+1 Sites std/lists.nomi:11981
+1 Sites std/literals/testing.nomi:2418
+1 Sites std/literals/testing.nomi:2489
+2 Sites std/maps.nomi impls the checker writes
+1 Sites std/maps.nomi:10288
+1 Sites std/matcher.nomi:1055
+1 Sites std/parse.nomi:3002
+14 Sites std/passwords/host.nomi impls the checker writes
+1 Sites std/pitch.nomi impls the checker writes
+2 Sites std/process.nomi impls the checker writes
+2 Sites std/random.nomi impls the checker writes
+6 Sites std/ranges.nomi impls the checker writes
+1 Sites std/regex.nomi:6229
+1 Sites std/regex.nomi:6281
+1 Sites std/regex.nomi:7223
+1 Sites std/sessions.nomi:7483
+2 Sites std/sets.nomi impls the checker writes
+1 Sites std/sets.nomi:6084
+1 Sites std/storage/testing.nomi:7503
+2 Sites std/strings.nomi impls the checker writes
+1 Sites std/strings.nomi:20500
+1 Sites std/strings.nomi:42917
+1 Sites std/strings.nomi:42973
+1 Sites std/tasks.nomi:11124
+1 Sites std/tasks.nomi:18477
+1 Sites std/terminal.nomi:11760
+2 Sites std/vectors.nomi impls the checker writes
+1 Sites std/vectors.nomi:7754

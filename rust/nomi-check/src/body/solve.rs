@@ -32,6 +32,8 @@ pub(super) struct Opening {
     /// Which parameters are part of what a lambda among the arguments
     /// returns.
     pub returned: Vec<bool>,
+    /// Which parameters a type argument says.
+    pub written: Vec<bool>,
     /// What the body had found before this.
     marks: Marks,
 }
@@ -74,6 +76,7 @@ impl<'a> Checker<'_, 'a> {
             params: params.to_vec(),
             said: vec![false; vars.len()],
             returned: vec![false; vars.len()],
+            written: vec![false; vars.len()],
             vars,
             met: Vec::new(),
             marks: self.marks(),

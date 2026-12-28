@@ -555,7 +555,13 @@ impl<'a> Checker<'_, 'a> {
                 }
             }
             if let Some(name) = name {
-                c.closed_to(Closed::RowName, |c| c.expr(name));
+                c.closed_to(Closed::RowName, |c| {
+                    let text = c.std(Item::String, &[]);
+                    c.expr(name);
+                    if let Some(text) = text {
+                        c.note(name.head.id, Step::Place(Place::of(text)));
+                    }
+                });
             }
             body(c);
         });

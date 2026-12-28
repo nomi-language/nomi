@@ -12,7 +12,7 @@ use crate::arena::{DeclId, LocalId, ParamId, TypeId};
 use crate::declare::annotation::Bare;
 use crate::diagnostic::{MissingArgument, Problem};
 use crate::elaborate::{Call, Fill, Reach, Step, Through, Types};
-use crate::infer::Mode;
+use crate::infer::{Mode, Snapshot};
 use crate::known::Item;
 use crate::misfit::Misfit;
 use crate::names::Name;
@@ -607,7 +607,7 @@ impl<'a> Checker<'_, 'a> {
         let params = callee.ty.params.iter();
         let params: Vec<TypeId> = params.map(|&x| self.open_type(&opening, x)).collect();
         let ret = self.open_type(&opening, callee.ty.ret);
-        self.type_args(&opening, &callee, type_args);
+        self.type_args(&mut opening, &callee, type_args);
         self.whole(&opening, &callee, ret);
 
         let seed = self.seed(&opening, &callee, args, ret, want);
@@ -936,7 +936,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// `f<Int>(x)`
-    fn type_args(&mut self, opening: &Opening, callee: &Callee<'a>, type_args: &'a [TypeExpr]) {
+    fn type_args(&mut self, opening: &mut Opening, callee: &Callee<'a>, type_args: &'a [TypeExpr]) {
         let env = self.body.env.clone();
         // An interface's own come first in a call of its function, or the
         // type that answers does where no value says it.
@@ -964,6 +964,7 @@ impl<'a> Checker<'_, 'a> {
             let ty = self.declared.resolve(&env, written, Bare::Filled);
             if let (Some(ty), Some(&var)) = (ty, opening.vars.get(own + i)) {
                 self.unify(Mode::Same, var, ty);
+                opening.written[own + i] = true;
             }
         }
         if !callee.builds || type_args.is_empty() {
@@ -1144,6 +1145,7 @@ impl<'a> Checker<'_, 'a> {
                 }
             }
         }
+        self.past_makers(opening, callee.interface.map(|x| x.0), &callee.ty.wheres);
         self.solve_bounds(opening, &callee.ty.wheres);
         let Some(want) = want.filter(|&x| !self.foreign(x)) else {
             return;
@@ -1171,19 +1173,61 @@ impl<'a> Checker<'_, 'a> {
         }
         let before = self.body.infer.snapshot();
         let fresh = self.opening(&opening.params.clone());
-        let mut at = 0;
-        let pairs: Vec<(TypeId, TypeId)> = opening
-            .vars
-            .iter()
-            .map(|&x| {
-                at += 1;
-                (x, fresh.vars[at - 1])
-            })
-            .collect();
+        let vars = opening.vars.iter().copied();
+        let pairs: Vec<(TypeId, TypeId)> = vars.zip(fresh.vars.iter().copied()).collect();
         let again = self.reopened(ret, &pairs);
         let Some(target) = self.trial(&fresh, want, again) else {
             return;
         };
+        self.widen_to(opening, before, pairs, target);
+    }
+
+    /// Makes a parameter that an argument says is a subtype the type it is
+    /// over, where a bound's impl makes a value of the type: `Iter.sum` of
+    /// ports is an Int. `interface` is the one whose function is used.
+    pub(super) fn past_makers(
+        &mut self,
+        opening: &mut Opening,
+        interface: Option<DeclId>,
+        wheres: &[(ParamId, Box<[TypeId]>)],
+    ) {
+        let answers = interface.and_then(|x| match self.program().type_decl(x)?.shape {
+            Shape::Interface { self_param, .. } => Some((x, self_param)),
+            _ => None,
+        });
+        let mut target: Vec<Ty> = vec![None; opening.vars.len()];
+        for (i, &param) in opening.params.iter().enumerate() {
+            let ty = self.resolved(opening.vars[i]);
+            if opening.written[i] || !self.program().is_subtype(ty) {
+                continue;
+            }
+            let made = match answers {
+                Some((x, of)) if of == param => self.program().maker_of(x).is_some(),
+                _ => false,
+            };
+            if made || self.program().is_made(param, wheres) {
+                target[i] = Some(self.program().subtype_base(ty));
+            }
+        }
+        if target.iter().any(Option::is_some) {
+            let before = self.body.infer.snapshot();
+            let fresh = self.opening(&opening.params.clone());
+            let vars = opening.vars.iter().copied();
+            let pairs = vars.zip(fresh.vars.iter().copied()).collect();
+            self.widen_to(opening, before, pairs, target);
+        }
+    }
+
+    /// Makes each parameter that `target` has a wider type for that type,
+    /// unless an argument is none of what its place then takes. `pairs` are
+    /// the parameters' variables, each with a new one.
+    fn widen_to(
+        &mut self,
+        opening: &Opening,
+        before: Snapshot,
+        pairs: Vec<(TypeId, TypeId)>,
+        target: Vec<Ty>,
+    ) {
         let mut wider = false;
         for (&(var, new), target) in pairs.iter().zip(target) {
             if !self.is_solved(var) {

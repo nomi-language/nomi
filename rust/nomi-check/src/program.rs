@@ -395,6 +395,8 @@ pub struct Member {
     pub ret: Option<TypeId>,
     /// Whether it has a body, which an impl may leave out.
     pub has_default: bool,
+    /// Whether its body makes a value of the implementing type, `self(x)`.
+    pub builds_self: bool,
     pub defaults: u32,
     pub open: bool,
     pub host: bool,

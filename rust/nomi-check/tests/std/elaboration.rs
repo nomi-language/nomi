@@ -22,7 +22,8 @@ use nomi_check::elaborate::{
     Call, Display, Enters, Fill, Form, Held, Pattern, Place, Reach, Table, Tagged, Through, Walk,
     Walks, Within,
 };
-use nomi_check::program::{DeclKind, Shape};
+use nomi_check::program::{DeclKind, Program, Shape};
+use nomi_check::source::Sources;
 use nomi_syntax::ast::{self, Node, NodeId, NodeKind};
 use nomi_syntax::shape::{cast, walk, Field};
 use nomi_syntax::token::Pos;
@@ -31,10 +32,18 @@ use super::bodies::{keys, listed};
 use super::json::Json;
 use super::rows::Writer;
 
+/// The call that each argument is the only one of.
+type OnlyIn = BTreeMap<String, String>;
+
 /// What each entry says, by its table and its node.
 type Lines = BTreeMap<(&'static str, String), String>;
 
 pub type Keys = HashMap<FileId, HashMap<NodeId, String>>;
+
+pub fn all_keys(writer: &Writer<'_>) -> Keys {
+    let files = writer.sources.ids();
+    files.map(|x| (x, keys(writer, x))).collect()
+}
 
 /// The tables that are compared.
 const TABLES: &[&str] = &[
@@ -233,6 +242,8 @@ fn expected(path: &Path) -> Lines {
         // A string that its place reads as a literal of a type has the tag
         // that it is without.
         at = at.trim_end_matches(".TargetLiterals:TaggedString");
+        // A `todo` that is a value is an `Ident` to Go's parser.
+        at = at.trim_end_matches(".TodoPlaceholders:Todo");
         // The call that an `in` is.
         at = at.trim_end_matches(".Memberships:Call");
         let line = go_line(table, value);
@@ -254,7 +265,8 @@ fn expected(path: &Path) -> Lines {
 /// Writes the crate's records as Go's are written.
 struct Records<'w, 'a> {
     writer: &'w Writer<'a>,
-    keys: &'w Keys,
+    /// The keys of std's nodes, and of the program's own.
+    keys: [&'w Keys; 2],
     syntax: &'w Syntax,
 }
 
@@ -271,6 +283,8 @@ struct Syntax {
     tests: HashMap<(FileId, NodeId), String>,
     /// The call that each argument is the only one of, by their keys.
     calls: HashMap<(FileId, NodeId), NodeId>,
+    /// The function that each `tap f` names.
+    taps: HashMap<(FileId, NodeId), NodeId>,
 }
 
 fn site_of(node: &Node) -> Pos {
@@ -283,6 +297,9 @@ fn site_of(node: &Node) -> Pos {
 fn syntax(writer: &Writer<'_>) -> Syntax {
     let mut out = Syntax::default();
     for file in writer.sources.ids() {
+        if writer.names.is_empty() == writer.names.contains_key(&file) {
+            continue;
+        }
         for node in &writer.sources[file].tree {
             walk(node.view(), &mut |head, shape| {
                 if let Some(head) = head {
@@ -303,13 +320,26 @@ fn syntax(writer: &Writer<'_>) -> Syntax {
                     if let Some(x) = cast::<ast::TaggedString>(shape) {
                         site.col -= x.tag.len() as u32;
                     }
+                    if let Some(name) = cast::<ast::Tap>(shape).and_then(|x| x.name.as_ref()) {
+                        out.taps.insert((file, head.id), name.head.id);
+                    }
                     let rows = cast::<ast::Subtests>(shape).and_then(|x| x.rows.as_ref());
                     let rows = rows.or_else(|| Some(&cast::<ast::GroupSubtests>(shape)?.rows));
                     if let Some(rows) = rows {
                         out.rows.insert((file, head.id), rows.head.id);
                     }
                     if let Some(x) = cast::<ast::TestDecl>(shape) {
-                        out.tests.insert((file, head.id), x.name.to_string());
+                        let mut name = x.name.to_string();
+                        for (c, written) in [
+                            ('\\', "\\\\"),
+                            ('"', "\\\""),
+                            ('\n', "\\n"),
+                            ('\r', "\\r"),
+                            ('\t', "\\t"),
+                        ] {
+                            name = name.replace(c, written);
+                        }
+                        out.tests.insert((file, head.id), name);
                     }
                     out.sites.insert((file, head.id), site);
                 }
@@ -330,7 +360,8 @@ fn syntax(writer: &Writer<'_>) -> Syntax {
 
 impl Records<'_, '_> {
     fn key(&self, file: FileId, node: NodeId) -> Option<&str> {
-        self.keys.get(&file)?.get(&node).map(String::as_str)
+        let of = self.keys.iter().find_map(|x| x.get(&file));
+        of?.get(&node).map(String::as_str)
     }
 
     fn decl(&self, decl: DeclId) -> String {
@@ -340,7 +371,12 @@ impl Records<'_, '_> {
             return format!("{}.{}", self.decl(parent), program.text(of.name));
         }
         if let Some(key) = of.node.and_then(|x| self.key(of.file, x)) {
-            return key.to_string();
+            // Go makes a function of a `phrase`, and a `once` of the others.
+            let made = match of.kind {
+                DeclKind::Function => ":FuncDef",
+                _ => ":OnceBinding",
+            };
+            return key.replace(":KeywordDecl", made);
         }
         match of.holder {
             Some(block) => self.writer.function_key(block, decl),
@@ -553,6 +589,13 @@ impl Records<'_, '_> {
                 // A name with an owner starts where its pattern does, and Go
                 // finds the pattern first.
                 let whole = self.key(file, at.1).unwrap_or_default();
+                let whole = match whole.rsplit_once(':') {
+                    // One inside a node that it shares its place with.
+                    Some((path, _)) if path.rsplit(':').next().is_some_and(|x| x.contains('/')) => {
+                        path
+                    }
+                    _ => whole,
+                };
                 let key = match key.ends_with(":QualifiedType") {
                     true => format!("{whole}/0:QualifiedType"),
                     false => key.to_string(),
@@ -569,6 +612,7 @@ impl Records<'_, '_> {
             Within::Function(decl) => format!("fn {}", program.text(program.decls[decl].name)),
             Within::Lambda => "lambda".to_string(),
             Within::Test(at) => format!("test \"{}\"", test(at).unwrap_or_default()),
+            Within::Setup(at) => format!("setup of group \"{}\"", test(at).unwrap_or_default()),
             Within::Attached(at) => {
                 let mut decls = program.decls.iter();
                 let of = decls.find(|x| x.1.file == file && x.1.node == Some(at));
@@ -599,7 +643,7 @@ impl Records<'_, '_> {
                         self.decl(program.runs(block, decl))
                     ));
                 }
-                Some(Reach::Held | Reach::Instance) => {
+                Some(Reach::Held | Reach::Instance | Reach::Structure) => {
                     let mut of = self.whole_name(through.interface);
                     let args: Vec<String> = through.args.iter().map(|&x| self.ty(x)).collect();
                     if !args.is_empty() {
@@ -747,13 +791,35 @@ impl Records<'_, '_> {
         }
     }
 
-    /// The entries of one file.
-    fn lines(&self, file: FileId) -> Lines {
+    /// The entries of some files, with the call that each argument is the only
+    /// one of.
+    fn lines(&self, files: impl IntoIterator<Item = FileId>) -> (Lines, OnlyIn) {
+        let (mut out, mut calls) = (Lines::new(), OnlyIn::new());
+        for file in files {
+            out.append(&mut self.lines_of(file));
+            for (at, &call) in self.syntax.calls.iter().filter(|x| x.0 .0 == file) {
+                if let (Some(arg), Some(call)) = (self.key(file, at.1), self.key(file, call)) {
+                    calls.insert(arg.to_string(), call.to_string());
+                }
+            }
+        }
+        (out, calls)
+    }
+
+    fn lines_of(&self, file: FileId) -> Lines {
         let of = &self.writer.program.elaboration;
         let mut out = Lines::new();
         self.plain(&mut out, file);
         self.sites(&mut out, file);
         self.table(&mut out, "Calls", file, &of.calls, |x| Some(self.call(x)));
+        for (at, name) in self.syntax.taps.iter().filter(|x| x.0 .0 == file) {
+            if let (Some(key), Some(x)) = (self.key(file, at.1), of.references.get(&(file, *name)))
+            {
+                let mut x = x.clone();
+                x.slots = vec![Fill::Piped];
+                out.insert(("Calls", key.to_string()), self.call(&x));
+            }
+        }
         self.table(&mut out, "CallDefaults", file, &of.calls, |x| {
             self.defaults(x)
         });
@@ -790,10 +856,26 @@ impl Records<'_, '_> {
 /// Whether two say that a value goes into the same interfaces. Go names no
 /// impl for some that have one, `?`.
 fn is_held(want: &str, have: &str) -> bool {
-    let split = |x: &str| -> Vec<String> { x.split([' ', ';', ',']).map(str::to_string).collect() };
+    let split = |x: &str| -> Vec<String> {
+        // The key of an impl that is not written has spaces in it.
+        let mut parts = x.split("~impl").map(str::to_string);
+        let first = parts.next().unwrap_or_default();
+        let rest = parts.map(|x| {
+            let (impl_, rest) = x.split_once(":ImplBlock").unwrap_or((&x, ""));
+            format!("{}{rest}", impl_.replace(' ', "_"))
+        });
+        let whole: String = std::iter::once(first).chain(rest).collect();
+        whole.split([' ', ';', ',']).map(str::to_string).collect()
+    };
     let (want, have) = (split(want), split(have));
     let mut pairs = want.iter().zip(&have);
-    want.len() == have.len() && pairs.all(|(want, have)| want == "?" || is_instance(want, have))
+    want.len() == have.len() && pairs.all(|(want, have)| want == "?" || agrees(want, have))
+}
+
+/// Whether the types in two lines agree. In an interface's default Go has the
+/// interface where the crate has `self`, the type that implements it.
+fn agrees(want: &str, have: &str) -> bool {
+    is_instance(want, have) || have.contains("'self") && is_instance(have, want)
 }
 
 /// Whether `ty` is `declared` with a type for each type parameter in it.
@@ -827,12 +909,42 @@ fn is_instance(declared: &str, ty: &str) -> bool {
 
 /// How the two sides of some programs compare.
 #[derive(Default)]
-struct Compared {
+pub struct Compared {
     /// For each table, how many entries agree, how many Go has, and how many
     /// the crate alone has.
     agree: BTreeMap<&'static str, (usize, usize, usize)>,
     differ: BTreeMap<String, usize>,
+    kinds: BTreeMap<String, usize>,
     shown: Vec<String>,
+}
+
+/// Go says at the literal in `Few([1, 2])` that it is held to Few's rules, and
+/// the crate says it of the call, whose value is a Few. Such an entry goes to
+/// the call, and the literal's place is what the crate has.
+fn on_the_call(want: &mut Lines, have: &Lines, calls: &OnlyIn) {
+    let mut moved = Vec::new();
+    for (arg, call) in calls {
+        let at = |key: &str| ("SubtypeLiterals", key.to_string());
+        let theirs = want.get(&at(arg));
+        if theirs.is_some() && theirs == have.get(&at(call)) && theirs != have.get(&at(arg)) {
+            moved.push((arg, call));
+        }
+    }
+    let taken = moved.iter().map(|(arg, call)| {
+        let line = want.remove(&("SubtypeLiterals", arg.to_string()));
+        (*call, line.unwrap_or_default())
+    });
+    let taken: Vec<_> = taken.collect();
+    for (arg, _) in moved {
+        let place = ("ExpectedTypes", arg.to_string());
+        match have.get(&place) {
+            Some(line) => want.insert(place, line.clone()),
+            None => want.remove(&place),
+        };
+    }
+    for (call, line) in taken {
+        want.insert(("SubtypeLiterals", call.clone()), line);
+    }
 }
 
 /// What Go says at a site, as far as it says it there. The type arguments
@@ -847,7 +959,7 @@ fn same_site(want: &str, have: &str) -> bool {
     let mut want = want.split("; ").filter(|x| !(calls && is_reach(x)));
     want.all(|x| {
         let left = x.starts_with("CallInterface ") && have.iter().any(|x| is_reach(x));
-        left || have.iter().any(|y| is_instance(x, y))
+        left || have.iter().any(|y| agrees(x, y))
     })
 }
 
@@ -866,44 +978,65 @@ fn says_more(line: &str) -> bool {
 }
 
 impl Compared {
-    fn add(&mut self, want: &Lines, have: &Lines) {
-        for (key, want) in want {
+    fn add(&mut self, want: &mut Lines, (have, calls): &(Lines, OnlyIn)) {
+        on_the_call(want, have, calls);
+        for (key, want) in &*want {
             let counts = self.agree.entry(key.0).or_default();
             counts.1 += 1;
             let have = have.get(key);
             let agrees = match key.0 {
                 "Sites" => have.is_some_and(|x| same_site(want, x)),
-                "ExpectedTypes" | "Calls" => have.is_some_and(|x| is_instance(want, x)),
+                "ExpectedTypes" | "Calls" => have.is_some_and(|x| agrees(want, x)),
                 "Coercions" | "Conversions" => have.is_some_and(|x| is_held(want, x)),
-                _ => have == Some(want),
+                _ => have.is_some_and(|x| x == want || x.contains("'self") && agrees(want, x)),
             };
             if agrees {
                 counts.0 += 1;
                 continue;
             }
-            self.differs(
-                key,
-                format!("  Go   {want}\n  Rust {}", have.map_or("", |x| x)),
-            );
+            let how = have.map_or("missing", |_| "differs");
+            let have = have.map_or("", |x| x);
+            self.differs(key, how, format!("  Go   {want}\n  Rust {have}"));
         }
         for (key, have) in have.iter().filter(|x| !want.contains_key(x.0)) {
             if key.0 == "Sites" && !says_more(have) {
                 continue;
             }
             self.agree.entry(key.0).or_default().2 += 1;
-            self.differs(key, format!("  Rust alone {have}"));
+            self.differs(key, "alone", format!("  Rust alone {have}"));
         }
     }
 
-    fn differs(&mut self, (table, at): &(&'static str, String), how: String) {
-        *self
-            .differ
-            .entry(format!("{table} {}", listed(at)))
-            .or_default() += 1;
-        self.shown.push(format!("{table} {at}\n{how}"));
+    fn differs(&mut self, (table, at): &(&'static str, String), how: &str, sides: String) {
+        let line = format!("{table} {}", listed(at));
+        *self.differ.entry(line).or_default() += 1;
+        let kind = format!("{table} {how} {}", form_of(at));
+        *self.kinds.entry(kind).or_default() += 1;
+        self.shown.push(format!("{table} {at}\n{sides}"));
     }
 
-    fn report(&self) {
+    /// Each kind of difference after how many there are.
+    pub fn kinds(&self) -> impl Iterator<Item = String> + '_ {
+        self.kinds.iter().map(|(x, n)| format!("{x} {n}"))
+    }
+
+    /// Adds what another program, `name`, came to.
+    pub fn join(&mut self, other: Compared, name: &str) {
+        for (table, (agree, total, more)) in other.agree {
+            let counts = self.agree.entry(table).or_default();
+            *counts = (counts.0 + agree, counts.1 + total, counts.2 + more);
+        }
+        for (kind, n) in other.kinds {
+            *self.kinds.entry(kind).or_default() += n;
+        }
+        let shown = other.shown.into_iter();
+        match name {
+            "" => self.shown.extend(shown),
+            _ => self.shown.extend(shown.map(|x| format!("{name} {x}"))),
+        }
+    }
+
+    pub fn report(&self) {
         for (table, (agree, total, more)) in &self.agree {
             println!("{table}: {agree} of {total} agree, {more} of the crate's own");
         }
@@ -911,6 +1044,47 @@ impl Compared {
             fs::write(path, self.shown.join("\n")).expect("the differences are written");
         }
     }
+}
+
+/// The form of the node an entry is about: `Call`, the part of a tree that Go
+/// writes itself, or `name` for the place of one.
+fn form_of(at: &str) -> &str {
+    let made = [
+        ("~", "impls the checker writes"),
+        (".expansion", "of Html"),
+        (".SubtypeRuleChecks", "tries of a rule"),
+        (":FuncDef/", "of a phrase"),
+        (":OnceBinding/", "of a noun or an embed"),
+    ];
+    let node = at.split_once(".nomi:").map_or(at, |x| x.1);
+    if let Some(made) = made.iter().find(|x| node.contains(x.0)) {
+        return made.1;
+    }
+    let form = node.rsplit(':').next().unwrap_or_default();
+    match form.starts_with(|x: char| x.is_ascii_digit()) {
+        true => "name",
+        false => form,
+    }
+}
+
+/// How the records of a program's own `files` compare with Go's.
+pub fn compared(
+    sources: &Sources,
+    program: &Program,
+    (files, std_keys): (&BTreeMap<FileId, String>, &Keys),
+    rows: &Path,
+) -> Compared {
+    let mut writer = Writer::new(sources, program);
+    writer.names = files.clone();
+    let own = files.keys().map(|&x| (x, keys(&writer, x))).collect();
+    let records = Records {
+        keys: [std_keys, &own],
+        syntax: &syntax(&writer),
+        writer: &writer,
+    };
+    let mut out = Compared::default();
+    out.add(&mut expected(rows), &records.lines(files.keys().copied()));
+    out
 }
 
 /// Every record of std is Go's but the ones `elaboration.txt` lists.
@@ -925,17 +1099,17 @@ fn std_elaboration_agrees_with_go() {
     };
     let (sources, program) = super::check();
     let writer = Writer::new(&sources, &program);
-    let all: Keys = sources.ids().map(|x| (x, keys(&writer, x))).collect();
+    let all = all_keys(&writer);
     let records = Records {
         writer: &writer,
-        keys: &all,
+        keys: [&all; 2],
         syntax: &syntax(&writer),
     };
     let mut found = Compared::default();
     for file in sources.ids() {
         let dir = sources[file].module.replace('/', "__");
-        let want = expected(&cases.join("std").join(dir).join("elaboration.jsonl"));
-        found.add(&want, &records.lines(file));
+        let mut want = expected(&cases.join("std").join(dir).join("elaboration.jsonl"));
+        found.add(&mut want, &records.lines([file]));
     }
     found.report();
     let now: Vec<String> = found
