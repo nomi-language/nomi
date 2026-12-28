@@ -566,6 +566,7 @@ dependencies = [
  "adler2",
  "blake2",
  "crc32fast",
+ "getrandom",
  "hmac",
  "md-5",
  "nomi-crypto",
