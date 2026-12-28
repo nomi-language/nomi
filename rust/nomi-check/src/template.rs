@@ -44,7 +44,7 @@ const URLS: &str = "\
     xmlns";
 
 /// The part of a page a slot is in.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Context {
     /// An element's content.
     Text,
@@ -57,8 +57,9 @@ pub(crate) enum Context {
     UrlQuery,
     UrlFragment,
     Css,
-    /// A whole value without quotes, which may leave its attribute out.
-    OptionalAttribute,
+    /// A whole value without quotes, which may leave out its attribute, of
+    /// this name.
+    OptionalAttribute(Box<str>),
 }
 
 /// A place in a template's text.
@@ -598,7 +599,7 @@ impl Reader<'_> {
                 }
                 None => {
                     self.state = State::AfterOptional;
-                    Context::OptionalAttribute
+                    Context::OptionalAttribute(self.attribute.as_str().into())
                 }
             },
             State::Quoted(_) => {

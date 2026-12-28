@@ -872,7 +872,7 @@ impl Records<'_, '_> {
             let place = key.rsplit_once(':').and_then(|x| x.0.rsplit_once('-'));
             let place = place.and_then(|x| x.0.rsplit_once(':'));
             let start = place.and_then(|x| Some((x.0, x.1.parse::<usize>().ok()?.checked_sub(1)?)));
-            if let (Some((name, start)), Some(line)) = (start, self.callee(x)) {
+            if let (Some((name, start)), Some(line)) = (start, self.callee(&x.by)) {
                 slots.push((format!("{name}:{start}"), line));
             }
         }
