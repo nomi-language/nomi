@@ -361,6 +361,8 @@ fn roots(world: &World) -> Vec<Item> {
         out.extend(defaults.map(|slot| Item::Default(of.clone(), slot)));
         out.push(Item::Function(of));
     }
+    let left = world.left_to_std().unwrap_or_default().into_iter();
+    out.extend(left.map(|(id, func)| Item::Inherited(id, func)));
     for of in world.passed_down().unwrap_or_default() {
         let defaults = world.defaults(of.func).into_iter();
         out.extend(defaults.map(|slot| Item::Default(of.clone(), slot)));

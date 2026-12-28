@@ -792,6 +792,34 @@ impl<'a> World<'a> {
         Ok(out)
     }
 
+    /// The functions of std's interfaces that an impl has none of
+    /// written, where no type parameter is open.
+    pub fn left_to_std(&self) -> Result<Vec<(ImplId, FnId)>> {
+        let mut out = Vec::new();
+        let nodes = self.state.borrow().impl_nodes.clone();
+        for (id, at) in nodes {
+            let block = at.node.text("at");
+            let row = at.source.impls.iter().find(|i| i.text("Block") == block);
+            let Some(row) = row.filter(|r| r.text("Origin").starts_with("std")) else {
+                continue;
+            };
+            if !self.read_impl(id)?.type_params.is_empty() {
+                continue;
+            }
+            let own = |name: &str| at.node.list("Items").iter().any(|i| i.text("Name") == name);
+            for name in self.method_names(row.text("Origin"), row.text("Interface")) {
+                let func = self.interface_function(at, name)?;
+                let has = !self.fn_node(func)?.node.get("Body").is_null();
+                self.read_function(func)?;
+                let generic = !self.tables.func(func).type_params.is_empty();
+                if !own(name) && !generic && (has || name == "hash") {
+                    out.push((id, func));
+                }
+            }
+        }
+        Ok(out)
+    }
+
     /// Adds what the impl `id` has of its interface's own functions for `ty`.
     fn inherits(
         &self,

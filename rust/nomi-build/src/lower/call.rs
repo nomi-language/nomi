@@ -433,7 +433,16 @@ impl Builder<'_> {
     /// The dispatch row of a function an impl has for its interface's: a
     /// call of the interface's on a value of the impl's type reaches it.
     pub fn dispatch_row(&mut self, item: &Item) -> Result<Option<Impl>> {
+        let inherited;
         let (of, slot) = match item {
+            Item::Inherited(id, func) => {
+                inherited = Instance {
+                    func: *func,
+                    args: vec![("self".into(), self.tables.implementation(*id).receiver)],
+                    via: Some(*id),
+                };
+                (&inherited, None)
+            }
             Item::Function(of) => (of, None),
             Item::Default(of, slot) => (of, Some(*slot)),
             _ => return Ok(None),

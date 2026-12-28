@@ -6,9 +6,10 @@ use std::rc::Rc;
 use nomi_image::*;
 
 use super::exits::{self, Node};
+use super::call::Out;
 use super::{Builder, Def, Instance, Place, Scope, Val};
 use crate::body::{self, Arg, Expr, Part};
-use crate::input::{FnId, gap, Code, FileId, FnDecl, Home, OnceId, Point, Result, Str, Ty, Type, TypeId};
+use crate::input::{FnId, gap, Code, FileId, FnDecl, Home, ImplId, OnceId, Point, Result, Str, Ty, Type, TypeId};
 use crate::names::{self, keys};
 use crate::valtype::spelled;
 
@@ -29,6 +30,9 @@ pub enum Item {
     Check(FileId, Str),
     /// The text of an error, by the name of what fails with it.
     Failure(Str, Ty),
+    /// What std's own interface gives an impl that has no function of it
+    /// written, for the impl's row to name.
+    Inherited(ImplId, FnId),
     /// The text of the error the program's `main` or `boot` answers.
     Ended(FnId),
     Test(u32),
@@ -100,6 +104,18 @@ impl Builder<'_> {
             }
             Item::Test(n) => (format!("test/{}", n + 1), String::new(), None),
             Item::Site(n) => (format!("site/{}", n + 1), String::new(), None),
+            Item::Inherited(id, func) => {
+                let receiver = self.tables.implementation(*id).receiver;
+                let holder = match &*self.tables.kind(receiver) {
+                    Type::Named(decl, _) => {
+                        let decl = self.tables.decl(*decl);
+                        format!("{}.{}", crate::valtype::short(&decl.module), decl.path)
+                    }
+                    _ => spelled(self.tables, receiver, true),
+                };
+                let name = &self.tables.func(*func).name;
+                (format!("{holder}.{name}"), String::new(), None)
+            }
             Item::Startup(_) => ("boot startup".into(), String::new(), None),
             Item::Check(_, name) => (format!("check {name}"), String::new(), None),
             Item::Failure(of, _) => (of.to_string(), String::new(), None),
@@ -289,6 +305,7 @@ impl Builder<'_> {
                 };
                 self.failure(error, decl.pos, decl.answers)?
             }
+            Item::Inherited(id, func) => self.inherited(*id, *func)?,
             Item::Failure(_, ty) => {
                 let Some(&Site::Failure(file, at)) = self.sites.get(item) else {
                     return gap("a failure of no `must`");
@@ -358,6 +375,52 @@ impl Builder<'_> {
         if held {
             v = self.settled(at, v);
         }
+        self.copy_to(at, result, v.t);
+        self.give_back(at, Some(result), Ctl::None);
+        Ok(self.close())
+    }
+
+    /// A call of an interface's function that the language or the interface
+    /// itself answers for the impl's type.
+    fn inherited(&mut self, id: ImplId, func: FnId) -> Result<Func> {
+        let imp = self.tables.implementation(id);
+        let decl = self.tables.func(func);
+        self.args = vec![("self".into(), imp.receiver)];
+        self.file = imp.file;
+        self.body = None;
+        let at = Point {
+            line: 1,
+            col: 1,
+            made: false,
+        };
+        let returns = self.plain(decl.result);
+        self.open(at, "fn", returns);
+        let mut given = Vec::new();
+        for (i, p) in decl.params.iter().enumerate() {
+            let ty = self.plain(p.ty);
+            let name = format!("%{i}");
+            let end = Point {
+                col: at.col + name.len() as i32,
+                ..at
+            };
+            let t = self.param(&name, ty).1;
+            let span = self.span(at, end);
+            self.show(&name, t, ty, at, span);
+            given.push(t);
+        }
+        let result = self.slot(at, returns);
+        let v = match &*decl.name {
+            "hash" => self.host_call(at, "vm.hash_value", given, returns, false),
+            _ => {
+                let of = Instance {
+                    func,
+                    args: self.args.clone(),
+                    via: Some(id),
+                };
+                let out = Out::direct(self.callee(of), false);
+                self.emit_call(at, out, given, returns)
+            }
+        };
         self.copy_to(at, result, v.t);
         self.give_back(at, Some(result), Ctl::None);
         Ok(self.close())
