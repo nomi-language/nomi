@@ -36,20 +36,6 @@ struct Machine<'a> {
     steps_left: u64,
 }
 
-/// Why the innermost function stopped stepping.
-enum Flow<'a> {
-    /// The run has had its turn.
-    Quota,
-    /// A step came to this, which may end the call or wait.
-    Answer(Answer),
-    Call(&'a Calling),
-    Defer(&'a Deferring),
-    /// Runs what a `defer` registered.
-    Cleanup(Deferred),
-    /// The call is over.
-    End(End),
-}
-
 /// What the frame on top of the stack is given.
 enum Given {
     /// The answer of what it waits for.
@@ -117,7 +103,7 @@ impl<'a> Machine<'a> {
                 Ok(Came::Waits(wait)) => return Stopped::Parked(wait),
                 Ok(Came::On) if self.steps_left == 0 => return Stopped::Quota(Due::GoOn),
                 Ok(Came::Rests) => return Stopped::Quota(Due::Woken(Ok(Value::Unit))),
-                Ok(Came::On) => progress = self.step(),
+                Ok(Came::On) => progress = self.run(),
                 Err(halt) => match self.fail(halt) {
                     Ok(next) => progress = next,
                     Err(halt) => return Stopped::Ended(Err(halt)),
@@ -358,39 +344,21 @@ impl<'a> Machine<'a> {
         }
     }
 
-    /// Runs the innermost function until it needs another frame, or what is
-    /// next of a call that is leaving.
-    fn step(&mut self) -> Progress {
-        if self.stack.nomi().is_some_and(|at| at.leaving) {
-            self.steps_left -= 1;
-            return self.leave();
+    /// Makes a call from the innermost function.
+    fn call(&mut self, calling: &Calling) -> Progress {
+        let (callee, base) = self.read(calling)?;
+        let test = self.stack.nomi().is_some_and(|at| at.test);
+        if calling.tail && !test && callee.runs.is_function() {
+            return self.end(End::Tail(callee, base));
         }
-        match self.run()? {
-            Flow::Quota => Ok(Came::On),
-            Flow::Answer(answer) => {
-                let came = self.accept(answer)?;
-                self.came(came)
-            }
-            Flow::Call(calling) => {
-                let (callee, base) = self.read(calling)?;
-                let test = self.stack.nomi().is_some_and(|at| at.test);
-                if calling.tail && !test && callee.runs.is_function() {
-                    return self.end(End::Tail(callee, base));
-                }
-                let entered = self.enter(callee, base)?;
-                self.settle(entered)
-            }
-            Flow::Defer(defer) => {
-                self.defer(defer)?;
-                self.advance(Value::Unit)?;
-                Ok(Came::On)
-            }
-            Flow::Cleanup(deferred) => {
-                let came = self.clean(deferred)?;
-                self.came(came)
-            }
-            Flow::End(end) => self.end(end),
-        }
+        let entered = self.enter(callee, base)?;
+        self.settle(entered)
+    }
+
+    /// Goes on with what native work of the innermost function's came to.
+    fn answered(&mut self, answer: Answer) -> Progress {
+        let came = self.accept(answer)?;
+        self.came(came)
     }
 
     /// Reads a call's operands onto the cells and settles what it reaches.
@@ -730,178 +698,212 @@ impl<'a> Machine<'a> {
         }
     }
 
-    /// Steps the innermost function until it needs another frame.
+    /// Steps the innermost function, and whichever is innermost after it,
+    /// until the run waits, is over or has had its turn.
     ///
-    /// Everything it reads between two steps is resolved here once: the
-    /// function's code, its frame and its cells.
-    fn run(&mut self) -> Result<Flow<'a>, Halt> {
-        let Machine {
-            cx,
-            stack,
-            steps_left,
-        } = self;
-        let program = cx.program;
-        let (at, cells) = stack.running().ok_or_else(nothing)?;
-        let func = at.func;
-        let code = program.code(func)?;
-        let constants = &code.constants;
-        let mut temps = Temps { cells, constants };
-        let block_of = |block: u32| {
-            let steps = code.blocks.get(block as usize);
-            steps.ok_or_else(|| Halt::malformed(format!("no block b{block}")))
-        };
-        let mut block = block_of(at.block)?;
-        /// An operation's answer, when it has it at once.
-        macro_rules! now {
-            ($answer:expr) => {
-                match $answer? {
-                    Answer::Value(value) => value,
-                    waits => return Ok(Flow::Answer(waits)),
-                }
-            };
-        }
-        loop {
-            if *steps_left == 0 {
-                return Ok(Flow::Quota);
-            }
-            *steps_left -= 1;
-            let Some(step) = block.steps.get(at.index as usize) else {
-                let target = match &block.exit {
-                    Exit::Jump(target) => *target,
-                    Exit::Branch(cond, yes, no) => match temps.bool(*cond)? {
-                        true => *yes,
-                        false => *no,
-                    },
-                    Exit::Return(value, ctl) => {
-                        let value = match value {
-                            Some(value) => temps.take(*value)?,
-                            None => Value::Unit,
-                        };
-                        return Ok(Flow::End(End::Return(control::answer(*ctl, value)?)));
+    /// Everything a function's steps read is resolved once, when it becomes
+    /// the innermost: its code, its frame and its cells.
+    fn run(&mut self) -> Progress {
+        'innermost: loop {
+            /// Goes on in the function that this leaves innermost.
+            macro_rules! goes_on {
+                ($progress:expr) => {
+                    match $progress? {
+                        Came::On => continue 'innermost,
+                        came => return Ok(came),
                     }
-                    Exit::Missing => return Err(Halt::malformed("a block with no end")),
                 };
-                if target.0 <= at.block && cx.own.token.is_canceled() && !at.shielded() {
-                    return Err(Halt::Canceled);
+            }
+            let Machine {
+                cx,
+                stack,
+                steps_left,
+            } = self;
+            let program = cx.program;
+            let (at, cells) = stack.running().ok_or_else(nothing)?;
+            if at.leaving {
+                if *steps_left == 0 {
+                    return Ok(Came::On);
                 }
-                block = block_of(target.0)?;
-                at.block = target.0;
-                at.index = 0;
-                continue;
+                *steps_left -= 1;
+                goes_on!(self.leave());
+            }
+            let func = at.func;
+            let code = program.code(func)?;
+            let constants = &code.constants;
+            let mut temps = Temps { cells, constants };
+            let block_of = |block: u32| {
+                let steps = code.blocks.get(block as usize);
+                steps.ok_or_else(|| Halt::malformed(format!("no block b{block}")))
             };
-            // A step with no answer to give gives Unit, which goes nowhere.
-            let value = match &step.link {
-                Link::Value(value) => value.clone(),
-                Link::Move(src) => temps.take(*src)?,
-                Link::Arith(a) => arith::run(a, &temps)?,
-                Link::Compare(c) => now!(compare::run(cx, c, &temps)),
-                Link::Not(src) => Value::Bool(!temps.bool(*src)?),
-                Link::Proj(proj) => parts::project(program, proj, &mut temps)?,
-                Link::Match(m) => Value::Bool(parts::matches(program, &m.0, m.1, &temps)?),
-                Link::Make(plan) => now!(plan.run(cx, &mut temps)),
-                Link::Call(calling) => match &calling.target {
-                    Target::Native(native) => {
-                        let args = temps.all(&calling.call.args)?;
-                        now!(native(cx, calling.call.pos, args))
+            let mut block = block_of(at.block)?;
+            /// An operation's answer, when it has it at once.
+            macro_rules! now {
+                ($answer:expr) => {
+                    match $answer? {
+                        Answer::Value(value) => value,
+                        waits => goes_on!(self.answered(waits)),
                     }
-                    _ => return Ok(Flow::Call(calling)),
-                },
-                Link::Iter(n) => now!(iter::run(cx, n, &mut temps, func)),
-                Link::Function(f) => {
-                    let captures = temps.all(&f.captures)?;
-                    let scope = f.keeps.then(|| at.caller());
-                    function::value(program, f.body, f.self_capture, captures, scope.as_ref())?
+                };
+            }
+            loop {
+                if *steps_left == 0 {
+                    return Ok(Came::On);
                 }
-                Link::Keeping(body) => {
-                    let scope = at.caller();
-                    function::value(program, *body, false, Vec::new(), Some(&scope))?
-                }
-                Link::Concat(parts) => {
-                    let mut out = String::new();
-                    for &part in parts {
-                        match temps.get(part)? {
-                            Value::String(text) => out.push_str(text),
-                            other => return Err(wrong_kind(other, "String")),
+                *steps_left -= 1;
+                let Some(step) = block.steps.get(at.index as usize) else {
+                    let target = match &block.exit {
+                        Exit::Jump(target) => *target,
+                        Exit::Branch(cond, yes, no) => match temps.bool(*cond)? {
+                            true => *yes,
+                            false => *no,
+                        },
+                        Exit::Return(value, ctl) => {
+                            let value = match value {
+                                Some(value) => temps.take(*value)?,
+                                None => Value::Unit,
+                            };
+                            goes_on!(self.end(End::Return(control::answer(*ctl, value)?)));
                         }
-                    }
-                    Value::string(out)
-                }
-                Link::CtlRead(src, part) => control::read(temps.get(*src)?, *part)?,
-                Link::Render(src, parts) => {
-                    now!(render::run(cx, parts, temps.get(*src)?, func))
-                }
-                &Link::Binding(binding, at) => now!(cx.start(Read {
-                    binding,
-                    at,
-                    forces: None,
-                })),
-                Link::AppField(name) => at.scope.field(name)?,
-                Link::Replace(name, src) => {
-                    at.scope.replace(name, temps.take(*src)?)?;
-                    Value::Unit
-                }
-                Link::Save => at.scope.save(),
-                Link::Restore(src) => {
-                    at.scope.restore(temps.get(*src)?)?;
-                    Value::Unit
-                }
-                Link::Embedded(file) => {
-                    let handle = cx.world.embed((**file).clone());
-                    Value::Int((handle as i64).into())
-                }
-                Link::Try(t) => {
-                    let value = temps.get(t.src)?;
-                    match failed(value) {
-                        Some(true) if at.test => {
-                            let verdict = Verdict::of_try(program, t, value)?;
-                            return Ok(Flow::End(End::Verdict(verdict)));
-                        }
-                        Some(true) => return Ok(Flow::End(End::Return(value.clone()))),
-                        Some(false) => Value::Unit,
-                        None => return Err(Halt::malformed(format!("try of {value:?}"))),
-                    }
-                }
-                Link::Defer(defer) => return Ok(Flow::Defer(defer)),
-                Link::RunDefer(id) => {
-                    let last = at.rest().deferred.pop();
-                    match last.filter(|d| d.id == *id) {
-                        Some(d) if d.on_error => Value::Unit,
-                        Some(d) => return Ok(Flow::Cleanup(d)),
-                        None => {
-                            let what = "the end of a defer that is not the last";
-                            return Err(Halt::malformed(what));
-                        }
-                    }
-                }
-                Link::Record(value) => {
-                    let value = temps.get(*value)?;
-                    return render::row(cx, value, func).map(Flow::Answer);
-                }
-                Link::Assert(assert) => {
-                    let written: Option<&Assert> = match program.instr(func, at.block, step.at) {
-                        Some(Instr::Assert(written)) => Some(written),
-                        _ => None,
+                        Exit::Missing => return Err(Halt::malformed("a block with no end")),
                     };
-                    let written = written.ok_or_else(nothing)?;
-                    let trace = std::mem::take(&mut at.rest().trace);
-                    let judging = assertion::Judging::new(written, assert, &temps, func, trace)?;
-                    return cx.start(judging).map(Flow::Answer);
-                }
-                Link::Subtests(n) => {
-                    return subtests::run(cx, n, &mut temps, func).map(Flow::Answer);
-                }
-                Link::NoMatch => {
-                    return Err(Halt::Fault(Fault::new("no matching case branch")));
-                }
-                Link::Todo(todo) => return Err(Halt::Fault(reached(program, todo))),
-                Link::Unreachable(reason) => {
-                    let text = format!("unreachable: {}", &**reason);
-                    return Err(Halt::Fault(Fault::new(text)));
-                }
-                Link::Stop(halt) => return Err((**halt).clone()),
-            };
-            temps.write(step.dst, value)?;
-            at.index += 1;
+                    if target.0 <= at.block && cx.own.token.is_canceled() && !at.shielded() {
+                        return Err(Halt::Canceled);
+                    }
+                    block = block_of(target.0)?;
+                    at.block = target.0;
+                    at.index = 0;
+                    continue;
+                };
+                // A step with no answer to give gives Unit, which goes nowhere.
+                let value = match &step.link {
+                    Link::Value(value) => value.clone(),
+                    Link::Move(src) => temps.take(*src)?,
+                    Link::Arith(a) => arith::run(a, &temps)?,
+                    Link::Compare(c) => now!(compare::run(cx, c, &temps)),
+                    Link::Not(src) => Value::Bool(!temps.bool(*src)?),
+                    Link::Proj(proj) => parts::project(program, proj, &mut temps)?,
+                    Link::Match(m) => Value::Bool(parts::matches(program, &m.0, m.1, &temps)?),
+                    Link::Make(plan) => now!(plan.run(cx, &mut temps)),
+                    Link::Call(calling) => match &calling.target {
+                        Target::Native(native) => {
+                            let args = temps.all(&calling.call.args)?;
+                            now!(native(cx, calling.call.pos, args))
+                        }
+                        _ => goes_on!(self.call(calling)),
+                    },
+                    Link::Iter(n) => now!(iter::run(cx, n, &mut temps, func)),
+                    Link::Function(f) => {
+                        let captures = temps.all(&f.captures)?;
+                        let scope = f.keeps.then(|| at.caller());
+                        function::value(program, f.body, f.self_capture, captures, scope.as_ref())?
+                    }
+                    Link::Keeping(body) => {
+                        let scope = at.caller();
+                        function::value(program, *body, false, Vec::new(), Some(&scope))?
+                    }
+                    Link::Concat(parts) => {
+                        let mut out = String::new();
+                        for &part in parts {
+                            match temps.get(part)? {
+                                Value::String(text) => out.push_str(text),
+                                other => return Err(wrong_kind(other, "String")),
+                            }
+                        }
+                        Value::string(out)
+                    }
+                    Link::CtlRead(src, part) => control::read(temps.get(*src)?, *part)?,
+                    Link::Render(src, parts) => {
+                        now!(render::run(cx, parts, temps.get(*src)?, func))
+                    }
+                    &Link::Binding(binding, at) => now!(cx.start(Read {
+                        binding,
+                        at,
+                        forces: None,
+                    })),
+                    Link::AppField(name) => at.scope.field(name)?,
+                    Link::Replace(name, src) => {
+                        at.scope.replace(name, temps.take(*src)?)?;
+                        Value::Unit
+                    }
+                    Link::Save => at.scope.save(),
+                    Link::Restore(src) => {
+                        at.scope.restore(temps.get(*src)?)?;
+                        Value::Unit
+                    }
+                    Link::Embedded(file) => {
+                        let handle = cx.world.embed((**file).clone());
+                        Value::Int((handle as i64).into())
+                    }
+                    Link::Try(t) => {
+                        let value = temps.get(t.src)?;
+                        match failed(value) {
+                            Some(true) if at.test => {
+                                let verdict = Verdict::of_try(program, t, value)?;
+                                goes_on!(self.end(End::Verdict(verdict)));
+                            }
+                            Some(true) => {
+                                let value = value.clone();
+                                goes_on!(self.end(End::Return(value)))
+                            }
+                            Some(false) => Value::Unit,
+                            None => return Err(Halt::malformed(format!("try of {value:?}"))),
+                        }
+                    }
+                    Link::Defer(defer) => {
+                        self.defer(defer)?;
+                        self.advance(Value::Unit)?;
+                        continue 'innermost;
+                    }
+                    Link::RunDefer(id) => {
+                        let last = at.rest().deferred.pop();
+                        match last.filter(|d| d.id == *id) {
+                            Some(d) if d.on_error => Value::Unit,
+                            Some(d) => {
+                                let came = self.clean(d)?;
+                                goes_on!(self.came(came))
+                            }
+                            None => {
+                                let what = "the end of a defer that is not the last";
+                                return Err(Halt::malformed(what));
+                            }
+                        }
+                    }
+                    Link::Record(value) => {
+                        let value = temps.get(*value)?;
+                        let row = render::row(cx, value, func)?;
+                        goes_on!(self.answered(row))
+                    }
+                    Link::Assert(assert) => {
+                        let written: Option<&Assert> = match program.instr(func, at.block, step.at)
+                        {
+                            Some(Instr::Assert(written)) => Some(written),
+                            _ => None,
+                        };
+                        let written = written.ok_or_else(nothing)?;
+                        let trace = std::mem::take(&mut at.rest().trace);
+                        let judging =
+                            assertion::Judging::new(written, assert, &temps, func, trace)?;
+                        let judged = cx.start(judging)?;
+                        goes_on!(self.answered(judged))
+                    }
+                    Link::Subtests(n) => {
+                        let ran = subtests::run(cx, n, &mut temps, func)?;
+                        goes_on!(self.answered(ran))
+                    }
+                    Link::NoMatch => {
+                        return Err(Halt::Fault(Fault::new("no matching case branch")));
+                    }
+                    Link::Todo(todo) => return Err(Halt::Fault(reached(program, todo))),
+                    Link::Unreachable(reason) => {
+                        let text = format!("unreachable: {}", &**reason);
+                        return Err(Halt::Fault(Fault::new(text)));
+                    }
+                    Link::Stop(halt) => return Err((**halt).clone()),
+                };
+                temps.write(step.dst, value)?;
+                at.index += 1;
+            }
         }
     }
 }
