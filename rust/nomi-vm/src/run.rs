@@ -1,8 +1,5 @@
 //! A program's start and its end (internal/vm/main.go, boot.go and exit.go).
 
-use std::io::Read;
-
-use nomi_host::Buffer;
 use nomi_image::FuncId;
 use nomi_report::write_assertion_failure;
 use nomi_rt::{
@@ -14,6 +11,7 @@ use crate::output::Output;
 use crate::parts::whole_payload;
 use crate::program::{Failure, Program};
 use crate::schedule::{Clock, MainLine, Stop};
+use crate::world::Host;
 
 /// One finished run.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -38,22 +36,15 @@ pub enum Outcome {
 
 /// Runs a program for at most `steps` instructions: its boot, its `main`, the
 /// end of its tasks, and then what the boot deferred.
-/// Its standard input is empty.
 pub fn run(program: &Program, steps: u64, clock: Clock) -> Ran {
-    run_with_input(program, steps, clock, Box::new(std::io::empty()))
+    run_on(program, steps, clock, Host::default())
 }
 
-/// Runs a program as [`run`] does, with this for its standard input. A read
-/// that waits for input holds up every task.
-pub fn run_with_input(
-    program: &Program,
-    steps: u64,
-    clock: Clock,
-    input: Box<dyn Read + Send>,
-) -> Ran {
+/// Runs a program as [`run`] does, with this around it.
+pub fn run_on(program: &Program, steps: u64, clock: Clock, host: Host) -> Ran {
     let mut line = MainLine::new(program, steps);
     line.world.set_clock(clock);
-    *line.world.input() = Buffer::standard_input(input);
+    line.world.surround(host);
     let outcome = match run_main(program, &mut line) {
         Ok(ending) => {
             line.world.output().stderr.push_str(&ending.report);
@@ -493,8 +484,11 @@ mod tests {
             }
             f.unit();
         });
-        let input = Box::new("first\r\nsecond\nthird".as_bytes());
-        let ran = run_with_input(&b.program(), 10_000, Clock::Virtual, input);
+        let host = Host {
+            input: Box::new("first\r\nsecond\nthird".as_bytes()),
+            ..Host::default()
+        };
+        let ran = run_on(&b.program(), 10_000, Clock::Virtual, host);
         assert_eq!(ran.outcome, Outcome::Exited(0));
         let want =
             "Ok(Some(first))\nOk(Some(own))\n\nOk(Some(second))\nOk(Some(third))\nOk(None)\n";

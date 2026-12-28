@@ -363,7 +363,9 @@ writes one case a line. It takes the functions from the binding table by the
 names in `hostPrefixes`, which is the list of modules the crate covers, and
 logs each one it leaves out with the reason: a type no case can hold, an
 effect, or what `hostLeftOut` says. The recorded programs of "The interpreter"
-hold those with an effect. An argument no text can hold, such as a Regex, is
+hold those with an effect. No recorded program starts one of the operating
+system's or asks for a directory of the user's, so the unit tests of
+`processes.rs` and `system.rs` hold those functions. An argument no text can hold, such as a Regex, is
 written as the call that makes it, and an answer that is one as what a
 function of its type says of it (`hosthandle_test.go`). The file's first line
 is the locale data the functions read. The cases of the functions over a
@@ -401,7 +403,19 @@ NOMI_HOST_TABLES=<checkout>/rust/nomi-host/src/tables.rs go test ./rt -run '^Tes
 NOMI_HOST_TEXT_TABLES=<checkout>/rust/nomi-host/src/text_tables.rs go test ./internal/stdlibadapters -run '^TestHostTextTables$' -count=1
 NOMI_HOST_EXPORT=<file> go test ./internal/stdlibadapters -run '^TestHostExport$' -count=1 -v
 NOMI_HOST_CASES=<that file> cargo test --manifest-path rust/Cargo.toml -p nomi-host -- --nocapture
+NOMI_FS_EXPORT=<file> go test ./internal/stdlibadapters -run '^TestFsExport$' -count=1 -v
+NOMI_FS_CASES=<that file> cargo test --manifest-path rust/Cargo.toml -p nomi-host -- --nocapture
 ```
+
+`TestFsExport` (`internal/stdlibadapters/fsexport_test.go`) writes scripts of
+about 170 file operations each, half of them on the disk and half on a
+sandbox of `std::fs::testing`, with what each operation answered. The Rust
+test runs them in order, each script in a directory or a sandbox of its own,
+and stops a script at its first difference. A script ends with all that its
+file system holds. Between them they call every function of `fs/host` and
+`io.File` but `disk_usage`, and see every kind of `io.Error`. The Go test's
+doc comment says how a script is written and what is left out of it because it
+differs from run to run.
 
 Write the cases on an arm64 machine. Go's `math` package rounds some results
 differently on amd64, and `math.rs` and `trig.rs` in `rust/nomi-num/src` give

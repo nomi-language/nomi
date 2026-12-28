@@ -5,19 +5,23 @@
 //! given its arguments, and its kind says what else: nothing, the program's
 //! locale data, or the [`Context`], which is what an engine lets a host
 //! function reach of the run that calls it. That is the clock, the standard
-//! streams and the locale data. None runs Nomi code. A read of a stream whose
-//! bytes the program makes answers [`Reply::Pull`] instead, and goes on when
-//! the engine has the next chunk.
+//! streams, the file system, what stands in for the programs it starts, its
+//! embedded files, its phrases and the locale data. None runs Nomi code. One
+//! that needs a chunk of a stream the program makes, a call of the program's
+//! or some time to pass answers [`Reply::Ask`], and goes on when the engine
+//! has what it asked for (`ask`).
 //!
 //! What each answers is what the Go function its name is bound to answers
 //! (internal/stdlibbindings/bindings.go). `tests/cases.rs` checks that
 //! against answers the Go functions wrote (`hostPrefixes` in
-//! internal/stdlibadapters/hostexport_test.go names the modules), and the
-//! recorded programs of `nomi-vm` hold those with an effect. A function
-//! `find` does not have is one the engine does not run yet.
+//! internal/stdlibadapters/hostexport_test.go names the modules), scripts of
+//! file operations hold `files`, and the recorded programs of `nomi-vm` hold
+//! the others with an effect. No record starts a program of the operating
+//! system, so unit tests hold that part of `processes`. A function `find` does
+//! not have is one the engine does not run yet.
 //!
-//! Many of them are in `nomi-num`, `nomi-text`, `nomi-zones`, `nomi-locale`
-//! and `nomi-regex`. The rest are here, in a file for each module or kind of
+//! Many of them are in `nomi-num`, `nomi-text`, `nomi-zones`, `nomi-locale`,
+//! `nomi-phrase` and `nomi-regex`. The rest are here, in a file for each module or kind of
 //! text: `http` has `cookie` and `sniff`, which says what kind of file octets
 //! are, beside it, `calendar` has its `pattern`s, and `gotime` reads a moment
 //! for `http` and `toml` as Go's `time.Parse` does. The digests of `digest`
@@ -25,14 +29,22 @@
 //! `width`, and `tables` and `text_tables` are generated. `value` reads
 //! arguments and makes answers.
 //!
-//! A `Regex`, a `Dynamic`, a `Hasher`, a `bytes.Builder`, a `Reader` and a
-//! `Writer` are handles over a type of this crate
+//! `incoming` is a text that `csv` and `xml` read as it comes. `streams` and
+//! `writers` are the readers and the writers, and `files` is the disk and the
+//! sandbox a test runs over. `processes` starts programs, or has a test's fake
+//! answer for them, and `system` is what the machine is. A function that can
+//! fail for a reason of the world answers an `IoError`.
+//!
+//! A `Regex`, a `Dynamic`, a `Hasher`, a `bytes.Builder`, a `Reader`, a
+//! `Writer`, a `File`, a `FileSystem`, a `Child`, a `Fake` and what reads the
+//! records or the tokens of a `Reader` are handles over a type of this crate
 //! ([`nomi_rt::Opaque`]). The first two are values: they compare and hash by
 //! their key.
 //!
 //! Hashes are keyed by [`nomi_rt::hash_key`], the one key of the process, so
 //! `String.hash` answers what a Map hashes that String to.
 
+mod ask;
 mod builder;
 mod bytes;
 mod calendar;
@@ -43,21 +55,29 @@ mod digest;
 mod duration;
 mod dynamic;
 mod encoding;
+mod files;
 mod gotime;
 mod hash;
 mod html;
 mod http;
+mod incoming;
+mod io_error;
 mod json;
 mod locale;
+mod mail;
 mod path;
 mod pattern;
+mod processes;
 mod random;
 mod regex;
 mod segment;
 mod sniff;
 mod streams;
+mod system;
 #[rustfmt::skip]
 mod tables;
+#[cfg(test)]
+mod testing;
 mod text;
 #[rustfmt::skip]
 mod text_tables;
@@ -65,6 +85,7 @@ mod toml;
 mod url;
 mod value;
 mod width;
+mod writers;
 mod xml;
 
 use nomi_num::{float, math, trig, Decimal, Fault, Int};
@@ -74,16 +95,21 @@ use nomi_text::{codepoint, grapheme, literal, normalize};
 use nomi_zones::civil::{Date, Naive, Offset, Time};
 use nomi_zones::DateTime;
 
+pub use ask::{Ask, Wants};
+pub use files::FileSystem;
 pub use nomi_locale::Data as Locales;
-pub use streams::{Buffer, Got, Pull, Reader, Standard};
+pub use nomi_phrase::Tables as PhraseTables;
+pub use processes::Fake as FakeProcesses;
+pub use streams::{Buffer, Got, Reader};
+pub use writers::Standard;
 
 use builder::Builder;
 use calendar::{zoned_move, zoned_part};
 use digest::Hasher;
 use dynamic::Dynamic;
 use regex::Pattern;
-use streams::Writer;
-use value::{Arg, Outcome};
+use value::{Arg, Locale, Outcome};
+use writers::Writer;
 
 /// A host function, by what it is given.
 #[derive(Clone, Copy)]
@@ -101,8 +127,16 @@ pub(crate) type Acting = fn(&mut dyn Context, &[Value]) -> Result<Reply, Halt>;
 /// What a host function comes to.
 pub enum Reply {
     Value(Value),
-    /// It goes on when the program has made the next chunk of a stream.
-    Pull(Pull),
+    /// It goes on when it has what it waits for.
+    Ask(Ask),
+}
+
+/// A file the program was compiled with.
+pub struct Embedded {
+    /// Its SHA-256 in hex.
+    pub sum: nomi_rt::Str,
+    /// What it holds, or why the engine does not have that.
+    pub held: Result<Bytes, &'static str>,
 }
 
 /// What a host function reaches of the program that calls it.
@@ -112,6 +146,24 @@ pub trait Context {
 
     /// The time, in nanoseconds since the start of 1970 in UTC.
     fn now(&self) -> i64;
+
+    /// The file system the running call reaches.
+    fn files(&self) -> Shared<FileSystem>;
+
+    /// What answers the running call's starts of programs in the place of the
+    /// operating system.
+    fn processes(&self) -> Option<Shared<FakeProcesses>>;
+
+    /// The embedded file a handle names.
+    fn embedded(&self, handle: usize) -> Option<Embedded>;
+
+    /// The program's own phrases and nouns.
+    fn phrases(&self) -> &PhraseTables;
+
+    /// Whether standard input (0), output (1) or error (2) is a terminal, or
+    /// `None` when the running call has something in its place, or the engine
+    /// is given no file for it.
+    fn terminal(&self, stream: i64) -> Option<bool>;
 
     fn write(&mut self, to: Standard, text: &str);
 
@@ -134,7 +186,8 @@ impl HostFn {
 
 /// The host function a call names, as std's image prints it.
 pub fn find(name: &str) -> Option<HostFn> {
-    let pure = pure(name).or_else(|| locale::pure(name));
+    let elsewhere = || locale::pure(name).or_else(|| system::pure(name));
+    let pure = pure(name).or_else(elsewhere);
     let localized = || locale::localized(name).map(HostFn::Localized);
     let acting = || acting(name).map(HostFn::Acting);
     pure.map(HostFn::Pure).or_else(localized).or_else(acting)
@@ -147,7 +200,47 @@ fn acting(name: &str) -> Option<Acting> {
             Ok(Reply::Value(now))
         });
     }
-    streams::acting(name).or_else(|| random::acting(name))
+    if name == "phrase/format.load_raw" {
+        return Some(|cx, a| {
+            let read = two(a, |text, Locale(tag)| {
+                let locales = cx.locales()?;
+                Ok::<_, Halt>(nomi_phrase::load_raw(locales, cx.phrases(), text, tag))
+            });
+            read.map(Reply::Value)
+        });
+    }
+    if let "embed/host.read" | "embed/host.sum" = name {
+        return Some(match name {
+            "embed/host.read" => |cx, a| embedded(cx, a, true),
+            _ => |cx, a| embedded(cx, a, false),
+        });
+    }
+    let groups = [
+        streams::acting,
+        files::acting,
+        random::acting,
+        processes::acting,
+        system::acting,
+        csv::acting,
+        xml::acting,
+    ];
+    groups.into_iter().find_map(|acting| acting(name))
+}
+
+/// What an embedded file holds, or its SHA-256 (rt/embedded.go).
+fn embedded(cx: &mut dyn Context, a: &[Value], contents: bool) -> Result<Reply, Halt> {
+    let (handle, path) = (argument::<&Int>(a, 0)?, argument::<&str>(a, 1)?);
+    let failed = |why: &str| {
+        let path = nomi_text::quote::quote(path.as_bytes());
+        fault(format!("embedded file {path}: {why}"))
+    };
+    let known = usize::try_from(handle.saturated()).ok();
+    let file = known.and_then(|handle| cx.embedded(handle));
+    let file = file.ok_or_else(|| failed(&format!("no such handle {handle}")))?;
+    Ok(Reply::Value(match contents {
+        true => Value::Bytes(file.held.map_err(failed)?),
+        false => Value::String(file.sum),
+    }))
 }
 
 type Pure = fn(&[Value]) -> Result<Value, Halt>;
@@ -491,8 +584,6 @@ fn pure(name: &str) -> Option<Pure> {
         "io.Reader.from_bytes" => |a| one(a, |octets: &[u8]| Reader::held("<bytes>", octets)),
         "io.Reader.from_text" => |a| one(a, |text: &str| Reader::held("<text>", text.as_bytes())),
         "io.Reader.from_fn" => |a| one(a, |next: &Value| Reader::pulled("<fn>", next.clone())),
-        "io.Writer.flush" => |a| one(a, |w: Shared<Writer>| w.flush()),
-        "io.Writer.close" => |a| one(a, |w: Shared<Writer>| w.close()),
         "io.Writer.discard" => |a| one(a, |w: Shared<Writer>| w.discard()),
 
         "random.between_state" => |a| three(a, random::between),
@@ -590,6 +681,9 @@ fn pure(name: &str) -> Option<Pure> {
 
         "csv/host.decode" => |a| six(a, csv::decode),
         "csv/host.encode" => |a| three(a, csv::encode),
+
+        "mail/host.quoted_printable" => |a| one(a, mail::quoted_printable),
+        "mail/host.date" => |a| one(a, mail::date),
 
         "xml/host.decode" => |a| two(a, xml::decode),
         "xml/host.escape_text" => |a| one(a, xml::escape_text),

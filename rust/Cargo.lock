@@ -157,6 +157,7 @@ dependencies = [
  "md-5",
  "nomi-locale",
  "nomi-num",
+ "nomi-phrase",
  "nomi-regex",
  "nomi-rt",
  "nomi-text",

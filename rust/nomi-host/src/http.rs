@@ -601,10 +601,11 @@ fn resolve(from: &Url, to: &str) -> String {
 
 /// A moment as HTTP writes it, in nanoseconds from the start of 1970.
 pub(crate) fn format_time(nanos: &Int) -> String {
-    write_date(&gotime::instant(nanos))
+    write_date(&gotime::instant(nanos), "GMT")
 }
 
-pub(crate) fn write_date(at: &Naive) -> String {
+/// A moment in the layout of RFC 1123, in the zone it says it is in.
+pub(crate) fn write_date(at: &Naive, zone: &str) -> String {
     let (date, time) = (&at.date, &at.time);
     let name = |names: &[&'static str], at: i64| {
         let at = usize::try_from(at).unwrap_or_default();
@@ -612,7 +613,7 @@ pub(crate) fn write_date(at: &Naive) -> String {
     };
     let sign = if date.year.is_negative() { "-" } else { "" };
     format!(
-        "{}, {:02} {} {sign}{:0>4} {:02}:{:02}:{:02} GMT",
+        "{}, {:02} {} {sign}{:0>4} {:02}:{:02}:{:02} {zone}",
         name(&gotime::DAYS, date.day_of_week()),
         date.day,
         name(&gotime::MONTHS, date.month - 1),

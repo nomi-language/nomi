@@ -1,74 +1,55 @@
-//! std::io's `Reader` and `Writer`: the standard streams, and streams over
-//! data the program holds or makes as it is read (rt/streams.go, rt/input.go,
-//! rt/pullreader.go).
+//! std::io's `Reader`: standard input, a file, and data the program holds or
+//! makes as it is read (rt/streams.go, rt/input.go, rt/pullreader.go).
 //!
 //! A read takes the reader's [`Buffer`] while it goes on and puts it back at
-//! its end. A read that needs bytes the program makes stops there and answers
-//! [`Reply::Pull`]. Whoever called it gets the next chunk and goes on with
-//! [`Pull::answer`], so no read runs Nomi code itself.
+//! its end. A read that needs bytes the program makes stops there
+//! (`ask.rs`), so no read runs Nomi code itself.
 //!
 //! Text here is UTF-8, so what a program writes to a standard stream has to
 //! be, and octets that are not are refused as unsupported.
 
-use std::io::Read;
+use std::io::{ErrorKind, Read};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use nomi_num::Int;
-use nomi_rt::{Bytes, Halt, Opaque, Shared, Value};
+use nomi_rt::{Bytes, Halt, Opaque, Shared, Str, Value};
 
-use crate::value::{Answer, Enum, Outcome, Tried};
+use crate::ask::{begin, later, Operation, Turn, Wants};
+use crate::io_error::{answered, reply, settle, text, Did, IoError, CLOSED};
+use crate::value::Answer;
+use crate::writers::{write, Then, Writer, Writing};
 use crate::{argument, fault, Acting, Context, Reply};
 
-/// How much is read ahead of a program that takes less, and how much one step
-/// of a copy moves.
-const CHUNK: usize = 64 << 10;
+/// How much is read ahead of a program that takes less, how much a writer
+/// holds back, and how much one step of a copy moves.
+pub(crate) const CHUNK: usize = 64 << 10;
 
 /// The most that one read answers (`readChunk` in rt/filehandle.go).
-const MOST: usize = 1 << 20;
+pub(crate) const MOST: usize = 1 << 20;
 
-const ERROR: Enum = Enum {
-    name: "io.Error",
-    variants: &[
-        ("NotFound", &["path"]),
-        ("AlreadyExists", &["path"]),
-        ("PermissionDenied", &["path"]),
-        ("NotADirectory", &["path"]),
-        ("IsADirectory", &["path"]),
-        ("DirectoryNotEmpty", &["path"]),
-        ("InvalidPath", &["path", "reason"]),
-        ("InvalidText", &["path", "offset"]),
-        ("Corrupt", &["path", "reason"]),
-        ("Truncated", &["path"]),
-        ("NoSpace", &["path"]),
-        ("ReadOnly", &["path"]),
-        ("TooManyOpen", &[]),
-        ("Closed", &[]),
-        ("BrokenPipe", &[]),
-        ("Reset", &["path"]),
-        ("TimedOut", &[]),
-        ("Unsupported", &["operation", "target"]),
-        ("Other", &["operation", "path", "code"]),
-    ],
-};
-
-fn closed() -> Value {
-    ERROR.make("Closed", Vec::new())
+/// What the operating system reads for a [`Buffer`]. A read that would wait may
+/// fail with `WouldBlock` instead, and is made again later.
+pub(crate) trait Input: Read + Send {
+    fn close(&mut self) -> Did<()> {
+        Ok(())
+    }
 }
 
-/// The octets as text, or `InvalidText` with where the first that is not
-/// UTF-8 stands.
-fn text(name: &str, octets: Vec<u8>) -> Result<String, Value> {
-    String::from_utf8(octets).map_err(|error| {
-        let offset = error.utf8_error().valid_up_to();
-        ERROR.make("InvalidText", vec![name.answer(), offset.answer()])
-    })
+struct Standing(Box<dyn Read + Send>);
+
+impl Read for Standing {
+    fn read(&mut self, into: &mut [u8]) -> std::io::Result<usize> {
+        self.0.read(into)
+    }
 }
+
+impl Input for Standing {}
 
 /// Where the bytes a [`Buffer`] does not hold come from.
 enum Source {
     /// It holds them all.
     Held,
-    Machine(Box<dyn Read + Send>),
+    Machine(Box<dyn Input>),
     /// A function that answers the next chunk, or an engine's own handle.
     Program(Value),
 }
@@ -76,7 +57,7 @@ enum Source {
 /// Bytes that were read ahead of what a program has taken, and where the rest
 /// come from.
 pub struct Buffer {
-    name: &'static str,
+    name: Str,
     source: Source,
     octets: Vec<u8>,
     /// Where those not taken yet start.
@@ -95,18 +76,26 @@ pub enum Got {
     End,
     /// The program's source is to give a chunk first.
     Ask,
+    /// The machine's has nothing yet.
+    Later,
+    /// The read failed with this `io.Error`.
+    Failed(Value),
 }
 
 enum Filled {
     More,
     End,
     Ask,
+    Later,
+    Failed(Value),
 }
 
+const STANDARD: &str = "<stdin>";
+
 impl Buffer {
-    fn new(name: &'static str, octets: &[u8], source: Source) -> Buffer {
+    fn new(name: impl Into<Str>, octets: &[u8], source: Source) -> Buffer {
         Buffer {
-            name,
+            name: name.into(),
             ended: matches!(source, Source::Held),
             source,
             octets: octets.to_vec(),
@@ -118,12 +107,12 @@ impl Buffer {
 
     /// A program's standard input.
     pub fn standard_input(input: Box<dyn Read + Send>) -> Buffer {
-        Buffer::new("<stdin>", &[], Source::Machine(input))
+        Buffer::new(STANDARD, &[], Source::Machine(Box::new(Standing(input))))
     }
 
     /// Standard input that is this text.
     pub fn standard_text(text: &str) -> Buffer {
-        Buffer::new("<stdin>", text.as_bytes(), Source::Held)
+        Buffer::new(STANDARD, text.as_bytes(), Source::Held)
     }
 
     fn take(&mut self, count: usize) -> Vec<u8> {
@@ -133,8 +122,8 @@ impl Buffer {
         taken
     }
 
-    /// Reads further ahead.
-    fn fill(&mut self) -> Result<Filled, Halt> {
+    /// Reads further ahead, `most` bytes of the machine's at once.
+    fn fill(&mut self, most: usize) -> Result<Filled, Halt> {
         let waiting = self.octets.len() - self.at - self.ahead;
         if waiting > 0 {
             self.ahead += waiting.min(CHUNK.saturating_sub(self.ahead));
@@ -147,18 +136,25 @@ impl Buffer {
             Source::Held => Ok(Filled::End),
             Source::Program(_) => Ok(Filled::Ask),
             Source::Machine(input) => {
-                let mut chunk = vec![0; CHUNK];
+                let mut chunk = vec![0; most];
                 let read = loop {
                     match input.read(&mut chunk) {
-                        Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+                        Err(e) if e.kind() == ErrorKind::Interrupted => {}
                         read => break read,
                     }
                 };
-                // The io.Error for it needs the names of the machine's codes.
-                let failed = |e| Halt::unsupported(format!("a failed read of {}: {e}", self.name));
-                let count = read.map_err(failed)?;
-                self.give((count > 0).then_some(&chunk[..count]));
-                self.fill()
+                match read {
+                    Ok(count) => {
+                        self.give((count > 0).then_some(&chunk[..count]));
+                        self.fill(most)
+                    }
+                    Err(error) if error.kind() == ErrorKind::WouldBlock => Ok(Filled::Later),
+                    Err(error) => {
+                        self.failed();
+                        let error = IoError::of("read", &self.name, &error);
+                        Ok(Filled::Failed(error.value()?))
+                    }
+                }
             }
         }
     }
@@ -175,15 +171,23 @@ impl Buffer {
         }
     }
 
+    /// Drops what a read had of a line when its source failed.
+    fn failed(&mut self) {
+        self.line.clear();
+        self.take(self.ahead);
+    }
+
     /// Up to `max` bytes: what is read ahead, or one read's worth.
     pub fn chunk(&mut self, max: usize) -> Result<Got, Halt> {
         while self.ahead == 0 {
-            match self.fill()? {
+            match self.fill(max.max(CHUNK))? {
                 // Nothing is read ahead of a read that takes as much.
                 Filled::More if max >= CHUNK => self.ahead = self.octets.len() - self.at,
                 Filled::More => {}
                 Filled::End => return Ok(Got::End),
                 Filled::Ask => return Ok(Got::Ask),
+                Filled::Later => return Ok(Got::Later),
+                Filled::Failed(error) => return Ok(Got::Failed(error)),
             }
         }
         let taken = Got::Octets(self.take(self.ahead.min(max)));
@@ -201,9 +205,11 @@ impl Buffer {
                 self.line.extend(part);
             }
             let ends = end.is_some()
-                || match self.fill()? {
+                || match self.fill(CHUNK)? {
                     Filled::More => false,
                     Filled::Ask => return Ok(Got::Ask),
+                    Filled::Later => return Ok(Got::Later),
+                    Filled::Failed(error) => return Ok(Got::Failed(error)),
                     Filled::End => {
                         let rest = self.take(self.ahead);
                         self.line.extend(rest);
@@ -242,7 +248,7 @@ impl Opaque for Reader {
     }
 }
 
-fn locked<T>(state: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(crate) fn locked<T>(state: &Mutex<T>) -> MutexGuard<'_, T> {
     // Nothing that holds the lock can leave the state half changed.
     state.lock().unwrap_or_else(PoisonError::into_inner)
 }
@@ -262,48 +268,49 @@ impl Reader {
         Reader::of(Buffer::new(name, octets, Source::Held))
     }
 
+    pub(crate) fn over(name: &str, input: Box<dyn Input>) -> Shared<Reader> {
+        Reader::of(Buffer::new(name, &[], Source::Machine(input)))
+    }
+
     /// A reader whose bytes come from the program: from a function that
     /// answers the next chunk, or from an engine's own handle. A read of it
-    /// answers [`Reply::Pull`] when it needs one.
+    /// answers [`Reply::Ask`] when it needs one.
     pub fn pulled(name: &'static str, source: Value) -> Shared<Reader> {
         Reader::of(Buffer::new(name, &[], Source::Program(source)))
     }
 }
 
-/// What a read is of.
-enum Asks {
+/// How much one read takes.
+#[derive(Clone, Copy)]
+pub(crate) enum Much {
     Line,
-    Chunk(usize),
-    All(Vec<u8>),
-    Text(Vec<u8>),
-    Copy(Shared<Writer>, usize),
-    /// It ends the reader.
-    Close,
+    UpTo(usize),
 }
 
-/// A read that waits for a chunk its reader's program makes.
-pub struct Pull {
+/// A read in progress, or several of one reader that no other comes between.
+pub(crate) struct Reading {
     reader: Shared<Reader>,
     /// `None` when the reader is standard input.
     buffer: Option<Buffer>,
-    asks: Asks,
+    /// It ends the reader.
+    closes: bool,
 }
 
-impl Drop for Pull {
+impl Drop for Reading {
     fn drop(&mut self) {
         if let (Some(state), Some(mut buffer)) = (&self.reader.0, self.buffer.take()) {
             // A line that a fault cut short is not read again.
             buffer.line.clear();
-            *locked(state) = match self.asks {
-                Asks::Close => Open::No,
-                _ => Open::Yes(buffer),
+            *locked(state) = match self.closes {
+                true => Open::No,
+                false => Open::Yes(buffer),
             };
         }
     }
 }
 
-impl Pull {
-    fn start(cx: &mut dyn Context, reader: Shared<Reader>, asks: Asks) -> Result<Reply, Halt> {
+impl Reading {
+    pub(crate) fn start(reader: Shared<Reader>) -> Result<Did<Reading>, Halt> {
         let buffer = match &reader.0 {
             None => None,
             Some(state) => {
@@ -315,121 +322,224 @@ impl Pull {
                     }
                     Open::No => {
                         *state = Open::No;
-                        return error(closed());
+                        return Ok(Err(CLOSED));
                     }
                 }
             }
         };
-        let read = Pull {
+        Ok(Ok(Reading {
             reader,
             buffer,
-            asks,
+            closes: false,
+        }))
+    }
+
+    fn name(&self) -> &str {
+        self.buffer.as_ref().map_or(STANDARD, |b| &b.name)
+    }
+
+    /// The next bytes, or `None` at the end. A chunk its source answers may be
+    /// a String.
+    pub(crate) fn next(
+        &mut self,
+        cx: &mut dyn Context,
+        much: Much,
+        answer: Option<&Value>,
+    ) -> Result<Turn<Did<Option<Vec<u8>>>>, Halt> {
+        let answer = answer.filter(|_| self.source().is_some());
+        if let (Some(answer), Some(buffer)) = (answer, &mut self.buffer) {
+            let wrong = || Halt::malformed(format!("a reader's source answered {answer:?}"));
+            match answered(answer)? {
+                Err(error) => {
+                    buffer.failed();
+                    return Ok(Turn::Done(Err(error)));
+                }
+                Ok(chunk) => match chunk.as_variant().ok_or_else(wrong)?.payload() {
+                    None => buffer.give(None),
+                    Some(Value::Bytes(chunk)) => buffer.give(Some(chunk)),
+                    Some(Value::String(chunk)) => buffer.give(Some(chunk.as_bytes())),
+                    Some(_) => return Err(wrong()),
+                },
+            }
+        }
+        let got = match (&mut self.buffer, much) {
+            (Some(buffer), Much::Line) => buffer.line()?,
+            (Some(buffer), Much::UpTo(max)) => buffer.chunk(max)?,
+            (None, Much::Line) => cx.read_line()?,
+            (None, Much::UpTo(max)) => cx.read_chunk(max)?,
         };
-        read.go(cx)
+        Ok(match got {
+            Got::Octets(octets) => Turn::Done(Ok(Some(octets))),
+            Got::End => Turn::Done(Ok(None)),
+            Got::Failed(error) => Turn::Done(Err(IoError::Made(error))),
+            Got::Later => Turn::Wait(later()),
+            Got::Ask => Turn::Wait(match self.source() {
+                Some(function @ Value::Function(_)) => Wants::Call(function.clone(), Vec::new()),
+                Some(handle) => Wants::Chunk(handle.clone()),
+                None => return Err(Halt::malformed("a read that waits for nothing")),
+            }),
+        })
     }
 
-    /// What the next chunk comes from: a function of no arguments that
-    /// answers a `Result<Option<Bytes>, io.Error>`, or the handle the reader
-    /// was made with.
-    pub fn source(&self) -> &Value {
+    /// Where the program makes its bytes.
+    fn source(&self) -> Option<&Value> {
         match self.buffer.as_ref().map(|b| &b.source) {
-            Some(Source::Program(source)) => source,
-            _ => &Value::Unit,
-        }
-    }
-
-    /// The reader is closed, so nothing asks its source for more.
-    pub fn closes(&self) -> bool {
-        matches!(self.asks, Asks::Close)
-    }
-
-    /// Goes on with what the source answered, in the function's terms. A
-    /// chunk may be a String.
-    pub fn answer(mut self, cx: &mut dyn Context, answer: &Value) -> Result<Reply, Halt> {
-        let wrong = || Halt::malformed(format!("a reader's source answered {answer:?}"));
-        let result = answer.as_variant().ok_or_else(wrong)?;
-        let payload = result.payload().ok_or_else(wrong)?;
-        let buffer = self.buffer.as_mut().ok_or_else(wrong)?;
-        if result.variant_of(nomi_rt::RESULT) == Some("Err") {
-            buffer.line.clear();
-            buffer.take(buffer.ahead);
-            return error(payload.clone());
-        }
-        match payload.as_variant().ok_or_else(wrong)?.payload() {
-            None => buffer.give(None),
-            Some(Value::Bytes(chunk)) => buffer.give(Some(chunk)),
-            Some(Value::String(chunk)) => buffer.give(Some(chunk.as_bytes())),
-            Some(_) => return Err(wrong()),
-        }
-        self.go(cx)
-    }
-
-    fn chunk(&mut self, cx: &mut dyn Context, max: usize) -> Result<Got, Halt> {
-        match &mut self.buffer {
-            Some(buffer) => buffer.chunk(max),
-            None => cx.read_chunk(max),
-        }
-    }
-
-    fn go(mut self, cx: &mut dyn Context) -> Result<Reply, Halt> {
-        let name = self.buffer.as_ref().map_or("<stdin>", |b| b.name);
-        loop {
-            let max = match &self.asks {
-                Asks::Chunk(max) => *max,
-                _ => CHUNK,
-            };
-            let got = match (&self.asks, &mut self.buffer) {
-                // A function has nothing to end.
-                (Asks::Close, Some(buffer)) => match &buffer.source {
-                    Source::Program(Value::Handle(_)) if !buffer.ended => Got::Ask,
-                    _ => Got::End,
-                },
-                (Asks::Close, None) => Got::End,
-                (Asks::Line, Some(buffer)) => buffer.line()?,
-                (Asks::Line, None) => cx.read_line()?,
-                _ => self.chunk(cx, max)?,
-            };
-            let got = match got {
-                Got::Ask => return Ok(Reply::Pull(self)),
-                Got::Octets(octets) => Some(octets),
-                Got::End => None,
-            };
-            let answer: Result<Value, Value> = match (&mut self.asks, got) {
-                (Asks::Line, line) => {
-                    let line = line.map(|line| text(name, line)).transpose();
-                    line.map(Answer::answer)
-                }
-                (Asks::Chunk(_), chunk) => Ok(chunk.map(|c| Bytes::from(&c[..])).answer()),
-                (Asks::All(all) | Asks::Text(all), Some(octets)) => {
-                    all.extend(octets);
-                    continue;
-                }
-                (Asks::All(all), None) => Ok(Bytes::from(&all[..]).answer()),
-                (Asks::Text(all), None) => text(name, std::mem::take(all)).map(Answer::answer),
-                (Asks::Copy(to, total), Some(octets)) => match to.write(cx, &octets)?.0 {
-                    Ok(_) => {
-                        *total += octets.len();
-                        continue;
-                    }
-                    Err(error) => Err(error),
-                },
-                (Asks::Copy(_, total), None) => Ok(total.answer()),
-                (Asks::Close, _) => Ok(Value::Unit),
-            };
-            return Ok(Reply::Value(Tried(answer).answer()));
+            Some(Source::Program(source)) => Some(source),
+            _ => None,
         }
     }
 }
 
-fn error(error: Value) -> Result<Reply, Halt> {
-    Ok(Reply::Value(Tried::<Value, Value>(Err(error)).answer()))
+/// What a read of a program's answers.
+enum Asks {
+    Line,
+    Chunk(usize),
+    All(Vec<u8>),
+    Text(Vec<u8>),
+}
+
+/// A read a program makes.
+pub(crate) struct ReadOp {
+    reading: Reading,
+    asks: Asks,
+}
+
+impl ReadOp {
+    /// `Reader.read_all`.
+    pub(crate) fn all(reader: Shared<Reader>) -> Result<Did<ReadOp>, Halt> {
+        let asks = Asks::All(Vec::new());
+        Ok(Reading::start(reader)?.map(|reading| ReadOp { reading, asks }))
+    }
+}
+
+fn read(cx: &mut dyn Context, reader: Shared<Reader>, asks: Asks) -> Result<Reply, Halt> {
+    match Reading::start(reader)? {
+        Ok(reading) => begin(cx, ReadOp { reading, asks }),
+        Err(error) => reply(Err::<(), _>(error)),
+    }
+}
+
+impl Operation for ReadOp {
+    fn go(
+        &mut self,
+        cx: &mut dyn Context,
+        mut answer: Option<&Value>,
+    ) -> Result<Turn<Value>, Halt> {
+        loop {
+            let much = match &self.asks {
+                Asks::Line => Much::Line,
+                Asks::Chunk(max) => Much::UpTo(*max),
+                Asks::All(_) | Asks::Text(_) => Much::UpTo(CHUNK),
+            };
+            let got = match self.reading.next(cx, much, answer.take())? {
+                Turn::Wait(wants) => return Ok(Turn::Wait(wants)),
+                Turn::Done(got) => got,
+            };
+            let name = self.reading.name();
+            let done = match (got, &mut self.asks) {
+                (Err(error), _) => Err(error),
+                (Ok(line), Asks::Line) => {
+                    let line = line.map(|line| text(name, line)).transpose();
+                    line.map(Answer::answer)
+                }
+                (Ok(chunk), Asks::Chunk(_)) => Ok(chunk.map(|c| Bytes::from(&c[..])).answer()),
+                (Ok(Some(octets)), Asks::All(all) | Asks::Text(all)) => {
+                    all.extend(octets);
+                    continue;
+                }
+                (Ok(None), Asks::All(all)) => Ok(Bytes::from(&all[..]).answer()),
+                (Ok(None), Asks::Text(all)) => text(name, std::mem::take(all)).map(Answer::answer),
+            };
+            return Ok(Turn::Done(settle(done)?));
+        }
+    }
+}
+
+/// `Reader.close`. Closing standard input does nothing.
+struct Close(Reading);
+
+impl Operation for Close {
+    fn go(&mut self, _: &mut dyn Context, answer: Option<&Value>) -> Result<Turn<Value>, Halt> {
+        let Some(buffer) = &mut self.0.buffer else {
+            return Ok(Turn::Done(settle(Ok(()))?));
+        };
+        let done = match (&mut buffer.source, answer) {
+            (_, Some(answer)) => answered(answer)?.map(drop),
+            // A function has nothing to end.
+            (Source::Program(handle @ Value::Handle(_)), None) if !buffer.ended => {
+                return Ok(Turn::Wait(Wants::End(handle.clone())));
+            }
+            (Source::Machine(input), None) => input.close(),
+            _ => Ok(()),
+        };
+        Ok(Turn::Done(settle(done)?))
+    }
+}
+
+/// `Reader.copy_to`: a chunk is read and written at a time, and each is a
+/// read and a write of its own.
+struct Copy {
+    from: Shared<Reader>,
+    to: Shared<Writer>,
+    total: usize,
+    reading: Option<Reading>,
+    writing: Option<Writing>,
+}
+
+impl Copy {
+    fn run(
+        &mut self,
+        cx: &mut dyn Context,
+        mut answer: Option<&Value>,
+    ) -> Result<Turn<Did<usize>>, Halt> {
+        loop {
+            if let Some(writing) = &mut self.writing {
+                match writing.step(cx, answer.take())? {
+                    Turn::Wait(wants) => return Ok(Turn::Wait(wants)),
+                    Turn::Done(Err(error)) => return Ok(Turn::Done(Err(error))),
+                    Turn::Done(Ok(())) => self.writing = None,
+                }
+            }
+            if self.reading.is_none() {
+                match Reading::start(self.from.clone())? {
+                    Ok(reading) => self.reading = Some(reading),
+                    Err(error) => return Ok(Turn::Done(Err(error))),
+                }
+            }
+            let Some(reading) = &mut self.reading else {
+                continue;
+            };
+            let octets = match reading.next(cx, Much::UpTo(CHUNK), answer.take())? {
+                Turn::Wait(wants) => return Ok(Turn::Wait(wants)),
+                Turn::Done(Err(error)) => return Ok(Turn::Done(Err(error))),
+                Turn::Done(Ok(None)) => return Ok(Turn::Done(Ok(self.total))),
+                Turn::Done(Ok(Some(octets))) => octets,
+            };
+            self.reading = None;
+            // The count is answered only when every chunk is written.
+            self.total += octets.len();
+            match Writing::start(self.to.clone(), octets, Then::Nothing)? {
+                Ok(writing) => self.writing = Some(writing),
+                Err(error) => return Ok(Turn::Done(Err(error))),
+            }
+        }
+    }
+}
+
+impl Operation for Copy {
+    fn go(&mut self, cx: &mut dyn Context, answer: Option<&Value>) -> Result<Turn<Value>, Halt> {
+        Ok(match self.run(cx, answer)? {
+            Turn::Done(did) => Turn::Done(settle(did)?),
+            Turn::Wait(wants) => Turn::Wait(wants),
+        })
+    }
 }
 
 /// The functions that read or write a stream.
 pub(crate) fn acting(name: &str) -> Option<Acting> {
     Some(match name {
-        "io.read_line" => |cx, _| Pull::start(cx, Reader::standard(), Asks::Line),
-        "io.Reader.read_line" => |cx, a| Pull::start(cx, argument(a, 0)?, Asks::Line),
+        "io.read_line" => |cx, _| read(cx, Reader::standard(), Asks::Line),
+        "io.Reader.read_line" => |cx, a| read(cx, argument(a, 0)?, Asks::Line),
         "io.read_up_to" => |cx, a| {
             let max: &Int = argument(a, 1)?;
             let bound = usize::try_from(max.saturated()).unwrap_or(0).min(MOST);
@@ -437,109 +547,40 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
                 let what = format!("Reader.read: max is {max}; it must be at least 1");
                 return Err(fault(what));
             }
-            Pull::start(cx, argument(a, 0)?, Asks::Chunk(bound))
+            read(cx, argument(a, 0)?, Asks::Chunk(bound))
         },
-        "io.Reader.read_all" => |cx, a| Pull::start(cx, argument(a, 0)?, Asks::All(Vec::new())),
-        "io.Reader.read_all_text" => {
-            |cx, a| Pull::start(cx, argument(a, 0)?, Asks::Text(Vec::new()))
-        }
-        "io.Reader.copy_to" => {
-            |cx, a| Pull::start(cx, argument(a, 0)?, Asks::Copy(argument(a, 1)?, 0))
-        }
-        "io.Reader.close" => |cx, a| Pull::start(cx, argument(a, 0)?, Asks::Close),
-        "io.Writer.write" => |cx, a| wrote(cx, argument(a, 0)?, argument(a, 1)?),
+        "io.Reader.read_all" => |cx, a| read(cx, argument(a, 0)?, Asks::All(Vec::new())),
+        "io.Reader.read_all_text" => |cx, a| read(cx, argument(a, 0)?, Asks::Text(Vec::new())),
+        "io.Reader.copy_to" => |cx, a| {
+            let copy = Copy {
+                from: argument(a, 0)?,
+                to: argument(a, 1)?,
+                total: 0,
+                reading: None,
+                writing: None,
+            };
+            begin(cx, copy)
+        },
+        "io.Reader.close" => |cx, a| match Reading::start(argument(a, 0)?)? {
+            Ok(mut reading) => {
+                reading.closes = true;
+                begin(cx, Close(reading))
+            }
+            Err(error) => reply(Err::<(), _>(error)),
+        },
+        "io.Writer.write" => |cx, a| write(cx, argument(a, 0)?, argument(a, 1)?, Then::Nothing),
         "io.Writer.write_text" => |cx, a| {
             let text: &str = argument(a, 1)?;
-            wrote(cx, argument(a, 0)?, text.as_bytes())
+            write(cx, argument(a, 0)?, text.as_bytes(), Then::Nothing)
+        },
+        "io.Writer.flush" => |cx, a| write(cx, argument(a, 0)?, &[], Then::Flush),
+        "io.Writer.close" => |cx, a| write(cx, argument(a, 0)?, &[], Then::Close),
+        "io.writer_from_fn" => |_, a| {
+            let writer = Writer::from_fn(argument(a, 0)?, argument(a, 1)?, argument(a, 2)?);
+            Ok(Reply::Value(writer.answer()))
         },
         _ => return None,
     })
-}
-
-fn wrote(cx: &mut dyn Context, to: Shared<Writer>, octets: &[u8]) -> Result<Reply, Halt> {
-    to.write(cx, octets)?.outcome().map(Reply::Value)
-}
-
-/// A stream a program writes to that is its own from the start.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Standard {
-    Output,
-    Error,
-}
-
-/// std's `Writer`.
-pub(crate) enum Writer {
-    Standard(Standard),
-    /// `Writer.collect`'s.
-    Memory(Mutex<Memory>),
-}
-
-#[derive(Default)]
-pub(crate) struct Memory {
-    octets: Vec<u8>,
-    closed: bool,
-}
-
-impl Opaque for Writer {
-    fn type_name(&self) -> &str {
-        "io.Writer"
-    }
-}
-
-type Done = Tried<Value, Value>;
-
-impl Writer {
-    pub(crate) fn standard(stream: Standard) -> Shared<Writer> {
-        Shared::new(Writer::Standard(stream))
-    }
-
-    pub(crate) fn memory() -> Shared<Writer> {
-        Shared::new(Writer::Memory(Mutex::default()))
-    }
-
-    /// Goes to what it collects, unless it is closed.
-    fn open(&self, then: impl FnOnce(&mut Memory)) -> Done {
-        if let Writer::Memory(memory) = self {
-            let mut memory = locked(memory);
-            if memory.closed {
-                return Tried(Err(closed()));
-            }
-            then(&mut memory);
-        }
-        Tried(Ok(Value::Unit))
-    }
-
-    pub(crate) fn write(&self, cx: &mut dyn Context, octets: &[u8]) -> Result<Done, Halt> {
-        if let Writer::Standard(stream) = self {
-            let text = std::str::from_utf8(octets);
-            let refused = |_| Halt::unsupported("output that is not UTF-8");
-            cx.write(*stream, text.map_err(refused)?);
-        }
-        Ok(self.open(|memory| memory.octets.extend_from_slice(octets)))
-    }
-
-    /// Nothing here is buffered.
-    pub(crate) fn flush(&self) -> Done {
-        self.open(|_| {})
-    }
-
-    pub(crate) fn close(&self) -> Done {
-        self.open(|memory| memory.closed = true)
-    }
-
-    /// `Writer.discard`.
-    pub(crate) fn discard(&self) -> Value {
-        self.close();
-        Value::Unit
-    }
-
-    /// `io.collected`.
-    pub(crate) fn collected(&self) -> Bytes {
-        match self {
-            Writer::Memory(memory) => Bytes::from(&locked(memory).octets[..]),
-            Writer::Standard(_) => Bytes::from(&[][..]),
-        }
-    }
 }
 
 #[cfg(test)]
@@ -568,7 +609,7 @@ mod tests {
         match got {
             Ok(Got::Octets(octets)) => Some(octets),
             Ok(Got::End) => None,
-            Ok(Got::Ask) | Err(_) => panic!("no octets and no end"),
+            Ok(Got::Ask | Got::Later | Got::Failed(_)) | Err(_) => panic!("no octets and no end"),
         }
     }
 

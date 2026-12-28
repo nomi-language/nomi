@@ -10,7 +10,9 @@
 //! walk answers when it is over, and until then gives the operation each
 //! element with its own frames ([`Native::element`]).
 
-use nomi_host::{Context, Got, Locales, Standard};
+use nomi_host::{
+    Context, Embedded, FakeProcesses, FileSystem, Got, Locales, PhraseTables, Standard,
+};
 use nomi_rt::{Halt, Shared, Step, Value};
 
 use crate::frame::Paused;
@@ -63,6 +65,35 @@ impl Context for Cx<'_> {
 
     fn now(&self) -> i64 {
         self.world.wall_clock()
+    }
+
+    fn files(&self) -> Shared<FileSystem> {
+        let files = self.own.replaced.files.as_ref();
+        files.unwrap_or(&self.world.files).clone()
+    }
+
+    fn processes(&self) -> Option<Shared<FakeProcesses>> {
+        self.own.replaced.processes.clone()
+    }
+
+    fn embedded(&self, handle: usize) -> Option<Embedded> {
+        let file = self.world.embedded(handle)?;
+        let held = self.program.embedded(&file.sum);
+        let missing = "the compiled program does not hold it";
+        Some(Embedded {
+            held: held.cloned().ok_or(missing),
+            sum: file.sum,
+        })
+    }
+
+    fn phrases(&self) -> &PhraseTables {
+        self.program.phrases()
+    }
+
+    /// The engine keeps what a program writes, and its input may be anything
+    /// that can be read.
+    fn terminal(&self, stream: i64) -> Option<bool> {
+        (stream == 0 && !self.own.captures.any()).then_some(false)
     }
 
     fn write(&mut self, to: Standard, text: &str) {

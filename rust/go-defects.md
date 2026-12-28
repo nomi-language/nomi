@@ -26,6 +26,10 @@ Add an entry whenever a port copies behavior that looks like a defect.
   hold that.
 - **Strings that are not UTF-8.** `Url.parse` of the path `/%ff` answers one in
   Go. The Rust function refuses. Decide whether a String may hold such bytes.
+- **A line of a message's body.** In quoted-printable text, a line feed is lost
+  when only encoded characters are between it and a lone carriage return:
+  `\ré\nb` puts `b` on the line of the `é`. Go's `mime/quotedprintable` keeps
+  the carriage return in mind through them.
 
 ## Numbers (`nomi-num`)
 
@@ -68,6 +72,29 @@ Add an entry whenever a port copies behavior that looks like a defect.
 - HTML unescaping: `&#x100000041;` gives `A`; `&#1` without a semicolon stays
   text but `&#12` is read.
 - An XML mistake just after a line end is given column 0.
+
+## Files (`nomi-host`)
+
+- `fs.create_dir(path, parents: True)` of a path that is a file answers
+  `NotADirectory` on the disk. The doc comment and the sandbox say
+  `AlreadyExists`.
+- `fs.rename` to a directory answers `AlreadyExists` on the disk, whatever is
+  moved. The sandbox answers `IsADirectory` for a file and replaces an empty
+  directory with another.
+- `fs.list` names an entry that is not UTF-8 with one U+FFFD for a run of bad
+  bytes, where its doc comment says one for each bad sequence.
+- `fs.set_times` keeps the low 64 bits of a time's nanoseconds, so one after
+  the year 2262 becomes another time. It should be refused.
+- A sandbox takes `b.txt/../new` when `b.txt` is a file or is missing, and
+  makes a file no other path reaches. A listing then has `new` twice. The
+  answer is `NotADirectory` or `NotFound`, as on the disk.
+- `fs.rename` of a sandbox's `/` moves the root and leaves everything below it
+  without one. Not copied: Rust answers `EINVAL`.
+- A write or a `File.truncate` far past the end of a sandbox's file panics.
+  Not copied: Rust answers `EFBIG`, as the disk does.
+- `ReplaceAtomically` makes its temporary file in the directory that is left
+  when `..` is taken out of the path's text, which is another one when a
+  symlink comes before the `..`.
 
 ## Dates, times and zones (`nomi-host`, `nomi-zones`)
 
