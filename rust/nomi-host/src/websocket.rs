@@ -23,7 +23,7 @@ use crate::connection::{answer, conn, wall_clock, Line, Put, Way};
 use crate::random::drawn;
 use crate::streams::{locked, CHUNK};
 use crate::value::{Answer, Tried};
-use crate::{argument, Acting, Context, Reply};
+use crate::{argument, handshake, Acting, Context, Reply};
 
 const CONTINUATION: u8 = 0;
 const TEXT: u8 = 1;
@@ -715,6 +715,7 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
             let line = conn(a)?.line.clone();
             answer(Socket::over(line, rules, times, String::new())?)
         },
+        "http/host.ws_connect" => handshake::connect,
         "http/host.ws_protocol" => |_, a| answer(&*socket(a)?.protocol),
         "http/host.ws_id" => |_, a| answer(socket(a)?.id),
         "http/host.ws_receive" => |cx, a| {

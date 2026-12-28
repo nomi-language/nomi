@@ -82,6 +82,8 @@ pub(crate) struct Request {
 
 pub(crate) struct Response {
     pub(crate) status: i64,
+    /// The status as the server said it, its reason too.
+    pub(crate) said: Vec<u8>,
     pub(crate) head: Head,
 }
 
@@ -200,22 +202,25 @@ pub(crate) fn read_response(
         None => return Ok(None),
     };
     let mut words = line.splitn(2, |&b| b == b' ');
-    let (Some(said), Some(status)) = (words.next(), words.next()) else {
+    let (Some(protocol), Some(said)) = (words.next(), words.next()) else {
         return Err(Bad::of("malformed HTTP response", line));
     };
-    let blanks = status.iter().take_while(|&&b| b == b' ').count();
-    let code = status[blanks..].split(|&b| b == b' ').next();
+    let blanks = said.iter().take_while(|&&b| b == b' ').count();
+    let said = &said[blanks..];
+    let code = said.split(|&b| b == b' ').next();
     let code = code.unwrap_or_default();
     let number = std::str::from_utf8(code).ok().filter(|c| c.len() == 3);
     let status = number.and_then(|code| code.parse::<i64>().ok());
     let status = status.filter(|&status| status >= 0);
     let status = status.ok_or_else(|| Bad::of("malformed HTTP status code", code))?;
-    let version = read_version(said)?;
+    let version = read_version(protocol)?;
     let Some(headers) = read_headers(&mut rest, ended, ANY, "message too large")? else {
         return Ok(None);
     };
     let head = Head::of(version, headers, Of::Response { status, method })?;
-    Ok(Some((Response { status, head }, whole.len() - rest.len())))
+    let said = said.to_vec();
+    let response = Response { status, said, head };
+    Ok(Some((response, whole.len() - rest.len())))
 }
 
 /// What a head is of, which its body goes by.
@@ -769,7 +774,7 @@ impl Outgoing<'_> {
 
     /// The body as it goes out, when all of it is known, so many octets ahead
     /// of the rest.
-    fn whole(&self, body: &[u8], first: usize) -> Result<Vec<u8>, String> {
+    pub(crate) fn whole(&self, body: &[u8], first: usize) -> Result<Vec<u8>, String> {
         if self.is_chunked() {
             let (first, rest) = body.split_at(first.min(body.len()));
             return Ok([chunk(first), chunk(rest), self.last()].concat());

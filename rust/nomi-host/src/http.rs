@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use nomi_num::Int;
 use nomi_rt::{Bytes, Halt};
+use nomi_text::quote::quote;
 use nomi_zones::civil::Naive;
 
 use crate::digest::{sha1, sha256};
@@ -277,55 +278,79 @@ pub(crate) fn ws_valid_key(key: &str) -> bool {
     base64_padded(key.as_bytes()).is_some_and(|key| key.len() == 16)
 }
 
+/// The one extension of WebSockets that std speaks.
+pub(crate) const DEFLATE: &str = "permessage-deflate";
+
+/// An element of a `Sec-WebSocket-Extensions` header.
+pub(crate) struct Extension {
+    pub(crate) name: String,
+    /// Names and values, "" for one with no value.
+    pub(crate) parameters: Vec<(String, String)>,
+}
+
+/// The extensions that a header's values list, or why one is none.
+pub(crate) fn extensions<'a>(
+    values: impl Iterator<Item = &'a str>,
+) -> Result<Vec<Extension>, String> {
+    let elements = values.flat_map(|value| value.split(','));
+    let elements = elements
+        .map(str::trim)
+        .filter(|element| !element.is_empty());
+    elements.map(read_extension).collect()
+}
+
+fn read_extension(element: &str) -> Result<Extension, String> {
+    let lower = |s: &str| s.trim().chars().map(text::to_lower).collect::<String>();
+    let mut parts = element.split(';');
+    let name = lower(parts.next().unwrap_or_default());
+    if name.is_empty() {
+        let element = quote(element.as_bytes());
+        return Err(format!("an extension with no name: {element}"));
+    }
+    let parameters = parts.map(|part| {
+        let (name, value) = part.split_once('=').unwrap_or((part, ""));
+        let name = lower(name);
+        if name.is_empty() {
+            let element = quote(element.as_bytes());
+            return Err(format!("an empty parameter in {element}"));
+        }
+        Ok((name, value.trim().trim_matches('"').to_owned()))
+    });
+    let parameters = parameters.collect::<Result<_, _>>()?;
+    Ok(Extension { name, parameters })
+}
+
 /// The `Sec-WebSocket-Extensions` that answers these, or nothing when none of
 /// them is a compression the server does.
 pub(crate) fn ws_deflate_response(offers: Vec<&str>) -> &'static str {
-    let elements = offers.iter().flat_map(|offer| offer.split(','));
-    let mut elements = elements
-        .map(str::trim)
-        .filter(|element| !element.is_empty());
-    let answers = elements.try_fold(false, |found, element| {
-        // One that is no extension spoils them all.
-        read_extension(element).map(|does| found || does)
-    });
-    match answers {
-        Some(true) => "permessage-deflate; server_no_context_takeover; client_no_context_takeover",
+    match extensions(offers.into_iter()) {
+        Ok(offers) if offers.iter().any(is_served) => {
+            "permessage-deflate; server_no_context_takeover; client_no_context_takeover"
+        }
         _ => "",
     }
 }
 
-/// Whether the server does the extension one element offers, or `None` when it
-/// is no extension.
-fn read_extension(element: &str) -> Option<bool> {
-    let lower = |s: &str| s.trim().chars().map(text::to_lower).collect::<String>();
-    let mut parts = element.split(';');
-    let name = lower(parts.next()?);
-    if name.is_empty() {
-        return None;
-    }
-    let mut does = name == "permessage-deflate";
+/// Whether the server does what a client offers.
+fn is_served(offer: &Extension) -> bool {
     let mut seen = BTreeSet::new();
-    for part in parts {
-        let (name, value) = part.split_once('=').unwrap_or((part, ""));
-        let (name, value) = (lower(name), value.trim().trim_matches('"'));
-        if name.is_empty() {
-            return None;
-        }
-        // A name given twice is refused.
-        does &= match &name[..] {
-            "server_no_context_takeover" | "client_no_context_takeover" => value.is_empty(),
-            "server_max_window_bits" => value == "15",
-            "client_max_window_bits" => {
-                matches!(
-                    value,
-                    "" | "8" | "9" | "10" | "11" | "12" | "13" | "14" | "15"
-                )
-            }
-            _ => false,
-        };
-        does &= seen.insert(name);
-    }
-    Some(does)
+    let mut parameters = offer.parameters.iter();
+    offer.name == DEFLATE
+        && parameters.all(|(name, value)| {
+            let is_fine = match &**name {
+                "server_no_context_takeover" | "client_no_context_takeover" => value.is_empty(),
+                "server_max_window_bits" => value == "15",
+                "client_max_window_bits" => value.is_empty() || is_window(value),
+                _ => false,
+            };
+            // A name given twice is refused.
+            is_fine && seen.insert(name)
+        })
+}
+
+/// Whether this is the size of a window RFC 7692 allows.
+pub(crate) fn is_window(value: &str) -> bool {
+    (8..=15).any(|bits: i32| bits.to_string() == value)
 }
 
 /// The content type and the body of a form of these parts, which are lists

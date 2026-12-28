@@ -6,10 +6,10 @@
 //! locale data, or the [`Context`], which is what an engine lets a host
 //! function reach of the run that calls it. That is the clock, the standard
 //! streams, the file system, what stands in for the programs it starts, its
-//! display, its embedded files, its phrases and the locale data. None runs Nomi code. One
-//! that needs a chunk of a stream the program makes, a call of the program's
-//! or some time to pass answers [`Reply::Ask`], and goes on when the engine
-//! has what it asked for (`ask`).
+//! display, its embedded files, its phrases and the locale data. None runs
+//! Nomi code. One that needs a chunk of a stream the program makes, a call of
+//! the program's or some time to pass answers [`Reply::Ask`], and goes on when
+//! the engine has what it asked for (`ask`).
 //!
 //! What each answers is what the Go function its name is bound to answers
 //! (internal/stdlibbindings/bindings.go). `tests/cases.rs` checks that
@@ -21,11 +21,10 @@
 //! not have is one the engine does not run yet.
 //!
 //! Many of them are in `nomi-num`, `nomi-text`, `nomi-zones`, `nomi-locale`,
-//! `nomi-phrase` and `nomi-regex`. The rest are here, in a file for each module or kind of
-//! text: `http` has `cookie` and `sniff`, which says what kind of file octets
-//! are, beside it, `calendar` has its `pattern`s, and `gotime` reads a moment
-//! for `http` and `toml` as Go's `time.Parse` does. The digests of `digest`
-//! are RustCrypto's. The Unicode algorithms are `casing`, `segment` and
+//! `nomi-phrase` and `nomi-regex`. The rest are here, in a file for each
+//! module or kind of text: `calendar` has its `pattern`s, and `gotime` reads a
+//! moment for `http` and `toml` as Go's `time.Parse` does. The digests of
+//! `digest` are RustCrypto's. The Unicode algorithms are `casing`, `segment` and
 //! `width`, and `tables` and `text_tables` are generated. `value` reads
 //! arguments and makes answers.
 //!
@@ -35,11 +34,37 @@
 //! answer for them, and `system` is what the machine is. A function that can
 //! fail for a reason of the world answers an `IoError`.
 //!
+//! # The network
+//!
+//! `connection` is a connection, which a pipe in memory, a socket or a Unix
+//! socket carries, and `sockets` dials and listens, over the standard
+//! library's own sockets. A read or a write that cannot go on rests the
+//! engine's worker for a fifth of a millisecond at most and is tried again, so
+//! other tasks run between. What only waits by blocking (a name to look up, a
+//! connection to open) runs on a thread of its own.
+//!
+//! `http1` reads and writes the messages of HTTP/1.1 as Go's `net/http` does,
+//! from octets to octets; `wire` has those a program reads and writes itself.
+//! `inbox` is what a connection has sent and the body on its way. `server`
+//! takes requests off its connections and `reply` frames what answers them;
+//! `client` follows redirects and keeps connections, and `flight` is one of
+//! its requests. `handshake` opens a WebSocket and `websocket` carries its
+//! frames. `http` has the functions of `http/host` that open no connection,
+//! with `cookie`, `mime` for headers, `sniff` for what kind of file octets
+//! are, `router` for Go's `ServeMux`, `content` for a file with its ranges,
+//! `multipart` for a form in parts and `bodies` for a limit on one.
+//!
+//! TLS, HTTP/2, a proxy and compression are unsupported, and the call that
+//! needs one says so.
+//!
+//! # Handles
+//!
 //! A `Regex`, a `Dynamic`, a `Hasher`, a `bytes.Builder`, a `Reader`, a
-//! `Writer`, a `File`, a `FileSystem`, a `Child`, a `Fake` and what reads the
-//! records or the tokens of a `Reader` are handles over a type of this crate
-//! ([`nomi_rt::Opaque`]). The first two are values: they compare and hash by
-//! their key.
+//! `Writer`, a `File`, a `FileSystem`, a `Child`, a `Fake`, a connection, a
+//! listener, a WebSocket, a router, a server and its requests, a client and
+//! its responses, and what reads the records or the tokens of a `Reader` are
+//! handles over a type of this crate ([`nomi_rt::Opaque`]). The first two are
+//! values: they compare and hash by their key.
 //!
 //! Hashes are keyed by [`nomi_rt::hash_key`], the one key of the process, so
 //! `String.hash` answers what a Map hashes that String to.
@@ -51,6 +76,7 @@ mod bytes;
 mod calendar;
 mod canvas;
 mod casing;
+mod client;
 mod connection;
 mod content;
 mod cookie;
@@ -60,7 +86,9 @@ mod duration;
 mod dynamic;
 mod encoding;
 mod files;
+mod flight;
 mod gotime;
+mod handshake;
 mod hash;
 mod html;
 mod http;
@@ -251,6 +279,7 @@ fn acting(name: &str) -> Option<Acting> {
         sockets::acting,
         websocket::acting,
         server::acting,
+        client::acting,
         wire::acting,
     ];
     groups.into_iter().find_map(|acting| acting(name))

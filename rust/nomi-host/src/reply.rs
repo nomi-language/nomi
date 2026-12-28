@@ -435,12 +435,12 @@ impl Response {
     }
 }
 
-fn is(name: &str, other: &str) -> bool {
+pub(crate) fn is(name: &str, other: &str) -> bool {
     canonical_key(name) == other
 }
 
 /// The first header of the name.
-fn value<'a>(flat: &'a [String], name: &str) -> Option<&'a str> {
+pub(crate) fn value<'a>(flat: &'a [String], name: &str) -> Option<&'a str> {
     let mut pairs = flat.chunks_exact(2);
     pairs
         .find(|pair| is(&pair[0], name))

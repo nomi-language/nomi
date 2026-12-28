@@ -166,6 +166,7 @@ corpus/14-modules-and-packaging/cross_file_modules/cross_file_modules_test.nomi
 corpus/14-modules-and-packaging/derives_for_tests/todos_test.nomi
 corpus/14-modules-and-packaging/directory_imports/directory_imports_test.nomi
 corpus/14-modules-and-packaging/dotted_type_names/dotted_type_names_test.nomi
+corpus/14-modules-and-packaging/embedded_files/embedded_files_test.nomi
 corpus/14-modules-and-packaging/explicit_item_imports/explicit_item_imports_test.nomi
 corpus/14-modules-and-packaging/file_import_display/main.nomi
 corpus/14-modules-and-packaging/imported_typealias/imported_typealias_test.nomi
@@ -252,8 +253,13 @@ corpus/19-locales/shop/order_test.nomi
 corpus/20-data-access/csv_test.nomi
 corpus/20-data-access/passwords_test.nomi
 corpus/20-data-access/sql_test.nomi
+corpus/20-data-access/storage_test.nomi
 corpus/20-data-access/transactions_test.nomi
 corpus/20-data-access/uuid_test.nomi
+corpus/20-data-access/websocket_chat/chat.nomi
+corpus/20-data-access/websocket_chat/chat_test.nomi
+corpus/20-data-access/websocket_compression_test.nomi
+corpus/20-data-access/websocket_test.nomi
 corpus/20-data-access/xml_test.nomi
 corpus/exercism/acronym/acronym_test.nomi
 corpus/exercism/affine-cipher/affine_cipher_test.nomi
@@ -758,6 +764,7 @@ stdlib/log/testing
 stdlib/maps
 stdlib/matcher
 stdlib/money
+stdlib/net
 stdlib/parse
 stdlib/path
 stdlib/phrase/format
@@ -785,12 +792,14 @@ stdlib/tasks
 stdlib/terminal
 stdlib/testing
 stdlib/timer
+stdlib/tls
 stdlib/toml
 stdlib/unit
 stdlib/url
 stdlib/uuid
 stdlib/variants
 stdlib/vectors
+stdlib/websocket
 stdlib/xml
 tour/app-fields.md:L13
 tour/app-fields.md:L133
@@ -1146,6 +1155,7 @@ tour/from-rust.md:L72
 tour/from-swift.md:L84
 tour/from-typescript.md:L75
 tour/frontends.md:L147
+tour/frontends.md:L37
 tour/functions-and-lambdas.md:L12
 tour/functions-and-lambdas.md:L123
 tour/functions-and-lambdas.md:L179
@@ -1158,7 +1168,14 @@ tour/generics.md:L17
 tour/generics.md:L38
 tour/generics.md:L69
 tour/http.md:L146
+tour/http.md:L15
+tour/http.md:L199
 tour/http.md:L343
+tour/http.md:L410
+tour/http.md:L495
+tour/http.md:L660
+tour/http.md:L71
+tour/http.md:L767
 tour/http.md:L842
 tour/index.md:L114
 tour/index.md:L166
