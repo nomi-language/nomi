@@ -22,7 +22,10 @@
 #     interfaces; each compares its golden file as the plain run does;
 #   - each corpus-wide walk of internal/analysis and internal/lsp whole
 #     (NOMI_CORPUS_WALKS=full), a step per test (walk-<name>), where pkgs
-#     runs its sample.
+#     runs its sample;
+#   - rust: the Rust engine's workspace (when cargo is on PATH): its format
+#     check, clippy, its tests, and the records the Go compiler exports now,
+#     run on the Rust engine against rust/nomi-vm/passing.txt.
 # Then the race detector, its parts at the same time: rt and the language
 # server's concurrent tests whole or filtered, internal/vm's and vmhost's
 # task, actor, stream, cancellation and synctest tests, and a race-built `nomi
@@ -47,7 +50,7 @@
 #   FUZZTIME=5m       how long each fuzz target runs (default 5m)
 #   TEST_TIMEOUT=30m  the limit for each test binary (default 30m)
 #   STEPS="a b ..."   run only the named steps: gofmt tourwasm buildvet pkgs
-#                     vmhost rt irbuild treesitter, cmdnomi-<part>
+#                     vmhost rt irbuild treesitter rust, cmdnomi-<part>
 #                     (cmdnomi-1 cmdnomi-2 cmdnomi-3 cmdnomi-lib),
 #                     interfaces-<suite>
 #                     (interfaces-corpus interfaces-stdlib interfaces-tour
@@ -86,7 +89,7 @@ walk-record-open ./internal/lsp TestOpenFromRecordMatchesAFullCheck
 walk-record-edits ./internal/lsp TestOpenFromRecordEditsMatchAFullCheck"
 # CMDNOMI_PARTS are cmd/nomi's parts, a step each (cmdnomi-<part>).
 CMDNOMI_PARTS="$("$ROOT/scripts/test-cmd-nomi.sh" parts)" || exit 2
-KNOWN="gofmt tourwasm buildvet pkgs cmdnomi vmhost rt irbuild treesitter interfaces interfaces-corpus interfaces-stdlib interfaces-tour interfaces-failure objects objects-link objects-perfile objects-irbuild walk race race-rt race-lsp race-vm race-vmhost race-corpus fuzz"
+KNOWN="gofmt tourwasm buildvet pkgs cmdnomi vmhost rt irbuild treesitter rust interfaces interfaces-corpus interfaces-stdlib interfaces-tour interfaces-failure objects objects-link objects-perfile objects-irbuild walk race race-rt race-lsp race-vm race-vmhost race-corpus fuzz"
 while read -r name _; do
   KNOWN="$KNOWN $name"
 done <<<"$WALKS"
@@ -189,6 +192,31 @@ treesitter() {
   "$ROOT/scripts/tree-sitter.sh" test
 }
 
+# rust: the Rust workspace's own checks, then the records: the images the Go
+# compiler writes today (TestIRImage_Export), run on the Rust engine, where
+# every record rust/nomi-vm/passing.txt lists must still match and none may
+# print something else. The differential tests that need a case file from a
+# Go export (docs/contributing/harnesses.md, "The Rust engine") check
+# nothing here.
+rust() {
+  if ! command -v cargo >/dev/null 2>&1; then
+    echo "   cargo is not on PATH; skipping the Rust workspace"
+    return 0
+  fi
+  local m="$ROOT/rust/Cargo.toml" images rc=0
+  cargo fmt --all --manifest-path "$m" -- --check || rc=1
+  cargo clippy --manifest-path "$m" --all-targets -- -D warnings || rc=1
+  cargo test --manifest-path "$m" || rc=1
+  images="$(mktemp -d "${TMPDIR:-/tmp}/nomi-images.XXXXXX")"
+  if NOMI_EXPORT_IMAGES="$images" go -C "$ROOT" test ./internal/vm -run '^TestIRImage_Export$' -count=1 -timeout "$TEST_TIMEOUT"; then
+    NOMI_IMAGES="$images" cargo test --release --manifest-path "$m" -p nomi-vm --test records || rc=1
+  else
+    rc=1
+  fi
+  rm -rf "$images"
+  return $rc
+}
+
 # cpuseconds FILE: the user and system CPU seconds of a shell's finished
 # children, from the second line of the `times` output in FILE. `times`
 # must run in that shell itself, since in a pipe or a command substitution
@@ -273,6 +301,7 @@ pstep vmhost env NOMI_TOUR_RUN_BUDGET=1 go -C "$ROOT" test ./vmhost -count=1 -ti
 pstep rt go -C "$ROOT" test ./rt/... -count=1 -timeout "$TEST_TIMEOUT"
 pstep irbuild go -C "$ROOT" test ./internal/irbuild -count=1 -timeout "$TEST_TIMEOUT"
 pstep treesitter treesitter
+pstep rust rust
 pstep objects-link env NOMI_OBJECTS_LINK=full go -C "$ROOT" test ./internal/expectation -run '^TestObjectsLinkToTheSameProgram$' -count=1 -timeout "$TEST_TIMEOUT"
 pstep objects-perfile env NOMI_OBJECTS_LINK=full go -C "$ROOT" test ./internal/expectation -run '^TestFilesLowerOnTheirOwnAsInTheProgram$' -count=1 -timeout "$TEST_TIMEOUT"
 pstep objects-irbuild env NOMI_LINK_OBJECTS=1 go -C "$ROOT" test ./internal/irbuild -run '^TestIRGolden_RecordsMatchTheVM$' -count=1 -timeout "$TEST_TIMEOUT"

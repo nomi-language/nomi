@@ -159,7 +159,7 @@ five minutes, so neither is a per-change check:
 - **Before squashing a batch to `main`:** `make check-full`, once
   (`scripts/check-full.sh`: gofmt, the tour wasm, build and vet, every package with
   vmhost, rt and the whole irbuild package each on its own, cmd/nomi in its
-  parts (`TestLibModules` one of them), the tree-sitter tests, every recorded program linked through objects, the
+  parts (`TestLibModules` one of them), the tree-sitter tests, the Rust workspace with the records the Go compiler exports run on the Rust engine, every recorded program linked through objects, the
   expectation suites with every file checked again against interfaces, the
   corpus walks whole (a `walk-*` step each, where a plain run of
   `internal/analysis` and `internal/lsp` takes their samples), and
