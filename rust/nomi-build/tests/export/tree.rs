@@ -1537,7 +1537,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                     return Ok(ExprKind::Local(id));
                 }
                 let func = self.world.function_named(at, name.text("Name"))?;
-                let args = self.type_args(name, func, None)?;
+                let args = self.type_args(name, func, Some(ty))?;
                 self.function_value(whole, name, ty, func, Callee::Fn(func, args))
             }
             "SymbolInterfaceMethod" => {
@@ -1636,14 +1636,20 @@ impl<'w, 'a> Reader<'w, 'a> {
         }
         let called = self.site(name).map_or("", |s| s.text("CallType"));
         let t = self.tables();
-        // Or what the call answers does.
+        // Or what the call answers does, or a function's own type as a value.
         let (open, called) = match (called.is_empty(), made) {
             (false, _) => {
                 let params = decl.params.iter().map(|p| p.ty).collect();
                 let open = t.ty(Type::Func(params, decl.result));
                 (open, self.typed(called)?)
             }
-            (true, Some(made)) => (decl.result, made),
+            (true, Some(made)) => match &*t.kind(made) {
+                Type::Func(..) if !matches!(&*t.kind(decl.result), Type::Func(..)) => {
+                    let params = decl.params.iter().map(|p| p.ty).collect();
+                    (t.ty(Type::Func(params, decl.result)), made)
+                }
+                _ => (decl.result, made),
+            },
             _ => return gap("a type argument the checker did not record"),
         };
         let mut found = Vec::new();
@@ -2341,7 +2347,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                 Type::Dyn(dyn_, of) if *dyn_ == id => of.to_vec(),
                 _ => match site.map_or("", |s| s.text("CallInterface")) {
                     "" => return gap("a call through a generic interface with no types recorded"),
-                    text => match &*t.kind(self.typed(text)?) {
+                    text => match &*t.kind(self.world.ty(self.source, text)?) {
                         Type::Dyn(_, of) => of.to_vec(),
                         Type::Seq(of) => vec![*of],
                         _ => return gap("a call through an interface that is none"),
