@@ -354,8 +354,7 @@ Each of these is unsupported when a program reaches it:
 - `std::wasm` where the engine is itself WebAssembly.
 - `system.memory`. Rust's allocator does not say what it holds.
 - HTTP/2 where nothing else is allowed, and unencrypted HTTP/2.
-- A lock on a part of a file on macOS, and a directory of the disk that
-  `fs.within` keeps a program in.
+- A lock on a part of a file on macOS.
 - The DNS lookups of `std::net` but those of a host's addresses and a
   service's port, a listener or a socket that a service manager opened, and
   Multipath TCP.
@@ -592,8 +591,12 @@ NOMI_FS_CASES=<that file> cargo test --manifest-path rust/Cargo.toml -p nomi-hos
 ```
 
 `TestFsExport` (`internal/stdlibadapters/fsexport_test.go`) writes scripts of
-about 170 file operations each, half of them on the disk and half on a
-sandbox of `std::fs::testing`, with what each operation answered. The Rust
+about 170 file operations each, with what each operation answered. A third run
+on the disk, a third on a sandbox of `std::fs::testing`, and a third on a
+directory of the disk that `fs.within` confines them to, with paths and links
+that lead out of it. The unit tests of `rust/nomi-host/src/files/beneath.rs`
+and `disk.rs` hold what no script can, such as a link that takes a name's place
+while a path is looked up. The Rust
 test runs them in order, each script in a directory or a sandbox of its own,
 and stops a script at its first difference. A script ends with all that its
 file system holds. Between them they call every function of `fs/host` and

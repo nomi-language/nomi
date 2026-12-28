@@ -15,6 +15,7 @@ use nomi_syntax::parser::parse_file;
 use nomi_syntax::token::Pos;
 
 use crate::arena::{Arena, FileId};
+use crate::diagnostic::Missing;
 
 /// A module's file.
 pub struct Source {
@@ -148,6 +149,8 @@ pub struct Sources {
     files: Arena<FileId, Arc<Source>>,
     modules: HashMap<Box<str>, FileId>,
     packages: HashMap<Box<str>, Package>,
+    /// What the files of a package call the others, by the package.
+    names: HashMap<Box<str>, HashMap<Box<str>, Box<str>>>,
     /// The translations of a file for a locale.
     catalogs: HashMap<(FileId, Box<str>), Arc<Catalog>>,
     /// The file a run starts at.
@@ -173,6 +176,14 @@ impl Sources {
         self.packages.insert(package.into(), of);
     }
 
+    /// Says what the files of `package` import others by: the names that its
+    /// manifest gives them, each with what [`Sources::add`] was given for the
+    /// package it names. The files of one that nothing is said of call each
+    /// package what `add` was given for it.
+    pub fn name_packages(&mut self, package: &str, names: HashMap<Box<str>, Box<str>>) {
+        self.names.insert(package.into(), names);
+    }
+
     /// Adds `text`, the catalog of `file` for `locale`.
     pub fn add_catalog(&mut self, file: FileId, locale: &str, text: &str) {
         let catalog = Arc::new(Catalog::read(text));
@@ -196,15 +207,148 @@ impl Sources {
         self.modules.get(module).copied()
     }
 
-    /// The file `path` names in an import in `from`. A file of std names
-    /// another by its path inside std.
+    /// The file `path` names in an import in `from`.
     pub fn import(&self, from: FileId, path: &[&str]) -> Option<FileId> {
-        let key = path.join("/");
-        if &*self[from].package == "std" && path.first() != Some(&"std") {
-            return self.find(&format!("std/{key}"));
+        match self.reach(from, path) {
+            Reached::File(file) => Some(file),
+            _ => None,
         }
-        self.find(&key)
     }
+
+    /// What `path` names in an import in `from`. A package's name alone is
+    /// the file of that name at its root, or else the root.
+    pub fn reach(&self, from: FileId, path: &[&str]) -> Reached {
+        let own = &*self[from].package;
+        let (package, below) = self.led(from, path);
+        let lacks = match package {
+            "std" => Missing::Std,
+            _ if below.len() == path.len() => Missing::Program,
+            _ if package == own => Missing::Own,
+            _ => Missing::Dependency,
+        };
+        if !below.is_empty() {
+            return self.below(package, below, lacks);
+        }
+        if package != own {
+            let named = self.module(package, path);
+            return named.map_or(Reached::Directory(Missing::Root), Reached::File);
+        }
+        match self.below(own, path, Missing::Program) {
+            Reached::Nothing(lacks @ Missing::Program) => Reached::Directory(lacks),
+            found => found,
+        }
+    }
+
+    /// The package that `path`, of an import in `from`, leads into, and the
+    /// path below its root. A first name that the package of `from` gives a
+    /// package leads to that one, and any other path stays in its own.
+    fn led<'p>(&self, from: FileId, path: &'p [&'p str]) -> (&str, &'p [&'p str]) {
+        let own = &*self[from].package;
+        let first = path.split_first();
+        let led = first.and_then(|(name, below)| Some((self.named(own, name)?, below)));
+        led.unwrap_or((own, path))
+    }
+
+    /// The package that the files of `package` call `name`. Those of std call
+    /// none but std.
+    fn named(&self, package: &str, name: &str) -> Option<&str> {
+        if name == "std" || package == "std" {
+            return (name == "std").then_some("std");
+        }
+        let own = self.packages.get_key_value(package);
+        if let Some((own, _)) = own.filter(|x| &*x.1.name == name) {
+            return Some(own);
+        }
+        match self.names.get(package) {
+            Some(names) => names.get(name).map(|x| &**x),
+            None => self.packages.get_key_value(name).map(|x| &**x.0),
+        }
+    }
+
+    /// The file or the directory at `path` below the root of `package`, or
+    /// `lacks`.
+    fn below(&self, package: &str, path: &[&str], lacks: Missing) -> Reached {
+        if let Some(file) = self.module(package, path) {
+            return Reached::File(file);
+        }
+        match self.directory(package, path) {
+            Some(Directory::Own) => Reached::Directory(lacks),
+            Some(Directory::Package) => Reached::Nothing(Missing::Package),
+            None => Reached::Nothing(lacks),
+        }
+    }
+
+    /// The file at `path` below the root of `package`.
+    fn module(&self, package: &str, path: &[&str]) -> Option<FileId> {
+        let found = self.find(&key(package, path));
+        found.filter(|x| &*self[*x].package == package)
+    }
+
+    /// The directory at `path` below the root of `package`: one on disk, or
+    /// one that a file of the program is in.
+    fn directory(&self, package: &str, path: &[&str]) -> Option<Directory> {
+        if path.is_empty() {
+            return Some(Directory::Own);
+        }
+        let folder = self.packages.get(package).and_then(|x| x.files.as_ref());
+        if let Some(entries) = folder.and_then(|x| x.entries(&path.join("/"))) {
+            let is_package = entries.iter().any(|x| &*x.name == "nomi.toml");
+            return Some(match is_package {
+                true => Directory::Package,
+                false => Directory::Own,
+            });
+        }
+        let key = key(package, path);
+        let known = self.modules.iter().any(|(module, file)| {
+            let below = module.strip_prefix(&key);
+            below.is_some_and(|x| x.starts_with('/')) && &*self[*file].package == package
+        });
+        known.then_some(Directory::Own)
+    }
+
+    /// Whether `path`, of an import in `from`, is a directory's, beside a
+    /// file of its name or not.
+    pub(crate) fn is_directory(&self, from: FileId, path: &[&str]) -> bool {
+        let (package, below) = self.led(from, path);
+        self.directory(package, below) == Some(Directory::Own)
+    }
+
+    /// The directory above what `path` names in an import in `from` that is
+    /// another package's root, from the root of the package the path leads
+    /// into.
+    pub(crate) fn passes(&self, from: FileId, path: &[&str]) -> Option<String> {
+        let (package, below) = self.led(from, path);
+        let mut above = (1..below.len()).map(|n| &below[..n]);
+        let found = above.find(|x| self.directory(package, x) == Some(Directory::Package));
+        found.map(|x| x.join("/"))
+    }
+}
+
+/// Whose a directory is.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Directory {
+    Own,
+    /// Another package's root.
+    Package,
+}
+
+/// The key of the module at `path` below the root of `package`.
+fn key(package: &str, path: &[&str]) -> String {
+    let rest = path.join("/");
+    match package {
+        "" => rest,
+        _ => format!("{package}/{rest}"),
+    }
+}
+
+/// What the path of an import names.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reached {
+    File(FileId),
+    /// A directory with no file of its name beside it, and what an import
+    /// that needs a file lacks.
+    Directory(Missing),
+    Nothing(Missing),
 }
 
 impl std::ops::Index<FileId> for Sources {

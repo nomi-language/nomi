@@ -38,6 +38,7 @@ pub enum Unused {
         in_text: bool,
     },
     Module(Name),
+    Directory(Name),
     /// The `self` among an import's braces, with the name it binds.
     Parent(Name),
     Name {
@@ -53,7 +54,9 @@ impl Unused {
     pub(crate) fn code(&self) -> &'static str {
         match self {
             Unused::Local { .. } => "unused-binding",
-            Unused::Module(_) | Unused::Parent(_) | Unused::Name { .. } => "unused-import",
+            Unused::Module(_) | Unused::Directory(_) | Unused::Parent(_) | Unused::Name { .. } => {
+                "unused-import"
+            }
             Unused::InPrelude(_) => "redundant-prelude-import",
         }
     }
@@ -70,6 +73,10 @@ impl Unused {
             }
             Unused::Module(name) => format!(
                 "imported module '{}' is unused — remove the import",
+                text(name)
+            ),
+            Unused::Directory(name) => format!(
+                "imported directory '{}' is unused — remove the import",
                 text(name)
             ),
             Unused::Parent(name) => format!(
@@ -420,7 +427,10 @@ impl<'a> Rules<'_, 'a> {
             if read || !again && words.read(self.program().text(name)) {
                 continue;
             }
-            let unused = (item.unused)(name, item.written.clone());
+            let unused = match target {
+                Target::Directory(_) => Unused::Directory(name),
+                _ => (item.unused)(name, item.written.clone()),
+            };
             let used = match target {
                 Target::Module(home) if &*self.declared.sources[home].package != "std" => {
                     self.uses_impls_of(home, known.reads)

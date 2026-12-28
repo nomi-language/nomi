@@ -17,7 +17,7 @@ use nomi_syntax::shape::{cast, walk, Field, View};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, ImplId, ScopeId};
-use crate::diagnostic::{Diagnostic, Missing, Problem};
+use crate::diagnostic::{Diagnostic, Problem};
 use crate::known::{Item, ITEMS};
 use crate::names::Name;
 use crate::print::spelled;
@@ -26,7 +26,7 @@ use crate::program::{
     Program, Target, Use,
 };
 use crate::rules::decls;
-use crate::source::{Extent, Sources};
+use crate::source::{Extent, Reached, Sources};
 
 /// The interfaces `derive` can write an impl of, and the function it writes
 /// for those that need one a caller can name.
@@ -454,7 +454,7 @@ impl<'a> Scoping<'a> {
             return false;
         };
         let label = match prior.target {
-            Target::Module(_) => return false,
+            Target::Module(_) | Target::Directory(_) => return false,
             Target::Unresolved => "binding",
             Target::Decl(decl) => match self.program.decls[decl].kind {
                 DeclKind::Member => return false,
@@ -980,8 +980,11 @@ impl<'a> Scoping<'a> {
     }
 
     fn no_module(&mut self, file: FileId, import: Import<'_>, path: &[&str]) {
-        let std = &*self.sources[file].package == "std" || path.first() == Some(&"std");
-        let missing = if std { Missing::Std } else { Missing::Program };
+        let (Reached::Directory(missing) | Reached::Nothing(missing)) =
+            self.sources.reach(file, path)
+        else {
+            return;
+        };
         let nodes = &import.stmt.module_path[..path.len()];
         let (Some(first), Some(last)) = (nodes.first(), nodes.last()) else {
             return;
@@ -1004,9 +1007,10 @@ impl<'a> Scoping<'a> {
         };
         self.path_uses(file, import, path.len());
         let node = import.stmt.module_alias.as_deref().unwrap_or(last);
-        let target = match self.sources.import(file, &path) {
-            Some(home) => Target::Module(home),
-            None => {
+        let target = match self.sources.reach(file, &path) {
+            Reached::File(home) => Target::Module(home),
+            Reached::Directory(_) => Target::Directory(self.program.names.intern(&path.join("::"))),
+            Reached::Nothing(_) => {
                 self.no_module(file, import, &path);
                 Target::Unresolved
             }
@@ -1019,9 +1023,14 @@ impl<'a> Scoping<'a> {
     fn path_uses(&mut self, file: FileId, import: Import<'_>, count: usize) {
         let nodes = &import.stmt.module_path;
         let path = path_of(nodes);
-        let home = self.sources.import(file, &path[..count]);
+        let reached = self.sources.reach(file, &path[..count]);
+        let home = match reached {
+            Reached::File(home) => Some(home),
+            _ => None,
+        };
         for (i, node) in nodes.iter().enumerate() {
-            let means = if i + 1 < count {
+            let last = i + 1 == count && matches!(reached, Reached::Directory(_));
+            let means = if i + 1 < count || last {
                 Some(Means::Directory(self.program.names.intern(path[i])))
             } else if i + 1 == count {
                 home.map(Means::Module)
@@ -1030,7 +1039,7 @@ impl<'a> Scoping<'a> {
                 owner.and_then(|x| match x {
                     Target::Decl(decl) => Some(Means::Decl(decl)),
                     Target::Module(file) => Some(Means::Module(file)),
-                    Target::Unresolved => None,
+                    Target::Directory(_) | Target::Unresolved => None,
                 })
             };
             if let Some(means) = means {
@@ -1075,6 +1084,9 @@ impl<'a> Scoping<'a> {
         for used in &import.stmt.path_uses {
             let mut path = path_of(&import.stmt.module_path);
             path.extend(used.split("::"));
+            if self.sources.passes(file, &path).is_some() {
+                continue;
+            }
             if let Some(reached) = self.sources.import(file, &path) {
                 let spelled = format!("{}::{used}", self.program.text(name));
                 let spelled = self.program.names.intern(&spelled);
@@ -1097,7 +1109,7 @@ impl<'a> Scoping<'a> {
     ) -> bool {
         let width = self.program.text(name).len();
         match self.program.scopes[scope].names.get(&name).copied() {
-            Some(prior) if prior.imported && matches!(prior.target, Target::Module(_)) => {
+            Some(prior) if prior.imported && is_place(prior.target) => {
                 if prior.target != target && target != Target::Unresolved {
                     let first = self.program.files[file].modules.iter();
                     let first = first.filter(|m| m.bound == name).map(|m| m.spelled.clone());
@@ -1332,7 +1344,7 @@ impl<'a> Scoping<'a> {
                         .sees(self.sources, file, of.visibility, of.file);
                 seen.then_some(Target::Decl(member))
             }
-            Target::Unresolved => None,
+            Target::Directory(_) | Target::Unresolved => None,
         }
     }
 
@@ -1479,6 +1491,11 @@ impl<'a> Scoping<'a> {
             self.program.scopes[prelude].names.insert(name, inside);
         }
     }
+}
+
+/// Whether an import binds `target` by the last name of a path.
+fn is_place(target: Target) -> bool {
+    matches!(target, Target::Module(_) | Target::Directory(_))
 }
 
 /// The name std gives `item`.

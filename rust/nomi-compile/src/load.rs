@@ -72,6 +72,9 @@ pub fn program(std: &Sources, path: &Path) -> Result<Loaded, Unread> {
     for (package, files) in project.packages.iter().zip(&read) {
         let manifest = package.manifest.as_deref();
         describe(&mut sources, &package.key, &package.root, manifest, files);
+        let names = package.names.iter();
+        let names = names.map(|(name, key)| ((&**name).into(), (&**key).into()));
+        sources.name_packages(&package.key, names.collect());
     }
     Ok(Loaded {
         sources,

@@ -111,7 +111,7 @@ steps! {
     /// except an `Html`.
     tagged: Tagged(Tagged),
     /// What writes the value of each slot of an `Html` literal, by the value.
-    slots: Slot(Call),
+    slots: Slot(HtmlSlot),
     /// Every value spread in a literal of a list, a vector or a set.
     spreads: Spread(Spread),
     /// Which item of a tuple a name such as `first` reads.
@@ -299,6 +299,31 @@ impl Types for Call {
         if let Some(through) = &mut self.through {
             through.types(change);
         }
+    }
+}
+
+/// What writes one slot of an `Html` literal.
+#[derive(Clone, Debug)]
+pub struct HtmlSlot {
+    /// The call of the slot's value, or of the name of `attribute` and then
+    /// the value.
+    pub by: Call,
+    /// The attribute that the value writes or leaves out.
+    pub attribute: Option<Attribute>,
+}
+
+/// An attribute that a slot writes whole, `checked=${on}`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Attribute {
+    pub name: Box<str>,
+    /// Where it starts, with the space before it, in the text before the
+    /// slot. The literal's own text ends there.
+    pub starts: usize,
+}
+
+impl Types for HtmlSlot {
+    fn types(&mut self, change: &mut dyn FnMut(TypeId) -> TypeId) {
+        self.by.types(change);
     }
 }
 

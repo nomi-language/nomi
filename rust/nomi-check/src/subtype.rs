@@ -1,9 +1,11 @@
 //! What a subtype's values also are, and the types `and` makes.
 
+use std::collections::HashMap;
+
 use crate::arena::{DeclId, ParamId, TypeId};
 use crate::known::Item;
 use crate::program::{DeclKind, Meaning, Program, Shape};
-use crate::types::TypeKind;
+use crate::types::{each_part, TypeKind};
 
 impl Program {
     /// The types a subtype is written over, with its arguments in them. None
@@ -112,6 +114,15 @@ impl Program {
                 _ => return at,
             }
         }
+    }
+
+    /// `ty` with its base in place of each subtype, in every part.
+    pub fn erased(&mut self, ty: TypeId) -> TypeId {
+        let ty = self.subtype_base(ty);
+        let mut parts = Vec::new();
+        each_part(self.types.kind(ty), &mut |x| parts.push(x));
+        let parts: HashMap<_, _> = parts.into_iter().map(|x| (x, self.erased(x))).collect();
+        self.types.map(ty, &mut |_, x| parts.get(&x).copied())
     }
 
     /// What a value of `ty`, a type with a rule, is made of, which is what its

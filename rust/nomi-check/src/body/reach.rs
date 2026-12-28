@@ -7,7 +7,7 @@
 use nomi_syntax::ast::NodeId;
 
 use crate::arena::{ImplId, ParamId, TypeId};
-use crate::elaborate::{self, Display, Fill, Form, Reach, Step, Through};
+use crate::elaborate::{self, Display, Fill, Form, HtmlSlot, Reach, Step, Through};
 use crate::known::Item;
 use crate::program::Meaning;
 use crate::types::TypeKind;
@@ -19,7 +19,7 @@ impl Checker<'_, '_> {
     /// the body's end, and says whether it has anything to say.
     pub(super) fn decide(&mut self, at: NodeId, step: &mut Step) -> bool {
         match step {
-            Step::Call(x) | Step::Reference(x) | Step::Slot(x) => {
+            Step::Call(x) | Step::Reference(x) | Step::Slot(HtmlSlot { by: x, .. }) => {
                 // A function that an impl holds is the one that runs.
                 let held = x.decl.and_then(|x| self.program().decls[x].holder);
                 if let (Some(through), None) = (&mut x.through, held) {

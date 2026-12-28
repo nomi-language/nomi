@@ -872,7 +872,7 @@ impl Records<'_, '_> {
             let place = key.rsplit_once(':').and_then(|x| x.0.rsplit_once('-'));
             let place = place.and_then(|x| x.0.rsplit_once(':'));
             let start = place.and_then(|x| Some((x.0, x.1.parse::<usize>().ok()?.checked_sub(1)?)));
-            if let (Some((name, start)), Some(line)) = (start, self.callee(x)) {
+            if let (Some((name, start)), Some(line)) = (start, self.callee(&x.by)) {
                 slots.push((format!("{name}:{start}"), line));
             }
         }
@@ -1520,4 +1520,26 @@ fn std_elaboration_agrees_with_go() {
         .map(|(at, n)| format!("{n} {at}"))
         .collect();
     super::programs::held("tests/std/elaboration.txt", now.iter().map(String::as_str));
+}
+
+/// A slot that is an attribute's whole value writes the attribute, so the
+/// literal's own text ends before it and the space there.
+#[test]
+fn a_slot_that_writes_its_attribute_says_which() {
+    let text = "import std::html.Html\n\n\
+        fn box(on: Bool, tip: Option<String>) -> Html\n    \
+        Html\"<input id='${1}' checked=${on}  Title = ${tip}>\"\nend\n";
+    let mut sources = crate::std_sources();
+    let file = sources.add("", "main", text);
+    let file = file.unwrap_or_else(|_| panic!("the program does not parse"));
+    let program = nomi_check::check(&sources);
+    let own = program.diagnostics.iter().filter(|x| x.file == file);
+    let errors: Vec<String> = own.map(|x| x.problem.message(&program)).collect();
+    assert_eq!(errors, [""; 0]);
+    let slots = program.elaboration.slots.iter();
+    let slots = slots.filter(|x| x.0 .0 == file);
+    let slots = slots.filter_map(|x| x.1.attribute.as_ref());
+    let mut found: Vec<_> = slots.map(|x| (&*x.name, x.starts)).collect();
+    found.sort_unstable();
+    assert_eq!(found, [("Title", 0), ("checked", "'".len())]);
 }
