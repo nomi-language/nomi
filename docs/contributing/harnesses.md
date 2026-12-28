@@ -290,6 +290,11 @@ transcript and the exit status with the Go engine's. A program record runs
 NOMI_IMAGES=<that dir> cargo test --manifest-path rust/Cargo.toml -p nomi-vm --test records -- --nocapture
 ```
 
+The records run by a virtual clock, which passes only when every task waits,
+so a recorded sleep takes no time. Tasks take turns in the order they started
+and were woken. The Go engine gives them no order, so a record must not depend
+on one.
+
 The records come from a Go test binary, whose hash seed is fixed, so the test
 sets `NOMI_HASH_SEED` to the same seed when it is unset.
 
@@ -524,6 +529,52 @@ again when that file changes. Every path is absolute:
 NOMI_PHRASE_TABLES=<checkout>/rust/nomi-phrase/src/names.rs go test ./internal/catalogcheck -run '^TestLanguageNamesTable$' -count=1
 NOMI_PHRASE_EXPORT=<file> go test ./internal/stdphraseformat -run '^TestPhraseExport$' -count=1 -v
 NOMI_PHRASE_CASES=<that file> cargo test --release --manifest-path rust/Cargo.toml -p nomi-phrase -- --nocapture
+```
+
+### The compiler's exports
+
+`TestCheckExport` (`vmhost/checkexport_test.go`) writes what the Go checker and
+IR builder answer for every program the repository holds: std's modules, the
+tracked `.nomi` files, the spec's and the tour's blocks, and the programs Go
+tests hold as strings, about half of which are rejected. A checker or a builder
+in Rust is compared with it a part at a time, since each part of a program is a
+file of its own: the diagnostics in order, the declarations, what each name
+means and each expression's type, the checker's records for the builder, the
+checked syntax tree, and the lowered functions, one by one, with their
+temporaries and blocks renumbered. Rows name a node by its file, bytes and
+type. The `README.md` it writes gives every format, and `index.json` the counts.
+A std module an image links and no file holds fails the test, as does a type or
+an instruction part it cannot spell.
+
+```sh
+NOMI_CHECK_EXPORT=<empty dir> go test ./vmhost -run '^TestCheckExport$' -count=1 -v -timeout 30m
+```
+
+It takes about a minute and writes 1.4 GB. Two runs give the same tree.
+
+### Syntax
+
+The crate `nomi-syntax` holds the lexer, the tree and the parser.
+`TestSyntaxExport` (`internal/parser/syntax_export_test.go`) writes, for each
+input, the tokens, the trees and the errors the Go front end answers, from
+`ParseFile`, `ParseAll` and `ParseResilient`. The inputs are every tracked
+`.nomi` file, the code blocks of the spec and the tour's pages, the saved
+inputs of the fuzz targets, and the string literals in the lexer's and the
+parser's tests, which are most of the malformed ones. It writes the trees by
+reflection, so a new node type or field is in them at once.
+
+`rust/nomi-syntax/tests/differential.rs` requires the same tokens, trees and
+errors, with hints and fixes. It also holds the crate's node types to the
+structs `internal/ast` declares, field by field. A field only a later stage
+fills in is listed there in `LEFT_OUT`, and such a type in `NOT_HERE`. It
+prints how many inputs it compared, and the first difference of each of the
+first ten that differ. Without its variable each of these tests checks nothing
+and says so. A change to the lexer, the parser or a node type is made in the
+crate too. Both paths are absolute:
+
+```sh
+NOMI_SYNTAX_EXPORT=<empty dir> go test ./internal/parser -run '^TestSyntaxExport$' -count=1 -v
+NOMI_SYNTAX_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-syntax --test differential -- --nocapture
 ```
 
 ## Golden files

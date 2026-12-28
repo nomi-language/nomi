@@ -15,8 +15,6 @@ pub const SET: &str = "sets.Set";
 pub const RANGE: &str = "ranges.Range";
 /// What a program's boot is given.
 pub const STARTUP: &str = "startup.Startup";
-/// The handle of the scope the program's tasks run on.
-pub const SCOPE: &str = "concurrency.ConcurrentScope";
 
 /// The structs of std's `assertions` that say how an assertion failed, by
 /// what the report calls them.
@@ -152,8 +150,7 @@ impl Prelude {
         structure(&self.range, vec![start, stop, Value::Bool(inclusive)])
     }
 
-    pub fn startup(&self, env: Map, args: Value) -> Value {
-        let scope = Value::Handle(SCOPE.into());
+    pub fn startup(&self, env: Map, args: Value, scope: Value) -> Value {
         structure(&self.startup, vec![Value::Map(env), args, scope])
     }
 
@@ -217,7 +214,7 @@ mod tests {
         assert!(range
             .field_named("stop")
             .is_some_and(|v| v.as_variant().is_some()));
-        let startup = prelude.startup(Map::default(), Value::Unit);
+        let startup = prelude.startup(Map::default(), Value::Unit, Value::Unit);
         assert!(startup.as_struct(STARTUP).is_some());
         for of in Reported::ALL {
             let fields = vec![Value::Unit; of.fields().len()];

@@ -230,7 +230,9 @@ impl RenderHooks for Hooks<'_> {
         let (name, instance) = match (record, value) {
             (Some(r), _) => (&*r.desc().name, &*r.desc().inst),
             (None, Value::Bytes(_)) => (BYTES, ""),
-            (None, Value::Handle(name)) if self.parts.leaves == Leaves::Row => (&**name, ""),
+            (None, Value::Handle(handle)) if self.parts.leaves == Leaves::Row => {
+                (handle.type_name(), "")
+            }
             _ => return Ok(None),
         };
         // The position's declared type comes first: a value of an `embeds`

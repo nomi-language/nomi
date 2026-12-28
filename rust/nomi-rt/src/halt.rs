@@ -19,6 +19,9 @@ pub enum Step<T, F> {
 pub enum Halt {
     /// The program failed, as the language says it does.
     Fault(Fault),
+    /// The task was canceled. It leaves its calls as a fault does, and says
+    /// nothing.
+    Canceled,
     /// The engine does not run this yet. The text names the missing thing in
     /// a stable form, such as `instr Iter` or `make Map`.
     Unsupported(String),
@@ -83,6 +86,15 @@ impl Fault {
         }
     }
 
+    /// The fault of a task that awaited one which failed: the failed task's own
+    /// text, which names its line.
+    pub fn settled(text: impl Into<String>) -> Fault {
+        Fault {
+            placement: Placement::Placed,
+            ..Fault::new(text)
+        }
+    }
+
     /// Records that the fault leaves through a site at `line`, in the
     /// standard library when `stdlib` is set. `todo` says the site is a
     /// `todo`, whose text already names its file and line.
@@ -122,11 +134,7 @@ impl Fault {
     /// This fault, then that of a cleanup which ran after it. Its text is
     /// settled.
     pub fn and_cleanup(&self, cleanup: &Fault) -> Fault {
-        Fault {
-            message: format!("{self}; cleanup error: {cleanup}"),
-            line: 0,
-            placement: Placement::Placed,
-        }
+        Fault::settled(format!("{self}; cleanup error: {cleanup}"))
     }
 }
 

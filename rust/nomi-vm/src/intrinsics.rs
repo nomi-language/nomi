@@ -1,29 +1,37 @@
 //! The calls the engine answers itself, by the callee's printed name (`hosts`
 //! in internal/vm/vm.go).
 
-use std::rc::Rc;
+use std::sync::Arc;
 
 use nomi_image::Pos;
 use nomi_num::Int;
 use nomi_report::format_assertion_failure;
 use nomi_rt::{
     hash_key, members, tuple, Body, Elements, Fault, Halt, Hashing, List, Map, Prelude, Record,
-    SeqKind, Step, Value, Vector, OPTION, RESULT, SCOPE,
+    SeqKind, Step, Value, Vector, OPTION, RESULT,
 };
 
 use crate::capture::{run_captured, run_replayed};
 use crate::collections::{
     entries, seek, Contains, HashValue, Lexical, MapValues, Puts, Question, Sift,
 };
+use crate::concurrency;
 use crate::failure;
 use crate::function::ask;
 use crate::iter::sequence;
 use crate::native::{Answer, Cx, Native, Next};
 use crate::parts::whole_payload;
+use crate::queue;
 use crate::range::{Count, Holds, Range};
+use crate::slot;
+use crate::task::Request;
 
 /// Answers a call at `Pos` with these operands.
-pub(crate) type Intrinsic = Rc<dyn Fn(&mut Cx<'_>, Pos, Vec<Value>) -> Result<Answer, Halt>>;
+pub(crate) type Intrinsic =
+    Arc<dyn Fn(&mut Cx<'_>, Pos, Vec<Value>) -> Result<Answer, Halt> + Send + Sync>;
+
+/// The end of a `concurrent` block, which the compiler defers at its start.
+pub(crate) const BLOCK_END: &str = "concurrent.end";
 
 pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
     let own: fn(&mut Cx<'_>, Pos, Vec<Value>) -> Result<Answer, Halt> = match name {
@@ -79,7 +87,89 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
             Ok([startup]) => Ok(Answer::Value(startup)),
             Err(args) => Err(refused(&args)),
         },
-        "startup.program_scope" => |_, _, _| Ok(Answer::Value(Value::Handle(SCOPE.into()))),
+        "startup.program_scope" => |cx, _, _| Ok(Answer::Value(cx.world.scope_value())),
+        "concurrent" => |_, _, _| Ok(Answer::Ask(Request::Open)),
+        // A block's handle is its scope.
+        "concurrent.scope" => |_, _, args| match <[Value; 1]>::try_from(args) {
+            Ok([block]) => Ok(Answer::Value(block)),
+            Err(args) => Err(refused(&args)),
+        },
+        BLOCK_END => |cx, pos, args| match &args[..] {
+            [block] => concurrency::end_block(cx, pos, block),
+            _ => Err(refused(&args)),
+        },
+        "Task.spawn" => |_, pos, args| match &args[..] {
+            [scope, body] => concurrency::spawn(pos, scope, body, false),
+            _ => Err(refused(&args)),
+        },
+        "vm.task_start" => |_, pos, args| match &args[..] {
+            [scope, body] => concurrency::spawn(pos, scope, body, true),
+            _ => Err(refused(&args)),
+        },
+        // The time says when a host's own work is to stop, and none here does
+        // any.
+        "Task.spawn_with_timeout" => |_, pos, args| match &args[..] {
+            [scope, _, body] => concurrency::spawn(pos, scope, body, false),
+            _ => Err(refused(&args)),
+        },
+        "Task.await" => |cx, pos, args| match &args[..] {
+            [task] => concurrency::read(cx, pos, task, false),
+            _ => Err(refused(&args)),
+        },
+        "Task.outcome" => |cx, pos, args| match &args[..] {
+            [task] => concurrency::read(cx, pos, task, true),
+            _ => Err(refused(&args)),
+        },
+        "Task.cancel" => |cx, _, args| match &args[..] {
+            [task] => concurrency::cancel(cx, task),
+            _ => Err(refused(&args)),
+        },
+        "Task.ended_within?" => |cx, pos, args| match &args[..] {
+            [task, time] => concurrency::ended_within(cx, pos, task, time),
+            _ => Err(refused(&args)),
+        },
+        "timer.sleep" => |cx, pos, args| match &args[..] {
+            [time] => concurrency::sleep(cx, pos, time),
+            _ => Err(refused(&args)),
+        },
+        "timer.slept?" => |cx, pos, args| match &args[..] {
+            [time] => concurrency::slept(cx, pos, time),
+            _ => Err(refused(&args)),
+        },
+        "concurrency.ConcurrentScope.flush" => |cx, pos, args| match &args[..] {
+            [scope] => concurrency::flush(cx, pos, scope),
+            _ => Err(refused(&args)),
+        },
+        "ConcurrentScope.start_serving?" => concurrency::start_serving,
+        "concurrency.ConcurrentScope.of_actor" => concurrency::of_actor,
+        "instant.Monotonic.now" => concurrency::now,
+        "streams/host.Queue.new" => queue::new_queue,
+        "actors/host.Inbox.new" => queue::new_inbox,
+        "streams/host.Queue.put?" | "actors/host.Inbox.put?" => queue::put,
+        "streams/host.Queue.take" | "actors/host.Inbox.take" => queue::take,
+        "streams/host.Queue.close" | "actors/host.Inbox.close" => queue::close,
+        "streams/host.Queue.closer" | "actors/host.Inbox.closer" => queue::closer,
+        "streams/host.Queue.closed?" => queue::closed,
+        "actors/host.Inbox.put_now" => queue::put_now,
+        "actors/host.Inbox.put_after" => queue::put_after,
+        "actors/host.Inbox.hand_back" => queue::hand_back,
+        "actors/host.Slot.new" => slot::new,
+        "actors/host.Slot.answer?" => slot::answer,
+        "actors/host.Slot.refuse" => slot::refuse,
+        "actors/host.Slot.wait?" => slot::wait,
+        "actors/host.Slot.value" => slot::value,
+        "actors/host.Slot.withdraw?" => slot::withdraw,
+        "Slot.run" => slot::run,
+        "tasks.report_failure" => |cx, _, args| match &args[..] {
+            [Value::String(what), Value::Bool(panicked), Value::String(message)] => {
+                cx.world.report(what, *panicked, message);
+                unit()
+            }
+            _ => Err(refused(&args)),
+        },
+        "tasks.cpu_count" => {
+            |_, _, _| size(std::thread::available_parallelism().map_or(1, usize::from))
+        }
         "vm.bang_failed" => |_, _, args| match &args[..] {
             [Value::String(source), Value::String(text)] => {
                 let source = shown(source);
@@ -373,27 +463,16 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
         _ if LATER.contains(&name) => return Err(Halt::unsupported(format!("intrinsic {name}"))),
         _ => {
             return match nomi_host::find(name) {
-                Some(host) => Ok(Rc::new(move |_, _, args| host(&args).map(Answer::Value))),
+                Some(host) => Ok(Arc::new(move |_, _, args| host(&args).map(Answer::Value))),
                 None => Err(Halt::unsupported(format!("host {name}"))),
             }
         }
     };
-    Ok(Rc::new(own))
+    Ok(Arc::new(own))
 }
 
 /// The intrinsics still to write. Any other name is a host's.
 const LATER: &[&str] = &[
-    "ConcurrentScope.start_serving?",
-    "Slot.run",
-    "Task.await",
-    "Task.cancel",
-    "Task.ended_within?",
-    "Task.outcome",
-    "Task.spawn",
-    "Task.spawn_with_timeout",
-    "concurrent",
-    "concurrent.end",
-    "concurrent.scope",
     "fs/host.run_on",
     "http/host.answer_on",
     "http/host.recorded_on",
@@ -402,7 +481,6 @@ const LATER: &[&str] = &[
     "io.Reader.from_chunks",
     "io.Reader.from_text_chunks",
     "process/host.run_on",
-    "vm.task_start",
 ];
 
 /// Asks a function for its answer to one argument.
@@ -424,8 +502,11 @@ impl Native for Apply {
         }
     }
 
-    fn fail(&mut self, _: &mut Cx<'_>, fault: Fault) -> Result<Next, Halt> {
-        self.failed.take().map(Step::Done).ok_or(Halt::Fault(fault))
+    fn fail(&mut self, _: &mut Cx<'_>, halt: Halt) -> Result<Next, Halt> {
+        match (halt, self.failed.take()) {
+            (Halt::Fault(_), Some(answer)) => Ok(Step::Done(answer)),
+            (halt, _) => Err(halt),
+        }
     }
 }
 

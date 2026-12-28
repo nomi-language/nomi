@@ -6,9 +6,10 @@
 //! was made, and a test can replace one for the rest of a function.
 
 use nomi_image::FuncId;
-use nomi_rt::{Fault, Halt, Record, Shared, Value};
+use nomi_rt::{Halt, Record, Shared, Value};
 
 use crate::frame::{Paused, WalkId};
+use crate::task::Request;
 
 /// What a call has of the app fields.
 #[derive(Clone)]
@@ -19,11 +20,18 @@ pub(crate) struct Scope {
     /// or by a module-level binding's initializer does not: it reads those of
     /// the call that calls it.
     keeps: bool,
+    /// The call is part of a cleanup that the cancel of its task brought
+    /// about, so that cancel does not stop it.
+    pub(crate) shielded: bool,
 }
 
 impl Scope {
     pub(crate) fn new(app: Option<Shared<Record>>) -> Scope {
-        Scope { app, keeps: true }
+        Scope {
+            app,
+            keeps: true,
+            shielded: false,
+        }
     }
 
     /// This scope, in the boot or an initializer.
@@ -66,6 +74,8 @@ impl Scope {
     /// Goes back to the app fields that were saved.
     pub(crate) fn restore(&mut self, saved: &Value) -> Result<(), Halt> {
         self.app = match saved {
+            // The start of a `concurrent` block, which replaces none.
+            Value::Handle(_) => return Ok(()),
             Value::Unit => None,
             Value::Record(app) => Some(app.clone()),
             other => {
@@ -83,9 +93,12 @@ impl Scope {
             Within::Caller => self.clone(),
             Within::Kept(app) => Scope {
                 app: Some(app),
-                keeps: self.keeps,
+                ..self.clone()
             },
-            Within::Scope(scope) => scope,
+            Within::Scope(scope) => Scope {
+                shielded: scope.shielded || self.shielded,
+                ..scope
+            },
         }
     }
 }
@@ -97,6 +110,13 @@ pub(crate) enum Within {
     /// The ones a function value kept.
     Kept(Shared<Record>),
     Scope(Scope),
+}
+
+impl Within {
+    /// Whether the cancel of the task does not stop the call.
+    pub(crate) fn shielded(&self) -> bool {
+        matches!(self, Within::Scope(scope) if scope.shielded)
+    }
 }
 
 /// Something to call.
@@ -117,8 +137,10 @@ pub(crate) enum Runs {
     Yield(WalkId),
     /// A walk that gave an element, which takes whether to give another.
     Paused(Paused),
-    /// A walk that gave an element, which this fault ends.
-    Failed(Paused, Fault),
+    /// A walk that gave an element, which this ends.
+    Failed(Paused, Halt),
+    /// No function: the machine itself answers.
+    Ask(Box<Request>),
 }
 
 impl From<Runs> for Callee {

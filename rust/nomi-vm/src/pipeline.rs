@@ -16,8 +16,8 @@ use std::collections::VecDeque;
 
 use nomi_num::Int;
 use nomi_rt::{
-    graphemes, members, tuple, Bytes, Elements, Equality, Fault, Halt, List, Map, Seq, SeqKind,
-    Step, Str, Value,
+    graphemes, members, tuple, Bytes, Elements, Equality, Halt, List, Map, Seq, SeqKind, Step, Str,
+    Value,
 };
 
 use crate::control::{decided, Outcome};
@@ -27,6 +27,7 @@ use crate::known::pipeline;
 use crate::native::Cx;
 use crate::range::{Along, Range, Steps, Walk};
 use crate::scope::{Callee, Runs};
+use crate::task::Request;
 
 /// What a run comes to when it is asked for an element.
 pub(crate) enum Out {
@@ -48,9 +49,16 @@ pub(crate) struct Pipeline {
     closing: VecDeque<Closing>,
     /// What is over once they have ended, and whether at its end.
     ended: Option<(Option<Place>, bool)>,
-    /// The fault that ends the run once they have ended.
-    failing: Option<Fault>,
+    /// What ends the run once they have ended.
+    failing: Option<Halt>,
+    /// How many turns it has had since a function ran, or the task could stop.
+    turns: u64,
+    /// The next turn, while the machine sees whether the task goes on.
+    resting: Option<Turn>,
 }
+
+/// How many turns a run has before its task may stop, and another go on.
+const REST: u64 = 4_096;
 
 struct Closing {
     walk: Paused,
@@ -347,6 +355,8 @@ impl Pipeline {
             closing: VecDeque::new(),
             ended: None,
             failing: None,
+            turns: 0,
+            resting: None,
         }
     }
 
@@ -363,6 +373,9 @@ impl Pipeline {
 
     /// Goes on with the answer of what it called.
     pub(crate) fn answer(&mut self, cx: &mut Cx<'_>, answer: Value) -> Result<Out, Halt> {
+        if let Some(turn) = self.resting.take() {
+            return self.go(cx, turn);
+        }
         match self.waiting.take() {
             Some(at) => {
                 let turn = self.answered(cx, at, answer)?;
@@ -402,11 +415,13 @@ impl Pipeline {
         }
     }
 
-    /// Ends the run with a fault, which leaves through every walk that waits.
-    pub(crate) fn fail(&mut self, fault: Fault) -> Result<Out, Halt> {
+    /// Ends the run with a fault or a cancel, which leaves through every walk
+    /// that waits.
+    pub(crate) fn fail(&mut self, halt: Halt) -> Result<Out, Halt> {
         self.waiting = None;
+        self.resting = None;
         self.ended = None;
-        self.failing = Some(fault);
+        self.failing = Some(halt);
         self.close_all();
         match self.settle()? {
             Settled::Out(out) => Ok(out),
@@ -492,13 +507,13 @@ impl Pipeline {
     fn settle(&mut self) -> Result<Settled, Halt> {
         if let Some(Closing { walk, pulled }) = self.closing.pop_front() {
             let (runs, args) = match &self.failing {
-                Some(fault) if !pulled => (Runs::Failed(walk, fault.clone()), Vec::new()),
+                Some(halt) if !pulled => (Runs::Failed(walk, halt.clone()), Vec::new()),
                 _ => (Runs::Paused(walk), vec![Value::Bool(false)]),
             };
             return Ok(Settled::Out(Out::Call(runs.into(), args)));
         }
-        if let Some(fault) = self.failing.take() {
-            return Err(Halt::Fault(fault));
+        if let Some(halt) = self.failing.take() {
+            return Err(halt);
         }
         match self.ended.take() {
             Some((Some(place), done)) => self.input_ended(place, done).map(Settled::Turn),
@@ -509,6 +524,12 @@ impl Pipeline {
 
     fn go(&mut self, cx: &mut Cx<'_>, mut turn: Turn) -> Result<Out, Halt> {
         loop {
+            self.turns += 1;
+            if self.turns >= REST {
+                self.resting = Some(turn);
+                let rest = Request::Rest(std::mem::take(&mut self.turns));
+                return Ok(Out::Call(Runs::Ask(Box::new(rest)).into(), Vec::new()));
+            }
             turn = match turn {
                 Turn::Ask(at) => self.asked(cx, at)?,
                 Turn::Item(at, item) => match self.node(at)?.to {
@@ -516,6 +537,7 @@ impl Pipeline {
                     None => return Ok(Out::Item(item)),
                 },
                 Turn::Call(at, callee, args) => {
+                    self.turns = 0;
                     self.waiting = Some(at);
                     return Ok(Out::Call(callee, args));
                 }
@@ -619,12 +641,12 @@ impl Pipeline {
                     let more = vec![Value::Bool(true)];
                     return Ok(Turn::Call(at, Runs::Paused(paused).into(), more));
                 }
-                cx.walks += 1;
-                let yields = function::yields(cx.walks);
+                let id = cx.world.walk();
+                let yields = function::yields(id);
                 let args = vec![source.clone(), yields];
                 let (mut callee, args) = function::call(each_while, args)?;
                 callee.runs = match callee.runs {
-                    Runs::Func(func) => Runs::Walk(func, cx.walks),
+                    Runs::Func(func) => Runs::Walk(func, id),
                     _ => return Err(wrong("walked by no function")),
                 };
                 return Ok(Turn::Call(at, callee, args));

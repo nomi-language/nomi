@@ -109,13 +109,19 @@ func numbered(src string) string {
 
 var fuzzFileMarker = regexp.MustCompile(`^//\s*FILE:\s*([A-Za-z0-9_.\-/]+)\s*$`)
 
-// splitInput is src's files, entry first. ok is false for an input that
-// names a file outside its directory, or too many or too large files for a
-// check to be worth its time.
+// splitInput is splitFiles for an input whose files are few and small enough
+// for a check to be worth its time.
 func splitInput(src string) (names []string, files map[string]string, ok bool) {
 	if len(src) > 1<<16 {
 		return nil, nil, false
 	}
+	names, files, ok = splitFiles(src)
+	return names, files, ok && len(names) <= 16
+}
+
+// splitFiles is src's files, entry first. ok is false for an input that
+// names a file outside its directory.
+func splitFiles(src string) (names []string, files map[string]string, ok bool) {
 	files = map[string]string{}
 	current := ""
 	var body strings.Builder
@@ -141,7 +147,7 @@ func splitInput(src string) (names []string, files map[string]string, ok bool) {
 		return []string{"main.nomi"}, map[string]string{"main.nomi": src}, true
 	}
 	flush()
-	if len(names) > 16 || !strings.HasSuffix(names[0], ".nomi") {
+	if !strings.HasSuffix(names[0], ".nomi") {
 		return nil, nil, false
 	}
 	for _, name := range names {
@@ -292,6 +298,11 @@ func writeInput(dir, src string) (string, error) {
 	if !ok {
 		return "", errors.New("not an input this harness checks")
 	}
+	return writeFiles(dir, names, files)
+}
+
+// writeFiles writes files under dir and returns the path of the first named.
+func writeFiles(dir string, names []string, files map[string]string) (string, error) {
 	for _, name := range names {
 		path := filepath.Join(dir, filepath.FromSlash(name))
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {

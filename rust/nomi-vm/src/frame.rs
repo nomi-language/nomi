@@ -8,7 +8,7 @@
 //! segment off, whole, and hands it to that operation with the element.
 
 use nomi_image::{FuncId, Pos, Temp};
-use nomi_rt::{Fault, Halt, List, Value, Vector};
+use nomi_rt::{Halt, List, Value, Vector};
 
 use crate::assertion::{Trace, Verdict};
 use crate::intrinsics::Intrinsic;
@@ -34,7 +34,7 @@ struct Segment {
     walk: Option<WalkId>,
     /// Nothing wants the walk's next element, so its `yield` answers False.
     stopped: bool,
-    /// A fault that is not the walk's own is leaving through the frames that
+    /// A halt that is not the walk's own is leaving through the frames that
     /// wait for its `yield`.
     crossed: bool,
     frames: Vec<Frame>,
@@ -87,8 +87,11 @@ pub(crate) struct Context {
     pub(crate) scope: Scope,
     /// What to call before it ends, the first to call last.
     pub(crate) deferred: Vec<Deferred>,
-    /// The line of the deferred call that ran last.
-    pub(crate) cleaning: i32,
+    /// The deferred call that ran last, and whether it is the end of a
+    /// `concurrent` block.
+    pub(crate) cleaning: (Pos, bool),
+    /// It runs because the task was canceled, which does not stop it.
+    pub(crate) shielded: bool,
     /// How a call that is leaving ends.
     pub(crate) end: End,
     /// What was observed for the next assertion's report.
@@ -98,7 +101,8 @@ pub(crate) struct Context {
 /// How a call ends.
 pub(crate) enum End {
     Return(Value),
-    Fault(Fault),
+    /// With a fault, or because its task was canceled.
+    Failed(Halt),
     /// Another call takes its place.
     Tail(Callee, Vec<Value>),
     /// A test's body does not get to its end.
@@ -115,7 +119,9 @@ pub(crate) enum Ready {
 /// A call a `defer` registered (internal/vm/defer.go).
 pub(crate) struct Deferred {
     pub(crate) id: i64,
-    pub(crate) line: i32,
+    pub(crate) pos: Pos,
+    /// It ends a `concurrent` block, whose failure is a task's.
+    pub(crate) block: bool,
     /// It runs only when the function ends in an error.
     pub(crate) on_error: bool,
     pub(crate) call: Ready,
@@ -235,7 +241,8 @@ impl Stack {
         self.top.contexts.push(Context {
             scope,
             deferred: Vec::new(),
-            cleaning: 0,
+            cleaning: (Pos::default(), false),
+            shielded: false,
             end: End::Return(Value::Unit),
             trace: Trace::default(),
         });

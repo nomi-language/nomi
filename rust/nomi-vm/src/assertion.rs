@@ -256,7 +256,7 @@ impl Native for Judging {
             Some(failed) if checks => prelude.err(failure::value(prelude, &failed)),
             None => Value::Unit,
             Some(failed) => {
-                cx.verdict = Some(Verdict::Assertion(Box::new(failed)));
+                cx.own.verdict = Some(Verdict::Assertion(Box::new(failed)));
                 Value::Unit
             }
         }))
