@@ -38,6 +38,9 @@ struct Outcome {
     /// The functions nothing in the image reaches: neither another function
     /// nor a row of its tables names them.
     idle: usize,
+    /// The dispatch rows of the image, and those of them not made.
+    rows: usize,
+    rowless: Vec<String>,
     /// Why a function was not built, and how many it stands for.
     gaps: Vec<(String, String, usize)>,
     /// Why a function that the image does not hold was not built.
@@ -241,6 +244,9 @@ impl Export {
         // What the export leaves out, std's own, may reach what it holds. It
         // is lowered when the rest has reached no more.
         let mut aside = VecDeque::new();
+        let rows = image.lines().filter_map(|l| l.strip_prefix("  dispatch "));
+        let mut rows: HashSet<String> = rows.map(placed).collect();
+        out.rows = rows.len();
         let (mut at, mut followed) = (0, 0);
         loop {
             let (item, again) = match work.get(at).cloned() {
@@ -254,6 +260,10 @@ impl Export {
             at += usize::from(!again);
             followed += usize::from(again);
             let name = builder.name(&item);
+            if let Ok(Some(row)) = builder.dispatch_row(&item) {
+                let text = text::row(&builder.pool.image, &row);
+                rows.remove(text.strip_prefix("dispatch ").unwrap_or_default());
+            }
             let host = match &item {
                 Item::Function(of) => world.tables().func(of.func).host,
                 _ => false,
@@ -307,6 +317,7 @@ impl Export {
             }
         }
         out.idle = count;
+        out.rowless = rows.into_iter().collect();
         lost(wanted, "not reached", out);
     }
 }
@@ -486,6 +497,13 @@ fn show(dir: &Path, outcomes: &[Outcome]) -> std::io::Result<()> {
         }
     }
     std::fs::write(dir.join("aside.txt"), aside)?;
+    let mut rows = String::new();
+    for o in outcomes {
+        for row in &o.rowless {
+            let _ = writeln!(rows, "{}\t{row}", o.id);
+        }
+    }
+    std::fs::write(dir.join("rows.txt"), rows)?;
     std::fs::write(dir.join("lost.txt"), all)?;
     std::fs::write(dir.join("differ.txt"), differ)
 }
@@ -538,6 +556,8 @@ fn functions_match_go() -> Result<(), String> {
         sum(|o| o.differ.len()),
         sum(|o| o.idle),
     );
+    let rows = sum(|o| o.rows);
+    println!("dispatch rows made: {} of {rows}", rows - sum(|o| o.rowless.len()));
     if std::env::var_os("NOMI_BUILD_ONLY").is_some() {
         return Ok(());
     }

@@ -1144,6 +1144,14 @@ impl Checker for World<'_> {
         Ok(out)
     }
 
+    fn implements(&self, id: ImplId, name: &str) -> Result<Option<FnId>> {
+        let imp = self.read_impl(id)?;
+        let Some(at) = self.impl_node(id).filter(|_| imp.interface.is_some()) else {
+            return Ok(None);
+        };
+        self.interface_function(at, name).map(Some)
+    }
+
     fn implementors(&self, interface: TypeId) -> Result<Vec<Ty>> {
         let wanted = self.tables.decl(interface);
         let nodes = self.state.borrow().impl_nodes.clone();

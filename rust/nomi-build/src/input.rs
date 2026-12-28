@@ -445,6 +445,9 @@ pub trait Checker {
     /// The functions of the impl that holds `of`, which are made with it.
     fn beside(&self, of: &Instance) -> Result<Vec<Instance>>;
 
+    /// The interface's function that one of this name in the impl is for.
+    fn implements(&self, id: ImplId, name: &str) -> Result<Option<FnId>>;
+
     /// The types of the program with an impl of `interface`, but for an impl
     /// with parameters of its own.
     fn implementors(&self, interface: TypeId) -> Result<Vec<Ty>>;

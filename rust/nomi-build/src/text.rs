@@ -166,6 +166,16 @@ pub fn functions(image: &Image, func: FuncId, name: &str) -> Vec<(String, String
 }
 
 /// `sym`'s linkage name, or its own when it has none.
+/// `dispatch method=@"main.Named.name" type="main.P" func=@"…"`
+pub fn row(image: &Image, row: &Impl) -> String {
+    format!(
+        "dispatch method={} type={} func={}",
+        symbol(image, Some(row.method)),
+        quote(&sym_text(image, Some(row.ty))),
+        symbol(image, Some(row.func)),
+    )
+}
+
 fn symbol(image: &Image, sym: Option<SymbolId>) -> String {
     let Some(sym) = sym else {
         return "_".into();
