@@ -3,9 +3,9 @@
 //!
 //! An `Algorithm` crosses as its place in the declaration.
 
-use hmac::digest::core_api::BlockSizeUser;
+use hmac::digest::block_api::BlockSizeUser;
 use hmac::digest::{Digest, ExtendableOutput, Update, XofReader};
-use hmac::{Mac, SimpleHmac};
+use hmac::{KeyInit, Mac, SimpleHmac};
 use nomi_num::Int;
 use nomi_rt::{Bytes, Halt, Opaque, Shared};
 
@@ -66,8 +66,6 @@ struct Algorithm {
     hmac: fn(&[u8]) -> Started,
 }
 
-type Blake2b256 = blake2::Blake2b<hmac::digest::consts::U32>;
-
 fn algorithm(code: i64) -> Result<Algorithm, Halt> {
     Ok(match code {
         0 => of::<sha2::Sha256>("Sha256"),
@@ -80,7 +78,7 @@ fn algorithm(code: i64) -> Result<Algorithm, Halt> {
         7 => of::<sha3::Sha3_256>("Sha3With256"),
         8 => of::<sha3::Sha3_384>("Sha3With384"),
         9 => of::<sha3::Sha3_512>("Sha3With512"),
-        10 => of::<Blake2b256>("Blake2b256"),
+        10 => of::<blake2::Blake2b256>("Blake2b256"),
         11 => of::<blake2::Blake2b512>("Blake2b512"),
         12 => of::<blake2::Blake2s256>("Blake2s256"),
         _ => return Err(Halt::malformed(format!("a hash algorithm of code {code}"))),
@@ -97,7 +95,7 @@ where
         digest: || Box::new(Plain(D::new())),
         hmac: |key| {
             // HMAC takes a key of any length.
-            let mac = <SimpleHmac<D> as Mac>::new_from_slice(key);
+            let mac = <SimpleHmac<D> as KeyInit>::new_from_slice(key);
             let mac = mac.map_err(|_| Halt::malformed("an HMAC key"))?;
             Ok(Box::new(Keyed(mac)))
         },
@@ -319,7 +317,7 @@ pub(crate) fn adler32(sum: &Int, data: &[u8]) -> i64 {
     if data.is_empty() {
         return sum.into();
     }
-    let mut adler = adler::Adler32::from_checksum(sum);
+    let mut adler = adler2::Adler32::from_checksum(sum);
     adler.write_slice(data);
     adler.checksum().into()
 }

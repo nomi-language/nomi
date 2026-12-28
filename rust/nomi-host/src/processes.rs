@@ -27,6 +27,7 @@ use crate::ask::{begin, later, Operation, Turn};
 use crate::files::FileSystem;
 use crate::io_error::{answered, reply, settle, At, Did, IoError};
 use crate::streams::{locked, Input, Much, ReadOp, Reader, Reading, CHUNK};
+use crate::system::process_id;
 use crate::value::Answer;
 use crate::writers::{Sink, Standard, Then, Writer, Writing};
 use crate::{argument, fault, Acting, Context, Reply};
@@ -870,7 +871,7 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
             argument::<Shared<Child>>(a, 0)?.kill(cx)?;
             Ok(Reply::Value(Value::Unit))
         },
-        "process/host.id" => |_, _| Ok(Reply::Value(i64::from(std::process::id()).answer())),
+        "process/host.id" => |_, _| Ok(Reply::Value(i64::from(process_id()).answer())),
         "process/host.child_id" => {
             |_, a| Ok(Reply::Value(argument::<Shared<Child>>(a, 0)?.id.answer()))
         }

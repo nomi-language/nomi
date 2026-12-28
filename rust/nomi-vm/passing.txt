@@ -251,7 +251,13 @@ corpus/19-locales/shop/loaded_catalog_test.nomi
 corpus/19-locales/shop/locale_load_test.nomi
 corpus/19-locales/shop/order_test.nomi
 corpus/20-data-access/csv_test.nomi
+corpus/20-data-access/http_middleware_test.nomi
+corpus/20-data-access/jwt_algorithms_test.nomi
+corpus/20-data-access/jwt_test.nomi
 corpus/20-data-access/passwords_test.nomi
+corpus/20-data-access/sessions_test.nomi
+corpus/20-data-access/signature_schemes_test.nomi
+corpus/20-data-access/signatures_test.nomi
 corpus/20-data-access/sql_test.nomi
 corpus/20-data-access/storage_test.nomi
 corpus/20-data-access/transactions_test.nomi
@@ -735,6 +741,7 @@ stdlib/checksum
 stdlib/code_points
 stdlib/collation
 stdlib/comparable
+stdlib/compress
 stdlib/concurrency
 stdlib/contains
 stdlib/csv
@@ -754,6 +761,8 @@ stdlib/io
 stdlib/jobs
 stdlib/jobs/testing
 stdlib/json
+stdlib/jwt
+stdlib/key_exchange
 stdlib/lists
 stdlib/literals
 stdlib/literals/testing
@@ -766,6 +775,7 @@ stdlib/matcher
 stdlib/money
 stdlib/net
 stdlib/parse
+stdlib/passwords
 stdlib/path
 stdlib/phrase/format
 stdlib/picture
@@ -780,7 +790,9 @@ stdlib/regex
 stdlib/results
 stdlib/reverse
 stdlib/secret
+stdlib/sessions
 stdlib/sets
+stdlib/signatures
 stdlib/sound
 stdlib/sql
 stdlib/sql/testing
@@ -1173,6 +1185,7 @@ tour/http.md:L199
 tour/http.md:L343
 tour/http.md:L410
 tour/http.md:L495
+tour/http.md:L547
 tour/http.md:L660
 tour/http.md:L71
 tour/http.md:L767

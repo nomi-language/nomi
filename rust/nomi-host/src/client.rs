@@ -3,8 +3,9 @@
 //! Go's net/http/client.go and transport.go).
 //!
 //! It speaks HTTP/1.1 to one server at a time, over TCP or a Unix socket.
-//! HTTPS, HTTP/2, a proxy and a compressed body are unsupported, and each is
-//! told of when a request needs it. A connection that has waited too long for
+//! A body that the server compressed because Go's client asks for that is
+//! decompressed as it is read. HTTPS, HTTP/2 and a proxy are unsupported, and
+//! each is told of when a request needs it. A connection that has waited too long for
 //! its next request closes when the client is next used.
 
 use std::sync::{Mutex, OnceLock};
@@ -440,18 +441,30 @@ impl Send {
         address: String,
     ) -> Result<Go, Halt> {
         let (status, head) = (response.status, &response.head);
-        let headers = flat(&head.headers)?;
+        let mut headers = flat(&head.headers)?;
+        let is_zipped = {
+            let (sent, trailers) = (borrowed(&self.hop.headers), borrowed(&self.hop.trailers));
+            let asked = self.client.options.asks_for_gzip
+                && asks_for_gzip(&self.hop.outgoing(&sent, &trailers));
+            let encoding = first(&headers, "Content-Encoding");
+            asked && head.length != 0 && encoding.eq_ignore_ascii_case("gzip")
+        };
+        if is_zipped {
+            drop_header(&mut headers, "Content-Encoding");
+            drop_header(&mut headers, "Content-Length");
+        }
         let exchange = Exchange {
             status,
             version: head.version,
-            length: head.length,
+            length: if is_zipped { -1 } else { head.length },
+            is_zipped,
             chunked: head.chunked,
             closes: head.closes,
             url: text(&self.hop.url.format())?,
             read: OnceLock::new(),
             client: self.client.clone(),
             address,
-            arriving: Mutex::new(Some(flight.arrive(&response))),
+            arriving: Mutex::new(Some(flight.arrive(&response, is_zipped))),
             trailers: Mutex::default(),
             headers,
         };
@@ -477,13 +490,6 @@ impl Send {
             _ => None,
         };
         let Some(next) = next.filter(|_| self.client.options.redirects.is_some()) else {
-            let is_zipped = first(&exchange.headers, "Content-Encoding");
-            let (headers, trailers) = (borrowed(&self.hop.headers), borrowed(&self.hop.trailers));
-            let asked = self.client.options.asks_for_gzip
-                && asks_for_gzip(&self.hop.outgoing(&headers, &trailers));
-            if asked && exchange.length != 0 && is_zipped.eq_ignore_ascii_case("gzip") {
-                return Err(Halt::unsupported("a response compressed with gzip"));
-            }
             return Ok(match self.streams {
                 true => Go::Done(Ok(Shared::new(exchange))),
                 false => Go::On(At::Reads(Box::new(exchange), Vec::new())),
@@ -690,7 +696,10 @@ struct Exchange {
     status: i64,
     version: (i64, i64),
     headers: Vec<String>,
+    /// How long its body is, or -1 when that is not known.
     length: i64,
+    /// Whether its body came compressed, which its headers do not say.
+    is_zipped: bool,
     chunked: bool,
     closes: bool,
     /// Where the last request went.
@@ -940,10 +949,7 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
             answer(chunked.then_some("chunked").into_iter().collect::<Vec<_>>())
         },
         "http/host.closes?" => |_, a| answer(exchange(a)?.closes),
-        "http/host.uncompressed?" => |_, a| {
-            exchange(a)?;
-            answer(false)
-        },
+        "http/host.uncompressed?" => |_, a| answer(exchange(a)?.is_zipped),
         "http/host.final_url" => |_, a| answer(&*exchange(a)?.url),
         "http/host.exchange_tls" => |_, a| {
             exchange(a)?;
@@ -964,7 +970,8 @@ mod tests {
 
     /// A server of one connection that gives each request the next of these
     /// answers and then closes, and the heads it was sent.
-    fn serves(answers: &'static [&'static str]) -> (String, JoinHandle<Vec<String>>) {
+    fn serves<T: AsRef<[u8]>>(answers: &[T]) -> (String, JoinHandle<Vec<String>>) {
+        let answers: Vec<Vec<u8>> = answers.iter().map(|a| a.as_ref().to_vec()).collect();
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let at = listener.local_addr().unwrap().to_string();
         let heads = std::thread::spawn(move || {
@@ -976,7 +983,7 @@ mod tests {
                     stream.read_exact(&mut octet).unwrap();
                     head.extend(octet);
                 }
-                stream.write_all(answer.as_bytes()).unwrap();
+                stream.write_all(answer).unwrap();
                 String::from_utf8(head).unwrap()
             });
             answers.collect()
@@ -985,6 +992,10 @@ mod tests {
     }
 
     fn get(caller: &mut Caller, url: &str, most: i64) -> Value {
+        ask(caller, url, most, false)
+    }
+
+    fn ask(caller: &mut Caller, url: &str, most: i64, streams: bool) -> Value {
         let client = caller.call("http/host.default_client", &[]);
         let nothing = Vec::<&str>::new;
         let args = [
@@ -999,7 +1010,7 @@ mod tests {
             "".answer(),
             false.answer(),
             nothing().answer(),
-            false.answer(),
+            streams.answer(),
             most.answer(),
             None::<()>.answer(),
         ];
@@ -1043,6 +1054,89 @@ mod tests {
         assert_eq!(sent, "Err([\"Protocol\", \"unexpected EOF\"])");
         let sent = shown(&get(&mut caller, "ftp://x/", -1));
         assert!(sent.contains("unsupported protocol scheme"), "{sent}");
+    }
+
+    /// A response of these octets, said to be gzip.
+    fn zipped(body: &[u8]) -> Vec<u8> {
+        let length = body.len();
+        let head = "HTTP/1.1 200 OK\r\nContent-Encoding: GZIP\r\nX-A: 1\r\nContent-Length:";
+        [format!("{head} {length}\r\n\r\n").as_bytes(), body].concat()
+    }
+
+    fn gzip(text: &[u8]) -> Vec<u8> {
+        use nomi_crypto::compress::{encode, Encoding, Format};
+        let encoding = Encoding {
+            format: Format::Gzip,
+            level: -1,
+            name: "",
+            comment: "",
+            modified: 0,
+            os: 255,
+            dictionary: None,
+        };
+        encode(&encoding, text)
+    }
+
+    #[test]
+    fn a_gzip_body_is_decompressed_whole_or_as_it_is_read() {
+        let mut caller = Caller::default();
+        let text = b"some text, and some text".repeat(5000);
+        let long = shown(&Bytes::from(&text[..]).answer());
+        for streams in [false, true] {
+            let (at, heads) = serves(&[zipped(&gzip(&text)), zipped(&gzip(b"b"))]);
+            let url = format!("http://{at}/");
+            for want in [long.as_str(), "[98]"] {
+                let args = &[exchange_of(&ask(&mut caller, &url, -1, streams))];
+                let mut says = |name: &str| caller.call(name, args);
+                assert_eq!(shown(&says("http/host.headers")), "[\"X-A\", \"1\"]");
+                assert_eq!(shown(&says("http/host.content_length")), "-1");
+                assert_eq!(shown(&says("http/host.uncompressed?")), "true");
+                let reader = says("http/host.body_reader");
+                let read = caller.must("io.Reader.read_all", &[reader]);
+                assert!(shown(&read) == want);
+            }
+            // Both came over the one connection.
+            let heads = heads.join().unwrap();
+            assert!(heads[1].contains("Accept-Encoding: gzip\r\n"), "{heads:?}");
+        }
+    }
+
+    #[test]
+    fn a_gzip_body_that_is_not_one_is_an_error() {
+        let mut caller = Caller::default();
+        let whole = gzip(b"some text");
+        let mut wrong = whole.clone();
+        let sum = wrong.len() - 5;
+        wrong[sum] ^= 1;
+        for (body, says) in [
+            (&b"text that is no gzip"[..], "gzip: invalid header"),
+            (&wrong, "gzip: invalid checksum"),
+            (&whole[..whole.len() - 1], "unexpected EOF"),
+        ] {
+            let (at, _) = serves(&[zipped(body)]);
+            let sent = shown(&get(&mut caller, &format!("http://{at}/"), -1));
+            assert_eq!(sent, format!("Err([\"Protocol\", {says:?}])"));
+        }
+        // As a stream it has the names of `io.Error`.
+        for (body, says) in [
+            (
+                &b"text that is no gzip"[..],
+                "Err(Other(\"read\", \"<response>\", \"unknown\"))",
+            ),
+            (&whole[..5], "Err(Truncated(\"<response>\"))"),
+        ] {
+            let (at, _) = serves(&[zipped(body)]);
+            let sent = ask(&mut caller, &format!("http://{at}/"), -1, true);
+            let reader = caller.call("http/host.body_reader", &[exchange_of(&sent)]);
+            for _ in 0..2 {
+                let read = caller.call("io.Reader.read_all", std::slice::from_ref(&reader));
+                assert_eq!(shown(&read), says);
+            }
+        }
+        // What it decompresses to is what is counted.
+        let (at, _) = serves(&[zipped(&gzip(&[7; 100_000]))]);
+        let sent = shown(&get(&mut caller, &format!("http://{at}/"), 99_999));
+        assert_eq!(sent, "Err([\"BodyTooLarge\", \"99999\"])");
     }
 
     #[test]

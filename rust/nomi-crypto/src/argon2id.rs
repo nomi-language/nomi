@@ -4,8 +4,8 @@
 //! `std::passwords` verifies a stored hash whatever its salt's length is, so
 //! this is the algorithm over the `blake2` crate.
 
-use blake2::digest::{Update, VariableOutput};
-use blake2::{Blake2b512, Blake2bVar, Digest};
+use blake2::digest::block_api::{Buffer, UpdateCore, VariableOutputCore};
+use blake2::{Blake2b512, Blake2bVarCore, Digest};
 
 /// The block size in 64-bit words.
 const WORDS: usize = 128;
@@ -45,11 +45,11 @@ pub(crate) fn derive(
         VERSION,
         ARGON2ID,
     ] {
-        Update::update(&mut hasher, &number.to_le_bytes());
+        hasher.update(number.to_le_bytes());
     }
     for text in [password, salt, &[], &[]] {
-        Update::update(&mut hasher, &(text.len() as u32).to_le_bytes());
-        Update::update(&mut hasher, text);
+        hasher.update((text.len() as u32).to_le_bytes());
+        hasher.update(text);
     }
     let seed = hasher.finalize();
 
@@ -110,11 +110,15 @@ fn words(bytes: &[u8]) -> Block {
 fn long_hash(parts: &[&[u8]], out: &mut [u8]) -> Result<(), String> {
     let length = (out.len() as u32).to_le_bytes();
     let hash = |parts: &[&[u8]], out: &mut [u8]| -> Result<(), String> {
-        let mut hasher = Blake2bVar::new(out.len()).map_err(|e| e.to_string())?;
+        let mut core = Blake2bVarCore::new(out.len()).map_err(|e| e.to_string())?;
+        let mut buffer = Buffer::<Blake2bVarCore>::default();
         for part in parts {
-            hasher.update(part);
+            buffer.digest_blocks(part, |blocks| core.update_blocks(blocks));
         }
-        hasher.finalize_variable(out).map_err(|e| e.to_string())
+        let mut whole = Default::default();
+        core.finalize_variable_core(&mut buffer, &mut whole);
+        out.copy_from_slice(&whole[..out.len()]);
+        Ok(())
     };
     let mut whole: Vec<&[u8]> = vec![&length];
     whole.extend_from_slice(parts);

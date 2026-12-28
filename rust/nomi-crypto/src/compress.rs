@@ -297,6 +297,25 @@ impl Decoder {
         }
     }
 
+    /// What Go's own reader of the format says of how the stream failed, which
+    /// is what an HTTP client shows of a body. `None` when it has not, or when
+    /// that is the source's to say.
+    pub fn says(&self) -> Option<String> {
+        let Some(Stop::Fault(fault)) = self.outcome else {
+            return None;
+        };
+        let of_format = |what: &str| Some(format!("{}: invalid {what}", self.format.name()));
+        match fault {
+            Fault::Source => None,
+            Fault::Truncated => Some("unexpected EOF".to_owned()),
+            Fault::Header => of_format("header"),
+            Fault::Checksum => of_format("checksum"),
+            Fault::Dictionary => of_format("dictionary"),
+            Fault::Corrupt(at) => Some(format!("flate: corrupt input before offset {at}")),
+            Fault::NoProgress => Some("multiple Read calls return no data or error".to_owned()),
+        }
+    }
+
     fn read_data(&mut self) -> Piece {
         let Part::Data(inflate) = &mut self.part else {
             return (Vec::new(), None);

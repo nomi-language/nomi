@@ -2,6 +2,10 @@
 //! state and answer a value and the next state, and the bytes the operating
 //! system makes (internal/stdrandom).
 
+use std::fs::File;
+use std::io::{self, Read};
+
+use nomi_crypto::rand_core::{TryCryptoRng, TryRng, UnwrapErr};
 use nomi_num::{BigInt, Int};
 use nomi_rt::Halt;
 
@@ -41,20 +45,52 @@ pub(crate) fn drawn<const N: usize>() -> Result<[u8; N], Halt> {
 }
 
 /// Fills `octets` with the operating system's secure random bytes.
-#[cfg(unix)]
-fn entropy(octets: &mut [u8]) -> Result<std::io::Result<()>, Halt> {
-    use std::io::Read;
-    let source = std::fs::File::open("/dev/urandom");
-    Ok(source.and_then(|mut source| source.read_exact(octets)))
+fn entropy(octets: &mut [u8]) -> Result<io::Result<()>, Halt> {
+    Ok(source()?.and_then(|mut source| source.read_exact(octets)))
 }
 
-/// The standard library reads them on Unix alone. Windows has
-/// `BCryptGenRandom` and a WebAssembly host `random_get` or
-/// `crypto.getRandomValues`, each a foreign call.
-#[cfg(not(unix))]
-fn entropy(_: &mut [u8]) -> Result<std::io::Result<()>, Halt> {
-    Err(Halt::unsupported("random bytes on this operating system"))
+/// Where the operating system's secure random bytes are read. The standard
+/// library has them as a file alone. A WebAssembly host has to open `/dev` to
+/// the program for it: `random_get`, which every one has, is a foreign call,
+/// and so are Windows' `BCryptGenRandom` and a browser's `getRandomValues`.
+fn source() -> Result<io::Result<File>, Halt> {
+    match cfg!(any(unix, target_os = "wasi")) {
+        true => Ok(File::open("/dev/urandom")),
+        false => Err(Halt::unsupported("random bytes on this operating system")),
+    }
 }
+
+/// The operating system's random numbers, for what `nomi-crypto` makes.
+pub(crate) struct Machine(File);
+
+/// A read that fails later, of a source that opened, ends the process, as it
+/// does in Go: there is no key to answer.
+pub(crate) fn machine() -> Result<UnwrapErr<Machine>, Halt> {
+    let failed = |error| Halt::unsupported(format!("no random bytes: {error}"));
+    source()?.map(Machine).map(UnwrapErr).map_err(failed)
+}
+
+impl TryRng for Machine {
+    type Error = io::Error;
+
+    fn try_next_u32(&mut self) -> io::Result<u32> {
+        let mut octets = [0; 4];
+        self.try_fill_bytes(&mut octets)?;
+        Ok(u32::from_le_bytes(octets))
+    }
+
+    fn try_next_u64(&mut self) -> io::Result<u64> {
+        let mut octets = [0; 8];
+        self.try_fill_bytes(&mut octets)?;
+        Ok(u64::from_le_bytes(octets))
+    }
+
+    fn try_fill_bytes(&mut self, octets: &mut [u8]) -> io::Result<()> {
+        self.0.read_exact(octets)
+    }
+}
+
+impl TryCryptoRng for Machine {}
 
 /// The generator, splitmix64: 64 bits of state, and 64 random bits a step.
 struct SplitMix(u64);

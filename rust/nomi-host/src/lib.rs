@@ -21,16 +21,17 @@
 //! not have is one the engine does not run yet.
 //!
 //! Many of them are in `nomi-num`, `nomi-text`, `nomi-zones`, `nomi-locale`,
-//! `nomi-phrase` and `nomi-regex`. The rest are here, in a file for each
+//! `nomi-phrase`, `nomi-regex` and `nomi-crypto`. The rest are here, in a file for each
 //! module or kind of text: `calendar` has its `pattern`s, and `gotime` reads a
 //! moment for `http` and `toml` as Go's `time.Parse` does. The digests of
 //! `digest` are RustCrypto's. The Unicode algorithms are `casing`, `segment` and
 //! `width`, and `tables` and `text_tables` are generated. `value` reads
-//! arguments and makes answers.
+//! arguments and makes answers. `crypto` hands `nomi-crypto` what a program
+//! gives it, with the machine's random numbers, which `random` reads.
 //!
 //! `incoming` is a text that `csv` and `xml` read as it comes. `streams` and
-//! `writers` are the readers and the writers, and `files` is the disk and the
-//! sandbox a test runs over. `processes` starts programs, or has a test's fake
+//! `writers` are the readers and the writers, `compress` makes one of each over
+//! another, and `files` is the disk and the sandbox a test runs over. `processes` starts programs, or has a test's fake
 //! answer for them, and `system` is what the machine is. A function that can
 //! fail for a reason of the world answers an `IoError`.
 //!
@@ -54,8 +55,8 @@
 //! are, `router` for Go's `ServeMux`, `content` for a file with its ranges,
 //! `multipart` for a form in parts and `bodies` for a limit on one.
 //!
-//! TLS, HTTP/2, a proxy and compression are unsupported, and the call that
-//! needs one says so.
+//! TLS, HTTP/2 and a proxy are unsupported, and the call that needs one says
+//! so.
 //!
 //! # Handles
 //!
@@ -77,9 +78,11 @@ mod calendar;
 mod canvas;
 mod casing;
 mod client;
+mod compress;
 mod connection;
 mod content;
 mod cookie;
+mod crypto;
 mod csv;
 mod digest;
 mod duration;
@@ -236,8 +239,14 @@ impl HostFn {
 
 /// The host function a call names, as std's image prints it.
 pub fn find(name: &str) -> Option<HostFn> {
-    let elsewhere = || locale::pure(name).or_else(|| system::pure(name));
-    let pure = pure(name).or_else(elsewhere);
+    let groups = [
+        pure,
+        locale::pure,
+        system::pure,
+        crypto::pure,
+        compress::pure,
+    ];
+    let pure = groups.into_iter().find_map(|pure| pure(name));
     let localized = || locale::localized(name).map(HostFn::Localized);
     let acting = || acting(name).map(HostFn::Acting);
     pure.map(HostFn::Pure).or_else(localized).or_else(acting)
@@ -281,6 +290,8 @@ fn acting(name: &str) -> Option<Acting> {
         server::acting,
         client::acting,
         wire::acting,
+        crypto::acting,
+        compress::acting,
     ];
     groups.into_iter().find_map(|acting| acting(name))
 }
