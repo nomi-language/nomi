@@ -668,7 +668,8 @@ impl<'a> Checker<'_, 'a> {
             &Lack::Impl { ty, interface, .. } => self.is_unwritten(Lacking { ty, interface }),
             _ => false,
         };
-        let found = Diagnostic::new(file, pos, Problem::Lack(lack));
+        let help = self.remedy(&lack);
+        let found = Diagnostic::new(file, pos, Problem::Lack(lack)).helped(help, None);
         match kept {
             true => self.unmet.push(found),
             false => self.program().diagnostics.push(found),

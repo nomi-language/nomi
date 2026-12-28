@@ -1081,7 +1081,15 @@ impl<'a> Checker<'_, 'a> {
                 TypeKind::Record(_) => true,
                 _ => matches!(self.shape_of(ty), Some(Shape::Struct { .. })),
             };
-            self.problem(pos, Problem::NoField { ty, name, code });
+            let help = match self.shape_of(ty) {
+                Some(Shape::Struct { .. }) => {
+                    let fields = self.fields_of(shape).unwrap_or_default();
+                    let program = &*self.declared.program;
+                    did_you_mean(text, fields.iter().map(|x| program.text(x.name)))
+                }
+                _ => None,
+            };
+            self.problem_helped(pos, Problem::NoField { ty, name, code }, help, None);
         }
         None
     }

@@ -205,15 +205,7 @@ impl Lack {
             Lack::Unguaranteed(x) => x.message(program),
             Lack::Unknowable(x) => x.message(program),
             Lack::Compared { op, ty, part } => {
-                let is_iter = program
-                    .types
-                    .as_named(*part)
-                    .is_some_and(|x| program.known.is(x.0, Item::Iter));
-                let what = match program.types.kind(*part) {
-                    TypeKind::Func(_) => "a function value",
-                    _ if is_iter => "an Iter",
-                    _ => "a handle to running state",
-                };
+                let (what, is_iter) = program.unequal(*part);
                 let holds = match part == ty {
                     true => String::new(),
                     false => format!("it holds `{}`, and ", program.display(*part)),
@@ -227,6 +219,17 @@ impl Lack {
                     program.display(*ty)
                 )
             }
+        }
+    }
+}
+
+impl Program {
+    /// What `part`, which has no equality, is, and whether that is an Iter.
+    pub(crate) fn unequal(&self, part: TypeId) -> (&'static str, bool) {
+        match self.types.kind(part) {
+            TypeKind::Func(_) => ("a function value", false),
+            TypeKind::Named(x, _) if self.known.is(*x, Item::Iter) => ("an Iter", true),
+            _ => ("a handle to running state", false),
         }
     }
 }

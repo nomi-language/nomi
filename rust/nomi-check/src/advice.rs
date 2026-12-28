@@ -3,6 +3,7 @@
 //! the place of the problem are the diagnostic's own
 //! ([`Diagnostic::help`](crate::diagnostic::Diagnostic)).
 
+use crate::arena::TypeId;
 use crate::coherence::Incoherence;
 use crate::conformance::{Nonconforming, Nonconformity};
 use crate::coverage::Coverage;
@@ -52,10 +53,13 @@ impl Problem {
                 vec![text(name)]
             }
             Problem::Mismatch {
-                what: Misfit::Argument(_),
+                what: Misfit::Argument(_) | Misfit::Membership(_),
                 want,
                 have,
-            } => vec![program.display(*want), program.display(*have)],
+            } => {
+                let (want, have) = program.display_both(*want, *have);
+                vec![want, have]
+            }
             Problem::NoTypeMember { owner, name } => vec![owner.to_string(), text(name)],
             Problem::NoField {
                 ty,
@@ -98,8 +102,8 @@ impl Problem {
             Problem::Coverage(Coverage::Missing {
                 place: "case",
                 values,
-                ..
-            }) => values.iter().map(|x| x.to_string()).collect(),
+                of,
+            }) if !of.contains(['(', '<']) => values.iter().map(|x| x.to_string()).collect(),
             Problem::Refused(Refusal::NoData { label } | Refusal::NoBraces { label }) => {
                 vec![label.to_string()]
             }
@@ -112,7 +116,9 @@ impl Problem {
                 Nonconformity::Missing => vec![text(&x.function)],
                 _ => Vec::new(),
             },
-            Problem::NotEveryVariant { name, .. } => vec![text(name)],
+            Problem::NotEveryVariant { name, lacking, .. } => {
+                [name].into_iter().chain(lacking).map(text).collect()
+            }
             Problem::LostResult { ty, .. } => vec![program.display(*ty)],
             Problem::Incoherent(x) => match &**x {
                 Incoherence::OfType { ty, .. } => vec![ty.to_string()],
@@ -308,7 +314,9 @@ impl Problem {
                      need one"
                 )
             }
-            Problem::NotAStruct { ty, base } => of_no_struct(program, *ty, *base),
+            Problem::NotAStruct { ty, base } => {
+                return of_no_struct(program, *ty, *base).into_iter().collect()
+            }
             Problem::Mismatch {
                 what: Misfit::Error { .. },
                 want,
@@ -346,7 +354,7 @@ impl Problem {
                  Iter.filter(keep)`"
                     .into()
             }
-            Problem::Endless(Endless::Itself { .. } | Endless::Cycle(_)) => {
+            Problem::Endless(Endless::Cycle(_)) => {
                 "give one of them a path that returns without the call, or change an argument on \
                  the way"
                     .into()
@@ -415,18 +423,18 @@ fn of_pattern(program: &Program, what: &Mispattern) -> Vec<String> {
     whole.into_iter().chain([each]).collect()
 }
 
-fn of_no_struct(program: &Program, ty: crate::arena::TypeId, base: crate::arena::TypeId) -> String {
+/// What to write for a struct literal of `ty`, which is no struct.
+fn of_no_struct(program: &Program, ty: TypeId, base: TypeId) -> Option<String> {
     let name = program.display(ty);
     let shape = match program.types.kind(ty) {
         TypeKind::Named(decl, _) => program.type_decl(*decl).map(|x| &x.shape),
         _ => None,
     };
-    match shape {
-        Some(Shape::Enum { .. }) => {
-            format!(
-                "build one of its variants, as `{name}.Variant{{...}}` or `{name}.Variant(...)`"
-            )
-        }
+    Some(match shape {
+        Some(Shape::Interface { .. }) => return None,
+        Some(Shape::Enum { .. }) => format!(
+            "build one of its variants, as `{name}.Variant{{...}}` or `{name}.Variant(...)`"
+        ),
         Some(Shape::Distinct { .. }) => format!("build one with `{name}(...)`"),
         Some(Shape::Subtype { .. }) => {
             let base = program.display(base);
@@ -439,7 +447,7 @@ fn of_no_struct(program: &Program, ty: crate::arena::TypeId, base: crate::arena:
         _ => format!(
             "`{name}` has no fields to fill in; its values come from its own functions or literals"
         ),
-    }
+    })
 }
 
 fn of_exit(program: &Program, what: &str, place: &Closed) -> String {
@@ -470,8 +478,11 @@ fn of_exit(program: &Program, what: &str, place: &Closed) -> String {
                     .into()
             }
         },
-        "assert" | "refute" => {
+        "assert" | "refute" | "subtests" if !row || what != "subtests" => {
             format!("move the `{what}` into a function that returns a Result")
+        }
+        "break" | "continue" if !row => {
+            "give each branch of an `if` or `case` its own value instead of exiting".into()
         }
         _ => "choose the rows before the statement, as in `subtests rows |> Iter.filter(keep), \
               row`"

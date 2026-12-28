@@ -144,6 +144,9 @@ impl Program {
     /// meant to be.
     pub(crate) fn type_help(&self, scope: ScopeId, name: &str) -> Option<String> {
         let types = |x: Option<DeclKind>| x.is_some_and(DeclKind::is_type);
+        if name.contains('.') {
+            return None;
+        }
         self.type_import(name)
             .or_else(|| self.variant_help(scope, name))
             .or_else(|| did_you_mean(name, self.names_seen(scope, types)))

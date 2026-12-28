@@ -1,12 +1,6 @@
-args alone [non-exhaustive-case] 6
 args alone [{a: * has no field *] 1
-args differs [argument-type-mismatch] 3
-args differs [enum-field-not-in-every-variant] 2
-args missing [argument-type-mismatch] 2
 code alone [{a: * has no field *] 1
-code missing [argument-type-mismatch] 2
 code missing [bare-pipe-stage] 1
-code missing [variant-carries-no-data] 4
 end differs [* expects *, or *, got *] 1
 end differs [* for * has impls at * and *, and none takes *] 1
 end differs [* for * has impls at * and *; the argument's type does not choose one: annotate it] 1
@@ -55,18 +49,20 @@ fix missing [member-more-visible-than-type] 12
 fix missing [no-field] 2
 fix missing [no-type-member] 5
 fix missing [partial-struct-pattern] 7
-hints alone [* is an interface, not a struct, so a struct literal cannot build it] 1
 hints alone [type parameter * must be *] 3
-hints alone [unconditional-recursion] 16
 hints alone [undefined-variable] 2
-hints alone [unknown-type] 1
 hints differs [* cannot be resolved here: nothing at this position determines its enum] 1
-hints differs [* cannot be used in the initializer of *: a * has no function to return from] 3
 hints differs [internal-declaration] 1
+hints differs [no impl of * for * by the call *] 1
+hints differs [no impl of * for * via *, field *] 2
+hints differs [no impl of * for * via multiply operator *] 1
+hints differs [no impl of * for * via subtract operator *] 2
+hints differs [no-field] 2
+hints differs [unmet-bound] 2
 hints differs [useless-return] 1
 hints missing [* branch type mismatch: then is *, else is *] 1
 hints missing [* cannot be written inside another * body: each row of the outer statement is one case] 1
-hints missing [* does not implement * by *] 2
+hints missing [* does not implement * by *] 1
 hints missing [* does not implement *, which * self: *] 4
 hints missing [* expects *, or *, got *] 3
 hints missing [* has no field *] 5
@@ -95,8 +91,6 @@ hints missing [bare-pipe-stage] 1
 hints missing [binary + right operand mismatch: * expects *, got *] 1
 hints missing [boot-result] 7
 hints missing [enum-field-not-in-every-variant] 2
-hints missing [expected * arguments, got * the piped *] 2
-hints missing [expected * arguments, got *] 10
 hints missing [field * is * in * and * in *, so reading it off a * has no one type] 1
 hints missing [field * of *: expected *, got *] 7
 hints missing [field b not found in type *] 1
@@ -105,29 +99,17 @@ hints missing [field nmae not found in type *] 1
 hints missing [field y not found in type *] 1
 hints missing [file * has no exported name *] 1
 hints missing [file * has no member *] 10
-hints missing [impl function * takes * parameters, but interface * declares *] 2
-hints missing [impl function *: parameter * has type *, but interface * declares *] 6
-hints missing [impl function *: parameter * has type *, but it stands for *, which this block implements for *] 1
-hints missing [impl function *: return type * does not match interface * return type *] 9
 hints missing [inherited-impl-makes-base] 1
 hints missing [interface * has no field *] 1
 hints missing [interface function * is only allowed on a default function, and * is a required function] 1
 hints missing [list element type mismatch: expected *, got *] 2
 hints missing [literal-zero-divisor] 6
 hints missing [missing-field] 2
-hints missing [no impl of * for * by a *] 2
-hints missing [no impl of * for * by the call *] 8
-hints missing [no impl of * for * to interpolate *] 8
+hints missing [no impl of * for * by the call *] 1
 hints missing [no impl of * for * via *, field *; function types cannot implement *] 1
-hints missing [no impl of * for * via *, field *] 26
-hints missing [no impl of * for * via bitwise and operator *] 1
+hints missing [no impl of * for * via *, field *] 17
 hints missing [no impl of * for * via membership test *] 4
-hints missing [no impl of * for * via multiply operator *] 1
-hints missing [no impl of * for * via ordering operator *] 6
-hints missing [no impl of * for * via shift left operator *] 1
-hints missing [no impl of * for * via subtract operator *] 3
-hints missing [no parameter named *] 20
-hints missing [no-field] 6
+hints missing [no parameter named *] 2
 hints missing [no-type-member] 8
 hints missing [once-shadow] 10
 hints missing [overlapping impls: * for * is generic in its type arguments, so it covers *, which * also implements] 2
@@ -138,8 +120,6 @@ hints missing [recursive-protocol] 10
 hints missing [recursive-render] 7
 hints missing [return type mismatch: expected *, got *] 8
 hints missing [struct spread * requires a struct, got *] 1
-hints missing [tag * is not in scope — a typed literal * requires * to be a type with an * block] 27
-hints missing [the collection * looks in: * does not implement *] 3
 hints missing [the element type of * is not determined: annotate it, as in * with * and * filled in, or pass a typed value] 1
 hints missing [the type of the rows of * is not determined: *] 2
 hints missing [this pattern always matches a value of type *, so the * has nothing to test; bind it on its own line with *] 3
@@ -150,7 +130,6 @@ hints missing [type parameter * has no field *] 4
 hints missing [unchecked-operand] 2
 hints missing [undefined-variable] 2
 hints missing [unknown-type] 4
-hints missing [unmet-bound] 32
 hints missing [variant * not found in enum *] 1
 related missing [* conflicts with a hand-written * block — a derived impl is synthesized whole, so it cannot coexist with a manual impl; drop one] 5
 related missing [* does not implement *, which * self: *] 4

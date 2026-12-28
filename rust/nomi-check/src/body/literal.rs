@@ -1087,7 +1087,9 @@ impl<'a> Checker<'_, 'a> {
                     _ => format!("`{}\"...\"`", x.tag),
                 };
                 let shape = shape.into();
-                self.problem(at, crate::diagnostic::Problem::NoLiteralTag { tag, shape });
+                let help = self.declared.program.type_import(&x.tag);
+                let problem = crate::diagnostic::Problem::NoLiteralTag { tag, shape };
+                self.problem_helped(at, problem, help, None);
             }
             return None;
         };

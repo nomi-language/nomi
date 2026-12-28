@@ -20,6 +20,7 @@ use crate::names::Name;
 use crate::print::spelled;
 use crate::program::{Meaning, Means, Shape};
 use crate::rules::iteration::Signals;
+use crate::suggest::did_you_mean;
 use crate::types::{FuncType, TypeKind};
 
 use super::block::ungrouped;
@@ -665,7 +666,20 @@ impl<'a> Checker<'_, 'a> {
                 let told = !matches!(callee.written, Written::Untold);
                 if let Some(name) = arg.name().filter(|_| told) {
                     let name = self.intern(name);
-                    self.problem(arg.node.head.pos, Problem::NoParameter { name });
+                    let help = match callee.written {
+                        Written::Value => Some(
+                            "a function type's parameters have no names; pass the arguments by \
+                             position"
+                                .to_string(),
+                        ),
+                        _ => {
+                            let program = &*self.declared.program;
+                            let names = callee.names.iter().flatten();
+                            did_you_mean(program.text(name), names.map(|x| program.text(*x)))
+                        }
+                    };
+                    let problem = Problem::NoParameter { name };
+                    self.problem_helped(arg.node.head.pos, problem, help, None);
                 }
                 if arg.checked.is_none() {
                     self.expr(argument(arg.node));
@@ -1102,10 +1116,12 @@ impl<'a> Checker<'_, 'a> {
             self.body.stateless = args.first().map(|x| argument(x.node).head.id);
         }
         let mut code = got > most || !piped;
+        let given_least = least;
         if matches!(callee.written, Written::Value) {
             code &= got > most || got < least;
             least = most;
         }
+        let nameless = least != given_least && (given_least..most).contains(&got);
         let missing = self.first_missing(callee, args, slots, no_state);
         let few = got < least;
         // Of a pipe's call whose parameters have names, the missing one is
@@ -1130,7 +1146,10 @@ impl<'a> Checker<'_, 'a> {
                 piped,
                 code,
             };
-            self.problem(place, problem);
+            let help = nameless.then(|| {
+                "a function type's parameters have no defaults; pass every argument".to_string()
+            });
+            self.problem_helped(place, problem, help, None);
         }
         let mut filled = vec![false; most];
         let positional = args.iter().zip(slots).filter(|(x, _)| x.name().is_none());

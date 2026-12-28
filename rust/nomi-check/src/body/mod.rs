@@ -46,6 +46,7 @@ pub(crate) mod ranges;
 mod reach;
 mod record;
 mod regex;
+mod remedy;
 mod ruled;
 mod select;
 mod solve;

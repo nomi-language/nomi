@@ -93,7 +93,11 @@ impl<'a> Checker<'_, 'a> {
             for arg in args {
                 if let (Some(name), pos) = (arg.name(), arg.node.head.pos) {
                     let name = self.intern(name);
-                    self.problem(pos, Problem::NoParameter { name });
+                    let help = variant.is_some().then(|| {
+                        "a variant's payload is positional and has no name; pass it by position"
+                            .to_string()
+                    });
+                    self.problem_helped(pos, Problem::NoParameter { name }, help, None);
                 }
             }
             for arg in args {
