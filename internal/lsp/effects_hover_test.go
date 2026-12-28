@@ -14,7 +14,6 @@ import (
 	"github.com/nomi-language/nomi/internal/artifactcache"
 	"github.com/nomi-language/nomi/internal/fileuri"
 	"github.com/nomi-language/nomi/vmhost"
-	"github.com/tliron/glsp"
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
@@ -318,7 +317,7 @@ func manifestAt(t *testing.T, text string, line int, needle string) protocol.Pos
 // none.
 func manifestHoverText(t *testing.T, s *Server, uri string, pos protocol.Position) string {
 	t.Helper()
-	h, err := s.textDocumentHover(&glsp.Context{}, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+	h, err := ask(s, s.textDocumentHover, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}, Position: pos}})
 	if err != nil {
 		t.Fatal(err)
@@ -371,7 +370,7 @@ func TestEffectHover_ANameInNomiToml(t *testing.T) {
 		t.Errorf("the project's reach was worked out %d times for %d hovers; want once", computed, len(cases))
 	}
 	refs := func(line int, needle string) []protocol.Location {
-		got, err := s.textDocumentReferences(&glsp.Context{}, &protocol.ReferenceParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+		got, err := ask(s, s.textDocumentReferences, &protocol.ReferenceParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}, Position: manifestAt(t, manifest, line, needle)}})
 		if err != nil {
 			t.Fatal(err)

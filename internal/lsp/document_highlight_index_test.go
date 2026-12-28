@@ -144,7 +144,7 @@ func TestDocumentHighlight_WorkIsBoundedBySymbol(t *testing.T) {
 		}}
 		scans := nthLineScans.Load()
 		for range 5 {
-			hs, err := s.textDocumentDocumentHighlight(nil, params)
+			hs, err := ask(s, s.textDocumentDocumentHighlight, params)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -164,7 +164,7 @@ func TestDocumentHighlight_WorkIsBoundedBySymbol(t *testing.T) {
 		examined[n] = len(idx.candidates(symbolTargets(sym, uriToPath(uri))))
 		// A new analysis gets a new index.
 		s.docs.Open(uri, src+"\n")
-		if _, err := s.textDocumentDocumentHighlight(nil, params); err != nil {
+		if _, err := ask(s, s.textDocumentDocumentHighlight, params); err != nil {
 			t.Fatal(err)
 		}
 		if s.occurrences.builds != 2 {

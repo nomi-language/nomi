@@ -43,7 +43,7 @@ import (
 )
 
 // exportQuick matches the programs NOMI_LSP_EXPORT_ONLY=quick keeps.
-const exportQuick = `^(files|projects)/(tests/(04|07|08|13|19)-|std/(option|lists|json)\.nomi$)`
+const exportQuick = `^(snippets/|(files|projects)/(tests/(04|07|08|13|19)-|std/(option|lists|json)\.nomi$))`
 
 // lspExport is one run of TestLSPExport.
 type lspExport struct {
@@ -86,6 +86,9 @@ type exportState struct {
 	// Files are the project's files, by path in it: every one of a project
 	// with no Base.
 	Files map[string]string `json:"files,omitempty"`
+	// Folder is the directory of the project the editor opened, "" for the
+	// project's own.
+	Folder string `json:"folder,omitempty"`
 	// Document is the document places with no file are in, "" for none.
 	Document string `json:"document"`
 	// All says that every .nomi file under the project is open.
@@ -93,8 +96,13 @@ type exportState struct {
 	// Open is the text of each open document that is not its file's.
 	Open map[string]string `json:"open,omitempty"`
 	// Sha256 is the hash of Document's text.
-	Sha256   string `json:"sha256,omitempty"`
-	Snippets bool   `json:"snippets"`
+	Sha256 string `json:"sha256,omitempty"`
+	// Snippets says that the client accepts completion snippets, NoCreate
+	// that it accepts no edit that creates a file, and NoRelated that it
+	// reads no related places in diagnostics.
+	Snippets  bool `json:"snippets"`
+	NoCreate  bool `json:"no_create,omitempty"`
+	NoRelated bool `json:"no_related,omitempty"`
 }
 
 // exportProgram is one program being asked about.
@@ -147,7 +155,7 @@ func TestLSPExport(t *testing.T) {
 	t.Setenv(artifactcache.RootEnv, "off")
 	x := &lspExport{t: t, out: out, root: root, std: filepath.Join(root, "std"), only: only, slots: make(chan struct{}, runtime.NumCPU()),
 		index: exportIndex{Sets: map[string]*exportTotal{}, All: &exportTotal{Rows: map[string]int{}}}}
-	x.run(x.projects())
+	x.run(slices.Concat(x.projects(), x.snippets(), x.broken(), x.edits()))
 	x.finish()
 }
 
@@ -236,13 +244,13 @@ func (x *lspExport) projects() []exportJob {
 		docs, _ := inside(names)
 		files, size := inside(asked[dir])
 		jobs = append(jobs, exportJob{name: "projects/" + base, size: size, ask: func() {
-			s := x.serve(dir, true)
+			state := exportState{Base: base, All: true, Snippets: true}
+			s := x.serve(dir, state)
 			defer s.stopBg()
 			for _, doc := range docs {
 				x.openFile(s, dir, doc, nil)
 			}
 			s.docs.IndexEditorFolder(context.Background())
-			state := exportState{Base: base, All: true, Snippets: true}
 			for _, doc := range files {
 				state.ID, state.Document = "files/"+base+"/"+doc, doc
 				p := x.program(s, dir, state)
@@ -271,10 +279,11 @@ func (x *lspExport) base(dir string) string {
 	return filepath.ToSlash(rel)
 }
 
-// serve starts a server on the project at dir.
-func (x *lspExport) serve(dir string, snippets bool) *Server {
+// serve starts a server whose editor opened the folder dir, for a client as
+// state has it.
+func (x *lspExport) serve(dir string, state exportState) *Server {
 	s := NewServer()
-	s.snippetSupport, s.createFiles, s.relatedInformation = snippets, true, true
+	s.snippetSupport, s.createFiles, s.relatedInformation = state.Snippets, !state.NoCreate, !state.NoRelated
 	s.docs.SetEditorFolder(dir)
 	return s
 }

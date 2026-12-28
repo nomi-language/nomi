@@ -28,7 +28,7 @@ func TestSignatureHelp_DestructuringParamLabel(t *testing.T) {
 	src := "type Days Int end\n\nfn add_days(lhs: Int, Days(n)) -> Int\n    lhs + n\nend\n\nfn main()\n    add_days(1, " + cursorMark + ")\nend\n"
 	text, pos := splitCursor(t, src)
 	s.docs.Open(uri, text)
-	help, err := s.textDocumentSignatureHelp(nil, &protocol.SignatureHelpParams{
+	help, err := ask(s, s.textDocumentSignatureHelp, &protocol.SignatureHelpParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 			Position:     pos,
@@ -56,7 +56,7 @@ func TestSignatureHelp_TypeOnlyParamLabel(t *testing.T) {
 	src := "struct Request\n    path: String\nend\n\nfn stats(Request, n: Int) -> Int\n    n\nend\n\nfn main()\n    stats(" + cursorMark + ")\nend\n"
 	text, pos := splitCursor(t, src)
 	s.docs.Open(uri, text)
-	help, err := s.textDocumentSignatureHelp(nil, &protocol.SignatureHelpParams{
+	help, err := ask(s, s.textDocumentSignatureHelp, &protocol.SignatureHelpParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 			Position:     pos,
@@ -82,7 +82,7 @@ func TestSignatureHelp_TypeOnlyGenericParamLabel(t *testing.T) {
 	src := "fn count(List<Int>, (Int, String), n: Int) -> Int\n    n\nend\n\nfn main()\n    count(" + cursorMark + ")\nend\n"
 	text, pos := splitCursor(t, src)
 	s.docs.Open(uri, text)
-	help, err := s.textDocumentSignatureHelp(nil, &protocol.SignatureHelpParams{
+	help, err := ask(s, s.textDocumentSignatureHelp, &protocol.SignatureHelpParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 			Position:     pos,

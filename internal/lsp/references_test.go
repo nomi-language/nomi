@@ -3,7 +3,6 @@ package lsp
 import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/fileuri"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"os"
 	"path/filepath"
@@ -49,7 +48,7 @@ func TestFindNomiFiles(t *testing.T) {
 
 func TestFindReferences_SameFile(t *testing.T) {
 	src := "fn double(n: Int) -> Int\n    n + n\nend\nfn main()\n    double(1)\nend"
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	fa := buildFile(nodes)
 
@@ -129,7 +128,7 @@ func TestFindReferences_CrossFile(t *testing.T) {
 
 func TestFindReferences_IncludeDeclaration(t *testing.T) {
 	src := "fn greet() -> String\n    \"hi\"\nend\nfn main()\n    greet()\nend"
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	fa := buildFile(nodes)
 
@@ -203,7 +202,7 @@ end
 		Context: protocol.ReferenceContext{IncludeDeclaration: true},
 	}
 
-	locs, err := s.textDocumentReferences(nil, params)
+	locs, err := ask(s, s.textDocumentReferences, params)
 	if err != nil {
 		t.Fatalf("references request returned error: %v", err)
 	}
@@ -290,7 +289,7 @@ func TestFindReferences_InterfaceMethodIncludesImplDeclarations(t *testing.T) {
 		Context: protocol.ReferenceContext{IncludeDeclaration: true},
 	}
 
-	locs, err := s.textDocumentReferences(nil, params)
+	locs, err := ask(s, s.textDocumentReferences, params)
 	if err != nil {
 		t.Fatalf("references request returned error: %v", err)
 	}
@@ -334,7 +333,7 @@ func TestFindReferences_StdlibInterfaceMethodIncludesStdlibImplDeclarations(t *t
 	s := NewServer()
 	s.docs.Open(uri, src)
 
-	locs, err := s.textDocumentReferences(nil, &protocol.ReferenceParams{
+	locs, err := ask(s, s.textDocumentReferences, &protocol.ReferenceParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 			Position:     protocol.Position{Line: line, Character: char},

@@ -132,7 +132,7 @@ func TestAnonTypeFieldHoverNamesTheDeclaringFile(t *testing.T) {
 	s, mainURI, _ := anonTypeProject(t, false)
 	for _, c := range anonTypeCases {
 		pos := at(t, anonTypeMain, c.line, c.name, 1)
-		res, err := s.textDocumentHover(nil, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+		res, err := ask(s, s.textDocumentHover, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(mainURI)},
 			Position:     pos,
 		}})

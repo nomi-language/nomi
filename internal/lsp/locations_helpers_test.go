@@ -13,7 +13,7 @@ import (
 // every location it answers, sorted by line then column.
 func appFieldDefinitions(t *testing.T, s *Server, uri string, pos protocol.Position) []protocol.Location {
 	t.Helper()
-	result, err := s.textDocumentDefinition(nil, &protocol.DefinitionParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}, Position: pos}})
+	result, err := ask(s, s.textDocumentDefinition, &protocol.DefinitionParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}, Position: pos}})
 	if err != nil {
 		t.Fatalf("definition at L%dC%d: %v", pos.Line, pos.Character, err)
 	}
@@ -58,7 +58,7 @@ func referencesAt(t *testing.T, src string, pos protocol.Position) []string {
 	uri := pathToURI(path)
 	server := NewServer()
 	server.docs.Open(uri, src)
-	locs, err := server.textDocumentReferences(nil, &protocol.ReferenceParams{
+	locs, err := ask(server, server.textDocumentReferences, &protocol.ReferenceParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}, Position: pos},
 		Context:                    protocol.ReferenceContext{IncludeDeclaration: true},
 	})

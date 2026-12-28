@@ -60,7 +60,7 @@ func TestAnnotationHelpDiagnostic_ShowsTheAnnotationAndFixesIt(t *testing.T) {
 		}
 		t.Fatalf("diagnostics:\n%s\nwant:\n%s", strings.Join(got, "\n---\n"), want)
 	}
-	res, err := s.textDocumentCodeAction(nil, &protocol.CodeActionParams{
+	res, err := ask(s, s.textDocumentCodeAction, &protocol.CodeActionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(annotationURI)},
 		Context: protocol.CodeActionContext{
 			Diagnostics: diags,

@@ -33,6 +33,17 @@ The set is the first part of the id:
   project.
 - ''projects/<directory>'': the questions about a whole project, and those about
   its ''nomi.toml'' and its catalogs.
+- ''snippets/<package>/<test>/<n>'': the state a Go test of ''internal/lsp'' or
+  ''internal/completion'' asked its questions in, and those questions. A state of
+  over 32 KB is left out: it is one shape generated many times over.
+- ''broken/<file>/<n>-grown'': a file typed as far as its ''n''-th cut.
+  ''broken/<file>/<n>-line'': the whole file, with the line of the cut typed
+  again as far as the cut and its brackets closed as an editor closes them. The
+  cursor is at the cut, where the first row of ''hover'', ''signature'' and
+  ''completion'' is asked.
+- ''edits/00-before'', ''edits/<n>-<edit>/after'' and ''.../undone'': a generated
+  project of which three files are open. The edits are made and undone in order
+  on one server, which must then answer as a server that opened the same texts.
 
 ## program.json
 
@@ -40,15 +51,17 @@ The set is the first part of the id:
   repository itself. The project's files are there. ''""'' is a project that is
   not in the repository, whose every file is in ''files''.
 - ''files'': the text of each file on disk, by its path in the project.
+- ''folder'': the directory of the project the editor opened, left out when it is
+  the project's own.
 - ''document'': the document a place with no file is in, ''""'' for none.
 - ''all'': whether every ''.nomi'' file under the project is open, each with the
   text of its file.
 - ''open'': the text of each open document that is not its file's.
 - ''sha256'': the hash of the document's text.
 - ''snippets'': whether the client accepts completion snippets.
-
-The project is the folder the editor opened. The client accepts related places
-in diagnostics and edits that create files.
+- ''no_create'': the client accepts no edit that creates a file.
+- ''no_related'': the client reads no related places in diagnostics, so the
+  server writes them into the message.
 
 ## Places
 
@@ -118,6 +131,14 @@ file's name alone is a file that is created.
 Code actions are asked for each diagnostic, over its range and with it as the
 context, of the kind ''quickfix''; over the whole document with every diagnostic,
 of the kind ''source''; and at one identifier in 50, of the kind ''refactor''.
+
+In ''broken'' and ''edits'' one identifier in 5 is asked, and each that declares a
+name; the costly questions are asked at one in 250, and other tokens are not
+asked. In ''snippets'' the questions about the document are asked of every open
+one, and those at a position only where the test asked, except for a text a test
+gives to the lexer alone (''text.nomi'' without a ''completion'' row), which is
+asked about as a file is. A question a test asked is asked as the test wrote it,
+so its position may be anywhere, and a null answer has a row.
 
 In a project's rows every place names its file. Its ''diagnostics'' are those the
 server publishes in files that are not Nomi. ''hover'', ''definition'', ''references''

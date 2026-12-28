@@ -11,7 +11,6 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/fileuri"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/tliron/glsp"
 	protocol "github.com/tliron/glsp/protocol_3_16"
@@ -22,7 +21,7 @@ import (
 func hintsFor(t *testing.T, src string, settings inlayHintSettings) []InlayHint {
 	t.Helper()
 	lib := loadStd()
-	nodes, errs := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes, errs := parser.ParseWithRecovery(lexText(src))
 	nodes = ast.LowerTypeBodies(nodes)
 	if len(errs) > 0 {
 		t.Fatalf("parse errors: %v", errs)
@@ -362,7 +361,7 @@ func TestPipeHints_RangedRequestOnLargeFile(t *testing.T) {
 	var hints []InlayHint
 	for range 3 {
 		var err error
-		hints, err = s.textDocumentInlayHint(nil, params)
+		hints, err = ask(s, s.textDocumentInlayHint, params)
 		if err != nil {
 			t.Fatal(err)
 		}

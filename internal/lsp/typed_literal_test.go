@@ -3,7 +3,6 @@ package lsp
 import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"strings"
 	"testing"
@@ -66,12 +65,12 @@ func buildTaggedProject(t *testing.T, p typedLiteralProject) *analysis.FileAnaly
 		default:
 			return nil, nil
 		}
-		toks := lexer.Lex(src)
+		toks := lexText(src)
 		nodes, _ := parser.ParseWithRecovery(toks)
 		nodes = ast.LowerTypeBodies(nodes)
 		return nodes, nil
 	}
-	tokens := lexer.Lex(p.mainSrc)
+	tokens := lexText(p.mainSrc)
 	mainNodes, _ := parser.ParseWithRecovery(tokens)
 	fa := analysis.BuildProject(mainNodes, lib.Primitives, lib.Modules, lib.Files, "/p", loader)
 	if fa == nil {
@@ -87,7 +86,7 @@ func buildTaggedProject(t *testing.T, p typedLiteralProject) *analysis.FileAnaly
 // (tag column = token column - len(tag)).
 func TestTypedLiteral_LexerTagPosition(t *testing.T) {
 	src := `Sql"SELECT 1"`
-	toks := lexer.Lex(src)
+	toks := lexText(src)
 	if len(toks) < 1 {
 		t.Fatal("no tokens")
 	}
@@ -131,7 +130,7 @@ func TestTypedLiteral_HoverOnTag(t *testing.T) {
 			Position:     protocol.Position{Line: 7, Character: 8},
 		},
 	}
-	res, err := s.textDocumentHover(nil, params)
+	res, err := ask(s, s.textDocumentHover, params)
 	if err != nil {
 		t.Fatalf("hover error: %v", err)
 	}
@@ -166,7 +165,7 @@ func TestTypedLiteral_HoverOnSlotVariable(t *testing.T) {
 			Position:     protocol.Position{Line: 7, Character: 20},
 		},
 	}
-	res, err := s.textDocumentHover(nil, params)
+	res, err := ask(s, s.textDocumentHover, params)
 	if err != nil {
 		t.Fatalf("hover error: %v", err)
 	}
@@ -198,7 +197,7 @@ func TestTypedLiteral_GotoDefinitionOnTag(t *testing.T) {
 			Position:     protocol.Position{Line: 7, Character: 8},
 		},
 	}
-	res, err := s.textDocumentDefinition(nil, params)
+	res, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition error: %v", err)
 	}
@@ -270,13 +269,13 @@ end
 	lib := loadStd()
 	loader := func(projectRoot string, modulePath []string) ([]ast.Node, error) {
 		if strings.Join(modulePath, "/") == "joiner" {
-			toks := lexer.Lex(joinerSrc)
+			toks := lexText(joinerSrc)
 			ns, _ := parser.ParseWithRecovery(toks)
 			return ns, nil
 		}
 		return nil, nil
 	}
-	tokens := lexer.Lex(mainSrc)
+	tokens := lexText(mainSrc)
 	mainNodes, _ := parser.ParseWithRecovery(tokens)
 	fa := analysis.BuildProject(mainNodes, lib.Primitives, lib.Modules, lib.Files, "/p", loader)
 	if fa == nil {
@@ -330,13 +329,13 @@ end
 	lib := loadStd()
 	loader := func(projectRoot string, modulePath []string) ([]ast.Node, error) {
 		if strings.Join(modulePath, "/") == "joiner" {
-			toks := lexer.Lex(joinerSrc)
+			toks := lexText(joinerSrc)
 			ns, _ := parser.ParseWithRecovery(toks)
 			return ns, nil
 		}
 		return nil, nil
 	}
-	tokens := lexer.Lex(mainSrc)
+	tokens := lexText(mainSrc)
 	mainNodes, _ := parser.ParseWithRecovery(tokens)
 	fa := analysis.BuildProject(mainNodes, lib.Primitives, lib.Modules, lib.Files, "/p", loader)
 	analysis.CheckTypes(fa, mainNodes)

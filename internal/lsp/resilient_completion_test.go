@@ -25,7 +25,7 @@ const completedDoc = "fn compute(n: Int) -> Int\n" +
 
 func completionLabels(t *testing.T, s *Server, uri string, line, char int) map[string]bool {
 	t.Helper()
-	res, err := s.textDocumentCompletion(nil, &protocol.CompletionParams{
+	res, err := ask(s, s.textDocumentCompletion, &protocol.CompletionParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 			Position: protocol.Position{

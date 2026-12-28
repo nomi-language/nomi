@@ -39,7 +39,7 @@ end
 			uri := "file:///target_typed_hover.nomi"
 			s := NewServer()
 			s.docs.Open(uri, input)
-			res, err := s.textDocumentHover(nil, &protocol.HoverParams{
+			res, err := ask(s, s.textDocumentHover, &protocol.HoverParams{
 				TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 					TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 					Position:     protocol.Position{Line: uint32(pos.Line - 1), Character: uint32(pos.Col - 1)},

@@ -69,7 +69,7 @@ func TestGenerateFunction_Diagnostics(t *testing.T) {
 	s := NewServer()
 	clean, rng := refactorSource(t, strings.Replace(src, "\"a\"", "\"‸a\"", 1))
 	s.docs.Open(refactorURI, clean)
-	res, err := s.textDocumentCodeAction(nil, &protocol.CodeActionParams{
+	res, err := ask(s, s.textDocumentCodeAction, &protocol.CodeActionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(refactorURI)},
 		Range:        rng,
 	})

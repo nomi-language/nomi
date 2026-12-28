@@ -75,7 +75,7 @@ func TestTypeDefinition(t *testing.T) {
 		{"keyword", occ(src, "fn main", 0, 0), "", "", -1},
 	}
 	for _, c := range cases {
-		res, err := s.textDocumentTypeDefinition(nil, &protocol.TypeDefinitionParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+		res, err := ask(s, s.textDocumentTypeDefinition, &protocol.TypeDefinitionParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}, Position: c.pos}})
 		if err != nil {
 			t.Fatalf("%s: %v", c.what, err)

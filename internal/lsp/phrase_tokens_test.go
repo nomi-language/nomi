@@ -68,7 +68,7 @@ func TestSemanticTokens_CatalogStrings(t *testing.T) {
 	s, uri := openProject(t, files, "cart.nomi")
 	root := strings.TrimSuffix(uriToPath(uri), "cart.nomi")
 	catURI := pathToURI(filepath.Join(root, "locales", "pl", "cart.toml"))
-	res, err := s.textDocumentSemanticTokensFull(nil, &protocol.SemanticTokensParams{TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(catURI)}})
+	res, err := ask(s, s.textDocumentSemanticTokensFull, &protocol.SemanticTokensParams{TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(catURI)}})
 	if err != nil || res == nil {
 		t.Fatalf("no tokens: %v", err)
 	}

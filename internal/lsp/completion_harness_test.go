@@ -58,7 +58,7 @@ func completeIn(t *testing.T, s *Server, uri, src string) *protocol.CompletionLi
 	t.Helper()
 	content, pos := splitCursor(t, src)
 	s.docs.Open(uri, content)
-	res, err := s.textDocumentCompletion(nil, &protocol.CompletionParams{
+	res, err := ask(s, s.textDocumentCompletion, &protocol.CompletionParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 			Position:     pos,

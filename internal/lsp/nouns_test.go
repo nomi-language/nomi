@@ -100,7 +100,7 @@ func TestNouns_HoverShowsTheFormsInEachLocale(t *testing.T) {
 		}
 	}
 	// Go to implementations lists the noun's catalog entry.
-	impl, err := s.textDocumentImplementation(nil, &protocol.ImplementationParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+	impl, err := ask(s, s.textDocumentImplementation, &protocol.ImplementationParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(mainURI)}, Position: offsetPosition(main, strings.Index(main, "order.book")+7),
 	}})
 	if err != nil {

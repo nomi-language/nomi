@@ -13,7 +13,7 @@ func hoverText(t *testing.T, name, input string) string {
 	uri := "file:///generic_hover_" + name + ".nomi"
 	s := NewServer()
 	s.docs.Open(uri, input)
-	res, err := s.textDocumentHover(nil, &protocol.HoverParams{
+	res, err := ask(s, s.textDocumentHover, &protocol.HoverParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 			Position:     protocol.Position{Line: uint32(pos.Line - 1), Character: uint32(pos.Col - 1)},

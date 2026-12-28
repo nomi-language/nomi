@@ -71,7 +71,7 @@ func renameAt(t *testing.T, src string, pos protocol.Position, newName string) [
 	uri := pathToURI(path)
 	server := NewServer()
 	server.docs.Open(uri, src)
-	edit, err := server.textDocumentRename(nil, &protocol.RenameParams{
+	edit, err := ask(server, server.textDocumentRename, &protocol.RenameParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}, Position: pos},
 		NewName:                    newName,
 	})

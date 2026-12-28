@@ -39,7 +39,7 @@ import std::io as console
 	s := NewServer()
 	s.docs.SetEditorFolder(dir)
 	s.docs.Open(uri, src)
-	links, err := s.textDocumentDocumentLink(nil, &protocol.DocumentLinkParams{TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}})
+	links, err := ask(s, s.textDocumentDocumentLink, &protocol.DocumentLinkParams{TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}})
 	if err != nil {
 		t.Fatal(err)
 	}

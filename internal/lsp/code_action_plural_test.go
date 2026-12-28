@@ -16,7 +16,7 @@ import (
 func pluralActions(t *testing.T, s *Server, uri string, line uint32) []protocol.CodeAction {
 	t.Helper()
 	pos := protocol.Position{Line: line, Character: 0}
-	res, err := s.textDocumentCodeAction(nil, &protocol.CodeActionParams{
+	res, err := ask(s, s.textDocumentCodeAction, &protocol.CodeActionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 		Range:        protocol.Range{Start: pos, End: pos},
 	})

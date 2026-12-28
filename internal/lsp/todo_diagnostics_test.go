@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 
 	protocol "github.com/tliron/glsp/protocol_3_16"
@@ -23,7 +22,7 @@ func TestBuildPublishedDiagnosticsReportsTodoWarnings(t *testing.T) {
 		"    _ = parse(\"x\") + todo",
 		"end",
 	}, "\n")
-	nodes, parseErrs := parser.ParseWithRecovery(lexer.Lex(content))
+	nodes, parseErrs := parser.ParseWithRecovery(lexText(content))
 	if len(parseErrs) != 0 {
 		t.Fatalf("unexpected parse errors: %+v", parseErrs)
 	}

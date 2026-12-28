@@ -911,6 +911,36 @@ NOMI_CHECK_EXPORT=<empty dir> go test ./vmhost -run '^TestCheckExport$' -count=1
 NOMI_CHECK_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-check --test std -- --nocapture
 ```
 
+### The language server
+
+No crate answers an editor yet. `TestLSPExport` (`internal/lsp/lspexport_test.go`)
+writes what the Go language server answers, so that one can be compared with it
+answer by answer. The `README.md` it writes describes every file and field, and
+`index.json` counts each program's rows.
+
+The programs are every tracked `.nomi` file and the project each is in, the
+states in which the tests of `internal/lsp` and `internal/completion` ask a
+question, texts cut off and typed again at fixed places, and one generated
+project before, after and without each kind of edit. The questions go to the
+handlers once a program is checked and lowered. Two runs over one source tree
+write the same bytes.
+
+A test of `internal/lsp` asks a handler through `ask` and lexes a text through
+`lexText`, and one of `internal/completion` takes the cursor mark out of its
+source with `splitMark`. The export runs those tests with `NOMI_LSP_QUESTIONS`
+naming a directory, where each of the three then writes its question down. A
+new test that uses them is in the export with nothing more to do. `exportSkip`
+names the tests it leaves out.
+
+`NOMI_LSP_EXPORT_ONLY` keeps the programs whose id matches a regular
+expression. `quick` keeps the snippets, five directories of `tests/` and three
+std modules, for a change's own check. The path is absolute:
+
+```sh
+NOMI_LSP_EXPORT=<empty dir> go test ./internal/lsp -run '^TestLSPExport$' -count=1 -v -timeout 30m
+NOMI_LSP_EXPORT=<empty dir> NOMI_LSP_EXPORT_ONLY=quick go test ./internal/lsp -run '^TestLSPExport$' -count=1 -v
+```
+
 ### Cryptography and compression
 
 The crate `nomi-crypto` holds the host functions of `std::signatures`,

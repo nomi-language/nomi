@@ -23,7 +23,7 @@ func defaultTypeActionsAt(t *testing.T, src string, only ...protocol.CodeActionK
 	s := NewServer()
 	s.docs.Open(defaultTypeURI, content)
 	pos := offsetToPosition(content, at)
-	res, err := s.textDocumentCodeAction(nil, &protocol.CodeActionParams{
+	res, err := ask(s, s.textDocumentCodeAction, &protocol.CodeActionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(defaultTypeURI)},
 		Range:        protocol.Range{Start: pos, End: pos},
 		Context:      protocol.CodeActionContext{Only: only},

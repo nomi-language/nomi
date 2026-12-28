@@ -67,7 +67,7 @@ func hoverAt(t *testing.T, src string, at protocol.Position) (string, *protocol.
 	uri := "file:///pipe_hover.nomi"
 	s := NewServer()
 	s.docs.Open(uri, src)
-	res, err := s.textDocumentHover(nil, &protocol.HoverParams{
+	res, err := ask(s, s.textDocumentHover, &protocol.HoverParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 			Position:     at,

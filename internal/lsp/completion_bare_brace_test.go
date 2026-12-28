@@ -48,7 +48,7 @@ func completeTriggered(t *testing.T, src, trigger string) []protocol.CompletionI
 	if trigger != "" {
 		params.Context = &protocol.CompletionContext{TriggerKind: protocol.CompletionTriggerKindTriggerCharacter, TriggerCharacter: &trigger}
 	}
-	res, err := s.textDocumentCompletion(nil, params)
+	res, err := ask(s, s.textDocumentCompletion, params)
 	if err != nil {
 		t.Fatal(err)
 	}

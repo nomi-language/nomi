@@ -19,7 +19,7 @@ func renameFixActions(t *testing.T, s *Server, uri, src string) []protocol.CodeA
 		t.Fatal("no analysis")
 	}
 	diags := buildPublishedDiagnostics(uri, snap.Content, snap.Nodes, snap.Analysis, snap.Errors, snap.Analysis.TypeErrors)
-	res, err := s.textDocumentCodeAction(nil, &protocol.CodeActionParams{
+	res, err := ask(s, s.textDocumentCodeAction, &protocol.CodeActionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 		Context: protocol.CodeActionContext{
 			Diagnostics: diags,

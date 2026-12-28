@@ -231,7 +231,7 @@ func TestCompletion_ParamTypeRunsNoAnalysis(t *testing.T) {
 
 	content, pos := splitCursor(t, paramTypeDecls+"fn main()\nend\n\nfn slay(game, command"+cursorMark)
 	s.docs.SetText(uri, content)
-	res, err := s.textDocumentCompletion(nil, &protocol.CompletionParams{
+	res, err := ask(s, s.textDocumentCompletion, &protocol.CompletionParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 			Position:     pos,

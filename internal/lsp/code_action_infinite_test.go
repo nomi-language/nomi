@@ -23,7 +23,7 @@ func limitInfiniteActions(t *testing.T, s *Server, src string) []protocol.CodeAc
 	for i := range diags {
 		diags[i].Code = nil
 	}
-	res, err := s.textDocumentCodeAction(nil, &protocol.CodeActionParams{
+	res, err := ask(s, s.textDocumentCodeAction, &protocol.CodeActionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(limitInfiniteURI)},
 		Context: protocol.CodeActionContext{
 			Diagnostics: diags,

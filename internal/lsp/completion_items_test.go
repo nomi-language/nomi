@@ -120,7 +120,7 @@ func TestCompletion_TriggerCharacters(t *testing.T) {
 			uri := "file:///trigger.nomi"
 			s.docs.Open(uri, content)
 			trigger := tt.trigger
-			res, err := s.textDocumentCompletion(nil, &protocol.CompletionParams{
+			res, err := ask(s, s.textDocumentCompletion, &protocol.CompletionParams{
 				TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 					TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 					Position:     pos,

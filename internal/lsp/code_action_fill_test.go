@@ -25,7 +25,7 @@ func fillActions(t *testing.T, s *Server, uri, src string) []protocol.CodeAction
 	for i := range diags {
 		diags[i].Code = nil
 	}
-	res, err := s.textDocumentCodeAction(nil, &protocol.CodeActionParams{
+	res, err := ask(s, s.textDocumentCodeAction, &protocol.CodeActionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 		Context: protocol.CodeActionContext{
 			Diagnostics: diags,

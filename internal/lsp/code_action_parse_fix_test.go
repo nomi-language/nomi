@@ -20,7 +20,7 @@ func parseFixActions(t *testing.T, s *Server, src, title string) []protocol.Code
 		t.Fatal("no analysis")
 	}
 	diags := buildPublishedDiagnostics(parseFixURI, snap.Content, snap.Nodes, snap.Analysis, snap.Errors, snap.Analysis.TypeErrors)
-	res, err := s.textDocumentCodeAction(nil, &protocol.CodeActionParams{
+	res, err := ask(s, s.textDocumentCodeAction, &protocol.CodeActionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(parseFixURI)},
 		Context: protocol.CodeActionContext{
 			Diagnostics: diags,

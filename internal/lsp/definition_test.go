@@ -3,7 +3,6 @@ package lsp
 import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/fileuri"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"os"
 	"path/filepath"
@@ -17,7 +16,7 @@ func TestFindDefinition_ReferenceResolvesToSymbol(t *testing.T) {
 	input := `fn double(x: Int) -> Int
     x + x
 end`
-	tokens := lexer.Lex(input)
+	tokens := lexText(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	file := buildFile(nodes)
 
@@ -57,7 +56,7 @@ end
 			Position:     protocol.Position{Line: 0, Character: 13},
 		},
 	}
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -93,7 +92,7 @@ end
 			Position:     pos,
 		},
 	}
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -147,7 +146,7 @@ func mustDefinitionLocation(t *testing.T, s *Server, uri string, pos protocol.Po
 			Position:     pos,
 		},
 	}
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -212,7 +211,7 @@ end
 		if tc.hoverWant == "" {
 			continue
 		}
-		h, err := s.textDocumentHover(nil, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+		h, err := ask(s, s.textDocumentHover, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: uri}, Position: tc.at,
 		}})
 		if err != nil || h == nil {
@@ -252,7 +251,7 @@ func TestFindDefinition_DefinitionResolvesToItself(t *testing.T) {
 	input := `fn add(x: Int, y: Int) -> Int
     x + y
 end`
-	tokens := lexer.Lex(input)
+	tokens := lexText(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	file := buildFile(nodes)
 
@@ -283,7 +282,7 @@ func TestFindDefinition_EmbedsVariantNameResolvesToEmbeddedType(t *testing.T) {
 pub enum Bool
   embeds True
 end`
-	tokens := lexer.Lex(input)
+	tokens := lexText(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	file := buildFile(nodes)
 
@@ -323,7 +322,7 @@ func TestFindDefinition_StdlibSelectiveImportResolvesToRealDefinition(t *testing
 		},
 	}
 
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -368,7 +367,7 @@ func TestFindDefinition_StdlibDrillThroughVariantResolvesToRealDefinition(t *tes
 		},
 	}
 
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -415,7 +414,7 @@ func TestFindDefinition_StdlibImportSegmentResolvesToStdlibFile(t *testing.T) {
 		},
 	}
 
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -478,7 +477,7 @@ end
 		},
 	}
 
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -534,7 +533,7 @@ end
 		},
 	}
 
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -576,7 +575,7 @@ derive Equatable for Point
 		},
 	}
 
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -627,7 +626,7 @@ derive json.ToJson for User
 			Position:     protocol.Position{Line: 10, Character: 13},
 		},
 	}
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -670,7 +669,7 @@ end
 		},
 	}
 
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -724,7 +723,7 @@ end
 		},
 	}
 
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -764,7 +763,7 @@ func TestFindDefinition_SelfMarkerDrillThroughStdlib(t *testing.T) {
 		},
 	}
 
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -811,7 +810,7 @@ func TestFindDefinition_InterfaceQualifiedCallResolvesToConcreteImpl(t *testing.
 		},
 	}
 
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -852,7 +851,7 @@ func TestFindDefinition_InterfaceQualifiedCall_ExternImpl_ResolvesToConcreteImpl
 			Position:     protocol.Position{Line: 3, Character: 22},
 		},
 	}
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -892,7 +891,7 @@ func TestFindDefinition_InterfaceQualifiedCall_DerivedImpl_FallsBackToInterface(
 			Position:     protocol.Position{Line: 3, Character: 22},
 		},
 	}
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -937,7 +936,7 @@ func TestFindDefinition_InterfaceQualifiedCallResolvesToUserImpl(t *testing.T) {
 			Position:     protocol.Position{Line: 14, Character: 22},
 		},
 	}
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -982,7 +981,7 @@ func TestFindDefinition_InterfaceQualifiedCallGenericFallsBackToInterface(t *tes
 			Position:     protocol.Position{Line: 12, Character: 13},
 		},
 	}
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -1028,7 +1027,7 @@ end
 		},
 	}
 
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -1072,7 +1071,7 @@ end
 			Position: protocol.Position{Line: 9, Character: 7},
 		},
 	}
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}
@@ -1117,7 +1116,7 @@ func TestFindDefinition_OnStdlibImplMethodResolvesToInterfaceMethod(t *testing.T
 			Position:     protocol.Position{Line: line, Character: char},
 		},
 	}
-	result, err := s.textDocumentDefinition(nil, params)
+	result, err := ask(s, s.textDocumentDefinition, params)
 	if err != nil {
 		t.Fatalf("definition request returned error: %v", err)
 	}

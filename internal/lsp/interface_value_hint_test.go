@@ -41,7 +41,7 @@ func TestInterfaceValueHint_HintAndQuickFix(t *testing.T) {
 	if d.Range.Start.Line != 4 || d.Range.Start.Character != 13 || d.Range.End.Character != 14 {
 		t.Errorf("range %+v, want line 4, characters 13 to 14", d.Range)
 	}
-	res, err := s.textDocumentCodeAction(nil, &protocol.CodeActionParams{
+	res, err := ask(s, s.textDocumentCodeAction, &protocol.CodeActionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(parseFixURI)},
 		Context: protocol.CodeActionContext{
 			Diagnostics: diags,

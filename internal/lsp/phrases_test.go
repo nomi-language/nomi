@@ -78,7 +78,7 @@ func TestPhrases_NavigationGoesToTheDeclarationAndItsEntries(t *testing.T) {
 	root := strings.TrimSuffix(uriToPath(mainURI), "main.nomi")
 	main := files["main.nomi"]
 	call := strings.Index(main, "greeting(")
-	def, err := s.textDocumentDefinition(nil, &protocol.DefinitionParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+	def, err := ask(s, s.textDocumentDefinition, &protocol.DefinitionParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(mainURI)},
 		Position:     offsetPosition(main, call+1),
 	}})
@@ -92,7 +92,7 @@ func TestPhrases_NavigationGoesToTheDeclarationAndItsEntries(t *testing.T) {
 
 	cartURI := pathToURI(filepath.Join(root, "cart.nomi"))
 	s.docs.Open(cartURI, files["cart.nomi"])
-	impl, err := s.textDocumentImplementation(nil, &protocol.ImplementationParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+	impl, err := ask(s, s.textDocumentImplementation, &protocol.ImplementationParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(cartURI)},
 		Position:     protocol.Position{Line: 1, Character: 14},
 	}})
@@ -103,7 +103,7 @@ func TestPhrases_NavigationGoesToTheDeclarationAndItsEntries(t *testing.T) {
 	if !ok || len(locs) != 1 || uriToPath(string(locs[0].URI)) != filepath.Join(root, "locales", "pl", "cart.toml") || locs[0].Range.Start.Line != 0 {
 		t.Fatalf("implementations %+v, want the pl catalog's entry", impl)
 	}
-	hover, err := s.textDocumentHover(nil, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+	hover, err := ask(s, s.textDocumentHover, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(cartURI)},
 		Position:     protocol.Position{Line: 1, Character: 14},
 	}})

@@ -53,7 +53,7 @@ func TestShebangFile_PositionsAreUnshifted(t *testing.T) {
 			d.Range.Start.Line, d.Range.Start.Character, d.Message)
 	}
 
-	hover, err := s.textDocumentHover(nil, &protocol.HoverParams{
+	hover, err := ask(s, s.textDocumentHover, &protocol.HoverParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: uri},
 			Position:     protocol.Position{Line: 3, Character: 4},
@@ -66,7 +66,7 @@ func TestShebangFile_PositionsAreUnshifted(t *testing.T) {
 		t.Errorf("hover on `double` = %+v", hover.Contents)
 	}
 
-	toks, err := s.textDocumentSemanticTokensFull(nil, &protocol.SemanticTokensParams{
+	toks, err := ask(s, s.textDocumentSemanticTokensFull, &protocol.SemanticTokensParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: uri},
 	})
 	if err != nil || toks == nil || len(toks.Data) < 5 {

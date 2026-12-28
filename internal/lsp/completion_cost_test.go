@@ -21,7 +21,7 @@ func TestCompletion_WorkIsBoundedAtTheCursor(t *testing.T) {
 		}}
 		scans := nthLineScans.Load()
 		for range 3 {
-			res, err := s.textDocumentCompletion(nil, params)
+			res, err := ask(s, s.textDocumentCompletion, params)
 			if err != nil {
 				t.Fatal(err)
 			}

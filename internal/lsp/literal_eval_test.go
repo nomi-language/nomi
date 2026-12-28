@@ -37,7 +37,7 @@ func openLiteralDoc(t testing.TB, src string) (*Server, *analysis.DocSnapshot) {
 func TestLiteralHover_DateHoversItsValue(t *testing.T) {
 	src := "import std::calendar.Date\n\nfn main()\n    _ = Date\"2026-05-04\"\nend\n"
 	s, snap := openLiteralDoc(t, src)
-	res, err := s.textDocumentHover(nil, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+	res, err := ask(s, s.textDocumentHover, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(snap.URI)},
 		Position:     protocol.Position{Line: 3, Character: 15},
 	}})
@@ -64,7 +64,7 @@ func TestLiteralHover_FileWithReturningElseIfChainIsEvaluated(t *testing.T) {
 		"fn sign(x: Int) -> Int\n    if x < 0 then\n        return -1\n    else if x == 0 then\n        return 0\n    else\n        return 1\n    end\nend\n\n" +
 		"fn main()\n    _ = Date\"2026-05-04\"\n    io.print(sign(2))\nend\n"
 	s, snap := openLiteralDoc(t, src)
-	res, err := s.textDocumentHover(nil, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+	res, err := ask(s, s.textDocumentHover, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(snap.URI)},
 		Position:     protocol.Position{Line: 16, Character: 15},
 	}})
@@ -83,7 +83,7 @@ func TestLiteralHover_FileWithReturningElseIfChainIsEvaluated(t *testing.T) {
 func TestLiteralHover_ValidRegexHoversItsValue(t *testing.T) {
 	src := "import std::regex.Regex\n\nfn main()\n    _ = Regex`\\d+`\nend\n"
 	s, snap := openLiteralDoc(t, src)
-	res, err := s.textDocumentHover(nil, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+	res, err := ask(s, s.textDocumentHover, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(snap.URI)},
 		Position:     protocol.Position{Line: 3, Character: 15},
 	}})
@@ -107,7 +107,7 @@ func TestLiteralHover_RegexHoverShowsItsCaptureType(t *testing.T) {
 	} {
 		src := "import std::regex.Regex\n\nfn main()\n    _ = " + tc.lit + "\nend\n"
 		s, snap := openLiteralDoc(t, src)
-		res, err := s.textDocumentHover(nil, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+		res, err := ask(s, s.textDocumentHover, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(snap.URI)},
 			Position:     protocol.Position{Line: 3, Character: 15},
 		}})

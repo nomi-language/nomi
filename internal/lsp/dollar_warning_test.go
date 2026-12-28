@@ -41,7 +41,7 @@ func TestDollarWarning_WarningAndQuickFix(t *testing.T) {
 	if d.Range.Start.Line != 1 || d.Range.Start.Character != 12 || d.Range.End.Character != 17 {
 		t.Errorf("range %+v, want line 1, characters 12 to 17", d.Range)
 	}
-	res, err := s.textDocumentCodeAction(nil, &protocol.CodeActionParams{
+	res, err := ask(s, s.textDocumentCodeAction, &protocol.CodeActionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(parseFixURI)},
 		Context: protocol.CodeActionContext{
 			Diagnostics: diags,

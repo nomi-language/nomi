@@ -176,7 +176,7 @@ func TestReferences_IntoClosedFiles(t *testing.T) {
 	src := "/// Doubles n.\npub fn double(n: Int) -> Int\n    n * 2\nend\n\npub struct Pair\n    a: Int\nend\n"
 	s.docs.Open(libURI, src)
 
-	locs, err := s.textDocumentReferences(nil, &protocol.ReferenceParams{
+	locs, err := ask(s, s.textDocumentReferences, &protocol.ReferenceParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(libURI)},
 			Position:     protocol.Position{Line: 1, Character: 8},
@@ -206,7 +206,7 @@ func TestRename_IntoClosedFiles(t *testing.T) {
 	libURI := fileuri.FromPath(filepath.Join(dir, "lib.nomi"))
 	s.docs.Open(libURI, "/// Doubles n.\npub fn double(n: Int) -> Int\n    n * 2\nend\n\npub struct Pair\n    a: Int\nend\n")
 
-	edit, err := s.textDocumentRename(nil, &protocol.RenameParams{
+	edit, err := ask(s, s.textDocumentRename, &protocol.RenameParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(libURI)},
 			Position:     protocol.Position{Line: 1, Character: 8},
@@ -230,7 +230,7 @@ func TestDefinition_SelectiveImportIntoClosedFile(t *testing.T) {
 	bURI := fileuri.FromPath(filepath.Join(dir, "b.nomi"))
 	s.docs.Open(bURI, "import lib.{double}\n\npub fn six(n: Int) -> Int\n    double(n) + double(n) + double(n)\nend\n")
 
-	res, err := s.textDocumentDefinition(nil, &protocol.DefinitionParams{
+	res, err := ask(s, s.textDocumentDefinition, &protocol.DefinitionParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(bURI)},
 			Position:     protocol.Position{Line: 0, Character: 13},
@@ -257,7 +257,7 @@ func TestDefinition_SelectiveImportIntoClosedFile(t *testing.T) {
 
 func TestWorkspaceSymbol_ReadsTheIndex(t *testing.T) {
 	dir, s := crossFileProject(t)
-	syms, err := s.workspaceSymbol(nil, &protocol.WorkspaceSymbolParams{Query: "dbl"})
+	syms, err := ask(s, s.workspaceSymbol, &protocol.WorkspaceSymbolParams{Query: "dbl"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -266,7 +266,7 @@ func TestWorkspaceSymbol_ReadsTheIndex(t *testing.T) {
 		syms[0].Location.Range.Start != (protocol.Position{Line: 1, Character: 7}) {
 		t.Errorf("workspace symbols for dbl = %+v", syms)
 	}
-	syms, _ = s.workspaceSymbol(nil, &protocol.WorkspaceSymbolParams{Query: "pair"})
+	syms, _ = ask(s, s.workspaceSymbol, &protocol.WorkspaceSymbolParams{Query: "pair"})
 	if len(syms) != 1 || syms[0].Kind != protocol.SymbolKindStruct {
 		t.Errorf("workspace symbols for pair = %+v", syms)
 	}

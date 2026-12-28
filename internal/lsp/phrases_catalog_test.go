@@ -147,7 +147,7 @@ func applyEdits(t *testing.T, root string, edit *protocol.WorkspaceEdit) {
 
 func phraseHoverText(t *testing.T, s *Server, uri string, pos protocol.Position) string {
 	t.Helper()
-	h, err := s.textDocumentHover(nil, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+	h, err := ask(s, s.textDocumentHover, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}, Position: pos,
 	}})
 	if err != nil || h == nil {
@@ -213,7 +213,7 @@ func TestPhrases_CatalogHoverComparesTheSourceTexts(t *testing.T) {
 
 func catalogCompletionLabels(t *testing.T, s *Server, uri string, pos protocol.Position) []string {
 	t.Helper()
-	res, err := s.textDocumentCompletion(nil, &protocol.CompletionParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+	res, err := ask(s, s.textDocumentCompletion, &protocol.CompletionParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}, Position: pos,
 	}})
 	if err != nil {
@@ -273,7 +273,7 @@ func TestPhrases_CompletionInACatalog(t *testing.T) {
 
 func phraseCodeActions(t *testing.T, s *Server, uri string, rng protocol.Range, diags []protocol.Diagnostic) []protocol.CodeAction {
 	t.Helper()
-	res, err := s.textDocumentCodeAction(nil, &protocol.CodeActionParams{
+	res, err := ask(s, s.textDocumentCodeAction, &protocol.CodeActionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 		Range:        rng,
 		Context:      protocol.CodeActionContext{Diagnostics: diags},

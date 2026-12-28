@@ -113,7 +113,7 @@ func positionParams(uri string, p protocol.Position) protocol.TextDocumentPositi
 func wantWrittenDefinitions(t *testing.T, s *Server, uri, src, declURI, declSrc string, targets []writtenTarget) {
 	t.Helper()
 	for _, w := range targets {
-		got, err := s.textDocumentDefinition(nil, &protocol.DefinitionParams{TextDocumentPositionParams: positionParams(uri, positionIn(t, src, w.call, w.fn))})
+		got, err := ask(s, s.textDocumentDefinition, &protocol.DefinitionParams{TextDocumentPositionParams: positionParams(uri, positionIn(t, src, w.call, w.fn))})
 		if err != nil {
 			t.Fatalf("%s: %v", w.call, err)
 		}
@@ -257,10 +257,10 @@ func TestRename_RefusesAWrittenFunction(t *testing.T) {
 	check := func(t *testing.T, s *Server, uri, src, call, fn, want string) {
 		t.Helper()
 		at := positionParams(uri, positionIn(t, src, call, fn))
-		if got, err := s.textDocumentPrepareRename(nil, &protocol.PrepareRenameParams{TextDocumentPositionParams: at}); err == nil || err.Error() != want {
+		if got, err := ask(s, s.textDocumentPrepareRename, &protocol.PrepareRenameParams{TextDocumentPositionParams: at}); err == nil || err.Error() != want {
 			t.Errorf("prepareRename at %s): %v, %v; want the error %q", call, got, err, want)
 		}
-		if got, err := s.textDocumentRename(nil, &protocol.RenameParams{TextDocumentPositionParams: at, NewName: "renamed"}); err == nil || err.Error() != want || got != nil {
+		if got, err := ask(s, s.textDocumentRename, &protocol.RenameParams{TextDocumentPositionParams: at, NewName: "renamed"}); err == nil || err.Error() != want || got != nil {
 			t.Errorf("rename at %s): %v, %v; want no edit and the error %q", call, got, err, want)
 		}
 	}
@@ -282,7 +282,7 @@ func TestRename_RefusesAWrittenFunction(t *testing.T) {
 // file that writes the derive, which need not be the document asked from.
 func TestImplementation_ADerivedImplOfAnotherFileAnswersItsDerive(t *testing.T) {
 	s, uri := openClean(t, map[string]string{"uses.nomi": writtenImporter, "ports.nomi": writtenTypes}, "uses.nomi")
-	got, err := s.textDocumentImplementation(nil, &protocol.ImplementationParams{TextDocumentPositionParams: positionParams(uri, positionIn(t, writtenImporter, "Comparable.compare(", "compare"))})
+	got, err := ask(s, s.textDocumentImplementation, &protocol.ImplementationParams{TextDocumentPositionParams: positionParams(uri, positionIn(t, writtenImporter, "Comparable.compare(", "compare"))})
 	if err != nil {
 		t.Fatal(err)
 	}

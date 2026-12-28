@@ -95,7 +95,7 @@ func TestDirectoryImport_FixAllWritesTheShortName(t *testing.T) {
 	main := "import db::posts\n\nfn main()\n    _ = db::posts.count() + posts.count()\nend\n"
 	s, uri, _ := directoryImportProject(t, main)
 	only := []protocol.CodeActionKind{codeActionKindSourceFixAll}
-	result, err := s.textDocumentCodeAction(nil, &protocol.CodeActionParams{
+	result, err := ask(s, s.textDocumentCodeAction, &protocol.CodeActionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 		Context:      protocol.CodeActionContext{Only: only},
 	})
@@ -118,7 +118,7 @@ func TestDirectoryImport_Hover(t *testing.T) {
 	s, uri, _ := directoryImportProject(t, directoryImportMain)
 	hover := func(at protocol.Position) string {
 		t.Helper()
-		res, err := s.textDocumentHover(nil, &protocol.HoverParams{
+		res, err := ask(s, s.textDocumentHover, &protocol.HoverParams{
 			TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 				TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 				Position:     at,
@@ -179,7 +179,7 @@ func TestFileImport_PathsBelowItsName(t *testing.T) {
 		t.Errorf("definition of the testing segment = %v, want std's jobs/testing.nomi", loc)
 	}
 
-	res, err := s.textDocumentHover(nil, &protocol.HoverParams{
+	res, err := ask(s, s.textDocumentHover, &protocol.HoverParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 			Position:     protocol.Position{Line: 6, Character: 31},

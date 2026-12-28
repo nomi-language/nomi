@@ -81,7 +81,7 @@ func willRename(t *testing.T, s *Server, dir string, pairs ...string) []string {
 			NewURI: pathToURI(filepath.Join(dir, pairs[i+1])),
 		})
 	}
-	we, err := s.workspaceWillRenameFiles(nil, &protocol.RenameFilesParams{Files: files})
+	we, err := ask(s, s.workspaceWillRenameFiles, &protocol.RenameFilesParams{Files: files})
 	if err != nil {
 		t.Fatal(err)
 	}

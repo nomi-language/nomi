@@ -703,15 +703,22 @@ func (p *exportProgram) diagnostics(uri string, diags []protocol.Diagnostic) []e
 }
 
 // askDiagnostics writes what the server publishes for the document at uri,
-// and what it says of files that are not Nomi, and answers the first.
+// and answers it.
 func (p *exportProgram) askDiagnostics(uri string) []protocol.Diagnostic {
+	published := p.published(uri)
+	p.row("diagnostics", p.in(uri, ""), p.diagnostics(uri, published), nil)
+	return published
+}
+
+// published are the diagnostics the server publishes for the document at
+// uri.
+func (p *exportProgram) published(uri string) []protocol.Diagnostic {
 	var published []protocol.Diagnostic
 	p.s.publish(func(_ string, params any) {
 		if d := params.(*protocol.PublishDiagnosticsParams); string(d.URI) == uri {
 			published = d.Diagnostics
 		}
 	}, uri)
-	p.row("diagnostics", p.in(uri, ""), p.diagnostics(uri, published), nil)
 	return published
 }
 
@@ -933,19 +940,31 @@ func (p *exportProgram) askProject(docs, tomls []string) {
 		questions = append(questions, p.askFileRename([][2]string{{docs[0], "moved/" + path.Base(docs[0])}, {docs[1], "moved/" + path.Base(docs[1])}}))
 	}
 	p.askAll(questions)
+	p.publishManifests(tomls)
 	for _, name := range tomls {
 		uri := p.uri(name)
-		if isManifestURI(uri) {
-			text, _ := p.s.contentForURI(protocol.DocumentUri(uri))
-			p.s.publishManifestText(uri, text)
-			p.s.unused.opened(uri)
-			p.s.publishUnused(uri, 0)
-		} else if p.s.catalogAt(uri) == nil {
-			continue
+		if isManifestURI(uri) || p.s.catalogAt(uri) != nil {
+			p.askInput(uri)
 		}
-		p.askInput(uri)
 	}
 	p.askInputs()
+}
+
+// publishManifests publishes what the server says of the manifests among
+// names, as when they are open.
+func (p *exportProgram) publishManifests(names []string) {
+	for _, name := range names {
+		uri := p.uri(name)
+		if !isManifestURI(uri) {
+			continue
+		}
+		text, _ := p.s.contentForURI(protocol.DocumentUri(uri))
+		p.s.publishManifestText(uri, text)
+		if !isWorkspaceURI(uri) {
+			p.s.unused.opened(uri)
+			p.s.publishUnused(uri, 0)
+		}
+	}
 }
 
 // exportWord is a name or a value of a TOML file.

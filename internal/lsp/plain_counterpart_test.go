@@ -39,7 +39,7 @@ func TestPlainCounterpartHint_HintAndQuickFix(t *testing.T) {
 	if d.Range.Start.Line != 1 || d.Range.Start.Character != 9 || d.Range.End.Character != 19 {
 		t.Errorf("range %+v, want line 1, characters 9 to 19", d.Range)
 	}
-	res, err := s.textDocumentCodeAction(nil, &protocol.CodeActionParams{
+	res, err := ask(s, s.textDocumentCodeAction, &protocol.CodeActionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(parseFixURI)},
 		Context: protocol.CodeActionContext{
 			Diagnostics: diags,

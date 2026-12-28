@@ -162,7 +162,7 @@ func TestOperator_UserImplInAnotherFile(t *testing.T) {
 	s.docs.Open(uri, string(text))
 	pos := protocol.Position{Line: 4, Character: uint32(strings.Index(strings.Split(string(text), "\n")[4], "+"))}
 
-	hover, err := s.textDocumentHover(nil, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+	hover, err := ask(s, s.textDocumentHover, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}, Position: pos}})
 	if err != nil || hover == nil {
 		t.Fatalf("hover = %v, %v", hover, err)
@@ -223,7 +223,7 @@ func TestDefinition_Operators(t *testing.T) {
 			uri := "file:///operator_definition.nomi"
 			s := NewServer()
 			s.docs.Open(uri, input)
-			result, err := s.textDocumentDefinition(nil, &protocol.DefinitionParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+			result, err := ask(s, s.textDocumentDefinition, &protocol.DefinitionParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 				TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}, Position: pos}})
 			if err != nil {
 				t.Fatal(err)

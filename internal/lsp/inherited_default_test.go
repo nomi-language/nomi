@@ -50,7 +50,7 @@ func TestInheritedDefaultThroughTheTypeInTheEditor(t *testing.T) {
 		t.Errorf("definition of describe = %v, want shape.nomi line 5", loc)
 	}
 
-	res, err := s.textDocumentHover(nil, &protocol.HoverParams{
+	res, err := ask(s, s.textDocumentHover, &protocol.HoverParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 			Position:     at,
@@ -89,7 +89,7 @@ func TestHoverShowsAnInterfaceFunctionsDoc(t *testing.T) {
 		{"Int.min", 6, 13, "The lesser of `a` and `b` by `compare`"},
 		{"Comparable.min", 7, 20, "The lesser of `a` and `b` by `compare`"},
 	} {
-		res, err := s.textDocumentHover(nil, &protocol.HoverParams{
+		res, err := ask(s, s.textDocumentHover, &protocol.HoverParams{
 			TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 				TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 				Position:     protocol.Position{Line: c.line, Character: c.col},

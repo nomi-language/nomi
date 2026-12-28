@@ -90,7 +90,7 @@ func TestSignatureHelp_LeavesOutExamples(t *testing.T) {
 			line = i
 		}
 	}
-	res, err := s.textDocumentSignatureHelp(nil, &protocol.SignatureHelpParams{
+	res, err := ask(s, s.textDocumentSignatureHelp, &protocol.SignatureHelpParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 			Position:     protocol.Position{Line: uint32(line), Character: uint32(len(lines[line]))},

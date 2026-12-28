@@ -537,7 +537,7 @@ func TestCompletion_StaleAnalysisMapsPositions(t *testing.T) {
 
 func completeAt(t *testing.T, s *Server, uri string, pos protocol.Position) []protocol.CompletionItem {
 	t.Helper()
-	res, err := s.textDocumentCompletion(nil, &protocol.CompletionParams{
+	res, err := ask(s, s.textDocumentCompletion, &protocol.CompletionParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 			Position:     pos,

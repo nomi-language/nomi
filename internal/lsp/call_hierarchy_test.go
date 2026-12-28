@@ -74,7 +74,7 @@ func callHierarchyServer(t *testing.T) (*Server, string, string) {
 
 func prepareCall(t *testing.T, s *Server, uri string, pos protocol.Position) []protocol.CallHierarchyItem {
 	t.Helper()
-	items, err := s.textDocumentPrepareCallHierarchy(nil, &protocol.CallHierarchyPrepareParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+	items, err := ask(s, s.textDocumentPrepareCallHierarchy, &protocol.CallHierarchyPrepareParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}, Position: pos}})
 	if err != nil {
 		t.Fatal(err)

@@ -31,7 +31,7 @@ func TestImplAlias_TheEditorReachesTheImplThroughTheAlias(t *testing.T) {
 	}, "main.nomi")
 	call := strings.Index(main, "Figure.area(")
 
-	result, err := s.textDocumentImplementation(nil, &protocol.ImplementationParams{
+	result, err := ask(s, s.textDocumentImplementation, &protocol.ImplementationParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 			Position:     offsetPosition(main, call),
@@ -48,7 +48,7 @@ func TestImplAlias_TheEditorReachesTheImplThroughTheAlias(t *testing.T) {
 		t.Errorf("definition of Figure.area at Sq: want main.nomi line 9, got %+v", loc)
 	}
 
-	hover, err := s.textDocumentHover(nil, &protocol.HoverParams{
+	hover, err := ask(s, s.textDocumentHover, &protocol.HoverParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 			Position:     offsetPosition(main, strings.Index(main, "fn area")+len("fn ")),

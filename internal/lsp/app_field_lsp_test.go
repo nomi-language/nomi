@@ -33,7 +33,7 @@ end
 		if got := appFieldHover(t, server, uri, pos); !strings.Contains(got, name) {
 			t.Fatalf("hover %s: %q", name, got)
 		}
-		result, err := server.textDocumentDefinition(nil, &protocol.DefinitionParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}, Position: pos}})
+		result, err := ask(server, server.textDocumentDefinition, &protocol.DefinitionParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}, Position: pos}})
 		if err != nil || result == nil {
 			t.Fatalf("definition %s: %v %v", name, result, err)
 		}
@@ -50,7 +50,7 @@ end
 // single location it answers, failing when there is none.
 func appFieldDefinition(t *testing.T, s *Server, uri string, pos protocol.Position) protocol.Location {
 	t.Helper()
-	result, err := s.textDocumentDefinition(nil, &protocol.DefinitionParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}, Position: pos}})
+	result, err := ask(s, s.textDocumentDefinition, &protocol.DefinitionParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}, Position: pos}})
 	if err != nil {
 		t.Fatalf("definition at L%dC%d: %v", pos.Line, pos.Character, err)
 	}
@@ -219,7 +219,7 @@ end
 	server.docs.Open(uri, src)
 	rename := func(pos protocol.Position, newName string) *protocol.WorkspaceEdit {
 		t.Helper()
-		edit, err := server.textDocumentRename(nil, &protocol.RenameParams{
+		edit, err := ask(server, server.textDocumentRename, &protocol.RenameParams{
 			TextDocumentPositionParams: protocol.TextDocumentPositionParams{TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}, Position: pos},
 			NewName:                    newName,
 		})
@@ -266,7 +266,7 @@ func itoa(n uint32) string {
 // for length columns.
 func wantHoverRange(t *testing.T, what string, s *Server, uri string, pos protocol.Position, col, length uint32) {
 	t.Helper()
-	res, err := s.textDocumentHover(nil, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}, Position: pos}})
+	res, err := ask(s, s.textDocumentHover, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}, Position: pos}})
 	if err != nil || res == nil || res.Range == nil {
 		t.Fatalf("hover %s: %v %v", what, res, err)
 	}
@@ -306,7 +306,7 @@ func appFieldCursor(t *testing.T, src, read string, idx int) protocol.Position {
 // markup, or "" when the server would publish no hover.
 func appFieldHover(t *testing.T, s *Server, uri string, pos protocol.Position) string {
 	t.Helper()
-	res, err := s.textDocumentHover(nil, &protocol.HoverParams{
+	res, err := ask(s, s.textDocumentHover, &protocol.HoverParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 			Position:     pos,

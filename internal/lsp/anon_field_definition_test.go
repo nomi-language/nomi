@@ -78,7 +78,7 @@ func anonFieldProject(t *testing.T, openRoutes bool) (s *Server, mainURI, routes
 // definitionResult is go-to-definition's answer at pos, nil for none.
 func definitionResult(t *testing.T, s *Server, uri string, pos protocol.Position) *protocol.Location {
 	t.Helper()
-	result, err := s.textDocumentDefinition(nil, &protocol.DefinitionParams{
+	result, err := ask(s, s.textDocumentDefinition, &protocol.DefinitionParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 			Position:     pos,
@@ -143,7 +143,7 @@ func TestAnonFieldHover(t *testing.T) {
 	s, mainURI, _ := anonFieldProject(t, false)
 	hover := func(pos protocol.Position) string {
 		t.Helper()
-		res, err := s.textDocumentHover(nil, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+		res, err := ask(s, s.textDocumentHover, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(mainURI)},
 			Position:     pos,
 		}})
@@ -170,7 +170,7 @@ func TestAnonFieldHover(t *testing.T) {
 // "file:line:col", sorted.
 func projectReferences(t *testing.T, s *Server, uri string, pos protocol.Position) []string {
 	t.Helper()
-	locs, err := s.textDocumentReferences(nil, &protocol.ReferenceParams{
+	locs, err := ask(s, s.textDocumentReferences, &protocol.ReferenceParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}, Position: pos},
 		Context:                    protocol.ReferenceContext{IncludeDeclaration: true},
 	})

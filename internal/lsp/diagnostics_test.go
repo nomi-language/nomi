@@ -5,7 +5,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/fileuri"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"os"
 	"os/exec"
@@ -108,7 +107,7 @@ func TestAttachedTestDiagnosticsAllowOrdinaryAssert(t *testing.T) {
 		"//! assert 1 == 1",
 		"fn ready?() -> Bool\n    True\nend",
 	}, "\n")
-	nodes, parseErrs := parser.ParseWithRecovery(lexer.Lex(content))
+	nodes, parseErrs := parser.ParseWithRecovery(lexText(content))
 	if len(parseErrs) != 0 {
 		t.Fatalf("expected no parse errors, got %d: %+v", len(parseErrs), parseErrs)
 	}
@@ -126,7 +125,7 @@ func TestAttachedTestDiagnosticsAllowBlankSeparatedBlocks(t *testing.T) {
 		"//!",
 		"fn answer() -> Int\n    42\nend",
 	}, "\n")
-	nodes, parseErrs := parser.ParseWithRecovery(lexer.Lex(content))
+	nodes, parseErrs := parser.ParseWithRecovery(lexText(content))
 	if len(parseErrs) != 0 {
 		t.Fatalf("expected no parse errors, got %d: %+v", len(parseErrs), parseErrs)
 	}
@@ -145,7 +144,7 @@ func TestAttachedTestDiagnosticsAllowCommentSeparatedBlocks(t *testing.T) {
 				"//! refute answer() == 41",
 				"fn answer() -> Int\n    42\nend",
 			}, "\n")
-			nodes, parseErrs := parser.ParseWithRecovery(lexer.Lex(content))
+			nodes, parseErrs := parser.ParseWithRecovery(lexText(content))
 			if len(parseErrs) != 0 {
 				t.Fatalf("expected no parse errors, got %d: %+v", len(parseErrs), parseErrs)
 			}
@@ -316,7 +315,7 @@ func TestBuildPublishedDiagnosticsReportsDbgWarning(t *testing.T) {
 		"  dbg 42",
 		"end",
 	}, "\n")
-	nodes, parseErrs := parser.ParseWithRecovery(lexer.Lex(content))
+	nodes, parseErrs := parser.ParseWithRecovery(lexText(content))
 	if len(parseErrs) != 0 {
 		t.Fatalf("unexpected parse errors: %+v", parseErrs)
 	}
