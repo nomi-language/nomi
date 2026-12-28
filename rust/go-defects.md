@@ -78,6 +78,10 @@ Add an entry whenever a port copies behavior that looks like a defect.
 - `en-000` is reported as an unknown subtag with empty text.
 - Grandfathered tags match on the low byte of each character.
 - A region override can be lost: `en-US-u-rg-uszzzz` becomes `en-US`.
+- `Float.format` with a huge upper bound, `fraction: 0..=4000000000000000000`,
+  ends the process with a Go panic, and a smaller one takes that much memory:
+  the digits are padded to the bound before they are cut. The Rust crate pads
+  nothing it cuts and answers `1.5`. A huge lower bound is a fault there.
 
 ## Test reports (`nomi-report`, `nomi-vm`)
 
