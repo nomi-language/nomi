@@ -1,0 +1,375 @@
+//! What the checker knows of a program: one table for each kind of thing,
+//! filled a stage at a time.
+
+use std::collections::HashMap;
+
+use nomi_syntax::ast::{NodeId, VariantKind, Visibility};
+use nomi_syntax::token::Pos;
+
+use crate::arena::{Arena, DeclId, FileId, Id, ImplId, ParamId, ScopeId, TypeId};
+use crate::diagnostic::Diagnostic;
+use crate::known::Known;
+use crate::names::{Name, Names};
+use crate::source::Sources;
+use crate::types::Types;
+
+#[derive(Default)]
+pub struct Program {
+    pub names: Names,
+
+    // The scope stage.
+    pub decls: Arena<DeclId, Decl>,
+    /// A declaration by the member name of what declares it: a variant of an
+    /// enum, a member of an interface, a public function in a type's body,
+    /// and `Error` of `Json.Error`.
+    pub members: HashMap<(DeclId, Name), DeclId>,
+    pub scopes: Arena<ScopeId, Scope>,
+    pub files: Arena<FileId, FileScope>,
+    /// The scope of the blocks that declare or import something.
+    pub blocks: HashMap<(FileId, NodeId), ScopeId>,
+    pub impls: Arena<ImplId, Impl>,
+    /// The names every file outside std starts with.
+    pub prelude: Option<ScopeId>,
+    pub known: Known,
+
+    // The declaration stage.
+    pub types: Types,
+    /// What each declaration declares, by its [`DeclId`].
+    pub meanings: Vec<Meaning>,
+    /// What each impl answers for, by its [`ImplId`].
+    pub heads: Vec<Option<ImplHead>>,
+
+    pub diagnostics: Vec<Diagnostic>,
+}
+
+/// One declaration, as far as the text alone says it.
+#[derive(Clone, Debug)]
+pub struct Decl {
+    pub file: FileId,
+    pub name: Name,
+    pub pos: Pos,
+    pub kind: DeclKind,
+    /// For an impl's function that its interface declares, the interface's.
+    pub visibility: Visibility,
+    pub opaque: bool,
+    /// The enum of a variant, or the interface of a member.
+    pub parent: Option<DeclId>,
+    /// The impl or type body that holds it.
+    pub holder: Option<ImplId>,
+    /// The syntax that declares it, or none for one the checker made.
+    pub node: Option<NodeId>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum DeclKind {
+    Struct,
+    Enum,
+    Variant,
+    /// `type` and `subtype`
+    Distinct,
+    HostType,
+    Alias,
+    Interface,
+    Member,
+    Function,
+    HostFunction,
+    Once,
+}
+
+impl DeclKind {
+    /// Whether a type annotation can name it.
+    pub fn is_type(self) -> bool {
+        matches!(
+            self,
+            DeclKind::Struct
+                | DeclKind::Enum
+                | DeclKind::Distinct
+                | DeclKind::HostType
+                | DeclKind::Alias
+                | DeclKind::Interface
+        )
+    }
+
+    /// What a message calls a declaration that already has a name.
+    pub fn label(self) -> &'static str {
+        match self {
+            DeclKind::Function | DeclKind::HostFunction => "function",
+            DeclKind::Struct | DeclKind::Enum | DeclKind::Distinct | DeclKind::HostType => "type",
+            DeclKind::Alias => "type alias",
+            DeclKind::Interface => "interface",
+            DeclKind::Variant => "enum variant",
+            DeclKind::Once => "once binding",
+            DeclKind::Member => "interface function",
+        }
+    }
+}
+
+/// The names one place of the text sees, and the scope around it.
+#[derive(Default)]
+pub struct Scope {
+    pub parent: Option<ScopeId>,
+    pub names: HashMap<Name, Binding>,
+}
+
+/// What a name stands for in a scope.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Binding {
+    pub target: Target,
+    /// Who sees the name through this scope: the declaration's own, or for
+    /// an import, public when it is a `pub import`.
+    pub visibility: Visibility,
+    /// Where the scope's file writes the name.
+    pub pos: Pos,
+    pub imported: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Target {
+    Decl(DeclId),
+    Module(FileId),
+}
+
+/// A file's own scope and what it imports.
+pub struct FileScope {
+    pub scope: ScopeId,
+    /// The imports that bind a module's name.
+    pub modules: Vec<ModuleImport>,
+    /// Every name an import writes, a block's imports among them.
+    pub imported: Vec<ImportedName>,
+}
+
+pub struct ModuleImport {
+    /// The path as written, `jobs::testing`.
+    pub spelled: Box<str>,
+    pub bound: Name,
+    pub node: NodeId,
+    pub pos: Pos,
+}
+
+pub struct ImportedName {
+    pub name: Name,
+    pub pos: Pos,
+    pub target: Target,
+    pub visibility: Visibility,
+}
+
+/// An `impl` block, or what stands for one: a type's body, a `derive`, and
+/// the impls every type of a kind has.
+#[derive(Clone, Debug)]
+pub struct Impl {
+    pub file: FileId,
+    pub origin: ImplOrigin,
+    /// The block, the `derive`, or the type's declaration.
+    pub node: NodeId,
+    pub pos: Pos,
+    /// The type it is written for. Absent when nothing declares the name.
+    pub receiver: Option<DeclId>,
+    /// Absent for a type's own functions.
+    pub interface: Option<DeclId>,
+    pub items: Vec<DeclId>,
+}
+
+/// What an impl was made from. Only the first two are text.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ImplOrigin {
+    /// `impl Interface for Type … end`
+    Block,
+    /// The functions in a type's own declaration.
+    TypeBody,
+    /// `derive Interface`
+    Derive,
+    /// The `Debug` of an opaque or a host type that writes none, which
+    /// prints the type's name.
+    NameOnlyDebug,
+    /// `option_from` of a subtype, or of a struct with a rule: a function of
+    /// the type's own.
+    OwnOptionFrom,
+    /// `impl OptionFrom<Base>` of a `type` with a rule.
+    OptionFrom,
+}
+
+/// An impl's types.
+#[derive(Clone, Debug)]
+pub struct ImplHead {
+    pub params: Vec<ParamId>,
+    pub receiver: TypeId,
+    /// The interface's arguments: as written, or worked out from the
+    /// functions' signatures.
+    pub args: Vec<TypeId>,
+    /// Whether an argument could not be worked out.
+    pub open: bool,
+    /// Whether the impl writes the arguments.
+    pub written: bool,
+}
+
+/// What a declaration declares.
+#[derive(Clone, Debug, Default)]
+pub enum Meaning {
+    /// Not typed: the declaration was refused, or its stage has not run.
+    #[default]
+    Unknown,
+    Type(TypeDecl),
+    Variant(Variant),
+    Member(Member),
+    Function(Function),
+    Once(TypeId),
+}
+
+#[derive(Clone, Debug)]
+pub struct TypeDecl {
+    pub params: Vec<ParamId>,
+    pub shape: Shape,
+}
+
+#[derive(Clone, Debug)]
+pub enum Shape {
+    Struct {
+        fields: Vec<Field>,
+        /// The `where` rule's lambda.
+        rule: Option<NodeId>,
+    },
+    Enum {
+        variants: Vec<DeclId>,
+    },
+    /// `type Name = Inner`. Without an inner type it has one value.
+    Distinct {
+        inner: Option<TypeId>,
+        rule: Option<NodeId>,
+    },
+    /// `subtype Name = Parent and …`
+    Subtype {
+        parents: Vec<TypeId>,
+        rule: Option<NodeId>,
+    },
+    Host,
+    Alias {
+        target: TypeId,
+    },
+    Interface {
+        /// `self` in the members' signatures.
+        self_param: ParamId,
+        members: Vec<DeclId>,
+    },
+}
+
+#[derive(Clone, Debug)]
+pub struct Field {
+    pub name: Name,
+    pub pos: Pos,
+    pub ty: TypeId,
+    pub has_default: bool,
+}
+
+#[derive(Clone, Debug)]
+pub struct Variant {
+    pub kind: VariantKind,
+    /// What a positional variant holds, or an embedded one's type.
+    pub data: Option<TypeId>,
+    /// Whether the variant writes several values, `Point(Int, Int)`, which
+    /// `data` holds as a tuple.
+    pub written_as_parts: bool,
+    pub fields: Vec<Field>,
+    pub embedded: Option<TypeId>,
+    /// The constructor's type, or the enum for a variant that holds nothing.
+    pub ty: TypeId,
+}
+
+/// A function an interface declares.
+#[derive(Clone, Debug)]
+pub struct Member {
+    pub params: Vec<TypeId>,
+    pub param_names: Vec<Option<Name>>,
+    /// Absent when none is written.
+    pub ret: Option<TypeId>,
+    /// Whether it has a body, which an impl may leave out.
+    pub has_default: bool,
+    pub defaults: u32,
+    pub open: bool,
+    pub host: bool,
+    pub wheres: Vec<(ParamId, Box<[TypeId]>)>,
+    /// What a default body's `where` asks of the implementing type.
+    pub self_bounds: Vec<TypeId>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Function {
+    pub params: Vec<ParamId>,
+    pub ty: TypeId,
+}
+
+impl Program {
+    pub fn text(&self, name: Name) -> &str {
+        self.names.text(name)
+    }
+
+    pub fn add_scope(&mut self, parent: Option<ScopeId>) -> ScopeId {
+        self.scopes.push(Scope {
+            parent,
+            names: HashMap::new(),
+        })
+    }
+
+    /// What `name` stands for in `scope` or a scope around it.
+    pub fn lookup(&self, scope: ScopeId, name: Name) -> Option<&Binding> {
+        let mut at = Some(scope);
+        while let Some(scope) = at {
+            let scope = &self.scopes[scope];
+            if let Some(binding) = scope.names.get(&name) {
+                return Some(binding);
+            }
+            at = scope.parent;
+        }
+        None
+    }
+
+    /// The declaration `name` stands for.
+    pub fn lookup_decl(&self, scope: ScopeId, name: Name) -> Option<DeclId> {
+        match self.lookup(scope, name)?.target {
+            Target::Decl(decl) => Some(decl),
+            Target::Module(_) => None,
+        }
+    }
+
+    pub fn module_scope(&self, file: FileId) -> &Scope {
+        &self.scopes[self.files[file].scope]
+    }
+
+    /// Whether `file` may name something with `visibility` that `home`
+    /// declares.
+    pub fn sees(
+        &self,
+        sources: &Sources,
+        file: FileId,
+        visibility: Visibility,
+        home: FileId,
+    ) -> bool {
+        home == file
+            || match visibility {
+                Visibility::Public => true,
+                Visibility::Internal => sources[home].package() == sources[file].package(),
+                Visibility::Private => false,
+            }
+    }
+
+    pub fn meaning(&self, decl: DeclId) -> &Meaning {
+        self.meanings.get(decl.index()).unwrap_or(&Meaning::Unknown)
+    }
+
+    pub fn set_meaning(&mut self, decl: DeclId, meaning: Meaning) {
+        if self.meanings.len() < self.decls.len() {
+            self.meanings.resize(self.decls.len(), Meaning::Unknown);
+        }
+        self.meanings[decl.index()] = meaning;
+    }
+
+    pub fn type_decl(&self, decl: DeclId) -> Option<&TypeDecl> {
+        match self.meaning(decl) {
+            Meaning::Type(ty) => Some(ty),
+            _ => None,
+        }
+    }
+
+    pub fn head(&self, id: ImplId) -> Option<&ImplHead> {
+        self.heads.get(id.index())?.as_ref()
+    }
+}
