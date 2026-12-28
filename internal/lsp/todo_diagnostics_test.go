@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 
 	protocol "github.com/tliron/glsp/protocol_3_16"
@@ -23,7 +22,7 @@ func TestBuildPublishedDiagnosticsReportsTodoWarnings(t *testing.T) {
 		"    _ = parse(\"x\") + todo",
 		"end",
 	}, "\n")
-	nodes, parseErrs := parser.ParseWithRecovery(lexer.Lex(content))
+	nodes, parseErrs := parser.ParseWithRecovery(lexText(content))
 	if len(parseErrs) != 0 {
 		t.Fatalf("unexpected parse errors: %+v", parseErrs)
 	}
@@ -63,7 +62,7 @@ func TestBuildPublishedDiagnosticsReportsTodoWarnings(t *testing.T) {
 func TestTodoDocumentHasNoErrors(t *testing.T) {
 	s := NewServer()
 	uri := "file:///todo/main.nomi"
-	s.docs.Open(uri, "struct Point\n    x: Int\n    y: Int\nend\n\nfn make(n: Int) -> Point\n    Point{x: 1, y: todo}\nend\n")
+	openText(s, uri, "struct Point\n    x: Int\n    y: Int\nend\n\nfn make(n: Int) -> Point\n    Point{x: 1, y: todo}\nend\n")
 	snap := s.docs.Snapshot(uri)
 	if len(snap.Errors) > 0 || len(snap.Analysis.TypeErrors) > 0 {
 		t.Fatalf("errors: %v %v", snap.Errors, snap.Analysis.TypeErrors)
@@ -80,7 +79,7 @@ func TestTodoDocumentHasNoErrors(t *testing.T) {
 func TestTodoNamingABindingIsNoPlaceholder(t *testing.T) {
 	s := NewServer()
 	uri := "file:///todo/main.nomi"
-	s.docs.Open(uri, "fn apply(todo: Int) -> Int\n    todo + 1\nend\n\nfn later() -> Int\n    todo\nend\n")
+	openText(s, uri, "fn apply(todo: Int) -> Int\n    todo + 1\nend\n\nfn later() -> Int\n    todo\nend\n")
 	snap := s.docs.Snapshot(uri)
 	if len(snap.Errors) > 0 || len(snap.Analysis.TypeErrors) > 0 {
 		t.Fatalf("errors: %v %v", snap.Errors, snap.Analysis.TypeErrors)

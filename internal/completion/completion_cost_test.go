@@ -171,8 +171,7 @@ func TestClassifyCompletion_WalkIsBoundedAtTheCursor(t *testing.T) {
 	visited := map[int]int{}
 	for _, n := range []int{10, 300} {
 		src := costFile(n)
-		off := strings.Index(src, cursorMark)
-		content := src[:off] + src[off+len(cursorMark):]
+		content, off := splitMark(t, src)
 		line := strings.Count(content[:off], "\n") + 1
 		spliced := content[:off] + completionSentinel + content[off:]
 		roots, _, _ := parser.ParseResilient(lexer.Lex(spliced))

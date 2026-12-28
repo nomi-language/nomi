@@ -9,7 +9,6 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/fileuri"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 
 	protocol "github.com/tliron/glsp/protocol_3_16"
@@ -67,7 +66,7 @@ func readSelectiveInspectFixture(t *testing.T) string {
 func TestImportActionsFixture_CleanAsCommitted(t *testing.T) {
 	content := readImportActionsFixture(t)
 
-	tokens := lexer.Lex(content)
+	tokens := lexText(content)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
@@ -102,9 +101,9 @@ func TestSelectiveInspectFixture_ServerFixAllKeepsBareImportedInspect(t *testing
 	uri := fileuri.FromPath(mustAbsPath(t, selectiveInspectFixturePath))
 
 	server := NewServer()
-	server.docs.Open(uri, content)
+	openText(server, uri, content)
 	only := []protocol.CodeActionKind{codeActionKindSourceFixAll}
-	result, err := server.textDocumentCodeAction(nil, &protocol.CodeActionParams{
+	result, err := ask(server, server.textDocumentCodeAction, &protocol.CodeActionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 		Context:      protocol.CodeActionContext{Only: only},
 	})
@@ -144,9 +143,9 @@ func TestStdMap_ServerFixAllKeepsSomeImport(t *testing.T) {
 	uri := fileuri.FromPath(mustAbsPath(t, path))
 
 	server := NewServer()
-	server.docs.Open(uri, content)
+	openText(server, uri, content)
 	only := []protocol.CodeActionKind{codeActionKindSourceFixAll}
-	result, err := server.textDocumentCodeAction(nil, &protocol.CodeActionParams{
+	result, err := ask(server, server.textDocumentCodeAction, &protocol.CodeActionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 		Context:      protocol.CodeActionContext{Only: only},
 	})

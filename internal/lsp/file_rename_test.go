@@ -51,7 +51,7 @@ end
 	write("audit.nomi", "import models::users\nimport models::users.User.{self}\n\npub fn audit() -> Int\n    users.make()\nend\npub fn name(u: User) -> String\n    u.name\nend\n")
 	s := NewServer()
 	s.docs.SetEditorFolder(dir)
-	s.docs.Open(pathToURI(filepath.Join(dir, "main.nomi")), main)
+	openText(s, pathToURI(filepath.Join(dir, "main.nomi")), main)
 	return s, dir
 }
 
@@ -81,7 +81,7 @@ func willRename(t *testing.T, s *Server, dir string, pairs ...string) []string {
 			NewURI: pathToURI(filepath.Join(dir, pairs[i+1])),
 		})
 	}
-	we, err := s.workspaceWillRenameFiles(nil, &protocol.RenameFilesParams{Files: files})
+	we, err := ask(s, s.workspaceWillRenameFiles, &protocol.RenameFilesParams{Files: files})
 	if err != nil {
 		t.Fatal(err)
 	}

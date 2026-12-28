@@ -83,9 +83,9 @@ func anonTypeProject(t *testing.T, openRoutes bool) (s *Server, mainURI, routesU
 	mainURI = fileuri.FromPath(filepath.Join(dir, "main.nomi"))
 	routesURI = fileuri.FromPath(filepath.Join(dir, "routes.nomi"))
 	if openRoutes {
-		s.docs.Open(routesURI, anonTypeRoutes)
+		openText(s, routesURI, anonTypeRoutes)
 	}
-	s.docs.Open(mainURI, anonTypeMain)
+	openText(s, mainURI, anonTypeMain)
 	if doc := s.docs.Snapshot(mainURI); doc == nil || len(doc.Analysis.TypeErrors) > 0 {
 		t.Fatalf("main.nomi does not check: %v", doc.Analysis.TypeErrors)
 	}
@@ -132,7 +132,7 @@ func TestAnonTypeFieldHoverNamesTheDeclaringFile(t *testing.T) {
 	s, mainURI, _ := anonTypeProject(t, false)
 	for _, c := range anonTypeCases {
 		pos := at(t, anonTypeMain, c.line, c.name, 1)
-		res, err := s.textDocumentHover(nil, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+		res, err := ask(s, s.textDocumentHover, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(mainURI)},
 			Position:     pos,
 		}})

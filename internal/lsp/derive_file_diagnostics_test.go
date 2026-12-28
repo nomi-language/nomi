@@ -36,7 +36,7 @@ derive Equatable for Holder
 	}
 	s, mainURI := openProject(t, files, "main.nomi")
 	childURI := strings.TrimSuffix(mainURI, "main.nomi") + "child.nomi"
-	s.docs.Open(childURI, files["child.nomi"])
+	openText(s, childURI, files["child.nomi"])
 	missing := func(uri string) []protocol.Diagnostic {
 		snap := s.docs.Snapshot(uri)
 		if snap == nil || snap.Analysis == nil {

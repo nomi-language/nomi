@@ -36,7 +36,7 @@ func TestLoweringDiagnostics_EffectNotDeclared(t *testing.T) {
 		"pricing/nomi.toml":  "[package]\nname = \"pricing\"\n\n[effects.self]\neffects = [\"std::io\"]\n",
 		"pricing/rules.nomi": "import std::fs\n\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n",
 	})
-	diags := loweringDiagnostics(filepath.Join(dir, "app", "main.nomi"), main, nil)
+	diags := lowerText(filepath.Join(dir, "app", "main.nomi"), main)
 	if len(diags) != 1 {
 		t.Fatalf("lowering diagnostics %s; want one", renderDiagnostics(diags))
 	}
@@ -65,7 +65,7 @@ func TestLoweringDiagnostics_EffectNotAllowed(t *testing.T) {
 	dir := writeProject(t, map[string]string{"main.nomi": effectMain, "nomi.toml": manifest})
 	path := filepath.Join(dir, "main.nomi")
 
-	diags := loweringDiagnostics(path, effectMain, nil)
+	diags := lowerText(path, effectMain)
 	if len(diags) != 1 {
 		t.Fatalf("lowering diagnostics %s; want one", renderDiagnostics(diags))
 	}

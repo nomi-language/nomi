@@ -117,7 +117,7 @@ func TestPhraseHover_InASourceBody(t *testing.T) {
 
 func phraseBodyHoverAt(t *testing.T, s *Server, uri, text, at string) string {
 	t.Helper()
-	h, err := s.textDocumentHover(nil, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+	h, err := ask(s, s.textDocumentHover, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}, Position: offsetPosition(text, strings.Index(text, at)+2),
 	}})
 	if err != nil || h == nil {

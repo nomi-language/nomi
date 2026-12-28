@@ -21,9 +21,9 @@ func defaultTypeActionsAt(t *testing.T, src string, only ...protocol.CodeActionK
 	}
 	content := src[:at] + src[at+len("▮"):]
 	s := NewServer()
-	s.docs.Open(defaultTypeURI, content)
+	openText(s, defaultTypeURI, content)
 	pos := offsetToPosition(content, at)
-	res, err := s.textDocumentCodeAction(nil, &protocol.CodeActionParams{
+	res, err := ask(s, s.textDocumentCodeAction, &protocol.CodeActionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(defaultTypeURI)},
 		Range:        protocol.Range{Start: pos, End: pos},
 		Context:      protocol.CodeActionContext{Only: only},
@@ -58,7 +58,7 @@ func applyAnnotationAction(t *testing.T, content string, a protocol.CodeAction) 
 func checksClean(t *testing.T, content string) {
 	t.Helper()
 	s := NewServer()
-	s.docs.Open(defaultTypeURI, content)
+	openText(s, defaultTypeURI, content)
 	snap := s.docs.Snapshot(defaultTypeURI)
 	if snap == nil || snap.Analysis == nil {
 		t.Fatal("no analysis")
@@ -264,7 +264,7 @@ func TestCodeActionAddTypeAnnotation_MatchesInlayHint(t *testing.T) {
 // analysis: the document's own tables are left as they were.
 func TestCodeActionRemoveTypeAnnotation_LeavesTheAnalysis(t *testing.T) {
 	s := NewServer()
-	s.docs.Open(defaultTypeURI, defaultTypeProgram)
+	openText(s, defaultTypeURI, defaultTypeProgram)
 	snap := s.docs.Snapshot(defaultTypeURI)
 	if snap == nil || snap.Analysis == nil {
 		t.Fatal("no analysis")

@@ -57,7 +57,7 @@ end
 	const want = "type name 'Unit' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyUnit`)"
 	for _, name := range []string{"units.nomi", "units_test.nomi"} {
 		uri := fileuri.FromPath(filepath.Join(tmp, name))
-		s.docs.Open(uri, files[name])
+		openText(s, uri, files[name])
 		s.docs.UpdateImportEdges(uri)
 		s.publish(notify, uri)
 		diags, ok := pubs[uri]

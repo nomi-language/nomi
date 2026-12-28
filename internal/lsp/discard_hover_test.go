@@ -158,7 +158,7 @@ end
 		t.Run(tc.name, func(t *testing.T) {
 			src, pos := hoverMarkerPosition(t, tc.src)
 			s := NewServer()
-			doc := s.docs.Open("file:///discard.nomi", src)
+			doc := openText(s, "file:///discard.nomi", src)
 			if doc == nil || doc.Analysis == nil {
 				t.Fatal("no analysis")
 			}

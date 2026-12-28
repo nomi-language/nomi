@@ -59,7 +59,7 @@ func prepareRenameServer(t *testing.T) (*Server, string) {
 	s := NewServer()
 	s.docs.SetEditorFolder(dir)
 	uri := pathToURI(filepath.Join(dir, "main.nomi"))
-	snap := s.docs.Open(uri, prepareRenameMain)
+	snap := openText(s, uri, prepareRenameMain)
 	if snap.Analysis == nil || len(snap.Analysis.TypeErrors) > 0 {
 		t.Fatalf("main.nomi does not check: %v", snap.Analysis.TypeErrors)
 	}
@@ -103,7 +103,7 @@ func TestPrepareRename(t *testing.T) {
 		{"project struct field", occ(src, "p.name", 0, 3), "name", occ(src, "p.name", 0, 2)},
 	}
 	for _, c := range accept {
-		res, err := s.textDocumentPrepareRename(nil, &protocol.PrepareRenameParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+		res, err := ask(s, s.textDocumentPrepareRename, &protocol.PrepareRenameParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}, Position: c.pos}})
 		if err != nil {
 			t.Errorf("%s: refused: %v", c.what, err)
@@ -141,12 +141,12 @@ func TestPrepareRename(t *testing.T) {
 	}
 	for _, c := range refuse {
 		params := protocol.TextDocumentPositionParams{TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}, Position: c.pos}
-		res, err := s.textDocumentPrepareRename(nil, &protocol.PrepareRenameParams{TextDocumentPositionParams: params})
+		res, err := ask(s, s.textDocumentPrepareRename, &protocol.PrepareRenameParams{TextDocumentPositionParams: params})
 		if err == nil || !strings.Contains(err.Error(), c.msg) {
 			t.Errorf("%s: got %#v, %v; want an error containing %q", c.what, res, err, c.msg)
 		}
 		// Rename refuses the same position.
-		if _, err := s.textDocumentRename(nil, &protocol.RenameParams{TextDocumentPositionParams: params, NewName: "renamed"}); err == nil {
+		if _, err := ask(s, s.textDocumentRename, &protocol.RenameParams{TextDocumentPositionParams: params, NewName: "renamed"}); err == nil {
 			t.Errorf("%s: rename accepted what prepareRename refuses", c.what)
 		}
 	}
@@ -157,11 +157,11 @@ func TestRename_RefusesInvalidName(t *testing.T) {
 	s, uri := prepareRenameServer(t)
 	params := protocol.TextDocumentPositionParams{TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}, Position: occ(prepareRenameMain, "total", 0, 0)}
 	for _, name := range []string{"fn", "two words", "1x", ""} {
-		if _, err := s.textDocumentRename(nil, &protocol.RenameParams{TextDocumentPositionParams: params, NewName: name}); err == nil {
+		if _, err := ask(s, s.textDocumentRename, &protocol.RenameParams{TextDocumentPositionParams: params, NewName: name}); err == nil {
 			t.Errorf("rename to %q accepted", name)
 		}
 	}
-	if we, err := s.textDocumentRename(nil, &protocol.RenameParams{TextDocumentPositionParams: params, NewName: "sum"}); err != nil || we == nil {
+	if we, err := ask(s, s.textDocumentRename, &protocol.RenameParams{TextDocumentPositionParams: params, NewName: "sum"}); err != nil || we == nil {
 		t.Errorf("rename to sum: %v, %v", we, err)
 	}
 }

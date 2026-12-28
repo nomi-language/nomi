@@ -11,7 +11,6 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/fileuri"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -35,7 +34,7 @@ end
 func inlineValuesFor(t *testing.T, src string, stop int) []string {
 	t.Helper()
 	lib := loadStd()
-	nodes, errs := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes, errs := parser.ParseWithRecovery(lexText(src))
 	nodes = ast.LowerTypeBodies(nodes)
 	if len(errs) > 0 {
 		t.Fatalf("parse errors: %v", errs)

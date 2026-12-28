@@ -21,7 +21,7 @@ var spanURI = func() string {
 // that reads relatedInformation or one that does not.
 func publishedFor(t *testing.T, s *Server, src string, related bool) []protocol.Diagnostic {
 	t.Helper()
-	s.docs.Open(spanURI, src)
+	openText(s, spanURI, src)
 	snap := s.docs.Snapshot(spanURI)
 	if snap == nil || snap.Analysis == nil {
 		t.Fatal("no analysis")
@@ -163,7 +163,7 @@ func fillAt(t *testing.T, marked string) []protocol.CodeAction {
 			sent = append(sent, d)
 		}
 	}
-	res, err := s.textDocumentCodeAction(nil, &protocol.CodeActionParams{
+	res, err := ask(s, s.textDocumentCodeAction, &protocol.CodeActionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: spanURI},
 		Range:        protocol.Range{Start: cursor, End: cursor},
 		Context:      protocol.CodeActionContext{Diagnostics: sent, Only: []protocol.CodeActionKind{protocol.CodeActionKindQuickFix}},
@@ -208,7 +208,7 @@ func TestFill_FindsTheNodeInsideTheRange(t *testing.T) {
 	d := findDiag(t, all, "missing field 'y' of Point")
 	d.Code = nil
 	d.Range.Start.Character = 0 // the whole line up to the span's end
-	res, err := s.textDocumentCodeAction(nil, &protocol.CodeActionParams{
+	res, err := ask(s, s.textDocumentCodeAction, &protocol.CodeActionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: spanURI},
 		Range:        d.Range,
 		Context:      protocol.CodeActionContext{Diagnostics: []protocol.Diagnostic{d}, Only: []protocol.CodeActionKind{protocol.CodeActionKindQuickFix}},

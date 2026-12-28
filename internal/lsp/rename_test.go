@@ -4,7 +4,6 @@ import (
 	"context"
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/fileuri"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"os"
 	"path/filepath"
@@ -13,7 +12,7 @@ import (
 
 func TestRename_SameFile(t *testing.T) {
 	src := "fn double(n: Int) -> Int\n    n + n\nend\nfn main()\n    double(1)\nend"
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	fa := buildFile(nodes)
 
@@ -56,7 +55,7 @@ func TestRename_CrossFile(t *testing.T) {
 
 	dm := analysis.NewDocumentManager()
 	mainURI := fileuri.FromPath(mainFile)
-	dm.Open(mainURI, mainSrc)
+	openIn(dm, mainURI, mainSrc)
 
 	// Rename at the call site "double" in main.nomi.
 	workspaceEdit := collectWorkspaceRename(context.Background(), dm, mainURI, analysis.Pos{Line: 3, Col: 10}, "triple")
@@ -98,7 +97,7 @@ func TestRename_SelectiveImport(t *testing.T) {
 
 	dm := analysis.NewDocumentManager()
 	mainURI := fileuri.FromPath(mainFile)
-	dm.Open(mainURI, mainSrc)
+	openIn(dm, mainURI, mainSrc)
 
 	// Trigger rename at the User use site in main.nomi, line 3 col 5
 	workspaceEdit := collectWorkspaceRename(context.Background(), dm, mainURI, analysis.Pos{Line: 3, Col: 5}, "Person")
@@ -123,7 +122,7 @@ func TestRename_SelectiveImport(t *testing.T) {
 
 func TestRename_NoSymbolAtPosition(t *testing.T) {
 	src := "fn double(n: Int) -> Int\n    n + n\nend"
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	fa := buildFile(nodes)
 

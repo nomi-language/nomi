@@ -39,7 +39,7 @@ func TestImplementation_MethodOwnerIsExactAcrossSamePositionedInterfaces(t *test
 	at := offsetPosition(main, strings.Index(main, "Bar.go")+len("Bar."))
 	barImplLine := uint32(10)
 	for i := 0; i < 50; i++ {
-		result, err := s.textDocumentImplementation(nil, &protocol.ImplementationParams{
+		result, err := ask(s, s.textDocumentImplementation, &protocol.ImplementationParams{
 			TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 				TextDocument: protocol.TextDocumentIdentifier{URI: uri},
 				Position:     at,
@@ -94,7 +94,7 @@ func TestImplementation_ListsOnlyTheImplsOfTheInterfaceOfItsIdentity(t *testing.
 		{"b's function", strings.Index(main, "b.Show.show") + len("b.Show."), 16},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			result, err := s.textDocumentImplementation(nil, &protocol.ImplementationParams{
+			result, err := ask(s, s.textDocumentImplementation, &protocol.ImplementationParams{
 				TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 					TextDocument: protocol.TextDocumentIdentifier{URI: uri},
 					Position:     offsetPosition(main, c.at),
@@ -126,7 +126,7 @@ func withFakeStd(s *Server, scope *analysis.Scope) {
 
 func definitionAt(t *testing.T, s *Server, uri string, at protocol.Position) protocol.Location {
 	t.Helper()
-	result, err := s.textDocumentDefinition(nil, &protocol.DefinitionParams{
+	result, err := ask(s, s.textDocumentDefinition, &protocol.DefinitionParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 			Position:     at,

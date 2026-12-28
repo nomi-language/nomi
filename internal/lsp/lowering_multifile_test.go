@@ -209,7 +209,7 @@ func TestLoweringFromAnalysis_ProgramsOfSeveralFiles(t *testing.T) {
 			dir := writeProject(t, files)
 			s := NewServer()
 			for rel, text := range c.open {
-				s.docs.Open(pathToURI(filepath.Join(dir, rel)), text)
+				openText(s, pathToURI(filepath.Join(dir, rel)), text)
 			}
 			path := filepath.Join(dir, c.doc)
 			uri := pathToURI(path)
@@ -217,7 +217,7 @@ func TestLoweringFromAnalysis_ProgramsOfSeveralFiles(t *testing.T) {
 			if text == "" {
 				text = c.disk[c.doc]
 			}
-			s.docs.Open(uri, text)
+			openText(s, uri, text)
 			a, latest := s.loweringAnalysis(uri, text)
 			if !latest {
 				t.Fatal("the opened text is not the document's latest")
@@ -288,8 +288,8 @@ func TestLoweringFromAnalysis_AfterADependentsRecheck(t *testing.T) {
 	s := NewServer()
 	path := filepath.Join(dir, "main.nomi")
 	uri := pathToURI(path)
-	s.docs.Open(pathToURI(filepath.Join(dir, "shapes.nomi")), multiShapes)
-	s.docs.Open(uri, multiMain)
+	openText(s, pathToURI(filepath.Join(dir, "shapes.nomi")), multiShapes)
+	openText(s, uri, multiMain)
 	text := strings.Replace(multiMain, "fn halves(xs: List<Int>) -> List<Int>", "fn halves(xs: List<Int>, _n: Int = 0) -> List<Int>", 1)
 	if text == multiMain {
 		t.Fatal("the edit does not apply")

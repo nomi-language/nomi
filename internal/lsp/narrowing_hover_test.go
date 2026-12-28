@@ -18,7 +18,7 @@ func TestHover_NarrowedBinding(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			src, pos := hoverMarkerPosition(t, tc.src)
 			s := NewServer()
-			doc := s.docs.Open("file:///narrow.nomi", src)
+			doc := openText(s, "file:///narrow.nomi", src)
 			if doc == nil || doc.Analysis == nil {
 				t.Fatal("no analysis")
 			}
@@ -50,7 +50,7 @@ func TestHover_NonEmptyBinding(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			src, pos := hoverMarkerPosition(t, decls+tc.src)
 			s := NewServer()
-			doc := s.docs.Open("file:///nonempty.nomi", src)
+			doc := openText(s, "file:///nonempty.nomi", src)
 			if doc == nil || doc.Analysis == nil {
 				t.Fatal("no analysis")
 			}

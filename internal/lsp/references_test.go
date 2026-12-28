@@ -3,7 +3,6 @@ package lsp
 import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/fileuri"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"os"
 	"path/filepath"
@@ -49,7 +48,7 @@ func TestFindNomiFiles(t *testing.T) {
 
 func TestFindReferences_SameFile(t *testing.T) {
 	src := "fn double(n: Int) -> Int\n    n + n\nend\nfn main()\n    double(1)\nend"
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	fa := buildFile(nodes)
 
@@ -94,7 +93,7 @@ func TestFindReferences_CrossFile(t *testing.T) {
 	mainURI := fileuri.FromPath(mainFile)
 
 	// Open main file
-	doc := dm.Open(mainURI, "import math\nfn main()\n    math.double(21)\nend")
+	doc := openIn(dm, mainURI, "import math\nfn main()\n    math.double(21)\nend")
 
 	// Find "double" reference in main.nomi.
 	sym := doc.Analysis.SymbolAt(analysis.Pos{Line: 3, Col: 10})
@@ -129,7 +128,7 @@ func TestFindReferences_CrossFile(t *testing.T) {
 
 func TestFindReferences_IncludeDeclaration(t *testing.T) {
 	src := "fn greet() -> String\n    \"hi\"\nend\nfn main()\n    greet()\nend"
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	fa := buildFile(nodes)
 
@@ -190,7 +189,7 @@ end
 
 	s := NewServer()
 	uri := fileuri.FromPath(mainFile)
-	s.docs.Open(uri, src)
+	openText(s, uri, src)
 
 	// `equal` at the call site sits on line 13; the identifier starts
 	// at column 22 ("  result = Equatable.equal?(p1, p2)"). Click inside
@@ -203,7 +202,7 @@ end
 		Context: protocol.ReferenceContext{IncludeDeclaration: true},
 	}
 
-	locs, err := s.textDocumentReferences(nil, params)
+	locs, err := ask(s, s.textDocumentReferences, params)
 	if err != nil {
 		t.Fatalf("references request returned error: %v", err)
 	}
@@ -231,7 +230,7 @@ func TestFindReferences_SelectiveImportFollowsResolved(t *testing.T) {
 
 	dm := analysis.NewDocumentManager()
 	mainURI := fileuri.FromPath(mainFile)
-	doc := dm.Open(mainURI, "import models.{User}\nfn main()\n    User{name: \"Alice\"}\nend")
+	doc := openIn(dm, mainURI, "import models.{User}\nfn main()\n    User{name: \"Alice\"}\nend")
 
 	// Find User on the import line — should have Resolved pointing to real symbol
 	sym := doc.Analysis.SymbolAt(analysis.Pos{Line: 1, Col: 17})
@@ -279,7 +278,7 @@ func TestFindReferences_InterfaceMethodIncludesImplDeclarations(t *testing.T) {
 
 	s := NewServer()
 	uri := fileuri.FromPath(mainFile)
-	s.docs.Open(uri, src)
+	openText(s, uri, src)
 
 	params := &protocol.ReferenceParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
@@ -290,7 +289,7 @@ func TestFindReferences_InterfaceMethodIncludesImplDeclarations(t *testing.T) {
 		Context: protocol.ReferenceContext{IncludeDeclaration: true},
 	}
 
-	locs, err := s.textDocumentReferences(nil, params)
+	locs, err := ask(s, s.textDocumentReferences, params)
 	if err != nil {
 		t.Fatalf("references request returned error: %v", err)
 	}
@@ -332,9 +331,9 @@ func TestFindReferences_StdlibInterfaceMethodIncludesStdlibImplDeclarations(t *t
 	}
 	uri := fileuri.FromPath(absDiscrete)
 	s := NewServer()
-	s.docs.Open(uri, src)
+	openText(s, uri, src)
 
-	locs, err := s.textDocumentReferences(nil, &protocol.ReferenceParams{
+	locs, err := ask(s, s.textDocumentReferences, &protocol.ReferenceParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 			Position:     protocol.Position{Line: line, Character: char},

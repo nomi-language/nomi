@@ -40,7 +40,7 @@ end
 			input, pos := hoverMarkerPosition(t, strings.Replace(prog, "  MARK", tc.line, 1))
 			uri := "file:///struct_spread_hover.nomi"
 			s := NewServer()
-			s.docs.Open(uri, input)
+			openText(s, uri, input)
 			doc := s.docs.Get(uri)
 			if doc == nil {
 				t.Fatal("doc not found after Open")
@@ -69,7 +69,7 @@ end
 	input, pos := hoverMarkerPosition(t, prog)
 	uri := "file:///struct_spread_anon_hover.nomi"
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 	doc := s.docs.Get(uri)
 	if doc == nil {
 		t.Fatal("doc not found after Open")

@@ -14,7 +14,7 @@ const limitInfiniteURI = "file:///limitinfinite/main.nomi"
 // as glsp drops them on the round trip.
 func limitInfiniteActions(t *testing.T, s *Server, src string) []protocol.CodeAction {
 	t.Helper()
-	s.docs.Open(limitInfiniteURI, src)
+	openText(s, limitInfiniteURI, src)
 	snap := s.docs.Snapshot(limitInfiniteURI)
 	if snap == nil || snap.Analysis == nil {
 		t.Fatal("no analysis")
@@ -23,7 +23,7 @@ func limitInfiniteActions(t *testing.T, s *Server, src string) []protocol.CodeAc
 	for i := range diags {
 		diags[i].Code = nil
 	}
-	res, err := s.textDocumentCodeAction(nil, &protocol.CodeActionParams{
+	res, err := ask(s, s.textDocumentCodeAction, &protocol.CodeActionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(limitInfiniteURI)},
 		Context: protocol.CodeActionContext{
 			Diagnostics: diags,
@@ -68,7 +68,7 @@ func TestLimitInfiniteFix_InsertsTake(t *testing.T) {
 			if got != tc.want {
 				t.Fatalf("got\n%s\nwant\n%s", got, tc.want)
 			}
-			s.docs.Open(limitInfiniteURI, got)
+			openText(s, limitInfiniteURI, got)
 			for _, e := range s.docs.Snapshot(limitInfiniteURI).Analysis.TypeErrors {
 				if !strings.Contains(e.Message, "todo") {
 					t.Fatalf("the fixed program has an error: %v", e)

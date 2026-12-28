@@ -1,7 +1,6 @@
 package completion
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
@@ -71,8 +70,7 @@ func TestWordBounds(t *testing.T) {
 		{"io.pr‸", "pr", "pr"},
 	}
 	for _, tt := range tests {
-		off := strings.Index(tt.src, cursorMark)
-		content := tt.src[:off] + tt.src[off+len(cursorMark):]
+		content, off := splitMark(t, tt.src)
 		start, end := wordBounds(content, off)
 		if content[start:end] != tt.word || content[start:off] != tt.typed {
 			t.Errorf("wordBounds(%q) = %q typed %q; want %q typed %q", tt.src, content[start:end], content[start:off], tt.word, tt.typed)
